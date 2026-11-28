@@ -535,7 +535,10 @@ Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Sh
   agora"):**
   - **A highlights reel of "jogadas" is his own plays.** Round 1 had a teammate's golden goal and him talking about the
     opponents' rank, and he cut both: "achei que os 3 clipes eram de jogadas minhas". Label each candidate with whose
-    play it is (his goal, his pass, a mate's goal), checked on the picture before the list goes to him.
+    play it is (his goal, his pass, a mate's goal), checked on the picture before the list goes to him. The scorer
+    is the game's "<NAME> MARCOU!" banner or the replay's credit, never the name over the spectated car: on 11-28 a
+    private match's camera followed JK while Muquinhas scored, and the brief named the wrong player. Since 11-28 he
+    may split a live into a reel of his plays and one of the viewers' ("um… jogadas minhas, e outro… de viewers").
   - **Never show his face twice.** The John filter split face-on-top/emblem-below read as "bugado". A filter stretch
     keeps the normal layout, with the filter as the live showed it.
   - **A stretch where the live has no game under the camera must not freeze the lower half.** The F2/Lance ruim scene

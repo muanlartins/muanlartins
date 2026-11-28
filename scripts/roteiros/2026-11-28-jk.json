@@ -1,0 +1,515 @@
+{
+ "live": "2026-11-28",
+ "nome": "jogadas dos viewers",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "post": "Narrei meus viewers: gol contra de Champion, double tap de bronze e o JK do teto na ranqueada 🎙️🔥 #rocketleague",
+ "trechos": [
+  {
+   "de": 5693.5,
+   "ate": 5695.3,
+   "camera": "jogo"
+  },
+  {
+   "de": 1693.3,
+   "ate": 1700.3,
+   "camera": "jogo"
+  },
+  {
+   "de": 1708.8,
+   "ate": 1712.8,
+   "camera": "jogo"
+  },
+  {
+   "de": 1784.7,
+   "ate": 1801.3,
+   "camera": "jogo"
+  },
+  {
+   "de": 1819.6,
+   "ate": 1823.8,
+   "camera": "jogo"
+  },
+  {
+   "de": 5686.66,
+   "ate": 5695.4,
+   "camera": "jogo",
+   "seco": "de"
+  },
+  {
+   "de": 5702.4,
+   "ate": 5705.6,
+   "camera": "jogo",
+   "entrada": "seco"
+  }
+ ],
+ "extra": "scripts/efeitos/2026-11-28-jk.py",
+ "titulo": {
+  "linhas": [
+   "Meus viewers",
+   "jogam muito"
+  ],
+  "de": 5693.52,
+  "ate": 5695.74,
+  "y": 1040,
+  "tamanho": 112,
+  "trecho": 0
+ },
+ "destaques": [
+  "teto",
+  "golaço",
+  "errada",
+  "aplausos",
+  "bronze",
+  "pancada"
+ ],
+ "impactos": [
+  {
+   "em": 5695.55,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.55,
+   "flash_tau": 0.06,
+   "chute": 0.08,
+   "trecho": 0
+  },
+  {
+   "em": 1696.05,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.6,
+   "flash_tau": 0.07,
+   "tremor": 10,
+   "trecho": 1
+  },
+  {
+   "em": 1712.12,
+   "onde": "camera",
+   "soco": {
+    "z": 1.2,
+    "entra": 4,
+    "segura": 0.55,
+    "sai": 10
+   },
+   "trecho": 2
+  },
+  {
+   "em": 1790.3,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.6,
+   "flash_tau": 0.07,
+   "tremor": 10,
+   "trecho": 3
+  },
+  {
+   "em": 1792.29,
+   "onde": "camera",
+   "soco": {
+    "z": 1.22,
+    "entra": 4,
+    "segura": 1.5,
+    "sai": 12
+   },
+   "trecho": 3
+  },
+  {
+   "em": 1800.95,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.5,
+   "flash_tau": 0.06,
+   "chute": 0.08,
+   "trecho": 3
+  },
+  {
+   "em": 1822.93,
+   "onde": "camera",
+   "flash": "quente",
+   "forca": 0.35,
+   "flash_tau": 0.1,
+   "trecho": 4
+  },
+  {
+   "em": 5687.6,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.6,
+   "flash_tau": 0.07,
+   "tremor": 10,
+   "trecho": 5
+  },
+  {
+   "em": 5695.55,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.55,
+   "flash_tau": 0.06,
+   "chute": 0.08,
+   "trecho": 5
+  }
+ ],
+ "zoom": [
+  {
+   "de": 1819.7,
+   "ate": 1823.9,
+   "onde": "camera",
+   "z": 1.08,
+   "trecho": 4
+  }
+ ],
+ "sons": [
+  [
+   5695.55,
+   "impact-boom",
+   -9,
+   {
+    "trecho": 0
+   }
+  ],
+  [
+   5695.55,
+   "hit",
+   -14,
+   {
+    "trecho": 0
+   }
+  ],
+  [
+   1696.05,
+   "impact-boom",
+   -9,
+   {
+    "trecho": 1
+   }
+  ],
+  [
+   1712.14,
+   "palmas",
+   -16,
+   {
+    "trecho": 2
+   }
+  ],
+  [
+   1712.12,
+   "pop",
+   -16,
+   {
+    "trecho": 2
+   }
+  ],
+  [
+   1790.3,
+   "impact-boom",
+   -8,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   1790.4,
+   "palmas",
+   -16,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   1792.29,
+   "pop",
+   -16,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   1800.95,
+   "riser",
+   -15,
+   "fim",
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   1800.95,
+   "impact-boom",
+   -10,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   1822.93,
+   "impact-boom",
+   -8,
+   {
+    "trecho": 4
+   }
+  ],
+  [
+   1822.93,
+   "hit",
+   -13,
+   {
+    "trecho": 4
+   }
+  ],
+  [
+   5687.6,
+   "impact-boom",
+   -8,
+   {
+    "trecho": 5
+   }
+  ],
+  [
+   5687.7,
+   "palmas",
+   -15,
+   {
+    "trecho": 5
+   }
+  ],
+  [
+   5695.55,
+   "impact-boom",
+   -9,
+   {
+    "trecho": 5
+   }
+  ],
+  [
+   5695.55,
+   "hit",
+   -14,
+   {
+    "trecho": 5
+   }
+  ]
+ ],
+ "corrigir": [
+  [
+   5694.66,
+   "teto!"
+  ],
+  [
+   5695.08,
+   ""
+  ],
+  [
+   1693.78,
+   "Olha"
+  ],
+  [
+   1695.13,
+   "Um"
+  ],
+  [
+   1696.14,
+   "golaço!"
+  ],
+  [
+   1697.68,
+   "O"
+  ],
+  [
+   1699.48,
+   "errada!"
+  ],
+  [
+   1700.06,
+   ""
+  ],
+  [
+   1701.13,
+   ""
+  ],
+  [
+   1709.1,
+   ""
+  ],
+  [
+   1709.48,
+   ""
+  ],
+  [
+   1710.31,
+   ""
+  ],
+  [
+   1710.4,
+   ""
+  ],
+  [
+   1710.64,
+   ""
+  ],
+  [
+   1711.34,
+   ""
+  ],
+  [
+   1785.0,
+   "conseguiu"
+  ],
+  [
+   1786.11,
+   "meio."
+  ],
+  [
+   1786.88,
+   "A"
+  ],
+  [
+   1790.77,
+   "nisso."
+  ],
+  [
+   1792.29,
+   "Meu"
+  ],
+  [
+   1793.03,
+   "Deeeus!"
+  ],
+  [
+   1800.17,
+   "leitura!"
+  ],
+  [
+   1820.04,
+   ""
+  ],
+  [
+   1821.18,
+   "E"
+  ],
+  [
+   5694.7,
+   "teto!"
+  ],
+  [
+   5702.67,
+   "Nossa"
+  ],
+  [
+   1693.81,
+   "aí."
+  ],
+  [
+   1695.33,
+   "passe,"
+  ],
+  [
+   1709.13,
+   ""
+  ],
+  [
+   5690.48,
+   ""
+  ],
+  [
+   5690.51,
+   ""
+  ],
+  [
+   5704.69,
+   "Que"
+  ]
+ ],
+ "palavras": [
+  [
+   1709.09,
+   1709.3,
+   "Foi"
+  ],
+  [
+   1709.31,
+   1709.45,
+   "um"
+  ],
+  [
+   1709.46,
+   1709.85,
+   "pequeno"
+  ],
+  [
+   1709.88,
+   1710.32,
+   "detalhe,"
+  ],
+  [
+   1710.38,
+   1710.48,
+   "um"
+  ],
+  [
+   1710.49,
+   1710.86,
+   "pequeno"
+  ],
+  [
+   1710.88,
+   1711.2,
+   "detalhe,"
+  ],
+  [
+   1711.2,
+   1711.5,
+   "mas…"
+  ],
+  [
+   1712.12,
+   1712.56,
+   "aplausos."
+  ],
+  [
+   1784.86,
+   1784.99,
+   "Beleza,"
+  ],
+  [
+   1819.91,
+   1820.18,
+   "Que"
+  ],
+  [
+   1820.48,
+   1821.05,
+   "jogada!"
+  ],
+  [
+   5690.2,
+   5691.15,
+   "Que"
+  ],
+  [
+   5691.32,
+   5691.46,
+   "gol"
+  ],
+  [
+   5691.47,
+   5691.56,
+   "é"
+  ],
+  [
+   5691.57,
+   5692.3,
+   "esse?"
+  ],
+  [
+   5703.16,
+   5704.0,
+   "senhora!"
+  ]
+ ],
+ "capa": {
+  "quadro": 1816.25,
+  "origem": "camera",
+  "fundo": 1790.5,
+  "texto": "MEUS VIEWERS|JOGAM MUITO"
+ }
+}

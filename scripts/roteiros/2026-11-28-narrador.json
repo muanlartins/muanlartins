@@ -1,0 +1,527 @@
+{
+ "live": "2026-11-28",
+ "nome": "o narrador entrou em campo",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "extra": "scripts/efeitos/2026-11-28-narrador.py",
+ "post": "O narrador teve que entrar em campo… e saiu jogando 🎙️⚽ #rocketleague",
+ "trechos": [
+  {
+   "de": 2706.55,
+   "ate": 2722.6,
+   "camera": "jogo"
+  },
+  {
+   "de": 5840.98,
+   "ate": 5848.6,
+   "camera": "jogo"
+  },
+  {
+   "de": 5854.74,
+   "ate": 5868.99,
+   "camera": "jogo",
+   "entrada": "seco"
+  },
+  {
+   "de": 5878.6,
+   "ate": 5886.3,
+   "camera": "jogo"
+  }
+ ],
+ "titulo": {
+  "linhas": [
+   "O narrador",
+   "entrou em campo"
+  ],
+  "de": 2706.6,
+  "ate": 2708.4,
+  "y": 1130,
+  "tamanho": 104,
+  "trecho": 0
+ },
+ "rotulos": [
+  {
+   "linhas": [
+    "A defesa de",
+    "Luan Martins"
+   ],
+   "de": 5881.75,
+   "ate": 5886.3,
+   "y": 1130,
+   "tamanho": 100,
+   "trecho": 3
+  }
+ ],
+ "destaques": [
+  "narrador",
+  "Mucal",
+  "garantia",
+  "defesa",
+  "bounce",
+  "posicionamento",
+  "bump",
+  "Martins"
+ ],
+ "impactos": [
+  {
+   "em": 2715.9,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.65,
+   "flash_tau": 0.07,
+   "tremor": 12,
+   "soco": {
+    "z": 1.12,
+    "entra": 5,
+    "segura": 0.45,
+    "sai": 14
+   },
+   "trecho": 0
+  },
+  {
+   "em": 2720.12,
+   "onde": "camera",
+   "soco": {
+    "z": 1.22,
+    "entra": 4,
+    "segura": 1.6,
+    "sai": 10
+   },
+   "trecho": 0
+  },
+  {
+   "em": 5843.3,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.65,
+   "flash_tau": 0.07,
+   "tremor": 12,
+   "soco": {
+    "z": 1.14,
+    "entra": 5,
+    "segura": 0.45,
+    "sai": 14
+   },
+   "trecho": 1
+  },
+  {
+   "em": 5844.4,
+   "onde": "camera",
+   "soco": {
+    "z": 1.22,
+    "entra": 4,
+    "segura": 1.3,
+    "sai": 10
+   },
+   "trecho": 1
+  },
+  {
+   "em": 5867.0,
+   "onde": "camera",
+   "soco": {
+    "z": 1.25,
+    "entra": 4,
+    "segura": 1.7,
+    "sai": 10
+   },
+   "trecho": 2
+  },
+  {
+   "em": 5883.85,
+   "onde": "camera",
+   "soco": {
+    "z": 1.22,
+    "entra": 4,
+    "segura": 2.0,
+    "sai": 10
+   },
+   "trecho": 3
+  },
+  {
+   "em": 5879.3,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.5,
+   "flash_tau": 0.06,
+   "chute": 0.08,
+   "trecho": 3
+  }
+ ],
+ "zoom": [
+  {
+   "de": 2713.9,
+   "ate": 2715.9,
+   "onde": "jogo",
+   "z": 1.1,
+   "trecho": 0
+  },
+  {
+   "de": 5841.7,
+   "ate": 5843.3,
+   "onde": "jogo",
+   "z": 1.12,
+   "trecho": 1
+  }
+ ],
+ "sons": [
+  [
+   2715.9,
+   "impact-boom",
+   -7,
+   {
+    "trecho": 0
+   }
+  ],
+  [
+   2715.9,
+   "hit",
+   -12,
+   {
+    "trecho": 0
+   }
+  ],
+  [
+   2716.0,
+   "palmas",
+   -15,
+   {
+    "trecho": 0
+   }
+  ],
+  [
+   2720.12,
+   "pop",
+   -15,
+   {
+    "trecho": 0
+   }
+  ],
+  [
+   5843.3,
+   "riser",
+   -12,
+   "fim",
+   {
+    "trecho": 1
+   }
+  ],
+  [
+   5843.3,
+   "impact-boom",
+   -7,
+   {
+    "trecho": 1
+   }
+  ],
+  [
+   5843.3,
+   "hit",
+   -12,
+   {
+    "trecho": 1
+   }
+  ],
+  [
+   5843.45,
+   "palmas",
+   -16,
+   {
+    "trecho": 1
+   }
+  ],
+  [
+   5844.4,
+   "pop",
+   -16,
+   {
+    "trecho": 1
+   }
+  ],
+  [
+   5879.3,
+   "impact-boom",
+   -9,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   5879.3,
+   "hit",
+   -14,
+   {
+    "trecho": 3
+   }
+  ]
+ ],
+ "trocas": {
+  "Mukau": "Mucal"
+ },
+ "corrigir": [
+  [
+   2706.74,
+   "O"
+  ],
+  [
+   2707.72,
+   "entrar,"
+  ],
+  [
+   2711.22,
+   "pra"
+  ],
+  [
+   2712.02,
+   "essa"
+  ],
+  [
+   2712.85,
+   "dar"
+  ],
+  [
+   2713.0,
+   "certo."
+  ],
+  [
+   2713.4,
+   ""
+  ],
+  [
+   2714.64,
+   "meio."
+  ],
+  [
+   2715.06,
+   ""
+  ],
+  [
+   2715.88,
+   ""
+  ],
+  [
+   2716.96,
+   ""
+  ],
+  [
+   2717.93,
+   "completar."
+  ],
+  [
+   2718.88,
+   "Mucal!"
+  ],
+  [
+   5844.43,
+   ""
+  ],
+  [
+   5845.18,
+   ""
+  ],
+  [
+   5845.6,
+   ""
+  ],
+  [
+   5846.58,
+   ""
+  ],
+  [
+   5846.74,
+   ""
+  ],
+  [
+   5846.98,
+   ""
+  ],
+  [
+   5848.29,
+   ""
+  ],
+  [
+   5854.94,
+   ""
+  ],
+  [
+   5856.22,
+   "Desviando"
+  ],
+  [
+   5857.64,
+   "bump!"
+  ],
+  [
+   5858.16,
+   "Como"
+  ],
+  [
+   5859.77,
+   "pode?"
+  ],
+  [
+   5860.52,
+   "É"
+  ],
+  [
+   5860.63,
+   "Champion"
+  ],
+  [
+   5862.04,
+   "É"
+  ],
+  [
+   5862.14,
+   "quê?"
+  ],
+  [
+   5863.1,
+   "É"
+  ],
+  [
+   5864.16,
+   "vamos!"
+  ],
+  [
+   5864.69,
+   ""
+  ],
+  [
+   5865.78,
+   ""
+  ],
+  [
+   5865.81,
+   ""
+  ],
+  [
+   5866.59,
+   "Calma,"
+  ],
+  [
+   5868.22,
+   "Martins."
+  ],
+  [
+   5878.8,
+   ""
+  ],
+  [
+   5881.73,
+   "Luan Martins."
+  ]
+ ],
+ "palavras": [
+  [
+   2713.9,
+   2714.1,
+   "Sobra"
+  ],
+  [
+   2715.35,
+   2715.9,
+   "Mucal!"
+  ],
+  [
+   2716.5,
+   2716.68,
+   "Uh,"
+  ],
+  [
+   2716.68,
+   2716.85,
+   "o"
+  ],
+  [
+   2716.85,
+   2717.2,
+   "Mucal"
+  ],
+  [
+   5844.4,
+   5844.62,
+   "Que"
+  ],
+  [
+   5844.65,
+   5845.6,
+   "defesa!"
+  ],
+  [
+   5846.2,
+   5846.33,
+   "Que"
+  ],
+  [
+   5846.33,
+   5846.62,
+   "leitura"
+  ],
+  [
+   5846.62,
+   5846.76,
+   "de"
+  ],
+  [
+   5846.78,
+   5847.1,
+   "bounce!"
+  ],
+  [
+   5847.55,
+   5847.85,
+   "Calma,"
+  ],
+  [
+   5848.0,
+   5848.35,
+   "calma."
+  ],
+  [
+   5854.95,
+   5855.08,
+   "Que"
+  ],
+  [
+   5855.1,
+   5856.05,
+   "posicionamento!"
+  ],
+  [
+   5865.78,
+   5865.95,
+   "Olha"
+  ],
+  [
+   5865.95,
+   5866.1,
+   "como"
+  ],
+  [
+   5866.1,
+   5866.6,
+   "empolga."
+  ],
+  [
+   5878.8,
+   5878.95,
+   "Eles"
+  ],
+  [
+   5878.95,
+   5879.15,
+   "estão"
+  ],
+  [
+   5879.25,
+   5879.66,
+   "desesperados"
+  ]
+ ],
+ "capa": {
+  "quadro": 2720.6,
+  "origem": "camera",
+  "fundo": 2716.1,
+  "texto": "O NARRADOR|ENTROU EM CAMPO"
+ }
+}
