@@ -525,7 +525,10 @@ Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Sh
     frozen face over the moving one. On a stretch with no costume on, `"filtro": false`; with one, check the camera half
     for identical faces while he talks (a sheet 0.1 s apart against Câmera.mkv).
   - **Names as their nick spells them:** whisper wrote "Evelyn"; her nick says Evelin. A viewer's or player's name in
-    captions and texts follows how they write it (the nick, the chat login), not whisper's guess.
+    captions and texts follows how they write it (the nick, the chat login), not whisper's guess. Luan, 11-28, again:
+    "sempre conferir os nomes. Aqui é MUKKAL, não MUCAL" (his in-game name, which Luan says aloud; his Twitch login,
+    `mukkinhas`, for "Muquinhas"). Ranks too: JK is Grand Champion, not "Champion". And an own goal is credited to the
+    other team: the banner named JK for Max's own goal. Every brief lists each name's nick and rank.
   - **Find the right play before counting it:** a "three flip resets" counter went on the goal before the one he meant;
     read his lines after each goal ("Foram três flip-resets") and check the touches on the replay of that goal.
   - **Never cut his trailing line into the play** ("eu acho que eu vou tomar…" runs straight into what he feared).

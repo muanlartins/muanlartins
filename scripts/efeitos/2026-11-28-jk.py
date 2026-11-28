@@ -1,18 +1,18 @@
 """Jogadas dos viewers (2026-11-28): Luan narrating his viewers' private match like a TV commentator, then JK in
-ranked. Two viewers' plays and their contrast: JK (in game EMERSONRODRI422, Champion-level) heads a beautiful aerial
-redirect into his own net; Muquinhas (in game mukkaL13, the bronze cousin) answers with a ceiling double tap; then in
-ranked JK scores from the ceiling.
+ranked. Round 2 (Luan, 11-28): the own goal is Max's (MaxVerstappen27, Platinum, on the orange team: the game credits
+an own goal to the other team, so the banner says EMERSONRODRI422 MARCOU); JK is Grand Champion; Muquinhas goes by his
+Twitch login, Mukkinhas.
 
 - Hook (stretch 0): the ranked goal's replay, JK on the ceiling, "Caralho, que chute do teto!", the title slammed in.
-- The own goal (stretches 1, 2): a TV-style name plate (JK · Champion), "Um belo passe, golaço!" with the goal's flash
-  and applause; on "O problema" a record scratch, the game rewinds to the frame before the ball goes in and freezes in
-  grey, a telestrator ring drawn round the ball on "rede errada" and "GOL CONTRA" stamped; "foi um pequeno detalhe…
-  mas aplausos" with a golf clap.
-- The bronze (stretches 3, 4): Muquinhas's plate on his goal, the goal and the replay's double tap; then Luan with his
-  hands on his head, "E isso é porque é bronze, tá?", the Bronze emblem slamming in.
-- The closer (stretches 5, 6): ranked, "Nossa! Que gol é esse?", the replay's ceiling shot; "Nossa senhora, que
-  pancada!" over the rest of the replay (from Jogo.mp4, carried on from where stretch 5 cut), the ball hitting the net
-  on "pancada", freeze, "112 KM/H" (the dock's speed of that goal).
+- The own goal (stretches 1, 2): a TV-style name plate (MAX · PLATINA: the director's camera follows his white car),
+  "Um belo passe, golaço!" with the goal's flash and applause; on "O problema" a record scratch, the game rewinds to
+  the frame before the ball goes in off Max and freezes in grey, a telestrator ring drawn round the ball on "rede
+  errada", "GOL CONTRA" stamped and Max's plate again; "foi um pequeno detalhe… mas aplausos" with a golf clap.
+- The bronze (stretches 3, 4): Mukkinhas's plate over the replay of his goal, the goal and the replay's double tap;
+  then Luan with his hands on his head, "E isso é porque é bronze, tá?", the Bronze emblem slamming in.
+- The closer (stretches 5, 6): ranked, "Nossa! Que gol é esse?", JK's plate (Grand Champion) on the replay, the
+  ceiling shot; "Nossa senhora, que pancada!" over the rest of the replay (from Jogo.mp4, carried on from where
+  stretch 5 cut), the ball hitting the net on "pancada", freeze, "112 KM/H" (the dock's speed of that goal).
 
 Everything here is drawn and synthesised; the emblems are the site's own (public/ranks).
 """
@@ -29,7 +29,7 @@ HOOK, CONTRA, APLAUSOS, BRONZE_GOL, BRONZE, RANQ, PANCADA = range(7)
 # live seconds, read off the live (sheets 0.05 s apart) and the mic
 OWN_GOAL = 1696.05  # the explosion's first frame (the banner EMERSONRODRI422 MARCOU)
 REWIND = 1697.68  # "O problema…": the scratch, the game runs back
-REWIND_TO = 1695.95  # the frame it freezes on: the ball at the line, JK's car under it
+REWIND_TO = 1695.95  # the frame it freezes on: the ball at the line, Max's white car under it
 REWIND_LEN = 0.38  # seconds the rewind takes
 RING = 1698.85  # "na rede": the telestrator ring drawn round the ball
 STAMP = 1699.48  # "errada": GOL CONTRA
@@ -44,16 +44,18 @@ REPLAY_EXPLODE = 5698.25
 FREEZE_AT = 5698.45  # the replay's frame held after the explosion (the scoreboard covers it from 5698.62)
 SPEED = 112
 
-PLATES = [  # (stretch, live from, to, name, rank picture, rank's name)
-    (CONTRA, 1693.45, 1696.0, "JK", "champion-1.webp", "CHAMPION"),
-    (BRONZE_GOL, 1793.9, 1797.2, "MUQUINHAS", "bronze-1.webp", "BRONZE"),
+PLATES = [  # (stretch, live from, to, name, rank picture, rank's name, y)
+    (CONTRA, 1693.45, 1696.0, "MAX", "platinum-1.webp", "PLATINA", 1185),
+    (CONTRA, 1699.75, 1702.2, "MAX", "platinum-1.webp", "PLATINA", 1570),
+    (BRONZE_GOL, 1793.9, 1797.2, "MUKKINHAS", "bronze-1.webp", "BRONZE", 1185),
+    (RANQ, 5691.45, 5693.65, "JK", "grand-champion-1.webp", "GRAND CHAMPION", 1570),
 ]
 CHIPS = [  # (stretch, live second, text): what match this is
     (CONTRA, 1693.35, "PARTIDA PRIVADA · LUAN NARRANDO"),
     (RANQ, 5686.70, "RANQUEADA 3V3 · COM O JK"),
 ]
 CHIP_LEN, CHIP_Y = 2.0, 700
-PLATE_X, PLATE_Y = 96, 1185  # the plate's left edge and middle, low in the game's half (inside the safe area)
+PLATE_X = 96  # the plates' left edge (their middles' y in PLATES, inside the safe area)
 
 S = {}
 
@@ -218,7 +220,7 @@ def setup(ctx):
     S["jogo"] = game_clock(ctx)
     S["rewind"] = grab_game(ctx, REWIND_TO, REWIND + 0.05)
     S["carry"] = grab_game(ctx, CARRY[0], FREEZE_AT + 0.02)
-    S["plates"] = [plate_sprite(ctx, name, rf, rn) for _, _, _, name, rf, rn in PLATES]
+    S["plates"] = [plate_sprite(ctx, name, rf, rn) for _, _, _, name, rf, rn, _ in PLATES]
     S["chips"] = [chip_sprite(ctx, text) for *_, text in CHIPS]
     S["contra"] = stamp_sprite(ctx, ["GOL CONTRA"], 104, (226, 38, 44, 255), ctx.cores["branco"], 6)
     S["bronze"] = np.array(shadowed(emblem(ctx, "bronze-1.webp", 430), 16, 12, 190))
@@ -282,12 +284,12 @@ def depois(f, o, ctx):
             if 0 <= x < CHIP_LEN:
                 a = clamp(x / 0.1) * (1 - smooth((x - CHIP_LEN + 0.2) / 0.2))
                 ctx.place(f, sprite, ctx.W / 2, CHIP_Y + 24 * (1 - smooth(x / 0.2)), 1.0, a)
-    for (kk, a, b, *_), sprite in zip(PLATES, S["plates"]):
+    for (kk, a, b, *_, py), sprite in zip(PLATES, S["plates"]):
         if k == kk and a <= live < b:
             x, left = live - a, b - live
             u = smooth(x / 0.22) * smooth(left / 0.18)
             w = sprite.shape[1]
-            ctx.place(f, sprite, PLATE_X + w / 2 - (1 - u) * (w + PLATE_X), PLATE_Y, 1.0, clamp(u * 1.5))
+            ctx.place(f, sprite, PLATE_X + w / 2 - (1 - u) * (w + PLATE_X), py, 1.0, clamp(u * 1.5))
     if k == CONTRA and live >= STAMP:
         s, a = slam(live, STAMP)
         ctx.place(f, S["contra"], ctx.W / 2, 1120, s, a)

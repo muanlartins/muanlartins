@@ -54,7 +54,7 @@
  ],
  "destaques": [
   "narrador",
-  "Mucal",
+  "Mukkal",
   "garantia",
   "defesa",
   "bounce",
@@ -255,7 +255,7 @@
   ]
  ],
  "trocas": {
-  "Mukau": "Mucal"
+  "Mukau": "Mukkal", "Mucal": "Mukkal"
  },
  "corrigir": [
   [
@@ -308,7 +308,7 @@
   ],
   [
    2718.88,
-   "Mucal!"
+   "Mukkal!"
   ],
   [
    5844.43,
@@ -420,7 +420,7 @@
   [
    2715.35,
    2715.9,
-   "Mucal!"
+   "Mukkal!"
   ],
   [
    2716.5,
@@ -435,7 +435,7 @@
   [
    2716.85,
    2717.2,
-   "Mucal"
+   "Mukkal"
   ],
   [
    5844.4,
