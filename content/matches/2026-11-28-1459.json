@@ -5,8 +5,8 @@
   "startRanks": {
     "3v3": {
       "tier": "champion-1",
-      "division": 2,
-      "mmr": 1123
+      "division": 1,
+      "mmr": 1069
     },
     "2v2": {
       "tier": "diamond-3",
@@ -91,11 +91,12 @@
       ],
       "rank": {
         "tier": "champion-1",
-        "division": 2,
-        "mmr": 1123
+        "division": 1,
+        "mmr": 1069
       },
       "mmr": 1082,
-      "points": 13
+      "points": 13,
+      "replay": "/replays/2026-11-28/2026-11-28-01.replay"
     },
     {
       "id": "BB4655A811F1EB625E19F08187866E61",
@@ -149,7 +150,8 @@
         "mmr": 1082
       },
       "mmr": 1093,
-      "points": 11
+      "points": 11,
+      "replay": "/replays/2026-11-28/2026-11-28-02.replay"
     },
     {
       "id": "27F2D4C811F1EB641D11CBACA35E3316",
@@ -203,7 +205,8 @@
         "mmr": 1093
       },
       "mmr": 1090,
-      "points": -3
+      "points": -3,
+      "replay": "/replays/2026-11-28/2026-11-28-03.replay"
     },
     {
       "id": "3F7C823C11F1EB6535C30E9551CD5D38",
@@ -257,7 +260,8 @@
         "mmr": 1090
       },
       "mmr": 1100,
-      "points": 10
+      "points": 10,
+      "replay": "/replays/2026-11-28/2026-11-28-04.replay"
     },
     {
       "id": "C69D592A11F1EB665E197A9187866E61",
@@ -311,7 +315,8 @@
         "mmr": 1100
       },
       "mmr": 1089,
-      "points": -11
+      "points": -11,
+      "replay": "/replays/2026-11-28/2026-11-28-05.replay"
     },
     {
       "id": "E7881DCC11F1EB67C0F56096747525EC",
@@ -365,7 +370,8 @@
         "mmr": 1089
       },
       "mmr": 1084,
-      "points": -5
+      "points": -5,
+      "replay": "/replays/2026-11-28/2026-11-28-06.replay"
     }
   ],
   "ranks": [

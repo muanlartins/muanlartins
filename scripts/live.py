@@ -137,7 +137,18 @@ def recording(date, day):
         file = VIDEOS / longest["file"]
         if not file.exists():
             file = organized / f"{file.stem.split(' ')[-1]} Live{file.suffix}"
-        return file, datetime.fromisoformat(longest["start"].replace("Z", "+00:00"))
+        start = datetime.fromisoformat(longest["start"].replace("Z", "+00:00"))
+        # videos.py joins a restarted recording's pieces under the first piece's name (partes.json): the day's
+        # recording is then that file, and its start the first piece's (the dock's exact one when it logged it).
+        pieces_file = organized / "partes.json"
+        pieces = json.loads(pieces_file.read_text()).get("Live", []) if pieces_file.exists() else []
+        if not file.exists() and pieces:
+            first = datetime.fromisoformat(pieces[0]["inicio"]).replace(tzinfo=TIME_ZONE)
+            file = organized / f"{first:%H-%M-%S} Live{file.suffix}"
+            near = [when(o["start"]) for s in day for o in s.get("outputs", [])
+                    if o["kind"] == "record" and abs((when(o["start"]) - first).total_seconds()) < 5]
+            start = near[0] if near else first
+        return file, start
     files = [f for f in [*VIDEOS.glob(f"{date} ??-??-??.*"), *organized.glob("??-??-?? Live.*")] if f.suffix in (".mkv", ".mp4")]
     if not files:
         sys.exit(f"Nenhuma gravação de {date} em {VIDEOS} nem em {organized}.")
