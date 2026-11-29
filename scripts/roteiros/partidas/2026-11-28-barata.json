@@ -1,0 +1,20 @@
+{
+  "data": "2026-11-28",
+  "nome": "barata",
+  "titulo": "Parece uma barata na parede, só que drogada",
+  "descricao": "Três partidas de 3v3 ranqueado com o JK e o Duolingo: duas vitórias contra Champion 3 que saíram reclamando, um chute do teto que ninguém esperava, e aí o jogo botou um Grand Champion do outro lado.",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "capitulos": {
+    "1": "A gente erra, mas eles erram também",
+    "2": "Que chute do teto!",
+    "3": "Contra um Grand Champion"
+  },
+  "inicio": {
+    "2": "1:33:30"
+  },
+  "publicar": "2026-12-04T18:00:00-03:00"
+}

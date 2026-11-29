@@ -369,7 +369,8 @@ schedule and policy; its editing advice was overruled by him.
 What 11-17 taught: the recording's track 1 is quiet (-41 LUFS, peaks at -17 dBFS), so each part is levelled by
 loudnorm, not one gain; a jump in the recording (the PC went down) is listed in `"saltos"` (the piece before ends at
 its last real frame, a second before the join, and the stinger covers it); a match the dock caught late needs its
-start (`"inicio"`); the talk after a match ends at his first pause past the scoreboard unless `"fim"` keeps a line
+start (`"inicio"`), and so does one he talks into without a pause (11-28, match 2: the plan's `!` line; `"inicio"` at
+a pause in Conversa before that talk, past the earlier match's stinger, keeps his whole line); the talk after a match ends at his first pause past the scoreboard unless `"fim"` keeps a line
 worth it ("estamos muito perto do Champion"). The dock's switch to the game comes 4–10 s before its recorded start,
 with a stinger; to Conversa 5.5 s after the end. Rocket League's **Streamer Safe Music** is on (Luan, 11-20): a
 claimed song in the VOD would come back in every video cut from it. When the stream stayed on Conversa while a match

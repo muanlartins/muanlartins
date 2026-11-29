@@ -1,0 +1,17 @@
+{
+  "data": "2026-11-28",
+  "nome": "empate",
+  "titulo": "15 segundos e o sonho de um empate",
+  "descricao": "As três últimas partidas de 3v3 ranqueado da live com o JK e o Duolingo: uma virada de 3 a 4 pra 5 a 4 nos minutos finais, um 1 a 2 em que eu não trouxe a prata pra casa, e a saideira decidida nos últimos segundos.",
+  "partidas": [
+    4,
+    5,
+    6
+  ],
+  "capitulos": {
+    "4": "A virada nos minutos finais",
+    "5": "Não trouxe a prata pra casa",
+    "6": "15 segundos e o sonho de um empate"
+  },
+  "publicar": "2026-12-04T21:00:00-03:00"
+}

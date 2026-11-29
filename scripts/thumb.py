@@ -8,8 +8,8 @@ with a hook of two to four words. YouTube decides what to show people by who cli
     scripts/.venv/bin/python scripts/thumb.py <date> --refazer          # again, from the live's youtube.thumb
     scripts/.venv/bin/python scripts/thumb.py <date> --da-live 16,774,288,270 --trecho 25:20-1:57:20   # with the filter
     scripts/.venv/bin/python scripts/thumb.py <date> --folha gata --trecho 54:53-1:21:18   # a sheet of one stretch
-    scripts/.venv/bin/python scripts/thumb.py <date> --folha gata --quadro 4b --texto "..." \
-        --saida brand/youtube/thumbnails/<date>-gata.jpg            # a partidas.py video's thumbnail
+    scripts/.venv/bin/python scripts/thumb.py <date> --folha gata --quadro 4b --texto "..."   # a partidas.py video's
+                                                                    # thumbnail: brand/youtube/thumbnails/<date>-gata.jpg
 
 The candidates are his strongest reactions, where the microphone's own track (Live.mp4's second audio) was loudest,
 the transcript's exclamations ("meu Deus", "que isso", "golaço", laughs), his goals (the dock's event log) and the
@@ -398,10 +398,11 @@ def compose(date, pick, hook, fundo=None, emblem=False, out=None, at=None, label
     plate(draw, margin, 52, tw + 44, 60, KLEIN)
     draw.text((margin + 22, 61), day, font=tag, fill=PAPER)
 
-    target = out or THUMBS / f"live-{date}.jpg"
+    # A partidas.py video's thumbnail (--folha) is <date>-<name>.jpg; only the live's own keeps its pick in the record.
+    target = out or THUMBS / (f"{date}-{name}.jpg" if name else f"live-{date}.jpg")
     thumb.convert("RGB").save(target, quality=90, optimize=True)
     print(f"{target}  ({target.stat().st_size // 1024} KB)")
-    if not out:
+    if not out and not name:
         # What was picked, in the live's record (youtube.thumb), so the thumbnail can be made again without the sheet.
         page = LIVES / f"{date}.json"
         live = json.loads(page.read_text())
