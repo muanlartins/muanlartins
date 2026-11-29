@@ -10,6 +10,7 @@ import { CollectionGlimpse } from "@/components/site/inventory/collection-glimps
 import { decimal, divisionOf, type RankInfo } from "@/components/site/ranked/format"
 import { EmptyState, Section } from "@/components/site/ui"
 import { channel } from "@/content/channel"
+import { OBRAS } from "@/content/museu"
 import { dayMonth, hasGame } from "@/lib/agenda"
 import { buildAgenda } from "@/lib/agenda-build"
 import { channelPath } from "@/lib/channel"
@@ -269,6 +270,24 @@ export async function GameHome({
                     title: localize(game.inventory.title),
                     summary: localize(game.inventory.description),
                     glimpse: <CollectionGlimpse weapons={catalog().armas.map((weapon) => weapon.id)} start={seed()} of={T.of} collected={T.collected} />,
+                  },
+                ]
+              : []),
+            ...(game.museu
+              ? [
+                  {
+                    href: gamePath(game, "museu"),
+                    icon: "museu" as const,
+                    title: localize(game.museu.title),
+                    summary: localize(game.museu.description),
+                    glimpse: (
+                      <span className="flex items-center gap-1.5">
+                        {OBRAS.slice(0, 3).map((obra) => (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img key={obra.id} src={`/museu/${obra.id}.webp`} alt="" width={obra.width} height={obra.height} className="h-11 w-auto border-[3px] border-ouro/80 bg-navy" />
+                        ))}
+                      </span>
+                    ),
                   },
                 ]
               : []),

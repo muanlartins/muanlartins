@@ -1,4 +1,4 @@
-import { Route, Swords, Target, Trophy } from "lucide-react"
+import { Landmark, Route, Swords, Target, Trophy } from "lucide-react"
 import { LanguageBadge } from "@/components/site/language-badge"
 import { PageIntro } from "@/components/site/page-intro"
 import { DiversosRow } from "@/components/site/diversos/entries"
@@ -36,6 +36,7 @@ export function GameList({ page, games }: { page: { title: L10n; description: L1
             ...(game.ranked ? [{ label: localize(game.ranked.title), href: gamePath(game, "ranked"), icon: <Trophy aria-hidden className={icon} /> }] : []),
             ...(game.aim ? [{ label: localize(game.aim.title), href: gamePath(game, "aim"), icon: <Target aria-hidden className={icon} /> }] : []),
             ...(game.inventory ? [{ label: localize(game.inventory.title), href: gamePath(game, "inventory"), icon: <Swords aria-hidden className={icon} /> }] : []),
+            ...(game.museu ? [{ label: localize(game.museu.title), href: gamePath(game, "museu"), icon: <Landmark aria-hidden className={icon} /> }] : []),
             ...game.links.flatMap((link) => (link.href ? [{ label: localize(link.name), href: link.href, away: true }] : [])),
           ]
           return (

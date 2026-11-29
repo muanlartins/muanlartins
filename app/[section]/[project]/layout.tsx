@@ -70,6 +70,7 @@ export default async function GameLayout({ children, params }: LayoutProps<"/[se
     ...(game.aim ? [{ label: localize(game.aim.title), href: gamePath(game, "aim"), icon: "aim" as const }] : []),
     ...(game.inventory ? [{ label: localize(game.inventory.title), href: gamePath(game, "inventory"), icon: "inventory" as const }] : []),
     ...(game.universo ? [{ label: localize(game.universo.title), href: gamePath(game, "universo"), icon: "universo" as const }] : []),
+    ...(game.museu ? [{ label: localize(game.museu.title), href: gamePath(game, "museu"), icon: "museu" as const }] : []),
   ]
   const items = [
     ...pagesOf(game),

@@ -37,6 +37,7 @@ export const PEOPLE = {
   ccamara: { name: "ccamara", where: "twitch", login: "ccamara", url: "https://www.twitch.tv/ccamara" },
   leila_m_30: { name: "leila_m_30", where: "twitch", login: "leila_m_30", url: "https://www.twitch.tv/leila_m_30" },
   erikmd01: { name: "ErikMD01", where: "twitch", login: "erikmd01", url: "https://www.twitch.tv/erikmd01" },
+  exp0nja: { name: "Exp0nja", where: "twitch", login: "exp0nja", url: "https://www.twitch.tv/exp0nja" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -137,6 +138,18 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "museu",
+    date: "2026-11-29",
+    tag: "site",
+    title: "Museu",
+    text: "Os lances históricos do canal emoldurados, tocando na parede. Clica num quadro pra ver o momento com o som da live.",
+    href: "/conteudo/rocket-league/museu",
+    media: [
+      media("museu", "A parede do Museu: o double tap do Mukkal13 e o meu gol aéreo saindo da parede, em molduras douradas com as plaquinhas embaixo", { video: true }),
+    ],
+    credits: [{ by: "exp0nja", link: "/canal/lives/2026-11-27#t=4402" }],
+  },
   {
     id: "torcedor-3d",
     date: "2026-11-23",

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowUpRight, CalendarDays, Clapperboard, Gamepad2, Heart, House, MessagesSquare, Milestone, Orbit, QrCode, Route, Sigma, Swords, Target, Trophy, UserRound, Wrench, type LucideIcon } from "lucide-react"
+import { ArrowUpRight, CalendarDays, Clapperboard, Gamepad2, Heart, House, Landmark, MessagesSquare, Milestone, Orbit, QrCode, Route, Sigma, Swords, Target, Trophy, UserRound, Wrench, type LucideIcon } from "lucide-react"
 import { animate, motion, useMotionValue } from "motion/react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
@@ -28,6 +28,7 @@ const ICONS = {
   aim: Target,
   inventory: Swords,
   universo: Orbit,
+  museu: Landmark,
   lives: Clapperboard,
   agenda: CalendarDays,
   commands: MessagesSquare,

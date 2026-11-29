@@ -213,7 +213,9 @@ shared piece goes there, generic. A showcase's h2 (it heads a card) is 20 px.
   ms; ambient loops slow (the lattice's drift 12 s, the streaks' lap 9 s).
 - **The site stays still at rest.** Nothing loops but what's live (the Ao vivo pulse, a payment being waited for)
   and a game's moment on its home ("The game kit"), which stops off screen and under reduced motion. A clip (the
-  roadmap's) waits with a play mark: it plays on hover or focus unless motion is reduced, or opened.
+  roadmap's) waits with a play mark: it plays on hover or focus unless motion is reduced, or opened. The one other
+  exception is the Museu's paintings (Luan, 2026-11-28: "a jogada ficaria emoldurada em um gif que tocaria na
+  página"): each loops muted in its frame while it's on screen, and under reduced motion waits like a clip.
 - **Reduced motion:** one global rule on the site turns off animation and smooth scrolling under
   `prefers-reduced-motion`; motion's `MotionConfig reducedMotion="user"` wraps the app. OBS never asks for it, so the
   live animates freely.

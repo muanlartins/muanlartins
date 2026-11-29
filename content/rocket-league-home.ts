@@ -42,6 +42,13 @@ export default game({
       en: "My rank, my points and every ranked match in 1v1, 2v2 and 3v3, on stream and off it.",
     },
   },
+  museu: {
+    title: { pt: "Museu", en: "Museum" },
+    description: {
+      pt: "Os lances que entraram pra história do canal, emoldurados.",
+      en: "The plays that made the channel's history, framed.",
+    },
+  },
   links: [rlr, commented],
   credits: {
     pt: `Rocket League e os emblemas de rank são da Psyonix/Epic Games; este site não é oficial nem afiliado. Modelos 3D do Octane e da bola por Jako (CC BY 4.0). ${EPIC_NOTICE.pt}`,
