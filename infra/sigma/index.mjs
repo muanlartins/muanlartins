@@ -35,7 +35,10 @@
 // /sair.txt, /time.txt and /cor.txt (?login=&nome=&texto=) are the chat bot's !jogar, !sair, !time and !cor, like
 // !sigma; GET /pareamento is public, the list, the formats it allows and the draw, for the "Sorteio" scene and the dock;
 // POST /pareamento comes from the "Pareamento" dock with the key: draw, redraw, mark a match's winner (5 Σ to each of
-// its viewers), name a team, end the draw, add or take someone off the list.
+// its viewers), name a team, end the draw, add or take someone off the list. Each change to the draw (and the chat's
+// !time and !cor) is told to the profile API with the key (POST /canal/discord/pareamento), whose bot posts it in the
+// Discord server's #rocket-league and keeps that message in step; its /jogar, /sair, /time and /cor come back here as
+// the chat bot's routes with &de=discord.
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
 import { BatchGetCommand, DynamoDBDocumentClient, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb"
@@ -51,6 +54,7 @@ const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
 const T = process.env.TABLE
 const CANAL = "#canal"
 const DONO = "muanlartins" // the channel itself: in its own stand, but it neither earns Σ nor shows any
+const PERFIL_API = process.env.PERFIL_API || "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
 // The crowd overlay credits the chat once a minute: whoever got one of the last few is still there.
 const PRESENTE = 2
 const MINIJOGOS = "muanlartins.com.br/canal/minijogos"
@@ -298,6 +302,23 @@ const pareamento = {
 }
 const PAREAMENTO_TXT = { "/jogar.txt": "jogar", "/sair.txt": "sair", "/time.txt": "time", "/cor.txt": "cor" }
 
+// The draw to the Discord server (pareamento.mjs's paraODiscord); trouble there never fails the dock or the chat.
+async function avisarDiscord(acao, estado) {
+  const corpo = Pareamento.paraODiscord(acao, estado)
+  if (!corpo) return
+  try {
+    const r = await fetch(`${PERFIL_API}/canal/discord/pareamento`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-chave": process.env.CHAVE },
+      body: JSON.stringify(corpo),
+      signal: AbortSignal.timeout(2500),
+    })
+    if (!r.ok) console.error("Discord, pareamento:", r.status, (await r.text()).slice(0, 200))
+  } catch (e) {
+    console.error("Discord, pareamento:", e.message)
+  }
+}
+
 export async function handler(event) {
   const metodo = event.requestContext.http.method
   const caminho = event.rawPath
@@ -374,7 +395,9 @@ export async function handler(event) {
     return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=15" } }
   }
   if (metodo === "GET" && PAREAMENTO_TXT[caminho]) {
-    const linha = await Pareamento.comandoDoChat(pareamento, PAREAMENTO_TXT[caminho], event.queryStringParameters || {}, DONO)
+    const comando = PAREAMENTO_TXT[caminho]
+    const linha = await Pareamento.comandoDoChat(pareamento, comando, event.queryStringParameters || {}, DONO)
+    if (comando === "time" || comando === "cor") await avisarDiscord(comando, await pareamento.ler())
     return { statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body: linha }
   }
   if (metodo === "GET" && caminho === "/pareamento") {
@@ -385,7 +408,9 @@ export async function handler(event) {
     if (!daLive(event)) return out(401, {})
     const corpo = json(event)
     if (!corpo) return out(400, {})
-    return out(...(await Pareamento.acaoDoDock(pareamento, corpo, DONO)))
+    const [status, r] = await Pareamento.acaoDoDock(pareamento, corpo, DONO)
+    if (status === 200) await avisarDiscord(corpo.acao, r)
+    return out(status, r)
   }
   if (metodo === "POST" && caminho === "/corrida") return correu(event)
   if (metodo === "POST" && caminho === "/duelo") return duelo(event)

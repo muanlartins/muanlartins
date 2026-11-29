@@ -7,7 +7,7 @@ import { BatchGetCommand, DynamoDBDocumentClient, GetCommand, UpdateCommand } fr
 import { readFileSync } from "node:fs"
 import { cliente } from "./comum/discord.mjs"
 import { usuario } from "./comum/twitch.mjs"
-import { automacoes, sigmasDe } from "./discord.mjs"
+import { automacoes, chatDe, sigmasDe } from "./discord.mjs"
 import { rotas } from "./rotas.mjs"
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } })
@@ -68,6 +68,6 @@ const token = (() => {
     return ""
   }
 })()
-const discord = token && ids?.servidor ? automacoes({ pedir: cliente(token), ids, banco, sigmas: sigmasDe(SIGMA_API) }) : null
+const discord = token && ids?.servidor ? automacoes({ pedir: cliente(token), ids, banco, sigmas: sigmasDe(SIGMA_API), chat: chatDe(SIGMA_API) }) : null
 
 export const handler = rotas({ banco, usuario, chave: process.env.CHAVE, discord })

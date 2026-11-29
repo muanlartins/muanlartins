@@ -15,6 +15,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { P, RANKS, cliente, cor, floco, soma } from "../infra/comum/discord.mjs"
+import { COMANDOS } from "../infra/perfil/discord.mjs"
 import { PALAVRAS } from "../infra/pix/filtro.mjs"
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), "..")
@@ -23,6 +24,8 @@ const TOKEN = process.env.DISCORD_TOKEN_FILE ?? "/mnt/c/Users/muanl/.config/muan
 const APLICAR = process.argv.includes("--apply")
 const SOBRAS = process.argv.includes("--sobras")
 const SITE = "https://muanlartins.com.br"
+// Where Discord sends the server's slash commands (the profile API's POST /discord/interacoes).
+const INTERACOES = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com/discord/interacoes"
 
 // --- what the server is -----------------------------------------------------------------------------------------------
 
@@ -482,6 +485,27 @@ if (cargo.streamer && !String(cargo.streamer).startsWith("<")) {
   const dono = await pedir("GET", `/guilds/${G}/members/${guild.owner_id}`)
   if (!dono.roles.includes(cargo.streamer)) await fazer("dar o cargo Streamer ao dono", () => pedir("PUT", `/guilds/${G}/members/${guild.owner_id}/roles/${cargo.streamer}`))
 } else if (cargo.streamer) console.log("· dar o cargo Streamer ao dono")
+
+// The viewers' matches' slash commands (infra/perfil/discord.mjs's COMANDOS), the server's own, and where Discord
+// sends them. Discord checks the endpoint when it's set (it must answer a signed PING), so this comes after the profile
+// API with /discord/interacoes is deployed.
+ids.app = app.id
+ids.chavePublica = app.verify_key
+{
+  const forma = (l) => JSON.stringify(l.map((c) => ({ name: c.name, description: c.description, options: (c.options ?? []).map(({ type, name, description, required = false, max_length, choices }) => ({ type, name, description, required, max_length, choices })) })).sort((a, b) => a.name.localeCompare(b.name)))
+  const temos = await pedir("GET", `/applications/${app.id}/guilds/${G}/commands`)
+  if (forma(temos) !== forma(COMANDOS)) {
+    await fazer(`registrar os comandos ${COMANDOS.map((c) => `/${c.name}`).join(", ")}`, () => pedir("PUT", `/applications/${app.id}/guilds/${G}/commands`, COMANDOS))
+  }
+  const doApp = await pedir("GET", "/applications/@me")
+  if (doApp.interactions_endpoint_url !== INTERACOES) {
+    await fazer(`mandar os comandos do servidor pra ${INTERACOES}`, () =>
+      pedir("PATCH", "/applications/@me", { interactions_endpoint_url: INTERACOES }).catch((e) => {
+        avisos.push(`O Discord não aceitou o endereço dos comandos (${e.status ?? ""} ${e.body?.message ?? e.message}): a API de perfil já está no ar com /discord/interacoes?`)
+      }),
+    )
+  }
+}
 
 // What the server came with that isn't here.
 const nossosCanais = new Set(Object.values(canal))
