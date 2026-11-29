@@ -15,6 +15,7 @@ import { InventoryPage } from "@/components/site/inventory/inventory-page"
 import { LivePage } from "@/components/site/lives/live-page"
 import { LivesPage } from "@/components/site/lives/lives-page"
 import { MinigamesPage } from "@/components/site/minigames/minigames-page"
+import { MuseuPage } from "@/components/site/museu/museu-page"
 import { SigmaPage } from "@/components/site/channel/sigma-page"
 import { fullDate } from "@/components/site/ranked/format"
 import { Ladder } from "@/components/site/game/ladder"
@@ -71,7 +72,7 @@ export function generateStaticParams() {
     if (taken) throw new Error(`Topic "${taken}" has the id of one of ${game.id}'s pages; rename it.`)
     const twice = topics.find((id, index) => topics.indexOf(id) !== index)
     if (twice) throw new Error(`Topic "${twice}" is in two of ${game.id}'s editions; give the new one another id.`)
-    const pages: string[] = ["fundamentals", ...(game.ranked ? ["ranked"] : []), ...(game.aim ? ["aim"] : []), ...(game.inventory ? ["inventory"] : []), ...(game.universo ? ["universo"] : [])]
+    const pages: string[] = ["fundamentals", ...(game.ranked ? ["ranked"] : []), ...(game.aim ? ["aim"] : []), ...(game.inventory ? ["inventory"] : []), ...(game.universo ? ["universo"] : []), ...(game.museu ? ["museu"] : [])]
     // Universo Valorant's agents with a page and its bibliography, under /universo.
     const universo = game.universo ? [...Object.keys(HISTORIAS), UNIVERSO_REFS].map((id) => ({ section: content, project: game.id, topic: ["universo", id] })) : []
     return [
@@ -151,6 +152,7 @@ async function find(params: Props["params"]): Promise<Found | undefined> {
     if (id === "aim" && !game.aim) return undefined
     if (id === "inventory" && !game.inventory) return undefined
     if (id === "universo" && !game.universo) return undefined
+    if (id === "museu" && !game.museu) return undefined
     return { game, page: id as GamePage, roadmap: id === "fundamentals" ? fundamentals(game) : undefined }
   }
   for (const roadmap of game.roadmaps) {
@@ -212,6 +214,10 @@ export async function generateMetadata({ params }: Props) {
     if (universo?.referencias) return sectionMetadata("content", { ...REFERENCIAS_INTRO, title: `${REFERENCIAS_INTRO.title} · ${UNIVERSO_INTRO.title}` }, `/${game.id}/universo/${UNIVERSO_REFS}`)
     return sectionMetadata("content", UNIVERSO_INTRO, `/${game.id}/universo`)
   }
+  if (page === "museu" && game.museu) {
+    const title = `${localize(game.museu.title)} · ${localize(game.title)}`
+    return sectionMetadata("content", { title, description: game.museu.description }, `/${game.id}/museu`)
+  }
   if (entry && roadmap) {
     return sectionMetadata(
       "content",
@@ -255,6 +261,9 @@ export default async function SectionSubpage({ params }: Props) {
     if (universo?.agente) return <AgentePage agente={universo.agente} falas={falasDe(universo.agente.id)?.falas ?? []} />
     if (universo?.referencias) return <ReferenciasPage />
     return <UniversoPage />
+  }
+  if (page === "museu" && game.museu) {
+    return <MuseuPage title={localize(game.museu.title)} description={localize(game.museu.description)} credits={localize(game.credits)} lives={lives().map((live) => live.date)} />
   }
   if (page === "inventory" && game.inventory) {
     return <InventoryPage title={localize(game.inventory.title)} description={localize(game.inventory.description)} credits={localize(game.credits)} />

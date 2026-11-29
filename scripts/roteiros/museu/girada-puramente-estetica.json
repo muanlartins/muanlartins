@@ -1,0 +1,41 @@
+{
+ "id": "girada-puramente-estetica",
+ "live": "2026-11-26",
+ "origem": "Live.mp4 cleaned on 2026-11-28; the Twitch VOD v2941479029 from 9220 s (VOD = Live.mp4 - 6 s), its 1080p60 HLS segments joined",
+ "fonte": "/home/muanl/.cache/muanlartins/museu/2026-11-26-vod-9220.mp4",
+ "jogo": [
+  320,
+  0,
+  1600,
+  900
+ ],
+ "quadro": {
+  "de": 30.0,
+  "ate": 35.6,
+  "recorte": [
+   200,
+   0,
+   1200,
+   900
+  ]
+ },
+ "momento": {
+  "de": 29.0,
+  "ate": 47.2
+ },
+ "capa": 34.6,
+ "cobrir": [
+  [
+   0,
+   0,
+   420,
+   75
+  ],
+  [
+   1200,
+   860,
+   400,
+   40
+  ]
+ ]
+}
