@@ -148,7 +148,7 @@ export const SHIPPED: Shipped[] = [
     media: [
       media("museu", "A parede do Museu: o double tap do Mukkal13 e o meu gol aéreo saindo da parede, em molduras douradas com as plaquinhas embaixo", { video: true }),
     ],
-    credits: [{ by: "exp0nja", link: "/canal/lives/2026-11-27#t=4402" }],
+    credits: [{ by: "exp0nja" }],
   },
   {
     id: "torcedor-3d",
