@@ -1,0 +1,118 @@
+{
+  "id": "2026-11-29-1501",
+  "start": "2026-11-29T17:54:03.700Z",
+  "end": "2026-11-29T18:10:41.846Z",
+  "startRanks": {
+    "3v3": {
+      "tier": "champion-1",
+      "division": 1,
+      "mmr": 1084
+    },
+    "2v2": {
+      "tier": "diamond-3",
+      "division": 2,
+      "mmr": 1014
+    },
+    "1v1": {
+      "tier": "platinum-1",
+      "division": 1,
+      "mmr": 627
+    }
+  },
+  "outputs": [],
+  "matches": [
+    {
+      "id": "D174637211F1EC1D9584E8A52C9F5CBB",
+      "start": "2026-11-29T17:54:03.700Z",
+      "at": "2026-11-29T18:01:21.923Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        3,
+        4
+      ],
+      "overtime": false,
+      "me": {
+        "score": 503,
+        "goals": 2,
+        "assists": 0,
+        "saves": 2,
+        "shots": 3,
+        "touches": 39,
+        "demos": 0
+      },
+      "mates": [
+        {
+          "score": 637,
+          "goals": 1,
+          "assists": 1,
+          "saves": 3,
+          "shots": 3,
+          "touches": 59,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 2,
+        "mmr": 1014
+      },
+      "points": -9,
+      "mmr": 1005
+    },
+    {
+      "id": "FCA224A211F1EC1ED67A6FA978296A08",
+      "start": "2026-11-29T18:02:18.287Z",
+      "at": "2026-11-29T18:10:41.846Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        5,
+        6
+      ],
+      "overtime": false,
+      "me": {
+        "score": 432,
+        "goals": 2,
+        "assists": 1,
+        "saves": 1,
+        "shots": 2,
+        "touches": 33,
+        "demos": 3
+      },
+      "mates": [
+        {
+          "score": 751,
+          "goals": 3,
+          "assists": 2,
+          "saves": 0,
+          "shots": 8,
+          "touches": 67,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 2,
+        "mmr": 1005
+      },
+      "points": null,
+      "mmr": null
+    }
+  ],
+  "ranks": [
+    {
+      "at": "2026-11-29T18:01:37.621Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 2,
+      "mmr": 1005
+    }
+  ]
+}
