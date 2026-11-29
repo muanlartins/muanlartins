@@ -28,6 +28,10 @@ export const MAX_TIMES = 8
 export const MAX_INSCRITOS = 64
 export const SIGMA_VITORIA = 5
 const ANTERIORES = 10
+// How long the scene's roulette takes for a draw of n players, a little over (sorteio.html: about 1.2 s to start, then
+// each pick's spin and pause, 2.2 s at the end, and the 3 s the page may take to see it): the Discord server hears of a
+// draw only after that (`revela`), so the live keeps its suspense.
+export const revelacao = (n) => 6000 + n * (n <= 6 ? 4900 : n <= 12 ? 3900 : 2700)
 const NOME_MAX = 24
 // Colours that read on the live's navy and tell teams apart; the first two are the game's own sides.
 export const CORES = [
@@ -164,6 +168,7 @@ export function sortear(inscritos, formato, semente, dono, agora = new Date()) {
   return {
     id: `${agora.toISOString()}#${semente}`,
     em: agora.toISOString(),
+    revela: new Date(+agora + revelacao(ordemDoSorteio.length)).toISOString(),
     semente,
     formato: { tam: formato.tam, luan: formato.luan, times: formato.times, tipo: formato.times === 2 ? "partida" : "torneio" },
     inscritos: inscritos.map(({ login, nome }) => ({ login, nome })),
@@ -329,12 +334,15 @@ const doTime = (s, t) => (s.formato.tam === 1 ? `de ${s.times[t].nome}` : `do ${
 
 /**
  * The chat bot's commands (StreamElements' customapi, GET /<comando>.txt?login=&nome=&texto=): the answer, a line of
- * chat. `comando` is "jogar", "sair", "time" or "cor".
+ * chat. `comando` is "jogar", "sair", "time" or "cor". The Discord server's /jogar, /sair, /time and /cor come the
+ * same way (the profile API calls these routes with &de=discord).
  */
 export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()) {
   const login = String(q.login ?? "").trim().replace(/^@/, "").toLowerCase()
   if (!LOGIN.test(login)) return "Não deu pra saber quem mandou. Tenta de novo."
   const nome = exibido(login, q.nome)
+  // The hints name the command as typed where it came from: "!time" in Twitch's chat, "/time" on Discord.
+  const c = q.de === "discord" ? "/" : "!"
   if (comando === "jogar") {
     if (login === dono) return "Eu entro quando precisar pra fechar os times."
     const r = await mudar(tabela, (e) => inscrever(e, login, nome, agora), agora)
@@ -352,11 +360,11 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
   if (r.codigo === "sem-sorteio") return "Nenhum time sorteado agora."
   if (r.codigo === "nao-capitao") return comando === "time" ? "Quem escolhe o nome é o primeiro sorteado de cada time." : "Quem escolhe a cor é o primeiro sorteado de cada time."
   if (comando === "time") {
-    if (r.codigo === "vazio") return "Pra dar nome ao seu time: !time e o nome."
+    if (r.codigo === "vazio") return `Pra dar nome ao seu time: ${c}time e o nome.`
     if (r.codigo === "filtro") return "Esse nome não passou no filtro. Tenta outro."
     return `Agora o time de ${nome} é “${s.times[r.time].nome}”.`
   }
-  if (r.codigo === "vazio") return `Pra escolher a cor do seu time: !cor e uma destas: ${livres(s, r.time).join(", ")}.`
+  if (r.codigo === "vazio") return `Pra escolher a cor do seu time: ${c}cor e uma destas: ${livres(s, r.time).join(", ")}.`
   if (r.codigo === "ocupada") return `${r.cor.nome[0].toUpperCase() + r.cor.nome.slice(1)} já é ${doTime(s, r.de)}. Livres: ${livres(s, r.time).join(", ")}.`
   return `${s.times[r.time].nome} agora joga de ${r.cor.nome}.`
 }
@@ -419,6 +427,9 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (r.codigo === "ok") return r
         return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", "nao-capitao": "Esse time não existe.", vazio: acao === "nomear" ? "Escreve um nome." : "Escolhe uma das cores.", filtro: "Esse nome não passou no filtro.", ocupada: "Essa cor já é de outro time." }[r.codigo] }
       }
+      // Nothing changes: the dock asks for the draw to go to the Discord server once its roulette is over (index.mjs).
+      case "discord":
+        return { estado: e }
       case "encerrar":
         if (!s) return { erro: "Nenhum sorteio pra encerrar." }
         return { estado: { ...e, sorteio: null, anteriores: [resumo(s), ...e.anteriores].slice(0, ANTERIORES) } }
@@ -430,6 +441,22 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
   if (r.erro) return [400, { erro: r.erro }]
   if (mexer?.logins.length) await tabela.somar(mexer.logins, mexer.n)
   return [200, publico(r.estado, agora)]
+}
+
+// --- The Discord server ------------------------------------------------------------------------------------------
+
+// What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
+export const AVISAM = new Set(["sortear", "refazer", "vencer", "desfazer", "nomear", "colorir", "discord", "time", "cor"])
+
+/**
+ * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league
+ * and keeps that message in step): { sorteio, sigmaVitoria }, or null when there's nothing to say yet: no draw open,
+ * or its roulette still playing on the live (the dock asks again when it's over, the "discord" action).
+ */
+export function paraODiscord(acao, estado, agora = new Date()) {
+  const s = estado?.sorteio
+  if (!AVISAM.has(acao) || !s || +agora < Date.parse(s.revela ?? s.em)) return null
+  return { sorteio: s, sigmaVitoria: SIGMA_VITORIA }
 }
 
 /** A draw as kept among the earlier ones: who played and who won. */

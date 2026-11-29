@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { acaoDoDock, chave, comandoDoChat, CORES, desfazer, formatos, ITEM, limparNome, MAX_INSCRITOS, mudar, publico, SIGMA_VITORIA, sortear, vencer } from "./pareamento.mjs"
+import { acaoDoDock, chave, comandoDoChat, CORES, desfazer, formatos, ITEM, limparNome, MAX_INSCRITOS, mudar, paraODiscord, publico, revelacao, SIGMA_VITORIA, sortear, vencer } from "./pareamento.mjs"
 
 const DONO = "muanlartins"
 const AGORA = new Date("2026-11-28T23:00:00Z")
@@ -243,4 +243,27 @@ test("mudar gives up after too many clashes rather than looping", async () => {
   const t = tabela()
   t.gravar = async () => false
   await assert.rejects(mudar(t, (e) => ({ estado: { ...e, inscritos: [{ login: "a" }] } })), /muitas escritas/)
+})
+
+test("the Discord server hears of a draw only once its roulette is over, and its hints say /time", async () => {
+  const t = tabela()
+  for (const l of ["ana", "bia", "caio", "duda"]) await chat(t, "jogar", l)
+  const [, e] = await dock(t, { acao: "sortear", formato: { tam: 2 } })
+  const s = e.sorteio
+  assert.equal(Date.parse(s.revela) - Date.parse(s.em), revelacao(4))
+  assert.equal(paraODiscord("sortear", e, AGORA), null)
+  const depois = new Date(Date.parse(s.revela) + 1)
+  assert.deepEqual(paraODiscord("sortear", e, depois), { sorteio: s, sigmaVitoria: SIGMA_VITORIA })
+  assert.equal(paraODiscord("tirar", e, depois), null)
+  assert.equal(paraODiscord("vencer", { ...e, sorteio: null }, depois), null)
+  // The dock's "discord" action changes nothing.
+  const escritas = t.escritas
+  const [status, igual] = await dock(t, { acao: "discord" })
+  assert.equal(status, 200)
+  assert.deepEqual(igual.sorteio, s)
+  assert.equal(t.escritas, escritas)
+  const capitao = s.times[0].capitao
+  assert.match(await chat(t, "time", capitao, { de: "discord" }), /\/time e o nome/)
+  assert.match(await chat(t, "cor", capitao, { de: "discord" }), /\/cor e uma destas/)
+  assert.match(await chat(t, "time", capitao), /!time e o nome/)
 })

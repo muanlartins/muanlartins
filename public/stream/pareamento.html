@@ -422,9 +422,23 @@
         agir({ acao: "adicionar", login, nome: login }).then(() => ($("a-login").value = ""))
       }
 
+      // A draw goes to the Discord server's #rocket-league once the scene's roulette is over (its `revela`), so the
+      // live keeps the suspense: the dock asks the Σ API then (the "discord" action, which changes nothing).
+      const avisados = new Set()
+      function avisarDiscord(e) {
+        const s = e.sorteio
+        if (!CHAVE || !s?.revela || avisados.has(s.id)) return
+        avisados.add(s.id)
+        const falta = Date.parse(s.revela) - Date.now()
+        if (falta < -10 * 60_000) return
+        setTimeout(() => pedir({ acao: "discord" }).catch(() => {}), Math.max(0, falta) + Math.random() * 1500)
+      }
+
       async function ler() {
         try {
-          mostrar(await pedir())
+          const e = await pedir()
+          mostrar(e)
+          avisarDiscord(e)
           $("status").textContent = CHAVE ? "Conectado" : "Falta #chave= na URL: dá pra ver, não pra mexer"
           $("status").classList.toggle("on", !!CHAVE)
         } catch (e) {

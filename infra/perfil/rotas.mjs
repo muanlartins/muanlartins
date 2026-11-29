@@ -42,10 +42,14 @@
 // Channel:  PUT /canal/discord/live      { inicio, titulo, jogo }: the stream opened (the Anúncios dock); the ping
 //           PUT /canal/discord/sincronizar    the ranks and the events now (the hourly run does the same)
 //           (PUT, not POST: the API's CORS lets browsers PUT, and the dock is a page of the site)
+// Discord:  POST /discord/interacoes     the app's Interactions Endpoint URL: the server's /jogar, /sair, /time and
+//                                        /cor (the viewers' matches), signed by Discord (401 when not)
+// The live: POST /canal/discord/pareamento with x-chave, from the Σ API: { sorteio, sigmaVitoria }, a draw of the
+//                                        viewers' matches, posted in #rocket-league (or its message edited)
 // The hourly run (EventBridge, { discord: "sincronizar" }): the ranks and the events.
 
 import { FUSO, dataEm, ics, limpar, noChat, ocorrencias } from "./comum/agenda.mjs"
-import { daLive, json, LOGIN, out } from "./comum/http.mjs"
+import { corpo as corpoDe, daLive, json, LOGIN, out } from "./comum/http.mjs"
 import { filtrar } from "./filtro.mjs"
 import { enxugar, normalizar } from "./torcedor3d.mjs"
 
@@ -285,6 +289,20 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
 
   async function doDiscord(event, metodo, caminho) {
     if (!discord) return out(503, { erro: "O Discord ainda não foi ligado." })
+    if (caminho === "/discord/interacoes") {
+      if (metodo !== "POST") return out(405, {})
+      const texto = corpoDe(event)
+      if (!discord.deDiscord(event.headers || {}, texto)) return out(401, { erro: "assinatura inválida" })
+      const r = await discord.interacao(json(event))
+      return r ? out(200, r) : out(400, {})
+    }
+    if (caminho === "/canal/discord/pareamento") {
+      if (metodo !== "POST") return out(405, {})
+      if (!daLive(event, chave)) return out(401, {})
+      const corpo = json(event)
+      if (!corpo) return out(400, {})
+      return out(200, await discord.pareamento(corpo))
+    }
     if (caminho === "/canal/discord/live" || caminho === "/canal/discord/sincronizar") {
       if (metodo !== "PUT") return out(405, {})
       if (!(await doCanal(event))) return out(403, {})
@@ -369,7 +387,7 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
     if (caminho.startsWith("/imagem/") || caminho.startsWith("/canal/imagem/")) return imagem(event, metodo, caminho)
     if (caminho === "/agenda" || caminho === "/agenda.ics" || caminho === "/agenda.txt") return agenda(event, metodo, caminho)
     if (caminho === "/celeste") return celeste(event, metodo)
-    if (caminho === "/eu/discord" || caminho.startsWith("/canal/discord/")) return doDiscord(event, metodo, caminho)
+    if (caminho === "/eu/discord" || caminho === "/discord/interacoes" || caminho.startsWith("/canal/discord/")) return doDiscord(event, metodo, caminho)
 
     const minha = /^\/eu\/imagem\/(banner|foto)$/.exec(caminho)
     if (caminho !== "/eu" && caminho !== "/eu/loadout" && caminho !== "/eu/duelo" && caminho !== "/eu/cartao" && !minha) return out(404, {})

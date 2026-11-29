@@ -2,19 +2,26 @@
 // table in memory, and their routes. CI's zip leaves this file out.
 
 import assert from "node:assert/strict"
+import { generateKeyPairSync, sign } from "node:crypto"
 import { test } from "node:test"
 import { RANKS } from "./comum/discord.mjs"
-import { automacoes, descricaoDe, DISCORD } from "./discord.mjs"
+import { assinado, automacoes, descricaoDe, DISCORD, mensagemDoSorteio } from "./discord.mjs"
 import { CANAL, rotas } from "./rotas.mjs"
+
+// The app's key pair: Discord signs with the private one; the API checks with the public one.
+const PAR = generateKeyPairSync("ed25519")
+const CHAVE_PUBLICA = PAR.publicKey.export({ format: "der", type: "spki" }).subarray(12).toString("hex")
+const assinar = (corpo, quando = "1764000000") => ({ "x-signature-ed25519": sign(null, Buffer.from(quando + corpo), PAR.privateKey).toString("hex"), "x-signature-timestamp": quando })
 
 const IDS = {
   servidor: "g1",
   bot: "b1",
-  canais: { lives: "c-lives" },
+  chavePublica: CHAVE_PUBLICA,
+  canais: { lives: "c-lives", "rocket-league": "c-rl" },
   cargos: { avisos: "r-avisos", ...Object.fromEntries(RANKS.map((r) => [`rank-${r.id}`, `r-${r.id}`])) },
 }
 
-function montar({ sigmas = {}, membros = {}, eventos = [], agora = "2026-11-19T12:00:00Z" } = {}) {
+function montar({ sigmas = {}, membros = {}, eventos = [], agora = "2026-11-19T12:00:00Z", vinculos = null } = {}) {
   const itens = new Map()
   const banco = {
     ler: async (k) => (itens.has(k) ? structuredClone(itens.get(k)) : null),
@@ -25,8 +32,9 @@ function montar({ sigmas = {}, membros = {}, eventos = [], agora = "2026-11-19T1
       if (i) for (const n of nomes) delete i[n]
     },
   }
-  // Discord: members (id → roles), events, messages; every request is logged.
-  const d = { membros: structuredClone(membros), eventos: structuredClone(eventos), mensagens: [], log: [], proximo: 1 }
+  if (vinculos) itens.set(DISCORD, { login: DISCORD, vinculos })
+  // Discord: members (id → roles), events, messages (#rocket-league's by id); every request is logged.
+  const d = { membros: structuredClone(membros), eventos: structuredClone(eventos), mensagens: [], rl: new Map(), log: [], proximo: 1 }
   const pedir = async (metodo, caminho, corpo) => {
     d.log.push(`${metodo} ${caminho}`)
     let m
@@ -61,6 +69,16 @@ function montar({ sigmas = {}, membros = {}, eventos = [], agora = "2026-11-19T1
       if (metodo === "PATCH") Object.assign(d.eventos.find((e) => e.id === m[1]), corpo)
       return null
     }
+    if (caminho === "/channels/c-rl/messages") {
+      const id = `m${d.proximo++}`
+      d.rl.set(id, corpo)
+      return { id }
+    }
+    if ((m = /^\/channels\/c-rl\/messages\/(\w+)$/.exec(caminho))) {
+      if (!d.rl.has(m[1])) throw Object.assign(new Error("404"), { status: 404 })
+      d.rl.set(m[1], corpo)
+      return {}
+    }
     if (caminho === "/channels/c-lives/messages") {
       d.mensagens.push(corpo)
       return { id: "m1" }
@@ -68,15 +86,28 @@ function montar({ sigmas = {}, membros = {}, eventos = [], agora = "2026-11-19T1
     throw new Error(`não esperado: ${metodo} ${caminho}`)
   }
   const quem = async (token) => ({ "tok-ana-123456": { id: "u-ana", nome: "Ana" }, "tok-bia-123456": { id: "u-bia", nome: "Bia" } })[token] ?? null
-  const discord = automacoes({ pedir, ids: IDS, banco, sigmas: async (ls) => Object.fromEntries(ls.filter((l) => sigmas[l] !== undefined).map((l) => [l, { sigma: sigmas[l] }])), quem, agora: () => new Date(agora) })
+  // The Σ API's chat routes: each call kept, answered with a line that says what came.
+  const chamadas = []
+  const chat = async (comando, q) => {
+    chamadas.push({ comando, ...q })
+    if (q.login === "caiu") throw new Error("Σ API 502")
+    return `${comando}: ${q.login}`
+  }
+  const discord = automacoes({ pedir, ids: IDS, banco, sigmas: async (ls) => Object.fromEntries(ls.filter((l) => sigmas[l] !== undefined).map((l) => [l, { sigma: sigmas[l] }])), chat, quem, agora: () => new Date(agora) })
   const usuario = async (h) => ({ "Bearer fulano": { login: "fulano", id: "42" }, "Bearer outro": { login: "outro", id: "43" }, "Bearer canal": { login: CANAL, id: "1" } })[h.authorization] ?? null
   // The routes on the same clock as the automations, so the agenda's past days are the test's, not today's.
   const handler = rotas({ banco, usuario, chave: "k", discord, agora: () => new Date(agora) })
-  const chamar = async (metodo, caminho, { token, corpo } = {}) => {
-    const r = await handler({ requestContext: { http: { method: metodo } }, rawPath: caminho, headers: token ? { authorization: `Bearer ${token}` } : {}, body: corpo === undefined ? undefined : JSON.stringify(corpo) })
+  const chamar = async (metodo, caminho, { token, corpo, headers = {} } = {}) => {
+    const body = typeof corpo === "string" || corpo === undefined ? corpo : JSON.stringify(corpo)
+    const r = await handler({ requestContext: { http: { method: metodo } }, rawPath: caminho, headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers }, body })
     return { status: r.statusCode, body: r.body ? JSON.parse(r.body) : undefined }
   }
-  return { d, itens, discord, chamar, handler }
+  // Discord's interaction, signed as Discord signs it.
+  const interagir = (i) => {
+    const corpo = JSON.stringify(i)
+    return chamar("POST", "/discord/interacoes", { corpo, headers: assinar(corpo) })
+  }
+  return { d, itens, discord, chamar, handler, chamadas, interagir }
 }
 
 test("linking puts the viewer in the server with their Σ rank", async () => {
@@ -189,4 +220,125 @@ test("without the bot's token the routes say so", async () => {
 
 test("an event's text: the game, the run of the show, the agenda", () => {
   assert.equal(descricaoDe({ nome: "Valorant", roteiro: [] }), "Valorant\n\nA agenda: https://muanlartins.com.br/canal/agenda")
+})
+
+// --- The viewers' matches -----------------------------------------------------------------------------------------
+
+const comando = (name, { id = "u-ana", options, guild = "g1" } = {}) => ({ type: 2, guild_id: guild, member: { user: { id, username: "ana_d", global_name: "Ana" } }, data: { name, ...(options ? { options } : {}) } })
+
+test("Discord's signature: the right key over timestamp and body, nothing else", () => {
+  const corpo = JSON.stringify({ type: 1 })
+  assert.equal(assinado(CHAVE_PUBLICA, assinar(corpo), corpo), true)
+  assert.equal(assinado(CHAVE_PUBLICA, assinar(corpo), corpo + " "), false)
+  assert.equal(assinado(CHAVE_PUBLICA, { ...assinar(corpo), "x-signature-timestamp": "1764000001" }, corpo), false)
+  assert.equal(assinado(CHAVE_PUBLICA, {}, corpo), false)
+  assert.equal(assinado(undefined, assinar(corpo), corpo), false)
+})
+
+test("the interactions endpoint answers Discord's PING and refuses an unsigned request", async () => {
+  const { interagir, chamar } = montar()
+  assert.deepEqual((await interagir({ type: 1 })).body, { type: 1 })
+  const corpo = JSON.stringify({ type: 1 })
+  assert.equal((await chamar("POST", "/discord/interacoes", { corpo })).status, 401)
+  assert.equal((await chamar("POST", "/discord/interacoes", { corpo, headers: assinar(JSON.stringify({ type: 2 })) })).status, 401)
+})
+
+test("/jogar from a linked member goes to the Σ API as their Twitch login, and its answer is public", async () => {
+  const { interagir, chamadas } = montar({ vinculos: { "u-ana": "ana_twitch" } })
+  const r = await interagir(comando("jogar"))
+  assert.equal(r.body.type, 4)
+  assert.equal(r.body.data.content, "jogar: ana_twitch")
+  assert.equal(r.body.data.flags, undefined)
+  assert.deepEqual(r.body.data.allowed_mentions, { parse: [] })
+  assert.deepEqual(chamadas, [{ comando: "jogar", login: "ana_twitch", nome: "Ana", texto: "" }])
+  await interagir(comando("time", { options: [{ type: 3, name: "nome", value: "Os Brabos" }] }))
+  await interagir(comando("cor", { options: [{ type: 3, name: "cor", value: "roxo" }] }))
+  assert.deepEqual(chamadas.slice(1).map((c) => [c.comando, c.texto]), [["time", "Os Brabos"], ["cor", "roxo"]])
+})
+
+test("/jogar without a link says how to link, only to them; other servers and the Σ API down too", async () => {
+  const { interagir, chamadas } = montar({ vinculos: { "u-caiu": "caiu" } })
+  const r = await interagir(comando("jogar", { id: "u-ninguem" }))
+  assert.equal(r.body.data.flags, 64)
+  assert.match(r.body.data.content, /muanlartins\.com\.br\/perfil/)
+  assert.equal(chamadas.length, 0)
+  assert.equal((await interagir(comando("jogar", { guild: "g2" }))).body.data.flags, 64)
+  assert.equal((await interagir(comando("dancar"))).body.data.flags, 64)
+  const caiu = await interagir(comando("sair", { id: "u-caiu" }))
+  assert.equal(caiu.body.data.flags, 64)
+  assert.match(caiu.body.data.content, /não respondeu/)
+})
+
+// A 2v2 tournament of four teams, Luan in the second.
+const SORTEIO = {
+  id: "2026-11-28T22:00:00.000Z#7",
+  formato: { tam: 2, luan: true, times: 4, tipo: "torneio" },
+  ordem: ["ana_twitch", "bia", "caio", "muanlartins", "edu", "fe", "gabi", "hugo"],
+  nomes: { ana_twitch: "Ana", bia: "Bia", caio: "Caio", muanlartins: "Luan", edu: "Edu", fe: "Fê", gabi: "Gabi", hugo: "Hugo" },
+  times: [
+    { nome: "Time Ana", cor: "azul", logins: ["ana_twitch", "bia"], capitao: "ana_twitch" },
+    { nome: "Time Caio", cor: "laranja", logins: ["caio", "muanlartins"], capitao: "caio" },
+    { nome: "Time Edu", cor: "verde", logins: ["edu", "fe"], capitao: "edu" },
+    { nome: "Time Gabi", cor: "roxo", logins: ["gabi", "hugo"], capitao: "gabi" },
+  ],
+  partidas: [
+    { id: "0-0", rodada: 0, a: 0, b: 3, vencedor: null, bye: false },
+    { id: "0-1", rodada: 0, a: 1, b: 2, vencedor: null, bye: false },
+    { id: "1-0", rodada: 1, a: null, b: null, vencedor: null, bye: false },
+  ],
+  campeao: null,
+}
+
+test("a draw's message: the teams with the linked as mentions, the matches as they go, the champion", () => {
+  const m = mensagemDoSorteio(SORTEIO, { ana_twitch: "u-ana" })
+  assert.match(m, /torneio de 2v2, 4 times/)
+  assert.match(m, /💙 \*\*Time Ana\*\*: <@u-ana>, Bia/)
+  assert.match(m, /🧡 \*\*Time Caio\*\*: Caio, Luan/)
+  assert.match(m, /Semifinal: \*\*Time Ana\*\* × \*\*Time Gabi\*\*/)
+  assert.doesNotMatch(m, /Final:/)
+  const fim = structuredClone(SORTEIO)
+  fim.partidas = [
+    { ...fim.partidas[0], vencedor: 0 },
+    { ...fim.partidas[1], vencedor: 1 },
+    { ...fim.partidas[2], a: 0, b: 1, vencedor: 0 },
+  ]
+  fim.campeao = 0
+  fim.times[0].nome = "Os *Brabos* @everyone"
+  const f = mensagemDoSorteio(fim, {})
+  assert.match(f, /Final: \*\*Os \\\*Brabos\\\* @​everyone\*\* ✅ venceu Time Caio/)
+  assert.match(f, /🏆 \*\*Os .*\*\* é campeão!/)
+  const um = mensagemDoSorteio({ ...SORTEIO, formato: { tam: 1, luan: false, times: 2, tipo: "partida" }, times: [{ nome: "Ana", cor: "azul", logins: ["ana_twitch"] }, { nome: "Bia", cor: "laranja", logins: ["bia"] }], partidas: [{ id: "0-0", rodada: 0, a: 0, b: 1, vencedor: 1, bye: false }], campeao: 1 }, { ana_twitch: "u-ana" })
+  assert.match(um, /Sorteio da live: 1v1\*\*/)
+  assert.match(um, /💙 \*\*Ana\*\*: <@u-ana>\n🧡 \*\*Bia\*\*\n/)
+  assert.match(um, /🏆 \*\*Bia\*\* venceu!/)
+  assert.doesNotMatch(um, /Partidas/)
+})
+
+test("the Σ API's draw: posted once in #rocket-league pinging the linked drawn, then edited, never posted twice", async () => {
+  const { d, itens, chamar } = montar({ vinculos: { "u-ana": "ana_twitch", "u-luan": CANAL, "u-zé": "ze" } })
+  const corpo = { sorteio: SORTEIO, sigmaVitoria: 5 }
+  assert.equal((await chamar("POST", "/canal/discord/pareamento", { corpo })).status, 401)
+  assert.equal((await chamar("POST", "/canal/discord/pareamento", { corpo, headers: { "x-chave": "errada" } })).status, 401)
+  const r = await chamar("POST", "/canal/discord/pareamento", { corpo, headers: { "x-chave": "k" } })
+  assert.deepEqual(r.body, { mudou: true, nova: true })
+  assert.equal(d.rl.size, 1)
+  const [id, msg] = [...d.rl][0]
+  assert.deepEqual(msg.allowed_mentions, { users: ["u-ana"] })
+  assert.doesNotMatch(msg.content, /u-luan/)
+  // The same draw again: nothing; renamed: the same message edited, pinging nobody new.
+  assert.deepEqual((await chamar("POST", "/canal/discord/pareamento", { corpo, headers: { "x-chave": "k" } })).body, { mudou: false })
+  const renomeado = structuredClone(SORTEIO)
+  renomeado.times[2].nome = "Os Brabos"
+  assert.deepEqual((await chamar("POST", "/canal/discord/pareamento", { corpo: { sorteio: renomeado, sigmaVitoria: 5 }, headers: { "x-chave": "k" } })).body, { mudou: true })
+  assert.equal(d.rl.size, 1)
+  assert.match(d.rl.get(id).content, /Os Brabos/)
+  assert.deepEqual(d.rl.get(id).allowed_mentions, { parse: [] })
+  assert.equal(itens.get(DISCORD).pareamento.id, SORTEIO.id)
+  // Its message deleted in Discord: a new one. A new draw: a new one.
+  d.rl.delete(id)
+  renomeado.times[2].nome = "Outro"
+  assert.equal((await chamar("POST", "/canal/discord/pareamento", { corpo: { sorteio: renomeado, sigmaVitoria: 5 }, headers: { "x-chave": "k" } })).body.nova, true)
+  await chamar("POST", "/canal/discord/pareamento", { corpo: { sorteio: { ...SORTEIO, id: "outro#1" }, sigmaVitoria: 5 }, headers: { "x-chave": "k" } })
+  assert.equal(d.rl.size, 2)
+  assert.deepEqual((await chamar("POST", "/canal/discord/pareamento", { corpo: { sorteio: null }, headers: { "x-chave": "k" } })).body, { mudou: false })
 })

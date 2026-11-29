@@ -12,7 +12,15 @@
 //   events the bot made are touched, and only those still to come.
 // - The live's ping: when the stream opens, the Anúncios dock (abertura.js) says so (PUT /canal/discord/live) and the
 //   bot posts it in #lives, pinging "Avisos de live". Once per stream start ("#discord".live).
+// - The viewers' matches (infra/sigma/pareamento.mjs has the story): the server's /jogar, /sair, /time and /cor are the
+//   chat's !jogar, !sair, !time and !cor, on the same list. Discord sends each use to POST /discord/interacoes (the
+//   app's Interactions Endpoint URL, signed with the app's public key, `chavePublica` in comum/discord.json); a linked
+//   member is their Twitch login, and the Σ API's chat routes answer (&de=discord). Whoever hasn't linked is told to.
+//   Each draw, once its roulette is over on the live, is a message in #rocket-league, mentioning the drawn who linked,
+//   which the bot edits as the teams get names and colours and the matches winners ("#discord".pareamento: the draw's
+//   id, the message's and its text). The Σ API tells it (POST /canal/discord/pareamento, with the key).
 
+import { createPublicKey, verify } from "node:crypto"
 import { readFileSync } from "node:fs"
 import vm from "node:vm"
 import { roteiroEmLinhas, ocorrencias } from "./comum/agenda.mjs"
@@ -26,6 +34,52 @@ export const DISCORD = "#discord"
 const TWITCH = "https://twitch.tv/muanlartins"
 const AGENDA = "https://muanlartins.com.br/canal/agenda"
 const DIAS = 7
+const CANAL = "muanlartins"
+const PERFIL = "https://muanlartins.com.br/perfil"
+
+// The server's commands for the viewers' matches (scripts/discord.mjs registers them): name, description, options.
+// /cor's choices are pareamento.mjs's CORES.
+const CORES = ["azul", "laranja", "verde", "roxo", "amarelo", "rosa", "vermelho", "ciano"]
+export const COMANDOS = [
+  { name: "jogar", description: "Entra no sorteio das partidas da live (o mesmo do !jogar no chat)" },
+  { name: "sair", description: "Sai do sorteio das partidas da live" },
+  {
+    name: "time",
+    description: "Dá nome ao seu time, se você foi o primeiro sorteado dele",
+    options: [{ type: 3, name: "nome", description: "O nome do time", required: true, max_length: 24 }],
+  },
+  {
+    name: "cor",
+    description: "Escolhe a cor do seu time, se você foi o primeiro sorteado dele",
+    options: [{ type: 3, name: "cor", description: "A cor do time", required: true, choices: CORES.map((c) => ({ name: c, value: c })) }],
+  },
+]
+const CORACAO = { azul: "💙", laranja: "🧡", verde: "💚", roxo: "💜", amarelo: "💛", rosa: "🩷", vermelho: "❤️", ciano: "🩵" }
+
+// An Ed25519 public key as Discord gives it (64 hex digits), in the DER that node:crypto reads.
+const SPKI = Buffer.from("302a300506032b6570032100", "hex")
+
+/** Whether a request to the interactions endpoint was signed by Discord: the signature over timestamp + body. */
+export function assinado(chavePublica, headers, corpo) {
+  const assinatura = headers?.["x-signature-ed25519"] ?? ""
+  const quando = headers?.["x-signature-timestamp"] ?? ""
+  if (!/^[0-9a-f]{64}$/i.test(chavePublica ?? "") || !/^[0-9a-f]{128}$/i.test(assinatura) || !quando) return false
+  try {
+    const chave = createPublicKey({ key: Buffer.concat([SPKI, Buffer.from(chavePublica, "hex")]), format: "der", type: "spki" })
+    return verify(null, Buffer.from(quando + corpo), chave, Buffer.from(assinatura, "hex"))
+  } catch {
+    return false
+  }
+}
+
+/** The Σ API's chat routes for the viewers' matches: chat(comando, { login, nome, texto }) → the line it answers. */
+export function chatDe(url, { buscar = fetch } = {}) {
+  return async (comando, q) => {
+    const r = await buscar(`${url}/${comando}.txt?${new URLSearchParams({ ...q, de: "discord" })}`, { signal: AbortSignal.timeout(2500) })
+    if (!r.ok) throw new Error(`Σ API ${r.status}`)
+    return (await r.text()).slice(0, 1900)
+  }
+}
 
 /** Who a Discord token (a viewer's, from the implicit grant) belongs to; null when Discord says it's no good. */
 export async function quemE(token, { buscar = fetch } = {}) {
@@ -56,12 +110,43 @@ export function descricaoDe(o) {
 
 /** A title Discord shows as it is: no @everyone, @here or mentions. */
 const semMencao = (s) => String(s ?? "").replace(/@(everyone|here)/gi, "@​$1").replace(/<[@#][!&]?\d+>/g, "").slice(0, 300)
+/** A name as plain text: no mentions, and nothing Discord would read as formatting. */
+const simples = (s) => semMencao(s).replace(/[\\*_~`|>[\]]/g, "\\$&")
+
+/**
+ * The message of a draw in #rocket-league: the format, the teams (their colour, name and players, a linked one as a
+ * mention: `mencoes`, login → Discord id), a tournament's matches as they go, the winner, and how to play the next.
+ */
+export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
+  const tam = s.formato.tam
+  const partida = s.formato.tipo === "partida"
+  const time = (t) => `**${simples(s.times[t].nome)}**`
+  const quem = (l) => (mencoes[l] ? `<@${mencoes[l]}>` : simples(s.nomes?.[l] ?? l))
+  const linhas = [`🎲 **Sorteio da live: ${partida ? `${tam}v${tam}` : `torneio de ${tam}v${tam}, ${s.times.length} times`}**`, ""]
+  s.times.forEach((t, i) => {
+    const gente = tam > 1 || mencoes[t.logins[0]] ? `: ${t.logins.map(quem).join(", ")}` : ""
+    linhas.push(`${CORACAO[t.cor] ?? "⚪"} ${time(i)}${gente}`)
+  })
+  const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
+  const etapa = (r) => ["Final", "Semifinal", "Quartas"][rodadas - 1 - r] ?? `Rodada ${r + 1}`
+  const jogos = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
+  if (!partida && jogos.length) {
+    linhas.push("", "**Partidas**")
+    for (const p of jogos) {
+      const perdeu = p.vencedor === p.a ? p.b : p.a
+      linhas.push(`${etapa(p.rodada)}: ${p.vencedor === null ? `${time(p.a)} × ${time(p.b)}` : `${time(p.vencedor)} ✅ venceu ${simples(s.times[perdeu].nome)}`}`)
+    }
+  }
+  if (s.campeao !== null && s.campeao !== undefined) linhas.push("", `🏆 ${time(s.campeao)} ${partida ? "venceu!" : "é campeão!"}`)
+  linhas.push("", `Cada vitória vale ${sigmaVitoria} Σ. Quer jogar a próxima? Manda /jogar aqui ou !jogar no chat da live.`)
+  return linhas.join("\n").slice(0, 2000)
+}
 
 /**
  * pedir: the bot's REST client (comum/discord.mjs's cliente); ids: comum/discord.json; banco: the profile table;
  * sigmas(logins): the Σ totals; quem(token): who a viewer's Discord token is.
  */
-export function automacoes({ pedir, ids, banco, sigmas, quem = quemE, agora = () => new Date() }) {
+export function automacoes({ pedir, ids, banco, sigmas, chat = null, quem = quemE, agora = () => new Date() }) {
   const G = ids.servidor
   const rankDe = Object.fromEntries(RANKS.map((r) => [r.id, ids.cargos?.[`rank-${r.id}`]]))
   const cargosDeRank = new Set(Object.values(rankDe).filter(Boolean))
@@ -203,5 +288,58 @@ export function automacoes({ pedir, ids, banco, sigmas, quem = quemE, agora = ()
     return { avisado: true }
   }
 
-  return { vincular, desvincular, ranks, eventos, aoVivo }
+  /** Whether this request to the interactions endpoint came from Discord. */
+  const deDiscord = (headers, corpo) => assinado(ids.chavePublica, headers, corpo)
+
+  const responder = (content, efemera) => ({ type: 4, data: { content, allowed_mentions: { parse: [] }, ...(efemera ? { flags: 64 } : {}) } })
+
+  /** What Discord's interaction (already checked by deDiscord) is answered: a PING, or one of COMANDOS. */
+  async function interacao(i) {
+    if (i?.type === 1) return { type: 1 }
+    if (i?.type !== 2) return null
+    const nome = i.data?.name
+    const usuario = i.member?.user ?? i.user
+    if (!COMANDOS.some((c) => c.name === nome) || !usuario?.id) return responder("Não conheço esse comando.", true)
+    if (i.guild_id !== G) return responder("Esse comando é do servidor do muanlartins.", true)
+    const login = (await lerVinculos())[usuario.id]
+    if (!login) return responder(`Pra entrar no sorteio pelo Discord, conecta o seu Discord no site: ${PERFIL}. Ou manda !jogar no chat da live.`, true)
+    const texto = i.data.options?.find((o) => o.name === "nome" || o.name === "cor")?.value ?? ""
+    try {
+      return responder(await chat(nome, { login, nome: usuario.global_name || usuario.username || login, texto: String(texto) }), false)
+    } catch (e) {
+      console.error("Discord, comando:", e.message)
+      return responder("O sorteio não respondeu agora. Tenta de novo daqui a pouco.", true)
+    }
+  }
+
+  /** The draw's message in #rocket-league made to match it: posted for a new draw, edited for the same one. */
+  async function pareamento({ sorteio, sigmaVitoria }) {
+    const canal = ids.canais?.["rocket-league"]
+    if (!canal || !sorteio?.id || !Array.isArray(sorteio.times) || !Array.isArray(sorteio.partidas)) return { mudou: false }
+    const item = await banco.ler(DISCORD)
+    const mencoes = Object.fromEntries(Object.entries(item?.vinculos ?? {}).filter(([, l]) => l !== CANAL).map(([id, l]) => [l, id]))
+    const texto = mensagemDoSorteio(sorteio, mencoes, sigmaVitoria)
+    const antes = item?.pareamento
+    if (antes?.id === sorteio.id) {
+      if (antes.texto === texto) return { mudou: false }
+      const editada = await pedir("PATCH", `/channels/${canal}/messages/${antes.mensagem}`, { content: texto, allowed_mentions: { parse: [] } }).then(
+        () => true,
+        (e) => {
+          if (e.status === 404) return false
+          throw e
+        },
+      )
+      if (editada) {
+        await banco.definir(DISCORD, { pareamento: { ...antes, texto } })
+        return { mudou: true }
+      }
+    }
+    // A new draw (or its message deleted): a new message, pinging the drawn who linked.
+    const usuarios = [...new Set((sorteio.ordem ?? []).map((l) => mencoes[l]).filter(Boolean))]
+    const m = await pedir("POST", `/channels/${canal}/messages`, { content: texto, allowed_mentions: { users: usuarios } })
+    await banco.definir(DISCORD, { pareamento: { id: sorteio.id, mensagem: m.id, texto } })
+    return { mudou: true, nova: true }
+  }
+
+  return { vincular, desvincular, ranks, eventos, aoVivo, deDiscord, interacao, pareamento }
 }
