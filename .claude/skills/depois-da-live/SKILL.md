@@ -163,7 +163,9 @@ What the first one taught, on top of the list above:
   (it would publish it again).
 - Matches played off the stream (since 11-20) publish sessions of their own on the same day, without `outputs`
   (`rocket_league.py`, `valorant.py`): `live.py` and `partidas.py` take the live's session as the one with OBS's
-  recording and leave them out (11-20 had an off-stream 1v1 session at 00:40 beside the live's).
+  recording and leave them out (11-20 had an off-stream 1v1 session at 00:40 beside the live's), also on a day the
+  dock published none (11-30: only private matches on the live, so no ranked session; the chapters are written by
+  hand from the transcript).
 - Replays are saved: `ls "/mnt/c/Users/muanl/OneDrive/Documents/My Games/Rocket League/TAGame/DemosEpic"`
   (`Demos` holds only old ones). One per match is the goal.
 
