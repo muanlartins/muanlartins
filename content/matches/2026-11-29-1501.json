@@ -102,8 +102,8 @@
         "division": 2,
         "mmr": 1005
       },
-      "points": null,
-      "mmr": null
+      "points": -9,
+      "mmr": 996
     }
   ],
   "ranks": [
@@ -113,6 +113,13 @@
       "tier": "diamond-3",
       "division": 2,
       "mmr": 1005
+    },
+    {
+      "at": "2026-11-29T18:10:41.846Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 2,
+      "mmr": 996
     }
   ]
 }

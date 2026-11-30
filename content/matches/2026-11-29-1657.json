@@ -11,7 +11,7 @@
     "2v2": {
       "tier": "diamond-3",
       "division": 2,
-      "mmr": 1005
+      "mmr": 996
     },
     "1v1": {
       "tier": "platinum-1",
@@ -60,7 +60,7 @@
         "division": 2,
         "mmr": 1005
       },
-      "points": null,
+      "points": 9,
       "mmr": 1005
     },
     {
