@@ -23,10 +23,11 @@
         epoch ms), and tocador.html plays its sting (sons/john.wav, the art's video's own sound). Only by hand (Luan's
         choice, 2026-11-08): nothing fires it on its own. Until 2026-11-24 it was a scene the dock cut to and back from,
         one per game; until 2026-11-26 it turned him into Sigma (filtros/sigma/, still on the Filtros dock's list).
-      - Terapia (F3): the calm scene (terapia.html), on its own stinger, "Água" (transicao-terapia.webm; a fade until
+      - Respiração (F3): the calm scene (respiracao.html; "Terapia" until 2026-12-01, when that name went to the
+        therapist's scene, consultorio.html, a scene like Conversa), on its own stinger, "Água" (transicao-terapia.webm; a fade until
         2026-11-14, and still if OBS lacks it).
-      - Voltar (F4): back to the scene before, faded (from Terapia, on "Água"): from Terapia the scene it came from;
-        from Conversa, Já volto and the like the last scene before it, skipping Terapia and the breaks (Começando, Já
+      - Voltar (F4): back to the scene before, faded (from Respiração, on "Água"): from Respiração the scene it came from;
+        from Conversa, Já volto and the like the last scene before it, skipping Respiração and the breaks (Começando, Já
         volto, Fim); in a game scene already, nothing. Never a fixed scene (Luan, 2026-11-10). The dock shows where it
         would go, under the buttons.
       The game is always read from the scene's name (the one on screen, else the one before it), never remembered:
@@ -41,7 +42,7 @@
       The VAR (F8: an instant replay of the play, voted by the chat, from replay buffers OBS kept) was retired on
       2026-11-24 (Luan: "não acho que ele esteja funcionando bem"), with its scenes, var.html and scripts/replay.py.
 
-      Terapia's transition is the "Água" stinger, by name, set as its transition override each time the dock connects.
+      Respiração's transition is the "Água" stinger, by name, set as its transition override each time the dock connects.
       Leaving it (F4), the dock never touches OBS's current transition: it sets the destination's override, switches,
       and takes the override back as OBS starts the transition (an event, not a timer, which a dock out of sight
       delays). A switch asked for during a transition, which OBS would ignore, waits for it to end.
@@ -182,7 +183,7 @@
     <h2>Cenas</h2>
     <div class="grid">
       <button class="primary" id="lance">John Rocket League <kbd>F2</kbd></button>
-      <button id="terapia">Terapia <kbd>F3</kbd></button>
+      <button id="respiracao">Respiração <kbd>F3</kbd></button>
       <button id="voltar">Voltar <kbd>F4</kbd></button>
     </div>
     <p class="note" id="volta"></p>
@@ -219,7 +220,7 @@
     <script src="stream.js"></script>
     <script>
       const $ = (id) => document.getElementById(id)
-      const TERAPIA = "Terapia"
+      const RESPIRACAO = "Respiração"
       // Each game's scene (brand/twitch/obs.py; the only one since 2026-11-10: the chat is always on).
       // "div" is any other game (2026-11-14): one scene for them all, with nothing of a game's own.
       const GAMES = {
@@ -242,7 +243,7 @@
       const ITENS_DO_JOGO = [...new Set(Object.values(JOGOS).flatMap((j) => j.itens))]
       let noJogo = null // the choice whose overlay is on in Jogo, as OBS last said
       const BREAKS = ["Começando", "Já volto", "Fim"] // the scenes without the sounds (brand/twitch/obs.py)
-      const EFFECTS = [TERAPIA]
+      const EFFECTS = [RESPIRACAO]
       // A scene's game, by the table above, else by its name (a scene renamed in OBS still finds its game).
       const gameOf = (scene) =>
         scene === JOGO
@@ -378,7 +379,7 @@
         if (cenas.length > 30) cenas.shift()
         if (!EFFECTS.includes(scene)) before = scene
         gravarSoOJogo()
-        $("terapia").classList.toggle("active", scene === TERAPIA)
+        $("respiracao").classList.toggle("active", scene === RESPIRACAO)
         $("volta").textContent = (() => {
           const to = anterior()
           return to ? `F4 volta para ${to}` : isGameScene(current) ? "F4: já no jogo" : "F4: sem cena anterior"
@@ -407,11 +408,11 @@
         const list = await request("GetSceneTransitionList")
         for (const t of list?.transitions ?? []) {
           if (t.transitionKind === "fade_transition") transitions.fade = t.transitionName
-          // Terapia's own stinger (transicao-terapia.webm), by the name brand/twitch/obs.py gives it.
+          // Respiração's own stinger (transicao-terapia.webm), by the name brand/twitch/obs.py gives it.
           if (t.transitionName === "Água") transitions.agua = t.transitionName
         }
-        if (transitions.agua) request("SetSceneSceneTransitionOverride", { sceneName: TERAPIA, transitionName: transitions.agua, transitionDuration: 1100 })
-        else if (transitions.fade) request("SetSceneSceneTransitionOverride", { sceneName: TERAPIA, transitionName: transitions.fade, transitionDuration: 1500 })
+        if (transitions.agua) request("SetSceneSceneTransitionOverride", { sceneName: RESPIRACAO, transitionName: transitions.agua, transitionDuration: 1100 })
+        else if (transitions.fade) request("SetSceneSceneTransitionOverride", { sceneName: RESPIRACAO, transitionName: transitions.fade, transitionDuration: 1500 })
       }
 
       // OBS ignores a scene switch while a transition runs: one asked for then waits for its end (the last one asked).
@@ -567,12 +568,12 @@
           $("lance").classList.remove("active")
         }
       }
-      // Decided once free: pressed during the fade into Terapia, it leaves Terapia for the scene before.
+      // Decided once free: pressed during the fade into Respiração, it leaves Respiração for the scene before.
       function voltar() {
         whenFree(() => {
           const to = anterior()
           if (!to || to === current) return
-          if (current === TERAPIA && transitions.agua) switchWith("agua", to, 1100)
+          if (current === RESPIRACAO && transitions.agua) switchWith("agua", to, 1100)
           else switchWith("fade", to, 1500)
         })
       }
@@ -607,7 +608,7 @@
       }
 
       $("lance").onclick = lance
-      $("terapia").onclick = () => whenFree(() => current !== TERAPIA && request("SetCurrentProgramScene", { sceneName: TERAPIA }))
+      $("respiracao").onclick = () => whenFree(() => current !== RESPIRACAO && request("SetCurrentProgramScene", { sceneName: RESPIRACAO }))
       $("voltar").onclick = voltar
 
       // --- The game's recording ---------------------------------------------------------------------------
@@ -618,7 +619,7 @@
       // capture is on screen until OBS closes, even once the game is gone (black frames). Each is about a quarter of the
       // RTX 4070's only video encoder: on 2026-11-18 two of them, with the stream, the recording and the camera's,
       // cost the live 26.7% of its frames ("encoding lag"). So a game scene keeps its capture's on and turns the
-      // others' off; the other scenes (Conversa, the breaks, Terapia) leave them as they are, so the Jogo file goes on
+      // others' off; the other scenes (Conversa, Terapia, the breaks, Respiração) leave them as they are, so the Jogo file goes on
       // between matches; and with neither the stream nor the recording on, all go off.
       const GRAVAR_JOGO = "Gravar jogo"
       let gravando = false

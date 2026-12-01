@@ -17,7 +17,9 @@
       list, without whoever is ticked as gone. Encerrar takes the draw off the scene; the list is whoever typed !jogar
       since. Each team's first drawn names it (!time) and picks its colour (!cor) from the chat; here Luan can too.
       "Mostrar a roleta de novo" replays the draw on the scene (through the browser's storage, which OBS's docks and
-      sources share).
+      sources share). "Trocar azul e laranja" turns the "Campeonato" scene's sides round (campeonato.html, Luan narrating
+      the match as a spectator), for when the players' names don't tell it which team is blue: the same storage,
+      `campeonato:lados`, for the match being played.
 
       Ranks (Luan, 2026-12-01): each one on the list says their 2v2 rank in the chat (!rank ouro 2) or Luan sets it
       here, by their name; "Meu rank" is his, for when he plays. With "Equilibrar pelo rank" ticked (the default) the
@@ -233,6 +235,7 @@
       <div id="partidas"></div>
       <div class="row" style="margin-top: 10px">
         <button type="button" id="roleta">Mostrar a roleta de novo</button>
+        <button type="button" id="lados" title="Na cena Campeonato, quando os nicks não mostram qual time está de azul">Trocar azul e laranja</button>
         <button type="button" id="refazer">Sortear de novo</button>
         <button type="button" id="encerrar">Encerrar sorteio</button>
       </div>
@@ -493,6 +496,23 @@
       confirmar($("limpar"), "Limpar mesmo? Clica de novo", () => agir({ acao: "limpar" }))
       $("roleta").onclick = () => {
         if (estado?.sorteio) localStorage.setItem("pareamento:roleta", JSON.stringify({ id: estado.sorteio.id, em: Date.now() }))
+      }
+      // The match the Campeonato scene shows (campeonato.html, partidaDoSorteio): the first undecided one with both teams.
+      function partidaEmJogo(s) {
+        const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
+        const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
+        return reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
+      }
+      $("lados").onclick = () => {
+        const s = estado?.sorteio
+        const p = s && partidaEmJogo(s)
+        if (!p) return
+        const id = `${s.id}/${p.id}`
+        let antes = null
+        try {
+          antes = JSON.parse(localStorage.getItem("campeonato:lados") || "null")
+        } catch {}
+        localStorage.setItem("campeonato:lados", JSON.stringify({ id, trocado: !(antes?.id === id && antes.trocado) }))
       }
       $("adicionar").onsubmit = (ev) => {
         ev.preventDefault()

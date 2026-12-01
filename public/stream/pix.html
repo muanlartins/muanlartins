@@ -35,7 +35,7 @@
       lyrics in time, Spotify-style: the line being sung and the next one,
       fainter (a ♪ between lines), from the API's `tempos` (when each line of
       `letraCantada` is sung, by Gemini); a song without them shows no lyrics.
-      All of it stays inside the band's crop in Conversa and Terapia
+      All of it stays inside the band's crop in Conversa and Respiração
       (PIX_BAND in brand/twitch/obs.py: x 410–1510, y 110–420). The dock's
       "Pular música" fades it out (or, before it starts, leaves only the
       announcement). A song that couldn't be made plays as a plain alert,
@@ -183,7 +183,7 @@
       }
 
       /* A song's lyrics in time, under the shrunk band (--topo, set when it starts): the line being sung, the next one
-         fainter. 1060 px at most, so it stays inside the band's crop in Conversa and Terapia (x 410–1510, y ≤ 420). */
+         fainter. 1060 px at most, so it stays inside the band's crop in Conversa and Respiração (x 410–1510, y ≤ 420). */
       .letra {
         position: absolute;
         top: var(--topo, 250px);
