@@ -6,22 +6,23 @@
     <link rel="stylesheet" href="stream.css" />
     <link rel="stylesheet" href="torcedor.css" />
     <!--
-      OBS: Browser source, 1920×1080, in the game scenes over palco.html, moved
-      348 px right: there its stand (596 to 1556 on the page, at the bottom, 178 px tall) is 944 to 1904, in the
-      band under the game (y 902 to 1080, under palco's line on the game's edge), beside the game's plate and numbers,
-      where it covers nothing (since 2026-11-23; until then it stood over the game, at the bottom centre). ?altura=
-      (178; 120 to 380), ?x= and ?largura= (640 to 1280) move and size it. Only its moments pass over the game: the balloons by the talker's face,
+      OBS: Browser source, 1920×1080, in the game scenes over palco.html, at (0, 0): its stand, 336 to 1904 at the
+      bottom, 178 px tall, is the whole band under the game (y 902 to 1080, under palco's line on the game's edge),
+      where it covers nothing (since 2026-12-01; from 2026-11-23 it took 944 to 1904 of it, the source moved 348 px
+      right, beside the game's plate and numbers, which went to palco's column; until then it stood over the game, at
+      the bottom centre). ?altura= (178; 120 to 380), ?x= and ?largura= (640 to 1600) move and size it. Only its moments pass over the game: the balloons by the talker's face,
       the banners, the captions, confetti, a jump. The crowd: one fan
       for each viewer logged in to the chat (Twitch's membership events, as in
       presenca.html: only who has the chat open, about 10 s late), their name
       on their row's riser and their rank's emblem pinned on their shirt (their Σ in Rocket League's ranks, or
-      Valorant's with ?jogo=valorant). Twenty seats at most, in two rows of ten, spread over the stand's width (Luan, 2026-11-23: room for
-      the names; "realisticamente só precisamos de um espaço pra 20 pessoas"). Σ is a perk there, never a lock (Luan,
-      2026-11-23): the channel and then the most Σ (sigma.js) stand at the front row's centre and outwards, then the row
-      behind; with more in the chat the top 20 by Σ sit, and whoever talks or acts without a seat borrows the
+      Valorant's with ?jogo=valorant). One row, always (Luan, 2026-12-01: two rows made everyone too small to see): a few stand
+      close at the middle, and as more come they spread to the band's ends, then stand closer and smaller, up to
+      LUGARES seats (?lugares=; from 2026-11-23 it was twenty, in two rows of ten). Σ is a perk there, never a lock
+      (Luan, 2026-11-23): the channel and then the most Σ (sigma.js) stand at the centre and outwards; with more in the
+      chat the top LUGARES by Σ sit, and whoever talks or acts without a seat borrows the
       lowest-Σ quiet fan's while they keep at it (arrumar(), below). Every name
-      is always up under its fan, cut to its first 8 characters (6 when 8 don't fit the seat at 18 px); the talker's
-      balloon has it whole.
+      is always up under its fan, cut to its first 8 characters (6 when 8 don't fit the seat at 18 px; with the fans
+      close, the names take two heights, each with two seats' room); the talker's balloon has it whole.
 
       Each fan is their 3D fan (since 2026-11-23: torcedor3d/, their look from /perfil, or their 2D one turned 3D),
       drawn by arquibancada3d.js from pictures baked a few at a time (fas3d.js), never as 3D on every frame.
@@ -62,7 +63,7 @@
       deles, d defesa, e defesaça, r round nosso, t round deles,
       w vitória, x derrota,
       p pula, n dança, k comemora, b bananeira, h grito, o ola, i uma dica, m mensagem, u mensagem de quem está fora
-      (com mais de 20), j chega alguém, s sai alguém, q 8/18/36/56 pessoas, l uma legenda de exemplo, v liga/desliga as
+      (com a arquibancada cheia), j chega alguém, s sai alguém, q 8/18/36/56 pessoas, l uma legenda de exemplo, v liga/desliga as
       legendas de verdade (scripts/legenda.py).
     -->
     <script type="importmap">
@@ -195,18 +196,20 @@
       const torcida = document.getElementById("torcida")
       // 178 px: the band under the game in the game scenes (y 902 to 1080, under palco.html's line on the game's edge).
       const ALTURA = Math.round(Math.min(380, Math.max(120, Number(params.get("altura")) || 178)))
-      // Where it stands: from x 596, 960 wide (?x=, ?largura= from 640 to 1280, to clear what a scene has beside it).
-      const X = Math.round(Number(params.get("x")) || 596)
-      const LARGURA = Math.round(Math.min(1280, Math.max(640, Number(params.get("largura")) || 960)))
+      // Where it stands: the band under the game, from x 336, 1568 wide (?x=, ?largura= from 640 to 1600).
+      const X = Math.round(Number(params.get("x")) || 336)
+      const LARGURA = Math.round(Math.min(1600, Math.max(640, Number(params.get("largura")) || 1568)))
+      // How many stand at most (?lugares=, 6 to 60).
+      const LUGARES = Math.round(Math.min(60, Math.max(6, Number(params.get("lugares")) || 36)))
       document.documentElement.style.setProperty("--altura", `${ALTURA}px`)
       document.documentElement.style.setProperty("--meio", `${X + LARGURA / 2}px`)
       Object.assign(torcida.style, { left: `${X}px`, width: `${LARGURA}px` })
-      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: 20, porFila: [10, 10], espalhar: true, doCentro: true, nomesCurtos: true, trilho: "#001447" })
+      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, trilho: "#001447" })
       // Twitch sends who was already there as JOINs over the first seconds; they all arrive at once, unanimated.
       const ASSENTANDO_MS = 15000
 
       const pessoas = new Map() // login → { login, nome, desde, sigmaOrdem, sigmaVisto, agiu, chegou, gritou }
-      // Who has a place on the stand (the channel and the most Σ, up to its 20 seats, and whoever borrowed one by talking).
+      // Who has a place on the stand (the channel and the most Σ, up to its LUGARES seats, and whoever borrowed one by talking).
       let naArquibancada = new Set()
       let conectouEm = 0
       let vistos = new Set()
@@ -327,8 +330,8 @@
       // The rank's emblem by the name; the channel's name alone, so it fits.
       const emblemaDe = (login) => (login !== CHANNEL && (SIGMA_API || params.has("demo")) ? Sigma.ranque(sigma(login), "pt", JOGO).emblema : null)
       // Σ decides who sits and where (Luan, 2026-11-23: a perk, never a lock). The channel, then the most Σ, at the front
-      // row's centre and outwards, then the row behind; ties by who came first. With more than the 20 seats' worth in
-      // the chat, the top 20 by Σ sit; whoever talks or acts without a seat borrows the one of the lowest-Σ fan who has
+      // row's centre and outwards; ties by who came first. With more than the LUGARES seats' worth in
+      // the chat, the top LUGARES by Σ sit; whoever talks or acts without a seat borrows the one of the lowest-Σ fan who has
       // been quiet, for as long as they keep at it (ATIVO_MS since the last thing they did), then gives it back. The
       // order goes by each one's Σ as of a checkpoint (when they come in, when the Σ API first answers for them, and every
       // REORDENA_MS), so Σ ticking up minute by minute never reshuffles the stand; whoever loses their seat sinks away.
@@ -692,7 +695,7 @@
         const placar = [0, 0]
         const say = (login, text) => apply(`@display-name=${login} :${login}!${login}@x PRIVMSG #${CHANNEL} :${text}`)
         const random = () => [...naArquibancada].filter((l) => l !== CHANNEL)[Math.floor(Math.random() * Math.max(1, naArquibancada.size - 1))] ?? CHANNEL
-        // Someone in the chat without a seat (with more than 20 there).
+        // Someone in the chat without a seat (with the stand full).
         const deFora = () => [...pessoas.keys()].find((l) => !naArquibancada.has(l))
         const keys = {
           g: () => jogo.gol({ nosso: true, kmh: 80 + Math.round(Math.random() * 60) }),

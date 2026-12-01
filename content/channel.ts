@@ -244,12 +244,12 @@ export const channel = {
           en: "Your rank's emblem shows by your name, in the stand and on your card.",
         },
       },
-      /** The stand's 20 places: the most Σ in front and, with more in the chat, seated first (Luan, 2026-11-24). */
+      /** The stand's 36 places, in one row: the most Σ at the middle and, with more in the chat, seated first (Luan, 2026-11-24; 20 in two rows until 2026-12-01). */
       stand: {
         term: { pt: "Lugar na arquibancada", en: "A place in the stand" },
         text: {
-          pt: "Quem tem mais Σ fica mais na frente. São 20 lugares: com mais gente no chat, eles ficam com quem tem mais Σ.",
-          en: "Whoever has more Σ stands further in front. There are 20 places: with more people in the chat, they go to whoever has the most Σ.",
+          pt: "Quem tem mais Σ fica mais no meio. São 36 lugares: com mais gente no chat, eles ficam com quem tem mais Σ.",
+          en: "Whoever has more Σ stands closer to the middle. There are 36 places: with more people in the chat, they go to whoever has the most Σ.",
         },
       },
       ranking: {
