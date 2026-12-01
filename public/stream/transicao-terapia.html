@@ -2,15 +2,16 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>Transição da Terapia · muanlartins</title>
+    <title>Transição da Respiração · muanlartins</title>
     <link rel="stylesheet" href="stream.css" />
     <!--
-      The Terapia's stinger, "Água", into and out of the Terapia scene (the Efeitos dock sets it as Terapia's override
+      The Respiração's stinger, "Água", into and out of the Respiração scene ("Terapia" until 2026-12-01; the file keeps
+      that name) (the Efeitos dock sets it as Respiração's override
       and uses it for F4 from there), in place of the fade it had until 2026-11-14. The source of transicao-terapia.webm:
       `node brand/twitch/transicao.mjs 1920 transicao-terapia` renders it frame by frame through render(t). Opened
       on its own, it loops.
 
-      A breath in: the Terapia's water rises from the bottom in its five blues, lightest first, each layer's crest
+      A breath in: the Respiração's water rises from the bottom in its five blues, lightest first, each layer's crest
       a wave, until the deep blue covers the screen (from 0.42 s to 0.6 s: OBS transition point 500 ms) with the
       breathing ring opening in the middle and bubbles going up; then the layers go on up and off the top, deepest
       first, and the scene shows from the bottom up. 1.1 s.
@@ -30,7 +31,7 @@
       const W = 1920
       const H = 1080
       const g = document.getElementById("c").getContext("2d")
-      // The Terapia's water, lightest (it leads) to deepest (it covers last and leaves first).
+      // The Respiração's water, lightest (it leads) to deepest (it covers last and leaves first).
       const LAYERS = [
         { color: "#85a7ff", amp: 34, len: 760, phase: 0.3 },
         { color: "#5a80dd", amp: 30, len: 900, phase: 1.7 },

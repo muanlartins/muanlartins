@@ -36,6 +36,15 @@
       When a match ends it cuts to Conversa, and back to the game scene when the
       next one loads ("Trocar de cena sozinho").
 
+      Watching a private match as a spectator (2026-12-01; Luan narrates the
+      viewers' matches, infra/sigma/pareamento.mjs): he's in neither team, so
+      the match isn't his. Nothing of it is recorded, cheered or counted, and
+      everything the game sends of it (the clock, the score, every player's
+      boost, whom the camera follows, the goals, the replays) goes to the
+      "Campeonato" scene (campeonato.html) as "muanlartins-campeonato", as it
+      comes: that scene reads the game through this dock, never on a socket of
+      its own (a second reader on the Stats API closed the game twice).
+
       The match's numbers on screen (Luan, 2026-11-20; "Estatísticas da partida
       na live"): Luan's score, goals, assists, saves, shots, touches, aerials
       and demos go to jogo.html as they change, the match that ended to
@@ -749,6 +758,7 @@
             render()
           }
           if (match.started) mostrarPartida()
+          if (espectador()) campeonato("estado", estadoDoCampeonato(game))
         } else if (event === "RoundStarted" || event === "CountdownBegin") {
           if (match) {
             match.started = true
@@ -758,8 +768,10 @@
               note("kickoff")
               match.inPlay = true
             }
+            if (espectador()) campeonato(event === "CountdownBegin" ? "contagem" : "rodada")
           }
         } else if (event === "MatchEnded" && match) {
+          if (espectador()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
           note("end")
           finish(data.WinnerTeamNum)
           fimDaPartida()
@@ -775,6 +787,7 @@
           logEvent(event, data)
           cheer(event, data)
           if (event === "BallHit") aereo(data)
+          if (espectador()) lanceDoCampeonato(event, data)
           if (event === "StatfeedEvent" && data.EventName === "MVP" && ehEu(data.MainTarget)) (match.mvp = true), mostrarPartida()
         }
       }
@@ -870,6 +883,57 @@
         }
       }
 
+      // --- Watching as a spectator: the "Campeonato" scene (campeonato.html) -------------------------------------
+      // Luan in neither team of a private match: he's watching the viewers' match, narrating. Only once the dock
+      // knows him (state.me, from his own matches), so a first private match is never mistaken for one he watches.
+      function espectador() {
+        return Boolean(match && match.playlist === 6 && state.me && match.players.length && !match.players.some((p) => playerKey(p) === state.me.key))
+      }
+      /** To campeonato.html, as JSON text in `dados` (obs-websocket keeps arrays of numbers only that way). */
+      function campeonato(tipo, dados = {}) {
+        emit("muanlartins-campeonato", { dados: JSON.stringify({ tipo, partida: match?.guid ?? null, ...dados }) })
+      }
+      const quem = (p) => (p && p.Name ? { nome: p.Name, time: p.TeamNum } : null)
+      /** The match as the scene draws it, ten times a second (the game's PacketSendRate). */
+      function estadoDoCampeonato(game) {
+        return {
+          tempo: Number.isFinite(game.TimeSeconds) ? game.TimeSeconds : null,
+          prorrogacao: !!game.bOvertime,
+          replay: !!game.bReplay,
+          acabou: !!game.bHasWinner,
+          placar: [0, 1].map((n) => match.teams.find((t) => t.TeamNum === n)?.Score ?? 0),
+          alvo: game.bHasTarget ? quem(game.Target) : null,
+          bola: Number.isFinite(game.Ball?.Speed) ? Math.round(game.Ball.Speed) : null,
+          // Boost is left out when it's 0; a demolished car has no car until it respawns.
+          jogadores: match.players.map((p) => ({
+            nome: p.Name,
+            time: p.TeamNum,
+            boost: p.Boost ?? 0,
+            kmh: Math.round(p.Speed ?? 0),
+            boostando: !!p.bBoosting,
+            supersonico: !!p.bSupersonic,
+            demolido: !!p.bDemolished || p.bHasCar === false,
+            pontos: p.Score ?? 0,
+            gols: p.Goals ?? 0,
+            assistencias: p.Assists ?? 0,
+            defesas: p.Saves ?? 0,
+            chutes: p.Shots ?? 0,
+            demos: p.Demos ?? 0,
+          })),
+        }
+      }
+      /** The match's moments: goals (once: the replay sends GoalScored again, with nobody scoring), the replay, the feed. */
+      function lanceDoCampeonato(event, data) {
+        if (event === "GoalScored") {
+          if (!match.inPlay || !data.Scorer?.Name) return
+          match.inPlay = false
+          campeonato("gol", { autor: quem(data.Scorer), assistencia: quem(data.Assister), kmh: kmh(data.GoalSpeed) })
+        } else if (event === "GoalReplayStart") campeonato("replay", { ligado: true })
+        else if (event === "GoalReplayEnd") campeonato("replay", { ligado: false })
+        else if (event === "StatfeedEvent") campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
+        else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
+      }
+
       // --- The crowd (torcida.html): our goals, theirs and our saves, as they happen -----------------
       function cheer(event, data) {
         const team = match.players.length ? me()?.TeamNum : undefined
@@ -932,6 +996,7 @@
       }
 
       function me() {
+        if (espectador()) return undefined
         const players = match.players
         const known = state.me && players.find((p) => playerKey(p) === state.me.key)
         if (known) return known

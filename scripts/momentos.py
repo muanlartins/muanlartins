@@ -6,7 +6,7 @@ candidates reel.
         --falas ../muanlartins-live/content/lives/2026-11-12.transcript.json
 
 Prints, in order:
-- OBS's own log: the scene changes that are moments (Terapia, Lance ruim, VAR, Conversa, Fim) and each VAR save
+- OBS's own log: the scene changes that are moments (Respiração, Terapia, Lance ruim, VAR, Conversa, Fim) and each VAR save
   (the replay buffer: Luan asked for a review there, his "chama o VAR"). The VAR's clips are also loose files in
   `Videos\\Lives\\<date>\\VAR`.
 - Rocket League: every goal (ours or theirs, overtime, aerial, long, backwards, hat trick), his demolitions and epic
@@ -31,7 +31,8 @@ from windows import VIDEOS, home  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OBS_LOGS = home() / "AppData" / "Roaming" / "obs-studio" / "logs"
-CENAS = ("Terapia", "Lance ruim", "VAR", "Conversa", "Fim")
+# "Terapia" was the breathing scene until 2026-12-01, when it became "Respiração" and "Terapia" the therapist's.
+CENAS = ("Respiração", "Terapia", "Lance ruim", "VAR", "Conversa", "Fim")
 GOAL_FLAGS = ("OvertimeGoal", "AerialGoal", "LongGoal", "BackwardsGoal", "HatTrick", "BicycleGoal", "TurtleGoal")
 REACOES = re.compile(
     r"meu deus|nossa senhora|que isso|o que é isso|golaço|pelo chute|que chute|que jogada|que passe|caralho|"

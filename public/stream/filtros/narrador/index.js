@@ -9,7 +9,8 @@
 //   as he moves (depth).
 // - The stadium's murmur under everything (the dock's "Torcida ao fundo", on), Rocket League's own crowd (its
 //   SFX_BG_Crowd bank, sons.json), and the crowd roaring on every goal (the Partidas dock's "muanlartins-torcida", any
-//   team's: a narrator's crowd cheers them all) or on the dock's "Gol!".
+//   team's: a narrator's crowd cheers them all; and "muanlartins-campeonato", the viewers' matches he watches) or on
+//   the dock's "Gol!".
 // - His voice through a narrator's mic (the dock's "Voz de microfone", on): not here but in OBS, filters on the
 //   Microfone source (brand/twitch/obs.py) that the dock turns on and off with this filter. No AI and no delay.
 
@@ -95,12 +96,19 @@ export async function criar(m) {
           // Him (and his chair) where the mask says so, at both of the head's places since the mask's frame.
           float m0 = max(maskAt(vUv, 0.0), maskAt(vUv - uMaskShift, 0.0));
           float body = smoothstep(0.42, 0.78, m0);
+          // The Klein wall (NVIDIA Broadcast's background) left in the mask's soft edge read as a blue halo round
+          // him: where the edge's pixels are clearly bluer than red and green, the room takes them, and what
+          // stays loses its blue excess.
+          float azul = clamp((cam.b - max(cam.r, cam.g) - 0.06) * 5.0, 0.0, 1.0);
+          float borda = 1.0 - smoothstep(0.8, 0.98, m0);
+          body *= 1.0 - azul * borda;
+          vec3 limpo = vec3(cam.rg, mix(cam.b, min(cam.b, max(cam.r, cam.g) + 0.04), borda));
           vec3 bg = cabine(vUv, 0.0);
           // The booth's light round his edges (its blur, the soft light of the stadium behind him), and him a little
           // cooler and darker, as the booth is lit.
           float edge = smoothstep(0.05, 0.4, maskAt(vUv, 3.0)) * (1.0 - smoothstep(0.55, 0.95, maskAt(vUv, 0.0)));
           vec3 wrap = cabine(vUv, 4.0);
-          vec3 him = cam * vec3(0.94, 0.96, 1.03) + wrap * edge * 0.35;
+          vec3 him = limpo * vec3(0.94, 0.96, 1.03) + wrap * edge * 0.35;
           vec3 c = mix(bg, him, body);
           gl_FragColor = vec4(mix(cam, c, uK), 1.0);
         }`,
@@ -123,9 +131,16 @@ export async function criar(m) {
     sfx.play("narrador-gol", { gain: GOL })
     st.golEm = performance.now()
   }
-  // Every goal from the Partidas dock (obs-browser's event, only in OBS): the crowd roars for either team.
+  // Every goal from the Partidas dock (obs-browser's events, only in OBS): the crowd roars for either team, in his
+  // own matches ("muanlartins-torcida") and in the viewers' he watches as a spectator ("muanlartins-campeonato", the
+  // Campeonato scene's: there the dock has no team of his to cheer).
   addEventListener("muanlartins-torcida", ({ detail }) => {
     if (detail?.tipo === "gol") gol()
+  })
+  addEventListener("muanlartins-campeonato", ({ detail }) => {
+    try {
+      if (JSON.parse(detail?.dados ?? "{}").tipo === "gol") gol()
+    } catch {}
   })
 
   return {

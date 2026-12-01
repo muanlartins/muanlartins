@@ -14,7 +14,8 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   his mic first (`bordas`: "seco" keeps one as written) and each after the first coming in with its "entrada"
   (`transitions`: "whip", the default, "zoom", "flash" or "seco"). "camera" says which scene the live showed, so
   where his camera was: "jogo" (the game scenes' small box), "conversa" (Conversa or Fim: big), "terapia" (the
-  Terapia scene's box), "var" (the VAR scene's box, top right) or "lance" (Lance ruim: the live's zoomed camera,
+  breathing scene's box: "Terapia" until 2026-12-01, "Respiração" since; the therapist's "Terapia" since then has
+  its camera at (48, 64, 960, 540), not mapped yet), "var" (the VAR scene's box, top right) or "lance" (Lance ruim: the live's zoomed camera,
   taken as it is). All but "lance" are his sharp camera (Câmera.mkv) with the filter's costume laid over it from the
   live (clipe.hd_camera): the live's own camera is the filter page's copy, ~22 new frames a second against
   Câmera.mkv's ~27, choppier (the Phoenix destaque's start, 11-12). "baixo" is the lower half: "jogo" (the game's

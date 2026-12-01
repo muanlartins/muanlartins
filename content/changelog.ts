@@ -117,7 +117,14 @@ export const UPCOMING: Upcoming[] = [
     status: "agora",
     tag: "live",
     title: "Modo narrador",
-    text: "Fone de narrador, cabine de estádio e torcida no fundo quando eu narro as partidas da torcida.",
+    text: "Fone de narrador, cabine de estádio, torcida no fundo e placar de campeonato quando eu narro as partidas da torcida.",
+  },
+  {
+    id: "consultorio",
+    status: "agora",
+    tag: "live",
+    title: "Terapia no consultório",
+    text: "Eu de terapeuta (óculos e barba de Freud) e a torcida que fala no chat no sofá, com quem mais fala deitado no divã. A respiração de antes vira a cena Respiração.",
   },
   {
     id: "sorteio-da-torcida",
