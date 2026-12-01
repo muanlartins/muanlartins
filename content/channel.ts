@@ -599,6 +599,22 @@ export const channel = {
       },
       /** Under the list: when the count started. */
       since: { pt: "Contando desde 01/12/2026", en: "Counting since 12/01/2026" },
+      /** The numbers over the chart. */
+      presence: { pt: "Presença", en: "Attendance" },
+      presenceOf: { pt: "{n} de {total} lives", en: "{n} of {total} streams" },
+      average: { pt: "Tempo médio por live", en: "Average per stream" },
+      longest: { pt: "Mais tempo numa live", en: "Longest in a stream" },
+      whole: { pt: "Do começo ao fim", en: "Start to finish" },
+      wholeHint: { pt: "lives com 90% ou mais", en: "streams at 90% or more" },
+      /** The chart: one column per live since their first, its length behind the time they stayed. */
+      chart: { pt: "Tempo em cada live", en: "Time in each stream" },
+      stayed: { pt: "Tempo que ficou", en: "Time stayed" },
+      length: { pt: "Duração da live", en: "Stream length" },
+      /** "1h20 de 2h05", in the tooltip and the list. */
+      of: { pt: "{t} de {total}", en: "{t} of {total}" },
+      share: { pt: "{p}% da live", en: "{p}% of the stream" },
+      missed: { pt: "Não estava nesta live", en: "Missed this stream" },
+      latest: { pt: "Últimas {n} lives", en: "Latest {n} streams" },
     },
     lives: {
       title: { pt: "Nas lives", en: "In the lives" },

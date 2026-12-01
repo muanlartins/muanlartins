@@ -11,10 +11,11 @@ import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/m
 import { MedalGrid } from "@/components/site/profile/badges"
 import { loadShowcase, LoadoutTiles, type Showcase as Loadout } from "@/components/site/viewer/loadout-showcase"
 import { rowClass, Showcase, ShowcaseList, ShowcasesSkeleton } from "@/components/site/viewer/showcase"
-import { longDate } from "@/components/site/ranked/format"
+import { longDate, shortDate } from "@/components/site/ranked/format"
+import { duration as chartDuration, slotWords, WatchedChart } from "@/components/site/viewer/watched-chart"
 import { dateBR, number, ViewerCard } from "@/components/site/viewer/viewer-card"
 import { ViewerName } from "@/components/site/viewer/viewer-name"
-import { Badge, Button, Dialog, EmptyState, ErrorLine } from "@/components/site/ui"
+import { Badge, Button, Dialog, EmptyState, ErrorLine, Skeleton } from "@/components/site/ui"
 import { channel } from "@/content/channel"
 import { channelPath, livePath } from "@/lib/channel"
 import { loadRacer, loadRaces, RACE_ASPECT, raceUrl, type Race, type Racer } from "@/lib/corrida"
@@ -26,7 +27,7 @@ import { LOCALE, localize, PIX_SLUG, profileSlug, sectionPath } from "@/lib/site
 import { normalizar2D } from "@/lib/torcedor2d"
 import { CHANNEL } from "@/lib/twitch"
 import { cn } from "@/lib/utils"
-import { forgetLook, isLogin, loadLook, loadPerson, loadViewerData, takeDownImage, type ImageKind, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
+import { attendance, forgetLook, isLogin, loadKeptLives, loadLook, loadPerson, loadViewerData, takeDownImage, type ImageKind, type KeptLive, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
 
 const text = localize(channel.viewer)
 const minigames = localize(channel.minijogos)
@@ -51,7 +52,7 @@ const ok = <T,>(value: T): Slot<T> => ({ state: "ok", value })
  */
 const SHOWCASES = [
   { id: "sigma", wide: true },
-  { id: "assistidas", wide: false },
+  { id: "assistidas", wide: true },
   { id: "lives", wide: false },
   { id: "duelos", wide: false },
   { id: "corridas", wide: false },
@@ -422,17 +423,34 @@ function PlayButton({ label, onClick, href }: { label: string; onClick?: () => v
 
 type OnReplay = (replay: { title: string; src: string; aspect: string; width: number }) => void
 
-/** "2h05", or "45 min" under an hour. */
-const duration = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`)
-
 /**
- * The lives they were in, newest first, with how long they stayed in each (the Σ API's GET /pessoa, kept since
- * 2026-12-01): each links its page once the live has one.
+ * The lives they were in (the Σ API's GET /pessoa, kept since 2026-12-01) against every kept live (GET /lives): their
+ * attendance in four numbers, their time in each live as a chart, and the lives newest first with how long they stayed
+ * of how long it was, each linking its page once the live has one (the chart's values, without hovering).
  */
 function WatchedShowcase({ wide, watched, pages, error }: { wide: boolean; watched: WatchedLive[]; pages: string[]; error: ReactNode }) {
+  const [lives, setLives] = useState<KeptLive[] | null | undefined>(undefined)
+  const any = watched.length > 0
+  useEffect(() => {
+    if (any) loadKeptLives().then(setLives)
+  }, [any])
+  const seen = useMemo(() => attendance(watched, lives ?? null), [watched, lives])
+  const length = new Map(seen.slots.map((s) => [s.dia, s]))
   const rows = [...watched].reverse()
   const { shown, toggle } = useMore(rows.length)
-  const withPage = new Set(pages)
+  const withPage = useMemo(() => new Set(pages), [pages])
+
+  const tiles = [
+    seen.of !== null && {
+      label: text.watched.presence,
+      value: `${Math.round((100 * seen.attended) / Math.max(1, seen.of))}%`,
+      hint: text.watched.presenceOf.replace("{n}", number(seen.attended)).replace("{total}", number(seen.of)),
+    },
+    { label: text.watched.average, value: chartDuration(seen.average) },
+    seen.longest && { label: text.watched.longest, value: chartDuration(seen.longest.minutos), hint: shortDate(seen.longest.dia) },
+    seen.whole !== null && { label: text.watched.whole, value: number(seen.whole), hint: text.watched.wholeHint },
+  ].filter((t): t is { label: string; value: string; hint?: string } => !!t)
+
   return (
     <Showcase
       id="assistidas"
@@ -444,27 +462,49 @@ function WatchedShowcase({ wide, watched, pages, error }: { wide: boolean; watch
     >
       {error ??
         (rows.length ? (
-          <ShowcaseList>
-            {rows.slice(0, shown).map((row) => {
-              const inner = (
-                <>
-                  <span className="font-medium text-ink tabular-nums">{longDate(row.dia)}</span>
-                  <span className="ml-auto text-[13px] text-muted tabular-nums">{duration(row.minutos)}</span>
-                </>
-              )
-              return withPage.has(row.dia) ? (
-                <li key={row.dia}>
-                  <Link href={livePath(row.dia)} className={cn(rowClass, "transition-colors hover:bg-paper [&>span:first-child]:text-klein")}>
+          <>
+            {lives === undefined ? (
+              <div className="space-y-4" aria-busy>
+                <Skeleton className="h-[74px]" />
+                <Skeleton className="h-[226px]" />
+              </div>
+            ) : (
+              <>
+                <dl className={cn("grid grid-cols-2 gap-3", tiles.length === 4 ? "md:grid-cols-4" : "md:grid-cols-2")}>
+                  {tiles.map((tile) => (
+                    <div key={tile.label} className="flex flex-col gap-0.5 border border-line bg-paper/60 px-4 py-3">
+                      <dt className="text-[13px] leading-[1.35] text-muted">{tile.label}</dt>
+                      <dd className="text-xl font-semibold text-ink">{tile.value}</dd>
+                      {tile.hint && <dd className="text-[13px] text-muted tabular-nums">{tile.hint}</dd>}
+                    </div>
+                  ))}
+                </dl>
+                <WatchedChart slots={seen.slots} pages={withPage} />
+              </>
+            )}
+            <ShowcaseList>
+              {rows.slice(0, shown).map((row) => {
+                const slot = length.get(row.dia)
+                const inner = (
+                  <>
+                    <span className="font-medium text-ink tabular-nums">{longDate(row.dia)}</span>
+                    <span className="ml-auto text-[13px] text-muted tabular-nums">{slot ? slotWords(slot) : chartDuration(row.minutos)}</span>
+                  </>
+                )
+                return withPage.has(row.dia) ? (
+                  <li key={row.dia}>
+                    <Link href={livePath(row.dia)} className={cn(rowClass, "transition-colors hover:bg-paper [&>span:first-child]:text-klein")}>
+                      {inner}
+                    </Link>
+                  </li>
+                ) : (
+                  <li key={row.dia} className={rowClass}>
                     {inner}
-                  </Link>
-                </li>
-              ) : (
-                <li key={row.dia} className={rowClass}>
-                  {inner}
-                </li>
-              )
-            })}
-          </ShowcaseList>
+                  </li>
+                )
+              })}
+            </ShowcaseList>
+          </>
         ) : (
           <EmptyState>{text.watched.none}</EmptyState>
         ))}

@@ -126,6 +126,69 @@ export interface WatchedLive {
   minutos: number
 }
 
+/** A kept live's numbers (the Σ API's GET /lives): its people, their minutes summed, its length and its peak. */
+export interface KeptLive {
+  dia: string
+  pessoas: number
+  minutos: number
+  /** Minutes with anyone in the chat credited: the live's length, as near as the API knows it. */
+  duracao: number
+  pico: number
+}
+
+/** A live in someone's history: their minutes in it (0 when they missed it) and its length (null when unknown). */
+export interface LiveSlot {
+  dia: string
+  minutos: number
+  duracao: number | null
+}
+
+/** Watched 90% of a live or more: there from start to end. */
+export const WHOLE = 0.9
+
+/**
+ * Someone's attendance, from their lives and every kept live: each live from their first on (the ones they missed
+ * too), how many they were in of those, their average and longest stay, and the lives they watched whole. Without the
+ * kept lives (null: the API didn't answer), only what their own history says.
+ */
+export function attendance(watched: WatchedLive[], lives: KeptLive[] | null) {
+  const mine = new Map(watched.map((w) => [w.dia, w.minutos]))
+  const length = new Map((lives ?? []).map((l) => [l.dia, l.duracao]))
+  const first = watched[0]?.dia
+  const days = new Set(watched.map((w) => w.dia))
+  if (first) for (const l of lives ?? []) if (l.dia >= first) days.add(l.dia)
+  const slots: LiveSlot[] = [...days].sort().map((dia) => {
+    const minutos = mine.get(dia) ?? 0
+    const duracao = length.get(dia)
+    // Nobody stays longer than the live: a length read before their last minute counted is the floor.
+    return { dia, minutos, duracao: duracao === undefined ? null : Math.max(duracao, minutos) }
+  })
+  const total = watched.reduce((sum, w) => sum + w.minutos, 0)
+  const longest = watched.reduce<WatchedLive | null>((best, w) => (!best || w.minutos > best.minutos ? w : best), null)
+  return {
+    slots,
+    attended: watched.length,
+    /** Lives since their first, theirs or not; null without the kept lives. */
+    of: lives ? slots.length : null,
+    average: watched.length ? Math.round(total / watched.length) : 0,
+    longest,
+    whole: lives ? slots.filter((s) => s.minutos > 0 && s.duracao && s.minutos >= WHOLE * s.duracao).length : null,
+  }
+}
+
+let keptLives: Promise<KeptLive[] | null> | undefined
+/** Every kept live's numbers, newest first (null when the API can't be reached). */
+export function loadKeptLives(): Promise<KeptLive[] | null> {
+  keptLives ??= get<{ lives: KeptLive[] }>(`${SIGMA_API}/lives`).then(
+    (r) => r.lives,
+    () => {
+      keptLives = undefined
+      return null
+    },
+  )
+  return keptLives
+}
+
 /** What the site knows when it's built, by login. */
 export interface ViewerData {
   ideias: Record<string, Idea[]>
