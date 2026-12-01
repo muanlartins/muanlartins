@@ -18,6 +18,11 @@
       since. Each team's first drawn names it (!time) and picks its colour (!cor) from the chat; here Luan can too.
       "Mostrar a roleta de novo" replays the draw on the scene (through the browser's storage, which OBS's docks and
       sources share).
+
+      Ranks (Luan, 2026-12-01): each one on the list says their 2v2 rank in the chat (!rank ouro 2) or Luan sets it
+      here, by their name; "Meu rank" is his, for when he plays. With "Equilibrar pelo rank" ticked (the default) the
+      draw still picks who plays at random, then makes the most even teams it finds (whoever has no rank counts as the
+      middle of the known ones); unticked, the teams are as drawn.
     -->
     <style>
       html,
@@ -98,6 +103,32 @@
         gap: 8px;
         padding: 4px 0;
         border-bottom: 1px solid rgb(133 167 255 / 0.18);
+      }
+      .lista li .quem-lista {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        flex: 1;
+      }
+      .lista li .quem-lista span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .emblema {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        object-fit: contain;
+      }
+      .emblema.vazio-rank {
+        opacity: 0.25;
+      }
+      select.rank {
+        max-width: 130px;
+        padding: 3px 4px;
+        font-size: 13px;
       }
       .lista li:last-child {
         border-bottom: 0;
@@ -216,13 +247,25 @@
       <button type="button" id="limpar">Limpar lista</button>
     </form>
 
+    <div class="row" style="margin-top: 10px">
+      <span class="dica">Meu rank (quando eu jogo)</span>
+      <span id="meu-rank"></span>
+    </div>
+    <p class="dica" id="sem-rank" style="margin-top: 6px"></p>
+
     <h2>Formato</h2>
     <div class="formatos" id="formatos"></div>
+    <label style="display: flex; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer">
+      <input type="checkbox" id="equilibrar" checked />
+      Equilibrar pelo rank
+    </label>
+    <p class="dica" style="margin-top: 2px">Quem joga é sorteado; com quem, sai equilibrado pelo rank.</p>
     <div class="row" style="margin-top: 8px">
       <button type="button" class="principal" id="sortear">Sortear</button>
     </div>
 
-    <script>
+    <script type="module">
+      import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
       const params = new URLSearchParams(location.search)
       // The stack's SigmaApiUrl; ?sigma= points it elsewhere.
       const API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
@@ -303,7 +346,7 @@
       let ultimo = ""
       function mostrar(e) {
         estado = e
-        const chave = JSON.stringify([e.inscritos, e.formatos, e.sorteio])
+        const chave = JSON.stringify([e.inscritos, e.formatos, e.sorteio, e.ranks])
         if (chave === ultimo) return
         ultimo = chave
         lista(e)
@@ -311,14 +354,38 @@
         sorteio(e)
       }
 
+      // A rank's emblem, faint when there's none.
+      const insignia = (id) => el("img", { className: `emblema${rankDe(id) ? "" : " vazio-rank"}`, src: emblema(id), alt: rankDe(id)?.nome ?? "sem rank", title: rankDe(id)?.nome ?? "Sem rank informado" })
+      // Someone's rank: a picker, saved as it changes.
+      function seletorDeRank(login, atual) {
+        return el(
+          "select",
+          { className: "rank", title: "Rank de 2v2", onchange: (ev) => agir({ acao: "rank", login, rank: ev.target.value || null }, ev.target) },
+          el("option", { value: "", textContent: "rank?" }),
+          ...RANKS.map((r) => el("option", { value: r.id, textContent: r.nome, selected: r.id === atual })),
+        )
+      }
+
       function lista(e) {
+        const ranks = e.ranks ?? {}
         $("n-lista").textContent = e.inscritos.length ? `${e.inscritos.length} ${e.inscritos.length === 1 ? "pessoa" : "pessoas"}` : ""
         const ul = $("lista")
         ul.replaceChildren(
           ...(e.inscritos.length
-            ? e.inscritos.map((i) => el("li", {}, el("span", { textContent: i.nome }), botao("Tirar", (ev) => agir({ acao: "tirar", login: i.login }, ev.target))))
+            ? e.inscritos.map((i) =>
+                el(
+                  "li",
+                  {},
+                  el("span", { className: "quem-lista" }, insignia(ranks[i.login]), el("span", { textContent: i.nome })),
+                  seletorDeRank(i.login, ranks[i.login]),
+                  botao("Tirar", (ev) => agir({ acao: "tirar", login: i.login }, ev.target)),
+                ),
+              )
             : [el("li", { className: "vazio", textContent: "Ninguém na lista. No chat: !jogar" })]),
         )
+        $("meu-rank").replaceChildren(insignia(ranks[DONO]), seletorDeRank(DONO, ranks[DONO]))
+        const sem = e.inscritos.filter((i) => valorDe(ranks[i.login]) === null).length
+        $("sem-rank").textContent = !e.inscritos.length || !sem ? "" : `${sem} sem rank: ${sem === e.inscritos.length ? "os times ficam aleatórios até ter pelo menos 2 ranks" : sem === 1 ? "conta como o meio de quem tem" : "contam como o meio de quem tem"}. No chat: !rank ouro 2`
       }
 
       function formatos(e) {
@@ -338,12 +405,18 @@
         $("sortear").title = aberto ? "Encerra o sorteio na tela antes" : ""
       }
 
+      // A team's average rank, over whoever has one.
+      function mediaDoTime(s, t) {
+        const v = t.logins.map((l) => valorDe(s.ranks?.[l])).filter((x) => x !== null)
+        return v.length ? rankDoValor(v.reduce((a, b) => a + b, 0) / v.length) : null
+      }
+
       function sorteio(e) {
         const s = e.sorteio
         $("sec-sorteio").hidden = !s
         if (!s) return
         const [linha, extra] = descreve({ ...s.formato, partidas: s.formato.times - 1, sobram: 0 })
-        $("s-formato").textContent = `${linha} · ${extra}`
+        $("s-formato").textContent = `${linha} · ${extra}${s.equilibrado ? " · equilibrado pelo rank" : ""}`
         const nomeTime = (t) => s.times[t]?.nome ?? "–"
         $("campeao").replaceChildren(...(s.campeao !== null ? [el("p", { className: "campeao", textContent: `${s.formato.tipo === "torneio" ? "Campeão" : "Venceu"}: ${nomeTime(s.campeao)}` })] : []))
         // The teams: name, colour, players (a box to tick whoever left, for a redraw).
@@ -358,13 +431,15 @@
               "p",
               { className: "quem" },
               ...t.logins.map((l) => {
-                const nomeDele = (s.nomes[l] ?? l) + (l === t.capitao && s.formato.tam > 1 ? " (escolhe nome e cor)" : "")
+                const rank = rankDe(s.ranks?.[l])
+                const nomeDele = (s.nomes[l] ?? l) + (rank ? ` · ${rank.nome}` : "") + (l === t.capitao && s.formato.tam > 1 ? " (escolhe nome e cor)" : "")
                 if (l === DONO || comecou) return el("label", { textContent: nomeDele })
                 const caixa = el("input", { type: "checkbox", checked: saiu.has(l), onchange: (ev) => (ev.target.checked ? saiu.add(l) : saiu.delete(l)) })
                 return el("label", { title: "Saiu: fica fora se sortear de novo" }, caixa, " " + nomeDele)
               }),
             )
-            const div = el("div", { className: "time" }, el("div", { className: "row" }, nome, salvar, cores), quem)
+            const media = mediaDoTime(s, t)
+            const div = el("div", { className: "time" }, el("div", { className: "row" }, nome, salvar, cores, ...(media ? [insignia(media.id), el("small", { className: "dica", textContent: `média ${media.nome}` })] : [])), quem)
             div.style.setProperty("--cor", cor?.hex ?? "")
             return div
           }),
@@ -405,11 +480,14 @@
         for (const l of [...saiu]) if (!s.ordem.includes(l)) saiu.delete(l)
       }
 
-      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: { tam: escolhido } }, ev.target)
+      // "Equilibrar pelo rank" stays as Luan left it.
+      $("equilibrar").checked = localStorage.getItem("pareamento:equilibrar") !== "0"
+      $("equilibrar").onchange = (ev) => localStorage.setItem("pareamento:equilibrar", ev.target.checked ? "1" : "0")
+      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: { tam: escolhido }, equilibrar: $("equilibrar").checked }, ev.target)
       // A redraw keeps the team size if the shorter list still allows it (else the API takes its suggestion).
       $("refazer").onclick = (ev) => {
         const s = estado?.sorteio
-        if (s) agir({ acao: "refazer", tirar: [...saiu], formato: { tam: s.formato.tam } }, ev.target)
+        if (s) agir({ acao: "refazer", tirar: [...saiu], formato: { tam: s.formato.tam }, equilibrar: $("equilibrar").checked }, ev.target)
       }
       confirmar($("encerrar"), "Encerrar mesmo? Clica de novo", () => agir({ acao: "encerrar" }))
       confirmar($("limpar"), "Limpar mesmo? Clica de novo", () => agir({ acao: "limpar" }))

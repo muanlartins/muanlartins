@@ -31,8 +31,8 @@
 // A viewer's page (/torcedor/<login>): POST /dedicatoria comes from the crowd overlay with the key, each goal (a win
 // in Valorant) the stand dedicates to someone (dedicatorias.mjs), and GET /pessoa?login=a is public: their Σ and
 // streak as /sigmas has them, their first live and the dedications.
-// The viewers' matches (pareamento.mjs keeps the list and the draw, in the item "#pareamento"): GET /jogar.txt,
-// /sair.txt, /time.txt and /cor.txt (?login=&nome=&texto=) are the chat bot's !jogar, !sair, !time and !cor, like
+// The viewers' matches (pareamento.mjs keeps the list, the ranks and the draw, in the item "#pareamento"): GET /jogar.txt,
+// /sair.txt, /time.txt, /cor.txt and /rank.txt (?login=&nome=&texto=) are the chat bot's !jogar, !sair, !time, !cor and !rank, like
 // !sigma; GET /pareamento is public, the list, the formats it allows and the draw, for the "Sorteio" scene and the dock;
 // POST /pareamento comes from the "Pareamento" dock with the key: draw, redraw, mark a match's winner (5 Σ to each of
 // its viewers), name a team, end the draw, add or take someone off the list. Each change to the draw (and the chat's
@@ -280,13 +280,14 @@ const pareamento = {
           TableName: T,
           Key: { login: Pareamento.ITEM },
           ConditionExpression: antes === null ? "attribute_not_exists(versao)" : "versao = :antes",
-          UpdateExpression: "SET versao = :v, dia = :d, inscritos = :i, sorteio = :s, anteriores = :a",
+          UpdateExpression: "SET versao = :v, dia = :d, inscritos = :i, sorteio = :s, anteriores = :a, ranks = :r",
           ExpressionAttributeValues: {
             ":v": estado.versao,
             ":d": estado.dia,
             ":i": estado.inscritos,
             ":s": estado.sorteio,
             ":a": estado.anteriores,
+            ":r": estado.ranks ?? {},
             ...(antes === null ? {} : { ":antes": antes }),
           },
         }),
@@ -300,7 +301,7 @@ const pareamento = {
   somar: (logins, n) =>
     Promise.all(logins.map((login) => db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: "ADD sigma :n", ExpressionAttributeValues: { ":n": n } })))),
 }
-const PAREAMENTO_TXT = { "/jogar.txt": "jogar", "/sair.txt": "sair", "/time.txt": "time", "/cor.txt": "cor" }
+const PAREAMENTO_TXT = { "/jogar.txt": "jogar", "/sair.txt": "sair", "/time.txt": "time", "/cor.txt": "cor", "/rank.txt": "rank" }
 
 // The draw to the Discord server (pareamento.mjs's paraODiscord); trouble there never fails the dock or the chat.
 async function avisarDiscord(acao, estado) {
