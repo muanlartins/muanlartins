@@ -120,6 +120,20 @@ export const UPCOMING: Upcoming[] = [
     text: "Manda !jogar e entra no sorteio: os times, ou a chave do torneio, saem na roleta da live.",
   },
   {
+    id: "lives-de-cada-torcedor",
+    status: "proximo",
+    tag: "site",
+    title: "As lives de cada torcedor",
+    text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
+  },
+  {
+    id: "retrospectiva",
+    status: "proximo",
+    tag: "site",
+    title: "Retrospectiva 2026",
+    text: "O seu ano na torcida, no estilo Wrapped: suas lives, horas, Σ, duelos e corridas.",
+  },
+  {
     id: "celeste-lore",
     status: "proximo",
     tag: "live",
@@ -302,6 +316,7 @@ export const SHIPPED: Shipped[] = [
     href: "/mural",
     credits: [{ by: "leila_m_30" }],
     media: [
+      media("natal-na-live-comecando", "O Começando em dezembro: o S de gorro, quantos dias faltam pro Natal, e quem fala no chat chegando na arquibancada de gorro, com a neve acumulando embaixo"),
       media("natal-na-live", "A live com a árvore de Natal no canto, acesa até a metade, e o Pix da Ana chegando com o presente dela, um sino vermelho listrado de amarelo"),
       media("gorro-de-natal", "Um gorro de Papai Noel cai na minha cabeça na câmera; com o filtro do Octane ele vai pro teto do carro, e numa Demolição voa e volta", { video: true }),
       media("natal-na-live-presente", "O /pix na meta de Natal: o presente sendo montado, com o formato, a cor, o detalhe e a estampa, e a prévia ao lado"),

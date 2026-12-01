@@ -153,8 +153,39 @@ function acender(el, d, t) {
 }
 
 /**
+ * The Christmas goal (the Pix API's GET /metas, public): how full it is, 0 → 1, or null while no Christmas goal is on
+ * screen. Asked once a minute by whoever wants it (the snow bank), one request for the whole page.
+ */
+const NATAL_PIX_API = params.get("pix") ?? "https://g2x6kdnhr0.execute-api.us-east-1.amazonaws.com"
+const metaDeNatal = { cheia: null, ouvintes: [] }
+function seguirMetaDeNatal(fn) {
+  metaDeNatal.ouvintes.push(fn)
+  if (metaDeNatal.ouvintes.length > 1) return fn(metaDeNatal.cheia)
+  const ler = async () => {
+    try {
+      const { meta } = await (await fetch(`${NATAL_PIX_API}/metas`, { signal: AbortSignal.timeout(8000) })).json()
+      metaDeNatal.cheia = meta?.tema === "natal" && meta.alvo > 0 ? Math.min(1, (meta.arrecadado ?? 0) / meta.alvo) : null
+    } catch {
+      return // offline: the bank keeps what it had
+    }
+    for (const f of metaDeNatal.ouvintes) f(metaDeNatal.cheia)
+  }
+  const n = Number(params.get("neve"))
+  if (params.has("neve") && Number.isFinite(n)) {
+    // ?neve=0.6 sets the goal's fill by hand, to see the bank at any height.
+    metaDeNatal.cheia = Math.min(1, Math.max(0, n))
+    return fn(metaDeNatal.cheia)
+  }
+  ler()
+  setInterval(ler, 60000)
+}
+
+/**
  * Snow falling on `el` (a Klein ground, inside its clip): flakes near and far, swaying as they fall, at 30 a
- * second, only while the page is shown.
+ * second, only while the page is shown. They settle along the bottom into a bank, as on the site
+ * (components/site/december.tsx), which grows with the Christmas goal (2026-12-01): a dusting with the goal empty,
+ * about 60 px when it's full (higher drifts here and there); a Pix raises its cap, and the snow falling fills it up over a minute or
+ * two. Behind everything on the page, like the ground itself.
  */
 function neve(el, { flocos = 140 } = {}) {
   const c = document.createElement("canvas")
@@ -168,7 +199,36 @@ function neve(el, { flocos = 140 } = {}) {
     return { x: Math.random() * W, y: emQualquerLugar ? Math.random() * H : -8, z, r: 1.8 + z * 4.4, v: 24 + z * 66, f: Math.random() * 6.3, a: 0.4 + z * 0.5, s: 10 + Math.random() * 26 }
   }
   const todos = Array.from({ length: flocos }, () => floco(true))
-  ctx.fillStyle = "#f4f5f7"
+
+  // The bank: a height per 4 px column, up to a wavy cap so it never lies flat.
+  const COL = 4
+  const n = Math.ceil(W / COL) + 1
+  const semente = Math.random() * 100
+  const onda = Array.from({ length: n }, (_, i) => 1 + 0.28 * Math.sin(i * 0.035 + semente) + 0.14 * Math.sin(i * 0.11 + semente * 2))
+  const BASE = 10 // the dusting, goal or not
+  const CHEIA = 46 // what a full goal adds: about 60 px, never over what sits low on the screens
+  let alto = BASE
+  const banco = onda.map((o) => alto * o * 0.85)
+  // The first reading lays the bank down at once, as it stands (a page that just opened shouldn't start bare); later
+  // ones only move its cap, and the falling snow catches up.
+  let primeira = true
+  seguirMetaDeNatal((cheia) => {
+    alto = BASE + CHEIA * (cheia ?? 0)
+    if (primeira) for (let i = 0; i < n; i++) banco[i] = Math.max(banco[i], alto * onda[i] * 0.9)
+    primeira = false
+  })
+  const assentar = (x, quanto) => {
+    const centro = Math.round(x / COL)
+    for (let k = -3; k <= 3; k++) {
+      const i = centro + k
+      if (i < 0 || i >= n) continue
+      const teto = alto * onda[i]
+      // Far under its cap (a Pix just came), the snow piles up faster.
+      const pressa = banco[i] < teto * 0.75 ? 3 : 1
+      banco[i] = Math.min(teto, banco[i] + quanto * pressa * Math.exp(-(k * k) / 4))
+    }
+  }
+
   let antes = performance.now()
   function cair(agora) {
     requestAnimationFrame(cair)
@@ -176,20 +236,105 @@ function neve(el, { flocos = 140 } = {}) {
     if (dt < 1 / 31) return
     antes = agora
     ctx.clearRect(0, 0, W, H)
+    ctx.fillStyle = "#f4f5f7"
     for (const p of todos) {
       p.y += p.v * dt
       p.f += dt * (0.5 + p.z)
       p.x += Math.sin(p.f) * p.s * dt
-      if (p.y > H + 8) Object.assign(p, floco(false))
+      const i = Math.round(p.x / COL)
+      if (p.y >= H - (banco[i] ?? 0)) {
+        if (i >= 0 && i < n) assentar(p.x, 3 + p.r * 1.5)
+        Object.assign(p, floco(false))
+      } else if (p.x < -10 || p.x > W + 10) Object.assign(p, floco(false))
       ctx.globalAlpha = p.a
       ctx.beginPath()
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
       ctx.fill()
     }
+    // A goal ended (or a new one began lower): the bank sinks back to its cap, slowly.
+    for (let i = 0; i < n; i++) {
+      const teto = alto * onda[i]
+      if (banco[i] > teto) banco[i] = Math.max(teto, banco[i] - 6 * dt)
+    }
+    // A little smoothing keeps it soft, as snow lies.
+    for (let i = 1; i < n - 1; i++) banco[i] += ((banco[i - 1] + banco[i + 1]) / 2 - banco[i]) * Math.min(1, 1.5 * dt)
+    ctx.globalAlpha = 0.94
+    ctx.beginPath()
+    ctx.moveTo(0, H)
+    for (let i = 0; i < n; i++) ctx.lineTo(i * COL, H - banco[i])
+    ctx.lineTo(W, H)
+    ctx.closePath()
+    ctx.fill()
+    // Its top edge in light blue, so it reads as a drift on the Klein, not a white bar.
+    ctx.globalAlpha = 0.6
+    ctx.strokeStyle = "#85a7ff"
+    ctx.lineWidth = 2
+    ctx.beginPath()
+    for (let i = 0; i < n; i++) ctx[i ? "lineTo" : "moveTo"](i * COL, H - banco[i])
+    ctx.stroke()
   }
   requestAnimationFrame(cair)
 }
-if (NATAL) for (const g of document.querySelectorAll(".ground")) neve(g)
+if (NATAL) for (const g of document.querySelectorAll(".ground")) if (!g.closest("[data-sem-neve]")) neve(g)
+
+/** Santa's hat on its own (the stand's `touca`; the site's SantaHat in components/site/december.tsx), for the mark. */
+const TOUCA = `<svg xmlns="${SVG}" viewBox="3.6 -9.2 21 13.2" aria-hidden="true"><g stroke="#001447" stroke-width="0.8" stroke-linejoin="round"><path fill="#e03131" d="M6.4 1.6 C6.8 -3.6 10.6 -6.6 14.8 -6.9 C17.8 -7.1 20.4 -5.8 22 -3.9 L18 1.6 Z"/><path fill="#f4f5f7" d="M5.4 0.6 H18.6 A1.4 1.4 0 0 1 18.6 3.4 H5.4 A1.4 1.4 0 0 1 5.4 0.6 Z"/><circle fill="#f4f5f7" cx="22.2" cy="-3.6" r="2"/></g></svg>`
+
+/**
+ * December: the hat on a name plate's mark, as the site's header wears it (its corner over the mark's, tilted back).
+ * Beside the plate rather than in it, since the plate's clip would cut its top off; it drops on once the plate has
+ * wiped in.
+ */
+function toucaNaPlaca(el) {
+  if (el.nextElementSibling?.classList.contains("touca-placa")) return
+  const touca = document.createElement("div")
+  touca.className = "touca-placa"
+  touca.innerHTML = TOUCA
+  el.after(touca)
+  requestAnimationFrame(() => {
+    const img = el.querySelector("img")
+    const s = img.offsetWidth || 40
+    Object.assign(touca.style, {
+      left: `${el.offsetLeft + img.offsetLeft - (7 / 32) * s}px`,
+      top: `${el.offsetTop + img.offsetTop - (13 / 32) * s}px`,
+      width: `${(34 / 32) * s}px`,
+    })
+  })
+}
+
+/**
+ * December: the hat on the big mark that draws itself (Começando, Já volto, the credits), placed on mark.svg's own
+ * drawing the way the header places it on the small mark. Returns pôr(t), 0 → 1: dropping on as the mark draws in,
+ * popping off as it draws out (the page's loop says when).
+ */
+function toucaNaMarca(el) {
+  el.style.position = "relative"
+  const touca = document.createElement("div")
+  touca.className = "touca-marca"
+  touca.innerHTML = TOUCA
+  el.append(touca)
+  return (t) => {
+    const k = Math.min(1, Math.max(0, t))
+    // Down from above with a little bounce, fading in; the reverse going.
+    const cai = 1 - k
+    const quique = Math.sin(k * Math.PI) * 0.12
+    touca.style.opacity = String(Math.min(1, k * 2.5))
+    touca.style.transform = `translateY(${-cai * 60 - quique * 20}%) rotate(-14deg)`
+  }
+}
+
+/** Days to Christmas, in São Paulo, as the screens say it in December (a draft of Luan's copy). */
+function contagemDeNatal(agora = Date.now()) {
+  const [a, m, d] = new Date(agora).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" }).split("-").map(Number)
+  if (m !== 12) return null
+  const hoje = Date.UTC(a, m - 1, d)
+  const dias = (dia) => Math.round((Date.UTC(a, 11, dia) - hoje) / 86400000)
+  if (d < 24) return `Faltam ${dias(25)} dias pro Natal`
+  if (d === 24) return "Amanhã é Natal!"
+  if (d === 25) return "Feliz Natal!"
+  if (d < 31) return `Faltam ${dias(32)} ${dias(32) === 1 ? "dia" : "dias"} pro Ano Novo`
+  return "Hoje tem virada!"
+}
 
 /**
  * The name plate: the small mark and a line of text, on the frame's bottom
@@ -199,6 +344,7 @@ function plate(el, html) {
   el.classList.add("plate")
   el.innerHTML = `<img src="/brand/mark-small-clear.svg" alt=""><span class="line">${html}</span>`
   const line = el.querySelector(".line")
+  if (NATAL) toucaNaPlaca(el)
   return () => {
     line.classList.remove("swap")
     void line.offsetWidth
@@ -406,11 +552,14 @@ function drawCopy(paths, progress) {
  * Commands (!…) and the usual bots are left out. ?demo fills it with sample
  * messages to set the scene up offline.
  */
-function chat(box, { keep = 0, max = 40 } = {}) {
+function chat(box, { keep = 0, max = 40, aoFalar = null } = {}) {
   box.classList.add("chat")
 
-  function show({ id, user, name, text, emotes, broadcaster, action }) {
+  function show({ id, user, name, text, emotes, broadcaster, action, quando = Date.now() }) {
     if (BOTS.has(user) || text.startsWith("!")) return
+    // Who said it, for a page that does more with it (December's stand on Começando and Já volto); `quando`, when it was
+    // said, since the history brings lines from before the page opened.
+    aoFalar?.({ user, name, text, broadcaster, quando })
     // The history and the live connection can both bring the same message.
     if (id && box.querySelector(`[data-id="${CSS.escape(id)}"]`)) return
     const el = document.createElement("div")
@@ -471,6 +620,7 @@ function chat(box, { keep = 0, max = 40 } = {}) {
     if (command === "PRIVMSG") {
       const action = trailing.startsWith("\u0001ACTION ") && trailing.endsWith("\u0001")
       show({
+        quando: Number(tags["tmi-sent-ts"]) || Date.now(),
         id: tags.id,
         user: prefix.split("!")[0],
         name: tags["display-name"] || prefix.split("!")[0],
@@ -597,4 +747,4 @@ function demo(show) {
 }
 
 // What the pages call.
-Object.assign(window, { params, frame, plate, recordPlate, valorantPlate, RANKS, DIVISIONS, rankName, hasDivisions, alternate, mark, drawCopy, chat, BOTS, irc, parseIrc })
+Object.assign(window, { params, frame, plate, recordPlate, valorantPlate, RANKS, DIVISIONS, rankName, hasDivisions, alternate, mark, drawCopy, chat, BOTS, irc, parseIrc, NATAL, toucaNaMarca, contagemDeNatal })
