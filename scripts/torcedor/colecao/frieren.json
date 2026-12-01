@@ -1,0 +1,108 @@
+{
+ "pele": "#ffe9d5",
+ "queixo": -0.3,
+ "orelha": "elfa",
+ "orelhaT": 1.15,
+ "olho": "amendoa",
+ "olhoC": "#16866f",
+ "olhoT": 1.23,
+ "olhoA": 0.86,
+ "cilios": true,
+ "ciliosL": 0.76,
+ "sobr": "fina",
+ "sobrC": "#696476",
+ "narizT": 0.62,
+ "boca": "reta",
+ "bocaC": "#815955",
+ "bocaT": 0.57,
+ "franja": "cortina",
+ "atras": "marias",
+ "vol": 0.4,
+ "comp": 1.5,
+ "raboY": 0.88,
+ "raboA": 0.1,
+ "cabC": "#dfdceb",
+ "corpoL": 0.92,
+ "roupa": "manto",
+ "cor": "#fffaf1",
+ "detalhe": "#d6b163",
+ "terceira": "#fffaf1",
+ "gola": "nada",
+ "sobre": "capinha",
+ "sobreC": "#faf8f3",
+ "sobreBo": true,
+ "sobreB": "#d6b163",
+ "golaA": "role",
+ "golaAC": "#faf8f3",
+ "golaABo": true,
+ "golaAB": "#d6b163",
+ "manga": "longa",
+ "fes": "acena",
+ "pecas": [
+  {
+   "c": "#d7af57",
+   "x": 1.28,
+   "y": 0.12,
+   "z": 0.14,
+   "sx": 0.14,
+   "sy": 0.14,
+   "sz": 0.14
+  },
+  {
+   "f": "gota",
+   "c": "#b82b49",
+   "x": 1.28,
+   "y": -0.08,
+   "z": 0.14,
+   "sx": 0.14,
+   "sy": 0.34,
+   "sz": 0.14
+  }
+ ],
+ "desenhos": [
+  {
+   "f": "traco",
+   "em": "camisa",
+   "c": "#38343c",
+   "x": 0,
+   "y": 0.14,
+   "t": 0.34
+  },
+  {
+   "f": "traco",
+   "em": "camisa",
+   "c": "#38343c",
+   "x": 0,
+   "y": -0.22,
+   "t": 0.39
+  },
+  {
+   "f": "traco",
+   "em": "camisa",
+   "c": "#38343c",
+   "x": 0,
+   "y": -0.58,
+   "t": 0.44
+  }
+ ],
+ "mechas": [
+  {
+   "a": 0.97,
+   "h": 1.1,
+   "l": 2.5,
+   "s": 0.02,
+   "k": -0.04,
+   "e": 0.29,
+   "m": true
+  }
+ ],
+ "frase": "VAMOOO",
+ "stickers": {
+  "gol": [
+   "⚽"
+  ],
+  "contra": [
+   "😭"
+  ]
+ }
+}

@@ -15,7 +15,7 @@ what it accepts is what the editor, the stand and the profile do. Codex reads th
    hair or hat, what sticks out of the head, skin, hair and clothes colours, a signature accessory, the expression.
 2. **The closest preset**, as the starting file (the guide lists the 14 and what each has):
    `scripts/torcedor/torcedor esquema --json | jq '.presets[] | select(.name == "Caramelo") | .look' > scripts/torcedor/saida/<nome>.json`.
-   Work only in `scripts/torcedor/saida/` (gitignored).
+   Keep drafts and renders in `scripts/torcedor/saida/` (gitignored).
 3. **The lists' options first.** Before any free part, look up what exists: `scripts/torcedor/torcedor esquema
    <key or word>` (`esquema chapeu`, `esquema barba`, `esquema clubs`). Options and colours are made to read small and
    to go together.
@@ -31,7 +31,10 @@ what it accepts is what the editor, the stand and the profile do. Codex reads th
    head) first, then the angles, the face close up last.
 8. **3 to 5 rounds**, a few changes each. Many renders in a row: `scripts/torcedor/torcedor servidor --porta <port>`
    keeps the browser open (the guide's "Local API"); stop it by its port's PID when done.
-9. **Hand over**: the **T1 code on one line**, the final JSON, the sheet's path, and a sentence on **what couldn't be
+9. **Archive the final look** in `scripts/torcedor/colecao/` following [Saved fans](../../../scripts/torcedor/README.md#saved-fans).
+   Keep the editable JSON and the one-line T1 together. When given a T1 to save, preserve it verbatim and decode the JSON with the kit.
+   Verify both files restore the same look, add them to the guide's table and commit the pair and index. Give revisions a new basename.
+10. **Hand over**: the **T1 code on one line**, the archived JSON, the sheet's path if available, and a sentence on **what couldn't be
    done** (what the schema has no option or piece for).
 
 ## Where the code goes

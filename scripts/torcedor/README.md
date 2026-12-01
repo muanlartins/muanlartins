@@ -95,7 +95,8 @@ demand.
 7. **Compare with the reference**: first the silhouette and the colours in the "Na arquibancada" row (17 px), then
    the angles, the face close up last.
 8. **Iterate**: 3 to 5 rounds, a few changes per round.
-9. **Hand over the final T1 code** on one line, with the final JSON and a sentence on what couldn't be done.
+9. **Archive the finished fan** in the [collection](#saved-fans), including a fan supplied as a T1 code. Add its JSON and code to Git together.
+10. **Hand over the final T1 code** on one line, with the archived JSON and a sentence on what couldn't be done.
 
 ### The presets
 
@@ -114,11 +115,24 @@ demand.
 - **Caramelo**: a dog (muzzle, floppy ears, ball nose, tail).
 - **Dragão**: scales, horns, reptile eyes, wings, tail, plates made of pieces.
 
+## Saved fans
+
+| Fan | Code for “Usar código” | Editable look |
+| --- | --- | --- |
+| Frieren | [T1](colecao/frieren.txt) | [JSON](colecao/frieren.json) |
+| Gojo Satoru (v2, revised hair and glasses) | [T1](colecao/gojo-satoru-v2.txt) | [JSON](colecao/gojo-satoru-v2.json) |
+
+Keep each finished look in `scripts/torcedor/colecao/` as a pair with the same basename. The `.json` is editable and the `.txt` holds the T1 on a single line. For a revision, use a new basename such as `gojo-satoru-v3` to keep earlier codes available.
+
+From `scripts/torcedor/`, copy the finished JSON from `saida/` into the collection, then run `./torcedor codigo colecao/<name>.json > colecao/<name>.txt`. For a code someone sends, save the exact T1 in the text file first, then run `./torcedor codigo colecao/<name>.txt > colecao/<name>.json`.
+
+Validate both files with `./torcedor validar` and check that they decode to the same look. Link the pair in the table and commit it with the index. To restore a fan, open its T1 file, copy the line into **Usar código** on the profile and press **Salvar**.
+
 ## Commands
 
 From the repo's root (`scripts/torcedor/torcedor` works from any folder). `ENTRADA` is a `.json` file, a `T1:...`
 code, a link with `#t=T1:...`, inline JSON (`'{"topo":"afro"}'`) or `-` (stdin). Keep your files in
-`scripts/torcedor/saida/` (ignored by git); touch nothing else in the repo.
+`scripts/torcedor/saida/` (ignored by git) while iterating. Archive the final pair under `colecao/`.
 
 ```bash
 scripts/torcedor/torcedor validar ENTRADA              # warnings + the normalized look (only what changes) + the T1 code
@@ -319,8 +333,8 @@ Open the agent at the repo's root (Codex CLI: `codex`, attaching the picture if 
 > scripts/torcedor/saida/, valide com `scripts/torcedor/torcedor validar` e confira com
 > `scripts/torcedor/torcedor render <arquivo> --arquibancada --rosto`, abrindo o PNG e comparando com a referência.
 > Faça de 3 a 5 rodadas. Ele precisa ler bem pequeno na arquibancada (cabeça de 17 px): silhueta e cores primeiro.
-> Não mexa em nenhum arquivo do projeto, só nos seus em scripts/torcedor/saida/. No fim, me devolva o código T1 numa
-> linha só, o JSON final e o que não deu pra fazer.
+> Guarde o JSON final e o código T1 em scripts/torcedor/colecao/, registre o par na tabela de personagens deste guia
+> e faça um commit do par com o índice. No fim, me devolva o código T1 numa linha só, o JSON final e o que não deu pra fazer.
 
 In Claude Code the `torcedor` skill (`.claude/skills/torcedor/SKILL.md`) does the same from "faça esse torcedor da
 arquibancada: …".
