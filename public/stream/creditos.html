@@ -266,6 +266,13 @@
       .final {
         margin: 0;
       }
+      .final .natal-dias {
+        margin: 18px 0 0;
+        color: var(--klein-claro);
+        font-size: 30px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+      }
       .final .marca {
         width: 230px;
         height: 230px;
@@ -754,7 +761,10 @@
 
       function final() {
         const b = el("section", "bloco final")
-        b.innerHTML = `<div class="marca" id="marca-fim"></div><h2>Valeu por assistir!</h2><p class="site">muanlartins<span>.com.br</span></p>`
+        b.innerHTML = `<div class="marca" id="marca-fim"></div><h2>Valeu por assistir!</h2><p class="natal-dias" hidden></p><p class="site">muanlartins<span>.com.br</span></p>`
+        // December: the days to Christmas (stream.js), under the thanks.
+        const dias = NATAL ? contagemDeNatal() : null
+        if (dias) Object.assign(b.querySelector(".natal-dias"), { textContent: dias, hidden: false })
         return b
       }
 
@@ -833,12 +843,15 @@
         mark(alvo).then((copies) => {
           const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
           const clamp = (x) => Math.min(1, Math.max(0, x))
+          // December: the hat on the mark, as on Começando (stream.js).
+          const touca = NATAL ? toucaNaMarca(alvo) : null
           const start = performance.now()
           const frame = (now) => {
             const t = ((now - start) / 1000) % 12
             const out = clamp((t - 11.2) / 0.6)
             drawCopy(copies.branco, ease(clamp(t / 0.9)) * (1 - ease(out)))
             drawCopy(copies.claro, ease(clamp((t - 0.3) / 0.9)) * (1 - ease(clamp((t - 11.35) / 0.6))))
+            touca?.(ease(clamp((t - 1) / 0.6)) * (1 - ease(clamp((t - 10.8) / 0.4))))
             requestAnimationFrame(frame)
           }
           requestAnimationFrame(frame)
