@@ -1,0 +1,48 @@
+{
+ "live": "2026-11-30",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "nome": "palhaçadas",
+ "post": "Isso aqui é cinema 🍿 #rocketleague",
+ "trechos": [
+  {
+   "de": 4790.5,
+   "ate": 4797.5,
+   "camera": "jogo"
+  },
+  {
+   "de": 3598.0,
+   "ate": 3628.0,
+   "camera": "jogo"
+  },
+  {
+   "de": 7603.0,
+   "ate": 7610.0,
+   "camera": "jogo"
+  },
+  {
+   "de": 6247.5,
+   "ate": 6268.0,
+   "camera": "jogo"
+  }
+ ],
+ "titulo": {
+  "linhas": [
+   "Isso aqui",
+   "é cinema"
+  ],
+  "de": 4790.5,
+  "ate": 4797.5,
+  "y": 1040,
+  "tamanho": 112,
+  "trecho": 0
+ },
+ "destaques": [
+  "cinema",
+  "pipoquinha",
+  "RLCS",
+  "Scooby-Doo",
+  "Tekken",
+  "controle"
+ ]
+}

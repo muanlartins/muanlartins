@@ -343,7 +343,7 @@ schedule and policy; its editing advice was overruled by him.
    ~4 GB, `Videos\Lives\<date>\Cortes\<date> <nome>.mp4`, and `content/videos/<date>-<nome>.json` for YouTube (id empty,
    description with the chapters, Epic's disclaimer and links, `publish_at` from the roteiro's `publicar`), and its
    captions beside the video (`<date> <nome>.srt`: the live's transcript in each match's piece, the intro's and
-   outro's words; `--legendas` writes only them for a video already made). Each match
+   outro's words; `--legendas` writes only them for a video already made, `--registro` only the YouTube record). Each match
    starts just after the recording's own stinger into the game and ends at his first pause after the cut to Conversa;
    the stinger (transicao.webm) covers every join, as on the stream. Check a frame on each side of each join and the
    loudness (-14 to -16 LUFS).

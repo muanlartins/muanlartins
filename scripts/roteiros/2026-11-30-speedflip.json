@@ -1,0 +1,128 @@
+{
+ "live": "2026-11-30",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "nome": "speed flip",
+ "post": "Finalmente acertei o speed flip… três em sequência no treino 🚀 #rocketleague",
+ "trechos": [
+  {
+   "de": 93.5,
+   "ate": 97.2,
+   "camera": "jogo"
+  },
+  {
+   "de": 140.5,
+   "ate": 146.9,
+   "camera": "jogo",
+   "entrada": "flash"
+  },
+  {
+   "de": 148.5,
+   "ate": 153.9,
+   "camera": "jogo"
+  },
+  {
+   "de": 155.0,
+   "ate": 163.4,
+   "camera": "jogo"
+  },
+  {
+   "de": 13062.0,
+   "ate": 13070.0,
+   "camera": "jogo"
+  },
+  {
+   "de": 14804.25,
+   "ate": 14810.8,
+   "camera": "jogo",
+   "seco": true
+  },
+  {
+   "de": 164.0,
+   "ate": 172.5,
+   "camera": "jogo"
+  }
+ ],
+ "titulo": {
+  "linhas": [
+   "Agora eu sei",
+   "fazer speed flip"
+  ],
+  "de": 93.5,
+  "ate": 97.2,
+  "y": 1040,
+  "tamanho": 112,
+  "trecho": 0
+ },
+ "destaques": [
+  "speed",
+  "flip",
+  "sequência",
+  "consistente",
+  "consistência"
+ ],
+ "impactos": [
+  {
+   "em": 146.0,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.6,
+   "flash_tau": 0.07,
+   "tremor": 10,
+   "trecho": 1
+  },
+  {
+   "em": 153.0,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.6,
+   "flash_tau": 0.07,
+   "tremor": 10,
+   "trecho": 2
+  },
+  {
+   "em": 160.8,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.7,
+   "flash_tau": 0.08,
+   "tremor": 12,
+   "chute": 0.08,
+   "trecho": 3
+  }
+ ],
+ "sons": [
+  [
+   146.0,
+   "impact-boom",
+   -9,
+   {
+    "trecho": 1
+   }
+  ],
+  [
+   153.0,
+   "impact-boom",
+   -9,
+   {
+    "trecho": 2
+   }
+  ],
+  [
+   160.8,
+   "impact-boom",
+   -8,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   160.9,
+   "palmas",
+   -15,
+   {
+    "trecho": 3
+   }
+  ]
+ ]
+}

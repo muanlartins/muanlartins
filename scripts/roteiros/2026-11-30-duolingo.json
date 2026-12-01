@@ -1,0 +1,155 @@
+{
+ "live": "2026-11-30",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "nome": "duolingo",
+ "post": "O Duolingo é diferente 🦜 #rocketleague",
+ "trechos": [
+  {
+   "de": 3405.3,
+   "ate": 3410.95,
+   "camera": "jogo",
+   "baixo": [
+    447,
+    0,
+    1077,
+    1080
+   ]
+  },
+  {
+   "de": 11019.5,
+   "ate": 11029.5,
+   "camera": "jogo",
+   "entrada": "flash",
+   "seco": true,
+   "som": "jogo"
+  },
+  {
+   "de": 10374.8,
+   "ate": 10382.0,
+   "camera": "jogo",
+   "seco": true
+  },
+  {
+   "de": 16409.5,
+   "ate": 16422.0,
+   "camera": "jogo",
+   "entrada": "flash",
+   "som": "jogo",
+   "seco": true
+  },
+  {
+   "de": 17230.6,
+   "ate": 17235.0,
+   "camera": "jogo"
+  },
+  {
+   "de": 17265.0,
+   "ate": 17274.0,
+   "camera": "jogo"
+  },
+  {
+   "de": 17922.4,
+   "ate": 17932.3,
+   "camera": "conversa",
+   "baixo": "palco"
+  },
+  {
+   "de": 17939.0,
+   "ate": 17947.3,
+   "camera": "conversa",
+   "baixo": "palco",
+   "entrada": "seco"
+  }
+ ],
+ "titulo": {
+  "linhas": [
+   "O Duolingo",
+   "é diferente"
+  ],
+  "de": 3405.3,
+  "ate": 3408.9,
+  "y": 1040,
+  "tamanho": 112,
+  "trecho": 0
+ },
+ "destaques": [
+  "Duolingo",
+  "relação",
+  "lesionou",
+  "sub"
+ ],
+ "impactos": [
+  {
+   "em": 11027.0,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.6,
+   "flash_tau": 0.07,
+   "tremor": 10,
+   "trecho": 1
+  },
+  {
+   "em": 16419.0,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.7,
+   "flash_tau": 0.08,
+   "tremor": 12,
+   "chute": 0.08,
+   "trecho": 3
+  }
+ ],
+ "sons": [
+  [
+   11027.0,
+   "impact-boom",
+   -9,
+   {
+    "trecho": 1
+   }
+  ],
+  [
+   16419.0,
+   "impact-boom",
+   -8,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   16419.1,
+   "palmas",
+   -15,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   17944.1,
+   "coro",
+   -16,
+   {
+    "trecho": 7
+   }
+  ]
+ ],
+ "figurinhas": [
+  {
+   "arquivo": "Lives/2026-11-30/Shorts/Partes/duolingo/papagaio.png",
+   "de": 17922.4,
+   "ate": 17932.3,
+   "x": 540,
+   "y": 1380,
+   "altura": 860
+  },
+  {
+   "arquivo": "Lives/2026-11-30/Shorts/Partes/duolingo/papagaio.png",
+   "de": 17939.0,
+   "ate": 17947.3,
+   "x": 540,
+   "y": 1380,
+   "altura": 860
+  }
+ ]
+}
