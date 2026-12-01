@@ -238,10 +238,21 @@ apps = [source("wasapi_process_output_capture", name, {"window": window, "priori
 # YouTube VOD. Spotify's window is titled after the song, so it's matched by executable.
 apps.append(source("wasapi_process_output_capture", "Spotify", {"window": "Spotify:Chrome_WidgetWin_1:Spotify.exe",
                                                                 "priority": 2}, mixers=TRACK_LIVE))
+# The narrator's mic (2026-12-01, Luan: "um filtro no áudio pra ficar estourado igual microfone de narrador", only to
+# play with the mic: no AI, no delay): OBS's own filters, off until the Filtros dock's narrator filter turns them on
+# with its "Voz de microfone" (filtros-painel.html, NARRADOR_VOZ, by these names). A stadium booth's mic: the lows
+# thinned and the top cut like a broadcast in AM, then squeezed hard and pushed up, so his voice comes out loud and
+# hot whether he whispers or shouts; the Limitador after them keeps it from clipping.
+NARRATOR_VOICE = [
+    source("basic_eq_filter", "Narrador · Rádio", {"low": -9.0, "mid": 4.0, "high": -12.0}, enabled=False),
+    source("compressor_filter", "Narrador · Estouro", {"ratio": 20.0, "threshold": -34.0, "attack_time": 1,
+                                                        "release_time": 40, "output_gain": 14.0}, enabled=False),
+]
 mic = source("wasapi_input_capture", "Microfone", {"device_id": MIC}, mixers=EVERYWHERE | TRACK_MIC, filters=[
     # Noise is already removed by NVIDIA Broadcast, which the microphone goes through.
     source("compressor_filter", "Compressor", {"ratio": 4.0, "threshold": -18.0, "attack_time": 6, "release_time": 60,
                                                "output_gain": 0.0}),
+    *NARRATOR_VOICE,
     source("limiter_filter", "Limitador", {"threshold": -1.0, "release_time": 60}),
 ])
 
@@ -452,6 +463,9 @@ RETIRED_DOCKS = ["Ads"]
 
 # Fields of sources OBS already has that `--apply` brings up to date (the rest stays as Luan left it): the camera
 # filters' sound through OBS (2026-11-12) and their size (2026-11-13).
+# Filters `--apply` adds to sources OBS already has (by name, in the place they have here: before the next filter of
+# ours that's there), as they are here, off when they're off: the narrator's mic (2026-12-01).
+NEW_FILTERS = {("Microfone", f["name"]) for f in NARRATOR_VOICE}
 SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]}}
 # Scene items OBS already has whose place `--apply` brings up to date: by name in every scene, or (scene, name) in
 # one. The camera filters over each scene's camera (2026-11-13; full screen before); Terapia laid out around the
@@ -530,6 +544,23 @@ def merge(live, new):
             live["sources"] = [s for s in live["sources"] if s["name"] != item_name]
             del by_name[item_name]
             added.append(f"fonte {item_name} removida")
+    # The microphone is one of the collection's own audio devices (AuxAudioDevice1), not in its sources.
+    def device_or_source(col, named, name):
+        return named.get(name) or next((v for k, v in col.items() if k.startswith(("AuxAudioDevice", "DesktopAudioDevice"))
+                                        and isinstance(v, dict) and v.get("name") == name), None)
+    for source_name, filter_name in sorted(NEW_FILTERS):
+        mine, want = device_or_source(live, by_name, source_name), device_or_source(new, ours, source_name)
+        if not mine or not want:
+            continue
+        have = mine.setdefault("filters", [])
+        if any(f["name"] == filter_name for f in have):
+            continue
+        wanted_list = want.get("filters") or []
+        i = next(k for k, f in enumerate(wanted_list) if f["name"] == filter_name)
+        after = next((f["name"] for f in wanted_list[i + 1:] if any(h["name"] == f["name"] for h in have)), None)
+        at = next((k for k, h in enumerate(have) if h["name"] == after), len(have))
+        have.insert(at, wanted_list[i])
+        added.append(f"{source_name}: filtro {filter_name}")
     for (source_name, filter_name), wanted in FILTER_SETTINGS.items():
         for f in (by_name.get(source_name) or {}).get("filters") or []:
             if f["name"] != filter_name:

@@ -113,6 +113,13 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "modo-narrador",
+    status: "agora",
+    tag: "live",
+    title: "Modo narrador",
+    text: "Fone de narrador, cabine de estádio e torcida no fundo quando eu narro as partidas da torcida.",
+  },
+  {
     id: "sorteio-da-torcida",
     status: "agora",
     tag: "live",

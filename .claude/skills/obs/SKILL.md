@@ -42,6 +42,13 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   encoding lag against 0.1–0.2% on the Source Record files, which have none); everything that records goes p4
   (`ENCODER_LEVE` in `obs.py`). No replay buffer runs since 2026-11-24 (the VAR's, OBS's own and Source Record's on
   "Gravar jogo", went with it).
+- **The narrator** (Filtros dock's "Narrador", 2026-12-01; `filtros/narrador/`): a broadcast headset in 3D on his
+  head, the stadium booth behind him (`privado/narrador/cabine.jpg`, the narrator short's picture: off the site), the
+  game's crowd murmuring and roaring on every goal, and his voice through a narrator's mic: two OBS filters on the
+  Microfone device, `Narrador · Rádio` (3-band EQ) and `Narrador · Estouro` (a hard compressor pushed up), between its
+  Compressor and Limitador, off by default (`obs.py`'s `NARRATOR_VOICE`, added by `--apply`). The dock turns them on
+  only while the narrator is the filter on with "Voz de microfone" (`SetSourceFilterEnabled`). OBS filters only: no
+  delay, no AI. If his voice is ever stuck sounding like a radio, those two filters are on: turn them off in OBS.
 - Camera filters (`public/stream/filtros.html`): switched from the "Filtros" dock
   (`filtros-painel.html`, served from localhost:8126 too; `obs.py --apply` adds it with OBS closed), never by
   gestures (Luan, 2026-11-10). The dock (2026-11-12) has a dropdown with every filter by game (from the filters' folders, `filtros/index.js`, since
