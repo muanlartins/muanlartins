@@ -163,7 +163,9 @@ What the first one taught, on top of the list above:
   (it would publish it again).
 - Matches played off the stream (since 11-20) publish sessions of their own on the same day, without `outputs`
   (`rocket_league.py`, `valorant.py`): `live.py` and `partidas.py` take the live's session as the one with OBS's
-  recording and leave them out (11-20 had an off-stream 1v1 session at 00:40 beside the live's).
+  recording and leave them out (11-20 had an off-stream 1v1 session at 00:40 beside the live's), also on a day the
+  dock published none (11-30: only private matches on the live, so no ranked session; the chapters are written by
+  hand from the transcript).
 - Replays are saved: `ls "/mnt/c/Users/muanl/OneDrive/Documents/My Games/Rocket League/TAGame/DemosEpic"`
   (`Demos` holds only old ones). One per match is the goal.
 
@@ -341,7 +343,7 @@ schedule and policy; its editing advice was overruled by him.
    ~4 GB, `Videos\Lives\<date>\Cortes\<date> <nome>.mp4`, and `content/videos/<date>-<nome>.json` for YouTube (id empty,
    description with the chapters, Epic's disclaimer and links, `publish_at` from the roteiro's `publicar`), and its
    captions beside the video (`<date> <nome>.srt`: the live's transcript in each match's piece, the intro's and
-   outro's words; `--legendas` writes only them for a video already made). Each match
+   outro's words; `--legendas` writes only them for a video already made, `--registro` only the YouTube record). Each match
    starts just after the recording's own stinger into the game and ends at his first pause after the cut to Conversa;
    the stinger (transicao.webm) covers every join, as on the stream. Check a frame on each side of each join and the
    loudness (-14 to -16 LUFS).

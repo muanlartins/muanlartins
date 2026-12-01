@@ -402,9 +402,12 @@ def main():
     game = day_game(args.date, args.game)
     other = next((o for o in other_games() if o["id"] == game), None)
     print(f"Jogo: {other['name'] if other else GAME_NAMES[game]}.")
-    # Matches played off the stream (since 2026-11-20) are sessions without outputs: not the live's. Any other game
-    # has no sessions at all.
-    day = [] if other else [s for s in sessions(args.date, game) if s.get("outputs")] or sessions(args.date, game)
+    # Matches played off the stream (since 2026-11-20) are sessions with empty outputs: never the live's, even on a
+    # day the dock published none (2026-11-30: only private matches on the live, so its chapters would have been the
+    # morning's ranked ones). Only the dock's sessions from before it logged outputs (10-28, no key) stand in. Any
+    # other game has no sessions at all.
+    day = [] if other else [s for s in sessions(args.date, game) if s.get("outputs")] or [
+        s for s in sessions(args.date, game) if "outputs" not in s]
     file, start = recording(args.date, day)
     length = duration(file)
     print(f"Gravação: {file.name}, {clock(length)}.")

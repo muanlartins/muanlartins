@@ -1,0 +1,280 @@
+{
+ "live": "2026-11-30",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "nome": "duolingo",
+ "extra": "scripts/efeitos/2026-11-30-duolingo.py",
+ "post": "O Duolingo é diferente 🦜 #rocketleague",
+ "trechos": [
+  {
+   "de": 3390.3,
+   "ate": 3394.75,
+   "camera": "jogo",
+   "baixo": "palco"
+  },
+  {
+   "de": 3405.35,
+   "ate": 3406.55,
+   "camera": "jogo",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 3412.85,
+   "ate": 3414.4,
+   "camera": "jogo",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 3562.42,
+   "ate": 3568.6,
+   "camera": "jogo",
+   "entrada": "seco",
+   "seco": "de"
+  },
+  {
+   "de": 3572.85,
+   "ate": 3576.7,
+   "camera": "jogo",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 3577.2,
+   "ate": 3580.35,
+   "camera": "jogo",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 3581.15,
+   "ate": 3584.45,
+   "camera": "jogo",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 5007.25,
+   "ate": 5011.66,
+   "camera": "jogo",
+   "entrada": "seco",
+   "seco": "ate"
+  },
+  {
+   "de": 10375.0,
+   "ate": 10381.1,
+   "camera": "jogo"
+  },
+  {
+   "de": 17922.3,
+   "ate": 17925.1,
+   "camera": "conversa",
+   "baixo": "palco",
+   "entrada": "zoom"
+  },
+  {
+   "de": 17926.85,
+   "ate": 17930.05,
+   "camera": "conversa",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 17939.0,
+   "ate": 17940.65,
+   "camera": "conversa",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 17943.4,
+   "ate": 17947.45,
+   "camera": "conversa",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 17948.6,
+   "ate": 17953.0,
+   "camera": "conversa",
+   "baixo": "palco",
+   "entrada": "seco"
+  },
+  {
+   "de": 17957.0,
+   "ate": 17960.6,
+   "camera": "conversa",
+   "baixo": "palco",
+   "entrada": "seco"
+  }
+ ],
+ "titulo": {
+  "linhas": [
+   "O Duolingo",
+   "é diferente"
+  ],
+  "de": 3390.3,
+  "ate": 3405.5,
+  "y": 1290,
+  "tamanho": 112
+ },
+ "destaques": [
+  "Duolingo",
+  "kick-off",
+  "relação",
+  "sub",
+  "presente",
+  "bizarro",
+  "atuação"
+ ],
+ "trocas": {
+  "Dolingo": "Duolingo",
+  "sube": "sub"
+ },
+ "corrigir": [
+  [
+   3577.69,
+   ""
+  ],
+  [
+   3578.83,
+   ""
+  ],
+  [
+   3579.39,
+   ""
+  ],
+  [
+   17929.91,
+   ""
+  ],
+  [
+   17939.19,
+   ""
+  ],
+  [
+   17952.75,
+   ""
+  ],
+  [
+   17959.5,
+   ""
+  ],
+  [
+   17960.02,
+   ""
+  ]
+ ],
+ "palavras": [
+  [
+   3577.37,
+   3577.62,
+   "Queixo"
+  ],
+  [
+   3577.62,
+   3577.8,
+   "de"
+  ],
+  [
+   3578.5,
+   3579.35,
+   "bolinha,"
+  ],
+  [
+   3579.78,
+   3580.25,
+   "rubro,"
+  ],
+  [
+   17959.5,
+   17959.7,
+   "pra"
+  ],
+  [
+   17959.7,
+   17959.88,
+   "esse"
+  ],
+  [
+   17959.88,
+   17960.2,
+   "ramo."
+  ]
+ ],
+ "impactos": [
+  {
+   "em": 3565.8,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.65,
+   "flash_tau": 0.07,
+   "tremor": 12,
+   "soco": {
+    "z": 1.12,
+    "entra": 5,
+    "segura": 0.4,
+    "sai": 14
+   },
+   "trecho": 3
+  },
+  {
+   "em": 5009.78,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.65,
+   "flash_tau": 0.07,
+   "tremor": 12,
+   "soco": {
+    "z": 1.12,
+    "entra": 5,
+    "segura": 0.4,
+    "sai": 14
+   },
+   "trecho": 7
+  },
+  {
+   "em": 17943.59,
+   "onde": "camera",
+   "soco": {
+    "z": 1.38,
+    "entra": 4,
+    "segura": 0.95,
+    "sai": 12,
+    "centro": [
+     540,
+     560
+    ]
+   },
+   "trecho": 12
+  }
+ ],
+ "sons": [
+  [
+   3565.8,
+   "impact-boom",
+   -8,
+   {
+    "trecho": 3
+   }
+  ],
+  [
+   5009.78,
+   "impact-boom",
+   -8,
+   {
+    "trecho": 7
+   }
+  ],
+  [
+   5009.9,
+   "palmas",
+   -16,
+   {
+    "trecho": 7
+   }
+  ]
+ ],
+ "capa": 3406.3
+}
