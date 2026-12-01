@@ -551,6 +551,20 @@ Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Sh
   - **A day without Jogo.mp4** (deleted for disk on 11-27): the lower half is the live's 900×900 game middle at 1.2×.
     It's sharp, with the HUD a bit soft. `material()` needs OBS-style names, so `"arquivos"` points at symlinks in
     `~/.cache/muanlartins/edicao/destaque-<date>-<slug>/src/` (not /tmp: a reboot wipes it).
+- **The 11-30 reels (Duolingo; palhaçadas with the speed flip), after a first round with the roteiro's effects
+  only:** Luan, 2026-12-01: "Você não tá fazendo aquelas edições bacanas que você sabe fazer de acordo com a
+  documentação… edição rica, nos dois reels". So **every reel gets its own `"extra"` module** and designed beats, never
+  just the roteiro's flashes and booms. What else he taught:
+  - **No plays where he's silent or talking about something else.** Only the plays he comments on; skip the rest
+    (the first cut had two Duolingo goals under a school story, `"som": "jogo"`: out).
+  - **A teaser for a picture:** the parrot "Giga Chad" first in big mosaic blocks while he builds it up, then the
+    reveal with a hit. The payoff picture goes first, not only at the end.
+  - **A skill shown is a montage, not his talk:** the speed flip kept his camera on the one line ("agora eu sei fazer
+    speed flip"), then only the flips ("o resto do que eu falo é meio molenga"): `"som": "mudo"` stretches with the
+    module's own picture (the clean Jogo.mp4 retimed: slow motion on the flip, 4× on the ball's flight, a freeze on
+    the last goal) over a synthesized beat, a 1/2/3 meter. A skill with no ending of its own goes into another reel
+    as its climax.
+  - **A gag can run longer** when it's good (the sub "de presente" with his fake surprise: the whole bit).
 - **Still open:** music (none yet); the outro's effect on retention once a few shorts have their numbers.
 
 **The effects-heavy edit (`scripts/cortes.py`, rejected 11-11):** five picks chopped into 14 stretches in 34 s,

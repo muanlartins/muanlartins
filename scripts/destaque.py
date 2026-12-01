@@ -11,7 +11,8 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   from 2026-11-23 every game scene has it at palco.html's (16, 774), 288×270 ("palco" picks it for Celeste's scene of
   2026-11-22).
 - "trechos": [{"de", "ate", "camera", "baixo", "entrada", "seco", "som"}] ("som": "jogo" plays the recording's game
-  track alone there, uncaptioned: a play with unrelated talk over it), played in order, each edge moved onto a pause of
+  track alone there, uncaptioned: a play with unrelated talk over it; "mudo" nothing, for an "extra" module's own
+  picture and sound: a montage retimed from other seconds), played in order, each edge moved onto a pause of
   his mic first (`bordas`: "seco" keeps one as written) and each after the first coming in with its "entrada"
   (`transitions`: "whip", the default, "zoom", "flash" or "seco"). "camera" says which scene the live showed, so
   where his camera was: "jogo" (the game scenes' small box), "conversa" (Conversa or Fim: big), "terapia" (the
@@ -848,8 +849,10 @@ def mixdown(live, trechos, clock, sons, extra=()):
     for (a, b), t in zip(clock.spans, trechos):
         n = int(round((b - a) * SR))
         # "som": "jogo" takes the recording's game track (3) alone: a play whose talk over it is about something
-        # else (2026-11-30: a goal while he told a story from school)
-        x = pcm(live, a, b - a, stream="0:a:2" if t.get("som") == "jogo" else "0:a:0")[:n]
+        # else (2026-11-30: a goal while he told a story from school); "mudo" none: an "extra" module's own picture
+        # and sound there (a montage retimed from other seconds)
+        x = (np.zeros((n, 2), np.float32) if t.get("som") == "mudo"
+             else pcm(live, a, b - a, stream="0:a:2" if t.get("som") == "jogo" else "0:a:0")[:n])
         x = np.pad(x, ((0, n - len(x)), (0, 0)))
         f = int(0.015 * SR)
         ramp = np.linspace(0, 1, f, dtype=np.float32)[:, None]
@@ -916,7 +919,7 @@ def main():
 
     # each word placed in its own stretch: a stretch may replay the live's seconds of another (the hook's teaser)
     said = [(o, min(o + y - x, clock.cut_after(o)), w)
-            for (a, _), start, s, t in zip(clock.spans, clock.starts, heard, trechos) if t.get("som") != "jogo"
+            for (a, _), start, s, t in zip(clock.spans, clock.starts, heard, trechos) if t.get("som") not in ("jogo", "mudo")
             for x, y, w in s for o in [start + x - a]]
     (work / "legendas.ass").write_text(captions([], set(), clock), encoding="utf-8")  # the captions are drawn below
     fx = Effects(roteiro, clock, trechos)
