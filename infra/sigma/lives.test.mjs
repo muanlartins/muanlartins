@@ -1,0 +1,160 @@
+// node --test infra/sigma/lives.test.mjs: each live kept (lives.mjs), through the real POST /presenca and the lives'
+// routes of index.mjs, over DynamoDB in memory (local/dynamo.mjs).
+
+import assert from "node:assert/strict"
+import { register } from "node:module"
+import { beforeEach, test } from "node:test"
+import { livesDaPessoa, minutoDaLive, minutoNaHistoria, numerosDaLive } from "./lives.mjs"
+
+register("./local/ganchos.mjs", import.meta.url)
+process.env.TABLE = "sigma"
+process.env.CHAVE = "chave"
+const { tabela } = await import("./local/dynamo.mjs")
+const { handler } = await import("./index.mjs")
+
+// 2026-12-01 14:30 in São Paulo (17:30 UTC), and a clock the tests move.
+const INICIO = Date.UTC(2026, 11, 1, 17, 30)
+let agora = INICIO
+Date.now = () => agora
+const minutos = (n) => (agora += n * 60000)
+
+const pedir = async (metodo, caminho, { corpo, query, chave = "chave" } = {}) => {
+  const r = await handler({
+    requestContext: { http: { method: metodo } },
+    rawPath: caminho,
+    headers: { "x-chave": chave },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+    queryStringParameters: query,
+  })
+  return { status: r.statusCode, corpo: r.body ? JSON.parse(r.body) : null }
+}
+const presenca = (logins) => pedir("POST", "/presenca", { corpo: { logins } })
+const item = (login) => tabela.itens.get(login)
+
+beforeEach(() => {
+  tabela.itens.clear()
+  tabela.falhar = null
+  agora = INICIO
+})
+
+test("the history's update: a key in the map when there is one, the whole map when there isn't", () => {
+  assert.deepEqual(minutoNaHistoria("2026-12-01", false).valores, { ":assistidas": { "2026-12-01": 1 } })
+  const com = minutoNaHistoria("2026-12-01", true)
+  assert.match(com.set, /^assistidas\.#dia = if_not_exists\(assistidas\.#dia, :zero\) \+ :um$/)
+  assert.deepEqual(com.nomes, { "#dia": "2026-12-01" })
+})
+
+test("the live's minute: people only when someone was credited; the length once a minute; the peak only up", () => {
+  const sem = minutoDaLive("2026-12-01", 5, 1, [], 0)
+  assert.equal(sem.length, 1)
+  assert.match(sem[0].ConditionExpression, /ultimoMinuto < :m/)
+  const com = minutoDaLive("2026-12-01", 5, 1, ["ana", "bia"], 3)
+  assert.equal(com.length, 3)
+  assert.deepEqual(com[0].ExpressionAttributeValues[":pessoas"], new Set(["ana", "bia"]))
+  assert.equal(com[2].ExpressionAttributeValues[":p"], 3)
+})
+
+test("someone's lives, oldest first, nothing but days with minutes", () => {
+  assert.deepEqual(livesDaPessoa({ "2026-12-03": 4, "2026-12-01": 90, lixo: 3, "2026-12-02": 0 }), [
+    { dia: "2026-12-01", minutos: 90 },
+    { dia: "2026-12-03", minutos: 4 },
+  ])
+  assert.deepEqual(livesDaPessoa(undefined), [])
+  assert.equal(numerosDaLive("2026-12-01", null), null)
+})
+
+test("a live is kept minute by minute: each viewer's minutes in it and the live's own numbers", async () => {
+  // An old viewer, from before the history (no map yet), and a newcomer.
+  tabela.itens.set("#canal", { login: "#canal", ultima: "2026-11-30", anterior: "2026-11-28" })
+  tabela.itens.set("ana", { login: "ana", sigma: 500, minutos: 300, lives: 6, ultimaLive: "2026-11-30", sequencia: 2, minuto: 1 })
+  assert.equal((await presenca(["ana", "bia", "muanlartins"])).corpo.creditados, 2)
+  // The same minute again (a second overlay): nobody counted twice.
+  assert.equal((await presenca(["ana", "bia"])).corpo.creditados, 0)
+  minutos(1)
+  await presenca(["ana", "bia", "caio"])
+  minutos(1)
+  await presenca(["ana"])
+
+  assert.deepEqual(item("ana").assistidas, { "2026-12-01": 3 })
+  assert.deepEqual(item("bia").assistidas, { "2026-12-01": 2 })
+  assert.deepEqual(item("caio").assistidas, { "2026-12-01": 1 })
+  // Their Σ as ever: ana's first minute of the live (11 + 5 for a run of 3) and two more.
+  assert.equal(item("ana").sigma, 500 + 1 + 10 + 5 * 2 + 2)
+  assert.equal(item("muanlartins"), undefined)
+
+  const live = item("#live/2026-12-01")
+  assert.deepEqual(live.pessoas, new Set(["ana", "bia", "caio"]))
+  assert.equal(live.minutos, 6)
+  assert.equal(live.duracao, 3)
+  assert.equal(live.pico, 3)
+  assert.equal(live.inicio, INICIO)
+  assert.equal(live.fim, INICIO + 2 * 60000)
+  assert.deepEqual(item("#canal").dias, new Set(["2026-12-01"]))
+
+  // The next day's live adds a key to the map that's there now.
+  minutos(24 * 60)
+  await presenca(["ana"])
+  assert.deepEqual(item("ana").assistidas, { "2026-12-01": 3, "2026-12-02": 1 })
+})
+
+test("the routes: someone's lives on /pessoa, a live's people and numbers on /live?dia=, every live on /lives", async () => {
+  await presenca(["ana", "bia"])
+  minutos(1)
+  await presenca(["ana"])
+
+  const ana = await pedir("GET", "/pessoa", { query: { login: "ana" } })
+  assert.deepEqual(ana.corpo.assistidas, [{ dia: "2026-12-01", minutos: 2 }])
+
+  const live = await pedir("GET", "/live", { query: { dia: "2026-12-01" } })
+  assert.equal(live.status, 200)
+  assert.deepEqual(
+    live.corpo.pessoas.map((p) => [p.login, p.minutosLive]),
+    [
+      ["ana", 2],
+      ["bia", 1],
+    ],
+  )
+  assert.deepEqual(live.corpo.numeros, { dia: "2026-12-01", pessoas: 2, minutos: 3, duracao: 2, pico: 2, inicio: INICIO, fim: INICIO + 60000 })
+  assert.equal((await pedir("GET", "/live", { query: { dia: "2026-11-30" } })).status, 404)
+  assert.equal((await pedir("GET", "/live", { query: { dia: "ontem" } })).status, 400)
+
+  // The latest live, as the credits ask for it, now with its numbers.
+  const ultima = await pedir("GET", "/live")
+  assert.equal(ultima.corpo.dia, "2026-12-01")
+  assert.equal(ultima.corpo.numeros.pessoas, 2)
+
+  const lives = await pedir("GET", "/lives")
+  assert.deepEqual(
+    lives.corpo.lives.map((l) => [l.dia, l.pessoas]),
+    [["2026-12-01", 2]],
+  )
+  // The live's item is nobody's: not in the audience.
+  const audiencia = await pedir("GET", "/audiencia")
+  assert.deepEqual(audiencia.corpo.pessoas.map((p) => p.login).sort(), ["ana", "bia"])
+})
+
+test("the history never costs anyone their minute: a refused history goes again without it, a broken live item is only logged", async () => {
+  const erro = console.error
+  console.error = () => {}
+  try {
+    // DynamoDB refuses the history part (any reason): the minute is still credited.
+    tabela.falhar = (i) => {
+      if (/assistidas/.test(i.UpdateExpression)) throw Object.assign(new Error("no"), { name: "ValidationException" })
+      if (i.Key.login.startsWith("#live/")) throw Object.assign(new Error("no"), { name: "ProvisionedThroughputExceededException" })
+    }
+    const r = await presenca(["ana"])
+    assert.equal(r.status, 200)
+    assert.equal(r.corpo.creditados, 1)
+    assert.equal(item("ana").minutos, 1)
+    assert.equal(item("ana").assistidas, undefined)
+
+    // An item whose history is not a map gets a new one, and its minute.
+    tabela.falhar = null
+    tabela.itens.set("bia", { login: "bia", minuto: 1, assistidas: "?" })
+    minutos(1)
+    assert.equal((await presenca(["bia"])).corpo.creditados, 1)
+    assert.equal(item("bia").minutos, 1)
+  } finally {
+    console.error = erro
+  }
+})
