@@ -61,7 +61,7 @@ export function viewerData(): ViewerData {
   }
   // Newest first.
   for (const list of Object.values(partidas)) list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0))
-  return { ideias, partidas }
+  return { ideias, partidas, lives: lives().map((live) => live.date) }
 }
 
 let pending: Promise<string[]> | undefined

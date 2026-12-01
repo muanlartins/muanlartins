@@ -589,6 +589,17 @@ export const channel = {
       top: { pt: "Rank mais alto", en: "Top rank" },
       none: { pt: "Os seus Σ, os pontos do site, começam na próxima live em que você estiver no chat.", en: "Your Σ, the site's points, start in the next live you're in the chat for." },
     },
+    watched: {
+      title: { pt: "Lives que assistiu", en: "Streams watched" },
+      /** How many, in the title bar. */
+      count: { pt: "{n} lives", en: "{n} streams" },
+      none: {
+        pt: "As lives que você assiste aparecem aqui, com quanto tempo você ficou em cada uma. Contando desde 1º de dezembro de 2026.",
+        en: "The streams you watch show here, with how long you stayed in each. Counting since December 1, 2026.",
+      },
+      /** Under the list: when the count started. */
+      since: { pt: "Contando desde 01/12/2026", en: "Counting since 12/01/2026" },
+    },
     lives: {
       title: { pt: "Nas lives", en: "In the lives" },
       /** "{n}" goals dedicated. */

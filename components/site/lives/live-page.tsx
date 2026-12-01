@@ -1,6 +1,7 @@
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import { LanguageNotice } from "@/components/site/language-badge"
+import { LiveAudience } from "@/components/site/lives/live-audience"
 import { LiveViewer } from "@/components/site/lives/live-viewer"
 import { PageIntro } from "@/components/site/page-intro"
 import { longDate } from "@/components/site/ranked/format"
@@ -57,6 +58,7 @@ export function LivePage({
       </PageIntro>
 
       <LiveViewer video={live.video} title={title} chapters={chapters} lines={lines} />
+      <LiveAudience date={live.date} />
     </>
   )
 }

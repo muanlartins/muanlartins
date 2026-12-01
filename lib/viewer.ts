@@ -116,12 +116,22 @@ export interface Person {
   stats: SigmaStats | null
   primeira: string | null
   dedicatorias: Dedication[]
+  /** The lives they were in and their minutes in each, oldest first: kept since 2026-12-01 (infra/sigma/lives.mjs). */
+  assistidas?: WatchedLive[]
+}
+
+/** A live someone was in (a day, in Brasília's time) and how many minutes they were credited in it. */
+export interface WatchedLive {
+  dia: string
+  minutos: number
 }
 
 /** What the site knows when it's built, by login. */
 export interface ViewerData {
   ideias: Record<string, Idea[]>
   partidas: Record<string, PlayedMatch[]>
+  /** The days whose live has its page on the site (content/lives/), for linking a live someone watched. */
+  lives?: string[]
 }
 
 /** An idea of theirs on the roadmap. */

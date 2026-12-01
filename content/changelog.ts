@@ -121,7 +121,7 @@ export const UPCOMING: Upcoming[] = [
   },
   {
     id: "lives-de-cada-torcedor",
-    status: "proximo",
+    status: "agora",
     tag: "site",
     title: "As lives de cada torcedor",
     text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",

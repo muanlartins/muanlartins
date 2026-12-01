@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, Flag, Gift, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, UsersRound, Volleyball } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, UsersRound, Volleyball } from "lucide-react"
 import Link from "next/link"
 import Script from "next/script"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -11,6 +11,7 @@ import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/m
 import { MedalGrid } from "@/components/site/profile/badges"
 import { loadShowcase, LoadoutTiles, type Showcase as Loadout } from "@/components/site/viewer/loadout-showcase"
 import { rowClass, Showcase, ShowcaseList, ShowcasesSkeleton } from "@/components/site/viewer/showcase"
+import { longDate } from "@/components/site/ranked/format"
 import { dateBR, number, ViewerCard } from "@/components/site/viewer/viewer-card"
 import { ViewerName } from "@/components/site/viewer/viewer-name"
 import { Badge, Button, Dialog, EmptyState, ErrorLine } from "@/components/site/ui"
@@ -25,7 +26,7 @@ import { LOCALE, localize, PIX_SLUG, profileSlug, sectionPath } from "@/lib/site
 import { normalizar2D } from "@/lib/torcedor2d"
 import { CHANNEL } from "@/lib/twitch"
 import { cn } from "@/lib/utils"
-import { forgetLook, isLogin, loadLook, loadPerson, loadViewerData, takeDownImage, type ImageKind, type Look, type Person, type ViewerData } from "@/lib/viewer"
+import { forgetLook, isLogin, loadLook, loadPerson, loadViewerData, takeDownImage, type ImageKind, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
 
 const text = localize(channel.viewer)
 const minigames = localize(channel.minijogos)
@@ -50,6 +51,7 @@ const ok = <T,>(value: T): Slot<T> => ({ state: "ok", value })
  */
 const SHOWCASES = [
   { id: "sigma", wide: true },
+  { id: "assistidas", wide: false },
   { id: "lives", wide: false },
   { id: "duelos", wide: false },
   { id: "corridas", wide: false },
@@ -209,6 +211,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   // What each showcase has: "error" and content show to everyone; "empty" only on your own page.
   const what: Record<ShowcaseId, "error" | "empty" | "full"> = {
     sigma: login === CHANNEL ? "empty" : person.state === "error" ? "error" : stats ? "full" : "empty",
+    assistidas: login === CHANNEL ? "empty" : person.state === "error" ? "error" : person.state === "ok" && person.value.assistidas?.length ? "full" : "empty",
     lives: person.state === "ok" && person.value.dedicatorias.length > 0 ? "full" : theirs.subs.length ? "full" : "empty",
     duelos: duels.state === "error" ? "error" : duels.state === "ok" && duels.value.partidas > 0 ? "full" : "empty",
     corridas: races.state === "error" ? "error" : races.state === "ok" && races.value.corridas > 0 ? "full" : "empty",
@@ -220,7 +223,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   // The channel's own page has no Σ of its own, nor dedications to itself.
   const shown = SHOWCASES.map((s) => s.id)
     .filter((id) => LOADOUT || id !== "loadout")
-    .filter((id) => what[id] !== "empty" || (mine && !(login === CHANNEL && (id === "sigma" || id === "lives"))))
+    .filter((id) => what[id] !== "empty" || (mine && !(login === CHANNEL && (id === "sigma" || id === "lives" || id === "assistidas"))))
 
   const action = "cut-sm inline-flex items-center gap-1.5 px-3 py-1.5 text-[14px] font-medium transition-colors"
   const actions = (
@@ -268,6 +271,16 @@ export function ViewerPage({ login: given }: { login: string }) {
           </Showcase>
         )
       }
+      case "assistidas":
+        return (
+          <WatchedShowcase
+            key={id}
+            wide={wide}
+            watched={person.state === "ok" ? (person.value.assistidas ?? []) : []}
+            pages={data?.lives ?? []}
+            error={state === "error" ? errorLine(retry.person) : null}
+          />
+        )
       case "lives":
         return <LivesShowcase key={id} wide={wide} person={person.state === "ok" ? person.value : null} subs={theirs.subs} />
       case "duelos":
@@ -408,6 +421,57 @@ function PlayButton({ label, onClick, href }: { label: string; onClick?: () => v
 }
 
 type OnReplay = (replay: { title: string; src: string; aspect: string; width: number }) => void
+
+/** "2h05", or "45 min" under an hour. */
+const duration = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`)
+
+/**
+ * The lives they were in, newest first, with how long they stayed in each (the Σ API's GET /pessoa, kept since
+ * 2026-12-01): each links its page once the live has one.
+ */
+function WatchedShowcase({ wide, watched, pages, error }: { wide: boolean; watched: WatchedLive[]; pages: string[]; error: ReactNode }) {
+  const rows = [...watched].reverse()
+  const { shown, toggle } = useMore(rows.length)
+  const withPage = new Set(pages)
+  return (
+    <Showcase
+      id="assistidas"
+      wide={wide}
+      title={text.watched.title}
+      icon={<CalendarCheck />}
+      meta={rows.length ? one(text.watched.count.replace("{n}", number(rows.length))) : undefined}
+      footer={rows.length ? <p className="text-[13px] text-muted">{text.watched.since}</p> : undefined}
+    >
+      {error ??
+        (rows.length ? (
+          <ShowcaseList>
+            {rows.slice(0, shown).map((row) => {
+              const inner = (
+                <>
+                  <span className="font-medium text-ink tabular-nums">{longDate(row.dia)}</span>
+                  <span className="ml-auto text-[13px] text-muted tabular-nums">{duration(row.minutos)}</span>
+                </>
+              )
+              return withPage.has(row.dia) ? (
+                <li key={row.dia}>
+                  <Link href={livePath(row.dia)} className={cn(rowClass, "transition-colors hover:bg-paper [&>span:first-child]:text-klein")}>
+                    {inner}
+                  </Link>
+                </li>
+              ) : (
+                <li key={row.dia} className={rowClass}>
+                  {inner}
+                </li>
+              )
+            })}
+          </ShowcaseList>
+        ) : (
+          <EmptyState>{text.watched.none}</EmptyState>
+        ))}
+      {toggle}
+    </Showcase>
+  )
+}
 
 /** What happened to them in the lives: the goals (in Valorant, the wins) the stand dedicated to them and the gift subs they won. */
 function LivesShowcase({ wide, person, subs }: { wide: boolean; person: Person | null; subs: { em: string; goal: string }[] }) {
