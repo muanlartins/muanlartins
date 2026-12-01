@@ -12,7 +12,7 @@
 
       - Nobody drawn yet: the call (!jogar), who's on the list as their ball (their fan's head made round, fas3d.js's
         bola seen from the front, bolinha.js's disco) with their rank's emblem, what the list makes right now (the
-        API's first format) and the legend of !rank (Luan, 2026-12-01: each one says their 2v2 rank so the draw can
+        API's first format, or under 3 that it's casual with Luan) and the legend of !rank (Luan, 2026-12-01: each one says their 2v2 rank so the draw can
         balance the teams; rank/rank-rl.js has the ranks and what the chat may type).
       - A new draw: the roulette. Its teams' places open empty; a reel of everyone still to be drawn, each as often as
         the others (shuffled rounds of all of them, so it never shows one name over and over and stops on the odd one
@@ -956,7 +956,8 @@
         const ranks = e.ranks ?? {}
         const f = e.formatos[0]
         const n = e.inscritos.length
-        $("l-conta").textContent = !n ? "" : `${n} na lista${f ? ` · do jeito que está: ${descreve(f)}${f.sobram ? `, sobram ${f.sobram}` : ""}` : ""}`
+        const minimo = e.minimo ?? 3
+        $("l-conta").textContent = !n ? "" : `${n} na lista · ${f ? `do jeito que está: ${descreve(f)}${f.sobram ? `, sobram ${f.sobram}` : ""}` : `com ${minimo} sai partida privada; até lá, casual com o Luan`}`
         const chave = JSON.stringify(e.inscritos.map((i) => [i.login, ranks[i.login]]))
         if (chave === listaVista) return
         listaVista = chave

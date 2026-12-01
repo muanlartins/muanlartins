@@ -5,8 +5,9 @@
 // and then shows the teams, or the tournament's bracket, as Luan marks each match's winner in the dock. Each draw takes
 // the people it drew off the list: for the next one, everyone types !jogar again (Luan's call).
 //
-// The rule that makes it always work: when one more player closes the teams, Luan plays (an odd list for 1v1 and 2v2);
-// otherwise he narrates. Teams of 1, 2 or 3; two teams are one match, more are a single-elimination bracket (at most
+// Under MINIMO on the list there's no draw: Luan plays casuals with them, in his party (Luan, 2026-12-01: "se tivermos
+// 2 pessoas ou menos além de mim, aí a gente joga casuais"). From there, the rule that makes it always work: when one
+// more player closes the teams, Luan plays (an odd list for 1v1 and 2v2); otherwise he narrates. Teams of 1, 2 or 3; two teams are one match, more are a single-elimination bracket (at most
 // MAX_TIMES teams, byes for the first drawn when the count isn't a power of two). A list too long for that draws a
 // bracket's worth and leaves the rest on the list.
 //
@@ -32,6 +33,8 @@ export const ITEM = "#pareamento"
 export const TAMANHOS = [1, 2, 3]
 export const MAX_TIMES = 8
 export const MAX_INSCRITOS = 64
+// The fewest on the list for a private match: under it, casuals with Luan.
+export const MINIMO = 3
 export const SIGMA_VITORIA = 5
 // The channel's login, whose rank the dock shows even when he isn't on the list (he plays when one more closes teams).
 const DONO_PADRAO = "muanlartins"
@@ -62,14 +65,14 @@ const semAcento = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(
 const diaDe = (t) => new Date(t).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
 
 /**
- * The formats `n` viewers allow, the one to suggest first (one match; then everyone playing; then no byes; 2v2 over 1v1
+ * The formats `n` viewers allow (none under MINIMO), the one to suggest first (one match; then everyone playing; then no byes; 2v2 over 1v1
  * over 3v3): one per team size, with Luan in when one more player is what
  * closes the teams or spares the bracket its byes. Each: { tam, luan, times, jogadores (viewers who play), sobram
  * (left on the list), partidas, tipo: "partida" | "torneio" }.
  */
 export function formatos(n) {
   const opcoes = []
-  if (!Number.isInteger(n) || n < 1) return opcoes
+  if (!Number.isInteger(n) || n < MINIMO) return opcoes
   for (const tam of TAMANHOS) {
     const candidatos = []
     for (const luan of [false, true]) {
@@ -407,6 +410,7 @@ export function publico(estado, agora = new Date()) {
     inscritos: e.inscritos.map(({ login, nome }) => ({ login, nome })),
     ranks,
     formatos: formatos(e.inscritos.length),
+    minimo: MINIMO,
     sorteio: e.sorteio,
     cores: CORES,
     sigmaVitoria: SIGMA_VITORIA,
@@ -436,7 +440,8 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
     const r = await mudar(tabela, (e) => inscrever(e, login, nome, agora), agora)
     const n = r.estado.inscritos.length
     if (r.codigo === "cheia") return `A lista do sorteio está cheia (${MAX_INSCRITOS}).`
-    return r.codigo === "ja" ? `${nome} já está no sorteio. Na lista: ${n}.` : `${nome} entrou no sorteio. Na lista: ${n}.`
+    const falta = n < MINIMO ? ` Com ${MINIMO} sai partida privada; até lá, a gente joga casual.` : ""
+    return (r.codigo === "ja" ? `${nome} já está no sorteio. Na lista: ${n}.` : `${nome} entrou no sorteio. Na lista: ${n}.`) + falta
   }
   if (comando === "sair") {
     const r = await mudar(tabela, (e) => desinscrever(e, login), agora)
@@ -501,6 +506,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         const lista = (refazer ? s.inscritos : e.inscritos).filter((i) => !tirar.has(i.login))
         // A redraw keeps the team size when the shorter list still allows it, else takes the suggestion.
         const formato = formatoDe(lista.length, corpo.formato) ?? (refazer ? formatos(lista.length)[0] : null)
+        if (!formato && !refazer && lista.length < MINIMO) return { erro: `Com menos de ${MINIMO} na lista é casual: o sorteio começa com ${MINIMO}.` }
         if (!formato) return { erro: refazer ? "Sobrou gente de menos pra sortear." : "Esse formato não fecha com essa lista." }
         const novo = sortear(lista, formato, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
         const tirados = new Set(novo.ordem)

@@ -398,7 +398,7 @@
                 const radio = el("input", { type: "radio", name: "formato", checked: f.tam === escolhido, onchange: () => (escolhido = f.tam) })
                 return el("label", {}, radio, el("span", {}, linha + (n === 0 ? " (sugerido)" : ""), el("small", { textContent: extra })))
               })
-            : [el("p", { className: "vazio", textContent: "Pelo menos uma pessoa na lista pra sortear." })]),
+            : [el("p", { className: "vazio", textContent: e.inscritos.length ? `${e.inscritos.length} na lista: é casual, chama no grupo. O sorteio começa com ${e.minimo ?? 3}.` : `O sorteio começa com ${e.minimo ?? 3} na lista.` })]),
         )
         const aberto = e.sorteio && e.sorteio.campeao === null
         $("sortear").disabled = !e.formatos.length || !!aberto

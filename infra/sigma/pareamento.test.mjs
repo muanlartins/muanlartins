@@ -27,8 +27,9 @@ const chat = (t, comando, login, extra = {}) => comandoDoChat(t, comando, { logi
 const dock = (t, corpo, semente = 7) => acaoDoDock(t, corpo, DONO, AGORA, () => semente)
 
 test("the formats: Luan plays when one more closes the teams, otherwise he narrates", () => {
-  assert.deepEqual(resumo(1), ["1v1+L:2"])
-  assert.deepEqual(resumo(2), ["1v1:2"])
+  // Under three, no draw: casuals with Luan.
+  assert.deepEqual(resumo(1), [])
+  assert.deepEqual(resumo(2), [])
   assert.deepEqual(resumo(3), ["2v2+L:2", "1v1+L:4"])
   assert.deepEqual(resumo(4), ["2v2:2", "1v1:4"])
   assert.deepEqual(resumo(5), ["3v3+L:2", "2v2+L:3", "1v1+L:6"])
@@ -78,8 +79,8 @@ test("a draw: everyone drawn once, the roulette a place of each team in turn, Lu
   const sem = sortear(pessoas(4), formatos(4)[0], 42, DONO, AGORA)
   assert.ok(!sem.ordem.includes(DONO))
   // 1v1: each team is the person, named as they are.
-  const um = sortear(pessoas(2), formatos(2)[0], 1, DONO, AGORA)
-  assert.deepEqual(um.times.map((t) => t.nome).sort(), ["P1", "P2"])
+  const um = sortear(pessoas(4), formatos(4).find((o) => o.tam === 1), 1, DONO, AGORA)
+  assert.deepEqual(um.times.map((t) => t.nome).sort(), ["P1", "P2", "P3", "P4"])
 })
 
 test("ranks as the chat types them", () => {
@@ -168,7 +169,7 @@ test("!rank from the chat and the dock, kept across days, shown for whoever is o
   // A new day empties the list, not the ranks.
   const amanha = new Date(+AGORA + 86_400_000)
   const r = await comandoDoChat(t, "jogar", { login: "p2", nome: "P2" }, DONO, amanha)
-  assert.equal(r, "P2 entrou no sorteio. Na lista: 1.")
+  assert.equal(r, "P2 entrou no sorteio. Na lista: 1. Com 3 sai partida privada; até lá, a gente joga casual.")
   assert.deepEqual(publico(t.item, amanha).ranks, { p2: "grand-champion-3", muanlartins: "champion-1" })
 })
 
@@ -214,15 +215,15 @@ test("names from the chat: one line, no @, short", () => {
 
 test("!jogar and !sair: the list, once each, the bot's line with the count", async () => {
   const t = tabela()
-  assert.equal(await chat(t, "jogar", "ana"), "ANA entrou no sorteio. Na lista: 1.")
-  assert.equal(await comandoDoChat(t, "jogar", { login: "bia", nome: "Bia" }, DONO, AGORA), "Bia entrou no sorteio. Na lista: 2.")
-  assert.equal(await chat(t, "jogar", "ana"), "ANA já está no sorteio. Na lista: 2.")
+  assert.equal(await chat(t, "jogar", "ana"), "ANA entrou no sorteio. Na lista: 1. Com 3 sai partida privada; até lá, a gente joga casual.")
+  assert.equal(await comandoDoChat(t, "jogar", { login: "bia", nome: "Bia" }, DONO, AGORA), "Bia entrou no sorteio. Na lista: 2. Com 3 sai partida privada; até lá, a gente joga casual.")
+  assert.equal(await chat(t, "jogar", "ana"), "ANA já está no sorteio. Na lista: 2. Com 3 sai partida privada; até lá, a gente joga casual.")
   assert.equal(await chat(t, "jogar", DONO), "Eu entro quando precisar pra fechar os times.")
   assert.equal(await chat(t, "sair", "ana"), "ANA saiu do sorteio. Na lista: 1.")
   assert.equal(await chat(t, "sair", "ana"), "ANA não estava no sorteio.")
   assert.equal(await comandoDoChat(t, "jogar", { login: "não vale" }, DONO, AGORA), "Não deu pra saber quem mandou. Tenta de novo.")
   // A name that isn't theirs (someone else's display name) shows as their login.
-  assert.equal(await comandoDoChat(t, "jogar", { login: "caio", nome: "Outro" }, DONO, AGORA), "caio entrou no sorteio. Na lista: 2.")
+  assert.equal(await comandoDoChat(t, "jogar", { login: "caio", nome: "Outro" }, DONO, AGORA), "caio entrou no sorteio. Na lista: 2. Com 3 sai partida privada; até lá, a gente joga casual.")
 })
 
 test("two !jogar at the same moment both land", async () => {
@@ -280,6 +281,10 @@ test("a format the list doesn't allow is refused", async () => {
   const [st, corpo] = await dock(t, { acao: "sortear", formato: { tam: 3 } })
   assert.equal(st, 400)
   assert.match(corpo.erro, /formato/)
+  // Two on the list: casual with Luan, no draw.
+  const dois = tabela()
+  for (const p of pessoas(2)) await chat(dois, "jogar", p.login)
+  assert.equal((await dock(dois, { acao: "sortear", formato: { tam: 1 } }))[1].erro, "Com menos de 3 na lista é casual: o sorteio começa com 3.")
 })
 
 test("a redraw, before any match, from the same list minus whoever left", async () => {
