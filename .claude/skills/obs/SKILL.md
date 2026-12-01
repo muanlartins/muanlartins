@@ -95,7 +95,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   headless test with a framed clip, pass `?fundo=` a copy cropped like Enquadramento.
 - The camera's framing is OBS's, not NVIDIA Broadcast's: auto frame is off (Luan, 2026-11-08; the virtual
   background stays on) and a "Enquadramento" crop filter, first on Câmera in all three collections (Live, Shorts,
-  Vídeo), crops him at about 1.75× (`CAMERA_CROP` in `brand/twitch/obs_shorts.py`). If he moves the camera, retune
+  Vídeo), crops him at 1.5× (`CAMERA_CROP` in `brand/twitch/obs_shorts.py`), in pixels of the camera as OBS opens
+  it: Câmera keeps the device's default, 1920×1080 at 30 fps (its log's "[DShow Device: 'Câmera'] settings updated";
+  a crop worked out for 1280×720 made the live smaller than the camera filters from 11-12 to 12-01, so check that line
+  before retuning, and keep `filtros.html`'s default `?zoom`/`?foco` the same framing). If he moves the camera, retune
   it there and on the three sources (SetSourceFilterSettings, switching collections while he's not live).
 - The end of the live, "Fim" (2026-11-10): the credits (`public/stream/creditos.html`, source "Tela · Créditos",
   restart when active) over Câmera at (64, 64) 1280×720, as in Conversa, with Filtros between them (its box for Fim is
