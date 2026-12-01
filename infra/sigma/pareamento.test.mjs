@@ -2,7 +2,8 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { acaoDoDock, chave, comandoDoChat, CORES, desfazer, formatos, ITEM, limparNome, MAX_INSCRITOS, mudar, paraODiscord, publico, revelacao, SIGMA_VITORIA, sortear, vencer } from "./pareamento.mjs"
+import { acaoDoDock, chave, comandoDoChat, CORES, desequilibrio, desfazer, formatos, ITEM, limparNome, MAX_INSCRITOS, mudar, paraODiscord, publico, revelacao, SIGMA_VITORIA, sortear, valores, vencer } from "./pareamento.mjs"
+import { lerRank, valorDe } from "./rank-rl.mjs"
 
 const DONO = "muanlartins"
 const AGORA = new Date("2026-11-28T23:00:00Z")
@@ -26,8 +27,9 @@ const chat = (t, comando, login, extra = {}) => comandoDoChat(t, comando, { logi
 const dock = (t, corpo, semente = 7) => acaoDoDock(t, corpo, DONO, AGORA, () => semente)
 
 test("the formats: Luan plays when one more closes the teams, otherwise he narrates", () => {
-  assert.deepEqual(resumo(1), ["1v1+L:2"])
-  assert.deepEqual(resumo(2), ["1v1:2"])
+  // Under three, no draw: casuals with Luan.
+  assert.deepEqual(resumo(1), [])
+  assert.deepEqual(resumo(2), [])
   assert.deepEqual(resumo(3), ["2v2+L:2", "1v1+L:4"])
   assert.deepEqual(resumo(4), ["2v2:2", "1v1:4"])
   assert.deepEqual(resumo(5), ["3v3+L:2", "2v2+L:3", "1v1+L:6"])
@@ -57,13 +59,15 @@ test("the bracket: the first drawn meet the byes, and every match but the byes w
   assert.deepEqual(chave(2), [{ id: "0-0", rodada: 0, a: 0, b: 1, vencedor: null, bye: false }])
 })
 
-test("a draw: everyone drawn once, teams in the order drawn, Luan in only when he plays", () => {
+test("a draw: everyone drawn once, the roulette a place of each team in turn, Luan in only when he plays", () => {
   const f = formatos(5)[0]
   const s = sortear(pessoas(5), f, 42, DONO, AGORA)
   assert.equal(s.ordem.length, 6)
   assert.ok(s.ordem.includes(DONO))
   assert.deepEqual([...s.ordem].sort(), [...pessoas(5).map((p) => p.login), DONO].sort())
-  assert.deepEqual(s.times.flatMap((t) => t.logins), s.ordem)
+  // The roulette fills the first place of every team, then the second…
+  assert.deepEqual(s.ordem, [0, 1, 2].flatMap((j) => s.times.map((t) => t.logins[j])))
+  assert.equal(s.equilibrado, false)
   assert.equal(s.nomes[DONO], "Luan")
   for (const t of s.times) {
     assert.notEqual(t.capitao, DONO)
@@ -75,8 +79,114 @@ test("a draw: everyone drawn once, teams in the order drawn, Luan in only when h
   const sem = sortear(pessoas(4), formatos(4)[0], 42, DONO, AGORA)
   assert.ok(!sem.ordem.includes(DONO))
   // 1v1: each team is the person, named as they are.
-  const um = sortear(pessoas(2), formatos(2)[0], 1, DONO, AGORA)
-  assert.deepEqual(um.times.map((t) => t.nome).sort(), ["P1", "P2"])
+  const um = sortear(pessoas(4), formatos(4).find((o) => o.tam === 1), 1, DONO, AGORA)
+  assert.deepEqual(um.times.map((t) => t.nome).sort(), ["P1", "P2", "P3", "P4"])
+})
+
+test("ranks as the chat types them", () => {
+  const id = (t) => lerRank(t).id ?? lerRank(t).erro
+  assert.equal(id("ouro 2"), "gold-2")
+  assert.equal(id("Diamante III"), "diamond-3")
+  assert.equal(id("d3"), "diamond-3")
+  assert.equal(id("GC1"), "grand-champion-1")
+  assert.equal(id("Grande Campeão 2"), "grand-champion-2")
+  assert.equal(id("champ 3"), "champion-3")
+  assert.equal(id("plat1"), "platinum-1")
+  assert.equal(id("prata 3 div 4"), "silver-3")
+  assert.equal(id("ssl"), "supersonic-legend")
+  assert.equal(id("sem rank"), "unranked")
+  assert.equal(id("gold-2"), "gold-2")
+  assert.equal(id("ouro"), "numero")
+  assert.equal(id("ouro 4"), "desconhecido")
+  assert.equal(id("banana"), "desconhecido")
+  assert.equal(id(""), "vazio")
+  assert.equal(valorDe("bronze-1"), 1)
+  assert.equal(valorDe("grand-champion-3"), 21)
+  assert.equal(valorDe("supersonic-legend"), 22)
+  assert.equal(valorDe("unranked"), null)
+})
+
+test("with ranks the teams come out even, and still vary from draw to draw", () => {
+  // Six of 3v3: two Diamante 3, two Ouro 1, two Bronze 1, a split as even as can be has one of each per team.
+  const gente = pessoas(6)
+  const rk = (ids) => Object.fromEntries(gente.map((p, i) => [p.login, { rank: ids[i] }]))
+  const ranks = rk(["diamond-3", "diamond-3", "gold-1", "gold-1", "bronze-1", "bronze-1"])
+  const v = valores(gente.map((p) => p.login), ranks)
+  const vistos = new Set()
+  for (let semente = 1; semente <= 30; semente++) {
+    const s = sortear(gente, formatos(6)[0], semente, DONO, AGORA, ranks)
+    assert.equal(s.equilibrado, true)
+    const somas = s.times.map((t) => t.logins.reduce((x, l) => x + v[l], 0))
+    assert.equal(somas[0], somas[1])
+    vistos.add(JSON.stringify(s.times.map((t) => [...t.logins].sort()).sort()))
+    assert.deepEqual(s.ranks, Object.fromEntries(gente.map((p) => [p.login, ranks[p.login].rank])))
+  }
+  assert.ok(vistos.size > 1, "the same list should make different even teams")
+  // Without ranks, or told not to, it's the draw as it was.
+  assert.equal(sortear(gente, formatos(6)[0], 5, DONO, AGORA, {}).equilibrado, false)
+  assert.equal(sortear(gente, formatos(6)[0], 5, DONO, AGORA, ranks, false).equilibrado, false)
+  // A bracket of eight 2v2 teams: every team within one rank step of the others.
+  const dezesseis = pessoas(16)
+  const ids = ["bronze-2", "silver-1", "silver-3", "gold-1", "gold-2", "gold-3", "platinum-1", "platinum-2", "platinum-3", "diamond-1", "diamond-2", "diamond-3", "champion-1", "champion-3", "grand-champion-2", "supersonic-legend"]
+  const r16 = Object.fromEntries(dezesseis.map((p, i) => [p.login, { rank: ids[i] }]))
+  const f = formatos(16).find((o) => o.tam === 2)
+  const s = sortear(dezesseis, f, 9, DONO, AGORA, r16)
+  const v16 = valores(dezesseis.map((p) => p.login), r16)
+  const somas = s.times.map((t) => t.logins.reduce((x, l) => x + v16[l], 0))
+  assert.ok(Math.max(...somas) - Math.min(...somas) <= 2, `teams ${somas}`)
+  // 1v1: the first round pairs people of close ranks.
+  const oito = pessoas(8)
+  const r8 = Object.fromEntries(oito.map((p, i) => [p.login, { rank: ["bronze-1", "bronze-2", "gold-1", "gold-2", "diamond-1", "diamond-2", "grand-champion-1", "grand-champion-2"][i] }]))
+  const um = sortear(oito, formatos(8).find((o) => o.tam === 1), 4, DONO, AGORA, r8)
+  const v8 = valores(oito.map((p) => p.login), r8)
+  const lugares = um.times.map((t) => t.logins[0])
+  assert.ok(desequilibrio(lugares, 1, 8, v8) <= 5, `first round gaps ${desequilibrio(lugares, 1, 8, v8)}`)
+  // Whoever has no rank counts as the middle of the known ones.
+  assert.deepEqual(valores(["a", "b", "c"], { a: { rank: "gold-1" }, b: { rank: "gold-3" } }), { a: 7, b: 9, c: 8 })
+  assert.equal(valores(["a", "b"], { a: { rank: "gold-1" } }), null)
+})
+
+test("!rank from the chat and the dock, kept across days, shown for whoever is on the list", async () => {
+  const t = tabela()
+  assert.match(await chat(t, "rank", "p1"), /^Manda o seu rank de 2v2 pro sorteio equilibrar os times: !rank ouro 2/)
+  assert.equal(await chat(t, "rank", "p1", { texto: "Diamante 2" }), "P1: Diamante 2, anotado pro sorteio.")
+  assert.equal(await chat(t, "rank", "p1"), "P1 está como Diamante 2 no sorteio. Pra mudar: !rank e o seu rank de 2v2.")
+  assert.equal(await chat(t, "rank", "p1", { texto: "plat" }), "Platina quanto? Manda o número também: !rank plat 2.")
+  assert.match(await chat(t, "rank", "p1", { texto: "banana" }), /^Não entendi esse rank/)
+  assert.match(await chat(t, "rank", "p1", { texto: "", de: "discord" }), /\/rank e o seu rank/)
+  assert.equal(t.item.ranks.p1.rank, "diamond-2")
+  assert.equal(t.item.ranks.p1.de, "chat")
+  // Not on the list: not in the public state.
+  assert.deepEqual((await dock(t, { acao: "rank", login: "muanlartins", rank: "champion-1" }))[1].ranks, { muanlartins: "champion-1" })
+  await chat(t, "jogar", "p1")
+  assert.deepEqual(publico(t.item, AGORA).ranks, { p1: "diamond-2", muanlartins: "champion-1" })
+  assert.equal((await dock(t, { acao: "rank", login: "p1", rank: "gold-9" }))[1].erro, "Esse rank não existe.")
+  await dock(t, { acao: "rank", login: "p1", rank: "gold-3" })
+  assert.equal(t.item.ranks.p1.de, "painel")
+  await dock(t, { acao: "rank", login: "p1", rank: null })
+  assert.equal(t.item.ranks.p1, undefined)
+  await chat(t, "rank", "p2", { texto: "gc 3" })
+  // A new day empties the list, not the ranks.
+  const amanha = new Date(+AGORA + 86_400_000)
+  const r = await comandoDoChat(t, "jogar", { login: "p2", nome: "P2" }, DONO, amanha)
+  assert.equal(r, "P2 entrou no sorteio. Na lista: 1. Com 3 sai partida privada; até lá, a gente joga casual.")
+  assert.deepEqual(publico(t.item, amanha).ranks, { p2: "grand-champion-3", muanlartins: "champion-1" })
+})
+
+test("the dock's draw balances by the ranks it knows, unless told not to", async () => {
+  const t = tabela()
+  const ids = ["diamond-3", "diamond-3", "gold-1", "gold-1", "bronze-1", "bronze-1"]
+  for (const [i, p] of pessoas(6).entries()) {
+    await chat(t, "jogar", p.login)
+    await chat(t, "rank", p.login, { texto: lerRank(ids[i]).id })
+  }
+  const [, e] = await dock(t, { acao: "sortear", formato: { tam: 3 } })
+  assert.equal(e.sorteio.equilibrado, true)
+  assert.equal(Object.keys(e.sorteio.ranks).length, 6)
+  await dock(t, { acao: "encerrar" })
+  for (const p of pessoas(6)) await chat(t, "jogar", p.login)
+  const [, sem] = await dock(t, { acao: "sortear", formato: { tam: 3 }, equilibrar: false })
+  assert.equal(sem.sorteio.equilibrado, false)
 })
 
 test("winners go up the bracket, the final's is the champion, and a wrong click can be taken back", () => {
@@ -105,15 +215,15 @@ test("names from the chat: one line, no @, short", () => {
 
 test("!jogar and !sair: the list, once each, the bot's line with the count", async () => {
   const t = tabela()
-  assert.equal(await chat(t, "jogar", "ana"), "ANA entrou no sorteio. Na lista: 1.")
-  assert.equal(await comandoDoChat(t, "jogar", { login: "bia", nome: "Bia" }, DONO, AGORA), "Bia entrou no sorteio. Na lista: 2.")
-  assert.equal(await chat(t, "jogar", "ana"), "ANA já está no sorteio. Na lista: 2.")
+  assert.equal(await chat(t, "jogar", "ana"), "ANA entrou no sorteio. Na lista: 1. Com 3 sai partida privada; até lá, a gente joga casual.")
+  assert.equal(await comandoDoChat(t, "jogar", { login: "bia", nome: "Bia" }, DONO, AGORA), "Bia entrou no sorteio. Na lista: 2. Com 3 sai partida privada; até lá, a gente joga casual.")
+  assert.equal(await chat(t, "jogar", "ana"), "ANA já está no sorteio. Na lista: 2. Com 3 sai partida privada; até lá, a gente joga casual.")
   assert.equal(await chat(t, "jogar", DONO), "Eu entro quando precisar pra fechar os times.")
   assert.equal(await chat(t, "sair", "ana"), "ANA saiu do sorteio. Na lista: 1.")
   assert.equal(await chat(t, "sair", "ana"), "ANA não estava no sorteio.")
   assert.equal(await comandoDoChat(t, "jogar", { login: "não vale" }, DONO, AGORA), "Não deu pra saber quem mandou. Tenta de novo.")
   // A name that isn't theirs (someone else's display name) shows as their login.
-  assert.equal(await comandoDoChat(t, "jogar", { login: "caio", nome: "Outro" }, DONO, AGORA), "caio entrou no sorteio. Na lista: 2.")
+  assert.equal(await comandoDoChat(t, "jogar", { login: "caio", nome: "Outro" }, DONO, AGORA), "caio entrou no sorteio. Na lista: 2. Com 3 sai partida privada; até lá, a gente joga casual.")
 })
 
 test("two !jogar at the same moment both land", async () => {
@@ -171,6 +281,10 @@ test("a format the list doesn't allow is refused", async () => {
   const [st, corpo] = await dock(t, { acao: "sortear", formato: { tam: 3 } })
   assert.equal(st, 400)
   assert.match(corpo.erro, /formato/)
+  // Two on the list: casual with Luan, no draw.
+  const dois = tabela()
+  for (const p of pessoas(2)) await chat(dois, "jogar", p.login)
+  assert.equal((await dock(dois, { acao: "sortear", formato: { tam: 1 } }))[1].erro, "Com menos de 3 na lista é casual: o sorteio começa com 3.")
 })
 
 test("a redraw, before any match, from the same list minus whoever left", async () => {
