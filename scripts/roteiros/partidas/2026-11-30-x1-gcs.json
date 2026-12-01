@@ -1,0 +1,35 @@
+{
+  "data": "2026-11-30",
+  "nome": "x1-gcs",
+  "partidas": [
+    18,
+    20,
+    22
+  ],
+  "trechos": {
+    "18": [
+      "2:21:42",
+      "2:31:33.7",
+      "Sr. Su 7-6 na prorrogação"
+    ],
+    "20": [
+      "2:43:52.1",
+      "2:51:39.6",
+      "Hearts 5-3"
+    ],
+    "22": [
+      "2:59:25.1",
+      "3:09:48.9",
+      "Duolingo 9-5"
+    ]
+  },
+  "modo": "1v1 privada",
+  "capitulos": {
+    "18": "Sr. Su contra o Duolingo",
+    "20": "Sr. Su contra o Hearts",
+    "22": "Duolingo contra o Hearts"
+  },
+  "titulo": "Grand Champions e um SSL aposentado no X1",
+  "descricao": "Uma rodada de X1 na privada da live: Grand Champions e um SSL aposentado se revezando, e eu narrando.",
+  "publicar": "2026-12-06T15:00:00-03:00"
+}

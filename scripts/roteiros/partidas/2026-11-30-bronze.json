@@ -1,0 +1,28 @@
+{
+  "data": "2026-11-30",
+  "nome": "bronze",
+  "partidas": [
+    15,
+    16
+  ],
+  "trechos": {
+    "15": [
+      "1:55:19.2",
+      "2:01:42.4",
+      "Derrota 1-3"
+    ],
+    "16": [
+      "2:02:29.9",
+      "2:08:28.3",
+      "Derrota 1-2"
+    ]
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "15": "Ele jura que é bronze",
+    "16": "Stop the count"
+  },
+  "titulo": "Ele jura que é bronze",
+  "descricao": "Chegou um jogador dizendo que é bronze no meio de Grand Champions, e a gente não acreditou.",
+  "publicar": "2026-12-07T18:00:00-03:00"
+}
