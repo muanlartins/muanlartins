@@ -2,8 +2,8 @@
 // try the "Sorteio" scene and the "Pareamento" dock without the stream:
 //
 //   node infra/sigma/local/servidor.mjs            # http://localhost:8132, key "local"
-//   curl 'localhost:8132/jogar.txt?login=ana&nome=Ana'            # someone types !jogar (also /sair.txt, /time.txt, /cor.txt …&texto=)
-//   curl -X POST localhost:8132/_gente -d 8                       # eight sample people on the list at once
+//   curl 'localhost:8132/jogar.txt?login=ana&nome=Ana'            # someone types !jogar (also /sair.txt, /time.txt, /cor.txt, /rank.txt …&texto=)
+//   curl -X POST localhost:8132/_gente -d 8                       # eight sample people on the list at once, most with a rank
 //
 // then open public/stream/sorteio.html?sigma=http://localhost:8132 and pareamento.html?sigma=http://localhost:8132#chave=local
 // from any static server on public/ (python3 -m http.server -d public 8000). Stays out of the Lambda's zip (local/).
@@ -14,6 +14,8 @@ import * as Pareamento from "../pareamento.mjs"
 const PORTA = Number(process.env.PORTA || 8132)
 const CHAVE = "local"
 const DONO = "muanlartins"
+// The sample people's ranks, so the draw has something to balance (a couple say none).
+const RANKS = ["ouro 2", "plat 1", "diamante 3", "prata 3", "champ 1", "", "ouro 1", "gc 1", "bronze 3", "plat 3", "diamante 1", ""]
 const NOMES = ["Ana", "Bia", "Caio", "Duda", "Edu", "Fê", "Gabi", "Hugo", "Iara", "João", "Kaká", "Lia", "Malu", "Nico", "Otto", "Pri", "Quel", "Rafa", "Sol", "Téo", "Uli", "Vivi", "Wes", "Xande"]
 
 const tabela = { item: null, sigma: new Map() }
@@ -40,7 +42,7 @@ createServer(async (req, res) => {
   for await (const parte of req) corpo += parte
   try {
     if (req.method === "OPTIONS") return responder(res, 204, "", "text/plain")
-    const txt = url.pathname.match(/^\/(jogar|sair|time|cor)\.txt$/)
+    const txt = url.pathname.match(/^\/(jogar|sair|time|cor|rank)\.txt$/)
     if (req.method === "GET" && txt) return responder(res, 200, await Pareamento.comandoDoChat(tabela, txt[1], Object.fromEntries(url.searchParams), DONO), "text/plain")
     if (req.method === "GET" && url.pathname === "/pareamento") return responder(res, 200, Pareamento.publico(await tabela.ler()))
     if (req.method === "POST" && url.pathname === "/pareamento") {
@@ -50,7 +52,11 @@ createServer(async (req, res) => {
     }
     if (req.method === "POST" && url.pathname === "/_gente") {
       const n = Math.min(NOMES.length, Number(corpo) || 6)
-      for (const nome of NOMES.slice(0, n)) await Pareamento.comandoDoChat(tabela, "jogar", { login: nome.toLowerCase().normalize("NFD").replace(/\p{M}/gu, ""), nome }, DONO)
+      for (const [i, nome] of NOMES.slice(0, n).entries()) {
+        const login = nome.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+        await Pareamento.comandoDoChat(tabela, "jogar", { login, nome }, DONO)
+        if (RANKS[i % RANKS.length]) await Pareamento.comandoDoChat(tabela, "rank", { login, nome, texto: RANKS[i % RANKS.length] }, DONO)
+      }
       return responder(res, 200, Pareamento.publico(await tabela.ler()))
     }
     responder(res, 404, {})
