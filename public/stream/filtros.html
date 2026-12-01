@@ -270,7 +270,9 @@
       async function openCamera() {
         const want = (q.get("cam") || "NVIDIA Broadcast").toLowerCase()
         // The format OBS's own Câmera uses, since NVIDIA Broadcast's camera serves several apps at once only in one format:
-        // 1280×720 at 60 since 2026-11-12 (at 30 a second, the filter's camera stepped beside OBS's own at 60).
+        // 1280×720 at 60 since 2026-11-12 (at 30 a second, the filter's camera stepped beside OBS's own at 60). OBS's own
+        // Câmera turned out to be at the device's default, 1920×1080 at 30 (its log, 2026-12-01); the framing is in
+        // fractions of the frame, so it holds either way.
         const size = { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 60 } }
         const open = (deviceId) => navigator.mediaDevices.getUserMedia({ video: { ...size, deviceId: { exact: deviceId } }, audio: false })
         // The wanted camera by its name, never the system's default first: that's often the physical webcam, which
@@ -362,8 +364,9 @@
         if (va > ca) Object.assign(cover, { sx: ca / va, sy: 1, ox: (1 - ca / va) / 2, oy: 0 })
         else Object.assign(cover, { sx: 1, sy: va / ca, ox: 0, oy: (1 - va / ca) / 2 })
         // By default the same framing as OBS's "Enquadramento" crop (CAMERA_CROP in brand/twitch/obs_shorts.py:
-        // 207, 240, 220, 0 of 1280×720, as 310, 360, 330, 0 was of 1920×1080), since the page opens the camera itself,
-        // without OBS's filters.
+        // 310, 360, 330, 0 of OBS's 1920×1080), since the page opens the camera itself, without OBS's filters. In
+        // fractions of the frame, so whatever size the browser gets it in. (OBS's crop was in a 1280×720's pixels from
+        // 11-12 to 12-01 while OBS's camera stayed 1080p: he grew whenever this page drew the camera, the hat on.)
         const zoom = Math.max(1, Number(q.get("zoom") || 1920 / 1280))
         if (zoom > 1) {
           const [fx, fy] = (q.get("foco") || `${(310 + 640) / 1920},${(360 + 360) / 1080}`).split(",").map(Number)

@@ -11,7 +11,10 @@
 // GET /audiencia is public too: everyone who has watched a live, the same fields plus their first live, for the
 // mural's audience (its milestones and the stand of whoever was there when one was reached).
 // GET /live is public: who watched the channel's latest live (today's, while it's on), with their minutes in it, for
-// the credits that roll at the end of the stream (public/stream/creditos.html).
+// the credits that roll at the end of the stream (public/stream/creditos.html), and its numbers (`numeros`).
+// GET /live?dia=2026-12-01 is any kept live's, the same way, and GET /lives every kept live's numbers, newest first.
+// Kept since 2026-12-01 (lives.mjs): who was in each live and for how long, on their item (`assistidas`, which GET
+// /pessoa sends) and in the live's own item.
 // GET /eu with the viewer's Twitch token: their own, with what they sent. POST /presenca comes from the crowd
 // overlay once a minute while the stream is on, with who's in the chat and the key: each gets 1 Σ a minute
 // (once, however many calls), and on their first minute of a live 10 Σ plus 5 for each live in a row before
@@ -48,6 +51,7 @@ import * as Corridas from "./corrida.mjs"
 import { anotarDedicatoria, dedicatoria } from "./dedicatorias.mjs"
 import { anotar, cedo, deViewer, doViewer, Duelo, GERAL, luta, repetida, resumo, textoDuelo } from "./duelo.mjs"
 import * as Pareamento from "./pareamento.mjs"
+import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu } from "./lives.mjs"
 import { textoSigma } from "./texto.mjs"
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
@@ -130,39 +134,82 @@ async function presenca(event) {
   }
   const anterior = canal.ultima !== hoje ? canal.ultima : canal.anterior
   const itens = logins.length ? await ler(logins) : {}
-  let creditados = 0
+  const creditados = []
   await Promise.all(
     logins.map(async (login) => {
       const i = itens[login] || {}
       const nova = i.ultimaLive !== hoje
       const sequencia = !nova ? i.sequencia || 1 : anterior && i.ultimaLive === anterior ? (i.sequencia || 0) + 1 : 1
       const ganho = 1 + (nova ? 10 + 5 * Math.min(sequencia - 1, 10) : 0)
+      const minutoDeles = {
+        TableName: T,
+        Key: { login },
+        ConditionExpression: "attribute_not_exists(minuto) OR minuto < :m",
+        // minutosLive starts over on their first minute of a live.
+        UpdateExpression: `SET minuto = :m, ultimaLive = :h, sequencia = :s, recorde = :r${nova ? ", minutosLive = :um" : ""}${itens[login]?.lives ? "" : ", primeira = if_not_exists(primeira, :h)"} ADD sigma :g, minutos :um, lives :l${nova ? "" : ", minutosLive :um"}`,
+        ExpressionAttributeValues: {
+          ":m": minuto,
+          ":h": hoje,
+          ":s": sequencia,
+          ":r": Math.max(i.recorde ?? 0, i.sequencia ?? 0, sequencia),
+          ":g": ganho,
+          ":um": 1,
+          ":l": nova ? 1 : 0,
+        },
+      }
+      // The same minute in their history of lives (lives.mjs), in the same write, so it counts exactly as their Σ does.
+      const h = minutoNaHistoria(hoje, !!i.assistidas && typeof i.assistidas === "object")
+      const comHistoria = {
+        ...minutoDeles,
+        UpdateExpression: minutoDeles.UpdateExpression.replace("SET ", `SET ${h.set}, `),
+        ...(Object.keys(h.nomes).length ? { ExpressionAttributeNames: h.nomes } : {}),
+        ExpressionAttributeValues: { ...minutoDeles.ExpressionAttributeValues, ...h.valores },
+      }
       try {
-        await db.send(
-          new UpdateCommand({
-            TableName: T,
-            Key: { login },
-            ConditionExpression: "attribute_not_exists(minuto) OR minuto < :m",
-            // minutosLive starts over on their first minute of a live.
-            UpdateExpression: `SET minuto = :m, ultimaLive = :h, sequencia = :s, recorde = :r${nova ? ", minutosLive = :um" : ""}${itens[login]?.lives ? "" : ", primeira = if_not_exists(primeira, :h)"} ADD sigma :g, minutos :um, lives :l${nova ? "" : ", minutosLive :um"}`,
-            ExpressionAttributeValues: {
-              ":m": minuto,
-              ":h": hoje,
-              ":s": sequencia,
-              ":r": Math.max(i.recorde ?? 0, i.sequencia ?? 0, sequencia),
-              ":g": ganho,
-              ":um": 1,
-              ":l": nova ? 1 : 0,
-            },
-          }),
-        )
-        creditados++
+        try {
+          await db.send(new UpdateCommand(comHistoria))
+        } catch (e) {
+          // Their history must never cost them the minute: anything but "already credited" goes again without it.
+          if (e.name === "ConditionalCheckFailedException") throw e
+          console.error("assistidas", login, e.name, e.message)
+          await db.send(new UpdateCommand(minutoDeles))
+        }
+        creditados.push(login)
       } catch (e) {
         if (e.name !== "ConditionalCheckFailedException") throw e
       }
     }),
   )
-  return out(200, { creditados })
+  // The live's own numbers (lives.mjs), apart: whatever goes wrong there is only logged.
+  try {
+    for (const a of minutoDaLive(hoje, minuto, Date.now(), creditados, logins.length)) {
+      try {
+        await db.send(new UpdateCommand({ TableName: T, ...a }))
+      } catch (e) {
+        if (e.name !== "ConditionalCheckFailedException") throw e
+      }
+    }
+    if (!canal.dias?.has?.(hoje))
+      await db.send(new UpdateCommand({ TableName: T, Key: { login: CANAL }, UpdateExpression: "ADD dias :d", ExpressionAttributeValues: { ":d": new Set([hoje]) } }))
+  } catch (e) {
+    console.error("live", hoje, e.name, e.message)
+  }
+  return out(200, { creditados: creditados.length })
+}
+
+// Items by key, a hundred at a time (BatchGet's most).
+async function lerTodos(chaves) {
+  const itens = {}
+  for (let k = 0; k < chaves.length; k += 100) Object.assign(itens, await ler(chaves.slice(k, k + 100)))
+  return itens
+}
+
+// A kept live: who was in it, most minutes first, and its numbers. Null for a day not kept.
+async function liveDoDia(dia, canal, hoje) {
+  const item = (await ler([chaveDaLive(dia)]))[chaveDaLive(dia)]
+  if (!item) return null
+  const itens = await lerTodos([...(item.pessoas ?? [])])
+  return { dia, pessoas: quemAssistiu(dia, Object.values(itens), (i) => publico(i, canal, hoje)), numeros: numerosDaLive(dia, item) }
 }
 
 // A race the overlay showed: run again here (corrida.mjs), counted in "#corridas" and on each viewer's item. Like the
@@ -354,6 +401,8 @@ export async function handler(event) {
       stats: i ? publico(i, itens[CANAL] || {}, hoje) : null,
       primeira: i?.primeira ?? null,
       dedicatorias: i?.dedicatorias ?? [],
+      // The lives they were in, with their minutes in each, kept since 2026-12-01 (lives.mjs).
+      assistidas: livesDaPessoa(i?.assistidas),
     })
     return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=15" } }
   }
@@ -363,7 +412,24 @@ export async function handler(event) {
   }
   if (metodo === "GET" && caminho === "/live") {
     const canal = (await ler([CANAL]))[CANAL] || {}
-    return out(200, await live(canal, hoje))
+    const dia = event.queryStringParameters?.dia
+    if (dia !== undefined) {
+      if (!DIA.test(dia)) return out(400, {})
+      const r = await liveDoDia(dia, canal, hoje)
+      if (!r) return out(404, {})
+      const resposta = out(200, r)
+      return { ...resposta, headers: { ...resposta.headers, "cache-control": "public, max-age=60" } }
+    }
+    const r = await live(canal, hoje)
+    const item = r.dia ? (await ler([chaveDaLive(r.dia)]))[chaveDaLive(r.dia)] : null
+    return out(200, { ...r, numeros: numerosDaLive(r.dia, item) })
+  }
+  if (metodo === "GET" && caminho === "/lives") {
+    const canal = (await ler([CANAL]))[CANAL] || {}
+    const dias = diasGuardados(canal)
+    const itens = await lerTodos(dias.map(chaveDaLive))
+    const r = out(200, { lives: dias.map((d) => numerosDaLive(d, itens[chaveDaLive(d)])).filter(Boolean) })
+    return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
   }
   if (metodo === "GET" && caminho === "/eu") {
     const login = await quem(event.headers || {})
