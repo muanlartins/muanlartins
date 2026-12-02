@@ -1185,8 +1185,8 @@
       addEventListener("storage", (ev) => ev.key === "campeonato:lados" && ultimo && desenhar(ultimo))
 
       if (!DEMO) {
-        lerPareamento()
-        setInterval(lerPareamento, 3000)
+        // Every 3 s on the air, every 30 s while the scene is hidden (aCada, stream.js).
+        aCada(lerPareamento, 3000, { cena: "Campeonato" })
       } else demonstrar()
 
       // --- ?demo: a match with sample teams, through the same path as the dock's -----------------------------------

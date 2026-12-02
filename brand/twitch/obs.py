@@ -186,11 +186,11 @@ various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Diversos' without the keyboard. It had its own scene, "Celeste + chat · Diversos", until 2026-11-24; now it's
 # Celeste in Jogo (below), on Diversos' capture.
 celeste_overlay = browser("Overlay · Celeste + chat", "palco.html?jogo=celeste")
-# Where the game scenes put the game, the stand (its page draws it from 596 to 1556: moved 348 px right, it's 944 to
-# 1904, in palco.html's band beside the game's plate and numbers) and the camera, as tall as the old 480×270, so Luan
-# is as big, cropped at the sides.
+# Where the game scenes put the game, the stand (its page draws it in palco.html's whole band under the game, 336 to
+# 1904, since 2026-12-01; moved 348 px right until then, beside the game's plate and numbers) and the camera, as tall
+# as the old 480×270, so Luan is as big, cropped at the sides.
 GAME_AT = {"pos": (320, 0), "bounds": (1600, 900), "scale_filter": "area"}
-STAND_AT = {"pos": (348, 0)}
+STAND_AT = {"pos": (0, 0)}
 in_frame = {"pos": (16, 774), "bounds": (288, 270)}
 # Live Pix: the band and the goal, over everything; its sound is the Pix voices, like the crowd's. One source in
 # every scene that has the game or the talk, so an alert never plays twice: in Conversa (where a Pix "entre partidas"

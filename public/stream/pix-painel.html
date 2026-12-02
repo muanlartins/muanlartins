@@ -538,8 +538,9 @@
       }
       $("m-tirar").onclick = () => metaAgora && confirm("Encerrar a meta? Ela sai da tela e vai para o histórico do mural.") && agir({ acao: "meta", alvo: 0 })
 
+      // Every 5 s: each action rereads at once, so the wait is only for a Pix or a reservation coming in.
       ler()
-      setInterval(ler, 3000)
+      setInterval(ler, 5000)
     </script>
   </body>
 </html>

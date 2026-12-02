@@ -38,6 +38,7 @@ export const PEOPLE = {
   leila_m_30: { name: "leila_m_30", where: "twitch", login: "leila_m_30", url: "https://www.twitch.tv/leila_m_30" },
   erikmd01: { name: "ErikMD01", where: "twitch", login: "erikmd01", url: "https://www.twitch.tv/erikmd01" },
   exp0nja: { name: "Exp0nja", where: "twitch", login: "exp0nja", url: "https://www.twitch.tv/exp0nja" },
+  neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -139,6 +140,22 @@ export const UPCOMING: Upcoming[] = [
     tag: "site",
     title: "As lives de cada torcedor",
     text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
+  },
+  {
+    id: "elfo",
+    status: "proximo",
+    tag: "live",
+    title: "Filtro de elfo",
+    text: "Orelhas pontudas e gorro verde com guizo, que toca quando eu balanço a cabeça.",
+    credits: [{ by: "neilahm" }],
+  },
+  {
+    id: "treno",
+    status: "proximo",
+    tag: "live",
+    title: "Trenó do Papai Noel",
+    text: "As renas passam no fundo da câmera. Num Pix, o trenó cruza a tela jogando presentes, e a torcida vira elfo pra levar até a árvore.",
+    credits: [{ by: "neilahm" }],
   },
   {
     id: "retrospectiva",
@@ -328,8 +345,9 @@ export const SHIPPED: Shipped[] = [
     title: "Natal na live",
     text: "Em dezembro, cada Pix pendura um presente na árvore da meta, e a cada R$ 10 sai um sub de presente. Com gorro na câmera.",
     href: "/mural",
-    credits: [{ by: "leila_m_30" }],
+    credits: [{ by: "leila_m_30" }, { by: "neilahm", about: "Guirlanda e pisca-pisca na arquibancada" }],
     media: [
+      media("natal-arquibancada", "A arquibancada da live em dezembro: pisca-pisca no alto, atrás da torcida de gorro, e uma guirlanda com laços vermelhos e luzes no parapeito"),
       media("natal-na-live-comecando", "O Começando em dezembro: o S de gorro, quantos dias faltam pro Natal, e quem fala no chat chegando na arquibancada de gorro, com a neve acumulando embaixo"),
       media("natal-na-live", "A live com a árvore de Natal no canto, acesa até a metade, e o Pix da Ana chegando com o presente dela, um sino vermelho listrado de amarelo"),
       media("gorro-de-natal", "Um gorro de Papai Noel cai na minha cabeça na câmera; com o filtro do Octane ele vai pro teto do carro, e numa Demolição voa e volta", { video: true }),
@@ -397,9 +415,10 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma ou o John Rocket League.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League ou o Papai Noel.",
     credits: [{ by: "woody_fdp" }, { by: "ccamara", about: "Pintura e decalques nos carros" }],
     media: [
+      media("filtros-papai-noel", "Luan de Papai Noel na câmera: gorro, barba branca cheia, óculos dourados, bochechas rosadas e o casaco vermelho com gola de pelo, com neve caindo"),
       media("filtros-john", "Luan de John Rocket League na câmera: o rosto dele no alter ego bombadão, com o emblema do Champion pegando fogo roxo na mão"),
       media("filtros-celeste", "Luan de Madeline na câmera, com o cabelo azul e o rastro vermelho do dash do Celeste"),
       media("filtros-celeste-cidade", "Luan de Badeline com os olhos vermelhos, na frente da Cidade Abandonada do Celeste nevando"),
@@ -558,7 +577,10 @@ export const SHIPPED: Shipped[] = [
     title: "Arquibancada",
     text: "Quem está no chat vira torcedor na tela e comemora os gols.",
     video: "qbLnRqsucUI",
-    media: [media("arquibancada", "A arquibancada da live no começo de uma partida", { video: true })],
+    media: [
+      media("arquibancada-uma-fila", "A arquibancada em uma fila só, ocupando toda a faixa embaixo do jogo, com 24 torcedores de gorro de Natal e o nome de cada um"),
+      media("arquibancada", "A arquibancada da live no começo de uma partida", { video: true }),
+    ],
   },
   {
     id: "galvao",

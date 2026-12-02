@@ -1403,8 +1403,8 @@
         // A roulette in progress isn't interrupted by the polls; once it's done, changes (names, winners) show.
         if (vistaAtual === "times" && JSON.stringify(s) !== mostrado) times(e, s)
       }
-      ler()
-      setInterval(ler, 2000)
+      // Every 2 s on the air, every 30 s while the scene is hidden (aCada, stream.js).
+      aCada(ler, 2000, { cena: "Sorteio" })
       // The dock's "Mostrar a roleta de novo".
       addEventListener("storage", (ev) => {
         if (ev.key !== "pareamento:roleta" || !atual?.sorteio) return
