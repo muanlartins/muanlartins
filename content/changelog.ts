@@ -558,7 +558,10 @@ export const SHIPPED: Shipped[] = [
     title: "Arquibancada",
     text: "Quem está no chat vira torcedor na tela e comemora os gols.",
     video: "qbLnRqsucUI",
-    media: [media("arquibancada", "A arquibancada da live no começo de uma partida", { video: true })],
+    media: [
+      media("arquibancada-uma-fila", "A arquibancada em uma fila só, ocupando toda a faixa embaixo do jogo, com 24 torcedores de gorro de Natal e o nome de cada um"),
+      media("arquibancada", "A arquibancada da live no começo de uma partida", { video: true }),
+    ],
   },
   {
     id: "galvao",
