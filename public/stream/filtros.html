@@ -2124,7 +2124,10 @@
       // agent's hair (on top of its box), the ball, a car's roof. Switching filters it slides from one to the next,
       // with each one's weight as it comes on; a demolition throws it up, and it lands back where his head is.
       const gorro = createHat(THREE)
-      gorro.want = q.has("gorro")
+      // The dock's wish (or ?gorro, G); a filter whose look includes it (`gorro: true` on its module: Papai Noel) puts
+      // it on while it's the one on, whatever the dock says.
+      let gorroDoca = q.has("gorro")
+      gorro.want = gorroDoca
       // On his own head, in the face's centimetres: the brim's centre (up, forward), how far it leans back (°) and
       // its size; ?gorro=9,-3.5,-10,0.96 to tune (all four, or it's just "on").
       const HAT_AT = (q.get("gorro") || "").split(",").map(Number)
@@ -2431,7 +2434,7 @@
           if (CAR_PAINTS[detail.opcoes.cor]) carLook.cor = detail.opcoes.cor
           if (CAR_DECALS[detail.opcoes.decalque] !== undefined) carLook.decalque = detail.opcoes.decalque
           // The Santa hat, over any filter or none.
-          if (detail.opcoes.gorro !== undefined) gorro.want = !!detail.opcoes.gorro
+          if (detail.opcoes.gorro !== undefined) gorroDoca = !!detail.opcoes.gorro
           // And each module's own switches, on or not (Sova's drone flying behind him).
           for (const p of Object.values(plugins)) p.opcoes?.(detail.opcoes)
         }
@@ -2449,7 +2452,7 @@
         if (keys[k]) acao(keys[k])
         pluginOf(mode)?.tecla?.(k)
         if (k === "m") sfx.on = !sfx.on
-        if (k === "g") gorro.want = !gorro.want
+        if (k === "g") gorroDoca = !gorroDoca
         if (e.key === "0") setMode("nenhum")
       })
       const DEBUG = q.has("debug")
@@ -2858,6 +2861,7 @@
         if (vfx.active()) vfx.update(dt)
         pluginOf(mode)?.atualizar?.(now, dt)
         updateCars(now, dt)
+        gorro.want = gorroDoca || !!pluginOf(mode)?.gorro
         gorro.update(now, dt, hatAnchor())
         // Erasing his hair: around an agent's, or his whole head under a car (back while it's demolished).
         const carShown = Math.max(0, ...carList.map((c) => (c.group.visible ? c.shown : 0)))
@@ -2895,6 +2899,9 @@
         const ready = agentList.filter((a) => a.amt > 0 && a.ready)
         if (ready.length) drawKeep(ready.find((a) => a.trim)?.trim, true, ready.some((a) => a.rostoPorCima !== false), ready.some((a) => a.maosPorCima !== false))
         else if (carAmt > 0) drawKeep(undefined, false)
+        // A filter that paints on his body (`porCima` on its module: Papai Noel's coat) draws his face and hands back
+        // over it with R.rostoPorCima() and R.maosPorCima().
+        else if (pluginOf(mode)?.porCima) drawKeep(undefined, true)
         if (aprender) {
           if ((agentAmt > 0 || carAmt > 0) && ERASE) remember()
           else esquecerQuadro()
@@ -3116,6 +3123,9 @@
         get faceLm() { return faceLm },
         get lastHands() { return lastHands },
         get headSeen() { return headSeen },
+        // His head's frame this frame (MediaPipe's canonical face, in centimetres, carried between the tracker's
+        // answers), for what sits on it (the narrator's headset); null while his face isn't seen.
+        get cabeca() { return headSeen ? head.matrix : null },
         get modo() { return mode },
         // The filter on came only for a visit (not the Filtros dock's choice): it goes when the visit is over.
         get deVisita() { return !!visita.filtro && visita.filtro === mode && dockFiltro !== mode },

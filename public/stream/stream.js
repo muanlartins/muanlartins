@@ -16,7 +16,7 @@ if (stage) {
 /**
  * December's Christmas on the overlays (2026-11-15, with the Christmas goal): lights twinkling round every camera
  * frame and snow falling on the Klein ground of the screens that have it (Começando, Já volto, Fim, Conversa,
- * Anúncios, Terapia, the credits). By São Paulo's calendar; ?natal shows it any day, ?natal=0 hides it.
+ * Anúncios, Respiração, the credits). By São Paulo's calendar; ?natal shows it any day, ?natal=0 hides it.
  */
 const NATAL =
   params.get("natal") === "0" ? false
@@ -154,20 +154,34 @@ function acender(el, d, t) {
 
 /**
  * The Christmas goal (the Pix API's GET /metas, public): how full it is, 0 → 1, or null while no Christmas goal is on
- * screen. Asked once a minute by whoever wants it (the snow bank), one request for the whole page.
+ * screen. Asked once a minute by whoever wants it (the snow bank), one request for the whole page; and one for all of
+ * OBS's sources, which share the site's storage: a page whose minute comes takes what another asked less than a minute
+ * ago (about ten overlays have snow, and each asked on its own until 2026-12-02).
  */
 const NATAL_PIX_API = params.get("pix") ?? "https://g2x6kdnhr0.execute-api.us-east-1.amazonaws.com"
 const metaDeNatal = { cheia: null, ouvintes: [] }
 function seguirMetaDeNatal(fn) {
   metaDeNatal.ouvintes.push(fn)
   if (metaDeNatal.ouvintes.length > 1) return fn(metaDeNatal.cheia)
+  const GUARDADA = `natal:metas:${NATAL_PIX_API}`
   const ler = async () => {
+    try {
+      const guardada = JSON.parse(localStorage.getItem(GUARDADA) ?? "null")
+      if (guardada && Date.now() - guardada.em < 55000) {
+        metaDeNatal.cheia = guardada.cheia
+        for (const f of metaDeNatal.ouvintes) f(metaDeNatal.cheia)
+        return
+      }
+    } catch {}
     try {
       const { meta } = await (await fetch(`${NATAL_PIX_API}/metas`, { signal: AbortSignal.timeout(8000) })).json()
       metaDeNatal.cheia = meta?.tema === "natal" && meta.alvo > 0 ? Math.min(1, (meta.arrecadado ?? 0) / meta.alvo) : null
     } catch {
       return // offline: the bank keeps what it had
     }
+    try {
+      localStorage.setItem(GUARDADA, JSON.stringify({ em: Date.now(), cheia: metaDeNatal.cheia }))
+    } catch {}
     for (const f of metaDeNatal.ouvintes) f(metaDeNatal.cheia)
   }
   const n = Number(params.get("neve"))
@@ -178,6 +192,30 @@ function seguirMetaDeNatal(fn) {
   }
   ler()
   setInterval(ler, 60000)
+}
+
+/**
+ * Calls `fn` now and then every `ms` while this source is on the air in OBS, but only every `foraMs` while it isn't:
+ * OBS keeps hidden browser sources running (`shutdown: False` in brand/twitch/obs.py), so a scene nobody was seeing
+ * kept asking the APIs every few seconds for the whole live (2026-12-02). Coming on the air asks at once. `cena`, the
+ * scene's name, covers a reload while it's on, which OBS says nothing about. Outside OBS it's always on the air.
+ */
+function aCada(fn, ms, { foraMs = 30000, cena } = {}) {
+  let noAr = !window.obsstudio
+  let ultima = 0
+  const chamar = () => {
+    ultima = Date.now()
+    fn()
+  }
+  addEventListener("obsSourceActiveChanged", ({ detail }) => {
+    noAr = !!detail?.active
+    if (noAr) chamar()
+  })
+  try {
+    if (cena) window.obsstudio?.getCurrentScene?.((c) => c?.name === cena && (noAr = true))
+  } catch {}
+  chamar()
+  setInterval(() => (noAr || Date.now() - ultima >= foraMs) && chamar(), ms)
 }
 
 /**
@@ -372,9 +410,10 @@ const hasDivisions = (tier) => tier !== "unranked" && tier !== "supersonic-legen
  * points (MMR) under it, and the day's wins and losses in that mode, on the frame's top edge, flush right, the name plate turned 180°.
  * It shows what the "Partidas" dock (partidas.html) sends through OBS
  * (obs-browser's emit_event), and hides when nothing has come for a minute.
- * Without a `hole` the page places it (palco.html, in the band under the game).
+ * Without a `hole` the page places it (palco.html, in the left column); `linhaCurta` keeps it to one line, the
+ * mode and points taking a turn on the record's line.
  */
-function recordPlate(el, hole, band) {
+function recordPlate(el, hole, band, { linhaCurta = false } = {}) {
   el.classList.add("plate", "turned")
   el.hidden = true
   el.innerHTML = `<img alt=""><span class="rank"></span><span class="line"></span>`
@@ -406,6 +445,8 @@ function recordPlate(el, hole, band) {
       (tier ? `${rankName(tier)}${hasDivisions(tier) && division ? ` <small>div ${DIVISIONS[division - 1]}</small>` : ""}` : "") +
       `<span class="points">Ranqueada ${mode}${mmr != null ? ` · ${mmr} pts` : ""}</span>`
     lines = [`Hoje ${wins}V <span class="accent">·</span> ${losses}D`]
+    // A one-line plate (palco.html's column) has no room under the rank: the mode and its points take a turn instead.
+    if (linhaCurta) lines.push(`${mode}${mmr != null ? ` <span class="accent">·</span> ${mmr} pts` : ""}`)
     if (streak >= 2) lines.push(`${streak} vitórias seguidas`)
     if (points) lines.push(`${points > 0 ? "+" : ""}${points} pts hoje`)
     line.innerHTML = lines[0]

@@ -2,13 +2,15 @@
 // fans' pictures on them, their names at 18 px on each row's riser (taking turns when they'd touch), breathing,
 // blinking, the flags and the drum, the talker coming forward to the rail with the chat line beside their face, and
 // the stand's moments. One canvas, drawn each frame from pictures only: the 3D runs once per fan and pose, in small
-// steps (fas3d.js's queue), never per frame. Shared by torcida.html (960 wide, 300 or 220 tall) and creditos.html.
+// steps (fas3d.js's queue), never per frame. Shared by torcida.html (the live's band, one row) and creditos.html.
 //
-// criarArquibancada(canvas, { largura, altura, acima, porFila, lugares, espalhar, nomesCurtos, marca, convite, bandeira })
+// criarArquibancada(canvas, { largura, altura, acima, porFila, lugares, espalhar, umaFila, nomesCurtos, marca, convite, bandeira })
 //   → the stand. porFila: seats a row (up to two rows, then from the third); lugares: how many stand at most (4 rows of
 //   the second); espalhar: the seats spread over the whole width, as many to a row as there are people (6 at least),
 //   instead of fixed seats; doCentro: each row filled from its middle outwards, so the first of the list stands at the
-//   front row's centre; nomesCurtos: every name always up, cut to its first 8 characters (6 when 8 don't fit the
+//   front row's centre; umaFila: always one row (the live's band, since 2026-12-01, Luan: two rows made everyone too
+//   small), each fan `umaFila` px from the next (or 96) until the row fills the width, then closer and smaller as
+//   more come, up to `lugares`, the names taking two heights on the riser once they'd touch; nomesCurtos: every name always up, cut to its first 8 characters (6 when 8 don't fit the
 //   seat at 18 px), instead of taking turns, the rank's emblem on their shirt as a pin so the name has the whole seat.
 //   dispor(lista, { animar })  who stands where: [{ login, nome, aparencia, emblema, canal }] in order (the front row
 //                              first, left to right), at most `capacidade`; aparencia is the profile API's (the 3D
@@ -20,9 +22,11 @@
 //   mover(login, tipo)         "pula", "danca", "comemora" (their own)
 //   falar(login, texto)        comes forward with the line in a balloon (three wait at most)
 //   dedicar(login, ms)         comes forward, arms up (a goal dedicated to them)
-//   natal(sim)                 Santa's hat on everyone
+//   natal(sim)                 Santa's hat on everyone, a garland and lights on the rail and lights along the top
+//                              (arquibancada-natal.js)
 //   confete()                  confetti without a goal (a Christmas sub)
 //   altura(px), ocupada(), onde(login) → { x, y } (the top of their head), fotos(login), capacidade, medidas
+import { criarEnfeites } from "./arquibancada-natal.js"
 import { acordar, bytes, FOTO, fonte, soltar } from "./fas3d.js"
 import { torcedorDe } from "./torcedor3d/antigo.js"
 import { vestir } from "./torcedor3d/vestir.js"
@@ -76,6 +80,8 @@ export function criarArquibancada(tela, opcoes = {}) {
   const TRILHO = opcoes.trilho ?? KLEIN
   const CAPACIDADE = opcoes.lugares ?? 4 * POR2
   const ESPALHAR = !!opcoes.espalhar
+  // One row: the step between fans while there's room (px).
+  const UMA = opcoes.umaFila ? (opcoes.umaFila === true ? 96 : opcoes.umaFila) : 0
   // From the centre: each row fills from its middle outwards (the first in the list at the front row's centre).
   const DO_CENTRO = !!opcoes.doCentro
   const CURTOS = !!opcoes.nomesCurtos
@@ -115,11 +121,13 @@ export function criarArquibancada(tela, opcoes = {}) {
       for (const f of todas.values()) f.corte = f.curto = null
     })
   const lookPara = (f) => vestir(f.base, { natal: comTouca })
+  const enfeites = criarEnfeites({ largura: W, dpr, menos })
 
   // --- The rows ------------------------------------------------------------------------------------------------
   // For whoever is in, and how big a fan shows (k px a unit; the talker's K). Every row the same size: the stand keeps
   // its steps however few have come, and a fan changing rows keeps its pictures.
   function fileiras(total) {
+    if (UMA) return umaFila(total)
     // Spread: as many rows of POR1 as it takes, up to the seats' (the live's two, the credits' three); otherwise rows of
     // POR1 up to two, then of POR2.
     const R = ESPALHAR ? entre(Math.ceil(total / POR1), 1, Math.ceil(CAPACIDADE / POR1)) : total <= POR1 ? 1 : total <= 2 * POR1 ? 2 : total <= 3 * POR2 ? 3 : 4
@@ -147,6 +155,24 @@ export function criarArquibancada(tela, opcoes = {}) {
       y0 -= faixa + banda
     }
     return { R, porFila, frente, passoX, faixas, banda, k, K, baixos, topo: y0 - (BANDEIRAS ? 14 : 4), px: k * dpr, foco: K * dpr }
+  }
+  // One row over the whole width: UMA px a fan while they fit, then closer (and, under 2.6 units a fan, smaller). Below
+  // ESCALONA px a seat a 6-letter name no longer fits, so the names take two heights on a taller riser (odd seats up,
+  // even down), each with two seats' room.
+  const ESCALONA = 84
+  function umaFila(total) {
+    const n = Math.max(1, total)
+    const frente = 26
+    const passoX = Math.min(UMA, (W - 48) / n)
+    const escalonado = CURTOS && n > 1 && passoX < ESCALONA
+    const faixas = [escalonado ? 44 : 24]
+    const banda = Math.min(134, altura - 4 - frente - faixas[0])
+    const cimaDoFundo = frente + faixas[0]
+    const k = Math.min((banda + 4) / 4.05, passoX / 2.6, (altura - cimaDoFundo) / 4.6)
+    const K = entre(1.7 * k, Math.max(30, 1.2 * k), Math.min(38, (altura - 8) / 4.7))
+    const baixos = [H - frente]
+    const topo = H - frente - faixas[0] - banda - 4
+    return { R: 1, porFila: n, frente, passoX, faixas, banda, k, K, baixos, topo, escalonado, px: k * dpr, foco: K * dpr }
   }
   function lugar(i, n) {
     const { R, porFila, passoX, faixas, baixos, k } = arranjo
@@ -548,7 +574,9 @@ export function criarArquibancada(tela, opcoes = {}) {
     g.font = NOME
     g.textAlign = "left"
     g.textBaseline = "middle"
-    const max = passoX - 8
+    // Two heights (one row, tight): each name has two seats' room, every other one a line lower.
+    const duas = !!arranjo.escalonado
+    const max = duas ? 2 * passoX - 14 : passoX - 8
     const n = lugares.every(([p]) => curto(p, 8, max).w <= max) ? 8 : 6
     medidas.letras[f] = n
     if (f) {
@@ -558,11 +586,11 @@ export function criarArquibancada(tela, opcoes = {}) {
     }
     const qs = lugares.map(([p, x]) => {
       const c = curto(p, n, max)
-      return { f: p, s: c.s, w: c.w, cx: entre(x, L + 8 + c.w / 2, D - 8 - c.w / 2) }
+      return { f: p, s: c.s, w: c.w, cx: entre(x, L + 8 + c.w / 2, D - 8 - c.w / 2), y: duas ? y + (Math.round((p.alvo?.x ?? x) / passoX) % 2 ? -10 : 10) : y }
     })
     const aceso = (q) => q.f.mov && agora < q.f.mov.ate
-    for (const q of qs) if (!aceso(q)) nome(q, y, !!f, false)
-    for (const q of qs) if (aceso(q)) nome(q, y, false, true)
+    for (const q of qs) if (!aceso(q)) nome(q, q.y, !!f, false)
+    for (const q of qs) if (aceso(q)) nome(q, q.y, false, true)
   }
 
   const fotosDe = (f) => f.assento?.fotos ?? null
@@ -600,6 +628,9 @@ export function criarArquibancada(tela, opcoes = {}) {
       bandeirao(W - 26, topo, -1, agora)
     }
 
+    // December: a string of lights along the stand's top edge, behind everyone.
+    if (comTouca) enfeites.fundo(g, 18, W - 18, topo, agora, evento)
+
     // Whoever is at the rail: 0 → 1 as they come forward, back to 0 as they return (no travel with reduced motion).
     const fala = !foco ? 0 : menos ? Number(agora < foco.ate) : Math.min(suave(0, 320, agora - foco.em), suave(0, 360, foco.ate - agora))
     if (foco) foco.de = null
@@ -619,8 +650,14 @@ export function criarArquibancada(tela, opcoes = {}) {
       poligono([[L + 14, costas], [D - 14, costas], [D, costas + 14], [D, cima], [L, cima], [L, costas + 14]], r % 2 ? "#001c63" : "#002472")
       const desloca = R > 1 ? (r % 2 ? passoX / 4 : -passoX / 4) : 0
       const meio = W / 2 + desloca
-      for (let c = 0; c < arranjo.porFila; c++) {
-        const x = meio + (c - (arranjo.porFila - 1) / 2) * passoX
+      // One row: empty seats out to the ends too, in step with the fans' (as many on each side).
+      let assentos = arranjo.porFila
+      if (UMA) {
+        assentos = Math.max(assentos, Math.floor((D - L - 8) / passoX))
+        if ((assentos - arranjo.porFila) % 2) assentos--
+      }
+      for (let c = 0; c < assentos; c++) {
+        const x = meio + (c - (assentos - 1) / 2) * passoX
         const w = Math.min(passoX * 0.8, 78)
         const h = passo * 0.32
         cortado(x - w / 2, cima - h, w, h, 6, (c + r) % 4 === 0 ? CLARO : KLEIN)
@@ -711,6 +748,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     g.fillStyle = PAPEL
     g.fillRect(frente, y, W - 2 * frente, 2)
     for (let x = 56; x < W - 20; x += 94) g.fillRect(x, y, 3, frente)
+    if (comTouca) enfeites.frente(g, y, agora, evento)
     const palavra = evento?.placa && agora - evento.em < evento.ms ? evento.placa : sentados.length ? MARCA : CONVITE
     g.font = FORTE
     const larg = Math.max(320, Math.ceil(g.measureText(palavra).width) + 40)

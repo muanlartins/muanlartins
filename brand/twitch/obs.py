@@ -186,11 +186,11 @@ various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Diversos' without the keyboard. It had its own scene, "Celeste + chat · Diversos", until 2026-11-24; now it's
 # Celeste in Jogo (below), on Diversos' capture.
 celeste_overlay = browser("Overlay · Celeste + chat", "palco.html?jogo=celeste")
-# Where the game scenes put the game, the stand (its page draws it from 596 to 1556: moved 348 px right, it's 944 to
-# 1904, in palco.html's band beside the game's plate and numbers) and the camera, as tall as the old 480×270, so Luan
-# is as big, cropped at the sides.
+# Where the game scenes put the game, the stand (its page draws it in palco.html's whole band under the game, 336 to
+# 1904, since 2026-12-01; moved 348 px right until then, beside the game's plate and numbers) and the camera, as tall
+# as the old 480×270, so Luan is as big, cropped at the sides.
 GAME_AT = {"pos": (320, 0), "bounds": (1600, 900), "scale_filter": "area"}
-STAND_AT = {"pos": (348, 0)}
+STAND_AT = {"pos": (0, 0)}
 in_frame = {"pos": (16, 774), "bounds": (288, 270)}
 # Live Pix: the band and the goal, over everything; its sound is the Pix voices, like the crowd's. One source in
 # every scene that has the game or the talk, so an alert never plays twice: in Conversa (where a Pix "entre partidas"
@@ -225,7 +225,7 @@ alerts = ALERTS and source("browser_source", "Alertas", {"url": ALERTS, "width":
 # the Pix band on its lower third.
 alerts_in_frame = [(alerts, {"pos": (570, 130), "bounds": ALERTS_SIZE})] if alerts else []
 alerts_in_talk = [(alerts, {"pos": (64, 70), "bounds": (1024, 186)})] if alerts else []
-# In Terapia, centred at the bottom (over the step's word while one plays), like its Pix band.
+# In Respiração, centred at the bottom (over the step's word while one plays), like its Pix band.
 alerts_in_calm = [(alerts, {"pos": (410, 830), "bounds": ALERTS_SIZE})] if alerts else []
 PIX_IN_CALM = {"pos": (410, 740), "crop": PIX_BAND}
 
@@ -238,20 +238,31 @@ apps = [source("wasapi_process_output_capture", name, {"window": window, "priori
 # YouTube VOD. Spotify's window is titled after the song, so it's matched by executable.
 apps.append(source("wasapi_process_output_capture", "Spotify", {"window": "Spotify:Chrome_WidgetWin_1:Spotify.exe",
                                                                 "priority": 2}, mixers=TRACK_LIVE))
+# The narrator's mic (2026-12-01, Luan: "um filtro no áudio pra ficar estourado igual microfone de narrador", only to
+# play with the mic: no AI, no delay): OBS's own filters, off until the Filtros dock's narrator filter turns them on
+# with its "Voz de microfone" (filtros-painel.html, NARRADOR_VOZ, by these names). A stadium booth's mic: the lows
+# thinned and the top cut like a broadcast in AM, then squeezed hard and pushed up, so his voice comes out loud and
+# hot whether he whispers or shouts; the Limitador after them keeps it from clipping.
+NARRATOR_VOICE = [
+    source("basic_eq_filter", "Narrador · Rádio", {"low": -9.0, "mid": 4.0, "high": -12.0}, enabled=False),
+    source("compressor_filter", "Narrador · Estouro", {"ratio": 20.0, "threshold": -34.0, "attack_time": 1,
+                                                        "release_time": 40, "output_gain": 14.0}, enabled=False),
+]
 mic = source("wasapi_input_capture", "Microfone", {"device_id": MIC}, mixers=EVERYWHERE | TRACK_MIC, filters=[
     # Noise is already removed by NVIDIA Broadcast, which the microphone goes through.
     source("compressor_filter", "Compressor", {"ratio": 4.0, "threshold": -18.0, "attack_time": 6, "release_time": 60,
                                                "output_gain": 0.0}),
+    *NARRATOR_VOICE,
     source("limiter_filter", "Limitador", {"threshold": -1.0, "release_time": 60}),
 ])
 
 # --- Effects (the "Efeitos" dock, public/stream/efeitos.html) ---------------------------------------------------
 # Hotkeys are OBS's own, so they work with the game focused: the F-row, which Rocket League leaves free but for F1
-# (its console) and F10 (its stat graphs). F2 "Lance ruim", F3 "Terapia", F4 back to the scene before; the sounds
+# (its console) and F10 (its stat graphs). F2 "Lance ruim", F3 "Respiração" ("Terapia" until 2026-12-01), F4 back to the scene before; the sounds
 # palmas, uuuh and tambor on F5, F6 and F7 (F8 was the VAR's until 2026-11-24). `--apply` refuses a key that OBS already
 # uses for something else. F2 and F4 are triggers, so the dock decides what they do; they were the scenes' own hotkeys
 # until 2026-11-08, which RETIRED unbinds.
-HOTKEYS = {"Terapia": "OBS_KEY_F3"}
+HOTKEYS = {"Respiração": "OBS_KEY_F3"}
 RETIRED = {("Lance ruim", "OBSBasic.SelectScene", "OBS_KEY_F2"), ("Jogo + chat", "OBSBasic.SelectScene", "OBS_KEY_F4")}
 # Sources taken out of a scene (and out of the collection, once no scene has them): the old end screen gave its place
 # to the credits on 2026-11-10; the VAR's media source to var.html's own player on 2026-11-12.
@@ -301,10 +312,11 @@ sounds = [player] + [trigger(f"Som · {label}", key) for label, key in (
 # bars over them; the dock shows it, zooms that camera to the whole screen while the filters make Luan Sigma, and hides
 # it. The bars play each time it comes on, and the dock has "Sons" play the sting.
 bad_play = browser("Efeito · Lance ruim", "lance.html", restart=True)
-# "Terapia": water, breathing and music made by the page (so on every track, and in Luan's headphones); it starts
-# over each time and stops off screen. Laid out around the middle since 2026-11-14 (a short's centre cut keeps it):
-# the camera under the page, seen through the breathing circle (centre 960, 500), its face on the circle's centre.
-calm = browser("Tela · Terapia", "terapia.html", restart=True)
+# "Respiração" ("Terapia" until 2026-12-01, RENAMED below): water, breathing and music made by the page (so on every
+# track, and in Luan's headphones); it starts over each time and stops off screen. Laid out around the middle since
+# 2026-11-14 (a short's centre cut keeps it): the camera under the page, seen through the breathing circle (centre
+# 960, 500), its face on the circle's centre.
+calm = browser("Tela · Respiração", "respiracao.html", restart=True)
 calm["settings"].update(reroute_audio=True, shutdown=True)
 calm.update(monitoring_type=MONITOR_AND_OUTPUT)
 # "Sorteio": the viewers' matches (sorteio.html, 2026-11-28; infra/sigma/pareamento.mjs): the list of whoever typed
@@ -318,6 +330,26 @@ draw.update(monitoring_type=MONITOR_AND_OUTPUT)
 in_draw = {"pos": (64, 64), "bounds": (640, 360)}
 alerts_in_draw = [(alerts, {"pos": (64, 64), "bounds": (640, 116)})] if alerts else []
 pix_in_draw = (pix, {"pos": (64, 244), "crop": PIX_BAND, "bounds": (640, 181)})
+# "Campeonato": Luan narrating a viewers' match as a spectator (campeonato.html, 2026-12-01; Luan: the tournaments'
+# layouts, "sobrescreve a UI"). The game on the whole screen with its own HUD hidden (H, as a spectator), and a
+# tournament's drawn over it from what the Partidas dock passes on (the scorebug with the teams' fans, each player's
+# boost, whom the camera follows, the goals, the end); his camera and its filters (the Narrador filter) at the bottom
+# left, which the page frames at 480×270. The alerts and the Pix band come under the scorebug, over the game, as they
+# do in the game scene.
+championship = browser("Overlay · Campeonato", "campeonato.html")
+in_championship = {"pos": (40, 770), "bounds": (480, 270)}
+GAME_FULL = {"pos": (0, 0), "bounds": (1920, 1080), "scale_filter": "area"}
+alerts_in_championship = [(alerts, {"pos": (410, 190), "bounds": ALERTS_SIZE})] if alerts else []
+pix_in_championship = (pix, {"pos": (410, 170), "crop": PIX_BAND})
+# "Terapia" (consultorio.html, 2026-12-01; Luan: "comigo em um set de terapia, como se eu fosse o terapeuta", the stand
+# on the couch listening, "como a cena da conversa, mas mais focada em papos mais profundos"): a therapist's office in
+# 3D, the chat's fans on the couch and the one who talks the most on the divan; the camera in the hole at the top left,
+# 960×540, where the camera filters' Terapeuta (Freud) makes him the doctor. Alerts and the Pix band on the camera
+# as in Conversa, shrunk to its width.
+therapy = browser("Tela · Terapia", "consultorio.html")
+in_therapy = {"pos": (48, 64), "bounds": (960, 540)}
+alerts_in_therapy = [(alerts, {"pos": (48, 70), "bounds": (960, 175)})] if alerts else []
+pix_in_therapy = (pix, {"pos": (48, 330), "crop": PIX_BAND, "bounds": (960, 271)})
 # The ball duel (duelo.html, 2026-11-15) and the marble race (corrida.html, 2026-11-17), Lucca's ideas: since
 # 2026-11-20 (Luan: the game scenes were getting crowded) both play in Conversa, taking turns in one box under the
 # camera, inside its overlay (conversa.html holds each in an iframe); until then the duel had a source of its own in the
@@ -349,7 +381,8 @@ in_end = {"pos": (64, 64), "bounds": (1280, 720)}
 in_calm = {"pos": (336, 76), "bounds": (1248, 702)}
 # The filters over the camera, shrunk with OBS's Area filter (made for scaling down: the 3D's edges stay smooth).
 filters_at = {name: {**box, "scale_filter": "area"} for name, box in
-              {"game": in_frame, "talk": in_talk, "end": in_end, "calm": in_calm, "draw": in_draw}.items()}
+              {"game": in_frame, "talk": in_talk, "end": in_end, "calm": in_calm, "draw": in_draw,
+               "championship": in_championship, "therapy": in_therapy}.items()}
 # The game scenes: one of each for every game since 2026-11-24 (Luan: "organiza as cenas", the day Valorant was
 # archived). "Jogo" holds every game's capture and overlay, and the game on screen is whichever's items are on: the
 # Efeitos dock's "Jogo na cena" (JOGOS in efeitos.html) or their eyes in OBS, Rocket League's by default. "Lance ruim"
@@ -373,15 +406,20 @@ scenes = [
     scene("Conversa", (camera, in_talk), (filters, filters_at["talk"]), (chat_overlay, {}), *alerts_in_talk, pix_in_talk),
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw),
     jogo,
+    scene("Campeonato", (game, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
+          (championship, {}), *alerts_in_championship, pix_in_championship),
     bad_play_layer,
-    scene("Terapia", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
+    scene("Terapia", (camera, in_therapy), (filters, filters_at["therapy"]), (therapy, {}), *alerts_in_therapy,
+          pix_in_therapy),
+    scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM)),
     scene("Já volto", (back, {})),
     scene("Fim", (camera, in_end), (filters, filters_at["end"]), (end, {})),
 ]
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on.
-HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}}
+HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Respiração": {"Discord"},
+          "Campeonato": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
     if each is bad_play_layer:
@@ -416,7 +454,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, crowd, pix, starting, back, end, bad_play, calm] + apps + sounds
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, bad_play, therapy, calm] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
@@ -452,12 +490,21 @@ RETIRED_DOCKS = ["Ads"]
 
 # Fields of sources OBS already has that `--apply` brings up to date (the rest stays as Luan left it): the camera
 # filters' sound through OBS (2026-11-12) and their size (2026-11-13).
-SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]}}
+# Filters `--apply` adds to sources OBS already has (by name, in the place they have here: before the next filter of
+# ours that's there), as they are here, off when they're off: the narrator's mic (2026-12-01).
+NEW_FILTERS = {("Microfone", f["name"]) for f in NARRATOR_VOICE}
+SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]},
+        "Tela · Respiração": {"settings": ["url"]}}
+# Names `--apply` changes in OBS, everywhere they're used (the scene list, its items, its hotkey and transition
+# override go with it): on 2026-12-01 the breathing scene became "Respiração" and its name went to the therapist's
+# scene, which `merge` then adds. Only while the old "Terapia" is still the breathing one (it holds "Tela · Terapia"
+# showing terapia.html) and the new name is free.
+RENAMED = {"Terapia": "Respiração", "Tela · Terapia": "Tela · Respiração"}
 # Scene items OBS already has whose place `--apply` brings up to date: by name in every scene, or (scene, name) in
 # one. The camera filters over each scene's camera (2026-11-13; full screen before); Terapia laid out around the
 # middle (2026-11-14); Conversa's smaller camera with the minigames under it (2026-11-20); the game scenes framed
 # (2026-11-23): the game, the camera, the stand, Pix and the alerts.
-PLACED = {"Filtros", ("Terapia", "Câmera"), ("Terapia", "Pix"), ("Terapia", "Alertas"), ("Conversa", "Câmera"),
+PLACED = {"Filtros", ("Respiração", "Câmera"), ("Respiração", "Pix"), ("Respiração", "Alertas"), ("Conversa", "Câmera"),
           ("Conversa", "Pix"), ("Conversa", "Alertas")} | {
     ("Jogo", item_name) for item_name in (game["name"], various["name"], "Câmera", crowd["name"], "Pix", "Alertas")} | {
     ("Lance ruim", "Câmera")}
@@ -475,9 +522,28 @@ def same(a, b):
     return a == b
 
 
+def rename(live):
+    """RENAMED, once: every string in the collection equal to an old name becomes the new one."""
+    tela = next((s for s in live["sources"] if s["name"] == "Tela · Terapia"), None)
+    if not tela or not tela["settings"].get("url", "").split("#")[0].split("?")[0].endswith("/terapia.html"):
+        return []
+    names = {s["name"] for s in live["sources"]}
+    pairs = {old: new for old, new in RENAMED.items() if old in names and new not in names}
+
+    def walk(x):
+        if isinstance(x, dict):
+            return {k: walk(v) for k, v in x.items()}
+        if isinstance(x, list):
+            return [walk(v) for v in x]
+        return pairs.get(x, x) if isinstance(x, str) else x
+
+    live.update(walk(live))
+    return [f"{old} renomeada para {new}" for old, new in pairs.items()]
+
+
 def merge(live, new):
     """Adds to `live` what `new` has and it lacks; returns what was added, to print."""
-    added = []
+    added = rename(live)
     by_name = {s["name"]: s for s in live["sources"]}
     ours = {s["name"]: s for s in new["sources"]}
     for name, what in SYNC.items():
@@ -530,6 +596,23 @@ def merge(live, new):
             live["sources"] = [s for s in live["sources"] if s["name"] != item_name]
             del by_name[item_name]
             added.append(f"fonte {item_name} removida")
+    # The microphone is one of the collection's own audio devices (AuxAudioDevice1), not in its sources.
+    def device_or_source(col, named, name):
+        return named.get(name) or next((v for k, v in col.items() if k.startswith(("AuxAudioDevice", "DesktopAudioDevice"))
+                                        and isinstance(v, dict) and v.get("name") == name), None)
+    for source_name, filter_name in sorted(NEW_FILTERS):
+        mine, want = device_or_source(live, by_name, source_name), device_or_source(new, ours, source_name)
+        if not mine or not want:
+            continue
+        have = mine.setdefault("filters", [])
+        if any(f["name"] == filter_name for f in have):
+            continue
+        wanted_list = want.get("filters") or []
+        i = next(k for k, f in enumerate(wanted_list) if f["name"] == filter_name)
+        after = next((f["name"] for f in wanted_list[i + 1:] if any(h["name"] == f["name"] for h in have)), None)
+        at = next((k for k, h in enumerate(have) if h["name"] == after), len(have))
+        have.insert(at, wanted_list[i])
+        added.append(f"{source_name}: filtro {filter_name}")
     for (source_name, filter_name), wanted in FILTER_SETTINGS.items():
         for f in (by_name.get(source_name) or {}).get("filters") or []:
             if f["name"] != filter_name:
@@ -719,6 +802,7 @@ def clashes(live):
 
 def apply(dry=False):
     live = json.loads(LIVE.read_text(encoding="utf-8"))
+    rename(live)  # a renamed scene keeps its own hotkey: not a clash with itself
     if taken := clashes(live):
         raise SystemExit("Atalhos que o OBS já usa:\n" + "\n".join(taken) + "\nTroque as teclas em obs.py e rode de novo.")
     if dry:

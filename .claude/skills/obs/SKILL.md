@@ -42,6 +42,22 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   encoding lag against 0.1–0.2% on the Source Record files, which have none); everything that records goes p4
   (`ENCODER_LEVE` in `obs.py`). No replay buffer runs since 2026-11-24 (the VAR's, OBS's own and Source Record's on
   "Gravar jogo", went with it).
+- **The narrator** (Filtros dock's "Narrador", 2026-12-01; `filtros/narrador/`): a broadcast headset in 3D on his
+  head, the stadium booth behind him (`privado/narrador/cabine.jpg`, the narrator short's picture: off the site), the
+  game's crowd murmuring and roaring on every goal, and his voice through a narrator's mic: two OBS filters on the
+  Microfone device, `Narrador · Rádio` (3-band EQ) and `Narrador · Estouro` (a hard compressor pushed up), between its
+  Compressor and Limitador, off by default (`obs.py`'s `NARRATOR_VOICE`, added by `--apply`). The dock turns them on
+  only while the narrator is the filter on with "Voz de microfone" (`SetSourceFilterEnabled`). OBS filters only: no
+  delay, no AI. If his voice is ever stuck sounding like a radio, those two filters are on: turn them off in OBS.
+- **Campeonato** (2026-12-01, `campeonato.html`; `obs.py`'s `championship`): the scene for when he narrates a viewers'
+  match as a spectator: Rocket League's capture on the whole screen, the overlay over it and the camera with its
+  filters at (40, 770), 480×270. He hides the game's spectator HUD with H. It reads the game only through the
+  Partidas dock (`muanlartins-campeonato`), which must be open; never add a client on the Stats API's ports for it.
+- **The therapist** (Filtros dock's "Terapeuta", 2026-12-01; `filtros/terapeuta/`), for the "Terapia" scene
+  (`consultorio.html`): Freud's round gold glasses in 3D, a grey beard and moustache grown in strands on his face's
+  points (so it opens with his mouth), and the consultório behind him (`consultorio.jpg`, drawn from code); the dock's
+  "Óculos", "Barba" and "Consultório" turn each off. `?oculos=` and `?barba=` fit them. Both the therapist's and the
+  narrator's backgrounds take the Klein wall's blue out of the body mask's edge (it showed as a halo round him).
 - Camera filters (`public/stream/filtros.html`): switched from the "Filtros" dock
   (`filtros-painel.html`, served from localhost:8126 too; `obs.py --apply` adds it with OBS closed), never by
   gestures (Luan, 2026-11-10). The dock (2026-11-12) has a dropdown with every filter by game (from the filters' folders, `filtros/index.js`, since
@@ -69,8 +85,8 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   stream only because "Filtros" has "Control audio via OBS" on (`reroute_audio`, monitored like Sons, so Luan hears
   them; set by hand in Live.json and Shorts.json on 2026-11-12 and kept by `obs.py`'s `SYNC`); without it the page
   plays them straight to Windows' speakers. One browser
-  source "Filtros", 1280×720 (the camera's size), just above Câmera in RL + chat, Valorant + chat, Conversa, Terapia
-  and Fim and placed over it in each like Câmera itself (`obs.py`'s `PLACED` keeps the place in step on `--apply`);
+  source "Filtros", 1280×720 (the camera's size), just above Câmera in RL + chat, Valorant + chat, Conversa, Terapia,
+  Respiração and Fim and placed over it in each like Câmera itself (`obs.py`'s `PLACED` keeps the place in step on `--apply`);
   the page is the camera's box, clear with no filter. Until 2026-11-13 it was full screen and the page moved its box
   on obs-browser's `obsSceneChanged`, which OBS fires only once a transition has ended: for ~0.2 s after the
   stinger the game scene showed the filter in Conversa's box. The Shorts collection's Filtros has
@@ -160,7 +176,9 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
 - **One game scene of each for every game** (Luan, 2026-11-24: "organiza as cenas", the day Valorant was archived):
   "Jogo" (with "Lance ruim" and "VAR" as scenes of their own that day; that evening Lance ruim became a layer inside
   Jogo and the VAR was retired), in the order Começando, Conversa, Jogo, Terapia, Já volto, Fim (and "Lance ruim", the
-  layer's nested scene, after them).
+  layer's nested scene, after them). On 2026-12-01 the breathing "Terapia" became "Respiração" (F3; `obs.py`'s
+  `RENAMED`, once, the scene and its "Tela ·" source with their hotkey and transition) and "Terapia" the therapist's
+  scene (`consultorio.html`, camera at (48, 64), 960×540).
   Jogo holds every game's capture and overlay; the game on screen is whichever's items are on: the Efeitos dock's
   "Jogo na cena" (Rocket League: "Rocket League" + "Overlay · Jogo + chat"; Celeste: "Captura · Diversos" + "Overlay ·
   Celeste + chat"; Outro jogo: "Captura · Diversos" + "Overlay · Diversos + chat"), or their eyes in OBS; the dock reads
@@ -195,7 +213,7 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   game): RL + chat, Valorant + chat, Diversos + chat and Celeste's then, "Jogo" since 2026-11-24. The capture 1600×900 at
   (320, 0) with OBS's Area filter, the camera and Filtros 288×270 at (16, 774), the
   overlay `palco.html?jogo=…` (the sources keep their names: "Overlay · Jogo + chat" is Rocket League's), the stand
-  moved to (348, 0), Pix at (0, 0) (`pix.html` puts its call in the column by the scene's name: a new game scene goes
+  at (0, 0) (its page draws it over palco's whole band under the game since 2026-12-01; moved to (348, 0) until then), Pix at (0, 0) (`pix.html` puts its call in the column by the scene's name: a new game scene goes
   in its `PALCO` list) and the alerts at (570, 130). `--apply` puts all of them in place (`PLACED`) and the overlays'
   URLs (`SOURCE_SETTINGS`); a scene laid out by hand goes back to this on the next `--apply`. Until that day the camera
   sat over the game at (44, 740), Valorant's at (44, 44) over the minimap, with `jogo.html` (the commented videos'
@@ -204,10 +222,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   Jogo with Câmera, Filtros and lance.html: the Efeitos dock sets its camera and filter where Jogo has them, shows it,
   zooms them to the whole screen while the filters make him Sigma, and hides it; `obs.py --apply` made it one
   (`layer`); until then a scene, per game and then with Jogo inside it, cut in and out) and
-  "Terapia" (on its stinger "Água"), and the sounds: the browser source "Sons" (`public/stream/tocador.html`) plays them when the dock hears a
+  "Respiração" ("Terapia" until 2026-12-01; on its stinger "Água"), and the sounds: the browser source "Sons" (`public/stream/tocador.html`) plays them when the dock hears a
   hotkey restart its trigger, a media source "Som · …" with `gatilho.webm`, no sound at all (media sources play once when OBS loads, so
   real sounds there went off all at once). Hotkeys are on the F-row (Rocket League binds F1 and F10): F2 Lance ruim,
-  F3 Terapia, F4 back to the scene before (from Terapia, the scene it came from; from Conversa or Já volto, the
+  F3 Respiração, F4 back to the scene before (from Respiração, the scene it came from; from Conversa or Já volto, the
   last scene before it; nothing in a game scene; never a fixed scene, Luan 2026-11-10), F5 palmas, F6 uuuh, F7 tambor.
   F2 and F4 are triggers too ("Gatilho · …", since 2026-11-08), so the dock decides; it reads the game from the
   scene names on screen, never a remembered one, and shows under its buttons where F4 would go. Lance ruim is only

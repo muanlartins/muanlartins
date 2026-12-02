@@ -35,7 +35,7 @@
       lyrics in time, Spotify-style: the line being sung and the next one,
       fainter (a ♪ between lines), from the API's `tempos` (when each line of
       `letraCantada` is sung, by Gemini); a song without them shows no lyrics.
-      All of it stays inside the band's crop in Conversa and Terapia
+      All of it stays inside the band's crop in Conversa and Respiração
       (PIX_BAND in brand/twitch/obs.py: x 410–1510, y 110–420). The dock's
       "Pular música" fades it out (or, before it starts, leaves only the
       announcement). A song that couldn't be made plays as a plain alert,
@@ -183,7 +183,7 @@
       }
 
       /* A song's lyrics in time, under the shrunk band (--topo, set when it starts): the line being sung, the next one
-         fainter. 1060 px at most, so it stays inside the band's crop in Conversa and Terapia (x 410–1510, y ≤ 420). */
+         fainter. 1060 px at most, so it stays inside the band's crop in Conversa and Respiração (x 410–1510, y ≤ 420). */
       .letra {
         position: absolute;
         top: var(--topo, 250px);
@@ -268,6 +268,47 @@
       }
       .coluna .meta .arvore {
         width: 88px;
+      }
+      /* A Christmas goal in the column (since 2026-12-01, Luan: the column was tight once the plate and numbers came up
+         into it): the tree small at the top right beside the title and the bar, the rest across the whole width, so
+         nothing wraps word by word. */
+      .coluna .meta.natal:not([hidden]) {
+        display: grid;
+        grid-template-columns: 1fr 64px;
+        gap: 0 10px;
+        align-items: start;
+        padding: 10px 12px 12px;
+      }
+      .coluna .meta.natal .info {
+        display: contents;
+      }
+      .coluna .meta.natal .arvore {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        width: 64px;
+      }
+      .coluna .meta.natal .titulo {
+        grid-column: 1;
+        grid-row: 1;
+        margin-top: 4px;
+      }
+      .coluna .meta.natal .barra {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: end;
+        margin: 8px 0 6px;
+      }
+      .coluna .meta.natal .quanto,
+      .coluna .meta.natal .prazo,
+      .coluna .meta.natal .sub {
+        grid-column: 1 / -1;
+      }
+      .coluna .meta.natal .quanto {
+        flex-wrap: nowrap;
+        margin-top: 6px;
+      }
+      .coluna .meta.natal .sub {
+        margin-top: 6px;
       }
       .coluna .alerta,
       .coluna .letra {
