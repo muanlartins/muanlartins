@@ -9,6 +9,7 @@ Its inputs are the extractions, re-run after a patch (Valorant closed, Luan not 
   ~/.local/share/valorant-extract/sons.sh <agent>  their Wwise events: privado/valorant/<agent>/sons/wwiser/txtp/
   ~/.local/share/rl-extract/run.sh                      Rocket League's: privado/rocket-league/sons/<event>/NN.wav
 A game made with FMOD (Celeste) needs no extraction: its installed banks are read as they are (FMOD_GAMES).
+Nor do Rocket League's sounds taken from its installed banks by stream index (RL_BANKS, `rlbanco`: the crowd).
 
 A Valorant cue renders the game's own event (its .txtp, written by wwiser from the event's bank) with vgmstream, so
 its layers play together at the game's volumes; a random container gives one file per pick (up to MAX_ALTS), which
@@ -56,6 +57,17 @@ def RL(event, gain=0.0, delay=0.0):
     return {"kind": "rl", "event": event, "gain": gain, "delay": delay}
 
 
+# Rocket League's own banks, read where the game is installed (read-only): for sounds whose events have no known name,
+# taken by their stream's index in the bank (the crowd's, for the narrator's booth). A patch can renumber them.
+RL_BANKS = Path("/mnt/c/Program Files/Epic Games/rocketleague/TAGame/CookedPCConsole")
+
+
+def RB(bank, streams, gain=0.0, delay=0.0):
+    """Streams of a Rocket League bank by index (more than one: random picks)."""
+    return {"kind": "rlbanco", "bank": RL_BANKS / f"{bank}.bnk", "streams": [streams] if isinstance(streams, int) else streams,
+            "gain": gain, "delay": delay}
+
+
 # The FMOD games' banks, read where the game is installed (read-only; nothing is copied but the cues).
 FMOD_GAMES = {"celeste": Path("/mnt/c/Program Files (x86)/Steam/steamapps/common/Celeste/Content/FMOD/Desktop")}
 
@@ -69,8 +81,10 @@ def F(name, bank="sfx", game="celeste", gain=0.0, delay=0.0):
 # together, each from `delay` seconds and `gain` dB (a Valorant event by its .txtp's name up to the variant, where
 # {FP} is the caster's version and {TP} the others', with the agent's extraction it comes from, `agente`; a looped
 # sound as it is, `wav`, under that agent's sons/wav/; a Rocket League event, `rl`; a stream of an FMOD game's bank by
-# its name, `fmod`, with its `banco`, "sfx" by default, and `jogo`, "celeste"), `cut` (seconds kept, faded out over the
-# last `fade`), `loop` (made to loop in the page).
+# its name, `fmod`, with its `banco`, "sfx" by default, and `jogo`, "celeste"; a stream of one of Rocket League's
+# banks by its index, `rlbanco` with `stream`, one index or a list of picks), `cut` (seconds kept, faded out over the
+# last `fade`), `loop` (made to loop in the page), `emenda` (seconds of a loop's end crossfaded into its start, for a
+# sound that wasn't made to loop: no seam where it starts again).
 def load_cues():
     cues = {}
     for path in sorted((ROOT / "public/stream/filtros").glob("*/sons.json")):
@@ -82,6 +96,8 @@ def load_cues():
                     parts.append(V(p["agente"], p["evento"].replace("{FP}", FP).replace("{TP}", TP), gain, delay))
                 elif "wav" in p:
                     parts.append(W(p["agente"], p["wav"], gain, delay))
+                elif "rlbanco" in p:
+                    parts.append(RB(p["rlbanco"], p["stream"], gain, delay))
                 elif "fmod" in p:
                     parts.append(F(p["fmod"], p.get("banco", "sfx"), p.get("jogo", "celeste"), gain, delay))
                 else:
@@ -141,6 +157,8 @@ def alternatives(part):
         return len(sorted((PRIVADO / "rocket-league/sons" / part["event"]).glob("*.wav")))
     if part["kind"] == "fmod":
         return len(fmod_streams(part)[1])
+    if part["kind"] == "rlbanco":
+        return len(part["streams"])
     return 1
 
 
@@ -164,6 +182,8 @@ def render(part, k, work):
         bank, streams = fmod_streams(part)
         # -i: once through (a stream with loop points would play twice and fade).
         run(["vgmstream-cli", "-i", "-s", str(streams[k % len(streams)]), "-o", str(out), str(bank)])
+    elif part["kind"] == "rlbanco":
+        run(["vgmstream-cli", "-i", "-s", str(part["streams"][k % len(part["streams"])]), "-o", str(out), str(part["bank"])])
     else:
         shutil.copy(part["path"], out)
     return out
@@ -176,6 +196,17 @@ def loudness(path):
     i = float(re.search(r"I:\s+(-?[\d.]+|-inf) LUFS", summary).group(1).replace("-inf", "-99"))
     peak = re.search(r"Peak:\s+(-?[\d.]+|-inf) dBFS", summary)
     return i, float(peak.group(1).replace("-inf", "-99")) if peak else 0.0
+
+
+def seamless(path, e, work):
+    """A loop without a seam: its last `e` seconds crossfaded into its first, then the rest, so where it ends it
+    carries on into where it starts."""
+    dur = float(run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)]).stdout)
+    out = path.with_name(path.stem + "-emenda.wav")
+    graph = (f"[0:a]asplit=3[a][b][c];[a]atrim={dur - e}:{dur},asetpts=PTS-STARTPTS[t];[b]atrim=0:{e},asetpts=PTS-STARTPTS[h];"
+             f"[t][h]acrossfade=d={e}:c1=qsin:c2=qsin[x];[c]atrim={e}:{dur - e},asetpts=PTS-STARTPTS[m];[x][m]concat=n=2:v=0:a=1[o]")
+    run(["ffmpeg", "-y", "-hide_banner", "-i", str(path), "-filter_complex", graph, "-map", "[o]", str(out)])
+    return out
 
 
 def build(name, cue, work):
@@ -201,6 +232,8 @@ def build(name, cue, work):
         elif not cue.get("loop"):
             af += ["silenceremove=stop_periods=-1:stop_duration=0.3:stop_threshold=-70dB"]
         run(["ffmpeg", "-y", "-hide_banner", "-i", str(mixed), "-af", ",".join(af or ["anull"]), str(shaped)])
+        if cue.get("emenda"):
+            shaped = seamless(shaped, cue["emenda"], work)
         lufs, peak = loudness(shaped)
         target = TARGET_LOOP if cue.get("loop") else TARGET
         gain = target - lufs if lufs > -70 else -6 - peak

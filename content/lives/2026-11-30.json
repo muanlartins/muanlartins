@@ -1,0 +1,45 @@
+{
+  "date": "2026-11-30",
+  "game": "rocket-league",
+  "video": "zzjIZX3rGDg",
+  "length": "5:05:32",
+  "summary": {
+    "pt": "5 horas de privadas com a torcida, sem ranqueada. Estreia do sorteio do !jogar, eu de narrador com SSL aposentado e Grand Champions na sala, X1s, o Horácio jurando que é bronze, e a Evelyn ganhando do Duolingo no X1 valendo sub.",
+    "en": "5 hours of private matches with the viewers, no ranked. The !jogar draw's debut, me as caster with a retired SSL and Grand Champions in the lobby, 1v1s, Horácio swearing he's a bronze, and Evelyn beating Duolingo in a 1v1 for a sub."
+  },
+  "youtube": {
+    "thumb": {
+      "quadro": "8b",
+      "segundo": 14780.75,
+      "texto": "ISSO AQUI|É CINEMA",
+      "emblema": false
+    },
+    "title": "Isso aqui é cinema! Privadas com Viewers | Rocket League ao vivo",
+    "publish_at": "2026-12-08T19:00:00-03:00"
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo: o speed flip no treino", "en": "Start: the speed flip in training" } },
+    { "at": "3:58", "title": { "pt": "O primeiro sorteio do !jogar", "en": "The first !jogar draw" } },
+    { "at": "12:32", "title": { "pt": "Privadas com a torcida", "en": "Private matches with the viewers" } },
+    { "at": "37:36", "title": { "pt": "O Luffy chega e eu viro narrador", "en": "Luffy arrives and I turn caster" } },
+    { "at": "55:43", "title": { "pt": "3v3 das estrelas, narrado", "en": "An all-star 3v3, with commentary" } },
+    { "at": "1:07:03", "title": { "pt": "Casual no Discord", "en": "A casual on Discord" } },
+    { "at": "1:12:43", "title": { "pt": "O Sr. Su entra", "en": "Sr. Su joins" } },
+    { "at": "1:42:43", "title": { "pt": "Momento terapia", "en": "Therapy moment" } },
+    { "at": "1:47:20", "title": { "pt": "Privadas e papo de controle", "en": "Private matches and controller talk" } },
+    { "at": "1:54:50", "title": { "pt": "O Horácio, bronze de verdade?", "en": "Horácio, really a bronze?" } },
+    { "at": "2:02:03", "title": { "pt": "A Evelyn volta", "en": "Evelyn is back" } },
+    { "at": "2:11:29", "title": { "pt": "O segundo sorteio e o torneio que não saiu", "en": "The second draw and the tournament that didn't happen" } },
+    { "at": "2:18:41", "title": { "pt": "X1: Duolingo contra o Sr. Su", "en": "1v1: Duolingo vs Sr. Su" } },
+    { "at": "2:42:47", "title": { "pt": "X1: Sr. Su contra o Hearts", "en": "1v1: Sr. Su vs Hearts" } },
+    { "at": "2:52:23", "title": { "pt": "X1: eu contra o Duolingo", "en": "1v1: me vs Duolingo" } },
+    { "at": "2:59:12", "title": { "pt": "X1: Duolingo contra o Hearts", "en": "1v1: Duolingo vs Hearts" } },
+    { "at": "3:22:56", "title": { "pt": "3v3 clássica", "en": "Classic 3v3" } },
+    { "at": "3:28:27", "title": { "pt": "Momento terapia de novo", "en": "Therapy moment again" } },
+    { "at": "3:32:38", "title": { "pt": "Com a Evelyn", "en": "With Evelyn" } },
+    { "at": "4:13:35", "title": { "pt": "X1 valendo sub: Duolingo contra a Evelyn", "en": "1v1 for a sub: Duolingo vs Evelyn" } },
+    { "at": "4:51:20", "title": { "pt": "A saideira", "en": "One last match" } },
+    { "at": "4:58:41", "title": { "pt": "O sub do Duolingo", "en": "Duolingo's sub" } },
+    { "at": "5:00:42", "title": { "pt": "Fim", "en": "The end" } }
+  ]
+}

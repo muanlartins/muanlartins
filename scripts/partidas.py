@@ -5,6 +5,7 @@ post first three videos of about 20 minutes with three matches each, the intro a
     scripts/.venv/bin/python scripts/partidas.py scripts/roteiros/partidas/<date>-<nome>.json           # the plan
     scripts/.venv/bin/python scripts/partidas.py scripts/roteiros/partidas/<date>-<nome>.json --apply   # render it
     scripts/.venv/bin/python scripts/partidas.py scripts/roteiros/partidas/<date>-<nome>.json --legendas  # captions only
+    scripts/.venv/bin/python scripts/partidas.py scripts/roteiros/partidas/<date>-<nome>.json --registro  # YouTube record only
 
 The roteiro holds what takes judgment (which matches, their chapter names), picked by Claude from the transcript and
 the dock's events and approved by Luan; everything else is fixed here:
@@ -120,10 +121,13 @@ EPIC = ("Portions of the materials used are trademarks and/or copyrighted works 
         "by Epic. This material is not official and is not endorsed by Epic.")
 
 
-def tags(mode: str) -> list[str]:
-    """The video's tags, by the mode of its first match (11-25 had 2v2 and 1v1 videos)."""
-    return ["rocket league", f"rocket league {mode}", "rocket league ranked", "rocket league ranqueada",
-            "rocket league pt-br", "rocket league brasil", "rocket league gameplay", f"{mode} ranqueado", "muanlartins"]
+def tags(mode: str, kind: str = "") -> list[str]:
+    """The video's tags, by the mode of its first match (11-25 had 2v2 and 1v1 videos); `kind` is the roteiro's
+    "modo" past the mode ("privada", "casual") on a day of no ranked (11-30), which the tags then say instead."""
+    queue = ["rocket league ranked", "rocket league ranqueada", f"{mode} ranqueado"] if not kind else \
+        [f"rocket league {kind}", f"rocket league {mode} {kind}"]
+    return ["rocket league", f"rocket league {mode}", *queue[:2], "rocket league pt-br", "rocket league brasil",
+            "rocket league gameplay", *queue[2:], "muanlartins"]
 
 
 def seconds(text: str) -> float:
@@ -452,14 +456,16 @@ def youtube_record(roteiro, marks, path):
     """A first YouTube record for youtube.py video (the id comes after Luan uploads it)."""
     date = roteiro["data"]
     day = f"{date[8:10]}/{date[5:7]}"
-    mode = session(date)[0]["matches"][roteiro["partidas"][0] - 1].get("mode", "3v3")
+    # a day without the dock's session (11-30: private matches only) says its mode in "modo" ("1v1 privada")
+    named = re.match(r"\dv\d", roteiro.get("modo", ""))
+    mode = named.group() if named else session(date)[0]["matches"][roteiro["partidas"][0] - 1].get("mode", "3v3")
     lines = [roteiro.get("descricao", ""), "",
              f"Corte da live de {day}, com as partidas inteiras. Todas as lives: https://muanlartins.com.br/canal/lives",
              "Minhas ranqueadas: https://muanlartins.com.br/conteudo/rocket-league/ranked",
              "Ao vivo na Twitch: https://www.twitch.tv/muanlartins", "A comunidade no Discord: https://discord.gg/q5qxT7Pw2E",
              "", *[f"{clock(t)} {name}" for t, name in marks],
              "", EPIC, "", f"#RocketLeague #RocketLeagueBrasil #{mode}"]
-    record = {"id": "", "title": title(roteiro), "description": "\n".join(lines).strip(), "tags": tags(mode),
+    record = {"id": "", "title": title(roteiro), "description": "\n".join(lines).strip(), "tags": tags(mode, roteiro.get("modo", "").removeprefix(named.group() if named else "").strip()),
               "thumbnail": f"brand/youtube/thumbnails/{date}-{roteiro['nome']}.jpg", "playlist": PLAYLIST,
               "captions": f"Lives/{date}/Cortes/{date} {roteiro['nome']}.srt",
               **({"publish_at": roteiro["publicar"]} if roteiro.get("publicar") else {})}
@@ -471,6 +477,8 @@ def main():
     parser.add_argument("what", help="a date (YYYY-MM-DD: its matches) or a roteiro (.json)")
     parser.add_argument("--apply", action="store_true", help="render the video (and write its captions)")
     parser.add_argument("--legendas", action="store_true", help="only write the captions of a video already made")
+    parser.add_argument("--registro", action="store_true",
+                        help="only write the YouTube record of a video already made (when --apply stopped before it)")
     args = parser.parse_args()
     if args.apply:
         fora_do_ar()
@@ -510,6 +518,13 @@ def main():
         subtitles.write_text(srt(lines), encoding="utf-8")
         print(f"\nlegendas: {out.parent.relative_to(VIDEOS)}/{subtitles.name} ({len(lines)} falas)")
         return
+    record = ROOT / "content" / "videos" / f"{roteiro['data']}-{roteiro['nome']}.json"
+    if args.registro:
+        if record.exists():
+            sys.exit(f"{record.relative_to(ROOT)} já existe: não escrevo por cima.")
+        youtube_record(roteiro, marks, record)
+        print(f"\nregistro do YouTube: {record.relative_to(ROOT)} (id vazio até ele subir)")
+        return
     if not args.apply:
         print(f"\n→ {out.parent.relative_to(VIDEOS)}/{out.name} (nada foi feito: rode com --apply)")
         return
@@ -517,7 +532,6 @@ def main():
     print(f"feito: {out.parent.relative_to(VIDEOS)}/{out.name} ({duration(out) / 60:.1f} min)")
     subtitles.write_text(srt(captions(roteiro, parts)), encoding="utf-8")
     print(f"legendas: {out.parent.relative_to(VIDEOS)}/{subtitles.name}")
-    record = ROOT / "content" / "videos" / f"{roteiro['data']}-{roteiro['nome']}.json"
     if not record.exists():
         youtube_record(roteiro, marks, record)
         print(f"registro do YouTube: {record.relative_to(ROOT)} (id vazio até ele subir)")

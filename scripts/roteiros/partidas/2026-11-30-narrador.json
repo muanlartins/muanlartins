@@ -1,0 +1,42 @@
+{
+  "data": "2026-11-30",
+  "nome": "narrador",
+  "partidas": [
+    5,
+    7,
+    9,
+    10
+  ],
+  "trechos": {
+    "5": [
+      "0:37:51.4",
+      "0:45:39.3",
+      "3-6"
+    ],
+    "7": [
+      "0:56:18.7",
+      "1:05:11.6",
+      "2-8"
+    ],
+    "9": [
+      "1:13:00.6",
+      "1:20:26.7",
+      "2-3 na prorrogação"
+    ],
+    "10": [
+      "1:21:24.6",
+      "1:28:44.6",
+      "4-3"
+    ]
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "5": "O golaço do Luffy",
+    "7": "3v3 das estrelas e a pausa técnica",
+    "9": "Chega um GC2",
+    "10": "A revanche"
+  },
+  "titulo": "Virei narrador da minha própria live",
+  "descricao": "Com a sala cheia de Champions e Grand Champions, saí do jogo e virei narrador: golaço, pausa técnica e revanche.",
+  "publicar": "2026-12-07T12:00:00-03:00"
+}

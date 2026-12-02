@@ -12,8 +12,8 @@
 //   events the bot made are touched, and only those still to come.
 // - The live's ping: when the stream opens, the Anúncios dock (abertura.js) says so (PUT /canal/discord/live) and the
 //   bot posts it in #lives, pinging "Avisos de live". Once per stream start ("#discord".live).
-// - The viewers' matches (infra/sigma/pareamento.mjs has the story): the server's /jogar, /sair, /time and /cor are the
-//   chat's !jogar, !sair, !time and !cor, on the same list. Discord sends each use to POST /discord/interacoes (the
+// - The viewers' matches (infra/sigma/pareamento.mjs has the story): the server's /jogar, /sair, /time, /cor and /rank are the
+//   chat's !jogar, !sair, !time, !cor and !rank, on the same list. Discord sends each use to POST /discord/interacoes (the
 //   app's Interactions Endpoint URL, signed with the app's public key, `chavePublica` in comum/discord.json); a linked
 //   member is their Twitch login, and the Σ API's chat routes answer (&de=discord). Whoever hasn't linked is told to.
 //   Each draw, once its roulette is over on the live, is a message in #rocket-league, mentioning the drawn who linked,
@@ -25,6 +25,7 @@ import { readFileSync } from "node:fs"
 import vm from "node:vm"
 import { roteiroEmLinhas, ocorrencias } from "./comum/agenda.mjs"
 import { API, RANKS, tierDe } from "./comum/discord.mjs"
+import { RANKS as RANKS_RL } from "./rank-rl.mjs"
 
 const contexto = { window: {} }
 vm.runInNewContext(readFileSync(new URL("./sigma.js", import.meta.url), "utf8"), contexto)
@@ -52,6 +53,12 @@ export const COMANDOS = [
     name: "cor",
     description: "Escolhe a cor do seu time, se você foi o primeiro sorteado dele",
     options: [{ type: 3, name: "cor", description: "A cor do time", required: true, choices: CORES.map((c) => ({ name: c, value: c })) }],
+  },
+  {
+    name: "rank",
+    description: "Diz o seu rank de 2v2, pro sorteio equilibrar os times",
+    // Rocket League's 23 (Bronze 1 … Lenda Supersônica, Sem rank): under Discord's 25 choices.
+    options: [{ type: 3, name: "rank", description: "O seu rank de 2v2", required: true, choices: RANKS_RL.map((r) => ({ name: r.nome, value: r.id })) }],
   },
 ]
 const CORACAO = { azul: "💙", laranja: "🧡", verde: "💚", roxo: "💜", amarelo: "💛", rosa: "🩷", vermelho: "❤️", ciano: "🩵" }
@@ -303,7 +310,7 @@ export function automacoes({ pedir, ids, banco, sigmas, chat = null, quem = quem
     if (i.guild_id !== G) return responder("Esse comando é do servidor do muanlartins.", true)
     const login = (await lerVinculos())[usuario.id]
     if (!login) return responder(`Pra entrar no sorteio pelo Discord, conecta o seu Discord no site: ${PERFIL}. Ou manda !jogar no chat da live.`, true)
-    const texto = i.data.options?.find((o) => o.name === "nome" || o.name === "cor")?.value ?? ""
+    const texto = i.data.options?.find((o) => o.name === "nome" || o.name === "cor" || o.name === "rank")?.value ?? ""
     try {
       return responder(await chat(nome, { login, nome: usuario.global_name || usuario.username || login, texto: String(texto) }), false)
     } catch (e) {

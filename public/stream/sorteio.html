@@ -11,14 +11,20 @@
       "Pareamento" dock (pareamento.html) change.
 
       - Nobody drawn yet: the call (!jogar), who's on the list as their ball (their fan's head made round, fas3d.js's
-        bola seen from the front, bolinha.js's disco) and what the list makes right now (the API's first format).
-      - A new draw: the roulette. Its teams' places open empty; a reel of everyone on the draw's list spins, slows and
-        stops on each drawn one in turn (ticks as the balls pass), who flies into their team's place. When the draw
-        has Luan in, his stop says so. A draw made more than 90 s before the page saw it isn't played, only shown;
-        the dock's "Mostrar a roleta de novo" plays it again (through the browser's storage, `pareamento:roleta`).
-      - Then the teams: one match is the two teams face to face as their 3D fans; a tournament is the bracket, the
-        winners lit as the dock marks them, and the champion over it. The ticks are made here (WebAudio), on the
-        stream and in Luan's headphones like the stand's narrator.
+        bola seen from the front, bolinha.js's disco) with their rank's emblem, what the list makes right now (the
+        API's first format, or under 3 that it's casual with Luan) and the legend of !rank (Luan, 2026-12-01: each one says their 2v2 rank so the draw can
+        balance the teams; rank/rank-rl.js has the ranks and what the chat may type).
+      - A new draw: the roulette. Its teams' places open empty; a reel of everyone still to be drawn, each as often as
+        the others (shuffled rounds of all of them, so it never shows one name over and over and stops on the odd one
+        out), spins, slows (sometimes creeping past into the next and sliding back) and stops on each drawn one in
+        turn, a place of each team in turn; they fly in an arc into their team's place, which lights in its colour.
+        When the draw has Luan in, his stop says so. A draw made more than 90 s before the page saw it isn't played,
+        only shown; the dock's "Mostrar a roleta de novo" plays it again (through the browser's storage,
+        `pareamento:roleta`).
+      - Then the teams: one match is the two teams face to face as their 3D fans, each one's rank under them and the
+        team's average by its name; a tournament is the bracket, the winners lit as the dock marks them, and the
+        champion over it. The sounds are made here (WebAudio), on the stream and in Luan's headphones like the stand's
+        narrator.
 
       ?sigma= the Σ API, ?api= the profile API (the fans' looks). To try it without the stream: `node
       infra/sigma/local/servidor.mjs` serves the Σ API's matches on http://localhost:8132 over a table in memory
@@ -142,6 +148,18 @@
         font-size: 40px;
         font-weight: 600;
       }
+      .bola .foto {
+        position: relative;
+      }
+      .insignia {
+        position: absolute;
+        right: -8px;
+        bottom: -6px;
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
+        filter: drop-shadow(0 2px 4px rgb(0 20 71 / 0.8));
+      }
       .bola span {
         max-width: 100%;
         overflow: hidden;
@@ -160,6 +178,47 @@
         font-size: 24px;
         color: rgb(244 245 247 / 0.7);
       }
+      /* The !rank legend: the tiers' emblems, their names and what to type. */
+      .legenda {
+        margin-top: auto;
+        padding: 18px 22px 20px;
+        background: rgb(0 20 71 / 0.62);
+        clip-path: var(--cut-24);
+      }
+      .legenda p {
+        margin: 0;
+        font-size: 26px;
+        font-weight: 500;
+      }
+      .tiers {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 8px;
+        margin-top: 14px;
+      }
+      .tier {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        text-align: center;
+      }
+      .tier img {
+        width: 72px;
+        height: 72px;
+        object-fit: contain;
+      }
+      .tier b {
+        font-size: 17px;
+        font-weight: 500;
+        white-space: nowrap;
+      }
+      .tier code {
+        font-family: inherit;
+        font-size: 19px;
+        font-weight: 700;
+        color: var(--klein-claro);
+      }
       .ninguem {
         margin-top: 40px;
         padding: 40px;
@@ -171,30 +230,61 @@
       /* The roulette. */
       .rolo {
         position: relative;
-        height: 196px;
-        margin-top: 28px;
+        height: 236px;
+        margin-top: 22px;
         overflow: hidden;
-        background: var(--navy);
+        background:
+          linear-gradient(90deg, var(--navy) 0%, transparent 18%, transparent 82%, var(--navy) 100%),
+          radial-gradient(ellipse 30% 90% at 50% 50%, rgb(0 47 167 / 0.9), var(--navy));
         clip-path: var(--cut-24);
       }
-      .rolo::before,
-      .rolo::after {
-        content: "";
+      /* The window the reel stops in, and its two marks. */
+      .janela {
         position: absolute;
         z-index: 2;
+        top: 12px;
+        bottom: 12px;
         left: 50%;
-        width: 0;
-        height: 0;
+        width: 168px;
         translate: -50% 0;
-        border: 18px solid transparent;
+        border: 3px solid var(--klein-claro);
+        box-shadow:
+          0 0 24px rgb(133 167 255 / 0.55),
+          inset 0 0 24px rgb(133 167 255 / 0.3);
+        pointer-events: none;
+        transition:
+          border-color 0.3s var(--ease),
+          box-shadow 0.3s var(--ease);
       }
-      .rolo::before {
-        top: 0;
+      .janela::before,
+      .janela::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        translate: -50% 0;
+        border: 16px solid transparent;
+      }
+      .janela::before {
+        top: -15px;
         border-top-color: var(--klein-claro);
       }
-      .rolo::after {
-        bottom: 0;
+      .janela::after {
+        bottom: -15px;
         border-bottom-color: var(--klein-claro);
+      }
+      .rolo.parou .janela {
+        border-color: var(--cor);
+        box-shadow:
+          0 0 48px var(--cor),
+          inset 0 0 36px var(--cor);
+      }
+      .flash {
+        position: absolute;
+        z-index: 3;
+        inset: 0;
+        background: radial-gradient(circle at 50% 50%, rgb(255 255 255 / 0.85), transparent 60%);
+        opacity: 0;
+        pointer-events: none;
       }
       .fita {
         position: absolute;
@@ -202,9 +292,10 @@
         left: 0;
         display: flex;
         height: 100%;
-        will-change: transform;
+        will-change: transform, filter;
       }
       .cartao {
+        position: relative;
         flex: none;
         width: 150px;
         height: 100%;
@@ -213,73 +304,121 @@
         align-items: center;
         justify-content: center;
         gap: 10px;
-        transition:
-          transform 0.4s var(--ease),
-          opacity 0.4s var(--ease);
+        will-change: transform, opacity;
+      }
+      .cartao .foto {
+        position: relative;
       }
       .cartao canvas,
       .cartao .sem {
-        width: 104px;
-        height: 104px;
+        width: 108px;
+        height: 108px;
       }
-      .cartao .sem {
+      .cartao .insignia {
+        width: 44px;
+        height: 44px;
+      }
+      .cartao .sem,
+      .lugar .sem,
+      .jogo .discos .sem {
         display: grid;
         place-items: center;
         border-radius: 50%;
         background: var(--klein);
-        font-size: 44px;
         font-weight: 600;
+      }
+      .cartao .sem {
+        font-size: 44px;
       }
       .cartao span {
         max-width: 140px;
         overflow: hidden;
-        font-size: 20px;
+        font-size: 21px;
         font-weight: 500;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .fita.parou .cartao {
-        opacity: 0.35;
-      }
-      .fita.parou .cartao.alvo {
-        opacity: 1;
-        transform: scale(1.18);
+      .rolo.parou .cartao:not(.alvo) {
+        opacity: 0.25 !important;
+        transition: opacity 0.4s var(--ease);
       }
       .anuncio {
-        height: 52px;
-        margin-top: 14px;
-        font-size: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        height: 64px;
+        margin-top: 12px;
+        font-size: 44px;
         font-weight: 700;
-        letter-spacing: 0.02em;
-        text-align: center;
-        text-transform: uppercase;
+        letter-spacing: 0.01em;
         opacity: 0;
-        transition: opacity 0.3s var(--ease);
+        transform: translateY(8px) scale(0.96);
+        transition:
+          opacity 0.3s var(--ease),
+          transform 0.3s var(--ease);
       }
       .anuncio.on {
         opacity: 1;
+        transform: none;
+      }
+      .anuncio .para {
+        padding: 2px 16px;
+        background: var(--cor, var(--klein));
+        clip-path: var(--cut-12);
+        font-size: 30px;
+        font-weight: 600;
+      }
+      .anuncio img {
+        width: 56px;
+        height: 56px;
+        object-fit: contain;
+      }
+      .progresso {
+        margin-left: auto;
+        color: rgb(244 245 247 / 0.7);
       }
 
       /* The teams' places, during the roulette. */
       .vagas {
         display: grid;
         gap: 16px;
-        margin-top: 18px;
+        margin-top: 14px;
         align-content: start;
       }
       .vaga-time {
+        position: relative;
         padding: 14px 16px 16px;
         background: rgb(0 20 71 / 0.62);
         border-left: 8px solid var(--cor);
         clip-path: var(--cut-12);
+        transition: background 0.5s var(--ease);
+      }
+      .vaga-time.chamado {
+        background: color-mix(in srgb, var(--cor) 30%, rgb(0 20 71 / 0.62));
       }
       .vaga-time h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
         margin: 0 0 10px;
         font-size: 24px;
         font-weight: 600;
-        overflow: hidden;
-        text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      .vaga-time h3 .media {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-left: auto;
+        font-size: 17px;
+        font-weight: 500;
+        color: rgb(244 245 247 / 0.75);
+      }
+      .vaga-time h3 .media img {
+        width: 34px;
+        height: 34px;
+        object-fit: contain;
       }
       .vaga-time .lugares {
         display: flex;
@@ -301,19 +440,23 @@
         border: 2px dashed rgb(133 167 255 / 0.5);
         border-radius: 50%;
       }
+      .lugar .foto {
+        position: relative;
+        flex: none;
+      }
       .lugar canvas,
       .lugar .sem {
-        flex: none;
         width: 52px;
         height: 52px;
       }
       .lugar .sem {
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--klein);
         font-size: 24px;
-        font-weight: 600;
+      }
+      .lugar .insignia {
+        right: -10px;
+        bottom: -8px;
+        width: 28px;
+        height: 28px;
       }
       .lugar span {
         overflow: hidden;
@@ -321,11 +464,55 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      .lugar.chegou .foto {
+        animation: pousar 0.5s var(--ease);
+      }
+      @keyframes pousar {
+        30% {
+          transform: scale(1.25);
+        }
+      }
       .voando {
         position: absolute;
         z-index: 10;
         pointer-events: none;
-        transition: transform 0.7s var(--ease);
+        filter: drop-shadow(0 0 18px var(--cor));
+      }
+      .onda {
+        position: absolute;
+        z-index: 9;
+        border: 4px solid var(--cor);
+        border-radius: 50%;
+        pointer-events: none;
+        animation: onda 0.6s var(--ease) forwards;
+      }
+      @keyframes onda {
+        from {
+          opacity: 1;
+          transform: scale(0.6);
+        }
+        to {
+          opacity: 0;
+          transform: scale(2.4);
+        }
+      }
+      .faisca {
+        position: absolute;
+        z-index: 9;
+        width: 10px;
+        height: 10px;
+        background: var(--cor);
+        pointer-events: none;
+      }
+      .selo {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 2px 14px;
+        border: 1.5px solid var(--ouro);
+        color: var(--ouro);
+        font-size: 22px;
+        font-weight: 600;
       }
 
       /* One match: the two teams face to face. */
@@ -392,6 +579,37 @@
         text-align: center;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      .fa .rank-fa {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        font-size: 16px;
+        color: rgb(244 245 247 / 0.75);
+      }
+      .fa .rank-fa img {
+        width: 30px;
+        height: 30px;
+        object-fit: contain;
+      }
+      .fa .rank-fa.sem-rank {
+        height: 30px;
+        opacity: 0.55;
+      }
+      .media-time {
+        display: flex;
+        flex: none;
+        align-items: center;
+        gap: 4px;
+        font-size: 18px;
+        font-weight: 500;
+        color: rgb(244 245 247 / 0.75);
+      }
+      .media-time img {
+        width: 40px;
+        height: 40px;
+        object-fit: contain;
       }
       .equipe .nome-time .nome {
         overflow: hidden;
@@ -507,12 +725,15 @@
         margin-right: -8px;
       }
       .jogo .discos .sem {
-        display: grid;
-        place-items: center;
-        border-radius: 50%;
-        background: var(--klein);
         font-size: 16px;
-        font-weight: 600;
+      }
+      .jogo .media-time {
+        margin-left: auto;
+        padding-left: 8px;
+      }
+      .jogo .media-time img {
+        width: 32px;
+        height: 32px;
       }
       .jogo .texto {
         min-width: 0;
@@ -562,10 +783,14 @@
           <p class="sub" id="l-conta"></p>
           <div class="bolas" id="l-bolas"></div>
           <p class="mais" id="l-mais"></p>
+          <div class="legenda">
+            <p>Manda o seu rank de 2v2 pros times saírem equilibrados: <span class="comando">!rank ouro 2</span></p>
+            <div class="tiers" id="tiers"></div>
+          </div>
         </div>
         <div class="vista" id="v-roleta">
-          <p class="eyebrow" id="r-formato">Sorteando</p>
-          <div class="rolo"><div class="fita" id="fita"></div></div>
+          <p class="eyebrow" style="display: flex"><span id="r-formato">Sorteando</span><span class="progresso" id="r-progresso"></span></p>
+          <div class="rolo" id="rolo"><div class="fita" id="fita"></div><div class="janela"></div><div class="flash" id="flash"></div></div>
           <p class="anuncio" id="anuncio"></p>
           <div class="vagas" id="vagas"></div>
         </div>
@@ -581,7 +806,7 @@
     <script src="bolinha.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe, retrato } from "./fas3d.js"
-
+      import { TIERS, emblema, rankDe, rankDoValor, valorDe } from "./rank/rank-rl.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const DONO = "muanlartins"
@@ -592,31 +817,56 @@
         e.append(...filhos)
         return e
       }
-
       const border = frame(document.querySelector(".hole"), { band: 16, fill: "#001447" })
       const attention = plate($("plate"), `muanlartins<span class="accent">.com.br</span>`)
       alternate(5, attention, border.glint)
       chat($("chat"))
 
+      // --- Ranks ----------------------------------------------------------------------------------------------------
+      // The legend: each tier's emblem (its top division), its name and what to type.
+      $("tiers").replaceChildren(
+        ...TIERS.map((t) =>
+          el("div", { className: "tier" }, el("img", { src: emblema(t.unico ? t.id : `${t.id}-3`), alt: "" }), el("b", { textContent: t.nome }), el("code", { textContent: t.atalho })),
+        ),
+      )
+      const insignia = (id) => (rankDe(id) && id !== "unranked" ? el("img", { className: "insignia", src: emblema(id), alt: rankDe(id).nome }) : null)
+      /** A team's average rank, over whoever has one, or null. */
+      function mediaDe(s, logins) {
+        const v = logins.map((l) => valorDe(s.ranks?.[l])).filter((x) => x !== null)
+        return v.length ? rankDoValor(v.reduce((a, b) => a + b, 0) / v.length) : null
+      }
+      const mediaEl = (rank, prefixo = "média") => el("span", { className: "media-time" }, el("img", { src: emblema(rank.id), alt: "" }), `${prefixo} ${rank.nome}`)
+
       // --- The fans: their looks from the profile API, their balls baked once ------------------------------------
+      // A ball waits for its look: baking one before the look came would keep the default fan for good.
       const aparencias = new Map()
-      const pedidos = new Set()
-      async function carregar(logins) {
-        const novos = [...new Set(logins)].filter((l) => !pedidos.has(l))
-        if (!novos.length) return
-        novos.forEach((l) => pedidos.add(l))
+      const pedidos = new Map() // login → the promise of their look
+      function carregar(logins) {
+        const unicos = [...new Set(logins)]
+        const novos = unicos.filter((l) => !pedidos.has(l))
         for (let i = 0; i < novos.length; i += 100) {
           const lote = novos.slice(i, i + 100)
-          const r = await fetch(`${API}/torcedores?logins=${lote.join(",")}`).then((x) => (x.ok ? x.json() : null)).catch(() => null)
-          for (const l of lote) aparencias.set(l, r?.[l] ?? null)
+          const p = fetch(`${API}/torcedores?logins=${lote.join(",")}`)
+            .then((x) => (x.ok ? x.json() : null))
+            .catch(() => null)
+            .then((r) => lote.forEach((l) => aparencias.set(l, r?.[l] ?? null)))
+          lote.forEach((l) => pedidos.set(l, p))
         }
+        return Promise.all(unicos.map((l) => pedidos.get(l)))
       }
       const look = (login) => lookDe(aparencias.get(login) ?? null, login)
       const discos = new Map()
       /** Someone's ball from the front, `px` across (a promise of a canvas, or null). */
       function disco(login, px) {
         const chave = `${login}@${px}`
-        if (!discos.has(chave)) discos.set(chave, bolaDe(look(login)).then((mapa) => (mapa ? Bolinha.disco(mapa, px) : null)).catch(() => null))
+        if (!discos.has(chave))
+          discos.set(
+            chave,
+            carregar([login])
+              .then(() => bolaDe(look(login)))
+              .then((mapa) => (mapa ? Bolinha.disco(mapa, px) : null))
+              .catch(() => null),
+          )
         return discos.get(chave)
       }
       /** A ball in `caixa`: their initial at once, the ball once it's baked (copied, so one bake serves every place). */
@@ -630,17 +880,26 @@
           sem.replaceWith(copia)
         })
       }
+      /** A ball with its rank's emblem on it, in a box of its own. */
+      function foto(login, nome, px, rank) {
+        const f = el("div", { className: "foto" })
+        bolaEm(f, login, nome, px)
+        const i = insignia(rank)
+        if (i) f.append(i)
+        return f
+      }
 
-      // --- Sound: a tick per ball passing, a chord when the reel stops ----------------------------------------------
+      // --- Sound: ticks as the balls pass, a chord on the stop, a whoosh and a thump for the flight -----------------
       let audio = null
-      function som(freq, ms, volume = 0.06, tipo = "triangle") {
+      function som(freq, ms, volume = 0.06, tipo = "triangle", ate = null) {
         try {
           audio ??= new AudioContext()
           const o = audio.createOscillator()
           const g = audio.createGain()
           o.type = tipo
-          o.frequency.value = freq
           const t = audio.currentTime
+          o.frequency.setValueAtTime(freq, t)
+          if (ate) o.frequency.exponentialRampToValueAtTime(ate, t + ms / 1000)
           g.gain.setValueAtTime(volume, t)
           g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000)
           o.connect(g).connect(audio.destination)
@@ -648,8 +907,32 @@
           o.stop(t + ms / 1000 + 0.02)
         } catch {}
       }
-      const tique = () => som(1250, 35, 0.05, "square")
-      const parou = () => [523, 659, 784].forEach((f, i) => setTimeout(() => som(f, 420, 0.07), i * 70))
+      function sopro(ms = 600) {
+        try {
+          audio ??= new AudioContext()
+          const n = Math.floor(audio.sampleRate * (ms / 1000))
+          const buf = audio.createBuffer(1, n, audio.sampleRate)
+          const d = buf.getChannelData(0)
+          for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((Math.PI * i) / n)
+          const src = audio.createBufferSource()
+          src.buffer = buf
+          const f = audio.createBiquadFilter()
+          f.type = "bandpass"
+          f.Q.value = 1.4
+          const t = audio.currentTime
+          f.frequency.setValueAtTime(500, t)
+          f.frequency.exponentialRampToValueAtTime(2600, t + ms / 1000)
+          const g = audio.createGain()
+          g.gain.value = 0.09
+          src.connect(f).connect(g).connect(audio.destination)
+          src.start(t)
+        } catch {}
+      }
+      // The ticks rise a little as the reel slows, so the ear hears it coming to a stop.
+      const tique = (lento) => som(1100 + 500 * lento, 30, 0.05, "square")
+      const parou = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => som(f, 480, 0.07), i * 60))
+      const pousou = () => (som(180, 260, 0.16, "sine", 60), som(880, 160, 0.04, "triangle"))
+      const fechou = () => [392, 523, 659, 784, 1047].forEach((f, i) => setTimeout(() => som(f, 700, 0.06), i * 90))
 
       // --- The views -----------------------------------------------------------------------------------------------
       let vistaAtual = null
@@ -664,15 +947,18 @@
       }
       const nomeDe = (s, l) => (l === DONO ? "Luan" : s.nomes[l] ?? l)
       const corDe = (e, id) => e.cores.find((c) => c.id === id)?.hex ?? "#85a7ff"
+      const nomeVaga = (s, t) => (s.formato.tam === 1 ? `Vaga ${t + 1}` : `Time ${t + 1}`)
 
-      // The list: the balls of whoever is on it, and what it makes now.
-      const MOSTRA = 28
+      // The list: the balls of whoever is on it, each with their rank, and what it makes now.
+      const MOSTRA = 21
       let listaVista = ""
       function lista(e) {
-        const chave = JSON.stringify(e.inscritos.map((i) => i.login))
+        const ranks = e.ranks ?? {}
         const f = e.formatos[0]
         const n = e.inscritos.length
-        $("l-conta").textContent = !n ? "" : `${n} na lista${f ? ` · do jeito que está: ${descreve(f)}${f.sobram ? `, sobram ${f.sobram}` : ""}` : ""}`
+        const minimo = e.minimo ?? 3
+        $("l-conta").textContent = !n ? "" : `${n} na lista · ${f ? `do jeito que está: ${descreve(f)}${f.sobram ? `, sobram ${f.sobram}` : ""}` : `com ${minimo} sai partida privada; até lá, casual com o Luan`}`
+        const chave = JSON.stringify(e.inscritos.map((i) => [i.login, ranks[i.login]]))
         if (chave === listaVista) return
         listaVista = chave
         carregar(e.inscritos.map((i) => i.login))
@@ -680,10 +966,12 @@
         const ja = new Map([...caixa.children].map((c) => [c.dataset.login, c]))
         caixa.replaceChildren(
           ...e.inscritos.slice(0, MOSTRA).map((i) => {
-            if (ja.has(i.login)) return ja.get(i.login)
-            const b = el("div", { className: "bola" }, el("span", { textContent: i.nome }))
+            const antes = ja.get(i.login)
+            if (antes && antes.dataset.rank === String(ranks[i.login] ?? "")) return antes
+            const b = el("div", { className: "bola" }, foto(i.login, i.nome, 96, ranks[i.login]), el("span", { textContent: i.nome }))
             b.dataset.login = i.login
-            bolaEm(b, i.login, i.nome, 96)
+            b.dataset.rank = ranks[i.login] ?? ""
+            if (antes) b.style.animation = "none"
             return b
           }),
         )
@@ -698,18 +986,18 @@
         caixa.style.gridTemplateColumns = `repeat(${s.times.length <= 2 ? 2 : 4}, 1fr)`
         caixa.replaceChildren(
           ...s.times.map((t, i) => {
-            const box = el("div", { className: "vaga-time" }, el("h3", { textContent: s.formato.tam === 1 ? `Vaga ${i + 1}` : `Time ${i + 1}` }))
+            const box = el("div", { className: "vaga-time" }, el("h3", {}, el("span", { textContent: nomeVaga(s, i) }), el("span", { className: "media" })))
             box.style.setProperty("--cor", corDe(e, t.cor))
             box.append(el("div", { className: "lugares" }, ...t.logins.map(() => el("div", { className: "lugar" }, el("div", { className: "oco" })))))
             return box
           }),
         )
       }
-      const lugarDe = (s, k) => {
-        const t = Math.floor(k / s.formato.tam)
-        return $("vagas").children[t]?.querySelectorAll(".lugar")[k % s.formato.tam]
+      /** Where `login` goes: their team's index and their place in it (the draw's teams say, not the order drawn). */
+      function lugarDe(s, login) {
+        const t = s.times.findIndex((x) => x.logins.includes(login))
+        return { t, lugar: $("vagas").children[t]?.querySelectorAll(".lugar")[s.times[t].logins.indexOf(login)] }
       }
-
       // Where an element is on the 1920×1080 stage (the stage is scaled to the source).
       function noPalco(elemento) {
         const palco = document.querySelector(".stage").getBoundingClientRect()
@@ -720,100 +1008,237 @@
 
       let giro = 0 // bumped to cancel a roulette in progress
       const CARTAO = 150
-      /** The reel spins `ms` and stops on `alvo`, the rest drawn from `restantes`. */
-      async function girar(s, alvo, restantes, ms, meu) {
+      const LARGURA = 1088
+      const aleatorio = (lista) => lista[Math.floor(Math.random() * lista.length)]
+      function embaralhado(lista) {
+        const l = [...lista]
+        for (let i = l.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1))
+          ;[l[i], l[j]] = [l[j], l[i]]
+        }
+        return l
+      }
+      /**
+       * The reel's `n` balls: shuffled rounds of everyone still to be drawn, so each shows as often as the others and
+       * never twice in a row (when there are two or more), with `alvo` at `k`.
+       */
+      function fitaDe(restantes, alvo, n, k) {
+        const quem = []
+        while (quem.length < n) {
+          let volta = embaralhado(restantes)
+          if (volta.length > 1 && volta[0] === quem.at(-1)) volta = [...volta.slice(1), volta[0]]
+          quem.push(...volta)
+        }
+        quem.length = n
+        // The drawn one at k, swapped with wherever they'd be nearest, keeping the rest as it was.
+        const de = quem.reduce((m, l, i) => (l === alvo && Math.abs(i - k) < Math.abs(m - k) ? i : m), -1)
+        if (de >= 0) [quem[de], quem[k]] = [quem[k], quem[de]]
+        else quem[k] = alvo
+        // Their neighbours aren't them too.
+        for (const v of [k - 1, k + 1]) {
+          if (quem[v] !== alvo || restantes.length < 2) continue
+          const troca = quem.findIndex((l, i) => l !== alvo && Math.abs(i - k) > 2 && quem[i - 1] !== quem[v] && quem[i + 1] !== quem[v])
+          if (troca >= 0) [quem[v], quem[troca]] = [quem[troca], quem[v]]
+        }
+        return quem
+      }
+      /** The reel spins `ms` and stops on `alvo`, among the ones still to be drawn. Returns the card it stopped on. */
+      async function girar(s, alvo, restantes, ms, meu, cor) {
+        const rolo = $("rolo")
         const fita = $("fita")
-        fita.classList.remove("parou")
-        // The last one is a single ball, already in place.
-        const N = ms ? Math.max(28, Math.round(ms / 70)) : 1
-        const k = ms ? N - 4 : 0
-        const outros = restantes.filter((l) => l !== alvo)
-        const r = () => outros[Math.floor(Math.random() * outros.length)] ?? alvo
-        const quem = Array.from({ length: N }, (_, i) => (i === k ? alvo : r()))
+        rolo.classList.remove("parou")
+        rolo.style.setProperty("--cor", cor)
+        const N = ms ? Math.max(30, Math.round(ms / 65)) : 1
+        const k = ms ? N - 5 : 0
+        const quem = ms ? fitaDe(restantes, alvo, N, k) : [alvo]
         fita.replaceChildren(
           ...quem.map((l, i) => {
-            const c = el("div", { className: `cartao${i === k ? " alvo" : ""}` }, el("span", { textContent: nomeDe(s, l) }))
-            bolaEm(c, l, nomeDe(s, l), 104)
+            const c = el("div", { className: `cartao${i === k ? " alvo" : ""}` }, foto(l, nomeDe(s, l), 108, s.ranks?.[l]), el("span", { textContent: nomeDe(s, l) }))
             return c
           }),
         )
-        const largura = 1088
-        const fim = -(k * CARTAO + CARTAO / 2 - largura / 2) + (Math.random() - 0.5) * 60
+        const cartoes = [...fita.children]
+        // Where it stops: somewhere on the drawn one's card, not always its middle; half the time it creeps on into
+        // the next and slides back.
+        const meio = -(k * CARTAO + CARTAO / 2 - LARGURA / 2)
+        const fim = meio + (Math.random() - 0.5) * CARTAO * 0.7
+        const volta = ms && Math.random() < 0.5 ? (Math.random() < 0.5 ? -1 : 1) * CARTAO * (0.55 + Math.random() * 0.25) : 0
+        const alem = fim - volta
+        const RECUO = volta ? 520 : 0
         const inicio = performance.now()
-        let ultimo = -1
+        let ultimo = null
+        let antes = null
         await new Promise((pronto) => {
           function quadro(agora) {
             if (meu !== giro) return pronto()
-            const p = ms ? Math.min(1, (agora - inicio) / ms) : 1
-            const x = fim * (1 - Math.pow(1 - p, 4))
-            fita.style.transform = `translateX(${x}px)`
-            const sob = Math.floor((-x + largura / 2) / CARTAO)
-            if (sob !== ultimo) {
-              ultimo = sob
-              tique()
+            const t = agora - inicio
+            let x
+            if (!ms) x = fim
+            else if (t < ms) {
+              const p = t / ms
+              x = alem * (1 - Math.pow(1 - p, 4))
+            } else {
+              const p = Math.min(1, (t - ms) / (RECUO || 1))
+              const q = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2
+              x = alem + (fim - alem) * q
             }
-            if (p < 1) requestAnimationFrame(quadro)
+            fita.style.transform = `translateX(${x}px)`
+            // The blur of speed, and the balls swelling as they pass the window.
+            const v = antes === null ? 0 : Math.abs(x - antes)
+            antes = x
+            fita.style.filter = v > 6 ? `blur(${Math.min(5, v / 10).toFixed(1)}px)` : "none"
+            const centro = -x + LARGURA / 2
+            const sob = Math.floor(centro / CARTAO)
+            for (let i = Math.max(0, sob - 5); i <= Math.min(cartoes.length - 1, sob + 5); i++) {
+              const d = Math.abs(i * CARTAO + CARTAO / 2 - centro) / CARTAO
+              const perto = Math.max(0, 1 - d / 1.6)
+              cartoes[i].style.transform = `scale(${(0.82 + 0.3 * perto).toFixed(3)})`
+              cartoes[i].style.opacity = (0.4 + 0.6 * perto).toFixed(2)
+            }
+            if (sob !== ultimo) {
+              if (ultimo !== null) tique(ms ? Math.min(1, t / ms) : 1)
+              ultimo = sob
+            }
+            if (t < ms + RECUO) requestAnimationFrame(quadro)
             else pronto()
           }
           requestAnimationFrame(quadro)
         })
-        fita.classList.add("parou")
+        fita.style.filter = "none"
+        rolo.classList.add("parou")
+        cartoes[k].style.transform = "scale(1.2)"
+        cartoes[k].style.opacity = "1"
+        $("flash").animate([{ opacity: 0.9 }, { opacity: 0 }], { duration: 450, easing: "ease-out" })
         parou()
-        return fita.children[k]
+        return cartoes[k]
       }
-
-      /** The drawn ball flies from the reel into its place. */
-      async function voar(cartao, lugar, s, login) {
-        const de = noPalco(cartao.querySelector("canvas, .sem"))
-        const para = noPalco(lugar.querySelector(".oco"))
-        const ball = el("div", { className: "voando" })
-        Object.assign(ball.style, { left: `${de.x}px`, top: `${de.y}px`, width: `${de.w}px`, height: `${de.h}px` })
+      /** The drawn ball flies in an arc from the reel into its place, which takes it with a ripple. */
+      async function voar(cartao, lugar, s, login, cor) {
         const origem = cartao.querySelector("canvas, .sem")
-        ball.append(origem.cloneNode(true))
-        if (origem.tagName === "CANVAS") ball.firstChild.getContext("2d").drawImage(origem, 0, 0)
-        ball.firstChild.style.width = ball.firstChild.style.height = "100%"
+        const de = noPalco(origem)
+        const para = noPalco(lugar.querySelector(".oco"))
+        // Laid at its place, moved from the reel by a transform around its centre: centre to centre, then the size.
+        const ball = el("div", { className: "voando" })
+        Object.assign(ball.style, { left: `${para.x}px`, top: `${para.y}px`, width: `${para.w}px`, height: `${para.h}px` })
+        ball.style.setProperty("--cor", cor)
+        const copia = origem.cloneNode(true)
+        if (origem.tagName === "CANVAS") copia.getContext("2d").drawImage(origem, 0, 0)
+        copia.style.width = copia.style.height = "100%"
+        ball.append(copia)
         document.querySelector(".stage").append(ball)
-        await espera(30)
-        ball.style.transform = `translate(${para.x - de.x}px, ${para.y - de.y}px) scale(${para.w / de.w})`
-        await espera(720)
+        const dx = de.x + de.w / 2 - (para.x + para.w / 2)
+        const dy = de.y + de.h / 2 - (para.y + para.h / 2)
+        const k0 = de.w / para.w
+        const altura = Math.min(220, 80 + Math.abs(dx) * 0.25)
+        sopro(700)
+        cartao.style.opacity = "0"
+        await ball.animate(
+          [
+            { transform: `translate(${dx}px, ${dy}px) scale(${k0}) rotate(0deg)` },
+            { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - altura}px) scale(${(k0 + 1) / 2 + 0.25}) rotate(200deg)`, offset: 0.45 },
+            { transform: "translate(0, 0) scale(1) rotate(360deg)" },
+          ],
+          { duration: 750, easing: "cubic-bezier(.65,0,.35,1)", fill: "forwards" },
+        ).finished
         ball.remove()
-        lugar.replaceChildren(el("span", { textContent: nomeDe(s, login) }))
-        bolaEm(lugar, login, nomeDe(s, login), 52)
+        lugar.replaceChildren(foto(login, nomeDe(s, login), 52, s.ranks?.[login]), el("span", { textContent: nomeDe(s, login) }))
+        lugar.classList.add("chegou")
+        pousou()
+        // A ripple and sparks in the team's colour where it landed.
+        const cx = para.x + para.w / 2
+        const cy = para.y + para.h / 2
+        const palco = document.querySelector(".stage")
+        const onda = el("div", { className: "onda" })
+        Object.assign(onda.style, { left: `${para.x}px`, top: `${para.y}px`, width: `${para.w}px`, height: `${para.h}px` })
+        onda.style.setProperty("--cor", cor)
+        palco.append(onda)
+        setTimeout(() => onda.remove(), 700)
+        for (let i = 0; i < 10; i++) {
+          const a = (i / 10) * Math.PI * 2 + Math.random() * 0.4
+          const r = 50 + Math.random() * 40
+          const f = el("div", { className: "faisca" })
+          Object.assign(f.style, { left: `${cx - 5}px`, top: `${cy - 5}px` })
+          f.style.setProperty("--cor", cor)
+          palco.append(f)
+          f.animate([{ transform: "translate(0,0) rotate(0) scale(1)", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px, ${Math.sin(a) * r}px) rotate(${180 + Math.random() * 180}deg) scale(0.3)`, opacity: 0 }], {
+            duration: 600,
+            easing: "cubic-bezier(.2,.7,.3,1)",
+          }).finished.then(() => f.remove())
+        }
       }
-
-      const anunciar = (texto) => {
-        $("anuncio").textContent = texto
-        $("anuncio").classList.toggle("on", !!texto)
+      function anunciar(partes) {
+        const a = $("anuncio")
+        a.classList.remove("on")
+        if (!partes) return
+        a.replaceChildren(...partes.filter(Boolean))
+        requestAnimationFrame(() => a.classList.add("on"))
+      }
+      /** A team's box: lit while its place is being drawn, and its average rank so far. */
+      function marcarVaga(s, t, chamado) {
+        const box = $("vagas").children[t]
+        if (!box) return
+        box.classList.toggle("chamado", chamado)
+        const ja = [...box.querySelectorAll(".lugar.chegou")].length
+        const media = mediaDe(s, s.times[t].logins.slice(0, ja))
+        box.querySelector(".media").replaceChildren(...(media && s.formato.tam > 1 ? [el("img", { src: emblema(media.id), alt: "" }), media.nome] : []))
       }
 
       async function roleta(e, s) {
         const meu = ++giro
         vista("roleta")
-        $("r-formato").textContent = `Sorteando · ${descreve(s.formato)}`
-        anunciar("")
+        $("r-formato").textContent = `Sorteando · ${descreve(s.formato)}${s.equilibrado ? " · equilibrado pelo rank" : ""}`
+        $("r-progresso").textContent = ""
+        anunciar(null)
         const lista = [...s.inscritos.map((i) => i.login), ...(s.formato.luan ? [DONO] : [])]
-        await carregar(lista)
+        $("fita").replaceChildren()
         vagas(e, s)
         // Every ball ready before the reel moves (a few seconds at most; whoever isn't shows their initial).
-        await Promise.race([Promise.all(lista.map((l) => disco(l, 104))), espera(6000)])
+        await Promise.race([Promise.all(lista.map((l) => disco(l, 108))), espera(6000)])
         if (meu !== giro) return
+        anunciar([el("span", { textContent: "Valendo!" })])
+        await espera(800)
+        if (meu !== giro) return
+        // Whoever can still come out: the ones not drawn yet (with a list longer than the bracket, the ones left on the
+        // list are candidates until the last place, as they were).
         const restantes = new Set(lista)
         const n = s.ordem.length
         for (let i = 0; i < n; i++) {
           const alvo = s.ordem[i]
-          const ms = (i === 0 ? 1200 : 0) + (n <= 6 ? 3200 : n <= 12 ? 2200 : 1400)
-          anunciar("")
-          // The last one is no surprise: the reel shows them still, without spinning.
-          const cartao = await girar(s, alvo, [...restantes], restantes.size === 1 ? 0 : ms, meu)
+          const { t, lugar } = lugarDe(s, alvo)
+          const cor = corDe(e, s.times[t].cor)
+          const ms = (i === 0 ? 800 : 0) + (n <= 6 ? 3000 : n <= 12 ? 2100 : 1300)
+          $("r-progresso").textContent = `${i + 1} de ${n}`
+          anunciar(null)
+          marcarVaga(s, t, true)
+          // The last one left is no surprise: the reel shows them still, without spinning.
+          const ultimo = restantes.size === 1
+          const cartao = await girar(s, alvo, [...restantes], ultimo ? 0 : ms, meu, cor)
           if (meu !== giro) return
-          anunciar(alvo === DONO ? "Eu entro pra fechar os times" : restantes.size === 1 ? `E fecha com ${nomeDe(s, alvo)}` : nomeDe(s, alvo))
-          await espera(alvo === DONO ? 1600 : n <= 12 ? 900 : 500)
-          await voar(cartao, lugarDe(s, i), s, alvo)
+          const rank = rankDe(s.ranks?.[alvo])
+          const para = el("span", { className: "para", textContent: nomeVaga(s, t) })
+          para.style.setProperty("--cor", cor)
+          anunciar(
+            alvo === DONO
+              ? [el("span", { textContent: "Eu entro pra fechar os times" }), para]
+              : [rank && rank.id !== "unranked" ? el("img", { src: emblema(rank.id), alt: "" }) : null, el("span", { textContent: ultimo ? `E fecha com ${nomeDe(s, alvo)}` : nomeDe(s, alvo) }), para],
+          )
+          await espera(alvo === DONO ? 1600 : n <= 6 ? 1000 : n <= 12 ? 800 : 450)
+          if (meu !== giro) return
+          await voar(cartao, lugar, s, alvo, cor)
           restantes.delete(alvo)
+          marcarVaga(s, t, false)
           if (meu !== giro) return
+          await espera(200)
         }
-        anunciar(s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!")
-        await espera(2200)
+        $("r-progresso").textContent = ""
+        fechou()
+        if (s.equilibrado && s.formato.tam > 1) {
+          const medias = s.times.map((t) => mediaDe(s, t.logins))
+          anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), el("span", { className: "selo", textContent: "equilibrado pelo rank" })])
+          s.times.forEach((_, t) => medias[t] && marcarVaga(s, t, false))
+        } else anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" })])
+        for (const box of $("vagas").children) box.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 500, easing: "cubic-bezier(.65,0,.35,1)" })
+        await espera(3000)
         if (meu !== giro) return
         // The state as it is now: names, colours or a result may have changed during the roulette.
         const agora = atual?.sorteio?.id === s.id ? atual : e
@@ -832,13 +1257,12 @@
         if (total === 1) return "Partida"
         return ["Final", "Semifinal", "Quartas de final"][total - 1 - r] ?? `Rodada ${r + 1}`
       }
-
       function times(e, s, forcar = false) {
         vista("times")
         mostrado = JSON.stringify(s)
         const tipo = s.formato.tipo
         $("t-eyebrow").textContent = tipo === "partida" ? "Partida da torcida" : "Torneio da torcida"
-        $("t-formato").textContent = descreve(s.formato)
+        $("t-formato").textContent = descreve(s.formato) + (s.equilibrado ? " · equilibrado pelo rank" : "")
         const decidiu = s.partidas.some((p) => !p.bye && p.vencedor !== null)
         $("t-rodape").textContent = s.campeao !== null ? "" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome e a cor: !time e !cor" : ""
         if (tipo === "partida") return confronto(e, s, forcar)
@@ -846,7 +1270,6 @@
         largar()
         chave(e, s)
       }
-
       function confronto(e, s, forcar) {
         const corpo = $("t-corpo")
         const p = s.partidas[0]
@@ -854,22 +1277,28 @@
         if (!mesmo) {
           largar()
           timesDe = s.id
-          const lado = (t) =>
-            el(
+          const lado = (t) => {
+            const media = s.formato.tam > 1 ? mediaDe(s, s.times[t].logins) : null
+            return el(
               "div",
               { className: "equipe" },
-              el("p", { className: "nome-time" }, el("span", { className: "nome" })),
+              el("p", { className: "nome-time" }, el("span", { className: "nome" }), ...(media ? [mediaEl(media)] : [])),
               el(
                 "div",
                 { className: "fas" },
                 ...s.times[t].logins.map((l) => {
                   const pose = el("div", { className: "pose" })
+                  const rank = rankDe(s.ranks?.[l])
                   const fa = el("div", { className: "fa" }, pose, el("span", { textContent: nomeDe(s, l) }))
+                  // Everyone gets the line, so the names stay level: "sem rank" when there's none.
+                  if (s.equilibrado || Object.keys(s.ranks ?? {}).length)
+                    fa.append(rank && rank.id !== "unranked" ? el("div", { className: "rank-fa" }, el("img", { src: emblema(rank.id), alt: "" }), rank.nome) : el("div", { className: "rank-fa sem-rank" }, "sem rank"))
                   requestAnimationFrame(() => retratos.push(retrato(pose, look(l), { poses: POSES, quadro: "inteiro" })))
                   return fa
                 }),
               ),
             )
+          }
           corpo.replaceChildren(el("div", { className: "confronto" }, lado(0), el("div", { className: "vs", textContent: "×" }), lado(1)))
         }
         // What changes in place: the names, the colours, the result.
@@ -885,7 +1314,6 @@
           }
         })
       }
-
       function chave(e, s) {
         const corpo = $("t-corpo")
         const total = Math.max(...s.partidas.map((p) => p.rodada)) + 1
@@ -895,11 +1323,13 @@
           const time = s.times[t]
           const discos = el("div", { className: "discos" })
           time.logins.forEach((login) => bolaEm(discos, login, nomeDe(s, login), 34))
+          const media = mediaDe(s, time.logins)
           const div = el(
             "div",
             { className: `lado-jogo${p.vencedor === null || p.bye ? "" : p.vencedor === t ? " ganhou" : " perdeu"}` },
             discos,
             el("div", { className: "texto" }, el("div", { className: "time-nome", textContent: time.nome }), ...(s.formato.tam > 1 ? [el("div", { className: "jogadores", textContent: time.logins.map((x) => nomeDe(s, x)).join(", ") })] : [])),
+            ...(media ? [el("span", { className: "media-time", title: media.nome }, el("img", { src: emblema(media.id), alt: media.nome }))] : []),
           )
           div.style.setProperty("--cor", corDe(e, time.cor))
           return div
@@ -975,7 +1405,6 @@
       }
       ler()
       setInterval(ler, 2000)
-
       // The dock's "Mostrar a roleta de novo".
       addEventListener("storage", (ev) => {
         if (ev.key !== "pareamento:roleta" || !atual?.sorteio) return

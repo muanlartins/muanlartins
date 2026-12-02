@@ -1,0 +1,4 @@
+{
+  "narrador-torcida": {"parts": [{"rlbanco": "SFX_BG_Crowd", "stream": 171}, {"rlbanco": "SFX_BG_Crowd", "stream": 133, "gain": -5}], "loop": true, "emenda": 3},
+  "narrador-gol": {"parts": [{"rlbanco": "SFX_BG_Crowd", "stream": [27, 14, 4]}], "cut": 11, "fade": 3}
+}

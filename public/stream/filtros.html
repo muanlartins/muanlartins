@@ -3116,6 +3116,9 @@
         get faceLm() { return faceLm },
         get lastHands() { return lastHands },
         get headSeen() { return headSeen },
+        // His head's frame this frame (MediaPipe's canonical face, in centimetres, carried between the tracker's
+        // answers), for what sits on it (the narrator's headset); null while his face isn't seen.
+        get cabeca() { return headSeen ? head.matrix : null },
         get modo() { return mode },
         // The filter on came only for a visit (not the Filtros dock's choice): it goes when the visit is over.
         get deVisita() { return !!visita.filtro && visita.filtro === mode && dockFiltro !== mode },
