@@ -42,7 +42,20 @@ export const PADRAO = {
   comprimento: 1, // every strand's length ×
   queixo: 1, // the chin's extra length ×
   cor: 1, // brightness ×
+  bigode: 1, // the moustache's length ×
+  onda: 1, // the strands' wave ×
+  voltas: 6, // and how many turns it makes along a strand
+  // The colours (linear 0..1): the undercoat's streaks from dark to light, a strand's root and tip, the pepper-dark
+  // strands (`pimenta`, their share) and the pure white ones (`brancos`, their share).
+  base: [[0.33, 0.32, 0.31], [0.74, 0.73, 0.71]],
+  raiz: [0.24, 0.23, 0.22],
+  ponta: [0.86, 0.85, 0.83],
+  pimenta: [0.2, [0.42, 0.41, 0.4]],
+  brancos: [0.1, [0.95, 0.95, 0.94]],
+  luzCam: 1, // how much the camera's light round it tints it (0: not at all, a drawing's white)
 }
+// A colour for the shaders.
+const v3 = (c) => `vec3(${c.map((x) => Number(x).toFixed(3)).join(", ")})`
 
 export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
   const P = { ...PADRAO, ...ajuste }
@@ -93,7 +106,7 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
     vec3 luzDaCamera(vec2 scr) {
       vec3 c = textureLod(uCam, scr * uCover.xy + uCover.zw, 5.0).rgb;
       float l = dot(c, vec3(0.3, 0.55, 0.15));
-      return clamp(l / 0.42, 0.4, 1.3) * mix(vec3(1.0), c / max(l, 0.02), 0.25);
+      return mix(vec3(1.0), clamp(l / 0.42, 0.4, 1.3) * mix(vec3(1.0), c / max(l, 0.02), 0.25), ${Number(P.luzCam).toFixed(3)});
     }
     float h11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
   `
@@ -168,7 +181,7 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
         void main() {
           // Streaks down the face: fine noise across, long along.
           float s = n2(vec2(vScr.x * 900.0, vScr.y * 70.0)) * 0.6 + n2(vec2(vScr.x * 2300.0, vScr.y * 160.0)) * 0.4;
-          vec3 c = mix(vec3(0.33, 0.32, 0.31), vec3(0.74, 0.73, 0.71), s) * uCor;
+          vec3 c = mix(${v3(P.base[0])}, ${v3(P.base[1])}, s) * uCor;
           c *= luzDaCamera(vScr);
           float a = smoothstep(0.0, 1.0, vBorda) * 0.93 * uAlfa * smoothstep(0.0, 0.5, uCresce);
           gl_FragColor = vec4(c, a);
@@ -222,7 +235,7 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
     let L, dir
     if (bigode) {
       // The moustache: down over his upper lip and out, longest at the ends, a walrus's.
-      L = 1.25 + 0.55 * suave(ax / 3)
+      L = (1.25 + 0.55 * suave(ax / 3)) * P.bigode
       dir = [sx * (0.25 + 0.6 * suave(ax / 3)), -1, 0.15]
     } else {
       L = 1.35 + 2.4 * baixo ** 1.2 * P.queixo
@@ -232,7 +245,7 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
     }
     L *= (0.75 + 0.5 * rnd()) * P.comprimento
     const d = new THREE.Vector3(dir[0] + (rnd() - 0.5) * 0.35, dir[1], dir[2] + (rnd() - 0.5) * 0.3).normalize()
-    const onda = 0.08 + 0.22 * rnd()
+    const onda = (0.08 + 0.22 * rnd()) * P.onda
     const fase = rnd() * 6.283
     const tom = rnd()
     for (let s = 0; s <= S; s++) {
@@ -284,7 +297,7 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
           vec3 lado = normalize(cross(sai, n) + vec3(1e-4));
           float t = aTS.x;
           float a = aPar.y * uEscala;
-          float fr = 6.0;
+          float fr = ${Number(P.voltas).toFixed(2)};
           vec3 p = raiz + n * 0.04 * uEscala + L * (sai * t * (1.0 - 0.4 * t) + curva * t * t) + lado * sin(t * fr + aPar.z) * a * t;
           vec3 tan = L * (sai * (1.0 - 0.8 * t) + curva * 2.0 * t) + lado * a * (sin(t * fr + aPar.z) + t * fr * cos(t * fr + aPar.z));
           vec3 ver = normalize(-p);
@@ -306,10 +319,11 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
         varying float vT, vS, vTom;
         void main() {
           float a = (1.0 - vS * vS) * (1.0 - smoothstep(0.7, 1.0, vT)) * uAlfa;
-          // Dark at the root, grey-white towards the tip; one strand in five pepper-dark, a few pure white.
-          vec3 raiz = vec3(0.24, 0.23, 0.22), ponta = vec3(0.86, 0.85, 0.83);
-          if (vTom < 0.2) ponta = vec3(0.42, 0.41, 0.4);
-          else if (vTom > 0.9) ponta = vec3(0.95, 0.95, 0.94);
+          // Dark at the root, grey-white towards the tip; one strand in five pepper-dark, a few pure white (Freud's;
+          // the colours are P's).
+          vec3 raiz = ${v3(P.raiz)}, ponta = ${v3(P.ponta)};
+          if (vTom < ${Number(P.pimenta[0]).toFixed(3)}) ponta = ${v3(P.pimenta[1])};
+          else if (vTom > ${(1 - P.brancos[0]).toFixed(3)}) ponta = ${v3(P.brancos[1])};
           vec3 c = mix(raiz, ponta, smoothstep(0.0, 0.55, vT)) * (0.85 + 0.3 * fract(vTom * 13.7));
           // Hair's light (Kajiya-Kay): bright across the light, a sheen along it.
           vec3 T = normalize(vTan), Lz = normalize(uLuz), Vw = normalize(-vPos);

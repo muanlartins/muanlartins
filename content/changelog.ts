@@ -142,13 +142,6 @@ export const UPCOMING: Upcoming[] = [
     text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
   },
   {
-    id: "papai-noel",
-    status: "agora",
-    tag: "live",
-    title: "Filtro de Papai Noel",
-    text: "Eu de Papai Noel na câmera: barba branca, casaco vermelho e gorro. Mão na barriga e sai um ho ho ho com neve.",
-  },
-  {
     id: "elfo",
     status: "proximo",
     tag: "live",
@@ -422,9 +415,10 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma ou o John Rocket League.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League ou o Papai Noel.",
     credits: [{ by: "woody_fdp" }, { by: "ccamara", about: "Pintura e decalques nos carros" }],
     media: [
+      media("filtros-papai-noel", "Luan de Papai Noel na câmera: gorro, barba branca cheia, óculos dourados, bochechas rosadas e o casaco vermelho com gola de pelo, com neve caindo"),
       media("filtros-john", "Luan de John Rocket League na câmera: o rosto dele no alter ego bombadão, com o emblema do Champion pegando fogo roxo na mão"),
       media("filtros-celeste", "Luan de Madeline na câmera, com o cabelo azul e o rastro vermelho do dash do Celeste"),
       media("filtros-celeste-cidade", "Luan de Badeline com os olhos vermelhos, na frente da Cidade Abandonada do Celeste nevando"),
