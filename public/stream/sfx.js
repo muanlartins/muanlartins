@@ -124,6 +124,9 @@ export function createSfx({ base = "privado/sons/", volume = 1 } = {}) {
     keep,
     stopAll,
     ready,
+    // For a sound a filter makes itself (Papai Noel's sleigh bells): the context and the output, under the volume.
+    ctx,
+    saida: out,
     get on() {
       return on
     },
