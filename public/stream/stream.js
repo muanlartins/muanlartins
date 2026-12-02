@@ -154,20 +154,34 @@ function acender(el, d, t) {
 
 /**
  * The Christmas goal (the Pix API's GET /metas, public): how full it is, 0 → 1, or null while no Christmas goal is on
- * screen. Asked once a minute by whoever wants it (the snow bank), one request for the whole page.
+ * screen. Asked once a minute by whoever wants it (the snow bank), one request for the whole page; and one for all of
+ * OBS's sources, which share the site's storage: a page whose minute comes takes what another asked less than a minute
+ * ago (about ten overlays have snow, and each asked on its own until 2026-12-02).
  */
 const NATAL_PIX_API = params.get("pix") ?? "https://g2x6kdnhr0.execute-api.us-east-1.amazonaws.com"
 const metaDeNatal = { cheia: null, ouvintes: [] }
 function seguirMetaDeNatal(fn) {
   metaDeNatal.ouvintes.push(fn)
   if (metaDeNatal.ouvintes.length > 1) return fn(metaDeNatal.cheia)
+  const GUARDADA = `natal:metas:${NATAL_PIX_API}`
   const ler = async () => {
+    try {
+      const guardada = JSON.parse(localStorage.getItem(GUARDADA) ?? "null")
+      if (guardada && Date.now() - guardada.em < 55000) {
+        metaDeNatal.cheia = guardada.cheia
+        for (const f of metaDeNatal.ouvintes) f(metaDeNatal.cheia)
+        return
+      }
+    } catch {}
     try {
       const { meta } = await (await fetch(`${NATAL_PIX_API}/metas`, { signal: AbortSignal.timeout(8000) })).json()
       metaDeNatal.cheia = meta?.tema === "natal" && meta.alvo > 0 ? Math.min(1, (meta.arrecadado ?? 0) / meta.alvo) : null
     } catch {
       return // offline: the bank keeps what it had
     }
+    try {
+      localStorage.setItem(GUARDADA, JSON.stringify({ em: Date.now(), cheia: metaDeNatal.cheia }))
+    } catch {}
     for (const f of metaDeNatal.ouvintes) f(metaDeNatal.cheia)
   }
   const n = Number(params.get("neve"))
@@ -178,6 +192,30 @@ function seguirMetaDeNatal(fn) {
   }
   ler()
   setInterval(ler, 60000)
+}
+
+/**
+ * Calls `fn` now and then every `ms` while this source is on the air in OBS, but only every `foraMs` while it isn't:
+ * OBS keeps hidden browser sources running (`shutdown: False` in brand/twitch/obs.py), so a scene nobody was seeing
+ * kept asking the APIs every few seconds for the whole live (2026-12-02). Coming on the air asks at once. `cena`, the
+ * scene's name, covers a reload while it's on, which OBS says nothing about. Outside OBS it's always on the air.
+ */
+function aCada(fn, ms, { foraMs = 30000, cena } = {}) {
+  let noAr = !window.obsstudio
+  let ultima = 0
+  const chamar = () => {
+    ultima = Date.now()
+    fn()
+  }
+  addEventListener("obsSourceActiveChanged", ({ detail }) => {
+    noAr = !!detail?.active
+    if (noAr) chamar()
+  })
+  try {
+    if (cena) window.obsstudio?.getCurrentScene?.((c) => c?.name === cena && (noAr = true))
+  } catch {}
+  chamar()
+  setInterval(() => (noAr || Date.now() - ultima >= foraMs) && chamar(), ms)
 }
 
 /**

@@ -239,9 +239,33 @@
       const sigmas = new Map() // login → { sigma, minutos, lives, sequencia }
       const sigma = (login) => sigmas.get(login)?.sigma ?? 0
       let noArAte = 0
+      // The stand is in three scenes (Rocket League's, Valorant's, Diversos'): three copies of this page run at once in
+      // OBS, each hearing the same chat, and until 2026-12-02 each told the API every minute, so it read and wrote
+      // everyone three times. Now each copy leaves who it sees in the storage OBS's sources share, and the first whose
+      // minute comes sends them all; the others see it was sent and wait. Without the storage, each sends as before.
+      const EU = Math.random().toString(36).slice(2)
+      function quemTodasVeem(agora, logins) {
+        localStorage.setItem(`presenca:${EU}`, JSON.stringify({ em: agora, logins }))
+        if (agora - Number(localStorage.getItem("presenca:enviada") ?? 0) < 50000) return null
+        localStorage.setItem("presenca:enviada", String(agora))
+        const chaves = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
+        const todos = new Set()
+        for (const chave of chaves) {
+          if (!chave?.startsWith("presenca:") || chave === "presenca:enviada") continue
+          const copia = JSON.parse(localStorage.getItem(chave) ?? "null")
+          if (!copia || agora - copia.em > 90000) localStorage.removeItem(chave)
+          else copia.logins.forEach((login) => todos.add(login))
+        }
+        return [...todos]
+      }
       async function presenca() {
-        const logins = [...pessoas.keys()].filter((login) => login !== CHANNEL)
-        if (!SIGMA_API || !CHAVE || Date.now() > noArAte || !logins.length) return
+        const agora = Date.now()
+        let logins = [...pessoas.keys()].filter((login) => login !== CHANNEL)
+        if (!SIGMA_API || !CHAVE || agora > noArAte) return
+        try {
+          logins = quemTodasVeem(agora, logins)
+        } catch {}
+        if (!logins?.length) return
         try {
           await fetch(`${SIGMA_API}/presenca`, {
             method: "POST",
