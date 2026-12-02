@@ -213,7 +213,7 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   game): RL + chat, Valorant + chat, Diversos + chat and Celeste's then, "Jogo" since 2026-11-24. The capture 1600×900 at
   (320, 0) with OBS's Area filter, the camera and Filtros 288×270 at (16, 774), the
   overlay `palco.html?jogo=…` (the sources keep their names: "Overlay · Jogo + chat" is Rocket League's), the stand
-  moved to (348, 0), Pix at (0, 0) (`pix.html` puts its call in the column by the scene's name: a new game scene goes
+  at (0, 0) (its page draws it over palco's whole band under the game since 2026-12-01; moved to (348, 0) until then), Pix at (0, 0) (`pix.html` puts its call in the column by the scene's name: a new game scene goes
   in its `PALCO` list) and the alerts at (570, 130). `--apply` puts all of them in place (`PLACED`) and the overlays'
   URLs (`SOURCE_SETTINGS`); a scene laid out by hand goes back to this on the next `--apply`. Until that day the camera
   sat over the game at (44, 740), Valorant's at (44, 44) over the minimap, with `jogo.html` (the commented videos'
