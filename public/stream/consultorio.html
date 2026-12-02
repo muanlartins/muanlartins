@@ -1,0 +1,811 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Terapia · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source, 1920×1080, above the camera. The "Terapia" scene (Luan, 2026-12-01: "comigo em um set de
+      terapia, como se eu fosse o terapeuta, e colocar a arquibancada, com maior destaque, no sofá, escutando o que eu
+      tenho pra dizer. Seria como a cena da conversa, mas mais focada em papos mais profundos"). The breathing scene
+      that had the name until then is "Respiração" (respiracao.html).
+
+      A therapist's office in 3D (three.js, the fans' own toon look and navy outlines): walls in the channel's navy,
+      a bookshelf, the doctor's diploma, a clock on the real time, a lamp, a plant, a rug, a side table with the
+      tissues. The camera is the hole on the left, 1056×594 at (48, 64) (brand/twitch/obs.py); the camera filters make
+      Luan the doctor (filtros/terapeuta/: Freud's round glasses and grey beard, the office behind him).
+
+      The stand listens from the couch on the right, turned to him: whoever talks in the chat sits down (their fan from
+      /perfil, the profile API's /torcedores, as a bust sunk into the cushions), four seats, the one who spoke longest
+      ago giving their seat to the newcomer. Who talks the most (the last 10 minutes, two lines at least) lies on the
+      divan in front as the patient, under a blanket, and keeps it at least a minute. Each line comes up in a balloon
+      over its fan; the others turn to whoever spoke, then back to the doctor. Only lines from the last 30 minutes seat
+      anyone (the chat's history can be the last live's); Luan's own lines are the chat's only.
+
+      ?topico= the session's line (default below, a draft for Luan); ?canal= the chat's channel; ?api= the profile
+      API; ?demo fills the chat and the couch with sample people. It draws only while the source is on the air.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      #sala {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        /* Everything but the camera's hole. */
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M48 64H1008V604H48Z");
+      }
+      .hole {
+        position: absolute;
+        left: 48px;
+        top: 64px;
+        width: 960px;
+        height: 540px;
+      }
+      #plate {
+        left: 32px;
+        top: 594px;
+      }
+      .sessao {
+        position: absolute;
+        left: 48px;
+        top: 676px;
+        width: 460px;
+        box-sizing: border-box;
+        padding: 16px 20px 18px;
+        background: rgb(0 20 71 / 0.82);
+        clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 26px 100%, 0 calc(100% - 26px));
+      }
+      .sessao .topic {
+        margin: 6px 0 0;
+        font-size: 32px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1.12;
+      }
+      .notas {
+        position: absolute;
+        left: 48px;
+        top: 812px;
+        width: 460px;
+        height: 228px;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        padding: 16px 20px 0;
+        background: rgb(0 20 71 / 0.82);
+        clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
+      }
+      #chat {
+        position: relative;
+        flex: 1;
+      }
+      /* Who sits where: a plate on the cushion under each fan, the patient's on the divan. */
+      .nome {
+        position: absolute;
+        transform: translate(-50%, 0);
+        padding: 4px 14px 5px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 20px;
+        font-weight: 600;
+        white-space: nowrap;
+        clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        transition: opacity 0.4s var(--ease);
+      }
+      .nome.paciente {
+        background: var(--klein-claro);
+      }
+      .nome.paciente::before {
+        content: "Paciente · ";
+        font-weight: 500;
+      }
+      /* A line said, over its fan: the paper's balloon with its tail down to the head. */
+      .balao {
+        position: absolute;
+        max-width: 380px;
+        transform: translate(-50%, -100%);
+        padding: 12px 18px 14px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 24px;
+        font-weight: 500;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+        clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+        filter: drop-shadow(0 6px 14px rgb(0 20 71 / 0.4));
+        animation: balao 0.35s var(--ease) both;
+      }
+      /* The patient's, beside the head (above it is the camera's hole). */
+      .balao.ao-lado {
+        transform: none;
+        animation-name: balao-lado;
+      }
+      @keyframes balao-lado {
+        from {
+          opacity: 0;
+          transform: translate(-12px, 0) scale(0.9);
+        }
+      }
+      .balao.sai {
+        animation: balao-sai 0.4s var(--ease) both;
+      }
+      .balao .emote {
+        height: 28px;
+        vertical-align: -6px;
+      }
+      @keyframes balao {
+        from {
+          opacity: 0;
+          transform: translate(-50%, calc(-100% + 16px)) scale(0.9);
+        }
+      }
+      @keyframes balao-sai {
+        to {
+          opacity: 0;
+          transform: translate(-50%, calc(-100% - 10px));
+        }
+      }
+      /* Nobody on the couch yet: how to get a seat. Copy is a draft for Luan. */
+      .livre {
+        position: absolute;
+        left: 1180px;
+        top: 600px;
+        width: 480px;
+        text-align: center;
+        font-size: 26px;
+        font-weight: 500;
+        text-shadow: 0 2px 12px rgb(0 20 71 / 0.8);
+        transition: opacity 0.6s var(--ease);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-sem-neve>
+      <canvas id="sala" width="1920" height="1080"></canvas>
+      <div class="hole"></div>
+      <div id="plate"></div>
+      <div class="sessao">
+        <p class="eyebrow">Sessão de hoje</p>
+        <p class="topic" id="topic">Como você está se sentindo?</p>
+      </div>
+      <div class="notas">
+        <p class="eyebrow">Chat</p>
+        <div id="chat"></div>
+      </div>
+      <div id="rotulos"></div>
+      <p class="livre" id="livre">O sofá está livre: fale no chat pra sentar.</p>
+    </main>
+    <script src="stream.js"></script>
+    <script>
+      const border = frame(document.querySelector(".hole"), { band: 16, fill: "#001447" })
+      const attention = plate(document.getElementById("plate"), `Dr. muanlartins<span class="accent"> · consultório</span>`)
+      alternate(5, attention, border.glint)
+      if (params.get("topico")) document.getElementById("topic").textContent = params.get("topico")
+      // ?demo: the page's own sample people (below) take the couch; the chat shows stream.js's samples.
+      chat(document.getElementById("chat"), { max: 8, aoFalar: (m) => !params.has("demo") && window.noConsultorio?.(m) })
+    </script>
+    <script type="module">
+      import * as THREE from "three"
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+      import { criarBoneco } from "./torcedor3d/boneco.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const NATALINO = params.has("natal") || dezembro()
+      const NAVY = "#001447"
+      const W = 1920
+      const H = 1080
+
+      // ---------- the room ----------
+      const render = new THREE.WebGLRenderer({ canvas: document.getElementById("sala"), antialias: true })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.shadowMap.enabled = true
+      render.shadowMap.type = THREE.PCFSoftShadowMap
+      const cena = new THREE.Scene()
+      cena.background = new THREE.Color("#0b1a45")
+      cena.fog = new THREE.Fog("#0b1a45", 70, 140)
+      const camera = new THREE.PerspectiveCamera(30, W / H, 1, 300)
+      camera.position.set(4, 14, 42)
+      camera.lookAt(9, 6, -1)
+
+      // The fans' own light (boneco.js's luzes), warmer, and the lamp's glow by the couch.
+      cena.add(new THREE.HemisphereLight("#fff4e6", "#5b3a24", 1.6))
+      const sol = new THREE.DirectionalLight("#fff1dc", 1.5)
+      sol.position.set(-18, 30, 26)
+      sol.castShadow = true
+      sol.shadow.mapSize.set(2048, 2048)
+      Object.assign(sol.shadow.camera, { left: -40, right: 40, top: 30, bottom: -30, near: 1, far: 120 })
+      sol.shadow.bias = -0.0008
+      sol.shadow.radius = 6
+      cena.add(sol)
+      const abajur = new THREE.PointLight("#ffc77a", 90, 34, 1.6)
+      abajur.position.set(27, 13, -7)
+      cena.add(abajur)
+
+      const DEGRAUS = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 235, 235, 235, 255, 255, 255, 255, 255]), 4, 1)
+      DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
+      DEGRAUS.needsUpdate = true
+      const mats = new Map()
+      const toon = (c, extra) => {
+        if (extra) return new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS, ...extra })
+        if (!mats.has(c)) mats.set(c, new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS }))
+        return mats.get(c)
+      }
+      const contorno = new THREE.MeshBasicMaterial({ color: NAVY, side: THREE.BackSide })
+      /** A piece of furniture: a mesh with the fans' navy outline (a hull pushed out along the normals). */
+      function peca(pai, geo, cor, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.09, sombra = true, mat } = {}) {
+        const m = new THREE.Mesh(geo, mat ?? toon(cor))
+        m.position.set(...p)
+        m.rotation.set(...r)
+        m.castShadow = sombra
+        m.receiveShadow = true
+        if (linha) {
+          const casco = geo.clone()
+          const pos = casco.attributes.position
+          const nor = casco.attributes.normal
+          for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * linha, pos.getY(i) + nor.getY(i) * linha, pos.getZ(i) + nor.getZ(i) * linha)
+          const h = new THREE.Mesh(casco, contorno)
+          m.add(h)
+        }
+        pai.add(m)
+        return m
+      }
+      const caixa = (w, h, d, r = 0.25) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+      function textura(w, h, desenhar) {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        desenhar(c.getContext("2d"), w, h)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = 8
+        return t
+      }
+      // A seeded random, so the books are the same every time.
+      let semente = 7
+      const sorte = () => ((semente = (semente * 16807) % 2147483647) / 2147483647)
+
+      // The floor's planks and the rug.
+      const tabuas = textura(1024, 1024, (g, w, h) => {
+        for (let i = 0; i < 16; i++) {
+          for (let j = 0; j < 4; j++) {
+            const off = (i % 2) * 128
+            g.fillStyle = ["#7a4a2c", "#6e4127", "#84512f", "#73462a"][(i * 3 + j) % 4]
+            g.fillRect(j * 256 + off - 256, i * 64, 256, 64)
+            g.fillRect(j * 256 + off, i * 64, 256, 64)
+            g.fillStyle = "rgba(40,20,10,0.6)"
+            g.fillRect(j * 256 + off, i * 64, 3, 64)
+          }
+          g.fillStyle = "rgba(40,20,10,0.55)"
+          g.fillRect(0, i * 64, w, 3)
+        }
+      })
+      tabuas.wrapS = tabuas.wrapT = THREE.RepeatWrapping
+      tabuas.repeat.set(6, 4)
+      const chao = new THREE.Mesh(new THREE.PlaneGeometry(160, 90), toon("#ffffff", { map: tabuas }))
+      chao.rotation.x = -Math.PI / 2
+      chao.position.set(5, 0, 5)
+      chao.receiveShadow = true
+      cena.add(chao)
+      const tapete = textura(1024, 640, (g, w, h) => {
+        g.fillStyle = "#8f2f2a"
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = "#e3b45b"
+        g.lineWidth = 14
+        g.strokeRect(34, 34, w - 68, h - 68)
+        g.strokeStyle = "#1f3a7a"
+        g.lineWidth = 26
+        g.strokeRect(70, 70, w - 140, h - 140)
+        g.fillStyle = "#e3b45b"
+        for (let k = 0; k < 3; k++) {
+          const cx = w / 2
+          const cy = h / 2
+          const r = 190 - k * 60
+          g.beginPath()
+          g.moveTo(cx, cy - r * 0.7)
+          g.lineTo(cx + r, cy)
+          g.lineTo(cx, cy + r * 0.7)
+          g.lineTo(cx - r, cy)
+          g.closePath()
+          g.fillStyle = ["#e3b45b", "#1f3a7a", "#f4e2c0"][k]
+          g.fill()
+        }
+        g.fillStyle = "#f4e2c0"
+        for (const [x, y] of [[150, 150], [w - 150, 150], [150, h - 150], [w - 150, h - 150]]) {
+          g.beginPath()
+          g.arc(x, y, 34, 0, Math.PI * 2)
+          g.fill()
+        }
+      })
+      const rug = new THREE.Mesh(new THREE.PlaneGeometry(44, 26), toon("#ffffff", { map: tapete }))
+      rug.rotation.x = -Math.PI / 2
+      rug.position.set(13, 0.05, 1)
+      rug.receiveShadow = true
+      cena.add(rug)
+
+      // The walls: the channel's navy over a wooden wainscot, the back one and the right one.
+      const parede = textura(512, 512, (g, w, h) => {
+        g.fillStyle = "#1c2f6b"
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = "rgba(133,167,255,0.13)"
+        g.lineWidth = 3
+        for (let x = -h; x < w; x += 64) {
+          g.beginPath()
+          g.moveTo(x, h)
+          g.lineTo(x + h, 0)
+          g.stroke()
+          g.beginPath()
+          g.moveTo(x, 0)
+          g.lineTo(x + h, h)
+          g.stroke()
+        }
+      })
+      parede.wrapS = parede.wrapT = THREE.RepeatWrapping
+      parede.repeat.set(8, 3)
+      const fundo = new THREE.Mesh(new THREE.PlaneGeometry(160, 40), toon("#ffffff", { map: parede }))
+      fundo.position.set(5, 20, -16)
+      fundo.receiveShadow = true
+      cena.add(fundo)
+      peca(cena, caixa(160, 7, 0.8, 0.2), "#5a351f", { p: [5, 3.5, -15.6], linha: 0, sombra: false })
+      peca(cena, caixa(160, 0.6, 1.4, 0.2), "#3d2414", { p: [5, 7.1, -15.4], linha: 0, sombra: false })
+
+      // The bookshelf behind the couch's left end.
+      const estante = new THREE.Group()
+      estante.position.set(2, 0, -14.6)
+      cena.add(estante)
+      const MADEIRA = "#4a2b18"
+      peca(estante, caixa(13, 24, 2.4, 0.2), MADEIRA, { p: [0, 12, 0] })
+      for (let i = 0; i < 5; i++) {
+        const y0 = 1.2 + i * 4.6
+        peca(estante, caixa(12, 0.45, 2.2, 0.1), "#5d3820", { p: [0, y0, 0.3], linha: 0.05 })
+        let x = -5.6
+        while (x < 5.4) {
+          const larg = 0.45 + sorte() * 0.55
+          const alt = 2.6 + sorte() * 1.4
+          if (sorte() < 0.12) {
+            x += 0.8
+            continue
+          }
+          const cor = ["#8f2f2a", "#1f3a7a", "#2f5d3a", "#c9a24b", "#e8dcc4", "#5b2a6e", "#c45a2c", "#245a6b"][Math.floor(sorte() * 8)]
+          const torto = sorte() < 0.08 ? 0.22 : 0
+          peca(estante, caixa(larg, alt, 1.7, 0.06), cor, { p: [x + larg / 2, y0 + 0.22 + alt / 2, 0.45], r: [0, 0, torto], linha: 0.04 })
+          x += larg + 0.04 + torto
+        }
+      }
+
+      // The diploma over the couch (copy is a draft for Luan), and a clock that keeps the real time.
+      const diploma = textura(1024, 720, (g, w, h) => {
+        g.fillStyle = "#f6efdd"
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = "#c9a24b"
+        g.lineWidth = 12
+        g.strokeRect(30, 30, w - 60, h - 60)
+        g.fillStyle = "#001447"
+        g.textAlign = "center"
+        g.font = "600 64px 'Space Grotesk', sans-serif"
+        g.fillText("DIPLOMA", w / 2, 170)
+        g.font = "400 40px 'Space Grotesk', sans-serif"
+        g.fillText("Universidade do Rocket League", w / 2, 262)
+        g.font = "500 54px 'Space Grotesk', sans-serif"
+        g.fillText("Doutor em Lance Ruim", w / 2, 400)
+        g.font = "400 36px 'Space Grotesk', sans-serif"
+        g.fillText("Dr. muanlartins", w / 2, 500)
+        g.fillStyle = "#8f2f2a"
+        g.beginPath()
+        g.arc(w - 170, h - 150, 62, 0, Math.PI * 2)
+        g.fill()
+      })
+      const quadro = new THREE.Group()
+      quadro.position.set(18, 15.5, -15.5)
+      cena.add(quadro)
+      peca(quadro, caixa(9.6, 7, 0.5, 0.12), "#2b190d", { p: [0, 0, 0], sombra: false })
+      const papel = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 6), toon("#ffffff", { map: diploma }))
+      papel.position.z = 0.27
+      quadro.add(papel)
+
+      const relogio = new THREE.Group()
+      relogio.position.set(27.5, 16.5, -15.5)
+      cena.add(relogio)
+      peca(relogio, new THREE.CylinderGeometry(2.4, 2.4, 0.5, 48).rotateX(Math.PI / 2), "#2b190d", { sombra: false })
+      const mostrador = new THREE.Mesh(new THREE.CircleGeometry(2.05, 48), toon("#f6efdd"))
+      mostrador.position.z = 0.27
+      relogio.add(mostrador)
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.14, i % 3 ? 0.3 : 0.55), toon(NAVY))
+        m.position.set(Math.sin((i / 12) * Math.PI * 2) * 1.7, Math.cos((i / 12) * Math.PI * 2) * 1.7, 0.29)
+        m.rotation.z = -(i / 12) * Math.PI * 2
+        relogio.add(m)
+      }
+      const ponteiro = (comp, larg) => {
+        const g = new THREE.Group()
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, comp), toon(NAVY))
+        m.position.y = comp / 2 - 0.2
+        g.add(m)
+        g.position.z = 0.31
+        relogio.add(g)
+        return g
+      }
+      const horas = ponteiro(1.1, 0.22)
+      const minutos = ponteiro(1.65, 0.14)
+
+      // The lamp by the couch's right arm, the plant in the corner.
+      const lampada = new THREE.Group()
+      lampada.position.set(28, 0, -8)
+      cena.add(lampada)
+      peca(lampada, new THREE.CylinderGeometry(1.4, 1.6, 0.4, 32), "#2b190d", { p: [0, 0.2, 0] })
+      peca(lampada, new THREE.CylinderGeometry(0.18, 0.18, 14, 12), "#c9a24b", { p: [0, 7, 0] })
+      peca(lampada, new THREE.CylinderGeometry(1.8, 2.8, 3.2, 32, 1, true), "#f3dcae", {
+        p: [0, 15, 0], mat: new THREE.MeshBasicMaterial({ color: "#ffe2a8", side: THREE.DoubleSide }),
+      })
+      const planta = new THREE.Group()
+      planta.position.set(-9, 0, -12)
+      cena.add(planta)
+      peca(planta, new THREE.CylinderGeometry(2, 1.5, 3.6, 24), "#c45a2c", { p: [0, 1.8, 0] })
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2
+        const folha = peca(planta, new THREE.SphereGeometry(1, 16, 12).scale(0.55, 2.6, 0.18), i % 2 ? "#2f6b3a" : "#3f8a4a", {
+          p: [Math.cos(a) * 0.9, 6 + (i % 3) * 0.6, Math.sin(a) * 0.9], r: [Math.sin(a) * 0.5, -a, Math.cos(a) * 0.5], linha: 0.05,
+        })
+        folha.castShadow = true
+      }
+
+      // The couch, turned to the doctor; its seats' places in its own frame.
+      const COURO = "#7a3f22"
+      const COURO_CLARO = "#8d4d2b"
+      const sofa = new THREE.Group()
+      sofa.position.set(19.5, 0, -7)
+      sofa.rotation.y = -0.5
+      cena.add(sofa)
+      const LUGARES = 3
+      const LARG = 4.6
+      const ASSENTO = 3.4 // the cushions' top
+      const largura = LUGARES * LARG
+      peca(sofa, caixa(largura + 0.4, 2.2, 5.6, 0.5), COURO, { p: [0, 1.6, 0] })
+      for (let i = 0; i < LUGARES; i++) peca(sofa, caixa(LARG - 0.15, 1.2, 5, 0.5), COURO_CLARO, { p: [(i - (LUGARES - 1) / 2) * LARG, ASSENTO - 0.6, 0.3] })
+      peca(sofa, caixa(largura + 0.4, 5.2, 1.6, 0.6), COURO, { p: [0, 5.2, -2.4] })
+      for (let i = 0; i < LUGARES; i++) peca(sofa, caixa(LARG - 0.25, 3.4, 1.1, 0.5), COURO_CLARO, { p: [(i - (LUGARES - 1) / 2) * LARG, 5.6, -1.3], r: [-0.12, 0, 0] })
+      for (const l of [-1, 1]) {
+        peca(sofa, caixa(1.6, 4.4, 5.8, 0.6), COURO, { p: [l * (largura / 2 + 0.6), 2.9, 0] })
+        for (const z of [-2.3, 2.3]) peca(sofa, new THREE.CylinderGeometry(0.25, 0.18, 0.6, 12), "#2b190d", { p: [l * (largura / 2 + 0.6), 0.3, z] })
+      }
+      const lugar = (i) => new THREE.Vector3((i - (LUGARES - 1) / 2) * LARG, ASSENTO, 0.2)
+
+      // The divan in front, its head end on the left (to the doctor), its wooden legs.
+      const diva = new THREE.Group()
+      diva.position.set(7, 0, 17.5)
+      diva.rotation.y = 0.4
+      cena.add(diva)
+      const DIVA_L = 12
+      peca(diva, caixa(DIVA_L, 1.6, 5.2, 0.5), COURO, { p: [0, 2.2, 0] })
+      peca(diva, caixa(DIVA_L - 4, 1.1, 4.8, 0.5), COURO_CLARO, { p: [2, 3.4, 0] })
+      peca(diva, caixa(4.6, 3, 4.8, 0.9), COURO_CLARO, { p: [-DIVA_L / 2 + 2.6, 4, 0], r: [0, 0, 0.42] })
+      for (const x of [-DIVA_L / 2 + 0.8, DIVA_L / 2 - 0.8]) for (const z of [-2, 2]) peca(diva, new THREE.CylinderGeometry(0.28, 0.2, 1.4, 12), "#2b190d", { p: [x, 0.7, z] })
+      // The blanket (Luan, 2026-12-01: the Klein bolster it was "tá meio esquisita"): a cream knit with terracotta
+      // and Klein stripes by its edges, a thin sheet over the patient's body, falling off the divan's sides and its
+      // foot end; folded at the foot while nobody lies there.
+      const manta = new THREE.Group()
+      diva.add(manta)
+      const trico = textura(512, 512, (g, w, h) => {
+        g.fillStyle = "#eadfc8"
+        g.fillRect(0, 0, w, h)
+        g.fillStyle = "rgba(150,110,70,0.10)"
+        for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 12, h)
+        for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 12)
+        for (const [y0, cor, a] of [[34, "#b5522e", 34], [80, "#002fa7", 12]]) {
+          g.fillStyle = cor
+          g.fillRect(0, y0, w, a)
+          g.fillRect(0, h - y0 - a, w, a)
+        }
+      })
+      const g1 = (x, c, l) => Math.exp(-(((x - c) / l) ** 2))
+      const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+      // The sheet's top over (x, z) of the divan: the seat at y 3.95, the body under it (chest high by the head,
+      // the legs lower, the feet a bump at the end), and past the seat's edges, falling.
+      function superficie(x, z) {
+        const corpo = 3.0 * g1(x, -1.6, 2.0) + 1.05 * ss(-1, 1, x) * (1 - ss(5.3, 6.2, x)) + 0.75 * g1(x, 4.7, 0.65)
+        const largura = 1.6 + 0.45 * g1(x, -1.6, 2.2)
+        let y = 4.05 + corpo * Math.exp(-((z / largura) ** 2))
+        const lado = Math.max(0, Math.abs(z) - 2.45)
+        const pe = Math.max(0, x - 6.05)
+        y -= lado * 2.4 + pe * 2.6 + Math.min(lado, 1) * 0.12 * Math.sin(x * 2.6)
+        return y
+      }
+      const lencol = new THREE.BoxGeometry(9.6, 1, 7.4, 80, 1, 50)
+      {
+        const pos = lencol.attributes.position
+        for (let i = 0; i < pos.count; i++) {
+          const x = pos.getX(i) + 1.6, z = pos.getZ(i)
+          pos.setXYZ(i, x, superficie(x, z) - (pos.getY(i) < 0 ? 0.22 : 0), z)
+        }
+        lencol.computeVertexNormals()
+      }
+      const coberta = peca(manta, lencol, "#ffffff", { mat: toon("#ffffff", { map: trico }), linha: 0.06 })
+      // Folded at the foot end, for when the divan is free.
+      const dobrada = peca(manta, caixa(2.6, 0.7, 4.2, 0.3), "#ffffff", {
+        p: [4.8, 4.35, 0], r: [0, 0.08, 0], mat: toon("#ffffff", { map: trico }), linha: 0.06,
+      })
+      function cobrir(alguem) {
+        coberta.visible = alguem
+        dobrada.visible = !alguem
+      }
+      cobrir(false)
+      const CABECEIRA = new THREE.Vector3(-DIVA_L / 2 + 3.1, 7.5, 0.9)
+
+      // The side table between the couch and the divan: the tissues and a glass of water.
+      const mesa = new THREE.Group()
+      mesa.position.set(8, 0, -7)
+      cena.add(mesa)
+      peca(mesa, new THREE.CylinderGeometry(2.2, 2.2, 0.4, 32), "#5d3820", { p: [0, 4.6, 0] })
+      peca(mesa, new THREE.CylinderGeometry(0.3, 0.3, 4.4, 12), "#4a2b18", { p: [0, 2.3, 0] })
+      peca(mesa, new THREE.CylinderGeometry(1.2, 1.4, 0.3, 24), "#4a2b18", { p: [0, 0.15, 0] })
+      peca(mesa, caixa(2, 1, 1.2, 0.12), "#e8dcc4", { p: [-0.4, 5.3, 0] })
+      peca(mesa, new THREE.ConeGeometry(0.45, 1, 4).rotateY(Math.PI / 4), "#ffffff", { p: [-0.4, 6.1, 0], linha: 0.04 })
+      peca(mesa, new THREE.CylinderGeometry(0.42, 0.36, 1.2, 20), "#cfe3ff", { p: [1.1, 5.4, 0.6], mat: toon("#cfe3ff", { transparent: true, opacity: 0.75 }), linha: 0.04 })
+
+      // ---------- the people ----------
+      const looks = new Map() // login → appearance from /perfil (null: the one their login gives)
+      const nomes = new Map()
+      const falas = [] // { login, quando } of the last 30 minutes
+      const naSala = new Map() // login → { boneco, onde: "sofa"|"diva", lugar, chegou, falouEm, balao, rotulo, piscaAte }
+      let paciente = null
+      let pacienteDesde = 0
+      const rotulos = document.getElementById("rotulos")
+      const livre = document.getElementById("livre")
+
+      async function lerLooks(logins) {
+        const faltam = logins.filter((l) => !looks.has(l))
+        if (!faltam.length || params.has("demo")) return
+        try {
+          const r = await fetch(`${API}/torcedores?logins=${faltam.slice(0, 100).join(",")}`, { signal: AbortSignal.timeout(3000) })
+          if (!r.ok) return
+          const todos = await r.json()
+          for (const l of faltam) looks.set(l, todos[l] ?? null)
+        } catch {
+          // Offline: everyone keeps the look their login gives.
+        }
+      }
+
+      function criar(login) {
+        const b = criarBoneco(vestir(torcedorDe(looks.get(login) ?? null, login), { natal: NATALINO }), { qualidade: 1, traco: 0.05 })
+        b.raiz.traverse((o) => {
+          if (o.isMesh && !(o.material?.isMeshBasicMaterial && o.material.side === THREE.BackSide)) o.castShadow = true
+        })
+        const base = { x: b.cabeca.rotation.x, y: b.cabeca.rotation.y, z: b.cabeca.rotation.z }
+        const rotulo = document.createElement("div")
+        rotulo.className = "nome"
+        rotulo.textContent = nomes.get(login) ?? login
+        rotulos.append(rotulo)
+        return { login, boneco: b, base, rotulo, chegou: performance.now(), sai: 0, falouEm: 0, balao: null, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
+      }
+
+      function sentar(f, onde, i) {
+        f.onde = onde
+        f.lugar = i
+        const b = f.boneco
+        if (b.raiz.parent) b.raiz.parent.remove(b.raiz)
+        if (onde === "sofa") {
+          sofa.add(b.raiz)
+          b.raiz.position.copy(lugar(i)).add(new THREE.Vector3(0, 2.55, 0))
+          b.raiz.rotation.set(0, 0, 0)
+          // Back from the divan: what was hidden there shows again (the pose then sets its arms).
+          for (const o of f.escondidos || []) o.visible = true
+          f.escondidos = null
+          b.pose("parado")
+          f.rotulo.classList.remove("paciente")
+        } else {
+          diva.add(b.raiz)
+          b.raiz.position.copy(CABECEIRA)
+          // Lying back on the raised end, the face to the room.
+          b.raiz.rotation.set(0, -0.5, 1.0)
+          b.pose("triste")
+          // Only the head on the pillow: the bust is upright, and its chest came through the blanket.
+          f.escondidos = b.raiz.children.filter((o) => o !== b.cabeca && o.visible)
+          for (const o of f.escondidos) o.visible = false
+          f.rotulo.classList.add("paciente")
+        }
+        f.base = { x: b.cabeca.rotation.x, y: b.cabeca.rotation.y, z: b.cabeca.rotation.z }
+        f.chegou = performance.now()
+      }
+
+      function sair(f) {
+        f.sai = performance.now()
+        f.rotulo.style.opacity = 0
+        f.balao?.remove()
+      }
+
+      /** Who should be where: the patient (who talks the most in 10 min, 2 lines at least, kept a minute), then the
+       * four latest others on the couch, keeping everyone's seat. */
+      async function arrumar() {
+        const agora = Date.now()
+        while (falas.length && agora - falas[0].quando > 30 * 60000) falas.shift()
+        const ultimas = new Map()
+        for (const { login, quando } of falas) ultimas.set(login, quando)
+        const conta = new Map()
+        for (const { login, quando } of falas) if (agora - quando < 10 * 60000) conta.set(login, (conta.get(login) ?? 0) + 1)
+        const topo = [...conta].sort((a, b) => b[1] - a[1] || ultimas.get(b[0]) - ultimas.get(a[0]))[0]
+        if (topo && topo[1] >= 2 && topo[0] !== paciente && (!paciente || agora - pacienteDesde > 60000 || !conta.has(paciente))) {
+          paciente = topo[0]
+          pacienteDesde = agora
+        }
+        const recentes = [...ultimas].sort((a, b) => b[1] - a[1]).map(([l]) => l).filter((l) => l !== paciente)
+        const noSofa = recentes.slice(0, LUGARES)
+        const querem = new Set([...noSofa, ...(paciente ? [paciente] : [])])
+        await lerLooks([...querem])
+        for (const [login, f] of naSala) if (!querem.has(login) && !f.sai) sair(f)
+        // The patient first, then the couch: a seat stays its sitter's; newcomers take the free ones, left first.
+        if (paciente) {
+          let f = naSala.get(paciente)
+          if (f?.sai) f = null
+          if (!f) naSala.set(paciente, (f = criar(paciente)))
+          if (f.onde !== "diva") {
+            for (const [l, o] of naSala) if (o !== f && o.onde === "diva" && !o.sai) sair(o)
+            sentar(f, "diva", 0)
+          }
+        }
+        const ocupados = new Set([...naSala.values()].filter((f) => f.onde === "sofa" && !f.sai).map((f) => f.lugar))
+        for (const login of noSofa) {
+          let f = naSala.get(login)
+          if (f?.sai) f = null
+          if (f?.onde === "sofa") continue
+          const i = [...Array(LUGARES).keys()].find((k) => !ocupados.has(k))
+          if (i === undefined) break
+          if (!f) naSala.set(login, (f = criar(login)))
+          sentar(f, "sofa", i)
+          ocupados.add(i)
+        }
+        livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
+      }
+
+      // One balloon at a time: a session has one voice at a time (the chat keeps the rest).
+      function balao(f, texto) {
+        for (const o of naSala.values()) {
+          o.balao?.remove()
+          o.balao = null
+        }
+        const el = document.createElement("div")
+        el.className = "balao"
+        el.textContent = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
+        rotulos.append(el)
+        f.balao = el
+        f.falouEm = performance.now()
+        clearTimeout(f.balaoT)
+        f.balaoT = setTimeout(() => {
+          el.classList.add("sai")
+          el.addEventListener("animationend", () => el.remove(), { once: true })
+          if (f.balao === el) f.balao = null
+        }, Math.min(9000, 3500 + texto.length * 60))
+      }
+
+      let falante = null
+      let falanteAte = 0
+      let fila = Promise.resolve()
+      window.noConsultorio = ({ user, name, text, broadcaster, quando }) => {
+        const login = String(user).toLowerCase()
+        if (broadcaster || login.startsWith("justinfan") || Date.now() - quando > 30 * 60000) return
+        if (name) nomes.set(login, name)
+        falas.push({ login, quando })
+        fila = fila.then(arrumar).then(() => {
+          const f = naSala.get(login)
+          if (!f || f.sai) return
+          f.rotulo.textContent = nomes.get(login) ?? login
+          // A moment to sit down first, if they just came.
+          setTimeout(() => balao(f, text), Math.max(0, 700 - (performance.now() - f.chegou)))
+          falante = f
+          falanteAte = performance.now() + 2600
+        })
+      }
+
+      // ---------- each frame ----------
+      const v = new THREE.Vector3()
+      const naTela = (obj, dy = 0, out = {}) => {
+        obj.getWorldPosition(v)
+        v.y += dy
+        v.project(camera)
+        out.x = ((v.x + 1) / 2) * W
+        out.y = ((1 - v.y) / 2) * H
+        return out
+      }
+      const DOUTOR = new THREE.Vector3(-14, 9, 6) // where the camera's hole is, in the room
+      const ease = (x) => 1 - (1 - x) ** 3
+      let noAr = true
+      addEventListener("obsSourceActiveChanged", ({ detail }) => (noAr = !!detail?.active))
+      let ultimo = 0
+      function quadro_(agora) {
+        requestAnimationFrame(quadro_)
+        if (!noAr || agora - ultimo < 1000 / 30 - 2) return
+        ultimo = agora
+        const t = agora / 1000
+        const d = new Date()
+        minutos.rotation.z = -((d.getMinutes() + d.getSeconds() / 60) / 60) * Math.PI * 2
+        horas.rotation.z = -(((d.getHours() % 12) + d.getMinutes() / 60) / 12) * Math.PI * 2
+        abajur.intensity = 90 + Math.sin(t * 0.7) * 3
+
+        cobrir([...naSala.values()].some((f) => f.onde === "diva" && !f.sai))
+        for (const [login, f] of naSala) {
+          const b = f.boneco
+          // Coming in: a little drop onto the cushion; going: sinking away.
+          const k = ease(Math.min(1, (agora - f.chegou) / 500))
+          const s = f.sai ? 1 - ease(Math.min(1, (agora - f.sai) / 450)) : 1
+          if (f.sai && s <= 0) {
+            b.raiz.parent?.remove(b.raiz)
+            b.descartar()
+            f.rotulo.remove()
+            naSala.delete(login)
+            continue
+          }
+          b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k)))
+          if (f.onde === "sofa") {
+            b.raiz.position.y = lugar(f.lugar).y + 2.55 + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
+            // Turned to the doctor, or to whoever just spoke; a nod now and then while listening.
+            const alvo = falante && falante !== f && agora < falanteAte ? falante.boneco.raiz : null
+            let gira = -0.55
+            if (alvo) {
+              alvo.getWorldPosition(v)
+              const eu = b.raiz.getWorldPosition(new THREE.Vector3())
+              gira = Math.max(-1.1, Math.min(0.9, Math.atan2(v.x - eu.x, v.z - eu.z) - sofa.rotation.y))
+            }
+            f.gira = (f.gira ?? gira) + (gira - (f.gira ?? gira)) * 0.12
+            const aceno = Math.max(0, Math.sin(t * 0.9 + f.fase * 3)) ** 12 * 0.18
+            b.cabeca.rotation.set(f.base.x + aceno, f.base.y + f.gira * 0.6, f.base.z)
+            b.raiz.rotation.y = f.gira * 0.4
+          } else {
+            b.raiz.position.y = CABECEIRA.y + (1 - k) * 2 + Math.sin(t * 0.8) * 0.06
+            // The body lies back; the head lifted off the pillow, more upright, so the face reads.
+            b.cabeca.rotation.set(f.base.x, f.base.y + Math.sin(t * 0.3) * 0.08, f.base.z - 0.7)
+          }
+          // Speaking: a happy face while the balloon is up; blinking otherwise.
+          if (f.balao) b.emocao("alegre")
+          else if (agora > f.proxPisca) {
+            b.emocao("pisca")
+            f.piscaAte = agora + 130
+            f.proxPisca = agora + 2500 + Math.random() * 4500
+          } else if (agora > f.piscaAte) b.emocao(f.onde === "diva" ? "triste" : "normal")
+
+          const pe = naTela(b.raiz, f.onde === "diva" ? -2.6 : -2.1)
+          f.rotulo.style.left = `${pe.x}px`
+          f.rotulo.style.top = `${pe.y}px`
+          if (f.balao) {
+            const topo = naTela(b.raiz, f.onde === "diva" ? 0.3 : 3.2)
+            f.balao.classList.toggle("ao-lado", f.onde === "diva")
+            f.balao.style.left = `${f.onde === "diva" ? topo.x + 110 : Math.min(1720, Math.max(1240, topo.x))}px`
+            f.balao.style.top = `${topo.y}px`
+          }
+        }
+        render.render(cena, camera)
+      }
+      requestAnimationFrame(quadro_)
+
+      // ?demo: sample people talking, some more than others.
+      if (params.has("demo")) {
+        const gente = [
+          ["rafa", "boa noite, doutor"],
+          ["giovana.gc", "hoje eu perdi 6 seguidas e tô bem, juro"],
+          ["tiago.mendes", "por que eu sempre erro o primeiro toque?"],
+          ["rafa", "doutor, eu sonho com o kickoff"],
+          ["marinamarina", "meu duo me culpa por tudo"],
+          ["lucas_s", "kkkkk"],
+          ["rafa", "acho que é trauma de bronze"],
+          ["exp0nja", "o problema é o carro, não eu"],
+        ]
+        let i = 0
+        const um = () => {
+          const [user, text] = gente[i++ % gente.length]
+          window.noConsultorio({ user, name: user, text, quando: Date.now() })
+        }
+        for (let k = 0; k < 5; k++) setTimeout(um, k * 400)
+        setInterval(um, 3500)
+      }
+    </script>
+  </body>
+</html>

@@ -16,7 +16,7 @@ if (stage) {
 /**
  * December's Christmas on the overlays (2026-11-15, with the Christmas goal): lights twinkling round every camera
  * frame and snow falling on the Klein ground of the screens that have it (Começando, Já volto, Fim, Conversa,
- * Anúncios, Terapia, the credits). By São Paulo's calendar; ?natal shows it any day, ?natal=0 hides it.
+ * Anúncios, Respiração, the credits). By São Paulo's calendar; ?natal shows it any day, ?natal=0 hides it.
  */
 const NATAL =
   params.get("natal") === "0" ? false
