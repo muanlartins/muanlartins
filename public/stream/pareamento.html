@@ -544,8 +544,9 @@
           $("status").classList.remove("on")
         }
       }
+      // Every 5 s: each action redraws at once with its answer, so the wait is only for what comes from the chat.
       ler()
-      setInterval(ler, 3000)
+      setInterval(ler, 5000)
     </script>
   </body>
 </html>
