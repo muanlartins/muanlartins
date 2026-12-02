@@ -269,6 +269,47 @@
       .coluna .meta .arvore {
         width: 88px;
       }
+      /* A Christmas goal in the column (since 2026-12-01, Luan: the column was tight once the plate and numbers came up
+         into it): the tree small at the top right beside the title and the bar, the rest across the whole width, so
+         nothing wraps word by word. */
+      .coluna .meta.natal:not([hidden]) {
+        display: grid;
+        grid-template-columns: 1fr 64px;
+        gap: 0 10px;
+        align-items: start;
+        padding: 10px 12px 12px;
+      }
+      .coluna .meta.natal .info {
+        display: contents;
+      }
+      .coluna .meta.natal .arvore {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        width: 64px;
+      }
+      .coluna .meta.natal .titulo {
+        grid-column: 1;
+        grid-row: 1;
+        margin-top: 4px;
+      }
+      .coluna .meta.natal .barra {
+        grid-column: 1;
+        grid-row: 2;
+        align-self: end;
+        margin: 8px 0 6px;
+      }
+      .coluna .meta.natal .quanto,
+      .coluna .meta.natal .prazo,
+      .coluna .meta.natal .sub {
+        grid-column: 1 / -1;
+      }
+      .coluna .meta.natal .quanto {
+        flex-wrap: nowrap;
+        margin-top: 6px;
+      }
+      .coluna .meta.natal .sub {
+        margin-top: 6px;
+      }
       .coluna .alerta,
       .coluna .letra {
         left: 320px;
