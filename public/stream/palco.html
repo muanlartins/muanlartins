@@ -17,22 +17,22 @@
       The game is 1600×900 at (320, 0): Celeste's 320×180 five screen pixels to each, so its pixels stay whole;
       Rocket League and Valorant shrunk from 1920×1080. The rest is the Klein ground:
       - a column on the left, 288 wide from x 16: pix.html's call and goal on top (they move there by the scene's
-        name), the chat, the keyboard and the mouse (?teclas=1, teclas.js, shrunk to the column) with the channel's
-        3D fan behind them, its head over the box (teclas-torcedor.js; ?torcedor=0 leaves it out), and the camera,
-        288×270 at (16, 774), with the site on its plate;
-      - a band under the game: the game's plate and numbers from 336 to 928, and the stand from 944 to 1904
-        (torcida.html, moved 348 px right in OBS), with room for its four rows.
+        name), the game's plate and numbers, the keyboard and the mouse (?teclas=1, teclas.js, shrunk to the column)
+        with the channel's 3D fan behind them, its head over the box (teclas-torcedor.js; ?torcedor=0 leaves it out),
+        and the camera, 288×270 at (16, 774), with the site on its plate;
+      - a band under the game, all of it the stand's: torcida.html, from 336 to 1904, in one row that fills it as people
+        come (since 2026-12-01, Luan: two rows made the fans too small; the chat, which stood in the column where the
+        plate and numbers are now, left the screen, its lines already shown by the talker's balloon in the stand).
       Only the moments pass over the game: alerts, the stand's balloons, banners and captions.
 
-      ?jogo= says whose plate and numbers the band has, as in jogo.html:
+      ?jogo= says whose plate and numbers the column has, as in jogo.html:
         (none) or rocket-league   the rank and the day's record from the Partidas dock (recordPlate), and Luan's
                                   numbers in the match under it while one is on (numeros.js)
         valorant                  the rank, the queue, the map and the day's record or the score, from
                                   scripts/valorant.py (valorantPlate; ?valorant= its address)
         diversos, celeste         Celeste's chapter and its numbers while the game's mod is connected (celeste.js;
                                   ?celeste=<url> listens elsewhere, ?celeste=0 leaves it out); any other game, nothing
-      ?placar=0 leaves the plate and the numbers out, ?numeros=0 only the numbers. ?demo fills the chat and plays the
-      game's own: a match of Rocket League's numbers, or Celeste's stand-in sequence (?jogo=celeste&demo=<step> stays
+      ?placar=0 leaves the plate and the numbers out, ?numeros=0 only the numbers. ?demo plays the game's own: a match of Rocket League's numbers, or Celeste's stand-in sequence (?jogo=celeste&demo=<step> stays
       on one step); ?canal= as in the other overlays.
     -->
     <style>
@@ -77,39 +77,6 @@
         height: 28px;
       }
 
-      /* The chat, always there: it covers nothing here. In December the goal's tree makes the corner over it taller;
-         while the keyboard shows (the game in front), it ends over it, and otherwise it goes down to the camera
-         (Luan, 2026-11-24: no empty space under it), sliding as the keyboard comes and goes. */
-      #chat {
-        left: 16px;
-        top: 296px;
-        bottom: 330px;
-        width: 288px;
-        gap: 8px;
-        -webkit-mask: linear-gradient(to bottom, transparent, #000 56px);
-        mask: linear-gradient(to bottom, transparent, #000 56px);
-        transition: bottom 0.45s ease;
-      }
-      #chat.natal {
-        top: 372px;
-      }
-      .com-teclas:has(#teclas.visivel) #chat {
-        bottom: 491px;
-      }
-      /* The fan's head rises about 80 px over the box (once it's drawn: teclas-torcedor.js marks the box). */
-      .com-teclas:has(#teclas.visivel.com-torcedor) #chat {
-        bottom: 575px;
-      }
-      #chat .message {
-        padding: 8px 12px 9px;
-        background: rgb(0 20 71 / 0.82);
-        font-size: 19px;
-        line-height: 1.3;
-      }
-      #chat .message .name {
-        font-size: 18px;
-      }
-
       /* The keyboard and the mouse (393×193 for every game's keys), shrunk to the column, 16 px over the camera's frame. */
       #teclas {
         left: 16px;
@@ -118,56 +85,80 @@
         transform-origin: 0 0;
       }
 
-      /* Under the game: the game's plate (its name or rank with its clock or record), then its numbers. */
+      /* In the column, under the Pix call and goal (in December the goal's tree makes that corner a little taller): the game's
+         plate (its rank or name with the day's record), then its numbers, which take the plate's place while it's
+         hidden. They end over the keyboard and its fan's head (about 80 px over the box, from y 505 with December's hat). */
+      /* Two lines beside the emblem: the rank, then the line that takes turns (the day's record, the mode and its
+         points, the streak, the points today). */
       #placa.plate.turned {
-        left: 336px;
-        top: 908px;
-        width: 592px;
-        height: 46px;
-        padding: 0 14px 0 10px;
+        left: 16px;
+        top: var(--coluna);
+        width: 288px;
+        height: 44px;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        grid-template-rows: 22px 20px;
+        align-content: center;
+        gap: 0 8px;
+        padding: 0 10px 0 8px;
         background: var(--navy);
         clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
         animation: none;
       }
+      .stage {
+        --coluna: 296px;
+      }
+      /* Under the Christmas goal's box (pix.html: its tree small beside the title since 2026-12-01). */
+      .stage.natal {
+        --coluna: 334px;
+      }
       #placa .icone,
       #placa img {
-        width: 32px;
-        height: 32px;
-        flex: none;
+        grid-row: span 2;
+        width: 34px;
+        height: 34px;
       }
       #placa .icone svg {
-        width: 30px;
-        height: 30px;
+        width: 32px;
+        height: 32px;
       }
       #placa .rank {
-        flex: 1;
         min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
-        font-size: 21px;
-        line-height: 1;
+        font-size: 19px;
+        line-height: 22px;
       }
       #placa .rank small {
-        font-size: 18px;
-      }
-      /* 16 px so "Campeão I div II" fits its mode and points beside the day's record. */
-      #placa .rank .points {
-        display: inline;
-        margin-left: 8px;
         font-size: 16px;
       }
+      /* The mode and points are one of the line's turns here (recordPlate's linhaCurta): the rank takes the room. */
+      #placa .rank .points {
+        display: none;
+      }
       #placa .line {
-        flex: none;
-        text-align: right;
+        grid-column: 2;
+        min-width: 0;
+        overflow: hidden;
+        padding: 0;
+        border: 0;
+        color: var(--klein-claro);
+        font-size: 18px;
+        line-height: 20px;
+      }
+      #placa .line .accent {
+        color: var(--paper);
       }
       #numeros.numeros {
-        left: 336px;
-        top: 958px;
-        width: 592px;
-        height: 118px;
+        left: 16px;
+        top: calc(var(--coluna) + 48px);
+        width: 288px;
         padding: 0;
         background: rgb(0 20 71 / 0.82);
         clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+      }
+      .stage:has(#placa[hidden]) #numeros.numeros {
+        top: var(--coluna);
       }
       #numeros .titulo {
         margin: 0;
@@ -180,49 +171,64 @@
       #numeros .linha {
         flex-direction: column;
         align-items: flex-start;
-        margin: 0 4px 0 0;
-        padding: 2px 6px;
+        margin: 0;
+        padding: 0 2px;
         line-height: 1.05;
       }
       #numeros .linha .rotulo {
         font-size: 18px;
       }
       #numeros .linha .valor {
-        font-size: 24px;
+        font-size: 22px;
       }
       #numeros .linha::after {
-        right: 4px;
-        top: 22px;
+        right: 2px;
+        top: 20px;
       }
 
-      /* Rocket League's match: the title, then its eight numbers in two rows of four. */
+      /* Rocket League's match: its eight numbers in two rows of four (the plate over them says whose; "Nesta partida"
+         has no room left, and the numbers only show during a match). */
       #numeros.numeros:not(.celeste-numeros) {
         display: grid;
-        grid-template-columns: 112px repeat(4, 1fr);
-        grid-template-rows: 1fr 1fr;
+        grid-template-columns: repeat(4, auto);
+        grid-template-rows: 42px 42px;
+        justify-content: space-between;
         align-items: center;
-        padding: 0 10px 0 14px;
+        padding: 0 4px;
       }
       #numeros:not(.celeste-numeros) .titulo {
-        grid-row: span 2;
-        max-width: 96px;
+        display: none;
       }
 
-      /* Celeste: a row for the chapter and one for the file. */
+      /* Celeste: the chapter's title over its three, then the file's. */
       #numeros.celeste-numeros {
         justify-content: flex-start;
       }
       #numeros .grupo {
         flex: none;
         display: grid;
-        grid-template-columns: 112px 86px 114px 124px 1fr;
+        grid-template-columns: 1fr 1fr 1.3fr;
+        grid-template-rows: 24px 44px;
         align-items: center;
-        height: 59px;
         margin: 0;
-        padding: 0 10px 0 14px;
+        padding: 4px 8px 2px;
       }
       #numeros .grupo .titulo {
-        max-width: 104px;
+        grid-column: 1 / -1;
+        padding-left: 5px;
+      }
+      /* The file's four: deaths, strawberries and the clock, then its hearts and cassettes on a line of their own. */
+      #numeros .grupo.arquivo {
+        grid-template-rows: 24px 44px 30px;
+      }
+      #numeros .grupo.arquivo .linha[data-k="tempoArquivo"] {
+        grid-row: 2;
+        grid-column: 3;
+      }
+      #numeros .grupo.arquivo .coletas-arquivo {
+        grid-row: 3;
+        grid-column: 1 / -1;
+        padding-left: 5px;
       }
       #numeros .grupo.arquivo {
         border-top: 1px solid rgb(133 167 255 / 0.3);
@@ -234,7 +240,7 @@
         display: none;
       }
       #numeros .grupo.arquivo .valor {
-        font-size: 24px;
+        font-size: 22px;
       }
       #numeros .coletas,
       #numeros .coletas-arquivo {
@@ -255,7 +261,6 @@
       <div class="borda baixo"></div>
       <div class="hole"></div>
       <div id="site"></div>
-      <div id="chat"></div>
       <div id="teclas" hidden></div>
       <div id="placa"></div>
       <div id="numeros"></div>
@@ -273,17 +278,15 @@
       const attention = plate(document.getElementById("site"), `muanlartins<span class="accent">.com.br</span>`)
       alternate(5, attention, border.glint)
 
-      const box = document.getElementById("chat")
-      box.classList.toggle("natal", NATAL)
-      chat(box, { max: 20 })
+      document.querySelector(".stage").classList.toggle("natal", NATAL)
 
-      // The game's plate and numbers, in the band under it.
+      // The game's plate and numbers, in the column.
       const placa = document.getElementById("placa")
       const numeros = document.getElementById("numeros")
       if (params.get("placar") !== "0") {
         if (JOGO === "valorant") valorantPlate(placa, null, 0, params.get("valorant") ?? "http://127.0.0.1:8792")
         else if (JOGO === "rocket-league") {
-          recordPlate(placa, null, 0)
+          recordPlate(placa, null, 0, { linhaCurta: true })
           if (params.get("numeros") !== "0") {
             placarDaPartida(numeros, null, 0)
             if (DEMO) demoDosNumeros()
@@ -297,7 +300,7 @@
           })
       }
 
-      // The keyboard and the mouse (?teclas=1), over the camera, the channel's fan behind them; the chat ends above.
+      // The keyboard and the mouse (?teclas=1), over the camera, the channel's fan behind them.
       const qualTeclado = params.get("teclas")
       if (qualTeclado) {
         const teclado = document.getElementById("teclas")

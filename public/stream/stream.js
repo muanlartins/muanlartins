@@ -372,9 +372,10 @@ const hasDivisions = (tier) => tier !== "unranked" && tier !== "supersonic-legen
  * points (MMR) under it, and the day's wins and losses in that mode, on the frame's top edge, flush right, the name plate turned 180°.
  * It shows what the "Partidas" dock (partidas.html) sends through OBS
  * (obs-browser's emit_event), and hides when nothing has come for a minute.
- * Without a `hole` the page places it (palco.html, in the band under the game).
+ * Without a `hole` the page places it (palco.html, in the left column); `linhaCurta` keeps it to one line, the
+ * mode and points taking a turn on the record's line.
  */
-function recordPlate(el, hole, band) {
+function recordPlate(el, hole, band, { linhaCurta = false } = {}) {
   el.classList.add("plate", "turned")
   el.hidden = true
   el.innerHTML = `<img alt=""><span class="rank"></span><span class="line"></span>`
@@ -406,6 +407,8 @@ function recordPlate(el, hole, band) {
       (tier ? `${rankName(tier)}${hasDivisions(tier) && division ? ` <small>div ${DIVISIONS[division - 1]}</small>` : ""}` : "") +
       `<span class="points">Ranqueada ${mode}${mmr != null ? ` · ${mmr} pts` : ""}</span>`
     lines = [`Hoje ${wins}V <span class="accent">·</span> ${losses}D`]
+    // A one-line plate (palco.html's column) has no room under the rank: the mode and its points take a turn instead.
+    if (linhaCurta) lines.push(`${mode}${mmr != null ? ` <span class="accent">·</span> ${mmr} pts` : ""}`)
     if (streak >= 2) lines.push(`${streak} vitórias seguidas`)
     if (points) lines.push(`${points > 0 ? "+" : ""}${points} pts hoje`)
     line.innerHTML = lines[0]
