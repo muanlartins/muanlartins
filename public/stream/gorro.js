@@ -12,6 +12,11 @@
 // it comes on, pops off when it goes, and `launch` throws it up (a car's demolition) to land back where the head is.
 //
 // Its own centimetres: on Luan's head at scale 1, the brim an ellipse A across and B front to back, y up the hat.
+//
+// Two looks (`estilo`): "natal", Santa's (above), and "elfo" (the Elfo filter's, 2026-12-02): green velvet, a red felt
+// band with pointed flaps hanging round it, and a gold jingle bell at the tip in the place of the pompom. `ponta`
+// says how fast the tip swings in the hat's own frame (cm/s), for the bell to ring when he shakes his head, and
+// `empurrar` gives the tip a push (the dock's button).
 
 export function createHat(THREE) {
   const scene = new THREE.Scene()
@@ -201,6 +206,88 @@ export function createHat(THREE) {
   pompom.matrixAutoUpdate = false
   scene.add(pompom)
 
+  // ---------- the elf's pieces ----------
+  // The band: the brim's shape in red felt, smoother, and pointed flaps hanging from it all round.
+  const feltro = new THREE.MeshPhysicalMaterial({ color: 0xc4182a, roughness: 0.9, sheen: 0.8, sheenRoughness: 0.5, sheenColor: new THREE.Color(0xff8c8c), side: THREE.DoubleSide })
+  const faixaElfo = new THREE.Group()
+  faixaElfo.visible = false
+  root.add(faixaElfo)
+  faixaElfo.add(new THREE.Mesh(lumpy(root.children[0].children[0].geometry.clone(), 0.3, 0.12), feltro))
+  {
+    const FLAPS = 13, SUB = 6
+    const pos = [], idx = []
+    for (let f = 0; f < FLAPS; f++) {
+      const a0 = (f / FLAPS) * Math.PI * 2, a1 = ((f + 1) / FLAPS) * Math.PI * 2, am = (a0 + a1) / 2
+      // Along the band's lower edge, a little outside it, then down to a point (pushed out a touch more).
+      const borda = (a, out, y) => {
+        const n = new THREE.Vector2(Math.cos(a) / A, Math.sin(a) / B).normalize()
+        return [A * Math.cos(a) + n.x * out, y, B * Math.sin(a) + n.y * out]
+      }
+      const base = pos.length / 3
+      for (let i = 0; i <= SUB; i++) pos.push(...borda(a0 + ((a1 - a0) * i) / SUB, BAND[0] * 1.08, -BAND[1] * 0.5))
+      pos.push(...borda(am, BAND[0] * 1.35, -BAND[1] - 2.7))
+      const tip = base + SUB + 1
+      for (let i = 0; i < SUB; i++) idx.push(base + i, tip, base + i + 1)
+    }
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3))
+    geo.setIndex(idx)
+    geo.computeVertexNormals()
+    faixaElfo.add(new THREE.Mesh(geo, feltro))
+  }
+  // The jingle bell: a gold sphere with a ridge round its middle, the slot and its two holes underneath, and a loop
+  // on top that holds it to the tip. Its own frame: y up towards the cone.
+  const GUIZO = 2.5
+  const ouro = new THREE.MeshStandardMaterial({ color: 0xe0b44a, roughness: 0.28, metalness: 1 })
+  const escuro = new THREE.MeshBasicMaterial({ color: 0x2a1a08 })
+  const guizo = new THREE.Group()
+  guizo.matrixAutoUpdate = false
+  guizo.visible = false
+  scene.add(guizo)
+  {
+    guizo.add(new THREE.Mesh(new THREE.SphereGeometry(GUIZO, 40, 28), ouro))
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(GUIZO * 1.005, 0.16, 10, 64), ouro)
+    aro.rotation.x = Math.PI / 2
+    guizo.add(aro)
+    const alca = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.18, 8, 24), ouro)
+    alca.position.y = GUIZO + 0.35
+    guizo.add(alca)
+    // The slot: a thin dark band across the bottom, ending in two round holes.
+    const fenda = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, GUIZO * 1.2, 4, 12), escuro)
+    fenda.rotation.z = Math.PI / 2
+    fenda.position.set(0, -GUIZO * 0.62, GUIZO * 0.79)
+    fenda.rotation.x = 0.66
+    guizo.add(fenda)
+    for (const sx of [-1, 1]) {
+      const furo = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), escuro)
+      furo.scale.set(1, 1, 0.35)
+      furo.position.set(sx * GUIZO * 0.62, -GUIZO * 0.5, GUIZO * 0.62)
+      furo.lookAt(furo.position.clone().multiplyScalar(2))
+      guizo.add(furo)
+    }
+  }
+  const ESTILOS = {
+    natal: { cor: 0xa80f1f, brilho: 0xff7a7a, elfo: false },
+    elfo: { cor: 0x1d8a3e, brilho: 0x8dffa8, elfo: true },
+  }
+  let estiloAgora = "natal"
+  function estilo(nome) {
+    const e = ESTILOS[nome] || ESTILOS.natal
+    if (nome === estiloAgora) return
+    estiloAgora = ESTILOS[nome] ? nome : "natal"
+    velvet.color.setHex(e.cor)
+    velvet.sheenColor.setHex(e.brilho)
+    root.children[0].visible = !e.elfo
+    faixaElfo.visible = e.elfo
+    pompom.visible = !e.elfo
+    hat.estiloAtual = estiloAgora
+  }
+  // The room's reflections on the bell's gold (filtros.html's roomEnv).
+  function ambiente(env) {
+    ouro.envMap = env
+    ouro.needsUpdate = true
+  }
+
   // ---------- the state ----------
   const pts = rest.map((p) => p.clone()) // the spine in the camera's space
   const old = rest.map((p) => p.clone())
@@ -209,6 +296,12 @@ export function createHat(THREE) {
   const M = new THREE.Matrix4(), Mold = new THREE.Matrix4(), Minv = new THREE.Matrix4()
   const st = { on: 0, at: -1e9, off: -1e9, flying: null, reset: true, acc: 0, visible: false }
   const hat = { scene, A, B, want: false, visible: false, launch, update, parts: { root, under, occluder, cone, pompom } }
+  // The tip's swing: its speed in the hat's own frame (cm/s), and its place there a frame ago.
+  hat.ponta = { vel: 0 }
+  const pontaAntes = new THREE.Vector3()
+  let pontaOk = false
+  const empurrao = new THREE.Vector3()
+  Object.assign(hat, { estilo, ambiente, estiloAtual: "natal", empurrar: (x, y, z) => empurrao.set(x, y, z) })
 
   // Thrown up (a car blown up under it): an arc up and over, turning once, that lands wherever the head is by then,
   // growing or shrinking to its size there; never much higher than the camera's box shows over his head.
@@ -264,6 +357,8 @@ export function createHat(THREE) {
     if (!st.visible) {
       st.reset = true
       st.flying = null
+      pontaOk = false
+      hat.ponta.vel = 0
       return
     }
     // The hat's frame: the anchor, or flying, or dropping in.
@@ -322,6 +417,12 @@ export function createHat(THREE) {
     const keep = Math.exp(-DAMP * STEP)
     if (collider) Minv.compose(anchor.p, anchor.q, anchor.s).invert()
     const CM = new THREE.Matrix4().compose(anchor.p, anchor.q, anchor.s)
+    // A push (cm/s in the hat's frame): the loose part moves off, more towards the tip.
+    if (empurrao.lengthSq() > 0) {
+      w.copy(empurrao).applyQuaternion(q).multiplyScalar(scale)
+      for (let i = FIXED; i <= N; i++) old[i].addScaledVector(w, -STEP * ((i - FIXED) / (N - FIXED)))
+      empurrao.set(0, 0, 0)
+    }
     // (A frame shorter than a step still moves the fixed part with the head.)
     if (!steps) for (let i = 0; i < FIXED; i++) pts[i].copy(pinNew[i])
     for (let s = 0; s < steps; s++) {
@@ -400,6 +501,17 @@ export function createHat(THREE) {
     curve.getTangent(1, t)
     const tip = pts[N].clone().addScaledVector(t, POM * 0.55 * scale)
     pompom.matrix.compose(tip, q, new THREE.Vector3(scale, scale, scale))
+    // Or the bell, hanging from the tip, its top towards the cone.
+    if (guizo.visible !== (estiloAgora === "elfo")) guizo.visible = estiloAgora === "elfo"
+    if (guizo.visible) {
+      const qb = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), t.clone().negate())
+      guizo.matrix.compose(pts[N].clone().addScaledVector(t, (GUIZO + 0.6) * scale), qb, new THREE.Vector3(scale, scale, scale))
+    }
+    // How fast the tip moves in the hat's own frame (the head's turn taken out): its swing.
+    const local = pts[N].clone().applyMatrix4(Minv.compose(p, q, frame.s.clone().multiplyScalar(k)).invert())
+    if (pontaOk && dt > 0) hat.ponta.vel = local.distanceTo(pontaAntes) / Math.max(dt, 1 / 240)
+    pontaAntes.copy(local)
+    pontaOk = !f
   }
 
   return hat

@@ -12,6 +12,7 @@
 
 import { criarOculos } from "../terapeuta/oculos.js"
 import { criarBarba } from "../terapeuta/barba.js"
+import { sinos } from "./sinos.js"
 
 export const filtros = [
   {
@@ -355,54 +356,15 @@ export async function criar(m) {
     neveGeo.attributes.aAlfa.needsUpdate = true
   }
 
-  // ---------- the sleigh bells ----------
-  // Made with the page's audio: a shake every ~0.12 s for a couple of seconds, each a few small bells (inharmonic
-  // partials of a little sphere's) and a high rattle, at random pitches.
-  function sinos(segundos = 2.4) {
-    const ctx = m.sfx.ctx
-    if (!ctx || !m.sfx.on) return
-    if (ctx.state === "suspended") ctx.resume()
-    const out = ctx.createGain()
-    out.gain.value = 0.55
-    out.connect(m.sfx.saida)
-    const t0 = ctx.currentTime + 0.02
-    const ruido = ctx.createBuffer(1, Math.round(ctx.sampleRate * 0.08), ctx.sampleRate)
-    const dados = ruido.getChannelData(0)
-    for (let i = 0; i < dados.length; i++) dados[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.012))
-    for (let t = 0; t < segundos; t += 0.1 + Math.random() * 0.05) {
-      const forca = (t < 0.15 ? 0.7 : 1) * (1 - 0.6 * (t / segundos) ** 2)
-      for (let k = 0; k < 3 + Math.floor(Math.random() * 3); k++) {
-        const at = t0 + t + Math.random() * 0.03
-        const f0 = 2300 + Math.random() * 1500
-        for (const [mult, g, dur] of [[1, 1, 0.22], [2.76, 0.5, 0.14], [5.4, 0.25, 0.09], [8.93, 0.12, 0.06]]) {
-          const o = ctx.createOscillator()
-          o.type = "sine"
-          o.frequency.value = f0 * mult
-          const e = ctx.createGain()
-          e.gain.setValueAtTime(0, at)
-          e.gain.linearRampToValueAtTime(0.045 * g * forca, at + 0.003)
-          e.gain.exponentialRampToValueAtTime(0.0001, at + dur)
-          o.connect(e).connect(out)
-          o.start(at)
-          o.stop(at + dur + 0.02)
-        }
-      }
-      const s = ctx.createBufferSource()
-      s.buffer = ruido
-      const hp = ctx.createBiquadFilter()
-      hp.type = "highpass"
-      hp.frequency.value = 6000
-      const e = ctx.createGain()
-      e.gain.value = 0.16 * forca
-      s.connect(hp).connect(e).connect(out)
-      s.start(t0 + t)
-    }
+  // ---------- the sleigh bells (sinos.js) ----------
+  function tocarSinos() {
+    if (m.sfx.ctx && m.sfx.on) sinos(m.sfx.ctx, m.sfx.saida)
   }
 
   function hoho(now) {
     st.hohoEm = now
     for (let i = 0; i < 320; i++) floco(true)
-    sinos()
+    tocarSinos()
   }
 
   const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
