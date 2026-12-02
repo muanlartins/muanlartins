@@ -2124,7 +2124,7 @@
       // agent's hair (on top of its box), the ball, a car's roof. Switching filters it slides from one to the next,
       // with each one's weight as it comes on; a demolition throws it up, and it lands back where his head is.
       const gorro = createHat(THREE)
-      // The dock's wish (or ?gorro, G); a filter whose look includes it (`gorro: true` on its module: Papai Noel) puts
+      // The dock's wish (or ?gorro, G); a filter whose look includes it (`gorro: true` on its module: Papai Noel; `gorro: "elfo"`, the Elfo's green one) puts
       // it on while it's the one on, whatever the dock says.
       let gorroDoca = q.has("gorro")
       gorro.want = gorroDoca
@@ -2861,7 +2861,10 @@
         if (vfx.active()) vfx.update(dt)
         pluginOf(mode)?.atualizar?.(now, dt)
         updateCars(now, dt)
-        gorro.want = gorroDoca || !!pluginOf(mode)?.gorro
+        // (A filter's `gorro` can also name the hat's look: the Elfo's is "elfo"; otherwise Santa's.)
+        const gorroDoFiltro = pluginOf(mode)?.gorro
+        gorro.want = gorroDoca || !!gorroDoFiltro
+        gorro.estilo(typeof gorroDoFiltro === "string" ? gorroDoFiltro : "natal")
         gorro.update(now, dt, hatAnchor())
         // Erasing his hair: around an agent's, or his whole head under a car (back while it's demolished).
         const carShown = Math.max(0, ...carList.map((c) => (c.group.visible ? c.shown : 0)))
@@ -3119,6 +3122,8 @@
         toEdge, clamp01, ease, bez, bezDir, FACE_OVAL,
         sacudir: shake,
         deslocar,
+        // The Santa hat (gorro.js): a filter reads its tip's swing and pushes it (the Elfo's bell).
+        gorro,
         get mascaraEm() { return maskTime },
         get faceLm() { return faceLm },
         get lastHands() { return lastHands },
