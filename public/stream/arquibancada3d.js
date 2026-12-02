@@ -22,9 +22,11 @@
 //   mover(login, tipo)         "pula", "danca", "comemora" (their own)
 //   falar(login, texto)        comes forward with the line in a balloon (three wait at most)
 //   dedicar(login, ms)         comes forward, arms up (a goal dedicated to them)
-//   natal(sim)                 Santa's hat on everyone
+//   natal(sim)                 Santa's hat on everyone, a garland and lights on the rail and lights along the top
+//                              (arquibancada-natal.js)
 //   confete()                  confetti without a goal (a Christmas sub)
 //   altura(px), ocupada(), onde(login) → { x, y } (the top of their head), fotos(login), capacidade, medidas
+import { criarEnfeites } from "./arquibancada-natal.js"
 import { acordar, bytes, FOTO, fonte, soltar } from "./fas3d.js"
 import { torcedorDe } from "./torcedor3d/antigo.js"
 import { vestir } from "./torcedor3d/vestir.js"
@@ -119,6 +121,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       for (const f of todas.values()) f.corte = f.curto = null
     })
   const lookPara = (f) => vestir(f.base, { natal: comTouca })
+  const enfeites = criarEnfeites({ largura: W, dpr, menos })
 
   // --- The rows ------------------------------------------------------------------------------------------------
   // For whoever is in, and how big a fan shows (k px a unit; the talker's K). Every row the same size: the stand keeps
@@ -625,6 +628,9 @@ export function criarArquibancada(tela, opcoes = {}) {
       bandeirao(W - 26, topo, -1, agora)
     }
 
+    // December: a string of lights along the stand's top edge, behind everyone.
+    if (comTouca) enfeites.fundo(g, 18, W - 18, topo, agora, evento)
+
     // Whoever is at the rail: 0 → 1 as they come forward, back to 0 as they return (no travel with reduced motion).
     const fala = !foco ? 0 : menos ? Number(agora < foco.ate) : Math.min(suave(0, 320, agora - foco.em), suave(0, 360, foco.ate - agora))
     if (foco) foco.de = null
@@ -742,6 +748,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     g.fillStyle = PAPEL
     g.fillRect(frente, y, W - 2 * frente, 2)
     for (let x = 56; x < W - 20; x += 94) g.fillRect(x, y, 3, frente)
+    if (comTouca) enfeites.frente(g, y, agora, evento)
     const palavra = evento?.placa && agora - evento.em < evento.ms ? evento.placa : sentados.length ? MARCA : CONVITE
     g.font = FORTE
     const larg = Math.max(320, Math.ceil(g.measureText(palavra).width) + 40)
