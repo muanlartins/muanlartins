@@ -576,7 +576,7 @@ def setup(ctx):
     # the hook's title and its hat
     S["titulo"] = ctx.title_sprite(["Natal", "na live"], 150)
     S["gorro"] = santa_hat(150, tilt=-12)
-    S["gorro_fim"] = santa_hat(170, tilt=-14)
+    S["gorro_fim"] = santa_hat(170, tilt=-12)  # tilted like the hook's
     S["header"] = text_sprite(ctx, "GORRO DE NATAL · MODO DE USAR", 40, ctx.cores["branco"], ctx.cores["klein"],
                               pad=(28, 14), cut=14)
     S["rows"] = [{lit: row_sprite(ctx, n, txt, lit) for lit in (False, True)}
@@ -987,7 +987,9 @@ def final(f, o, ctx):
     if xh >= 0:
         fall = P.back(xh / 0.22, 2.2)
         top = 1180 - spr.shape[0] / 2
-        P.blit(f, S["gorro_fim"], W / 2 - spr.shape[1] * 0.36, top - 320 * (1 - fall) - 18, 0.95, min(1, xh / 0.06))
+        # seated on the F's top-left corner (the F's white starts 73 px in, 40 px down the sprite)
+        fx, fy = W / 2 - spr.shape[1] / 2 + 73, top + 40
+        P.blit(f, S["gorro_fim"], fx + 5, fy - 80 - 320 * (1 - fall), 0.9, min(1, xh / 0.06))
     for j in range(7):
         ph = j * 0.9
         a = 0.5 + 0.5 * math.sin(o * 7 + ph)

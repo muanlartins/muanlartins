@@ -15,10 +15,10 @@ The beats (stretch numbers as in the roteiro):
 - 3-4 (the proof): "SEM BOOST · SEM PULO" over the game, MUKKAL13 MARCOU! (the roteiro's flash and boom), the score
   slammed in (BRONZES 2 × 1), the punch into his hands on his head (the roteiro's); then the replay with his TV plate,
   "Você queria uma partida de igual pra igual? Olha aí."
-- 5-6 (the verdict): the lower half a stage: VEREDITO DO LUAN (his own read, Duolingo had asked in chat); on "facilmente um Diamante 1" the Bronze
+- 5-6 (the verdict): the lower half a stage: VEREDITO DO DUOLINGO (the Grand Champion's call, Luan relaying it); on "facilmente um Diamante 1" the Bronze
   emblem evolves the way a Pokémon does (white silhouettes swapping faster and faster with the beeps, a dialog box
   typing "O quê? MUKKINHAS está evoluindo!"), the flash, Diamante 1 in rays; "Dima 1, Dima 1. Tá profetizado." pulses
-  it twice and stamps PROFETIZADO with a choir.
+  it twice and stamps PROFETIZADO (PELO DUOLINGO) with a choir.
 - 7 (#15): the replay of his goal against Luan's team, "Isso é um Mukkinhas jogando? É sério?": a telestrator ring
   on his car on "bem posicionado", then the goal (the roteiro's flash and boom).
 - 8 (the closer): "Dima 2. É, aqui ele subiu pra Dima 2.": Diamante 1 evolves into Diamante 2, the dialog, the
@@ -542,19 +542,22 @@ def dialog_frame(ctx, key, text, shown):
 
 
 def sprite_header(ctx):
-    """Luan's own read (Duolingo asked in chat what rank Mukkinhas could reach; Luan answered "no meu entendimento do
-    jogo... facilmente um Diamante 1"): his rank's emblem and VEREDITO DO LUAN."""
+    """Duolingo's read: he asked in chat what rank Mukkinhas could reach and called Diamante 1 (Luan relays it:
+    "facilmente um Diamante 1... você ouviu do craque"). His Grand Champion emblem and VEREDITO DO DUOLINGO."""
     c = ctx.cores
-    em = emblem(ctx, "champion-1", 96)
-    f1 = ctx.grotesk(40, 700)
-    t1 = "VEREDITO DO LUAN"
+    em = emblem(ctx, "grand-champion-1", 96)
+    f1, f2 = ctx.grotesk(40, 700), ctx.grotesk(28, 700)
+    t1, t2 = "VEREDITO DO DUOLINGO", "GRAND CHAMPION"
     w1 = int(f1.getlength(t1)) + 56
     w = em.width - 10 + w1
     img = Image.new("RGBA", (w, 110))
     d = ImageDraw.Draw(img)
     x0 = em.width - 10
-    ctx.plate(d, x0, 24, w1, 62, c["noite"] + (240,))
-    d.text((x0 + 28, 32), t1, font=f1, fill=c["branco"])
+    ctx.plate(d, x0, 8, w1, 62, c["noite"] + (240,))
+    d.text((x0 + 28, 16), t1, font=f1, fill=c["branco"])
+    w2 = int(f2.getlength(t2)) + 36
+    ctx.plate(d, x0 + 28, 70, w2, 38, c["branco"] + (255,), cut=10)
+    d.text((x0 + 46, 74), t2, font=f2, fill=RED)
     img.alpha_composite(em, (0, 6))
     return np.array(shadowed(img))
 
@@ -574,14 +577,22 @@ def glow(img_np, r=18, k=1.0):
     return out
 
 
-def sprite_stamp(ctx, text, size, fill, ink, angle):
+def sprite_stamp(ctx, text, size, fill, ink, angle, sub=None):
+    """A stamp; `sub` a credit under the word, small (PROFETIZADO · PELO DUOLINGO)."""
     f = ctx.grotesk(size, 700)
     b = f.getbbox(text)
     w, h = b[2] - b[0] + 90, b[3] - b[1] + 60
+    fs = ctx.grotesk(int(size * 0.36), 700)
+    if sub:
+        bs = fs.getbbox(sub)
+        h += bs[3] - bs[1] + 18
     img = Image.new("RGBA", (w, h))
     d = ImageDraw.Draw(img)
     ctx.plate(d, 0, 0, w, h, fill)
     d.text((45 - b[0], 30 - b[1]), text, font=f, fill=ink)
+    if sub:
+        sw = bs[2] - bs[0]
+        d.text(((w - sw) / 2 - bs[0], 30 + b[3] - b[1] + 14 - bs[1]), sub, font=fs, fill=ink)
     img = shadowed(img, 12, 10, 170)
     return np.array(img.rotate(angle, resample=Image.BICUBIC, expand=True))
 
@@ -661,7 +672,8 @@ def setup(ctx):
     S["glow"] = {n: glow(im, 22, 1.4) for n, im in em.items()}
     S["dlg_box"] = sprite_dialog(ctx, [])
     S["dlg"] = {}
-    S["profetizado"] = sprite_stamp(ctx, "PROFETIZADO", 92, ctx.cores["branco"] + (255,), ctx.cores["klein"], 7)
+    S["profetizado"] = sprite_stamp(ctx, "PROFETIZADO", 92, ctx.cores["branco"] + (255,), ctx.cores["klein"], 7,
+                                     sub="PELO DUOLINGO")
     S["ladder"] = sprite_ladder(ctx)
     S["arrow"] = sprite_arrow(ctx)
     S["ring_label"] = check_plate(ctx, "BEM POSICIONADO", 38, ctx.cores["branco"] + (255,), ctx.cores["klein"])
