@@ -252,6 +252,16 @@
   color: transparent;
 }
 
+/* The Retrospectiva's bar for the slide playing (components/site/retrospectiva/story.tsx): its end turns the page. */
+@keyframes retro-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* The 404's digits draw themselves once, stroke by stroke. */
 @keyframes draw-stroke {
   from {

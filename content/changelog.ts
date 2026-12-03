@@ -144,7 +144,7 @@ export const UPCOMING: Upcoming[] = [
 
   {
     id: "retrospectiva",
-    status: "proximo",
+    status: "agora",
     tag: "site",
     title: "Retrospectiva 2026",
     text: "O seu ano na torcida, no estilo Wrapped: suas lives, horas, Σ, duelos e corridas.",
