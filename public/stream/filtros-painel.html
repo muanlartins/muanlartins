@@ -23,7 +23,9 @@
       abilities' sounds on and off for every filter (opcoes.mudo, on by default). "Gorro de Natal" puts the Santa hat
       (gorro.js) on his head over any filter or none (opcoes.gorro): off until he turns it on, and kept as he left it
       (until 2026-11-18 it came on by itself through December, which kept the camera and the face tracker running
-      every live of the month). The dock is where the choice
+      every live of the month). "Trenó no fundo" (opcoes.treno, off until he turns it on) has Santa's sleigh fly behind
+      him now and then (treno.js), opening the camera only for its pass; "Passar o trenó" sends one now ({ treno:
+      "agora" }). The dock is where the choice
       lives and the filter isn't kept on: opening OBS always starts with none, with the last one picked ready in
       the dropdown (the switches are kept too). The OBS websocket password is kept in the dock's storage;
       #obs=<password> in the URL fills it.
@@ -374,7 +376,7 @@
     </section>
 
     <div class="geral">
-      <div class="opcoes"><button id="sons">Sons dos filtros</button><button id="gorro">Gorro de Natal</button></div>
+      <div class="opcoes"><button id="sons">Sons dos filtros</button><button id="gorro">Gorro de Natal</button><button id="treno">Trenó no fundo</button><button id="trenoAgora">Passar o trenó</button></div>
       <details>
         <summary>Conexão com o OBS</summary>
         <input id="password" type="password" placeholder="Senha do obs-websocket" autocomplete="off" />
@@ -687,9 +689,20 @@
         gorro()
       }
       gorro()
+      // Santa's sleigh behind him: off until he turns it on, like the hat.
+      const treno = () => $("treno").classList.toggle("active", !!state.opcoes.treno)
+      $("treno").onclick = () => {
+        state.opcoes.treno = !state.opcoes.treno
+        save()
+        send({ filtro: atual, opcoes: opcoes() })
+        treno()
+      }
+      $("trenoAgora").onclick = () => send({ filtro: atual, treno: "agora" })
+      treno()
       setInterval(() => {
         send({ filtro: atual, opcoes: opcoes() })
         gorro()
+        treno()
       }, 4000)
       desenhar()
       status()

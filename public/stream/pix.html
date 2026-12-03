@@ -53,7 +53,10 @@
       says it's Christmas. A sub drawn by the dock ("Sortear sub") plays in the
       band like a Pix, in the queue: the names of who was in the stand spin and
       stop on the winner, the voice says it, and the crowd's stand (torcida.html)
-      hears it through this site's storage (natal:sorteio).
+      hears it through this site's storage (natal:sorteio). In a game scene the stand (torcida.html) also plays each of
+      the goal's Pix (since 2026-12-03, natal:caos): Santa's sleigh throws its presents onto the stand, the fans carry
+      them as elves to the tree, which jumps out of the column for it (this one hides), and the ornament drops on it
+      there; with no stand answering, it drops in here as the band goes. ?caos=0 leaves the stand out.
 
       ?demo: a made-up Pix every 12 s, without the API, to place the source;
       ?demo=letra: the lyrics alone, frozen on a line, to place them;
@@ -735,6 +738,7 @@
           void alerta.offsetWidth
           alerta.classList.add("tocando")
           chime()
+          if (comPresente) caosDeNatal(pix, em)
           await new Promise((r) => setTimeout(r, 1200))
           for (const [i, b] of falas.entries()) {
             if (i === falas.length - 1 && !musica) rolar($(".mensagem"), b.duration)
@@ -746,7 +750,8 @@
           } else await new Promise((r) => setTimeout(r, Math.max(0, segundos * 1000 - 1200 - falando * 1000)))
           alerta.classList.remove("tocando", "mini")
           $(".mensagem").classList.remove("rolando")
-          if (comPresente) soltar(em)
+          // (On the stand, the ornament goes onto the tree once the elves have brought the presents.)
+          if (comPresente && !noPalco.get(em)?.ok) soltar(em)
           vistos.set(pix.sk, Date.now())
           if (!DEMO) await pedir("/canal", { acao: "exibido", pix: pix.sk, reserva: pix.reserva }).catch(() => {})
         } finally {
@@ -788,6 +793,55 @@
       function soltar(em) {
         if (escondidos.delete(em)) desenharArvore(em)
       }
+      // --- The Christmas Pix on the stand -----------------------------------------------------------------------
+      // In a game scene, a Christmas goal's Pix also plays on the stand (torcida.html, caos-natal.js; 2026-12-03): Santa's
+      // sleigh throws its presents onto it, one a real, and the fans carry them as elves to the tree, which jumps out of
+      // this column to the band's corner while they do. This page asks through the storage OBS's sources share
+      // (natal:caos, with the tree as it's drawn here and where it is), the stand answers (natal:caos-ok) and this tree
+      // hides, the stand's big one being it, until the stand says it's back in the column with the Pix's ornament on it
+      // (natal:caos-fim). With no answer (no stand on screen) the ornament drops in as the band goes, as before; with no
+      // end in a minute, it's shown anyway. ?caos=0 leaves the stand out.
+      const CAOS = params.get("caos") !== "0"
+      const noPalco = new Map() // the Pix's em → { ok, desde }
+      const listaDaArvore = () => arvoreItens.filter((p) => !escondidos.has(p.em)).map((p) => ({ id: p.em, presente: p.presente, centavos: p.centavos }))
+      function caosDeNatal(pix, em) {
+        if (!CAOS || !$(".stage").classList.contains("coluna") || !window.Presente) return
+        const r = $(".meta .arvore").getBoundingClientRect()
+        if (!r.width || $(".meta").hidden) return
+        const item = arvoreItens.find((p) => p.em === em) ?? { presente: pix.presente, centavos: pix.centavos }
+        noPalco.set(em, { ok: false, desde: Date.now() })
+        try {
+          localStorage.setItem("natal:caos", JSON.stringify({
+            id: em, em: Date.now(), centavos: pix.centavos, lista: listaDaArvore(), progresso: arvoreProgresso,
+            novo: { id: em, presente: item.presente, centavos: item.centavos }, rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+          }))
+        } catch {}
+      }
+      const arvoreNoPalco = () => ($(".meta .arvore").style.visibility = [...noPalco.values()].some((c) => c.ok) ? "hidden" : "")
+      function voltouDoPalco(em) {
+        noPalco.delete(em)
+        // Already on the stand's tree: no drop here.
+        if (escondidos.delete(em)) desenharArvore()
+        arvoreNoPalco()
+      }
+      addEventListener("storage", ({ key, newValue }) => {
+        if ((key !== "natal:caos-ok" && key !== "natal:caos-fim") || !newValue) return
+        try {
+          const { id } = JSON.parse(newValue)
+          const c = noPalco.get(id)
+          if (!c) return
+          if (key === "natal:caos-fim") return voltouDoPalco(id)
+          c.ok = true
+          arvoreNoPalco()
+        } catch {}
+      })
+      setInterval(() => {
+        for (const [em, c] of noPalco) {
+          if (!c.ok && Date.now() - c.desde > 3000) noPalco.delete(em)
+          else if (c.ok && Date.now() - c.desde > 60000) voltouDoPalco(em)
+        }
+      }, 1000)
+
       // The call says it's Christmas while the goal is on; its own words come back after.
       function chamadaDeNatal(ligado) {
         const textos = { pix: "Pix de Natal", convite: "Seu presente na árvore da live" }
