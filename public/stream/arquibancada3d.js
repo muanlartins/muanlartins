@@ -25,6 +25,10 @@
 //   natal(sim)                 Santa's hat on everyone, a garland and lights on the rail and lights along the top
 //                              (arquibancada-natal.js)
 //   confete()                  confetti without a goal (a Christmas sub)
+//   elfos                      the Christmas Pix's elves (caos-natal.js): pedir(logins) bakes those fans in an elf's
+//                              hat (green, red brim) ahead of anyone else, emprestar(login, sim) takes a fan out of
+//                              their seat (it shows empty, their name stays) while another canvas draws them, fa(login)
+//                              → { x, pe, k, fotos, elfo } (the elf's pictures once baked, else the seat's), soltar()
 //   altura(px), ocupada(), onde(login) → { x, y } (the top of their head), fotos(login), capacidade, medidas
 import { criarEnfeites } from "./arquibancada-natal.js"
 import { acordar, bytes, FOTO, fonte, soltar } from "./fas3d.js"
@@ -108,6 +112,10 @@ export function criarArquibancada(tela, opcoes = {}) {
   const papeis = []
   let caixas = []
   let comTouca = false
+  // The Christmas Pix's elves: their pictures in the elf's hat, who wants them, and who is out of their seat.
+  const elfos = new Map() // fan → { fotos, px, feito }
+  let querElfos = []
+  const emprestados = new Set()
   let ultimo = performance.now()
   // desenho: ms to draw a frame (smoothed) and the longest; bytes: the pictures held.
   // letras: the characters each row's names were cut to (nomesCurtos), front row first.
@@ -121,6 +129,8 @@ export function criarArquibancada(tela, opcoes = {}) {
       for (const f of todas.values()) f.corte = f.curto = null
     })
   const lookPara = (f) => vestir(f.base, { natal: comTouca })
+  // An elf: December's hat in green with a red brim and pompom.
+  const lookDeElfo = (f) => ({ ...vestir(f.base, { natal: true }), chapC: "#1d8a3e", chapC2: "#e03131" })
   const enfeites = criarEnfeites({ largura: W, dpr, menos })
 
   // --- The rows ------------------------------------------------------------------------------------------------
@@ -233,6 +243,8 @@ export function criarArquibancada(tela, opcoes = {}) {
     f.morto = true
     soltar(f.assento?.fotos)
     f.assento = null
+    soltar(elfos.get(f)?.fotos)
+    elfos.delete(f)
     largarZoom(f)
     for (let i = falas.length - 1; i >= 0; i--) if (falas[i].f === f) falas.splice(i, 1)
     if (foco?.f === f) foco = null
@@ -243,6 +255,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     for (const f of todas.values()) {
       b += bytes(f.assento?.fotos)
       b += bytes(f.zoom?.fotos)
+      b += bytes(elfos.get(f)?.fotos)
     }
     medidas.bytes = b
     medidas.fans = todas.size
@@ -300,6 +313,23 @@ export function criarArquibancada(tela, opcoes = {}) {
   const vale = (f, v) => () => !f.morto && !f.saiu && f.versao === v
 
   function proximo() {
+    // The Christmas Pix's elves first: they're needed within seconds.
+    for (const f of querElfos) {
+      if (f.morto || f.saiu != null || !fotosDe(f)) continue
+      const e = elfos.get(f)
+      if (e && e.feito === f.versao && e.px >= arranjo.px * 0.99) continue
+      const v = f.versao
+      const px = arranjo.px
+      return {
+        look: lookDeElfo(f), poses: ["parado", "cima", "aceno"], px, valido: vale(f, v),
+        guardar(fotos) {
+          soltar(elfos.get(f)?.fotos)
+          if (querElfos.includes(f)) elfos.set(f, { fotos, px, feito: v })
+          else soltar(fotos)
+          contar()
+        },
+      }
+    }
     // Whoever is at the rail, or next in line for it, first: their seat's pictures if they just came (a chatter's first
     // line is also their arrival), then the sharper ones for the rail.
     const naFila = [foco?.f, ...falas.map((x) => x.f)].filter((f) => f && !f.morto && f.saiu == null)
@@ -669,6 +699,11 @@ export function criarArquibancada(tela, opcoes = {}) {
       for (const f of filas[r].sort((a, b) => a.x - b.x)) {
         const fotos = fotosDe(f)
         if (!fotos) continue
+        // Out as an elf (caos-natal.js draws them): an empty seat, their name still under it.
+        if (emprestados.has(f.login)) {
+          if (f.saiu == null) lugares.push([f, f.x])
+          continue
+        }
         caixas.push({ x: f.x, y: f.pe - 2.1 * k })
         if (foco?.f === f) {
           foco.de = { x: f.x, pe: f.pe, k, f: r }
@@ -971,6 +1006,30 @@ export function criarArquibancada(tela, opcoes = {}) {
       if (tipo === "gol" && confete) soltarConfete()
     },
     confete: soltarConfete,
+    elfos: {
+      pedir(logins) {
+        querElfos = logins.map((l) => todas.get(l)).filter(Boolean)
+        acordar()
+      },
+      emprestar(login, sim) {
+        if (sim) emprestados.add(login)
+        else emprestados.delete(login)
+      },
+      fa(login) {
+        const f = todas.get(login)
+        if (!f?.alvo || f.morto || f.saiu != null) return null
+        const e = elfos.get(f)
+        const fotos = e?.feito === f.versao ? e.fotos : fotosDe(f)
+        return fotos ? { x: f.x, pe: f.pe, k: arranjo.k, fotos, elfo: fotos === e?.fotos } : null
+      },
+      soltar() {
+        for (const e of elfos.values()) soltar(e.fotos)
+        elfos.clear()
+        querElfos = []
+        emprestados.clear()
+        contar()
+      },
+    },
     /** Their name lights up while they move. */
     mover(login, tipo) {
       const f = todas.get(login)
