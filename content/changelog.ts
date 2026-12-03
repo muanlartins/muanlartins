@@ -434,9 +434,15 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel ou o elfo.",
-    credits: [{ by: "woody_fdp" }, { by: "ccamara", about: "Pintura e decalques nos carros" }, { by: "neilahm", about: "Filtro de elfo" }],
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo ou o Grinch.",
+    credits: [
+      { by: "woody_fdp" },
+      { by: "ccamara", about: "Pintura e decalques nos carros" },
+      { by: "neilahm", about: "Filtro de elfo" },
+      { by: "leila_m_30", about: "Filtro do Grinch" },
+    ],
     media: [
+      media("filtros-grinch", "Luan de Grinch na câmera: o rosto verde no meio do pelo, os olhos amarelos e as luzes de Natal roubadas piscando no pescoço, com neve caindo", { video: true }),
       media("filtros-elfo", "Luan de elfo na câmera: gorro verde com faixa vermelha de pontas e guizo dourado, orelhas pontudas e sardas"),
       media("filtros-papai-noel", "Luan de Papai Noel na câmera: gorro, barba branca cheia, óculos dourados, bochechas rosadas e o casaco vermelho com gola de pelo, com neve caindo"),
       media("filtros-john", "Luan de John Rocket League na câmera: o rosto dele no alter ego bombadão, com o emblema do Champion pegando fogo roxo na mão"),
