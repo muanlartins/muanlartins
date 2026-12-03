@@ -259,6 +259,11 @@
       // open for days.
       stand.natal(dezembro())
       setInterval(() => stand.natal(dezembro()), 600000)
+      // The Grinch camera filter steals the stand's Christmas lights while it's on: the Filtros dock tells every source
+      // which filter is on (obs-browser's emit_event, on each click and every 4 s).
+      addEventListener("muanlartins-filtro", ({ detail }) => {
+        if (typeof detail?.filtro === "string") stand.grinch(detail.filtro === "grinch")
+      })
 
       // --- Σ: each viewer's points (sigma.js), from the Σ API (infra/site.yml) ---------------------------
       // Asked with the looks. More Σ stands further in front, shows its rank's emblem by the name and weighs

@@ -112,10 +112,24 @@ function frame(hole, { band = 12, fill = "#002fa7" } = {}) {
 }
 
 /**
+ * The Grinch camera filter steals the lights: while it's the one on (the Filtros dock tells every source, obs-browser's
+ * emit_event "muanlartins-filtro", on each click and every 4 s), the frames' lights are out (`html.grinch`, stream.css).
+ */
+let ouvindoOGrinch = false
+function apagaComOGrinch() {
+  if (ouvindoOGrinch) return
+  ouvindoOGrinch = true
+  addEventListener("muanlartins-filtro", ({ detail }) => {
+    if (typeof detail?.filtro === "string") document.documentElement.classList.toggle("grinch", detail.filtro === "grinch")
+  })
+}
+
+/**
  * Christmas lights along a frame's band (`d`, its middle line; `t`, its width): a string of bulbs hanging a little in
  * and out in turn, each with its glow, in three groups that twinkle out of step.
  */
 function acender(el, d, t) {
+  apagaComOGrinch()
   const svg = el.querySelector("svg")
   const uid = `l${Math.random().toString(36).slice(2, 8)}`
   const CORES = ["#ff4d4d", "#ffd23f", "#3ddc97", "#85a7ff", "#ff9f43"]
