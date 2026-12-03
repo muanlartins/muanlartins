@@ -169,6 +169,27 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "girar-no-ar",
+    date: "2026-12-03",
+    tag: "rlr",
+    title: "Girar no ar",
+    text: "Como as teclas giram o carro no ar, conferido no jogo, e sombras pra treinar o encaixe do carro.",
+    href: "/rlr/?girar",
+    media: [
+      media("girar-no-ar-sombras", "As Sombras no RLR: um Octane transparente vem pelo caminho de argolas e o carro gira pra encaixar nele, sobre um chão quadriculado"),
+      media("girar-no-ar-movimento", "O Movimento no RLR: o nariz virando 90° sem air roll e com air roll direcional lado a lado, com a caixa das forças das teclas desenhada na ponta do nariz"),
+    ],
+  },
+  {
+    id: "tecnicas-speedflip",
+    date: "2026-12-03",
+    tag: "rlr",
+    title: "Speedflip no teclado",
+    text: "O speedflip em partes, tecla por tecla, e os seus kickoffs do jogo comparados com o ideal.",
+    href: "/rlr/?tecnicas",
+    media: [media("tecnicas-speedflip", "As Técnicas no RLR: o kickoff do meio com a receita do speedflip, cada tecla numa faixa do tempo")],
+  },
+  {
     id: "treno",
     date: "2026-12-03",
     tag: "live",
