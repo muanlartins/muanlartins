@@ -112,6 +112,9 @@
       The Santa hat (gorro.js, 2026-11-15, December's): over any filter or none, on whatever his head is (his hair,
       an agent's hair, the ball, a car's roof), its top swinging as he moves, thrown up by a demolition. The dock's
       "Gorro de Natal" (opcoes.gorro, off until Luan turns it on), key G, ?gorro (=y,z,tilt,size on his own head).
+      Santa's sleigh behind him (treno.js, 2026-12-03, December's): the dock's "Trenó no fundo" (opcoes.treno, off until
+      he turns it on, ?treno-fundo) has it fly across the background every ?treno= minutes (4), behind him by the body
+      mask, the camera opened only for its pass; "Passar o trenó" ({ treno: "agora" }) or key T sends one now.
 
       ?debug shows fps, how long each model takes and the hands seen; ?cpu runs the models on the CPU;
       ?modo=pop|bola|phoenix|sova|octane|fennec|lente starts with a filter on; ?texto=A|B the title's two lines in Pop; it frames the camera as OBS's
@@ -224,6 +227,8 @@
       import { lista as listaDeFiltros } from "./filtros/index.js"
       import { createSfx } from "./sfx.js"
       import { createHat } from "./gorro.js"
+      import { criarTreno } from "./treno.js"
+      import { sinos } from "./filtros/papai-noel/sinos.js"
       import { criarQuadro, SEGURA } from "./quadro.js"
 
       const q = new URLSearchParams(location.search)
@@ -2128,6 +2133,17 @@
       // it on while it's the one on, whatever the dock says.
       let gorroDoca = q.has("gorro")
       gorro.want = gorroDoca
+      // ---------- Santa's sleigh behind him (treno.js) ----------
+      // The dock's "Trenó no fundo" (opcoes.treno; ?treno-fundo in a browser): now and then the sleigh flies across the
+      // background, behind him (the body mask), the camera opened only for its pass; "Passar o trenó" (or T) sends one now.
+      const treno = criarTreno({ THREE, uniforms, GLSL_COMMON, VERT, quad, q })
+      treno.sinos = ({ ctx, saida }) => {
+        const g = ctx.createGain()
+        g.gain.value = 0.45
+        g.connect(saida)
+        sinos(ctx, g, 3.2)
+      }
+      if (q.has("treno-fundo")) treno.ligar(true)
       // On his own head, in the face's centimetres: the brim's centre (up, forward), how far it leans back (°) and
       // its size; ?gorro=9,-3.5,-10,0.96 to tune (all four, or it's just "on").
       const HAT_AT = (q.get("gorro") || "").split(",").map(Number)
@@ -2435,9 +2451,12 @@
           if (CAR_DECALS[detail.opcoes.decalque] !== undefined) carLook.decalque = detail.opcoes.decalque
           // The Santa hat, over any filter or none.
           if (detail.opcoes.gorro !== undefined) gorroDoca = !!detail.opcoes.gorro
+          // Santa's sleigh flying behind him now and then.
+          if (detail.opcoes.treno !== undefined) treno.ligar(!!detail.opcoes.treno)
           // And each module's own switches, on or not (Sova's drone flying behind him).
           for (const p of Object.values(plugins)) p.opcoes?.(detail.opcoes)
         }
+        if (detail?.treno === "agora") treno.agora()
         if (detail?.acao) acao(detail.acao)
       })
       addEventListener("keydown", (e) => {
@@ -2453,6 +2472,7 @@
         pluginOf(mode)?.tecla?.(k)
         if (k === "m") sfx.on = !sfx.on
         if (k === "g") gorroDoca = !gorroDoca
+        if (k === "t") treno.agora()
         if (e.key === "0") setMode("nenhum")
       })
       const DEBUG = q.has("debug")
@@ -2781,6 +2801,7 @@
         const dt = Math.min(0.05, (now - last) / 1000)
         last = now
         visitaTick(now)
+        treno.tick(now, maskTime)
         camera(now)
         const camReady = camState === "aberta" && video.readyState >= 2 && video.videoWidth > 0 && camVivo()
         if (!showing || !camReady) {
@@ -2826,7 +2847,7 @@
             // and frost), and erasing his hair (agents) or his head (cars), with the background's check now and then.
             // While the hands are tracked, the mask asks at most ~12 times a second, leaving the GPU to the hands.
             const bodyEvery = handsOn && mode !== "pop" ? 80 : 0
-            if ((mode === "pop" || pop > 0 || pq.corpo || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
+            if ((mode === "pop" || pop > 0 || pq.corpo || treno.querMascara(now) || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
             if (pq.tronco) want.tronco = true
             if ((lookErases || carOn) && ERASE) want.quadro = true
             if ((lookErases || carOn) && ERASE && (plate.off === undefined || now - plate.at > 250)) want.fundo = true
@@ -2930,7 +2951,8 @@
         renderer.setViewport(bx + sx + ox - mx, H - by - bh + sy + oy - my, bw + 2 * mx, bh + 2 * my)
         renderer.setScissor(bx, H - by - bh, bw, bh)
         renderer.setScissorTest(true)
-        if (!IN_OBS || mode !== "nenhum" || pop > 0 || ballIn > 0 || agentAmt > 0 || carAmt > 0 || gorro.visible) renderer.render(baseScene, ortho)
+        treno.atualizar(now, sfx.on ? sfx : null)
+        if (!IN_OBS || mode !== "nenhum" || pop > 0 || ballIn > 0 || agentAmt > 0 || carAmt > 0 || gorro.visible || treno.visivel) renderer.render(baseScene, ortho)
         if (pop > 0) {
           updateShapes(dt, pop, pushes)
           renderer.clearDepth()
@@ -2941,6 +2963,8 @@
         }
         // What a filter puts behind him, under everything else (Sova's drone, his body in front of it).
         desenhar("atras")
+        // Santa's sleigh, behind him too, over a filter's own background (the consultório).
+        treno.desenhar(renderer, ortho)
         // The agents' clothes on the shoulders, then Luan's face and hands back over them.
         for (const a of ready) {
           if (a.modo === "fixo" && !a.pecas.ombros) continue
@@ -3083,7 +3107,7 @@
       }
       /** Opens or lets go of the camera for this frame. */
       function camera(now) {
-        if (showing && (mode !== "nenhum" || gorro.want)) neededAt = now
+        if (showing && (mode !== "nenhum" || gorro.want || treno.querCamera(now))) neededAt = now
         const want = now - neededAt < SOLTA_MS
         if (video.currentTime !== frameSeen) {
           frameSeen = video.currentTime
@@ -3177,7 +3201,7 @@
           (e) => fail("ajuste", e),
         )
       if (DEBUG) {
-        window.filtros = { visita, get faceLm() { return faceLm }, toScreen, AGENTS, CARS, uniforms, acao, vfx, sfx, gorro, setMode, handShape, at3, corpo, plugins, INFO, get mode() { return mode }, get trackers() { return trackersReady() } }
+        window.filtros = { visita, get faceLm() { return faceLm }, toScreen, AGENTS, CARS, uniforms, acao, vfx, sfx, gorro, treno, setMode, handShape, at3, corpo, plugins, INFO, get mode() { return mode }, get trackers() { return trackersReady() } }
         for (const p of Object.values(plugins)) Object.assign(window.filtros, p.estado)
       }
       tick()

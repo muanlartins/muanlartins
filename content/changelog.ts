@@ -141,14 +141,7 @@ export const UPCOMING: Upcoming[] = [
     title: "As lives de cada torcedor",
     text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
   },
-  {
-    id: "treno",
-    status: "proximo",
-    tag: "live",
-    title: "Trenó do Papai Noel",
-    text: "As renas passam no fundo da câmera. Num Pix, o trenó cruza a tela jogando presentes, e a torcida vira elfo pra levar até a árvore.",
-    credits: [{ by: "neilahm" }],
-  },
+
   {
     id: "retrospectiva",
     status: "proximo",
@@ -175,6 +168,19 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "treno",
+    date: "2026-12-03",
+    tag: "live",
+    title: "Trenó do Papai Noel",
+    text: "Num Pix de Natal, o trenó joga um presente por real e a torcida vira elfo pra levar até a árvore. E as renas passam atrás de mim na câmera.",
+    href: "/pix",
+    media: [
+      media("treno", "O trenó do Papai Noel cruzando a tela do jogo num Pix de Natal: os torcedores de gorro de elfo levam pilhas de presentes até a árvore, grande no canto da arquibancada", { video: true }),
+      media("treno-camera", "O trenó com as renas passando atrás de mim na câmera, o Rudolph na frente com o nariz aceso e as patas sumindo atrás do meu cabelo"),
+    ],
+    credits: [{ by: "neilahm" }],
+  },
   {
     id: "museu",
     date: "2026-11-29",
