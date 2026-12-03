@@ -4,16 +4,18 @@
   "video": "",
   "length": "2:55:37",
   "summary": {
-    "pt": "2v2 ranqueado: 2 vitórias e 6 derrotas, de Diamante 3 II (1032) a Diamante 3 II (1007).",
-    "en": "Ranked 2v2: 2 wins and 6 losses, from Diamond 3 II (1032) to Diamond 3 II (1007)."
+    "pt": "Partidas da torcida com um bot desmascarado ao vivo, o primeiro Pix de Natal com a arquibancada levando os presentes pra árvore, o air roll direcional no RLR e, no fim, 2v2 ranqueado: 2 vitórias e 6 derrotas no Diamante 3, as últimas em dupla com o Duolingo.",
+    "en": "Viewers' matches with a bot unmasked live, the first Christmas Pix with the stand carrying the presents to the tree, directional air roll in RLR and, at the end, ranked 2v2: 2 wins and 6 losses in Diamond 3, the last ones duoing with Duolingo."
   },
   "youtube": {
+    "title": "Hoje eu só perdi… | Rocket League ao vivo",
     "thumb": {
       "quadro": "11b",
       "segundo": 9216.75,
       "texto": "HOJE EU|SÓ PERDI",
       "emblema": false
-    }
+    },
+    "publish_at": "2026-12-12T19:00:00-03:00"
   },
   "chapters": [
     { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
