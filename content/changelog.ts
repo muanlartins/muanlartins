@@ -141,22 +141,7 @@ export const UPCOMING: Upcoming[] = [
     title: "As lives de cada torcedor",
     text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
   },
-  {
-    id: "elfo",
-    status: "proximo",
-    tag: "live",
-    title: "Filtro de elfo",
-    text: "Orelhas pontudas e gorro verde com guizo, que toca quando eu balanço a cabeça.",
-    credits: [{ by: "neilahm" }],
-  },
-  {
-    id: "treno",
-    status: "proximo",
-    tag: "live",
-    title: "Trenó do Papai Noel",
-    text: "As renas passam no fundo da câmera. Num Pix, o trenó cruza a tela jogando presentes, e a torcida vira elfo pra levar até a árvore.",
-    credits: [{ by: "neilahm" }],
-  },
+
   {
     id: "retrospectiva",
     status: "proximo",
@@ -183,6 +168,40 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "girar-no-ar",
+    date: "2026-12-03",
+    tag: "rlr",
+    title: "Girar no ar",
+    text: "Como as teclas giram o carro no ar, conferido no jogo, e sombras pra treinar o encaixe do carro.",
+    href: "/rlr/?girar",
+    media: [
+      media("girar-no-ar-sombras", "As Sombras no RLR: um Octane transparente vem pelo caminho de argolas e o carro gira pra encaixar nele, sobre um chão quadriculado"),
+      media("girar-no-ar-movimento", "O Movimento no RLR: o nariz virando 90° sem air roll e com air roll direcional lado a lado, com a caixa das forças das teclas desenhada na ponta do nariz"),
+    ],
+  },
+  {
+    id: "tecnicas-speedflip",
+    date: "2026-12-03",
+    tag: "rlr",
+    title: "Speedflip no teclado",
+    text: "O speedflip em partes, tecla por tecla, e os seus kickoffs do jogo comparados com o ideal.",
+    href: "/rlr/?tecnicas",
+    media: [media("tecnicas-speedflip", "As Técnicas no RLR: o kickoff do meio com a receita do speedflip, cada tecla numa faixa do tempo")],
+  },
+  {
+    id: "treno",
+    date: "2026-12-03",
+    tag: "live",
+    title: "Trenó do Papai Noel",
+    text: "Num Pix de Natal, o trenó joga um presente por real e a torcida vira elfo pra levar até a árvore. E as renas passam atrás de mim na câmera.",
+    href: "/pix",
+    media: [
+      media("treno", "O trenó do Papai Noel cruzando a tela do jogo num Pix de Natal: os torcedores de gorro de elfo levam pilhas de presentes até a árvore, grande no canto da arquibancada", { video: true }),
+      media("treno-camera", "O trenó com as renas passando atrás de mim na câmera, o Rudolph na frente com o nariz aceso e as patas sumindo atrás do meu cabelo"),
+    ],
+    credits: [{ by: "neilahm" }],
+  },
   {
     id: "museu",
     date: "2026-11-29",
@@ -415,9 +434,16 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League ou o Papai Noel.",
-    credits: [{ by: "woody_fdp" }, { by: "ccamara", about: "Pintura e decalques nos carros" }],
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo ou o Grinch.",
+    credits: [
+      { by: "woody_fdp" },
+      { by: "ccamara", about: "Pintura e decalques nos carros" },
+      { by: "neilahm", about: "Filtro de elfo" },
+      { by: "leila_m_30", about: "Filtro do Grinch" },
+    ],
     media: [
+      media("filtros-grinch", "Luan de Grinch na câmera: o rosto verde no meio do pelo, os olhos amarelos e as luzes de Natal roubadas piscando no pescoço, com neve caindo", { video: true }),
+      media("filtros-elfo", "Luan de elfo na câmera: gorro verde com faixa vermelha de pontas e guizo dourado, orelhas pontudas e sardas"),
       media("filtros-papai-noel", "Luan de Papai Noel na câmera: gorro, barba branca cheia, óculos dourados, bochechas rosadas e o casaco vermelho com gola de pelo, com neve caindo"),
       media("filtros-john", "Luan de John Rocket League na câmera: o rosto dele no alter ego bombadão, com o emblema do Champion pegando fogo roxo na mão"),
       media("filtros-celeste", "Luan de Madeline na câmera, com o cabelo azul e o rastro vermelho do dash do Celeste"),

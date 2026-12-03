@@ -64,7 +64,13 @@
       w vitória, x derrota,
       p pula, n dança, k comemora, b bananeira, h grito, o ola, i uma dica, m mensagem, u mensagem de quem está fora
       (com a arquibancada cheia), j chega alguém, s sai alguém, q 8/18/36/56 pessoas, l uma legenda de exemplo, v liga/desliga as
-      legendas de verdade (scripts/legenda.py).
+      legendas de verdade (scripts/legenda.py), z um Pix de Natal (R$ 5, 12 e 35 por vez).
+
+      A Christmas goal's Pix (since 2026-12-03, caos-natal.js): pix.html tells this source through the storage OBS's
+      sources share (natal:caos) and, while its band plays, the goal's tree jumps out of the column to the band's left
+      corner, Santa's sleigh throws a present a real onto the stand (30 at most, a big one for three elves past that) and
+      the fans jump off in an elf's hat to carry them to the tree; then the Pix's ornament drops onto it and the tree
+      goes back. The stand answers natal:caos-ok and natal:caos-fim, so pix.html hides its tree meanwhile.
     -->
     <script type="importmap">
       {
@@ -144,6 +150,30 @@
         }
       }
 
+      /* A Christmas Pix (caos-natal.js): the goal's tree out of the column, and over everything the sleigh, the presents
+         and the elves. */
+      #arvore-natal {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 270px;
+        z-index: 64;
+        transform-origin: 0 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      #arvore-natal svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      #caos {
+        position: absolute;
+        inset: 0;
+        z-index: 66;
+        pointer-events: none;
+      }
+
       /* Live captions (legenda.js): over the stand, clear of its banners, which hide them while they show. */
       .legenda {
         position: absolute;
@@ -182,13 +212,17 @@
       <section class="torcida" id="torcida" aria-label="Torcida">
         <canvas id="arquibancada"></canvas>
       </section>
+      <div id="arvore-natal"></div>
+      <canvas id="caos"></canvas>
     </main>
     <script src="stream.js"></script>
     <script src="sigma.js"></script>
     <script src="comandos.js"></script>
     <script src="legenda.js"></script>
+    <script src="presente.js"></script>
     <script type="module">
       import { criarArquibancada } from "./arquibancada3d.js"
+      import { criarCaos } from "./caos-natal.js"
       import { natal as dezembro, medidas as fornada, onde as ondeAssa } from "./fas3d.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { MODELOS, sortear as dado } from "./torcedor3d/esquema.js"
@@ -225,6 +259,11 @@
       // open for days.
       stand.natal(dezembro())
       setInterval(() => stand.natal(dezembro()), 600000)
+      // The Grinch camera filter steals the stand's Christmas lights while it's on: the Filtros dock tells every source
+      // which filter is on (obs-browser's emit_event, on each click and every 4 s).
+      addEventListener("muanlartins-filtro", ({ detail }) => {
+        if (typeof detail?.filtro === "string") stand.grinch(detail.filtro === "grinch")
+      })
 
       // --- Σ: each viewer's points (sigma.js), from the Σ API (infra/site.yml) ---------------------------
       // Asked with the looks. More Σ stands further in front, shows its rank's emblem by the name and weighs
@@ -607,6 +646,40 @@
         } catch {}
       })
 
+      // A Christmas goal's Pix in a game scene (pix.html writes it to the same storage, with the tree as the column shows
+      // it): Santa's sleigh throws presents onto the stand and its fans carry them to the tree as elves (caos-natal.js).
+      // This source answers that it's playing it (natal:caos-ok), so the Pix overlay hides its tree, and says when the
+      // tree is back in the column (natal:caos-fim); a copy of the stand off screen doesn't answer.
+      let ativo = true
+      addEventListener("obsSourceActiveChanged", (e) => (ativo = e.detail?.active !== false))
+      const caos = criarCaos({
+        tela: document.getElementById("caos"),
+        arvore: document.getElementById("arvore-natal"),
+        stand,
+        som,
+        origem: () => {
+          const r = document.getElementById("arquibancada").getBoundingClientRect()
+          return { left: r.left, top: r.top, width: r.width }
+        },
+      })
+      const avisar = (chave, id) => {
+        try {
+          localStorage.setItem(chave, JSON.stringify({ id, em: Date.now() }))
+        } catch {}
+      }
+      function natalCaos(pedido) {
+        if (!pedido?.id) return
+        avisar("natal:caos-ok", pedido.id)
+        caos.tocar(pedido, { fim: () => avisar("natal:caos-fim", pedido.id) })
+      }
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "natal:caos" || !newValue || !ativo) return
+        try {
+          const pedido = JSON.parse(newValue)
+          if (Date.now() - pedido.em < 15000) natalCaos(pedido)
+        } catch {}
+      })
+
       // --- From the chat ---------------------------------------------------------------------------------------
       // !pula, !danca, !comemora, !grito and !ola (comandos.js), waiting while a goal's party or mourning is on.
       const comando = Comandos.criar({
@@ -717,6 +790,7 @@
         const FRASES = ["boa noite!!", "que jogada", "GG", "essa foi limpa demais",
           "qual a tua sensibilidade?", "bora subir hoje", "kkkkkkk", "salvou demais", "essa defesa foi de outro planeta, não acredito que entrou"]
         const placar = [0, 0]
+        let demoCaos = 0
         const say = (login, text) => apply(`@display-name=${login} :${login}!${login}@x PRIVMSG #${CHANNEL} :${text}`)
         const random = () => [...naArquibancada].filter((l) => l !== CHANNEL)[Math.floor(Math.random() * Math.max(1, naArquibancada.size - 1))] ?? CHANNEL
         // Someone in the chat without a seat (with the stand full).
@@ -754,6 +828,15 @@
             quantos = { 8: 18, 18: 36, 36: 56 }[quantos] ?? 8
             povoar(quantos)
           },
+          // A Christmas Pix: R$ 5, 12, 35 in turn (the last with the big present), on a tree with a few presents.
+          z: () => {
+            const n = ++demoCaos
+            const em = (i) => new Date(Date.now() - (20 - i) * 3600000).toISOString()
+            const lista = Array.from({ length: 14 }, (_, i) => ({ id: em(i), centavos: [100, 300, 500, 2000][i % 4] }))
+            natalCaos({ id: `demo${n}`, em: Date.now(), centavos: [500, 1200, 3500][(n - 1) % 3], lista, progresso: 0.45,
+              novo: { id: new Date().toISOString(), centavos: 500, presente: { formato: "estrela", cor: "#ffd23f", detalhe: "#e03131", padrao: "bolinhas" } },
+              rect: { x: 228, y: 140, width: 64, height: 80 } })
+          },
           // The real captions, without OBS or the dock: to try legenda.py from a browser.
           v: () => Legenda.ligar(!Legenda.ligada),
           l: () => Legenda.mostrar(pick(["Olha essa jogada, eu achei que não ia dar", "Que lance, meu Deus do céu, que lance!",
@@ -762,7 +845,7 @@
         // For headless checks: who sits and who's outside, with their Σ.
         const comSigma = (logins) => logins.map((l) => [l, sigma(l)])
         window.demoTorcida = {
-          keys, povoar: (n) => povoar((quantos = n)), say, stand,
+          keys, povoar: (n) => povoar((quantos = n)), say, stand, caos: natalCaos,
           sentados: () => comSigma([...naArquibancada]),
           fora: () => comSigma([...pessoas.keys()].filter((l) => !naArquibancada.has(l))),
         }
