@@ -461,6 +461,7 @@ LIVES = {
     "2026-11-27": (None, None),
     "2026-11-28": (None, None),
     "2026-11-30": (None, None),
+    "2026-12-03": (None, None),
 }
 # The lives of another game than Rocket League, by date: the game named on the thumbnail.
 LIVE_GAMES = {

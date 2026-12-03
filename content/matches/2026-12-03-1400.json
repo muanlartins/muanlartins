@@ -79,7 +79,8 @@
         "mmr": 1032
       },
       "mmr": 1033,
-      "points": -9
+      "points": -9,
+      "replay": "/replays/2026-12-03/2026-12-03-01.replay"
     },
     {
       "id": "BE2DEFEC11F1EF4A8ACD6D9A7597FDD4",
@@ -122,7 +123,8 @@
         "mmr": 1033
       },
       "mmr": 1024,
-      "points": -9
+      "points": -9,
+      "replay": "/replays/2026-12-03/2026-12-03-02.replay"
     },
     {
       "id": "EF7C827E11F1EF4B31AFAAB99357E8F3",
@@ -165,7 +167,8 @@
         "mmr": 1024
       },
       "mmr": 1033,
-      "points": 9
+      "points": 9,
+      "replay": "/replays/2026-12-03/2026-12-03-03.replay"
     },
     {
       "id": "4964E71211F1EF4D573AFEA4682D8D8B",
@@ -208,7 +211,8 @@
         "mmr": 1033
       },
       "mmr": 1024,
-      "points": -9
+      "points": -9,
+      "replay": "/replays/2026-12-03/2026-12-03-04.replay"
     },
     {
       "id": "6E4293E411F1EF4E15AB4FA97925C4DE",
@@ -251,7 +255,8 @@
         "mmr": 1024
       },
       "mmr": 1015,
-      "points": -9
+      "points": -9,
+      "replay": "/replays/2026-12-03/2026-12-03-05.replay"
     },
     {
       "id": "9D1DC26411F1EF4F29BD5D874E4801B1",
@@ -294,7 +299,8 @@
         "mmr": 1015
       },
       "mmr": 1007,
-      "points": -8
+      "points": -8,
+      "replay": "/replays/2026-12-03/2026-12-03-06.replay"
     },
     {
       "id": "D20C14CA11F1EF50EDE9E298429A32CD",
@@ -336,8 +342,9 @@
         "division": 2,
         "mmr": 1007
       },
-      "mmr": 666,
-      "points": -8
+      "mmr": 999,
+      "points": -8,
+      "replay": "/replays/2026-12-03/2026-12-03-07.replay"
     },
     {
       "id": "CCAE718411F1EF5107E521AEEC8E432E",
@@ -377,10 +384,11 @@
       "rank": {
         "tier": "diamond-3",
         "division": 1,
-        "mmr": 666
+        "mmr": 999
       },
       "mmr": 1007,
-      "points": 8
+      "points": 8,
+      "replay": "/replays/2026-12-03/2026-12-03-08.replay"
     }
   ],
   "ranks": [
@@ -431,7 +439,7 @@
       "mode": "2v2",
       "tier": "diamond-3",
       "division": 1,
-      "mmr": 666
+      "mmr": 999
     },
     {
       "at": "2026-12-03T19:51:45.194Z",
