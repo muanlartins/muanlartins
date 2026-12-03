@@ -188,7 +188,10 @@ files only that day. Each match's replay is **copied**
 matched to the dock's matches by score and save time. The VAR's clips of the lives until 2026-11-24, when it was
 retired (loose as `Replay 2026-11-05 14-32-10.mp4`, the stream from OBS's Replay Buffer, and `Replay 2026-11-05
 14-32-10 jogo.mkv`, the game alone from Source Record's, since 11-12), go to `Videos\Lives\<date>\VAR\14-32-10 VAR.mp4`
-and `14-32-10 VAR jogo.mkv`: shots for a short (the game one is clean, without overlays). If Luan has a recording open in a browser (RLR's
+and `14-32-10 VAR jogo.mkv`: shots for a short (the game one is clean, without overlays). The post-credits' clips
+(since 2026-12-03: `Lance 2026-12-03 15-47-01 jogo.mkv`, the last 12 s of the game alone, saved by the Partidas dock a
+moment after each of our goals and our team's saves) go to `Videos\Lives\<date>\Lances\15-47-01 Lance.mkv`: every
+goal of the day already cut, clean, for the reels. If Luan has a recording open in a browser (RLR's
 studio), moving it breaks that page's copy: tell him to add it again from the new place.
 
 ## 1b. Who played with him (Rocket League days)
@@ -419,7 +422,7 @@ python3 scripts/videos.py --done <date>                        # after that day'
   cut from `Live.mp4`, `Câmera` and `Jogo`, and nothing comes back: on 11-27 the day was freed first and that live
   had no reels. If the candidates are missing when the rest is done, the report says so; the cleanup waits.
 
-- A day's `Live.mp4`, `Jogo`, `Câmera` and `VAR` clips go together when the day is marked `--done`; otherwise they
+- A day's `Live.mp4`, `Jogo`, `Câmera`, `VAR` and `Lances` clips go together when the day is marked `--done`; otherwise they
   stay as long as there's room, and only when the disk would have less than 200 GB free (`FREE_GB`, what a live
   needs) the oldest days go first.
 - `Live.mp4` waits for the day too (Luan, 2026-11-12: "vamos esperar os shorts"): thumb.py reads his microphone off

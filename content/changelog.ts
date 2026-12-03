@@ -141,7 +141,23 @@ export const UPCOMING: Upcoming[] = [
     title: "As lives de cada torcedor",
     text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
   },
+  {
+    id: "pos-creditos",
+    status: "agora",
+    tag: "live",
+    title: "Cenas pós-créditos",
+    text: "Depois dos créditos, os gols e as defesas do dia passando na tela, como no fim de uma partida.",
+    credits: [{ by: "exp0nja" }],
+  },
 
+  {
+    id: "arvore-da-torcida",
+    status: "proximo",
+    tag: "site",
+    title: "Árvore da torcida de dezembro",
+    text: "Uma árvore de Natal no site com uma bolinha pra cada torcedor que assistiu a pelo menos uma live de dezembro.",
+    credits: [{ by: "exp0nja" }],
+  },
   {
     id: "retrospectiva",
     status: "proximo",

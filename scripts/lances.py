@@ -1,0 +1,285 @@
+"""The day's plays for the post-credits (public/stream/poscreditos.html), served by the camera filters' server
+(scripts/servidor_filtros.py, localhost:8126) under /lances.
+
+On each of our goals and each of our team's saves, the Partidas dock has OBS save the game capture's replay buffer
+(Source Record's, on "Gravar jogo": the game alone, without camera or overlays, the last REPLAY seconds of
+brand/twitch/obs.py) a moment after the play, and OBS writes "Lance 2026-12-04 15-47-01 jogo.mkv" in Videos. Then the
+dock posts what the play was here: the clip and its mark are paired by time (the file's name is when OBS saved it).
+Each clip is remuxed to MP4 (the streams copied, under a second) into ~/.cache/muanlartins/lances/<day>/, which the
+page plays; the day's marks are <day>.json there. The cache keeps only the last two days, and nothing in Videos is
+ever deleted: videos.py files the clips in Lives\\<date>\\Lances\\ after the live.
+
+    POST /lances/marcar            {"tipo": "gol" | "defesa", "epica", "meu", "kmh", "partida", "modo", "em" (epoch ms)}
+    GET  /lances[?dia=<date>]      the day's clips ready to play, oldest first: [{"nome", "url", "duracao", "em", and
+                                   the mark's fields when it has one}]
+    GET  /lances/video/<day>/<file>.mp4   a clip, with byte ranges
+
+    python3 scripts/lances.py [--dia <date>] [--pasta <folder>]   # lists (and remuxes) a day's clips, then stops
+    LANCES_PASTA=<folder> python3 scripts/servidor_filtros.py 8141  # the server over a test folder's clips
+"""
+
+import json
+import os
+import re
+import shutil
+import subprocess
+import threading
+import time
+import urllib.parse
+from datetime import datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+try:
+    from windows import VIDEOS
+except ImportError:  # run from elsewhere
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from windows import VIDEOS
+
+# A test points it at another folder (LANCES_PASTA=<folder> python3 scripts/servidor_filtros.py 8141).
+if os.environ.get("LANCES_PASTA"):
+    VIDEOS = Path(os.environ["LANCES_PASTA"])
+TZ = ZoneInfo("America/Sao_Paulo")  # OBS names its files in Windows' local time
+CACHE = Path.home() / ".cache" / "muanlartins" / "lances"
+CLIP = re.compile(r"^Lance (\d{4}-\d{2}-\d{2}) (\d{2})-(\d{2})-(\d{2}) jogo\.(mkv|mp4)$")
+# How far the clip's name may be from the dock's mark: the dock marks once OBS answers the save, a second or so after
+# the file got its name.
+PAREAR = 8
+TIPOS = {"gol", "defesa"}
+CAMPOS = {"tipo": str, "epica": bool, "meu": bool, "kmh": int, "partida": int, "modo": str, "em": int}
+ORIGENS = {"https://muanlartins.com.br", "https://muanlartins.com", "http://localhost:3000", "http://localhost:8126",
+           "http://127.0.0.1:8126"}
+trava = threading.Lock()
+remuxando = threading.Lock()  # the background remux and a listing never write the same file at once
+
+
+def hoje():
+    return datetime.now(TZ).strftime("%Y-%m-%d")
+
+
+def salvo_em(match):
+    """When OBS saved the clip (epoch ms), from its name."""
+    day, h, m, s = match[1], match[2], match[3], match[4]
+    return int(datetime.fromisoformat(f"{day}T{h}:{m}:{s}").replace(tzinfo=TZ).timestamp() * 1000)
+
+
+def marcas(dia):
+    try:
+        return json.loads((CACHE / f"{dia}.json").read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def marcar(dados):
+    """Keeps the dock's mark of a play; its clip is remuxed in the background, ready for the page."""
+    marca = {k: tipo(dados[k]) for k, tipo in CAMPOS.items() if dados.get(k) is not None}
+    if marca.get("tipo") not in TIPOS or not marca.get("em"):
+        raise ValueError("tipo e em são obrigatórios")
+    dia = datetime.fromtimestamp(marca["em"] / 1000, TZ).strftime("%Y-%m-%d")
+    with trava:
+        CACHE.mkdir(parents=True, exist_ok=True)
+        todas = marcas(dia) + [marca]
+        temp = CACHE / f".{dia}.json"
+        temp.write_text(json.dumps(todas, ensure_ascii=False))
+        temp.replace(CACHE / f"{dia}.json")
+    threading.Thread(target=preparar_novo, args=(marca["em"],), daemon=True).start()
+    return marca
+
+
+def pronto(path, quieto=0.5):
+    """Whether OBS has finished writing the file: its size holds for `quieto` seconds."""
+    try:
+        size = path.stat().st_size
+        time.sleep(quieto)
+        return size > 0 and path.stat().st_size == size
+    except OSError:
+        return False
+
+
+def clipes(dia):
+    """The day's clips in Videos: [(path, saved at, epoch ms)]."""
+    achados = []
+    for path in VIDEOS.glob(f"Lance {dia} *"):
+        match = CLIP.match(path.name)
+        if match and path.is_file():
+            achados.append((path, salvo_em(match)))
+    return sorted(achados, key=lambda c: c[1])
+
+
+def mp4(path, dia):
+    """The clip as an MP4 a <video> plays, in the day's cache (remuxed once)."""
+    alvo = CACHE / dia / (path.stem + ".mp4")
+    with remuxando:
+        if alvo.exists() and alvo.stat().st_mtime >= path.stat().st_mtime:
+            return alvo
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        parcial = alvo.with_name(path.stem + ".parcial.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
+                        "-movflags", "+faststart", str(parcial)], check=True, timeout=60)
+        parcial.replace(alvo)
+    return alvo
+
+
+def preparar_novo(em, espera=20):
+    """Remuxes the clip saved around `em` as soon as OBS has written it."""
+    dia = datetime.fromtimestamp(em / 1000, TZ).strftime("%Y-%m-%d")
+    fim = time.time() + espera
+    while time.time() < fim:
+        perto = [p for p, salvo in clipes(dia) if abs(salvo - em) <= PAREAR * 1000]
+        if perto and pronto(perto[-1]):
+            try:
+                mp4(perto[-1], dia)
+            except (OSError, subprocess.SubprocessError) as erro:
+                print(time.strftime("%H:%M:%S"), "lances: remux falhou", perto[-1].name, erro, flush=True)
+            return
+        time.sleep(0.5)
+
+
+def podar():
+    """Only today's and yesterday's clips stay in the cache (the originals stay in Videos)."""
+    ontem = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
+    for velho in CACHE.glob("????-??-??*"):
+        if velho.name[:10] < ontem:
+            shutil.rmtree(velho) if velho.is_dir() else velho.unlink()
+
+
+def lista(dia=None, base=""):
+    """The day's clips ready to play, oldest first, each with its mark when the dock sent one."""
+    dia = dia or hoje()
+    soltas = marcas(dia)
+    saida = []
+    for path, salvo in clipes(dia):
+        if time.time() * 1000 - path.stat().st_mtime * 1000 < 1500 and not pronto(path, 0.3):
+            continue  # OBS is still writing it
+        try:
+            alvo = mp4(path, dia)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        marca = min((m for m in soltas if abs(m["em"] - salvo) <= PAREAR * 1000),
+                    key=lambda m: abs(m["em"] - salvo), default=None)
+        if marca:
+            soltas.remove(marca)
+        url = f"{base}/lances/video/{dia}/{urllib.parse.quote(alvo.name)}"
+        saida.append({**(marca or {}), "nome": path.name, "url": url, "duracao": duracao(alvo), "em": salvo})
+    return saida
+
+
+def duracao(path):
+    saida = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
+                           capture_output=True, text=True, timeout=15).stdout.strip()
+    return round(float(saida), 2) if saida else None
+
+
+# --- The routes, for servidor_filtros.py's handler -----------------------------------------------------------------
+
+def cabecalhos(handler, code, tipo=None, tamanho=None):
+    handler.send_response(code)
+    origem = handler.headers.get("Origin")
+    if origem in ORIGENS:
+        handler.send_header("Access-Control-Allow-Origin", origem)
+        # Chromium asks before a public page (the site, in OBS) reaches this machine's loopback.
+        handler.send_header("Access-Control-Allow-Private-Network", "true")
+    if tipo:
+        handler.send_header("Content-Type", tipo)
+    if tamanho is not None:
+        handler.send_header("Content-Length", str(tamanho))
+
+
+def responder_json(handler, dados, code=200):
+    corpo = json.dumps(dados, ensure_ascii=False).encode()
+    cabecalhos(handler, code, "application/json", len(corpo))
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
+    handler.wfile.write(corpo)
+
+
+def opcoes(handler):
+    cabecalhos(handler, 204)
+    handler.send_header("Access-Control-Allow-Methods", "GET, POST")
+    handler.send_header("Access-Control-Allow-Headers", "content-type, range")
+    handler.end_headers()
+
+
+def get(handler):
+    """Answers GET /lances…; False when the path isn't this module's."""
+    url = urllib.parse.urlparse(handler.path)
+    if url.path == "/lances":
+        dia = urllib.parse.parse_qs(url.query).get("dia", [None])[0]
+        if dia and not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia):
+            responder_json(handler, {"erro": "dia"}, 400)
+            return True
+        host = handler.headers.get("Host") or "127.0.0.1:8126"
+        try:
+            responder_json(handler, lista(dia, f"http://{host}"))
+        except OSError as erro:
+            responder_json(handler, {"erro": type(erro).__name__}, 500)
+        return True
+    if url.path.startswith("/lances/video/"):
+        video(handler, urllib.parse.unquote(url.path[len("/lances/video/"):]))
+        return True
+    return False
+
+
+def post(handler):
+    if urllib.parse.urlparse(handler.path).path != "/lances/marcar":
+        return False
+    try:
+        tamanho = int(handler.headers.get("Content-Length", 0))
+        if not 0 < tamanho <= 4096:
+            raise ValueError("tamanho")
+        marca = marcar(json.loads(handler.rfile.read(tamanho)))
+        podar()
+        responder_json(handler, marca)
+    except (ValueError, TypeError, KeyError) as erro:
+        responder_json(handler, {"erro": str(erro)}, 400)
+    return True
+
+
+def video(handler, nome):
+    dia, _, arquivo = nome.partition("/")
+    path = CACHE / dia / arquivo
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia) or "/" in arquivo or not arquivo.endswith(".mp4") or not path.is_file():
+        responder_json(handler, {"erro": "não achei"}, 404)
+        return
+    size = path.stat().st_size
+    start, end = 0, size - 1
+    pedido = re.match(r"bytes=(\d*)-(\d*)$", handler.headers.get("Range", ""))
+    if pedido and (pedido[1] or pedido[2]):
+        if pedido[1]:
+            start, end = int(pedido[1]), min(int(pedido[2]) if pedido[2] else size - 1, size - 1)
+        else:
+            start = max(0, size - int(pedido[2]))
+        cabecalhos(handler, 206, "video/mp4", end - start + 1)
+        handler.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+    else:
+        cabecalhos(handler, 200, "video/mp4", size)
+    handler.send_header("Accept-Ranges", "bytes")
+    handler.send_header("Cache-Control", "no-store")
+    handler.end_headers()
+    with path.open("rb") as file:
+        file.seek(start)
+        falta = end - start + 1
+        try:
+            while falta > 0:
+                pedaco = file.read(min(1 << 20, falta))
+                if not pedaco:
+                    break
+                handler.wfile.write(pedaco)
+                falta -= len(pedaco)
+        except OSError:
+            pass  # the <video> closed the connection (a seek): normal
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--dia", help="the day (default today)")
+    parser.add_argument("--pasta", type=Path, help="the clips' folder instead of Videos (a test)")
+    args = parser.parse_args()
+    if args.pasta:
+        VIDEOS = args.pasta
+    for clip in lista(args.dia):
+        print(json.dumps(clip, ensure_ascii=False))
