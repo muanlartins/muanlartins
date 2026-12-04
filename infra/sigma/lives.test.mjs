@@ -134,6 +134,34 @@ test("the routes: someone's lives on /pessoa, a live's people and numbers on /li
   assert.deepEqual(audiencia.corpo.pessoas.map((p) => p.login).sort(), ["ana", "bia"])
 })
 
+test("a month's crowd on /mes: everyone in one of its lives, most lives first, nobody from another month, only people", async () => {
+  // Everyone speaks but the viewbot, which is left out (reais.mjs).
+  await presenca(["ana", "bia", "ufduk43"], ["ana", "bia"])
+  minutos(1)
+  await presenca(["ana"])
+  // The next day's live: bia twice as long as ana's two minutes, but in fewer lives.
+  agora = Date.UTC(2026, 11, 2, 17, 30)
+  await presenca(["bia", "caio"], ["caio"])
+  for (let n = 0; n < 3; n++) {
+    minutos(1)
+    await presenca(["bia"])
+  }
+  agora = Date.UTC(2027, 0, 2, 17, 30)
+  await presenca(["duda"], ["duda"])
+
+  const dezembro = await pedir("GET", "/mes", { query: { mes: "2026-12" } })
+  assert.equal(dezembro.status, 200)
+  assert.equal(dezembro.corpo.lives, 2)
+  assert.deepEqual(dezembro.corpo.pessoas, [
+    { login: "bia", lives: 2, minutos: 5, primeira: "2026-12-01" },
+    { login: "ana", lives: 1, minutos: 2, primeira: "2026-12-01" },
+    { login: "caio", lives: 1, minutos: 1, primeira: "2026-12-02" },
+  ])
+  assert.deepEqual((await pedir("GET", "/mes", { query: { mes: "2027-01" } })).corpo.pessoas.map((p) => p.login), ["duda"])
+  assert.equal((await pedir("GET", "/mes", { query: { mes: "dezembro" } })).status, 400)
+  assert.equal((await pedir("GET", "/mes")).status, 400)
+})
+
 test("the history never costs anyone their minute: a refused history goes again without it, a broken live item is only logged", async () => {
   const erro = console.error
   console.error = () => {}
