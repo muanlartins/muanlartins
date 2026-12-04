@@ -2130,7 +2130,7 @@
       // with each one's weight as it comes on; a demolition throws it up, and it lands back where his head is.
       const gorro = createHat(THREE)
       // The dock's wish (or ?gorro, G); a filter whose look includes it (`gorro: true` on its module: Papai Noel; `gorro: "elfo"`, the Elfo's green one) puts
-      // it on while it's the one on, whatever the dock says.
+      // it on while it's the one on, whatever the dock says; `gorro: false` (the Grinch) takes it off the same way.
       let gorroDoca = q.has("gorro")
       gorro.want = gorroDoca
       // ---------- Santa's sleigh behind him (treno.js) ----------
@@ -2882,9 +2882,11 @@
         if (vfx.active()) vfx.update(dt)
         pluginOf(mode)?.atualizar?.(now, dt)
         updateCars(now, dt)
-        // (A filter's `gorro` can also name the hat's look: the Elfo's is "elfo"; otherwise Santa's.)
+        // (A filter's `gorro` can also name the hat's look: the Elfo's is "elfo"; otherwise Santa's. `false` keeps it
+        // off whatever the dock says: the Grinch, whose picture takes the whole box, isn't where his head is; the
+        // Mímico's beret is on it.)
         const gorroDoFiltro = pluginOf(mode)?.gorro
-        gorro.want = gorroDoca || !!gorroDoFiltro
+        gorro.want = gorroDoFiltro === false ? false : gorroDoca || !!gorroDoFiltro
         gorro.estilo(typeof gorroDoFiltro === "string" ? gorroDoFiltro : "natal")
         gorro.update(now, dt, hatAnchor())
         // Erasing his hair: around an agent's, or his whole head under a car (back while it's demolished).

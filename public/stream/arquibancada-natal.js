@@ -1,6 +1,6 @@
 // December on the stand (Luan, 2026-12-02, with neilahm's idea of a garland and string lights on it): a pine garland
 // draped along the front rail with red bows on its posts, bulbs hanging under it, and a second string of lights along
-// the stand's top edge, behind the fans. The bulbs are the camera frame's (stream.js's `acender`: the same five colours and three
+// the stand's top edge, behind the fans. While the Grinch camera filter is on, they're out (apagar). The bulbs are the camera frame's (stream.js's `acender`: the same five colours and three
 // groups twinkling out of step every 2.7 s), and they follow the stand's moments: on our goal (or round, or win) a
 // chase runs out from the middle, slow enough never to strobe; on theirs the lights sag and come back one by one from
 // the ends; the ola lights them as it passes; a save, a quick glow.
@@ -63,9 +63,27 @@ export function criarEnfeites({ largura: W, dpr, menos }) {
     return sp
   }
 
-  // How lit a bulb is now (0 → 1): its twinkle, then the stand's moment over it. `i` its place on its string, `x`
-  // where it is along the stand.
+  // The Grinch (the camera filter, 2026-12-03): while he's on, the lights are his. They go out one by one from the
+  // left, each with a last pop, as if pulled off the string; when he goes they come back from the middle outwards.
+  const roubo = { sim: false, em: -1e9 }
+  const APAGA_MS = 1600
+  const VOLTA_MS = 900
+  function roubada(x, agora) {
+    const t = agora - roubo.em
+    if (roubo.sim) {
+      const d = t - (x / W) * APAGA_MS
+      if (d < 0) return 1
+      return d < 90 ? 1.35 : 1 - entre((d - 90) / 160, 0, 1)
+    }
+    return entre((t - (Math.abs(x - W / 2) / (W / 2)) * VOLTA_MS) / 220, 0, 1)
+  }
+
+  // How lit a bulb is now (0 → 1): its twinkle, then the stand's moment over it, then the Grinch. `i` its place on
+  // its string, `x` where it is along the stand.
   function luz(i, x, agora, ev) {
+    return momento(i, x, agora, ev) * roubada(x, agora)
+  }
+  function momento(i, x, agora, ev) {
     let v = menos ? 1 : 0.65 + 0.35 * Math.cos(((agora + (i % 3) * (PISCA_MS / 3)) / PISCA_MS) * Math.PI * 2)
     if (!ev) return v
     const t = agora - ev.em
@@ -198,6 +216,12 @@ export function criarEnfeites({ largura: W, dpr, menos }) {
   }
 
   return {
+    /** The Grinch took the lights (sim) or gave them back. */
+    apagar(sim) {
+      if (!!sim === roubo.sim) return
+      roubo.sim = !!sim
+      roubo.em = performance.now()
+    },
     /** On the rail, `y` its top edge: the garland and its bulbs (drawn before the rail's plate, which goes over them). */
     frente(g, y, agora, ev) {
       guirlanda ??= desenharGuirlanda()
