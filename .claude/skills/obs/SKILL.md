@@ -66,6 +66,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   (`consultorio-painel.html`) shows the divan and the three seats: he puts anyone there by Twitch login, pins or lets
   go of whoever is there, or takes them out; the automatic rules fill the rest. Dock and scene talk through the
   site's storage (`consultorio:manual`, `consultorio:sala`), no password.
+- **Scenes that bring their filter** (2026-12-04, the Filtros dock's `CENAS`): going to "Terapia" puts the Terapeuta
+  on, to "Campeonato" the Narrador (with Luan's switches, so the narrator's mic too if "Voz de microfone" is on);
+  leaving for another scene puts back what was on before, unless he picked another filter meanwhile. The dock hears
+  it through obs-websocket's Scenes events, so it must be open and connected.
 - Camera filters (`public/stream/filtros.html`): switched from the "Filtros" dock
   (`filtros-painel.html`, served from localhost:8126 too; `obs.py --apply` adds it with OBS closed), never by
   gestures (Luan, 2026-11-10). The dock (2026-11-12) has a dropdown with every filter by game (from the filters' folders, `filtros/index.js`, since
