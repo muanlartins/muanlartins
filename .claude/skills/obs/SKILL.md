@@ -169,6 +169,12 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   off first (other scenes leave them as they are, so the Jogo file goes on between matches), and turns all
   off once neither the stream nor the recording runs. Turning the filter off and on is the plugin's own stop/start (a
   file ends, a new one starts); changing its settings while it records is not (the 11-09 crash).
+- **"Gravar câmera" only while the camera is open** (2026-12-04): on with the camera off (2×2, the dock keeps it off
+  the air), it opened NVENC the moment the recording started, failed ("Frame Dimension less than the minimum") and
+  retried until the dock had the camera up, and one retry crashed OBS as the stream started (`Crash 2026-12-03 14-01-42`,
+  `Crash 2026-12-04 13-00-21`: source-record.dll → `obs_encoder_video_tex_active`). So the Efeitos dock
+  (`cameraSoNoAr`) turns the filter off before it turns the camera off, and on once the camera has its real size; the
+  camera's file starts a second or two after the recording. Seen on and the camera off with OBS closed? Turn it off.
 - Source Record filters write files of their own while OBS records: "Gravar câmera" on Câmera (`… câmera.mkv`)
   and "Gravar jogo" on Rocket League (`… jogo.mkv`, the game without camera or overlays, AV1 CQP 22 since 2026-11-27, its own sound;
   added 2026-11-05). `videos.py` files both.

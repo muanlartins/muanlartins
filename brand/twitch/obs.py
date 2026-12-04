@@ -151,14 +151,15 @@ various = capture("Captura · Diversos")
 # altogether since 2026-11-20: the Efeitos dock presses its Activate/Deactivate button as the stream and the recording
 # start and stop (cameraSoNoAr in efeitos.html), so OBS left open doesn't keep the webcam and its lamp on.
 # It also goes to a file of its own at native resolution while recording (the Source Record plugin), with the
-# microphone for syncing it to the main recording.
+# microphone for syncing it to the main recording. That filter starts off, and the dock turns it on only once the camera
+# is open (on with the camera off, it crashed OBS as the stream started: 2026-12-03 and 12-04).
 camera = source("dshow_input", "Câmera", {"video_device_id": CAMERA, "last_video_device_id": CAMERA,
                                          "deactivate_when_not_showing": False}, filters=[
     camera_framing(source),
     source("source_record_filter", "Gravar câmera", {
         "record_mode": 3, "path": "C:\\Users\\muanl\\Videos", "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss câmera",
         "rec_format": "mkv", "encoder": "nvenc", "rate_control": "CQP", "cqp": 18, "keyint_sec": 2, "profile": "high",
-        "different_audio": True, "audio_source": "Microfone", **ENCODER_LEVE}),
+        "different_audio": True, "audio_source": "Microfone", **ENCODER_LEVE}, enabled=False),
 ])
 # One scene per game, always with the chat (Luan, 2026-11-10: the scenes without it, "Jogo" and "Valorant", are gone,
 # and Rocket League's is "RL + chat"). The overlays' sources keep the names they had.
