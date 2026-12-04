@@ -622,7 +622,7 @@ shears frames when the crop width is odd.
   there before any video) and leaves the tabs open; Luan attaches each video and cover and schedules. The date and
   time can't be set ahead: the composer's Share step, where scheduling is, opens only once a video is attached (11-28),
   so the run's report gives each tab's date and time for him (or a run waits in the tab while he attaches, then sets it). Do it all in that one run: a later run can't reach the tabs (each run sees only its own
-  tab group; on 11-26 a second run to set the times found none, and Luan set them by hand).
+  tab group; on 11-26 a second run to set the times found none, and Luan set them by hand). Again on 12-04: Luan attached the 12-01 reels and asked for the times, and the second run saw no tabs. So by default the run **waits in the tabs** (tell it to poll each tab until a video is attached, up to ~30 min, then set the date and time and stop before Agendar), and Luan is told to attach while it waits.
   The composer ticks the Facebook Page too: tell him, it's his call. A run that lands on the Meta login page stops:
   he signs in, then run it again. The same route reads YouTube Studio
   (checked 11-12: the scheduled short, signed in). The old handoff files (`Downloads\handoff-instagram-<…>.md`,
