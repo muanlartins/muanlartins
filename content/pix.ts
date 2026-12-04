@@ -256,6 +256,28 @@ export const mural = {
     en: "It counts everyone in the chat since November 5, when the channel started keeping track of who watches.",
   },
   seeStand: { pt: "Ver a arquibancada", en: "See the stand" },
+  /** The tree of December's crowd (Exp0nja's idea, 2026-12-03): a ball for each one who watched a live of December 2026. */
+  treeTitle: { pt: "Árvore da torcida", en: "The crowd's tree" },
+  treeText: {
+    pt: "Uma bolinha pra cada torcedor que assistiu a pelo menos uma live de dezembro de 2026. Quem viu mais lives fica mais perto da estrela.",
+    en: "A ball for each person who watched at least one live in December 2026. Whoever watched more lives hangs closer to the star.",
+  },
+  /** While December lasts. */
+  treeGrowing: { pt: "Ela cresce a cada live até 31/12.", en: "It grows with every live until 12/31." },
+  /** "33 torcedores em 2 lives". */
+  treeCount: { pt: "{n} {t} em {l} {u}", en: "{n} {t} in {l} {u}" },
+  fans: { pt: "torcedor|torcedores", en: "person|people" },
+  treeYou: { pt: "A sua bolinha está na árvore.", en: "Your ball is on the tree." },
+  treeFind: { pt: "Achar a minha", en: "Find mine" },
+  /** Signed in, not on it yet, while December lasts. */
+  treeNotYet: { pt: "Assiste uma live de dezembro e a sua bolinha entra na árvore.", en: "Watch a live in December and your ball goes on the tree." },
+  treeEmpty: { pt: "Nenhuma bolinha ainda. Quem estiver no chat na primeira live de dezembro enfeita a árvore.", en: "No balls yet. Whoever is in the chat in December's first live decorates the tree." },
+  treeError: { pt: "Não deu pra carregar a árvore agora.", en: "The tree couldn't be loaded right now." },
+  /** A ball's name, for screen readers and its tooltip: "leila_m_30 · 2 lives de dezembro". */
+  treeBall: { pt: "{login} · {n} {u} de dezembro", en: "{login} · {n} {u} in December" },
+  /** The tree's address: /mural#arvore opens the crowd's tab at it. */
+  treeHash: { pt: "arvore", en: "tree" },
+  seeTree: { pt: "Ver a árvore", en: "See the tree" },
   audienceEmpty: { pt: "Ninguém na arquibancada ainda. Quem estiver no chat na próxima live aparece aqui.", en: "Nobody in the stand yet. Whoever is in the chat in the next live shows up here." },
   audienceError: { pt: "Não deu pra carregar a torcida agora.", en: "The crowd couldn't be loaded right now." },
   retry: { pt: "Tentar de novo", en: "Try again" },
@@ -269,11 +291,13 @@ export const mural = {
  * The channel's dated milestones, oldest first, on the audience's timeline; `dedication` draws the stand of everyone
  * who had watched by that day, `live` links that day's live page (/canal/lives/<date>).
  */
-export const MILESTONES: { date: string; title: { pt: string; en: string }; dedication?: boolean; live?: boolean }[] = [
+export const MILESTONES: { date: string; title: { pt: string; en: string }; dedication?: boolean; live?: boolean; tree?: boolean }[] = [
   { date: "2026-10-28", title: { pt: "Primeira live", en: "First live" }, live: true },
   { date: "2026-11-05", title: { pt: "A torcida ganha nomes e Σ", en: "The stand gets names and Σ" }, live: true },
   { date: "2026-11-06", title: { pt: "Primeiro Pix na live", en: "First Pix on the live" }, live: true },
   { date: "2026-11-07", title: { pt: "Afiliado à Twitch", en: "Twitch affiliate" }, dedication: true },
+  // On the timeline once its day comes; the tree itself is on the tab all December, growing.
+  { date: "2026-12-25", title: { pt: "Árvore da torcida de dezembro", en: "December's crowd tree" }, tree: true },
 ]
 
 /** The audience's milestones by count: a ladder each, up to the next one; the people's are dated on the timeline. */

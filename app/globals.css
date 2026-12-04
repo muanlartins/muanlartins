@@ -145,6 +145,44 @@
   }
 }
 
+/* The crowd's tree (components/site/pix/fans-tree.tsx): balls swaying on their strings, snow falling, the star's glow. */
+@keyframes arvore-balanco {
+  0%,
+  100% {
+    transform: rotate(var(--balanco, 3deg));
+  }
+  50% {
+    transform: rotate(calc(-1 * var(--balanco, 3deg)));
+  }
+}
+@keyframes arvore-neve {
+  from {
+    transform: translate(0, -12px);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--neve, 0.8);
+  }
+  90% {
+    opacity: var(--neve, 0.8);
+  }
+  to {
+    transform: translate(var(--deriva, 20px), var(--queda, 900px));
+    opacity: 0;
+  }
+}
+@keyframes arvore-brilho {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
 /* A label over a group (Próxima live, Meta atual): not a heading. */
 @utility eyebrow {
   font-size: 12px;

@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Pós-créditos · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source, 1920×1080, above the camera, in the "Pós-créditos" scene; it starts over each time the scene
+      goes on air, and its sound goes through OBS. After the credits (Exp0nja's idea, 2026-12-03; Luan: "só as jogadas,
+      como quando acaba uma partida de Rocket League e os gols e defesas ficam passando ao fundo"): the day's plays on
+      the whole screen, one after another in the order they happened and round again, with the game's sound; a Klein
+      wipe between them, what each was at the bottom left (Gol or Defesa, whose, the speed, the match), a segment per
+      play under it, and the camera small at the bottom right (480×270 at 1392, 762) in its frame.
+
+      The plays are the clips the Partidas dock had OBS save on our goals and our team's saves (Source Record's
+      replay buffer on the game capture, the game alone), served with what each was by the camera filters' server
+      (scripts/lances.py, GET http://127.0.0.1:8126/lances). creditos.html switches here once its roll has ended and
+      the day has plays. The list is read again at the end of each round, so a play saved meanwhile comes in.
+
+      ?lances= the server (default http://127.0.0.1:8126), ?dia= another day's plays (a test), ?volume= the game's
+      sound (0 to 1, default 0.8).
+    -->
+    <style>
+      .tela,
+      .tela video {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      .tela {
+        overflow: hidden;
+        background: var(--navy);
+        /* Everything but the camera's hole. */
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M1392 762H1872V1032H1392Z");
+      }
+      .tela video {
+        object-fit: cover;
+        opacity: 0;
+      }
+      .tela video.agora {
+        opacity: 1;
+      }
+      /* Navy from the bottom, for the label to read over any play. */
+      .tela::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 420px;
+        background: linear-gradient(to top, rgb(0 20 71 / 0.85), rgb(0 20 71 / 0.45) 55%, transparent);
+        pointer-events: none;
+      }
+      /* The wipe between two plays: the Klein ground, lattice and all, sweeping across along the diagonal. */
+      .cortina {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        clip-path: polygon(-30% 0, -30% 0, -60% 100%, -60% 100%);
+        z-index: 2;
+      }
+      .cortina.entra {
+        transition: clip-path 0.5s var(--ease);
+        clip-path: polygon(-30% 0, 130% 0, 100% 100%, -60% 100%);
+      }
+      .cortina.sai {
+        transition: clip-path 0.5s var(--ease);
+        clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%);
+      }
+
+      .hole {
+        position: absolute;
+        left: 1392px;
+        top: 762px;
+        width: 480px;
+        height: 270px;
+      }
+      #plate {
+        left: 1380px;
+        top: 698px;
+        z-index: 5;
+      }
+      #titulo {
+        left: 0;
+        top: 56px;
+        z-index: 5;
+      }
+
+      /* --- What the play was ----------------------------------------------------------------------------- */
+      .rotulo {
+        position: absolute;
+        left: 64px;
+        bottom: 64px;
+        width: 1200px;
+        z-index: 3;
+      }
+      .contagem {
+        display: flex;
+        gap: 8px;
+        width: 640px;
+        margin-bottom: 22px;
+      }
+      .contagem span {
+        position: relative;
+        flex: 1;
+        height: 6px;
+        overflow: hidden;
+        background: rgb(133 167 255 / 0.35);
+      }
+      .contagem span.visto {
+        background: var(--paper);
+      }
+      .contagem span i {
+        position: absolute;
+        inset: 0;
+        background: var(--paper);
+        transform-origin: left;
+        transform: scaleX(var(--p, 0));
+      }
+      .rotulo .eyebrow {
+        margin-bottom: 6px;
+      }
+      .rotulo h1 {
+        margin: 0;
+        font-size: 96px;
+        font-weight: 500;
+        letter-spacing: -0.04em;
+        line-height: 1;
+      }
+      .rotulo .meta {
+        margin: 14px 0 0;
+        font-size: 30px;
+        font-weight: 500;
+      }
+      .rotulo .meta .accent {
+        color: var(--klein-claro);
+      }
+      .rotulo .muda {
+        animation: rise 0.6s var(--ease) both;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+      }
+
+      /* --- No play today ------------------------------------------------------------------------------------ */
+      .vazio {
+        position: absolute;
+        left: 0;
+        right: 528px;
+        top: 0;
+        bottom: 0;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 12px;
+        z-index: 3;
+      }
+      .vazio .marca {
+        width: 230px;
+        height: 230px;
+      }
+      .vazio .marca svg {
+        width: 100%;
+        height: 100%;
+      }
+      .vazio p {
+        margin: 0;
+        font-size: 44px;
+        font-weight: 500;
+        letter-spacing: -0.03em;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="tela" id="tela">
+        <video id="v0" playsinline preload="auto"></video>
+        <video id="v1" playsinline preload="auto"></video>
+      </div>
+      <div class="cortina" id="cortina" data-sem-neve><div class="ground"></div></div>
+      <div class="hole"></div>
+      <div id="titulo"></div>
+      <div id="plate"></div>
+      <section class="rotulo" id="rotulo" hidden>
+        <div class="contagem" id="contagem"></div>
+        <p class="eyebrow" id="qual"></p>
+        <h1 id="nome"></h1>
+        <p class="meta" id="meta"></p>
+      </section>
+      <section class="vazio" id="vazio" hidden>
+        <div class="marca" id="marca"></div>
+        <p>Sem lances gravados hoje</p>
+      </section>
+    </main>
+    <script src="stream.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const SERVIDOR = params.get("lances") ?? "http://127.0.0.1:8126"
+      const DIA = params.get("dia")
+      const VOLUME = Math.min(1, Math.max(0, Number(params.get("volume") ?? 0.8)))
+      const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+
+      const border = frame(document.querySelector(".hole"), { band: 12, fill: "#001447" })
+      const attention = plate($("plate"), `muanlartins`)
+      alternate(6, attention, border.glint)
+      const quando = DIA ? `${DIA.slice(8)}/${DIA.slice(5, 7)}` : new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" }).format(new Date())
+      plate($("titulo"), `Os lances de hoje <span class="accent">· ${quando}</span>`)
+
+      async function buscar() {
+        try {
+          const r = await fetch(`${SERVIDOR}/lances${DIA ? `?dia=${DIA}` : ""}`, { cache: "no-store" })
+          return r.ok ? await r.json() : null
+        } catch {
+          return null
+        }
+      }
+
+      // --- What a play was, in a few words ------------------------------------------------------------------
+      const hora = (ms) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(ms).replace(":", "h")
+      function nomeDe(l) {
+        if (l.tipo === "gol") return l.meu ? "Meu gol" : "Gol do time"
+        if (l.tipo === "defesa") return `${l.epica ? "Defesa épica" : "Defesa"}${l.meu ? "" : " do time"}`
+        return "Lance"
+      }
+      function metaDe(l) {
+        const partes = []
+        if (l.kmh) partes.push(`${l.kmh} km/h`)
+        if (l.partida) partes.push(`Partida ${l.partida}${l.modo ? ` · ${l.modo}` : ""}`)
+        partes.push(hora(l.em))
+        return partes.map((p, i) => (i ? `<span class="accent">${p}</span>` : p)).join(`<span class="accent"> · </span>`)
+      }
+
+      // --- Playing -----------------------------------------------------------------------------------------
+      const videos = [$("v0"), $("v1")]
+      let lances = []
+      let i = 0
+      let atual = 0
+
+      function contagem() {
+        const c = $("contagem")
+        c.replaceChildren(...lances.map((_, k) => {
+          const s = document.createElement("span")
+          if (k < i) s.className = "visto"
+          s.append(document.createElement("i"))
+          return s
+        }))
+      }
+      function rotular(l) {
+        $("qual").textContent = `Lance ${i + 1} de ${lances.length}`
+        $("nome").textContent = nomeDe(l)
+        $("meta").innerHTML = metaDe(l)
+        for (const e of [$("qual"), $("nome"), $("meta")]) {
+          e.classList.remove("muda")
+          void e.offsetWidth
+          e.classList.add("muda")
+        }
+        contagem()
+      }
+      function progresso() {
+        const v = videos[atual]
+        const barra = $("contagem").children[i]?.firstChild
+        if (barra && v.duration) barra.style.setProperty("--p", Math.min(1, v.currentTime / v.duration))
+        requestAnimationFrame(progresso)
+      }
+
+      /** Loads a play in the hidden video and resolves once it can play (or after 6 s, null if it can't). */
+      function carregar(v, l) {
+        return new Promise((resolve) => {
+          const pronto = () => (limpar(), resolve(v))
+          const falhou = () => (limpar(), resolve(null))
+          const limpar = () => (v.removeEventListener("canplay", pronto), v.removeEventListener("error", falhou), clearTimeout(t))
+          const t = setTimeout(falhou, 6000)
+          v.addEventListener("canplay", pronto)
+          v.addEventListener("error", falhou)
+          v.src = l.url
+          v.load()
+        })
+      }
+
+      async function cortina(meio) {
+        const c = $("cortina")
+        c.className = "cortina"
+        void c.offsetWidth
+        c.className = "cortina entra"
+        await espera(500)
+        await meio()
+        c.className = "cortina sai"
+        await espera(500)
+        c.className = "cortina"
+      }
+
+      async function tocar() {
+        const l = lances[i]
+        const proximo = 1 - atual
+        const v = await carregar(videos[proximo], l)
+        if (!v) return seguir()
+        await cortina(async () => {
+          videos[atual].pause()
+          videos[atual].classList.remove("agora")
+          atual = proximo
+          v.volume = VOLUME
+          v.currentTime = 0
+          v.classList.add("agora")
+          rotular(l)
+          await v.play().catch(() => ((v.muted = true), v.play().catch(() => {})))
+        })
+        v.onended = seguir
+      }
+
+      async function seguir() {
+        i += 1
+        if (i >= lances.length) {
+          // The end of a round: the list again, with whatever was saved meanwhile.
+          lances = (await buscar()) ?? lances
+          i = 0
+        }
+        if (lances.length) tocar()
+      }
+
+      async function comecar() {
+        lances = (await buscar()) ?? []
+        if (!lances.length) {
+          $("vazio").hidden = false
+          mark($("marca")).then((copies) => {
+            const start = performance.now()
+            const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+            const quadro = (now) => {
+              const t = Math.min(1, (now - start) / 900)
+              drawCopy(copies.branco, ease(t))
+              drawCopy(copies.claro, ease(Math.max(0, t - 0.3) / 0.7))
+              if (t < 1) requestAnimationFrame(quadro)
+            }
+            requestAnimationFrame(quadro)
+          })
+          // Someone may still be saving one: look again now and then.
+          setTimeout(() => location.reload(), 30000)
+          return
+        }
+        $("rotulo").hidden = false
+        requestAnimationFrame(progresso)
+        tocar()
+      }
+      comecar()
+    </script>
+  </body>
+</html>

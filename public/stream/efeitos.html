@@ -18,8 +18,8 @@
         first where Jogo has them, and lance.html's speed lines. It zooms that camera from its frame to the whole
         screen, shakes it a little, holds 6 s, shrinks it back and turns the layer off: the game goes on under it and no
         scene changes. Meanwhile the camera filters turn him into John Rocket League, his alter ego (filtros/john/: his
-        face on the art of himself huge with the Champion emblem burning, which powers up Saiyan-style: eyes on fire,
-        the emblem bursting, lightning), as a visit (filtros.html's visita) that ends as the camera shrinks (`ate`,
+        own body made huge and shirtless, which powers up Saiyan-style: the body pumping up, the Champion emblem in
+        purple fire, eyes on fire, the emblem bursting, lightning), as a visit (filtros.html's visita) that ends as the camera shrinks (`ate`,
         epoch ms), and tocador.html plays its sting (sons/john.wav, the art's video's own sound). Only by hand (Luan's
         choice, 2026-11-08): nothing fires it on its own. Until 2026-11-24 it was a scene the dock cut to and back from,
         one per game; until 2026-11-26 it turned him into Sigma (filtros/sigma/, still on the Filtros dock's list).
@@ -784,6 +784,7 @@
         if (!tw.user) return twStatus("Twitch desconectada: conecte abaixo")
         await checarEscopos()
         seguidoresDeHoje()
+        seguidoresAoSite()
         if (tw.user.broadcaster_type !== "affiliate" && tw.user.broadcaster_type !== "partner") return twStatus("Twitch: o canal ainda não tem pontos")
         await ensureRewards()
         await refundLeftovers()
@@ -1032,8 +1033,39 @@
       }
       setInterval(seguidoresDeHoje, 5 * 60000)
 
+      // The site shows only people (infra/sigma/reais.mjs): whoever follows the channel ("segue") or subscribed, gifted
+      // or cheered ("apoio") is one. The Σ API takes them with the channel's own token, 100 at a time, and keeps each
+      // sign once, only on someone who has watched; so every follower goes once a day (a follower who watches for the
+      // first time gets theirs the next day, or at once by following again), and each new follow or support as it comes.
+      const SIGMA_API = new URLSearchParams(location.search).get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      async function sinaisAoSite(sinal, logins, retried = false) {
+        if (!tw.token || !logins.length) return
+        const r = await fetch(`${SIGMA_API}/sinais`, {
+          method: "POST",
+          headers: { "content-type": "application/json", Authorization: `Bearer ${tw.token}` },
+          body: JSON.stringify({ sinal, logins }),
+        }).catch(() => null)
+        if (r?.status === 401 && !retried && (await refreshToken())) return sinaisAoSite(sinal, logins, true)
+        if (!r?.ok) console.warn("Σ sinais", sinal, r?.status)
+      }
+      async function seguidoresAoSite() {
+        const hoje = diaDe(Date.now())
+        if (!tw.user || !escoposOk || localStorage.getItem("sinais:seguidores") === hoje) return
+        let cursor = ""
+        do {
+          const r = await helix("GET", `/channels/followers?broadcaster_id=${tw.user.id}&first=100${cursor ? `&after=${cursor}` : ""}`)
+          if (!r) return
+          await sinaisAoSite("segue", (r.data ?? []).map((f) => f.user_login))
+          cursor = r.pagination?.cursor ?? ""
+        } while (cursor)
+        localStorage.setItem("sinais:seguidores", hoje)
+      }
+      setInterval(seguidoresAoSite, 60 * 60000)
+
       /** One EventSub notification for the credits. */
       function creditar(tipo, e) {
+        // A gift's receiver was drawn by Twitch, not a sign of anything; its giver is (channel.subscription.gift).
+        if (e.user_login && !(tipo === "channel.subscribe" && e.is_gift)) sinaisAoSite(tipo === "channel.follow" ? "segue" : "apoio", [e.user_login])
         hojeEmDia()
         const c = creditos
         const agora = new Date().toISOString()

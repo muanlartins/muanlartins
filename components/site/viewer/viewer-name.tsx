@@ -13,9 +13,10 @@ const CARD_WIDTH = 300
 
 /**
  * A viewer's name, wherever the site shows one: it leads to their page (/torcedor/<login>), and with a mouse, resting on
- * it opens their card in a small window, Discord-style. On a phone a tap just opens the page.
+ * it opens their card in a small window, Discord-style. On a phone a tap just opens the page. `quiet` keeps it out of
+ * the keyboard's way and screen readers', for a picture whose name the page also lists (the crowd's tree).
  */
-export function ViewerName({ login, children, className }: { login: string; children?: ReactNode; className?: string }) {
+export function ViewerName({ login, children, className, quiet }: { login: string; children?: ReactNode; className?: string; quiet?: boolean }) {
   const key = login.toLowerCase()
   const [open, setOpen] = useState(false)
   const [look, setLook] = useState<Look | null | undefined>(undefined)
@@ -76,7 +77,7 @@ export function ViewerName({ login, children, className }: { login: string; chil
       onFocus={() => show(true)}
       onBlur={hide}
     >
-      <Link href={viewerPath(key)} className={cn("hover:underline hover:underline-offset-2", className)}>
+      <Link href={viewerPath(key)} className={cn("hover:underline hover:underline-offset-2", className)} {...(quiet ? { tabIndex: -1, "aria-hidden": true } : {})}>
         {children ?? login}
       </Link>
       {open &&

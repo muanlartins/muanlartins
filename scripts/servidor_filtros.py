@@ -11,12 +11,17 @@ its age without asking: on 2026-11-18 OBS, restarted, ran filtros.html from its 
 --espelho is for fitting a look with Claude watching (filtros/ajuste.js): filtros.html?ajuste&espelho posts what it
 draws, its entry and its console's errors here every 2 s (<dir>/quadro.jpg, <dir>/entrada.txt, <dir>/erros.txt), and reloads when <dir>/versao changes
 (`date +%s%N > <dir>/versao`). It listens on 127.0.0.1 only then. Never on 8126, OBS's.
+
+It also serves the day's plays for the post-credits under /lances (scripts/lances.py: the clips OBS saves on the
+Partidas dock's word, remuxed for poscreditos.html), since this server is already up whenever OBS is.
 """
 
 import functools
 import http.server
 import sys
 from pathlib import Path
+
+import lances
 
 ESPELHO: Path | None = None
 ARQUIVOS = {"/__espelho/quadro": "quadro.jpg", "/__espelho/entrada": "entrada.txt", "/__espelho/erros": "erros.txt"}
@@ -27,7 +32,15 @@ class SemCache(http.server.SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
 
+    def do_OPTIONS(self):
+        if self.path.startswith("/lances"):
+            lances.opcoes(self)
+        else:
+            self.send_error(405)
+
     def do_GET(self):
+        if self.path.startswith("/lances") and lances.get(self):
+            return
         if ESPELHO and self.path == "/__espelho/versao":
             versao = ESPELHO / "versao"
             corpo = versao.read_bytes().strip() if versao.exists() else b"0"
@@ -39,6 +52,8 @@ class SemCache(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
+        if lances.post(self):
+            return
         nome = ARQUIVOS.get(self.path)
         if not ESPELHO or not nome:
             self.send_error(404)
@@ -61,7 +76,7 @@ class SemCache(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
 
     def log_request(self, code="-", size="-"):
-        if not self.path.startswith("/__espelho/"):
+        if not self.path.startswith(("/__espelho/", "/lances")):
             super().log_request(code, size)
 
 
