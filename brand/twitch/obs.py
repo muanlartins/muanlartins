@@ -588,6 +588,11 @@ def merge(live, new):
             twin = keyed(live, s)
             if twin:
                 s = {**s, "settings": {**s["settings"], "url": f"{s['settings']['url']}#{twin[1]}"}}
+            # A uuid comes from the name, so a name RENAMED away and taken again here would bring the old one's
+            # (2026-12-03: the new "Terapia" and its "Tela · Terapia" got Respiração's, and OBS, which ties scenes to
+            # sources by uuid, loaded Terapia with the breathing page and dropped consultorio.html). A new one then.
+            if any(have.get("uuid") == s["uuid"] for have in live["sources"]):
+                s = {**s, "uuid": str(uuid.uuid4())}
             live["sources"].append(s)
             by_name[s["name"]] = s
             added.append(f"fonte {s['name']}" + (f" (com a chave de {twin[0]})" if twin else ""))
