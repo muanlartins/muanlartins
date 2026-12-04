@@ -22,8 +22,13 @@
       over its fan; the others turn to whoever spoke, then back to the doctor. Only lines from the last 30 minutes seat
       anyone (the chat's history can be the last live's); Luan's own lines are the chat's only.
 
+      The music (2026-12-04, consultorio-musica.js): a waiting room's bossa made as it plays, the clock ticking the real
+      seconds, a record's crackle, the doctor's pen and pages, and a dream harp when a new patient lies on the divan;
+      through OBS ("Control audio via OBS"), ducked under Luan's voice by the source's "Abaixa na voz" (obs.py).
+
       ?topico= the session's line (default below, a draft for Luan); ?canal= the chat's channel; ?api= the profile
-      API; ?demo fills the chat and the couch with sample people. It draws only while the source is on the air.
+      API; ?demo fills the chat and the couch with sample people; ?mudo silences the music. It draws and plays only
+      while the source is on the air.
     -->
     <script type="importmap">
       {
@@ -185,7 +190,28 @@
       <p class="livre" id="livre">O sofá está livre: fale no chat pra sentar.</p>
     </main>
     <script src="stream.js"></script>
+    <script src="consultorio-musica.js"></script>
     <script>
+      // The music: scheduled a little ahead, paused with the context while the scene is off the air.
+      window.musica = null
+      if (!params.has("mudo")) {
+        const ctx = new AudioContext()
+        const master = ctx.createGain()
+        master.gain.value = 0.45
+        const comp = ctx.createDynamicsCompressor()
+        master.connect(comp).connect(ctx.destination)
+        const m = MusicaConsultorio.criar(ctx, master)
+        const agendar = () => {
+          if (ctx.state !== "running") return
+          m.relogio(ctx.currentTime - Date.now() / 1000)
+          m.agendar(ctx.currentTime + 1.2)
+        }
+        setInterval(agendar, 300)
+        addEventListener("obsSourceActiveChanged", ({ detail }) => (detail?.active ? ctx.resume() : ctx.suspend()))
+        // A browser outside OBS starts sound only after a click.
+        addEventListener("click", () => ctx.resume())
+        window.musica = { harpa: () => ctx.state === "running" && m.harpa() }
+      }
       const border = frame(document.querySelector(".hole"), { band: 16, fill: "#001447" })
       const attention = plate(document.getElementById("plate"), `Dr. muanlartins<span class="accent"> · consultório</span>`)
       alternate(5, attention, border.glint)
@@ -637,6 +663,7 @@
         if (topo && topo[1] >= 2 && topo[0] !== paciente && (!paciente || agora - pacienteDesde > 60000 || !conta.has(paciente))) {
           paciente = topo[0]
           pacienteDesde = agora
+          window.musica?.harpa()
         }
         const recentes = [...ultimas].sort((a, b) => b[1] - a[1]).map(([l]) => l).filter((l) => l !== paciente)
         const noSofa = recentes.slice(0, LUGARES)
