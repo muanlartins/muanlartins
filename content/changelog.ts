@@ -463,7 +463,7 @@ export const SHIPPED: Shipped[] = [
       media("filtros-grinch", "Luan de Grinch na câmera: o rosto verde no meio do pelo, os olhos amarelos e as luzes de Natal roubadas piscando no pescoço, com neve caindo", { video: true }),
       media("filtros-elfo", "Luan de elfo na câmera: gorro verde com faixa vermelha de pontas e guizo dourado, orelhas pontudas e sardas"),
       media("filtros-papai-noel", "Luan de Papai Noel na câmera: gorro, barba branca cheia, óculos dourados, bochechas rosadas e o casaco vermelho com gola de pelo, com neve caindo"),
-      media("filtros-john", "Luan de John Rocket League na câmera: o rosto dele no alter ego bombadão, com o emblema do Champion pegando fogo roxo na mão"),
+      media("filtros-john", "Luan de John Rocket League na câmera: sem camisa e bombadão no próprio corpo, com a aura roxa em volta"),
       media("filtros-celeste", "Luan de Madeline na câmera, com o cabelo azul e o rastro vermelho do dash do Celeste"),
       media("filtros-celeste-cidade", "Luan de Badeline com os olhos vermelhos, na frente da Cidade Abandonada do Celeste nevando"),
       media("filtros-phoenix", "Luan com o cabelo e a jaqueta do Phoenix na câmera da live", { video: true }),
@@ -540,7 +540,7 @@ export const SHIPPED: Shipped[] = [
     title: "Efeitos na live",
     text: "No Lance ruim a câmera toma a tela e eu viro o John Rocket League, a Terapia acalma com respiração guiada, e os sons saem com os pontos do canal.",
     media: [
-      media("lance-ruim-john", "Luan virando John Rocket League no Lance ruim: os olhos acendem em roxo e o emblema do Champion explode em luz", { video: true }),
+      media("lance-ruim-john", "Luan virando John Rocket League no Lance ruim: o corpo incha de músculo, os olhos acendem em roxo e o emblema do Champion explode em luz", { video: true }),
       media("terapia-repaginada", "A cena da Terapia: Luan no meio do círculo de respiração, com os passos de um lado e o chat do outro", { video: true }),
     ],
   },

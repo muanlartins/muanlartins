@@ -3,7 +3,7 @@
 // retrato.json, mascaras.png beside it, all made by scripts/grinch_retrato.py) was made from a text prompt alone, his
 // fur round his face and a string of stolen Christmas lights round his neck.
 //
-// Luan's live face goes onto it as on John Rocket League's (filtros/john/, the same mesh): his face's points carried to
+// Luan's live face goes onto it as on Sigma's (filtros/sigma/, the same mesh): his face's points carried to
 // the frame, two rings round it and a frame past the box's edges, triangulated once on the portrait's. His face keeps
 // its own features (only its outline leans to the portrait's jaw), lit as the art is (the art's light blurred, times
 // his face's detail), so it goes green; his irises turn yellow. Round it, the fur, the lights and the night.
