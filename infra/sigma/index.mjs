@@ -13,6 +13,7 @@
 // GET /live is public: who watched the channel's latest live (today's, while it's on), with their minutes in it, for
 // the credits that roll at the end of the stream (public/stream/creditos.html), and its numbers (`numeros`).
 // GET /live?dia=2026-12-01 is any kept live's, the same way, and GET /lives every kept live's numbers, newest first.
+// GET /mes?mes=2026-12 is a month's crowd: everyone in one of its lives, with how many and their minutes (lives.mjs).
 // Kept since 2026-12-01 (lives.mjs): who was in each live and for how long, on their item (`assistidas`, which GET
 // /pessoa sends) and in the live's own item.
 // GET /eu with the viewer's Twitch token: their own, with what they sent. POST /presenca comes from the crowd
@@ -51,7 +52,7 @@ import * as Corridas from "./corrida.mjs"
 import { anotarDedicatoria, dedicatoria } from "./dedicatorias.mjs"
 import { anotar, cedo, deViewer, doViewer, Duelo, GERAL, luta, repetida, resumo, textoDuelo } from "./duelo.mjs"
 import * as Pareamento from "./pareamento.mjs"
-import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu } from "./lives.mjs"
+import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, MES, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu, torcidaDoMes } from "./lives.mjs"
 import { textoSigma } from "./texto.mjs"
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
@@ -429,6 +430,14 @@ export async function handler(event) {
     const dias = diasGuardados(canal)
     const itens = await lerTodos(dias.map(chaveDaLive))
     const r = out(200, { lives: dias.map((d) => numerosDaLive(d, itens[chaveDaLive(d)])).filter(Boolean) })
+    return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
+  }
+  if (metodo === "GET" && caminho === "/mes") {
+    const mes = event.queryStringParameters?.mes ?? ""
+    if (!MES.test(mes)) return out(400, {})
+    const canal = (await ler([CANAL]))[CANAL] || {}
+    const lives = diasGuardados(canal).filter((d) => d.startsWith(`${mes}-`)).length
+    const r = out(200, { mes, lives, pessoas: torcidaDoMes(mes, await todos()) })
     return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
   }
   if (metodo === "GET" && caminho === "/eu") {

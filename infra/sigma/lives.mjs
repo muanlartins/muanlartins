@@ -14,6 +14,10 @@
 //
 // "#canal" keeps `dias`, the set of every day kept, for GET /lives.
 //
+// GET /mes?mes=2026-12 is a month's whole crowd in one read: everyone in at least one of its lives, with how many and
+// their minutes (`torcidaDoMes`), for the site's tree of December's crowd (Exp0nja's idea, 2026-12-03: a ball for each
+// one who watched a live of December 2026).
+//
 // The live's writes never cost anyone their Σ: a viewer's update that fails for its history part is tried again without
 // it, and the live's item is written apart, its errors logged and swallowed.
 
@@ -87,6 +91,22 @@ export function quemAssistiu(dia, itens, publico) {
     .filter((i) => i && Number(i.assistidas?.[dia]) > 0)
     .map((i) => ({ login: i.login, ...publico(i), minutosLive: Number(i.assistidas[dia]), ...(i.primeira ? { primeira: i.primeira } : {}) }))
     .sort((a, b) => b.minutosLive - a.minutosLive || b.sigma - a.sigma || (a.login < b.login ? -1 : 1))
+}
+
+export const MES = /^\d{4}-\d{2}$/
+
+/**
+ * A month's crowd, from everyone's items: who was in at least one of its lives, with how many (`lives`), their minutes
+ * in them and the first of them (`primeira`); most lives first, then most minutes.
+ */
+export function torcidaDoMes(mes, itens) {
+  return itens
+    .flatMap((i) => {
+      const dias = livesDaPessoa(i?.assistidas).filter((l) => l.dia.startsWith(`${mes}-`))
+      if (!dias.length) return []
+      return [{ login: i.login, lives: dias.length, minutos: dias.reduce((t, l) => t + l.minutos, 0), primeira: dias[0].dia }]
+    })
+    .sort((a, b) => b.lives - a.lives || b.minutos - a.minutos || (a.login < b.login ? -1 : 1))
 }
 
 /** The days kept, newest first. */

@@ -151,14 +151,6 @@ export const UPCOMING: Upcoming[] = [
   },
 
   {
-    id: "arvore-da-torcida",
-    status: "proximo",
-    tag: "site",
-    title: "Árvore da torcida de dezembro",
-    text: "Uma árvore de Natal no site com uma bolinha pra cada torcedor que assistiu a pelo menos uma live de dezembro.",
-    credits: [{ by: "exp0nja" }],
-  },
-  {
     id: "retrospectiva",
     status: "proximo",
     tag: "site",
@@ -184,6 +176,16 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "arvore-da-torcida",
+    date: "2026-12-04",
+    tag: "site",
+    title: "Árvore da torcida de dezembro",
+    text: "Uma bolinha na árvore de Natal do mural pra cada torcedor que assistiu a pelo menos uma live de dezembro.",
+    href: "/mural#arvore",
+    media: [media("arvore-da-torcida", "A árvore da torcida no mural: uma árvore de Natal em três andares com a bolinha de cada torcedor de gorro de Natal, a estrela no topo")],
+    credits: [{ by: "exp0nja" }],
+  },
   {
     id: "girar-no-ar",
     date: "2026-12-03",
