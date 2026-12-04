@@ -252,6 +252,72 @@
   color: transparent;
 }
 
+/* The Retrospectiva's bar for the slide playing (components/site/retrospectiva/story.tsx): its end turns the page. */
+@keyframes retro-bar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/*
+ * The Retrospectiva's pieces arriving as their slide comes on screen (story.tsx sets `data-ativa`): rising in, bars
+ * uncovered from their start, columns from the floor, a stamp landing. `--i` staggers them. With less motion asked for,
+ * they're simply there (the global rule would still keep their delays).
+ */
+@keyframes retro-in {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@keyframes retro-clip {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+@keyframes retro-rise {
+  from {
+    transform: scaleY(0);
+  }
+}
+@keyframes retro-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.6) rotate(-8deg);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+[data-ativa="true"] .retro-in {
+  animation: retro-in 700ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+.retro-clip {
+  clip-path: inset(0 calc(100% - var(--w)) 0 0);
+}
+[data-ativa="true"] .retro-clip {
+  animation: retro-clip 900ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+[data-ativa="true"] .retro-rise {
+  transform-origin: bottom;
+  animation: retro-rise 700ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 12ms + 300ms);
+}
+[data-ativa="true"] .retro-stamp {
+  animation: retro-stamp 600ms var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-ativa="true"] :is(.retro-in, .retro-clip, .retro-rise, .retro-stamp) {
+    animation: none;
+  }
+}
+
 /* The 404's digits draw themselves once, stroke by stroke. */
 @keyframes draw-stroke {
   from {

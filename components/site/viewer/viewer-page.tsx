@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, UsersRound, Volleyball } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarCheck, Sparkles, Flag, Gift, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, UsersRound, Volleyball } from "lucide-react"
 import Link from "next/link"
 import Script from "next/script"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -17,11 +17,13 @@ import { dateBR, number, ViewerCard } from "@/components/site/viewer/viewer-card
 import { ViewerName } from "@/components/site/viewer/viewer-name"
 import { Badge, Button, Dialog, EmptyState, ErrorLine, Skeleton } from "@/components/site/ui"
 import { channel } from "@/content/channel"
+import { ABERTA, retrospectiva } from "@/content/retrospectiva"
 import { channelPath, livePath } from "@/lib/channel"
 import { loadRacer, loadRaces, RACE_ASPECT, raceUrl, type Race, type Racer } from "@/lib/corrida"
 import { loadDuelist, PLAYER_ASPECT, replayUrl, type Duelist, type Fight } from "@/lib/duelo"
 import { isArchived } from "@/lib/game"
 import { loadMural, type Mural, type MuralPix } from "@/lib/pix"
+import { retroPath } from "@/lib/retrospectiva"
 import { keptMe, keptMeRaw, keptToken, loadMine, onMeChange, type Fan, type Sigma } from "@/lib/profile"
 import { LOCALE, localize, PIX_SLUG, profileSlug, sectionPath } from "@/lib/site"
 import { normalizar2D } from "@/lib/torcedor2d"
@@ -233,6 +235,12 @@ export function ViewerPage({ login: given }: { login: string }) {
         <Link href={`/${profileSlug()}#cartao`} className={cn(action, "bg-paper text-navy hover:bg-paper/85")}>
           <Pencil aria-hidden className="h-4 w-4" />
           {text.edit}
+        </Link>
+      )}
+      {ABERTA && login !== CHANNEL && (
+        <Link href={retroPath(login)} className={cn(action, "bg-paper/10 text-paper ring-1 ring-paper/20 ring-inset hover:bg-paper/20")}>
+          <Sparkles aria-hidden className="h-4 w-4" />
+          {retrospectiva.title}
         </Link>
       )}
       {login !== CHANNEL && (
