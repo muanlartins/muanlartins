@@ -1,0 +1,73 @@
+{
+ "live": "2026-12-03",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "nome": "tecnologia da live",
+ "post": "Fiz meu próprio Pix pra live, e no Natal a arquibancada leva os presentes pra árvore 🎄 #rocketleague",
+ "trechos": [
+  {
+   "de": 1175.0,
+   "ate": 1179.0,
+   "camera": "jogo",
+   "baixo": [
+    320,
+    0,
+    1600,
+    900
+   ],
+   "seco": true
+  },
+  {
+   "de": 1003.0,
+   "ate": 1024.5,
+   "camera": "jogo",
+   "baixo": [
+    600,
+    80,
+    1000,
+    800
+   ]
+  },
+  {
+   "de": 1143.0,
+   "ate": 1152.8,
+   "camera": "jogo",
+   "baixo": [
+    640,
+    200,
+    760,
+    640
+   ]
+  },
+  {
+   "de": 1209.0,
+   "ate": 1237.5,
+   "camera": "jogo",
+   "baixo": [
+    330,
+    500,
+    780,
+    580
+   ]
+  }
+ ],
+ "trocas": {
+  "Esponja": "Esponja"
+ },
+ "destaques": [
+  "500",
+  "personalizado",
+  "Esponja",
+  "presentes",
+  "árvore"
+ ],
+ "titulo": {
+  "linhas": [
+   "ISSO TUDO É",
+   "DO MEU SITE"
+  ],
+  "de": 1175.0,
+  "ate": 1179.0
+ },
+ "capa": 1226.0
+}

@@ -1,0 +1,85 @@
+{
+ "live": "2026-12-03",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "nome": "bot na partida da torcida",
+ "post": "Tinha um bot na partida da torcida 🤖 o tribunal foi montado ao vivo #rocketleague",
+ "trechos": [
+  {
+   "de": 2057.5,
+   "ate": 2083.0,
+   "camera": "jogo",
+   "baixo": "jogo",
+   "seco": true
+  },
+  {
+   "de": 2901.5,
+   "ate": 2911.5,
+   "camera": "jogo",
+   "baixo": "jogo"
+  },
+  {
+   "de": 3111.8,
+   "ate": 3121.5,
+   "camera": "jogo",
+   "baixo": "jogo",
+   "seco": true
+  },
+  {
+   "de": 3131.5,
+   "ate": 3135.5,
+   "camera": "jogo",
+   "baixo": "jogo"
+  },
+  {
+   "de": 3150.5,
+   "ate": 3157.5,
+   "camera": "jogo",
+   "baixo": "jogo",
+   "entrada": "seco"
+  },
+  {
+   "de": 3437.0,
+   "ate": 3442.0,
+   "camera": "conversa",
+   "baixo": "jogo"
+  },
+  {
+   "de": 3458.5,
+   "ate": 3481.0,
+   "camera": "jogo",
+   "baixo": "jogo"
+  }
+ ],
+ "trocas": {
+  "bote": "bot",
+  "Luiz": "Luísa"
+ },
+ "destaques": [
+  "bot",
+  "microajustes",
+  "nariz",
+  "narizinho",
+  "tribunal",
+  "24"
+ ],
+ "titulo": {
+  "linhas": [
+   "TINHA UM BOT",
+   "NA PARTIDA"
+  ],
+  "de": 2057.5,
+  "ate": 2064.0
+ },
+ "rotulos": [
+  {
+   "linhas": [
+    "ERA BOT."
+   ],
+   "de": 3459.0,
+   "ate": 3462.0
+  }
+ ],
+ "capa": 2066.0,
+ "extra": "scripts/efeitos/2026-12-03-nomes.py"
+}

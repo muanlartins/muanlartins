@@ -1,0 +1,79 @@
+{
+ "live": "2026-12-03",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "nome": "palhaçadas",
+ "post": "Golaço proposital… no gol errado 🤡 #rocketleague",
+ "trechos": [
+  {
+   "de": 10075.5,
+   "ate": 10100.5,
+   "camera": "jogo",
+   "baixo": "jogo"
+  },
+  {
+   "de": 5633.5,
+   "ate": 5652.0,
+   "camera": "jogo",
+   "baixo": "jogo"
+  },
+  {
+   "de": 10445.8,
+   "ate": 10452.5,
+   "camera": "conversa",
+   "baixo": [
+    40,
+    40,
+    1300,
+    740
+   ],
+   "seco": "de"
+  },
+  {
+   "de": 10461.5,
+   "ate": 10495.0,
+   "camera": "conversa",
+   "baixo": [
+    40,
+    40,
+    1300,
+    740
+   ]
+  }
+ ],
+ "trocas": {
+  "Bolaço": "Golaço",
+  "bolaço": "golaço",
+  "Moquinhas": "mukkinhas"
+ },
+ "destaques": [
+  "Golaço",
+  "proposital",
+  "contra",
+  "farol",
+  "Buzinando",
+  "seta",
+  "peixinho",
+  "pegou"
+ ],
+ "titulo": {
+  "linhas": [
+   "FIZ UM GOLAÇO",
+   "NO GOL ERRADO"
+  ],
+  "de": 10075.5,
+  "ate": 10080.0
+ },
+ "rotulos": [
+  {
+   "linhas": [
+    "E AS GATAS",
+    "NO PEIXINHO"
+   ],
+   "de": 10446.0,
+   "ate": 10450.0
+  }
+ ],
+ "capa": 10078.0,
+ "extra": "scripts/efeitos/2026-12-03-nomes.py"
+}
