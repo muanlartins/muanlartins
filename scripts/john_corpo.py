@@ -20,9 +20,10 @@ on the original frame:
 The page places the still by his live shoulders: the frame's shoulders onto where they are now (scale, turn, shift),
 so the body is as much bigger than him as it was on the frame, and moves as he does.
 
-  uv run -q -p 3.12 --with "mediapipe==0.10.14" --with pillow --with numpy python scripts/john_corpo.py <frame.png> <generated.png>
+  ~/.cache/muanlartins/venv-mediapipe/bin/python scripts/john_corpo.py <frame.png> <generated.png>
 
-mediapipe is held at 0.10.14 (newer wheels need libGLESv2, which WSL lacks). The generated picture must keep the
+mediapipe is held at 0.10.14 (newer wheels need libGLESv2, which WSL lacks; that version is gone from PyPI, so it
+runs from the venv that has it, with pillow and numpy). The generated picture must keep the
 frame's composition (only its size may differ: check that the logo and the chair still line up). The frame, the
 picture given and the one made are kept in C:/Users/muanl/Documents/muanlartins-obs/john/corpo/.
 """
