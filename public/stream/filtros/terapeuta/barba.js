@@ -41,6 +41,9 @@ export const PADRAO = {
   largura: 0.12, // a strand's width at its root (cm; at 65 cm from the camera a pixel is ~0.11 cm)
   comprimento: 1, // every strand's length ×
   queixo: 1, // the chin's extra length ×
+  bico: 2.4, // the chin's point: how wide (cm, across)
+  bicoL: 0.9, // and how much longer (cm, before `queixo` and `comprimento`)
+  rente: 1, // how far the strands under the chin stand out towards the camera × (less: trimmed close)
   cor: 1, // brightness ×
   bigode: 1, // the moustache's length ×
   onda: 1, // the strands' wave ×
@@ -239,9 +242,9 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
       dir = [sx * (0.25 + 0.6 * suave(ax / 3)), -1, 0.15]
     } else {
       L = 1.35 + 2.4 * baixo ** 1.2 * P.queixo
-      L += 0.9 * Math.exp(-((g.x / 2.4) ** 2)) * baixo * P.queixo // the rounded point
+      L += P.bicoL * Math.exp(-((g.x / P.bico) ** 2)) * baixo * P.queixo // the point
       L *= 1 - 0.4 * suave((ax - 4.2) / 3.4) // shorter up the sideburns
-      dir = [sx * 0.22 * suave(ax / 4), -1, 0.25 + 0.55 * baixo]
+      dir = [sx * 0.22 * suave(ax / 4), -1, (0.25 + 0.55 * baixo) * P.rente]
     }
     L *= (0.75 + 0.5 * rnd()) * P.comprimento
     const d = new THREE.Vector3(dir[0] + (rnd() - 0.5) * 0.35, dir[1], dir[2] + (rnd() - 0.5) * 0.3).normalize()
@@ -376,5 +379,8 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
     lmTex.needsUpdate = true
   }
 
-  return { grupo, colocar, U, P, triangulos: BARBA.length }
+  /** Where face point `i` was placed last (the 3D camera's space), for what hangs on the face (Freud's cigar). */
+  const ponto = (i, out = new THREE.Vector3()) => out.set(LM[i * 4], LM[i * 4 + 1], LM[i * 4 + 2])
+
+  return { grupo, colocar, ponto, U, P, triangulos: BARBA.length }
 }

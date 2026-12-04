@@ -3,15 +3,24 @@
 //
 // - Freud's round gold wire glasses (oculos.js), realistic like the narrator's headset, lowered from his forehead
 //   onto his nose as it comes on (the dock's "Óculos", on).
-// - A full grey beard and moustache grown on his own face (barba.js), so it opens with his mouth: strands from the
-//   face tracker's points, growing in as it comes on (the dock's "Barba", on).
-// - The consultório behind him (the dock's "Consultório", on): a dark wood bookshelf, a framed diploma, a floor lamp
-//   and the top of a tufted leather armchair (consultorio.jpg, drawn from code), in place of the wall where the body
-//   mask says he isn't, its warm light round his edges, shifting a little as he moves. ?consultorio= another picture.
+// - A grey beard and moustache grown on his own face (barba.js), so it opens with his mouth: strands from the face
+//   tracker's points, growing in as it comes on (the dock's "Barba", on). Since 2026-12-04 Freud's own: short,
+//   trimmed close and to a point at the chin, salt and pepper (it was a long white one, and with the rest it read as
+//   a judge: "parece mais um juíz do que um psicólogo").
+// - A white collar, a dark tie, a tweed waistcoat with a watch chain and a dark jacket painted on his torso (terno.js;
+//   the dock's "Colarinho e colete", on).
+// - A cigar in the corner of his mouth, its end glowing, a wisp of smoke rising (charuto.js; the dock's "Charuto", on).
+// - The consultório behind him (the dock's "Consultório", on): a dark wood bookshelf, a floor lamp, the top of a tufted
+//   leather armchair and, since 2026-12-04, the divan under a Persian rug hung on the wall where a framed diploma was
+//   (consultorio.jpg), in place of the wall where the body mask says he isn't, its warm light round his edges,
+//   shifting a little as he moves. ?consultorio= another picture. The Filtros dock turns it off in the "Terapia"
+//   scene, whose room is already behind him.
 // The Santa hat (gorro.js) sits over all of it.
 
 import { criarOculos } from "./oculos.js"
 import { criarBarba } from "./barba.js"
+import { criarTerno } from "./terno.js"
+import { criarCharuto } from "./charuto.js"
 
 export const filtros = [
   {
@@ -22,10 +31,31 @@ export const filtros = [
     opcoes: [
       ["oculos", "Óculos", true],
       ["barba", "Barba", true],
+      ["terno", "Colarinho e colete", true],
+      ["charuto", "Charuto", true],
       ["consultorio", "Consultório", true],
     ],
   },
 ]
+
+// The beard: Freud's, short and trimmed to a point, salt and pepper (barba.js's PADRAO is the long grey one it was,
+// Papai Noel's base; ?barba=<key>:<value>,… to tune).
+const BARBA = {
+  fios: 12000,
+  largura: 0.11,
+  comprimento: 0.55,
+  queixo: 1.1,
+  bico: 1.5,
+  bicoL: 2.0,
+  rente: 0.55,
+  bigode: 0.85,
+  onda: 0.45,
+  base: [[0.17, 0.16, 0.15], [0.5, 0.49, 0.47]],
+  raiz: [0.13, 0.12, 0.12],
+  ponta: [0.7, 0.69, 0.67],
+  pimenta: [0.42, [0.2, 0.19, 0.18]],
+  brancos: [0.12, [0.92, 0.92, 0.91]],
+}
 
 // ?<nome>=<key>:<value>,… as numbers (the pieces' fitting).
 function ajusteDe(q, nome) {
@@ -47,14 +77,29 @@ export async function criar(m) {
       url: new URL("./rosto.json", import.meta.url).href,
       uCam: m.uniforms.uCam,
       uCover: m.uniforms.uCover,
-      ajuste: ajusteDe(m.q, "barba"),
+      ajuste: { ...BARBA, ...ajusteDe(m.q, "barba") },
     })
     oculos.scene.add(barba.grupo)
   } catch (e) {
     m.fail("terapeuta: barba", e?.message || e)
   }
+  const terno = criarTerno(m)
+  const charuto = criarCharuto(THREE, ajusteDe(m.q, "charuto"))
+  oculos.scene.add(charuto.grupo, charuto.fumaca)
+  const vp = new THREE.Vector4()
 
-  const st = { on: false, desde: 0, opts: { oculos: true, barba: true, consultorio: true }, cab: 0, barba: 0, oculos: 0 }
+  const st = {
+    on: false,
+    desde: 0,
+    opts: { oculos: true, barba: true, terno: true, charuto: true, consultorio: true },
+    cab: 0,
+    barba: 0,
+    oculos: 0,
+    terno: 0,
+    charuto: 0,
+    now: 0,
+    dt: 0,
+  }
 
   // ---------- the consultório ----------
   const tex = { img: null, pedido: false }
@@ -127,19 +172,23 @@ export async function criar(m) {
       if (st.on) return
       st.on = true
       st.desde = performance.now()
-      st.barba = 0
-      st.oculos = 0
+      st.barba = st.oculos = st.terno = st.charuto = 0
       carregar()
     },
     desligar() {
       st.on = false
       st.cab = 0
       U.uK.value = 0
+      terno.colocar(0)
     },
     opcoes(o) {
-      for (const k of ["oculos", "barba", "consultorio"]) if (o[k] !== undefined) st.opts[k] = !!o[k]
+      for (const k of Object.keys(st.opts)) if (o[k] !== undefined) st.opts[k] = !!o[k]
     },
-    quer: () => ({ rosto: true, corpo: !!st.opts.consultorio }),
+    // The clothes are painted on his body: the engine draws his face and hands back over them.
+    get porCima() {
+      return st.opts.terno
+    },
+    quer: () => ({ rosto: true, maos: !!st.opts.terno, corpo: !!(st.opts.consultorio || st.opts.terno), tronco: !!st.opts.terno }),
     atualizar(now, dt) {
       const fresca = m.mascaraEm > now - 600
       const alvo = st.opts.consultorio && tex.img && fresca ? 1 : 0
@@ -151,11 +200,23 @@ export async function criar(m) {
       const t = (now - st.desde) / 1000
       st.oculos = st.opts.oculos ? Math.min(1, Math.max(st.oculos, t / 0.65)) : aprox(st.oculos, 0, dt, 0.08)
       st.barba = st.opts.barba ? Math.min(1, Math.max(st.barba, (t - 0.3) / 1.4)) : aprox(st.barba, 0, dt, 0.1)
-      if (!st.opts.oculos && st.oculos < 0.01) st.oculos = 0
-      if (!st.opts.barba && st.barba < 0.01) st.barba = 0
+      // The clothes from his neck down (0.8 s); the cigar slides out of his mouth once the beard is in.
+      st.terno = st.opts.terno ? Math.min(1, Math.max(st.terno, t / 0.8)) : aprox(st.terno, 0, dt, 0.1)
+      st.charuto = st.opts.charuto ? Math.min(1, Math.max(st.charuto, (t - 1.2) / 0.6)) : aprox(st.charuto, 0, dt, 0.08)
+      for (const k of ["oculos", "barba", "terno", "charuto"]) if (!st.opts[k] && st[k] < 0.01) st[k] = 0
+      terno.colocar(st.terno)
+      st.now = now
+      st.dt = dt
     },
     desenhar(fase, R) {
-      if (fase === "atras" && st.cab > 0.001) R.renderer.render(fundo, R.ortho)
+      if (fase === "atras") {
+        if (st.cab > 0.001) R.renderer.render(fundo, R.ortho)
+        if (st.terno > 0 && m.faceLm) {
+          R.renderer.render(terno.mesh, R.ortho)
+          R.maosPorCima()
+        }
+        return
+      }
       if (fase !== "segurado") return
       const cabeca = m.cabeca
       if (!cabeca) return
@@ -168,12 +229,15 @@ export async function criar(m) {
         barba.U.uAlfa.value = st.opts.barba ? Math.min(1, st.barba * 3) : st.barba
         barba.grupo.visible = barba.grupo.visible && st.barba > 0
       }
+      R.renderer.getCurrentViewport(vp)
+      charuto.colocar(barba?.ponto, cabeca, barba ? Math.max(0, st.charuto) : 0, st.now, st.dt, vp.w ? vp.w : 720)
       R.renderer.clearDepth()
       R.renderer.render(oculos.scene, R.headCam)
     },
-    hud: () => `consultório ${st.cab.toFixed(2)} · óculos ${st.oculos.toFixed(2)} · barba ${st.barba.toFixed(2)}${barba ? ` (${barba.triangulos} triângulos)` : " (sem barba)"}`,
+    hud: () =>
+      `consultório ${st.cab.toFixed(2)} · óculos ${st.oculos.toFixed(2)} · barba ${st.barba.toFixed(2)}${barba ? ` (${barba.triangulos} triângulos)` : " (sem barba)"} · terno ${st.terno.toFixed(2)} · charuto ${st.charuto.toFixed(2)}`,
     get estado() {
-      return { terapeuta: { consultorio: st.cab, oculos: st.oculos, barba: st.barba } }
+      return { terapeuta: { consultorio: st.cab, oculos: st.oculos, barba: st.barba, terno: st.terno, charuto: st.charuto } }
     },
   }
 }
