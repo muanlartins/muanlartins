@@ -1059,9 +1059,9 @@
         )
         const cartoes = [...fita.children]
         // Where it stops: somewhere on the drawn one's card, not always its middle; half the time it creeps on into
-        // the next and slides back.
+        // the next and slides back. The last one, shown still, sits right in the window.
         const meio = -(k * CARTAO + CARTAO / 2 - LARGURA / 2)
-        const fim = meio + (Math.random() - 0.5) * CARTAO * 0.7
+        const fim = meio + (ms ? (Math.random() - 0.5) * CARTAO * 0.7 : 0)
         const volta = ms && Math.random() < 0.5 ? (Math.random() < 0.5 ? -1 : 1) * CARTAO * (0.55 + Math.random() * 0.25) : 0
         const alem = fim - volta
         const RECUO = volta ? 520 : 0
@@ -1232,11 +1232,14 @@
         }
         $("r-progresso").textContent = ""
         fechou()
+        // Whoever the format didn't take (Luan, 2026-12-04: a 3v3 out of seven, one drawn out) stays on the list.
+        const fora = (s.fora ?? []).map((l) => s.inscritos.find((i) => i.login === l)?.nome ?? l)
+        const deFora = fora.length ? el("span", { className: "selo", textContent: fora.length <= 2 ? `de fora: ${fora.join(" e ")}` : `${fora.length} de fora` }) : null
         if (s.equilibrado && s.formato.tam > 1) {
           const medias = s.times.map((t) => mediaDe(s, t.logins))
-          anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), el("span", { className: "selo", textContent: "equilibrado pelo rank" })])
+          anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), deFora ?? el("span", { className: "selo", textContent: "equilibrado pelo rank" })])
           s.times.forEach((_, t) => medias[t] && marcarVaga(s, t, false))
-        } else anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" })])
+        } else anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), deFora])
         for (const box of $("vagas").children) box.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 500, easing: "cubic-bezier(.65,0,.35,1)" })
         await espera(3000)
         if (meu !== giro) return
@@ -1273,10 +1276,12 @@
       function confronto(e, s, forcar) {
         const corpo = $("t-corpo")
         const p = s.partidas[0]
-        const mesmo = timesDe === s.id && !forcar && corpo.querySelector(".confronto")
+        // Built again when its players change (a substitution in the dock) or a rematch starts.
+        const quem = `${s.id}|${s.revanches ?? 0}|${s.times.map((t) => t.logins.join(",")).join("|")}`
+        const mesmo = timesDe === quem && !forcar && corpo.querySelector(".confronto")
         if (!mesmo) {
           largar()
-          timesDe = s.id
+          timesDe = quem
           const lado = (t) => {
             const media = s.formato.tam > 1 ? mediaDe(s, s.times[t].logins) : null
             return el(
@@ -1400,8 +1405,11 @@
           if (recente) return void roleta(e, s)
           return times(e, s, true)
         }
-        // A roulette in progress isn't interrupted by the polls; once it's done, changes (names, winners) show.
-        if (vistaAtual === "times" && JSON.stringify(s) !== mostrado) times(e, s)
+        // A roulette in progress isn't interrupted by the polls; once it's done, changes (names, winners, players) show.
+        if (vistaAtual === "times" && JSON.stringify(s) !== mostrado) {
+          await carregar([...s.ordem])
+          times(e, s)
+        }
       }
       // Every 2 s on the air, every 30 s while the scene is hidden (aCada, stream.js).
       aCada(ler, 2000, { cena: "Sorteio" })

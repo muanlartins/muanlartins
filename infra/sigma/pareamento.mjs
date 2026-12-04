@@ -18,7 +18,9 @@
 // the same list doesn't always make the same teams; whoever has no rank counts as the middle of the ones known.
 //
 // Each team's first drawn viewer names it (!time) and picks its colour (!cor), from CORES; winning a match gives every
-// viewer of the team SIGMA_VITORIA Σ.
+// viewer of the team SIGMA_VITORIA Σ. Once drawn, the teams are Luan's to change from the dock (2026-12-04): names,
+// colours, a player swapped for someone else or for one of another team (`substituir`), and the same teams again once
+// it's over (`revanche`).
 //
 // Everything lives in one item of the Σ table, ITEM, written only if nobody wrote it since it was read (`versao`), so two
 // !jogar at once both land (`mudar` reads again and retries). The functions below are pure but `mudar` and the routes,
@@ -59,40 +61,54 @@ export const CORES = [
   { id: "ciano", nome: "ciano", hex: "#22c7d6" },
 ]
 
-const potencia = (n) => n >= 1 && (n & (n - 1)) === 0
 const acima = (n) => 2 ** Math.ceil(Math.log2(Math.max(1, n)))
 const semAcento = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim()
 const diaDe = (t) => new Date(t).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
 
 /**
- * The formats `n` viewers allow (none under MINIMO), the one to suggest first (one match; then everyone playing; then no byes; 2v2 over 1v1
- * over 3v3): one per team size, with Luan in when one more player is what
- * closes the teams or spares the bracket its byes. Each: { tam, luan, times, jogadores (viewers who play), sobram
- * (left on the list), partidas, tipo: "partida" | "torneio" }.
+ * Every format `n` viewers allow (none under MINIMO): teams of `tam` (TAMANHOS), 2 to MAX_TIMES of them, and Luan in
+ * or not; whoever the format doesn't take stays on the list, drawn out at random (Luan, 2026-12-04: "mesmo que tenham
+ * se inscrito 7 pessoas, colocar pra fazer um time 3x3 e uma pessoa fica sorteada de fora"). Luan plays only in a
+ * single match: a tournament's matches he watches, every one (Luan, 2026-12-04). Each: { tam, luan, times, jogadores
+ * (viewers who play), sobram (left on the list), partidas, tipo: "partida" | "torneio" }.
  */
-export function formatos(n) {
+export function escolhas(n) {
   const opcoes = []
   if (!Number.isInteger(n) || n < MINIMO) return opcoes
-  for (const tam of TAMANHOS) {
-    const candidatos = []
-    for (const luan of [false, true]) {
-      const p = n + (luan ? 1 : 0)
-      const times = p / tam
-      if (Number.isInteger(times) && times >= 2 && times <= MAX_TIMES) candidatos.push({ tam, luan, times, jogadores: n, sobram: 0 })
-    }
-    // An even number of teams (Luan's rule: an odd list, he plays), then no byes, then Luan out.
-    candidatos.sort((a, b) => (a.times % 2) - (b.times % 2) || potencia(b.times) - potencia(a.times) || a.luan - b.luan)
-    if (candidatos[0]) opcoes.push(candidatos[0])
-    else if (n > MAX_TIMES * tam) opcoes.push({ tam, luan: false, times: MAX_TIMES, jogadores: MAX_TIMES * tam, sobram: n - MAX_TIMES * tam })
-  }
-  const PREFERE = { 2: 0, 1: 1, 3: 2 }
+  for (const tam of TAMANHOS)
+    for (let times = 2; times <= MAX_TIMES; times++)
+      for (const luan of times === 2 ? [false, true] : [false]) {
+        const jogadores = tam * times - (luan ? 1 : 0)
+        if (jogadores > n) continue
+        opcoes.push({ tam, luan, times, jogadores, sobram: n - jogadores, partidas: times - 1, tipo: times === 2 ? "partida" : "torneio" })
+      }
   return opcoes
-    .map((o) => ({ ...o, partidas: o.times - 1, tipo: o.times === 2 ? "partida" : "torneio" }))
-    .sort((a, b) => (a.times === 2 ? 0 : 1) - (b.times === 2 ? 0 : 1) || a.sobram - b.sobram || potencia(b.times) - potencia(a.times) || PREFERE[a.tam] - PREFERE[b.tam])
 }
 
-/** The format `pedido` ({ tam }) names among the ones `n` viewers allow, or null. */
-export const formatoDe = (n, pedido) => formatos(n).find((o) => o.tam === Number(pedido?.tam)) ?? null
+/**
+ * The formats to suggest for `n` viewers, one per team size, the first the dock's default. What a format wastes is
+ * whoever it leaves out and its bracket's byes; the least wasteful first, then a single match, then fewer left out,
+ * Luan out, and 2v2 over 1v1 over 3v3. So 6 makes a 3v3, 7 a 3v3 with one drawn out, 8 a 2v2 bracket of four.
+ */
+export function formatos(n) {
+  const todas = escolhas(n)
+  const PREFERE = { 2: 0, 1: 1, 3: 2 }
+  const perde = (o) => o.sobram + acima(o.times) - o.times
+  const ordem = (a, b) => perde(a) - perde(b) || (a.times === 2 ? 0 : 1) - (b.times === 2 ? 0 : 1) || a.sobram - b.sobram || a.luan - b.luan
+  return TAMANHOS.map((tam) => todas.filter((o) => o.tam === tam).sort(ordem)[0])
+    .filter(Boolean)
+    .sort((a, b) => ordem(a, b) || PREFERE[a.tam] - PREFERE[b.tam])
+}
+
+/**
+ * The format `pedido` ({ tam, times, luan }) names among the ones `n` viewers allow, or null. A bare { tam } (a dock from
+ * before 2026-12-04) is that size's suggestion.
+ */
+export function formatoDe(n, pedido) {
+  const tam = Number(pedido?.tam)
+  if (pedido?.times === undefined) return formatos(n).find((o) => o.tam === tam) ?? null
+  return escolhas(n).find((o) => o.tam === tam && o.times === Number(pedido.times) && o.luan === !!pedido.luan) ?? null
+}
 
 /** A 32-bit seed's numbers in [0, 1) (mulberry32). */
 export function aleatorio(semente) {
@@ -291,6 +307,58 @@ export function desfazer(sorteio, id) {
   return { sorteio: { ...sorteio, partidas, campeao: null }, ganhadores }
 }
 
+/** A team's name as the draw gives it, from its first drawn viewer: "Time Fulano", or Fulano's own in a 1v1. */
+const nomePadrao = (s, capitao) => (s.formato.tam === 1 ? s.nomes[capitao] : `Time ${s.nomes[capitao]}`)
+
+/**
+ * A substitution (Luan, 2026-12-04: "pra poder fazer substituições"): `sai` leaves their team and `entra` takes their
+ * place, or, when `entra` plays in another team, the two swap. `nome` is how `entra` shows (the list's name when they
+ * were on it); `rank` their known rank. Whoever takes the first drawn's place names and colours the team from then
+ * on, and a team still under its drawn name takes theirs. Matches already decided stay (and their Σ). Returns
+ * { sorteio } or { erro }.
+ */
+export function substituir(sorteio, sai, entra, nome, dono, rank) {
+  const s = structuredClone(sorteio)
+  const de = s.times.findIndex((t) => t.logins.includes(sai))
+  if (de < 0) return { erro: "Quem sai não está em nenhum time." }
+  if (!entra || entra === sai) return { erro: "Diz quem entra." }
+  const para = s.times.findIndex((t) => t.logins.includes(entra))
+  if (para === de) return { erro: "Esses dois já estão no mesmo time." }
+  const antes = s.times.map((t) => ({ ...t, logins: [...t.logins] }))
+  const trocar = (l) => (l === sai ? entra : para >= 0 && l === entra ? sai : l)
+  for (const t of s.times) t.logins = t.logins.map(trocar)
+  s.ordem = s.ordem.map(trocar)
+  if (para < 0) {
+    s.nomes[entra] = entra === dono ? "Luan" : nome || s.nomes[entra] || entra
+    // Whoever left is no longer among the drawn: a redraw draws without them and with whoever came in.
+    s.inscritos = s.inscritos.filter((i) => i.login !== sai && i.login !== entra)
+    if (entra !== dono) s.inscritos.push({ login: entra, nome: s.nomes[entra] })
+    s.fora = (s.fora ?? []).filter((l) => l !== entra)
+    s.ranks = { ...s.ranks }
+    delete s.ranks[sai]
+    if (rank) s.ranks[entra] = rank
+    else delete s.ranks[entra]
+  }
+  s.formato = { ...s.formato, luan: s.ordem.includes(dono) }
+  s.times.forEach((t, i) => {
+    const velho = antes[i]
+    // The captain's place, its new owner; Luan only when nobody else is in the team.
+    let capitao = t.logins[velho.logins.indexOf(velho.capitao)]
+    if (capitao === dono) capitao = t.logins.find((l) => l !== dono) ?? dono
+    if (capitao !== velho.capitao && t.nome === nomePadrao(s, velho.capitao)) t.nome = nomePadrao(s, capitao)
+    t.capitao = capitao
+  })
+  return { sorteio: s }
+}
+
+/**
+ * The same teams again (Luan, 2026-12-04: "uma vez dado o sorteio, eu quero que os times sejam estabelecidos"): the
+ * draw's result goes to the earlier ones and its matches start over, with the same names, colours and players.
+ */
+export function revanche(sorteio) {
+  return { ...sorteio, partidas: chave(sorteio.times.length), campeao: null, revanches: (sorteio.revanches ?? 0) + 1 }
+}
+
 /** Whether any real match of the draw has been decided (a redraw is fair only before that). */
 const comecou = (sorteio) => sorteio.partidas.some((p) => !p.bye && p.vencedor !== null)
 
@@ -411,6 +479,7 @@ export function publico(estado, agora = new Date()) {
     ranks,
     formatos: formatos(e.inscritos.length),
     minimo: MINIMO,
+    escolhas: escolhas(e.inscritos.length),
     sorteio: e.sorteio,
     cores: CORES,
     sigmaVitoria: SIGMA_VITORIA,
@@ -504,8 +573,8 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         const tirar = new Set(Array.isArray(corpo.tirar) ? corpo.tirar : [])
         // A redraw draws again from the same list, minus whoever Luan took out (someone who left).
         const lista = (refazer ? s.inscritos : e.inscritos).filter((i) => !tirar.has(i.login))
-        // A redraw keeps the team size when the shorter list still allows it, else takes the suggestion.
-        const formato = formatoDe(lista.length, corpo.formato) ?? (refazer ? formatos(lista.length)[0] : null)
+        // A redraw keeps the format when the shorter list still allows it, else its team size's suggestion, else the first.
+        const formato = formatoDe(lista.length, corpo.formato) ?? (refazer ? (formatoDe(lista.length, { tam: corpo.formato?.tam }) ?? formatos(lista.length)[0]) : null)
         if (!formato && !refazer && lista.length < MINIMO) return { erro: `Com menos de ${MINIMO} na lista é casual: o sorteio começa com ${MINIMO}.` }
         if (!formato) return { erro: refazer ? "Sobrou gente de menos pra sortear." : "Esse formato não fecha com essa lista." }
         const novo = sortear(lista, formato, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
@@ -526,6 +595,22 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         mexer = { logins: r.ganhadores.filter((l) => l !== dono), n: acao === "vencer" ? SIGMA_VITORIA : -SIGMA_VITORIA }
         return { estado: { ...e, sorteio: r.sorteio } }
       }
+      case "substituir": {
+        if (!aberto(e)) return { erro: "Nenhum sorteio aberto." }
+        const sai = String(corpo.sai ?? "")
+        const entra = String(corpo.entra ?? "").trim().replace(/^@/, "").toLowerCase()
+        if (entra !== dono && !LOGIN.test(entra)) return { erro: "Esse login não vale." }
+        const daLista = e.inscritos.find((i) => i.login === entra)
+        const nome = daLista?.nome ?? (s.nomes[entra] || exibido(entra, corpo.nome))
+        const r = substituir(s, sai, entra, nome, dono, e.ranks[entra]?.rank)
+        if (r.erro) return r
+        // Whoever comes in from the list is off it, like the drawn.
+        return { estado: { ...e, inscritos: e.inscritos.filter((i) => i.login !== entra), sorteio: r.sorteio } }
+      }
+      case "revanche":
+        if (!s) return { erro: "Nenhum sorteio pra repetir." }
+        if (s.campeao === null) return { erro: "Esse sorteio ainda não acabou." }
+        return { estado: { ...e, sorteio: revanche(s), anteriores: [resumo(s), ...e.anteriores].slice(0, ANTERIORES) } }
       case "nomear":
       case "colorir": {
         const t = Number(corpo.time)
@@ -559,7 +644,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
 // --- The Discord server ------------------------------------------------------------------------------------------
 
 // What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
-export const AVISAM = new Set(["sortear", "refazer", "vencer", "desfazer", "nomear", "colorir", "discord", "time", "cor"])
+export const AVISAM = new Set(["sortear", "refazer", "vencer", "desfazer", "nomear", "colorir", "substituir", "revanche", "discord", "time", "cor"])
 
 /**
  * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league
