@@ -20,7 +20,8 @@
       ago giving their seat to the newcomer. Who talks the most (the last 10 minutes, two lines at least) lies on the
       divan in front as the patient, under a blanket, and keeps it at least a minute. Each line comes up in a balloon
       over its fan; the others turn to whoever spoke, then back to the doctor. Only lines from the last 30 minutes seat
-      anyone (the chat's history can be the last live's); Luan's own lines are the chat's only.
+      anyone (the chat's history can be the last live's); Luan's own lines aren't shown. The chat itself isn't on
+      screen since 2026-12-04 (Luan: its box was too cramped), only the balloons of those in the room.
 
       The music (2026-12-04, consultorio-musica.js): a waiting room's bossa made as it plays, the clock ticking the real
       seconds, a record's crackle, the doctor's pen and pages, and a dream harp when a new patient lies on the divan;
@@ -75,23 +76,10 @@
         letter-spacing: -0.02em;
         line-height: 1.12;
       }
-      .notas {
-        position: absolute;
-        left: 48px;
-        top: 812px;
-        width: 460px;
-        height: 228px;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding: 16px 20px 0;
-        background: rgb(0 20 71 / 0.82);
-        clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
-      }
+      /* The chat is read but not shown (Luan, 2026-12-04: its box under the session was too cramped): each line comes
+         up only as its fan's balloon. */
       #chat {
-        position: relative;
-        flex: 1;
+        display: none;
       }
       /* Who sits where: a plate on the cushion under each fan, the patient's on the divan. */
       .nome {
@@ -182,10 +170,7 @@
         <p class="eyebrow">Sessão de hoje</p>
         <p class="topic" id="topic">Como você está se sentindo?</p>
       </div>
-      <div class="notas">
-        <p class="eyebrow">Chat</p>
-        <div id="chat"></div>
-      </div>
+      <div id="chat"></div>
       <div id="rotulos"></div>
       <p class="livre" id="livre">O sofá está livre: fale no chat pra sentar.</p>
     </main>
@@ -216,7 +201,8 @@
       const attention = plate(document.getElementById("plate"), `Dr. muanlartins<span class="accent"> · consultório</span>`)
       alternate(5, attention, border.glint)
       if (params.get("topico")) document.getElementById("topic").textContent = params.get("topico")
-      // ?demo: the page's own sample people (below) take the couch; the chat shows stream.js's samples.
+      // The chat's lines only seat their fans and fill their balloons (the box is hidden); ?demo: the page's own sample
+      // people (below) take the couch.
       chat(document.getElementById("chat"), { max: 8, aoFalar: (m) => !params.has("demo") && window.noConsultorio?.(m) })
     </script>
     <script type="module">
