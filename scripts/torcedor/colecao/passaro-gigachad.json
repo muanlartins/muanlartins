@@ -1,0 +1,83 @@
+{
+  "pele": "#79b936",
+  "topo": "careca",
+  "franja": "nada",
+  "testa": -0.16,
+  "queixo": 0.94,
+  "orelha": "nada",
+  "olho": "livre",
+  "olhoT": 1.26,
+  "olhoR": 0.17,
+  "olhoC": "#514936",
+  "sobr": "brava",
+  "nariz": "nada",
+  "boca": "reta",
+  "roupa": "pele",
+  "gola": "nada",
+  "pecas": [
+    {
+      "f": "gota",
+      "c": "#363935",
+      "x": 0,
+      "y": -0.15,
+      "z": 1.07,
+      "sx": 0.54,
+      "sy": 0.79,
+      "sz": 0.61,
+      "rx": 2.63,
+      "m": false,
+      "onde": "cabeca"
+    }
+  ],
+  "quadr": 0.36,
+  "bochecha": -0.46,
+  "alt": 1.05,
+  "olhoY": 0.09,
+  "olhoCima": -0.47,
+  "irisT": 1.13,
+  "brilho": 1,
+  "sobrG": 1.65,
+  "sobrC": "#416d25",
+  "sobrY": 0.25,
+  "bocaC": "#485e2d",
+  "bocaY": -0.5,
+  "giro": 0.23,
+  "ombro": 1.42,
+  "corpoA": 0.84,
+  "pescoco": 0.42,
+  "costas": "penas",
+  "costasC": "#498922",
+  "costasC2": "#69a930",
+  "costasT": 0.79,
+  "desenhos": [
+    {
+      "f": "arco",
+      "em": "camisa",
+      "c": "#59962e",
+      "x": 0.2,
+      "y": -0.08,
+      "t": 0.08,
+      "r": 3.14,
+      "m": true
+    },
+    {
+      "f": "arco",
+      "em": "camisa",
+      "c": "#59962e",
+      "x": 0,
+      "y": -0.22,
+      "t": 0.08,
+      "r": 3.14
+    },
+    {
+      "f": "arco",
+      "em": "camisa",
+      "c": "#59962e",
+      "x": 0.2,
+      "y": -0.36,
+      "t": 0.08,
+      "r": 3.14,
+      "m": true
+    }
+  ]
+}
