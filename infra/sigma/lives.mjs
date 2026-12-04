@@ -35,8 +35,11 @@ export function minutoNaHistoria(dia, temMapa) {
     : { set: "assistidas = :assistidas", nomes: {}, valores: { ":assistidas": { [dia]: 1 } } }
 }
 
-/** The live's item this minute: who was credited (already once each) and how many were in the chat. */
-export function minutoDaLive(dia, minuto, agora, creditados, presentes) {
+/**
+ * The live's item this minute: who was credited (already once each), how many were in the chat and how many of them
+ * show a sign of a person (reais.mjs; `picoTorcida`, the peak the site shows, since 2026-12-04).
+ */
+export function minutoDaLive(dia, minuto, agora, creditados, presentes, reais = 0) {
   const chave = { login: chaveDaLive(dia) }
   const atualizacoes = []
   if (creditados.length)
@@ -60,18 +63,31 @@ export function minutoDaLive(dia, minuto, agora, creditados, presentes) {
       UpdateExpression: "SET pico = :p",
       ExpressionAttributeValues: { ":p": presentes },
     })
+  if (reais > 0)
+    atualizacoes.push({
+      Key: chave,
+      ConditionExpression: "attribute_not_exists(picoTorcida) OR picoTorcida < :p",
+      UpdateExpression: "SET picoTorcida = :p",
+      ExpressionAttributeValues: { ":p": reais },
+    })
   return atualizacoes
 }
 
-/** A live's numbers, as the API answers them (no list of logins: GET /live?dia= has the people). */
-export function numerosDaLive(dia, item) {
+/**
+ * A live's numbers, as the API answers them (no list of logins: GET /live?dia= has the people). With `reais`, the
+ * items of the people the site shows (reais.mjs), its people and minutes are theirs alone, and its peak theirs: kept
+ * since 2026-12-04 (`picoTorcida`), before that at most how many of them there were.
+ */
+export function numerosDaLive(dia, item, reais) {
   if (!item) return null
+  const deles = reais?.filter((i) => Number(i?.assistidas?.[dia]) > 0)
+  const pessoas = deles ? deles.length : (item.pessoas?.size ?? item.pessoas?.length ?? 0)
   return {
     dia,
-    pessoas: item.pessoas?.size ?? item.pessoas?.length ?? 0,
-    minutos: item.minutos ?? 0,
+    pessoas,
+    minutos: deles ? deles.reduce((t, i) => t + Number(i.assistidas[dia]), 0) : (item.minutos ?? 0),
     duracao: item.duracao ?? 0,
-    pico: item.pico ?? 0,
+    pico: deles ? Math.min(item.picoTorcida ?? item.pico ?? 0, pessoas) : (item.pico ?? 0),
     inicio: item.inicio ?? null,
     fim: item.fim ?? null,
   }

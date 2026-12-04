@@ -28,7 +28,7 @@ const pedir = async (metodo, caminho, { corpo, query, chave = "chave" } = {}) =>
   })
   return { status: r.statusCode, corpo: r.body ? JSON.parse(r.body) : null }
 }
-const presenca = (logins) => pedir("POST", "/presenca", { corpo: { logins } })
+const presenca = (logins, falaram) => pedir("POST", "/presenca", { corpo: { logins, ...(falaram ? { falaram } : {}) } })
 const item = (login) => tabela.itens.get(login)
 
 beforeEach(() => {
@@ -98,7 +98,8 @@ test("a live is kept minute by minute: each viewer's minutes in it and the live'
 })
 
 test("the routes: someone's lives on /pessoa, a live's people and numbers on /live?dia=, every live on /lives", async () => {
-  await presenca(["ana", "bia"])
+  // Both spoke in the chat, so both show (reais.mjs; the next test has the ones who don't).
+  await presenca(["ana", "bia"], ["ana", "bia"])
   minutos(1)
   await presenca(["ana"])
 
@@ -133,19 +134,20 @@ test("the routes: someone's lives on /pessoa, a live's people and numbers on /li
   assert.deepEqual(audiencia.corpo.pessoas.map((p) => p.login).sort(), ["ana", "bia"])
 })
 
-test("a month's crowd on /mes: everyone in one of its lives, most lives first, nobody from another month", async () => {
-  await presenca(["ana", "bia"])
+test("a month's crowd on /mes: everyone in one of its lives, most lives first, nobody from another month, only people", async () => {
+  // Everyone speaks but the viewbot, which is left out (reais.mjs).
+  await presenca(["ana", "bia", "ufduk43"], ["ana", "bia"])
   minutos(1)
   await presenca(["ana"])
   // The next day's live: bia twice as long as ana's two minutes, but in fewer lives.
   agora = Date.UTC(2026, 11, 2, 17, 30)
-  await presenca(["bia", "caio"])
+  await presenca(["bia", "caio"], ["caio"])
   for (let n = 0; n < 3; n++) {
     minutos(1)
     await presenca(["bia"])
   }
   agora = Date.UTC(2027, 0, 2, 17, 30)
-  await presenca(["duda"])
+  await presenca(["duda"], ["duda"])
 
   const dezembro = await pedir("GET", "/mes", { query: { mes: "2026-12" } })
   assert.equal(dezembro.status, 200)
@@ -184,4 +186,49 @@ test("the history never costs anyone their minute: a refused history goes again 
   } finally {
     console.error = erro
   }
+})
+
+test("only people show on the site: whoever spoke, follows, signed in or sent a Pix; the viewbots keep their Σ, unlisted", async () => {
+  // ana speaks in the chat; bia only follows; caio only signed in on the site; dani sent a Pix; two viewbots lurk.
+  tabela.itens.set("dani", { login: "dani", doado: 500 })
+  await presenca(["ana", "bia", "caio", "dani", "ufduk43", "poupc37"], ["ana", "naoveio"])
+  minutos(1)
+  await presenca(["ana", "bia", "caio", "dani", "ufduk43", "poupc37"])
+  assert.deepEqual(item("ana").sinais, new Set(["chat"]))
+  // A sign only goes to someone who watched: no item for whoever spoke but was never credited.
+  assert.equal(item("naoveio"), undefined)
+  assert.equal(item("ufduk43").minutos, 2)
+
+  assert.equal((await pedir("POST", "/sinais", { corpo: { sinal: "segue", logins: ["bia"] }, chave: "errada" })).status, 401)
+  assert.equal((await pedir("POST", "/sinais", { corpo: { sinal: "outro", logins: ["bia"] } })).status, 400)
+  assert.equal((await pedir("POST", "/sinais", { corpo: { sinal: "segue", logins: ["bia", "ninguem", "muanlartins"] } })).corpo.marcados, 1)
+  assert.equal((await pedir("POST", "/sinais", { corpo: { sinal: "segue", logins: ["bia"] } })).corpo.marcados, 0)
+  assert.equal(item("ninguem"), undefined)
+  tabela.itens.get("caio").sinais = new Set(["site"])
+
+  const reais = ["ana", "bia", "caio", "dani"]
+  const audiencia = await pedir("GET", "/audiencia", { chave: "" })
+  assert.deepEqual(audiencia.corpo.pessoas.map((p) => p.login).sort(), reais)
+  const tudo = await pedir("GET", "/audiencia")
+  assert.equal(tudo.corpo.pessoas.length, 6)
+  assert.deepEqual(tudo.corpo.pessoas.find((p) => p.login === "ufduk43").sinais, [])
+  assert.equal(tudo.corpo.pessoas.find((p) => p.login === "ufduk43").real, false)
+
+  const ultima = await pedir("GET", "/live")
+  assert.deepEqual(ultima.corpo.pessoas.map((p) => p.login).sort(), reais)
+  assert.equal(ultima.corpo.numeros.pessoas, 4)
+  assert.equal(ultima.corpo.numeros.minutos, 8)
+  const dia = await pedir("GET", "/live", { query: { dia: "2026-12-01" } })
+  assert.deepEqual(dia.corpo.pessoas.map((p) => p.login).sort(), reais)
+  // The peak in the chat was 6; the fans' peak, kept from today, counted ana and dani then (caio and bia had no sign yet).
+  assert.equal(item("#live/2026-12-01").pico, 6)
+  assert.equal(item("#live/2026-12-01").picoTorcida, 2)
+  assert.equal(dia.corpo.numeros.pico, 2)
+  assert.deepEqual((await pedir("GET", "/lives")).corpo.lives.map((l) => [l.pessoas, l.minutos]), [[4, 8]])
+  // A live from before the fans' peak: at most how many of them there were.
+  delete tabela.itens.get("#live/2026-12-01").picoTorcida
+  assert.equal((await pedir("GET", "/live", { query: { dia: "2026-12-01" } })).corpo.numeros.pico, 4)
+
+  // The Christmas subs' draw: only people.
+  assert.deepEqual((await pedir("GET", "/presentes")).corpo.pessoas.map((p) => p.login).sort(), reais)
 })
