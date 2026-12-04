@@ -636,16 +636,25 @@
         f.sai = performance.now()
         f.rotulo.style.opacity = 0
         f.balao?.remove()
+        // Off the air nothing draws, so the sinking would wait for the scene: gone at once instead.
+        if (!noAr) sumir(f)
+      }
+      /** Takes a fan out of the room for good. (Until 2026-12-04 a fan still sinking away when they came back, as
+       * happens all through the game scene, where the sinking never runs, was replaced in `naSala` and left on the
+       * couch, whole, under the new one: two fans on one seat on the live, until the page was reloaded.) */
+      function sumir(f) {
+        f.boneco.raiz.parent?.remove(f.boneco.raiz)
+        f.boneco.descartar()
+        f.rotulo.remove()
+        f.balao?.remove()
+        if (naSala.get(f.login) === f) naSala.delete(f.login)
       }
 
       /** A fan in the room by login: a new one, or the one there; one still sinking away is cleared at once. */
       function pegar(login) {
         let f = naSala.get(login)
         if (f?.sai) {
-          f.boneco.raiz.parent?.remove(f.boneco.raiz)
-          f.boneco.descartar()
-          f.rotulo.remove()
-          f.balao?.remove()
+          sumir(f)
           f = null
         }
         if (!f) naSala.set(login, (f = criar(login)))
@@ -803,9 +812,6 @@
         })
       }
 
-      // Luan's picks from before the page opened seat their people at once.
-      fila = fila.then(arrumar)
-
       // ---------- each frame ----------
       const v = new THREE.Vector3()
       const naTela = (obj, dy = 0, out = {}) => {
@@ -838,10 +844,7 @@
           const k = ease(Math.min(1, (agora - f.chegou) / 500))
           const s = f.sai ? 1 - ease(Math.min(1, (agora - f.sai) / 450)) : 1
           if (f.sai && s <= 0) {
-            b.raiz.parent?.remove(b.raiz)
-            b.descartar()
-            f.rotulo.remove()
-            naSala.delete(login)
+            sumir(f)
             continue
           }
           b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k)))
@@ -885,6 +888,9 @@
         render.render(cena, camera)
       }
       requestAnimationFrame(quadro_)
+
+      // Luan's picks from before the page opened seat their people at once (after `noAr`, which `sair` reads).
+      fila = fila.then(arrumar)
 
       // ?demo: sample people talking, some more than others.
       if (params.has("demo")) {
