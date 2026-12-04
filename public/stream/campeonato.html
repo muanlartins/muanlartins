@@ -755,6 +755,7 @@
     <script src="bolinha.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe } from "./fas3d.js"
+      import { carregarAliados, ehDele, virado } from "./lados-do-jogo.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const DEMO = params.has("demo")
@@ -825,42 +826,27 @@
       const fasDo = (time, px) => time.logins.map((l) => bolaDo(l, time.nomes[l], px, time.cor))
 
       // --- Who is who: the draw's teams on the game's sides ---------------------------------------------------
-      // A name as the game and the chat write it, compared loosely: lowercase, no accents, 0→o and the like, letters
-      // and digits only. An in-game name is someone's when it's their login or chat name, or holds it (ExponjaBR is
-      // exp0nja), or aliados.json names it theirs.
-      const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b" }
-      const solto = (s) =>
-        String(s ?? "")
-          .toLowerCase()
-          .normalize("NFD")
-          .replace(/\p{M}/gu, "")
-          .replace(/[0134578]/g, (d) => LEET[d])
-          .replace(/[^a-z0-9]/g, "")
-      let aliados = new Map() // in-game name → login
-      fetch("aliados.json")
-        .then((r) => r.json())
-        .then((j) => (aliados = new Map(j.aliados.flatMap((a) => a.jogo.map((n) => [n, a.login])))))
-        .catch(() => {})
-      function ehDele(nomeNoJogo, login, nome) {
-        if (aliados.get(nomeNoJogo) === login) return true
-        const n = solto(nomeNoJogo)
-        return [login, nome].some((x) => {
-          const c = solto(x)
-          return c && n && (c === n || (Math.min(c.length, n.length) >= 4 && (n.includes(c) || c.includes(n))))
-        })
-      }
+      // Who is who: the in-game names against the drawn logins and chat names (lados-do-jogo.js, shared with the
+      // Pareamento dock, which takes each game's score).
+      carregarAliados()
 
       let pareamento = null // the Σ API's draw, as GET /pareamento sends it
-      /** The draw's match being played: its first undecided one with both teams, else the last decided. */
+      /**
+       * The draw's match being played: the one the Pareamento dock says (`agora`: Luan picks it, else the first
+       * undecided), else its first undecided one with both teams, else the last decided.
+       */
       function partidaDoSorteio() {
         const s = pareamento?.sorteio
         if (!s) return null
         const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
         const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
-        const p = reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
+        const p = reais.find((x) => x.id === s.agora) ?? reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
         if (!p) return null
         const total = Math.max(...s.partidas.map((x) => x.rodada)) + 1
         const rodada = s.formato.tipo === "partida" ? "Partida da torcida" : (["Final", "Semifinal", "Quartas de final"][total - 1 - p.rodada] ?? `Rodada ${p.rodada + 1}`)
+        // A series: its length, the game being played and the games each side won (as the draw has them, a first).
+        const vitorias = (p.jogos ?? []).reduce((x, j) => (j.a > j.b ? [x[0] + 1, x[1]] : [x[0], x[1] + 1]), [0, 0])
+        const serie = { md: p.melhorDe ?? 1, jogo: Math.min(p.melhorDe ?? 1, (p.jogos?.length ?? 0) + (p.vencedor === null ? 1 : 0)), vitorias }
         const cor = (id) => pareamento.cores?.find((c) => c.id === id)?.hex ?? "#85a7ff"
         const time = (t) => ({
           nome: s.times[t].nome,
@@ -868,7 +854,7 @@
           logins: s.times[t].logins,
           nomes: Object.fromEntries(s.times[t].logins.map((l) => [l, l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l)])),
         })
-        return { id: `${s.id}/${p.id}`, rodada, torneio: s.formato.tipo !== "partida", times: [time(p.a), time(p.b)] }
+        return { id: `${s.id}/${p.id}`, rodada, serie, torneio: s.formato.tipo !== "partida", times: [time(p.a), time(p.b)] }
       }
 
       // Luan's turn from the Pareamento dock, when the names don't tell: { id: the draw's match, trocado }.
@@ -887,13 +873,14 @@
         const p = partidaDoSorteio()
         if (!p) return { id: null, rodada: "Partida da torcida", lados: [0, 1].map((n) => ({ nome: NOMES_DOS_LADOS[n], cor: LADOS[n], logins: [], nomes: {}, de: {} })) }
         const doLado = (n) => jogadores.filter((j) => j.time === n).map((j) => j.nome)
-        const acertos = (time, nomes) => nomes.filter((n) => time.logins.some((l) => ehDele(n, l, time.nomes[l]))).length
-        const direto = acertos(p.times[0], doLado(0)) + acertos(p.times[1], doLado(1))
-        const trocado = acertos(p.times[0], doLado(1)) + acertos(p.times[1], doLado(0))
-        let virar = trocado > direto
+        let virar = virado(p.times, jogadores)
         const manual = trocaManual()
         if (manual?.id === p.id && manual.trocado) virar = !virar
         const lados = virar ? [p.times[1], p.times[0]] : [p.times[0], p.times[1]]
+        // "Semifinal · jogo 2 · MD3 1–0", the games won as the scorebug has the teams (blue on the left).
+        const { md, jogo, vitorias } = p.serie
+        const v = virar ? [vitorias[1], vitorias[0]] : vitorias
+        const rodada = md > 1 ? `${p.rodada} · jogo ${jogo} · MD${md}${vitorias[0] + vitorias[1] ? ` ${v[0]}–${v[1]}` : ""}` : p.rodada
         // Each in-game name to its login, within its own side's team; one login per name.
         for (const [n, time] of lados.entries()) {
           time.de = {}
@@ -903,7 +890,7 @@
             if (login) (time.de[nome] = login), livres.delete(login)
           }
         }
-        return { id: p.id, rodada: p.rodada, lados }
+        return { id: p.id, rodada, lados }
       }
 
       // --- Drawing the match --------------------------------------------------------------------------------------

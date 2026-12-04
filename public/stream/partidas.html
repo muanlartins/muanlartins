@@ -47,7 +47,10 @@
       boost, whom the camera follows, the goals, the replays) goes to the
       "Campeonato" scene (campeonato.html) as "muanlartins-campeonato", as it
       comes: that scene reads the game through this dock, never on a socket of
-      its own (a second reader on the Stats API closed the game twice).
+      its own (a second reader on the Stats API closed the game twice). Each
+      private match's score, with Luan in it or not, also goes to the
+      Pareamento dock (`pareamento:jogo` in the storage the docks share,
+      2026-12-04), for the viewers' draw's series.
 
       The match's numbers on screen (Luan, 2026-11-20; "Estatísticas da partida
       na live"): Luan's score, goals, assists, saves, shots, touches, aerials
@@ -776,6 +779,7 @@
           }
         } else if (event === "MatchEnded" && match) {
           if (espectador()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
+          paraOSorteio()
           note("end")
           finish(data.WinnerTeamNum)
           fimDaPartida()
@@ -892,6 +896,25 @@
       // knows him (state.me, from his own matches), so a first private match is never mistaken for one he watches.
       function espectador() {
         return Boolean(match && match.playlist === 6 && state.me && match.players.length && !match.players.some((p) => playerKey(p) === state.me.key))
+      }
+      /**
+       * A private match's score to the Pareamento dock (pareamento.html, 2026-12-04: the viewers' draw takes each
+       * game's score, Luan confirms it), through the storage the docks share: the game's sides' goals (blue, orange),
+       * who played on each and Luan's side when he played. The match's id keeps a game from counting twice.
+       */
+      function paraOSorteio() {
+        if (match.playlist !== 6 || !match.players.length) return
+        const eu = state.me && match.players.find((p) => playerKey(p) === state.me.key)
+        const jogo = {
+          partida: match.guid,
+          placar: [0, 1].map((n) => match.teams.find((t) => t.TeamNum === n)?.Score ?? 0),
+          jogadores: match.players.map((p) => ({ nome: p.Name, time: p.TeamNum })),
+          ladoDoDono: eu ? eu.TeamNum : null,
+          em: Date.now(),
+        }
+        try {
+          localStorage.setItem("pareamento:jogo", JSON.stringify(jogo))
+        } catch {}
       }
       /** To campeonato.html, as JSON text in `dados` (obs-websocket keeps arrays of numbers only that way). */
       function campeonato(tipo, dados = {}) {

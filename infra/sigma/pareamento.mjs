@@ -38,6 +38,10 @@ export const MAX_INSCRITOS = 64
 // The fewest on the list for a private match: under it, casuals with Luan.
 export const MINIMO = 3
 export const SIGMA_VITORIA = 5
+// A match can be a series, best of 1, 3, 5 or 7 games (Luan, 2026-12-04: "MD3 e MD5 (ou MDX)", for a single match
+// too); Σ goes to the series' winner.
+export const SERIES = [1, 3, 5, 7]
+const serieDe = (n) => (SERIES.includes(Number(n)) ? Number(n) : 1)
 // The channel's login, whose rank the dock shows even when he isn't on the list (he plays when one more closes teams).
 const DONO_PADRAO = "muanlartins"
 const ANTERIORES = 10
@@ -140,18 +144,19 @@ function ordem(s) {
 
 /**
  * The matches for `t` teams: { id "r-k", rodada, a, b (team indexes, null while unknown), vencedor (a team index or
- * null), bye }. Two teams are one match; more, a bracket where the first round's byes are already decided.
+ * null), bye, melhorDe (a series of games: 1, 3, 5 or 7), jogos ([{ a, b }]: each game's goals, a's and b's) }. Two
+ * teams are one match; more, a bracket where the first round's byes are already decided.
  */
-export function chave(t) {
+export function chave(t, melhorDe = 1) {
   const s = acima(t)
   const seeds = ordem(s)
   const partidas = []
   for (let k = 0; k < s / 2; k++) {
     const a = seeds[2 * k] < t ? seeds[2 * k] : null
     const b = seeds[2 * k + 1] < t ? seeds[2 * k + 1] : null
-    partidas.push({ id: `0-${k}`, rodada: 0, a, b, vencedor: b === null ? a : a === null ? b : null, bye: a === null || b === null })
+    partidas.push({ id: `0-${k}`, rodada: 0, a, b, vencedor: b === null ? a : a === null ? b : null, bye: a === null || b === null, melhorDe, jogos: [] })
   }
-  for (let r = 1, n = s / 4; n >= 1; r++, n /= 2) for (let k = 0; k < n; k++) partidas.push({ id: `${r}-${k}`, rodada: r, a: null, b: null, vencedor: null, bye: false })
+  for (let r = 1, n = s / 4; n >= 1; r++, n /= 2) for (let k = 0; k < n; k++) partidas.push({ id: `${r}-${k}`, rodada: r, a: null, b: null, vencedor: null, bye: false, melhorDe, jogos: [] })
   return levar(partidas)
 }
 
@@ -257,54 +262,191 @@ export function sortear(inscritos, formato, semente, dono, agora = new Date(), r
   const ordemDoSorteio = []
   for (let j = 0; j < formato.tam; j++) for (const t of times) ordemDoSorteio.push(t.logins[j])
   const conhecidos = Object.fromEntries(lugares.map((l) => [l, ranks?.[l]?.rank]).filter(([, id]) => rankDe(id)))
-  return {
+  const novo = {
     id: `${agora.toISOString()}#${semente}`,
     em: agora.toISOString(),
     revela: new Date(+agora + revelacao(ordemDoSorteio.length)).toISOString(),
     semente,
-    formato: { tam: formato.tam, luan: formato.luan, times: formato.times, tipo: formato.times === 2 ? "partida" : "torneio" },
+    formato: { tam: formato.tam, luan: formato.luan, times: formato.times, tipo: formato.times === 2 ? "partida" : "torneio", melhorDe: serieDe(formato.melhorDe) },
     inscritos: inscritos.map(({ login, nome }) => ({ login, nome })),
     ordem: ordemDoSorteio,
     nomes,
     times,
-    partidas: chave(formato.times),
+    partidas: chave(formato.times, serieDe(formato.melhorDe)),
     fora: fora.map((i) => i.login),
     ranks: conhecidos,
     equilibrado: !!v,
     campeao: null,
+    agora: null,
   }
+  return { ...novo, agora: daVez(novo) }
+}
+
+/** A series' games won by each side, [a's, b's]. */
+export const vitorias = (p) => (p.jogos ?? []).reduce((v, j) => (j.a > j.b ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]), [0, 0])
+/** The games a side needs to win the series. */
+const precisa = (p) => Math.ceil((p.melhorDe ?? 1) / 2)
+/** Who won the series by its games: "a", "b" or null. */
+function ladoVencedor(p) {
+  const [va, vb] = vitorias(p)
+  return va >= precisa(p) ? "a" : vb >= precisa(p) ? "b" : null
+}
+/** A match both teams are in, not a bye. */
+const pronta = (p) => !!p && !p.bye && p.a !== null && p.b !== null
+
+/**
+ * The match to play now: the one Luan picked (`agora`) while it's still to be decided, else the first undecided one
+ * with both teams (by round, then the bracket's order); null when there's none.
+ */
+export function daVez(sorteio) {
+  const ps = sorteio.partidas
+  const escolhida = ps.find((p) => p.id === sorteio.agora)
+  if (pronta(escolhida) && escolhida.vencedor === null) return escolhida.id
+  const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
+  return ps.filter((p) => pronta(p) && p.vencedor === null).sort(ordem)[0]?.id ?? null
 }
 
 /**
- * The winner of a match: `lado` "a" or "b". Returns { sorteio, ganhadores } (the winning team's logins) or { erro }.
- * The winner goes on to the next round; the final's is the champion.
+ * The matches after a change of `id`'s winner: each one its winner went on to loses its games and result, and the one
+ * after that…, as they were played by a team that may not be there any more. Returns the winners taken away (team
+ * indexes), whose Σ go back.
+ */
+function cascata(partidas, id) {
+  const tirados = []
+  for (let p = seguinte(partidas, id); p; p = seguinte(partidas, p.id)) {
+    if (p.vencedor === null && !p.jogos?.length) break
+    if (p.vencedor !== null) tirados.push(p.vencedor)
+    p.vencedor = null
+    p.jogos = []
+  }
+  return tirados
+}
+
+/**
+ * Sets `p`'s winner to `novo` (a team index or null) in `s` (a copy, changed in place): the matches after it start
+ * over if the winner changed, the champion and the match to play follow. Returns the Σ to give and take back:
+ * [{ time, n }].
+ */
+function decidir(s, p, novo) {
+  const sigma = []
+  if (p.vencedor !== novo) {
+    if (p.vencedor !== null) sigma.push({ time: p.vencedor, n: -SIGMA_VITORIA })
+    for (const t of cascata(s.partidas, p.id)) sigma.push({ time: t, n: -SIGMA_VITORIA })
+    p.vencedor = novo
+    if (novo !== null) sigma.push({ time: novo, n: SIGMA_VITORIA })
+    levar(s.partidas)
+    s.campeao = final(s.partidas).vencedor
+  }
+  s.agora = daVez(s)
+  return sigma
+}
+
+/** The Σ of `decidir` as logins: [{ logins, n }]. */
+const sigmaDe = (s, mexer) => mexer.map(({ time, n }) => ({ logins: s.times[time].logins, n }))
+
+/** The match `id` of a copy of `sorteio`, or { erro }. */
+function achar(sorteio, id) {
+  const s = structuredClone(sorteio)
+  const p = s.partidas.find((x) => x.id === id)
+  return p ? { s, p } : { erro: "Essa partida não existe." }
+}
+
+/**
+ * The winner of a match without a score (a walkover, or one nobody kept): `lado` "a" or "b". Returns { sorteio,
+ * sigma, ganhadores } or { erro }. The winner goes on to the next round; the final's is the champion.
  */
 export function vencer(sorteio, id, lado) {
-  const partidas = structuredClone(sorteio.partidas)
-  const p = partidas.find((x) => x.id === id)
-  if (!p) return { erro: "Essa partida não existe." }
-  if (p.a === null || p.b === null) return { erro: "Essa partida ainda não tem os dois times." }
+  const { s, p, erro } = achar(sorteio, id)
+  if (erro) return { erro }
+  if (!pronta(p)) return { erro: "Essa partida ainda não tem os dois times." }
   if (p.vencedor !== null) return { erro: "Essa partida já tem vencedor." }
   if (lado !== "a" && lado !== "b") return { erro: "Diz qual time venceu." }
-  p.vencedor = p[lado]
-  levar(partidas)
-  const campeao = final(partidas).vencedor
-  return { sorteio: { ...sorteio, partidas, campeao }, ganhadores: sorteio.times[p.vencedor].logins }
+  const sigma = decidir(s, p, p[lado])
+  return { sorteio: s, sigma: sigmaDe(s, sigma), ganhadores: s.times[p.vencedor].logins }
 }
 
 /**
- * Takes a match's winner back (a click on the wrong team), while the match after it hasn't been decided. Returns
- * { sorteio, ganhadores } (whose Σ go back) or { erro }.
+ * Takes a match's result back, its games too (Luan, 2026-12-04: a correction undoes what depended on it): the matches
+ * it led to start over, their Σ back. Returns { sorteio, sigma } or { erro }.
  */
 export function desfazer(sorteio, id) {
-  const partidas = structuredClone(sorteio.partidas)
-  const p = partidas.find((x) => x.id === id)
-  if (!p || p.vencedor === null || p.bye) return { erro: "Essa partida não tem vencedor pra desfazer." }
-  if (seguinte(partidas, id)?.vencedor != null) return { erro: "A partida seguinte já tem vencedor: desfaz ela primeiro." }
-  const ganhadores = sorteio.times[p.vencedor].logins
-  p.vencedor = null
-  levar(partidas)
-  return { sorteio: { ...sorteio, partidas, campeao: null }, ganhadores }
+  const { s, p, erro } = achar(sorteio, id)
+  if (erro || p.bye || (p.vencedor === null && !p.jogos?.length)) return { erro: "Essa partida não tem resultado pra desfazer." }
+  p.jogos = []
+  const sigma = decidir(s, p, null)
+  return { sorteio: s, sigma: sigmaDe(s, sigma) }
+}
+
+const gols = (x) => (x !== "" && x !== null && x !== undefined && Number.isInteger(Number(x)) && Number(x) >= 0 && Number(x) <= 99 ? Number(x) : null)
+
+/**
+ * A game of a series, its goals for a and b (Rocket League has no draws); `origem` is the game's own match id when it
+ * came from the game (the Partidas dock), so the same game never counts twice. Once a side has won enough games the
+ * series is theirs. Returns { sorteio, sigma } or { erro }.
+ */
+export function registrarJogo(sorteio, id, golsA, golsB, origem = null) {
+  const { s, p, erro } = achar(sorteio, id)
+  if (erro) return { erro }
+  if (!pronta(p)) return { erro: "Essa partida ainda não tem os dois times." }
+  if (p.vencedor !== null) return { erro: "Essa partida já acabou: edita um jogo dela pra mudar." }
+  const [a, b] = [gols(golsA), gols(golsB)]
+  if (a === null || b === null) return { erro: "Põe os gols dos dois times." }
+  if (a === b) return { erro: "Não tem empate no Rocket League: confere o placar." }
+  if (origem && s.partidas.some((x) => x.jogos?.some((j) => j.origem === String(origem)))) return { erro: "Esse jogo já foi anotado." }
+  p.jogos = [...(p.jogos ?? []), { a, b, ...(origem ? { origem: String(origem).slice(0, 80) } : {}) }]
+  const lado = ladoVencedor(p)
+  const sigma = decidir(s, p, lado ? p[lado] : null)
+  return { sorteio: s, sigma: sigmaDe(s, sigma) }
+}
+
+/**
+ * Changes game `n` of a match (its goals), or takes it out (`golsA` null). The series' result follows its games: a
+ * winner who no longer has enough loses it, the other side may win it, and the matches after start over if that
+ * changed. Returns { sorteio, sigma } or { erro }.
+ */
+export function editarJogo(sorteio, id, n, golsA, golsB) {
+  const { s, p, erro } = achar(sorteio, id)
+  if (erro || !p.jogos?.[n]) return { erro: "Esse jogo não existe." }
+  if (golsA === null || golsA === undefined) p.jogos.splice(n, 1)
+  else {
+    const [a, b] = [gols(golsA), gols(golsB)]
+    if (a === null || b === null) return { erro: "Põe os gols dos dois times." }
+    if (a === b) return { erro: "Não tem empate no Rocket League: confere o placar." }
+    p.jogos[n] = { ...p.jogos[n], a, b }
+  }
+  const lado = ladoVencedor(p)
+  const sigma = decidir(s, p, lado ? p[lado] : null)
+  return { sorteio: s, sigma: sigmaDe(s, sigma) }
+}
+
+/**
+ * How many games a match's series has (`id`), or every match still to be decided (`id` null, which also sets the
+ * draw's default). A shorter series someone already won is theirs. Returns { sorteio, sigma } or { erro }.
+ */
+export function definirSerie(sorteio, id, melhorDe) {
+  const n = Number(melhorDe)
+  if (!SERIES.includes(n)) return { erro: "A série é de 1, 3, 5 ou 7 jogos." }
+  const s = structuredClone(sorteio)
+  const alvo = id ? s.partidas.filter((p) => p.id === id) : s.partidas.filter((p) => !p.bye && p.vencedor === null)
+  if (id && !alvo.length) return { erro: "Essa partida não existe." }
+  if (alvo.some((p) => p.bye || p.vencedor !== null)) return { erro: "Essa partida já acabou." }
+  if (!id) s.formato = { ...s.formato, melhorDe: n }
+  let sigma = []
+  for (const p of alvo) {
+    p.melhorDe = n
+    const lado = pronta(p) && ladoVencedor(p)
+    if (lado) sigma = sigma.concat(decidir(s, p, p[lado]))
+  }
+  s.agora = daVez(s)
+  return { sorteio: s, sigma: sigmaDe(s, sigma) }
+}
+
+/** Luan picks the match to play now (Luan, 2026-12-04: "eu escolho que partida vai acontecer"): { sorteio } or { erro }. */
+export function jogarAgora(sorteio, id) {
+  const p = sorteio.partidas.find((x) => x.id === id)
+  if (!pronta(p)) return { erro: "Essa partida ainda não tem os dois times." }
+  if (p.vencedor !== null) return { erro: "Essa partida já acabou." }
+  return { sorteio: { ...sorteio, agora: id } }
 }
 
 /** A team's name as the draw gives it, from its first drawn viewer: "Time Fulano", or Fulano's own in a 1v1. */
@@ -356,11 +498,12 @@ export function substituir(sorteio, sai, entra, nome, dono, rank) {
  * draw's result goes to the earlier ones and its matches start over, with the same names, colours and players.
  */
 export function revanche(sorteio) {
-  return { ...sorteio, partidas: chave(sorteio.times.length), campeao: null, revanches: (sorteio.revanches ?? 0) + 1 }
+  const s = { ...sorteio, partidas: chave(sorteio.times.length, serieDe(sorteio.formato.melhorDe)), campeao: null, revanches: (sorteio.revanches ?? 0) + 1, agora: null }
+  return { ...s, agora: daVez(s) }
 }
 
 /** Whether any real match of the draw has been decided (a redraw is fair only before that). */
-const comecou = (sorteio) => sorteio.partidas.some((p) => !p.bye && p.vencedor !== null)
+const comecou = (sorteio) => sorteio.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
 
 /** A name as typed in the chat: one line, no @ in front, at most NOME_MAX characters. */
 export function limparNome(texto) {
@@ -550,7 +693,7 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
  */
 export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), semente = () => randomInt(2 ** 32)) {
   const acao = corpo?.acao
-  let mexer = null
+  let mexer = []
   const fn = (e) => {
     const s = e.sorteio
     switch (acao) {
@@ -577,7 +720,9 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         const formato = formatoDe(lista.length, corpo.formato) ?? (refazer ? (formatoDe(lista.length, { tam: corpo.formato?.tam }) ?? formatos(lista.length)[0]) : null)
         if (!formato && !refazer && lista.length < MINIMO) return { erro: `Com menos de ${MINIMO} na lista é casual: o sorteio começa com ${MINIMO}.` }
         if (!formato) return { erro: refazer ? "Sobrou gente de menos pra sortear." : "Esse formato não fecha com essa lista." }
-        const novo = sortear(lista, formato, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
+        // The series: as asked, else a redraw's as it was.
+        const melhorDe = corpo.formato?.melhorDe ?? (refazer ? s.formato.melhorDe : 1)
+        const novo = sortear(lista, { ...formato, melhorDe }, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
         const tirados = new Set(novo.ordem)
         // Whoever was drawn is off the list; whoever wasn't (a list too long) stays for the next.
         const inscritos = e.inscritos.filter((i) => !tirados.has(i.login))
@@ -588,11 +733,27 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         return { estado: { ...e, inscritos: [...inscritos, ...voltam], sorteio: novo, anteriores } }
       }
       case "vencer":
-      case "desfazer": {
+      case "desfazer":
+      case "jogo":
+      case "editar-jogo":
+      case "serie":
+      case "jogar": {
         if (!s) return { erro: "Nenhum sorteio agora." }
-        const r = acao === "vencer" ? vencer(s, String(corpo.partida), corpo.lado) : desfazer(s, String(corpo.partida))
+        const id = corpo.partida === null || corpo.partida === undefined ? null : String(corpo.partida)
+        const r =
+          acao === "vencer"
+            ? vencer(s, id, corpo.lado)
+            : acao === "desfazer"
+              ? desfazer(s, id)
+              : acao === "jogo"
+                ? registrarJogo(s, id, corpo.a, corpo.b, corpo.origem ?? null)
+                : acao === "editar-jogo"
+                  ? editarJogo(s, id, Number(corpo.jogo), corpo.a, corpo.b)
+                  : acao === "serie"
+                    ? definirSerie(s, id, corpo.melhorDe)
+                    : jogarAgora(s, id)
         if (r.erro) return r
-        mexer = { logins: r.ganhadores.filter((l) => l !== dono), n: acao === "vencer" ? SIGMA_VITORIA : -SIGMA_VITORIA }
+        mexer = (r.sigma ?? []).map((x) => ({ logins: x.logins.filter((l) => l !== dono), n: x.n }))
         return { estado: { ...e, sorteio: r.sorteio } }
       }
       case "substituir": {
@@ -637,14 +798,14 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
   }
   const r = await mudar(tabela, fn, agora)
   if (r.erro) return [400, { erro: r.erro }]
-  if (mexer?.logins.length) await tabela.somar(mexer.logins, mexer.n)
+  for (const m of mexer) if (m.logins.length) await tabela.somar(m.logins, m.n)
   return [200, publico(r.estado, agora)]
 }
 
 // --- The Discord server ------------------------------------------------------------------------------------------
 
 // What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
-export const AVISAM = new Set(["sortear", "refazer", "vencer", "desfazer", "nomear", "colorir", "substituir", "revanche", "discord", "time", "cor"])
+export const AVISAM = new Set(["sortear", "refazer", "vencer", "desfazer", "jogo", "editar-jogo", "serie", "nomear", "colorir", "substituir", "revanche", "discord", "time", "cor"])
 
 /**
  * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league

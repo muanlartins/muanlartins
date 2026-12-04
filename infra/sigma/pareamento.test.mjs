@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { acaoDoDock, chave, comandoDoChat, CORES, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNome, MAX_INSCRITOS, mudar, paraODiscord, publico, revelacao, SIGMA_VITORIA, sortear, substituir, valores, vencer } from "./pareamento.mjs"
+import { acaoDoDock, chave, comandoDoChat, CORES, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNome, MAX_INSCRITOS, mudar, paraODiscord, publico, revelacao, SIGMA_VITORIA, daVez, definirSerie, editarJogo, jogarAgora, registrarJogo, sortear, substituir, valores, vencer } from "./pareamento.mjs"
 import { lerRank, valorDe } from "./rank-rl.mjs"
 
 const DONO = "muanlartins"
@@ -70,7 +70,8 @@ test("the bracket: the first drawn meet the byes, and every match but the byes w
   assert.deepEqual(c.filter((p) => p.bye).map((p) => p.vencedor), [0, 1])
   assert.deepEqual(c.filter((p) => p.rodada === 1).map((p) => [p.a, p.b]), [[0, null], [1, null]])
   assert.equal(c.filter((p) => !p.bye).length, 5)
-  assert.deepEqual(chave(2), [{ id: "0-0", rodada: 0, a: 0, b: 1, vencedor: null, bye: false }])
+  assert.deepEqual(chave(2), [{ id: "0-0", rodada: 0, a: 0, b: 1, vencedor: null, bye: false, melhorDe: 1, jogos: [] }])
+  assert.equal(chave(4, 3)[2].melhorDe, 3)
 })
 
 test("a draw: everyone drawn once, the roulette a place of each team in turn, Luan in only when he plays", () => {
@@ -213,7 +214,10 @@ test("winners go up the bracket, the final's is the champion, and a wrong click 
   assert.equal(s.partidas.find((p) => p.id === "1-0").a, s.partidas[0].b)
   s = vencer(s, "0-1", "a").sorteio
   s = vencer(s, "1-0", "a").sorteio
-  assert.match(desfazer(s, "0-0").erro, /seguinte/)
+  // Taking back a match whose next was played takes that one back too, its Σ with it.
+  const tudo = desfazer(s, "0-0")
+  assert.equal(tudo.sorteio.partidas.find((p) => p.id === "1-0").vencedor, null)
+  assert.deepEqual(tudo.sigma.map((x) => x.n), [-SIGMA_VITORIA, -SIGMA_VITORIA])
   const volta = desfazer(s, "1-0")
   assert.equal(volta.sorteio.partidas.find((p) => p.id === "2-0").a, null)
   for (const id of ["0-2", "0-3", "1-1", "2-0"]) s = vencer(s, id, "a").sorteio
@@ -468,4 +472,80 @@ test("the dock's substitution takes the newcomer off the list, keeps the results
   assert.equal(de.sorteio.revanches, 1)
   assert.equal(t.item.anteriores[0].campeao, 0)
   assert.notEqual(paraODiscord("substituir", de, new Date(Date.parse(de.sorteio.revela) + 1)), null)
+})
+
+test("a series: games with their goals, the side that wins enough takes it, no draws, no game counted twice", () => {
+  let s = sortear(pessoas(4), { ...formatoDe(4, { tam: 2, times: 2, luan: false }), melhorDe: 3 }, 2, DONO, AGORA)
+  assert.equal(s.formato.melhorDe, 3)
+  assert.equal(s.agora, "0-0")
+  assert.equal(registrarJogo(s, "0-0", 2, 2).erro, "Não tem empate no Rocket League: confere o placar.")
+  assert.equal(registrarJogo(s, "0-0", "", 1).erro, "Põe os gols dos dois times.")
+  let r = registrarJogo(s, "0-0", 3, 1, "guid-1")
+  assert.deepEqual(r.sigma, [])
+  s = r.sorteio
+  assert.equal(registrarJogo(s, "0-0", 1, 0, "guid-1").erro, "Esse jogo já foi anotado.")
+  s = registrarJogo(s, "0-0", 0, 2).sorteio
+  assert.equal(s.campeao, null)
+  r = registrarJogo(s, "0-0", 4, 3)
+  s = r.sorteio
+  assert.equal(s.campeao, 0)
+  assert.equal(s.agora, null)
+  assert.deepEqual(r.sigma, [{ logins: s.times[0].logins, n: SIGMA_VITORIA }])
+  assert.match(registrarJogo(s, "0-0", 1, 0).erro, /já acabou/)
+  // Game 3 was really 3–4: 1–2 so far, the series open again, the Σ back.
+  r = editarJogo(s, "0-0", 2, 3, 4)
+  assert.equal(r.sorteio.campeao, 1)
+  assert.deepEqual(r.sigma.map((x) => x.n), [-SIGMA_VITORIA, SIGMA_VITORIA])
+  r = editarJogo(s, "0-0", 2, null)
+  assert.equal(r.sorteio.campeao, null)
+  assert.equal(r.sorteio.partidas[0].jogos.length, 2)
+  assert.deepEqual(r.sigma, [{ logins: s.times[0].logins, n: -SIGMA_VITORIA }])
+})
+
+test("the series' length per match or for all, and a shorter one someone already won is theirs", () => {
+  let s = sortear(pessoas(8), formatoDe(8, { tam: 1, times: 8, luan: false }), 3, DONO, AGORA)
+  s = definirSerie(s, null, 3).sorteio
+  assert.ok(s.partidas.every((p) => p.melhorDe === 3))
+  s = definirSerie(s, "2-0", 5).sorteio
+  assert.equal(s.partidas.find((p) => p.id === "2-0").melhorDe, 5)
+  s = registrarJogo(s, "0-0", 1, 0).sorteio
+  const r = definirSerie(s, "0-0", 1)
+  assert.equal(r.sorteio.partidas[0].vencedor, r.sorteio.partidas[0].a)
+  assert.equal(r.sigma[0].n, SIGMA_VITORIA)
+  assert.equal(definirSerie(r.sorteio, "0-0", 3).erro, "Essa partida já acabou.")
+  assert.equal(definirSerie(s, "0-0", 4).erro, "A série é de 1, 3, 5 ou 7 jogos.")
+})
+
+test("Luan picks the match to play; once it's decided, the next to play is the first pending", () => {
+  let s = sortear(pessoas(8), formatoDe(8, { tam: 1, times: 8, luan: false }), 3, DONO, AGORA)
+  assert.equal(s.agora, "0-0")
+  assert.equal(jogarAgora(s, "1-0").erro, "Essa partida ainda não tem os dois times.")
+  s = jogarAgora(s, "0-2").sorteio
+  assert.equal(daVez(s), "0-2")
+  s = registrarJogo(s, "0-2", 2, 1).sorteio
+  assert.equal(s.agora, "0-0")
+  assert.equal(jogarAgora(s, "0-2").erro, "Essa partida já acabou.")
+})
+
+test("the dock's series: a game from the game, a correction that starts the next matches over, Σ following", async () => {
+  const t = tabela()
+  for (const p of pessoas(4)) await chat(t, "jogar", p.login)
+  const [, d] = await dock(t, { acao: "sortear", formato: { tam: 1, times: 4, luan: false, melhorDe: 1 } })
+  assert.equal(d.sorteio.formato.melhorDe, 1)
+  const time = (s, id, l) => s.times[s.partidas.find((p) => p.id === id)[l]].logins
+  await dock(t, { acao: "jogo", partida: "0-0", a: 2, b: 0, origem: "g1" })
+  await dock(t, { acao: "jogo", partida: "0-1", a: 1, b: 3, origem: "g2" })
+  assert.equal((await dock(t, { acao: "jogo", partida: "0-1", a: 1, b: 3, origem: "g2" }))[1].erro, "Essa partida já acabou: edita um jogo dela pra mudar.")
+  const [, semi] = await dock(t, { acao: "jogo", partida: "1-0", a: 5, b: 4 })
+  const campeao = time(semi.sorteio, "1-0", "a")
+  assert.equal(semi.sorteio.campeao, semi.sorteio.partidas[0].vencedor)
+  assert.equal(t.sigma.get(campeao[0]), 2 * SIGMA_VITORIA)
+  // The first game was 0–2: the other side goes through, the final starts over.
+  const [, corrigido] = await dock(t, { acao: "editar-jogo", partida: "0-0", jogo: 0, a: 0, b: 2 })
+  assert.equal(corrigido.sorteio.campeao, null)
+  assert.deepEqual(corrigido.sorteio.partidas.find((p) => p.id === "1-0").jogos, [])
+  assert.equal(t.sigma.get(campeao[0]), 0)
+  assert.equal(corrigido.sorteio.agora, "1-0")
+  const [st] = await dock(t, { acao: "jogar", partida: "1-0" })
+  assert.equal(st, 200)
 })

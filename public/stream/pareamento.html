@@ -263,6 +263,76 @@
       input.entra {
         width: 150px;
       }
+      .partida.em-jogo {
+        margin: 2px -6px;
+        padding: 6px;
+        border: 1px solid var(--klein-claro);
+        background: rgb(0 47 167 / 0.25);
+      }
+      .partida .cabeca {
+        justify-content: space-between;
+      }
+      .partida .times-partida {
+        flex: 1;
+        min-width: 0;
+      }
+      .partida .times-partida b {
+        font-weight: 500;
+      }
+      .partida .times-partida b.venceu {
+        font-weight: 700;
+        color: #ffd166;
+      }
+      .partida .times-partida b.venceu::after {
+        content: " ✓";
+      }
+      .selo-agora {
+        padding: 2px 6px;
+        background: #e5484d;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+      .partida .jogo {
+        margin-top: 4px;
+        gap: 4px;
+      }
+      .partida .jogo .quem-gol {
+        max-width: 90px;
+        overflow: hidden;
+        font-size: 12px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      input.gol {
+        width: 44px;
+        padding: 3px 4px;
+        text-align: center;
+      }
+      select.md {
+        padding: 3px 4px;
+        font-size: 13px;
+      }
+      button.pequeno {
+        padding: 3px 6px;
+        font-size: 12px;
+      }
+      .pendente {
+        margin: 0 0 10px;
+        padding: 8px 10px;
+        border: 1px solid #ffd166;
+        background: rgb(255 209 102 / 0.08);
+      }
+      .pendente .rotulo {
+        color: #ffd166;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .pendente p {
+        margin: 4px 0 6px;
+        font-size: 16px;
+      }
     </style>
   </head>
   <body>
@@ -273,6 +343,7 @@
       <h2>Sorteio na tela <small id="s-formato"></small></h2>
       <div id="campeao"></div>
       <div id="agora"></div>
+      <div id="pendente"></div>
       <div id="times"></div>
       <form class="row" id="substituir" style="margin-top: 4px">
         <span class="dica">Substituir</span>
@@ -283,7 +354,15 @@
         <button>Trocar</button>
       </form>
       <p class="dica" style="margin-top: 4px">Alguém da lista, qualquer login, você mesmo (muanlartins) ou um jogador do outro time (os dois trocam).</p>
-      <h3 id="t-partidas">Partidas</h3>
+      <div class="row" style="margin-top: 12px">
+        <h3 id="t-partidas" style="margin: 0">Partidas</h3>
+        <select id="md-todas" title="Série de todas as partidas que faltam">
+          <option value="1">MD1 em todas</option>
+          <option value="3">MD3 em todas</option>
+          <option value="5">MD5 em todas</option>
+          <option value="7">MD7 em todas</option>
+        </select>
+      </div>
       <div id="partidas"></div>
       <div class="row" style="margin-top: 10px">
         <button type="button" id="roleta">Mostrar a roleta de novo</button>
@@ -320,6 +399,15 @@
           Eu jogo
         </label>
       </div>
+      <div class="row" style="margin-top: 8px">
+        <span class="dica">Cada partida</span>
+        <select id="md">
+          <option value="1">MD1 (um jogo)</option>
+          <option value="3">MD3 (melhor de 3)</option>
+          <option value="5">MD5 (melhor de 5)</option>
+          <option value="7">MD7 (melhor de 7)</option>
+        </select>
+      </div>
       <p class="resumo-formato" id="resumo-formato"></p>
     </div>
     <label style="display: flex; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer">
@@ -333,6 +421,8 @@
 
     <script type="module">
       import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
+      import { carregarAliados, virado } from "./lados-do-jogo.js"
+      carregarAliados()
       const params = new URLSearchParams(location.search)
       // The stack's SigmaApiUrl; ?sigma= points it elsewhere.
       const API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
@@ -418,7 +508,7 @@
       function mostrar(e) {
         estado = e
         const chave = JSON.stringify([e.inscritos, e.formatos, e.escolhas, e.sorteio, e.ranks])
-        if (chave === ultimo) return
+        if (chave === ultimo) return mostrarPendente()
         ultimo = chave
         lista(e)
         formatos(e)
@@ -476,7 +566,7 @@
         const aberto = e.sorteio && e.sorteio.campeao === null
         $("sortear").disabled = !(e.escolhas ?? e.formatos).length || !!aberto
         $("sortear").title = aberto ? "Encerra o sorteio na tela antes" : ""
-        $("refazer").disabled = !!e.sorteio?.partidas.some((p) => !p.bye && p.vencedor !== null)
+        $("refazer").disabled = !!e.sorteio?.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
       }
       function montar(e) {
         const todas = e.escolhas ?? e.formatos
@@ -528,7 +618,7 @@
         const nomeTime = (t) => s.times[t]?.nome ?? "–"
         $("campeao").replaceChildren(...(s.campeao !== null ? [el("p", { className: "campeao", textContent: `${s.formato.tipo === "torneio" ? "Campeão" : "Venceu"}: ${nomeTime(s.campeao)}` })] : []))
         // The teams: name, colour, players (a box to tick whoever left, for a redraw).
-        const comecou = s.partidas.some((p) => !p.bye && p.vencedor !== null)
+        const comecou = s.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
         $("times").replaceChildren(
           ...s.times.map((t, i) => {
             const cor = e.cores.find((c) => c.id === t.cor)
@@ -552,36 +642,19 @@
             return div
           }),
         )
-        // The matches, by round; byes left out.
+        // The matches, by round; byes left out. Each: its series and games (each game's goals, editable), the games
+        // to note, "Jogar esta" to make it the one played now, a win without a score, and Desfazer.
         const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
         $("t-partidas").textContent = s.formato.tipo === "partida" ? "Partida" : "Partidas"
+        $("md-todas").value = String(s.formato.melhorDe ?? 1)
+        $("md-todas").disabled = !s.partidas.some((p) => !p.bye && p.vencedor === null)
         const caixa = $("partidas")
         caixa.replaceChildren()
         for (let r = 0; r < rodadas; r++) {
           const desta = s.partidas.filter((p) => p.rodada === r && !p.bye)
           if (!desta.length) continue
           if (rodadas > 1) caixa.append(el("h3", { textContent: rodada(r, rodadas) }))
-          for (const p of desta) {
-            const div = el("div", { className: "partida" })
-            if (p.a === null || p.b === null) {
-              div.append(el("p", { className: "vazio", textContent: `${p.a !== null ? nomeTime(p.a) : "a definir"} × ${p.b !== null ? nomeTime(p.b) : "a definir"}` }))
-            } else {
-              const lado = (l) => {
-                const b = botao(`${nomeTime(p[l])} venceu`, (ev) => agir({ acao: "vencer", partida: p.id, lado: l }, ev.target), { className: p.vencedor === p[l] ? "ganhou" : "" })
-                b.disabled = p.vencedor !== null
-                return b
-              }
-              div.append(el("p", { textContent: `${nomeTime(p.a)} × ${nomeTime(p.b)}` }))
-              const lados = el("div", { className: "lados" }, lado("a"), lado("b"))
-              if (p.vencedor !== null) {
-                const d = botao("Desfazer", () => agir({ acao: "desfazer", partida: p.id }))
-                confirmar(d, "Desfazer mesmo? Clica de novo", () => agir({ acao: "desfazer", partida: p.id }))
-                lados.append(d)
-              }
-              div.append(lados)
-            }
-            caixa.append(div)
-          }
+          for (const p of desta) caixa.append(cartaoDaPartida(e, s, p))
         }
         $("refazer").disabled = comecou
         $("refazer-dica").hidden = comecou
@@ -589,6 +662,7 @@
         $("revanche").hidden = !acabou
         $("substituir").hidden = acabou
         agora(e, s)
+        mostrarPendente()
         // Substituir: whoever leaves, by team; who comes in, from the list, the other teams or Luan.
         const sai = $("sai")
         const antes = sai.value
@@ -602,10 +676,11 @@
         for (const l of [...saiu]) if (!s.ordem.includes(l)) saiu.delete(l)
       }
 
-      // The match to make in the game now: the first undecided one with both teams (as the Campeonato scene picks it),
-      // each team's players by name and login, for the private match's invites.
+      // The match to make in the game now (the draw's `agora`: the one picked with "Jogar esta", else the first
+      // undecided; the Campeonato scene follows it), each team's players by name and login, for the private match's
+      // invites.
       function agora(e, s) {
-        const p = s.campeao === null ? partidaEmJogo(s) : null
+        const p = s.campeao === null ? s.partidas.find((x) => x.id === (s.agora ?? partidaEmJogo(s)?.id)) : null
         if (!p || p.vencedor !== null) return $("agora").replaceChildren()
         const lado = (t) => {
           const time = s.times[t]
@@ -614,7 +689,10 @@
           return d
         }
         const total = Math.max(...s.partidas.map((x) => x.rodada)) + 1
-        const titulo = s.formato.tipo === "partida" ? `Agora${s.revanches ? ` · jogo ${s.revanches + 1}` : ""}` : `Agora · ${rodada(p.rodada, total)}`
+        const md = p.melhorDe ?? 1
+        const [va, vb] = vitorias(p)
+        const serie = md > 1 ? ` · MD${md}, jogo ${(p.jogos?.length ?? 0) + 1}${p.jogos?.length ? ` (${va}–${vb})` : ""}` : ""
+        const titulo = (s.formato.tipo === "partida" ? `Agora${s.revanches ? ` · revanche ${s.revanches}` : ""}` : `Agora · ${rodada(p.rodada, total)}`) + serie
         $("agora").replaceChildren(el("div", { className: "agora" }, el("span", { className: "rotulo", textContent: titulo }), lado(p.a), lado(p.b)))
       }
       $("substituir").onsubmit = (ev) => {
@@ -623,11 +701,135 @@
         agir({ acao: "substituir", sai: $("sai").value, entra, nome: entra }, ev.submitter).then((ok) => ok && ($("entra").value = ""))
       }
       $("revanche").onclick = (ev) => agir({ acao: "revanche" }, ev.target)
+      $("md-todas").onchange = (ev) => agir({ acao: "serie", partida: null, melhorDe: Number(ev.target.value) }, ev.target)
+
+      // A series as it stands: games won by a and by b.
+      const vitorias = (p) => (p.jogos ?? []).reduce((v, j) => (j.a > j.b ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]), [0, 0])
+      const gol = (valor = "") => el("input", { type: "number", className: "gol", min: 0, max: 99, value: valor, inputMode: "numeric" })
+      /** Two goal boxes and a button, for a game of match `p`: `enviar(a, b, botão)`. */
+      function placarEditavel(s, p, a, b, rotulo, enviar) {
+        const ga = gol(a)
+        const gb = gol(b)
+        const ir = botao(rotulo, (ev) => enviar(ga.value, gb.value, ev.target))
+        for (const g of [ga, gb]) g.onkeydown = (ev) => ev.key === "Enter" && ir.click()
+        return [el("span", { className: "quem-gol", textContent: s.times[p.a].nome }), ga, el("span", { textContent: "×" }), gb, el("span", { className: "quem-gol", textContent: s.times[p.b].nome }), ir]
+      }
+      function cartaoDaPartida(e, s, p) {
+        const nomeTime = (t) => s.times[t]?.nome ?? "–"
+        const div = el("div", { className: `partida${p.id === s.agora ? " em-jogo" : ""}` })
+        if (p.a === null || p.b === null) {
+          div.append(el("p", { className: "vazio", textContent: `${p.a !== null ? nomeTime(p.a) : "a definir"} × ${p.b !== null ? nomeTime(p.b) : "a definir"}` }))
+          return div
+        }
+        const md = p.melhorDe ?? 1
+        const [va, vb] = vitorias(p)
+        const decidida = p.vencedor !== null
+        // The head: the teams, the series (or the game's goals), the winner, and "agora".
+        const placar = md > 1 ? ` · MD${md} ${va}–${vb}` : p.jogos?.length ? ` · ${p.jogos[0].a}–${p.jogos[0].b}` : ""
+        const cabeca = el("div", { className: "row cabeca" }, el("span", { className: "times-partida" }, el("b", { className: p.vencedor === p.a ? "venceu" : "" }, nomeTime(p.a)), " × ", el("b", { className: p.vencedor === p.b ? "venceu" : "" }, nomeTime(p.b)), placar))
+        if (p.id === s.agora) cabeca.append(el("span", { className: "selo-agora", textContent: "AGORA" }))
+        else if (!decidida) cabeca.append(botao("Jogar esta", (ev) => agir({ acao: "jogar", partida: p.id }, ev.target)))
+        if (!decidida) {
+          const serie = el("select", { className: "md", title: "Série desta partida", onchange: (ev) => agir({ acao: "serie", partida: p.id, melhorDe: Number(ev.target.value) }, ev.target) }, ...[1, 3, 5, 7].map((n) => el("option", { value: n, textContent: `MD${n}`, selected: n === md })))
+          cabeca.append(serie)
+        }
+        div.append(cabeca)
+        // Each game, its goals editable; ✕ takes it out.
+        ;(p.jogos ?? []).forEach((j, n) => {
+          const apagar = botao("✕", () => {}, { title: "Tirar este jogo" })
+          confirmar(apagar, "Tirar? Clica de novo", () => agir({ acao: "editar-jogo", partida: p.id, jogo: n, a: null }))
+          div.append(el("div", { className: "row jogo" }, el("span", { className: "dica", textContent: md > 1 ? `Jogo ${n + 1}` : "Placar" }), ...placarEditavel(s, p, j.a, j.b, "Salvar", (a, b, bt) => agir({ acao: "editar-jogo", partida: p.id, jogo: n, a, b }, bt)), apagar))
+        })
+        // The next game to note, while the series is open.
+        if (!decidida) {
+          const n = (p.jogos?.length ?? 0) + 1
+          div.append(el("div", { className: "row jogo" }, el("span", { className: "dica", textContent: md > 1 ? `Jogo ${n}` : "Placar" }), ...placarEditavel(s, p, "", "", "Anotar", (a, b, bt) => agir({ acao: "jogo", partida: p.id, a, b }, bt))))
+          if (!p.jogos?.length) {
+            const wo = (l) => botao(`${nomeTime(p[l])} venceu sem placar`, (ev) => agir({ acao: "vencer", partida: p.id, lado: l }, ev.target), { className: "pequeno" })
+            div.append(el("div", { className: "row jogo" }, wo("a"), wo("b")))
+          }
+        }
+        if (decidida || p.jogos?.length) {
+          const d = botao("Desfazer", () => {}, { className: "pequeno" })
+          const depois = s.partidas.some((x) => x.rodada > p.rodada && (x.vencedor !== null || x.jogos?.length) && [x.a, x.b].includes(p.vencedor))
+          confirmar(d, depois ? "Desfaz também as partidas seguintes. Clica de novo" : "Desfazer mesmo? Clica de novo", () => agir({ acao: "desfazer", partida: p.id }))
+          div.append(el("div", { className: "row jogo" }, d))
+        }
+        return div
+      }
+
+      // --- Each game's score from the game -------------------------------------------------------------------------
+      // The Partidas dock leaves each private match's end in the storage the docks share (`pareamento:jogo`): its
+      // sides' goals, who played and Luan's side when he played. Here it's put on the draw's match being played,
+      // blue and orange found by the players' names (lados-do-jogo.js, as the Campeonato scene does, with its
+      // "Trocar azul e laranja"), and waits for Luan: Confirmar notes it, Inverter swaps the sides, Ignorar drops it.
+      let invertido = false
+      const ignorados = new Set(JSON.parse(localStorage.getItem("pareamento:jogos-ignorados") || "[]"))
+      function jogoDoJogo() {
+        try {
+          return JSON.parse(localStorage.getItem("pareamento:jogo") || "null")
+        } catch {
+          return null
+        }
+      }
+      function pendente() {
+        const s = estado?.sorteio
+        const j = jogoDoJogo()
+        if (!s || !j?.partida || ignorados.has(j.partida)) return null
+        // Only a game that ended after the draw, within the last half hour, not noted yet.
+        if (j.em < Date.parse(s.em) || Date.now() - j.em > 30 * 60_000) return null
+        if (s.partidas.some((p) => p.jogos?.some((x) => x.origem === j.partida))) return null
+        const p = s.partidas.find((x) => x.id === s.agora)
+        if (!p || p.vencedor !== null) return null
+        const times = [p.a, p.b].map((t) => ({ logins: s.times[t].logins, nomes: Object.fromEntries(s.times[t].logins.map((l) => [l, s.nomes[l] ?? l])) }))
+        let virar = virado(times, j.jogadores ?? [], DONO, j.ladoDoDono)
+        let manual = null
+        try {
+          manual = JSON.parse(localStorage.getItem("campeonato:lados") || "null")
+        } catch {}
+        if (j.ladoDoDono === null && manual?.id === `${s.id}/${p.id}` && manual.trocado) virar = !virar
+        if (invertido) virar = !virar
+        const [a, b] = virar ? [j.placar[1], j.placar[0]] : [j.placar[0], j.placar[1]]
+        return { j, p, a, b }
+      }
+      function mostrarPendente() {
+        const x = pendente()
+        const caixa = $("pendente")
+        if (!x) return caixa.replaceChildren()
+        const s = estado.sorteio
+        const nome = (t) => s.times[t].nome
+        const empate = x.a === x.b
+        const confirmar_ = botao("Confirmar", (ev) => agir({ acao: "jogo", partida: x.p.id, a: x.a, b: x.b, origem: x.j.partida }, ev.target).then((ok) => ok && ((invertido = false), mostrarPendente())), { className: "principal", disabled: empate })
+        const inverter = botao("Inverter", () => ((invertido = !invertido), mostrarPendente()), { title: "Os gols foram pro time errado" })
+        const ignorar = botao("Ignorar", () => {
+          ignorados.add(x.j.partida)
+          localStorage.setItem("pareamento:jogos-ignorados", JSON.stringify([...ignorados].slice(-30)))
+          invertido = false
+          mostrarPendente()
+        })
+        caixa.replaceChildren(
+          el(
+            "div",
+            { className: "pendente" },
+            el("span", { className: "rotulo", textContent: "Fim de jogo" }),
+            el("p", {}, el("b", { textContent: nome(x.p.a) }), ` ${x.a} × ${x.b} `, el("b", { textContent: nome(x.p.b) })),
+            ...(empate ? [el("p", { className: "dica", textContent: "Saiu empatado? Anota o placar à mão." })] : []),
+            el("div", { className: "row" }, confirmar_, inverter, ignorar),
+          ),
+        )
+      }
+      addEventListener("storage", (ev) => {
+        if (ev.key === "pareamento:jogo") (invertido = false), mostrarPendente()
+        if (ev.key === "campeonato:lados") mostrarPendente()
+      })
 
       // "Equilibrar pelo rank" stays as Luan left it.
       $("equilibrar").checked = localStorage.getItem("pareamento:equilibrar") !== "0"
       $("equilibrar").onchange = (ev) => localStorage.setItem("pareamento:equilibrar", ev.target.checked ? "1" : "0")
-      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: escolhido, equilibrar: $("equilibrar").checked }, ev.target)
+      // The series stays as Luan left it, like "Equilibrar pelo rank".
+      $("md").value = localStorage.getItem("pareamento:md") || "1"
+      $("md").onchange = (ev) => localStorage.setItem("pareamento:md", ev.target.value)
+      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: { ...escolhido, melhorDe: Number($("md").value) }, equilibrar: $("equilibrar").checked }, ev.target)
       // A redraw keeps the format if the shorter list still allows it (else its team size's suggestion, else the first).
       $("refazer").onclick = (ev) => {
         const s = estado?.sorteio
@@ -642,7 +844,7 @@
       function partidaEmJogo(s) {
         const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
         const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
-        return reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
+        return reais.find((x) => x.id === s.agora) ?? reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
       }
       $("lados").onclick = () => {
         const s = estado?.sorteio

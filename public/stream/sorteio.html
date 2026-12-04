@@ -765,6 +765,52 @@
       .jogo.direto .jogadores {
         font-style: normal;
       }
+      /* A match's score: a series' games won, or a single game's goals; the match being played, lit. */
+      .jogo .placar-jogo {
+        flex: none;
+        min-width: 30px;
+        margin-left: 10px;
+        font-size: 30px;
+        font-weight: 700;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .jogo .media-time + .placar-jogo {
+        margin-left: 4px;
+      }
+      .jogo .topo-jogo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 12px 0;
+        font-size: 15px;
+        letter-spacing: 0.08em;
+        color: rgb(244 245 247 / 0.7);
+      }
+      .jogo.agora {
+        background: rgb(0 47 167 / 0.85);
+      }
+      .ao-vivo {
+        padding: 1px 8px;
+        background: #e5484d;
+        color: var(--paper);
+        font-weight: 700;
+        animation: pisca 1.6s ease-in-out infinite;
+      }
+      @keyframes pisca {
+        50% {
+          opacity: 0.55;
+        }
+      }
+      .vs .serie {
+        display: block;
+        margin-top: 6px;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-align: center;
+        color: rgb(244 245 247 / 0.75);
+      }
     </style>
   </head>
   <body>
@@ -1260,12 +1306,19 @@
         if (total === 1) return "Partida"
         return ["Final", "Semifinal", "Quartas de final"][total - 1 - r] ?? `Rodada ${r + 1}`
       }
+      /** A match's score, [a's, b's]: a series' games won, a single game's goals; null before any game. */
+      function placarDe(p) {
+        const jogos = p.jogos ?? []
+        if (!jogos.length) return null
+        if ((p.melhorDe ?? 1) > 1) return jogos.reduce((v, j) => (j.a > j.b ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]), [0, 0])
+        return [jogos.at(-1).a, jogos.at(-1).b]
+      }
       function times(e, s, forcar = false) {
         vista("times")
         mostrado = JSON.stringify(s)
         const tipo = s.formato.tipo
         $("t-eyebrow").textContent = tipo === "partida" ? "Partida da torcida" : "Torneio da torcida"
-        $("t-formato").textContent = descreve(s.formato) + (s.equilibrado ? " · equilibrado pelo rank" : "")
+        $("t-formato").textContent = descreve(s.formato) + ((s.formato.melhorDe ?? 1) > 1 ? ` · MD${s.formato.melhorDe}` : "") + (s.equilibrado ? " · equilibrado pelo rank" : "")
         const decidiu = s.partidas.some((p) => !p.bye && p.vencedor !== null)
         $("t-rodape").textContent = s.campeao !== null ? "" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome e a cor: !time e !cor" : ""
         if (tipo === "partida") return confronto(e, s, forcar)
@@ -1304,8 +1357,14 @@
               ),
             )
           }
-          corpo.replaceChildren(el("div", { className: "confronto" }, lado(0), el("div", { className: "vs", textContent: "×" }), lado(1)))
+          corpo.replaceChildren(el("div", { className: "confronto" }, lado(0), el("div", { className: "vs" }), lado(1)))
         }
+        // Between them, the score once there's one (a series' games, a single game's goals) and the series' state.
+        const placar = placarDe(p)
+        const md = p.melhorDe ?? 1
+        const jogo = Math.min(md, (p.jogos?.length ?? 0) + (p.vencedor === null ? 1 : 0))
+        const vs = corpo.querySelector(".vs")
+        vs.replaceChildren(placar ? `${placar[0]} × ${placar[1]}` : "×", ...(md > 1 ? [el("span", { className: "serie", textContent: p.vencedor === null ? `MD${md} · jogo ${jogo}` : `MD${md}` })] : []))
         // What changes in place: the names, the colours, the result.
         const equipes = corpo.querySelectorAll(".equipe")
         equipes.forEach((eq, t) => {
@@ -1329,12 +1388,14 @@
           const discos = el("div", { className: "discos" })
           time.logins.forEach((login) => bolaEm(discos, login, nomeDe(s, login), 34))
           const media = mediaDe(s, time.logins)
+          const placar = placarDe(p)
           const div = el(
             "div",
             { className: `lado-jogo${p.vencedor === null || p.bye ? "" : p.vencedor === t ? " ganhou" : " perdeu"}` },
             discos,
             el("div", { className: "texto" }, el("div", { className: "time-nome", textContent: time.nome }), ...(s.formato.tam > 1 ? [el("div", { className: "jogadores", textContent: time.logins.map((x) => nomeDe(s, x)).join(", ") })] : [])),
             ...(media ? [el("span", { className: "media-time", title: media.nome }, el("img", { src: emblema(media.id), alt: media.nome }))] : []),
+            ...(placar && !p.bye ? [el("span", { className: "placar-jogo", textContent: placar[l === "a" ? 0 : 1] })] : []),
           )
           div.style.setProperty("--cor", corDe(e, time.cor))
           return div
@@ -1350,7 +1411,11 @@
                 j.querySelector(".texto")?.append(el("div", { className: "jogadores", textContent: "passa direto" }))
                 return j
               }
-              return el("div", { className: "jogo" }, lado(p, "a"), lado(p, "b"))
+              // The match being played says so; a series says its length.
+              const agora = p.id === s.agora && s.campeao === null
+              const md = p.melhorDe ?? 1
+              const topo = agora || md > 1 ? [el("div", { className: "topo-jogo" }, ...(agora ? [el("span", { className: "ao-vivo", textContent: "AO VIVO" })] : []), ...(md > 1 ? [el("span", { textContent: `MD${md}` })] : []))] : []
+              return el("div", { className: `jogo${agora ? " agora" : ""}` }, ...topo, lado(p, "a"), lado(p, "b"))
             })
           colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: rodada(r, total) }), el("div", { className: "jogos" }, ...jogos)))
         }
