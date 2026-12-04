@@ -16,12 +16,14 @@
       Luan the doctor (filtros/terapeuta/: Freud's round glasses and grey beard, the office behind him).
 
       The stand listens from the couch on the right, turned to him: whoever talks in the chat sits down (their fan from
-      /perfil, the profile API's /torcedores, as a bust sunk into the cushions), four seats, the one who spoke longest
+      /perfil, the profile API's /torcedores, as a bust sunk into the cushions), three seats, the one who spoke longest
       ago giving their seat to the newcomer. Who talks the most (the last 10 minutes, two lines at least) lies on the
       divan in front as the patient, under a blanket, and keeps it at least a minute. Each line comes up in a balloon
       over its fan; the others turn to whoever spoke, then back to the doctor. Only lines from the last 30 minutes seat
       anyone (the chat's history can be the last live's); Luan's own lines aren't shown. The chat itself isn't on
       screen since 2026-12-04 (Luan: its box was too cramped), only the balloons of those in the room.
+      Luan steers it from the "Consultório" dock (consultorio-painel.html, 2026-12-04): he puts anyone on the divan or a
+      seat by their Twitch login and they stay until he lets them go, or takes someone out; the rules fill the rest.
 
       The music (2026-12-04, consultorio-musica.js): a waiting room's bossa made as it plays, the clock ticking the real
       seconds, a record's crackle, the doctor's pen and pages, and a dream harp when a new patient lies on the divan;
@@ -636,48 +638,130 @@
         f.balao?.remove()
       }
 
-      /** Who should be where: the patient (who talks the most in 10 min, 2 lines at least, kept a minute), then the
-       * four latest others on the couch, keeping everyone's seat. */
+      /** A fan in the room by login: a new one, or the one there; one still sinking away is cleared at once. */
+      function pegar(login) {
+        let f = naSala.get(login)
+        if (f?.sai) {
+          f.boneco.raiz.parent?.remove(f.boneco.raiz)
+          f.boneco.descartar()
+          f.rotulo.remove()
+          f.balao?.remove()
+          f = null
+        }
+        if (!f) naSala.set(login, (f = criar(login)))
+        return f
+      }
+
+      // ---------- Luan's say (the "Consultório" dock, consultorio-painel.html; 2026-12-04) ----------
+      // Through the storage OBS's docks and sources share. The dock writes MANUAL: who he put on the divan and on each
+      // couch seat (kept there until he lets them go) and who he took out (`fora`: not seated again by themselves);
+      // the rules below fill the rest as before. This page writes SALA: who is where now and who spoke lately, for the
+      // dock to show. Twelve hours after his last change, his say lapses (a new live starts automatic).
+      const MANUAL = "consultorio:manual"
+      const SALA = "consultorio:sala"
+      function lerManual() {
+        try {
+          const m = JSON.parse(localStorage.getItem(MANUAL) || "null")
+          if (m && Date.now() - m.em < 12 * 3600000) return { diva: m.diva ?? null, sofa: m.sofa ?? [], fora: m.fora ?? {}, nomes: m.nomes ?? {} }
+        } catch {
+          // A broken entry: automatic.
+        }
+        return { diva: null, sofa: [], fora: {}, nomes: {} }
+      }
+      let manual = lerManual()
+      addEventListener("storage", (ev) => {
+        if (ev.key !== MANUAL) return
+        manual = lerManual()
+        fila = fila.then(arrumar)
+      })
+      function publicar() {
+        const quem = (f) => ({ login: f.login, nome: nomes.get(f.login) ?? f.login })
+        const sala = { em: Date.now(), lugares: LUGARES, diva: null, sofa: Array(LUGARES).fill(null), recentes: [] }
+        for (const f of naSala.values()) {
+          if (f.sai) continue
+          if (f.onde === "diva") sala.diva = quem(f)
+          else if (f.onde === "sofa") sala.sofa[f.lugar] = quem(f)
+        }
+        const vistos = new Set()
+        for (let k = falas.length - 1; k >= 0 && sala.recentes.length < 30; k--) {
+          const { login } = falas[k]
+          if (vistos.has(login)) continue
+          vistos.add(login)
+          sala.recentes.push({ login, nome: nomes.get(login) ?? login })
+        }
+        try {
+          localStorage.setItem(SALA, JSON.stringify(sala))
+        } catch {
+          // Storage full or off: the dock just doesn't see the room.
+        }
+      }
+      setInterval(publicar, 4000)
+
+      /** Who should be where. Luan's picks first (the divan, each couch seat); then the patient, who talks the most in
+       * 10 min (2 lines at least, kept a minute); then the latest others on the free seats, keeping everyone's seat.
+       * Whoever he took out sits nowhere. */
       async function arrumar() {
         const agora = Date.now()
         while (falas.length && agora - falas[0].quando > 30 * 60000) falas.shift()
+        for (const [l, n] of Object.entries(manual.nomes)) if (!nomes.has(l)) nomes.set(l, n)
+        const fora = new Set(Object.keys(manual.fora))
+        const fixosSofa = Array.from({ length: LUGARES }, (_, i) => manual.sofa[i] ?? null).map((l) => (l && l !== manual.diva ? l : null))
+        const fixos = new Set([manual.diva, ...fixosSofa].filter(Boolean))
         const ultimas = new Map()
         for (const { login, quando } of falas) ultimas.set(login, quando)
         const conta = new Map()
         for (const { login, quando } of falas) if (agora - quando < 10 * 60000) conta.set(login, (conta.get(login) ?? 0) + 1)
-        const topo = [...conta].sort((a, b) => b[1] - a[1] || ultimas.get(b[0]) - ultimas.get(a[0]))[0]
-        if (topo && topo[1] >= 2 && topo[0] !== paciente && (!paciente || agora - pacienteDesde > 60000 || !conta.has(paciente))) {
-          paciente = topo[0]
-          pacienteDesde = agora
-          window.musica?.harpa()
+        const antes = paciente
+        if (manual.diva) paciente = manual.diva
+        else {
+          if (paciente && (fora.has(paciente) || fixos.has(paciente))) paciente = null
+          const topo = [...conta].filter(([l]) => !fora.has(l) && !fixos.has(l)).sort((a, b) => b[1] - a[1] || ultimas.get(b[0]) - ultimas.get(a[0]))[0]
+          if (topo && topo[1] >= 2 && topo[0] !== paciente && (!paciente || agora - pacienteDesde > 60000 || !conta.has(paciente))) paciente = topo[0]
         }
-        const recentes = [...ultimas].sort((a, b) => b[1] - a[1]).map(([l]) => l).filter((l) => l !== paciente)
-        const noSofa = recentes.slice(0, LUGARES)
-        const querem = new Set([...noSofa, ...(paciente ? [paciente] : [])])
+        if (paciente !== antes) {
+          pacienteDesde = agora
+          if (paciente) window.musica?.harpa()
+        }
+        const livres = fixosSofa.filter((l) => !l).length
+        const noSofa = [...ultimas]
+          .sort((a, b) => b[1] - a[1])
+          .map(([l]) => l)
+          .filter((l) => l !== paciente && !fora.has(l) && !fixos.has(l))
+          .slice(0, livres)
+        const querem = new Set([...fixos, ...noSofa, ...(paciente ? [paciente] : [])])
         await lerLooks([...querem])
         for (const [login, f] of naSala) if (!querem.has(login) && !f.sai) sair(f)
-        // The patient first, then the couch: a seat stays its sitter's; newcomers take the free ones, left first.
+        // The patient first, then the seats he pinned, then the couch: a seat stays its sitter's (unless he pinned
+        // someone else to it); newcomers take the free ones, left first.
         if (paciente) {
-          let f = naSala.get(paciente)
-          if (f?.sai) f = null
-          if (!f) naSala.set(paciente, (f = criar(paciente)))
-          if (f.onde !== "diva") {
-            for (const [l, o] of naSala) if (o !== f && o.onde === "diva" && !o.sai) sair(o)
-            sentar(f, "diva", 0)
-          }
+          const f = pegar(paciente)
+          if (f.onde !== "diva") sentar(f, "diva", 0)
         }
-        const ocupados = new Set([...naSala.values()].filter((f) => f.onde === "sofa" && !f.sai).map((f) => f.lugar))
+        const ocupados = new Map()
+        fixosSofa.forEach((login, i) => {
+          if (!login) return
+          const f = pegar(login)
+          if (f.onde !== "sofa" || f.lugar !== i) sentar(f, "sofa", i)
+          ocupados.set(i, login)
+        })
         for (const login of noSofa) {
-          let f = naSala.get(login)
-          if (f?.sai) f = null
-          if (f?.onde === "sofa") continue
+          const f = naSala.get(login)
+          if (f && !f.sai && f.onde === "sofa" && !ocupados.has(f.lugar)) ocupados.set(f.lugar, login)
+        }
+        for (const login of noSofa) {
+          if ([...ocupados.values()].includes(login)) continue
           const i = [...Array(LUGARES).keys()].find((k) => !ocupados.has(k))
           if (i === undefined) break
-          if (!f) naSala.set(login, (f = criar(login)))
-          sentar(f, "sofa", i)
-          ocupados.add(i)
+          sentar(pegar(login), "sofa", i)
+          ocupados.set(i, login)
+        }
+        // Whoever is left over where they no longer belong (an old patient, a seat taken by a pin) goes.
+        for (const f of naSala.values()) {
+          if (f.sai) continue
+          if (f.onde === "diva" ? f.login !== paciente : ocupados.get(f.lugar) !== f.login) sair(f)
         }
         livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
+        publicar()
       }
 
       // One balloon at a time: a session has one voice at a time (the chat keeps the rest).
@@ -718,6 +802,9 @@
           falanteAte = performance.now() + 2600
         })
       }
+
+      // Luan's picks from before the page opened seat their people at once.
+      fila = fila.then(arrumar)
 
       // ---------- each frame ----------
       const v = new THREE.Vector3()

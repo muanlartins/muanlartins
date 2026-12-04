@@ -506,6 +506,8 @@ DOCKS = [
     ("Filtros", "http://localhost:8126/stream/filtros-painel.html"),
     ("Anúncios", f"{SITE}/anuncios.html"),
     ("Pareamento", f"{SITE}/pareamento.html"),
+    # Who sits where in Terapia's consultório (2026-12-04): the divan and the couch's seats, by Twitch login.
+    ("Consultório", f"{SITE}/consultorio-painel.html"),
 ]
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}

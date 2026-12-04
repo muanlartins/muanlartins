@@ -62,6 +62,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   narrator's backgrounds take the Klein wall's blue out of the body mask's edge (it showed as a halo round him).
   The consultório plays its own music (`consultorio-musica.js`: bossa, the clock, the pen; a harp for a new patient)
   through OBS; its source's "Abaixa na voz" (a compressor keyed by the Microfone) ducks it ~8 dB while he talks.
+  The chat isn't on screen there (2026-12-04), only the balloons of those in the room. The "Consultório" dock
+  (`consultorio-painel.html`) shows the divan and the three seats: he puts anyone there by Twitch login, pins or lets
+  go of whoever is there, or takes them out; the automatic rules fill the rest. Dock and scene talk through the
+  site's storage (`consultorio:manual`, `consultorio:sala`), no password.
 - Camera filters (`public/stream/filtros.html`): switched from the "Filtros" dock
   (`filtros-painel.html`, served from localhost:8126 too; `obs.py --apply` adds it with OBS closed), never by
   gestures (Luan, 2026-11-10). The dock (2026-11-12) has a dropdown with every filter by game (from the filters' folders, `filtros/index.js`, since
