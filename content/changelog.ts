@@ -434,7 +434,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo ou o Grinch.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch ou o mímico.",
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },
@@ -442,6 +442,8 @@ export const SHIPPED: Shipped[] = [
       { by: "leila_m_30", about: "Filtro do Grinch" },
     ],
     media: [
+      media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),
+      media("filtros-mimico-parede", "Luan de mímico atrás de uma parede invisível: um vidro com reflexos na diagonal entre ele e quem assiste"),
       media("filtros-grinch", "Luan de Grinch na câmera: o rosto verde no meio do pelo, os olhos amarelos e as luzes de Natal roubadas piscando no pescoço, com neve caindo", { video: true }),
       media("filtros-elfo", "Luan de elfo na câmera: gorro verde com faixa vermelha de pontas e guizo dourado, orelhas pontudas e sardas"),
       media("filtros-papai-noel", "Luan de Papai Noel na câmera: gorro, barba branca cheia, óculos dourados, bochechas rosadas e o casaco vermelho com gola de pelo, com neve caindo"),
