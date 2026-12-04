@@ -268,6 +268,7 @@ export const mural = {
   treeCount: { pt: "{n} {t} em {l} {u}", en: "{n} {t} in {l} {u}" },
   fans: { pt: "torcedor|torcedores", en: "person|people" },
   treeYou: { pt: "A sua bolinha está na árvore.", en: "Your ball is on the tree." },
+  treeFind: { pt: "Achar a minha", en: "Find mine" },
   /** Signed in, not on it yet, while December lasts. */
   treeNotYet: { pt: "Assiste uma live de dezembro e a sua bolinha entra na árvore.", en: "Watch a live in December and your ball goes on the tree." },
   treeEmpty: { pt: "Nenhuma bolinha ainda. Quem estiver no chat na primeira live de dezembro enfeita a árvore.", en: "No balls yet. Whoever is in the chat in December's first live decorates the tree." },
