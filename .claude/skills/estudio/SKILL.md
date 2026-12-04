@@ -565,6 +565,26 @@ Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Sh
     the last goal) over a synthesized beat, a 1/2/3 meter. A skill with no ending of its own goes into another reel
     as its climax.
   - **A gag can run longer** when it's good (the sub "de presente" with his fake surprise: the whole bit).
+- **The 12-01 reels (mukkinhas; Natal na live; the swimming lesson, `2026-12-01-*`), one agent each on a shared brief
+  (`~/.cache/muanlartins/ferramentas/brief-shorts-<date>.md`):** Luan on the swimming one, a story he told with the
+  speed flip as its proof, drawn as a pool animation: "ficou perfeito. Sério mesmo, surpreendente". What else:
+  - **Who said a line is checked on the audio before it's credited.** The Diamante 1 "veredito" was Duolingo's
+    (Grand Champion); I moved it to Luan after reading only Duolingo's question in the chat, and Luan: "Quem
+    profetizou foi o Duolingo, não eu". Don't move a credit the agent got right on a partial read.
+  - **The Santa hat over the Klein wall comes out purple** through `hd_camera` (red and the Klein are equally
+    bright, and the box's top 72 rows are left out for a rank plate): take the hat's region from the live's box by
+    colour (the red cone with the white fur and pompom touching it), opaque, from every row of the box, as the
+    modules `2026-12-01-natal.py`/`-natacao.py` do. Check the hat on a frame beside the live's box.
+  - **A title's hat sits on its first letter's corner,** the brim on the letter's top bar, at the same tilt and size
+    on every title of the reel (Luan: on "FELIZ NATAL" it was "mal posicionado").
+  - **The box and Câmera.mkv:** the box runs ~0.05 s behind, wobbling; match each frame for the mask, composite the
+    frame synced to the sound, and drop small mask blobs (a mouth, an eyelid) so his face never shows twice. Câmera.mkv
+    already has the "muanlartins" plate. Conversa's camera box that day was 1024×576 at (64,64); Sorteio's 640×360.
+  - **Whisper on a reel:** it drops whole phrases and its word timings drift on long windows: write the captions
+    (`palavras`), blank whisper's (`corrigir`), split long lines into back-to-back `seco` stretches at the mic's pauses.
+  - **Craft:** Space Grotesk has no ✓ (draw it); the captions sit at y 840, so lower-half art starts below ~900; cut
+    each drawn layer to its own size before blending (whole-frame layers made a module 4× slower); preview one frame
+    through the module before a ~30 min render; the live's demolitions have no explosion sound, so add booms.
 - **Still open:** music (none yet); the outro's effect on retention once a few shorts have their numbers.
 
 **The effects-heavy edit (`scripts/cortes.py`, rejected 11-11):** five picks chopped into 14 stretches in 34 s,
@@ -602,7 +622,7 @@ shears frames when the crop width is odd.
   there before any video) and leaves the tabs open; Luan attaches each video and cover and schedules. The date and
   time can't be set ahead: the composer's Share step, where scheduling is, opens only once a video is attached (11-28),
   so the run's report gives each tab's date and time for him (or a run waits in the tab while he attaches, then sets it). Do it all in that one run: a later run can't reach the tabs (each run sees only its own
-  tab group; on 11-26 a second run to set the times found none, and Luan set them by hand).
+  tab group; on 11-26 a second run to set the times found none, and Luan set them by hand). Again on 12-04: Luan attached the 12-01 reels and asked for the times, and the second run saw no tabs. So by default the run **waits in the tabs** (tell it to poll each tab until a video is attached, up to ~30 min, then set the date and time and stop before Agendar), and Luan is told to attach while it waits.
   The composer ticks the Facebook Page too: tell him, it's his call. A run that lands on the Meta login page stops:
   he signs in, then run it again. The same route reads YouTube Studio
   (checked 11-12: the scheduled short, signed in). The old handoff files (`Downloads\handoff-instagram-<…>.md`,

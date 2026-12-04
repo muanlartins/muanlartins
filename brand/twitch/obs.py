@@ -96,8 +96,14 @@ def scene(name, *items):
                                   "items": [item(src, i + 1, **opts) for i, (src, opts) in enumerate(items)]})
 
 
-# No replay buffer on the game's file since 2026-11-24: it kept the last 20 s for the VAR, which Luan retired then
-# ("não acho que ele esteja funcionando bem"), with OBS's own Replay Buffer (`apply` turns it off in the profiles).
+# The VAR kept the last 20 s of the game's file until 2026-11-24, when Luan retired it ("não acho que ele esteja
+# funcionando bem") with OBS's own Replay Buffer (`apply` turns that one off in the profiles). Since 2026-12-03 Rocket
+# League's keeps the last LANCE_S for the post-credits (the day's plays): the Partidas dock saves it a moment after each
+# of our goals and our team's saves, as "Lance <date> <time> jogo.mkv" in Videos (scripts/lances.py serves them). It goes
+# through the same encoder as the game's file, so no encoder more, only memory (~80 MB). The other games keep none.
+LANCE_S = 12
+LANCES = {"replay_buffer": True, "replay_duration": LANCE_S,
+          "replay_filename_formatting": "Lance %CCYY-%MM-%DD %hh-%mm-%ss jogo"}
 SEM_REPLAY = {"replay_buffer": False}
 # The Source Record files' encoder, light (2026-11-18): the RTX 4070 has one video encoder, and each 1080p60 encode at
 # OBS's default p5 took ~21-24% of it; with the stream, the recording, two "Gravar jogo" and the camera's, the live lost
@@ -117,7 +123,7 @@ SOURCE_RECORD_AV1 = {"encoder": "nvenc_av1", "profile": "main"}
 
 # The game also goes to a file of its own while recording, without camera or overlays (the Source Record plugin), for
 # vertical shorts and commented videos; with its own sound. CQP 22: it's material for cuts, and space adds up daily.
-def capture(name, window=None):
+def capture(name, window=None, replay=SEM_REPLAY):
     """A game's window, or (no `window`) whatever game is fullscreen in front: OBS's "any fullscreen application"."""
     what = {"capture_mode": "window", "window": window, "priority": 2} if window else {"capture_mode": "any_fullscreen"}
     return source("game_capture", name, {**what, "capture_cursor": False, "allow_transparency": False, "capture_audio": True},
@@ -125,11 +131,11 @@ def capture(name, window=None):
         source("source_record_filter", "Gravar jogo", {
             "record_mode": 3, "path": "C:\\Users\\muanl\\Videos", "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
             "rec_format": "mkv", "rate_control": "CQP", "cqp": 22, "keyint_sec": 2,
-            "different_audio": False, **SOURCE_RECORD_AV1, **ENCODER_LEVE, **SEM_REPLAY}),
+            "different_audio": False, **SOURCE_RECORD_AV1, **ENCODER_LEVE, **replay}),
     ])
 
 
-game = capture("Rocket League", ROCKET_LEAGUE)
+game = capture("Rocket League", ROCKET_LEAGUE, replay=LANCES)
 # Valorant's scenes have their own capture (a source can't share a scene's name, hence not just "Valorant"), overlays
 # and crowd, with ?jogo=valorant (the record from scripts/valorant.py, the chat under the killfeed); the camera goes
 # on top, over the minimap (Luan's choice), so its frame is ?altura=cima. Made by hand on 2026-11-08, as here.
@@ -145,14 +151,15 @@ various = capture("Captura · Diversos")
 # altogether since 2026-11-20: the Efeitos dock presses its Activate/Deactivate button as the stream and the recording
 # start and stop (cameraSoNoAr in efeitos.html), so OBS left open doesn't keep the webcam and its lamp on.
 # It also goes to a file of its own at native resolution while recording (the Source Record plugin), with the
-# microphone for syncing it to the main recording.
+# microphone for syncing it to the main recording. That filter starts off, and the dock turns it on only once the camera
+# is open (on with the camera off, it crashed OBS as the stream started: 2026-12-03 and 12-04).
 camera = source("dshow_input", "Câmera", {"video_device_id": CAMERA, "last_video_device_id": CAMERA,
                                          "deactivate_when_not_showing": False}, filters=[
     camera_framing(source),
     source("source_record_filter", "Gravar câmera", {
         "record_mode": 3, "path": "C:\\Users\\muanl\\Videos", "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss câmera",
         "rec_format": "mkv", "encoder": "nvenc", "rate_control": "CQP", "cqp": 18, "keyint_sec": 2, "profile": "high",
-        "different_audio": True, "audio_source": "Microfone", **ENCODER_LEVE}),
+        "different_audio": True, "audio_source": "Microfone", **ENCODER_LEVE}, enabled=False),
 ])
 # One scene per game, always with the chat (Luan, 2026-11-10: the scenes without it, "Jogo" and "Valorant", are gone,
 # and Rocket League's is "RL + chat"). The overlays' sources keep the names they had.
@@ -214,6 +221,14 @@ back = browser("Tela · Já volto", "intervalo.html?tela=volto")
 # The end of the live: the credits rolling beside the camera, where Conversa has it, over the stand of everyone who
 # watched (creditos.html, 2026-11-10; it was intervalo.html?tela=fim). Starts over each time it goes on air.
 end = browser("Tela · Créditos", "creditos.html", restart=True)
+# Page permission 4 (advanced): once its roll has ended it asks OBS for the scene on air and switches Fim to
+# Pós-créditos when the day has plays.
+end["settings"]["webpage_control_level"] = 4
+# The post-credits (poscreditos.html, 2026-12-03; Exp0nja's idea): the day's plays on the whole screen with the game's
+# sound, the camera small at the bottom right. Starts over each time it goes on air.
+post = browser("Tela · Pós-créditos", "poscreditos.html", restart=True)
+post["settings"]["reroute_audio"] = True
+post.update(mixers=EVERYWHERE, monitoring_type=MONITOR_AND_OUTPUT)
 # Twitch's Alerts Box, drawn by brand/twitch/alertas/: a band 168 px tall, centred in the source.
 ALERTS_SIZE = (1100, 200)
 alerts = ALERTS and source("browser_source", "Alertas", {"url": ALERTS, "width": ALERTS_SIZE[0], "height": ALERTS_SIZE[1],
@@ -277,12 +292,12 @@ RETIRED_TRANSITIONS = {"VAR"}
 # Settings `--apply` makes sure of on filters the collection already has (it only adds otherwise): no replay buffer on
 # each capture's "Gravar jogo" (the VAR's, until 2026-11-24), and the light encoder on every Source Record filter. Never
 # change them while OBS records (the obs skill). Which "Gravar jogo" is on is the Efeitos dock's: only the game on screen's.
-FILTER_SETTINGS = {(name, "Gravar jogo"): {**SOURCE_RECORD_AV1, **ENCODER_LEVE, **SEM_REPLAY}
+FILTER_SETTINGS = {(name, "Gravar jogo"): {**SOURCE_RECORD_AV1, **ENCODER_LEVE, **(LANCES if name == "Rocket League" else SEM_REPLAY)}
                    for name in ("Rocket League", "Captura · Valorant", "Captura · Diversos")}
 FILTER_SETTINGS[("Câmera", "Gravar câmera")] = ENCODER_LEVE
 # And on sources it already has: the game overlays' URLs (no key in them): the keyboard and the mouse since 2026-11-20
 # (the chat under the ball duel, ?duelo=1, from 2026-11-15 until then).
-SOURCE_SETTINGS = {"Pix": ({"webpage_control_level": 2}, {}),
+SOURCE_SETTINGS = {"Pix": ({"webpage_control_level": 2}, {}), "Tela · Créditos": ({"webpage_control_level": 4}, {}),
                    **{overlay["name"]: ({"url": overlay["settings"]["url"]}, {}) for overlay in
                       (game_chat_overlay, various_chat_overlay, valorant_chat_overlay, celeste_overlay)}}
 
@@ -378,10 +393,12 @@ filters.update(monitoring_type=MONITOR_AND_OUTPUT)
 in_talk = {"pos": (64, 64), "bounds": (1024, 576)}
 # The end credits keep Conversa's old camera, 1280×720 (creditos.html is laid out round it).
 in_end = {"pos": (64, 64), "bounds": (1280, 720)}
+# The post-credits' camera, small at the bottom right (poscreditos.html frames it there).
+in_post = {"pos": (1392, 762), "bounds": (480, 270)}
 in_calm = {"pos": (336, 76), "bounds": (1248, 702)}
 # The filters over the camera, shrunk with OBS's Area filter (made for scaling down: the 3D's edges stay smooth).
 filters_at = {name: {**box, "scale_filter": "area"} for name, box in
-              {"game": in_frame, "talk": in_talk, "end": in_end, "calm": in_calm, "draw": in_draw,
+              {"game": in_frame, "talk": in_talk, "end": in_end, "post": in_post, "calm": in_calm, "draw": in_draw,
                "championship": in_championship, "therapy": in_therapy}.items()}
 # The game scenes: one of each for every game since 2026-11-24 (Luan: "organiza as cenas", the day Valorant was
 # archived). "Jogo" holds every game's capture and overlay, and the game on screen is whichever's items are on: the
@@ -415,12 +432,13 @@ scenes = [
           (pix, PIX_IN_CALM)),
     scene("Já volto", (back, {})),
     scene("Fim", (camera, in_end), (filters, filters_at["end"]), (end, {})),
+    scene("Pós-créditos", (camera, in_post), (filters, filters_at["post"]), (post, {})),
 ]
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on.
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Respiração": {"Discord"},
           "Campeonato": {"Discord", "Navegador"}}
-BREAKS = {"Começando", "Já volto", "Fim"}
+BREAKS = {"Começando", "Já volto", "Fim", "Pós-créditos"}
 for each in scenes:
     if each is bad_play_layer:
         continue  # a layer in Jogo, which has the sounds
@@ -454,7 +472,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, bad_play, therapy, calm] + apps + sounds
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, post, bad_play, therapy, calm] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
@@ -571,6 +589,11 @@ def merge(live, new):
             twin = keyed(live, s)
             if twin:
                 s = {**s, "settings": {**s["settings"], "url": f"{s['settings']['url']}#{twin[1]}"}}
+            # A uuid comes from the name, so a name RENAMED away and taken again here would bring the old one's
+            # (2026-12-03: the new "Terapia" and its "Tela · Terapia" got Respiração's, and OBS, which ties scenes to
+            # sources by uuid, loaded Terapia with the breathing page and dropped consultorio.html). A new one then.
+            if any(have.get("uuid") == s["uuid"] for have in live["sources"]):
+                s = {**s, "uuid": str(uuid.uuid4())}
             live["sources"].append(s)
             by_name[s["name"]] = s
             added.append(f"fonte {s['name']}" + (f" (com a chave de {twin[0]})" if twin else ""))

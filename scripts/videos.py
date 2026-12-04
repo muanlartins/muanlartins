@@ -17,12 +17,14 @@ a relaunch), the day has several recordings of a kind: they're joined end to end
 the first one's name, and Lives\\<date>\\partes.json says where each piece starts, in the day's clock and in the
 joined file (live.py places the chapters with it; the minutes OBS was down aren't in the file). The VAR's clips (saved by the Efeitos dock:
 OBS's Replay Buffer, "Replay 2026-11-05 14-32-10.mp4", and the game alone from Source Record's, "Replay … jogo.mkv")
-go to Lives\\<date>\\VAR\\14-32-10 VAR.mp4 and 14-32-10 VAR jogo.mkv, material for shorts like the Jogo recording. Replays stay in the game's folder (it lists them from there) and are copied to
+go to Lives\\<date>\\VAR\\14-32-10 VAR.mp4 and 14-32-10 VAR jogo.mkv, material for shorts like the Jogo recording, and
+the post-credits' plays (since 2026-12-03, saved by the Partidas dock: "Lance 2026-12-03 15-47-01 jogo.mkv", the game
+alone) to Lives\\<date>\\Lances\\15-47-01 Lance.mkv. Replays stay in the game's folder (it lists them from there) and are copied to
 Lives\\<date>\\Replays\\, matched to the dock's matches by score and time. Then `replays.py <date> --apply` puts them
 on the site for RLR ("Ver no RLR" on each match).
 
 Lives come every day and an hour of them is tens of GB, so the material goes once it has done its job:
-- the stream's (Live), Jogo and Câmera recordings and the VAR's clips once the day is marked done (--done, after its
+- the stream's (Live), Jogo and Câmera recordings and the VAR's and the post-credits' clips once the day is marked done (--done, after its
   thumbnail, shorts and commented videos), or, oldest day first, when the disk would otherwise have less than FREE_GB
   free: kept as long as there's room. The Live recording only once its YouTube video (content/lives/<date>.json) is
   processed and as long as the file, never before.
@@ -63,6 +65,9 @@ DEMOS = [home() / "OneDrive" / "Documents" / "My Games" / "Rocket League" / "TAG
 LOOSE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2}-\d{2}-\d{2})(?: (câmera|jogo))?\.(mp4|mkv|mov)$")
 KINDS = {None: "Live", "câmera": "Câmera", "jogo": "Jogo"}
 VAR_CLIP = re.compile(r"^Replay (\d{4}-\d{2}-\d{2}) (\d{2}-\d{2}-\d{2})( jogo)?\.(mp4|mkv|mov)$")
+LANCE_CLIP = re.compile(r"^Lance (\d{4}-\d{2}-\d{2}) (\d{2}-\d{2}-\d{2}) jogo\.(mp4|mkv)$")
+# Clip folders in a live's folder: each clip on its own, never joined like the recordings.
+CLIP_DIRS = {"VAR", "Lances"}
 # What a live needs free before it starts (about 3 hours of the three recordings at ~50 GB/h, and a margin): the
 # Jogo and Câmera recordings wait for their shorts and commented videos as long as this much stays free.
 FREE_GB = 200
@@ -84,6 +89,10 @@ def recordings():
         if file.is_file() and clip:
             day, time, game, ext = clip.groups()
             yield file, LIVES / day / "VAR" / f"{time} VAR{' jogo' if game else ''}.{ext}"
+        lance = LANCE_CLIP.match(file.name)
+        if file.is_file() and lance:
+            day, time, ext = lance.groups()
+            yield file, LIVES / day / "Lances" / f"{time} Lance.{ext}"
 
 
 def header(path):
@@ -170,7 +179,7 @@ def expendable():
         page = PAGES / f"{folder.name}.json"
         video = json.loads(page.read_text()).get("video") if page.exists() else None
         done = (folder / DONE).exists()
-        kept = [*folder.glob("??-??-?? Jogo.*"), *folder.glob("??-??-?? Câmera.*"), *folder.glob("VAR/??-??-?? VAR*")]
+        kept = [*folder.glob("??-??-?? Jogo.*"), *folder.glob("??-??-?? Câmera.*"), *folder.glob("VAR/??-??-?? VAR*"), *folder.glob("Lances/??-??-?? Lance.*")]
         for file in sorted(folder.glob("??-??-?? Live.*")):
             if not video:
                 continue
@@ -322,13 +331,13 @@ def main():
         clean(args.apply)
         return
 
-    day_of = lambda target: target.parent.parent.name if target.parent.name == "VAR" else target.parent.name  # noqa: E731
+    day_of = lambda target: target.parent.parent.name if target.parent.name in CLIP_DIRS else target.parent.name  # noqa: E731
     found = [(source, target) for source, target in recordings() if not args.day or day_of(target) == args.day]
     # A day's recordings of one kind, oldest first, each starting at most RESTART after the one before ended: the
     # pieces of one live that OBS restarted in the middle of (a test recorded hours before stays apart).
     kinds = {}
     for source, target in found:
-        if target.parent.name != "VAR":
+        if target.parent.name not in CLIP_DIRS:
             kinds.setdefault((target.parent, target.stem.split(" ", 1)[1]), []).append((source, target))
     groups = []
     for pieces in kinds.values():

@@ -259,6 +259,11 @@
       // open for days.
       stand.natal(dezembro())
       setInterval(() => stand.natal(dezembro()), 600000)
+      // The Grinch camera filter steals the stand's Christmas lights while it's on: the Filtros dock tells every source
+      // which filter is on (obs-browser's emit_event, on each click and every 4 s).
+      addEventListener("muanlartins-filtro", ({ detail }) => {
+        if (typeof detail?.filtro === "string") stand.grinch(detail.filtro === "grinch")
+      })
 
       // --- Σ: each viewer's points (sigma.js), from the Σ API (infra/site.yml) ---------------------------
       // Asked with the looks. More Σ stands further in front, shows its rank's emblem by the name and weighs
@@ -278,33 +283,48 @@
       // everyone three times. Now each copy leaves who it sees in the storage OBS's sources share, and the first whose
       // minute comes sends them all; the others see it was sent and wait. Without the storage, each sends as before.
       const EU = Math.random().toString(36).slice(2)
-      function quemTodasVeem(agora, logins) {
-        localStorage.setItem(`presenca:${EU}`, JSON.stringify({ em: agora, logins }))
+      // Who spoke in the chat in the last few minutes goes with the minute: the site shows only people who did (or who
+      // follow, or signed in), not the viewbots that sit in the chat (infra/sigma/reais.mjs). The API marks each once.
+      const falaram = new Map() // login → when
+      const FALOU_MS = 3 * 60000
+      function quemFalou(agora) {
+        for (const [login, em] of falaram) if (agora - em > FALOU_MS) falaram.delete(login)
+        return [...falaram.keys()]
+      }
+      function quemTodasVeem(agora, logins, falou) {
+        localStorage.setItem(`presenca:${EU}`, JSON.stringify({ em: agora, logins, falaram: falou }))
         if (agora - Number(localStorage.getItem("presenca:enviada") ?? 0) < 50000) return null
         localStorage.setItem("presenca:enviada", String(agora))
         const chaves = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
         const todos = new Set()
+        const juntos = new Set()
         for (const chave of chaves) {
           if (!chave?.startsWith("presenca:") || chave === "presenca:enviada") continue
           const copia = JSON.parse(localStorage.getItem(chave) ?? "null")
           if (!copia || agora - copia.em > 90000) localStorage.removeItem(chave)
-          else copia.logins.forEach((login) => todos.add(login))
+          else {
+            copia.logins.forEach((login) => todos.add(login))
+            copia.falaram?.forEach((login) => juntos.add(login))
+          }
         }
-        return [...todos]
+        return { logins: [...todos], falaram: [...juntos] }
       }
       async function presenca() {
         const agora = Date.now()
         let logins = [...pessoas.keys()].filter((login) => login !== CHANNEL)
+        let falou = quemFalou(agora)
         if (!SIGMA_API || !CHAVE || agora > noArAte) return
         try {
-          logins = quemTodasVeem(agora, logins)
+          const todas = quemTodasVeem(agora, logins, falou)
+          if (!todas) return
+          ;({ logins, falaram: falou } = todas)
         } catch {}
-        if (!logins?.length) return
+        if (!logins.length) return
         try {
           await fetch(`${SIGMA_API}/presenca`, {
             method: "POST",
             headers: { "content-type": "application/json", "x-chave": CHAVE },
-            body: JSON.stringify({ logins: logins.slice(0, 100) }),
+            body: JSON.stringify({ logins: logins.slice(0, 100), falaram: falou.slice(0, 100) }),
           })
         } catch {
           // The API down: this minute isn't counted.
@@ -719,6 +739,7 @@
         else if (command === "PART") sair(login)
         // Someone who talks is there, even before their JOIN arrives; and now we know their display name.
         else if (command === "PRIVMSG") {
+          if (login !== CHANNEL && !BOTS.has(login) && !login.startsWith("justinfan")) falaram.set(login, Date.now())
           chegar(login, tags["display-name"] || login)
           ativar(login)
           if (trailing.startsWith("!")) comando(login, trailing)

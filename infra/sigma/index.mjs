@@ -13,6 +13,7 @@
 // GET /live is public: who watched the channel's latest live (today's, while it's on), with their minutes in it, for
 // the credits that roll at the end of the stream (public/stream/creditos.html), and its numbers (`numeros`).
 // GET /live?dia=2026-12-01 is any kept live's, the same way, and GET /lives every kept live's numbers, newest first.
+// GET /mes?mes=2026-12 is a month's crowd: everyone in one of its lives, with how many and their minutes (lives.mjs).
 // Kept since 2026-12-01 (lives.mjs): who was in each live and for how long, on their item (`assistidas`, which GET
 // /pessoa sends) and in the live's own item.
 // GET /eu with the viewer's Twitch token: their own, with what they sent. POST /presenca comes from the crowd
@@ -51,7 +52,8 @@ import * as Corridas from "./corrida.mjs"
 import { anotarDedicatoria, dedicatoria } from "./dedicatorias.mjs"
 import { anotar, cedo, deViewer, doViewer, Duelo, GERAL, luta, repetida, resumo, textoDuelo } from "./duelo.mjs"
 import * as Pareamento from "./pareamento.mjs"
-import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu } from "./lives.mjs"
+import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, MES, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu, torcidaDoMes } from "./lives.mjs"
+import { marcar, real, SINAIS, temSinal } from "./reais.mjs"
 import { textoSigma } from "./texto.mjs"
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
@@ -89,17 +91,25 @@ async function todos() {
   } while (ExclusiveStartKey)
   return itens.filter((i) => i.login !== CANAL && i.login !== DONO && i.lives)
 }
+// Everyone who has watched and shows a sign of a person (reais.mjs): the public lists'.
+const torcida = async () => (await todos()).filter(real)
 
-async function audiencia(canal, hoje) {
-  const pessoas = (await todos()).map((i) => ({ login: i.login, ...publico(i, canal, hoje), ...(i.primeira ? { primeira: i.primeira } : {}) }))
+// The audience. With the key, everyone who watched, each with their signs (for scripts/torcedores_reais.py).
+async function audiencia(canal, hoje, tudo = false) {
+  const pessoas = (tudo ? await todos() : await torcida()).map((i) => ({
+    login: i.login,
+    ...publico(i, canal, hoje),
+    ...(i.primeira ? { primeira: i.primeira } : {}),
+    ...(tudo ? { sinais: SINAIS.filter((s) => temSinal(i, s)), real: real(i) } : {}),
+  }))
   return pessoas.sort((a, b) => b.minutos - a.minutos || b.lives - a.lives || (a.login < b.login ? -1 : 1))
 }
 
-// Who was in the channel's latest live, most minutes in it first. minutosLive started on 2026-11-10: whoever watched
-// that day before it was deployed counts from then.
-async function live(canal, hoje) {
+// Who was in the channel's latest live, most minutes in it first, from the fans' items (`reais`). minutosLive started
+// on 2026-11-10: whoever watched that day before it was deployed counts from then.
+function live(canal, hoje, reais) {
   const dia = canal.ultima ?? null
-  const pessoas = (await todos())
+  const pessoas = reais
     .filter((i) => dia && i.ultimaLive === dia)
     .map((i) => ({ login: i.login, ...publico(i, canal, hoje), minutosLive: i.minutosLive ?? 0, ...(i.primeira ? { primeira: i.primeira } : {}) }))
   return { dia, pessoas: pessoas.sort((a, b) => b.minutosLive - a.minutosLive || b.sigma - a.sigma || (a.login < b.login ? -1 : 1)) }
@@ -118,9 +128,12 @@ async function presenca(event) {
   if (!daLive(event)) return out(401, {})
   let corpo = event.body || "{}"
   if (event.isBase64Encoded) corpo = Buffer.from(corpo, "base64").toString()
-  let logins
+  let logins, falaram
   try {
-    logins = lista(JSON.parse(corpo).logins || []).filter((l) => l !== DONO)
+    const c = JSON.parse(corpo)
+    logins = lista(c.logins || []).filter((l) => l !== DONO)
+    // Who spoke in the chat lately: a sign of a person (reais.mjs).
+    falaram = lista(c.falaram || []).filter((l) => l !== DONO)
   } catch {
     return out(400, {})
   }
@@ -133,7 +146,7 @@ async function presenca(event) {
     )
   }
   const anterior = canal.ultima !== hoje ? canal.ultima : canal.anterior
-  const itens = logins.length ? await ler(logins) : {}
+  const itens = logins.length || falaram.length ? await lerTodos([...new Set([...logins, ...falaram])]) : {}
   const creditados = []
   await Promise.all(
     logins.map(async (login) => {
@@ -180,9 +193,21 @@ async function presenca(event) {
       }
     }),
   )
+  // Whoever spoke gets their sign once, now that this minute made sure they have an item; trouble here is only logged.
+  const falou = new Set(falaram)
+  await Promise.all(
+    falaram
+      .filter((l) => !temSinal(itens[l], "chat"))
+      .map((l) =>
+        db.send(new UpdateCommand({ TableName: T, ...marcar(l, "chat") })).catch((e) => {
+          if (e.name !== "ConditionalCheckFailedException") console.error("sinal", l, e.name, e.message)
+        }),
+      ),
+  )
+  const reais = logins.filter((l) => real(itens[l]) || falou.has(l)).length
   // The live's own numbers (lives.mjs), apart: whatever goes wrong there is only logged.
   try {
-    for (const a of minutoDaLive(hoje, minuto, Date.now(), creditados, logins.length)) {
+    for (const a of minutoDaLive(hoje, minuto, Date.now(), creditados, logins.length, reais)) {
       try {
         await db.send(new UpdateCommand({ TableName: T, ...a }))
       } catch (e) {
@@ -208,8 +233,8 @@ async function lerTodos(chaves) {
 async function liveDoDia(dia, canal, hoje) {
   const item = (await ler([chaveDaLive(dia)]))[chaveDaLive(dia)]
   if (!item) return null
-  const itens = await lerTodos([...(item.pessoas ?? [])])
-  return { dia, pessoas: quemAssistiu(dia, Object.values(itens), (i) => publico(i, canal, hoje)), numeros: numerosDaLive(dia, item) }
+  const reais = Object.values(await lerTodos([...(item.pessoas ?? [])])).filter(real)
+  return { dia, pessoas: quemAssistiu(dia, reais, (i) => publico(i, canal, hoje)), numeros: numerosDaLive(dia, item, reais) }
 }
 
 // A race the overlay showed: run again here (corrida.mjs), counted in "#corridas" and on each viewer's item. Like the
@@ -273,7 +298,8 @@ async function presentes(event) {
     itens.push(...(r.Items || []))
     ExclusiveStartKey = r.LastEvaluatedKey
   } while (ExclusiveStartKey)
-  return out(200, { pessoas: itens.filter((i) => i.login !== CANAL && i.login !== DONO).map((i) => ({ login: i.login, sigma: i.sigma ?? 0 })) })
+  // Only people (reais.mjs): a sub never goes to a viewbot.
+  return out(200, { pessoas: itens.filter((i) => i.login !== CANAL && i.login !== DONO && real(i)).map((i) => ({ login: i.login, sigma: i.sigma ?? 0 })) })
 }
 
 // A fight the duel overlay showed: played again here (duelo.mjs), counted in "#duelos" and on both viewers' items.
@@ -314,6 +340,32 @@ async function duelo(event) {
     ),
   )
   return out(200, { id: l.id, vencedor: l.vencedor, motivo: l.motivo, segundos: l.segundos })
+}
+
+// Signs of a person (reais.mjs) for up to 100 logins: with the key (scripts/torcedores_reais.py), or with the channel's
+// own Twitch token (the Efeitos dock: followers and supporters). Each is written once, only on someone who has watched.
+async function sinais(event) {
+  if (!daLive(event) && (await quem(event.headers || {})) !== DONO) return out(401, {})
+  const corpo = json(event)
+  const sinal = corpo?.sinal
+  if (!SINAIS.includes(sinal) || !Array.isArray(corpo.logins)) return out(400, {})
+  const logins = lista(corpo.logins).filter((l) => l !== DONO)
+  if (!logins.length) return out(200, { marcados: 0 })
+  const itens = await ler(logins)
+  let marcados = 0
+  await Promise.all(
+    logins
+      .filter((l) => itens[l]?.lives && !temSinal(itens[l], sinal))
+      .map(async (l) => {
+        try {
+          await db.send(new UpdateCommand({ TableName: T, ...marcar(l, sinal) }))
+          marcados++
+        } catch (e) {
+          if (e.name !== "ConditionalCheckFailedException") throw e
+        }
+      }),
+  )
+  return out(200, { marcados })
 }
 
 // The viewers' matches' item, for pareamento.mjs: written only on the version read; Σ added to (or taken from) logins.
@@ -408,7 +460,7 @@ export async function handler(event) {
   }
   if (metodo === "GET" && caminho === "/audiencia") {
     const canal = (await ler([CANAL]))[CANAL] || {}
-    return out(200, { pessoas: await audiencia(canal, hoje) })
+    return out(200, { pessoas: await audiencia(canal, hoje, daLive(event)) })
   }
   if (metodo === "GET" && caminho === "/live") {
     const canal = (await ler([CANAL]))[CANAL] || {}
@@ -420,15 +472,24 @@ export async function handler(event) {
       const resposta = out(200, r)
       return { ...resposta, headers: { ...resposta.headers, "cache-control": "public, max-age=60" } }
     }
-    const r = await live(canal, hoje)
+    const reais = await torcida()
+    const r = live(canal, hoje, reais)
     const item = r.dia ? (await ler([chaveDaLive(r.dia)]))[chaveDaLive(r.dia)] : null
-    return out(200, { ...r, numeros: numerosDaLive(r.dia, item) })
+    return out(200, { ...r, numeros: numerosDaLive(r.dia, item, reais) })
   }
   if (metodo === "GET" && caminho === "/lives") {
     const canal = (await ler([CANAL]))[CANAL] || {}
     const dias = diasGuardados(canal)
-    const itens = await lerTodos(dias.map(chaveDaLive))
-    const r = out(200, { lives: dias.map((d) => numerosDaLive(d, itens[chaveDaLive(d)])).filter(Boolean) })
+    const [itens, reais] = await Promise.all([lerTodos(dias.map(chaveDaLive)), torcida()])
+    const r = out(200, { lives: dias.map((d) => numerosDaLive(d, itens[chaveDaLive(d)], reais)).filter(Boolean) })
+    return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
+  }
+  if (metodo === "GET" && caminho === "/mes") {
+    const mes = event.queryStringParameters?.mes ?? ""
+    if (!MES.test(mes)) return out(400, {})
+    const canal = (await ler([CANAL]))[CANAL] || {}
+    const lives = diasGuardados(canal).filter((d) => d.startsWith(`${mes}-`)).length
+    const r = out(200, { mes, lives, pessoas: torcidaDoMes(mes, await torcida()) })
     return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
   }
   if (metodo === "GET" && caminho === "/eu") {
@@ -436,6 +497,8 @@ export async function handler(event) {
     if (!login) return out(401, { erro: "Entre com a Twitch de novo." })
     const itens = await ler([login, CANAL])
     const i = login === DONO ? null : itens[login]
+    // Signed in on the site: a person (reais.mjs).
+    if (i && !temSinal(i, "site")) await db.send(new UpdateCommand({ TableName: T, ...marcar(login, "site") })).catch((e) => console.error("sinal", login, e.name))
     return out(200, { login, stats: i ? { ...publico(i, itens[CANAL] || {}, hoje), doado: i.doado ?? 0 } : null })
   }
   if (metodo === "GET" && (caminho === "/duelos" || caminho === "/duelo.txt")) {
@@ -484,5 +547,6 @@ export async function handler(event) {
   if (metodo === "POST" && caminho === "/presenca") return presenca(event)
   if (metodo === "GET" && caminho === "/presentes") return presentes(event)
   if (metodo === "POST" && caminho === "/dedicatoria") return dedicada(event)
+  if (metodo === "POST" && caminho === "/sinais") return sinais(event)
   return out(404, {})
 }

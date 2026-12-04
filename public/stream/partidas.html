@@ -31,6 +31,10 @@
       Teammates are kept as their numbers, but for the viewers in aliados.json
       (who agreed to it), who get their Twitch login, so the site can show who
       played with Luan.
+      Our goals and our team's saves are also kept as clips for the
+      post-credits (poscreditos.html): OBS saves the game capture's replay
+      buffer a moment after each, and the camera filters' server on
+      localhost:8126 (scripts/lances.py) hears what the play was.
       Goals and our saves go to the crowd (torcida.html) as they happen, and
       whether the narrator speaks on goals (off until switched on: it tires).
       When a match ends it cuts to Conversa, and back to the game scene when the
@@ -944,8 +948,43 @@
         if (event === "GoalScored") match.inPlay = false
         if (event === "GoalScored") {
           emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed) })
-        } else if (event === "StatfeedEvent" && (data.EventName === "Save" || data.EventName === "EpicSave") && data.MainTarget?.TeamNum === team)
+          if (data.Scorer?.TeamNum === team) lance("gol", { meu: ehEu(data.Scorer), kmh: kmh(data.GoalSpeed) })
+        } else if (event === "StatfeedEvent" && (data.EventName === "Save" || data.EventName === "EpicSave") && data.MainTarget?.TeamNum === team) {
           emit("muanlartins-torcida", { tipo: "defesa", epica: data.EventName === "EpicSave" })
+          lance("defesa", { meu: ehEu(data.MainTarget), epica: data.EventName === "EpicSave" })
+        }
+      }
+
+      // --- The day's plays, for the post-credits (poscreditos.html) ----------------------------------
+      // Our goals and our team's saves: a moment after each (the ball in the net, the save's clear), OBS saves the
+      // replay buffer of the game capture's "Gravar jogo" (Source Record's: the game alone, the last seconds, through
+      // the encoder already recording it), and the camera filters' server (scripts/lances.py) is told what the play
+      // was, to pair it with the clip by time. Only while the stream is on. One clip at a time: a goal right after a
+      // save takes the save's place (its clip has the save too), a save right after anything is in that clip already.
+      const LANCES = "http://127.0.0.1:8126/lances"
+      const DEPOIS_MS = { gol: 2500, defesa: 2000 }
+      let lancePendente = null
+      function lance(tipo, dados) {
+        if (params.has("demo") || !obsReady) return
+        if (lancePendente && !(tipo === "gol" && lancePendente.tipo === "defesa")) return
+        clearTimeout(lancePendente?.timer)
+        const sessao = current()
+        const n = sessao.matches.findIndex((m) => m.id === match.guid)
+        const marca = { tipo, ...dados, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode }
+        lancePendente = { tipo, timer: setTimeout(() => salvarLance(marca), DEPOIS_MS[tipo]) }
+      }
+      async function salvarLance(marca) {
+        try {
+          if (!(await request("GetStreamStatus"))?.outputActive) return
+          const salvou = await request("CallVendorRequest", {
+            vendorName: "source-record", requestType: "replay_buffer_save", requestData: { source: "Rocket League" },
+          })
+          if (!salvou?.responseData?.success) return
+          // text/plain, so the browser sends it without asking first.
+          fetch(`${LANCES}/marcar`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ ...marca, em: Date.now() }) }).catch(() => {})
+        } finally {
+          lancePendente = null
+        }
       }
 
       // --- The match's log: what happened, when, by whom -------------------------------------------

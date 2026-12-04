@@ -24,6 +24,7 @@
 //   dedicar(login, ms)         comes forward, arms up (a goal dedicated to them)
 //   natal(sim)                 Santa's hat on everyone, a garland and lights on the rail and lights along the top
 //                              (arquibancada-natal.js)
+//   grinch(sim)                the Grinch camera filter is on: the Christmas lights go out (and back when he goes)
 //   confete()                  confetti without a goal (a Christmas sub)
 //   elfos                      the Christmas Pix's elves (caos-natal.js): pedir(logins) bakes those fans in an elf's
 //                              hat (green, red brim) ahead of anyone else, emprestar(login, sim) takes a fan out of
@@ -1045,6 +1046,9 @@ export function criarArquibancada(tela, opcoes = {}) {
     },
     dedicar(login, ms = 5600) {
       aRail(todas.get(login), "", "dedica", ms)
+    },
+    grinch(sim) {
+      enfeites.apagar(sim)
     },
     natal(sim) {
       if (!!sim === comTouca) return

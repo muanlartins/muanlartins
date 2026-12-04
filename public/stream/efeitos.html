@@ -18,8 +18,8 @@
         first where Jogo has them, and lance.html's speed lines. It zooms that camera from its frame to the whole
         screen, shakes it a little, holds 6 s, shrinks it back and turns the layer off: the game goes on under it and no
         scene changes. Meanwhile the camera filters turn him into John Rocket League, his alter ego (filtros/john/: his
-        face on the art of himself huge with the Champion emblem burning, which powers up Saiyan-style: eyes on fire,
-        the emblem bursting, lightning), as a visit (filtros.html's visita) that ends as the camera shrinks (`ate`,
+        own body made huge and shirtless, which powers up Saiyan-style: the body pumping up, the Champion emblem in
+        purple fire, eyes on fire, the emblem bursting, lightning), as a visit (filtros.html's visita) that ends as the camera shrinks (`ate`,
         epoch ms), and tocador.html plays its sting (sons/john.wav, the art's video's own sound). Only by hand (Luan's
         choice, 2026-11-08): nothing fires it on its own. Until 2026-11-24 it was a scene the dock cut to and back from,
         one per game; until 2026-11-26 it turned him into Sigma (filtros/sigma/, still on the Filtros dock's list).
@@ -784,6 +784,7 @@
         if (!tw.user) return twStatus("Twitch desconectada: conecte abaixo")
         await checarEscopos()
         seguidoresDeHoje()
+        seguidoresAoSite()
         if (tw.user.broadcaster_type !== "affiliate" && tw.user.broadcaster_type !== "partner") return twStatus("Twitch: o canal ainda não tem pontos")
         await ensureRewards()
         await refundLeftovers()
@@ -853,6 +854,13 @@
       // (dshow's "activate"), which OBS remembers, so it opens off next time too. Opening takes a second or two, under
       // Começando. That button in the source's properties turns it on by hand (to frame it before a live) until the
       // next start or stop; the camera filters open the camera on their own only while a filter is on.
+      //
+      // The camera's own file ("Gravar câmera", Source Record) is on only while the camera is: off before the camera
+      // goes off, on once it's open at its real size. Left on, it opened NVENC the moment the recording started, with the
+      // camera still off at 2×2 ("Frame Dimension less than the minimum"), and retried every 200 ms until the camera
+      // came up; one of those retries crashed OBS as the stream started (2026-12-03 and 12-04, source-record.dll →
+      // obs_encoder_video_tex_active). Its file starts a second or two late, under Começando.
+      const GRAVAR_CAMERA = "Gravar câmera"
       let cameraQuer = null
       let cameraFila = Promise.resolve()
       function cameraSoNoAr() {
@@ -861,17 +869,50 @@
         if (quer === cameraQuer) return
         cameraQuer = quer
         cameraFila = cameraFila.then(async () => {
+          if (quer !== cameraQuer) return // a later change is queued behind this one
           const lista = await request("GetInputList", { inputKind: "dshow_input" })
-          for (const { inputName } of lista?.inputs ?? []) {
+          const cameras = (lista?.inputs ?? []).map(({ inputName }) => inputName)
+          if (!quer) for (const inputName of cameras) await gravarCamera(inputName, false)
+          for (const inputName of cameras) {
             const s = await request("GetInputSettings", { inputName })
             if (!s) continue
             // "active" is only there once the button has been pressed: until then it's on.
             const ativa = s.inputSettings?.active !== false
-            if (ativa === cameraQuer) continue
+            if (ativa === quer) continue
             await request("PressInputPropertiesButton", { inputName, propertyName: "activate" })
-            logLine(`${inputName}: ${cameraQuer ? "ligada (no ar)" : "desligada (fora do ar)"}`)
+            logLine(`${inputName}: ${quer ? "ligada (no ar)" : "desligada (fora do ar)"}`)
+          }
+          if (!quer) return
+          for (const inputName of cameras) {
+            if (!(await cameraAberta(inputName))) {
+              logLine(`${inputName}: não abriu em 15 s; o arquivo da câmera fica desligado`, true)
+              continue
+            }
+            if (quer === cameraQuer) await gravarCamera(inputName, true)
           }
         })
+      }
+      async function gravarCamera(sourceName, ligar) {
+        const filtro = await request("GetSourceFilter", { sourceName, filterName: GRAVAR_CAMERA })
+        if (!filtro || filtro.filterEnabled === ligar) return
+        await request("SetSourceFilterEnabled", { sourceName, filterName: GRAVAR_CAMERA, filterEnabled: ligar })
+      }
+      /** Waits for a camera to have its real size, read off any scene it's in; true if it does within 15 s. */
+      async function cameraAberta(sourceName) {
+        const cenas = (await request("GetSceneList"))?.scenes ?? []
+        let onde = null
+        for (const { sceneName } of cenas) {
+          const item = await request("GetSceneItemId", { sceneName, sourceName })
+          if (item) { onde = { sceneName, sceneItemId: item.sceneItemId }; break }
+        }
+        if (!onde) return true // in no scene: nothing to read its size from, and nothing shows it
+        for (let i = 0; i < 60; i++) {
+          const t = await request("GetSceneItemTransform", onde)
+          if (!t) return false
+          if (t.sceneItemTransform.sourceWidth >= 160) return true
+          await new Promise((r) => setTimeout(r, 250))
+        }
+        return false
       }
 
       // Paused off the air, so nobody spends points on an effect nobody sees.
@@ -1032,8 +1073,39 @@
       }
       setInterval(seguidoresDeHoje, 5 * 60000)
 
+      // The site shows only people (infra/sigma/reais.mjs): whoever follows the channel ("segue") or subscribed, gifted
+      // or cheered ("apoio") is one. The Σ API takes them with the channel's own token, 100 at a time, and keeps each
+      // sign once, only on someone who has watched; so every follower goes once a day (a follower who watches for the
+      // first time gets theirs the next day, or at once by following again), and each new follow or support as it comes.
+      const SIGMA_API = new URLSearchParams(location.search).get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      async function sinaisAoSite(sinal, logins, retried = false) {
+        if (!tw.token || !logins.length) return
+        const r = await fetch(`${SIGMA_API}/sinais`, {
+          method: "POST",
+          headers: { "content-type": "application/json", Authorization: `Bearer ${tw.token}` },
+          body: JSON.stringify({ sinal, logins }),
+        }).catch(() => null)
+        if (r?.status === 401 && !retried && (await refreshToken())) return sinaisAoSite(sinal, logins, true)
+        if (!r?.ok) console.warn("Σ sinais", sinal, r?.status)
+      }
+      async function seguidoresAoSite() {
+        const hoje = diaDe(Date.now())
+        if (!tw.user || !escoposOk || localStorage.getItem("sinais:seguidores") === hoje) return
+        let cursor = ""
+        do {
+          const r = await helix("GET", `/channels/followers?broadcaster_id=${tw.user.id}&first=100${cursor ? `&after=${cursor}` : ""}`)
+          if (!r) return
+          await sinaisAoSite("segue", (r.data ?? []).map((f) => f.user_login))
+          cursor = r.pagination?.cursor ?? ""
+        } while (cursor)
+        localStorage.setItem("sinais:seguidores", hoje)
+      }
+      setInterval(seguidoresAoSite, 60 * 60000)
+
       /** One EventSub notification for the credits. */
       function creditar(tipo, e) {
+        // A gift's receiver was drawn by Twitch, not a sign of anything; its giver is (channel.subscription.gift).
+        if (e.user_login && !(tipo === "channel.subscribe" && e.is_gift)) sinaisAoSite(tipo === "channel.follow" ? "segue" : "apoio", [e.user_login])
         hojeEmDia()
         const c = creditos
         const agora = new Date().toISOString()

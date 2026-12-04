@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-01",
+  "game": "rocket-league",
+  "video": "5I1qg9bgFqk",
+  "length": "3:49:43",
+  "summary": {
+    "pt": "Primeiro de dezembro, de gorro de Natal e sem ranqueada: o sorteio do !jogar com ranks, uma casual 4v4, o modo vale tudo, privadas sem boost, sem pulo e só de ré, nós três contra o mukkinhas, e eu narrando o X1 do Pão contra o Leandro, de Portugal.",
+    "en": "December 1st, in a Santa hat and with no ranked: the !jogar draw with ranks, a 4v4 casual, the knockout mode, private matches with no boost, no jump and only in reverse, three of us against mukkinhas, and me casting Pão's 1v1 against Leandro, from Portugal."
+  },
+  "youtube": {
+    "title": "Hoje estamos natalinos! Privadas com a torcida | Rocket League ao vivo",
+    "thumb": {
+      "quadro": "8c",
+      "segundo": 3768.6,
+      "texto": "ESTAMOS|NATALINOS",
+      "emblema": false
+    },
+    "publish_at": "2026-12-10T19:00:00-03:00"
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo: clima de Natal", "en": "Start: Christmas mood" } },
+    { "at": "6:21", "title": { "pt": "Casual com o mukkinhas", "en": "A casual with mukkinhas" } },
+    { "at": "23:17", "title": { "pt": "Testando o sorteio com ranks", "en": "Trying the draw with ranks" } },
+    { "at": "29:49", "title": { "pt": "Casual 4v4 com a torcida", "en": "A 4v4 casual with the viewers" } },
+    { "at": "47:42", "title": { "pt": "Vale tudo: o modo nocaute", "en": "Knockout mode" } },
+    { "at": "53:03", "title": { "pt": "Privada sem boost e sem pulo", "en": "Private match with no boost and no jump" } },
+    { "at": "1:01:29", "title": { "pt": "Agora pode pular", "en": "Now jumping is allowed" } },
+    { "at": "1:08:44", "title": { "pt": "Só de ré", "en": "Only in reverse" } },
+    { "at": "1:10:40", "title": { "pt": "Casual 3v3", "en": "A 3v3 casual" } },
+    { "at": "1:18:06", "title": { "pt": "Nós três contra o mukkinhas", "en": "Three of us against mukkinhas" } },
+    { "at": "1:41:30", "title": { "pt": "Um Grand Champion avalia o mukkinhas", "en": "A Grand Champion rates mukkinhas" } },
+    { "at": "1:49:12", "title": { "pt": "Desafio de freestyle", "en": "Freestyle challenge" } },
+    { "at": "1:55:08", "title": { "pt": "Casual com a torcida", "en": "A casual with the viewers" } },
+    { "at": "2:19:30", "title": { "pt": "Casual tóxica e as denúncias", "en": "A toxic casual and the reports" } },
+    { "at": "2:26:01", "title": { "pt": "O XP chega e as ideias de Natal", "en": "XP arrives with Christmas ideas" } },
+    { "at": "2:33:06", "title": { "pt": "Mais casual", "en": "More casuals" } },
+    { "at": "2:50:52", "title": { "pt": "Um seguidor novo vem jogar", "en": "A new follower joins in" } },
+    { "at": "2:54:03", "title": { "pt": "X1 narrado: Pão contra Leandro", "en": "1v1 with commentary: Pão vs Leandro" } },
+    { "at": "2:58:40", "title": { "pt": "O Leandro é de Portugal", "en": "Leandro is from Portugal" } },
+    { "at": "3:15:06", "title": { "pt": "Privadas com o Hearts", "en": "Private matches with Hearts" } },
+    { "at": "3:22:50", "title": { "pt": "Mukkinhas e Exponja de volta", "en": "mukkinhas and Exponja are back" } },
+    { "at": "3:32:49", "title": { "pt": "A saideira", "en": "One last match" } },
+    { "at": "3:47:53", "title": { "pt": "Créditos natalinos", "en": "Christmas credits" } }
+  ]
+}

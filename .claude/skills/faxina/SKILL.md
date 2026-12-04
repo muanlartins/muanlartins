@@ -43,7 +43,7 @@ everything a live produces sits in its folder, and the top level has only four t
 Videos\
 ├── Lives\<date>\                 one live, everything of it
 │   ├── <hh-mm-ss> Live.mp4 · Jogo.mp4 · Câmera.mkv · partes.json · .feito    the recordings (videos.py)
-│   ├── Replays\ · VAR\ · Legendas\                                         the game's replays, VAR clips, captions
+│   ├── Replays\ · VAR\ · Lances\ · Legendas\                              the game's replays, VAR and post-credits clips, captions
 │   ├── Thumb\                     thumbnail sheets, drafts and the chosen ones (thumb.py)
 │   ├── Cortes\                    the long videos cut from it, <date> <nome>.mp4 + .srt (partidas.py, capitulos.py)
 │   └── Shorts\                    its reels and covers (destaque.py, clipe.py, capa.py), the candidates reel
@@ -68,7 +68,7 @@ scripts can't scatter things again for long. Roteiros name pictures relative to 
 | Where | What | Stays / goes |
 | --- | --- | --- |
 | `Lives\<date>\` `… Live.mp4` | the stream's recording (VOD source, the shorts' clock, thumb.py's mic) | goes with the day (`--done`, or oldest first under 200 GB free), and only once its YouTube video is processed whole: `videos.py` checks |
-| `Lives\<date>\` `… Jogo.mp4`, `… Câmera.mkv`, `VAR\` | the game alone, the camera alone, the VAR's clips: shorts and thumbnails | go with the day, as above |
+| `Lives\<date>\` `… Jogo.mp4`, `… Câmera.mkv`, `VAR\`, `Lances\` | the game alone, the camera alone, the VAR's and the post-credits' clips (our goals and saves, the game alone, 12 s): shorts and thumbnails | go with the day, as above |
 | `Lives\<date>\Replays\`, `Thumb\`, `Legendas\`, `partes.json`, `.feito` | replays (MB), thumbnail sheets and drafts, where the pieces join | stay (small; the studio lists days from the replays) |
 | `Lives\<date>\Cortes\<date> <nome>.mp4` | the videos of a live's matches and Celeste chapters, ~4 GB each | go once uploaded and processed whole: `videos.py --clean` checks the id in `content/videos/` |
 | `Lives\<date>\Cortes\<date> <nome>.srt` | their captions (KB), uploaded by `youtube.py video` | stay: small, and a re-upload of the captions needs them |

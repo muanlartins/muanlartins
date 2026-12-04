@@ -53,8 +53,9 @@ anyway, twice, into his live (OBS: 14% of frames skipped to encoding lag). A new
   An OBS that opened meanwhile has the "Filtros" source and dock on an error page: refresh the source
   (`PressInputPropertiesButton` `refreshnocache` on "Filtros") and have Luan reload the dock (or reopen OBS).
 - The camera is off while OBS is neither streaming nor recording (the Efeitos dock turns it on when the stream starts,
-  in a second or two, under Começando). A black camera on the air means the dock isn't connected: check it says "OBS
-  conectado", or press "Ativar" in the Câmera source's properties.
+  in a second or two, under Começando, and then its own file, "Gravar câmera"). A black camera on the air means the
+  dock isn't connected: check it says "OBS conectado", or press "Ativar" in the Câmera source's properties (and turn
+  "Gravar câmera" on in its filters, or there's no Câmera.mkv).
 - Never restart or close OBS, or change scenes/inputs, while he's live unless he asks for that change.
 - The same goes, more mildly, whenever OBS is open: a 9-minute ffmpeg encode on 11-05 left OBS with 35% of its
   render frames skipped while it sat idle.
@@ -100,7 +101,8 @@ sound (`gatilho.webm`, see the `obs` skill). It only ever goes up within a sessi
   (11-05), and then the dock sees no match. `node scripts/obs.mjs` warns when it's off; fix it, then restart the
   game (it reads the file at start).
 - The "Efeitos" dock open: without it F2 (Lance ruim), F4 and the sounds do nothing. Lance ruim's Sigma comes from
-  the "Filtros" source (localhost:8126, `scripts/servidor_filtros.py`), so that server must be up too. The VAR (F8)
+  the "Filtros" source (localhost:8126, `scripts/servidor_filtros.py`), so that server must be up too (it also takes
+  the day's plays for the post-credits, `/lances`). The VAR (F8)
   and OBS's replay buffers were retired on 2026-11-24: nothing to check for them.
 - **Open in "Começando"** and stay until its clock ends (about 4 min): Twitch runs the live's opening ad break a
   minute in, and the "Anúncios" dock warns (and beeps) if the stream starts in another scene. That dock open and
@@ -119,8 +121,8 @@ sound (`gatilho.webm`, see the `obs` skill). It only ever goes up within a sessi
 - OBS 33, profile "Live" ("Untitled" until 11-06), Advanced output. Recording: Hybrid MP4 (survives a crash, takes chapter marks),
   NVENC, tracks 1–4 (1 Tudo, 2 Microfone, 3 Jogo, 4 Discord); track 5 "Live" is the stream's. The camera also
   records to its own `… câmera.mkv` (Source Record filter "Gravar câmera").
-- Scenes (since 2026-11-24): Começando, Conversa, Jogo, Lance ruim, VAR, Terapia, Já volto, Fim (since 2026-12-01 also
-  Campeonato, and Respiração, the breathing one that was "Terapia" until then; Terapia is now the therapist's). Jogo is every game:
+- Scenes (since 2026-11-24): Começando, Conversa, Jogo, Lance ruim, VAR, Terapia, Já volto, Fim (since 2026-12-03 Pós-créditos after it, which
+  the credits switch to by themselves when the day has plays; since 2026-12-01 also Campeonato, and Respiração, the breathing one that was "Terapia" until then; Terapia is now the therapist's). Jogo is every game:
   pick the day's under "Jogo na cena" in the Efeitos dock (Rocket League, Celeste, Outro jogo; Outro's capture takes
   whatever game is fullscreen or borderless in front) before going live. Valorant is archived (the `obs` skill). `brand/twitch/obs.py` generates the scene
   collection; anything added by hand in OBS (like the Spotify source) should also go there.
