@@ -40,8 +40,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   p5 with its passes (what viewers see), without look-ahead since 2026-11-23 (`"lookahead": false` in the profile's
   `streamEncoder.json`; NVENC's default had it on, 8 frames: that live lost 1.0% of the main pipeline's frames to
   encoding lag against 0.1–0.2% on the Source Record files, which have none); everything that records goes p4
-  (`ENCODER_LEVE` in `obs.py`). No replay buffer runs since 2026-11-24 (the VAR's, OBS's own and Source Record's on
-  "Gravar jogo", went with it).
+  (`ENCODER_LEVE` in `obs.py`). The VAR's replay buffers (OBS's own and Source Record's on "Gravar jogo") went with it on
+  2026-11-24; since 2026-12-03 Rocket League's "Gravar jogo" keeps one again, 12 s (`LANCES` in `obs.py`), for the
+  post-credits: the Partidas dock saves it on our goals and saves (vendor request `source-record`
+  `replay_buffer_save`), through the encoder already recording the game, so it costs only memory.
 - **The narrator** (Filtros dock's "Narrador", 2026-12-01; `filtros/narrador/`): a broadcast headset in 3D on his
   head, the stadium booth behind him (`privado/narrador/cabine.jpg`, the narrator short's picture: off the site), the
   game's crowd murmuring and roaring on every goal, and his voice through a narrator's mic: two OBS filters on the
