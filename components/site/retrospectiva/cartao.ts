@@ -38,12 +38,16 @@ function cortado(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
   ctx.closePath()
 }
 
-/** The picture as a PNG: the fan from `quem`, `login` big, and the tiles (up to six, two columns). */
-export async function fazerCartao({ quem, login, tiles }: { quem: Quem; login: string; tiles: Tile[] }): Promise<Blob> {
+/**
+ * The picture as a PNG: the fan from `quem`, `login` big, their best places as chips (`selos`, first place in gold),
+ * and the tiles (up to six, two columns).
+ */
+export async function fazerCartao({ quem, login, tiles, selos = [] }: { quem: Quem; login: string; tiles: Tile[]; selos?: string[] }): Promise<Blob> {
   const klein = token("--color-klein", "#002fa7")
   const claro = token("--color-klein-claro", "#85a7ff")
   const paper = token("--color-paper", "#f4f5f7")
   const navy = token("--color-navy", "#001447")
+  const ouro = token("--color-ouro", "#ffd166")
   const fonte = getComputedStyle(document.body).fontFamily
   await document.fonts.ready
 
@@ -84,9 +88,23 @@ export async function fazerCartao({ quem, login, tiles }: { quem: Quem; login: s
   ctx.fillText(login, 80, 150 + 24 + tamanho)
   ctx.letterSpacing = "0px"
 
+  // Their best places, as chips in a row under the name (as many as fit).
+  let x = 80
+  ctx.font = `600 36px ${fonte}`
+  for (const t of selos) {
+    const w = ctx.measureText(t).width + 48
+    if (x + w > W - 80) break
+    ctx.fillStyle = t.startsWith("1º") ? ouro : paper
+    cortado(ctx, x, 322, w, 64, 12)
+    ctx.fill()
+    ctx.fillStyle = t.startsWith("1º") ? navy : klein
+    ctx.fillText(t, x + 24, 322 + 45)
+    x += w + 16
+  }
+
   // Their fan, arms up, on the stand's strip (its end a true 45°).
-  const topo = 330
-  const alturaFan = 700
+  const topo = selos.length ? 420 : 330
+  const alturaFan = selos.length ? 610 : 700
   const faixa = 72
   ctx.fillStyle = navy
   ctx.beginPath()
@@ -134,7 +152,7 @@ export async function fazerCartao({ quem, login, tiles }: { quem: Quem; login: s
       } catch {}
     }
     ctx.fillStyle = paper
-    ctx.font = `600 76px ${fonte}`
+    ctx.font = `600 84px ${fonte}`
     ctx.letterSpacing = "-1px"
     ctx.fillText(tile.value, vx, y + 102)
     ctx.letterSpacing = "0px"

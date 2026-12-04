@@ -9,8 +9,21 @@ import { cn } from "@/lib/utils"
 /** How long a slide stays before the next, unless paused. */
 const DURACAO = 7000
 
+/**
+ * A slide's ground: Klein with the lattice (the channel, the brand's own), navy (a pane, for the charts), or Branco with
+ * Klein ink (a breath between them). The accent follows: Klein claro on the dark ones, Klein on Branco; `--fio` is
+ * the colour of lines and fills, `--chao` the ground's own (ink on a filled box).
+ */
+export type Tom = "klein" | "navy" | "paper"
+const TOM: Record<Tom, string> = {
+  klein: "bg-klein text-paper [--acc:var(--color-klein-claro)] [--fio:var(--color-paper)] [--chao:var(--color-klein)]",
+  navy: "bg-navy text-paper [--acc:var(--color-klein-claro)] [--fio:var(--color-paper)] [--chao:var(--color-navy)]",
+  paper: "bg-paper text-klein [--acc:var(--color-klein)] [--fio:var(--color-klein)] [--chao:var(--color-paper)]",
+}
+
 export interface Slide {
   id: string
+  tom?: Tom
   /** What it shows; `ativa` is true while it's the one on screen (its own moments play then); `ir` turns to a slide. */
   render: (ativa: boolean, ir: (n: number) => void) => ReactNode
   /** The last one waits: nothing after it. */
@@ -37,6 +50,7 @@ export function Story({ slides, inicio = 0 }: { slides: Slide[]; inicio?: number
   const total = slides.length
   const slide = slides[Math.min(atual, total - 1)]
   const toca = !pausado && !menos && !slide.fica
+  const tom = slide.tom ?? "klein"
 
   const ir = useCallback((n: number) => setAtual(Math.max(0, Math.min(total - 1, n))), [total])
   const anterior = useCallback(() => ir(atual - 1), [ir, atual])
@@ -73,16 +87,19 @@ export function Story({ slides, inicio = 0 }: { slides: Slide[]; inicio?: number
       role="region"
       aria-roledescription="stories"
       aria-label={T.title}
-      className="cut @container relative mx-auto aspect-[9/16] w-full max-w-[min(100%,calc((100svh-8rem)*9/16))] overflow-hidden bg-klein text-paper outline-none select-none"
+      className={cn(
+        "cut @container relative mx-auto aspect-[9/16] w-full max-w-[min(100%,calc((100svh-8rem)*9/16))] overflow-hidden outline-none transition-colors duration-500 ease-(--ease) select-none",
+        TOM[tom],
+      )}
     >
-      <Lattice />
+      <Lattice className={cn("transition-opacity duration-500", tom !== "klein" && "opacity-0")} />
       {/* The bars. */}
       <div className="absolute inset-x-0 top-0 z-20 flex items-center gap-1.5 px-4 pt-4">
         <ol className="flex flex-1 gap-1">
           {slides.map((s, i) => (
-            <li key={s.id} className="h-1 flex-1 overflow-hidden bg-paper/30">
+            <li key={s.id} className="h-1 flex-1 overflow-hidden bg-(--fio)/30">
               <span
-                className={cn("block h-full origin-left bg-paper", i < atual || (i === atual && (menos || slide.fica)) ? "scale-x-100" : i > atual && "scale-x-0")}
+                className={cn("block h-full origin-left bg-(--fio)", i < atual || (i === atual && (menos || slide.fica)) ? "scale-x-100" : i > atual && "scale-x-0")}
                 style={
                   i === atual && !menos && !slide.fica
                     ? { animation: `retro-bar ${DURACAO}ms linear forwards`, animationPlayState: toca ? "running" : "paused" }
@@ -99,7 +116,7 @@ export function Story({ slides, inicio = 0 }: { slides: Slide[]; inicio?: number
             type="button"
             onClick={() => setPausado((p) => !p)}
             aria-label={pausado ? T.player.play : T.player.pause}
-            className="grid h-8 w-8 place-items-center text-paper/85 hover:text-paper"
+            className="grid h-8 w-8 place-items-center opacity-85 hover:opacity-100"
           >
             {pausado ? <Play aria-hidden className="h-4 w-4" /> : <Pause aria-hidden className="h-4 w-4" />}
           </button>
@@ -112,11 +129,12 @@ export function Story({ slides, inicio = 0 }: { slides: Slide[]; inicio?: number
           key={s.id}
           aria-hidden={i !== atual}
           inert={i !== atual}
+          data-ativa={i === atual}
           aria-label={T.player.step.replace("{n}", String(i + 1)).replace("{total}", String(total))}
           className={cn(
             // Taps go through to back and forward underneath; a slide's own buttons take them (`pointer-events-auto`). The
-            // content sits in the middle; a slide's `mt-auto` (its fan, its buttons) takes the room below instead.
-            "pointer-events-none absolute inset-0 z-10 flex flex-col justify-center px-6 pt-14 pb-8 transition-[opacity,translate] duration-500 ease-(--ease) sm:px-8",
+            // slide lays its own pieces out down the card (`Tela` in retrospectiva.tsx spreads them over its height).
+            "pointer-events-none absolute inset-0 z-10 flex flex-col px-6 pt-12 pb-7 transition-[opacity,translate] duration-500 ease-(--ease) sm:px-8",
             i === atual ? "translate-x-0 opacity-100" : i < atual ? "-translate-x-6 opacity-0" : "translate-x-6 opacity-0",
           )}
         >
