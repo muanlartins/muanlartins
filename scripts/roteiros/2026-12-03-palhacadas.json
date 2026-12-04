@@ -13,6 +13,13 @@
    "seco": true
   },
   {
+   "de": 5628.0,
+   "ate": 5635.6,
+   "camera": "jogo",
+   "seco": true,
+   "som": "jogo"
+  },
+  {
    "de": 5636.4,
    "ate": 5653.8,
    "camera": "jogo",
@@ -133,6 +140,13 @@
    "em": 10468.7,
    "flash": "branco",
    "forca": 0.6,
+   "onde": "tudo"
+  },
+  {
+   "em": 5634.9,
+   "flash": "branco",
+   "forca": 0.8,
+   "tremor": 14,
    "onde": "tudo"
   }
  ],
@@ -1043,5 +1057,17 @@
    10496.86,
    "violenta."
   ]
+ ],
+ "zoom": [
+  {
+   "de": 5628.0,
+   "ate": 5634.9,
+   "onde": "camera",
+   "z": 1.35,
+   "centro": [
+    540,
+    400
+   ]
+  }
  ]
 }

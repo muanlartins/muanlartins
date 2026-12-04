@@ -6,9 +6,11 @@ own track, the cats' camera never doubled).
   nariz e tudo" over his touch again, slowed, REPLAY · CÂMERA LENTA; "que orgulhoso, obrigado, mãe" the ball held in
   the net under a gold spotlight, GOL DO ANO and applause; "o único problema" a record's scratch, the picture goes
   grey on the opponent's MARCOU, the stamp GOL CONTRA and a sad trombone.
-- **Piscando o farol** (5636.4-5653.7, 5658.1-5664.4): the replay of his goal held on his parked car, its headlights
-  flashing on each "farol", BI-BI! and a horn on "buzinando", the indicator blinking with its tick, and a driver's
-  checklist ticking each thing he did (farol, buzina, seta, vidro, braço); "zero por cento de trabalho" its stamp.
+- **Piscando o farol** (5628-5635.6, 5636.4-5653.7, 5658.1-5664.4): first the play itself, the game's sound alone
+  (Luan, 12-04: "o meu olhar concentrado esperando o passe"; a checklist was "manjado"): his face pushed in with
+  tunnel vision and a heartbeat, his parked car followed close, ESPERANDO O PASSE…, the pass, GOL! at the net; then
+  the replay of his goal held on his parked car, its headlights flashing on each "farol", BI-BI! and a horn on
+  "buzinando", the indicator blinking with its tick; "zero por cento de trabalho" its stamp.
 - **O peixinho** (10443.5-10497.3, the camera alone, framed): "pegou" GATA VOADORA with a boing, "carniça sangrenta"
   the picture goes red with a dun dun duuun, "muito violenta" its stamp.
 """
@@ -30,7 +32,7 @@ def _load(name, file):
 C = _load("comum_1203", "2026-12-03-comum.py")
 P, S = C.P, C.S
 
-GOL, FAROL, ZERO, GATAS1, GATAS2, GATAS3 = range(6)
+GOL, JOGADA, FAROL, ZERO, GATAS1, GATAS2, GATAS3 = range(7)
 OURO = (255, 201, 60)
 VERMELHO = (214, 32, 40)
 
@@ -44,8 +46,13 @@ GOLACO, ORGULHO, PROBLEMA, CONTRA, ENTAO = 10079.57, 10095.22, 10099.55, 10102.3
 FAROL_A, FAROL_HOLD = 5636.4, 5366.5
 FAROL_CROP = (900, 700, 760)  # Jogo.mp4's x 520-1280, y 320-1080
 FAROIS = [(5639.51, (398, 654)), (5641.46, (338, 678)), (5643.28, (338, 678))]  # "farol": where its front is
-BUZINA, SETA, VIDRO, BRACO = 5643.66, 5646.97, 5649.74, 5651.89
-LISTA = [("FAROL", 5639.51), ("BUZINA", BUZINA), ("SETA", SETA), ("VIDRO", VIDRO), ("BRAÇO", BRACO)]
+BUZINA, SETA = 5643.66, 5646.97
+# the play itself (Luan, 12-04: "a jogada que era o mais importante… o meu olhar concentrado esperando o passe"):
+# parked from Jogo.mp4 5354, the pass at 5358.5, his shot at 5359.1, the net at 5359.8 (live = Jogo.mp4 + 274.914)
+# the wait a little faster, the pass and the shot slowed (his face waits still above, so nothing shows the drift):
+# Jogo.mp4 5353.09 at the stretch's start, the pass (5358.3) 4.3 s in, the net (5359.9) 6.9 s in, then real time
+JOGADA_DE, PASSE, CHUTE, REDE = 5628.0, 5632.3, 5633.6, 5634.9
+JOGADA_MAPA = [(0.0, 5353.09), (4.3, 5358.3), (6.9, 5359.9), (7.6, 5360.6)]
 TRABALHO = 5662.69
 
 PEGOU, CARNICA, CARNICA_FIM, VIOLENTA, PEGOU2 = 10468.70, 10480.29, 10482.2, 10495.87, 10492.29
@@ -78,7 +85,17 @@ def setup(ctx):
     S["farol"] = (fa, fb, C.Reader(C.game_clip("farol", [(0.0, 5361.5), (hold, FAROL_HOLD), (n / fps, FAROL_HOLD)],
                                                n, FAROL_CROP)), fa + hold)
     S["farois"] = [(C.T(t, FAROL), p) for t, p in FAROIS]
-    S["lista"] = [(nome, C.T(t, FAROL)) for nome, t in LISTA]
+    # the play: his car followed close while he waits, his face pushed in (the roteiro's "zoom"), the stand's heart
+    ja = C.T(JOGADA_DE, JOGADA)
+    jb = ctx.clock.starts[JOGADA + 1]
+    n = int(round((jb - ja) * fps))
+    S["jogada"] = (ja, jb, C.Reader(C.game_clip("jogada", JOGADA_MAPA, n, 860,
+                                                track="vermelho", offset=(40, -170))))
+    S["esperando"] = P.label_plate("ESPERANDO O PASSE…", size=64)
+    yy, xx = np.mgrid[0:ctx.CAM_H, 0:ctx.W].astype(np.float32)
+    r = np.sqrt(((xx - 540) / 420) ** 2 + ((yy - 400) / 380) ** 2)
+    S["tunel"] = np.clip(r - 0.55, 0, 1)[..., None] ** 0.8
+    S["gol_farol"] = P.stamp_sprite(["GOL!"], color=(255, 200, 30), size=150, angle=-6)
     S["bibi"] = P.stamp_sprite(["BI-BI!"], color=(255, 200, 30), size=120, angle=10)
     S["zero"] = P.stamp_sprite(["0% DE", "TRABALHO"], size=120, angle=-7)
     # the cats
@@ -86,6 +103,7 @@ def setup(ctx):
     S["violenta"] = P.stamp_sprite(["MUITO", "VIOLENTA"], size=120, angle=7)
     S["t"] = {"golaco": C.T(GOLACO, GOL), "orgulho": C.T(ORGULHO, GOL), "problema": C.T(PROBLEMA, GOL),
               "contra": C.T(CONTRA, GOL), "entao": C.T(ENTAO, GOL), "buzina": C.T(BUZINA, FAROL),
+              "passe": C.T(PASSE, JOGADA), "chute": C.T(CHUTE, JOGADA), "rede": C.T(REDE, JOGADA), "jogada0": C.T(JOGADA_DE, JOGADA),
               "seta": C.T(SETA, FAROL), "trabalho": C.T(TRABALHO, ZERO), "pegou": C.T(PEGOU, GATAS2),
               "carnica": C.T(CARNICA, GATAS2), "carnica_fim": C.T(CARNICA_FIM, GATAS2),
               "pegou2": C.T(PEGOU2, GATAS3), "violenta": C.T(VIOLENTA, GATAS3)}
@@ -125,6 +143,14 @@ def antes(f, o, ctx):
         x = o - t["problema"]
         z = 1.0 + 0.08 * P.ease_out(min(1.0, x / 0.25))
         game[:] = P.warp(S["cinza"], z, 540, 420)
+    # the play: tunnel vision on his face while he waits, released at the net
+    ja, jb, reader = S["jogada"]
+    if ja <= o < jb:
+        game[:] = reader.frame(int(round((o - ja) * ctx.FPS)))
+        k = min(1.0, (o - ja) / (t["rede"] - ja)) if o < t["rede"] else max(0.0, 1 - (o - t["rede"]) / 0.12)
+        if k > 0:
+            cam = f[:ctx.CAM_H]
+            cam[:] = (cam.astype(np.float32) * (1 - 0.72 * k * S["tunel"]) ).clip(0, 255).astype(np.uint8)
     # the lights
     fa, fb, reader, held = S["farol"]
     if fa <= o < fb:
@@ -192,31 +218,6 @@ def _indicator(sq, o, t0):
     cv2.polylines(sq, [pts], True, (40, 20, 0), 5, cv2.LINE_AA)
 
 
-def _checklist(f, o, ctx):
-    """The driver's checklist on the game's top right, each thing ticked as he says it."""
-    first = S["lista"][0][1]
-    fa, fb, _r, _h = S["farol"]
-    if not first <= o < fb:
-        return
-    fnt, small = ctx.grotesk(52), ctx.grotesk(34)
-    w, row = 430, 74
-    im, d = P.pil_rgba(w, 96 + row * len(S["lista"]) + 24)
-    ctx.plate(d, 0, 0, w, im.height, ctx.cores["noite"] + (232,))
-    d.text((32, 30), "AUTOESCOLA", font=small, fill=ctx.cores["klein_claro"] + (255,))
-    for i, (nome, at) in enumerate(S["lista"]):
-        y = 96 + i * row
-        done = o >= at
-        d.rounded_rectangle((32, y + 6, 80, y + 54), 8, outline=ctx.cores["branco"] + (255,), width=4)
-        if done:
-            k = min(1.0, (o - at) / 0.12)
-            pts = [(40, y + 30), (54, y + 46), (78, y + 8)]
-            d.line(pts[:2] if k < 0.5 else pts, fill=(80, 230, 120, 255), width=9, joint="curve")
-        d.text((104, y + 30), nome, font=fnt, fill=(ctx.cores["branco"] if done else (150, 160, 190)) + (255,),
-               anchor="lm")
-    alpha = min(1.0, (o - first) / 0.2)
-    P.blit(f, np.array(P.shadowed(im)), ctx.W - w / 2 - 30, ctx.CAM_H + 60 + im.height / 2, 1.0, alpha)
-
-
 def depois(f, o, ctx):
     t = S["t"]
     sq0 = ctx.CAM_H
@@ -227,7 +228,12 @@ def depois(f, o, ctx):
                min(1.0, x / 0.12))
     if t["contra"] <= o < ctx.clock.starts[GOL + 1]:
         P.stamp_in(f, S["gol_contra"], ctx.W / 2, sq0 + 560, o, t["contra"])
-    _checklist(f, o, ctx)
+    if t["jogada0"] + 0.3 <= o < t["passe"] + 0.3:
+        x = o - t["jogada0"] - 0.3
+        a = min(1.0, x / 0.2) * (1 - max(0.0, (o - t["passe"]) / 0.3))
+        P.blit(f, S["esperando"], ctx.W / 2, sq0 + 110, 0.92 + 0.08 * P.back(x / 0.25), a)
+    if t["rede"] <= o < t["rede"] + 1.2:
+        P.stamp_in(f, S["gol_farol"], ctx.W / 2, sq0 + 330, o, t["rede"])
     if t["buzina"] <= o < t["buzina"] + 1.4:
         P.stamp_in(f, S["bibi"], 330, sq0 + 420, o, t["buzina"])
     if t["trabalho"] <= o < ctx.clock.starts[ZERO + 1]:
@@ -254,9 +260,27 @@ def sons(ctx):
            (t["carnica"], _dun(), -6), (t["pegou2"], P.boing(), -11), (t["violenta"], P.pops(4), -14)]
     for at, _p in S["farois"]:
         out.append((at, _click(), -12))
-    for _nome, at in S["lista"]:
-        out.append((at + 0.05, P.ding(1318.5, 0.6), -16))
+    out += [(t["jogada0"], _heart(t["rede"] - t["jogada0"]), -8), (t["passe"] - 0.2, P.whoosh(0.6), -12),
+            (t["rede"] - 0.04, P.crowd(2.2), -7), (t["rede"], P.pops(6), -12)]
     return out
+
+
+def _heart(d):
+    """A heartbeat (lub-dub) getting faster and louder until the ball comes, cut at the net."""
+    out = np.zeros(int(d * C.SR), np.float32)
+    t = np.arange(int(0.25 * C.SR)) / C.SR
+
+    def beat(f0, g):
+        return g * np.sin(2 * np.pi * np.cumsum(f0 * (1 + 0.6 * np.exp(-t / 0.03))) / C.SR) * C.env(t, 0.004, 0.06)
+
+    at, gap = 0.1, 0.95
+    while at < d - 0.15:
+        g = 0.5 + 0.5 * at / d
+        P.place_in(out, beat(55, g).astype(np.float32), at)
+        P.place_in(out, beat(48, 0.7 * g).astype(np.float32), at + 0.22)
+        at += gap
+        gap = max(0.42, gap * 0.9)
+    return P.peak1(np.tanh(2.0 * out))
 
 
 def _click():

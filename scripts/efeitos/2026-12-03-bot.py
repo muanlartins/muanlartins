@@ -1,6 +1,6 @@
-"""Bot na partida da torcida (2026-12-03): Luísa's car carried the ball in the air with tiny adjustments of its nose,
+"""Bot na partida da torcida (2026-12-03): Luiza's car carried the ball in the air with tiny adjustments of its nose,
 the viewers' match put her on trial, and she owned up (Luan, 12-04: "só mostrar a jogada do bot, a reação ao bot",
-his own track, "e depois mostrar a conversa com a Luísa"; nobody's name blurred, the Discord left out by the
+his own track, "e depois mostrar a conversa com a Luiza"; nobody's name blurred, the Discord left out by the
 roteiro's "som": "eu").
 
 - The play (2060.2-2073.7) as it went, then "olha isso… microajustes no nariz" over the replay itself, slowed to half
