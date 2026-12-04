@@ -2883,7 +2883,8 @@
         pluginOf(mode)?.atualizar?.(now, dt)
         updateCars(now, dt)
         // (A filter's `gorro` can also name the hat's look: the Elfo's is "elfo"; otherwise Santa's. `false` keeps it
-        // off whatever the dock says: the Grinch, whose picture takes the whole box, isn't where his head is.)
+        // off whatever the dock says: the Grinch, whose picture takes the whole box, isn't where his head is; the
+        // Mímico's beret is on it.)
         const gorroDoFiltro = pluginOf(mode)?.gorro
         gorro.want = gorroDoFiltro === false ? false : gorroDoca || !!gorroDoFiltro
         gorro.estilo(typeof gorroDoFiltro === "string" ? gorroDoFiltro : "natal")
