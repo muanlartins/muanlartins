@@ -23,7 +23,8 @@ Live.mp4, measured by picture):
      "momento": {"de": s, "ate": s},
      "capa": s,                                              # the poster's frame, from the painting
      "cobrir": [[x, y, w, h, de?, ate?], ...],               # always blurred (the chat, a feed), in the game's pixels
-     "trilhas": [[[t, x, y, w, h], ...], ...]}               # a tag the finder misses, keyframed by hand
+     "trilhas": [[[t, x, y, w, h], ...], ...],               # a tag the finder misses, keyframed by hand
+     "mostrar": ["EXPONJABR"]}                               # this work's author's in-game name, that may show
 
 **Never other players' names** (AGENTS.md): every piece of text in the game's picture is read with RapidOCR (as
 `rocket_league.py` reads the scoreboard), 12 times a second, and blurred unless it's the HUD's own words or a name
@@ -341,6 +342,11 @@ def encode(pics, out, *, W, H, dur, crop=None, long_side=None, size=None, sound=
 def main():
     path = Path(sys.argv[1])
     roteiro = json.loads(path.read_text())
+    # A viewer's work (a viewers' match): its author's name shows, on the plaque as in the game; everyone else's not.
+    for name in roteiro.get("mostrar", []):
+        MAY_SHOW.append(name.upper())
+        ALLOWED.append(name.upper())
+    ALLOWED.sort(key=len, reverse=True)
     fonte = Path(roteiro["fonte"])
     game = roteiro.get("jogo") or [0, 0, *ffprobe_size(fonte)]
     som = roteiro.get("som", {"arquivo": roteiro["fonte"], "atraso": 0})

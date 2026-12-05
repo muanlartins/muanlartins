@@ -113,13 +113,21 @@ export function titulos(ds: Disputa[]): Titulo[] {
   })
 }
 
-/** Who played a game on each side: its players' logins when the game gave them, else the teams as kept. */
+/**
+ * Who played a game on each side. With every player's login known (from the game), them; otherwise the team as kept,
+ * plus whoever the game named. Luan is the one the dock always knows, so a game with players but not him on a side he
+ * was drawn to (a substitute played for him) leaves him out.
+ */
 function ladosDoJogo(d: Disputa, p: Partida, j: Jogo): { a: string[]; b: string[] } {
-  const doTime = (t: number | null) => (t === null ? [] : d.times[t].logins)
-  const deJogo = (l: "a" | "b") => (j.jogadores ?? []).filter((x) => x.lado === l && x.login).map((x) => x.login as string)
-  const a = deJogo("a")
-  const b = deJogo("b")
-  return { a: a.length ? a : doTime(p.a), b: b.length ? b : doTime(p.b) }
+  const jogadores = j.jogadores ?? []
+  const lado = (l: "a" | "b", t: number | null) => {
+    const deles = jogadores.filter((x) => x.lado === l)
+    const conhecidos = deles.flatMap((x) => (x.login ? [x.login] : []))
+    if (deles.length && conhecidos.length === deles.length) return conhecidos
+    const time = (t === null ? [] : d.times[t].logins).filter((x) => x !== CHANNEL || !jogadores.length || conhecidos.includes(x))
+    return [...new Set([...time, ...conhecidos])]
+  }
+  return { a: lado("a", p.a), b: lado("b", p.b) }
 }
 
 export interface Confronto {

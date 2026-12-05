@@ -1,0 +1,42 @@
+{
+ "id": "esponja-se-consagra-campeao",
+ "live": "2026-12-04",
+ "origem": "Jogo.mp4 from 13080 s and Live.mp4 from 13351 s (Live.mp4 = Jogo.mp4 + 271.0 s by picture), re-encoded copies made on 2026-12-05; game 5 of the MD5 Time duoiinggoo x Time phantonzxy, overtime, 16:44:10",
+ "fonte": "/home/muanl/.cache/muanlartins/museu/2026-12-04-jogo-13080.mp4",
+ "som": {
+  "arquivo": "/home/muanl/.cache/muanlartins/museu/2026-12-04-live-13351.mp4",
+  "atraso": 0
+ },
+ "quadro": {
+  "de": 53.0,
+  "ate": 60.4,
+  "recorte": [
+   0,
+   0,
+   1920,
+   960
+  ]
+ },
+ "momento": {
+  "de": 47.0,
+  "ate": 81.0
+ },
+ "capa": 59.0,
+ "cobrir": [
+  [
+   0,
+   720,
+   380,
+   290
+  ],
+  [
+   250,
+   995,
+   1440,
+   85
+  ]
+ ],
+ "mostrar": [
+  "EXPONJABR"
+ ]
+}

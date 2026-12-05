@@ -39,6 +39,20 @@ export interface Obra {
 
 export const OBRAS: Obra[] = [
   {
+    id: "esponja-se-consagra-campeao",
+    title: "O Esponja se consagra campeão",
+    artist: "ExponjaBR",
+    autores: ["exp0nja"],
+    disputa: "2026-12-04T19:01:53.016Z#2518863511#0",
+    technique: "Gol na prorrogação que fechou a MD5 em 3–2",
+    live: "2026-12-04",
+    // Live.mp4's second; check against the VOD when the live's page is made (the 11-26 VOD ran 6 s behind its Live.mp4).
+    at: 13398,
+    width: 1920,
+    height: 960,
+    quote: "A bola sobra no meio e o Esponja se consagra campeão! Vamos! Que recebimento, que leitura de bounce.",
+  },
+  {
     id: "this-is-rocket",
     title: "This is Rocket",
     artist: "Mukkal13",

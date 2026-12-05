@@ -259,7 +259,12 @@ function Series({
   );
   return (
     <div className="flex min-h-0 flex-col overflow-y-auto">
-      {obra && <Moment obra={obra} />}
+      {/* its own size: the dialog scrolls the whole series, the work doesn't shrink to fit */}
+      {obra && (
+        <div className="shrink-0">
+          <Moment obra={obra} />
+        </div>
+      )}
       <div className="space-y-8 px-5 py-5">
         {partidas.map((p) => (
           <Match
