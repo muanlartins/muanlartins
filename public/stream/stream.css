@@ -609,12 +609,18 @@ div.touca-marca svg {
   }
 }
 
-/* In Conversa: the match that just ended, in the topic's place under the camera. */
+/* In Conversa: the match that just ended, in the topic's place under the camera. Since the stand came to the bottom
+   (2026-12-04) it's one row, the result then the numbers side by side, as wide as the stand (x 64 to 1856) and over
+   by y 830, above the fans' Santa hats (y ~865); two rows of tiles went down behind them (2026-12-05). */
 .fim-de-partida {
   position: absolute;
   left: 64px;
   top: 712px;
-  width: 700px;
+  width: 1792px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 28px;
+  align-items: center;
   opacity: 0;
   transform: translateY(16px);
   transition:
@@ -629,13 +635,14 @@ div.touca-marca svg {
   margin: 0;
 }
 .fim-de-partida .eyebrow {
+  grid-column: 1 / -1;
+  margin-bottom: 10px;
   font-size: 18px;
 }
 .fim-de-partida .resultado {
   display: flex;
   align-items: center;
   gap: 18px;
-  margin: 10px 0 18px;
   font-size: 48px;
   font-weight: 500;
   letter-spacing: -0.03em;
@@ -668,12 +675,14 @@ div.touca-marca svg {
 }
 .fim-de-partida .tiles {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(8, 1fr);
   gap: 8px;
 }
-/* Valorant's five: K/D/A wide, then ACS and headshots; first kills and damage per round half a row each. */
-.fim-de-partida.valorant .tile:first-child,
-.fim-de-partida.valorant .tile:nth-child(n + 4) {
+/* Valorant's five: K/D/A two wide, then the other four. */
+.fim-de-partida.valorant .tiles {
+  grid-template-columns: repeat(6, 1fr);
+}
+.fim-de-partida.valorant .tile:first-child {
   grid-column: span 2;
 }
 .fim-de-partida .tile {
