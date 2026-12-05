@@ -20,8 +20,8 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   starting/stopping the recording or stream) is Luan's call: ask first, and while he's live only make the change
   he asked for. Never restart or close OBS while he's live.
 - Audio tracks are a bitmask per input (`SetInputAudioTracks` with `{"1": true, …, "6": false}`): 1 Tudo,
-  2 Microfone, 3 Jogo, 4 Discord go to the recording; 5 "Live" is the stream's only. Music (the "Spotify" source)
-  is on 5 alone.
+  2 Microfone, 3 Jogo, 4 Discord go to the recording; 5 "Live" is the stream's only (the "Spotify" source played
+  music there until 2026-12-04, when Luan retired it: `RETIRED_SOURCES`).
 - The main recording and "Gravar jogo" are **AV1** since 2026-11-27 (profile's `RecEncoder=obs_nvenc_av1_tex`,
   `"profile": "main"` in `recordEncoder.json`; the filter's `"encoder": "nvenc_av1"`, `SOURCE_RECORD_AV1` in `obs.py`):
   a 3h live wrote ~200 GB in H.264 and the Kingston NV2 (C:) slowed to ~20 MB/s as it filled, freezing the game in the
@@ -60,6 +60,16 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   points (so it opens with his mouth), and the consultório behind him (`consultorio.jpg`, drawn from code); the dock's
   "Óculos", "Barba" and "Consultório" turn each off. `?oculos=` and `?barba=` fit them. Both the therapist's and the
   narrator's backgrounds take the Klein wall's blue out of the body mask's edge (it showed as a halo round him).
+  The consultório plays its own music (`consultorio-musica.js`: bossa, the clock, the pen; a harp for a new patient)
+  through OBS; its source's "Abaixa na voz" (a compressor keyed by the Microfone) ducks it ~8 dB while he talks.
+  The chat isn't on screen there (2026-12-04), only the balloons of those in the room. The "Consultório" dock
+  (`consultorio-painel.html`) shows the divan and the three seats: he puts anyone there by Twitch login, pins or lets
+  go of whoever is there, or takes them out; the automatic rules fill the rest. Dock and scene talk through the
+  site's storage (`consultorio:manual`, `consultorio:sala`), no password.
+- **Scenes that bring their filter** (2026-12-04, the Filtros dock's `CENAS`): going to "Terapia" puts the Terapeuta
+  on, to "Campeonato" the Narrador (with Luan's switches, so the narrator's mic too if "Voz de microfone" is on);
+  leaving for another scene puts back what was on before, unless he picked another filter meanwhile. The dock hears
+  it through obs-websocket's Scenes events, so it must be open and connected.
 - Camera filters (`public/stream/filtros.html`): switched from the "Filtros" dock
   (`filtros-painel.html`, served from localhost:8126 too; `obs.py --apply` adds it with OBS closed), never by
   gestures (Luan, 2026-11-10). The dock (2026-11-12) has a dropdown with every filter by game (from the filters' folders, `filtros/index.js`, since

@@ -137,11 +137,21 @@ export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
   const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
   const etapa = (r) => ["Final", "Semifinal", "Quartas"][rodadas - 1 - r] ?? `Rodada ${r + 1}`
   const jogos = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
-  if (!partida && jogos.length) {
-    linhas.push("", "**Partidas**")
+  // The score (2026-12-04): a game's goals, or a series' games won, the winner's first once there's one.
+  const placar = (p) => {
+    const g = p.jogos ?? []
+    if (!g.length) return ""
+    const serie = (p.melhorDe ?? 1) > 1
+    const [x, y] = serie ? g.reduce((v, j) => (j.a > j.b ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]), [0, 0]) : [g.at(-1).a, g.at(-1).b]
+    const [m, n] = p.vencedor === p.b ? [y, x] : [x, y]
+    return ` ${p.vencedor === null ? "·" : "por"} ${m}–${n}${serie ? ` (MD${p.melhorDe})` : ""}`
+  }
+  if (jogos.length && (!partida || jogos[0].jogos?.length)) {
+    linhas.push("", partida ? "**Placar**" : "**Partidas**")
     for (const p of jogos) {
       const perdeu = p.vencedor === p.a ? p.b : p.a
-      linhas.push(`${etapa(p.rodada)}: ${p.vencedor === null ? `${time(p.a)} × ${time(p.b)}` : `${time(p.vencedor)} ✅ venceu ${simples(s.times[perdeu].nome)}`}`)
+      const linha = p.vencedor === null ? `${time(p.a)} × ${time(p.b)}` : `${time(p.vencedor)} ✅ venceu ${simples(s.times[perdeu].nome)}`
+      linhas.push(`${partida ? "" : `${etapa(p.rodada)}: `}${linha}${placar(p)}`)
     }
   }
   if (s.campeao !== null && s.campeao !== undefined) linhas.push("", `🏆 ${time(s.campeao)} ${partida ? "venceu!" : "é campeão!"}`)

@@ -171,6 +171,8 @@ camera = source("dshow_input", "Câmera", {"video_device_id": CAMERA, "last_vide
 # The keyboard and the mouse (?teclas=1, from scripts/teclas.ps1; ErikMD's idea, 2026-11-20) are over the camera;
 # ?jogo= picks the game's keys and its plate.
 game_chat_overlay = browser("Overlay · Jogo + chat", "palco.html?teclas=1")
+# Conversa: the camera, the Pix call and the minigames beside it, the topic, and the stand along the bottom (2026-12-04,
+# in the chat's place; torcida.html as a copy inside the page, ?cena=conversa: no key, no sound).
 chat_overlay = browser("Overlay · Conversa", "conversa.html")
 valorant_chat_overlay = browser("Overlay · Valorant + chat", "palco.html?jogo=valorant&teclas=1")
 various_chat_overlay = browser("Overlay · Diversos + chat", "palco.html?jogo=diversos&teclas=1")
@@ -249,10 +251,8 @@ PIX_IN_CALM = {"pos": (410, 740), "crop": PIX_BAND}
 apps = [source("wasapi_process_output_capture", name, {"window": window, "priority": 2}, mixers=mixers)
         for name, window, mixers in (("Discord", "Discord:Chrome_WidgetWin_1:Discord.exe", EVERYWHERE | TRACK_DISCORD),
                                      ("Navegador", "Brave:Chrome_WidgetWin_1:brave.exe", EVERYWHERE))]
-# Music (StreamBeats, cleared for Twitch and YouTube) goes to the stream only, never to the recording that becomes the
-# YouTube VOD. Spotify's window is titled after the song, so it's matched by executable.
-apps.append(source("wasapi_process_output_capture", "Spotify", {"window": "Spotify:Chrome_WidgetWin_1:Spotify.exe",
-                                                                "priority": 2}, mixers=TRACK_LIVE))
+# Until 2026-12-04 a "Spotify" capture played StreamBeats to the stream only (track 5); Luan retired it (RETIRED_SOURCES):
+# the scenes that have music make it themselves (Respiração, Terapia), so it can go into the VOD.
 # The narrator's mic (2026-12-01, Luan: "um filtro no áudio pra ficar estourado igual microfone de narrador", only to
 # play with the mic: no AI, no delay): OBS's own filters, off until the Filtros dock's narrator filter turns them on
 # with its "Voz de microfone" (filtros-painel.html, NARRADOR_VOZ, by these names). A stadium booth's mic: the lows
@@ -285,9 +285,9 @@ RETIRED = {("Lance ruim", "OBSBasic.SelectScene", "OBS_KEY_F2"), ("Jogo + chat",
 RETIRED_ITEMS = {("Fim", "Tela · Fim"), ("RL + chat", "Duelo"), ("Valorant + chat", "Duelo"), ("Diversos + chat", "Duelo"),
                  ("Conversa", "Corrida")}
 # Whole scenes, sources and transitions taken out: the VAR (2026-11-24, retired by Luan) with its booth, var.html, F8's
-# trigger and its stinger.
+# trigger and its stinger; the Spotify capture (2026-12-04, Luan: "pode desligar o Spotify de uma forma geral").
 RETIRED_SCENES = {"VAR"}
-RETIRED_SOURCES = {"Efeito · VAR", "Gatilho · VAR", "VAR · replay"}
+RETIRED_SOURCES = {"Efeito · VAR", "Gatilho · VAR", "VAR · replay", "Spotify"}
 RETIRED_TRANSITIONS = {"VAR"}
 # Settings `--apply` makes sure of on filters the collection already has (it only adds otherwise): no replay buffer on
 # each capture's "Gravar jogo" (the VAR's, until 2026-11-24), and the light encoder on every Source Record filter. Never
@@ -362,6 +362,15 @@ pix_in_championship = (pix, {"pos": (410, 170), "crop": PIX_BAND})
 # 960×540, where the camera filters' Terapeuta (Freud) makes him the doctor. Alerts and the Pix band on the camera
 # as in Conversa, shrunk to its width.
 therapy = browser("Tela · Terapia", "consultorio.html")
+# Its music (2026-12-04, Luan: "colocar musiquinha no escritório de terapia"): a waiting room's bossa with the clock, the
+# record's crackle and the doctor's pen (consultorio-musica.js), made by the page, so through OBS like Respiração's, to
+# the stream, the recording and Luan's headphones. It ducks under his voice: a compressor keyed by the Microfone
+# ("Abaixa na voz"), about 8 dB down while he talks, back up in about a second.
+DUCK = source("compressor_filter", "Abaixa na voz", {"ratio": 4.0, "threshold": -36.0, "attack_time": 20,
+                                                      "release_time": 900, "output_gain": 0.0,
+                                                      "sidechain_source": "Microfone"})
+therapy["settings"]["reroute_audio"] = True
+therapy.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[DUCK])
 in_therapy = {"pos": (48, 64), "bounds": (960, 540)}
 alerts_in_therapy = [(alerts, {"pos": (48, 70), "bounds": (960, 175)})] if alerts else []
 pix_in_therapy = (pix, {"pos": (48, 330), "crop": PIX_BAND, "bounds": (960, 271)})
@@ -499,6 +508,8 @@ DOCKS = [
     ("Filtros", "http://localhost:8126/stream/filtros-painel.html"),
     ("Anúncios", f"{SITE}/anuncios.html"),
     ("Pareamento", f"{SITE}/pareamento.html"),
+    # Who sits where in Terapia's consultório (2026-12-04): the divan and the couch's seats, by Twitch login.
+    ("Consultório", f"{SITE}/consultorio-painel.html"),
 ]
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}
@@ -509,10 +520,12 @@ RETIRED_DOCKS = ["Ads"]
 # Fields of sources OBS already has that `--apply` brings up to date (the rest stays as Luan left it): the camera
 # filters' sound through OBS (2026-11-12) and their size (2026-11-13).
 # Filters `--apply` adds to sources OBS already has (by name, in the place they have here: before the next filter of
-# ours that's there), as they are here, off when they're off: the narrator's mic (2026-12-01).
-NEW_FILTERS = {("Microfone", f["name"]) for f in NARRATOR_VOICE}
+# ours that's there), as they are here, off when they're off: the narrator's mic (2026-12-01), the consultório's
+# music ducking under the mic (2026-12-04).
+NEW_FILTERS = {("Microfone", f["name"]) for f in NARRATOR_VOICE} | {("Tela · Terapia", DUCK["name"])}
 SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]},
-        "Tela · Respiração": {"settings": ["url"]}}
+        "Tela · Respiração": {"settings": ["url"]},
+        "Tela · Terapia": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]}}
 # Names `--apply` changes in OBS, everywhere they're used (the scene list, its items, its hotkey and transition
 # override go with it): on 2026-12-01 the breathing scene became "Respiração" and its name went to the therapist's
 # scene, which `merge` then adds. Only while the old "Terapia" is still the breathing one (it holds "Tela · Terapia"

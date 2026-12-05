@@ -47,7 +47,10 @@
       boost, whom the camera follows, the goals, the replays) goes to the
       "Campeonato" scene (campeonato.html) as "muanlartins-campeonato", as it
       comes: that scene reads the game through this dock, never on a socket of
-      its own (a second reader on the Stats API closed the game twice).
+      its own (a second reader on the Stats API closed the game twice). Each
+      private match's score, with Luan in it or not, also goes to the
+      Pareamento dock (`pareamento:jogo` in the storage the docks share,
+      2026-12-04), for the viewers' draw's series.
 
       The match's numbers on screen (Luan, 2026-11-20; "Estatísticas da partida
       na live"): Luan's score, goals, assists, saves, shots, touches, aerials
@@ -776,6 +779,7 @@
           }
         } else if (event === "MatchEnded" && match) {
           if (espectador()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
+          paraOSorteio()
           note("end")
           finish(data.WinnerTeamNum)
           fimDaPartida()
@@ -893,6 +897,25 @@
       function espectador() {
         return Boolean(match && match.playlist === 6 && state.me && match.players.length && !match.players.some((p) => playerKey(p) === state.me.key))
       }
+      /**
+       * A private match's score to the Pareamento dock (pareamento.html, 2026-12-04: the viewers' draw takes each
+       * game's score, Luan confirms it), through the storage the docks share: the game's sides' goals (blue, orange),
+       * who played on each and Luan's side when he played. The match's id keeps a game from counting twice.
+       */
+      function paraOSorteio() {
+        if (match.playlist !== 6 || !match.players.length) return
+        const eu = state.me && match.players.find((p) => playerKey(p) === state.me.key)
+        const jogo = {
+          partida: match.guid,
+          placar: [0, 1].map((n) => match.teams.find((t) => t.TeamNum === n)?.Score ?? 0),
+          jogadores: match.players.map((p) => ({ nome: p.Name, time: p.TeamNum })),
+          ladoDoDono: eu ? eu.TeamNum : null,
+          em: Date.now(),
+        }
+        try {
+          localStorage.setItem("pareamento:jogo", JSON.stringify(jogo))
+        } catch {}
+      }
       /** To campeonato.html, as JSON text in `dados` (obs-websocket keeps arrays of numbers only that way). */
       function campeonato(tipo, dados = {}) {
         emit("muanlartins-campeonato", { dados: JSON.stringify({ tipo, partida: match?.guid ?? null, ...dados }) })
@@ -932,10 +955,14 @@
           if (!match.inPlay || !data.Scorer?.Name) return
           match.inPlay = false
           campeonato("gol", { autor: quem(data.Scorer), assistencia: quem(data.Assister), kmh: kmh(data.GoalSpeed) })
+          // The match's best plays for the scene's post-game: every goal, both teams'.
+          lance("gol", { campeonato: match.guid, autor: data.Scorer.Name, lado: data.Scorer.TeamNum, assistencia: data.Assister?.Name || null, kmh: kmh(data.GoalSpeed), partida: null, modo: null })
         } else if (event === "GoalReplayStart") campeonato("replay", { ligado: true })
         else if (event === "GoalReplayEnd") campeonato("replay", { ligado: false })
-        else if (event === "StatfeedEvent") campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
-        else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
+        else if (event === "StatfeedEvent") {
+          campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
+          if (data.EventName === "EpicSave" && data.MainTarget?.Name) lance("defesa", { campeonato: match.guid, epica: true, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, partida: null, modo: null })
+        } else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
       }
 
       // --- The crowd (torcida.html): our goals, theirs and our saves, as they happen -----------------
@@ -959,7 +986,9 @@
       // Our goals and our team's saves: a moment after each (the ball in the net, the save's clear), OBS saves the
       // replay buffer of the game capture's "Gravar jogo" (Source Record's: the game alone, the last seconds, through
       // the encoder already recording it), and the camera filters' server (scripts/lances.py) is told what the play
-      // was, to pair it with the clip by time. Only while the stream is on. One clip at a time: a goal right after a
+      // was, to pair it with the clip by time. Only while the stream is on. Watching the viewers' match (espectador),
+      // every goal and epic save, marked with the match (`campeonato`) and whose it was, for the Campeonato scene's
+      // post-game. One clip at a time: a goal right after a
       // save takes the save's place (its clip has the save too), a save right after anything is in that clip already.
       const LANCES = "http://127.0.0.1:8126/lances"
       const DEPOIS_MS = { gol: 2500, defesa: 2000 }
@@ -970,7 +999,7 @@
         clearTimeout(lancePendente?.timer)
         const sessao = current()
         const n = sessao.matches.findIndex((m) => m.id === match.guid)
-        const marca = { tipo, ...dados, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode }
+        const marca = { tipo, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode, ...dados }
         lancePendente = { tipo, timer: setTimeout(() => salvarLance(marca), DEPOIS_MS[tipo]) }
       }
       async function salvarLance(marca) {
