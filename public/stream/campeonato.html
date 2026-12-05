@@ -20,6 +20,9 @@
       - At the bottom left, Luan's camera with its filters (the Narrador filter: headset, booth, crowd), framed.
       - The moments: the kickoff's face to face, GOOOL! with who scored, the assist and the speed, the replay's tab,
         the feed (saves, demolitions, shots) and the end of the match with the winner and the MVP.
+      - A series (MD3, MD5, MD7): under the scorebug each team's games won as marks by its score and the game in the
+        middle (gold "Decisivo" on the last one); the kickoff shows how it stands, the end "Fim do jogo 2" with it or
+        "Fim da série". A game counts as it ends, before Luan confirms it in the Pareamento dock.
 
       The game comes through the Partidas dock (partidas.html), which hears the Stats API and, while Luan watches a
       private match he isn't in, passes it on as "muanlartins-campeonato" (obs-browser's events): never a socket of
@@ -68,7 +71,8 @@
         top: 20px;
         display: grid;
         grid-template-columns: 340px 88px 200px 88px 340px;
-        height: 88px;
+        grid-template-rows: 88px;
+        grid-auto-rows: 34px;
       }
       .equipe {
         position: relative;
@@ -166,6 +170,83 @@
       .relogio.prorrogacao {
         color: var(--ouro);
       }
+      /* A series (MD3, MD5, MD7): under the scorebug, each team's games won as marks by its score, the game in the middle. */
+      .serie,
+      .serie-meio {
+        display: none;
+        grid-row: 2;
+      }
+      .hud.em-serie .serie,
+      .hud.em-serie .serie-meio {
+        display: flex;
+      }
+      .serie {
+        align-items: center;
+        gap: 7px;
+        padding: 0 16px;
+        background: var(--pane-solid);
+      }
+      .serie.a {
+        grid-column: 1;
+        justify-self: end;
+        flex-direction: row-reverse;
+        clip-path: polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+      }
+      .serie.b {
+        grid-column: 5;
+        justify-self: start;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+      }
+      .pip {
+        display: block;
+        width: 30px;
+        height: 12px;
+        background: rgb(244 245 247 / 0.16);
+        transform: skewX(-24deg);
+        transition: background 0.4s var(--ease);
+      }
+      .pip.ganho {
+        background: var(--cor, var(--paper));
+        box-shadow: 0 0 12px var(--cor, var(--paper));
+      }
+      .pip.novo {
+        animation: pip-novo 1.4s var(--ease);
+      }
+      @keyframes pip-novo {
+        0% {
+          background: var(--paper);
+          transform: skewX(-24deg) scale(1.9);
+        }
+        35% {
+          background: var(--paper);
+        }
+      }
+      .serie.venceu .pip.ganho {
+        background: var(--ouro);
+        box-shadow: 0 0 14px var(--ouro);
+      }
+      .serie-meio {
+        grid-column: 2 / span 3;
+        margin: 0;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: var(--navy);
+        font-size: 17px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .serie-meio .decisivo {
+        display: none;
+        padding: 1px 8px;
+        background: var(--ouro);
+        color: var(--navy);
+        font-weight: 700;
+      }
+      .serie-meio.decisivo .decisivo {
+        display: inline;
+      }
       .rodada {
         position: absolute;
         left: 50%;
@@ -183,6 +264,9 @@
         letter-spacing: 0.06em;
         text-transform: uppercase;
         white-space: nowrap;
+      }
+      .hud.em-serie .rodada {
+        top: 150px;
       }
       .rodada .replay {
         display: none;
@@ -529,6 +613,23 @@
         font-weight: 300;
         color: var(--klein-claro);
       }
+      .frente .meio {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+      }
+      .frente .meio small {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      .frente .meio .x.num {
+        font-weight: 700;
+        color: var(--paper);
+      }
       .frente .jogadores {
         font-size: 20px;
         color: rgb(244 245 247 / 0.75);
@@ -653,6 +754,42 @@
         font-size: 32px;
         font-weight: 600;
       }
+      .fim .placar-serie {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 8px;
+      }
+      .fim .placar-serie[hidden] {
+        display: none;
+      }
+      .fim .placar-serie small {
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      .fim .linha-serie {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-size: 26px;
+        font-weight: 600;
+      }
+      .fim .linha-serie .nome {
+        border-bottom: 4px solid var(--cor);
+      }
+      .fim .linha-serie b {
+        font-size: 34px;
+      }
+      .fim .pips {
+        display: flex;
+        gap: 7px;
+      }
+      .fim .pips.a {
+        flex-direction: row-reverse;
+      }
       .fim .mvp {
         display: flex;
         align-items: center;
@@ -710,6 +847,9 @@
           <div class="relogio num" id="relogio">5:00</div>
           <div class="gols num" id="gols-b" style="--lado: var(--laranja)">0</div>
           <div class="equipe b" id="eq-b"><div class="fas"></div><span class="nome"></span></div>
+          <div class="serie a" id="serie-a"></div>
+          <p class="serie-meio" id="serie-meio"><span id="serie-jogo"></span><span class="decisivo">Decisivo</span></p>
+          <div class="serie b" id="serie-b"></div>
         </div>
         <p class="rodada" id="rodada"><span class="replay">Replay</span><span id="rodada-texto">Partida da torcida</span></p>
         <div class="cartoes a" id="cartoes-a"></div>
@@ -744,10 +884,11 @@
       </section>
       <section class="momento fim" id="fim">
         <p class="eyebrow" id="fim-eyebrow">Partida da torcida</p>
-        <p class="titulo">FIM DE JOGO</p>
+        <p class="titulo" id="fim-titulo">FIM DE JOGO</p>
         <div class="fas" id="fim-fas"></div>
         <p class="vencedor" id="fim-vencedor"></p>
         <p class="resultado num" id="fim-resultado"></p>
+        <div class="placar-serie" id="fim-serie" hidden></div>
         <p class="mvp" id="fim-mvp" hidden></p>
       </section>
     </main>
@@ -832,21 +973,25 @@
 
       let pareamento = null // the Σ API's draw, as GET /pareamento sends it
       /**
-       * The draw's match being played: the one the Pareamento dock says (`agora`: Luan picks it, else the first
-       * undecided), else its first undecided one with both teams, else the last decided.
+       * The draw's match being played: the one this game was noted on (the dock took it already: the series and the
+       * pick may have moved on while its end is on screen), else the one the Pareamento dock says (`agora`: Luan
+       * picks it, else the first undecided), else its first undecided one with both teams, else the last decided.
        */
-      function partidaDoSorteio() {
+      function partidaDoSorteio(guid = partidaAtual) {
         const s = pareamento?.sorteio
         if (!s) return null
         const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
         const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
-        const p = reais.find((x) => x.id === s.agora) ?? reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
+        const noJogo = (x) => guid && x.jogos?.some((j) => j.origem === String(guid))
+        const p = reais.find(noJogo) ?? reais.find((x) => x.id === s.agora) ?? reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
         if (!p) return null
         const total = Math.max(...s.partidas.map((x) => x.rodada)) + 1
         const rodada = s.formato.tipo === "partida" ? "Partida da torcida" : (["Final", "Semifinal", "Quartas de final"][total - 1 - p.rodada] ?? `Rodada ${p.rodada + 1}`)
-        // A series: its length, the game being played and the games each side won (as the draw has them, a first).
-        const vitorias = (p.jogos ?? []).reduce((x, j) => (j.a > j.b ? [x[0] + 1, x[1]] : [x[0], x[1] + 1]), [0, 0])
-        const serie = { md: p.melhorDe ?? 1, jogo: Math.min(p.melhorDe ?? 1, (p.jogos?.length ?? 0) + (p.vencedor === null ? 1 : 0)), vitorias }
+        // A series: its length, the games each side won (as the draw has them, a first), how many were noted and
+        // where this game is among them (-1: not yet).
+        const jogos = p.jogos ?? []
+        const vitorias = jogos.reduce((x, j) => (j.a > j.b ? [x[0] + 1, x[1]] : [x[0], x[1] + 1]), [0, 0])
+        const serie = { md: p.melhorDe ?? 1, vitorias, anotados: jogos.length, este: guid ? jogos.findIndex((j) => j.origem === String(guid)) : -1, decidida: p.vencedor !== null }
         const cor = (id) => pareamento.cores?.find((c) => c.id === id)?.hex ?? "#85a7ff"
         const time = (t) => ({
           nome: s.times[t].nome,
@@ -867,20 +1012,30 @@
       }
       /**
        * The teams as the game has them: lados[0] is blue, lados[1] orange, each { nome, cor, logins, nomes, fans
-       * shown, of: login of each in-game name found }. Without a draw, the game's own sides.
+       * shown, of: login of each in-game name found }; `rodada` the round, `titulo` it with the series' game
+       * ("Semifinal · jogo 2 · MD3"), `serie` the series as the scorebug has it (null for a single game). Without a
+       * draw, the game's own sides.
        */
       function ladosDoJogo(jogadores) {
         const p = partidaDoSorteio()
-        if (!p) return { id: null, rodada: "Partida da torcida", lados: [0, 1].map((n) => ({ nome: NOMES_DOS_LADOS[n], cor: LADOS[n], logins: [], nomes: {}, de: {} })) }
+        if (!p) return { id: null, rodada: "Partida da torcida", titulo: "Partida da torcida", serie: null, lados: [0, 1].map((n) => ({ nome: NOMES_DOS_LADOS[n], cor: LADOS[n], logins: [], nomes: {}, de: {} })) }
         const doLado = (n) => jogadores.filter((j) => j.time === n).map((j) => j.nome)
         let virar = virado(p.times, jogadores)
         const manual = trocaManual()
         if (manual?.id === p.id && manual.trocado) virar = !virar
         const lados = virar ? [p.times[1], p.times[0]] : [p.times[0], p.times[1]]
-        // "Semifinal · jogo 2 · MD3 1–0", the games won as the scorebug has the teams (blue on the left).
-        const { md, jogo, vitorias } = p.serie
-        const v = virar ? [vitorias[1], vitorias[0]] : vitorias
-        const rodada = md > 1 ? `${p.rodada} · jogo ${jogo} · MD${md}${vitorias[0] + vitorias[1] ? ` ${v[0]}–${v[1]}` : ""}` : p.rodada
+        // The series as the scorebug has the teams (blue on the left). A game that just ended counts at once, before
+        // Luan confirms it in the dock (once he does, it's the one noted, and counts once).
+        const { md, vitorias, anotados, este, decidida } = p.serie
+        const v = virar ? [vitorias[1], vitorias[0]] : [...vitorias]
+        let jogo = este >= 0 ? este + 1 : decidida ? anotados : anotados + 1
+        if (este < 0 && !decidida && (fimVencedor === 0 || fimVencedor === 1)) v[fimVencedor]++
+        jogo = Math.max(1, Math.min(md, jogo))
+        const precisa = Math.ceil(md / 2)
+        const ganhou = v[0] >= precisa ? 0 : v[1] >= precisa ? 1 : null
+        // The last game a series can have is only played at one win each from taking it: the deciding game.
+        const serie = md > 1 ? { md, precisa, jogo, v, ganhou, decisivo: jogo === md } : null
+        const titulo = serie ? `${p.rodada} · jogo ${jogo} · MD${md}` : p.rodada
         // Each in-game name to its login, within its own side's team; one login per name.
         for (const [n, time] of lados.entries()) {
           time.de = {}
@@ -890,7 +1045,7 @@
             if (login) (time.de[nome] = login), livres.delete(login)
           }
         }
-        return { id: p.id, rodada, lados }
+        return { id: p.id, rodada: p.rodada, titulo, serie, lados }
       }
 
       // --- Drawing the match --------------------------------------------------------------------------------------
@@ -912,6 +1067,34 @@
           eq.querySelector(".nome").textContent = t.nome
           eq.querySelector(".fas").replaceChildren(...fasDo(t, 48).slice(0, 3))
         }
+      }
+      let serieDe = null // what the series bar was drawn for: a mark won after that pops
+      function desenharSerie(lados) {
+        const s = lados.serie
+        $("hud").classList.toggle("em-serie", !!s)
+        if (!s) return (serieDe = null)
+        const chave = `${lados.id}|${lados.lados.map((t) => t.nome).join("|")}`
+        const novo = serieDe === chave
+        serieDe = chave
+        for (const [n, lado] of ["a", "b"].entries()) {
+          const caixa = $(`serie-${lado}`)
+          caixa.style.setProperty("--cor", lados.lados[n].cor)
+          if (caixa.children.length !== s.precisa) caixa.replaceChildren(...Array.from({ length: s.precisa }, () => el("i", { className: "pip" })))
+          for (const [i, pip] of [...caixa.children].entries()) {
+            const ganho = i < s.v[n]
+            if (ganho && !pip.classList.contains("ganho")) pip.classList.add("ganho", ...(novo ? ["novo"] : []))
+            else if (!ganho) pip.classList.remove("ganho", "novo")
+          }
+          caixa.classList.toggle("venceu", s.ganhou === n)
+        }
+        $("serie-jogo").textContent = `Jogo ${s.jogo} · MD${s.md}`
+        $("serie-meio").classList.toggle("decisivo", s.decisivo)
+      }
+      /** A team's marks of the series, `n` its side. */
+      function pipsDe(s, n, cor) {
+        const caixa = el("span", { className: `pips ${n ? "b" : "a"}` }, ...Array.from({ length: s.precisa }, (_, i) => el("i", { className: i < s.v[n] ? "pip ganho" : "pip" })))
+        caixa.style.setProperty("--cor", cor)
+        return caixa
       }
       const cartoes = new Map() // in-game name → its card
       function cartaoDe(j, lados) {
@@ -940,6 +1123,7 @@
       function desenhar(e) {
         const lados = ladosDoJogo(e.jogadores)
         desenharEquipes(lados)
+        desenharSerie(lados)
         $("rodada-texto").textContent = lados.rodada
         $("hud").classList.toggle("em-replay", e.replay)
         // The clock and the score.
@@ -1003,7 +1187,7 @@
         if (frenteDe === e.partida) return
         frenteDe = e.partida
         const lados = ladosDoJogo(ultimo?.jogadores ?? [])
-        $("frente-eyebrow").textContent = lados.rodada
+        $("frente-eyebrow").textContent = lados.serie?.decisivo ? `${lados.titulo} · decisivo` : lados.titulo
         const lado = (n) => {
           const t = lados.lados[n]
           const nomes = (ultimo?.jogadores ?? []).filter((j) => j.time === n).map((j) => j.nome)
@@ -1017,7 +1201,14 @@
           caixa.querySelector(".nome-time").style.setProperty("--cor", t.cor)
           return caixa
         }
-        $("frente-corpo").replaceChildren(lado(0), el("span", { className: "x", textContent: "×" }), lado(1))
+        // A series: how it stands from its second game on, its length on the first.
+        const s = lados.serie
+        const meio = !s
+          ? el("span", { className: "x", textContent: "×" })
+          : s.jogo > 1
+            ? el("div", { className: "meio" }, el("span", { className: "x num", textContent: `${s.v[0]}–${s.v[1]}` }), el("small", { textContent: `na série · MD${s.md}` }))
+            : el("div", { className: "meio" }, el("span", { className: "x", textContent: "×" }), el("small", { textContent: `MD${s.md}` }))
+        $("frente-corpo").replaceChildren(lado(0), meio, lado(1))
         $("frente").classList.add("on")
         frenteAte = Date.now() + 5000
         setTimeout(() => Date.now() >= frenteAte - 50 && $("frente").classList.remove("on"), 5000)
@@ -1053,18 +1244,35 @@
       }
       let mvp = null
       let fimAte = 0
+      let fimVencedor = null // the game's winner, from its end on (the series counts it at once)
       function fim(e) {
         const lados = ladosDoJogo(ultimo?.jogadores ?? [])
         const n = e.vencedor
         const placar = ultimo?.placar ?? [0, 0]
-        $("fim-eyebrow").textContent = lados.rodada
+        const s = lados.serie
+        $("fim-eyebrow").textContent = lados.titulo
+        // A series: "Fim do jogo 2" and how the series stands, or "Fim da série" on the game that took it.
+        $("fim-titulo").textContent = !s ? "FIM DE JOGO" : s.ganhou !== null ? "FIM DA SÉRIE" : `FIM DO JOGO ${s.jogo}`
+        const linha = $("fim-serie")
+        linha.hidden = !s
+        if (s) {
+          const nome = (k) => {
+            const e = el("span", { className: "nome", textContent: lados.lados[k].nome })
+            e.style.setProperty("--cor", lados.lados[k].cor)
+            return e
+          }
+          linha.replaceChildren(
+            el("small", { textContent: `Série · MD${s.md}` }),
+            el("div", { className: "linha-serie" }, nome(0), pipsDe(s, 0, lados.lados[0].cor), el("b", { className: "num", textContent: `${s.v[0]}–${s.v[1]}` }), pipsDe(s, 1, lados.lados[1].cor), nome(1)),
+          )
+        }
         if (n === 0 || n === 1) {
           const t = lados.lados[n]
           $("fim-fas").replaceChildren(...fasDo(t, 96))
           const nome = el("span", { className: "nome", textContent: t.nome })
           nome.style.setProperty("--cor", t.cor)
-          $("fim-vencedor").replaceChildren(nome, " venceu!")
-          $("fim-resultado").textContent = `${placar[n]}–${placar[1 - n]}`
+          $("fim-vencedor").replaceChildren(nome, s?.ganhou === n ? " venceu a série!" : " venceu!")
+          $("fim-resultado").textContent = `${s ? `Jogo ${s.jogo} · ` : ""}${placar[n]}–${placar[1 - n]}`
         } else {
           $("fim-fas").replaceChildren()
           $("fim-vencedor").replaceChildren()
@@ -1091,7 +1299,6 @@
           .map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`)
         p.replaceChildren(el("b", { textContent: "MVP" }), `${j.nome}${numeros.length ? ` · ${numeros.join(" · ")}` : ""}`)
       }
-      let fimVencedor = null
 
       // The feed: saves, demolitions, shots, the crossbar. A few at a time on the right, each for a few seconds.
       function lance(e) {
@@ -1142,6 +1349,7 @@
           if (e.nome === "MVP" && $("fim").classList.contains("on")) mostrarMvp()
         } else if (e.tipo === "fim") {
           fimVencedor = e.vencedor
+          if (ultimo) desenhar(ultimo)
           setTimeout(() => fim(e), 2500)
         }
       }
@@ -1196,7 +1404,19 @@
               { nome: "Time D", cor: "laranja", logins: [] },
             ],
             partidas: [
-              { id: "0-0", rodada: 0, a: 0, b: 1, vencedor: null, bye: false },
+              // ?md=5&serie=2-1: the first match a series, with the games each team (as drawn) has won.
+              {
+                id: "0-0",
+                rodada: 0,
+                a: 0,
+                b: 1,
+                vencedor: null,
+                bye: false,
+                melhorDe: Number(params.get("md")) || 1,
+                jogos: (params.get("serie") ?? "0-0")
+                  .split("-")
+                  .flatMap((x, k) => Array.from({ length: Number(x) || 0 }, () => (k ? { a: 1, b: 3 } : { a: 2, b: 0 }))),
+              },
               { id: "0-1", rodada: 0, a: 2, b: 3, vencedor: null, bye: false },
               { id: "1-0", rodada: 1, a: null, b: null, vencedor: null, bye: false },
             ],
