@@ -24,9 +24,9 @@ Live.mp4, measured by picture):
      "capa": s,                                              # the poster's frame, from the painting
      "cobrir": [[x, y, w, h, de?, ate?], ...],               # always blurred (the chat, a feed), in the game's pixels
      "trilhas": [[[t, x, y, w, h], ...], ...],               # a tag the finder misses, keyframed by hand
-     "mostrar": ["EXPONJABR"]}                               # this work's author's in-game name, that may show
+     "torcida": true}                                        # a viewers' match: no names blurred (below)
 
-**Never other players' names** (AGENTS.md): every piece of text in the game's picture is read with RapidOCR (as
+**Never other players' names** (AGENTS.md), but in a viewers' match (`torcida`: they're all the chat): every piece of text in the game's picture is read with RapidOCR (as
 `rocket_league.py` reads the scoreboard), 12 times a second, and blurred unless it's the HUD's own words or a name
 that may show (`MAY_SHOW`: Luan's, and a viewer's who agreed, Mukkal13's): the tags over the cars near and far, the
 feeds. Between readings each box follows its tag; and since a car flying past the camera shows its tag for only a
@@ -235,6 +235,13 @@ def clean(path, de, ate, game, roteiro, reader, sheet=None, grab=None):
             grab[i] = g.copy()
         return g
 
+    if roteiro.get("torcida"):
+        # A viewers' match: everyone in it is from the chat, playing on the live with their name on the overlay, so
+        # nothing is blurred but `cobrir` (Luan, 2026-12-05: blurring them "não faz sentido").
+        for i, f in enumerate(frames(path, de, ate, game)):
+            yield finish(i, f, [])
+        return
+
     readings = []  # (frame index, names), the latest few
     pending = []  # frames not yet finished: each waits for LOOK readings after it
     oks = []  # (frame index, the text read that may show), as `readings`
@@ -342,11 +349,6 @@ def encode(pics, out, *, W, H, dur, crop=None, long_side=None, size=None, sound=
 def main():
     path = Path(sys.argv[1])
     roteiro = json.loads(path.read_text())
-    # A viewer's work (a viewers' match): its author's name shows, on the plaque as in the game; everyone else's not.
-    for name in roteiro.get("mostrar", []):
-        MAY_SHOW.append(name.upper())
-        ALLOWED.append(name.upper())
-    ALLOWED.sort(key=len, reverse=True)
     fonte = Path(roteiro["fonte"])
     game = roteiro.get("jogo") or [0, 0, *ffprobe_size(fonte)]
     som = roteiro.get("som", {"arquivo": roteiro["fonte"], "atraso": 0})
