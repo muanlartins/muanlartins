@@ -220,6 +220,8 @@
       // --- What a play was, in a few words ------------------------------------------------------------------
       const hora = (ms) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" }).format(ms).replace(":", "h")
       function nomeDe(l) {
+        // A viewers' match Luan narrated: whose it was.
+        if (l.campeonato) return l.tipo === "gol" ? `Gol de ${l.autor ?? "?"}` : `Defesa épica de ${l.autor ?? "?"}`
         if (l.tipo === "gol") return l.meu ? "Meu gol" : "Gol do time"
         if (l.tipo === "defesa") return `${l.epica ? "Defesa épica" : "Defesa"}${l.meu ? "" : " do time"}`
         return "Lance"
@@ -227,7 +229,8 @@
       function metaDe(l) {
         const partes = []
         if (l.kmh) partes.push(`${l.kmh} km/h`)
-        if (l.partida) partes.push(`Partida ${l.partida}${l.modo ? ` · ${l.modo}` : ""}`)
+        if (l.campeonato) partes.push("Partida da torcida")
+        else if (l.partida) partes.push(`Partida ${l.partida}${l.modo ? ` · ${l.modo}` : ""}`)
         partes.push(hora(l.em))
         return partes.map((p, i) => (i ? `<span class="accent">${p}</span>` : p)).join(`<span class="accent"> · </span>`)
       }
