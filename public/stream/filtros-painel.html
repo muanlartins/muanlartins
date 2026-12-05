@@ -412,6 +412,17 @@
       </details>
     </div>
 
+    <!-- The filters' modules are read here too (their `filtros` entries), and some import "three" at the top (the
+         Torcedor's, 2026-12-05): without filtros.html's import map that import failed, the list never came and the
+         dock never reached OBS. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
     <script type="module">
       // Every filter, in the dropdown's order, grouped by `jogo`, from the filters' own folders (filtros/index.js; a
       // look on its own comes from filtros/visuais.js): filtros.html's id, its picture (`rosto`, an agent's face from
