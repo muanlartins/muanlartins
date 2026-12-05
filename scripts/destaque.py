@@ -66,7 +66,8 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
 - "arquivos": {"live", "jogo", "camera"} (paths under Videos) for a live not filed yet; "filtro": false for a live
   without the camera filters (the top is Câmera.mkv alone); "camera_recorte": [x, y, w, h], the camera's part (in
   1280×720, 1080:840 in shape) that fills the top (default clipe.CAM_CROP; in a framed live's game scene, from
-  2026-11-23, clipe.PALCO_RECORTE, inside the columns its camera box shows).
+  2026-11-23, clipe.PALCO_RECORTE, inside the columns its camera box shows). A stretch's own "camera_recorte" overrides it there
+  (2026-12-04's tecnologia: his head centred in each scene).
 - "trecho": k on an impact, zoom, title, label, sticker or blur ({"trecho": k} at the end of a sound): its seconds
   placed in stretch k (0-based). Without it a time goes to the first stretch holding it, so a teaser that replays a
   later stretch's seconds takes everything there (11-20: the laser sticker meant for the end stayed on the whole short).
@@ -969,7 +970,7 @@ def main():
     pieces = []
     for t, (j, c) in zip(trechos, at):
         args = piece(live, game, camera, t, j, c, box, t.get("filtro", roteiro.get("filtro", True)),
-                     tuple(roteiro.get("camera_recorte", CAM_CROP)))
+                     tuple(t.get("camera_recorte", roteiro.get("camera_recorte", CAM_CROP))))
         # named by its recipe: a changed stretch, sync or filter is a new file, so nothing needs deleting
         out = work / f"{t['camera']}-{t['de']:.2f}-{hashlib.sha1(repr(args).encode()).hexdigest()[:8]}.mp4"
         if not out.exists():  # written aside and renamed, so a failed render never leaves a broken piece

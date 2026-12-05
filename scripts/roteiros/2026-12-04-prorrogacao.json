@@ -3,72 +3,206 @@
  "jogo": "rocket-league",
  "som": "eu",
  "nome": "gol na prorrogação",
- "post": "Prorrogação, nervoso… e um toque que ninguém esperava ⚽🔥 #rocketleague",
+ "post": "Boquinha gamer ligada: um empate no último segundo e um gol de ouro desengonçado ⚽ #rocketleague",
  "trechos": [
   {
-   "de": 2134.3,
-   "ate": 2150.2,
-   "camera": "jogo",
-   "seco": true
+   "de": 8078.0,
+   "ate": 8103.7,
+   "camera": "jogo"
   },
   {
-   "de": 2150.2,
-   "ate": 2157.2,
+   "de": 2134.3,
+   "ate": 2149.95,
    "camera": "jogo",
    "seco": true,
-   "entrada": "flash"
+   "entrada": "whip"
+  },
+  {
+   "de": 2152.9,
+   "ate": 2156.95,
+   "camera": "jogo",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 2150.3,
+   "ate": 2152.85,
+   "camera": "jogo",
+   "seco": true,
+   "entrada": "seco"
   }
  ],
  "destaques": [
+  "favor.",
+  "calma!",
+  "craque!",
+  "empate!",
   "nervoso,",
   "clara.",
   "Nossa!",
   "clara!",
-  "Deus!",
+  "aéreo",
   "toque",
   "ninguém",
-  "esperava!"
+  "esperava!",
+  "Deus!"
  ],
  "titulo": {
   "linhas": [
-   "PRORROGAÇÃO:",
-   "QUEM FIZER, GANHA"
+   "10 SEGUNDOS",
+   "PRA EMPATAR"
   ],
-  "de": 2134.3,
-  "ate": 2138.8
+  "de": 8078.0,
+  "ate": 8080.9,
+  "y": 310,
+  "tamanho": 104
  },
- "capa": 2146.9,
- "extra": "scripts/efeitos/2026-12-04-prorrogacao.py",
  "impactos": [
+  {
+   "em": 8089.95,
+   "flash": "quente",
+   "forca": 0.7,
+   "tremor": 14,
+   "onde": "camera",
+   "trecho": 0
+  },
   {
    "em": 2144.95,
    "flash": "quente",
-   "forca": 1.0,
+   "forca": 0.9,
    "tremor": 18,
-   "onde": "tudo"
-  },
-  {
-   "em": 2146.68,
-   "flash": "branco",
-   "forca": 0.5,
-   "tremor": 10,
-   "soco": {
-    "z": 1.2,
-    "entra": 3,
-    "segura": 0.9,
-    "sai": 10
-   },
-   "onde": "camera"
+   "onde": "camera",
+   "trecho": 1
   },
   {
    "em": 2150.58,
+   "flash": "branco",
    "forca": 0.4,
-   "tremor": 8,
-   "onde": "camera"
+   "tremor": 10,
+   "onde": "camera",
+   "trecho": 3,
+   "soco": {
+    "z": 1.18,
+    "entra": 3,
+    "segura": 0.8,
+    "sai": 10
+   }
   }
  ],
+ "capa": 2155.6,
+ "extra": "scripts/efeitos/2026-12-04-prorrogacao.py",
  "legenda_manual": true,
  "palavras": [
+  [
+   8078.08,
+   8078.24,
+   "Vai,"
+  ],
+  [
+   8078.24,
+   8078.49,
+   "amigo,"
+  ],
+  [
+   8078.49,
+   8078.68,
+   "por"
+  ],
+  [
+   8078.68,
+   8078.95,
+   "favor."
+  ],
+  [
+   8078.95,
+   8079.6,
+   "Não,"
+  ],
+  [
+   8080.81,
+   8081.03,
+   "não."
+  ],
+  [
+   8090.4,
+   8090.75,
+   "Vamos!"
+  ],
+  [
+   8093.98,
+   8094.17,
+   "Meu"
+  ],
+  [
+   8094.17,
+   8094.64,
+   "Deus,"
+  ],
+  [
+   8094.64,
+   8094.75,
+   "que"
+  ],
+  [
+   8094.75,
+   8095.43,
+   "calma!"
+  ],
+  [
+   8095.43,
+   8095.64,
+   "É"
+  ],
+  [
+   8095.64,
+   8096.46,
+   "craque!"
+  ],
+  [
+   8096.46,
+   8096.87,
+   "Vitin"
+  ],
+  [
+   8096.87,
+   8097.7,
+   "Estrela,"
+  ],
+  [
+   8097.84,
+   8097.98,
+   "com"
+  ],
+  [
+   8097.98,
+   8098.99,
+   "determinação!"
+  ],
+  [
+   8100.22,
+   8101.07,
+   "Meu"
+  ],
+  [
+   8101.07,
+   8101.9,
+   "Deus!"
+  ],
+  [
+   8102.35,
+   8102.55,
+   "Conseguiu"
+  ],
+  [
+   8102.55,
+   8102.65,
+   "o"
+  ],
+  [
+   8102.65,
+   8103.5,
+   "empate!"
+  ],
   [
    2134.56,
    2134.71,

@@ -23,7 +23,11 @@ Effects, one per beat:
   image, stars circling his head), a tinnitus ring with rings off his ear, salt falling on him;
 - the title: a trophy rising on the game with glints and a fanfare, then parked in the corner; "é campeão" chanted by
   the stadium (11-20's edge-tts voices) under his three, a CAMPEÃO! plate bouncing on each, gold confetti raining;
-  sugar falling on "açúcar pra dentro", applause, QUE JOGO! at the end.
+  sugar falling on "açúcar pra dentro", applause;
+- the champions' stage (Luan, 12-05: "mais emoção" at the end): from "o time laranja grita" the game gives way to a
+  stage where the winning team's 3D fans (the stand's own, rendered with the torcedor kit) jump on each "é campeão",
+  the cup flying from its corner into the scorer's raised hands, and the losers' fans in front, grey and sad, under
+  a rain cloud, watching them; on "palmas" the champions clap. No QUE JOGO! plate: the caption says it.
 Every sound but the voices is synthesised.
 """
 import importlib.util
@@ -69,6 +73,14 @@ OT, CAMPEAO, CONSAGRA = 13405.5, 13409.95, 13415.07
 GRITA, E_CAMPEAO = 13424.72, [13427.89, 13430.56, 13433.36]
 ACUCAR, ACUCAR_FIM, PALMAS, QUE_JOGO, FIM = 13436.98, 13440.26, 13440.55, 13444.59, 13447.0
 
+# the champions' stage: the stand's 3D fans, rendered once by Shorts/Partes/narracao/fas/render_fas.py (the torcedor
+# kit's fotografo, the looks from the profile API's /cartoes through torcedorDe, as the stand draws them)
+FAS = "Lives/2026-12-04/Shorts/Partes/narracao/fas"
+CAMPEOES = ["duoiinggoo", "exp0nja", "pao_919"]  # left, centre (the golden goal's scorer, with the cup), right
+VICES = [("phantonzxy", "d"), ("hartz_ws", "f"), ("m4th3uzinnn", "e")]  # turned towards the stage
+PALCO_Y = 1525  # the stage's top: the champions stand on it (bands down the game's square: the plate, the cup, the
+# champions, the stage with their names, the cloud and the losers)
+PLACA_Y = 975
 HEAD = (540, 230)  # his head's top in the camera's half (camera_recorte 290,84,740,576 at ×1.46)
 EAR = (395, 470)
 
@@ -231,7 +243,7 @@ def setup(ctx):
     S["trophy"] = _trophy()
     S["campeao"] = [P.label_plate("É CAMPEÃO!", size=110, fill=c, ink=i)
                     for c, i in ((OURO, ctx.cores["noite"]), (ctx.cores["klein"], (255, 255, 255)))]
-    S["que_jogo"] = P.label_plate("QUE JOGO!", size=110)
+    _stage_setup(ctx)
     rng = np.random.default_rng(4)
     S["conf_empate"] = P.confetti_plan(rng, 150, t["empate"], 140, 940, ctx.H + 20, burst=True,
                                        cores=[LARANJA, (255, 190, 80), (255, 255, 255), OURO])
@@ -268,6 +280,198 @@ def _draw_grains(f, o, plan, y_max):
         px = g["x"] + 14 * math.sin(x * 6 + g["sway"])
         cv2.circle(f, (int(px), int(y)), int(g["r"]), (250, 250, 250), -1, cv2.LINE_AA)
         cv2.circle(f, (int(px), int(y)), int(g["r"]) + 1, (120, 120, 130), 1, cv2.LINE_AA)
+
+
+# ------------------------------------------------------------------------------------------- the champions' stage
+
+
+def _fa(name):
+    """One rendered fan, cropped to its picture (RGBA)."""
+    im = Image.open(S["ctx"].VIDEOS / FAS / f"{name}.png").convert("RGBA")
+    return np.array(im.crop(im.getbbox()))
+
+
+def _gray_blue(spr):
+    """A loser: half the colour gone, a cold tint, a little darker."""
+    out = spr.copy()
+    rgb = out[..., :3].astype(np.float32)
+    g = rgb.mean(axis=2, keepdims=True)
+    rgb = (rgb * 0.45 + g * 0.55) * np.array([0.78, 0.86, 1.08], np.float32) * 0.82
+    out[..., :3] = rgb.clip(0, 255).astype(np.uint8)
+    return out
+
+
+def _name_tag(text, size, fill, ink):
+    font = _font(size)
+    w = P.text_w(font, text) + 40
+    h = int(size * 1.55)
+    im, d = P.pil_rgba(w, h)
+    S["ctx"].plate(d, 0, 0, w, h, fill + (255,))
+    d.text((w / 2, h / 2), text, font=font, fill=ink + (255,), anchor="mm")
+    return np.array(im)
+
+
+def _stage_back(ctx):
+    """The game's square as a night stage: Noite to Klein, two spotlights on the champions, the stage in gold."""
+    w, h = ctx.W, ctx.GAME_H
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    top, bottom = np.array([0, 20, 70], np.float32), np.array([0, 47, 167], np.float32)
+    k = (yy / h)[..., None]
+    img = top * (1 - k) + bottom * k
+    for sx, sy in ((150, -80), (930, -80)):  # spotlights from the top corners onto the stage's middle
+        tx, ty = w / 2, PALCO_Y - ctx.CAM_H - 140
+        ang = math.atan2(ty - sy, tx - sx)
+        dx, dy = xx - sx, yy - sy
+        along = dx * math.cos(ang) + dy * math.sin(ang)
+        across = np.abs(-dx * math.sin(ang) + dy * math.cos(ang))
+        cone = np.clip(1 - across / (40 + 0.33 * np.maximum(along, 0)), 0, 1) * (along > 0)
+        img += cone[..., None] ** 1.5 * np.array([90, 90, 60], np.float32)
+    glow = np.exp(-(((xx - w / 2) / 420) ** 2 + ((yy - (PALCO_Y - ctx.CAM_H - 120)) / 330) ** 2))
+    img += glow[..., None] * np.array([70, 55, 10], np.float32)
+    im = Image.fromarray(img.clip(0, 255).astype(np.uint8)).convert("RGBA")
+    d = ImageDraw.Draw(im)
+    y0 = PALCO_Y - ctx.CAM_H
+    d.polygon([(110, y0), (w - 110, y0), (w - 80, y0 + 18), (80, y0 + 18)], fill=(255, 214, 90, 255))
+    d.rectangle((80, y0 + 18, w - 80, y0 + 66), fill=(226, 160, 30, 255))
+    d.rectangle((80, y0 + 66, w - 80, y0 + 74), fill=(160, 100, 10, 255))
+    return np.array(im.convert("RGB"))
+
+
+def _cloud():
+    im, d = P.pil_rgba(560, 200)
+    for x, y, r in ((130, 120, 70), (220, 85, 90), (330, 95, 85), (420, 125, 65), (270, 135, 75), (170, 140, 55)):
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(112, 118, 134, 255))
+    for x, y, r in ((215, 75, 60), (325, 85, 55)):
+        d.ellipse((x - r, y - r, x + r, y + r), fill=(140, 146, 160, 255))
+    return np.array(im)
+
+
+def _stage_setup(ctx):
+    S["palco"] = _stage_back(ctx)
+    S["fa_cima"] = {l: _fa(f"{l}_cima_f") for l in CAMPEOES}
+    S["fa_palmas"] = {l: _fa(f"{l}_palmas_f") for l in CAMPEOES}
+    S["fa_parado"] = {l: _fa(f"{l}_parado_f") for l in CAMPEOES}
+    S["vices"] = [_gray_blue(_fa(f"{l}_triste_{lado}")) for l, lado in VICES]
+    S["tags"] = [_name_tag(l, 26, ctx.cores["noite"], (255, 214, 90)) for l in CAMPEOES]
+    S["vice_tags"] = [_name_tag(l, 22, (70, 76, 92), (205, 210, 222)) for l, _ in VICES]
+    S["vice"] = P.label_plate("VICE", size=46, fill=(120, 126, 142), ink=(235, 238, 245))
+    S["nuvem"] = _cloud()
+    S["campeoes"] = P.label_plate("TIME DUOIINGGOO · CAMPEÃO", size=54, fill=OURO, ink=ctx.cores["noite"])
+    rng = np.random.default_rng(12)
+    S["chuva"] = [(rng.uniform(0, 1), rng.uniform(-230, 230), rng.uniform(0.55, 0.8)) for _ in range(46)]
+
+
+# where each champion stands: x, height in px, delay into the stage (s)
+CAMPEOES_POS = [(285, 285, 0.25), (540, 305, 0.1), (795, 285, 0.4)]
+VICES_POS = [(250, 250), (540, 240), (830, 250)]  # bottoms at the frame's bottom, under the stage
+
+
+def _hop(o, beats, lag):
+    """How high a fan is off the stage: a hop after each beat, plus a small bob."""
+    y = 0.0
+    for b in beats:
+        x = o - b - lag
+        if 0 <= x < 0.42:
+            y = max(y, 70 * math.sin(math.pi * x / 0.42))
+    return y
+
+
+def _cup_spot(o):
+    """The cup's centre and scale on the champion's raised hands (centre fan), rising on each "é campeão"."""
+    t = S["t"]
+    x, h, _ = CAMPEOES_POS[1]
+    hop = _hop(o, t["e_campeao"], 0.0)
+    lift = 0.0
+    for b in t["e_campeao"]:
+        u = o - b
+        if 0 <= u < 0.5:
+            lift = max(lift, 30 * math.sin(math.pi * u / 0.5))
+    top = PALCO_Y - h - hop
+    return x, top - 80 - lift, 0.38
+
+
+def _stage(f, o, ctx):
+    """The champions' stage over the game's square, from "grita" to the end. Returns whether it drew."""
+    t = S["t"]
+    g = t["grita"]
+    if o < g:
+        return False
+    sq0 = ctx.CAM_H
+    x = o - g
+    game = f[sq0:sq0 + ctx.GAME_H]
+    a = min(1.0, x / 0.18)
+    game[:] = (game.astype(np.float32) * (1 - a) + S["palco"].astype(np.float32) * a).astype(np.uint8)
+    # rays turning behind the cup once it's there
+    fly0, fly1 = g + 0.55, g + 1.15
+    if o >= fly1:
+        cx, cy, _ = _cup_spot(o)
+        _rays(f, cx, cy, o, min(1.0, (o - fly1) / 0.3) * 0.9)
+    # the champions pop up on the stage and hop on every "é campeão"
+    beats = t["e_campeao"]
+    clapping = o >= t["palmas"]
+    for i, (l, (cx, h, lag)) in enumerate(zip(CAMPEOES, CAMPEOES_POS)):
+        u = x - lag
+        if u < 0:
+            continue
+        if i == 1:
+            spr = S["fa_cima"][l]  # the cup in both hands, all the way
+        elif clapping:
+            spr = (S["fa_palmas"] if int((o - t["palmas"]) / 0.17) % 2 == 0 else S["fa_parado"])[l]
+        else:  # jumping, arms up, now and then a clap
+            spr = (S["fa_cima"] if int(u / 0.32) % 3 != 2 else S["fa_palmas"])[l]
+        sc = h / spr.shape[0] * P.back(min(1.0, u / 0.3))
+        hop = _hop(o, beats, 0.04 * i) + 6 * math.sin(o * 7 + i * 2.1)
+        if clapping:
+            hop = 10 * abs(math.sin((o - t["palmas"]) * 5 + i))
+        cy = PALCO_Y - hop - sc * spr.shape[0] / 2 + 6
+        P.blit(f, spr, cx, cy, sc, min(1.0, u / 0.08))
+        if u > 0.35:
+            P.blit(f, S["tags"][i], cx, PALCO_Y + 42, 1.0, min(1.0, (u - 0.35) / 0.2))
+    # the cup: from its corner into the scorer's hands, then up on each "é campeão"
+    if o >= fly0:
+        k = P.ease_out(min(1.0, (o - fly0) / (fly1 - fly0)))
+        x0, y0, s0 = ctx.W - 150, sq0 + 230, 0.36
+        x1, y1, s1 = _cup_spot(o)
+        cx = x0 + (x1 - x0) * k
+        cy = y0 + (y1 - y0) * k - 160 * math.sin(math.pi * k)
+        sc = s0 + (s1 - s0) * k
+        spin = (1 - k) * 360 if k < 1 else 4 * math.sin(o * 3)
+        P.blit(f, S["trophy"], cx, cy, sc, 1.0, angle=spin)
+        if k >= 1:
+            u = o - fly1
+            for j in range(3):
+                gx = cx + 150 * math.cos(j * 2.1 + u * 0.8)
+                gy = cy - 70 + 50 * math.sin(j * 1.7 + u)
+                tw = max(0.0, math.sin(u * 5 + j * 2))
+                P.blit(f, S["star"], gx, gy, 0.3 * tw + 0.01, tw, angle=u * 90)
+    # the losers in front, grey and sad, turned to the stage, a rain cloud over them
+    v0 = g + 0.9
+    if o >= v0:
+        u = o - v0
+        rise = P.ease_out(min(1.0, u / 0.45))
+        for i, ((cx, h), spr) in enumerate(zip(VICES_POS, S["vices"])):
+            sc = h / spr.shape[0]
+            sway = 2.5 * math.sin(o * 1.3 + i)
+            cy = ctx.H - sc * spr.shape[0] / 2 + 8 + (1 - rise) * 300
+            P.blit(f, spr, cx, cy, sc, 1.0, angle=sway)
+            P.blit(f, S["vice_tags"][i], cx, ctx.H - 30 + (1 - rise) * 300, 1.0, rise)
+        c0 = v0 + 0.5
+        if o >= c0:
+            u = o - c0
+            ca = min(1.0, u / 0.3)
+            # a small cloud over each loser's head, its rain first, falling on them
+            for i, (vx, _) in enumerate(VICES_POS):
+                ccx, ccy = vx, ctx.H - 288 + 4 * math.sin(o * 2 + i)
+                for j, (ph, dx, sp) in enumerate(S["chuva"]):
+                    if j % 3 != i:
+                        continue
+                    yy = ((u * sp * 2.2 + ph) % 1.0)
+                    py = ccy + 20 + yy * 240
+                    px = ccx + dx * 0.42 - yy * 12
+                    cv2.line(f, (int(px), int(py)), (int(px - 4), int(py + 22)), (150, 185, 235), 3, cv2.LINE_AA)
+                P.blit(f, S["nuvem"], ccx, ccy, 0.42, ca)
+            P.blit(f, S["vice"], 100, ctx.H - 330, 0.75 * P.back(min(1.0, u / 0.25)), ca, angle=-8)
+    return True
 
 
 # ---------------------------------------------------------------------------------------------------- per frame
@@ -443,11 +647,12 @@ def depois(f, o, ctx):
     if a > 0:
         x = o - t["ot"] - 0.1
         P.blit(f, S["prorrogacao"], ctx.W / 2, sq0 + 230, 0.9 + 0.1 * P.back(x / 0.2), a)
+    on_stage = _stage(f, o, ctx)
     P.draw_confetti(f, o, S["conf_campeao"], y_min=0, y_max=ctx.H)
     if o >= t["grita"]:
         P.draw_confetti(f, o, S["conf_chuva"], y_min=0, y_max=ctx.H)
     # the trophy: rises on "campeão", glints, then parks in the game's top right corner
-    if o >= t["consagra"]:
+    if t["consagra"] <= o < t["grita"] + 0.55:  # then it flies into the champion's hands (_stage)
         x = o - t["consagra"]
         if x < 2.6:
             sc = 0.95 * P.back(min(1.0, x / 0.35))
@@ -472,12 +677,12 @@ def depois(f, o, ctx):
         if _in(o, b, nxt):
             x = o - b
             sc = 1.25 - 0.25 * P.ease_out(min(1.0, x / 0.18))
-            P.blit(f, S["campeao"][i % 2], ctx.W / 2, sq0 + 560, sc, min(1.0, x / 0.06 + 0.3))
-    # the end
-    if o >= t["que_jogo"]:
-        x = o - t["que_jogo"]
-        P.blit(f, S["que_jogo"], ctx.W / 2, sq0 + 560 - 30 * (1 - P.ease_out(x / 0.25)), 0.9 + 0.1 * P.back(x / 0.22),
-               min(1.0, x / 0.12))
+            P.blit(f, S["campeao"][i % 2], ctx.W / 2, PLACA_Y, sc * 0.66, min(1.0, x / 0.06 + 0.3))
+    # the team's plate between the chant and the applause
+    a = _env(o, t["acucar"], t["fim"] + 1, 0.2, 0.2)
+    if on_stage and a > 0:
+        x = o - t["acucar"]
+        P.blit(f, S["campeoes"], ctx.W / 2, PLACA_Y + 10 - 30 * (1 - P.ease_out(x / 0.25)), 0.8 + 0.08 * P.back(x / 0.22), a)
     return f
 
 
@@ -559,6 +764,20 @@ def _shaker(d, seed=2):
     return P.peak1(out)
 
 
+def _rain(d):
+    """Light rain on a cloud: filtered noise with drops ticking in it."""
+    sr = C.SR
+    rng = np.random.default_rng(21)
+    n = int(d * sr)
+    x = P.band(rng.standard_normal(n).astype(np.float32), 1500, 7000) * 0.35
+    t = np.arange(int(0.02 * sr)) / sr
+    for at in rng.uniform(0, d - 0.03, int(d * 25)):
+        drop = P.band(rng.standard_normal(len(t)).astype(np.float32), 2500, 9000) * C.env(t, 0.0005, 0.005)
+        P.place_in(x, drop * rng.uniform(0.4, 1.0), at)
+    k = np.arange(n) / sr
+    return P.peak1(x * np.minimum(1, k / 0.6) * np.minimum(1, (d - k) / 0.8))
+
+
 def sons(ctx):
     t = S["t"]
     sr = ctx.SR
@@ -588,6 +807,12 @@ def sons(ctx):
     chant = CH.coro(sr, CH_files(ctx), [b - beats[0] + 0.6 for b in beats], end)
     out.append((beats[0] - 0.6, chant, -7))
     out += [(t["grita"], F.roar(sr, 3.0, 5), -12)]
+    # the champions' stage: in with a whoosh, a pop for each champion, the cup flying in, the losers' trombone, rain
+    g = t["grita"]
+    out += [(g - 0.05, P.whoosh(0.45), -12), (g, "impact-boom", -12)]
+    out += [(g + lag, "pop", -13) for _, _, lag in CAMPEOES_POS]
+    out += [(g + 0.55, P.whoosh(0.6), -14), (g + 1.15, P.ding(1318.5), -13), (g + 1.15, P.ding(1975.5), -18),
+            (g + 0.95, C.sad_trombone(), -15), (g + 1.4, _rain(t["fim"] - g - 1.4), -27)]
     out += [(t["acucar"] + 0.1, _shaker(t["acucar_fim"] - t["acucar"]), -17),
             (t["palmas"], C.applause(t["fim"] - t["palmas"] + 0.2), -9), (t["que_jogo"], "ding", -15)]
     return out
