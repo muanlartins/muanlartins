@@ -26,6 +26,14 @@
         in columns, the best in each row in gold, taking turns with the match's best plays on the whole screen (its
         goals and epic saves: the clips the Partidas dock has OBS save while he narrates, served by scripts/lances.py;
         ?lances= that server, ?volume= their sound, off by default) until the next match starts.
+      - The stand (2026-12-04, Luan: "arquibancada no layout do campeonato… talvez por cima da partida mesmo"): the
+        chat's fans at the bottom, between the camera and the followed player's card (x 560 to 1260), as a crowd in
+        front of the screen. While the ball is in play only their heads show over the match's bottom edge (whoever
+        talks still comes forward with their balloon); they stand up whole for the kickoff's countdown, on a goal
+        (everyone cheers, whichever side scored, and the scorer comes forward if they're on it) through its replay
+        until the next kickoff, and while no match is on. It's torcida.html in an iframe (?cena=campeonato): a copy
+        only to be seen, as in Conversa (no key, no sound; the "Torcida" source in Jogo does what counts), which stops
+        drawing while this scene is off the air. ?torcida=0 leaves it out.
       - A series (MD3, MD5, MD7): under the scorebug each team's games won as marks by its score and the game in the
         middle (gold "Decisivo" on the last one); the kickoff shows how it stands, the end "Fim do jogo 2" with it or
         "Fim da série". A game counts as it ends, before Luan confirms it in the Pareamento dock.
@@ -544,6 +552,23 @@
         letter-spacing: 0.14em;
         text-transform: uppercase;
         color: var(--klein-claro);
+      }
+
+      /* --- The stand (torcida.html, in an iframe over the whole page; its band at the bottom, x 560 to 1260) ------- */
+      .torcida {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        border: 0;
+        background: transparent;
+        pointer-events: none;
+        transition: transform 0.8s var(--ease);
+      }
+      /* The ball in play: only their heads over the bottom edge. */
+      .torcida.espiando {
+        transform: translateY(72px);
       }
 
       /* --- The narrator's camera ------------------------------------------------------------------------------ */
@@ -1380,6 +1405,7 @@
       <div class="hole"></div>
       <div id="plate"></div>
       <p class="espera" id="espera">Esperando a partida da torcida</p>
+      <iframe class="torcida" id="torcida" hidden></iframe>
       <div class="hud parado" id="hud">
         <div class="placar">
           <div class="equipe a" id="eq-a"><div class="fas"></div><span class="nome"></span></div>
@@ -2366,12 +2392,20 @@
           visto = Date.now()
           desenhar(e)
         } else if (e.tipo === "contagem") {
+          dePe = true
           if ((ultimo?.placar ?? [0, 0]).every((x) => x === 0) && !ultimo?.prorrogacao) frente(e)
-        } else if (e.tipo === "rodada") $("frente").classList.remove("on")
-        else if (e.tipo === "gol") gol(e)
+        } else if (e.tipo === "rodada") {
+          dePe = false
+          $("frente").classList.remove("on")
+        } else if (e.tipo === "gol") {
+          dePe = true
+          gol(e)
+          paraTorcida({ torcida: "gol", autor: e.autor ? loginDe(ladosDoJogo(ultimo?.jogadores ?? []), e.autor) : null })
+        }
         else if (e.tipo === "replay") $("hud").classList.toggle("em-replay", e.ligado)
         else if (e.tipo === "lance" || e.tipo === "trave") {
           lance(e)
+          if (e.nome === "Save" || e.nome === "EpicSave") paraTorcida({ torcida: e.nome === "Save" ? "defesa" : "defesaca" })
           if (e.nome === "MVP") atualizarMvp()
         } else if (e.tipo === "fim") {
           fimVencedor = e.vencedor
@@ -2385,12 +2419,32 @@
           receber(JSON.parse(detail.dados))
         } catch {}
       })
-      // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes.
+      // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes (and the
+      // stand stands up).
       setInterval(() => {
         const vivo = Date.now() - visto < 4000
         $("hud").classList.toggle("parado", !vivo)
         $("espera").classList.toggle("fora", vivo || !!pj)
+        $("torcida").classList.toggle("espiando", vivo && !dePe)
       }, 500)
+
+      // --- The stand ------------------------------------------------------------------------------------------------
+      // Up from the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
+      let dePe = true
+      const paraTorcida = (msg) => $("torcida").contentWindow?.postMessage(msg, location.origin)
+      if (params.get("torcida") !== "0") {
+        const repassar = ["demo", "pessoas", "canal", "natal", "api", "sigma"]
+          .filter((p) => params.has(p))
+          .map((p) => `&${p}=${encodeURIComponent(params.get(p))}`)
+          .join("")
+        Object.assign($("torcida"), { hidden: false, src: `torcida.html?cena=campeonato&x=560&largura=700&altura=150&lugares=14&dicas=0${repassar}` })
+        // Off the air it stops drawing (OBS's events reach only this page).
+        const ativo = (sim) => paraTorcida({ torcida: "ativo", sim })
+        addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
+        try {
+          window.obsstudio?.getCurrentScene?.((cena) => cena?.name === "Campeonato" && ativo(true))
+        } catch {}
+      }
 
       // --- The draw ---------------------------------------------------------------------------------------------
       async function lerPareamento() {
@@ -2487,6 +2541,11 @@
             const autor = jogadores.find((j) => j.time === n)
             autor.gols++
             receber({ tipo: "gol", partida, autor: { nome: autor.nome, time: n }, assistencia: { nome: jogadores.find((j) => j.time === n && j !== autor).nome, time: n }, kmh: 97 })
+            // Its replay, then the next kickoff.
+            setTimeout(() => receber({ tipo: "replay", partida, ligado: true }), 2500)
+            setTimeout(() => receber({ tipo: "replay", partida, ligado: false }), 8000)
+            setTimeout(() => receber({ tipo: "contagem", partida }), 8500)
+            setTimeout(() => receber({ tipo: "rodada", partida }), 11500)
           }
         }, 100)
         // ?demo=fim: the match ends at once, with numbers, into the post-game (with ?lances= a server whose plays are

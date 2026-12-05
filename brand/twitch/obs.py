@@ -171,6 +171,8 @@ camera = source("dshow_input", "Câmera", {"video_device_id": CAMERA, "last_vide
 # The keyboard and the mouse (?teclas=1, from scripts/teclas.ps1; ErikMD's idea, 2026-11-20) are over the camera;
 # ?jogo= picks the game's keys and its plate.
 game_chat_overlay = browser("Overlay · Jogo + chat", "palco.html?teclas=1")
+# Conversa: the camera, the Pix call and the minigames beside it, the topic, and the stand along the bottom (2026-12-04,
+# in the chat's place; torcida.html as a copy inside the page, ?cena=conversa: no key, no sound).
 chat_overlay = browser("Overlay · Conversa", "conversa.html")
 valorant_chat_overlay = browser("Overlay · Valorant + chat", "palco.html?jogo=valorant&teclas=1")
 various_chat_overlay = browser("Overlay · Diversos + chat", "palco.html?jogo=diversos&teclas=1")
