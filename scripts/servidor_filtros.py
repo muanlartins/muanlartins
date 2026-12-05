@@ -14,17 +14,25 @@ draws, its entry and its console's errors here every 2 s (<dir>/quadro.jpg, <dir
 
 It also serves the day's plays for the post-credits under /lances (scripts/lances.py: the clips OBS saves on the
 Partidas dock's word, remuxed for poscreditos.html), since this server is already up whenever OBS is.
+
+And /perfil/torcedores?logins=<a,b> passes the profile API's public fans through (the Torcedor filter's head): the API
+lets only the site's origins read it from a browser, never this one.
 """
 
 import functools
 import http.server
+import re
 import sys
+import urllib.parse
+import urllib.request
 from pathlib import Path
 
 import lances
 
 ESPELHO: Path | None = None
 ARQUIVOS = {"/__espelho/quadro": "quadro.jpg", "/__espelho/entrada": "entrada.txt", "/__espelho/erros": "erros.txt"}
+PERFIL_API = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+LOGIN = re.compile(r"^[a-z0-9_]{1,25}$")
 
 
 class SemCache(http.server.SimpleHTTPRequestHandler):
@@ -38,9 +46,26 @@ class SemCache(http.server.SimpleHTTPRequestHandler):
         else:
             self.send_error(405)
 
+    def torcedores(self):
+        """The profile API's GET /torcedores for at most 20 logins, as it answers (or 502)."""
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        logins = [l for l in ",".join(q.get("logins", [])).lower().split(",") if LOGIN.match(l)][:20]
+        try:
+            with urllib.request.urlopen(f"{PERFIL_API}/torcedores?logins={','.join(logins)}", timeout=6) as r:
+                corpo, status = r.read(), r.status
+        except Exception:
+            corpo, status = b"{}", 502
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
     def do_GET(self):
         if self.path.startswith("/lances") and lances.get(self):
             return
+        if self.path.startswith("/perfil/torcedores"):
+            return self.torcedores()
         if ESPELHO and self.path == "/__espelho/versao":
             versao = ESPELHO / "versao"
             corpo = versao.read_bytes().strip() if versao.exists() else b"0"

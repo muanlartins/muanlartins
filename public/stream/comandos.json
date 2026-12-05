@@ -142,7 +142,8 @@
       { "nome": "Uuuh", "custo": 50, "texto": "O uuuh da torcida." },
       { "nome": "Tambor", "custo": 50, "texto": "Rufem os tambores." },
       { "nome": "Bebe água!", "custo": 50, "texto": "Eu paro e bebo água. Saúde!" },
-      { "nome": "Octane na câmera", "custo": 100, "texto": "O Octane na minha cabeça: um flip ou uma demolição." }
+      { "nome": "Octane na câmera", "custo": 100, "texto": "O Octane na minha cabeça: um flip ou uma demolição." },
+      { "nome": "Luan vira você", "custo": 150, "texto": "Eu fico com a cabeça (e a camisa) do seu torcedor da arquibancada por 45 segundos." }
     ]
   },
   "sigma": {
