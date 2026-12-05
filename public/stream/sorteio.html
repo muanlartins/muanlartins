@@ -765,6 +765,52 @@
       .jogo.direto .jogadores {
         font-style: normal;
       }
+      /* A match's score: a series' games won, or a single game's goals; the match being played, lit. */
+      .jogo .placar-jogo {
+        flex: none;
+        min-width: 30px;
+        margin-left: 10px;
+        font-size: 30px;
+        font-weight: 700;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .jogo .media-time + .placar-jogo {
+        margin-left: 4px;
+      }
+      .jogo .topo-jogo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 4px 12px 0;
+        font-size: 15px;
+        letter-spacing: 0.08em;
+        color: rgb(244 245 247 / 0.7);
+      }
+      .jogo.agora {
+        background: rgb(0 47 167 / 0.85);
+      }
+      .ao-vivo {
+        padding: 1px 8px;
+        background: #e5484d;
+        color: var(--paper);
+        font-weight: 700;
+        animation: pisca 1.6s ease-in-out infinite;
+      }
+      @keyframes pisca {
+        50% {
+          opacity: 0.55;
+        }
+      }
+      .vs .serie {
+        display: block;
+        margin-top: 6px;
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: 0.08em;
+        text-align: center;
+        color: rgb(244 245 247 / 0.75);
+      }
     </style>
   </head>
   <body>
@@ -1059,9 +1105,9 @@
         )
         const cartoes = [...fita.children]
         // Where it stops: somewhere on the drawn one's card, not always its middle; half the time it creeps on into
-        // the next and slides back.
+        // the next and slides back. The last one, shown still, sits right in the window.
         const meio = -(k * CARTAO + CARTAO / 2 - LARGURA / 2)
-        const fim = meio + (Math.random() - 0.5) * CARTAO * 0.7
+        const fim = meio + (ms ? (Math.random() - 0.5) * CARTAO * 0.7 : 0)
         const volta = ms && Math.random() < 0.5 ? (Math.random() < 0.5 ? -1 : 1) * CARTAO * (0.55 + Math.random() * 0.25) : 0
         const alem = fim - volta
         const RECUO = volta ? 520 : 0
@@ -1232,11 +1278,14 @@
         }
         $("r-progresso").textContent = ""
         fechou()
+        // Whoever the format didn't take (Luan, 2026-12-04: a 3v3 out of seven, one drawn out) stays on the list.
+        const fora = (s.fora ?? []).map((l) => s.inscritos.find((i) => i.login === l)?.nome ?? l)
+        const deFora = fora.length ? el("span", { className: "selo", textContent: fora.length <= 2 ? `de fora: ${fora.join(" e ")}` : `${fora.length} de fora` }) : null
         if (s.equilibrado && s.formato.tam > 1) {
           const medias = s.times.map((t) => mediaDe(s, t.logins))
-          anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), el("span", { className: "selo", textContent: "equilibrado pelo rank" })])
+          anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), deFora ?? el("span", { className: "selo", textContent: "equilibrado pelo rank" })])
           s.times.forEach((_, t) => medias[t] && marcarVaga(s, t, false))
-        } else anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" })])
+        } else anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), deFora])
         for (const box of $("vagas").children) box.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 500, easing: "cubic-bezier(.65,0,.35,1)" })
         await espera(3000)
         if (meu !== giro) return
@@ -1257,12 +1306,19 @@
         if (total === 1) return "Partida"
         return ["Final", "Semifinal", "Quartas de final"][total - 1 - r] ?? `Rodada ${r + 1}`
       }
+      /** A match's score, [a's, b's]: a series' games won, a single game's goals; null before any game. */
+      function placarDe(p) {
+        const jogos = p.jogos ?? []
+        if (!jogos.length) return null
+        if ((p.melhorDe ?? 1) > 1) return jogos.reduce((v, j) => (j.a > j.b ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]), [0, 0])
+        return [jogos.at(-1).a, jogos.at(-1).b]
+      }
       function times(e, s, forcar = false) {
         vista("times")
         mostrado = JSON.stringify(s)
         const tipo = s.formato.tipo
         $("t-eyebrow").textContent = tipo === "partida" ? "Partida da torcida" : "Torneio da torcida"
-        $("t-formato").textContent = descreve(s.formato) + (s.equilibrado ? " · equilibrado pelo rank" : "")
+        $("t-formato").textContent = descreve(s.formato) + ((s.formato.melhorDe ?? 1) > 1 ? ` · MD${s.formato.melhorDe}` : "") + (s.equilibrado ? " · equilibrado pelo rank" : "")
         const decidiu = s.partidas.some((p) => !p.bye && p.vencedor !== null)
         $("t-rodape").textContent = s.campeao !== null ? "" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome e a cor: !time e !cor" : ""
         if (tipo === "partida") return confronto(e, s, forcar)
@@ -1273,10 +1329,12 @@
       function confronto(e, s, forcar) {
         const corpo = $("t-corpo")
         const p = s.partidas[0]
-        const mesmo = timesDe === s.id && !forcar && corpo.querySelector(".confronto")
+        // Built again when its players change (a substitution in the dock) or a rematch starts.
+        const quem = `${s.id}|${s.revanches ?? 0}|${s.times.map((t) => t.logins.join(",")).join("|")}`
+        const mesmo = timesDe === quem && !forcar && corpo.querySelector(".confronto")
         if (!mesmo) {
           largar()
-          timesDe = s.id
+          timesDe = quem
           const lado = (t) => {
             const media = s.formato.tam > 1 ? mediaDe(s, s.times[t].logins) : null
             return el(
@@ -1299,8 +1357,14 @@
               ),
             )
           }
-          corpo.replaceChildren(el("div", { className: "confronto" }, lado(0), el("div", { className: "vs", textContent: "×" }), lado(1)))
+          corpo.replaceChildren(el("div", { className: "confronto" }, lado(0), el("div", { className: "vs" }), lado(1)))
         }
+        // Between them, the score once there's one (a series' games, a single game's goals) and the series' state.
+        const placar = placarDe(p)
+        const md = p.melhorDe ?? 1
+        const jogo = Math.min(md, (p.jogos?.length ?? 0) + (p.vencedor === null ? 1 : 0))
+        const vs = corpo.querySelector(".vs")
+        vs.replaceChildren(placar ? `${placar[0]} × ${placar[1]}` : "×", ...(md > 1 ? [el("span", { className: "serie", textContent: p.vencedor === null ? `MD${md} · jogo ${jogo}` : `MD${md}` })] : []))
         // What changes in place: the names, the colours, the result.
         const equipes = corpo.querySelectorAll(".equipe")
         equipes.forEach((eq, t) => {
@@ -1324,12 +1388,14 @@
           const discos = el("div", { className: "discos" })
           time.logins.forEach((login) => bolaEm(discos, login, nomeDe(s, login), 34))
           const media = mediaDe(s, time.logins)
+          const placar = placarDe(p)
           const div = el(
             "div",
             { className: `lado-jogo${p.vencedor === null || p.bye ? "" : p.vencedor === t ? " ganhou" : " perdeu"}` },
             discos,
             el("div", { className: "texto" }, el("div", { className: "time-nome", textContent: time.nome }), ...(s.formato.tam > 1 ? [el("div", { className: "jogadores", textContent: time.logins.map((x) => nomeDe(s, x)).join(", ") })] : [])),
             ...(media ? [el("span", { className: "media-time", title: media.nome }, el("img", { src: emblema(media.id), alt: media.nome }))] : []),
+            ...(placar && !p.bye ? [el("span", { className: "placar-jogo", textContent: placar[l === "a" ? 0 : 1] })] : []),
           )
           div.style.setProperty("--cor", corDe(e, time.cor))
           return div
@@ -1345,7 +1411,11 @@
                 j.querySelector(".texto")?.append(el("div", { className: "jogadores", textContent: "passa direto" }))
                 return j
               }
-              return el("div", { className: "jogo" }, lado(p, "a"), lado(p, "b"))
+              // The match being played says so; a series says its length.
+              const agora = p.id === s.agora && s.campeao === null
+              const md = p.melhorDe ?? 1
+              const topo = agora || md > 1 ? [el("div", { className: "topo-jogo" }, ...(agora ? [el("span", { className: "ao-vivo", textContent: "AO VIVO" })] : []), ...(md > 1 ? [el("span", { textContent: `MD${md}` })] : []))] : []
+              return el("div", { className: `jogo${agora ? " agora" : ""}` }, ...topo, lado(p, "a"), lado(p, "b"))
             })
           colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: rodada(r, total) }), el("div", { className: "jogos" }, ...jogos)))
         }
@@ -1400,8 +1470,11 @@
           if (recente) return void roleta(e, s)
           return times(e, s, true)
         }
-        // A roulette in progress isn't interrupted by the polls; once it's done, changes (names, winners) show.
-        if (vistaAtual === "times" && JSON.stringify(s) !== mostrado) times(e, s)
+        // A roulette in progress isn't interrupted by the polls; once it's done, changes (names, winners, players) show.
+        if (vistaAtual === "times" && JSON.stringify(s) !== mostrado) {
+          await carregar([...s.ordem])
+          times(e, s)
+        }
       }
       // Every 2 s on the air, every 30 s while the scene is hidden (aCada, stream.js).
       aCada(ler, 2000, { cena: "Sorteio" })

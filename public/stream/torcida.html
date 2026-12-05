@@ -66,6 +66,13 @@
       (com a arquibancada cheia), j chega alguém, s sai alguém, q 8/18/36/56 pessoas, l uma legenda de exemplo, v liga/desliga as
       legendas de verdade (scripts/legenda.py), z um Pix de Natal (R$ 5, 12 e 35 por vez).
 
+      ?cena=conversa and ?cena=campeonato (2026-12-04): a copy of the stand inside those scenes' overlays (an iframe of
+      conversa.html, along the bottom where the chat was; of campeonato.html, between the camera and the followed
+      player's card, peeking over the match). Only to be seen: no Σ minute, no dedications, no narrator, no Christmas
+      chaos and no sound, all of which this source in Jogo keeps doing off the air. The page holding it sends its
+      moments by postMessage ({ torcida: "gol", autor: login } cheers whichever side scored; "defesa", "defesaca";
+      { torcida: "ativo", sim } stops drawing while that scene is off the air).
+
       A Christmas goal's Pix (since 2026-12-03, caos-natal.js): pix.html tells this source through the storage OBS's
       sources share (natal:caos) and, while its band plays, the goal's tree jumps out of the column to the band's left
       corner, Santa's sleigh throws a present a real onto the stand (30 at most, a big one for three elves past that) and
@@ -230,9 +237,15 @@
       const torcida = document.getElementById("torcida")
       // 178 px: the band under the game in the game scenes (y 902 to 1080, under palco.html's line on the game's edge).
       const ALTURA = Math.round(Math.min(380, Math.max(120, Number(params.get("altura")) || 178)))
-      // Where it stands: the band under the game, from x 336, 1568 wide (?x=, ?largura= from 640 to 1600).
+      // Where it stands: the band under the game, from x 336, 1568 wide (?x=, ?largura= from 640 to 1800).
       const X = Math.round(Number(params.get("x")) || 336)
-      const LARGURA = Math.round(Math.min(1600, Math.max(640, Number(params.get("largura")) || 1568)))
+      const LARGURA = Math.round(Math.min(1800, Math.max(640, Number(params.get("largura")) || 1568)))
+      // A copy of the stand inside another scene's overlay (?cena=conversa, ?cena=campeonato; 2026-12-04, Luan:
+      // "arquibancada no layout de conversa… e no layout do campeonato"): the same crowd from the same chat, but only
+      // to be seen. The "Torcida" source in Jogo keeps running behind it and does everything that counts: the Σ minute,
+      // the dedications, the narrator, the Christmas Pix's chaos. This copy has none of them and makes no sound (its
+      // overlay's sound doesn't go through OBS). Its moments come from the page that holds it (postMessage, below).
+      const CENA = ["conversa", "campeonato"].includes(params.get("cena")) ? params.get("cena") : null
       // How many stand at most (?lugares=, 6 to 60).
       const LUGARES = Math.round(Math.min(60, Math.max(6, Number(params.get("lugares")) || 36)))
       document.documentElement.style.setProperty("--altura", `${ALTURA}px`)
@@ -283,33 +296,48 @@
       // everyone three times. Now each copy leaves who it sees in the storage OBS's sources share, and the first whose
       // minute comes sends them all; the others see it was sent and wait. Without the storage, each sends as before.
       const EU = Math.random().toString(36).slice(2)
-      function quemTodasVeem(agora, logins) {
-        localStorage.setItem(`presenca:${EU}`, JSON.stringify({ em: agora, logins }))
+      // Who spoke in the chat in the last few minutes goes with the minute: the site shows only people who did (or who
+      // follow, or signed in), not the viewbots that sit in the chat (infra/sigma/reais.mjs). The API marks each once.
+      const falaram = new Map() // login → when
+      const FALOU_MS = 3 * 60000
+      function quemFalou(agora) {
+        for (const [login, em] of falaram) if (agora - em > FALOU_MS) falaram.delete(login)
+        return [...falaram.keys()]
+      }
+      function quemTodasVeem(agora, logins, falou) {
+        localStorage.setItem(`presenca:${EU}`, JSON.stringify({ em: agora, logins, falaram: falou }))
         if (agora - Number(localStorage.getItem("presenca:enviada") ?? 0) < 50000) return null
         localStorage.setItem("presenca:enviada", String(agora))
         const chaves = Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))
         const todos = new Set()
+        const juntos = new Set()
         for (const chave of chaves) {
           if (!chave?.startsWith("presenca:") || chave === "presenca:enviada") continue
           const copia = JSON.parse(localStorage.getItem(chave) ?? "null")
           if (!copia || agora - copia.em > 90000) localStorage.removeItem(chave)
-          else copia.logins.forEach((login) => todos.add(login))
+          else {
+            copia.logins.forEach((login) => todos.add(login))
+            copia.falaram?.forEach((login) => juntos.add(login))
+          }
         }
-        return [...todos]
+        return { logins: [...todos], falaram: [...juntos] }
       }
       async function presenca() {
         const agora = Date.now()
         let logins = [...pessoas.keys()].filter((login) => login !== CHANNEL)
-        if (!SIGMA_API || !CHAVE || agora > noArAte) return
+        let falou = quemFalou(agora)
+        if (CENA || !SIGMA_API || !CHAVE || agora > noArAte) return
         try {
-          logins = quemTodasVeem(agora, logins)
+          const todas = quemTodasVeem(agora, logins, falou)
+          if (!todas) return
+          ;({ logins, falaram: falou } = todas)
         } catch {}
-        if (!logins?.length) return
+        if (!logins.length) return
         try {
           await fetch(`${SIGMA_API}/presenca`, {
             method: "POST",
             headers: { "content-type": "application/json", "x-chave": CHAVE },
-            body: JSON.stringify({ logins: logins.slice(0, 100) }),
+            body: JSON.stringify({ logins: logins.slice(0, 100), falaram: falou.slice(0, 100) }),
           })
         } catch {
           // The API down: this minute isn't counted.
@@ -486,7 +514,7 @@
       // The dedications, on air only, kept for good on their page on the site. Both stands hear every moment: each
       // sends its own game's.
       function anotarDedicatoria(p, tipo, detalhe) {
-        if (!p || p.login === CHANNEL || params.has("demo") || Date.now() > noArAte) return
+        if (CENA || !p || p.login === CHANNEL || params.has("demo") || Date.now() > noArAte) return
         const em = Date.now()
         if (SIGMA_API && CHAVE) {
           fetch(`${SIGMA_API}/dedicatoria`, {
@@ -519,7 +547,7 @@
       // are rendered when the page loads, so they play at once; the rest (the speed, the dedication)
       // renders while the opener plays. Without the narrator running, goals are just silent.
       // The dock switches it on and off.
-      const NARRADOR = params.get("narrador") ?? "http://127.0.0.1:8788"
+      const NARRADOR = CENA ? "0" : (params.get("narrador") ?? "http://127.0.0.1:8788")
       // On only while the dock's "Galvão narrando os gols" is on (it says so every few seconds); always in the demo.
       let narradorLigado = params.has("demo")
       const ABERTURAS = [
@@ -630,8 +658,25 @@
       }
       // Any other game (?jogo=diversos) has none of these moments: the docks still send Rocket League's and Valorant's
       // to every stand, so this one lets them pass.
-      if (JOGO === "diversos") for (const tipo of ["gol", "defesa", "rodada", "partida"]) jogo[tipo] = () => {}
+      if (JOGO === "diversos" || CENA) for (const tipo of ["gol", "defesa", "rodada", "partida"]) jogo[tipo] = () => {}
       addEventListener("muanlartins-torcida", ({ detail }) => jogo[detail?.tipo]?.(detail))
+      // A copy in another scene: its moments, from the page that holds it (same origin). Campeonato's goals are a
+      // viewers' match, so the whole stand cheers, whichever side scored (no dedication, no banner: the overlay has
+      // its own GOOOL!), and whoever scored comes forward to the rail, arms up, if they're on it. "ativo": whether that
+      // page is on the air; off it, the stand stops drawing (it keeps baking its fans, so it's ready when it comes back).
+      if (CENA)
+        addEventListener("message", ({ origin, data }) => {
+          if (origin !== location.origin || !data?.torcida) return
+          const { torcida: tipo, autor, sim } = data
+          if (tipo === "ativo") return stand.pausar(!sim)
+          if (tipo === "gol") {
+            stand.evento("gol", { placa: "GOOOL!" })
+            soltarStickers("gol")
+            const p = autor && pessoas.get(autor)
+            if (p && naArquibancada.has(p.login)) setTimeout(() => stand.dedicar(p.login, 5600), 900)
+          } else if (tipo === "defesa") stand.evento("defesa", { ms: 800 })
+          else if (tipo === "defesaca") stand.evento("defesa", { ms: 1600 })
+        })
       // A Christmas gift sub drawn on the Pix overlay (pix.html writes it to this site's storage, which OBS's sources
       // share): its winner steps forward like a goal's dedication, if they're in this stand.
       addEventListener("storage", ({ key, newValue }) => {
@@ -673,7 +718,7 @@
         caos.tocar(pedido, { fim: () => avisar("natal:caos-fim", pedido.id) })
       }
       addEventListener("storage", ({ key, newValue }) => {
-        if (key !== "natal:caos" || !newValue || !ativo) return
+        if (key !== "natal:caos" || !newValue || !ativo || CENA) return
         try {
           const pedido = JSON.parse(newValue)
           if (Date.now() - pedido.em < 15000) natalCaos(pedido)
@@ -724,6 +769,7 @@
         else if (command === "PART") sair(login)
         // Someone who talks is there, even before their JOIN arrives; and now we know their display name.
         else if (command === "PRIVMSG") {
+          if (login !== CHANNEL && !BOTS.has(login) && !login.startsWith("justinfan")) falaram.set(login, Date.now())
           chegar(login, tags["display-name"] || login)
           ativar(login)
           if (trailing.startsWith("!")) comando(login, trailing)

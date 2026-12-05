@@ -1,7 +1,8 @@
 """The day's plays for the post-credits (public/stream/poscreditos.html), served by the camera filters' server
 (scripts/servidor_filtros.py, localhost:8126) under /lances.
 
-On each of our goals and each of our team's saves, the Partidas dock has OBS save the game capture's replay buffer
+On each of our goals and each of our team's saves (and every goal and epic save of a viewers' match Luan narrates, for
+the Campeonato scene's post-game, campeonato.html), the Partidas dock has OBS save the game capture's replay buffer
 (Source Record's, on "Gravar jogo": the game alone, without camera or overlays, the last REPLAY seconds of
 brand/twitch/obs.py) a moment after the play, and OBS writes "Lance 2026-12-04 15-47-01 jogo.mkv" in Videos. Then the
 dock posts what the play was here: the clip and its mark are paired by time (the file's name is when OBS saved it).
@@ -9,7 +10,9 @@ Each clip is remuxed to MP4 (the streams copied, under a second) into ~/.cache/m
 page plays; the day's marks are <day>.json there. The cache keeps only the last two days, and nothing in Videos is
 ever deleted: videos.py files the clips in Lives\\<date>\\Lances\\ after the live.
 
-    POST /lances/marcar            {"tipo": "gol" | "defesa", "epica", "meu", "kmh", "partida", "modo", "em" (epoch ms)}
+    POST /lances/marcar            {"tipo": "gol" | "defesa", "epica", "meu", "kmh", "partida", "modo", "em" (epoch ms),
+                                   and for a viewers' match Luan narrates "campeonato" (its id), "autor", "lado",
+                                   "assistencia"}
     GET  /lances[?dia=<date>]      the day's clips ready to play, oldest first: [{"nome", "url", "duracao", "em", and
                                    the mark's fields when it has one}]
     GET  /lances/video/<day>/<file>.mp4   a clip, with byte ranges
@@ -48,7 +51,10 @@ CLIP = re.compile(r"^Lance (\d{4}-\d{2}-\d{2}) (\d{2})-(\d{2})-(\d{2}) jogo\.(mk
 # the file got its name.
 PAREAR = 8
 TIPOS = {"gol", "defesa"}
-CAMPOS = {"tipo": str, "epica": bool, "meu": bool, "kmh": int, "partida": int, "modo": str, "em": int}
+CAMPOS = {"tipo": str, "epica": bool, "meu": bool, "kmh": int, "partida": int, "modo": str, "em": int,
+          # A viewers' match Luan narrates (the Campeonato scene's post-game): the game's match id, the player's
+          # in-game name and side, the assist's name.
+          "campeonato": str, "autor": str, "lado": int, "assistencia": str}
 ORIGENS = {"https://muanlartins.com.br", "https://muanlartins.com", "http://localhost:3000", "http://localhost:8126",
            "http://127.0.0.1:8126"}
 trava = threading.Lock()
@@ -75,6 +81,9 @@ def marcas(dia):
 def marcar(dados):
     """Keeps the dock's mark of a play; its clip is remuxed in the background, ready for the page."""
     marca = {k: tipo(dados[k]) for k, tipo in CAMPOS.items() if dados.get(k) is not None}
+    for k in ("campeonato", "autor", "assistencia", "modo"):
+        if k in marca:
+            marca[k] = marca[k][:80]
     if marca.get("tipo") not in TIPOS or not marca.get("em"):
         raise ValueError("tipo e em são obrigatórios")
     dia = datetime.fromtimestamp(marca["em"] / 1000, TZ).strftime("%Y-%m-%d")

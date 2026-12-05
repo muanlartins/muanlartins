@@ -1,0 +1,19 @@
+{
+  "data": "2026-12-03",
+  "nome": "torcida",
+  "partidas": [5, 7, 8],
+  "trechos": {
+    "5": ["1:06:36", "1:14:47", "4-3 na prorrogação"],
+    "7": ["1:23:28", "1:30:24", "2-3"],
+    "8": ["1:31:06", "1:39:16", "4-6"]
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "5": "A maior cagada do século",
+    "7": "O mukkinhas entra pra reforçar",
+    "8": "Piscando o farol, buzinando e dando seta"
+  },
+  "titulo": "Partidas da torcida, com o JK de braço engessado",
+  "descricao": "Mais partidas privadas com a torcida: o JK jogando de braço engessado, o Will de Platina e o mukkinhas fechando o gol.",
+  "publicar": "2026-12-10T15:00:00-03:00"
+}

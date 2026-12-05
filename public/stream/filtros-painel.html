@@ -29,6 +29,12 @@
       lives and the filter isn't kept on: opening OBS always starts with none, with the last one picked ready in
       the dropdown (the switches are kept too). The OBS websocket password is kept in the dock's storage;
       #obs=<password> in the URL fills it.
+
+      Scenes with a filter of their own (Luan, 2026-12-04; CENAS below): "Terapia" puts on the Terapeuta (Freud) and
+      "Campeonato" the Narrador as OBS goes to them (obs-websocket's CurrentProgramSceneChanged), with his switches;
+      leaving for a scene without one puts back what was on before (none included), unless he changed the filter
+      meanwhile, which then stays. In Terapia the Terapeuta comes without its consultório behind him (CENA_OPCOES:
+      the scene is the consultório already); elsewhere its switch is his.
     -->
     <style>
       html,
@@ -439,8 +445,11 @@
       // A switch Luan hasn't touched is as its entry says (`opcoes`' third item: Celeste's hair on; off without one).
       const PADROES = Object.fromEntries(FILTROS.flatMap((f) => (f.opcoes || []).filter((o) => o.length > 2).map(([id, , padrao]) => [id, !!padrao])))
       const ligada = (id) => state.opcoes[id] ?? !!PADROES[id]
-      // What the page gets: the switches, with the hat as it is now.
-      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado() })
+      // What the page gets: the switches, with the hat as it is now, and what the scene on the air asks over them
+      // (CENA_OPCOES: in Terapia the room is on the scene already, so not behind him too; Luan, 2026-12-04).
+      const CENA_OPCOES = { Terapia: { consultorio: false } }
+      let cenaAtual = null
+      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), ...CENA_OPCOES[cenaAtual] })
       const fromHash = new URLSearchParams(location.hash.slice(1)).get("obs")
       if (fromHash) {
         state.obsPassword = fromHash
@@ -465,7 +474,8 @@
         ws.onmessage = async ({ data }) => {
           const { op, d } = JSON.parse(data)
           if (op === 0) {
-            const identify = { rpcVersion: 1, eventSubscriptions: 0 }
+            // Scenes' events (1 << 2): the program scene changing.
+            const identify = { rpcVersion: 1, eventSubscriptions: 1 << 2 }
             if (d.authentication) {
               const { challenge, salt } = d.authentication
               identify.authentication = await sha256((await sha256(state.obsPassword + salt)) + challenge)
@@ -475,6 +485,11 @@
             ready = true
             status()
             send({ filtro: atual, opcoes: opcoes() })
+            obs.send(JSON.stringify({ op: 6, d: { requestType: "GetCurrentProgramScene", requestId: "cena" } }))
+          } else if (op === 5 && d.eventType === "CurrentProgramSceneChanged") {
+            naCena(d.eventData.sceneName)
+          } else if (op === 7 && d.requestId === "cena") {
+            naCena(d.responseData?.currentProgramSceneName)
           }
         }
         ws.onerror = () => ws.close()
@@ -534,11 +549,39 @@
 
       // --- the filters ----------------------------------------------------------------------------------------
       let atual = "nenhum"
+
+      // The scenes that bring their filter (2026-12-04). `auto`: the one a scene put on, with what was on before it
+      // and the dropdown's pick then, to put back when OBS leaves for a scene without one.
+      const CENAS = { Terapia: "terapeuta", Campeonato: "narrador" }
+      let auto = null
+      function naCena(cena) {
+        const mudouOpcoes = JSON.stringify(CENA_OPCOES[cena] ?? null) !== JSON.stringify(CENA_OPCOES[cenaAtual] ?? null)
+        cenaAtual = cena
+        const quer = CENAS[cena]
+        if (quer && filtroDe(quer)) {
+          if (!auto) auto = { antes: atual, ultimo: state.ultimo }
+          auto.filtro = quer
+          if (atual !== quer) return ligar(quer, true)
+        } else if (auto) {
+          const { antes, ultimo, filtro } = auto
+          auto = null
+          // He picked another filter while in the scene: that one stays.
+          if (atual === filtro) {
+            state.ultimo = ultimo
+            save()
+            return ligar(antes, true)
+          }
+        }
+        // Same filter, new scene: only what the scene asks of it changed.
+        if (mudouOpcoes && atual !== "nenhum") send({ filtro: atual, opcoes: opcoes() })
+      }
       const filtroDe = (id) => FILTROS.find((f) => f.id === id)
       const texto = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
       const icone = (f) =>
         `<span class="icone">${f.desenho ? DESENHOS[f.desenho] : f.rosto ? `<img src="${texto(f.rosto)}" alt="" />` : DESENHOS.pessoa}</span>`
-      function ligar(id) {
+      function ligar(id, daCena = false) {
+        // A pick of his own while a scene's filter is on: it's his now, nothing to put back.
+        if (!daCena) auto = null
         atual = id
         if (id !== "nenhum") {
           state.ultimo = id

@@ -335,7 +335,8 @@ const TOUCA = `<svg xmlns="${SVG}" viewBox="3.6 -9.2 21 13.2" aria-hidden="true"
 /**
  * December: the hat on a name plate's mark, as the site's header wears it (its corner over the mark's, tilted back).
  * Beside the plate rather than in it, since the plate's clip would cut its top off; it drops on once the plate has
- * wiped in.
+ * wiped in. It follows the plate when a page moves it afterwards (Respiração centres its plate once it knows its width:
+ * until 2026-12-04 the hat stayed where the plate had started, alone in the bottom-left corner).
  */
 function toucaNaPlaca(el) {
   if (el.nextElementSibling?.classList.contains("touca-placa")) return
@@ -343,7 +344,7 @@ function toucaNaPlaca(el) {
   touca.className = "touca-placa"
   touca.innerHTML = TOUCA
   el.after(touca)
-  requestAnimationFrame(() => {
+  const pôr = () => {
     const img = el.querySelector("img")
     const s = img.offsetWidth || 40
     Object.assign(touca.style, {
@@ -351,7 +352,9 @@ function toucaNaPlaca(el) {
       top: `${el.offsetTop + img.offsetTop - (13 / 32) * s}px`,
       width: `${(34 / 32) * s}px`,
     })
-  })
+  }
+  requestAnimationFrame(pôr)
+  new MutationObserver(pôr).observe(el, { attributes: true, attributeFilter: ["style"] })
 }
 
 /**

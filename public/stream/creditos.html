@@ -474,15 +474,19 @@
         mover: (p, move) => stand.mover(p.login, move),
         ola: (p) => stand.evento("ola", { de: p.login }),
       })
+      // Only people take a seat here (infra/sigma/reais.mjs): those GET /live lists, whoever talks, follows or supports.
+      // Someone merely in the chat's list (a JOIN, the NAMES on connecting) may be a viewbot, so they stand only if
+      // already known, unlike the live's own stand.
+      const jaConhecido = (login) => gente.has(login?.toLowerCase()) && chegar(login)
       function aplicar(line) {
         const { tags, prefix, command, trailing } = parseIrc(line)
         const login = prefix.split("!")[0]
-        if (command === "JOIN") chegar(login)
+        if (command === "JOIN") jaConhecido(login)
         else if (command === "PRIVMSG") {
           const p = chegar(login, tags["display-name"] || login)
           if (trailing.startsWith("!")) comando(login, trailing)
           else falar(p, trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"))
-        } else if (command === "353") trailing.split(" ").forEach((name) => name && chegar(name))
+        } else if (command === "353") trailing.split(" ").forEach((name) => name && jaConhecido(name))
       }
 
       // --- What the day was, from everywhere ---------------------------------------------------------------

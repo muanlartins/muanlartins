@@ -53,8 +53,9 @@ anyway, twice, into his live (OBS: 14% of frames skipped to encoding lag). A new
   An OBS that opened meanwhile has the "Filtros" source and dock on an error page: refresh the source
   (`PressInputPropertiesButton` `refreshnocache` on "Filtros") and have Luan reload the dock (or reopen OBS).
 - The camera is off while OBS is neither streaming nor recording (the Efeitos dock turns it on when the stream starts,
-  in a second or two, under Começando). A black camera on the air means the dock isn't connected: check it says "OBS
-  conectado", or press "Ativar" in the Câmera source's properties.
+  in a second or two, under Começando, and then its own file, "Gravar câmera"). A black camera on the air means the
+  dock isn't connected: check it says "OBS conectado", or press "Ativar" in the Câmera source's properties (and turn
+  "Gravar câmera" on in its filters, or there's no Câmera.mkv).
 - Never restart or close OBS, or change scenes/inputs, while he's live unless he asks for that change.
 - The same goes, more mildly, whenever OBS is open: a 9-minute ffmpeg encode on 11-05 left OBS with 35% of its
   render frames skipped while it sat idle.
@@ -112,8 +113,8 @@ sound (`gatilho.webm`, see the `obs` skill). It only ever goes up within a sessi
   2026-11-10 lacks the scopes), Luan clicks Conectar there and types the code at twitch.tv/activate. To end the live,
   "Fim" and let the credits roll to the closing card (about a minute, longer with a bigger audience).
 - **Save the replay after each match** (they land in `Documents\My Games\Rocket League\TAGame\DemosEpic`).
-- Music for the stream (StreamBeats) plays through the "Spotify" source, which goes to **track 5 only**: the
-  stream hears it, the recording (tracks 1–4) doesn't, so YouTube stays free of claims.
+- There's no Spotify in OBS any more (Luan retired it on 2026-12-04): the scenes with music make it themselves
+  (Respiração's, Terapia's bossa), so it may go into the recording.
 
 ## OBS facts
 
@@ -124,7 +125,7 @@ sound (`gatilho.webm`, see the `obs` skill). It only ever goes up within a sessi
   the credits switch to by themselves when the day has plays; since 2026-12-01 also Campeonato, and Respiração, the breathing one that was "Terapia" until then; Terapia is now the therapist's). Jogo is every game:
   pick the day's under "Jogo na cena" in the Efeitos dock (Rocket League, Celeste, Outro jogo; Outro's capture takes
   whatever game is fullscreen or borderless in front) before going live. Valorant is archived (the `obs` skill). `brand/twitch/obs.py` generates the scene
-  collection; anything added by hand in OBS (like the Spotify source) should also go there.
+  collection; anything added by hand in OBS should also go there.
 - The sources Luan must hear (Alertas, Sons, Pix, Filtros) are on "Monitorar e enviar" (`monitoring_type` 2):
   Alertas was found off on 11-10, 11-19 and 11-24 (every OBS log from 11-18 to 11-24 loads it without
   monitoring), so he missed the follows' and subs' sounds while the live had them. Check it

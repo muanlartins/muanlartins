@@ -129,6 +129,22 @@ export async function loadAudience(): Promise<Viewer[]> {
   return pessoas.map((p) => ({ ...complete(p), login: p.login, ...(p.primeira ? { primeira: p.primeira } : {}) }))
 }
 
+/** Someone in a month's lives: how many of them, their minutes in them and the first of them. */
+export interface MonthFan {
+  login: string
+  lives: number
+  minutos: number
+  primeira: string
+}
+
+/** A month's crowd (the Σ API's GET /mes): everyone in one of its lives, most lives first, and how many lives it had. */
+export async function loadMonth(mes: string): Promise<{ lives: number; pessoas: MonthFan[] }> {
+  const response = await fetch(`${SIGMA_API}/mes?mes=${mes}`)
+  if (!response.ok) throw new Error(String(response.status))
+  const { lives, pessoas } = (await response.json()) as { lives: number; pessoas: MonthFan[] }
+  return { lives, pessoas }
+}
+
 /** The signed-in viewer's own Σ, with what they sent by Pix; the public one if the Σ API can't say. */
 export async function loadMySigma(token: string, login: string): Promise<SigmaStats | null> {
   if (!SIGMA_API || !login) return null

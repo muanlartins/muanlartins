@@ -30,6 +30,8 @@
 //                              hat (green, red brim) ahead of anyone else, emprestar(login, sim) takes a fan out of
 //                              their seat (it shows empty, their name stays) while another canvas draws them, fa(login)
 //                              → { x, pe, k, fotos, elfo } (the elf's pictures once baked, else the seat's), soltar()
+//   pausar(sim)                stops drawing while its scene is off the air (a copy in another overlay); the fans
+//                              keep baking, and it draws again where everything is now
 //   altura(px), ocupada(), onde(login) → { x, y } (the top of their head), fotos(login), capacidade, medidas
 import { criarEnfeites } from "./arquibancada-natal.js"
 import { acordar, bytes, FOTO, fonte, soltar } from "./fas3d.js"
@@ -922,9 +924,10 @@ export function criarArquibancada(tela, opcoes = {}) {
     medidas.desenho += (d - medidas.desenho) * 0.05
     medidas.desenhoMax = Math.max(medidas.desenhoMax, d)
   }
+  let pausada = false
   const laco = (t) => {
     try {
-      quadro(t)
+      if (!pausada) quadro(t)
     } catch (e) {
       console.error(e)
     }
@@ -964,6 +967,10 @@ export function criarArquibancada(tela, opcoes = {}) {
   return {
     capacidade: CAPACIDADE,
     medidas,
+    pausar(sim) {
+      pausada = !!sim
+      ultimo = performance.now()
+    },
     dispor(lista, { animar = true } = {}) {
       const agora = performance.now()
       const aqui = new Set()

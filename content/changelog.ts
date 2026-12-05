@@ -151,14 +151,6 @@ export const UPCOMING: Upcoming[] = [
   },
 
   {
-    id: "arvore-da-torcida",
-    status: "proximo",
-    tag: "site",
-    title: "Árvore da torcida de dezembro",
-    text: "Uma árvore de Natal no site com uma bolinha pra cada torcedor que assistiu a pelo menos uma live de dezembro.",
-    credits: [{ by: "exp0nja" }],
-  },
-  {
     id: "retrospectiva",
     status: "proximo",
     tag: "site",
@@ -184,6 +176,28 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "chute-forte",
+    date: "2026-12-04",
+    tag: "rlr",
+    title: "Chute forte",
+    text: "Onde bater com o carro, qual flip dar e como chutar de lado pra bola sair o mais forte possível.",
+    href: "/rlr/?chute",
+    media: [
+      media("chute-forte-onde", "O Chute forte no RLR: quatro chutes a 2300 lado a lado, do pulinho que bate com a quina de baixo do bico a 117 km/h ao retrovisor a 82"),
+      media("chute-forte-lado", "O Chute forte no RLR, vista de cima: quatro jeitos de mandar a bola a 45° pro lado, de abrir antes a 117 km/h a só bater de lado a 79"),
+    ],
+  },
+  {
+    id: "arvore-da-torcida",
+    date: "2026-12-04",
+    tag: "site",
+    title: "Árvore da torcida de dezembro",
+    text: "Uma bolinha na árvore de Natal do mural pra cada torcedor que assistiu a pelo menos uma live de dezembro.",
+    href: "/mural#arvore",
+    media: [media("arvore-da-torcida", "A árvore da torcida no mural: uma árvore de Natal em três andares com a bolinha de cada torcedor de gorro de Natal, a estrela no topo")],
+    credits: [{ by: "exp0nja" }],
+  },
   {
     id: "girar-no-ar",
     date: "2026-12-03",

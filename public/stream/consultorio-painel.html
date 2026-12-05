@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Consultório · painel · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: a custom browser dock (Docks → Custom Browser Docks), for Luan only; brand/twitch/obs.py adds it.
+
+      The "Terapia" scene's room (consultorio.html; Luan, 2026-12-04: "eu queria ver as 4 posições, o divã, e o sofá, e
+      a lógica de popular o sofá e o divã automaticamente pode continuar, eu só quero ser capaz de interferir
+      manualmente também"): the divan and the couch's three seats with who is on each now. On any of them he puts
+      someone by their Twitch login (as in the Pareamento dock), pins whoever is there (Fixar) or lets them go back to
+      the rules (Soltar), or takes them out (Tirar: they aren't seated again by themselves, until Voltar under "Fora da
+      sala"). "Tudo automático" forgets all of it. The rules fill whatever he left free, as before.
+
+      No password and no API: it talks to the scene through the browser's storage, which OBS's docks and sources
+      share (as the Pareamento dock's roulette does): it writes `consultorio:manual` and reads `consultorio:sala`,
+      which the scene writes every few seconds and on every change. His say lapses twelve hours after his last change.
+    -->
+    <style>
+      html,
+      body {
+        overflow: auto;
+        background: var(--navy);
+      }
+      body {
+        padding: 14px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      h2 {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 18px 0 8px;
+        color: var(--klein-claro);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      h2 small,
+      .vazio,
+      .dica {
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      p {
+        margin: 0;
+      }
+      .status::before {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: #ff5a5a;
+      }
+      .status.on::before {
+        background: var(--klein-claro);
+      }
+      .status {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .lugar {
+        padding: 8px 0 10px 10px;
+        margin-bottom: 8px;
+        border-left: 4px solid rgb(133 167 255 / 0.35);
+      }
+      .lugar.fixo {
+        border-left-color: var(--klein-claro);
+      }
+      .lugar .topo {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .lugar .onde {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
+      .lugar .quem {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        font-size: 16px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .lugar .quem.ninguem {
+        color: rgb(244 245 247 / 0.45);
+        font-weight: 400;
+      }
+      .tag {
+        flex: none;
+        padding: 1px 7px;
+        border: 1px solid rgb(133 167 255 / 0.4);
+        color: rgb(244 245 247 / 0.7);
+        font-size: 11px;
+      }
+      .lugar.fixo .tag {
+        border-color: var(--klein-claro);
+        background: var(--klein);
+        color: var(--paper);
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .lista li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 4px 0;
+        border-bottom: 1px solid rgb(133 167 255 / 0.18);
+      }
+      .lista li:last-child {
+        border-bottom: 0;
+      }
+      select,
+      input,
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.4);
+        padding: 5px 8px;
+      }
+      input {
+        flex: 1;
+        min-width: 120px;
+      }
+      input::placeholder {
+        color: rgb(244 245 247 / 0.5);
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--klein-claro);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      .erro {
+        margin-top: 4px;
+        color: #ffcc4d;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="status" id="status">Esperando a cena…</p>
+
+    <h2>Divã <small>o paciente</small></h2>
+    <div id="diva"></div>
+
+    <h2>Sofá <small>da esquerda pra direita</small></h2>
+    <div id="sofa"></div>
+
+    <h2>Fora da sala <small>não sentam sozinhos</small></h2>
+    <ul class="lista" id="fora"></ul>
+
+    <div class="row" style="margin-top: 14px">
+      <button type="button" id="automatico">Tudo automático</button>
+    </div>
+    <p class="dica" style="margin-top: 6px">
+      Quem você põe ou fixa fica até você soltar; o resto segue o automático (quem fala senta, quem mais fala deita no divã).
+    </p>
+
+    <datalist id="recentes"></datalist>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const MANUAL = "consultorio:manual"
+      const SALA = "consultorio:sala"
+      const LUGARES = 3
+
+      const vazio = () => ({ diva: null, sofa: Array(LUGARES).fill(null), fora: {}, nomes: {} })
+      function lerManual() {
+        try {
+          const m = JSON.parse(localStorage.getItem(MANUAL) || "null")
+          if (m && Date.now() - m.em < 12 * 3600000)
+            return { ...vazio(), ...m, sofa: Array.from({ length: LUGARES }, (_, i) => m.sofa?.[i] ?? null) }
+        } catch {
+          // Broken: start over.
+        }
+        return vazio()
+      }
+      function lerSala() {
+        try {
+          return JSON.parse(localStorage.getItem(SALA) || "null")
+        } catch {
+          return null
+        }
+      }
+      let manual = lerManual()
+      let sala = lerSala()
+
+      /** Changes Luan's say and hands it to the scene (its storage event). */
+      function mudar(fn) {
+        manual = lerManual()
+        fn(manual)
+        manual.em = Date.now()
+        localStorage.setItem(MANUAL, JSON.stringify(manual))
+        mostrar()
+      }
+      /** Takes `login` off every pin (so one person is in one place). */
+      function desafixar(m, login) {
+        if (m.diva === login) m.diva = null
+        m.sofa = m.sofa.map((l) => (l === login ? null : l))
+      }
+      const nomeDe = (login) =>
+        manual.nomes[login] ?? sala?.recentes?.find((r) => r.login === login)?.nome ?? [sala?.diva, ...(sala?.sofa ?? [])].find((q) => q?.login === login)?.nome ?? login
+
+      // ---------- the four places, built once (a login being typed isn't wiped by the updates) ----------
+      function criarLugar(pai, rotulo, onde, i) {
+        const box = document.createElement("div")
+        box.className = "lugar"
+        box.innerHTML = `
+          <div class="topo"><span class="quem"></span><span class="tag"></span></div>
+          <div class="row" style="margin-bottom: 6px"><button type="button" class="fixar"></button><button type="button" class="tirar">Tirar</button><span class="onde"></span></div>
+          <form class="row"><input list="recentes" maxlength="26" placeholder="login da Twitch" /><button>Pôr aqui</button></form>
+          <p class="erro" hidden></p>`
+        box.querySelector(".onde").textContent = rotulo
+        pai.append(box)
+        const atual = () => (onde === "diva" ? sala?.diva : sala?.sofa?.[i])
+        const fixado = () => (onde === "diva" ? manual.diva : manual.sofa[i])
+        const quem = () => fixado() ?? atual()?.login ?? null
+        box.querySelector(".fixar").onclick = () => {
+          const login = quem()
+          if (!login) return
+          mudar((m) => {
+            if (fixado()) {
+              if (onde === "diva") m.diva = null
+              else m.sofa[i] = null
+            } else {
+              desafixar(m, login)
+              delete m.fora[login]
+              m.nomes[login] = nomeDe(login)
+              if (onde === "diva") m.diva = login
+              else m.sofa[i] = login
+            }
+          })
+        }
+        box.querySelector(".tirar").onclick = () => {
+          const login = quem()
+          if (!login) return
+          mudar((m) => {
+            desafixar(m, login)
+            m.fora[login] = Date.now()
+            m.nomes[login] = nomeDe(login)
+          })
+        }
+        const form = box.querySelector("form")
+        const erro = box.querySelector(".erro")
+        form.onsubmit = (ev) => {
+          ev.preventDefault()
+          const input = form.querySelector("input")
+          const escrito = input.value.trim().replace(/^@/, "")
+          if (!/^[A-Za-z0-9_]{2,25}$/.test(escrito)) {
+            erro.textContent = "Um login da Twitch: letras, números e _."
+            erro.hidden = false
+            return
+          }
+          erro.hidden = true
+          const login = escrito.toLowerCase()
+          mudar((m) => {
+            desafixar(m, login)
+            delete m.fora[login]
+            m.nomes[login] = sala?.recentes?.find((r) => r.login === login)?.nome ?? escrito
+            if (onde === "diva") m.diva = login
+            else m.sofa[i] = login
+          })
+          input.value = ""
+        }
+        return () => {
+          const login = quem()
+          const fixo = !!fixado()
+          box.classList.toggle("fixo", fixo)
+          const q = box.querySelector(".quem")
+          q.textContent = login ? nomeDe(login) : "ninguém"
+          q.classList.toggle("ninguem", !login)
+          box.querySelector(".tag").textContent = fixo ? "Fixo" : "Automático"
+          const b = box.querySelector(".fixar")
+          b.textContent = fixo ? "Soltar" : "Fixar"
+          b.disabled = !login
+          box.querySelector(".tirar").disabled = !login
+        }
+      }
+      const atualizar = [criarLugar($("diva"), "", "diva", 0)]
+      for (let i = 0; i < LUGARES; i++) atualizar.push(criarLugar($("sofa"), `lugar ${i + 1}`, "sofa", i))
+
+      function mostrar() {
+        for (const fn of atualizar) fn()
+        // Out of the room: back to the rules with Voltar.
+        const fora = Object.keys(manual.fora).sort((a, b) => manual.fora[b] - manual.fora[a])
+        $("fora").replaceChildren(
+          ...(fora.length
+            ? fora.map((login) => {
+                const li = document.createElement("li")
+                const nome = document.createElement("span")
+                nome.textContent = nomeDe(login)
+                const b = document.createElement("button")
+                b.type = "button"
+                b.textContent = "Voltar"
+                b.onclick = () => mudar((m) => delete m.fora[login])
+                li.append(nome, b)
+                return li
+              })
+            : [Object.assign(document.createElement("li"), { className: "vazio", textContent: "Ninguém." })]),
+        )
+        // Whoever spoke lately, to pick from as one types.
+        $("recentes").replaceChildren(
+          ...(sala?.recentes ?? []).map((r) => Object.assign(document.createElement("option"), { value: r.login, label: r.nome })),
+        )
+        const idade = sala ? (Date.now() - sala.em) / 1000 : Infinity
+        const on = idade < 15
+        $("status").classList.toggle("on", on)
+        $("status").textContent = on
+          ? "Cena Terapia conectada"
+          : sala
+            ? "A cena não responde há um tempo (a fonte \"Tela · Terapia\" está carregada no OBS?)"
+            : "Esperando a cena (abra a Terapia no OBS uma vez)"
+      }
+
+      $("automatico").onclick = () => mudar((m) => Object.assign(m, vazio()))
+
+      addEventListener("storage", (ev) => {
+        if (ev.key === SALA) sala = lerSala()
+        if (ev.key === MANUAL) manual = lerManual()
+        mostrar()
+      })
+      setInterval(() => {
+        sala = lerSala()
+        manual = lerManual()
+        mostrar()
+      }, 2000)
+      mostrar()
+    </script>
+  </body>
+</html>

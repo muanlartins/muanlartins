@@ -1,0 +1,13 @@
+{
+  "data": "2026-12-03",
+  "nome": "smurf",
+  "partidas": [3, 4, 5],
+  "capitulos": {
+    "3": "O cara quitou e a gente virou na prorrogação",
+    "4": "Prorrogação de novo",
+    "5": "Claramente é um smurf"
+  },
+  "titulo": "O cara quitou, e depois veio um smurf",
+  "descricao": "Ranqueada 2v2 sozinho, com aleatórios: um aliado que não soltava a bola, uma vitória na prorrogação depois que o adversário quitou, e um smurf do outro lado.",
+  "publicar": "2026-12-11T12:00:00-03:00"
+}
