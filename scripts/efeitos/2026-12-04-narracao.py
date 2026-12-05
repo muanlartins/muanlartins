@@ -74,7 +74,7 @@ GRITA, E_CAMPEAO = 13424.72, [13427.89, 13430.56, 13433.36]
 ACUCAR, ACUCAR_FIM, PALMAS, QUE_JOGO, FIM = 13436.98, 13440.26, 13440.55, 13444.59, 13447.0
 
 # the champions' stage: the stand's 3D fans, rendered once by Shorts/Partes/narracao/fas/render_fas.py (the torcedor
-# kit's fotografo, the looks from the profile API's /cartoes through torcedorDe, as the stand draws them)
+# kit's fotografo, the looks from the profile API's /cartoes through torcedorDe; duoiinggoo and exp0nja from the T1 codes they shared)
 FAS = "Lives/2026-12-04/Shorts/Partes/narracao/fas"
 CAMPEOES = ["duoiinggoo", "exp0nja", "pao_919"]  # left, centre (the golden goal's scorer, with the cup), right
 VICES = [("phantonzxy", "d"), ("hartz_ws", "f"), ("m4th3uzinnn", "e")]  # turned towards the stage
