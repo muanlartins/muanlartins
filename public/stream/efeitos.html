@@ -681,25 +681,21 @@
         { title: "Sova na câmera", arquivada: true, cost: 100, prompt: "Uma habilidade do Sova, ao acaso, na minha câmera.", cooldown: 120, play: () => camera("sova", ["drone", "choque", "recon", "ult"]) },
         { title: "Sage na câmera", arquivada: true, cost: 100, prompt: "Uma habilidade da Sage, ao acaso, na minha câmera.", cooldown: 120, play: () => camera("sage", ["barreira", "lentidao", "cura", "ult"]) },
         { title: "Octane na câmera", cost: 100, prompt: "O Octane na minha cabeça: um flip ou uma demolição.", cooldown: 120, play: () => camera("octane", ["demo", "flip"]) },
-        // The Torcedor filter with the redeemer's own fan as Luan's head (and their shirt on him) for VIRA_S.
-        { title: "Luan vira você", cost: 150, prompt: "Eu fico com a cabeça (e a camisa) do seu torcedor da arquibancada por 45 segundos.", cooldown: 180, play: (e) => e?.user_login && camera("torcedor", ["vira"], { login: e.user_login, ate: Date.now() + VIRA_S * 1000 }, VIRA_S * 1000) },
       ]
-      const VIRA_S = 45
       function sound(som) {
         if (!ready || BREAKS.includes(current)) return false
         play(som)
         return true
       }
       // A camera filter's ability (filtros.html's visita): the agent comes on for one of its abilities, drawn at
-      // random, and the Filtros dock's choice comes back after it. One at a time: another within CAMERA_MS (or the
-      // visit's own length, `dura`, when longer: Luan vira você) is refunded. `extra` goes with the visit (who, until when).
+      // random, and the Filtros dock's choice comes back after it. One at a time: another within CAMERA_MS is refunded.
       const CAMERA_MS = 30000
       let cameraLivre = 0
-      function camera(filtro, acoes, extra = {}, dura = 0) {
+      function camera(filtro, acoes) {
         if (!ready || BREAKS.includes(current) || Date.now() < cameraLivre) return false
-        cameraLivre = Date.now() + Math.max(CAMERA_MS, dura + 5000)
+        cameraLivre = Date.now() + CAMERA_MS
         const acao = acoes[Math.floor(Math.random() * acoes.length)]
-        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: { visita: { ...extra, filtro, acao } } } })
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: { visita: { filtro, acao } } } })
         return true
       }
 
@@ -939,7 +935,7 @@
       async function redeemed(event) {
         const reward = rewardIds.get(event.reward.id)
         if (!reward || event.status !== "unfulfilled") return
-        const played = !!reward.play(event)
+        const played = reward.play()
         await setStatus(event.reward.id, event.id, played ? "FULFILLED" : "CANCELED")
         logLine(played ? `${event.user_name}: ${reward.title}` : `${event.user_name}: ${reward.title} devolvido (não cabia agora)`, !played)
       }

@@ -10,9 +10,8 @@
 // - Their shirt painted on his torso (camisa.js, the dock's "Camisa do torcedor", on), his face and hands back over it.
 // - His hands drawn back over the head too, so a hand in front of his face stays in front.
 //
-// Who: the Filtros dock's login (opcoes.torcedor), or a viewer's channel points ("Luan vira você", the Efeitos dock):
-// a visit { filtro: "torcedor", acao: "vira", login, ate } puts that viewer's head on until `ate`, then the dock's
-// choice comes back. Switching people, the head shrinks off and the next one pops on. ?quem=<login> starts with one
+// Who: the Filtros dock's login (opcoes.torcedor); no channel points reward (Luan, 2026-12-05). Switching people, the
+// head shrinks off and the next one pops on. ?quem=<login> starts with one
 // (tests), ?perfil= another profile API (one that lets this page's origin read it), ?torcedor-tam= the head's size (cm per fan unit, 13.5) and
 // ?torcedor-centro=x,y,z its centre on his head (cm, from his face's centre; 0,0.6,-7.5).
 
@@ -59,7 +58,6 @@ export async function criar(m) {
     on: false,
     opts: { camisa: true, apagar: true },
     doca: limpar(m.q.get("quem")),
-    visita: null, // { login, ate }
     atual: null, // { login, grupo, boneco, amt, rostos, face, camisa, golaC }
     saindo: [],
     pedido: null, // the login being loaded
@@ -78,8 +76,6 @@ export async function criar(m) {
     return a
   }
 
-  /** Who should be on: the visit's viewer while it lasts, else the dock's (nobody while a visit waits for its viewer). */
-  const quem = () => (st.visita && Date.now() < st.visita.ate ? st.visita.login : m.deVisita ? "" : st.doca)
 
   async function carregar(login) {
     st.pedido = login
@@ -181,7 +177,6 @@ export async function criar(m) {
     },
     desligar() {
       st.on = false
-      st.visita = null
       for (const x of [st.atual, ...st.saindo]) if (x) soltar(x)
       st.atual = null
       st.saindo = []
@@ -192,13 +187,6 @@ export async function criar(m) {
       for (const k of Object.keys(st.opts)) if (o[k] !== undefined) st.opts[k] = !!o[k]
       if (typeof o.torcedor === "string") st.doca = limpar(o.torcedor)
     },
-    acao(id, now, extra) {
-      if (id !== "vira") return
-      const login = limpar(extra?.login)
-      if (!login) return
-      st.visita = { login, ate: extra?.ate || Date.now() + 45000 }
-    },
-    ocupado: () => !!st.visita && Date.now() < st.visita.ate,
     // His face and hands back over the shirt (and the hands over the head), and the keep the erasing needs.
     get porCima() {
       return true
@@ -209,8 +197,7 @@ export async function criar(m) {
     quer: () => ({ rosto: true, maos: true, corpo: true, tronco: !!st.opts.camisa, ombros: st.opts.camisa ? "sempre" : false }),
     atualizar(now, dt) {
       if (!st.on) return
-      const alvo = quem()
-      if (st.visita && Date.now() >= st.visita.ate) st.visita = null
+      const alvo = st.doca
       // A new person: load them (the one on stays until they're ready, then shrinks off).
       if (alvo && st.atual?.login !== alvo && st.pedido !== alvo) carregar(alvo)
       if (!alvo && st.atual) {
@@ -253,7 +240,7 @@ export async function criar(m) {
       R.maosPorCima()
     },
     hud: () =>
-      `torcedor ${st.atual?.login || "—"}${st.pedido ? ` (carregando ${st.pedido})` : ""}${st.visita ? ` · visita até ${new Date(st.visita.ate).toLocaleTimeString("pt-BR")}` : ""} · rosto ${st.rosto.face} (boca ${st.rosto.abre.toFixed(3)}) · camisa ${st.camisaAmt.toFixed(2)}${st.erro ? ` · ${st.erro}` : ""}`,
+      `torcedor ${st.atual?.login || "—"}${st.pedido ? ` (carregando ${st.pedido})` : ""} · rosto ${st.rosto.face} (boca ${st.rosto.abre.toFixed(3)}) · camisa ${st.camisaAmt.toFixed(2)}${st.erro ? ` · ${st.erro}` : ""}`,
     get estado() {
       const r = st.rosto
       return { torcedor: { login: st.atual?.login || null, amt: st.atual?.amt ?? 0, face: r.face, camisa: st.camisaAmt, carregando: st.pedido, medidas: { boca: r.abre, olho: r.olho, olhoBase: r.olhoBase, sorriso: r.sorriso, sorrisoBase: r.sorrisoBase } } }
