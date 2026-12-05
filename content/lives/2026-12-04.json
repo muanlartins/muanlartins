@@ -7,6 +7,16 @@
     "pt": "2v2 ranqueado solo, só pra jogar bem: 8 vitórias e 6 derrotas, de Diamante 3 II (1007) a Diamante 3 II (1023), com o gol da virada na prorrogação, o John Rocket League e o Grinch em campo. Depois, a farra: bonecos da torcida, MD5 3v3 com a galera e a minha primeira final narrada, com o Esponja campeão.",
     "en": "Solo ranked 2v2, just to play well: 8 wins and 6 losses, from Diamond 3 II (1007) to Diamond 3 II (1023), with an overtime winner and John Rocket League and the Grinch on the pitch. Then the fun part: the crowd's characters, a 3v3 best of 5 with viewers and my first narrated final, won by Esponja."
   },
+  "youtube": {
+    "title": "Vou ter que jogar de forma egoísta… | Rocket League ao vivo",
+    "thumb": {
+      "quadro": "844",
+      "segundo": 844.0,
+      "texto": "JOGAR DE FORMA|EGOÍSTA",
+      "emblema": false
+    },
+    "publish_at": "2026-12-14T19:00:00-03:00"
+  },
   "chapters": [
     { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
     { "at": "10:18", "match": "43557B9C11F1EFFD208CC29C736BCBEC" },
