@@ -52,6 +52,14 @@
       Pareamento dock (`pareamento:jogo` in the storage the docks share,
       2026-12-04), for the viewers' draw's series.
 
+      A viewers' match Luan plays himself (2026-12-05: he subbed into an MD3
+      and the Campeonato scene had nothing from game 2 on): any private match
+      goes to that scene, his or not; his own is still recorded and cheered as
+      his. Only a match he watches marks its clips with the match
+      (`campeonato`); in one he plays, the clips the stand's goals and saves
+      already make carry the scorer's name and side for the scene's post-game,
+      which finds them by the match's time.
+
       The match's numbers on screen (Luan, 2026-11-20; "Estatísticas da partida
       na live"): Luan's score, goals, assists, saves, shots, touches, aerials
       and demos go to jogo.html as they change, the match that ended to
@@ -765,7 +773,7 @@
             render()
           }
           if (match.started) mostrarPartida()
-          if (espectador()) campeonato("estado", estadoDoCampeonato(game))
+          if (privada()) campeonato("estado", estadoDoCampeonato(game))
         } else if (event === "RoundStarted" || event === "CountdownBegin") {
           if (match) {
             match.started = true
@@ -775,10 +783,10 @@
               note("kickoff")
               match.inPlay = true
             }
-            if (espectador()) campeonato(event === "CountdownBegin" ? "contagem" : "rodada")
+            if (privada()) campeonato(event === "CountdownBegin" ? "contagem" : "rodada")
           }
         } else if (event === "MatchEnded" && match) {
-          if (espectador()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
+          if (privada()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
           paraOSorteio()
           note("end")
           finish(data.WinnerTeamNum)
@@ -793,9 +801,10 @@
           match = null
         } else if (match?.start) {
           logEvent(event, data)
+          // Before cheer(), which takes the goal's "ball in play" for a match he plays.
+          if (privada()) lanceDoCampeonato(event, data)
           cheer(event, data)
           if (event === "BallHit") aereo(data)
-          if (espectador()) lanceDoCampeonato(event, data)
           if (event === "StatfeedEvent" && data.EventName === "MVP" && ehEu(data.MainTarget)) (match.mvp = true), mostrarPartida()
         }
       }
@@ -897,6 +906,10 @@
       function espectador() {
         return Boolean(match && match.playlist === 6 && state.me && match.players.length && !match.players.some((p) => playerKey(p) === state.me.key))
       }
+      /** A private match, watched or played: the Campeonato scene's (2026-12-05). */
+      function privada() {
+        return Boolean(match && match.playlist === 6 && match.players.length)
+      }
       /**
        * A private match's score to the Pareamento dock (pareamento.html, 2026-12-04: the viewers' draw takes each
        * game's score, Luan confirms it), through the storage the docks share: the game's sides' goals (blue, orange),
@@ -964,15 +977,17 @@
       function lanceDoCampeonato(event, data) {
         if (event === "GoalScored") {
           if (!match.inPlay || !data.Scorer?.Name) return
-          match.inPlay = false
           campeonato("gol", { autor: quem(data.Scorer), assistencia: quem(data.Assister), kmh: kmh(data.GoalSpeed) })
+          // One he plays: cheer() takes the ball out of play and saves the clip.
+          if (!espectador()) return
+          match.inPlay = false
           // The match's best plays for the scene's post-game: every goal, both teams'.
           lance("gol", { campeonato: match.guid, autor: data.Scorer.Name, lado: data.Scorer.TeamNum, assistencia: data.Assister?.Name || null, kmh: kmh(data.GoalSpeed), partida: null, modo: null })
         } else if (event === "GoalReplayStart") campeonato("replay", { ligado: true })
         else if (event === "GoalReplayEnd") campeonato("replay", { ligado: false })
         else if (event === "StatfeedEvent") {
           campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
-          if (data.EventName === "EpicSave" && data.MainTarget?.Name) lance("defesa", { campeonato: match.guid, epica: true, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, partida: null, modo: null })
+          if (data.EventName === "EpicSave" && data.MainTarget?.Name && espectador()) lance("defesa", { campeonato: match.guid, epica: true, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, partida: null, modo: null })
         } else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
       }
 
@@ -984,15 +999,18 @@
         // the stand took for a goal of theirs at the next kickoff.
         if (event === "GoalScored" && !match.inPlay) return
         if (event === "GoalScored") match.inPlay = false
+        // A private match: whose play it was, for the Campeonato scene's post-game (the post-credits don't read it).
+        const de = (p) => (match.playlist === 6 && p?.Name ? { autor: p.Name, lado: p.TeamNum } : {})
         if (event === "GoalScored") {
           emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed) })
-          if (data.Scorer?.TeamNum === team) lance("gol", { meu: ehEu(data.Scorer), kmh: kmh(data.GoalSpeed) })
+          const assistencia = match.playlist === 6 ? data.Assister?.Name || null : null
+          if (data.Scorer?.TeamNum === team) lance("gol", { meu: ehEu(data.Scorer), kmh: kmh(data.GoalSpeed), ...de(data.Scorer), assistencia })
           // A viewers' match Luan plays: the other side's goals too (2026-12-05), so the one that wins a series is
           // there to keep (the Museu's titles); the post-credits leave them out (`deles`).
-          else if (match.playlist === 6) lance("gol", { meu: false, deles: true, autor: data.Scorer?.Name ?? null, kmh: kmh(data.GoalSpeed) })
+          else if (match.playlist === 6) lance("gol", { meu: false, deles: true, autor: data.Scorer?.Name ?? null, lado: data.Scorer?.TeamNum, assistencia, kmh: kmh(data.GoalSpeed) })
         } else if (event === "StatfeedEvent" && (data.EventName === "Save" || data.EventName === "EpicSave") && data.MainTarget?.TeamNum === team) {
           emit("muanlartins-torcida", { tipo: "defesa", epica: data.EventName === "EpicSave" })
-          lance("defesa", { meu: ehEu(data.MainTarget), epica: data.EventName === "EpicSave" })
+          lance("defesa", { meu: ehEu(data.MainTarget), epica: data.EventName === "EpicSave", ...de(data.MainTarget) })
         }
       }
 

@@ -1866,7 +1866,7 @@
         const jogadores = structuredClone(ultimo?.jogadores ?? [])
         const lados = ladosDoJogo(jogadores)
         const vencedor = e.vencedor === 0 || e.vencedor === 1 ? e.vencedor : null
-        pj = { guid: e.partida, lados, jogadores, placar: [...(ultimo?.placar ?? [0, 0])], vencedor, vivo: true, retratos: [], timers: [] }
+        pj = { guid: e.partida, inicio: inicioPartida, fim: Date.now(), lados, jogadores, placar: [...(ultimo?.placar ?? [0, 0])], vencedor, vivo: true, retratos: [], timers: [] }
         const meu = pj
         const cor = vencedor === null ? "#85a7ff" : lados.lados[vencedor].cor
         $("posjogo").style.setProperty("--vence", cor)
@@ -1900,7 +1900,7 @@
           await esperaPj(p, primeira ? 16000 : 12000)
           primeira = false
           if (!p.vivo) return
-          const lances = await buscarLances(p.guid)
+          const lances = await buscarLances(p)
           if (!p.vivo || !lances.length) continue
           let atual = 0
           for (const [i, l] of lances.entries()) {
@@ -2258,11 +2258,14 @@
 
       // --- The best plays ---------------------------------------------------------------------------------------------
       /** This match's plays, oldest first: its goals and epic saves, at most 8 (the saves go first). */
-      async function buscarLances(guid) {
+      // A match Luan watched has its clips marked with it (`campeonato`); one he played (2026-12-05) has the clips of
+      // his stand's goals and saves, a private match's, saved between its start and a little after its end.
+      async function buscarLances(p) {
+        const daPartida = (l) => l.campeonato === p.guid || (!l.campeonato && l.modo === "Partida privada" && p.inicio && l.em >= p.inicio && l.em <= p.fim + 10000)
         try {
           const r = await fetch(`${LANCES}/lances`, { cache: "no-store" })
           if (!r.ok) return []
-          const lista = (await r.json()).filter((l) => l.campeonato === guid && l.url).sort((a, b) => a.em - b.em)
+          const lista = (await r.json()).filter((l) => daPartida(l) && l.url).sort((a, b) => a.em - b.em)
           while (lista.length > 8) lista.splice(Math.max(0, lista.findIndex((l) => l.tipo !== "gol")), 1)
           return lista
         } catch {
@@ -2378,9 +2381,11 @@
 
       // --- From the dock ------------------------------------------------------------------------------------------
       let partidaAtual = null
+      let inicioPartida = 0 // when its first message came
       function receber(e) {
         if (e.partida && e.partida !== partidaAtual) {
           partidaAtual = e.partida
+          inicioPartida = Date.now()
           mvp = null
           fimVencedor = null
           fecharPosJogo()
