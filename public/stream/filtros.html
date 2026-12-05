@@ -2819,8 +2819,10 @@
         }
         limpo = false
         const agentOn = agentList.some((a) => a.amt > 0) || !!AGENTS[mode]
-        // (A look placed by numbers can leave his hair as it is: `apagar: false`.)
-        const lookErases = agentList.some((a) => a.apagar !== false && (a.amt > 0 || mode === a.id))
+        // (A look placed by numbers can leave his hair as it is: `apagar: false`.) A module erases his whole head
+        // down to the chin, as under a car, while its `apagaCabelo` (0..1) says so: the Torcedor's head over his.
+        const apagaMod = ERASE ? Math.min(1, Math.max(0, Number(pluginOf(mode)?.apagaCabelo) || 0)) : 0
+        const lookErases = apagaMod > 0 || agentList.some((a) => a.apagar !== false && (a.amt > 0 || mode === a.id))
         const carOn = carList.some((c) => c.amt > 0) || !!CARS[mode]
         if (trackersReady() && video.currentTime !== lastFrame) {
           lastFrame = video.currentTime
@@ -2891,7 +2893,7 @@
         gorro.estilo(typeof gorroDoFiltro === "string" ? gorroDoFiltro : "natal")
         gorro.update(now, dt, hatAnchor())
         // Erasing his hair: around an agent's, or his whole head under a car (back while it's demolished).
-        const carShown = Math.max(0, ...carList.map((c) => (c.group.visible ? c.shown : 0)))
+        const carShown = Math.max(apagaMod, ...carList.map((c) => (c.group.visible ? c.shown : 0)))
         uniforms.uErase.value = headSeen && ERASE ? Math.max(eraseAmt, carShown) : 0
         uniforms.uEraseLow.value.set(...(carShown > eraseAmt ? [-1.05, -0.85] : [-0.55, -0.3]))
         uniforms.uMaskShift.value.set(0, 0)
@@ -2925,12 +2927,12 @@
         // The face's mask and what's behind Luan, before the camera's layer, which erases his hair with them.
         const ready = agentList.filter((a) => a.amt > 0 && a.ready)
         if (ready.length) drawKeep(ready.find((a) => a.trim)?.trim, true, ready.some((a) => a.rostoPorCima !== false), ready.some((a) => a.maosPorCima !== false))
-        else if (carAmt > 0) drawKeep(undefined, false)
+        else if (carAmt > 0 || apagaMod > 0) drawKeep(undefined, false)
         // A filter that paints on his body (`porCima` on its module: Papai Noel's coat) draws his face and hands back
         // over it with R.rostoPorCima() and R.maosPorCima().
         else if (pluginOf(mode)?.porCima) drawKeep(undefined, true)
         if (aprender) {
-          if ((agentAmt > 0 || carAmt > 0) && ERASE) remember()
+          if ((agentAmt > 0 || carAmt > 0 || apagaMod > 0) && ERASE) remember()
           else esquecerQuadro()
         }
 

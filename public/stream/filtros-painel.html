@@ -35,6 +35,8 @@
       leaving for a scene without one puts back what was on before (none included), unless he changed the filter
       meanwhile, which then stays. In Terapia the Terapeuta comes without its consultório behind him (CENA_OPCOES:
       the scene is the consultório already); elsewhere its switch is his.
+      The Torcedor (filtros/torcedor/) asks whose fan he wears: a login typed (Enter) or one of the latest picked
+      (opcoes.torcedor, kept with the last 8 in `recentes`).
     -->
     <style>
       html,
@@ -281,6 +283,22 @@
       .opcoes button.active::before {
         background: var(--klein-claro) radial-gradient(circle at 19px 50%, var(--paper) 5px, transparent 5.5px);
       }
+      /* The Torcedor's person: a login box, then the latest picked. */
+      .quem input {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.4);
+        padding: 9px 10px;
+        width: 100%;
+      }
+      .quem input:focus-visible {
+        outline: 2px solid var(--paper);
+      }
+      .quem .decalques {
+        margin-top: 8px;
+      }
       /* The cars' paint: colour swatches, then the decals. */
       .pintura {
         margin-top: 12px;
@@ -378,6 +396,11 @@
         <h3>Decalque animado</h3>
         <div class="decalques" id="decalques"></div>
       </div>
+      <div class="pintura quem" id="quem" hidden>
+        <h3><label for="quem-login">Quem eu viro</label></h3>
+        <input id="quem-login" type="text" placeholder="Login da Twitch" autocomplete="off" spellcheck="false" />
+        <div class="decalques" id="quem-recentes"></div>
+      </div>
       <div id="dicas"></div>
     </section>
 
@@ -428,6 +451,8 @@
         elfo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 15c0-6 4.6-10 10.5-10 4.3 0 7.3 2.6 9 6.2l-3 .6c-1.3-2-3.3-3.2-5.6-3.2-3.8 0-6.6 2.6-7.2 6.4Z" fill="currentColor" stroke="none"/><circle cx="26.6" cy="14.4" r="2.4"/><path d="M6 15.5h15l-1.6 2.6-1.8-2-1.8 2-1.8-2-1.8 2-1.8-2-1.8 2-1.6-2.6"/><path d="M8.5 21.5 3 17.5l1.4 7.5c.8 2 2.6 2.8 4.4 2.2"/><path d="M12 22c1.2 4 3.3 6.5 6.5 6.5"/><circle cx="14" cy="24.5" r=".6" fill="currentColor" stroke="none"/><circle cx="16.5" cy="25.6" r=".6" fill="currentColor" stroke="none"/></svg>',
         noel: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 13.5c1-6.2 6-9.2 12-8.3l5.6 4.6-2.6 1.2-3-2c-3.2 0-6.2 2-7.4 4.5Z" fill="currentColor" stroke="none"/><circle cx="25.6" cy="11.4" r="2.2" fill="currentColor" stroke="none"/><path d="M5.5 15h18"/><path d="M6 18.5c0 6.3 4.5 10.5 10 10.5s10-4.2 10-10.5c-2.5 1.3-6 1.7-10 1.7S8.5 19.8 6 18.5Z" fill="currentColor" stroke="none"/><path d="M11 21.8q5-2.6 10 0" stroke="var(--navy)" stroke-width="1.6"/></svg>',
         pessoa: '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="11.5" r="6"/><path d="M5 28c0-6.1 4.9-10 11-10s11 3.9 11 10Z"/></svg>',
+        // The Torcedor: a big round fan's head in a cap, on a small body.
+        torcedor: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 13.5a10 10 0 0 1 20 0Z" fill="currentColor" stroke="none"/><path d="M24 12.5h5" stroke-linecap="round"/><circle cx="16" cy="15" r="9.5"/><circle cx="12.5" cy="16.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="19.5" cy="16.5" r="1.3" fill="currentColor" stroke="none"/><path d="M12.5 20q3.5 2.6 7 0" stroke-linecap="round"/><path d="M9 30c1-3.2 3.6-5 7-5s6 1.8 7 5" stroke-linecap="round"/></svg>',
         carro:
           '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M4 21v-4.5l4-1.5 4.5-4.5h7.5l5 5 3 .8V21h-2.2a3.3 3.3 0 0 0-6.6 0h-7.4a3.3 3.3 0 0 0-6.6 0Z"/><circle cx="9" cy="21.5" r="2.4"/><circle cx="22.4" cy="21.5" r="2.4"/></svg>',
         bola: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="16" cy="16" r="11"/><path d="M16 9.5l5 3.6-1.9 5.9h-6.2L11 13.1Z" fill="currentColor"/><path d="M16 9.5V5M21 13.1l4.6-1.5M19.1 19l2.8 3.9M12.9 19l-2.8 3.9M11 13.1l-4.6-1.5"/></svg>',
@@ -733,6 +758,19 @@
             }),
           )
         }
+        // The Torcedor: whose fan he wears (opcoes.torcedor), typed or picked again from the latest.
+        $("quem").hidden = !ativo.torcedor
+        if (ativo.torcedor) {
+          const agora = state.opcoes.torcedor || ""
+          if (document.activeElement !== $("quem-login")) $("quem-login").value = agora
+          $("quem-recentes").replaceChildren(
+            ...(state.recentes || []).map((login) => {
+              const b = botao(texto(login), () => escolherTorcedor(login))
+              b.classList.toggle("active", login === agora)
+              return b
+            }),
+          )
+        }
         $("dicas").replaceChildren(
           ...(ativo.gestos || []).map(([nome, como]) => {
             const p = document.createElement("p")
@@ -742,6 +780,22 @@
           }),
         )
       }
+      // A Twitch login, as the page takes it.
+      const loginDe = (t) => t.trim().replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25)
+      function escolherTorcedor(valor) {
+        const login = loginDe(valor)
+        if (!login) return
+        state.opcoes.torcedor = login
+        state.recentes = [login, ...(state.recentes || []).filter((l) => l !== login)].slice(0, 8)
+        save()
+        send({ filtro: atual, opcoes: opcoes() })
+        $("quem-login").value = login
+        desenhar()
+      }
+      $("quem-login").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") escolherTorcedor($("quem-login").value)
+      })
+      $("quem-login").addEventListener("change", () => escolherTorcedor($("quem-login").value))
       // The filters' sounds, for all of them: on unless muted.
       const sons = () => $("sons").classList.toggle("active", !state.opcoes.mudo)
       $("sons").onclick = () => {

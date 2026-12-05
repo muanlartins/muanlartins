@@ -64,6 +64,9 @@ and returns an object; every part is optional, and the engine calls each only wh
 | `ocupado()` | an ability is still playing (a visit waits for it before leaving; with `ate`, until then) |
 | `pronto()` | it can take an ability (its meshes loaded) |
 | `hud()` | its line in `?debug`'s panel |
+| `porCima` | it paints on his body: his face and hands are kept to be drawn back over it (`R.rostoPorCima()`, `R.maosPorCima()`) |
+| `apagaCabelo` | 0..1, his own hair round his head painted over with what's behind him, as under a look (the Torcedor's head over his) |
+| `gorro` | `false` keeps the Santa hat off while it's on (the Grinch; the Torcedor, whose fan wears its own in December), or the hat's look (`"elfo"`) |
 | `estado` | what `?debug` puts in `window.filtros` for tests |
 
 Each ability is a `start…(now)` that refuses while it's already on and an `update…(now)` driven by the clock (stages
