@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Campeonato · painel · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: a custom browser dock (Docks → Custom Browser Docks), for Luan only; brand/twitch/obs.py adds it.
+      The "Campeonato" scene's screens (campeonato.html; Luan, 2026-12-05, after the first MD3 he played in: "eu não
+      conseguia controlar qual era o layout que ia aparecer na tela"): which one is on the air, and a button for each,
+      Apresentação (the teams before a series), Ao vivo (the match), Pós-jogo (the game that just ended), Entre jogos
+      (how the series stands) and Campeão (the series over), and Nada (the waiting line). With "Automático" on the
+      scene goes by itself (a game ends: its post-game; Luan confirms its score in the Pareamento dock: between games
+      or the champions; a game starts: the match) and a button holds its screen until the next of those; off, the
+      screen he picks stays until he picks another.
+      No password and no API: it talks to the scene through the browser's storage, which OBS's docks and sources
+      share (as the Consultório dock does): it writes `campeonato:comando` ({ auto, tela, em }) and reads
+      `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie, em }), which the scene writes on every change
+      and every 5 s.
+    -->
+    <style>
+      html,
+      body {
+        overflow: auto;
+        background: var(--navy);
+      }
+      body {
+        padding: 14px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      h2 {
+        margin: 18px 0 8px;
+        color: var(--klein-claro);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      p {
+        margin: 0;
+      }
+      .status::before {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: #ff5a5a;
+      }
+      .status.on::before {
+        background: var(--klein-claro);
+      }
+      .status {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
+      .no-ar {
+        margin-top: 10px;
+        padding: 10px 12px;
+        border-left: 4px solid var(--klein-claro);
+        background: rgb(0 47 167 / 0.3);
+      }
+      .no-ar small {
+        display: block;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
+      .no-ar strong {
+        font-size: 20px;
+      }
+      .serie {
+        margin-top: 4px;
+        color: rgb(244 245 247 / 0.8);
+        font-size: 13px;
+      }
+      .telas {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.4);
+        padding: 9px 8px;
+        cursor: pointer;
+        text-align: left;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--klein-claro);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button.atual {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      button.escolhida::after {
+        content: " · fixa";
+        color: var(--ouro);
+        font-size: 12px;
+      }
+      button small {
+        display: block;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 11px;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 14px;
+        cursor: pointer;
+      }
+      .dica {
+        margin-top: 6px;
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="status" id="cena">Cena Campeonato sem sinal</p>
+    <div class="no-ar">
+      <small>No ar na cena</small>
+      <strong id="no-ar">—</strong>
+      <p class="serie" id="serie"></p>
+    </div>
+    <label><input type="checkbox" id="auto" checked /> Automático</label>
+    <p class="dica" id="dica"></p>
+    <h2>Telas</h2>
+    <div class="telas" id="telas"></div>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      // The screens, as the scene names them, with what each is.
+      const TELAS = [
+        ["apresentacao", "Apresentação", "os times antes da série"],
+        ["aovivo", "Ao vivo", "a partida"],
+        ["posjogo", "Pós-jogo", "o jogo que acabou"],
+        ["entrejogos", "Entre jogos", "como está a série"],
+        ["campeao", "Campeão", "o fim da série"],
+        ["espera", "Nada", "só a espera"],
+      ]
+      const nomeDa = (id) => TELAS.find(([t]) => t === id)?.[1] ?? "—"
+      const lerEstado = () => {
+        try {
+          return JSON.parse(localStorage.getItem("campeonato:estado") || "null")
+        } catch {
+          return null
+        }
+      }
+      const lerComando = () => {
+        try {
+          return { auto: true, tela: null, ...JSON.parse(localStorage.getItem("campeonato:comando") || "{}") }
+        } catch {
+          return { auto: true, tela: null }
+        }
+      }
+      function mandar(mudar) {
+        const c = { ...lerComando(), ...mudar, em: Date.now() }
+        localStorage.setItem("campeonato:comando", JSON.stringify(c))
+        mostrar()
+      }
+      $("auto").onchange = (ev) => mandar({ auto: ev.target.checked, tela: null })
+      const botoes = TELAS.map(([id, nome, oQue]) => {
+        const b = document.createElement("button")
+        b.type = "button"
+        b.append(nome, Object.assign(document.createElement("small"), { textContent: oQue }))
+        b.onclick = () => mandar({ tela: id })
+        $("telas").append(b)
+        return [id, b]
+      })
+      function mostrar() {
+        const e = lerEstado()
+        const c = lerComando()
+        const viva = e && Date.now() - e.em < 15000
+        $("cena").className = viva ? "status on" : "status"
+        $("cena").textContent = viva ? "Cena Campeonato conectada" : "Cena Campeonato sem sinal (o OBS está aberto?)"
+        $("no-ar").textContent = viva ? nomeDa(e.tela) : "—"
+        $("serie").textContent = viva && e.serie ? e.serie : viva ? "Sem sorteio aberto" : ""
+        $("auto").checked = c.auto
+        $("dica").textContent = c.auto
+          ? "A cena troca sozinha: fim de jogo → pós-jogo; placar confirmado no Pareamento → entre jogos ou campeão; jogo começando → ao vivo. Uma tela escolhida fica até a próxima dessas."
+          : "Manual: a tela que você escolher fica até você escolher outra."
+        for (const [id, b] of botoes) {
+          b.classList.toggle("atual", viva && e.tela === id)
+          b.classList.toggle("escolhida", viva && e.escolhida === id)
+          b.disabled = viva && !(e.disponiveis ?? []).includes(id)
+        }
+      }
+      addEventListener("storage", (ev) => (ev.key === "campeonato:estado" || ev.key === "campeonato:comando") && mostrar())
+      setInterval(mostrar, 2000)
+      mostrar()
+    </script>
+  </body>
+</html>
