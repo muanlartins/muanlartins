@@ -43,6 +43,9 @@
 // !time and !cor) is told to the profile API with the key (POST /canal/discord/pareamento), whose bot posts it in the
 // Discord server's #rocket-league and keeps that message in step; its /jogar, /sair, /time and /cor come back here as
 // the chat bot's routes with &de=discord.
+// Every draw is also kept for good as it changes (disputas.mjs, items "#disputa/<id>" and "#disputas"): GET /disputas,
+// public, sends every one that has a game or a result, newest first, for the Museu's titles and ranking and each
+// viewer's page.
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
 import { BatchGetCommand, DynamoDBDocumentClient, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb"
@@ -51,6 +54,7 @@ import { quem } from "./comum/twitch.mjs"
 import * as Corridas from "./corrida.mjs"
 import { anotarDedicatoria, dedicatoria } from "./dedicatorias.mjs"
 import { anotar, cedo, deViewer, doViewer, Duelo, GERAL, luta, repetida, resumo, textoDuelo } from "./duelo.mjs"
+import * as Disputas from "./disputas.mjs"
 import * as Pareamento from "./pareamento.mjs"
 import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, MES, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu, torcidaDoMes } from "./lives.mjs"
 import { marcar, real, SINAIS, temSinal } from "./reais.mjs"
@@ -399,6 +403,16 @@ const pareamento = {
   },
   somar: (logins, n) =>
     Promise.all(logins.map((login) => db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: "ADD sigma :n", ExpressionAttributeValues: { ":n": n } })))),
+  // A draw kept for good (disputas.mjs): its item, and its id in "#disputas". Trouble here never fails the dock.
+  async arquivar(sorteio, extra) {
+    try {
+      const d = Disputas.registro(sorteio, extra)
+      await db.send(new UpdateCommand({ TableName: T, Key: { login: Disputas.chave(d.id) }, UpdateExpression: "SET disputa = :d", ExpressionAttributeValues: { ":d": d } }))
+      await db.send(new UpdateCommand({ TableName: T, Key: { login: Disputas.INDICE }, UpdateExpression: "ADD ids :i", ExpressionAttributeValues: { ":i": new Set([d.id]) } }))
+    } catch (e) {
+      console.error("disputa:", e.message)
+    }
+  },
 }
 const PAREAMENTO_TXT = { "/jogar.txt": "jogar", "/sair.txt": "sair", "/time.txt": "time", "/cor.txt": "cor", "/rank.txt": "rank" }
 
@@ -533,6 +547,14 @@ export async function handler(event) {
   if (metodo === "GET" && caminho === "/pareamento") {
     const r = out(200, Pareamento.publico(await pareamento.ler()))
     return { ...r, headers: { ...r.headers, "cache-control": "no-store" } }
+  }
+  // Every viewers' draw kept for good that has something to show (disputas.mjs): the Museu's titles and ranking, and
+  // each viewer's page.
+  if (metodo === "GET" && caminho === "/disputas") {
+    const ids = [...((await ler([Disputas.INDICE]))[Disputas.INDICE]?.ids ?? [])]
+    const itens = await lerTodos(ids.map(Disputas.chave))
+    const r = out(200, { disputas: Disputas.publicas(ids.map((id) => itens[Disputas.chave(id)]?.disputa)) })
+    return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
   }
   if (metodo === "POST" && caminho === "/pareamento") {
     if (!daLive(event)) return out(401, {})

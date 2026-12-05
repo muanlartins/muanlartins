@@ -900,7 +900,8 @@
       /**
        * A private match's score to the Pareamento dock (pareamento.html, 2026-12-04: the viewers' draw takes each
        * game's score, Luan confirms it), through the storage the docks share: the game's sides' goals (blue, orange),
-       * who played on each and Luan's side when he played. The match's id keeps a game from counting twice.
+       * who played on each with their numbers and Luan's side when he played. The match's id keeps a game from
+       * counting twice.
        */
       function paraOSorteio() {
         if (match.playlist !== 6 || !match.players.length) return
@@ -908,7 +909,17 @@
         const jogo = {
           partida: match.guid,
           placar: [0, 1].map((n) => match.teams.find((t) => t.TeamNum === n)?.Score ?? 0),
-          jogadores: match.players.map((p) => ({ nome: p.Name, time: p.TeamNum })),
+          // Each one's numbers too, for the draws the site keeps (the Museu, each viewer's page; 2026-12-05).
+          jogadores: match.players.map((p) => ({
+            nome: p.Name,
+            time: p.TeamNum,
+            eu: !!eu && p === eu,
+            gols: p.Goals ?? 0,
+            assistencias: p.Assists ?? 0,
+            defesas: p.Saves ?? 0,
+            chutes: p.Shots ?? 0,
+            pontos: p.Score ?? 0,
+          })),
           ladoDoDono: eu ? eu.TeamNum : null,
           em: Date.now(),
         }
@@ -976,6 +987,9 @@
         if (event === "GoalScored") {
           emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed) })
           if (data.Scorer?.TeamNum === team) lance("gol", { meu: ehEu(data.Scorer), kmh: kmh(data.GoalSpeed) })
+          // A viewers' match Luan plays: the other side's goals too (2026-12-05), so the one that wins a series is
+          // there to keep (the Museu's titles); the post-credits leave them out (`deles`).
+          else if (match.playlist === 6) lance("gol", { meu: false, deles: true, autor: data.Scorer?.Name ?? null, kmh: kmh(data.GoalSpeed) })
         } else if (event === "StatfeedEvent" && (data.EventName === "Save" || data.EventName === "EpicSave") && data.MainTarget?.TeamNum === team) {
           emit("muanlartins-torcida", { tipo: "defesa", epica: data.EventName === "EpicSave" })
           lance("defesa", { meu: ehEu(data.MainTarget), epica: data.EventName === "EpicSave" })
@@ -983,7 +997,7 @@
       }
 
       // --- The day's plays, for the post-credits (poscreditos.html) ----------------------------------
-      // Our goals and our team's saves: a moment after each (the ball in the net, the save's clear), OBS saves the
+      // Our goals and our team's saves (and, in a private match, theirs too): a moment after each (the ball in the net, the save's clear), OBS saves the
       // replay buffer of the game capture's "Gravar jogo" (Source Record's: the game alone, the last seconds, through
       // the encoder already recording it), and the camera filters' server (scripts/lances.py) is told what the play
       // was, to pair it with the clip by time. Only while the stream is on. Watching the viewers' match (espectador),

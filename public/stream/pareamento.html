@@ -421,7 +421,7 @@
 
     <script type="module">
       import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
-      import { carregarAliados, virado } from "./lados-do-jogo.js"
+      import { carregarAliados, ehDele, virado } from "./lados-do-jogo.js"
       carregarAliados()
       const params = new URLSearchParams(location.search)
       // The stack's SigmaApiUrl; ?sigma= points it elsewhere.
@@ -762,7 +762,8 @@
       // The Partidas dock leaves each private match's end in the storage the docks share (`pareamento:jogo`): its
       // sides' goals, who played and Luan's side when he played. Here it's put on the draw's match being played,
       // blue and orange found by the players' names (lados-do-jogo.js, as the Campeonato scene does, with its
-      // "Trocar azul e laranja"), and waits for Luan: Confirmar notes it, Inverter swaps the sides, Ignorar drops it.
+      // "Trocar azul e laranja"), and waits for Luan: Confirmar notes it (with each player's numbers, their login found
+      // by name, for the draws the site keeps), Inverter swaps the sides, Ignorar drops it.
       let invertido = false
       const ignorados = new Set(JSON.parse(localStorage.getItem("pareamento:jogos-ignorados") || "[]"))
       function jogoDoJogo() {
@@ -790,7 +791,15 @@
         if (j.ladoDoDono === null && manual?.id === `${s.id}/${p.id}` && manual.trocado) virar = !virar
         if (invertido) virar = !virar
         const [a, b] = virar ? [j.placar[1], j.placar[0]] : [j.placar[0], j.placar[1]]
-        return { j, p, a, b }
+        // Each player on the match's side a or b, and whose login it is when the name tells (Luan's by his side).
+        const ladoDe = (time) => ((time === 0) !== virar ? "a" : "b")
+        const jogadores = (j.jogadores ?? []).map((x) => {
+          const lado = ladoDe(x.time)
+          const t = times[lado === "a" ? 0 : 1]
+          const login = x.eu ? (t.logins.includes(DONO) ? DONO : null) : (t.logins.find((l) => l !== DONO && ehDele(x.nome, l, t.nomes[l])) ?? null)
+          return { login, nome: x.nome, lado, gols: x.gols, assistencias: x.assistencias, defesas: x.defesas, chutes: x.chutes, pontos: x.pontos }
+        })
+        return { j, p, a, b, jogadores }
       }
       function mostrarPendente() {
         const x = pendente()
@@ -799,7 +808,7 @@
         const s = estado.sorteio
         const nome = (t) => s.times[t].nome
         const empate = x.a === x.b
-        const confirmar_ = botao("Confirmar", (ev) => agir({ acao: "jogo", partida: x.p.id, a: x.a, b: x.b, origem: x.j.partida }, ev.target).then((ok) => ok && ((invertido = false), mostrarPendente())), { className: "principal", disabled: empate })
+        const confirmar_ = botao("Confirmar", (ev) => agir({ acao: "jogo", partida: x.p.id, a: x.a, b: x.b, origem: x.j.partida, em: x.j.em, jogadores: x.jogadores }, ev.target).then((ok) => ok && ((invertido = false), mostrarPendente())), { className: "principal", disabled: empate })
         const inverter = botao("Inverter", () => ((invertido = !invertido), mostrarPendente()), { title: "Os gols foram pro time errado" })
         const ignorar = botao("Ignorar", () => {
           ignorados.add(x.j.partida)

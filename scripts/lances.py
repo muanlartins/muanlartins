@@ -12,7 +12,7 @@ ever deleted: videos.py files the clips in Lives\\<date>\\Lances\\ after the liv
 
     POST /lances/marcar            {"tipo": "gol" | "defesa", "epica", "meu", "kmh", "partida", "modo", "em" (epoch ms),
                                    and for a viewers' match Luan narrates "campeonato" (its id), "autor", "lado",
-                                   "assistencia"}
+                                   "assistencia"; "deles" and "autor" for the other side's goal in one he plays}
     GET  /lances[?dia=<date>]      the day's clips ready to play, oldest first: [{"nome", "url", "duracao", "em", and
                                    the mark's fields when it has one}]
     GET  /lances/video/<day>/<file>.mp4   a clip, with byte ranges
@@ -54,7 +54,9 @@ TIPOS = {"gol", "defesa"}
 CAMPOS = {"tipo": str, "epica": bool, "meu": bool, "kmh": int, "partida": int, "modo": str, "em": int,
           # A viewers' match Luan narrates (the Campeonato scene's post-game): the game's match id, the player's
           # in-game name and side, the assist's name.
-          "campeonato": str, "autor": str, "lado": int, "assistencia": str}
+          "campeonato": str, "autor": str, "lado": int, "assistencia": str,
+          # A viewers' match Luan plays: a goal of the other side (kept for the Museu's titles, not the post-credits).
+          "deles": bool}
 ORIGENS = {"https://muanlartins.com.br", "https://muanlartins.com", "http://localhost:3000", "http://localhost:8126",
            "http://127.0.0.1:8126"}
 trava = threading.Lock()
