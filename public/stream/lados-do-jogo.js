@@ -1,12 +1,17 @@
 // Which of a draw's two teams (infra/sigma/pareamento.mjs) is on which side of a private match in Rocket League:
 // blue is the game's team 0, orange its team 1. Found by the players' in-game names against each team's logins and
-// chat names (and aliados.json, in-game names Luan has tied to a login), or by Luan himself when he plays (his
-// side is his team's). Shared by the Campeonato scene (campeonato.html, which draws the match) and the Pareamento
-// dock (pareamento.html, which takes each game's score from the Partidas dock, 2026-12-04).
+// chat names (and aliados.json, in-game names Luan has tied to a login, and the draw's own `nicks`), or by Luan
+// himself when he plays (his side is his team's). Shared by the Campeonato scene (campeonato.html, which draws the
+// match) and the Pareamento dock (pareamento.html, which takes each game's score from the Partidas dock, 2026-12-04).
+//
+// aliados.json changes only with a release, which is no use mid-live (Luan, 2026-12-05: "o DirectLion5518 é o
+// paulinhogc8, e eu não consegui adaptar o nome dele"): since then the Pareamento dock ties a nick to a login in the
+// Σ API (pareamento.mjs's `nicks`, the "nick" action), and every page that reads the draw's state hands it over with
+// `definirNicks(estado.nicks)`. A name either map ties to someone is theirs and nobody else's, the dock's map first.
 
 // A name as the game and the chat write it, compared loosely: lowercase, no accents, 0→o and the like, letters and
 // digits only. An in-game name is someone's when it's their login or chat name, or holds it (ExponjaBR is exp0nja),
-// or aliados.json names it theirs.
+// or aliados.json or the draw's nicks name it theirs (and then only theirs).
 const LEET = { 0: "o", 1: "i", 3: "e", 4: "a", 5: "s", 7: "t", 8: "b" }
 export const solto = (s) =>
   String(s ?? "")
@@ -24,8 +29,18 @@ export const carregarAliados = (base = "aliados.json") =>
     .then((j) => (aliados = new Map(j.aliados.flatMap((a) => a.jogo.map((n) => [n, a.login])))))
     .catch(() => {})
 
+let nicks = new Map() // in-game name → login, the draw's (pareamento.mjs)
+/** The draw's `nicks` ({ in-game name: login }, from GET /pareamento), each time the page reads the state. */
+export function definirNicks(mapa) {
+  nicks = new Map(Object.entries(mapa && typeof mapa === "object" ? mapa : {}).filter(([, l]) => typeof l === "string" && l))
+}
+
+/** Whose an in-game name is by name alone, as the dock's nicks or aliados.json tie it: a login, or null. */
+export const quemE = (nomeNoJogo) => nicks.get(nomeNoJogo) ?? aliados.get(nomeNoJogo) ?? null
+
 export function ehDele(nomeNoJogo, login, nome) {
-  if (aliados.get(nomeNoJogo) === login) return true
+  const dono = quemE(nomeNoJogo)
+  if (dono) return dono === login
   const n = solto(nomeNoJogo)
   return [login, nome].some((x) => {
     const c = solto(x)

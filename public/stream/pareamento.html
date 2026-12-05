@@ -32,6 +32,17 @@
       here, by their name; "Meu rank" is his, for when he plays. With "Equilibrar pelo rank" ticked (the default) the
       draw still picks who plays at random, then makes the most even teams it finds (whoever has no rank counts as the
       middle of the known ones); unticked, the teams are as drawn.
+
+      Who is who in the game (Luan, 2026-12-05, in an MD3: "o DirectLion5518 é o paulinhogc8, e eu não consegui
+      adaptar o nome dele" and "o viewer caiu no meio da partida, o mukkinhas, por isso que eu tive que entrar"): the
+      "Fim de jogo" box lists each player of the game with who they are, a picker that starts on what
+      lados-do-jogo.js found (the team on their side, Luan, anyone else in the draw or on the list, or "outra pessoa…").
+      A pick counts for that Confirmar and is kept in the Σ API as the nick's (the "nick" action, pareamento.mjs's
+      `nicks`), so the next games and the Campeonato scene know it; Luan's own line needs none, his side is known. When
+      someone played for a team they weren't drawn in (Luan in the place of whoever dropped, or someone new), the box
+      offers "X entrou no lugar de Y", ticked: "Confirmar e trocar" makes the substitution first, so this game counts
+      them and the team is right from then on (the games noted before keep who played them). "Nicks do jogo", under
+      Substituir, fixes any nick at any time: the latest game's names and the saved ones, each with a ✕.
     -->
     <style>
       html,
@@ -333,6 +344,76 @@
         margin: 4px 0 6px;
         font-size: 16px;
       }
+      /* Each player of a game: their in-game name by their side's colour, their numbers, who they are. */
+      .jogador {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 3px 0;
+        padding: 2px 0 2px 8px;
+        border-left: 4px solid var(--cor, var(--klein-claro));
+      }
+      .jogador .nick {
+        flex: 1;
+        min-width: 64px;
+        overflow: hidden;
+        font-size: 14px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .jogador small {
+        flex: none;
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+      }
+      select.quem-e {
+        max-width: 140px;
+        padding: 3px 4px;
+        font-size: 13px;
+      }
+      input.outra {
+        width: 120px;
+        padding: 3px 4px;
+        font-size: 13px;
+      }
+      .troca {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 6px 0;
+        font-size: 13px;
+      }
+      .pendente .dica {
+        margin: 4px 0;
+      }
+      details.nicks {
+        margin-top: 10px;
+      }
+      details.nicks summary {
+        color: var(--klein-claro);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      details.nicks summary small {
+        color: rgb(244 245 247 / 0.55);
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .nicks .lista li {
+        font-size: 13px;
+      }
+      .nicks .lista li span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .nicks form input {
+        width: 120px;
+      }
     </style>
   </head>
   <body>
@@ -354,6 +435,15 @@
         <button>Trocar</button>
       </form>
       <p class="dica" style="margin-top: 4px">Alguém da lista, qualquer login, você mesmo (muanlartins) ou um jogador do outro time (os dois trocam).</p>
+      <details class="nicks" id="nicks">
+        <summary>Nicks do jogo <small id="n-nicks"></small></summary>
+        <div id="nicks-corpo"></div>
+        <form class="row" id="nick-form" style="margin-top: 6px">
+          <input id="nick-nome" maxlength="32" placeholder="nick no jogo" required />
+          <input id="nick-login" maxlength="25" placeholder="login da Twitch" required />
+          <button>Guardar</button>
+        </form>
+      </details>
       <div class="row" style="margin-top: 12px">
         <h3 id="t-partidas" style="margin: 0">Partidas</h3>
         <select id="md-todas" title="Série de todas as partidas que faltam">
@@ -421,8 +511,9 @@
 
     <script type="module">
       import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
-      import { carregarAliados, ehDele, virado } from "./lados-do-jogo.js"
-      carregarAliados()
+      import { carregarAliados, definirNicks, ehDele, quemE, virado } from "./lados-do-jogo.js"
+      // Once aliados.json is in, the game's names may tell more: the pending game and the nicks redraw.
+      carregarAliados().then(() => redesenhar())
       const params = new URLSearchParams(location.search)
       // The stack's SigmaApiUrl; ?sigma= points it elsewhere.
       const API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
@@ -507,6 +598,10 @@
       let ultimo = ""
       function mostrar(e) {
         estado = e
+        // The draw's nicks (in-game name → login) for lados-do-jogo.js, each read; their panel and the pending game's
+        // box redraw on their own when what they show changed.
+        definirNicks(e.nicks)
+        mostrarNicks()
         const chave = JSON.stringify([e.inscritos, e.formatos, e.escolhas, e.sorteio, e.ranks])
         if (chave === ultimo) return mostrarPendente()
         ultimo = chave
@@ -763,7 +858,9 @@
       // sides' goals, who played and Luan's side when he played. Here it's put on the draw's match being played,
       // blue and orange found by the players' names (lados-do-jogo.js, as the Campeonato scene does, with its
       // "Trocar azul e laranja"), and waits for Luan: Confirmar notes it (with each player's numbers, their login found
-      // by name, for the draws the site keeps), Inverter swaps the sides, Ignorar drops it.
+      // by name or picked in the box, for the draws the site keeps), Inverter swaps the sides, Ignorar drops it. A pick
+      // is kept as the nick's (2026-12-05), and someone who played for a team they weren't drawn in is a substitution
+      // "Confirmar e trocar" makes first.
       let invertido = false
       const ignorados = new Set(JSON.parse(localStorage.getItem("pareamento:jogos-ignorados") || "[]"))
       function jogoDoJogo() {
@@ -773,6 +870,17 @@
           return null
         }
       }
+      // Who each player is, as Luan picked in the box (`${game}|${in-game name}` → login, "" for "não sei"): over what
+      // the names tell, for this game, while the Σ API keeps the pick as the nick's for the next ones.
+      const escolhas = new Map()
+      // The substitutions the box offers, as Luan left them (same key): { marcado, sai }.
+      const trocas = new Map()
+      // The pickers on "outra pessoa…", showing a login box (by the picker's key).
+      const outraAberta = new Set()
+      const LOGIN = /^[a-z0-9_]{1,25}$/
+      // A login's name as the dock shows it: Luan, the draw's chat name, the list's, or the login.
+      const nomeDe = (l) => (l === DONO ? "Luan" : (estado?.sorteio?.nomes?.[l] ?? estado?.inscritos?.find((i) => i.login === l)?.nome ?? l))
+
       function pendente() {
         const s = estado?.sorteio
         const j = jogoDoJogo()
@@ -791,24 +899,131 @@
         if (j.ladoDoDono === null && manual?.id === `${s.id}/${p.id}` && manual.trocado) virar = !virar
         if (invertido) virar = !virar
         const [a, b] = virar ? [j.placar[1], j.placar[0]] : [j.placar[0], j.placar[1]]
-        // Each player on the match's side a or b, and whose login it is when the name tells (Luan's by his side).
+        // Each player on the match's side a or b, and whose login it is: Luan's line is his, any other the box's pick,
+        // else the nick's (the dock's nicks or aliados.json, even someone not in the team), else their team's login the
+        // name tells.
         const ladoDe = (time) => ((time === 0) !== virar ? "a" : "b")
         const jogadores = (j.jogadores ?? []).map((x) => {
           const lado = ladoDe(x.time)
           const t = times[lado === "a" ? 0 : 1]
-          const login = x.eu ? (t.logins.includes(DONO) ? DONO : null) : (t.logins.find((l) => l !== DONO && ehDele(x.nome, l, t.nomes[l])) ?? null)
-          return { login, nome: x.nome, lado, gols: x.gols, assistencias: x.assistencias, defesas: x.defesas, chutes: x.chutes, pontos: x.pontos }
+          const chave = `${j.partida}|${x.nome}`
+          const achado = x.eu ? DONO : (quemE(x.nome) ?? t.logins.find((l) => l !== DONO && ehDele(x.nome, l, t.nomes[l])) ?? null)
+          const login = !x.eu && escolhas.has(chave) ? escolhas.get(chave) || null : achado
+          return { login, nome: x.nome, lado, time: x.time, eu: !!x.eu, gols: x.gols, assistencias: x.assistencias, defesas: x.defesas, chutes: x.chutes, pontos: x.pontos }
         })
-        return { j, p, a, b, jogadores }
+        // Who played for a team they weren't drawn in (Luan where someone dropped, or someone new): the substitution
+        // to make, in the place of a team member nobody's line is (the first free one by default). Someone in the
+        // match's other team means the sides are wrong (Inverter), not a substitution.
+        const subs = []
+        const noOutro = []
+        for (const lado of ["a", "b"]) {
+          const doTime = s.times[p[lado]].logins
+          const doOutro = s.times[p[lado === "a" ? "b" : "a"]].logins
+          const deste = jogadores.filter((x) => x.lado === lado)
+          const livres = doTime.filter((l) => !deste.some((x) => x.login === l))
+          deste
+            .filter((x) => x.login && !doTime.includes(x.login))
+            .forEach((x) => {
+              if (doOutro.includes(x.login)) return noOutro.push(x)
+              const chave = `${j.partida}|${x.nome}`
+              const salvo = trocas.get(chave)
+              const sai = salvo && doTime.includes(salvo.sai) ? salvo.sai : (livres[subs.filter((y) => y.lado === lado).length] ?? "")
+              subs.push({ chave, lado, entra: x.login, sai, marcado: salvo?.marcado ?? !!sai, time: p[lado] })
+            })
+        }
+        return { j, p, a, b, jogadores, subs, noOutro }
       }
+
+      /**
+       * A picker of who an in-game name is, by chat name: the team `time` (its index, or null for none), Luan, the
+       * draw's other players, the list, whoever `atual` is when it's none of them, and "outra pessoa…", which opens a
+       * login box next to it. `escolher(login)` gets "" for "não sei". `chave` keeps the box open across redraws.
+       */
+      function seletorDeQuem(time, atual, chave, escolher) {
+        const s = estado?.sorteio
+        const opcao = (l, texto = nomeDe(l)) => el("option", { value: l, textContent: texto, selected: l === (atual ?? "") })
+        const doTime = s && time !== null ? s.times[time].logins : []
+        const outros = s ? s.times.flatMap((t, i) => (i === time ? [] : t.logins.filter((l) => l !== DONO).map((l) => [l, `${nomeDe(l)} · ${t.nome}`]))) : []
+        const lista = (estado?.inscritos ?? []).filter((i) => !s?.ordem.includes(i.login)).map((i) => [i.login, `${i.nome} · na lista`])
+        const conhecidos = new Set(["", DONO, ...doTime, ...outros.map(([l]) => l), ...lista.map(([l]) => l)])
+        const sel = el(
+          "select",
+          { className: "quem-e", title: "Quem é" },
+          opcao("", "quem é?"),
+          ...(doTime.length ? [el("optgroup", { label: s.times[time].nome }, ...doTime.map((l) => opcao(l)))] : []),
+          ...(doTime.includes(DONO) ? [] : [opcao(DONO, "Luan")]),
+          ...(outros.length || lista.length ? [el("optgroup", { label: "Outros" }, ...outros.map(([l, t]) => opcao(l, t)), ...lista.map(([l, t]) => opcao(l, t)))] : []),
+          ...(atual && !conhecidos.has(atual) ? [opcao(atual, atual)] : []),
+          el("option", { value: "__outra", textContent: "outra pessoa…", selected: outraAberta.has(chave) }),
+        )
+        sel.onchange = () => {
+          if (sel.value === "__outra") {
+            outraAberta.add(chave)
+            return redesenhar()
+          }
+          outraAberta.delete(chave)
+          escolher(sel.value)
+        }
+        if (!outraAberta.has(chave)) return [sel]
+        const caixa = el("input", { className: "outra", maxLength: 25, placeholder: "login" })
+        let feito = false
+        const ir = () => {
+          const l = caixa.value.trim().replace(/^@/, "").toLowerCase()
+          if (!l || feito) return
+          if (!LOGIN.test(l)) return erro("Esse login não vale.")
+          feito = true
+          outraAberta.delete(chave)
+          escolher(l)
+        }
+        caixa.onkeydown = (ev) => ev.key === "Enter" && ir()
+        caixa.onchange = ir
+        setTimeout(() => caixa.focus())
+        return [sel, caixa]
+      }
+      const redesenhar = () => {
+        ultimoPendente = ultimoNicks = ""
+        mostrarPendente()
+        mostrarNicks()
+      }
+
+      /** Ties an in-game name to `login` in the Σ API ("" unties it, if it was tied), for the next games and the scene. */
+      function guardarNick(nick, login, b) {
+        if (!login && !estado?.nicks?.[nick]) return Promise.resolve(true)
+        return agir({ acao: "nick", nick, login: login || null }, b)
+      }
+
+      // The game's sides as the game paints them, blue and orange.
+      const corDoLado = (time) => estado?.cores?.find((c) => c.id === (time === 0 ? "azul" : "laranja"))?.hex ?? ""
+      // A player's goals by their name (their points in the line's tooltip: the dock is narrow, the name comes first).
+      const numeros = (x) => (x.gols ? `${x.gols} ${x.gols === 1 ? "gol" : "gols"}` : "")
+
+      let ultimoPendente = ""
       function mostrarPendente() {
         const x = pendente()
         const caixa = $("pendente")
-        if (!x) return caixa.replaceChildren()
+        if (!x) {
+          ultimoPendente = ""
+          return caixa.replaceChildren()
+        }
         const s = estado.sorteio
+        // Redrawn only when what it shows changed, so an open picker or a login being typed survives the poll.
+        const chave = JSON.stringify([x.j.partida, x.a, x.b, x.jogadores, x.subs, x.noOutro.map((y) => y.nome), [x.p.a, x.p.b].map((t) => s.times[t]), estado.inscritos, s.ordem, [...outraAberta]])
+        if (chave === ultimoPendente) return
+        ultimoPendente = chave
         const nome = (t) => s.times[t].nome
         const empate = x.a === x.b
-        const confirmar_ = botao("Confirmar", (ev) => agir({ acao: "jogo", partida: x.p.id, a: x.a, b: x.b, origem: x.j.partida, em: x.j.em, jogadores: x.jogadores }, ev.target).then((ok) => ok && ((invertido = false), mostrarPendente())), { className: "principal", disabled: empate })
+        const marcadas = x.subs.filter((t) => t.marcado && t.sai)
+        const confirmar_ = botao(
+          marcadas.length ? "Confirmar e trocar" : "Confirmar",
+          async (ev) => {
+            const b = ev.target
+            // The substitutions first, so this game already counts whoever came in (the API keeps only the match's logins).
+            for (const t of marcadas) if (!(await agir({ acao: "substituir", sai: t.sai, entra: t.entra, nome: nomeDe(t.entra) }, b))) return
+            const jogadores = x.jogadores.map(({ login, nome, lado, gols, assistencias, defesas, chutes, pontos }) => ({ login, nome, lado, gols, assistencias, defesas, chutes, pontos }))
+            if (await agir({ acao: "jogo", partida: x.p.id, a: x.a, b: x.b, origem: x.j.partida, em: x.j.em, jogadores }, b)) (invertido = false), mostrarPendente()
+          },
+          { className: "principal", disabled: empate },
+        )
         const inverter = botao("Inverter", () => ((invertido = !invertido), mostrarPendente()), { title: "Os gols foram pro time errado" })
         const ignorar = botao("Ignorar", () => {
           ignorados.add(x.j.partida)
@@ -816,19 +1031,86 @@
           invertido = false
           mostrarPendente()
         })
+        // Each player, side a's then b's, by their team's colour: Luan's line is his; anyone else's picker.
+        const linhas = ["a", "b"].flatMap((lado) =>
+          x.jogadores
+            .filter((y) => y.lado === lado)
+            .map((y) => {
+              const chaveJ = `${x.j.partida}|${y.nome}`
+              const quem = y.eu
+                ? [el("small", { textContent: "eu" })]
+                : seletorDeQuem(x.p[lado], y.login, chaveJ, (login) => {
+                    escolhas.set(chaveJ, login)
+                    mostrarPendente()
+                    guardarNick(y.nome, login)
+                  })
+              const linha = el("div", { className: "jogador", title: `${y.time === 0 ? "Azul" : "Laranja"} no jogo · ${nome(x.p[lado])}${Number.isFinite(y.pontos) ? ` · ${y.pontos} pontos` : ""}` }, el("span", { className: "nick", textContent: y.nome }), el("small", { textContent: numeros(y) }), ...quem)
+              linha.style.setProperty("--cor", estado.cores.find((c) => c.id === s.times[x.p[lado]].cor)?.hex ?? "")
+              return linha
+            }),
+        )
+        // "X entrou no lugar de Y", ticked: Confirmar makes it first.
+        const subs = x.subs.map((t) => {
+          const salvar = (mudou) => {
+            trocas.set(t.chave, { marcado: t.marcado, sai: t.sai, ...mudou })
+            mostrarPendente()
+          }
+          const caixa_ = el("input", { type: "checkbox", checked: t.marcado && !!t.sai, disabled: !t.sai, onchange: (ev) => salvar({ marcado: ev.target.checked }) })
+          const sai = el("select", { className: "quem-e", onchange: (ev) => salvar({ sai: ev.target.value, marcado: !!ev.target.value }) }, el("option", { value: "", textContent: "ninguém" }), ...s.times[t.time].logins.map((l) => el("option", { value: l, textContent: nomeDe(l), selected: l === t.sai })))
+          return el("label", { className: "troca" }, caixa_, `${nomeDe(t.entra)} entrou no lugar de`, sai)
+        })
+        const avisos = x.noOutro.map((y) => el("p", { className: "dica", textContent: `${y.nome} (${nomeDe(y.login)}) está no outro time: os lados estão certos? Inverter troca.` }))
         caixa.replaceChildren(
           el(
             "div",
             { className: "pendente" },
             el("span", { className: "rotulo", textContent: "Fim de jogo" }),
             el("p", {}, el("b", { textContent: nome(x.p.a) }), ` ${x.a} × ${x.b} `, el("b", { textContent: nome(x.p.b) })),
+            ...linhas,
+            ...subs,
+            ...avisos,
             ...(empate ? [el("p", { className: "dica", textContent: "Saiu empatado? Anota o placar à mão." })] : []),
-            el("div", { className: "row" }, confirmar_, inverter, ignorar),
+            el("div", { className: "row", style: "margin-top: 6px" }, confirmar_, inverter, ignorar),
           ),
         )
       }
+
+      // "Nicks do jogo": the latest game's names (from the Partidas dock) with who each is, and every nick saved, to
+      // fix one any time; the form ties any nick by hand. All of it goes to the Σ API at once.
+      let ultimoNicks = ""
+      function mostrarNicks() {
+        const j = jogoDoJogo()
+        const s = estado?.sorteio
+        const nicks = estado?.nicks ?? {}
+        // The latest game, if it was today's (the last 12 hours): its names, Luan's line aside.
+        const recente = j?.jogadores && Date.now() - j.em < 12 * 3_600_000 ? j.jogadores.filter((x) => !x.eu && x.nome) : []
+        const quemDe = (n) => quemE(n) ?? (s?.times.flatMap((t) => t.logins).find((l) => l !== DONO && ehDele(n, l, s.nomes[l])) ?? "")
+        const chave = JSON.stringify([recente.map((x) => [x.nome, x.time, quemDe(x.nome)]), nicks, s?.times, estado?.inscritos, [...outraAberta]])
+        if (chave === ultimoNicks) return
+        ultimoNicks = chave
+        const n = Object.keys(nicks).length
+        $("n-nicks").textContent = n ? `${n} ${n === 1 ? "guardado" : "guardados"}` : ""
+        const ultimo = recente.map((x) => {
+          const linha = el("div", { className: "jogador", title: x.time === 0 ? "Azul no jogo" : "Laranja no jogo" }, el("span", { className: "nick", textContent: x.nome }), ...seletorDeQuem(null, quemDe(x.nome), `nicks|${x.nome}`, (login) => guardarNick(x.nome, login)))
+          linha.style.setProperty("--cor", corDoLado(x.time))
+          return linha
+        })
+        const guardados = Object.entries(nicks)
+          .reverse()
+          .map(([nick, login]) => el("li", {}, el("span", { textContent: `${nick} → ${nomeDe(login)}${nomeDe(login) === login ? "" : ` (${login})`}` }), botao("✕", (ev) => guardarNick(nick, "", ev.target), { className: "pequeno", title: "Esquecer este nick" })))
+        $("nicks-corpo").replaceChildren(
+          ...(ultimo.length ? [el("h3", { textContent: "Último jogo" }), ...ultimo] : [el("p", { className: "dica", style: "margin-top: 6px", textContent: "Os nicks do último jogo aparecem aqui quando ele acaba." })]),
+          ...(guardados.length ? [el("h3", { textContent: "Guardados" }), el("ul", { className: "lista" }, ...guardados)] : []),
+        )
+      }
+      $("nick-form").onsubmit = (ev) => {
+        ev.preventDefault()
+        const login = $("nick-login").value.trim().replace(/^@/, "").toLowerCase()
+        if (!LOGIN.test(login)) return erro("Esse login não vale.")
+        guardarNick($("nick-nome").value.trim(), login, ev.submitter).then((ok) => ok && ($("nick-nome").value = $("nick-login").value = ""))
+      }
       addEventListener("storage", (ev) => {
-        if (ev.key === "pareamento:jogo") (invertido = false), mostrarPendente()
+        if (ev.key === "pareamento:jogo") (invertido = false), mostrarPendente(), mostrarNicks()
         if (ev.key === "campeonato:lados") mostrarPendente()
       })
 
