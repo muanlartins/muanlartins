@@ -1,0 +1,67 @@
+{
+ "live": "2026-12-03",
+ "jogo": "rocket-league",
+ "filtro": false,
+ "nome": "air roll direcional",
+ "post": "O air roll direcional não é cosmético: medi no RLR 🚀 #rocketleague",
+ "trechos": [
+  {
+   "de": 1594.0,
+   "ate": 1604.5,
+   "camera": "jogo",
+   "baixo": "jogo"
+  },
+  {
+   "de": 1358.0,
+   "ate": 1386.0,
+   "camera": "jogo",
+   "baixo": [
+    320,
+    135,
+    1600,
+    470
+   ]
+  },
+  {
+   "de": 1416.0,
+   "ate": 1438.5,
+   "camera": "jogo",
+   "baixo": [
+    655,
+    695,
+    560,
+    140
+   ]
+  },
+  {
+   "de": 1576.0,
+   "ate": 1594.0,
+   "camera": "jogo",
+   "baixo": "jogo"
+  }
+ ],
+ "trocas": {
+  "error": "air roll",
+  "aero": "air roll",
+  "Error": "Air roll",
+  "arrow": "air roll"
+ },
+ "destaques": [
+  "cosmético",
+  "obrigatório",
+  "retângulo",
+  "quadrado",
+  "diagonal",
+  "milissegundos",
+  "rápido"
+ ],
+ "titulo": {
+  "linhas": [
+   "O AIR ROLL NÃO",
+   "É COSMÉTICO"
+  ],
+  "de": 1594.0,
+  "ate": 1600.0
+ },
+ "capa": 1430.0
+}

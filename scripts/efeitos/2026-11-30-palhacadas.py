@@ -12,7 +12,7 @@ flip, "apenas os speed flips, como se fosse um montage", "edição rica").
 - (3610.4-3617.0) "vamos fazer uma pausa técnica aqui, time" with the game really paused (his own pause menu, then
   the game's banner MUANLARTINS PAUSOU O JOGO), a referee's whistle; "isso aqui não é palco de RLCS": the plate
   PALCO DE RLCS lands and a red stroke crosses it out, a game show's buzzer.
-- (3632.5-3634.4) "não fui eu que pausei, Luísa", the camera pushing in, then a record scratch: his face frozen grey,
+- (3632.5-3634.4) "não fui eu que pausei, Luiza", the camera pushing in, then a record scratch: his face frozen grey,
   and the game's half rewinds to the banner (REPLAY), a ring drawn round MUANLARTINS, "dun dun duuun".
 - **Speed flip** (94.1-98.5): "se liguem, porque agora eu sei fazer speed flip, JP, vou te mostrar", a riser into
 - **the montage** (its own picture and sound, the roteiro's last stretch is "som": "mudo"): the three speed flips in a
@@ -63,7 +63,7 @@ PAUSA_T = 3602.79  # "pausa técnica." (the first): the TV card
 PAUSA2_T = 3611.10  # "pausa" (the second): the whistle
 PALCO = 3615.58  # "palco de RLCS"
 RLCS = 3616.45  # the stroke
-LUISA_END = 3634.41  # the stretch's end: "…pausei, Luísa"
+LUISA_END = 3634.41  # the stretch's end: "…pausei, Luiza"
 SPEEDFLIP = 96.15  # "flip" (the mic: "speed" 95.9, "flip" 96.15-96.65, "JP" 96.75)
 JP = 96.75
 
@@ -486,7 +486,7 @@ def rlcs(f, o, ctx):
 
 
 def replay(f, o, ctx):
-    """The record scratch: his face frozen grey (the last frame of "…Luísa"), the game rewinding to the banner."""
+    """The record scratch: his face frozen grey (the last frame of "…Luiza"), the game rewinding to the banner."""
     t0, t1 = ctx.clock.starts[REPLAY], ctx.clock.starts[REPLAY + 1]
     CAM_H, W = ctx.CAM_H, ctx.W
     x = o - t0
