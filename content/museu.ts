@@ -7,6 +7,12 @@
  * public/museu/: <id>-quadro.mp4 (the painting: the play alone, muted, looping in its frame), <id>-momento.mp4 (the
  * moment as it happened, with the live's sound) and <id>.webp. Newest first. The titles come from what Luan said on
  * the live (brand/voz.md: "his over ours").
+ *
+ * Since 2026-12-05 the Museu is the home of the chat's history in Rocket League (Luan: the viewers' matches and the
+ * Museu "deveriam ser uma só", without bloating the site): three rooms, Obras (these works, picked by Luan), Títulos
+ * (every series a team of the chat won, from the Σ API: lib/disputas.ts) and Ranking (the viewers' matches' records).
+ * A work can be a title's decisive play (`disputa`), and names its authors' logins (`autores`), so it shows on their
+ * page.
  */
 export interface Obra {
   /** Its files in public/museu/ and its anchor on the page: never renamed. */
@@ -15,6 +21,10 @@ export interface Obra {
   title: string
   /** Who made it: their name as it shows in the game, for a viewer who agreed to it. */
   artist: string
+  /** Their Twitch logins, when known: the plaque links their page, and their page shows the work. */
+  autores?: string[]
+  /** The viewers' draw it decided (lib/disputas.ts, a Disputa's id): the title's painting in the Títulos room. */
+  disputa?: string
   /** What it is, the plaque's "technique" line. */
   technique: string
   /** The live it happened in (content/lives/<date>.json) and the second of its video where it starts. */
@@ -43,6 +53,7 @@ export const OBRAS: Obra[] = [
     id: "girada-puramente-estetica",
     title: "Girada puramente estética",
     artist: "muanlartins",
+    autores: ["muanlartins"],
     technique: "Gol aéreo saindo da parede",
     live: "2026-11-26",
     at: 9252,
@@ -51,3 +62,36 @@ export const OBRAS: Obra[] = [
     quote: "E golaço! Meu Deus. Aquela girada foi puramente estética.",
   },
 ]
+
+/** The Museu's words (drafts for Luan, brand/voz.md). */
+export const MUSEU = {
+  rooms: { obras: "Obras", titulos: "Títulos", ranking: "Ranking" },
+  titulos: {
+    label: "Sala de troféus",
+    champion: "Campeão",
+    against: "contra {rival}",
+    series: "Ver a série",
+    goal: "O gol do título",
+    none: "Nenhum título ainda. Manda !jogar na live: quando o sorteio sai, os times jogam e quem leva a série entra aqui.",
+    error: "Não deu pra carregar os títulos.",
+    game: "Jogo {n}",
+    watch: "Ver na live",
+    numbers: "Números do jogo",
+    columns: { player: "Jogador", goals: "G", assists: "A", saves: "D", shots: "Ch", points: "Pts" },
+    columnTitles: { goals: "Gols", assists: "Assistências", saves: "Defesas", shots: "Chutes", points: "Pontos" },
+    mvp: "MVP",
+  },
+  ranking: {
+    label: "Ranking das partidas da torcida",
+    tabs: { titulos: "Títulos", vitorias: "Vitórias", gols: "Gols", participacoes: "Participações" },
+    titulos: (n: number) => `${n} ${n === 1 ? "título" : "títulos"}`,
+    vitorias: (n: number) => `${n} ${n === 1 ? "vitória" : "vitórias"}`,
+    gols: (n: number) => `${n} ${n === 1 ? "gol" : "gols"}`,
+    participacoes: (n: number) => `${n} ${n === 1 ? "sorteio" : "sorteios"}`,
+    jogos: (n: number) => `${n} ${n === 1 ? "jogo" : "jogos"}`,
+    series: (n: number) => `${n} ${n === 1 ? "série" : "séries"}`,
+    sorteado: (n: number) => `sorteado em ${n}`,
+    none: "Ninguém no ranking ainda: ele começa com a primeira série jogada.",
+    note: "Das partidas da torcida, desde 04/12. Gols só dos jogos que o jogo contou.",
+  },
+}

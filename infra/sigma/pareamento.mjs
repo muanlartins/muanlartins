@@ -29,6 +29,7 @@
 import { randomInt } from "node:crypto"
 import { LOGIN } from "./comum/http.mjs"
 import { filtrar } from "./filtro.mjs"
+import { jogadoresDoJogo } from "./disputas.mjs"
 import { lerRank, rankDe, valorDe } from "./rank-rl.mjs"
 
 export const ITEM = "#pareamento"
@@ -382,9 +383,10 @@ const gols = (x) => (x !== "" && x !== null && x !== undefined && Number.isInteg
 /**
  * A game of a series, its goals for a and b (Rocket League has no draws); `origem` is the game's own match id when it
  * came from the game (the Partidas dock), so the same game never counts twice. Once a side has won enough games the
- * series is theirs. Returns { sorteio, sigma } or { erro }.
+ * series is theirs. `extra`: `em`, when it ended (ms; now if not given), and `jogadores`, each player's numbers as
+ * the game gave them (disputas.mjs keeps them for the site). Returns { sorteio, sigma } or { erro }.
  */
-export function registrarJogo(sorteio, id, golsA, golsB, origem = null) {
+export function registrarJogo(sorteio, id, golsA, golsB, origem = null, extra = {}) {
   const { s, p, erro } = achar(sorteio, id)
   if (erro) return { erro }
   if (!pronta(p)) return { erro: "Essa partida ainda não tem os dois times." }
@@ -393,7 +395,10 @@ export function registrarJogo(sorteio, id, golsA, golsB, origem = null) {
   if (a === null || b === null) return { erro: "Põe os gols dos dois times." }
   if (a === b) return { erro: "Não tem empate no Rocket League: confere o placar." }
   if (origem && s.partidas.some((x) => x.jogos?.some((j) => j.origem === String(origem)))) return { erro: "Esse jogo já foi anotado." }
-  p.jogos = [...(p.jogos ?? []), { a, b, ...(origem ? { origem: String(origem).slice(0, 80) } : {}) }]
+  const logins = [...s.times[p.a].logins, ...s.times[p.b].logins]
+  const jogadores = jogadoresDoJogo(extra.jogadores, logins, a > b ? "a" : "b")
+  const em = Number.isFinite(extra.em) ? extra.em : Date.now()
+  p.jogos = [...(p.jogos ?? []), { a, b, em, ...(origem ? { origem: String(origem).slice(0, 80) } : {}), ...(jogadores ? { jogadores } : {}) }]
   const lado = ladoVencedor(p)
   const sigma = decidir(s, p, lado ? p[lado] : null)
   return { sorteio: s, sigma: sigmaDe(s, sigma) }
@@ -694,8 +699,10 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
 export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), semente = () => randomInt(2 ** 32)) {
   const acao = corpo?.acao
   let mexer = []
+  let antes = null
   const fn = (e) => {
     const s = e.sorteio
+    antes = s
     switch (acao) {
       case "adicionar": {
         const login = String(corpo.login ?? "").trim().replace(/^@/, "").toLowerCase()
@@ -746,7 +753,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
             : acao === "desfazer"
               ? desfazer(s, id)
               : acao === "jogo"
-                ? registrarJogo(s, id, corpo.a, corpo.b, corpo.origem ?? null)
+                ? registrarJogo(s, id, corpo.a, corpo.b, corpo.origem ?? null, { jogadores: corpo.jogadores, em: quando(corpo.em, agora) })
                 : acao === "editar-jogo"
                   ? editarJogo(s, id, Number(corpo.jogo), corpo.a, corpo.b)
                   : acao === "serie"
@@ -799,6 +806,14 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
   const r = await mudar(tabela, fn, agora)
   if (r.erro) return [400, { erro: r.erro }]
   for (const m of mexer) if (m.logins.length) await tabela.somar(m.logins, m.n)
+  // Every draw kept for good as it changes (disputas.mjs): the one on screen, the one a redraw replaced (marked), and
+  // the one a rematch or Encerrar put away.
+  if (tabela.arquivar) {
+    const depois = r.estado.sorteio
+    if (antes && acao === "refazer") await tabela.arquivar(antes, { refeito: true })
+    else if (antes && antes !== depois && (acao === "revanche" || acao === "encerrar")) await tabela.arquivar(antes)
+    if (depois && depois !== antes) await tabela.arquivar(depois)
+  }
   return [200, publico(r.estado, agora)]
 }
 
@@ -816,6 +831,12 @@ export function paraODiscord(acao, estado, agora = new Date()) {
   const s = estado?.sorteio
   if (!AVISAM.has(acao) || !s || +agora < Date.parse(s.revela ?? s.em)) return null
   return { sorteio: s, sigmaVitoria: SIGMA_VITORIA }
+}
+
+/** When a game noted by hand ended: `em` (ms) if it's within the two days before `agora`, else `agora`'s. */
+const quando = (em, agora) => {
+  const t = Number(em)
+  return Number.isFinite(t) && t <= +agora && +agora - t <= 2 * 86_400_000 ? t : +agora
 }
 
 /** A draw as kept among the earlier ones: who played and who won. */

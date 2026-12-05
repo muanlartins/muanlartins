@@ -237,7 +237,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-29",
     tag: "site",
     title: "Museu",
-    text: "Os lances históricos do canal emoldurados, tocando na parede. Clica num quadro pra ver o momento com o som da live.",
+    text: "Os lances históricos do canal emoldurados, e a sala de troféus das partidas da torcida, com os títulos e o ranking.",
     href: "/conteudo/rocket-league/museu",
     media: [
       media("museu", "A parede do Museu: o double tap do Mukkal13 e o meu gol aéreo saindo da parede, em molduras douradas com as plaquinhas embaixo", { video: true }),
