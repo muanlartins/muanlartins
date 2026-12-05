@@ -234,7 +234,7 @@
       function escolher(todos) {
         if (!Array.isArray(todos)) return null
         if (TODOS) return todos
-        const doTime = todos.filter((l) => !l.campeonato)
+        const doTime = todos.filter((l) => !l.campeonato && !l.deles)
         const meus = doTime.filter((l) => l.meu)
         return meus.length ? meus : doTime
       }

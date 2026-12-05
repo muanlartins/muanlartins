@@ -86,3 +86,21 @@ export function miraRankedDays(): MiraRankedDay[] {
     .sort()
     .map((file) => JSON.parse(readFileSync(join(folder, file), "utf8")) as MiraRankedDay)
 }
+
+/**
+ * Each day's live recording start (ms), from the sessions' `outputs` (the earliest recording of the day, in Brasília):
+ * a second of that live's video is wall clock minus it. For linking a moment kept by time, like a viewers' game
+ * (lib/disputas.ts).
+ */
+export function recordingStarts(): Record<string, number> {
+  const starts: Record<string, number> = {}
+  for (const session of sessions()) {
+    for (const output of session.outputs ?? []) {
+      if (output.kind !== "record") continue
+      const at = Date.parse(output.start)
+      const day = new Date(at).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
+      if (!starts[day] || at < starts[day]) starts[day] = at
+    }
+  }
+  return starts
+}

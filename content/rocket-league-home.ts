@@ -45,7 +45,7 @@ export default game({
   museu: {
     title: { pt: "Museu", en: "Museum" },
     description: {
-      pt: "Os lances que entraram pra história do canal, emoldurados.",
+      pt: "Os lances que entraram pra história do canal, e os títulos e o ranking das partidas da torcida.",
       en: "The plays that made the channel's history, framed.",
     },
   },

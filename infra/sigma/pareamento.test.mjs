@@ -4,6 +4,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { acaoDoDock, chave, comandoDoChat, CORES, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNome, MAX_INSCRITOS, mudar, paraODiscord, publico, revelacao, SIGMA_VITORIA, daVez, definirSerie, editarJogo, jogarAgora, registrarJogo, sortear, substituir, valores, vencer } from "./pareamento.mjs"
 import { lerRank, valorDe } from "./rank-rl.mjs"
+import { conta, idDe, publicas, registro } from "./disputas.mjs"
 
 const DONO = "muanlartins"
 const AGORA = new Date("2026-11-28T23:00:00Z")
@@ -21,6 +22,9 @@ function tabela() {
     return true
   }
   t.somar = async (logins, n) => logins.forEach((l) => t.sigma.set(l, (t.sigma.get(l) ?? 0) + n))
+  // The draws kept for good (disputas.mjs), by id.
+  t.disputas = new Map()
+  t.arquivar = async (sorteio, extra) => t.disputas.set(idDe(sorteio), registro(sorteio, extra))
   return t
 }
 const chat = (t, comando, login, extra = {}) => comandoDoChat(t, comando, { login, nome: login.toUpperCase(), ...extra }, DONO, AGORA)
@@ -548,4 +552,39 @@ test("the dock's series: a game from the game, a correction that starts the next
   assert.equal(corrigido.sorteio.agora, "1-0")
   const [st] = await dock(t, { acao: "jogar", partida: "1-0" })
   assert.equal(st, 200)
+})
+
+test("every draw is kept for good: its games with each player's numbers and the MVP, a redraw marked, a rematch its own", async () => {
+  const t = tabela()
+  for (const p of pessoas(6)) await chat(t, "jogar", p.login)
+  const [, primeiro] = await dock(t, { acao: "sortear", formato: { tam: 3, times: 2, luan: false, melhorDe: 3 } })
+  const [, d] = await dock(t, { acao: "refazer" }, 9)
+  assert.equal(t.disputas.get(idDe(primeiro.sorteio)).refeito, true)
+  assert.equal(conta(t.disputas.get(idDe(primeiro.sorteio))), false)
+  const [a, b] = d.sorteio.times.map((x) => x.logins)
+  const jogadores = [
+    { login: a[0], nome: "A0", lado: "a", gols: 2, assistencias: 0, defesas: 1, chutes: 3, pontos: 420 },
+    { login: a[1], nome: "A1", lado: "a", gols: 1, assistencias: 1, defesas: 0, chutes: 2, pontos: 500 },
+    { login: "intruso", nome: "Fulano", lado: "a", gols: 0, assistencias: 0, defesas: 0, chutes: 0, pontos: 90 },
+    { login: b[0], nome: "B0", lado: "b", gols: 1, assistencias: 0, defesas: 4, chutes: 1, pontos: 610 },
+  ]
+  const em = +AGORA - 3_600_000
+  await dock(t, { acao: "jogo", partida: "0-0", a: 3, b: 1, origem: "g1", jogadores, em })
+  let k = t.disputas.get(idDe(d.sorteio))
+  assert.equal(conta(k), true)
+  const [jogo] = k.partidas[0].jogos
+  assert.equal(jogo.em, em)
+  // The MVP is the winning side's most points; a login not in the match is only a name.
+  assert.deepEqual(jogo.jogadores.filter((j) => j.mvp).map((j) => j.login), [a[1]])
+  assert.equal(jogo.jogadores[2].login, null)
+  assert.deepEqual(k.inscritos.sort(), pessoas(6).map((p) => p.login).sort())
+  await dock(t, { acao: "jogo", partida: "0-0", a: 2, b: 0, origem: "g2" })
+  k = t.disputas.get(idDe(d.sorteio))
+  assert.equal(k.campeao, k.partidas[0].vencedor)
+  // A game noted by hand without a time is now's.
+  assert.equal(k.partidas[0].jogos[1].em, +AGORA)
+  const [, r] = await dock(t, { acao: "revanche" })
+  assert.equal(t.disputas.size, 3)
+  assert.deepEqual(publicas([...t.disputas.values()]).map((x) => x.id), [idDe(d.sorteio)])
+  assert.equal(conta(t.disputas.get(idDe(r.sorteio))), false)
 })
