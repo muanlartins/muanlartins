@@ -10,7 +10,12 @@
 // - A black felt beret on his head, tilted (the dock's "Boina", on), dropped on as it comes on; the Santa hat comes
 //   off while it's on (the engine reads `gorro` below).
 // - Silence: the Filtros dock mutes OBS's Microfone while this is the filter on with "Silêncio" (on), and unmutes it
-//   when it goes (filtros-painel.html, silencioDoMimico). Nothing on this page: it plays no sound either.
+//   when it goes (filtros-painel.html, silencioDoMimico).
+// - Sounds (2026-12-06, Luan: "só piano, elegante"; trilha.js, all made by the page, on the filters' sound output, so
+//   the dock's "Sons dos filtros" switch and the Filtros source carry them): with "Cinema mudo", an upright piano plays
+//   an original rag over the projector's clatter, dipping under each intertitle (the dock's "Piano de cinema mudo",
+//   on); and the details (the dock's "Sons de entrada", on): the curtains drawn and the spotlight's clunk as the stage
+//   comes up, a piano chord with each intertitle, a felt puff as the beret lands.
 // - A dark stage behind him (the dock's "Palco", on): red velvet curtains at the sides and a valance on top, a black
 //   backdrop, and a spotlight from above that follows him (outside it, he's in the dark too).
 // - Silent film (the dock's "Cinema mudo", on): the whole box in black and white at 18 frames a second, with grain,
@@ -19,6 +24,8 @@
 // - The invisible wall (the dock's "Parede invisível", on): an open hand, fingers up, held a moment, and a pane of glass
 //   shows between him and the viewer, fogged where his palm and fingertips press on it; it fades when he lets go.
 //   "Parede" on the dock or V shows it a few seconds without hands.
+
+import { acorde, boina as somBoina, cortina, criarTrilha, refletor } from "./trilha.js"
 
 export const filtros = [
   {
@@ -39,6 +46,8 @@ export const filtros = [
       ["palco", "Palco", true],
       ["cinema", "Cinema mudo", true],
       ["parede", "Parede invisível", true],
+      ["piano", "Piano de cinema mudo", true],
+      ["sons", "Sons de entrada", true],
     ],
     gestos: [["Parede invisível", "mão aberta, dedos para cima, um instante"]],
   },
@@ -103,6 +112,36 @@ export async function criar(m) {
     maoNaParede: false,
   }
   const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
+
+  // ---------- the sounds ----------
+  const somLigado = () => !!(m.sfx?.ctx && m.sfx.on)
+  const detalhes = () => st.on && st.opts.sons && somLigado()
+  let trilha = null
+  let abafada = false
+  let palcoSoou = false
+  let boinaSoou = false
+  function atualizarSom(now) {
+    // The piano starts as the first card goes (or at once with none), and only while the film is on.
+    const t0 = st.placaEm === st.desde ? (PLACA_S - 0.5) * 1000 : 0
+    const tocar = st.on && st.opts.cinema && st.opts.piano && somLigado() && now - st.desde > t0
+    if (tocar && !trilha?.tocando) (trilha ||= criarTrilha(m.sfx.ctx, m.sfx.saida)).ligar()
+    else if (!tocar && trilha?.tocando) trilha.desligar(0.6)
+    const sob = lU.uA.value > 0
+    if (trilha?.tocando && sob !== abafada) trilha.abafar((abafada = sob))
+    // The curtains and the spotlight as the stage comes up; once again only after it has gone.
+    if (st.palco > 0.05 && !palcoSoou) {
+      palcoSoou = true
+      if (detalhes()) {
+        cortina(m.sfx.ctx, m.sfx.saida)
+        setTimeout(() => detalhes() && refletor(m.sfx.ctx, m.sfx.saida), 650)
+      }
+    } else if (st.palco < 0.01) palcoSoou = false
+    // The beret as it lands.
+    if (st.boina > 0.92 && !boinaSoou) {
+      boinaSoou = true
+      if (detalhes()) somBoina(m.sfx.ctx, m.sfx.saida)
+    } else if (st.boina <= 0) boinaSoou = false
+  }
 
   // ---------- the makeup ----------
   let rosto = null
@@ -612,6 +651,7 @@ export async function criar(m) {
     st.proxima = (st.proxima + 1) % PLACAS.length
     st.placaEm = now
     desenharPlaca(PLACAS[st.placa])
+    if (detalhes()) acorde(m.sfx.ctx, m.sfx.saida, st.placa)
   }
   function alfaPlaca(now) {
     const t = (now - st.placaEm) / 1000
@@ -720,6 +760,8 @@ export async function criar(m) {
     },
     desligar() {
       st.on = false
+      trilha?.desligar(0.6)
+      abafada = false
       st.vidro = st.palco = st.cinema = 0
       st.placaEm = -1e9
       marcas.length = 0
@@ -773,6 +815,7 @@ export async function criar(m) {
       atualizarPalco(now, dt)
       atualizarVidro(now, dt)
       lU.uA.value = alfaPlaca(now)
+      atualizarSom(now)
     },
     desenhar(fase, R) {
       if (fase === "atras") {
@@ -807,9 +850,9 @@ export async function criar(m) {
       }
     },
     hud: () =>
-      `maquiagem ${st.maquiagem.toFixed(2)} · camisa ${st.camisa.toFixed(2)} · boina ${st.boina.toFixed(2)} · palco ${st.palco.toFixed(2)} · vidro ${st.vidro.toFixed(2)}${st.maoNaParede ? " (mão)" : ""} · filme ${filme.n}${pintura ? "" : " (sem maquiagem)"}`,
+      `maquiagem ${st.maquiagem.toFixed(2)} · camisa ${st.camisa.toFixed(2)} · boina ${st.boina.toFixed(2)} · palco ${st.palco.toFixed(2)} · vidro ${st.vidro.toFixed(2)}${st.maoNaParede ? " (mão)" : ""} · filme ${filme.n}${trilha?.tocando ? " · piano" : ""}${pintura ? "" : " (sem maquiagem)"}`,
     get estado() {
-      return { mimico: { maquiagem: st.maquiagem, camisa: st.camisa, boina: st.boina, palco: st.palco, vidro: st.vidro, placa: st.placa, filme: filme.n } }
+      return { mimico: { maquiagem: st.maquiagem, camisa: st.camisa, boina: st.boina, palco: st.palco, vidro: st.vidro, placa: st.placa, filme: filme.n, piano: !!trilha?.tocando } }
     },
   }
 }
