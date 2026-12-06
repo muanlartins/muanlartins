@@ -146,7 +146,7 @@ export const UPCOMING: Upcoming[] = [
     status: "agora",
     tag: "live",
     title: "Cenas pós-créditos",
-    text: "Depois dos créditos, os gols e as defesas do dia passando na tela, como no fim de uma partida.",
+    text: "Depois dos créditos, os gols e as defesas do dia passando na tela, e no fim a arquibancada dando !tchau na contagem que fecha a live.",
     credits: [{ by: "exp0nja" }],
   },
 
