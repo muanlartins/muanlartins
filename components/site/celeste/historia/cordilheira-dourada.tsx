@@ -261,7 +261,6 @@ export function cordilheiraDourada(): Story {
       {
         id: "coracao",
         title: "O coração",
-        needs: "4/heart",
         description: "Numa das trilhas do Templo, atrás de uma parede que quebra com o dash.",
         body: (
           <div className="space-y-6">
@@ -277,7 +276,6 @@ export function cordilheiraDourada(): Story {
       {
         id: "fita",
         title: "A fita",
-        needs: "4/cassette",
         description: "No primeiro trecho do capítulo, antes do Templo.",
         body: (
           <Text>
