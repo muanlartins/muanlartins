@@ -5,8 +5,9 @@
 // The drawing is a list of strokes in board space (LARG × ALT pixels, integers), each drawn the same way from its own
 // seed: a chalk line (`g`), the eraser (`a`) or a line of text (`x`) in a chalk handwriting font. Chalk isn't a vector
 // line: the stroke's edge is roughened with small stamps on either side, and the board's grain (one fixed pattern
-// in board space, so strokes over each other share it, as on a real board) is cut out of it. The eraser takes most of
-// the chalk away and leaves a faint smudge where it passed.
+// in board space, so strokes over each other share it, as on a real board) is cut out of it. The eraser (`a`, the dock's
+// Apagador until 2026-12-06, still drawn for boards from then) takes most of the chalk away and leaves a faint smudge.
+// Since then the board is only cleared whole (Limpar): the scene's sponge scrubs it and its smudge dries away.
 //
 // Through the storage OBS's docks and sources share (as the Consultório dock's), the dock writes:
 // - `aula:lousa`: { em, tracos, limpa } the finished drawing, on every stroke's end, undo and clear (`limpa`, when it
@@ -129,8 +130,7 @@ export function desenharArdosia(c) {
   v.addColorStop(1, "rgba(8,22,16,0.55)")
   g.fillStyle = v
   g.fillRect(0, 0, w, h)
-  // Clean: no old wipes or scratches painted in (Luan, 2026-12-06, of the pale arcs: "essa coisa esquisita"). The
-  // smudges on it are only the ones his own Apagador leaves.
+  // Clean: no old wipes or scratches painted in (Luan, 2026-12-06, of the pale arcs: "essa coisa esquisita").
 }
 
 /** The path through a stroke's points: straight to the first midpoint, then curves through the midpoints. */
@@ -286,6 +286,8 @@ export function desenharTraco(g, t, k = 1) {
  * board space (the dock's is smaller). `refazer(lista)` draws a whole drawing again; `somar(traco)` adds one;
  * `compor(atual)` makes the picture with the stroke in progress over it.
  */
+// How much the sponge's smudge shows over the slate.
+const MANCHA = 0.075
 export function criarLousa(escala = 1) {
   const w = Math.round(LARG * escala), h = Math.round(ALT * escala)
   const ardosia = tela(w, h)
@@ -296,6 +298,10 @@ export function criarLousa(escala = 1) {
   const gVivo = vivo.getContext("2d")
   const saida = tela(w, h)
   const gSaida = saida.getContext("2d")
+  // The sponge's smudge on its own layer, so it can dry away (`secar`).
+  const mancha = tela(w, h)
+  const gMancha = mancha.getContext("2d")
+  let manchaAlfa = 1
   let tracos = []
   function refazer(lista) {
     tracos = [...lista]
@@ -317,6 +323,11 @@ export function criarLousa(escala = 1) {
     gSaida.globalCompositeOperation = "source-over"
     gSaida.globalAlpha = 1
     gSaida.drawImage(ardosia, 0, 0)
+    if (manchaAlfa > 0) {
+      gSaida.globalAlpha = manchaAlfa * MANCHA
+      gSaida.drawImage(mancha, 0, 0)
+      gSaida.globalAlpha = 1
+    }
     if (atual?.p?.length) {
       // The stroke in progress over a copy of the chalk (the eraser's takes chalk away).
       gVivo.globalCompositeOperation = "copy"
@@ -326,24 +337,47 @@ export function criarLousa(escala = 1) {
       gSaida.drawImage(vivo, 0, 0)
     } else gSaida.drawImage(giz, 0, 0)
   }
-  /** Wipes the chalk along a path (the scene's sponge), leaving its smudge; the list stays as it is. */
+  /** The scene's sponge along a path: it takes all the chalk under it (`largura` wide) and leaves a pale smudge, on
+   * its own layer; the list stays as it is. */
   function esfregar(p, largura) {
-    desenharTraco(gGiz, { i: "esponja", t: "a", c: 0, w: 1, p }, escala)
-    if (largura) {
-      gGiz.save()
-      gGiz.setTransform(escala, 0, 0, escala, 0, 0)
-      gGiz.globalCompositeOperation = "destination-out"
-      gGiz.lineCap = "round"
-      gGiz.lineWidth = largura
-      gGiz.globalAlpha = 0.95
-      caminho(gGiz, p, 0, 0)
-      gGiz.stroke()
-      gGiz.restore()
+    gGiz.save()
+    gGiz.setTransform(escala, 0, 0, escala, 0, 0)
+    gGiz.globalCompositeOperation = "destination-out"
+    gGiz.lineCap = gGiz.lineJoin = "round"
+    gGiz.lineWidth = largura
+    caminho(gGiz, p, 0, 0)
+    gGiz.stroke()
+    gGiz.restore()
+    // The smudge is drawn solid and shown faint (MANCHA): the path comes in pieces, and translucent pieces would pile
+    // up into rings where they overlap. Its streaks are thin grooves taken out of it.
+    gMancha.save()
+    gMancha.setTransform(escala, 0, 0, escala, 0, 0)
+    gMancha.lineCap = gMancha.lineJoin = "round"
+    caminho(gMancha, p, 0, 0)
+    gMancha.strokeStyle = "#e1ebe4"
+    gMancha.lineWidth = largura * 0.92
+    gMancha.stroke()
+    gMancha.globalCompositeOperation = "destination-out"
+    gMancha.strokeStyle = "rgba(0,0,0,0.35)"
+    gMancha.lineWidth = Math.max(1, largura * 0.025)
+    for (const d of [-0.3, -0.12, 0.05, 0.22, 0.36]) {
+      caminho(gMancha, p, 0, d * largura)
+      gMancha.stroke()
     }
+    gMancha.restore()
   }
-  /** Forgets the list but keeps the chalk as it is (the sponge's wipe leaves its smudge; strokes after go over it). */
+  /** How much of the smudge is still wet (1) or dried away (0). */
+  const secar = (a) => (manchaAlfa = Math.max(0, Math.min(1, a)))
+  /** Forgets the list but keeps the chalk as it is (the sponge then takes it); strokes after go over it. */
   const zerarLista = () => (tracos = [])
-  return { saida, ardosia, giz, refazer, somar, seguir, compor, esfregar, zerarLista, tracos: () => tracos, escala }
+  /** The board as new: no chalk, no smudge, nothing on the list. */
+  function zerar() {
+    refazer([])
+    gMancha.setTransform(1, 0, 0, 1, 0, 0)
+    gMancha.clearRect(0, 0, w, h)
+    manchaAlfa = 1
+  }
+  return { saida, ardosia, giz, refazer, somar, seguir, compor, esfregar, secar, zerar, zerarLista, tracos: () => tracos, escala }
 }
 
 /** The stored drawing (`aula:lousa`), or an empty one. */

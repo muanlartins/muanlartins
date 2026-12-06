@@ -20,7 +20,8 @@
       "Deixar tudo automático" (twice) forgets all of it. The rules fill whatever he left free, as before.
       - Terapia (consultorio.html): the divan and the couch's three seats. Writes `consultorio:manual`, reads
         `consultorio:sala`.
-      - Aula (aula.html): the nine desks, plus the board (drawn with the mouse, lousa.js) and the questions raised with
+      - Aula (aula.html): the nine desks, plus the board (drawn with the mouse, lousa.js; Giz and Texto, Desfazer, and
+        Limpar, which the live does with the sponge: no Apagador since 2026-12-06) and the questions raised with
         !pergunta. Writes `aula:manual`, `aula:lousa`, `aula:traco`, `aula:chamada`, `aula:sino`; reads `aula:sala`
         and `aula:perguntas`. Someone taken out still has their question here, and Chamar seats them for it.
 
@@ -509,11 +510,10 @@
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
       <div class="colunas">
         <div>
-          <h2>Lousa <small>G giz · A apagador · T texto · 1–4 cores</small></h2>
+          <h2>Lousa <small>G giz · T texto · 1–4 cores</small></h2>
           <div class="barra">
             <div class="grupo" role="group" aria-label="Ferramenta">
               <button type="button" data-ferramenta="g" aria-pressed="true" title="Giz (G)">Giz</button>
-              <button type="button" data-ferramenta="a" aria-pressed="false" title="Apagador (A)">Apagador</button>
               <button type="button" data-ferramenta="x" aria-pressed="false" title="Texto (T)">Texto</button>
             </div>
             <div class="grupo" role="group" aria-label="Cor do giz" id="cores"></div>
@@ -968,7 +968,7 @@
           return
         }
         const r = tela.getBoundingClientRect()
-        const d = ((ESPESSURAS[ferramenta.w] * (ferramenta.t === "a" ? 3.4 : 1)) / LARG) * r.width
+        const d = (ESPESSURAS[ferramenta.w] / LARG) * r.width
         Object.assign(p.style, { display: "block", left: `${ev.clientX - r.left + 6}px`, top: `${ev.clientY - r.top + 6}px`, width: `${d}px`, height: `${d}px` })
       }
 
@@ -1060,7 +1060,6 @@
           desfazer()
         } else if (ev.ctrlKey || ev.metaKey || ev.altKey) return
         else if (ev.key === "g" || ev.key === "G") escolher({ t: "g" })
-        else if (ev.key === "a" || ev.key === "A") escolher({ t: "a" })
         else if (ev.key === "t" || ev.key === "T") escolher({ t: "x" })
         else if (/^[1-4]$/.test(ev.key)) escolher({ c: Number(ev.key) - 1 })
       })

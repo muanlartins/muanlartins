@@ -20,9 +20,10 @@
       line comes up in a balloon over its fan; the class looks at the board while he draws, at him otherwise, at whoever
       speaks.
       The board is drawn from the Sala dock's Aula tab (sala-painel.html) with the mouse, with the same chalk (lousa.js, which
-      has the storage keys): the stroke in progress shows as it's drawn, a chalk stick (or the sponge) moving where it's
-      drawn and a little dust falling from it, with a soft chalk scratching made by the page from the stroke's speed.
-      The dock's Limpar wipes it here with the sponge, row by row (leaving its smudge until the next change).
+      has the storage keys): the stroke in progress shows as it's drawn, a chalk stick moving where it's drawn and a
+      little dust falling from it, with a soft chalk scratching made by the page from the stroke's speed. The dock's
+      Limpar is a little scene here (~4 s): the sponge leaves the tray, scrubs the board in rows with a cloud of dust,
+      is clapped twice on the tray (a thud and a puff each) while its smudge dries, and the board ends as new.
       The bell (made by the page: an electric school bell's clapper on a metal dome, ~2.5 s) rings when the scene comes
       on the air (once every 10 minutes at most) and from the dock's Sino.
       `!pergunta <texto>` in the chat (also !duvida): the fan sits if they weren't (an asker keeps their desk) and raises
@@ -430,6 +431,23 @@
           poVel[i * 3 + 1] = -0.5 - Math.random() * 1.2
           poVel[i * 3 + 2] = Math.random() * 0.5
           poVida[i] = 0.7 + Math.random() * 0.6
+          poCor[i * 3] = corTmp.r
+          poCor[i * 3 + 1] = corTmp.g
+          poCor[i * 3 + 2] = corTmp.b
+        }
+      }
+      /** A puff of chalk dust from a sponge clapped on the tray: up and out, then settling. */
+      function nuvem(p, n) {
+        corTmp.set("#eef1ea")
+        for (let k = 0; k < n; k++) {
+          const i = poProx++ % PO
+          poPos[i * 3] = p.x + (Math.random() - 0.5) * 2.2
+          poPos[i * 3 + 1] = p.y + 0.2 + Math.random() * 0.3
+          poPos[i * 3 + 2] = p.z + Math.random() * 0.6
+          poVel[i * 3] = (Math.random() - 0.5) * 3.2
+          poVel[i * 3 + 1] = 1 + Math.random() * 2.6
+          poVel[i * 3 + 2] = 0.3 + Math.random() * 1.4
+          poVida[i] = 0.9 + Math.random() * 0.7
           poCor[i * 3] = corTmp.r
           poCor[i * 3 + 1] = corTmp.g
           poCor[i * 3 + 2] = corTmp.b
@@ -921,9 +939,9 @@
             ultimoLimpa = novo.limpa
             desenho = novo
             if (noAr) {
-              limpeza = { desde: performance.now(), feito: 0 }
+              limpeza = { desde: performance.now(), feito: 0, esfregou: false, batidas: 0 }
               lousa.zerarLista()
-            } else lousa.refazer([])
+            } else lousa.zerar()
           } else {
             desenho = novo
             if (!limpeza) lousa.seguir(novo.tracos)
@@ -934,16 +952,27 @@
           lousaSuja = true
         } else if (ev.key === CHAVES.sino) tocarSino()
       })
-      const LIMPEZA_MS = 2200
-      const FAIXAS = 5
-      /** The sponge's place along the wipe at 0..1: a zigzag of FAIXAS rows. */
+      // Limpar (Luan, 2026-12-06: no Apagador, and the wipe "mais interessante e mais completa, resettando o quadro pro
+      // limpo completo"): the sponge leaves the tray (PEGA), scrubs the board in rows with little circles and a cloud
+      // of dust (ESFREGA), goes back and is clapped twice on the tray, each a puff, while its smudge dries (SECA); the
+      // board ends as new.
+      const PEGA = 450
+      const ESFREGA = 2600
+      const VOLTA = 450
+      const SECA = 1100
+      const FAIXAS = 4
+      const ESPONJA_LARG = ALT / FAIXAS + 90
+      /** The sponge's place along the scrub at 0..1: a zigzag of FAIXAS rows, rubbing in small circles. */
       function naLimpeza(u) {
         const f = Math.min(FAIXAS - 1e-6, u * FAIXAS)
         const row = Math.floor(f)
         const k = f - row
         const x = row % 2 ? 1 - k : k
-        return [80 + x * (LARG - 160), ((row + 0.5) / FAIXAS) * ALT]
+        const a = u * Math.PI * 2 * 22
+        return [110 + x * (LARG - 220) + Math.cos(a) * 46, ((row + 0.5) / FAIXAS) * ALT + Math.sin(a) * 34]
       }
+      const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+      const naBandeja = new THREE.Vector3()
 
       // ---------- sound ----------
       let audio = null
@@ -979,7 +1008,34 @@
         ruido.start()
         addEventListener("obsSourceActiveChanged", ({ detail }) => (detail?.active ? ctx.resume() : ctx.suspend()))
         addEventListener("click", () => ctx.resume())
-        audio = { ctx, master, gizGanho, esfGanho, banda }
+        audio = { ctx, master, gizGanho, esfGanho, banda, buf }
+      }
+      /** The sponge clapped on the wooden tray: a felt thud and a puff of noise. */
+      function batida() {
+        if (!audio || audio.ctx.state !== "running") return
+        const { ctx, master, buf } = audio
+        const t = ctx.currentTime
+        const src = ctx.createBufferSource()
+        src.buffer = buf
+        const lp = ctx.createBiquadFilter()
+        lp.type = "lowpass"
+        lp.frequency.value = 650
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(0.8, t + 0.006)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22)
+        src.connect(lp).connect(g).connect(master)
+        src.start(t, Math.random())
+        src.stop(t + 0.25)
+        const o = ctx.createOscillator()
+        o.frequency.setValueAtTime(150, t)
+        o.frequency.exponentialRampToValueAtTime(55, t + 0.12)
+        const g2 = ctx.createGain()
+        g2.gain.setValueAtTime(0.55, t)
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.16)
+        o.connect(g2).connect(master)
+        o.start(t)
+        o.stop(t + 0.17)
       }
       /** The chalk's scratch, by the tip's speed (board pixels a second); the sponge's rub, by its own. */
       function somDoGiz(vel, tipo) {
@@ -1103,22 +1159,59 @@
         // The wipe in progress, or the stroke in progress.
         let px = null
         let tipo = "g"
+        let fora = null // the sponge off the board: { pos, deitada } (0 resting on the tray, 1 against the board)
         if (limpeza) {
-          const u = Math.min(1, (agora - limpeza.desde) / LIMPEZA_MS)
-          const passos = Math.ceil(u * 90)
-          const caminho = []
-          for (let k = limpeza.feito; k <= passos; k++) caminho.push(...naLimpeza(k / 90).map(Math.round))
-          if (caminho.length >= 4) {
-            lousa.esfregar(caminho, ALT / FAIXAS + 40)
-            limpeza.feito = passos
-          }
-          px = naLimpeza(u)
-          tipo = "a"
+          const ms = agora - limpeza.desde
+          esponjaParada.getWorldPosition(naBandeja)
           lousaSuja = true
-          if (u >= 1) {
-            limpeza = null
-            // What came while it wiped (the board is now empty; strokes since go on it).
-            lousa.seguir(desenho.tracos)
+          if (ms < PEGA) {
+            const k = suave(ms / PEGA)
+            const [x, y] = naLimpeza(0)
+            fora = { pos: naBandeja.clone().lerp(daLousa(x, y, 0.75), k), deitada: k }
+          } else if (ms < PEGA + ESFREGA) {
+            const u = (ms - PEGA) / ESFREGA
+            const passos = Math.ceil(u * 400)
+            const caminho = []
+            for (let k = limpeza.feito; k <= passos; k++) caminho.push(...naLimpeza(k / 400).map(Math.round))
+            if (caminho.length >= 4) {
+              lousa.esfregar(caminho, ESPONJA_LARG)
+              limpeza.feito = passos
+            }
+            px = naLimpeza(u)
+            tipo = "a"
+          } else {
+            if (!limpeza.esfregou) {
+              // Not a grain of chalk left, wherever the rows didn't reach.
+              limpeza.esfregou = true
+              lousa.refazer([])
+              pontaVistaEm = -1e9
+            }
+            const r = ms - PEGA - ESFREGA
+            lousa.secar(1 - suave(Math.min(1, r / SECA)))
+            if (r < VOLTA) {
+              const k = suave(r / VOLTA)
+              const [x, y] = naLimpeza(1)
+              fora = { pos: daLousa(x, y, 0.75).lerp(naBandeja, k), deitada: 1 - k }
+            } else {
+              // Two claps on the tray: up, then down hard, a puff of dust each.
+              const c = r - VOLTA
+              const fase = Math.min(1, (c % 300) / 300)
+              const sobe = c < 600 ? Math.sin(fase * Math.PI) ** 0.6 * 1.6 : 0
+              fora = { pos: naBandeja.clone().add(v.set(0, sobe, 0.4 * Math.min(1, c / 150))), deitada: 0 }
+              const batidas = Math.min(2, Math.floor(c / 300))
+              while (limpeza.batidas < batidas) {
+                limpeza.batidas++
+                nuvem(naBandeja, 90)
+                batida()
+              }
+            }
+            if (r >= Math.max(SECA, VOLTA + 650)) {
+              limpeza = null
+              fora = null
+              lousa.zerar()
+              // What he drew while it wiped goes on the clean board.
+              lousa.seguir(desenho.tracos)
+            }
           }
         } else if (atual?.p?.length) {
           tipo = atual.t
@@ -1142,7 +1235,7 @@
           if (atual?.t === "x") pontaTexto = atual.s?.length ?? 0
           if (tipo === "g" && vel > 30) soltarPo(ponta, pontaCor, Math.min(6, 1 + Math.floor(vel / 300)))
           else if (tipo === "x" && Math.random() < 0.4) soltarPo(ponta, pontaCor, 2)
-          else if (tipo === "a" && vel > 30) soltarPo(ponta, "#e8ece6", Math.min(5, 1 + Math.floor(vel / 500)))
+          else if (tipo === "a" && vel > 30) soltarPo(ponta, "#e8ece6", Math.min(limpeza ? 10 : 5, (limpeza ? 3 : 1) + Math.floor(vel / 500)))
         } else {
           pontaPx = null
           somDoGiz(0, "g")
@@ -1157,6 +1250,13 @@
         const recua = Math.max(0, parada - 0.2) * 2.5
         if (giz.visible) giz.position.copy(ponta).add(v.set(0, 0, 0.2 + recua))
         if (esponja.visible) esponja.position.copy(ponta).add(v.set(0, 0, 0.75 + recua))
+        // On its way to and from the tray, and clapped on it.
+        if (fora) {
+          esponja.visible = true
+          esponjaParada.visible = false
+          esponja.position.copy(fora.pos)
+        }
+        esponja.rotation.x = (Math.PI / 2) * (fora ? fora.deitada : 1)
         moverPo(dt)
 
         // The class.
