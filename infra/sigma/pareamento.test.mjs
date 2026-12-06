@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { acaoDoDock, chave, comandoDoChat, CORES, definirNick, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNick, limparNome, MAX_INSCRITOS, mudar, NICKS_MAX, paraODiscord, publico, revelacao, SIGMA_VITORIA, daVez, definirSerie, editarJogo, jogarAgora, registrarJogo, sortear, substituir, valores, vencer } from "./pareamento.mjs"
+import { acaoDoDock, chave, comandoDoChat, CORES, PALETA, corDe, corPorId, definirNick, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNick, limparNome, MAX_INSCRITOS, mudar, NICKS_MAX, paraODiscord, publico, revelacao, SIGMA_VITORIA, daVez, definirSerie, editarJogo, jogarAgora, registrarJogo, sortear, substituir, valores, vencer } from "./pareamento.mjs"
 import { lerRank, valorDe } from "./rank-rl.mjs"
 import { conta, idDe, publicas, registro } from "./disputas.mjs"
 
@@ -92,7 +92,7 @@ test("a draw: everyone drawn once, the roulette a place of each team in turn, Lu
     assert.notEqual(t.capitao, DONO)
     assert.equal(t.nome, `Time ${s.nomes[t.capitao]}`)
   }
-  assert.deepEqual(s.times.map((t) => t.cor), ["azul", "laranja"])
+  assert.deepEqual(s.times.map((t) => [t.cor, t.detalhe]), [["J4", "J6"], ["D4", "D6"]])
   // The same seed, the same draw.
   assert.deepEqual(sortear(pessoas(5), f, 42, DONO, AGORA).ordem, s.ordem)
   const sem = sortear(pessoas(4), formatos(4)[0], 42, DONO, AGORA)
@@ -355,10 +355,17 @@ test("!time and !cor: only each team's first drawn, filtered names, colours not 
   assert.equal(await chat(t, "time", a.capitao, { texto: "Os Brabos" }), `Agora o time de ${a.capitao.toUpperCase()} é “Os Brabos”.`)
   assert.equal(await chat(t, "time", a.capitao, { texto: "Bando de viado" }), "Esse nome não passou no filtro. Tenta outro.")
   assert.equal(t.item.sorteio.times[0].nome, "Os Brabos")
-  assert.equal(await chat(t, "cor", b.capitao, { texto: "AZUL" }), `Azul já é do Os Brabos. Livres: ${CORES.slice(1).map((c) => c.nome).join(", ")}.`)
-  assert.equal(await chat(t, "cor", b.capitao, { texto: "Verde" }), `${b.nome} agora joga de verde.`)
-  assert.equal(t.item.sorteio.times[1].cor, "verde")
-  assert.match(await chat(t, "cor", b.capitao, { texto: "dourado" }), /^Pra escolher a cor do seu time: !cor e uma destas: laranja, verde, roxo/)
+  assert.equal(await chat(t, "cor", b.capitao, { texto: "j4" }), "J4 já é a cor do Os Brabos. Escolhe outra: !cor D4, ou !cor D4 D6 pra cor de detalhe também.")
+  assert.equal(await chat(t, "cor", b.capitao, { texto: "AZUL" }), "J4 já é a cor do Os Brabos. Escolhe outra: !cor D4, ou !cor D4 D6 pra cor de detalhe também.")
+  assert.equal(await chat(t, "cor", b.capitao, { texto: "Verde escuro" }), `${b.nome} agora joga de verde escuro (G5), detalhe verde quase preto (G7).`)
+  assert.deepEqual([t.item.sorteio.times[1].cor, t.item.sorteio.times[1].detalhe], ["G5", "G7"])
+  assert.equal(await chat(t, "cor", b.capitao, { texto: "g4 a7" }), `${b.nome} agora joga de verde (G4), detalhe preto (A7).`)
+  assert.deepEqual([t.item.sorteio.times[1].cor, t.item.sorteio.times[1].detalhe], ["G4", "A7"])
+  // A chosen accent stays when the primary changes.
+  assert.equal(await chat(t, "cor", b.capitao, { texto: "f4" }), `${b.nome} agora joga de lima (F4).`)
+  assert.deepEqual([t.item.sorteio.times[1].cor, t.item.sorteio.times[1].detalhe], ["F4", "A7"])
+  assert.equal(await chat(t, "cor", b.capitao, { texto: "A7" }), "A linha 7 é só pra cor de detalhe. Pra principal, uma das linhas 1 a 6: !cor D4, ou !cor D4 D6 pra cor de detalhe também.")
+  assert.match(await chat(t, "cor", b.capitao, { texto: "dourado" }), /^Pra escolher a cor do seu time: !cor e o código da grade na tela/)
   // Luan names any team from the dock.
   const [st, r] = await dock(t, { acao: "nomear", time: 1, nome: "Visitantes" })
   assert.equal(st, 200)
@@ -400,7 +407,7 @@ test("the Discord server hears of a draw only once its roulette is over, and its
   assert.equal(t.escritas, escritas)
   const capitao = s.times[0].capitao
   assert.match(await chat(t, "time", capitao, { de: "discord" }), /\/time e o nome/)
-  assert.match(await chat(t, "cor", capitao, { de: "discord" }), /\/cor e uma destas/)
+  assert.match(await chat(t, "cor", capitao, { de: "discord" }), /\/cor e o código da grade/)
   assert.match(await chat(t, "time", capitao), /!time e o nome/)
 })
 
@@ -646,4 +653,31 @@ test("a substitution mid-series: the games noted keep who played them, the next 
   // Σ to the viewers of the winning team as it is now, never Luan.
   assert.equal(t.sigma.get(a[0]), SIGMA_VITORIA)
   assert.equal(t.sigma.get(DONO), undefined)
+})
+
+test("the colour grid: Rocket League's 15 columns by 7 rows, the primary in the top six, by code or name, old ids still read", async () => {
+  assert.equal(PALETA.length, 105)
+  assert.equal(new Set(PALETA.map((c) => c.id)).size, 105)
+  assert.equal(PALETA.filter((c) => c.primaria).length, 90)
+  assert.deepEqual(["A1", "A7", "J4", "D4"].map((id) => [PALETA.find((c) => c.id === id).nome, PALETA.find((c) => c.id === id).hex]), [["branco", "#e5e5e5"], ["preto", "#050505"], ["azul", "#0061ff"], ["laranja", "#ff9f00"]])
+  assert.deepEqual(CORES.map((c) => c.id), ["J4", "D4", "G5", "L4", "E4", "N4", "B4", "I4"])
+  assert.equal(corPorId("azul").id, "J4")
+  assert.equal(corDe("Azul Escuro").id, "J5")
+  assert.equal(corDe("ciano").id, "I4")
+  assert.equal(corDe("p9"), null)
+  const t = tabela()
+  for (const login of ["ana", "bia", "caio", "duda"]) await dock(t, { acao: "adicionar", login })
+  await dock(t, { acao: "sortear", formato: { tam: 2, times: 2, luan: false } })
+  const [ok, r] = await dock(t, { acao: "colorir", time: 0, cor: "K6" })
+  assert.equal(ok, 200)
+  assert.equal(r.sorteio.times[0].cor, "K6")
+  // The public state has the grid and the old ids as the cells they read as.
+  assert.equal(r.cores.find((c) => c.id === "laranja").hex, "#ff9f00")
+  assert.equal((await dock(t, { acao: "colorir", time: 1, cor: "k6" }))[1].erro, "Essa cor já é de outro time.")
+  assert.equal((await dock(t, { acao: "colorir", time: 1, cor: "A7" }))[1].erro, "A linha 7 é só pra cor de detalhe.")
+  const [, d] = await dock(t, { acao: "colorir", time: 1, detalhe: "A7" })
+  assert.deepEqual([d.sorteio.times[1].cor, d.sorteio.times[1].detalhe], ["D4", "A7"])
+  // A draw from before, with a named colour, still clashes with its cell.
+  t.item.sorteio.times[0].cor = "azul"
+  assert.equal((await dock(t, { acao: "colorir", time: 1, cor: "J4" }))[1].erro, "Essa cor já é de outro time.")
 })

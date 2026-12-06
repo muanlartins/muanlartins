@@ -24,7 +24,7 @@ export function registro(sorteio, extra = {}) {
     em: s.em,
     dia: diaDe(s.em),
     formato: { tam: s.formato.tam, times: s.formato.times, tipo: s.formato.tipo, melhorDe: s.formato.melhorDe ?? 1, luan: !!s.formato.luan },
-    times: s.times.map(({ nome, cor, logins }) => ({ nome, cor, logins })),
+    times: s.times.map(({ nome, cor, detalhe, logins }) => ({ nome, cor, detalhe, logins })),
     nomes: s.nomes ?? {},
     // Who took part: everyone on the list the draw drew from (left out by the format too), and whoever came in later.
     inscritos: [...new Set([...(s.inscritos ?? []).map((i) => i.login), ...s.times.flatMap((t) => t.logins)])],

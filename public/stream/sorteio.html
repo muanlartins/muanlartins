@@ -632,6 +632,101 @@
         color: rgb(244 245 247 / 0.75);
       }
 
+      /* Rocket League's team colours with their codes, for the captains' !cor while the teams are new. */
+      .cores-rl {
+        display: flex;
+        gap: 28px;
+        align-items: flex-end;
+        margin-top: auto;
+        animation: chegar 0.8s var(--ease) both;
+      }
+      .cores-rl + .rodape {
+        margin-top: 16px;
+      }
+      .cores-rl .grade {
+        display: grid;
+        grid-template-columns: 26px repeat(15, 48px);
+        grid-auto-rows: 32px;
+        gap: 4px;
+      }
+      .cores-rl .rot {
+        display: grid;
+        place-items: center;
+        color: var(--klein-claro);
+        font-size: 16px;
+        font-weight: 700;
+      }
+      .cores-rl .linha7 {
+        margin-top: 8px;
+      }
+      .cores-rl .cel {
+        position: relative;
+        display: grid;
+        place-items: center;
+        background: var(--c);
+      }
+      /* A team's primary: a paper ring and the team's number; its accent, a smaller one. */
+      .cores-rl .cel.tomada {
+        outline: 3px solid var(--paper);
+        outline-offset: -3px;
+        box-shadow: 0 0 0 3px var(--navy);
+        z-index: 1;
+      }
+      .cores-rl .cel b {
+        min-width: 22px;
+        padding: 0 4px;
+        background: var(--navy);
+        color: var(--paper);
+        font-size: 15px;
+        line-height: 20px;
+        text-align: center;
+      }
+      .cores-rl .cel.detalhe b {
+        background: var(--paper);
+        color: var(--navy);
+      }
+      .cores-rl .legenda-cores {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+        font-size: 18px;
+      }
+      .cores-rl .legenda-cores .titulo-cores {
+        font-size: 22px;
+        font-weight: 700;
+        line-height: 1.2;
+      }
+      .cores-rl .legenda-cores .titulo-cores .comando {
+        font-size: 20px;
+      }
+      .cores-rl .time-cor {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        white-space: nowrap;
+      }
+      .cores-rl .time-cor .nome {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cores-rl .time-cor i {
+        flex: none;
+        width: 22px;
+        height: 22px;
+        background: var(--c);
+        border: 2px solid rgb(244 245 247 / 0.6);
+      }
+      .cores-rl .time-cor code {
+        color: var(--klein-claro);
+        font-family: inherit;
+        font-weight: 700;
+      }
+      .cores-rl .so-detalhe {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 15px;
+      }
+
       /* A tournament: the bracket. */
       .campeao {
         display: flex;
@@ -844,6 +939,7 @@
           <p class="eyebrow" id="t-eyebrow"></p>
           <p class="sub" id="t-formato" style="margin-top: 6px"></p>
           <div id="t-corpo" style="display: contents"></div>
+          <div class="cores-rl" id="t-cores" hidden></div>
           <p class="rodape" id="t-rodape"></p>
         </div>
       </section>
@@ -1320,11 +1416,59 @@
         $("t-eyebrow").textContent = tipo === "partida" ? "Partida da torcida" : "Torneio da torcida"
         $("t-formato").textContent = descreve(s.formato) + ((s.formato.melhorDe ?? 1) > 1 ? ` · MD${s.formato.melhorDe}` : "") + (s.equilibrado ? " · equilibrado pelo rank" : "")
         const decidiu = s.partidas.some((p) => !p.bye && p.vencedor !== null)
-        $("t-rodape").textContent = s.campeao !== null ? "" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome e a cor: !time e !cor" : ""
+        $("t-rodape").textContent = s.campeao !== null ? "" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome e a cor: !time e o nome, !cor e o código" : ""
+        coresDoJogo(e, s)
         if (tipo === "partida") return confronto(e, s, forcar)
         timesDe = null
         largar()
         chave(e, s)
+      }
+      // Rocket League's team colours (infra/sigma/pareamento.mjs's PALETA, sampled from the game's pickers), with
+      // their codes, while the teams are new (nothing played yet): the captains pick theirs with !cor J4 (J4 A7 for the
+      // accent too), and Luan types the same cells in the private match. Each team's number marks its colours; the
+      // seventh row is the accent's only, as in the game. A bracket of more than four teams has no room for it.
+      function coresDoJogo(e, s) {
+        const caixa = $("t-cores")
+        const jogou = s.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
+        const grade = (e.cores ?? []).filter((c) => !c.antiga)
+        caixa.hidden = s.campeao !== null || jogou || !grade.length || (s.formato.tipo !== "partida" && s.times.length > 4)
+        if (caixa.hidden) return
+        const codigo = (id) => e.cores.find((c) => c.id === id)?.codigo ?? id
+        const marcas = new Map()
+        s.times.forEach((t, i) => {
+          if (t.cor) marcas.set(codigo(t.cor), { n: i + 1, tipo: "tomada" })
+          if (t.detalhe && !marcas.has(codigo(t.detalhe))) marcas.set(codigo(t.detalhe), { n: i + 1, tipo: "detalhe" })
+        })
+        const LETRAS = "ABCDEFGHIJKLMNO"
+        const celulas = [el("span"), ...[...LETRAS].map((l) => el("span", { className: "rot", textContent: l }))]
+        for (let linha = 0; linha < 7; linha++) {
+          const extra = linha === 6 ? " linha7" : ""
+          celulas.push(el("span", { className: "rot" + extra, textContent: String(linha + 1) }))
+          for (let coluna = 0; coluna < 15; coluna++) {
+            const c = grade.find((x) => x.linha === linha && x.coluna === coluna)
+            const m = c && marcas.get(c.id)
+            const cel = el("span", { className: "cel" + extra + (m ? ` ${m.tipo}` : "") }, ...(m ? [el("b", { textContent: String(m.n) })] : []))
+            cel.style.setProperty("--c", c?.hex ?? "transparent")
+            celulas.push(cel)
+          }
+        }
+        const legenda = el(
+          "div",
+          { className: "legenda-cores" },
+          el("p", { className: "titulo-cores" }, "Cor do time: ", el("span", { className: "comando", textContent: "!cor J4" })),
+          ...s.times.map((t, i) => {
+            const a = e.cores.find((c) => c.id === t.cor)
+            const d = e.cores.find((c) => c.id === t.detalhe)
+            const sw = (c) => {
+              const x = el("i")
+              x.style.setProperty("--c", c?.hex ?? "transparent")
+              return x
+            }
+            return el("p", { className: "time-cor" }, el("b", { textContent: `${i + 1}` }), sw(a), sw(d), el("code", { textContent: [a, d].filter(Boolean).map((c) => c.codigo ?? c.id).join(" ") }), el("span", { className: "nome", textContent: t.nome }))
+          }),
+          el("p", { className: "so-detalhe", textContent: "!cor J4 A7: principal e detalhe. A linha 7 é só pra detalhe." }),
+        )
+        caixa.replaceChildren(el("div", { className: "grade" }, ...celulas), legenda)
       }
       function confronto(e, s, forcar) {
         const corpo = $("t-corpo")

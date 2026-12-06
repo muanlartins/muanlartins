@@ -39,8 +39,7 @@ const CANAL = "muanlartins"
 const PERFIL = "https://muanlartins.com.br/perfil"
 
 // The server's commands for the viewers' matches (scripts/discord.mjs registers them): name, description, options.
-// /cor's choices are pareamento.mjs's CORES.
-const CORES = ["azul", "laranja", "verde", "roxo", "amarelo", "rosa", "vermelho", "ciano"]
+// /cor takes a code of Rocket League's grid (pareamento.mjs's PALETA, which the Sorteio scene shows), as the chat's !cor.
 export const COMANDOS = [
   { name: "jogar", description: "Entra no sorteio das partidas da live (o mesmo do !jogar no chat)" },
   { name: "sair", description: "Sai do sorteio das partidas da live" },
@@ -52,7 +51,7 @@ export const COMANDOS = [
   {
     name: "cor",
     description: "Escolhe a cor do seu time, se você foi o primeiro sorteado dele",
-    options: [{ type: 3, name: "cor", description: "A cor do time", required: true, choices: CORES.map((c) => ({ name: c, value: c })) }],
+    options: [{ type: 3, name: "cor", description: "O código da grade na tela, como J4 (ou J4 A7 com a cor de detalhe)", required: true, max_length: 24 }],
   },
   {
     name: "rank",
@@ -61,7 +60,15 @@ export const COMANDOS = [
     options: [{ type: 3, name: "rank", description: "O seu rank de 2v2", required: true, choices: RANKS_RL.map((r) => ({ name: r.nome, value: r.id })) }],
   },
 ]
+// A team's heart by its colour: the grid's column (pareamento.mjs's PALETA, "J4"), the greys by their row; the
+// named colours of the draws from before by their name.
 const CORACAO = { azul: "💙", laranja: "🧡", verde: "💚", roxo: "💜", amarelo: "💛", rosa: "🩷", vermelho: "❤️", ciano: "🩵" }
+const POR_COLUNA = { B: "❤️", C: "🧡", D: "🧡", E: "💛", F: "💚", G: "💚", H: "💚", I: "🩵", J: "💙", K: "💙", L: "💜", M: "💜", N: "🩷", O: "❤️" }
+const coracao = (cor) => {
+  const c = String(cor ?? "")
+  if (/^A[1-7]$/.test(c)) return Number(c[1]) <= 2 ? "🤍" : Number(c[1]) <= 4 ? "🩶" : "🖤"
+  return POR_COLUNA[c.match(/^([B-O])[1-7]$/)?.[1]] ?? CORACAO[c] ?? "⚪"
+}
 
 // An Ed25519 public key as Discord gives it (64 hex digits), in the DER that node:crypto reads.
 const SPKI = Buffer.from("302a300506032b6570032100", "hex")
@@ -132,7 +139,7 @@ export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
   const linhas = [`🎲 **Sorteio da live: ${partida ? `${tam}v${tam}` : `torneio de ${tam}v${tam}, ${s.times.length} times`}**`, ""]
   s.times.forEach((t, i) => {
     const gente = tam > 1 || mencoes[t.logins[0]] ? `: ${t.logins.map(quem).join(", ")}` : ""
-    linhas.push(`${CORACAO[t.cor] ?? "⚪"} ${time(i)}${gente}`)
+    linhas.push(`${coracao(t.cor)} ${time(i)}${gente}`)
   })
   const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
   const etapa = (r) => ["Final", "Semifinal", "Quartas"][rodadas - 1 - r] ?? `Rodada ${r + 1}`
