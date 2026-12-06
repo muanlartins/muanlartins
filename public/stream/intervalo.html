@@ -264,7 +264,7 @@
         }
         dispor(false)
         pedirLooks()
-        window.naArquibancada = ({ user, name, text, quando }) => {
+        window.naArquibancada = ({ user, name, text, emotes, quando }) => {
           const login = String(user).toLowerCase()
           if (login.startsWith("justinfan") || Date.now() - quando > 30 * 60000) return
           if (name) nomes.set(login, name)
@@ -274,7 +274,7 @@
             pedirLooks()
           }
           // To the rail with their line, once they've had a moment to run in.
-          if (gente.indexOf(login) < stand.capacidade) setTimeout(() => stand.falar(login, text), 900)
+          if (gente.indexOf(login) < stand.capacidade) setTimeout(() => stand.falar(login, text, emotes), 900)
         }
       }
     </script>

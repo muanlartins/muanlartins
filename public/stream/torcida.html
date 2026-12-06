@@ -757,9 +757,9 @@
         if (!params.has("demo")) setInterval(dica, DICA_MS)
       }
       // What someone says: they come forward to the rail with it (the stand keeps three waiting at most).
-      function falar(p, texto) {
+      function falar(p, texto, emotes) {
         if (!p || !naArquibancada.has(p.login)) return
-        stand.falar(p.login, texto)
+        stand.falar(p.login, texto, emotes)
       }
 
       function apply(line) {
@@ -773,7 +773,7 @@
           chegar(login, tags["display-name"] || login)
           ativar(login)
           if (trailing.startsWith("!")) comando(login, trailing)
-          else falar(pessoas.get(login), trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"))
+          else falar(pessoas.get(login), trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"), tags.emotes)
         } else if (command === "353") trailing.split(" ").forEach((name) => name && chegar(name))
       }
 

@@ -617,7 +617,7 @@ function chat(box, { keep = 0, max = 40, aoFalar = null } = {}) {
     if (BOTS.has(user) || text.startsWith("!")) return
     // Who said it, for a page that does more with it (December's stand on Começando and Já volto); `quando`, when it was
     // said, since the history brings lines from before the page opened.
-    aoFalar?.({ user, name, text, broadcaster, quando })
+    aoFalar?.({ user, name, text, emotes, broadcaster, quando })
     // The history and the live connection can both bring the same message.
     if (id && box.querySelector(`[data-id="${CSS.escape(id)}"]`)) return
     const el = document.createElement("div")

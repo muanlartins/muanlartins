@@ -411,7 +411,7 @@
         const p = pessoa(login, { nome })
         if (p && !naArquibancada.has(p.login)) (arrumar(), pedirEscolhas())
         if (trailing.startsWith("!")) comando(login, trailing)
-        else if (p) stand.falar(p.login, trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"))
+        else if (p) stand.falar(p.login, trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"), tags.emotes)
       }
 
       // --- The next live, from the agenda (as creditos.html) -------------------------------------------------

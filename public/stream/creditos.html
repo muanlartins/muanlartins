@@ -452,9 +452,9 @@
       }
 
       // --- The chat: whoever talks comes forward to the rail, and whoever arrives joins ----------------------
-      function falar(p, texto) {
+      function falar(p, texto, emotes) {
         if (!p || !naArquibancada.has(p.login)) return
-        stand.falar(p.login, texto)
+        stand.falar(p.login, texto, emotes)
       }
       function chegar(login, nome) {
         const novo = !gente.has(login?.toLowerCase())
@@ -485,7 +485,7 @@
         else if (command === "PRIVMSG") {
           const p = chegar(login, tags["display-name"] || login)
           if (trailing.startsWith("!")) comando(login, trailing)
-          else falar(p, trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"))
+          else falar(p, trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"), tags.emotes)
         } else if (command === "353") trailing.split(" ").forEach((name) => name && jaConhecido(name))
       }
 
