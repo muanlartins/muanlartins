@@ -19,7 +19,7 @@
       API's /torcedores, as a bust at the desk), the one who spoke longest ago giving their desk to the newcomer; each
       line comes up in a balloon over its fan; the class looks at the board while he draws, at him otherwise, at whoever
       speaks.
-      The board is drawn from the "Aula" dock (aula-painel.html) with the mouse, with the same chalk (lousa.js, which
+      The board is drawn from the Sala dock's Aula tab (sala-painel.html) with the mouse, with the same chalk (lousa.js, which
       has the storage keys): the stroke in progress shows as it's drawn, a chalk stick (or the sponge) moving where it's
       drawn and a little dust falling from it, with a soft chalk scratching made by the page from the stroke's speed.
       The dock's Limpar wipes it here with the sponge, row by row (leaving its smudge until the next change).
@@ -622,7 +622,9 @@
       /** Seats `login` (or keeps them where they are): a free desk, else the one of who spoke longest ago, never an
        * asker's. Null when every desk has a question on it. */
       const acomodando = new Map()
-      function acomodar(login) {
+      function acomodar(login, forcar = false) {
+        // Who Luan took out sits only when he calls on them (`forcar`, Chamar).
+        if (manual.fora[login] && !forcar) return Promise.resolve(naSala.get(login)?.sai ? null : (naSala.get(login) ?? null))
         // Two lines in a row from someone new would seat them twice: the second waits for the first.
         if (!acomodando.has(login)) acomodando.set(login, acomodar_(login).finally(() => acomodando.delete(login)))
         return acomodando.get(login)
@@ -631,11 +633,14 @@
         const f0 = naSala.get(login)
         if (f0 && !f0.sai) return f0
         if (f0?.sai) sumir(f0)
-        let i = ORDEM.find((k) => !lugares[k])
+        // A desk he pinned them to is theirs; the others' pinned desks are never given away.
+        const fixa = manual.carteiras.indexOf(login)
+        let i = fixa >= 0 ? fixa : ORDEM.find((k) => !lugares[k] && !manual.carteiras[k])
+        if (fixa >= 0 && lugares[i] && lugares[i] !== login) sair(naSala.get(lugares[i]))
         if (i === undefined) {
           const quem = lugares
             .map((l, k) => ({ l, k }))
-            .filter(({ l }) => l && !comPergunta(l))
+            .filter(({ l, k }) => l && !comPergunta(l) && !manual.carteiras[k])
             .sort((a, b) => (ultimas.get(a.l) ?? 0) - (ultimas.get(b.l) ?? 0))[0]
           if (!quem) return null
           sair(naSala.get(quem.l))
@@ -648,14 +653,79 @@
         naSala.set(login, f)
         sentar(f, i)
         livre.style.opacity = 0
+        publicarSala()
         return f
       }
       // Whoever hasn't spoken in 30 minutes (and has no question) leaves.
       setInterval(() => {
         const agora = Date.now()
-        for (const f of naSala.values()) if (!f.sai && !comPergunta(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
+        for (const f of naSala.values()) if (!f.sai && !comPergunta(f.login) && !manual.carteiras.includes(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
         livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
       }, 30000)
+
+      // ---------- Luan's say (the "Sala" dock's Aula tab, sala-painel.html; 2026-12-06) ----------
+      // As the Terapia's: the dock writes MANUAL (whom he pinned to each desk, whom he took out, their names), this
+      // page writes SALA (who is at each desk, with their question, and who spoke lately). His say lapses twelve hours
+      // after his last change. A pinned desk is never given away and its fan never leaves for being quiet; whoever he
+      // took out isn't seated by talking or asking (their question still waits in the dock, and Chamar seats them).
+      const MANUAL = "aula:manual"
+      const SALA = "aula:sala"
+      function lerManual() {
+        try {
+          const m = JSON.parse(localStorage.getItem(MANUAL) || "null")
+          if (m && Date.now() - m.em < 12 * 3600000)
+            return { carteiras: Array.from({ length: LUGARES }, (_, i) => m.carteiras?.[i] ?? null), fora: m.fora ?? {}, nomes: m.nomes ?? {} }
+        } catch {
+          // A broken entry: automatic.
+        }
+        return { carteiras: Array(LUGARES).fill(null), fora: {}, nomes: {} }
+      }
+      let manual = lerManual()
+      function publicarSala() {
+        const carteiras = lugares.map((l) => {
+          const f = l && naSala.get(l)
+          return f && !f.sai ? { login: l, nome: nomes.get(l) ?? l, pergunta: comPergunta(l) } : null
+        })
+        const recentes = [...ultimas]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 30)
+          .map(([login]) => ({ login, nome: nomes.get(login) ?? login }))
+        try {
+          localStorage.setItem(SALA, JSON.stringify({ em: Date.now(), lugares: LUGARES, carteiras, recentes }))
+        } catch {
+          // Storage full or off: the dock just doesn't see the room.
+        }
+      }
+      setInterval(publicarSala, 3000)
+      // His picks: whoever he took out leaves; each pinned one goes to their desk (whoever sat there moves to a free
+      // desk if there's one, else leaves).
+      async function arrumarFixos() {
+        for (const [l, n] of Object.entries(manual.nomes)) if (!nomes.has(l)) nomes.set(l, n)
+        for (const [login, f] of naSala) if (!f.sai && manual.fora[login] && chamado !== login) sair(f)
+        for (let i = 0; i < LUGARES; i++) {
+          const login = manual.carteiras[i]
+          if (!login) continue
+          const f = naSala.get(login)
+          if (f && !f.sai && f.lugar === i) continue
+          const ocupante = lugares[i] && lugares[i] !== login ? naSala.get(lugares[i]) : null
+          if (ocupante && !ocupante.sai) {
+            sair(ocupante)
+            if (ORDEM.some((k) => !lugares[k] && !manual.carteiras[k])) acomodar(ocupante.login)
+          }
+          if (f && !f.sai) {
+            if (lugares[f.lugar] === login) lugares[f.lugar] = null
+            sentar(f, i)
+          } else await acomodar(login, true)
+        }
+        livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
+        publicarSala()
+      }
+      let arrumando = Promise.resolve()
+      addEventListener("storage", (ev) => {
+        if (ev.key !== MANUAL) return
+        manual = lerManual()
+        arrumando = arrumando.then(arrumarFixos)
+      })
 
       // One balloon at a time, as in the Terapia.
       function balao(f, texto) {
@@ -698,6 +768,7 @@
         else fila.push({ id: `${login}-${Date.now().toString(36)}`, login, nome: nomes.get(login) ?? login, texto, em: Date.now(), chamada: false })
         ultimas.set(login, Date.now())
         publicar()
+        publicarSala()
         const f = await acomodar(login)
         if (f) maoLevantada(f, true)
       }
@@ -738,7 +809,7 @@
         }
         chamado = q.login
         publicar()
-        const f = await acomodar(q.login)
+        const f = await acomodar(q.login, true)
         if (!f) return
         maoLevantada(f, true)
         f.duvida?.remove()
@@ -765,7 +836,10 @@
         if (f && !f.sai) {
           tirarBalaoGrande(f)
           maoLevantada(f, false)
+          // Someone he took out sat only for their question.
+          if (manual.fora[q.login]) sair(f)
         }
+        publicarSala()
       }
       addEventListener("storage", (ev) => {
         if (ev.key !== CHAVES.chamada) return
@@ -824,6 +898,8 @@
         if (q.chamada) chamar(q.id)
         else acomodar(q.login).then((f) => f && maoLevantada(f, true))
       }
+      // Luan's picks from before the page opened seat their people at once.
+      arrumando = arrumando.then(arrumarFixos)
 
       // ---------- the board's drawing, from the dock ----------
       let desenho = lerLousa()
@@ -993,6 +1069,8 @@
       const ease = (x) => 1 - (1 - x) ** 3
       addEventListener("obsSourceActiveChanged", ({ detail }) => {
         noAr = !!detail?.active
+        // The Sala dock opens on the scene on the air (sala-painel.html).
+        if (noAr) localStorage.setItem("sala:cena", JSON.stringify({ cena: "aula", em: Date.now() }))
         // The bell when the class comes on the air, once every 10 minutes at most.
         if (noAr && Date.now() - Number(localStorage.getItem("aula:sino-tocou") || 0) > 10 * 60000) setTimeout(tocarSino, 600)
       })

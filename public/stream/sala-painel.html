@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sala · painel · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: a custom browser dock (Docks → Custom Browser Docks), for Luan only; brand/twitch/obs.py adds it. Wide or
+      floating is best: the Aula's board is drawn here.
+
+      One dock for the rooms with fans in them (Luan, 2026-12-06: "unificar os dois paineis em um, fazendo com que sejam
+      adaptativos baseado na cena que está aberta"), in place of the Consultório (2026-12-04) and Aula (2026-12-06)
+      docks, whose pages now open this one. Two tabs, Terapia and Aula; the dock turns to the one whose scene went on
+      the air (each room page writes `sala:cena` when OBS shows it), and a click on a tab turns it by hand until the
+      next scene change.
+
+      In each tab, the room drawn as the live shows it: every seat with who's on it. Picking a seat opens its card:
+      Fixar keeps whoever is there (Soltar gives the seat back to the rules), Tirar takes them out of the room (they
+      aren't seated again by themselves, until Voltar under "Fora da sala"), and a Twitch login puts that person there.
+      "Deixar tudo automático" (twice) forgets all of it. The rules fill whatever he left free, as before.
+      - Terapia (consultorio.html): the divan and the couch's three seats. Writes `consultorio:manual`, reads
+        `consultorio:sala`.
+      - Aula (aula.html): the nine desks, plus the board (drawn with the mouse, lousa.js) and the questions raised with
+        !pergunta. Writes `aula:manual`, `aula:lousa`, `aula:traco`, `aula:chamada`, `aula:sino`; reads `aula:sala`
+        and `aula:perguntas`. Someone taken out still has their question here, and Chamar seats them for it.
+
+      No password and no API: it talks to the scenes through the storage OBS's docks and sources share. His say about
+      seats lapses twelve hours after his last change; the board stays until Limpar.
+    -->
+    <style>
+      html,
+      body {
+        overflow: auto;
+        background: var(--navy);
+      }
+      body {
+        padding: 12px 14px 20px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      p {
+        margin: 0;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .mudo {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 13px;
+      }
+
+      /* ---------- the shared button and field ---------- */
+      button,
+      input {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.45);
+        padding: 6px 10px;
+      }
+      button {
+        cursor: pointer;
+        transition: border-color 150ms var(--ease), background 150ms var(--ease);
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--klein-claro);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button.primario {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      button.confirmar {
+        background: var(--loss);
+        border-color: var(--amarelo);
+      }
+      button[aria-pressed="true"] {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      input {
+        min-width: 0;
+      }
+      input::placeholder {
+        color: rgb(244 245 247 / 0.5);
+      }
+      :focus-visible {
+        outline: 2px solid var(--paper);
+        outline-offset: 2px;
+      }
+
+      /* ---------- the tabs ---------- */
+      .abas {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .aba {
+        --cut: 12px;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        column-gap: 8px;
+        padding: 8px 12px;
+        text-align: left;
+        background: rgb(0 47 167 / 0.25);
+        border-color: rgb(133 167 255 / 0.3);
+      }
+      .aba b {
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .aba small {
+        grid-column: 2;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
+      .aba[aria-selected="true"] {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      .aba .ponto {
+        grid-row: span 2;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: rgb(244 245 247 / 0.25);
+      }
+      .aba.no-ar .ponto {
+        background: var(--loss);
+        box-shadow: 0 0 0 3px rgb(181 48 49 / 0.35);
+      }
+      .status {
+        margin: 8px 0 4px;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
+      .status::before {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: var(--amarelo);
+      }
+      .status.on::before {
+        background: var(--klein-claro);
+      }
+
+      h2 {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 20px 0 8px;
+        color: var(--klein-claro);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      h2 small {
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+
+      /* ---------- the room's plan ---------- */
+      .planta {
+        position: relative;
+        padding: 12px;
+        background-color: rgb(0 47 167 / 0.28);
+        background-image:
+          repeating-linear-gradient(45deg, var(--lattice-line) 0 1px, transparent 1px var(--unit)),
+          repeating-linear-gradient(-45deg, var(--lattice-line) 0 1px, transparent 1px var(--unit));
+      }
+      .planta .marco {
+        margin-bottom: 8px;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .planta .fila {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .planta .fila + .fila,
+      .planta .diva + .fila {
+        margin-top: 8px;
+      }
+      .lugar {
+        --cut: 12px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        min-height: 58px;
+        padding: 8px 10px;
+        text-align: left;
+        background: rgb(0 20 71 / 0.7);
+        border: 1px solid rgb(133 167 255 / 0.35);
+      }
+      .lugar .onde {
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+      }
+      .lugar .quem {
+        overflow: hidden;
+        font-size: 15px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .lugar.vazio .quem {
+        color: rgb(244 245 247 / 0.45);
+        font-weight: 400;
+      }
+      .lugar.vazio {
+        border-style: dashed;
+      }
+      .lugar.fixo {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      .lugar.fixo .onde::after {
+        content: " · fixo";
+        color: var(--paper);
+      }
+      .lugar[aria-pressed="true"] {
+        outline: 2px solid var(--paper);
+        outline-offset: -4px;
+      }
+      /* Chosen isn't pinned: only the outline says it. */
+      .lugar[aria-pressed="true"]:not(.fixo) {
+        background: rgb(0 20 71 / 0.7);
+        border-color: rgb(133 167 255 / 0.35);
+      }
+      .lugar .marca {
+        position: absolute;
+        top: 6px;
+        right: 8px;
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--amarelo);
+        color: var(--navy);
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .planta .diva .lugar {
+        width: 100%;
+        min-height: 64px;
+      }
+      /* The Aula's rows as the live shows them: each row a little to the right of the one before. */
+      .planta.aula .fila:nth-of-type(2) {
+        margin-left: 4%;
+      }
+      .planta.aula .fila:nth-of-type(3) {
+        margin-left: 8%;
+      }
+
+      /* ---------- the chosen seat's card ---------- */
+      .cartao {
+        --cut: 12px;
+        margin-top: 10px;
+        padding: 12px 14px;
+        background: rgb(0 47 167 / 0.35);
+        border-left: 4px solid var(--klein-claro);
+      }
+      .cartao .eyebrow-doca {
+        color: var(--klein-claro);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .cartao .nome {
+        margin: 2px 0;
+        font-size: 20px;
+        font-weight: 600;
+        overflow-wrap: anywhere;
+      }
+      .cartao .estado {
+        color: rgb(244 245 247 / 0.7);
+        font-size: 13px;
+      }
+      .linha {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .linha input {
+        flex: 1;
+        min-width: 140px;
+      }
+      .erro {
+        margin-top: 6px;
+        color: var(--amarelo);
+        font-size: 12px;
+      }
+
+      /* ---------- out of the room ---------- */
+      .fora {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .fora li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 3px 3px 3px 10px;
+        border: 1px solid rgb(133 167 255 / 0.3);
+      }
+      .fora li button {
+        padding: 3px 8px;
+        font-size: 13px;
+      }
+      .fora li.nada {
+        padding: 6px 10px;
+        border-style: dashed;
+        color: rgb(244 245 247 / 0.55);
+        font-size: 13px;
+      }
+      .rodape {
+        margin-top: 18px;
+        padding-top: 12px;
+        border-top: 1px solid rgb(133 167 255 / 0.2);
+      }
+      .rodape .mudo {
+        margin-top: 6px;
+        font-size: 12px;
+      }
+
+      /* ---------- the Aula: board on the left, questions and desks on the right when the dock is wide ---------- */
+      .colunas {
+        display: grid;
+        gap: 4px 20px;
+      }
+      @media (min-width: 900px) {
+        .colunas {
+          grid-template-columns: minmax(0, 1.6fr) minmax(300px, 1fr);
+          align-items: start;
+        }
+      }
+      .barra {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 0 0 8px;
+      }
+      .grupo {
+        display: flex;
+        gap: 3px;
+        padding-right: 8px;
+        border-right: 1px solid rgb(133 167 255 / 0.25);
+      }
+      .grupo:last-child {
+        border-right: 0;
+      }
+      button.cor {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border-width: 2px;
+      }
+      button.cor[aria-pressed="true"] {
+        outline: 2px solid var(--paper);
+        outline-offset: 1px;
+      }
+      button.tam {
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 30px;
+        padding: 0;
+      }
+      button.tam i {
+        display: block;
+        border-radius: 50%;
+        background: var(--paper);
+      }
+      /* The board's own colours: the same wood and slate as the live's. */
+      #quadro {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 2 / 1;
+        box-sizing: border-box;
+        border: 6px solid #6b4126;
+        border-bottom-width: 10px;
+        background: #1e3b30;
+        touch-action: none;
+        user-select: none;
+      }
+      #quadro canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+      }
+      #quadro.texto canvas {
+        cursor: text;
+      }
+      #pincel {
+        position: absolute;
+        display: none;
+        pointer-events: none;
+        border: 1px solid rgb(244 245 247 / 0.7);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+      }
+      #escrever {
+        position: absolute;
+        display: none;
+        min-width: 220px;
+        background: rgb(0 20 71 / 0.92);
+        border-color: var(--klein-claro);
+        padding: 4px 8px;
+      }
+      .aviso {
+        min-height: 18px;
+        margin-top: 4px;
+        color: var(--amarelo);
+        font-size: 12px;
+      }
+      .pergunta {
+        --cut: 12px;
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 10px;
+        padding: 10px 10px 10px 12px;
+        margin-bottom: 6px;
+        background: rgb(0 47 167 / 0.25);
+        border-left: 4px solid rgb(133 167 255 / 0.45);
+      }
+      .pergunta.chamada {
+        background: rgb(255 210 63 / 0.1);
+        border-left-color: var(--amarelo);
+      }
+      .pergunta .quem {
+        font-weight: 600;
+      }
+      .pergunta .quando {
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .pergunta .texto {
+        grid-column: 1;
+        overflow-wrap: anywhere;
+      }
+      .pergunta .acoes {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-self: start;
+      }
+      .pergunta.nada {
+        display: block;
+        border: 1px dashed rgb(133 167 255 / 0.35);
+        background: none;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="abas" role="tablist" aria-label="Cena">
+      <button type="button" role="tab" class="aba cortado" data-cena="terapia" id="aba-terapia" aria-controls="painel-terapia">
+        <span class="ponto" aria-hidden="true"></span><b>Terapia</b><small>divã e sofá</small>
+      </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="aula" id="aba-aula" aria-controls="painel-aula">
+        <span class="ponto" aria-hidden="true"></span><b>Aula</b><small>lousa, perguntas e carteiras</small>
+      </button>
+    </div>
+    <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
+
+    <section id="painel-terapia" role="tabpanel" aria-labelledby="aba-terapia">
+      <h2>Quem está no consultório <small>escolhe um lugar</small></h2>
+      <div class="planta cortado" style="--cut: 24px" id="planta-terapia"></div>
+      <div class="cartao cortado" id="cartao-terapia"></div>
+      <h2>Fora da sala <small>não sentam sozinhos</small></h2>
+      <ul class="fora" id="fora-terapia"></ul>
+      <div class="rodape">
+        <button type="button" id="auto-terapia">Deixar tudo automático</button>
+        <p class="mudo">Quem fala no chat senta no sofá; quem mais fala deita no divã. O que você fixa fica até você soltar.</p>
+      </div>
+    </section>
+
+    <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
+      <div class="colunas">
+        <div>
+          <h2>Lousa <small>G giz · A apagador · T texto · 1–4 cores</small></h2>
+          <div class="barra">
+            <div class="grupo" role="group" aria-label="Ferramenta">
+              <button type="button" data-ferramenta="g" aria-pressed="true" title="Giz (G)">Giz</button>
+              <button type="button" data-ferramenta="a" aria-pressed="false" title="Apagador (A)">Apagador</button>
+              <button type="button" data-ferramenta="x" aria-pressed="false" title="Texto (T)">Texto</button>
+            </div>
+            <div class="grupo" role="group" aria-label="Cor do giz" id="cores"></div>
+            <div class="grupo" role="group" aria-label="Espessura" id="tamanhos"></div>
+            <div class="grupo">
+              <button type="button" id="desfazer" title="Ctrl+Z">Desfazer</button>
+              <button type="button" id="limpar">Limpar</button>
+              <button type="button" id="sino">Tocar o sino</button>
+            </div>
+          </div>
+          <div id="quadro">
+            <canvas id="tela" width="1024" height="512"></canvas>
+            <div id="pincel"></div>
+            <input id="escrever" type="text" maxlength="80" placeholder="Escreve e aperta Enter" autocomplete="off" />
+          </div>
+          <p class="aviso" id="aviso"></p>
+          <p class="mudo">Segura o botão e desenha. Com Shift, uma linha reta. No Texto, clica onde começa.</p>
+        </div>
+        <div>
+          <h2>Perguntas <small id="contagem"></small></h2>
+          <ul id="perguntas"></ul>
+          <h2>Carteiras <small>como na tela</small></h2>
+          <div class="planta aula cortado" style="--cut: 24px" id="planta-aula"></div>
+          <div class="cartao cortado" id="cartao-aula"></div>
+          <h2>Fora da sala <small>só sentam se você chamar</small></h2>
+          <ul class="fora" id="fora-aula"></ul>
+          <div class="rodape">
+            <button type="button" id="auto-aula">Deixar tudo automático</button>
+            <p class="mudo">Quem fala no chat senta numa carteira livre; quem fica 30 minutos quieto e sem pergunta sai. O que você fixa fica até você soltar.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <datalist id="recentes-terapia"></datalist>
+    <datalist id="recentes-aula"></datalist>
+
+    <script type="module">
+      import { LARG, ALT, CORES, ESPESSURAS, TEXTO, CHAVES, MAX_JSON, criarLousa, lerLousa, lerJson, carregarFonte } from "./lousa.js"
+
+      const $ = (id) => document.getElementById(id)
+      const el = (tag, props = {}, ...filhos) => {
+        const e = Object.assign(document.createElement(tag), props)
+        e.append(...filhos)
+        return e
+      }
+      const DOZE_HORAS = 12 * 3600000
+
+      // ---------- the two rooms ----------
+      // Each room's say is stored in its own shape (the scene pages read it); here it's one map: seat id → login.
+      const CENAS = {
+        terapia: {
+          nome: "Terapia",
+          fonte: "Tela · Terapia",
+          manual: "consultorio:manual",
+          sala: "consultorio:sala",
+          lugares: [{ id: "diva", rotulo: "Divã" }, ...[0, 1, 2].map((i) => ({ id: `sofa${i}`, rotulo: `Sofá ${i + 1}` }))],
+          fixos: (m) => ({ diva: m.diva ?? null, ...Object.fromEntries([0, 1, 2].map((i) => [`sofa${i}`, m.sofa?.[i] ?? null])) }),
+          guardar: (f) => ({ diva: f.diva, sofa: [0, 1, 2].map((i) => f[`sofa${i}`]) }),
+          agora: (s, id) => (id === "diva" ? s?.diva : s?.sofa?.[Number(id.slice(4))]) ?? null,
+        },
+        aula: {
+          nome: "Aula",
+          fonte: "Tela · Aula",
+          manual: "aula:manual",
+          sala: "aula:sala",
+          lugares: Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, rotulo: `${Math.floor(i / 3) + 1}ª fila · ${(i % 3) + 1}` })),
+          fixos: (m) => Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`c${i}`, m.carteiras?.[i] ?? null])),
+          guardar: (f) => ({ carteiras: Array.from({ length: 9 }, (_, i) => f[`c${i}`]) }),
+          agora: (s, id) => s?.carteiras?.[Number(id.slice(1))] ?? null,
+        },
+      }
+
+      function lerManual(cena) {
+        const c = CENAS[cena]
+        try {
+          const m = JSON.parse(localStorage.getItem(c.manual) || "null")
+          if (m && Date.now() - m.em < DOZE_HORAS) return { fixos: c.fixos(m), fora: m.fora ?? {}, nomes: m.nomes ?? {} }
+        } catch {
+          // Broken: start over.
+        }
+        return { fixos: c.fixos({}), fora: {}, nomes: {} }
+      }
+      const params = new URLSearchParams(location.search)
+      const noAr = () => lerJson("sala:cena")?.cena ?? null
+      let aba = CENAS[params.get("cena")] ? params.get("cena") : CENAS[noAr()] ? noAr() : "terapia"
+      const estado = Object.fromEntries(
+        Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
+      )
+
+      /** Changes Luan's say in one room and hands it to its scene (its storage event). */
+      function mudar(cena, fn) {
+        const e = estado[cena]
+        e.manual = lerManual(cena)
+        fn(e.manual)
+        const m = e.manual
+        localStorage.setItem(CENAS[cena].manual, JSON.stringify({ em: Date.now(), ...CENAS[cena].guardar(m.fixos), fora: m.fora, nomes: m.nomes }))
+        mostrarSala(cena)
+      }
+      const soltarDeTodos = (m, login) => {
+        for (const k in m.fixos) if (m.fixos[k] === login) m.fixos[k] = null
+      }
+      function nomeDe(cena, login) {
+        const { manual, sala } = estado[cena]
+        if (manual.nomes[login]) return manual.nomes[login]
+        const r = sala?.recentes?.find((x) => x.login === login)
+        if (r) return r.nome
+        for (const l of CENAS[cena].lugares) {
+          const q = CENAS[cena].agora(sala, l.id)
+          if (q?.login === login) return q.nome
+        }
+        return login
+      }
+      const quemEsta = (cena, id) => estado[cena].manual.fixos[id] ?? CENAS[cena].agora(estado[cena].sala, id)?.login ?? null
+
+      // ---------- the plan, the card and who's out, per room ----------
+      const botoes = { terapia: new Map(), aula: new Map() }
+      function montarPlanta(cena) {
+        const planta = $(`planta-${cena}`)
+        const lugar = ({ id, rotulo }) => {
+          const b = el("button", { type: "button", className: "lugar cortado" }, el("span", { className: "onde", textContent: rotulo }), el("span", { className: "quem" }))
+          b.setAttribute("aria-pressed", "false")
+          b.addEventListener("click", () => {
+            estado[cena].escolhido = id
+            mostrarSala(cena)
+            $(`cartao-${cena}`).querySelector("input")?.focus({ preventScroll: true })
+          })
+          botoes[cena].set(id, b)
+          return b
+        }
+        const L = CENAS[cena].lugares
+        if (cena === "terapia") {
+          planta.append(el("div", { className: "diva" }, lugar(L[0])), el("p", { className: "marco", textContent: "Sofá, da esquerda pra direita", style: "margin: 10px 0 6px" }), el("div", { className: "fila" }, ...L.slice(1).map(lugar)))
+        } else {
+          planta.append(el("p", { className: "marco", textContent: "1ª fila, a da lousa (lá no fundo)" }))
+          for (let f = 0; f < 3; f++) planta.append(el("div", { className: "fila" }, ...L.slice(f * 3, f * 3 + 3).map(lugar)))
+          planta.append(el("p", { className: "marco", textContent: "Perto da câmera", style: "margin: 8px 0 0" }))
+        }
+      }
+
+      // The chosen seat's card, built once per room (a login being typed isn't wiped by the updates).
+      const cartoes = {}
+      function montarCartao(cena) {
+        const raiz = $(`cartao-${cena}`)
+        const onde = el("p", { className: "eyebrow-doca" })
+        const nome = el("p", { className: "nome" })
+        const situacao = el("p", { className: "estado" })
+        const fixar = el("button", { type: "button", className: "primario" })
+        const tirar = el("button", { type: "button", textContent: "Tirar da sala" })
+        const campo = el("input", { maxLength: 26, placeholder: "login da Twitch", autocomplete: "off" })
+        campo.setAttribute("list", `recentes-${cena}`)
+        campo.setAttribute("aria-label", "Login da Twitch de quem senta aqui")
+        const por = el("button", { type: "submit", textContent: "Pôr aqui" })
+        const form = el("form", { className: "linha" }, campo, por)
+        const erro = el("p", { className: "erro", hidden: true })
+        raiz.append(onde, nome, situacao, el("div", { className: "linha" }, fixar, tirar), form, erro)
+
+        const id = () => estado[cena].escolhido
+        fixar.addEventListener("click", () => {
+          const login = quemEsta(cena, id())
+          if (!login) return
+          mudar(cena, (m) => {
+            if (m.fixos[id()]) m.fixos[id()] = null
+            else {
+              soltarDeTodos(m, login)
+              delete m.fora[login]
+              m.nomes[login] = nomeDe(cena, login)
+              m.fixos[id()] = login
+            }
+          })
+        })
+        tirar.addEventListener("click", () => {
+          const login = quemEsta(cena, id())
+          if (!login) return
+          mudar(cena, (m) => {
+            soltarDeTodos(m, login)
+            m.fora[login] = Date.now()
+            m.nomes[login] = nomeDe(cena, login)
+          })
+        })
+        form.addEventListener("submit", (ev) => {
+          ev.preventDefault()
+          const escrito = campo.value.trim().replace(/^@/, "")
+          if (!/^[A-Za-z0-9_]{2,25}$/.test(escrito)) {
+            erro.textContent = "Um login da Twitch: letras, números e _."
+            erro.hidden = false
+            return
+          }
+          erro.hidden = true
+          const login = escrito.toLowerCase()
+          mudar(cena, (m) => {
+            soltarDeTodos(m, login)
+            delete m.fora[login]
+            m.nomes[login] = estado[cena].sala?.recentes?.find((r) => r.login === login)?.nome ?? escrito
+            m.fixos[id()] = login
+          })
+          campo.value = ""
+        })
+        cartoes[cena] = () => {
+          const lugar = CENAS[cena].lugares.find((l) => l.id === id())
+          const login = quemEsta(cena, id())
+          const fixo = !!estado[cena].manual.fixos[id()]
+          const sentado = CENAS[cena].agora(estado[cena].sala, id())
+          onde.textContent = lugar.rotulo
+          nome.textContent = login ? nomeDe(cena, login) : "Lugar livre"
+          situacao.textContent = !login
+            ? "Quem falar no chat pode sentar aqui. Ou põe alguém pelo login."
+            : fixo
+              ? sentado?.login === login
+                ? "Fixo: fica aqui até você soltar."
+                : "Fixo: senta assim que a cena atualizar."
+              : `Automático: pode trocar quando outra pessoa falar.${sentado?.pergunta ? " Tem uma pergunta na fila." : ""}`
+          fixar.textContent = fixo ? "Soltar" : "Fixar aqui"
+          fixar.classList.toggle("primario", !fixo)
+          fixar.disabled = !login
+          tirar.disabled = !login
+        }
+      }
+
+      function mostrarSala(cena) {
+        const { manual, sala, escolhido } = estado[cena]
+        for (const [id, b] of botoes[cena]) {
+          const login = quemEsta(cena, id)
+          const fixo = !!manual.fixos[id]
+          b.classList.toggle("vazio", !login)
+          b.classList.toggle("fixo", fixo)
+          b.setAttribute("aria-pressed", String(id === escolhido))
+          b.querySelector(".quem").textContent = login ? nomeDe(cena, login) : "livre"
+          const pergunta = !!CENAS[cena].agora(sala, id)?.pergunta
+          let marca = b.querySelector(".marca")
+          if (pergunta && !marca) b.append(el("span", { className: "marca", textContent: "?", title: "Tem pergunta na fila" }))
+          else if (!pergunta) marca?.remove()
+        }
+        cartoes[cena]()
+        const fora = Object.keys(manual.fora).sort((a, b) => manual.fora[b] - manual.fora[a])
+        $(`fora-${cena}`).replaceChildren(
+          ...(fora.length
+            ? fora.map((login) => {
+                const voltar = el("button", { type: "button", textContent: "Voltar" })
+                voltar.addEventListener("click", () => mudar(cena, (m) => delete m.fora[login]))
+                return el("li", {}, el("span", { textContent: nomeDe(cena, login) }), voltar)
+              })
+            : [el("li", { className: "nada", textContent: "Ninguém fora. Quem você tirar aparece aqui." })]),
+        )
+        $(`recentes-${cena}`).replaceChildren(...(sala?.recentes ?? []).map((r) => el("option", { value: r.login, label: r.nome })))
+        mostrarStatus()
+      }
+
+      // "Deixar tudo automático", twice (the destructive pattern: "… mesmo? Clica de novo").
+      function duasVezes(botao, pergunta, fn) {
+        const rotulo = botao.textContent
+        let ate = 0
+        botao.addEventListener("click", () => {
+          if (Date.now() > ate) {
+            ate = Date.now() + 3000
+            botao.textContent = pergunta
+            botao.classList.add("confirmar")
+            setTimeout(() => {
+              if (Date.now() >= ate) {
+                botao.textContent = rotulo
+                botao.classList.remove("confirmar")
+              }
+            }, 3100)
+            return
+          }
+          ate = 0
+          botao.textContent = rotulo
+          botao.classList.remove("confirmar")
+          fn()
+        })
+      }
+      for (const cena of Object.keys(CENAS)) {
+        montarPlanta(cena)
+        montarCartao(cena)
+        duasVezes($(`auto-${cena}`), "Tudo automático mesmo? Clica de novo", () =>
+          mudar(cena, (m) => Object.assign(m, { fixos: CENAS[cena].fixos({}), fora: {}, nomes: {} })),
+        )
+        mostrarSala(cena)
+      }
+
+      // ---------- which tab: the scene on the air, or his click until the next change ----------
+      function abrir(cena) {
+        aba = cena
+        for (const c of Object.keys(CENAS)) {
+          $(`aba-${c}`).setAttribute("aria-selected", String(c === cena))
+          $(`aba-${c}`).tabIndex = c === cena ? 0 : -1
+          $(`painel-${c}`).hidden = c !== cena
+        }
+        if (cena === "aula") sujo = true
+        mostrarStatus()
+      }
+      for (const c of Object.keys(CENAS)) $(`aba-${c}`).addEventListener("click", () => abrir(c))
+      $("aba-terapia").parentElement.addEventListener("keydown", (ev) => {
+        if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return
+        const outra = aba === "terapia" ? "aula" : "terapia"
+        abrir(outra)
+        $(`aba-${outra}`).focus()
+      })
+      function mostrarStatus() {
+        const ar = noAr()
+        for (const c of Object.keys(CENAS)) $(`aba-${c}`).classList.toggle("no-ar", c === ar)
+        const sala = estado[aba].sala
+        const on = sala && Date.now() - sala.em < 15000
+        const s = $("status")
+        s.classList.toggle("on", !!on)
+        s.textContent = on
+          ? `Cena ${CENAS[aba].nome} conectada${ar === aba ? " · no ar" : ""}`
+          : sala
+            ? `A cena ${CENAS[aba].nome} não responde há um tempo (a fonte “${CENAS[aba].fonte}” está carregada no OBS?)`
+            : `Esperando a cena ${CENAS[aba].nome} (abre ela no OBS uma vez)`
+      }
+
+      addEventListener("storage", (ev) => {
+        if (ev.key === "sala:cena") {
+          const c = noAr()
+          if (CENAS[c]) abrir(c)
+          return
+        }
+        for (const [cena, c] of Object.entries(CENAS)) {
+          if (ev.key === c.sala) estado[cena].sala = lerJson(c.sala)
+          else if (ev.key === c.manual) estado[cena].manual = lerManual(cena)
+          else continue
+          mostrarSala(cena)
+        }
+      })
+      setInterval(() => {
+        for (const [cena, c] of Object.entries(CENAS)) {
+          estado[cena].sala = lerJson(c.sala)
+          estado[cena].manual = lerManual(cena)
+          mostrarSala(cena)
+        }
+      }, 2000)
+
+      // ---------- the Aula's board (lousa.js: the same chalk as the live's) ----------
+      const ESCALA = 0.5
+      const lousa = criarLousa(ESCALA)
+      const tela = $("tela")
+      const gTela = tela.getContext("2d")
+      const quadro = $("quadro")
+      let desenho = lerLousa()
+      lousa.refazer(desenho.tracos)
+      let atual = null
+      let sujo = true
+      const passado = [] // the drawings before each change, for Desfazer
+      const ferramenta = { t: "g", c: 0, w: 1 }
+
+      carregarFonte().then(() => {
+        lousa.refazer(desenho.tracos)
+        sujo = true
+      })
+      function pintar() {
+        requestAnimationFrame(pintar)
+        if (!sujo || aba !== "aula") return
+        sujo = false
+        lousa.compor(atual)
+        gTela.drawImage(lousa.saida, 0, 0)
+      }
+      requestAnimationFrame(pintar)
+
+      const aviso = (txt) => ($("aviso").textContent = txt || "")
+      function salvar(novo, { limpa = false } = {}) {
+        const l = { em: Date.now(), tracos: novo, limpa: limpa ? Date.now() : desenho.limpa }
+        const json = JSON.stringify(l)
+        if (json.length > MAX_JSON) {
+          aviso("A lousa está cheia: limpa pra continuar.")
+          return false
+        }
+        passado.push(desenho.tracos)
+        if (passado.length > 200) passado.shift()
+        desenho = l
+        localStorage.setItem(CHAVES.lousa, json)
+        lousa.seguir(novo)
+        aviso("")
+        sujo = true
+        return true
+      }
+
+      // The stroke in progress to the live, at most ~30 times a second.
+      let envio = 0
+      let envioT = null
+      function enviarAtual() {
+        clearTimeout(envioT)
+        const falta = 33 - (performance.now() - envio)
+        if (falta > 0) {
+          envioT = setTimeout(enviarAtual, falta)
+          return
+        }
+        envio = performance.now()
+        localStorage.setItem(CHAVES.traco, JSON.stringify(atual ? { ...atual, em: Date.now() } : null))
+      }
+
+      const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+      const noQuadro = (ev) => {
+        const r = tela.getBoundingClientRect()
+        return [Math.round(((ev.clientX - r.left) / r.width) * LARG), Math.round(((ev.clientY - r.top) / r.height) * ALT)]
+      }
+      const RAIO = 7 // the lazy brush: how far the mouse goes before the line follows (board pixels)
+      let pincel = null
+      let inicio = null
+      function soltar() {
+        // A text ends with Enter (or a click away), not with the click that started it.
+        if (!atual || atual.t === "x") return
+        const t = atual
+        atual = null
+        pincel = null
+        clearTimeout(envioT)
+        localStorage.setItem(CHAVES.traco, "null")
+        if (t.p.length >= 2) salvar([...desenho.tracos, t])
+        sujo = true
+      }
+      tela.addEventListener("pointerdown", (ev) => {
+        if (ev.button !== 0) return
+        if (ferramenta.t === "x") return comecarTexto(ev)
+        tela.setPointerCapture(ev.pointerId)
+        const [x, y] = noQuadro(ev)
+        inicio = [x, y]
+        pincel = [x, y]
+        atual = { i: novoId(), t: ferramenta.t, c: ferramenta.c, w: ferramenta.w, p: [x, y] }
+        sujo = true
+        enviarAtual()
+      })
+      tela.addEventListener("pointermove", (ev) => {
+        mostrarPincel(ev)
+        if (!atual) return
+        const juntos = ev.getCoalescedEvents?.()
+        const eventos = juntos?.length ? juntos : [ev]
+        for (const e of eventos) {
+          const [x, y] = noQuadro(e)
+          if (ev.shiftKey) {
+            atual.p = [inicio[0], inicio[1], x, y]
+            continue
+          }
+          const d = Math.hypot(x - pincel[0], y - pincel[1])
+          if (d <= RAIO) continue
+          const k = (d - RAIO) / d
+          pincel = [pincel[0] + (x - pincel[0]) * k, pincel[1] + (y - pincel[1]) * k]
+          const n = atual.p.length
+          if (Math.hypot(pincel[0] - atual.p[n - 2], pincel[1] - atual.p[n - 1]) >= 3) atual.p.push(Math.round(pincel[0]), Math.round(pincel[1]))
+        }
+        sujo = true
+        enviarAtual()
+      })
+      tela.addEventListener("pointerup", soltar)
+      tela.addEventListener("pointercancel", soltar)
+      tela.addEventListener("pointerleave", () => ($("pincel").style.display = "none"))
+
+      // The brush's size under the mouse.
+      function mostrarPincel(ev) {
+        const p = $("pincel")
+        if (ferramenta.t === "x") {
+          p.style.display = "none"
+          return
+        }
+        const r = tela.getBoundingClientRect()
+        const d = ((ESPESSURAS[ferramenta.w] * (ferramenta.t === "a" ? 3.4 : 1)) / LARG) * r.width
+        Object.assign(p.style, { display: "block", left: `${ev.clientX - r.left + 6}px`, top: `${ev.clientY - r.top + 6}px`, width: `${d}px`, height: `${d}px` })
+      }
+
+      // Text: a field by the spot clicked; what's typed shows as chalk on the board (and on the live) as it's typed.
+      const campo = $("escrever")
+      function comecarTexto(ev) {
+        if (atual?.t === "x") terminarTexto(true)
+        const [x, y] = noQuadro(ev)
+        atual = { i: novoId(), t: "x", c: ferramenta.c, w: ferramenta.w, p: [x, y + Math.round(TEXTO[ferramenta.w] * 0.35)], s: "" }
+        const r = tela.getBoundingClientRect()
+        const qr = quadro.getBoundingClientRect()
+        Object.assign(campo.style, { display: "block", left: `${Math.max(0, Math.min(ev.clientX - qr.left, qr.width - 240))}px`, top: `${Math.min(ev.clientY - qr.top + 14, r.height - 30)}px` })
+        campo.value = ""
+        setTimeout(() => campo.focus(), 0)
+        sujo = true
+      }
+      function terminarTexto(guardar) {
+        campo.style.display = "none"
+        if (!atual || atual.t !== "x") return
+        const t = atual
+        atual = null
+        localStorage.setItem(CHAVES.traco, "null")
+        if (guardar && t.s.trim()) salvar([...desenho.tracos, { ...t, s: t.s.trim() }])
+        sujo = true
+      }
+      campo.addEventListener("input", () => {
+        if (!atual || atual.t !== "x") return
+        atual.s = campo.value
+        sujo = true
+        enviarAtual()
+      })
+      campo.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") terminarTexto(true)
+        else if (ev.key === "Escape") terminarTexto(false)
+        ev.stopPropagation()
+      })
+      // Clicking away keeps what was typed (clicking another spot starts a new text there).
+      campo.addEventListener("blur", () => {
+        const id = atual?.i
+        setTimeout(() => document.activeElement !== campo && atual?.i === id && terminarTexto(true), 150)
+      })
+
+      const coresEl = $("cores")
+      CORES.forEach(([nome, cor], i) => {
+        const b = el("button", { type: "button", className: "cor", title: `${nome} (${i + 1})` })
+        b.setAttribute("aria-label", nome)
+        b.style.background = cor
+        b.addEventListener("click", () => escolher({ c: i }))
+        coresEl.append(b)
+      })
+      const tamEl = $("tamanhos")
+      ;["Fino", "Médio", "Grosso"].forEach((nome, i) => {
+        const b = el("button", { type: "button", className: "tam", title: nome })
+        b.setAttribute("aria-label", nome)
+        const d = 4 + i * 5
+        b.innerHTML = `<i style="width:${d}px;height:${d}px"></i>`
+        b.addEventListener("click", () => escolher({ w: i }))
+        tamEl.append(b)
+      })
+      document.querySelectorAll("[data-ferramenta]").forEach((b) => b.addEventListener("click", () => escolher({ t: b.dataset.ferramenta })))
+      function escolher(mudou) {
+        if (mudou.t && mudou.t !== "x" && atual?.t === "x") terminarTexto(true)
+        Object.assign(ferramenta, mudou)
+        document.querySelectorAll("[data-ferramenta]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ferramenta === ferramenta.t)))
+        ;[...coresEl.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === ferramenta.c)))
+        ;[...tamEl.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === ferramenta.w)))
+        quadro.classList.toggle("texto", ferramenta.t === "x")
+      }
+      escolher({})
+
+      function desfazer() {
+        if (atual) return
+        const antes = passado.pop()
+        if (!antes) return
+        desenho = { em: Date.now(), tracos: antes, limpa: desenho.limpa }
+        localStorage.setItem(CHAVES.lousa, JSON.stringify(desenho))
+        lousa.seguir(antes)
+        sujo = true
+      }
+      $("desfazer").addEventListener("click", desfazer)
+      duasVezes($("limpar"), "Limpar mesmo? Clica de novo", () => salvar([], { limpa: true }))
+      $("sino").addEventListener("click", () => localStorage.setItem(CHAVES.sino, JSON.stringify({ em: Date.now() })))
+
+      // The board's keys, only on the Aula tab and never while a field is being typed in (a login has G, A, T…).
+      addEventListener("keydown", (ev) => {
+        if (aba !== "aula" || ev.target instanceof HTMLInputElement) return
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
+          ev.preventDefault()
+          desfazer()
+        } else if (ev.ctrlKey || ev.metaKey || ev.altKey) return
+        else if (ev.key === "g" || ev.key === "G") escolher({ t: "g" })
+        else if (ev.key === "a" || ev.key === "A") escolher({ t: "a" })
+        else if (ev.key === "t" || ev.key === "T") escolher({ t: "x" })
+        else if (/^[1-4]$/.test(ev.key)) escolher({ c: Number(ev.key) - 1 })
+      })
+      // Another dock (or a reload elsewhere) changed the board: follow it.
+      addEventListener("storage", (ev) => {
+        if (ev.key !== CHAVES.lousa) return
+        desenho = lerLousa()
+        lousa.seguir(desenho.tracos)
+        sujo = true
+      })
+
+      // ---------- the Aula's questions ----------
+      const lista = $("perguntas")
+      const agoraHa = (em) => {
+        const m = Math.round((Date.now() - em) / 60000)
+        return m < 1 ? "agora" : `há ${m} min`
+      }
+      const chamar = (acao, id) => localStorage.setItem(CHAVES.chamada, JSON.stringify({ em: Date.now(), acao, id }))
+      function mostrarPerguntas() {
+        const fila = lerJson(CHAVES.perguntas)?.fila ?? []
+        $("contagem").textContent = fila.length ? `${fila.length} na fila` : ""
+        if (!fila.length) {
+          lista.replaceChildren(el("li", { className: "pergunta nada cortado", textContent: "Ninguém com a mão levantada. No chat: !pergunta e a pergunta." }))
+          return
+        }
+        lista.replaceChildren(
+          ...fila.map((q) => {
+            const acoes = el("span", { className: "acoes" })
+            const b = (rotulo, acao, primario) => {
+              const x = el("button", { type: "button", textContent: rotulo, className: primario ? "primario" : "" })
+              x.addEventListener("click", () => chamar(acao, q.id))
+              acoes.append(x)
+            }
+            if (q.chamada) b("Respondida", "respondida", true)
+            else b("Chamar", "chamar", true)
+            b("Tirar", "tirar")
+            const fora = estado.aula.manual.fora[q.login] ? " · fora da sala" : ""
+            return el(
+              "li",
+              { className: `pergunta cortado${q.chamada ? " chamada" : ""}` },
+              el("span", { className: "quem", textContent: q.nome }, el("span", { className: "quando", textContent: ` · ${agoraHa(q.em)}${q.chamada ? " · no ar" : ""}${fora}` })),
+              acoes,
+              el("span", { className: "texto", textContent: q.texto }),
+            )
+          }),
+        )
+      }
+      addEventListener("storage", (ev) => ev.key === CHAVES.perguntas && mostrarPerguntas())
+      setInterval(mostrarPerguntas, 3000)
+      mostrarPerguntas()
+
+      abrir(aba)
+    </script>
+  </body>
+</html>

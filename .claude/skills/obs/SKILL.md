@@ -62,10 +62,11 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   narrator's backgrounds take the Klein wall's blue out of the body mask's edge (it showed as a halo round him).
   The consultório plays its own music (`consultorio-musica.js`: bossa, the clock, the pen; a harp for a new patient)
   through OBS; its source's "Abaixa na voz" (a compressor keyed by the Microfone) ducks it ~8 dB while he talks.
-  The chat isn't on screen there (2026-12-04), only the balloons of those in the room. The "Consultório" dock
-  (`consultorio-painel.html`) shows the divan and the three seats: he puts anyone there by Twitch login, pins or lets
+  The chat isn't on screen there (2026-12-04), only the balloons of those in the room. The "Sala" dock
+  (`sala-painel.html`, the Consultório dock until 2026-12-06; one tab per room, Terapia and Aula, turning to the scene
+  on the air, which each room page writes to `sala:cena`) shows the divan and the three seats, or the Aula's nine desks: he puts anyone there by Twitch login, pins or lets
   go of whoever is there, or takes them out; the automatic rules fill the rest. Dock and scene talk through the
-  site's storage (`consultorio:manual`, `consultorio:sala`), no password.
+  site's storage (`consultorio:manual`, `consultorio:sala`; `aula:manual`, `aula:sala`), no password.
 - **Scenes that bring their filter** (2026-12-04, the Filtros dock's `CENAS`): going to "Terapia" puts the Terapeuta
   on, to "Campeonato" the Narrador (with Luan's switches, so the narrator's mic too if "Voz de microfone" is on);
   leaving for another scene puts back what was on before, unless he picked another filter meanwhile. The dock hears

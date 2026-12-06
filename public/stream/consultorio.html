@@ -26,7 +26,7 @@
       over its fan; the others turn to whoever spoke, then back to the doctor. Only lines from the last 30 minutes seat
       anyone (the chat's history can be the last live's); Luan's own lines aren't shown. The chat itself isn't on
       screen since 2026-12-04 (Luan: its box was too cramped), only the balloons of those in the room.
-      Luan steers it from the "Consultório" dock (consultorio-painel.html, 2026-12-04): he puts anyone on the divan or a
+      Luan steers it from the Sala dock's Terapia tab (sala-painel.html; the Consultório dock from 2026-12-04): he puts anyone on the divan or a
       seat by their Twitch login and they stay until he lets them go, or takes someone out; the rules fill the rest.
 
       The music (2026-12-04, consultorio-musica.js): a waiting room's bossa made as it plays, the clock ticking the real
@@ -655,7 +655,7 @@
         return f
       }
 
-      // ---------- Luan's say (the "Consultório" dock, consultorio-painel.html; 2026-12-04) ----------
+      // ---------- Luan's say (the "Sala" dock's Terapia tab, sala-painel.html; 2026-12-04) ----------
       // Through the storage OBS's docks and sources share. The dock writes MANUAL: who he put on the divan and on each
       // couch seat (kept there until he lets them go) and who he took out (`fora`: not seated again by themselves);
       // the rules below fill the rest as before. This page writes SALA: who is where now and who spoke lately, for the
@@ -825,7 +825,11 @@
       })()
       const ease = (x) => 1 - (1 - x) ** 3
       let noAr = true
-      addEventListener("obsSourceActiveChanged", ({ detail }) => (noAr = !!detail?.active))
+      addEventListener("obsSourceActiveChanged", ({ detail }) => {
+        noAr = !!detail?.active
+        // The Sala dock opens on the scene on the air (sala-painel.html).
+        if (noAr) localStorage.setItem("sala:cena", JSON.stringify({ cena: "terapia", em: Date.now() }))
+      })
       let ultimo = 0
       function quadro_(agora) {
         requestAnimationFrame(quadro_)

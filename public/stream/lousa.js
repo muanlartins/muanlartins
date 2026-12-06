@@ -1,6 +1,6 @@
 // The classroom's chalkboard (Luan, 2026-12-06: a scene to "dar aula" of any silly thing, an open board he draws on with
 // the mouse): what's on it and how chalk looks, shared by the scene (aula.html, the board in the 3D room) and the
-// "Aula" dock (aula-painel.html, where he draws), so the dock shows exactly what the live shows.
+// Sala dock's Aula tab (sala-painel.html, where he draws), so the dock shows exactly what the live shows.
 //
 // The drawing is a list of strokes in board space (LARG × ALT pixels, integers), each drawn the same way from its own
 // seed: a chalk line (`g`), the eraser (`a`) or a line of text (`x`) in a chalk handwriting font. Chalk isn't a vector

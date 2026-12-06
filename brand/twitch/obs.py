@@ -536,17 +536,18 @@ DOCKS = [
     ("Filtros", "http://localhost:8126/stream/filtros-painel.html"),
     ("Anúncios", f"{SITE}/anuncios.html"),
     ("Pareamento", f"{SITE}/pareamento.html"),
-    # Who sits where in Terapia's consultório (2026-12-04): the divan and the couch's seats, by Twitch login.
-    ("Consultório", f"{SITE}/consultorio-painel.html"),
+    # The rooms with fans in them, one tab each, turning to the scene on the air (2026-12-06): who sits where in
+    # Terapia's consultório and in the Aula, by Twitch login; the Aula's board (drawn with the mouse), its bell and the
+    # questions raised with !pergunta.
+    ("Sala", f"{SITE}/sala-painel.html"),
     # Which of the Campeonato scene's screens is on the air, and a button for each (2026-12-05).
     ("Campeonato", f"{SITE}/campeonato-painel.html"),
-    # The Aula scene's board (drawn with the mouse), its bell and the questions raised with !pergunta (2026-12-06).
-    ("Aula", f"{SITE}/aula-painel.html"),
 ]
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}
-# Docks this takes out: "Ads", a local PowerShell server's page that Anúncios replaced (2026-11-11).
-RETIRED_DOCKS = ["Ads"]
+# Docks this takes out: "Ads", a local PowerShell server's page that Anúncios replaced (2026-11-11); "Consultório" and
+# "Aula", which went into Sala (2026-12-06).
+RETIRED_DOCKS = ["Ads", "Consultório", "Aula"]
 
 
 # Fields of sources OBS already has that `--apply` brings up to date (the rest stays as Luan left it): the camera
