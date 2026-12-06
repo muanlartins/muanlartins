@@ -15,7 +15,8 @@ the overlays' keys) only what's missing here — sources, scenes, items in exist
 not yet bound — and never changes or removes anything, but for the hotkeys in RETIRED, which it unbinds, the items in
 RETIRED_ITEMS, the scenes in RETIRED_SCENES, the sources in RETIRED_SOURCES and the transitions in RETIRED_TRANSITIONS,
 which it takes out, the settings in FILTER_SETTINGS, SOURCE_SETTINGS and SYNC, which it makes sure of, the place of the
-items in PLACED in each scene, and "Lance ruim", which it makes a layer once (`layer`). It also turns the profiles'
+items in PLACED in each scene, "Lance ruim", which it makes a layer once (`layer`), and Terapia's room, which it puts
+under the camera filters once (`na_sala`). It also turns the profiles'
 Replay Buffer off, copies the sound effects (brand/twitch/sons/) next to the stinger and adds the "Efeitos", "Filtros" and "Anúncios" docks (and takes out the ones in RETIRED_DOCKS). OBS must
 be closed: it rewrites these files when it exits.
 """
@@ -366,9 +367,12 @@ alerts_in_championship = [(alerts, {"pos": (410, 190), "bounds": ALERTS_SIZE})] 
 pix_in_championship = (pix, {"pos": (410, 170), "crop": PIX_BAND})
 # "Terapia" (consultorio.html, 2026-12-01; Luan: "comigo em um set de terapia, como se eu fosse o terapeuta", the stand
 # on the couch listening, "como a cena da conversa, mas mais focada em papos mais profundos"): a therapist's office in
-# 3D, the chat's fans on the couch and the one who talks the most on the divan; the camera in the hole at the top left,
-# 960×540, where the camera filters' Terapeuta (Freud) makes him the doctor. Alerts and the Pix band on the camera
-# as in Conversa, shrunk to its width.
+# 3D, the chat's fans on the couch and the one who talks the most on the divan; the camera filters' Terapeuta (Freud)
+# makes him the doctor. Since 2026-12-06 he's inside the room (Luan: "um green screen pro fundo do Terapia ... como se me
+# integrasse ao ambiente"): the page is the whole screen under the Filtros source, which cuts him out of the camera
+# there (the Filtros dock's `recorte` in this scene) and sits at in_room, his shirt running off the screen's bottom.
+# The camera stays under the page, covered (kept showing, so OBS doesn't close and reopen it on the way in and out).
+# Until then the camera was in a hole at the top left, 960×540. Alerts and the Pix band over the wall above him.
 therapy = browser("Tela · Terapia", "consultorio.html")
 # Its music (2026-12-04, Luan: "colocar musiquinha no escritório de terapia"): a waiting room's bossa with the clock, the
 # record's crackle and the doctor's pen (consultorio-musica.js), made by the page, so through OBS like Respiração's, to
@@ -381,7 +385,19 @@ therapy["settings"]["reroute_audio"] = True
 therapy.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[DUCK])
 in_therapy = {"pos": (48, 64), "bounds": (960, 540)}
 alerts_in_therapy = [(alerts, {"pos": (48, 70), "bounds": (960, 175)})] if alerts else []
-pix_in_therapy = (pix, {"pos": (48, 330), "crop": PIX_BAND, "bounds": (960, 271)})
+pix_in_therapy = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
+# "Aula" (aula.html, 2026-12-06; Luan: "uma cena de lousa / filtro de professor pra poder dar aula de alguma coisa"):
+# a classroom in 3D, the chalkboard he draws on from the "Aula" dock with the mouse, the chat's fans at the desks,
+# !pergunta raising a hand, the school bell. He's inside it like in Terapia: the page under the Filtros source cut
+# out at in_room, the camera covered under the page. The chalk and the bell are made by the page, through OBS.
+classroom = browser("Tela · Aula", "aula.html")
+classroom["settings"]["reroute_audio"] = True
+classroom.update(monitoring_type=MONITOR_AND_OUTPUT)
+# Him cut out in a scene's own room (Terapia, Aula): the filtered camera at its own size, bottom left, its bottom edge
+# off the screen's (his shirt runs off it as from a desk).
+in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
+alerts_in_class = [(alerts, {"pos": (48, 40), "bounds": (960, 175)})] if alerts else []
+pix_in_class = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
 # The ball duel (duelo.html, 2026-11-15) and the marble race (corrida.html, 2026-11-17), Lucca's ideas: since
 # 2026-11-20 (Luan: the game scenes were getting crowded) both play in Conversa, taking turns in one box under the
 # camera, inside its overlay (conversa.html holds each in an iframe); until then the duel had a source of its own in the
@@ -418,7 +434,7 @@ in_calm = {"pos": (336, 76), "bounds": (1248, 702)}
 # The filters over the camera, shrunk with OBS's Area filter (made for scaling down: the 3D's edges stay smooth).
 filters_at = {name: {**box, "scale_filter": "area"} for name, box in
               {"game": in_frame, "talk": in_talk, "end": in_end, "post": in_post, "bye": in_bye, "calm": in_calm, "draw": in_draw,
-               "championship": in_championship, "therapy": in_therapy}.items()}
+               "championship": in_championship, "therapy": in_therapy, "room": in_room}.items()}
 # The game scenes: one of each for every game since 2026-11-24 (Luan: "organiza as cenas", the day Valorant was
 # archived). "Jogo" holds every game's capture and overlay, and the game on screen is whichever's items are on: the
 # Efeitos dock's "Jogo na cena" (JOGOS in efeitos.html) or their eyes in OBS, Rocket League's by default. "Lance ruim"
@@ -445,8 +461,9 @@ scenes = [
     scene("Campeonato", (game, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
           (championship, {}), *alerts_in_championship, pix_in_championship),
     bad_play_layer,
-    scene("Terapia", (camera, in_therapy), (filters, filters_at["therapy"]), (therapy, {}), *alerts_in_therapy,
+    scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy),
+    scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM)),
     scene("Já volto", (back, {})),
@@ -456,7 +473,7 @@ scenes = [
 ]
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on.
-HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Respiração": {"Discord"},
+HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Respiração": {"Discord"},
           "Campeonato": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim", "Pós-créditos", "Tchau"}
 for each in scenes:
@@ -492,7 +509,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, post, bye, bad_play, therapy, calm] + apps + sounds
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, post, bye, bad_play, therapy, classroom, calm] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
@@ -523,6 +540,8 @@ DOCKS = [
     ("Consultório", f"{SITE}/consultorio-painel.html"),
     # Which of the Campeonato scene's screens is on the air, and a button for each (2026-12-05).
     ("Campeonato", f"{SITE}/campeonato-painel.html"),
+    # The Aula scene's board (drawn with the mouse), its bell and the questions raised with !pergunta (2026-12-06).
+    ("Aula", f"{SITE}/aula-painel.html"),
 ]
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}
@@ -547,11 +566,12 @@ RENAMED = {"Terapia": "Respiração", "Tela · Terapia": "Tela · Respiração"}
 # Scene items OBS already has whose place `--apply` brings up to date: by name in every scene, or (scene, name) in
 # one. The camera filters over each scene's camera (2026-11-13; full screen before); Terapia laid out around the
 # middle (2026-11-14); Conversa's smaller camera with the minigames under it (2026-11-20); the game scenes framed
-# (2026-11-23): the game, the camera, the stand, Pix and the alerts.
+# (2026-11-23): the game, the camera, the stand, Pix and the alerts; Terapia's Pix over the wall, with Luan in the room
+# (2026-12-06; `na_sala` puts the room under the filters there).
 PLACED = {"Filtros", ("Respiração", "Câmera"), ("Respiração", "Pix"), ("Respiração", "Alertas"), ("Conversa", "Câmera"),
           ("Conversa", "Pix"), ("Conversa", "Alertas")} | {
     ("Jogo", item_name) for item_name in (game["name"], various["name"], "Câmera", crowd["name"], "Pix", "Alertas")} | {
-    ("Lance ruim", "Câmera")}
+    ("Lance ruim", "Câmera")} | {("Terapia", "Pix")}
 PLACE_FIELDS = ["pos", "pos_rel", "scale", "scale_rel", "scale_ref", "align", "bounds_type", "bounds_align",
                 "bounds_crop", "bounds", "bounds_rel", "crop_left", "crop_top", "crop_right", "crop_bottom", "rot",
                 "scale_filter"]
@@ -683,6 +703,7 @@ def merge(live, new):
                 mine[key] = value
                 added.append(f"{source_name}: {key} = {value}")
     added += layer(live, by_name)
+    added += na_sala(live, by_name)
     uuids = {name: s["uuid"] for name, s in by_name.items()}
     for s in new["sources"]:
         if s["id"] != "scene":
@@ -749,6 +770,20 @@ def layer(live, by_name):
         i["visible"] = True
     gone = [i["name"] for i in items if i not in keep]
     return [f"Lance ruim virou camada: {', '.join(gone)} saíram, Filtros entrou"]
+
+
+def na_sala(live, by_name):
+    """Puts Luan inside Terapia's room (2026-12-06) in a collection where the room is still over the camera's hole: the
+    room's page goes under the Filtros source (which cuts him out there and PLACED moves to in_room), the camera stays
+    at the bottom, covered. Returns what it did."""
+    mine = by_name.get("Terapia")
+    items = (mine or {}).get("settings", {}).get("items", [])
+    names = [i["name"] for i in items]
+    if therapy["name"] not in names or filters["name"] not in names or names.index(therapy["name"]) < names.index(filters["name"]):
+        return []
+    room = items.pop(names.index(therapy["name"]))
+    items.insert([i["name"] for i in items].index(filters["name"]), room)
+    return [f"Terapia: {therapy['name']} foi pra baixo de {filters['name']} (ele dentro da sala)"]
 
 
 def retire(live, by_name):

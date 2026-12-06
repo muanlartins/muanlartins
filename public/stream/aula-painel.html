@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Aula · painel · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: a custom browser dock (Docks → Custom Browser Docks), https://muanlartins.com.br/stream/aula-painel.html,
+      for Luan only. Make it wide (or float it): the board here is what he draws on.
+
+      The "Aula" scene's board (aula.html; Luan, 2026-12-06: "um quadro aberto onde eu possa desenhar qualquer bobeira",
+      with the mouse, "e manualmente é legal"): the same board as the live's, at its proportions, drawn with the same
+      chalk (lousa.js), so what he sees here is what the live shows. Left button draws; the line follows the mouse
+      a little behind it, smoothing out a hand's shake (a "lazy brush"), and Shift draws a straight line from where the
+      button went down. Tools: Giz (four chalk colours), Apagador, Texto (click a spot, type, Enter; written in a chalk
+      handwriting font, Esc gives up), three sizes, Desfazer (Ctrl+Z, a wipe too), Limpar (twice, as every destructive
+      action: the live wipes it with a sponge) and Sino (the school bell on the live). Keys: G, A, T for the tools, 1–4
+      the colours.
+
+      Under it, the questions (`!pergunta` in the chat: the fan raises a hand in the class and the question waits here):
+      Chamar puts it on the live (the fan stands up and the question shows big), Respondida takes it off and puts the
+      hand down, Tirar drops one without showing it.
+
+      No password and no API: it talks to the scene through the storage OBS's docks and sources share (lousa.js's
+      header has the keys). The board stays as it is between lives until Limpar.
+    -->
+    <style>
+      html,
+      body {
+        overflow: auto;
+        background: var(--navy);
+      }
+      body {
+        padding: 12px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      h2 {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 16px 0 8px;
+        color: var(--klein-claro);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      h2 small,
+      .vazio,
+      .dica {
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      p {
+        margin: 0;
+      }
+      .status {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
+      .status::before {
+        content: "";
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        margin-right: 6px;
+        border-radius: 50%;
+        background: #ff5a5a;
+      }
+      .status.on::before {
+        background: var(--klein-claro);
+      }
+      .barra {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .grupo {
+        display: flex;
+        gap: 3px;
+        padding-right: 8px;
+        margin-right: 2px;
+        border-right: 1px solid rgb(133 167 255 / 0.25);
+      }
+      .grupo:last-child {
+        border-right: 0;
+      }
+      button {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.4);
+        padding: 5px 9px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--klein-claro);
+      }
+      button[aria-pressed="true"] {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button.cor {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        border-width: 2px;
+      }
+      button.cor[aria-pressed="true"] {
+        outline: 2px solid var(--paper);
+        outline-offset: 1px;
+      }
+      button.tam {
+        width: 34px;
+        padding: 0;
+        height: 30px;
+        display: grid;
+        place-items: center;
+      }
+      button.tam i {
+        display: block;
+        border-radius: 50%;
+        background: var(--paper);
+      }
+      button.perigo.confirmar {
+        background: #8f2f2a;
+        border-color: #ffcc4d;
+      }
+      #quadro {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 2 / 1;
+        border: 6px solid #6b4126;
+        border-bottom-width: 10px;
+        box-sizing: border-box;
+        background: #1e3b30;
+        touch-action: none;
+        user-select: none;
+      }
+      #quadro canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+        cursor: crosshair;
+      }
+      #quadro.texto canvas {
+        cursor: text;
+      }
+      #pincel {
+        position: absolute;
+        pointer-events: none;
+        border: 1px solid rgb(244 245 247 / 0.7);
+        border-radius: 50%;
+        transform: translate(-50%, -50%);
+        display: none;
+      }
+      #escrever {
+        position: absolute;
+        display: none;
+        min-width: 220px;
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 20 71 / 0.92);
+        border: 1px solid var(--klein-claro);
+        padding: 4px 8px;
+      }
+      .aviso {
+        min-height: 18px;
+        margin-top: 4px;
+        color: #ffcc4d;
+        font-size: 12px;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .pergunta {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 4px 10px;
+        padding: 8px 0 8px 10px;
+        margin-bottom: 6px;
+        border-left: 4px solid rgb(133 167 255 / 0.35);
+      }
+      .pergunta.chamada {
+        border-left-color: #ffcc4d;
+        background: rgb(255 204 77 / 0.08);
+      }
+      .pergunta .quem {
+        font-weight: 600;
+      }
+      .pergunta .quando {
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .pergunta .texto {
+        grid-column: 1;
+        overflow-wrap: anywhere;
+      }
+      .pergunta .acoes {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        align-self: start;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="status" id="status">Esperando a cena…</p>
+
+    <div class="barra" id="barra">
+      <div class="grupo" role="group" aria-label="Ferramenta">
+        <button type="button" data-ferramenta="g" aria-pressed="true" title="Giz (G)">Giz</button>
+        <button type="button" data-ferramenta="a" aria-pressed="false" title="Apagador (A)">Apagador</button>
+        <button type="button" data-ferramenta="x" aria-pressed="false" title="Texto (T)">Texto</button>
+      </div>
+      <div class="grupo" role="group" aria-label="Cor do giz" id="cores"></div>
+      <div class="grupo" role="group" aria-label="Espessura" id="tamanhos"></div>
+      <div class="grupo">
+        <button type="button" id="desfazer" title="Ctrl+Z">Desfazer</button>
+        <button type="button" id="limpar" class="perigo">Limpar</button>
+        <button type="button" id="sino">Sino</button>
+      </div>
+    </div>
+
+    <div id="quadro">
+      <canvas id="tela" width="1024" height="512"></canvas>
+      <div id="pincel"></div>
+      <input id="escrever" type="text" maxlength="80" placeholder="Escreva e aperte Enter" autocomplete="off" />
+    </div>
+    <p class="aviso" id="aviso"></p>
+    <p class="dica">Segure o botão e desenhe. Com Shift, uma linha reta. No Texto, clique onde começa.</p>
+
+    <h2>Perguntas <small id="contagem"></small></h2>
+    <ul id="perguntas"></ul>
+
+    <script type="module">
+      import { LARG, ALT, CORES, ESPESSURAS, TEXTO, CHAVES, MAX_JSON, criarLousa, lerLousa, lerJson, carregarFonte } from "./lousa.js"
+
+      const $ = (id) => document.getElementById(id)
+      const ESCALA = 0.5
+      const lousa = criarLousa(ESCALA)
+      const tela = $("tela")
+      const gTela = tela.getContext("2d")
+      const quadro = $("quadro")
+
+      // ---------- the drawing ----------
+      let estado = lerLousa()
+      lousa.refazer(estado.tracos)
+      let atual = null
+      let sujo = true
+      const passado = [] // the drawings before each change, for Desfazer
+      const ferramenta = { t: "g", c: 0, w: 1 }
+
+      carregarFonte().then(() => {
+        lousa.refazer(estado.tracos)
+        sujo = true
+      })
+
+      function desenhar() {
+        requestAnimationFrame(desenhar)
+        if (!sujo) return
+        sujo = false
+        lousa.compor(atual)
+        gTela.drawImage(lousa.saida, 0, 0)
+      }
+      requestAnimationFrame(desenhar)
+
+      const aviso = (txt) => ($("aviso").textContent = txt || "")
+      function salvar(novo, { limpa = false } = {}) {
+        const l = { em: Date.now(), tracos: novo, limpa: limpa ? Date.now() : estado.limpa }
+        const json = JSON.stringify(l)
+        if (json.length > MAX_JSON) {
+          aviso("A lousa está cheia: limpe pra continuar.")
+          return false
+        }
+        passado.push(estado.tracos)
+        if (passado.length > 200) passado.shift()
+        estado = l
+        localStorage.setItem(CHAVES.lousa, json)
+        lousa.seguir(novo)
+        aviso("")
+        sujo = true
+        return true
+      }
+
+      // The stroke in progress to the live, at most ~30 times a second.
+      let envio = 0
+      let envioT = null
+      function enviarAtual() {
+        clearTimeout(envioT)
+        const falta = 33 - (performance.now() - envio)
+        if (falta > 0) {
+          envioT = setTimeout(enviarAtual, falta)
+          return
+        }
+        envio = performance.now()
+        localStorage.setItem(CHAVES.traco, JSON.stringify(atual ? { ...atual, em: Date.now() } : null))
+      }
+
+      const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+      const noQuadro = (ev) => {
+        const r = tela.getBoundingClientRect()
+        return [Math.round(((ev.clientX - r.left) / r.width) * LARG), Math.round(((ev.clientY - r.top) / r.height) * ALT)]
+      }
+      const RAIO = 7 // the lazy brush: how far the mouse goes before the line follows (board pixels)
+      let pincel = null
+      let inicio = null
+      function soltar() {
+        // A text ends with Enter (or a click away), not with the click that started it.
+        if (!atual || atual.t === "x") return
+        const t = atual
+        atual = null
+        pincel = null
+        clearTimeout(envioT)
+        localStorage.setItem(CHAVES.traco, "null")
+        if (t.p.length >= 2) salvar([...estado.tracos, t])
+        sujo = true
+      }
+      tela.addEventListener("pointerdown", (ev) => {
+        if (ev.button !== 0) return
+        if (ferramenta.t === "x") return comecarTexto(ev)
+        tela.setPointerCapture(ev.pointerId)
+        const [x, y] = noQuadro(ev)
+        inicio = [x, y]
+        pincel = [x, y]
+        atual = { i: novoId(), t: ferramenta.t, c: ferramenta.c, w: ferramenta.w, p: [x, y] }
+        sujo = true
+        enviarAtual()
+      })
+      tela.addEventListener("pointermove", (ev) => {
+        mostrarPincel(ev)
+        if (!atual) return
+        const eventos = ev.getCoalescedEvents?.() ?? [ev]
+        for (const e of eventos) {
+          const [x, y] = noQuadro(e)
+          if (ev.shiftKey) {
+            atual.p = [inicio[0], inicio[1], x, y]
+            continue
+          }
+          const d = Math.hypot(x - pincel[0], y - pincel[1])
+          if (d <= RAIO) continue
+          const k = (d - RAIO) / d
+          pincel = [pincel[0] + (x - pincel[0]) * k, pincel[1] + (y - pincel[1]) * k]
+          const n = atual.p.length
+          if (Math.hypot(pincel[0] - atual.p[n - 2], pincel[1] - atual.p[n - 1]) >= 3) atual.p.push(Math.round(pincel[0]), Math.round(pincel[1]))
+        }
+        sujo = true
+        enviarAtual()
+      })
+      tela.addEventListener("pointerup", soltar)
+      tela.addEventListener("pointercancel", soltar)
+      tela.addEventListener("pointerleave", () => ($("pincel").style.display = "none"))
+
+      // The brush's size under the mouse.
+      function mostrarPincel(ev) {
+        const p = $("pincel")
+        if (ferramenta.t === "x") {
+          p.style.display = "none"
+          return
+        }
+        const r = tela.getBoundingClientRect()
+        const d = ((ESPESSURAS[ferramenta.w] * (ferramenta.t === "a" ? 3.4 : 1)) / LARG) * r.width
+        Object.assign(p.style, { display: "block", left: `${ev.clientX - r.left + 6}px`, top: `${ev.clientY - r.top + 6}px`, width: `${d}px`, height: `${d}px` })
+      }
+
+      // Text: a field by the spot clicked; what's typed shows as chalk on the board (and on the live) as it's typed.
+      const campo = $("escrever")
+      function comecarTexto(ev) {
+        if (atual?.t === "x") terminarTexto(true)
+        const [x, y] = noQuadro(ev)
+        atual = { i: novoId(), t: "x", c: ferramenta.c, w: ferramenta.w, p: [x, y + Math.round(TEXTO[ferramenta.w] * 0.35)], s: "" }
+        const r = tela.getBoundingClientRect()
+        const qr = quadro.getBoundingClientRect()
+        Object.assign(campo.style, { display: "block", left: `${Math.min(ev.clientX - qr.left, qr.width - 240)}px`, top: `${Math.min(ev.clientY - qr.top + 14, r.height - 30)}px` })
+        campo.value = ""
+        setTimeout(() => campo.focus(), 0)
+        sujo = true
+      }
+      function terminarTexto(guardar) {
+        campo.style.display = "none"
+        if (!atual || atual.t !== "x") return
+        const t = atual
+        atual = null
+        localStorage.setItem(CHAVES.traco, "null")
+        if (guardar && t.s.trim()) salvar([...estado.tracos, { ...t, s: t.s.trim() }])
+        sujo = true
+      }
+      campo.addEventListener("input", () => {
+        if (!atual || atual.t !== "x") return
+        atual.s = campo.value
+        sujo = true
+        enviarAtual()
+      })
+      campo.addEventListener("keydown", (ev) => {
+        if (ev.key === "Enter") terminarTexto(true)
+        else if (ev.key === "Escape") terminarTexto(false)
+        ev.stopPropagation()
+      })
+      // Clicking away keeps what was typed (clicking another spot starts a new text there).
+      campo.addEventListener("blur", () => {
+        const id = atual?.i
+        setTimeout(() => document.activeElement !== campo && atual?.i === id && terminarTexto(true), 150)
+      })
+
+      // ---------- the tools ----------
+      const coresEl = $("cores")
+      CORES.forEach(([nome, cor], i) => {
+        const b = document.createElement("button")
+        b.type = "button"
+        b.className = "cor"
+        b.title = `${nome} (${i + 1})`
+        b.setAttribute("aria-label", nome)
+        b.style.background = cor
+        b.addEventListener("click", () => escolher({ c: i }))
+        coresEl.append(b)
+      })
+      const tamEl = $("tamanhos")
+      ;["Fino", "Médio", "Grosso"].forEach((nome, i) => {
+        const b = document.createElement("button")
+        b.type = "button"
+        b.className = "tam"
+        b.title = nome
+        b.setAttribute("aria-label", nome)
+        const d = 4 + i * 5
+        b.innerHTML = `<i style="width:${d}px;height:${d}px"></i>`
+        b.addEventListener("click", () => escolher({ w: i }))
+        tamEl.append(b)
+      })
+      document.querySelectorAll("[data-ferramenta]").forEach((b) => b.addEventListener("click", () => escolher({ t: b.dataset.ferramenta })))
+      function escolher(mudou) {
+        if (mudou.t && mudou.t !== "x" && atual?.t === "x") terminarTexto(true)
+        Object.assign(ferramenta, mudou)
+        document.querySelectorAll("[data-ferramenta]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ferramenta === ferramenta.t)))
+        ;[...coresEl.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === ferramenta.c)))
+        ;[...tamEl.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === ferramenta.w)))
+        quadro.classList.toggle("texto", ferramenta.t === "x")
+      }
+      escolher({})
+
+      function desfazer() {
+        if (atual) return
+        const antes = passado.pop()
+        if (!antes) return
+        const l = { em: Date.now(), tracos: antes, limpa: estado.limpa }
+        estado = l
+        localStorage.setItem(CHAVES.lousa, JSON.stringify(l))
+        lousa.seguir(antes)
+        sujo = true
+      }
+      $("desfazer").addEventListener("click", desfazer)
+      let confirmar = 0
+      $("limpar").addEventListener("click", () => {
+        const b = $("limpar")
+        if (Date.now() - confirmar > 3000) {
+          confirmar = Date.now()
+          b.textContent = "Limpar mesmo? Clica de novo"
+          b.classList.add("confirmar")
+          setTimeout(() => {
+            if (Date.now() - confirmar >= 3000) {
+              b.textContent = "Limpar"
+              b.classList.remove("confirmar")
+            }
+          }, 3100)
+          return
+        }
+        confirmar = 0
+        b.textContent = "Limpar"
+        b.classList.remove("confirmar")
+        salvar([], { limpa: true })
+      })
+      $("sino").addEventListener("click", () => localStorage.setItem(CHAVES.sino, JSON.stringify({ em: Date.now() })))
+
+      addEventListener("keydown", (ev) => {
+        if (ev.target === campo) return
+        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
+          ev.preventDefault()
+          desfazer()
+        } else if (ev.key === "g" || ev.key === "G") escolher({ t: "g" })
+        else if (ev.key === "a" || ev.key === "A") escolher({ t: "a" })
+        else if (ev.key === "t" || ev.key === "T") escolher({ t: "x" })
+        else if (/^[1-4]$/.test(ev.key)) escolher({ c: Number(ev.key) - 1 })
+      })
+
+      // Another dock (or a reload elsewhere) changed the board: follow it.
+      addEventListener("storage", (ev) => {
+        if (ev.key !== CHAVES.lousa) return
+        estado = lerLousa()
+        lousa.seguir(estado.tracos)
+        sujo = true
+      })
+
+      // ---------- the questions ----------
+      const lista = $("perguntas")
+      const agoraHa = (em) => {
+        const m = Math.round((Date.now() - em) / 60000)
+        return m < 1 ? "agora" : `há ${m} min`
+      }
+      function chamar(acao, id) {
+        localStorage.setItem(CHAVES.chamada, JSON.stringify({ em: Date.now(), acao, id }))
+      }
+      function mostrarPerguntas() {
+        const p = lerJson(CHAVES.perguntas)
+        const viva = p && Date.now() - p.em < 12000
+        $("status").textContent = viva ? "Cena da aula ligada" : "Cena da aula fora do ar (a lousa e as perguntas esperam por ela)"
+        $("status").classList.toggle("on", !!viva)
+        const fila = p?.fila ?? []
+        $("contagem").textContent = fila.length ? `${fila.length} na fila` : ""
+        lista.replaceChildren()
+        if (!fila.length) {
+          const li = document.createElement("li")
+          li.className = "vazio"
+          li.textContent = "Ninguém com a mão levantada. No chat: !pergunta e a pergunta."
+          lista.append(li)
+          return
+        }
+        for (const q of fila) {
+          const li = document.createElement("li")
+          li.className = "pergunta" + (q.chamada ? " chamada" : "")
+          const quem = document.createElement("span")
+          quem.className = "quem"
+          quem.textContent = q.nome
+          const quando = document.createElement("span")
+          quando.className = "quando"
+          quando.textContent = ` · ${agoraHa(q.em)}${q.chamada ? " · no ar" : ""}`
+          quem.append(quando)
+          const texto = document.createElement("span")
+          texto.className = "texto"
+          texto.textContent = q.texto
+          const acoes = document.createElement("span")
+          acoes.className = "acoes"
+          const b = (rotulo, acao) => {
+            const el = document.createElement("button")
+            el.type = "button"
+            el.textContent = rotulo
+            el.addEventListener("click", () => chamar(acao, q.id))
+            acoes.append(el)
+          }
+          if (q.chamada) b("Respondida", "respondida")
+          else b("Chamar", "chamar")
+          b("Tirar", "tirar")
+          li.append(quem, acoes, texto)
+          lista.append(li)
+        }
+      }
+      addEventListener("storage", (ev) => ev.key === CHAVES.perguntas && mostrarPerguntas())
+      setInterval(mostrarPerguntas, 3000)
+      mostrarPerguntas()
+    </script>
+  </body>
+</html>
