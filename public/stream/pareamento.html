@@ -170,13 +170,28 @@
         border-left: 4px solid var(--cor, var(--klein-claro));
         margin-bottom: 8px;
       }
+      .amostras {
+        display: inline-flex;
+        gap: 4px;
+      }
       .amostra {
-        width: 34px;
+        min-width: 40px;
         height: 28px;
-        padding: 0;
+        padding: 0 4px;
         border: 2px solid rgb(244 245 247 / 0.5);
         background: var(--c);
         cursor: pointer;
+      }
+      .amostra.detalhe {
+        min-width: 34px;
+      }
+      /* The code on the swatch, readable on any of the grid's colours. */
+      .amostra span {
+        padding: 0 3px;
+        background: rgb(0 20 71 / 0.75);
+        color: var(--paper);
+        font-size: 11px;
+        font-weight: 700;
       }
       .amostra[aria-expanded="true"] {
         border-color: var(--paper);
@@ -766,39 +781,65 @@
         return v.length ? rankDoValor(v.reduce((a, b) => a + b, 0) / v.length) : null
       }
 
-      // The team colour grid, in Rocket League's manner (2026-12-05): a column per hue, light to dark; another team's
-      // colour is crossed out.
-      let paletaDe = null // the team whose grid is open
-      function paleta(e, s, i) {
+      // The team colours, Rocket League's own grid (2026-12-05; infra/sigma/pareamento.mjs's PALETA): the primary in
+      // its top six rows, the accent in all seven, as the game's two pickers have them; each cell's code (J4) is what
+      // Luan finds in the private match's. Another team's primary is crossed out.
+      let paletaDe = null // the grid open: "<team>:cor" or "<team>:detalhe"
+      const corDoId = (e, id) => e.cores.find((c) => c.id === id) ?? null
+      const rotulo = (c) => (c ? `${c.codigo ?? c.id} · ${c.nome}` : "–")
+      function paleta(e, s, i, qual) {
         const t = s.times[i]
-        const colunas = Math.max(...e.cores.map((c) => c.coluna ?? 0)) + 1
-        const nome = el("span", { className: "nome-cor", textContent: e.cores.find((c) => c.id === t.cor)?.nome ?? "" })
-        const grade = el(
+        const atual = corDoId(e, t[qual])
+        const atualId = atual?.codigo ?? atual?.id
+        const nome = el("span", { className: "nome-cor", textContent: rotulo(atual) })
+        const grade = (e.cores ?? []).filter((c) => !c.antiga && (qual === "detalhe" || c.primaria))
+        const colunas = Math.max(...grade.map((c) => c.coluna)) + 1
+        return el(
           "div",
-          { className: "grade", style: `grid-template-columns:repeat(${colunas}, 1fr)` },
-          ...[...e.cores]
-            .sort((a, b) => (a.linha ?? 0) - (b.linha ?? 0) || (a.coluna ?? 0) - (b.coluna ?? 0))
-            .map((c) => {
-              const de = s.times.findIndex((x, k) => k !== i && x.cor === c.id)
-              const b = el("button", {
-                type: "button",
-                className: `celula${c.id === t.cor ? " atual" : ""}`,
-                title: de >= 0 ? `${c.nome} · ${s.times[de].nome}` : c.nome,
-                "aria-label": c.nome,
-                "aria-pressed": String(c.id === t.cor),
-                disabled: de >= 0,
-                onclick: () => {
-                  paletaDe = null
-                  agir({ acao: "colorir", time: i, cor: c.id })
-                },
-              })
-              b.style.setProperty("--c", c.hex)
-              b.onmouseenter = b.onfocus = () => (nome.textContent = de >= 0 ? `${c.nome} · ${s.times[de].nome}` : c.nome)
-              b.onmouseleave = b.onblur = () => (nome.textContent = e.cores.find((x) => x.id === t.cor)?.nome ?? "")
-              return b
-            }),
+          { className: "paleta" },
+          el("div", { className: "topo" }, el("span", { textContent: qual === "cor" ? "Cor principal" : "Cor de detalhe" }), nome),
+          el(
+            "div",
+            { className: "grade", style: `grid-template-columns:repeat(${colunas}, 1fr)` },
+            ...grade
+              .sort((a, b) => a.linha - b.linha || a.coluna - b.coluna)
+              .map((c) => {
+                const de = qual === "cor" ? s.times.findIndex((x, k) => k !== i && (corDoId(e, x.cor)?.codigo ?? x.cor) === c.id) : -1
+                const diz = de >= 0 ? `${rotulo(c)} · ${s.times[de].nome}` : rotulo(c)
+                const b = el("button", {
+                  type: "button",
+                  className: `celula${c.id === atualId ? " atual" : ""}`,
+                  title: diz,
+                  "aria-label": diz,
+                  "aria-pressed": String(c.id === atualId),
+                  disabled: de >= 0,
+                  onclick: () => {
+                    paletaDe = null
+                    agir({ acao: "colorir", time: i, [qual]: c.id })
+                  },
+                })
+                b.style.setProperty("--c", c.hex)
+                b.onmouseenter = b.onfocus = () => (nome.textContent = diz)
+                b.onmouseleave = b.onblur = () => (nome.textContent = rotulo(atual))
+                return b
+              }),
+          ),
         )
-        return el("div", { className: "paleta" }, el("div", { className: "topo" }, el("span", { textContent: "Cor do time" }), nome), grade)
+      }
+      // A team's swatch: its primary, with the accent as a band along the bottom; a click opens that grid.
+      function amostra(e, s, i, qual) {
+        const t = s.times[i]
+        const c = corDoId(e, t[qual])
+        const chave = `${i}:${qual}`
+        const b = el("button", {
+          type: "button",
+          className: `amostra ${qual}`,
+          title: `${qual === "cor" ? "Principal" : "Detalhe"}: ${rotulo(c)}`,
+          "aria-expanded": String(paletaDe === chave),
+          onclick: () => ((paletaDe = paletaDe === chave ? null : chave), sorteio(e)),
+        }, el("span", { textContent: c ? (c.codigo ?? c.id) : "–" }))
+        b.style.setProperty("--c", c?.hex ?? "transparent")
+        return b
       }
 
       function sorteio(e) {
@@ -816,8 +857,7 @@
             const cor = e.cores.find((c) => c.id === t.cor)
             const nome = el("input", { className: "nome-time", value: t.nome, maxLength: 24 })
             const salvar = botao("Salvar", (ev) => agir({ acao: "nomear", time: i, nome: nome.value }, ev.target))
-            const cores = el("button", { type: "button", className: "amostra", title: `Cor: ${cor?.nome ?? "–"}`, "aria-expanded": String(paletaDe === i), onclick: () => ((paletaDe = paletaDe === i ? null : i), sorteio(e)) })
-            cores.style.setProperty("--c", cor?.hex ?? "")
+            const cores = el("span", { className: "amostras" }, amostra(e, s, i, "cor"), amostra(e, s, i, "detalhe"))
             const quem = el(
               "p",
               { className: "quem" },
@@ -830,7 +870,7 @@
               }),
             )
             const media = mediaDoTime(s, t)
-            const div = el("div", { className: "time" }, el("div", { className: "row" }, nome, salvar, cores, ...(media ? [insignia(media.id), el("small", { className: "dica", textContent: `média ${media.nome}` })] : [])), ...(paletaDe === i ? [paleta(e, s, i)] : []), quem)
+            const div = el("div", { className: "time" }, el("div", { className: "row" }, nome, salvar, cores, ...(media ? [insignia(media.id), el("small", { className: "dica", textContent: `média ${media.nome}` })] : [])), ...(paletaDe?.startsWith(`${i}:`) ? [paleta(e, s, i, paletaDe.split(":")[1])] : []), quem)
             div.style.setProperty("--cor", cor?.hex ?? "")
             return div
           }),

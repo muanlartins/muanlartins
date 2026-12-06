@@ -42,6 +42,8 @@ export interface Partida {
 export interface Time {
   nome: string
   cor?: string
+  /** The accent, a code of the same grid (since 2026-12-05). */
+  detalhe?: string
   logins: string[]
 }
 export interface Disputa {
