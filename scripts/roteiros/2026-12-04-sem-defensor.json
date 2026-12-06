@@ -1,0 +1,407 @@
+{
+ "live": "2026-12-04",
+ "jogo": "rocket-league",
+ "som": "eu",
+ "nome": "sem defensor, não tem defesa",
+ "post": "Sem defensor, não tem defesa: o lema do canal 🛡️💥 #rocketleague",
+ "trechos": [
+  {
+   "de": 5305.15,
+   "ate": 5310.05,
+   "camera": "jogo",
+   "som": "eu",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5283.0,
+   "ate": 5283.9,
+   "camera": "jogo",
+   "som": "mudo",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5278.8,
+   "ate": 5279.5,
+   "camera": "jogo",
+   "som": "eu",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5280.4,
+   "ate": 5282.35,
+   "camera": "jogo",
+   "som": "eu",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5288.9,
+   "ate": 5292.58,
+   "camera": "jogo",
+   "som": "eu",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5292.58,
+   "ate": 5293.37,
+   "camera": "jogo",
+   "som": "mudo",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5293.37,
+   "ate": 5295.13,
+   "camera": "jogo",
+   "som": "eu",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5295.13,
+   "ate": 5296.25,
+   "camera": "jogo",
+   "som": "mudo",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5296.25,
+   "ate": 5297.98,
+   "camera": "jogo",
+   "som": "eu",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5298.85,
+   "ate": 5304.6,
+   "camera": "jogo",
+   "som": "eu",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 5310.15,
+   "ate": 5314.5,
+   "camera": "jogo",
+   "som": "eu",
+   "seco": true,
+   "entrada": "seco"
+  }
+ ],
+ "destaques": [
+  "chute,",
+  "dois",
+  "defensores.",
+  "defesa,",
+  "errado",
+  "defender?",
+  "lema",
+  "defensor,",
+  "defesa.",
+  "acabou.",
+  "assim."
+ ],
+ "impactos": [
+  {
+   "em": 5309.1,
+   "forca": 0.0,
+   "onde": "camera",
+   "soco": {
+    "z": 1.14,
+    "entra": 4,
+    "segura": 0.5,
+    "sai": 12
+   }
+  },
+  {
+   "em": 5308.42,
+   "flash": "branco",
+   "forca": 0.5,
+   "tremor": 12,
+   "chute": 0.04,
+   "onde": "tudo"
+  },
+  {
+   "em": 5301.91,
+   "flash": "branco",
+   "forca": 0.5,
+   "tremor": 10,
+   "chute": 0.05,
+   "onde": "tudo"
+  },
+  {
+   "em": 5303.0,
+   "flash": "quente",
+   "forca": 0.6,
+   "tremor": 16,
+   "chute": 0.06,
+   "onde": "tudo"
+  },
+  {
+   "em": 5297.62,
+   "flash": "branco",
+   "forca": 0.6,
+   "chute": 0.05,
+   "onde": "jogo"
+  },
+  {
+   "em": 5313.54,
+   "flash": "branco",
+   "forca": 0.4,
+   "tremor": 14,
+   "onde": "tudo",
+   "soco": {
+    "z": 1.12,
+    "entra": 4,
+    "segura": 0.6,
+    "sai": 14
+   }
+  }
+ ],
+ "capa": 5303.4,
+ "extra": "scripts/efeitos/2026-12-04-sem-defensor.py",
+ "legenda_manual": true,
+ "palavras": [
+  [
+   5305.27,
+   5305.44,
+   "Ele"
+  ],
+  [
+   5305.44,
+   5305.61,
+   "deu"
+  ],
+  [
+   5305.61,
+   5305.82,
+   "um"
+  ],
+  [
+   5305.82,
+   5306.19,
+   "chute,"
+  ],
+  [
+   5306.54,
+   5306.63,
+   "eu"
+  ],
+  [
+   5306.63,
+   5306.8,
+   "tirei"
+  ],
+  [
+   5306.8,
+   5306.92,
+   "os"
+  ],
+  [
+   5306.92,
+   5307.22,
+   "dois"
+  ],
+  [
+   5307.22,
+   5307.96,
+   "defensores."
+  ],
+  [
+   5308.42,
+   5308.54,
+   "Não"
+  ],
+  [
+   5308.54,
+   5308.66,
+   "tem"
+  ],
+  [
+   5308.66,
+   5309.1,
+   "defesa,"
+  ],
+  [
+   5309.1,
+   5309.84,
+   "concorda?"
+  ],
+  [
+   5278.94,
+   5279.15,
+   "Será"
+  ],
+  [
+   5279.15,
+   5279.45,
+   "que"
+  ],
+  [
+   5280.5,
+   5280.7,
+   "o"
+  ],
+  [
+   5280.7,
+   5281.06,
+   "errado"
+  ],
+  [
+   5281.06,
+   5281.2,
+   "sou"
+  ],
+  [
+   5281.2,
+   5281.3,
+   "eu"
+  ],
+  [
+   5281.3,
+   5281.38,
+   "de"
+  ],
+  [
+   5281.38,
+   5281.5,
+   "não"
+  ],
+  [
+   5281.5,
+   5281.7,
+   "voltar"
+  ],
+  [
+   5281.7,
+   5281.93,
+   "pra"
+  ],
+  [
+   5281.93,
+   5282.2,
+   "defender?"
+  ],
+  [
+   5297.75,
+   5297.99,
+   "Bem,"
+  ],
+  [
+   5298.92,
+   5298.97,
+   "é"
+  ],
+  [
+   5298.97,
+   5299.16,
+   "aquele"
+  ],
+  [
+   5299.16,
+   5299.38,
+   "negócio,"
+  ],
+  [
+   5299.38,
+   5300.05,
+   "galera,"
+  ],
+  [
+   5300.45,
+   5300.53,
+   "é"
+  ],
+  [
+   5300.53,
+   5300.61,
+   "o"
+  ],
+  [
+   5300.61,
+   5300.82,
+   "lema"
+  ],
+  [
+   5300.82,
+   5301.04,
+   "do"
+  ],
+  [
+   5301.04,
+   5301.39,
+   "canal."
+  ],
+  [
+   5301.91,
+   5302.0,
+   "Sem"
+  ],
+  [
+   5302.0,
+   5303.0,
+   "defensor,"
+  ],
+  [
+   5303.0,
+   5303.5,
+   "não"
+  ],
+  [
+   5303.5,
+   5303.99,
+   "tem"
+  ],
+  [
+   5303.99,
+   5304.49,
+   "defesa."
+  ],
+  [
+   5310.28,
+   5310.4,
+   "Não"
+  ],
+  [
+   5310.4,
+   5310.52,
+   "tem"
+  ],
+  [
+   5310.52,
+   5311.18,
+   "como"
+  ],
+  [
+   5311.18,
+   5311.7,
+   "ter."
+  ],
+  [
+   5311.91,
+   5312.3,
+   "Acabou,"
+  ],
+  [
+   5312.3,
+   5312.84,
+   "acabou."
+  ],
+  [
+   5313.54,
+   5313.78,
+   "Simples"
+  ],
+  [
+   5313.78,
+   5314.22,
+   "assim."
+  ]
+ ]
+}

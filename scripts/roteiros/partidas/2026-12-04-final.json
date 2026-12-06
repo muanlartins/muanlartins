@@ -1,0 +1,19 @@
+{
+  "data": "2026-12-04",
+  "nome": "final",
+  "partidas": [4, 5],
+  "trechos": {
+    "4": ["3:28:49", "3:34:47", "Time azul 3-0"],
+    "5": ["3:35:40", "3:43:31", "Time laranja 4-3 na prorrogação"]
+  },
+  "inicio": {"4": "3:28:30"},
+  "fim": {"5": "3:44:46"},
+  "modo": "3v3 privada",
+  "capitulos": {
+    "4": "Jogo 4: o time azul empata a série",
+    "5": "Jogo 5: a decisão na prorrogação"
+  },
+  "titulo": "Narrei a final da torcida e quase desmaiei",
+  "descricao": "Minha primeira final narrada: a MD5 3v3 da torcida, com a HUD de campeonato, empatada em 2 a 2 e decidida na prorrogação do último jogo.",
+  "publicar": "2026-12-14T12:00:00-03:00"
+}

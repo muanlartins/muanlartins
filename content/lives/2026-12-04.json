@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-04",
+  "game": "rocket-league",
+  "video": "cEOrG8XPEic",
+  "length": "4:02:47",
+  "summary": {
+    "pt": "2v2 ranqueado solo, só pra jogar bem: 8 vitórias e 6 derrotas, de Diamante 3 II (1007) a Diamante 3 II (1023), com o gol da virada na prorrogação, o John Rocket League e o Grinch em campo. Depois, a farra: bonecos da torcida, MD5 3v3 com a galera e a minha primeira final narrada, com o Esponja campeão.",
+    "en": "Solo ranked 2v2, just to play well: 8 wins and 6 losses, from Diamond 3 II (1007) to Diamond 3 II (1023), with an overtime winner and John Rocket League and the Grinch on the pitch. Then the fun part: the crowd's characters, a 3v3 best of 5 with viewers and my first narrated final, won by Esponja."
+  },
+  "youtube": {
+    "title": "Vou ter que jogar de forma egoísta… | Rocket League ao vivo",
+    "thumb": {
+      "quadro": "844",
+      "segundo": 844.0,
+      "texto": "JOGAR DE FORMA|EGOÍSTA",
+      "emblema": false
+    },
+    "publish_at": "2026-12-14T19:00:00-03:00"
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "10:18", "match": "43557B9C11F1EFFD208CC29C736BCBEC" },
+    { "at": "17:54", "match": "50BA49EC11F1EFFE36C0A68466B5B600" },
+    { "at": "21:36", "match": "D5505B4211F1EFFEF424EB84EE4D099D" },
+    { "at": "27:10", "match": "9AD7C58A11F1EFFF0E5D2D800C2A6737" },
+    { "at": "38:02", "match": "1F92E08811F1F001988A9EBF4178846A" },
+    { "at": "47:03", "match": "6481B04C11F1F002082C048984251EFF" },
+    { "at": "53:38", "match": "50A5E29011F1F0037EF42E868BFB2691" },
+    { "at": "1:15:59", "match": "6F5CC99E11F1F0068A29C28DE8FBC013" },
+    { "at": "1:23:28", "match": "7953494A11F1F0077EF4DEA88BFB2691" },
+    { "at": "1:31:06", "match": "89AF007611F1F008FF3063A371E2F1B6" },
+    { "at": "1:40:07", "match": "CDA5C09811F1F009CBFE7CA79DA27B6A" },
+    { "at": "1:54:43", "match": "D3DF2DB211F1F00B460A85B761C00416" },
+    { "at": "2:07:20", "match": "988E866611F1F00D003E3B847E06B85B" },
+    { "at": "2:19:32", "match": "4ECACE3E11F1F00F84BBC19E1A6F09FC" },
+    { "at": "2:26:40", "title": { "pt": "Fazendo os bonecos da torcida", "en": "Making the crowd's characters" } },
+    { "at": "2:36:41", "title": { "pt": "Momento terapia: a birra do Pão", "en": "Therapy time: Pão's tantrum" } },
+    { "at": "2:46:17", "title": { "pt": "Sorteio: quem quer jogar?", "en": "The draw: who wants to play?" } },
+    { "at": "2:52:08", "title": { "pt": "Reencontro com o Blues, em inglês com legenda ao vivo", "en": "Catching up with Blues, in English with live captions" } },
+    { "at": "2:58:37", "title": { "pt": "Sorteio dos times 3v3", "en": "Drawing the 3v3 teams" } },
+    { "at": "3:02:32", "title": { "pt": "MD5 da torcida: time Phantom x time Duolingo", "en": "The crowd's best of 5: team Phantom vs team Duolingo" } },
+    { "at": "3:27:28", "title": { "pt": "Campeonato narrado: jogo 4", "en": "The narrated final: game 4" } },
+    { "at": "3:35:23", "title": { "pt": "Jogo 5, a decisão", "en": "Game 5, the decider" } },
+    { "at": "3:44:57", "title": { "pt": "Créditos", "en": "Credits" } },
+    { "at": "3:46:18", "title": { "pt": "Pós-créditos: os lances do dia", "en": "Post-credits: the day's plays" } },
+    { "at": "3:51:57", "title": { "pt": "Qual formato a gente quer?", "en": "Which format do we want?" } }
+  ]
+}

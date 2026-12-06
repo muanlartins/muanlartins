@@ -1,0 +1,14 @@
+{
+  "data": "2026-12-04",
+  "nome": "john",
+  "partidas": [8, 9, 11],
+  "inicio": {"8": "1:14:20"},
+  "capitulos": {
+    "8": "John Rocket League entra em campo",
+    "9": "O Grinch e o lema: sem defensor, não tem defesa",
+    "11": "Papai Noel pede calma, e vence na prorrogação"
+  },
+  "titulo": "Joguei ranqueada como John Rocket League",
+  "descricao": "Ranqueada 2v2 com os filtros da live: o John Rocket League, o meu alter ego marombado, o Grinch e o Papai Noel, até o pico do dia e uma vitória na prorrogação.",
+  "publicar": "2026-12-13T12:00:00-03:00"
+}

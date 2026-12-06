@@ -17,8 +17,12 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   his mic first (`bordas`: "seco" keeps one as written) and each after the first coming in with its "entrada"
   (`transitions`: "whip", the default, "zoom", "flash" or "seco"). "camera" says which scene the live showed, so
   where his camera was: "jogo" (the game scenes' small box), "conversa" (Conversa or Fim: big), "terapia" (the
-  breathing scene's box: "Terapia" until 2026-12-01, "Respiração" since; the therapist's "Terapia" since then has
-  its camera at (48, 64, 960, 540), not mapped yet), "var" (the VAR scene's box, top right) or "lance" (Lance ruim: the live's zoomed camera,
+  breathing scene's box: "Terapia" until 2026-12-01, "Respiração" since), "consultorio" (the therapist's "Terapia"
+  since 2026-12-01: its left side taken as it is, the camera's box at (48, 64, 960, 540) with the Freud filter and the
+  patient's head under it, `CONSULTORIO`; below it by default the scene's right side, `CONSULTORIO_BAIXO`: the
+  diploma, the clock and the couch), "campeonato" (the narrated Campeonato scene since 2026-12-01: the game whole,
+  his camera with the Narrador filter in a box at the bottom left, `CAMPEONATO_BOX`; a "camera_recorte" below row 72
+  keeps the box's booth all over the top), "var" (the VAR scene's box, top right) or "lance" (Lance ruim: the live's zoomed camera,
   taken as it is). All but "lance" are his sharp camera (Câmera.mkv) with the filter's costume laid over it from the
   live (clipe.hd_camera): the live's own camera is the filter page's copy, ~22 new frames a second against
   Câmera.mkv's ~27, choppier (the Phoenix destaque's start, 11-12). "baixo" is the lower half: "jogo" (the game's
@@ -26,6 +30,8 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   "terapia"), "palco" (the live's Klein with its lattice: for moments with no game, where "rotulos" say what's
   happening) or [x, y, w, h] (that part of the live's screen, fitted in on the dark blue: the VAR's monitor, the
   credits).
+- A stretch's "caixa": [x, y, w, h] is where its scene had his camera, when not where "camera" says (2026-12-04's
+  Conversa: (64, 64, 1026, 577), the camera at ×0.8, not the whole camera at ×1).
 - A stretch's "quadro": "camera" fills the whole frame with Câmera.mkv (its "recorte", default the middle 640×720)
   on the live's Klein, no lower half (the cats, 12-03); "legenda_y" moves its captions (default the seam, 840).
 - "sons" also take a WAV's path (from the repo, or ~/…: a Pix's voice, kept by scripts/narrador.py, which plays only
@@ -60,7 +66,8 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
 - "arquivos": {"live", "jogo", "camera"} (paths under Videos) for a live not filed yet; "filtro": false for a live
   without the camera filters (the top is Câmera.mkv alone); "camera_recorte": [x, y, w, h], the camera's part (in
   1280×720, 1080:840 in shape) that fills the top (default clipe.CAM_CROP; in a framed live's game scene, from
-  2026-11-23, clipe.PALCO_RECORTE, inside the columns its camera box shows).
+  2026-11-23, clipe.PALCO_RECORTE, inside the columns its camera box shows). A stretch's own "camera_recorte" overrides it there
+  (2026-12-04's tecnologia: his head centred in each scene).
 - "trecho": k on an impact, zoom, title, label, sticker or blur ({"trecho": k} at the end of a sound): its seconds
   placed in stretch k (0-based). Without it a time goes to the first stretch holding it, so a teaser that replays a
   later stretch's seconds takes everything there (11-20: the laser sticker meant for the end stayed on the whole short).
@@ -118,7 +125,10 @@ TERAPIA_PAGE = (286, 20, 890, 890)  # centred on "Respira." and the breathing ci
 TERAPIA_HIDE = (0, 0, 360, 400)  # in that crop: his camera's box and the site's bar, covered
 TERAPIA_FILL = 1000  # …with the live's background from x 1000 (between the text and the chat)
 LANCE = (476, 0, 1389, 1080)  # Lance ruim's zoomed camera on the live, around his face
+CONSULTORIO = (0, 140, 1030, 802)  # the therapist's Terapia (2026-12-01 on): his camera's box and the patient below it
+CONSULTORIO_BAIXO = [1030, 0, 890, 1080]  # …and the rest of the scene: the diploma, the clock, the couch
 CONVERSA_BOX = (*CONVERSA, 1280, 720)  # Conversa and Fim
+CAMPEONATO_BOX = (40, 770, 480, 270)  # the Campeonato scene's camera, the whole camera at ×0.375 (2026-12-04's final)
 VAR_BOX = (1344, 136, 512, 288)  # the VAR scenes
 ESCURO = "0x001447"  # the live's dark blue (the booths' fill): behind a part of the live's screen
 CAMERA_LAG = 0.017
@@ -179,7 +189,8 @@ class Clock:
 
 
 def lower(t):
-    return t.get("baixo", "terapia" if t["camera"] == "terapia" else "jogo")
+    default = {"terapia": "terapia", "consultorio": CONSULTORIO_BAIXO}.get(t["camera"], "jogo")
+    return t.get("baixo", default)
 
 
 def bordas(live, trechos):
@@ -240,7 +251,7 @@ def synced(live, game, camera, table, trechos, work, fallback=CAMERA_LAG):
     known = json.loads(cache.read_text()) if cache.exists() else {}
     measured = {}
     for t in trechos:
-        if t["camera"] != "jogo" or lower(t) != "jogo":  # the game scene with the game closed (a browser, the menu)
+        if t["camera"] not in ("jogo", "campeonato") or lower(t) != "jogo":  # the game scene with the game closed (a browser, the menu)
             continue
         a, part = t["de"], part_of(table, t["de"])
         key = f"{a:.2f}-jogo"
@@ -257,7 +268,7 @@ def synced(live, game, camera, table, trechos, work, fallback=CAMERA_LAG):
     sync = {part: tuple(np.median(np.array(v), axis=0)) for part, v in measured.items()}
     cams = {}
     for t in trechos:
-        if t["camera"] == "lance" and lower(t) != "palco":
+        if t["camera"] == "consultorio" or (t["camera"] == "lance" and lower(t) != "palco"):
             continue
         a = t["de"]
         key = f"{a:.2f}-camera"
@@ -321,11 +332,12 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
     cam_in = "1:v" if cam_at is not None else None
     game_in = f"{inputs.count('-i') - 1}:v" if below == "jogo" else None
     graph = []
-    if kind == "lance":
-        lx, ly, lw, lh = LANCE
+    if kind in ("lance", "consultorio"):
+        lx, ly, lw, lh = LANCE if kind == "lance" else CONSULTORIO
         uses["live"].append(f"crop={lw}:{lh}:{lx}:{ly},scale={W}:{CAM_H}:flags=lanczos[cam]")
     else:
-        boxes = {"jogo": box, "conversa": CONVERSA_BOX, "terapia": TERAPIA_BOX, "var": VAR_BOX}
+        boxes = {"jogo": box, "conversa": CONVERSA_BOX, "terapia": TERAPIA_BOX, "var": VAR_BOX,
+                 "campeonato": CAMPEONATO_BOX}
         if kind not in boxes:
             sys.exit(f"câmera desconhecida: {kind}")
         uses["live"].append(None)  # hd_camera's own input
@@ -359,11 +371,11 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
         for label, use in zip(labels, uses[name]):
             if use is not None:
                 graph.append(f"[{label}]{use}")
-    if kind != "lance":
+    if kind not in ("lance", "consultorio"):
         # in a framed live's game scene the box shows only the camera's middle: the short keeps to it (clipe.py)
         if kind == "jogo" and box == PALCO and recorte == CAM_CROP:
             recorte = PALCO_RECORTE
-        graph.append(hd_camera(boxes[kind], live="live0", camera="cam0", start=t.get("filtro_de", 0.0),
+        graph.append(hd_camera(tuple(t.get("caixa", boxes[kind])), live="live0", camera="cam0", start=t.get("filtro_de", 0.0),
                                 filtro=filtro, recorte=recorte).rstrip(";"))
     if t.get("quadro") == "camera":
         # the whole frame his sharp camera (Câmera.mkv, its "recorte" of the 1280×720, default its middle 640×720)
@@ -958,7 +970,7 @@ def main():
     pieces = []
     for t, (j, c) in zip(trechos, at):
         args = piece(live, game, camera, t, j, c, box, t.get("filtro", roteiro.get("filtro", True)),
-                     tuple(roteiro.get("camera_recorte", CAM_CROP)))
+                     tuple(t.get("camera_recorte", roteiro.get("camera_recorte", CAM_CROP))))
         # named by its recipe: a changed stretch, sync or filter is a new file, so nothing needs deleting
         out = work / f"{t['camera']}-{t['de']:.2f}-{hashlib.sha1(repr(args).encode()).hexdigest()[:8]}.mp4"
         if not out.exists():  # written aside and renamed, so a failed render never leaves a broken piece
