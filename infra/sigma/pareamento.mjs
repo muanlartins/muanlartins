@@ -584,12 +584,23 @@ export function hoje(estado, agora = new Date()) {
   return { ...e, dia, inscritos: [] }
 }
 
-/** Someone's rank (an id of rank-rl.mjs, or null to forget it), said in the chat (`de` "chat") or set in the dock. */
+/**
+ * Someone's rank (an id of rank-rl.mjs, or null to forget it), said in the chat (`de` "chat") or set in the dock. When
+ * they're in the open draw, its copy of the ranks (which the scene and the dock show on the teams) changes too: the
+ * teams stay as drawn (Luan, 2026-12-06: a !rank after the draw didn't show in the Sorteio).
+ */
 export function definirRank(estado, login, id, de, agora = new Date()) {
   const ranks = { ...estado.ranks }
   if (id === null) delete ranks[login]
   else ranks[login] = { rank: id, de, em: agora.toISOString() }
-  return { estado: { ...estado, ranks } }
+  let sorteio = estado.sorteio
+  if (sorteio?.times?.some((t) => t.logins.includes(login))) {
+    const doSorteio = { ...sorteio.ranks }
+    if (id === null) delete doSorteio[login]
+    else doSorteio[login] = id
+    sorteio = { ...sorteio, ranks: doSorteio }
+  }
+  return { estado: { ...estado, ranks, sorteio } }
 }
 
 /** An in-game name as the game wrote it: no control characters, trimmed, at most NICK_MAX characters ("" if none). */
