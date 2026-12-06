@@ -355,10 +355,9 @@ export async function criar(m) {
           float aw = fwidth(y * ${LISTRAS.n.toFixed(2)}) * 1.2;
           float azul = smoothstep(${LISTRAS.azul.toFixed(2)} + aw, ${LISTRAS.azul.toFixed(2)} - aw, f) * smoothstep(0.0, aw, f);
           vec3 c = mix(vec3(0.95, 0.94, 0.91), vec3(0.07, 0.11, 0.27), azul);
-          // His own shirt's folds and light, from the camera, over a cylinder's shading.
-          float ref = lum(textureLod(uCam, camUv(uPeito), 5.0).rgb);
-          float dobra = clamp(lum(textureLod(uCam, camUv(vUv), 2.0).rgb) / max(ref, 0.04), 0.55, 1.25);
-          c *= mix(1.0, dobra, 0.7) * (0.7 + 0.3 * cz);
+          // A cylinder's shading (his shirt's folds from the camera carried its prints and the mic in front onto the
+          // stripes, which read as them being see-through).
+          c *= 0.7 + 0.3 * cz;
           // The neck's ribbed edge, navy.
           c = mix(c, vec3(0.06, 0.09, 0.22) * (0.7 + 0.3 * cz), smoothstep(0.05, 0.035, sob) * step(abs(b.x), GOLA_LARGO + 0.05));
           gl_FragColor = vec4(c, on);

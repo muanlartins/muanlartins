@@ -161,11 +161,9 @@ export function criarPaleto(m) {
           float nx = clamp(b.x / 1.25, -0.98, 0.98);
           vec3 n = vec3(nx, 0.25, sqrt(1.0 - nx * nx));
           float l = 0.62 + 0.45 * max(0.0, dot(normalize(n), normalize(vec3(-0.35, 0.6, 0.72))));
-          float perto = lum(textureLod(uCam, camUv(vUv), 2.5).rgb);
-          float longe = lum(textureLod(uCam, camUv(vUv), 6.0).rgb);
-          float dobras = clamp(perto / max(longe, 0.02), 0.6, 1.35);
-          float luz = lum(textureLod(uCam, camUv(vUv), 7.5).rgb);
-          c *= l * mix(1.0, dobras, 0.8) * clamp(luz / 0.3, 0.55, 1.25);
+          // Only its own shading: his shirt's folds and light from the camera (2026-12-06 and before) carried its
+          // prints and the mic in front onto the clothes, which read as them being see-through (Luan: "apagado").
+          c *= l;
           c = mix(c, u_linha, clamp(linha, 0.0, 1.0) * 0.7);
 
           // ---------- the chalk ----------
