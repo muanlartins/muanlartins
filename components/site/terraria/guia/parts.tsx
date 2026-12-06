@@ -1,0 +1,61 @@
+import type { ReactNode } from "react"
+import { cn } from "@/lib/utils"
+
+/** The guide's pieces, on top of the reference pages' (components/site/lore) and the docs' callout. */
+export { Callout } from "@/components/site/docs/parts"
+export { Beside, Facts, Figures, Milestones, Quote, Reading, SourceLine, Text, type Source } from "@/components/site/lore"
+export { Classes } from "@/components/site/terraria/guia/classes"
+
+/** What to do, in order: a numbered list, each step with its title and what it takes. */
+export function Steps({ items, className }: { items: { title: ReactNode; children?: ReactNode }[]; className?: string }) {
+  return (
+    <ol className={cn("max-w-[38rem] divide-y divide-line border-y border-line", className)}>
+      {items.map((item, index) => (
+        <li key={index} className="grid grid-cols-[2rem_minmax(0,1fr)] gap-x-3 py-4">
+          <span aria-hidden className="text-[15px] font-semibold tabular-nums text-klein">
+            {index + 1}
+          </span>
+          <div className="space-y-1">
+            <p className="text-[15px] font-medium text-ink">{item.title}</p>
+            {item.children && <div className="space-y-2 text-[15px] leading-[1.7] text-ink">{item.children}</div>}
+          </div>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/**
+ * A boss's sheet: its name in the game's Portuguese with the English under it, then its numbers (Classic's) and how
+ * it's met, as a ruled list.
+ */
+export function Boss({ name, en, rows, className }: { name: string; en: string; rows: { label: string; value: ReactNode }[]; className?: string }) {
+  return (
+    <div className={cn("cut max-w-[38rem] bg-klein/[0.06] p-5", className)}>
+      <p className="text-xl font-semibold tracking-[-0.02em] text-ink">{name}</p>
+      <p lang="en" className="text-[13px] text-muted">
+        {en}
+      </p>
+      <dl className="mt-4 divide-y divide-line border-y border-line">
+        {rows.map((row) => (
+          <div key={row.label} className="grid gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[9rem_minmax(0,1fr)]">
+            <dt className="eyebrow pt-0.5 text-muted">{row.label}</dt>
+            <dd className="text-[15px] leading-[1.6] text-ink">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
+}
+
+/** An item, NPC or place named in the game's Portuguese, with the English the wiki uses after it, quieter. */
+export function Name({ children, en }: { children: ReactNode; en: string }) {
+  return (
+    <>
+      <span className="font-medium">{children}</span>{" "}
+      <span lang="en" className="text-muted">
+        ({en})
+      </span>
+    </>
+  )
+}

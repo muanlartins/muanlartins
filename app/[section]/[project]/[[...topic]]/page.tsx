@@ -8,6 +8,11 @@ import { CelesteReferencesPage, REFERENCES_INTRO } from "@/components/site/celes
 import { CelesteTopicPage } from "@/components/site/celeste/topic-page"
 import { findStory, storyPages, type StoryPage } from "@/components/site/celeste/historia"
 import { StoryPageView } from "@/components/site/celeste/story-page"
+import { GuidePageView } from "@/components/site/terraria/guide-page"
+import { findGuide, GUIDE_PAGES } from "@/components/site/terraria/guia"
+import type { GuidePage } from "@/components/site/terraria/guia/guide"
+import { REFERENCES as TERRARIA_REFS, TERRARIA_REFERENCES_INTRO, TerrariaReferencesPage } from "@/components/site/terraria/references-page"
+import { TERRARIA_INTRO, TerrariaPage } from "@/components/site/terraria/terraria-page"
 import { ChangelogPage } from "@/components/site/channel/changelog-page"
 import { CommandsPage } from "@/components/site/channel/commands-page"
 import { GameHome } from "@/components/site/game/game-home"
@@ -30,6 +35,7 @@ import { FUNDAMENTALS, type Fundamental } from "@/content/celeste"
 import { channel } from "@/content/channel"
 import { games } from "@/content/projects"
 import { CELESTE, findFundamental } from "@/lib/celeste"
+import { TERRARIA } from "@/lib/terraria"
 import { REFERENCES } from "@/lib/celeste-fontes"
 import { type ChannelPage } from "@/lib/channel"
 import { DIVERSOS, diversos, lineOf, otherGame, playedOf, type OtherGame } from "@/lib/diversos"
@@ -91,9 +97,13 @@ export function generateStaticParams() {
     { section: content, project: DIVERSOS, topic: [CELESTE, REFERENCES] },
     ...FUNDAMENTALS.map((each) => ({ section: content, project: DIVERSOS, topic: [CELESTE, each.id] })),
     ...storyPages().map((page) => ({ section: content, project: DIVERSOS, topic: [CELESTE, page.slug] })),
+    { section: content, project: DIVERSOS, topic: [TERRARIA, TERRARIA_REFS] },
+    ...GUIDE_PAGES.map((page) => ({ section: content, project: DIVERSOS, topic: [TERRARIA, page.slug] })),
   ]
   const clash = storyPages().find((page) => page.slug === REFERENCES || FUNDAMENTALS.some((each) => each.id === page.slug))
   if (clash) throw new Error(`Celeste's story page "${clash.slug}" has the address of another Celeste page; give it another slug.`)
+  const twice = GUIDE_PAGES.find((page, index) => page.slug === TERRARIA_REFS || GUIDE_PAGES.findIndex((each) => each.slug === page.slug) !== index)
+  if (twice) throw new Error(`Terraria's guide page "${twice.slug}" has the address of another Terraria page; give it another slug.`)
   const section = sectionPath("channel").slice(1)
   const inChannel = [
     { section, project: "lives", topic: [] },
@@ -112,7 +122,7 @@ type Props = PageProps<"/[section]/[project]/[[...topic]]">
 
 type Found =
   | { channel: ChannelPage; live?: ReturnType<typeof lives>[number] }
-  | { diversos: true; other?: OtherGame; fundamental?: Fundamental; references?: true; story?: StoryPage }
+  | { diversos: true; other?: OtherGame; fundamental?: Fundamental; references?: true; story?: StoryPage; guide?: GuidePage }
   | { game: (typeof games)[number]; page?: GamePage; roadmap?: Roadmap; entry?: NonNullable<ReturnType<typeof findTopic>>; universo?: { agente?: Agente; referencias?: true } }
 
 async function find(params: Props["params"]): Promise<Found | undefined> {
@@ -129,6 +139,12 @@ async function find(params: Props["params"]): Promise<Found | undefined> {
     const other = otherGame(id)
     if (!other || rest.length === 0) return other && { diversos: true, other }
     if (other.id === CELESTE && rest.length === 1 && rest[0] === REFERENCES) return { diversos: true, other, references: true }
+    if (other.id === TERRARIA) {
+      if (rest.length !== 1) return undefined
+      if (rest[0] === TERRARIA_REFS) return { diversos: true, other, references: true }
+      const guide = findGuide(rest[0])
+      return guide && { diversos: true, other, guide }
+    }
     const story = other.id === CELESTE && rest.length === 1 ? findStory(rest[0]) : undefined
     if (story) return { diversos: true, other, story }
     const fundamental = other.id === CELESTE && rest.length === 1 ? findFundamental(rest[0]) : undefined
@@ -173,7 +189,14 @@ export async function generateMetadata({ params }: Props) {
     return sectionMetadata("channel", channel[found.channel], `/${found.channel}`)
   }
   if ("diversos" in found) {
-    const { other, fundamental, story } = found
+    const { other, fundamental, story, guide } = found
+    if (guide) {
+      const about = { title: `${guide.title} · ${TERRARIA_INTRO.title}`, description: guide.guide().lede }
+      return sectionMetadata("content", about, `/${DIVERSOS}/${TERRARIA}/${guide.slug}`)
+    }
+    if (found.references && other?.id === TERRARIA) {
+      return sectionMetadata("content", { ...TERRARIA_REFERENCES_INTRO, title: `${TERRARIA_REFERENCES_INTRO.title} · ${TERRARIA_INTRO.title}` }, `/${DIVERSOS}/${TERRARIA}/${TERRARIA_REFS}`)
+    }
     if (story) {
       const about = { title: `${story.title} · ${CELESTE_INTRO.title}`, description: story.story().lede }
       return sectionMetadata("content", about, `/${DIVERSOS}/${CELESTE}/${story.slug}`)
@@ -184,6 +207,7 @@ export async function generateMetadata({ params }: Props) {
       return sectionMetadata("content", about, `/${DIVERSOS}/${CELESTE}/${fundamental.id}`)
     }
     if (other?.id === CELESTE) return sectionMetadata("content", CELESTE_INTRO, `/${DIVERSOS}/${CELESTE}`)
+    if (other?.id === TERRARIA) return sectionMetadata("content", TERRARIA_INTRO, `/${DIVERSOS}/${TERRARIA}`)
     if (!other) return sectionMetadata("content", diversos.page, `/${DIVERSOS}`)
     const goal = other.goal ? ` Meta: ${other.goal.title}.` : ""
     return sectionMetadata("content", { title: `${other.name} · ${diversos.page.title}`, description: lineOf(other) ?? `Minhas lives de ${other.name}.${goal}` }, `/${DIVERSOS}/${other.id}`)
@@ -243,9 +267,12 @@ export default async function SectionSubpage({ params }: Props) {
   }
   if ("diversos" in found) {
     const all = lives()
+    if (found.guide) return <GuidePageView page={found.guide} />
+    if (found.references && found.other?.id === TERRARIA) return <TerrariaReferencesPage />
     if (found.references) return <CelesteReferencesPage />
     if (found.story) return <StoryPageView page={found.story} lives={all} />
     if (found.fundamental) return <CelesteTopicPage topic={found.fundamental} lives={all} />
+    if (found.other?.id === TERRARIA) return <TerrariaPage game={found.other} played={playedOf(found.other, all, lengthOf)} />
     if (found.other?.id === CELESTE) return <CelestePage game={found.other} played={playedOf(found.other, all, lengthOf)} lives={all} />
     if (found.other) return <DiversosGamePage game={found.other} played={playedOf(found.other, all, lengthOf)} />
     return <DiversosPage played={new Map(diversos.games.map((other) => [other.id, playedOf(other, all, lengthOf)]))} />

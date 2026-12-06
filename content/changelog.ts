@@ -169,7 +169,7 @@ export const UPCOMING: Upcoming[] = [
     status: "proximo",
     tag: "live",
     title: "A lore de Celeste nas lives",
-    text: "A história por trás de cada capítulo e pautas pra conversar, sem spoiler.",
+    text: "A história por trás de cada capítulo e pautas pra conversar.",
     credits: [{ by: "leila_m_30" }],
   },
   {
@@ -178,6 +178,27 @@ export const UPCOMING: Upcoming[] = [
     tag: "videos",
     title: "Vídeos da trajetória com Celeste",
     text: "Depois da platina, os vídeos preparados com toda a gameplay das lives.",
+  },
+  {
+    id: "terraria-trilha",
+    status: "agora",
+    tag: "site",
+    title: "Minha trajetória com Terraria",
+    text: "Do primeiro dia ao Senhor da Lua, com um guia aberto pra cada etapa e a run marcada pelo mundo.",
+  },
+  {
+    id: "terraria-servidor",
+    status: "proximo",
+    tag: "live",
+    title: "Servidor de Terraria da torcida",
+    text: "A run jogada junto com a torcida, num servidor com regras pra ninguém estragar o mundo nem pular etapa.",
+  },
+  {
+    id: "terraria-filtro",
+    status: "proximo",
+    tag: "live",
+    title: "Filtro de Terraria",
+    text: "Eu no visual do Terraria na câmera, como nos filtros do Celeste.",
   },
 ]
 
