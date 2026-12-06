@@ -20,7 +20,8 @@
 //                              word, confetti), "deles" (a slump), "defesa" (a quick cheer), "ola" (from the left, or
 //                              from someone's login in `de`)
 //   mover(login, tipo)         "pula", "danca", "comemora" (their own), "tchau" (a wave goodbye)
-//   falar(login, texto)        comes forward with the line in a balloon (three wait at most)
+//   falar(login, texto, emotes) comes forward with the line in a balloon (three wait at most); `emotes` is the
+//                              message's Twitch tag ("25:0-4/1902:6-10"), whose emotes show as their pictures
 //   dedicar(login, ms)         comes forward, arms up (a goal dedicated to them)
 //   natal(sim)                 Santa's hat on everyone, a garland and lights on the rail and lights along the top
 //                              (arquibancada-natal.js)
@@ -58,6 +59,59 @@ const SELO_MAX = 28
 const KLEIN = "#002fa7"
 const CLARO = "#85a7ff"
 const PAPEL = "#f4f5f7"
+// A Twitch emote in the balloon: its picture, square, in the line (the lines open up to fit it).
+const EMOTE = 28
+const LINHA = 22
+const LINHA_EMOTE = 30
+const LARGURA_BALAO = 300
+const figuras = new Map()
+function figura(id) {
+  let img = figuras.get(id)
+  if (!img) {
+    img = new Image()
+    img.crossOrigin = "anonymous"
+    img.src = `https://static-cdn.jtvnw.net/emoticons/v2/${encodeURIComponent(id)}/default/dark/2.0`
+    figuras.set(id, img)
+  }
+  return img
+}
+/**
+ * A chat line as the balloon's words: text, and `{ emote, nome }` where Twitch's tag puts an emote (its positions count
+ * code points: "25:0-4,12-16/1902:6-10"). Spaces fold into one; at most `max` characters, an emote counting as its name.
+ */
+export function palavrasDaFala(texto, emotes = "", max = 120) {
+  const chars = Array.from(String(texto))
+  const marcas = []
+  for (const grupo of emotes ? String(emotes).split("/") : []) {
+    const [id, faixas = ""] = grupo.split(":")
+    for (const faixa of faixas.split(",")) {
+      const [a, b] = faixa.split("-").map(Number)
+      if (id && Number.isInteger(a) && Number.isInteger(b) && a <= b && b < chars.length) marcas.push({ id, a, b })
+    }
+  }
+  marcas.sort((x, y) => x.a - y.a)
+  const palavras = []
+  let usados = 0
+  const textoAte = (de, ate) => {
+    for (const w of chars.slice(de, ate).join("").split(/\s+/)) {
+      if (!w || usados >= max) continue
+      const corte = Array.from(w).slice(0, max - usados).join("")
+      usados += Array.from(corte).length
+      palavras.push(corte)
+    }
+  }
+  let em = 0
+  for (const { id, a, b } of marcas) {
+    if (a < em) continue
+    textoAte(em, a)
+    const nome = chars.slice(a, b + 1).join("")
+    if (usados < max) palavras.push({ emote: id, nome })
+    usados += nome.length
+    em = b + 1
+  }
+  textoAte(em, chars.length)
+  return palavras
+}
 // How long each move lasts (their own celebration as the 2D's did).
 const DURA = { pula: 2100, danca: 3600, tchau: 3200 }
 const FESTA_MS = { pula: 2000, danca: 2400, gira: 2200, acena: 2400, palmas: 2400, bananeira: 2200 }
@@ -844,27 +898,44 @@ export function criarArquibancada(tela, opcoes = {}) {
     // Laid out once per message: at most two lines of 300 px, the rest cut with "…".
     if (!fc.linhas) {
       const caber = (t) => {
-        while (t.length > 1 && g.measureText(t).width > 300) t = `${t.slice(0, -2)}…`
+        while (t.length > 1 && g.measureText(t).width > LARGURA_BALAO) t = `${t.slice(0, -2)}…`
         return t
       }
       g.font = NOME
-      const linhas = [""]
-      for (const w of fc.fala.split(" ")) {
-        const s = linhas.at(-1) ? `${linhas.at(-1)} ${w}` : w
-        if (!linhas.at(-1) || g.measureText(s).width <= 300) linhas[linhas.length - 1] = s
-        else if (linhas.length < 2) linhas.push(w)
-        else {
-          linhas[1] += "…"
-          break
-        }
+      const espaco = g.measureText(" ").width
+      const larg = (w) => (typeof w === "string" ? g.measureText(w).width : EMOTE)
+      const largura = (l) => l.reduce((soma, w, i) => soma + larg(w) + (i ? espaco : 0), 0)
+      // A line that doesn't fit, or that the message goes on past, loses words (then letters) and ends with "…".
+      const cortar = (l) => {
+        const reticencias = g.measureText("…").width
+        while (l.length > 1 && largura(l) + reticencias > LARGURA_BALAO) l.pop()
+        const u = l.at(-1)
+        if (typeof u === "string") l[l.length - 1] = caber(`${u}…`)
+        else l.push("…")
+        return l
       }
-      fc.linhas = linhas.map(caber)
-      let w = Math.max(...fc.linhas.map((l) => g.measureText(l).width))
+      const palavras = Array.isArray(fc.fala) ? fc.fala : fc.fala.split(" ")
+      const linhas = [[]]
+      let i = 0
+      for (; i < palavras.length; i++) {
+        const w = palavras[i]
+        const l = linhas.at(-1)
+        if (!l.length || largura([...l, w]) <= LARGURA_BALAO) l.push(w)
+        else if (linhas.length < 2) linhas.push([w])
+        else break
+      }
+      if (i < palavras.length) cortar(linhas[1])
+      // A single word too long for a line loses letters.
+      for (const l of linhas) if (largura(l) > LARGURA_BALAO && typeof l[0] === "string") l[0] = caber(l[0])
+      fc.linhas = linhas
+      fc.passo = palavras.some((w) => typeof w !== "string") ? LINHA_EMOTE : LINHA
+      let w = Math.max(...linhas.map(largura))
       g.font = FORTE
       fc.nome = caber(fc.f.nome)
       w = Math.max(w, g.measureText(fc.nome).width)
       fc.w = Math.ceil(w) + 28
-      fc.h = 16 + 22 * (fc.linhas.length + 1)
+      fc.h = 38 + fc.passo * linhas.length
+      fc.espaco = espaco
     }
     const { x, y, r, topo } = fc.rosto
     // To the side with more room, so the face stays clear.
@@ -889,7 +960,22 @@ export function criarArquibancada(tela, opcoes = {}) {
     g.fillText(fc.nome, bx + 14, by + 19 + sobe)
     g.font = NOME
     g.fillStyle = NAVY
-    fc.linhas.forEach((l, i) => g.fillText(l, bx + 14, by + 41 + 22 * i + sobe))
+    fc.linhas.forEach((l, i) => {
+      const cy = by + 19 + fc.passo * (i + 1) + sobe
+      let px = bx + 14
+      l.forEach((w, j) => {
+        // The "…" closing a line after an emote sits right by it.
+        if (j && w !== "…") px += fc.espaco
+        if (typeof w === "string") {
+          g.fillText(w, px, cy)
+          px += g.measureText(w).width
+        } else {
+          const img = figura(w.emote)
+          if (img.complete && img.naturalWidth) g.drawImage(img, px, cy - EMOTE / 2, EMOTE, EMOTE)
+          px += EMOTE
+        }
+      })
+    })
     g.globalAlpha = 1
   }
 
@@ -1068,10 +1154,12 @@ export function criarArquibancada(tela, opcoes = {}) {
       const ms = tipo === "comemora" ? FESTA_MS[f.base.fes] ?? 2400 : DURA[tipo] ?? 2400
       f.mov = { tipo, em: agora, ate: agora + ms }
     },
-    falar(login, texto) {
-      const t = Array.from(String(texto).replace(/\s+/g, " ").trim())
-      if (!t.length) return
-      aRail(todas.get(login), t.slice(0, 120).join(""), "fala", FALA_MS)
+    falar(login, texto, emotes = "") {
+      const palavras = palavrasDaFala(texto, emotes)
+      if (!palavras.length) return
+      // Their pictures start coming now, so they're there when the balloon opens.
+      for (const w of palavras) if (typeof w !== "string") figura(w.emote)
+      aRail(todas.get(login), palavras, "fala", FALA_MS)
     },
     dedicar(login, ms = 5600) {
       aRail(todas.get(login), "", "dedica", ms)
