@@ -33,7 +33,8 @@ const PEOPLE: [string, string?][] = [
   ["enzo", "Dragão"],
   ["cida"],
 ]
-/** The stand's commands (comandos.js) as the reader's fan's moments; !ola goes along everyone from them. */
+/** The stand's commands (comandos.js) as the reader's fan's moments; !ola goes along everyone from them, and !tchau
+ * (the "Tchau" scene's, tchau.html) shows only its balloon here. */
 const MOVES: Record<string, Momento> = { pula: "pula", danca: "danca", comemora: "festa", grito: "grito" }
 
 /**
@@ -56,7 +57,7 @@ export function StandDemo({ commands, you, hint, shout, also, term }: { commands
       momento: tipo && played ? { tipo, vez: played.n } : null,
     },
     acima:
-      played?.move === "grito" ? (
+      played?.move === "grito" || played?.move === "tchau" ? (
         // The live's chat balloon: paper, a navy edge, cut at 45°.
         <motion.span
           key={played.n}
@@ -65,7 +66,7 @@ export function StandDemo({ commands, you, hint, shout, also, term }: { commands
           transition={{ duration: 2.6, times: [0, 0.1, 0.85, 1] }}
           className="cut-sm cut-edge relative block border-2 border-navy bg-paper px-3 py-1.5 text-[18px] font-medium whitespace-nowrap text-navy"
         >
-          {shout}
+          {played.move === "tchau" ? "tchau!" : shout}
         </motion.span>
       ) : undefined,
   }

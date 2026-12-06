@@ -20,6 +20,9 @@
       Only Luan's own plays (2026-12-04, Luan): his goals and saves, the teammates' only on a day he has none; the
       viewers' matches he narrated stay in Campeonato's post-game. ?todos plays every one, as until then.
 
+      After one round (or a few seconds of nothing to show) the page switches OBS to "Tchau" (tchau.html, the goodbye
+      with the countdown that ends the stream), only while this is still the scene on air; ?tchau=0 never does.
+
       ?lances= the server (default http://127.0.0.1:8126), ?dia= another day's plays (a test), ?volume= the game's
       sound (0 to 1, default 0.8).
     -->
@@ -334,8 +337,21 @@
         v.onended = seguir
       }
 
+      // After one round, the goodbye (tchau.html): this page has OBS switch to "Tchau" (page permission 4, which obs.py
+      // gives it), only while "Pós-créditos" is still the scene on air. ?tchau=0 leaves it to Luan.
+      const TCHAU = params.get("tchau") !== "0"
+      async function irPraTchau() {
+        const obs = window.obsstudio
+        if (!TCHAU || !obs?.setCurrentScene || !obs.getCurrentScene) return false
+        const cena = await new Promise((r) => obs.getCurrentScene((s) => r(s?.name)))
+        if (cena !== "Pós-créditos") return false
+        obs.setCurrentScene("Tchau")
+        return true
+      }
+
       async function seguir() {
         i += 1
+        if (i >= lances.length && (await irPraTchau())) return
         if (i >= lances.length) {
           // The end of a round: the list again, with whatever was saved meanwhile.
           lances = (await buscar()) ?? lances
@@ -359,8 +375,9 @@
             }
             requestAnimationFrame(quadro)
           })
-          // Someone may still be saving one: look again now and then.
-          setTimeout(() => location.reload(), 30000)
+          // Nothing to show: on to the goodbye in a few seconds; without OBS, someone may still be saving one, so
+          // look again now and then.
+          setTimeout(async () => (await irPraTchau()) || setTimeout(() => location.reload(), 22000), 8000)
           return
         }
         $("rotulo").hidden = false
