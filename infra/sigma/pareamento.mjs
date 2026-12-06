@@ -22,6 +22,12 @@
 // colours, a player swapped for someone else or for one of another team (`substituir`), and the same teams again once
 // it's over (`revanche`).
 //
+// Who is who in the game (Luan, 2026-12-05, in an MD3: "o DirectLion5518 é o paulinhogc8, e eu não consegui adaptar
+// o nome dele"): each game's in-game names are matched to the drawn logins by lados-do-jogo.js, loosely, and by
+// aliados.json, which only a release changes. `nicks` ({ in-game name: login }) is the dock's own map, kept across
+// days like `ranks` and set from the dock mid-live (the "nick" action): the dock and the Campeonato scene read it with
+// the state (`publico`) and trust it over any loose match.
+//
 // Everything lives in one item of the Σ table, ITEM, written only if nobody wrote it since it was read (`versao`), so two
 // !jogar at once both land (`mudar` reads again and retries). The functions below are pure but `mudar` and the routes,
 // which take the table as { ler, gravar, somar } (index.mjs gives them DynamoDB; the tests a Map).
@@ -54,6 +60,10 @@ export const revelacao = (n) => 9000 + n * (n <= 6 ? 5600 : n <= 12 ? 4500 : 330
 const FOLGA = 1
 const TENTATIVAS = 40
 const NOME_MAX = 24
+// An in-game name, as Rocket League allows it (and as disputas.mjs keeps it); the map's ceiling, so the public state
+// every overlay polls stays small (the oldest go first).
+const NICK_MAX = 32
+export const NICKS_MAX = 300
 // Colours that read on the live's navy and tell teams apart; the first two are the game's own sides.
 export const CORES = [
   { id: "azul", nome: "azul", hex: "#3d7bff" },
@@ -525,13 +535,13 @@ export function limparNome(texto) {
 export const corDe = (texto) => CORES.find((c) => semAcento(texto) === c.id) ?? null
 
 /** An empty state for `dia`. */
-const vazio = (dia) => ({ versao: 0, dia, inscritos: [], sorteio: null, anteriores: [], ranks: {} })
+const vazio = (dia) => ({ versao: 0, dia, inscritos: [], sorteio: null, anteriores: [], ranks: {}, nicks: {} })
 
-/** The state as of `agora`: a new day (Brasília's) starts with an empty list; the ranks stay. */
+/** The state as of `agora`: a new day (Brasília's) starts with an empty list; the ranks and the nicks stay. */
 export function hoje(estado, agora = new Date()) {
   const dia = diaDe(agora)
   if (!estado) return vazio(dia)
-  const e = estado.ranks ? estado : { ...estado, ranks: {} }
+  const e = estado.ranks && estado.nicks ? estado : { ...estado, ranks: estado.ranks ?? {}, nicks: estado.nicks ?? {} }
   if (e.dia === dia) return e
   return { ...e, dia, inscritos: [] }
 }
@@ -542,6 +552,28 @@ export function definirRank(estado, login, id, de, agora = new Date()) {
   if (id === null) delete ranks[login]
   else ranks[login] = { rank: id, de, em: agora.toISOString() }
   return { estado: { ...estado, ranks } }
+}
+
+/** An in-game name as the game wrote it: no control characters, trimmed, at most NICK_MAX characters ("" if none). */
+export const limparNick = (texto) => String(texto ?? "").replace(/[\p{C}]/gu, "").trim().slice(0, NICK_MAX).trim()
+
+/**
+ * Ties an in-game name to a login (Luan, 2026-12-05: a viewer's nick nobody could tie mid-live), or unties it
+ * (`login` null or ""). The name is kept exact, as the game writes it; a name set again moves to the newest, and past
+ * NICKS_MAX the oldest goes (an all-digits name sorts first in an object, so it would go before: harmless). Returns
+ * { estado } or { erro }.
+ */
+export function definirNick(estado, nick, login) {
+  const n = limparNick(nick)
+  if (!n) return { erro: "Diz o nick do jogo." }
+  const l = login === null || login === undefined ? "" : String(login).trim().replace(/^@/, "").toLowerCase()
+  if (l && !LOGIN.test(l)) return { erro: "Esse login não vale." }
+  const nicks = { ...estado.nicks }
+  delete nicks[n]
+  if (l) nicks[n] = l
+  const nomes = Object.keys(nicks)
+  for (const velho of nomes.slice(0, Math.max(0, nomes.length - NICKS_MAX))) delete nicks[velho]
+  return { estado: { ...estado, nicks } }
 }
 
 /** Someone onto the list: { estado, codigo: "entrou" | "ja" | "cheia" }. */
@@ -615,7 +647,7 @@ export async function mudar(tabela, fn, agora = new Date()) {
   throw new Error("pareamento: muitas escritas ao mesmo tempo")
 }
 
-/** What the scene, the dock and anyone may see: the list (its names), the formats it allows and the draw. */
+/** What the scene, the dock and anyone may see: the list (its names), the formats it allows, the draw and the nicks. */
 export function publico(estado, agora = new Date()) {
   const e = hoje(estado, agora)
   // The ranks of whoever is on the list or in the draw, and of Luan, who may play.
@@ -629,6 +661,8 @@ export function publico(estado, agora = new Date()) {
     minimo: MINIMO,
     escolhas: escolhas(e.inscritos.length),
     sorteio: e.sorteio,
+    // Every in-game name tied to a login, for lados-do-jogo.js's definirNicks.
+    nicks: e.nicks,
     cores: CORES,
     sigmaVitoria: SIGMA_VITORIA,
   }
@@ -694,7 +728,7 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
 /**
  * The dock's actions (POST /pareamento with the stream's key): { acao, ... }. Returns [status, body]; on success the
  * body is the public state. Winning a match gives its viewers SIGMA_VITORIA Σ (`tabela.somar`), taking it back takes
- * them back.
+ * them back. `{ acao: "nick", nick, login }` ties an in-game name to a login (`definirNick`; login null unties it).
  */
 export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), semente = () => randomInt(2 ** 32)) {
   const acao = corpo?.acao
@@ -793,6 +827,9 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (id !== null && !rankDe(id)) return { erro: "Esse rank não existe." }
         return definirRank(e, login, id, "painel", agora)
       }
+      // Not news for the Discord server (not in AVISAM): only who's who in the game.
+      case "nick":
+        return definirNick(e, corpo.nick, corpo.login)
       // Nothing changes: the dock asks for the draw to go to the Discord server once its roulette is over (index.mjs).
       case "discord":
         return { estado: e }

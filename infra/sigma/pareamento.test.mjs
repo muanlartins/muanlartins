@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { acaoDoDock, chave, comandoDoChat, CORES, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNome, MAX_INSCRITOS, mudar, paraODiscord, publico, revelacao, SIGMA_VITORIA, daVez, definirSerie, editarJogo, jogarAgora, registrarJogo, sortear, substituir, valores, vencer } from "./pareamento.mjs"
+import { acaoDoDock, chave, comandoDoChat, CORES, definirNick, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNick, limparNome, MAX_INSCRITOS, mudar, NICKS_MAX, paraODiscord, publico, revelacao, SIGMA_VITORIA, daVez, definirSerie, editarJogo, jogarAgora, registrarJogo, sortear, substituir, valores, vencer } from "./pareamento.mjs"
 import { lerRank, valorDe } from "./rank-rl.mjs"
 import { conta, idDe, publicas, registro } from "./disputas.mjs"
 
@@ -587,4 +587,63 @@ test("every draw is kept for good: its games with each player's numbers and the 
   assert.equal(t.disputas.size, 3)
   assert.deepEqual(publicas([...t.disputas.values()]).map((x) => x.id), [idDe(d.sorteio)])
   assert.equal(conta(t.disputas.get(idDe(r.sorteio))), false)
+})
+
+test("nicks: an in-game name tied to a login from the dock, kept across days, public, not news for Discord", async () => {
+  const t = tabela()
+  const [st, e] = await dock(t, { acao: "nick", nick: "  DirectLion5518 ", login: "@PaulinhoGC8" })
+  assert.equal(st, 200)
+  assert.deepEqual(e.nicks, { DirectLion5518: "paulinhogc8" })
+  assert.equal(paraODiscord("nick", t.item, AGORA), null)
+  // The name stays as the game writes it, without control characters, at most 32.
+  assert.equal(limparNick("Panzer IV.\u0000\n"), "Panzer IV.")
+  assert.equal(limparNick("胖的 傾斜"), "胖的 傾斜")
+  assert.equal(limparNick("x".repeat(40)).length, 32)
+  assert.equal((await dock(t, { acao: "nick", nick: " ", login: "p1" }))[1].erro, "Diz o nick do jogo.")
+  assert.equal((await dock(t, { acao: "nick", nick: "Fulano", login: "não vale" }))[1].erro, "Esse login não vale.")
+  await dock(t, { acao: "nick", nick: "Panzer IV.", login: "duoiinggoo" })
+  // A new day keeps them, as the ranks.
+  const amanha = new Date(+AGORA + 86_400_000)
+  assert.deepEqual(publico(t.item, amanha).nicks, { DirectLion5518: "paulinhogc8", "Panzer IV.": "duoiinggoo" })
+  // Set again, it moves; null or "" unties it.
+  await dock(t, { acao: "nick", nick: "DirectLion5518", login: "paulinhogc8" })
+  assert.deepEqual(Object.keys(t.item.nicks), ["Panzer IV.", "DirectLion5518"])
+  await dock(t, { acao: "nick", nick: "Panzer IV.", login: null })
+  await dock(t, { acao: "nick", nick: "Ninguém", login: "" })
+  assert.deepEqual(t.item.nicks, { DirectLion5518: "paulinhogc8" })
+  // An item from before nicks has none.
+  assert.deepEqual(publico({ ...t.item, nicks: undefined }, AGORA).nicks, {})
+  // The map has a ceiling: the oldest go.
+  let estado = { nicks: {} }
+  for (let i = 0; i < NICKS_MAX + 5; i++) estado = definirNick(estado, `Nick_${i}`, `p${i}`).estado
+  assert.equal(Object.keys(estado.nicks).length, NICKS_MAX)
+  assert.equal(estado.nicks.Nick_4, undefined)
+  assert.equal(estado.nicks[`Nick_${NICKS_MAX + 4}`], `p${NICKS_MAX + 4}`)
+})
+
+test("a substitution mid-series: the games noted keep who played them, the next ones count whoever came in, Luan too", async () => {
+  const t = tabela()
+  for (const p of pessoas(4)) await chat(t, "jogar", p.login)
+  const [, d] = await dock(t, { acao: "sortear", formato: { tam: 2, times: 2, luan: false, melhorDe: 3 } })
+  const [a, b] = d.sorteio.times.map((x) => x.logins)
+  const numeros = { gols: 1, assistencias: 0, defesas: 0, chutes: 1, pontos: 100 }
+  const jogo1 = [...a.map((l) => ({ login: l, nome: l.toUpperCase(), lado: "a", ...numeros })), ...b.map((l) => ({ login: l, nome: l.toUpperCase(), lado: "b", ...numeros }))]
+  await dock(t, { acao: "jogo", partida: "0-0", a: 2, b: 1, origem: "g1", jogadores: jogo1 })
+  // a[1] dropped: Luan plays in their place from game 2 on.
+  const [st, e] = await dock(t, { acao: "substituir", sai: a[1], entra: DONO })
+  assert.equal(st, 200)
+  assert.deepEqual(e.sorteio.times[0].logins, [a[0], DONO])
+  assert.equal(e.sorteio.formato.luan, true)
+  const p = e.sorteio.partidas[0]
+  assert.equal(p.jogos.length, 1)
+  assert.deepEqual(p.jogos[0].jogadores.map((j) => j.login), [...a, ...b])
+  assert.equal(e.sorteio.agora, "0-0")
+  const jogo2 = jogo1.map((j) => (j.login === a[1] ? { ...j, login: DONO, nome: "Luan" } : j))
+  const [, f] = await dock(t, { acao: "jogo", partida: "0-0", a: 3, b: 0, origem: "g2", jogadores: jogo2 })
+  const [, j2] = f.sorteio.partidas[0].jogos
+  assert.deepEqual(j2.jogadores.map((j) => j.login), [a[0], DONO, ...b])
+  assert.equal(f.sorteio.campeao, 0)
+  // Σ to the viewers of the winning team as it is now, never Luan.
+  assert.equal(t.sigma.get(a[0]), SIGMA_VITORIA)
+  assert.equal(t.sigma.get(DONO), undefined)
 })
