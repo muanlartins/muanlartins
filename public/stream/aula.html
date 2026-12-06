@@ -31,8 +31,8 @@
       over them, Respondida or Tirar puts the hand down. One question per person (a new one replaces it); Luan's own
       lines are ignored. Questions from before the page opened aren't taken from the chat's history.
       ?topico= the line under "Aula de hoje" (the default below is a draft for Luan); ?canal= the chat's channel; ?api=
-      the profile API; ?demo fills the class, raises two hands and draws a sample on the board if it's empty (not
-      saved); ?mudo silences it. It draws and plays only while the source is on the air.
+      the profile API; ?demo fills the class and raises two hands; ?amostra draws a sample on the board if it's
+      empty (not saved); ?mudo silences it. It draws and plays only while the source is on the air.
     -->
     <script type="importmap">
       {
@@ -1242,8 +1242,9 @@
         gente.forEach(([user, text], k) => setTimeout(() => falou({ user, name: user, text, quando: Date.now() }), 300 + k * 250))
         setTimeout(() => falou({ user: "exp0nja", name: "exp0nja", text: "!pergunta o kickoff de fake vale a pena no 2v2?", quando: Date.now() }), 3200)
         setTimeout(() => falou({ user: "giovana.gc", name: "giovana.gc", text: "!pergunta como faz o flip reset?", quando: Date.now() }), 3600)
-        // A sample on the board, only while the stored one is empty (and never saved).
-        if (!desenho.tracos.length) {
+        // A sample on the board with ?amostra, only while the stored one is empty (and never saved). The demo alone
+        // starts clean, as the live does (Luan, 2026-12-06: "ele pode começar limpo?").
+        if (params.has("amostra") && !desenho.tracos.length) {
           const amostra = []
           let n = 0
           const id = () => `demo${n++}`

@@ -122,8 +122,6 @@ function graoDaLousa() {
 export function desenharArdosia(c) {
   const g = c.getContext("2d")
   const { width: w, height: h } = c
-  const k = w / LARG
-  const r = sorteio(13)
   g.fillStyle = "#1e3b30"
   g.fillRect(0, 0, w, h)
   const v = g.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.62)
@@ -131,26 +129,8 @@ export function desenharArdosia(c) {
   v.addColorStop(1, "rgba(8,22,16,0.55)")
   g.fillStyle = v
   g.fillRect(0, 0, w, h)
-  // Old wipes: soft pale arcs, as a sponge leaves them.
-  g.lineCap = "round"
-  for (let i = 0; i < 26; i++) {
-    const x = r() * w, y = r() * h, rad = (120 + r() * 380) * k
-    g.strokeStyle = `rgba(220,235,225,${0.012 + r() * 0.022})`
-    g.lineWidth = (60 + r() * 120) * k
-    g.beginPath()
-    g.arc(x, y, rad, r() * 6, r() * 6 + 1.2 + r() * 1.5)
-    g.stroke()
-  }
-  for (let i = 0; i < 18; i++) {
-    const x = r() * w, y = r() * h, a = r() * Math.PI
-    const len = (60 + r() * 260) * k
-    g.strokeStyle = `rgba(200,225,210,${0.03 + r() * 0.04})`
-    g.lineWidth = Math.max(1, 1.5 * k)
-    g.beginPath()
-    g.moveTo(x, y)
-    g.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len)
-    g.stroke()
-  }
+  // Clean: no old wipes or scratches painted in (Luan, 2026-12-06, of the pale arcs: "essa coisa esquisita"). The
+  // smudges on it are only the ones his own Apagador leaves.
 }
 
 /** The path through a stroke's points: straight to the first midpoint, then curves through the midpoints. */
