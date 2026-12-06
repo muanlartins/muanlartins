@@ -25,7 +25,8 @@ fim!"). It isn't over until the end's list is done, or each item left says why a
 - **End:**
   1. **YouTube:** every file Luan uploaded set and scheduled with `youtube.py` (the videos, the reels, the VOD after
      the last of them, 3), checked through the API (each `publishAt`).
-  2. **Instagram:** the reels' tabs ready in one run, times set (the `estudio` skill, "Publishing shorts").
+  2. **Instagram and the Facebook Page:** the reels scheduled with `instagram.py agendar` (the `estudio` skill,
+     "Publishing shorts"), before the reels leave the disk.
   3. **Release** (5), with the VOD's id in the live's page. A VOD held back by `youtube.publish_at` keeps the
      live's page off the site until a build after that moment (no build runs by itself): say so in the report, and
      link the reels and videos to `/canal/lives`, not to that page.

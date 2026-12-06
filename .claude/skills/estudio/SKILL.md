@@ -611,22 +611,20 @@ shears frames when the crop width is odd.
   him gets `"synthetic": true` (YouTube's altered-content label; 11-24's, Luan's call). Titles: 100 characters at most.
   Link `/canal/lives`, not the live's own page: a live whose VOD is scheduled stays off the site until a build after
   its `publish_at` (`lib/lives-files.ts`), so the page is a 404 while the reels go out (11-24's, fixed after the fact).
-- **Instagram:** scheduled in Meta Business Suite in Luan's own browser (Brave, signed in). Since 11-12 that needs
-  no handoff: from WSL, run the Windows Claude Code headless with only the Claude in Chrome tools,
-  `cd /mnt/c/Users/muanl && ./.local/bin/claude.exe -p --chrome --permission-mode bypassPermissions --tools ""
-  --output-format text "<task>"` (from a Windows folder; the permission mode lets it answer the extension's site
-  prompts as his interactive sessions do, and `--tools ""` leaves it nothing but the browser). Tell it to close the
-  tabs it opens and to **stop before the final button** (Agendar, Compartilhar, Publicar) and report; the click is
-  Luan's OK. Caption with "link na bio" instead of URLs, same times as YouTube. Several reels at once (11-26,
-  Luan: no back and forth per reel): one run opens a Reel composer tab per reel with its caption pasted (the field is
-  there before any video) and leaves the tabs open; Luan attaches each video and cover and schedules. The date and
-  time can't be set ahead: the composer's Share step, where scheduling is, opens only once a video is attached (11-28),
-  so the run's report gives each tab's date and time for him (or a run waits in the tab while he attaches, then sets it). Do it all in that one run: a later run can't reach the tabs (each run sees only its own
-  tab group; on 11-26 a second run to set the times found none, and Luan set them by hand). Again on 12-04: Luan attached the 12-01 reels and asked for the times, and the second run saw no tabs. So by default the run **waits in the tabs** (tell it to poll each tab until a video is attached, up to ~30 min, then set the date and time and stop before Agendar), and Luan is told to attach while it waits.
-  The composer ticks the Facebook Page too: tell him, it's his call. A run that lands on the Meta login page stops:
-  he signs in, then run it again. The same route reads YouTube Studio
-  (checked 11-12: the scheduled short, signed in). The old handoff files (`Downloads\handoff-instagram-<…>.md`,
-  `Videos\Shorts\prontos\para-postar.md`) hold the steps if a session in Windows does it instead.
+- **Instagram and the Facebook Page** (since 2026-12-06, Luan: "eu cansei" of attaching by hand): no browser.
+  `scripts/.venv/bin/python scripts/instagram.py agendar content/videos/<date>-<slug>.json … --dry-run`, then without:
+  the same records as YouTube's, the same `publish_at`, the caption from the title and the description's first
+  paragraph with "link na bio" (its docstring). The Page's reel is scheduled natively (it shows in Business Suite's
+  planner); Instagram's API can't schedule, so the reel and its cover go to the stack `muanlartins-instagram`'s bucket
+  (`infra/instagram.yml`) and an EventBridge Scheduler one-off runs its function at the time (`infra/instagram/`),
+  which publishes and keeps `feitos/<slug>.json`; `"synthetic": true` puts Instagram's AI label on. `listar` shows
+  both sides, `cancelar <slug>` undoes one, `ensaiar <record>` has Meta take a reel without posting it. The file is
+  found by its slug in `Videos\Lives\<date>\Shorts\`, so the reels must still be on disk (don't `--clean` them
+  before). Needs the AWS login (`aws login --profile muanlartins --remote`: the link without `--remote` gave 400 from
+  WSL) and the Meta system user's token (`%USERPROFILE%\.config\muanlartins\meta-token.txt`, app "muanlartins
+  publicador" in the portfolio Luan Martins, never expires; `instagram.py configurar` and `implantar` after a new
+  one). The old route (the headless Windows Claude in Brave) failed on 12-05: each run sees only its own tab group,
+  and the extension uploads at most ~10 MB.
 - If something here is missing, the long-running Claude session named `muanlartins` (see `ListAgents`) has the
   history of these routines: ask it with `SendMessage`, then write the answer here.
 
