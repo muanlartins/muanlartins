@@ -217,6 +217,9 @@
       render.setSize(W, H, false)
       render.shadowMap.enabled = true
       render.shadowMap.type = THREE.PCFSoftShadowMap
+      // The room's textures are drawn once, so a lost context (the GPU process restarting) would leave it black: start
+      // over instead. The board and the questions are in the storage, and the bell keeps its ten minutes.
+      render.domElement.addEventListener("webglcontextlost", () => setTimeout(() => location.reload(), 1500))
       const cena = new THREE.Scene()
       cena.background = new THREE.Color("#0b1a45")
       cena.fog = new THREE.Fog("#0b1a45", 90, 170)

@@ -347,7 +347,8 @@
       tela.addEventListener("pointermove", (ev) => {
         mostrarPincel(ev)
         if (!atual) return
-        const eventos = ev.getCoalescedEvents?.() ?? [ev]
+        const juntos = ev.getCoalescedEvents?.()
+        const eventos = juntos?.length ? juntos : [ev]
         for (const e of eventos) {
           const [x, y] = noQuadro(e)
           if (ev.shiftKey) {

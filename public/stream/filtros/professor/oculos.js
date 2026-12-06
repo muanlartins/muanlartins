@@ -9,14 +9,14 @@
 
 export const PADRAO = {
   x: 2.75, // each lens's centre, to each side
-  y: 0.8, // the lenses' flat top, just below his own glasses
+  y: 0.5, // the lenses' flat top, low on the nose under his own glasses
   z: 6.2, // the lenses' plane, out on his nose
   largo: 1.95, // a lens's half width
   fundo: 1.2, // how far its curve goes down
-  fio: 0.075, // the wire's radius
+  fio: 0.09, // the wire's radius
   inclina: 14, // tilted back at the bottom (°)
-  orelhaX: 7.9, // where the temples pass over his ears
-  orelhaY: 2.5,
+  orelhaX: 7.9, // his ears (the temples end inside the invisible head, short of them)
+  orelhaY: 0, // the temples' rise from the hinges to the ears (the camera looks down a little: back reads as up)
   orelhaZ: -2.8,
   cabeca: [7.3, 10, 8.6], // the invisible head's half-axes
   cabecaC: [0, 0.6, -4.6],
@@ -108,25 +108,18 @@ export function criarOculos(THREE, env, ajuste = {}) {
   const ix = P.x - P.largo
   frente.add(new THREE.Mesh(tubo([V(-ix, 0.05, 0), V(-ix * 0.45, 0.45, 0.12), V(0, 0.6, 0.2), V(ix * 0.45, 0.45, 0.12), V(ix, 0.05, 0)], P.fio, 32), ouro))
 
-  // The temples: from the hinges back and up past his temples to his ears (over his own glasses' arms), then down
-  // behind them.
+  // The temples: from the hinges back along his head to his ears, ending there inside the invisible head. His
+  // headphones cover his ears, and from the front the hook behind them only drew a squiggle beside his face.
   frente.updateMatrix()
   for (const s of [1, -1]) {
     const h = V(s * (P.x + P.largo + 0.22), 0.02, -0.3).applyMatrix4(frente.matrix)
     const pts = [
       h,
-      V(s * (P.x + P.largo + 0.55), h.y + 0.15, h.z - 2.4),
-      V(s * (P.orelhaX - 0.4), P.orelhaY - 0.5, P.orelhaZ + 3.2),
-      V(s * P.orelhaX, P.orelhaY, P.orelhaZ),
-      V(s * (P.orelhaX - 0.1), P.orelhaY - 0.6, P.orelhaZ - 1.6),
-      V(s * (P.orelhaX - 0.35), P.orelhaY - 2.2, P.orelhaZ - 2.4),
-      V(s * (P.orelhaX - 0.6), P.orelhaY - 3.4, P.orelhaZ - 2.2),
+      V(s * (P.x + P.largo + 0.45), h.y - 0.1, h.z - 2),
+      V(s * (P.orelhaX - 1.2), h.y - 0.3 + P.orelhaY, P.orelhaZ),
+      V(s * (P.orelhaX - 2), h.y - 0.4 + P.orelhaY, P.orelhaZ - 2),
     ]
-    oculos.add(new THREE.Mesh(tubo(pts, P.fio * 0.85, 90), ouro))
-    const ponta = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 1.2, 6, 12), silicone)
-    ponta.position.copy(pts[5]).lerp(pts[6], 0.5)
-    ponta.quaternion.setFromUnitVectors(V(0, 1, 0), pts[6].clone().sub(pts[5]).normalize())
-    oculos.add(ponta)
+    oculos.add(new THREE.Mesh(tubo(pts, P.fio * 0.85, 60), ouro))
   }
   oculos.traverse((o) => {
     if (o.isMesh && o.renderOrder === 0) o.renderOrder = 1
