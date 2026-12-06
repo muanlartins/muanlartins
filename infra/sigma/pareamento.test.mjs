@@ -208,6 +208,26 @@ test("the dock's draw balances by the ranks it knows, unless told not to", async
   assert.equal(sem.sorteio.equilibrado, false)
 })
 
+test("a rank said after the draw shows on its teams, which stay as drawn", async () => {
+  const t = tabela()
+  for (const p of pessoas(4)) await chat(t, "jogar", p.login)
+  await chat(t, "rank", "zeca", { texto: "gc 1" })
+  const [, e] = await dock(t, { acao: "sortear", formato: { tam: 2 } })
+  const { login } = pessoas(4)[0]
+  assert.equal(e.sorteio.ranks[login], undefined)
+  await chat(t, "rank", login, { texto: "ouro 2" })
+  assert.equal(t.item.sorteio.ranks[login], "gold-2")
+  assert.equal(publico(t.item, AGORA).sorteio.ranks[login], "gold-2")
+  assert.deepEqual(t.item.sorteio.times, e.sorteio.times)
+  await dock(t, { acao: "rank", login, rank: "diamond-1" })
+  assert.equal(t.item.sorteio.ranks[login], "diamond-1")
+  await dock(t, { acao: "rank", login, rank: null })
+  assert.equal(login in t.item.sorteio.ranks, false)
+  // Someone outside the draw: only their kept rank.
+  assert.equal(t.item.sorteio.ranks.zeca, undefined)
+  assert.equal(t.item.ranks.zeca.rank, "grand-champion-1")
+})
+
 test("winners go up the bracket, the final's is the champion, and a wrong click can be taken back", () => {
   let s = sortear(pessoas(8), formatos(8)[1], 3, DONO, AGORA) // 1v1, eight
   assert.equal(vencer(s, "1-0", "a").erro, "Essa partida ainda não tem os dois times.")
