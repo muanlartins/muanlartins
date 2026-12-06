@@ -1,0 +1,554 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tchau · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <link rel="stylesheet" href="torcedor.css" />
+    <!--
+      OBS: Browser source, 1920×1080, above the camera, in the "Tchau" scene; it starts over each time the scene goes on
+      air (page permission 5, which obs.py gives it). The very end of the live, after the post-credits (Luan,
+      2026-12-05: "uma cena pós pós créditos pra encerrar a live de vez… com um grande foco na arquibancada… pra dar
+      tchau de vez… um countdown pra fechar de vez"): the camera in the middle at the top (896×504 at 512, 40), and
+      under it the stand of everyone who watched today, much bigger than the live's, in up to four rows (the Σ API's GET
+      /live, only people: infra/sigma/reais.mjs; the channel and who watched longest at the front).
+
+      - A countdown of a minute on the left ("A live fecha em"), from the moment the scene goes on air; the last ten
+        seconds big in the middle, the stand jumping on each.
+      - The chat's !tchau: their fan waves goodbye and comes forward with "tchau!" (or what they wrote after it), and
+        the tchaus are counted. Whoever says it and isn't on the stand yet takes a seat. The stand's other commands
+        work as in the live (comandos.js).
+      - On the right, who watched from the start to the end (their minutes in today's live within 10 of its length),
+        else who stayed longest.
+      - At zero the stand's lights go out row by row, from the back, then the Christmas lights, the screen and the
+        camera fade to dark and "Até a próxima" comes with the agenda's next live. Eight seconds later the page has
+        OBS stop the stream and the recording, only if "Tchau" is still the scene on air: switching scenes before then
+        keeps the live going. ?parar=0 never stops anything.
+
+      poscreditos.html switches here after one round of the day's plays, and creditos.html when the day has none.
+      ?segundos= the countdown (default 60); ?api=, ?sigma=, ?perfil= stand-ins for the APIs; ?canal= as in the
+      overlays; ?demo fills the stand with sample people and sends !tchau now and then (nothing is stopped). Copy is
+      a draft for Luan.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js"
+        }
+      }
+    </script>
+    <style>
+      .ground {
+        /* Everything but the camera's hole. */
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M512 40H1408V544H512Z");
+      }
+      .hole {
+        position: absolute;
+        left: 512px;
+        top: 40px;
+        width: 896px;
+        height: 504px;
+      }
+
+      /* --- The countdown, on the left ------------------------------------------------------------------- */
+      .contagem {
+        position: absolute;
+        left: 64px;
+        top: 64px;
+        width: 400px;
+      }
+      .contagem .relogio {
+        margin: 6px 0 0;
+        font-size: 150px;
+        font-weight: 700;
+        letter-spacing: -0.05em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .contagem .dica {
+        margin: 22px 0 0;
+        font-size: 26px;
+        font-weight: 500;
+        line-height: 1.25;
+      }
+      .contagem .dica b {
+        padding: 2px 10px;
+        background: var(--klein);
+        font-weight: 700;
+      }
+      .contagem .tchaus {
+        margin: 18px 0 0;
+        color: var(--klein-claro);
+        font-size: 22px;
+        font-weight: 500;
+      }
+      .contagem .tchaus .num {
+        color: var(--paper);
+        font-weight: 700;
+      }
+
+      /* --- Who stayed, on the right --------------------------------------------------------------------- */
+      .ficaram {
+        position: absolute;
+        left: 1456px;
+        top: 64px;
+        width: 400px;
+      }
+      .ficaram .eyebrow {
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgb(133 167 255 / 0.4);
+      }
+      .ficaram ol {
+        margin: 14px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .ficaram li {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 6px 0;
+        font-size: 24px;
+        font-weight: 600;
+        animation: rise 0.9s var(--ease) both;
+      }
+      .ficaram li span:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ficaram li .tempo {
+        flex: none;
+        color: var(--ouro);
+        font-variant-numeric: tabular-nums;
+      }
+      .ficaram .mais {
+        margin: 8px 0 0;
+        color: var(--klein-claro);
+        font-size: 18px;
+      }
+
+      /* --- The stand ------------------------------------------------------------------------------------- */
+      .torcida {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 1920px;
+        height: 560px;
+        pointer-events: none;
+      }
+      .torcida canvas {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+      }
+
+      /* --- The last ten seconds, big in the middle ------------------------------------------------------ */
+      .grande {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 120px;
+        z-index: 40;
+        text-align: center;
+        font-size: 340px;
+        font-weight: 700;
+        letter-spacing: -0.06em;
+        line-height: 1;
+        color: var(--paper);
+        text-shadow: 0 8px 0 var(--navy), 0 0 60px rgb(0 20 71 / 0.8);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      .grande.bate {
+        animation: bate 1s var(--ease) both;
+      }
+      @keyframes bate {
+        from {
+          opacity: 0;
+          transform: scale(1.6);
+        }
+        25% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        to {
+          opacity: 0;
+          transform: scale(0.85);
+        }
+      }
+
+      /* --- The dark and the goodbye ------------------------------------------------------------------- */
+      .escuro {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        background: var(--navy);
+        opacity: 0;
+        transition: opacity 2.4s ease;
+        pointer-events: none;
+      }
+      .escuro.on {
+        opacity: 0.94;
+      }
+      .adeus {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 230px;
+        z-index: 60;
+        text-align: center;
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 1.2s var(--ease),
+          transform 1.2s var(--ease);
+      }
+      .adeus.on {
+        opacity: 1;
+        transform: none;
+      }
+      .adeus .marca {
+        width: 230px;
+        height: 230px;
+        margin: 0 auto -10px;
+      }
+      .adeus h2 {
+        margin: 0;
+        font-size: 96px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+      }
+      .adeus .proxima {
+        margin: 26px 0 0;
+        font-size: 38px;
+        font-weight: 500;
+      }
+      .adeus .proxima .accent {
+        color: var(--klein-claro);
+      }
+      .adeus .site {
+        margin: 22px 0 0;
+        color: var(--klein-claro);
+        font-size: 26px;
+        font-weight: 500;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="ground"></div>
+      <div class="hole"></div>
+      <section class="contagem" aria-live="off">
+        <p class="eyebrow">A live fecha em</p>
+        <p class="relogio" id="relogio">1:00</p>
+        <p class="dica">Manda <b>!tchau</b> no chat</p>
+        <p class="tchaus" id="tchaus" hidden></p>
+      </section>
+      <aside class="ficaram" id="ficaram" hidden>
+        <p class="eyebrow" id="ficaram-titulo">Do começo ao fim</p>
+        <ol id="ficaram-lista"></ol>
+        <p class="mais" id="ficaram-mais" hidden></p>
+      </aside>
+      <section class="torcida" aria-label="A torcida de hoje">
+        <canvas id="arquibancada"></canvas>
+      </section>
+      <p class="grande" id="grande" aria-hidden="true"></p>
+      <div class="escuro" id="escuro"></div>
+      <section class="adeus" id="adeus">
+        <div class="marca" id="marca"></div>
+        <h2>Até a próxima!</h2>
+        <p class="proxima" id="proxima" hidden></p>
+        <p class="site">muanlartins.com.br</p>
+      </section>
+    </main>
+    <script src="stream.js"></script>
+    <script src="sigma.js"></script>
+    <script src="comandos.js"></script>
+    <script type="module">
+      import { criarArquibancada } from "./arquibancada3d.js"
+      import { natal as dezembro } from "./fas3d.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+
+      const $ = (id) => document.getElementById(id)
+      const DEMO = params.has("demo")
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      const PERFIL_API = params.get("perfil") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const SEGUNDOS = Number(params.get("segundos")) || 60
+      const PARAR = params.get("parar") !== "0" && !DEMO
+      const CENA = "Tchau"
+      const TZ = "America/Sao_Paulo"
+      const horas = (min) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`)
+
+      // --- Who: today's audience, and whoever talks ---------------------------------------------------------
+      const gente = new Map() // login → { login, nome, minutos, sigma }
+      const escolhas = new Map() // login → their look from /perfil
+      const fa = (login) => torcedorDe(escolhas.get(login) ?? null, login)
+      function pessoa(login, dados = {}) {
+        if (!login) return null
+        login = login.toLowerCase()
+        if (BOTS.has(login) || login.startsWith("justinfan")) return null
+        let p = gente.get(login)
+        if (!p) gente.set(login, (p = { login, nome: login, minutos: 0, sigma: 0 }))
+        Object.assign(p, dados)
+        return p
+      }
+
+      let pedido
+      function pedirEscolhas() {
+        clearTimeout(pedido)
+        pedido = setTimeout(async () => {
+          const logins = [...gente.keys()].filter((l) => !escolhas.has(l))
+          if (DEMO || !API || !logins.length) return
+          try {
+            for (let i = 0; i < logins.length; i += 100) {
+              const r = await fetch(`${API}/torcedores?logins=${logins.slice(i, i + 100).join(",")}`)
+              if (!r.ok) return
+              for (const [login, escolha] of Object.entries(await r.json())) if (escolha) escolhas.set(login, escolha)
+            }
+            arrumar()
+          } catch {
+            // Offline: everyone keeps the look their login gives.
+          }
+        }, 300)
+      }
+
+      // --- The stand: the whole width, up to four rows, the names always up --------------------------------
+      const stand = criarArquibancada($("arquibancada"), {
+        largura: 1920, altura: 560, acima: 40, porFila: [14, 14], lugares: 56, espalhar: true, doCentro: true, nomesCurtos: true, bandeiras: true, trilho: "#001447",
+      })
+      stand.natal(dezembro())
+      const FILAS = 4
+      const ordem = () =>
+        [...gente.values()].sort((a, b) => (b.login === CHANNEL) - (a.login === CHANNEL) || b.minutos - a.minutos || b.sigma - a.sigma || (a.login < b.login ? -1 : 1))
+      let naArquibancada = new Set()
+      let montada = false
+      function arrumar() {
+        const sentados = ordem().slice(0, stand.capacidade)
+        naArquibancada = new Set(sentados.map((p) => p.login))
+        stand.dispor(
+          sentados.map((p) => ({
+            login: p.login,
+            nome: p.nome,
+            aparencia: escolhas.get(p.login) ?? null,
+            emblema: p.login !== CHANNEL ? Sigma.ranque(p.sigma, "pt", "rocket-league").emblema : null,
+            canal: p.login === CHANNEL,
+          })),
+          { animar: montada },
+        )
+        montada = true
+      }
+
+      // --- Who stayed: from the start to the end, else the longest ------------------------------------------
+      function ficaram(live) {
+        const duracao = live?.numeros?.duracao ?? 0
+        const todos = [...gente.values()].filter((p) => p.login !== CHANNEL && p.minutos > 0).sort((a, b) => b.minutos - a.minutos)
+        if (!todos.length) return
+        const inteiros = duracao >= 20 ? todos.filter((p) => p.minutos >= duracao - 10) : []
+        const lista = inteiros.length ? inteiros : todos
+        $("ficaram-titulo").textContent = inteiros.length ? "Do começo ao fim" : "Quem ficou mais"
+        $("ficaram-lista").replaceChildren(
+          ...lista.slice(0, 9).map((p, i) => {
+            const li = document.createElement("li")
+            li.style.animationDelay = `${i * 90}ms`
+            const n = document.createElement("span")
+            n.textContent = p.nome
+            const t = document.createElement("span")
+            t.className = "tempo"
+            t.textContent = horas(p.minutos)
+            li.append(n, t)
+            return li
+          }),
+        )
+        const mais = lista.length - 9
+        $("ficaram-mais").hidden = mais <= 0
+        $("ficaram-mais").textContent = `e mais ${mais}`
+        $("ficaram").hidden = false
+      }
+
+      // --- The chat: !tchau, and the stand's commands ---------------------------------------------------------
+      let tchaus = 0
+      const disseram = new Set()
+      function tchau(login, nome, resto) {
+        const p = pessoa(login, nome ? { nome } : {})
+        if (!p) return
+        if (!naArquibancada.has(p.login)) {
+          arrumar()
+          pedirEscolhas()
+        }
+        tchaus++
+        disseram.add(p.login)
+        $("tchaus").hidden = false
+        $("tchaus").innerHTML = `<span class="num">${tchaus}</span> ${tchaus === 1 ? "tchau" : "tchaus"} de <span class="num">${disseram.size}</span> ${disseram.size === 1 ? "pessoa" : "pessoas"}`
+        // A beat later, once a newcomer has a seat.
+        setTimeout(() => {
+          stand.mover(p.login, "tchau")
+          stand.falar(p.login, resto || "tchau!")
+        }, naArquibancada.has(p.login) ? 0 : 900)
+      }
+      const comando = Comandos.criar({
+        pessoa: (login) => (naArquibancada.has(login.toLowerCase()) ? gente.get(login.toLowerCase()) : null),
+        falar: (p, texto) => stand.falar(p.login, texto),
+        frase: (p) => fa(p.login).frase,
+        mover: (p, move) => stand.mover(p.login, move),
+        ola: (p) => stand.evento("ola", { de: p.login }),
+      })
+      function aplicar(line) {
+        const { tags, prefix, command, trailing } = parseIrc(line)
+        if (command !== "PRIVMSG" || acabou) return
+        const login = prefix.split("!")[0]
+        const nome = tags["display-name"] || login
+        const m = trailing.match(/^!tchau\b\s*(.*)$/i)
+        if (m) return tchau(login, nome, m[1].trim().slice(0, 60))
+        const p = pessoa(login, { nome })
+        if (p && !naArquibancada.has(p.login)) (arrumar(), pedirEscolhas())
+        if (trailing.startsWith("!")) comando(login, trailing)
+        else if (p) stand.falar(p.login, trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"))
+      }
+
+      // --- The next live, from the agenda (as creditos.html) -------------------------------------------------
+      const DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+      const dataEm = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d)
+      function proximaLive(agenda) {
+        const p = agenda?.proximas?.find((o) => Date.parse(o.inicio) > Date.now())
+        if (!p) return null
+        const hoje = dataEm(new Date())
+        const dias = Math.round((Date.parse(`${p.data}T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`)) / 86_400_000)
+        const wd = ((new Date(`${p.data}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
+        const quando = dias === 0 ? "hoje" : dias === 1 ? "amanhã" : dias < 7 ? DIAS[wd - 1] : `${p.data.slice(8)}/${p.data.slice(5, 7)}`
+        return { quando, hora: p.start.replace(":", "h").replace(/h00$/, "h"), jogo: p.nome }
+      }
+      function mostrarProxima(agenda) {
+        const n = proximaLive(agenda)
+        if (!n) return
+        $("proxima").innerHTML = `Próxima live: ${n.quando}, <span class="accent">${n.hora}</span>${n.jogo ? ` · ${n.jogo}` : ""}`
+        $("proxima").hidden = false
+      }
+
+      // --- The countdown -----------------------------------------------------------------------------------
+      const inicio = performance.now()
+      let ultimo = null
+      let acabou = false
+      function contar() {
+        const resta = Math.max(0, Math.ceil(SEGUNDOS - (performance.now() - inicio) / 1000))
+        if (resta !== ultimo) {
+          ultimo = resta
+          $("relogio").textContent = `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, "0")}`
+          if (resta <= 10 && resta > 0) {
+            const g = $("grande")
+            g.textContent = resta
+            g.classList.remove("bate")
+            void g.offsetWidth
+            g.classList.add("bate")
+            // The stand counts along: a third of it jumps on each second, and everyone on the last three.
+            for (const login of naArquibancada) if (resta <= 3 || Math.random() < 0.34) stand.mover(login, "pula")
+          }
+          if (resta === 0) return apagar()
+        }
+        requestAnimationFrame(contar)
+      }
+
+      // --- Zero: the lights out, row by row from the back, then dark and the goodbye --------------------------
+      function apagar() {
+        acabou = true
+        $("grande").classList.remove("bate")
+        $("grande").textContent = ""
+        for (const login of naArquibancada) stand.mover(login, "tchau")
+        const passo = 700
+        for (let r = FILAS - 1, i = 0; r >= 0; r--, i++) {
+          const comeca = performance.now() + 1400 + i * passo
+          const fila = r
+          const anda = (agora) => {
+            const k = Math.min(1, Math.max(0, (agora - comeca) / 500))
+            stand.escurecer(fila, k)
+            if (k < 1) requestAnimationFrame(anda)
+          }
+          requestAnimationFrame(anda)
+        }
+        const escuro = 1400 + FILAS * passo + 300
+        setTimeout(() => stand.grinch(true), escuro - 400)
+        setTimeout(() => $("escuro").classList.add("on"), escuro)
+        setTimeout(() => {
+          $("adeus").classList.add("on")
+          desenharMarca($("marca"))
+        }, escuro + 1600)
+        setTimeout(encerrar, escuro + 1600 + 8000)
+      }
+
+      // The mark drawing itself, as on the credits' closing card.
+      function desenharMarca(alvo) {
+        mark(alvo).then((copies) => {
+          const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+          const clamp = (x) => Math.min(1, Math.max(0, x))
+          const touca = NATAL ? toucaNaMarca(alvo) : null
+          const start = performance.now()
+          const frame = (now) => {
+            const t = (now - start) / 1000
+            drawCopy(copies.branco, ease(clamp(t / 0.9)))
+            drawCopy(copies.claro, ease(clamp((t - 0.3) / 0.9)))
+            touca?.(ease(clamp((t - 1) / 0.6)))
+            if (t < 2) requestAnimationFrame(frame)
+          }
+          requestAnimationFrame(frame)
+        })
+      }
+
+      // The stream and the recording stop, only if this is still the scene on air.
+      async function encerrar() {
+        const obs = window.obsstudio
+        if (!PARAR || !obs?.getCurrentScene) return
+        const cena = await new Promise((r) => obs.getCurrentScene((s) => r(s?.name)))
+        if (cena !== CENA) return
+        obs.stopStreaming?.()
+        obs.stopRecording?.()
+      }
+
+      // --- Start ----------------------------------------------------------------------------------------------
+      frame(document.querySelector(".hole"), { band: 16, fill: "#001447" })
+      pessoa(CHANNEL, { nome: "muanlartins" })
+      requestAnimationFrame(contar)
+      if (DEMO) demo()
+      else {
+        irc(aplicar, { membership: false })
+        const json = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        Promise.all([SIGMA_API ? json(`${SIGMA_API}/live`) : null, PERFIL_API ? json(`${PERFIL_API}/agenda`) : null]).then(([live, agenda]) => {
+          for (const x of live?.pessoas ?? []) pessoa(x.login, { minutos: x.minutosLive ?? 0, sigma: x.sigma ?? 0 })
+          arrumar()
+          pedirEscolhas()
+          ficaram(live)
+          mostrarProxima(agenda)
+        })
+      }
+
+      function demo() {
+        const nomesDemo = ["Bia", "torcedor_da_madrugada_10", "Duda", "Tobias", "Nina", "Raul", "Lívia", "a_lenda_do_rank_ferro_br1", "Malu",
+          "Igor", "Sol", "capivara_cansada", "Teca", "Breno", "Iara", "Otto", "Lola", "Enzo", "Cida", "Nando", "Pipa", "mira_de_pao_de_queijo",
+          "Aline", "Gui", "Rafa", "Mari", "Juca", "Kika", "Leo", "Val", "Tuca", "Fe", "Bento", "Olga", "Dico", "Manu", "Yuri", "Tina"]
+        const loginDe = (n) => n.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+        const quantos = Math.max(2, Math.min(nomesDemo.length, Number(params.get("pessoas")) || 30))
+        nomesDemo.slice(0, quantos).forEach((n, i) => pessoa(loginDe(n), { nome: n, minutos: i < 4 ? 178 - i : Math.round(160 * Math.random() ** 0.7), sigma: Math.round(20000 * Math.random() ** 3) }))
+        arrumar()
+        ficaram({ numeros: { duracao: 180 } })
+        const amanha = new Date(Date.now() + 86_400e3)
+        mostrarProxima({ proximas: [{ data: dataEm(amanha), inicio: amanha.toISOString(), start: "19:00", nome: "Rocket League" }] })
+        const logins = [...gente.keys()].filter((l) => l !== CHANNEL)
+        const FRASES = ["", "", "", "boa noite!", "valeu Luan", "até amanhã", "gg"]
+        const loop = () => {
+          if (acabou) return
+          const l = logins[Math.floor(Math.random() * logins.length)]
+          tchau(l, gente.get(l).nome, FRASES[Math.floor(Math.random() * FRASES.length)])
+          setTimeout(loop, 900 + Math.random() * 1600)
+        }
+        setTimeout(loop, 2500)
+      }
+    </script>
+  </body>
+</html>

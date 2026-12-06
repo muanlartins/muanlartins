@@ -27,7 +27,7 @@
         vez aqui · Na arquibancada (the Σ API's GET /live: who was in today's live, most minutes first) · Próxima live
         (the agenda, the profile API's GET /agenda: the next live after today's) · and the closing
         card, which stays. Ten seconds after it stops (?pos=, 0 never), the page switches OBS to "Pós-créditos"
-        (poscreditos.html, the day's plays) when there are any and Fim is still on air.
+        (poscreditos.html, the day's plays) when there are any, else to "Tchau" (tchau.html), while Fim is still on air.
       OBS's browser sources share this site's storage, so Valorant's day reaches this page;
       the docks' storage is their own, so the Efeitos dock sends its part as an event (every 5 s, and right as Fim
       goes on air). The page waits ?espera= seconds (default 4) on its title for all of it, then rolls at
@@ -807,10 +807,10 @@
         requestAnimationFrame(rolar)
       }
 
-      // --- After the roll: the post-credits (poscreditos.html), when the day has plays -----------------------
+      // --- After the roll: the post-credits (poscreditos.html), when the day has plays, else the goodbye ---------
       // POS_MS after the closing card stops, this page has OBS switch to "Pós-créditos" (it needs the source's page
-      // permission 4, which obs.py gives it), only while Fim is the scene on air and the camera filters' server has
-      // clips of today (scripts/lances.py). ?pos=0 leaves it to Luan.
+      // permission 4, which obs.py gives it), only while Fim is the scene on air, when the camera filters' server has
+      // clips of today (scripts/lances.py), and to "Tchau" (tchau.html) when it has none. ?pos=0 leaves it to Luan.
       const POS_MS = Number(params.get("pos") ?? 10) * 1000
       const LANCES = params.get("lances") ?? "http://127.0.0.1:8126"
       let posPedido = false
@@ -825,7 +825,7 @@
           const lances = await fetch(`${LANCES}/lances`, { cache: "no-store" })
             .then((r) => (r.ok ? r.json() : []))
             .catch(() => [])
-          if (lances.length) obs.setCurrentScene("Pós-créditos")
+          obs.setCurrentScene(lances.length ? "Pós-créditos" : "Tchau")
         }, POS_MS)
       }
 
