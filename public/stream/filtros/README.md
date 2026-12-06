@@ -115,6 +115,11 @@ by elapsed seconds, so a slow frame can't skip a stage or a sound).
 - **A visit**: `deVisita`, the filter on came only for a visit, not as the Filtros dock's choice, and goes when it's
   over (Sigma stays plain until its Lance ruim then; as the dock's choice it stays on after `ate`).
 - `q` (the page's URL parameters), `fail(where, error)` (the `?debug` panel's errors).
+- **Cut out** (`recorte`, 2026-12-06): in the scenes that put him inside their own room (Terapia, Aula; the Filtros
+  dock's `CENA_OPCOES`, or `?recorte`) the engine keeps only him: at the end of the frame everything drawn is
+  multiplied by how much of each pixel is him (the Klein background keyed, the plate, the body mask), so whatever a
+  filter draws on him stays and what it draws off him (a room behind him, particles away from him) goes with the
+  background. A filter for those scenes puts nothing of its own behind him.
 
 ### Drawing (`desenhar(fase, r)`)
 

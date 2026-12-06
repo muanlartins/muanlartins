@@ -116,6 +116,10 @@
       Santa's sleigh behind him (treno.js, 2026-12-03, December's): the dock's "Trenó no fundo" (opcoes.treno, off until
       he turns it on, ?treno-fundo) has it fly across the background every ?treno= minutes (4), behind him by the body
       mask, the camera opened only for its pass; "Passar o trenó" ({ treno: "agora" }) or key T sends one now.
+      Cut out (2026-12-06, Luan: "um green screen pro fundo do Terapia ... como se me integrasse ao ambiente"): in the
+      scenes that put him inside their own room, Terapia and Aula, the dock sends opcoes.recorte and the page keeps only
+      him, the rest transparent over the room's page (OBS has no camera under this source there), with no filter on
+      too, which keeps the camera open (recorteScene below; ?recorte in a browser).
 
       ?debug shows fps, how long each model takes and the hands seen; ?cpu runs the models on the CPU;
       ?modo=pop|bola|phoenix|sova|octane|fennec|lente starts with a filter on; ?texto=A|B the title's two lines in Pop; it frames the camera as OBS's
@@ -471,6 +475,10 @@
         // The cars' demolition: where (x, y, radius) and seconds since.
         uBoom: { value: new THREE.Vector3(0.5, 0.5, 0.2) },
         uBoomT: { value: -1 },
+        // Him cut out of the camera (`recorte`, below): how much (0..1), and whether the body mask is fresh enough to
+        // keep what's far from him off (0..1).
+        uRecorte: { value: 0 },
+        uMascaraOk: { value: 0 },
       }
 
       // His own hair painted over with what's behind him, for whatever draws the camera over the whole box (the
@@ -521,6 +529,7 @@
           uniform float uPop;
           uniform vec2 uCenter;
           uniform float uEnergy;
+          uniform float uRecorte;
           ${GLSL_APAGAR}
           vec3 burst(vec2 uv, float t) {
             vec2 p = (uv - uCenter) * vec2(uAspect, 1.0);
@@ -563,6 +572,9 @@
               col = mix(bg, f.rgb, f.a);
             }
             col = apagarCabelo(col, vUv).rgb;
+            // Cut out (recorte): the blue the background leaves on his edges and his skin taken off (no blue above
+            // red and green by more than a touch), so no blue halo shows round him over the scene's room.
+            col.b -= max(0.0, col.b - max(col.r, col.g) - 0.03) * uRecorte;
             gl_FragColor = vec4(col, 1.0);
           }`,
       })
@@ -640,6 +652,60 @@
         return s
       }
       const baseScene = quad(baseMat)
+      // Him cut out of the camera, for the scenes that put him inside their own room (Luan, 2026-12-06: "um green
+      // screen pro fundo do Terapia e da sala de aula ... como se me integrasse ao ambiente"): the Filtros dock turns
+      // it on in those scenes (its CENA_OPCOES: `recorte`), ?recorte here. OBS has no camera under this source there,
+      // so what's left transparent shows the scene's room behind him. Drawn last, over the whole frame: it multiplies
+      // what's been drawn (colour and alpha, which are premultiplied) by how much of each pixel is him, so what's on
+      // him (a look, a filter's clothes, the hat) stays and what's off him (a filter's room, the sleigh, particles
+      // away from him) goes with the background.
+      // How much is him: NVIDIA Broadcast already puts the channel's Klein blue behind him (camera-fundo.png), so it
+      // works as a blue screen, cut on the camera's own frame (no lag) where the picture is clearly bluer than red and
+      // green, or wherever it matches the plate (the logo's white letters, which aren't blue); then only near him by
+      // the body mask, widened (lights or a reflection far off), and the mask's middle kept whatever its colour (a
+      // blue shirt) unless the camera shows the plate there (the mask is a few frames late when he moves). Without a
+      // fresh mask, the key alone.
+      const recorteScene = quad(
+        new THREE.ShaderMaterial({
+          uniforms,
+          vertexShader: VERT,
+          depthTest: false,
+          depthWrite: false,
+          transparent: true,
+          blending: THREE.CustomBlending,
+          blendEquation: THREE.AddEquation,
+          blendSrc: THREE.ZeroFactor,
+          blendDst: THREE.SrcAlphaFactor,
+          blendEquationAlpha: THREE.AddEquation,
+          blendSrcAlpha: THREE.ZeroFactor,
+          blendDstAlpha: THREE.SrcAlphaFactor,
+          fragmentShader: /* glsl */ `
+            ${GLSL_COMMON}
+            uniform float uRecorte, uMascaraOk;
+            uniform sampler2D uPlate;
+            uniform vec3 uPlateFix;
+            float azul(vec3 c) { return c.b - max(c.r, c.g); }
+            void main() {
+              vec2 v = camUv(vUv);
+              vec3 cam = texture2D(uCam, v).rgb;
+              // The blue screen, softened over its neighbours a pixel away (the camera's compression blurs his edge).
+              vec2 px = vec2(1.0 / 1280.0, 1.0 / 720.0);
+              float az = azul(cam) * 0.5 + 0.125 * (azul(texture2D(uCam, v + vec2(px.x, 0.0)).rgb) +
+                azul(texture2D(uCam, v - vec2(px.x, 0.0)).rgb) + azul(texture2D(uCam, v + vec2(0.0, px.y)).rgb) +
+                azul(texture2D(uCam, v - vec2(0.0, px.y)).rgb));
+              float ele = 1.0 - smoothstep(0.05, 0.15, az);
+              // Where the camera shows the plate as it is (the logo's letters, and the wall where a late mask still
+              // has him), it's the background whatever the mask says.
+              vec3 pl = texture2D(uPlate, v).rgb + uPlateFix;
+              float fundo = 1.0 - smoothstep(0.08, 0.2, distance(cam, pl));
+              ele *= 1.0 - fundo;
+              float perto = smoothstep(0.015, 0.1, maskAt(vUv, 4.0));
+              float miolo = smoothstep(0.75, 0.95, maskAt(vUv, 1.5)) * (1.0 - fundo);
+              float k = mix(ele, max(ele, miolo) * perto, uMascaraOk);
+              gl_FragColor = vec4(0.0, 0.0, 0.0, mix(1.0, k, uRecorte));
+            }`,
+        }),
+      )
       const bodyScene = quad(bodyMat)
       const lensScene = quad(lensMat)
 
@@ -2133,6 +2199,8 @@
       // The dock's wish (or ?gorro, G); a filter whose look includes it (`gorro: true` on its module: Papai Noel; `gorro: "elfo"`, the Elfo's green one) puts
       // it on while it's the one on, whatever the dock says; `gorro: false` (the Grinch) takes it off the same way.
       let gorroDoca = q.has("gorro")
+      // Him cut out of the camera (recorteScene): the dock's `recorte` in the scenes with a room of their own.
+      let recorteQuer = q.has("recorte")
       gorro.want = gorroDoca
       // ---------- Santa's sleigh behind him (treno.js) ----------
       // The dock's "Trenó no fundo" (opcoes.treno; ?treno-fundo in a browser): now and then the sleigh flies across the
@@ -2452,6 +2520,8 @@
           if (CAR_DECALS[detail.opcoes.decalque] !== undefined) carLook.decalque = detail.opcoes.decalque
           // The Santa hat, over any filter or none.
           if (detail.opcoes.gorro !== undefined) gorroDoca = !!detail.opcoes.gorro
+          // Cut out, in the scenes that put him in their room (the dock's CENA_OPCOES).
+          if (detail.opcoes.recorte !== undefined) recorteQuer = !!detail.opcoes.recorte
           // Santa's sleigh flying behind him now and then.
           if (detail.opcoes.treno !== undefined) treno.ligar(!!detail.opcoes.treno)
           // And each module's own switches, on or not (Sova's drone flying behind him).
@@ -2850,7 +2920,7 @@
             // and frost), and erasing his hair (agents) or his head (cars), with the background's check now and then.
             // While the hands are tracked, the mask asks at most ~12 times a second, leaving the GPU to the hands.
             const bodyEvery = handsOn && mode !== "pop" ? 80 : 0
-            if ((mode === "pop" || pop > 0 || pq.corpo || treno.querMascara(now) || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
+            if ((mode === "pop" || pop > 0 || pq.corpo || recorteQuer || treno.querMascara(now) || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
             if (pq.tronco) want.tronco = true
             if ((lookErases || carOn) && ERASE) want.quadro = true
             if ((lookErases || carOn) && ERASE && (plate.off === undefined || now - plate.at > 250)) want.fundo = true
@@ -2911,6 +2981,9 @@
           uniforms.uFace.value.x += (mid.x * 0.5 + 0.5 - uniforms.uFace.value.x) * 0.7
         }
         lens.amt = THREE.MathUtils.clamp(lens.amt + (lens.on ? dt / 0.15 : -dt / 0.2), 0, 1)
+        uniforms.uRecorte.value = THREE.MathUtils.clamp(uniforms.uRecorte.value + (recorteQuer ? dt / 0.25 : -dt / 0.25), 0, 1)
+        const mascaraOk = recorteQuer && now - maskTime < 1500 ? 1 : 0
+        uniforms.uMascaraOk.value += (mascaraOk - uniforms.uMascaraOk.value) * Math.min(1, dt * 4)
         energy *= Math.pow(0.25, dt)
 
         uniforms.uTime.value = now / 1000
@@ -2957,7 +3030,7 @@
         renderer.setScissor(bx, H - by - bh, bw, bh)
         renderer.setScissorTest(true)
         treno.atualizar(now, sfx.on ? sfx : null)
-        if (!IN_OBS || mode !== "nenhum" || pop > 0 || ballIn > 0 || agentAmt > 0 || carAmt > 0 || gorro.visible || treno.visivel) renderer.render(baseScene, ortho)
+        if (!IN_OBS || mode !== "nenhum" || uniforms.uRecorte.value > 0 || pop > 0 || ballIn > 0 || agentAmt > 0 || carAmt > 0 || gorro.visible || treno.visivel) renderer.render(baseScene, ortho)
         if (pop > 0) {
           updateShapes(dt, pop, pushes)
           renderer.clearDepth()
@@ -3033,6 +3106,8 @@
         // The abilities' particles, drawn by vfx into its own target, tone mapped over the box.
         if (vfxOn) renderer.render(vfx.compositeScene, ortho)
         desenhar("depoisFx")
+        // Cut out: everything drawn kept only where he is.
+        if (uniforms.uRecorte.value > 0) renderer.render(recorteScene, ortho)
 
         // ?debug: a test bench can take this frame (the drawing buffer is only readable right after drawing).
         if (DEBUG && window.__foto) window.__foto(renderer.domElement)
@@ -3112,7 +3187,8 @@
       }
       /** Opens or lets go of the camera for this frame. */
       function camera(now) {
-        if (showing && (mode !== "nenhum" || gorro.want || treno.querCamera(now))) neededAt = now
+        // (Cut out, in a scene's room, he's only this page's picture: the camera stays open with no filter on too.)
+        if (showing && (mode !== "nenhum" || recorteQuer || gorro.want || treno.querCamera(now))) neededAt = now
         const want = now - neededAt < SOLTA_MS
         if (video.currentTime !== frameSeen) {
           frameSeen = video.currentTime

@@ -109,7 +109,7 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
     vec3 luzDaCamera(vec2 scr) {
       vec3 c = textureLod(uCam, scr * uCover.xy + uCover.zw, 5.0).rgb;
       float l = dot(c, vec3(0.3, 0.55, 0.15));
-      return mix(vec3(1.0), clamp(l / 0.42, 0.4, 1.3) * mix(vec3(1.0), c / max(l, 0.02), 0.25), ${Number(P.luzCam).toFixed(3)});
+      return mix(vec3(1.0), clamp(l / 0.42, 0.75, 1.2) * mix(vec3(1.0), c / max(l, 0.02), 0.25), ${Number(P.luzCam).toFixed(3)});
     }
     float h11(float n) { return fract(sin(n * 127.1) * 43758.5453); }
   `
@@ -186,7 +186,7 @@ export async function criarBarba(THREE, { url, uCam, uCover, ajuste = {} }) {
           float s = n2(vec2(vScr.x * 900.0, vScr.y * 70.0)) * 0.6 + n2(vec2(vScr.x * 2300.0, vScr.y * 160.0)) * 0.4;
           vec3 c = mix(${v3(P.base[0])}, ${v3(P.base[1])}, s) * uCor;
           c *= luzDaCamera(vScr);
-          float a = smoothstep(0.0, 1.0, vBorda) * 0.93 * uAlfa * smoothstep(0.0, 0.5, uCresce);
+          float a = smoothstep(0.0, 1.0, vBorda) * uAlfa * smoothstep(0.0, 0.5, uCresce);
           gl_FragColor = vec4(c, a);
         }`,
       transparent: true,

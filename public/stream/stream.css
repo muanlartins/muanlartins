@@ -19,7 +19,17 @@
   --unit: 24px;
   --lattice-line: rgb(133 167 255 / 0.22);
   --ease: cubic-bezier(0.65, 0, 0.35, 1);
+  /* brand/interface.md's tokens: first place (dark grounds only), warnings, errors. */
+  --ouro: #ffd166;
+  --amarelo: #ffd23f;
+  --loss: #b53031;
   color-scheme: dark;
+}
+
+/* The 45° cut on two opposite corners (top-left, bottom-right): 12 tiles and chips, 24 boxes, 52 plates. */
+.cortado {
+  --cut: 12px;
+  clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
 }
 
 *,

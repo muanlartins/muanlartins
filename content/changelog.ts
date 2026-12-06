@@ -125,7 +125,14 @@ export const UPCOMING: Upcoming[] = [
     status: "agora",
     tag: "live",
     title: "Terapia no consultório",
-    text: "Eu de terapeuta (óculos e barba de Freud) e a torcida que fala no chat no sofá, com quem mais fala deitado no divã. A respiração de antes vira a cena Respiração.",
+    text: "Eu de terapeuta (óculos e barba de Freud) dentro do consultório e a torcida que fala no chat no sofá, com quem mais fala deitado no divã. A respiração de antes vira a cena Respiração.",
+  },
+  {
+    id: "aula",
+    status: "agora",
+    tag: "live",
+    title: "Aula na lousa",
+    text: "Eu de professor numa sala de aula, desenhando na lousa com giz, a torcida nas carteiras e !pergunta pra levantar a mão.",
   },
   {
     id: "sorteio-da-torcida",
@@ -464,7 +471,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico ou o seu torcedor da arquibancada.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor ou o seu torcedor da arquibancada.",
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },
