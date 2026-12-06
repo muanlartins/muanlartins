@@ -2668,8 +2668,16 @@
         if (contexto.state === "suspended") contexto.resume().catch(() => {})
         return contexto
       }
-      // A browser outside OBS starts sound only after a click on the page (OBS's sources need none).
-      addEventListener("pointerdown", () => SOM && audio(), { once: true })
+      // A browser outside OBS starts sound only after a click on the page (OBS's sources need none); there a click on
+      // the Campeão screen plays the champions' moment again, to try it out.
+      addEventListener("pointerdown", () => {
+        if (!SOM || window.obsstudio) return
+        audio()
+        if (tela === "campeao") {
+          momentoDe = ""
+          posSerie()
+        }
+      })
       const somDe = (nome) => {
         if (!sons.has(nome))
           sons.set(nome, fetch(`sons/campeonato/${nome}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && audio().decodeAudioData(b)).catch(() => null))
