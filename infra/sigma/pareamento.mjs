@@ -17,7 +17,8 @@
 // (`ranks`). The teams are then the most even split the search finds, picked at random among the near-best ones, so
 // the same list doesn't always make the same teams; whoever has no rank counts as the middle of the ones known.
 //
-// Each team's first drawn viewer names it (!time) and picks its colour (!cor), from CORES; winning a match gives every
+// Each team's first drawn viewer names it (!time) and picks its colours (!cor), Rocket League's (PALETA: the Sorteio
+// scene shows the grid with its codes, the dock picks from it); winning a match gives every
 // viewer of the team SIGMA_VITORIA Σ. Once drawn, the teams are Luan's to change from the dock (2026-12-04): names,
 // colours, a player swapped for someone else or for one of another team (`substituir`), and the same teams again once
 // it's over (`revanche`).
@@ -64,17 +65,45 @@ const NOME_MAX = 24
 // every overlay polls stays small (the oldest go first).
 const NICK_MAX = 32
 export const NICKS_MAX = 300
-// Colours that read on the live's navy and tell teams apart; the first two are the game's own sides.
-export const CORES = [
-  { id: "azul", nome: "azul", hex: "#3d7bff" },
-  { id: "laranja", nome: "laranja", hex: "#ff8a1f" },
-  { id: "verde", nome: "verde", hex: "#2fbf5b" },
-  { id: "roxo", nome: "roxo", hex: "#a46bff" },
-  { id: "amarelo", nome: "amarelo", hex: "#ffd23f" },
-  { id: "rosa", nome: "rosa", hex: "#ff5fa2" },
-  { id: "vermelho", nome: "vermelho", hex: "#e5484d" },
-  { id: "ciano", nome: "ciano", hex: "#22c7d6" },
+// The teams' colours are Rocket League's own (Luan, 2026-12-05: "tem que mimicar as cores do Rocket League", as he
+// sets them by hand in the private match the captains chose them for): its pickers' swatches, sampled from his prints
+// of the game, 15 columns (the greys, then the hues round the wheel) by 7 rows. The primary colour takes the top six
+// rows, the accent all seven (the seventh, the darkest, has the black). A colour's id is its code on the grid, the
+// column's letter and the row's number ("J4" is the blue), which the chat types (!cor J4, or J4 A7 for the accent too)
+// and Luan finds in the game. Ids are kept in the draws: never change one. Each: { id, nome, hex, coluna, linha,
+// primaria }.
+const GRADE = [
+  ["#e5e5e5", "#ff7f7f", "#ff9f7f", "#ffcf7f", "#efff7f", "#afff7f", "#7fff7f", "#7fffb2", "#7fe9ff", "#7fb0ff", "#7f88ff", "#ae7fff", "#e57fff", "#ff7fd0", "#ff7f94"],
+  ["#bfbfbf", "#ff5959", "#ff8259", "#ffc059", "#eaff59", "#97ff59", "#59ff59", "#59ff9b", "#59e3ff", "#5998ff", "#5964ff", "#9659ff", "#dd59ff", "#ff59c2", "#ff5974"],
+  ["#999999", "#ff3232", "#ff6532", "#ffb232", "#e5ff32", "#7fff32", "#32ff32", "#32ff84", "#32dcff", "#3281ff", "#3240ff", "#7d32ff", "#d632ff", "#ff32b4", "#ff3255"],
+  ["#666666", "#ff0000", "#ff3f00", "#ff9f00", "#dfff00", "#5fff00", "#00ff00", "#00ff66", "#00d4ff", "#0061ff", "#0011ff", "#5d00ff", "#cc00ff", "#ff00a1", "#ff002a"],
+  ["#3f3f3f", "#b20000", "#b22c00", "#b26f00", "#9cb200", "#42b200", "#00b200", "#00b247", "#0094b2", "#0044b2", "#000bb2", "#4100b2", "#8e00b2", "#b20071", "#b2001d"],
+  ["#262626", "#660000", "#661900", "#663f00", "#596600", "#266600", "#006600", "#006628", "#005466", "#002766", "#000666", "#250066", "#510066", "#660040", "#660011"],
+  ["#050505", "#330000", "#330c00", "#331f00", "#2c3300", "#133300", "#003300", "#003314", "#002a33", "#001333", "#000333", "#120033", "#280033", "#330020", "#330008"],
 ]
+const LETRAS = "ABCDEFGHIJKLMNO"
+const COLUNAS = [null, "vermelho", "tangerina", "laranja", "amarelo", "lima", "verde", "menta", "ciano", "azul", "anil", "roxo", "magenta", "rosa", "carmim"]
+const CINZAS = ["branco", "cinza claro", "cinza", "cinza escuro", "grafite", "chumbo", "preto"]
+const TONS = [" pastel", " bem claro", " claro", "", " escuro", " bem escuro", " quase preto"]
+const LINHAS_PRIMARIA = 6
+export const PALETA = GRADE.flatMap((cores, linha) =>
+  cores.map((hex, coluna) => ({
+    id: `${LETRAS[coluna]}${linha + 1}`,
+    nome: coluna ? COLUNAS[coluna] + TONS[linha] : CINZAS[linha],
+    hex,
+    coluna,
+    linha,
+    primaria: linha < LINHAS_PRIMARIA,
+  })),
+)
+// Until 2026-12-05 a team had one of eight named colours: the draws from then keep those ids, which read as these cells.
+const ANTIGAS = { azul: "J4", laranja: "D4", verde: "G5", roxo: "L4", amarelo: "E4", rosa: "N4", vermelho: "B4", ciano: "I4" }
+/** A colour by its id, an old one's too, or null. */
+export const corPorId = (id) => PALETA.find((c) => c.id === (ANTIGAS[id] ?? id)) ?? null
+// The eight a draw gives its teams in turn (the first two are the game's own sides, blue and orange), each with a
+// darker accent of its own hue.
+export const CORES = ["J4", "D4", "G5", "L4", "E4", "N4", "B4", "I4"].map(corPorId)
+const detalheDe = (cor) => `${cor.id[0]}${Math.min(GRADE.length, cor.linha + 3)}`
 
 const acima = (n) => 2 ** Math.ceil(Math.log2(Math.max(1, n)))
 const semAcento = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim()
@@ -268,7 +297,7 @@ export function sortear(inscritos, formato, semente, dono, agora = new Date(), r
   for (let i = 0; i < formato.times; i++) {
     const logins = lugares.slice(i * formato.tam, (i + 1) * formato.tam)
     const capitao = logins.find((l) => l !== dono) ?? logins[0]
-    times.push({ nome: formato.tam === 1 ? nomes[capitao] : `Time ${nomes[capitao]}`, cor: CORES[i % CORES.length].id, logins, capitao })
+    times.push({ nome: formato.tam === 1 ? nomes[capitao] : `Time ${nomes[capitao]}`, cor: CORES[i % CORES.length].id, detalhe: detalheDe(CORES[i % CORES.length]), logins, capitao })
   }
   const ordemDoSorteio = []
   for (let j = 0; j < formato.tam; j++) for (const t of times) ordemDoSorteio.push(t.logins[j])
@@ -531,8 +560,17 @@ export function limparNome(texto) {
     .trim()
 }
 
-/** The colour a word in the chat names (any case, with or without accents), or null. */
-export const corDe = (texto) => CORES.find((c) => semAcento(texto) === c.id) ?? null
+/** The colour the chat names, by its code ("J4", "j4") or its name ("azul escuro", any case, with or without accents), or null. */
+export const corDe = (texto) => {
+  const t = semAcento(texto).replace(/\s+/g, " ")
+  if (/^[a-o][1-7]$/.test(t)) return corPorId(t.toUpperCase())
+  return PALETA.find((c) => semAcento(c.nome) === t) ?? corPorId(t) ?? null
+}
+/** "!cor J4 A7": the primary and the accent, by two codes; anything else is the primary alone. */
+const lerCores = (texto) => {
+  const dois = semAcento(texto).match(/^([a-o][1-7])\s+([a-o][1-7])$/)
+  return dois ? [corDe(dois[1]), corDe(dois[2])] : [corDe(texto), null]
+}
 
 /** An empty state for `dia`. */
 const vazio = (dia) => ({ versao: 0, dia, inscritos: [], sorteio: null, anteriores: [], ranks: {}, nicks: {} })
@@ -609,24 +647,30 @@ export function nomear(estado, { login, time }, texto) {
 }
 
 /**
- * A team's colour, like `nomear`: { estado, codigo, time, cor, de }. codigo: "ok" | "sem-sorteio" | "nao-capitao" |
- * "vazio" (no colour named, or one not in CORES) | "ocupada" (another team's: `de` is its index).
+ * A team's colours, like `nomear`: { estado, codigo, time, cor, detalhe, de }. The chat's text names the primary, or
+ * the primary and the accent as two codes; the dock sends either (`detalhe`, with `texto` empty for the accent alone).
+ * codigo: "ok" | "sem-sorteio" | "nao-capitao" | "vazio" (no colour named, or one not in PALETA) | "linha" (the
+ * seventh row as the primary, which the game has only for the accent) | "ocupada" (another team's primary: `de` is
+ * its index).
  */
-export function colorir(estado, { login, time }, texto) {
+export function colorir(estado, { login, time }, texto, detalheTexto) {
   const s = aberto(estado)
   if (!s) return { estado, codigo: "sem-sorteio" }
   const t = time ?? s.times.findIndex((x) => x.capitao === login)
   if (!s.times[t]) return { estado, codigo: "nao-capitao" }
-  const cor = corDe(texto)
-  if (!cor) return { estado, codigo: "vazio", time: t }
-  const de = s.times.findIndex((x, i) => i !== t && x.cor === cor.id)
+  let [cor, detalhe] = texto ? lerCores(texto) : [null, null]
+  if (detalheTexto) detalhe = corDe(detalheTexto)
+  if (texto && !cor) return { estado, codigo: "vazio", time: t }
+  if (!cor && !detalhe) return { estado, codigo: "vazio", time: t }
+  if (cor && !cor.primaria) return { estado, codigo: "linha", time: t, cor }
+  const de = cor ? s.times.findIndex((x, i) => i !== t && corPorId(x.cor)?.id === cor.id) : -1
   if (de >= 0) return { estado, codigo: "ocupada", time: t, cor, de }
-  const times = s.times.map((x, i) => (i === t ? { ...x, cor: cor.id } : x))
-  return { estado: { ...estado, sorteio: { ...s, times } }, codigo: "ok", time: t, cor }
+  // An accent never chosen (the one the draw gave with the old primary) follows the new primary.
+  const antes = corPorId(s.times[t].cor)
+  if (cor && !detalhe && (!s.times[t].detalhe || (antes && s.times[t].detalhe === detalheDe(antes)))) detalhe = corPorId(detalheDe(cor))
+  const times = s.times.map((x, i) => (i === t ? { ...x, ...(cor ? { cor: cor.id } : {}), ...(detalhe ? { detalhe: detalhe.id } : {}) } : x))
+  return { estado: { ...estado, sorteio: { ...s, times } }, codigo: "ok", time: t, cor, detalhe }
 }
-
-/** The colours no other team has, as a list for the chat. */
-const livres = (s, t) => CORES.filter((c) => !s.times.some((x, i) => i !== t && x.cor === c.id)).map((c) => c.nome)
 
 // --- The table ----------------------------------------------------------------------------------------------------
 
@@ -663,7 +707,8 @@ export function publico(estado, agora = new Date()) {
     sorteio: e.sorteio,
     // Every in-game name tied to a login, for lados-do-jogo.js's definirNicks.
     nicks: e.nicks,
-    cores: CORES,
+    // The grid, and the old named colours as the cells they read as (the draws from before keep those ids).
+    cores: [...PALETA, ...Object.entries(ANTIGAS).map(([id, codigo]) => ({ ...corPorId(codigo), id, codigo, antiga: true }))],
     sigmaVitoria: SIGMA_VITORIA,
   }
 }
@@ -720,9 +765,14 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
     if (r.codigo === "filtro") return "Esse nome não passou no filtro. Tenta outro."
     return `Agora o time de ${nome} é “${s.times[r.time].nome}”.`
   }
-  if (r.codigo === "vazio") return `Pra escolher a cor do seu time: ${c}cor e uma destas: ${livres(s, r.time).join(", ")}.`
-  if (r.codigo === "ocupada") return `${r.cor.nome[0].toUpperCase() + r.cor.nome.slice(1)} já é ${doTime(s, r.de)}. Livres: ${livres(s, r.time).join(", ")}.`
-  return `${s.times[r.time].nome} agora joga de ${r.cor.nome}.`
+  // The example is a colour still free, as the draw gives them, with its accent.
+  const livre = CORES.find((x) => !s.times.some((t, i) => i !== r.time && corPorId(t.cor)?.id === x.id)) ?? CORES[0]
+  const exemplo = `${c}cor ${livre.id}, ou ${c}cor ${livre.id} ${detalheDe(livre)} pra cor de detalhe também`
+  if (r.codigo === "vazio") return `Pra escolher a cor do seu time: ${c}cor e o código da grade na tela (as cores do Rocket League): ${exemplo}.`
+  if (r.codigo === "linha") return `A linha 7 é só pra cor de detalhe. Pra principal, uma das linhas 1 a 6: ${exemplo}.`
+  if (r.codigo === "ocupada") return `${r.cor.id} já é a cor ${doTime(s, r.de)}. Escolhe outra: ${exemplo}.`
+  const quais = [r.cor && `${r.cor.nome} (${r.cor.id})`, r.detalhe && `detalhe ${r.detalhe.nome} (${r.detalhe.id})`].filter(Boolean).join(", ")
+  return `${s.times[r.time].nome} agora joga de ${quais}.`
 }
 
 /**
@@ -816,9 +866,9 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
       case "nomear":
       case "colorir": {
         const t = Number(corpo.time)
-        const r = acao === "nomear" ? nomear(e, { time: t }, corpo.nome) : colorir(e, { time: t }, corpo.cor)
+        const r = acao === "nomear" ? nomear(e, { time: t }, corpo.nome) : colorir(e, { time: t }, corpo.cor ?? "", corpo.detalhe)
         if (r.codigo === "ok") return r
-        return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", "nao-capitao": "Esse time não existe.", vazio: acao === "nomear" ? "Escreve um nome." : "Escolhe uma das cores.", filtro: "Esse nome não passou no filtro.", ocupada: "Essa cor já é de outro time." }[r.codigo] }
+        return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", "nao-capitao": "Esse time não existe.", vazio: acao === "nomear" ? "Escreve um nome." : "Escolhe uma das cores.", linha: "A linha 7 é só pra cor de detalhe.", filtro: "Esse nome não passou no filtro.", ocupada: "Essa cor já é de outro time." }[r.codigo] }
       }
       case "rank": {
         const login = String(corpo.login ?? "").trim().replace(/^@/, "").toLowerCase()

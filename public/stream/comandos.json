@@ -70,8 +70,8 @@
         },
         {
           "comando": "!cor",
-          "uso": "!cor e a cor",
-          "texto": "Escolhe a cor do seu time no sorteio, se você foi o primeiro sorteado dele.",
+          "uso": "!cor e o código da grade, como !cor J4 (ou !cor J4 A7 com a cor de detalhe)",
+          "texto": "Escolhe a cor do seu time no sorteio, das cores do Rocket League que aparecem na tela, se você foi o primeiro sorteado dele.",
           "resposta": "${customapi.https://p1rblei1o9.execute-api.us-east-1.amazonaws.com/cor.txt?login=${user.name}&nome=${user}&texto=${queryescape ${1:}}}",
           "espera": [5, 0]
         },
