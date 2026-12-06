@@ -1148,6 +1148,8 @@
 
       // ---------- ?demo ----------
       if (DEMO) {
+        // A line of chat by hand, for trying the room without the chat (as anyone: the channel's own is ignored).
+        globalThis.falarNoChat = (user, text) => falou({ user, name: user, text, quando: Date.now() })
         const gente = [
           ["rafa", "boa noite, professor"],
           ["giovana.gc", "hoje tem prova?"],
