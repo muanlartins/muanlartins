@@ -61,7 +61,9 @@ export const COMANDOS = [
     options: [{ type: 3, name: "rank", description: "O seu rank de 2v2", required: true, choices: RANKS_RL.map((r) => ({ name: r.nome, value: r.id })) }],
   },
 ]
-const CORACAO = { azul: "💙", laranja: "🧡", verde: "💚", roxo: "💜", amarelo: "💛", rosa: "🩷", vermelho: "❤️", ciano: "🩵" }
+// A team's heart by its colour's hue (pareamento.mjs's PALETA: "azul bem claro" is azul's).
+const CORACAO = { azul: "💙", laranja: "🧡", verde: "💚", roxo: "💜", amarelo: "💛", rosa: "🩷", vermelho: "❤️", ciano: "🩵", lima: "💚", turquesa: "🩵", anil: "💙", magenta: "💜" }
+const coracao = (cor) => CORACAO[String(cor ?? "").replace(/-(bem-)?(claro|escuro)$/, "")] ?? "⚪"
 
 // An Ed25519 public key as Discord gives it (64 hex digits), in the DER that node:crypto reads.
 const SPKI = Buffer.from("302a300506032b6570032100", "hex")
@@ -132,7 +134,7 @@ export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
   const linhas = [`🎲 **Sorteio da live: ${partida ? `${tam}v${tam}` : `torneio de ${tam}v${tam}, ${s.times.length} times`}**`, ""]
   s.times.forEach((t, i) => {
     const gente = tam > 1 || mencoes[t.logins[0]] ? `: ${t.logins.map(quem).join(", ")}` : ""
-    linhas.push(`${CORACAO[t.cor] ?? "⚪"} ${time(i)}${gente}`)
+    linhas.push(`${coracao(t.cor)} ${time(i)}${gente}`)
   })
   const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
   const etapa = (r) => ["Final", "Semifinal", "Quartas"][rodadas - 1 - r] ?? `Rodada ${r + 1}`

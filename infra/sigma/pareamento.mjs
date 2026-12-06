@@ -17,7 +17,7 @@
 // (`ranks`). The teams are then the most even split the search finds, picked at random among the near-best ones, so
 // the same list doesn't always make the same teams; whoever has no rank counts as the middle of the ones known.
 //
-// Each team's first drawn viewer names it (!time) and picks its colour (!cor), from CORES; winning a match gives every
+// Each team's first drawn viewer names it (!time) and picks its colour (!cor), from PALETA (the dock from its grid); winning a match gives every
 // viewer of the team SIGMA_VITORIA Σ. Once drawn, the teams are Luan's to change from the dock (2026-12-04): names,
 // colours, a player swapped for someone else or for one of another team (`substituir`), and the same teams again once
 // it's over (`revanche`).
@@ -64,17 +64,46 @@ const NOME_MAX = 24
 // every overlay polls stays small (the oldest go first).
 const NICK_MAX = 32
 export const NICKS_MAX = 300
-// Colours that read on the live's navy and tell teams apart; the first two are the game's own sides.
-export const CORES = [
-  { id: "azul", nome: "azul", hex: "#3d7bff" },
-  { id: "laranja", nome: "laranja", hex: "#ff8a1f" },
-  { id: "verde", nome: "verde", hex: "#2fbf5b" },
-  { id: "roxo", nome: "roxo", hex: "#a46bff" },
-  { id: "amarelo", nome: "amarelo", hex: "#ffd23f" },
-  { id: "rosa", nome: "rosa", hex: "#ff5fa2" },
-  { id: "vermelho", nome: "vermelho", hex: "#e5484d" },
-  { id: "ciano", nome: "ciano", hex: "#22c7d6" },
+// The teams' colours as a grid in Rocket League's manner (Luan, 2026-12-05: "um color picker do mesmo estilo do
+// Rocket League"): a column per hue, round the wheel, and a row per shade, from very light to very dark. The middle
+// row is the column's own colour; there, the eight colours there were before keep their ids and hexes, so older draws,
+// the chat's !cor and Discord's /cor read as they did. Each: { id (its name without accents, dashed), nome, hex,
+// coluna, linha }. Ids are kept in the draws: never change one.
+const MATIZES = [
+  ["vermelho", "#e5484d"],
+  ["laranja", "#ff8a1f"],
+  ["amarelo", "#ffd23f"],
+  ["lima", "#9ad82b"],
+  ["verde", "#2fbf5b"],
+  ["turquesa", "#1fc9a0"],
+  ["ciano", "#22c7d6"],
+  ["azul", "#3d7bff"],
+  ["anil", "#6563f2"],
+  ["roxo", "#a46bff"],
+  ["magenta", "#d84bd6"],
+  ["rosa", "#ff5fa2"],
 ]
+// Each row: its name's ending and how far it mixes the hue with white (+) or black (−).
+const TONS = [
+  [" bem claro", 0.55],
+  [" claro", 0.28],
+  ["", 0],
+  [" escuro", -0.28],
+  [" bem escuro", -0.5],
+]
+const misturar = (hex, k) => {
+  const alvo = k > 0 ? 255 : 0
+  const canais = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return "#" + canais.map((c) => Math.round(c + (alvo - c) * Math.abs(k)).toString(16).padStart(2, "0")).join("")
+}
+export const PALETA = TONS.flatMap(([fim, k], linha) =>
+  MATIZES.map(([matiz, hex], coluna) => {
+    const nome = matiz + fim
+    return { id: nome.replaceAll(" ", "-"), nome, hex: misturar(hex, k), coluna, linha }
+  }),
+)
+// The eight a draw gives its teams in turn, and the chat's !cor lists: the first two are the game's own sides.
+export const CORES = ["azul", "laranja", "verde", "roxo", "amarelo", "rosa", "vermelho", "ciano"].map((id) => PALETA.find((c) => c.id === id))
 
 const acima = (n) => 2 ** Math.ceil(Math.log2(Math.max(1, n)))
 const semAcento = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim()
@@ -532,7 +561,10 @@ export function limparNome(texto) {
 }
 
 /** The colour a word in the chat names (any case, with or without accents), or null. */
-export const corDe = (texto) => CORES.find((c) => semAcento(texto) === c.id) ?? null
+export const corDe = (texto) => {
+  const id = semAcento(texto).replace(/\s+/g, "-")
+  return PALETA.find((c) => c.id === id) ?? null
+}
 
 /** An empty state for `dia`. */
 const vazio = (dia) => ({ versao: 0, dia, inscritos: [], sorteio: null, anteriores: [], ranks: {}, nicks: {} })
@@ -610,7 +642,7 @@ export function nomear(estado, { login, time }, texto) {
 
 /**
  * A team's colour, like `nomear`: { estado, codigo, time, cor, de }. codigo: "ok" | "sem-sorteio" | "nao-capitao" |
- * "vazio" (no colour named, or one not in CORES) | "ocupada" (another team's: `de` is its index).
+ * "vazio" (no colour named, or one not in PALETA) | "ocupada" (another team's: `de` is its index).
  */
 export function colorir(estado, { login, time }, texto) {
   const s = aberto(estado)
@@ -663,7 +695,7 @@ export function publico(estado, agora = new Date()) {
     sorteio: e.sorteio,
     // Every in-game name tied to a login, for lados-do-jogo.js's definirNicks.
     nicks: e.nicks,
-    cores: CORES,
+    cores: PALETA,
     sigmaVitoria: SIGMA_VITORIA,
   }
 }

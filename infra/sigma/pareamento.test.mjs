@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { acaoDoDock, chave, comandoDoChat, CORES, definirNick, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNick, limparNome, MAX_INSCRITOS, mudar, NICKS_MAX, paraODiscord, publico, revelacao, SIGMA_VITORIA, daVez, definirSerie, editarJogo, jogarAgora, registrarJogo, sortear, substituir, valores, vencer } from "./pareamento.mjs"
+import { acaoDoDock, chave, comandoDoChat, CORES, PALETA, definirNick, desequilibrio, desfazer, escolhas, formatoDe, formatos, ITEM, limparNick, limparNome, MAX_INSCRITOS, mudar, NICKS_MAX, paraODiscord, publico, revelacao, SIGMA_VITORIA, daVez, definirSerie, editarJogo, jogarAgora, registrarJogo, sortear, substituir, valores, vencer } from "./pareamento.mjs"
 import { lerRank, valorDe } from "./rank-rl.mjs"
 import { conta, idDe, publicas, registro } from "./disputas.mjs"
 
@@ -646,4 +646,26 @@ test("a substitution mid-series: the games noted keep who played them, the next 
   // Σ to the viewers of the winning team as it is now, never Luan.
   assert.equal(t.sigma.get(a[0]), SIGMA_VITORIA)
   assert.equal(t.sigma.get(DONO), undefined)
+})
+
+test("the colour grid: 12 hues by 5 shades, the old eight in the middle row, any of them by name", async () => {
+  assert.equal(PALETA.length, 60)
+  assert.equal(new Set(PALETA.map((c) => c.id)).size, 60)
+  for (const c of CORES) assert.equal(PALETA.find((x) => x.id === c.id).linha, 2)
+  assert.deepEqual(
+    CORES.map((c) => [c.id, c.hex]),
+    [["azul", "#3d7bff"], ["laranja", "#ff8a1f"], ["verde", "#2fbf5b"], ["roxo", "#a46bff"], ["amarelo", "#ffd23f"], ["rosa", "#ff5fa2"], ["vermelho", "#e5484d"], ["ciano", "#22c7d6"]],
+  )
+  const t = tabela()
+  await dock(t, { acao: "adicionar", login: "ana" })
+  await dock(t, { acao: "adicionar", login: "bia" })
+  await dock(t, { acao: "adicionar", login: "caio" })
+  await dock(t, { acao: "adicionar", login: "duda" })
+  await dock(t, { acao: "sortear", formato: { tam: 2, times: 2, luan: false } })
+  const [ok, r] = await dock(t, { acao: "colorir", time: 0, cor: "anil-bem-escuro" })
+  assert.equal(ok, 200)
+  assert.equal(r.sorteio.times[0].cor, "anil-bem-escuro")
+  assert.ok(r.cores.some((c) => c.id === "anil-bem-escuro"))
+  assert.equal((await dock(t, { acao: "colorir", time: 1, cor: "Anil bem escuro" }))[1].erro, "Essa cor já é de outro time.")
+  assert.equal((await dock(t, { acao: "colorir", time: 1, cor: "azul claro" }))[1].sorteio.times[1].cor, "azul-claro")
 })
