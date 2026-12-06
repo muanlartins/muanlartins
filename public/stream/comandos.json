@@ -17,7 +17,8 @@
         { "comando": "!comemora", "texto": "Seu torcedor faz a comemoração que você escolheu no perfil.", "dica": "!comemora: a comemoração do seu perfil" },
         { "comando": "!grito", "texto": "Seu torcedor solta de novo o grito de chegada do seu perfil.", "dica": "!grito: seu grito de chegada, de novo" },
         { "comando": "!ola", "texto": "Começa uma ola que passa pela arquibancada inteira.", "dica": "!ola e a arquibancada inteira faz a ola" },
-        { "comando": "!tchau", "uso": "!tchau ou !tchau e um recado", "texto": "No fim da live, no último minuto: seu torcedor acena e vem pra frente dando tchau (ou com o seu recado)." }
+        { "comando": "!tchau", "uso": "!tchau ou !tchau e um recado", "texto": "No fim da live, no último minuto: seu torcedor acena e vem pra frente dando tchau (ou com o seu recado)." },
+        { "comando": "!pergunta", "apelidos": ["!duvida", "!dúvida"], "uso": "!pergunta e a sua pergunta", "texto": "Na aula: seu torcedor senta na sala e levanta a mão, e a pergunta espera o professor te chamar." }
       ]
     },
     {

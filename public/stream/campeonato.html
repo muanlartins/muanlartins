@@ -377,6 +377,25 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      /* The rank's emblem by the nick, on the ball's side. */
+      .cartao .quem {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .cartoes.b .cartao .quem {
+        flex-direction: row-reverse;
+      }
+      .cartao .quem .n {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .cartao .rk {
+        flex: none;
+        width: 30px;
+        height: 30px;
+      }
       .cartao .boost {
         font-size: 30px;
         font-weight: 700;
@@ -507,6 +526,22 @@
         letter-spacing: -0.02em;
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      .foco .rank {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 18px;
+        font-weight: 600;
+        color: rgb(244 245 247 / 0.85);
+        white-space: nowrap;
+      }
+      .foco .rank[hidden] {
+        display: none;
+      }
+      .foco .rank .rk {
+        width: 28px;
+        height: 28px;
       }
       .foco .detalhe {
         margin-top: 4px;
@@ -676,6 +711,15 @@
       .frente .jogadores {
         font-size: 20px;
         color: rgb(244 245 247 / 0.75);
+      }
+      .frente .jogadores .jog {
+        white-space: nowrap;
+      }
+      .frente .jogadores .rk {
+        width: 28px;
+        height: 28px;
+        margin-right: 4px;
+        vertical-align: -7px;
       }
 
       .gol {
@@ -1023,6 +1067,21 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      .pj-mvp .quem {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .pj-mvp .quem .n {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pj-mvp .quem .rk {
+        flex: none;
+        width: 34px;
+        height: 34px;
+      }
       .pj-mvp .time {
         align-self: flex-start;
         max-width: 100%;
@@ -1106,6 +1165,20 @@
         color: rgb(244 245 247 / 0.6);
         text-overflow: ellipsis;
         white-space: nowrap;
+      }
+      .pj-cab .rank {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 16px;
+        font-weight: 600;
+        color: rgb(244 245 247 / 0.8);
+        white-space: nowrap;
+      }
+      .pj-cab .rk {
+        width: 28px;
+        height: 28px;
       }
       .pj-valor {
         font-size: 44px;
@@ -1937,6 +2010,7 @@
             <div class="bola" id="foco-bola" style="--px: 80px"></div>
             <div>
               <div class="quem" id="foco-quem"></div>
+              <div class="rank" id="foco-rank" hidden></div>
               <div class="detalhe" id="foco-detalhe"></div>
             </div>
           </div>
@@ -2083,6 +2157,14 @@
       carregarAliados()
 
       let pareamento = null // the Σ API's draw, as GET /pareamento sends it
+      // A player's rank (their !rank, as the draw keeps it, else the list's), for every screen that names them.
+      const rankDoLogin = (s, login) => rankDe(s?.ranks?.[login] ?? pareamento?.ranks?.[login])
+      /** The rank to show by a player in the match (null for none, "sem rank" or a player not found). */
+      const rankAMostrar = (login) => {
+        const r = login ? rankDoLogin(pareamento?.sorteio, login) : null
+        return r && r.id !== "unranked" ? r : null
+      }
+      const emblemaDo = (r) => el("img", { className: "rk", src: emblema(r.id), alt: r.nome, title: r.nome })
       /**
        * The draw's match being played: the one this game was noted on (the dock took it already: the series and the
        * pick may have moved on while its end is on screen), else the one the Pareamento dock says (`agora`: Luan
@@ -2211,7 +2293,8 @@
       function cartaoDe(j, lados) {
         const lado = j.time === 0 ? "a" : "b"
         const login = lados.lados[j.time]?.de?.[j.nome] ?? null
-        const chave = `${j.time}|${j.nome}|${login}`
+        const rank = rankAMostrar(login)
+        const chave = `${j.time}|${j.nome}|${login}|${rank?.id}`
         let c = cartoes.get(j.nome)
         if (c?.chave !== chave) {
           c?.el.remove()
@@ -2220,7 +2303,7 @@
             "div",
             { className: "cartao" },
             bolaDo(login, nome, 44, lados.lados[j.time].cor),
-            el("span", { className: "quem", textContent: j.nome }),
+            el("span", { className: "quem" }, ...(rank ? [emblemaDo(rank)] : []), el("span", { className: "n", textContent: j.nome })),
             el("span", { className: "boost num" }),
             el("div", { className: "barra" }, el("i")),
           )
@@ -2265,7 +2348,8 @@
       let focoDe = ""
       function desenharFoco(j, lados) {
         const login = lados.lados[j.time]?.de?.[j.nome] ?? null
-        const chave = `${j.time}|${j.nome}|${login}`
+        const rank = rankAMostrar(login)
+        const chave = `${j.time}|${j.nome}|${login}|${rank?.id}`
         const f = $("foco")
         f.style.setProperty("--lado", LADOS[j.time])
         if (focoDe !== chave) {
@@ -2275,6 +2359,8 @@
           nova.id = "foco-bola"
           $("foco-bola").replaceWith(nova)
           $("foco-quem").textContent = j.nome
+          $("foco-rank").replaceChildren(...(rank ? [emblemaDo(rank), rank.nome] : []))
+          $("foco-rank").hidden = !rank
         }
         const numeros = [
           [j.gols, "gol", "gols"],
@@ -2301,13 +2387,19 @@
         $("frente-eyebrow").textContent = lados.serie?.decisivo ? `${lados.titulo} · decisivo` : lados.titulo
         const lado = (n) => {
           const t = lados.lados[n]
-          const nomes = (ultimo?.jogadores ?? []).filter((j) => j.time === n).map((j) => j.nome)
+          // Each player by their rank's emblem.
+          const nomes = (ultimo?.jogadores ?? [])
+            .filter((j) => j.time === n)
+            .flatMap((j, i) => {
+              const rank = rankAMostrar(t.de?.[j.nome])
+              return [...(i ? [" · "] : []), el("span", { className: "jog" }, ...(rank ? [emblemaDo(rank)] : []), j.nome)]
+            })
           const caixa = el(
             "div",
             { className: "lado" },
             el("div", { className: "fas" }, ...fasDo(t, 96)),
             el("span", { className: "nome-time", textContent: t.nome }),
-            el("span", { className: "jogadores", textContent: nomes.join(" · ") }),
+            el("span", { className: "jogadores" }, ...nomes),
           )
           caixa.querySelector(".nome-time").style.setProperty("--cor", t.cor)
           return caixa
@@ -2730,9 +2822,12 @@
         const pose = el("div", { className: "pose" })
         const timeEl = el("span", { className: "time", textContent: p.tipo === "serie" ? `${t.nome} · na série` : t.nome })
         timeEl.style.setProperty("--cor", t.cor)
+        // Their name by their rank's emblem.
+        const rank = rankAMostrar(login)
+        const quemMvp = el("span", { className: "quem" }, ...(rank ? [emblemaDo(rank)] : []), el("span", { className: "n", textContent: nomeDe(lados, j) }))
         const dl = el("dl")
         for (const [k, rotulo] of p.linhas.slice(0, 4)) dl.append(el("dt", { textContent: rotulo }), el("dd", { className: "num", textContent: j[k] ?? 0 }))
-        caixa.replaceChildren(el("div", { className: "raios" }), pose, el("div", { className: "texto" }, el("span", { className: "titulo", textContent: "MVP" }), el("span", { className: "quem", textContent: nomeDe(lados, j) }), timeEl, dl))
+        caixa.replaceChildren(el("div", { className: "raios" }), pose, el("div", { className: "texto" }, el("span", { className: "titulo", textContent: "MVP" }), quemMvp, timeEl, dl))
         // Their 3D fan celebrating, when we know who they are; their ball otherwise.
         if (login) {
           carregar([login]).then(() => {
@@ -2755,7 +2850,7 @@
         tabela.style.gridTemplateColumns = colunas.map(largura).join(" ")
         tabela.style.justifyContent = "center"
         const LINHAS = p.linhas
-        tabela.style.gridTemplateRows = `196px repeat(${LINHAS.length}, 1fr)`
+        tabela.style.gridTemplateRows = `222px repeat(${LINHAS.length}, 1fr)`
         const lideres = Object.fromEntries(LINHAS.map(([k]) => [k, Math.max(0, ...jogadores.map((j) => j[k] ?? 0))]))
         const celulas = []
         for (const [c, col] of colunas.entries()) {
@@ -2771,6 +2866,8 @@
           const cab = el("div", { className: "pj-cel pj-cab", style: `grid-column:${c + 1};grid-row:1;--cor:${t.cor};${atraso(0)}` }, bolaDo(loginDe(lados, j), chat ?? j.nome, 84, t.cor), el("span", { className: "nick", textContent: chat ?? j.nome }))
           // The in-game nick under the name, when it's another.
           if (chat && chat.toLowerCase() !== j.nome.toLowerCase()) cab.append(el("span", { className: "no-jogo", textContent: j.nome }))
+          const rank = rankAMostrar(loginDe(lados, j))
+          if (rank) cab.append(el("span", { className: "rank" }, emblemaDo(rank), rank.nome))
           celulas.push(cab)
           for (const [r, [k]] of LINHAS.entries()) {
             const v = j[k] ?? 0
@@ -3246,7 +3343,6 @@
         telaAberta = { id, vivo: true, retratos: [] }
         return telaAberta
       }
-      const rankDoLogin = (s, login) => rankDe(s.ranks?.[login] ?? pareamento?.ranks?.[login])
       function apresentar() {
         const d = partidaDoSorteio()
         if (!d) return
@@ -3461,6 +3557,7 @@
             id: "demo",
             formato: { tam: 2, tipo: "torneio", times: 4 },
             nomes: { exp0nja: "Exp0nja", naevvo: "Naevvo", pao_919: "pao_919", o_jkxss: "o_jkxss" },
+            ranks: { exp0nja: "diamond-2", naevvo: "platinum-3", pao_919: "champion-1", o_jkxss: "gold-2" },
             times: [
               { nome: "Time Exp0nja", cor: "verde", logins: ["exp0nja", "naevvo"] },
               { nome: "Time pao_919", cor: "roxo", logins: ["pao_919", "o_jkxss"] },

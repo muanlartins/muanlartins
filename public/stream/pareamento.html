@@ -944,7 +944,12 @@
         const ga = gol(a)
         const gb = gol(b)
         const ir = botao(rotulo, (ev) => enviar(ga.value, gb.value, ev.target))
-        for (const g of [ga, gb]) g.onkeydown = (ev) => ev.key === "Enter" && ir.click()
+        // A block body: an on… handler that returns false cancels the key, so a bare `ev.key === "Enter" && …` ate every
+        // other one and nothing could be typed.
+        for (const g of [ga, gb])
+          g.onkeydown = (ev) => {
+            if (ev.key === "Enter") ir.click()
+          }
         return [el("span", { className: "quem-gol", textContent: s.times[p.a].nome }), ga, el("span", { textContent: "×" }), gb, el("span", { className: "quem-gol", textContent: s.times[p.b].nome }), ir]
       }
       function cartaoDaPartida(e, s, p) {
@@ -1113,7 +1118,9 @@
           outraAberta.delete(chave)
           escolher(l)
         }
-        caixa.onkeydown = (ev) => ev.key === "Enter" && ir()
+        caixa.onkeydown = (ev) => {
+          if (ev.key === "Enter") ir()
+        }
         caixa.onchange = ir
         setTimeout(() => caixa.focus())
         return [sel, caixa]

@@ -34,7 +34,8 @@
       "Campeonato" the Narrador as OBS goes to them (obs-websocket's CurrentProgramSceneChanged), with his switches;
       leaving for a scene without one puts back what was on before (none included), unless he changed the filter
       meanwhile, which then stays. In Terapia the Terapeuta comes without its consultório behind him (CENA_OPCOES:
-      the scene is the consultório already); elsewhere its switch is his.
+      the scene is the consultório already); elsewhere its switch is his. In Terapia and Aula the page cuts him out
+      of the camera (`recorte`, 2026-12-06), so he stands inside the scene's room instead of in a camera box.
       The Torcedor (filtros/torcedor/) asks whose fan he wears: a login typed (Enter) or one of the latest picked
       (opcoes.torcedor, kept with the last 8 in `recentes`).
     -->
@@ -457,6 +458,8 @@
         fone: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 18v-3a10 10 0 0 1 20 0v3"/><rect x="3.5" y="16" width="6" height="9" rx="2.5" fill="currentColor"/><rect x="22.5" y="16" width="6" height="9" rx="2.5" fill="currentColor"/><path d="M25.5 25c0 2.6-2.6 4-6.5 4h-3"/><circle cx="14.5" cy="29" r="1.6" fill="currentColor"/></svg>',
         // The mime: a face under a tilted beret, arched brows, a line through each eye, small lips.
         mimico: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5c2-4.2 6.4-6 11.3-5.3 3.6.5 6.5 2.3 7.7 4.6-6.2-1.7-12.8-1.4-19 .7Z" fill="currentColor" stroke="none"/><path d="M20 3.6l.6-1.6"/><path d="M8 12.5v5.5c0 5.6 3.6 10 8 10s8-4.4 8-10v-5.5"/><path d="M10.6 14.2q1.6-1.6 3.2 0M18.2 14.2q1.6-1.6 3.2 0"/><path d="M12.2 15.5v6M19.8 15.5v6" stroke-width="1.2"/><path d="M14 24q2 1.4 4 0q-2-1.2-4 0Z" fill="currentColor"/></svg>',
+        // The Professor: half-moon glasses low on a face, a stick of chalk held up beside it.
+        professor: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="13" r="8.5"/><path d="M6.8 15.5h4.6a2.4 2.4 0 0 1-4.6 0ZM14.6 15.5h4.6a2.4 2.4 0 0 1-4.6 0ZM11.4 15.6q1.6-1 3.2 0"/><path d="M8.5 25.5q4.5 3 9 0" /><path d="M24.5 10.5l3.6-6.2" stroke-width="3.2"/><path d="M28.6 3.4l.6-1" stroke-width="2.2"/></svg>',
         // Freud: round glasses over a full beard.
         freud: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="11" r="4.2"/><circle cx="21.5" cy="11" r="4.2"/><path d="M14.7 10.4q1.3-1.4 2.6 0M6.3 10.5H3.5M25.7 10.5h2.8"/><path d="M6 17c0 7 4.5 12 10 12s10-5 10-12c-2 1.6-5.5 1.8-10 1.8S8 18.6 6 17Z" fill="currentColor" stroke="none"/><path d="M11 20.5q5-2.6 10 0" stroke="var(--navy)" stroke-width="1.6"/></svg>',
         elfo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 15c0-6 4.6-10 10.5-10 4.3 0 7.3 2.6 9 6.2l-3 .6c-1.3-2-3.3-3.2-5.6-3.2-3.8 0-6.6 2.6-7.2 6.4Z" fill="currentColor" stroke="none"/><circle cx="26.6" cy="14.4" r="2.4"/><path d="M6 15.5h15l-1.6 2.6-1.8-2-1.8 2-1.8-2-1.8 2-1.8-2-1.8 2-1.6-2.6"/><path d="M8.5 21.5 3 17.5l1.4 7.5c.8 2 2.6 2.8 4.4 2.2"/><path d="M12 22c1.2 4 3.3 6.5 6.5 6.5"/><circle cx="14" cy="24.5" r=".6" fill="currentColor" stroke="none"/><circle cx="16.5" cy="25.6" r=".6" fill="currentColor" stroke="none"/></svg>',
@@ -482,10 +485,12 @@
       const PADROES = Object.fromEntries(FILTROS.flatMap((f) => (f.opcoes || []).filter((o) => o.length > 2).map(([id, , padrao]) => [id, !!padrao])))
       const ligada = (id) => state.opcoes[id] ?? !!PADROES[id]
       // What the page gets: the switches, with the hat as it is now, and what the scene on the air asks over them
-      // (CENA_OPCOES: in Terapia the room is on the scene already, so not behind him too; Luan, 2026-12-04).
-      const CENA_OPCOES = { Terapia: { consultorio: false } }
+      // (CENA_OPCOES: in Terapia the room is on the scene already, so not behind him too; Luan, 2026-12-04). Since
+      // 2026-12-06 Terapia and Aula put him inside their room, cut out of the camera (`recorte`: the page keeps only
+      // him, and OBS has no camera under it there); every other scene has the camera as it is.
+      const CENA_OPCOES = { Terapia: { consultorio: false, recorte: true }, Aula: { recorte: true } }
       let cenaAtual = null
-      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), ...CENA_OPCOES[cenaAtual] })
+      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), recorte: false, ...CENA_OPCOES[cenaAtual] })
       const fromHash = new URLSearchParams(location.hash.slice(1)).get("obs")
       if (fromHash) {
         state.obsPassword = fromHash
@@ -588,7 +593,7 @@
 
       // The scenes that bring their filter (2026-12-04). `auto`: the one a scene put on, with what was on before it
       // and the dropdown's pick then, to put back when OBS leaves for a scene without one.
-      const CENAS = { Terapia: "terapeuta", Campeonato: "narrador" }
+      const CENAS = { Terapia: "terapeuta", Campeonato: "narrador", Aula: "professor" }
       let auto = null
       function naCena(cena) {
         const mudouOpcoes = JSON.stringify(CENA_OPCOES[cena] ?? null) !== JSON.stringify(CENA_OPCOES[cenaAtual] ?? null)

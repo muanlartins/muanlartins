@@ -1,0 +1,1381 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Aula · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source, 1920×1080, the whole screen, UNDER the Filtros source ("Tela · Aula"; "Control audio via OBS",
+      reroute_audio, so the chalk and the bell go to the stream). The "Aula" scene (Luan, 2026-12-06: "uma Cena de lousa
+      / filtro de professor pra poder 'dar aula' de alguma coisa"; "um quadro aberto onde eu possa desenhar qualquer
+      bobeira"; "uma escolinha com o sino e colocar os viewers em carteiras em uma sala 3D tipo a sala de terapia").
+      There's no camera hole: the Filtros source sits over this page at (-400, 288), 1408×792 (a tenth over its own
+      size), with Luan cut out of his background, so he stands in the room's front left, on screen about x 40–640,
+      y 480–1080 (his head near 330, 600), cut by the screen's bottom edge; behind him there's only wall and floor.
+      A classroom in 3D (three.js, the fans' toon look and navy outlines, as the Terapia's consultorio.html): the
+      chalkboard on the front wall, big (about x 560–1600, y 70–600), with its wooden frame, the tray with chalk and the
+      sponge; a clock on the real time and the school bell over the door; the class's desks on the right, three rows of
+      three, turned to the board and the teacher. Whoever talks in the chat sits (their fan from /perfil, the profile
+      API's /torcedores, as a bust at the desk), the one who spoke longest ago giving their desk to the newcomer; each
+      line comes up in a balloon over its fan; the class looks at the board while he draws, at him otherwise, at whoever
+      speaks.
+      The board is drawn from the Sala dock's Aula tab (sala-painel.html) with the mouse, with the same chalk (lousa.js, which
+      has the storage keys): the stroke in progress shows as it's drawn, a chalk stick moving where it's drawn and a
+      little dust falling from it, with a soft chalk scratching made by the page from the stroke's speed. The dock's
+      Limpar is a little scene here (~4 s): the sponge leaves the tray, scrubs the board in rows with a cloud of dust,
+      is clapped twice on the tray (a thud and a puff each) while its smudge dries, and the board ends as new.
+      The bell (made by the page: an electric school bell's clapper on a metal dome, ~2.5 s) rings when the scene comes
+      on the air (once every 10 minutes at most) and from the dock's Sino.
+      `!pergunta <texto>` in the chat (also !duvida): the fan sits if they weren't (an asker keeps their desk) and raises
+      a hand, a "?" over them, and the question waits in the dock's list (`aula:perguntas`, which this page writes every
+      few seconds and on every change, and keeps across a reload); Chamar there stands them up with the question big
+      over them, Respondida or Tirar puts the hand down. One question per person (a new one replaces it); Luan's own
+      lines are ignored. Questions from before the page opened aren't taken from the chat's history.
+      ?topico= the line under "Aula de hoje" (the default below is a draft for Luan); ?canal= the chat's channel; ?api=
+      the profile API; ?demo fills the class and raises two hands; ?amostra draws a sample on the board if it's
+      empty (not saved); ?mudo silences it. It draws and plays only while the source is on the air.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      #sala {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      .aula {
+        position: absolute;
+        left: 48px;
+        top: 64px;
+        width: 440px;
+        box-sizing: border-box;
+        padding: 16px 20px 18px;
+        background: rgb(0 20 71 / 0.82);
+        clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 26px 100%, 0 calc(100% - 26px));
+      }
+      .aula .topic {
+        margin: 6px 0 0;
+        font-size: 32px;
+        font-weight: 500;
+        letter-spacing: -0.02em;
+        line-height: 1.12;
+      }
+      .aula .como {
+        margin: 12px 0 0;
+        font-size: 20px;
+        color: rgb(244 245 247 / 0.8);
+      }
+      .aula .como b {
+        color: var(--paper);
+        font-weight: 600;
+      }
+      .nome {
+        position: absolute;
+        transform: translate(-50%, 0);
+        padding: 3px 12px 4px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 18px;
+        font-weight: 600;
+        white-space: nowrap;
+        clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+        transition: opacity 0.4s var(--ease);
+      }
+      .nome.mao {
+        background: var(--klein-claro);
+      }
+      /* A raised hand waiting: a "?" bobbing over the head. */
+      .duvida {
+        position: absolute;
+        width: 46px;
+        height: 46px;
+        margin: -23px 0 0 -23px;
+        display: grid;
+        place-items: center;
+        background: var(--klein-claro);
+        color: var(--navy);
+        font-size: 32px;
+        font-weight: 700;
+        border-radius: 50%;
+        box-shadow: 0 0 0 4px var(--navy);
+        animation: duvida 1.4s var(--ease) infinite alternate;
+      }
+      @keyframes duvida {
+        to {
+          translate: 0 -8px;
+        }
+      }
+      .balao {
+        position: absolute;
+        width: max-content;
+        max-width: 380px;
+        transform: translate(-50%, -100%);
+        padding: 12px 18px 14px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 24px;
+        font-weight: 500;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+        clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+        filter: drop-shadow(0 6px 14px rgb(0 20 71 / 0.4));
+        animation: balao 0.35s var(--ease) both;
+      }
+      .balao.sai {
+        animation: balao-sai 0.4s var(--ease) both;
+      }
+      /* The question called: big, over its asker, with who asked. */
+      .balao.pergunta {
+        max-width: 620px;
+        padding: 16px 24px 20px;
+        font-size: 34px;
+        line-height: 1.15;
+        border-left: 10px solid var(--klein);
+      }
+      .balao.pergunta .eyebrow {
+        display: block;
+        margin-bottom: 6px;
+        color: var(--klein);
+        font-size: 16px;
+      }
+      /* A name keeps its own letters (exp0nja's zero isn't an O). */
+      .balao.pergunta .eyebrow b {
+        font-weight: 600;
+        letter-spacing: 0.02em;
+        text-transform: none;
+      }
+      .balao .emote {
+        height: 28px;
+        vertical-align: -6px;
+      }
+      @keyframes balao {
+        from {
+          opacity: 0;
+          transform: translate(-50%, calc(-100% + 16px)) scale(0.9);
+        }
+      }
+      @keyframes balao-sai {
+        to {
+          opacity: 0;
+          transform: translate(-50%, calc(-100% - 10px));
+        }
+      }
+      .livre {
+        position: absolute;
+        left: 1160px;
+        top: 760px;
+        width: 620px;
+        text-align: center;
+        font-size: 26px;
+        font-weight: 500;
+        text-shadow: 0 2px 12px rgb(0 20 71 / 0.8);
+        transition: opacity 0.6s var(--ease);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-sem-neve>
+      <canvas id="sala" width="1920" height="1080"></canvas>
+      <div class="aula">
+        <p class="eyebrow">Aula de hoje</p>
+        <p class="topic" id="topic">Matéria livre</p>
+        <p class="como">Dúvida? Manda <b>!pergunta</b> e a sua pergunta no chat.</p>
+      </div>
+      <div id="rotulos"></div>
+      <p class="livre" id="livre">A sala está vazia: fale no chat pra sentar.</p>
+    </main>
+    <script src="stream.js"></script>
+    <script>
+      if (params.get("topico")) document.getElementById("topic").textContent = params.get("topico")
+    </script>
+    <script type="module">
+      import * as THREE from "three"
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+      import { criarBoneco } from "./torcedor3d/boneco.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+      import { LARG, ALT, CORES, CHAVES, criarLousa, lerLousa, lerJson, carregarFonte, fimDoTexto, TEXTO } from "./lousa.js"
+
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const NATALINO = params.has("natal") || dezembro()
+      const DEMO = params.has("demo")
+      // On the air (OBS says when it isn't): only then it draws, and a fan leaving sinks away instead of vanishing.
+      let noAr = true
+      const NAVY = "#001447"
+      const W = 1920
+      const H = 1080
+
+      // ---------- the room ----------
+      const render = new THREE.WebGLRenderer({ canvas: document.getElementById("sala"), antialias: true })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.shadowMap.enabled = true
+      render.shadowMap.type = THREE.PCFSoftShadowMap
+      // The room's textures are drawn once, so a lost context (the GPU process restarting) would leave it black: start
+      // over instead. The board and the questions are in the storage, and the bell keeps its ten minutes.
+      render.domElement.addEventListener("webglcontextlost", () => setTimeout(() => location.reload(), 1500))
+      const cena = new THREE.Scene()
+      cena.background = new THREE.Color("#0b1a45")
+      cena.fog = new THREE.Fog("#0b1a45", 90, 170)
+      const camera = new THREE.PerspectiveCamera(30, W / H, 1, 300)
+      camera.position.set(12, 17, 58)
+      camera.lookAt(5, 11.5, -8)
+
+      cena.add(new THREE.HemisphereLight("#fff6ea", "#4d3a2a", 1.7))
+      const sol = new THREE.DirectionalLight("#fff3e0", 1.45)
+      sol.position.set(26, 34, 30)
+      sol.castShadow = true
+      sol.shadow.mapSize.set(2048, 2048)
+      Object.assign(sol.shadow.camera, { left: -50, right: 50, top: 36, bottom: -36, near: 1, far: 140 })
+      sol.shadow.bias = -0.0008
+      sol.shadow.radius = 6
+      cena.add(sol)
+
+      const DEGRAUS = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 235, 235, 235, 255, 255, 255, 255, 255]), 4, 1)
+      DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
+      DEGRAUS.needsUpdate = true
+      const mats = new Map()
+      const toon = (c, extra) => {
+        if (extra) return new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS, ...extra })
+        if (!mats.has(c)) mats.set(c, new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS }))
+        return mats.get(c)
+      }
+      const contorno = new THREE.MeshBasicMaterial({ color: NAVY, side: THREE.BackSide })
+      /** A piece of furniture: a mesh with the fans' navy outline (a hull pushed out along the normals). */
+      function peca(pai, geo, cor, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.09, sombra = true, mat } = {}) {
+        const m = new THREE.Mesh(geo, mat ?? toon(cor))
+        m.position.set(...p)
+        m.rotation.set(...r)
+        m.castShadow = sombra
+        m.receiveShadow = true
+        if (linha) {
+          const casco = geo.clone()
+          const pos = casco.attributes.position
+          const nor = casco.attributes.normal
+          for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * linha, pos.getY(i) + nor.getY(i) * linha, pos.getZ(i) + nor.getZ(i) * linha)
+          m.add(new THREE.Mesh(casco, contorno))
+        }
+        pai.add(m)
+        return m
+      }
+      const caixa = (w, h, d, r = 0.25) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+      function textura(w, h, desenhar) {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        desenhar(c.getContext("2d"), w, h)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = 8
+        return t
+      }
+
+      // The floor: a school's checked tiles.
+      const ladrilhos = textura(512, 512, (g, w, h) => {
+        const n = 4
+        for (let i = 0; i < n; i++)
+          for (let j = 0; j < n; j++) {
+            g.fillStyle = (i + j) % 2 ? "#c9bfa8" : "#a99f8a"
+            g.fillRect((i * w) / n, (j * h) / n, w / n, h / n)
+          }
+        g.strokeStyle = "rgba(60,50,40,0.25)"
+        g.lineWidth = 3
+        for (let i = 0; i <= n; i++) {
+          g.beginPath()
+          g.moveTo((i * w) / n, 0)
+          g.lineTo((i * w) / n, h)
+          g.moveTo(0, (i * h) / n)
+          g.lineTo(w, (i * h) / n)
+          g.stroke()
+        }
+      })
+      ladrilhos.wrapS = ladrilhos.wrapT = THREE.RepeatWrapping
+      ladrilhos.repeat.set(20, 12)
+      const chao = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), toon("#ffffff", { map: ladrilhos }))
+      chao.rotation.x = -Math.PI / 2
+      chao.position.set(5, 0, 20)
+      chao.receiveShadow = true
+      cena.add(chao)
+
+      // The walls: the channel's navy with the lattice over a pale green school wainscot.
+      const parede = textura(512, 512, (g, w, h) => {
+        g.fillStyle = "#1c2f6b"
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = "rgba(133,167,255,0.13)"
+        g.lineWidth = 3
+        for (let x = -h; x < w; x += 64) {
+          g.beginPath()
+          g.moveTo(x, h)
+          g.lineTo(x + h, 0)
+          g.stroke()
+          g.beginPath()
+          g.moveTo(x, 0)
+          g.lineTo(x + h, h)
+          g.stroke()
+        }
+      })
+      parede.wrapS = parede.wrapT = THREE.RepeatWrapping
+      parede.repeat.set(10, 3.5)
+      const fundo = new THREE.Mesh(new THREE.PlaneGeometry(200, 46), toon("#ffffff", { map: parede }))
+      fundo.position.set(5, 23, -16)
+      fundo.receiveShadow = true
+      cena.add(fundo)
+      peca(cena, caixa(200, 6.5, 0.8, 0.2), "#4f7a68", { p: [5, 3.25, -15.6], linha: 0, sombra: false })
+      peca(cena, caixa(200, 0.6, 1.4, 0.2), "#2f4f43", { p: [5, 6.6, -15.4], linha: 0, sombra: false })
+
+      // ---------- the board ----------
+      const BW = 34
+      const BH = BW / 2
+      const BOARD = new THREE.Vector3(6.5, 18.6, -15.2)
+      const lousa = criarLousa(1)
+      const texLousa = new THREE.CanvasTexture(lousa.saida)
+      texLousa.colorSpace = THREE.SRGBColorSpace
+      texLousa.anisotropy = 8
+      const quadroNegro = new THREE.Group()
+      quadroNegro.position.copy(BOARD)
+      cena.add(quadroNegro)
+      const MOLDURA = "#8a5a32"
+      peca(quadroNegro, caixa(BW + 1.6, 0.8, 0.7, 0.15), MOLDURA, { p: [0, BH / 2 + 0.4, 0.1] })
+      peca(quadroNegro, caixa(BW + 1.6, 0.8, 0.7, 0.15), MOLDURA, { p: [0, -BH / 2 - 0.4, 0.1] })
+      for (const l of [-1, 1]) peca(quadroNegro, caixa(0.8, BH + 1.6, 0.7, 0.15), MOLDURA, { p: [l * (BW / 2 + 0.4), 0, 0.1] })
+      const placa = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: texLousa, toneMapped: false }))
+      placa.position.z = 0.02
+      quadroNegro.add(placa)
+      // The tray under it: chalk sticks and the sponge resting.
+      peca(quadroNegro, caixa(BW * 0.92, 0.35, 1.6, 0.12), MOLDURA, { p: [0, -BH / 2 - 0.95, 0.9] })
+      const NA_BANDEJA = new THREE.Vector3(0, -BH / 2 - 0.6, 1.1)
+      CORES.forEach(([, cor], i) => peca(quadroNegro, new THREE.CylinderGeometry(0.16, 0.16, 1.3, 10).rotateZ(Math.PI / 2 - 0.15 + i * 0.1), cor, { p: [-BW * 0.3 + i * 1.6, NA_BANDEJA.y, 1.1], linha: 0.04 }))
+      function esponjaMesh() {
+        const g = new THREE.Group()
+        peca(g, caixa(2.6, 0.7, 1.1, 0.2), "#7a4a2a", { p: [0, 0.35, 0], linha: 0.05 })
+        peca(g, caixa(2.6, 0.45, 1.1, 0.15), "#3a3a44", { p: [0, -0.2, 0], linha: 0.05 })
+        return g
+      }
+      const esponjaParada = esponjaMesh()
+      esponjaParada.position.set(BW * 0.28, NA_BANDEJA.y + 0.1, 1.1)
+      quadroNegro.add(esponjaParada)
+
+      /** A board point (board pixels) in the room. */
+      const daLousa = (px, py, dz = 0, out = new THREE.Vector3()) =>
+        out.set(BOARD.x - BW / 2 + (px / LARG) * BW, BOARD.y + BH / 2 - (py / ALT) * BH, BOARD.z + 0.05 + dz)
+
+      // The chalk stick in hand (it moves where he draws), and the sponge for the eraser and the wipe.
+      const giz = new THREE.Group()
+      const gizMat = toon("#f3f0e6", {})
+      const gizMesh = peca(giz, new THREE.CylinderGeometry(0.2, 0.2, 1.7, 12), "#f3f0e6", { mat: gizMat, linha: 0.05 })
+      gizMesh.position.set(0.45, 0.65, 0.3)
+      gizMesh.rotation.set(0.5, 0, -0.55)
+      giz.visible = false
+      cena.add(giz)
+      const esponja = esponjaMesh()
+      esponja.rotation.x = Math.PI / 2
+      esponja.visible = false
+      cena.add(esponja)
+
+      // The dust: chalk specks falling down the board from the tip, fading.
+      const PO = 500
+      const poGeo = new THREE.BufferGeometry()
+      const poPos = new Float32Array(PO * 3)
+      const poVel = new Float32Array(PO * 3)
+      const poVida = new Float32Array(PO)
+      const poCor = new Float32Array(PO * 3)
+      poGeo.setAttribute("position", new THREE.BufferAttribute(poPos, 3))
+      poGeo.setAttribute("vida", new THREE.BufferAttribute(poVida, 1))
+      poGeo.setAttribute("cor", new THREE.BufferAttribute(poCor, 3))
+      const po = new THREE.Points(
+        poGeo,
+        new THREE.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          vertexShader: /* glsl */ `
+            attribute float vida;
+            attribute vec3 cor;
+            varying float vVida;
+            varying vec3 vCor;
+            void main() {
+              vVida = vida;
+              vCor = cor;
+              vec4 mv = modelViewMatrix * vec4(position, 1.0);
+              gl_PointSize = (2.0 + 3.0 * vida) * (60.0 / -mv.z);
+              gl_Position = projectionMatrix * mv;
+            }`,
+          fragmentShader: /* glsl */ `
+            varying float vVida;
+            varying vec3 vCor;
+            void main() {
+              float d = length(gl_PointCoord - 0.5);
+              if (d > 0.5 || vVida <= 0.0) discard;
+              gl_FragColor = vec4(vCor, (1.0 - d * 2.0) * min(1.0, vVida * 1.5) * 0.85);
+            }`,
+        }),
+      )
+      po.frustumCulled = false
+      cena.add(po)
+      let poProx = 0
+      const corTmp = new THREE.Color()
+      function soltarPo(p, cor, n) {
+        corTmp.set(cor)
+        for (let k = 0; k < n; k++) {
+          const i = poProx++ % PO
+          poPos[i * 3] = p.x + (Math.random() - 0.5) * 0.3
+          poPos[i * 3 + 1] = p.y + (Math.random() - 0.5) * 0.3
+          poPos[i * 3 + 2] = p.z + 0.1 + Math.random() * 0.3
+          poVel[i * 3] = (Math.random() - 0.5) * 0.8
+          poVel[i * 3 + 1] = -0.5 - Math.random() * 1.2
+          poVel[i * 3 + 2] = Math.random() * 0.5
+          poVida[i] = 0.7 + Math.random() * 0.6
+          poCor[i * 3] = corTmp.r
+          poCor[i * 3 + 1] = corTmp.g
+          poCor[i * 3 + 2] = corTmp.b
+        }
+      }
+      /** A puff of chalk dust from a sponge clapped on the tray: up and out, then settling. */
+      function nuvem(p, n) {
+        corTmp.set("#eef1ea")
+        for (let k = 0; k < n; k++) {
+          const i = poProx++ % PO
+          poPos[i * 3] = p.x + (Math.random() - 0.5) * 2.2
+          poPos[i * 3 + 1] = p.y + 0.2 + Math.random() * 0.3
+          poPos[i * 3 + 2] = p.z + Math.random() * 0.6
+          poVel[i * 3] = (Math.random() - 0.5) * 3.2
+          poVel[i * 3 + 1] = 1 + Math.random() * 2.6
+          poVel[i * 3 + 2] = 0.3 + Math.random() * 1.4
+          poVida[i] = 0.9 + Math.random() * 0.7
+          poCor[i * 3] = corTmp.r
+          poCor[i * 3 + 1] = corTmp.g
+          poCor[i * 3 + 2] = corTmp.b
+        }
+      }
+      const FUNDO_BANDEJA = BOARD.y - BH / 2 - 0.7
+      function moverPo(dt) {
+        for (let i = 0; i < PO; i++) {
+          if (poVida[i] <= 0) continue
+          poVel[i * 3 + 1] -= 4.5 * dt
+          poVel[i * 3] *= 0.98
+          poPos[i * 3] += poVel[i * 3] * dt
+          poPos[i * 3 + 1] = Math.max(FUNDO_BANDEJA, poPos[i * 3 + 1] + poVel[i * 3 + 1] * dt)
+          poPos[i * 3 + 2] += poVel[i * 3 + 2] * dt
+          poVida[i] -= dt * (poPos[i * 3 + 1] <= FUNDO_BANDEJA ? 1.6 : 0.55)
+        }
+        poGeo.attributes.position.needsUpdate = true
+        poGeo.attributes.vida.needsUpdate = true
+        poGeo.attributes.cor.needsUpdate = true
+      }
+
+      // ---------- the rest of the room ----------
+      // The clock on the real time, the school bell over the door on the right, a poster on the left.
+      const relogio = new THREE.Group()
+      relogio.position.set(BOARD.x + BW / 2 + 7, 27, -15.5)
+      cena.add(relogio)
+      peca(relogio, new THREE.CylinderGeometry(2.4, 2.4, 0.5, 48).rotateX(Math.PI / 2), "#2b190d", { sombra: false })
+      const mostrador = new THREE.Mesh(new THREE.CircleGeometry(2.05, 48), toon("#f6efdd"))
+      mostrador.position.z = 0.27
+      relogio.add(mostrador)
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.14, i % 3 ? 0.3 : 0.55), toon(NAVY))
+        m.position.set(Math.sin((i / 12) * Math.PI * 2) * 1.7, Math.cos((i / 12) * Math.PI * 2) * 1.7, 0.29)
+        m.rotation.z = -(i / 12) * Math.PI * 2
+        relogio.add(m)
+      }
+      const ponteiro = (comp, larg) => {
+        const g = new THREE.Group()
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, comp), toon(NAVY))
+        m.position.y = comp / 2 - 0.2
+        g.add(m)
+        g.position.z = 0.31
+        relogio.add(g)
+        return g
+      }
+      const horas = ponteiro(1.1, 0.22)
+      const minutos = ponteiro(1.65, 0.14)
+
+      // The door on the right of the front wall, and the bell over it.
+      const porta = new THREE.Group()
+      porta.position.set(BOARD.x + BW / 2 + 9, 0, -15.6)
+      cena.add(porta)
+      peca(porta, caixa(8, 15.5, 0.5, 0.1), "#6e4127", { p: [0, 7.75, 0] })
+      peca(porta, caixa(6.6, 14.6, 0.5, 0.2), "#8d5a35", { p: [0, 7.4, 0.25] })
+      peca(porta, caixa(4.2, 3.4, 0.2, 0.1), "#cfe3ff", { p: [0, 11.4, 0.55], mat: toon("#cfe3ff", { transparent: true, opacity: 0.8 }), linha: 0.04 })
+      peca(porta, new THREE.SphereGeometry(0.4, 16, 12), "#c9a24b", { p: [2.4, 7, 0.75], linha: 0.04 })
+      const sinoObj = new THREE.Group()
+      sinoObj.position.set(BOARD.x + BW / 2 + 9, 19, -15.2)
+      cena.add(sinoObj)
+      peca(sinoObj, caixa(1.6, 1.6, 0.6, 0.15), "#2b2b33", { p: [0, 0, 0] })
+      const domo = peca(sinoObj, new THREE.SphereGeometry(1.5, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2), "#d63a2f", { p: [0, 0, 0.35] })
+      peca(sinoObj, new THREE.SphereGeometry(0.3, 12, 10), "#c9a24b", { p: [0, -1.7, 0.6], linha: 0.04 })
+
+      // A poster of the class's rules on the left of the board (copy is a draft for Luan).
+      const regras = textura(600, 820, (g, w, h) => {
+        g.fillStyle = "#f6efdd"
+        g.fillRect(0, 0, w, h)
+        g.fillStyle = "#002fa7"
+        g.fillRect(0, 0, w, 120)
+        g.fillStyle = "#f4f5f7"
+        g.textAlign = "center"
+        g.font = "600 64px 'Space Grotesk', sans-serif"
+        g.fillText("REGRAS", w / 2, 84)
+        g.fillStyle = "#001447"
+        g.textAlign = "left"
+        g.font = "500 40px 'Space Grotesk', sans-serif"
+        ;["1. Dúvida? !pergunta", "2. Sem colar", "3. Lance ruim", "    não é desculpa", "4. Respeita o", "    professor"].forEach((l, i) => g.fillText(l, 44, 210 + i * 88))
+      })
+      const cartaz = new THREE.Group()
+      cartaz.position.set(BOARD.x - BW / 2 - 6.5, 15.5, -15.5)
+      cartaz.rotation.z = 0.03
+      cena.add(cartaz)
+      const papelCartaz = new THREE.Mesh(new THREE.PlaneGeometry(6, 8.2), toon("#ffffff", { map: regras }))
+      papelCartaz.position.z = 0.05
+      cartaz.add(papelCartaz)
+      peca(cartaz, new THREE.SphereGeometry(0.25, 10, 8), "#d63a2f", { p: [0, 3.8, 0.15], linha: 0.03 })
+
+      // The teacher's desk on the left, at the front (Luan stands before it).
+      const mesaProf = new THREE.Group()
+      mesaProf.position.set(-17, 0, 2)
+      mesaProf.rotation.y = 0.25
+      cena.add(mesaProf)
+      peca(mesaProf, caixa(13, 0.7, 6, 0.2), "#7a4a2a", { p: [0, 7.2, 0] })
+      peca(mesaProf, caixa(12.4, 6.6, 0.5, 0.15), "#6e4127", { p: [0, 3.6, 2.6] })
+      for (const x of [-6, 6]) peca(mesaProf, caixa(0.6, 7, 5.4, 0.1), "#6e4127", { p: [x, 3.5, 0] })
+      peca(mesaProf, new THREE.SphereGeometry(0.85, 20, 14), "#d63a2f", { p: [4, 8.4, -0.6], linha: 0.05 })
+      peca(mesaProf, caixa(3.2, 0.7, 2.3, 0.08), "#1f3a7a", { p: [-3.5, 7.9, -0.6], r: [0, 0.2, 0], linha: 0.04 })
+      peca(mesaProf, caixa(3, 0.6, 2.1, 0.08), "#c45a2c", { p: [-3.4, 8.55, -0.6], r: [0, -0.1, 0], linha: 0.04 })
+
+      // ---------- the desks ----------
+      const LUGARES = 9
+      const ASSENTO = 3.1
+      // Where the class looks while he talks: him, at the front left. And the desks turned to the board and him.
+      const PROFESSOR = new THREE.Vector3(-12, 12, 30)
+      const ALVO_CARTEIRAS = new THREE.Vector3(-22, 0, 16)
+      const carteiras = []
+      for (let fila = 0; fila < 3; fila++) {
+        for (let k = 0; k < 3; k++) {
+          const g = new THREE.Group()
+          g.position.set(9.5 + k * 6.8 + fila * 1.2, 0, -5 + fila * 8.6)
+          g.rotation.y = Math.atan2(ALVO_CARTEIRAS.x - g.position.x, ALVO_CARTEIRAS.z - g.position.z)
+          cena.add(g)
+          // A school desk-chair (the "carteira universitária"): the seat and a low back, metal legs, and the writing
+          // arm on the side away from the camera (local −x), so nothing comes between the fan's face and the live.
+          peca(g, caixa(3.4, 0.4, 3.2, 0.15), "#c45a2c", { p: [0, ASSENTO, 0] })
+          peca(g, caixa(3.4, 1.3, 0.3, 0.12), "#c45a2c", { p: [0, ASSENTO + 1.4, -1.65], r: [-0.08, 0, 0] })
+          for (const x of [-1.5, 1.5]) peca(g, new THREE.CylinderGeometry(0.1, 0.1, 1.6, 8), "#59606e", { p: [x, ASSENTO + 0.7, -1.6], linha: 0.03 })
+          for (const x of [-1.4, 1.4]) for (const z of [-1.3, 1.3]) peca(g, new THREE.CylinderGeometry(0.12, 0.12, ASSENTO, 8), "#59606e", { p: [x, ASSENTO / 2, z], linha: 0.03 })
+          peca(g, caixa(2.2, 0.3, 3.6, 0.12), "#c9a06a", { p: [-2.3, 5.3, 0.9], r: [0, 0, 0.04] })
+          peca(g, new THREE.CylinderGeometry(0.11, 0.11, 2.3, 8), "#59606e", { p: [-2.1, 4.2, -0.6], r: [0, 0, 0.15], linha: 0.03 })
+          // A notebook on each.
+          peca(g, caixa(1.5, 0.12, 1.9, 0.04), ["#f6efdd", "#ffe17d", "#a6d3ff"][(fila + k) % 3], { p: [-2.3, 5.53, 1.1], r: [0, 0.15 - k * 0.12, 0], linha: 0.03 })
+          carteiras.push(g)
+        }
+      }
+      // The order seats fill: the front row first, from the board's side.
+      const ORDEM = [0, 1, 2, 3, 4, 5, 6, 7, 8]
+      // The fans a little bigger than the Terapia's, so the class reads at the screen's edge.
+      const ESCALA_FA = 1.3
+      const ASSENTO_DO_FA = new THREE.Vector3(0, ASSENTO + 2.45 * ESCALA_FA, -0.2)
+
+      // ---------- the people ----------
+      const looks = new Map()
+      const nomes = new Map()
+      const ultimas = new Map() // login → when they last spoke (ms)
+      const naSala = new Map() // login → fan
+      const lugares = Array(LUGARES).fill(null)
+      const rotulos = document.getElementById("rotulos")
+      const livre = document.getElementById("livre")
+
+      async function lerLooks(logins) {
+        const faltam = logins.filter((l) => !looks.has(l))
+        if (!faltam.length || DEMO) return
+        try {
+          const r = await fetch(`${API}/torcedores?logins=${faltam.slice(0, 100).join(",")}`, { signal: AbortSignal.timeout(3000) })
+          if (!r.ok) return
+          const todos = await r.json()
+          for (const l of faltam) looks.set(l, todos[l] ?? null)
+        } catch {
+          // Offline: everyone keeps the look their login gives.
+        }
+      }
+
+      function criar(login) {
+        const b = criarBoneco(vestir(torcedorDe(looks.get(login) ?? null, login), { natal: NATALINO }), { qualidade: 1, traco: 0.05 })
+        b.raiz.traverse((o) => {
+          if (o.isMesh && !(o.material?.isMeshBasicMaterial && o.material.side === THREE.BackSide)) o.castShadow = true
+        })
+        const rotulo = document.createElement("div")
+        rotulo.className = "nome"
+        rotulo.textContent = nomes.get(login) ?? login
+        rotulos.append(rotulo)
+        return { login, boneco: b, base: { x: b.cabeca.rotation.x, y: b.cabeca.rotation.y, z: b.cabeca.rotation.z }, rotulo, chegou: performance.now(), sai: 0, balao: null, duvida: null, mao: false, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
+      }
+      function sentar(f, i) {
+        lugares[i] = f.login
+        f.lugar = i
+        carteiras[i].add(f.boneco.raiz)
+        f.boneco.raiz.position.copy(ASSENTO_DO_FA)
+        f.chegou = performance.now()
+      }
+      function sair(f) {
+        if (f.lugar !== undefined && lugares[f.lugar] === f.login) lugares[f.lugar] = null
+        f.sai = performance.now()
+        f.rotulo.style.opacity = 0
+        f.balao?.remove()
+        f.duvida?.remove()
+        if (!noAr) sumir(f)
+      }
+      function sumir(f) {
+        f.boneco.raiz.parent?.remove(f.boneco.raiz)
+        f.boneco.descartar()
+        f.rotulo.remove()
+        f.balao?.remove()
+        f.duvida?.remove()
+        if (naSala.get(f.login) === f) naSala.delete(f.login)
+      }
+      const comPergunta = (login) => fila.some((q) => q.login === login)
+
+      /** Seats `login` (or keeps them where they are): a free desk, else the one of who spoke longest ago, never an
+       * asker's. Null when every desk has a question on it. */
+      const acomodando = new Map()
+      function acomodar(login, forcar = false) {
+        // Who Luan took out sits only when he calls on them (`forcar`, Chamar).
+        if (manual.fora[login] && !forcar) return Promise.resolve(naSala.get(login)?.sai ? null : (naSala.get(login) ?? null))
+        // Two lines in a row from someone new would seat them twice: the second waits for the first.
+        if (!acomodando.has(login)) acomodando.set(login, acomodar_(login).finally(() => acomodando.delete(login)))
+        return acomodando.get(login)
+      }
+      async function acomodar_(login) {
+        const f0 = naSala.get(login)
+        if (f0 && !f0.sai) return f0
+        if (f0?.sai) sumir(f0)
+        // A desk he pinned them to is theirs; the others' pinned desks are never given away.
+        const fixa = manual.carteiras.indexOf(login)
+        let i = fixa >= 0 ? fixa : ORDEM.find((k) => !lugares[k] && !manual.carteiras[k])
+        if (fixa >= 0 && lugares[i] && lugares[i] !== login) sair(naSala.get(lugares[i]))
+        if (i === undefined) {
+          const quem = lugares
+            .map((l, k) => ({ l, k }))
+            .filter(({ l, k }) => l && !comPergunta(l) && !manual.carteiras[k])
+            .sort((a, b) => (ultimas.get(a.l) ?? 0) - (ultimas.get(b.l) ?? 0))[0]
+          if (!quem) return null
+          sair(naSala.get(quem.l))
+          i = quem.k
+        }
+        lugares[i] = login
+        await lerLooks([login])
+        if (lugares[i] !== login) return naSala.get(login) ?? null
+        const f = criar(login)
+        naSala.set(login, f)
+        sentar(f, i)
+        livre.style.opacity = 0
+        publicarSala()
+        return f
+      }
+      // Whoever hasn't spoken in 30 minutes (and has no question) leaves.
+      setInterval(() => {
+        const agora = Date.now()
+        for (const f of naSala.values()) if (!f.sai && !comPergunta(f.login) && !manual.carteiras.includes(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
+        livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
+      }, 30000)
+
+      // ---------- Luan's say (the "Sala" dock's Aula tab, sala-painel.html; 2026-12-06) ----------
+      // As the Terapia's: the dock writes MANUAL (whom he pinned to each desk, whom he took out, their names), this
+      // page writes SALA (who is at each desk, with their question, and who spoke lately). His say lapses twelve hours
+      // after his last change. A pinned desk is never given away and its fan never leaves for being quiet; whoever he
+      // took out isn't seated by talking or asking (their question still waits in the dock, and Chamar seats them).
+      const MANUAL = "aula:manual"
+      const SALA = "aula:sala"
+      function lerManual() {
+        try {
+          const m = JSON.parse(localStorage.getItem(MANUAL) || "null")
+          if (m && Date.now() - m.em < 12 * 3600000)
+            return { carteiras: Array.from({ length: LUGARES }, (_, i) => m.carteiras?.[i] ?? null), fora: m.fora ?? {}, nomes: m.nomes ?? {} }
+        } catch {
+          // A broken entry: automatic.
+        }
+        return { carteiras: Array(LUGARES).fill(null), fora: {}, nomes: {} }
+      }
+      let manual = lerManual()
+      function publicarSala() {
+        const carteiras = lugares.map((l) => {
+          const f = l && naSala.get(l)
+          return f && !f.sai ? { login: l, nome: nomes.get(l) ?? l, pergunta: comPergunta(l) } : null
+        })
+        const recentes = [...ultimas]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 30)
+          .map(([login]) => ({ login, nome: nomes.get(login) ?? login }))
+        try {
+          localStorage.setItem(SALA, JSON.stringify({ em: Date.now(), lugares: LUGARES, carteiras, recentes }))
+        } catch {
+          // Storage full or off: the dock just doesn't see the room.
+        }
+      }
+      setInterval(publicarSala, 3000)
+      // His picks: whoever he took out leaves; each pinned one goes to their desk (whoever sat there moves to a free
+      // desk if there's one, else leaves).
+      async function arrumarFixos() {
+        for (const [l, n] of Object.entries(manual.nomes)) if (!nomes.has(l)) nomes.set(l, n)
+        for (const [login, f] of naSala) if (!f.sai && manual.fora[login] && chamado !== login) sair(f)
+        for (let i = 0; i < LUGARES; i++) {
+          const login = manual.carteiras[i]
+          if (!login) continue
+          const f = naSala.get(login)
+          if (f && !f.sai && f.lugar === i) continue
+          const ocupante = lugares[i] && lugares[i] !== login ? naSala.get(lugares[i]) : null
+          if (ocupante && !ocupante.sai) {
+            sair(ocupante)
+            if (ORDEM.some((k) => !lugares[k] && !manual.carteiras[k])) acomodar(ocupante.login)
+          }
+          if (f && !f.sai) {
+            if (lugares[f.lugar] === login) lugares[f.lugar] = null
+            sentar(f, i)
+          } else await acomodar(login, true)
+        }
+        livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
+        publicarSala()
+      }
+      let arrumando = Promise.resolve()
+      addEventListener("storage", (ev) => {
+        if (ev.key !== MANUAL) return
+        manual = lerManual()
+        arrumando = arrumando.then(arrumarFixos)
+      })
+
+      // One balloon at a time, as in the Terapia.
+      function balao(f, texto) {
+        for (const o of naSala.values()) {
+          if (o.balao?.classList.contains("pergunta")) continue
+          o.balao?.remove()
+          o.balao = null
+        }
+        if (f.balao?.classList.contains("pergunta")) return
+        const el = document.createElement("div")
+        el.className = "balao"
+        el.textContent = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
+        rotulos.append(el)
+        f.balao = el
+        clearTimeout(f.balaoT)
+        f.balaoT = setTimeout(() => {
+          el.classList.add("sai")
+          el.addEventListener("animationend", () => el.remove(), { once: true })
+          if (f.balao === el) f.balao = null
+        }, Math.min(9000, 3500 + texto.length * 60))
+      }
+
+      // ---------- the questions ----------
+      let fila = []
+      {
+        const salva = lerJson(CHAVES.perguntas)
+        if (salva && Date.now() - salva.em < 2 * 3600000 && Array.isArray(salva.fila)) fila = salva.fila
+      }
+      function publicar() {
+        try {
+          localStorage.setItem(CHAVES.perguntas, JSON.stringify({ em: Date.now(), fila }))
+        } catch {
+          // Storage full or off: the dock just doesn't see the questions.
+        }
+      }
+      setInterval(publicar, 4000)
+      async function perguntar(login, texto) {
+        const q = fila.find((x) => x.login === login)
+        if (q) q.texto = texto
+        else fila.push({ id: `${login}-${Date.now().toString(36)}`, login, nome: nomes.get(login) ?? login, texto, em: Date.now(), chamada: false })
+        ultimas.set(login, Date.now())
+        publicar()
+        publicarSala()
+        const f = await acomodar(login)
+        if (f) maoLevantada(f, true)
+      }
+      // The hand raised high over the head (a live arm, boneco.js's bracoVivo, stretched as a cartoon's), on the
+      // camera's side.
+      function maoLevantada(f, sim) {
+        f.mao = sim
+        if (sim && !f.braco) f.braco = f.boneco.bracoVivo(1, { estica: 2.2 })
+        if (f.braco) f.braco.grupo.visible = sim
+        f.rotulo.classList.toggle("mao", sim)
+        if (sim && !f.duvida) {
+          f.duvida = document.createElement("div")
+          f.duvida.className = "duvida"
+          f.duvida.textContent = "?"
+          rotulos.append(f.duvida)
+        } else if (!sim) {
+          f.duvida?.remove()
+          f.duvida = null
+        }
+      }
+      function tirarBalaoGrande(f) {
+        if (!f?.balao?.classList.contains("pergunta")) return
+        const el = f.balao
+        f.balao = null
+        el.classList.add("sai")
+        el.addEventListener("animationend", () => el.remove(), { once: true })
+      }
+      let chamado = null
+      async function chamar(id) {
+        const q = fila.find((x) => x.id === id)
+        if (!q) return
+        for (const x of fila) x.chamada = x === q
+        if (chamado && chamado !== q.login) {
+          // The one called before goes back to waiting, hand up.
+          const antes = naSala.get(chamado)
+          tirarBalaoGrande(antes)
+          if (antes && !antes.sai && comPergunta(antes.login)) maoLevantada(antes, true)
+        }
+        chamado = q.login
+        publicar()
+        const f = await acomodar(q.login, true)
+        if (!f) return
+        maoLevantada(f, true)
+        f.duvida?.remove()
+        f.duvida = null
+        f.balao?.remove()
+        const el = document.createElement("div")
+        el.className = "balao pergunta"
+        const de = document.createElement("span")
+        de.className = "eyebrow"
+        const quem = document.createElement("b")
+        quem.textContent = q.nome
+        de.append("Pergunta de ", quem)
+        el.append(de, q.texto.length > 220 ? `${q.texto.slice(0, 217)}…` : q.texto)
+        rotulos.append(el)
+        f.balao = el
+      }
+      function encerrar(id) {
+        const q = fila.find((x) => x.id === id)
+        if (!q) return
+        fila = fila.filter((x) => x !== q)
+        if (chamado === q.login) chamado = null
+        publicar()
+        const f = naSala.get(q.login)
+        if (f && !f.sai) {
+          tirarBalaoGrande(f)
+          maoLevantada(f, false)
+          // Someone he took out sat only for their question.
+          if (manual.fora[q.login]) sair(f)
+        }
+        publicarSala()
+      }
+      addEventListener("storage", (ev) => {
+        if (ev.key !== CHAVES.chamada) return
+        const c = lerJson(CHAVES.chamada)
+        if (!c || Date.now() - c.em > 10000) return
+        if (c.acao === "chamar") chamar(c.id)
+        else if (c.acao === "respondida" || c.acao === "tirar") encerrar(c.id)
+      })
+
+      // ---------- the chat ----------
+      async function falou({ user, name, text, broadcaster, quando }) {
+        const login = String(user).toLowerCase()
+        if (broadcaster || login === CHANNEL || login.startsWith("justinfan") || BOTS.has(login)) return
+        if (Date.now() - quando > 30 * 60000) return
+        if (name) nomes.set(login, name)
+        const m = /^!(pergunta|duvida|dúvida)(?:\s+([\s\S]*))?$/i.exec(text.trim())
+        if (m) {
+          // Only from the live chat, never its history (an answered one would come back).
+          if (Date.now() - quando < 60000) perguntar(login, (m[2] || "").trim() || "(sem texto)")
+          return
+        }
+        if (text.startsWith("!")) return
+        ultimas.set(login, Math.max(ultimas.get(login) ?? 0, quando))
+        const f = await acomodar(login)
+        if (!f) return
+        f.rotulo.textContent = nomes.get(login) ?? login
+        setTimeout(() => balao(f, text), Math.max(0, 700 - (performance.now() - f.chegou)))
+        falante = f
+        falanteAte = performance.now() + 2600
+      }
+      let falante = null
+      let falanteAte = 0
+      if (!DEMO) {
+        const linha = (line) => {
+          const { tags, prefix, command, trailing } = parseIrc(line)
+          if (command !== "PRIVMSG") return
+          const action = trailing.startsWith("\u0001ACTION ") && trailing.endsWith("\u0001")
+          falou({
+            quando: Number(tags["tmi-sent-ts"]) || Date.now(),
+            user: prefix.split("!")[0],
+            name: tags["display-name"] || prefix.split("!")[0],
+            text: action ? trailing.slice(8, -1) : trailing,
+            broadcaster: (tags.badges || "").includes("broadcaster/"),
+          })
+        }
+        // The last lines before the page opened seat their people (as the Terapia's chat does).
+        fetch(`https://recent-messages.robotty.de/api/v2/recent-messages/${CHANNEL}?limit=20&hide_moderation_messages=true&hide_moderated_messages=true`, { signal: AbortSignal.timeout(5000) })
+          .then((r) => r.json())
+          .then(({ messages = [] }) => messages.forEach(linha))
+          .catch(() => {})
+        irc(linha)
+      }
+
+      // The questions kept from before a reload: their askers sit with their hands up again (the called one called).
+      for (const q of [...fila]) {
+        if (q.chamada) chamar(q.id)
+        else acomodar(q.login).then((f) => f && maoLevantada(f, true))
+      }
+      // Luan's picks from before the page opened seat their people at once.
+      arrumando = arrumando.then(arrumarFixos)
+
+      // ---------- the board's drawing, from the dock ----------
+      let desenho = lerLousa()
+      let atual = lerJson(CHAVES.traco)
+      if (atual && Date.now() - (atual.em ?? 0) > 5000) atual = null
+      let lousaSuja = true
+      let ultimoLimpa = desenho.limpa
+      lousa.refazer(desenho.tracos)
+      carregarFonte().then(() => {
+        lousa.refazer(lousa.tracos())
+        lousaSuja = true
+      })
+      // The sponge's wipe: rows across the board, top to bottom.
+      let limpeza = null
+      addEventListener("storage", (ev) => {
+        if (ev.key === CHAVES.lousa) {
+          const novo = lerLousa()
+          if (novo.limpa > ultimoLimpa && !novo.tracos.length) {
+            ultimoLimpa = novo.limpa
+            desenho = novo
+            if (noAr) {
+              limpeza = { desde: performance.now(), feito: 0, esfregou: false, batidas: 0 }
+              lousa.zerarLista()
+            } else lousa.zerar()
+          } else {
+            desenho = novo
+            if (!limpeza) lousa.seguir(novo.tracos)
+          }
+          lousaSuja = true
+        } else if (ev.key === CHAVES.traco) {
+          atual = lerJson(CHAVES.traco)
+          lousaSuja = true
+        } else if (ev.key === CHAVES.sino) tocarSino()
+      })
+      // Limpar (Luan, 2026-12-06: no Apagador, and the wipe "mais interessante e mais completa, resettando o quadro pro
+      // limpo completo"): the sponge leaves the tray (PEGA), scrubs the board in rows with little circles and a cloud
+      // of dust (ESFREGA), goes back and is clapped twice on the tray, each a puff, while its smudge dries (SECA); the
+      // board ends as new.
+      const PEGA = 450
+      const ESFREGA = 2600
+      const VOLTA = 450
+      const SECA = 1100
+      const FAIXAS = 4
+      const ESPONJA_LARG = ALT / FAIXAS + 90
+      /** The sponge's place along the scrub at 0..1: a zigzag of FAIXAS rows, rubbing in small circles. */
+      function naLimpeza(u) {
+        const f = Math.min(FAIXAS - 1e-6, u * FAIXAS)
+        const row = Math.floor(f)
+        const k = f - row
+        const x = row % 2 ? 1 - k : k
+        const a = u * Math.PI * 2 * 22
+        return [110 + x * (LARG - 220) + Math.cos(a) * 46, ((row + 0.5) / FAIXAS) * ALT + Math.sin(a) * 34]
+      }
+      const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+      const naBandeja = new THREE.Vector3()
+
+      // ---------- sound ----------
+      let audio = null
+      if (!params.has("mudo")) {
+        const ctx = new AudioContext()
+        const master = ctx.createGain()
+        master.gain.value = 0.9
+        master.connect(ctx.destination)
+        // A loop of noise for the chalk and the sponge, each through its own filter.
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+        const d = buf.getChannelData(0)
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+        const ruido = ctx.createBufferSource()
+        ruido.buffer = buf
+        ruido.loop = true
+        const passa = ctx.createBiquadFilter()
+        passa.type = "highpass"
+        passa.frequency.value = 900
+        const banda = ctx.createBiquadFilter()
+        banda.type = "bandpass"
+        banda.frequency.value = 3400
+        banda.Q.value = 1.1
+        const gizGanho = ctx.createGain()
+        gizGanho.gain.value = 0
+        ruido.connect(passa).connect(banda).connect(gizGanho).connect(master)
+        const banda2 = ctx.createBiquadFilter()
+        banda2.type = "bandpass"
+        banda2.frequency.value = 700
+        banda2.Q.value = 0.7
+        const esfGanho = ctx.createGain()
+        esfGanho.gain.value = 0
+        ruido.connect(banda2).connect(esfGanho).connect(master)
+        ruido.start()
+        addEventListener("obsSourceActiveChanged", ({ detail }) => (detail?.active ? ctx.resume() : ctx.suspend()))
+        addEventListener("click", () => ctx.resume())
+        audio = { ctx, master, gizGanho, esfGanho, banda, buf }
+      }
+      /** The sponge clapped on the wooden tray: a felt thud and a puff of noise. */
+      function batida() {
+        if (!audio || audio.ctx.state !== "running") return
+        const { ctx, master, buf } = audio
+        const t = ctx.currentTime
+        const src = ctx.createBufferSource()
+        src.buffer = buf
+        const lp = ctx.createBiquadFilter()
+        lp.type = "lowpass"
+        lp.frequency.value = 650
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(0.8, t + 0.006)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22)
+        src.connect(lp).connect(g).connect(master)
+        src.start(t, Math.random())
+        src.stop(t + 0.25)
+        const o = ctx.createOscillator()
+        o.frequency.setValueAtTime(150, t)
+        o.frequency.exponentialRampToValueAtTime(55, t + 0.12)
+        const g2 = ctx.createGain()
+        g2.gain.setValueAtTime(0.55, t)
+        g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.16)
+        o.connect(g2).connect(master)
+        o.start(t)
+        o.stop(t + 0.17)
+      }
+      /** The chalk's scratch, by the tip's speed (board pixels a second); the sponge's rub, by its own. */
+      function somDoGiz(vel, tipo) {
+        if (!audio || audio.ctx.state !== "running") return
+        const t = audio.ctx.currentTime
+        const k = Math.min(1, vel / 1400)
+        // Chalk catches and skips: the level flutters.
+        const giz = tipo === "a" ? 0 : k > 0.02 ? (0.05 + 0.2 * k) * (0.6 + Math.random() * 0.6) : 0
+        const esf = tipo === "a" ? Math.min(1, vel / 2200) * 0.35 : 0
+        audio.gizGanho.gain.setTargetAtTime(giz, t, 0.02)
+        audio.esfGanho.gain.setTargetAtTime(esf, t, 0.04)
+        audio.banda.frequency.setTargetAtTime(2800 + k * 1600 + Math.random() * 500, t, 0.03)
+      }
+
+      /** The electric school bell: a clapper striking a metal dome ~20 times a second for ~2.3 s, then its ring dying
+       * away. The dome's partials are a bell's (inharmonic), each strike a quick decay on them. */
+      let tocandoAte = 0
+      function tocarSino() {
+        tocandoAte = performance.now() + 2600
+        try {
+          localStorage.setItem("aula:sino-tocou", String(Date.now()))
+        } catch {
+          // Storage off: it may ring again sooner.
+        }
+        if (!audio) return
+        const { ctx, master } = audio
+        if (ctx.state !== "running") ctx.resume()
+        const t0 = ctx.currentTime + 0.05
+        const DUR = 2.3
+        const f0 = 1180
+        const saida = ctx.createGain()
+        saida.gain.value = 0.32
+        const tom = ctx.createBiquadFilter()
+        tom.type = "highpass"
+        tom.frequency.value = 400
+        saida.connect(tom).connect(master)
+        const golpes = ctx.createGain()
+        golpes.gain.value = 0
+        golpes.connect(saida)
+        for (const [r, a] of [[1, 1], [2.32, 0.55], [4.25, 0.32], [6.63, 0.18], [1.5, 0.22]]) {
+          const o = ctx.createOscillator()
+          o.type = "sine"
+          o.frequency.value = f0 * r * (1 + (Math.random() - 0.5) * 0.004)
+          const g = ctx.createGain()
+          g.gain.value = a
+          o.connect(g).connect(golpes)
+          o.start(t0)
+          o.stop(t0 + DUR + 1.6)
+        }
+        const RATE = 21
+        golpes.gain.setValueAtTime(0, t0)
+        for (let k = 0; k < DUR * RATE; k++) {
+          const t = t0 + k / RATE
+          golpes.gain.setValueAtTime(0.9 + Math.random() * 0.1, t)
+          golpes.gain.exponentialRampToValueAtTime(0.28, t + 1 / RATE - 0.002)
+        }
+        golpes.gain.setValueAtTime(0.9, t0 + DUR)
+        golpes.gain.exponentialRampToValueAtTime(0.001, t0 + DUR + 1.5)
+        // The clapper's click on each strike.
+        const n = ctx.createBufferSource()
+        const b = ctx.createBuffer(1, ctx.sampleRate * DUR, ctx.sampleRate)
+        const cd = b.getChannelData(0)
+        for (let k = 0; k < DUR * RATE; k++) {
+          const i0 = Math.floor((k / RATE) * ctx.sampleRate)
+          for (let i = 0; i < 220; i++) if (i0 + i < cd.length) cd[i0 + i] = (Math.random() * 2 - 1) * Math.exp(-i / 40)
+        }
+        n.buffer = b
+        const ng = ctx.createGain()
+        ng.gain.value = 0.25
+        const nf = ctx.createBiquadFilter()
+        nf.type = "bandpass"
+        nf.frequency.value = 3000
+        n.connect(nf).connect(ng).connect(saida)
+        n.start(t0)
+      }
+
+      // ---------- each frame ----------
+      const v = new THREE.Vector3()
+      const naTela = (obj, dy = 0, out = {}) => {
+        obj.getWorldPosition(v)
+        v.y += dy
+        v.project(camera)
+        out.x = ((v.x + 1) / 2) * W
+        out.y = ((1 - v.y) / 2) * H
+        return out
+      }
+      const ease = (x) => 1 - (1 - x) ** 3
+      addEventListener("obsSourceActiveChanged", ({ detail }) => {
+        noAr = !!detail?.active
+        // The Sala dock opens on the scene on the air (sala-painel.html).
+        if (noAr) localStorage.setItem("sala:cena", JSON.stringify({ cena: "aula", em: Date.now() }))
+        // The bell when the class comes on the air, once every 10 minutes at most.
+        if (noAr && Date.now() - Number(localStorage.getItem("aula:sino-tocou") || 0) > 10 * 60000) setTimeout(tocarSino, 600)
+      })
+      const ponta = new THREE.Vector3()
+      const pontaAntes = new THREE.Vector3()
+      let pontaPx = null
+      let pontaVistaEm = -1e9
+      let pontaTipo = "g"
+      let pontaCor = CORES[0][1]
+      let desenhandoAte = 0
+      const olhar = new THREE.Vector3()
+      let ultimo = 0
+      let antes = performance.now()
+      function quadro(agora) {
+        requestAnimationFrame(quadro)
+        if (!noAr || agora - ultimo < 1000 / 30 - 2) return
+        ultimo = agora
+        const dt = Math.min(0.1, (agora - antes) / 1000)
+        antes = agora
+        const t = agora / 1000
+        const d = new Date()
+        minutos.rotation.z = -((d.getMinutes() + d.getSeconds() / 60) / 60) * Math.PI * 2
+        horas.rotation.z = -(((d.getHours() % 12) + d.getMinutes() / 60) / 12) * Math.PI * 2
+
+        // The bell shakes while it rings.
+        const tocando = agora < tocandoAte
+        sinoObj.position.x = BOARD.x + BW / 2 + 9 + (tocando ? Math.sin(t * 130) * 0.12 : 0)
+        domo.rotation.z = tocando ? Math.sin(t * 90) * 0.06 : 0
+
+        // The wipe in progress, or the stroke in progress.
+        let px = null
+        let tipo = "g"
+        let fora = null // the sponge off the board: { pos, deitada } (0 resting on the tray, 1 against the board)
+        if (limpeza) {
+          const ms = agora - limpeza.desde
+          esponjaParada.getWorldPosition(naBandeja)
+          lousaSuja = true
+          if (ms < PEGA) {
+            const k = suave(ms / PEGA)
+            const [x, y] = naLimpeza(0)
+            fora = { pos: naBandeja.clone().lerp(daLousa(x, y, 0.75), k), deitada: k }
+          } else if (ms < PEGA + ESFREGA) {
+            const u = (ms - PEGA) / ESFREGA
+            const passos = Math.ceil(u * 400)
+            const caminho = []
+            for (let k = limpeza.feito; k <= passos; k++) caminho.push(...naLimpeza(k / 400).map(Math.round))
+            if (caminho.length >= 4) {
+              lousa.esfregar(caminho, ESPONJA_LARG)
+              limpeza.feito = passos
+            }
+            px = naLimpeza(u)
+            tipo = "a"
+          } else {
+            if (!limpeza.esfregou) {
+              // Not a grain of chalk left, wherever the rows didn't reach.
+              limpeza.esfregou = true
+              lousa.refazer([])
+              pontaVistaEm = -1e9
+            }
+            const r = ms - PEGA - ESFREGA
+            lousa.secar(1 - suave(Math.min(1, r / SECA)))
+            if (r < VOLTA) {
+              const k = suave(r / VOLTA)
+              const [x, y] = naLimpeza(1)
+              fora = { pos: daLousa(x, y, 0.75).lerp(naBandeja, k), deitada: 1 - k }
+            } else {
+              // Two claps on the tray: up, then down hard, a puff of dust each.
+              const c = r - VOLTA
+              const fase = Math.min(1, (c % 300) / 300)
+              const sobe = c < 600 ? Math.sin(fase * Math.PI) ** 0.6 * 1.6 : 0
+              fora = { pos: naBandeja.clone().add(v.set(0, sobe, 0.4 * Math.min(1, c / 150))), deitada: 0 }
+              const batidas = Math.min(2, Math.floor(c / 300))
+              while (limpeza.batidas < batidas) {
+                limpeza.batidas++
+                nuvem(naBandeja, 90)
+                batida()
+              }
+            }
+            if (r >= Math.max(SECA, VOLTA + 650)) {
+              limpeza = null
+              fora = null
+              lousa.zerar()
+              // What he drew while it wiped goes on the clean board.
+              lousa.seguir(desenho.tracos)
+            }
+          }
+        } else if (atual?.p?.length) {
+          tipo = atual.t
+          px = atual.t === "x" ? fimDoTexto(atual) : [atual.p[atual.p.length - 2], atual.p[atual.p.length - 1]]
+          pontaCor = CORES[atual.c]?.[1] ?? CORES[0][1]
+        }
+        if (lousaSuja) {
+          lousaSuja = false
+          lousa.compor(limpeza ? null : atual)
+          texLousa.needsUpdate = true
+        }
+        if (px) {
+          pontaAntes.copy(pontaPx ? ponta : daLousa(px[0], px[1]))
+          daLousa(px[0], px[1], 0, ponta)
+          const vel = pontaPx ? Math.hypot(px[0] - pontaPx[0], px[1] - pontaPx[1]) / Math.max(dt, 1 / 60) : 0
+          pontaPx = px
+          pontaVistaEm = agora
+          pontaTipo = tipo
+          desenhandoAte = agora + 1500
+          somDoGiz(atual?.t === "x" ? (atual.s?.length !== pontaTexto ? 900 : 0) : vel, tipo)
+          if (atual?.t === "x") pontaTexto = atual.s?.length ?? 0
+          if (tipo === "g" && vel > 30) soltarPo(ponta, pontaCor, Math.min(6, 1 + Math.floor(vel / 300)))
+          else if (tipo === "x" && Math.random() < 0.4) soltarPo(ponta, pontaCor, 2)
+          else if (tipo === "a" && vel > 30) soltarPo(ponta, "#e8ece6", Math.min(limpeza ? 10 : 5, (limpeza ? 3 : 1) + Math.floor(vel / 500)))
+        } else {
+          pontaPx = null
+          somDoGiz(0, "g")
+        }
+        // The chalk (or the sponge) on the board while drawing, lingering a moment after, then gone.
+        const parada = (agora - pontaVistaEm) / 1000
+        const mostra = parada < 1.2
+        gizMat.color.set(pontaCor)
+        giz.visible = mostra && pontaTipo !== "a"
+        esponja.visible = mostra && pontaTipo === "a"
+        esponjaParada.visible = !esponja.visible
+        const recua = Math.max(0, parada - 0.2) * 2.5
+        if (giz.visible) giz.position.copy(ponta).add(v.set(0, 0, 0.2 + recua))
+        if (esponja.visible) esponja.position.copy(ponta).add(v.set(0, 0, 0.75 + recua))
+        // On its way to and from the tray, and clapped on it.
+        if (fora) {
+          esponja.visible = true
+          esponjaParada.visible = false
+          esponja.position.copy(fora.pos)
+        }
+        esponja.rotation.x = (Math.PI / 2) * (fora ? fora.deitada : 1)
+        moverPo(dt)
+
+        // The class.
+        const desenhando = agora < desenhandoAte
+        for (const [login, f] of naSala) {
+          const b = f.boneco
+          const k = ease(Math.min(1, (agora - f.chegou) / 500))
+          const s = f.sai ? 1 - ease(Math.min(1, (agora - f.sai) / 450)) : 1
+          if (f.sai && s <= 0) {
+            sumir(f)
+            continue
+          }
+          b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k) * ESCALA_FA))
+          const chamadoAgora = chamado === login
+          const levanta = chamadoAgora ? 1.6 : 0
+          f.levanta = (f.levanta ?? 0) + (levanta - (f.levanta ?? 0)) * 0.12
+          b.raiz.position.y = ASSENTO_DO_FA.y + f.levanta + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
+          // Where they look: whoever speaks, the board while he draws, him otherwise.
+          if (falante && falante !== f && agora < falanteAte && !falante.sai) falante.boneco.raiz.getWorldPosition(olhar)
+          else if (chamado && chamado !== login && naSala.get(chamado)) naSala.get(chamado).boneco.raiz.getWorldPosition(olhar)
+          else if (desenhando) olhar.copy(ponta)
+          else olhar.copy(PROFESSOR)
+          const eu = b.raiz.getWorldPosition(v)
+          const pai = carteiras[f.lugar] ?? carteiras[0]
+          let gira = Math.atan2(olhar.x - eu.x, olhar.z - eu.z) - pai.rotation.y
+          gira = Math.atan2(Math.sin(gira), Math.cos(gira))
+          gira = Math.max(-1.3, Math.min(1.3, gira))
+          f.gira = (f.gira ?? gira) + (gira - (f.gira ?? gira)) * 0.1
+          b.cabeca.rotation.set(f.base.x, f.base.y + f.gira * 0.65, f.base.z)
+          b.raiz.rotation.y = f.gira * 0.35
+          // A raised hand waves a little; the one called waves it more.
+          if (f.mao && f.braco) {
+            const amp = chamadoAgora ? 0.45 : 0.18
+            f.maoEm ??= new THREE.Vector3()
+            f.maoEm.set(f.braco.ombro.x + 0.45 + Math.sin(t * (chamadoAgora ? 7 : 3.5) + f.fase) * amp, b.cabeca.position.y + (chamadoAgora ? 2.2 : 1.7), 0.35)
+            f.braco.apontar(f.maoEm)
+          }
+          if (f.balao && !f.mao) b.emocao("alegre")
+          else if (f.mao) b.emocao("alegre")
+          else if (agora > f.proxPisca) {
+            b.emocao("pisca")
+            f.piscaAte = agora + 130
+            f.proxPisca = agora + 2500 + Math.random() * 4500
+          } else if (agora > f.piscaAte) b.emocao("normal")
+
+          const pe = naTela(b.raiz, -2.4)
+          f.rotulo.style.left = `${pe.x}px`
+          f.rotulo.style.top = `${pe.y}px`
+          if (f.duvida && f.maoEm) {
+            b.raiz.localToWorld(v.copy(f.maoEm).add(maoAcima)).project(camera)
+            f.duvida.style.left = `${((v.x + 1) / 2) * W}px`
+            f.duvida.style.top = `${((1 - v.y) / 2) * H}px`
+          }
+          if (f.balao) {
+            const grande = f.balao.classList.contains("pergunta")
+            const topo = naTela(b.raiz, grande ? 6.2 : 4.4)
+            const meia = (f.balao.offsetWidth || 300) / 2
+            f.balao.style.left = `${Math.min(W - 24 - meia, Math.max(600 + meia, topo.x))}px`
+            f.balao.style.top = `${Math.max((f.balao.offsetHeight || 80) + 24, topo.y)}px`
+          }
+        }
+        render.render(cena, camera)
+      }
+      let pontaTexto = 0
+      const maoAcima = new THREE.Vector3(0.2, 0.9, 0)
+      requestAnimationFrame(quadro)
+
+      // ---------- ?demo ----------
+      if (DEMO) {
+        // A line of chat by hand, for trying the room without the chat (as anyone: the channel's own is ignored).
+        globalThis.falarNoChat = (user, text) => falou({ user, name: user, text, quando: Date.now() })
+        const gente = [
+          ["rafa", "boa noite, professor"],
+          ["giovana.gc", "hoje tem prova?"],
+          ["tiago.mendes", "posso ir no banheiro?"],
+          ["marinamarina", "que letra linda kkkk"],
+          ["lucas_s", "presente!"],
+          ["exp0nja", "professor, isso cai na prova?"],
+          ["mukkinhas", "tô anotando tudo"],
+          ["duoiinggoo", "chegueeei"],
+          ["hartz_ws", "boa aula"],
+        ]
+        gente.forEach(([user, text], k) => setTimeout(() => falou({ user, name: user, text, quando: Date.now() }), 300 + k * 250))
+        setTimeout(() => falou({ user: "exp0nja", name: "exp0nja", text: "!pergunta o kickoff de fake vale a pena no 2v2?", quando: Date.now() }), 3200)
+        setTimeout(() => falou({ user: "giovana.gc", name: "giovana.gc", text: "!pergunta como faz o flip reset?", quando: Date.now() }), 3600)
+        // A sample on the board with ?amostra, only while the stored one is empty (and never saved). The demo alone
+        // starts clean, as the live does (Luan, 2026-12-06: "ele pode começar limpo?").
+        if (params.has("amostra") && !desenho.tracos.length) {
+          const amostra = []
+          let n = 0
+          const id = () => `demo${n++}`
+          amostra.push({ i: id(), t: "x", c: 1, w: 1, p: [110, 150], s: "O kickoff" })
+          amostra.push({ i: id(), t: "g", c: 1, w: 1, p: [110, 175, 300, 172, 480, 178] })
+          // The field: an outline with the middle line and circle.
+          const campo = []
+          for (let a = 0; a <= 64; a++) {
+            const th = (a / 64) * Math.PI * 2
+            campo.push(Math.round(1000 + Math.cos(th) * 120), Math.round(560 + Math.sin(th) * 120))
+          }
+          amostra.push({ i: id(), t: "g", c: 0, w: 1, p: [560, 260, 1440, 262, 1446, 860, 556, 856, 560, 260] })
+          amostra.push({ i: id(), t: "g", c: 0, w: 0, p: [1000, 262, 1002, 858] })
+          amostra.push({ i: id(), t: "g", c: 0, w: 0, p: campo })
+          amostra.push({ i: id(), t: "g", c: 3, w: 2, p: [700, 720, 760, 650, 840, 600, 930, 575] })
+          amostra.push({ i: id(), t: "g", c: 3, w: 2, p: [930, 575, 890, 560] })
+          amostra.push({ i: id(), t: "g", c: 3, w: 2, p: [930, 575, 905, 610] })
+          amostra.push({ i: id(), t: "x", c: 2, w: 0, p: [600, 800], s: "eu" })
+          amostra.push({ i: id(), t: "x", c: 0, w: 1, p: [1500, 380], s: "1. vai reto" })
+          amostra.push({ i: id(), t: "x", c: 0, w: 1, p: [1500, 500], s: "2. flip" })
+          amostra.push({ i: id(), t: "x", c: 0, w: 1, p: [1500, 620], s: "3. GOL" })
+          const bola = []
+          for (let a = 0; a <= 40; a++) bola.push(Math.round(1000 + Math.cos((a / 40) * 6.3) * 34), Math.round(560 + Math.sin((a / 40) * 6.3) * 34))
+          amostra.push({ i: id(), t: "g", c: 1, w: 2, p: bola })
+          carregarFonte().then(() => {
+            desenho = { em: 0, tracos: amostra, limpa: 0 }
+            lousa.refazer(amostra)
+            lousaSuja = true
+          })
+        }
+      }
+    </script>
+  </body>
+</html>

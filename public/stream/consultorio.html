@@ -12,8 +12,12 @@
 
       A therapist's office in 3D (three.js, the fans' own toon look and navy outlines): walls in the channel's navy,
       a bookshelf, the doctor's diploma, a clock on the real time, a lamp, a plant, a rug, a side table with the
-      tissues. The camera is the hole on the left, 1056×594 at (48, 64) (brand/twitch/obs.py); the camera filters make
-      Luan the doctor (filtros/terapeuta/: Freud's round glasses and grey beard, the office behind him).
+      tissues. Since 2026-12-06 Luan is inside the room, not in a camera box (Luan: "um green screen pro fundo do
+      Terapia ... como se me integrasse ao ambiente"): this page is the whole screen, UNDER the Filtros source, which
+      cuts him out of the camera (filtros.html's `recorte`, which the Filtros dock turns on in this scene) and sits at
+      (-400, 288), 1408×792, so he's in the bottom left, in front of the bookshelf, his shirt running off the screen's
+      bottom (brand/twitch/obs.py; no camera under it). Until then the camera was a hole on the left, 960×540 at (48,
+      64), framed. The camera filters make him the doctor (filtros/terapeuta/: Freud's round glasses and grey beard).
 
       The stand listens from the couch on the right, turned to him: whoever talks in the chat sits down (their fan from
       /perfil, the profile API's /torcedores, as a bust sunk into the cushions), three seats, the one who spoke longest
@@ -22,7 +26,7 @@
       over its fan; the others turn to whoever spoke, then back to the doctor. Only lines from the last 30 minutes seat
       anyone (the chat's history can be the last live's); Luan's own lines aren't shown. The chat itself isn't on
       screen since 2026-12-04 (Luan: its box was too cramped), only the balloons of those in the room.
-      Luan steers it from the "Consultório" dock (consultorio-painel.html, 2026-12-04): he puts anyone on the divan or a
+      Luan steers it from the Sala dock's Terapia tab (sala-painel.html; the Consultório dock from 2026-12-04): he puts anyone on the divan or a
       seat by their Twitch login and they stay until he lets them go, or takes someone out; the rules fill the rest.
 
       The music (2026-12-04, consultorio-musica.js): a waiting room's bossa made as it plays, the clock ticking the real
@@ -47,24 +51,16 @@
         inset: 0;
         width: 1920px;
         height: 1080px;
-        /* Everything but the camera's hole. */
-        clip-path: path(evenodd, "M0 0H1920V1080H0Z M48 64H1008V604H48Z");
       }
-      .hole {
-        position: absolute;
-        left: 48px;
-        top: 64px;
-        width: 960px;
-        height: 540px;
-      }
+      /* Over the wall, above where he is (the Filtros source covers the bottom left). */
       #plate {
         left: 32px;
-        top: 594px;
+        top: 40px;
       }
       .sessao {
         position: absolute;
         left: 48px;
-        top: 676px;
+        top: 122px;
         width: 460px;
         box-sizing: border-box;
         padding: 16px 20px 18px;
@@ -119,7 +115,7 @@
         filter: drop-shadow(0 6px 14px rgb(0 20 71 / 0.4));
         animation: balao 0.35s var(--ease) both;
       }
-      /* The patient's, beside the head (above it is the camera's hole). */
+      /* The patient's, beside the head (above it is the doctor's side of the room). */
       .balao.ao-lado {
         transform: none;
         animation-name: balao-lado;
@@ -166,7 +162,6 @@
   <body>
     <main class="stage" data-sem-neve>
       <canvas id="sala" width="1920" height="1080"></canvas>
-      <div class="hole"></div>
       <div id="plate"></div>
       <div class="sessao">
         <p class="eyebrow">Sessão de hoje</p>
@@ -199,9 +194,8 @@
         addEventListener("click", () => ctx.resume())
         window.musica = { harpa: () => ctx.state === "running" && m.harpa() }
       }
-      const border = frame(document.querySelector(".hole"), { band: 16, fill: "#001447" })
       const attention = plate(document.getElementById("plate"), `Dr. muanlartins<span class="accent"> · consultório</span>`)
-      alternate(5, attention, border.glint)
+      alternate(10, attention)
       if (params.get("topico")) document.getElementById("topic").textContent = params.get("topico")
       // The chat's lines only seat their fans and fill their balloons (the box is hidden); ?demo: the page's own sample
       // people (below) take the couch.
@@ -661,7 +655,7 @@
         return f
       }
 
-      // ---------- Luan's say (the "Consultório" dock, consultorio-painel.html; 2026-12-04) ----------
+      // ---------- Luan's say (the "Sala" dock's Terapia tab, sala-painel.html; 2026-12-04) ----------
       // Through the storage OBS's docks and sources share. The dock writes MANUAL: who he put on the divan and on each
       // couch seat (kept there until he lets them go) and who he took out (`fora`: not seated again by themselves);
       // the rules below fill the rest as before. This page writes SALA: who is where now and who spoke lately, for the
@@ -822,10 +816,20 @@
         out.y = ((1 - v.y) / 2) * H
         return out
       }
-      const DOUTOR = new THREE.Vector3(-14, 9, 6) // where the camera's hole is, in the room
+      // Where he is, in the room: his head's place on the screen (the Filtros source's, obs.py), as far from the
+      // camera as the chair's back where the camera's hole was until 2026-12-06.
+      const DOUTOR = (() => {
+        const longe = new THREE.Vector3(-14, 9, 6).distanceTo(camera.position)
+        const raio = new THREE.Vector3((360 / W) * 2 - 1, 1 - (600 / H) * 2, 0.5).unproject(camera).sub(camera.position).normalize()
+        return camera.position.clone().addScaledVector(raio, longe)
+      })()
       const ease = (x) => 1 - (1 - x) ** 3
       let noAr = true
-      addEventListener("obsSourceActiveChanged", ({ detail }) => (noAr = !!detail?.active))
+      addEventListener("obsSourceActiveChanged", ({ detail }) => {
+        noAr = !!detail?.active
+        // The Sala dock opens on the scene on the air (sala-painel.html).
+        if (noAr) localStorage.setItem("sala:cena", JSON.stringify({ cena: "terapia", em: Date.now() }))
+      })
       let ultimo = 0
       function quadro_(agora) {
         requestAnimationFrame(quadro_)

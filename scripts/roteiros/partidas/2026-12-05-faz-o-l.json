@@ -1,0 +1,24 @@
+{
+  "data": "2026-12-05",
+  "nome": "faz-o-l",
+  "partidas": [
+    7,
+    8,
+    9
+  ],
+  "inicio": {
+    "7": "1:25:58"
+  },
+  "fim": {
+    "7": "1:34:14",
+    "8": "1:44:42"
+  },
+  "capitulos": {
+    "7": "Faz o L, pra quem duvidou",
+    "8": "Segunda vitória seguida",
+    "9": "Promessa é promessa"
+  },
+  "titulo": "Acesso VIP ao cérebro de um homem genial",
+  "descricao": "Ranqueada 2v2 solo: resisti ao convite do Duolingo, ganhei duas seguidas pra quem duvidou e perdi a última, como prometido.",
+  "publicar": "2026-12-16T15:00:00-03:00"
+}
