@@ -1,0 +1,129 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  The lives' reels on Instagram at their scheduled times. Meta's API publishes a reel but can't schedule one on
+  Instagram, so scripts/instagram.py uploads each reel and its cover to this bucket and makes an EventBridge Scheduler
+  one-off that runs this function at the reel's publish_at (infra/instagram/index.mjs: Meta fetches the files through
+  presigned URLs, then it publishes). Apart from the site's stack (stack muanlartins-instagram, us-east-1); deployed
+  by `instagram.py implantar`, which also puts the function's code. Costs about nothing: a few invocations a week, a
+  few hundred MB for a few days.
+
+Parameters:
+  Token:
+    Type: String
+    NoEcho: true
+    Default: ""
+    Description: The Meta system user's token (never expires), from %USERPROFILE%\.config\muanlartins\meta-token.txt
+  IgUser:
+    Type: String
+    Default: ""
+    Description: The Instagram account's id in the Graph API (instagram_business_account of the Page)
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      # A reel is deleted once posted; this catches what wasn't (a failure, a schedule removed by hand).
+      LifecycleConfiguration:
+        Rules:
+          - Id: videos
+            Status: Enabled
+            Prefix: videos/
+            ExpirationInDays: 30
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: lambda.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
+      Policies:
+        - PolicyName: instagram
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # GetObject is also what the presigned URLs Meta fetches are signed with.
+              - Effect: Allow
+                Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+                Resource: !Sub ${Bucket.Arn}/*
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !GetAtt Bucket.Arn
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub ${AWS::StackName}-publicar
+      Runtime: nodejs22.x
+      Handler: index.handler
+      Role: !GetAtt FunctionRole.Arn
+      MemorySize: 256
+      # Meta processes a reel in about a minute; the function waits up to ~13.
+      Timeout: 900
+      Environment:
+        Variables:
+          BUCKET: !Ref Bucket
+          TOKEN: !Ref Token
+          IG_USER: !Ref IgUser
+      Code:
+        ZipFile: |
+          exports.handler = async () => { throw new Error("sem código: rode scripts/instagram.py implantar") }
+
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub /aws/lambda/${Function}
+      RetentionInDays: 30
+
+  # Async invocations (the scheduler's) are retried once by Lambda; the function skips a reel already posted.
+  FunctionRetries:
+    Type: AWS::Lambda::EventInvokeConfig
+    Properties:
+      FunctionName: !Ref Function
+      Qualifier: $LATEST
+      MaximumRetryAttempts: 1
+
+  SchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: scheduler.amazonaws.com }
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals: { aws:SourceAccount: !Ref AWS::AccountId }
+      Policies:
+        - PolicyName: invocar
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt Function.Arn
+
+  Schedules:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub ${AWS::StackName}
+
+Outputs:
+  Bucket:
+    Value: !Ref Bucket
+  FunctionArn:
+    Value: !GetAtt Function.Arn
+  FunctionName:
+    Value: !Ref Function
+  SchedulerRoleArn:
+    Value: !GetAtt SchedulerRole.Arn
+  ScheduleGroup:
+    Value: !Ref Schedules
