@@ -2,8 +2,9 @@
 (paulinhogc8 + duoiinggoo) against Rolo Compressor (pao_919 + mukkinhas), narrated by Luan in the Campeonato scene
 with the Narrador filter, until mukkinhas lost power mid-game 1 and the narrator had to play for Rolo Compressor.
 
-The story, in fifteen stretches: the premise first ("senhoras e senhores, o narrador entra na equipe do rolo
-compressor"); "tem alguma coisa errada com o mukkinhas, será que ele desconectou?"; "eu vou ter que entrar"; the
+The story, in fifteen stretches, in the order it happened (Luan, 2026-12-06): "tem alguma coisa errada com o
+mukkinhas, será que ele desconectou?" under the hook title; "eu vou ter que entrar"; the premise ("senhoras e
+senhores, o narrador entra na equipe do rolo compressor"); the
 kickoff goal that turns game 1 ("2 a 2… mais um golzinho de kickoff"), "o narrador é sensacional, ele já entra para
 uma virada de 3 a 2"; the narrator's own goal; pao_919's team chat ("slk luan se melhorou demais, é tu nao deve ser
 bot") read on air, "é um elogio, os bots do Rocket League são muito bons"; game 2: "jamais bumparia ninguém, como deu
@@ -56,7 +57,7 @@ N = _load("narracao_1204_camp", "2026-12-04-narracao.py")  # the cup, the stars,
 P, S = C.P, C.S
 
 # the stretches (destaque's trechos, in order)
-(PREMISSA, CAIU, ENTRAR, KICKOFF, SENSACIONAL, GOL_NARRADOR, BOT, ELOGIO, BUMP, TRAVE, CEREBRO, EMPATE, NAO_FAZ,
+(CAIU, ENTRAR, PREMISSA, KICKOFF, SENSACIONAL, GOL_NARRADOR, BOT, ELOGIO, BUMP, TRAVE, CEREBRO, EMPATE, NAO_FAZ,
  RESPIRA, CAMPEA) = range(15)
 OURO, VERMELHO, VERDE = (255, 201, 60), (214, 32, 40), (60, 200, 90)
 JOGO = "Lives/2026-12-05/15-29-15 Jogo.mp4"
@@ -66,6 +67,7 @@ FAS = "Lives/2026-12-05/Shorts/Partes/campeonato/fas"  # rendered by render_fas.
 # ------------------------------------------------------------------------------------------- the beats (live s)
 ENTRA = 8366.02  # "o narrador entra"
 DESCONECTOU, LUZ = 8321.99, 8322.55
+CARD = 8320.3  # mukkinhas' card pops once the hook title is off
 ENTRAR_W = 8360.16  # "entrar"
 GOL_KICKOFF = 8397.2  # BlacklistOficial's kickoff goal: 3-2 (BLACKLISTOFICIAL MARCOU!)
 SENS = 8413.27  # "sensacional"
@@ -90,7 +92,7 @@ VICES = [("pao_919", "d"), ("muanlartins", "f"), ("mukkinhas", "e")]
 VICES_POS = [(230, 245), (540, 250), (850, 245)]
 
 ROLES = [  # the role plate over his camera: (from live s in stretch k, text, fill, ink)
-    (PREMISSA, None, "NARRADOR", None, None),
+    (CAIU, None, "NARRADOR", None, None),
     (ENTRAR, ENTRAR_W, "NARRADOR E JOGADOR", VERDE, (8, 30, 12)),
     (BOT, DEVE_BOT, "BOT · NÍVEL MÁXIMO", (150, 160, 178), (12, 14, 22)),
     (BUMP, None, "NARRADOR E JOGADOR", VERDE, (8, 30, 12)),
@@ -269,7 +271,7 @@ def setup(ctx):
     N.C.setup(ctx)  # the narração's helpers read their own copy of the shared state
     k = ctx.clock.starts
     S["t"] = t = {
-        "entra": T(ENTRA, PREMISSA), "desconectou": T(DESCONECTOU, CAIU), "luz": T(LUZ, CAIU),
+        "entra": T(ENTRA, PREMISSA), "desconectou": T(DESCONECTOU, CAIU), "luz": T(LUZ, CAIU), "card": T(CARD, CAIU),
         "entrar": T(ENTRAR_W, ENTRAR), "gol_kickoff": T(GOL_KICKOFF, KICKOFF), "sens": T(SENS, SENSACIONAL),
         "gol_luan": T(GOL_LUAN, GOL_NARRADOR), "replay_luan": T(REPLAY_LUAN, GOL_NARRADOR),
         "chat": T(CHAT, BOT), "deve_bot": T(DEVE_BOT, BOT), "elogio": T(ELOGIO_W, ELOGIO),
@@ -552,7 +554,7 @@ def depois(f, o, ctx):
     sq0 = ctx.CAM_H
     st = t["starts"]
     # the broadcast's corner on the premise, the role plate over his camera all along
-    a = _env(o, 0.05, st[CAIU] - 0.1, 0.25, 0.25)
+    a = _env(o, 0.05, st[ENTRAR] - 0.1, 0.25, 0.25)
     if a > 0:
         P.blit(f, S["bug"], 40 + S["bug"].shape[1] / 2, 64, 1.0, a)
     role, since = None, 0.0
@@ -563,10 +565,10 @@ def depois(f, o, ctx):
         spr = S["role_sprites"][role]
         x = o - since
         sc = 1.0 + 0.25 * math.exp(-x * 10) * math.cos(x * 30) if since > 0 else 1.0
-        y = ctx.CAM_H - 70 if not _in(o, 0.0, st[CAIU]) else 150
+        y = ctx.CAM_H - 70 if not _in(o, 0.0, st[ENTRAR]) else 150
         P.blit(f, spr, 40 + spr.shape[1] / 2, y, sc, 1.0)
     # the premise: the substitution board
-    if _in(o, t["entra"] - 0.25, st[CAIU]):
+    if _in(o, t["entra"] - 0.25, st[KICKOFF]):
         x = o - t["entra"] + 0.25
         sc = 0.9 + 0.1 * P.back(min(1.0, x / 0.25))
         cy = sq0 + 720 - 220 * (1 - P.ease_out(min(1.0, x / 0.3)))
@@ -579,8 +581,8 @@ def depois(f, o, ctx):
             P.blit(f, S["fa_entra"], bx, cy + 120 * sc - 10 * abs(math.sin(u * 9)), 0.28 * sc * P.back(min(1, u / 0.2)),
                    1.0)
     # the disconnection: mukkinhas' card with his connection dropping, then the lights out
-    if _in(o, st[CAIU] + 0.1, st[ENTRAR] + 2.6):
-        x = o - st[CAIU] - 0.1
+    if _in(o, t["card"], st[ENTRAR] + 2.6):
+        x = o - t["card"]
         lvl = 4 if o < t["desconectou"] - 1.2 else max(0, 4 - int((o - t["desconectou"] + 1.2) / 0.3))
         col = (70, 220, 110) if lvl >= 3 else ((255, 190, 40) if lvl >= 1 else (230, 50, 50))
         card = Image.fromarray(S["conexao"])
@@ -794,7 +796,7 @@ def sons(ctx):
     # the premise and the disconnection
     out += [(t["entra"] - 0.25, P.ding(1318.5), -13), (t["entra"] - 0.1, P.ding(1568.0), -13),
             (t["entra"], F.roar(sr, 2.0, 3), -15)]
-    out += [(st[CAIU] + 0.1, "pop", -12), (t["desconectou"] - 1.2, "zhhh", -20), (t["luz"], _click(), -8),
+    out += [(t["card"], "pop", -12), (t["desconectou"] - 1.2, "zhhh", -20), (t["luz"], _click(), -8),
             (t["luz"] + 0.05, C.sad_trombone(), -16)]
     # the role plate's changes
     out += [(at, "pop", -12) for at, _, _, _ in t["roles"][1:]]

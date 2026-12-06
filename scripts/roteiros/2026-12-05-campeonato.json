@@ -12,21 +12,21 @@
  ],
  "trechos": [
   {
-   "de": 8364.15,
-   "ate": 8367.85,
+   "de": 8318.3,
+   "ate": 8322.85,
    "camera": "campeonato",
    "seco": true
   },
   {
-   "de": 8318.3,
-   "ate": 8322.85,
-   "camera": "campeonato",
-   "seco": true,
-   "entrada": "whip"
-  },
-  {
    "de": 8356.3,
    "ate": 8360.9,
+   "camera": "campeonato",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 8364.15,
+   "ate": 8367.85,
    "camera": "campeonato",
    "seco": true,
    "entrada": "seco"
@@ -122,8 +122,8 @@
    "O NARRADOR TEVE QUE",
    "ENTRAR EM CAMPO"
   ],
-  "de": 8364.15,
-  "ate": 8367.85,
+  "de": 8318.3,
+  "ate": 8320.3,
   "trecho": 0
  },
  "destaques": [
