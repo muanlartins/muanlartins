@@ -20,6 +20,7 @@ under the camera filters once (`na_sala`). It also turns the profiles'
 Replay Buffer off, copies the sound effects (brand/twitch/sons/) next to the stinger and adds the "Efeitos", "Filtros" and "Anúncios" docks (and takes out the ones in RETIRED_DOCKS). OBS must
 be closed: it rewrites these files when it exits.
 """
+import copy
 import json
 import re
 import shutil
@@ -383,6 +384,10 @@ DUCK = source("compressor_filter", "Abaixa na voz", {"ratio": 4.0, "threshold": 
                                                       "sidechain_source": "Microfone"})
 therapy["settings"]["reroute_audio"] = True
 therapy.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[DUCK])
+# The Campeonato's sounds (2026-12-06, Luan: "uma atmosfera de hype no campeonato e nos resultados"): the stadium's
+# crowd and drums, the stingers' hits, made by the page, so through OBS, ducking under his narration the same way.
+championship["settings"]["reroute_audio"] = True
+championship.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 in_therapy = {"pos": (48, 64), "bounds": (960, 540)}
 alerts_in_therapy = [(alerts, {"pos": (48, 70), "bounds": (960, 175)})] if alerts else []
 pix_in_therapy = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
@@ -553,11 +558,13 @@ RETIRED_DOCKS = ["Ads", "Consultório", "Aula", "Campeonato"]
 # filters' sound through OBS (2026-11-12) and their size (2026-11-13).
 # Filters `--apply` adds to sources OBS already has (by name, in the place they have here: before the next filter of
 # ours that's there), as they are here, off when they're off: the narrator's mic (2026-12-01), the consultório's
-# music ducking under the mic (2026-12-04).
-NEW_FILTERS = {("Microfone", f["name"]) for f in NARRATOR_VOICE} | {("Tela · Terapia", DUCK["name"])}
+# music ducking under the mic (2026-12-04), the Campeonato's sounds the same way (2026-12-06).
+NEW_FILTERS = {("Microfone", f["name"]) for f in NARRATOR_VOICE} | {("Tela · Terapia", DUCK["name"]),
+                                                                      ("Overlay · Campeonato", DUCK["name"])}
 SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]},
         "Tela · Respiração": {"settings": ["url"]},
-        "Tela · Terapia": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]}}
+        "Tela · Terapia": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]},
+        "Overlay · Campeonato": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]}}
 # Names `--apply` changes in OBS, everywhere they're used (the scene list, its items, its hotkey and transition
 # override go with it): on 2026-12-01 the breathing scene became "Respiração" and its name went to the therapist's
 # scene, which `merge` then adds. Only while the old "Terapia" is still the breathing one (it holds "Tela · Terapia"

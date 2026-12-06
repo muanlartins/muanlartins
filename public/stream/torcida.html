@@ -662,7 +662,8 @@
       addEventListener("muanlartins-torcida", ({ detail }) => jogo[detail?.tipo]?.(detail))
       // A copy in another scene: its moments, from the page that holds it (same origin). Campeonato's goals are a
       // viewers' match, so the whole stand cheers, whichever side scored (no dedication, no banner: the overlay has
-      // its own GOOOL!), and whoever scored comes forward to the rail, arms up, if they're on it. "ativo": whether that
+      // its own GOOOL!), and whoever scored comes forward to the rail, arms up, if they're on it; "campeao", a series
+      // decided, the same cheer with paper (2026-12-06). "ativo": whether that
       // page is on the air; off it, the stand stops drawing (it keeps baking its fans, so it's ready when it comes back).
       if (CENA)
         addEventListener("message", ({ origin, data }) => {
@@ -674,6 +675,11 @@
             soltarStickers("gol")
             const p = autor && pessoas.get(autor)
             if (p && naArquibancada.has(p.login)) setTimeout(() => stand.dedicar(p.login, 5600), 900)
+          } else if (tipo === "campeao") {
+            // A series decided (2026-12-06, the champions' moment): everyone up cheering, paper and stickers.
+            stand.evento("gol", { placa: "É CAMPEÃO!" })
+            stand.confete()
+            soltarStickers("gol")
           } else if (tipo === "defesa") stand.evento("defesa", { ms: 800 })
           else if (tipo === "defesaca") stand.evento("defesa", { ms: 1600 })
         })
