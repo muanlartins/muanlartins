@@ -1,0 +1,41 @@
+{
+  "data": "2026-12-05",
+  "nome": "farra",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "2:14:58",
+      "2:23:02",
+      "Rolo Compressor 5-3"
+    ],
+    "2": [
+      "2:24:16",
+      "2:31:02",
+      "Aura Vermelha 4-0"
+    ],
+    "3": [
+      "2:32:00",
+      "2:40:05",
+      "Aura Vermelha 3-2 na prorrogação"
+    ]
+  },
+  "inicio": {
+    "1": "2:14:34"
+  },
+  "fim": {
+    "3": "2:40:34"
+  },
+  "modo": "2v2 privada",
+  "capitulos": {
+    "1": "Jogo 1: o mukkinhas cai e o narrador entra em campo",
+    "2": "Jogo 2: a Aura Vermelha empata",
+    "3": "Jogo 3: a decisão na prorrogação"
+  },
+  "titulo": "O narrador teve que entrar em campo",
+  "descricao": "A farra da torcida: uma MD3 2v2 narrada, Aura Vermelha contra Rolo Compressor. No primeiro jogo o mukkinhas ficou sem luz e eu tive que narrar e jogar ao mesmo tempo, até a prorrogação do jogo 3.",
+  "publicar": "2026-12-15T19:00:00-03:00"
+}

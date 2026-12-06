@@ -4,6 +4,7 @@ import { oJogo } from "@/components/site/celeste/historia/o-jogo"
 import { prologo } from "@/components/site/celeste/historia/prologo"
 import { resortCelestial } from "@/components/site/celeste/historia/resort-celestial"
 import type { Story } from "@/components/site/celeste/historia/story"
+import { temploDoEspelho } from "@/components/site/celeste/historia/templo-do-espelho"
 import { terrenoAntigo } from "@/components/site/celeste/historia/terreno-antigo"
 import { save } from "@/lib/celeste"
 
@@ -24,6 +25,7 @@ const CHAPTERS: StoryPage[] = [
   { slug: "terreno-antigo", area: 2, title: "Terreno Antigo", story: terrenoAntigo },
   { slug: "resort-celestial", area: 3, title: "Resort Celestial", story: resortCelestial },
   { slug: "cordilheira-dourada", area: 4, title: "Cordilheira Dourada", story: cordilheiraDourada },
+  { slug: "templo-do-espelho", area: 5, title: "Templo do Espelho", story: temploDoEspelho },
 ]
 
 /** The chapters he has finished, so the ones with a page now. */

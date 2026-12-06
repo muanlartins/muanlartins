@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-05",
+  "game": "rocket-league",
+  "video": "wmDGAKwlXbM",
+  "length": "4:15:20",
+  "summary": {
+    "pt": "2v2 ranqueado solo: 3 vitórias e 6 derrotas, de Diamante 3 II (1023) a Diamante 3 I (997), com a internet caindo no meio de uma partida. Depois, a farra: uma MD3 2v2 narrada em que o narrador teve que entrar em campo, e a Aura Vermelha campeã. No fim, o capítulo 5 de Celeste, Mirror Temple, em 69 mortes.",
+    "en": "Solo ranked 2v2: 3 wins and 6 losses, from Diamond 3 II (1023) to Diamond 3 I (997), with the internet going down mid-match. Then the fun part: a narrated 2v2 best of 3 where the commentator had to step onto the pitch, won by Aura Vermelha. Last, Celeste's chapter 5, Mirror Temple, in 69 deaths."
+  },
+  "youtube": {
+    "title": "Tentaram nos derrubar | Rocket League ao vivo",
+    "publish_at": "2026-12-17T19:00:00-03:00",
+    "thumb": {
+      "quadro": "4c",
+      "segundo": 7283.6,
+      "texto": "TENTARAM NOS|DERRUBAR",
+      "emblema": false
+    }
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "1:12", "title": { "pt": "Aquecendo: a bola no capô", "en": "Warm-up: the ball on the hood" } },
+    { "at": "7:39", "match": "BBB5627C11F1F0DA4DCB8BACB79AC2EF" },
+    { "at": "13:25", "match": "899B015611F1F0DB1775DCA46D034FCF" },
+    { "at": "22:50", "match": "DCCD86F411F1F0DC4A7661AC1E040DB9" },
+    { "at": "30:48", "match": "FB6E2A4011F1F0DD1775A0976D034FCF" },
+    { "at": "40:31", "title": { "pt": "Os perfis da torcida no RL Tracker", "en": "The viewers' profiles on RL Tracker" } },
+    { "at": "48:41", "title": { "pt": "Filtro novo: viro o torcedor de quem tá na live", "en": "New filter: I become any viewer's fan" } },
+    { "at": "53:02", "match": "160F840E11F1F0E1068A3A8E098F0CE2" },
+    { "at": "58:06", "title": { "pt": "A internet caiu", "en": "The internet went down" } },
+    { "at": "1:13:54", "title": { "pt": "De volta", "en": "Back" } },
+    { "at": "1:18:06", "match": "9901A5D811F1F0E49E0DA2B98BF616A9" },
+    { "at": "1:26:47", "match": "CE45B03011F1F0E51775A9A56D034FCF" },
+    { "at": "1:36:23", "match": "22A6765411F1F0E7D8457694A5A4BE2F" },
+    { "at": "1:45:53", "match": "77EBF45811F1F0E89E45E4BB01A4982F" },
+    { "at": "1:54:21", "title": { "pt": "Casual com o mukkinhas", "en": "Casual with mukkinhas" } },
+    { "at": "2:02:48", "title": { "pt": "A farra: sorteio do 2v2", "en": "The fun part: drawing the 2v2" } },
+    { "at": "2:14:58", "title": { "pt": "MD3 narrada: Aura Vermelha x Rolo Compressor", "en": "Best of 3 with commentary: Aura Vermelha vs Rolo Compressor" } },
+    { "at": "2:19:11", "title": { "pt": "O mukkinhas cai e o narrador entra em campo", "en": "mukkinhas drops and the commentator steps in" } },
+    { "at": "2:24:16", "title": { "pt": "Jogo 2", "en": "Game 2" } },
+    { "at": "2:32:07", "title": { "pt": "Jogo 3, a decisão", "en": "Game 3, the decider" } },
+    { "at": "2:48:29", "title": { "pt": "Terapia: o Paulinho no divã", "en": "Therapy: Paulinho on the couch" } },
+    { "at": "3:07:43", "game": "celeste", "title": { "pt": "Abrindo Celeste", "en": "Opening Celeste" } },
+    { "at": "3:11:18", "title": { "pt": "Capítulo 5: Mirror Temple", "en": "Chapter 5: Mirror Temple" } },
+    { "at": "4:09:46", "title": { "pt": "Créditos", "en": "Credits" } },
+    { "at": "4:10:49", "title": { "pt": "Pós-créditos: os lances do dia", "en": "Post-credits: the day's plays" } }
+  ]
+}
