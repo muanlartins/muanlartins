@@ -1,0 +1,511 @@
+{
+  "id": "2026-12-05-1517",
+  "start": "2026-12-05T18:17:10.304Z",
+  "end": "2026-12-05T20:21:28.060Z",
+  "startRanks": {
+    "3v3": {
+      "tier": "champion-1",
+      "division": 1,
+      "mmr": 1084
+    },
+    "2v2": {
+      "tier": "diamond-3",
+      "division": 2,
+      "mmr": 1023
+    },
+    "1v1": {
+      "tier": "platinum-1",
+      "division": 1,
+      "mmr": 627
+    }
+  },
+  "outputs": [
+    {
+      "kind": "record",
+      "start": "2026-12-05T18:28:45.039Z",
+      "end": "2026-12-05T19:42:28.823Z",
+      "file": "2026-12-05 15-28-44.mp4"
+    },
+    {
+      "kind": "stream",
+      "start": "2026-12-05T18:28:46.010Z",
+      "end": "2026-12-05T19:42:28.529Z"
+    },
+    {
+      "kind": "record",
+      "start": "2026-12-05T19:42:32.603Z"
+    },
+    {
+      "kind": "stream",
+      "start": "2026-12-05T19:42:33.916Z"
+    }
+  ],
+  "matches": [
+    {
+      "id": "BBB5627C11F1F0DA4DCB8BACB79AC2EF",
+      "start": "2026-12-05T18:36:24.898Z",
+      "at": "2026-12-05T18:41:03.049Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        5,
+        1
+      ],
+      "overtime": false,
+      "me": {
+        "score": 302,
+        "goals": 2,
+        "assists": 0,
+        "saves": 0,
+        "shots": 2,
+        "touches": 16,
+        "demos": 0,
+        "aerials": 1
+      },
+      "mates": [
+        {
+          "score": 521,
+          "goals": 3,
+          "assists": 0,
+          "saves": 0,
+          "shots": 6,
+          "touches": 27,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 2,
+        "mmr": 1023
+      },
+      "mmr": 1032,
+      "points": 9
+    },
+    {
+      "id": "899B015611F1F0DB1775DCA46D034FCF",
+      "start": "2026-12-05T18:42:10.828Z",
+      "at": "2026-12-05T18:50:21.766Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        4,
+        6
+      ],
+      "overtime": false,
+      "me": {
+        "score": 877,
+        "goals": 4,
+        "assists": 0,
+        "saves": 2,
+        "shots": 8,
+        "touches": 47,
+        "demos": 0,
+        "aerials": 7
+      },
+      "mates": [
+        {
+          "score": 234,
+          "goals": 0,
+          "assists": 2,
+          "saves": 0,
+          "shots": 5,
+          "touches": 46,
+          "demos": 2
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 3,
+        "mmr": 1032
+      },
+      "mmr": 1023,
+      "points": -9
+    },
+    {
+      "id": "DCCD86F411F1F0DC4A7661AC1E040DB9",
+      "start": "2026-12-05T18:51:35.351Z",
+      "at": "2026-12-05T18:57:34.611Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        1,
+        2
+      ],
+      "overtime": false,
+      "me": {
+        "score": 322,
+        "goals": 1,
+        "assists": 0,
+        "saves": 1,
+        "shots": 1,
+        "touches": 46,
+        "demos": 0,
+        "aerials": 8
+      },
+      "mates": [
+        {
+          "score": 253,
+          "goals": 0,
+          "assists": 0,
+          "saves": 1,
+          "shots": 1,
+          "touches": 50,
+          "demos": 1
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 2,
+        "mmr": 1023
+      },
+      "mmr": 1014,
+      "points": -9
+    },
+    {
+      "id": "FB6E2A4011F1F0DD1775A0976D034FCF",
+      "start": "2026-12-05T18:59:33.585Z",
+      "at": "2026-12-05T19:05:43.492Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        0,
+        3
+      ],
+      "overtime": false,
+      "me": {
+        "score": 468,
+        "goals": 0,
+        "assists": 0,
+        "saves": 5,
+        "shots": 3,
+        "touches": 36,
+        "demos": 0,
+        "aerials": 8
+      },
+      "mates": [
+        {
+          "score": 428,
+          "goals": 0,
+          "assists": 0,
+          "saves": 2,
+          "shots": 5,
+          "touches": 63,
+          "demos": 2
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 2,
+        "mmr": 1014
+      }
+    },
+    {
+      "id": "160F840E11F1F0E1068A3A8E098F0CE2",
+      "start": "2026-12-05T19:21:47.549Z",
+      "at": "2026-12-05T19:27:17.765Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": true,
+      "score": [
+        2,
+        4
+      ],
+      "overtime": false,
+      "me": {
+        "score": 287,
+        "goals": 1,
+        "assists": 0,
+        "saves": 2,
+        "shots": 2,
+        "touches": 26,
+        "demos": 0,
+        "aerials": 1
+      },
+      "mates": [
+        {
+          "score": 276,
+          "goals": 1,
+          "assists": 0,
+          "saves": 1,
+          "shots": 1,
+          "touches": 18,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 2,
+        "mmr": 1014
+      },
+      "points": -18,
+      "mmr": 996
+    },
+    {
+      "id": "9901A5D811F1F0E49E0DA2B98BF616A9",
+      "start": "2026-12-05T19:46:55.109Z",
+      "at": "2026-12-05T19:54:24.944Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        4,
+        5
+      ],
+      "overtime": false,
+      "me": {
+        "score": 645,
+        "goals": 3,
+        "assists": 1,
+        "saves": 1,
+        "shots": 3,
+        "touches": 26,
+        "demos": 0,
+        "aerials": 7
+      },
+      "mates": [
+        {
+          "score": 444,
+          "goals": 1,
+          "assists": 2,
+          "saves": 0,
+          "shots": 5,
+          "touches": 49,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 1,
+        "mmr": 996
+      },
+      "mmr": 988,
+      "points": -8
+    },
+    {
+      "id": "CE45B03011F1F0E51775A9A56D034FCF",
+      "start": "2026-12-05T19:55:35.635Z",
+      "at": "2026-12-05T20:02:13.545Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        3,
+        2
+      ],
+      "overtime": false,
+      "me": {
+        "score": 469,
+        "goals": 2,
+        "assists": 0,
+        "saves": 1,
+        "shots": 3,
+        "touches": 30,
+        "demos": 2,
+        "aerials": 3,
+        "mvp": true
+      },
+      "mates": [
+        {
+          "score": 372,
+          "goals": 1,
+          "assists": 0,
+          "saves": 1,
+          "shots": 4,
+          "touches": 44,
+          "demos": 2
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 1,
+        "mmr": 988
+      },
+      "mmr": 997,
+      "points": 9
+    },
+    {
+      "id": "22A6765411F1F0E7D8457694A5A4BE2F",
+      "start": "2026-12-05T20:05:11.675Z",
+      "at": "2026-12-05T20:13:01.861Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "win",
+      "left": false,
+      "score": [
+        5,
+        4
+      ],
+      "overtime": false,
+      "me": {
+        "score": 794,
+        "goals": 3,
+        "assists": 0,
+        "saves": 2,
+        "shots": 8,
+        "touches": 41,
+        "demos": 1,
+        "aerials": 4,
+        "mvp": true
+      },
+      "mates": [
+        {
+          "score": 318,
+          "goals": 2,
+          "assists": 0,
+          "saves": 0,
+          "shots": 3,
+          "touches": 42,
+          "demos": 0
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 1,
+        "mmr": 997
+      },
+      "mmr": 1006,
+      "points": 9
+    },
+    {
+      "id": "77EBF45811F1F0E89E45E4BB01A4982F",
+      "start": "2026-12-05T20:14:41.850Z",
+      "at": "2026-12-05T20:21:28.060Z",
+      "mode": "2v2",
+      "playlist": 11,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        1,
+        4
+      ],
+      "overtime": false,
+      "me": {
+        "score": 377,
+        "goals": 1,
+        "assists": 0,
+        "saves": 1,
+        "shots": 1,
+        "touches": 28,
+        "demos": 0,
+        "aerials": 3
+      },
+      "mates": [
+        {
+          "score": 273,
+          "goals": 0,
+          "assists": 1,
+          "saves": 1,
+          "shots": 3,
+          "touches": 28,
+          "demos": 2
+        }
+      ],
+      "rank": {
+        "tier": "diamond-3",
+        "division": 2,
+        "mmr": 1006
+      },
+      "mmr": 997,
+      "points": 26
+    }
+  ],
+  "ranks": [
+    {
+      "at": "2026-12-05T18:41:27.726Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 1,
+      "mmr": 1032
+    },
+    {
+      "at": "2026-12-05T18:41:38.619Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 3,
+      "mmr": 1032
+    },
+    {
+      "at": "2026-12-05T18:50:47.413Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 2,
+      "mmr": 1023
+    },
+    {
+      "at": "2026-12-05T18:58:02.063Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 2,
+      "mmr": 1014
+    },
+    {
+      "at": "2026-12-05T19:46:14.989Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 2,
+      "mmr": 996
+    },
+    {
+      "at": "2026-12-05T19:46:18.692Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 1,
+      "mmr": 996
+    },
+    {
+      "at": "2026-12-05T19:54:43.063Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 1,
+      "mmr": 988
+    },
+    {
+      "at": "2026-12-05T20:02:42.864Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 1,
+      "mmr": 997
+    },
+    {
+      "at": "2026-12-05T20:13:30.077Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 2,
+      "mmr": 1006
+    },
+    {
+      "at": "2026-12-05T20:21:54.872Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 1,
+      "mmr": 971
+    },
+    {
+      "at": "2026-12-05T20:22:04.036Z",
+      "mode": "2v2",
+      "tier": "diamond-3",
+      "division": 1,
+      "mmr": 997
+    }
+  ]
+}

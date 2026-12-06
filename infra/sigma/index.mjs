@@ -39,7 +39,7 @@
 // /sair.txt, /time.txt, /cor.txt and /rank.txt (?login=&nome=&texto=) are the chat bot's !jogar, !sair, !time, !cor and !rank, like
 // !sigma; GET /pareamento is public, the list, the formats it allows and the draw, for the "Sorteio" scene and the dock;
 // POST /pareamento comes from the "Pareamento" dock with the key: draw, redraw, mark a match's winner (5 Σ to each of
-// its viewers), name a team, end the draw, add or take someone off the list. Each change to the draw (and the chat's
+// its viewers), name a team, end the draw, add or take someone off the list, tie an in-game nick to a login. Each change to the draw (and the chat's
 // !time and !cor) is told to the profile API with the key (POST /canal/discord/pareamento), whose bot posts it in the
 // Discord server's #rocket-league and keeps that message in step; its /jogar, /sair, /time and /cor come back here as
 // the chat bot's routes with &de=discord.

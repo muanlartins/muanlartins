@@ -37,6 +37,17 @@
       - A series (MD3, MD5, MD7): under the scorebug each team's games won as marks by its score and the game in the
         middle (gold "Decisivo" on the last one); the kickoff shows how it stands, the end "Fim do jogo 2" with it or
         "Fim da série". A game counts as it ends, before Luan confirms it in the Pareamento dock.
+      - The screens between the games (2026-12-05, after the first MD3 Luan played in: the scene had to follow the
+        series, "transições estilo de campeonato", and the end of a series had to be about the series, with its
+        plays): Apresentação (each team's 3D fans with their rank, VS, what the series is worth), Ao vivo (the match),
+        Pós-jogo (the game that just ended, above), Entre jogos (the series' score with its marks, match point or
+        decisive game, each game's card with its MVP, the series' best three) and Campeão (the champions' fans
+        celebrating, then everyone's numbers summed over the series, then the series' best plays, in turn), each
+        brought in by a stinger. They follow by themselves: a game ends, its post-game; Luan confirms its score in the
+        Pareamento dock, between games or the champions; the next game starts, the match. The "Campeonato" dock
+        (campeonato-painel.html) shows which is on the air and picks one (held until the next of those moments, or
+        for good with Automático off), through the browser's storage: it writes `campeonato:comando` and this
+        writes `campeonato:estado`. In-game names become the chat's through the dock's nicks (lados-do-jogo.js).
 
       The game comes through the Partidas dock (partidas.html), which hears the Stats API and, while Luan watches a
       private match he isn't in, passes it on as "muanlartins-campeonato" (obs-browser's events): never a socket of
@@ -1087,10 +1098,10 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      .pj-cab .chat {
+      .pj-cab .no-jogo {
         max-width: 100%;
         overflow: hidden;
-        margin-top: -6px;
+        margin-top: -4px;
         font-size: 15px;
         color: rgb(244 245 247 / 0.6);
         text-overflow: ellipsis;
@@ -1384,6 +1395,506 @@
       .st-texto .linha b {
         color: var(--ouro);
       }
+      /* --- The farra's screens (2026-12-05): the teams' intro, between games, the champions --------------------- */
+      body.em-tela .hud,
+      body.em-tela .espera,
+      body.em-tela .momento,
+      body.em-tela .gol {
+        opacity: 0 !important;
+        visibility: hidden;
+      }
+      .tela {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        visibility: hidden;
+        --vence: var(--klein-claro);
+      }
+      .tela.on {
+        visibility: visible;
+      }
+      .ap-eyebrow {
+        position: absolute;
+        top: 40px;
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+
+      /* The teams' intro: each team on its half, its players' 3D fans standing with their rank; VS between. */
+      .ap-corpo {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        top: 96px;
+        /* Ends over the camera's name plate (y 705). */
+        height: 594px;
+        display: grid;
+        grid-template-columns: 1fr 200px 1fr;
+        align-items: stretch;
+      }
+      .ap-lado {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        padding-top: 18px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--cor) 26%, transparent), transparent 70%);
+        clip-path: var(--cut-24);
+      }
+      .ap-nome {
+        max-width: 92%;
+        margin: 0;
+        overflow: hidden;
+        padding-bottom: 6px;
+        border-bottom: 8px solid var(--cor);
+        font-size: 66px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ap-fas {
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+        flex: 1;
+        width: 100%;
+      }
+      .ap-fa {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 4px;
+        width: 260px;
+        padding-bottom: 14px;
+      }
+      .ap-fa .pose {
+        position: relative;
+        width: 100%;
+        flex: 1;
+      }
+      .ap-fa .quem {
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 28px;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ap-fa .rank {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 18px;
+        color: rgb(244 245 247 / 0.8);
+      }
+      .ap-fa .rank img {
+        width: 34px;
+        height: 34px;
+      }
+      .ap-fa .rank.sem {
+        color: rgb(244 245 247 / 0.45);
+      }
+      .ap-vs {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .ap-vs span {
+        font-size: 120px;
+        font-weight: 800;
+        font-style: italic;
+        letter-spacing: -0.04em;
+        color: var(--ouro);
+        text-shadow: 0 0 36px rgb(255 209 102 / 0.45);
+      }
+      .ap-vs small {
+        padding: 4px 14px;
+        background: var(--paper);
+        color: var(--klein);
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: 0.1em;
+      }
+      .ap-rodape,
+      .ej-destaques {
+        position: absolute;
+        left: 560px;
+        right: 40px;
+        top: 790px;
+        bottom: 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+        padding: 0 36px;
+        background: rgb(0 20 71 / 0.72);
+        clip-path: var(--cut-24);
+      }
+      .ap-rodape p {
+        margin: 0;
+        font-size: 30px;
+        font-weight: 500;
+      }
+      .ap-rodape b {
+        color: var(--ouro);
+      }
+      #tela-apresentacao.entra .ap-lado.a {
+        animation: ap-esquerda 0.9s var(--ease) both;
+      }
+      #tela-apresentacao.entra .ap-lado.b {
+        animation: ap-direita 0.9s var(--ease) both;
+      }
+      #tela-apresentacao.entra .ap-fa {
+        animation: pj-entra 0.8s var(--ease) both;
+        animation-delay: calc(500ms + var(--i) * 160ms);
+      }
+      #tela-apresentacao.entra .ap-vs {
+        animation: ap-bate 0.7s var(--ease) 0.7s both;
+      }
+      #tela-apresentacao.entra .ap-rodape {
+        animation: pj-entra 0.8s var(--ease) 1.1s both;
+      }
+      @keyframes ap-esquerda {
+        from {
+          opacity: 0;
+          transform: translateX(-160px);
+        }
+      }
+      @keyframes ap-direita {
+        from {
+          opacity: 0;
+          transform: translateX(160px);
+        }
+      }
+      @keyframes ap-bate {
+        from {
+          opacity: 0;
+          transform: scale(2.2);
+        }
+      }
+
+      /* Between games: how the series stands, the banner (match point, decisive), each game, the best so far. */
+      .ej-placar {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        top: 110px;
+        display: grid;
+        grid-template-columns: 1fr 460px 1fr;
+        align-items: center;
+      }
+      .ej-time {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 14px;
+      }
+      .ej-time .fas {
+        display: flex;
+        gap: 10px;
+      }
+      .ej-time .fas .bola + .bola {
+        margin-left: 0;
+      }
+      .ej-time .nome {
+        max-width: 640px;
+        margin: 0;
+        overflow: hidden;
+        padding-bottom: 4px;
+        border-bottom: 7px solid var(--cor);
+        font-size: 60px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ej-time .pips {
+        transform: scale(1.8);
+        margin-top: 10px;
+      }
+      .ej-numeros {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        font-size: 220px;
+        font-weight: 800;
+        letter-spacing: -0.05em;
+        line-height: 1;
+      }
+      .ej-numeros small {
+        font-size: 110px;
+        font-weight: 300;
+        color: var(--klein-claro);
+      }
+      .ej-faixa {
+        position: absolute;
+        left: 50%;
+        top: 470px;
+        margin: 0;
+        translate: -50% 0;
+        padding: 10px 34px;
+        background: var(--pane);
+        clip-path: var(--cut-12);
+        font-size: 34px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+      .ej-faixa.match-point {
+        background: color-mix(in srgb, var(--cor) 55%, var(--navy));
+      }
+      .ej-faixa.match-point b,
+      .ej-faixa.decisivo {
+        color: var(--ouro);
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+      }
+      .ej-faixa.decisivo {
+        background: var(--navy);
+        box-shadow: inset 0 0 0 3px var(--ouro);
+      }
+      .ej-jogos {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        top: 590px;
+        display: flex;
+        justify-content: center;
+        gap: 18px;
+      }
+      .ej-jogo {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        min-width: 230px;
+        padding: 12px 22px 14px;
+        border-top: 6px solid var(--cor);
+        background: color-mix(in srgb, var(--cor) 14%, rgb(0 20 71 / 0.92));
+      }
+      .ej-jogo small {
+        color: var(--klein-claro);
+        font-size: 16px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .ej-jogo b {
+        font-size: 52px;
+        line-height: 1.05;
+      }
+      .ej-jogo .vence {
+        font-size: 18px;
+        font-weight: 600;
+      }
+      .ej-jogo .mvp {
+        font-size: 15px;
+        color: var(--ouro);
+      }
+      .ej-destaques {
+        flex-direction: row;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 34px;
+      }
+      .ej-rotulo {
+        margin: 0;
+        width: 150px;
+        color: var(--klein-claro);
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        line-height: 1.3;
+        text-transform: uppercase;
+      }
+      .ej-destaque {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-width: 0;
+      }
+      .ej-destaque b {
+        display: block;
+        max-width: 260px;
+        overflow: hidden;
+        font-size: 26px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .ej-destaque small {
+        font-size: 18px;
+        color: rgb(244 245 247 / 0.75);
+      }
+      #tela-entrejogos.entra .ej-time.a {
+        animation: ap-esquerda 0.8s var(--ease) both;
+      }
+      #tela-entrejogos.entra .ej-time.b {
+        animation: ap-direita 0.8s var(--ease) both;
+      }
+      #tela-entrejogos.entra .ej-numeros {
+        animation: ap-bate 0.6s var(--ease) 0.4s both;
+      }
+      #tela-entrejogos.entra .ej-faixa {
+        animation: pj-entra 0.7s var(--ease) 0.8s both;
+      }
+      #tela-entrejogos.entra .ej-jogo,
+      #tela-entrejogos.entra .ej-destaques {
+        animation: pj-entra 0.7s var(--ease) 1s both;
+      }
+
+      /* A game as a chip in a series' line: "Jogo 2 · 4–0", its winner's colour. */
+      .chip-jogo {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 8px;
+        padding: 3px 12px 4px;
+        border-bottom: 4px solid var(--cor);
+        background: color-mix(in srgb, var(--cor) 22%, rgb(0 20 71 / 0.9));
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .chip-jogo small {
+        color: var(--klein-claro);
+        font-size: 15px;
+      }
+      .chip-jogo b {
+        color: var(--paper) !important;
+        font-size: 22px !important;
+      }
+
+      /* The champions: the post-game's first phase at a series' end. */
+      .pj-festa {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z");
+      }
+      .posjogo:not([data-fase="festa"]) .pj-festa,
+      .posjogo[data-fase="festa"] .pj-quadro,
+      .posjogo[data-fase="festa"] .pj-lances {
+        visibility: hidden;
+      }
+      .pj-festa .raios {
+        position: absolute;
+        left: 50%;
+        top: 520px;
+        width: 1500px;
+        height: 1500px;
+        translate: -50% -50%;
+        background: repeating-conic-gradient(rgb(255 209 102 / 0.2) 0 8deg, transparent 8deg 20deg);
+        mask: radial-gradient(circle, #000 12%, transparent 62%);
+        animation: girar 40s linear infinite;
+      }
+      .festa-titulo {
+        position: absolute;
+        top: 24px;
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font-size: 128px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        text-transform: uppercase;
+        color: var(--ouro);
+        text-shadow: 0 0 40px rgb(255 209 102 / 0.5);
+      }
+      .festa-time {
+        position: absolute;
+        top: 160px;
+        left: 50%;
+        max-width: 1500px;
+        margin: 0;
+        overflow: hidden;
+        translate: -50% 0;
+        padding-bottom: 6px;
+        border-bottom: 8px solid var(--cor);
+        font-size: 74px;
+        font-weight: 800;
+        letter-spacing: -0.03em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .festa-fas {
+        position: absolute;
+        left: 300px;
+        right: 300px;
+        top: 270px;
+        height: 480px;
+        display: flex;
+        justify-content: center;
+        gap: 30px;
+      }
+      .festa-fa {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        width: 320px;
+      }
+      .festa-fa .pose {
+        position: relative;
+        width: 100%;
+        flex: 1;
+      }
+      .festa-fa span {
+        font-size: 30px;
+        font-weight: 700;
+      }
+      .festa-rodape {
+        position: absolute;
+        left: 560px;
+        right: 40px;
+        top: 790px;
+        bottom: 40px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+        padding: 0 36px;
+        background: rgb(0 20 71 / 0.72);
+        clip-path: var(--cut-24);
+      }
+      .festa-linha {
+        margin: 0;
+        font-size: 34px;
+        font-weight: 600;
+      }
+      .festa-linha b {
+        color: var(--ouro);
+      }
+      .festa-jogos {
+        display: flex;
+        gap: 12px;
+      }
+      .festa-sigma {
+        margin: 0;
+        color: var(--ouro);
+        font-size: 22px;
+        font-weight: 600;
+      }
+      .posjogo[data-fase="festa"] .festa-titulo {
+        animation: ap-bate 0.7s var(--ease) both;
+      }
+      .posjogo[data-fase="festa"] .festa-time,
+      .posjogo[data-fase="festa"] .festa-rodape {
+        animation: pj-entra 0.8s var(--ease) 0.3s both;
+      }
       .espera {
         position: absolute;
         left: 50%;
@@ -1459,6 +1970,7 @@
           <div class="pj-mvp" id="pj-mvp"></div>
           <div class="pj-tabela" id="pj-tabela"></div>
         </div>
+        <div class="pj-festa" id="pj-festa"></div>
         <div class="pj-lances">
           <video id="pj-v0" playsinline preload="auto"></video>
           <video id="pj-v1" playsinline preload="auto"></video>
@@ -1466,6 +1978,20 @@
           <div class="pj-lance" id="pj-lance"></div>
         </div>
         <div class="pj-cortina" id="pj-cortina"><div class="ground"></div></div>
+      </section>
+      <section class="tela" id="tela-apresentacao" data-sem-neve>
+        <div class="pj-fundo"><div class="ground"></div></div>
+        <p class="ap-eyebrow" id="ap-eyebrow"></p>
+        <div class="ap-corpo" id="ap-corpo"></div>
+        <div class="ap-rodape" id="ap-rodape"></div>
+      </section>
+      <section class="tela" id="tela-entrejogos" data-sem-neve>
+        <div class="pj-fundo"><div class="ground"></div></div>
+        <p class="ap-eyebrow" id="ej-eyebrow"></p>
+        <div class="ej-placar" id="ej-placar"></div>
+        <p class="ej-faixa" id="ej-faixa"></p>
+        <div class="ej-jogos" id="ej-jogos"></div>
+        <div class="ej-destaques" id="ej-destaques"></div>
       </section>
       <div class="stinger" id="stinger" data-sem-neve>
         <div class="st-painel risco" id="st-risco"></div>
@@ -1480,7 +2006,8 @@
     <script src="bolinha.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe, poseDaFesta, retrato } from "./fas3d.js"
-      import { carregarAliados, ehDele, virado } from "./lados-do-jogo.js"
+      import { carregarAliados, definirNicks, ehDele, virado } from "./lados-do-jogo.js"
+      import { emblema, rankDe } from "./rank/rank-rl.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const DEMO = params.has("demo")
@@ -1583,7 +2110,7 @@
           logins: s.times[t].logins,
           nomes: Object.fromEntries(s.times[t].logins.map((l) => [l, l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l)])),
         })
-        return { id: `${s.id}/${p.id}`, rodada, serie, torneio: s.formato.tipo !== "partida", times: [time(p.a), time(p.b)] }
+        return { id: `${s.id}/${p.id}`, rodada, serie, torneio: s.formato.tipo !== "partida", times: [time(p.a), time(p.b)], partida: p, sorteio: s }
       }
 
       // Luan's turn from the Pareamento dock, when the names don't tell: { id: the draw's match, trocado }.
@@ -1849,8 +2376,8 @@
       let pj = null // the post-game on screen: { guid, lados, jogadores, placar, vencedor, vivo, retratos, timers }
 
       /** The MVP: the one the game named, else the winners' best score, else the best score. */
-      function mvpDe(jogadores, vencedor) {
-        const nomeado = mvp && jogadores.find((x) => x.nome === mvp.nome && x.time === mvp.time)
+      function mvpDe(jogadores, vencedor, doJogo = mvp) {
+        const nomeado = doJogo && jogadores.find((x) => x.nome === doJogo.nome && x.time === doJogo.time)
         if (nomeado) return nomeado
         const melhor = (lista) => [...lista].sort((a, b) => b.pontos - a.pontos)[0] ?? null
         return melhor(jogadores.filter((j) => j.time === vencedor)) ?? melhor(jogadores)
@@ -1858,15 +2385,17 @@
       const loginDe = (lados, j) => lados.lados[j.time]?.de?.[j.nome] ?? null
       const chatDe = (lados, j) => {
         const login = loginDe(lados, j)
-        return login ? lados.lados[j.time].nomes[login] : null
+        return login ? (lados.lados[j.time].nomes[login] ?? login) : null
       }
+      /** How the screens name a player: their name in the chat when we know who they are, else their in-game nick. */
+      const nomeDe = (lados, j) => chatDe(lados, j) ?? j.nome
 
-      async function posJogo(e) {
+      async function posJogo(f) {
         fecharPosJogo()
-        const jogadores = structuredClone(ultimo?.jogadores ?? [])
+        const jogadores = structuredClone(f.jogadores)
         const lados = ladosDoJogo(jogadores)
-        const vencedor = e.vencedor === 0 || e.vencedor === 1 ? e.vencedor : null
-        pj = { guid: e.partida, inicio: inicioPartida, fim: Date.now(), lados, jogadores, placar: [...(ultimo?.placar ?? [0, 0])], vencedor, vivo: true, retratos: [], timers: [] }
+        const vencedor = f.vencedor === 0 || f.vencedor === 1 ? f.vencedor : null
+        pj = { tipo: "jogo", guid: f.guid, inicio: f.inicio, fim: f.fim, lados, jogadores, placar: [...f.placar], vencedor, linhas: LINHAS, vivo: true, retratos: [], timers: [] }
         const meu = pj
         const cor = vencedor === null ? "#85a7ff" : lados.lados[vencedor].cor
         $("posjogo").style.setProperty("--vence", cor)
@@ -2004,9 +2533,7 @@
         painel.style.clipPath = `polygon(${t + 1080}px 0, ${f + 1080}px 0, ${f}px 1080px, ${t}px 1080px)`
       }
       /** Plays the stinger; `meio` runs while the screen is covered. Resolves as it leaves. */
-      async function stinger(p, cor, meio) {
-        const st = $("stinger")
-        st.style.setProperty("--vence", cor)
+      function stinger(p, cor, meio) {
         const s = p.lados.serie
         const n = p.vencedor
         const venc = n === null ? null : p.lados.lados[n]
@@ -2017,10 +2544,26 @@
             : s?.ganhou === n
               ? `Vence a série <b>${s.v[n]}–${s.v[1 - n]}</b>`
               : `Vitória <b>${p.placar[n]}–${p.placar[1 - n]}</b>${s ? ` · série ${s.v[0]}–${s.v[1]}` : ""}`
-        const grande = el("p", { className: "grande", textContent: venc ? venc.nome : "Fim de jogo" })
+        const texto = { eyebrow: s?.ganhou !== null && s ? "Fim da série" : "Fim de jogo", grande: venc ? venc.nome : "Fim de jogo", linha }
+        return stingerTexto(texto, cor, meio, () => p.vivo)
+      }
+      /**
+       * The ball's burst over the channel's panels with `texto` ({ eyebrow, grande, linha: HTML }) in `cor`; `meio`
+       * runs behind the panels (what changes on screen), `vivo` says whether it's still wanted. The post-game's and,
+       * since 2026-12-05, every screen's transition (`irPara`).
+       */
+      let stingers = 0
+      async function stingerTexto(texto, cor, meio, vivo = () => true) {
+        const eu = ++stingers
+        const p = { get vivo() {
+          return vivo() && eu === stingers
+        } }
+        const st = $("stinger")
+        st.style.setProperty("--vence", cor)
+        const grande = el("p", { className: "grande", textContent: texto.grande })
         const linhaEl = el("p", { className: "linha" })
-        linhaEl.innerHTML = linha
-        $("st-texto").replaceChildren(el("p", { className: "eyebrow", textContent: s?.ganhou !== null && s ? "Fim da série" : "Fim de jogo" }), grande, linhaEl)
+        linhaEl.innerHTML = texto.linha ?? ""
+        $("st-texto").replaceChildren(el("p", { className: "eyebrow", textContent: texto.eyebrow ?? "" }), grande, linhaEl)
         const T = await Promise.race([prepararTres(), espera(400).then(() => null)])
         if (!p.vivo) return
         const cores = T ? [new T.THREE.Color(cor), new T.THREE.Color("#ffd166"), new T.THREE.Color("#f4f5f7")] : null
@@ -2131,7 +2674,9 @@
           }
           requestAnimationFrame(quadro)
         })
-        if (!meioFeito) meio()
+        if (!meioFeito && p.vivo) meio()
+        // A newer stinger took the screen over: it's its to clear.
+        if (eu !== stingers) return
         st.classList.remove("on")
         $("st-texto").style.opacity = 0
         if (T) T.renderer.clear()
@@ -2141,8 +2686,9 @@
       function montarQuadro(p) {
         const { lados, jogadores, placar, vencedor } = p
         const s = lados.serie
-        $("pj-eyebrow").textContent = lados.titulo
-        // The final score: blue's team on the left, as the scorebug had them.
+        const daSerie = p.tipo === "serie"
+        $("pj-eyebrow").textContent = daSerie ? `${vencedor === null ? "Fim da série" : "Campeão"} · ${lados.titulo}` : lados.titulo
+        // The final score: blue's team on the left, as the scorebug had them (a series': its games won, a on the left).
         const time = (n) => {
           const t = lados.lados[n]
           const nome = el("span", { className: "nome", textContent: t.nome })
@@ -2150,7 +2696,7 @@
             "div",
             { className: `pj-time ${n ? "b" : "a"}${vencedor !== null && vencedor !== n ? " perdeu" : ""}` },
             el("div", { className: "fas" }, ...fasDo(t, 76)),
-            el("div", { className: "quem" }, el("span", { className: "pj-tag", textContent: s?.ganhou === n ? "Venceu a série" : "Vitória" }), nome),
+            el("div", { className: "quem" }, el("span", { className: "pj-tag", textContent: daSerie ? "Campeão" : s?.ganhou === n ? "Venceu a série" : "Vitória" }), nome),
           )
           caixa.style.setProperty("--cor", t.cor)
           return caixa
@@ -2158,8 +2704,12 @@
         const gols = (n) => el("div", { className: `pj-gols num${vencedor !== null && vencedor !== n ? " perdeu" : ""}`, textContent: placar[n] })
         $("pj-placar").replaceChildren(time(0), gols(0), el("div", { className: "pj-traco", textContent: "–" }), gols(1), time(1))
         const serie = $("pj-serie")
-        serie.hidden = !s
-        if (s) {
+        serie.hidden = !s && !daSerie
+        if (daSerie) {
+          // Each game: its score, in its winner's colour.
+          serie.classList.add("decidida")
+          serie.replaceChildren(...p.jogos.map((j, i) => chipDoJogo(j, i, lados)))
+        } else if (s) {
           serie.classList.toggle("decidida", s.ganhou !== null)
           serie.replaceChildren(pipsDe(s, 0, lados.lados[0].cor), el("span", { textContent: `Série · MD${s.md}` }), el("b", { className: "num", textContent: `${s.v[0]}–${s.v[1]}` }), pipsDe(s, 1, lados.lados[1].cor))
         }
@@ -2170,7 +2720,7 @@
         const { lados, jogadores, vencedor } = p
         p.retratos.forEach((r) => r.largar())
         p.retratos = []
-        const j = mvpDe(jogadores, vencedor)
+        const j = p.tipo === "serie" ? mvpDe(jogadores, vencedor, null) : mvpDe(jogadores, vencedor)
         const caixa = $("pj-mvp")
         caixa.hidden = !j
         p.mvp = j
@@ -2178,11 +2728,11 @@
         const t = lados.lados[j.time]
         const login = loginDe(lados, j)
         const pose = el("div", { className: "pose" })
-        const timeEl = el("span", { className: "time", textContent: t.nome })
+        const timeEl = el("span", { className: "time", textContent: p.tipo === "serie" ? `${t.nome} · na série` : t.nome })
         timeEl.style.setProperty("--cor", t.cor)
         const dl = el("dl")
-        for (const [k, rotulo] of LINHAS.slice(0, 4)) dl.append(el("dt", { textContent: rotulo }), el("dd", { className: "num", textContent: j[k] ?? 0 }))
-        caixa.replaceChildren(el("div", { className: "raios" }), pose, el("div", { className: "texto" }, el("span", { className: "titulo", textContent: "MVP" }), el("span", { className: "quem", textContent: j.nome }), timeEl, dl))
+        for (const [k, rotulo] of p.linhas.slice(0, 4)) dl.append(el("dt", { textContent: rotulo }), el("dd", { className: "num", textContent: j[k] ?? 0 }))
+        caixa.replaceChildren(el("div", { className: "raios" }), pose, el("div", { className: "texto" }, el("span", { className: "titulo", textContent: "MVP" }), el("span", { className: "quem", textContent: nomeDe(lados, j) }), timeEl, dl))
         // Their 3D fan celebrating, when we know who they are; their ball otherwise.
         if (login) {
           carregar([login]).then(() => {
@@ -2204,11 +2754,13 @@
         const largura = (x) => (x.rotulos ? "190px" : "minmax(0, 260px)")
         tabela.style.gridTemplateColumns = colunas.map(largura).join(" ")
         tabela.style.justifyContent = "center"
+        const LINHAS = p.linhas
+        tabela.style.gridTemplateRows = `196px repeat(${LINHAS.length}, 1fr)`
         const lideres = Object.fromEntries(LINHAS.map(([k]) => [k, Math.max(0, ...jogadores.map((j) => j[k] ?? 0))]))
         const celulas = []
         for (const [c, col] of colunas.entries()) {
           if (col.rotulos) {
-            celulas.push(el("div", { className: "pj-rotulo", style: `grid-column:${c + 1};grid-row:1` }))
+            celulas.push(el("div", { className: "pj-rotulo", textContent: p.tipo === "serie" ? `Somando ${p.jogos.length} jogos` : "", style: `grid-column:${c + 1};grid-row:1` }))
             for (const [r, [, rotulo]] of LINHAS.entries()) celulas.push(el("div", { className: "pj-rotulo", textContent: rotulo, style: `grid-column:${c + 1};grid-row:${r + 2}` }))
             continue
           }
@@ -2216,8 +2768,9 @@
           const t = lados.lados[j.time]
           const chat = chatDe(lados, j)
           const atraso = (k) => `--atraso:${c * 70 + k * 35}ms`
-          const cab = el("div", { className: "pj-cel pj-cab", style: `grid-column:${c + 1};grid-row:1;--cor:${t.cor};${atraso(0)}` }, bolaDo(loginDe(lados, j), chat ?? j.nome, 84, t.cor), el("span", { className: "nick", textContent: j.nome }))
-          if (chat && chat.toLowerCase() !== j.nome.toLowerCase()) cab.append(el("span", { className: "chat", textContent: chat }))
+          const cab = el("div", { className: "pj-cel pj-cab", style: `grid-column:${c + 1};grid-row:1;--cor:${t.cor};${atraso(0)}` }, bolaDo(loginDe(lados, j), chat ?? j.nome, 84, t.cor), el("span", { className: "nick", textContent: chat ?? j.nome }))
+          // The in-game nick under the name, when it's another.
+          if (chat && chat.toLowerCase() !== j.nome.toLowerCase()) cab.append(el("span", { className: "no-jogo", textContent: j.nome }))
           celulas.push(cab)
           for (const [r, [k]] of LINHAS.entries()) {
             const v = j[k] ?? 0
@@ -2261,12 +2814,14 @@
       // A match Luan watched has its clips marked with it (`campeonato`); one he played (2026-12-05) has the clips of
       // his stand's goals and saves, a private match's, saved between its start and a little after its end.
       async function buscarLances(p) {
-        const daPartida = (l) => l.campeonato === p.guid || (!l.campeonato && l.modo === "Partida privada" && p.inicio && l.em >= p.inicio && l.em <= p.fim + 10000)
+        const marcada = (l) => (p.guids ? p.guids.has(l.campeonato) : l.campeonato === p.guid)
+        const daPartida = (l) => marcada(l) || (!l.campeonato && l.modo === "Partida privada" && p.inicio && l.em >= p.inicio && l.em <= p.fim + 10000)
+        const MAX = p.tipo === "serie" ? 12 : 8
         try {
           const r = await fetch(`${LANCES}/lances`, { cache: "no-store" })
           if (!r.ok) return []
           const lista = (await r.json()).filter((l) => daPartida(l) && l.url).sort((a, b) => a.em - b.em)
-          while (lista.length > 8) lista.splice(Math.max(0, lista.findIndex((l) => l.tipo !== "gol")), 1)
+          while (lista.length > MAX) lista.splice(Math.max(0, lista.findIndex((l) => l.tipo !== "gol")), 1)
           return lista
         } catch {
           return []
@@ -2297,17 +2852,18 @@
       }
       function rotularLance(p, l, i, lances) {
         const lados = p.lados
-        const lado = l.lado === 0 || l.lado === 1 ? l.lado : null
+        const lado = p.tipo === "serie" ? (p.jogadores.find((j) => j.nome === l.autor)?.time ?? null) : l.lado === 0 || l.lado === 1 ? l.lado : null
         const t = lado === null ? null : lados.lados[lado]
         const login = t?.de?.[l.autor] ?? null
-        const titulo = el("p", { className: "titulo", textContent: l.tipo === "gol" ? `Gol de ${l.autor ?? "?"}` : `Defesaça de ${l.autor ?? "?"}` })
+        const quem = login ? (t.nomes[login] ?? login) : (l.autor ?? "?")
+        const titulo = el("p", { className: "titulo", textContent: l.tipo === "gol" ? `Gol de ${quem}` : `Defesaça de ${quem}` })
         const meta = [t?.nome, l.kmh ? `${l.kmh} km/h` : null, l.assistencia ? `assistência de ${l.assistencia}` : null].filter(Boolean).join(" · ")
         const contagem = el("div", { className: "contagem" }, ...lances.map((_, k) => el("span", { className: k < i ? "visto" : "" }, el("i"))))
         const caixa = $("pj-lance")
         caixa.style.setProperty("--cor", t?.cor ?? "var(--paper)")
         caixa.replaceChildren(
           bolaDo(login, l.autor, 120, t?.cor),
-          el("p", { className: "qual muda", textContent: `Melhores jogadas · ${i + 1} de ${lances.length}` }),
+          el("p", { className: "qual muda", textContent: `${p.tipo === "serie" ? "Melhores jogadas da série" : "Melhores jogadas"} · ${i + 1} de ${lances.length}` }),
           titulo,
           el("p", { className: "meta muda", textContent: meta }),
           contagem,
@@ -2323,7 +2879,7 @@
           return e
         }
         const g = (n) => el("div", { className: "g num", textContent: placar[n], style: `--lado:${LADOS[n]}` })
-        $("pj-mini").replaceChildren(el("span", { className: "tag", textContent: "Melhores jogadas" }), el("div", { className: "linha" }, nome(0), g(0), g(1), nome(1)))
+        $("pj-mini").replaceChildren(el("span", { className: "tag", textContent: p.tipo === "serie" ? "Melhores da série" : "Melhores jogadas" }), el("div", { className: "linha" }, nome(0), g(0), g(1), nome(1)))
       }
       /** One play: loaded in the hidden video, swapped in behind a wipe, played to its end. Resolves the video's index. */
       async function tocarLance(p, l, i, lances, atual, primeiro) {
@@ -2379,6 +2935,417 @@
         }, 4500)
       }
 
+      // --- The farra's screens (2026-12-05) ----------------------------------------------------------------------
+      // Luan, after the first MD3 he played in: "não conseguia controlar qual era o layout que ia aparecer na tela",
+      // "mesmo eu confirmando o placar a próxima partida não começou de acordo", "as estatísticas pós série tinham que
+      // ser mais emocionantes sobre a md3… tinha que ter replays das jogadas tipo o pós crédito" and "as transições
+      // estilo de campeonato também ficaram faltando". So the scene goes through screens, each in with the stinger:
+      //   espera        nothing to show: the waiting line
+      //   apresentacao  before a series' first game: the teams, their 3D fans and ranks, the series and the Σ at stake
+      //   aovivo        the match: the HUD
+      //   posjogo       the game that just ended: its numbers, its MVP and its plays (the post-game above)
+      //   entrejogos    once Luan confirms a game's score in the Pareamento dock: how the series stands, match point,
+      //                 each game, the series' best so far
+      //   campeao       the series over (confirmed): the champions celebrating, then the series' MVP and everyone's
+      //                 numbers summed, and the series' best plays, round and round
+      // By themselves (`telaAutomatica`) or as the Campeonato dock (campeonato-painel.html) says, through the storage
+      // the docks and sources share: it writes `campeonato:comando` ({ auto, tela, em }) and reads
+      // `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie }), which this page writes on every change.
+      // A screen he picks holds until what the scene would show by itself changes (a game ends, a score is
+      // confirmed, a game starts); with "Automático" off it holds until he picks another.
+      const TELAS = ["espera", "apresentacao", "aovivo", "posjogo", "entrejogos", "campeao"]
+      let fimAtual = null // the game that ended last, as it ended: { guid, vencedor, jogadores, placar, inicio, fim }
+      let tela = "espera"
+      let telaAberta = null // the screen built now (apresentacao, entrejogos): { id, chave, vivo, retratos }
+      const lerComando = () => {
+        try {
+          return { auto: true, tela: null, ...JSON.parse(localStorage.getItem("campeonato:comando") || "{}") }
+        } catch {
+          return { auto: true, tela: null }
+        }
+      }
+      let comando = lerComando()
+      // The dock's pick and what the scene would have shown by itself then. At load, only a held one (auto off).
+      let escolha = !comando.auto && TELAS.includes(comando.tela) ? { tela: comando.tela, base: null } : null
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "campeonato:comando") return
+        comando = lerComando()
+        escolha = TELAS.includes(comando.tela) ? { tela: comando.tela, base: telaAutomatica() } : null
+        atualizarTela()
+      })
+
+      /** What the scene shows by itself. */
+      function telaAutomatica() {
+        const d = partidaDoSorteio()
+        // A game just ended: its post-game, until Luan confirms its score (then the series moves on).
+        if (fimAtual && fimAtual.guid === partidaAtual) {
+          if (d && d.serie.este >= 0) return d.serie.decidida ? "campeao" : "entrejogos"
+          return "posjogo"
+        }
+        if (Date.now() - visto < 4000) return "aovivo"
+        if (!d) return "espera"
+        if (d.serie.decidida) return "campeao"
+        return d.serie.anotados ? "entrejogos" : "apresentacao"
+      }
+      /** The screens there's something for now. */
+      function disponiveis(d) {
+        return TELAS.filter((t) => (t === "apresentacao" ? !!d : t === "posjogo" ? !!fimAtual : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : true))
+      }
+      function telaQuerida() {
+        const auto = telaAutomatica()
+        if (escolha) {
+          if (!comando.auto || escolha.base === null || escolha.base === auto) {
+            escolha.base ??= auto
+            return escolha.tela
+          }
+          escolha = null
+        }
+        return comando.auto ? auto : tela
+      }
+      // What a screen is built from: built again, without a transition, when it changes (a score edited in the dock).
+      function chaveDaTela(id) {
+        const d = partidaDoSorteio()
+        if (id === "posjogo") return fimAtual?.guid ?? ""
+        if (!d) return ""
+        if (id === "aovivo" || id === "espera") return ""
+        return JSON.stringify([d.id, d.times.map((t) => [t.nome, t.cor, t.logins]), d.partida.jogos?.map((j) => [j.a, j.b, j.origem]), d.partida.vencedor])
+      }
+
+      let trocando = 0
+      let chaveAberta = ""
+      function atualizarTela() {
+        const quer = telaQuerida()
+        if (quer !== tela) irPara(quer)
+        else if (chaveDaTela(tela) !== chaveAberta && !transitando) abrirTela(tela)
+        publicar()
+      }
+      let transitando = false
+      async function irPara(id) {
+        const de = tela
+        tela = id
+        const meu = ++trocando
+        const ainda = () => meu === trocando
+        const t = transicaoDe(de, id)
+        if (!t) return abrirTela(id)
+        transitando = true
+        await stingerTexto(t.texto, t.cor, () => ainda() && abrirTela(id), ainda)
+        if (ainda()) transitando = false
+      }
+      /** Puts screen `id` up, taking down whatever else was. */
+      function abrirTela(id) {
+        chaveAberta = chaveDaTela(id)
+        if (telaAberta) {
+          telaAberta.vivo = false
+          telaAberta.retratos.forEach((r) => r.largar())
+          telaAberta = null
+        }
+        for (const s of document.querySelectorAll(".tela")) s.classList.toggle("on", s.id === `tela-${id}`)
+        document.body.classList.toggle("em-tela", id === "apresentacao" || id === "entrejogos")
+        const pjCerto = (id === "posjogo" && pj?.tipo === "jogo" && pj.guid === fimAtual?.guid) || (id === "campeao" && pj?.tipo === "serie" && pj.chave === chaveAberta)
+        if (!pjCerto) fecharPosJogo()
+        if (id === "posjogo" && fimAtual && !pjCerto) posJogo(fimAtual)
+        else if (id === "campeao" && !pjCerto) posSerie()
+        else if (id === "apresentacao") apresentar()
+        else if (id === "entrejogos") entreJogos()
+      }
+
+      /** The transition into a screen: the stinger's words and colour, or null (the post-game has its own). */
+      function transicaoDe(de, id) {
+        const d = partidaDoSorteio()
+        if (id === "espera" || id === "posjogo" || !d) return null
+        const [a, b] = d.times
+        const s = d.serie
+        const v = s.vitorias
+        const titulo = [d.rodada, s.md > 1 ? `MD${s.md}` : null].filter(Boolean).join(" · ")
+        if (id === "apresentacao") return { cor: "#85a7ff", texto: { eyebrow: titulo, grande: "Os times", linha: `${esc(a.nome)} <b>×</b> ${esc(b.nome)}` } }
+        if (id === "entrejogos") {
+          const lider = v[0] === v[1] ? null : v[0] > v[1] ? a : b
+          return { cor: lider?.cor ?? "#85a7ff", texto: { eyebrow: `${titulo} · depois do jogo ${s.anotados}`, grande: `${v[0]}–${v[1]}`, linha: `${esc(a.nome)} <b>${v[0]}–${v[1]}</b> ${esc(b.nome)}` } }
+        }
+        if (id === "campeao") {
+          const n = d.partida.vencedor === d.partida.a ? 0 : d.partida.vencedor === d.partida.b ? 1 : null
+          if (n === null) return null
+          return { cor: d.times[n].cor, texto: { eyebrow: s.md > 1 ? "Fim da série" : "Fim de jogo", grande: d.times[n].nome, linha: `${s.md > 1 ? "Campeão" : "Vencedor"} <b>${v[n]}–${v[1 - n]}</b>` } }
+        }
+        // Back to the game from a screen: which game of the series it is.
+        if (id === "aovivo" && de !== "espera" && de !== "aovivo") {
+          const l = ladosDoJogo(ultimo?.jogadores ?? [])
+          const sj = l.serie
+          if (!sj) return { cor: "#85a7ff", texto: { eyebrow: titulo, grande: "Valendo!", linha: `${esc(a.nome)} <b>×</b> ${esc(b.nome)}` } }
+          return { cor: "#85a7ff", texto: { eyebrow: sj.decisivo ? `${titulo} · decisivo` : titulo, grande: `Jogo ${sj.jogo}`, linha: `${esc(l.lados[0].nome)} <b>${sj.v[0]}–${sj.v[1]}</b> ${esc(l.lados[1].nome)}` } }
+        }
+        return null
+      }
+      const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+
+      let publicado = ""
+      function publicar() {
+        if (DEMO && !params.has("painel")) return
+        const d = partidaDoSorteio()
+        const v = d?.serie.vitorias
+        const serie = d ? (d.serie.md > 1 ? `${d.times[0].nome} ${v[0]}–${v[1]} ${d.times[1].nome} · MD${d.serie.md}` : `${d.times[0].nome} × ${d.times[1].nome}`) : null
+        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie }
+        const texto = JSON.stringify(estado)
+        if (texto === publicado) return
+        publicado = texto
+        try {
+          localStorage.setItem("campeonato:estado", JSON.stringify({ ...estado, em: Date.now() }))
+        } catch {}
+      }
+      // Now and then too, so the dock sees the scene is there.
+      setInterval(() => {
+        publicado = ""
+        publicar()
+      }, 5000)
+
+      // --- A series' numbers, from the games the draw kept (each player's, as the game gave them) ------------------
+      /** The draw's two teams as the screens show them, a on the left: each { nome, cor, logins, nomes, de }. */
+      function ladosDaSerie(d) {
+        const s = d.sorteio
+        const lados = d.times.map((t) => ({ ...t, nomes: { ...t.nomes }, de: {} }))
+        for (const j of d.partida.jogos ?? [])
+          for (const x of j.jogadores ?? []) {
+            const t = lados[x.lado === "a" ? 0 : 1]
+            const login = x.login ?? t.logins.find((l) => ehDele(x.nome, l, t.nomes[l])) ?? null
+            if (!login) continue
+            t.de[x.nome] = login
+            t.nomes[login] ??= login === "muanlartins" ? "Luan" : (s.nomes?.[login] ?? login)
+          }
+        const titulo = [d.rodada, d.serie.md > 1 ? `MD${d.serie.md}` : null].filter(Boolean).join(" · ")
+        return { id: d.id, rodada: d.rodada, titulo, serie: null, lados }
+      }
+      /** Everyone's numbers summed over the series' games: [{ nome (their latest name), time (0 a, 1 b), jogos, mvps, … }]. */
+      function somarSerie(jogos, lados) {
+        const por = new Map()
+        for (const j of jogos ?? [])
+          for (const x of j.jogadores ?? []) {
+            const time = x.lado === "a" ? 0 : 1
+            const login = x.login ?? lados.lados[time].de[x.nome] ?? null
+            const chave = login ?? `${time}|${x.nome}`
+            const t = por.get(chave) ?? { nome: x.nome, time, login, jogos: 0, mvps: 0, pontos: 0, gols: 0, assistencias: 0, defesas: 0, chutes: 0 }
+            t.nome = x.nome
+            t.jogos++
+            if (x.mvp) t.mvps++
+            for (const k of ["pontos", "gols", "assistencias", "defesas", "chutes"]) t[k] += x[k] ?? 0
+            por.set(chave, t)
+          }
+        // Every name a player had points to them, so the plays' labels find them too.
+        for (const j of jogos ?? []) for (const x of j.jogadores ?? []) if (x.login) lados.lados[x.lado === "a" ? 0 : 1].de[x.nome] = x.login
+        return [...por.values()]
+      }
+      const LINHAS_DA_SERIE = [
+        ["pontos", "Pontuação"],
+        ["gols", "Gols"],
+        ["assistencias", "Assistências"],
+        ["defesas", "Defesas"],
+        ["chutes", "Chutes"],
+        ["mvps", "MVPs"],
+      ]
+      /** A game of the series as a chip: "Jogo 2", its score, its winner's colour. */
+      function chipDoJogo(j, i, lados) {
+        const n = j.a > j.b ? 0 : 1
+        const chip = el("span", { className: "chip-jogo" }, el("small", { textContent: `Jogo ${i + 1}` }), el("b", { className: "num", textContent: `${j.a}–${j.b}` }))
+        chip.style.setProperty("--cor", lados.lados[n].cor)
+        chip.title = lados.lados[n].nome
+        return chip
+      }
+
+      // --- The champions (campeao): the post-game's machinery, for the whole series ---------------------------------
+      async function posSerie() {
+        const d = partidaDoSorteio()
+        if (!d?.serie.decidida) return
+        fecharPosJogo()
+        const lados = ladosDaSerie(d)
+        const jogos = d.partida.jogos ?? []
+        const jogadores = somarSerie(jogos, lados)
+        const vencedor = d.partida.vencedor === d.partida.a ? 0 : d.partida.vencedor === d.partida.b ? 1 : null
+        // The plays: the games' own marks, or a private match's clips from a while before the first game's end.
+        const ends = jogos.map((j) => j.em).filter(Number.isFinite)
+        const inicio = ends.length ? Math.max(Date.parse(d.sorteio.em) || 0, Math.min(...ends) - 15 * 60_000) : 0
+        pj = {
+          tipo: "serie", chave: chaveDaTela("campeao"), guid: null, guids: new Set(jogos.map((j) => j.origem).filter(Boolean)), inicio, fim: ends.length ? Math.max(...ends) : 0,
+          lados, jogadores, jogos, placar: d.serie.vitorias, vencedor, linhas: LINHAS_DA_SERIE, sigma: pareamento?.sigmaVitoria ?? null, vivo: true, retratos: [], timers: [],
+        }
+        const meu = pj
+        $("posjogo").style.setProperty("--vence", vencedor === null ? "#85a7ff" : lados.lados[vencedor].cor)
+        montarQuadro(meu)
+        montarFesta(meu)
+        document.body.classList.add("pos-jogo")
+        $("posjogo").dataset.fase = "festa"
+        $("posjogo").classList.add("on")
+        cicloDaSerie(meu)
+      }
+      /** The champions' moment: the title, the team, its players' 3D fans celebrating, the series game by game. */
+      function montarFesta(p) {
+        const { lados, vencedor, jogadores } = p
+        const caixa = $("pj-festa")
+        if (vencedor === null) return caixa.replaceChildren()
+        const t = lados.lados[vencedor]
+        const outro = lados.lados[1 - vencedor]
+        // Who played for them (their logins when known), else the team as it stands.
+        const deles = jogadores.filter((j) => j.time === vencedor).sort((a, b) => b.pontos - a.pontos)
+        const logins = [...new Set(deles.map((j) => j.login).filter(Boolean))]
+        const quem = logins.length ? logins : t.logins
+        const fas = el("div", { className: "festa-fas" })
+        for (const login of quem.slice(0, 4)) {
+          const pose = el("div", { className: "pose" })
+          fas.append(el("div", { className: "festa-fa" }, pose, el("span", { textContent: t.nomes[login] ?? login })))
+          carregar([login]).then(() => {
+            if (!p.vivo) return
+            const look = lookDe(aparencias.get(login) ?? null, login)
+            const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 430 })
+            p.retratos.push(r)
+            r.festa(Infinity)
+          })
+        }
+        const nome = el("p", { className: "festa-time", textContent: t.nome })
+        nome.style.setProperty("--cor", t.cor)
+        const md = (partidaDoSorteio()?.serie.md ?? 1) > 1
+        caixa.replaceChildren(
+          el("div", { className: "raios" }),
+          el("p", { className: "festa-titulo", textContent: md ? (quem.length > 1 ? "Campeões" : "Campeão") : "Vitória" }),
+          nome,
+          fas,
+          el(
+            "div",
+            { className: "festa-rodape" },
+            el("p", { className: "festa-linha", innerHTML: `${md ? "Venceu a série" : "Venceu"} <b class="num">${p.placar[vencedor]}–${p.placar[1 - vencedor]}</b> contra ${esc(outro.nome)}` }),
+            el("div", { className: "festa-jogos" }, ...p.jogos.map((j, i) => chipDoJogo(j, i, lados))),
+            ...(p.sigma ? [el("p", { className: "festa-sigma", textContent: `+${p.sigma} Σ pra cada um do time` })] : []),
+          ),
+        )
+      }
+      /** The champions, then the numbers, then the series' plays, round and round. */
+      async function cicloDaSerie(p) {
+        const fase = (f) => () => {
+          for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora")
+          $("posjogo").dataset.fase = f
+          if (f === "quadro") animarQuadro(p)
+          else for (const r of p.retratos) r.festa(Infinity)
+        }
+        while (p.vivo) {
+          await esperaPj(p, 14000)
+          if (!p.vivo) return
+          await cortinaPj(async () => fase("quadro")())
+          await esperaPj(p, 16000)
+          if (!p.vivo) return
+          const lances = await buscarLances(p)
+          let atual = 0
+          for (const [i, l] of lances.entries()) {
+            if (!p.vivo) return
+            const proximo = await tocarLance(p, l, i, lances, atual, i === 0)
+            if (proximo !== null) atual = proximo
+          }
+          if (!p.vivo) return
+          await cortinaPj(async () => fase("festa")())
+        }
+      }
+
+      // --- The teams' intro (apresentacao) ----------------------------------------------------------------------
+      function novaTela(id) {
+        telaAberta = { id, vivo: true, retratos: [] }
+        return telaAberta
+      }
+      const rankDoLogin = (s, login) => rankDe(s.ranks?.[login] ?? pareamento?.ranks?.[login])
+      function apresentar() {
+        const d = partidaDoSorteio()
+        if (!d) return
+        const t0 = novaTela("apresentacao")
+        const s = d.sorteio
+        const md = d.serie.md
+        $("ap-eyebrow").textContent = [d.rodada, md > 1 ? `Melhor de ${md}` : null].filter(Boolean).join(" · ")
+        const lado = (n) => {
+          const t = d.times[n]
+          const fas = t.logins.map((login, i) => {
+            const pose = el("div", { className: "pose" })
+            const rank = rankDoLogin(s, login)
+            const fa = el(
+              "div",
+              { className: "ap-fa", style: `--i:${i}` },
+              pose,
+              el("span", { className: "quem", textContent: t.nomes[login] ?? login }),
+              rank && rank.id !== "unranked" ? el("span", { className: "rank" }, el("img", { src: emblema(rank.id), alt: "" }), rank.nome) : el("span", { className: "rank sem", textContent: "sem rank" }),
+            )
+            carregar([login]).then(() => {
+              if (!t0.vivo) return
+              const look = lookDe(aparencias.get(login) ?? null, login)
+              const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: t.logins.length > 2 ? 330 : 370 })
+              t0.retratos.push(r)
+              // Each one cheers in turn as the teams come in.
+              setTimeout(() => t0.vivo && r.festa(2400), 900 + (n * t.logins.length + i) * 450)
+            })
+            return fa
+          })
+          const caixa = el("div", { className: `ap-lado ${n ? "b" : "a"}` }, el("p", { className: "ap-nome", textContent: t.nome }), el("div", { className: "ap-fas" }, ...fas))
+          caixa.style.setProperty("--cor", t.cor)
+          return caixa
+        }
+        $("ap-corpo").replaceChildren(lado(0), el("div", { className: "ap-vs" }, el("span", { textContent: "VS" }), ...(md > 1 ? [el("small", { textContent: `MD${md}` })] : [])), lado(1))
+        const linhas = []
+        if (md > 1) linhas.push(`Melhor de ${md}: quem ganhar <b>${Math.ceil(md / 2)}</b> jogos leva a série`)
+        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${md > 1 ? "campeão" : "vencedor"}`)
+        $("ap-rodape").replaceChildren(...linhas.map((h) => el("p", { innerHTML: h })))
+        // The entrance again, from the start.
+        const sec = $("tela-apresentacao")
+        sec.classList.remove("entra")
+        void sec.offsetWidth
+        sec.classList.add("entra")
+      }
+
+      // --- Between games (entrejogos) ---------------------------------------------------------------------------
+      function entreJogos() {
+        const d = partidaDoSorteio()
+        if (!d) return
+        novaTela("entrejogos")
+        const lados = ladosDaSerie(d)
+        const { md, vitorias: v, anotados } = d.serie
+        const precisa = Math.ceil(md / 2)
+        const proximo = Math.min(md, anotados + 1)
+        $("ej-eyebrow").textContent = `${d.rodada} · MD${md}`
+        const time = (n) => {
+          const t = lados.lados[n]
+          const caixa = el("div", { className: `ej-time ${n ? "b" : "a"}` }, el("div", { className: "fas" }, ...fasDo(t, 104)), el("p", { className: "nome", textContent: t.nome }), pipsDe({ precisa, v }, n, t.cor))
+          caixa.style.setProperty("--cor", t.cor)
+          return caixa
+        }
+        $("ej-placar").replaceChildren(time(0), el("div", { className: "ej-numeros num" }, el("span", { textContent: v[0] }), el("small", { textContent: "–" }), el("span", { textContent: v[1] })), time(1))
+        // Match point: a side a win from the series; both, the deciding game.
+        const ponto = [0, 1].filter((n) => v[n] === precisa - 1)
+        const faixa = $("ej-faixa")
+        faixa.className = "ej-faixa"
+        if (ponto.length === 2) faixa.classList.add("decisivo"), (faixa.textContent = `Jogo ${proximo} · decisivo`)
+        else if (ponto.length === 1) {
+          faixa.classList.add("match-point")
+          faixa.style.setProperty("--cor", lados.lados[ponto[0]].cor)
+          faixa.replaceChildren(el("b", { textContent: "Match point" }), ` · ${lados.lados[ponto[0]].nome}`)
+        } else faixa.textContent = `Jogo ${proximo} vem aí`
+        // Each game so far, with its MVP.
+        $("ej-jogos").replaceChildren(
+          ...(d.partida.jogos ?? []).map((j, i) => {
+            const n = j.a > j.b ? 0 : 1
+            const mvpJ = (j.jogadores ?? []).find((x) => x.mvp)
+            const c = el("div", { className: "ej-jogo" }, el("small", { textContent: `Jogo ${i + 1}` }), el("b", { className: "num", textContent: `${j.a}–${j.b}` }), el("span", { className: "vence", textContent: lados.lados[n].nome }), ...(mvpJ ? [el("span", { className: "mvp", textContent: `MVP ${nomeDe(lados, { ...mvpJ, time: mvpJ.lado === "a" ? 0 : 1 })}` })] : []))
+            c.style.setProperty("--cor", lados.lados[n].cor)
+            return c
+          }),
+        )
+        // The series' best so far, by points.
+        const somados = somarSerie(d.partida.jogos, lados).sort((a, b) => b.pontos - a.pontos).slice(0, 3)
+        $("ej-destaques").replaceChildren(
+          el("p", { className: "ej-rotulo", textContent: "Destaques da série" }),
+          ...somados.map((j) => {
+            const t = lados.lados[j.time]
+            const partes = [`${j.pontos} pts`, j.gols ? `${j.gols} ${j.gols === 1 ? "gol" : "gols"}` : null, j.defesas ? `${j.defesas} ${j.defesas === 1 ? "defesa" : "defesas"}` : null].filter(Boolean)
+            return el("div", { className: "ej-destaque" }, bolaDo(j.login, t.nomes[j.login] ?? j.nome, 64, t.cor), el("div", {}, el("b", { textContent: nomeDe(lados, j) }), el("small", { textContent: partes.join(" · ") })))
+          }),
+        )
+        const sec = $("tela-entrejogos")
+        sec.style.setProperty("--vence", v[0] === v[1] ? "#85a7ff" : lados.lados[v[0] > v[1] ? 0 : 1].cor)
+        sec.classList.remove("entra")
+        void sec.offsetWidth
+        sec.classList.add("entra")
+      }
+
       // --- From the dock ------------------------------------------------------------------------------------------
       let partidaAtual = null
       let inicioPartida = 0 // when its first message came
@@ -2388,9 +3355,11 @@
           inicioPartida = Date.now()
           mvp = null
           fimVencedor = null
-          fecharPosJogo()
           for (const c of cartoes.values()) c.el.remove()
           cartoes.clear()
+          // A new game: the screen goes back to it (the screens, below), through its transition.
+          visto = Date.now()
+          atualizarTela()
         }
         if (e.tipo === "estado") {
           ultimo = e
@@ -2415,8 +3384,14 @@
         } else if (e.tipo === "fim") {
           fimVencedor = e.vencedor
           if (ultimo) desenhar(ultimo)
-          // A moment for the game's own "winner", then the stinger.
-          setTimeout(() => partidaAtual === e.partida && fimVencedor === e.vencedor && posJogo(e), 1200)
+          // The game as it ended, kept: the post-game is built from it (again, if the dock asks for it later).
+          const f = { guid: e.partida, vencedor: e.vencedor, jogadores: structuredClone(ultimo?.jogadores ?? []), placar: [...(ultimo?.placar ?? [0, 0])], inicio: inicioPartida, fim: Date.now() }
+          // A moment for the game's own "winner", then the post-game's stinger.
+          setTimeout(() => {
+            if (partidaAtual !== e.partida || fimVencedor !== e.vencedor) return
+            fimAtual = f
+            atualizarTela()
+          }, 1200)
         }
       }
       addEventListener("muanlartins-campeonato", ({ detail }) => {
@@ -2431,6 +3406,7 @@
         $("hud").classList.toggle("parado", !vivo)
         $("espera").classList.toggle("fora", vivo || !!pj)
         $("torcida").classList.toggle("espiando", vivo && !dePe)
+        atualizarTela()
       }, 500)
 
       // --- The stand ------------------------------------------------------------------------------------------------
@@ -2457,10 +3433,13 @@
           const r = await fetch(`${SIGMA_API}/pareamento`, { cache: "no-store" })
           if (r.ok) pareamento = await r.json()
         } catch {}
+        // The in-game names Luan tied to a login in the Pareamento dock (2026-12-05).
+        definirNicks(pareamento?.nicks)
         const s = pareamento?.sorteio
         // Their balls baked ahead, so the kickoff's face to face has them.
         if (s) s.times.flatMap((t) => t.logins).forEach(mapaDe)
         if (ultimo) desenhar(ultimo)
+        atualizarTela()
       }
       addEventListener("storage", (ev) => ev.key === "campeonato:lados" && ultimo && desenhar(ultimo))
 
