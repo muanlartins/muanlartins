@@ -231,6 +231,13 @@ end["settings"]["webpage_control_level"] = 4
 post = browser("Tela · Pós-créditos", "poscreditos.html", restart=True)
 post["settings"]["reroute_audio"] = True
 post.update(mixers=EVERYWHERE, monitoring_type=MONITOR_AND_OUTPUT)
+# Page permission 4: after one round of plays it switches Pós-créditos to Tchau.
+post["settings"]["webpage_control_level"] = 4
+# The goodbye (tchau.html, 2026-12-05): a minute's countdown over the day's stand, !tchau in the chat, the lights out
+# row by row and "Até a próxima". Page permission 5 (all): at zero it stops the stream and the recording, only while
+# Tchau is still on air. Starts over each time it goes on air.
+bye = browser("Tela · Tchau", "tchau.html", restart=True)
+bye["settings"]["webpage_control_level"] = 5
 # Twitch's Alerts Box, drawn by brand/twitch/alertas/: a band 168 px tall, centred in the source.
 ALERTS_SIZE = (1100, 200)
 alerts = ALERTS and source("browser_source", "Alertas", {"url": ALERTS, "width": ALERTS_SIZE[0], "height": ALERTS_SIZE[1],
@@ -298,6 +305,7 @@ FILTER_SETTINGS[("Câmera", "Gravar câmera")] = ENCODER_LEVE
 # And on sources it already has: the game overlays' URLs (no key in them): the keyboard and the mouse since 2026-11-20
 # (the chat under the ball duel, ?duelo=1, from 2026-11-15 until then).
 SOURCE_SETTINGS = {"Pix": ({"webpage_control_level": 2}, {}), "Tela · Créditos": ({"webpage_control_level": 4}, {}),
+                   "Tela · Pós-créditos": ({"webpage_control_level": 4}, {}),
                    **{overlay["name"]: ({"url": overlay["settings"]["url"]}, {}) for overlay in
                       (game_chat_overlay, various_chat_overlay, valorant_chat_overlay, celeste_overlay)}}
 
@@ -404,10 +412,12 @@ in_talk = {"pos": (64, 64), "bounds": (1024, 576)}
 in_end = {"pos": (64, 64), "bounds": (1280, 720)}
 # The post-credits' camera, small at the bottom right (poscreditos.html frames it there).
 in_post = {"pos": (1392, 762), "bounds": (480, 270)}
+# The goodbye's camera, in the middle at the top (tchau.html frames it there).
+in_bye = {"pos": (512, 40), "bounds": (896, 504)}
 in_calm = {"pos": (336, 76), "bounds": (1248, 702)}
 # The filters over the camera, shrunk with OBS's Area filter (made for scaling down: the 3D's edges stay smooth).
 filters_at = {name: {**box, "scale_filter": "area"} for name, box in
-              {"game": in_frame, "talk": in_talk, "end": in_end, "post": in_post, "calm": in_calm, "draw": in_draw,
+              {"game": in_frame, "talk": in_talk, "end": in_end, "post": in_post, "bye": in_bye, "calm": in_calm, "draw": in_draw,
                "championship": in_championship, "therapy": in_therapy}.items()}
 # The game scenes: one of each for every game since 2026-11-24 (Luan: "organiza as cenas", the day Valorant was
 # archived). "Jogo" holds every game's capture and overlay, and the game on screen is whichever's items are on: the
@@ -442,12 +452,13 @@ scenes = [
     scene("Já volto", (back, {})),
     scene("Fim", (camera, in_end), (filters, filters_at["end"]), (end, {})),
     scene("Pós-créditos", (camera, in_post), (filters, filters_at["post"]), (post, {})),
+    scene("Tchau", (camera, in_bye), (filters, filters_at["bye"]), (bye, {})),
 ]
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on.
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Respiração": {"Discord"},
           "Campeonato": {"Discord", "Navegador"}}
-BREAKS = {"Começando", "Já volto", "Fim", "Pós-créditos"}
+BREAKS = {"Começando", "Já volto", "Fim", "Pós-créditos", "Tchau"}
 for each in scenes:
     if each is bad_play_layer:
         continue  # a layer in Jogo, which has the sounds
@@ -481,7 +492,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, post, bad_play, therapy, calm] + apps + sounds
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, post, bye, bad_play, therapy, calm] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,

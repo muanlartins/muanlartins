@@ -10,13 +10,14 @@
       "id": "arquibancada",
       "titulo": "Na arquibancada",
       "texto": "Quem está no chat vira torcedor na arquibancada da live, com o visual que montou no perfil. Esses comandos mexem o seu.",
-      "nota": "Um movimento a cada 8 segundos, um grito a cada 30, uma ola por vez pra live inteira. Também valem nos créditos, no fim da live.",
+      "nota": "Um movimento a cada 8 segundos, um grito a cada 30, uma ola por vez pra live inteira. Também valem nos créditos e no tchau, no fim da live.",
       "comandos": [
         { "comando": "!pula", "texto": "Seu torcedor pula.", "dica": "manda !pula e o seu torcedor pula" },
         { "comando": "!danca", "apelidos": ["!dança"], "texto": "Seu torcedor dança.", "dica": "!danca e o seu dança" },
         { "comando": "!comemora", "texto": "Seu torcedor faz a comemoração que você escolheu no perfil.", "dica": "!comemora: a comemoração do seu perfil" },
         { "comando": "!grito", "texto": "Seu torcedor solta de novo o grito de chegada do seu perfil.", "dica": "!grito: seu grito de chegada, de novo" },
-        { "comando": "!ola", "texto": "Começa uma ola que passa pela arquibancada inteira.", "dica": "!ola e a arquibancada inteira faz a ola" }
+        { "comando": "!ola", "texto": "Começa uma ola que passa pela arquibancada inteira.", "dica": "!ola e a arquibancada inteira faz a ola" },
+        { "comando": "!tchau", "uso": "!tchau ou !tchau e um recado", "texto": "No fim da live, no último minuto: seu torcedor acena e vem pra frente dando tchau (ou com o seu recado)." }
       ]
     },
     {

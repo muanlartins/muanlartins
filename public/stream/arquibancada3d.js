@@ -19,7 +19,7 @@
 //   evento(tipo, { placa, ms, confete, de })   "gol" (their own celebrations rippling, flags, drum, the plate's
 //                              word, confetti), "deles" (a slump), "defesa" (a quick cheer), "ola" (from the left, or
 //                              from someone's login in `de`)
-//   mover(login, tipo)         "pula", "danca", "comemora" (their own)
+//   mover(login, tipo)         "pula", "danca", "comemora" (their own), "tchau" (a wave goodbye)
 //   falar(login, texto)        comes forward with the line in a balloon (three wait at most)
 //   dedicar(login, ms)         comes forward, arms up (a goal dedicated to them)
 //   natal(sim)                 Santa's hat on everyone, a garland and lights on the rail and lights along the top
@@ -30,6 +30,7 @@
 //                              hat (green, red brim) ahead of anyone else, emprestar(login, sim) takes a fan out of
 //                              their seat (it shows empty, their name stays) while another canvas draws them, fa(login)
 //                              → { x, pe, k, fotos, elfo } (the elf's pictures once baked, else the seat's), soltar()
+//   escurecer(fila, quanto)    the lights on one row (0 the front) going out: 0 lit, 1 dark (the goodbye, tchau.html)
 //   pausar(sim)                stops drawing while its scene is off the air (a copy in another overlay); the fans
 //                              keep baking, and it draws again where everything is now
 //   altura(px), ocupada(), onde(login) → { x, y } (the top of their head), fotos(login), capacidade, medidas
@@ -58,7 +59,7 @@ const KLEIN = "#002fa7"
 const CLARO = "#85a7ff"
 const PAPEL = "#f4f5f7"
 // How long each move lasts (their own celebration as the 2D's did).
-const DURA = { pula: 2100, danca: 3600 }
+const DURA = { pula: 2100, danca: 3600, tchau: 3200 }
 const FESTA_MS = { pula: 2000, danca: 2400, gira: 2200, acena: 2400, palmas: 2400, bananeira: 2200 }
 const entre = (x, a, b) => Math.min(b, Math.max(a, x))
 const suave = (a, b, x) => {
@@ -122,6 +123,8 @@ export function criarArquibancada(tela, opcoes = {}) {
   let ultimo = performance.now()
   // desenho: ms to draw a frame (smoothed) and the longest; bytes: the pictures held.
   // letras: the characters each row's names were cut to (nomesCurtos), front row first.
+  // How dark each row is (escurecer), 0 lit to 1 out.
+  const escuros = []
   const medidas = { desenho: 0, desenhoMax: 0, piscadas: 0, bytes: 0, fans: 0, letras: [] }
   // Names are cut to fit once, measured in the overlays' face: once it's in, they're measured again.
   document.fonts
@@ -479,6 +482,13 @@ export function criarArquibancada(tela, opcoes = {}) {
       m.rot = Math.sin((2 * Math.PI * d) / 900) * 0.17
       m.dy = -5 * Math.abs(Math.sin((2 * Math.PI * d) / 900))
     } else if (mv.tipo === "comemora") festa(m, d, f.base.fes, k)
+    else if (mv.tipo === "tchau") {
+      // A wave goodbye: the hand up, swaying, a little hop at the start.
+      m.pose = d < 260 || Math.floor(d / 900) % 4 === 3 ? "cima" : "aceno"
+      if (menos) return
+      m.rot = Math.sin(d / 130) * 0.1
+      if (d < 520) m.dy = -12 * Math.sin((Math.PI * d) / 520)
+    }
   }
 
   function mover(f, x, agora, k) {
@@ -697,6 +707,11 @@ export function criarArquibancada(tela, opcoes = {}) {
         g.fillStyle = "rgba(0,20,71,.45)"
         g.fillRect(x - w / 2 + 4, cima - h + 5, w - 8, 2)
       }
+      const escuro = escuros[r] ?? 0
+      if (escuro > 0) {
+        g.fillStyle = `rgba(0,6,24,${(0.85 * escuro).toFixed(3)})`
+        g.fillRect(L, costas, D - L, cima - costas)
+      }
 
       const lugares = []
       for (const f of filas[r].sort((a, b) => a.x - b.x)) {
@@ -715,13 +730,14 @@ export function criarArquibancada(tela, opcoes = {}) {
         const m = mover(f, f.x, agora, k)
         // The talker's neighbours step back a little: the nearer, the darker (only near ones, filters cost).
         if (fala && foco) m.luz = 1 - fala * 0.42 * entre(1 - Math.hypot((f.x - foco.x) / passoX, (r - foco.r) * 1.4) / 3.5, 0, 1)
+        if (escuro > 0) m.luz = Math.min(m.luz, 1 - 0.85 * escuro)
         desenharFoto(fotos[m.pose] ?? fotos.parado, f.x + m.dx, f.pe, k, m)
         // Short names: the rank's emblem as a pin on the shirt, low on the left (clear of a shirt's number), on a navy
         // badge so it reads on any shirt, riding the moves but turns.
         if (CURTOS && f.emblema?.selo && Math.abs(m.rot) < 0.35) {
           // On the bust's lower left edge, over the riser's line, so a small fan's face and shirt stay clear.
           const t = entre(Math.round(1.1 * k + 8), SELO_MIN, SELO_MAX)
-          g.globalAlpha = Math.max(0, m.alpha)
+          g.globalAlpha = Math.max(0, m.alpha) * (1 - 0.85 * escuro)
           g.drawImage(f.emblema.selo, f.x + m.dx - 1.34 * k - t * 0.2 - t / 2, f.pe + m.dy - 0.75 * k - t / 2, t, t)
           g.globalAlpha = 1
         }
@@ -730,12 +746,18 @@ export function criarArquibancada(tela, opcoes = {}) {
 
       poligono([[L, cima], [D, cima], [D, baixo - 5], [D - 5, baixo], [L + 5, baixo], [L, baixo - 5]], NAVY)
       g.fillStyle = CLARO
+      g.globalAlpha = 1 - 0.85 * escuro
       g.fillRect(L, cima, D - L, 2)
+      g.globalAlpha = 1
       if (faixa >= 24 && lugares.length) rotulos.push([lugares, L, D, cima + faixa / 2 + 1.5, passoX, r, agora])
       else if (CURTOS) medidas.letras[r] = 0
     }
     // Names after every row, so nothing in front covers them.
-    for (const r of rotulos) (CURTOS ? nomesCurtos : nomes)(...r)
+    for (const r of rotulos) {
+      g.globalAlpha = 1 - 0.85 * (escuros[r[5]] ?? 0)
+      ;(CURTOS ? nomesCurtos : nomes)(...r)
+      g.globalAlpha = 1
+    }
 
     // Whoever is at the rail leans on it, drawn before it so the rail cuts the bust.
     if (foco && agora < foco.ate && foco.de) {
@@ -749,7 +771,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       const x = de.x + (alvo - de.x) * fala
       const pe = de.pe + (base - de.pe) * fala
       const ri = agora - foco.em
-      const m = { dx: 0, dy: 0, sobe: menos ? 0 : Math.sin(agora * foco.f.folego + foco.f.fase) * 1.2, rot: menos ? 0 : Math.sin(ri / 160) * 0.05 * fala, pivo: 2, luz: 1, alpha: 1 }
+      const m = { dx: 0, dy: 0, sobe: menos ? 0 : Math.sin(agora * foco.f.folego + foco.f.fase) * 1.2, rot: menos ? 0 : Math.sin(ri / 160) * 0.05 * fala, pivo: 2, luz: 1 - 0.85 * (escuros[0] ?? 0), alpha: 1 }
       if (foco.tipo === "dedica" && !menos) m.dy = -Math.abs(Math.sin(ri / 190)) * 8 * fala
       let pose2 = pose
       const mv = foco.f.mov && agora < foco.f.mov.ate ? foco.f.mov : null
@@ -1056,6 +1078,9 @@ export function criarArquibancada(tela, opcoes = {}) {
     },
     grinch(sim) {
       enfeites.apagar(sim)
+    },
+    escurecer(fila, quanto) {
+      escuros[fila] = entre(Number(quanto) || 0, 0, 1)
     },
     natal(sim) {
       if (!!sim === comTouca) return
