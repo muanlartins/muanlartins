@@ -51,7 +51,8 @@
       (Trocar azul e laranja, Roleta de novo). Then three tabs: Partida (the draw being played: "Fim de jogo" first,
       then the matches, each its series with a line per game edited in place, then the teams, each player with their
       rank, login and "Trocar"; Sortear de novo, the rematch and Encerrar at the end), Lista (the !jogar list, ranks,
-      the format and Sortear) and Nicks. A new draw, or a game's end waiting to be confirmed (a gold dot on the tab),
+      the format and Sortear; "Trazer os que jogaram o último sorteio" puts the latest draw's players back on it,
+      substitutes in, so a new draw needs no !jogar again: Luan, 2026-12-06, the API's "trazer") and Nicks. A new draw, or a game's end waiting to be confirmed (a gold dot on the tab),
       opens Partida.
     -->
     <style>
@@ -441,6 +442,14 @@
         border-radius: 50%;
         background: var(--ouro);
       }
+      .trazer {
+        margin-top: 10px;
+        padding: 8px 10px;
+        border: 1px dashed rgb(133 167 255 / 0.5);
+      }
+      .trazer .dica {
+        margin-top: 4px;
+      }
       .caixa-vazia {
         margin-top: 14px;
         padding: 14px;
@@ -711,6 +720,7 @@
         <datalist id="candidatos"></datalist>
         <div class="acoes">
           <button type="button" id="revanche" class="principal" hidden>Jogar de novo com os mesmos times</button>
+          <button type="button" id="mesmos-jogadores" hidden>Sortear de novo com os mesmos jogadores</button>
           <button type="button" id="refazer">Sortear de novo</button>
           <button type="button" id="encerrar">Encerrar sorteio</button>
         </div>
@@ -726,6 +736,10 @@
         <button>Adicionar</button>
         <button type="button" id="limpar">Limpar lista</button>
       </form>
+      <div class="trazer" id="trazer-caixa" hidden>
+        <button type="button" id="trazer"></button>
+        <p class="dica" id="trazer-quem"></p>
+      </div>
       <div class="row" style="margin-top: 10px">
         <span class="dica">Meu rank (quando eu jogo)</span>
         <span id="meu-rank"></span>
@@ -905,6 +919,11 @@
               )
             : [el("li", { className: "vazio", textContent: "Ninguém na lista. No chat: !jogar" })]),
         )
+        // The latest draw's players who aren't on the list: one click puts them back, for a new draw.
+        const faltam = (e.ultimos ?? []).filter((x) => !e.inscritos.some((i) => i.login === x.login))
+        $("trazer-caixa").hidden = !faltam.length
+        $("trazer").textContent = `Trazer ${faltam.length === 1 ? "quem jogou" : `os ${faltam.length} que jogaram`} o último sorteio`
+        $("trazer-quem").textContent = faltam.map((x) => x.nome).join(", ")
         $("meu-rank").replaceChildren(insignia(ranks[DONO]), seletorDeRank(DONO, ranks[DONO]))
         const sem = e.inscritos.filter((i) => valorDe(ranks[i.login]) === null).length
         $("sem-rank").textContent = !e.inscritos.length || !sem ? "" : `${sem} sem rank: ${sem === e.inscritos.length ? "os times ficam aleatórios até ter pelo menos 2 ranks" : sem === 1 ? "conta como o meio de quem tem" : "contam como o meio de quem tem"}. No chat: !rank ouro 2`
@@ -1069,6 +1088,7 @@
         $("refazer").hidden = comecou
         $("refazer-dica").hidden = comecou
         $("revanche").hidden = !acabou
+        $("mesmos-jogadores").hidden = !acabou
         mostrarPendente()
         // Who can come in for a substitution: the list, the other teams' players (they swap) or Luan.
         const jogando = s.times.flatMap((t) => t.logins)
@@ -1130,6 +1150,12 @@
         return div
       }
       $("revanche").onclick = (ev) => agir({ acao: "revanche" }, ev.target)
+      $("trazer").onclick = (ev) => agir({ acao: "trazer" }, ev.target)
+      // The draw over: its players back on the list (whoever already is stays), then the Lista tab to pick the format.
+      $("mesmos-jogadores").onclick = async (ev) => {
+        const faltam = (estado?.ultimos ?? []).some((x) => !estado.inscritos.some((i) => i.login === x.login))
+        if (!faltam || (await agir({ acao: "trazer" }, ev.target))) abrirAba("lista")
+      }
       $("md-todas").onchange = (ev) => agir({ acao: "serie", partida: null, melhorDe: Number(ev.target.value) }, ev.target)
 
       // A series as it stands: games won by a and by b.
