@@ -25,6 +25,37 @@ export interface DiscordLink {
 /** Whether the address is Discord's way back (the profile's Twitch sign-in leaves it alone). */
 export const isDiscordReturn = (fragment: URLSearchParams) => fragment.get("state")?.startsWith(STATE_PREFIX) ?? false
 
+const INTENT_KEY = "discord:conectar"
+/** The one-click link (#boas-vindas has it): the profile with this, Twitch's sign-in if need be, then Discord's. */
+export const CONNECT_PATH = "/perfil?conectar=discord"
+
+/**
+ * Where the one-click link is: "inicio" just arrived from it (then taken out of the address bar), "twitch" back from
+ * Twitch's sign-in it sent them to, or null.
+ */
+export function connectIntent(): "inicio" | "twitch" | null {
+  try {
+    const url = new URL(location.href)
+    if (url.searchParams.get("conectar") === "discord") {
+      url.searchParams.delete("conectar")
+      history.replaceState(null, "", url.pathname + url.search + url.hash)
+      sessionStorage.setItem(INTENT_KEY, "inicio")
+    }
+    const intent = sessionStorage.getItem(INTENT_KEY)
+    return intent === "inicio" || intent === "twitch" ? intent : null
+  } catch {
+    return null
+  }
+}
+
+/** The one-click link's next step: off to Twitch ("twitch"), or done (null). */
+export function setConnectIntent(intent: "twitch" | null) {
+  try {
+    if (intent) sessionStorage.setItem(INTENT_KEY, intent)
+    else sessionStorage.removeItem(INTENT_KEY)
+  } catch {}
+}
+
 /** Sends the browser to Discord to connect their account; it comes back to the profile. */
 export function connectDiscord() {
   const state = STATE_PREFIX + crypto.randomUUID()
