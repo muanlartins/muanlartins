@@ -3,7 +3,8 @@ import Link from "next/link"
 import { DocPage, DocSection } from "@/components/site/docs"
 import { SourceLine } from "@/components/site/lore"
 import { GUIDE_PAGES } from "@/components/site/terraria/guia"
-import type { GuidePage } from "@/components/site/terraria/guia/guide"
+import type { GuidePage, GuideSection } from "@/components/site/terraria/guia/guide"
+import { StageSummary } from "@/components/site/terraria/guia/summary"
 import { CREDITS, STAGES } from "@/content/terraria"
 import { save, terrariaPath } from "@/lib/terraria"
 import { UI } from "@/lib/site"
@@ -13,6 +14,7 @@ const T = {
   stage: "Etapa",
   of: (n: number) => `${n} de ${STAGES.length}`,
   steps: "Na minha run",
+  summary: "Resumo da etapa",
   sources: "Fontes desta página",
   around: "Outras páginas do guia",
 }
@@ -24,18 +26,20 @@ export const guidePath = (page: GuidePage) => terrariaPath(page.slug)
  * the trail and how far the run is in it, then its sources and the pages before and after it.
  */
 export function GuidePageView({ page }: { page: GuidePage }) {
-  const { lede, meta = [], sections, sources } = page.guide()
+  const { lede, meta = [], summary, sections: own, sources } = page.guide()
   const index = GUIDE_PAGES.findIndex((each) => each.slug === page.slug)
   const [previous, next] = [GUIDE_PAGES[index - 1], GUIDE_PAGES[index + 1]]
   const stage = STAGES.findIndex((each) => each.id === page.stage)
   const run = stage >= 0 ? STAGES[stage].steps.filter((step) => save.done[step.key]).length : 0
   const facts = stage >= 0 ? [{ label: T.stage, value: T.of(stage + 1) }, { label: T.steps, value: `${run}/${STAGES[stage].steps.length} passos` }, ...meta] : meta
+  // A stage's summary opens its page, as its first section.
+  const sections: GuideSection[] = summary && stage >= 0 ? [{ id: "resumo", title: T.summary, body: <StageSummary stage={STAGES[stage]} number={stage + 1} groups={summary} /> }, ...own] : own
   const all = [...sections, { id: "fontes", title: T.sources }]
 
   return (
     <DocPage trail={[{ label: "Terraria", href: terrariaPath() }]} here={T.guide} title={page.title} description={lede} meta={facts} toc={all.map(({ id, title }) => ({ id, title }))}>
       {sections.map((section, n) => (
-        <DocSection key={section.id} id={section.id} n={n + 1} title={section.title} description={section.description}>
+        <DocSection key={section.id} id={section.id} n={n + 1} title={section.title} description={section.description} className="terraria-guia">
           {section.body}
         </DocSection>
       ))}

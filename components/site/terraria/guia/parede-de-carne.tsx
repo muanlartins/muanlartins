@@ -63,6 +63,56 @@ export function paredeDeCarne(): Guide {
       { label: "Lugar", value: "Submundo" },
       { label: "Dificuldade", value: "Clássico" },
     ],
+    summary: [
+      {
+        title: "Descer",
+        items: [
+          { en: "Obsidian Skull", label: "Caveira de Obsidiana", note: "tira a queimadura do bloco" },
+          { en: "Obsidian Skin Potion", label: "Poção de Pele Obsidiana", note: "imune à lava por 6 minutos" },
+          { en: "Rope", label: "Um poço reto até lá", note: "com corda pra não morrer na queda" },
+          { en: "Featherfall Potion", label: "Poção das Penas", note: "também segura a queda" },
+        ],
+      },
+      {
+        title: "Equipar",
+        items: [
+          { en: "Nightmare Pickaxe", label: "Picareta de Pesadelos", note: "ou da Morte, pra Pedra Infernal" },
+          { en: "Hellstone", label: "Pedra Infernal", note: "minera de cima ou do lado" },
+          { en: "Hellforge", label: "Forja do Inferno", note: "nas casas em ruínas do meio" },
+          { en: "Molten Helmet", label: "Armadura derretida", note: "45 barras, 25 de defesa" },
+          { en: "Molten Pickaxe", label: "Picareta Derretida", note: "20 barras, antes da Parede" },
+          { en: "Shadow Key", label: "Chave das Sombras", note: "abre os baús das sombras" },
+        ],
+      },
+      {
+        title: "Ponte",
+        items: [
+          { en: "Ash Block", label: "Ponte de Bloco de Cinzas", note: "uns 1.000 blocos, tapa o olho de baixo" },
+          { en: "Hermes Boots", label: "Botas de Hermes", note: "o mínimo pra correr dela" },
+          { en: "Heartreach Potion", label: "Poção Agarra-corações", note: "a poção mais importante" },
+          { en: "Heart Statue", label: "Estátuas de Coração", note: "com fio, ao longo da ponte" },
+          { en: "Bed", label: "Cama", note: "perto da ponte" },
+        ],
+      },
+      {
+        title: "Invocar",
+        items: [
+          { en: "Voodoo Demon", label: "Demônio Vodu", note: "mata em cima da ponte" },
+          { en: "Guide Voodoo Doll", label: "Boneco de Vodu Guia", note: "um só, na lava" },
+          { en: "Guide", label: "O Guia vivo", note: "só renasce de dia" },
+          { en: "Life Crystal", label: "400 de vida", note: "praticamente obrigatório" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { en: "Horrified", label: "Aterrorizado", note: "ninguém sai do Submundo" },
+          { en: "The Hungry", label: "Os Famintos primeiro", note: "soltam corações" },
+          { en: "Wall of Flesh", label: "Mira nos olhos", note: "defesa zero" },
+          { en: "Pwnhammer", label: "Pwnhammer", note: "sempre cai: quebra os altares" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { BossSprite, Icon } from "@/components/site/terraria/arte"
+import { BossSprite, Icon, iconOf } from "@/components/site/terraria/arte"
 import { cn } from "@/lib/utils"
 
 /** The guide's pieces, on top of the reference pages' (components/site/lore) and the docs' callout. */
@@ -56,13 +56,18 @@ export function Boss({ name, en, rows, className }: { name: string; en: string; 
 
 /**
  * An item, NPC or place named in the game's Portuguese, with its icon from the game before it (when the game has one)
- * and the English the wiki uses after it, quieter.
+ * and the English the wiki uses after it, quieter. The line it's on opens up to hold the icon (`terraria-icone`,
+ * app/globals.css).
  */
 export function Name({ children, en }: { children: ReactNode; en: string }) {
   return (
     <>
       <span className="font-medium">
-        <Icon en={en} className="-my-2 mr-1 align-middle" />
+        {iconOf(en) && (
+          <span className="terraria-icone mr-1.5">
+            <Icon en={en} />
+          </span>
+        )}
         {children}
       </span>{" "}
       <span lang="en" className="text-muted">

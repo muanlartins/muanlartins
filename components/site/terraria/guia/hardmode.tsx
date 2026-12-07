@@ -40,6 +40,53 @@ export function hardmode(): Guide {
       { label: "Desvio", value: "Geleia Rainha" },
       { label: "Dificuldade", value: "Clássico" },
     ],
+    summary: [
+      {
+        title: "Começar",
+        items: [
+          { en: "Pwnhammer", label: "Pwnhammer", note: "da Parede, o martelo que quebra altar" },
+          { en: "Molten Pickaxe", label: "Picareta Derretida", note: "pro primeiro minério novo" },
+          { en: "Hellstone", label: "Pedra Infernal", note: "se faltou, agora explode com dinamite" },
+        ],
+      },
+      {
+        title: "Altares",
+        items: [
+          { en: "Demon Altar", label: "3 altares", note: "Demoníacos ou de Carmim, um minério cada" },
+          { en: "Wraith", label: "Assombrações", note: "uma ou duas por altar: limpa antes do próximo" },
+          { label: "Guarda um altar", note: "faz os itens dos chefes do começo" },
+        ],
+      },
+      {
+        title: "Minérios",
+        items: [
+          { en: "Spelunker Potion", label: "Poção do Espeleólogo", note: "e a de Mineração" },
+          { en: "Cobalt Ore", label: "Cobalto ou Paládio", note: "45 ou 54 pra primeira picareta" },
+          { en: "Mythril Ore", label: "Mithril ou Oricalco", note: "100 ou 120 pra bigorna e picareta" },
+          { en: "Mythril Anvil", label: "Bigorna de Mithril", note: "ou a de Oricalco: faz as asas" },
+          { en: "Adamantite Forge", label: "Forja de Adamantina", note: "pra Adamantina ou Titânio virar barra" },
+        ],
+      },
+      {
+        title: "Asas",
+        items: [
+          { en: "Soul of Night", label: "Almas da Noite e da Luz", note: "dos inimigos do subterrâneo novo" },
+          { en: "Wyvern", label: "Serpes", note: "no Espaço, 5 a 10 Almas do Voo cada" },
+          { en: "Water Candle", label: "Vela d’água", note: "quase o dobro de Serpes" },
+          { en: "Soul of Flight", label: "20 Almas do Voo", note: "pra todo par do começo" },
+          { en: "Angel Wings", label: "Asas Angelicais ou Demoníacas", note: "as mais rápidas de juntar" },
+        ],
+      },
+      {
+        title: "Conter",
+        items: [
+          { label: "Túneis em volta", note: "3 a 6 blocos de largura" },
+          { en: "Sunflower", label: "Girassóis", note: "seguram a grama da superfície" },
+          { en: "Purification Powder", label: "Pó Purificador", note: "limpa pouco por vez" },
+          { en: "Clentaminator", label: "Limpaminador", note: "depois do primeiro chefe mecânico" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

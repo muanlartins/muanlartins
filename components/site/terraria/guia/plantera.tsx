@@ -40,6 +40,54 @@ export function plantera(): Guide {
       { label: "Onde", value: "Selva Subterrânea" },
       { label: "Destrava", value: "o Templo" },
     ],
+    summary: [
+      {
+        title: "Preparar",
+        items: [
+          { en: "Pickaxe Axe", label: "Machado Picareta", note: "ou o Drax, pra minerar Clorofita" },
+          { en: "Chlorophyte Ore", label: "Clorofita", note: "5 por barra, junta bastante" },
+          { en: "Life Fruit", label: "Fruta da Vida", note: "+5 cada, 20 até os 500" },
+          { en: "Aegis Fruit", label: "Fruta Aegis", note: "a primeira, no Shimmer: 4 de defesa" },
+        ],
+      },
+      {
+        title: "Arena",
+        items: [
+          { en: "Underground Jungle", label: "Na Selva Subterrânea", note: "fora dela ela fica furiosa" },
+          { label: "Sem paredes de fundo", note: "tira com o martelo" },
+          { en: "Living Fire Block", label: "Bloco de Fogo Vivo", note: "no lugar das tochas" },
+          { en: "Gravitation Potion", label: "Poção da Gravidade", note: "ou um buraco fundo pras bolas" },
+          { en: "Bed", label: "Corredor com Cama", note: "e o Espelho Mágico pra fugir" },
+          { en: "Inferno Potion", label: "Infernal", note: "queima os esporos" },
+        ],
+      },
+      {
+        title: "Bulbo",
+        items: [
+          { en: "Plantera's Bulb", label: "Bulbo da Plantera", note: "flor rosa, rosa no minimapa" },
+          { label: "Quebra de perto", note: "a uns 25 blocos, já pronto" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { en: "Seed", label: "Sementes", note: "na primeira forma, dá a volta nela" },
+          { en: "Plantera's Tentacle", label: "Tentáculos", note: "na segunda forma, não voltam" },
+          { en: "Spore", label: "Esporos", note: "morrem com um golpe" },
+          { label: "Mantém distância", note: "na segunda ela corre atrás" },
+        ],
+      },
+      {
+        title: "Ganhar",
+        items: [
+          { en: "Temple Key", label: "Chave do Templo", note: "sempre: abre o Templo" },
+          { en: "Grenade Launcher", label: "Lança-granadas", note: "sempre na primeira, depois 1 de 8 armas" },
+          { en: "Pygmy Staff", label: "Cajado Pigmeu", note: "25%" },
+          { en: "Dungeon", label: "Calabouço", note: "inimigos novos e Ectoplasma" },
+          { en: "Jungle Key", label: "Chaves de Bioma", note: "abrem os baús do Calabouço" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

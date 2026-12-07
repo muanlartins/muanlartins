@@ -62,6 +62,55 @@ export function malDoMundo(): Guide {
       { label: "Devorador de Mundos", value: "10.050 de vida" },
       { label: "Cérebro de Cthulhu", value: "1.250 de vida e 20 Creepers" },
     ],
+    summary: [
+      {
+        title: "Abismos",
+        items: [
+          { en: "Shadow Orb", label: "Esferas das Sombras", note: "no fundo dos abismos da Corrupção" },
+          { en: "Crimson Heart", label: "Corações de Carmim", note: "na ponta dos dedos do Carmim" },
+          { en: "Bomb", label: "Bomba ou Dinamite", note: "a pedra em volta não sai com picareta" },
+          { en: "Purification Powder", label: "Pó Purificador", note: "da Dríade, vira pedra comum" },
+        ],
+      },
+      {
+        title: "Arena",
+        items: [
+          { en: "Wood Platform", label: "Fileiras de plataforma", note: "alta e estreita pro Devorador" },
+          { en: "Bed", label: "Cama", note: "perto da arena" },
+          { en: "Magic Mirror", label: "Espelho Mágico", note: "pra voltar dos abismos" },
+          { en: "Ironskin Potion", label: "Pele de Ferro", note: "as mesmas poções do Olho" },
+          { en: "Regeneration Potion", label: "Regeneração" },
+          { en: "Swiftness Potion", label: "Velocidade" },
+        ],
+      },
+      {
+        title: "Invocar",
+        items: [
+          { label: "A terceira quebrada", note: "o chefe aparece ali mesmo" },
+          { en: "Worm Food", label: "Comida de Verme", note: "30 de Pó Infame e 15 Pedaços Podres" },
+          { en: "Bloody Spine", label: "Espinha Sangrenta", note: "30 de Pó Terrível e 15 Vértebras" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { label: "Sem sair do bioma", note: "senão ele foge pro fundo e some" },
+          { en: "Eater of Worlds", label: "Devorador de Mundos", note: "mira na cabeça ou na cauda" },
+          { en: "Creeper", label: "20 Creepers", note: "primeiro, com arma que atravessa" },
+          { en: "Brain of Cthulhu", label: "Cérebro de Cthulhu", note: "empurrão segura ele longe" },
+        ],
+      },
+      {
+        title: "Ganhar",
+        items: [
+          { en: "Demonite Ore", label: "Demonita ou Carminita", note: "o minério que só o chefe solta" },
+          { en: "Shadow Scale", label: "Placa das Sombras", note: "ou Amostra de Tecido, no Carmim" },
+          { en: "Nightmare Pickaxe", label: "Picareta de Pesadelos", note: "ou da Morte: quebra a Pedra Infernal" },
+          { en: "Shadow Helmet", label: "Armadura do mal", note: "60 barras e 45 placas ou amostras" },
+          { en: "Meteorite", label: "Meteorito", note: "cai depois da primeira vitória" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

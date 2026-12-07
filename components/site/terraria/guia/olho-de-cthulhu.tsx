@@ -45,6 +45,52 @@ export function olhoDeCthulhu(): Guide {
       { label: "Vida", value: "2.800" },
       { label: "Quando", value: "À noite" },
     ],
+    summary: [
+      {
+        title: "Preparar",
+        items: [
+          { en: "Hermes Boots", label: "Botas de Hermes", note: "pra correr das investidas" },
+          { en: "Cloud in a Bottle", label: "Nuvem na Garrafa", note: "pulo duplo" },
+          { en: "Ironskin Potion", label: "Pele de Ferro", note: "+8 de defesa" },
+          { en: "Regeneration Potion", label: "Regeneração", note: "+2 de vida por segundo" },
+          { en: "Swiftness Potion", label: "Velocidade", note: "25% mais rápido" },
+          { en: "Lesser Healing Potion", label: "Cura Simples", note: "uma pilha, 3 prata cada" },
+        ],
+      },
+      {
+        title: "Arena",
+        items: [
+          { en: "Wood Platform", label: "Fileiras de plataforma", note: "do tamanho da tela, 6 blocos entre elas" },
+          { en: "Campfire", label: "Fogueira", note: "no meio" },
+          { en: "Heart Lantern", label: "Lanterna do Coração", note: "+1 de vida por segundo" },
+          { en: "Nurse", label: "Enfermeira", note: "numa casa do lado" },
+        ],
+      },
+      {
+        title: "Invocar",
+        items: [
+          { en: "Lens", label: "6 Lentes", note: "dos Olhos Demoníacos, à noite" },
+          { en: "Demon Altar", label: "Altar", note: "Demoníaco ou de Carmesim" },
+          { en: "Suspicious Looking Eye", label: "Olho Suspeito", note: "das 19h30 às 4h30" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { en: "Servant of Cthulhu", label: "Mata os servos", note: "soltam corações e estrelas" },
+          { label: "Na metade, ele gira", note: "parado: bate com tudo" },
+          { label: "Na segunda forma, corre", note: "e bate nas pausas" },
+        ],
+      },
+      {
+        title: "Ganhar",
+        items: [
+          { en: "Demonite Ore", label: "30 a 90 de minério", note: "Demonita ou Carminita" },
+          { en: "Demon Bow", label: "As primeiras armas", note: "8 a 12 barras cada" },
+          { en: "Dryad", label: "A Dríade", note: "muda pra uma casa vazia" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

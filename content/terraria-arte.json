@@ -555,6 +555,11 @@
    "w": 20,
    "h": 26
   },
+  "Cobalt Ore": {
+   "src": "/terraria/icones/item-364.png",
+   "w": 16,
+   "h": 16
+  },
   "Cobalt Repeater": {
    "src": "/terraria/icones/item-435.png",
    "w": 28,
@@ -1615,6 +1620,11 @@
    "w": 32,
    "h": 16
   },
+  "Iron Bar": {
+   "src": "/terraria/icones/item-22.png",
+   "w": 30,
+   "h": 24
+  },
   "Ironskin Potion": {
    "src": "/terraria/icones/item-292.png",
    "w": 12,
@@ -1649,6 +1659,11 @@
    "src": "/terraria/icones/item-1533.png",
    "w": 16,
    "h": 28
+  },
+  "Jungle Temple": {
+   "src": "/terraria/icones/item-1101.png",
+   "w": 16,
+   "h": 16
   },
   "Kaleidoscope": {
    "src": "/terraria/icones/item-4914.png",
@@ -2154,6 +2169,11 @@
    "src": "/terraria/icones/item-380.png",
    "w": 22,
    "h": 18
+  },
+  "Mythril Ore": {
+   "src": "/terraria/icones/item-365.png",
+   "w": 16,
+   "h": 16
   },
   "Nano Bullet": {
    "src": "/terraria/icones/item-1350.png",

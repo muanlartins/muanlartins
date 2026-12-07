@@ -55,6 +55,55 @@ export function golem(): Guide {
       { label: "Onde", value: "o Templo, na Selva Subterrânea" },
       { label: "Destrava", value: "o Cultista e a Loucura de Marte" },
     ],
+    summary: [
+      {
+        title: "Templo",
+        items: [
+          { en: "Jungle Temple", label: "Templo", note: "na Selva Subterrânea, procura nas bordas" },
+          { en: "Clentaminator", label: "Limpaminador", note: "em volta, pra ele aparecer no mapa" },
+          { en: "Lihzahrd Door", label: "Porta Lagharto", note: "num dos cantos de cima" },
+          { en: "Temple Key", label: "Chave do Templo", note: "abre a porta pra sempre, pra todo mundo" },
+        ],
+      },
+      {
+        title: "Descer",
+        items: [
+          { en: "Dangersense Potion", label: "Instinto-perigo", note: "mostra armadilhas e placas" },
+          { en: "Lihzahrd Pressure Plate", label: "Placas de Pressão", note: "só disparam com jogador" },
+          { en: "Lihzahrd Chest", label: "Baú Lagharto", note: "uma bateria em cada" },
+          { en: "Lihzahrd Power Cell", label: "Bateria Lagharto", note: "uma por luta: pega mais de uma" },
+        ],
+      },
+      {
+        title: "Arena",
+        items: [
+          { en: "Wood Platform", label: "Plataformas no alto", note: "25 a 30 blocos acima do chão" },
+          { en: "Lihzahrd", label: "Lagharto e Cobra Voadora", note: "limpa antes, continuam nascendo" },
+          { en: "Ironskin Potion", label: "Pele de Ferro", note: "e as outras poções da Plantera" },
+          { en: "Frozen Shield", label: "Escudo Congelado", note: "segura o empurrão" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { en: "Lihzahrd Altar", label: "Altar Lagharto", note: "com a bateria no inventário" },
+          { label: "Quebra os punhos", note: "antes da segunda forma" },
+          { en: "Fireball", label: "Bolas de Fogo", note: "quicam e deixam Em Chamas!" },
+          { en: "Eye Beam", label: "Feixes de Olhos", note: "atravessam bloco" },
+          { en: "Golem", label: "Cabeça, depois corpo", note: "o corpo zera e a cabeça explode" },
+        ],
+      },
+      {
+        title: "Ganhar",
+        items: [
+          { en: "Picksaw", label: "Picareta Serrada", note: "1 em 4: tijolos e altar" },
+          { en: "Beetle Husk", label: "4 a 8 Cascos de Besouro", note: "pro conjunto de Besouro" },
+          { en: "Stynger", label: "Uma de sete armas", note: "14,29% cada" },
+          { en: "Lunatic Cultist", label: "Cultistas", note: "no Calabouço: a próxima fase" },
+          { en: "Martian Probe", label: "Sonda de Marte", note: "começa a Loucura de Marte" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

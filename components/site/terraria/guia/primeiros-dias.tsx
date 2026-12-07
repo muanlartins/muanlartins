@@ -47,6 +47,55 @@ export function primeirosDias(): Guide {
       { label: "Meta", value: "200 de vida" },
       { label: "Desvio", value: "Geleia Rei" },
     ],
+    summary: [
+      {
+        title: "Casa",
+        items: [
+          { en: "Copper Axe", label: "Machado de Cobre", note: "corta árvore" },
+          { en: "Work Bench", label: "Bancada de Trabalho", note: "10 de madeira" },
+          { en: "Torch", label: "Tocha", note: "a luz da casa" },
+          { en: "Wooden Chair", label: "Cadeira de Madeira", note: "4 de madeira" },
+          { en: "Wood Platform", label: "Plataforma de Madeira", note: "serve de porta" },
+          { label: "10 por 6 blocos", note: "fechada, com parede de fundo" },
+        ],
+      },
+      {
+        title: "Metal",
+        items: [
+          { en: "Furnace", label: "Fornalha", note: "20 de pedra, 4 de madeira e 3 tochas" },
+          { en: "Iron Anvil", label: "Bigorna de Ferro", note: "5 barras de ferro ou chumbo" },
+          { en: "Gold Pickaxe", label: "Picareta de Ouro", note: "10 barras de ouro e 4 de madeira" },
+        ],
+      },
+      {
+        title: "Moradores",
+        items: [
+          { en: "Merchant", label: "Comerciante", note: "mais de 50 prata no inventário" },
+          { en: "Piggy Bank", label: "Porquinho", note: "dinheiro que você não perde" },
+          { en: "Nurse", label: "Enfermeira", note: "depois dos 100 de vida" },
+          { en: "Arms Dealer", label: "Comerciante de Armas", note: "com arma de fogo ou bala" },
+          { en: "Demolitionist", label: "Especialista em Demolição", note: "com um explosivo" },
+          { en: "Zoologist", label: "Zoóloga", note: "Bestiário passando de 10%" },
+        ],
+      },
+      {
+        title: "Vida",
+        items: [
+          { en: "Life Crystal", label: "5 Cristais da Vida", note: "20 de vida cada, dos 100 aos 200" },
+          { en: "Spelunker Potion", label: "Poção do Espeleólogo", note: "mostra os cristais pela parede" },
+          { en: "Lesser Healing Potion", label: "Cura Simples", note: "3 prata no Comerciante" },
+        ],
+      },
+      {
+        title: "Desvio",
+        items: [
+          { en: "Slime Crown", label: "Coroa de Geleia", note: "20 de gel e uma Coroa de Ouro" },
+          { en: "King Slime", label: "Geleia Rei", note: "bate de cima das plataformas" },
+          { en: "Solidifier", label: "Solidificador", note: "sempre cai" },
+          { en: "Ninja Hood", label: "Armadura de ninja", note: "1 em 3 cada peça" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

@@ -73,6 +73,54 @@ export function esqueletron(): Guide {
       { label: "Desvios", value: "Abelha Rainha · Cervoclope" },
       { label: "Dificuldade", value: "Clássico" },
     ],
+    summary: [
+      {
+        title: "Calabouço",
+        items: [
+          { en: "Guide", label: "Guia", note: "dá a dica depois dos dois chefes" },
+          { en: "Dungeon Guardian", label: "Não desce antes", note: "o Guardião mata num toque" },
+          { en: "Old Man", label: "Velho", note: "na porta, vira o chefe à noite" },
+        ],
+      },
+      {
+        title: "Preparar",
+        items: [
+          { en: "Life Crystal", label: "15 Cristais da Vida", note: "400 de vida" },
+          { en: "Shadow Helmet", label: "Armadura do mal do mundo", note: "das sombras ou de carmim, no mínimo" },
+          { en: "Ironskin Potion", label: "Pele de Ferro", note: "pra todo mundo" },
+          { en: "Endurance Potion", label: "Resistência", note: "pra todo mundo" },
+          { en: "Regeneration Potion", label: "Regeneração", note: "duas de cada duram a noite toda" },
+        ],
+      },
+      {
+        title: "Arena",
+        items: [
+          { en: "Wood Platform", label: "Plataformas na entrada", note: "espaço pros lados e pra cima" },
+          { en: "Bed", label: "Cama", note: "perto, pra voltar pra luta rápido" },
+          { en: "Grappling Hook", label: "Gancho com Corrente", note: "sai do giro na hora" },
+          { en: "Slimy Saddle", label: "Sela de Geleia", note: "também tira você do giro" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { label: "“Amaldiçoar”, à noite", note: "uma tentativa por noite" },
+          { en: "Skeletron Hand", label: "As mãos", note: "pouca vida, recuam antes de bater" },
+          { en: "Skeletron", label: "O giro", note: "defesa zero: bate sem parar de se mexer" },
+          { label: "Antes das 4h30", note: "senão ele fica furioso" },
+        ],
+      },
+      {
+        title: "Ganhar",
+        items: [
+          { en: "Clothier", label: "Alfaiate", note: "o Velho livre da maldição" },
+          { en: "Golden Key", label: "Chave Dourada", note: "abre um baú trancado" },
+          { en: "Shadow Key", label: "Chave das Sombras", note: "no primeiro baú, abre os do Submundo" },
+          { en: "Muramasa", label: "Muramasa", note: "sai dos baús trancados" },
+          { en: "Mechanic", label: "Mecânica", note: "amarrada lá no fundo" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

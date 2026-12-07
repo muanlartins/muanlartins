@@ -15,9 +15,29 @@ export interface GuideSection {
   body: ReactNode
 }
 
+/** A thing to get, build or do, on a stage's summary: its icon by the English name (`en`, when the game has one). */
+export interface SummaryItem {
+  en?: string
+  label: string
+  /** What about it, in a few words. */
+  note?: string
+}
+
+/** A branch of a stage's summary (what to prepare, the arena, how to summon…), in the order they're done. */
+export interface SummaryGroup {
+  title: string
+  items: SummaryItem[]
+}
+
 export interface Guide {
   /** What the page is about, in a line, under the title. */
   lede: string
+  /**
+   * The stage at a glance, before its sections (Luan, 2026-12-07: "um diagrama por etapa, como se fosse um sumário
+   * visual, um mapa mental"): its picture in the middle and, under it, everything it takes, branch by branch, in
+   * order (`summary.tsx`). Three to five branches, two to six things each; every one of them is on the page below.
+   */
+  summary?: SummaryGroup[]
   meta?: DocMeta[]
   sections: GuideSection[]
   /** Every source the page was written from, each opened and found to say it. */

@@ -33,6 +33,51 @@ export function colunas(): Guide {
       { label: "Escudo", value: "100 inimigos" },
       { label: "Dificuldade", value: "Clássico" },
     ],
+    summary: [
+      {
+        title: "Preparar",
+        items: [
+          { en: "Teleportation Pylon", label: "Pilares de Teleporte", note: "funcionam durante os eventos" },
+          { en: "Teleporter", label: "Teletransportadores", note: "uma linha pelo mapa" },
+          { en: "Magic Conch", label: "Concha Mágica", note: "leva pro mar, perto das colunas de fora" },
+          { en: "Fishron Wings", label: "Asas", note: "obrigatórias aqui" },
+          { en: "Jungle Juice", label: "Suco da Selva", note: "a melhor cura antes dos eventos" },
+        ],
+      },
+      {
+        title: "Colunas",
+        items: [
+          { en: "Solar Pillar", label: "Coluna do Sol", note: "do Guerreiro: fica no chão" },
+          { en: "Vortex Pillar", label: "Coluna do Vórtice", note: "do Atirador: um túnel embaixo dela" },
+          { en: "Nebula Pillar", label: "Coluna de Nébula", note: "do Mago: atacam através de blocos" },
+          { en: "Stardust Pillar", label: "Coluna de Pó das Estrelas", note: "do Invocador: abrigo de 2 blocos" },
+        ],
+      },
+      {
+        title: "Derrubar",
+        items: [
+          { label: "Começa pela da sua classe", note: "não tem ordem obrigatória" },
+          { label: "Derruba o escudo", note: "100 inimigos dela, cada" },
+          { label: "Bate na coluna", note: "20.000 de vida, de longe ou de cima" },
+        ],
+      },
+      {
+        title: "Fabricar",
+        items: [
+          { en: "Solar Fragment", label: "12 a 60 fragmentos", note: "por coluna, 18 viram uma arma" },
+          { en: "Ancient Manipulator", label: "Manipulador Antigo", note: "fabrica logo e leva pra próxima" },
+          { en: "Super Healing Potion", label: "Poções de Super Cura", note: "curam 200" },
+          { en: "Lunar Hook", label: "Gancho da Lua", note: "6 de cada" },
+        ],
+      },
+      {
+        title: "Última coluna",
+        items: [
+          { en: "Nurse", label: "Enfermeira", note: "pronta antes do último golpe" },
+          { en: "Moon Lord", label: "Senhor da Lua", note: "chega um minuto depois" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

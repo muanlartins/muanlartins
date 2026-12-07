@@ -14,7 +14,7 @@ What it reads, all from the installed game (never written to):
   UI/Bestiary/NPCs/NPC_<id>), converted to PNG by scripts/terraria_xnb.mjs (xnb.js, installed outside the repository:
   `npm install --prefix ~/.local/share/muanlartins/terraria-extract xnb@1.3.0-a`).
 
-The names are every `en="…"` of components/site/terraria/guia/*.tsx and every `en:`/`art:` of content/terraria.ts,
+The names are every `en="…"` (a Name) and `en: "…"` (a stage summary) of components/site/terraria/guia/*.tsx and every `en:`/`art:` of content/terraria.ts,
 found in the game's text as a boss's map head first (HEADS), then an item, an NPC, a buff (ALIASES for the guide's names that aren't one, like an
 armour set). A boss's inline icon is its map head (HEADS). What it writes:
   public/terraria/icones/<kind>-<id>.png   the icon, an NPC's first frame, cut to what's drawn
@@ -51,6 +51,8 @@ ALIASES = {
     "Tiki armor": "Tiki Mask",
     "Pylons": "Forest Pylon",
     "Teleportation Pylon": "Forest Pylon",
+    # A place by its block: the Temple by its brick.
+    "Jungle Temple": "Lihzahrd Brick",
     "Locked Gold Chest": "Gold Chest",
     "Goblin Army": "Goblin Battle Standard",
     "Frost Legion": "Snow Globe",
@@ -194,7 +196,8 @@ def frames_of(sheet: Image.Image, count: int, columns: int = 1) -> list[Image.Im
 def names() -> list[str]:
     found = set()
     for f in sorted((ROOT / "components/site/terraria/guia").glob("*.tsx")):
-        found.update(re.findall(r'\ben="([^"]+)"', f.read_text()))
+        # A Name's `en="…"`, and a stage summary's `en: "…"`.
+        found.update(re.findall(r'\ben(?:=|: )"([^"]+)"', f.read_text()))
     found.update(re.findall(r'\b(?:en|art): "([^"]+)"', (ROOT / "content/terraria.ts").read_text()))
     return sorted(found)
 

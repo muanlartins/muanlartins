@@ -37,6 +37,54 @@ export function senhorDaLua(): Guide {
       { label: "Vida", value: "145.000" },
       { label: "Dificuldade", value: "Clássico" },
     ],
+    summary: [
+      {
+        title: "Preparar",
+        items: [
+          { en: "Fishron Wings", label: "Asas", note: "do Peixe-dragão, de Betsy ou da Imperatriz" },
+          { en: "Frog Leg", label: "Perna de Rã", note: "sobe mais rápido do que o raio varre" },
+          { en: "Master Ninja Gear", label: "Equipamento de Mestre Ninja", note: "o dash" },
+          { en: "Super Healing Potion", label: "Super Cura", note: "200 de vida" },
+          { en: "Gravitation Potion", label: "Gravidade", note: "com resistência, pele de ferro e ira" },
+        ],
+      },
+      {
+        title: "Arena",
+        items: [
+          { en: "Wood Platform", label: "Ponte de plataformas", note: "700 a 1.000 pra cada lado" },
+          { en: "Asphalt Block", label: "Bloco de Asfalto", note: "corre mais rápido, até da língua" },
+          { en: "Minecart Track", label: "Trilho de Vagoneta", note: "reto, desvia de quase tudo" },
+          { en: "Nurse", label: "Enfermeira", note: "numa casa perto da arena" },
+          { en: "Heart Lantern", label: "Lanterna do Coração", note: "com a Fogueira" },
+        ],
+      },
+      {
+        title: "Invocar",
+        items: [
+          { label: "Derruba a quarta coluna", note: "ele vem em 60 segundos" },
+          { en: "Celestial Sigil", label: "Símbolo Celestial", note: "12 fragmentos de cada, vem em 12 segundos" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { label: "Olho da testa primeiro", note: "acaba o raio e a língua" },
+          { en: "Phantasmal Deathray", label: "Raio da Morte Fantasmagórico", note: "150 de dano, desvia a qualquer custo" },
+          { en: "Moon Leech Clot", label: "Coágulos", note: "cada um que chega cura 1.000 dele" },
+          { en: "True Eye of Cthulhu", label: "Verdadeiro Olho de Cthulhu", note: "cada olho morto vira um, invencível" },
+          { en: "Moon Lord's Core", label: "Núcleo do Senhor da Lua", note: "o coração, por último: corre e bate" },
+        ],
+      },
+      {
+        title: "Ganhar",
+        items: [
+          { en: "Portal Gun", label: "Pistola do Portal", note: "sempre" },
+          { en: "Luminite", label: "70 a 90 de Luminita", note: "pras armaduras lunares" },
+          { en: "Meowmere", label: "Duas armas", note: "diferentes, entre dez" },
+          { en: "Zenith", label: "Zênite", note: "a espada mais forte, junta dez" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

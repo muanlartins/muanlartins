@@ -30,6 +30,54 @@ export function cultista(): Guide {
       { label: "Vida", value: "32.000" },
       { label: "Dificuldade", value: "Clássico" },
     ],
+    summary: [
+      {
+        title: "Preparar",
+        items: [
+          { en: "Golem", label: "Golem", note: "derrubado, com o Esqueletron" },
+          { en: "Endurance Potion", label: "Resistência", note: "com Pele de Ferro e Força-vital" },
+          { en: "Obsidian Skin Potion", label: "Pele Obsidiana", note: "imune ao fogo das bolas de fogo" },
+          { en: "Hunter Potion", label: "Caçador", note: "mostra o verdadeiro no ritual" },
+          { en: "Rage Potion", label: "Raiva", note: "com a da Ira, pro dano" },
+        ],
+      },
+      {
+        title: "Arena",
+        items: [
+          { en: "Wood Platform", label: "Fileiras de plataforma", note: "na porta do Calabouço" },
+          { en: "Campfire", label: "Fogueira", note: "perto, pra regenerar" },
+          { en: "Heart Lantern", label: "Lanterna do Coração", note: "também perto" },
+          { en: "Old Man", label: "Não tira o chão do Velho", note: "sem ele, os cultistas não aparecem" },
+        ],
+      },
+      {
+        title: "Invocar",
+        items: [
+          { en: "Lunatic Devotee", label: "2 Devotos Lunáticos", note: "rezam e nunca atacam" },
+          { en: "Cultist Archer", label: "2 Arqueiros Cultistas", note: "flechas de 80 de dano" },
+          { en: "Mysterious Tablet", label: "Placa Misteriosa", note: "quebra quando ele sobe" },
+          { label: "Mata os quatro na entrada", note: "longe dela, o chefe não aparece" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { label: "Fogo, gelo e raio", note: "o raio para em bloco" },
+          { label: "No ritual, bate no verdadeiro", note: "olhos pontudos, não brilha" },
+          { en: "Phantasm Dragon", label: "Dragão Fantasma", note: "nasce se você acerta uma cópia" },
+          { en: "Ancient Light", label: "Luz Antiga", note: "abaixo da metade, 120 de dano" },
+        ],
+      },
+      {
+        title: "Ganhar",
+        items: [
+          { en: "Ancient Manipulator", label: "Manipulador Antigo", note: "sempre: a mesa dos fragmentos" },
+          { en: "Greater Healing Potion", label: "Cura Avançada", note: "5 a 15 poções" },
+          { en: "Magic Mirror", label: "Espelho Mágico", note: "volta pra casa antes de ser cercado" },
+          { en: "Clothier", label: "Alfaiate", note: "vende as roupas de cultista" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",

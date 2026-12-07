@@ -33,7 +33,7 @@ export interface Stage {
   /** Its page's address, /conteudo/diversos/terraria/<id>. */
   id: string
   title: string
-  /** Its picture on the trail and the world map: the English name of a sprite of content/terraria-arte.json (a boss's map head, an item). */
+  /** Its picture on the trail and atop its page's summary: the English name of a sprite of content/terraria-arte.json (a boss's map head, an item). */
   art: string
   /** What it is, in a line. */
   summary: string

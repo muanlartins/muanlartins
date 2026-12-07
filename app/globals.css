@@ -160,6 +160,20 @@
   animation-play-state: running;
 }
 
+/* A line of Terraria's guide with an icon in it opens up to hold it (Luan, 2026-12-07: the icons are big, tall or long):
+   the icon sits in a box a line tall, centred on the text, and the line grows to 2.1 so even the game's 40 px icons
+   clear the lines above and under it. Unlayered, so it wins over a block's own leading. */
+.terraria-guia :is(p, li, dd, [class*="leading-"]):has(.terraria-icone) {
+  line-height: 2.1;
+}
+
+.terraria-icone {
+  display: inline-flex;
+  height: 1lh;
+  align-items: center;
+  vertical-align: top;
+}
+
 /* The crowd's tree (components/site/pix/fans-tree.tsx): balls swaying on their strings, snow falling, the star's glow. */
 @keyframes arvore-balanco {
   0%,

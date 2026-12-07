@@ -38,6 +38,49 @@ export function mecanicos(): Guide {
       { label: "Barras por chefe", value: "15–30" },
       { label: "Dificuldade", value: "Clássico" },
     ],
+    summary: [
+      {
+        title: "Invocar",
+        items: [
+          { en: "Mythril Anvil", label: "Bigorna de Mithril", note: "ou a de Oricalco" },
+          { en: "Iron Bar", label: "5 barras de Ferro", note: "ou de Chumbo, em cada um" },
+          { en: "Mechanical Worm", label: "Verme Mecânico", note: "6 Pedaços Podres ou Vértebras" },
+          { en: "Mechanical Eye", label: "Olho Mecânico", note: "3 Lentes e 6 Almas da Luz" },
+          { en: "Mechanical Skull", label: "Caveira Mecânica", note: "30 Ossos, 3 Almas da Luz e 3 da Noite" },
+        ],
+      },
+      {
+        title: "Arena",
+        items: [
+          { en: "Wood Platform", label: "Fileiras de plataforma", note: "no alto, serve pros três" },
+          { en: "Campfire", label: "Fogueiras", note: "e Lanternas do Coração" },
+          { en: "Nurse", label: "Enfermeira", note: "cura e tira os efeitos ruins" },
+          { en: "Dryad", label: "Dríade", note: "dá a Bênção da Dríade" },
+          { en: "Greater Healing Potion", label: "Cura Avançada", note: "uma pilha" },
+          { en: "Gravitation Potion", label: "Poção da Gravidade", note: "nos Gêmeos e no Destruidor" },
+        ],
+      },
+      {
+        title: "Lutar",
+        items: [
+          { en: "The Destroyer", label: "O Destruidor", note: "o primeiro: foge pra cima" },
+          { en: "Probe", label: "Sondas", note: "mata logo: soltam corações" },
+          { en: "The Twins", label: "Os Gêmeos", note: "um de cada vez, Spazmatismo primeiro" },
+          { en: "Skeletron Prime", label: "Esqueletron Alfa", note: "braços primeiro, antes das 4h30" },
+        ],
+      },
+      {
+        title: "Ganhar",
+        items: [
+          { en: "Hallowed Bar", label: "15 a 30 barras", note: "Consagradas, por chefe" },
+          { en: "Soul of Might", label: "25 a 40 almas", note: "da Força, da Visão ou do Medo" },
+          { en: "Hallowed Plate Mail", label: "Armadura Consagrada", note: "54 barras no total" },
+          { en: "Pickaxe Axe", label: "Machado Picareta", note: "18 barras e uma alma de cada" },
+          { en: "Steampunker", label: "A Steampunker", note: "vende o Limpaminador" },
+          { en: "Plantera's Bulb", label: "Bulbo da Plantera", note: "nasce com os três mortos" },
+        ],
+      },
+    ],
     sections: [
       {
         id: "o-que-fazer",
