@@ -29,13 +29,12 @@ export interface Step {
   text: string
 }
 
-export type StageIcon = "home" | "eye" | "worm" | "skull" | "flame" | "sparkles" | "cog" | "flower" | "shield" | "book" | "columns" | "moon"
-
 export interface Stage {
   /** Its page's address, /conteudo/diversos/terraria/<id>. */
   id: string
   title: string
-  icon: StageIcon
+  /** Its picture on the trail and the world map: the English name of a sprite of content/terraria-arte.json (a boss's map head, an item). */
+  art: string
   /** What it is, in a line. */
   summary: string
   /** What takes the run on. */
@@ -77,7 +76,7 @@ export const STAGES: Stage[] = [
   {
     id: "primeiros-dias",
     title: "Os primeiros dias",
-    icon: "home",
+    art: "Copper Pickaxe",
     summary: "Casa, picareta melhor, os primeiros moradores e mais vida antes de qualquer chefe.",
     steps: [
       { key: "npc/comerciante", text: "Comerciante" },
@@ -89,14 +88,14 @@ export const STAGES: Stage[] = [
   {
     id: "olho-de-cthulhu",
     title: "O Olho de Cthulhu",
-    icon: "eye",
+    art: "Eye of Cthulhu",
     summary: "O primeiro chefe de verdade: uma arena simples, uma noite e muita corrida.",
     steps: [boss("chefe/olho")],
   },
   {
     id: "mal-do-mundo",
     title: "O mal do mundo",
-    icon: "worm",
+    art: "Eater of Worlds",
     summary: "A Corrupção ou o Carmim, o chefe que mora lá e o minério que só ele abre.",
     steps: [boss("chefe/mal")],
     detours: [{ key: "evento/goblins", text: "Exército Goblin" }],
@@ -104,7 +103,7 @@ export const STAGES: Stage[] = [
   {
     id: "esqueletron",
     title: "Esqueletron e o Calabouço",
-    icon: "skull",
+    art: "Skeletron",
     summary: "O Velho na porta do Calabouço, o chefe que ele esconde e o que tem lá dentro.",
     steps: [boss("chefe/esqueletron"), { key: "vida/400", text: "400 de vida" }],
     detours: [boss("chefe/abelha"), boss("chefe/cervoclope")],
@@ -112,14 +111,14 @@ export const STAGES: Stage[] = [
   {
     id: "parede-de-carne",
     title: "O Submundo e a Parede de Carne",
-    icon: "flame",
+    art: "Wall of Flesh",
     summary: "O equipamento de fogo, a ponte no Submundo e o chefe que vira o mundo do avesso.",
     steps: [boss("hardmode")],
   },
   {
     id: "hardmode",
     title: "O começo do hardmode",
-    icon: "sparkles",
+    art: "Pwnhammer",
     summary: "O mundo novo: os minérios dos altares, as asas e o Sagrado se espalhando.",
     steps: [{ key: "altares/3", text: "3 altares quebrados" }],
     detours: [boss("chefe/geleia-rainha")],
@@ -127,21 +126,21 @@ export const STAGES: Stage[] = [
   {
     id: "mecanicos",
     title: "Os chefes mecânicos",
-    icon: "cog",
+    art: "Skeletron Prime",
     summary: "Os três chefes de metal, um por noite, e as barras sagradas que eles deixam.",
     steps: [boss("chefe/destruidor"), boss("chefe/gemeos"), boss("chefe/esqueletron-alfa")],
   },
   {
     id: "plantera",
     title: "Plantera",
-    icon: "flower",
+    art: "Plantera",
     summary: "O bulbo rosa na Selva subterrânea, a arena grande e as chaves que ela abre.",
     steps: [boss("chefe/plantera"), { key: "vida/500", text: "500 de vida" }],
   },
   {
     id: "golem",
     title: "O Templo e o Golem",
-    icon: "shield",
+    art: "Golem",
     summary: "O Templo dos Laghartos, as armadilhas dele e o chefe de pedra no fundo.",
     steps: [boss("chefe/golem")],
     detours: [boss("chefe/duque"), boss("chefe/imperatriz")],
@@ -149,21 +148,21 @@ export const STAGES: Stage[] = [
   {
     id: "cultista",
     title: "O Cultista Lunático",
-    icon: "book",
+    art: "Lunatic Cultist",
     summary: "Os cultistas na porta do Calabouço e o chefe que chama a Lua.",
     steps: [boss("chefe/cultista")],
   },
   {
     id: "colunas",
     title: "As colunas celestiais",
-    icon: "columns",
+    art: "Celestial Pillars",
     summary: "Quatro colunas, cada uma com o seu escudo e os seus inimigos.",
     steps: [boss("coluna/sol", "Sol"), boss("coluna/nebula", "Nébula"), boss("coluna/vortice", "Vórtice"), boss("coluna/po-das-estrelas", "Pó das Estrelas")],
   },
   {
     id: "senhor-da-lua",
     title: "O Senhor da Lua",
-    icon: "moon",
+    art: "Moon Lord",
     summary: "O último chefe e o fim da trilha.",
     steps: [boss("chefe/senhor-da-lua")],
   },

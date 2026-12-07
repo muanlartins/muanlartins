@@ -156,6 +156,9 @@ Jogos diversos takes the card (each game's official wide art, `art` in `content/
 Celeste earned one (2026-11-22, its roadmap): its sign and marker are a strawberry, its moment is the mountain with his
 climb lit on it (still: the save moves it), its backdrop the same mountain (`components/site/celeste/`), all drawn in
 the brand's tokens, none of the game's art.
+Terraria earned one (2026-12-06, its trail): its marker is the game's copper pickaxe and its moment the world cut
+through with the stages pinned on it, the layers in the brand's tokens and the pins the game's own sprites, which
+fill its guide too (Luan, 2026-12-07: the pictures "do jogo instalado"): pixel art at whole pixels, never smoothed.
 A game's moment is the one thing on the site that may play on its own (see Motion); it stops off screen and under
 reduced motion.
 

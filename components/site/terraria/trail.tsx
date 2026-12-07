@@ -1,13 +1,15 @@
 "use client"
 
-import { ArrowRight, BookOpen, Check, Cog, Columns3, Eye, Flame, Flower2, Home, Moon, Pickaxe, Shield, Skull, Sparkles, Worm, type LucideIcon } from "lucide-react"
+import { ArrowRight, Check } from "lucide-react"
 import Link from "next/link"
 import type { ReactNode } from "react"
 import { RankHeader } from "@/components/site/roadmap/rank-header"
 import { shortDate } from "@/components/site/ranked/format"
 import { Lattice, cardClass } from "@/components/site/ui"
 import { Timeline } from "@/components/ui/timeline"
-import { STAGES, type Stage, type StageIcon, type Step } from "@/content/terraria"
+import { Icon } from "@/components/site/terraria/arte"
+import { WorldMap } from "@/components/site/terraria/world-map"
+import { STAGES, type Stage, type Step } from "@/content/terraria"
 import { currentRank } from "@/lib/progress"
 import { TOTAL_STEPS, doneIn, fillsOf, nextStep, type Save } from "@/lib/terraria"
 import { cn } from "@/lib/utils"
@@ -24,21 +26,6 @@ const T = {
   missing: "Falta: ",
 }
 
-const ICONS: Record<StageIcon, LucideIcon> = {
-  home: Home,
-  eye: Eye,
-  worm: Worm,
-  skull: Skull,
-  flame: Flame,
-  sparkles: Sparkles,
-  cog: Cog,
-  flower: Flower2,
-  shield: Shield,
-  book: BookOpen,
-  columns: Columns3,
-  moon: Moon,
-}
-
 /**
  * The trail: where the run is, the numbers (`stats`), then the stages on the fundamentals' rail, each with its steps
  * (the run's, from the save), its detours and its page of the guide. Nothing here is the visitor's to mark.
@@ -53,7 +40,8 @@ export function Trail({ save, guides, lives, stats }: { save: Save; guides: Reco
     <>
       <div className="cut relative overflow-hidden bg-klein text-paper">
         <Lattice fade="bottom" />
-        <div className="relative space-y-2 p-6">
+        <div className="relative">
+        <div className="space-y-2 p-6 pb-2">
           {next ? (
             <>
               <p className="eyebrow text-klein-claro">{T.now}</p>
@@ -73,6 +61,10 @@ export function Trail({ save, guides, lives, stats }: { save: Save; guides: Reco
           )}
           <p className="pt-3 text-[13px] tabular-nums text-klein-claro">{T.steps(done)}</p>
         </div>
+        <div className="px-2 pb-2 sm:px-4 sm:pb-4">
+          <WorldMap stages={STAGES} fills={fills} current={current} />
+        </div>
+        </div>
       </div>
 
       {stats}
@@ -82,8 +74,8 @@ export function Trail({ save, guides, lives, stats }: { save: Save; guides: Reco
           fills={fills}
           current={current}
           marker={() => (
-            <span className="grid h-7 w-7 place-items-center bg-klein text-paper">
-              <Pickaxe aria-hidden className="h-4 w-4" />
+            <span className="grid h-8 w-8 place-items-center bg-klein">
+              <Icon en="Copper Pickaxe" scale={0.5} />
             </span>
           )}
           data={STAGES.map((stage, index) => ({
@@ -99,11 +91,10 @@ export function Trail({ save, guides, lives, stats }: { save: Save; guides: Reco
 }
 
 function StageHeader({ stage, n, save, ahead }: { stage: Stage; n: number; save: Save; ahead: boolean }) {
-  const Icon = ICONS[stage.icon]
   return (
     <div>
-      <span aria-hidden className={cn("cut mb-3 grid h-14 w-14 place-items-center", ahead ? "bg-klein/15 text-klein" : "bg-klein text-paper")}>
-        <Icon className="h-6 w-6" />
+      <span aria-hidden className={cn("cut mb-3 grid h-14 w-14 place-items-center", ahead ? "bg-klein/10" : "bg-klein")}>
+        <Icon en={stage.art} />
       </span>
       <p className="eyebrow mb-1 text-muted">{T.stage(n)}</p>
       <RankHeader name={stage.title} color="var(--color-klein)" summary={stage.summary} done={doneIn(stage, save)} total={stage.steps.length} ahead={ahead} />

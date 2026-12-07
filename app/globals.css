@@ -145,6 +145,21 @@
   }
 }
 
+/* Terraria's bosses (components/site/terraria/arte.tsx): their frames, one under the other, while the pointer is on them. */
+@keyframes terraria-frames {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+.terraria-frames {
+  animation: terraria-frames calc(var(--frames) * 110ms) steps(var(--frames)) infinite paused;
+}
+
+.group:hover .terraria-frames {
+  animation-play-state: running;
+}
+
 /* The crowd's tree (components/site/pix/fans-tree.tsx): balls swaying on their strings, snow falling, the star's glow. */
 @keyframes arvore-balanco {
   0%,

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react"
+import { BossSprite, Icon } from "@/components/site/terraria/arte"
 import { cn } from "@/lib/utils"
 
 /** The guide's pieces, on top of the reference pages' (components/site/lore) and the docs' callout. */
@@ -26,16 +27,21 @@ export function Steps({ items, className }: { items: { title: ReactNode; childre
 }
 
 /**
- * A boss's sheet: its name in the game's Portuguese with the English under it, then its numbers (Classic's) and how
- * it's met, as a ruled list.
+ * A boss's sheet: the boss as the game draws it (its frames play under the pointer), its name in the game's Portuguese
+ * with the English under it, then its numbers (Classic's) and how it's met, as a ruled list.
  */
 export function Boss({ name, en, rows, className }: { name: string; en: string; rows: { label: string; value: ReactNode }[]; className?: string }) {
   return (
-    <div className={cn("cut max-w-[38rem] bg-klein/[0.06] p-5", className)}>
-      <p className="text-xl font-semibold tracking-[-0.02em] text-ink">{name}</p>
-      <p lang="en" className="text-[13px] text-muted">
-        {en}
-      </p>
+    <div className={cn("cut group max-w-[38rem] bg-klein/[0.06] p-5", className)}>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+        <div>
+          <p className="text-xl font-semibold tracking-[-0.02em] text-ink">{name}</p>
+          <p lang="en" className="text-[13px] text-muted">
+            {en}
+          </p>
+        </div>
+        <BossSprite en={en} />
+      </div>
       <dl className="mt-4 divide-y divide-line border-y border-line">
         {rows.map((row) => (
           <div key={row.label} className="grid gap-x-4 gap-y-0.5 py-2.5 sm:grid-cols-[9rem_minmax(0,1fr)]">
@@ -48,11 +54,17 @@ export function Boss({ name, en, rows, className }: { name: string; en: string; 
   )
 }
 
-/** An item, NPC or place named in the game's Portuguese, with the English the wiki uses after it, quieter. */
+/**
+ * An item, NPC or place named in the game's Portuguese, with its icon from the game before it (when the game has one)
+ * and the English the wiki uses after it, quieter.
+ */
 export function Name({ children, en }: { children: ReactNode; en: string }) {
   return (
     <>
-      <span className="font-medium">{children}</span>{" "}
+      <span className="font-medium">
+        <Icon en={en} className="-my-2 mr-1 align-middle" />
+        {children}
+      </span>{" "}
       <span lang="en" className="text-muted">
         ({en})
       </span>

@@ -1,0 +1,3870 @@
+{
+ "icons": {
+  "1 Second Timer": {
+   "src": "/terraria/icones/item-583.png",
+   "w": 16,
+   "h": 16
+  },
+  "Abeemination": {
+   "src": "/terraria/icones/item-1133.png",
+   "w": 32,
+   "h": 34
+  },
+  "Abigail's Flower": {
+   "src": "/terraria/icones/item-5114.png",
+   "w": 30,
+   "h": 22
+  },
+  "Acid Venom": {
+   "src": "/terraria/icones/buff-70.png",
+   "w": 32,
+   "h": 32
+  },
+  "Adamantite Breastplate": {
+   "src": "/terraria/icones/item-403.png",
+   "w": 30,
+   "h": 20
+  },
+  "Adamantite Forge": {
+   "src": "/terraria/icones/item-524.png",
+   "w": 24,
+   "h": 17
+  },
+  "Adamantite Headgear": {
+   "src": "/terraria/icones/item-400.png",
+   "w": 26,
+   "h": 24
+  },
+  "Adamantite Helmet": {
+   "src": "/terraria/icones/item-401.png",
+   "w": 32,
+   "h": 26
+  },
+  "Adamantite Mask": {
+   "src": "/terraria/icones/item-402.png",
+   "w": 26,
+   "h": 24
+  },
+  "Aegis Fruit": {
+   "src": "/terraria/icones/item-5338.png",
+   "w": 26,
+   "h": 32
+  },
+  "Alchemy Flask": {
+   "src": "/terraria/icones/item-5482.png",
+   "w": 23,
+   "h": 22
+  },
+  "Ale": {
+   "src": "/terraria/icones/item-353.png",
+   "w": 9,
+   "h": 28
+  },
+  "Alien Hornet": {
+   "src": "/terraria/icones/npc-427.png",
+   "w": 24,
+   "h": 20
+  },
+  "Alien Larva": {
+   "src": "/terraria/icones/npc-428.png",
+   "w": 22,
+   "h": 15
+  },
+  "Alien Queen": {
+   "src": "/terraria/icones/npc-426.png",
+   "w": 32,
+   "h": 33
+  },
+  "Amarok": {
+   "src": "/terraria/icones/item-3289.png",
+   "w": 30,
+   "h": 26
+  },
+  "Amazon": {
+   "src": "/terraria/icones/item-3281.png",
+   "w": 30,
+   "h": 26
+  },
+  "Amber Staff": {
+   "src": "/terraria/icones/item-3377.png",
+   "w": 40,
+   "h": 38
+  },
+  "Amethyst Robe": {
+   "src": "/terraria/icones/item-1282.png",
+   "w": 30,
+   "h": 28
+  },
+  "Ammo Box": {
+   "src": "/terraria/icones/item-2177.png",
+   "w": 32,
+   "h": 32
+  },
+  "Ammo Reservation Potion": {
+   "src": "/terraria/icones/item-2344.png",
+   "w": 16,
+   "h": 30
+  },
+  "Ancient Light": {
+   "src": "/terraria/icones/npc-522.png",
+   "w": 30,
+   "h": 30
+  },
+  "Ancient Manipulator": {
+   "src": "/terraria/icones/item-3549.png",
+   "w": 30,
+   "h": 30
+  },
+  "Angel Wings": {
+   "src": "/terraria/icones/item-493.png",
+   "w": 24,
+   "h": 26
+  },
+  "Angry Bones": {
+   "src": "/terraria/icones/npc-31.png",
+   "w": 15,
+   "h": 24
+  },
+  "Aqua Scepter": {
+   "src": "/terraria/icones/item-157.png",
+   "w": 24,
+   "h": 9
+  },
+  "Arc Surge": {
+   "src": "/terraria/icones/item-6173.png",
+   "w": 28,
+   "h": 32
+  },
+  "Archery Potion": {
+   "src": "/terraria/icones/item-303.png",
+   "w": 20,
+   "h": 30
+  },
+  "Arms Dealer": {
+   "src": "/terraria/icones/npc-19.png",
+   "w": 18,
+   "h": 24
+  },
+  "Ash Block": {
+   "src": "/terraria/icones/item-172.png",
+   "w": 16,
+   "h": 16
+  },
+  "Asphalt Block": {
+   "src": "/terraria/icones/item-775.png",
+   "w": 16,
+   "h": 16
+  },
+  "Autohammer": {
+   "src": "/terraria/icones/item-1551.png",
+   "w": 32,
+   "h": 32
+  },
+  "Ball O' Hurt": {
+   "src": "/terraria/icones/item-162.png",
+   "w": 30,
+   "h": 32
+  },
+  "Ballista Staff": {
+   "src": "/terraria/icones/item-3826.png",
+   "w": 38,
+   "h": 38
+  },
+  "Bananarang": {
+   "src": "/terraria/icones/item-1324.png",
+   "w": 22,
+   "h": 34
+  },
+  "Band of Starpower": {
+   "src": "/terraria/icones/item-111.png",
+   "w": 28,
+   "h": 20
+  },
+  "Bast Statue": {
+   "src": "/terraria/icones/item-4276.png",
+   "w": 20,
+   "h": 30
+  },
+  "Bed": {
+   "src": "/terraria/icones/item-224.png",
+   "w": 32,
+   "h": 22
+  },
+  "Bee": {
+   "src": "/terraria/icones/npc-211.png",
+   "w": 10,
+   "h": 10
+  },
+  "Bee Gun": {
+   "src": "/terraria/icones/item-1121.png",
+   "w": 24,
+   "h": 14
+  },
+  "Bee Hive": {
+   "src": "/terraria/icones/item-5066.png",
+   "w": 32,
+   "h": 32
+  },
+  "Bee Keeper": {
+   "src": "/terraria/icones/item-1123.png",
+   "w": 25,
+   "h": 25
+  },
+  "Bee Wax": {
+   "src": "/terraria/icones/item-2431.png",
+   "w": 30,
+   "h": 34
+  },
+  "Beenade": {
+   "src": "/terraria/icones/item-1130.png",
+   "w": 14,
+   "h": 22
+  },
+  "Beetle Helmet": {
+   "src": "/terraria/icones/item-2199.png",
+   "w": 20,
+   "h": 24
+  },
+  "Beetle Husk": {
+   "src": "/terraria/icones/item-2218.png",
+   "w": 24,
+   "h": 30
+  },
+  "Beetle Scale Mail": {
+   "src": "/terraria/icones/item-2200.png",
+   "w": 34,
+   "h": 26
+  },
+  "Beetle Shell": {
+   "src": "/terraria/icones/item-2201.png",
+   "w": 34,
+   "h": 26
+  },
+  "Beetle armor": {
+   "src": "/terraria/icones/item-2199.png",
+   "w": 20,
+   "h": 24
+  },
+  "Berserker's Glove": {
+   "src": "/terraria/icones/item-3992.png",
+   "w": 20,
+   "h": 40
+  },
+  "Betsy's Curse": {
+   "src": "/terraria/icones/buff-203.png",
+   "w": 32,
+   "h": 32
+  },
+  "Betsy's Wings": {
+   "src": "/terraria/icones/item-3883.png",
+   "w": 28,
+   "h": 28
+  },
+  "Betsy's Wrath": {
+   "src": "/terraria/icones/item-3870.png",
+   "w": 31,
+   "h": 32
+  },
+  "Bewitching Table": {
+   "src": "/terraria/icones/item-2999.png",
+   "w": 30,
+   "h": 34
+  },
+  "Binoculars": {
+   "src": "/terraria/icones/item-1299.png",
+   "w": 32,
+   "h": 28
+  },
+  "Black Recluse": {
+   "src": "/terraria/icones/npc-238.png",
+   "w": 30,
+   "h": 30
+  },
+  "Blade Staff": {
+   "src": "/terraria/icones/item-4758.png",
+   "w": 23,
+   "h": 23
+  },
+  "Blade of Grass": {
+   "src": "/terraria/icones/item-190.png",
+   "w": 34,
+   "h": 34
+  },
+  "Blinkroot": {
+   "src": "/terraria/icones/item-315.png",
+   "w": 16,
+   "h": 20
+  },
+  "Blizzard Staff": {
+   "src": "/terraria/icones/item-1931.png",
+   "w": 29,
+   "h": 29
+  },
+  "Blood Butcherer": {
+   "src": "/terraria/icones/item-795.png",
+   "w": 25,
+   "h": 29
+  },
+  "Blood Thorn": {
+   "src": "/terraria/icones/item-4270.png",
+   "w": 26,
+   "h": 36
+  },
+  "Bloody Spine": {
+   "src": "/terraria/icones/item-1331.png",
+   "w": 24,
+   "h": 32
+  },
+  "Blue Moon": {
+   "src": "/terraria/icones/item-163.png",
+   "w": 34,
+   "h": 32
+  },
+  "Blue Slime": {
+   "src": "/terraria/icones/npc-1.png",
+   "w": 32,
+   "h": 24
+  },
+  "Blue Solution": {
+   "src": "/terraria/icones/item-781.png",
+   "w": 12,
+   "h": 14
+  },
+  "Bomb": {
+   "src": "/terraria/icones/item-166.png",
+   "w": 22,
+   "h": 30
+  },
+  "Bone": {
+   "src": "/terraria/icones/item-154.png",
+   "w": 16,
+   "h": 16
+  },
+  "Bone Javelin": {
+   "src": "/terraria/icones/item-3378.png",
+   "w": 21,
+   "h": 21
+  },
+  "Bone Rattle": {
+   "src": "/terraria/icones/item-3060.png",
+   "w": 28,
+   "h": 28
+  },
+  "Book of Skulls": {
+   "src": "/terraria/icones/item-1313.png",
+   "w": 28,
+   "h": 30
+  },
+  "Boomstick": {
+   "src": "/terraria/icones/item-964.png",
+   "w": 40,
+   "h": 16
+  },
+  "Bottled Honey": {
+   "src": "/terraria/icones/item-1134.png",
+   "w": 20,
+   "h": 26
+  },
+  "Bottled Water": {
+   "src": "/terraria/icones/item-126.png",
+   "w": 20,
+   "h": 26
+  },
+  "Bottomless Shimmer Bucket": {
+   "src": "/terraria/icones/item-5364.png",
+   "w": 30,
+   "h": 28
+  },
+  "Bouncy Slime": {
+   "src": "/terraria/icones/npc-659.png",
+   "w": 32,
+   "h": 26
+  },
+  "Bound Goblin": {
+   "src": "/terraria/icones/npc-105.png",
+   "w": 28,
+   "h": 32
+  },
+  "Bound Mechanic": {
+   "src": "/terraria/icones/npc-123.png",
+   "w": 36,
+   "h": 34
+  },
+  "Brain Suckler": {
+   "src": "/terraria/icones/npc-421.png",
+   "w": 24,
+   "h": 18
+  },
+  "Brain of Confusion": {
+   "src": "/terraria/icones/item-3223.png",
+   "w": 26,
+   "h": 26
+  },
+  "Brain of Cthulhu": {
+   "src": "/terraria/icones/cabeca-23.png",
+   "w": 30,
+   "h": 30
+  },
+  "Bubble Gun": {
+   "src": "/terraria/icones/item-2623.png",
+   "w": 35,
+   "h": 10
+  },
+  "Bug Net": {
+   "src": "/terraria/icones/item-1991.png",
+   "w": 36,
+   "h": 40
+  },
+  "Campfire": {
+   "src": "/terraria/icones/item-966.png",
+   "w": 30,
+   "h": 18
+  },
+  "Cascade": {
+   "src": "/terraria/icones/item-3282.png",
+   "w": 30,
+   "h": 26
+  },
+  "Celebration": {
+   "src": "/terraria/icones/item-3546.png",
+   "w": 34,
+   "h": 22
+  },
+  "Celebration Mk2": {
+   "src": "/terraria/icones/item-3930.png",
+   "w": 39,
+   "h": 14
+  },
+  "Celestial Cuffs": {
+   "src": "/terraria/icones/item-2221.png",
+   "w": 32,
+   "h": 34
+  },
+  "Celestial Emblem": {
+   "src": "/terraria/icones/item-2220.png",
+   "w": 30,
+   "h": 32
+  },
+  "Celestial Pillars": {
+   "src": "/terraria/icones/cabeca-27.png",
+   "w": 26,
+   "h": 30
+  },
+  "Celestial Shell": {
+   "src": "/terraria/icones/item-3110.png",
+   "w": 40,
+   "h": 34
+  },
+  "Celestial Sigil": {
+   "src": "/terraria/icones/item-3601.png",
+   "w": 40,
+   "h": 40
+  },
+  "Chain Gun": {
+   "src": "/terraria/icones/item-1929.png",
+   "w": 26,
+   "h": 16
+  },
+  "Charm of Myths": {
+   "src": "/terraria/icones/item-860.png",
+   "w": 30,
+   "h": 20
+  },
+  "Chippy's Couch": {
+   "src": "/terraria/icones/item-4993.png",
+   "w": 32,
+   "h": 18
+  },
+  "Chlorophyte Arrow": {
+   "src": "/terraria/icones/item-1235.png",
+   "w": 18,
+   "h": 34
+  },
+  "Chlorophyte Bar": {
+   "src": "/terraria/icones/item-1006.png",
+   "w": 30,
+   "h": 24
+  },
+  "Chlorophyte Bullet": {
+   "src": "/terraria/icones/item-1179.png",
+   "w": 12,
+   "h": 12
+  },
+  "Chlorophyte Claymore": {
+   "src": "/terraria/icones/item-1226.png",
+   "w": 34,
+   "h": 34
+  },
+  "Chlorophyte Headgear": {
+   "src": "/terraria/icones/item-1003.png",
+   "w": 32,
+   "h": 20
+  },
+  "Chlorophyte Helmet": {
+   "src": "/terraria/icones/item-1002.png",
+   "w": 26,
+   "h": 24
+  },
+  "Chlorophyte Mask": {
+   "src": "/terraria/icones/item-1001.png",
+   "w": 32,
+   "h": 24
+  },
+  "Chlorophyte Ore": {
+   "src": "/terraria/icones/item-947.png",
+   "w": 16,
+   "h": 16
+  },
+  "Chlorophyte Shotbow": {
+   "src": "/terraria/icones/item-1229.png",
+   "w": 27,
+   "h": 12
+  },
+  "Chlorophyte Visor": {
+   "src": "/terraria/icones/item-5524.png",
+   "w": 32,
+   "h": 26
+  },
+  "Clentaminator": {
+   "src": "/terraria/icones/item-779.png",
+   "w": 26,
+   "h": 9
+  },
+  "Clinger": {
+   "src": "/terraria/icones/npc-101.png",
+   "w": 21,
+   "h": 19
+  },
+  "Clockwork Assault Rifle": {
+   "src": "/terraria/icones/item-434.png",
+   "w": 28,
+   "h": 10
+  },
+  "Clothier": {
+   "src": "/terraria/icones/npc-54.png",
+   "w": 21,
+   "h": 25
+  },
+  "Clothier Voodoo Doll": {
+   "src": "/terraria/icones/item-1307.png",
+   "w": 18,
+   "h": 28
+  },
+  "Cloud in a Bottle": {
+   "src": "/terraria/icones/item-53.png",
+   "w": 20,
+   "h": 26
+  },
+  "Cobalt Repeater": {
+   "src": "/terraria/icones/item-435.png",
+   "w": 28,
+   "h": 10
+  },
+  "Cobalt Shield": {
+   "src": "/terraria/icones/item-156.png",
+   "w": 30,
+   "h": 28
+  },
+  "Cobweb": {
+   "src": "/terraria/icones/item-150.png",
+   "w": 26,
+   "h": 28
+  },
+  "Cobwhip": {
+   "src": "/terraria/icones/item-5473.png",
+   "w": 21,
+   "h": 17
+  },
+  "Code 1": {
+   "src": "/terraria/icones/item-3262.png",
+   "w": 30,
+   "h": 26
+  },
+  "Companion Cube": {
+   "src": "/terraria/icones/item-3628.png",
+   "w": 26,
+   "h": 26
+  },
+  "Constellation": {
+   "src": "/terraria/icones/item-5479.png",
+   "w": 21,
+   "h": 24
+  },
+  "Cool Whip": {
+   "src": "/terraria/icones/item-4911.png",
+   "w": 38,
+   "h": 36
+  },
+  "Copper Axe": {
+   "src": "/terraria/icones/item-3506.png",
+   "w": 32,
+   "h": 28
+  },
+  "Copper Pickaxe": {
+   "src": "/terraria/icones/item-3509.png",
+   "w": 32,
+   "h": 32
+  },
+  "Copper Shortsword": {
+   "src": "/terraria/icones/item-3507.png",
+   "w": 32,
+   "h": 32
+  },
+  "Corite": {
+   "src": "/terraria/icones/npc-418.png",
+   "w": 24,
+   "h": 24
+  },
+  "Corruption Key": {
+   "src": "/terraria/icones/item-1534.png",
+   "w": 18,
+   "h": 28
+  },
+  "Crawltipede": {
+   "src": "/terraria/icones/npc-414.png",
+   "w": 28,
+   "h": 32
+  },
+  "Creeper": {
+   "src": "/terraria/icones/npc-267.png",
+   "w": 34,
+   "h": 34
+  },
+  "Crimson Altar": {
+   "src": "/terraria/icones/item-5533.png",
+   "w": 28,
+   "h": 24
+  },
+  "Crimson Heart": {
+   "src": "/terraria/icones/item-3062.png",
+   "w": 26,
+   "h": 26
+  },
+  "Crimson Helmet": {
+   "src": "/terraria/icones/item-792.png",
+   "w": 28,
+   "h": 24
+  },
+  "Crimson Key": {
+   "src": "/terraria/icones/item-1535.png",
+   "w": 16,
+   "h": 30
+  },
+  "Crimson Rod": {
+   "src": "/terraria/icones/item-1256.png",
+   "w": 38,
+   "h": 38
+  },
+  "Crimstone Block": {
+   "src": "/terraria/icones/item-836.png",
+   "w": 16,
+   "h": 16
+  },
+  "Crimtane Ore": {
+   "src": "/terraria/icones/item-880.png",
+   "w": 16,
+   "h": 16
+  },
+  "Crystal Assassin armor": {
+   "src": "/terraria/icones/item-4982.png",
+   "w": 30,
+   "h": 24
+  },
+  "Crystal Ball": {
+   "src": "/terraria/icones/item-487.png",
+   "w": 28,
+   "h": 30
+  },
+  "Crystal Bullet": {
+   "src": "/terraria/icones/item-515.png",
+   "w": 16,
+   "h": 16
+  },
+  "Crystal Serpent": {
+   "src": "/terraria/icones/item-3209.png",
+   "w": 20,
+   "h": 24
+  },
+  "Crystal Shard": {
+   "src": "/terraria/icones/item-502.png",
+   "w": 22,
+   "h": 24
+  },
+  "Crystal Slime": {
+   "src": "/terraria/icones/npc-658.png",
+   "w": 38,
+   "h": 30
+  },
+  "Crystal Storm": {
+   "src": "/terraria/icones/item-518.png",
+   "w": 28,
+   "h": 30
+  },
+  "Cultist Archer": {
+   "src": "/terraria/icones/npc-380.png",
+   "w": 28,
+   "h": 27
+  },
+  "Cursed Dart": {
+   "src": "/terraria/icones/item-3010.png",
+   "w": 14,
+   "h": 28
+  },
+  "Cursed Flame": {
+   "src": "/terraria/icones/item-522.png",
+   "w": 14,
+   "h": 16
+  },
+  "Cursed Flames": {
+   "src": "/terraria/icones/item-519.png",
+   "w": 28,
+   "h": 30
+  },
+  "Cursed Inferno": {
+   "src": "/terraria/icones/buff-39.png",
+   "w": 32,
+   "h": 32
+  },
+  "Cyborg": {
+   "src": "/terraria/icones/npc-209.png",
+   "w": 18,
+   "h": 25
+  },
+  "Daedalus Stormbow": {
+   "src": "/terraria/icones/item-3029.png",
+   "w": 15,
+   "h": 31
+  },
+  "Dangersense Potion": {
+   "src": "/terraria/icones/item-2329.png",
+   "w": 20,
+   "h": 30
+  },
+  "Dao of Pow": {
+   "src": "/terraria/icones/item-389.png",
+   "w": 32,
+   "h": 32
+  },
+  "Dark Artist's Leggings": {
+   "src": "/terraria/icones/item-3876.png",
+   "w": 22,
+   "h": 18
+  },
+  "Dark Caster": {
+   "src": "/terraria/icones/npc-32.png",
+   "w": 15,
+   "h": 26
+  },
+  "Dark Harvest": {
+   "src": "/terraria/icones/item-4680.png",
+   "w": 40,
+   "h": 32
+  },
+  "Dark Lance": {
+   "src": "/terraria/icones/item-274.png",
+   "w": 26,
+   "h": 26
+  },
+  "Dart Pistol": {
+   "src": "/terraria/icones/item-3007.png",
+   "w": 27,
+   "h": 14
+  },
+  "Dart Rifle": {
+   "src": "/terraria/icones/item-3008.png",
+   "w": 31,
+   "h": 16
+  },
+  "Dart Trap": {
+   "src": "/terraria/icones/item-539.png",
+   "w": 16,
+   "h": 16
+  },
+  "Daybloom": {
+   "src": "/terraria/icones/item-313.png",
+   "w": 12,
+   "h": 16
+  },
+  "Daybreak": {
+   "src": "/terraria/icones/item-3543.png",
+   "w": 24,
+   "h": 24
+  },
+  "Deadly Sphere Staff": {
+   "src": "/terraria/icones/item-3249.png",
+   "w": 22,
+   "h": 22
+  },
+  "Death Sickle": {
+   "src": "/terraria/icones/item-1327.png",
+   "w": 35,
+   "h": 32
+  },
+  "Deathbringer Pickaxe": {
+   "src": "/terraria/icones/item-798.png",
+   "w": 36,
+   "h": 36
+  },
+  "Deer Thing": {
+   "src": "/terraria/icones/item-5120.png",
+   "w": 36,
+   "h": 38
+  },
+  "Deerclops": {
+   "src": "/terraria/icones/cabeca-39.png",
+   "w": 24,
+   "h": 20
+  },
+  "Demolitionist": {
+   "src": "/terraria/icones/npc-38.png",
+   "w": 23,
+   "h": 22
+  },
+  "Demon Altar": {
+   "src": "/terraria/icones/item-5532.png",
+   "w": 28,
+   "h": 24
+  },
+  "Demon Bow": {
+   "src": "/terraria/icones/item-44.png",
+   "w": 18,
+   "h": 40
+  },
+  "Demon Eye": {
+   "src": "/terraria/icones/npc-318.png",
+   "w": 38,
+   "h": 30
+  },
+  "Demon Scythe": {
+   "src": "/terraria/icones/item-272.png",
+   "w": 28,
+   "h": 30
+  },
+  "Demon Wings": {
+   "src": "/terraria/icones/item-492.png",
+   "w": 24,
+   "h": 26
+  },
+  "Demonite Ore": {
+   "src": "/terraria/icones/item-56.png",
+   "w": 16,
+   "h": 16
+  },
+  "Desert Key": {
+   "src": "/terraria/icones/item-4714.png",
+   "w": 20,
+   "h": 32
+  },
+  "Desert Tiger Staff": {
+   "src": "/terraria/icones/item-4607.png",
+   "w": 38,
+   "h": 38
+  },
+  "Destroyer Emblem": {
+   "src": "/terraria/icones/item-1301.png",
+   "w": 28,
+   "h": 28
+  },
+  "Detonating Bubble": {
+   "src": "/terraria/icones/npc-371.png",
+   "w": 24,
+   "h": 24
+  },
+  "Diabolist": {
+   "src": "/terraria/icones/npc-286.png",
+   "w": 20,
+   "h": 26
+  },
+  "Diamond Staff": {
+   "src": "/terraria/icones/item-744.png",
+   "w": 21,
+   "h": 20
+  },
+  "Distorted": {
+   "src": "/terraria/icones/buff-164.png",
+   "w": 32,
+   "h": 32
+  },
+  "Drax": {
+   "src": "/terraria/icones/item-579.png",
+   "w": 28,
+   "h": 9
+  },
+  "Drunk": {
+   "src": "/terraria/icones/buff-25.png",
+   "w": 32,
+   "h": 32
+  },
+  "Dryad": {
+   "src": "/terraria/icones/npc-20.png",
+   "w": 19,
+   "h": 24
+  },
+  "Dryad's Blessing": {
+   "src": "/terraria/icones/buff-165.png",
+   "w": 32,
+   "h": 32
+  },
+  "Duke Fishron": {
+   "src": "/terraria/icones/cabeca-4.png",
+   "w": 30,
+   "h": 30
+  },
+  "Dungeon Slime": {
+   "src": "/terraria/icones/npc-71.png",
+   "w": 22,
+   "h": 16
+  },
+  "Dungeon Spirit": {
+   "src": "/terraria/icones/npc-288.png",
+   "w": 24,
+   "h": 30
+  },
+  "Durendal": {
+   "src": "/terraria/icones/item-4678.png",
+   "w": 36,
+   "h": 36
+  },
+  "Dynamite": {
+   "src": "/terraria/icones/item-167.png",
+   "w": 10,
+   "h": 32
+  },
+  "Eater of Worlds": {
+   "src": "/terraria/icones/cabeca-2.png",
+   "w": 24,
+   "h": 30
+  },
+  "Eater's Bone": {
+   "src": "/terraria/icones/item-994.png",
+   "w": 32,
+   "h": 28
+  },
+  "Ebonstone Block": {
+   "src": "/terraria/icones/item-61.png",
+   "w": 16,
+   "h": 16
+  },
+  "Ectoplasm": {
+   "src": "/terraria/icones/item-1508.png",
+   "w": 24,
+   "h": 32
+  },
+  "Electric Eel": {
+   "src": "/terraria/icones/item-5478.png",
+   "w": 40,
+   "h": 40
+  },
+  "Empress Wings": {
+   "src": "/terraria/icones/item-4823.png",
+   "w": 24,
+   "h": 26
+  },
+  "Empress of Light": {
+   "src": "/terraria/icones/cabeca-37.png",
+   "w": 30,
+   "h": 32
+  },
+  "Empty Bullet": {
+   "src": "/terraria/icones/item-1432.png",
+   "w": 12,
+   "h": 18
+  },
+  "Enchanted Boomerang": {
+   "src": "/terraria/icones/item-55.png",
+   "w": 18,
+   "h": 32
+  },
+  "Enchanted Sword": {
+   "src": "/terraria/icones/item-989.png",
+   "w": 34,
+   "h": 34
+  },
+  "Endurance Potion": {
+   "src": "/terraria/icones/item-2346.png",
+   "w": 20,
+   "h": 30
+  },
+  "Eventide": {
+   "src": "/terraria/icones/item-4953.png",
+   "w": 14,
+   "h": 35
+  },
+  "Evolution Beast": {
+   "src": "/terraria/icones/npc-423.png",
+   "w": 32,
+   "h": 25
+  },
+  "Exploding Bullet": {
+   "src": "/terraria/icones/item-1351.png",
+   "w": 12,
+   "h": 16
+  },
+  "Explosive Powder": {
+   "src": "/terraria/icones/item-1347.png",
+   "w": 26,
+   "h": 18
+  },
+  "Exquisitely Stuffed": {
+   "src": "/terraria/icones/buff-207.png",
+   "w": 32,
+   "h": 32
+  },
+  "Eye Bone": {
+   "src": "/terraria/icones/item-5098.png",
+   "w": 32,
+   "h": 34
+  },
+  "Eye of Cthulhu": {
+   "src": "/terraria/icones/cabeca-0.png",
+   "w": 26,
+   "h": 28
+  },
+  "Eye of the Golem": {
+   "src": "/terraria/icones/item-1248.png",
+   "w": 30,
+   "h": 30
+  },
+  "Eyebrella": {
+   "src": "/terraria/icones/item-5101.png",
+   "w": 38,
+   "h": 22
+  },
+  "Fairy Wings": {
+   "src": "/terraria/icones/item-761.png",
+   "w": 36,
+   "h": 22
+  },
+  "Featherfall Potion": {
+   "src": "/terraria/icones/item-295.png",
+   "w": 20,
+   "h": 30
+  },
+  "Feral Claws": {
+   "src": "/terraria/icones/item-211.png",
+   "w": 20,
+   "h": 22
+  },
+  "Finch Staff": {
+   "src": "/terraria/icones/item-4281.png",
+   "w": 38,
+   "h": 38
+  },
+  "Fire Gauntlet": {
+   "src": "/terraria/icones/item-1343.png",
+   "w": 26,
+   "h": 30
+  },
+  "Fireblossom": {
+   "src": "/terraria/icones/item-318.png",
+   "w": 12,
+   "h": 20
+  },
+  "Firecracker": {
+   "src": "/terraria/icones/item-4912.png",
+   "w": 38,
+   "h": 40
+  },
+  "Fishron Wings": {
+   "src": "/terraria/icones/item-2609.png",
+   "w": 38,
+   "h": 30
+  },
+  "Flairon": {
+   "src": "/terraria/icones/item-5526.png",
+   "w": 28,
+   "h": 32
+  },
+  "Flamarang": {
+   "src": "/terraria/icones/item-119.png",
+   "w": 18,
+   "h": 32
+  },
+  "Flamelash": {
+   "src": "/terraria/icones/item-218.png",
+   "w": 28,
+   "h": 28
+  },
+  "Flamethrower": {
+   "src": "/terraria/icones/item-506.png",
+   "w": 27,
+   "h": 8
+  },
+  "Flaming Mace": {
+   "src": "/terraria/icones/item-5012.png",
+   "w": 30,
+   "h": 32
+  },
+  "Flask of Cursed Flames": {
+   "src": "/terraria/icones/item-1353.png",
+   "w": 22,
+   "h": 30
+  },
+  "Flask of Ichor": {
+   "src": "/terraria/icones/item-1356.png",
+   "w": 22,
+   "h": 28
+  },
+  "Flask of Nanites": {
+   "src": "/terraria/icones/item-1357.png",
+   "w": 18,
+   "h": 26
+  },
+  "Flask of Poison": {
+   "src": "/terraria/icones/item-1359.png",
+   "w": 18,
+   "h": 28
+  },
+  "Flask of Venom": {
+   "src": "/terraria/icones/item-1340.png",
+   "w": 22,
+   "h": 30
+  },
+  "Flinx Fur": {
+   "src": "/terraria/icones/item-5070.png",
+   "w": 24,
+   "h": 26
+  },
+  "Flinx Fur Coat": {
+   "src": "/terraria/icones/item-5068.png",
+   "w": 30,
+   "h": 28
+  },
+  "Flinx Staff": {
+   "src": "/terraria/icones/item-5069.png",
+   "w": 38,
+   "h": 40
+  },
+  "Flow Invader": {
+   "src": "/terraria/icones/npc-407.png",
+   "w": 35,
+   "h": 36
+  },
+  "Flower Pow": {
+   "src": "/terraria/icones/item-1259.png",
+   "w": 32,
+   "h": 32
+  },
+  "Flower of Fire": {
+   "src": "/terraria/icones/item-112.png",
+   "w": 30,
+   "h": 28
+  },
+  "Flying Dragon": {
+   "src": "/terraria/icones/item-3827.png",
+   "w": 38,
+   "h": 37
+  },
+  "Flying Snake": {
+   "src": "/terraria/icones/npc-226.png",
+   "w": 30,
+   "h": 30
+  },
+  "Forbidden Treads": {
+   "src": "/terraria/icones/item-3778.png",
+   "w": 22,
+   "h": 18
+  },
+  "Fossil Helmet": {
+   "src": "/terraria/icones/item-3374.png",
+   "w": 26,
+   "h": 20
+  },
+  "Frog Leg": {
+   "src": "/terraria/icones/item-2423.png",
+   "w": 34,
+   "h": 34
+  },
+  "Frost Breastplate": {
+   "src": "/terraria/icones/item-685.png",
+   "w": 30,
+   "h": 20
+  },
+  "Frost Legion": {
+   "src": "/terraria/icones/item-602.png",
+   "w": 26,
+   "h": 26
+  },
+  "Frostburn Arrow": {
+   "src": "/terraria/icones/item-988.png",
+   "w": 14,
+   "h": 32
+  },
+  "Frozen Chest": {
+   "src": "/terraria/icones/item-681.png",
+   "w": 32,
+   "h": 28
+  },
+  "Frozen Key": {
+   "src": "/terraria/icones/item-1537.png",
+   "w": 18,
+   "h": 28
+  },
+  "Frozen Shield": {
+   "src": "/terraria/icones/item-3997.png",
+   "w": 36,
+   "h": 38
+  },
+  "Frozen Wings": {
+   "src": "/terraria/icones/item-822.png",
+   "w": 26,
+   "h": 28
+  },
+  "Furnace": {
+   "src": "/terraria/icones/item-33.png",
+   "w": 30,
+   "h": 26
+  },
+  "Gelatin Crystal": {
+   "src": "/terraria/icones/item-4988.png",
+   "w": 22,
+   "h": 26
+  },
+  "Gelatinous Pillion": {
+   "src": "/terraria/icones/item-4981.png",
+   "w": 38,
+   "h": 24
+  },
+  "Giant Tortoise": {
+   "src": "/terraria/icones/npc-153.png",
+   "w": 36,
+   "h": 21
+  },
+  "Glowing Mushroom": {
+   "src": "/terraria/icones/item-183.png",
+   "w": 22,
+   "h": 24
+  },
+  "Goblin Archer": {
+   "src": "/terraria/icones/npc-111.png",
+   "w": 27,
+   "h": 27
+  },
+  "Goblin Army": {
+   "src": "/terraria/icones/item-361.png",
+   "w": 32,
+   "h": 32
+  },
+  "Goblin Battle Standard": {
+   "src": "/terraria/icones/item-361.png",
+   "w": 32,
+   "h": 32
+  },
+  "Goblin Peon": {
+   "src": "/terraria/icones/npc-26.png",
+   "w": 15,
+   "h": 23
+  },
+  "Goblin Scout": {
+   "src": "/terraria/icones/npc-73.png",
+   "w": 16,
+   "h": 23
+  },
+  "Goblin Sorcerer": {
+   "src": "/terraria/icones/npc-29.png",
+   "w": 34,
+   "h": 40
+  },
+  "Goblin Thief": {
+   "src": "/terraria/icones/npc-27.png",
+   "w": 19,
+   "h": 21
+  },
+  "Goblin Tinkerer": {
+   "src": "/terraria/icones/npc-107.png",
+   "w": 17,
+   "h": 22
+  },
+  "Goblin Warrior": {
+   "src": "/terraria/icones/npc-28.png",
+   "w": 17,
+   "h": 24
+  },
+  "Gold Bow": {
+   "src": "/terraria/icones/item-3516.png",
+   "w": 16,
+   "h": 32
+  },
+  "Gold Chest": {
+   "src": "/terraria/icones/item-306.png",
+   "w": 32,
+   "h": 28
+  },
+  "Gold Crown": {
+   "src": "/terraria/icones/item-264.png",
+   "w": 20,
+   "h": 12
+  },
+  "Gold Pickaxe": {
+   "src": "/terraria/icones/item-3521.png",
+   "w": 32,
+   "h": 32
+  },
+  "Golden Key": {
+   "src": "/terraria/icones/item-327.png",
+   "w": 14,
+   "h": 24
+  },
+  "Golden Shower": {
+   "src": "/terraria/icones/item-1336.png",
+   "w": 28,
+   "h": 30
+  },
+  "Golem": {
+   "src": "/terraria/icones/cabeca-5.png",
+   "w": 28,
+   "h": 30
+  },
+  "Golem Fist": {
+   "src": "/terraria/icones/item-1297.png",
+   "w": 30,
+   "h": 20
+  },
+  "Grappling Hook": {
+   "src": "/terraria/icones/item-84.png",
+   "w": 24,
+   "h": 32
+  },
+  "Gravitation Potion": {
+   "src": "/terraria/icones/item-305.png",
+   "w": 20,
+   "h": 30
+  },
+  "Gray Zapinator": {
+   "src": "/terraria/icones/item-4347.png",
+   "w": 23,
+   "h": 11
+  },
+  "Greater Healing Potion": {
+   "src": "/terraria/icones/item-499.png",
+   "w": 20,
+   "h": 28
+  },
+  "Greater Mana Potion": {
+   "src": "/terraria/icones/item-500.png",
+   "w": 20,
+   "h": 28
+  },
+  "Green Solution": {
+   "src": "/terraria/icones/item-780.png",
+   "w": 12,
+   "h": 14
+  },
+  "Grenade": {
+   "src": "/terraria/icones/item-168.png",
+   "w": 14,
+   "h": 20
+  },
+  "Grenade Launcher": {
+   "src": "/terraria/icones/item-758.png",
+   "w": 28,
+   "h": 11
+  },
+  "Guide": {
+   "src": "/terraria/icones/npc-22.png",
+   "w": 18,
+   "h": 24
+  },
+  "Guide Voodoo Doll": {
+   "src": "/terraria/icones/item-267.png",
+   "w": 16,
+   "h": 28
+  },
+  "Hallowed Bar": {
+   "src": "/terraria/icones/item-1225.png",
+   "w": 30,
+   "h": 24
+  },
+  "Hallowed Greaves": {
+   "src": "/terraria/icones/item-552.png",
+   "w": 22,
+   "h": 16
+  },
+  "Hallowed Headgear": {
+   "src": "/terraria/icones/item-558.png",
+   "w": 20,
+   "h": 14
+  },
+  "Hallowed Helmet": {
+   "src": "/terraria/icones/item-553.png",
+   "w": 22,
+   "h": 22
+  },
+  "Hallowed Hood": {
+   "src": "/terraria/icones/item-4873.png",
+   "w": 24,
+   "h": 20
+  },
+  "Hallowed Key": {
+   "src": "/terraria/icones/item-1536.png",
+   "w": 16,
+   "h": 28
+  },
+  "Hallowed Mask": {
+   "src": "/terraria/icones/item-559.png",
+   "w": 22,
+   "h": 20
+  },
+  "Hallowed Plate Mail": {
+   "src": "/terraria/icones/item-551.png",
+   "w": 34,
+   "h": 24
+  },
+  "Hallowed Repeater": {
+   "src": "/terraria/icones/item-578.png",
+   "w": 26,
+   "h": 10
+  },
+  "Hand Warmer": {
+   "src": "/terraria/icones/item-1921.png",
+   "w": 32,
+   "h": 32
+  },
+  "Handgun": {
+   "src": "/terraria/icones/item-164.png",
+   "w": 21,
+   "h": 15
+  },
+  "Harpoon": {
+   "src": "/terraria/icones/item-160.png",
+   "w": 40,
+   "h": 22
+  },
+  "Harpy Charm": {
+   "src": "/terraria/icones/item-6166.png",
+   "w": 22,
+   "h": 32
+  },
+  "Harpy Wings": {
+   "src": "/terraria/icones/item-785.png",
+   "w": 24,
+   "h": 26
+  },
+  "Healing Potion": {
+   "src": "/terraria/icones/item-188.png",
+   "w": 20,
+   "h": 26
+  },
+  "Heart Lantern": {
+   "src": "/terraria/icones/item-1859.png",
+   "w": 16,
+   "h": 26
+  },
+  "Heart Statue": {
+   "src": "/terraria/icones/item-473.png",
+   "w": 24,
+   "h": 30
+  },
+  "Heartreach Potion": {
+   "src": "/terraria/icones/item-2323.png",
+   "w": 20,
+   "h": 30
+  },
+  "Heat Ray": {
+   "src": "/terraria/icones/item-1295.png",
+   "w": 36,
+   "h": 24
+  },
+  "Heavenly Slime": {
+   "src": "/terraria/icones/npc-660.png",
+   "w": 33,
+   "h": 19
+  },
+  "Hellfire Arrow": {
+   "src": "/terraria/icones/item-265.png",
+   "w": 14,
+   "h": 32
+  },
+  "Hellforge": {
+   "src": "/terraria/icones/item-221.png",
+   "w": 30,
+   "h": 26
+  },
+  "Hellstone": {
+   "src": "/terraria/icones/item-174.png",
+   "w": 16,
+   "h": 16
+  },
+  "Hellwing Bow": {
+   "src": "/terraria/icones/item-3019.png",
+   "w": 9,
+   "h": 23
+  },
+  "Hercules Beetle": {
+   "src": "/terraria/icones/item-1167.png",
+   "w": 26,
+   "h": 28
+  },
+  "Hermes Boots": {
+   "src": "/terraria/icones/item-54.png",
+   "w": 34,
+   "h": 28
+  },
+  "Hive": {
+   "src": "/terraria/icones/item-1124.png",
+   "w": 16,
+   "h": 16
+  },
+  "Hive Wand": {
+   "src": "/terraria/icones/item-1129.png",
+   "w": 32,
+   "h": 32
+  },
+  "Hive-Five": {
+   "src": "/terraria/icones/item-5294.png",
+   "w": 30,
+   "h": 26
+  },
+  "Holy Arrow": {
+   "src": "/terraria/icones/item-516.png",
+   "w": 14,
+   "h": 32
+  },
+  "Holy Protection": {
+   "src": "/terraria/icones/buff-59.png",
+   "w": 32,
+   "h": 32
+  },
+  "Honey Block": {
+   "src": "/terraria/icones/item-1125.png",
+   "w": 16,
+   "h": 16
+  },
+  "Honey Comb": {
+   "src": "/terraria/icones/item-1132.png",
+   "w": 28,
+   "h": 30
+  },
+  "Honeyed Goggles": {
+   "src": "/terraria/icones/item-2502.png",
+   "w": 28,
+   "h": 20
+  },
+  "Hook of Dissonance": {
+   "src": "/terraria/icones/item-4980.png",
+   "w": 32,
+   "h": 32
+  },
+  "Hoplite": {
+   "src": "/terraria/icones/npc-481.png",
+   "w": 18,
+   "h": 31
+  },
+  "Hornet Staff": {
+   "src": "/terraria/icones/item-2364.png",
+   "w": 34,
+   "h": 34
+  },
+  "Horrified": {
+   "src": "/terraria/icones/buff-37.png",
+   "w": 32,
+   "h": 32
+  },
+  "Houndius Shootius": {
+   "src": "/terraria/icones/item-5119.png",
+   "w": 17,
+   "h": 23
+  },
+  "Hunter Potion": {
+   "src": "/terraria/icones/item-304.png",
+   "w": 20,
+   "h": 30
+  },
+  "Ice Blade": {
+   "src": "/terraria/icones/item-724.png",
+   "w": 34,
+   "h": 40
+  },
+  "Ichor Arrow": {
+   "src": "/terraria/icones/item-1334.png",
+   "w": 14,
+   "h": 38
+  },
+  "Ichor Bullet": {
+   "src": "/terraria/icones/item-1335.png",
+   "w": 10,
+   "h": 14
+  },
+  "Ichor Dart": {
+   "src": "/terraria/icones/item-3011.png",
+   "w": 14,
+   "h": 30
+  },
+  "Imp Staff": {
+   "src": "/terraria/icones/item-2365.png",
+   "w": 23,
+   "h": 23
+  },
+  "Inferno Fork": {
+   "src": "/terraria/icones/item-1445.png",
+   "w": 23,
+   "h": 24
+  },
+  "Inferno Potion": {
+   "src": "/terraria/icones/item-2348.png",
+   "w": 20,
+   "h": 30
+  },
+  "Influx Waver": {
+   "src": "/terraria/icones/item-2880.png",
+   "w": 25,
+   "h": 25
+  },
+  "Iron Anvil": {
+   "src": "/terraria/icones/item-35.png",
+   "w": 32,
+   "h": 16
+  },
+  "Ironskin Potion": {
+   "src": "/terraria/icones/item-292.png",
+   "w": 12,
+   "h": 30
+  },
+  "Ivy": {
+   "src": "/terraria/icones/item-4372.png",
+   "w": 32,
+   "h": 32
+  },
+  "Jester's Arrow": {
+   "src": "/terraria/icones/item-51.png",
+   "w": 14,
+   "h": 32
+  },
+  "Jetpack": {
+   "src": "/terraria/icones/item-748.png",
+   "w": 32,
+   "h": 28
+  },
+  "Jungle Hat": {
+   "src": "/terraria/icones/item-228.png",
+   "w": 26,
+   "h": 18
+  },
+  "Jungle Juice": {
+   "src": "/terraria/icones/item-5496.png",
+   "w": 24,
+   "h": 30
+  },
+  "Jungle Key": {
+   "src": "/terraria/icones/item-1533.png",
+   "w": 16,
+   "h": 28
+  },
+  "Kaleidoscope": {
+   "src": "/terraria/icones/item-4914.png",
+   "w": 21,
+   "h": 22
+  },
+  "King Slime": {
+   "src": "/terraria/icones/cabeca-7.png",
+   "w": 30,
+   "h": 30
+  },
+  "Kraken": {
+   "src": "/terraria/icones/item-3291.png",
+   "w": 30,
+   "h": 26
+  },
+  "Laser Rifle": {
+   "src": "/terraria/icones/item-514.png",
+   "w": 40,
+   "h": 22
+  },
+  "Last Prism": {
+   "src": "/terraria/icones/item-3541.png",
+   "w": 26,
+   "h": 30
+  },
+  "Lava Waders": {
+   "src": "/terraria/icones/item-908.png",
+   "w": 32,
+   "h": 28
+  },
+  "Leaf Blower": {
+   "src": "/terraria/icones/item-1178.png",
+   "w": 26,
+   "h": 20
+  },
+  "Leaf Wings": {
+   "src": "/terraria/icones/item-1162.png",
+   "w": 24,
+   "h": 34
+  },
+  "Leather Whip": {
+   "src": "/terraria/icones/item-4672.png",
+   "w": 38,
+   "h": 34
+  },
+  "Leech": {
+   "src": "/terraria/icones/npc-119.png",
+   "w": 14,
+   "h": 22
+  },
+  "Lens": {
+   "src": "/terraria/icones/item-38.png",
+   "w": 16,
+   "h": 22
+  },
+  "Lesser Healing Potion": {
+   "src": "/terraria/icones/item-28.png",
+   "w": 20,
+   "h": 26
+  },
+  "Lesser Mana Potion": {
+   "src": "/terraria/icones/item-110.png",
+   "w": 20,
+   "h": 26
+  },
+  "Librarian Skeleton": {
+   "src": "/terraria/icones/npc-693.png",
+   "w": 19,
+   "h": 25
+  },
+  "Life Crystal": {
+   "src": "/terraria/icones/item-29.png",
+   "w": 22,
+   "h": 22
+  },
+  "Life Drain": {
+   "src": "/terraria/icones/item-3006.png",
+   "w": 32,
+   "h": 30
+  },
+  "Life Fruit": {
+   "src": "/terraria/icones/item-1291.png",
+   "w": 28,
+   "h": 26
+  },
+  "Lifeforce Potion": {
+   "src": "/terraria/icones/item-2345.png",
+   "w": 20,
+   "h": 30
+  },
+  "Light Disc": {
+   "src": "/terraria/icones/item-561.png",
+   "w": 32,
+   "h": 32
+  },
+  "Light's Bane": {
+   "src": "/terraria/icones/item-46.png",
+   "w": 25,
+   "h": 25
+  },
+  "Lightning Boots": {
+   "src": "/terraria/icones/item-898.png",
+   "w": 32,
+   "h": 28
+  },
+  "Lihzahrd": {
+   "src": "/terraria/icones/npc-199.png",
+   "w": 33,
+   "h": 24
+  },
+  "Lihzahrd Altar": {
+   "src": "/terraria/icones/item-1292.png",
+   "w": 24,
+   "h": 16
+  },
+  "Lihzahrd Brick": {
+   "src": "/terraria/icones/item-1101.png",
+   "w": 16,
+   "h": 16
+  },
+  "Lihzahrd Chest": {
+   "src": "/terraria/icones/item-1142.png",
+   "w": 32,
+   "h": 28
+  },
+  "Lihzahrd Door": {
+   "src": "/terraria/icones/item-1137.png",
+   "w": 18,
+   "h": 32
+  },
+  "Lihzahrd Power Cell": {
+   "src": "/terraria/icones/item-1293.png",
+   "w": 24,
+   "h": 12
+  },
+  "Lihzahrd Pressure Plate": {
+   "src": "/terraria/icones/item-1151.png",
+   "w": 24,
+   "h": 8
+  },
+  "Living Fire Block": {
+   "src": "/terraria/icones/item-2701.png",
+   "w": 18,
+   "h": 20
+  },
+  "Living Wood Chest": {
+   "src": "/terraria/icones/item-831.png",
+   "w": 32,
+   "h": 28
+  },
+  "Locked Gold Chest": {
+   "src": "/terraria/icones/item-306.png",
+   "w": 32,
+   "h": 28
+  },
+  "Loom": {
+   "src": "/terraria/icones/item-332.png",
+   "w": 32,
+   "h": 22
+  },
+  "Lucky Horseshoe": {
+   "src": "/terraria/icones/item-158.png",
+   "w": 24,
+   "h": 24
+  },
+  "Lucy the Axe": {
+   "src": "/terraria/icones/item-5095.png",
+   "w": 21,
+   "h": 17
+  },
+  "Luminite": {
+   "src": "/terraria/icones/item-3460.png",
+   "w": 20,
+   "h": 20
+  },
+  "Luminite Bar": {
+   "src": "/terraria/icones/item-3467.png",
+   "w": 30,
+   "h": 24
+  },
+  "Lunar Flare": {
+   "src": "/terraria/icones/item-3570.png",
+   "w": 28,
+   "h": 30
+  },
+  "Lunar Hook": {
+   "src": "/terraria/icones/item-3572.png",
+   "w": 32,
+   "h": 30
+  },
+  "Lunar Portal Staff": {
+   "src": "/terraria/icones/item-3569.png",
+   "w": 40,
+   "h": 40
+  },
+  "Lunatic Cultist": {
+   "src": "/terraria/icones/cabeca-24.png",
+   "w": 30,
+   "h": 30
+  },
+  "Lunatic Devotee": {
+   "src": "/terraria/icones/npc-438.png",
+   "w": 17,
+   "h": 25
+  },
+  "Magic Conch": {
+   "src": "/terraria/icones/item-4263.png",
+   "w": 30,
+   "h": 32
+  },
+  "Magic Hat": {
+   "src": "/terraria/icones/item-2275.png",
+   "w": 28,
+   "h": 18
+  },
+  "Magic Mirror": {
+   "src": "/terraria/icones/item-50.png",
+   "w": 24,
+   "h": 24
+  },
+  "Magic Missile": {
+   "src": "/terraria/icones/item-113.png",
+   "w": 26,
+   "h": 26
+  },
+  "Magic Power Potion": {
+   "src": "/terraria/icones/item-294.png",
+   "w": 20,
+   "h": 30
+  },
+  "Magic Quiver": {
+   "src": "/terraria/icones/item-1321.png",
+   "w": 30,
+   "h": 30
+  },
+  "Magical Harp": {
+   "src": "/terraria/icones/item-494.png",
+   "w": 28,
+   "h": 38
+  },
+  "Magiluminescence": {
+   "src": "/terraria/icones/item-5107.png",
+   "w": 24,
+   "h": 26
+  },
+  "Magnet Flower": {
+   "src": "/terraria/icones/item-4000.png",
+   "w": 28,
+   "h": 32
+  },
+  "Mana Cloak": {
+   "src": "/terraria/icones/item-4001.png",
+   "w": 26,
+   "h": 36
+  },
+  "Mana Crystal": {
+   "src": "/terraria/icones/item-109.png",
+   "w": 22,
+   "h": 24
+  },
+  "Mana Flower": {
+   "src": "/terraria/icones/item-555.png",
+   "w": 10,
+   "h": 22
+  },
+  "Mana Regeneration Band": {
+   "src": "/terraria/icones/item-982.png",
+   "w": 28,
+   "h": 20
+  },
+  "Mana Regeneration Potion": {
+   "src": "/terraria/icones/item-293.png",
+   "w": 20,
+   "h": 30
+  },
+  "Martian Madness": {
+   "src": "/terraria/icones/cabeca-9.png",
+   "w": 30,
+   "h": 24
+  },
+  "Martian Probe": {
+   "src": "/terraria/icones/npc-399.png",
+   "w": 20,
+   "h": 35
+  },
+  "Martian Saucer": {
+   "src": "/terraria/icones/cabeca-9.png",
+   "w": 30,
+   "h": 24
+  },
+  "Master Ninja Gear": {
+   "src": "/terraria/icones/item-984.png",
+   "w": 30,
+   "h": 30
+  },
+  "Mechanic": {
+   "src": "/terraria/icones/npc-124.png",
+   "w": 15,
+   "h": 24
+  },
+  "Mechanical Eye": {
+   "src": "/terraria/icones/item-544.png",
+   "w": 30,
+   "h": 20
+  },
+  "Mechanical Glove": {
+   "src": "/terraria/icones/item-936.png",
+   "w": 22,
+   "h": 28
+  },
+  "Mechanical Skull": {
+   "src": "/terraria/icones/item-557.png",
+   "w": 20,
+   "h": 18
+  },
+  "Mechanical Worm": {
+   "src": "/terraria/icones/item-556.png",
+   "w": 28,
+   "h": 18
+  },
+  "Megashark": {
+   "src": "/terraria/icones/item-533.png",
+   "w": 35,
+   "h": 14
+  },
+  "Meowmere": {
+   "src": "/terraria/icones/item-3063.png",
+   "w": 25,
+   "h": 29
+  },
+  "Meowmere Minecart": {
+   "src": "/terraria/icones/item-4469.png",
+   "w": 34,
+   "h": 22
+  },
+  "Merchant": {
+   "src": "/terraria/icones/npc-17.png",
+   "w": 19,
+   "h": 23
+  },
+  "Metal Detector": {
+   "src": "/terraria/icones/item-3102.png",
+   "w": 32,
+   "h": 32
+  },
+  "Meteor Helmet": {
+   "src": "/terraria/icones/item-123.png",
+   "w": 22,
+   "h": 24
+  },
+  "Meteor Leggings": {
+   "src": "/terraria/icones/item-125.png",
+   "w": 22,
+   "h": 18
+  },
+  "Meteor Shot": {
+   "src": "/terraria/icones/item-234.png",
+   "w": 12,
+   "h": 12
+  },
+  "Meteor Staff": {
+   "src": "/terraria/icones/item-2750.png",
+   "w": 22,
+   "h": 21
+  },
+  "Meteorite": {
+   "src": "/terraria/icones/item-116.png",
+   "w": 16,
+   "h": 16
+  },
+  "Milkyway Weaver": {
+   "src": "/terraria/icones/npc-402.png",
+   "w": 20,
+   "h": 18
+  },
+  "Mimic": {
+   "src": "/terraria/icones/npc-85.png",
+   "w": 16,
+   "h": 22
+  },
+  "Minecart Track": {
+   "src": "/terraria/icones/item-2340.png",
+   "w": 32,
+   "h": 32
+  },
+  "Minecart Upgrade Kit": {
+   "src": "/terraria/icones/item-5289.png",
+   "w": 32,
+   "h": 32
+  },
+  "Mining Potion": {
+   "src": "/terraria/icones/item-2322.png",
+   "w": 20,
+   "h": 30
+  },
+  "Minishark": {
+   "src": "/terraria/icones/item-98.png",
+   "w": 27,
+   "h": 10
+  },
+  "Mobius Strip": {
+   "src": "/terraria/icones/item-6158.png",
+   "w": 26,
+   "h": 20
+  },
+  "Molten Breastplate": {
+   "src": "/terraria/icones/item-232.png",
+   "w": 26,
+   "h": 18
+  },
+  "Molten Fury": {
+   "src": "/terraria/icones/item-120.png",
+   "w": 18,
+   "h": 36
+  },
+  "Molten Greaves": {
+   "src": "/terraria/icones/item-233.png",
+   "w": 22,
+   "h": 18
+  },
+  "Molten Helmet": {
+   "src": "/terraria/icones/item-231.png",
+   "w": 20,
+   "h": 18
+  },
+  "Molten Pickaxe": {
+   "src": "/terraria/icones/item-122.png",
+   "w": 36,
+   "h": 36
+  },
+  "Monk's Shirt": {
+   "src": "/terraria/icones/item-3807.png",
+   "w": 18,
+   "h": 16
+  },
+  "Moon Bite": {
+   "src": "/terraria/icones/buff-145.png",
+   "w": 32,
+   "h": 32
+  },
+  "Moon Charm": {
+   "src": "/terraria/icones/item-485.png",
+   "w": 24,
+   "h": 28
+  },
+  "Moon Leech Clot": {
+   "src": "/terraria/icones/npc-401.png",
+   "w": 18,
+   "h": 20
+  },
+  "Moon Lord": {
+   "src": "/terraria/icones/cabeca-8.png",
+   "w": 34,
+   "h": 36
+  },
+  "Moon Lord Legs": {
+   "src": "/terraria/icones/item-5001.png",
+   "w": 26,
+   "h": 14
+  },
+  "Moon Lord's Core": {
+   "src": "/terraria/icones/cabeca-8.png",
+   "w": 34,
+   "h": 36
+  },
+  "Morning Star": {
+   "src": "/terraria/icones/item-4679.png",
+   "w": 40,
+   "h": 26
+  },
+  "Muramasa": {
+   "src": "/terraria/icones/item-155.png",
+   "w": 25,
+   "h": 32
+  },
+  "Mushroom Spear": {
+   "src": "/terraria/icones/item-756.png",
+   "w": 26,
+   "h": 26
+  },
+  "Mushroom Staff": {
+   "src": "/terraria/icones/item-5456.png",
+   "w": 26,
+   "h": 34
+  },
+  "Musket": {
+   "src": "/terraria/icones/item-96.png",
+   "w": 28,
+   "h": 9
+  },
+  "Mystic Robe": {
+   "src": "/terraria/icones/item-2279.png",
+   "w": 34,
+   "h": 34
+  },
+  "Mythril Anvil": {
+   "src": "/terraria/icones/item-525.png",
+   "w": 30,
+   "h": 18
+  },
+  "Mythril Greaves": {
+   "src": "/terraria/icones/item-380.png",
+   "w": 22,
+   "h": 18
+  },
+  "Nano Bullet": {
+   "src": "/terraria/icones/item-1350.png",
+   "w": 14,
+   "h": 14
+  },
+  "Naughty Present": {
+   "src": "/terraria/icones/item-1958.png",
+   "w": 26,
+   "h": 32
+  },
+  "Nebula Arcanum": {
+   "src": "/terraria/icones/item-3476.png",
+   "w": 34,
+   "h": 32
+  },
+  "Nebula Blaze": {
+   "src": "/terraria/icones/item-3542.png",
+   "w": 26,
+   "h": 26
+  },
+  "Nebula Floater": {
+   "src": "/terraria/icones/npc-420.png",
+   "w": 20,
+   "h": 24
+  },
+  "Nebula Fragment": {
+   "src": "/terraria/icones/item-3457.png",
+   "w": 14,
+   "h": 22
+  },
+  "Nebula Pillar": {
+   "src": "/terraria/icones/cabeca-29.png",
+   "w": 26,
+   "h": 30
+  },
+  "Necro Helmet": {
+   "src": "/terraria/icones/item-151.png",
+   "w": 26,
+   "h": 28
+  },
+  "Necromantic Scroll": {
+   "src": "/terraria/icones/item-1845.png",
+   "w": 36,
+   "h": 36
+  },
+  "Nectar": {
+   "src": "/terraria/icones/item-1170.png",
+   "w": 30,
+   "h": 32
+  },
+  "Nerdy Slime": {
+   "src": "/terraria/icones/npc-670.png",
+   "w": 36,
+   "h": 30
+  },
+  "Nettle Burst": {
+   "src": "/terraria/icones/item-788.png",
+   "w": 23,
+   "h": 21
+  },
+  "Night's Edge": {
+   "src": "/terraria/icones/item-273.png",
+   "w": 25,
+   "h": 27
+  },
+  "Nightglow": {
+   "src": "/terraria/icones/item-4952.png",
+   "w": 26,
+   "h": 40
+  },
+  "Nightmare Pickaxe": {
+   "src": "/terraria/icones/item-103.png",
+   "w": 36,
+   "h": 36
+  },
+  "Ninja Hood": {
+   "src": "/terraria/icones/item-256.png",
+   "w": 22,
+   "h": 20
+  },
+  "Nurse": {
+   "src": "/terraria/icones/npc-18.png",
+   "w": 16,
+   "h": 24
+  },
+  "Obsidian": {
+   "src": "/terraria/icones/item-173.png",
+   "w": 16,
+   "h": 16
+  },
+  "Obsidian Crate": {
+   "src": "/terraria/icones/item-4877.png",
+   "w": 34,
+   "h": 34
+  },
+  "Obsidian Outlaw Hat": {
+   "src": "/terraria/icones/item-3266.png",
+   "w": 34,
+   "h": 22
+  },
+  "Obsidian Shield": {
+   "src": "/terraria/icones/item-397.png",
+   "w": 28,
+   "h": 32
+  },
+  "Obsidian Skin Potion": {
+   "src": "/terraria/icones/item-288.png",
+   "w": 20,
+   "h": 30
+  },
+  "Obsidian Skull": {
+   "src": "/terraria/icones/item-193.png",
+   "w": 22,
+   "h": 30
+  },
+  "Obstructed": {
+   "src": "/terraria/icones/buff-163.png",
+   "w": 32,
+   "h": 32
+  },
+  "Old Man": {
+   "src": "/terraria/icones/npc-37.png",
+   "w": 19,
+   "h": 22
+  },
+  "On Fire!": {
+   "src": "/terraria/icones/buff-24.png",
+   "w": 32,
+   "h": 32
+  },
+  "Onyx Blaster": {
+   "src": "/terraria/icones/item-3788.png",
+   "w": 28,
+   "h": 11
+  },
+  "Optic Staff": {
+   "src": "/terraria/icones/item-2535.png",
+   "w": 32,
+   "h": 32
+  },
+  "Orichalcum Anvil": {
+   "src": "/terraria/icones/item-1220.png",
+   "w": 30,
+   "h": 18
+  },
+  "Owl": {
+   "src": "/terraria/icones/item-4395.png",
+   "w": 26,
+   "h": 34
+  },
+  "Paladin": {
+   "src": "/terraria/icones/npc-290.png",
+   "w": 33,
+   "h": 33
+  },
+  "Paladin's Hammer": {
+   "src": "/terraria/icones/item-1513.png",
+   "w": 38,
+   "h": 38
+  },
+  "Panic Necklace": {
+   "src": "/terraria/icones/item-1290.png",
+   "w": 30,
+   "h": 32
+  },
+  "Papyrus Scarab": {
+   "src": "/terraria/icones/item-1864.png",
+   "w": 36,
+   "h": 36
+  },
+  "Parrot Cracker": {
+   "src": "/terraria/icones/item-1180.png",
+   "w": 30,
+   "h": 20
+  },
+  "Party Girl": {
+   "src": "/terraria/icones/npc-208.png",
+   "w": 16,
+   "h": 23
+  },
+  "Pew-matic Horn": {
+   "src": "/terraria/icones/item-5117.png",
+   "w": 28,
+   "h": 26
+  },
+  "Phantasm": {
+   "src": "/terraria/icones/item-3540.png",
+   "w": 16,
+   "h": 27
+  },
+  "Phantasm Dragon": {
+   "src": "/terraria/icones/npc-459.png",
+   "w": 17,
+   "h": 31
+  },
+  "Phoenix Blaster": {
+   "src": "/terraria/icones/item-219.png",
+   "w": 21,
+   "h": 15
+  },
+  "Phoenix Quiver": {
+   "src": "/terraria/icones/item-6181.png",
+   "w": 30,
+   "h": 32
+  },
+  "Pickaxe Axe": {
+   "src": "/terraria/icones/item-990.png",
+   "w": 32,
+   "h": 38
+  },
+  "Picksaw": {
+   "src": "/terraria/icones/item-1294.png",
+   "w": 21,
+   "h": 21
+  },
+  "Piggy Bank": {
+   "src": "/terraria/icones/item-87.png",
+   "w": 24,
+   "h": 16
+  },
+  "Piranha Gun": {
+   "src": "/terraria/icones/item-1156.png",
+   "w": 21,
+   "h": 13
+  },
+  "Pixie": {
+   "src": "/terraria/icones/npc-75.png",
+   "w": 21,
+   "h": 15
+  },
+  "Plantera": {
+   "src": "/terraria/icones/cabeca-11.png",
+   "w": 30,
+   "h": 30
+  },
+  "Plantera's Tentacle": {
+   "src": "/terraria/icones/npc-264.png",
+   "w": 28,
+   "h": 39
+  },
+  "Platinum Helmet": {
+   "src": "/terraria/icones/item-696.png",
+   "w": 28,
+   "h": 24
+  },
+  "Poisoned": {
+   "src": "/terraria/icones/buff-20.png",
+   "w": 32,
+   "h": 32
+  },
+  "Portal Gun": {
+   "src": "/terraria/icones/item-3384.png",
+   "w": 25,
+   "h": 25
+  },
+  "Possessed Hatchet": {
+   "src": "/terraria/icones/item-1122.png",
+   "w": 34,
+   "h": 30
+  },
+  "Possession": {
+   "src": "/terraria/icones/item-5480.png",
+   "w": 40,
+   "h": 34
+  },
+  "Power Bomb": {
+   "src": "/terraria/icones/item-5594.png",
+   "w": 24,
+   "h": 30
+  },
+  "Predictor": {
+   "src": "/terraria/icones/npc-424.png",
+   "w": 25,
+   "h": 32
+  },
+  "Prime Cannon": {
+   "src": "/terraria/icones/npc-128.png",
+   "w": 19,
+   "h": 38
+  },
+  "Prime Laser": {
+   "src": "/terraria/icones/npc-131.png",
+   "w": 20,
+   "h": 31
+  },
+  "Prime Saw": {
+   "src": "/terraria/icones/npc-129.png",
+   "w": 19,
+   "h": 38
+  },
+  "Prime Vice": {
+   "src": "/terraria/icones/npc-130.png",
+   "w": 20,
+   "h": 34
+  },
+  "Princess": {
+   "src": "/terraria/icones/npc-663.png",
+   "w": 16,
+   "h": 23
+  },
+  "Prismatic Dye": {
+   "src": "/terraria/icones/item-4778.png",
+   "w": 16,
+   "h": 24
+  },
+  "Prismatic Lacewing": {
+   "src": "/terraria/icones/item-4961.png",
+   "w": 24,
+   "h": 20
+  },
+  "Probe": {
+   "src": "/terraria/icones/npc-139.png",
+   "w": 32,
+   "h": 32
+  },
+  "Pumpkin Moon Medallion": {
+   "src": "/terraria/icones/item-1844.png",
+   "w": 36,
+   "h": 40
+  },
+  "Purification Powder": {
+   "src": "/terraria/icones/item-66.png",
+   "w": 22,
+   "h": 26
+  },
+  "Pwnhammer": {
+   "src": "/terraria/icones/item-367.png",
+   "w": 38,
+   "h": 38
+  },
+  "Pygmy Necklace": {
+   "src": "/terraria/icones/item-1158.png",
+   "w": 28,
+   "h": 28
+  },
+  "Pygmy Staff": {
+   "src": "/terraria/icones/item-1157.png",
+   "w": 21,
+   "h": 20
+  },
+  "Pylons": {
+   "src": "/terraria/icones/item-4876.png",
+   "w": 15,
+   "h": 21
+  },
+  "Pyroclastic Stone": {
+   "src": "/terraria/icones/item-6178.png",
+   "w": 26,
+   "h": 30
+  },
+  "Quad-Barrel Shotgun": {
+   "src": "/terraria/icones/item-4703.png",
+   "w": 22,
+   "h": 9
+  },
+  "Queen Bee": {
+   "src": "/terraria/icones/cabeca-14.png",
+   "w": 28,
+   "h": 30
+  },
+  "Queen Slime": {
+   "src": "/terraria/icones/cabeca-38.png",
+   "w": 28,
+   "h": 30
+  },
+  "Queen Spider Staff": {
+   "src": "/terraria/icones/item-2366.png",
+   "w": 40,
+   "h": 40
+  },
+  "Radio Thing": {
+   "src": "/terraria/icones/item-5113.png",
+   "w": 18,
+   "h": 21
+  },
+  "Rage Potion": {
+   "src": "/terraria/icones/item-2347.png",
+   "w": 20,
+   "h": 30
+  },
+  "Ragged Caster": {
+   "src": "/terraria/icones/npc-282.png",
+   "w": 17,
+   "h": 23
+  },
+  "Rainbow Crystal Staff": {
+   "src": "/terraria/icones/item-3571.png",
+   "w": 36,
+   "h": 36
+  },
+  "Rainbow Cursor": {
+   "src": "/terraria/icones/item-5075.png",
+   "w": 26,
+   "h": 26
+  },
+  "Rainbow Gun": {
+   "src": "/terraria/icones/item-1260.png",
+   "w": 28,
+   "h": 12
+  },
+  "Rainbow Rod": {
+   "src": "/terraria/icones/item-495.png",
+   "w": 30,
+   "h": 30
+  },
+  "Ram Rune": {
+   "src": "/terraria/icones/item-5465.png",
+   "w": 34,
+   "h": 32
+  },
+  "Ranger Emblem": {
+   "src": "/terraria/icones/item-491.png",
+   "w": 28,
+   "h": 28
+  },
+  "Razorblade Typhoon": {
+   "src": "/terraria/icones/item-2622.png",
+   "w": 28,
+   "h": 30
+  },
+  "Razorpine": {
+   "src": "/terraria/icones/item-1930.png",
+   "w": 34,
+   "h": 34
+  },
+  "Recall Potion": {
+   "src": "/terraria/icones/item-2350.png",
+   "w": 20,
+   "h": 30
+  },
+  "Recon Scope": {
+   "src": "/terraria/icones/item-4005.png",
+   "w": 30,
+   "h": 30
+  },
+  "Red Potion": {
+   "src": "/terraria/icones/item-678.png",
+   "w": 22,
+   "h": 34
+  },
+  "Red Riding Dress": {
+   "src": "/terraria/icones/item-3878.png",
+   "w": 34,
+   "h": 24
+  },
+  "Red Riding Leggings": {
+   "src": "/terraria/icones/item-3879.png",
+   "w": 22,
+   "h": 18
+  },
+  "Red Wrench": {
+   "src": "/terraria/icones/item-509.png",
+   "w": 28,
+   "h": 30
+  },
+  "Red's Wings": {
+   "src": "/terraria/icones/item-665.png",
+   "w": 30,
+   "h": 36
+  },
+  "Regeneration Potion": {
+   "src": "/terraria/icones/item-289.png",
+   "w": 12,
+   "h": 30
+  },
+  "Restoration Shield": {
+   "src": "/terraria/icones/item-6188.png",
+   "w": 30,
+   "h": 30
+  },
+  "Retinazer": {
+   "src": "/terraria/icones/cabeca-15.png",
+   "w": 30,
+   "h": 28
+  },
+  "Robe": {
+   "src": "/terraria/icones/item-262.png",
+   "w": 30,
+   "h": 28
+  },
+  "Rocket Boots": {
+   "src": "/terraria/icones/item-128.png",
+   "w": 30,
+   "h": 28
+  },
+  "Rocket I": {
+   "src": "/terraria/icones/item-771.png",
+   "w": 20,
+   "h": 14
+  },
+  "Rod of Harmony": {
+   "src": "/terraria/icones/item-5335.png",
+   "w": 38,
+   "h": 38
+  },
+  "Rope": {
+   "src": "/terraria/icones/item-965.png",
+   "w": 10,
+   "h": 32
+  },
+  "Rotten Chunk": {
+   "src": "/terraria/icones/item-68.png",
+   "w": 22,
+   "h": 22
+  },
+  "Royal Gel": {
+   "src": "/terraria/icones/item-3090.png",
+   "w": 32,
+   "h": 30
+  },
+  "Ruby Staff": {
+   "src": "/terraria/icones/item-743.png",
+   "w": 21,
+   "h": 20
+  },
+  "S.D.M.G.": {
+   "src": "/terraria/icones/item-1553.png",
+   "w": 33,
+   "h": 16
+  },
+  "Safe": {
+   "src": "/terraria/icones/item-346.png",
+   "w": 26,
+   "h": 28
+  },
+  "Sanguine Staff": {
+   "src": "/terraria/icones/item-4269.png",
+   "w": 40,
+   "h": 40
+  },
+  "Scourge of the Corruptor": {
+   "src": "/terraria/icones/item-1571.png",
+   "w": 27,
+   "h": 27
+  },
+  "Seed": {
+   "src": "/terraria/icones/item-283.png",
+   "w": 12,
+   "h": 10
+  },
+  "Seedler": {
+   "src": "/terraria/icones/item-3018.png",
+   "w": 22,
+   "h": 34
+  },
+  "Seedling": {
+   "src": "/terraria/icones/item-1182.png",
+   "w": 28,
+   "h": 26
+  },
+  "Selenian": {
+   "src": "/terraria/icones/npc-419.png",
+   "w": 35,
+   "h": 33
+  },
+  "Servant of Cthulhu": {
+   "src": "/terraria/icones/npc-5.png",
+   "w": 20,
+   "h": 30
+  },
+  "Shadow Chest": {
+   "src": "/terraria/icones/item-328.png",
+   "w": 32,
+   "h": 28
+  },
+  "Shadow Helmet": {
+   "src": "/terraria/icones/item-102.png",
+   "w": 24,
+   "h": 26
+  },
+  "Shadow Key": {
+   "src": "/terraria/icones/item-329.png",
+   "w": 14,
+   "h": 24
+  },
+  "Shadow Orb": {
+   "src": "/terraria/icones/item-115.png",
+   "w": 26,
+   "h": 26
+  },
+  "Shadow Scale": {
+   "src": "/terraria/icones/item-86.png",
+   "w": 18,
+   "h": 20
+  },
+  "Shadowflame Knife": {
+   "src": "/terraria/icones/item-3054.png",
+   "w": 14,
+   "h": 30
+  },
+  "Shark Tooth Necklace": {
+   "src": "/terraria/icones/item-3212.png",
+   "w": 28,
+   "h": 30
+  },
+  "Sharpening Station": {
+   "src": "/terraria/icones/item-3198.png",
+   "w": 30,
+   "h": 24
+  },
+  "Shield of Cthulhu": {
+   "src": "/terraria/icones/item-3097.png",
+   "w": 30,
+   "h": 32
+  },
+  "Shiny Red Balloon": {
+   "src": "/terraria/icones/item-159.png",
+   "w": 18,
+   "h": 32
+  },
+  "Shotgun": {
+   "src": "/terraria/icones/item-534.png",
+   "w": 40,
+   "h": 16
+  },
+  "Shroomite Bar": {
+   "src": "/terraria/icones/item-1552.png",
+   "w": 30,
+   "h": 24
+  },
+  "Shroomite Headgear": {
+   "src": "/terraria/icones/item-1546.png",
+   "w": 18,
+   "h": 24
+  },
+  "Shroomite Helmet": {
+   "src": "/terraria/icones/item-1548.png",
+   "w": 26,
+   "h": 22
+  },
+  "Shroomite Mask": {
+   "src": "/terraria/icones/item-1547.png",
+   "w": 18,
+   "h": 22
+  },
+  "Shroomite armor": {
+   "src": "/terraria/icones/item-1546.png",
+   "w": 18,
+   "h": 24
+  },
+  "Shuriken": {
+   "src": "/terraria/icones/item-42.png",
+   "w": 22,
+   "h": 22
+  },
+  "Silver Bracer": {
+   "src": "/terraria/icones/item-6156.png",
+   "w": 28,
+   "h": 28
+  },
+  "Silver Shield": {
+   "src": "/terraria/icones/item-6183.png",
+   "w": 30,
+   "h": 40
+  },
+  "Skeleton Commando": {
+   "src": "/terraria/icones/npc-293.png",
+   "w": 24,
+   "h": 24
+  },
+  "Skeleton Sniper": {
+   "src": "/terraria/icones/npc-291.png",
+   "w": 29,
+   "h": 29
+  },
+  "Skeletron": {
+   "src": "/terraria/icones/cabeca-19.png",
+   "w": 26,
+   "h": 30
+  },
+  "Skeletron Hand": {
+   "src": "/terraria/icones/item-1273.png",
+   "w": 30,
+   "h": 32
+  },
+  "Skeletron Mask": {
+   "src": "/terraria/icones/item-1281.png",
+   "w": 20,
+   "h": 24
+  },
+  "Skeletron Prime": {
+   "src": "/terraria/icones/cabeca-18.png",
+   "w": 26,
+   "h": 30
+  },
+  "Sky Fracture": {
+   "src": "/terraria/icones/item-3787.png",
+   "w": 23,
+   "h": 23
+  },
+  "Slime Crown": {
+   "src": "/terraria/icones/item-560.png",
+   "w": 24,
+   "h": 22
+  },
+  "Slime Gun": {
+   "src": "/terraria/icones/item-2610.png",
+   "w": 21,
+   "h": 13
+  },
+  "Slime Hook": {
+   "src": "/terraria/icones/item-2585.png",
+   "w": 26,
+   "h": 38
+  },
+  "Slime Staff": {
+   "src": "/terraria/icones/item-1309.png",
+   "w": 26,
+   "h": 34
+  },
+  "Slime Whip": {
+   "src": "/terraria/icones/item-5688.png",
+   "w": 38,
+   "h": 36
+  },
+  "Slimy Saddle": {
+   "src": "/terraria/icones/item-2430.png",
+   "w": 34,
+   "h": 26
+  },
+  "Slow": {
+   "src": "/terraria/icones/buff-32.png",
+   "w": 32,
+   "h": 32
+  },
+  "Snapthorn": {
+   "src": "/terraria/icones/item-4913.png",
+   "w": 21,
+   "h": 20
+  },
+  "Sniper Rifle": {
+   "src": "/terraria/icones/item-1254.png",
+   "w": 31,
+   "h": 12
+  },
+  "Sniper Scope": {
+   "src": "/terraria/icones/item-1858.png",
+   "w": 32,
+   "h": 32
+  },
+  "Snowman Cannon": {
+   "src": "/terraria/icones/item-1946.png",
+   "w": 29,
+   "h": 16
+  },
+  "Solar Eruption": {
+   "src": "/terraria/icones/item-3473.png",
+   "w": 34,
+   "h": 34
+  },
+  "Solar Flare": {
+   "src": "/terraria/icones/npc-516.png",
+   "w": 34,
+   "h": 34
+  },
+  "Solar Fragment": {
+   "src": "/terraria/icones/item-3458.png",
+   "w": 24,
+   "h": 24
+  },
+  "Solar Pillar": {
+   "src": "/terraria/icones/cabeca-27.png",
+   "w": 26,
+   "h": 30
+  },
+  "Solidifier": {
+   "src": "/terraria/icones/item-998.png",
+   "w": 38,
+   "h": 38
+  },
+  "Sorcerer Emblem": {
+   "src": "/terraria/icones/item-489.png",
+   "w": 28,
+   "h": 28
+  },
+  "Soul of Flight": {
+   "src": "/terraria/icones/item-575.png",
+   "w": 22,
+   "h": 22
+  },
+  "Soul of Fright": {
+   "src": "/terraria/icones/item-547.png",
+   "w": 22,
+   "h": 22
+  },
+  "Soul of Light": {
+   "src": "/terraria/icones/item-520.png",
+   "w": 22,
+   "h": 22
+  },
+  "Soul of Might": {
+   "src": "/terraria/icones/item-548.png",
+   "w": 22,
+   "h": 22
+  },
+  "Soul of Night": {
+   "src": "/terraria/icones/item-521.png",
+   "w": 22,
+   "h": 22
+  },
+  "Soul of Sight": {
+   "src": "/terraria/icones/item-549.png",
+   "w": 22,
+   "h": 22
+  },
+  "Soulscourge": {
+   "src": "/terraria/icones/item-5474.png",
+   "w": 20,
+   "h": 21
+  },
+  "Space Gun": {
+   "src": "/terraria/icones/item-127.png",
+   "w": 36,
+   "h": 24
+  },
+  "Sparkle Slime Balloon": {
+   "src": "/terraria/icones/item-4986.png",
+   "w": 24,
+   "h": 24
+  },
+  "Spazmatism": {
+   "src": "/terraria/icones/cabeca-20.png",
+   "w": 30,
+   "h": 28
+  },
+  "Spear": {
+   "src": "/terraria/icones/item-280.png",
+   "w": 38,
+   "h": 38
+  },
+  "Spectre Bar": {
+   "src": "/terraria/icones/item-3261.png",
+   "w": 30,
+   "h": 24
+  },
+  "Spectre Boots": {
+   "src": "/terraria/icones/item-405.png",
+   "w": 34,
+   "h": 28
+  },
+  "Spectre Hood": {
+   "src": "/terraria/icones/item-1503.png",
+   "w": 24,
+   "h": 22
+  },
+  "Spectre Mask": {
+   "src": "/terraria/icones/item-2189.png",
+   "w": 26,
+   "h": 26
+  },
+  "Spectre Staff": {
+   "src": "/terraria/icones/item-1446.png",
+   "w": 22,
+   "h": 24
+  },
+  "Spectre armor": {
+   "src": "/terraria/icones/item-1503.png",
+   "w": 24,
+   "h": 22
+  },
+  "Spell Tome": {
+   "src": "/terraria/icones/item-531.png",
+   "w": 28,
+   "h": 30
+  },
+  "Spelunker Potion": {
+   "src": "/terraria/icones/item-296.png",
+   "w": 20,
+   "h": 30
+  },
+  "Spider Breastplate": {
+   "src": "/terraria/icones/item-2371.png",
+   "w": 40,
+   "h": 30
+  },
+  "Spider Fang": {
+   "src": "/terraria/icones/item-2607.png",
+   "w": 14,
+   "h": 30
+  },
+  "Spider Greaves": {
+   "src": "/terraria/icones/item-2372.png",
+   "w": 22,
+   "h": 18
+  },
+  "Spider Mask": {
+   "src": "/terraria/icones/item-2370.png",
+   "w": 24,
+   "h": 24
+  },
+  "Spider Staff": {
+   "src": "/terraria/icones/item-2551.png",
+   "w": 21,
+   "h": 21
+  },
+  "Spiky Ball": {
+   "src": "/terraria/icones/item-161.png",
+   "w": 14,
+   "h": 14
+  },
+  "Spinal Tap": {
+   "src": "/terraria/icones/item-5074.png",
+   "w": 38,
+   "h": 30
+  },
+  "Spirit Flame": {
+   "src": "/terraria/icones/item-3779.png",
+   "w": 32,
+   "h": 18
+  },
+  "Spooky Breastplate": {
+   "src": "/terraria/icones/item-1833.png",
+   "w": 34,
+   "h": 22
+  },
+  "Spooky Helmet": {
+   "src": "/terraria/icones/item-1832.png",
+   "w": 26,
+   "h": 28
+  },
+  "Spooky Leggings": {
+   "src": "/terraria/icones/item-1834.png",
+   "w": 22,
+   "h": 18
+  },
+  "Spore": {
+   "src": "/terraria/icones/npc-265.png",
+   "w": 18,
+   "h": 26
+  },
+  "Sroller": {
+   "src": "/terraria/icones/npc-417.png",
+   "w": 26,
+   "h": 34
+  },
+  "Staff of Earth": {
+   "src": "/terraria/icones/item-1296.png",
+   "w": 21,
+   "h": 21
+  },
+  "Staff of the Frost Hydra": {
+   "src": "/terraria/icones/item-1572.png",
+   "w": 38,
+   "h": 38
+  },
+  "Star Cannon": {
+   "src": "/terraria/icones/item-197.png",
+   "w": 26,
+   "h": 9
+  },
+  "Star Cell": {
+   "src": "/terraria/icones/npc-405.png",
+   "w": 24,
+   "h": 25
+  },
+  "Star Statue": {
+   "src": "/terraria/icones/item-438.png",
+   "w": 24,
+   "h": 24
+  },
+  "Star Wrath": {
+   "src": "/terraria/icones/item-3065.png",
+   "w": 23,
+   "h": 27
+  },
+  "Star in a Bottle": {
+   "src": "/terraria/icones/item-1431.png",
+   "w": 20,
+   "h": 30
+  },
+  "Starcrash": {
+   "src": "/terraria/icones/item-5476.png",
+   "w": 40,
+   "h": 36
+  },
+  "Stardust Cell Staff": {
+   "src": "/terraria/icones/item-3474.png",
+   "w": 22,
+   "h": 22
+  },
+  "Stardust Dragon Staff": {
+   "src": "/terraria/icones/item-3531.png",
+   "w": 21,
+   "h": 21
+  },
+  "Stardust Fragment": {
+   "src": "/terraria/icones/item-3459.png",
+   "w": 22,
+   "h": 22
+  },
+  "Stardust Pillar": {
+   "src": "/terraria/icones/cabeca-30.png",
+   "w": 26,
+   "h": 30
+  },
+  "Starfury": {
+   "src": "/terraria/icones/item-65.png",
+   "w": 21,
+   "h": 21
+  },
+  "Stargazer": {
+   "src": "/terraria/icones/npc-411.png",
+   "w": 23,
+   "h": 31
+  },
+  "Starlight": {
+   "src": "/terraria/icones/item-4923.png",
+   "w": 23,
+   "h": 23
+  },
+  "Steampunk Wings": {
+   "src": "/terraria/icones/item-948.png",
+   "w": 28,
+   "h": 40
+  },
+  "Steampunker": {
+   "src": "/terraria/icones/npc-178.png",
+   "w": 15,
+   "h": 26
+  },
+  "Stellar Tune": {
+   "src": "/terraria/icones/item-4715.png",
+   "w": 36,
+   "h": 36
+  },
+  "Stinger": {
+   "src": "/terraria/icones/item-209.png",
+   "w": 16,
+   "h": 18
+  },
+  "Storm Diver": {
+   "src": "/terraria/icones/npc-425.png",
+   "w": 26,
+   "h": 33
+  },
+  "Stynger": {
+   "src": "/terraria/icones/item-1258.png",
+   "w": 23,
+   "h": 13
+  },
+  "Stynger Bolt": {
+   "src": "/terraria/icones/item-1261.png",
+   "w": 24,
+   "h": 24
+  },
+  "Summoner Emblem": {
+   "src": "/terraria/icones/item-2998.png",
+   "w": 28,
+   "h": 28
+  },
+  "Summoning Potion": {
+   "src": "/terraria/icones/item-2328.png",
+   "w": 20,
+   "h": 30
+  },
+  "Sun Stone": {
+   "src": "/terraria/icones/item-899.png",
+   "w": 30,
+   "h": 32
+  },
+  "Sunflower": {
+   "src": "/terraria/icones/item-63.png",
+   "w": 30,
+   "h": 28
+  },
+  "Sunfury": {
+   "src": "/terraria/icones/item-220.png",
+   "w": 38,
+   "h": 34
+  },
+  "Super Healing Potion": {
+   "src": "/terraria/icones/item-3544.png",
+   "w": 20,
+   "h": 30
+  },
+  "Suspicious Looking Eye": {
+   "src": "/terraria/icones/item-43.png",
+   "w": 30,
+   "h": 20
+  },
+  "Sweet Barb": {
+   "src": "/terraria/icones/item-6184.png",
+   "w": 28,
+   "h": 30
+  },
+  "Swiftness Potion": {
+   "src": "/terraria/icones/item-290.png",
+   "w": 12,
+   "h": 30
+  },
+  "Tactical Skeleton": {
+   "src": "/terraria/icones/npc-292.png",
+   "w": 21,
+   "h": 27
+  },
+  "Tattered Cloth": {
+   "src": "/terraria/icones/item-362.png",
+   "w": 24,
+   "h": 24
+  },
+  "Tavernkeep": {
+   "src": "/terraria/icones/npc-550.png",
+   "w": 21,
+   "h": 25
+  },
+  "Teleportation Pylon": {
+   "src": "/terraria/icones/item-4876.png",
+   "w": 15,
+   "h": 21
+  },
+  "Teleporter": {
+   "src": "/terraria/icones/item-1263.png",
+   "w": 32,
+   "h": 14
+  },
+  "Tempest Staff": {
+   "src": "/terraria/icones/item-2621.png",
+   "w": 34,
+   "h": 34
+  },
+  "Temple Key": {
+   "src": "/terraria/icones/item-1141.png",
+   "w": 32,
+   "h": 18
+  },
+  "Tendon Bow": {
+   "src": "/terraria/icones/item-796.png",
+   "w": 22,
+   "h": 40
+  },
+  "Terra Blade": {
+   "src": "/terraria/icones/item-757.png",
+   "w": 23,
+   "h": 27
+  },
+  "Terraformer": {
+   "src": "/terraria/icones/item-5134.png",
+   "w": 27,
+   "h": 13
+  },
+  "Terraprisma": {
+   "src": "/terraria/icones/item-5005.png",
+   "w": 26,
+   "h": 26
+  },
+  "Terrarian": {
+   "src": "/terraria/icones/item-3389.png",
+   "w": 30,
+   "h": 26
+  },
+  "Terraspark Boots": {
+   "src": "/terraria/icones/item-5000.png",
+   "w": 34,
+   "h": 32
+  },
+  "The Axe": {
+   "src": "/terraria/icones/item-1305.png",
+   "w": 28,
+   "h": 28
+  },
+  "The Bee's Knees": {
+   "src": "/terraria/icones/item-2888.png",
+   "w": 15,
+   "h": 28
+  },
+  "The Destroyer": {
+   "src": "/terraria/icones/cabeca-25.png",
+   "w": 24,
+   "h": 30
+  },
+  "The Horseman's Blade": {
+   "src": "/terraria/icones/item-1826.png",
+   "w": 27,
+   "h": 27
+  },
+  "The Hungry": {
+   "src": "/terraria/icones/npc-116.png",
+   "w": 34,
+   "h": 18
+  },
+  "The Rotted Fork": {
+   "src": "/terraria/icones/item-802.png",
+   "w": 26,
+   "h": 29
+  },
+  "The Tongue": {
+   "src": "/terraria/icones/buff-38.png",
+   "w": 32,
+   "h": 32
+  },
+  "The Twins": {
+   "src": "/terraria/icones/cabeca-15.png",
+   "w": 30,
+   "h": 28
+  },
+  "The Undertaker": {
+   "src": "/terraria/icones/item-800.png",
+   "w": 23,
+   "h": 12
+  },
+  "Thorn Hook": {
+   "src": "/terraria/icones/item-3021.png",
+   "w": 32,
+   "h": 34
+  },
+  "Throwing Knife": {
+   "src": "/terraria/icones/item-279.png",
+   "w": 10,
+   "h": 24
+  },
+  "Tiki Mask": {
+   "src": "/terraria/icones/item-1159.png",
+   "w": 20,
+   "h": 28
+  },
+  "Tiki Pants": {
+   "src": "/terraria/icones/item-1161.png",
+   "w": 30,
+   "h": 18
+  },
+  "Tiki Shirt": {
+   "src": "/terraria/icones/item-1160.png",
+   "w": 30,
+   "h": 24
+  },
+  "Tiki armor": {
+   "src": "/terraria/icones/item-1159.png",
+   "w": 20,
+   "h": 28
+  },
+  "Tinkerer's Workshop": {
+   "src": "/terraria/icones/item-398.png",
+   "w": 30,
+   "h": 28
+  },
+  "Tissue Sample": {
+   "src": "/terraria/icones/item-1329.png",
+   "w": 26,
+   "h": 24
+  },
+  "Titanium Forge": {
+   "src": "/terraria/icones/item-1221.png",
+   "w": 24,
+   "h": 17
+  },
+  "Titanium Mask": {
+   "src": "/terraria/icones/item-1215.png",
+   "w": 26,
+   "h": 24
+  },
+  "Torch": {
+   "src": "/terraria/icones/item-8.png",
+   "w": 14,
+   "h": 16
+  },
+  "Traveling Merchant": {
+   "src": "/terraria/icones/npc-368.png",
+   "w": 19,
+   "h": 29
+  },
+  "Treasure Magnet": {
+   "src": "/terraria/icones/item-5010.png",
+   "w": 26,
+   "h": 28
+  },
+  "Trident": {
+   "src": "/terraria/icones/item-277.png",
+   "w": 22,
+   "h": 22
+  },
+  "True Excalibur": {
+   "src": "/terraria/icones/item-674.png",
+   "w": 26,
+   "h": 26
+  },
+  "True Night's Edge": {
+   "src": "/terraria/icones/item-675.png",
+   "w": 24,
+   "h": 28
+  },
+  "Truffle": {
+   "src": "/terraria/icones/npc-160.png",
+   "w": 16,
+   "h": 29
+  },
+  "Truffle Worm": {
+   "src": "/terraria/icones/item-2673.png",
+   "w": 26,
+   "h": 24
+  },
+  "Tsunami": {
+   "src": "/terraria/icones/item-2624.png",
+   "w": 14,
+   "h": 29
+  },
+  "Turtle Helmet": {
+   "src": "/terraria/icones/item-1316.png",
+   "w": 26,
+   "h": 22
+  },
+  "Turtle Leggings": {
+   "src": "/terraria/icones/item-1318.png",
+   "w": 22,
+   "h": 18
+  },
+  "Turtle Scale Mail": {
+   "src": "/terraria/icones/item-1317.png",
+   "w": 34,
+   "h": 28
+  },
+  "Turtle Shell": {
+   "src": "/terraria/icones/item-1328.png",
+   "w": 22,
+   "h": 26
+  },
+  "Twinkle": {
+   "src": "/terraria/icones/npc-410.png",
+   "w": 26,
+   "h": 18
+  },
+  "Twinkle Popper": {
+   "src": "/terraria/icones/npc-409.png",
+   "w": 23,
+   "h": 18
+  },
+  "Unconscious Man": {
+   "src": "/terraria/icones/npc-579.png",
+   "w": 26,
+   "h": 10
+  },
+  "Unholy Arrow": {
+   "src": "/terraria/icones/item-47.png",
+   "w": 14,
+   "h": 32
+  },
+  "Valhalla Knight's Breastplate": {
+   "src": "/terraria/icones/item-3872.png",
+   "w": 30,
+   "h": 22
+  },
+  "Valhalla Knight's Greaves": {
+   "src": "/terraria/icones/item-3873.png",
+   "w": 22,
+   "h": 18
+  },
+  "Valor": {
+   "src": "/terraria/icones/item-3317.png",
+   "w": 30,
+   "h": 26
+  },
+  "Vampire Frog Staff": {
+   "src": "/terraria/icones/item-4273.png",
+   "w": 23,
+   "h": 22
+  },
+  "Vampire Knives": {
+   "src": "/terraria/icones/item-1569.png",
+   "w": 32,
+   "h": 32
+  },
+  "Vasculash": {
+   "src": "/terraria/icones/item-5475.png",
+   "w": 22,
+   "h": 20
+  },
+  "Venom Staff": {
+   "src": "/terraria/icones/item-2188.png",
+   "w": 40,
+   "h": 40
+  },
+  "Venus Magnum": {
+   "src": "/terraria/icones/item-1255.png",
+   "w": 26,
+   "h": 14
+  },
+  "Vertebra": {
+   "src": "/terraria/icones/item-1330.png",
+   "w": 26,
+   "h": 24
+  },
+  "Vial of Venom": {
+   "src": "/terraria/icones/item-1339.png",
+   "w": 24,
+   "h": 24
+  },
+  "Vicious Powder": {
+   "src": "/terraria/icones/item-2886.png",
+   "w": 22,
+   "h": 26
+  },
+  "Vile Powder": {
+   "src": "/terraria/icones/item-67.png",
+   "w": 22,
+   "h": 26
+  },
+  "Vilethorn": {
+   "src": "/terraria/icones/item-64.png",
+   "w": 32,
+   "h": 32
+  },
+  "Volcano": {
+   "src": "/terraria/icones/item-121.png",
+   "w": 35,
+   "h": 35
+  },
+  "Vortex Beater": {
+   "src": "/terraria/icones/item-3475.png",
+   "w": 33,
+   "h": 14
+  },
+  "Vortex Fragment": {
+   "src": "/terraria/icones/item-3456.png",
+   "w": 20,
+   "h": 22
+  },
+  "Vortex Pillar": {
+   "src": "/terraria/icones/cabeca-28.png",
+   "w": 26,
+   "h": 30
+  },
+  "Vortexian": {
+   "src": "/terraria/icones/npc-429.png",
+   "w": 23,
+   "h": 31
+  },
+  "Wall of Flesh": {
+   "src": "/terraria/icones/cabeca-22.png",
+   "w": 30,
+   "h": 30
+  },
+  "Wand of Frosting": {
+   "src": "/terraria/icones/item-5147.png",
+   "w": 26,
+   "h": 28
+  },
+  "Wand of Sparking": {
+   "src": "/terraria/icones/item-3069.png",
+   "w": 26,
+   "h": 28
+  },
+  "War Table": {
+   "src": "/terraria/icones/item-3814.png",
+   "w": 32,
+   "h": 22
+  },
+  "Warmth Potion": {
+   "src": "/terraria/icones/item-2359.png",
+   "w": 20,
+   "h": 30
+  },
+  "Warrior Emblem": {
+   "src": "/terraria/icones/item-490.png",
+   "w": 28,
+   "h": 28
+  },
+  "Wasp Gun": {
+   "src": "/terraria/icones/item-1155.png",
+   "w": 26,
+   "h": 15
+  },
+  "Water Bolt": {
+   "src": "/terraria/icones/item-165.png",
+   "w": 28,
+   "h": 30
+  },
+  "Water Bolt Mimic": {
+   "src": "/terraria/icones/npc-694.png",
+   "w": 23,
+   "h": 19
+  },
+  "Water Candle": {
+   "src": "/terraria/icones/item-148.png",
+   "w": 12,
+   "h": 20
+  },
+  "Water Walking Potion": {
+   "src": "/terraria/icones/item-302.png",
+   "w": 20,
+   "h": 30
+  },
+  "Waterleaf": {
+   "src": "/terraria/icones/item-317.png",
+   "w": 16,
+   "h": 16
+  },
+  "Weather Pain": {
+   "src": "/terraria/icones/item-5118.png",
+   "w": 21,
+   "h": 24
+  },
+  "Well Fed": {
+   "src": "/terraria/icones/buff-26.png",
+   "w": 32,
+   "h": 32
+  },
+  "Wire": {
+   "src": "/terraria/icones/item-530.png",
+   "w": 20,
+   "h": 20
+  },
+  "Wire Cutter": {
+   "src": "/terraria/icones/item-510.png",
+   "w": 28,
+   "h": 26
+  },
+  "Witch Doctor": {
+   "src": "/terraria/icones/npc-228.png",
+   "w": 24,
+   "h": 25
+  },
+  "Wizard": {
+   "src": "/terraria/icones/npc-108.png",
+   "w": 19,
+   "h": 28
+  },
+  "Wizard Hat": {
+   "src": "/terraria/icones/item-238.png",
+   "w": 34,
+   "h": 22
+  },
+  "Wood Platform": {
+   "src": "/terraria/icones/item-94.png",
+   "w": 24,
+   "h": 14
+  },
+  "Wooden Arrow": {
+   "src": "/terraria/icones/item-40.png",
+   "w": 14,
+   "h": 32
+  },
+  "Wooden Chair": {
+   "src": "/terraria/icones/item-34.png",
+   "w": 16,
+   "h": 32
+  },
+  "Wooden Spike": {
+   "src": "/terraria/icones/item-1150.png",
+   "w": 30,
+   "h": 24
+  },
+  "Work Bench": {
+   "src": "/terraria/icones/item-36.png",
+   "w": 32,
+   "h": 18
+  },
+  "Worm Food": {
+   "src": "/terraria/icones/item-70.png",
+   "w": 32,
+   "h": 28
+  },
+  "Worm Scarf": {
+   "src": "/terraria/icones/item-3224.png",
+   "w": 26,
+   "h": 26
+  },
+  "Wraith": {
+   "src": "/terraria/icones/npc-82.png",
+   "w": 13,
+   "h": 24
+  },
+  "Wrath Potion": {
+   "src": "/terraria/icones/item-2349.png",
+   "w": 20,
+   "h": 30
+  },
+  "Xeno Staff": {
+   "src": "/terraria/icones/item-2749.png",
+   "w": 34,
+   "h": 34
+  },
+  "Xenopopper": {
+   "src": "/terraria/icones/item-2797.png",
+   "w": 21,
+   "h": 11
+  },
+  "Yelets": {
+   "src": "/terraria/icones/item-3286.png",
+   "w": 30,
+   "h": 26
+  },
+  "Yoyo Bag": {
+   "src": "/terraria/icones/item-3366.png",
+   "w": 34,
+   "h": 34
+  },
+  "Zenith": {
+   "src": "/terraria/icones/item-4956.png",
+   "w": 28,
+   "h": 28
+  },
+  "Zoologist": {
+   "src": "/terraria/icones/npc-633.png",
+   "w": 20,
+   "h": 25
+  }
+ },
+ "portraits": {
+  "King Slime": {
+   "src": "/terraria/chefes/king-slime.png",
+   "w": 166,
+   "h": 164,
+   "frames": 6
+  },
+  "Eye of Cthulhu": {
+   "src": "/terraria/chefes/eye-of-cthulhu.png",
+   "w": 110,
+   "h": 160,
+   "frames": 3
+  },
+  "Eater of Worlds": {
+   "src": "/terraria/chefes/eater-of-worlds.png",
+   "w": 146,
+   "h": 84,
+   "frames": 1
+  },
+  "Brain of Cthulhu": {
+   "src": "/terraria/chefes/brain-of-cthulhu.png",
+   "w": 198,
+   "h": 180,
+   "frames": 4
+  },
+  "Queen Bee": {
+   "src": "/terraria/chefes/queen-bee.png",
+   "w": 168,
+   "h": 134,
+   "frames": 8
+  },
+  "Skeletron": {
+   "src": "/terraria/chefes/skeletron.png",
+   "w": 80,
+   "h": 102,
+   "frames": 1
+  },
+  "Deerclops": {
+   "src": "/terraria/chefes/deerclops.png",
+   "w": 138,
+   "h": 210,
+   "frames": 5
+  },
+  "Wall of Flesh": {
+   "src": "/terraria/chefes/wall-of-flesh.png",
+   "w": 172,
+   "h": 104,
+   "frames": 1
+  },
+  "Queen Slime": {
+   "src": "/terraria/chefes/queen-slime.png",
+   "w": 84,
+   "h": 90,
+   "frames": 1
+  },
+  "The Destroyer": {
+   "src": "/terraria/chefes/the-destroyer.png",
+   "w": 180,
+   "h": 62,
+   "frames": 1
+  },
+  "The Twins": {
+   "src": "/terraria/chefes/the-twins.png",
+   "w": 232,
+   "h": 182,
+   "frames": 1
+  },
+  "Skeletron Prime": {
+   "src": "/terraria/chefes/skeletron-prime.png",
+   "w": 186,
+   "h": 102,
+   "frames": 1
+  },
+  "Plantera": {
+   "src": "/terraria/chefes/plantera.png",
+   "w": 114,
+   "h": 152,
+   "frames": 4
+  },
+  "Golem": {
+   "src": "/terraria/chefes/golem.png",
+   "w": 146,
+   "h": 104,
+   "frames": 1
+  },
+  "Duke Fishron": {
+   "src": "/terraria/chefes/duke-fishron.png",
+   "w": 196,
+   "h": 144,
+   "frames": 6
+  },
+  "Empress of Light": {
+   "src": "/terraria/chefes/empress-of-light.png",
+   "w": 90,
+   "h": 96,
+   "frames": 1
+  },
+  "Lunatic Cultist": {
+   "src": "/terraria/chefes/lunatic-cultist.png",
+   "w": 42,
+   "h": 58,
+   "frames": 1
+  },
+  "Celestial Pillars": {
+   "src": "/terraria/chefes/celestial-pillars.png",
+   "w": 358,
+   "h": 180,
+   "frames": 1
+  },
+  "Moon Lord": {
+   "src": "/terraria/chefes/moon-lord.png",
+   "w": 280,
+   "h": 169,
+   "frames": 1
+  }
+ }
+}
