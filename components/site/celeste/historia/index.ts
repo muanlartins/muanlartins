@@ -2,6 +2,7 @@ import { cidadeAbandonada } from "@/components/site/celeste/historia/cidade-aban
 import { cordilheiraDourada } from "@/components/site/celeste/historia/cordilheira-dourada"
 import { oJogo } from "@/components/site/celeste/historia/o-jogo"
 import { prologo } from "@/components/site/celeste/historia/prologo"
+import { reflexao } from "@/components/site/celeste/historia/reflexao"
 import { resortCelestial } from "@/components/site/celeste/historia/resort-celestial"
 import type { Story } from "@/components/site/celeste/historia/story"
 import { temploDoEspelho } from "@/components/site/celeste/historia/templo-do-espelho"
@@ -25,6 +26,7 @@ const CHAPTERS: StoryPage[] = [
   { slug: "resort-celestial", area: 3, title: "Resort Celestial", story: resortCelestial },
   { slug: "cordilheira-dourada", area: 4, title: "Cordilheira Dourada", story: cordilheiraDourada },
   { slug: "templo-do-espelho", area: 5, title: "Templo do Espelho", story: temploDoEspelho },
+  { slug: "reflexao", area: 6, title: "Reflexão", story: reflexao },
 ]
 
 /** The chapters with a page. */

@@ -2,19 +2,20 @@
   "slot": 1,
   "start": "2026-11-22",
   "baseline": {"picoCompletes": 1},
-  "read": "2026-12-05",
+  "read": "2026-12-06",
   "assist": false,
   "variants": false,
-  "seen": [0, 1, 2, 3, 4, 5, 6],
-  "totals": {"deaths": 247, "seconds": 10833, "dashes": 2175, "strawberries": 72, "red": 72, "golden": 0, "hearts": 1, "cassettes": 2},
-  "achievements": ["CH1", "CH2", "CH3", "CH4", "CH5", "HEART1", "STRB1", "CASS"],
+  "seen": [0, 1, 2, 3, 4, 5, 6, 7],
+  "totals": {"deaths": 309, "seconds": 13469, "dashes": 2840, "strawberries": 72, "red": 72, "golden": 0, "hearts": 1, "cassettes": 2},
+  "achievements": ["CH1", "CH2", "CH3", "CH4", "CH5", "CH6", "HEART1", "STRB1", "CASS"],
   "sides": {
     "0/A": {"deaths": 0, "seconds": 151, "red": 0},
     "1/A": {"deaths": 27, "seconds": 1248, "red": 16},
     "2/A": {"deaths": 13, "seconds": 1122, "red": 9},
     "3/A": {"deaths": 67, "seconds": 2498, "red": 14},
     "4/A": {"deaths": 71, "seconds": 2408, "red": 18},
-    "5/A": {"deaths": 69, "seconds": 3406, "red": 15}
+    "5/A": {"deaths": 69, "seconds": 3406, "red": 15},
+    "6/A": {"deaths": 62, "seconds": 2636, "red": 0}
   },
   "done": {
     "0/A": {"date": "2026-11-22", "live": "2026-11-22"},
@@ -25,11 +26,13 @@
     "3/cassette": {"date": "2026-11-22", "live": "2026-11-22"},
     "4/A": {"date": "2026-11-24", "live": "2026-11-24"},
     "5/A": {"date": "2026-12-05", "live": "2026-12-05"},
-    "5/cassette": {"date": "2026-12-05", "live": "2026-12-05"}
+    "5/cassette": {"date": "2026-12-05", "live": "2026-12-05"},
+    "6/A": {"date": "2026-12-06", "live": "2026-12-06"}
   },
   "history": [
     {"date": "2026-11-22", "deaths": 107, "seconds": 5019, "strawberries": 39},
     {"date": "2026-11-24", "deaths": 178, "seconds": 7427, "strawberries": 57},
-    {"date": "2026-12-05", "deaths": 247, "seconds": 10833, "strawberries": 72}
+    {"date": "2026-12-05", "deaths": 247, "seconds": 10833, "strawberries": 72},
+    {"date": "2026-12-06", "deaths": 309, "seconds": 13469, "strawberries": 72}
   ]
 }
