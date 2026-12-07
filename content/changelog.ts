@@ -180,13 +180,6 @@ export const UPCOMING: Upcoming[] = [
     text: "Depois da platina, os vídeos preparados com toda a gameplay das lives.",
   },
   {
-    id: "terraria-trilha",
-    status: "agora",
-    tag: "site",
-    title: "Minha trajetória com Terraria",
-    text: "Do primeiro dia ao Senhor da Lua, com um guia aberto pra cada etapa e a run marcada pelo mundo.",
-  },
-  {
     id: "terraria-servidor",
     status: "proximo",
     tag: "live",
@@ -204,6 +197,19 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "terraria-trilha",
+    date: "2026-12-07",
+    tag: "site",
+    title: "Minha trajetória com Terraria",
+    text: "Do primeiro dia ao Senhor da Lua, com um guia aberto pra cada etapa, as lutas filmadas no jogo e um card em cada nome.",
+    href: "/conteudo/diversos/terraria",
+    media: [
+      media("terraria-trilha", "A trilha do Terraria: o próximo passo e o mapa do mundo com as doze etapas"),
+      media("terraria-card", "O card do altar do mal do mundo na página do Esqueletron: o que é, onde aparece na trilha e o link da wiki"),
+      media("terraria-senhor-da-lua", "O Senhor da Lua filmado no jogo, na página da última etapa", { video: true }),
+    ],
+  },
   {
     id: "chute-forte",
     date: "2026-12-04",
