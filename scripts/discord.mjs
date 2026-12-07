@@ -24,6 +24,8 @@ const TOKEN = process.env.DISCORD_TOKEN_FILE ?? "/mnt/c/Users/muanl/.config/muan
 const APLICAR = process.argv.includes("--apply")
 const SOBRAS = process.argv.includes("--sobras")
 const SITE = "https://muanlartins.com.br"
+// The one-click link to the Σ role: Twitch's sign-in if need be, then Discord's (CONNECT_PATH in lib/discord.ts).
+const CONNECT_PATH = "/perfil?conectar=discord"
 // Where Discord sends the server's slash commands (the profile API's POST /discord/interacoes).
 const INTERACOES = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com/discord/interacoes"
 
@@ -120,8 +122,8 @@ const MENSAGENS = {
     `🌐 **O site:** <${SITE}>, a casa de tudo: a sua página de torcedor, os seus Σ, o Pix ao vivo, os minijogos e o roadmap.`,
     "",
     "**Os seus cargos**",
+    `🏅 **Pegue o seu cargo Σ:** os Σ que você ganha assistindo às lives viram o seu cargo aqui, e ele sobe sozinho. É só entrar com a Twitch e autorizar o Discord: <${SITE}${CONNECT_PATH}>`,
     "🔔 Quer ser marcado quando a live abrir? Escolha em **Canais e cargos**, no topo da lista de canais.",
-    `🏅 Os Σ que você ganha assistindo às lives viram o seu cargo aqui: conecte o Discord no seu perfil, <${SITE}/perfil>.`,
     "💜 Sub na Twitch? Conecte a Twitch nas **Conexões** do seu Discord e o cargo Sub chega sozinho, com o <#subs>.",
     "",
     "Leia as <#regras> e bom papo!",

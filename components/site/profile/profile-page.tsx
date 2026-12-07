@@ -20,7 +20,7 @@ import { ViewerCard, ViewerPhoto } from "@/components/site/viewer/viewer-card"
 import { channel } from "@/content/channel"
 import { profile } from "@/content/profile"
 import { channelPath } from "@/lib/channel"
-import type { DiscordLink as Discord } from "@/lib/discord"
+import { connectDiscord, connectIntent, setConnectIntent, type DiscordLink as Discord } from "@/lib/discord"
 import { isArchived } from "@/lib/game"
 import {
   canSave,
@@ -156,6 +156,8 @@ export function ProfilePage() {
     // A tab named in the address (/perfil#cartao, the "Editar perfil" of their page); the editor shows from here on.
     const named = location.hash.slice(1) as Tab
     if (TABS.includes(named)) openTab(named, false)
+    // The one-click link to the Discord role (lib/discord.ts): Twitch first if need be, then straight to Discord.
+    const conectar = canSave ? connectIntent() : null
     const found = canSave ? takeToken() : null
     // A sign-in from another page (/pix) goes back there with the token.
     const back = takeBack()
@@ -178,7 +180,19 @@ export function ProfilePage() {
       setSavedLook(torcedorDe(null, ""))
       setLook(draft ?? torcedorDe(null, ""))
     }
-    if (!found) return nobody()
+    const toTwitch = () => {
+      setConnectIntent("twitch")
+      signIn(null)
+    }
+    if (!found) {
+      if (conectar === "inicio") return toTwitch()
+      // Back from Twitch without a token: they said no there.
+      if (conectar) {
+        setConnectIntent(null)
+        openTab("contas", false)
+      }
+      return nobody()
+    }
     setLoadFailed(false)
     loadMine(found)
       .then(({ login, aparencia, cartao, imagens, discord, duelo, loadout }) => {
@@ -187,6 +201,12 @@ export function ProfilePage() {
         setCardDraft(cartao ?? {})
         setImages(imagens ?? null)
         setDiscord(discord ?? null)
+        if (conectar) {
+          setConnectIntent(null)
+          // The channel's own account has no Σ, so no role: it only sees its accounts.
+          if (!discord && login !== CHANNEL) return connectDiscord()
+          openTab("contas", false)
+        }
         setDuelo(duelo ?? null)
         setWeapons(loadout?.armas ? Object.keys(loadout.armas).length : 0)
         loadMySigma(found, login)
@@ -202,9 +222,15 @@ export function ProfilePage() {
       })
       .catch((error) => {
         if (error instanceof SignedOut) {
+          // A token kept from before that expired: a fresh one, when the one-click link brought them.
+          if (conectar === "inicio") return toTwitch()
+          setConnectIntent(null)
           setToken(null)
           setStatus("expired")
-        } else setLoadFailed(true)
+        } else {
+          setConnectIntent(null)
+          setLoadFailed(true)
+        }
         nobody()
       })
   }
