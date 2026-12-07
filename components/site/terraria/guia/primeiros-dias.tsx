@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Name, Photo, Quote, Steps, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Facts, Name, Photo, Quote, Steps, Termo, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The first stage of the trail (content/terraria.ts, "primeiros-dias"): from the first day to 200 life, with the
@@ -121,7 +121,7 @@ export function primeirosDias(): Guide {
                         Uma casa que serve pra morador precisa estar fechada (blocos, portas ou plataformas em volta), ter parede de fundo colocada por você e ter pelo menos 60 blocos de área contando as bordas: 10 de largura por 6 de altura já dá. Dentro, um de cada: luz, mesa, cadeira e porta.
                       </p>
                       <p>
-                        O mais barato que cumpre tudo: uma <Name en="Torch">Tocha</Name>, a própria bancada como mesa, uma <Name en="Wooden Chair">Cadeira de Madeira</Name> (4 de madeira) e uma <Name en="Wood Platform">Plataforma de Madeira</Name> como porta. Pra testar, abre o menu de moradia no inventário e usa a interrogação dentro da casa.
+                        O mais barato que cumpre tudo: uma <Name en="Torch">Tocha</Name>, a própria bancada como mesa, uma <Name en="Wooden Chair">Cadeira de Madeira</Name> (4 de madeira) e uma <Name en="Wood Platform">Plataforma de Madeira</Name> como porta. Pra testar, abre o menu de <Termo en="House">moradia</Termo> no inventário e usa a interrogação dentro da casa.
                       </p>
                       <p>Faz duas ou três casas de uma vez. Cada morador novo precisa da dele.</p>
                       <Photo
@@ -347,7 +347,7 @@ export function primeirosDias(): Guide {
                   label: "Como invocar",
                   value: (
                     <>
-                      <Name en="Slime Crown">Coroa de Geleia</Name>: 20 de gel e uma <Name en="Gold Crown">Coroa de Ouro</Name> ou de platina, num altar do mal do mundo. Funciona em qualquer lugar, a qualquer hora.
+                      <Name en="Slime Crown">Coroa de Geleia</Name>: 20 de gel e uma <Name en="Gold Crown">Coroa de Ouro</Name> ou de platina, num <Termo en="Demon Altar">altar do mal do mundo</Termo>. Funciona em qualquer lugar, a qualquer hora.
                     </>
                   ),
                 },
@@ -446,7 +446,7 @@ export function primeirosDias(): Guide {
                 },
                 {
                   title: "Fácil, mas bate forte",
-                  children: <p>Muita gente acha ela o chefe mais fácil do jogo, e ainda assim o dano de contato dela é o segundo maior entre os chefes de antes do hardmode no Clássico. Só a Parede de Carne bate mais.</p>,
+                  children: <p>Muita gente acha ela o chefe mais fácil do jogo, e ainda assim o dano de contato dela é o segundo maior entre os chefes de antes do <Termo en="Hardmode">hardmode</Termo> no Clássico. Só a Parede de Carne bate mais.</p>,
                   source: S.kingSlime,
                 },
                 {

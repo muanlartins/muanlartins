@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Name, Photo, Quote, Steps, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Photo, Quote, Steps, Termo, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The second stage of the trail (content/terraria.ts, "olho-de-cthulhu"): the first boss that comes by itself.
@@ -150,7 +150,7 @@ export function olhoDeCthulhu(): Guide {
                 armor: <p>Platina ou ouro, se der. Prata ou tungstênio já servem bem. A armadura do gladiador tem bastante defesa e não deixa você ser empurrado.</p>,
                 weapons: (
                   <p>
-                    Espada que solta projétil: a <Name en="Enchanted Sword">Espada Encantada</Name>, a <Name en="Starfury">Fúria das Estrelas</Name> ou a <Name en="Ice Blade">Lâmina de Gelo</Name>. Também a <Name en="Flaming Mace">Maça Flamejante</Name>, a ioiô <Name en="Amazon">Amazona</Name> e o <Name en="Trident">Tridente</Name>. Num mundo de Carmim, <Name en="The Rotted Fork">O Garfo Podre</Name>; num de Corrupção, a <Name en="Ball O' Hurt">Bola de Dor</Name>.
+                    Espada que solta projétil: a <Name en="Enchanted Sword">Espada Encantada</Name>, a <Name en="Starfury">Fúria das Estrelas</Name> ou a <Name en="Ice Blade">Lâmina de Gelo</Name>. Também a <Name en="Flaming Mace">Maça Flamejante</Name>, a ioiô <Name en="Amazon">Amazona</Name> e o <Name en="Trident">Tridente</Name>. Num mundo de <Termo en="The Crimson">Carmim</Termo>, <Name en="The Rotted Fork">O Garfo Podre</Name>; num de <Termo en="The Corruption">Corrupção</Termo>, a <Name en="Ball O' Hurt">Bola de Dor</Name>.
                   </p>
                 ),
                 accessories: (
@@ -204,7 +204,7 @@ export function olhoDeCthulhu(): Guide {
                 ),
                 weapons: (
                   <p>
-                    O <Name en="Flinx Staff">Cajado de Flinx</Name> é o melhor lacaio a essa altura, com o <Name en="Finch Staff">Cajado do Canário</Name> e a <Name en="Abigail's Flower">Flor de Abigail</Name> como opção. Chicotes: <Name en="Leather Whip">Chicote de Couro</Name>, <Name en="Slime Whip">Chicote de Geleia</Name> ou <Name en="Cobwhip">Cobwhip</Name>. O mais forte, o <Name en="Snapthorn">Chicotespinho</Name>, pede a Selva Subterrânea.
+                    O <Name en="Flinx Staff">Cajado de Flinx</Name> é o melhor lacaio a essa altura, com o <Name en="Finch Staff">Cajado do Canário</Name> e a <Name en="Abigail's Flower">Flor de Abigail</Name> como opção. Chicotes: <Name en="Leather Whip">Chicote de Couro</Name>, <Name en="Slime Whip">Chicote de Geleia</Name> ou <Name en="Cobwhip">Cobwhip</Name>. O mais forte, o <Name en="Snapthorn">Chicotespinho</Name>, pede a <Termo en="Underground Jungle">Selva Subterrânea</Termo>.
                   </p>
                 ),
                 accessories: <p>Botas de Hermes e Nuvem na Garrafa.</p>,

@@ -1,5 +1,6 @@
 import { BossSprite, Icon, iconOf, portraitOf } from "@/components/site/terraria/arte"
 import type { SummaryGroup } from "@/components/site/terraria/guia/guide"
+import { Hover } from "@/components/site/terraria/guia/parts"
 import type { Stage } from "@/content/terraria"
 
 /**
@@ -39,7 +40,7 @@ export function StageSummary({ stage, number, groups }: { stage: Stage; number: 
                       {item.en && iconOf(item.en) ? <Icon en={item.en} /> : <span className="h-1.5 w-1.5 bg-klein" />}
                     </span>
                     <span className="min-w-0">
-                      <span className="block text-[14px] font-medium leading-[1.3] text-ink">{item.label}</span>
+                      <span className="block text-[14px] font-medium leading-[1.3] text-ink">{item.en ? <Hover en={item.en}>{item.label}</Hover> : item.label}</span>
                       {item.note && <span className="block text-[12px] leading-[1.4] text-muted">{item.note}</span>}
                     </span>
                   </li>

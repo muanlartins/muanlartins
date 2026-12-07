@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The Moon Lord (the trail's "senhor-da-lua" stage, its last), from the official wiki (terraria.wiki.gg, which
@@ -201,7 +201,7 @@ export function senhorDaLua(): Guide {
                     <Name en="Celestial Emblem">Emblema Celestial</Name> com a <Name en="Mana Cloak">Capa de Mana</Name>, e a <Name en="Mana Flower">Flor de Mana</Name> pra não ter que beber poção de mana na mão.
                   </p>
                 ),
-                extra: <p>Poção de regeneração de mana e do poder mágico, como nas colunas.</p>,
+                extra: <p>Poção de regeneração de mana e do poder mágico, como nas <Termo en="Celestial Pillars">colunas</Termo>.</p>,
               },
               invocador: {
                 armor: (

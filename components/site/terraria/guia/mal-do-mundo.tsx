@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The third stage of the trail (content/terraria.ts, "mal-do-mundo"): the world's evil, its boss (the Eater of Worlds
@@ -129,7 +129,7 @@ export function malDoMundo(): Guide {
                   children: (
                     <>
                       <p>
-                        Na Corrupção, os abismos descem retos e terminam nas <Name en="Shadow Orb">Esferas das Sombras</Name>. No Carmim, a entrada leva a uma caverna redonda, que se divide em “dedos”, e cada dedo termina num <Name en="Crimson Heart">Coração de Carmim</Name>. Os dois brilham, roxo ou vermelho.
+                        Na Corrupção, os <Termo en="Chasm">abismos</Termo> descem retos e terminam nas <Name en="Shadow Orb">Esferas das Sombras</Name>. No Carmim, a entrada leva a uma caverna redonda, que se divide em “dedos”, e cada dedo termina num <Name en="Crimson Heart">Coração de Carmim</Name>. Os dois brilham, roxo ou vermelho.
                       </p>
                       <p>Cair num abismo machuca. Cobre a boca com plataforma e leva gancho ou corda pra sair.</p>
                     </>
@@ -162,7 +162,7 @@ export function malDoMundo(): Guide {
                         A cada três quebradas, o chefe aparece na hora, ali mesmo. Arruma a arena antes. No Carmim, a wiki sugere deixar pra depois o coração mais perto da caverna principal: as duas primeiras são as mais incômodas, a terceira é a do lado da arena.
                       </p>
                       <p>
-                        Dá pra chamar sem quebrar nada. Na Corrupção, a <Name en="Worm Food">Comida de Verme</Name> (30 de <Name en="Vile Powder">Pó Infame</Name> e 15 <Name en="Rotten Chunk">Pedaços Podres</Name>). No Carmim, a <Name en="Bloody Spine">Espinha Sangrenta</Name> (30 de <Name en="Vicious Powder">Pó Terrível</Name> e 15 <Name en="Vertebra">Vértebras</Name>). As duas saem num altar e só funcionam dentro do bioma.
+                        Dá pra chamar sem quebrar nada. Na Corrupção, a <Name en="Worm Food">Comida de Verme</Name> (30 de <Name en="Vile Powder">Pó Infame</Name> e 15 <Name en="Rotten Chunk">Pedaços Podres</Name>). No Carmim, a <Name en="Bloody Spine">Espinha Sangrenta</Name> (30 de <Name en="Vicious Powder">Pó Terrível</Name> e 15 <Name en="Vertebra">Vértebras</Name>). As duas saem num <Termo en="Demon Altar">altar</Termo> e só funcionam dentro do bioma.
                       </p>
                     </>
                   ),
@@ -179,7 +179,7 @@ export function malDoMundo(): Guide {
                         O chefe solta o minério e o segundo material: <Name en="Shadow Scale">Placa das Sombras</Name> na Corrupção, <Name en="Tissue Sample">Amostra de Tecido</Name> no Carmim. Com os dois saem a picareta e a armadura do mal do mundo.
                       </p>
                       <p>
-                        A <Name en="Nightmare Pickaxe">Picareta de Pesadelos</Name> (12 barras e 6 placas, 65% de força) ou a <Name en="Deathbringer Pickaxe">Picareta da Morte</Name> (12 barras e 6 amostras, 70%) é o que quebra a <Name en="Hellstone">Pedra Infernal</Name> do Submundo, lá na frente.
+                        A <Name en="Nightmare Pickaxe">Picareta de Pesadelos</Name> (12 barras e 6 placas, 65% de força) ou a <Name en="Deathbringer Pickaxe">Picareta da Morte</Name> (12 barras e 6 amostras, 70%) é o que quebra a <Name en="Hellstone">Pedra Infernal</Name> do <Termo en="The Underworld">Submundo</Termo>, lá na frente.
                       </p>
                     </>
                   ),
@@ -586,7 +586,7 @@ export function malDoMundo(): Guide {
                   title: "Por que o Cérebro não tem versão mecânica",
                   children: (
                     <p>
-                      O Devorador ganhou uma versão de metal no hardmode, o Destruidor. O Cérebro não. Os chefes mecânicos chegaram na 1.1, e o Cérebro só veio na 1.2. As páginas de história do jogo explicam de outro jeito: a <Name en="Mechanic">Mecânica</Name> nunca terminou o cérebro mecânico de Cthulhu.
+                      O Devorador ganhou uma versão de metal no <Termo en="Hardmode">hardmode</Termo>, o Destruidor. O Cérebro não. Os chefes mecânicos chegaram na 1.1, e o Cérebro só veio na 1.2. As páginas de história do jogo explicam de outro jeito: a <Name en="Mechanic">Mecânica</Name> nunca terminou o cérebro mecânico de Cthulhu.
                     </p>
                   ),
                   source: S.brain,

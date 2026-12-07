@@ -7,6 +7,7 @@ import { EmptyState, Fold, Section } from "@/components/site/ui"
 import { guidePath } from "@/components/site/terraria/guide-page"
 import { GUIDE_PAGES, stageGuides } from "@/components/site/terraria/guia"
 import { REFERENCES } from "@/components/site/terraria/references-page"
+import { GLOSSARIO } from "@/lib/terraria-glossario"
 import { Trail } from "@/components/site/terraria/trail"
 import { BOSSES, CREDITS, RUN } from "@/content/terraria"
 import { games } from "@/content/projects"
@@ -31,6 +32,7 @@ const T = {
   read: (day: string) => `Lido do mundo em ${shortDate(day)}.`,
   unread: "A run ainda não começou. Os números entram depois da primeira live.",
   pages: "O guia",
+  glossary: "Glossário",
   references: "Referências",
   server: "O servidor",
   serverLine: "A run é jogada num servidor com a torcida. Como entrar e as regras saem antes da primeira live.",
@@ -92,6 +94,11 @@ export function TerrariaPage({ game, played }: { game: OtherGame; played: Return
                   </Link>
                 </li>
               ))}
+              <li className="border-b border-line py-2.5">
+                <Link href={terrariaPath(GLOSSARIO)} className="text-[15px] font-medium text-ink transition-colors hover:text-klein">
+                  {T.glossary}
+                </Link>
+              </li>
               <li className="border-b border-line py-2.5">
                 <Link href={terrariaPath(REFERENCES)} className="text-[15px] font-medium text-ink transition-colors hover:text-klein">
                   {T.references}

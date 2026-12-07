@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Figures, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Facts, Figures, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The Celestial Pillars and the Lunar Events (the trail's "colunas" stage, "As colunas celestiais"), from the official wiki (terraria.wiki.gg,
@@ -491,7 +491,7 @@ export function colunas(): Guide {
               Quando a quarta coluna cai, aparece “A desgraça certa aproxima-se…”. A tela treme cinco vezes, cada vez mais escura, o som vai sumindo até o silêncio, e 60 segundos depois o Senhor da Lua aparece. Se alguém fechar o mundo depois da mensagem, ele não vem e os eventos acabam.
             </p>
             <p>
-              Destruídas as quatro, os cultistas voltam pra porta do Calabouço, e dá pra repetir tudo. Depois que o Senhor da Lua morre pela primeira vez, o escudo de cada coluna cai com 50 inimigos em vez de 100.
+              Destruídas as quatro, os cultistas voltam pra porta do <Termo en="The Dungeon">Calabouço</Termo>, e dá pra repetir tudo. Depois que o Senhor da Lua morre pela primeira vez, o escudo de cada coluna cai com 50 inimigos em vez de 100.
             </p>
           </Text>
         ),

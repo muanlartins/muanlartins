@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Photo, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Photo, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * Plantera's stage, from the official wiki (terraria.wiki.gg, English, read 2026-12-06 with its 1.4.5 history lines):
@@ -172,7 +172,7 @@ export function plantera(): Guide {
                   ),
                   extra: (
                     <p>
-                      <Name en="Flask of Ichor">Frasco de Ichor</Name> num mundo de Carmim, <Name en="Flask of Cursed Flames">Frasco de Chamas Amaldiçoadas</Name> num de Corrupção, a <Name en="Sharpening Station">Estação de Afiar</Name> e <Name en="Ale">Cerveja</Name>. Num servidor, a Tartaruga ainda puxa a atenção dos inimigos pra você e alivia quem está atrás.
+                      <Name en="Flask of Ichor">Frasco de Ichor</Name> num mundo de <Termo en="The Crimson">Carmim</Termo>, <Name en="Flask of Cursed Flames">Frasco de Chamas Amaldiçoadas</Name> num de <Termo en="The Corruption">Corrupção</Termo>, a <Name en="Sharpening Station">Estação de Afiar</Name> e <Name en="Ale">Cerveja</Name>. Num servidor, a Tartaruga ainda puxa a atenção dos inimigos pra você e alivia quem está atrás.
                     </p>
                   ),
                 },
@@ -269,7 +269,7 @@ export function plantera(): Guide {
             </Photo>
             <Text>
               <p>
-                A luta tem que ser na Selva Subterrânea. Se quem ela está mirando sai do bioma, a Plantera fica furiosa: dano em dobro, defesa em dobro (o quádruplo na segunda forma), mais rápida e vindo direto em você. Um pedaço de Sagrado, Corrupção ou Carmim no meio não estraga, desde que tenha pelo menos 140 blocos de grama da selva, colmeia ou tijolo do templo por perto.
+                A luta tem que ser na Selva Subterrânea. Se quem ela está mirando sai do bioma, a Plantera fica furiosa: dano em dobro, defesa em dobro (o quádruplo na segunda forma), mais rápida e vindo direto em você. Um pedaço de <Termo en="The Hallow">Sagrado</Termo>, Corrupção ou Carmim no meio não estraga, desde que tenha pelo menos 140 blocos de grama da selva, colmeia ou tijolo do templo por perto.
               </p>
               <p>
                 Por isso, não cava grande e vazio demais: tirando lama demais, o lugar vira caverna comum e ela enfurece. O guia de estratégia da wiki sugere uma arena comprida e estreita, ou alargar uma caverna da selva e deixar a grama crescer de volta.
@@ -401,7 +401,7 @@ export function plantera(): Guide {
                   children: (
                     <>
                       <p>
-                        Os baús de bioma do Calabouço só abrem agora. Cada chave tem 1 chance em 2.500 de cair de qualquer inimigo que solta moeda no bioma dela, em qualquer momento do hardmode, e some ao abrir o baú.
+                        Os baús de bioma do Calabouço só abrem agora. Cada chave tem 1 chance em 2.500 de cair de qualquer inimigo que solta moeda no bioma dela, em qualquer momento do <Termo en="Hardmode">hardmode</Termo>, e some ao abrir o baú.
                       </p>
                       <ul className="list-disc space-y-1 pl-5">
                         <li>

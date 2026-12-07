@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Figures, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Facts, Figures, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The start of hardmode (the trail's "hardmode" stage, its step "3 altares quebrados"), from the official wiki
@@ -117,7 +117,7 @@ export function hardmode(): Guide {
                   children: (
                     <>
                       <p>
-                        Os <Name en="Demon Altar">Altares Demoníacos</Name> (ou <Name en="Crimson Altar">Altares de Carmim</Name>) ficam nos abismos da Corrupção ou do Carmim, e alguns pelo subterrâneo. Cada um quebrado espalha um minério pelo mundo: o primeiro dá Cobalto ou Paládio, o segundo Mithril ou Oricalco, o terceiro Adamantina ou Titânio.
+                        Os <Name en="Demon Altar">Altares Demoníacos</Name> (ou <Name en="Crimson Altar">Altares de Carmim</Name>) ficam nos <Termo en="Chasm">abismos</Termo> da <Termo en="The Corruption">Corrupção</Termo> ou do <Termo en="The Crimson">Carmim</Termo>, e alguns pelo subterrâneo. Cada um quebrado espalha um minério pelo mundo: o primeiro dá Cobalto ou Paládio, o segundo Mithril ou Oricalco, o terceiro Adamantina ou Titânio.
                       </p>
                       <p>Bater num altar com um martelo fraco tira metade da sua vida. Só o Pwnhammer (80% de força de martelo) ou melhor quebra.</p>
                     </>
@@ -181,7 +181,7 @@ export function hardmode(): Guide {
             />
             <Text>
               <p>
-                A <Name en="Mythril Anvil">Bigorna de Mithril</Name> sai de 10 barras de Mithril, e a <Name en="Orichalcum Anvil">Bigorna de Oricalco</Name> de 12 de Oricalco. Muita coisa do hardmode é feita nela, as asas inclusive. A Adamantina e o Titânio só viram barra numa forja nova: a <Name en="Adamantite Forge">Forja de Adamantina</Name> (ou a de Titânio), feita com a <Name en="Hellforge">Forja do Inferno</Name> e 30 do minério.
+                A <Name en="Mythril Anvil">Bigorna de Mithril</Name> sai de 10 barras de Mithril, e a <Name en="Orichalcum Anvil">Bigorna de Oricalco</Name> de 12 de Oricalco. Muita coisa do <Termo en="Hardmode">hardmode</Termo> é feita nela, as asas inclusive. A Adamantina e o Titânio só viram barra numa forja nova: a <Name en="Adamantite Forge">Forja de Adamantina</Name> (ou a de Titânio), feita com a <Name en="Hellforge">Forja do Inferno</Name> e 30 do minério.
               </p>
               <p>
                 Cada altar quebrado também solta uma ou duas <Name en="Wraith">Assombrações</Name>, a qualquer hora do dia. Atravessam bloco e são quase invisíveis no escuro, só os olhos vermelhos aparecem. Quebrar vários seguidos junta um bando delas: limpa antes do próximo.
@@ -315,7 +315,7 @@ export function hardmode(): Guide {
                 O Sagrado parece um conto de fadas, com <Name en="Unicorn">Unicórnios</Name> e <Name en="Pixie">Pixies</Name>, e é o contrário: os inimigos são rápidos e resistentes. No subterrâneo do mal ficam os <Name en="Clinger">Prendedores</Name> (Corrupção) e os <Name en="Ichor Sticker">Cuspidores de Ichor</Name> (Carmim). Baú solto à vista pode ser um <Name en="Mimic">Mímico</Name>: atira de longe, porque ele não atravessa bloco e paga bem.
               </p>
               <p>
-                Dois lugares ficam calmos por um tempo: o Submundo só ganha inimigos novos depois do primeiro chefe mecânico, e a Masmorra só depois da Plantera. A wiki manda procurar o Feiticeiro por lá, justamente por isso.
+                Dois lugares ficam calmos por um tempo: o <Termo en="The Underworld">Submundo</Termo> só ganha inimigos novos depois do primeiro chefe mecânico, e a Masmorra só depois da Plantera. A wiki manda procurar o Feiticeiro por lá, justamente por isso.
               </p>
             </Text>
           </div>

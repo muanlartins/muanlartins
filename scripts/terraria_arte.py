@@ -14,7 +14,7 @@ What it reads, all from the installed game (never written to):
   UI/Bestiary/NPCs/NPC_<id>), converted to PNG by scripts/terraria_xnb.mjs (xnb.js, installed outside the repository:
   `npm install --prefix ~/.local/share/muanlartins/terraria-extract xnb@1.3.0-a`).
 
-The names are every `en="…"` (a Name) and `en: "…"` (a stage summary) of components/site/terraria/guia/*.tsx and every `en:`/`art:` of content/terraria.ts,
+The names are every `en="…"` (a Name or a Termo), every name the glossary's cards show (content/terraria-glossario.json) and `en: "…"` (a stage summary) of components/site/terraria/guia/*.tsx and every `en:`/`art:` of content/terraria.ts,
 found in the game's text as a boss's map head first (HEADS), then an item, an NPC, a buff (ALIASES for the guide's names that aren't one, like an
 armour set). A boss's inline icon is its map head (HEADS). What it writes:
   public/terraria/icones/<kind>-<id>.png   the icon, an NPC's first frame, cut to what's drawn
@@ -199,6 +199,12 @@ def names() -> list[str]:
         # A Name's `en="…"`, and a stage summary's `en: "…"`.
         found.update(re.findall(r'\ben(?:=|: )"([^"]+)"', f.read_text()))
     found.update(re.findall(r'\b(?:en|art): "([^"]+)"', (ROOT / "content/terraria.ts").read_text()))
+    # The glossary's cards (scripts/terraria_glossario.py): an ingredient, a station, who drops or sells it; a group
+    # ("Any Iron Bar", "A|B") by its first member.
+    glossary = ROOT / "content/terraria-glossario.json"
+    if glossary.exists():
+        for name in json.loads(glossary.read_text())["nomes"]:
+            found.add(name.removeprefix("Any "))
     return sorted(found)
 
 
@@ -224,7 +230,8 @@ def main():
         if npc in HEADS:
             return ("head", HEADS[npc])
         for kind in ("item", "npc", "buff"):
-            if target in by_english[kind]:
+            # A variant of a creature (a slime of another colour) has a negative id and no picture of its own.
+            if target in by_english[kind] and ids[kind][by_english[kind][target]] >= 0:
                 return (kind, by_english[kind][target])
         return None
 

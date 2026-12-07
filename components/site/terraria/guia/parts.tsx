@@ -1,5 +1,8 @@
 import type { ReactNode } from "react"
 import { BossSprite, Icon, iconOf } from "@/components/site/terraria/arte"
+import { TermoHover } from "@/components/site/terraria/termo"
+import { terrariaPath } from "@/lib/terraria"
+import { GLOSSARIO, termoDe, termoId } from "@/lib/terraria-glossario"
 import { cn } from "@/lib/utils"
 
 /** The guide's pieces, on top of the reference pages' (components/site/lore) and the docs' callout. */
@@ -55,25 +58,43 @@ export function Boss({ name, en, rows, className }: { name: string; en: string; 
   )
 }
 
+/** A glossary term's link and card around what names it, when the glossary has it. */
+export function Hover({ en, children, className }: { en: string; children: ReactNode; className?: string }) {
+  if (!termoDe(en)) return <span className={className}>{children}</span>
+  return (
+    <TermoHover en={en} href={`${terrariaPath(GLOSSARIO)}#${termoId(en)}`} base={terrariaPath()} className={className}>
+      {children}
+    </TermoHover>
+  )
+}
+
 /**
  * An item, NPC or place named in the game's Portuguese, with its icon from the game before it (when the game has one)
  * and the English the wiki uses after it, quieter. The line it's on opens up to hold the icon (`terraria-icone`,
- * app/globals.css).
+ * app/globals.css). Resting on it opens its card, a click its glossary entry (components/site/terraria/termo.tsx).
  */
 export function Name({ children, en }: { children: ReactNode; en: string }) {
   return (
     <>
-      <span className="font-medium">
+      <Hover en={en} className="font-medium">
         {iconOf(en) && (
           <span className="terraria-icone mr-1.5">
             <Icon en={en} />
           </span>
         )}
         {children}
-      </span>{" "}
+      </Hover>{" "}
       <span lang="en" className="text-muted">
         ({en})
       </span>
     </>
   )
+}
+
+/**
+ * An idea or a place the text names in its own words (a "altar do mal do mundo", the "hardmode"): no icon and no
+ * English, only the card, at its first mention on a page.
+ */
+export function Termo({ children, en }: { children: ReactNode; en: string }) {
+  return <Hover en={en}>{children}</Hover>
 }

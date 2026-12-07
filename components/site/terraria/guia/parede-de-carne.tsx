@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The trail's fifth stage (content/terraria.ts, "parede-de-carne"): hellstone and the molten gear, the hellevator and
@@ -140,13 +140,13 @@ export function paredeDeCarne(): Guide {
                   children: (
                     <>
                       <p>
-                        O Submundo começa a uns 1.500 blocos de profundidade num mundo grande, 1.000 num médio e 650 num pequeno. Vale cavar um poço reto da superfície até ele, que o pessoal chama de hellevator. Ele serve de caminho rápido agora e, no hardmode, de vitrine pros minérios novos.
+                        O <Termo en="The Underworld">Submundo</Termo> começa a uns 1.500 blocos de profundidade num mundo grande, 1.000 num médio e 650 num pequeno. Vale cavar um poço reto da superfície até ele, que o pessoal chama de hellevator. Ele serve de caminho rápido agora e, no hardmode, de vitrine pros minérios novos.
                       </p>
                       <p>
                         Longe da Selva: lá embaixo dela pode ter o templo, que não quebra tão cedo. Explosivo e <Name en="Mining Potion">Poção de Mineração</Name> aceleram muito. Com 3 blocos de largura, o poço ainda segura o avanço do mal e do Sagrado mais tarde.
                       </p>
                       <p>
-                        Pra não morrer na queda: uma poça de água logo acima do Submundo (lá dentro ela evapora), uma linha de <Name en="Rope">Corda</Name>, a <Name en="Lucky Horseshoe">Ferradura da Sorte</Name>, a <Name en="Featherfall Potion">Poção das Penas</Name>, um gancho ou a Nuvem na Garrafa na hora certa. A <Name en="Ram Rune">Runa do Carneiro</Name> do Calabouço também anula a queda.
+                        Pra não morrer na queda: uma poça de água logo acima do Submundo (lá dentro ela evapora), uma linha de <Name en="Rope">Corda</Name>, a <Name en="Lucky Horseshoe">Ferradura da Sorte</Name>, a <Name en="Featherfall Potion">Poção das Penas</Name>, um gancho ou a Nuvem na Garrafa na hora certa. A <Name en="Ram Rune">Runa do Carneiro</Name> do <Termo en="The Dungeon">Calabouço</Termo> também anula a queda.
                       </p>
                     </>
                   ),

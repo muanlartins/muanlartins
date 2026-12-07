@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The Lunatic Cultist (the trail's "cultista" stage), from the official wiki (terraria.wiki.gg, which documents 1.4.5
@@ -101,7 +101,7 @@ export function cultista(): Guide {
                   title: "Prepara tudo antes de encostar neles",
                   children: (
                     <p>
-                      A morte do Cultista começa os eventos lunares na hora, e não tem como cancelar: eles só acabam com as quatro colunas destruídas. Arena, poções e um jeito rápido de atravessar o mapa ficam prontos antes, não depois.
+                      A morte do Cultista começa os eventos lunares na hora, e não tem como cancelar: eles só acabam com as quatro <Termo en="Celestial Pillars">colunas</Termo> destruídas. Arena, poções e um jeito rápido de atravessar o mapa ficam prontos antes, não depois.
                     </p>
                   ),
                 },

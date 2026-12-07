@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The mechanical bosses (the trail's "mecanicos" stage), from the official wiki (terraria.wiki.gg, which documents
@@ -93,7 +93,7 @@ export function mecanicos(): Guide {
                   title: "Faz os três itens que chamam",
                   children: (
                     <p>
-                      Na Bigorna de Mithril ou de Oricalco. Cada um leva 5 barras de Ferro ou de Chumbo, almas e um pedaço do chefe antigo. Eles também caem de qualquer inimigo do hardmode, bem raro (1 em 2.500), enquanto o chefe deles não morreu.
+                      Na Bigorna de Mithril ou de Oricalco. Cada um leva 5 barras de Ferro ou de Chumbo, almas e um pedaço do chefe antigo. Eles também caem de qualquer inimigo do <Termo en="Hardmode">hardmode</Termo>, bem raro (1 em 2.500), enquanto o chefe deles não morreu.
                     </p>
                   ),
                 },
@@ -117,7 +117,7 @@ export function mecanicos(): Guide {
             />
             <Callout title="Eles podem vir sem você chamar">
               <p>
-                Com pelo menos um altar quebrado, cada anoitecer tem 10% de chance de trazer um chefe mecânico que ainda não morreu no mundo. O chat avisa às 19h30, e ele chega às 20h51 se alguém do servidor estiver na superfície ou no Espaço. Quem não estiver pronto: todo mundo no subterrâneo às 20h51 e ele não vem.
+                Com pelo menos um <Termo en="Demon Altar">altar</Termo> quebrado, cada anoitecer tem 10% de chance de trazer um chefe mecânico que ainda não morreu no mundo. O chat avisa às 19h30, e ele chega às 20h51 se alguém do servidor estiver na superfície ou no Espaço. Quem não estiver pronto: todo mundo no subterrâneo às 20h51 e ele não vem.
               </p>
             </Callout>
           </div>
@@ -278,7 +278,7 @@ export function mecanicos(): Guide {
               <Clip scene="destruidor-luta">Na arena de sempre, com o Arco Tempestuoso de Dédalo: as flechas caem do céu em cima do corpo comprido.</Clip>
               <Text>
                 <p>
-                  A versão mecânica do Devorador de Mundos, mas não se divide: o corpo todo divide a mesma vida, e dá pra chamar ele em mundo de Carmim também. Ele te segue de qualquer distância, pula do chão pra te atropelar, tenta te cercar com o corpo e dispara lasers de cada segmento. Ao apanhar, cada segmento tem 4% de chance de soltar uma <Name en="Probe">Sonda</Name>, que voa atirando laser e continua viva mesmo depois que ele morre.
+                  A versão mecânica do Devorador de Mundos, mas não se divide: o corpo todo divide a mesma vida, e dá pra chamar ele em mundo de <Termo en="The Crimson">Carmim</Termo> também. Ele te segue de qualquer distância, pula do chão pra te atropelar, tenta te cercar com o corpo e dispara lasers de cada segmento. Ao apanhar, cada segmento tem 4% de chance de soltar uma <Name en="Probe">Sonda</Name>, que voa atirando laser e continua viva mesmo depois que ele morre.
                 </p>
                 <p>
                   Fuja pra cima, nunca pra baixo: preso embaixo do corpo dele, não sobra espaço pra desviar da cabeça e das Sondas. Arma que atravessa vários inimigos é a melhor, e mirar na cabeça e atirar ao longo do corpo rende muito. Ele é imune a quase todos os efeitos (só os dos chicotes pegam), então frasco não ajuda. Mata as Sondas logo: atrapalham e soltam corações. O minimapa mostra por onde ele vai sair.
@@ -389,7 +389,7 @@ export function mecanicos(): Guide {
                   title: "A Steampunker se muda",
                   children: (
                     <p>
-                      Com uma casa vaga, a <Name en="Steampunker">Steampunker</Name> chega. Ela vende o <Name en="Clentaminator">Limpaminador</Name> (2 platinas), que borrifa soluções a 60 blocos e atravessa parede: a <Name en="Green Solution">Solução Verde</Name> limpa o mal e o Sagrado, a <Name en="Blue Solution">Azul</Name> faz Sagrado, e cada solução custa 15 pratas. Vende também o <Name en="Jetpack">Jetpack</Name> em algumas fases da lua e, depois do Golem, as <Name en="Steampunk Wings">Asas Steampunk</Name>.
+                      Com uma casa vaga, a <Name en="Steampunker">Steampunker</Name> chega. Ela vende o <Name en="Clentaminator">Limpaminador</Name> (2 platinas), que borrifa soluções a 60 blocos e atravessa parede: a <Name en="Green Solution">Solução Verde</Name> limpa o mal e o <Termo en="The Hallow">Sagrado</Termo>, a <Name en="Blue Solution">Azul</Name> faz Sagrado, e cada solução custa 15 pratas. Vende também o <Name en="Jetpack">Jetpack</Name> em algumas fases da lua e, depois do Golem, as <Name en="Steampunk Wings">Asas Steampunk</Name>.
                     </p>
                   ),
                 },
@@ -403,7 +403,7 @@ export function mecanicos(): Guide {
                 },
                 {
                   title: "O Eclipse Solar passa a acontecer",
-                  children: <p>E o Submundo ganha inimigos novos.</p>,
+                  children: <p>E o <Termo en="The Underworld">Submundo</Termo> ganha inimigos novos.</p>,
                 },
                 {
                   title: "A armadura Consagrada fica possível",
@@ -417,7 +417,7 @@ export function mecanicos(): Guide {
             />
             <Text>
               <p>
-                Com os três mortos, o chat avisa que a Selva acordou, e um <Name en="Plantera's Bulb">Bulbo da Plantera</Name> nasce na Selva Subterrânea na hora. 18 Barras Consagradas e uma alma de cada chefe fazem o <Name en="Pickaxe Axe">Machado Picareta</Name>, que minera a Clorofita. O <Name en="Drax">Drax</Name>, a alternativa, também pede as três almas.
+                Com os três mortos, o chat avisa que a Selva acordou, e um <Name en="Plantera's Bulb">Bulbo da Plantera</Name> nasce na <Termo en="Underground Jungle">Selva Subterrânea</Termo> na hora. 18 Barras Consagradas e uma alma de cada chefe fazem o <Name en="Pickaxe Axe">Machado Picareta</Name>, que minera a Clorofita. O <Name en="Drax">Drax</Name>, a alternativa, também pede as três almas.
               </p>
             </Text>
             <Quote original="The jungle grows restless..." by="O chat, com os três chefes mecânicos mortos">

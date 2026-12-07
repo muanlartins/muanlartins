@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The Temple and Golem, from the official wiki (terraria.wiki.gg, English, read 2026-12-06 with its 1.4.5 history
@@ -182,7 +182,7 @@ export function golem(): Guide {
                   ),
                   weapons: (
                     <p>
-                      <Name en="Terra Blade">Lâmina da Terra</Name>, que dá pra usar de longe e é ótima pra quebrar os punhos. <Name en="Scourge of the Corruptor">Tormento do Corruptor</Name> (Baú Corrompido), que se divide em três e persegue. <Name en="Vampire Knives">Facas Vampiro</Name> (Baú de Carmim), que curam. <Name en="Paladin's Hammer">Martelo do Paladino</Name>, que o Paladino do Calabouço solta em 1 de 15.
+                      <Name en="Terra Blade">Lâmina da Terra</Name>, que dá pra usar de longe e é ótima pra quebrar os punhos. <Name en="Scourge of the Corruptor">Tormento do Corruptor</Name> (Baú Corrompido), que se divide em três e persegue. <Name en="Vampire Knives">Facas Vampiro</Name> (Baú de <Termo en="The Crimson">Carmim</Termo>), que curam. <Name en="Paladin's Hammer">Martelo do Paladino</Name>, que o Paladino do Calabouço solta em 1 de 15.
                     </p>
                   ),
                   accessories: (
@@ -421,7 +421,7 @@ export function golem(): Guide {
                     label: "Como invocar",
                     value: (
                       <p>
-                        Pescando no <Name en="Ocean">Oceano</Name> com um <Name en="Truffle Worm">Verme da Trufa</Name> de isca. O verme aparece no bioma de cogumelo brilhante subterrâneo, no hardmode, e foge cavando quando você chega perto: pega rápido com o <Name en="Bug Net">Puçá</Name>.
+                        Pescando no <Name en="Ocean">Oceano</Name> com um <Name en="Truffle Worm">Verme da Trufa</Name> de isca. O verme aparece no bioma de cogumelo brilhante subterrâneo, no <Termo en="Hardmode">hardmode</Termo>, e foge cavando quando você chega perto: pega rápido com o <Name en="Bug Net">Puçá</Name>.
                       </p>
                     ),
                   },
@@ -456,7 +456,7 @@ export function golem(): Guide {
                     label: "Como invocar",
                     value: (
                       <p>
-                        Matando um <Name en="Prismatic Lacewing">Crisopídeo Prismático</Name>, a borboleta que aparece no Sagrado da superfície entre 19h30 e 0h, depois da Plantera. Pega com o Puçá e solta no Sagrado quando estiver pronto: fora dele ela some quase na hora.
+                        Matando um <Name en="Prismatic Lacewing">Crisopídeo Prismático</Name>, a borboleta que aparece no <Termo en="The Hallow">Sagrado</Termo> da superfície entre 19h30 e 0h, depois da Plantera. Pega com o Puçá e solta no Sagrado quando estiver pronto: fora dele ela some quase na hora.
                       </p>
                     ),
                   },

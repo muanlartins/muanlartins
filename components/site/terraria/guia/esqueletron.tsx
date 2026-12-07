@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The trail's fourth stage (content/terraria.ts, "esqueletron"): the Old Man at the Dungeon's door, Skeletron, the
@@ -135,7 +135,7 @@ export function esqueletron(): Guide {
                   children: (
                     <>
                       <p>
-                        Cada mundo tem um <Name en="Dungeon">Calabouço</Name>, numa das duas pontas do mapa: sempre do lado oposto ao da <Name en="Jungle">Selva</Name> e do mesmo lado da <Name en="Snow biome">Neve</Name>. A entrada é um castelo na superfície, e lá dentro ele desce quase até o Submundo.
+                        Cada mundo tem um <Name en="Dungeon">Calabouço</Name>, numa das duas pontas do mapa: sempre do lado oposto ao da <Name en="Jungle">Selva</Name> e do mesmo lado da <Name en="Snow biome">Neve</Name>. A entrada é um castelo na superfície, e lá dentro ele desce quase até o <Termo en="The Underworld">Submundo</Termo>.
                       </p>
                       <p>
                         Depois do Olho de Cthulhu e do chefe do mal do mundo, o <Name en="Guide">Guia</Name> passa a dar a dica: “Há um velho calabouço não muito longe daqui. Não seria má ideia dar uma olhada nele agora.”
@@ -227,7 +227,7 @@ export function esqueletron(): Guide {
                   title: "400 de vida",
                   children: (
                     <p>
-                      Com o Esqueletron morto e menos de 400 de vida, o Guia insiste: “Você precisa tentar maximizar sua vida disponível. Tente juntar vinte corações.” São os 15 cristais. Mais vida só no hardmode.
+                      Com o Esqueletron morto e menos de 400 de vida, o Guia insiste: “Você precisa tentar maximizar sua vida disponível. Tente juntar vinte corações.” São os 15 cristais. Mais vida só no <Termo en="Hardmode">hardmode</Termo>.
                     </p>
                   ),
                 },
@@ -337,7 +337,7 @@ export function esqueletron(): Guide {
                 weapons: (
                   <>
                     <p>
-                      Lacaios: o <Name en="Imp Staff">Cajado do Demônio</Name> (17 barras de Pedra Infernal), o <Name en="Vampire Frog Staff">Cajado do Sapo Vampiro</Name> da Lua de Sangue, o <Name en="Hornet Staff">Cajado da Vespa</Name> (14 de Cera de Abelhas) e o Cajado de Flinx. A sentinela mais forte é o <Name en="Houndius Shootius">Dispparus Perseguiddorus</Name> do Cervoclope.
+                      Lacaios: o <Name en="Imp Staff">Cajado do Demônio</Name> (17 barras de Pedra Infernal), o <Name en="Vampire Frog Staff">Cajado do Sapo Vampiro</Name> da <Termo en="Blood Moon">Lua de Sangue</Termo>, o <Name en="Hornet Staff">Cajado da Vespa</Name> (14 de Cera de Abelhas) e o Cajado de Flinx. A sentinela mais forte é o <Name en="Houndius Shootius">Dispparus Perseguiddorus</Name> do Cervoclope.
                     </p>
                     <p>
                       Chicotes: o <Name en="Snapthorn">Chicotespinho</Name> no geral, ou o <Name en="Starcrash">Starcrash</Name> (novo na 1.4.5) com lacaio de dano alto, como o demônio. Depois do Calabouço, o <Name en="Spinal Tap">Punção Lombar</Name> sai na bancada com 90 ossos e 55 teias.
@@ -590,7 +590,7 @@ export function esqueletron(): Guide {
                     label: "Como invocar",
                     value: (
                       <>
-                        A <Name en="Deer Thing">Coisa do Cervo</Name>, na Neve ou no gelo, a qualquer hora: 3 <Name en="Flinx Fur">Peles de Flinx</Name>, 5 de <Name en="Demonite Ore">Minério de Demonita</Name> (ou de carminita) e 1 <Name en="Lens">Lente</Name>, num altar do mal do mundo. Desde a 1.4.5 ela também sai de 1 em 5 <Name en="Frozen Chest">Baús Congelados</Name> das cavernas de gelo.
+                        A <Name en="Deer Thing">Coisa do Cervo</Name>, na Neve ou no gelo, a qualquer hora: 3 <Name en="Flinx Fur">Peles de Flinx</Name>, 5 de <Name en="Demonite Ore">Minério de Demonita</Name> (ou de carminita) e 1 <Name en="Lens">Lente</Name>, num <Termo en="Demon Altar">altar do mal do mundo</Termo>. Desde a 1.4.5 ela também sai de 1 em 5 <Name en="Frozen Chest">Baús Congelados</Name> das cavernas de gelo.
                       </>
                     ),
                   },
