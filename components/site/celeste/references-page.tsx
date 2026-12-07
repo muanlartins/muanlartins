@@ -16,7 +16,7 @@ export const REFERENCES_INTRO = {
 const T = {
   how: "Como a gente montou",
   built: "O que a gente consultou",
-  open: (n: number) => `Mostrar as ${n} fontes (tem spoiler)`,
+  open: (n: number) => `Mostrar as ${n} fontes`,
   read: { full: "Lido inteiro", part: "Lido em parte", index: "Só os capítulos do vídeo" },
   study: "O que separei pra estudar",
   unseen: "O que ficou de fora",

@@ -169,7 +169,7 @@ export const UPCOMING: Upcoming[] = [
     status: "proximo",
     tag: "live",
     title: "A lore de Celeste nas lives",
-    text: "A história por trás de cada capítulo e pautas pra conversar, sem spoiler.",
+    text: "A história por trás de cada capítulo e pautas pra conversar.",
     credits: [{ by: "leila_m_30" }],
   },
   {
@@ -179,10 +179,37 @@ export const UPCOMING: Upcoming[] = [
     title: "Vídeos da trajetória com Celeste",
     text: "Depois da platina, os vídeos preparados com toda a gameplay das lives.",
   },
+  {
+    id: "terraria-servidor",
+    status: "proximo",
+    tag: "live",
+    title: "Servidor de Terraria da torcida",
+    text: "A run jogada junto com a torcida, num servidor com regras pra ninguém estragar o mundo nem pular etapa.",
+  },
+  {
+    id: "terraria-filtro",
+    status: "proximo",
+    tag: "live",
+    title: "Filtro de Terraria",
+    text: "Eu no visual do Terraria na câmera, como nos filtros do Celeste.",
+  },
 ]
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "terraria-trilha",
+    date: "2026-12-07",
+    tag: "site",
+    title: "Minha trajetória com Terraria",
+    text: "Do primeiro dia ao Senhor da Lua, com um guia aberto pra cada etapa, as lutas filmadas no jogo e um card em cada nome.",
+    href: "/conteudo/diversos/terraria",
+    media: [
+      media("terraria-trilha", "A trilha do Terraria: o próximo passo e o mapa do mundo com as doze etapas"),
+      media("terraria-card", "O card do altar do mal do mundo na página do Esqueletron: o que é, onde aparece na trilha e o link da wiki"),
+      media("terraria-senhor-da-lua", "O Senhor da Lua filmado no jogo, na página da última etapa", { video: true }),
+    ],
+  },
   {
     id: "chute-forte",
     date: "2026-12-04",
