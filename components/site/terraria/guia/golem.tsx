@@ -436,6 +436,7 @@ export function golem(): Guide {
                   },
                 ]}
               />
+              <Clip scene="duque-luta">Sobre o oceano, numa plataforma de lado a lado com as pontas fechadas: as investidas, os tubarões e as bolhas. A câmera segue a luta.</Clip>
               <Text>
                 <p>
                   Ele investe em você cinco vezes, atravessando bloco, e depois sopra 21 <Name en="Detonating Bubble">Bolhas Explosivas</Name> (morrem com um golpe) ou solta dois <Name en="Sharknado">Tornados de Tubarões</Name> que disparam <Name en="Sharkron">Tubarões-dragão</Name> em você. Na metade da vida ele escurece, investe três vezes de cada vez e troca o tornado por um Cthulunado bem maior, nascendo embaixo de você. A terceira fase, invisível, é só do Expert: no Clássico não tem.
@@ -471,6 +472,7 @@ export function golem(): Guide {
                   },
                 ]}
               />
+              <Clip scene="imperatriz-luta">No Sagrado, à noite, nas fileiras de plataforma: os ataques de luz dela. A câmera segue a luta.</Clip>
               <Text>
                 <p>
                   Ela é um “bullet hell”: <Name en="Prismatic Bolt">Disparos Prismáticos</Name> que perseguem você (uma curva fechada faz eles errarem), uma investida de lado, a <Name en="Sun Dance">Dança do Sol</Name> girando em volta dela, o <Name en="Everlasting Rainbow">Arco-íris Perene</Name> em espiral e as <Name en="Ethereal Lance">Lanças Etéreas</Name>, avisadas por feixes coloridos e que aparecem perto de você, esteja onde estiver. Na segunda fase a ordem muda e o intervalo entre os ataques encurta.

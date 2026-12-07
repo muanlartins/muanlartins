@@ -463,6 +463,14 @@
     }
    ]
   },
+  "Angler": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "npc",
+   "pt": "Pescador",
+   "texto": "O Pescador, um gênio da pescaria mal-educado, manda outras pessoas encontrarem peixes estranhos e raros. Ele os recompensa com itens aleatórios e gosta de saber sobre qualquer infortúnio."
+  },
   "Angry Bones": {
    "paginas": [
     "esqueletron"
@@ -2096,7 +2104,8 @@
   "Clothier": {
    "paginas": [
     "cultista",
-    "esqueletron"
+    "esqueletron",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Alfaiate",
@@ -2819,7 +2828,8 @@
   },
   "Cyborg": {
    "paginas": [
-    "plantera"
+    "plantera",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Ciborgue",
@@ -3282,6 +3292,14 @@
    "pt": "Chave do Deserto",
    "texto": "Desbloqueia um baú do deserto no calabouço"
   },
+  "Desert Pylon": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "item",
+   "pt": "Pilar do Deserto",
+   "texto": "Teletransporte-se até outro pilar quando 2 habitantes estiverem próximos\nApenas um de cada tipo pode ser posicionado no respectivo bioma"
+  },
   "Desert Tiger Staff": {
    "paginas": [
     "golem",
@@ -3440,6 +3458,7 @@
     "esqueletron",
     "mecanicos",
     "olho-de-cthulhu",
+    "primeiros-dias",
     "senhor-da-lua"
    ],
    "tipo": "npc",
@@ -3517,6 +3536,14 @@
     }
    ],
    "dano": "55 de invocação"
+  },
+  "Dye Trader": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "npc",
+   "pt": "Comerciante de Tinturas",
+   "texto": "Excêntrico e esnobe demais para o seu próprio bem, o Comerciante de Tinturas tem gostos refinados. Ele adora os materiais usados para fazer as tinturas que vende."
   },
   "Dynamite": {
    "paginas": [
@@ -4490,6 +4517,14 @@
    ],
    "defesa": "8"
   },
+  "Forest Pylon": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "item",
+   "pt": "Pilar da Floresta",
+   "texto": "Teletransporte-se até outro pilar quando 2 habitantes estiverem próximos\nApenas um de cada tipo pode ser posicionado no respectivo bioma"
+  },
   "Fossil Helmet": {
    "paginas": [
     "esqueletron"
@@ -4818,7 +4853,8 @@
   },
   "Goblin Tinkerer": {
    "paginas": [
-    "mal-do-mundo"
+    "mal-do-mundo",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Inventor Goblin",
@@ -4991,6 +5027,14 @@
     ]
    ],
    "dano": "90 corpo a corpo"
+  },
+  "Golfer": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "npc",
+   "pt": "Golfista",
+   "texto": "O Golfista é um homem sábio de meia-idade que vende todo o tipo de equipamento de golfe. Ele não erra uma tacada."
   },
   "Grappling Hook": {
    "paginas": [
@@ -5206,7 +5250,8 @@
    "paginas": [
     "esqueletron",
     "o-jogo",
-    "parede-de-carne"
+    "parede-de-carne",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Guia",
@@ -5225,6 +5270,14 @@
      "100%"
     ]
    ]
+  },
+  "Hallow Pylon": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "item",
+   "pt": "Pilar Consagrado",
+   "texto": "Teletransporte-se até outro pilar quando 2 habitantes estiverem próximos\nApenas um de cada tipo pode ser posicionado no respectivo bioma"
   },
   "Hallowed Bar": {
    "paginas": [
@@ -6612,6 +6665,14 @@
    "pt": "Chave da Selva",
    "texto": "Desbloqueia um baú da selva no calabouço"
   },
+  "Jungle Pylon": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "item",
+   "pt": "Pilar da Selva",
+   "texto": "Teletransporte-se até outro pilar quando 2 habitantes estiverem próximos\nApenas um de cada tipo pode ser posicionado no respectivo bioma"
+  },
   "Jungle Temple": {
    "paginas": [
     "golem",
@@ -7834,7 +7895,8 @@
    "paginas": [
     "cultista",
     "esqueletron",
-    "mal-do-mundo"
+    "mal-do-mundo",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Mecânica",
@@ -8529,6 +8591,14 @@
    "baus": true,
    "dano": "24 corpo a corpo"
   },
+  "Mushroom Pylon": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "item",
+   "pt": "Pilar do Cogumelo",
+   "texto": "Teletransporte-se até outro pilar quando 2 habitantes estiverem próximos\nApenas um de cada tipo pode ser posicionado no respectivo bioma"
+  },
   "Mushroom Spear": {
    "paginas": [
     "mecanicos"
@@ -9208,6 +9278,14 @@
    "pt": "Oceano",
    "texto": "Um oceano sem fim que se espalha até o horizonte aguarda na borda do mundo. Ele está repleto de criaturas famintas que habitam as profundezas."
   },
+  "Ocean Pylon": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "item",
+   "pt": "Pilar do Oceano",
+   "texto": "Teletransporte-se até outro pilar quando 2 habitantes estiverem próximos\nApenas um de cada tipo pode ser posicionado no respectivo bioma"
+  },
   "Old Man": {
    "paginas": [
     "cultista",
@@ -9311,6 +9389,14 @@
    ],
    "tipo": "item",
    "pt": "Coruja"
+  },
+  "Painter": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "npc",
+   "pt": "Pintor",
+   "texto": "O Pintor conversa sobre todos os tons que podem ser usados para pintar uma parede. E ele vende um punhado deles!"
   },
   "Paladin": {
    "paginas": [
@@ -9439,7 +9525,8 @@
   "Party Girl": {
    "paginas": [
     "golem",
-    "o-jogo"
+    "o-jogo",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Garota da Festa",
@@ -9645,6 +9732,14 @@
    "baus": true,
    "dano": "40 à distância"
   },
+  "Pirate": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "npc",
+   "pt": "Pirata",
+   "texto": "Ei, marujo! O único Capitão Pirata bonzinho é... aquele que vende canhões e armas que podem derrotar qualquer Capitão Pirata concorrente!"
+  },
   "Pixie": {
    "paginas": [
     "hardmode"
@@ -9820,6 +9915,7 @@
   "Princess": {
    "paginas": [
     "plantera",
+    "primeiros-dias",
     "senhor-da-lua"
    ],
    "tipo": "npc",
@@ -11528,6 +11624,14 @@
     }
    ]
   },
+  "Snow Pylon": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "item",
+   "pt": "Pilar da Neve",
+   "texto": "Teletransporte-se até outro pilar quando 2 habitantes estiverem próximos\nApenas um de cada tipo pode ser posicionado no respectivo bioma"
+  },
   "Snow biome": {
    "paginas": [
     "esqueletron"
@@ -12581,6 +12685,7 @@
   "Steampunker": {
    "paginas": [
     "mecanicos",
+    "primeiros-dias",
     "senhor-da-lua"
    ],
    "tipo": "npc",
@@ -12630,6 +12735,14 @@
    "tipo": "npc",
    "pt": "Mergulhador da Tempestade",
    "texto": "Estes soldados alienígenas carregam um arsenal versátil de fuzis celestiais e acessórios cósmicos que lhes permitem desafiar a gravidade."
+  },
+  "Stylist": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "npc",
+   "pt": "Cabeleireira",
+   "texto": "A Cabeleireira adora moda, fofocas e cabeleiras. Além de fazer transformações milagrosas, ela também vende alguns produtos para cuidar do cabelo."
   },
   "Stynger": {
    "paginas": [
@@ -12949,11 +13062,20 @@
   },
   "Tavernkeep": {
    "paginas": [
-    "mal-do-mundo"
+    "mal-do-mundo",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Taberneiro",
    "texto": "O Taberneiro já foi responsável por um bar em outro universo. Ele está aqui para ajudar a impedir que o Exército do Ancião conquiste este mundo."
+  },
+  "Tax Collector": {
+   "paginas": [
+    "primeiros-dias"
+   ],
+   "tipo": "npc",
+   "pt": "Cobrador de Impostos",
+   "texto": "Este Cobrador de Impostos mal-humorado passou literalmente pelo inferno. Ganancioso até demais, a única preocupação dele é o dinheiro."
   },
   "Teleportation Pylon": {
    "paginas": [
@@ -13674,7 +13796,8 @@
   },
   "Truffle": {
    "paginas": [
-    "plantera"
+    "plantera",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Trufa",
@@ -14533,7 +14656,8 @@
    "paginas": [
     "esqueletron",
     "golem",
-    "plantera"
+    "plantera",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Médico Bruxo",
@@ -14541,7 +14665,8 @@
   },
   "Wizard": {
    "paginas": [
-    "hardmode"
+    "hardmode",
+    "primeiros-dias"
    ],
    "tipo": "npc",
    "pt": "Feiticeiro",
@@ -15143,7 +15268,6 @@
   "Pearlwood Crate": "Caixote de Madeira Pérola",
   "Philosopher's Stone": "Pedra Filosofal",
   "Pinky": "Rosado",
-  "Pirate": "Pirata",
   "Pixie Dust": "Pó de Pixie",
   "Placed Bottle": "Garrafa no chão",
   "Platinum Bar": "Barra de Platina",

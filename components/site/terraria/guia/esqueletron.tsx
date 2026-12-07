@@ -541,6 +541,7 @@ export function esqueletron(): Guide {
                   },
                 ]}
               />
+              <Clip scene="abelha-luta">Numa colmeia larga, com o mel no fundo e duas fileiras de plataforma: as investidas de lado a lado e a parada pra soltar abelhas, contra o <Name en="Minishark">Mini-tubarão</Name>.</Clip>
               <Steps
                 items={[
                   {
@@ -612,6 +613,7 @@ export function esqueletron(): Guide {
                   },
                 ]}
               />
+              <Clip scene="cervoclope-luta">Na Neve da superfície, perto dele e nunca por cima: as ondas de Espetos de Gelo pelo chão.</Clip>
               <Steps
                 items={[
                   {

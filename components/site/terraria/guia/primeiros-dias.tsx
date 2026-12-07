@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Name, Photo, Quote, Steps, Termo, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Photo, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The first stage of the trail (content/terraria.ts, "primeiros-dias"): from the first day to 200 life, with the
@@ -37,6 +37,8 @@ const S = {
   crown: wiki("Slime_Crown", "Slime Crown"),
   multiplayer: wiki("Multiplayer"),
   patch: wiki("1.4.5"),
+  happiness: wiki("Guide:NPC_Happiness", "Guide:NPC Happiness"),
+  pylons: wiki("Pylons"),
   names: { label: "Texto do jogo em português (Module:GameText/db-pt.json)", href: `${WIKI}Module:GameText/db-pt.json` },
 } satisfies Record<string, Source>
 
@@ -238,6 +240,41 @@ export function primeirosDias(): Guide {
         ),
       },
       {
+        id: "bairros",
+        title: "Quem mora onde",
+        description: "Cada morador gosta de um bioma e de alguns vizinhos, e feliz cobra menos. Estes são os grupos que a wiki sugere pra quando todos já chegaram, depois da Plantera: cada um no seu bioma, nos móveis de lá, com o pilar de lá.",
+        body: (
+          <div className="max-w-[52rem] space-y-8">
+            <Text>
+              <p>
+                Desde a 1.4.5, quem vende coisas vende o Pilar de Teleporte do bioma onde você está, sem precisar estar feliz: basta outro morador por perto, fora da Corrupção e do Carmim. E o pilar só leva e traz com dois moradores com casa perto dele. Faltam dois grupos nas fotos, os de baixo da terra: <Termo en="Tavernkeep">Taberneiro</Termo> e <Termo en="Demolitionist">Especialista em Demolição</Termo> no Subterrâneo Consagrado, <Termo en="Goblin Tinkerer">Inventor Goblin</Termo>, <Termo en="Mechanic">Mecânica</Termo> e <Termo en="Princess">Princesa</Termo> na Neve Subterrânea.
+              </p>
+            </Text>
+            <Photo scene="bairro-floresta" credit={false}>
+              <strong className="font-medium">Floresta.</strong> <Termo en="Zoologist">Zoóloga</Termo>, <Termo en="Golfer">Golfista</Termo> e <Termo en="Merchant">Comerciante</Termo>, em madeira, com o <Name en="Forest Pylon">Pilar da Floresta</Name>.
+            </Photo>
+            <Photo scene="bairro-selva" credit={false}>
+              <strong className="font-medium">Selva.</strong> <Termo en="Dryad">Dríade</Termo>, <Termo en="Painter">Pintor</Termo> e <Termo en="Witch Doctor">Médico Bruxo</Termo>, em mogno, com o <Name en="Jungle Pylon">Pilar da Selva</Name>.
+            </Photo>
+            <Photo scene="bairro-oceano" credit={false}>
+              <strong className="font-medium">Oceano.</strong> <Termo en="Stylist">Cabeleireira</Termo>, <Termo en="Angler">Pescador</Termo> e <Termo en="Pirate">Pirata</Termo>, em madeira de palmeira, com o <Name en="Ocean Pylon">Pilar do Oceano</Name>.
+            </Photo>
+            <Photo scene="bairro-deserto" credit={false}>
+              <strong className="font-medium">Deserto.</strong> <Termo en="Nurse">Enfermeira</Termo>, <Termo en="Dye Trader">Comerciante de Tinturas</Termo> e <Termo en="Arms Dealer">Comerciante de Armas</Termo>, em arenito, com o <Name en="Desert Pylon">Pilar do Deserto</Name>.
+            </Photo>
+            <Photo scene="bairro-neve" credit={false}>
+              <strong className="font-medium">Neve.</strong> <Termo en="Tax Collector">Cobrador de Impostos</Termo>, <Termo en="Steampunker">Steampunker</Termo> e <Termo en="Cyborg">Ciborgue</Termo>, em madeira boreal, com o <Name en="Snow Pylon">Pilar da Neve</Name>.
+            </Photo>
+            <Photo scene="bairro-sagrado" credit={false}>
+              <strong className="font-medium">Sagrado.</strong> <Termo en="Party Girl">Garota da Festa</Termo> e <Termo en="Wizard">Feiticeiro</Termo>, em madeira pérola, com o <Name en="Hallow Pylon">Pilar Consagrado</Name>.
+            </Photo>
+            <Photo scene="bairro-cogumelo" credit={false}>
+              <strong className="font-medium">Cogumelo.</strong> <Termo en="Guide">Guia</Termo>, <Termo en="Clothier">Alfaiate</Termo> e <Termo en="Truffle">Trufa</Termo>, em cogumelo, com o <Name en="Mushroom Pylon">Pilar do Cogumelo</Name>.
+            </Photo>
+          </div>
+        ),
+      },
+      {
         id: "equipamento",
         title: "Equipamento por classe",
         description: "No começo, qualquer arma serve. O que segue é o melhor que dá pra juntar antes do primeiro chefe.",
@@ -369,6 +406,7 @@ export function primeirosDias(): Guide {
                 },
               ]}
             />
+            <Clip scene="geleia-rei-luta">Duas fileiras de plataforma sobre a grama, com tochas: ela pula embaixo e o <Name en="Gold Bow">Arco de Ouro</Name> atira de cima.</Clip>
             <Steps
               items={[
                 {
@@ -472,6 +510,8 @@ export function primeirosDias(): Guide {
     ],
     sources: [
       S.progression,
+      S.happiness,
+      S.pylons,
       S.start,
       S.house,
       S.furnace,

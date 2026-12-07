@@ -165,6 +165,11 @@
    "w": 24,
    "h": 26
   },
+  "Angler": {
+   "src": "/terraria/icones/npc-369.png",
+   "w": 15,
+   "h": 22
+  },
   "Angry Bones": {
    "src": "/terraria/icones/npc-31.png",
    "w": 15,
@@ -1225,6 +1230,11 @@
    "w": 20,
    "h": 32
   },
+  "Desert Pylon": {
+   "src": "/terraria/icones/item-4919.png",
+   "w": 14,
+   "h": 22
+  },
   "Desert Spirit Lamp": {
    "src": "/terraria/icones/item-3795.png",
    "w": 32,
@@ -1334,6 +1344,11 @@
    "src": "/terraria/icones/item-4678.png",
    "w": 36,
    "h": 36
+  },
+  "Dye Trader": {
+   "src": "/terraria/icones/npc-207.png",
+   "w": 18,
+   "h": 24
   },
   "Dynamite": {
    "src": "/terraria/icones/item-167.png",
@@ -1635,6 +1650,11 @@
    "w": 22,
    "h": 18
   },
+  "Forest Pylon": {
+   "src": "/terraria/icones/item-4876.png",
+   "w": 15,
+   "h": 21
+  },
   "Fossil Helmet": {
    "src": "/terraria/icones/item-3374.png",
    "w": 26,
@@ -1865,6 +1885,11 @@
    "w": 30,
    "h": 20
   },
+  "Golfer": {
+   "src": "/terraria/icones/npc-589.png",
+   "w": 30,
+   "h": 22
+  },
   "Grappling Hook": {
    "src": "/terraria/icones/item-84.png",
    "w": 24,
@@ -1914,6 +1939,11 @@
    "src": "/terraria/icones/item-267.png",
    "w": 16,
    "h": 28
+  },
+  "Hallow Pylon": {
+   "src": "/terraria/icones/item-4916.png",
+   "w": 14,
+   "h": 21
   },
   "Hallowed Bar": {
    "src": "/terraria/icones/item-1225.png",
@@ -2329,6 +2359,11 @@
    "src": "/terraria/icones/item-1533.png",
    "w": 16,
    "h": 28
+  },
+  "Jungle Pylon": {
+   "src": "/terraria/icones/item-4875.png",
+   "w": 16,
+   "h": 21
   },
   "Jungle Spores": {
    "src": "/terraria/icones/item-331.png",
@@ -2980,6 +3015,11 @@
    "w": 24,
    "h": 14
   },
+  "Mushroom Pylon": {
+   "src": "/terraria/icones/item-4921.png",
+   "w": 16,
+   "h": 21
+  },
   "Mushroom Spear": {
    "src": "/terraria/icones/item-756.png",
    "w": 26,
@@ -3205,6 +3245,11 @@
    "w": 34,
    "h": 34
   },
+  "Ocean Pylon": {
+   "src": "/terraria/icones/item-4918.png",
+   "w": 14,
+   "h": 21
+  },
   "Old Man": {
    "src": "/terraria/icones/npc-37.png",
    "w": 19,
@@ -3244,6 +3289,11 @@
    "src": "/terraria/icones/item-4395.png",
    "w": 26,
    "h": 34
+  },
+  "Painter": {
+   "src": "/terraria/icones/npc-227.png",
+   "w": 21,
+   "h": 23
   },
   "Paladin": {
    "src": "/terraria/icones/npc-290.png",
@@ -4080,6 +4130,11 @@
    "w": 34,
    "h": 34
   },
+  "Snow Pylon": {
+   "src": "/terraria/icones/item-4920.png",
+   "w": 16,
+   "h": 21
+  },
   "Snowman Cannon": {
    "src": "/terraria/icones/item-1946.png",
    "w": 29,
@@ -4415,6 +4470,11 @@
    "w": 18,
    "h": 16
   },
+  "Stylist": {
+   "src": "/terraria/icones/npc-353.png",
+   "w": 18,
+   "h": 27
+  },
   "Stynger": {
    "src": "/terraria/icones/item-1258.png",
    "w": 23,
@@ -4488,6 +4548,11 @@
   "Tavernkeep": {
    "src": "/terraria/icones/npc-550.png",
    "w": 21,
+   "h": 25
+  },
+  "Tax Collector": {
+   "src": "/terraria/icones/npc-441.png",
+   "w": 20,
    "h": 25
   },
   "Teleportation Pylon": {

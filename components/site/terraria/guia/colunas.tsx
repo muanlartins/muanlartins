@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Figures, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The Celestial Pillars and the Lunar Events (the trail's "colunas" stage, "As colunas celestiais"), from the official wiki (terraria.wiki.gg,
@@ -349,6 +349,7 @@ export function colunas(): Guide {
                         </li>
                       </ul>
                       <p>Fica no chão. Uma ponte no céu, ou plataformas, contam como chão pra centopeia. Bala e flecha, o Seleniano rebate; foguete não.</p>
+                      <Clip scene="coluna-sol">Com o escudo de pé, no chão e com foguetes: cada inimigo que morre manda a sua luz pra coluna.</Clip>
                     </>
                   ),
                   source: [COLUNAS, ESTRATEGIA],
@@ -370,6 +371,7 @@ export function colunas(): Guide {
                         </li>
                       </ul>
                       <p>É a única coluna cujos inimigos não atravessam blocos. Se esconder funciona: um túnel de 2 por 4 bem embaixo dela já resolve muita coisa.</p>
+                      <Clip scene="coluna-vortice">O túnel de 2 por 4 bem embaixo dela, com o escudo já derrubado: os inimigos param na borda, e o tiro sobe direto na coluna.</Clip>
                     </>
                   ),
                   source: [COLUNAS, ESTRATEGIA],
@@ -393,6 +395,7 @@ export function colunas(): Guide {
                           <Name en="Predictor">Vidente</Name>: fica de longe e atira cinco tiros juntos. É o único daqui que bloco segura.
                         </li>
                       </ul>
+                      <Clip scene="coluna-nebula">Com o escudo de pé: os inimigos chegam pelos dois lados e pelo alto, e cada um que morre manda a sua luz pra coluna.</Clip>
                     </>
                   ),
                   source: [COLUNAS, ESTRATEGIA],
@@ -422,6 +425,7 @@ export function colunas(): Guide {
                       <p>
                         O laser e os tiros do invasor atravessam parede de um bloco: abrigo aqui tem 2 blocos de espessura. E o truque da wiki pro escudo: leva umas Células pra longe, mata, espera as pequenas crescerem e mata de novo. Cada uma conta.
                       </p>
+                      <Clip scene="coluna-po">Com o escudo de pé: as Células de Estrelas se dividindo, e os outros chegando pelo chão e pelo alto.</Clip>
                     </>
                   ),
                   source: [COLUNAS, ESTRATEGIA],

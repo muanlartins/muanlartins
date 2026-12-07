@@ -39,6 +39,11 @@ public abstract class Cena
 	{
 	}
 
+	/// <summary>What the scene made that the cleanup between scenes keeps (residents): gone when it ends.</summary>
+	public virtual void Desmontar()
+	{
+	}
+
 	private int sentido = 1, parado;
 
 	/// <summary>Runs from side to side between two x (world pixels), turning where it gets stuck.</summary>
@@ -145,6 +150,22 @@ public abstract class Cena
 		Main.mouseY = (int)(mundo.Y - Main.screenPosition.Y);
 	}
 
+	/// <summary>
+	/// A 1280×720 camera that follows the fight: between the character and the boss, easing there, never losing the
+	/// character (a boss that dashes far goes out of the frame for a moment rather than the camera jumping after it).
+	/// </summary>
+	protected void Seguir(Player p, NPC alvo, float acima = 0)
+	{
+		var alvoPos = p.Center - new Vector2(0, acima);
+		if (alvo != null)
+			alvoPos = (p.Center + alvo.Center) / 2 - new Vector2(0, acima);
+		var limite = new Vector2(640 - 120, 360 - 90);
+		alvoPos = Vector2.Clamp(alvoPos, p.Center - limite, p.Center + limite);
+		var centro = Camera is Vector2 atual ? Vector2.Lerp(atual, alvoPos, 0.08f) : alvoPos;
+		Camera = centro;
+		Recorte = new Rectangle((int)centro.X - 640, (int)centro.Y - 360, 1280, 720);
+	}
+
 	protected static NPC Achar(int tipo)
 	{
 		foreach (var npc in Main.npc)
@@ -180,6 +201,17 @@ public static class Cenas
 		"golem-sala" => new GolemCena(false),
 		"golem-luta" => new GolemCena(true),
 		"lua-luta" => new LuaLuta(),
+		"geleia-rei-luta" => new GeleiaReiLuta(),
+		"abelha-luta" => new AbelhaLuta(),
+		"cervoclope-luta" => new CervoclopeLuta(),
+		"geleia-rainha-luta" => new GeleiaRainhaLuta(),
+		"duque-luta" => new DuqueLuta(),
+		"imperatriz-luta" => new ImperatrizLuta(),
+		"coluna-sol" => new ColunaLuta(ColunaLuta.Sol),
+		"coluna-vortice" => new ColunaLuta(ColunaLuta.Vortice),
+		"coluna-nebula" => new ColunaLuta(ColunaLuta.Nebula),
+		"coluna-po" => new ColunaLuta(ColunaLuta.Po),
+		_ when nome.StartsWith("bairro-") && BairroCena.Todos.TryGetValue(nome[7..], out var bairro) => new BairroCena(bairro),
 		_ => null,
 	};
 }
@@ -314,6 +346,9 @@ public class Casa : Cena
 public record Tema(string Bloco, string Parede, string Porta, string Mesa, string Cadeira, string Cama, string Estante, string Lustre, string Vela, string Plataforma)
 {
 	public static readonly Tema Madeira = new("Wood", "WoodWall", "WoodenDoor", "WoodenTable", "WoodenChair", "Bed", "Bookcase", "CopperChandelier", "Candle", "WoodPlatform");
+	public static readonly Tema Arenito = new("SandstoneBrick", "SandstoneBrickWall", "SandstoneDoor", "SandstoneTable", "SandstoneChair", "SandstoneBed", "SandstoneBookcase", "SandstoneChandelier", "SandstoneCandle", "SandstonePlatform");
+	/// <summary>The mushroom set's block has no item of its own here: its tile, by name.</summary>
+	public static readonly Tema Cogumelo = new("tile:MushroomBlock", "MushroomWall", "MushroomDoor", "MushroomTable", "MushroomChair", "MushroomBed", "MushroomBookcase", "MushroomChandelier", "MushroomCandle", "MushroomPlatform");
 
 	/// <summary>A set whose items all start with its name (BorealWood, BorealWoodWall, BorealWoodDoor…).</summary>
 	public static Tema Prefixo(string p) => new(p, p + "Wall", p + "Door", p + "Table", p + "Chair", p + "Bed", p + "Bookcase", p + "Chandelier", p + "Candle", p + "Platform");

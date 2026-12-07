@@ -40,10 +40,11 @@ public static class Palco
 
 	/// <summary>
 	/// Everything between x0 and x1 cleared up to the sky, and the ground under `chao` made flat: `grama` on two rows of
-	/// dirt, then `fundo` (dirt, or a biome's stone, whose blocks make the biome) 80 blocks down, so nothing a scene
-	/// built under the stage lingers into the next (a cave's blocks would change the biome, and its background).
+	/// `meio` (dirt, or the biome's own: snow, sand), then `fundo` (dirt, or a biome's stone, whose blocks make the
+	/// biome) 80 blocks down, so nothing a scene built under the stage lingers into the next (a cave's blocks would
+	/// change the biome, and its background).
 	/// </summary>
-	public static void Terreno(int x0, int x1, int chao, int grama = TileID.Grass, int fundo = TileID.Dirt)
+	public static void Terreno(int x0, int x1, int chao, int grama = TileID.Grass, int fundo = TileID.Dirt, int meio = TileID.Dirt)
 	{
 		for (int x = x0; x <= x1; x++)
 			for (int y = chao - 80; y <= chao + 80; y++)
@@ -53,7 +54,7 @@ public static class Palco
 				if (y >= chao)
 				{
 					tile.HasTile = true;
-					tile.TileType = (ushort)(y == chao ? grama : y <= chao + 2 ? TileID.Dirt : fundo);
+					tile.TileType = (ushort)(y == chao ? grama : y <= chao + 2 ? meio : fundo);
 				}
 			}
 		WorldGen.RangeFrame(x0 - 2, chao - 82, x1 + 2, chao + 82);
@@ -156,7 +157,7 @@ public static class Palco
 	public static int Id(string nome) => ItemID.Search.TryGetId(nome, out int id) ? id : throw new System.Exception("Diretor: no item " + nome);
 
 	/// <summary>The block or wall an item places, at x, y.</summary>
-	public static void BlocoDe(string item, int x, int y) => Bloco(x, y, new Item(Id(item)).createTile);
+	public static void BlocoDe(string item, int x, int y) => Bloco(x, y, item.StartsWith("tile:") ? (TileID.Search.TryGetId(item[5..], out int tile) ? tile : throw new System.Exception("Diretor: no tile " + item)) : new Item(Id(item)).createTile);
 
 	public static void ParedeDe(string item, int x, int y) => Parede(x, y, new Item(Id(item)).createWall);
 

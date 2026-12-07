@@ -88,6 +88,7 @@ public class Sistema : ModSystem
 				Mod.Logger.Error(e);
 				Estado("erro " + Cena.Nome + ": " + e.Message);
 				Gravador.Cancelar();
+				Cena.Desmontar();
 				Cena = null;
 				return;
 			}
@@ -100,6 +101,7 @@ public class Sistema : ModSystem
 			// The scene holds a few ticks past its end: the photo is taken at the next draw, with the scene's camera.
 			if (T >= Cena.Duracao + 3)
 			{
+				Cena.Desmontar();
 				Cena = null;
 				Esvaziar();
 				return;

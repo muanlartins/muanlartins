@@ -1,10 +1,52 @@
 {
+  "abelha-luta": {
+    "src": "/terraria/cenas/abelha-luta.mp4",
+    "poster": "/terraria/cenas/abelha-luta.webp",
+    "w": 640,
+    "h": 360,
+    "seconds": 10.0
+  },
   "alfa-luta": {
     "src": "/terraria/cenas/alfa-luta.mp4",
     "poster": "/terraria/cenas/alfa-luta.webp",
     "w": 616,
     "h": 344,
     "seconds": 10.0
+  },
+  "bairro-cogumelo": {
+    "src": "/terraria/cenas/bairro-cogumelo.png",
+    "w": 408,
+    "h": 128
+  },
+  "bairro-deserto": {
+    "src": "/terraria/cenas/bairro-deserto.png",
+    "w": 408,
+    "h": 128
+  },
+  "bairro-floresta": {
+    "src": "/terraria/cenas/bairro-floresta.png",
+    "w": 408,
+    "h": 128
+  },
+  "bairro-neve": {
+    "src": "/terraria/cenas/bairro-neve.png",
+    "w": 408,
+    "h": 128
+  },
+  "bairro-oceano": {
+    "src": "/terraria/cenas/bairro-oceano.png",
+    "w": 408,
+    "h": 128
+  },
+  "bairro-sagrado": {
+    "src": "/terraria/cenas/bairro-sagrado.png",
+    "w": 272,
+    "h": 128
+  },
+  "bairro-selva": {
+    "src": "/terraria/cenas/bairro-selva.png",
+    "w": 408,
+    "h": 128
   },
   "casa": {
     "src": "/terraria/cenas/casa.png",
@@ -43,6 +85,41 @@
     "h": 336,
     "seconds": 10.0
   },
+  "cervoclope-luta": {
+    "src": "/terraria/cenas/cervoclope-luta.mp4",
+    "poster": "/terraria/cenas/cervoclope-luta.webp",
+    "w": 648,
+    "h": 288,
+    "seconds": 10.0
+  },
+  "coluna-nebula": {
+    "src": "/terraria/cenas/coluna-nebula.mp4",
+    "poster": "/terraria/cenas/coluna-nebula.webp",
+    "w": 648,
+    "h": 360,
+    "seconds": 9.9
+  },
+  "coluna-po": {
+    "src": "/terraria/cenas/coluna-po.mp4",
+    "poster": "/terraria/cenas/coluna-po.webp",
+    "w": 648,
+    "h": 360,
+    "seconds": 8.7
+  },
+  "coluna-sol": {
+    "src": "/terraria/cenas/coluna-sol.mp4",
+    "poster": "/terraria/cenas/coluna-sol.webp",
+    "w": 648,
+    "h": 360,
+    "seconds": 9.9
+  },
+  "coluna-vortice": {
+    "src": "/terraria/cenas/coluna-vortice.mp4",
+    "poster": "/terraria/cenas/coluna-vortice.webp",
+    "w": 408,
+    "h": 264,
+    "seconds": 10.0
+  },
   "cultista-luta": {
     "src": "/terraria/cenas/cultista-luta.mp4",
     "poster": "/terraria/cenas/cultista-luta.webp",
@@ -64,11 +141,32 @@
     "h": 408,
     "seconds": 10.0
   },
+  "duque-luta": {
+    "src": "/terraria/cenas/duque-luta.mp4",
+    "poster": "/terraria/cenas/duque-luta.webp",
+    "w": 640,
+    "h": 360,
+    "seconds": 10.0
+  },
   "esqueletron-luta": {
     "src": "/terraria/cenas/esqueletron-luta.mp4",
     "poster": "/terraria/cenas/esqueletron-luta.webp",
     "w": 616,
     "h": 360,
+    "seconds": 10.0
+  },
+  "geleia-rainha-luta": {
+    "src": "/terraria/cenas/geleia-rainha-luta.mp4",
+    "poster": "/terraria/cenas/geleia-rainha-luta.webp",
+    "w": 744,
+    "h": 344,
+    "seconds": 10.0
+  },
+  "geleia-rei-luta": {
+    "src": "/terraria/cenas/geleia-rei-luta.mp4",
+    "poster": "/terraria/cenas/geleia-rei-luta.webp",
+    "w": 712,
+    "h": 296,
     "seconds": 10.0
   },
   "gemeos-luta": {
@@ -83,6 +181,13 @@
     "poster": "/terraria/cenas/golem-luta.webp",
     "w": 744,
     "h": 376,
+    "seconds": 10.0
+  },
+  "imperatriz-luta": {
+    "src": "/terraria/cenas/imperatriz-luta.mp4",
+    "poster": "/terraria/cenas/imperatriz-luta.webp",
+    "w": 640,
+    "h": 360,
     "seconds": 10.0
   },
   "lua-luta": {

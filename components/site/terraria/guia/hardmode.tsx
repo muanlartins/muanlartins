@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Figures, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Quote, Steps, Termo, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The start of hardmode (the trail's "hardmode" stage, its step "3 altares quebrados"), from the official wiki
@@ -435,6 +435,7 @@ export function hardmode(): Guide {
                 },
               ]}
             />
+            <Clip scene="geleia-rainha-luta">No Sagrado, de dia, de cima de uma ponte de plataforma: os pulos dela e as geleias que ela solta.</Clip>
             <Text>
               <p>
                 Na primeira fase ela pula como o Geleia Rei, só que mais rápido, se teleporta quando você some da vista dela, tenta te esmagar caindo de cima e solta seis gotas de <Name en="Regal Gel">Gel da Realeza</Name> que quicam. Com a metade da vida ela cria asas, voa uns 15 blocos acima de você atravessando bloco e passa a soltar dez gotas.
