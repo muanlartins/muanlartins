@@ -126,6 +126,7 @@ demand.
 | Killua (roupa preta, raio na mão) | [T1](colecao/killua-roupa-preta-v2.txt) | [JSON](colecao/killua-roupa-preta-v2.json) |
 | Rei do Pão | [T1](colecao/rei-do-pao.txt) | [JSON](colecao/rei-do-pao.json) |
 | Esponja de louça | [T1](colecao/esponja-de-louca.txt) | [JSON](colecao/esponja-de-louca.json) |
+| Gragas (clássico) | [T1](colecao/gragas-classico.txt) | [JSON](colecao/gragas-classico.json) |
 
 Keep each finished look in `scripts/torcedor/colecao/` as a pair with the same basename. The `.json` is editable and the `.txt` holds the T1 on a single line. For a revision, use a new basename such as `gojo-satoru-v3` to keep earlier codes available.
 
