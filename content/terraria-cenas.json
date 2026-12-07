@@ -1,0 +1,51 @@
+{
+  "casa": {
+    "src": "/terraria/cenas/casa.png",
+    "w": 112,
+    "h": 80
+  },
+  "casa-abobora": {
+    "src": "/terraria/cenas/casa-abobora.png",
+    "w": 176,
+    "h": 128
+  },
+  "casa-boreal": {
+    "src": "/terraria/cenas/casa-boreal.png",
+    "w": 176,
+    "h": 128
+  },
+  "casa-madeira": {
+    "src": "/terraria/cenas/casa-madeira.png",
+    "w": 176,
+    "h": 128
+  },
+  "casa-mogno": {
+    "src": "/terraria/cenas/casa-mogno.png",
+    "w": 176,
+    "h": 128
+  },
+  "casa-palmeira": {
+    "src": "/terraria/cenas/casa-palmeira.png",
+    "w": 176,
+    "h": 128
+  },
+  "olho-arena": {
+    "src": "/terraria/cenas/olho-arena.png",
+    "w": 584,
+    "h": 296
+  },
+  "olho-luta": {
+    "src": "/terraria/cenas/olho-luta.mp4",
+    "poster": "/terraria/cenas/olho-luta.webp",
+    "w": 616,
+    "h": 344,
+    "seconds": 10.0
+  },
+  "olho-troca": {
+    "src": "/terraria/cenas/olho-troca.mp4",
+    "poster": "/terraria/cenas/olho-troca.webp",
+    "w": 616,
+    "h": 344,
+    "seconds": 8.0
+  }
+}

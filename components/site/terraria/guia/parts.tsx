@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 export { Callout } from "@/components/site/docs/parts"
 export { Beside, Facts, Figures, Milestones, Quote, Reading, SourceLine, Text, type Source } from "@/components/site/lore"
 export { Classes } from "@/components/site/terraria/guia/classes"
+export { Clip, Photo } from "@/components/site/terraria/cena"
 
 /** What to do, in order: a numbered list, each step with its title and what it takes. */
 export function Steps({ items, className }: { items: { title: ReactNode; children?: ReactNode }[]; className?: string }) {

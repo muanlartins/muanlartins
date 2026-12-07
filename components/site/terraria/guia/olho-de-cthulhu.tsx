@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Name, Quote, Steps, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Photo, Quote, Steps, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The second stage of the trail (content/terraria.ts, "olho-de-cthulhu"): the first boss that comes by itself.
@@ -223,6 +223,18 @@ export function olhoDeCthulhu(): Guide {
         title: "A arena e as poções",
         body: (
           <div className="space-y-8">
+            <Photo
+              scene="olho-arena"
+              marks={[
+                { x: 484, y: 50, label: "Uma fileira de plataforma, quase da largura da tela" },
+                { x: 532, y: 84, label: "Seis blocos de vão até a próxima, que o pulo alcança" },
+                { x: 84, y: 206, label: "Tochas em cima das plataformas, pra enxergar" },
+                { x: 292, y: 250, label: "A Fogueira, no meio" },
+                { x: 348, y: 228, label: "Lanternas do Coração, penduradas na fileira de baixo" },
+              ]}
+            >
+              A arena desta seção montada no jogo: quatro fileiras de 61 plataformas.
+            </Photo>
             <Steps
               items={[
                 {
@@ -297,6 +309,10 @@ export function olhoDeCthulhu(): Guide {
                 },
               ]}
             />
+            <div className="space-y-8">
+              <Clip scene="olho-luta">A primeira forma: correndo de um lado pro outro da arena com as Botas de Hermes e atirando Flechas do Bobo, que atravessam.</Clip>
+              <Clip scene="olho-troca">Na metade da vida, ele gira parado, troca a íris pela boca e volta a avançar.</Clip>
+            </div>
             <Steps
               items={[
                 {

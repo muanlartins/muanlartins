@@ -158,8 +158,10 @@ climb lit on it (still: the save moves it), its backdrop the same mountain (`com
 the brand's tokens, none of the game's art.
 Terraria earned one (2026-12-06, its trail): its marker is the game's copper pickaxe, and the game's own sprites
 fill it (Luan, 2026-12-07: the pictures "do jogo instalado"): on the rail, before every name, on each boss's sheet,
-and atop each stage's summary, the stage as a trunk of numbered branches in the brand's tokens. Pixel art at whole
-pixels, never smoothed. (A world map with the stages pinned on it was tried and dropped the same day: "confuso".)
+and atop each stage's summary, the stage as a trunk of numbered branches in the brand's tokens. Its moment is the
+world cut through, the layers in the brand's tokens, each stage pinned with its sprite and a number, listed in order
+under it. Its scenes (arenas, houses, fights) are the game's own frames, built and filmed in it. Pixel art at whole
+pixels, never smoothed.
 A game's moment is the one thing on the site that may play on its own (see Motion); it stops off screen and under
 reduced motion.
 

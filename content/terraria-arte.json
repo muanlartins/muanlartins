@@ -360,6 +360,11 @@
    "w": 40,
    "h": 16
   },
+  "Boreal Wood": {
+   "src": "/terraria/icones/item-2503.png",
+   "w": 24,
+   "h": 22
+  },
   "Bottled Honey": {
    "src": "/terraria/icones/item-1134.png",
    "w": 20,
@@ -603,6 +608,11 @@
   "Copper Axe": {
    "src": "/terraria/icones/item-3506.png",
    "w": 32,
+   "h": 28
+  },
+  "Copper Chandelier": {
+   "src": "/terraria/icones/item-106.png",
+   "w": 30,
    "h": 28
   },
   "Copper Pickaxe": {
@@ -2335,6 +2345,11 @@
    "w": 38,
    "h": 38
   },
+  "Palm Wood": {
+   "src": "/terraria/icones/item-2504.png",
+   "w": 24,
+   "h": 22
+  },
   "Panic Necklace": {
    "src": "/terraria/icones/item-1290.png",
    "w": 30,
@@ -2489,6 +2504,11 @@
    "src": "/terraria/icones/npc-139.png",
    "w": 32,
    "h": 32
+  },
+  "Pumpkin": {
+   "src": "/terraria/icones/item-1725.png",
+   "w": 16,
+   "h": 16
   },
   "Pumpkin Moon Medallion": {
    "src": "/terraria/icones/item-1844.png",
@@ -2649,6 +2669,11 @@
    "src": "/terraria/icones/cabeca-15.png",
    "w": 30,
    "h": 28
+  },
+  "Rich Mahogany": {
+   "src": "/terraria/icones/item-620.png",
+   "w": 24,
+   "h": 22
   },
   "Robe": {
    "src": "/terraria/icones/item-262.png",
@@ -3693,6 +3718,11 @@
   "Wizard Hat": {
    "src": "/terraria/icones/item-238.png",
    "w": 34,
+   "h": 22
+  },
+  "Wood": {
+   "src": "/terraria/icones/item-9.png",
+   "w": 24,
    "h": 22
   },
   "Wood Platform": {

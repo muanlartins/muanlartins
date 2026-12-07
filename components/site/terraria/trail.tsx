@@ -8,6 +8,7 @@ import { shortDate } from "@/components/site/ranked/format"
 import { Lattice, cardClass } from "@/components/site/ui"
 import { Timeline } from "@/components/ui/timeline"
 import { Icon } from "@/components/site/terraria/arte"
+import { WorldMap } from "@/components/site/terraria/world-map"
 import { STAGES, type Stage, type Step } from "@/content/terraria"
 import { currentRank } from "@/lib/progress"
 import { TOTAL_STEPS, doneIn, fillsOf, nextStep, type Save } from "@/lib/terraria"
@@ -58,6 +59,9 @@ export function Trail({ save, guides, lives, stats }: { save: Save; guides: Reco
             <p className="text-2xl font-medium tracking-[-0.02em]">{T.finished}</p>
           )}
           <p className="pt-3 text-[13px] tabular-nums text-klein-claro">{T.steps(done)}</p>
+          <div className="pt-4">
+            <WorldMap stages={STAGES} fills={fills} current={current} />
+          </div>
         </div>
       </div>
 

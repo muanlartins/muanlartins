@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Name, Quote, Steps, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Facts, Name, Photo, Quote, Steps, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The first stage of the trail (content/terraria.ts, "primeiros-dias"): from the first day to 200 life, with the
@@ -124,6 +124,20 @@ export function primeirosDias(): Guide {
                         O mais barato que cumpre tudo: uma <Name en="Torch">Tocha</Name>, a própria bancada como mesa, uma <Name en="Wooden Chair">Cadeira de Madeira</Name> (4 de madeira) e uma <Name en="Wood Platform">Plataforma de Madeira</Name> como porta. Pra testar, abre o menu de moradia no inventário e usa a interrogação dentro da casa.
                       </p>
                       <p>Faz duas ou três casas de uma vez. Cada morador novo precisa da dele.</p>
+                      <Photo
+                        scene="casa"
+                        scale={4}
+                        marks={[
+                          { x: 20, y: 42, label: "Fechada: 10 por 6 blocos, contando a borda" },
+                          { x: 28, y: 26, label: "Parede de fundo, colocada por você" },
+                          { x: 77, y: 33, label: "Luz: a Tocha" },
+                          { x: 38, y: 53, label: "Mesa: a própria Bancada de Trabalho" },
+                          { x: 55, y: 39, label: "Cadeira" },
+                          { x: 92, y: 44, label: "Porta" },
+                        ]}
+                      >
+                        Essa casa montada no jogo, com uma Porta de Madeira no lugar da plataforma.
+                      </Photo>
                     </>
                   ),
                 },
@@ -196,6 +210,30 @@ export function primeirosDias(): Guide {
             <Callout title="Mudou na 1.4.5">
               Morador agora pode chegar mesmo sem casa pronta, um por dia, e vai embora ao anoitecer se continuar sem casa. A interrogação do menu de moradia mostra na tela o que falta, e quem chega sem casa tem uma opção de conversa explicando como construir.
             </Callout>
+          </div>
+        ),
+      },
+      {
+        id: "casas",
+        title: "Ideias de casa",
+        description: "A mesma casa em cinco conjuntos de móveis do jogo, montada no próprio jogo, pra copiar ou se inspirar. Cada material faz a sua cama, mesa, cadeira, estante, lustre, vela e porta.",
+        body: (
+          <div className="grid max-w-[48rem] gap-x-6 gap-y-8 sm:grid-cols-2">
+            <Photo scene="casa-madeira" credit={false}>
+              <Name en="Wood">Madeira</Name>, com um <Name en="Copper Chandelier">Lustre de Cobre</Name>: a madeira comum não faz lustre.
+            </Photo>
+            <Photo scene="casa-boreal" credit={false}>
+              <Name en="Boreal Wood">Madeira Boreal</Name>
+            </Photo>
+            <Photo scene="casa-palmeira" credit={false}>
+              <Name en="Palm Wood">Madeira de Palmeira</Name>
+            </Photo>
+            <Photo scene="casa-mogno" credit={false}>
+              <Name en="Rich Mahogany">Mogno</Name>
+            </Photo>
+            <Photo scene="casa-abobora" credit={false}>
+              <Name en="Pumpkin">Abóbora</Name>
+            </Photo>
           </div>
         ),
       },
