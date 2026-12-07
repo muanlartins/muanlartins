@@ -27,7 +27,7 @@ public static class Palco
 		Terreno(X - 60, X + 60, Chao);
 	}
 
-	private static int Superficie(int x)
+	public static int Superficie(int x)
 	{
 		for (int y = 40; y < Main.maxTilesY - 200; y++)
 		{
@@ -38,21 +38,84 @@ public static class Palco
 		return (int)Main.worldSurface;
 	}
 
-	/// <summary>Everything between x0 and x1 cleared up to the sky, and the ground under `chao` made flat grass on dirt.</summary>
-	public static void Terreno(int x0, int x1, int chao)
+	/// <summary>
+	/// Everything between x0 and x1 cleared up to the sky, and the ground under `chao` made flat: `grama` on two rows of
+	/// dirt, then `fundo` (dirt, or a biome's stone, whose blocks make the biome) 80 blocks down, so nothing a scene
+	/// built under the stage lingers into the next (a cave's blocks would change the biome, and its background).
+	/// </summary>
+	public static void Terreno(int x0, int x1, int chao, int grama = TileID.Grass, int fundo = TileID.Dirt)
 	{
 		for (int x = x0; x <= x1; x++)
-			for (int y = chao - 80; y <= chao + 14; y++)
+			for (int y = chao - 80; y <= chao + 80; y++)
 			{
 				var tile = Main.tile[x, y];
 				tile.ClearEverything();
 				if (y >= chao)
 				{
 					tile.HasTile = true;
-					tile.TileType = y == chao ? TileID.Grass : TileID.Dirt;
+					tile.TileType = (ushort)(y == chao ? grama : y <= chao + 2 ? TileID.Dirt : fundo);
 				}
 			}
-		WorldGen.RangeFrame(x0 - 2, chao - 82, x1 + 2, chao + 16);
+		WorldGen.RangeFrame(x0 - 2, chao - 82, x1 + 2, chao + 82);
+	}
+
+	/// <summary>A rectangle filled with one block, whatever was there gone.</summary>
+	public static void Encher(int x0, int y0, int x1, int y1, int tipo)
+	{
+		for (int x = x0; x <= x1; x++)
+			for (int y = y0; y <= y1; y++)
+			{
+				var tile = Main.tile[x, y];
+				tile.ClearEverything();
+				tile.HasTile = true;
+				tile.TileType = (ushort)tipo;
+			}
+	}
+
+	/// <summary>A tile emptied (block, wall, liquid), its wall `parede` when one is given.</summary>
+	public static void Esvaziar(int x, int y, int parede = 0)
+	{
+		var tile = Main.tile[x, y];
+		tile.ClearEverything();
+		if (parede > 0)
+			tile.WallType = (ushort)parede;
+	}
+
+	/// <summary>Every block of type `de` touching air in the rectangle turned into `para` (mud into jungle grass).</summary>
+	public static void Gramar(int x0, int y0, int x1, int y1, int de, int para)
+	{
+		for (int x = x0; x <= x1; x++)
+			for (int y = y0; y <= y1; y++)
+			{
+				var tile = Main.tile[x, y];
+				if (!tile.HasTile || tile.TileType != de)
+					continue;
+				if (!Main.tile[x - 1, y].HasTile || !Main.tile[x + 1, y].HasTile || !Main.tile[x, y - 1].HasTile || !Main.tile[x, y + 1].HasTile)
+					tile.TileType = (ushort)para;
+			}
+	}
+
+	public static void Moldar(int x0, int y0, int x1, int y1) => WorldGen.RangeFrame(x0 - 2, y0 - 2, x1 + 2, y1 + 2);
+
+	/// <summary>A row of platforms only where there's room, never over a block (a structure of the world stays whole).</summary>
+	public static void FileiraLivre(int x0, int x1, int y, int tipo = TileID.Platforms)
+	{
+		for (int x = x0; x <= x1; x++)
+			if (!Main.tile[x, y].HasTile)
+				WorldGen.PlaceTile(x, y, tipo, true, true);
+	}
+
+	/// <summary>The first tile of a type in the world (the Temple's altar), scanning column by column; none: (-1, -1).</summary>
+	public static Point Procurar(int tipo)
+	{
+		for (int x = 50; x < Main.maxTilesX - 50; x++)
+			for (int y = 50; y < Main.maxTilesY - 50; y++)
+			{
+				var tile = Main.tile[x, y];
+				if (tile.HasTile && tile.TileType == tipo)
+					return new Point(x, y);
+			}
+		return new Point(-1, -1);
 	}
 
 	/// <summary>Whatever was built on the stage, gone, the ground made again.</summary>

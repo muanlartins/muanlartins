@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The third stage of the trail (content/terraria.ts, "mal-do-mundo"): the world's evil, its boss (the Eater of Worlds
@@ -340,6 +340,7 @@ export function malDoMundo(): Guide {
                   },
                 ]}
               />
+              <Clip scene="devorador-luta">Na arena alta e estreita da Corrupção: ele sobe em linha reta por entre as plataformas, com o corpo exposto às flechas.</Clip>
               <Steps
                 items={[
                   {
@@ -385,6 +386,7 @@ export function malDoMundo(): Guide {
                   },
                 ]}
               />
+              <Clip scene="cerebro-luta">Na caverna redonda do Carmim, com plataformas de um lado ao outro: os Creepers giram em volta dele e se jogam.</Clip>
               <Steps
                 items={[
                   {

@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Figures, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The Moon Lord (the trail's "senhor-da-lua" stage, its last), from the official wiki (terraria.wiki.gg, which
@@ -279,6 +279,7 @@ export function senhorDaLua(): Guide {
                 },
               ]}
             />
+            <Clip scene="lua-luta">Na ponte de plataformas no céu: o olho da testa e os das mãos, contra a Espingarda do Vórtice.</Clip>
             <Figures
               items={[
                 { label: "Cabeça", value: "45.000", note: "defesa 50" },

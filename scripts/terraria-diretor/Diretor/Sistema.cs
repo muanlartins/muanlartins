@@ -101,6 +101,7 @@ public class Sistema : ModSystem
 			if (T >= Cena.Duracao + 3)
 			{
 				Cena = null;
+				Esvaziar();
 				return;
 			}
 			T++;
@@ -130,13 +131,7 @@ public class Sistema : ModSystem
 			return;
 		}
 		Estado("filmando " + nome);
-		foreach (var npc in Main.npc)
-			if (npc.active && !npc.townNPC)
-				npc.active = false;
-		foreach (var proj in Main.projectile)
-			proj.active = false;
-		foreach (var item in Main.item)
-			item.active = false;
+		Esvaziar();
 		cena.Nome = nome;
 		// The time is the scene's before anything is built: a boss summoned in daylight leaves at once.
 		Main.dayTime = cena.Dia;
@@ -145,6 +140,19 @@ public class Sistema : ModSystem
 		cena.Montar(Main.LocalPlayer);
 		Cena = cena;
 		T = 0;
+	}
+
+	/// <summary>No boss, enemy, shot or drop left over from a scene (a boss left alone keeps fighting).</summary>
+	private static void Esvaziar()
+	{
+		foreach (var npc in Main.npc)
+			if (npc.active && !npc.townNPC)
+				npc.active = false;
+		foreach (var proj in Main.projectile)
+			proj.active = false;
+		foreach (var item in Main.item)
+			item.active = false;
+		Main.wofNPCIndex = -1;
 	}
 
 	public override void ModifyScreenPosition()

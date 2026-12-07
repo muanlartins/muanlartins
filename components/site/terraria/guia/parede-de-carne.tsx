@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The trail's fifth stage (content/terraria.ts, "parede-de-carne"): hellstone and the molten gear, the hellevator and
@@ -412,6 +412,7 @@ export function paredeDeCarne(): Guide {
                 },
               ]}
             />
+            <Clip scene="parede-luta">Na ponte de Bloco de Cinzas, sobre a lava: correndo à frente dela e atirando pra trás com a Pistola da Fênix.</Clip>
             <Steps
               items={[
                 {

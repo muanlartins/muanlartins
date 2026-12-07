@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Figures, Name, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Photo, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * Plantera's stage, from the official wiki (terraria.wiki.gg, English, read 2026-12-06 with its 1.4.5 history lines):
@@ -255,6 +255,18 @@ export function plantera(): Guide {
         title: "A arena e as poções",
         body: (
           <div className="space-y-6">
+            <Photo
+              scene="plantera-arena"
+              marks={[
+                { x: 116, y: 20, label: <>O <Name en="Living Fire Block">Bloco de Fogo Vivo</Name> no teto, nas paredes e no chão, no lugar das tochas</> },
+                { x: 276, y: 124, label: "Fileiras de plataforma pra dar a volta nela" },
+                { x: 276, y: 268, label: "Um buraco fundo embaixo, pras bolas de espinho" },
+                { x: 636, y: 196, label: "O corredor pra fugir na segunda forma" },
+                { x: 774, y: 206, label: <>A <Name en="Bed">Cama</Name> no fim dele</> },
+              ]}
+            >
+              A arena desta seção montada no jogo, na Selva Subterrânea e sem parede de fundo.
+            </Photo>
             <Text>
               <p>
                 A luta tem que ser na Selva Subterrânea. Se quem ela está mirando sai do bioma, a Plantera fica furiosa: dano em dobro, defesa em dobro (o quádruplo na segunda forma), mais rápida e vindo direto em você. Um pedaço de Sagrado, Corrupção ou Carmim no meio não estraga, desde que tenha pelo menos 140 blocos de grama da selva, colmeia ou tijolo do templo por perto.
@@ -332,6 +344,7 @@ export function plantera(): Guide {
                 },
               ]}
             />
+            <Clip scene="plantera-luta">A primeira forma na arena desta página, presa nos ganchos e atirando sementes.</Clip>
             <Figures
               items={[
                 { label: "Encostar", value: "50", note: "70 na segunda forma" },

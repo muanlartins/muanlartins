@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Figures, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The mechanical bosses (the trail's "mecanicos" stage), from the official wiki (terraria.wiki.gg, which documents
@@ -275,6 +275,7 @@ export function mecanicos(): Guide {
                   },
                 ]}
               />
+              <Clip scene="destruidor-luta">Na arena de sempre, com o Arco Tempestuoso de Dédalo: as flechas caem do céu em cima do corpo comprido.</Clip>
               <Text>
                 <p>
                   A versão mecânica do Devorador de Mundos, mas não se divide: o corpo todo divide a mesma vida, e dá pra chamar ele em mundo de Carmim também. Ele te segue de qualquer distância, pula do chão pra te atropelar, tenta te cercar com o corpo e dispara lasers de cada segmento. Ao apanhar, cada segmento tem 4% de chance de soltar uma <Name en="Probe">Sonda</Name>, que voa atirando laser e continua viva mesmo depois que ele morre.
@@ -317,6 +318,7 @@ export function mecanicos(): Guide {
                   },
                 ]}
               />
+              <Clip scene="gemeos-luta">Os dois na mesma arena, presos pelo cordão: o Retinaser de cima, atirando laser, e o Spazmatismo investindo.</Clip>
               <Text>
                 <p>
                   Dois olhos presos por um cordão, cada um com a sua vida. O Retinaser, de íris vermelha, fica na diagonal acima de você atirando laser, com pouca mira. O Spazmatismo, de íris verde, fica na sua altura cuspindo bolas de <Name en="Cursed Flame">Chama Amaldiçoada</Name>, que podem dar o <Name en="Cursed Inferno">Inferno Amaldiçoado</Name>. Os dois alternam os tiros com investidas, como o Olho de Cthulhu.
@@ -355,6 +357,7 @@ export function mecanicos(): Guide {
                   },
                 ]}
               />
+              <Clip scene="alfa-luta">A cabeça e os quatro braços, cada um com o seu ataque, contra o Megatubarão.</Clip>
               <Text>
                 <p>
                   Só a cabeça precisa morrer, e ela fica entre 12,5 e 31,5 blocos acima de você. Cada braço tem a sua arma: o <Name en="Prime Cannon">Canhão Alfa</Name> joga bombas pro alto, a <Name en="Prime Saw">Serra Alfa</Name> fica embaixo de você, o <Name en="Prime Vice">Torno Alfa</Name> dá botes na diagonal e o <Name en="Prime Laser">Laser Alfa</Name> atira na sua altura. A cada 10 segundos a cabeça gira por uns 6,7 segundos, como o Esqueletron, com o dobro de dano e de defesa, e os braços ficam mais agressivos.

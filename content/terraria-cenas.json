@@ -1,4 +1,11 @@
 {
+  "alfa-luta": {
+    "src": "/terraria/cenas/alfa-luta.mp4",
+    "poster": "/terraria/cenas/alfa-luta.webp",
+    "w": 616,
+    "h": 344,
+    "seconds": 10.0
+  },
   "casa": {
     "src": "/terraria/cenas/casa.png",
     "w": 112,
@@ -29,6 +36,62 @@
     "w": 176,
     "h": 128
   },
+  "cerebro-luta": {
+    "src": "/terraria/cenas/cerebro-luta.mp4",
+    "poster": "/terraria/cenas/cerebro-luta.webp",
+    "w": 536,
+    "h": 336,
+    "seconds": 10.0
+  },
+  "cultista-luta": {
+    "src": "/terraria/cenas/cultista-luta.mp4",
+    "poster": "/terraria/cenas/cultista-luta.webp",
+    "w": 616,
+    "h": 360,
+    "seconds": 10.0
+  },
+  "destruidor-luta": {
+    "src": "/terraria/cenas/destruidor-luta.mp4",
+    "poster": "/terraria/cenas/destruidor-luta.webp",
+    "w": 616,
+    "h": 344,
+    "seconds": 10.0
+  },
+  "devorador-luta": {
+    "src": "/terraria/cenas/devorador-luta.mp4",
+    "poster": "/terraria/cenas/devorador-luta.webp",
+    "w": 424,
+    "h": 408,
+    "seconds": 10.0
+  },
+  "esqueletron-luta": {
+    "src": "/terraria/cenas/esqueletron-luta.mp4",
+    "poster": "/terraria/cenas/esqueletron-luta.webp",
+    "w": 616,
+    "h": 360,
+    "seconds": 10.0
+  },
+  "gemeos-luta": {
+    "src": "/terraria/cenas/gemeos-luta.mp4",
+    "poster": "/terraria/cenas/gemeos-luta.webp",
+    "w": 616,
+    "h": 344,
+    "seconds": 10.0
+  },
+  "golem-luta": {
+    "src": "/terraria/cenas/golem-luta.mp4",
+    "poster": "/terraria/cenas/golem-luta.webp",
+    "w": 744,
+    "h": 376,
+    "seconds": 10.0
+  },
+  "lua-luta": {
+    "src": "/terraria/cenas/lua-luta.mp4",
+    "poster": "/terraria/cenas/lua-luta.webp",
+    "w": 640,
+    "h": 360,
+    "seconds": 10.0
+  },
   "olho-arena": {
     "src": "/terraria/cenas/olho-arena.png",
     "w": 584,
@@ -47,5 +110,24 @@
     "w": 616,
     "h": 344,
     "seconds": 8.0
+  },
+  "parede-luta": {
+    "src": "/terraria/cenas/parede-luta.mp4",
+    "poster": "/terraria/cenas/parede-luta.webp",
+    "w": 640,
+    "h": 360,
+    "seconds": 10.0
+  },
+  "plantera-arena": {
+    "src": "/terraria/cenas/plantera-arena.png",
+    "w": 792,
+    "h": 336
+  },
+  "plantera-luta": {
+    "src": "/terraria/cenas/plantera-luta.mp4",
+    "poster": "/terraria/cenas/plantera-luta.webp",
+    "w": 552,
+    "h": 288,
+    "seconds": 10.0
   }
 }

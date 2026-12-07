@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The Lunatic Cultist (the trail's "cultista" stage), from the official wiki (terraria.wiki.gg, which documents 1.4.5
@@ -314,6 +314,7 @@ export function cultista(): Guide {
                 },
               ]}
             />
+            <Clip scene="cultista-luta">Na porta do Calabouço, com a arena do Esqueletron: os raios e as bolas de fogo dele.</Clip>
             <Text>
               <p>Entre um ataque e outro ele se teletransporta pra cima de você. A ordem é sempre a mesma:</p>
               <ul className="list-disc space-y-2 pl-5">

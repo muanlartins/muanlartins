@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Name, Quote, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The trail's fourth stage (content/terraria.ts, "esqueletron"): the Old Man at the Dungeon's door, Skeletron, the
@@ -437,6 +437,7 @@ export function esqueletron(): Guide {
                 },
               ]}
             />
+            <Clip scene="esqueletron-luta">Na porta do Calabouço, à noite, com as duas fileiras de plataforma por cima: a cabeça e as mãos atrás do personagem.</Clip>
             <Steps
               items={[
                 {

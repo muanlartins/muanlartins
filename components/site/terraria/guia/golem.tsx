@@ -1,5 +1,5 @@
 import type { Guide } from "@/components/site/terraria/guia/guide"
-import { Boss, Callout, Classes, Facts, Figures, Name, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
+import { Boss, Callout, Classes, Clip, Facts, Figures, Name, Steps, Text, type Source } from "@/components/site/terraria/guia/parts"
 
 /**
  * The Temple and Golem, from the official wiki (terraria.wiki.gg, English, read 2026-12-06 with its 1.4.5 history
@@ -336,6 +336,7 @@ export function golem(): Guide {
                 },
               ]}
             />
+            <Clip scene="golem-luta">Na sala do altar como o mundo fez, com a fileira de plataformas no alto e tochas na parede: os punhos, as bolas de fogo e o corpo pulando.</Clip>
             <Figures
               items={[
                 { label: "Corpo", value: "72", note: "encostar" },

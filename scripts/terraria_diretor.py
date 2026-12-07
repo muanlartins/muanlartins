@@ -19,6 +19,7 @@ import json
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -91,7 +92,7 @@ def configurar():
 def estado() -> str:
     try:
         return (PASTA / "estado.txt").read_text().strip()
-    except FileNotFoundError:
+    except OSError:  # not there yet, or read while the game writes it (WSL's Windows drive)
         return ""
 
 
@@ -127,6 +128,20 @@ def fechar():
     print("fechado")
 
 
+def copiar_inteiro(origem: Path, destino: Path, tamanho: int):
+    """Copies a raw file off the Windows drive, again until it's whole: a read through WSL's drive can stop short
+    (ENODATA) and ffmpeg takes a short file without complaining."""
+    for _ in range(8):
+        try:
+            shutil.copyfile(origem, destino)
+            if destino.stat().st_size == tamanho:
+                return
+        except OSError:
+            pass
+        time.sleep(1)
+    sys.exit(f"{origem.name}: não deu pra ler inteiro ({tamanho} bytes esperados)")
+
+
 def filmar(cena: str):
     (PASTA / "comando.txt").write_text(cena)
     fim = esperar(lambda s: s.startswith(("pronto " + cena, "erro")), 120, cena)
@@ -134,22 +149,34 @@ def filmar(cena: str):
         sys.exit(fim)
     SAIDA.mkdir(parents=True, exist_ok=True)
     meta = json.loads((PASTA / f"{cena}.json").read_text())
+    local = Path(tempfile.mkdtemp(prefix="diretor-"))
+    try:
+        filmar_de(cena, meta, local)
+    finally:
+        shutil.rmtree(local, ignore_errors=True)
+
+
+def filmar_de(cena: str, meta: dict, local: Path):
     if meta.get("foto"):
-        raw = PASTA / f"{cena}.rgba"
+        bruto = PASTA / f"{cena}.rgba"
+        raw = local / bruto.name
+        copiar_inteiro(bruto, raw, meta["w"] * meta["h"] * 4)
         foto = SAIDA / f"{cena}.png"
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{meta['w']}x{meta['h']}", "-i", str(raw),
                         "-vf", "scale=iw/2:ih/2:flags=neighbor", "-frames:v", "1", str(foto)], check=True)
-        raw.unlink()
+        bruto.unlink()
         anotar(cena, {"src": f"/terraria/cenas/{cena}.png", "w": meta["w"] // 2, "h": meta["h"] // 2})
         print(f"foto: {foto.relative_to(ROOT)} ({meta['w'] // 2}x{meta['h'] // 2})")
         return
-    raw = PASTA / f"{cena}.raw"
+    bruto = PASTA / f"{cena}.raw"
+    raw = local / bruto.name
+    copiar_inteiro(bruto, raw, meta["w"] * meta["h"] * 4 * meta["frames"])
     video = SAIDA / f"{cena}.mp4"
     entrada = ["-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{meta['w']}x{meta['h']}", "-r", str(meta["fps"]), "-i", str(raw)]
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *entrada, "-vf", "scale=iw*2:ih*2:flags=neighbor", "-c:v", "libx264", "-preset", "slow",
-                    "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(video)], check=True)
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *entrada, "-vf", "scale=iw*2:ih*2:flags=neighbor", "-c:v", "libx264", "-preset", "slow", "-tune", "animation",
+                    "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", "-an", str(video)], check=True)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", *entrada, "-frames:v", "1", "-c:v", "libwebp", "-lossless", "1", str(SAIDA / f"{cena}.webp")], check=True)
-    raw.unlink()
+    bruto.unlink()
     anotar(cena, {"src": f"/terraria/cenas/{cena}.mp4", "poster": f"/terraria/cenas/{cena}.webp", "w": meta["w"], "h": meta["h"],
                   "seconds": round(meta["frames"] / meta["fps"], 1)})
     print(f"clipe: {video.relative_to(ROOT)} ({meta['frames']} quadros, {video.stat().st_size // 1024} KB)")

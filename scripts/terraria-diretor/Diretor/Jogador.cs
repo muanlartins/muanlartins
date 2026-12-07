@@ -11,6 +11,8 @@ public class Jogador : ModPlayer
 
 	public override bool PreKill(double damage, int hitDirection, bool pvp, ref bool playSound, ref bool genDust, ref PlayerDeathReason damageSource) => false;
 
+	public override void PostUpdate() => Sistema.Cena?.Zona(Player);
+
 	public override void SetControls()
 	{
 		if (Sistema.Cena == null)

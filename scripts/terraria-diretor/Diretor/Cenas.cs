@@ -31,6 +31,86 @@ public abstract class Cena
 	{
 	}
 
+	/// <summary>
+	/// The biome the boss needs, once the game has worked out the player's (Player.Update): the scene builds the biome's
+	/// own blocks, and this keeps a count a few blocks short from sending the boss away.
+	/// </summary>
+	public virtual void Zona(Player p)
+	{
+	}
+
+	private int sentido = 1, parado;
+
+	/// <summary>Runs from side to side between two x (world pixels), turning where it gets stuck.</summary>
+	protected void Patrulhar(Player p, int t, float esquerda, float direita)
+	{
+		if (p.Center.X > direita)
+			sentido = -1;
+		else if (p.Center.X < esquerda)
+			sentido = 1;
+		if (t > 10 && System.Math.Abs(p.velocity.X) < 0.5f)
+		{
+			if (++parado > 20)
+			{
+				sentido = -sentido;
+				parado = 0;
+			}
+		}
+		else
+			parado = 0;
+		p.controlLeft = sentido < 0;
+		p.controlRight = sentido > 0;
+	}
+
+	/// <summary>Holds jump `duracao` ticks every `periodo` (with wings, it flies that long).</summary>
+	protected static void Pular(Player p, int t, int periodo, int duracao, int fase = 0)
+	{
+		if ((t + fase) % periodo < duracao)
+			p.controlJump = true;
+	}
+
+	/// <summary>Holds down a moment every `periodo`: through the platform it stands on.</summary>
+	protected static void Descer(Player p, int t, int periodo, int fase = 0)
+	{
+		if ((t + fase) % periodo < 6)
+			p.controlDown = true;
+	}
+
+	/// <summary>Aims at a target and fires, a press every other tick (a gun that doesn't repeat by itself too).</summary>
+	protected static void Atirar(Player p, int t, NPC alvo)
+	{
+		if (alvo == null)
+			return;
+		Mirar(alvo.Center);
+		p.controlUseItem = t % 2 == 0;
+	}
+
+	/// <summary>The nearest living NPC of these types.</summary>
+	protected static NPC MaisPerto(Player p, params int[] tipos)
+	{
+		NPC melhor = null;
+		float distancia = float.MaxValue;
+		foreach (var npc in Main.npc)
+		{
+			if (!npc.active || npc.life <= 0 || System.Array.IndexOf(tipos, npc.type) < 0)
+				continue;
+			float d = Vector2.DistanceSquared(npc.Center, p.Center);
+			if (d < distancia)
+			{
+				distancia = d;
+				melhor = npc;
+			}
+		}
+		return melhor;
+	}
+
+	/// <summary>Light around the character underground, as a player brings it: the Shine and Night Owl Potions.</summary>
+	protected static void Luz(Player p)
+	{
+		p.AddBuff(BuffID.Shine, 60 * 60 * 30);
+		p.AddBuff(BuffID.NightOwl, 60 * 60 * 30);
+	}
+
 	protected static void Vestir(Player p, int[] armadura, int[] acessorios, int arma, int municao = 0)
 	{
 		for (int i = 0; i < p.armor.Length; i++)
@@ -87,6 +167,19 @@ public static class Cenas
 		"casa-palmeira" => new CasaTema(Tema.Prefixo("PalmWood")),
 		"casa-mogno" => new CasaTema(Tema.Prefixo("RichMahogany")),
 		"casa-abobora" => new CasaTema(Tema.Prefixo("Pumpkin")),
+		"devorador-luta" => new DevoradorLuta(),
+		"cerebro-luta" => new CerebroLuta(),
+		"esqueletron-luta" => new CalabocoLuta(false),
+		"cultista-luta" => new CalabocoLuta(true),
+		"parede-luta" => new ParedeLuta(),
+		"destruidor-luta" => new MecanicoLuta(MecanicoLuta.Destruidor),
+		"gemeos-luta" => new MecanicoLuta(MecanicoLuta.Gemeos),
+		"alfa-luta" => new MecanicoLuta(MecanicoLuta.Alfa),
+		"plantera-arena" => new PlanteraCena(false),
+		"plantera-luta" => new PlanteraCena(true),
+		"golem-sala" => new GolemCena(false),
+		"golem-luta" => new GolemCena(true),
+		"lua-luta" => new LuaLuta(),
 		_ => null,
 	};
 }
