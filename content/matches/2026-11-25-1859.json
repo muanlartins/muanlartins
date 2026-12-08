@@ -73,7 +73,7 @@
       "rank": {
         "tier": "diamond-3",
         "division": 1,
-        "mmr": 996
+        "mmr": 987
       },
       "mmr": 995,
       "points": 8,
@@ -243,7 +243,7 @@
       "rank": {
         "tier": "unranked",
         "division": 1,
-        "mmr": 642
+        "mmr": 641
       },
       "mmr": 627,
       "points": -14,
@@ -279,7 +279,9 @@
         "division": 1,
         "mmr": 627
       },
-      "replay": "/replays/2026-11-25/2026-11-25-06.replay"
+      "replay": "/replays/2026-11-25/2026-11-25-06.replay",
+      "mmr": 613,
+      "points": -14
     },
     {
       "id": "66AEFB4011F1E931F093A3B68B8FE5C7",
@@ -321,7 +323,9 @@
         "division": 1,
         "mmr": 1006
       },
-      "replay": "/replays/2026-11-25/2026-11-25-07.replay"
+      "replay": "/replays/2026-11-25/2026-11-25-07.replay",
+      "mmr": 997,
+      "points": -9
     },
     {
       "id": "6140A44611F1E9326A553E9886B9BEA2",
@@ -361,10 +365,11 @@
       "rank": {
         "tier": "diamond-3",
         "division": 1,
-        "mmr": 1006
+        "mmr": 997
       },
       "mmr": 988,
-      "replay": "/replays/2026-11-25/2026-11-25-08.replay"
+      "replay": "/replays/2026-11-25/2026-11-25-08.replay",
+      "points": -9
     }
   ],
   "ranks": [
