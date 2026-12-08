@@ -7,6 +7,15 @@
     "pt": "2v2 ranqueado solo: 2 vitórias e 2 derrotas, de Diamante 3 III (1044) a Diamante 3 III (1045), com o pico em 1063. Depois, a farra: duas MD3 3v3 narradas em que o narrador teve que entrar em campo, com o time lufe_0407 campeão, e uma MD5 2v2 das estrelas que o duoiinggoo e o srsu_ levaram por 3 a 1. No fim, os personagens 3D novos da torcida.",
     "en": "Solo ranked 2v2: 2 wins and 2 losses, from Diamond 3 III (1044) to Diamond 3 III (1045), peaking at 1063. Then the fun part: two narrated 3v3 best-of-3s where the commentator had to step onto the pitch, won by team lufe_0407, and an all-star 2v2 best of 5 that duoiinggoo and srsu_ took 3 to 1. Last, the crowd's new 3D characters."
   },
+  "youtube": {
+    "title": "Que jogada suja! | Rocket League ao vivo",
+    "thumb": {
+      "quadro": "3c",
+      "segundo": 2225.1,
+      "texto": "QUE JOGADA|SUJA!",
+      "emblema": false
+    }
+  },
   "chapters": [
     { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
     { "at": "12:07", "match": "AA90643C11F1F32E068AF996098F0CE2" },
