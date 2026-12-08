@@ -166,6 +166,21 @@
         padding: 3px 4px;
         font-size: 13px;
       }
+      /* A player of a team without a rank: the picker stands out in their line. */
+      select.rank.sem-rank-time {
+        max-width: 92px;
+        border-color: var(--ouro);
+        color: var(--ouro);
+      }
+      .emblema-botao {
+        display: inline-grid;
+        padding: 0;
+        background: none;
+        border: 0;
+      }
+      .emblema-botao:hover {
+        outline: 1px solid var(--klein-claro);
+      }
       .lista li:last-child {
         border-bottom: 0;
       }
@@ -923,10 +938,17 @@
       // A rank's emblem, faint when there's none.
       const insignia = (id) => el("img", { className: `emblema${rankDe(id) ? "" : " vazio-rank"}`, src: emblema(id), alt: rankDe(id)?.nome ?? "sem rank", title: rankDe(id)?.nome ?? "Sem rank informado" })
       // Someone's rank: a picker, saved as it changes.
-      function seletorDeRank(login, atual) {
+      function seletorDeRank(login, atual, classe = "") {
         return el(
           "select",
-          { className: "rank", title: "Rank de 2v2", onchange: (ev) => agir({ acao: "rank", login, rank: ev.target.value || null }, ev.target) },
+          {
+            className: `rank ${classe}`.trim(),
+            title: "Rank de 2v2",
+            onchange: (ev) => {
+              rankeando = null
+              agir({ acao: "rank", login, rank: ev.target.value || null }, ev.target)
+            },
+          },
           el("option", { value: "", textContent: "rank?" }),
           ...RANKS.map((r) => el("option", { value: r.id, textContent: r.nome, selected: r.id === atual })),
         )
@@ -1130,8 +1152,9 @@
         for (const l of [...saiu]) if (!s.ordem.includes(l)) saiu.delete(l)
       }
 
-      // Whose substitution is open ("Trocar" on a player): their login.
+      // Whose substitution is open ("Trocar" on a player): their login. Whose rank picker is open (their emblem).
       let trocando = null
+      let rankeando = null
       function cartaoDoTime(e, s, t, i, comecou, acabou) {
         const cor = e.cores.find((c) => c.id === t.cor)
         // The name saves as it's left (Enter or a click elsewhere).
@@ -1156,8 +1179,16 @@
             const saiuCaixa = !comecou && l !== DONO ? [el("input", { type: "checkbox", title: "Saiu: fica fora se sortear de novo", checked: saiu.has(l), onchange: (ev) => (ev.target.checked ? saiu.add(l) : saiu.delete(l)) })] : []
             const capitao = l === t.capitao && s.formato.tam > 1 ? [el("span", { className: "selo", title: "Escolhe o nome e a cor no chat (!time, !cor)", textContent: "capitão" })] : []
             const trocar = acabou ? [] : [botao(trocando === l ? "Cancelar" : "Trocar", () => ((trocando = trocando === l ? null : l), sorteio(e)), { className: "pequeno", title: "Substituir" })]
-            const linha = el("li", {}, ...saiuCaixa, insignia(s.ranks?.[l]), quem, ...capitao, ...trocar)
-            if (trocando !== l) return [linha]
+            // Their rank, set here too (2026-12-08, Luan couldn't find where for someone just substituted in): without
+            // one, a picker in the line; with one, the emblem opens it under them.
+            const rank = s.ranks?.[l]
+            const comRank = !!rankDe(rank)
+            const abrirRank = () => ((rankeando = rankeando === l ? null : l), sorteio(e))
+            const marca = comRank ? [el("button", { type: "button", className: "emblema-botao", title: `${rankDe(rank).nome}: clica pra mudar`, onclick: abrirRank }, insignia(rank))] : [insignia(rank)]
+            const semRank = comRank ? [] : [seletorDeRank(l, null, "sem-rank-time")]
+            const linha = el("li", {}, ...saiuCaixa, ...marca, quem, ...semRank, ...capitao, ...trocar)
+            const rankAberto = comRank && rankeando === l ? [el("li", { className: "trocar-por" }, el("span", { className: "dica", textContent: "Rank de 2v2" }), seletorDeRank(l, rank), botao("Fechar", abrirRank, { className: "pequeno" }))] : []
+            if (trocando !== l) return [linha, ...rankAberto]
             // Who comes in: anyone on the list, a player of another team (they swap), Luan, or any login.
             const entra = el("input", { maxLength: 25, placeholder: "quem entra (login)", autocomplete: "off" })
             entra.setAttribute("list", "candidatos")
