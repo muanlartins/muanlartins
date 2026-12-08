@@ -47,7 +47,9 @@
       One dock for the whole farra (2026-12-06, Luan: "tem um painel de campeonato e um painel do sorteio… organizar
       e colocar um painel só"). On top, always, what's on the air: the Campeonato scene's screens as buttons
       (Apresentação, Ao vivo, Pós-jogo, Entre jogos, Campeão, Nada; campeonato-painel.html until then, the same
-      storage: it writes `campeonato:comando` and reads `campeonato:estado`), "Automático", and the two scene buttons
+      storage: it writes `campeonato:comando` and reads `campeonato:estado`), "Automático", "Pausa técnica" (2026-12-08:
+      the scene's pause card over any screen, with what it says: "Esperando" a player of the match, a technical
+      problem or "Já voltamos"; `campeonato:pausa`), and the two scene buttons
       (Trocar azul e laranja, Roleta de novo). Then three tabs: Partida (the draw being played: "Fim de jogo" first,
       then the matches, each its series with a line per game edited in place, then the teams, each player with their
       rank, login and "Trocar"; Sortear de novo, the rematch and Encerrar at the end), Lista (the !jogar list, ranks,
@@ -395,6 +397,28 @@
       .na-tela-pe {
         margin: 6px 0;
       }
+      /* The technical pause: one button, gold while it's on, and what the screen says. */
+      .pausa-tecnica {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 6px 0;
+      }
+      .pausa-tecnica #pausa {
+        flex: none;
+      }
+      .pausa-tecnica #pausa.ligada {
+        background: var(--ouro);
+        border-color: var(--ouro);
+        color: var(--navy);
+        font-weight: 700;
+      }
+      .pausa-tecnica select {
+        min-width: 0;
+        flex: 1;
+        padding: 4px;
+        font-size: 13px;
+      }
       .na-tela .auto {
         display: flex;
         align-items: center;
@@ -687,6 +711,11 @@
         </label>
         <span class="dica" id="auto-dica"></span>
       </div>
+      <div class="pausa-tecnica">
+        <button type="button" id="pausa" title="A cena Campeonato mostra a pausa técnica por cima de qualquer tela, até você voltar. Uma pausa feita no jogo aparece sozinha.">Pausa técnica</button>
+        <select id="pausa-motivo" title="O que a tela da pausa diz"></select>
+        <span class="dica" id="pausa-dica"></span>
+      </div>
       <div class="row">
         <button type="button" class="pequeno" id="lados" title="Na cena Campeonato, quando os nicks não mostram qual time está de azul">Trocar azul e laranja</button>
         <button type="button" class="pequeno" id="roleta" title="Na cena Sorteio">Roleta de novo</button>
@@ -878,6 +907,7 @@
       let ultimo = ""
       function mostrar(e) {
         estado = e
+        montarMotivos()
         // The draw's nicks (in-game name → login) for lados-do-jogo.js, each read; their panel and the pending game's
         // box redraw on their own when what they show changed.
         definirNicks(e.nicks)
@@ -1612,6 +1642,53 @@
       addEventListener("storage", (ev) => (ev.key === "campeonato:estado" || ev.key === "campeonato:comando") && mostrarTela())
       setInterval(mostrarTela, 2000)
       mostrarTela()
+
+      // --- The technical pause (2026-12-08): the Campeonato scene's card over any screen ------------------------
+      // This writes `campeonato:pausa` ({ ligada, motivo, desde }); a pause made in the game shows by itself (the
+      // Partidas dock passes it on), and the scene says so in `campeonato:estado`'s `pausa`. `motivo` is a login of
+      // the match being played ("Esperando fulano"), "tecnico" or "" ("Já voltamos"); it can change mid-pause.
+      const lerPausa = () => lerGuardado("campeonato:pausa", { ligada: false, motivo: "", desde: null })
+      const gravarPausa = (p) => {
+        localStorage.setItem("campeonato:pausa", JSON.stringify(p))
+        mostrarPausa()
+      }
+      $("pausa").onclick = () => {
+        const p = lerPausa()
+        gravarPausa(p.ligada ? { ligada: false, motivo: "", desde: null } : { ligada: true, motivo: $("pausa-motivo").value, desde: Date.now() })
+      }
+      $("pausa-motivo").onchange = (ev) => gravarPausa({ ...lerPausa(), motivo: ev.target.value })
+      let motivosMontados = ""
+      function montarMotivos() {
+        const s = estado?.sorteio
+        const p = s && partidaEmJogo(s)
+        const logins = p ? [p.a, p.b].flatMap((t) => s.times[t].logins).filter((l) => l !== DONO) : []
+        const opcoes = [["", "Já voltamos"], ...logins.map((l) => [l, `Esperando ${nomeDe(l)}`]), ["tecnico", "Problema técnico"]]
+        const chave = JSON.stringify(opcoes)
+        if (chave === motivosMontados) return
+        motivosMontados = chave
+        $("pausa-motivo").replaceChildren(...opcoes.map(([value, textContent]) => el("option", { value, textContent })))
+        mostrarPausa()
+      }
+      const relogio = (desde) => {
+        const seg = Math.max(0, Math.floor((Date.now() - desde) / 1000))
+        return `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}`
+      }
+      function mostrarPausa() {
+        const p = lerPausa()
+        const e = lerGuardado("campeonato:estado", null)
+        const viva = !!e && Date.now() - e.em < 15000
+        const doJogo = viva && !!e.pausa?.jogo
+        $("pausa").classList.toggle("ligada", !!p.ligada)
+        $("pausa").textContent = p.ligada ? "Voltar da pausa" : "Pausa técnica"
+        $("pausa").setAttribute("aria-pressed", String(!!p.ligada))
+        const v = $("pausa-motivo")
+        if ([...v.options].some((o) => o.value === (p.motivo ?? ""))) v.value = p.motivo ?? ""
+        const desde = viva && e.pausa?.desde ? e.pausa.desde : p.ligada ? p.desde : null
+        $("pausa-dica").textContent = doJogo && !p.ligada ? `pausado no jogo · ${relogio(desde)}` : p.ligada && desde ? relogio(desde) : ""
+      }
+      addEventListener("storage", (ev) => ev.key === "campeonato:pausa" && mostrarPausa())
+      setInterval(mostrarPausa, 1000)
+      montarMotivos()
 
       // A draw goes to the Discord server's #rocket-league once the scene's roulette is over (its `revela`), so the
       // live keeps the suspense: the dock asks the Σ API then (the "discord" action, which changes nothing).

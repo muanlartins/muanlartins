@@ -53,6 +53,9 @@
         stinger, the final whistle (the crowd, bigger when it takes the series), match point (the drums) and the
         deciding game (a heartbeat); and the champions' moment before the Campeão screen: "Campeões" slamming in gold
         over the team's colour, paper in its colours raining over everything, the stand up cheering. ?som= its volume.
+      - The technical pause (2026-12-08; Luan: "diversas vezes eu tenho que pausar… pra esperar por alguém"): a card
+        over any screen, the game dimmed behind it, saying what it waits for and for how long, the stand standing up.
+        By itself when the game pauses, or held from the Pareamento dock with its reason (below, "The technical pause").
 
       The game comes through the Partidas dock (partidas.html), which hears the Stats API and, while Luan watches a
       private match he isn't in, passes it on as "muanlartins-campeonato" (obs-browser's events): never a socket of
@@ -620,6 +623,185 @@
       /* The ball in play: only their heads over the bottom edge. */
       .torcida.espiando {
         transform: translateY(72px);
+      }
+
+      /* --- The technical pause (2026-12-08): over any screen, the camera's hole aside ------------------------------ */
+      .pausa {
+        position: absolute;
+        inset: 0;
+        /* Over the screens (4), under the camera's frame (6) and the stingers (10). */
+        z-index: 5;
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z");
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        opacity: 0;
+        background:
+          radial-gradient(ellipse 70% 60% at 50% 46%, rgb(0 20 71 / 0.78), rgb(0 20 71 / 0.42) 70%),
+          repeating-linear-gradient(135deg, rgb(255 255 255 / 0.035) 0 2px, transparent 2px 26px);
+        transition: opacity 0.45s var(--ease);
+      }
+      .pausa.on {
+        opacity: 1;
+      }
+      /* The scorebug and the stand stay over it: who's playing, and the fans waiting with him. */
+      body.em-pausa .placar,
+      body.em-pausa .rodada,
+      body.em-pausa .torcida {
+        z-index: 6;
+      }
+      /* What moves in play waits out of the way. */
+      body.em-pausa .foco,
+      body.em-pausa .feed {
+        opacity: 0;
+        transition: opacity 0.4s var(--ease);
+      }
+      .pausa-cartao {
+        position: relative;
+        display: grid;
+        grid-template-columns: 150px 1fr auto;
+        align-items: center;
+        gap: 36px;
+        width: 1120px;
+        margin-top: -80px;
+        padding: 34px 44px 34px 40px;
+        background: var(--pane-solid);
+        clip-path: var(--cut-24);
+        transform: translateX(-80px);
+        opacity: 0;
+        transition:
+          transform 0.6s var(--ease),
+          opacity 0.4s var(--ease);
+      }
+      /* A gold edge on the left, and a light that sweeps across now and then. */
+      .pausa-cartao::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        width: 8px;
+        background: var(--ouro);
+      }
+      .pausa-cartao::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(100deg, transparent 40%, rgb(255 255 255 / 0.08) 50%, transparent 60%);
+        transform: translateX(-100%);
+        animation: pausa-luz 5s var(--ease) 1s infinite;
+      }
+      @keyframes pausa-luz {
+        30%,
+        100% {
+          transform: translateX(100%);
+        }
+      }
+      .pausa.on .pausa-cartao {
+        transform: none;
+        opacity: 1;
+      }
+      .pausa.saindo .pausa-cartao {
+        transform: translateX(80px);
+        opacity: 0;
+      }
+      /* The pause sign, breathing; a waiting player's ball takes its place with the sign on it. */
+      .pausa-sinal {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 150px;
+        height: 150px;
+      }
+      .pausa-barras {
+        display: flex;
+        gap: 22px;
+        animation: pausa-respira 1.8s ease-in-out infinite;
+      }
+      .pausa-barras i {
+        width: 34px;
+        height: 104px;
+        background: var(--ouro);
+        clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        transition: clip-path 0.35s var(--ease);
+      }
+      @keyframes pausa-respira {
+        50% {
+          opacity: 0.45;
+        }
+      }
+      /* Unpaused: the bars close into play. */
+      .pausa.saindo .pausa-barras {
+        animation: none;
+      }
+      .pausa.saindo .pausa-barras i:first-child {
+        clip-path: polygon(0 0, 100% 25%, 100% 75%, 0 100%);
+      }
+      .pausa.saindo .pausa-barras i:last-child {
+        clip-path: polygon(0 25%, 100% 50%, 100% 50%, 0 75%);
+      }
+      .pausa-sinal .bola {
+        --px: 150px;
+      }
+      .pausa-sinal.com-bola .pausa-barras {
+        position: absolute;
+        right: -10px;
+        bottom: -6px;
+        gap: 7px;
+        padding: 10px 12px;
+        background: var(--pane-solid);
+        clip-path: var(--cut-12);
+      }
+      .pausa-sinal.com-bola .pausa-barras i {
+        width: 12px;
+        height: 34px;
+        clip-path: none;
+      }
+      .pausa-eyebrow {
+        margin: 0;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--ouro);
+      }
+      .pausa-titulo {
+        margin: 6px 0 0;
+        font-size: 76px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pausa-linha {
+        margin: 14px 0 0;
+        font-size: 26px;
+        color: rgb(244 245 247 / 0.75);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pausa-linha b {
+        color: var(--paper);
+      }
+      .pausa-tempo {
+        display: grid;
+        justify-items: end;
+        gap: 4px;
+        padding-left: 36px;
+        border-left: 2px solid rgb(255 255 255 / 0.15);
+      }
+      .pausa-tempo small {
+        font-size: 18px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      .pausa-tempo span {
+        font-size: 64px;
+        font-weight: 600;
       }
 
       /* --- The champions' moment (2026-12-06): over everything, the camera's hole aside -------------------------- */
@@ -2230,6 +2412,17 @@
         <div class="ej-jogos" id="ej-jogos"></div>
         <div class="ej-destaques" id="ej-destaques"></div>
       </section>
+      <section class="pausa" id="pausa" data-sem-neve aria-hidden="true">
+        <div class="pausa-cartao">
+          <div class="pausa-sinal" id="pausa-sinal"><div class="pausa-barras"><i></i><i></i></div></div>
+          <div>
+            <p class="pausa-eyebrow">Pausa técnica</p>
+            <p class="pausa-titulo" id="pausa-titulo">Já voltamos</p>
+            <p class="pausa-linha" id="pausa-linha"></p>
+          </div>
+          <div class="pausa-tempo"><small>Parado há</small><span class="num" id="pausa-tempo">0:00</span></div>
+        </div>
+      </section>
       <div class="stinger" id="stinger" data-sem-neve>
         <div class="st-painel risco" id="st-risco"></div>
         <div class="st-painel cor" id="st-cor"></div>
@@ -2408,6 +2601,16 @@
       // --- Drawing the match --------------------------------------------------------------------------------------
       let ultimo = null // the latest state from the dock
       let visto = 0 // when it came
+      // The technical pause's state (below): the game's, and the dock's from the docks' shared storage.
+      let pausaDoJogo = null // when the game paused, while it is
+      const lerPausa = () => {
+        try {
+          return { ligada: false, motivo: "", desde: null, ...JSON.parse(localStorage.getItem("campeonato:pausa") || "{}") }
+        } catch {
+          return { ligada: false, motivo: "", desde: null }
+        }
+      }
+      let pausaDoPainel = lerPausa()
       let quadro = null // what the teams were drawn for
       const relogio = (s) => {
         const t = Math.max(0, Math.ceil(s ?? 0))
@@ -3408,7 +3611,7 @@
           if (d && d.serie.este >= 0) return d.serie.decidida ? "campeao" : "entrejogos"
           return "posjogo"
         }
-        if (Date.now() - visto < 4000) return "aovivo"
+        if (Date.now() - visto < 4000 || pausaDoJogo) return "aovivo"
         if (!d) return "espera"
         if (d.serie.decidida) return "campeao"
         return d.serie.anotados ? "entrejogos" : "apresentacao"
@@ -3512,7 +3715,7 @@
         const d = partidaDoSorteio()
         const v = d?.serie.vitorias
         const serie = d ? (d.serie.md > 1 ? `${d.times[0].nome} ${v[0]}–${v[1]} ${d.times[1].nome} · MD${d.serie.md}` : `${d.times[0].nome} × ${d.times[1].nome}`) : null
-        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie }
+        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie, pausa: { jogo: !!pausaDoJogo, desde: desdeDaPausa() } }
         const texto = JSON.stringify(estado)
         if (texto === publicado) return
         publicado = texto
@@ -3805,7 +4008,10 @@
           paraTorcida({ torcida: "gol", autor: e.autor ? loginDe(ladosDoJogo(ultimo?.jogadores ?? []), e.autor) : null })
         }
         else if (e.tipo === "replay") $("hud").classList.toggle("em-replay", e.ligado)
-        else if (e.tipo === "lance" || e.tipo === "trave") {
+        else if (e.tipo === "pausa") {
+          pausaDoJogo = e.ligado ? (pausaDoJogo ?? Date.now()) : null
+          atualizarPausa()
+        } else if (e.tipo === "lance" || e.tipo === "trave") {
           lance(e)
           if (e.nome === "Save" || e.nome === "EpicSave") paraTorcida({ torcida: e.nome === "Save" ? "defesa" : "defesaca" })
           if (e.nome === "MVP") atualizarMvp()
@@ -3830,12 +4036,101 @@
       // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes (and the
       // stand stands up).
       setInterval(() => {
-        const vivo = Date.now() - visto < 4000
+        const vivo = Date.now() - visto < 4000 || !!pausaDoJogo
         $("hud").classList.toggle("parado", !vivo)
         $("espera").classList.toggle("fora", vivo || !!pj)
-        $("torcida").classList.toggle("espiando", vivo && !dePe)
+        // Paused, the stand stands up and waits with him.
+        $("torcida").classList.toggle("espiando", vivo && !dePe && !pausada())
         atualizarTela()
       }, 500)
+
+      // --- The technical pause (2026-12-08; Luan: "diversas vezes eu tenho que pausar… uma pausa técnica… pra
+      // esperar por alguém") --------------------------------------------------------------------------------------------
+      // Over any screen: the match paused in the game (the Stats API's MatchPaused, through the Partidas dock), or
+      // held from the Pareamento dock's "Pausa técnica" (a pause between games, or one the game can't make, as only
+      // the private match's host pauses it). The dock writes `campeonato:pausa` ({ ligada, motivo, desde }) in the
+      // storage the docks and sources share; `motivo` is a login ("Esperando fulano", with their ball), "tecnico"
+      // or nothing ("Já voltamos"). It shows how long it's been, and the stand stands up meanwhile.
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "campeonato:pausa") return
+        pausaDoPainel = lerPausa()
+        atualizarPausa()
+      })
+      const pausada = () => !!pausaDoJogo || !!pausaDoPainel.ligada
+      const desdeDaPausa = () => {
+        const t = [pausaDoJogo, pausaDoPainel.ligada ? pausaDoPainel.desde : null].filter(Number.isFinite)
+        return t.length ? Math.min(...t) : null
+      }
+      let pausaNaTela = false
+      let pausaMostrada = ""
+      let saidaDaPausa = 0
+      function atualizarPausa() {
+        const on = pausada()
+        document.body.classList.toggle("em-pausa", on || $("pausa").classList.contains("saindo"))
+        if (on) {
+          clearTimeout(saidaDaPausa)
+          $("pausa").classList.remove("saindo")
+          desenharPausa()
+          if (!pausaNaTela) {
+            pausaNaTela = true
+            $("pausa").classList.add("on")
+            tocar("transicao", { volume: 0.35 })
+            contarPausa()
+          }
+        } else if (pausaNaTela) {
+          // Unpaused: the bars close into play and the card goes, then the reason is forgotten for the next one.
+          pausaNaTela = false
+          $("pausa").classList.add("saindo")
+          clearTimeout(saidaDaPausa)
+          saidaDaPausa = setTimeout(() => {
+            $("pausa").classList.remove("on", "saindo")
+            document.body.classList.remove("em-pausa")
+            pausaMostrada = ""
+            if (pausaDoPainel.motivo && !pausaDoPainel.ligada) {
+              try {
+                localStorage.setItem("campeonato:pausa", JSON.stringify({ ligada: false, motivo: "", desde: null }))
+              } catch {}
+              pausaDoPainel = lerPausa()
+            }
+          }, 900)
+        }
+        publicar()
+      }
+      function desenharPausa() {
+        const d = partidaDoSorteio()
+        const motivo = String(pausaDoPainel.motivo ?? "")
+        const chave = JSON.stringify([motivo, d?.id, d?.serie.vitorias, d?.times.map((t) => [t.nome, t.cor]), ultimo?.jogadores?.map((j) => [j.nome, j.time])])
+        if (chave === pausaMostrada) return
+        pausaMostrada = chave
+        const time = d?.times.find((t) => t.logins.includes(motivo))
+        const login = motivo && motivo !== "tecnico" ? motivo : null
+        const nome = login ? (time?.nomes[login] ?? d?.sorteio.nomes?.[login] ?? login) : null
+        $("pausa-titulo").textContent = login ? `Esperando ${nome}` : motivo === "tecnico" ? "Problema técnico" : "Já voltamos"
+        const sinal = $("pausa-sinal")
+        const barras = sinal.querySelector(".pausa-barras")
+        sinal.classList.toggle("com-bola", !!login)
+        sinal.replaceChildren(...(login ? [bolaDo(login, nome, 150, time?.cor ?? "#85a7ff"), barras] : [barras]))
+        // The match it holds up: the round, the teams and the series as it stands, blue first as the scorebug has
+        // them while a game is on.
+        if (!d) return void ($("pausa-linha").textContent = "")
+        const titulo = [d.rodada, d.serie.md > 1 ? `MD${d.serie.md}` : null].filter(Boolean).join(" · ")
+        const l = ultimo && Date.now() - visto < 60000 ? ladosDoJogo(ultimo.jogadores ?? []) : null
+        const [a, b] = l?.lados ?? d.times
+        const v = l?.serie?.v ?? d.serie.vitorias
+        $("pausa-linha").innerHTML = `${esc(titulo)}: ${esc(a.nome)} <b>${d.serie.md > 1 ? `${v[0]}–${v[1]}` : "×"}</b> ${esc(b.nome)}`
+      }
+      let contando = 0
+      function contarPausa() {
+        clearInterval(contando)
+        const passo = () => {
+          if (!pausaNaTela) return clearInterval(contando)
+          const seg = Math.max(0, Math.floor((Date.now() - (desdeDaPausa() ?? Date.now())) / 1000))
+          $("pausa-tempo").textContent = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}`
+          desenharPausa()
+        }
+        passo()
+        contando = setInterval(passo, 1000)
+      }
 
       // --- The stand ------------------------------------------------------------------------------------------------
       // Up from the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
@@ -3871,6 +4166,7 @@
       }
       addEventListener("storage", (ev) => ev.key === "campeonato:lados" && ultimo && desenhar(ultimo))
 
+      if (pausaDoPainel.ligada) atualizarPausa()
       if (!DEMO) {
         // Every 3 s on the air, every 30 s while the scene is hidden (aCada, stream.js).
         aCada(lerPareamento, 3000, { cena: "Campeonato" })
@@ -3936,6 +4232,8 @@
           receber({ tipo: "rodada", partida })
         }
         setInterval(() => {
+          // Paused, the match holds still.
+          if (pausaDoJogo) return
           tick++
           tempo = Math.max(0, tempo - 0.1)
           for (const [i, j] of jogadores.entries()) {
@@ -3961,6 +4259,12 @@
             setTimeout(() => receber({ tipo: "rodada", partida }), 11500)
           }
         }, 100)
+        // ?pausa: the game pauses 4 s in, for 12 s (?pausa=exp0nja: waiting for them; ?pausa=tecnico).
+        if (params.has("pausa")) {
+          pausaDoPainel = { ligada: false, motivo: params.get("pausa"), desde: null }
+          setTimeout(() => receber({ tipo: "pausa", partida, ligado: true }), 4000)
+          if (!params.has("parado")) setTimeout(() => receber({ tipo: "pausa", partida, ligado: false }), 16000)
+        }
         // ?demo=fim: the match ends at once, with numbers, into the post-game (with ?lances= a server whose plays are
         // marked "demo-partida").
         if (params.get("demo") === "fim") {

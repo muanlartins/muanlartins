@@ -44,7 +44,7 @@
       viewers' matches, infra/sigma/pareamento.mjs): he's in neither team, so
       the match isn't his. Nothing of it is recorded, cheered or counted, and
       everything the game sends of it (the clock, the score, every player's
-      boost, whom the camera follows, the goals, the replays) goes to the
+      boost, whom the camera follows, the goals, the replays, a pause) goes to the
       "Campeonato" scene (campeonato.html) as "muanlartins-campeonato", as it
       comes: that scene reads the game through this dock, never on a socket of
       its own (a second reader on the Stats API closed the game twice). Each
@@ -793,6 +793,9 @@
           fimDaPartida()
           cutToTalk()
           broadcast()
+        } else if ((event === "MatchPaused" || event === "MatchUnpaused") && match) {
+          // The technical pause on the Campeonato scene (2026-12-08): a pause in the game shows there.
+          if (privada()) campeonato("pausa", { ligado: event === "MatchPaused" })
         } else if (event === "MatchDestroyed" && match) {
           // Leaving a ranked match before it ends counts as a loss in the game, so it does here too.
           if (match.started && RANKED.has(match.playlist)) finish(null)
