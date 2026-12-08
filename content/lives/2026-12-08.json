@@ -1,0 +1,31 @@
+{
+  "date": "2026-12-08",
+  "game": "rocket-league",
+  "video": "",
+  "length": "3:03:27",
+  "summary": {
+    "pt": "2v2 ranqueado solo: 2 vitórias e 2 derrotas, de Diamante 3 III (1044) a Diamante 3 III (1045), com o pico em 1063. Depois, a farra: duas MD3 3v3 narradas em que o narrador teve que entrar em campo, com o time lufe_0407 campeão, e uma MD5 2v2 das estrelas que o duoiinggoo e o srsu_ levaram por 3 a 1. No fim, os personagens 3D novos da torcida.",
+    "en": "Solo ranked 2v2: 2 wins and 2 losses, from Diamond 3 III (1044) to Diamond 3 III (1045), peaking at 1063. Then the fun part: two narrated 3v3 best-of-3s where the commentator had to step onto the pitch, won by team lufe_0407, and an all-star 2v2 best of 5 that duoiinggoo and srsu_ took 3 to 1. Last, the crowd's new 3D characters."
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "12:07", "match": "AA90643C11F1F32E068AF996098F0CE2" },
+    { "at": "22:17", "match": "1A3B081811F1F330C79CEDA512999F9A" },
+    { "at": "29:45", "match": "23D84E5C11F1F33117F250A8B32AFB08" },
+    { "at": "46:00", "match": "68DEA8BE11F1F33360EFC4A04B79BA5F" },
+    { "at": "53:44", "title": { "pt": "A farra: quem quer jogar?", "en": "The fun part: who wants to play?" } },
+    { "at": "1:01:34", "title": { "pt": "Sorteio do 3v3", "en": "Drawing the 3v3" } },
+    { "at": "1:04:27", "title": { "pt": "MD3 narrada: time lufe_0407 x time mukkinha, com o narrador em campo", "en": "Narrated best of 3: team lufe_0407 vs team mukkinha, with the commentator on the pitch" } },
+    { "at": "1:26:10", "title": { "pt": "Jogo 3, a decisão", "en": "Game 3, the decider" } },
+    { "at": "1:36:35", "title": { "pt": "Segunda MD3: o narrador entra de novo", "en": "Second best of 3: the commentator steps in again" } },
+    { "at": "1:49:06", "title": { "pt": "Respiração com o kaka22kaka22ofc e o jogo 2", "en": "Breathing with kaka22kaka22ofc, then game 2" } },
+    { "at": "2:04:13", "title": { "pt": "A virada no bump duplo", "en": "The comeback off a double bump" } },
+    { "at": "2:05:40", "title": { "pt": "Sorteio do 2v2 das estrelas", "en": "Drawing the all-star 2v2" } },
+    { "at": "2:11:59", "title": { "pt": "MD5 narrada: time duoiinggoo x time hartz_ws", "en": "Narrated best of 5: team duoiinggoo vs team hartz_ws" } },
+    { "at": "2:47:58", "title": { "pt": "Campeões: duoiinggoo e srsu_", "en": "Champions: duoiinggoo and srsu_" } },
+    { "at": "2:50:05", "title": { "pt": "Os personagens 3D novos da torcida", "en": "The crowd's new 3D characters" } },
+    { "at": "2:57:40", "title": { "pt": "Créditos", "en": "Credits" } },
+    { "at": "2:59:14", "title": { "pt": "Pós-créditos: os lances do dia", "en": "Post-credits: the day's plays" } },
+    { "at": "3:02:13", "title": { "pt": "Tchau", "en": "Goodbye" } }
+  ]
+}
