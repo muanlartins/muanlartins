@@ -329,7 +329,6 @@ export function reflexao(): Story {
       {
         id: "coracao",
         title: "O coração",
-        needs: "6/heart",
         description: "Numa sala escondida nas cavernas, com uma estátua, quatro tochas e uma música só dela.",
         body: (
           <div className="space-y-6">
@@ -346,7 +345,6 @@ export function reflexao(): Story {
       {
         id: "fita",
         title: "A fita",
-        needs: "6/cassette",
         description: "Numa sala comprida e escondida nas cavernas, perto do lago.",
         body: (
           <Text>
