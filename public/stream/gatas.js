@@ -20,12 +20,15 @@ const GATAS = {
 }
 
 function gatas(stage, { lugares, chao, demo = false, base = "gatas/" } = {}) {
+  // Each pose's left and right edges (recortar.py's caixas.json), to keep her inside her room (a lugar's `limites`).
+  let caixas = {}
+  fetch(`${base}caixas.json`).then((r) => r.json()).then((c) => (caixas = c)).catch(() => {})
   const espera = (ms) => new Promise((r) => setTimeout(r, ms))
   const entre = (a, b) => a + Math.random() * (b - a)
   const todas = []
 
   for (const lugar of lugares) {
-    const { gata, x, tamanho, virada = false } = lugar
+    const { gata, x, tamanho, virada = false, limites } = lugar
     const conf = GATAS[gata]
     const el = document.createElement("div")
     el.className = `gata gata-${gata}`
@@ -47,6 +50,16 @@ function gatas(stage, { lugares, chao, demo = false, base = "gatas/" } = {}) {
       const nome = olhosFechados && imgs.has(`${p}-olhos`) ? `${p}-olhos` : p
       for (const [k, i] of imgs) i.classList.toggle("vista", k === nome)
       pose = p
+      // Lying or stretched she's longer: slid back inside her room when the pose would cross its edge.
+      const c = caixas[gata]?.[p]
+      let dx = 0
+      if (c && limites) {
+        const [f0, f1] = virada ? [1 - c[1], 1 - c[0]] : c
+        const l = x - tamanho / 2 + f0 * tamanho
+        const r = x - tamanho / 2 + f1 * tamanho
+        dx = l < limites[0] ? limites[0] - l : r > limites[1] ? limites[1] - r : 0
+      }
+      el.style.left = `${x - tamanho / 2 + dx}px`
     }
     const dormir = (sim) => {
       olhosFechados = sim

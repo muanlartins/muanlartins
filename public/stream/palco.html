@@ -319,8 +319,9 @@
         gatas(document.querySelector(".stage"), {
           demo: DEMO,
           lugares: [
-            { gata: "zosia", x: 76, tamanho: 190, virada: true },
-            { gata: "lumi", x: 262, tamanho: 160 },
+            // One size for both: the drawings already make Zosia a little smaller and slimmer than Lumi.
+            { gata: "zosia", x: 74, tamanho: 180, virada: true, limites: [4, 316] },
+            { gata: "lumi", x: 262, tamanho: 180, limites: [4, 316] },
           ],
           chao: () => (caixa?.classList.contains("visivel") ? 605 : 762),
         })
