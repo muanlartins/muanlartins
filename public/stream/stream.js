@@ -566,6 +566,59 @@ function chamada(el) {
   setInterval(brilhar, 180000)
 }
 
+/**
+ * The sound of the day's plays (the post-credits, Campeonato's post-game), apart from their picture since 2026-12-09
+ * (scripts/lances.py serves each clip as <clip>.video.mp4 and <clip>.som.m4a). In the same file the <video> keeps
+ * time by its sound, and at the end of the 2026-12-08 live, with OBS's browser short of breath, the sound starved and
+ * the picture slowed down with it, down to 0.65×. Through Web Audio, decoded ahead, the picture keeps the clock's time.
+ *
+ * carregar(url) decodes a play's sound ahead (the next one while one plays); tocar(url, video, volume) starts it where
+ * the video is, once it plays; parar() stops it. A clip without sound (no url) plays silent.
+ */
+function somDeLances() {
+  let ctx = null
+  const prontos = new Map()
+  let tocando = null
+  const contexto = () => (ctx ??= new AudioContext())
+  function carregar(url) {
+    if (!url) return Promise.resolve(null)
+    if (!prontos.has(url)) {
+      // Only this one and the one before stay decoded (a play's sound is about 4 MB).
+      while (prontos.size >= 2) prontos.delete(prontos.keys().next().value)
+      prontos.set(
+        url,
+        fetch(url, { cache: "no-store" })
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((b) => b && contexto().decodeAudioData(b))
+          .catch(() => null),
+      )
+    }
+    return prontos.get(url)
+  }
+  function parar() {
+    try {
+      tocando?.stop()
+    } catch {}
+    tocando = null
+  }
+  async function tocar(url, video, volume = 1) {
+    parar()
+    const buffer = await carregar(url)
+    if (!buffer || video.paused || video.ended) return
+    const c = contexto()
+    if (c.state !== "running") await c.resume().catch(() => {})
+    const ganho = c.createGain()
+    ganho.gain.value = volume
+    ganho.connect(c.destination)
+    const fonte = c.createBufferSource()
+    fonte.buffer = buffer
+    fonte.connect(ganho)
+    fonte.start(0, Math.min(video.currentTime, buffer.duration))
+    tocando = fonte
+  }
+  return { carregar, tocar, parar }
+}
+
 /** Runs `actions` in turn, one every `seconds`: the overlays' now-and-then movement. */
 function alternate(seconds, ...actions) {
   let i = 0

@@ -1,0 +1,49 @@
+{
+  "date": "2026-12-06",
+  "game": "rocket-league",
+  "video": "wo6t9M1sGLY",
+  "length": "5:14:43",
+  "summary": {
+    "pt": "2v2 ranqueado com o Pão: 6 vitórias e 1 derrota, de volta aos 1044. Um machista atacando uma jogadora no chat, a gente ganhou e eu fui banido do chat do jogo por 7 dias. Depois, a farra da torcida que eu narrei: o time do MD campeão da 3v3 com 7 a 3 no jogo 3 e o mukkinhas, Ouro 1, campeão no 2v2 contra mim e o Duolingo. No fim, o capítulo 6 de Celeste, Reflection, em 62 mortes.",
+    "en": "Ranked 2v2 with Pão: 6 wins and 1 loss, back to 1044. A sexist harassing a player in the chat, we won and I got banned from the game's chat for 7 days. Then the viewers' tournament I narrated: team MD won the 3v3 with a 7-3 in game 3, and mukkinhas, Gold 1, won the 2v2 against Duolingo and me. Last, Celeste's chapter 6, Reflection, in 62 deaths."
+  },
+  "youtube": {
+    "thumb": {
+      "quadro": "11a",
+      "segundo": 14775.4,
+      "texto": "FUI|BANIDO",
+      "emblema": false,
+      "fundo": "1:27:24"
+    },
+    "title": "Fui banido por defender uma jogadora | Rocket League ao vivo",
+    "publish_at": "2026-12-20T19:00:00-03:00"
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "3:17", "title": { "pt": "Aquecendo no pacote de treino do Pão", "en": "Warm-up on Pão's training pack" } },
+    { "at": "22:00", "title": { "pt": "Duo ranqueado com o Pão", "en": "Ranked duo with Pão" } },
+    { "at": "23:04", "match": "47624B1211F1F178574366BB0E97E74B" },
+    { "at": "31:00", "match": "62E496B411F1F179F5C43AA2BCD7229C" },
+    { "at": "38:59", "match": "8271EEFE11F1F17A95C6429F9226333D" },
+    { "at": "47:32", "match": "B3D5294211F1F17B208C5F84736BCBEC" },
+    { "at": "54:14", "match": "9F6F4C5C11F1F17CB2DB00892D537FA2" },
+    { "at": "1:07:11", "match": "725F5C5A11F1F17E5CEB268390E3C53A" },
+    { "at": "1:09:56", "title": { "pt": "Recua, machista, recua", "en": "Back off, sexist, back off" } },
+    { "at": "1:15:48", "match": "A89FEB9411F1F17F6A55338186B9BEA2" },
+    { "at": "1:26:38", "title": { "pt": "Banido do chat do jogo", "en": "Banned from the game's chat" } },
+    { "at": "1:28:24", "title": { "pt": "Casual 3v3 com o Duolingo e o Paulinho", "en": "Casual 3v3 with Duolingo and Paulinho" } },
+    { "at": "1:47:17", "title": { "pt": "Almoço e o replay do Duolingo no RLR", "en": "Lunch and Duolingo's replay in RLR" } },
+    { "at": "2:13:33", "title": { "pt": "A farra: sorteio", "en": "The fun part: the draw" } },
+    { "at": "2:24:03", "title": { "pt": "MD3 3v3: o narrador entra em campo", "en": "Best of 3, 3v3: the commentator steps in" } },
+    { "at": "2:46:09", "title": { "pt": "MD3: time do MD x time do Duolingo", "en": "Best of 3: team MD vs team Duolingo" } },
+    { "at": "3:08:12", "title": { "pt": "MD3: time do MD x time do JK", "en": "Best of 3: team MD vs team JK" } },
+    { "at": "3:43:49", "title": { "pt": "MD3 2v2: eu e o Duolingo x mukkinhas e JK", "en": "2v2 best of 3: Duolingo and me vs mukkinhas and JK" } },
+    { "at": "4:10:47", "game": "celeste", "title": { "pt": "Abrindo Celeste", "en": "Opening Celeste" } },
+    { "at": "4:12:45", "title": { "pt": "Capítulo 6: Reflection", "en": "Chapter 6: Reflection" } },
+    { "at": "4:52:35", "title": { "pt": "Ideia: um servidor de Terraria", "en": "Idea: a Terraria server" } },
+    { "at": "4:57:53", "title": { "pt": "Créditos", "en": "Credits" } },
+    { "at": "4:59:24", "title": { "pt": "Pós-créditos: os lances do dia", "en": "Post-credits: the day's plays" } },
+    { "at": "5:03:02", "game": "rocket-league", "title": { "pt": "O bot da Luiza", "en": "Luiza's bot" } },
+    { "at": "5:13:29", "title": { "pt": "Tchau", "en": "Goodbye" } }
+  ]
+}
