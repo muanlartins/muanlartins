@@ -40,7 +40,6 @@ function gatas(stage, { lugares, chao, demo = false, base = "gatas/" } = {}) {
 
     const imgs = new Map([...el.querySelectorAll("img")].map((i) => [i.dataset.pose, i]))
     const salto = el.querySelector(".gata-salto")
-    const corpo = el.querySelector(".gata-corpo")
     let pose = null
     let olhosFechados = false
     let ocupada = 0 // a reaction running: the idle loop waits for it

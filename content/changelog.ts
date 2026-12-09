@@ -198,6 +198,15 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "gatas",
+    date: "2026-12-09",
+    tag: "live",
+    title: "Zosia e Lumi, minhas gatas",
+    text: "As minhas gatas na mesa, do lado do meu torcedor: cochilam, se espreguiçam, pulam nos nossos gols e dão patada nos Pix.",
+    credits: [{ by: "neilahm" }],
+    media: [media("gatas", "A Zosia deitada e a Lumi sentada em cima do teclado, uma de cada lado do torcedor do canal de gorro de Natal", { video: true })],
+  },
+  {
     id: "terraria-trilha",
     date: "2026-12-07",
     tag: "site",
