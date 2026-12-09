@@ -374,7 +374,7 @@
         if (va > ca) Object.assign(cover, { sx: ca / va, sy: 1, ox: (1 - ca / va) / 2, oy: 0 })
         else Object.assign(cover, { sx: 1, sy: va / ca, ox: 0, oy: (1 - va / ca) / 2 })
         // By default the same framing as OBS's "Enquadramento" crop (CAMERA_CROP in brand/twitch/obs_shorts.py:
-        // 310, 360, 330, 0 of OBS's 1920×1080), since the page opens the camera itself, without OBS's filters. In
+        // 310, 360, 330, 0 of a 1920×1080, the same fractions as its 207, 240, 220 of the 1280×720 since 2026-12-09), since the page opens the camera itself, without OBS's filters. In
         // fractions of the frame, so whatever size the browser gets it in. (OBS's crop was in a 1280×720's pixels from
         // 11-12 to 12-01 while OBS's camera stayed 1080p: he grew whenever this page drew the camera, the hat on.)
         const zoom = Math.max(1, Number(q.get("zoom") || 1920 / 1280))
