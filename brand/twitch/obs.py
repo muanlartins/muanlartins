@@ -345,7 +345,7 @@ mic = source("wasapi_input_capture", "Microfone", {"device_id": MIC}, mixers=EVE
 # --- Effects (the "Efeitos" dock, public/stream/efeitos.html) ---------------------------------------------------
 # Hotkeys are OBS's own, so they work with the game focused: the F-row, which Rocket League leaves free but for F1
 # (its console) and F10 (its stat graphs). F2 "Lance ruim", F3 "Respiração" ("Terapia" until 2026-12-01), F4 back to the scene before; the sounds
-# palmas, uuuh and tambor on F5, F6 and F7 (F8 was the VAR's until 2026-11-24). `--apply` refuses a key that OBS already
+# palmas, uuuh and tambor on F5, F6 and F7; F8 Absolute Cinema since 2026-12-08 (the VAR's until 2026-11-24). `--apply` refuses a key that OBS already
 # uses for something else. F2 and F4 are triggers, so the dock decides what they do; they were the scenes' own hotkeys
 # until 2026-11-08, which RETIRED unbinds.
 HOTKEYS = {"Respiração": "OBS_KEY_F3"}
@@ -410,7 +410,8 @@ player["settings"].update(width=64, height=64, fps=30, reroute_audio=True)
 player.update(monitoring_type=MONITOR_AND_OUTPUT, volume=0.7)
 sounds = [player] + [trigger(f"Som · {label}", key) for label, key in (
     ("Palmas", "OBS_KEY_F5"), ("Uuuh", "OBS_KEY_F6"), ("Tambor", "OBS_KEY_F7"))] + [
-    trigger("Gatilho · Lance ruim", "OBS_KEY_F2"), trigger("Gatilho · Voltar ao jogo", "OBS_KEY_F4")]
+    trigger("Gatilho · Lance ruim", "OBS_KEY_F2"), trigger("Gatilho · Voltar ao jogo", "OBS_KEY_F4"),
+    trigger("Gatilho · Cinema", "OBS_KEY_F8")]
 # "Lance ruim": a layer hidden at the top of Jogo (below), the camera and its filters in their frame with lance.html's
 # bars over them; the dock shows it, zooms that camera to the whole screen while the filters make Luan Sigma, and hides
 # it. The bars play each time it comes on, and the dock has "Sons" play the sting.

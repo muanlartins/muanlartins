@@ -16,7 +16,11 @@
       one-off. The Efeitos dock sends { visita: { filtro, acao } } for a viewer's channel points (and for the Lance
       ruim, Sigma's with `ate`, when the moment ends, in Date.now()'s ms): that filter comes on (over another or none),
       takes the ability once his face is found, and the dock's choice comes back when it's over. One filter at a
-      time. Every filter is a folder under filtros/ (filtros/index.js lists them in the dock's order; filtros/README.md is how to make one): its entry for the dock and this page, and, when it does
+      time. A visit with `espera` (the Efeitos dock's moments, John's and Absolute Cinema's, since 2026-12-08) waits for the
+      dock's { vai: { ate, desde } } after the page has said it's ready (`sinal` "pronto", through the storage the
+      Filtros dock shares with it), so the zoom and the sound start once the filter can play; and with the Filtros
+      dock's "Cinema no gesto" on, the page watches his hands for Absolute Cinema's gesture with any filter or none
+      (filtros/cinema/gesto.js) and signals it (`sinal` "cinema"). Every filter is a folder under filtros/ (filtros/index.js lists them in the dock's order; filtros/README.md is how to make one): its entry for the dock and this page, and, when it does
       something of its own, a module handed the engine this page gives it (`motor`). The looks on his head and
       shoulders are filtros/visuais.js's entries: a Valorant model, found by its bones, or any model placed by
       numbers (`modo: "fixo"`), fitted on him with ?modo=<id>&ajuste (a panel with each piece's numbers that copies
@@ -238,6 +242,7 @@
       import { criarTreno } from "./treno.js"
       import { sinos } from "./filtros/papai-noel/sinos.js"
       import { criarQuadro, SEGURA } from "./quadro.js"
+      import { vigia as criarVigia } from "./filtros/cinema/gesto.js"
 
       const q = new URLSearchParams(location.search)
       // The page's size: the camera's own (1280×720 at 60). In OBS each scene scales it into its camera box.
@@ -2426,6 +2431,7 @@
         for (const k in d.ms) ms[MS_NAMES[k]] = d.ms[k]
         if (d.erro) fail("modelos", d.erro)
         if (d.maos && handsOn) applyHands(d.maos, d.t)
+        if (d.maos) vigiar(d.maos.landmarks || [], d.t)
         if ("rosto" in d) applyFace(d.rosto, d.t)
         if (d.ombros) applyPose(d.ombros, d.t)
         let fica = false
@@ -2511,8 +2517,35 @@
       // the Filtros dock's repeats only change what to come back to. One visit at a time (the Efeitos dock refunds the
       // rest).
       let dockFiltro = mode
+      // Signals to the Efeitos dock, through the Filtros dock (same origin, so the storage they share; it passes them
+      // on over obs-websocket as a CustomEvent): "pronto", a moment's filter ready to play; "cinema", the gesture seen.
+      function sinal(tipo, extra = {}) {
+        try {
+          localStorage.setItem("filtros:sinal", JSON.stringify({ tipo, em: Date.now(), ...extra }))
+        } catch (e) {
+          fail("sinal", e)
+        }
+      }
+      // Absolute Cinema's gesture (filtros/cinema/gesto.js): watched for while the Filtros dock's switch says so
+      // (opcoes.cinemaGesto, off until Luan turns it on: it keeps the camera open all the while, which on 2026-11-18
+      // cost ~1 CPU core and +9 points of GPU with nothing on), whatever filter is on, but for the ones with gestures
+      // of their own (Valorant's agents, the lens) and during a visit. With no filter tracking the hands, they're
+      // tracked VIGIA_MS apart for it. ?gesto=1 turns it on in a browser.
+      let gestoCinema = q.get("gesto") === "1"
+      const VIGIA_MS = 120
+      let vigiaEm = -Infinity
+      const vigiaCinema = criarVigia()
+      function vigiar(maos, t) {
+        if (!gestoCinema || !showing || visita.filtro || mode === "lente" || INFO[mode]?.gestos) return
+        const va = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9
+        if (vigiaCinema.ver(maos, va, t)) sinal("cinema")
+        if (!handsOn) handInfo = `gesto do cinema: ${vigiaCinema.porque}`
+      }
       // The visit on the page's clock, moved on by tick(): waiting for him, the ability playing, leaving.
-      const visita = { filtro: null, acao: null, extra: null, fase: null, desde: 0 }
+      // A visit with `espera` (the Efeitos dock's moments: John, Absolute Cinema) waits for the dock's go ({ vai: { ate,
+      // desde } }) once the page has said it's ready (the "pronto" signal, below), so the camera's zoom and the sound
+      // start only once the filter can play: the camera opened, his face found. Without the go it's dropped.
+      const visita = { filtro: null, acao: null, extra: null, fase: null, desde: 0, liberada: true, avisou: false, liberadaEm: 0 }
       /** The visiting filter can take the ability: the camera open, his face found, the model loaded. */
       const prontoPara = (f) => camState === "aberta" && headSeen && !!(AGENTS[f] ?? CARS[f] ?? { ready: true }).ready && (pluginOf(f)?.pronto?.() ?? true)
       /** An ability of the filter on is still playing. */
@@ -2521,15 +2554,31 @@
         if (CARS[mode]) return CARS[mode].boom >= 0 || CARS[mode].flip >= 0
         return false
       }
-      function visitar({ filtro, acao: a, ...extra }) {
+      function visitar({ filtro, acao: a, espera, ...extra }) {
         if (!MODES.includes(filtro) || visita.filtro) return
-        Object.assign(visita, { filtro, acao: a, extra, fase: "esperando", desde: performance.now() })
+        const now = performance.now()
+        Object.assign(visita, { filtro, acao: a, extra, fase: "esperando", desde: now, liberada: !espera, avisou: false, liberadaEm: now })
         if (mode !== filtro) setMode(filtro)
+        // A moment fired by key or by the dock: the gesture waits its pause from it too.
+        if (filtro === "cinema") vigiaCinema.disparado(now)
+      }
+      function liberar(vai) {
+        if (!visita.filtro || visita.liberada) return
+        Object.assign(visita.extra, vai)
+        visita.liberada = true
+        visita.liberadaEm = performance.now()
       }
       function visitaTick(now) {
         if (!visita.filtro) return
         const t = now - visita.desde
-        if (visita.fase === "esperando" && (prontoPara(visita.filtro) || t > 8000)) {
+        const pronto = prontoPara(visita.filtro)
+        if (visita.fase === "esperando" && pronto && !visita.avisou) {
+          visita.avisou = true
+          sinal("pronto", { filtro: visita.filtro })
+        }
+        if (visita.fase === "esperando" && !visita.liberada && t > 10000) {
+          Object.assign(visita, { fase: "saindo", desde: now })
+        } else if (visita.fase === "esperando" && visita.liberada && (pronto || now - visita.liberadaEm > 3000 || t > 8000)) {
           acao(visita.acao, visita.extra)
           Object.assign(visita, { fase: "soltou", desde: now })
         } else if (visita.fase === "soltou" && t > 4000 && (!ocupado() || t > 30000)) {
@@ -2545,6 +2594,7 @@
         if (detail?.filtro) dockFiltro = detail.filtro
         if (detail?.filtro && detail.filtro !== mode && !visita.filtro) setMode(detail.filtro)
         if (detail?.visita) visitar(detail.visita)
+        if (detail?.vai) liberar(detail.vai)
         if (detail?.opcoes) {
           // The dock's "Sons" switch (on unless it says mudo).
           sfx.on = !detail.opcoes.mudo
@@ -2559,6 +2609,8 @@
           decidirRecorte()
           // Santa's sleigh flying behind him now and then.
           if (detail.opcoes.treno !== undefined) treno.ligar(!!detail.opcoes.treno)
+          // Absolute Cinema's gesture watched for, with any filter or none (the camera kept open for it).
+          if (detail.opcoes.cinemaGesto !== undefined) gestoCinema = !!detail.opcoes.cinemaGesto
           // And each module's own switches, on or not (Sova's drone flying behind him).
           for (const p of Object.values(plugins)) p.opcoes?.(detail.opcoes)
         }
@@ -2923,6 +2975,26 @@
           hud.textContent = `parado: ${porque}` + (errors.length ? "\n" + errors.slice(-3).join("\n") : "")
           return
         }
+        // Only watching for Absolute Cinema's gesture (no filter, nothing else on him): the hands a few times a
+        // second and nothing drawn, so OBS's own camera under this source shows as it is.
+        if (mode === "nenhum" && !recorteQuer && !gorro.want && !gorro.visible && !treno.querCamera(now) && pop <= 0 && ballIn <= 0 && !agentList.some((a) => a.amt > 0) && !carList.some((c) => c.amt > 0)) {
+          if (!limpo) {
+            renderer.setScissorTest(false)
+            renderer.setViewport(0, 0, W, H)
+            renderer.clear()
+            limpo = true
+          }
+          lastHands = []
+          if (trackersReady() && video.currentTime !== lastFrame && now - vigiaEm >= VIGIA_MS) {
+            lastFrame = video.currentTime
+            vigiaEm = now
+            const fake = DEBUG && window.__hands?.(now)
+            if (fake) vigiar(fake.landmarks || [], now)
+            else sendFrame({ maos: true }, now)
+          }
+          hud.textContent = `só vigiando o gesto do Absolute Cinema: ${vigiaCinema.porque || "…"}` + (errors.length ? "\n" + errors.slice(-3).join("\n") : "")
+          return
+        }
         limpo = false
         const agentOn = agentList.some((a) => a.amt > 0) || !!AGENTS[mode]
         // (A look placed by numbers can leave his hair as it is: `apagar: false`.) A module erases his whole head
@@ -2943,13 +3015,22 @@
             // stand in for the tracker (made-up hands, for checking the gestures).
             handsOn = agentOn || !!pq.maos || mode === "pop" || pop > 0 || mode === "lente" || lancheNaMao.quer(naAula())
             const fake = handsOn && DEBUG && window.__hands?.(now)
-            if (fake) applyHands(fake, now)
+            if (fake) {
+              applyHands(fake, now)
+              vigiar(fake.landmarks || [], now)
+            }
             // With no hand in the picture for a second (while he plays they're on the keyboard and the mouse, under
             // the camera) they're asked for ten times a second, not every frame: a hand coming in is found within
             // 0.1 s and followed every frame again. (2026-12-11: the Papai Noel's three trackers running flat out made
             // the camera stutter on the live.)
             else if (handsOn) {
               if (now - maosVistas < 1000 || now - maosPedidas >= 100) want.maos = true
+            } else if (gestoCinema && now - vigiaEm >= VIGIA_MS) {
+              // Not tracked for the filter on, but watched for the gesture: a few times a second.
+              vigiaEm = now
+              const fake = DEBUG && window.__hands?.(now)
+              if (fake) vigiar(fake.landmarks || [], now)
+              else want.maos = true
             } else {
               lastHands = []
               handsTrack.cur = null
@@ -3241,7 +3322,7 @@
       /** Opens or lets go of the camera for this frame. */
       function camera(now) {
         // (Cut out, in a scene's room, he's only this page's picture: the camera stays open with no filter on too.)
-        if (showing && (mode !== "nenhum" || recorteQuer || gorro.want || treno.querCamera(now) || lancheNaMao.quer(naAula()))) neededAt = now
+        if (showing && (mode !== "nenhum" || recorteQuer || gorro.want || treno.querCamera(now) || lancheNaMao.quer(naAula()) || gestoCinema)) neededAt = now
         const want = now - neededAt < SOLTA_MS
         if (video.currentTime !== frameSeen) {
           frameSeen = video.currentTime

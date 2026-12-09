@@ -25,7 +25,10 @@
       (until 2026-11-18 it came on by itself through December, which kept the camera and the face tracker running
       every live of the month). "Trenó no fundo" (opcoes.treno, off until he turns it on) has Santa's sleigh fly behind
       him now and then (treno.js), opening the camera only for its pass; "Passar o trenó" sends one now ({ treno:
-      "agora" }). The dock is where the choice
+      "agora" }). "Cinema no gesto" (opcoes.cinemaGesto, off until he turns it on) has the page watch for Absolute
+      Cinema's gesture with any filter or none (filtros/cinema/gesto.js), the camera kept open for it. The page's signals
+      for the Efeitos dock (its moment's filter ready, the gesture seen) come through the storage this dock shares with
+      it ("filtros:sinal") and go on over obs-websocket as a CustomEvent ({ filtros: { tipo, em, … } }). The dock is where the choice
       lives and the filter isn't kept on: opening OBS always starts with none, with the last one picked ready in
       the dropdown (the switches are kept too). The OBS websocket password is kept in the dock's storage;
       #obs=<password> in the URL fills it.
@@ -503,7 +506,7 @@
     <p class="note" id="voz-nota"></p>
 
     <div class="geral">
-      <div class="opcoes"><button id="sons">Sons dos filtros</button><button id="gorro">Gorro de Natal</button><button id="treno">Trenó no fundo</button><button id="trenoAgora">Passar o trenó</button></div>
+      <div class="opcoes"><button id="sons">Sons dos filtros</button><button id="gorro">Gorro de Natal</button><button id="treno">Trenó no fundo</button><button id="trenoAgora">Passar o trenó</button><button id="cinemaGesto">Cinema no gesto</button></div>
       <details>
         <summary>Conexão com o OBS</summary>
         <input id="password" type="password" placeholder="Senha do obs-websocket" autocomplete="off" />
@@ -595,7 +598,7 @@
       // him, and OBS has no camera under it there); every other scene has the camera as it is.
       const CENA_OPCOES = { Terapia: { consultorio: false, recorte: true }, Aula: { recorte: true }, Oficina: { recorte: true } }
       let cenaAtual = null
-      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), recorte: false, ...CENA_OPCOES[cenaAtual] })
+      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), cinemaGesto: !!state.opcoes.cinemaGesto, recorte: false, ...CENA_OPCOES[cenaAtual] })
       const fromHash = new URLSearchParams(location.hash.slice(1)).get("obs")
       if (fromHash) {
         state.obsPassword = fromHash
@@ -1194,10 +1197,33 @@
       }
       $("trenoAgora").onclick = () => send({ filtro: atual, treno: "agora" })
       treno()
+      // Absolute Cinema's gesture: off until he turns it on, like the hat (it keeps the camera open all the while).
+      const cinemaGesto = () => $("cinemaGesto").classList.toggle("active", !!state.opcoes.cinemaGesto)
+      $("cinemaGesto").onclick = () => {
+        state.opcoes.cinemaGesto = !state.opcoes.cinemaGesto
+        save()
+        send({ filtro: atual, opcoes: opcoes() })
+        cinemaGesto()
+      }
+      cinemaGesto()
+      // The page's signals for the Efeitos dock (filtros.html's `sinal`: a moment's filter ready, the gesture seen),
+      // through the storage this dock shares with it, passed on over obs-websocket, which the Efeitos dock hears.
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "filtros:sinal" || !newValue || !ready) return
+        let sinal
+        try {
+          sinal = JSON.parse(newValue)
+        } catch {
+          return
+        }
+        if (Date.now() - sinal.em > 5000) return
+        obs.send(JSON.stringify({ op: 6, d: { requestType: "BroadcastCustomEvent", requestId: String(++requests), requestData: { eventData: { filtros: sinal } } } }))
+      })
       setInterval(() => {
         send({ filtro: atual, opcoes: opcoes() })
         gorro()
         treno()
+        cinemaGesto()
       }, 4000)
       desenhar()
       status()
