@@ -15,7 +15,8 @@
       "emblema": false,
       "fundo": "1:27:24"
     },
-    "title": "Fui banido por defender uma jogadora | Rocket League ao vivo"
+    "title": "Fui banido por defender uma jogadora | Rocket League ao vivo",
+    "publish_at": "2026-12-20T19:00:00-03:00"
   },
   "chapters": [
     {
@@ -40,11 +41,39 @@
       }
     },
     {
+      "at": "23:04",
+      "match": "47624B1211F1F178574366BB0E97E74B"
+    },
+    {
+      "at": "31:00",
+      "match": "62E496B411F1F179F5C43AA2BCD7229C"
+    },
+    {
+      "at": "38:59",
+      "match": "8271EEFE11F1F17A95C6429F9226333D"
+    },
+    {
+      "at": "47:32",
+      "match": "B3D5294211F1F17B208C5F84736BCBEC"
+    },
+    {
+      "at": "54:14",
+      "match": "9F6F4C5C11F1F17CB2DB00892D537FA2"
+    },
+    {
+      "at": "1:07:11",
+      "match": "725F5C5A11F1F17E5CEB268390E3C53A"
+    },
+    {
       "at": "1:09:56",
       "title": {
         "pt": "Recua, machista, recua",
         "en": "Back off, sexist, back off"
       }
+    },
+    {
+      "at": "1:15:48",
+      "match": "A89FEB9411F1F17F6A55338186B9BEA2"
     },
     {
       "at": "1:26:38",
