@@ -3039,6 +3039,7 @@
         pj.timers.forEach(clearTimeout)
         pj.retratos.forEach((r) => r.largar())
         for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.removeAttribute("src"), v.load(), v.classList.remove("agora")
+        somPj.parar()
         pj = null
         document.body.classList.remove("pos-jogo")
         $("posjogo").classList.remove("on")
@@ -3064,7 +3065,7 @@
           }
           if (!p.vivo) return
           await cortinaPj(async () => {
-            for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora")
+            for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora"), somPj.parar()
             $("posjogo").dataset.fase = "quadro"
             animarQuadro(p)
           })
@@ -3479,6 +3480,9 @@
           v.load()
         })
       }
+      // Each play's sound apart from its picture (scripts/lances.py, 2026-12-09), so a short-of-breath browser never
+      // slows the picture down; an older server's clip still carries its sound inside.
+      const somPj = somDeLances()
       function rotularLance(p, l, i, lances) {
         const lados = p.lados
         const lado = p.tipo === "serie" ? (p.jogadores.find((j) => j.nome === l.autor)?.time ?? null) : l.lado === 0 || l.lado === 1 ? l.lado : null
@@ -3515,17 +3519,20 @@
         const videos = [$("pj-v0"), $("pj-v1")]
         const prox = primeiro ? 0 : 1 - atual
         const v = await carregarVideo(videos[prox], l.url)
+        if (VOLUME > 0) somPj.carregar(l.som)
         if (!v || !p.vivo) return null
         await cortinaPj(async () => {
           if (primeiro) montarMini(p)
           for (const x of videos) if (x !== v) x.pause(), x.classList.remove("agora")
+          somPj.parar()
           $("posjogo").dataset.fase = "lances"
-          v.muted = VOLUME === 0
+          v.muted = VOLUME === 0 || !!l.som
           v.volume = VOLUME
           v.currentTime = 0
           v.classList.add("agora")
           rotularLance(p, l, i, lances)
           await v.play().catch(() => ((v.muted = true), v.play().catch(() => {})))
+          if (VOLUME > 0 && l.som) somPj.tocar(l.som, v, VOLUME)
         })
         const barra = () => {
           const b = $("pj-lance").querySelector(".contagem")?.children[i]?.firstChild
@@ -3850,7 +3857,7 @@
       /** The champions, then the numbers, then the series' plays, round and round. */
       async function cicloDaSerie(p) {
         const fase = (f) => () => {
-          for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora")
+          for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora"), somPj.parar()
           $("posjogo").dataset.fase = f
           if (f === "quadro") animarQuadro(p)
           else for (const r of p.retratos) r.festa(Infinity)

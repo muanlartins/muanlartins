@@ -6,16 +6,21 @@ the Campeonato scene's post-game, campeonato.html), the Partidas dock has OBS sa
 (Source Record's, on "Gravar jogo": the game alone, without camera or overlays, the last REPLAY seconds of
 brand/twitch/obs.py) a moment after the play, and OBS writes "Lance 2026-12-04 15-47-01 jogo.mkv" in Videos. Then the
 dock posts what the play was here: the clip and its mark are paired by time (the file's name is when OBS saved it).
-Each clip is remuxed to MP4 (the streams copied, under a second) into ~/.cache/muanlartins/lances/<day>/, which the
-page plays; the day's marks are <day>.json there. The cache keeps only the last two days, and nothing in Videos is
+Each clip is remuxed (the streams copied, under a second) into ~/.cache/muanlartins/lances/<day>/ as two files the
+pages play side by side: the picture alone (<clip>.video.mp4) and its sound alone (<clip>.som.m4a). Apart since
+2026-12-09: with its sound in the same file, the <video> keeps time by the sound, and when OBS's browser couldn't
+keep up at the end of the 2026-12-08 live the sound starved and the picture slowed down with it (the post-credits
+in slow motion, down to 0.65×). Picture alone, it keeps time by the clock and at worst skips a frame; the pages
+play the sound through Web Audio. The day's marks are <day>.json there. The cache keeps only the last two days, and nothing in Videos is
 ever deleted: videos.py files the clips in Lives\\<date>\\Lances\\ after the live.
 
     POST /lances/marcar            {"tipo": "gol" | "defesa", "epica", "meu", "kmh", "partida", "modo", "em" (epoch ms),
                                    and for a viewers' match Luan narrates "campeonato" (its id), "autor", "lado",
                                    "assistencia"; "deles" and "autor" for the other side's goal in one he plays}
-    GET  /lances[?dia=<date>]      the day's clips ready to play, oldest first: [{"nome", "url", "duracao", "em", and
-                                   the mark's fields when it has one}]
-    GET  /lances/video/<day>/<file>.mp4   a clip, with byte ranges
+    GET  /lances[?dia=<date>]      the day's clips ready to play, oldest first: [{"nome", "url" (the picture),
+                                   "som" (its sound, when the clip has one), "duracao", "em", and the mark's fields
+                                   when it has one}]
+    GET  /lances/video/<day>/<file>.mp4|.m4a   a clip's picture or sound, with byte ranges
 
     python3 scripts/lances.py [--dia <date>] [--pasta <folder>]   # lists (and remuxes) a day's clips, then stops
     LANCES_PASTA=<folder> python3 scripts/servidor_filtros.py 8141  # the server over a test folder's clips
@@ -119,16 +124,30 @@ def clipes(dia):
     return sorted(achados, key=lambda c: c[1])
 
 
+def som_de(alvo):
+    """The sound file beside a clip's picture."""
+    return alvo.with_name(alvo.name.removesuffix(".video.mp4") + ".som.m4a")
+
+
 def mp4(path, dia):
-    """The clip as an MP4 a <video> plays, in the day's cache (remuxed once)."""
-    alvo = CACHE / dia / (path.stem + ".mp4")
+    """The clip's picture alone as an MP4 a <video> plays, and its sound alone beside it (som_de), in the day's cache
+    (remuxed once). A clip without sound gets no sound file."""
+    alvo = CACHE / dia / (path.stem + ".video.mp4")
     with remuxando:
         if alvo.exists() and alvo.stat().st_mtime >= path.stat().st_mtime:
             return alvo
         alvo.parent.mkdir(parents=True, exist_ok=True)
         parcial = alvo.with_name(path.stem + ".parcial.mp4")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-map", "0:v:0", "-map", "0:a:0?", "-c", "copy",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-map", "0:v:0", "-an", "-c", "copy",
                         "-movflags", "+faststart", str(parcial)], check=True, timeout=60)
+        som = som_de(alvo)
+        som_parcial = som.with_name(path.stem + ".parcial.m4a")
+        feito = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-map", "0:a:0", "-vn", "-c", "copy",
+                                "-movflags", "+faststart", str(som_parcial)], timeout=60)
+        if feito.returncode == 0:
+            som_parcial.replace(som)
+        else:
+            som_parcial.unlink(missing_ok=True)
         parcial.replace(alvo)
     return alvo
 
@@ -173,7 +192,9 @@ def lista(dia=None, base=""):
         if marca:
             soltas.remove(marca)
         url = f"{base}/lances/video/{dia}/{urllib.parse.quote(alvo.name)}"
-        saida.append({**(marca or {}), "nome": path.name, "url": url, "duracao": duracao(alvo), "em": salvo})
+        som = som_de(alvo)
+        sons = {"som": f"{base}/lances/video/{dia}/{urllib.parse.quote(som.name)}"} if som.exists() else {}
+        saida.append({**(marca or {}), "nome": path.name, "url": url, **sons, "duracao": duracao(alvo), "em": salvo})
     return saida
 
 
@@ -251,7 +272,8 @@ def post(handler):
 def video(handler, nome):
     dia, _, arquivo = nome.partition("/")
     path = CACHE / dia / arquivo
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia) or "/" in arquivo or not arquivo.endswith(".mp4") or not path.is_file():
+    tipo = "video/mp4" if arquivo.endswith(".mp4") else "audio/mp4" if arquivo.endswith(".m4a") else None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia) or "/" in arquivo or not tipo or not path.is_file():
         responder_json(handler, {"erro": "não achei"}, 404)
         return
     size = path.stat().st_size
@@ -262,10 +284,10 @@ def video(handler, nome):
             start, end = int(pedido[1]), min(int(pedido[2]) if pedido[2] else size - 1, size - 1)
         else:
             start = max(0, size - int(pedido[2]))
-        cabecalhos(handler, 206, "video/mp4", end - start + 1)
+        cabecalhos(handler, 206, tipo, end - start + 1)
         handler.send_header("Content-Range", f"bytes {start}-{end}/{size}")
     else:
-        cabecalhos(handler, 200, "video/mp4", size)
+        cabecalhos(handler, 200, tipo, size)
     handler.send_header("Accept-Ranges", "bytes")
     handler.send_header("Cache-Control", "no-store")
     handler.end_headers()
