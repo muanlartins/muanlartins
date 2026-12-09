@@ -2,16 +2,16 @@
 
 import { ArrowRight, Gift, Shuffle } from "lucide-react"
 import Script from "next/script"
-import { useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { TwitchIcon } from "@/components/site/brand-icons"
 import { GameIcon } from "@/components/site/game/game-icon"
 import { ClassArt, duelKit, type DuelKit } from "@/components/site/minigames/class-art"
 import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/marble"
 import { PageIntro } from "@/components/site/page-intro"
 import { DiscordLink } from "@/components/site/profile/discord-link"
-import { personagemDoEndereco } from "@/components/site/profile/fan-editor"
+import { PersonagemPainel } from "@/components/site/profile/personagem-painel"
 import { EscolhaPersonagem } from "@/components/site/profile/escolha-personagem"
-import { podeUsar } from "@/public/stream/torcedor3d/elenco.js"
+import { padraoDe, podeUsar } from "@/public/stream/torcedor3d/elenco.js"
 import css from "@/components/site/profile/fan-editor.module.css"
 import { editor } from "@/components/site/profile/fan-editor-text"
 import { FanStage, type Thrown } from "@/components/site/profile/fan-stage"
@@ -127,6 +127,7 @@ export function ProfilePage() {
   const [savedLook, setSavedLook] = useState<Torcedor3D | null>(null)
   // A made-to-measure character (public/personagens/<id>/) in the place of the fan built here, and as saved.
   const [personagem, setPersonagem] = useState<string | null>(null)
+  const [previa, setPrevia] = useState<string | null>(null)
   const [savedPersonagem, setSavedPersonagem] = useState<string | null>(null)
   // Their card as saved and as being edited (undefined: their profile hasn't come back).
   const [cardBase, setCardBase] = useState<Card | undefined>(undefined)
@@ -149,10 +150,25 @@ export function ProfilePage() {
   const moveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const nextSticker = useRef(0)
 
+  useEffect(() => {
+    function lerPrevia() {
+      const code = new URLSearchParams(location.hash.slice(1)).get("t")
+      const id = /^P1:([a-z0-9]{4,16})$/.exec(code ?? "")?.[1] ?? null
+      setPrevia(id)
+      if (id) setTab("torcedor")
+    }
+    lerPrevia()
+    window.addEventListener("hashchange", lerPrevia)
+    return () => window.removeEventListener("hashchange", lerPrevia)
+  }, [])
+
   function openTab(next: Tab, remember = true) {
     setTab(next)
     if (next === "bolinha") setBallsOpened(true)
-    if (remember) history.replaceState(null, "", `#${next}`)
+    if (remember) {
+      history.replaceState(history.state, "", `#${next}`)
+      setPrevia(null)
+    }
   }
 
   // Once torcedor.js is in: who's signed in, what they saved, and any fan built before going to Twitch.
@@ -171,9 +187,6 @@ export function ProfilePage() {
       location.replace(back)
       return
     }
-    // A character shared by link (#t=P1:…, a short link /t/<id> leads here) opens the fan's tab.
-    const sharedPersonagem = personagemDoEndereco()
-    if (sharedPersonagem) openTab("torcedor", false)
     // The 2D draft isn't used any more: the 2D fan follows the 3D one.
     takeDraft()
     const draft = takeDraft3D()
@@ -183,7 +196,7 @@ export function ProfilePage() {
       setSavedLook(torcedorDe(null, ""))
       setLook(draft ?? torcedorDe(null, ""))
       setSavedPersonagem(null)
-      setPersonagem(sharedPersonagem)
+      setPersonagem(null)
     }
     const toTwitch = () => {
       setConnectIntent("twitch")
@@ -228,9 +241,7 @@ export function ProfilePage() {
         setLook(draft ?? mine3D)
         const seu = typeof aparencia?.personagem === "string" ? aparencia.personagem : null
         setSavedPersonagem(seu)
-        // Only one they may use (elenco.js): someone else's special shared by link, or saved before, isn't theirs.
-        const usar = (id: string | null) => (id && podeUsar(id, login) ? id : null)
-        setPersonagem(usar(sharedPersonagem) ?? usar(seu))
+        setPersonagem(seu && podeUsar(seu, login) ? seu : null)
       })
       .catch((error) => {
         if (error instanceof SignedOut) {
@@ -514,35 +525,50 @@ export function ProfilePage() {
 
           {/* The fan's editor takes the page's width: its own view stays in sight beside its controls. */}
           <TabPanel idPrefix="perfil" id="torcedor" className={cn("mt-8", tab !== "torcedor" && "hidden")}>
-            <div className={css.largo}>
-              <EscolhaPersonagem
-                login={login}
-                personagem={personagem}
-                aoEscolher={(id) => (setPersonagem(id), setStatus("idle"))}
-                look={look}
-                trocar={change}
-                emojis={T.STICKERS}
-              />
-              <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-ground/90 px-2 py-3 backdrop-blur sm:py-4">
-                {canSave &&
-                  (token ? (
-                    <Button onClick={save} disabled={status === "saving" || !dirty}>
-                      {status === "saving" ? text.saving : text.save}
-                    </Button>
-                  ) : (
-                    twitchButton
-                  ))}
-                <p
-                  className={cn("min-w-0 flex-1 basis-40 text-[13px]", status === "error" || status === "expired" || status === "big" ? "text-loss" : "text-muted")}
-                  aria-live="polite"
-                >
-                  {saveLine}
-                </p>
-                <div className="hidden gap-4 md:flex">{resetAndErase}</div>
+            {previa ? (
+              <div className={css.largo}>
+                <PersonagemPainel key={previa} id={previa} eu={login} cor={look.cor} aoSair={() => openTab("torcedor")} />
+                {signedIn && podeUsar(previa, login) && previa !== (personagem ?? padraoDe(login)) && (
+                  <Button onClick={() => {
+                    setPersonagem(previa === padraoDe(login) ? null : previa)
+                    setStatus("idle")
+                    openTab("torcedor")
+                  }}>
+                    Escolher este personagem
+                  </Button>
+                )}
               </div>
-              {/* On a phone the bar that follows the page keeps to one line: the rest comes after it. */}
-              <div className="flex flex-wrap gap-x-4 gap-y-2 px-2 pb-2 pt-1 md:hidden">{resetAndErase}</div>
-            </div>
+            ) : (
+              <div className={css.largo}>
+                <EscolhaPersonagem
+                  login={login}
+                  personagem={personagem}
+                  aoEscolher={(id) => (setPersonagem(id), setStatus("idle"))}
+                  look={look}
+                  trocar={change}
+                  emojis={T.STICKERS}
+                />
+                <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-ground/90 px-2 py-3 backdrop-blur sm:py-4">
+                  {canSave &&
+                    (token ? (
+                      <Button onClick={save} disabled={status === "saving" || !dirty}>
+                        {status === "saving" ? text.saving : text.save}
+                      </Button>
+                    ) : (
+                      twitchButton
+                    ))}
+                  <p
+                    className={cn("min-w-0 flex-1 basis-40 text-[13px]", status === "error" || status === "expired" || status === "big" ? "text-loss" : "text-muted")}
+                    aria-live="polite"
+                  >
+                    {saveLine}
+                  </p>
+                  <div className="hidden gap-4 md:flex">{resetAndErase}</div>
+                </div>
+                {/* On a phone the bar that follows the page keeps to one line: the rest comes after it. */}
+                <div className="flex flex-wrap gap-x-4 gap-y-2 px-2 pb-2 pt-1 md:hidden">{resetAndErase}</div>
+              </div>
+            )}
           </TabPanel>
 
           <div className={cn("mt-8 grid gap-8 md:grid-cols-[18rem_minmax(0,1fr)]", tab === "torcedor" && "hidden")}>

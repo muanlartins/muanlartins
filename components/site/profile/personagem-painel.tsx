@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/site/ui"
 import { encurtar } from "@/lib/curto"
 import { cn } from "@/lib/utils"
-import { donoDe, NOMES } from "@/public/stream/torcedor3d/elenco.js"
+import { doElenco, donoDe, NOMES } from "@/public/stream/torcedor3d/elenco.js"
 
 type Acao = { nome: string; rotulo: string }
 type Palco = { tocar(acao: string): void; descartar(): void; acoes: Acao[]; ficha: { nome?: string; sub?: string } }
@@ -62,16 +62,16 @@ export function PersonagemPainel({ id, eu, cor, aoSair }: { id: string; eu?: str
         {falhou && <p className="absolute inset-0 grid place-items-center p-6 text-center text-paper">Esse personagem não abriu.</p>}
       </div>
       <div className="space-y-4">
-        <p className="text-[13px] font-medium uppercase tracking-wide text-muted">{dono ? "Personagem sob medida" : "Personagem padrão"}</p>
+        <p className="text-[13px] font-medium uppercase tracking-wide text-muted">{aoSair ? "Prévia do personagem" : dono ? "Personagem sob medida" : "Personagem padrão"}</p>
         <h2 className="text-2xl font-semibold text-ink">{(NOMES as Record<string, string>)[id] ?? ficha?.nome ?? id}</h2>
         {/* TODO(Luan): these lines are drafts. */}
-        <p className="text-[15px] text-muted">
+        {doElenco(id) && <p className="text-[15px] text-muted">
           {!dono
             ? "Qualquer pessoa pode escolher. Aparece na arquibancada, no cartão e na página."
             : dono === eu
               ? "Feito em 3D só pra você. Ninguém mais pode usar."
               : `Feito sob medida pra ${dono}. Ninguém mais pode usar.`}
-        </p>
+        </p>}
         <div className="flex flex-wrap gap-2">
           {acoes.map((a) => (
             <Button key={a.nome} size="sm" onClick={() => palco.current?.tocar(a.nome)} disabled={!ficha}>
