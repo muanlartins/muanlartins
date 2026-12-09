@@ -269,6 +269,7 @@
     <script src="teclas.js"></script>
     <script src="numeros.js"></script>
     <script src="celeste.js"></script>
+    <script src="gatas.js"></script>
     <script>
       const JOGO = params.get("jogo") || "rocket-league"
       const DEMO = params.has("demo")
@@ -309,6 +310,20 @@
         document.querySelector(".stage").classList.add("com-teclas")
         const jogo = qualTeclado !== "1" ? qualTeclado : { valorant: "valorant", "rocket-league": "rocket-league" }[JOGO] ?? "outro"
         teclas(teclado, { jogo, demo: DEMO, torcedor })
+      }
+
+      // Zosia and Lumi (gatas.js): on the keyboard's box, either side of the fan, as on his desk; on the camera frame's
+      // top edge while the box is hidden (no game in front) or off. ?gatas=0 leaves them out.
+      if (params.get("gatas") !== "0") {
+        const caixa = document.querySelector(".teclas")
+        gatas(document.querySelector(".stage"), {
+          demo: DEMO,
+          lugares: [
+            { gata: "zosia", x: 76, tamanho: 190, virada: true },
+            { gata: "lumi", x: 262, tamanho: 160 },
+          ],
+          chao: () => (caixa?.classList.contains("visivel") ? 605 : 762),
+        })
       }
     </script>
   </body>

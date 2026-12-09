@@ -738,6 +738,10 @@
           void alerta.offsetWidth
           alerta.classList.add("tocando")
           chime()
+          // The cats in the game scenes (gatas.js) bat at it.
+          try {
+            localStorage.setItem("gatas:pix", String(Date.now()))
+          } catch {}
           if (comPresente) caosDeNatal(pix, em)
           await new Promise((r) => setTimeout(r, 1200))
           for (const [i, b] of falas.entries()) {
