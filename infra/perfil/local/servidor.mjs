@@ -100,7 +100,10 @@ createServer(async (req, res) => {
     return res.end(r ? Buffer.from(await r.arrayBuffer()) : "")
   }
   const logins = (url.searchParams.get("logins") || url.searchParams.get("login") || "").toLowerCase().split(",")
-  await trazer(logins)
+  // A route about one login in its path (the channel giving someone a character, taking down a picture): read first
+  // too, or the real profile read later would land over what was saved here.
+  const doCaminho = /^\/canal\/(?:torcedor|imagem)\/([a-z0-9_]{1,25})(?:\/|$)/.exec(url.pathname)?.[1]
+  await trazer(doCaminho ? [...logins, doCaminho] : logins)
   const partes = []
   for await (const p of req) partes.push(p)
   const corpo = Buffer.concat(partes)

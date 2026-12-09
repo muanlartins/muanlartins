@@ -337,6 +337,8 @@ async function call(method: string, token: string, body?: unknown) {
     duelo?: { classe?: string; material?: string } | null
     /** Whether they have a dream loadout (GET only). */
     loadout?: { armas?: Record<string, unknown> } | null
+    /** A character Luan gave them (GET only): the note on /perfil until `visto`. */
+    presente?: { personagem: string; origem: string; por: string; em: string; visto: boolean } | null
   }
   if (mine.login) rememberMe({ login: mine.login, imagens: mine.imagens })
   return mine
@@ -361,3 +363,8 @@ export const loadMine = (token: string) => call("GET", token)
  */
 export const saveMine = (token: string, fan: Fan, t3?: Torcedor3DSalvo | null) => call("PUT", token, t3 === undefined ? fan : { ...fan, t3 })
 export const eraseMine = (token: string) => call("DELETE", token)
+/** They've seen the note about the character Luan made them. */
+export async function sawGift(token: string) {
+  const response = await fetch(`${PROFILE_API}/eu/presente`, { method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ visto: true }) })
+  if (!response.ok) throw new Error(String(response.status))
+}

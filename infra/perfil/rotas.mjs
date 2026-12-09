@@ -25,6 +25,19 @@
 //           DELETE /eu/imagem/banner, DELETE /eu/imagem/foto
 // Public:   GET /imagem/<login>/<banner|foto>/<id>.<webp|jpg>   the picture, cached for good (a new one is a new id)
 // Channel:  DELETE /canal/imagem/<login>/<banner|foto>         takes anyone's picture down
+//
+// A character Luan gives someone (made to measure, by the art's pipeline), in the place of whatever they had:
+// Channel:  GET /canal/torcedor/<login>           their fan and the gift, if any
+//           PUT /canal/torcedor/<login>           { personagem, origem? }: the character set on their fan, everything
+//                                                 else kept (the editor's look, team, line, stickers, celebration).
+//                                                 origem "presente" (the default) shows "made by Luan" on their card
+//                                                 and a note on /perfil; "migracao" (the classic fans moved to the new
+//                                                 ones) shows neither
+//           DELETE /canal/torcedor/<login>        undoes it: the character they had before, unless they changed it
+//                                                 since (theirs to keep)
+//           (the channel's Twitch, or x-chave from the stream PC: the pipeline gives it as it publishes)
+// Twitch:   GET /eu brings `presente`; PUT /eu/presente { visto: true } once they've seen the note
+// Public:   GET /cartoes brings `presente` ({ por, em }) while the character on their fan is still the one given
 // The live: POST /canal/jogo with x-chave, from the stream PC: the channel's inventory read from the game
 //
 // The lives' calendar (comum/agenda.mjs), the one source of truth for when the lives are, kept in the item "#agenda"
@@ -51,12 +64,17 @@
 import { FUSO, dataEm, ics, limpar, noChat, ocorrencias } from "./comum/agenda.mjs"
 import { corpo as corpoDe, daLive, json, LOGIN, out } from "./comum/http.mjs"
 import { filtrar } from "./filtro.mjs"
-import { enxugar, normalizar } from "./torcedor3d.mjs"
+import { createHash } from "node:crypto"
+import { codigo, enxugar, lerCodigo, normalizar } from "./torcedor3d.mjs"
+// Who may use which character: public/stream/torcedor3d/elenco.js, the very rule the site and OBS draw by.
+import { podeUsar } from "./elenco.mjs"
 
 export const CANAL = "muanlartins"
 
 // Items that aren't viewers: "#" is never in a login.
 const AGENDA = "#agenda"
+// A short link's code, "#curto#<id>" (curto() below).
+const CURTO = "#curto#"
 // Celeste's learning as Luan set it by hand, over what his save and the lives' cuts say (lib/celeste.ts learningOf):
 // the item "#celeste", { aprendizado: { <fundamental's id>: "vou" | "aprendendo" | "aprendi", <an extra's id>: "feito" }, em }.
 //
@@ -86,6 +104,8 @@ export const PRONOMES_MAX = 24
 export const IMAGEM_MAX = { banner: 300_000, foto: 90_000 }
 const IMAGEM = /^\/imagem\/([a-z0-9_]{1,25})\/(banner|foto)\/([a-z0-9]{6,20})\.(webp|jpg)$/
 const CANAL_IMAGEM = /^\/canal\/imagem\/([a-z0-9_]{1,25})\/(banner|foto)$/
+const CANAL_TORCEDOR = /^\/canal\/torcedor\/([a-z0-9_]{1,25})$/
+const ORIGENS = new Set(["presente", "migracao"])
 
 const linha = (s, max) => [...String(s).replace(/\s+/g, " ").trim()].slice(0, max).join("").trim()
 // Text that may break lines: at most two in a row, spaces folded within each line.
@@ -114,6 +134,8 @@ export function aparencia(a) {
   if (typeof a.time === "string") o.time = linha(a.time, 24)
   if (Number.isInteger(a.numero) && a.numero >= 0 && a.numero <= 99) o.numero = a.numero
   if (typeof a.frase === "string") o.frase = linha(a.frase, 30)
+  // A made-to-measure character (public/personagens/<id>/) in the place of the drawn fan.
+  if (typeof a.personagem === "string" && PERSONAGEM.test(a.personagem)) o.personagem = a.personagem
   const st = (l) => (Array.isArray(l) ? l.filter((e) => typeof e === "string" && e.length <= 16 && EMOJI.test(e)).slice(0, 3) : [])
   if (a.stickers && typeof a.stickers === "object") o.stickers = { gol: st(a.stickers.gol), contra: st(a.stickers.contra) }
   return o
@@ -124,6 +146,22 @@ export function aparencia(a) {
 // look (what it doesn't know falls back to the default); anything else isn't. The biggest look the schema allows is
 // about 8.3 KB of JSON at the very most (every field and list maxed), so the cap only turns junk away.
 export const T3_MAX = 10240
+export const PERSONAGEM = /^[a-z0-9]{4,16}$/
+
+// Short links (/t/<id> on the site): a fan's code, a T1 look or a character's "P1:<id>", kept under an id made from
+// the code itself, so the same fan always gets the same link and nobody can choose one. Only a code that reads is
+// kept, as the schema writes it again: junk has nowhere to go.
+export function curto(texto) {
+  const t = String(texto ?? "").trim()
+  const p = /^P1:([a-z0-9]{4,16})$/.exec(t)
+  const c = p ? t : (() => {
+    const look = lerCodigo(t)
+    return look ? codigo(look) : null
+  })()
+  if (!c) return null
+  const id = BigInt("0x" + createHash("sha256").update(c).digest("hex").slice(0, 16)).toString(36).slice(0, 8)
+  return { id, codigo: c }
+}
 export function t3(x) {
   if (!x || typeof x !== "object" || Array.isArray(x)) return null
   return enxugar(normalizar(x))
@@ -196,6 +234,42 @@ export function jogo(j) {
  */
 export function rotas({ banco, usuario, chave, discord = null, agora = () => new Date() }) {
   const doCanal = async (event) => (await usuario(event.headers || {}))?.login === CANAL
+
+  // The gift, while it's still the character on their fan (and a gift, not the migration): what the card shows.
+  const selo = (i) =>
+    i?.presente && i.presente.origem === "presente" && i.presente.personagem === i.aparencia?.personagem ? { por: i.presente.por, em: i.presente.em } : null
+
+  async function presente(event, metodo, login) {
+    if (!(daLive(event, chave) || (await doCanal(event)))) return out(403, { erro: "Só a conta do canal dá personagens." })
+    const i = (await banco.ler(login)) ?? {}
+    if (metodo === "GET") return out(200, { login, aparencia: i.aparencia ?? null, presente: i.presente ?? null })
+    if (metodo === "PUT") {
+      const corpo = json(event)
+      const origem = corpo?.origem ?? "presente"
+      if (typeof corpo?.personagem !== "string" || !PERSONAGEM.test(corpo.personagem) || !ORIGENS.has(origem)) return out(400, { erro: "Esse código de personagem não abriu." })
+      // Not even the channel gives someone else's special (or one not published yet): only its owner, or a default.
+      if (!podeUsar(corpo.personagem, login)) return out(403, { erro: "Esse personagem é de outra pessoa." })
+      // A second gift on top of a first one still undoes to what they had chosen themselves.
+      const antes = i.presente && i.presente.personagem === i.aparencia?.personagem ? i.presente.antes : (i.aparencia?.personagem ?? null)
+      const aparencia = { ...(i.aparencia ?? {}), personagem: corpo.personagem }
+      const p = { personagem: corpo.personagem, origem, por: CANAL, em: agora().toISOString(), visto: origem !== "presente", antes }
+      await banco.definir(login, { aparencia, presente: p })
+      return out(200, { login, aparencia, presente: p })
+    }
+    if (metodo === "DELETE") {
+      const p = i.presente
+      if (!p) return out(404, { erro: "Essa pessoa não ganhou personagem." })
+      const aparencia = { ...(i.aparencia ?? {}) }
+      if (aparencia.personagem === p.personagem) {
+        if (p.antes) aparencia.personagem = p.antes
+        else delete aparencia.personagem
+      }
+      await banco.remover(login, ["presente", ...(Object.keys(aparencia).length ? [] : ["aparencia"])])
+      if (Object.keys(aparencia).length) await banco.definir(login, { aparencia })
+      return out(200, { login, aparencia: Object.keys(aparencia).length ? aparencia : null, presente: null })
+    }
+    return out(405, {})
+  }
 
   // Takes someone's banner or photo down: the picture's item emptied, and the card back to its colours / Twitch photo.
   async function tirarImagem(login, tipo) {
@@ -354,7 +428,7 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
             .filter((i) => i.aparencia || i.cartao || i.duelo || i.imagens)
             .map((i) => [
               i.login,
-              { aparencia: i.aparencia ?? null, cartao: i.cartao ?? null, duelo: i.duelo && Object.keys(i.duelo).length ? i.duelo : null, imagens: i.imagens ?? null },
+              { aparencia: i.aparencia ?? null, cartao: i.cartao ?? null, duelo: i.duelo && Object.keys(i.duelo).length ? i.duelo : null, imagens: i.imagens ?? null, presente: selo(i) },
             ]),
         ),
       )
@@ -385,12 +459,27 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
     }
 
     if (caminho.startsWith("/imagem/") || caminho.startsWith("/canal/imagem/")) return imagem(event, metodo, caminho)
+    const dado = CANAL_TORCEDOR.exec(caminho)
+    if (dado) return presente(event, metodo, dado[1])
     if (caminho === "/agenda" || caminho === "/agenda.ics" || caminho === "/agenda.txt") return agenda(event, metodo, caminho)
     if (caminho === "/celeste") return celeste(event, metodo)
+    // Short links: PUT /curto { codigo } gives { id }; GET /curto/<id> gives { codigo }.
+    if (caminho === "/curto") {
+      if (metodo !== "PUT") return out(405, {})
+      const c = curto(json(event)?.codigo)
+      if (!c) return out(400, { erro: "Esse código não abriu." })
+      if (!(await banco.ler(CURTO + c.id))) await banco.definir(CURTO + c.id, { codigo: c.codigo, em: new Date().toISOString() })
+      return out(200, { id: c.id })
+    }
+    const link = /^\/curto\/([a-z0-9]{4,12})$/.exec(caminho)
+    if (link && metodo === "GET") {
+      const i = await banco.ler(CURTO + link[1])
+      return i?.codigo ? { ...out(200, { codigo: i.codigo }), headers: { "content-type": "application/json", "cache-control": "public, max-age=31536000, immutable" } } : out(404, {})
+    }
     if (caminho === "/eu/discord" || caminho === "/discord/interacoes" || caminho.startsWith("/canal/discord/")) return doDiscord(event, metodo, caminho)
 
     const minha = /^\/eu\/imagem\/(banner|foto)$/.exec(caminho)
-    if (caminho !== "/eu" && caminho !== "/eu/loadout" && caminho !== "/eu/duelo" && caminho !== "/eu/cartao" && !minha) return out(404, {})
+    if (caminho !== "/eu" && caminho !== "/eu/loadout" && caminho !== "/eu/duelo" && caminho !== "/eu/cartao" && caminho !== "/eu/presente" && !minha) return out(404, {})
     const v = await usuario(event.headers || {})
     if (!v) return out(401, { erro: "Entre com a Twitch de novo." })
     const agora = new Date().toISOString()
@@ -409,6 +498,16 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
       }
       if (metodo === "DELETE") return out(200, { login: v.login, imagens: await tirarImagem(v.login, tipo) })
       return out(405, {})
+    }
+
+    if (caminho === "/eu/presente") {
+      if (metodo !== "PUT") return out(405, {})
+      const i = await banco.ler(v.login)
+      if (!i?.presente) return out(404, {})
+      if (json(event)?.visto !== true) return out(400, {})
+      const p = { ...i.presente, visto: true }
+      await banco.definir(v.login, { presente: p })
+      return out(200, { login: v.login, presente: p })
     }
 
     if (caminho === "/eu/duelo") {
@@ -458,12 +557,14 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
 
     if (metodo === "GET") {
       const i = (await banco.ler(v.login)) || {}
-      return out(200, { login: v.login, aparencia: i.aparencia ?? null, loadout: i.loadout ?? null, duelo: i.duelo ?? null, cartao: i.cartao ?? null, imagens: i.imagens ?? null, discord: i.discord ?? null })
+      return out(200, { login: v.login, aparencia: i.aparencia ?? null, loadout: i.loadout ?? null, duelo: i.duelo ?? null, cartao: i.cartao ?? null, imagens: i.imagens ?? null, discord: i.discord ?? null, presente: i.presente ?? null })
     }
     if (metodo === "PUT") {
       const corpo = json(event)
       if (!corpo) return out(400, {})
       const a = aparencia(corpo)
+      // A default, or their own special: someone else's (or one not published) is never saved.
+      if (a.personagem && !podeUsar(a.personagem, v.login)) return out(403, { erro: "Esse personagem é de outra pessoa." })
       if (corpo.t3 === undefined) {
         const antes = (await banco.ler(v.login))?.aparencia?.t3
         if (antes) a.t3 = antes

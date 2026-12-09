@@ -183,7 +183,7 @@ test("the card: its theme, free colours, a filtered text, pronouns and the game;
   const eu = await chamar("GET", "/eu", { token: "bom" })
   assert.deepEqual(eu.body.cartao, { tema: "livre", cores: ["#ff0000", "#00ff00"], sobre: "sou ••• mesmo", pronomes: "ele / dele" })
   const pub = await chamar("GET", "/cartoes", { query: { logins: "FULANO,ninguem,Bad Login" } })
-  assert.deepEqual(pub.body, { fulano: { aparencia: { cor: "#00ff00" }, cartao: eu.body.cartao, duelo: null, imagens: null } })
+  assert.deepEqual(pub.body, { fulano: { aparencia: { cor: "#00ff00" }, cartao: eu.body.cartao, duelo: null, imagens: null, presente: null } })
   await chamar("DELETE", "/eu/cartao", { token: "bom" })
   assert.equal((await chamar("GET", "/eu", { token: "bom" })).body.cartao, null)
   assert.equal((await chamar("PUT", "/eu/cartao", { corpo: {} })).status, 401)
@@ -302,4 +302,68 @@ test("the 3D fan (t3): anything but an object is refused, and so is more than T3
   assert.deepEqual(r.body.aparencia.t3, tudo)
   assert.equal(r.body.aparencia.t3.pecas.length, 12)
   assert.equal((await chamar("PUT", "/eu", { corpo: { t3: {} } })).status, 401)
+})
+
+test("a character Luan gives: only the channel (or the stream's key), everything else kept, a badge and a note, undone to their own", async () => {
+  const { itens, chamar } = montar()
+  await chamar("PUT", "/eu", { token: "bom", corpo: { cor: "#00ff00", frase: "bora", t3: { topo: "afro" }, personagem: "ktf126ffb1d4" } })
+  // Nobody else gives, and junk is refused.
+  assert.equal((await chamar("PUT", "/canal/torcedor/fulano", { token: "bom", corpo: { personagem: "kt70067a9a18" } })).status, 403)
+  assert.equal((await chamar("PUT", "/canal/torcedor/fulano", { corpo: { personagem: "kt70067a9a18" } })).status, 403)
+  for (const corpo of [{}, { personagem: "P1:kt70067a9a18" }, { personagem: "AB" }, { personagem: "kt70067a9a18", origem: "outra" }])
+    assert.equal((await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo })).status, 400, JSON.stringify(corpo))
+  assert.equal(itens.get("fulano").presente, undefined)
+
+  const dado = await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo: { personagem: "kt70067a9a18" } })
+  assert.equal(dado.status, 200)
+  const salvo = JSON.parse(JSON.stringify(itens.get("fulano")))
+  assert.deepEqual(salvo.aparencia, { cor: "#00ff00", frase: "bora", t3: { topo: "afro" }, personagem: "kt70067a9a18" })
+  assert.equal(salvo.presente.antes, "ktf126ffb1d4")
+  assert.equal(salvo.presente.visto, false)
+  // The card shows the badge; their profile, the note, until they've seen it.
+  assert.equal((await chamar("GET", "/cartoes", { query: { logins: "fulano" } })).body.fulano.presente.por, CANAL)
+  assert.equal((await chamar("GET", "/eu", { token: "bom" })).body.presente.visto, false)
+  assert.equal((await chamar("PUT", "/eu/presente", { token: "bom", corpo: { visto: true } })).status, 200)
+  assert.equal((await chamar("GET", "/eu", { token: "bom" })).body.presente.visto, true)
+  // A second gift still undoes to their own choice.
+  await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo: { personagem: "kt23d88bf6a5" } })
+  assert.equal(itens.get("fulano").presente.antes, "ktf126ffb1d4")
+  assert.equal((await chamar("DELETE", "/canal/torcedor/fulano", { token: "canal" })).body.aparencia.personagem, "ktf126ffb1d4")
+  assert.equal(itens.get("fulano").presente, undefined)
+  assert.equal((await chamar("DELETE", "/canal/torcedor/fulano", { token: "canal" })).status, 404)
+
+  // Someone who changes it keeps theirs: no badge, and undoing doesn't take it from them.
+  await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo: { personagem: "kt70067a9a18" } })
+  await chamar("PUT", "/eu", { token: "bom", corpo: { cor: "#00ff00", personagem: "ktac3b14c1a3" } })
+  assert.equal((await chamar("GET", "/cartoes", { query: { logins: "fulano" } })).body.fulano.presente, null)
+  await chamar("DELETE", "/canal/torcedor/fulano", { token: "canal" })
+  assert.equal(itens.get("fulano").aparencia.personagem, "ktac3b14c1a3")
+
+  // Someone who never saved a fan: the stream's key gives it (the pipeline), the migration shows no badge, and undoing
+  // leaves them with no fan at all (the default again).
+  const chave = { "x-chave": "segredo-da-live" }
+  assert.equal((await chamar("PUT", "/canal/torcedor/ciclano", { headers: chave, corpo: { personagem: "kt70067a9a18", origem: "migracao" } })).status, 200)
+  assert.equal((await chamar("GET", "/cartoes", { query: { logins: "ciclano" } })).body.ciclano.presente, null)
+  assert.deepEqual((await chamar("GET", "/canal/torcedor/ciclano", { token: "canal" })).body.aparencia, { personagem: "kt70067a9a18" })
+  await chamar("DELETE", "/canal/torcedor/ciclano", { headers: chave })
+  assert.equal(itens.get("ciclano").aparencia, undefined)
+})
+
+test("a special character is its owner's alone: nobody else saves it, not even the channel gives it to someone else", async () => {
+  const { chamar, itens } = montar()
+  const chave = { "x-chave": "segredo-da-live" }
+  // Someone else's special, or one not published: refused on /eu, the fan untouched.
+  await chamar("PUT", "/eu", { token: "bom", corpo: { frase: "bora", personagem: "ktac3b14c1a3" } })
+  for (const personagem of ["7uekvjjb", "zzzz9999"]) {
+    const r = await chamar("PUT", "/eu", { token: "bom", corpo: { frase: "outra", personagem } })
+    assert.equal(r.status, 403)
+  }
+  const fica = itens.get("fulano").aparencia
+  assert.deepEqual([fica.frase, fica.personagem], ["bora", "ktac3b14c1a3"])
+  // The channel can't hand it to someone else either; to its owner it can.
+  assert.equal((await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo: { personagem: "7uekvjjb" } })).status, 403)
+  assert.equal((await chamar("PUT", "/canal/torcedor/woody_fdp", { headers: chave, corpo: { personagem: "7uekvjjb", origem: "migracao" } })).status, 200)
+  assert.equal(itens.get("woody_fdp").aparencia.personagem, "7uekvjjb")
+  // The channel saves its own special for itself like anyone.
+  assert.equal((await chamar("PUT", "/eu", { token: "canal", corpo: { personagem: "9pthekbh" } })).status, 200)
 })
