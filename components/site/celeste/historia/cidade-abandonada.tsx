@@ -191,7 +191,6 @@ export function cidadeAbandonada(): Story {
       {
         id: "coracao",
         title: "O coração",
-        needs: "1/heart",
         description: "Uma senha em cores, escondida numa sala secreta do trecho Travessia.",
         body: (
           <div className="space-y-6">
@@ -208,7 +207,6 @@ export function cidadeAbandonada(): Story {
       {
         id: "fita",
         title: "A fita",
-        needs: "1/cassette",
         description: "A fita do capítulo, que abre o lado B.",
         body: (
           <Text>

@@ -176,7 +176,8 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   `video_output_disconnect2`), so the live came out in pieces.
 - **One "Gravar jogo" at a time** (2026-11-18): once a capture has been on screen its Source Record encodes until OBS
   closes, the replay buffer even with nothing recording and the game gone (black frames). So the Efeitos dock
-  (`gravarSoOJogo` in `efeitos.html`) keeps on only the "Gravar jogo" of the game scene on screen, turning the others
+  (`gravarSoOJogo` in `efeitos.html`) keeps on only the "Gravar jogo" of the game on screen (in Jogo, the game capture that's on there, whatever
+  the overlay: on 2026-12-06 Celeste was put in by hand and Rocket League's went on recording black), turning the others
   off first (other scenes leave them as they are, so the Jogo file goes on between matches), and turns all
   off once neither the stream nor the recording runs. Turning the filter off and on is the plugin's own stop/start (a
   file ends, a new one starts); changing its settings while it records is not (the 11-09 crash).

@@ -262,6 +262,9 @@
 
       // --- Playing -----------------------------------------------------------------------------------------
       const videos = [$("v0"), $("v1")]
+      // Each play's sound apart from its picture (scripts/lances.py, 2026-12-09), so a short-of-breath browser never
+      // slows the picture down; an older server's clip still carries its sound inside.
+      const som = somDeLances()
       let lances = []
       let i = 0
       let atual = 0
@@ -304,6 +307,7 @@
           v.addEventListener("error", falhou)
           v.src = l.url
           v.load()
+          som.carregar(l.som)
         })
       }
 
@@ -327,12 +331,15 @@
         await cortina(async () => {
           videos[atual].pause()
           videos[atual].classList.remove("agora")
+          som.parar()
           atual = proximo
+          v.muted = !!l.som
           v.volume = VOLUME
           v.currentTime = 0
           v.classList.add("agora")
           rotular(l)
           await v.play().catch(() => ((v.muted = true), v.play().catch(() => {})))
+          if (l.som) som.tocar(l.som, v, VOLUME)
         })
         v.onended = seguir
       }

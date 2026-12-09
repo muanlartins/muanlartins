@@ -701,3 +701,30 @@ test("the colour grid: Rocket League's 15 columns by 7 rows, the primary in the 
   t.item.sorteio.times[0].cor = "azul"
   assert.equal((await dock(t, { acao: "colorir", time: 1, cor: "J4" }))[1].erro, "Essa cor já é de outro time.")
 })
+
+test("the latest draw's players come back on the list (substitutes in, Luan out), from the open draw or the last put away", async () => {
+  const t = tabela()
+  assert.equal((await dock(t, { acao: "trazer" }))[1].erro, "Não tem sorteio anterior.")
+  for (const p of pessoas(3)) await chat(t, "jogar", p.login)
+  const [, d] = await dock(t, { acao: "sortear", formato: { tam: 2, times: 2, luan: true } })
+  assert.equal(d.inscritos.length, 0)
+  // Someone new comes in for a drawn player: the newcomer plays, the one who left doesn't come back.
+  const sai = d.sorteio.times.flatMap((t) => t.logins).find((l) => l !== DONO)
+  await dock(t, { acao: "substituir", sai, entra: "zeca", nome: "Zeca" })
+  const [, aberto] = await dock(t, { acao: "trazer" })
+  const esperado = aberto.sorteio.times.flatMap((x) => x.logins).filter((l) => l !== DONO)
+  assert.deepEqual(aberto.inscritos.map((i) => i.login).sort(), [...esperado].sort())
+  assert.ok(!aberto.inscritos.some((i) => i.login === sai || i.login === DONO))
+  assert.equal(aberto.inscritos.find((i) => i.login === "zeca").nome, "Zeca")
+  assert.equal((await dock(t, { acao: "trazer" }))[1].erro, "Os jogadores do último sorteio já estão na lista.")
+  // Put away and the list emptied: they come from the last draw kept, with their names, after whoever typed !jogar.
+  await dock(t, { acao: "encerrar" })
+  await dock(t, { acao: "limpar" })
+  await chat(t, "jogar", "novato")
+  const [, e] = await dock(t, { acao: "trazer" })
+  assert.deepEqual(e.inscritos.map((i) => i.login), ["novato", ...esperado])
+  assert.equal(e.inscritos.find((i) => i.login === "zeca").nome, "Zeca")
+  assert.deepEqual(e.ultimos.map((x) => x.login), esperado)
+  // And they draw again, as anyone on the list.
+  assert.equal((await dock(t, { acao: "sortear", formato: { tam: 2, times: 2, luan: false } }))[0], 200)
+})

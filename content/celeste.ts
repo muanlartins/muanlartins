@@ -11,8 +11,8 @@
  * deaths allowed), 23 chapter 8's C-Side.
  * The chapters' and the achievements' names are the game's and Steam's Portuguese ones.
  *
- * No spoilers by default (Luan: "a gente não pode dar spoilers"): what's `secret` hides until he has done it, and the
- * page's "Mostrar spoilers" shows it. The chapters' names aren't spoilers: they always show (Luan, 2026-11-22).
+ * An open guide: everything shows, secrets and secret achievements included (Luan, 2026-12-06, with Terraria's guide:
+ * "um guia completamente aberto"; until then secrets hid behind "Mostrar spoilers").
  *
  * Portuguese only, as the channel is.
  */
@@ -57,8 +57,6 @@ export interface Step {
   side?: Side
   /** Counts up to this many red strawberries. */
   red?: number
-  /** Hidden behind this text until done. */
-  secret?: string
 }
 
 export type StageIcon = "climb" | "search" | "core" | "cassette" | "heart" | "star" | "clear" | "berry"
@@ -116,7 +114,7 @@ export const STAGES: Stage[] = [
       { key: "steam/ONEUP", area: 1, text: "1UP!", next: "1UP!" },
       ...collectibles(2),
       ...collectibles(3),
-      { key: "steam/PICO8", area: 3, text: "Celeste Classic", secret: "Segredo" },
+      { key: "steam/PICO8", area: 3, text: "Celeste Classic" },
       ...[4, 5, 6, 7].flatMap(collectibles),
     ],
   },
@@ -154,7 +152,7 @@ export const STAGES: Stage[] = [
     steps: [
       { key: "10/door", area: 10, text: "Passar da porta" },
       { key: "10/A", area: 10, side: "A", text: "Terminar" },
-      { key: "10/moon", area: 10, text: "Morango da lua", secret: "Segredo" },
+      { key: "10/moon", area: 10, text: "Morango da lua" },
     ],
   },
   {
@@ -170,7 +168,7 @@ export const STAGES: Stage[] = [
     icon: "berry",
     summary: "25 sem morrer e um com regra própria. Com os 26, eu fecho os 202 morangos.",
     steps: [
-      { key: "1/winged", area: 1, text: "Dourado alado", secret: "Segredo" },
+      { key: "1/winged", area: 1, text: "Dourado alado" },
       ...FULL.flatMap((area) => [golden(area, "A"), golden(area, "B"), golden(area, "C")]),
       golden(10, "A"),
     ],
@@ -178,7 +176,7 @@ export const STAGES: Stage[] = [
 ]
 
 /** Steam's 32, with its Portuguese names (two have none; "Ressurreições" is spelled as in the game, Steam drops an r), in the order the roadmap gets to them. */
-export const ACHIEVEMENTS: { id: string; name: string; secret?: boolean }[] = [
+export const ACHIEVEMENTS: { id: string; name: string }[] = [
   { id: "CH1", name: "Abandonada" },
   { id: "CH2", name: "Arqueologia" },
   { id: "CH3", name: "Conferindo" },
@@ -192,13 +190,13 @@ export const ACHIEVEMENTS: { id: string; name: string; secret?: boolean }[] = [
   { id: "HEART2", name: "Ressurreições" },
   { id: "STRB1", name: "Distintivo de morango" },
   { id: "HEART3", name: "Espalhado e perdido" },
-  { id: "PICO8", name: "Gamer de verdade", secret: true },
+  { id: "PICO8", name: "Gamer de verdade" },
   { id: "HEART4", name: "Olho da tempestade" },
   { id: "STRB2", name: "Medalha de morango" },
   { id: "HEART5", name: "Quietude e queda" },
   { id: "HEART6", name: "Pesada e frágil" },
   { id: "HEART7", name: "Começar a escalar" },
-  { id: "HEART8", name: "O Coração da Montanha", secret: true },
+  { id: "HEART8", name: "O Coração da Montanha" },
   { id: "STRB3", name: "Impressione seus amigos" },
   { id: "BSIDE1", name: "Rasgam o céu" },
   { id: "BSIDE2", name: "Lua negra" },
@@ -207,24 +205,24 @@ export const ACHIEVEMENTS: { id: string; name: string; secret?: boolean }[] = [
   { id: "BSIDE5", name: "Magia do espelho" },
   { id: "BSIDE6", name: "Centro da terra" },
   { id: "BSIDE7", name: "Chega de fugir" },
-  { id: "BSIDE8", name: "Diga adeus", secret: true },
+  { id: "BSIDE8", name: "Diga adeus" },
   { id: "CSIDES", name: "Agradecemos por jogar" },
-  { id: "FAREWELL", name: "Farewell", secret: true },
-  { id: "WOW", name: "Wow", secret: true },
+  { id: "FAREWELL", name: "Farewell" },
+  { id: "WOW", name: "Wow" },
 ]
 
 /**
  * What else Celeste has, beyond what his save can tell: he ticks these by hand (learning-hand.tsx HandMark), and they
  * never count in the steps or the platinum. The other official releases are last.
  */
-export const EXTRAS: { id: string; text: string; secret?: boolean; other?: boolean }[] = [
-  { id: "extra-epilogo", text: "Rever o Epílogo com 150 morangos ou mais", secret: true },
-  { id: "extra-classic", text: "Os 18 morangos do minijogo Celeste Classic", secret: true },
+export const EXTRAS: { id: string; text: string; other?: boolean }[] = [
+  { id: "extra-epilogo", text: "Rever o Epílogo com 150 morangos ou mais" },
+  { id: "extra-classic", text: "Os 18 morangos do minijogo Celeste Classic" },
   { id: "extra-diario", text: "O diário inteiro com tempo e menos mortes" },
-  { id: "extra-kevin", text: "A sala do Kevin, no capítulo 9", secret: true },
-  { id: "extra-demo", text: "A sala escondida de demodash, no capítulo 9", secret: true },
-  { id: "extra-criadores", text: "A sala secreta dos jogos dos criadores, no 6A", secret: true },
-  { id: "extra-escondidas", text: "As salas escondidas do Prólogo e do Epílogo", secret: true },
+  { id: "extra-kevin", text: "A sala do Kevin, no capítulo 9" },
+  { id: "extra-demo", text: "A sala escondida de demodash, no capítulo 9" },
+  { id: "extra-criadores", text: "A sala secreta dos jogos dos criadores, no 6A" },
+  { id: "extra-escondidas", text: "As salas escondidas do Prólogo e do Epílogo" },
   { id: "extra-jogo-classic", text: "Celeste Classic, o original", other: true },
   { id: "extra-jogo-classic-2", text: "Celeste Classic 2: Lani's Trek", other: true },
   { id: "extra-jogo-64", text: "Celeste 64: Fragments of the Mountain", other: true },

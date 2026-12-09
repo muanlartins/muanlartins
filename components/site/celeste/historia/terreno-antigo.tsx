@@ -249,7 +249,6 @@ export function terrenoAntigo(): Story {
       {
         id: "coracao",
         title: "O coração",
-        needs: "2/heart",
         description: "Trancado acordada, solto no sonho, com um poema que diz isso.",
         body: (
           <div className="space-y-6">
@@ -268,7 +267,6 @@ export function terrenoAntigo(): Story {
       {
         id: "fita",
         title: "A fita",
-        needs: "2/cassette",
         description: "Na descida embaixo das ruínas.",
         body: (
           <Text>

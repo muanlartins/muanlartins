@@ -15,6 +15,18 @@
         "title": "Platina"
       },
       "notes": []
+    },
+    {
+      "id": "terraria",
+      "name": "Terraria",
+      "category": "Terraria",
+      "categoryId": "31376",
+      "art": "https://cdn.cloudflare.steamstatic.com/steam/apps/105600/library_hero.jpg",
+      "line": "TODO(Luan): uma linha sobre o Terraria, do seu jeito.",
+      "roadmap": {
+        "title": "Senhor da Lua"
+      },
+      "notes": []
     }
   ]
 }

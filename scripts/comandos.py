@@ -11,7 +11,8 @@ StreamElements' variables: customapi shows the Σ and profile APIs' plain-text a
 GET /agenda.txt), open to everyone, `espera` as the cooldowns [per person, for everyone] in seconds. A command
 StreamElements has that the list doesn't is listed and left alone: this never deletes.
 
-Reading needs nothing (StreamElements' public list of the channel's commands); --apply needs the channel's JWT
+Reading uses the token when there is one, else StreamElements' public list of the channel's commands (which hides
+customapi's addresses, so it can't see a change in them); --apply needs the channel's JWT
 token, from https://streamelements.com/dashboard/account/channels ("Show secrets"), saved as the only line of
 %USERPROFILE%\\.config\\muanlartins\\streamelements-jwt.txt. It is never printed.
 
@@ -35,11 +36,13 @@ CHANNEL = "muanlartins"
 PANEL_MAX = 1000
 
 
-def token():
+def token(required=True):
     from windows import CONFIG
 
     path = CONFIG / "streamelements-jwt.txt"
     if not path.exists():
+        if not required:
+            return None
         sys.exit(f"Sem o token do StreamElements: salve o JWT (streamelements.com/dashboard/account/channels, \"Show secrets\") em {path}")
     return path.read_text().strip()
 
@@ -91,6 +94,9 @@ def differences(have, want):
     out = []
     for field in FIELDS:
         a, b = have.get(field), want[field]
+        # StreamElements' public list hides a customapi's address ("${customapi}"): only --apply's list can tell.
+        if field == "reply" and a == "${customapi}" and b.startswith("${customapi."):
+            continue
         if field == "aliases":
             a, b = sorted(a or []), sorted(b)
         if field == "cooldown":
@@ -126,7 +132,8 @@ def main():
         return
 
     want = wanted()
-    jwt = token() if args.apply else None
+    # The JWT reads the commands as they are; without it, the public list (customapi's addresses hidden).
+    jwt = token(required=args.apply)
     if jwt:
         channel = call("GET", "/channels/me", jwt=jwt)["_id"]
         have = {c["command"]: c for c in call("GET", f"/bot/commands/{channel}", jwt=jwt)}

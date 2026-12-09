@@ -25,6 +25,8 @@ window.Comandos = (() => {
   const ESPERA_MS = 8000
   const GRITO_MS = 30000
   const OLA_MS = 15000
+  // Other ways the chat types them (comandos.json's `apelidos`): !grita is !grito.
+  const APELIDOS = { grita: "grito" }
 
   /** "!Dança agora" → "danca". */
   const nome = (texto) =>
@@ -63,7 +65,7 @@ window.Comandos = (() => {
     }
 
     return function comando(login, texto) {
-      const qual = nome(texto)
+      const qual = APELIDOS[nome(texto)] ?? nome(texto)
       const acao = ACOES[qual]
       if (!acao) return false
       const p = pessoa(login)

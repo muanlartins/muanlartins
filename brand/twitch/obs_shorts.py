@@ -25,11 +25,13 @@ CAMERA = "Camera (NVIDIA Broadcast):"
 # frame's bottom edge (he sits low in it). A filter on the source, first, so the scenes, the effects' zoom and the
 # camera's own recording all get the framed picture. public/stream/filtros.html takes the same as ?zoom/?foco.
 # 1.5× (from 1.75×, 2026-11-08) leaves room for the background's lockup over his head. In pixels of the camera as
-# OBS opens it: "Câmera" keeps the device's default, which is 1920×1080 at 30 fps (OBS's log, "[DShow Device:
-# 'Câmera'] settings updated"). From 2026-11-12 to 12-01 Live's crop was 207, 240, 220, 0, worked out for a 1280×720
-# camera OBS never had: the live showed him at about 1.29× while the camera filters (and the Santa hat) drew the
-# 1.5×, so he grew whenever the page drew the camera. Change the camera's resolution and these change with it.
-CAMERA_CROP = {"relative": True, "left": 310, "top": 360, "right": 330, "bottom": 0}
+# OBS opens it: "Câmera" keeps the device's default (OBS's log, "[DShow Device: 'Câmera'] settings updated"), which
+# NVIDIA Broadcast sets: 1280×720 at 60 fps since 2026-12-09 (Luan: "eu quero os 60FPS"; it had been 1920×1080 at
+# 30 fps), so 310, 360, 330 of the 1080p times 2/3. From 2026-11-12 to 12-01 Live's crop was these same numbers while
+# OBS's camera was 1080p: the live showed him at about 1.29× while the camera filters (and the Santa hat) drew the
+# 1.5×, so he grew whenever the page drew the camera. Change the camera's resolution and these change with it (a
+# 1080p camera: 310, 360, 330).
+CAMERA_CROP = {"relative": True, "left": 207, "top": 240, "right": 220, "bottom": 0}
 
 
 def camera_framing(source):

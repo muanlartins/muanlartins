@@ -304,7 +304,6 @@ export function temploDoEspelho(): Story {
       {
         id: "coracao",
         title: "O coração",
-        needs: "5/heart",
         description: "Nas Profundezas, perto do espelho grande, atrás de uma fechadura.",
         body: (
           <div className="space-y-6">
@@ -318,7 +317,6 @@ export function temploDoEspelho(): Story {
       {
         id: "fita",
         title: "A fita",
-        needs: "5/cassette",
         description: "Numa das duas únicas salas claras no meio das Profundezas.",
         body: (
           <Text>

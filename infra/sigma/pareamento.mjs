@@ -706,7 +706,8 @@ export async function mudar(tabela, fn, agora = new Date()) {
 export function publico(estado, agora = new Date()) {
   const e = hoje(estado, agora)
   // The ranks of whoever is on the list or in the draw, and of Luan, who may play.
-  const quem = new Set([...e.inscritos.map((i) => i.login), ...(e.sorteio?.ordem ?? []), ...(e.sorteio?.inscritos ?? []).map((i) => i.login)])
+  const ultimos = ultimosJogadores(e)
+  const quem = new Set([...e.inscritos.map((i) => i.login), ...(e.sorteio?.ordem ?? []), ...(e.sorteio?.inscritos ?? []).map((i) => i.login), ...ultimos.map((x) => x.login)])
   const ranks = Object.fromEntries(Object.entries(e.ranks).filter(([l]) => quem.has(l) || l === DONO_PADRAO).map(([l, x]) => [l, x.rank]))
   return {
     dia: e.dia,
@@ -716,6 +717,8 @@ export function publico(estado, agora = new Date()) {
     minimo: MINIMO,
     escolhas: escolhas(e.inscritos.length),
     sorteio: e.sorteio,
+    // Who played the latest draw, for the dock's "Trazer os do último sorteio".
+    ultimos,
     // Every in-game name tied to a login, for lados-do-jogo.js's definirNicks.
     nicks: e.nicks,
     // The grid, and the old named colours as the cells they read as (the draws from before keep those ids).
@@ -809,6 +812,14 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         return desinscrever(e, String(corpo.login ?? ""))
       case "limpar":
         return { estado: { ...e, inscritos: [] } }
+      case "trazer": {
+        // The latest draw's players back on the list, after whoever is on it, up to its size.
+        const novos = ultimosJogadores(e, dono).filter((x) => !e.inscritos.some((i) => i.login === x.login))
+        if (!novos.length) return { erro: ultimosJogadores(e, dono).length ? "Os jogadores do último sorteio já estão na lista." : "Não tem sorteio anterior." }
+        const cabem = novos.slice(0, Math.max(0, MAX_INSCRITOS - e.inscritos.length)).map((x) => ({ ...x, em: agora.toISOString() }))
+        if (!cabem.length) return { erro: "A lista está cheia." }
+        return { estado: { ...e, inscritos: [...e.inscritos, ...cabem] } }
+      }
       case "sortear":
       case "refazer": {
         const refazer = acao === "refazer"
@@ -938,4 +949,15 @@ const quando = (em, agora) => {
 }
 
 /** A draw as kept among the earlier ones: who played and who won. */
-const resumo = (s) => ({ id: s.id, formato: s.formato, times: s.times.map(({ nome, logins }) => ({ nome, logins })), campeao: s.campeao })
+const resumo = (s) => ({ id: s.id, formato: s.formato, times: s.times.map(({ nome, logins }) => ({ nome, logins })), nomes: s.nomes, campeao: s.campeao })
+
+/**
+ * Who played the latest draw (the one on screen, else the last put away), as its teams ended, substitutes in, Luan
+ * out (he comes in by the format): { login, nome } each, for "trazer" (Luan, 2026-12-06: "reutilizar os jogadores do
+ * último sorteio pra fazer um novo sorteio", without everyone typing !jogar again).
+ */
+export function ultimosJogadores(estado, dono = DONO_PADRAO) {
+  const s = estado.sorteio ?? estado.anteriores?.[0]
+  if (!s) return []
+  return s.times.flatMap((t) => t.logins).filter((l) => l !== dono).map((login) => ({ login, nome: s.nomes?.[login] ?? login }))
+}

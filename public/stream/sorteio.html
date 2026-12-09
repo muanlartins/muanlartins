@@ -10,7 +10,7 @@
       the draw and the bracket come from the Σ API (GET /pareamento, every 2 s), which the chat's !jogar and the
       "Pareamento" dock (pareamento.html) change.
 
-      - Nobody drawn yet: the call (!jogar), who's on the list as their ball (their fan's head made round, fas3d.js's
+      - Nobody drawn yet: the call (!jogar, and !sair beside it), who's on the list as their ball (their fan's head made round, fas3d.js's
         bola seen from the front, bolinha.js's disco) with their rank's emblem, what the list makes right now (the
         API's first format, or under 3 that it's casual with Luan) and the legend of !rank (Luan, 2026-12-01: each one says their 2v2 rank so the draw can
         balance the teams; rank/rank-rl.js has the ranks and what the chat may type).
@@ -105,6 +105,22 @@
         font-weight: 600;
         letter-spacing: -0.03em;
         line-height: 1.05;
+      }
+      /* The call: !jogar big, and !sair beside it for whoever changes their mind. */
+      .convite {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 32px;
+      }
+      .convite .titulo {
+        white-space: nowrap;
+      }
+      .sair {
+        margin: 0;
+        font-size: 28px;
+        color: rgb(244 245 247 / 0.8);
+        white-space: nowrap;
       }
       .sub {
         margin: 12px 0 0;
@@ -920,7 +936,10 @@
       <section class="painel">
         <div class="vista" id="v-lista">
           <p class="eyebrow">Sorteio da torcida</p>
-          <p class="titulo">Quer jogar? Manda <span class="comando">!jogar</span></p>
+          <div class="convite">
+            <p class="titulo">Quer jogar? Manda <span class="comando">!jogar</span></p>
+            <p class="sair">Vai sair? Manda <span class="comando">!sair</span></p>
+          </div>
           <p class="sub" id="l-conta"></p>
           <div class="bolas" id="l-bolas"></div>
           <p class="mais" id="l-mais"></p>

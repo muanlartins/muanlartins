@@ -10,6 +10,7 @@
       { som: "palmas" }). The dock does it when a sound's hotkey restarts its trigger in OBS: a media source
       "Som · …" that plays a silent file, since OBS plays every media source once when it loads, and a sound that
       went off then would go off all at once. The bad play's sting plays as its scene goes live, and the VAR's whistle as it opens.
+      It keeps an inaudible tone playing all the time, so its sound never starts from silence (below).
 
       The files: palmas.wav is a public-domain recording (brand/README.md says which), john.wav is the sound of
       John Rocket League's video (made for Luan and posted in the Discord server, 2026-11-26; 0.9 to 6.9 s, faded), the
@@ -29,6 +30,18 @@
       const ctx = new AudioContext()
       const out = ctx.createGain()
       out.connect(ctx.destination)
+      // Always on: a 12 Hz tone at -54 dBFS, below hearing (and -63 dB once OBS's volume takes it), so this page's
+      // sound never starts cold. On 2026-12-08, with the Campeonato scene on air, every page's sound (these, the
+      // alerts' "Bebe água!") came out chopped, ~30 holes a second and 40-80% of it gone, whenever nothing else was
+      // playing, and whole while the Narrador filter's crowd ran under it (on 12-06, all the Campeonato's time);
+      // the game scenes never chopped. Measured on the recording's track 4.
+      const vivo = ctx.createOscillator()
+      const baixinho = ctx.createGain()
+      vivo.frequency.value = 12
+      baixinho.gain.value = 0.002
+      vivo.connect(baixinho).connect(ctx.destination)
+      vivo.start()
+      ctx.resume()
       const buffers = {}
       for (const name of SONS) {
         fetch(`sons/${name}.wav`)

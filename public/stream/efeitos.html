@@ -242,6 +242,7 @@
       }
       const ITENS_DO_JOGO = [...new Set(Object.values(JOGOS).flatMap((j) => j.itens))]
       let noJogo = null // the choice whose overlay is on in Jogo, as OBS last said
+      let capturaNoJogo // the game capture on in Jogo (CAPTURAS' key, null for none), as OBS last said: what's recorded
       const BREAKS = ["Começando", "Já volto", "Fim"] // the scenes without the sounds (brand/twitch/obs.py)
       const EFFECTS = [RESPIRACAO]
       // A scene's game, by the table above, else by its name (a scene renamed in OBS still finds its game).
@@ -585,6 +586,14 @@
         const itens = lista?.sceneItems ?? []
         const ligado = (nome) => itens.some((i) => i.sourceName === nome && i.sceneItemEnabled)
         noJogo = Object.keys(JOGOS).find((k) => ligado(JOGOS[k].itens.at(-1))) ?? null
+        // What "Gravar jogo" records follows the capture that's on, not the overlay: on 2026-12-06 Luan put Celeste in
+        // by hand in OBS (Captura · Diversos on, Rocket League off, the overlay left as it was), so the dock went on
+        // recording Rocket League's capture, black for the whole of Celeste, and never started Diversos'.
+        if (lista) {
+          const capturas = Object.keys(CAPTURAS).filter((j) => ligado(CAPTURAS[j]))
+          const doOverlay = JOGOS[noJogo ?? "rl"].jogo
+          capturaNoJogo = capturas.includes(doOverlay) ? doOverlay : (capturas[0] ?? null)
+        }
         $("jogo-na-cena").style.display = lista ? "" : "none"
         for (const b of $("jogos").children) b.classList.toggle("active", b.dataset.valor === noJogo)
         gravarSoOJogo()
@@ -629,7 +638,8 @@
           if (!ready || !conhecido) return
           const noAr = stateOnAir || gravando
           if (noAr && !isGameScene(current)) return
-          const quer = noAr ? gameOf(current) : null
+          // In Jogo, the capture that's on (none on, say only the browser's window: none recorded); elsewhere the scene's.
+          const quer = !noAr ? null : current === JOGO && capturaNoJogo !== undefined ? capturaNoJogo : gameOf(current)
           // The ones going off first, so two never encode at once.
           const ordem = Object.keys(CAPTURAS).sort((a, b) => (a === quer) - (b === quer))
           for (const jogo of ordem) {

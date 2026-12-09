@@ -273,6 +273,35 @@
       }
       drum(ctx, r, 1.75, { from: 90, to: 45, seconds: 0.9, peak: 1 })
     } },
+    // The Campeonato scene (campeonato.html, 2026-12-06; Luan: "uma atmosfera de hype no campeonato e nos
+    // resultados"). Its screens' stinger: the panels' whoosh along the diagonal, landing on a short low hit as they
+    // close.
+    "campeonato-transicao": { seconds: 1.4, play(ctx, out) {
+      const r = room(ctx, out, { seconds: 1.2, wet: 0.3 })
+      whoosh(ctx, r, 0, { seconds: 0.42, from: 250, to: 5000, peak: 0.55 })
+      drum(ctx, r, 0.4, { from: 130, to: 42, seconds: 0.55, peak: 0.85, click: 0.18 })
+      burst(ctx, r, 0.4, { seconds: 0.35, type: "lowpass", frequency: 900, peak: 0.35 })
+    } },
+    // The champions' title slamming in: a riser, then a deep cinematic hit with a crack and a long tail.
+    "campeonato-impacto": { seconds: 3.6, play(ctx, out) {
+      const r = room(ctx, out, { seconds: 2.6, wet: 0.35, decay: 2.5 })
+      whoosh(ctx, r, 0, { seconds: 0.55, from: 150, to: 7000, peak: 0.4 })
+      drum(ctx, r, 0.55, { from: 110, to: 30, seconds: 2.2, peak: 1, click: 0.5 })
+      drum(ctx, r, 0.55, { from: 220, to: 60, seconds: 0.5, peak: 0.5, click: 0 })
+      burst(ctx, r, 0.55, { seconds: 1.4, type: "lowpass", frequency: 500, peak: 0.6, attack: 0.004 })
+      burst(ctx, r, 0.55, { seconds: 0.25, type: "highpass", frequency: 3000, peak: 0.35 })
+      // A bright shimmer over the tail, like the gold light crossing.
+      for (const [i, f] of [1568, 2093, 2637, 3136].entries()) bell(ctx, r, 0.62 + i * 0.07, f, { seconds: 1.6, peak: 0.05 })
+    } },
+    // The deciding game: a heartbeat, four slow beats.
+    "campeonato-coracao": { seconds: 3.4, play(ctx, out) {
+      const r = room(ctx, out, { seconds: 0.8, wet: 0.15 })
+      for (let i = 0; i < 4; i++) {
+        const t = i * 0.8
+        drum(ctx, r, t, { from: 70, to: 38, seconds: 0.28, peak: 0.9, click: 0 })
+        drum(ctx, r, t + 0.24, { from: 60, to: 34, seconds: 0.32, peak: 0.65, click: 0 })
+      }
+    } },
   }
 
   /** The effect `name` into a fresh offline context, as 16-bit stereo WAV bytes (for sons.mjs). */
