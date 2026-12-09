@@ -282,13 +282,14 @@ export const SHIPPED: Shipped[] = [
     id: "torcedor-3d",
     date: "2026-11-23",
     tag: "live",
-    title: "Torcedor 3D e arquibancada nova",
-    text: "Monta o seu torcedor em 3D, de um modelo ou do zero, mudando cada detalhe, e ele torce na arquibancada nova.",
+    // TODO(Luan): rascunho do título e da linha, revisar
+    title: "Personagens 3D da torcida",
+    text: "Escolhe o seu personagem 3D, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia.",
     href: "/perfil",
     media: [
-      media("torcedor-3d", "Três fileiras de torcedores em 3D comemorando um gol: os modelos do editor e torcedores originais, como uma raposa, um pirata com papagaio e um cozinheiro"),
-      media("torcedor-3d-angulos", "Uma raposa montada no editor, de frente, de três quartos, de lado, de costas e comemorando com os braços pra cima"),
-      media("torcedor-3d-modelos", "Os 14 modelos do editor: Organizada, Veterana, Gamer, Black power, Punk, Tiozão, Rainha, Barbudo, Festeira, Robô, De outro planeta, Elfa maga, Caramelo e Dragão"),
+      media("torcedor-3d", "Três personagens chibi de gorro de Natal sentados no sofá do consultório e uma paciente deitada no divã, debaixo da manta"),
+      media("torcedor-3d-aula", "A sala de aula cheia de personagens chibi de gorro nas carteiras, dois com a mão levantada e um balão de pergunta"),
+      media("torcedor-3d-escolha", "A escolha de personagem no perfil: Cozinheiro, Pescadora, Pirata e Skatista, com as roupas na cor do time"),
     ],
   },
   {

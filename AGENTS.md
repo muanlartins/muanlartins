@@ -136,6 +136,23 @@ import map), the site bundles them with npm's three.js (`lib/torcedor3d.ts`, the
 - `node --test scripts/torcedor3d.test.mjs` pins the codes to the approved prototype's (a change that moves them
   changes everyone's fan), `normalizar` and the drift from the 2D fan's lists; `scripts/torcedor/torcedor.test.mjs`
   checks the agents' kit and its guide against the modules. CI runs both.
+- **The characters** (since 2026-12-09; Luan: made-to-measure characters in the place of the editor's fans, drawn
+  by Codex in Klein toon, chibi): `elenco.js` is the one rule of who is drawn as what, on the site, every OBS screen
+  and the profile API (`infra/perfil/elenco.mjs` links it): `PADROES`, four defaults anyone may pick, and whoever
+  has none of their own is one of them, picked from the login (`padraoDe`), never written to a profile; `ESPECIAIS`,
+  made for one person, theirs alone (the API refuses anyone else's); `exibido(aparencia, login)` says whom to draw.
+  Their files are `/personagens/<id>/` (the GLBs, `personagem.json`, `folha.json` with the photo sheets, small and
+  3× (`grandes`), and the shirt masks), out of git: locally `public/personagens/` links into Codex's package, and
+  `scripts/torcedor/publicar_personagens.py padroes|especiais|<name> <ids>` zips them to a prerelease
+  `personagens-<name>` that `.github/workflows/personagens.yml` copies to the bucket (deploy's sync leaves
+  `personagens/` alone). `folhas.js` cuts a photo from a sheet (the big sheet past 1.25× the small cell) and dyes
+  the masked garment with their team's colour (`tingir`); `personagem.js` stages one live (`palco`, `montar`); and
+  `vivo.js` (`criarVivo`) is a live character for a 3D scene, with Codex's clips (`sentado`, `mao_levantada`,
+  `deitado`), an outline, December's hat from `/personagens/acessorios/` and the head turned over the clip: the Aula
+  and the Consultório seat them by their own legs (measured once the model is in, so any proportions sit on the
+  seat). `scripts/torcedor/migrar_personagens.py` plans the writes (only the specials) and
+  `dar_personagem.py` gives anyone a character (the channel's `PUT /canal/torcedor/<login>`). The keyboard's fan
+  and the Torcedor filter still draw the editor's fan.
 - **The agents' kit**: `scripts/torcedor/torcedor validar | codigo | esquema | render | servidor` builds a look from a
   description or a picture and returns its T1 code; the guide is `scripts/torcedor/README.md` and the routine the
   `torcedor` skill. The schema is made on demand (`esquema --json`), never a file that could go stale. `render`

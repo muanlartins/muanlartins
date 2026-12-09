@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Landmark, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, Trophy, UsersRound, Volleyball } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Landmark, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, Trophy, Volleyball } from "lucide-react"
 import Link from "next/link"
 import Script from "next/script"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
