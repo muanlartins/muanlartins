@@ -38,6 +38,7 @@ import {
 } from "@/lib/torcedor3d"
 import type { Pose } from "@/lib/torcedor3d-fotos"
 import { cn } from "@/lib/utils"
+import { encurtar, personagemDoCodigo, resolver } from "@/lib/curto"
 
 // The CSS module paints with the site's tokens: --color-klein, --color-paper, --color-line and --color-line-strong.
 const perfil = localize(profile)
@@ -74,6 +75,12 @@ export function acharCodigo(texto: string) {
  * The look in the address (#t=T1:…): undefined when there is none, null when it doesn't open. Read once, then taken off
  * the address, so a reload keeps what's saved instead of the link's fan.
  */
+export function personagemDoEndereco(): string | null {
+  const m = location.hash.match(/^#(?:.*&)?t=([^&]+)/)
+  const id = m ? personagemDoCodigo(decodeURIComponent(m[1])) : null
+  if (id) history.replaceState(null, "", location.pathname + location.search)
+  return id
+}
 export function linkDoEndereco(): Torcedor3D | null | undefined {
   const m = location.hash.match(/^#(?:.*&)?t=([^&]+)/)
   if (!m) return undefined
@@ -107,7 +114,7 @@ const botaoEscuro = (pequeno = false) =>
 const iconeEscuro = cn(escuro, "cut-sm grid h-9 w-9 place-items-center border border-klein-claro bg-navy/60 text-paper transition-colors hover:border-paper disabled:opacity-40")
 
 /** Their team: a club from the list dresses the shirt in its colours and pattern (comTime); any other is just its name. */
-function TimeGrupo({ look, trocar }: { look: Torcedor3D; trocar: (novo: Torcedor3D) => void }) {
+export function TimeGrupo({ look, trocar }: { look: Torcedor3D; trocar: (novo: Torcedor3D) => void }) {
   const club = clube(look.time)
   const [typing, setTyping] = useState(Boolean(look.time && !club))
   const value = club ? club.nome : typing ? "outro" : ""
@@ -150,7 +157,7 @@ function TimeGrupo({ look, trocar }: { look: Torcedor3D; trocar: (novo: Torcedor
 }
 
 /** What they shout arriving at the stand. */
-function FraseGrupo({ look, trocar }: { look: Torcedor3D; trocar: (novo: Torcedor3D) => void }) {
+export function FraseGrupo({ look, trocar }: { look: Torcedor3D; trocar: (novo: Torcedor3D) => void }) {
   // Typed as is (spaces kept while typing); the save trims it like the stand does.
   return (
     <section aria-labelledby="grupo-frase" className="grid gap-3">
@@ -174,7 +181,7 @@ function FraseGrupo({ look, trocar }: { look: Torcedor3D; trocar: (novo: Torcedo
 }
 
 /** The stickers they throw on a goal and on a goal against: up to three each. */
-function StickersGrupo({ look, trocar, emojis }: { look: Torcedor3D; trocar: (novo: Torcedor3D) => void; emojis: string[] }) {
+export function StickersGrupo({ look, trocar, emojis }: { look: Torcedor3D; trocar: (novo: Torcedor3D) => void; emojis: string[] }) {
   const [outro, setOutro] = useState({ gol: "", contra: "" })
   const alternar = (quando: "gol" | "contra", emoji: string) => {
     const lista = look.stickers[quando]
@@ -240,6 +247,7 @@ export function FanEditor({
   emojis,
   ativo,
   link,
+  aoPersonagem,
 }: {
   look: Torcedor3D
   onChange: (look: Torcedor3D) => void
@@ -250,6 +258,8 @@ export function FanEditor({
   ativo: boolean
   /** A look from the address's #t= (null: it didn't open), applied once as the first change. */
   link?: Torcedor3D | null
+  /** A character's code pasted or opened by link ("P1:<id>"): the profile shows it in the editor's place. */
+  aoPersonagem?: (id: string) => void
 }) {
   const tela = useRef<HTMLCanvasElement>(null)
   const controles = useRef<HTMLDivElement>(null)
@@ -475,6 +485,8 @@ export function FanEditor({
 
   // A link opened while the page is already here swaps the fan, as one undo step.
   const novoLink = useEffectEvent(() => {
+    const id = personagemDoEndereco()
+    if (id) return aoPersonagem?.(id)
     const a = linkDoEndereco()
     if (a === undefined) return
     if (!a) return setRecado({ texto: text.linkNaoAbriu, erro: true })
@@ -496,15 +508,21 @@ export function FanEditor({
       setRecado({ texto: text.selecionado })
     }
   }
-  function usarCodigo() {
-    const a = lerCodigo(acharCodigo(codigoTexto))
+  async function usarCodigo() {
+    // A code, a long link, a short link or its id: a short one is asked of the API first.
+    const lido = lerCodigo(acharCodigo(codigoTexto)) ? acharCodigo(codigoTexto) : await resolver(codigoTexto)
+    const id = lido ? personagemDoCodigo(lido) : null
+    if (id && aoPersonagem) return aoPersonagem(id)
+    const a = lido ? lerCodigo(lido) : null
     if (!a) return setRecado({ texto: text.naoAbriu, erro: true })
     setRecado({ texto: text.pronto })
     trocar(a)
   }
   async function copiarLink() {
+    // The short link (/t/<id>) when the API answers, else the long one: either opens this fan.
+    const curto = await encurtar(codigo(look))
     try {
-      await navigator.clipboard.writeText(`${location.origin}${location.pathname}#t=${codigo(look)}`)
+      await navigator.clipboard.writeText(curto ?? `${location.origin}${location.pathname}#t=${codigo(look)}`)
       setRecado({ texto: text.linkCopiado })
     } catch {
       setRecado({ texto: text.linkFalhou, erro: true })

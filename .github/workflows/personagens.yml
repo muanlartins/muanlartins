@@ -1,0 +1,67 @@
+name: Personagens
+
+# The fans' characters (/personagens/<id>/: the GLBs, the sheets, folha.json; /personagens/acessorios/: December's
+# hats): scripts/torcedor/publicar_personagens.py zips them to a prerelease personagens-<name> (not git: about 3 MB a
+# character), and this copies them to the site's bucket under pt/personagens/, adding to what's there (a release
+# carries some characters, never all). deploy.yml's sync leaves that folder alone.
+#
+# The deploy role trusts only main (infra/site.yml), and a release's run is on its tag, so publishing or editing a
+# personagens-* release only asks for a run on main, which does the copy. By hand: gh workflow run personagens.yml -f tag=personagens-padroes
+on:
+  release:
+    types: [published, edited]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "The release's tag, personagens-<name>"
+        required: true
+
+concurrency:
+  group: personagens-${{ github.event_name }}-${{ inputs.tag || github.event.release.tag_name }}
+
+jobs:
+  on-main:
+    if: github.event_name == 'release' && startsWith(github.event.release.tag_name, 'personagens-') && !github.event.release.draft
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh workflow run personagens.yml --repo "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
+
+  copy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Download the release's characters
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! [[ "$TAG" =~ ^personagens-[a-z0-9-]+$ ]]; then echo "::error::not a personagens-<name> tag: $TAG"; exit 1; fi
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.zip' --dir zip
+          mkdir personagens && unzip -q zip/*.zip -d personagens
+          ls personagens
+
+      - uses: aws-actions/configure-aws-credentials@v5
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      # A character's files keep their names when Codex redoes them, so they're cached for a day and CloudFront
+      # forgets each folder copied (a redone sheet shows at once). No --delete: each release adds its own folders.
+      - name: Copy them to the site
+        env:
+          BUCKET: ${{ vars.SITE_BUCKET }}
+        run: |
+          aws s3 cp personagens "s3://$BUCKET/pt/personagens/" --recursive --cache-control "public, max-age=86400"
+          aws s3 cp personagens "s3://$BUCKET/pt/personagens/" --recursive --exclude "*" --include "*.glb" \
+            --content-type model/gltf-binary --cache-control "public, max-age=86400"
+          paths=$(for d in personagens/*/; do printf '/personagens/%s/* ' "$(basename "$d")"; done)
+          aws cloudfront create-invalidation --distribution-id "${{ vars.DISTRIBUTION_PT }}" --paths $paths

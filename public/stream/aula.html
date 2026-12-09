@@ -198,7 +198,8 @@
     <script type="module">
       import * as THREE from "three"
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
-      import { criarBoneco } from "./torcedor3d/boneco.js"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { natal as dezembro, vestir } from "./torcedor3d/vestir.js"
       import { LARG, ALT, CORES, CHAVES, criarLousa, lerLousa, lerJson, carregarFonte, fimDoTexto, TEXTO } from "./lousa.js"
@@ -550,6 +551,7 @@
       // ---------- the desks ----------
       const LUGARES = 9
       const ASSENTO = 3.1
+      const FRENTE_ASSENTO = 0.5 // the seat's front edge: a short seat, so a chibi's knees bend over it
       // Where the class looks while he talks: him, at the front left. And the desks turned to the board and him.
       const PROFESSOR = new THREE.Vector3(-12, 12, 30)
       const ALVO_CARTEIRAS = new THREE.Vector3(-22, 0, 16)
@@ -562,10 +564,10 @@
           cena.add(g)
           // A school desk-chair (the "carteira universitária"): the seat and a low back, metal legs, and the writing
           // arm on the side away from the camera (local −x), so nothing comes between the fan's face and the live.
-          peca(g, caixa(3.4, 0.4, 3.2, 0.15), "#c45a2c", { p: [0, ASSENTO, 0] })
+          peca(g, caixa(3.4, 0.4, FRENTE_ASSENTO + 1.65, 0.15), "#c45a2c", { p: [0, ASSENTO, (FRENTE_ASSENTO - 1.65) / 2] })
           peca(g, caixa(3.4, 1.3, 0.3, 0.12), "#c45a2c", { p: [0, ASSENTO + 1.4, -1.65], r: [-0.08, 0, 0] })
           for (const x of [-1.5, 1.5]) peca(g, new THREE.CylinderGeometry(0.1, 0.1, 1.6, 8), "#59606e", { p: [x, ASSENTO + 0.7, -1.6], linha: 0.03 })
-          for (const x of [-1.4, 1.4]) for (const z of [-1.3, 1.3]) peca(g, new THREE.CylinderGeometry(0.12, 0.12, ASSENTO, 8), "#59606e", { p: [x, ASSENTO / 2, z], linha: 0.03 })
+          for (const x of [-1.4, 1.4]) for (const z of [-1.3, FRENTE_ASSENTO - 0.3]) peca(g, new THREE.CylinderGeometry(0.12, 0.12, ASSENTO, 8), "#59606e", { p: [x, ASSENTO / 2, z], linha: 0.03 })
           peca(g, caixa(2.2, 0.3, 3.6, 0.12), "#c9a06a", { p: [-2.3, 5.3, 0.9], r: [0, 0, 0.04] })
           peca(g, new THREE.CylinderGeometry(0.11, 0.11, 2.3, 8), "#59606e", { p: [-2.1, 4.2, -0.6], r: [0, 0, 0.15], linha: 0.03 })
           // A notebook on each.
@@ -577,7 +579,13 @@
       const ORDEM = [0, 1, 2, 3, 4, 5, 6, 7, 8]
       // The fans a little bigger than the Terapia's, so the class reads at the screen's edge.
       const ESCALA_FA = 1.3
-      const ASSENTO_DO_FA = new THREE.Vector3(0, ASSENTO + 2.45 * ESCALA_FA, -0.2)
+      // Their character (vivo.js) in scene units per metre of the model, before ESCALA_FA; its hips on the seat.
+      const MODELO_FA = 7.5
+      const ASSENTO_DO_FA = new THREE.Vector3(0, ASSENTO + 0.25, -0.1)
+      // Where the name, the balloon and the question mark go, over the hips (world units).
+      const ROTULO_DY = 0.4, BALAO_DY = 9.2, PERGUNTA_DY = 11
+      // How far (radians) each turns from the board toward the camera, at rest.
+      const DE_FRENTE = 0.75
 
       // ---------- the people ----------
       const looks = new Map()
@@ -602,22 +610,56 @@
       }
 
       function criar(login) {
-        const b = criarBoneco(vestir(torcedorDe(looks.get(login) ?? null, login), { natal: NATALINO }), { qualidade: 1, traco: 0.05 })
-        b.raiz.traverse((o) => {
-          if (o.isMesh && !(o.material?.isMeshBasicMaterial && o.material.side === THREE.BackSide)) o.castShadow = true
-        })
+        // their character (or the default their login gives), their team's colour on a default's clothes
+        const aparencia = looks.get(login) ?? null
+        const cor = vestir(torcedorDe(aparencia, login), { natal: false }).cor
+        const b = criarVivo(exibido(aparencia, login), { escala: MODELO_FA, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.055 })
+        b.acao("sentado")
         const rotulo = document.createElement("div")
         rotulo.className = "nome"
         rotulo.textContent = nomes.get(login) ?? login
         rotulos.append(rotulo)
-        return { login, boneco: b, base: { x: b.cabeca.rotation.x, y: b.cabeca.rotation.y, z: b.cabeca.rotation.z }, rotulo, chegou: performance.now(), sai: 0, balao: null, duvida: null, mao: false, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
+        const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, balao: null, duvida: null, mao: false, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
+        // the legs are measured once it's fully in (its hat too): before that the pose isn't the clip's
+        b.pronto.then((ok) => { if (ok) f.carregado = true })
+        return f
       }
       function sentar(f, i) {
         lugares[i] = f.login
         f.lugar = i
         carteiras[i].add(f.boneco.raiz)
         f.boneco.raiz.position.copy(ASSENTO_DO_FA)
+        f.assento = null
         f.chegou = performance.now()
+      }
+
+      // On the seat by the model's own legs (as the Consultório's couch): the thighs resting on it, not sunk into it,
+      // the back near the backrest, the knees over its front edge. Once, when it's fully in (f.carregado).
+      const TOPO_ASSENTO = ASSENTO + 0.2 // the seat's top (its box is 0.4 tall)
+      const ENCOSTO_ASSENTO = -1.0 // the hips' place with the back on the backrest (its front at −1.5)
+      function sentarNaCarteira(f) {
+        const b = f.boneco
+        const pai = carteiras[f.lugar] ?? carteiras[0]
+        const ossos = {}
+        b.raiz.traverse((n) => {
+          if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos[n.name] = n
+        })
+        if (!ossos.J_Bip_L_LowerLeg) return
+        b.raiz.updateWorldMatrix(true, true)
+        const s = b.raiz.scale.x
+        // in the desk's units at full size (it's measured while it may still be growing in)
+        const em = (n) => pai.worldToLocal(n.getWorldPosition(new THREE.Vector3())).sub(b.raiz.position).multiplyScalar(ESCALA_FA / s)
+        const joelhos = ["L", "R"].map((l) => ossos[`J_Bip_${l}_LowerLeg`]).filter(Boolean).map(em)
+        const coxas = ["L", "R"].map((l) => ossos[`J_Bip_${l}_UpperLeg`]).filter(Boolean).map(em)
+        const longe = Math.min(...joelhos.map((j) => j.z))
+        const baixo = Math.min(...joelhos.map((j) => j.y), ...coxas.map((c) => c.y))
+        const grossura = 0.06 * MODELO_FA * ESCALA_FA // a thigh's half thickness
+        // the seat is short, so the knees bend over it; a body turned well to the side (its knees less forward) slides
+        // only as far as the seat's middle, never off it
+        const falta = FRENTE_ASSENTO + 0.2 - longe - ENCOSTO_ASSENTO
+        const z = Math.min(FRENTE_ASSENTO - 0.9, ENCOSTO_ASSENTO + Math.max(0, falta))
+        f.assento = { y: TOPO_ASSENTO + grossura - baixo, z }
+        b.raiz.position.z = z
       }
       function sair(f) {
         if (f.lugar !== undefined && lugares[f.lugar] === f.login) lugares[f.lugar] = null
@@ -790,12 +832,10 @@
         const f = await acomodar(login)
         if (f) maoLevantada(f, true)
       }
-      // The hand raised high over the head (a live arm, boneco.js's bracoVivo, stretched as a cartoon's), on the
-      // camera's side.
+      // The hand raised over the head: the character's own clip for it, sitting.
       function maoLevantada(f, sim) {
         f.mao = sim
-        if (sim && !f.braco) f.braco = f.boneco.bracoVivo(1, { estica: 2.2 })
-        if (f.braco) f.braco.grupo.visible = sim
+        f.boneco.acao(sim ? "mao_levantada" : "sentado")
         f.rotulo.classList.toggle("mao", sim)
         if (sim && !f.duvida) {
           f.duvida = document.createElement("div")
@@ -1273,7 +1313,8 @@
           const chamadoAgora = chamado === login
           const levanta = chamadoAgora ? 1.6 : 0
           f.levanta = (f.levanta ?? 0) + (levanta - (f.levanta ?? 0)) * 0.12
-          b.raiz.position.y = ASSENTO_DO_FA.y + f.levanta + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
+          if (!f.assento && f.carregado) sentarNaCarteira(f)
+          b.raiz.position.y = (f.assento?.y ?? ASSENTO_DO_FA.y) + f.levanta + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
           // Where they look: whoever speaks, the board while he draws, him otherwise.
           if (falante && falante !== f && agora < falanteAte && !falante.sai) falante.boneco.raiz.getWorldPosition(olhar)
           else if (chamado && chamado !== login && naSala.get(chamado)) naSala.get(chamado).boneco.raiz.getWorldPosition(olhar)
@@ -1285,15 +1326,11 @@
           gira = Math.atan2(Math.sin(gira), Math.cos(gira))
           gira = Math.max(-1.3, Math.min(1.3, gira))
           f.gira = (f.gira ?? gira) + (gira - (f.gira ?? gira)) * 0.1
-          b.cabeca.rotation.set(f.base.x, f.base.y + f.gira * 0.65, f.base.z)
-          b.raiz.rotation.y = f.gira * 0.35
-          // A raised hand waves a little; the one called waves it more.
-          if (f.mao && f.braco) {
-            const amp = chamadoAgora ? 0.45 : 0.18
-            f.maoEm ??= new THREE.Vector3()
-            f.maoEm.set(f.braco.ombro.x + 0.45 + Math.sin(t * (chamadoAgora ? 7 : 3.5) + f.fase) * amp, b.cabeca.position.y + (chamadoAgora ? 2.2 : 1.7), 0.35)
-            f.braco.apontar(f.maoEm)
-          }
+          // a little turned to the camera, as the old fans' three-quarter heads were: the live sees their faces
+          b.raiz.rotation.y = f.gira * 0.35 + DE_FRENTE * 0.6
+          b.olhar(f.gira * 0.65 + DE_FRENTE * 0.4)
+          // the clip (each at its own phase, so the class doesn't breathe as one), the head turned over it
+          b.atualizar(t + f.fase)
           if (f.balao && !f.mao) b.emocao("alegre")
           else if (f.mao) b.emocao("alegre")
           else if (agora > f.proxPisca) {
@@ -1302,17 +1339,17 @@
             f.proxPisca = agora + 2500 + Math.random() * 4500
           } else if (agora > f.piscaAte) b.emocao("normal")
 
-          const pe = naTela(b.raiz, -2.4)
+          const pe = naTela(b.raiz, ROTULO_DY)
           f.rotulo.style.left = `${pe.x}px`
           f.rotulo.style.top = `${pe.y}px`
-          if (f.duvida && f.maoEm) {
-            b.raiz.localToWorld(v.copy(f.maoEm).add(maoAcima)).project(camera)
+          if (f.duvida && f.mao && b.mao(v)) {
+            v.add(maoAcima).project(camera)
             f.duvida.style.left = `${((v.x + 1) / 2) * W}px`
             f.duvida.style.top = `${((1 - v.y) / 2) * H}px`
           }
           if (f.balao) {
             const grande = f.balao.classList.contains("pergunta")
-            const topo = naTela(b.raiz, grande ? 6.2 : 4.4)
+            const topo = naTela(b.raiz, grande ? PERGUNTA_DY : BALAO_DY)
             const meia = (f.balao.offsetWidth || 300) / 2
             f.balao.style.left = `${Math.min(W - 24 - meia, Math.max(600 + meia, topo.x))}px`
             f.balao.style.top = `${Math.max((f.balao.offsetHeight || 80) + 24, topo.y)}px`
@@ -1321,7 +1358,7 @@
         render.render(cena, camera)
       }
       let pontaTexto = 0
-      const maoAcima = new THREE.Vector3(0.2, 0.9, 0)
+      const maoAcima = new THREE.Vector3(0, 1.4, 0)
       requestAnimationFrame(quadro)
 
       // ---------- ?demo ----------

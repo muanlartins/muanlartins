@@ -55,7 +55,8 @@ jobs:
       # release). The multipart threshold keeps every file one part, whose ETag is its MD5. Hashed assets never
       # change; pages are re-fetched by browsers and held by CloudFront until the invalidation below. musicas/ and
       # replays/ aren't the build's: the Pix songs, which the Pix API writes there, and the lives' replays, which
-      # replays.yml copies there. valorant/falas/ is Universo Valorant's voice lines, which falas.yml copies there.
+      # replays.yml copies there. valorant/falas/ is Universo Valorant's voice lines, which falas.yml copies there,
+      # and personagens/ the fans' characters, which personagens.yml copies there.
       - name: Publish
         if: env.PUBLISH == 'true'
         env:
@@ -65,7 +66,7 @@ jobs:
           for locale in pt en; do
             python3 scripts/publicar_s3.py "out-$locale/_next/static" "s3://$BUCKET/$locale/_next/static" \
               --cache-control "public, max-age=31536000, immutable"
-            python3 scripts/publicar_s3.py "out-$locale" "s3://$BUCKET/$locale" --delete --exclude _next/static/ --exclude musicas/ --exclude replays/ --exclude valorant/falas/ \
+            python3 scripts/publicar_s3.py "out-$locale" "s3://$BUCKET/$locale" --delete --exclude _next/static/ --exclude musicas/ --exclude replays/ --exclude valorant/falas/ --exclude personagens/ \
               --cache-control "public, max-age=0, s-maxage=31536000, must-revalidate"
           done
           aws cloudfront create-invalidation --distribution-id "${{ vars.DISTRIBUTION_PT }}" --paths "/*"

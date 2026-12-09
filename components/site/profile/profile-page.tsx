@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, Shuffle } from "lucide-react"
+import { ArrowRight, Gift, Shuffle } from "lucide-react"
 import Script from "next/script"
 import { useMemo, useRef, useState } from "react"
 import { TwitchIcon } from "@/components/site/brand-icons"
@@ -9,7 +9,9 @@ import { ClassArt, duelKit, type DuelKit } from "@/components/site/minigames/cla
 import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/marble"
 import { PageIntro } from "@/components/site/page-intro"
 import { DiscordLink } from "@/components/site/profile/discord-link"
-import { FanEditor, linkDoEndereco } from "@/components/site/profile/fan-editor"
+import { personagemDoEndereco } from "@/components/site/profile/fan-editor"
+import { EscolhaPersonagem } from "@/components/site/profile/escolha-personagem"
+import { podeUsar } from "@/public/stream/torcedor3d/elenco.js"
 import css from "@/components/site/profile/fan-editor.module.css"
 import { editor } from "@/components/site/profile/fan-editor-text"
 import { FanStage, type Thrown } from "@/components/site/profile/fan-stage"
@@ -26,6 +28,7 @@ import {
   canSave,
   eraseMine,
   loadMine,
+  sawGift,
   loadMySigma,
   saveMine,
   signIn,
@@ -122,8 +125,9 @@ export function ProfilePage() {
   // The 3D fan being edited, and as saved (or the default one), to know what changed.
   const [look, setLook] = useState<Torcedor3D | null>(null)
   const [savedLook, setSavedLook] = useState<Torcedor3D | null>(null)
-  // A fan opened by link (#t=T1:…; null when it didn't open), handed to the editor once.
-  const [link, setLink] = useState<Torcedor3D | null | undefined>(undefined)
+  // A made-to-measure character (public/personagens/<id>/) in the place of the fan built here, and as saved.
+  const [personagem, setPersonagem] = useState<string | null>(null)
+  const [savedPersonagem, setSavedPersonagem] = useState<string | null>(null)
   // Their card as saved and as being edited (undefined: their profile hasn't come back).
   const [cardBase, setCardBase] = useState<Card | undefined>(undefined)
   const [cardDraft, setCardDraft] = useState<Card>({})
@@ -132,6 +136,8 @@ export function ProfilePage() {
   const [weapons, setWeapons] = useState<number | null>(null)
   // Their Discord as linked (null: none), once their profile came back.
   const [discord, setDiscord] = useState<Discord | null | undefined>(undefined)
+  // The character Luan gave them, while its note hasn't been seen.
+  const [gift, setGift] = useState<string | null>(null)
   const [status, setStatus] = useState<Status>("idle")
   const [loadFailed, setLoadFailed] = useState(false)
   const [confirmErase, setConfirmErase] = useState(false)
@@ -165,12 +171,9 @@ export function ProfilePage() {
       location.replace(back)
       return
     }
-    // A fan shared by link (#t=T1:…, the editor's "Copiar link") opens in the editor.
-    const shared = linkDoEndereco()
-    if (shared !== undefined) {
-      setLink(shared)
-      openTab("torcedor", false)
-    }
+    // A character shared by link (#t=P1:…, a short link /t/<id> leads here) opens the fan's tab.
+    const sharedPersonagem = personagemDoEndereco()
+    if (sharedPersonagem) openTab("torcedor", false)
     // The 2D draft isn't used any more: the 2D fan follows the 3D one.
     takeDraft()
     const draft = takeDraft3D()
@@ -179,6 +182,8 @@ export function ProfilePage() {
       setBase2D(T.padrao())
       setSavedLook(torcedorDe(null, ""))
       setLook(draft ?? torcedorDe(null, ""))
+      setSavedPersonagem(null)
+      setPersonagem(sharedPersonagem)
     }
     const toTwitch = () => {
       setConnectIntent("twitch")
@@ -195,8 +200,10 @@ export function ProfilePage() {
     }
     setLoadFailed(false)
     loadMine(found)
-      .then(({ login, aparencia, cartao, imagens, discord, duelo, loadout }) => {
+      .then(({ login, aparencia, cartao, imagens, discord, duelo, loadout, presente }) => {
         setLogin(login)
+        // A character Luan made for them: a note, once, while it's still the one on their fan.
+        setGift(presente && presente.origem === "presente" && !presente.visto && presente.personagem === aparencia?.personagem ? presente.personagem : null)
         setCardBase(cartao ?? {})
         setCardDraft(cartao ?? {})
         setImages(imagens ?? null)
@@ -219,6 +226,11 @@ export function ProfilePage() {
         const mine3D = torcedorDe(aparencia, login)
         setSavedLook(mine3D)
         setLook(draft ?? mine3D)
+        const seu = typeof aparencia?.personagem === "string" ? aparencia.personagem : null
+        setSavedPersonagem(seu)
+        // Only one they may use (elenco.js): someone else's special shared by link, or saved before, isn't theirs.
+        const usar = (id: string | null) => (id && podeUsar(id, login) ? id : null)
+        setPersonagem(usar(sharedPersonagem) ?? usar(seu))
       })
       .catch((error) => {
         if (error instanceof SignedOut) {
@@ -239,7 +251,7 @@ export function ProfilePage() {
   // What would be saved as `t3` (the shout trimmed as the stand has it), and whether it differs from what is.
   const t3 = useMemo(() => (look ? enxugar(normalizar(look)) : null), [look])
   const savedT3 = useMemo(() => (savedLook ? JSON.stringify(enxugar(savedLook)) : null), [savedLook])
-  const dirty = Boolean(t3 && savedT3 !== null && JSON.stringify(t3) !== savedT3)
+  const dirty = Boolean(t3 && savedT3 !== null && JSON.stringify(t3) !== savedT3) || personagem !== savedPersonagem
   const cardDirty = cardBase !== undefined && JSON.stringify(cardDraft) !== JSON.stringify(cardBase)
   const signedIn = Boolean(token && login)
   const isChannel = signedIn && login === CHANNEL
@@ -285,8 +297,9 @@ export function ProfilePage() {
     if (!token) return enter()
     setStatus("saving")
     try {
-      const { login, aparencia } = await saveMine(token, fan, t3)
+      const { login, aparencia } = await saveMine(token, (personagem ? { ...fan, personagem } : fan) as Fan, t3)
       const mine = T!.normalizar(aparencia, login)
+      setSavedPersonagem(typeof aparencia?.personagem === "string" ? aparencia.personagem : null)
       setLogin(login)
       setSaved(mine)
       setBase2D(mine)
@@ -308,6 +321,8 @@ export function ProfilePage() {
       setBase2D(T!.padrao(login))
       setSavedLook(torcedorDe(null, login))
       setLook(torcedorDe(null, login))
+      setPersonagem(null)
+      setSavedPersonagem(null)
       setStatus("erased")
     } catch (error) {
       setStatus(error instanceof SignedOut ? "expired" : "error")
@@ -350,9 +365,9 @@ export function ProfilePage() {
   )
 
   // Their fan as the site's other pieces read it: the 2D one with the 3D one being made (`t3`).
-  const viewerLook: Look = { aparencia: fan ? ({ ...fan, t3 } as unknown as SavedFan) : null, cartao: null, duelo, imagens: images }
+  const viewerLook: Look = { aparencia: fan ? ({ ...fan, t3, ...(personagem ? { personagem } : {}) } as unknown as SavedFan) : null, cartao: null, duelo, imagens: images }
   const name = login || text.you
-  const stage = T && fan ? <FanStage T={T} fan={fan} look={look} name={name} move={move} shout={shout} stickers={stickers} play={play} /> : null
+  const stage = T && fan ? <FanStage T={T} fan={fan} look={look} personagem={personagem} login={login} name={name} move={move} shout={shout} stickers={stickers} play={play} /> : null
   const cardPreview =
     signedIn && T ? (
       <figure className="space-y-2">
@@ -442,6 +457,20 @@ export function ProfilePage() {
           </ButtonLink>
         )}
       </div>
+      {gift && token && (
+        <div className="cut mt-6 flex max-w-[44rem] flex-wrap items-center gap-x-4 gap-y-3 bg-navy px-5 py-4 text-paper">
+          <Gift aria-hidden className="h-6 w-6 shrink-0 text-ouro" />
+          <p className="min-w-0 flex-1 text-[15px] leading-[1.5]">{text.gift}</p>
+          <Button
+            onClick={() => {
+              setGift(null)
+              sawGift(token).catch(() => {})
+            }}
+          >
+            {text.giftOk}
+          </Button>
+        </div>
+      )}
       {loadFailed && (
         <ErrorLine className="mt-3" onRetry={() => T && start(T)}>
           {text.loadError}
@@ -486,7 +515,14 @@ export function ProfilePage() {
           {/* The fan's editor takes the page's width: its own view stays in sight beside its controls. */}
           <TabPanel idPrefix="perfil" id="torcedor" className={cn("mt-8", tab !== "torcedor" && "hidden")}>
             <div className={css.largo}>
-              <FanEditor look={look} onChange={change} eu={login} emojis={T.STICKERS} ativo={tab === "torcedor"} link={link} />
+              <EscolhaPersonagem
+                login={login}
+                personagem={personagem}
+                aoEscolher={(id) => (setPersonagem(id), setStatus("idle"))}
+                look={look}
+                trocar={change}
+                emojis={T.STICKERS}
+              />
               <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-ground/90 px-2 py-3 backdrop-blur sm:py-4">
                 {canSave &&
                   (token ? (

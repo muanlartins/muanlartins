@@ -204,7 +204,8 @@
     <script type="module">
       import * as THREE from "three"
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
-      import { criarBoneco } from "./torcedor3d/boneco.js"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { natal as dezembro, vestir } from "./torcedor3d/vestir.js"
 
@@ -479,13 +480,14 @@
       const LARG = 4.6
       const ASSENTO = 3.4 // the cushions' top
       const largura = LUGARES * LARG
-      peca(sofa, caixa(largura + 0.4, 2.2, 5.6, 0.5), COURO, { p: [0, 1.6, 0] })
-      for (let i = 0; i < LUGARES; i++) peca(sofa, caixa(LARG - 0.15, 1.2, 5, 0.5), COURO_CLARO, { p: [(i - (LUGARES - 1) / 2) * LARG, ASSENTO - 0.6, 0.3] })
+      const FRENTE = 1.9 // the seat's front edge
+      peca(sofa, caixa(largura + 0.4, 2.2, FRENTE + 2.8, 0.5), COURO, { p: [0, 1.6, (FRENTE - 2.8) / 2] })
+      for (let i = 0; i < LUGARES; i++) peca(sofa, caixa(LARG - 0.15, 1.2, FRENTE + 0.85, 0.5), COURO_CLARO, { p: [(i - (LUGARES - 1) / 2) * LARG, ASSENTO - 0.6, (FRENTE - 0.85) / 2 + 0.05] })
       peca(sofa, caixa(largura + 0.4, 5.2, 1.6, 0.6), COURO, { p: [0, 5.2, -2.4] })
       for (let i = 0; i < LUGARES; i++) peca(sofa, caixa(LARG - 0.25, 3.4, 1.1, 0.5), COURO_CLARO, { p: [(i - (LUGARES - 1) / 2) * LARG, 5.6, -1.3], r: [-0.12, 0, 0] })
       for (const l of [-1, 1]) {
-        peca(sofa, caixa(1.6, 4.4, 5.8, 0.6), COURO, { p: [l * (largura / 2 + 0.6), 2.9, 0] })
-        for (const z of [-2.3, 2.3]) peca(sofa, new THREE.CylinderGeometry(0.25, 0.18, 0.6, 12), "#2b190d", { p: [l * (largura / 2 + 0.6), 0.3, z] })
+        peca(sofa, caixa(1.6, 4.4, FRENTE + 2.9, 0.6), COURO, { p: [l * (largura / 2 + 0.6), 2.9, (FRENTE - 2.9) / 2] })
+        for (const z of [-2.3, FRENTE - 0.5]) peca(sofa, new THREE.CylinderGeometry(0.25, 0.18, 0.6, 12), "#2b190d", { p: [l * (largura / 2 + 0.6), 0.3, z] })
       }
       const lugar = (i) => new THREE.Vector3((i - (LUGARES - 1) / 2) * LARG, ASSENTO, 0.2)
 
@@ -549,6 +551,17 @@
       }
       cobrir(false)
       const CABECEIRA = new THREE.Vector3(-DIVA_L / 2 + 3.1, 7.5, 0.9)
+      // The characters (vivo.js): scene units per metre of the model; hips on the cushion; the patient's head on the
+      // pillow (where CABECEIRA was the old bust's), the body lying along the divan under the blanket, as steep as
+      // the headrest; where the name and the balloon go, over the hips or the head (world units).
+      const MODELO_FA = 8.5
+      const NO_SOFA = 1.3 // the couch's fans bigger than the patient: far from the camera, they read at the live's size
+      const NO_ASSENTO = 0.9 // hips over the cushion until the model is measured (sentarNoSofa)
+      const ENCOSTO = -0.2 // the hips' place against the backrest
+      const TRAVESSEIRO = new THREE.Vector3(-DIVA_L / 2 + 2.6, 6.1, 0)
+      const INCLINA_DIVA = 0.5
+      const ROLA_DIVA = 0.7
+      const ROTULO_SOFA = -3.6, BALAO_SOFA = 7.2, ROTULO_DIVA = -1.4, BALAO_DIVA = 0.9
 
       // The side table between the couch and the divan: the tissues and a glass of water.
       const mesa = new THREE.Group()
@@ -585,16 +598,19 @@
       }
 
       function criar(login) {
-        const b = criarBoneco(vestir(torcedorDe(looks.get(login) ?? null, login), { natal: NATALINO }), { qualidade: 1, traco: 0.05 })
-        b.raiz.traverse((o) => {
-          if (o.isMesh && !(o.material?.isMeshBasicMaterial && o.material.side === THREE.BackSide)) o.castShadow = true
-        })
-        const base = { x: b.cabeca.rotation.x, y: b.cabeca.rotation.y, z: b.cabeca.rotation.z }
+        // their character (or the default their login gives), their team's colour on a default's clothes
+        const aparencia = looks.get(login) ?? null
+        const cor = vestir(torcedorDe(aparencia, login), { natal: false }).cor
+        const b = criarVivo(exibido(aparencia, login), { escala: MODELO_FA, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.05 })
+        b.acao("sentado")
         const rotulo = document.createElement("div")
         rotulo.className = "nome"
         rotulo.textContent = nomes.get(login) ?? login
         rotulos.append(rotulo)
-        return { login, boneco: b, base, rotulo, chegou: performance.now(), sai: 0, falouEm: 0, balao: null, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
+        const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, falouEm: 0, balao: null, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
+        // the legs are measured once it's fully in (its hat too): before that the pose isn't the clip's
+        b.pronto.then((ok) => { if (ok) f.carregado = true })
+        return f
       }
 
       function sentar(f, onde, i) {
@@ -604,27 +620,64 @@
         if (b.raiz.parent) b.raiz.parent.remove(b.raiz)
         if (onde === "sofa") {
           sofa.add(b.raiz)
-          b.raiz.position.copy(lugar(i)).add(new THREE.Vector3(0, 2.55, 0))
+          b.raiz.position.copy(lugar(i)).add(new THREE.Vector3(0, NO_ASSENTO, ENCOSTO - lugar(i).z))
+          f.assento = null
           b.raiz.rotation.set(0, 0, 0)
-          // Back from the divan: what was hidden there shows again (the pose then sets its arms).
-          for (const o of f.escondidos || []) o.visible = true
-          f.escondidos = null
-          b.pose("parado")
+          b.acao("sentado")
           f.rotulo.classList.remove("paciente")
         } else {
           diva.add(b.raiz)
-          b.raiz.position.copy(CABECEIRA)
-          // Lying back on the raised end, the face to the room.
-          b.raiz.rotation.set(0, -0.5, 1.0)
-          b.pose("triste")
-          // Only the head on the pillow: the bust is upright, and its chest came through the blanket.
-          f.escondidos = b.raiz.children.filter((o) => o !== b.cabeca && o.visible)
-          for (const o of f.escondidos) o.visible = false
+          b.raiz.position.copy(TRAVESSEIRO)
+          b.acao("deitado")
+          f.deitou = false // laid along the divan once the model is in (deitar)
           f.rotulo.classList.add("paciente")
         }
-        f.base = { x: b.cabeca.rotation.x, y: b.cabeca.rotation.y, z: b.cabeca.rotation.z }
         f.chegou = performance.now()
       }
+
+      // On the couch, by the model's own legs: the back against the backrest, the thighs resting on the cushion; legs
+      // long enough bend over its front edge (the hips forward a little if the knees fall just short), and short ones
+      // (the chibis') stretch out over the cushion, as a child sits deep in a couch. Once, when in.
+      function sentarNoSofa(f) {
+        const b = f.boneco
+        const ossos = {}
+        b.raiz.traverse((n) => {
+          if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos[n.name] = n
+        })
+        if (!ossos.J_Bip_L_LowerLeg) return
+        b.raiz.updateWorldMatrix(true, true)
+        const s = b.raiz.scale.x
+        // in the couch's units at full size (it's measured while it may still be growing in)
+        const em = (n) => sofa.worldToLocal(n.getWorldPosition(new THREE.Vector3())).sub(b.raiz.position).multiplyScalar(NO_SOFA / s)
+        // both knees, as the body sits turned (to the doctor): the one less forward is the one to bring over the edge
+        const joelhos = ["L", "R"].map((l) => ossos[`J_Bip_${l}_LowerLeg`]).filter(Boolean).map(em)
+        const coxas = ["L", "R"].map((l) => ossos[`J_Bip_${l}_UpperLeg`]).filter(Boolean).map(em)
+        const longe = Math.min(...joelhos.map((j) => j.z)) // hips to knee, toward the seat's front
+        const baixo = Math.min(...joelhos.map((j) => j.y), ...coxas.map((c) => c.y))
+        const grossura = 0.06 * MODELO_FA * NO_SOFA // a thigh's half thickness
+        const falta = FRENTE + 0.25 - longe - ENCOSTO // how far the knees stop short of past the edge, back on the backrest
+        const curtas = falta > 0.9
+        b.esticar(curtas)
+        const z = curtas ? ENCOSTO : ENCOSTO + Math.max(0, falta)
+        f.assento = { y: ASSENTO + grossura - baixo, z }
+        b.raiz.position.z = z
+      }
+
+      // The patient along the divan: the clip's body (hips to head) turned to the divan's length, the head to the
+      // headrest, tilted up as it is. Once, when the model is in.
+      function deitar(f) {
+        const d = f.boneco.eixo()
+        if (!d) return
+        // along the divan: a turn about the vertical takes a heading atan2(x, z) to heading + turn, and the headrest is
+        // at −x (heading −π/2); then rolled toward the room, so the face (up, in the clip) turns to the live; then the
+        // upper body raised as the headrest is
+        const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2 - Math.atan2(d.x, d.z))
+        q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ROLA_DIVA))
+        q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -INCLINA_DIVA))
+        f.boneco.raiz.quaternion.copy(q)
+        f.deitou = true
+      }
+      const cabecaAgora = new THREE.Vector3()
 
       function sair(f) {
         f.sai = performance.now()
@@ -808,6 +861,15 @@
 
       // ---------- each frame ----------
       const v = new THREE.Vector3()
+      // The same, for a point given in `obj`'s own space.
+      const naTelaDe = (obj, local, dy = 0, out = {}) => {
+        obj.localToWorld(v.copy(local))
+        v.y += dy
+        v.project(camera)
+        out.x = ((v.x + 1) / 2) * W
+        out.y = ((1 - v.y) / 2) * H
+        return out
+      }
       const naTela = (obj, dy = 0, out = {}) => {
         obj.getWorldPosition(v)
         v.y += dy
@@ -851,9 +913,10 @@
             sumir(f)
             continue
           }
-          b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k)))
+          b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k) * (f.onde === "sofa" ? NO_SOFA : 1)))
           if (f.onde === "sofa") {
-            b.raiz.position.y = lugar(f.lugar).y + 2.55 + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
+            if (!f.assento && f.carregado) sentarNoSofa(f)
+            b.raiz.position.y = (f.assento?.y ?? lugar(f.lugar).y + NO_ASSENTO) + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
             // Turned to the doctor, or to whoever just spoke; a nod now and then while listening.
             const alvo = falante && falante !== f && agora < falanteAte ? falante.boneco.raiz : null
             let gira = -0.55
@@ -864,12 +927,19 @@
             }
             f.gira = (f.gira ?? gira) + (gira - (f.gira ?? gira)) * 0.12
             const aceno = Math.max(0, Math.sin(t * 0.9 + f.fase * 3)) ** 12 * 0.18
-            b.cabeca.rotation.set(f.base.x + aceno, f.base.y + f.gira * 0.6, f.base.z)
+            b.olhar(f.gira * 0.6, aceno)
             b.raiz.rotation.y = f.gira * 0.4
+            b.atualizar(t + f.fase)
           } else {
-            b.raiz.position.y = CABECEIRA.y + (1 - k) * 2 + Math.sin(t * 0.8) * 0.06
-            // The body lies back; the head lifted off the pillow, more upright, so the face reads.
-            b.cabeca.rotation.set(f.base.x, f.base.y + Math.sin(t * 0.3) * 0.08, f.base.z - 0.7)
+            if (!f.deitou) deitar(f)
+            // the head kept on the pillow whatever the clip does (it breathes), turning a little to the room
+            b.olhar(Math.sin(t * 0.3) * 0.08)
+            b.atualizar(t)
+            if (b.osso("cabeca", cabecaAgora)) {
+              diva.worldToLocal(cabecaAgora)
+              b.raiz.position.add(v.copy(TRAVESSEIRO).sub(cabecaAgora))
+            }
+            b.raiz.position.y += (1 - k) * 2
           }
           // Speaking: a happy face while the balloon is up; blinking otherwise.
           if (f.balao) b.emocao("alegre")
@@ -879,11 +949,11 @@
             f.proxPisca = agora + 2500 + Math.random() * 4500
           } else if (agora > f.piscaAte) b.emocao(f.onde === "diva" ? "triste" : "normal")
 
-          const pe = naTela(b.raiz, f.onde === "diva" ? -2.6 : -2.1)
+          const pe = f.onde === "diva" ? naTelaDe(diva, TRAVESSEIRO, ROTULO_DIVA) : naTela(b.raiz, ROTULO_SOFA)
           f.rotulo.style.left = `${pe.x}px`
           f.rotulo.style.top = `${pe.y}px`
           if (f.balao) {
-            const topo = naTela(b.raiz, f.onde === "diva" ? 0.3 : 3.2)
+            const topo = f.onde === "diva" ? naTelaDe(diva, TRAVESSEIRO, BALAO_DIVA) : naTela(b.raiz, BALAO_SOFA)
             f.balao.classList.toggle("ao-lado", f.onde === "diva")
             f.balao.style.left = `${f.onde === "diva" ? topo.x + 110 : Math.min(1720, Math.max(1240, topo.x))}px`
             f.balao.style.top = `${topo.y}px`

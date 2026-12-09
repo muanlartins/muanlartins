@@ -13,19 +13,100 @@
 import { FOTO, fotografo } from "./torcedor3d/boneco.js"
 import { torcedorDe } from "./torcedor3d/antigo.js"
 import { natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+import * as Folhas from "./torcedor3d/folhas.js"
+import { exibido } from "./torcedor3d/elenco.js"
 
 export { FOTO }
 export const ORCAMENTO = 5
 
 /** December in Brasília, or ?natal: Santa's hat on everyone (never saved). */
-export const natal = () => new URLSearchParams(location.search).has("natal") || dezembro()
+// ?natal shows the hat any day, ?natal=0 hides it (as stream.js's NATAL)
+export const natal = () => {
+  const q = new URLSearchParams(location.search)
+  return q.get("natal") === "0" ? false : q.has("natal") || dezembro()
+}
 
 /**
  * Someone's fan as drawn: their 3D look when they saved one, else their 2D one turned 3D (antigo.js), dressed for the
  * moment (Santa's hat in December). `aparencia` is what the profile API's
  * /torcedores has for them (null for whoever never saved one). Free colours for everyone (Σ no longer locks them).
  */
-export const lookDe = (aparencia, login, { touca = natal() } = {}) => vestir(torcedorDe(aparencia, login), { natal: touca })
+export const lookDe = (aparencia, login, { touca = natal() } = {}) =>
+  comPersonagem(vestir(torcedorDe(aparencia, login), { natal: touca }), personagemDe(aparencia, login), touca ? "gorro" : "normal")
+
+// --- Made-to-measure characters --------------------------------------------------------------------------------------
+// Someone whose profile names a character (`aparencia.personagem`, its GLB at /personagens/<id>/) is drawn from the
+// sheets baked with it (torcedor3d/folhas.js): their look carries `personagem` and `variante`, and the queue below cuts
+// their pictures from the sheet instead of baking (no GLB, no WebGL, no oven). Where the character has no sheet for a
+// frame yet, the same look without the mark is baked as before: their classic fan.
+/** The character someone is drawn as: the one their profile saved when they may use it, else their default (elenco.js). */
+export const personagemDe = (a, login) => exibido(a, login)
+/** A look marked to be drawn from a character's sheet ("normal", "gorro": December's hat, "elfo"). */
+export const comPersonagem = (look, id, variante = "normal") => (id ? { ...look, personagem: id, variante } : look)
+const semMarca = (look) => {
+  const resto = { ...look }
+  delete resto.personagem
+  delete resto.variante
+  return resto
+}
+/** Characters known to lack a frame's sheet ("id|quadro"): their jobs go straight to the oven. */
+const semFolha = new Set()
+/** The pictures of a job, cut from its character's sheet at the job's size, as the oven's ({ pose: { img, x, y, W, H,
+    ancoras } }, ancoras in the frame's pixels), or null when the sheet lacks them. */
+async function fotosDaFolha(job) {
+  const quadro = job.quadro ?? "inteiro"
+  const q = FOTO[quadro]
+  if (!q || !Folhas.QUADROS.includes(quadro)) return null
+  const { personagem: id, variante = "normal", cor } = job.look
+  // their shirt's colour on a default's clothes (folhas.js paints only a sheet with a mask)
+  const H = Math.max(8, Math.round(job.px * q.h))
+  // the frame's height as shown: a big one (the MVP, the champions) is cut from the big sheet when there is one
+  const celulas = await Promise.all(job.poses.map((pose) => Folhas.celula(id, { quadro, pose, variante, cor, altura: H })))
+  if (celulas.some((c) => !c)) return null
+  const W = Math.round(job.px * q.w)
+  const fotos = {}
+  await Promise.all(
+    job.poses.map(async (pose, i) => {
+      const c = celulas[i]
+      const w = Math.max(1, Math.round((c.w * H) / c.h))
+      // A copy at the size asked: whoever gets it closes it (soltar), and the sheet's own stays cached.
+      const img = await createImageBitmap(c.bitmap, { resizeWidth: w, resizeHeight: H, resizeQuality: "high" })
+      const x = Math.round((W - w) / 2)
+      const ancoras = {}
+      for (const [k, [u, v]] of Object.entries(c.ancoras ?? {})) ancoras[k] = [x + u * w, v * H]
+      fotos[pose] = { img, x, y: 0, W, H, ancoras }
+    }),
+  )
+  return fotos
+}
+/** A character's job being cut from its sheet (one at a time, as the oven's). */
+let folhaEmCurso = null
+/** The next job to bake, after cutting from a sheet whatever a character's can give. */
+function proximoParaAssar() {
+  if (folhaEmCurso) return null
+  const job = proximoJob()
+  const id = job?.look?.personagem
+  if (!id) return job
+  const chave = `${id}|${job.quadro ?? "inteiro"}`
+  if (semFolha.has(chave)) return { ...job, look: semMarca(job.look) }
+  folhaEmCurso = job
+  const t = performance.now()
+  fotosDaFolha(job)
+    .then(
+      (fotos) => {
+        if (!fotos) return semFolha.add(chave)
+        guardado(job, fotos)
+        anotar(performance.now() - t)
+      },
+      // The network: the source asks again, and folhas.js retries.
+      (e) => console.error("fas3d: folha", id, e),
+    )
+    .finally(() => {
+      folhaEmCurso = null
+      acordar()
+    })
+  return null
+}
 
 // The 3D shirt as the 2D one's fields (torcedor.js), for what still draws a shirt flat: the minigames' ball while its
 // head (bola, below) bakes, its colour on the race's strip and trail, the duel's side. The way back of vestir.js's camisa2D, so a 2D fan turned 3D
@@ -89,7 +170,7 @@ function proximoJob() {
 }
 function comecar() {
   if (!fonte3d) return null
-  const job = proximoJob()
+  const job = proximoParaAssar()
   return job && { job, ms: 0, passos: 0, s: fotografo.sessao(job.look, job.poses, { px: job.px, quadro: job.quadro ?? "inteiro" }) }
 }
 const guardado = (job, fotos) => {
@@ -139,7 +220,7 @@ export function trabalhar(ms = ORCAMENTO) {
   if (!forno.falhou) {
     // In the oven: one fan at a time; this frame only hands it the next.
     if (!forno.pronto || obra) return
-    const job = proximoJob()
+    const job = proximoParaAssar()
     if (!job) return
     obra = { id: ++forno.id, job }
     forno.w.postMessage({ id: obra.id, look: job.look, poses: job.poses, px: job.px, quadro: job.quadro ?? "inteiro" })
@@ -191,7 +272,7 @@ function laco() {
     medidas.quadros.push(Math.round(d * 100) / 100)
     if (medidas.quadros.length > 4000) medidas.quadros.splice(0, 2000)
   }
-  if (obra || fontes.length) requestAnimationFrame(laco)
+  if (obra || folhaEmCurso || fontes.length) requestAnimationFrame(laco)
   else rodando = false
 }
 /** There's work (a source was added or changed): the loop runs while any source is there. */
@@ -231,6 +312,23 @@ const assadas = new Map()
 export function bola(look, { altura = 128 } = {}) {
   const chave = altura + JSON.stringify(look)
   if (assadas.has(chave)) return assadas.get(chave)
+  // A character's ball is baked with it (bola.webp); until it has one, their classic fan's head.
+  if (look.personagem) {
+    const pronta = Folhas.bola(look.personagem)
+      .catch(() => null)
+      .then((img) => {
+        if (!img) return bola(semMarca(look), { altura })
+        const c = document.createElement("canvas")
+        c.width = altura * 2
+        c.height = altura
+        const g = c.getContext("2d")
+        g.imageSmoothingQuality = "high"
+        g.drawImage(img, 0, 0, c.width, c.height)
+        return c
+      })
+    assadas.set(chave, pronta)
+    return pronta
+  }
   const pronta = new Promise((resolver) => {
     pedir({
       look,

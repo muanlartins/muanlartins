@@ -36,7 +36,7 @@
 //                              keep baking, and it draws again where everything is now
 //   altura(px), ocupada(), onde(login) → { x, y } (the top of their head), fotos(login), capacidade, medidas
 import { criarEnfeites } from "./arquibancada-natal.js"
-import { acordar, bytes, FOTO, fonte, soltar } from "./fas3d.js"
+import { acordar, bytes, comPersonagem, FOTO, fonte, personagemDe, soltar } from "./fas3d.js"
 import { torcedorDe } from "./torcedor3d/antigo.js"
 import { vestir } from "./torcedor3d/vestir.js"
 
@@ -188,9 +188,10 @@ export function criarArquibancada(tela, opcoes = {}) {
     .finally(() => {
       for (const f of todas.values()) f.corte = f.curto = null
     })
-  const lookPara = (f) => vestir(f.base, { natal: comTouca })
-  // An elf: December's hat in green with a red brim and pompom.
-  const lookDeElfo = (f) => ({ ...vestir(f.base, { natal: true }), chapC: "#1d8a3e", chapC2: "#e03131" })
+  // A made-to-measure character's look carries its id: fas3d.js then cuts its pictures from the character's sheet.
+  const lookPara = (f) => comPersonagem(vestir(f.base, { natal: comTouca }), f.personagem, comTouca ? "gorro" : "normal")
+  // An elf: December's hat in green with a red brim and pompom (a character: its sheet's elf variant).
+  const lookDeElfo = (f) => comPersonagem({ ...vestir(f.base, { natal: true }), chapC: "#1d8a3e", chapC2: "#e03131" }, f.personagem, "elfo")
   const enfeites = criarEnfeites({ largura: W, dpr, menos })
 
   // --- The rows ------------------------------------------------------------------------------------------------
@@ -289,6 +290,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     if (chave === f.chave) return
     f.chave = chave
     f.base = torcedorDe(d.aparencia ?? null, f.login)
+    f.personagem = personagemDe(d.aparencia, f.login)
     f.versao++
   }
   function largarZoom(f) {
@@ -1190,6 +1192,10 @@ export function criarArquibancada(tela, opcoes = {}) {
     onde(login) {
       const f = todas.get(login)
       if (!f?.alvo || !fotosDe(f)) return null
+      // A character's sheet says where its head is (its cabeca anchor, in the frame's pixels); a classic fan's is 4.3 units up.
+      const foto = fotosDe(f).parado
+      const a = foto?.ancoras?.cabeca
+      if (a) return { x: f.x + (a[0] / foto.W - 0.5) * FOTO.inteiro.w * arranjo.k, y: f.pe + 0.06 * arranjo.k - (1 - a[1] / foto.H) * FOTO.inteiro.h * arranjo.k }
       return { x: f.x, y: f.pe - 4.3 * arranjo.k }
     },
     /** Someone's pictures on the stand now ({ pose: { img, x, y, W, H } }), or null: draw from them at once, never keep them (a new size closes them). */

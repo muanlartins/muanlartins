@@ -42,7 +42,7 @@ export const editor = {
   copiarLink: "Copiar link",
   copiado: "Copiado.",
   selecionado: "Código selecionado. É só copiar.",
-  naoAbriu: "Esse código não abriu. Confere se copiou ele inteiro, começando em T1:",
+  naoAbriu: "Esse código não abriu. Confere se copiou ele inteiro: o código (T1:…) ou o link.",
   pronto: "Pronto. Muda o que quiser.",
   linkCopiado: "Link copiado. Quem abrir vê este torcedor.",
   linkFalhou: "Não deu pra copiar o link aqui. Copia o código: ele abre o mesmo torcedor.",
@@ -103,6 +103,11 @@ export const editor = {
     seu: "O seu",
     usado: (login: string) => `Pronto, o torcedor de ${login} agora é o seu. Muda o que quiser.`,
     verMais: "Ver mais",
+    // TODO(Luan): a draft. A made-to-measure character isn't edited, so its card copies its P1 code.
+    copiar: "Copiar código",
+    copiarDe: (login: string) => `Copiar o código do personagem de ${login}`,
+    copiado: (login: string) => `Código do personagem de ${login} copiado.`,
+    naoCopiou: "Não deu pra copiar o código aqui.",
   },
 
   // The save bar's own line, beside content/profile.ts's.

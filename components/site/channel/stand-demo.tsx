@@ -9,29 +9,12 @@ import type { Momento } from "@/components/site/fan/torcedor-3d"
 import type { Command } from "@/lib/commands"
 
 /**
- * Made-up people filling the stand: two rows of ten, as the live seats them at most. Some in the stand's presets
- * (lib/torcedor3d.ts MODELOS), the rest with the fan their name gives them; long names to show how the riser cuts them.
+ * Made-up people filling the stand: two rows of ten, as the live seats them at most, each with the default character
+ * their name gives them (elenco.js); long names to show how the riser cuts them.
  */
-const PEOPLE: [string, string?][] = [
-  ["capivara_cansada", "Organizada"],
-  ["bia", "Black power"],
-  ["torcedor_da_madrugada", "Gamer"],
-  ["nina"],
-  ["raul_aereo", "Tiozão"],
-  ["livia", "Rainha"],
-  ["mira_de_pao", "Robô"],
-  ["otto"],
-  ["teca", "Festeira"],
-  ["breno_bobo", "Barbudo"],
-  ["iara", "Elfa maga"],
-  ["sol"],
-  ["duda_gol", "Caramelo"],
-  ["tobias"],
-  ["malu_gamer", "De outro planeta"],
-  ["igor"],
-  ["lola_lulu", "Veterana"],
-  ["enzo", "Dragão"],
-  ["cida"],
+const PEOPLE = [
+  "capivara_cansada", "bia", "torcedor_da_madrugada", "nina", "raul_aereo", "livia", "mira_de_pao", "otto", "teca",
+  "breno_bobo", "iara", "sol", "duda_gol", "tobias", "malu_gamer", "igor", "lola_lulu", "enzo", "cida",
 ]
 /** The stand's commands (comandos.js) as the reader's fan's moments; !ola goes along everyone from them, and !tchau
  * (the "Tchau" scene's, tchau.html) and !pergunta (the "Aula" scene's, aula.html) show only their balloon here. */
@@ -51,7 +34,6 @@ export function StandDemo({ commands, you, hint, shout, also, term }: { commands
     voce: true,
     nome: you,
     fan: {
-      modelo: "Punk",
       login: "voce",
       acoes: ["pula", "danca", "festa", "grito", "ola"],
       momento: tipo && played ? { tipo, vez: played.n } : null,
@@ -79,7 +61,7 @@ export function StandDemo({ commands, you, hint, shout, also, term }: { commands
           frente
           topo={44}
           onda={played?.move === "ola" ? played.n : undefined}
-          lugares={[me, ...PEOPLE.map(([login, modelo]): Lugar => ({ id: login, nome: login, fan: { login, modelo, acoes: ["ola"] } }))]}
+          lugares={[me, ...PEOPLE.map((login): Lugar => ({ id: login, nome: login, fan: { login, acoes: ["ola"] } }))]}
         />
       </div>
       <p className="text-[13px] text-muted">{hint}</p>

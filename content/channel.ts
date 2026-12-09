@@ -576,6 +576,18 @@ export const channel = {
     takeDownConfirm: { pt: "Tirar mesmo? Clica de novo", en: "Take it down? Click again" },
     banner: { pt: "banner", en: "banner" },
     photo: { pt: "foto", en: "photo" },
+    /** The card's badge on a character Luan made for them. TODO(Luan): the wording. */
+    madeByLuan: { pt: "Feito pelo Luan", en: "Made by Luan" },
+    // The channel, on someone's page: give them a made-to-measure character.
+    give: { pt: "Dar personagem", en: "Give a character" },
+    giveCode: { pt: "Código do personagem (P1:…)", en: "Character code (P1:…)" },
+    giveSend: { pt: "Dar", en: "Give" },
+    giveCancel: { pt: "Cancelar", en: "Cancel" },
+    giveBad: { pt: "Esse código não abriu.", en: "That code didn't open." },
+    giveUnpublished: { pt: "Esse personagem ainda não foi publicado.", en: "That character isn't published yet." },
+    giveFailed: { pt: "Não deu pra salvar. Tenta de novo.", en: "Couldn't save. Try again." },
+    giveUndo: { pt: "Desfazer personagem", en: "Undo character" },
+    giveUndoConfirm: { pt: "Desfazer mesmo? Clica de novo", en: "Undo it? Click again" },
     twitch: { pt: "Na Twitch", en: "On Twitch" },
     /** Someone else's page with nothing in any showcase. */
     empty: { pt: "Nada nas vitrines ainda. Elas enchem com as lives, os duelos e os Pix.", en: "Nothing in the showcases yet. They fill with the lives, the duels and the Pix." },
