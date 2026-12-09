@@ -11,12 +11,13 @@
  * A character published later goes in one of the two, never both.
  */
 export const PADROES = ["ktac3b14c1a3", "ktf126ffb1d4", "kt70067a9a18", "kt23d88bf6a5"]
-export const ESPECIAIS = { muanlartins: "9pthekbh", duoiinggoo: "ktb04b0c17c9", lufe_0407: "kt6ee6456003", woody_fdp: "7uekvjjb" }
+export const ESPECIAIS = { muanlartins: "9pthekbh", duoiinggoo: "ktb04b0c17c9", lufe_0407: "kt6ee6456003", woody_fdp: "7uekvjjb", exp0nja: "ue7ramqy" }
 
 /** Each one's name as shown (catalogo.json's `nomes`; a character's own personagem.json may name its file instead). */
 export const NOMES = {
   ktac3b14c1a3: "Cozinheiro", ktf126ffb1d4: "Pescadora", kt70067a9a18: "Pirata", kt23d88bf6a5: "Skatista",
   "9pthekbh": "Frieren", ktb04b0c17c9: "Pássaro Gigachad", kt6ee6456003: "João Frango", "7uekvjjb": "Gragas",
+  ue7ramqy: "Exp0nja",
 }
 
 /** Whose a special character is (character → login), null for a default. */
