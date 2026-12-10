@@ -14,7 +14,8 @@
       "segundo": 2225.1,
       "texto": "QUE JOGADA|SUJA!",
       "emblema": false
-    }
+    },
+    "publish_at": "2026-12-23T19:00:00-03:00"
   },
   "chapters": [
     { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
