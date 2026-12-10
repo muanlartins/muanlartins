@@ -3,13 +3,14 @@ farra's MD5 (Time duoiinggoo × Time hartz_ws, game 4) in the Campeonato scene, 
 
 The story, in the order it was said (Luan's pick 20; the fourth beat split where a reward's Octane leaves his face, which
 Câmera.mkv alone covers before):
-- "Me dá umas dicas de bronze": "no bronze a dica é uma só: sair de perto da bola", defend, touch it only when
+- kaka22kaka22ofc's "Me da umas dicas de Bronze?" in the chat, read out: "no bronze a dica é uma só: sair de perto da bola", defend, touch it only when
   you'll be alone on it;
 - why: "o bronze fica muito em cima da bola"; the example on screen: hartz_ws (aerodynamicc.) far from the ball,
   grabbing boost, then going in at the right moment;
 - "ficando longe da bola você vai ver melhor o jogo; embaixo da bola você nunca vai enxergar bem";
-- "fica uma partida toda sem tocar na bola, só olhando dentro do gol… e você chega no Grand Champion";
-- the turn: "Eu só fico no gol." "Mentira! Todo bronze vai." "Se você só fica dentro do gol, aí a dica é a outra:
+- "fica uma partida toda sem tocar na bola, só olhando dentro do gol", then lufe_0407's "é mais ou menos assim ate o
+  GC" read out ("…e você chega no Grand Champion. É exatamente isso.");
+- the turn: kaka22kaka22ofc's "EU SÓ FICO NO GOL MESMO!" read out. "Mentira! Todo bronze vai." "Se você só fica dentro do gol, aí a dica é a outra:
   você precisa ir na bola."
 
 No 3D fans (Luan, 2026-12-08). Effects, one per beat:
@@ -20,7 +21,8 @@ No 3D fans (Luan, 2026-12-08). Effects, one per beat:
 - "embaixo da bola… nunca vai enxergar": the game half blurring out, VISÃO DE BRONZE;
 - "sem tocar na bola": TOQUES NA BOLA · 0 counter; "tenta desviar": the game swaying aside with a whoosh;
   "Grand Champion": the GC emblem slamming in on gold rays, a choir and gold confetti;
-- "Eu só fico no gol" quoted on a plate; "Mentira!" stamped red with a buzzer; "Todo bronze vai": the emblem again
+- each chat message he reads (the Twitch VOD's chat replay, 2953024721: kaka22kaka22ofc at 9666 and 9736, lufe_0407
+  at 9723, read out 12-16 s later) as the chat's own card, with its author, while he reads it; "Mentira!" stamped red with a buzzer; "Todo bronze vai": the emblem again
   with a boing; "a dica é a outra": the first plate comes back and gets crossed out with a record scratch, then VAI
   NA BOLA! stamped green with a ding.
 Every sound but his voice is synthesised.
@@ -61,6 +63,8 @@ EMBAIXO, NUNCA, VER_FIM = 9722.59, 9723.92, 9725.3
 SEM_TOCAR, TOCAR_FIM = 9728.46, 9731.9
 DESVIAR = 9733.91
 GRAND = 9738.54
+ASSIM = 9736.69  # "É mais ou menos assim…": lufe_0407's message
+DICAS = 9682.5  # "Me dá umas dicas de bronze": kaka22kaka22ofc's
 FICO, MENTIRA, TODO = 9748.0, 9749.0, 9751.62
 OUTRA, NA_BOLA = 9757.29, 9758.47
 
@@ -69,6 +73,9 @@ CONGELA = 9702.6  # the frame held: his red Octane low in the middle, far from t
 CAR = (530, 1690)  # his car in that frame, in the short
 JOGO = "Lives/2026-12-08/14-38-08 Jogo.mp4"
 LIVE_A_JOGO = -478.143  # Jogo.mp4's second = Live.mp4's + this (destaque's sync: shift −479.793, picture lag −1.650)
+
+
+GC_Y = 1440  # the Grand Champion emblem's centre, under lufe_0407's card
 
 
 def T(live, k):
@@ -127,7 +134,7 @@ def setup(ctx):
         "em_cima": T(EM_CIMA, HARTZ), "olha": T(OLHA, HARTZ), "solta": T(SOLTA, HARTZ), "pega": T(PEGA, HARTZ),
         "oportunos": T(OPORTUNOS, HARTZ), "embaixo": T(EMBAIXO, VER), "nunca": T(NUNCA, VER),
         "sem_tocar": T(SEM_TOCAR, GC), "tocar_fim": T(TOCAR_FIM, GC), "desviar": T(DESVIAR, GC),
-        "grand": T(GRAND, GC), "fico": T(FICO, VIRADA), "mentira": T(MENTIRA, VIRADA), "todo": T(TODO, VIRADA),
+        "grand": T(GRAND, GC), "assim": T(ASSIM, GC), "dicas": T(DICAS, DICA), "fico": T(FICO, VIRADA), "mentira": T(MENTIRA, VIRADA), "todo": T(TODO, VIRADA),
         "outra": T(OUTRA, VIRADA), "na_bola": T(NA_BOLA, VIRADA), "fim": ctx.clock.length, "starts": list(st),
     }
     t["ends"] = list(st[1:]) + [ctx.clock.length]
@@ -143,7 +150,10 @@ def setup(ctx):
     S["visao"] = P.stamp_sprite(["VISÃO DE BRONZE"], color=BRONZE_C, size=96, angle=6)
     S["toques"] = P.label_plate("TOQUES NA BOLA: 0", size=58, fill=ctx.cores["noite"], ink=ctx.cores["branco"])
     S["gc_plate"] = P.label_plate("BRONZE → GRAND CHAMPION", size=54, fill=OURO_C, ink=ctx.cores["noite"])
-    S["fico"] = _quote("“EU SÓ FICO NO GOL”")
+    # the chat's messages as written (the VOD's chat replay)
+    S["chat_dicas"] = C.chat_card("kaka22kaka22ofc", "Me da umas dicas de Bronze?", width=900)
+    S["chat_gc"] = C.chat_card("lufe_0407", "é mais ou menos assim ate o GC", width=900)
+    S["chat_fico"] = C.chat_card("kaka22kaka22ofc", "EU SÓ FICO NO GOL MESMO!", width=900)
     S["mentira"] = P.stamp_sprite(["MENTIRA!"], color=VERMELHO, size=150, angle=-8)
     S["vai"] = P.stamp_sprite(["VAI NA BOLA!"], color=VERDE, size=130, angle=-6)
     rng = np.random.default_rng(8)
@@ -210,11 +220,13 @@ def antes(f, o, ctx):
     # the Grand Champion's light
     x = o - t["grand"]
     if 0 <= x < t["ends"][GC] - t["grand"]:
-        P.blit(f, S["rays"], 540, 1400, 1.0 + 0.1 * math.sin(x * 2), min(1.0, x / 0.2), angle=x * 25)
+        P.blit(f, S["rays"], 540, GC_Y, 1.0 + 0.1 * math.sin(x * 2), min(1.0, x / 0.2), angle=x * 25)
 
 
 def depois(f, o, ctx):
     t = S["t"]
+    # kaka22kaka22ofc asks, under the hook's title
+    C.card_in(f, S["chat_dicas"], 540, 1520, o, t["dicas"], t["uma_so"] - 0.3)
     # the tip
     x = o - t["no_bronze"]
     if 0 <= x and o < t["dica_fim"]:
@@ -251,18 +263,19 @@ def depois(f, o, ctx):
     x = o - t["sem_tocar"]
     if 0 <= x and o < t["tocar_fim"]:
         P.blit(f, S["toques"], 540, 1100, _pop(x), _fade(o, t["sem_tocar"], t["tocar_fim"]))
+    # lufe_0407's message, over the Grand Champion
+    C.card_in(f, S["chat_gc"], 540, 1100, o, t["assim"] - 0.1, t["ends"][GC] - 0.3)
     # Grand Champion
     x = o - t["grand"]
     if 0 <= x < t["ends"][GC] - t["grand"]:
         sc = 2.4 - 1.4 * P.ease_out(x / 0.14) if x < 0.14 else 1 + 0.05 * math.exp(-(x - 0.14) * 10) * math.cos(
             (x - 0.14) * 40)
-        P.blit(f, S["gc"], 540, 1400, sc, min(1.0, x / 0.06 + 0.3))
+        P.blit(f, S["gc"], 540, GC_Y, sc, min(1.0, x / 0.06 + 0.3))
         if x > 0.35:
-            P.blit(f, S["gc_plate"], 540, 1700, _pop(x - 0.35))
+            P.blit(f, S["gc_plate"], 540, GC_Y + 300, _pop(x - 0.35))
         P.draw_confetti(f, o, S["conf_gc"])
     # the turn
-    if _in(o, t["fico"], t["mentira"]):
-        P.blit(f, S["fico"], 540, 1150, _pop(o - t["fico"]))
+    C.card_in(f, S["chat_fico"], 540, 1100, o, t["fico"] - 0.05, t["todo"] - 0.15)
     x = o - t["mentira"]
     if 0 <= x < 2.3:
         P.stamp_in(f, S["mentira"], 540, 1350, o, t["mentira"], size=1.0 if x < 2.0 else 1.0)
