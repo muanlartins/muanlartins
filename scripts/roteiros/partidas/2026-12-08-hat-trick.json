@@ -1,12 +1,15 @@
 {
   "data": "2026-12-08",
   "nome": "hat-trick",
-  "partidas": [3, 4],
+  "partidas": [
+    3,
+    4
+  ],
   "capitulos": {
     "3": "Hat-trick, e perdemos na prorrogação",
     "4": "Mais uma prorrogação"
   },
   "titulo": "Fiz hat-trick e perdi",
   "descricao": "Ranqueada 2v2 solo: três gols meus numa partida que acabou 5 a 4 pra eles na prorrogação, e mais uma derrota na prorrogação logo depois.",
-  "publicar": "2026-12-18T15:00:00-03:00"
+  "publicar": "2026-12-21T15:00:00-03:00"
 }
