@@ -32,8 +32,8 @@ fim!"). It isn't over until the end's list is done, or each item left says why a
      live's page off the site until a build after that moment (no build runs by itself): say so in the report, and
      link the reels and videos to `/canal/lives`, not to that page.
   4. **The disk freed** (4), **only after the reels' candidates** (Middle): the cut videos once YouTube has them
-     whole, the candidates reel, the 3D frame folders, and the day's recordings (`--done`; on a Celeste day only the
-     part that isn't Celeste, "A Celeste day", 7). Never `--done` a Rocket League day whose candidates reel wasn't
+     whole, the candidates reel, the 3D frame folders, and the day's recordings (`--done`, Celeste's days included since
+     2026-12-09). Never `--done` a Rocket League day whose candidates reel wasn't
      made, nor offer Luan the cleanup while it's missing: say it's still to do. 11-27 was freed before it and the
      live went without reels (Luan, 2026-11-28: "antes da limpeza, precisamos gerar os candidatos de reels").
   5. **The report:** what's scheduled when, what was freed and the space left, and what waits on whom.
@@ -85,7 +85,7 @@ Luan, 2026-11-21: "a ideia é deixar tudo que eu for jogar registrado". What cha
   unless Luan asks for cuts. Celeste has its own: a video per chapter, the VOD after them ("A Celeste day", 10).
 - **Step 3:** `youtube.py` dresses any game of the list like the two (`game_of`): "<Jogo> ao vivo" as the title and
   the playlist (made the first time), its page on the site among the links, its tags and hashtags.
-- **Step 4:** mark the day `--done` after the thumbnail (Celeste's days excepted: below).
+- **Step 4:** mark the day `--done` after the thumbnail (a Celeste day once its chapter videos are up too: below).
 
 ### A Celeste day, in order (first run 2026-11-22)
 
@@ -125,15 +125,10 @@ What the first one taught, on top of the list above:
    The boxes, inside their frames: Conversa `80,82,994,540` (sharp: the best source), Celeste + chat · Diversos
    `26,786,268,244` (small: only a close face). For the sheet give that scene's stretch:
    `--da-live 26,786,268,244 --trecho 25:20-1:57:20`. Look at each draft's cutout.
-7. **Don't free it.** Luan keeps the Celeste days' recordings (Live, Jogo, Câmera) for the produced videos of his
-   trajectory (his call, 2026-11-22). So no `--done` for a Celeste day and none of its files in a `--clean`, which
-   doesn't know this: read its list before `--apply` (on 11-27 it listed 11-22's and 11-24's Celeste files "to keep
-   200 GB free"). **A day that was something else before Celeste** (11-24: Rocket League, then chapter 4) keeps only
-   the Celeste part: once that part's thumbnails are made (Jogo, Câmera) and the VOD is processed whole (Live), cut
-   each file from a keyframe a little before Celeste with `ffmpeg -ss <s> -i <file> -map 0 -c copy` (find the
-   keyframe with `ffprobe -skip_frame nokey`; Jogo's piece starts at its `partes.json` `em`), name the copy for its new
-   wall-clock start (`19-00-06 Câmera.mkv`: the tools place frames by the name's clock), rewrite `partes.json` for
-   the one piece left, check the copy's length and its last frames, then `rm` the original by its exact path.
+7. **Free it like any day.** Once the chapter videos and the VOD are on YouTube and processed whole, the day is
+   `--done` and its recordings go with `--clean`, Celeste's part too. Until 2026-12-09 the Celeste days' recordings
+   were kept for produced videos of his trajectory (his call, 2026-11-22); that day Luan dropped it ("Apaga essa
+   regra!"): the VOD on YouTube is what's kept, and a video of the trajectory would come from it.
 8. **Release only with the video's id** in the live's page (`live.py <date> --video <id>`): without it the page
    embeds an empty player. Push only the day's commits: check `git log origin/main..main` for others waiting his OK.
 9. **What he said on the air about the channel's things** (the filter, the overlay, the site, ideas) goes in the
