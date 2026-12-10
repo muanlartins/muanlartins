@@ -5,7 +5,8 @@
   um, bampei o outro";
 - overtime: the ball bouncing in front of the open goal, the jump missed, the flip that scores it: "fiquei nervoso…
   errei o pulo, mas consegui acertar com o flip… primeira vitória, primeira partida";
-- match 2: "até agora, 2 a 0 pro Luan Martins", the fakes and the goal, the replay where the keeper falls for it
+- match 2: "até agora, 2 a 0 pro Luan Martins", the fake at midfield (he meets the ball with a soft touch and a jump,
+  the opponent charging it drives under it and past him: "o cara passou voado") and the goal, the fake again slowed
   while he reads lufe_0407's tip from the chat ("se tirasse o carro, ele caía no fake"), and they give up.
 
 Effects, one per beat:
@@ -18,8 +19,9 @@ Effects, one per beat:
   explanation, frozen on ERREI O PULO (a buzzer) and ACERTEI COM O FLIP stamped on the flip; VITÓRIA · 4 × 3 with a
   fanfare;
 - match 2: a scorebug LUAN MARTINS 2 × 0 RANKED on "2 a 0"; a FAKE! badge with a whoosh on each "ó o fake"; the goal;
-  the replay slowed, lufe_0407's message as a chat card while he reads it, CAIU NO FAKE stamped when the keeper
-  touches it in; ELES DESISTIRAM over the game's "vencedor por desistência" and 2 PARTIDAS · 2 VITÓRIAS in gold.
+  the fake replayed slowed from his own ball cam, frozen and zoomed as the opponent flies past him with CAIU NO FAKE
+  stamped beside that car on "passou voado", then the ball on to the goal under lufe_0407's message as a chat card;
+  ELES DESISTIRAM over the game's "vencedor por desistência" and 2 PARTIDAS · 2 VITÓRIAS in gold.
 Every sound but his voice and the game is synthesised.
 """
 import importlib.util
@@ -55,7 +57,9 @@ GOL_B, NERVOSO, TREMIDA, TREMIDA_FIM = 1169.55, 1171.41, 1173.7, 1174.8
 REPLAY_B, ERREI, MAS, FLIP, REPLAY_B_FIM, VITORIA = 1175.2, 1179.75, 1180.64, 1181.92, 1183.0, 1184.0
 DOIS_A_ZERO, GOL_C, MEU_DEUS = 1645.61, 1650.5, 1653.52
 FAKES = (1648.23, 1650.05, 1651.53, 1652.46)
-REPLAY_C, SE_TIRASSE, CAIU = 1655.5, 1661.25, 1662.6
+# the fake, Jogo.mp4 by picture (12-10): his soft touch and jump 1170.65, the opponent under the ball and beside him
+# 1170.75–1170.9, gone right by 1171.0; the keeper's touch 1173.3, the goal 1173.44 (event clock: Jogo = t + 859.7)
+REPLAY_C, CAIU, CONGELA_FIM, BELEZA, SE_TIRASSE = 1655.5, 1658.05, 1658.9, 1660.0, 1661.25
 JOGACO0, JOGACO = 1667.2, 1668.1
 
 # the replays slowed: [(seconds from the replay's start, Jogo.mp4 second)], linear between (a repeat holds a frame)
@@ -67,9 +71,11 @@ MAPA_B = [(0.0, 699.0), (2.3, 700.0), (3.45, 700.22), (ERREI - REPLAY_B, 700.27)
           (FLIP - REPLAY_B, 700.95), (7.3, 701.33), (8.0, 701.8)]
 CROP_B = (1000, 520, 900)
 # the game's own replay of match 2's goal (from 1177.75): the keeper touches it in at 1184.55
-MAPA_C = [(0.0, 1182.2), (2.53, 1183.6), (3.7, 1184.0), (SE_TIRASSE - REPLAY_C, 1184.3),
-          (CAIU - REPLAY_C, 1184.55), (7.3, 1184.75), (8.4, 1185.3)]
-CROP_C = (900, 540, 1080)
+MAPA_C = [(0.0, 1170.05), (1.6, 1170.6), (CAIU - REPLAY_C - 0.05, 1170.9), (CONGELA_FIM - REPLAY_C, 1170.9),
+          (4.0, 1171.2), (8.4, 1173.71)]
+CROP_C = (1000, 540, 1080)
+# the freeze's zoom: the two cars in the clip's square (him upside down at ~(470, 780), the opponent at ~(710, 800))
+ZOOM_C = (600, 760, 1.4)
 
 CAM_CENTRE = (540, 420)  # his face in the camera half (the game scenes' box, PALCO_RECORTE)
 
@@ -82,15 +88,17 @@ def _o(live, k):
 
 
 def _card(color, label):
-    """A referee's card held up: a rounded card with a little shine, a word under it."""
+    """A referee's card held up: a rounded card with a little shine, a word under it (the canvas as wide as the word)."""
     w, h = 190, 270
-    im, d = P.pil_rgba(w + 40, h + 110)
-    d.rounded_rectangle((20, 10, 20 + w, 10 + h), 18, fill=color + (255,), outline=(255, 255, 255, 255), width=6)
-    d.polygon([(40, 30), (110, 30), (60, 120), (40, 120)], fill=(255, 255, 255, 70))
     font = S["ctx"].grotesk(40)
     tw = P.text_w(font, label)
-    S["ctx"].plate(d, (w + 40 - tw - 40) / 2, h + 30, tw + 40, 60, S["ctx"].cores["noite"] + (235,))
-    d.text(((w + 40) / 2, h + 60), label, font=font, fill=(255, 255, 255, 255), anchor="mm")
+    cw = max(w + 40, tw + 80)
+    x0 = (cw - w) / 2
+    im, d = P.pil_rgba(cw, h + 110)
+    d.rounded_rectangle((x0, 10, x0 + w, 10 + h), 18, fill=color + (255,), outline=(255, 255, 255, 255), width=6)
+    d.polygon([(x0 + 20, 30), (x0 + 90, 30), (x0 + 40, 120), (x0 + 20, 120)], fill=(255, 255, 255, 70))
+    S["ctx"].plate(d, (cw - tw - 40) / 2, h + 30, tw + 40, 60, S["ctx"].cores["noite"] + (235,))
+    d.text((cw / 2, h + 60), label, font=font, fill=(255, 255, 255, 255), anchor="mm")
     return np.array(P.shadowed(im))
 
 
@@ -144,6 +152,7 @@ def setup(ctx):
         "c0": st[PARTIDA2], "dois": _o(DOIS_A_ZERO, PARTIDA2), "gol_c": _o(GOL_C, PARTIDA2),
         "fakes": [_o(x, PARTIDA2) for x in FAKES], "deus": _o(MEU_DEUS, PARTIDA2),
         "replay_c": _o(REPLAY_C, PARTIDA2), "se_tirasse": _o(SE_TIRASSE, PARTIDA2), "caiu": _o(CAIU, PARTIDA2),
+        "congela_fim": _o(CONGELA_FIM, PARTIDA2), "beleza": _o(BELEZA, PARTIDA2),
         "d0": st[DESISTENCIA], "jogaco0": _o(JOGACO0, DESISTENCIA), "jogaco": _o(JOGACO, DESISTENCIA),
         "fim": ctx.clock.length,
     }
@@ -167,7 +176,7 @@ def setup(ctx):
     S["partida2"] = P.label_plate("PARTIDA SEGUINTE", size=56)
     S["placar"] = _scorebug()
     S["fake"] = _badge("FAKE!", OURO)
-    S["chat"] = C.chat_card("lufe_0407", "se tirasse o carro ele caia no faki", width=900)
+    S["chat"] = C.chat_card("lufe_0407", "se tirasse o carro ele caia no fake", width=900)
     S["caiu"] = P.stamp_sprite(["CAIU NO FAKE"], color=VERMELHO, size=104, angle=-6)
     S["desistiram"] = P.stamp_sprite(["ELES DESISTIRAM"], color=VERMELHO, size=96, angle=-5)
     S["final"] = P.label_plate("2 PARTIDAS · 2 VITÓRIAS", size=70, fill=OURO, ink=ctx.cores["noite"])
@@ -195,10 +204,29 @@ def _env(o, a, b, fade_in=0.15, fade_out=0.2):
     return min(1.0, (o - a) / max(fade_in, 1e-3), (b - o) / max(fade_out, 1e-3))
 
 
+def _zoom_c(o):
+    """The fake's freeze: in to ZOOM_C's z as it stops, held, back out as it lets go."""
+    t = S["t"]
+    zmax = ZOOM_C[2]
+    a, b = t["caiu"] - 0.05, t["congela_fim"]
+    if o < a or o > b + 0.35:
+        return 1.0
+    k = min(1.0, (o - a) / 0.2) if o <= b else 1 - (o - b) / 0.35
+    return 1 + (zmax - 1) * P.ease_out(max(0.0, min(1.0, k)))
+
+
 def _replay(f, o, ctx, key, t0, t1, mapa):
     if not t0 <= o < t1:
         return False
     sq = S[key].frame(int(round((o - t0) * ctx.FPS)))
+    z = _zoom_c(o) if key == "rep_c" else 1.0
+    if z > 1.001:
+        cx, cy, _ = ZOOM_C
+        half = 540 / z
+        x0 = min(max(cx - half, 0), 1080 - 2 * half)
+        y0 = min(max(cy - half, 0), 1080 - 2 * half)
+        sq = cv2.resize(np.ascontiguousarray(sq[int(y0):int(y0 + 2 * half), int(x0):int(x0 + 2 * half)]), (1080, 1080),
+                        interpolation=cv2.INTER_LINEAR)
     f[ctx.CAM_H:ctx.CAM_H + 1080] = sq
     u = o - t0
     # slowed wherever the map runs slower than the game
@@ -215,8 +243,8 @@ def antes(f, o, ctx):
     _replay(f, o, ctx, "rep_a", t["replay_a"], t["a_fim"], MAPA_A)
     _replay(f, o, ctx, "rep_b", t["replay_b"], t["rep_b_fim"], MAPA_B)
     _replay(f, o, ctx, "rep_c", t["replay_c"], t["c_fim"], MAPA_C)
-    # the replays' own moments: the demo's blast, the bump, the overtime goal, the keeper's touch
-    for at, a in ((t["explodi"], 0.65), (t["bampei"], 0.35), (t["replay_b"] + 7.3, 0.6), (t["caiu"] + 0.12, 0.6)):
+    # the replays' own moments: the demo's blast, the bump, the overtime goal, the fake's freeze
+    for at, a in ((t["explodi"], 0.65), (t["bampei"], 0.35), (t["replay_b"] + 7.3, 0.6), (t["caiu"] - 0.05, 0.6)):
         x = o - at
         if 0 <= x < 0.35:
             P.flash(f[ctx.CAM_H:], a * math.exp(-x / 0.1))
@@ -254,7 +282,7 @@ def depois(f, o, ctx):
         if a > 0:
             x = o - at
             rise = P.ease_out(min(1.0, x / 0.18))
-            P.blit(f, S[key], 880, ctx.CAM_H - 40 - 320 * rise, 0.9 + 0.1 * P.back(x / 0.2), a,
+            P.blit(f, S[key], W - 30 - S[key].shape[1] / 2, ctx.CAM_H - 40 - 320 * rise, 0.9 + 0.1 * P.back(x / 0.2), a,
                    angle=ang + 3 * math.sin(x * 4))
     if t["explodi"] <= o < t["a_fim"]:
         P.stamp_in(f, S["explodi"], W / 2 - 60, g0 + 260, o, t["explodi"])
@@ -297,8 +325,9 @@ def depois(f, o, ctx):
     if a > 0:
         x = o - t["se_tirasse"] + 0.1
         C.card_in(f, S["chat"], W / 2, ctx.CAM_H + 740, o, t["se_tirasse"] - 0.1, t["c_fim"] - 0.12)
-    if t["caiu"] <= o < t["c_fim"]:
-        P.stamp_in(f, S["caiu"], W / 2, g0 + 300, o, t["caiu"])
+    # beside the car that flew past (the zoomed freeze puts it at ~(690, 690) of the square), under it
+    if t["caiu"] <= o < t["beleza"]:
+        P.stamp_in(f, S["caiu"], W / 2 + 40, g0 + 930, o, t["caiu"])
     # --- they gave up
     if t["jogaco0"] <= o:
         P.stamp_in(f, S["desistiram"], W / 2, g0 + 200, o, t["jogaco0"], size=0.9)
