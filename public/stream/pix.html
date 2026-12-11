@@ -43,7 +43,9 @@
 
       "Entre partidas" holds a Pix until the match ends, as the Partidas dock
       says (partidas.html, through obs-browser's emit_event); an alert never
-      plays twice, and the dock can ask for one again.
+      plays twice, and the dock can ask for one again. The page tells that
+      dock when a Pix is on (`pix:tocando` in the storage they share), so its
+      automatic scene switch waits for the band to go.
 
       A Christmas goal (tema "natal", from the dock): the goal's box gets its
       tree (presente.js), its lights lit as far as the goal has come and its
@@ -698,6 +700,16 @@
       })
       // Without word from the dock for a while, no match is holding anyone.
       const segurando = () => emPartida && Date.now() - partidaVista < 20000
+      // To the Partidas dock, through the storage OBS's docks and sources share (`pix:tocando`, every second and on each
+      // change): whether a Pix is on (from its preparing to its band leaving) and how many wait ready in the queue, so
+      // its automatic scene switch waits for them (Luan, 2026-12-11: the cut to Conversa 6 s after a match cut the
+      // "entre partidas" Pix that had just started).
+      function contarAoDock() {
+        try {
+          localStorage.setItem("pix:tocando", JSON.stringify({ tocando, fila: fila.filter(pronto).length, em: Date.now() }))
+        } catch {}
+      }
+      setInterval(contarAoDock, 1000)
 
       async function proximo() {
         if (tocando) return
@@ -706,6 +718,7 @@
         const [pix] = fila.splice(i, 1)
         tocando = true
         atual = pix.sk
+        contarAoDock()
         try {
           if (pix.sorteio) {
             await mostrarSorteio(pix.sorteio)
@@ -761,6 +774,7 @@
         } finally {
           tocando = false
           atual = null
+          contarAoDock()
           setTimeout(proximo, 800)
         }
       }
