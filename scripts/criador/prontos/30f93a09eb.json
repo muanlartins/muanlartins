@@ -1,0 +1,70 @@
+{
+  "pele": "#d6ac75",
+  "corpo": {
+    "compacto": 0.82,
+    "cheinho": 0.14
+  },
+  "rosto": {
+    "olhos": "felino",
+    "corOlhos": "#795a32",
+    "iris": "pequena",
+    "olhosTam": 0.23,
+    "nariz": "nenhum",
+    "bochecha": 0.28,
+    "corSobrancelha": "#aa834e"
+  },
+  "pecas": {
+    "cima": {
+      "id": "manga-longa",
+      "cores": [
+        "#e9d1a8",
+        "#e8cda4"
+      ]
+    },
+    "baixo": {
+      "id": "short",
+      "cores": [
+        "#d6af79",
+        "#ddbd90"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#b99366",
+        "#cca778"
+      ]
+    },
+    "face": {
+      "id": "focinho-caramelo",
+      "cores": [
+        "#ca9a64",
+        "#eddbbb",
+        "#322d29"
+      ]
+    },
+    "chapeu": {
+      "id": "gorro-de-pompom",
+      "cores": [
+        "#ae2d3b",
+        "#f6eee4"
+      ]
+    },
+    "peito": {
+      "id": "peitoral-de-pelo",
+      "cores": [
+        "#f1debc",
+        "#e6cca3"
+      ]
+    },
+    "oculos": {
+      "id": "olhar-canino",
+      "cores": [
+        "#322925",
+        "#a48b5b",
+        "#a8d7c9"
+      ]
+    }
+  },
+  "livre": []
+}
