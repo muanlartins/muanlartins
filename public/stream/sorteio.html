@@ -1565,10 +1565,7 @@
           return div
         }
         const colunas = []
-        for (let r = 0; r < total; r++) {
-          const jogos = s.partidas
-            .filter((p) => p.rodada === r)
-            .map((p) => {
+        const desenhar = (p) => {
               if (p.bye) {
                 const t = p.a ?? p.b
                 const j = el("div", { className: "jogo direto" }, lado({ ...p, a: t }, "a"))
@@ -1576,13 +1573,18 @@
                 return j
               }
               // The match being played says so; a series says its length.
-              const agora = p.id === s.agora && s.campeao === null
+              const agora = p.id === s.agora && (s.campeao === null || !!p.terceiro)
               const md = p.melhorDe ?? 1
               const topo = agora || md > 1 ? [el("div", { className: "topo-jogo" }, ...(agora ? [el("span", { className: "ao-vivo", textContent: "AO VIVO" })] : []), ...(md > 1 ? [el("span", { textContent: `MD${md}` })] : []))] : []
               return el("div", { className: `jogo${agora ? " agora" : ""}` }, ...topo, lado(p, "a"), lado(p, "b"))
-            })
+        }
+        for (let r = 0; r < total; r++) {
+          const jogos = s.partidas.filter((p) => p.rodada === r && !p.terceiro).map(desenhar)
           colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: rodada(r, total) }), el("div", { className: "jogos" }, ...jogos)))
         }
+        // The 3rd place match (the semifinals' losers) gets a column of its own after the final.
+        const terceiro = s.partidas.find((p) => p.terceiro)
+        if (terceiro) colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: "3º lugar" }), el("div", { className: "jogos" }, desenhar(terceiro))))
         const filhos = []
         if (s.campeao !== null) {
           const time = s.times[s.campeao]

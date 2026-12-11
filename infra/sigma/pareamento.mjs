@@ -202,10 +202,17 @@ export function chave(t, melhorDe = 1) {
   return levar(partidas)
 }
 
-// Each decided match's winner into its place in the next round (and an undecided one's place emptied).
+// Each decided match's winner into its place in the next round (and an undecided one's place emptied); the 3rd place
+// match (TERCEIRO) takes the semifinals' losers.
 function levar(partidas) {
   const por = new Map(partidas.map((p) => [p.id, p]))
   for (const p of partidas) {
+    if (p.terceiro) {
+      const perdedor = (q) => (!q || q.bye || q.vencedor === null || q.vencedor === undefined ? null : q.vencedor === q.a ? q.b : q.a)
+      p.a = perdedor(por.get(`${p.rodada - 1}-0`))
+      p.b = perdedor(por.get(`${p.rodada - 1}-1`))
+      continue
+    }
     if (p.rodada === 0) continue
     const [r, k] = [p.rodada, Number(p.id.split("-")[1])]
     p.a = por.get(`${r - 1}-${2 * k}`)?.vencedor ?? null
@@ -214,14 +221,45 @@ function levar(partidas) {
   return partidas
 }
 
-/** The match a match's winner goes to, or null for the final. */
+/** The match a match's winner goes to, or null for the final (and the 3rd place match). */
 function seguinte(partidas, id) {
+  if (id === TERCEIRO) return null
   const [r, k] = id.split("-").map(Number)
   return partidas.find((p) => p.id === `${r + 1}-${Math.floor(k / 2)}`) ?? null
 }
 
 /** The final, the match no other feeds. */
-const final = (partidas) => partidas.reduce((f, p) => (p.rodada > f.rodada ? p : f), partidas[0])
+const final = (partidas) => partidas.filter((p) => !p.terceiro).reduce((f, p) => (p.rodada > f.rodada ? p : f), partidas[0])
+
+/**
+ * The 3rd place match (Luan, 2026-12-11, on the live: "disputa de 3º lugar… meu time contra o time duolingo"): the
+ * semifinals' losers, in the final's round but never leading anywhere; its winner gets the match's Σ, the champion
+ * is still the final's. Added to an open bracket by the dock (`terceiro`), kept by a rematch.
+ */
+export const TERCEIRO = "terceiro"
+/** Whether the draw still has its 3rd place match to play. */
+const terceiroPendente = (s) => !!s?.partidas?.some((p) => p.terceiro && p.vencedor === null)
+
+/** `sorteio` with its 3rd place match (`ligado`) or without it (only before it has a game): { sorteio } or { erro }. */
+export function terceiroLugar(sorteio, ligado) {
+  const s = structuredClone(sorteio)
+  const tem = s.partidas.find((p) => p.terceiro)
+  if (!ligado) {
+    if (!tem) return { sorteio }
+    if (tem.vencedor !== null || tem.jogos?.length) return { erro: "A disputa de 3º lugar já tem jogo: desfaz antes." }
+    s.partidas = s.partidas.filter((p) => !p.terceiro)
+    s.agora = daVez(s)
+    return { sorteio: s }
+  }
+  if (tem) return { sorteio }
+  const f = final(s.partidas)
+  const semis = [0, 1].map((k) => s.partidas.find((p) => p.id === `${f.rodada - 1}-${k}`))
+  if (f.rodada < 1 || semis.some((q) => !q || q.bye)) return { erro: "Só tem disputa de 3º lugar com duas semifinais." }
+  s.partidas.push({ id: TERCEIRO, rodada: f.rodada, terceiro: true, a: null, b: null, vencedor: null, bye: false, melhorDe: f.melhorDe ?? s.formato.melhorDe ?? 1, jogos: [] })
+  levar(s.partidas)
+  s.agora = daVez(s)
+  return { sorteio: s }
+}
 
 /** Each player's value for balancing (their rank's, the known ones' median for whoever has none), or null under two known. */
 export function valores(logins, ranks) {
@@ -344,7 +382,7 @@ export function daVez(sorteio) {
   const ps = sorteio.partidas
   const escolhida = ps.find((p) => p.id === sorteio.agora)
   if (pronta(escolhida) && escolhida.vencedor === null) return escolhida.id
-  const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
+  const ordem = (p, q) => p.rodada - q.rodada || !!q.terceiro - !!p.terceiro || p.id.localeCompare(q.id, "pt", { numeric: true })
   return ps.filter((p) => pronta(p) && p.vencedor === null).sort(ordem)[0]?.id ?? null
 }
 
@@ -360,6 +398,13 @@ function cascata(partidas, id) {
     if (p.vencedor !== null) tirados.push(p.vencedor)
     p.vencedor = null
     p.jogos = []
+  }
+  // A semifinal's loser plays the 3rd place match: it starts over too.
+  const t = partidas.find((p) => p.terceiro)
+  if (t && id !== TERCEIRO && id.startsWith(`${t.rodada - 1}-`) && (t.vencedor !== null || t.jogos?.length)) {
+    if (t.vencedor !== null) tirados.push(t.vencedor)
+    t.vencedor = null
+    t.jogos = []
   }
   return tirados
 }
@@ -545,7 +590,8 @@ export function substituir(sorteio, sai, entra, nome, dono, rank) {
  */
 export function revanche(sorteio) {
   const s = { ...sorteio, partidas: chave(sorteio.times.length, serieDe(sorteio.formato.melhorDe)), campeao: null, revanches: (sorteio.revanches ?? 0) + 1, agora: null }
-  return { ...s, agora: daVez(s) }
+  const com = sorteio.partidas.some((p) => p.terceiro) ? terceiroLugar(s, true).sorteio ?? s : s
+  return { ...com, agora: daVez(com) }
 }
 
 /** Whether any real match of the draw has been decided (a redraw is fair only before that). */
@@ -641,7 +687,7 @@ export function desinscrever(estado, login) {
 }
 
 /** The draw on screen and its teams, unless it's over. */
-const aberto = (estado) => (estado.sorteio && estado.sorteio.campeao === null ? estado.sorteio : null)
+const aberto = (estado) => (estado.sorteio && (estado.sorteio.campeao === null || terceiroPendente(estado.sorteio)) ? estado.sorteio : null)
 
 /**
  * A team's name, by its first drawn viewer (`login`) or by Luan (`time`, its index): { estado, codigo, time }.
@@ -871,6 +917,13 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         mexer = (r.sigma ?? []).map((x) => ({ logins: x.logins.filter((l) => l !== dono), n: x.n }))
         return { estado: { ...e, sorteio: r.sorteio } }
       }
+      case "terceiro": {
+        // Also once the final is over: the 3rd place match can come after it.
+        if (!s) return { erro: "Nenhum sorteio aberto." }
+        const r = terceiroLugar(s, corpo.ligado !== false)
+        if (r.erro) return r
+        return { estado: { ...e, sorteio: r.sorteio } }
+      }
       case "substituir": {
         if (!aberto(e)) return { erro: "Nenhum sorteio aberto." }
         const sai = String(corpo.sai ?? "")
@@ -885,7 +938,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
       }
       case "revanche":
         if (!s) return { erro: "Nenhum sorteio pra repetir." }
-        if (s.campeao === null) return { erro: "Esse sorteio ainda não acabou." }
+        if (aberto(e)) return { erro: "Esse sorteio ainda não acabou." }
         return { estado: { ...e, sorteio: revanche(s), anteriores: [resumo(s), ...e.anteriores].slice(0, ANTERIORES) } }
       case "nomear":
       case "colorir": {
@@ -931,7 +984,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
 // --- The Discord server ------------------------------------------------------------------------------------------
 
 // What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
-export const AVISAM = new Set(["sortear", "refazer", "vencer", "desfazer", "jogo", "editar-jogo", "serie", "nomear", "colorir", "substituir", "revanche", "discord", "time", "cor"])
+export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "serie", "nomear", "colorir", "substituir", "revanche", "discord", "time", "cor"])
 
 /**
  * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league

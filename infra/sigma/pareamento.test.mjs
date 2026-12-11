@@ -730,3 +730,43 @@ test("the latest draw's players come back on the list (substitutes in, Luan out)
   // And they draw again, as anyone on the list.
   assert.equal((await dock(t, { acao: "sortear", formato: { tam: 2, times: 2, luan: false } }))[0], 200)
 })
+
+test("a 3rd place match: the semifinals' losers, before the final, never the champion's", async () => {
+  const { terceiroLugar } = await import("./pareamento.mjs")
+  const ins = ["a1", "a2", "b1", "b2", "c1", "c2", "d1", "d2"].map((login) => ({ login, nome: login }))
+  let s = sortear(ins, formatoDe(8, { tam: 2, times: 4, luan: false }), 7, "muanlartins", new Date(), {}, false)
+  assert.equal(terceiroLugar(sortear(ins.slice(0, 6), formatoDe(6, { tam: 2, times: 3, luan: false }), 7, "muanlartins", new Date(), {}, false), true).erro !== undefined, true)
+  s = terceiroLugar(s, true).sorteio
+  const t = s.partidas.find((p) => p.terceiro)
+  assert.deepEqual([t.a, t.b], [null, null])
+  s = vencer(s, "0-0", "a").sorteio
+  s = vencer(s, "0-1", "b").sorteio
+  const t2 = s.partidas.find((p) => p.terceiro)
+  const semi = (id) => s.partidas.find((p) => p.id === id)
+  assert.deepEqual([t2.a, t2.b], [semi("0-0").b, semi("0-1").a])
+  // the 3rd place match comes before the final
+  assert.equal(s.agora, "terceiro")
+  s = vencer(s, "terceiro", "a").sorteio
+  assert.equal(s.campeao, null)
+  assert.equal(s.agora, "1-0")
+  const fim = vencer(s, "1-0", "a")
+  assert.equal(fim.sorteio.campeao, semi("0-0").vencedor)
+  // undoing a semifinal starts the 3rd place match over, its Σ back
+  const volta = desfazer(fim.sorteio, "0-1")
+  assert.equal(volta.sorteio.partidas.find((p) => p.terceiro).vencedor, null)
+  assert.ok(volta.sigma.some((x) => x.n < 0))
+  // the final first, then the 3rd place: the champion is set and the draw stays open for it
+  let f = terceiroLugar(vencer(vencer(sortear(ins, formatoDe(8, { tam: 2, times: 4, luan: false }), 7, "muanlartins", new Date(), {}, false), "0-0", "a").sorteio, "0-1", "a").sorteio, true).sorteio
+  f = vencer(jogarAgora(f, "1-0").sorteio, "1-0", "b").sorteio
+  assert.notEqual(f.campeao, null)
+  assert.equal(f.agora, "terceiro")
+  // and from the dock once the final is already over: the draw opens again for it
+  const tab = tabela()
+  for (const i of ins) await chat(tab, "jogar", i.login)
+  await dock(tab, { acao: "sortear", formato: { tam: 2, times: 4, luan: false } })
+  for (const id of ["0-0", "0-1", "1-0"]) await dock(tab, { acao: "vencer", partida: id, lado: "a" })
+  const [st, depois] = await dock(tab, { acao: "terceiro" })
+  assert.equal(st, 200)
+  assert.equal(depois.sorteio.agora, "terceiro")
+  assert.equal((await dock(tab, { acao: "vencer", partida: "terceiro", lado: "b" }))[0], 200)
+})

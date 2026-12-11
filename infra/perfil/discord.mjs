@@ -158,7 +158,7 @@ export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
     for (const p of jogos) {
       const perdeu = p.vencedor === p.a ? p.b : p.a
       const linha = p.vencedor === null ? `${time(p.a)} × ${time(p.b)}` : `${time(p.vencedor)} ✅ venceu ${simples(s.times[perdeu].nome)}`
-      linhas.push(`${partida ? "" : `${etapa(p.rodada)}: `}${linha}${placar(p)}`)
+      linhas.push(`${partida ? "" : `${p.terceiro ? "3º lugar" : etapa(p.rodada)}: `}${linha}${placar(p)}`)
     }
   }
   if (s.campeao !== null && s.campeao !== undefined) linhas.push("", `🏆 ${time(s.campeao)} ${partida ? "venceu!" : "é campeão!"}`)
