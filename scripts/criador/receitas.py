@@ -17,7 +17,7 @@ import * as THREE from "three"
 import { carregarKit, prepararReceita, montarPreparada } from "/stream/torcedor3d/kit.js"
 import { chapeuDeNatal, criarDesenho, enquadrar } from "/stream/torcedor3d/personagem.js"
 import { normalizar, receitaDoCodigo, receitaPadrao } from "/stream/torcedor3d/receita.js"
-const { receitas, cor, natal, fundo } = %s
+const { receitas, cor, natal, fundo, comparar = false } = %s
 const VISTAS = [0, 0.785, 1.571, 3.1416]
 window.pronto = (async () => {
   const kit = await carregarKit()
@@ -34,9 +34,10 @@ window.pronto = (async () => {
   g.fillStyle = fundo
   g.fillRect(0, 0, folha.width, folha.height)
   const pose = (c, giro) => { c.tocar("parado", 0, 0); c.expressao("neutro"); c.corpo.rotation.y = giro; c.corpo.updateMatrixWorld(true) }
-  const foto = (c, w, h, x, y) => {
+  const elenco = []
+  const foto = (c, w, h, x, y, topoComum = null) => {
     desenho.renderer.setSize(w * 2, h * 2, false)
-    const dist = enquadrar(camera, "corpo", c.dy, w / h, c.topo, c.porMarcos ? c.marcos : null)
+    const dist = enquadrar(camera, "corpo", c.dy, w / h, topoComum ?? c.topo, c.porMarcos ? c.marcos : null)
     const cena = new THREE.Scene()
     cena.add(c.corpo)
     desenho.desenhar(cena, camera, 2, dist)
@@ -53,9 +54,20 @@ window.pronto = (async () => {
     if (!r) return "ERRO " + nome + " não é uma receita"
     const c = montarPreparada(kit, await prepararReceita(kit, r), { cor: cor || null, chapeu })
     for (const [i, v] of VISTAS.entries()) { pose(c, v); foto(c, W, H, i * W, j * H) }
-    pose(c, 0.35)
-    foto(c, PW, P, VISTAS.length * W, j * H + H - P)
-    c.descartar()
+    if (comparar) elenco.push(c)
+    else {
+      pose(c, 0.35)
+      foto(c, PW, P, VISTAS.length * W, j * H + H - P)
+      c.descartar()
+    }
+  }
+  if (comparar) {
+    const topoComum = Math.max(...elenco.map(c => c.topo))
+    for (const [j, c] of elenco.entries()) {
+      pose(c, 0)
+      foto(c, PW, P, VISTAS.length * W, j * H + H - P, topoComum)
+      c.descartar()
+    }
   }
   return folha.toDataURL("image/png")
 })().catch((e) => "ERRO " + (e?.stack ?? e))

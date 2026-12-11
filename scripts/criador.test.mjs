@@ -227,6 +227,15 @@ test("old and imported recipes keep the chibi head and independently adjustable 
   }
 })
 
+test("shared recipes preserve leg proportions for both classic and short mascot bodies", () => {
+  for (const compacto of [0, .45, 1, 1.79, 2.4]) {
+    const r = normalizar({ corpo: { compacto } })
+    assert.equal(receitaDoCodigo(codigoDe(r)).corpo.compacto, compacto)
+    assert.equal(r.corpo.cabeca, 1)
+  }
+  assert.equal(normalizar({ corpo: { compacto: 10 } }).corpo.compacto, 2.4)
+})
+
 test("famosos: the kit's bases and every ready-made character, each once with a drawable ref, named as p:<id>", () => {
   const sem = famosos({})
   assert.equal(sem.length, new Set([...Object.values(ESPECIAIS), ...PADROES]).size)
@@ -281,4 +290,40 @@ test("a miniatura de um corte e a reprodução contínua desenham o mesmo rastro
   const agora = direto.at(-1)[0].inicio
   assert.equal(agora.x, Math.sin(.4)+.02)
   assert.ok(agora.distanceTo(direto[0][0].inicio) > .1)
+})
+
+test("a assinatura conserva as três katanas do Zoro e devolve os acessórios do outro ator ao sair", async () => {
+  const T = await import("three")
+  const { instrumentosDoAtor, instrumentosDe } = await import("../public/stream/torcedor3d/instrumentos.js")
+  const rig = new T.Group()
+  const pontos = { maoE: "L", maoD: "R", rosto: "Head" }
+  const ossos = new Map(Object.values(pontos).map(nome => {
+    const osso = new T.Bone()
+    rig.add(osso)
+    return [nome, osso]
+  }))
+  const med = { ponto: () => new T.Matrix4() }
+  const equipados = Object.entries(instrumentosDe.tres_espadas).map(([slot,id]) => ({slot,id}))
+  const partes = new Map(equipados.map(p => [p, [new T.Object3D()]]))
+  const fonte = new T.Group()
+  const kit = new Map(equipados.map(p => [p.id, { scene: fonte }]))
+  const ator = instrumentosDoAtor(rig, ossos, med, pontos, equipados, partes, kit, () => {})
+  for (const malhas of partes.values()) malhas[0].visible = false // a camada das mãos livres
+  ator.mostrar("tres_espadas")
+  assert.ok([...partes.values()].every(([m]) => m.visible))
+  assert.equal(ossos.get("Head").children[0].children.length, 0)
+  ator.restaurar()
+  assert.ok([...partes.values()].every(([m]) => !m.visible))
+  const outro = instrumentosDoAtor(rig, ossos, med, pontos, [], new Map(), kit, () => {})
+  for (let i = 0; i < 2; i++) {
+    outro.mostrar("tres_espadas")
+    for (const osso of ossos.values()) {
+      const copias = osso.children[1].children
+      assert.equal(copias.length, 1)
+      assert.ok(copias[0].visible)
+    }
+    outro.restaurar()
+    for (const osso of ossos.values()) assert.equal(osso.children[1].children[0].visible, false)
+  }
+  assert.equal(fonte.parent, null)
 })

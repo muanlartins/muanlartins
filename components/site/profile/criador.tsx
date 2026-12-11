@@ -107,7 +107,7 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
   }, [catalogo, codigo, login])
   const bases = useMemo(() => [
     ...(catalogo?.bases ?? []).map(b => ({ id: b.id, nome: b.nome, universo: b.universo ?? "Outros", codigo: codigoDe(normalizar(b.receita, catalogo)) })),
-    ...Object.values(ESPECIAIS).map(id => ({ id, universo: (UNIVERSOS as Record<string, string>)[id] ?? "Da comunidade", nome: (NOMES as Record<string, string>)[id], codigo: receitaDoPronto(id)! })),
+    ...Object.values(ESPECIAIS).filter(id => !catalogo?.bases?.some(b => b.id === id)).map(id => ({ id, universo: (UNIVERSOS as Record<string, string>)[id] ?? "Da comunidade", nome: (NOMES as Record<string, string>)[id], codigo: receitaDoPronto(id)! })),
   ], [catalogo])
   const universos = [...new Set(bases.map(b => b.universo))].sort((a, b) => a.localeCompare(b, "pt-BR"))
   const ref = codigo ?? receitaPadraoDe(login)

@@ -14,7 +14,7 @@ option. Refuses while OBS is live or recording (the GPU is the stream's).
 """
 # The page is the creator's own modules (public/stream/torcedor3d/) and the kit, served from this checkout through
 # Playwright's routing (no server), three.js from node_modules, as scripts/torcedor/render.py does.
-import base64, io, mimetypes, pathlib, sys
+import base64, io, mimetypes, pathlib, sys, tempfile
 
 AQUI = pathlib.Path(__file__).resolve().parent
 RAIZ = AQUI.parent.parent
@@ -85,6 +85,7 @@ window.pronto = (async () => {
     tarefas.push({arquivo: "base-" + id, r: normalizar(receita, cat), zona: "personagem"})
   }
   for (const id of Object.values(ESPECIAIS)) {
+    if (cat.bases?.some(b => b.id === id)) continue
     tarefas.push({arquivo: "base-" + id, r: receitaDoCodigo(receitaDoPronto(id)), zona: "personagem"})
   }
   // a face option: the face from the front, no hair over the brows
@@ -245,7 +246,16 @@ def main():
     pasta.mkdir(exist_ok=True)
     for item in res:
         img = Image.open(io.BytesIO(base64.b64decode(item["url"].split(",", 1)[1])))
-        img.save(pasta / f"{item['arquivo']}.webp", "WEBP", quality=86, method=6)
+        destino = pasta / f"{item['arquivo']}.webp"
+        # The profile can request a strip while another batch is still encoding it.
+        with tempfile.NamedTemporaryFile(dir=pasta, delete=False) as tmp:
+            parcial = pathlib.Path(tmp.name)
+        try:
+            img.save(parcial, "WEBP", quality=86, method=6)
+            parcial.chmod(0o644)
+            parcial.replace(destino)
+        finally:
+            parcial.unlink(missing_ok=True)
     total = sum(f.stat().st_size for f in pasta.glob("*.webp"))
     print(f"ok {len(res)} miniaturas em {pasta} ({total // 1024} KB)")
 

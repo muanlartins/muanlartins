@@ -3,36 +3,12 @@
 import * as T from "three"
 import { amostradorDeLaminas, avancoTrovao, faixaDaLamina, temRastro } from "./rastros.js"
 
-const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
+import { v, TAU, suave, pulso, parte, ovo, curva, aro, grupo } from "./formas-de-efeito.js"
+import { comemoracoesDaGaleria } from "./comemoracoes-da-galeria.js"
+
 export const IMPACTO_JAJANKEN = 0.60
 export const CONTATO_SOCO = 0.46
 export const CONTATO_SELO = 0.52
-const TAU = 2 * Math.PI
-const suave = T.MathUtils.smoothstep
-const pulso = (p) => suave(p, 0, 0.2) * (1 - suave(p, 0.82, 1))
-function parte(pai, geo, cor, x = 0, y = 0, z = 0) {
-  const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: cor, side: T.DoubleSide }))
-  pai.add(m)
-  m.position.set(x, y, z)
-  return m
-}
-function ovo(pai, cor, x, y, z, rx, ry, rz) {
-  const m = parte(pai, new T.SphereGeometry(1, 14, 10), cor, x, y, z)
-  m.scale.set(rx, ry, rz)
-  return m
-}
-function curva(pai, pontos, r, cor) {
-  const caminho = new T.CatmullRomCurve3(pontos.map(([x, y, z]) => v(x, y, z)))
-  return parte(pai, new T.TubeGeometry(caminho, Math.max(12, pontos.length * 2), r, 6, false), cor)
-}
-function aro(pai, r, esp, cor) {
-  return parte(pai, new T.TorusGeometry(r, esp, 7, 36), cor)
-}
-function grupo(pai) {
-  const g = new T.Group()
-  pai.add(g)
-  return g
-}
 function esferaGiratoria(g) {
   ovo(g, 0x75caff, 0, 0, 0, 0.103, 0.103, 0.103)
   for (let i = 0; i < 4; i++) {
@@ -669,7 +645,166 @@ function lequeDeCartas(g) {
   }
 }
 
+// Spell props live in the actor's frame. Both the wand and its point of light
+// use the same grip and rotation during the swish and the final flick.
+export function varinhaNaEsquerda(receita) {
+  const pecas = receita?.pecas
+  return pecas?.mao?.id === "varinha" || (!pecas?.mao && Boolean(pecas?.mao2))
+}
+
+function varinhaDeFeitico(g, patrono) {
+  const haste = grupo(g)
+  parte(haste, new T.CylinderGeometry(.006,.014,.29,10),0x614638,0,.12,0)
+  parte(haste, new T.CylinderGeometry(.018,.015,.09,10),0x86694f,0,-.012,0)
+  const ponta = ovo(haste,patrono ? 0xc4f4ff : 0xffdf85,0,.266,0,.016,.016,.016)
+  return (p, { direita, esquerda, varinhaEsquerda }) => {
+    // Work in one hand frame and reflect the whole spell for a left-handed caster.
+    g.scale.x = varinhaEsquerda ? -1 : 1
+    const mao = (varinhaEsquerda ? esquerda : direita).clone()
+    mao.x *= g.scale.x
+    const giro = suave(p,.10,.40), golpe = suave(p,.36,.54)
+    haste.position.copy(mao)
+    haste.rotation.set(.30+.40*golpe,0,.04+.78*giro-.37*golpe)
+    const brilho = Math.sin(Math.PI*suave(p,.27,.85))
+    ponta.scale.setScalar(.009+.021*brilho)
+    return ponta.position.clone().applyQuaternion(haste.quaternion).add(mao)
+  }
+}
+
+function patronoCervo(g) {
+  const varinha = varinhaDeFeitico(g,true), cervo = grupo(g)
+  const gelo = 0xa9ebff, sombra = 0x70bdda, prata = 0xe5fbff
+  ovo(cervo,gelo,0,.18,0,.16,.078,.067)
+  const pescoco = ovo(cervo,gelo,-.12,.25,0,.055,.11,.042)
+  pescoco.rotation.z = .42
+  ovo(cervo,prata,-.18,.34,0,.066,.057,.048)
+  ovo(cervo,gelo,-.237,.32,0,.052,.032,.033)
+  const cauda = ovo(cervo,prata,.14,.21,0,.048,.028,.026)
+  cauda.rotation.z = .5
+  const pernas = []
+  for (const lado of [-1,1]) {
+    ovo(cervo,0x477e9d,-.20,.35,lado*.043,.010,.013,.005)
+    ovo(cervo,prata,-.137,.365,lado*.044,.049,.019,.017).rotation.z = .5
+    curva(cervo,[[-.165,.375,lado*.028],[-.13,.43,lado*.06],[-.08,.48,lado*.083],[-.047,.51,lado*.095]],.009,prata)
+    for (const [x,y,z] of [[-.135,.425,.056],[-.093,.466,.077]])
+      curva(cervo,[[x,y,lado*z],[x-.018,y+.033,lado*(z+.004)],[x-.034,y+.058,lado*z]],.006,prata)
+    for (const frente of [true,false]) {
+      const perna = grupo(cervo)
+      perna.position.set(frente ? -.10 : .094,.16,lado*.042)
+      const joelho = frente ? -.014 : -.041
+      curva(perna,[[0,0,0],[joelho,-.082,0],[.026,-.146,0],[.015,-.177,0]],.011,frente ? gelo : sombra)
+      pernas.push(perna)
+    }
+  }
+  const centelhas = Array.from({length:8},(_,i)=>parte(g,new T.OctahedronGeometry(.008+.002*(i%3)),i%2 ? gelo : prata))
+  return (p,estado) => {
+    const inicio = varinha(p,estado), corrida = suave(p,.34,.89)
+    const aparicao = suave(p,.28,.47)*(1-suave(p,.86,.99))
+    cervo.visible = aparicao>.002
+    cervo.position.copy(inicio).add(v(.08-.13*corrida,-.26+.075*Math.sin(Math.PI*corrida),.04+.21*corrida))
+    cervo.scale.setScalar(.92*aparicao)
+    cervo.rotation.y = .43
+    const flanco = cervo.position.clone().add(v(.12,.18,.01))
+    centelhas.forEach((o,i)=>{
+      const t=(p*2.7+i/centelhas.length)%1
+      o.position.copy(inicio).lerp(flanco,t)
+      o.position.y+=.027*Math.sin(t*TAU+i)
+      o.scale.setScalar(aparicao*Math.sin(Math.PI*t))
+    })
+    pernas.forEach((o,i)=>{ o.rotation.z = .47*Math.sin(3*TAU*corrida+([0,2.1,2.8,.8][i])) })
+  }
+}
+
+function penaLevitando(g) {
+  const varinha = varinhaDeFeitico(g,false), pena = grupo(g)
+  const contorno = new T.Shape()
+  contorno.moveTo(0,0)
+  contorno.bezierCurveTo(-.046,.039,-.084,.11,-.068,.17)
+  contorno.lineTo(-.047,.158)
+  contorno.bezierCurveTo(-.060,.22,-.014,.29,.042,.33)
+  contorno.bezierCurveTo(.06,.25,.069,.21,.046,.155)
+  contorno.lineTo(.030,.146)
+  contorno.bezierCurveTo(.054,.098,.023,.037,0,0)
+  parte(pena,new T.ExtrudeGeometry(contorno,{depth:.006,bevelEnabled:false}),0xf7edce)
+  curva(pena,[[0,-.046,.009],[-.005,.053,.01],[.001,.156,.011],[.018,.243,.01],[.042,.322,.009]],.004,0xb28e66)
+  for(let i=0;i<4;i++) for(const s of [-1,1]){
+    const y=.057+i*.044, x=.007*i
+    curva(pena,[[x,y,.009],[x+.025*s,y+.030,.009],[x+.043*s,y+.054,.009]],.0025,0xcebd99)
+  }
+  return (p,estado)=>{
+    const inicio=varinha(p,estado), subir=suave(p,.26,.66), mostrar=pulso(p)
+    pena.position.copy(inicio).add(v(-.13-.09*subir,.008+.19*subir+.017*Math.sin(p*TAU*2),.035))
+    pena.scale.setScalar(mostrar)
+    pena.rotation.set(.16,.28*Math.sin(p*TAU),-.44+.48*Math.sin(p*TAU*1.4))
+  }
+}
+
+function xadrezDeBruxo(g) {
+  const cavalo=grupo(g), tabuleiro=grupo(g)
+  for(let linha=0;linha<2;linha++) for(let col=0;col<3;col++)
+    parte(tabuleiro,new T.BoxGeometry(.205,.022,.205),(col+linha)%2 ? 0x5e6770 : 0xcbd1c8,
+      (col-1)*.207,0,(linha-.5)*.207)
+  const pedra=0x35495a, claro=0x718594
+  const perfil=[[.138,0],[.143,.026],[.125,.045],[.115,.069],[.084,.086],[.086,.103]]
+  parte(cavalo,new T.LatheGeometry(perfil.map(([x,y])=>new T.Vector2(x,y)),24),claro)
+  const forma=new T.Shape()
+  forma.moveTo(-.087,.093)
+  forma.bezierCurveTo(-.107,.17,-.086,.24,-.002,.279)
+  forma.lineTo(-.069,.252);forma.lineTo(-.146,.274);forma.lineTo(-.136,.310)
+  forma.lineTo(-.078,.361);forma.lineTo(-.047,.388);forma.lineTo(-.042,.440)
+  forma.lineTo(-.006,.410);forma.lineTo(.031,.442);forma.lineTo(.043,.381)
+  forma.bezierCurveTo(.136,.307,.129,.187,.090,.096);forma.closePath()
+  parte(cavalo,new T.ExtrudeGeometry(forma,{depth:.084,bevelThickness:.009,bevelSize:.008,bevelSegments:2}),pedra,0,0,-.042)
+  for(const lado of [-1,1]){
+    ovo(cavalo,0xe4c780,-.057,.348,lado*.052,.009,.009,.004)
+    curva(cavalo,[[.026,.386,lado*.046],[.069,.327,lado*.052],[.082,.26,lado*.053]],.008,claro)
+  }
+  return (p,{chao,quadril})=>{
+    const avanco=suave(p,.29,.66)
+    tabuleiro.position.set(quadril.x-.40,chao+.012,quadril.z+.31)
+    tabuleiro.scale.setScalar(pulso(p))
+    cavalo.position.copy(tabuleiro.position).add(v(.207-.414*avanco,.012+.23*Math.sin(Math.PI*avanco),-.104+.208*suave(p,.49,.66)))
+    cavalo.scale.setScalar(1.3*pulso(p))
+    cavalo.rotation.set(0,.38, .16*Math.sin(TAU*avanco))
+  }
+}
+
+function passaroDePapel(g) {
+  const papel=grupo(g)
+  function dobra(pai,a,b,c,cor){
+    const geo=new T.BufferGeometry()
+    geo.setAttribute("position",new T.Float32BufferAttribute([...a,...b,...c],3))
+    geo.computeVertexNormals()
+    return parte(pai,geo,cor)
+  }
+  const frente=[-.125,.035,0], peito=[-.018,-.021,0], cauda=[.104,.041,0]
+  const asas=[]
+  for(const lado of [-1,1]){
+    const junta=[.006,.016,.023*lado]
+    dobra(papel,frente,peito,junta,0xfff4db)
+    dobra(papel,peito,junta,cauda,0xb8ad96)
+    const asa=grupo(papel);asa.position.set(...junta)
+    dobra(asa,[-.058,.005,0],[.077,.012,0],[.121,.051,.154*lado],0xfff9e9)
+    dobra(asa,[-.058,.005,0],[.121,.051,.154*lado],[-.023,.055,.104*lado],0xd6cdb9)
+    asas.push(asa)
+  }
+  return (p,{esquerda,cabeca})=>{
+    const voo=suave(p,.40,.88)
+    const partida=cabeca.clone().add(v(.16,-.098,.31))
+    papel.position.copy(esquerda).add(v(0,.04,.025)).lerp(partida,suave(p,.32,.40))
+    papel.position.add(v(.40*voo,.13*Math.sin(Math.PI*voo)+.07*voo,.24*voo))
+    papel.rotation.set(.51+.22*Math.sin(2*TAU*voo),Math.PI-.62*voo,.14*Math.sin(TAU*voo))
+    papel.scale.setScalar(1.26*pulso(p))
+    asas.forEach((asa,i)=>{asa.rotation.x=(i ? -1 : 1)*(.23+.68*Math.sin(4*TAU*voo))})
+  }
+}
+
 const efeitos = {
+  ...comemoracoesDaGaleria,
+  patrono_cervo: patronoCervo,
+  pena_levitando: penaLevitando,
+  xadrez_de_bruxo: xadrezDeBruxo,
+  passaro_de_papel: passaroDePapel,
   jajanken,
   corrente_escarlate: corrente,
   leque_de_cartas: lequeDeCartas,
@@ -697,8 +832,10 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     cabeca: "J_Bip_C_Head",
     quadril: "J_Bip_C_Hips",
     polegar: "J_Bip_R_Thumb3",
+    pe: "J_Bip_R_Foot",
+    peEsquerdo: "J_Bip_L_Foot",
   }
-  const amostrar = amostradorDeLaminas(raiz, ossos)
+  const amostrar = amostradorDeLaminas(raiz, ossos, copia.instrumentos)
   const u = copia.gmeshes[0]?.material?.uniforms
   const luz = u?.uRim && {
     ...u,
@@ -708,7 +845,7 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     rosa: new T.Color(0xff6694),
     magenta: new T.Color(0xb74e86),
   }
-  const estado = { raiz, chao: 0, luz }
+  const estado = { raiz, chao: 0, luz, instrumentos: copia.instrumentos }
   for (const k of Object.keys(pontos)) estado[k] = v()
   const origem = raiz.position.clone(),
     giro = raiz.rotation.y
@@ -735,6 +872,11 @@ export function instalarAssinaturas(copia, raiz, ossos) {
       estado.punhoNoImpacto = raiz.worldToLocal(ossos.get(pontos.direita).getWorldPosition(v()))
       const cotovelo = raiz.worldToLocal(ossos.get("J_Bip_R_LowerArm").getWorldPosition(v()))
       estado.rumoDoSoco = estado.punhoNoImpacto.clone().sub(cotovelo).normalize()
+    }
+    if (nome === "machado_de_stark" && dur > 0 && (atual !== guardados.get(nome) || estado.receitaDoMachado !== copia.receita)) {
+      estado.receitaDoMachado = copia.receita
+      tocar(nome, .52 * dur, 0)
+      estado.impactoDoMachado = copia.instrumentos.extremidade(nome)
     }
     if (temRastro(nome) && dur > 0) {
       estado.trilha = amostrar(nome, t % dur, dur, tocar)
@@ -767,6 +909,8 @@ export function instalarAssinaturas(copia, raiz, ossos) {
         raiz.worldToLocal(ossos.get(osso).getWorldPosition(estado[chave]))
       }
     }
+    if (nome === "patrono_cervo" || nome === "pena_levitando") estado.varinhaEsquerda = varinhaNaEsquerda(copia.receita)
+    estado.pele = copia.receita?.pele
     atual.animar((t % dur) / dur, estado)
   }
   const descartar = copia.descartar.bind(copia)

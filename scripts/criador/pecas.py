@@ -14,6 +14,7 @@ from mathutils import Vector
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import comum
+from nadadeiras import extremidades
 from comum import CABECA, PESCOCO, TRONCO, BRACO, PERNA
 
 args = sys.argv[sys.argv.index("--") + 1:]
@@ -180,6 +181,12 @@ PECAS["tunica-cruzada"] = dict(PECAS["vestido-de-maga"], nome="Túnica transpass
                                cores=["#e5dcc6","#c2ae96","#72513d"], saia=.66, folga=.018, solta=.014)
 
 
+PECAS["blusa-de-macacao"] = dict(PECAS["manga-longa"], nome="Blusa com macacão", padrao=False,
+    tipo="jardineira", cores=["#f3ce4c","#507598"], estampa=False)
+PECAS["asas-nadadeiras"] = dict(PECAS["regata"], nome="Asas nadadeiras", padrao=False,
+    cores=["#242c39","#414956"], cobre={"tronco":[.12,.80], "braco":[0,9]}, estampa=False)
+PECAS["pes-palmados"] = dict(PECAS["tenis"], nome="Pés palmados", padrao=False,
+    cores=["#e5a052","#bf7640"], folga=.004, solta=.001)
 PECAS["botas-ajustadas"] = dict(PECAS["bota-dobrada"], nome="Botas ajustadas", folga=.008, solta=.002)
 PECAS["vestido-de-cerimonia"] = dict(PECAS["vestido-de-inverno"], nome="Vestido de cerimônia",
                                      folga=.018, solta=.012, saia=.40, folga_da_saia=.012)
@@ -348,7 +355,10 @@ def vestir(ob, d, cadeia_da_face):
         cad = cadeia_da_face[p.index]
         faixa = any(f and cad[0] in ch and (ld is None or ld == cad[1]) and -f - 1e-4 <= (c - co).dot(no) <= 1e-4
                     for (co, no, ch, ld, _, f) in d["cortes"])
-        p.material_index = 1 if faixa else 0
+        if d.get("tipo") == "jardineira":
+            p.material_index = int(cad[0] != BRACO and c.z < z_tronco(.25))
+        else:
+            p.material_index = 1 if faixa else 0
     if d.get("tipo") in ("colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
     if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia"):
@@ -690,9 +700,11 @@ for id_, d in PECAS.items():
     if gola_t is not None and "tronco" in cobre:
         cobre["tronco"][0] = round(max(cobre["tronco"][0], gola_t + 0.012), 3)
     vestir(ob, d, cadeias)
-    saia = saia_da_tunica(id_, d) if "saia" in d else None
-    exportar(ob, id_, saia)
-    if saia is not None: bpy.data.objects.remove(saia)
+    complemento = saia_da_tunica(id_, d) if "saia" in d else None
+    if id_ in {"asas-nadadeiras", "pes-palmados"}:
+        complemento = extremidades(arm, O, asas=id_ == "asas-nadadeiras")
+    exportar(ob, id_, complemento)
+    if complemento is not None: bpy.data.objects.remove(complemento)
     entrada = {"id": id_, "slot": d["slot"], "nome": d["nome"], "arquivo": f"pecas/{id_}.glb", "cores": d["cores"],
                "cobre": cobre, "padrao": d.get("padrao", False)}
     for k in ("estilo", "estampa"):

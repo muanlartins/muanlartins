@@ -83,7 +83,7 @@ A made-to-measure character's shirt mask still takes the look's `cor`.
 {
   "v": 1,
   "pele": "#f2c9a8",                                  // any hex; PELES is the palette
-  "corpo": { "feminino": 0–1, "forte": 0–1, "cheinho": 0–1, "altura": 0.9–1.1, "cabeca": 1, "barriga": 0–1, "quadril": 0–1, "pernas": 0–1, "compacto": 0–1 },
+  "corpo": { "feminino": 0–1, "forte": 0–1, "cheinho": 0–1, "altura": 0.9–1.1, "cabeca": 1, "barriga": 0–1, "quadril": 0–1, "pernas": 0–1, "compacto": 0–2.4 },
   "rosto": {
     "olhos": "<id>", "iris": "<id>", "sobrancelha": "<id>", "cilios": "<id>", "nariz": "<id>", "boca": "<id>",
     "marcas": ["<id>", …],                             // up to 4
@@ -358,13 +358,13 @@ Referências de desenho dos três elencos. [Naruto Official](https://naruto-offi
 
 Em Hunter × Hunter, o filtro reúne Gon, Kurapika e Hisoka de `bases.json` e o Killua de `ESPECIAIS.o_jkxss`. A prancha de quatro vistas usa `base:gon scripts/criador/prontos/r503eghf.json base:kurapika base:hisoka`. A referência para as laterais abertas do tabardo, a franja do Kurapika, a maquiagem e os naipes do Hisoka são as folhas de personagem da versão de 2011. [Kurapika — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/kurapika.html) · [Hisoka — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/hisoka.html)
 
-### Quartetos para depois da live de 11 de dezembro
+### Fila de revisão local de 11 de dezembro
 
-Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. Nos sete universos abaixo, oito personagens já estão na galeria. Faltam vinte personagens para completar os quartetos. As assinaturas da tabela são propostas, inclusive para quem já tem modelo. Retomar um universo por vez e confirmar o elenco antes de produzir.
+Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. Os lotes abaixo aguardam a revisão do Luan. A fila acumula os universos na ordem de produção. O índice local reúne quatro vistas de cada personagem e vídeos das assinaturas. Abra [a fila de revisão](http://localhost:3040/personagens/revisao-criador/index.html) ou [o criador no perfil](http://localhost:3040/perfil#torcedor).
 
-| Universo | Já está na galeria · assinatura proposta | Personagens e assinaturas propostos |
+| Universo | Personagens e assinaturas | Restante do elenco |
 | --- | --- | --- |
-| Harry Potter | Harry conjura o Patrono em forma de cervo. Hermione faz uma pena levitar. | Rony comanda um cavalo de xadrez gigante. Draco sopra um pássaro de papel que ganha voo. |
+| Harry Potter (prévia pronta) | Harry conjura o Patrono em forma de cervo. Hermione faz uma pena levitar. | Rony comanda um cavalo de xadrez gigante. Draco sopra um pássaro de papel que ganha voo. |
 | One Piece | Luffy estica um braço para o alto e segura o chapéu com a outra mão. | Zoro faz a pose das três espadas. Nami faz chover de uma nuvem sobre a cabeça. Sanji gira com a perna em chamas. |
 | The Legend of Zelda | Link rege uma rajada com a Batuta dos Ventos. | Tetra desenrola um mapa pirata. Medli toca a harpa e abre as asas. Ganondorf desembainha duas espadas. Usar o visual de *The Wind Waker* nos quatro. |
 | Frieren | Frieren faz nascer um campo de flores aos pés da torcida. | Fern lança uma sequência de Zoltraak. Stark finca o machado e levanta poeira. Himmel posa como uma estátua heroica. |
@@ -373,3 +373,58 @@ Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e
 | Tá Dando Onda | João Frango pega uma marola e faz um hang loose com a asa. | Cody faz uma manobra aérea de prancha. Lani desliza numa onda com a boia de resgate. Big Z cruza um tubo e sai de braços abertos. |
 
 Para cada quarteto, usar as peças editáveis do criador, comparar quatro vistas com as referências e conferir as miniaturas no perfil. Testar cada assinatura também em outro corpo e rever em vídeo o contato das mãos com os objetos e o instante em que o efeito acompanha o gesto.
+
+
+O uniforme da Grifinória, o cabelo ruivo e as sardas distinguem Rony. Draco usa as cores da Sonserina e a peça editável “Curto com risca lateral”. Para repetir a revisão, use `base:harry-potter base:hermione base:rony-weasley base:draco-malfoy` em `receitas.py`. [Referência de Rony](https://www.harrypotter.com/fact-file/characters-and-pets/ron-weasley) · [Referência de Draco](https://www.harrypotter.com/fact-file/characters-and-pets/draco-malfoy)
+
+### Lotes da comunidade na mesma revisão
+
+Os dois elencos abaixo são escolhas para a prévia local. O índice traz Sr. Su e Bob Esponja após os quartetos. A revisão de João Frango está junto dos outros surfistas.
+
+1. **Universo de Shrek** — pedido do Roobz. Shrek, Fiona, Burro e Gato de Botas.
+2. **Jujutsu Kaisen** — pedido do Duolingo. Yuji, Megumi, Nobara e Gojo.
+3. **Cachorro Sr. Su** — usar a foto enviada no pedido. Pelagem caramelo com focinho e peito claros, trufa preta, olhos com contorno escuro e gorro de Natal vermelho com pompom branco. A referência original está em `~/.local/share/muanlartins/criador/referencias/sr-su/foto-do-pedido.png`.
+4. **Bob Esponja** — pedido do Exp0nja.
+5. **João Frango do Lufe** — revisar o personagem existente de *Tá Dando Onda* com olhos vermelhos e prancha de surfe. A prancha deve ser uma peça equipável do criador.
+
+As referências de silhueta e figurino estão nas galerias de [One Piece](https://one-piece.com/character/), [The Wind Waker](https://zeldawiki.wiki/wiki/Gallery:The_Wind_Waker), [Frieren](https://frieren-anime.jp/character/), [League of Legends](https://www.leagueoflegends.com/en-us/champions/), [Piratas do Caribe](https://pirates.disney.com/characters), [Tá Dando Onda](https://www.sonypictures.com/movies/surfsup), [Shrek](https://www.dreamworks.com/movies/shrek) e [Jujutsu Kaisen](https://jujutsukaisen.jp/character/index_1st.php).
+
+Para reproduzir o lote a partir do kit, exporte as peças novas com `adereco.py`, rode `estilos.py`, gere os clipes com `transferir.py` e as miniaturas com `miniaturas.py`. O catálogo expande as entradas `pronto` a partir da ficha histórica do dono. Assim Frieren, Gragas, Jack e João Frango têm uma única receita e um único cartão cada.
+
+Para refazer as provas, use `uv run --no-project --with pillow --with playwright python scripts/criador/revisar_universos.py`. Um ou mais slugs (por exemplo `one-piece wind-waker`) restringem a renderização aos lotes escolhidos. As quatro vistas e os filmes saem em `public/personagens/revisao-criador/`. O segundo filme de cada lote aplica as ações a outros corpos em três quartos. A aprovação artística continua pendente até o Luan revisar.
+
+### Segunda rodada de revisão e próximos universos
+
+A fila local contém 49 personagens em 13 lotes. Na Fenda do Biquíni, o quarteto é Bob Esponja, Lula Molusco com clarinete, Plankton com seu plano e Patrick Estrela. O pacote conserva cada peça como opção do editor. [Elenco da Nickelodeon](https://www.nick.com/fan-hub/spongebob-squarepants)
+
+Para os personagens parecidos, confira primeiro a silhueta no tamanho do cartão. Cody tem crista e bico estreito, Lani tem plumagem lisa, e Big Z tem peito largo, bico pesado e penas longas na nuca. Compare as quatro vistas lado a lado antes de contar com cores, acessórios e efeitos para distinguir o trio. A referência do Sr. Su é a foto original do pedido. Confira nela o comprimento do focinho, a ponte creme, a trufa e o contorno dos olhos. [Estudos de Tá Dando Onda](https://characterdesignreferences.com/art-of-animation-2/surfs-up)
+
+Para uma assinatura nova, primeiro compare a preparação, a pose principal e a recuperação com o efeito desligado. Quando houver um instrumento equipado, reutilize a peça do editor e meça a ponta no encaixe da mão, da boca ou do rosto. Trilhas de corte usam as posições anteriores da lâmina. Para impactos, confira quadro a quadro a ponta no instante do contato e a origem da poeira. Repita em outro corpo, busque diretamente o instante de impacto e volte ao repouso para conferir se os acessórios retornaram ao lugar.
+
+### Minions e Os Pinguins de Madagascar
+
+As duas pranchas abrem com os quatro integrantes na mesma escala. Abaixo ficam as quatro vistas enquadradas individualmente. Compare primeiro o elenco no tamanho da miniatura, depois confira o encaixe dos olhos, bicos e objetos no perfil e no vídeo.
+
+| Minion | Como reconhecer na miniatura | Comemoração |
+| --- | --- | --- |
+| Kevin | Alto, olhos duplos e feixe de cabelo em pé | Ergue a banana |
+| Stuart | Monóculo e cabelo repartido de lado | Faz um solo de ukulele |
+| Bob | Baixo e redondo, um olho castanho e outro verde | Abraça o ursinho Tim |
+| Otto | Corpo largo, fios curtos e aparelho no sorriso | Apresenta a pedra de estimação |
+
+As cápsulas, os óculos e as íris ocupam encaixes separados. O macacão tem uma blusa com mangas e um peitilho de jeans. A faixa de pernas curtas chega a 2.4 na receita. O cálculo das proporções dos códigos existentes continua o mesmo. [Minions na Illumination](https://www.illumination.com/movie/minions-the-rise-of-gru/)
+
+| Pinguim | Como reconhecer na miniatura | Comemoração |
+| --- | --- | --- |
+| Capitão | Ombros largos, pálpebras baixas e bico achatado | Faz continência e sinaliza com a outra asa |
+| Kowalski | Silhueta comprida e bico estreito | Traça a rota na prancheta |
+| Rico | Crista, bico marcado e mandíbula aberta | Revela um desentupidor escondido |
+| Recruta | Baixo, bochechas redondas e bico curto | Oferece um peixe e acena |
+
+As nadadeiras acompanham ombro, cotovelo e pulso. As membranas dos pés acompanham tornozelo e dedos. As mãos continuam disponíveis para segurar peças do catálogo. [Os Pinguins de Madagascar na DreamWorks](https://www.dreamworks.com/movies/penguins-of-madagascar)
+
+Os oito presets usam o manequim e o esqueleto compartilhados. Cada receita escolhe proporções, cores e peças do catálogo. A cápsula ou a plumagem define o desenho principal do rosto. O olhar animado vem do movimento da cabeça. O ukulele, o urso e a prancheta têm pontos de contato no próprio adereço para que a outra mão acompanhe o objeto em corpos de alturas diferentes.
+
+Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macacão de costas. No vídeo, pause quando o Bob apertar o urso, quando o Kowalski seguir o traçado e quando o Recruta erguer o peixe. Observe também o peito claro do Rico e do Recruta com as nadadeiras levantadas, quando a roupa sob a plumagem mais se desloca.
+
+Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`, `asas-nadadeiras` e `pes-palmados`), os adereços da receita com `adereco.py` e o catálogo com `estilos.py`. Exporte `movimentos.glb` com `transferir.py` na pasta do `base.glb`, regenere as miniaturas com `miniaturas.py` e rode `revisar_universos.py minions pinguins-de-madagascar` para fotografar o kit e filmar os gestos nos corpos originais e alternativos.

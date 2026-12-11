@@ -14,8 +14,19 @@ import { PASTA, acoesDe, listaDeAcoes, carregar, chapeuDeNatal, montar } from ".
 
 // the moves made on the mannequin (scripts/criador/movimentos.json, retargeted by transferir.py): their feet stand on
 // the idle's floor, so they're placed where the idle is (scripts/criador.test.mjs keeps this list equal to the file)
-const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar", "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe", "chuva",
-  "rasengan", "chidori", "impacto_flor", "invocar_pakkun", "respiracao_agua", "chamas_rosadas", "trovao_dourado", "presas_duplas", "chamar_sabre", "mensagem_holografica", "levitar_destrocos", "salto_do_mestre", "jajanken", "corrente_escarlate", "leque_de_cartas"])
+const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar",
+  "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe",
+  "rasengan", "chidori", "impacto_flor", "invocar_pakkun", "respiracao_agua", "chamas_rosadas",
+  "trovao_dourado", "presas_duplas", "chamar_sabre", "mensagem_holografica", "levitar_destrocos", "salto_do_mestre",
+  "jajanken", "corrente_escarlate", "leque_de_cartas", "chuva", "patrono_cervo", "pena_levitando",
+  "xadrez_de_bruxo", "passaro_de_papel", "braco_elastico", "tres_espadas", "nuvem_de_chuva", "perna_em_chamas",
+  "batuta_dos_ventos", "mapa_pirata", "harpa_das_asas", "laminas_do_deserto", "campo_de_flores", "zoltraak",
+  "machado_de_stark", "estatua_do_heroi", "espuma_do_barril", "orbe_da_raposa", "foguete_de_festa", "centelha_final",
+  "rumo_da_bussola", "cores_piratas", "saudacao_da_lamina", "orgao_fantasma", "marola_do_joao", "aereo_do_cody",
+  "resgate_na_onda", "tubo_do_big_z", "banho_de_lama", "flor_do_pantano", "coice_festeiro", "floreio_do_gato",
+  "fulgor_negro", "cao_divino", "ressonancia", "vazio_roxo", "festa_do_su", "bolhas_de_sabao", "solo_de_clarinete", "plano_genial", "estrela_do_mar",
+  "banana_no_alto", "solo_de_ukulele", "abraco_no_tim", "pedra_de_estimacao", "comando_do_capitao", "analise_tatica",
+  "truque_do_rico", "peixe_de_presente"])
 
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
 const CASCA_VERT = /* glsl */ `
