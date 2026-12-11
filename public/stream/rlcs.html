@@ -1,0 +1,2440 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>RLCS · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      The RLCS co-stream (Luan, 2026-12-11: co-streaming the RLCS Club Kick-Off's playoffs, Dec 12–13 2026, with an
+      analysis studio "na pegada do Podcast", the chat's bolão and a split stand). Everything comes from
+      scripts/rlcs/rlcs.mjs on the stream PC (?rlcs= its address, http://127.0.0.1:8803 by default): BLAST's bracket
+      and scores, the chat's !palpite and !torco, the bolão's ranking, the official replays and their stats (the
+      Raio-X), and the scene's mode, which the RLCS dock (rlcs-painel.html) sets.
+
+      One page, two OBS scenes:
+
+      ?cena=aovivo (the default; browser source "Tela · RLCS" over the whole "RLCS" scene): the co-stream's frame over
+      the official broadcast, which is another source under this page (the Twitch player) at (32, 32), 1408×792. The
+      page draws nothing over it, ever (its scorebug and sponsors stay as they are): only a frame round it. Luan's
+      camera goes in the hole at (1472, 32), 416×234; under it, the series on now (its phase, best-of, teams in their
+      colours, the series' score with a pip per game won, each game's score as BLAST gives it, AO VIVO or when it
+      starts, in Brasília's time) and the bolão ("!palpite furia 4-2" while the series is open, how many, the split
+      per team, the most picked scores, then the latest palpites as they come in, taking turns with the weekend's
+      ranking). The band under the broadcast is the stand's (torcida.html?rlcs=1 over it): only the Klein ground here.
+      The box at its right is "!torco <time>" with each team's fans. A game that ends comes up as a banner over the
+      column, never over the broadcast.
+
+      ?cena=estudio (browser source "Tela · RLCS Estúdio", the whole "RLCS · Estúdio" scene): a 3D analysis studio
+      with the Podcast's engine and look: Luan's character at an analysis desk, a big telão on the back wall, and a
+      director cutting and gliding between shots (the wide, the desk, the telão from the side, from up high, and a
+      frontal shot that holds the telão big enough to read). The relay's mode says what's on it:
+        estudio  the telão rotates the series, the palpites, the bolão's ranking and the bracket;
+        analise  RLR on the telão, live: an iframe in 3D (CSS3DRenderer) behind a hole the WebGL canvas leaves, the
+                 canvas taking no clicks, so Luan uses RLR through OBS's Interact window while the director holds the
+                 frontal shot (modo.replay: the replay's id at the relay; modo.tempo: seconds to start at; modo.jogo);
+        raiox    the Raio-X of modo.serie (or the series on now): each team's numbers as opposed bars, game by game;
+        bolao    the weekend's ranking and the open series' palpites;
+        chave    the bracket from the quarterfinals on.
+      In aovivo the studio rests on the wide shot. ?camera=0 drops the hole for his camera (480×270 at (40, 770), as
+      the Podcast's). It draws only while the source is on the air, at 30 fps.
+
+      ?trocar=1 (on one copy only, the studio's): when the mode goes from aovivo to anything else, or back, the page
+      asks OBS to switch to "RLCS · Estúdio" or "RLCS" (window.obsstudio, page permission "Advanced access").
+      ?demo makes a whole weekend up with no relay (palpites coming in, a game ending); ?modo=<cena> picks the studio's
+      mode in the demo; ?plano=<shot> holds one shot (geral, mesa, lateral, alto, telao).
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      /* ---------------- the co-stream frame (aovivo) ---------------- */
+      #chao {
+        position: absolute;
+        inset: 0;
+        /* the Klein ground everywhere but the broadcast's and the camera's holes */
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M32 32H1440V824H32Z M1472 32H1888V266H1472Z");
+      }
+      .buraco {
+        position: absolute;
+      }
+      #transmissao {
+        left: 32px;
+        top: 32px;
+        width: 1408px;
+        height: 792px;
+      }
+      #cam {
+        left: 1472px;
+        top: 32px;
+        width: 416px;
+        height: 234px;
+      }
+      .coluna {
+        position: absolute;
+        left: 1472px;
+        width: 416px;
+      }
+      .caixa {
+        background: rgb(0 20 71 / 0.9);
+        --cut: 18px;
+        clip-path: polygon(
+          var(--cut) 0,
+          100% 0,
+          100% calc(100% - var(--cut)),
+          calc(100% - var(--cut)) 100%,
+          0 100%,
+          0 var(--cut)
+        );
+        padding: 16px 20px;
+        box-sizing: border-box;
+      }
+      .rotulo {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* the series */
+      #pilha {
+        position: absolute;
+        left: 1472px;
+        top: 290px;
+        width: 416px;
+        height: 534px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      #pilha .caixa {
+        position: relative;
+        left: 0;
+      }
+      #serie .topo {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      #serie .topo .md {
+        flex: none;
+        padding: 2px 8px;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        background: rgb(133 167 255 / 0.18);
+      }
+      #serie .times {
+        margin-top: 10px;
+        display: grid;
+        gap: 8px;
+      }
+      .linha-time {
+        display: grid;
+        grid-template-columns: 10px 1fr auto 40px;
+        align-items: center;
+        gap: 12px;
+        height: 38px;
+      }
+      .linha-time .cor {
+        width: 10px;
+        height: 36px;
+        border-radius: 2px;
+        box-shadow: 0 0 0 2px var(--det, transparent) inset;
+      }
+      .linha-time .nome {
+        font-size: 28px;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .linha-time .pips {
+        display: flex;
+        gap: 5px;
+      }
+      .linha-time .pips i {
+        width: 12px;
+        height: 12px;
+        transform: rotate(45deg);
+        border: 2px solid rgb(133 167 255 / 0.5);
+      }
+      .linha-time .pips i.ganho {
+        background: var(--paper);
+        border-color: var(--paper);
+      }
+      .linha-time .placar {
+        font-size: 34px;
+        font-weight: 700;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .linha-time.perdeu .nome,
+      .linha-time.perdeu .placar {
+        opacity: 0.45;
+      }
+      #serie .rodape {
+        margin-top: 12px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 18px;
+      }
+      .ao-vivo {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 3px 10px;
+        background: #e5484d;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        font-size: 16px;
+      }
+      .ao-vivo i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--paper);
+        animation: pisca 1.6s ease-in-out infinite;
+      }
+      @keyframes pisca {
+        50% {
+          opacity: 0.3;
+        }
+      }
+      #serie .rodape .jogos {
+        flex-basis: 100%;
+        display: flex;
+        gap: 6px;
+      }
+      #serie .topo .rotulo {
+        letter-spacing: 0.08em;
+      }
+      .jogo-chip {
+        padding: 3px 8px;
+        background: rgb(133 167 255 / 0.14);
+        font-variant-numeric: tabular-nums;
+        font-weight: 600;
+        font-size: 17px;
+      }
+      .quando {
+        font-weight: 600;
+        color: var(--klein-claro);
+      }
+      /* the bolão */
+      #bolao {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .chamada-cmd {
+        display: inline-block;
+        margin-top: 8px;
+        padding: 4px 12px;
+        background: var(--klein);
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+      }
+      .fechado {
+        margin-top: 8px;
+        font-size: 20px;
+        color: var(--klein-claro);
+      }
+      .barra {
+        margin-top: 12px;
+        display: flex;
+        height: 30px;
+        overflow: hidden;
+        background: rgb(133 167 255 / 0.1);
+      }
+      .barra > div {
+        display: flex;
+        align-items: center;
+        padding: 0 10px;
+        font-size: 17px;
+        font-weight: 700;
+        white-space: nowrap;
+        min-width: 0;
+        transition: flex-grow 0.8s var(--ease);
+        box-shadow: 0 0 0 2px var(--det, transparent) inset;
+      }
+      .barra > div:last-child {
+        justify-content: flex-end;
+      }
+      .placares {
+        margin-top: 10px;
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        font-size: 17px;
+      }
+      .placares span b {
+        color: var(--klein-claro);
+        font-weight: 500;
+        margin-left: 4px;
+      }
+      .painel-baixo {
+        position: relative;
+        flex: 1;
+        margin-top: 12px;
+        border-top: 1px solid rgb(133 167 255 / 0.25);
+        padding-top: 10px;
+        overflow: hidden;
+      }
+      .painel-baixo .rotulo {
+        font-size: 16px;
+      }
+      .feed,
+      .rank {
+        margin: 6px 0 0;
+        padding: 0;
+        list-style: none;
+        display: grid;
+        gap: 4px;
+      }
+      .feed li,
+      .rank li {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 19px;
+        white-space: nowrap;
+      }
+      .feed li.novo,
+      .rank.novo li {
+        animation: entra 0.5s var(--ease);
+      }
+      .feed li .quem,
+      .rank li .quem {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-weight: 600;
+      }
+      .feed li .oque {
+        color: var(--klein-claro);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      .feed li.erro {
+        white-space: normal;
+        font-size: 17px;
+        color: var(--amarelo);
+      }
+      .rank li .pts {
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+      }
+      .rank li .pts small {
+        font-weight: 500;
+        color: var(--klein-claro);
+        font-size: 15px;
+        margin-left: 6px;
+      }
+      .rank li:first-child .quem,
+      .rank li:first-child .pts {
+        color: var(--ouro);
+      }
+      @keyframes entra {
+        from {
+          opacity: 0;
+          transform: translateX(16px);
+        }
+      }
+      .vazio {
+        margin-top: 8px;
+        font-size: 18px;
+        color: rgb(244 245 247 / 0.7);
+      }
+      /* the stand's call */
+      #torcida {
+        top: 852px;
+        height: 196px;
+      }
+      #torcida .linha-torcida {
+        display: grid;
+        grid-template-columns: 74px 1fr 40px;
+        align-items: center;
+        gap: 10px;
+        margin-top: 10px;
+        font-size: 20px;
+        font-weight: 700;
+      }
+      #torcida .trilho {
+        height: 22px;
+        background: rgb(133 167 255 / 0.1);
+      }
+      #torcida .trilho div {
+        height: 100%;
+        transition: width 0.8s var(--ease);
+        box-shadow: 0 0 0 2px var(--det, transparent) inset;
+        min-width: 4px;
+      }
+      #torcida .num {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      /* a game that ended: a banner over the column */
+      #fim-jogo {
+        position: absolute;
+        left: 1472px;
+        top: 290px;
+        width: 416px;
+        padding: 22px 24px;
+        background: var(--paper);
+        color: var(--navy);
+        --cut: 18px;
+        clip-path: polygon(
+          var(--cut) 0,
+          100% 0,
+          100% calc(100% - var(--cut)),
+          calc(100% - var(--cut)) 100%,
+          0 100%,
+          0 var(--cut)
+        );
+        box-sizing: border-box;
+        transform: translateX(460px);
+        transition: transform 0.8s var(--ease);
+        border-left: 14px solid var(--cor, var(--klein));
+      }
+      #fim-jogo.visivel {
+        transform: none;
+      }
+      #fim-jogo .olho {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--klein);
+      }
+      #fim-jogo .grande {
+        margin-top: 4px;
+        font-size: 44px;
+        font-weight: 700;
+        line-height: 1.05;
+        text-transform: uppercase;
+      }
+      #fim-jogo .pequeno {
+        margin-top: 8px;
+        font-size: 22px;
+        font-weight: 600;
+        color: var(--klein);
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+      }
+      #aviso {
+        position: absolute;
+        right: 32px;
+        bottom: 6px;
+        padding: 4px 12px;
+        background: rgb(181 48 49 / 0.92);
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      /* ---------------- the studio (estudio) ---------------- */
+      #estudio,
+      #css3d {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      #estudio {
+        pointer-events: none;
+      }
+      .bug {
+        position: absolute;
+        left: 48px;
+        top: 40px;
+        display: flex;
+        align-items: stretch;
+        height: 64px;
+        filter: drop-shadow(0 6px 18px rgb(0 0 0 / 0.35));
+        pointer-events: none;
+      }
+      .bug .marca {
+        width: 64px;
+        background: var(--klein);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        --cut: 14px;
+        clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
+      }
+      .bug .marca img {
+        width: 44px;
+        height: 44px;
+      }
+      .bug .texto {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 0 34px 0 16px;
+        background: rgb(0 20 71 / 0.86);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+      }
+      .bug .rotulo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .bug .rotulo i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e5484d;
+        box-shadow: 0 0 10px #e5484d;
+        animation: pisca 1.6s ease-in-out infinite;
+      }
+      .bug .linha {
+        font-size: 24px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      #buraco {
+        left: 40px;
+        top: 770px;
+        width: 480px;
+        height: 270px;
+      }
+      .etiqueta {
+        position: absolute;
+        padding: 6px 14px;
+        background: rgb(0 20 71 / 0.86);
+        font-size: 20px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        opacity: 0;
+        transition: opacity 0.5s;
+        pointer-events: none;
+      }
+      .etiqueta.visivel {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <!-- aovivo -->
+      <div id="aovivo" hidden>
+        <div id="chao"><div class="ground"></div></div>
+        <div class="buraco" id="transmissao"></div>
+        <div class="buraco" id="cam"></div>
+        <div id="pilha">
+          <div class="coluna caixa" id="serie">
+            <div class="rotulo">RLCS Club Kick-Off</div>
+            <div class="vazio">Conectando…</div>
+          </div>
+          <div class="coluna caixa" id="bolao"></div>
+        </div>
+        <div class="coluna caixa" id="torcida"></div>
+        <div id="fim-jogo">
+          <div class="olho" id="fim-olho"></div>
+          <div class="grande" id="fim-grande"></div>
+          <div class="pequeno" id="fim-pequeno"></div>
+        </div>
+      </div>
+      <!-- estudio -->
+      <div id="estudio-camada" hidden>
+        <div id="css3d"></div>
+        <canvas id="estudio"></canvas>
+        <div class="bug">
+          <div class="marca">
+            <img src="/brand/mark-small-clear.svg" alt="" />
+          </div>
+          <div class="texto">
+            <div class="rotulo"><i></i>RLCS · ANÁLISE AO VIVO</div>
+            <div class="linha" id="bug-linha">RLCS Club Kick-Off</div>
+          </div>
+        </div>
+        <div class="etiqueta" id="etiqueta"></div>
+        <div class="buraco" id="buraco" hidden></div>
+      </div>
+      <div id="aviso" hidden>Sem conexão com o RLCS · tentando de novo</div>
+    </div>
+    <script src="stream.js"></script>
+    <script type="module">
+      // ================================================================================================================
+      // The data: the relay's state and events (or a made-up weekend with ?demo)
+      // ================================================================================================================
+      const CENA = params.get("cena") === "estudio" ? "estudio" : "aovivo"
+      const RELE = params.get("rlcs") || "http://127.0.0.1:8803"
+      const DEMO = params.has("demo")
+      const TROCAR = params.get("trocar") === "1"
+      const $ = (id) => document.getElementById(id)
+      const esc = (s) =>
+        String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+
+      let estado = null
+      const ouvintes = {
+        estado: [],
+        jogo: [],
+        palpite: [],
+        torcida: [],
+        modo: [],
+      }
+      const ouvir = (ev, fn) => ouvintes[ev].push(fn)
+      const avisar = (ev, d) => {
+        for (const fn of ouvintes[ev]) {
+          try {
+            fn(d)
+          } catch (e) {
+            console.error(e)
+          }
+        }
+      }
+      let modoAnterior = null
+      function aplicarEstado(d) {
+        estado = d
+        avisar("estado", d)
+        const cena = d.modo?.cena ?? "aovivo"
+        if (modoAnterior !== null && TROCAR && window.obsstudio?.setCurrentScene) {
+          const era = modoAnterior === "aovivo"
+          const vai = cena === "aovivo"
+          if (era !== vai) window.obsstudio.setCurrentScene(vai ? "RLCS" : "RLCS · Estúdio")
+        }
+        if (modoAnterior !== cena) avisar("modo", d.modo ?? { cena })
+        modoAnterior = cena
+      }
+
+      function conectar() {
+        let fonte
+        const abrir = () => {
+          try {
+            fonte = new EventSource(`${RELE}/eventos`)
+          } catch {
+            $("aviso").hidden = false
+            setTimeout(abrir, 5000)
+            return
+          }
+          fonte.addEventListener("open", () => ($("aviso").hidden = true))
+          fonte.addEventListener("error", () => {
+            $("aviso").hidden = false
+            // a refused connection retries by itself; an answer that isn't the stream closes it for good: open again
+            if (fonte.readyState === EventSource.CLOSED) setTimeout(abrir, 5000)
+          })
+          fonte.addEventListener("estado", (e) => {
+            $("aviso").hidden = true
+            aplicarEstado(JSON.parse(e.data))
+          })
+          for (const ev of ["jogo", "palpite", "torcida"])
+            fonte.addEventListener(ev, (e) => avisar(ev, JSON.parse(e.data)))
+          fonte.addEventListener("modo", (e) => {
+            if (!estado) return
+            aplicarEstado({ ...estado, modo: JSON.parse(e.data) })
+          })
+        }
+        abrir()
+      }
+
+      async function lerRaioX(serie) {
+        if (DEMO) return demoRaioX()
+        try {
+          const r = await fetch(`${RELE}/raio-x?serie=${encodeURIComponent(serie ?? "")}`, {
+            signal: AbortSignal.timeout(8000),
+          })
+          return r.ok ? await r.json() : null
+        } catch {
+          return null
+        }
+      }
+
+      // ---- the demo: a weekend made up ----
+      function demoEstado() {
+        const t = (id, nome, curto, cor, detalhe) => ({
+          id,
+          nome,
+          curto,
+          cor,
+          detalhe,
+        })
+        const FUR = t("fur", "Furia", "FURIA", "#1b1b1f", "#f4f5f7")
+        const M8 = t("m8", "Gentle Mates", "M8", "#3d2bd6", "#ff4f9a")
+        const FAL = t("fal", "Team Falcons", "FLCN", "#0f9d58", "#f4f5f7")
+        const GG = t("gg", "Gen.G Mobil1 Racing", "GEN.G", "#b8902b", "#111111")
+        const VIT = t("vit", "Vitality", "VIT", "#ffe500", "#111111")
+        const SR = t("sr", "Shopify Rebellion", "SR", "#5e8e3e", "#f2c94c")
+        const NIP = t("nip", "Ninjas in Pyjamas", "NIP", "#141414", "#f2d000")
+        const FUT = t("fut", "FUT Esports", "FUT", "#d7261e", "#f4f5f7")
+        const TM = t("tm", "Twisted Minds", "TM", "#7b2fbe", "#f4f5f7")
+        const TH = t("th", "Team Heretics", "TH", "#d4a017", "#111111")
+        const NRG = t("nrg", "NRG", "NRG", "#f15a24", "#111111")
+        const VSN = t("vsn", "Team Vision", "VSN", "#e8562a", "#1b1b1f")
+        const hoje = new Date()
+        const em = (h, m, dia = 0) =>
+          new Date(Date.UTC(hoje.getUTCFullYear(), hoje.getUTCMonth(), hoje.getUTCDate() + dia, h, m)).toISOString()
+        const s = (id, nome, fase, tipo, a, b, pa, pb, jogos, quando, extra = {}) => {
+          const precisa = tipo === "BO7" ? 4 : 3
+          const vencedor = pa >= precisa ? "a" : pb >= precisa ? "b" : null
+          const status = vencedor ? "encerrada" : pa + pb > 0 || jogos.length ? "aovivo" : "futura"
+          return {
+            id,
+            nome,
+            fase,
+            tipo,
+            precisa,
+            quando,
+            a,
+            b,
+            placarA: pa,
+            placarB: pb,
+            jogos: jogos.map((g, i) => ({
+              n: i + 1,
+              mapa: "DFH Stadium",
+              inicio: quando,
+              fim: quando,
+              a: g[0],
+              b: g[1],
+            })),
+            vencedor,
+            status,
+            aberta: status === "futura" && !!(a && b),
+            noBolao: true,
+            ...extra,
+          }
+        }
+        // prettier-ignore
+        const series = [
+          s("qf1", "UB Quarter Finals 1", "Quartas da chave superior", "BO5", FAL, NIP, 3, 1, [[2, 1], [0, 1], [3, 2], [1, 0]], em(15, 0, -1)),
+          s("qf2", "UB Quarter Finals 2", "Quartas da chave superior", "BO5", GG, VIT, 3, 2, [[1, 0], [0, 2], [2, 1], [1, 3], [2, 1]], em(16, 15, -1)),
+          s("qf3", "UB Quarter Finals 3", "Quartas da chave superior", "BO5", NRG, FUR, 0, 3, [[0, 2], [1, 3], [2, 4]], em(16, 15, -1)),
+          s("qf4", "UB Quarter Finals 4", "Quartas da chave superior", "BO5", M8, TM, 3, 2, [[2, 1], [1, 2], [3, 0], [0, 1], [2, 1]], em(15, 10, -1)),
+          s("lb3a", "LB Round 3 - M4", "Rodada 3 da chave inferior", "BO7", NRG, TH, 0, 4, [[0, 3], [1, 2], [0, 1], [1, 2]], em(15, 0)),
+          s("lb3b", "LB Round 3 - M3", "Rodada 3 da chave inferior", "BO7", TM, VSN, 4, 1, [[3, 2], [3, 1], [5, 1], [0, 1], [2, 0]], em(16, 0)),
+          s("lb3c", "LB Round 3 - M2", "Rodada 3 da chave inferior", "BO7", NIP, FUT, 2, 4, [[1, 0], [0, 2], [2, 1], [0, 1], [1, 3], [0, 2]], em(17, 30)),
+          s("lb3d", "LB Round 3 - M1", "Rodada 3 da chave inferior", "BO7", VIT, SR, 4, 3, [[1, 0], [2, 3], [1, 0], [0, 1], [4, 2], [0, 2], [3, 2]], em(18, 45)),
+          s("sf2", "UB Semi Final 2", "Semifinal da chave superior", "BO7", FUR, M8, 2, 1, [[3, 1], [1, 2], [2, 0]], em(15, 0, 1), { status: "aovivo", aberta: false }),
+          s("sf1", "UB Semi Final 1", "Semifinal da chave superior", "BO7", FAL, GG, 0, 0, [], em(16, 15, 1)),
+          s("lb4a", "LB Round 4 - M1", "Rodada 4 da chave inferior", "BO7", TH, null, 0, 0, [], em(18, 15, 1)),
+        ]
+        const palp = (total, a, b, placares, ultimos) => ({
+          total,
+          a,
+          b,
+          placares,
+          ultimos,
+        })
+        series[8].palpites = palp(
+          42,
+          29,
+          13,
+          [
+            { placar: "4-2", n: 11 },
+            { placar: "4-1", n: 8 },
+            { placar: "3-4", n: 6 },
+          ],
+          [],
+        )
+        series[9].palpites = palp(
+          17,
+          7,
+          10,
+          [
+            { placar: "2-4", n: 5 },
+            { placar: "4-3", n: 4 },
+            { placar: "4-2", n: 3 },
+          ],
+          [],
+        )
+        for (const x of series) x.palpites ??= palp(0, 0, 0, [], [])
+        const nomes = [
+          "Mukkal13",
+          "mukkinhas",
+          "leila_m_30",
+          "Exp0nja",
+          "neilahm",
+          "hartzws",
+          "paulinhogc8",
+          "ErikMD",
+          "lucca_3098",
+          "muanlartins",
+          "phantonzxy",
+          "m4th3uzinnn",
+        ]
+        const ranking = nomes.slice(0, 11).map((nome, i) => ({
+          login: nome.toLowerCase(),
+          nome,
+          pontos: Math.max(0, 9 - i - (i > 3 ? 1 : 0)),
+          exatos: Math.max(0, 2 - Math.floor(i / 3)),
+          acertos: 5 - Math.floor(i / 2),
+          palpites: 6,
+          pendentes: 1,
+        }))
+        const quem = {}
+        nomes.forEach(
+          (n, i) =>
+            (quem[n.toLowerCase()] = {
+              nome: n,
+              time: i % 3 === 2 ? "m8" : "fur",
+            }),
+        )
+        return {
+          torneio: "demo",
+          series,
+          atual: "sf2",
+          bolao: { ranking, premio: 10, pago: null },
+          torcida: { quem, contagem: { fur: 23, m8: 9, fal: 4 }, times: {} },
+          replays: [],
+          modo: {
+            cena: params.get("modo") ?? (CENA === "estudio" ? "estudio" : "aovivo"),
+            serie: "sf2",
+            replay: params.get("replay") ?? null,
+            jogo: 3,
+          },
+        }
+      }
+      function demoRaioX() {
+        const s = estado?.series.find((x) => x.id === (estado.modo?.serie ?? estado.atual))
+        const n = (g, c, d, bpm, sup, def, at, dem, pos) => ({
+          gols: g,
+          chutes: c,
+          defesas: d,
+          assistencias: Math.max(0, g - 1),
+          pontuacao: g * 100 + d * 50 + c * 20,
+          boostPorMinuto: bpm,
+          boostMedio: 44,
+          semBoost: 30,
+          boostCheio: 12,
+          roubados: 600,
+          supersonico: sup,
+          noAr: 60,
+          noChao: 240,
+          defesaTerco: def,
+          ataqueTerco: at,
+          atrasDaBola: 200,
+          frenteDaBola: 100,
+          demos: dem,
+          posse: pos,
+        })
+        const jog = (nomes, base) =>
+          nomes.map((nome, i) => ({
+            nome,
+            gols: (base + i) % 3,
+            assistencias: i % 2,
+            defesas: (i + 1) % 3,
+            chutes: 2 + i,
+            pontuacao: 380 - i * 70 + base * 20,
+            mvp: false,
+            boostPorMinuto: 380 + i * 20,
+            supersonico: 40,
+            velocidade: 1500,
+            demos: i % 2,
+            ultimoHomem: 90,
+          }))
+        const jogos = [
+          {
+            mapa: "DFH Stadium",
+            duracao: 300,
+            a: n(3, 9, 4, 402, 61, 140, 95, 3, 160),
+            b: n(1, 6, 6, 371, 48, 160, 80, 1, 140),
+            jogadoresA: jog(["yanxnz", "Lostt", "drufinho"], 1),
+            jogadoresB: jog(["Vatira", "juicy", "Rise."], 0),
+          },
+          {
+            mapa: "Utopia Coliseum",
+            duracao: 330,
+            a: n(1, 7, 3, 388, 55, 170, 70, 2, 150),
+            b: n(2, 10, 2, 410, 66, 130, 105, 2, 175),
+            jogadoresA: jog(["yanxnz", "Lostt", "drufinho"], 0),
+            jogadoresB: jog(["Vatira", "juicy", "Rise."], 1),
+          },
+          {
+            mapa: "Mannfield",
+            duracao: 300,
+            a: n(2, 8, 5, 395, 58, 150, 90, 4, 158),
+            b: n(0, 5, 4, 360, 44, 165, 72, 1, 142),
+            jogadoresA: jog(["yanxnz", "Lostt", "drufinho"], 2),
+            jogadoresB: jog(["Vatira", "juicy", "Rise."], 0),
+          },
+        ]
+        const soma = (lado) => {
+          const t = {}
+          for (const j of jogos) for (const [k, v] of Object.entries(j[lado])) t[k] = (t[k] ?? 0) + v
+          return t
+        }
+        return {
+          serie: s?.id,
+          a: s?.a,
+          b: s?.b,
+          jogos,
+          totalA: soma("a"),
+          totalB: soma("b"),
+        }
+      }
+      function rodarDemo() {
+        aplicarEstado(demoEstado())
+        const frases = [
+          ["Mukkal13", "furia 4-2"],
+          ["leila_m_30", "m8 4-3"],
+          ["Exp0nja", "furia 4-1"],
+          ["neilahm", "4-2"],
+          ["hartzws", "furia 4-0"],
+        ]
+        let k = 0
+        setInterval(() => {
+          const [nome, txt] = frases[k++ % frases.length]
+          const ok = /furia|m8/.test(txt)
+          const m = txt.match(/(\w+) (\d)-(\d)/)
+          avisar(
+            "palpite",
+            ok
+              ? {
+                  login: nome.toLowerCase(),
+                  nome,
+                  ok: true,
+                  texto: `${m[1] === "furia" ? "FURIA" : "M8"} ${m[2]}-${m[3]} ${m[1] === "furia" ? "M8" : "FURIA"}`,
+                }
+              : {
+                  login: nome.toLowerCase(),
+                  nome,
+                  ok: false,
+                  texto: "qual time? ex.: !palpite furia 4-1",
+                },
+          )
+        }, 2600)
+        if (!params.has("parado"))
+          setTimeout(() => {
+            const s = estado.series.find((x) => x.id === "sf2")
+            avisar("jogo", {
+              serie: "sf2",
+              jogo: 4,
+              vencedor: "a",
+              time: s.a,
+              placar: [3, 1],
+            })
+          }, 4000)
+      }
+
+      // ================================================================================================================
+      // Words and helpers
+      // ================================================================================================================
+      const MD = (tipo) => String(tipo ?? "").replace("BO", "MD")
+      const fuso = { timeZone: "America/Sao_Paulo" }
+      function quandoTexto(iso) {
+        if (!iso) return ""
+        const d = new Date(iso)
+        const dia = (x) => x.toLocaleDateString("sv", fuso)
+        const hoje = dia(new Date())
+        const amanha = dia(new Date(Date.now() + 864e5))
+        const hora = d.toLocaleTimeString("pt-BR", {
+          ...fuso,
+          hour: "2-digit",
+          minute: "2-digit",
+        })
+        if (dia(d) === hoje) return `Hoje às ${hora}`
+        if (dia(d) === amanha) return `Amanhã às ${hora}`
+        return `${d.toLocaleDateString("pt-BR", { ...fuso, weekday: "short" }).replace(".", "")} às ${hora}`
+      }
+      const serieDe = (id) => estado?.series.find((s) => s.id === id) ?? null
+      const atual = () => serieDe(estado?.modo?.serie) ?? serieDe(estado?.atual) ?? estado?.series.at(-1) ?? null
+      const nomeTime = (t) => t?.curto ?? "A definir"
+      /** "4-2" from the series' a/b → the winner's name and score, "FURIA 4-2" */
+      function placarTexto(s, placar) {
+        const [a, b] = placar.split("-").map(Number)
+        return a > b ? `${nomeTime(s.a)} ${a}-${b}` : `${nomeTime(s.b)} ${b}-${a}`
+      }
+      // a team's colour as a fill that reads on navy: very dark ones get their detail as an edge
+      const luz = (hex) => {
+        const n = parseInt(String(hex).slice(1), 16)
+        const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+          v /= 255
+          return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+      }
+      const escuro = (hex) => luz(hex ?? "#000") < 0.04
+      const tintaSobre = (hex) => (luz(hex ?? "#000") > 0.35 ? "#001447" : "#f4f5f7")
+      // what a team fills with on navy: its colour, or its detail when the colour would vanish (FURIA's black → white)
+      const corDe = (t) => (!t ? "#3a4a7a" : escuro(t.cor) && t.detalhe ? t.detalhe : t.cor)
+
+      // ================================================================================================================
+      // aovivo: the frame round the broadcast
+      // ================================================================================================================
+      function montarAoVivo() {
+        $("aovivo").hidden = false
+        frame($("transmissao"), { band: 10 })
+        frame($("cam"), { band: 10 })
+        let painel = "feed" // the bolão's lower panel: "feed" or "rank"
+        let painelAte = 0
+        const feed = [] // { ok, nome, texto, ate }: a wrong palpite's hint shows for 8 s only
+        let painelDesde = 0
+        function desenhar() {
+          if (!estado) return
+          const s = atual()
+          // ---- the series ----
+          if (!s) {
+            $("serie").innerHTML =
+              `<div class="rotulo">RLCS Club Kick-Off</div><div class="vazio">Esperando a chave da BLAST…</div>`
+          } else {
+            const linha = (lado) => {
+              const t = s[lado]
+              const placar = lado === "a" ? s.placarA : s.placarB
+              const pips = Array.from(
+                { length: s.precisa },
+                (_, i) => `<i class="${i < placar ? "ganho" : ""}"></i>`,
+              ).join("")
+              const perdeu = s.vencedor && s.vencedor !== lado
+              return `<div class="linha-time ${perdeu ? "perdeu" : ""}">
+                <span class="cor" style="background:${corDe(t)}"></span>
+                <span class="nome">${esc(t?.nome ?? "A definir")}</span>
+                <span class="pips">${pips}</span>
+                <span class="placar">${s.status === "futura" ? "–" : placar}</span>
+              </div>`
+            }
+            // each game's score, edged in its winner's colour
+            const jogos = s.jogos
+              .map(
+                (g) =>
+                  `<span class="jogo-chip" style="box-shadow:inset 3px 0 0 ${corDe(g.a > g.b ? s.a : s.b)}">${g.a}-${g.b}</span>`,
+              )
+              .join("")
+            const status =
+              s.status === "aovivo"
+                ? `<span class="ao-vivo"><i></i>AO VIVO</span><span class="quando">Jogo ${s.placarA + s.placarB + 1}</span>`
+                : s.status === "futura"
+                  ? `<span class="quando">${quandoTexto(s.quando)}</span>`
+                  : `<span class="quando">${esc(nomeTime(s[s.vencedor]))} venceu</span>`
+            $("serie").innerHTML =
+              `<div class="topo"><div class="rotulo">${esc(s.fase)}</div><span class="md">${MD(s.tipo)}</span></div>
+              <div class="times">${linha("a")}${linha("b")}</div>
+              <div class="rodape">${status}${jogos ? `<span class="jogos">${jogos}</span>` : ""}</div>`
+          }
+          // ---- the bolão ----
+          const p = s?.palpites ?? { total: 0, a: 0, b: 0, placares: [] }
+          // the open series for the call: the current one if open, else the next open
+          const aberta = s?.aberta ? s : estado.series.find((x) => x.aberta && x.noBolao)
+          let topo = ""
+          if (aberta) {
+            const nome = nomeTime(aberta.a).toLowerCase()
+            topo = `<div class="rotulo">Bolão · ${esc(nomeTime(aberta.a))} x ${esc(nomeTime(aberta.b))}</div>
+              <div class="chamada-cmd">!palpite ${esc(nome)} ${aberta.precisa}-2</div>`
+          } else topo = `<div class="rotulo">Bolão</div><div class="fechado">Palpites fechados nesta série</div>`
+          const alvo = aberta ?? s
+          const pp = alvo?.palpites ?? p
+          let meio = ""
+          if (alvo && pp.total) {
+            const pa = Math.round((pp.a / pp.total) * 100)
+            const cel = (t, n, pct) =>
+              `<div style="flex-grow:${Math.max(n, 0.0001)};background:${corDe(t)};color:${tintaSobre(corDe(t))}">${pct >= 18 ? `${esc(nomeTime(t))} ${pct}%` : ""}</div>`
+            meio = `<div class="barra">${cel(alvo.a, pp.a, pa)}${cel(alvo.b, pp.b, 100 - pa)}</div>
+              <div class="placares"><span>${pp.total} palpite${pp.total === 1 ? "" : "s"}</span>${pp.placares
+                .slice(0, 2)
+                .map((x) => `<span class="jogo-chip">${esc(placarTexto(alvo, x.placar))}<b>${x.n}</b></span>`)
+                .join("")}</div>`
+          } else if (aberta) meio = `<div class="vazio">Nenhum palpite ainda. O primeiro pode ser você.</div>`
+          // the lower panel: the latest palpites, or the weekend's ranking
+          const agora = Date.now()
+          for (let i = feed.length - 1; i >= 0; i--)
+            if (feed[i].ate < agora - (feed[i].ok ? 60e3 : 8e3)) feed.splice(i, 1)
+          const r = estado.bolao?.ranking ?? []
+          // two faces taking turns: the open series' palpites (split, scores, the latest) and the weekend's ranking
+          if (agora > painelAte) {
+            painel = painel === "feed" && r.length ? "rank" : meio ? "feed" : "rank"
+            painelAte = agora + (painel === "rank" ? 12e3 : 15e3)
+            painelDesde = agora
+          }
+          let baixo
+          if (painel === "rank" || !meio) {
+            meio = ""
+            baixo = `<div class="rotulo">Fim de semana · ${estado.bolao?.premio ?? 10} Σ pro líder</div>${
+              r.length
+                ? `<ul class="rank${agora - painelDesde < 700 ? " novo" : ""}">${r
+                    .slice(0, 5)
+                    .map(
+                      (x, i) =>
+                        `<li><span class="quem">${i + 1}. ${esc(x.nome)}</span><span class="pts">${x.pontos} pts${x.exatos ? `<small>${x.exatos} exato${x.exatos > 1 ? "s" : ""}</small>` : ""}</span></li>`,
+                    )
+                    .join("")}</ul>`
+                : `<div class="vazio">Ninguém pontuou ainda: os pontos saem no fim de cada série.</div>`
+            }`
+          } else if (!feed.length) baixo = `<div class="vazio">Os palpites aparecem aqui assim que chegam.</div>`
+          else {
+            baixo = `<div class="rotulo">Últimos palpites</div><ul class="feed">${feed
+              .slice(-2)
+              .reverse()
+              .map((x) => {
+                const novo = agora - x.ate < 700 ? " novo" : ""
+                return x.ok
+                  ? `<li class="${novo}"><span class="quem">${esc(x.nome)}</span><span class="oque">${esc(x.texto)}</span></li>`
+                  : `<li class="erro${novo}">@${esc(x.nome)}: ${esc(x.texto)}</li>`
+              })
+              .join("")}</ul>`
+          }
+          $("bolao").innerHTML = `${topo}${meio}<div class="painel-baixo">${baixo}</div>`
+          // ---- the stand's call ----
+          const c = estado.torcida?.contagem ?? {}
+          if (s?.a && s?.b) {
+            const na = c[s.a.id] ?? 0
+            const nb = c[s.b.id] ?? 0
+            const max = Math.max(1, na, nb)
+            const linhaT = (t, n) =>
+              `<div class="linha-torcida"><span>${esc(nomeTime(t))}</span><div class="trilho"><div style="width:${(n / max) * 100}%;background:${corDe(t)}"></div></div><span class="num">${n}</span></div>`
+            $("torcida").innerHTML =
+              `<div class="rotulo">Torcida · escolha seu lado</div><div class="chamada-cmd">!torco ${esc(nomeTime(s.a).toLowerCase())}</div>${linhaT(s.a, na)}${linhaT(s.b, nb)}`
+          } else
+            $("torcida").innerHTML =
+              `<div class="rotulo">Torcida</div><div class="chamada-cmd">!torco furia</div><div class="vazio">Seu torcedor veste as cores do time.</div>`
+        }
+        ouvir("estado", desenhar)
+        ouvir("palpite", (d) => {
+          feed.push({
+            ok: !!d.ok,
+            nome: d.nome,
+            texto: d.texto,
+            ate: Date.now(),
+          })
+          if (feed.length > 12) feed.shift()
+          // on the ranking for a while already: back to the palpites, to show it come in
+          if (painel === "rank" && Date.now() - painelDesde > 6e3) {
+            painel = "feed"
+            painelAte = Date.now() + 10e3
+            painelDesde = Date.now()
+          }
+          desenhar()
+        })
+        // a game that ended: the banner over the column, 7 s
+        let banner = 0
+        ouvir("jogo", (d) => {
+          const t = d.time
+          $("fim-jogo").style.setProperty("--cor", t?.cor ?? "#002fa7") // on paper: the colour itself, black reads
+          $("fim-olho").textContent = d.fimDaSerie ? "Fim da série" : d.jogo ? `Fim do jogo ${d.jogo}` : "Fim de jogo"
+          $("fim-grande").textContent = `${nomeTime(t)} vence${d.fimDaSerie ? "!" : ""}`
+          const [a, b] = d.placar ?? [0, 0]
+          const s = serieDe(d.serie)
+          $("fim-pequeno").textContent = s
+            ? `${nomeTime(s.a)} ${a}-${b} ${nomeTime(s.b)} na série`
+            : `${a}-${b} na série`
+          $("fim-jogo").classList.add("visivel")
+          clearTimeout(banner)
+          banner = setTimeout(() => $("fim-jogo").classList.remove("visivel"), 7000)
+        })
+        setInterval(desenhar, 3000)
+      }
+
+      // ================================================================================================================
+      // estudio: the 3D analysis studio
+      // ================================================================================================================
+      async function montarEstudio() {
+        $("estudio-camada").hidden = false
+        if (params.get("camera") !== "0") {
+          $("buraco").hidden = false
+          frame($("buraco"))
+        }
+        const THREE = await import("three")
+        const { RoundedBoxGeometry } = await import("three/addons/geometries/RoundedBoxGeometry.js")
+        const { CSS3DRenderer, CSS3DObject } = await import("three/addons/renderers/CSS3DRenderer.js")
+        let voz = null
+        try {
+          voz = await import("./voz.js")
+        } catch (e) {
+          console.error("personagem indisponível", e)
+        }
+        const W = 1920
+        const H = 1080
+        const NAVY = "#001447"
+        const PLANO_FIXO = params.get("plano")
+
+        const render = new THREE.WebGLRenderer({
+          canvas: $("estudio"),
+          antialias: true,
+          alpha: true,
+          premultipliedAlpha: true,
+        })
+        render.setPixelRatio(1)
+        render.setSize(W, H, false)
+        render.setClearColor(0x000000, 0)
+        render.shadowMap.enabled = true
+        render.shadowMap.type = THREE.PCFSoftShadowMap
+        const css = new CSS3DRenderer({ element: $("css3d") })
+        css.setSize(W, H)
+        const cena = new THREE.Scene()
+        const cssCena = new THREE.Scene()
+        cena.background = new THREE.Color("#06102e")
+        cena.fog = new THREE.Fog("#06102e", 60, 120)
+        const camera = new THREE.PerspectiveCamera(30, W / H, 0.5, 300)
+
+        cena.add(new THREE.HemisphereLight("#c9d6ff", "#20140c", 0.9))
+        const chave = new THREE.DirectionalLight("#fff0dc", 1.5)
+        chave.position.set(-4, 30, 24)
+        chave.castShadow = true
+        chave.shadow.mapSize.set(2048, 2048)
+        Object.assign(chave.shadow.camera, {
+          left: -34,
+          right: 34,
+          top: 26,
+          bottom: -20,
+          near: 1,
+          far: 90,
+        })
+        chave.shadow.bias = -0.0008
+        chave.shadow.radius = 5
+        cena.add(chave)
+        const contra = new THREE.DirectionalLight("#85a7ff", 1.1)
+        contra.position.set(-12, 18, -30)
+        cena.add(contra)
+        const mesaLuz = new THREE.PointLight("#ffd6a0", 55, 28, 1.6)
+        mesaLuz.position.set(-9, 13, 2)
+        cena.add(mesaLuz)
+
+        const DEGRAUS = new THREE.DataTexture(
+          new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 235, 235, 235, 255, 255, 255, 255, 255]),
+          4,
+          1,
+        )
+        DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
+        DEGRAUS.needsUpdate = true
+        const mats = new Map()
+        const toon = (c, extra) => {
+          if (extra)
+            return new THREE.MeshToonMaterial({
+              color: c,
+              gradientMap: DEGRAUS,
+              ...extra,
+            })
+          if (!mats.has(c)) mats.set(c, new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS }))
+          return mats.get(c)
+        }
+        const contorno = new THREE.MeshBasicMaterial({
+          color: NAVY,
+          side: THREE.BackSide,
+        })
+        function peca(pai, geo, cor, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.07, sombra = true, mat } = {}) {
+          const m = new THREE.Mesh(geo, mat ?? toon(cor))
+          m.position.set(...p)
+          m.rotation.set(...r)
+          m.castShadow = sombra
+          m.receiveShadow = true
+          if (linha) {
+            const casco = geo.clone()
+            const pos = casco.attributes.position
+            const nor = casco.attributes.normal
+            for (let i = 0; i < pos.count; i++)
+              pos.setXYZ(
+                i,
+                pos.getX(i) + nor.getX(i) * linha,
+                pos.getY(i) + nor.getY(i) * linha,
+                pos.getZ(i) + nor.getZ(i) * linha,
+              )
+            m.add(new THREE.Mesh(casco, contorno))
+          }
+          pai.add(m)
+          return m
+        }
+        const caixa = (w, h, d, r = 0.2) =>
+          new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+        function textura(w, h, desenhar) {
+          const c = document.createElement("canvas")
+          c.width = w
+          c.height = h
+          desenhar(c.getContext("2d"), w, h)
+          const t = new THREE.CanvasTexture(c)
+          t.colorSpace = THREE.SRGBColorSpace
+          t.anisotropy = 8
+          return t
+        }
+        const brilho = (cor, k = 1) =>
+          new THREE.MeshBasicMaterial({
+            color: new THREE.Color(cor).multiplyScalar(k),
+          })
+
+        // ---- the set: floor, back wall with hex panels, side walls ----
+        const tabuas = textura(1024, 1024, (g) => {
+          for (let i = 0; i < 16; i++)
+            for (let j = -1; j < 4; j++) {
+              g.fillStyle = ["#121a3a", "#0f1633", "#141d40", "#111836"][(i * 3 + j + 4) % 4]
+              g.fillRect(j * 256 + (i % 2) * 128, i * 64, 256, 64)
+              g.fillStyle = "rgba(0,0,0,0.45)"
+              g.fillRect(j * 256 + (i % 2) * 128, i * 64, 3, 64)
+            }
+        })
+        tabuas.wrapS = tabuas.wrapT = THREE.RepeatWrapping
+        tabuas.repeat.set(6, 6)
+        peca(cena, new THREE.PlaneGeometry(160, 160), null, {
+          r: [-Math.PI / 2, 0, 0],
+          linha: 0,
+          sombra: false,
+          mat: toon("#ffffff", { map: tabuas }),
+        })
+        // an RL pitch's lines on the floor, in Klein claro: centre circle and halfway line, the analysts' stage
+        const campo = textura(1024, 1024, (g, w) => {
+          g.strokeStyle = "rgba(133,167,255,0.55)"
+          g.lineWidth = 10
+          g.beginPath()
+          g.arc(w / 2, w / 2, w * 0.18, 0, Math.PI * 2)
+          g.stroke()
+          g.beginPath()
+          g.moveTo(0, w / 2)
+          g.lineTo(w, w / 2)
+          g.stroke()
+          g.strokeStyle = "rgba(133,167,255,0.25)"
+          g.lineWidth = 6
+          g.strokeRect(20, 20, w - 40, w - 40)
+        })
+        const campoM = new THREE.Mesh(
+          new THREE.PlaneGeometry(44, 44),
+          new THREE.MeshBasicMaterial({
+            map: campo,
+            transparent: true,
+            depthWrite: false,
+          }),
+        )
+        campoM.rotation.x = -Math.PI / 2
+        campoM.position.set(0, 0.04, -2)
+        cena.add(campoM)
+
+        const PAREDE_Z = -22
+        const hexLed = []
+        peca(cena, new THREE.PlaneGeometry(130, 44), "#0b1640", {
+          p: [0, 22, PAREDE_Z],
+          linha: 0,
+          sombra: false,
+        })
+        for (const lado of [-1, 1])
+          peca(cena, new THREE.PlaneGeometry(60, 44), "#0e1c4c", {
+            p: [lado * 38, 22, -2],
+            r: [0, (-lado * Math.PI) / 2, 0],
+            linha: 0,
+            sombra: false,
+          })
+        // the telão: centre and size (world units), on the back wall, right of the desk
+        const TEL = {
+          x: 7.5,
+          y: 13.2,
+          z: PAREDE_Z + 1.1,
+          w: 30,
+          h: 30 * (9 / 16),
+        }
+        const HEX = 2.1
+        for (let fila = 0; fila < 8; fila++)
+          for (let col = -14; col <= 14; col++) {
+            const x = col * HEX * 1.75 + (fila % 2) * HEX * 0.875
+            const y = 2.5 + fila * HEX * 1.52
+            if (
+              x > TEL.x - TEL.w / 2 - 2.5 &&
+              x < TEL.x + TEL.w / 2 + 2.5 &&
+              y > TEL.y - TEL.h / 2 - 2.5 &&
+              y < TEL.y + TEL.h / 2 + 2.5
+            )
+              continue
+            if (x < -16 && x > -26 && y > 9 && y < 21) continue // the sign's place
+            const r = (col * 7 + fila * 13 + 100) % 11
+            if (r > 8) continue
+            const led = r === 0 || r === 5
+            const m = new THREE.Mesh(
+              new THREE.CylinderGeometry(HEX * 0.92, HEX * 0.92, 0.5, 6),
+              led ? brilho("#4f7dff") : toon(r % 2 ? "#13235e" : "#0f1c4d"),
+            )
+            m.rotation.x = Math.PI / 2
+            m.rotation.y = Math.PI / 6
+            m.position.set(x, y, PAREDE_Z + 0.3)
+            cena.add(m)
+            if (led) hexLed.push({ m, fase: (col + fila) * 0.7 })
+          }
+        // the mark in light, left of the telão, over the desk
+        const marcaTex = new THREE.TextureLoader().load("/brand/mark-small-clear.svg")
+        marcaTex.colorSpace = THREE.SRGBColorSpace
+        peca(cena, caixa(9, 9, 0.6, 0.4), "#0a1236", {
+          p: [-21, 15, PAREDE_Z + 0.5],
+          linha: 0.1,
+        })
+        const marcaM = new THREE.Mesh(
+          new THREE.PlaneGeometry(6.2, 6.2),
+          new THREE.MeshBasicMaterial({
+            map: marcaTex,
+            transparent: true,
+            color: new THREE.Color("#ffffff").multiplyScalar(1.15),
+          }),
+        )
+        marcaM.position.set(-21, 15, PAREDE_Z + 0.85)
+        cena.add(marcaM)
+        // "AO VIVO" in red light under the mark
+        const vivoTex = textura(512, 160, (g, w, h) => {
+          g.fillStyle = "#e5484d"
+          g.fillRect(0, 0, w, h)
+          g.fillStyle = "#fff4f4"
+          g.font = "700 96px 'Space Grotesk', sans-serif"
+          g.textAlign = "center"
+          g.textBaseline = "middle"
+          g.fillText("AO VIVO", w / 2, h / 2 + 6)
+        })
+        peca(cena, caixa(7, 2.3, 0.7, 0.2), "#220a0c", {
+          p: [-21, 8.6, PAREDE_Z + 0.5],
+          linha: 0.08,
+        })
+        const vivoM = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.0), new THREE.MeshBasicMaterial({ map: vivoTex }))
+        vivoM.position.set(-21, 8.6, PAREDE_Z + 0.9)
+        cena.add(vivoM)
+
+        // the telão: a frame, LED columns at its sides, its picture (a canvas) and the hole for RLR
+        peca(cena, caixa(TEL.w + 1.4, TEL.h + 1.4, 0.8, 0.35), "#05070f", {
+          p: [TEL.x, TEL.y, TEL.z - 0.5],
+          linha: 0.12,
+        })
+        for (const lado of [-1, 1]) {
+          const col = new THREE.Mesh(new THREE.BoxGeometry(0.35, TEL.h + 1.4, 0.35), brilho("#85a7ff", 1.2))
+          col.position.set(TEL.x + lado * (TEL.w / 2 + 1.0), TEL.y, TEL.z)
+          cena.add(col)
+        }
+        const telaCanvas = document.createElement("canvas")
+        telaCanvas.width = 1920
+        telaCanvas.height = 1080
+        const telaTex = new THREE.CanvasTexture(telaCanvas)
+        telaTex.colorSpace = THREE.SRGBColorSpace
+        telaTex.anisotropy = 8
+        const telaMat = new THREE.MeshBasicMaterial({
+          map: telaTex,
+          fog: false,
+        })
+        const furoMat = new THREE.MeshBasicMaterial({
+          color: 0x000000,
+          opacity: 0,
+          transparent: false,
+          blending: THREE.NoBlending,
+          fog: false,
+        })
+        const telaM = new THREE.Mesh(new THREE.PlaneGeometry(TEL.w, TEL.h), telaMat)
+        telaM.position.set(TEL.x, TEL.y, TEL.z)
+        cena.add(telaM)
+        // its glow on the floor
+        const haloTex = textura(256, 256, (g, w) => {
+          const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
+          r.addColorStop(0, "rgba(133,167,255,0.35)")
+          r.addColorStop(1, "rgba(133,167,255,0)")
+          g.fillStyle = r
+          g.fillRect(0, 0, w, w)
+        })
+        const halo = new THREE.Mesh(
+          new THREE.PlaneGeometry(40, 14),
+          new THREE.MeshBasicMaterial({
+            map: haloTex,
+            transparent: true,
+            depthWrite: false,
+            blending: THREE.AdditiveBlending,
+          }),
+        )
+        halo.rotation.x = -Math.PI / 2
+        halo.position.set(TEL.x, 0.06, TEL.z + 7)
+        cena.add(halo)
+
+        // RLR in the telão: an iframe the size it's shown at in the frontal shot
+        const IFR_W = 1240
+        const IFR_H = 698
+        const iframe = document.createElement("iframe")
+        iframe.style.cssText = `width:${IFR_W}px;height:${IFR_H}px;border:0;background:#001447`
+        iframe.setAttribute("allow", "autoplay; fullscreen")
+        const objIfr = new CSS3DObject(iframe)
+        objIfr.position.set(TEL.x, TEL.y, TEL.z + 0.01)
+        objIfr.scale.setScalar(TEL.w / IFR_W)
+        objIfr.visible = false
+        cssCena.add(objIfr)
+
+        // ---- the desk: Luan's chair behind it, a mic, a mug, a ball; facing the cameras (+z) ----
+        const MESA = { x: -9, z: 0.6, y: 4.3, w: 13, d: 4.4 }
+        peca(cena, caixa(MESA.w, 0.6, MESA.d, 0.2), "#5a3a26", {
+          p: [MESA.x, MESA.y, MESA.z],
+          linha: 0.07,
+        })
+        const frenteM = peca(cena, caixa(MESA.w - 0.6, MESA.y - 0.4, 0.5, 0.12), "#0d1a4a", {
+          p: [MESA.x, (MESA.y - 0.4) / 2, MESA.z + MESA.d / 2 - 0.4],
+          linha: 0.06,
+        })
+        const faixa = new THREE.Mesh(new THREE.BoxGeometry(MESA.w - 0.8, 0.22, 0.1), brilho("#85a7ff", 1.3))
+        faixa.position.set(MESA.x, 0.5, MESA.z + MESA.d / 2 - 0.1)
+        cena.add(faixa)
+        const faixa2 = faixa.clone()
+        faixa2.position.y = MESA.y - 0.55
+        faixa2.material = brilho("#85a7ff", 0.8)
+        cena.add(faixa2)
+        const rotuloTex = textura(1024, 256, (g, w, h) => {
+          g.fillStyle = "#f4f5f7"
+          g.font = "700 120px 'Space Grotesk', sans-serif"
+          g.textAlign = "center"
+          g.textBaseline = "middle"
+          g.fillText("ANÁLISE", w / 2 + 70, h / 2 + 8)
+        })
+        const marcaMesa = new THREE.Mesh(
+          new THREE.PlaneGeometry(2.2, 2.2),
+          new THREE.MeshBasicMaterial({ map: marcaTex, transparent: true }),
+        )
+        marcaMesa.position.set(MESA.x - 3.2, 2.0, MESA.z + MESA.d / 2 - 0.08)
+        cena.add(marcaMesa)
+        const rotuloM = new THREE.Mesh(
+          new THREE.PlaneGeometry(7, 1.75),
+          new THREE.MeshBasicMaterial({ map: rotuloTex, transparent: true }),
+        )
+        rotuloM.position.set(MESA.x + 1.0, 2.0, MESA.z + MESA.d / 2 - 0.08)
+        cena.add(rotuloM)
+        const CADEIRA = new THREE.Vector3(MESA.x, 0, MESA.z - MESA.d / 2 - 1.6)
+        const cadeira = new THREE.Group()
+        cadeira.position.copy(CADEIRA)
+        cena.add(cadeira)
+        peca(cadeira, caixa(3.6, 0.8, 3.4, 0.3), "#1c2a5e", {
+          p: [0, 2.6, -0.5],
+          linha: 0.07,
+        })
+        peca(cadeira, caixa(3.6, 3.6, 0.8, 0.3), "#1c2a5e", {
+          p: [0, 4.5, -2.2],
+          r: [-0.12, 0, 0],
+          linha: 0.07,
+        })
+        peca(cadeira, new THREE.CylinderGeometry(0.22, 0.22, 2.2, 10), "#2b2f3a", { p: [0, 1.2, -0.5], linha: 0.04 })
+        peca(cadeira, new THREE.CylinderGeometry(1.5, 1.5, 0.22, 20), "#2b2f3a", { p: [0, 0.12, -0.5], linha: 0.04 })
+        // the mug and a ball on the desk; a small screen (the laptop) at his left, facing him
+        peca(cena, new THREE.CylinderGeometry(0.34, 0.31, 0.95, 16), "#f4f5f7", {
+          p: [MESA.x + 3.6, MESA.y + 0.78, MESA.z - 0.4],
+          linha: 0.03,
+        })
+        const bolaTex = textura(512, 256, (g, w, h) => {
+          g.fillStyle = "#e8e6df"
+          g.fillRect(0, 0, w, h)
+          g.strokeStyle = "#9aa3b5"
+          g.lineWidth = 6
+          for (let i = 0; i < 9; i++)
+            for (let j = 0; j < 5; j++) {
+              const cx = i * 64 + (j % 2) * 32
+              const cy = j * 56
+              g.beginPath()
+              for (let k = 0; k < 6; k++)
+                g.lineTo(cx + Math.cos((k * Math.PI) / 3) * 28, cy + Math.sin((k * Math.PI) / 3) * 28)
+              g.closePath()
+              g.stroke()
+            }
+        })
+        peca(cena, new THREE.SphereGeometry(0.75, 24, 16), null, {
+          p: [MESA.x - 4.6, MESA.y + 1.05, MESA.z + 0.6],
+          linha: 0.04,
+          mat: toon("#ffffff", { map: bolaTex }),
+        })
+        const lap = new THREE.Group()
+        lap.position.set(MESA.x + 4.2, MESA.y + 0.35, MESA.z + 0.6)
+        lap.rotation.y = 0.5 // its screen towards him
+        cena.add(lap)
+        peca(lap, caixa(2.6, 0.12, 1.8, 0.05), "#23262f", { linha: 0.03 })
+        peca(lap, caixa(2.6, 1.7, 0.1, 0.05), "#23262f", {
+          p: [0, 0.85, 0.9],
+          r: [-0.25, 0, 0],
+          linha: 0.03,
+        })
+        const lapTela = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 1.4), brilho("#2f5bd8", 0.9))
+        lapTela.position.set(0, 0.86, 0.84)
+        lapTela.rotation.set(-0.25, Math.PI, 0)
+        lap.add(lapTela)
+        // a trophy on a plinth at the far right, the event's prize
+        peca(cena, caixa(4, 5, 4, 0.2), "#0a1236", {
+          p: [29, 2.5, -10],
+          linha: 0.08,
+        })
+        peca(cena, new THREE.CylinderGeometry(1.5, 0.7, 2.6, 20), "#ffd166", {
+          p: [29, 6.6, -10],
+          linha: 0.05,
+        })
+        peca(cena, new THREE.CylinderGeometry(0.5, 0.9, 1.0, 16), "#c99a3c", {
+          p: [29, 5.2, -10],
+          linha: 0.05,
+        })
+
+        // ---- Luan, at the desk ----
+        const MODELO = 11.5
+        let luan = null
+        if (voz) {
+          try {
+            await voz.lerAparencias(["muanlartins"])
+            const v = voz.personagem(
+              {
+                id: "anfitriao",
+                nome: "muanlartins",
+                login: "muanlartins",
+                anfitriao: true,
+              },
+              { escala: MODELO, contorno: 0.05 },
+            )
+            v.acao("sentado")
+            cadeira.add(v.raiz)
+            luan = {
+              v,
+              carregado: false,
+              quadril: 3.4,
+              giro: 0,
+              gesto: 0,
+              piscaEm: performance.now() + 2000,
+              olhaTelaoAte: 0,
+              proximaOlhada: performance.now() + 4000,
+            }
+            v.pronto.then((ok) => {
+              if (!ok) return
+              v.raiz.position.set(0, 0, 0)
+              v.atualizar(0)
+              v.raiz.updateMatrixWorld(true)
+              const ossos = []
+              v.raiz.traverse((n) => {
+                if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos.push(n)
+              })
+              const ys = ossos.map((o) => cadeira.worldToLocal(o.getWorldPosition(new THREE.Vector3())).y)
+              const baixo = ys.length ? Math.min(...ys) : -0.9
+              luan.quadril = 3.0 + 0.05 * MODELO - baixo
+              luan.carregado = true
+            })
+          } catch (e) {
+            console.error("personagem", e)
+          }
+        }
+        const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
+        const telaoLocal = cadeira.worldToLocal(new THREE.Vector3(TEL.x, TEL.y, TEL.z))
+        function atualizarLuan(t, dt, agora, focoTelao) {
+          if (!luan?.carregado) return
+          const v = luan.v
+          v.raiz.position.set(0, luan.quadril + Math.sin(t * 1.3) * 0.05, 0)
+          if (agora > luan.piscaEm + 130) luan.piscaEm = agora + 2200 + Math.random() * 3300
+          const pisca = agora > luan.piscaEm && agora < luan.piscaEm + 130
+          v.emocao(pisca ? "pisca" : "normal")
+          v.boca(0, "A")
+          // now and then he turns to the telão (more while the telão has the content)
+          if (agora > luan.proximaOlhada) {
+            luan.olhaTelaoAte = agora + 2500 + Math.random() * 2500
+            luan.proximaOlhada = agora + (focoTelao ? 6000 : 11000) + Math.random() * 6000
+          }
+          const alvo =
+            agora < luan.olhaTelaoAte ? Math.atan2(telaoLocal.x, telaoLocal.z + 30) : Math.sin(t * 0.21) * 0.18
+          luan.giro = aprox(luan.giro, Math.max(-1.1, Math.min(1.1, alvo)), dt, 0.45)
+          v.olhar(luan.giro * 0.8, agora < luan.olhaTelaoAte ? -0.06 : 0.03)
+          v.raiz.rotation.y = luan.giro * 0.25
+          // hands on the desk, a small gesture now and then
+          const frente = MESA.z - MESA.d / 2 - CADEIRA.z + 0.6
+          const g = Math.max(0, Math.sin(t * 0.5)) ** 6
+          const L = new THREE.Vector3(1.2 + Math.sin(t * 2.1) * 0.3 * g, MESA.y + 0.35 + g * 1.0, frente)
+          const R = new THREE.Vector3(-1.2, MESA.y + 0.35, frente + 0.2)
+          v.alcancar({
+            L: cadeira.localToWorld(L),
+            R: cadeira.localToWorld(R),
+          })
+          v.atualizar(t)
+        }
+        function cabeca(out = new THREE.Vector3()) {
+          if (luan?.carregado && luan.v.osso("cabeca", out)) return out
+          return out.set(MESA.x, 9.2, CADEIRA.z)
+        }
+
+        // ---- the telão's pictures ----
+        const g2 = telaCanvas.getContext("2d")
+        const F = (peso, px) => `${peso} ${px}px 'Space Grotesk', sans-serif`
+        function fundoTela(titulo, sub) {
+          const g = g2
+          g.fillStyle = "#001447"
+          g.fillRect(0, 0, 1920, 1080)
+          // the lattice, faint
+          g.strokeStyle = "rgba(133,167,255,0.07)"
+          g.lineWidth = 2
+          for (let k = -1080; k < 1920 + 1080; k += 72) {
+            g.beginPath()
+            g.moveTo(k, 0)
+            g.lineTo(k + 1080, 1080)
+            g.stroke()
+            g.beginPath()
+            g.moveTo(k, 1080)
+            g.lineTo(k + 1080, 0)
+            g.stroke()
+          }
+          g.fillStyle = "#002fa7"
+          g.fillRect(0, 0, 1920, 120)
+          g.fillStyle = "#f4f5f7"
+          g.font = F(700, 60)
+          g.textBaseline = "middle"
+          g.textAlign = "left"
+          g.fillText(titulo, 64, 62)
+          if (sub) {
+            g.textAlign = "right"
+            g.fillStyle = "#85a7ff"
+            g.font = F(600, 40)
+            g.fillText(sub, 1856, 64)
+          }
+          g.textAlign = "left"
+        }
+        function corte(g, x, y, w, h, c = 24) {
+          g.beginPath()
+          g.moveTo(x + c, y)
+          g.lineTo(x + w, y)
+          g.lineTo(x + w, y + h - c)
+          g.lineTo(x + w - c, y + h)
+          g.lineTo(x, y + h)
+          g.lineTo(x, y + c)
+          g.closePath()
+        }
+        function blocoTime(g, t, x, y, w, h, alinhar = "left") {
+          g.fillStyle = corDe(t)
+          g.fillRect(x, y, w, h)
+        }
+        const cortaTexto = (g, s, max) => {
+          let t = String(s)
+          while (g.measureText(t).width > max && t.length > 3) t = t.slice(0, -2)
+          return t === String(s) ? t : t + "…"
+        }
+        const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`
+
+        function telaSerie() {
+          const s = atual()
+          const g = g2
+          fundoTela(s ? s.fase.toUpperCase() : "RLCS", s ? MD(s.tipo) : "")
+          if (!s) return
+          const lado = (t, placar, x, alinhar) => {
+            blocoTime(g, t, alinhar === "left" ? x : x - 40, 250, 40, 300)
+            g.textAlign = alinhar
+            g.fillStyle = "#f4f5f7"
+            g.font = F(700, 96)
+            const nx = alinhar === "left" ? x + 70 : x - 70
+            g.fillText(cortaTexto(g, nomeTime(t), 560), nx, 330)
+            g.font = F(500, 40)
+            g.fillStyle = "#85a7ff"
+            g.fillText(cortaTexto(g, t?.nome ?? "A definir", 600), nx, 410)
+            // pips
+            for (let i = 0; i < s.precisa; i++) {
+              const px = alinhar === "left" ? nx + i * 52 + 16 : nx - i * 52 - 16
+              g.save()
+              g.translate(px, 500)
+              g.rotate(Math.PI / 4)
+              g.fillStyle = i < placar ? "#f4f5f7" : "rgba(133,167,255,0.2)"
+              g.fillRect(-14, -14, 28, 28)
+              g.restore()
+            }
+          }
+          lado(s.a, s.placarA, 120, "left")
+          lado(s.b, s.placarB, 1800, "right")
+          g.textAlign = "center"
+          g.fillStyle = "#f4f5f7"
+          g.font = F(700, 220)
+          g.fillText(s.status === "futura" ? "VS" : `${s.placarA}-${s.placarB}`, 960, 400)
+          g.font = F(600, 44)
+          g.fillStyle = s.status === "aovivo" ? "#ff6b6f" : "#85a7ff"
+          g.fillText(
+            s.status === "aovivo"
+              ? `● AO VIVO · JOGO ${s.placarA + s.placarB + 1}`
+              : s.status === "futura"
+                ? quandoTexto(s.quando)
+                : `${nomeTime(s[s.vencedor])} venceu`,
+            960,
+            560,
+          )
+          // games
+          const n = s.jogos.length
+          const cw = 190
+          const x0 = 960 - (n * (cw + 20) - 20) / 2
+          s.jogos.forEach((j, i) => {
+            const x = x0 + i * (cw + 20)
+            corte(g, x, 660, cw, 130, 16)
+            g.fillStyle = "rgba(133,167,255,0.12)"
+            g.fill()
+            g.fillStyle = "#85a7ff"
+            g.font = F(600, 30)
+            g.fillText(`JOGO ${j.n}`, x + cw / 2, 700)
+            g.fillStyle = "#f4f5f7"
+            g.font = F(700, 52)
+            g.fillText(`${j.a}-${j.b}`, x + cw / 2, 756)
+          })
+          // the palpites' split under it
+          const p = s.palpites
+          if (p?.total) {
+            const pa = p.a / p.total
+            g.fillStyle = corDe(s.a)
+            g.fillRect(260, 880, 1400 * pa, 56)
+            g.fillStyle = corDe(s.b)
+            g.fillRect(260 + 1400 * pa, 880, 1400 * (1 - pa), 56)
+            g.font = F(600, 36)
+            g.fillStyle = "#f4f5f7"
+            g.textAlign = "center"
+            g.fillText(
+              `Bolão: ${p.total} palpites · ${Math.round(pa * 100)}% ${nomeTime(s.a)} · ${Math.round((1 - pa) * 100)}% ${nomeTime(s.b)}`,
+              960,
+              990,
+            )
+          } else if (s.aberta) {
+            g.font = F(700, 48)
+            g.fillStyle = "#f4f5f7"
+            g.fillText(`Palpite no chat: !palpite ${nomeTime(s.a).toLowerCase()} ${s.precisa}-2`, 960, 930)
+          }
+        }
+        function telaBolao() {
+          const g = g2
+          const r = estado?.bolao?.ranking ?? []
+          fundoTela("BOLÃO DO FIM DE SEMANA", `${estado?.bolao?.premio ?? 10} Σ pro líder`)
+          g.textAlign = "left"
+          if (!r.length) {
+            g.font = F(600, 52)
+            g.fillStyle = "#f4f5f7"
+            g.fillText("Ninguém pontuou ainda.", 120, 320)
+            g.font = F(500, 40)
+            g.fillStyle = "#85a7ff"
+            g.fillText("Placar exato vale 3 pontos, só o vencedor vale 1.", 120, 400)
+          }
+          r.slice(0, 10).forEach((x, i) => {
+            const y = 180 + i * 84
+            corte(g, 80, y, 1000, 72, 14)
+            g.fillStyle = i === 0 ? "rgba(255,209,102,0.18)" : "rgba(133,167,255,0.1)"
+            g.fill()
+            g.fillStyle = i === 0 ? "#ffd166" : "#85a7ff"
+            g.font = F(700, 44)
+            g.fillText(`${i + 1}`, 110, y + 38)
+            g.fillStyle = i === 0 ? "#ffd166" : "#f4f5f7"
+            g.fillText(cortaTexto(g, x.nome, 560), 190, y + 38)
+            g.textAlign = "right"
+            g.fillText(`${x.pontos}`, 1050, y + 38)
+            g.font = F(500, 30)
+            g.fillStyle = "#85a7ff"
+            g.fillText(
+              `${x.exatos} exato${x.exatos === 1 ? "" : "s"} · ${x.acertos} acerto${x.acertos === 1 ? "" : "s"}`,
+              940,
+              y + 40,
+            )
+            g.textAlign = "left"
+          })
+          // the open series' palpites at the right
+          const abertas = (estado?.series ?? [])
+            .filter((s) => s.noBolao && (s.aberta || s.status === "aovivo") && s.a && s.b)
+            .slice(0, 3)
+          g.font = F(600, 36)
+          g.fillStyle = "#85a7ff"
+          g.fillText("PALPITES", 1160, 200)
+          abertas.forEach((s, i) => {
+            const y = 240 + i * 270
+            const p = s.palpites ?? { total: 0, a: 0, b: 0, placares: [] }
+            g.fillStyle = "#f4f5f7"
+            g.font = F(700, 44)
+            g.fillText(`${nomeTime(s.a)} x ${nomeTime(s.b)}`, 1160, y + 30)
+            g.font = F(500, 30)
+            g.fillStyle = "#85a7ff"
+            g.fillText(
+              `${s.aberta ? "aberto · " + quandoTexto(s.quando) : "fechado · ao vivo"} · ${p.total} palpites`,
+              1160,
+              y + 78,
+            )
+            const pa = p.total ? p.a / p.total : 0.5
+            g.fillStyle = corDe(s.a)
+            g.fillRect(1160, y + 104, 680 * pa, 36)
+            g.fillStyle = corDe(s.b)
+            g.fillRect(1160 + 680 * pa, y + 104, 680 * (1 - pa), 36)
+            g.font = F(600, 30)
+            g.fillStyle = "#f4f5f7"
+            g.fillText(
+              p.placares
+                .slice(0, 3)
+                .map((x) => `${placarTexto(s, x.placar)} (${x.n})`)
+                .join("   "),
+              1160,
+              y + 190,
+            )
+          })
+        }
+        function telaChave() {
+          const g = g2
+          fundoTela("A CHAVE", "RLCS Club Kick-Off")
+          const series = estado?.series ?? []
+          const de = (re) => series.filter((s) => re.test(s.nome)).sort((a, b) => a.nome.localeCompare(b.nome))
+          const colunas = [
+            {
+              titulo: "Quartas superior",
+              re: /^UB Quarter/i,
+              x: 60,
+              y: 170,
+              n: 4,
+            },
+            { titulo: "Semi superior", re: /^UB Semi/i, x: 380, y: 170, n: 2 },
+            {
+              titulo: "Final superior",
+              re: /^UB Final/i,
+              x: 700,
+              y: 170,
+              n: 1,
+            },
+            {
+              titulo: "Rodada 3 inferior",
+              re: /^LB Round 3/i,
+              x: 60,
+              y: 600,
+              n: 4,
+            },
+            {
+              titulo: "Rodada 4 inferior",
+              re: /^LB Round 4/i,
+              x: 380,
+              y: 600,
+              n: 2,
+            },
+            {
+              titulo: "Quartas inferior",
+              re: /^LB Quarter/i,
+              x: 700,
+              y: 600,
+              n: 2,
+            },
+            { titulo: "Semi inferior", re: /^LB Semi/i, x: 1020, y: 600, n: 1 },
+            {
+              titulo: "Final inferior",
+              re: /^LB Final/i,
+              x: 1340,
+              y: 600,
+              n: 1,
+            },
+            {
+              titulo: "Grande Final",
+              re: /^Grand/i,
+              x: 1340,
+              y: 170,
+              n: 1,
+              grande: true,
+            },
+          ]
+          for (const c of colunas) {
+            const lista = de(c.re)
+            g.font = F(600, 28)
+            g.fillStyle = "#85a7ff"
+            g.textAlign = "left"
+            g.fillText(c.titulo.toUpperCase(), c.x, c.y)
+            const w = c.grande ? 520 : 290
+            const h = 84
+            for (let i = 0; i < c.n; i++) {
+              const s = lista[i]
+              const y = c.y + 26 + i * (h + 14)
+              corte(g, c.x, y, w, h, 12)
+              g.fillStyle = s?.status === "aovivo" ? "rgba(229,72,77,0.25)" : "rgba(133,167,255,0.1)"
+              g.fill()
+              if (s?.status === "aovivo") {
+                g.strokeStyle = "#e5484d"
+                g.lineWidth = 3
+                g.stroke()
+              }
+              for (const [k, lado] of [
+                [0, "a"],
+                [1, "b"],
+              ]) {
+                const t = s?.[lado]
+                const ty = y + 24 + k * 38
+                g.fillStyle = corDe(t)
+                g.fillRect(c.x + 12, ty - 14, 8, 28)
+                const perdeu = s?.vencedor && s.vencedor !== lado
+                g.fillStyle = perdeu ? "rgba(244,245,247,0.45)" : "#f4f5f7"
+                g.font = F(700, 30)
+                g.textAlign = "left"
+                g.fillText(cortaTexto(g, t ? (c.grande ? t.nome : t.curto) : "A definir", w - 100), c.x + 32, ty + 2)
+                g.textAlign = "right"
+                if (s && s.status !== "futura")
+                  g.fillText(String(lado === "a" ? s.placarA : s.placarB), c.x + w - 16, ty + 2)
+              }
+            }
+          }
+        }
+        function numeros(raio) {
+          return [
+            ["Gols", "gols"],
+            ["Chutes", "chutes"],
+            ["Defesas", "defesas"],
+            ["Boost por minuto", "boostPorMinuto", (v, n) => Math.round(v / n)],
+            ["Supersônico", "supersonico", (v) => mmss(v)],
+            ["Terço de defesa", "defesaTerco", (v) => mmss(v)],
+            ["Terço de ataque", "ataqueTerco", (v) => mmss(v)],
+            ["Demolições", "demos"],
+            ["Posse de bola", "posse", (v) => mmss(v)],
+          ]
+        }
+        let raioX = null
+        let raioXDe = null
+        let raioXEm = 0
+        async function pedirRaioX(forcar = false) {
+          const id = estado?.modo?.serie ?? estado?.atual
+          if (!forcar && raioXDe === id && Date.now() - raioXEm < 30e3) return
+          raioXDe = id
+          raioXEm = Date.now()
+          raioX = await lerRaioX(id)
+          if (conteudo === "raiox") desenharTela("raiox")
+        }
+        function telaRaioX() {
+          const g = g2
+          const s = serieDe(raioX?.serie) ?? atual()
+          fundoTela("RAIO-X DA SÉRIE", s ? `${s.fase} · ${MD(s.tipo)}` : "")
+          if (!s) return
+          // the teams on top
+          blocoTime(g, s.a, 64, 150, 24, 96)
+          blocoTime(g, s.b, 1832, 150, 24, 96)
+          g.font = F(700, 72)
+          g.fillStyle = "#f4f5f7"
+          g.textAlign = "left"
+          g.fillText(nomeTime(s.a), 110, 200)
+          g.textAlign = "right"
+          g.fillText(nomeTime(s.b), 1810, 200)
+          g.textAlign = "center"
+          g.font = F(700, 84)
+          g.fillText(`${s.placarA}-${s.placarB}`, 960, 202)
+          const jogos = raioX?.jogos ?? []
+          if (!jogos.length) {
+            g.font = F(600, 56)
+            g.fillStyle = "#f4f5f7"
+            g.fillText("Replays ainda não chegaram", 960, 420)
+            g.font = F(500, 36)
+            g.fillStyle = "#85a7ff"
+            g.fillText("Os números saem dos replays oficiais assim que sobem no ballchasing.", 960, 490)
+            const n = s.jogos.length
+            const cw = 190
+            const x0 = 960 - (n * (cw + 20) - 20) / 2
+            s.jogos.forEach((j, i) => {
+              const x = x0 + i * (cw + 20)
+              corte(g, x, 600, cw, 130, 16)
+              g.fillStyle = "rgba(133,167,255,0.12)"
+              g.fill()
+              g.fillStyle = "#85a7ff"
+              g.font = F(600, 30)
+              g.fillText(`JOGO ${j.n}`, x + cw / 2, 640)
+              g.fillStyle = "#f4f5f7"
+              g.font = F(700, 52)
+              g.fillText(`${j.a}-${j.b}`, x + cw / 2, 696)
+            })
+            return
+          }
+          g.font = F(500, 30)
+          g.fillStyle = "#85a7ff"
+          g.fillText(`${jogos.length} jogo${jogos.length === 1 ? "" : "s"} com replay · somados`, 960, 262)
+          // opposed bars: each stat's share between the teams, the bigger side lit
+          const A = raioX.totalA
+          const B = raioX.totalB
+          const n = jogos.length
+          const linhas = numeros()
+          const y0 = 320
+          const passo = 62
+          linhas.forEach(([rot, k, fmt], i) => {
+            const y = y0 + i * passo
+            const va = A[k] ?? 0
+            const vb = B[k] ?? 0
+            const tot = va + vb || 1
+            const meio = 960
+            const larg = 560
+            g.fillStyle = "rgba(133,167,255,0.08)"
+            g.fillRect(meio - 170 - larg, y - 20, larg, 40)
+            g.fillRect(meio + 170, y - 20, larg, 40)
+            g.globalAlpha = va >= vb ? 1 : 0.55
+            g.fillStyle = corDe(s.a)
+            g.fillRect(meio - 170 - larg * (va / tot), y - 20, larg * (va / tot), 40)
+            g.globalAlpha = vb >= va ? 1 : 0.55
+            g.fillStyle = corDe(s.b)
+            g.fillRect(meio + 170, y - 20, larg * (vb / tot), 40)
+            g.globalAlpha = 1
+            g.font = F(600, 30)
+            g.fillStyle = "#f4f5f7"
+            g.textAlign = "center"
+            g.fillText(rot, meio, y + 2)
+            g.font = F(700, 36)
+            g.textAlign = "right"
+            g.fillText(fmt ? fmt(va, n) : String(va), meio - 180 - larg - 16, y + 2)
+            g.textAlign = "left"
+            g.fillText(fmt ? fmt(vb, n) : String(vb), meio + 180 + larg + 6, y + 2)
+          })
+          // each game, and each team's best player of the series
+          const yj = y0 + linhas.length * passo + 24
+          g.textAlign = "left"
+          g.font = F(600, 28)
+          g.fillStyle = "#85a7ff"
+          g.fillText("JOGOS", 120, yj + 10)
+          jogos.forEach((j, i) => {
+            const x = 240 + i * 150
+            corte(g, x, yj - 22, 136, 60, 10)
+            const ga = j.a.gols
+            const gb = j.b.gols
+            g.fillStyle = ga > gb ? corDe(s.a) : corDe(s.b)
+            g.globalAlpha = 0.85
+            g.fill()
+            g.globalAlpha = 1
+            g.fillStyle = tintaSobre(ga > gb ? corDe(s.a) : corDe(s.b))
+            g.font = F(700, 32)
+            g.textAlign = "center"
+            g.fillText(`${ga}-${gb}${j.prorrogacao ? "+" : ""}`, x + 68, yj + 10)
+            g.textAlign = "left"
+          })
+          const melhor = (lado) => {
+            const pts = new Map()
+            for (const j of jogos)
+              for (const p of j[lado === "a" ? "jogadoresA" : "jogadoresB"] ?? [])
+                pts.set(p.nome, (pts.get(p.nome) ?? 0) + (p.pontuacao ?? 0))
+            return [...pts.entries()].sort((x, y) => y[1] - x[1])[0]
+          }
+          const ma = melhor("a")
+          const mb = melhor("b")
+          g.font = F(600, 32)
+          g.fillStyle = "#f4f5f7"
+          g.textAlign = "right"
+          const destaque = [
+            ma && `${nomeTime(s.a)}: ${ma[0]} (${ma[1]} pts)`,
+            mb && `${nomeTime(s.b)}: ${mb[0]} (${mb[1]} pts)`,
+          ]
+            .filter(Boolean)
+            .join("   ·   ")
+          if (destaque) g.fillText(`Destaques  ${destaque}`, 1856, yj + 10)
+        }
+        function telaSemReplay() {
+          const g = g2
+          fundoTela("REPLAY OFICIAL", "RLR")
+          g.textAlign = "center"
+          g.fillStyle = "#f4f5f7"
+          g.font = F(700, 72)
+          g.fillText("Escolha um replay no painel", 960, 520)
+          g.font = F(500, 40)
+          g.fillStyle = "#85a7ff"
+          g.fillText("Os replays oficiais de cada jogo chegam pelo ballchasing.", 960, 600)
+        }
+        let conteudo = null
+        function desenharTela(qual) {
+          conteudo = qual
+          try {
+            ;({
+              serie: telaSerie,
+              bolao: telaBolao,
+              chave: telaChave,
+              raiox: telaRaioX,
+              semreplay: telaSemReplay,
+            })[qual]?.()
+          } catch (e) {
+            console.error(e)
+          }
+          telaTex.needsUpdate = true
+        }
+
+        // ---- RLR in the telão ----
+        let rlrSrc = null
+        function mostrarRLR(m) {
+          if (!m?.replay) {
+            objIfr.visible = false
+            telaM.material = telaMat
+            iframe.removeAttribute("src")
+            rlrSrc = null
+            desenharTela("semreplay")
+            return false
+          }
+          const base = params.get("rlr") || "/rlr/"
+          const src = `${base}?replay=${encodeURIComponent(`${RELE}/replays/${m.replay}.replay`)}&telao=1${m.tempo != null ? `&t=${m.tempo}` : ""}`
+          if (src !== rlrSrc) {
+            iframe.src = src
+            rlrSrc = src
+          }
+          objIfr.visible = true
+          telaM.material = furoMat
+          return true
+        }
+        function esconderRLR() {
+          objIfr.visible = false
+          telaM.material = telaMat
+        }
+
+        // ---- the director ----
+        const tanV = Math.tan(THREE.MathUtils.degToRad(15))
+        const tanH = tanV * (W / H)
+        // the frontal hold: the telão as wide as the iframe (1240 px), its centre at (1225, 470) on screen (605–1845 ×
+        // 121–819; its bezel and light columns end by x 1890), clear of the camera hole (x ≤ 520) and the bug (y ≤ 104);
+        // the camera looks straight at the wall, shifted so the telão sits there
+        const FRENTE = (() => {
+          const f = IFR_W / W
+          const d = TEL.w / (f * 2 * tanH)
+          const cx = TEL.x - ((1225 - 960) / 960) * d * tanH
+          const cy = TEL.y - ((540 - 470) / 540) * d * tanV
+          return {
+            d,
+            pos: new THREE.Vector3(cx, cy, TEL.z + d),
+            alvo: new THREE.Vector3(cx, cy, TEL.z),
+          }
+        })()
+        const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+        const PLANOS = {
+          // the whole set: the desk, the telão, the floor's pitch; the desk high enough to clear the camera's hole
+          geral: (s, t) => {
+            const lado = s.lado * Math.sin(t / 8) * 3
+            return {
+              pos: new THREE.Vector3(1 + lado, 9.5, 62 - Math.min(t, 20) * 0.15),
+              alvo: new THREE.Vector3(2 + lado * 0.4, 7.5, -10),
+              fov: 30,
+            }
+          },
+          alto: (s, t) => {
+            const d = Math.min(t, 16) * 0.22
+            return {
+              pos: new THREE.Vector3(s.lado * 8 - 2, 30 - d, 32 - d * 0.5),
+              alvo: new THREE.Vector3(-3, 7, -9),
+              fov: 34,
+            }
+          },
+          // Luan at the desk, from the front a little to one side, slowly in, the telão's edge behind
+          mesa: (s, t) => {
+            const cab = cabeca(new THREE.Vector3())
+            const d = 30 - Math.min(t, 10) * 0.2
+            const dir = new THREE.Vector3(-0.32 * s.lado - 0.1, 0.08, 1).normalize()
+            return {
+              pos: cab
+                .clone()
+                .addScaledVector(dir, d)
+                .add(new THREE.Vector3(0, 4.0, 0)),
+              alvo: cab.clone().add(new THREE.Vector3(2.2, -2.2, 0)),
+              fov: 28,
+            }
+          },
+          // from the left: Luan in the foreground, the telão at an angle behind him
+          lateral: (s, t) => {
+            const k = Math.min(t, 18) * 0.08
+            return {
+              pos: new THREE.Vector3(-33 + k, 13.5, 19 - k * 0.5),
+              alvo: new THREE.Vector3(3, 11.5, -14),
+              fov: 32,
+            }
+          },
+          // the telão, frontal and big; holds still (RLR is used there)
+          telao: () => ({
+            pos: FRENTE.pos.clone(),
+            alvo: FRENTE.alvo.clone(),
+            fov: 30,
+          }),
+          // a slow push towards the telão before the hold
+          aproxima: (s, t) => {
+            const k = Math.min(1, t / 6)
+            const pos = FRENTE.pos.clone().add(new THREE.Vector3(-4 * (1 - k), 1.5 * (1 - k), 10 * (1 - k)))
+            return { pos, alvo: FRENTE.alvo.clone(), fov: 30 }
+          },
+        }
+        const GERAIS = ["geral", "alto", "lateral"]
+        const umDe = (l) => l[Math.floor(Math.random() * l.length)]
+        const dir = {
+          plano: { tipo: "geral", lado: 1, inicio: performance.now() },
+          voo: null,
+        }
+        const camAgora = {
+          pos: new THREE.Vector3(0, 12, 42),
+          alvo: new THREE.Vector3(0, 9, -10),
+          fov: 32,
+        }
+        function cortar(tipo, extra = {}) {
+          dir.plano = {
+            tipo,
+            lado: Math.random() < 0.5 ? 1 : -1,
+            inicio: performance.now(),
+            ...extra,
+          }
+          dir.voo = null
+        }
+        function deslizar(tipo, dur = 2.2, arco = 1.5, extra = {}) {
+          dir.voo = {
+            de: {
+              pos: camAgora.pos.clone(),
+              alvo: camAgora.alvo.clone(),
+              fov: camAgora.fov,
+            },
+            inicio: performance.now(),
+            dur: dur * 1000,
+            arco,
+          }
+          dir.plano = {
+            tipo,
+            lado: Math.random() < 0.5 ? 1 : -1,
+            inicio: performance.now(),
+            ...extra,
+          }
+        }
+        // what the telão shows and when, by mode
+        let modo = estado?.modo?.cena ?? "estudio"
+        let rodizio = 0
+        let trocaEm = 0
+        const RODIZIO = () => {
+          const l = ["serie"]
+          if ((estado?.series ?? []).some((s) => s.aberta && s.noBolao) || (atual()?.palpites?.total ?? 0) > 0)
+            l.push("bolao")
+          if (estado?.bolao?.ranking?.length) l.includes("bolao") || l.push("bolao")
+          l.push("chave")
+          return l
+        }
+        function entrarModo(m) {
+          modo = m
+          esconderRLR()
+          if (m === "analise") {
+            mostrarRLR(estado?.modo)
+            $("etiqueta").textContent = estado?.modo?.jogo
+              ? `Replay oficial · Jogo ${estado.modo.jogo}`
+              : "Replay oficial"
+            if (PLANO_FIXO) return
+            deslizar("aproxima", 2.6, 2)
+            return
+          }
+          if (m === "raiox") {
+            pedirRaioX(true)
+            desenharTela("raiox")
+          } else if (m === "bolao") desenharTela("bolao")
+          else if (m === "chave") desenharTela("chave")
+          else {
+            rodizio = 0
+            desenharTela("serie")
+            trocaEm = performance.now() + 12000
+          }
+          if (PLANO_FIXO) return
+          if (m === "raiox" || m === "bolao" || m === "chave") deslizar("telao", 2.4, 2)
+          else deslizar(umDe(GERAIS), 2.4, 2)
+        }
+        function dirigir(agora) {
+          const P = dir.plano
+          const desde = (agora - P.inicio) / 1000
+          const voando = dir.voo && agora < dir.voo.inicio + dir.voo.dur
+          if (PLANO_FIXO) {
+            if (P.tipo !== PLANO_FIXO) cortar(PLANO_FIXO)
+            return
+          }
+          if (voando) return
+          if (modo === "analise") {
+            // a push in, then hold the telão still for good
+            if (P.tipo === "aproxima" && desde > 6.2) cortar("telao")
+            else if (P.tipo !== "aproxima" && P.tipo !== "telao") deslizar("aproxima", 2.0, 1.5)
+            return
+          }
+          if (modo === "raiox" || modo === "bolao" || modo === "chave") {
+            // mostly the telão to read; a short look at Luan now and then, then back
+            if (P.tipo === "telao" && desde > (P.ate ??= 16 + Math.random() * 6))
+              return Math.random() < 0.6 ? cortar("mesa", { dur: 4 }) : deslizar("lateral", 2.4, 1.5, { dur: 5 })
+            if (P.tipo !== "telao" && desde > (P.dur ?? 4)) return deslizar("telao", 2.2, 1.6)
+            return
+          }
+          // estudio (and aovivo, at rest): the wides and Luan; each new picture on the telão gets a look
+          if (agora > trocaEm) {
+            const l = RODIZIO()
+            rodizio = (rodizio + 1) % l.length
+            desenharTela(l[rodizio])
+            trocaEm = agora + 14000
+            if (modo === "estudio" && Math.random() < 0.55) return deslizar("telao", 2.4, 2, { dur: 6 })
+          }
+          if (P.tipo === "telao" && desde > (P.dur ?? 6))
+            return Math.random() < 0.5 ? cortar("mesa") : deslizar(umDe(GERAIS), 2.6, 2)
+          if (P.tipo === "mesa" && desde > (P.ate ??= 6 + Math.random() * 3))
+            return Math.random() < 0.5 ? cortar(umDe(GERAIS)) : deslizar(umDe(GERAIS), 2.6, 2)
+          if (GERAIS.includes(P.tipo) && desde > (P.ate ??= 8 + Math.random() * 4)) {
+            const r = Math.random()
+            if (r < 0.4) return cortar("mesa")
+            if (r < 0.75) return deslizar(umDe(GERAIS.filter((g) => g !== P.tipo)), 3, 2.5)
+            return cortar(umDe(GERAIS.filter((g) => g !== P.tipo)))
+          }
+        }
+        function filmar(agora) {
+          const P = dir.plano
+          const alvoPlano = PLANOS[P.tipo](P, (agora - P.inicio) / 1000)
+          if (dir.voo) {
+            const k = Math.min(1, (agora - dir.voo.inicio) / dir.voo.dur)
+            const e = ease(k)
+            const de = dir.voo.de
+            camAgora.pos.lerpVectors(de.pos, alvoPlano.pos, e)
+            const fora = new THREE.Vector3(0, 0, 1)
+            camAgora.pos
+              .addScaledVector(fora, Math.sin(Math.PI * e) * dir.voo.arco)
+              .add(new THREE.Vector3(0, Math.sin(Math.PI * e) * dir.voo.arco * 0.4, 0))
+            camAgora.alvo.lerpVectors(de.alvo, alvoPlano.alvo, e)
+            camAgora.fov = de.fov + (alvoPlano.fov - de.fov) * e
+            if (k >= 1) dir.voo = null
+          } else {
+            camAgora.pos.copy(alvoPlano.pos)
+            camAgora.alvo.copy(alvoPlano.alvo)
+            camAgora.fov = alvoPlano.fov
+          }
+          camera.position.copy(camAgora.pos)
+          camera.lookAt(camAgora.alvo)
+          if (Math.abs(camera.fov - camAgora.fov) > 0.01) {
+            camera.fov = camAgora.fov
+            camera.updateProjectionMatrix()
+          }
+          // the replay's label, only while the telão is held
+          $("etiqueta").classList.toggle(
+            "visivel",
+            modo === "analise" && P.tipo === "telao" && !dir.voo && objIfr.visible,
+          )
+          const et = $("etiqueta")
+          et.style.left = "605px"
+          et.style.top = "846px"
+        }
+
+        // ---- the state's changes ----
+        function bugLinha() {
+          const s = atual()
+          $("bug-linha").textContent = s ? `${s.fase} · ${nomeTime(s.a)} x ${nomeTime(s.b)}` : "RLCS Club Kick-Off"
+        }
+        ouvir("estado", () => {
+          bugLinha()
+          const m = estado.modo?.cena === "aovivo" ? "estudio" : (estado.modo?.cena ?? "estudio")
+          if (m !== modo) entrarModo(m)
+          else if (m === "analise") mostrarRLR(estado.modo)
+          else if (m === "raiox") pedirRaioX()
+          else if (conteudo && conteudo !== "raiox" && conteudo !== "semreplay") desenharTela(conteudo)
+        })
+        await document.fonts.load("700 60px 'Space Grotesk'").catch(() => {})
+        bugLinha()
+        entrarModo(estado?.modo?.cena && estado.modo.cena !== "aovivo" ? estado.modo.cena : "estudio")
+        if (PLANO_FIXO) cortar(PLANO_FIXO)
+
+        // ---- the loop ----
+        let noAr = true
+        addEventListener("obsSourceActiveChanged", ({ detail }) => (noAr = !!detail?.active))
+        let antes = performance.now()
+        let ultimo = 0
+        function quadro(agora) {
+          requestAnimationFrame(quadro)
+          if (!noAr || agora - ultimo < 1000 / 30 - 2) return
+          ultimo = agora
+          const dt = Math.min(0.1, (agora - antes) / 1000)
+          antes = agora
+          const t = agora / 1000
+          try {
+            dirigir(agora)
+            atualizarLuan(t, dt, agora, dir.plano.tipo === "telao")
+            filmar(agora)
+            for (const h of hexLed)
+              h.m.material.color.setHSL(
+                0.62 + Math.sin(t * 0.3 + h.fase) * 0.02,
+                0.9,
+                0.42 + Math.sin(t * 0.8 + h.fase) * 0.12,
+              )
+            render.render(cena, camera)
+            css.render(cssCena, camera) // always: it's also what hides the iframe once RLR leaves the telão
+          } catch (e) {
+            console.error(e)
+          }
+        }
+        requestAnimationFrame(quadro)
+        window.__rlcs = {
+          dir,
+          cortar,
+          deslizar,
+          desenharTela,
+          entrarModo,
+          FRENTE,
+        }
+      }
+
+      // ================================================================================================================
+      // start
+      // ================================================================================================================
+      if (CENA === "aovivo") montarAoVivo()
+      if (DEMO) rodarDemo()
+      else conectar()
+      if (CENA === "estudio") {
+        // the studio waits for the first state (or starts empty after 3 s)
+        const comecar = () => montarEstudio().catch((e) => console.error(e))
+        if (estado) comecar()
+        else {
+          let foi = false
+          const uma = () => {
+            if (foi) return
+            foi = true
+            comecar()
+          }
+          ouvir("estado", uma)
+          setTimeout(uma, 3000)
+        }
+      }
+    </script>
+  </body>
+</html>
