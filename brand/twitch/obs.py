@@ -293,10 +293,18 @@ NARRATOR_VOICE = [
     source("compressor_filter", "Narrador · Estouro", {"ratio": 20.0, "threshold": -34.0, "attack_time": 1,
                                                         "release_time": 40, "output_gain": 14.0}, enabled=False),
 ]
+# The voice filters (2026-12-11, Luan: "filtros de voz que sejam engraçados", simple changes of pitch and the like): one
+# VST 2 filter, our own effect (scripts/vozes/vozes.c, built by build.sh; `--apply` copies it to VOICE_DLL), off until
+# the Filtros dock picks a voice, which it sends as the filter's settings (public/stream/vozes.js) and turns it on. Off,
+# OBS skips it: no cost, no delay. On, 43 ms of delay with a pitch voice, none with the others. If his voice is ever
+# stuck strange, this filter is on: turn it off in OBS.
+VOICE_DLL = FOLDER.replace("/", "\\") + "\\vozes\\vozes.dll"  # backslashes: LoadLibrary asks for them
+VOICE = source("vst_filter", "Voz", {"plugin_path": VOICE_DLL}, enabled=False)
 mic = source("wasapi_input_capture", "Microfone", {"device_id": MIC}, mixers=EVERYWHERE | TRACK_MIC, filters=[
     # Noise is already removed by NVIDIA Broadcast, which the microphone goes through.
     source("compressor_filter", "Compressor", {"ratio": 4.0, "threshold": -18.0, "attack_time": 6, "release_time": 60,
                                                "output_gain": 0.0}),
+    VOICE,
     *NARRATOR_VOICE,
     source("limiter_filter", "Limitador", {"threshold": -1.0, "release_time": 60}),
 ])
@@ -585,8 +593,9 @@ RETIRED_DOCKS = ["Ads", "Consultório", "Aula", "Campeonato"]
 # filters' sound through OBS (2026-11-12) and their size (2026-11-13).
 # Filters `--apply` adds to sources OBS already has (by name, in the place they have here: before the next filter of
 # ours that's there), as they are here, off when they're off: the narrator's mic (2026-12-01), the consultório's
-# music ducking under the mic (2026-12-04), the Campeonato's sounds the same way (2026-12-06).
-NEW_FILTERS = {("Microfone", f["name"]) for f in NARRATOR_VOICE} | {("Tela · Terapia", DUCK["name"]),
+# music ducking under the mic (2026-12-04), the Campeonato's sounds the same way (2026-12-06), the voice filters
+# (2026-12-11).
+NEW_FILTERS = {("Microfone", f["name"]) for f in [VOICE, *NARRATOR_VOICE]} | {("Tela · Terapia", DUCK["name"]),
                                                                       ("Overlay · Campeonato", DUCK["name"])}
 SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]},
         "Tela · Respiração": {"settings": ["url"]},
@@ -935,6 +944,20 @@ def clashes(live):
     return taken
 
 
+def install_voices():
+    """The voice filters' effect where the "Voz" filter loads it (VOICE_DLL), built first if need be. OBS is closed
+    here: open, it holds the file."""
+    built = Path(__file__).resolve().parents[2] / "scripts/vozes/vozes.dll"
+    if not built.exists():
+        subprocess.run([str(built.with_name("build.sh"))], check=True)
+    target = Path("/mnt/c" + VOICE_DLL[2:].replace("\\", "/"))
+    if target.exists() and target.read_bytes() == built.read_bytes():
+        return f"vozes.dll já estava em {target.parent}"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(built, target)
+    return f"vozes.dll copiado para {target.parent}"
+
+
 def apply(dry=False):
     live = json.loads(LIVE.read_text(encoding="utf-8"))
     rename(live)  # a renamed scene keeps its own hotkey: not a clash with itself
@@ -966,6 +989,7 @@ def apply(dry=False):
         if webm.exists():
             shutil.copy(webm, sons.parent / webm.name)
             print(f"{name} copiado para {sons.parent}")
+    print(install_voices())
     print(f"docks: {', '.join(docks)}" if (docks := add_docks(live)) else "os docks já estavam lá")
     print(f"Replay Buffer desligado e gravação em {VIDEOS} no perfil {', '.join(off)}" if (off := replay_buffer_off())
           else f"Replay Buffer já estava desligado e a gravação em {VIDEOS}")

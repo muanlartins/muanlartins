@@ -38,6 +38,13 @@
       of the camera (`recorte`, 2026-12-06), so he stands inside the scene's room instead of in a camera box.
       The Torcedor (filtros/torcedor/) asks whose fan he wears: a login typed (Enter) or one of the latest picked
       (opcoes.torcedor, kept with the last 8 in `recentes`).
+
+      "Voz no microfone" (2026-12-11, Luan: "filtros de voz que sejam engraçados"): the voices of vozes.js, sent to
+      the Microfone's "Voz" filter in OBS (brand/twitch/obs.py, VOICE: our own VST effect, scripts/vozes/) as its
+      settings, then turned on; "Normal" turns it off. A voice picked here wins; without one, the camera filter on
+      brings its own when it has one (vozes.js's `filtro`: the John's Gigante, the Elfo's, Papai Noel's, the Grinch's)
+      while "Voz do filtro" is on (opcoes.vozFiltro, on by default). The pick isn't kept: OBS opens with his own voice.
+      Sent only when it changes (a new voice clears the effect's echo and delay), and again after a reconnect.
     -->
     <style>
       html,
@@ -356,6 +363,14 @@
         padding-top: 12px;
         border-top: 1px solid rgb(133 167 255 / 0.2);
       }
+      /* The voices: a smaller grid, one button each, "Normal" first. */
+      .vozes {
+        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+      }
+      .vozes button {
+        padding: 8px 10px;
+        font-size: 13px;
+      }
       details {
         margin-top: 12px;
         font-size: 13px;
@@ -405,6 +420,11 @@
       <div id="dicas"></div>
     </section>
 
+    <h2 id="rotulo-voz">Voz no microfone</h2>
+    <div class="grid vozes" id="vozes" role="group" aria-labelledby="rotulo-voz"></div>
+    <div class="opcoes"><button id="vozFiltro">Voz do filtro</button></div>
+    <p class="note" id="voz-nota"></p>
+
     <div class="geral">
       <div class="opcoes"><button id="sons">Sons dos filtros</button><button id="gorro">Gorro de Natal</button><button id="treno">Trenó no fundo</button><button id="trenoAgora">Passar o trenó</button></div>
       <details>
@@ -431,6 +451,7 @@
       // game, or none), its switches (`opcoes`, [id, name]) and its gestures (`gestos`, [ability, how]). Those marked
       // `fora` stay off the dock (Pop and the lens).
       const FILTROS = (await (await import("./filtros/index.js")).lista()).filter((f) => !f.fora)
+      const { VOZES, vozDe, vozDoFiltro, chunk } = await import("./vozes.js")
       // The cars' paints ([id, name, swatch]; the page has the colours it draws) and decals ([id, name]).
       const CORES = [
         ["laranja", "Laranja", "#ff4205"],
@@ -538,6 +559,7 @@
           ready = false
           vozLigada = null
           silencioLigado = null
+          vozAplicada = undefined
           status()
           setTimeout(connect, 3000)
         }
@@ -549,6 +571,7 @@
         if (data.filtro !== undefined) {
           vozDoNarrador()
           silencioDoMimico()
+          aplicarVoz()
         }
       }
       // The narrator's mic (2026-12-01): OBS's own filters on the Microfone (brand/twitch/obs.py, NARRATOR_VOICE), on
@@ -583,9 +606,59 @@
           save()
         }
       }
+      // The voice on the mic (2026-12-11): the one picked here ("normal" for his own), else the filter's own, else his
+      // (the filter off). A filter he picks himself drops the pick, so it comes with its voice; a scene's doesn't.
+      let vozManual = null
+      let vozAplicada // what OBS has: undefined until told after connecting, null for his own voice
+      const vozDoFiltroLigada = () => state.opcoes.vozFiltro ?? true
+      const vozQuerida = () =>
+        vozManual ? (vozDe(vozManual) ?? null) : atual !== "nenhum" && vozDoFiltroLigada() ? vozDoFiltro(atual) : null
+      function aplicarVoz() {
+        if (!ready) return
+        const voz = vozQuerida()
+        if ((voz?.id ?? null) === vozAplicada) return
+        vozAplicada = voz?.id ?? null
+        const pedir = (requestType, requestData) =>
+          obs.send(JSON.stringify({ op: 6, d: { requestType, requestId: String(++requests), requestData: { sourceName: "Microfone", filterName: "Voz", ...requestData } } }))
+        if (voz) pedir("SetSourceFilterSettings", { filterSettings: { chunk_data: chunk(voz), chunk_hash: "" }, overlay: true })
+        pedir("SetSourceFilterEnabled", { filterEnabled: !!voz })
+        desenharVozes()
+      }
+      function desenharVozes() {
+        const voz = vozQuerida()
+        $("vozes").replaceChildren(
+          ...[{ id: "normal", nome: "Normal" }, ...VOZES].map((v) => {
+            const b = botao(texto(v.nome), () => {
+              // The voice on again: back to his own (or the filter's, picking Normal twice)
+              vozManual = v.id === vozManual ? null : v.id === (voz?.id ?? "normal") ? "normal" : v.id
+              aplicarVoz()
+              desenharVozes()
+            })
+            const ligado = (voz?.id ?? "normal") === v.id
+            b.classList.toggle("active", ligado)
+            b.setAttribute("aria-pressed", String(ligado))
+            return b
+          }),
+        )
+        $("vozFiltro").classList.toggle("active", vozDoFiltroLigada())
+        const doFiltro = !vozManual && voz
+        $("voz-nota").textContent = !ready
+          ? "Sem o OBS, a voz não muda."
+          : voz
+            ? `${voz.nome}${doFiltro ? `, a voz de ${filtroDe(atual)?.nome ?? "filtro"}` : ""}. Só quem assiste ouve.`
+            : "Sua voz normal."
+      }
+      $("vozFiltro").onclick = () => {
+        state.opcoes.vozFiltro = !vozDoFiltroLigada()
+        save()
+        aplicarVoz()
+        desenharVozes()
+      }
+
       function status() {
         $("obs").className = ready ? "status on" : "status"
         $("obs").textContent = ready ? "OBS conectado" : state.obsPassword ? "OBS desconectado" : "OBS desconectado: falta a senha (abaixo)"
+        desenharVozes()
       }
 
       // --- the filters ----------------------------------------------------------------------------------------
@@ -621,8 +694,11 @@
       const icone = (f) =>
         `<span class="icone">${f.desenho ? DESENHOS[f.desenho] : f.rosto ? `<img src="${texto(f.rosto)}" alt="" />` : DESENHOS.pessoa}</span>`
       function ligar(id, daCena = false) {
-        // A pick of his own while a scene's filter is on: it's his now, nothing to put back.
-        if (!daCena) auto = null
+        // A pick of his own while a scene's filter is on: it's his now, nothing to put back. It comes with its voice.
+        if (!daCena) {
+          auto = null
+          vozManual = null
+        }
         atual = id
         if (id !== "nenhum") {
           state.ultimo = id
@@ -712,6 +788,7 @@
       $("ligar").onclick = () => ligar(atual === "nenhum" ? state.ultimo : "nenhum")
 
       function desenhar() {
+        desenharVozes()
         const f = filtroDe(state.ultimo)
         const on = atual !== "nenhum"
         $("filtro").innerHTML = `${icone(f)}<span class="nome"><b>${texto(f.nome)}</b><small>${texto(f.jogo)}</small></span>`

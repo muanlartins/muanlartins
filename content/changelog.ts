@@ -114,6 +114,13 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "filtros-de-voz",
+    status: "agora",
+    tag: "live",
+    title: "Filtros de voz",
+    text: "Minha voz de esquilo, gigante, robô, estádio e mais, sozinha ou junto com o filtro da câmera.",
+  },
+  {
     id: "modo-narrador",
     status: "agora",
     tag: "live",
