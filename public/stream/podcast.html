@@ -807,6 +807,7 @@
         plano: { tipo: "geral", lado: 1, inicio: performance.now() }, // the shot on now
         voo: null, // a glide: { de: { pos, alvo, fov }, inicio, dur, arco }
         falante: null,
+        desdeFala: new Map(), // id → since when they've talked without a pause
         silencioDesde: performance.now(),
         apresentado: new Map(), // id → when their lower third last showed
       }
@@ -863,17 +864,25 @@
           }
           return
         }
-        // who's talking: the one who was keeps it while they go on; else whoever's loudest among those talking
-        const falando = [...pessoas.keys()].filter((id) => call.falando(id, 550))
+        // who's talking, held only 300 ms through a pause so a hand-off reads at once (Luan 12-11: the cuts were slow to
+        // follow whoever talks), and since when without a pause
+        const falando = [...pessoas.keys()].filter((id) => call.falando(id, 300))
+        for (const id of dir.desdeFala.keys()) if (!falando.includes(id)) dir.desdeFala.delete(id)
+        for (const id of falando) if (!dir.desdeFala.has(id)) dir.desdeFala.set(id, agora)
+        const ha = (id) => agora - (dir.desdeFala.get(id) ?? agora)
+        // the one who was keeps it while they go on; else the loudest of those talking for 250 ms at least (an "uhum"
+        // doesn't take the camera)
         if (!(dir.falante && falando.includes(dir.falante))) {
-          const novo = falando.sort((a, b) => call.nivel(b) - call.nivel(a))[0] ?? null
+          const novo = falando.filter((id) => ha(id) > 250 || !dir.falante).sort((a, b) => call.nivel(b) - call.nivel(a))[0] ?? null
           if (novo) dir.falante = novo
           else if (dir.falante && !falando.length && agora - dir.silencioDesde > 1600) dir.falante = null
         }
         if (falando.length) dir.silencioDesde = agora
         for (const id of falando) ultimaFala.set(id, agora)
+        // really over each other: both talking for most of a second, not one answering as the other trails off
+        const juntos = falando.filter((id) => ha(id) > 800)
         const f = dir.falante
-        if (voando && desde < 1.2) return
+        if (voando && desde < 0.6) return
 
         // a reaction is short: back to whoever talks, from another angle
         if (P.tipo === "reacao" && desde > P.dur) {
@@ -881,14 +890,21 @@
           return deslizar(umDe(GERAIS), {}, 2.4)
         }
         // two talking over each other: both in the shot (or the table)
-        if (falando.length >= 2 && desde > 2 && !["dupla", "geral", "lateral", "alto"].includes(P.tipo)) {
-          const [a, b] = falando
+        if (juntos.length >= 2 && desde > 1.5 && !["dupla", "geral", "lateral", "alto"].includes(P.tipo)) {
+          const [a, b] = juntos
           return vizinhos(a, b) ? (sorte(0.6) ? corte("dupla", { foco: a, outro: b }) : deslizar("dupla", { foco: a, outro: b }, 1.1, 0.6)) : corte(umDe(["geral", "lateral"]))
         }
-        if (f && f !== P.foco && desde > 2.2 && !(falando.length >= 2 && P.tipo === "dupla" && [P.foco, P.outro].includes(f))) {
-          // someone new talks: a cut to them; or a glide when they sit by the one before, or in from the table
-          if (GERAIS.includes(P.tipo)) return sorte(0.5) ? deslizar("close", { foco: f }, 1.9, 1.5) : corte("close", { foco: f })
-          if (P.foco && vizinhos(f, P.foco) && sorte(0.4)) return deslizar("close", { foco: f, lado: P.lado }, 1.0, 0.5)
+        // the listener on screen in a reaction starts talking: the same shot goes on as theirs
+        if (f && P.tipo === "reacao" && f === P.outro) {
+          anotar("segue", "close", { foco: f })
+          dir.plano = { ...P, tipo: "close", foco: f, outro: undefined, empurra: undefined, ate: undefined }
+          return
+        }
+        if (f && f !== P.foco && desde > 1 && !(juntos.length >= 2 && P.tipo === "dupla" && [P.foco, P.outro].includes(f))) {
+          // someone new talks: a cut to them (mostly, they're on screen at once); or a quick glide when they sit by the
+          // one before, or in from the table
+          if (GERAIS.includes(P.tipo)) return sorte(0.3) ? deslizar("close", { foco: f }, 1.2, 1.2) : corte("close", { foco: f })
+          if (P.foco && vizinhos(f, P.foco) && sorte(0.35)) return deslizar("close", { foco: f, lado: P.lado }, 0.8, 0.4)
           if (P.foco && sorte(0.2)) return corte("dupla", { foco: f, outro: vizinhoDe(f) })
           return corte("close", { foco: f })
         }
