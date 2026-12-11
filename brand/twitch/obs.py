@@ -178,6 +178,16 @@ game_chat_overlay = browser("Overlay · Jogo + chat", "palco.html?teclas=1")
 chat_overlay = browser("Overlay · Conversa", "conversa.html")
 valorant_chat_overlay = browser("Overlay · Valorant + chat", "palco.html?jogo=valorant&teclas=1")
 various_chat_overlay = browser("Overlay · Diversos + chat", "palco.html?jogo=diversos&teclas=1")
+# Who's talking in the Discord call (leila_m_30's idea, 2026-12-11; voz.html): each member as their character, the mouth
+# moving with their voice, from the voice bridge on the stream PC (scripts/voz/voz.mjs, server-sent events on
+# 127.0.0.1:8799). It shows only while someone is in the call: in the game scenes in the game's top left corner, in
+# Conversa between the minigames' box and the stand (?lugar=conversa). Discord's own sound stays the hidden item it is
+# there (HIDDEN): Luan switches it on for a call.
+call_in_game = browser("Overlay · Call", "voz.html")
+call_in_talk = browser("Overlay · Call · Conversa", "voz.html?lugar=conversa")
+# The podcast (the same idea): a 3D studio with whoever is in the call at a round table, their characters talking with
+# their voices, and a director cutting and gliding between shots (podcast.html). Discord's sound is on there.
+podcast = browser("Tela · Podcast", "podcast.html")
 
 
 def stand(name, page):
@@ -409,6 +419,9 @@ classroom.update(monitoring_type=MONITOR_AND_OUTPUT)
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
 alerts_in_class = [(alerts, {"pos": (48, 40), "bounds": (960, 175)})] if alerts else []
 pix_in_class = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
+# The podcast's alerts and Pix band over the studio's wall, as Campeonato's over the match (only while they play).
+alerts_in_podcast = [(alerts, {"pos": (410, 190), "bounds": ALERTS_SIZE})] if alerts else []
+pix_in_podcast = (pix, {"pos": (410, 170), "crop": PIX_BAND})
 # The ball duel (duelo.html, 2026-11-15) and the marble race (corrida.html, 2026-11-17), Lucca's ideas: since
 # 2026-11-20 (Luan: the game scenes were getting crowded) both play in Conversa, taking turns in one box under the
 # camera, inside its overlay (conversa.html holds each in an iframe); until then the duel had a source of its own in the
@@ -459,15 +472,15 @@ ARCHIVED = (valorant, valorant_chat_overlay, valorant_crowd, various_crowd)
 bad_play_layer = scene("Lance ruim", (camera, in_frame), (filters, filters_at["game"]), (bad_play, {}))
 jogo = scene("Jogo", (game, GAME_AT), (various, GAME_AT), (camera, in_frame), (filters, filters_at["game"]),
              (game_chat_overlay, {}), (various_chat_overlay, {}), (celeste_overlay, {}), (crowd, STAND_AT),
-             *alerts_in_frame, (pix, {}), (bad_play_layer, {}), (rain, {}))
+             (call_in_game, {}), *alerts_in_frame, (pix, {}), (bad_play_layer, {}), (rain, {}))
 # Off until picked: the other games' capture and overlays; and the Lance ruim layer, until the dock shows it.
 for each in jogo["settings"]["items"]:
     each["visible"] = each["name"] not in (various["name"], various_chat_overlay["name"], celeste_overlay["name"],
                                            bad_play_layer["name"])
 scenes = [
     scene("Começando", (starting, {})),
-    scene("Conversa", (camera, in_talk), (filters, filters_at["talk"]), (chat_overlay, {}), *alerts_in_talk, pix_in_talk,
-          (rain, {})),
+    scene("Conversa", (camera, in_talk), (filters, filters_at["talk"]), (chat_overlay, {}), (call_in_talk, {}),
+          *alerts_in_talk, pix_in_talk, (rain, {})),
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
     scene("Campeonato", (game, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
@@ -477,6 +490,7 @@ scenes = [
           pix_in_therapy, (rain, {})),
     scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
+    scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),

@@ -122,7 +122,7 @@ function livres(malha) {
   return new THREE.BufferAttribute(out, 1)
 }
 /**
- * A character `id` for a scene: `{ raiz, pronto, acao(nome), olhar(rad), emocao(nome), mao(v), atualizar(t), descartar() }`.
+ * A character `id` for a scene: `{ raiz, pronto, acao(nome), olhar(rad), emocao(nome), boca(k, vogal), mao(v), atualizar(t), descartar() }`.
  * - `escala`: scene units per metre of the model (the whole body is 0.96 high before it).
  * - `cor`: the shirt's colour (their team's); `chapeu`: "gorro", "elfo" or null; `contorno`: the outline in scene units.
  * - `raiz`'s origin is the hips of the clip playing (`acao`), so a scene sets it on the seat or the divan.
@@ -315,6 +315,10 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     emocao(nome) {
       expressaoDaCena = EMOCOES[nome] ?? nome
       expressar(expressaoDaCena)
+    },
+    /** The mouth open `k` (0..1) on vowel `v` over the face (the voice call's loudness: voz.html, podcast.html). */
+    boca(k, v = "A") {
+      m?.boca?.(k, v)
     },
     /**
      * Each hand to a point of the world over the clip (`L`, `R`: a Vector3, or null for the clip's own arm), by the
