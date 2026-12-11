@@ -513,6 +513,55 @@
         opacity: 0;
         transform: translateY(30px);
       }
+      /* Their numbers in the match (Luan, 2026-12-11: "mais estatísticas do jogador que tá com foco na câmera"), a row
+         over the plate; one that just went up lights gold for a moment. */
+      .foco .coluna {
+        display: grid;
+        gap: 8px;
+        justify-items: stretch;
+      }
+      .foco .stats {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(min-content, 1fr);
+        padding: 10px 8px 8px;
+        background: var(--pane-solid);
+        clip-path: var(--cut-12);
+      }
+      .foco .stats div {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        padding: 0 6px;
+      }
+      .foco .stats div + div {
+        border-left: 1px solid rgb(255 255 255 / 0.1);
+      }
+      .foco .stats b {
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1;
+        transition: color 0.3s var(--ease);
+      }
+      .foco .stats div.zero b {
+        color: rgb(244 245 247 / 0.4);
+      }
+      .foco .stats small {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      .foco .stats div.subiu b {
+        color: var(--ouro);
+        animation: foco-subiu 0.6s var(--ease);
+      }
+      @keyframes foco-subiu {
+        40% {
+          transform: scale(1.35);
+        }
+      }
       .foco .placa {
         display: flex;
         align-items: center;
@@ -2407,6 +2456,8 @@
         <div class="cartoes b" id="cartoes-b"></div>
         <div class="feed" id="feed"></div>
         <div class="foco fora" id="foco">
+          <div class="coluna">
+          <div class="stats" id="foco-numeros"></div>
           <div class="placa">
             <div class="bola" id="foco-bola" style="--px: 80px"></div>
             <div>
@@ -2414,6 +2465,7 @@
               <div class="rank" id="foco-rank" hidden></div>
               <div class="detalhe" id="foco-detalhe"></div>
             </div>
+          </div>
           </div>
           <div class="anel" id="anel">
             <svg viewBox="0 0 176 176" aria-hidden="true">
@@ -2769,6 +2821,50 @@
         $("foco").classList.toggle("fora", !foco)
         if (foco) desenharFoco(foco, lados)
       }
+      // The followed player's numbers (toques since 2026-12-11: a Partidas dock from before doesn't send them, and the
+      // cell stays out). A number that went up since the last update of the same player lights for a moment.
+      const NUMEROS_DO_FOCO = [
+        ["pontos", "Pontos"],
+        ["gols", "Gols"],
+        ["assistencias", "Assist."],
+        ["defesas", "Defesas"],
+        ["chutes", "Chutes"],
+        ["toques", "Toques"],
+        ["demos", "Demos"],
+      ]
+      let numerosDe = { chave: "", valores: {}, campos: "" }
+      function numerosDoFoco(j, chave) {
+        const campos = NUMEROS_DO_FOCO.filter(([k]) => Number.isFinite(j[k]))
+        const lista = $("foco-numeros")
+        const assinatura = campos.map(([k]) => k).join()
+        if (numerosDe.chave !== chave || numerosDe.campos !== assinatura) {
+          lista.replaceChildren(
+            ...campos.map(([k, rotulo]) => {
+              const c = document.createElement("div")
+              c.dataset.k = k
+              c.innerHTML = `<b class="num"></b><small>${rotulo}</small>`
+              return c
+            }),
+          )
+          numerosDe = { chave, valores: {}, campos: assinatura }
+        }
+        for (const c of lista.children) {
+          const k = c.dataset.k
+          const v = j[k]
+          const antes = numerosDe.valores[k]
+          if (antes === v) continue
+          c.querySelector("b").textContent = v
+          c.classList.toggle("zero", v === 0)
+          if (antes != null && v > antes) {
+            c.classList.remove("subiu")
+            void c.offsetWidth
+            c.classList.add("subiu")
+            clearTimeout(c.apagar)
+            c.apagar = setTimeout(() => c.classList.remove("subiu"), 2500)
+          }
+          numerosDe.valores[k] = v
+        }
+      }
       let focoDe = ""
       function desenharFoco(j, lados) {
         const login = lados.lados[j.time]?.de?.[j.nome] ?? null
@@ -2786,14 +2882,8 @@
           $("foco-rank").replaceChildren(...(rank ? [emblemaDo(rank), rank.nome] : []))
           $("foco-rank").hidden = !rank
         }
-        const numeros = [
-          [j.gols, "gol", "gols"],
-          [j.assistencias, "assistência", "assistências"],
-          [j.defesas, "defesa", "defesas"],
-        ]
-          .filter(([n]) => n > 0)
-          .map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`)
-        $("foco-detalhe").innerHTML = `<span class="${j.supersonico ? "rapido" : ""}">${j.kmh} km/h</span>${numeros.length ? ` · ${numeros.join(" · ")}` : ""}`
+        $("foco-detalhe").innerHTML = `<span class="${j.supersonico ? "rapido" : ""}">${j.kmh} km/h</span>`
+        numerosDoFoco(j, chave)
         $("anel-cheio").setAttribute("stroke-dashoffset", String(75 - (75 * j.boost) / 100))
         $("anel-valor").textContent = j.boost
         $("anel").classList.toggle("boostando", j.boostando)
@@ -4342,7 +4432,7 @@
           { nome: "EmersonRodri422", time: 0 },
           { nome: "ExponjaBR", time: 1 },
           { nome: "Naevvo.", time: 1 },
-        ].map((j, i) => ({ ...j, boost: 33, kmh: 40, boostando: false, supersonico: false, demolido: false, pontos: 100 + i * 50, gols: 0, assistencias: 0, defesas: 0, chutes: 0, demos: 0 }))
+        ].map((j, i) => ({ ...j, boost: 33, kmh: 40, boostando: false, supersonico: false, demolido: false, pontos: 100 + i * 50, gols: 0, assistencias: 0, defesas: 0, chutes: 0, toques: 0, demos: 0 }))
         const placar = [0, 0]
         let tempo = 300
         let alvo = 2
@@ -4383,7 +4473,16 @@
           jogadores[1].demolido = tick % 120 > 100
           if (tick % 60 === 0) alvo = (alvo + 1) % jogadores.length
           estado()
-          if (tick % 90 === 45) receber({ tipo: "lance", partida, nome: ["Save", "Shot", "Demolish", "EpicSave"][(tick / 90) % 4 | 0], de: { nome: jogadores[tick % 4].nome, time: jogadores[tick % 4].time }, em: { nome: jogadores[(tick + 1) % 4].nome, time: jogadores[(tick + 1) % 4].time } })
+          // The followed player touches the ball now and then, and each play counts on its maker.
+          if (tick % 25 === 0) (jogadores[alvo].toques++, (jogadores[alvo].pontos += 2))
+          if (tick % 90 === 45) {
+            const nome = ["Save", "Shot", "Demolish", "EpicSave"][(tick / 90) % 4 | 0]
+            const de = jogadores[tick % 4]
+            const campo = { Save: "defesas", EpicSave: "defesas", Shot: "chutes", Demolish: "demos" }[nome]
+            de[campo]++
+            de.pontos += 20
+            receber({ tipo: "lance", partida, nome, de: { nome: de.nome, time: de.time }, em: { nome: jogadores[(tick + 1) % 4].nome, time: jogadores[(tick + 1) % 4].time } })
+          }
           if (tick % 250 === 120) {
             const n = (tick / 250) % 2 | 0
             placar[n]++
