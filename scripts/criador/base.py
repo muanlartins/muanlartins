@@ -339,6 +339,23 @@ def olhos_rodados(graus):
     return c
 
 
+def cantos_erguidos(graus):
+    """Tilt the eye opening and its lining together. A vertical shear preserves iris depth and lid contact."""
+    c = fco.copy()
+    pele = mat_v == pele_i
+    for lado, sinal in (("L", 1), ("R", -1)):
+        centro = ks[lado]
+        delta = fco - centro
+        partes = OLHO & (LADO == sinal)
+        # Full weight at the socket, fading onto the bridge, temple and cheek.
+        raios = np.maximum(np.max(np.abs(delta[partes]), axis=0), .001)
+        distancia = np.sqrt(np.sum((delta / (raios * [1.25, 1.6, 1.35]))**2, axis=1))
+        peso = np.where(pele & (LADO == sinal), falloff(np.maximum(distancia - 1, 0), .7), 0)
+        peso[partes] = 1
+        c[:, 2] += sinal * math.tan(math.radians(graus)) * delta[:, 0] * peso
+    return c
+
+
 def escalado(sel_de, centro_de, sx=1.0, sz=1.0):
     c = fco.copy()
     for lado in (1, -1):
@@ -386,7 +403,7 @@ def boca_escalada(sx, sz):
 
 
 FORMAS_ROSTO = {
-    "olho_puxado": olhos_rodados(7),
+    "olho_puxado": cantos_erguidos(6),
     "olho_caido": olhos_rodados(-7),
     "olho_fino": escalado(OLHO, "olho", 1.03, 0.8),
     "iris_pequena": escalado(IRIS, "olho", 0.8, 0.8),

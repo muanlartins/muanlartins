@@ -64,6 +64,19 @@ def main():
                 sys.exit(f"{id_}: a peça {peca} não está no catálogo no slot {slot}")
             pecas[slot] = {"id": peca, "cores": cores}
         estilos.append({"id": id_, "nome": e["nome"], "pecas": pecas, **({"manter": e["manter"]} if "manter" in e else {})})
+    bases = json.loads(pathlib.Path(__file__).with_name("bases.json").read_text())
+    for base in bases:
+        receita = base["receita"]
+        for slot, p in receita["pecas"].items():
+            if slot_de.get(p["id"]) != ("mao" if slot == "mao2" else slot):
+                sys.exit(f"{base['nome']}: {p['id']} indisponível em {slot}")
+        for camada, opcoes in cat["rosto"].items():
+            escolha = receita["rosto"].get(camada, [])
+            ids = {o["id"] for o in opcoes}
+            for id_ in escolha if isinstance(escolha, list) else [escolha]:
+                if id_ not in ids:
+                    sys.exit(f"{base['nome']}: {id_} indisponível em {camada}")
+    cat["bases"] = bases
     cat["estilos"] = estilos
     caminho.write_text(json.dumps(cat, ensure_ascii=False, indent=1))
     print(f"ok {len(estilos)} estilos em {caminho}")

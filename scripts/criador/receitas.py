@@ -4,7 +4,7 @@
     uv run --no-project --with playwright --with pillow python3 scripts/criador/receitas.py [<kit>] <receita> [<receita> …]
         [-o <arquivo.png>] [--cor '#hex'] [--natal] [--fundo '#hex']
 
-A recipe is a JSON file (`exemplos/leila.json`, `prontos/<id>.json`), a `K1:` code or `KP:<login>`. Each row: front,
+A recipe is a JSON file (`exemplos/leila.json`, `prontos/<id>.json`), a catalogue base (`base:<id>`), a `K1:` code or `KP:<login>`. Each row: front,
 three quarters, profile and back, standing in its idle at rest, then the same as small as the stand draws it (130 px).
 `--cor` is a team's colour (the plain default and the ready-made characters take it on their shirt, as the stand
 does), `--natal` December's hat. Writes `-o`, or <kit>/../provas/receitas.png. Refuses while OBS is live or recording.
@@ -43,8 +43,13 @@ window.pronto = (async () => {
     g.drawImage(canvas, x, y, w, h)
   }
   for (const [j, { nome, valor }] of receitas.entries()) {
-    const r = typeof valor === "object" ? normalizar(valor, kit.catalogo)
-      : valor.startsWith("KP:") ? receitaPadrao(valor.slice(3), kit.catalogo) : receitaDoCodigo(valor)
+    let r
+    if (typeof valor === "object") r = normalizar(valor, kit.catalogo)
+    else if (valor.startsWith("base:")) {
+      const base = kit.catalogo.bases?.find(b => b.id === valor.slice(5))
+      if (!base) return "ERRO base ausente no catálogo: " + valor
+      r = normalizar(base.receita, kit.catalogo)
+    } else r = valor.startsWith("KP:") ? receitaPadrao(valor.slice(3), kit.catalogo) : receitaDoCodigo(valor)
     if (!r) return "ERRO " + nome + " não é uma receita"
     const c = montarPreparada(kit, await prepararReceita(kit, r), { cor: cor || null, chapeu })
     for (const [i, v] of VISTAS.entries()) { pose(c, v); foto(c, W, H, i * W, j * H) }
@@ -82,7 +87,7 @@ def main():
         sys.exit(__doc__)
     receitas = []
     for item in itens:
-        if item.startswith(("K1:", "KP:")):
+        if item.startswith(("K1:", "KP:", "base:")):
             receitas.append({"nome": item[:16], "valor": item})
         else:
             receitas.append({"nome": item, "valor": json.loads(pathlib.Path(item).read_text())})

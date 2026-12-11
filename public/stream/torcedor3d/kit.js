@@ -14,6 +14,7 @@ import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { clone as clonarEsqueleto } from "three/addons/utils/SkeletonUtils.js"
+import { instalarAssinaturas } from "./assinaturas.js"
 import { instalarEmotes, maoLivre } from "./emotes.js"
 import { pintar, finalizar, ALTURA_BASE } from "./personagem.js"
 import { urlDoKit, normalizar, semConflitos, CADEIAS, CAMADAS_DO_ROSTO, OSSOS_LIVRES } from "./receita.js"
@@ -48,8 +49,15 @@ export function carregarKit() {
       const clipe = movimentos.animations.find((c) => c.name === a.name)
       if (meta && clipe) acoesPublicas[a.name] = { ...meta, dur: clipe.duration * (meta.voltas ?? 1) }
     }
+    const clipes = [...acoes.animations, ...(movimentos?.animations ?? [])]
+    const concentrar = clipes.find(c => c.name === "emburrado")
+    if (concentrar) {
+      // The folded-arm stance opens into a charge between the palms (emotes.js).
+      clipes.push(new THREE.AnimationClip("descarga", 2.8, concentrar.tracks))
+      acoesPublicas.descarga = { rotulo: "Descarga elétrica", dur: 2.8, expressoes: [[0, "confiante"], [1.2, "grito2"], [2.35, "sorriso"]] }
+    }
     return {
-      acoesPublicas, base, acoes: [...acoes.animations, ...(movimentos?.animations ?? [])], catalogo, info,
+      acoesPublicas, base, acoes: clipes, catalogo, info,
       porId: new Map((catalogo.pecas ?? []).map((p) => [p.id, p])),
       /** A part's GLB, once. */
       peca(id) {
@@ -1349,6 +1357,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   }
   for (const [lado, giro] of maos) segurar(copia, ossos, lado, giro)
   instalarEmotes(copia, raiz, ossos, gltfs.get("taca")?.scene, pintar)
+  instalarAssinaturas(copia, raiz, ossos)
   // framed by its own landmarks (personagem.js's enquadrar): the sliders move the head and the waist
   copia.porMarcos = true
   copia.receita = r
