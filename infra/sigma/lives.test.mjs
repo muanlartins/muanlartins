@@ -9,6 +9,8 @@ import { livesDaPessoa, minutoDaLive, minutoNaHistoria, numerosDaLive } from "./
 register("./local/ganchos.mjs", import.meta.url)
 process.env.TABLE = "sigma"
 process.env.CHAVE = "chave"
+// Nobody's Twitch id is known here (renomear.test.mjs covers that): DecAPI stays off the network.
+globalThis.fetch = async () => new Response("", { status: 404 })
 const { tabela } = await import("./local/dynamo.mjs")
 const { handler } = await import("./index.mjs")
 

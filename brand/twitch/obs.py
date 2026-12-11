@@ -123,6 +123,11 @@ ENCODER_LEVE = {"preset": "p4", "multipass": "disabled", "lookahead": False, "ad
 SOURCE_RECORD_AV1 = {"encoder": "nvenc_av1", "profile": "main"}
 
 
+# Where OBS records, the recordings HD since 2026-12-11 (scripts/windows.py has why): the profile's RecFilePath and these
+# Source Record filters (the game's, its Lances, the camera's).
+VIDEOS = "D:\\Videos"
+
+
 # The game also goes to a file of its own while recording, without camera or overlays (the Source Record plugin), for
 # vertical shorts and commented videos; with its own sound. CQP 22: it's material for cuts, and space adds up daily.
 def capture(name, window=None, replay=SEM_REPLAY):
@@ -131,7 +136,7 @@ def capture(name, window=None, replay=SEM_REPLAY):
     return source("game_capture", name, {**what, "capture_cursor": False, "allow_transparency": False, "capture_audio": True},
                   mixers=EVERYWHERE | TRACK_GAME, filters=[
         source("source_record_filter", "Gravar jogo", {
-            "record_mode": 3, "path": "C:\\Users\\muanl\\Videos", "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
+            "record_mode": 3, "path": VIDEOS, "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
             "rec_format": "mkv", "rate_control": "CQP", "cqp": 22, "keyint_sec": 2,
             "different_audio": False, **SOURCE_RECORD_AV1, **ENCODER_LEVE, **replay}),
     ])
@@ -159,7 +164,7 @@ camera = source("dshow_input", "Câmera", {"video_device_id": CAMERA, "last_vide
                                          "deactivate_when_not_showing": False}, filters=[
     camera_framing(source),
     source("source_record_filter", "Gravar câmera", {
-        "record_mode": 3, "path": "C:\\Users\\muanl\\Videos", "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss câmera",
+        "record_mode": 3, "path": VIDEOS, "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss câmera",
         "rec_format": "mkv", "encoder": "nvenc", "rate_control": "CQP", "cqp": 18, "keyint_sec": 2, "profile": "high",
         "different_audio": True, "audio_source": "Microfone", **ENCODER_LEVE}, enabled=False),
 ])
@@ -178,6 +183,16 @@ game_chat_overlay = browser("Overlay · Jogo + chat", "palco.html?teclas=1")
 chat_overlay = browser("Overlay · Conversa", "conversa.html")
 valorant_chat_overlay = browser("Overlay · Valorant + chat", "palco.html?jogo=valorant&teclas=1")
 various_chat_overlay = browser("Overlay · Diversos + chat", "palco.html?jogo=diversos&teclas=1")
+# Who's talking in the Discord call (leila_m_30's idea, 2026-12-11; voz.html): each member as their character, the mouth
+# moving with their voice, from the voice bridge on the stream PC (scripts/voz/voz.mjs, server-sent events on
+# 127.0.0.1:8799). It shows only while someone is in the call: in the game scenes in the game's top left corner, in
+# Conversa between the minigames' box and the stand (?lugar=conversa). Discord's own sound stays the hidden item it is
+# there (HIDDEN): Luan switches it on for a call.
+call_in_game = browser("Overlay · Call", "voz.html")
+call_in_talk = browser("Overlay · Call · Conversa", "voz.html?lugar=conversa")
+# The podcast (the same idea): a 3D studio with whoever is in the call at a round table, their characters talking with
+# their voices, and a director cutting and gliding between shots (podcast.html). Discord's sound is on there.
+podcast = browser("Tela · Podcast", "podcast.html")
 
 
 def stand(name, page):
@@ -215,6 +230,12 @@ pix["settings"]["reroute_audio"] = True
 # (wider, over the game and the chat's top; seen 2026-11-24).
 pix["settings"]["webpage_control_level"] = 2
 pix.update(mixers=TRACK_LIVE, monitoring_type=MONITOR_AND_OUTPUT)
+# The Pix's rain (chuva.html, 2026-12-11; Luan: Pix are rare, so "na tela cheia em todo canto… um evento digno"): the
+# whole screen, over everything in every scene that has the Pix (it's the last item, so on top), its sound like the
+# Pix's. pix.html tells it when a Pix plays (`pix:chuva` in the storage the sources share); between Pix it draws nothing.
+rain = browser("Chuva de Pix", "chuva.html")
+rain["settings"]["reroute_audio"] = True
+rain.update(mixers=TRACK_LIVE, monitoring_type=MONITOR_AND_OUTPUT)
 # Where the talk scenes show pix.html: only its alert band (top: 132, centred), from x 410, where the call and the
 # goal at its top left have ended (from 320 their edge showed as a sliver).
 PIX_BAND = (410, 110, 410, 660)
@@ -272,10 +293,18 @@ NARRATOR_VOICE = [
     source("compressor_filter", "Narrador · Estouro", {"ratio": 20.0, "threshold": -34.0, "attack_time": 1,
                                                         "release_time": 40, "output_gain": 14.0}, enabled=False),
 ]
+# The voice filters (2026-12-11, Luan: "filtros de voz que sejam engraçados", simple changes of pitch and the like): one
+# VST 2 filter, our own effect (scripts/vozes/vozes.c, built by build.sh; `--apply` copies it to VOICE_DLL), off until
+# the Filtros dock picks a voice, which it sends as the filter's settings (public/stream/vozes.js) and turns it on. Off,
+# OBS skips it: no cost, no delay. On, 43 ms of delay with a pitch voice, none with the others. If his voice is ever
+# stuck strange, this filter is on: turn it off in OBS.
+VOICE_DLL = FOLDER.replace("/", "\\") + "\\vozes\\vozes.dll"  # backslashes: LoadLibrary asks for them
+VOICE = source("vst_filter", "Voz", {"plugin_path": VOICE_DLL}, enabled=False)
 mic = source("wasapi_input_capture", "Microfone", {"device_id": MIC}, mixers=EVERYWHERE | TRACK_MIC, filters=[
     # Noise is already removed by NVIDIA Broadcast, which the microphone goes through.
     source("compressor_filter", "Compressor", {"ratio": 4.0, "threshold": -18.0, "attack_time": 6, "release_time": 60,
                                                "output_gain": 0.0}),
+    VOICE,
     *NARRATOR_VOICE,
     source("limiter_filter", "Limitador", {"threshold": -1.0, "release_time": 60}),
 ])
@@ -403,6 +432,9 @@ classroom.update(monitoring_type=MONITOR_AND_OUTPUT)
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
 alerts_in_class = [(alerts, {"pos": (48, 40), "bounds": (960, 175)})] if alerts else []
 pix_in_class = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
+# The podcast's alerts and Pix band over the studio's wall, as Campeonato's over the match (only while they play).
+alerts_in_podcast = [(alerts, {"pos": (410, 190), "bounds": ALERTS_SIZE})] if alerts else []
+pix_in_podcast = (pix, {"pos": (410, 170), "crop": PIX_BAND})
 # The ball duel (duelo.html, 2026-11-15) and the marble race (corrida.html, 2026-11-17), Lucca's ideas: since
 # 2026-11-20 (Luan: the game scenes were getting crowded) both play in Conversa, taking turns in one box under the
 # camera, inside its overlay (conversa.html holds each in an iframe); until then the duel had a source of its own in the
@@ -453,24 +485,27 @@ ARCHIVED = (valorant, valorant_chat_overlay, valorant_crowd, various_crowd)
 bad_play_layer = scene("Lance ruim", (camera, in_frame), (filters, filters_at["game"]), (bad_play, {}))
 jogo = scene("Jogo", (game, GAME_AT), (various, GAME_AT), (camera, in_frame), (filters, filters_at["game"]),
              (game_chat_overlay, {}), (various_chat_overlay, {}), (celeste_overlay, {}), (crowd, STAND_AT),
-             *alerts_in_frame, (pix, {}), (bad_play_layer, {}))
+             (call_in_game, {}), *alerts_in_frame, (pix, {}), (bad_play_layer, {}), (rain, {}))
 # Off until picked: the other games' capture and overlays; and the Lance ruim layer, until the dock shows it.
 for each in jogo["settings"]["items"]:
     each["visible"] = each["name"] not in (various["name"], various_chat_overlay["name"], celeste_overlay["name"],
                                            bad_play_layer["name"])
 scenes = [
     scene("Começando", (starting, {})),
-    scene("Conversa", (camera, in_talk), (filters, filters_at["talk"]), (chat_overlay, {}), *alerts_in_talk, pix_in_talk),
-    scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw),
+    scene("Conversa", (camera, in_talk), (filters, filters_at["talk"]), (chat_overlay, {}), (call_in_talk, {}),
+          *alerts_in_talk, pix_in_talk, (rain, {})),
+    scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
     scene("Campeonato", (game, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
-          (championship, {}), *alerts_in_championship, pix_in_championship),
+          (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
-          pix_in_therapy),
-    scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class),
+          pix_in_therapy, (rain, {})),
+    scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+          (rain, {})),
+    scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
-          (pix, PIX_IN_CALM)),
+          (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
     scene("Fim", (camera, in_end), (filters, filters_at["end"]), (end, {})),
     scene("Pós-créditos", (camera, in_post), (filters, filters_at["post"]), (post, {})),
@@ -514,7 +549,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, post, bye, bad_play, therapy, classroom, calm] + apps + sounds
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
@@ -558,8 +593,9 @@ RETIRED_DOCKS = ["Ads", "Consultório", "Aula", "Campeonato"]
 # filters' sound through OBS (2026-11-12) and their size (2026-11-13).
 # Filters `--apply` adds to sources OBS already has (by name, in the place they have here: before the next filter of
 # ours that's there), as they are here, off when they're off: the narrator's mic (2026-12-01), the consultório's
-# music ducking under the mic (2026-12-04), the Campeonato's sounds the same way (2026-12-06).
-NEW_FILTERS = {("Microfone", f["name"]) for f in NARRATOR_VOICE} | {("Tela · Terapia", DUCK["name"]),
+# music ducking under the mic (2026-12-04), the Campeonato's sounds the same way (2026-12-06), the voice filters
+# (2026-12-11).
+NEW_FILTERS = {("Microfone", f["name"]) for f in [VOICE, *NARRATOR_VOICE]} | {("Tela · Terapia", DUCK["name"]),
                                                                       ("Overlay · Campeonato", DUCK["name"])}
 SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]},
         "Tela · Respiração": {"settings": ["url"]},
@@ -817,16 +853,33 @@ def retire(live, by_name):
 
 def replay_buffer_off():
     """OBS's own Replay Buffer off in each profile ([AdvOut] and [SimpleOutput] RecRB): it only kept 20 s for the VAR.
-    Returns the profiles it changed."""
+    And the profiles record on the recordings HD (VIDEOS) since 2026-12-11: RecFilePath, FilePath and FFFilePath in
+    C:\\Users\\muanl\\Videos (or a folder of it) move there. Returns the profiles it changed."""
     changed = []
+    old_videos = re.escape("C:\\\\Users\\\\muanl\\\\Videos")  # as basic.ini writes it, its backslashes doubled
     for ini in sorted((OBS / "basic/profiles").glob("*/basic.ini")):
         text = ini.read_text(encoding="utf-8-sig")
         new = re.sub(r"^RecRB=true$", "RecRB=false", text, flags=re.M)
+        new = re.sub(rf"^((?:Rec|FF)?FilePath=){old_videos}(?=\\\\|$)", lambda m: m[1] + VIDEOS.replace("\\", "\\\\"),
+                     new, flags=re.M)
         if new != text:
             shutil.copy(ini, ini.with_name(f"basic.ini.antes-{time.strftime('%Y%m%d-%H%M%S')}"))
             ini.write_text(new, encoding="utf-8")
             changed.append(ini.parent.name)
     return changed
+
+
+def record_paths(live):
+    """The Source Record filters already in OBS ("Gravar jogo", "Gravar câmera") record in VIDEOS: merge only adds what's
+    missing, so a filter made when they wrote to C:\\Users\\muanl\\Videos keeps that path (2026-12-11). Returns them."""
+    moved = []
+    for src in live["sources"]:
+        for f in src.get("filters", []):
+            path = f.get("settings", {}).get("path", "")
+            if f.get("id") == "source_record_filter" and path.lower().startswith("c:\\users\\muanl\\videos"):
+                f["settings"]["path"] = VIDEOS + path[len("C:\\Users\\muanl\\Videos"):]
+                moved.append(f"{src['name']} · {f['name']}")
+    return moved
 
 
 def keyed(live, new):
@@ -891,13 +944,29 @@ def clashes(live):
     return taken
 
 
+def install_voices():
+    """The voice filters' effect where the "Voz" filter loads it (VOICE_DLL), built first if need be. OBS is closed
+    here: open, it holds the file."""
+    built = Path(__file__).resolve().parents[2] / "scripts/vozes/vozes.dll"
+    if not built.exists():
+        subprocess.run([str(built.with_name("build.sh"))], check=True)
+    target = Path("/mnt/c" + VOICE_DLL[2:].replace("\\", "/"))
+    if target.exists() and target.read_bytes() == built.read_bytes():
+        return f"vozes.dll já estava em {target.parent}"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(built, target)
+    return f"vozes.dll copiado para {target.parent}"
+
+
 def apply(dry=False):
     live = json.loads(LIVE.read_text(encoding="utf-8"))
     rename(live)  # a renamed scene keeps its own hotkey: not a clash with itself
     if taken := clashes(live):
         raise SystemExit("Atalhos que o OBS já usa:\n" + "\n".join(taken) + "\nTroque as teclas em obs.py e rode de novo.")
     if dry:
-        print("\n".join(merge(json.loads(LIVE.read_text(encoding="utf-8")), collection)) or "nada novo na coleção")
+        live = json.loads(LIVE.read_text(encoding="utf-8"))
+        added = merge(live, collection) + [f"gravação em {VIDEOS}: {name}" for name in record_paths(live)]
+        print("\n".join(added) or "nada novo na coleção")
         print("(nada foi escrito: --dry-run)")
         return
     running = subprocess.run(["tasklist.exe", "/FI", "IMAGENAME eq obs64.exe"], capture_output=True, encoding="cp850").stdout
@@ -908,6 +977,7 @@ def apply(dry=False):
     shutil.copy(OBS / "user.ini", OBS / f"user.ini.antes-{stamp}")
     live = json.loads(LIVE.read_text(encoding="utf-8"))
     added = merge(live, collection)
+    added += [f"gravação em {VIDEOS}: {name}" for name in record_paths(live)]
     LIVE.write_text(json.dumps(live, ensure_ascii=False, indent=4), encoding="utf-8")
     sons = Path("/mnt/c/Users/muanl/Documents/muanlartins-obs/sons")
     sons.mkdir(parents=True, exist_ok=True)
@@ -919,8 +989,10 @@ def apply(dry=False):
         if webm.exists():
             shutil.copy(webm, sons.parent / webm.name)
             print(f"{name} copiado para {sons.parent}")
+    print(install_voices())
     print(f"docks: {', '.join(docks)}" if (docks := add_docks(live)) else "os docks já estavam lá")
-    print(f"Replay Buffer desligado no perfil {', '.join(off)}" if (off := replay_buffer_off()) else "Replay Buffer já estava desligado")
+    print(f"Replay Buffer desligado e gravação em {VIDEOS} no perfil {', '.join(off)}" if (off := replay_buffer_off())
+          else f"Replay Buffer já estava desligado e a gravação em {VIDEOS}")
     print(f"cópias de antes: {LIVE.name}.antes-{stamp}, user.ini.antes-{stamp}")
 
 

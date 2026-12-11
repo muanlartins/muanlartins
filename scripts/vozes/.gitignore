@@ -1,0 +1,4 @@
+vozes.dll
+vozes-cli
+*.lib
+*.pdb

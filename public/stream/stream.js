@@ -595,12 +595,37 @@ function somDeLances() {
     }
     return prontos.get(url)
   }
+  let vigia = null
+  /**
+   * Opens the sound's way out ahead of the first play. On 2026-12-10 the post-credits' first play was heard 0.56 s
+   * behind its picture (the next ones within 0.1 s): opening the output took that long while the picture ran on. A
+   * silent source keeps it open from the page's start.
+   */
+  function aquecer() {
+    const c = contexto()
+    if (c.state !== "running") c.resume().catch(() => {})
+    if (c.aquecido) return
+    c.aquecido = true
+    const mudo = c.createConstantSource()
+    mudo.offset.value = 0
+    mudo.connect(c.destination)
+    mudo.start()
+  }
   function parar() {
+    clearInterval(vigia)
+    vigia = null
     try {
       tocando?.stop()
     } catch {}
     tocando = null
   }
+  /** Where in the clip the sound being heard now is, from when it started (`inicio`) at `rate`. */
+  function ouvindo(c, inicio) {
+    const saida = c.getOutputTimestamp?.()
+    const agora = saida?.contextTime > 0 ? saida.contextTime : c.currentTime
+    return inicio.pos + (agora - inicio.em) * inicio.rate
+  }
+  /** Plays the sound from where `video` is, at its speed, and keeps it there (a slip over 0.12 s starts it again). */
   async function tocar(url, video, volume = 1) {
     parar()
     const buffer = await carregar(url)
@@ -610,13 +635,32 @@ function somDeLances() {
     const ganho = c.createGain()
     ganho.gain.value = volume
     ganho.connect(c.destination)
-    const fonte = c.createBufferSource()
-    fonte.buffer = buffer
-    fonte.connect(ganho)
-    fonte.start(0, Math.min(video.currentTime, buffer.duration))
-    tocando = fonte
+    let inicio = null
+    const comecar = () => {
+      try {
+        tocando?.stop()
+      } catch {}
+      const rate = video.playbackRate || 1
+      // What's already on its way out is heard late by that much: start that much further on.
+      const saida = c.getOutputTimestamp?.()
+      const atraso = saida?.contextTime > 0 ? Math.max(0, Math.min(0.5, c.currentTime - saida.contextTime)) : 0
+      const pos = Math.min(video.currentTime + atraso * rate, buffer.duration)
+      const fonte = c.createBufferSource()
+      fonte.buffer = buffer
+      fonte.playbackRate.value = rate
+      fonte.connect(ganho)
+      fonte.start(0, pos)
+      tocando = fonte
+      inicio = { pos: pos - atraso * rate, em: c.currentTime, rate, desde: performance.now() }
+    }
+    comecar()
+    vigia = setInterval(() => {
+      if (!tocando || video.paused || video.ended) return
+      if (performance.now() - inicio.desde < 400) return
+      if (Math.abs(ouvindo(c, inicio) - video.currentTime) > 0.12) comecar()
+    }, 500)
   }
-  return { carregar, tocar, parar }
+  return { carregar, tocar, parar, aquecer }
 }
 
 /** Runs `actions` in turn, one every `seconds`: the overlays' now-and-then movement. */

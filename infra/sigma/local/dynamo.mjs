@@ -72,7 +72,12 @@ function valor(texto, item, nomes, valores) {
 }
 
 function atualizar(item, expressao, nomes = {}, valores = {}) {
-  const clausulas = expressao.split(/\b(SET|ADD|REMOVE)\b/).filter((s) => s.trim())
+  const clausulas = expressao.split(/\b(SET|ADD|DELETE|REMOVE)\b/).filter((s) => s.trim())
+  // As DynamoDB: one path in two clauses is refused.
+  const caminhos = []
+  for (let k = 0; k < clausulas.length; k += 2)
+    for (const parte of itensDe(clausulas[k + 1])) caminhos.push(partes(parte.split(/[\s=]/)[0], nomes).join("."))
+  if (new Set(caminhos).size !== caminhos.length) throw erro("ValidationException", "Two document paths overlap with each other")
   for (let k = 0; k < clausulas.length; k += 2) {
     const tipo = clausulas[k]
     for (const parte of itensDe(clausulas[k + 1])) {
@@ -87,6 +92,12 @@ function atualizar(item, expressao, nomes = {}, valores = {}) {
         const mais = valores[chave]
         if (mais instanceof Set) por(item, caminho, new Set([...(atual ?? []), ...mais]))
         else por(item, caminho, (atual ?? 0) + mais)
+      } else if (tipo === "DELETE") {
+        const [caminhoTexto, chave] = parte.split(/\s+/)
+        const caminho = partes(caminhoTexto, nomes)
+        const resto = new Set([...(pegar(item, caminho) ?? [])].filter((x) => !valores[chave].has(x)))
+        if (resto.size) por(item, caminho, resto)
+        else delete pegar(item, caminho.slice(0, -1))?.[caminho.at(-1)]
       } else for (const c of itensDe(clausulas[k + 1])) delete pegar(item, partes(c, nomes).slice(0, -1))?.[partes(c, nomes).at(-1)]
     }
   }
@@ -120,6 +131,7 @@ export class ScanCommand extends Comando {}
 export class UpdateCommand extends Comando {}
 export class GetCommand extends Comando {}
 export class PutCommand extends Comando {}
+export class TransactWriteCommand extends Comando {}
 export class DynamoDBClient {}
 
 const cliente = {
@@ -143,6 +155,20 @@ const cliente = {
       const item = copia(antes) ?? { ...i.Key }
       atualizar(item, i.UpdateExpression, i.ExpressionAttributeNames, i.ExpressionAttributeValues)
       tabela.itens.set(i.Key.login, item)
+      return {}
+    }
+    // Updates only, all or none.
+    if (c instanceof TransactWriteCommand) {
+      const us = i.TransactItems.map((t) => t.Update)
+      for (const u of us)
+        if (u.ConditionExpression && !condicao(u.ConditionExpression, tabela.itens.get(u.Key.login), u.ExpressionAttributeNames, u.ExpressionAttributeValues))
+          throw erro("TransactionCanceledException", "Transaction cancelled, please refer cancellation reasons for specific reasons [ConditionalCheckFailed]")
+      const novos = us.map((u) => {
+        const item = copia(tabela.itens.get(u.Key.login)) ?? { ...u.Key }
+        atualizar(item, u.UpdateExpression, u.ExpressionAttributeNames, u.ExpressionAttributeValues)
+        return item
+      })
+      for (const item of novos) tabela.itens.set(item.login, item)
       return {}
     }
     throw new Error(`comando sem falso: ${c.constructor.name}`)

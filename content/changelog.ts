@@ -114,11 +114,11 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "comemoracao-do-gol",
+    id: "filtros-de-voz",
     status: "agora",
     tag: "live",
-    title: "A comemoração do seu gol",
-    text: "Quando o gol é dedicado a você, seu personagem aparece em destaque com a animação que você escolheu no perfil.",
+    title: "Filtros de voz",
+    text: "Minha voz de esquilo, gigante, robô, estádio e mais, sozinha ou junto com o filtro da câmera.",
   },
   {
     id: "modo-narrador",
@@ -204,6 +204,38 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "comemoracao-do-gol",
+    date: "2026-12-11",
+    tag: "live",
+    title: "A comemoração do seu gol",
+    text: "Quando o gol é dedicado a você, seu personagem aparece em destaque com a animação que você escolheu no perfil.",
+    href: "/perfil#torcedor",
+    media: [media("comemoracao-do-gol", "O torcedor em destaque na arquibancada durante a comemoração do gol", { video: true })],
+  },
+  {
+    id: "call-do-discord",
+    date: "2026-12-11",
+    tag: "live",
+    title: "A call do Discord na live",
+    text: "Quem está na call aparece na live como o seu personagem, a boca mexendo com a voz, e um podcast num estúdio 3D.",
+    credits: [{ by: "leila_m_30" }],
+    media: [
+      media("call-podcast", "O podcast no estúdio 3D: cinco personagens da call na mesa em arco, a câmera indo de um close pro plano aberto", { video: true }),
+      media("call-overlay", "Os personagens de quem está na call no canto do jogo, com a aba NA CALL e o card de quem fala aceso"),
+    ],
+  },
+  {
+    id: "chuva-de-pix",
+    date: "2026-12-11",
+    tag: "live",
+    title: "Chuva de Pix",
+    text: "Cada Pix faz chover dinheiro na tela inteira, com o seu personagem 3D jogando as notas. Sem login, entra um ninja.",
+    media: [
+      media("chuva-de-pix", "A personagem da Leila de gorro de Natal fazendo chover notas verdes do canal sobre a tela inteira, com a placa Chuva de Pix e o valor", { video: true }),
+      media("chuva-de-pix-ninja", "O ninja de um Pix anônimo jogando notas sobre a cena de conversa, com a placa Anônimo e o valor"),
+    ],
+  },
   {
     id: "gatas",
     date: "2026-12-09",
@@ -300,7 +332,7 @@ export const SHIPPED: Shipped[] = [
     tag: "live",
     // TODO(Luan): rascunho do título e da linha, revisar
     title: "Personagens 3D da torcida",
-    text: "Monta o seu personagem 3D peça por peça, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia. Dá pra testar a salsa, o passinho e as comemorações de campeão no perfil.",
+    text: "Monta o seu personagem 3D peça por peça, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia. Dá pra usar personagens famosos como base e escolher como comemorar os gols e títulos no perfil.",
     href: "/perfil",
     media: [
       media("torcedor-3d-criador", "O criador de personagem no perfil: o personagem de boné e camisa azul ao lado dos estilos prontos, Cozinheiro, Pescadora, Pirata, Skatista, Arquibancada, Gamer e Praia"),

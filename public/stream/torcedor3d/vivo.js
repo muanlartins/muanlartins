@@ -14,7 +14,7 @@ import { PASTA, acoesDe, listaDeAcoes, carregar, chapeuDeNatal, montar } from ".
 
 // the moves made on the mannequin (scripts/criador/movimentos.json, retargeted by transferir.py): their feet stand on
 // the idle's floor, so they're placed where the idle is (scripts/criador.test.mjs keeps this list equal to the file)
-const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar", "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe",
+const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar", "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe", "chuva",
   "rasengan", "chidori", "impacto_flor", "invocar_pakkun", "respiracao_agua", "chamas_rosadas", "trovao_dourado", "presas_duplas", "chamar_sabre", "mensagem_holografica", "levitar_destrocos", "salto_do_mestre", "jajanken", "corrente_escarlate", "leque_de_cartas"])
 
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
@@ -123,7 +123,7 @@ function livres(malha) {
   return new THREE.BufferAttribute(out, 1)
 }
 /**
- * A character `id` for a scene: `{ raiz, pronto, acao(nome), olhar(rad), emocao(nome), mao(v), atualizar(t), descartar() }`.
+ * A character `id` for a scene: `{ raiz, pronto, acao(nome), olhar(rad), emocao(nome), boca(k, vogal), mao(v), atualizar(t), descartar() }`.
  * - `escala`: scene units per metre of the model (the whole body is 0.96 high before it).
  * - `cor`: the shirt's colour (their team's); `chapeu`: "gorro", "elfo" or null; `contorno`: the outline in scene units.
  * - `raiz`'s origin is the hips of the clip playing (`acao`), so a scene sets it on the seat or the divan.
@@ -316,6 +316,10 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     emocao(nome) {
       expressaoDaCena = EMOCOES[nome] ?? nome
       expressar(expressaoDaCena)
+    },
+    /** The mouth open `k` (0..1) on vowel `v` over the face (the voice call's loudness: voz.html, podcast.html). */
+    boca(k, v = "A") {
+      m?.boca?.(k, v)
     },
     /**
      * Each hand to a point of the world over the clip (`L`, `R`: a Vector3, or null for the clip's own arm), by the

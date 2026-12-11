@@ -23,8 +23,12 @@
       After one round (or a few seconds of nothing to show) the page switches OBS to "Tchau" (tchau.html, the goodbye
       with the countdown that ends the stream), only while this is still the scene on air; ?tchau=0 never does.
 
+      Quicker since 2026-12-11 (Luan: "acelerar as jogadas… pra ficar mais rapidin"): each play at 1.25× and only its
+      last 9 s (the save comes 2–2.5 s after the play, so about 6.5 s of build-up), some 6 s a play where it was 11.
+
       ?lances= the server (default http://127.0.0.1:8126), ?dia= another day's plays (a test), ?volume= the game's
-      sound (0 to 1, default 0.8).
+      sound (0 to 1, default 0.8), ?velocidade= the speed (default 1.25), ?segundos= how much of each play's end
+      (default 9; 0 the whole clip).
     -->
     <style>
       .tela,
@@ -213,7 +217,11 @@
       const DIA = params.get("dia")
       const TODOS = params.has("todos")
       const VOLUME = Math.min(1, Math.max(0, Number(params.get("volume") ?? 0.8)))
+      const VELOCIDADE = Math.min(2, Math.max(0.5, Number(params.get("velocidade") ?? 1.25) || 1))
+      const SEGUNDOS = Math.max(0, Number(params.get("segundos") ?? 9) || 0)
       const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+      /** Where a play starts: its last SEGUNDOS seconds. */
+      const inicioDe = (v) => (SEGUNDOS && v.duration > SEGUNDOS ? v.duration - SEGUNDOS : 0)
 
       const border = frame(document.querySelector(".hole"), { band: 12, fill: "#001447" })
       const attention = plate($("plate"), `muanlartins`)
@@ -292,18 +300,27 @@
       function progresso() {
         const v = videos[atual]
         const barra = $("contagem").children[i]?.firstChild
-        if (barra && v.duration) barra.style.setProperty("--p", Math.min(1, v.currentTime / v.duration))
+        const desde = inicioDe(v)
+        if (barra && v.duration) barra.style.setProperty("--p", Math.min(1, Math.max(0, (v.currentTime - desde) / (v.duration - desde))))
         requestAnimationFrame(progresso)
       }
 
       /** Loads a play in the hidden video and resolves once it can play (or after 6 s, null if it can't). */
       function carregar(v, l) {
         return new Promise((resolve) => {
-          const pronto = () => (limpar(), resolve(v))
+          // Ready once it can play from where the play starts (its last SEGUNDOS), sought while still hidden.
+          const pronto = () => {
+            if (v.seeking) return
+            const desde = inicioDe(v)
+            if (desde && Math.abs(v.currentTime - desde) > 0.05) return void (v.currentTime = desde)
+            limpar()
+            resolve(v)
+          }
           const falhou = () => (limpar(), resolve(null))
-          const limpar = () => (v.removeEventListener("canplay", pronto), v.removeEventListener("error", falhou), clearTimeout(t))
+          const limpar = () => (v.removeEventListener("canplay", pronto), v.removeEventListener("seeked", pronto), v.removeEventListener("error", falhou), clearTimeout(t))
           const t = setTimeout(falhou, 6000)
           v.addEventListener("canplay", pronto)
+          v.addEventListener("seeked", pronto)
           v.addEventListener("error", falhou)
           v.src = l.url
           v.load()
@@ -335,7 +352,8 @@
           atual = proximo
           v.muted = !!l.som
           v.volume = VOLUME
-          v.currentTime = 0
+          v.currentTime = inicioDe(v)
+          v.playbackRate = VELOCIDADE
           v.classList.add("agora")
           rotular(l)
           await v.play().catch(() => ((v.muted = true), v.play().catch(() => {})))
@@ -368,6 +386,7 @@
       }
 
       async function comecar() {
+        som.aquecer()
         lances = (await buscar()) ?? []
         if (!lances.length) {
           $("vazio").hidden = false

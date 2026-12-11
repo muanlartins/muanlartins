@@ -2,7 +2,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { normalizar, codigoDe, receitaDoCodigo, receitaPadrao, mesmaForma, soAjustes, PADRAO, SLOTS, CAMADAS_DO_ROSTO } from "../public/stream/torcedor3d/receita.js"
-import { exibido, ehReceita, receitaPadraoDe, receitaDoPronto, prontoDaReceita, PADROES, PRONTOS, ESPECIAIS } from "../public/stream/torcedor3d/elenco.js"
+import { exibido, ehReceita, receitaPadraoDe, receitaDoPronto, prontoDaReceita, PADROES, PRONTOS, ESPECIAIS, ANONIMO } from "../public/stream/torcedor3d/elenco.js"
 
 // a catalogue as the kit's (scripts/criador/ writes the real one): a few parts and face options
 const CATALOGO = {
@@ -135,6 +135,17 @@ test("the ready-made characters are their recipes (scripts/criador/prontos/), ev
   }
   assert.equal(receitaDoPronto("toString"), null)
   for (const [login, id] of Object.entries(ESPECIAIS)) assert.equal(exibido({ personagem: id }, login), PRONTOS[id])
+})
+
+test("the anonymous Pix's ninja is its recipe (scripts/criador/exemplos/ninja-anonimo.json)", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const r = JSON.parse(await readFile(new URL("./criador/exemplos/ninja-anonimo.json", import.meta.url), "utf8"))
+  const n = normalizar(r)
+  // every free piece and part survives normalizar (a mask or a band dropped would unmask the ninja)
+  assert.equal(n.livre.length, r.livre.length)
+  assert.deepEqual(Object.keys(n.pecas).sort(), Object.keys(r.pecas).sort())
+  assert.equal(ANONIMO, codigoDe(n), `o código novo é ${codigoDe(n)}`)
+  assert.ok(ehReceita(ANONIMO))
 })
 
 test("mesmaForma and soAjustes: what the editor's stage may change in place instead of rebuilding", () => {

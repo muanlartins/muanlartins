@@ -558,3 +558,16 @@ test("the draw's odds: 1 + ln(1 + Σ), so a top rank has about twice a newcomer'
   assert.ok(vezes.ssl / vezes.novo > 2.5 && vezes.ssl / vezes.novo < 3.5)
   assert.ok(vezes.zero > 0)
 })
+
+test("a changed login: the Pix name the new one", async () => {
+  const { body: r } = await chamar("POST", "/reservar", { corpo: { centavos: 500, nome: "Ana", mensagem: "Oi!", voz: "antonio", quando: "agora" } })
+  await pagar(r.centavos)
+  const sk = (await canal()).body.pix[0].sk
+  await canal({ acao: "atribuir", pix: sk, nome: "Ana", login: "velho_" })
+  const renomear = (corpo, headers = { "x-chave": "chave-da-live" }) => chamar("POST", "/canal/renomear", { corpo, headers })
+  assert.equal((await renomear({ de: "velho_", para: "novo" }, {})).status, 404)
+  assert.equal((await renomear({ de: "velho_", para: "velho_" })).status, 400)
+  assert.deepEqual((await renomear({ de: "velho_", para: "novo" })).body, { movidos: 1 })
+  assert.equal((await chamar("GET", "/mural")).body.pix[0].login, "novo")
+  assert.deepEqual((await renomear({ de: "velho_", para: "novo" })).body, { movidos: 0 })
+})

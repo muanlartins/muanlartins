@@ -431,6 +431,15 @@
           ]
         ]
       }
+    },
+    "chuva": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
     }
   }
 }

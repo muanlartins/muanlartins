@@ -357,3 +357,19 @@ Nos quartetos de Naruto, Demon Slayer e Star Wars, cada base indica sua comemora
 Referências de desenho dos três elencos. [Naruto Official](https://naruto-official.com/en/anime/naruto1) · [Shonen Jump — Kimetsu no Yaiba](https://sp.shonenjump.com/j/2019/01/28/190128_kimetsu001.html) · [Star Wars Databank](https://www.starwars.com/databank)
 
 Em Hunter × Hunter, o filtro reúne Gon, Kurapika e Hisoka de `bases.json` e o Killua de `ESPECIAIS.o_jkxss`. A prancha de quatro vistas usa `base:gon scripts/criador/prontos/r503eghf.json base:kurapika base:hisoka`. A referência para as laterais abertas do tabardo, a franja do Kurapika, a maquiagem e os naipes do Hisoka são as folhas de personagem da versão de 2011. [Kurapika — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/kurapika.html) · [Hisoka — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/hisoka.html)
+
+### Quartetos para depois da live de 11 de dezembro
+
+Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. Nos sete universos abaixo, oito personagens já estão na galeria. Faltam vinte personagens para completar os quartetos. As assinaturas da tabela são propostas, inclusive para quem já tem modelo. Retomar um universo por vez e confirmar o elenco antes de produzir.
+
+| Universo | Já está na galeria · assinatura proposta | Personagens e assinaturas propostos |
+| --- | --- | --- |
+| Harry Potter | Harry conjura o Patrono em forma de cervo. Hermione faz uma pena levitar. | Rony comanda um cavalo de xadrez gigante. Draco sopra um pássaro de papel que ganha voo. |
+| One Piece | Luffy estica um braço para o alto e segura o chapéu com a outra mão. | Zoro faz a pose das três espadas. Nami faz chover de uma nuvem sobre a cabeça. Sanji gira com a perna em chamas. |
+| The Legend of Zelda | Link rege uma rajada com a Batuta dos Ventos. | Tetra desenrola um mapa pirata. Medli toca a harpa e abre as asas. Ganondorf desembainha duas espadas. Usar o visual de *The Wind Waker* nos quatro. |
+| Frieren | Frieren faz nascer um campo de flores aos pés da torcida. | Fern lança uma sequência de Zoltraak. Stark finca o machado e levanta poeira. Himmel posa como uma estátua heroica. |
+| League of Legends | Gragas sacode o barril e toma um banho de espuma. | Ahri passa o orbe entre as mãos. O foguete da Jinx vira fogos de artifício. Lux abre um feixe de luz com o cajado. |
+| Piratas do Caribe | Jack Sparrow consulta a bússola, cambaleia e muda de direção. | Elizabeth Swann ergue a bandeira pirata. Will Turner faz um floreio de espada e uma reverência. Davy Jones toca um órgão fantasma. |
+| Tá Dando Onda | João Frango pega uma marola e faz um hang loose com a asa. | Cody faz uma manobra aérea de prancha. Lani desliza numa onda com a boia de resgate. Big Z cruza um tubo e sai de braços abertos. |
+
+Para cada quarteto, usar as peças editáveis do criador, comparar quatro vistas com as referências e conferir as miniaturas no perfil. Testar cada assinatura também em outro corpo e rever em vídeo o contato das mãos com os objetos e o instante em que o efeito acompanha o gesto.

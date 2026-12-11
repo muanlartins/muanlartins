@@ -365,5 +365,5 @@ export function automacoes({ pedir, ids, banco, sigmas, chat = null, quem = quem
     return { mudou: true, nova: true }
   }
 
-  return { vincular, desvincular, ranks, eventos, aoVivo, deDiscord, interacao, pareamento }
+  return { vincular, desvincular, ranks, eventos, aoVivo, deDiscord, interacao, pareamento, vinculos: lerVinculos }
 }

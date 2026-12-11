@@ -120,6 +120,8 @@ export interface Person {
   dedicatorias: Dedication[]
   /** The lives they were in and their minutes in each, oldest first: kept since 2026-12-01 (infra/sigma/lives.mjs). */
   assistidas?: WatchedLive[]
+  /** Their login now, when this one changed on Twitch (infra/sigma/renomear.mjs). */
+  renomeado?: string
 }
 
 /** A live someone was in (a day, in Brasília's time) and how many minutes they were credited in it. */

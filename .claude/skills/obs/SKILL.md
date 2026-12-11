@@ -25,7 +25,8 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
 - The main recording and "Gravar jogo" are **AV1** since 2026-11-27 (profile's `RecEncoder=obs_nvenc_av1_tex`,
   `"profile": "main"` in `recordEncoder.json`; the filter's `"encoder": "nvenc_av1"`, `SOURCE_RECORD_AV1` in `obs.py`):
   a 3h live wrote ~200 GB in H.264 and the Kingston NV2 (C:) slowed to ~20 MB/s as it filled, freezing the game in the
-  second half of the lives. Measured on a live's Rocket League, AV1 at the same CQP (OBS multiplies AV1's by 4) is 56% of
+  second half of the lives (since 2026-12-11 everything records on the HD, `D:\Videos`: the profiles' RecFilePath,
+  set by `replay_buffer_off()`, and the Source Record filters' `"path"`, `VIDEOS` in `obs.py`). Measured on a live's Rocket League, AV1 at the same CQP (OBS multiplies AV1's by 4) is 56% of
   H.264's size, at the same encoder load (~17% at p4). Câmera's stays H.264 CQP 18. Never switch codec in the middle
   of a day: `videos.py`'s join stream-copies a day's pieces. Before, the main recording: Hybrid MP4, NVENC CQP 22
   (`recordEncoder.json` in the profile; 18 until 11-06, measured under 1 VMAF point apart and ~40% smaller), preset p4, single pass, no look-ahead, no AQ since 2026-11-18. Change it
@@ -51,6 +52,17 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   Compressor and Limitador, off by default (`obs.py`'s `NARRATOR_VOICE`, added by `--apply`). The dock turns them on
   only while the narrator is the filter on with "Voz de microfone" (`SetSourceFilterEnabled`). OBS filters only: no
   delay, no AI. If his voice is ever stuck sounding like a radio, those two filters are on: turn them off in OBS.
+- **The voice filters** (Filtros dock's "Voz no microfone", 2026-12-11; `public/stream/vozes.js`): one OBS filter
+  on the Microfone, `Voz` (`obs.py`'s `VOICE`, between Compressor and the narrator's two), the "VST 2.x Plug-in"
+  filter loading our own effect, `scripts/vozes/vozes.c` (pitch and formants by a phase vocoder, robot, ring, band,
+  saturation, echo, room, a level match to his dry voice), built by `scripts/vozes/build.sh` (zig cc from PyPI, no
+  install) and copied by `--apply` to `muanlartins-obs\vozes\vozes.dll` (OBS holds the file while open: update it
+  with OBS closed). Off by default. The dock sends a voice as the filter's settings, `chunk_data` = the 16
+  parameters as float32 base64 with `chunk_hash` empty (obs-vst applies them on every update), then turns it on;
+  the camera filter on brings its own (`filtro` in `vozes.js`) unless "Voz do filtro" is off. Off, OBS skips it;
+  on, 43 ms of delay with a pitch voice. `node scripts/vozes/amostras.mjs "<Live.mp4>" <s> <dur> <folder>` renders
+  every voice over a stretch of a live's mic track to hear them. If his voice is ever stuck strange, the `Voz` filter
+  is on: turn it off in OBS.
 - **Campeonato** (2026-12-01, `campeonato.html`; `obs.py`'s `championship`): the scene for when he narrates a viewers'
   match as a spectator: Rocket League's capture on the whole screen, the overlay over it and the camera with its
   filters at (40, 770), 480×270. He hides the game's spectator HUD with H. It reads the game only through the
