@@ -61,7 +61,7 @@ void main(){
 }`
 // uTipo: 0 cloth or hair, 1 skin (retinted), 2 a face layer (little shadow), 3 iris (tinted), 4 brows (tinted)
 const FRAG = /* glsl */ `
-uniform sampler2D uMapa; uniform float uTipo; uniform vec3 uPeleBase; uniform vec3 uPeleNova; uniform vec3 uCor;
+uniform sampler2D uMapa; uniform float uTipo; uniform vec3 uPeleBase; uniform vec3 uPeleNova; uniform vec3 uCor; uniform float uEscarlate;
 uniform float uAlfaCorte; uniform float uTransp; uniform vec3 uFator; uniform float uVolume;
 uniform vec3 uLuz; uniform vec3 uRimDir; uniform vec3 uSombra; uniform vec3 uRim; uniform float uRimForca; uniform float uPontos;
 varying vec3 vN; varying vec3 vW; varying vec2 vUv;
@@ -108,7 +108,8 @@ void main(){
     limiar = -0.25;
   } else if (uTipo == 3.0) {
     float l = dot(base, vec3(0.299, 0.587, 0.114));
-    base = mix(base, uCor * l * 2.2, 0.8);
+    vec3 iris = mix(uCor, vec3(0.80, 0.09, 0.15), uEscarlate);
+    base = mix(base, iris * l * 2.2, 0.8);
     limiar = -0.7;
   } else if (uTipo == 4.0) {
     float l = dot(base, vec3(0.299, 0.587, 0.114));
@@ -410,6 +411,7 @@ export function pintar(raiz, cfg, trocar = (nome, mapa, fator) => ({ mapa, fator
     uSombra: { value: hex("#8d9ef2") },
     uRim: { value: hex("#85A7FF") },
     uRimForca: { value: 0.75 },
+    uEscarlate: { value: 0 },
     uPontos: { value: 6.0 },
   }
   const PELE_BASE = new THREE.Color().setRGB(...(cfg.pele_base ?? [0.957, 0.81, 0.714]), LIN)

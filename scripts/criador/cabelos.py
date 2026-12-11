@@ -534,7 +534,31 @@ def nuca_em_leque(m):
                   rumo=Vector((s*.43,1.0,.68)),rigidez=.86,abraca=False)
 
 
+def chanel_diagonal(m):
+    calota(m, linha_padrao(64,109,139), folga=.007)
+    # The fringe starts near the part and sweeps across the forehead.
+    for az,comp in [(-38,.10),(-17,.135),(6,.14),(24,.13),(41,.12)]:
+        mecha(m,az,44,comp,.040,.011,rumo=Vector((.81,-.15,-.81)),rigidez=.69,afasta=.003)
+    for lado in (-1,1):
+        for i in range(10):
+            mecha(m,lado*(56+i*13),72+(i%2)*5,.13+.028*math.cos(i*.55),.037,.011,
+                  rumo=Vector((lado*.09,-.06,-1)),rigidez=.38,afasta=.003)
+
+
+def topete_em_chama(m):
+    calota(m, linha_padrao(61,93,126), folga=.006)
+    for fila,(el,n) in enumerate([(56,13),(28,11),(12,8)]):
+        for i in range(n):
+            az=-145+290*i/(n-1)+fila*4
+            rumo=Vector((.39*math.sin(math.radians(az))+.15, 1.30, .43-.07*fila))
+            mecha(m,az,el,.095+.021*math.sin(i*1.7),.032,.014,rumo=rumo,rigidez=.91,
+                  curva=.38,afasta=.004,abraca=False,ponta=1.45,mat=int(fila==0 and abs(az)>86))
+    costeletas(m,.062)
+
+
 ESTILOS = {
+    "cabelo-chanel-diagonal": dict(nome="Chanel com franja diagonal", f=chanel_diagonal),
+    "cabelo-topete-em-chama": dict(nome="Topete em chama", f=topete_em_chama),
     "cabelo-repartido-liso": dict(nome="Repartido liso", f=repartido_liso),
     "cabelo-franja-em-camadas": dict(nome="Franja em camadas", f=franja_em_camadas),
     "cabelo-nuca-em-leque": dict(nome="Nuca em leque", f=nuca_em_leque),

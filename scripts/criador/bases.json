@@ -190,7 +190,8 @@
           ]
         }
       }
-    }
+    },
+    "assinatura": "jajanken"
   },
   {
     "id": "luffy",
@@ -1135,6 +1136,143 @@
           "cores": [
             "#92a77b",
             "#bbc2a4"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "kurapika",
+    "nome": "Kurapika",
+    "universo": "Hunter × Hunter",
+    "assinatura": "corrente_escarlate",
+    "receita": {
+      "pele": "#f4d4bc",
+      "corpo": {
+        "altura": 0.97,
+        "compacto": 0.31,
+        "forte": 0.1
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "corOlhos": "#6c624e",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#98733f",
+        "boca": "pequena"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-chanel-diagonal",
+          "cores": [
+            "#ecc650",
+            "#ba833e"
+          ]
+        },
+        "cima": {
+          "id": "tabardo-debrum",
+          "cores": [
+            "#254fa2",
+            "#cb4437",
+            "#f1e8d7"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#ede8da",
+            "#d5cbb9"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#44557a",
+            "#ddd6c3"
+          ]
+        },
+        "mao2": {
+          "id": "corrente-de-elos",
+          "cores": [
+            "#b7c5d6",
+            "#777e98"
+          ]
+        },
+        "pescoco": {
+          "id": "gola-alta-ninja",
+          "cores": [
+            "#284f9b",
+            "#c4483d"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "hisoka",
+    "nome": "Hisoka",
+    "universo": "Hunter × Hunter",
+    "assinatura": "leque_de_cartas",
+    "receita": {
+      "pele": "#f5ddd6",
+      "corpo": {
+        "altura": 1.08,
+        "forte": 0.44,
+        "quadril": 0.11
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#bc8849",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#8f315a",
+        "boca": "larga",
+        "marcas": [
+          "estrela-e-lagrima"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-topete-em-chama",
+          "cores": [
+            "#bb2457",
+            "#69265c"
+          ]
+        },
+        "cima": {
+          "id": "camisa-de-naipes",
+          "cores": [
+            "#bbdae9",
+            "#473453",
+            "#e88da2"
+          ]
+        },
+        "baixo": {
+          "id": "calca-fofa",
+          "cores": [
+            "#b5d8e7",
+            "#d97f97"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#344352",
+            "#33334b"
+          ]
+        },
+        "cintura": {
+          "id": "faixa-com-no",
+          "cores": [
+            "#eac257",
+            "#bd8a45",
+            "#dc82a2"
+          ]
+        },
+        "mao": {
+          "id": "cartas-em-leque",
+          "cores": [
+            "#fff5de",
+            "#a3354c",
+            "#3a3955"
           ]
         }
       }

@@ -163,6 +163,25 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       const abrir = suave(p,.22,.62)
       for (const {sinal} of bracos)
         alvos.push(v(h.x+sinal*(.10+.30*abrir),h.y-.28+.15*abrir,h.z+.22-.12*abrir))
+    } else if (nome === "jajanken") {
+      const carregar=janela(p,.02,.18,.53,.63)
+      const socar=janela(p,.51,.62,.66,.88)
+      const recolher=suave(p,.69,.91)
+      const punho=local(bracos[1].dedo).lerp(v(h.x-.14,h.y-.33,h.z+.20),recolher)
+      alvos[1]=punho.lerp(v(h.x-.20,h.y-.38,h.z+.19),carregar)
+        .lerp(v(h.x-.39,h.y-.18,h.z+.37),socar)
+      alvos[0]=local(bracos[0].dedo).lerp(v(h.x+.16,h.y-.30,h.z+.18),recolher).lerp(v(h.x-.075,h.y-.33,h.z+.24),carregar)
+        .lerp(v(h.x+.27,h.y-.32,h.z-.08),socar)
+      for(const osso of dedosDireitos) osso.rotateZ(1.08*Math.max(carregar,socar))
+    } else if (nome === "corrente_escarlate" || nome === "leque_de_cartas") {
+      const cartas=nome === "leque_de_cartas", i=cartas?0:1
+      const gesto=janela(p,.01,.20,.83,.99), abrir=suave(p,.22,.53)*(1-suave(p,.70,.94))
+      const sinal=bracos[i].sinal
+      alvos[i]=local(bracos[i].dedo).lerp(v(h.x+sinal*(.21+.075*abrir),
+        h.y-.25+(cartas ? .09 : .13)*abrir,h.z+.24+.10*abrir),gesto)
+      if (!cartas) {
+        alvos[0]=local(bracos[0].dedo).lerp(v(h.x+.13,h.y-.31,h.z+.16),gesto)
+      }
     } else if (nome === "descarga") {
       const abrir = suave(p,.06,.52) * (1-suave(p,.82,1))
       for (const {sinal} of bracos) alvos.push(v(h.x+sinal*(.07+.18*abrir), h.y-.26+.045*abrir, h.z+.26+.11*(copia.receita?.corpo.cheinho ?? 0)))

@@ -469,7 +469,171 @@ function salto(g) {
     bengala.scale.y = T.MathUtils.lerp(1, comprimento, suave(p, 0.53, 0.81))
   }
 }
+function jajanken(g) {
+  const concentracao = grupo(g),
+    brilho = ovo(concentracao, 0xffdc64, 0, 0, 0.012, 0.082, 0.078, 0.084)
+  const faiscas = Array.from({ length: 9 }, (_, i) => {
+    const a = (i * TAU) / 9
+    const haste = parte(concentracao, new T.ConeGeometry(0.013, 0.16, 4), i % 2 ? 0xffa131 : 0xffeb8e)
+    haste.rotation.z = a - Math.PI / 2
+    return haste
+  })
+  const impacto = grupo(g)
+  for (let i = 0; i < 10; i++) {
+    const a = (i * TAU) / 10
+    const ponta = parte(impacto, new T.ConeGeometry(0.025, 0.14, 4), i % 2 ? 0xffa834 : 0xffe46e)
+    ponta.position.set(Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0.012 * (i % 3))
+    ponta.rotation.z = a - Math.PI / 2
+  }
+  return (p, { direita }) => {
+    const carga = suave(p, 0.025, 0.38) * (1 - suave(p, 0.63, 0.76))
+    concentracao.position.copy(direita)
+    concentracao.scale.setScalar(carga)
+    brilho.rotation.y = p * 7
+    faiscas.forEach((o, i) => {
+      const a = (i * TAU) / 9,
+        u = (p * 4 + i * 0.31) % 1
+      const r = 0.072 + 0.18 * (1 - u)
+      o.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.025 * Math.sin(2 * a))
+      o.scale.set(0.7, 0.25 + 0.75 * Math.sin(Math.PI * u), 0.7)
+    })
+    const golpe = suave(p, 0.54, 0.63)
+    impacto.position.copy(direita)
+    impacto.scale.setScalar(golpe * (1 - suave(p, 0.64, 0.78)))
+    impacto.rotation.z = 0.22 * golpe
+  }
+}
+
+function corrente(g) {
+  const material = new T.MeshBasicMaterial({ vertexColors: true })
+  const elo = new T.TorusGeometry(1, 0.23, 6, 16)
+  // A cool edge and a dark underside keep overlapping links legible at card size.
+  const cores = []
+  const normal = elo.attributes.normal
+  for (let i = 0; i < normal.count; i++) {
+    const luz = 0.27 + 0.73 * (normal.getY(i) * 0.5 + 0.5)
+    cores.push(luz * 0.81, luz * 0.92, luz)
+  }
+  elo.setAttribute("color", new T.Float32BufferAttribute(cores, 3))
+  const elos = new T.InstancedMesh(elo, material, 34)
+  elos.frustumCulled = false
+  elos.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  g.add(elos)
+  const prumo = parte(g, new T.OctahedronGeometry(0.036), 0x9eaabf)
+  const eloLocal = new T.Object3D(),
+    eixoY = v(0, 1, 0),
+    pontos = []
+  const caminho = new T.CatmullRomCurve3(pontos)
+  caminho.arcLengthDivisions = 90
+  return (p, { cotoveloDireito, pulsoDireito, direita }) => {
+    const sair = suave(p, 0.26, 0.58) * (1 - suave(p, 0.67, 0.92))
+    const mostrar = suave(p, 0.025, 0.16) * (1 - suave(p, 0.91, 0.99))
+    g.visible = mostrar > 0.01
+    if (!g.visible) return
+    const eixo = pulsoDireito.clone().sub(cotoveloDireito).normalize()
+    const lado = eixo
+      .clone()
+      .cross(Math.abs(eixo.z) < 0.85 ? v(0, 0, 1) : eixoY)
+      .normalize()
+    const cima = eixo.clone().cross(lado)
+    pontos.length = 0
+    for (let i = 0; i <= 22; i++) {
+      const u = i / 22
+      const a = u * TAU * (2.35 - 0.95 * sair) + p * 2
+      pontos.push(
+        cotoveloDireito
+          .clone()
+          .lerp(pulsoDireito, 0.22 + 0.78 * u)
+          .addScaledVector(lado, 0.047 * Math.cos(a))
+          .addScaledVector(cima, 0.047 * Math.sin(a)),
+      )
+    }
+    pontos.push(direita.clone().add(v(-0.025, 0.01, 0.027)))
+    for (let i = 1; i <= 9; i++) {
+      const u = i / 9
+      pontos.push(
+        direita
+          .clone()
+          .add(
+            v(
+              -(0.07 + 0.35 * sair) * u,
+              -0.26 * u + 0.24 * sair * Math.sin(Math.PI * u) + 0.13 * sair * u,
+              0.04 + 0.18 * u * sair,
+            ),
+          ),
+      )
+    }
+    caminho.updateArcLengths()
+    const distancia = caminho.getLength() / (elos.count - 1)
+    for (let i = 0; i < elos.count; i++) {
+      const u = i / (elos.count - 1)
+      caminho.getPointAt(u, eloLocal.position)
+      eloLocal.quaternion.setFromUnitVectors(eixoY, caminho.getTangentAt(u))
+      eloLocal.rotateY(i % 2 ? 1.18 : -0.15)
+      eloLocal.scale.set(0.016 * mostrar, distancia * 0.78 * mostrar, 0.016 * mostrar)
+      eloLocal.updateMatrix()
+      elos.setMatrixAt(i, eloLocal.matrix)
+    }
+    elos.instanceMatrix.needsUpdate = true
+    prumo.position.copy(pontos.at(-1))
+    prumo.scale.set(0.63 * mostrar, 1.12 * mostrar, 0.63 * mostrar)
+  }
+}
+
+function lequeDeCartas(g) {
+  const cartas = Array.from({ length: 5 }, (_, i) => {
+    const carta = grupo(g)
+    parte(carta, new T.BoxGeometry(0.095, 0.148, 0.008), 0x504054)
+    for (const sentido of [-1, 1]) {
+      parte(carta, new T.PlaneGeometry(0.087, 0.14), 0xfff3db, 0, 0, sentido * 0.005)
+      const tinta = i % 2 ? 0x3c3e5a : 0xaf3559
+      const forma = new T.Shape()
+      forma.moveTo(0, 0.029)
+      if (i % 2) {
+        forma.bezierCurveTo(0.013, 0.014, 0.031, 0, 0.018, -0.01)
+        forma.quadraticCurveTo(0.009, -0.016, 0.003, -0.009)
+        forma.lineTo(0.009, -0.025)
+        forma.lineTo(-0.009, -0.025)
+        forma.lineTo(-0.003, -0.009)
+        forma.quadraticCurveTo(-0.025, -0.022, -0.021, 0)
+        forma.quadraticCurveTo(-0.019, 0.008, 0, 0.029)
+      } else {
+        forma.lineTo(0.019, 0)
+        forma.lineTo(0, -0.029)
+        forma.lineTo(-0.019, 0)
+      }
+      forma.closePath()
+      parte(carta, new T.ShapeGeometry(forma, 7), tinta, 0, 0, sentido * 0.006)
+      parte(carta, new T.PlaneGeometry(0.009, 0.015), tinta, -0.03, 0.052, sentido * 0.006)
+    }
+    return carta
+  })
+  return (p, { esquerda }) => {
+    const mostrar = suave(p, 0.025, 0.14) * (1 - suave(p, 0.91, 0.995))
+    cartas.forEach((o, i) => {
+      const n = (i - 2) / 2
+      const t = suave(p, 0.24 + 0.022 * i, 0.79 + 0.021 * i)
+      const voo = Math.sin(Math.PI * t)
+      const abrir = suave(p, 0.08, 0.23) * (1 - suave(p, 0.86, 0.98))
+      o.position
+        .copy(esquerda)
+        .add(
+          v(
+            n * 0.066 * abrir + voo * (0.12 + 0.19 * n),
+            0.044 + voo * (0.18 + 0.13 * (1 - n * n)),
+            0.035 + i * 0.005 + 0.15 * Math.sin(TAU * t),
+          ),
+        )
+      o.rotation.set(0.06 + 0.2 * voo, 0.2 + TAU * t, -n * (0.57 * abrir + 0.52 * voo))
+      o.scale.setScalar(mostrar)
+    })
+  }
+}
+
 const efeitos = {
+  jajanken,
+  corrente_escarlate: corrente,
+  leque_de_cartas: lequeDeCartas,
   rasengan: esferaGiratoria,
   chidori,
   impacto_flor: impacto,
@@ -512,6 +676,7 @@ export function instalarAssinaturas(copia, raiz, ossos) {
   let atual = null
   copia.tocar = (nome, t, passo) => {
     if (atual) {
+      if (atual.corrente && u?.uEscarlate) u.uEscarlate.value = 0
       atual.grupo.visible = false
       raiz.position.copy(origem)
       raiz.rotation.y = giro
@@ -529,12 +694,29 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     if (!temAssinatura(nome) || !copia.tem(nome)) return
     if (!guardados.has(nome)) {
       const g = grupo(raiz)
-      guardados.set(nome, { grupo: g, animar: efeitos[nome](g), chamas: nome === "chamas_rosadas" })
+      guardados.set(nome, {
+        grupo: g,
+        animar: efeitos[nome](g),
+        chamas: nome === "chamas_rosadas",
+        corrente: nome === "corrente_escarlate",
+      })
     }
     atual = guardados.get(nome)
     atual.grupo.visible = true
     raiz.updateWorldMatrix(true, true)
     for (const [k, n] of Object.entries(pontos)) raiz.worldToLocal(ossos.get(n).getWorldPosition(estado[k]))
+    if (nome === "corrente_escarlate") {
+      const p = (t % dur) / dur
+      const intensidade = suave(p, 0.08, 0.32) * (1 - suave(p, 0.8, 0.95))
+      if (u?.uEscarlate) u.uEscarlate.value = intensidade
+      for (const [chave, osso] of [
+        ["cotoveloDireito", "J_Bip_R_LowerArm"],
+        ["pulsoDireito", "J_Bip_R_Hand"],
+      ]) {
+        estado[chave] ??= v()
+        raiz.worldToLocal(ossos.get(osso).getWorldPosition(estado[chave]))
+      }
+    }
     atual.animar((t % dur) / dur, estado)
   }
   const descartar = copia.descartar.bind(copia)
@@ -542,6 +724,7 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     for (const fx of guardados.values()) {
       raiz.remove(fx.grupo)
       fx.grupo.traverse((o) => {
+        if (o.isInstancedMesh) o.dispose()
         o.geometry?.dispose()
         o.material?.dispose()
       })

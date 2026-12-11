@@ -89,6 +89,11 @@ ROSTO = {
              "cor": TRACO, "alfa": 0.8}]},
     ],
     "marcas": [
+        {"id":"estrela-e-lagrima","nome":"Estrela e lágrima","padrao":False,"desenho":[
+            {"forma":"linha","em":"bochechaR","dy":-0.197,"fechado":True,"cor":"#ba3377",
+             "pts":[[0,-0.886],[0.23,-0.262],[0.853,-0.262],[0.361,0.131],[0.525,0.787],[0,0.394],[-0.525,0.787],[-0.361,0.131],[-0.853,-0.262],[-0.23,-0.262]]},
+            {"forma":"linha","em":"bochechaL","fechado":True,"cor":"#43a08d",
+             "pts":[[0,-0.918],[0.164,-0.41],[0.476,0.197],[0.459,0.525],[0.262,0.787],[-0.115,0.804],[-0.377,0.558],[-0.426,0.23],[-0.262,-0.197]]}]},
         {"id": "raio", "nome": "Raio na testa", "padrao": False, "desenho": [
             {"forma":"linha","em":"testa","dx":-1.27,"dy":-.15,"pts":[[-.26,-.65],[.16,-.12],[-.11,-.08],[.18,.46]],
              "largura":.125,"cor":"#9b4343"}]},

@@ -367,6 +367,70 @@
           ]
         ]
       }
+    },
+    "jajanken": {
+      "fonte": "ual1",
+      "clipe": "Punch_Cross",
+      "velocidade": 0.49,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Jajanken · Pedra",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.91,
+            "grito2"
+          ],
+          [
+            1.66,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "corrente_escarlate": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Idle_Loop",
+      "velocidade": 0.87,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Corrente escarlate",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.8,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "leque_de_cartas": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.74,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Leque de cartas",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.86,
+            "sorriso"
+          ]
+        ]
+      }
     }
   }
 }

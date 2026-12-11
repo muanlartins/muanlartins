@@ -184,6 +184,13 @@ PECAS["botas-ajustadas"] = dict(PECAS["bota-dobrada"], nome="Botas ajustadas", f
 PECAS["vestido-de-cerimonia"] = dict(PECAS["vestido-de-inverno"], nome="Vestido de cerimônia",
                                      folga=.018, solta=.012, saia=.40, folga_da_saia=.012)
 
+PECAS["tabardo-debrum"] = dict(PECAS["vestido-de-maga"], nome="Tabardo debruado", tipo="tabardo",
+                                cores=["#254fa2","#cb4437","#f1e8d7"], saia=.54)
+PECAS["camisa-de-naipes"] = dict(PECAS["camiseta"], nome="Camisa de naipes", tipo="naipes", padrao=False,
+                                  estampa=False, solta=.012, cores=["#bbdae9","#473453","#e88da2"])
+PECAS["calca-fofa"] = dict(PECAS["calca"], nome="Calça bufante", tipo="bufante", padrao=False, solta=0,
+                           folga=.010, cores=["#b5d8e7","#d97f97"])
+
 def copia_do_corpo(nome):
     me = BODY.data.copy()
     ob = bpy.data.objects.new(nome, me)
@@ -310,6 +317,11 @@ def vestir(ob, d, cadeia_da_face):
             if soltura[w] > soltura[v] + 1:
                 soltura[w] = soltura[v] + 1; fila.append(w)
     folga = d["folga"] + d["solta"] * np.clip(1 - soltura / 6.0, 0, 1) ** 2 + 0.004 * d.get("camada", 0)
+    if d.get("tipo") == "bufante":
+        # Full through the thigh and calf, gathered back to the body at the ankle.
+        joelho, tornozelo = O["L_LowerLeg"].z, O["L_Foot"].z
+        altura = np.clip((co0[:,2]-tornozelo)/(O["L_UpperLeg"].z-tornozelo),0,1)
+        folga += .036*np.sin(np.pi*altura)**.8*(1+.25*np.cos((co0[:,2]-joelho)*24))
     keys = me.shape_keys.key_blocks
     base = np.array([v.co[:] for v in keys["Basis"].data])
     for kb in keys:
@@ -337,9 +349,9 @@ def vestir(ob, d, cadeia_da_face):
         faixa = any(f and cad[0] in ch and (ld is None or ld == cad[1]) and -f - 1e-4 <= (c - co).dot(no) <= 1e-4
                     for (co, no, ch, ld, _, f) in d["cortes"])
         p.material_index = 1 if faixa else 0
-    if d.get("tipo") in ("colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada"):
+    if d.get("tipo") in ("colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "aberto", "sandalia"):
+    if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -419,6 +431,48 @@ def paineis_da_roupa(ob, d):
                 f.material_index = 2 if frente else (math.floor(c.x/passo)+math.floor(c.z/passo)) % 2
         if remover:
             bmesh.ops.delete(bm, geom=remover, context="FACES")
+    elif d["tipo"] == "tabardo":
+        cavas = [(p,n) for p,n,*_ in cava()]
+        for p,n in cavas:
+            dividir(p,n)
+            dividir(p-n*.012,n)
+        for x in (-.009,.009):
+            dividir((x,0,0),(1,0,0))
+        for f in bm.faces:
+            c=f.calc_center_median()
+            ombro=max((c-p).dot(n) for p,n in cavas)
+            frente=c.y < O["J_Bip_C_Neck"].y
+            f.material_index = 2 if ombro>0 else int(ombro>-.012 or (frente and abs(c.x)<.009) or f.material_index==1)
+    elif d["tipo"] == "naipes":
+        # Cut the silhouettes directly into the shirt. Both suits keep their
+        # shape and stay flush when the viewer changes the body sliders.
+        clube=[(-.22,-.51),(.22,-.51),(.10,-.17),(.38,-.23),(.49,-.07),(.46,.12),(.30,.21),(.14,.13),
+               (.24,.32),(.14,.51),(-.09,.55),(-.24,.38),(-.18,.13),(-.34,.20),(-.49,.10),(-.48,-.11),(-.30,-.23),(-.10,-.16)]
+        espada=[(0,.57),(.45,.13),(.51,-.07),(.39,-.24),(.19,-.26),(.08,-.13),(.22,-.51),(-.22,-.51),
+                (-.08,-.13),(-.24,-.26),(-.43,-.21),(-.51,-.02),(-.41,.18)]
+        for x0,contorno in [(-.058,clube),(.058,espada)]:
+            pts=[(x0+.074*x,z_tronco(.285)+.083*z) for x,z in contorno]
+            for (x,z),(xx,zz) in zip(pts,pts[1:]+pts[:1]):
+                # Limit the bisect to the local panel; full planes would split the back and sleeves.
+                painel=[f for f in bm.faces if any(abs(v.co.x-x0)<.065 and abs(v.co.z-z_tronco(.285))<.075
+                                                    and v.co.y<O["J_Bip_C_Neck"].y for v in f.verts)]
+                geom=set(painel)
+                for f in painel:
+                    geom.update(f.edges)
+                    geom.update(f.verts)
+                bmesh.ops.bisect_plane(bm,geom=list(geom),dist=1e-6,plane_co=(x,0,z),
+                                       plane_no=Vector((zz-z,0,x-xx)).normalized())
+            for f in bm.faces:
+                c=f.calc_center_median()
+                if c.y >= O["J_Bip_C_Neck"].y: continue
+                dentro=False
+                for (x,z),(xx,zz) in zip(pts,pts[1:]+pts[:1]):
+                    if (z>c.z)!=(zz>c.z) and c.x < x+(xx-x)*(c.z-z)/(zz-z):
+                        dentro=not dentro
+                if dentro: f.material_index=1
+        for f in bm.faces:
+            if f.material_index==1 and abs(f.calc_center_median().x)>.11:
+                f.material_index=2
     elif d["tipo"] == "cruzada":
         base = z_tronco(.30)
         for sinal in (-1,1):
@@ -565,6 +619,8 @@ def saia_da_tunica(id_, d):
     for j in range(len(niveis)-1):
         for i in range(n):
             a = fase[i] + math.pi/n
+            if d.get("tipo") == "tabardo" and j >= 4 and abs(math.sin(a)) < .30:
+                continue
             if d.get("tipo") == "beca" and math.sin(a)<0 and abs(math.cos(a))<.26:
                 continue  # the open robe reveals the trousers as the legs move
             k = (i+1)%n
@@ -580,7 +636,12 @@ def saia_da_tunica(id_, d):
         me.materials.append(mat)
     for f in me.polygons:
         j = f.index//n
-        if d.get("tipo") == "beca":
+        if d.get("tipo") == "tabardo":
+            j, i = divmod(f.vertices[0], n)
+            angulo = fase[i] + math.pi/n
+            lateral = abs(math.sin(angulo))
+            f.material_index=int(j>=len(niveis)-3 or abs(math.cos(angulo))<.10 or (j>=4 and lateral<.42))
+        elif d.get("tipo") == "beca":
             f.material_index = 0
         else:
             f.material_index = 2 if j < 3 + bool(dobra) else 1 if j>=len(niveis)-3 else 0
