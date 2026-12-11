@@ -3983,10 +3983,11 @@
           p.comemorar = () => {
             if ($("posjogo").dataset.fase !== "festa") return
             ator.tocar("erguer_taca")
-            if (ator.acoes.some(a => a.nome === "champanhe")) {
+            const final = ator.acoes.find(a => a.nome === look.reacaoTitulo) ?? ator.acoes.find(a => a.nome === "champanhe")
+            if (final) {
               clearTimeout(p.brinde)
               p.brinde = setTimeout(() => {
-                if (p.vivo && $("posjogo").dataset.fase === "festa") ator.tocar("champanhe")
+                if (p.vivo && $("posjogo").dataset.fase === "festa") ator.tocar(final.nome)
               }, (taca.dur + .4) * 1000)
             }
           }

@@ -6,7 +6,7 @@
 Writes <kit>/miniaturas/<group>-<id>.webp (192 px tall, transparent; the eyes' and brows' 384 wide, the pair), a group being a part's slot (cabelo, cima, baixo,
 pes, a prop's chapeu, oculos, orelhas, pescoco, mao…) or a face layer (olhos, iris, sobrancelha, cilios, nariz, boca,
 marcas), <slot>-nenhum.webp for "none", and estilo-<id>.webp for each style (estilos.py), the mannequin in it down to
-the shins, 128 wide. A
+the shins, 128 wide. Famous characters use a 240 × 360 portrait and each public action gets an eight-frame strip. A
 prop is framed on its own box, on the mannequin with short hair.
 The editor (components/site/profile/criador.tsx) finds them by that name, so the catalogue doesn't list them and a
 part rebuilt by pecas.py or cabelos.py keeps its picture; run this again after adding or changing a part or a face
@@ -31,8 +31,9 @@ PAGINA = """<!doctype html><html><head><meta charset='utf-8'>
 </head><body><canvas id='c'></canvas><script type='module'>
 import * as THREE from "three"
 import { carregarKit, prepararReceita, montarPreparada } from "/stream/torcedor3d/kit.js"
-import { criarDesenho } from "/stream/torcedor3d/personagem.js"
-import { PADRAO, SLOT_DAS_PECAS, normalizar, receitaPadrao } from "/stream/torcedor3d/receita.js"
+import { acoesDe, criarDesenho, enquadrar } from "/stream/torcedor3d/personagem.js"
+import { PADRAO, SLOT_DAS_PECAS, normalizar, receitaDoCodigo, receitaPadrao } from "/stream/torcedor3d/receita.js"
+import { ESPECIAIS, receitaDoPronto } from "/stream/torcedor3d/elenco.js"
 const LADO = %d
 window.pronto = (async () => {
   const kit = await carregarKit()
@@ -80,6 +81,12 @@ window.pronto = (async () => {
     for (const [slot, p] of Object.entries(e.pecas)) r.pecas[slot] = structuredClone(p)
     tarefas.push({ arquivo: `estilo-${e.id}`, r, zona: "estilo" })
   }
+  for (const {id, receita} of cat.bases ?? []) {
+    tarefas.push({arquivo: "base-" + id, r: normalizar(receita, cat), zona: "personagem"})
+  }
+  for (const id of Object.values(ESPECIAIS)) {
+    tarefas.push({arquivo: "base-" + id, r: receitaDoCodigo(receitaDoPronto(id)), zona: "personagem"})
+  }
   // a face option: the face from the front, no hair over the brows
   for (const [camada, opcoes] of Object.entries(cat.rosto ?? {}))
     for (const o of opcoes) {
@@ -105,7 +112,7 @@ window.pronto = (async () => {
     c.tocar("parado", 0, 0)
     c.expressao(t.zona === "boca" ? "sorriso" : "neutro") // a mouth reads by its smile
     const doRosto = ["rosto", "olhos", "nariz", "boca"].includes(t.zona)
-    const largo = t.zona === "olhos" ? 2 : t.zona === "estilo" ? 2 / 3 : 1
+    const largo = t.zona === "olhos" ? 2 : ["estilo", "personagem"].includes(t.zona) ? 2 / 3 : 1
     // what's on the back, seen from behind; the right hand's, from its side
     const giro = doRosto ? 0 : t.zona === "costas" ? Math.PI - 0.6 : t.zona === "mao2" ? -0.42 : 0.42
     c.corpo.rotation.y = giro
@@ -155,15 +162,46 @@ window.pronto = (async () => {
     camera.lookAt(zx, zy, 0)
     camera.aspect = largo
     camera.updateProjectionMatrix()
-    desenho.renderer.setSize(LADO * 2 * largo, LADO * 2, false)
+    const altura = t.zona === "personagem" ? 360 : LADO
+    desenho.renderer.setSize(altura * 2 * largo, altura * 2, false)
     desenho.desenhar(cena, camera, 2, frente + dist)
     const p = document.createElement("canvas")
-    p.width = LADO * largo
-    p.height = LADO
-    p.getContext("2d").drawImage(canvas, 0, 0, LADO * largo, LADO)
+    p.width = altura * largo
+    p.height = altura
+    p.getContext("2d").drawImage(canvas, 0, 0, p.width, p.height)
     saida.push({ arquivo: t.arquivo, url: p.toDataURL("image/png") })
     c.descartar()
   }
+  // The same public actions as the editor, captured once for both event pickers.
+  const exemplo = receitaDoCodigo(receitaDoPronto(ESPECIAIS.o_jkxss)) ?? base()
+  const padraoAcao = montarPreparada(kit, await prepararReceita(kit, exemplo))
+  const cena = new THREE.Scene()
+  const acoes = acoesDe({ acoes: kit.acoesPublicas }, padraoAcao.tem)
+  const lado = 160, quadros = 8
+  desenho.renderer.setSize(lado * 2, lado * 2, false)
+  for (const [nome, acao] of Object.entries(acoes)) {
+    const dona = cat.bases?.find(b => b.assinatura === nome)
+    const ator = dona ? montarPreparada(kit, await prepararReceita(kit, normalizar(dona.receita, cat))) : padraoAcao
+    cena.add(ator.corpo)
+    ator.corpo.rotation.y = .18
+    const dist = enquadrar(camera, "corpo", ator.dy, 1, ator.topo, ator.marcos)
+    const folha = document.createElement("canvas")
+    folha.width = lado * quadros
+    folha.height = lado
+    const ctx = folha.getContext("2d")
+    for (let i = 0; i < quadros; i++) {
+      const t = (i + .5) / quadros * acao.dur
+      ator.tocar(nome, t, 0)
+      ator.expressao(acao.exp(t))
+      desenho.desenhar(cena, camera, 2, dist)
+      ctx.drawImage(canvas, lado * i, 0, lado, lado)
+    }
+    cena.remove(ator.corpo)
+    if (dona) ator.descartar()
+    saida.push({ arquivo: "acao-" + nome, url: folha.toDataURL("image/png") })
+  }
+  padraoAcao.descartar()
+  desenho.descartar()
   return saida
 })().catch((e) => "ERRO " + (e?.stack ?? e))
 </script></body></html>""" % LADO

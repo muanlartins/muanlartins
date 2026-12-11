@@ -14,7 +14,7 @@ import { EscolhaPersonagem } from "@/components/site/profile/escolha-personagem"
 import { donoDe, ehReceita, podeUsar, receitaDoPronto } from "@/public/stream/torcedor3d/elenco.js"
 import css from "@/components/site/profile/fan-editor.module.css"
 import { editor } from "@/components/site/profile/fan-editor-text"
-import { FanStage, type Thrown } from "@/components/site/profile/fan-stage"
+import { FanStage } from "@/components/site/profile/fan-stage"
 import { SigmaPanel } from "@/components/site/profile/sigma-panel"
 import { Button, ButtonLink, cardClass, CardLink, EmptyState, ErrorLine, SignInButton, Skeleton, TabPanel, Tabs } from "@/components/site/ui"
 import { CardEditor } from "@/components/site/viewer/card-editor"
@@ -115,7 +115,7 @@ const unsavedDot = <span role="img" aria-label={text.unsaved} title={text.unsave
 
 /**
  * The profile, as an editor in tabs: Torcedor (the 3D fan's editor, fan-editor.tsx: the fan turning beside its
- * controls, with the team, the arrival shout and the stickers), Cartão (banner, photo, colours, pronouns, about),
+ * controls, with the team, arrival shout and live reactions), Cartão (banner, photo, colours, pronouns, about),
  * Bolinha e loadout (picked on their own pages; just Bolinha while Valorant is archived), Contas (Twitch, Discord) and Σ e medalhas; on all but the first, their
  * fan on a bit of the stand and their card stay in view beside it. The fan and the card are saved apart (PUT /eu with
  * the 3D fan as `t3`, PUT /eu/cartao); the pictures and Discord at once. Whoever has no 3D fan yet opens with their 2D
@@ -157,12 +157,10 @@ export function ProfilePage() {
   const [loadFailed, setLoadFailed] = useState(false)
   const [confirmErase, setConfirmErase] = useState(false)
   const [move, setMove] = useState("")
-  const [stickers, setStickers] = useState<Thrown[]>([])
   const [shout, setShout] = useState("")
   const [tab, setTab] = useState<Tab>("torcedor")
   const [ballsOpened, setBallsOpened] = useState(false)
   const moveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  const nextSticker = useRef(0)
 
   useEffect(() => {
     function lerPrevia() {
@@ -310,19 +308,7 @@ export function ProfilePage() {
     requestAnimationFrame(() => {
       setMove(kind === "goal" ? "comemora" : kind === "against" ? "lamenta" : "chega")
       if (kind === "arrive") setShout(fan.frase)
-      else {
-        const thrown = fan.stickers[kind === "goal" ? "gol" : "contra"].flatMap((emoji) =>
-          [0, 1].map(() => ({
-            id: nextSticker.current++,
-            emoji,
-            dx: (Math.random() - 0.5) * 140,
-            up: -110 - Math.random() * 90,
-            wait: Math.random() * 0.9,
-          })),
-        )
-        setStickers(thrown)
-      }
-      moveTimer.current = setTimeout(() => (setMove(""), setShout(""), setStickers([])), 3600)
+      moveTimer.current = setTimeout(() => (setMove(""), setShout("")), 3600)
     })
   }
 
@@ -407,7 +393,7 @@ export function ProfilePage() {
   const receitaVista = useAssentado(receita)
   const viewerLook: Look = { aparencia: fan ? ({ ...fan, t3, ...(personagem ? { personagem } : {}), ...(receitaVista ? { receita: receitaVista } : {}) } as unknown as SavedFan) : null, cartao: null, duelo, imagens: images }
   const name = login || text.you
-  const stage = T && fan ? <FanStage T={T} fan={fan} look={look} personagem={personagem} login={login} name={name} move={move} shout={shout} stickers={stickers} play={play} /> : null
+  const stage = T && fan ? <FanStage T={T} fan={fan} look={look} personagem={personagem} login={login} name={name} move={move} shout={shout} play={play} /> : null
   const cardPreview =
     signedIn && T ? (
       <figure className="space-y-2">
@@ -583,7 +569,6 @@ export function ProfilePage() {
                   aoMudarReceita={(codigo) => (setReceita(codigo), setStatus("idle"))}
                   look={look}
                   trocar={change}
-                  emojis={T.STICKERS}
                 />
                 <div className="sticky bottom-0 z-10 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line bg-ground/90 px-2 py-3 backdrop-blur sm:py-4">
                   {canSave &&

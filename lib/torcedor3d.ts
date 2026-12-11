@@ -72,6 +72,8 @@ export interface Torcedor3D {
   chapeu: string
   /** The celebration on a goal: pula, danca, gira, acena, palmas or bananeira. */
   fes: string
+  reacaoGol: string
+  reacaoTitulo: string
   pecas: Peca[]
   desenhos: Desenho[]
   mechas: Mecha[]

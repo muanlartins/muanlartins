@@ -18,6 +18,8 @@ Partidas dock's word, remuxed for poscreditos.html), since this server is alread
 And /perfil/torcedores?logins=<a,b> passes the profile API's public fans through (the Torcedor filter's head): the API
 lets only the site's origins read it from a browser, never this one. /personagens/… (the characters and the creator's
 kit, out of git) is this checkout's public/personagens/ when it has the file, else the site's, passed through.
+/sigma/audiencia passes the Σ API's public audience through too (everyone who has watched a live), the Filtros dock's
+suggestions as Luan types whom the Torcedor wears.
 """
 
 import functools
@@ -34,6 +36,7 @@ import lances
 ESPELHO: Path | None = None
 ARQUIVOS = {"/__espelho/quadro": "quadro.jpg", "/__espelho/entrada": "entrada.txt", "/__espelho/erros": "erros.txt"}
 PERFIL_API = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+SIGMA_API = "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
 SITE = "https://muanlartins.com.br"
 PERSONAGEM = re.compile(r"^/personagens/[a-z0-9_.-]+(/[a-z0-9_.-]+)*$")
 LOGIN = re.compile(r"^[a-z0-9_]{1,25}$")
@@ -54,8 +57,12 @@ class SemCache(http.server.SimpleHTTPRequestHandler):
         """The profile API's GET /torcedores for at most 20 logins, as it answers (or 502)."""
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
         logins = [l for l in ",".join(q.get("logins", [])).lower().split(",") if LOGIN.match(l)][:20]
+        self.repassar(f"{PERFIL_API}/torcedores?logins={','.join(logins)}")
+
+    def repassar(self, url):
+        """A public JSON answer of one of the channel's APIs, as it answers (or 502)."""
         try:
-            with urllib.request.urlopen(f"{PERFIL_API}/torcedores?logins={','.join(logins)}", timeout=6) as r:
+            with urllib.request.urlopen(url, timeout=6) as r:
                 corpo, status = r.read(), r.status
         except Exception:
             corpo, status = b"{}", 502
@@ -85,6 +92,8 @@ class SemCache(http.server.SimpleHTTPRequestHandler):
             return
         if self.path.startswith("/perfil/torcedores"):
             return self.torcedores()
+        if urllib.parse.urlsplit(self.path).path == "/sigma/audiencia":
+            return self.repassar(f"{SIGMA_API}/audiencia")
         caminho = urllib.parse.urlsplit(self.path).path
         if PERSONAGEM.match(caminho) and ".." not in caminho and not Path(self.translate_path(caminho)).is_file():
             return self.personagem(caminho)
