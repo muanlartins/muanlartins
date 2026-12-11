@@ -190,6 +190,9 @@ various_chat_overlay = browser("Overlay · Diversos + chat", "palco.html?jogo=di
 # there (HIDDEN): Luan switches it on for a call.
 call_in_game = browser("Overlay · Call", "voz.html")
 call_in_talk = browser("Overlay · Call · Conversa", "voz.html?lugar=conversa")
+# In Campeonato (Luan, 2026-12-11: "os comentaristas do discord devem aparecer na cena do campeonato também"): the row
+# over his Narração camera, clear of the scorebug, the players' cards and the stand; four at most.
+call_in_championship = browser("Overlay · Call · Campeonato", "voz.html?x=34&y=520&max=4")
 # The podcast (the same idea): a 3D studio with whoever is in the call at a round table, their characters talking with
 # their voices, and a director cutting and gliding between shots (podcast.html). Discord's sound is on there.
 podcast = browser("Tela · Podcast", "podcast.html")
@@ -521,7 +524,7 @@ scenes = [
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
     scene("Campeonato", (game, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
-          (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
+          (championship, {}), (call_in_championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
@@ -577,7 +580,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, call_in_championship, podcast,
                          broadcast, rlcs_live, rlcs_studio, rlcs_crowd] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
