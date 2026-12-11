@@ -50,6 +50,8 @@
 // Every draw is also kept for good as it changes (disputas.mjs, items "#disputa/<id>" and "#disputas"): GET /disputas,
 // public, sends every one that has a game or a result, newest first, for the Museu's titles and ranking and each
 // viewer's page.
+// POST /premio, with the key: { login, sigma (1–50), motivo }, a prize credited by hand from the stream PC (the RLCS
+// co-stream's bolão, scripts/rlcs/rlcs.mjs).
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
 import { BatchGetCommand, DynamoDBDocumentClient, ScanCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb"
@@ -730,6 +732,18 @@ export async function handler(event) {
   if (metodo === "POST" && caminho === "/corrida") return correu(event)
   if (metodo === "POST" && caminho === "/duelo") return duelo(event)
   if (metodo === "POST" && caminho === "/presenca") return presenca(event)
+  // A prize, with the key: { login, sigma (1–50), motivo }, from the stream PC (scripts/rlcs/rlcs.mjs pays the RLCS
+  // bolão's winners). Never the channel itself.
+  if (metodo === "POST" && caminho === "/premio") {
+    if (!daLive(event)) return out(401, {})
+    const c = json(event)
+    const login = String(c?.login ?? "").toLowerCase()
+    const n = Math.round(Number(c?.sigma))
+    if (!LOGIN.test(login) || login === DONO || login === CANAL || !(n >= 1 && n <= 50)) return out(400, {})
+    await db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: "ADD sigma :n", ExpressionAttributeValues: { ":n": n } }))
+    console.log("premio", login, n, String(c?.motivo ?? "").slice(0, 80))
+    return out(200, { login, sigma: n })
+  }
   // By hand, with the key: { de, para[, id] }, a login change nobody's minute found yet (the id from DecAPI otherwise).
   if (metodo === "POST" && caminho === "/renomear") {
     if (!daLive(event)) return out(401, {})
