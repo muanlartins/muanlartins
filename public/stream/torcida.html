@@ -73,6 +73,21 @@
       moments by postMessage ({ torcida: "gol", autor: login } cheers whichever side scored; "defesa", "defesaca";
       { torcida: "ativo", sim } stops drawing while that scene is off the air).
 
+      ?rlcs=1 (2026-12-11, the RLCS Club Kick-Off co-stream): the stand of the "RLCS" scene, the band under the
+      official broadcast (x 32, 1408 wide, 200 tall by default, so ?x=, ?largura=, ?altura= only to move it), split by
+      the teams of the series on (or next): scripts/rlcs/rlcs.mjs on this PC (?rlcs=<its address>, else
+      http://127.0.0.1:8803) says who cheers for whom ("!torco furia" in the chat) and the teams' colours. Team A's fans
+      stand on the left, team B's on the right, everyone else in the middle (each group by Σ, the most Σ nearest the
+      middle), an aisle between the groups; each side's fans wear their team's colours (a character's shirt takes its
+      first colour) and its seats are painted in them. A game that ends (the relay's "jogo", from BLAST's scores) has
+      its winners' side jump in their own celebration under paper in their colours and the losers' slump, the middle
+      claps; the end of the series, longer. "!torco" brings the fan forward with "Vai, FURIA!" as they change sides,
+      and a palpite ("!palpite furia 4-2", the relay's "palpite") with it in a balloon; the chat's "!…" lines show no
+      balloon of their own. Nothing rises over the broadcast: no banners, no stickers, the canvas only 24 px over the
+      band. The Partidas dock's goals and saves are ignored (Luan isn't playing). With the relay down it's a plain
+      stand, split again when it's back. ?rlcs=demo plays it with sample people, teams and a game every 12 s (keys: 1
+      team A wins a game, 2 team B, 3 a series, 4 someone picks a side, 5 a palpite).
+
       A Christmas goal's Pix (since 2026-12-03, caos-natal.js): pix.html tells this source through the storage OBS's
       sources share (natal:caos) and, while its band plays, the goal's tree jumps out of the column to the band's left
       corner, Santa's sleigh throws a present a real onto the stand (30 at most, a big one for three elves past that) and
@@ -236,6 +251,13 @@
       import { MODELOS, sortear as dado } from "./torcedor3d/esquema.js"
 
       const torcida = document.getElementById("torcida")
+      // The RLCS co-stream's split stand (?rlcs=1, its relay's address, or demo; header above).
+      const RLCS = params.has("rlcs") ? params.get("rlcs") || "1" : null
+      if (RLCS === "demo" && !params.has("demo")) params.set("demo", "parado")
+      const RELE = !RLCS || RLCS === "demo" ? null : RLCS === "1" ? "http://127.0.0.1:8803" : RLCS
+      if (RLCS) {
+        for (const [k, v] of [["x", 32], ["largura", 1408], ["altura", 200]]) if (!params.has(k)) params.set(k, v)
+      }
       // 178 px: the band under the game in the game scenes (y 902 to 1080, under palco.html's line on the game's edge).
       const ALTURA = Math.round(Math.min(380, Math.max(120, Number(params.get("altura")) || 178)))
       // Where it stands: the band under the game, from x 336, 1568 wide (?x=, ?largura= from 640 to 1800).
@@ -252,7 +274,8 @@
       document.documentElement.style.setProperty("--altura", `${ALTURA}px`)
       document.documentElement.style.setProperty("--meio", `${X + LARGURA / 2}px`)
       Object.assign(torcida.style, { left: `${X}px`, width: `${LARGURA}px` })
-      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, trilho: "#001447" })
+      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, trilho: "#001447", ...(RLCS ? { acima: 24 } : {}) })
+      if (RLCS) torcida.style.height = `${ALTURA + 24}px`
       // Twitch sends who was already there as JOINs over the first seconds; they all arrive at once, unanimated.
       const ASSENTANDO_MS = 15000
 
@@ -400,6 +423,7 @@
       // On a goal, each fan throws their stickers: a few from each, at most STICKERS on screen.
       const STICKERS = 36
       function soltarStickers(quando) {
+        if (RLCS) return
         const todos = []
         for (const p of pessoas.values()) {
           if (!naArquibancada.has(p.login)) continue
@@ -451,10 +475,77 @@
         const ficam = new Set(sentados.map((p) => p.login))
         for (const login of naArquibancada) if (!ficam.has(login) && pessoas.has(login)) stand.sair(login)
         naArquibancada = ficam
+        // Split only once someone on it took a side (the stand then goes left to right as given, else from the middle).
+        const comLado = ladoDe()
+        const lado = comLado && sentados.some((p) => comLado(p.login)) ? comLado : null
+        const fila = lado ? emLados(sentados, lado) : sentados
         stand.dispor(
-          sentados.map((p) => ({ login: p.login, nome: p.nome, aparencia: escolhas.get(p.login) ?? null, emblema: emblemaDe(p.login), canal: p.login === CHANNEL })),
-          { animar: Date.now() - conectouEm > ASSENTANDO_MS },
+          fila.map((p) => ({ login: p.login, nome: p.nome, aparencia: escolhas.get(p.login) ?? null, emblema: emblemaDe(p.login), canal: p.login === CHANNEL, ...(lado ? { lado: lado(p.login), time: corDe(lado(p.login)) } : {}) })),
+          { animar: Date.now() - conectouEm > ASSENTANDO_MS, lados: lado ? { a: rlcs.a, b: rlcs.b } : null },
         )
+      }
+      // --- The RLCS split stand: who cheers for whom, from the relay -------------------------------------------------
+      const rlcs = { quem: {}, a: null, b: null }
+      const corDe = (l) => (l ? { cor: rlcs[l].cor, detalhe: rlcs[l].detalhe } : null)
+      // login → "a" | "b" | null, while the relay has told a series with both teams
+      function ladoDe() {
+        if (!RLCS || !rlcs.a || !rlcs.b) return null
+        return (login) => {
+          const t = rlcs.quem[login]?.time
+          return t === rlcs.a.id ? "a" : t === rlcs.b.id ? "b" : null
+        }
+      }
+      // Left to right: A's (the most Σ nearest the middle), the rest from the middle out, B's (the most Σ first).
+      function emLados(sentados, lado) {
+        const a = sentados.filter((p) => lado(p.login) === "a")
+        const b = sentados.filter((p) => lado(p.login) === "b")
+        const meio = sentados.filter((p) => !lado(p.login))
+        const centro = []
+        meio.forEach((p, i) => (i % 2 ? centro.unshift(p) : centro.push(p)))
+        return [...a.reverse(), ...centro, ...b]
+      }
+      function aplicarRlcs(estado) {
+        const serie = estado?.series?.find((s) => s.id === estado.atual)
+        const antes = JSON.stringify([rlcs.a, rlcs.b, rlcs.quem])
+        rlcs.quem = estado?.torcida?.quem ?? {}
+        rlcs.a = serie?.a ?? null
+        rlcs.b = serie?.b ?? null
+        if (JSON.stringify([rlcs.a, rlcs.b, rlcs.quem]) !== antes) arrumar()
+      }
+      // A game over (BLAST's score): the winners' side up under paper in their colours, the losers down, the rest clap.
+      function jogoRlcs({ vencedor, fimDaSerie }) {
+        const t = rlcs[vencedor]
+        if (!t) return
+        stand.evento("lados", { ganha: vencedor, ms: fimDaSerie ? 8000 : 4600, cores: [t.cor, t.detalhe, t.cor, "#f4f5f7"] })
+        if (fimDaSerie) setTimeout(() => stand.evento("lados", { ganha: vencedor, ms: 5000, cores: [t.cor, t.detalhe, "#ffd166"] }), 8200)
+      }
+      function torcidaRlcs({ login, time }) {
+        if (!time) return
+        if (rlcs.a || rlcs.b) rlcs.quem = { ...rlcs.quem, [login]: { time: time.id } }
+        arrumar()
+        setTimeout(() => falar(pessoas.get(login), `Vai, ${time.curto}!`), 700)
+      }
+      function palpiteRlcs({ login, ok, texto }) {
+        if (ok) falar(pessoas.get(login), `Palpite: ${texto}`)
+      }
+      if (RELE) {
+        const fonte = new EventSource(`${RELE}/eventos`)
+        const ler = (f) => ({ data }) => {
+          try {
+            f(JSON.parse(data))
+          } catch {}
+        }
+        fonte.addEventListener("estado", ler(aplicarRlcs))
+        fonte.addEventListener("jogo", ler(jogoRlcs))
+        fonte.addEventListener("torcida", ler(torcidaRlcs))
+        fonte.addEventListener("palpite", ler(palpiteRlcs))
+        // The relay down: a plain stand until it's back (EventSource keeps trying).
+        fonte.onerror = () => {
+          if (fonte.readyState === EventSource.CLOSED || rlcs.a) {
+            rlcs.a = rlcs.b = null
+            arrumar()
+          }
+        }
       }
       // A borrowed seat goes back once its guest has been quiet ATIVO_MS.
       setInterval(() => pessoas.size > stand.capacidade && arrumar(), 5000)
@@ -497,6 +588,8 @@
 
       // --- Moments ---------------------------------------------------------------------------------------------
       function faixa(texto, detalhe, extra = "") {
+        // The RLCS scene: the band sits under the official broadcast, and nothing of ours goes over it.
+        if (RLCS) return
         const f = document.createElement("div")
         f.className = "faixa " + extra
         const strong = document.createElement("strong")
@@ -554,7 +647,7 @@
       // are rendered when the page loads, so they play at once; the rest (the speed, the dedication)
       // renders while the opener plays. Without the narrator running, goals are just silent.
       // The dock switches it on and off.
-      const NARRADOR = CENA ? "0" : (params.get("narrador") ?? "http://127.0.0.1:8788")
+      const NARRADOR = CENA || RLCS ? "0" : (params.get("narrador") ?? "http://127.0.0.1:8788")
       // On only while the dock's "Galvão narrando os gols" is on (it says so every few seconds); always in the demo.
       let narradorLigado = params.has("demo")
       const ABERTURAS = [
@@ -665,7 +758,7 @@
       }
       // Any other game (?jogo=diversos) has none of these moments: the docks still send Rocket League's and Valorant's
       // to every stand, so this one lets them pass.
-      if (JOGO === "diversos" || CENA) for (const tipo of ["gol", "defesa", "rodada", "partida"]) jogo[tipo] = () => {}
+      if (JOGO === "diversos" || CENA || RLCS) for (const tipo of ["gol", "defesa", "rodada", "partida"]) jogo[tipo] = () => {}
       addEventListener("muanlartins-torcida", ({ detail }) => jogo[detail?.tipo]?.(detail))
       // A copy in another scene: its moments, from the page that holds it (same origin). Campeonato's goals are a
       // viewers' match, so the whole stand cheers, whichever side scored (no dedication, no banner: the overlay has
@@ -911,11 +1004,44 @@
           sentados: () => comSigma([...naArquibancada]),
           fora: () => comSigma([...pessoas.keys()].filter((l) => !naArquibancada.has(l))),
         }
+        if (RLCS === "demo") demoRlcs(keys, say, random)
         addEventListener("keydown", (e) => keys[e.key]?.())
         if (params.get("demo") === "parado") return
         const roteiro = "gmpjmnomdcmsgejmpn"
         let i = 0
         setInterval(() => keys[roteiro[i++ % roteiro.length]](), 6000)
+      }
+
+      // ?rlcs=demo: two teams, sides for most of the sample people, a game every 12 s and a series now and then.
+      function demoRlcs(keys, say, random) {
+        const a = { id: "fu", nome: "Furia", curto: "FURIA", cor: "#1b1b1f", detalhe: "#f4f5f7" }
+        const b = { id: "m8", nome: "Gentle Mates", curto: "M8", cor: "#3d2bd6", detalhe: "#ff4f9a" }
+        const quem = {}
+        ;[...pessoas.keys()].filter((l) => l !== CHANNEL).forEach((l, i) => {
+          if (i % 5 < 2) quem[l] = { time: "fu" }
+          else if (i % 5 < 4) quem[l] = { time: "m8" }
+        })
+        aplicarRlcs({ atual: "s", series: [{ id: "s", a, b }], torcida: { quem } })
+        let n = 0
+        Object.assign(keys, {
+          1: () => jogoRlcs({ vencedor: "a" }),
+          2: () => jogoRlcs({ vencedor: "b" }),
+          3: () => jogoRlcs({ vencedor: n % 2 ? "b" : "a", fimDaSerie: true }),
+          4: () => {
+            const l = random()
+            say(l, "!torco furia")
+            torcidaRlcs({ login: l, time: n++ % 2 ? b : a })
+          },
+          5: () => {
+            const l = random()
+            say(l, "!palpite furia 4-2")
+            palpiteRlcs({ login: l, ok: true, texto: "FURIA 4-2 M8" })
+          },
+        })
+        if (params.has("parado")) return
+        const roteiro = "1m42m5m2m14m3"
+        let i = 0
+        setInterval(() => keys[roteiro[i++ % roteiro.length]](), 4000)
       }
     </script>
   </body>

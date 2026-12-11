@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>RLCS · painel · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: a custom browser dock (Docks → Custom Browser Docks), for Luan only; brand/twitch/obs.py adds it. The RLCS
+      co-stream's controls (Luan, 2026-12-11: co-streaming the RLCS Club Kick-Off's playoffs, Dec 12–13): everything goes
+      through the RLCS hub on this PC (scripts/rlcs/rlcs.mjs, 127.0.0.1:8803; ?rlcs= another), which the scene
+      (rlcs.html) and the stand (torcida.html?rlcs=1) follow.
+
+      - Cena: what the scene shows. "Ao vivo" is the broadcast with the column and the stand (the "RLCS" scene); the
+        others are the studio (the "RLCS · Estúdio" scene): Estúdio (the desk, the telão rotating the series, the
+        palpites and the bracket), Análise (RLR on the telão with the replay picked below), Raio-X (the series' numbers
+        from the replays), Bolão (the ranking) and Chave (the bracket). The scene's copy with ?trocar=1 switches OBS's
+        scene when it goes from Ao vivo to the studio and back.
+      - Replays: the official replays the hub downloaded from ballchasing, by series; a game opens in Análise, a goal
+        jumps there (6 s before it).
+      - Bolão: each series open for palpites (Fechar closes it at once: a palpite after that doesn't count; the hub also
+        voids those made after the series' first game started), the ranking (Anular leaves someone out), and at the end
+        "Pagar o prêmio" (twice), 10 Σ to the leader, a tie splitting it.
+      - Times: each team's two colours (the stand dresses its fans in them, the scene paints the team).
+      - Teste: the stand cheers a side as if a game ended.
+    -->
+    <style>
+      html,
+      body {
+        overflow: auto;
+        background: var(--navy);
+      }
+      body {
+        padding: 12px 14px 20px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      h2 {
+        margin: 18px 0 8px;
+        font-size: 13px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      p {
+        margin: 0;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .mudo {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 13px;
+      }
+      button,
+      input,
+      select {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.45);
+        padding: 6px 10px;
+      }
+      select option {
+        background: var(--navy);
+      }
+      button {
+        cursor: pointer;
+        transition: border-color 150ms var(--ease), background 150ms var(--ease);
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--klein-claro);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button[aria-pressed="true"],
+      button.primario {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      button.confirmar {
+        background: var(--loss);
+        border-color: var(--amarelo);
+      }
+      .linha {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+      }
+      .status {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        font-size: 13px;
+      }
+      .status b {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 6px;
+        background: var(--loss);
+      }
+      .status b.ok {
+        background: var(--win);
+      }
+      .cenas button {
+        flex: 1 1 30%;
+        padding: 10px 6px;
+        font-weight: 600;
+      }
+      .serie {
+        border: 1px solid rgb(133 167 255 / 0.25);
+        padding: 8px 10px;
+        margin-bottom: 6px;
+      }
+      .serie .topo {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13px;
+        color: rgb(244 245 247 / 0.7);
+      }
+      .times {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-weight: 700;
+        margin: 4px 0;
+      }
+      .times i {
+        width: 12px;
+        height: 12px;
+        border: 2px solid;
+        display: inline-block;
+      }
+      .placar {
+        margin-left: auto;
+        font-variant-numeric: tabular-nums;
+      }
+      .jogos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 6px;
+      }
+      .jogos button {
+        font-size: 13px;
+        padding: 4px 8px;
+      }
+      .jogos button.sem {
+        opacity: 0.45;
+      }
+      .gols {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin-top: 6px;
+      }
+      .gols button {
+        font-size: 12px;
+        padding: 3px 7px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+      }
+      td {
+        padding: 3px 4px;
+        border-bottom: 1px solid rgb(133 167 255 / 0.12);
+      }
+      td.n {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      td button {
+        font-size: 12px;
+        padding: 2px 6px;
+      }
+      .cores li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+      }
+      .cores input[type="color"] {
+        width: 34px;
+        height: 26px;
+        padding: 0;
+      }
+      .aviso {
+        margin-top: 6px;
+        font-size: 13px;
+        color: var(--amarelo);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="status" id="status"></div>
+
+    <h2>Cena</h2>
+    <div class="linha cenas" id="cenas">
+      <button data-cena="aovivo">Ao vivo</button>
+      <button data-cena="estudio">Estúdio</button>
+      <button data-cena="analise">Análise</button>
+      <button data-cena="raiox">Raio-X</button>
+      <button data-cena="bolao">Bolão</button>
+      <button data-cena="chave">Chave</button>
+    </div>
+    <div class="linha" style="margin-top: 6px">
+      <span class="mudo">Série do Raio-X e da análise:</span>
+      <select id="serie"></select>
+    </div>
+
+    <h2>Replays oficiais</h2>
+    <div id="replays"></div>
+
+    <h2>Bolão</h2>
+    <div id="abertas"></div>
+    <table id="ranking"></table>
+    <div class="linha" style="margin-top: 8px">
+      <button id="pagar">Pagar o prêmio (10 Σ)</button>
+      <span class="mudo" id="pago"></span>
+    </div>
+
+    <h2>Times</h2>
+    <ul class="cores" id="cores"></ul>
+
+    <h2>Teste</h2>
+    <div class="linha">
+      <button id="teste-a">Comemorar time A</button>
+      <button id="teste-b">Comemorar time B</button>
+      <button id="atualizar">Buscar agora</button>
+    </div>
+    <p class="aviso" id="aviso" hidden></p>
+
+    <script>
+      const params = new URLSearchParams(location.search)
+      const RLCS = (params.get("rlcs") ?? "http://127.0.0.1:8803").replace(/\/$/, "")
+      const $ = (id) => document.getElementById(id)
+      let est = null
+      let serieEscolhida = null
+      const hora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "short", hour: "2-digit", minute: "2-digit" }) : "")
+      const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+      function avisar(texto) {
+        $("aviso").textContent = texto
+        $("aviso").hidden = !texto
+        clearTimeout(avisar.t)
+        if (texto) avisar.t = setTimeout(() => ($("aviso").hidden = true), 6000)
+      }
+      async function comando(c) {
+        try {
+          const r = await fetch(`${RLCS}/comando`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(c) })
+          const j = await r.json()
+          if (j.erro) avisar(j.erro)
+          return j
+        } catch {
+          avisar("O RLCS não respondeu: o rlcs.mjs está rodando?")
+          return { erro: "sem conexão" }
+        }
+      }
+      const modo = (m) => comando({ acao: "modo", modo: m })
+
+      // ---------- drawing ----------
+      function desenhar() {
+        if (!est) return
+        const s = est
+        $("status").innerHTML = [
+          [s.blast.ok, `BLAST ${s.blast.em ? new Date(s.blast.em).toLocaleTimeString("pt-BR") : ""}`],
+          [s.ballchasing.ok, s.ballchasing.ok ? `Replays ${s.replays.filter((r) => r.arquivo).length}` : `Replays: ${s.ballchasing.erro ?? "…"}`],
+        ]
+          .map(([ok, t]) => `<span><b class="${ok ? "ok" : ""}"></b>${esc(t)}</span>`)
+          .join("")
+        for (const b of $("cenas").querySelectorAll("button")) b.setAttribute("aria-pressed", String(s.modo?.cena === b.dataset.cena))
+        // the series picker: the hub's current one unless Luan picked another
+        const lista = s.series.filter((x) => x.a && x.b)
+        serieEscolhida ??= s.modo?.serie ?? s.atual
+        $("serie").innerHTML = lista
+          .slice()
+          .reverse()
+          .map((x) => `<option value="${x.id}" ${x.id === serieEscolhida ? "selected" : ""}>${esc(x.a.curto)} ${x.placarA}–${x.placarB} ${esc(x.b.curto)} · ${esc(x.fase)}</option>`)
+          .join("")
+        desenharReplays()
+        desenharBolao()
+        desenharCores()
+      }
+      function desenharReplays() {
+        const s = est
+        const porSerie = new Map()
+        for (const r of s.replays) {
+          const k = r.serie ?? r.grupo
+          if (!porSerie.has(k)) porSerie.set(k, [])
+          porSerie.get(k).push(r)
+        }
+        if (!porSerie.size) {
+          $("replays").innerHTML = `<p class="mudo">${s.ballchasing.ok ? "Nenhum replay ainda: o ballchasing recebe os jogos do RLCS Referee, às vezes com atraso." : esc(s.ballchasing.erro ?? "")}</p>`
+          return
+        }
+        const ordem = [...porSerie.entries()].sort((a, b) => String(b[1][0].data).localeCompare(String(a[1][0].data))).slice(0, 8)
+        $("replays").innerHTML = ordem
+          .map(([k, rs]) => {
+            const serie = s.series.find((x) => x.id === k)
+            const titulo = serie ? `${serie.a.curto} × ${serie.b.curto} · ${serie.fase}` : rs[0].grupo
+            const jogos = rs
+              .map((r, i) => {
+                const ativo = s.modo?.cena === "analise" && s.modo?.replay === r.id
+                return `<button data-replay="${r.id}" data-serie="${serie?.id ?? ""}" class="${r.arquivo ? "" : "sem"}" ${r.arquivo ? "" : "disabled"} aria-pressed="${ativo}">Jogo ${i + 1} · ${r.golsAzul}–${r.golsLaranja}</button>`
+              })
+              .join("")
+            return `<div class="serie"><div class="topo"><span>${esc(titulo)}</span></div><div class="jogos">${jogos}</div><div class="gols" data-gols="${serie?.id ?? ""}"></div></div>`
+          })
+          .join("")
+        // the goals of the game open in Análise
+        if (s.modo?.cena === "analise" && s.modo?.replay) mostrarGols(s.modo.replay)
+      }
+      const golsCache = new Map()
+      async function mostrarGols(replay) {
+        const r = est.replays.find((x) => x.id === replay)
+        if (!r?.serie) return
+        if (!golsCache.has(r.serie)) {
+          try {
+            golsCache.set(r.serie, await (await fetch(`${RLCS}/raio-x?serie=${r.serie}`)).json())
+          } catch {
+            return
+          }
+        }
+        const rx = golsCache.get(r.serie)
+        const jogo = rx.jogos?.find((j) => j.replay === replay)
+        const caixa = document.querySelector(`[data-gols="${r.serie}"]`)
+        if (!jogo || !caixa) return
+        caixa.innerHTML = (jogo.gols ?? [])
+          .filter((g) => g.tempo != null)
+          .map((g) => `<button data-tempo="${Math.max(0, g.tempo - 6)}" data-replay="${replay}" style="border-color:${rx[g.lado]?.cor ?? ""}">${esc(rx[g.lado]?.curto ?? "")} · ${esc(g.autor ?? "gol")} · ${Math.floor(g.tempo / 60)}:${String(Math.floor(g.tempo % 60)).padStart(2, "0")}</button>`)
+          .join("")
+      }
+      function desenharBolao() {
+        const s = est
+        const abertas = s.series.filter((x) => x.noBolao && x.a && x.b && x.status !== "encerrada")
+        $("abertas").innerHTML = abertas.length
+          ? abertas
+              .map((x) => {
+                const p = x.palpites
+                const fechada = !x.aberta
+                return `<div class="serie">
+                  <div class="topo"><span>${esc(x.fase)} · ${x.tipo.replace("BO", "MD")}</span><span>${x.status === "aovivo" ? "AO VIVO" : hora(x.quando)}</span></div>
+                  <div class="times"><i style="background:${x.a.cor};border-color:${x.a.detalhe}"></i>${esc(x.a.curto)} <span class="mudo">${p.a}</span>
+                    <span class="mudo">×</span><i style="background:${x.b.cor};border-color:${x.b.detalhe}"></i>${esc(x.b.curto)} <span class="mudo">${p.b}</span>
+                    <span class="placar">${x.placarA}–${x.placarB}</span></div>
+                  <div class="linha"><span class="mudo">${p.total} palpite${p.total === 1 ? "" : "s"}${p.placares[0] ? ` · mais votado ${p.placares[0].placar}` : ""}</span>
+                    <span style="margin-left:auto"></span>
+                    ${x.status === "aovivo" ? `<span class="mudo">fechado (começou)</span>` : fechada ? `<button data-abrir="${x.id}">Reabrir</button>` : `<button class="confirmar" data-fechar="${x.id}">Fechar palpites</button>`}</div>
+                </div>`
+              })
+              .join("")
+          : `<p class="mudo">Nenhuma série do bolão por vir.</p>`
+        const r = s.bolao.ranking
+        $("ranking").innerHTML = r.length
+          ? `<tr><td class="mudo">#</td><td class="mudo">Quem</td><td class="n mudo">Pts</td><td class="n mudo">Exatos</td><td class="n mudo">Palp.</td><td></td></tr>` +
+            r
+              .slice(0, 15)
+              .map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.nome)}</td><td class="n">${x.pontos}</td><td class="n">${x.exatos}</td><td class="n">${x.palpites}</td><td><button data-anular="${x.login}">Anular</button></td></tr>`)
+              .join("")
+          : `<tr><td class="mudo">Ninguém palpitou ainda.</td></tr>`
+        if (s.bolao.anulados.length) $("ranking").innerHTML += `<tr><td colspan="6" class="mudo">Fora do bolão: ${s.bolao.anulados.map((l) => `${esc(l)} <button data-desanular="${l}">voltar</button>`).join(" ")}</td></tr>`
+        $("pagar").disabled = !!s.bolao.pago
+        $("pago").textContent = s.bolao.pago ? `Pago: ${s.bolao.pago.para.map((p) => `${p.login} +${p.sigma} Σ`).join(", ")}` : ""
+      }
+      function desenharCores() {
+        const s = est
+        const times = new Map()
+        for (const x of s.series.filter((x) => x.status !== "encerrada")) for (const t of [x.a, x.b]) if (t) times.set(t.id, t)
+        $("cores").innerHTML = [...times.values()]
+          .map((t) => `<li><input type="color" value="${t.cor}" data-time="${t.id}" data-qual="cor" title="Cor principal"><input type="color" value="${t.detalhe}" data-time="${t.id}" data-qual="detalhe" title="Detalhe">${esc(t.nome)} <span class="mudo">${s.torcida.contagem[t.id] ?? 0} na torcida</span></li>`)
+          .join("")
+      }
+
+      // ---------- actions ----------
+      $("cenas").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-cena]")
+        if (!b) return
+        const m = { cena: b.dataset.cena, serie: serieEscolhida }
+        modo(m)
+      })
+      $("serie").addEventListener("change", () => {
+        serieEscolhida = $("serie").value
+        if (est?.modo && est.modo.cena !== "aovivo") modo({ serie: serieEscolhida })
+      })
+      document.body.addEventListener("click", async (e) => {
+        const b = e.target.closest("button")
+        if (!b) return
+        if (b.dataset.tempo) return modo({ cena: "analise", replay: b.dataset.replay, tempo: Number(b.dataset.tempo), quando: Date.now() })
+        if (b.dataset.replay) return modo({ cena: "analise", replay: b.dataset.replay, serie: b.dataset.serie || serieEscolhida, tempo: 0, quando: Date.now() })
+        if (b.dataset.fechar) return comando({ acao: "fechar", serie: b.dataset.fechar })
+        if (b.dataset.abrir) return comando({ acao: "abrir", serie: b.dataset.abrir })
+        if (b.dataset.anular) {
+          if (b.dataset.certeza) return comando({ acao: "anular", login: b.dataset.anular })
+          b.dataset.certeza = "1"
+          b.textContent = "Certeza?"
+          b.classList.add("confirmar")
+          return
+        }
+        if (b.dataset.desanular) return comando({ acao: "desanular", login: b.dataset.desanular })
+      })
+      $("pagar").addEventListener("click", async () => {
+        const b = $("pagar")
+        if (!b.dataset.certeza) {
+          b.dataset.certeza = "1"
+          b.textContent = "Certeza? Paga agora"
+          b.classList.add("confirmar")
+          setTimeout(() => {
+            delete b.dataset.certeza
+            b.textContent = "Pagar o prêmio (10 Σ)"
+            b.classList.remove("confirmar")
+          }, 5000)
+          return
+        }
+        const r = await comando({ acao: "pagar" })
+        if (r.ok) avisar(`Pago: ${r.para.map((p) => `${p.login} +${p.sigma} Σ`).join(", ")}`)
+      })
+      $("cores").addEventListener("change", (e) => {
+        const i = e.target.closest("input[data-time]")
+        if (!i) return
+        const li = i.closest("li")
+        const [cor, detalhe] = [...li.querySelectorAll("input")].map((x) => x.value)
+        comando({ acao: "cor", time: i.dataset.time, cor, detalhe })
+      })
+      $("teste-a").onclick = () => comando({ acao: "testarJogo", serie: serieEscolhida, lado: "a" })
+      $("teste-b").onclick = () => comando({ acao: "testarJogo", serie: serieEscolhida, lado: "b" })
+      $("atualizar").onclick = () => comando({ acao: "atualizar" })
+
+      // ---------- the hub's events ----------
+      function ouvir() {
+        const fonte = new EventSource(`${RLCS}/eventos`)
+        fonte.addEventListener("estado", (e) => {
+          est = JSON.parse(e.data)
+          desenhar()
+        })
+        fonte.onerror = () => {
+          $("status").innerHTML = `<span><b></b>Sem conexão com o RLCS (rlcs.mjs em ${esc(RLCS)})</span>`
+        }
+      }
+      ouvir()
+    </script>
+  </body>
+</html>

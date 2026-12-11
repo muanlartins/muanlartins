@@ -193,6 +193,24 @@ call_in_talk = browser("Overlay · Call · Conversa", "voz.html?lugar=conversa")
 # The podcast (the same idea): a 3D studio with whoever is in the call at a round table, their characters talking with
 # their voices, and a director cutting and gliding between shots (podcast.html). Discord's sound is on there.
 podcast = browser("Tela · Podcast", "podcast.html")
+# The RLCS co-stream (2026-12-11; Luan: the RLCS Club Kick-Off's playoffs, Dec 12–13, watched and analysed live, with a
+# studio "na pegada do Podcast"). Everything follows the RLCS hub on this PC (scripts/rlcs/rlcs.mjs, 127.0.0.1:8803),
+# driven from the "RLCS" dock. Two scenes: "RLCS", the official broadcast as it is (Twitch's player, rlcs-transmissao.html)
+# in a hole at the top left, the camera at the top right, the series, the palpites and the bolão in the column under it
+# (rlcs.html), and the stand split by team along the bottom (torcida.html?rlcs=1); "RLCS · Estúdio", the 3D analysis
+# studio (rlcs.html?cena=estudio: the desk, the telão with RLR on the official replays, the Raio-X, the bolão, the
+# bracket), the camera in its hole at the bottom left, the broadcast covered under it (so its sound goes on). The
+# overlay's copy switches between the two scenes when the dock does (?trocar=1, page permission 4: it changes scenes).
+broadcast = browser("RLCS · Transmissão", "rlcs-transmissao.html")
+broadcast["settings"]["reroute_audio"] = True
+broadcast.update(monitoring_type=MONITOR_AND_OUTPUT)
+rlcs_live = browser("Overlay · RLCS", "rlcs.html?cena=aovivo&trocar=1")
+rlcs_live["settings"]["webpage_control_level"] = 4
+rlcs_studio = browser("Tela · RLCS · Estúdio", "rlcs.html?cena=estudio")
+rlcs_studio["settings"]["reroute_audio"] = True
+rlcs_studio.update(monitoring_type=MONITOR_AND_OUTPUT)
+BROADCAST_AT = {"pos": (32, 32), "bounds": (1408, 792), "scale_filter": "bicubic"}
+in_rlcs = {"pos": (1472, 32), "bounds": (416, 234)}
 
 
 def stand(name, page):
@@ -207,6 +225,9 @@ def stand(name, page):
 crowd = stand("Torcida", "torcida.html")
 valorant_crowd = stand("Torcida · Valorant", "torcida.html?jogo=valorant")
 various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
+# The RLCS scene's stand: the band under the broadcast, its fans split by the team they cheer (!torco), each side in its
+# team's colours, cheering its team's games (the RLCS hub's), with the Σ key like the others.
+rlcs_crowd = stand("Torcida · RLCS", "torcida.html?rlcs=1&x=32&largura=1408&altura=200")
 # Celeste's overlay (Luan, 2026-11-22, made during its first live), the first framed one: Celeste's 320×180 five
 # screen pixels to each in the 1600×900 (OBS's Area filter keeps them whole from a 1920×1080 window too: six to five).
 # Diversos' without the keyboard. It had its own scene, "Celeste + chat · Diversos", until 2026-11-24; now it's
@@ -435,6 +456,9 @@ pix_in_class = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
 # The podcast's alerts and Pix band over the studio's wall, as Campeonato's over the match (only while they play).
 alerts_in_podcast = [(alerts, {"pos": (410, 190), "bounds": ALERTS_SIZE})] if alerts else []
 pix_in_podcast = (pix, {"pos": (410, 170), "crop": PIX_BAND})
+# RLCS's over the stand's band, never over the broadcast (only while they play).
+alerts_in_rlcs = [(alerts, {"pos": (321, 846), "bounds": (830, 151)})] if alerts else []
+pix_in_rlcs = (pix, {"pos": (321, 846), "crop": PIX_BAND, "bounds": (830, 234)})
 # The ball duel (duelo.html, 2026-11-15) and the marble race (corrida.html, 2026-11-17), Lucca's ideas: since
 # 2026-11-20 (Luan: the game scenes were getting crowded) both play in Conversa, taking turns in one box under the
 # camera, inside its overlay (conversa.html holds each in an iframe); until then the duel had a source of its own in the
@@ -504,6 +528,10 @@ scenes = [
     scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
+    scene("RLCS", (broadcast, BROADCAST_AT), (camera, in_rlcs), (filters, {**in_rlcs, "scale_filter": "area"}),
+          (rlcs_live, {}), (rlcs_crowd, STAND_AT), *alerts_in_rlcs, pix_in_rlcs, (rain, {})),
+    scene("RLCS · Estúdio", (broadcast, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
+          (rlcs_studio, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
@@ -514,7 +542,7 @@ scenes = [
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on.
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Respiração": {"Discord"},
-          "Campeonato": {"Discord", "Navegador"}}
+          "Campeonato": {"Discord", "Navegador"}, "RLCS": {"Discord", "Navegador"}, "RLCS · Estúdio": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim", "Pós-créditos", "Tchau"}
 for each in scenes:
     if each is bad_play_layer:
@@ -549,7 +577,8 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast] + apps + sounds
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast,
+                         broadcast, rlcs_live, rlcs_studio, rlcs_crowd] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
@@ -580,6 +609,8 @@ DOCKS = [
     # Terapia's consultório and in the Aula, by Twitch login; the Aula's board (drawn with the mouse), its bell and the
     # questions raised with !pergunta.
     ("Sala", f"{SITE}/sala-painel.html"),
+    # The RLCS co-stream (2026-12-11): the scene's mode, the official replays into RLR, the bolão, the teams' colours.
+    ("RLCS", f"{SITE}/rlcs-painel.html"),
 ]
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}

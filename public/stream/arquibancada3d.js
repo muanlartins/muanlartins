@@ -12,13 +12,18 @@
 //   small), each fan `umaFila` px from the next (or 96) until the row fills the width, then closer and smaller as
 //   more come, up to `lugares`, the names taking two heights on the riser once they'd touch; nomesCurtos: every name always up, cut to its first 8 characters (6 when 8 don't fit the
 //   seat at 18 px), instead of taking turns, the rank's emblem on their shirt as a pin so the name has the whole seat.
-//   dispor(lista, { animar })  who stands where: [{ login, nome, aparencia, emblema, canal }] in order (the front row
-//                              first, left to right), at most `capacidade`; aparencia is the profile API's (the 3D
-//                              look, or the 2D one turned 3D); animar: newcomers run in from the right.
+//   dispor(lista, { animar, lados })  who stands where: [{ login, nome, aparencia, emblema, canal, lado, time }] in
+//                              order (the front row first, left to right), at most `capacidade`; aparencia is the
+//                              profile API's (the 3D look, or the 2D one turned 3D); animar: newcomers run in from the
+//                              right. A split stand (the RLCS co-stream, one row): `lado` "a" | "b" | null groups the
+//                              fans left to right as given, an aisle between groups, and `time` ({ cor, detalhe })
+//                              dresses a fan in their team's colours (a character's shirt takes `cor`); `lados`
+//                              ({ a: { cor, detalhe }, b }) paints each side's seats in its team's colours.
 //   sair(login)                sinks away (0.6 s), then goes, pictures and all
 //   evento(tipo, { placa, ms, confete, de })   "gol" (their own celebrations rippling, flags, drum, the plate's
 //                              word, confetti), "deles" (a slump), "defesa" (a quick cheer), "ola" (from the left, or
-//                              from someone's login in `de`)
+//                              from someone's login in `de`), "lados" (a split stand's game: `ganha` "a" | "b"
+//                              celebrates with confetti in `cores` over its side, the other side slumps, the rest clap)
 //   mover(login, tipo)         "pula", "danca", "comemora" (their own), "tchau" (a wave goodbye)
 //   falar(login, texto, emotes) comes forward with the line in a balloon (three wait at most); `emotes` is the
 //                              message's Twitch tag ("25:0-4/1902:6-10"), whose emotes show as their pictures
@@ -193,7 +198,14 @@ export function criarArquibancada(tela, opcoes = {}) {
       for (const f of todas.values()) f.corte = f.curto = null
     })
   // A made-to-measure character's look carries its id: fas3d.js then cuts its pictures from the character's sheet.
-  const lookPara = (f) => comPersonagem(vestir(f.base, { natal: comTouca }), f.personagem, comTouca ? "gorro" : "normal")
+  const lookPara = (f) => {
+    const look = comPersonagem(doTime(vestir(f.base, { natal: comTouca }), f.time), f.personagem, comTouca ? "gorro" : "normal")
+    return f.time && look.personagem ? { ...look, corTime: f.time.cor } : look
+  }
+  // A split stand's fan in their team's colours: the shirt plain in its first colour with the second on the collar and
+  // the number (a bare chest or a jacket over it would hide them).
+  const doTime = (look, time) =>
+    time ? { ...look, roupa: ["pele", "barriga", "xadrez", "malha", "degrade", "manto"].includes(look.roupa) ? "lisa" : look.roupa, cor: time.cor, detalhe: time.detalhe, terceira: time.detalhe, golaC: time.detalhe, numC: time.detalhe, sobre: "nenhum" } : look
   // An elf: December's hat in green with a red brim and pompom (a character: its sheet's elf variant).
   const lookDeElfo = (f) => comPersonagem({ ...vestir(f.base, { natal: true }), chapC: "#1d8a3e", chapC2: "#e03131" }, f.personagem, "elfo")
   const enfeites = criarEnfeites({ largura: W, dpr, menos })
@@ -267,12 +279,43 @@ export function criarArquibancada(tela, opcoes = {}) {
     }
     return meios.get(n)
   }
+  // A split stand (one row): the groups left to right as given, an aisle of VAO seats between them, and the seats
+  // under each side in its team's colours (assentosLados: [{ x, lado }], the fans' and out to the ends).
+  const VAO = 0.8
+  let coresLados = null
+  let assentosLados = []
+  const mudaLado = (i) => i > 0 && (sentados[i].lado ?? "") !== (sentados[i - 1].lado ?? "")
   function rearrumar() {
-    arranjo = fileiras(sentados.length)
-    sentados.forEach((f, i) => {
-      f.alvo = lugar(i, sentados.length)
-      if (f.x == null) Object.assign(f, { x: f.alvo.x, pe: f.alvo.pe })
-    })
+    const comLados = !!UMA && sentados.some((f) => f.lado)
+    const vaos = comLados ? sentados.filter((_, i) => mudaLado(i)).length : 0
+    arranjo = fileiras(sentados.length + vaos * VAO)
+    assentosLados = []
+    if (comLados) {
+      const p = arranjo.passoX
+      const xs = []
+      let x = 0
+      sentados.forEach((_, i) => {
+        if (mudaLado(i)) x += VAO * p
+        xs.push(x)
+        x += p
+      })
+      const meia = (x - p) / 2
+      const pe = arranjo.baixos[0] - arranjo.faixas[0] + 0.1 * arranjo.k
+      sentados.forEach((f, i) => {
+        f.alvo = { f: 0, x: W / 2 - meia + xs[i], pe }
+        assentosLados.push({ x: f.alvo.x, lado: f.lado })
+      })
+      const L = 18
+      const D = W - 18
+      const primeiro = assentosLados[0]
+      const ultimo = assentosLados.at(-1)
+      for (let x = primeiro.x - p; x - p * 0.4 > L; x -= p) assentosLados.unshift({ x, lado: primeiro.lado })
+      for (let x = ultimo.x + p; x + p * 0.4 < D; x += p) assentosLados.push({ x, lado: ultimo.lado })
+    } else
+      sentados.forEach((f, i) => {
+        f.alvo = lugar(i, sentados.length)
+      })
+    for (const f of sentados) if (f.x == null) Object.assign(f, { x: f.alvo.x, pe: f.alvo.pe })
   }
 
   // --- Who's there ---------------------------------------------------------------------------------------------
@@ -290,9 +333,11 @@ export function criarArquibancada(tela, opcoes = {}) {
     f.nome = d.nome ?? f.login
     f.canal = !!d.canal
     f.emblema = d.emblema ? emblema(d.emblema) : null
-    const chave = JSON.stringify(d.aparencia ?? null)
+    f.lado = d.lado ?? null
+    const chave = JSON.stringify([d.aparencia ?? null, d.time ?? null])
     if (chave === f.chave) return
     f.chave = chave
+    f.time = d.time ? { cor: d.time.cor, detalhe: d.time.detalhe } : null
     f.base = torcedorDe(d.aparencia ?? null, f.login)
     f.personagem = personagemDe(d.aparencia, f.login)
     f.versao++
@@ -503,6 +548,22 @@ export function criarArquibancada(tela, opcoes = {}) {
   // The whole stand's moment, `x` along it.
   function agitar(m, x, agora, f, k) {
     const t = agora - evento.em
+    if (evento.tipo === "lados") {
+      if (t > evento.ms) return
+      if (f.lado === evento.ganha) return festa(m, t - Math.abs(x - evento.x0) * 0.6, f.base.fes, k)
+      if (f.lado) {
+        const d = entre(t / 300, 0, 1) * entre((evento.ms - t) / 300, 0, 1)
+        if (d > 0.2) {
+          m.pose = "triste"
+          m.sombra = true
+        }
+        m.dy = 6 * d
+        return
+      }
+      // Neither side's: a few claps.
+      if (t > 400 && t < 2600) m.pose = Math.floor((t + x * 3) / 240) % 2 ? "palmas" : "parado"
+      return
+    }
     if (evento.tipo === "ola") {
       const d = evento.x0 == null ? (t - x * 1.9) / 480 : (t - Math.abs(x - evento.x0) * 1.4) / 640
       if (d > 0 && d < 1) {
@@ -762,14 +823,15 @@ export function criarArquibancada(tela, opcoes = {}) {
         assentos = Math.max(assentos, Math.floor((D - L - 8) / passoX))
         if ((assentos - arranjo.porFila) % 2) assentos--
       }
-      for (let c = 0; c < assentos; c++) {
-        const x = meio + (c - (assentos - 1) / 2) * passoX
+      const lista = assentosLados.length && r === 0 ? assentosLados : Array.from({ length: assentos }, (_, c) => ({ x: meio + (c - (assentos - 1) / 2) * passoX }))
+      lista.forEach(({ x, lado }, c) => {
         const w = Math.min(passoX * 0.8, 78)
         const h = passo * 0.32
-        cortado(x - w / 2, cima - h, w, h, 6, (c + r) % 4 === 0 ? CLARO : KLEIN)
+        const time = lado && coresLados?.[lado]
+        cortado(x - w / 2, cima - h, w, h, 6, time ? (c % 4 === 0 ? time.detalhe : time.cor) : (c + r) % 4 === 0 ? CLARO : KLEIN)
         g.fillStyle = "rgba(0,20,71,.45)"
         g.fillRect(x - w / 2 + 4, cima - h + 5, w - 8, 2)
-      }
+      })
       const escuro = escuros[r] ?? 0
       if (escuro > 0) {
         g.fillStyle = `rgba(0,6,24,${(0.85 * escuro).toFixed(3)})`
@@ -990,11 +1052,11 @@ export function criarArquibancada(tela, opcoes = {}) {
 
   // Confetti (little lattice diamonds in the mark's colours), and on a goal sparkles over the heads.
   let confeteEm = -1e9
-  function soltarConfete() {
+  function soltarConfete(cores = [KLEIN, CLARO, PAPEL], de = 0, ate = W) {
     confeteEm = performance.now()
     papeis.length = 0
     for (let i = 0; i < 130; i++)
-      papeis.push({ x: Math.random() * W, vx: (Math.random() - 0.5) * 90, vy: 150 + Math.random() * 190, espera: Math.random() * 900, giro: 2 + Math.random() * 6, cor: [KLEIN, CLARO, PAPEL][i % 3] })
+      papeis.push({ x: de + Math.random() * (ate - de), vx: (Math.random() - 0.5) * 90, vy: 150 + Math.random() * 190, espera: Math.random() * 900, giro: 2 + Math.random() * 6, cor: cores[i % cores.length] })
   }
   function confete(agora) {
     if (menos) return
@@ -1088,7 +1150,8 @@ export function criarArquibancada(tela, opcoes = {}) {
       pausada = !!sim
       ultimo = performance.now()
     },
-    dispor(lista, { animar = true } = {}) {
+    dispor(lista, { animar = true, lados = null } = {}) {
+      coresLados = lados
       const agora = performance.now()
       const aqui = new Set()
       sentados = []
@@ -1120,17 +1183,28 @@ export function criarArquibancada(tela, opcoes = {}) {
       if (foco?.f === f) foco.ate = Math.min(foco.ate, performance.now() + 360)
       setTimeout(() => f.saiu != null && remover(f), 650)
     },
-    evento(tipo, { placa = null, ms = tipo === "gol" ? 5000 : tipo === "deles" ? 3400 : tipo === "defesa" ? 800 : 3200, confete = tipo === "gol", de = null } = {}) {
+    evento(tipo, { placa = null, ms = tipo === "gol" ? 5000 : tipo === "deles" ? 3400 : tipo === "defesa" ? 800 : 3200, confete = tipo === "gol", de = null, ganha = null, cores = null } = {}) {
       const agora = performance.now()
       const origem = de ? todas.get(de) : null
-      evento = { tipo, em: agora, ms, placa, x0: origem ? origem.x : null }
+      evento = { tipo, em: agora, ms, placa, x0: origem ? origem.x : null, ganha }
+      if (tipo === "lados") {
+        // the winners' side: where their celebration starts from (its middle) and where the paper falls
+        const xs = sentados.filter((f) => f.lado === ganha && f.alvo).map((f) => f.alvo.x)
+        const de = xs.length ? Math.min(...xs) - arranjo.passoX : 0
+        const ate = xs.length ? Math.max(...xs) + arranjo.passoX : W
+        evento.x0 = (de + ate) / 2
+        for (const f of todas.values()) f.mov = null
+        if (foco?.tipo === "fala") foco.ate = Math.min(foco.ate, agora + 360)
+        if (confete) soltarConfete(cores ?? [KLEIN, CLARO, PAPEL], Math.max(0, de), Math.min(W, ate))
+        return
+      }
       if (tipo === "gol" || tipo === "deles") {
         for (const f of todas.values()) f.mov = null
         if (foco?.tipo === "fala") foco.ate = Math.min(foco.ate, agora + 360)
       }
       if (tipo === "gol" && confete) soltarConfete()
     },
-    confete: soltarConfete,
+    confete: () => soltarConfete(),
     elfos: {
       pedir(logins) {
         querElfos = logins.map((l) => todas.get(l)).filter(Boolean)
@@ -1194,7 +1268,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       acordar()
     },
     /** While a goal's party or mourning is on: the chat's moves wait. */
-    ocupada: () => !!evento && (evento.tipo === "gol" || evento.tipo === "deles") && performance.now() - evento.em < evento.ms,
+    ocupada: () => !!evento && ["gol", "deles", "lados"].includes(evento.tipo) && performance.now() - evento.em < evento.ms,
     /** Where someone's head is, in the canvas' pixels (for what rises from them: stickers). */
     onde(login) {
       const f = todas.get(login)
