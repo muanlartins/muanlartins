@@ -288,6 +288,133 @@ def espetado(m):
     franja(m, n=5, comp=0.07, larg=0.026, abre=55)
 
 
+def mechas_desfiadas(m):
+    """Layer a broken fringe and swept temple locks over the crown, with points below the nape."""
+    nuvem(m, .014, linha_padrao(68, 102, 129), bolhas=5, amp=.002)
+    # Follow a smooth skull envelope at the temples; tracing the skin here would copy the ear cartilage into the hair.
+    rx = superficie(direcao(90, 74))[0].x - CENTRO.x
+    ry = abs(superficie(direcao(0, 77))[0].y - CENTRO.y)
+    nuca = superficie(direcao(180, 77))[0].y - CENTRO.y
+    rz = TOPO - CENTRO.z
+
+    def camada(az, inicio, fim, giro, levanta, largura, abertura):
+        pontos, normais = [], []
+        passos, lados = 12, 8
+        for j in range(passos+1):
+            t = j/passos
+            e = inicio + (fim-inicio)*t - levanta*t**3
+            n = direcao(az + giro*t, e)
+            envelope = Vector((rx*n.x, (nuca if n.y>0 else ry)*n.y, rz*n.z))
+            margem = U*(.004 + .014*math.sin(math.pi*t) + abertura*t**2)
+            pontos.append(CENTRO + envelope + n*margem)
+            normais.append(n)
+        vertices, faces = [], []
+        for j, (p, n) in enumerate(zip(pontos, normais)):
+            t = j/passos
+            rumo = (pontos[min(j+1,passos)] - pontos[max(j-1,0)]).normalized()
+            lateral = rumo.cross(n).normalized()
+            frente = lateral.cross(rumo).normalized()
+            afina = max(.012, (1-t**1.5)**.88)
+            for k in range(lados):
+                ang = k*2*math.pi/lados
+                vertices.append(p + U*afina*(lateral*largura*math.cos(ang) + frente*.012*math.sin(ang)))
+                if j:
+                    a = (j-1)*lados+k
+                    b = (j-1)*lados+(k+1)%lados
+                    faces.append((a,b,b+lados,a+lados))
+        m.add(vertices, faces)
+
+    for i, az in enumerate(range(-160,192,32)):
+        camada(az, 19+6*math.sin(i), 60+13*math.cos(i*1.7), 29, 29, .030, .034)
+    for i, az in enumerate(range(47,327,23)):
+        sinal = 1 if az<180 else -1
+        camada(az, 44+9*math.sin(i), 98+14*math.cos(i*2), sinal*28, 15, .032, .037)
+    for i, az in enumerate(range(77,298,22)):
+        sinal = 1 if az<180 else -1
+        camada(az, 76+8*math.cos(i), 126+14*math.sin(i*1.8), sinal*16, 5, .024, .033)
+    # Short, cooler underlocks close the nape behind the ears and give the upper layer a readable edge.
+    for i, az in enumerate(range(105,260,15)):
+        mecha(m, az, 95, .075 + .011*math.sin(i*1.6), .026, .009,
+              rigidez=.48, afasta=.005, curva=.12, ponta=1.32, mat=1)
+    # Longer flyaways break the dome at the crown, temples and nape.
+    for az, el, ponta_az, ponta_el, comp, larg in [
+        (-29,23,-60,42,.056,.026), (12,20,61,36,.054,.024),
+        (-73,52,-108,74,.062,.030), (69,47,105,65,.064,.030),
+        (-105,70,-135,91,.050,.027), (111,73,139,87,.050,.028),
+        (159,81,169,112,.048,.023), (-154,82,-172,106,.051,.024),
+    ]:
+        mecha(m, az, el, comp, larg, .011, rumo=direcao(ponta_az,ponta_el),
+              rigidez=.976, abraca=False, curva=.12, ponta=1.25)
+    # An uneven part above the brow; leave space on each side for the eyes to read.
+    for az, rumo, comp in [(-58,-65,.090),(-40,-55,.088),(-21,-38,.092),
+                           (-6,-25,.108),(12,20,.082),(32,51,.090),(54,72,.099)]:
+        mecha(m, az, 45, comp, .027, .010, rumo=direcao(rumo,116),
+              rigidez=.61, curva=.13, afasta=.004, ponta=1.25)
+    costeletas(m, .066, .021)
+
+
+def pontas_altas(m):
+    calota(m, linha_padrao(69, 96, 120))
+    for el, n, altura in ((19, 7, .112), (43, 11, .094), (65, 12, .081)):
+        for i in range(n):
+            az = i * 360 / n + el
+            rumo = direcao(az, 12 + el * .32)
+            mecha(m, az, el, altura * (1 + .14 * math.cos(az)), .031, .017,
+                  rumo=rumo, rigidez=.997, abraca=False, ponta=1.25,
+                  mat=int(el == 43 and i % 3 == 0))
+    costeletas(m, .046)
+
+
+def penteado_para_tras(m):
+    calota(m, linha_padrao(61, 94, 123))
+    for el, n in ((28, 11), (58, 14)):
+        for i in range(n):
+            az = 360*i/n + el*.4
+            rumo = direcao(az, 51) + Vector((0,.94,.12))
+            mecha(m, az, el, .065+.009*math.sin(i), .032, .012, rumo=rumo,
+                  rigidez=.97, abraca=False, ponta=1.4, mat=int(i%4==2))
+    contorno(m, 92, 268, 10, .088, .026, el=82, rigidez=.45, afasta=.008)
+    costeletas(m, .085)
+
+
+def franja_de_heroi(m):
+    calota(m, linha_padrao(66, 98, 128))
+    for az, comp, rumo in [(-45,.095,-45),(-22,.089,-38),(2,.12,-34),
+                           (25,.084,40),(43,.10,49)]:
+        mecha(m, az, 47, comp, .037, .012, rumo=direcao(rumo,121), rigidez=.53, ponta=1.30)
+    costeletas(m, .11, .028)
+    contorno(m, 90, 270, 12, .08, .031, el=75)
+
+
+def ondas_longas(m):
+    calota(m, linha_padrao(76, 105, 128), folga=.008)
+    franja(m, n=8, comp=.084, larg=.028)
+    for i in range(18):
+        az = 49 + i * 262 / 17
+        raiz, normal = superficie(direcao(az, 60))
+        radial = direcao(az, 90)
+        lado = Vector((-radial.y, radial.x, 0))
+        vertices, faces = [], []
+        passos, lados = 22, 8
+        for j in range(passos+1):
+            t = j/passos
+            fase = t*math.pi*3.5 + i*.57
+            centro = raiz + U*(normal*.005 + Vector((0,0,-t*(.194+.018*math.cos(i))))
+                               + radial*(.029*math.sin(t*math.pi*.80)+.007*math.sin(fase)*t)
+                               + lado*(.014*math.sin(fase)*min(1,4*t)))
+            centro = fora(centro, U*.008)
+            raio = U*(.020+.004*math.sin(math.pi*t))*max(.025, 1-t**4)
+            for k in range(lados):
+                ang = k*2*math.pi/lados
+                vertices.append(centro + raio*(lado*math.cos(ang)+.72*radial*math.sin(ang)))
+                if j:
+                    fim=j*lados+k
+                    prox=j*lados+(k+1)%lados
+                    faces.append((fim-lados,prox-lados,prox,fim))
+        m.add(vertices, faces, int(i%5==1))
+    costeletas(m, .11)
+
+
 def medio(m):
     calota(m, linha_padrao(74, 98, 128))
     franja(m, n=7, comp=0.1, larg=0.026)
@@ -378,7 +505,91 @@ def marias_chiquinhas(m):
                   abraca=False, ponta=1.45)
 
 
+def repartido_liso(m):
+    calota(m, lambda az: linha_padrao(68, 110, 140)(az)+4*math.cos(math.radians(az*3)), folga=.009)
+    for s in (-1,1):
+        for i in range(4):
+            az = s*(49+i*11)
+            mecha(m,az,48+i*4,.061,.017,.006,
+                  rumo=Vector((s*.72,.10,-.70)), rigidez=.22, afasta=.001)
+
+
+def franja_em_camadas(m):
+    calota(m, linha_padrao(76,101,125))
+    franja(m,n=7,comp=.102,larg=.028,el=50,abre=94,rigidez=.38)
+    for s in (-1,1):
+        for i in range(6):
+            mecha(m,s*(64+i*17),72+i%2*8,.13,.034,.012,
+                  rumo=Vector((s*.35,.30,-.85)),rigidez=.46,mat=i%2)
+
+
+def nuca_em_leque(m):
+    calota(m, linha_padrao(72,100,119))
+    for s in (-1,1):
+        for i in range(3):
+            mecha(m,s*(29+i*12),53+i*7,.15+i*.012,.033,.011,
+                  rumo=Vector((s*.2,-.22,-1)),rigidez=.47)
+        for i in range(7):
+            mecha(m,s*(112+i*10),55+i%2*10,.10+i%3*.015,.029,.011,
+                  rumo=Vector((s*.43,1.0,.68)),rigidez=.86,abraca=False)
+
+
+def chanel_diagonal(m):
+    calota(m, linha_padrao(64,109,139), folga=.007)
+    # The fringe starts near the part and sweeps across the forehead.
+    for az,comp in [(-38,.10),(-17,.135),(6,.14),(24,.13),(41,.12)]:
+        mecha(m,az,44,comp,.040,.011,rumo=Vector((.81,-.15,-.81)),rigidez=.69,afasta=.003)
+    for lado in (-1,1):
+        for i in range(10):
+            mecha(m,lado*(56+i*13),72+(i%2)*5,.13+.028*math.cos(i*.55),.037,.011,
+                  rumo=Vector((lado*.09,-.06,-1)),rigidez=.38,afasta=.003)
+
+
+def topete_em_chama(m):
+    calota(m, linha_padrao(61, 93, 123), folga=.006)
+    # The nape follows the scalp. Overlapping ridges sweep up into the crest.
+    for camada in range(2):
+        for i in range(11):
+            az = 79 + i*20 + camada*8
+            traseira = (1 - math.cos(math.radians(az))) / 2
+            raiz = 80 + 42*traseira - camada*14
+            elevacao = 54 + camada*13 + 7*math.sin(i*1.8)
+            verts, faces = [], []
+            for j in range(13):
+                t = j/12
+                centro = az + 22*t + 9*math.sin(math.pi*t)
+                el = raiz - elevacao*t
+                meia = (13 + 4*math.sin(math.pi*t)) * (1 - .98*t**2)
+                for k in range(7):
+                    u = (k-3)/3
+                    raio = direcao(centro + meia*u, el - 1.5*u)
+                    pele, normal = superficie(raio)
+                    volume = .0065 + camada*.004 + .008*(1-u*u)*math.sin(math.pi*t)
+                    verts.append(pele + normal*volume*U + raio*.008*U*t*t)
+                    if j and k:
+                        q = len(verts)-1
+                        faces.append((q-8, q-1, q, q-7))
+            m.add(verts, faces, 1-camada)
+    for fila, (el, quantidade) in enumerate([(56, 9), (31, 7), (13, 5)]):
+        for i in range(quantidade):
+            az = -90 + 180*i/(quantidade-1) + fila*3
+            rumo = Vector((.35*math.sin(math.radians(az))+.22, 1.12, .72-.08*fila))
+            mecha(m, az, el, .090+.012*math.sin(i*1.7), .036, .015,
+                  rumo=rumo, rigidez=.95, curva=.28, afasta=.004, abraca=False)
+    costeletas(m,.062)
+
+
 ESTILOS = {
+    "cabelo-chanel-diagonal": dict(nome="Chanel com franja diagonal", f=chanel_diagonal),
+    "cabelo-topete-em-chama": dict(nome="Topete em chama", f=topete_em_chama),
+    "cabelo-repartido-liso": dict(nome="Repartido liso", f=repartido_liso),
+    "cabelo-franja-em-camadas": dict(nome="Franja em camadas", f=franja_em_camadas),
+    "cabelo-nuca-em-leque": dict(nome="Nuca em leque", f=nuca_em_leque),
+    "cabelo-mechas-desfiadas": dict(nome="Mechas desfiadas", f=mechas_desfiadas),
+    "cabelo-para-tras": dict(nome="Mechas para trás", f=penteado_para_tras),
+    "cabelo-franja-partida": dict(nome="Franja partida", f=franja_de_heroi),
+    "cabelo-pontas-altas": dict(nome="Pontas altas", f=pontas_altas),
+    "cabelo-ondas-longas": dict(nome="Ondas longas", f=ondas_longas),
     "cabelo-trancas-contas": dict(nome="Tranças com contas", f=trancas_com_contas, padrao=False),
     "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),
     "cabelo-duplo": dict(nome="Marias-chiquinhas", f=marias_chiquinhas, padrao=False),

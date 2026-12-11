@@ -216,6 +216,15 @@ export const SHIPPED: Shipped[] = [
     ],
   },
   {
+    id: "comemoracao-do-gol",
+    date: "2026-12-11",
+    tag: "live",
+    title: "A comemoração do seu gol",
+    text: "Quando o gol é dedicado a você, seu personagem aparece em destaque com a animação que você escolheu no perfil.",
+    href: "/perfil#torcedor",
+    media: [media("comemoracao-do-gol", "O torcedor em destaque na arquibancada durante a comemoração do gol", { video: true })],
+  },
+  {
     id: "call-do-discord",
     date: "2026-12-11",
     tag: "live",
@@ -334,7 +343,7 @@ export const SHIPPED: Shipped[] = [
     tag: "live",
     // TODO(Luan): rascunho do título e da linha, revisar
     title: "Personagens 3D da torcida",
-    text: "Monta o seu personagem 3D peça por peça, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia. Dá pra testar a salsa, o passinho e as comemorações de campeão no perfil.",
+    text: "Monta o seu personagem 3D peça por peça, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia. Dá pra usar personagens famosos como base e escolher como comemorar os gols e títulos no perfil.",
     href: "/perfil",
     media: [
       media("torcedor-3d-criador", "O criador de personagem no perfil: o personagem de boné e camisa azul ao lado dos estilos prontos, Cozinheiro, Pescadora, Pirata, Skatista, Arquibancada, Gamer e Praia"),

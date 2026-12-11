@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { normalizar, codigoDe, receitaDoCodigo, receitaPadrao, mesmaForma, soAjustes, PADRAO, SLOTS, CAMADAS_DO_ROSTO } from "../public/stream/torcedor3d/receita.js"
 import { exibido, ehReceita, receitaPadraoDe, receitaDoPronto, prontoDaReceita, PADROES, PRONTOS, ESPECIAIS, ANONIMO } from "../public/stream/torcedor3d/elenco.js"
+import { famosos, idDoPersonagem, refDoPersonagem, PREFIXO } from "../public/stream/torcedor3d/famosos.js"
 
 // a catalogue as the kit's (scripts/criador/ writes the real one): a few parts and face options
 const CATALOGO = {
@@ -224,4 +225,60 @@ test("old and imported recipes keep the chibi head and independently adjustable 
     assert.deepEqual([r.corpo.cabeca, r.corpo.barriga, r.corpo.pernas, r.corpo.quadril, r.corpo.compacto], [1,1,.2,.5,0])
     assert.deepEqual(receitaDoCodigo(codigoDe(r)), r)
   }
+})
+
+test("famosos: the kit's bases and every ready-made character, each once with a drawable ref, named as p:<id>", () => {
+  const sem = famosos({})
+  assert.equal(sem.length, new Set([...Object.values(ESPECIAIS), ...PADROES]).size)
+  const cat = { ...CATALOGO, bases: [{ id: "base-teste", nome: "Teste", universo: "Um universo", receita: { pele: "#f2c9a8", pecas: { cabelo: { id: "cabelo-curto" } } } }, { id: "../fora", nome: "x", receita: {} }] }
+  const lista = famosos(cat)
+  assert.equal(lista.length, sem.length + 1)
+  assert.equal(new Set(lista.map((f) => f.id)).size, lista.length)
+  for (const f of lista) assert.ok(ehReceita(f.ref), f.id)
+  const base = lista.find((f) => f.id === "base-teste")
+  assert.equal(base.universo, "Um universo")
+  assert.equal(receitaDoCodigo(base.ref).pecas.cabelo.id, "cabelo-curto")
+  assert.equal(refDoPersonagem(`${PREFIXO}base-teste`, cat), base.ref)
+  assert.equal(refDoPersonagem(`${PREFIXO}${PADROES[0]}`, {}), receitaDoPronto(PADROES[0]))
+  assert.equal(refDoPersonagem("leila_m_30", cat), null)
+  assert.equal(idDoPersonagem("p:../x"), null)
+  assert.equal(idDoPersonagem("muanlartins"), null)
+})
+
+test("cada assinatura de uma base tem um gesto público e um efeito no kit", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const { temAssinatura } = await import("../public/stream/torcedor3d/assinaturas.js")
+  const ler = async (nome) => JSON.parse(await readFile(new URL("./criador/" + nome, import.meta.url), "utf8"))
+  const bases = await ler("bases.json")
+  const { clipes } = await ler("movimentos.json")
+  for (const { nome, assinatura } of bases.filter(b => b.assinatura)) {
+    assert.ok(clipes[assinatura]?.acao?.rotulo, nome + " precisa de um botão de ação")
+    assert.ok(temAssinatura(assinatura), nome + " precisa de um efeito")
+  }
+  for (const nome of Object.keys(clipes).filter(temAssinatura)) {
+    assert.ok(bases.some(b => b.assinatura === nome), nome + " precisa de uma receita para sua miniatura")
+  }
+})
+
+test("a miniatura de um corte e a reprodução contínua desenham o mesmo rastro", async () => {
+  const { Group, Bone } = await import("three")
+  const { amostradorDeLaminas } = await import("../public/stream/torcedor3d/rastros.js")
+  const raiz = new Group()
+  const ossos = new Map()
+  for (const dedo of ["Index1", "Middle1", "Little1"]) {
+    const osso = new Bone()
+    raiz.add(osso)
+    ossos.set("J_Bip_R_" + dedo, osso)
+  }
+  function tocar(nome, t) {
+    for (const [i, osso] of [...ossos.values()].entries()) osso.position.set(Math.sin(t) + i*.02, t*t, Math.cos(t))
+  }
+  const aoVivo = amostradorDeLaminas(raiz, ossos)
+  for (let i=0; i<24; i++) aoVivo("respiracao_agua", i/60, 2, tocar)
+  const emMovimento = aoVivo("respiracao_agua", .4, 2, tocar)
+  const direto = amostradorDeLaminas(raiz, ossos)("respiracao_agua", .4, 2, tocar)
+  assert.deepEqual(emMovimento, direto)
+  const agora = direto.at(-1)[0].inicio
+  assert.equal(agora.x, Math.sin(.4)+.02)
+  assert.ok(agora.distanceTo(direto[0][0].inicio) > .1)
 })
