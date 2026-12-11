@@ -1,0 +1,985 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Podcast · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source "Tela · Podcast", 1920×1080, the whole screen of the "Podcast" scene. A podcast studio in 3D
+      with everyone in the Discord call at the table (leila_m_30's idea, 2026-12-11: "uma cena estilo podcast, com um
+      estúdio de podcast 3D e todos que estão no discord participando"), from scripts/voz/voz.mjs through voz.js:
+      Luan as the host in the middle, as his character (the camera moves freely round the table, which his real
+      camera can't), and up to four guests beside him, each with their character (their linked Twitch login's, else a
+      plain default with their Discord name), a boom mic in front of them, their mouth opening as loud as their voice,
+      their hands moving on the table as they talk, the others turning to whoever talks.
+      Past four guests, the ones who talked last sit (a seat is kept 20 s at least) and the rest are a "+N na call".
+
+      The camera is directed like a recorded podcast (Luan: "não sejam apenas cortes secos mas também uns aveludados,
+      como quem dá zoom e sai… misturando com cortes secos de câmera pra dar um efeito de gravação profissional"):
+      shots of the whole table (from the front, from high up, from the side), a close-up of whoever talks, two at once
+      when two talk over each other or with the one beside, a listener's reaction; it cuts to whoever starts talking, or glides
+      there when they sit next to the one before; a long talk gets a slow push in, then a cut to someone listening and
+      back from another angle; a quiet table drifts out to the wide shot. Each shot drifts a little, as a camera on a
+      slider. A guest's name comes up in a lower third the first time the camera holds on them (again after 4 minutes).
+      The chat's lines show on the screen on the back wall, as the audience's questions.
+
+      ?topico= the line under the bug (a draft below for Luan); ?max= guests (1..4, default 4); ?camera=1 leaves a framed
+      hole for the real camera at the bottom left (480×270 at (40, 770), as Campeonato's); ?canal= the chat's channel;
+      ?voz= another bridge; ?demo a call with sample people (?pessoas=0..5); ?plano=<shot> holds one shot (geral, alto,
+      lateral, close, ultra, dupla, ombro, reacao) to check it. It draws only while the source is on the air, at 30 fps.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      #estudio {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      /* The bug: the mark, ao vivo, the line. */
+      .bug {
+        position: absolute;
+        left: 48px;
+        top: 40px;
+        display: flex;
+        align-items: stretch;
+        height: 64px;
+        filter: drop-shadow(0 6px 18px rgb(0 0 0 / 0.35));
+      }
+      .bug .marca {
+        width: 64px;
+        background: var(--klein);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        --cut: 14px;
+        clip-path: polygon(var(--cut) 0, 100% 0, 100% 100%, 0 100%, 0 var(--cut));
+      }
+      .bug .marca img {
+        width: 44px;
+        height: 44px;
+      }
+      .bug .texto {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 0 34px 0 16px;
+        background: rgb(0 20 71 / 0.86);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%);
+      }
+      .bug .rotulo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        color: var(--klein-claro);
+      }
+      .bug .rotulo i {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #e5484d;
+        box-shadow: 0 0 10px #e5484d;
+        animation: pisca 1.6s ease-in-out infinite;
+      }
+      @keyframes pisca {
+        50% { opacity: 0.35; }
+      }
+      .bug .linha {
+        font-size: 24px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      /* Whose voice: a lower third, the first time the camera holds on someone. */
+      .terco {
+        position: absolute;
+        left: 120px;
+        bottom: 96px;
+        display: flex;
+        align-items: stretch;
+        height: 86px;
+        opacity: 0;
+        transform: translateX(-40px);
+        transition: opacity 0.6s var(--ease), transform 0.7s var(--ease);
+        filter: drop-shadow(0 8px 22px rgb(0 0 0 / 0.4));
+      }
+      .terco.visivel {
+        opacity: 1;
+        transform: none;
+      }
+      .terco .faixa {
+        width: 12px;
+        background: var(--klein-claro);
+      }
+      .terco .corpo {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        padding: 0 54px 0 22px;
+        background: var(--klein);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+        background-image: linear-gradient(45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%), linear-gradient(-45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%);
+        background-size: var(--unit) var(--unit);
+        background-color: var(--klein);
+      }
+      .terco .nome {
+        font-size: 38px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .terco .de {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 19px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      .terco .de svg {
+        width: 20px;
+        height: 20px;
+      }
+      /* More in the call than at the table. */
+      .mais {
+        position: absolute;
+        right: 48px;
+        top: 48px;
+        padding: 10px 18px 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgb(0 20 71 / 0.86);
+        font-size: 20px;
+        font-weight: 600;
+        --cut: 12px;
+        clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      .mais.visivel {
+        opacity: 1;
+      }
+      .mais svg {
+        width: 22px;
+        height: 22px;
+        color: var(--klein-claro);
+      }
+      .buraco {
+        position: absolute;
+        left: 40px;
+        top: 770px;
+        width: 480px;
+        height: 270px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="stage">
+      <canvas id="estudio"></canvas>
+      <div class="bug">
+        <div class="marca"><img src="/brand/mark-small-clear.svg" alt="" /></div>
+        <div class="texto">
+          <div class="rotulo"><i></i>PODCAST · AO VIVO</div>
+          <div class="linha" id="topico"></div>
+        </div>
+      </div>
+      <div class="terco" id="terco">
+        <div class="faixa"></div>
+        <div class="corpo">
+          <div class="nome" id="terco-nome"></div>
+          <div class="de" id="terco-de"></div>
+        </div>
+      </div>
+      <div class="mais" id="mais"></div>
+      <div class="buraco" id="buraco" hidden></div>
+      <div id="chat" hidden></div>
+    </div>
+    <script src="stream.js"></script>
+    <script>
+      // Twitch's chat, hidden: its lines go to the screen on the back wall.
+      window.linhasDoChat = []
+      chat(document.getElementById("chat"), {
+        max: 6,
+        aoFalar: (m) => {
+          if (Date.now() - m.quando > 15 * 60 * 1000) return
+          window.linhasDoChat.push({ nome: m.name, texto: m.text })
+          if (window.linhasDoChat.length > 6) window.linhasDoChat.shift()
+          window.aoChat?.()
+        },
+      })
+      if (params.get("camera") === "1") {
+        const b = document.getElementById("buraco")
+        b.hidden = false
+        frame(b)
+      }
+    </script>
+    <script type="module">
+      import * as THREE from "three"
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+      import { ouvirCall, lerAparencias, personagem, quemDesenhar, criarBoca } from "./voz.js"
+
+      // a draft for Luan
+      document.getElementById("topico").textContent = params.get("topico") ?? "Resenha com a galera da call"
+      const MAX = Math.max(1, Math.min(4, Number(params.get("max") ?? 4)))
+      const PLANO_FIXO = params.get("plano")
+      const NAVY = "#001447"
+      const W = 1920
+      const H = 1080
+
+      // ---------- the studio ----------
+      const render = new THREE.WebGLRenderer({ canvas: document.getElementById("estudio"), antialias: true })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.shadowMap.enabled = true
+      render.shadowMap.type = THREE.PCFSoftShadowMap
+      const cena = new THREE.Scene()
+      cena.background = new THREE.Color("#06102e")
+      cena.fog = new THREE.Fog("#06102e", 55, 110)
+      const camera = new THREE.PerspectiveCamera(30, W / H, 0.5, 300)
+
+      // A studio's light: dark round the room, a warm key over the table, the walls lit by their own panels.
+      cena.add(new THREE.HemisphereLight("#c9d6ff", "#20140c", 0.9))
+      const chave = new THREE.DirectionalLight("#fff0dc", 1.6)
+      chave.position.set(6, 30, 22)
+      chave.castShadow = true
+      chave.shadow.mapSize.set(2048, 2048)
+      Object.assign(chave.shadow.camera, { left: -30, right: 30, top: 24, bottom: -20, near: 1, far: 90 })
+      chave.shadow.bias = -0.0008
+      chave.shadow.radius = 5
+      cena.add(chave)
+      const contra = new THREE.DirectionalLight("#85a7ff", 1.1) // the rim from behind
+      contra.position.set(-10, 18, -30)
+      cena.add(contra)
+      const mesaLuz = new THREE.PointLight("#ffd6a0", 60, 30, 1.6)
+      mesaLuz.position.set(0, 14, -6)
+      cena.add(mesaLuz)
+
+      const DEGRAUS = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 235, 235, 235, 255, 255, 255, 255, 255]), 4, 1)
+      DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
+      DEGRAUS.needsUpdate = true
+      const mats = new Map()
+      const toon = (c, extra) => {
+        if (extra) return new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS, ...extra })
+        if (!mats.has(c)) mats.set(c, new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS }))
+        return mats.get(c)
+      }
+      const contorno = new THREE.MeshBasicMaterial({ color: NAVY, side: THREE.BackSide })
+      /** A piece of the set with the characters' navy outline (a hull pushed out along the normals). */
+      function peca(pai, geo, cor, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.07, sombra = true, mat } = {}) {
+        const m = new THREE.Mesh(geo, mat ?? toon(cor))
+        m.position.set(...p)
+        m.rotation.set(...r)
+        m.castShadow = sombra
+        m.receiveShadow = true
+        if (linha) {
+          const casco = geo.clone()
+          const pos = casco.attributes.position
+          const nor = casco.attributes.normal
+          for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * linha, pos.getY(i) + nor.getY(i) * linha, pos.getZ(i) + nor.getZ(i) * linha)
+          m.add(new THREE.Mesh(casco, contorno))
+        }
+        pai.add(m)
+        return m
+      }
+      const caixa = (w, h, d, r = 0.2) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+      function textura(w, h, desenhar) {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        desenhar(c.getContext("2d"), w, h)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = 8
+        return t
+      }
+      const brilho = (cor, intensidade = 1) => new THREE.MeshBasicMaterial({ color: new THREE.Color(cor).multiplyScalar(intensidade) })
+
+      // The floor: dark boards, and a round Klein rug under the table with the lattice.
+      const tabuas = textura(1024, 1024, (g, w, h) => {
+        for (let i = 0; i < 16; i++)
+          for (let j = -1; j < 4; j++) {
+            g.fillStyle = ["#2a1f1a", "#251b16", "#30231c", "#28201a"][(i * 3 + j + 4) % 4]
+            g.fillRect(j * 256 + (i % 2) * 128, i * 64, 256, 64)
+            g.fillStyle = "rgba(0,0,0,0.5)"
+            g.fillRect(j * 256 + (i % 2) * 128, i * 64, 3, 64)
+          }
+      })
+      tabuas.wrapS = tabuas.wrapT = THREE.RepeatWrapping
+      tabuas.repeat.set(6, 6)
+      peca(cena, new THREE.PlaneGeometry(160, 160), null, { r: [-Math.PI / 2, 0, 0], linha: 0, sombra: false, mat: toon("#ffffff", { map: tabuas }) })
+      const tapete = textura(1024, 1024, (g, w) => {
+        g.fillStyle = "#0a2a8c"
+        g.beginPath()
+        g.arc(w / 2, w / 2, w / 2, 0, Math.PI * 2)
+        g.fill()
+        g.save()
+        g.clip()
+        g.strokeStyle = "rgba(133,167,255,0.28)"
+        g.lineWidth = 3
+        for (let k = -w; k < 2 * w; k += 48) {
+          g.beginPath(); g.moveTo(k, 0); g.lineTo(k + w, w); g.stroke()
+          g.beginPath(); g.moveTo(k, w); g.lineTo(k + w, 0); g.stroke()
+        }
+        g.restore()
+        g.strokeStyle = "#85a7ff"
+        g.lineWidth = 14
+        g.beginPath()
+        g.arc(w / 2, w / 2, w / 2 - 30, 0, Math.PI * 2)
+        g.stroke()
+      })
+      const tapeteM = new THREE.Mesh(new THREE.CircleGeometry(19, 64), toon("#ffffff", { map: tapete, transparent: true }))
+      tapeteM.rotation.x = -Math.PI / 2
+      tapeteM.position.set(0, 0.03, -6)
+      tapeteM.receiveShadow = true
+      cena.add(tapeteM)
+
+      // The back wall: navy, with hexagonal acoustic panels, some of them LED, glowing in the brand's blues.
+      const PAREDE_Z = -24
+      const hexLed = []
+      peca(cena, new THREE.PlaneGeometry(120, 40), "#0b1640", { p: [0, 20, PAREDE_Z], linha: 0, sombra: false })
+      for (const lado of [-1, 1]) {
+        peca(cena, new THREE.PlaneGeometry(60, 40), "#0e1c4c", { p: [lado * 34, 20, -4], r: [0, -lado * Math.PI / 2, 0], linha: 0, sombra: false })
+        // hex panels on it too, a few lit
+        for (let fila = 0; fila < 5; fila++)
+          for (let col = 0; col < 9; col++) {
+            const r = (col * 5 + fila * 7 + (lado > 0 ? 3 : 0)) % 9
+            if (r > 6) continue
+            const led = r === 2
+            const m = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 0.4, 6), led ? brilho("#4f7dff", 1) : toon(r % 2 ? "#15286a" : "#112156"))
+            m.rotation.z = Math.PI / 2
+            m.rotation.x = Math.PI / 6
+            m.position.set(lado * 33.7, 4 + fila * 2.9, -20 + col * 3.3 + (fila % 2) * 1.65)
+            cena.add(m)
+            if (led) hexLed.push({ m, fase: col + fila })
+          }
+        // a lit column in the corner
+        const coluna = new THREE.Mesh(new THREE.BoxGeometry(0.5, 30, 0.5), brilho("#85a7ff", 1.1))
+        coluna.position.set(lado * 33.4, 15, PAREDE_Z + 0.6)
+        cena.add(coluna)
+      }
+      const HEX = 2.1
+      for (let fila = 0; fila < 6; fila++)
+        for (let col = -9; col <= 9; col++) {
+          const x = col * HEX * 1.75 + (fila % 2) * HEX * 0.875
+          const y = 4 + fila * HEX * 1.52
+          if (Math.abs(x) < 7.5 && y > 9.5 && y < 19) continue // the sign's place
+          const r = (col * 7 + fila * 13 + 100) % 11
+          if (r > 8) continue // gaps, so it reads as panels put up by hand
+          const led = r === 0 || r === 5
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(HEX * 0.92, HEX * 0.92, 0.5, 6), led ? brilho("#4f7dff", 1) : toon(r % 2 ? "#13235e" : "#0f1c4d"))
+          m.rotation.x = Math.PI / 2
+          m.rotation.y = Math.PI / 6
+          m.position.set(x, y, PAREDE_Z + 0.3)
+          cena.add(m)
+          if (led) hexLed.push({ m, fase: (col + fila) * 0.7 })
+        }
+      // The mark in light, the studio's sign.
+      const marcaTex = new THREE.TextureLoader().load("/brand/mark-small-clear.svg")
+      marcaTex.colorSpace = THREE.SRGBColorSpace
+      const placa = peca(cena, caixa(13, 9.6, 0.6, 0.4), "#0a1236", { p: [0, 14.2, PAREDE_Z + 0.5], linha: 0.1 })
+      const marcaM = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 7.4), new THREE.MeshBasicMaterial({ map: marcaTex, transparent: true, color: new THREE.Color("#ffffff").multiplyScalar(1.15) }))
+      marcaM.position.set(0, 14.2, PAREDE_Z + 0.85)
+      cena.add(marcaM)
+      const halo = textura(256, 256, (g, w) => {
+        const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
+        r.addColorStop(0, "rgba(133,167,255,0.55)")
+        r.addColorStop(1, "rgba(133,167,255,0)")
+        g.fillStyle = r
+        g.fillRect(0, 0, w, w)
+      })
+      const haloM = new THREE.Mesh(new THREE.PlaneGeometry(26, 20), new THREE.MeshBasicMaterial({ map: halo, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+      haloM.position.set(0, 14.2, PAREDE_Z + 0.2)
+      cena.add(haloM)
+
+      // "NO AR", lit while anyone talks.
+      const noArTex = textura(512, 192, (g, w, h) => {
+        g.fillStyle = "#e5484d"
+        g.fillRect(0, 0, w, h)
+        g.fillStyle = "#fff4f4"
+        g.font = "700 112px 'Space Grotesk', sans-serif"
+        g.textAlign = "center"
+        g.textBaseline = "middle"
+        g.fillText("NO AR", w / 2, h / 2 + 6)
+      })
+      const noAr = peca(cena, caixa(7, 2.6, 0.8, 0.2), "#220a0c", { p: [-16, 11.8, PAREDE_Z + 0.5], linha: 0.08 })
+      const noArM = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.1), new THREE.MeshBasicMaterial({ map: noArTex, color: new THREE.Color("#ffffff") }))
+      noArM.position.set(-16, 11.8, PAREDE_Z + 0.92)
+      cena.add(noArM)
+
+      // The chat's screen, on the right of the sign.
+      const telaCanvas = document.createElement("canvas")
+      telaCanvas.width = 1024
+      telaCanvas.height = 576
+      const telaTex = new THREE.CanvasTexture(telaCanvas)
+      telaTex.colorSpace = THREE.SRGBColorSpace
+      function desenharTela() {
+        const g = telaCanvas.getContext("2d")
+        g.fillStyle = "#001447"
+        g.fillRect(0, 0, 1024, 576)
+        g.fillStyle = "#002fa7"
+        g.fillRect(0, 0, 1024, 84)
+        g.fillStyle = "#f4f5f7"
+        g.font = "700 44px 'Space Grotesk', sans-serif"
+        g.textBaseline = "middle"
+        g.fillText("CHAT", 36, 44)
+        g.fillStyle = "#85a7ff"
+        g.font = "500 30px 'Space Grotesk', sans-serif"
+        g.fillText("twitch.tv/muanlartins", 190, 46)
+        let y = 128
+        const linhas = window.linhasDoChat.slice(-5)
+        if (!linhas.length) {
+          g.fillStyle = "rgba(244,245,247,0.6)"
+          g.font = "500 34px 'Space Grotesk', sans-serif"
+          g.fillText("Manda sua pergunta no chat", 36, 300)
+        }
+        for (const l of linhas) {
+          g.font = "700 30px 'Space Grotesk', sans-serif"
+          g.fillStyle = "#85a7ff"
+          g.fillText(l.nome, 36, y)
+          const nw = g.measureText(l.nome + "  ").width
+          g.font = "500 30px 'Space Grotesk', sans-serif"
+          g.fillStyle = "#f4f5f7"
+          let texto = l.texto
+          while (g.measureText(texto).width > 1024 - 72 - nw && texto.length > 4) texto = texto.slice(0, -2)
+          g.fillText(texto === l.texto ? texto : texto + "…", 36 + nw, y)
+          y += 88
+        }
+        telaTex.needsUpdate = true
+      }
+      peca(cena, caixa(15, 8.9, 0.7, 0.3), "#05070f", { p: [17.5, 13, PAREDE_Z + 0.5], linha: 0.1 })
+      const telaM = new THREE.Mesh(new THREE.PlaneGeometry(14, 7.875), new THREE.MeshBasicMaterial({ map: telaTex }))
+      telaM.position.set(17.5, 13, PAREDE_Z + 0.9)
+      cena.add(telaM)
+      document.fonts.load("700 44px 'Space Grotesk'").then(desenharTela)
+      window.aoChat = desenharTela
+
+      // Shelves and plants at the sides, a ball and a trophy on them.
+      for (const lado of [-1, 1]) {
+        const x = lado * 31
+        for (let k = 0; k < 3; k++) peca(cena, caixa(9, 0.5, 3, 0.1), "#4a3020", { p: [x, 5 + k * 5, PAREDE_Z + 2], linha: 0.06 })
+        peca(cena, caixa(0.5, 15, 3, 0.1), "#3b2618", { p: [x - 4.5, 10, PAREDE_Z + 2], linha: 0.06 })
+        peca(cena, caixa(0.5, 15, 3, 0.1), "#3b2618", { p: [x + 4.5, 10, PAREDE_Z + 2], linha: 0.06 })
+        // books
+        for (let b = 0; b < 7; b++) peca(cena, caixa(0.7, 2.6 + (b % 3) * 0.4, 2, 0.05), ["#3f5f9e", "#c94b4b", "#e0b23c", "#3e8a5a", "#7a56a8"][(b + (lado > 0 ? 2 : 0)) % 5], { p: [x - 3.4 + b * 0.85, 11.6 + (b % 3) * 0.2, PAREDE_Z + 2], linha: 0.04 })
+        // a plant on the floor
+        peca(cena, new THREE.CylinderGeometry(1.6, 1.2, 3, 16), "#c9c3b5", { p: [lado * 22, 1.5, PAREDE_Z + 5], linha: 0.06 })
+        for (let f = 0; f < 7; f++) {
+          const a = (f / 7) * Math.PI * 2
+          peca(cena, new THREE.SphereGeometry(1.3, 10, 8), f % 2 ? "#2f7a4a" : "#3e8a5a", { p: [lado * 22 + Math.cos(a) * 1.2, 4.6 + (f % 3) * 1.1, PAREDE_Z + 5 + Math.sin(a) * 1.2], linha: 0.05 })
+        }
+      }
+      const bola = textura(512, 256, (g, w, h) => {
+        g.fillStyle = "#e8e6df"
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = "#9aa3b5"
+        g.lineWidth = 6
+        for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) {
+          const cx = i * 64 + (j % 2) * 32, cy = j * 56
+          g.beginPath()
+          for (let k = 0; k < 6; k++) g.lineTo(cx + Math.cos((k * Math.PI) / 3) * 28, cy + Math.sin((k * Math.PI) / 3) * 28)
+          g.closePath()
+          g.stroke()
+        }
+      })
+      peca(cena, new THREE.SphereGeometry(1.4, 24, 16), null, { p: [-29, 7.9, PAREDE_Z + 2], linha: 0.05, mat: toon("#ffffff", { map: bola }) })
+      peca(cena, new THREE.CylinderGeometry(0.9, 0.5, 1.6, 16), "#ffd166", { p: [33, 8.1, PAREDE_Z + 2], linha: 0.05 })
+      peca(cena, new THREE.CylinderGeometry(0.5, 0.7, 0.8, 16), "#c99a3c", { p: [33, 6.9, PAREDE_Z + 2], linha: 0.05 })
+
+      // The table: an arc round the room's centre, the people on its far side facing in (towards the cameras), its
+      // front panel lit along the bottom, the mark on it.
+      const CENTRO = new THREE.Vector3(0, 0, -2)
+      const R_DENTRO = 6.8, R_FORA = 10.2, MESA_Y = 4.3, ARCO = THREE.MathUtils.degToRad(78)
+      const R_LUGAR = 11.9 // the seats' hips
+      const mesa = new THREE.Group()
+      mesa.position.copy(CENTRO)
+      cena.add(mesa)
+      {
+        // an annular sector, its opening towards the camera (+z); angle 0 is straight back (-z)
+        const forma = new THREE.Shape()
+        const ponto = (r, a) => [r * Math.sin(a), r * Math.cos(a)] // shape's (x, y) = the world's (x, -z) after the turn
+        forma.moveTo(...ponto(R_FORA, -ARCO))
+        forma.absarc(0, 0, R_FORA, Math.PI / 2 + ARCO, Math.PI / 2 - ARCO, true)
+        forma.lineTo(...ponto(R_DENTRO, ARCO))
+        forma.absarc(0, 0, R_DENTRO, Math.PI / 2 - ARCO, Math.PI / 2 + ARCO, false)
+        forma.closePath()
+        const tampo = new THREE.ExtrudeGeometry(forma, { depth: 0.6, bevelEnabled: true, bevelSize: 0.12, bevelThickness: 0.12, bevelSegments: 2, curveSegments: 64 })
+        peca(mesa, tampo, "#5a3a26", { p: [0, MESA_Y, 0], r: [-Math.PI / 2, 0, 0], linha: 0.07 })
+        // the front panel (the inner side, which faces the cameras) and the back one
+        const painel = (r, cor) => new THREE.CylinderGeometry(r, r, MESA_Y - 0.4, 64, 1, true, Math.PI - ARCO, ARCO * 2)
+        const frente = peca(mesa, painel(R_DENTRO + 0.15), "#0d1a4a", { p: [0, (MESA_Y - 0.4) / 2, 0], linha: 0 })
+        frente.material = toon("#0d1a4a", { side: THREE.DoubleSide })
+        const fundo = peca(mesa, painel(R_FORA - 0.4), "#0d1a4a", { p: [0, (MESA_Y - 0.4) / 2, 0], linha: 0 })
+        fundo.material = toon("#0d1a4a", { side: THREE.DoubleSide })
+        // the LED strip along the front's foot
+        const led = new THREE.Mesh(new THREE.CylinderGeometry(R_DENTRO + 0.08, R_DENTRO + 0.08, 0.22, 64, 1, true, Math.PI - ARCO, ARCO * 2), brilho("#85a7ff", 1.3))
+        led.position.y = 0.45
+        led.material.side = THREE.DoubleSide
+        mesa.add(led)
+        const friso = led.clone()
+        friso.material = brilho("#85a7ff", 0.8)
+        friso.scale.y = 0.4
+        friso.position.y = MESA_Y - 0.55
+        mesa.add(friso)
+        // the mark on the front, in the middle
+        const marca = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: marcaTex, transparent: true }))
+        marca.position.set(0, 2.1, -(R_DENTRO + 0.05))
+        mesa.add(marca)
+      }
+      // where a seat at angle `a` is (0 = the middle, straight back), on the table's frame
+      const lugarEm = (a, r = R_LUGAR) => new THREE.Vector3(r * Math.sin(a), 0, -r * Math.cos(a)).add(CENTRO)
+
+      // A seat: the armchair, the boom mic and its arm, a mug; the character sits in it.
+      function criarAssento() {
+        const g = new THREE.Group()
+        cena.add(g)
+        // the chair (its own frame: +z towards the table)
+        peca(g, caixa(3.6, 0.8, 3.4, 0.3), "#1c2a5e", { p: [0, 2.6, -0.5], linha: 0.07 })
+        peca(g, caixa(3.6, 3.6, 0.8, 0.3), "#1c2a5e", { p: [0, 4.5, -2.2], r: [-0.12, 0, 0], linha: 0.07 })
+        peca(g, new THREE.CylinderGeometry(0.22, 0.22, 2.2, 10), "#2b2f3a", { p: [0, 1.2, -0.5], linha: 0.04 })
+        peca(g, new THREE.CylinderGeometry(1.5, 1.5, 0.22, 20), "#2b2f3a", { p: [0, 0.12, -0.5], linha: 0.04 })
+        // the mic: a post on the table's far edge, an arm, the mic pointed at the mouth, off to the person's left
+        const braco = new THREE.Group()
+        g.add(braco)
+        const post = peca(braco, new THREE.CylinderGeometry(0.16, 0.16, 2.6, 10), "#23262f", { linha: 0.035 })
+        const haste = peca(braco, new THREE.CylinderGeometry(0.12, 0.12, 1, 10), "#23262f", { linha: 0.035 })
+        const mic = new THREE.Group()
+        braco.add(mic)
+        peca(mic, new THREE.CylinderGeometry(0.26, 0.23, 1.1, 16), "#1a1d24", { r: [Math.PI / 2, 0, 0], linha: 0.03 })
+        peca(mic, new THREE.SphereGeometry(0.32, 16, 12), "#2a2f3c", { p: [0, 0, 0.6], linha: 0.03 })
+        const luz = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), brilho("#e5484d", 1))
+        luz.position.set(0, 0.23, 0)
+        mic.add(luz)
+        // a mug on the table at their right
+        const caneca = peca(g, new THREE.CylinderGeometry(0.34, 0.31, 0.95, 16), "#f4f5f7", { linha: 0.03 })
+        return { g, braco, post, haste, mic, luz, caneca }
+      }
+      const vY = new THREE.Vector3(0, 1, 0)
+      /** A cylinder of length 1 along y, from a to b. */
+      function entre(m, a, b) {
+        const d = new THREE.Vector3().subVectors(b, a)
+        m.position.copy(a).addScaledVector(d, 0.5)
+        m.scale.set(1, d.length(), 1)
+        m.quaternion.setFromUnitVectors(vY, d.normalize())
+      }
+
+      // ---------- the people ----------
+      const MODELO = 11.5
+      const call = ouvirCall()
+      const pessoas = new Map() // id → { m, v, assento, a, alvoA, boca, carregado, sentadoEm, ... }
+      const ultimaFala = new Map() // id → performance.now() they last talked
+      const ANFITRIAO = { id: "anfitriao", nome: "muanlartins", login: "muanlartins", anfitriao: true, mudo: false, surdo: false }
+      let ultimoQueEntrou = 0
+
+      function criarPessoa(m) {
+        const assento = criarAssento()
+        const v = personagem(m, { escala: MODELO, contorno: 0.05 })
+        v.acao("sentado")
+        assento.g.add(v.raiz)
+        const p = { m, ref: v.ref, v, assento, a: 0, alvoA: 0, boca: criarBoca(), carregado: false, sentadoEm: performance.now(), chegou: performance.now(), giro: 0, piscaEm: performance.now() + 1000 + Math.random() * 3000, fase: Math.random() * 10, quadril: 0.9, gesto: 0 }
+        v.pronto.then((ok) => {
+          if (!ok) return
+          sentar(p)
+          p.carregado = true
+        })
+        return p
+      }
+      // On the chair by the model's own thighs (measured once it's in): their underside on the cushion.
+      function sentar(p) {
+        const v = p.v
+        v.raiz.position.set(0, 0, 0)
+        v.atualizar(0)
+        v.raiz.updateMatrixWorld(true)
+        const ossos = []
+        v.raiz.traverse((n) => { if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos.push(n) })
+        const ys = ossos.map((o) => p.assento.g.worldToLocal(o.getWorldPosition(new THREE.Vector3())).y)
+        const baixo = ys.length ? Math.min(...ys) : -0.9
+        p.quadril = 3.0 + 0.05 * MODELO - baixo
+        const cab = v.osso("cabeca", new THREE.Vector3())
+        if (cab) {
+          const c = p.assento.g.worldToLocal(cab)
+          // the mouth: a little over the head bone's root and in front of it, from the hips up
+          p.boca3 = new THREE.Vector3(c.x, p.quadril + c.y + 0.07 * MODELO, c.z + 0.17 * MODELO)
+        }
+      }
+      function tirar(p) {
+        p.v.descartar()
+        cena.remove(p.assento.g)
+        p.assento.g.traverse((o) => o.geometry?.dispose?.())
+      }
+
+      // Who sits: Luan in the middle, then up to MAX guests: everyone while they fit, else those who talked last (a
+      // seat kept 20 s at least). Everyone spread evenly along the arc, the host at its middle.
+      function arrumar() {
+        const membros = call.membros
+        const anfitriao = membros.find((m) => m.anfitriao) ?? ANFITRIAO
+        const convidados = membros.filter((m) => !m.anfitriao)
+        let sentados = convidados
+        if (convidados.length > MAX) {
+          const agora = performance.now()
+          const fica = (m) => pessoas.has(m.id) && agora - pessoas.get(m.id).sentadoEm < 20000
+          const ordem = [...convidados].sort((a, b) => (fica(b) - fica(a)) || (ultimaFala.get(b.id) ?? 0) - (ultimaFala.get(a.id) ?? 0))
+          const escolhidos = new Set(ordem.slice(0, MAX).map((m) => m.id))
+          sentados = convidados.filter((m) => escolhidos.has(m.id))
+        }
+        // the order round the table: the host in the middle, guests alternating right and left by arrival
+        const fila = []
+        sentados.forEach((m, i) => (i % 2 ? fila.unshift(m) : fila.push(m)))
+        const meio = Math.floor(fila.length / 2)
+        fila.splice(fila.length - meio, 0, anfitriao)
+        const ids = new Set(fila.map((m) => m.id))
+        for (const [id, p] of pessoas) if (!ids.has(id)) { tirar(p); pessoas.delete(id) }
+        const n = fila.length
+        const passo = Math.min(THREE.MathUtils.degToRad(34), (ARCO * 2 - THREE.MathUtils.degToRad(20)) / Math.max(1, n - 1))
+        fila.forEach((m, i) => {
+          let p = pessoas.get(m.id)
+          const ref = quemDesenhar(m).ref
+          if (p && p.ref !== ref) { tirar(p); pessoas.delete(m.id); p = null }
+          const a = (i - (n - 1) / 2) * passo
+          if (!p) {
+            p = criarPessoa(m)
+            p.a = a
+            pessoas.set(m.id, p)
+            ultimoQueEntrou = performance.now()
+          }
+          p.m = m
+          p.alvoA = a
+        })
+        const fora = convidados.length - sentados.length
+        const mais = document.getElementById("mais")
+        mais.classList.toggle("visivel", fora > 0)
+        if (fora > 0) mais.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 19v3M8 22h8M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4ZM19 11a7 7 0 0 1-14 0"/></svg>+${fora} na call`
+      }
+      let fila = Promise.resolve()
+      call.aoMudar((membros) => {
+        fila = fila.then(() => lerAparencias(["muanlartins", ...membros.map((m) => m.login)])).then(arrumar)
+      })
+      setInterval(() => {
+        fila = fila.then(() => lerAparencias(["muanlartins", ...call.membros.map((m) => m.login)])).then((novo) => novo && arrumar())
+      }, 30000)
+
+      // ---------- each person, each frame ----------
+      const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
+      const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3()
+      const VOGAL = { A: 1, I: 0.55, U: 0.55, E: 0.8, O: 0.9 }
+      function cabecaDe(p, out = new THREE.Vector3()) {
+        if (p.carregado && p.v.osso("cabeca", out)) return out
+        return out.copy(lugarEm(p.a)).setY(9)
+      }
+      function atualizarPessoa(p, t, dt, quem) {
+        const { v, assento } = p
+        p.a = aprox(p.a, p.alvoA, dt, 0.35)
+        const base = lugarEm(p.a)
+        assento.g.position.copy(base)
+        assento.g.rotation.y = -p.a
+        // the mic, the arm and the mug follow the seat (in its frame: +z to the table)
+        const boca = p.boca3 ?? new THREE.Vector3(0, p.quadril + 3.4, 0.5) // their mouth, in the seat's frame
+        const pe = new THREE.Vector3(-2.1, MESA_Y + 0.3, R_LUGAR - R_FORA + 0.9) // the arm's post on the table, by its far edge
+        const topo = pe.clone().setY(MESA_Y + 1.4)
+        entre(assento.post, pe, topo)
+        const mic = boca.clone().add(new THREE.Vector3(-1.5, -1.5, 0.9))
+        entre(assento.haste, topo, mic.clone().add(new THREE.Vector3(-0.3, -0.25, -0.2)))
+        assento.mic.position.copy(mic)
+        assento.g.updateMatrixWorld(true)
+        assento.mic.lookAt(assento.g.localToWorld(tmp2.copy(boca)))
+        assento.caneca.position.set(2.0, MESA_Y + 0.75, R_LUGAR - R_FORA + 1.6)
+        const n = call.nivel(p.m.id)
+        const fala = call.falando(p.m.id) && !p.m.mudo
+        assento.luz.material.color.set(fala ? "#ff5a5f" : "#3a1214")
+        if (!p.carregado) return
+        // coming in: a little drop onto the chair
+        const k = Math.min(1, (performance.now() - p.chegou) / 600)
+        const e = 1 - (1 - k) ** 3
+        v.raiz.scale.setScalar(Math.max(0.001, 0.85 + 0.15 * e))
+        v.raiz.position.set(0, p.quadril + (1 - e) * 2 + Math.sin(t * 1.4 + p.fase) * 0.04 + (fala ? n * 0.12 : 0), 0)
+        // the face: the voice's mouth, a blink, a smile when they get loud
+        const { abre, vogal } = p.boca.atualizar(dt, p.m.mudo ? 0 : n)
+        v.boca(abre * (VOGAL[vogal] ?? 1), vogal)
+        if (performance.now() > p.piscaEm + 130) p.piscaEm = performance.now() + 2200 + Math.random() * 3300
+        const pisca = performance.now() > p.piscaEm && performance.now() < p.piscaEm + 130
+        v.emocao(pisca ? "pisca" : fala && n > 0.8 ? "alegre" : "normal")
+        // the head: listeners to whoever talks; whoever talks looks round the table, now and then at the camera
+        let alvoGiro = 0, inclina = 0.04
+        if (quem && quem !== p) {
+          cabecaDe(quem, tmp)
+          assento.g.worldToLocal(tmp)
+          alvoGiro = Math.atan2(tmp.x, tmp.z)
+        } else if (fala) {
+          alvoGiro = Math.sin(t * 0.37 + p.fase) * 0.45
+          inclina = -0.03 + Math.sin(t * 6.2 + p.fase) * 0.05 * Math.min(1, n * 1.4)
+        }
+        p.giro = aprox(p.giro, Math.max(-1.1, Math.min(1.1, alvoGiro)), dt, 0.3)
+        v.olhar(p.giro * 0.75, inclina)
+        v.raiz.rotation.y = p.giro * 0.18
+        // the hands on the table; whoever talks gestures with them, more the louder
+        p.gesto = aprox(p.gesto, fala ? Math.min(1, n * 1.3) : 0, dt, 0.25)
+        const frente = R_LUGAR - R_FORA + 0.5
+        const g = p.gesto
+        const L = new THREE.Vector3(1.15 + Math.sin(t * 2.3 + p.fase) * 0.35 * g, MESA_Y + 0.35 + Math.max(0, Math.sin(t * 3.1 + p.fase)) * 1.4 * g, frente + 0.4 * g)
+        const R = new THREE.Vector3(-1.15 - Math.sin(t * 1.9 + p.fase + 1) * 0.3 * g, MESA_Y + 0.35 + Math.max(0, Math.sin(t * 2.6 + p.fase + 2)) * 0.9 * g, frente + 0.3 * g)
+        v.alcancar({ L: assento.g.localToWorld(L), R: assento.g.localToWorld(R) })
+        v.atualizar(t + p.fase)
+      }
+
+      // ---------- the director ----------
+      // A shot is a function of time since it began → { pos, alvo, fov }; the camera cuts to one, or glides there.
+      const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+      const PLANOS = {
+        // the whole table from the front, a slow slide from side to side and in
+        geral: (s, t) => {
+          const lado = s.lado * Math.sin(t / 7) * 3.5
+          return { pos: new THREE.Vector3(lado, 10, 24 - Math.min(t, 20) * 0.08), alvo: new THREE.Vector3(lado * 0.4, 6.6, -9), fov: 32 }
+        },
+        // from up high, coming down slowly
+        alto: (s, t) => {
+          const d = Math.min(t, 16) * 0.22
+          return { pos: new THREE.Vector3(s.lado * 7, 24 - d, 19 - d * 0.5), alvo: new THREE.Vector3(0, 5.5, -9), fov: 33 }
+        },
+        // from one side, the profiles along the table, sliding round
+        lateral: (s, t) => {
+          const a = s.lado * (1.05 - Math.min(t, 18) * 0.012)
+          return { pos: new THREE.Vector3(Math.sin(a) * 31, 14, -2 + Math.cos(a) * 31), alvo: new THREE.Vector3(-s.lado * 2, 6.5, -10), fov: 28 }
+        },
+        // whoever talks, from the front a little to one side, slowly in
+        close: (s, t) => {
+          const p = pessoas.get(s.foco)
+          if (!p) return PLANOS.geral(s, t)
+          const cab = cabecaDe(p, new THREE.Vector3())
+          const a = p.a + s.lado * 0.3
+          const d = 20 - Math.min(t, 10) * 0.15
+          const dir = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a))
+          return { pos: cab.clone().addScaledVector(dir, d).add(new THREE.Vector3(0, 1.2, 0)), alvo: cab.clone().add(new THREE.Vector3(0, -0.6, 0)), fov: 24 }
+        },
+        // the slow push in on a long talk: closer, tighter
+        ultra: (s, t) => {
+          const p = pessoas.get(s.foco)
+          if (!p) return PLANOS.geral(s, t)
+          const cab = cabecaDe(p, new THREE.Vector3())
+          const a = p.a + s.lado * 0.2
+          const d = 16.5 - Math.min(t, 12) * 0.14
+          const dir = new THREE.Vector3(-Math.sin(a), 0, Math.cos(a))
+          return { pos: cab.clone().addScaledVector(dir, d).add(new THREE.Vector3(0, 0.8, 0)), alvo: cab.clone().add(new THREE.Vector3(0, 0.1, 0)), fov: 21 }
+        },
+        // two at once (talking over each other, or the one talking and the one beside)
+        dupla: (s, t) => {
+          const p = pessoas.get(s.foco), q = pessoas.get(s.outro)
+          if (!p || !q) return PLANOS.geral(s, t)
+          const a = cabecaDe(p, new THREE.Vector3()), b = cabecaDe(q, new THREE.Vector3())
+          const meio = a.clone().add(b).multiplyScalar(0.5)
+          const am = (p.a + q.a) / 2
+          const dir = new THREE.Vector3(-Math.sin(am), 0, Math.cos(am))
+          const d = 15 + a.distanceTo(b) * 1.2 - Math.min(t, 12) * 0.1
+          const lado = new THREE.Vector3(dir.z, 0, -dir.x).multiplyScalar(Math.sin(t / 5) * 0.6)
+          return { pos: meio.clone().addScaledVector(dir, d).add(new THREE.Vector3(0, 1.2, 0)).add(lado), alvo: meio.clone().add(new THREE.Vector3(0, -1.1, 0)), fov: 28 }
+        },
+        // over a listener's shoulder at whoever talks (only by ?plano=ombro: round an arc table their neighbours get in
+        // the way)
+        ombro: (s, t) => {
+          const p = pessoas.get(s.foco), q = pessoas.get(s.outro)
+          if (!p || !q) return PLANOS.close(s, t)
+          const alvo = cabecaDe(p, new THREE.Vector3())
+          const nuca = cabecaDe(q, new THREE.Vector3())
+          const para = alvo.clone().sub(nuca).normalize()
+          const lado = new THREE.Vector3(para.z, 0, -para.x).multiplyScalar(Math.sign(p.a - q.a) || 1)
+          const pos = nuca.clone().addScaledVector(para, -7.5).addScaledVector(lado, -4.6).add(new THREE.Vector3(0, 2.2 - Math.min(t, 8) * 0.04, 0))
+          return { pos, alvo: alvo.clone().add(new THREE.Vector3(0, -0.5, 0)), fov: 26 }
+        },
+        // someone listening, close
+        reacao: (s, t) => PLANOS.close({ ...s, foco: s.outro }, t),
+      }
+      const GERAIS = ["geral", "alto", "lateral"]
+      const sorte = (p) => Math.random() < p
+      const umDe = (lista) => lista[Math.floor(Math.random() * lista.length)]
+
+      const dir = {
+        plano: { tipo: "geral", lado: 1, inicio: performance.now() }, // the shot on now
+        voo: null, // a glide: { de: { pos, alvo, fov }, inicio, dur, arco }
+        falante: null,
+        silencioDesde: performance.now(),
+        apresentado: new Map(), // id → when their lower third last showed
+      }
+      const camAgora = { pos: new THREE.Vector3(0, 10, 27), alvo: new THREE.Vector3(0, 6, -9), fov: 34 }
+      const registro = []
+      // the director's latest 200 calls, for checking it (window.__podcast.registro)
+      const anotar = (como, tipo, extra) => {
+        const nome = (id) => pessoas.get(id)?.m.nome ?? ""
+        registro.push(`${(performance.now() / 1000).toFixed(1)} ${como} ${tipo} ${nome(extra.foco)}${extra.outro ? " + " + nome(extra.outro) : ""}`)
+        if (registro.length > 200) registro.shift()
+      }
+      function corte(tipo, extra = {}) {
+        anotar("corte", tipo, extra)
+        dir.plano = { tipo, lado: sorte(0.5) ? 1 : -1, inicio: performance.now(), ...extra }
+        dir.voo = null
+      }
+      function deslizar(tipo, extra = {}, dur = 1.6, arco = 1.2) {
+        anotar("desliza", tipo, extra)
+        const de = { pos: camAgora.pos.clone(), alvo: camAgora.alvo.clone(), fov: camAgora.fov }
+        dir.plano = { tipo, lado: extra.lado ?? (sorte(0.5) ? 1 : -1), inicio: performance.now(), ...extra }
+        dir.voo = { de, inicio: performance.now(), dur: dur * 1000, arco }
+      }
+      const vizinhos = (a, b) => {
+        const p = pessoas.get(a), q = pessoas.get(b)
+        return p && q && Math.abs(p.alvoA - q.alvoA) < THREE.MathUtils.degToRad(40)
+      }
+      const outroQue = (id) => {
+        const lista = [...pessoas.keys()].filter((k) => k !== id)
+        return lista.length ? umDe(lista) : null
+      }
+      // the one sitting nearest (a two-shot), or one far enough across the table to look over their shoulder
+      const vizinhoDe = (id) => {
+        const p = pessoas.get(id)
+        if (!p) return null
+        const lista = [...pessoas.values()].filter((q) => q !== p).sort((a, b) => Math.abs(a.alvoA - p.alvoA) - Math.abs(b.alvoA - p.alvoA))
+        return lista[0]?.m.id ?? null
+      }
+      const longeDe = (id) => {
+        const p = pessoas.get(id)
+        if (!p) return null
+        const lista = [...pessoas.values()].filter((q) => q !== p && Math.abs(q.alvoA - p.alvoA) > THREE.MathUtils.degToRad(45))
+        return lista.length ? umDe(lista).m.id : null
+      }
+      const companhia = (tipo, id) => (tipo === "dupla" ? vizinhoDe(id) : tipo === "ombro" ? longeDe(id) : outroQue(id))
+
+      function dirigir(agora) {
+        const P = dir.plano
+        const desde = (agora - P.inicio) / 1000
+        const voando = dir.voo && agora < dir.voo.inicio + dir.voo.dur
+        if (PLANO_FIXO) {
+          if (P.tipo !== PLANO_FIXO || (P.foco && !pessoas.has(P.foco)) || (!P.foco && pessoas.size)) {
+            const foco = dir.falante ?? [...pessoas.keys()][0]
+            if (foco) corte(PLANO_FIXO, { foco, outro: companhia(PLANO_FIXO, foco) })
+          }
+          return
+        }
+        // who's talking: the one who was keeps it while they go on; else whoever's loudest among those talking
+        const falando = [...pessoas.keys()].filter((id) => call.falando(id, 550))
+        if (!(dir.falante && falando.includes(dir.falante))) {
+          const novo = falando.sort((a, b) => call.nivel(b) - call.nivel(a))[0] ?? null
+          if (novo) dir.falante = novo
+          else if (dir.falante && !falando.length && agora - dir.silencioDesde > 1600) dir.falante = null
+        }
+        if (falando.length) dir.silencioDesde = agora
+        for (const id of falando) ultimaFala.set(id, agora)
+        const f = dir.falante
+        if (voando && desde < 1.2) return
+
+        // a reaction is short: back to whoever talks, from another angle
+        if (P.tipo === "reacao" && desde > P.dur) {
+          if (f) return sorte(0.35) && P.outro && vizinhos(f, P.outro) ? corte("dupla", { foco: f, outro: P.outro }) : corte("close", { foco: f, lado: -P.lado })
+          return deslizar(umDe(GERAIS), {}, 2.4)
+        }
+        // two talking over each other: both in the shot (or the table)
+        if (falando.length >= 2 && desde > 2 && !["dupla", "geral", "lateral", "alto"].includes(P.tipo)) {
+          const [a, b] = falando
+          return vizinhos(a, b) ? (sorte(0.6) ? corte("dupla", { foco: a, outro: b }) : deslizar("dupla", { foco: a, outro: b }, 1.1, 0.6)) : corte(umDe(["geral", "lateral"]))
+        }
+        if (f && f !== P.foco && desde > 2.2 && !(falando.length >= 2 && P.tipo === "dupla" && [P.foco, P.outro].includes(f))) {
+          // someone new talks: a cut to them; or a glide when they sit by the one before, or in from the table
+          if (GERAIS.includes(P.tipo)) return sorte(0.5) ? deslizar("close", { foco: f }, 1.9, 1.5) : corte("close", { foco: f })
+          if (P.foco && vizinhos(f, P.foco) && sorte(0.4)) return deslizar("close", { foco: f, lado: P.lado }, 1.0, 0.5)
+          if (P.foco && sorte(0.2)) return corte("dupla", { foco: f, outro: vizinhoDe(f) })
+          return corte("close", { foco: f })
+        }
+        if (f && f === P.foco) {
+          // the same one going on: a slow push in, then someone listening, then back another way
+          if (P.tipo === "close" && desde > (P.empurra ??= 4.5 + Math.random() * 2)) return deslizar("ultra", { foco: f, lado: P.lado }, 4.5, 0)
+          if (desde > (P.ate ??= 8.5 + Math.random() * 3)) {
+            const ouvinte = outroQue(f)
+            if (!ouvinte) return deslizar(umDe(GERAIS), {}, 2.6)
+            const r = Math.random()
+            if (r < 0.55) return corte("reacao", { foco: f, outro: ouvinte, dur: 1.6 + Math.random() * 0.9 })
+            if (r < 0.85) return corte("dupla", { foco: f, outro: vizinhoDe(f) })
+            return deslizar(umDe(GERAIS), {}, 2.2)
+          }
+          return
+        }
+        // a quiet table: out to the whole of it, gliding; and from one view of it to another, slowly
+        if (!f && !GERAIS.includes(P.tipo) && desde > 2) return deslizar(umDe(GERAIS), {}, 2.6, 2)
+        if (GERAIS.includes(P.tipo) && desde > (P.ate ??= 9 + Math.random() * 4)) return sorte(0.6) ? deslizar(umDe(GERAIS.filter((g) => g !== P.tipo)), {}, 3.2, 2.5) : corte(umDe(GERAIS.filter((g) => g !== P.tipo)))
+      }
+
+      const cima = new THREE.Vector3()
+      function filmar(agora) {
+        const P = dir.plano
+        const alvoPlano = PLANOS[P.tipo](P, (agora - P.inicio) / 1000)
+        if (dir.voo) {
+          const k = Math.min(1, (agora - dir.voo.inicio) / dir.voo.dur)
+          const e = ease(k)
+          const de = dir.voo.de
+          camAgora.pos.lerpVectors(de.pos, alvoPlano.pos, e)
+          // the glide bends a little outwards (and up), as a crane's would, never a straight zoom through the table
+          const meio = de.pos.clone().add(alvoPlano.pos).multiplyScalar(0.5).sub(CENTRO).setY(0).normalize()
+          camAgora.pos.addScaledVector(meio, Math.sin(Math.PI * e) * dir.voo.arco).add(cima.set(0, Math.sin(Math.PI * e) * dir.voo.arco * 0.4, 0))
+          camAgora.alvo.lerpVectors(de.alvo, alvoPlano.alvo, e)
+          camAgora.fov = de.fov + (alvoPlano.fov - de.fov) * e
+          if (k >= 1) dir.voo = null
+        } else {
+          camAgora.pos.copy(alvoPlano.pos)
+          camAgora.alvo.copy(alvoPlano.alvo)
+          camAgora.fov = alvoPlano.fov
+        }
+        camera.position.copy(camAgora.pos)
+        camera.lookAt(camAgora.alvo)
+        if (Math.abs(camera.fov - camAgora.fov) > 0.01) {
+          camera.fov = camAgora.fov
+          camera.updateProjectionMatrix()
+        }
+        // the first time the camera holds on a guest (again after 4 minutes): their lower third
+        if (["close", "ultra"].includes(P.tipo) && !dir.voo && agora - P.inicio > 700 && P.foco) {
+          const p = pessoas.get(P.foco)
+          const antes = dir.apresentado.get(P.foco) ?? -1e9
+          if (p && agora - antes > 4 * 60 * 1000 && !tercoAte) apresentar(p.m, agora)
+        }
+        if (tercoAte && agora > tercoAte) {
+          document.getElementById("terco").classList.remove("visivel")
+          tercoAte = 0
+        }
+      }
+      let tercoAte = 0
+      const DISCORD = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 -.3 13.5.1 18a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>`
+      function apresentar(m, agora) {
+        dir.apresentado.set(m.id, agora)
+        document.getElementById("terco-nome").textContent = m.anfitriao ? "muanlartins" : m.nome
+        document.getElementById("terco-de").innerHTML = m.anfitriao ? "Apresentador" : m.login ? `${DISCORD} na call · twitch.tv/${m.login}` : `${DISCORD} na call`
+        document.getElementById("terco").classList.add("visivel")
+        tercoAte = agora + 5000
+      }
+
+      // ---------- the loop ----------
+      let noArAgora = true
+      addEventListener("obsSourceActiveChanged", ({ detail }) => (noArAgora = !!detail?.active))
+      let antes = performance.now(), ultimo = 0
+      function quadro(agora) {
+        requestAnimationFrame(quadro)
+        if (!noArAgora || agora - ultimo < 1000 / 30 - 2) return
+        ultimo = agora
+        const dt = Math.min(0.1, (agora - antes) / 1000)
+        antes = agora
+        const t = agora / 1000
+        call.passo(dt)
+        dirigir(agora)
+        const quem = dir.falante ? pessoas.get(dir.falante) : null
+        for (const p of pessoas.values()) atualizarPessoa(p, t, dt, quem)
+        filmar(agora)
+        // the room alive: the LED hexes breathing, NO AR lit while anyone talks
+        for (const h of hexLed) h.m.material.color.setHSL(0.62 + Math.sin(t * 0.3 + h.fase) * 0.02, 0.9, 0.42 + Math.sin(t * 0.8 + h.fase) * 0.12)
+        noArM.material.color.setScalar(quem ? 1.1 : 0.35)
+        render.render(cena, camera)
+      }
+      requestAnimationFrame(quadro)
+      window.__podcast = { pessoas, dir, call, corte, deslizar, registro }
+    </script>
+  </body>
+</html>

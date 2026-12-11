@@ -1,0 +1,12 @@
+{
+  "name": "muanlartins-voz",
+  "private": true,
+  "type": "module",
+  "description": "Who's talking in the Discord call, for the stream's overlay and the Podcast scene (voz.mjs)",
+  "scripts": { "start": "node voz.mjs" },
+  "dependencies": {
+    "@discordjs/voice": "^0.19.2",
+    "discord.js": "^14.28.1",
+    "opusscript": "^0.0.8"
+  }
+}

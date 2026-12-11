@@ -342,3 +342,11 @@ test("the Σ API's draw: posted once in #rocket-league pinging the linked drawn,
   assert.equal(d.rl.size, 2)
   assert.deepEqual((await chamar("POST", "/canal/discord/pareamento", { corpo: { sorteio: null }, headers: { "x-chave": "k" } })).body, { mudou: false })
 })
+
+test("the voice call's who-is-who: the links, only with the stream's key", async () => {
+  const { chamar } = montar({ vinculos: { "u-ana": "ana_twitch", "u-luan": CANAL } })
+  assert.equal((await chamar("GET", "/canal/discord/vinculos")).status, 401)
+  assert.equal((await chamar("GET", "/canal/discord/vinculos", { headers: { "x-chave": "errada" } })).status, 401)
+  const r = await chamar("GET", "/canal/discord/vinculos", { headers: { "x-chave": "k" } })
+  assert.deepEqual(r.body, { vinculos: { "u-ana": "ana_twitch", "u-luan": CANAL } })
+})
