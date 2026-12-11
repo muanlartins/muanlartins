@@ -5,7 +5,7 @@
     <title>Palco · muanlartins</title>
     <link rel="stylesheet" href="stream.css" />
     <script type="importmap">
-      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js" } }
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/" } }
     </script>
     <!--
       OBS: Browser source, 1920×1080, in every game scene (RL + chat, Valorant + chat, Diversos + chat, Celeste +
@@ -18,7 +18,7 @@
       Rocket League and Valorant shrunk from 1920×1080. The rest is the Klein ground:
       - a column on the left, 288 wide from x 16: pix.html's call and goal on top (they move there by the scene's
         name), the game's plate and numbers, the keyboard and the mouse (?teclas=1, teclas.js, shrunk to the column)
-        with the channel's 3D fan behind them, its head over the box (teclas-torcedor.js; ?torcedor=0 leaves it out),
+        with the channel's 3D character behind them (whatever it is on /perfil; ?quem=<login> draws another's), its head over the box (teclas-torcedor.js; ?torcedor=0 leaves it out),
         and the camera, 288×270 at (16, 774), with the site on its plate;
       - a band under the game, all of it the stand's: torcida.html, from 336 to 1904, in one row that fills it as people
         come (since 2026-12-01, Luan: two rows made the fans too small; the chat, which stood in the column where the
@@ -81,6 +81,7 @@
       #teclas {
         left: 16px;
         top: 605px;
+        z-index: 4; /* the fan in front of the cats (.gata, 3) beside it */
         transform: scale(0.733);
         transform-origin: 0 0;
       }
@@ -320,8 +321,8 @@
           demo: DEMO,
           lugares: [
             // One size for both: the drawings already make Zosia a little smaller and slimmer than Lumi.
-            { gata: "zosia", x: 74, tamanho: 180, virada: true, limites: [4, 316] },
-            { gata: "lumi", x: 262, tamanho: 180, limites: [4, 316] },
+            { gata: "zosia", x: 62, tamanho: 160, virada: true, limites: [0, 320] },
+            { gata: "lumi", x: 276, tamanho: 160, limites: [0, 320] },
           ],
           chao: () => (caixa?.classList.contains("visivel") ? 605 : 762),
         })

@@ -205,9 +205,9 @@
       import * as THREE from "three"
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
       import { criarVivo } from "./torcedor3d/vivo.js"
-      import { exibido } from "./torcedor3d/elenco.js"
+      import { ehReceita, exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
-      import { natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+      import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
 
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const NATALINO = params.has("natal") || dezembro()
@@ -600,7 +600,9 @@
       function criar(login) {
         // their character (or the default their login gives), their team's colour on a default's clothes
         const aparencia = looks.get(login) ?? null
-        const cor = vestir(torcedorDe(aparencia, login), { natal: false }).cor
+        // a creator's character takes only their team's colour on its shirt
+        const visto = vestir(torcedorDe(aparencia, login), { natal: false })
+        const cor = ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor
         const b = criarVivo(exibido(aparencia, login), { escala: MODELO_FA, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.05 })
         b.acao("sentado")
         const rotulo = document.createElement("div")

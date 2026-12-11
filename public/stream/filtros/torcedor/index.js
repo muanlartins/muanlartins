@@ -1,24 +1,28 @@
-// Torcedor: Luan wearing a viewer's 3D fan as a mascot's head (2026-12-05; Luan: "um filtro genérico em que eu possa
-// escolher o viewer, e aplicar o personagem 3D dele como filtro pra mim"). Any login: the fan they saved on /perfil,
-// or the one their login draws when they never did (the stand's), in December with Santa's hat (vestir.js).
+// Torcedor: Luan wearing a viewer's 3D character as a mascot's head (2026-12-05; Luan: "um filtro genérico em que eu
+// possa escolher o viewer, e aplicar o personagem 3D dele como filtro pra mim"). Any login: whoever elenco.js's
+// `exibido` draws for them (since 2026-12-10, as the keyboard's: a character of their own, their creator's recipe or
+// their plain default; until then the editor's fan), in December with Santa's hat (vivo.js's `chapeu`).
 //
-// - Their head (torcedor3d/boneco.js, the same model as the stand's) in place of his, a little bigger than his so it
-//   covers it, turning, nodding and tilting with his face tracker's transform; his own head round it, down to the chin,
-//   is painted over with what's behind him (the engine's `apagaCabelo`, as under the cars).
+// - Their character (torcedor3d/vivo.js, the same as every 3D scene's) with everything under its neck cut away
+//   (`cortar`, arms too), its eyes' level a little over his face's centre, a little bigger than his head so it covers
+//   it, turning, nodding and tilting with his face tracker's transform; his own head round it, down to the chin, is
+//   painted over with what's behind him (the engine's `apagaCabelo`, as under the cars).
 // - Its face plays his: the mouth opens as he talks, the eyes close as he blinks, it smiles as he smiles (read off his
-//   face's points against his own resting face, learnt as it goes); boneco.js's faces, each drawn once and kept.
-// - Their shirt painted on his torso (camisa.js, the dock's "Camisa do torcedor", on), his face and hands back over it.
+//   face's points against his own resting face, learnt as it goes; personagem.js's expressions, "+fala" the talking).
+// - A creator's character's shirt colour painted on his torso (camisa.js, the dock's "Camisa do torcedor", on), his
+//   face and hands back over it; a made-to-measure character has none.
 // - His hands drawn back over the head too, so a hand in front of his face stays in front.
 //
 // Who: the Filtros dock's login (opcoes.torcedor); no channel points reward (Luan, 2026-12-05). Switching people, the
-// head shrinks off and the next one pops on. ?quem=<login> starts with one
-// (tests), ?perfil= another profile API (one that lets this page's origin read it), ?torcedor-tam= the head's size (cm per fan unit, 13.5) and
-// ?torcedor-centro=x,y,z its centre on his head (cm, from his face's centre; 0,0.6,-7.5).
+// head shrinks off and the next one pops on. ?quem=<login> starts with one (tests), ?perfil= another profile API (one
+// that lets this page's origin read it), ?torcedor-tam= the head's size (cm from the character's neck to its eyes, 10)
+// and ?torcedor-centro=x,y,z where its eyes' level sits on his head (cm, from his face's centre; 0,1.5,-6).
 
 import * as THREE from "three"
-import { criarBoneco, luzes, pintarCamisa } from "../../torcedor3d/boneco.js"
-import { torcedorDe } from "../../torcedor3d/antigo.js"
-import { natal as dezembro, vestir } from "../../torcedor3d/vestir.js"
+import { luzes } from "../../torcedor3d/boneco.js"
+import { exibido } from "../../torcedor3d/elenco.js"
+import { natal as dezembro } from "../../torcedor3d/vestir.js"
+import { criarVivo } from "../../torcedor3d/vivo.js"
 import { criarCamisa } from "./camisa.js"
 
 export const filtros = [
@@ -39,15 +43,17 @@ export const filtros = [
 // The profile API through the filters' own server (scripts/servidor_filtros.py): the API answers browsers on the
 // site's origins only.
 const PERFIL = "/perfil"
-const FACES = ["normal", "pisca", "alegre", "normal+fala", "pisca+fala", "alegre+fala"]
+// his face (lerRosto's) → the character's expression (personagem.js's EXPR)
+const EXPRESSAO = { normal: "neutro", pisca: "piscar", alegre: "sorriso" }
+const expressao = (face) => { const [f, fala] = face.split("+"); return `${EXPRESSAO[f] ?? "neutro"}${fala ? "+fala" : ""}` }
 const limpar = (login) => String(login || "").trim().replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25)
 // (dt and tau in seconds, as the engine hands them.)
 const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
 
 export async function criar(m) {
   const API = m.q.get("perfil") || PERFIL
-  const K = Number(m.q.get("torcedor-tam") || 13.5)
-  const CENTRO = (m.q.get("torcedor-centro") || "0,0.6,-7.5").split(",").map(Number)
+  const TAM = Number(m.q.get("torcedor-tam") || 10)
+  const CENTRO = (m.q.get("torcedor-centro") || "0,1.5,-6").split(",").map(Number)
   const natal = m.q.has("natal") ? m.q.get("natal") !== "0" : dezembro()
 
   const cena = new THREE.Scene()
@@ -58,7 +64,7 @@ export async function criar(m) {
     on: false,
     opts: { camisa: true, apagar: true },
     doca: limpar(m.q.get("quem")),
-    atual: null, // { login, grupo, boneco, amt, rostos, face, camisa, golaC }
+    atual: null, // { login, grupo, vivo, k, queixo, amt, face, camisa }
     saindo: [],
     pedido: null, // the login being loaded
     erro: "",
@@ -84,39 +90,73 @@ export async function criar(m) {
     try {
       a = await aparenciaDe(login)
     } catch (e) {
-      // Without the profile API, the fan their login draws.
+      // Without the profile API, the character their login draws.
       st.erro = `perfil: ${e?.message || e}`
       m.fail("torcedor", st.erro)
     }
     if (st.pedido !== login) return
-    const look = vestir(torcedorDe(a, login), { natal })
-    const boneco = criarBoneco(look, { qualidade: 1, traco: 0.04 })
-    boneco.pose("parado")
-    // Only the head: off the bust, its own tilt undone (it follows his).
-    const cab = boneco.cabeca
-    boneco.raiz.remove(cab)
-    cab.rotation.set(0, 0, 0)
+    // in metres (escala 1), no outline shell (it would show under the cut): the toon's own lines draw it
+    const vivo = criarVivo(exibido(a, login), { escala: 1, chapeu: natal ? "gorro" : null, contorno: 0 })
+    if (!(await vivo.pronto) || st.pedido !== login) {
+      vivo.descartar()
+      if (st.pedido === login) {
+        st.erro = "personagem não carregou"
+        m.fail("torcedor", st.erro)
+        st.pedido = null
+      }
+      return
+    }
+    vivo.acao("parado")
+    vivo.atualizar(0)
+    // its eyes' level inside the head (between the eyes, as deep as the head's bone) goes on the anchor; the neck
+    // to the eyes, its size
+    vivo.raiz.updateMatrixWorld(true)
+    const osso = (n) => vivo.raiz.getObjectByName(n)?.getWorldPosition(new THREE.Vector3())
+    const cabeca = osso("J_Bip_C_Head"), pescoco = osso("J_Bip_C_Neck")
+    const olhos = [osso("J_Adj_L_FaceEye"), osso("J_Adj_R_FaceEye")]
+    if (!cabeca || !pescoco || olhos.some((o) => !o)) {
+      vivo.descartar()
+      st.erro = "personagem sem ossos da cabeça"
+      m.fail("torcedor", st.erro)
+      st.pedido = null
+      return
+    }
+    const olhoY = (olhos[0].y + olhos[1].y) / 2
+    const ancora = new THREE.Vector3(cabeca.x, olhoY, cabeca.z)
+    const ajuste = new THREE.Group()
+    ajuste.position.copy(ancora).multiplyScalar(-1)
+    ajuste.add(vivo.raiz)
     const grupo = new THREE.Group()
     grupo.matrixAutoUpdate = false
-    grupo.add(cab)
+    grupo.add(ajuste)
     grupo.visible = false
     cena.add(grupo)
+    // the cut a little under the neck's bone, so its neck fills his down into the shirt's collar (his head is painted
+    // over down to his chin) and its shoulders stay out
+    const queixo = new THREE.Vector3(cabeca.x, pescoco.y - (olhoY - pescoco.y) * 0.6, cabeca.z).sub(ancora)
+    // a creator's character's shirt, as its colour (a made-to-measure one has no map of it)
+    const cor = vivo.receita?.pecas?.cima?.cores?.[0]
     let tex = null
-    try {
-      tex = pintarCamisa(look, 1)
-    } catch (e) {
-      m.fail("torcedor: camisa", e?.message || e)
+    if (cor) {
+      const c = document.createElement("canvas")
+      c.width = c.height = 8
+      const g = c.getContext("2d")
+      g.fillStyle = cor
+      g.fillRect(0, 0, 8, 8)
+      tex = new THREE.CanvasTexture(c)
+      tex.colorSpace = THREE.SRGBColorSpace
     }
     if (st.atual) st.saindo.push(st.atual)
-    st.atual = { login, grupo, boneco, amt: 0, rostos: 1, face: "normal", camisa: tex, golaC: look.gola === "nada" ? null : look.golaC }
-    camisa.vestir(tex, st.atual.golaC)
+    st.atual = { login, grupo, vivo, k: TAM / Math.max(1e-3, olhoY - pescoco.y), queixo, amt: 0, face: "normal", camisa: tex }
+    vivo.emocao("neutro")
+    camisa.vestir(tex, null)
     st.camisaAmt = 0
     st.pedido = null
   }
 
   function soltar(x) {
     cena.remove(x.grupo)
-    x.boneco.descartar?.()
+    x.vivo.descartar?.()
     x.camisa?.dispose?.()
   }
 
@@ -158,14 +198,20 @@ export async function criar(m) {
   const escala = new THREE.Vector3()
   const centro = new THREE.Vector3(...CENTRO)
   const semGiro = new THREE.Quaternion()
+  const plano = new THREE.Plane()
+  const cima = new THREE.Vector3(), ponto = new THREE.Vector3()
   function colocar(x) {
     const cab = m.cabeca
     x.grupo.visible = !!cab && x.amt > 0.001
     if (!x.grupo.visible) return
-    const k = K * Math.max(0.001, m.easeOutBack(Math.min(1, x.amt)))
+    const k = x.k * Math.max(0.001, m.easeOutBack(Math.min(1, x.amt)))
     local.compose(centro, semGiro, escala.set(k, k, k))
     x.grupo.matrix.multiplyMatrices(cab, local)
     x.grupo.matrixWorldNeedsUpdate = true
+    // under the chin cut away, across the head's own up
+    cima.set(0, 1, 0).transformDirection(x.grupo.matrix)
+    ponto.copy(x.queixo).applyMatrix4(x.grupo.matrix)
+    x.vivo.cortar(plano.setFromNormalAndCoplanarPoint(cima, ponto), { bracos: false })
   }
 
   return {
@@ -208,10 +254,8 @@ export async function criar(m) {
       if (x) {
         // Pops on once the one before is gone, or at once.
         if (!st.saindo.length) x.amt = Math.min(1, x.amt + dt / 0.45)
-        // Every face drawn ahead, one a frame, so none costs a frame on the air.
-        if (x.rostos < FACES.length) x.boneco.emocao(FACES[x.rostos++])
         const face = lerRosto(dt)
-        if (face !== x.face) x.boneco.emocao((x.face = face))
+        if (face !== x.face) x.vivo.emocao(expressao((x.face = face)))
         colocar(x)
       }
       for (const s of st.saindo) {

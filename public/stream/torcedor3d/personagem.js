@@ -9,6 +9,8 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { clone as clonarEsqueleto } from "three/addons/utils/SkeletonUtils.js"
 import { tingir } from "./folhas.js"
+import * as R from "./receita.js"
+import { NOMES, prontoDaReceita, receitaDoPronto } from "./elenco.js"
 
 export const PASTA = "/personagens"
 /** A character's id: what follows "P1:" in a code, and its folder's name. */
@@ -29,8 +31,21 @@ const VERT = /* glsl */ `
 #include <morphtarget_pars_vertex>
 #include <skinning_pars_vertex>
 varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+#ifdef ESCONDE
+attribute float _regiao; attribute float _ao_longo;
+varying float vRegiao; varying float vAoLongo;
+#endif
+#ifdef CORTE
+attribute float _livre; varying float vLivre;
+#endif
 void main(){
   vUv = uv;
+  #ifdef ESCONDE
+  vRegiao = _regiao; vAoLongo = _ao_longo;
+  #endif
+  #ifdef CORTE
+  vLivre = _livre;
+  #endif
   #include <morphinstance_vertex>
   #include <beginnormal_vertex>
   #include <morphnormal_vertex>
@@ -50,7 +65,36 @@ uniform sampler2D uMapa; uniform float uTipo; uniform vec3 uPeleBase; uniform ve
 uniform float uAlfaCorte; uniform float uTransp; uniform vec3 uFator; uniform float uVolume;
 uniform vec3 uLuz; uniform vec3 uRimDir; uniform vec3 uSombra; uniform vec3 uRim; uniform float uRimForca; uniform float uPontos;
 varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+#ifdef ESCONDE
+// The mannequin's skin under a garment (kit.js): per chain (comum.py's: 1 neck, 2 trunk, 3 arm, 4 leg) two stretches
+// of its coordinate that clothes cover, [x, y] and [z, w]; an empty one is [2, -2]. A triangle across two chains
+// (vRegiao between them) mixes their coordinates' scales, so it's never hidden: it showed the background through
+// a jagged ring at the neck's base.
+uniform vec4 uEsconde[5]; varying float vRegiao; varying float vAoLongo;
+bool escondido(){
+  if (abs(vRegiao - floor(vRegiao + 0.5)) > 0.01) return false;
+  int r = int(vRegiao + 0.5);
+  vec4 e = uEsconde[0];
+  if (r == 1) e = uEsconde[1]; else if (r == 2) e = uEsconde[2]; else if (r == 3) e = uEsconde[3]; else if (r == 4) e = uEsconde[4]; else return false;
+  return (vAoLongo > e.x && vAoLongo < e.y) || (vAoLongo > e.z && vAoLongo < e.w);
+}
+#endif
+#ifdef CORTE
+// A cut (vivo.js's cortar: the keyboard's fan, its bust cut at the box's edge): what's under the plane goes, but what
+// _livre frees (the arms, over the keys).
+uniform vec4 uCorte; varying float vLivre;
+#endif
 void main(){
+  #ifdef ESCONDE
+  if (escondido()) discard;
+  #endif
+  #ifdef CORTE
+  #ifdef CORTE_TUDO
+  if (dot(vW, uCorte.xyz) + uCorte.w < 0.0) discard;
+  #else
+  if (vLivre < 0.5 && dot(vW, uCorte.xyz) + uCorte.w < 0.0) discard;
+  #endif
+  #endif
   vec4 tx = texture2D(uMapa, vUv);
   tx.rgb *= uFator;
   if (uTransp < 0.5 && tx.a < uAlfaCorte) discard;
@@ -95,7 +139,36 @@ void main(){
 const FRAG_G = /* glsl */ `
 uniform float uId; uniform sampler2D uMapa; uniform float uAlfaCorte;
 varying vec3 vN; varying vec3 vW; varying vec2 vUv;
+#ifdef ESCONDE
+// The mannequin's skin under a garment (kit.js): per chain (comum.py's: 1 neck, 2 trunk, 3 arm, 4 leg) two stretches
+// of its coordinate that clothes cover, [x, y] and [z, w]; an empty one is [2, -2]. A triangle across two chains
+// (vRegiao between them) mixes their coordinates' scales, so it's never hidden: it showed the background through
+// a jagged ring at the neck's base.
+uniform vec4 uEsconde[5]; varying float vRegiao; varying float vAoLongo;
+bool escondido(){
+  if (abs(vRegiao - floor(vRegiao + 0.5)) > 0.01) return false;
+  int r = int(vRegiao + 0.5);
+  vec4 e = uEsconde[0];
+  if (r == 1) e = uEsconde[1]; else if (r == 2) e = uEsconde[2]; else if (r == 3) e = uEsconde[3]; else if (r == 4) e = uEsconde[4]; else return false;
+  return (vAoLongo > e.x && vAoLongo < e.y) || (vAoLongo > e.z && vAoLongo < e.w);
+}
+#endif
+#ifdef CORTE
+// A cut (vivo.js's cortar: the keyboard's fan, its bust cut at the box's edge): what's under the plane goes, but what
+// _livre frees (the arms, over the keys).
+uniform vec4 uCorte; varying float vLivre;
+#endif
 void main(){
+  #ifdef ESCONDE
+  if (escondido()) discard;
+  #endif
+  #ifdef CORTE
+  #ifdef CORTE_TUDO
+  if (dot(vW, uCorte.xyz) + uCorte.w < 0.0) discard;
+  #else
+  if (vLivre < 0.5 && dot(vW, uCorte.xyz) + uCorte.w < 0.0) discard;
+  #endif
+  #endif
   if (texture2D(uMapa, vUv).a < uAlfaCorte) discard;
   vec3 n = normalize((viewMatrix * vec4(normalize(vN), 0.0)).xyz);
   if (!gl_FrontFacing) n = -n;
@@ -147,6 +220,10 @@ const EXPR = {
   gole: { Fcl_BRW_Joy: 0.6, Fcl_EYE_Close: 1, Fcl_MTH_O: 0.7, Fcl_HA_Hide: 1 },
   triste: { Fcl_BRW_Sorrow: 1, Fcl_EYE_Sorrow: 0.6, Fcl_MTH_Sorrow: 0.8, Fcl_HA_Hide: 1 },
   piscar: { Fcl_EYE_Close: 1, Fcl_MTH_Fun: 0.4, Fcl_HA_Hide: 1 },
+  // talking (the Torcedor filter's mouth follows Luan's): each face with the mouth open
+  "neutro+fala": { Fcl_MTH_A: 0.6, Fcl_HA_Hide: 1 },
+  "sorriso+fala": { Fcl_BRW_Fun: 0.7, Fcl_EYE_Fun: 0.6, Fcl_MTH_A: 0.5, Fcl_MTH_Joy: 0.45, Fcl_HA_Hide: 1 },
+  "piscar+fala": { Fcl_EYE_Close: 1, Fcl_MTH_A: 0.6, Fcl_HA_Hide: 1 },
 }
 /** The site's poses (boneco.js's) as [action, seconds in, expression, turn]. */
 export const POSES = {
@@ -170,11 +247,63 @@ export const QUADROS = {
   olhos: { y: 0.888, h: 0.1, aspecto: 1.18 / 1.34 },
 }
 const FOV = 26
-const ALTURA_BASE = 0.96 / 1.73 // every fan on the same body scale (the male base is 1.73 m)
+export const ALTURA_BASE = 0.96 / 1.73 // every fan on the same body scale (the male base is 1.73 m)
+
+/**
+ * A character made in the creator, by reference: "K1:…" a saved recipe (its code, receita.js) or "KP:<login>" that
+ * login's plain default (receitaPadrao). elenco.js's `exibido` gives one for whoever has no made-to-measure character;
+ * everything here takes it where it takes a character's id.
+ */
+export const REF_RECEITA = /^(K1:[A-Za-z0-9_-]{8,6000}|KP:[a-z0-9_]{1,25})$/
+export const ehReceita = (ref) => typeof ref === "string" && REF_RECEITA.test(ref)
+
+async function carregarReceita(ref) {
+  const [K, R] = await Promise.all([import("./kit.js"), import("./receita.js")])
+  const kit = await K.carregarKit()
+  const padrao = ref.startsWith("KP:")
+  const receita = padrao ? R.receitaPadrao(ref.slice(3), kit.catalogo) : R.receitaDoCodigo(ref)
+  if (!receita) return null
+  const preparada = await K.prepararReceita(kit, receita)
+  // a ready-made character (elenco.js's PRONTOS) takes the team's colour on its shirt, as the plain default does
+  const pronto = prontoDaReceita(ref)
+  return { id: ref, receita: preparada.r, padrao, tinge: padrao || !!pronto,
+    cfg: { nome: pronto ? NOMES[pronto] : padrao ? "Padrão" : "Criado" }, montar: (o) => K.montarPreparada(kit, preparada, o) }
+}
+
+const chapeus = new Map()
+/**
+ * December's hat for a creator's character ("gorro" or "elfo", /personagens/acessorios/<nome>.glb, the same the scenes
+ * use), once per page; null when it isn't there. A made-to-measure character has it in its sheets instead.
+ */
+export function chapeuDeNatal(nome) {
+  if (nome !== "gorro" && nome !== "elfo") return Promise.resolve(null)
+  let p = chapeus.get(nome)
+  if (!p) {
+    p = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${PASTA}/acessorios/${nome}.glb`).then((g) => g.scene, () => null)
+    chapeus.set(nome, p)
+  }
+  return p
+}
 
 const carregados = new Map()
-/** A character's GLB and settings, once per page (null when it isn't there). */
+/** A character's GLB and settings, once per page (null when it isn't there); a creator's reference works too. */
 export function carregar(id) {
+  // a ready-made character is drawn as its recipe, whoever opens it by its id (the editor's stage, a P1: link)
+  const pronto = receitaDoPronto(id)
+  if (pronto) return carregar(pronto)
+  if (ehReceita(id)) {
+    let p = carregados.get(id)
+    if (!p) {
+      p = carregarReceita(id).catch((e) => {
+        console.error("personagem: receita", e)
+        carregados.delete(id)
+        return null
+      })
+      carregados.set(id, p)
+      if (carregados.size > 400) carregados.delete(carregados.keys().next().value)
+    }
+    return p
+  }
   if (!ID.test(id)) return Promise.resolve(null)
   let p = carregados.get(id)
   if (!p) {
@@ -241,13 +370,34 @@ export async function ficha(id) {
  * `tocar(acao, t, passo)`, `tem(acao)`, `gmeshes` (the opaque meshes), `descartar()`. `cor` dyes a default's clothes.
  * The live scenes (vivo.js) and the stage use it.
  */
-export function montar(dados, { cor } = {}) {
+export function montar(dados, { cor, chapeu = null } = {}) {
+  // a creator's character: the plain default and a ready-made one take the team's colour on their shirt, a recipe
+  // someone made keeps theirs;
+  // December's hat (`chapeu`, a model from chapeuDeNatal) goes on its head, as the made-to-measure ones' sheets have it
+  if (dados.receita) return dados.montar({ cor: dados.tinge ? cor : null, chapeu })
   const { cfg, gltf } = dados
   // A default's clothes in the team's colour (personagem.json's time3D): the shirt's texture through its mask, the
   // plain parts (a solid vest, the sleeves) their own colour turned to the team's.
   const time = /^#[0-9a-f]{6}$/i.test(cor ?? "") && cfg.time3D ? cfg.time3D : null
   const solidos = time ? [time.material, ...(time.materiaisSolidos ?? [])] : []
   const raiz = clonarEsqueleto(gltf.scene)
+  const { morfos, gmeshes, transparentes } = pintar(raiz, cfg, (nome, mapa, fator) => {
+    if (time && nome === time.material && mapa && dados.mascara) return { mapa: texturaPintada(dados, mapa, cor), fator }
+    if (time && solidos.some((s) => nome === s || nome.startsWith(`${s}_`) || nome.startsWith(`${s}.`)))
+      return { mapa, fator: new THREE.Color().setRGB(...rgb(cor), THREE.SRGBColorSpace) } // a plain part: the team's colour, the light shades it
+    return { mapa, fator }
+  })
+  return finalizar(raiz, cfg, gltf.animations, { morfos, gmeshes, transparentes })
+}
+
+/**
+ * Gives every mesh under `raiz` the Klein toon materials (and its G-buffer twin for the lines): skin retinted to
+ * `cfg.pele`, irises to `cfg.olhos`, brows to `cfg.sobrancelha`, cloth as drawn. `trocar(nome, mapa, fator, o)` may
+ * swap a material's texture or colour ({ mapa, fator }); a mesh's `userData.tipo` forces its kind and
+ * `userData.esconde` (uniforms) turns on the skin hiding (kit.js). Returns the meshes with morphs, the opaque ones
+ * (lines) and the transparent ones.
+ */
+export function pintar(raiz, cfg, trocar = (nome, mapa, fator) => ({ mapa, fator })) {
   const comum = {
     uLuz: { value: new THREE.Vector3(-0.55, 0.65, 0.75).normalize() },
     uRimDir: { value: new THREE.Vector3(0.85, 0.35, -0.6).normalize() },
@@ -267,14 +417,13 @@ export function montar(dados, { cor } = {}) {
     let mapa = m.map
     if (mapa) { mapa.colorSpace = THREE.NoColorSpace; mapa.anisotropy = 8 }
     let fator = m.color ? m.color.clone() : new THREE.Color(1, 1, 1)
-    if (time && nome === time.material && mapa && dados.mascara) mapa = texturaPintada(dados, mapa, cor)
-    else if (time && solidos.some((s) => nome === s || nome.startsWith(`${s}_`) || nome.startsWith(`${s}.`)))
-      fator = new THREE.Color().setRGB(...rgb(cor), THREE.SRGBColorSpace) // a plain part: the team's colour, the light shades it
+    ;({ mapa, fator } = trocar(nome, mapa, fator, o))
     let tipo = 0
     if (nome.includes("SKIN")) tipo = 1
     if (/EYE|FaceBrow|FaceEyelash|FaceEyeline|FaceMouth/.test(nome)) tipo = 2
     if (nome.includes("EyeIris")) tipo = 3
     if (nome.includes("FaceBrow")) tipo = 4
+    if (o.userData.tipo !== undefined) tipo = o.userData.tipo
     const extra = (k) => o.userData[k] ?? o.parent?.userData[k]
     const transp = m.transparent || /EyeHighlight|EyeExtra|FaceBrow|FaceEyelash|FaceEyeline/.test(nome)
     const branco = mapa ?? BRANCO
@@ -286,7 +435,9 @@ export function montar(dados, { cor } = {}) {
         uAlfaCorte: { value: 0.5 }, uTransp: { value: transp ? 1 : 0 },
         uFator: { value: fator },
         uVolume: { value: extra("volume") ?? 0 },
+        ...(o.userData.esconde ? { uEsconde: o.userData.esconde } : {}),
       },
+      defines: o.userData.esconde ? { ESCONDE: "" } : {},
       vertexShader: VERT, fragmentShader: FRAG, transparent: transp, depthWrite: !transp,
       side: tipo === 0 ? THREE.DoubleSide : THREE.FrontSide,
     })
@@ -294,7 +445,9 @@ export function montar(dados, { cor } = {}) {
     else {
       o.userData.cor = o.material
       o.userData.g = new THREE.ShaderMaterial({
-        uniforms: { uId: { value: (tipo === 0 ? ++ids : 1) * 16 + (extra("linha_interna") ?? 0) }, uMapa: { value: branco }, uAlfaCorte: { value: 0.5 } },
+        uniforms: { uId: { value: (tipo === 0 ? ++ids : 1) * 16 + (extra("linha_interna") ?? 0) }, uMapa: { value: branco }, uAlfaCorte: { value: 0.5 },
+          ...(o.userData.esconde ? { uEsconde: o.userData.esconde } : {}) },
+        defines: o.userData.esconde ? { ESCONDE: "" } : {},
         vertexShader: VERT, fragmentShader: FRAG_G, side: tipo === 0 ? THREE.DoubleSide : THREE.FrontSide,
       })
       gmeshes.push(o)
@@ -304,6 +457,14 @@ export function montar(dados, { cor } = {}) {
     o.frustumCulled = false
     if (o.morphTargetDictionary) morfos.push(o)
   })
+  return { morfos, gmeshes, transparentes }
+}
+
+/**
+ * The rest of a drawable copy, shared by a character and the creator's (kit.js): scale, framing, the mixer and its API.
+ * `base` are morph weights always on under the expressions (the creator's body and face sliders).
+ */
+export function finalizar(raiz, cfg, animacoes, { morfos, gmeshes, transparentes }, { base = {} } = {}) {
   raiz.scale.setScalar(ALTURA_BASE * (cfg.altura ?? 1))
   const corpo = new THREE.Group()
   corpo.add(raiz)
@@ -313,15 +474,22 @@ export function montar(dados, { cor } = {}) {
   const dy = olho ? olho.getWorldPosition(new THREE.Vector3()).y - ALTURA_BASE * 1.6 : 0
   // its real top at rest (a chef's hat, a horn, hair standing up): the whole-body frame is fitted to it
   const topo = new THREE.Box3().setFromObject(corpo).max.y
+  // the waist and the neck at rest, for a creator's character's frames (enquadrar's `marcos`)
+  const altura = (nome) => raiz.getObjectByName(nome)?.getWorldPosition(new THREE.Vector3()).y ?? null
+  const marcos = { topo, quadril: altura("J_Bip_C_Hips"), peito: altura("J_Bip_C_UpperChest"), pescoco: altura("J_Bip_C_Neck") }
   const mixer = new THREE.AnimationMixer(raiz)
-  const clipes = Object.fromEntries(gltf.animations.map((c) => [c.name, c]))
+  const clipes = Object.fromEntries(animacoes.map((c) => [c.name, c]))
   let atual = null
   return {
-    corpo, dy, topo, gmeshes, transparentes,
+    corpo, dy, topo, marcos, gmeshes, transparentes,
     expressao(nome) {
       const e = cfg.expressoes?.[nome] ?? EXPR[nome] ?? {}
       for (const o of morfos) {
         o.morphTargetInfluences.fill(0)
+        for (const [k, v] of Object.entries(base)) {
+          const i = o.morphTargetDictionary[k]
+          if (i !== undefined) o.morphTargetInfluences[i] = v
+        }
         for (const [k, v] of Object.entries(e)) {
           const i = o.morphTargetDictionary[k]
           if (i !== undefined) o.morphTargetInfluences[i] = v
@@ -356,7 +524,7 @@ BRANCO.needsUpdate = true
  * A renderer with the line pass: draws a scene into a colour target and the G buffer, then composes both on its canvas.
  * `ss` is how many times larger than shown it draws.
  */
-function criarDesenho(canvas) {
+export function criarDesenho(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
   renderer.outputColorSpace = LIN
   renderer.setClearColor(0x000000, 0)
@@ -399,14 +567,26 @@ function criarDesenho(canvas) {
   }
 }
 
-function enquadrar(camera, q, dy, aspecto, topo = 0) {
+export function enquadrar(camera, q, dy, aspecto, topo = 0, marcos = null) {
   let f = QUADROS[q] ?? QUADROS.inteiro
   let y = f.y + dy
+  // A creator's character, whose head and waist move with its sliders: each frame from its own top (with a little air)
+  // down to a landmark, the waist for `inteiro`, the chest for `alto`, the neck for `cabeca`.
+  const ate = marcos && { inteiro: marcos.quadril, alto: marcos.peito, cabeca: marcos.pescoco }[q]
+  if (ate != null && marcos.topo > ate) {
+    // `inteiro` keeps a fifth of the frame over the head, as the classic fan's: <Torcedor3D> and the stand spill it
+    // over their box (escala 1.25)
+    const cima = marcos.topo + (marcos.topo - ate) * (q === "inteiro" ? 0.26 : 0.06)
+    const baixo = q === "cabeca" ? ate - (marcos.topo - ate) * 0.12 : ate
+    f = { ...f, h: cima - baixo }
+    y = (cima + baixo) / 2
+  }
   // The whole body: from the floor (with corpo's margin under the feet) to the model's own top with a little air, so a
   // tall hat or hair is never cut; never tighter than the frame's own height.
   if (q === "corpo" && topo > 0) {
     const chao = f.y - f.h / 2
-    const h = Math.max(f.h, topo * 1.04 + 0.03 - chao)
+    // a creator's character (marcos) is framed to its own height, short or tall
+    const h = marcos ? topo * 1.04 + 0.03 - chao : Math.max(f.h, topo * 1.04 + 0.03 - chao)
     f = { ...f, h }
     y = chao + h / 2
   }
@@ -437,17 +617,29 @@ let estudio = null
 /**
  * Pictures of a character, one canvas per pose, `altura` pixels tall at frame `quadro` (the whole frame, as boneco.js's
  * fotografo gives them). One hidden canvas for the page; null when the character isn't there.
+ * @param {string} id
+ * @param {string[]} poses
+ * @param {{ altura?: number, quadro?: string, cor?: string, chapeu?: string | null }} [opcoes]
  */
-export async function fotos(id, poses, { altura = 300, quadro = "inteiro" } = {}) {
+export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null } = {}) {
   const dados = await carregar(id)
   if (!dados) return null
+  // December's hat, for a creator's character only (`chapeu`: "gorro" or "elfo")
+  const modeloChapeu = dados.receita && chapeu ? await chapeuDeNatal(chapeu) : null
   estudio ??= { desenho: criarDesenho(document.createElement("canvas")), copias: new Map() }
-  let copia = estudio.copias.get(id)
+  const chave = `${id}|${cor}|${modeloChapeu ? chapeu : ""}`
+  let copia = estudio.copias.get(chave)
   if (!copia) {
-    copia = montar(dados)
+    copia = montar(dados, { cor, chapeu: modeloChapeu })
     copia.cena = new THREE.Scene()
     copia.cena.add(copia.corpo)
-    estudio.copias.set(id, copia)
+    estudio.copias.set(chave, copia)
+    // a stand bakes dozens: keep the last few copies, drop the oldest
+    if (estudio.copias.size > 6) {
+      const [k, velha] = estudio.copias.entries().next().value
+      velha.descartar()
+      estudio.copias.delete(k)
+    }
   }
   const f = QUADROS[quadro] ?? QUADROS.inteiro
   const H = Math.max(16, Math.round(altura)), W = Math.round(H * f.aspecto)
@@ -456,8 +648,10 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro" } = {}
   renderer.setPixelRatio(1)
   renderer.setSize(W * ss, H * ss, false)
   const camera = new THREE.PerspectiveCamera()
-  const dist = enquadrar(camera, quadro, copia.dy, W / H, copia.topo)
+  const dist = enquadrar(camera, quadro, copia.dy, W / H, copia.topo, copia.porMarcos ? copia.marcos : null)
   const out = {}
+  const cabeca = copia.corpo.getObjectByName("J_Bip_C_Head"), olho = copia.corpo.getObjectByName("J_Adj_L_FaceEye")
+  const v = new THREE.Vector3(), u = new THREE.Vector3()
   for (const p of poses) {
     const [acao, t, exp, giro] = POSES[p] ?? POSES.parado
     copia.tocar(copia.tem(acao) ? acao : acao === "triste" ? "parado" : "comemora", t, 0)
@@ -466,6 +660,16 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro" } = {}
     copia.corpo.updateMatrixWorld(true)
     estudio.desenho.desenhar(copia.cena, camera, ss, dist)
     out[p] = reduzir(renderer.domElement, W, H)
+    // where the head is in the picture (the top of it: as far over the eyes as the eyes are over the head's bone), as
+    // a sheet's `cabeca` anchor, in the picture's pixels
+    if (cabeca && olho) {
+      // the top of the head: up the head's own axis from its bone, twice as far as the eyes sit over it at rest
+      cabeca.getWorldPosition(v)
+      copia.alturaDaCabeca ??= Math.max(0.05, olho.getWorldPosition(u).y - v.y) * 2.2
+      u.set(0, 1, 0).applyQuaternion(cabeca.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(copia.alturaDaCabeca).add(v)
+      u.project(camera)
+      out[p].ancoras = { cabeca: [((u.x + 1) / 2) * W, ((1 - u.y) / 2) * H] }
+    }
   }
   return out
 }
@@ -509,13 +713,15 @@ export const ACOES = {
  * second, drawing less finely when a frame takes too long; draws only while on screen.
  */
 export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "" } = {}) {
-  const dados = await carregar(id)
+  let dados = await carregar(id)
   if (!dados) return null
-  const copia = montar(dados, { cor })
-  const acoes = acoesDe(dados.cfg, copia.tem)
+  let copia = montar(dados, { cor })
+  let acoes = acoesDe(dados.cfg, copia.tem)
   const cena = new THREE.Scene()
   cena.add(copia.corpo)
   const desenho = criarDesenho(canvas)
+  let pedido = 0
+  let ultimaMontagem = { fim: 0, dur: 0 }
   const camera = new THREE.PerspectiveCamera()
   let angulo = giro, arrastando = null, vivo = true, ultimo = -1, quadroAtual = quadro
   let tocando = null   // { nome, desde }
@@ -546,7 +752,7 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
     const ss = fino ? (r.height * dpr > 900 ? 1.5 : 2) : 1
     desenho.renderer.setPixelRatio(dpr * ss)
     desenho.renderer.setSize(r.width, r.height, false)
-    const dist = enquadrar(camera, quadroAtual, copia.dy, r.width / r.height, copia.topo)
+    const dist = enquadrar(camera, quadroAtual, copia.dy, r.width / r.height, copia.topo, copia.porMarcos ? copia.marcos : null)
     const a = tocando && acoes[tocando.nome]
     const f = a ? s - tocando.desde : -1
     if (a && f < a.dur) {
@@ -576,6 +782,47 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
     tocar(nome) { if (acoes[nome]) tocando = { nome, desde: (performance.now() - inicio) / 1000 } },
     festa() { this.tocar("comemora") },
     enquadrar(q) { quadroAtual = q },
+    /**
+     * Another character (or creator's reference) on the same stage, turned as it was: the creator's editor shows each
+     * change so. Resolves false when it doesn't load; a newer call wins over an older one still loading.
+     */
+    async trocar(novo, opcoes = {}) {
+      const meu = ++pedido
+      const d = await carregar(novo)
+      if (!d || meu !== pedido || !vivo) return false
+      // only colours changed (a colour picker being dragged): recoloured in place, at once
+      if (d.receita && copia.recolorir && R.mesmaForma(copia.receita, d.receita)) {
+        copia.recolorir(d.receita, { cor: opcoes.cor ?? cor })
+        copia.receita = d.receita
+        dados = d
+        return true
+      }
+      // a slider being dragged: adjusted in place at once, and rebuilt (the framing, a hat) once the hand stops
+      if (d.receita && copia.ajustar && R.soAjustes(copia.receita, d.receita)) {
+        copia.ajustar(d.receita, { cor: opcoes.cor ?? cor })
+        await new Promise((r) => setTimeout(r, 400))
+        if (meu !== pedido || !vivo) return false
+      }
+      // a rebuild takes a few hundred ms of the page: one at most every other such stretch (a slider dragged), the
+      // newest request winning, so the page keeps half its time for the hand on the control
+      const espera = ultimaMontagem.fim + ultimaMontagem.dur - performance.now()
+      if (espera > 0) {
+        await new Promise((r) => setTimeout(r, espera))
+        if (meu !== pedido || !vivo) return false
+      }
+      const t0 = performance.now()
+      const nova = montar(d, { cor: opcoes.cor ?? cor })
+      cena.remove(copia.corpo)
+      copia.descartar()
+      dados = d
+      copia = nova
+      acoes = acoesDe(dados.cfg, copia.tem)
+      cena.add(copia.corpo)
+      ultimaMontagem = { fim: performance.now(), dur: performance.now() - t0 }
+      this.ficha = dados.cfg
+      this.acoes = Object.entries(acoes).map(([nome, a]) => ({ nome, rotulo: a.rotulo }))
+      return true
+    },
     descartar() {
       vivo = false
       olho.disconnect()

@@ -11,7 +11,7 @@
 import { createServer } from "node:http"
 import { rotas } from "../rotas.mjs"
 
-const PORTA = 8131
+const PORTA = Number(process.env.PORTA) || 8131
 const REAL = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
 const LOGIN = /^[a-z0-9_]{1,25}$/
 

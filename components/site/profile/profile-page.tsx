@@ -11,7 +11,7 @@ import { PageIntro } from "@/components/site/page-intro"
 import { DiscordLink } from "@/components/site/profile/discord-link"
 import { PersonagemPainel } from "@/components/site/profile/personagem-painel"
 import { EscolhaPersonagem } from "@/components/site/profile/escolha-personagem"
-import { padraoDe, podeUsar } from "@/public/stream/torcedor3d/elenco.js"
+import { podeUsar, receitaDoPronto } from "@/public/stream/torcedor3d/elenco.js"
 import css from "@/components/site/profile/fan-editor.module.css"
 import { editor } from "@/components/site/profile/fan-editor-text"
 import { FanStage, type Thrown } from "@/components/site/profile/fan-stage"
@@ -43,11 +43,12 @@ import {
   type SigmaStats,
   type Torcedor,
 } from "@/lib/profile"
-import { clube, codigo, enxugar, lerCodigo, normalizar, torcedorDe, type Torcedor3D } from "@/lib/torcedor3d"
+import { clube, codigo, corDoTime, enxugar, lerCodigo, normalizar, torcedorDe, type Torcedor3D } from "@/lib/torcedor3d"
 import { localize, sectionPath } from "@/lib/site"
 import { CHANNEL } from "@/lib/twitch"
 import { cn } from "@/lib/utils"
 import { viewerPath, type Card, type Images, type Look } from "@/lib/viewer"
+import { useAssentado } from "@/lib/use-assentado"
 
 const text = localize(profile)
 const minigames = localize(channel.minijogos)
@@ -129,6 +130,9 @@ export function ProfilePage() {
   const [personagem, setPersonagem] = useState<string | null>(null)
   const [previa, setPrevia] = useState<string | null>(null)
   const [savedPersonagem, setSavedPersonagem] = useState<string | null>(null)
+  // The character made in the creator ("K1:" code, receita.js), and as saved; null is their plain default.
+  const [receita, setReceita] = useState<string | null>(null)
+  const [savedReceita, setSavedReceita] = useState<string | null>(null)
   // Their card as saved and as being edited (undefined: their profile hasn't come back).
   const [cardBase, setCardBase] = useState<Card | undefined>(undefined)
   const [cardDraft, setCardDraft] = useState<Card>({})
@@ -197,6 +201,8 @@ export function ProfilePage() {
       setLook(draft ?? torcedorDe(null, ""))
       setSavedPersonagem(null)
       setPersonagem(null)
+      setSavedReceita(null)
+      setReceita(null)
     }
     const toTwitch = () => {
       setConnectIntent("twitch")
@@ -242,6 +248,9 @@ export function ProfilePage() {
         const seu = typeof aparencia?.personagem === "string" ? aparencia.personagem : null
         setSavedPersonagem(seu)
         setPersonagem(seu && podeUsar(seu, login) ? seu : null)
+        const feita = typeof aparencia?.receita === "string" ? aparencia.receita : null
+        setSavedReceita(feita)
+        setReceita(feita)
       })
       .catch((error) => {
         if (error instanceof SignedOut) {
@@ -262,7 +271,7 @@ export function ProfilePage() {
   // What would be saved as `t3` (the shout trimmed as the stand has it), and whether it differs from what is.
   const t3 = useMemo(() => (look ? enxugar(normalizar(look)) : null), [look])
   const savedT3 = useMemo(() => (savedLook ? JSON.stringify(enxugar(savedLook)) : null), [savedLook])
-  const dirty = Boolean(t3 && savedT3 !== null && JSON.stringify(t3) !== savedT3) || personagem !== savedPersonagem
+  const dirty = Boolean(t3 && savedT3 !== null && JSON.stringify(t3) !== savedT3) || personagem !== savedPersonagem || receita !== savedReceita
   const cardDirty = cardBase !== undefined && JSON.stringify(cardDraft) !== JSON.stringify(cardBase)
   const signedIn = Boolean(token && login)
   const isChannel = signedIn && login === CHANNEL
@@ -308,9 +317,10 @@ export function ProfilePage() {
     if (!token) return enter()
     setStatus("saving")
     try {
-      const { login, aparencia } = await saveMine(token, (personagem ? { ...fan, personagem } : fan) as Fan, t3)
+      const { login, aparencia } = await saveMine(token, { ...fan, ...(personagem ? { personagem } : {}), receita } as Fan, t3)
       const mine = T!.normalizar(aparencia, login)
       setSavedPersonagem(typeof aparencia?.personagem === "string" ? aparencia.personagem : null)
+      setSavedReceita(typeof aparencia?.receita === "string" ? aparencia.receita : null)
       setLogin(login)
       setSaved(mine)
       setBase2D(mine)
@@ -334,6 +344,8 @@ export function ProfilePage() {
       setLook(torcedorDe(null, login))
       setPersonagem(null)
       setSavedPersonagem(null)
+      setReceita(null)
+      setSavedReceita(null)
       setStatus("erased")
     } catch (error) {
       setStatus(error instanceof SignedOut ? "expired" : "error")
@@ -376,7 +388,10 @@ export function ProfilePage() {
   )
 
   // Their fan as the site's other pieces read it: the 2D one with the 3D one being made (`t3`).
-  const viewerLook: Look = { aparencia: fan ? ({ ...fan, t3, ...(personagem ? { personagem } : {}) } as unknown as SavedFan) : null, cartao: null, duelo, imagens: images }
+  // the card and the photo draw the creator's recipe once it settles (each redraw rebuilds the character: dragging a
+  // colour picker through them locked the page); the creator itself shows every change
+  const receitaVista = useAssentado(receita)
+  const viewerLook: Look = { aparencia: fan ? ({ ...fan, t3, ...(personagem ? { personagem } : {}), ...(receitaVista ? { receita: receitaVista } : {}) } as unknown as SavedFan) : null, cartao: null, duelo, imagens: images }
   const name = login || text.you
   const stage = T && fan ? <FanStage T={T} fan={fan} look={look} personagem={personagem} login={login} name={name} move={move} shout={shout} stickers={stickers} play={play} /> : null
   const cardPreview =
@@ -527,10 +542,10 @@ export function ProfilePage() {
           <TabPanel idPrefix="perfil" id="torcedor" className={cn("mt-8", tab !== "torcedor" && "hidden")}>
             {previa ? (
               <div className={css.largo}>
-                <PersonagemPainel key={previa} id={previa} eu={login} cor={look.cor} aoSair={() => openTab("torcedor")} />
-                {signedIn && podeUsar(previa, login) && previa !== (personagem ?? padraoDe(login)) && (
+                <PersonagemPainel key={previa} id={previa} eu={login} cor={receitaDoPronto(previa) ? corDoTime(look) : look.cor} aoSair={() => openTab("torcedor")} />
+                {signedIn && podeUsar(previa, login) && previa !== personagem && (
                   <Button onClick={() => {
-                    setPersonagem(previa === padraoDe(login) ? null : previa)
+                    setPersonagem(previa)
                     setStatus("idle")
                     openTab("torcedor")
                   }}>
@@ -544,6 +559,8 @@ export function ProfilePage() {
                   login={login}
                   personagem={personagem}
                   aoEscolher={(id) => (setPersonagem(id), setStatus("idle"))}
+                  receita={receita}
+                  aoMudarReceita={(codigo) => (setReceita(codigo), setStatus("idle"))}
                   look={look}
                   trocar={change}
                   emojis={T.STICKERS}

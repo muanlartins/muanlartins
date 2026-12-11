@@ -12,9 +12,9 @@
 // them closes them (soltar) when the fan goes.
 import { FOTO, fotografo } from "./torcedor3d/boneco.js"
 import { torcedorDe } from "./torcedor3d/antigo.js"
-import { natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
 import * as Folhas from "./torcedor3d/folhas.js"
-import { exibido } from "./torcedor3d/elenco.js"
+import { exibido, ehReceita } from "./torcedor3d/elenco.js"
 
 export { FOTO }
 export const ORCAMENTO = 5
@@ -35,6 +35,8 @@ export const lookDe = (aparencia, login, { touca = natal() } = {}) =>
   comPersonagem(vestir(torcedorDe(aparencia, login), { natal: touca }), personagemDe(aparencia, login), touca ? "gorro" : "normal")
 
 // --- Made-to-measure characters --------------------------------------------------------------------------------------
+// A creator's character (a recipe, or the plain default everyone without a character is: elenco.js's exibido) is
+// baked by the oven from the kit, as a classic fan is, with no sheet.
 // Someone whose profile names a character (`aparencia.personagem`, its GLB at /personagens/<id>/) is drawn from the
 // sheets baked with it (torcedor3d/folhas.js): their look carries `personagem` and `variante`, and the queue below cuts
 // their pictures from the sheet instead of baking (no GLB, no WebGL, no oven). Where the character has no sheet for a
@@ -42,11 +44,13 @@ export const lookDe = (aparencia, login, { touca = natal() } = {}) =>
 /** The character someone is drawn as: the one their profile saved when they may use it, else their default (elenco.js). */
 export const personagemDe = (a, login) => exibido(a, login)
 /** A look marked to be drawn from a character's sheet ("normal", "gorro": December's hat, "elfo"). */
-export const comPersonagem = (look, id, variante = "normal") => (id ? { ...look, personagem: id, variante } : look)
+// `corTime`: their team's colour, the one a creator's character takes on its shirt (the oven's)
+export const comPersonagem = (look, id, variante = "normal") => (id ? { ...look, personagem: id, variante, corTime: corDoTime(look) } : look)
 const semMarca = (look) => {
   const resto = { ...look }
   delete resto.personagem
   delete resto.variante
+  delete resto.corTime
   return resto
 }
 /** Characters known to lack a frame's sheet ("id|quadro"): their jobs go straight to the oven. */
@@ -87,6 +91,8 @@ function proximoParaAssar() {
   const job = proximoJob()
   const id = job?.look?.personagem
   if (!id) return job
+  // A creator's character has no sheet: the oven bakes it from the kit (fas3d-forno.js); on the page, their classic fan.
+  if (ehReceita(id)) return forno.falhou ? { ...job, look: semMarca(job.look) } : job
   const chave = `${id}|${job.quadro ?? "inteiro"}`
   if (semFolha.has(chave)) return { ...job, look: semMarca(job.look) }
   folhaEmCurso = job

@@ -1,0 +1,199 @@
+// node --test scripts/criador.test.mjs: the character creator's recipe (receita.js) and who is drawn as what (elenco.js).
+import assert from "node:assert/strict"
+import { test } from "node:test"
+import { normalizar, codigoDe, receitaDoCodigo, receitaPadrao, mesmaForma, soAjustes, PADRAO, SLOTS, CAMADAS_DO_ROSTO } from "../public/stream/torcedor3d/receita.js"
+import { exibido, ehReceita, receitaPadraoDe, receitaDoPronto, prontoDaReceita, PADROES, PRONTOS, ESPECIAIS } from "../public/stream/torcedor3d/elenco.js"
+
+// a catalogue as the kit's (scripts/criador/ writes the real one): a few parts and face options
+const CATALOGO = {
+  pecas: [
+    { id: "cabelo-curto", slot: "cabelo", cores: ["#3b2a20", "#2a1d16"], padrao: true },
+    { id: "cabelo-longo", slot: "cabelo", cores: ["#3b2a20", "#2a1d16"], padrao: true, estilo: "feminino" },
+    { id: "cabelo-espetado", slot: "cabelo", cores: ["#3b2a20", "#2a1d16"], padrao: true, estilo: "masculino" },
+    { id: "camiseta", slot: "cima", cores: ["#3f5f9e", "#f2f2ee"], padrao: true },
+    { id: "regata", slot: "cima", cores: ["#e8e6df", "#2f3442"], padrao: false },
+    { id: "bermuda", slot: "baixo", cores: ["#2f3a52"], padrao: true },
+    { id: "short", slot: "baixo", cores: ["#2f3a52"], padrao: true, estilo: "feminino" },
+    { id: "tenis", slot: "pes", cores: ["#f2f2ee", "#c94b4b"], padrao: true },
+  ],
+  rosto: {
+    olhos: [{ id: "redondo", padrao: true }, { id: "puxado", padrao: true }],
+    iris: [{ id: "simples", padrao: true }],
+    sobrancelha: [{ id: "reta", padrao: true }, { id: "brava", padrao: true }],
+    cilios: [{ id: "nenhum", padrao: true }, { id: "longos", padrao: true }],
+    nariz: [{ id: "ponto", padrao: true }, { id: "nenhum", padrao: false }],
+    boca: [{ id: "sorriso", padrao: true }],
+    marcas: [{ id: "sardas", padrao: true }, { id: "rubor", padrao: false }],
+  },
+}
+
+test("normalizar: anything becomes a whole, safe recipe", () => {
+  for (const lixo of [null, 42, "x", [], { corpo: "x", rosto: 5, pecas: [] }]) assert.deepEqual(normalizar(lixo), PADRAO)
+  const r = normalizar({ pele: "#ABCDEF", corpo: { forte: 9, altura: 0.1, cabeca: "x" }, rosto: { olhos: "../x", marcas: ["a", "b", "c", "d", "e"], olhosTam: -3 },
+    pecas: { cabelo: { id: "cabelo-curto", cores: ["#000000", "nada"] }, asas: { id: "asa" } }, livre: [{ forma: "esfera", osso: "cabeca", esc: [9, 0, 0.1] }, { forma: "bomba", osso: "cabeca" }] })
+  assert.equal(r.pele, "#abcdef")
+  assert.deepEqual([r.corpo.forte, r.corpo.altura, r.corpo.cabeca], [1, 0.9, 1])
+  assert.equal(r.rosto.olhos, PADRAO.rosto.olhos)
+  assert.equal(r.rosto.marcas.length, 4)
+  assert.equal(r.rosto.olhosTam, -1)
+  assert.deepEqual(Object.keys(r.pecas), ["cabelo"])
+  assert.equal(r.pecas.cabelo.cores[1], "#ffffff")
+  assert.deepEqual(r.livre.map((l) => [l.forma, l.esc]), [["esfera", [0.6, 0.01, 0.1]]])
+})
+
+test("normalizar with the catalogue: parts and face options it lacks are dropped, a part in the wrong slot too", () => {
+  const r = normalizar({ rosto: { olhos: "puxado", nariz: "batata", marcas: ["sardas", "tatuagem"] },
+    pecas: { cabelo: { id: "camiseta" }, cima: { id: "camiseta" }, baixo: { id: "saia-que-nao-existe" } } }, CATALOGO)
+  assert.equal(r.rosto.olhos, "puxado")
+  assert.equal(r.rosto.nariz, PADRAO.rosto.nariz)
+  assert.deepEqual(r.rosto.marcas, ["sardas"])
+  assert.deepEqual(Object.keys(r.pecas), ["cima"])
+  // a part without colours takes the catalogue's
+  assert.deepEqual(r.pecas.cima.cores, ["#3f5f9e", "#f2f2ee"])
+})
+
+test("the K1 code goes and comes back, and refuses junk", () => {
+  const r = receitaPadrao("fulano", CATALOGO)
+  const c = codigoDe(r)
+  assert.match(c, /^K1:[A-Za-z0-9_-]+$/)
+  assert.deepEqual(receitaDoCodigo(c), normalizar(r))
+  assert.deepEqual(receitaDoCodigo(` ${c} `), normalizar(r))
+  for (const lixo of ["", "K1:", "K1:@@", "T1:abc", "K1:" + Buffer.from("não é json").toString("base64url"), null]) assert.equal(receitaDoCodigo(lixo), null)
+})
+
+test("receitaPadrao: the same login draws the same plain character, others differ, and only parts marked padrao", () => {
+  assert.deepEqual(receitaPadrao("Fulano ", CATALOGO), receitaPadrao("fulano", CATALOGO))
+  const logins = Array.from({ length: 60 }, (_, i) => `torcedor${i}`)
+  const todas = logins.map((l) => receitaPadrao(l, CATALOGO))
+  const codigos = new Set(todas.map(codigoDe))
+  assert.equal(codigos.size, logins.length)
+  for (const r of todas) {
+    for (const slot of ["cabelo", "cima", "baixo", "pes"]) assert.ok(r.pecas[slot], `${slot} em ${codigoDe(r)}`)
+    assert.notEqual(r.pecas.cima.id, "regata")
+    assert.notEqual(r.rosto.nariz, "nenhum")
+    assert.ok(!r.rosto.marcas.includes("rubor"))
+    // a masculine body never gets a feminine-only cut, and the other way round
+    if (r.corpo.feminino === 0) assert.notEqual(r.pecas.cabelo.id, "cabelo-longo")
+    else assert.notEqual(r.pecas.cabelo.id, "cabelo-espetado")
+    assert.equal(r.rosto.corSobrancelha, r.pecas.cabelo.cores[0])
+  }
+  // variety: skin tones, eyes and hair all vary across 60 people
+  for (const f of [(r) => r.pele, (r) => r.rosto.olhos, (r) => r.pecas.cabelo.id, (r) => r.pecas.cabelo.cores[0], (r) => r.pecas.cima.cores[0]])
+    assert.ok(new Set(todas.map(f)).size > 1)
+  // their team's colour on the shirt
+  assert.equal(receitaPadrao("fulano", CATALOGO, { cor: "#123456" }).pecas.cima.cores[0], "#123456")
+})
+
+test("exibido: their character when they may use it, else their recipe, else the creator's default by login", () => {
+  const [login, especial] = Object.entries(ESPECIAIS)[0]
+  // a ready-made character is drawn as its recipe
+  assert.equal(exibido({ personagem: PADROES[1] }, "qualquer"), PRONTOS[PADROES[1]])
+  assert.equal(exibido({ personagem: especial }, login), especial)
+  // someone else's special isn't theirs
+  assert.equal(exibido({ personagem: especial }, "outra_pessoa"), "KP:outra_pessoa")
+  const codigo = codigoDe(receitaPadrao("x", CATALOGO))
+  assert.equal(exibido({ receita: codigo }, "fulano"), codigo)
+  assert.equal(exibido({ personagem: PADROES[0], receita: codigo }, "fulano"), PRONTOS[PADROES[0]])
+  for (const a of [null, {}, { receita: "K1:@" }, { receita: "KP:outro" }, { personagem: "naoexiste" }]) assert.equal(exibido(a, "Fulano"), "KP:fulano")
+  assert.equal(receitaPadraoDe(""), "KP:anonimo")
+  assert.equal(receitaPadraoDe("A-b.c"), "KP:abc")
+  assert.ok(ehReceita("KP:fulano") && ehReceita(codigo) && !ehReceita(PADROES[0]))
+})
+
+test("every slot and face layer the recipe knows is in its default", () => {
+  for (const k of CAMADAS_DO_ROSTO) assert.ok(k in PADRAO.rosto)
+  assert.ok(SLOTS.includes("cabelo") && SLOTS.includes("cima"))
+})
+
+test("the examples (scripts/criador/exemplos/) are whole recipes: nothing dropped by normalizar, the code round-trips", async () => {
+  const { readFile, readdir } = await import("node:fs/promises")
+  const pasta = new URL("./criador/exemplos/", import.meta.url)
+  for (const nome of await readdir(pasta)) {
+    const r = JSON.parse(await readFile(new URL(nome, pasta), "utf8"))
+    const n = normalizar(r)
+    assert.equal(n.livre.length, r.livre.length, nome)
+    assert.deepEqual(Object.keys(n.pecas).sort(), Object.keys(r.pecas).sort(), nome)
+    for (const [i, l] of r.livre.entries()) assert.deepEqual(n.livre[i].pos, l.pos, `${nome} livre ${i}`)
+    assert.deepEqual(receitaDoCodigo(codigoDe(n)), n, nome)
+  }
+})
+
+test("the ready-made characters are their recipes (scripts/criador/prontos/), every one of PADROES", async () => {
+  const { readFile } = await import("node:fs/promises")
+  assert.deepEqual(Object.keys(PRONTOS).sort(), [...PADROES].sort())
+  for (const id of PADROES) {
+    const r = JSON.parse(await readFile(new URL(`./criador/prontos/${id}.json`, import.meta.url), "utf8"))
+    const n = normalizar(r)
+    assert.equal(n.livre.length, r.livre.length, id)
+    assert.deepEqual(Object.keys(n.pecas).sort(), Object.keys(r.pecas).sort(), id)
+    // a recipe changed: elenco.js's PRONTOS takes the new code
+    assert.equal(PRONTOS[id], codigoDe(n), `${id}: o código novo é ${codigoDe(n)}`)
+    assert.ok(ehReceita(PRONTOS[id]))
+    assert.equal(receitaDoPronto(id), PRONTOS[id])
+    assert.equal(prontoDaReceita(PRONTOS[id]), id)
+  }
+  assert.equal(receitaDoPronto("toString"), null)
+  assert.equal(receitaDoPronto(Object.values(ESPECIAIS)[0]), null)
+})
+
+test("mesmaForma and soAjustes: what the editor's stage may change in place instead of rebuilding", () => {
+  const a = receitaPadrao("ana", CATALOGO)
+  const cor = structuredClone(a)
+  cor.pele = "#123456"
+  cor.rosto.corOlhos = "#654321"
+  cor.pecas.cima.cores[0] = "#abcdef"
+  assert.ok(mesmaForma(a, cor) && soAjustes(a, cor))
+  const faixa = structuredClone(cor)
+  faixa.corpo.altura = 1.07
+  faixa.rosto.queixo = 0.4
+  assert.ok(!mesmaForma(a, faixa) && soAjustes(a, faixa))
+  const peca = structuredClone(a)
+  peca.pecas.cima = { id: "regata", cores: ["#e8e6df", "#2f3442"] }
+  assert.ok(!mesmaForma(a, peca) && !soAjustes(a, peca))
+  const rosto = structuredClone(a)
+  rosto.rosto.olhos = rosto.rosto.olhos === "puxado" ? "redondo" : "puxado"
+  assert.ok(!soAjustes(a, rosto))
+  assert.ok(!mesmaForma(a, null) && !soAjustes(null, a))
+})
+
+test("the biggest recipe normalizar lets through still fits the code's limit (API, refs, oven)", async () => {
+  const { RECEITA_MAX } = await import("../infra/perfil/rotas.mjs")
+  const id = (c) => c.repeat(32)
+  const cores = ["#abcdef", "#123456", "#fedcba"]
+  const r = normalizar({
+    pele: "#123456",
+    corpo: { feminino: 0.123, forte: 0.456, cheinho: 0.789, altura: 1.023, cabeca: 0.987 },
+    rosto: { ...Object.fromEntries(CAMADAS_DO_ROSTO.map((k) => [k, id("o")])), marcas: ["a", "b", "c", "d"].map(id),
+      corOlhos: "#123456", corSobrancelha: "#654321", olhosTam: -0.123, narizTam: -0.456, queixo: -0.789, bochecha: -0.321 },
+    pecas: Object.fromEntries(SLOTS.map((s) => [s, { id: id("p"), cores }])),
+    livre: Array.from({ length: 20 }, () => ({ forma: "coracao", osso: "antebracoE", pos: [-0.123, -0.234, -0.345],
+      rot: [-123.456, -98.765, -176.543], esc: [0.123, 0.234, 0.345], cor: "#abcdef", espelho: true })),
+  })
+  const codigo = codigoDe(r)
+  assert.ok(codigo.length <= RECEITA_MAX, `${codigo.length} > ${RECEITA_MAX}`)
+  assert.ok(ehReceita(codigo))
+})
+
+test("props that take another slot: a fixed order when drawn, the last pick in the editor", async () => {
+  const { semConflitos, tiradosPor } = await import("../public/stream/torcedor3d/receita.js")
+  const defs = [
+    { id: "bone", slot: "chapeu", encaixe: { ponto: "topo" } },
+    { id: "fone", slot: "orelhas", encaixe: { ponto: "topo" } },
+    { id: "skate", slot: "mao", encaixe: { ponto: "maoE" } },
+    { id: "capacete", slot: "chapeu", encaixe: { ponto: "topo", ocupa: ["oculos", "orelhas"] } },
+    { id: "oculos", slot: "oculos", encaixe: { ponto: "rosto" } },
+  ]
+  const porId = new Map(defs.map((d) => [d.id, d]))
+  const usar = (...ids) => Object.fromEntries(ids.map((id) => [porId.get(id).slot, { id, cores: [] }]))
+  // the Skatista: cap, headset and skateboard together, nothing taken
+  const skatista = usar("bone", "fone", "skate")
+  assert.deepEqual(semConflitos(skatista, porId), { pecas: skatista, fora: [] })
+  // a helmet over glasses and headset: the head comes first (SLOTS), the others aren't drawn, the recipe stays
+  const r = usar("capacete", "oculos", "fone")
+  assert.deepEqual(semConflitos(r, porId).fora, ["oculos", "orelhas"])
+  assert.equal(Object.keys(r).length, 3)
+  // in the editor the pick wins either way
+  assert.deepEqual(tiradosPor(usar("oculos", "fone"), "chapeu", porId.get("capacete"), porId).sort(), ["oculos", "orelhas"])
+  assert.deepEqual(tiradosPor(usar("capacete"), "oculos", porId.get("oculos"), porId), ["chapeu"])
+  assert.deepEqual(tiradosPor(usar("fone", "skate"), "chapeu", porId.get("bone"), porId), [])
+})
