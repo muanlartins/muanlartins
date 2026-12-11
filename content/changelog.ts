@@ -156,14 +156,6 @@ export const UPCOMING: Upcoming[] = [
     text: "Depois dos créditos, os gols e as defesas do dia passando na tela, e no fim a arquibancada dando !tchau na contagem que fecha a live.",
     credits: [{ by: "exp0nja" }],
   },
-  {
-    id: "call-do-discord",
-    status: "agora",
-    tag: "live",
-    title: "A call do Discord na live",
-    text: "Quem está na call aparece na live como o seu personagem, a boca mexendo com a voz, e um podcast num estúdio 3D.",
-    credits: [{ by: "leila_m_30" }],
-  },
 
   {
     id: "retrospectiva",
@@ -205,6 +197,18 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "call-do-discord",
+    date: "2026-12-11",
+    tag: "live",
+    title: "A call do Discord na live",
+    text: "Quem está na call aparece na live como o seu personagem, a boca mexendo com a voz, e um podcast num estúdio 3D.",
+    credits: [{ by: "leila_m_30" }],
+    media: [
+      media("call-podcast", "O podcast no estúdio 3D: cinco personagens da call na mesa em arco, a câmera indo de um close pro plano aberto", { video: true }),
+      media("call-overlay", "Os personagens de quem está na call no canto do jogo, com a aba NA CALL e o card de quem fala aceso"),
+    ],
+  },
   {
     id: "chuva-de-pix",
     date: "2026-12-11",
