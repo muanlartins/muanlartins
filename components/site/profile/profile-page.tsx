@@ -11,7 +11,7 @@ import { PageIntro } from "@/components/site/page-intro"
 import { DiscordLink } from "@/components/site/profile/discord-link"
 import { PersonagemPainel } from "@/components/site/profile/personagem-painel"
 import { EscolhaPersonagem } from "@/components/site/profile/escolha-personagem"
-import { podeUsar, receitaDoPronto } from "@/public/stream/torcedor3d/elenco.js"
+import { donoDe, ehReceita, podeUsar, receitaDoPronto } from "@/public/stream/torcedor3d/elenco.js"
 import css from "@/components/site/profile/fan-editor.module.css"
 import { editor } from "@/components/site/profile/fan-editor-text"
 import { FanStage, type Thrown } from "@/components/site/profile/fan-stage"
@@ -61,6 +61,16 @@ type Tab = (typeof TABS)[number]
 
 // The 3D fan being built before going to Twitch, kept for the way back (the 2D one follows it).
 const DRAFT_3D = "perfil:rascunho3d"
+const DRAFT_RECEITA = "perfil:rascunho-receita"
+function takeDraftReceita() {
+  try {
+    const r = sessionStorage.getItem(DRAFT_RECEITA)
+    sessionStorage.removeItem(DRAFT_RECEITA)
+    return r?.startsWith("K1:") && ehReceita(r) ? r : null
+  } catch {
+    return null
+  }
+}
 function keepDraft(look: Torcedor3D) {
   try {
     sessionStorage.setItem(DRAFT_3D, codigo(look))
@@ -194,6 +204,7 @@ export function ProfilePage() {
     // The 2D draft isn't used any more: the 2D fan follows the 3D one.
     takeDraft()
     const draft = takeDraft3D()
+    const receitaAntesDeEntrar = takeDraftReceita()
     setToken(found)
     const nobody = () => {
       setBase2D(T.padrao())
@@ -202,7 +213,7 @@ export function ProfilePage() {
       setSavedPersonagem(null)
       setPersonagem(null)
       setSavedReceita(null)
-      setReceita(null)
+      setReceita(receitaAntesDeEntrar)
     }
     const toTwitch = () => {
       setConnectIntent("twitch")
@@ -247,10 +258,10 @@ export function ProfilePage() {
         setLook(draft ?? mine3D)
         const seu = typeof aparencia?.personagem === "string" ? aparencia.personagem : null
         setSavedPersonagem(seu)
-        setPersonagem(seu && podeUsar(seu, login) ? seu : null)
+        setPersonagem(!receitaAntesDeEntrar && seu && podeUsar(seu, login) ? seu : null)
         const feita = typeof aparencia?.receita === "string" ? aparencia.receita : null
         setSavedReceita(feita)
-        setReceita(feita)
+        setReceita(receitaAntesDeEntrar ?? feita)
       })
       .catch((error) => {
         if (error instanceof SignedOut) {
@@ -285,6 +296,9 @@ export function ProfilePage() {
   /** To Twitch, keeping a fan they changed for the way back. */
   function enter() {
     if (look && dirty) keepDraft(look)
+    if (dirty && !personagem && receita) {
+      try { sessionStorage.setItem(DRAFT_RECEITA, receita) } catch {}
+    }
     signIn(null)
   }
 
@@ -542,8 +556,14 @@ export function ProfilePage() {
           <TabPanel idPrefix="perfil" id="torcedor" className={cn("mt-8", tab !== "torcedor" && "hidden")}>
             {previa ? (
               <div className={css.largo}>
-                <PersonagemPainel key={previa} id={previa} eu={login} cor={receitaDoPronto(previa) ? corDoTime(look) : look.cor} aoSair={() => openTab("torcedor")} />
-                {signedIn && podeUsar(previa, login) && previa !== personagem && (
+                <PersonagemPainel key={previa} id={previa} eu={login} cor={receitaDoPronto(previa) ? corDoTime(look) : look.cor} aoSair={() => openTab("torcedor")}
+                  aoCopiar={donoDe(previa) ? (copia) => {
+                    setPersonagem(null)
+                    setReceita(copia)
+                    setStatus("idle")
+                    openTab("torcedor")
+                  } : undefined} substitui={Boolean(receita)} />
+                {signedIn && !donoDe(previa) && podeUsar(previa, login) && previa !== personagem && (
                   <Button onClick={() => {
                     setPersonagem(previa)
                     setStatus("idle")

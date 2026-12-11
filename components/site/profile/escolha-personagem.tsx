@@ -38,6 +38,7 @@ export function EscolhaPersonagem({
   trocar: (novo: Look) => void
   emojis: string[]
 }) {
+  const herdada = personagem && donoDe(personagem) === login ? receitaDoPronto(personagem) : null
   const nome = (id: string) => (NOMES as Record<string, string>)[id] ?? id
   // "O meu" bakes its picture again on each change: only once the hand stops (the creator above shows every change)
   const receitaVista = useAssentado(receita)
@@ -60,7 +61,7 @@ export function EscolhaPersonagem({
   )
   return (
     <div className="space-y-10">
-      {personagem ? (
+      {personagem && !herdada ? (
         <PersonagemPainel
           id={personagem}
           eu={login}
@@ -72,7 +73,10 @@ export function EscolhaPersonagem({
           }}
         />
       ) : (
-        <Criador login={login} codigo={receita} cor={corDoTime(look)} aoMudar={aoMudarReceita} />
+        <Criador login={login} codigo={herdada ?? receita} cor={corDoTime(look)} aoMudar={(codigo) => {
+          aoMudarReceita(codigo)
+          if (herdada) aoEscolher(null)
+        }} />
       )}
       <section aria-labelledby="grupo-personagem" className="grid gap-3">
         {/* TODO(Luan): the copy here is a draft. */}
@@ -80,20 +84,20 @@ export function EscolhaPersonagem({
         <p className="-mt-1.5 text-[13px] text-muted">Monta o seu ou escolhe um pronto. É quem você é na arquibancada, no cartão e na sua página.</p>
         <div role="radiogroup" aria-labelledby="grupo-personagem" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {cartao(
-            !personagem,
-            () => aoEscolher(null),
-            <Torcedor3D aparencia={{ receita: receitaVista ?? receitaPadraoDe(login) }} login={login} look={look ?? undefined} className="h-full w-full" />,
+            !personagem || Boolean(herdada),
+            () => { if (!herdada) aoEscolher(null) },
+            <Torcedor3D aparencia={{ receita: herdada ?? receitaVista ?? receitaPadraoDe(login) }} login={login} look={look ?? undefined} className="h-full w-full" />,
             "O meu",
-            receita ? "Feito por você" : "Seu padrão",
+            herdada || receita ? "Personalizável" : "Seu padrão",
             "meu",
           )}
-          {escolhas(login).map((id) =>
+          {escolhas().map((id) =>
             cartao(
               id === personagem,
               () => aoEscolher(id),
               <Torcedor3D aparencia={{ personagem: id }} login={login} look={look ?? undefined} className="h-full w-full" />,
               nome(id),
-              donoDe(id) ? "Só seu" : "Pronto",
+              "Pronto",
               id,
             ),
           )}

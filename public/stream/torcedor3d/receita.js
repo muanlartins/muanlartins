@@ -4,7 +4,7 @@
  *
  *   { v: 1,
  *     pele: "#rrggbb",
- *     corpo: { feminino, forte, cheinho: 0…1, altura: 0.9…1.1, cabeca: 0.85…1.15 (around the mannequin's chibi head) },
+ *     corpo: { feminino, forte, cheinho: 0…1, altura: 0.9…1.1, barriga, quadril, pernas: 0…1, cabeca: 1 (fixed chibi proportion) },
  *     rosto: { olhos, iris, sobrancelha, cilios, nariz, boca: a layer's id (the catalogue's `rosto`), marcas: [ids],
  *              corOlhos, corSobrancelha: "#rrggbb", olhosTam, narizTam, queixo, bochecha: -1…1 },
  *     pecas: { <slot>: { id, cores: ["#rrggbb", …] } },   one part per slot (SLOTS)
@@ -15,15 +15,17 @@
  * on every screen and never written anywhere.
  */
 export const VERSAO = 1
+// The files of a published kit keep their names and are cached for a day.
+export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261211-3`
 /** The mannequin's chains (scripts/criador/comum.py), in its order: a part covers stretches of them. */
 export const CADEIAS = ["cabeca", "pescoco", "tronco", "braco", "perna"]
 /**
  * Where parts go: one each. Ids never change (saved K1s name them); a new one goes at the end (semConflitos's order).
  * `mao2` is the other hand (the right): it takes the parts of `mao` (the left), on the mirrored point (`cabeNoSlot`).
  */
-export const SLOTS = ["cabelo", "cima", "baixo", "pes", "chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "mao2", "peito", "cintura", "ombro"]
+export const SLOTS = ["cabelo", "cima", "baixo", "pes", "chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "mao2", "peito", "cintura", "ombro", "face"]
 /** The slots of props (adereços: rigid pieces a point holds, scripts/criador/adereco.py), the rest are dressed. */
-export const SLOTS_DE_ADERECO = ["chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "mao2", "peito", "cintura", "ombro"]
+export const SLOTS_DE_ADERECO = ["chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "mao2", "peito", "cintura", "ombro", "face"]
 /** The slot whose parts another slot takes too: the right hand holds what the left does. */
 export const SLOT_DAS_PECAS = { mao2: "mao" }
 /** Whether a catalogue part (`def`) may be worn in `slot`. */
@@ -40,13 +42,13 @@ export const OSSOS_LIVRES = {
   coxaD: "J_Bip_R_UpperLeg", canelaD: "J_Bip_R_LowerLeg", peD: "J_Bip_R_Foot",
 }
 export const FAIXAS = {
-  corpo: { feminino: [0, 1], forte: [0, 1], cheinho: [0, 1], altura: [0.9, 1.1], cabeca: [0.85, 1.15] },
+  corpo: { feminino: [0, 1], forte: [0, 1], cheinho: [0, 1], altura: [0.9, 1.1], cabeca: [1, 1], barriga: [0, 1], quadril: [0, 1], pernas: [0, 1], compacto: [0, 1] },
   rosto: { olhosTam: [-1, 1], narizTam: [-1, 1], queixo: [-1, 1], bochecha: [-1, 1] },
 }
 export const PADRAO = {
   v: VERSAO,
   pele: "#f2c9a8",
-  corpo: { feminino: 0, forte: 0, cheinho: 0, altura: 1, cabeca: 1 },
+  corpo: { feminino: 0, forte: 0, cheinho: 0, altura: 1, cabeca: 1, barriga: 0, quadril: 0, pernas: 0, compacto: 0 },
   rosto: { olhos: "redondo", iris: "simples", sobrancelha: "reta", cilios: "nenhum", nariz: "ponto", boca: "sorriso", marcas: [],
     corOlhos: "#5b3a24", corSobrancelha: "#3b2a20", olhosTam: 0, narizTam: 0, queixo: 0, bochecha: 0 },
   pecas: {},

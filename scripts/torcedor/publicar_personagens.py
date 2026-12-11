@@ -2,7 +2,7 @@
 """Puts characters on the site: zips their folders to a prerelease, which personagens.yml copies to the bucket.
 
     python3 scripts/torcedor/publicar_personagens.py padroes            # the four defaults and December's hats
-    python3 scripts/torcedor/publicar_personagens.py especiais          # the specials (elenco.js ESPECIAIS)
+    python3 scripts/torcedor/publicar_personagens.py especiais          # the shared kit for the former specials
     python3 scripts/torcedor/publicar_personagens.py kit                # the creator's kit (scripts/criador/README.md)
     python3 scripts/torcedor/publicar_personagens.py <nome> <id> [<id>…] # any characters, as personagens-<nome>
     … --ver                                                              # only lists what would go
@@ -50,7 +50,7 @@ def main():
     if not re.fullmatch(r"[a-z0-9-]+", a.nome):
         sys.exit(f"name: lowercase letters, digits and dashes only ({a.nome})")
     e = elenco()
-    pastas = {"padroes": [*e["padroes"], "acessorios"], "especiais": list(e["especiais"].values()), "kit": ["kit"]}.get(a.nome, a.ids)
+    pastas = {"padroes": [*e["padroes"], "acessorios"], "especiais": ["kit"], "kit": ["kit"]}.get(a.nome, a.ids)
     if not pastas:
         sys.exit("which characters? padroes, especiais, or a name followed by ids")
     faltam = []

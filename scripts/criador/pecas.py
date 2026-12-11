@@ -118,6 +118,24 @@ PECAS = {
     "manga-longa": dict(slot="cima", nome="Manga longa", padrao=True, cores=["#2f3442", "#e8e6df"],
                         cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(0.82), *manga(0.96)],
                         folga=0.011, solta=0.014, camada=2, cobre={"tronco": [0, 0.82], "braco": [0, 0.94]}, estampa=True),
+    "tunica-com-cinto": dict(slot="cima", nome="Túnica com cinto", cores=["#bf3944", "#a22f42", "#2d3747"],
+                     cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(.68), *manga(.27)],
+                     folga=.009, solta=.004, camada=1, saia=.72, cobre={"tronco":[0,.65], "braco":[0,.25]}),
+    "vestido-de-inverno": dict(slot="cima", nome="Vestido de inverno", cores=["#a92f45", "#fff3dc", "#513836"],
+                     cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(.68), *manga(.96)],
+                     folga=.010, solta=.006, camada=1, saia=.49, cobre={"tronco":[0,.65], "braco":[0,.94]}),
+    "camisa-com-colete": dict(slot="cima", nome="Camisa com colete e faixa", cores=["#ede1c3", "#39414a", "#9a5848"],
+                     cadeias={TRONCO, BRACO, PESCOCO}, cortes=[*gola_v(.037), barra(.87), *manga(.87)],
+                     folga=.014, solta=.025, camada=2, tipo="colete", cobre={"tronco":[.12,.84], "braco":[0,.84]}),
+    "bota-dobrada": dict(slot="pes", nome="Botas de cano dobrado", cores=["#664731", "#a07951"], tipo="bota",
+                  cadeias={PERNA}, cortes=[(p, -d, s, lado, True, 0) for p, d, s, lado, *_ in perna(.65)],
+                  folga=.024, solta=.015, camada=2, cobre={"perna":[.66,9]}),
+    "colete-curto": dict(slot="cima", nome="Colete curto", padrao=False, cores=["#67412e", "#ae834a"],
+                  cadeias={TRONCO, PESCOCO, BRACO}, cortes=[*gola_v(0.09), barra(0.37), *cava()],
+                  folga=0.010, solta=0.006, camada=2, cobre={"tronco": [0.25, 0.36]}),
+    "calca-cintura-baixa": dict(slot="baixo", nome="Calça de cintura baixa", padrao=False, cores=["#644332", "#af814c"],
+                  cadeias={TRONCO, PERNA}, cortes=[barra(0.79, acima=False), *perna(0.89)],
+                  folga=0.008, solta=0.016, camada=1, cobre={"tronco": [0.79, 1], "perna": [0, 0.87]}),
     "bermuda": dict(slot="baixo", nome="Bermuda", padrao=True, cores=["#2f3a52", "#2f3a52"],
                     cadeias={TRONCO, PERNA}, cortes=[barra(0.6, acima=False), *perna(0.42)],
                     folga=0.01, solta=0.03, camada=1, cobre={"tronco": [0.6, 1], "perna": [0, 0.4]}),
@@ -268,7 +286,7 @@ def vestir(ob, d, cadeia_da_face):
         # never inside the skin: at least `folga` out along the skin's normal from where it was
         dentro = ((co - orig) * normais).sum(1)
         co = co + normais * (folga - np.minimum(dentro, 0))[:, None]
-        if d.get("tipo") == "calcado":
+        if d.get("tipo") in ("calcado", "bota"):
             co = calcado(co, base)
         kb.data.foreach_set("co", co.reshape(-1))
     me.vertices.foreach_set("co", np.array([v.co[:] for v in keys["Basis"].data]).reshape(-1))
@@ -287,11 +305,49 @@ def vestir(ob, d, cadeia_da_face):
         faixa = any(f and cad[0] in ch and (ld is None or ld == cad[1]) and -f - 1e-4 <= (c - co).dot(no) <= 1e-4
                     for (co, no, ch, ld, _, f) in d["cortes"])
         p.material_index = 1 if faixa else 0
+    if d.get("tipo") == "colete":
+        me.materials.append(bpy.data.materials.new("T3"))
+    if d.get("tipo") in ("colete", "bota"):
+        paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
     for nome in ("_REGIAO", "_AO_LONGO"):
         if nome in me.attributes: me.attributes.remove(me.attributes[nome])
     for p in me.polygons: p.use_smooth = True
+
+
+def paineis_da_roupa(ob, d):
+    """Cut material boundaries on the fitted mesh so colours also follow its morphs."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    def dividir(ponto, normal):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                               plane_co=ponto, plane_no=normal)
+    vertical = Vector((0, 0, 1))
+    if d["tipo"] == "bota":
+        dobra = max(v.co.z for v in bm.verts) - .052
+        dividir(Vector((0, 0, dobra)), vertical)
+        for f in bm.faces:
+            f.material_index = int(f.calc_center_median().z >= dobra)
+    else:
+        faixa = [z_tronco(t) for t in (.78, .66)]
+        for z in faixa:
+            dividir(Vector((0, 0, z)), vertical)
+        abertura = .041
+        for x in (-abertura, abertura):
+            dividir(Vector((x, 0, 0)), Vector((1, 0, 0)))
+        cavas = [(p, n) for p, n, *_ in cava()]
+        for ponto, normal in cavas:
+            dividir(ponto, normal)
+        for f in bm.faces:
+            c = f.calc_center_median()
+            no_tronco = all((c - ponto).dot(normal) < 0 for ponto, normal in cavas)
+            abertura_frontal = c.y < O["J_Bip_C_Neck"].y and abs(c.x) < abertura
+            f.material_index = int(no_tronco and not abertura_frontal)
+            if no_tronco and faixa[0] < c.z < faixa[1]:
+                f.material_index = 2
+    bm.to_mesh(ob.data)
+    bm.free()
 
 
 def sola(ob, alto=0.014):
@@ -355,9 +411,79 @@ def fundo_da_gola(ob, d):
     return (TOPO - min(zs)) / (TOPO - VIRILHA) if zs else None
 
 
-def exportar(ob, id_):
+def saia_da_tunica(id_, d):
+    """Fit the waist and hips to each body morph. The lower rings flare and follow the thighs."""
+    n = 48
+    cintura = z_tronco(.61)
+    barra_z = d["saia"]
+    altura = cintura - barra_z
+    niveis = [0, .012, .065, .08, .25, .46, .7, .90, .96, 1]
+    fase = np.arange(n) * (2 * math.pi / n)
+    zona = np.array([x.value for x in BODY.data.attributes["_REGIAO"].data])
+    corpo = (zona == TRONCO) | (zona == PERNA)
+    keys = BODY.data.shape_keys.key_blocks
+    base = np.array([v.co[:] for v in keys["Basis"].data])
+    cintura_mask = corpo & (abs(base[:, 2] - cintura) < .035)
+    anca_mask = corpo & (abs(base[:, 2] - O["L_UpperLeg"].z) < .048)
+
+    def aneis(key):
+        co = np.array([v.co[:] for v in key.data])
+        def medidas(mask):
+            pontos = co[mask]
+            return np.array([max(abs(pontos[:, 0]))+.025, -min(pontos[:, 1])+.028, max(pontos[:, 1])+.028])
+        cima, anca = medidas(cintura_mask), medidas(anca_mask)
+        vertices = []
+        for t in niveis:
+            ate_anca = min(1, t*altura/.13)
+            rx, frente, costas = cima*(1-ate_anca) + anca*ate_anca
+            drapeado = max(0, t*altura-.10)
+            onda = 1+.025*t*np.cos(10*fase)
+            xs = (rx + drapeado*.28)*np.cos(fase)*onda
+            ys = (np.where(np.sin(fase)<0, frente, costas)+drapeado*.24)*np.sin(fase)*onda
+            vertices.extend(zip(xs,ys,np.full(n,cintura-t*altura)))
+        return np.array(vertices)
+
+    faces = []
+    for j in range(len(niveis)-1):
+        for i in range(n):
+            k = (i+1)%n
+            faces.append((j*n+i,(j+1)*n+i,(j+1)*n+k,j*n+k))
+    me = bpy.data.meshes.new(id_+"-saia")
+    me.from_pydata(aneis(keys["Basis"]).tolist(), [], faces)
+    ob = bpy.data.objects.new(me.name, me)
+    bpy.context.collection.objects.link(ob)
+    ob.parent = arm
+    for i in range(3):
+        mat = bpy.data.materials.new(f"T{i+1}")
+        mat.diffuse_color = (.6,.35,.35,1)
+        me.materials.append(mat)
+    for f in me.polygons:
+        j = f.index//n
+        f.material_index = 2 if j < 3 else 1 if j>=len(niveis)-3 else 0
+        f.use_smooth = True
+    pelvis = ob.vertex_groups.new(name="J_Bip_C_Hips")
+    pernas = [ob.vertex_groups.new(name=f"J_Bip_{lado}_UpperLeg") for lado in ["R","L"]]
+    for j,t in enumerate(niveis):
+        peso = .72 * t**1.45
+        for i,a in enumerate(fase):
+            idx=[j*n+i]
+            esquerda=float(np.clip(.5+1.7*math.cos(a),0,1))
+            pelvis.add(idx,1-peso,"REPLACE")
+            for g,w in zip(pernas,[1-esquerda, esquerda]):
+                if w*peso: g.add(idx,w*peso,"REPLACE")
+    ob.shape_key_add(name="Basis")
+    for key in list(keys)[1:]:
+        k = ob.shape_key_add(name=key.name,from_mix=False)
+        k.data.foreach_set("co",aneis(key).reshape(-1))
+    mod=ob.modifiers.new("Armature","ARMATURE")
+    mod.object=arm
+    return ob
+
+
+def exportar(ob, id_, saia=None):
     bpy.ops.object.select_all(action="DESELECT")
     arm.select_set(True); ob.select_set(True)
+    if saia is not None: saia.select_set(True)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.export_scene.gltf(
         filepath=os.path.join(KIT, "pecas", f"{id_}.glb"), export_format="GLB", use_selection=True,
@@ -379,7 +505,9 @@ for id_, d in PECAS.items():
     if gola_t is not None and "tronco" in cobre:
         cobre["tronco"][0] = round(max(cobre["tronco"][0], gola_t + 0.012), 3)
     vestir(ob, d, cadeias)
-    exportar(ob, id_)
+    saia = saia_da_tunica(id_, d) if "saia" in d else None
+    exportar(ob, id_, saia)
+    if saia is not None: bpy.data.objects.remove(saia)
     entrada = {"id": id_, "slot": d["slot"], "nome": d["nome"], "arquivo": f"pecas/{id_}.glb", "cores": d["cores"],
                "cobre": cobre, "padrao": d.get("padrao", False)}
     for k in ("estilo", "estampa"):

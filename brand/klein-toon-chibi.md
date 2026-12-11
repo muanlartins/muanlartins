@@ -1,7 +1,6 @@
 # Klein Toon Chibi: the characters' identity
 
-What makes a character on the stand, the card and the live's scenes look like the channel's. Every character follows
-it: Codex's made-to-measure ones and the creator's (`/perfil`, `scripts/criador/README.md`), so a viewer's own sits
+What makes a character on the stand, the card and the live's scenes look like the channel's. Every character uses the same creator kit (`/perfil`, `scripts/criador/README.md`), so a viewer's own sits
 in the same row as Frieren or the Cozinheiro and belongs there. The brand itself is [README.md](README.md); screens are
 [interface.md](interface.md).
 
@@ -20,13 +19,12 @@ that moves. It must read at 130 px on a card and as one of 36 on the stand.
 ## The body
 
 - **One mannequin** for every creator character: VRoid's CC0 female base, neutralised (`scripts/criador/base.py`),
-  the build set by sliders (Feminino, Forte, Cheinho, Altura, Cabeça), never a second base.
+  the build set by sliders for build, musculature, overall volume, belly, hips, leg volume, leg length and height, never a second base.
 - **Chibi marcado:** the head 1.86× an anime body's, the whole figure 0.84× (Leila and Neila's, the approved
   human reference; the made-to-measure ones range from 1.50× to 1.78× by anatomy). The mannequin bakes 1.7× and
-  the runtime adds the rest (`kit.js`'s `MARCADO`). The Cabeça slider moves it ±15% around that.
+  the runtime adds the rest (`kit.js`'s `MARCADO`). Head scale is fixed, including on old or imported codes. Eye shape, expression, skin and hair remain choices.
 - **A pose with weight:** idle arms hang relaxed (16° under the A pose), the moves are shared by everyone (`acoes.glb`).
-- Volumes that make someone themselves (a belly, a long neck, broad shoulders) are allowed through the sliders and,
-  past them, in a made-to-measure character.
+- Distinctive silhouettes come from shared body controls and catalogue parts. New traits must be available to everyone through the creator.
 
 ## The toon
 
