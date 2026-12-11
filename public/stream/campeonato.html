@@ -2261,6 +2261,7 @@
         width: 100%;
         flex: 1;
       }
+      .campeao-3d { position: absolute; inset: 0; width: 100%; height: 100%; }
       .festa-fa span {
         font-size: 30px;
         font-weight: 700;
@@ -2436,6 +2437,7 @@
     <script src="bolinha.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe, poseDaFesta, retrato } from "./fas3d.js"
+      import { ESPECIAIS } from "./torcedor3d/elenco.js"
       import { carregarAliados, definirNicks, ehDele, virado } from "./lados-do-jogo.js"
       import { emblema, rankDe } from "./rank/rank-rl.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
@@ -3036,6 +3038,8 @@
       function fecharPosJogo() {
         if (!pj) return
         pj.vivo = false
+        clearTimeout(pj.brinde)
+        pj.campeao3d?.descartar()
         pj.timers.forEach(clearTimeout)
         pj.retratos.forEach((r) => r.largar())
         for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.removeAttribute("src"), v.load(), v.classList.remove("agora")
@@ -3222,7 +3226,7 @@
         const BATE = 620 // the ball reaches the screen and bursts
         await new Promise((fim) => {
           const quadro = (agora) => {
-            const t = agora - t0
+            const t = Math.max(0, agora - t0)
             if (!p.vivo) return fim()
             // The panels: a white streak, the winners' colour, the Klein ground; in, a hold, on and out.
             const entra = [
@@ -3444,6 +3448,7 @@
       // A match Luan watched has its clips marked with it (`campeonato`); one he played (2026-12-05) has the clips of
       // his stand's goals and saves, a private match's, saved between its start and a little after its end.
       async function buscarLances(p) {
+        if (params.get("demo") === "campeao" && !params.has("lances")) return []
         const marcada = (l) => (p.guids ? p.guids.has(l.campeonato) : l.campeonato === p.guid)
         const daPartida = (l) => marcada(l) || (!l.campeonato && l.modo === "Partida privada" && p.inicio && l.em >= p.inicio && l.em <= p.fim + 10000)
         const MAX = p.tipo === "serie" ? 12 : 8
@@ -3811,10 +3816,47 @@
         document.body.classList.add("pos-jogo")
         $("posjogo").dataset.fase = "festa"
         $("posjogo").classList.add("on")
-        if (vencedor !== null) momentoCampeao(d, vencedor)
+        if (vencedor !== null) momentoCampeao(d, vencedor).then(() => {
+          if (!meu.vivo) return
+          meu.apresentado = true
+          meu.comemorar?.()
+        })
         cicloDaSerie(meu)
       }
       /** The champions' moment: the title, the team, its players' 3D fans celebrating, the series game by game. */
+      async function palcoDoCampeao(p, pose, look) {
+        if (!look.personagem || matchMedia("(prefers-reduced-motion: reduce)").matches) return false
+        const tela = el("canvas", { className: "campeao-3d" })
+        pose.append(tela)
+        try {
+          const { palco } = await import("./torcedor3d/personagem.js")
+          if (!p.vivo) return false
+          const ator = await palco(tela, look.personagem, { cor: look.corTime, giro: .12, chapeu: look.variante })
+          const taca = ator?.acoes.find(a => a.nome === "erguer_taca")
+          if (!taca || !p.vivo) {
+            ator?.descartar()
+            tela.remove()
+            return false
+          }
+          p.campeao3d = ator
+          p.comemorar = () => {
+            if ($("posjogo").dataset.fase !== "festa") return
+            ator.tocar("erguer_taca")
+            if (ator.acoes.some(a => a.nome === "champanhe")) {
+              clearTimeout(p.brinde)
+              p.brinde = setTimeout(() => {
+                if (p.vivo && $("posjogo").dataset.fase === "festa") ator.tocar("champanhe")
+              }, (taca.dur + .4) * 1000)
+            }
+          }
+          if (p.apresentado) p.comemorar()
+          return true
+        } catch (e) {
+          console.warn("campeonato: palco do campeão", e)
+          tela.remove()
+          return false
+        }
+      }
       function montarFesta(p) {
         const { lados, vencedor, jogadores } = p
         const caixa = $("pj-festa")
@@ -3829,9 +3871,11 @@
         for (const login of quem.slice(0, 4)) {
           const pose = el("div", { className: "pose" })
           fas.append(el("div", { className: "festa-fa" }, pose, el("span", { textContent: t.nomes[login] ?? login })))
-          carregar([login]).then(() => {
+          carregar([login]).then(async () => {
             if (!p.vivo) return
             const look = lookDe(aparencias.get(login) ?? null, login)
+            if (login === quem[0] && await palcoDoCampeao(p, pose, look)) return
+            if (!p.vivo) return
             const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 430 })
             p.retratos.push(r)
             r.festa(Infinity)
@@ -3860,7 +3904,7 @@
           for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora"), somPj.parar()
           $("posjogo").dataset.fase = f
           if (f === "quadro") animarQuadro(p)
-          else for (const r of p.retratos) r.festa(Infinity)
+          else { p.comemorar?.(); for (const r of p.retratos) r.festa(Infinity) }
         }
         while (p.vivo) {
           await esperaPj(p, 14000)
@@ -4231,6 +4275,19 @@
         let tick = 0
         const partida = "demo-partida"
         const estado = (extra = {}) => receber({ tipo: "estado", partida, tempo, prorrogacao: false, replay: false, acabou: false, placar: [...placar], alvo: { nome: jogadores[alvo].nome, time: jogadores[alvo].time }, bola: 80, jogadores: structuredClone(jogadores), ...extra })
+        if (params.get("demo") === "campeao") {
+          // Rehearse on the team's starter recipes, including without access to the profile API.
+          for (const login of pareamento.sorteio.times.flatMap(t => t.logins)) {
+            aparencias.set(login, ESPECIAIS[login] ? { personagem: ESPECIAIS[login] } : null)
+            pedidos.set(login, Promise.resolve())
+          }
+          const jogo = pareamento.sorteio.partidas[0]
+          jogo.vencedor = jogo.a
+          jogo.jogos = [{ a: 3, b: 2, origem: partida, em: Date.now() }]
+          pareamento.sorteio.agora = jogo.id
+          atualizarTela()
+          return
+        }
         pareamento.sorteio.times.flatMap((t) => t.logins).forEach(mapaDe)
         estado()
         if (!["jogo", "fim"].includes(params.get("demo"))) {

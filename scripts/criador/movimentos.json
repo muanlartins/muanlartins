@@ -66,6 +66,67 @@
         "J_Bip_C_UpperChest": 0.5
       },
       "olhar": "frente"
+    },
+    "passinho": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mandar o passinho",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ],
+        "voltas": 4
+      }
+    },
+    "erguer_taca": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.31,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Erguer a taça",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "champanhe": {
+      "fonte": "ual2",
+      "clipe": "Chest_Open",
+      "velocidade": 0.46,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Estourar o champanhe",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ]
+      }
     }
   }
 }

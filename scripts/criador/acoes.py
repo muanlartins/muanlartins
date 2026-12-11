@@ -48,7 +48,7 @@ def ler(caminho):
     return j, b[28 + n:28 + n + m]
 
 
-def main():
+def main(metadados=None):
     origem, saida, *clipes = sys.argv[1:]
     clipes = clipes or PADRAO
     j, binario = ler(origem)
@@ -142,6 +142,8 @@ def main():
                              "interpolation": s.get("interpolation", "LINEAR")})
             canais.append({"sampler": len(samplers) - 1, "target": c["target"]})
         anims.append({"name": an["name"], "samplers": samplers, "channels": canais})
+        if metadados and an["name"] in metadados:
+            anims[-1]["extras"] = {"acao": metadados[an["name"]]}
         print(an["name"], len(canais), "trilhas")
     falta = set(clipes) - {a["name"] for a in anims}
     if falta:

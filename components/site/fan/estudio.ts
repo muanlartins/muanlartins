@@ -99,11 +99,14 @@ export function bola(q: Quem, altura = 128): Promise<HTMLCanvasElement | null> {
   let p = bolas.get(chave)
   if (!p) {
     p = filaBola.then(async () => {
-      // A made-to-measure character's ball is baked with it (bola.webp); until it has one, their classic fan's.
+      // Recipes use the same team colour and season as their portrait. Earlier models may have a baked map.
       const id = q.look || q.modelo ? personagemPublicado(q.aparencia, q.login) : exibidoDe(q.aparencia, q.login)
       if (id) {
-        const pronta = await bolaDoPersonagem(id, altura).catch(() => null)
-        if (pronta) return pronta
+        const { codigo } = await vestido(JSON.stringify(q))
+        const hex = codigo.slice(codigo.lastIndexOf(":") + 1)
+        const cor = hex ? `#${hex}` : ""
+        const pronta = await bolaDoPersonagem(id, altura, q.natal, cor).catch(() => null)
+        if (pronta || ehReceita(id)) return pronta
       }
       const [, F2] = await carregar()
       const { look } = await vestido(JSON.stringify(q))
@@ -116,6 +119,9 @@ export function bola(q: Quem, altura = 128): Promise<HTMLCanvasElement | null> {
     })
     filaBola = p.catch(() => null)
     bolas.set(chave, p)
+    const atual = p
+    const liberar = () => { if (bolas.get(chave) === atual) bolas.delete(chave) }
+    p.then((mapa) => { if (!mapa) liberar() }, liberar)
     if (bolas.size > 300) bolas.delete(bolas.keys().next().value!)
   }
   return p

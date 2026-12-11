@@ -54,8 +54,8 @@ async function daFolha(id: string, quadro: Quadro, pose: Pose, variante: Variant
 }
 
 /** The ball's map from bola.webp, drawn on a canvas `2·altura × altura`, or null when the character has none yet. */
-export async function bolaDoPersonagem(id: string, altura: number): Promise<HTMLCanvasElement | null> {
-  if (ehReceita(id)) return null
+export async function bolaDoPersonagem(id: string, altura: number, natal = false, cor = ""): Promise<HTMLCanvasElement | null> {
+  if (ehReceita(id)) return (await carregar()).mapaDaBola(id, altura, natal ? "gorro" : null, cor)
   const F = await carregarFolhas()
   const b = await F.bola(id)
   if (!b) return null

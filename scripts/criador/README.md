@@ -51,6 +51,8 @@ Since 2026-12-11 all eight former specials use the same mechanism. An equipped l
 in the regular editor for its owner. The first edit moves it into their personal recipe on save. Everyone can start
 from any of the eight under Estilos → Usar como base. Leila and Neila use the JSONs in `exemplos/`; the other six
 use `prontos/<id>.json`. Only the four public defaults take a team shirt. Ship the kit for all eight.
+For a small portrait use the `cabeca` frame. At up to 256 device pixels its internal lines are lighter. Objects held in a hand are outside the portrait. The podium still uses `inteiro`. For a recipe's marble, `personagem.js` photographs the front and back of the same head (including the seasonal hat and team colour), then projects them onto the sphere. The site, the OBS worker and its page fallback use the same map. Review the rendered ranking row and a ball at 22 px as well as an enlarged view.
+
 New body traits and props belong in the shared catalogue. Livre on /perfil edits the primitives directly.
 
 Jack Sparrow for `hartzws` uses `prontos/4a7697d9fd.json`. Its local preview is `/perfil#t=P1:4a7697d9fd`.

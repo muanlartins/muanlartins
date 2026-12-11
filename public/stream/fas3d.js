@@ -10,6 +10,7 @@
 // fotografo.sessao: building the fan, then one pose a step), at most ORCAMENTO ms of steps a frame, building a fan (the
 // one big step, 5 to 80 ms) alone at the top of a frame. Pictures are ImageBitmaps cut to the fan; whoever asked for
 // them closes them (soltar) when the fan goes.
+import { fotografarReceita } from "./torcedor3d/fotos-receita.js"
 import { FOTO, fotografo } from "./torcedor3d/boneco.js"
 import { torcedorDe } from "./torcedor3d/antigo.js"
 import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
@@ -84,6 +85,7 @@ async function fotosDaFolha(job) {
   return fotos
 }
 /** A character's job being cut from its sheet (one at a time, as the oven's). */
+const alturas = Object.fromEntries(Object.entries(FOTO).map(([k, v]) => [k, v.h]))
 let folhaEmCurso = null
 /** The next job to bake, after cutting from a sheet whatever a character's can give. */
 function proximoParaAssar() {
@@ -91,8 +93,17 @@ function proximoParaAssar() {
   const job = proximoJob()
   const id = job?.look?.personagem
   if (!id) return job
-  // A creator's character has no sheet: the oven bakes it from the kit (fas3d-forno.js); on the page, their classic fan.
-  if (ehReceita(id)) return forno.falhou ? { ...job, look: semMarca(job.look) } : job
+  // A recipe uses the same kit and frames in the worker and the page fallback.
+  if (ehReceita(id)) {
+    if (!forno.falhou) return job
+    folhaEmCurso = job
+    import("./torcedor3d/personagem.js")
+      .then((P) => fotografarReceita(P, job, alturas))
+      .then((fotos) => guardado(job, fotos))
+      .catch((e) => { job.falhar?.(); console.error("fas3d: receita", e) })
+      .finally(() => { folhaEmCurso = null; acordar() })
+    return null
+  }
   const chave = `${id}|${job.quadro ?? "inteiro"}`
   if (semFolha.has(chave)) return { ...job, look: semMarca(job.look) }
   folhaEmCurso = job
@@ -197,8 +208,8 @@ function desistir(porque) {
   forno.falhou = true
   console.warn("fas3d: baking on the page:", porque)
   forno.w?.terminate()
-  // Whatever was in the oven is asked for again by its source.
-  if (obra?.id) obra = null
+  // The current job may be a one-shot request, such as a marble. Return it to the queue.
+  if (obra?.id) { const { job } = obra; obra = null; if (job.valido()) pedir(job) }
 }
 try {
   if (new URLSearchParams(location.search).get("forno") === "0" || typeof OffscreenCanvas === "undefined" || typeof Worker === "undefined") throw new Error("no worker")
@@ -212,7 +223,7 @@ try {
       if (data.fotos) {
         guardado(o.job, data.fotos)
         anotar(data.ms)
-      } else console.error("fas3d:", data.erro)
+      } else { o.job.falhar?.(); console.error("fas3d:", data.erro) }
     } else soltar(data.fotos)
   }
   forno.w.onerror = (e) => desistir(e.message ?? "error")
@@ -318,8 +329,8 @@ const assadas = new Map()
 export function bola(look, { altura = 128 } = {}) {
   const chave = altura + JSON.stringify(look)
   if (assadas.has(chave)) return assadas.get(chave)
-  // A character's ball is baked with it (bola.webp); until it has one, their classic fan's head.
-  if (look.personagem) {
+  // Earlier published characters carry their marble in bola.webp. Recipes go through the oven.
+  if (look.personagem && !ehReceita(look.personagem)) {
     const pronta = Folhas.bola(look.personagem)
       .catch(() => null)
       .then((img) => {
@@ -342,6 +353,7 @@ export function bola(look, { altura = 128 } = {}) {
       px: altura,
       quadro: "bola",
       valido: () => true,
+      falhar: () => resolver(null),
       guardar(f) {
         const img = f.bola?.img
         if (!img) return resolver(null)
@@ -355,6 +367,7 @@ export function bola(look, { altura = 128 } = {}) {
     })
   })
   assadas.set(chave, pronta)
+  pronta.then((mapa) => { if (!mapa && assadas.get(chave) === pronta) assadas.delete(chave) })
   if (assadas.size > 120) assadas.delete(assadas.keys().next().value)
   return pronta
 }

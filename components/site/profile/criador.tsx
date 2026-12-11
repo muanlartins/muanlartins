@@ -37,7 +37,8 @@ const FAIXAS = R.FAIXAS as unknown as { corpo: Record<string, [number, number]>;
 const { CABELOS, CALCAS, CAMADAS_DO_ROSTO, OLHOS, PELES, ROUPAS } = R
 const SLOTS_DE_ADERECO = R.SLOTS_DE_ADERECO as string[]
 const cabeNoSlot = R.cabeNoSlot as unknown as (def: Peca, slot: string) => boolean
-type Palco = { trocar(ref: string, o?: { cor?: string }): Promise<boolean>; tocar(acao: string): void; descartar(): void }
+type Acao = { nome: string; rotulo: string }
+type Palco = { acoes: Acao[]; trocar(ref: string, o?: { cor?: string }): Promise<boolean>; tocar(acao: string): void; descartar(): void }
 type Aba = "corpo" | "rosto" | "cabelo" | "roupa" | "aderecos" | "livre" | "estilos"
 /** The creator's kit on the site (kit.js's default folder; publicar_personagens.py kit ships it). */
 const KIT = "/personagens/kit"
@@ -74,6 +75,7 @@ const MARCAS_MAX = 4
 export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo: string | null; cor?: string; aoMudar: (codigo: string | null) => void }) {
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null)
   const [falhou, setFalhou] = useState(false)
+  const [acoes, setAcoes] = useState<Acao[]>([])
   const [aba, setAba] = useState<Aba>("corpo")
   const [indiceLivre, setIndiceLivre] = useState(0)
   const [colar, setColar] = useState("")
@@ -114,6 +116,7 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
           if (!vivo) return feito.descartar()
           p = feito as unknown as Palco
           palco.current = p
+          setAcoes(p.acoes)
           const atual = desejado.current
           if (atual.ref !== ref || atual.cor !== cor) void p.trocar(atual.ref, { cor: atual.cor })
         },
@@ -179,6 +182,12 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
           <Button size="sm" onClick={() => aoMudar(null)} disabled={!codigo}>Voltar ao padrão</Button>
           <Button size="sm" onClick={copiar} disabled={!receita}>Copiar código</Button>
         </div>
+        {acoes.length > 0 && <details>
+          <summary className="cursor-pointer text-sm font-medium">Testar animação</summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {acoes.map(a => <Button key={a.nome} size="sm" onClick={() => palco.current?.tocar(a.nome)}>{a.rotulo}</Button>)}
+          </div>
+        </details>}
         <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), usarCodigo())}>
           <Input value={colar} onChange={(e) => setColar(e.target.value)} placeholder="Colar um código K1:…" aria-label="Código de um personagem" boxClassName="min-w-0 flex-1" />
           <Button size="sm" type="submit" disabled={!colar.trim() || !catalogo}>Usar código</Button>
