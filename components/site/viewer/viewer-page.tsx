@@ -157,7 +157,15 @@ export function ViewerPage({ login: given }: { login: string }) {
   const [undoing, setUndoing] = useState(false)
 
   // Each source's load, and its retry (which shows the loading state again first).
-  const fetchPerson = useCallback(() => loadPerson(login).then((p) => setPerson(p ? ok(p) : failed)), [login])
+  const fetchPerson = useCallback(
+    () =>
+      loadPerson(login).then((p) => {
+        // A login that changed on Twitch: their page is the new one's (infra/sigma/renomear.mjs).
+        if (p?.renomeado) return window.location.replace(`/torcedor/${p.renomeado}${window.location.hash}`)
+        setPerson(p ? ok(p) : failed)
+      }),
+    [login],
+  )
   const fetchDuels = useCallback(() => loadDuelist(login).then((d) => setDuels(ok(d)), () => setDuels(failed)), [login])
   const fetchRaces = useCallback(() => loadRacer(login).then((r) => setRaces(ok(r)), () => setRaces(failed)), [login])
   const fetchMural = useCallback(() => loadMural().then((m) => setMural(ok(m)), () => setMural(failed)), [])

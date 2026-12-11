@@ -21,7 +21,8 @@
 //
 // Public: POST /reservar, GET /reserva?id=, POST /musica (a refused song's new text), GET /mural (the site's /mural:
 // the goals and their Pix), GET /metas (the goals alone, with their dates, for the agenda). The phone: POST /notificacao with x-token. The stream: GET /canal, GET /audio?id= and
-// POST /canal with x-chave (the Σ key, already in OBS).
+// POST /canal with x-chave (the Σ key, already in OBS). The Σ API: POST /canal/renomear with x-chave, { de, para }, a viewer
+// who changed their Twitch login (their Pix and gift subs name the new one).
 //
 // A Christmas goal (tema "natal", from the dock): each of its Pix hangs a present on the tree that the overlay and the
 // mural draw (public/stream/presente.js), as chosen on /pix (`presente`, kept as sent: the drawing checks it) or, with
@@ -942,5 +943,26 @@ export async function handler(event) {
     const p = lerJson(event)
     return p ? acao(p) : out(400, {})
   }
+  if (metodo === "POST" && caminho === "/canal/renomear") {
+    const p = lerJson(event)
+    return p ? renomear(p.de, p.para) : out(400, {})
+  }
   return out(404, {})
+}
+
+// A viewer who changed their Twitch login (the Σ API found their id under another one, infra/sigma/renomear.mjs): their
+// Pix and the gift subs they won name the new login. Their Σ and `doado` are the Σ API's to move.
+async function renomear(de, para) {
+  if (!LOGIN.test(de ?? "") || !LOGIN.test(para ?? "") || de === para) return out(400, {})
+  let movidos = 0
+  for (const pk of ["pix", "sorteio"])
+    for (const i of (await todos(pk)).filter((i) => i.login === de)) {
+      await db
+        .send(new UpdateCommand({ TableName: T, Key: { pk, sk: i.sk }, ConditionExpression: "login = :de", UpdateExpression: "SET login = :para", ExpressionAttributeValues: { ":de": de, ":para": para } }))
+        .then(() => movidos++)
+        .catch((e) => {
+          if (e.name !== "ConditionalCheckFailedException") throw e
+        })
+    }
+  return out(200, { movidos })
 }
