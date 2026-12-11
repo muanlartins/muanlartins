@@ -1,3 +1,4 @@
+import { fotografarReceita } from "./torcedor3d/fotos-receita.js"
 // The oven: fas3d.js's fans baked in a worker, so no frame of the overlay pays for building one (criarBoneco takes 5 to
 // 80 ms in one go, which no step can split). The very same boneco.js on an OffscreenCanvas: a worker has no document,
 // so the canvases it asks for are OffscreenCanvases, and no import map, so "three" and its own imports are rewritten
@@ -66,18 +67,7 @@ let criador = null
 async function assarReceita({ look, poses, px, quadro: q = "inteiro" }) {
   criador ??= modulo(new URL("personagem.js", base).href).then((u) => import(u))
   const P = await criador
-  // the oven's px is pixels per unit of boneco.js's frame; a character's picture is the frame's height in pixels
-  const altura = Math.max(16, Math.round(px * (FOTO_H[q] ?? FOTO_H.inteiro)))
-  // December's hat ("gorro", "elfo"), which a made-to-measure character has in its sheets, put on the model
-  const chapeu = look.variante && look.variante !== "normal" ? look.variante : null
-  const telas = await P.fotos(look.personagem, poses, { altura, quadro: q, cor: look.corTime ?? "", chapeu })
-  if (!telas) throw new Error(`sem receita ${look.personagem}`)
-  const out = {}
-  for (const [pose, c] of Object.entries(telas)) {
-    const img = await createImageBitmap(c)
-    out[pose] = { img, x: 0, y: 0, W: c.width, H: c.height, ancoras: c.ancoras ?? {} }
-  }
-  return out
+  return fotografarReceita(P, { look, poses, px, quadro: q }, FOTO_H)
 }
 let FOTO_H = {}
 

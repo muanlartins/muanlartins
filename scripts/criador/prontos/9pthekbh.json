@@ -22,10 +22,11 @@
       ]
     },
     "cima": {
-      "id": "manga-longa",
+      "id": "vestido-de-maga",
       "cores": [
-        "#f1ebdf",
-        "#c8a253"
+        "#f5f0e7",
+        "#d3b46b",
+        "#242331"
       ]
     },
     "baixo": {
@@ -36,16 +37,18 @@
       ]
     },
     "pes": {
-      "id": "tenis",
+      "id": "bota-dobrada",
       "cores": [
-        "#867051",
-        "#584a3e"
+        "#796348",
+        "#9c8463"
       ]
     },
     "pescoco": {
-      "id": "lenco-pescoco",
+      "id": "manto-de-maga",
       "cores": [
-        "#ddc68b"
+        "#f3efec",
+        "#d3b46b",
+        "#a23735"
       ]
     },
     "mao2": {
@@ -55,29 +58,21 @@
         "#e2bd6c",
         "#b93055"
       ]
+    },
+    "orelhas": {
+      "id": "orelhas-pontudas",
+      "cores": [
+        "#f8ddcf",
+        "#e3af9e"
+      ]
+    },
+    "brincos": {
+      "id": "brincos-de-gota",
+      "cores": [
+        "#d5af62",
+        "#b13751"
+      ]
     }
   },
-  "livre": [
-    {
-      "forma": "orelha",
-      "osso": "cabeca",
-      "pos": [
-        0.164,
-        0.13,
-        -0.02
-      ],
-      "esc": [
-        0.035,
-        0.102,
-        0.032
-      ],
-      "cor": "#f8ddcf",
-      "rot": [
-        -15,
-        0,
-        -60
-      ],
-      "espelho": true
-    }
-  ]
+  "livre": []
 }

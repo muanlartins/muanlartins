@@ -124,6 +124,9 @@ PECAS = {
     "vestido-de-inverno": dict(slot="cima", nome="Vestido de inverno", cores=["#a92f45", "#fff3dc", "#513836"],
                      cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(.68), *manga(.96)],
                      folga=.010, solta=.006, camada=1, saia=.49, cobre={"tronco":[0,.65], "braco":[0,.94]}),
+    "vestido-de-maga": dict(slot="cima", nome="Vestido de maga", tipo="maga", cores=["#f5f0e7", "#d3b46b", "#242331"],
+                            cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(.638, faixa=0), *manga(.95)],
+                            folga=.010, solta=.009, camada=1, saia=.60, folga_da_saia=.009, cobre={"tronco":[0,.65], "braco":[0,.93]}),
     "camisa-com-colete": dict(slot="cima", nome="Camisa com colete e faixa", cores=["#ede1c3", "#39414a", "#9a5848"],
                      cadeias={TRONCO, BRACO, PESCOCO}, cortes=[*gola_v(.037), barra(.87), *manga(.87)],
                      folga=.014, solta=.025, camada=2, tipo="colete", cobre={"tronco":[.12,.84], "braco":[0,.84]}),
@@ -305,9 +308,9 @@ def vestir(ob, d, cadeia_da_face):
         faixa = any(f and cad[0] in ch and (ld is None or ld == cad[1]) and -f - 1e-4 <= (c - co).dot(no) <= 1e-4
                     for (co, no, ch, ld, _, f) in d["cortes"])
         p.material_index = 1 if faixa else 0
-    if d.get("tipo") == "colete":
+    if d.get("tipo") in ("colete", "maga"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("colete", "bota"):
+    if d.get("tipo") in ("colete", "bota", "maga"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -329,6 +332,18 @@ def paineis_da_roupa(ob, d):
         dividir(Vector((0, 0, dobra)), vertical)
         for f in bm.faces:
             f.material_index = int(f.calc_center_median().z >= dobra)
+    elif d["tipo"] == "maga":
+        faixas = [(z_tronco(t+.026), z_tronco(t)) for t in (.19, .30, .41)]
+        meia_largura = .062
+        for x in (-meia_largura, meia_largura):
+            dividir(Vector((x,0,0)), Vector((1,0,0)))
+        for baixo, alto in faixas:
+            for z in (baixo, alto):
+                dividir(Vector((0,0,z)), vertical)
+        for f in bm.faces:
+            c = f.calc_center_median()
+            if abs(c.x) < meia_largura and c.y < O["J_Bip_C_Neck"].y and any(a < c.z < b for a,b in faixas):
+                f.material_index = 2
     else:
         faixa = [z_tronco(t) for t in (.78, .66)]
         for z in faixa:
@@ -432,6 +447,8 @@ def saia_da_tunica(id_, d):
             pontos = co[mask]
             return np.array([max(abs(pontos[:, 0]))+.025, -min(pontos[:, 1])+.028, max(pontos[:, 1])+.028])
         cima, anca = medidas(cintura_mask), medidas(anca_mask)
+        cima += d.get("folga_da_saia", 0)
+        anca += d.get("folga_da_saia", 0)
         vertices = []
         for t in niveis:
             ate_anca = min(1, t*altura/.13)

@@ -51,7 +51,11 @@ Since 2026-12-11 all eight former specials use the same mechanism. An equipped l
 in the regular editor for its owner. The first edit moves it into their personal recipe on save. Everyone can start
 from any of the eight under Estilos → Usar como base. Leila and Neila use the JSONs in `exemplos/`; the other six
 use `prontos/<id>.json`. Only the four public defaults take a team shirt. Ship the kit for all eight.
+For a small portrait use the `cabeca` frame. At up to 256 device pixels its internal lines are lighter. Objects held in a hand are outside the portrait. The podium still uses `inteiro`. For a recipe's marble, `personagem.js` captures the head in six directions from inside the skull. The outer surface along each direction paints the sphere with the face, hair, glasses and seasonal hat. Check the back of a bald head and the front of a layered fringe as it turns. The site, the OBS worker and its page fallback use the same map. Review the rendered ranking row and a ball at 22 px as well as an enlarged view.
+
 New body traits and props belong in the shared catalogue. Livre on /perfil edits the primitives directly.
+
+Frieren (`9pthekbh`) wears the catalogue's `vestido-de-maga`, `manto-de-maga` and folded boots. The dress carries the body morphs and the dark jacket bands. The open mantle, standing collar and garnet clasp share the neck attachment. The pointed ears, paired garnet earrings and lunar staff are independent catalogue pieces. The earrings use their own slot on the two ear anchors, so they can also be worn on the mannequin’s ordinary ears.
 
 Jack Sparrow for `hartzws` uses `prontos/4a7697d9fd.json`. Its local preview is `/perfil#t=P1:4a7697d9fd`.
 The [Academy's costume reference](https://www.oscars.org/sites/oscars/files/teachersguide-costumedesign-2015.pdf)

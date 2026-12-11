@@ -14,6 +14,7 @@ import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { clone as clonarEsqueleto } from "three/addons/utils/SkeletonUtils.js"
+import { instalarEmotes, maoLivre } from "./emotes.js"
 import { pintar, finalizar, ALTURA_BASE } from "./personagem.js"
 import { urlDoKit, normalizar, semConflitos, CADEIAS, CAMADAS_DO_ROSTO, OSSOS_LIVRES } from "./receita.js"
 
@@ -39,8 +40,16 @@ export function carregarKit() {
     ])
     const pecas = new Map()
     const imagens = new Map()
+    const acoesPublicas = {}
+    const salsa = acoes.animations.find((c) => c.name === "danca")
+    if (salsa) acoesPublicas.danca = { rotulo: "Dançar salsa", dur: salsa.duration }
+    for (const a of movimentos?.parser.json.animations ?? []) {
+      const meta = a.extras?.acao
+      const clipe = movimentos.animations.find((c) => c.name === a.name)
+      if (meta && clipe) acoesPublicas[a.name] = { ...meta, dur: clipe.duration * (meta.voltas ?? 1) }
+    }
     return {
-      base, acoes: [...acoes.animations, ...(movimentos?.animations ?? [])], catalogo, info,
+      acoesPublicas, base, acoes: [...acoes.animations, ...(movimentos?.animations ?? [])], catalogo, info,
       porId: new Map((catalogo.pecas ?? []).map((p) => [p.id, p])),
       /** A part's GLB, once. */
       peca(id) {
@@ -272,6 +281,7 @@ function porLivres(raiz, ossos, livre) {
       malha.name = `livre_${l.forma}`
       malha.userData.tipo = 0
       malha.userData.livre = i
+      if (nome === "maoE" || nome === "maoD") malha.userData.naMao = true
       inv.copy(osso.matrixWorld).invert()
       new THREE.Matrix4().multiplyMatrices(inv, mundo).decompose(malha.position, malha.quaternion, malha.scale)
       osso.add(malha)
@@ -414,7 +424,7 @@ function segurar(copia, ossos, lado, giro = GIRO_DO_PUNHO) {
   copia.tocar = (...args) => {
     for (const [b, repouso] of dedos) b.quaternion.copy(repouso)
     tocar(...args)
-    for (const [b, , q] of dedos) b.quaternion.multiply(q)
+    if (!maoLivre(args[0])) for (const [b, , q] of dedos) b.quaternion.multiply(q)
   }
   const polegar = fecharPolegar(ossos, lado)
   if (polegar) dedos.push(polegar)
@@ -1203,7 +1213,8 @@ function moldar(raiz, ossos, med) {
 export async function prepararReceita(kit, receitaCrua) {
   const r = normalizar(receitaCrua, kit.catalogo)
   const ids = Object.values(r.pecas).map((p) => p.id)
-  const gltfs = new Map(await Promise.all(ids.map(async (id) => [id, await kit.peca(id)])))
+  if (kit.acoesPublicas.erguer_taca) ids.push("taca")
+  const gltfs = new Map(await Promise.all([...new Set(ids)].map(async (id) => [id, await kit.peca(id)])))
   return { r, gltfs }
 }
 
@@ -1337,6 +1348,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
     else if (/^mao[ED]$/.test(e?.ponto ?? "") && p.def.pegada !== "aberta") maos.set(e.ponto === "maoE" ? "L" : "R", GIRO_DO_PUNHO)
   }
   for (const [lado, giro] of maos) segurar(copia, ossos, lado, giro)
+  instalarEmotes(copia, raiz, ossos, gltfs.get("taca")?.scene, pintar)
   // framed by its own landmarks (personagem.js's enquadrar): the sliders move the head and the waist
   copia.porMarcos = true
   copia.receita = r

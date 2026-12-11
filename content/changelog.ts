@@ -293,7 +293,7 @@ export const SHIPPED: Shipped[] = [
     tag: "live",
     // TODO(Luan): rascunho do título e da linha, revisar
     title: "Personagens 3D da torcida",
-    text: "Monta o seu personagem 3D peça por peça, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia.",
+    text: "Monta o seu personagem 3D peça por peça, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia. Dá pra testar a salsa, o passinho e as comemorações de campeão no perfil.",
     href: "/perfil",
     media: [
       media("torcedor-3d-criador", "O criador de personagem no perfil: o personagem de boné e camisa azul ao lado dos estilos prontos, Cozinheiro, Pescadora, Pirata, Skatista, Arquibancada, Gamer e Praia"),

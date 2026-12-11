@@ -117,6 +117,12 @@ void main(){
   } else {
     limiar = -0.7;
   }
+  #ifdef BOLA
+  // Colour on the glass. bolinha.js or the race lights the sphere itself.
+  if (tx.a < 0.45) discard;
+  gl_FragColor = vec4(base, 1.0);
+  return;
+  #endif
   vec3 N = normalize(vN); if (!gl_FrontFacing && uVolume < 0.5) N = -N;
   vec3 V = normalize(cameraPosition - vW);
   float ndl = dot(N, uLuz);
@@ -180,7 +186,7 @@ void main(){
 const VERT_TELA = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`
 const FRAG_TELA = /* glsl */ `
 uniform sampler2D tCor; uniform sampler2D tG; uniform vec2 uTam; uniform float uRaio; uniform float uMpp;
-uniform vec3 uTinta; uniform float uLimiar;
+uniform vec3 uTinta; uniform float uLimiar; uniform float uRetrato;
 varying vec2 vUv;
 void main(){
   vec4 cor = texture2D(tCor, vUv);
@@ -191,10 +197,10 @@ void main(){
   float linha = 0.0;
   for (int j = -7; j <= 7; j++) for (int i = -7; i <= 7; i++) {
     vec2 o = vec2(float(i), float(j)); float d = length(o);
-    float rs = uRaio * 1.35;
+    float rs = uRaio * mix(1.35, 0.94, uRetrato);
     if (d > rs + 0.5 || d < 0.5) continue;
     vec4 q = texture2D(tG, vUv + o / uTam);
-    float e = 0.0; float r = uRaio;
+    float e = 0.0; float r = uRaio * mix(1.0, 0.48, uRetrato);
     if (q.a <= 0.0) { e = 1.0; r = rs; }
     else {
       float dz = q.a - g.a;
@@ -267,7 +273,7 @@ async function carregarReceita(ref) {
   // a ready-made character (elenco.js's PRONTOS) takes the team's colour on its shirt, as the plain default does
   const pronto = prontoDaReceita(ref)
   return { id: ref, receita: preparada.r, padrao, tinge: padrao || PADROES.includes(pronto),
-    cfg: { nome: pronto ? NOMES[pronto] : padrao ? "Padrão" : "Criado" }, montar: (o) => K.montarPreparada(kit, preparada, o) }
+    cfg: { acoes: kit.acoesPublicas, nome: pronto ? NOMES[pronto] : padrao ? "Padrão" : "Criado" }, montar: (o) => K.montarPreparada(kit, preparada, o) }
 }
 
 const chapeus = new Map()
@@ -534,7 +540,7 @@ export function criarDesenho(canvas) {
   const alvoG = new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
   const tela = new THREE.ShaderMaterial({
     uniforms: { tCor: { value: alvoCor.texture }, tG: { value: alvoG.texture }, uTam: { value: new THREE.Vector2() },
-      uRaio: { value: 2 }, uMpp: { value: 0.001 }, uTinta: { value: hex("#001447") }, uLimiar: { value: 0.004 } },
+      uRaio: { value: 2 }, uRetrato: { value: 0 }, uMpp: { value: 0.001 }, uTinta: { value: hex("#001447") }, uLimiar: { value: 0.004 } },
     vertexShader: VERT_TELA, fragmentShader: FRAG_TELA, depthTest: false, depthWrite: false,
   })
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), tela)
@@ -543,7 +549,7 @@ export function criarDesenho(canvas) {
   return {
     renderer,
     /** `ss`: drawn pixels per shown pixel; `dist`: the camera's distance to the subject, for the lines' width. */
-    desenhar(cena, camera, ss, dist, alvo = null) {
+    desenhar(cena, camera, ss, dist, alvo = null, retrato = false) {
       renderer.getDrawingBufferSize(t)
       for (const a of [alvoCor, alvoG]) if (a.width !== t.x || a.height !== t.y) a.setSize(t.x, t.y)
       renderer.setClearColor(0x000000, 0)
@@ -558,6 +564,7 @@ export function criarDesenho(canvas) {
       const fov = THREE.MathUtils.degToRad(camera.fov)
       const ppm = t.y / ss / (2 * Math.tan(fov / 2) * dist)
       const w = Math.min(2.4, Math.max(0.9, 0.75 + ppm * 0.00055))
+      tela.uniforms.uRetrato.value = retrato ? 1 : 0
       tela.uniforms.uRaio.value = Math.min(6.5, w * ss)
       tela.uniforms.uTam.value.copy(t)
       tela.uniforms.uMpp.value = (2 * Math.tan(fov / 2)) / t.y
@@ -616,14 +623,7 @@ function reduzir(fonte, w, h) {
 }
 
 let estudio = null
-/**
- * Pictures of a character, one canvas per pose, `altura` pixels tall at frame `quadro` (the whole frame, as boneco.js's
- * fotografo gives them). One hidden canvas for the page; null when the character isn't there.
- * @param {string} id
- * @param {string[]} poses
- * @param {{ altura?: number, quadro?: string, cor?: string, chapeu?: string | null }} [opcoes]
- */
-export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null } = {}) {
+async function copiaDoEstudio(id, cor, chapeu) {
   const dados = await carregar(id)
   if (!dados) return null
   // December's hat, for a creator's character only (`chapeu`: "gorro" or "elfo")
@@ -643,6 +643,19 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
       estudio.copias.delete(k)
     }
   }
+  return copia
+}
+
+/**
+ * Pictures of a character, one canvas per pose, `altura` pixels tall at frame `quadro` (the whole frame, as boneco.js's
+ * fotografo gives them). One hidden canvas for the page; null when the character isn't there.
+ * @param {string} id
+ * @param {string[]} poses
+ * @param {{ altura?: number, quadro?: string, cor?: string, chapeu?: string | null, giroFixo?: number }} [opcoes]
+ */
+export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null, giroFixo } = {}) {
+  const copia = await copiaDoEstudio(id, cor, chapeu)
+  if (!copia) return null
   const f = QUADROS[quadro] ?? QUADROS.inteiro
   const H = Math.max(16, Math.round(altura)), W = Math.round(H * f.aspecto)
   const ss = Math.max(2, Math.min(4, Math.floor(1800 / H)))
@@ -658,9 +671,15 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
     const [acao, t, exp, giro] = POSES[p] ?? POSES.parado
     copia.tocar(copia.tem(acao) ? acao : acao === "triste" ? "parado" : "comemora", t, 0)
     copia.expressao(exp)
-    copia.corpo.rotation.y = giro
+    copia.corpo.rotation.y = giroFixo ?? giro
     copia.corpo.updateMatrixWorld(true)
-    estudio.desenho.desenhar(copia.cena, camera, ss, dist)
+    const retrato = quadro === "cabeca" && H <= 256
+    const guardar = []
+    if (quadro === "cabeca") copia.corpo.traverse(o => {
+      if (o.visible && o.userData.naMao) { guardar.push(o); o.visible = false }
+    })
+    try { estudio.desenho.desenhar(copia.cena, camera, ss, dist, null, retrato) }
+    finally { for (const o of guardar) o.visible = true }
     out[p] = reduzir(renderer.domElement, W, H)
     // where the head is in the picture (the top of it: as far over the eyes as the eyes are over the head's bone), as
     // a sheet's `cabeca` anchor, in the picture's pixels
@@ -674,6 +693,94 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
     }
   }
   return out
+}
+
+// Like the classic marble (boneco.js), capture outwards from *inside* the head.
+// The farthest opaque surface along each ray puts the fringe, glasses and hat over the skin.
+function estudioDaBola() {
+  const cubo = new THREE.WebGLCubeRenderTarget(256)
+  const camera = new THREE.CubeCamera(.0005, 5, cubo)
+  const material = new THREE.ShaderMaterial({
+    uniforms: { mapa: { value: cubo.texture } },
+    vertexShader: VERT_TELA,
+    fragmentShader: `
+      varying vec2 vUv; uniform samplerCube mapa;
+      void main() {
+        float phi = vUv.x * 6.2831853, theta = (1.0 - vUv.y) * 3.14159265;
+        vec3 d = vec3(-cos(phi)*sin(theta), cos(theta), sin(phi)*sin(theta));
+        gl_FragColor = vec4(textureCube(mapa, d).rgb, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  })
+  const plano = new THREE.Scene()
+  plano.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material))
+  return { camera, plano, orto: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }
+}
+
+/** The rig's facial layers and head accessories wrapped directly onto the marble.
+ * @param {string} id
+ * @param {number} altura
+ * @param {string|null} chapeu
+ * @param {string} cor
+ */
+export async function mapaDaBola(id, altura, chapeu = null, cor = "") {
+  const c = await copiaDoEstudio(id, cor, chapeu)
+  if (!c) return null
+  const cabeca = c.corpo.getObjectByName("J_Bip_C_Head")
+  const olho = c.corpo.getObjectByName("J_Adj_L_FaceEye"), outro = c.corpo.getObjectByName("J_Adj_R_FaceEye")
+  if (!cabeca || !olho || !outro) return null
+  c.tocar("parado", 0, 0)
+  c.expressao("sorriso")
+  c.corpo.rotation.y = 0
+  c.corpo.updateMatrixWorld(true)
+
+  const b = estudio.bola ??= estudioDaBola()
+  const centro = olho.getWorldPosition(new THREE.Vector3()).lerp(outro.getWorldPosition(new THREE.Vector3()), .5)
+  const medida = centro.distanceTo(cabeca.getWorldPosition(new THREE.Vector3()))
+  centro.z -= .34 * medida
+  centro.y += .08 * medida
+  b.camera.position.copy(centro)
+  const cranio = new Set()
+  cabeca.traverse(o => cranio.add(o))
+  const esconder = [], restaurar = []
+  c.corpo.traverseVisible(o => {
+    if (!o.isMesh) return
+    if (!(cranio.has(o) || o.userData.slot === "cabelo" || o.parent?.name === "Face")) {
+      esconder.push(o)
+      return
+    }
+    const m = o.material
+    restaurar.push([m, m.side, m.depthFunc, m.depthWrite, m.transparent])
+    m.defines.BOLA = 1
+    m.side = THREE.DoubleSide
+    m.depthFunc = THREE.GreaterEqualDepth
+    m.depthWrite = true
+    m.transparent = false
+    m.needsUpdate = true
+  })
+  const { renderer } = estudio.desenho
+  const fundo = renderer.getClearColor(new THREE.Color()), alfa = renderer.getClearAlpha()
+  const depth = renderer.state.buffers.depth
+  for (const o of esconder) o.visible = false
+  try {
+    renderer.setClearColor(hex(c.receita?.pele ?? "#eac7b5"), 1)
+    depth.setClear(0)
+    b.camera.update(renderer, c.cena)
+  } finally {
+    depth.setClear(1)
+    renderer.setClearColor(fundo, alfa)
+    for (const o of esconder) o.visible = true
+    for (const [m, lado, teste, escrita, transparente] of restaurar) {
+      delete m.defines.BOLA
+      m.side = lado; m.depthFunc = teste; m.depthWrite = escrita; m.transparent = transparente
+      m.needsUpdate = true
+    }
+  }
+  const h = Math.max(16, Math.round(altura))
+  renderer.setPixelRatio(1)
+  renderer.setSize(4 * h, 2 * h, false)
+  renderer.render(b.plano, b.orto)
+  return reduzir(renderer.domElement, 2 * h, h)
 }
 
 /**
@@ -701,6 +808,8 @@ export function acoesDe(cfg, tem) {
   return out
 }
 
+export const listaDeAcoes = (acoes) => Object.entries(acoes).map(([nome, { rotulo, dur }]) => ({ nome, rotulo, dur }))
+
 export const ACOES = {
   comemora: { rotulo: "Comemorar", dur: 2.8, exp: (t) => (Math.floor(t / 0.7) % 2 ? "grito2" : "grito") },
   risada: { rotulo: "Rir", dur: 1.7, exp: (t) => (t < 0.2 || t > 1.45 ? "riso2" : Math.floor(t / 0.125) % 2 ? "riso2" : "riso") },
@@ -714,10 +823,11 @@ export const ACOES = {
  * dragging; `tocar(acao)` plays one of ACOES (`festa()` is the goal). Smooth at the screen's rate up to 60 a
  * second, drawing less finely when a frame takes too long; draws only while on screen.
  */
-export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "" } = {}) {
+export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "", chapeu = null } = {}) {
   let dados = await carregar(id)
   if (!dados) return null
-  let copia = montar(dados, { cor })
+  const touca = chapeu ? await chapeuDeNatal(chapeu) : null
+  let copia = montar(dados, { cor, chapeu: touca })
   let acoes = acoesDe(dados.cfg, copia.tem)
   const cena = new THREE.Scene()
   cena.add(copia.corpo)
@@ -780,7 +890,7 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
   return {
     ficha: dados.cfg,
     /** The moves this character has (acoesDe), ACOES's first: [{ nome, rotulo }]. */
-    acoes: Object.entries(acoes).map(([nome, a]) => ({ nome, rotulo: a.rotulo })),
+    acoes: listaDeAcoes(acoes),
     tocar(nome) { if (acoes[nome]) tocando = { nome, desde: (performance.now() - inicio) / 1000 } },
     festa() { this.tocar("comemora") },
     enquadrar(q) { quadroAtual = q },
@@ -813,7 +923,7 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
         if (meu !== pedido || !vivo) return false
       }
       const t0 = performance.now()
-      const nova = montar(d, { cor: opcoes.cor ?? cor })
+      const nova = montar(d, { cor: opcoes.cor ?? cor, chapeu: touca })
       cena.remove(copia.corpo)
       copia.descartar()
       dados = d
@@ -822,7 +932,7 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
       cena.add(copia.corpo)
       ultimaMontagem = { fim: performance.now(), dur: performance.now() - t0 }
       this.ficha = dados.cfg
-      this.acoes = Object.entries(acoes).map(([nome, a]) => ({ nome, rotulo: a.rotulo }))
+      this.acoes = listaDeAcoes(acoes)
       return true
     },
     descartar() {

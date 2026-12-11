@@ -43,8 +43,8 @@ interface Look {
 }
 
 /** Their fan, the one they built on /perfil or the one their login gives them; a silhouette while the profiles load. */
-function Fan({ p, look: { fans }, className }: { p: Viewer; look: Look; className?: string }) {
-  return <Torcedor3D aparencia={fans?.[p.login] ?? null} login={p.login} aguardando={!fans} className={className} />
+function Fan({ p, look: { fans }, className, retrato = false }: { p: Viewer; look: Look; className?: string; retrato?: boolean }) {
+  return <Torcedor3D quadro={retrato ? "cabeca" : "inteiro"} aparencia={fans?.[p.login] ?? null} login={p.login} aguardando={!fans} className={className} />
 }
 
 /** Their rank's emblem, as by their name on the stream's stand. */
@@ -349,6 +349,7 @@ export function Audience({ S }: { S: Sigma | null }) {
           entries={people.map((p) => ({
             id: p.login,
             figure: <Fan p={p} look={look} className="h-full w-full" />,
+            portrait: <Fan p={p} look={look} className="h-full w-full" retrato />,
             name: <ViewerName login={p.login}>{p.login}</ViewerName>,
             mark: <Emblem p={p} S={S} />,
             value: `${number(p.sigma)} Σ`,

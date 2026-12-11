@@ -96,6 +96,12 @@ cameras (front ¾, side, back) on `criarVivo`, served with the kit beside a test
 Playwright (`scripts/torcedor/render.py`'s `navegador()`), 24 fps into a video and a contact sheet. With `anda` it
 moves the root at `passada()`'s speed to check the feet against the floor. Never while OBS is live or recording.
 
+## Profile buttons and champion emotes
+
+A clip the viewer can play carries an `acao` object in `movimentos.json`. The exporter writes it into the GLB animation's extras. Give it a `rotulo`, a timeline of `expressoes` in seconds and, for a short repeating step, a number of `voltas`. The kit reads the actual clip duration. The profile preview, creator and live actor expose the same list of names, labels and durations (`acoes`). The live actor also plays the expression timeline and restores its scene expression on returning to idle. A kit missing a clip also omits its button.
+
+The salsa (`danca`) and Quaternius step (`passinho`) free the hands for the duration of the capture. Test a slender and a broad recipe with a long hand prop. Check the wrist, elbow and fingertips past the hair at 24 fps, then switch to idle and check that the original grip returns. The trophy (`erguer_taca`) and bottle (`champanhe`) belong to the move. Their hand targets and effects are in `torcedor3d/emotes.js`, shared by the stage and live actor. The competition calls these actions when the champion appears. Its local rehearsal is `/stream/campeonato.html?demo=campeao&mudo`.
+
 ## Playing moves in a scene
 
 `criarVivo` (`public/stream/torcedor3d/vivo.js`) is the live character:

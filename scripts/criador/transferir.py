@@ -313,5 +313,5 @@ bpy.ops.export_scene.gltf(filepath=BRUTO, export_format="GLB", use_selection=Tru
 sys.path.insert(0, AQUI)
 import acoes
 sys.argv = ["acoes.py", BRUTO, SAIDA, *nomes]
-acoes.main()
+acoes.main({nome: spec["acao"] for nome, spec in LISTA["clipes"].items() if "acao" in spec})
 os.remove(BRUTO)

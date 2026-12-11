@@ -7,13 +7,14 @@
 //
 // criarVivo() answers at once with an empty `raiz`, which the scene places; the model comes into it when loaded.
 import * as THREE from "three"
+import { doisOssos } from "./bracos.js"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
-import { PASTA, carregar, chapeuDeNatal, montar } from "./personagem.js"
+import { PASTA, acoesDe, listaDeAcoes, carregar, chapeuDeNatal, montar } from "./personagem.js"
 
 // the moves made on the mannequin (scripts/criador/movimentos.json, retargeted by transferir.py): their feet stand on
 // the idle's floor, so they're placed where the idle is (scripts/criador.test.mjs keeps this list equal to the file)
-const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar", "pulo_pousa", "emburrado", "nao"])
+const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar", "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe"])
 
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
 const CASCA_VERT = /* glsl */ `
@@ -106,35 +107,6 @@ const encaixe = (id) => {
 
 const Y = new THREE.Vector3(0, 1, 0)
 
-/** Bone `osso` turned (in the world) so its direction `de` becomes `para`, its children with it. */
-function girar(osso, de, para) {
-  const q = new THREE.Quaternion().setFromUnitVectors(de.normalize(), para.normalize())
-  const pai = osso.parent.getWorldQuaternion(new THREE.Quaternion()).invert()
-  osso.quaternion.copy(pai.multiply(q.multiply(osso.getWorldQuaternion(new THREE.Quaternion()))))
-  osso.updateMatrixWorld(true)
-}
-
-/**
- * Two-bone IK: the upper bone `a` and the lower `b` turned so `c` (the hand) reaches `alvo`, the bend towards `polo`
- * (a direction in the world); out of reach, the arm straight towards it.
- */
-function doisOssos(a, b, c, alvo, polo) {
-  a.updateMatrixWorld(true)
-  const A = a.getWorldPosition(new THREE.Vector3()), B = b.getWorldPosition(new THREE.Vector3()), C = c.getWorldPosition(new THREE.Vector3())
-  const la = A.distanceTo(B), lb = B.distanceTo(C)
-  const dir = alvo.clone().sub(A)
-  const d = THREE.MathUtils.clamp(dir.length(), Math.abs(la - lb) + 1e-4, (la + lb) * 0.999)
-  dir.normalize()
-  const cosA = THREE.MathUtils.clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1)
-  const perp = polo.clone().addScaledVector(dir, -polo.dot(dir))
-  if (perp.lengthSq() < 1e-8) perp.set(0, -1, 0)
-  perp.normalize()
-  const cotovelo = A.clone().addScaledVector(dir, la * cosA).addScaledVector(perp, la * Math.sqrt(1 - cosA * cosA))
-  girar(a, B.clone().sub(A), cotovelo.clone().sub(A))
-  const B2 = b.getWorldPosition(new THREE.Vector3()), C2 = c.getWorldPosition(new THREE.Vector3())
-  girar(b, C2.sub(B2), A.clone().addScaledVector(dir, d).sub(B2))
-}
-
 // The bones the keyboard's cut leaves (cortar): the arms, from the upper arm out, and the hands' fingers.
 const LIVRES = /(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/
 /** Per vertex, 1 where the arm's bones carry most of its weight (cortar's `_livre`). */
@@ -161,6 +133,13 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   raiz.add(quadril)
   let m = null
   let acaoAtual = "sentado"
+  let acoes = {}, expressaoDaCena = "neutro", ultimaExpressao = null
+  function expressar(nome) {
+    if (m && nome !== ultimaExpressao) {
+      m.expressao(nome)
+      ultimaExpressao = nome
+    }
+  }
   let giro = 0
   let aceno = 0
   let alinhada = null
@@ -239,7 +218,8 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         if (contorno > 0) for (const o of malhas) casca(o, contorno) // collected first: casca adds siblings
       }
     }
-    m.expressao("neutro")
+    acoes = acoesDe(dados.cfg, m.tem)
+    expressar(expressaoDaCena)
     m.corpo.traverse((o) => o.isBone && todos.push(o))
     alinhar()
     return true
@@ -258,6 +238,9 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         mistura = { de: { q: ultimo.q.map((x) => x.clone()), p: ultimo.p.map((x) => x.clone()) }, quadril: quadril.position.clone(), desde: performance.now(), dur: transicao * 1000 }
       else mistura = null
       acaoAtual = nome
+    },
+    get acoes() {
+      return listaDeAcoes(acoes)
     },
     /** Whether the model has clip `nome` (false before it's loaded). */
     tem(nome) {
@@ -330,7 +313,8 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
       return c.sub(h)
     },
     emocao(nome) {
-      m?.expressao(EMOCOES[nome] ?? nome)
+      expressaoDaCena = EMOCOES[nome] ?? nome
+      expressar(expressaoDaCena)
     },
     /**
      * Each hand to a point of the world over the clip (`L`, `R`: a Vector3, or null for the clip's own arm), by the
@@ -414,6 +398,8 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         for (const b of Object.values(bracos)) b.ossos.forEach((o, i) => o.quaternion.copy(b.repouso[i]))
       }
       m.tocar(acaoAtual, t, 0)
+      const acao = acoes[acaoAtual]
+      expressar(acao ? acao.exp(t % acao.dur) : expressaoDaCena)
       clipe ??= { q: todos.map(() => new THREE.Quaternion()), p: todos.map(() => new THREE.Vector3()) }
       todos.forEach((o, i) => {
         clipe.q[i].copy(o.quaternion)
