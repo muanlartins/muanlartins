@@ -225,6 +225,12 @@ pix["settings"]["reroute_audio"] = True
 # (wider, over the game and the chat's top; seen 2026-11-24).
 pix["settings"]["webpage_control_level"] = 2
 pix.update(mixers=TRACK_LIVE, monitoring_type=MONITOR_AND_OUTPUT)
+# The Pix's rain (chuva.html, 2026-12-11; Luan: Pix are rare, so "na tela cheia em todo canto… um evento digno"): the
+# whole screen, over everything in every scene that has the Pix (it's the last item, so on top), its sound like the
+# Pix's. pix.html tells it when a Pix plays (`pix:chuva` in the storage the sources share); between Pix it draws nothing.
+rain = browser("Chuva de Pix", "chuva.html")
+rain["settings"]["reroute_audio"] = True
+rain.update(mixers=TRACK_LIVE, monitoring_type=MONITOR_AND_OUTPUT)
 # Where the talk scenes show pix.html: only its alert band (top: 132, centred), from x 410, where the call and the
 # goal at its top left have ended (from 320 their edge showed as a sliver).
 PIX_BAND = (410, 110, 410, 660)
@@ -466,7 +472,7 @@ ARCHIVED = (valorant, valorant_chat_overlay, valorant_crowd, various_crowd)
 bad_play_layer = scene("Lance ruim", (camera, in_frame), (filters, filters_at["game"]), (bad_play, {}))
 jogo = scene("Jogo", (game, GAME_AT), (various, GAME_AT), (camera, in_frame), (filters, filters_at["game"]),
              (game_chat_overlay, {}), (various_chat_overlay, {}), (celeste_overlay, {}), (crowd, STAND_AT),
-             (call_in_game, {}), *alerts_in_frame, (pix, {}), (bad_play_layer, {}))
+             (call_in_game, {}), *alerts_in_frame, (pix, {}), (bad_play_layer, {}), (rain, {}))
 # Off until picked: the other games' capture and overlays; and the Lance ruim layer, until the dock shows it.
 for each in jogo["settings"]["items"]:
     each["visible"] = each["name"] not in (various["name"], various_chat_overlay["name"], celeste_overlay["name"],
@@ -474,18 +480,19 @@ for each in jogo["settings"]["items"]:
 scenes = [
     scene("Começando", (starting, {})),
     scene("Conversa", (camera, in_talk), (filters, filters_at["talk"]), (chat_overlay, {}), (call_in_talk, {}),
-          *alerts_in_talk, pix_in_talk),
-    scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw),
+          *alerts_in_talk, pix_in_talk, (rain, {})),
+    scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
     scene("Campeonato", (game, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
-          (championship, {}), *alerts_in_championship, pix_in_championship),
+          (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
-          pix_in_therapy),
-    scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class),
-    scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast),
+          pix_in_therapy, (rain, {})),
+    scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+          (rain, {})),
+    scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
-          (pix, PIX_IN_CALM)),
+          (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
     scene("Fim", (camera, in_end), (filters, filters_at["end"]), (end, {})),
     scene("Pós-créditos", (camera, in_post), (filters, filters_at["post"]), (post, {})),
@@ -529,7 +536,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, starting, back, end, post, bye, bad_play, therapy, classroom, calm] + apps + sounds
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,

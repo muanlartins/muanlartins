@@ -239,7 +239,20 @@ export const POSES = {
   palmas: ["palmas", 4 / 24, "grito", 0.12],
   triste: ["triste", 12 / 24, "triste", 0.3],
   pisca: ["parado", 0, "piscar", 0.22],
+  // The Christmas Pix's elves (caos-natal.js), in the whole body (`corpo`, Luan 2026-12-11: the drawn legs under the
+  // bust read as broken): standing; cheering with both arms up, a V then straight up (the wave's one raised arm read as
+  // a salute; also in the air); and four frames of the kit's walk turned to the screen's left (the stand mirrors them going
+  // right), empty-handed or with the arms of the cheer's `cima` holding the presents over the head (`bracos`)
+  elfo_parado: ["parado", 0, "sorriso", 0.22],
+  elfo_vibra: ["comemora", 4 / 24, "grito", 0.12],
+  elfo_cima: ["comemora", 8 / 24, "grito", 0.12],
+  ...Object.fromEntries([0, 1, 2, 3].flatMap((i) => [
+    [`elfo_anda${i}`, ["andar", (i * 4) / 12, "sorriso", -1.1]],
+    [`elfo_carrega${i}`, ["andar", (i * 4) / 12, "grito", -1.1, ["comemora", 8 / 24]]],
+  ])),
 }
+/** The arm bones, which a pose's `bracos` takes from another action. */
+const BRACO = /^J_Bip_[LR]_(Shoulder|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/
 /**
  * The frames, as boneco.js's FOTO (the same proportions, so a character takes a classic fan's place): the height
  * seen and its middle, in metres on the 0.96 m body. `inteiro` is tighter than a classic fan's bust (a character is
@@ -690,8 +703,16 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
   const cabeca = copia.corpo.getObjectByName("J_Bip_C_Head"), olho = copia.corpo.getObjectByName("J_Adj_L_FaceEye")
   const v = new THREE.Vector3(), u = new THREE.Vector3()
   for (const p of poses) {
-    const [acao, t, exp, giro] = POSES[p] ?? POSES.parado
+    const [acao, t, exp, giro, bracos] = POSES[p] ?? POSES.parado
+    // the arms of another action at its time, over this one's
+    let deles = null
+    if (bracos && copia.tem(bracos[0])) {
+      copia.tocar(bracos[0], bracos[1], 0)
+      deles = []
+      copia.corpo.traverse((o) => { if (o.isBone && BRACO.test(o.name)) deles.push([o, o.quaternion.clone()]) })
+    }
     copia.tocar(copia.tem(acao) ? acao : acao === "triste" ? "parado" : "comemora", t, 0)
+    if (deles) for (const [o, q] of deles) o.quaternion.copy(q)
     copia.expressao(exp)
     copia.corpo.rotation.y = giroFixo ?? giro
     copia.corpo.updateMatrixWorld(true)
@@ -712,6 +733,21 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
       u.set(0, 1, 0).applyQuaternion(cabeca.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(copia.alturaDaCabeca).add(v)
       u.project(camera)
       out[p].ancoras = { cabeca: [((u.x + 1) / 2) * W, ((1 - u.y) / 2) * H] }
+    }
+    // the whole body's: where the floor under it is, how many pixels a metre is there and how high the higher hand is
+    // (the elves stand on a rail, carrying presents over their heads)
+    if (quadro === "corpo") {
+      u.set(0, 0, 0).project(camera)
+      v.set(0, 1, 0).project(camera)
+      const chao = [((u.x + 1) / 2) * W, ((1 - u.y) / 2) * H]
+      let mao = chao[1]
+      for (const nome of ["J_Bip_L_Hand", "J_Bip_R_Hand"]) {
+        const o = copia.corpo.getObjectByName(nome)
+        if (o) mao = Math.min(mao, ((1 - o.getWorldPosition(v).project(camera).y) / 2) * H)
+      }
+      u.set(0, 1, 0).project(camera)
+      const metro = chao[1] - ((1 - u.y) / 2) * H
+      out[p].ancoras = { ...out[p].ancoras, chao, metro, mao }
     }
   }
   return out

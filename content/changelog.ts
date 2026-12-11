@@ -206,6 +206,17 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "chuva-de-pix",
+    date: "2026-12-11",
+    tag: "live",
+    title: "Chuva de Pix",
+    text: "Cada Pix faz chover dinheiro na tela inteira, com o seu personagem 3D jogando as notas. Sem login, entra um ninja.",
+    media: [
+      media("chuva-de-pix", "A personagem da Leila de gorro de Natal fazendo chover notas verdes do canal sobre a tela inteira, com a placa Chuva de Pix e o valor", { video: true }),
+      media("chuva-de-pix-ninja", "O ninja de um Pix anônimo jogando notas sobre a cena de conversa, com a placa Anônimo e o valor"),
+    ],
+  },
+  {
     id: "gatas",
     date: "2026-12-09",
     tag: "live",
