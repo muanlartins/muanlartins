@@ -117,6 +117,12 @@ void main(){
   } else {
     limiar = -0.7;
   }
+  #ifdef BOLA
+  // Colour on the glass. bolinha.js or the race lights the sphere itself.
+  if (tx.a < 0.45) discard;
+  gl_FragColor = vec4(base, 1.0);
+  return;
+  #endif
   vec3 N = normalize(vN); if (!gl_FrontFacing && uVolume < 0.5) N = -N;
   vec3 V = normalize(cameraPosition - vW);
   float ndl = dot(N, uLuz);
@@ -617,14 +623,7 @@ function reduzir(fonte, w, h) {
 }
 
 let estudio = null
-/**
- * Pictures of a character, one canvas per pose, `altura` pixels tall at frame `quadro` (the whole frame, as boneco.js's
- * fotografo gives them). One hidden canvas for the page; null when the character isn't there.
- * @param {string} id
- * @param {string[]} poses
- * @param {{ altura?: number, quadro?: string, cor?: string, chapeu?: string | null, giroFixo?: number }} [opcoes]
- */
-export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null, giroFixo } = {}) {
+async function copiaDoEstudio(id, cor, chapeu) {
   const dados = await carregar(id)
   if (!dados) return null
   // December's hat, for a creator's character only (`chapeu`: "gorro" or "elfo")
@@ -644,6 +643,19 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
       estudio.copias.delete(k)
     }
   }
+  return copia
+}
+
+/**
+ * Pictures of a character, one canvas per pose, `altura` pixels tall at frame `quadro` (the whole frame, as boneco.js's
+ * fotografo gives them). One hidden canvas for the page; null when the character isn't there.
+ * @param {string} id
+ * @param {string[]} poses
+ * @param {{ altura?: number, quadro?: string, cor?: string, chapeu?: string | null, giroFixo?: number }} [opcoes]
+ */
+export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null, giroFixo } = {}) {
+  const copia = await copiaDoEstudio(id, cor, chapeu)
+  if (!copia) return null
   const f = QUADROS[quadro] ?? QUADROS.inteiro
   const H = Math.max(16, Math.round(altura)), W = Math.round(H * f.aspecto)
   const ss = Math.max(2, Math.min(4, Math.floor(1800 / H)))
@@ -683,51 +695,92 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
   return out
 }
 
-/** Paint both hemispheres from the same rig, facial layers and hat the viewer wears.
- * SphereGeometry sees the face at u=.25. Inverse orthographic projection keeps the face's
- * proportions when bolinha.js draws the disc and when the marble turns in the race.
+// Like the classic marble (boneco.js), capture outwards from *inside* the head.
+// The farthest opaque surface along each ray puts the fringe, glasses and hat over the skin.
+function estudioDaBola() {
+  const cubo = new THREE.WebGLCubeRenderTarget(256)
+  const camera = new THREE.CubeCamera(.0005, 5, cubo)
+  const material = new THREE.ShaderMaterial({
+    uniforms: { mapa: { value: cubo.texture } },
+    vertexShader: VERT_TELA,
+    fragmentShader: `
+      varying vec2 vUv; uniform samplerCube mapa;
+      void main() {
+        float phi = vUv.x * 6.2831853, theta = (1.0 - vUv.y) * 3.14159265;
+        vec3 d = vec3(-cos(phi)*sin(theta), cos(theta), sin(phi)*sin(theta));
+        gl_FragColor = vec4(textureCube(mapa, d).rgb, 1.0);
+      }`,
+    depthTest: false, depthWrite: false,
+  })
+  const plano = new THREE.Scene()
+  plano.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material))
+  return { camera, plano, orto: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1) }
+}
+
+/** The rig's facial layers and head accessories wrapped directly onto the marble.
  * @param {string} id
  * @param {number} altura
  * @param {string|null} chapeu
  * @param {string} cor
  */
 export async function mapaDaBola(id, altura, chapeu = null, cor = "") {
-  const h = Math.max(16, Math.round(altura))
-  const hemisferios = []
-  for (const giroFixo of [0, Math.PI]) {
-    const foto = await fotos(id, ["parado"], { quadro: "cabeca", altura: h, giroFixo, chapeu, cor })
-    if (!foto) return null
-    const tela = document.createElement("canvas")
-    tela.width = tela.height = h
-    const g = tela.getContext("2d")
-    g.fillStyle = "#c6d5f6"
-    g.fillRect(0, 0, h, h)
-    // A little room inside the round edge for the crown and the brim of a hat.
-    const escala = .92
-    const w = foto.parado.width * escala
-    g.drawImage(foto.parado, (h-w)/2, h*(1-escala)/2, w, h*escala)
-    hemisferios.push(g.getImageData(0, 0, h, h).data)
-  }
-  const mapa = document.createElement("canvas")
-  mapa.width = h * 2
-  mapa.height = h
-  const ctx = mapa.getContext("2d")
-  const pixels = ctx.createImageData(mapa.width, h)
-  for (let y = 0; y < h; y++) {
-    const latitude = (y + .5) * Math.PI / h
-    const sy = Math.min(h - 1, Math.floor((1 - Math.cos(latitude)) * h / 2))
-    for (let x = 0; x < mapa.width; x++) {
-      const longitude = (x + .5) * Math.PI / h
-      const verso = x >= h
-      const nx = Math.cos(longitude) * Math.sin(latitude) * (verso ? 1 : -1)
-      const sx = Math.min(h - 1, Math.floor((1 + nx) * h / 2))
-      const de = (sy * h + sx) * 4, para = (y * mapa.width + x) * 4
-      const fonte = hemisferios[verso ? 1 : 0]
-      for (let c = 0; c < 4; c++) pixels.data[para + c] = fonte[de + c]
+  const c = await copiaDoEstudio(id, cor, chapeu)
+  if (!c) return null
+  const cabeca = c.corpo.getObjectByName("J_Bip_C_Head")
+  const olho = c.corpo.getObjectByName("J_Adj_L_FaceEye"), outro = c.corpo.getObjectByName("J_Adj_R_FaceEye")
+  if (!cabeca || !olho || !outro) return null
+  c.tocar("parado", 0, 0)
+  c.expressao("sorriso")
+  c.corpo.rotation.y = 0
+  c.corpo.updateMatrixWorld(true)
+
+  const b = estudio.bola ??= estudioDaBola()
+  const centro = olho.getWorldPosition(new THREE.Vector3()).lerp(outro.getWorldPosition(new THREE.Vector3()), .5)
+  const medida = centro.distanceTo(cabeca.getWorldPosition(new THREE.Vector3()))
+  centro.z -= .34 * medida
+  centro.y += .08 * medida
+  b.camera.position.copy(centro)
+  const cranio = new Set()
+  cabeca.traverse(o => cranio.add(o))
+  const esconder = [], restaurar = []
+  c.corpo.traverseVisible(o => {
+    if (!o.isMesh) return
+    if (!(cranio.has(o) || o.userData.slot === "cabelo" || o.parent?.name === "Face")) {
+      esconder.push(o)
+      return
+    }
+    const m = o.material
+    restaurar.push([m, m.side, m.depthFunc, m.depthWrite, m.transparent])
+    m.defines.BOLA = 1
+    m.side = THREE.DoubleSide
+    m.depthFunc = THREE.GreaterEqualDepth
+    m.depthWrite = true
+    m.transparent = false
+    m.needsUpdate = true
+  })
+  const { renderer } = estudio.desenho
+  const fundo = renderer.getClearColor(new THREE.Color()), alfa = renderer.getClearAlpha()
+  const depth = renderer.state.buffers.depth
+  for (const o of esconder) o.visible = false
+  try {
+    renderer.setClearColor(hex(c.receita?.pele ?? "#eac7b5"), 1)
+    depth.setClear(0)
+    b.camera.update(renderer, c.cena)
+  } finally {
+    depth.setClear(1)
+    renderer.setClearColor(fundo, alfa)
+    for (const o of esconder) o.visible = true
+    for (const [m, lado, teste, escrita, transparente] of restaurar) {
+      delete m.defines.BOLA
+      m.side = lado; m.depthFunc = teste; m.depthWrite = escrita; m.transparent = transparente
+      m.needsUpdate = true
     }
   }
-  ctx.putImageData(pixels, 0, 0)
-  return mapa
+  const h = Math.max(16, Math.round(altura))
+  renderer.setPixelRatio(1)
+  renderer.setSize(4 * h, 2 * h, false)
+  renderer.render(b.plano, b.orto)
+  return reduzir(renderer.domElement, 2 * h, h)
 }
 
 /**
