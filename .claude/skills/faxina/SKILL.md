@@ -1,19 +1,19 @@
 ---
 name: faxina
-description: Luan's Videos folder on the stream PC (C:\Users\muanl\Videos) - its map (one folder per live: recordings, Cortes, Shorts, Thumb), what each folder holds, what stays for good, what goes and when, and how to delete safely. Use to know where a live's files go, when he asks to free space, clean or scan Videos, or when the disk runs short before a live.
+description: Luan's Videos folder on the stream PC (D:\Videos on the recordings HD since 2026-12-11; was C:\Users\muanl\Videos) - its map (one folder per live: recordings, Cortes, Shorts, Thumb), what each folder holds, what stays for good, what goes and when, and how to delete safely. Use to know where a live's files go, when he asks to free space, clean or scan Videos, or when the disk runs short before a live.
 ---
 
 # Cleaning the Videos folder
 
 Luan's rule (2026-11-05, again 11-07 and 11-17): material goes once it has done its job ("deletar sempre que
 uploadarmos o que for necessário, ou utilizarmos"; "vamos sempre limpar a cozinha"). A live is ~50 GB/h across its
-recordings and C: is 931 GB, so this runs after every after-live (`depois-da-live`, step 4) and whenever he asks.
+recordings and the recordings HD (D:, where the folder is since 2026-12-11) is 1 TB, so this runs after every after-live (`depois-da-live`, step 4) and whenever he asks.
 Talk to him in pt-BR.
 
 ## How to run it
 
 1. `node scripts/obs.mjs`: not live, not recording (a file OBS is writing must not be touched).
-2. `du -sh /mnt/c/Users/muanl/Videos/*/` and a listing of every file in each folder (size, date): look at all of
+2. `du -sh /mnt/d/Videos/*/` and a listing of every file in each folder (size, date): look at all of
    them, not only what the scripts know about.
 3. `scripts/.venv/bin/python scripts/videos.py --clean` lists what goes from `Lives` (recordings and `Cortes`) and why (it
    checks on YouTube that each video is processed and as long as its file before letting a file go). Days whose
@@ -29,10 +29,13 @@ Talk to him in pt-BR.
    deletar"), and even then ask about anything the table doesn't cover.
 5. `rm -v -- "<exact path>"` per file, never `rm -rf` on a variable or a pattern you haven't listed; scripts never
    delete except `videos.py --clean --apply` and the steps that delete after a verified copy.
-6. Tell him the free space after (`df -h /mnt/c`). **Luan's rule (2026-11-27): before a live, at least 300 GB free
-   plus what the live will write** (~115 GB for 3h since the recordings went AV1 that day; ~200 GB in H.264), so
-   ~420 GB; less is a warning. Why: C: is a Kingston NV2 (DRAM-less), and as it filled during the lives its writes
-   fell to ~20 MB/s at 100% busy, which froze the game and dropped the camera in the second half of the lives.
+6. Tell him the free space after (`df -h /mnt/d /mnt/c`). **Before a live: D: at least 150 GB free, C: at least
+   100 GB** (the `antes-da-live` skill). Until 2026-12-11 the folder was on C: and Luan's rule was 300 GB free plus
+   what the live writes (~420 GB): C: is a Kingston NV2 (DRAM-less), and as it filled during the lives its writes fell
+   to ~20 MB/s at 100% busy, which froze the game and dropped the camera in the second half of the lives. The HD
+   doesn't have that cliff (~110 MB/s, ~100 with three files at once; a live writes ~6 MB/s), so it only needs room.
+   `C:\Users\muanl\Videos` keeps only Windows' own (Captures, NVIDIA) and Previas (previews shown to Luan): anything else showing up there is a script or
+   OBS still pointed at the old place.
 
 ## The map: one folder per live (since 2026-11-26)
 
