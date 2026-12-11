@@ -8,9 +8,11 @@
 //      out of the sack: one a real, at most CAIXAS; past that a big present comes last, for three elves to carry.
 //   3. The stand's own fans jump off in an elf's hat (arquibancada3d.js bakes it: green, red brim), on little legs in
 //      striped tights, pick the presents up (each carries up to PILHA over its head; more follow it hopping), and walk
-//      them to the tree, where they go onto a pile at its foot. With nobody on the stand, the presents hop there alone.
-//   4. Once all are in, the Pix's own ornament (the one the viewer picked on /pix) drops onto the tree, the elves wave
-//      and walk back to their seats, and the tree shrinks back into the column, the pile with it. pix.html shows its
+//      them to the tree, a character in its whole body, turned the way it goes (personagem.js's `elfo_anda` and
+//      `elfo_carrega`, four frames of the kit's walk each, mirrored going right; a classic fan's bust on drawn legs), where they go onto a pile at its foot. With nobody on the stand, the presents hop there alone.
+//   4. Once all are in, the Pix's own ornament (the one the viewer picked on /pix) drops onto the tree, the elves cheer
+//      with both arms up, hopping (`elfo_vibra` and `elfo_cima` in turn; until 2026-12-11 a wave, whose one raised arm read as a
+//      salute), and walk back to their seats, and the tree shrinks back into the column, the pile with it. pix.html shows its
 //      tree again, the ornament on it.
 //
 // Everything is drawn on one canvas over the whole screen (the tree is an SVG of presente.js in its own element), in
@@ -46,6 +48,10 @@ const G = 1900 // px/s² for what falls
 const ANDA = 300 // px/s
 const SANTA = { y: 800, vel: 440, escala: 0.8 }
 const MAX_MS = 45000
+// A character's whole body at the stand's scale: k px a unit is 5.3 k for the bust's 0.55 m (personagem.js's QUADROS),
+// so `metro` k a metre, and the bust's base (its frame's bottom, 0.495 m up, less the stand's 0.06 k) `pe` k over its feet
+const CORPO = { metro: 5.3 / 0.55 }
+CORPO.pe = 0.495 * CORPO.metro + 0.06
 
 const entre = (x, a, b) => Math.min(b, Math.max(a, x))
 const suave = (t) => {
@@ -107,11 +113,11 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
   }
 
   // --- A fan as an elf: their picture (as the stand draws it) on two legs in striped tights and pointed shoes --------
-  function pernas(x, pe, k, fase, lado, parado) {
+  function pernas(x, pe, k, fase, lado, parado, deLado = false) {
     const L = 1.15 * k
     for (const s of [-1, 1]) {
-      const a = parado ? 0 : Math.sin(fase + (s > 0 ? Math.PI : 0)) * 0.45
-      const x0 = x + s * 0.42 * k
+      const a = parado ? 0 : Math.sin(fase + (s > 0 ? Math.PI : 0)) * (deLado ? 0.55 : 0.45)
+      const x0 = x + s * (deLado ? 0.12 : 0.42) * k
       const x1 = x0 + Math.sin(a) * L
       const y1 = pe + Math.cos(a) * L
       // Navy edge, then white, then the red stripes.
@@ -146,15 +152,36 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
       g.fill()
     }
   }
-  function foto(f, x, pe, k) {
-    // As arquibancada3d.js's desenharFoto: the picture cut to the fan, its bust's base at `pe`.
+  function foto(f, x, pe, k, espelho = false) {
+    // As arquibancada3d.js's desenharFoto: the picture cut to the fan, its bust's base at `pe` (mirrored round x).
     const w = FOTO.inteiro.w * k
     const h = FOTO.inteiro.h * k
     const ex = w / f.W
     const ey = h / f.H
+    if (espelho) {
+      g.save()
+      g.translate(x, 0)
+      g.scale(-1, 1)
+      x = 0
+    }
     g.drawImage(f.img, x - w / 2 + f.x * ex, pe - h + 0.06 * k + f.y * ey, f.img.width * ex, f.img.height * ey)
+    if (espelho) g.restore()
   }
-  const pernaDe = (k) => 1.15 * k + 0.2 * k
+  // How far over the rail an elf's bust's base is: on the drawn legs; or a character in the whole body, its feet on the
+  // rail (the bust's frame starts 0.495 m up a character, 9.64 k a metre: personagem.js's QUADROS)
+  const pernaDe = (k, corpo = false) => (corpo ? CORPO.pe * k : 1.15 * k + 0.2 * k)
+  const ehCorpo = (fotos) => Boolean(fotos?.elfo_parado?.ancoras?.chao)
+  // An elf's whole-body picture (arquibancada3d.js bakes a character's): k px a unit, as the bust's; drawn its floor
+  // at `chao` (its feet), `espelho` facing right
+  function corpo(f, x, chao, k, espelho = false) {
+    const s = (CORPO.metro * k) / Math.max(1, f.ancoras.metro)
+    const [cx, cy] = f.ancoras.chao
+    g.save()
+    g.translate(x, chao)
+    if (espelho) g.scale(-1, 1)
+    g.drawImage(f.img, (f.x - cx) * s, (f.y - cy) * s, f.img.width * s, f.img.height * s)
+    g.restore()
+  }
 
   // --- Particles: the trail's and the hat's puff -------------------------------------------------------------------
   function faiscas(p, agora, dt) {
@@ -382,7 +409,7 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
       caixa(x, y, c.l * pa.s, c.cor, c.fita, 0, alfaPilha)
     }
     for (const c of p.caixas) if (c.estado === "chao" || c.estado === "segue" || c.estado === "sozinha") caixa(c.x, c.y, c.l, c.cor, c.fita, c.ang ?? 0)
-    for (const gr of p.grupos) desenharGrupo(p, gr)
+    for (const gr of p.grupos) desenharGrupo(p, gr, agora)
     for (const c of p.caixas) if (c.estado === "carregada") caixa(c.x, c.y, c.l, c.cor, c.fita, c.ang ?? 0)
     for (const c of p.caixas) if (c.estado === "cai" || c.estado === "voa") caixa(c.x, c.y, c.l, c.cor, c.fita, c.ang ?? 0)
     faiscas(p, agora, dt)
@@ -433,13 +460,16 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
       }
       return
     }
-    const k = stand.elfos.fa(membros[0].login)?.k ?? 20
-    const pe = CHAO - pernaDe(k)
+    const fa0 = stand.elfos.fa(membros[0].login)
+    const k = fa0?.k ?? 20
+    const pe = CHAO - pernaDe(k, fa0?.elfo && ehCorpo(fa0.fotos))
     const proxima = gr.caixas.find((c) => !gr.pilha.includes(c))
     if (gr.estado === "espera") {
       // Up when its first present is about to land.
       const primeira = gr.caixas[0]
-      if (primeira && t >= primeira.pousa - 700 - 150 * acaso(gr.membros.length + gr.caixas.length)) {
+      // (and once its elves' pictures are baked, for 3 s at most: the presents wait on the rail)
+      const prontos = membros.every((m) => stand.elfos.fa(m.login)?.elfo) || t - gr.desde > 3000
+      if (primeira && prontos && t >= primeira.pousa - 700 - 150 * acaso(gr.membros.length + gr.caixas.length)) {
         gr.estado = "pulo"
         for (const m of membros) {
           m.pulo = { em: t, de: { x: o.left + m.sentado.x, y: o.top + m.sentado.pe }, para: { x: o.left + m.sentado.x, y: pe } }
@@ -452,7 +482,7 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
       for (const m of membros) {
         const u = entre((t - m.pulo.em) / 550, 0, 1)
         m.x = m.pulo.de.x + (m.pulo.para.x - m.pulo.de.x) * u
-        m.y = m.pulo.de.y + (m.pulo.para.y - m.pulo.de.y) * u - Math.sin(Math.PI * u) * 2.2 * k
+        m.y = m.pulo.de.y + (m.pulo.para.y - m.pulo.de.y) * u - Math.sin(Math.PI * u) * 1.4 * k
         // The hat changes mid-jump, in a puff.
         if (gr.estado === "pulo" && u > 0.35 && !m.chapeu) {
           m.chapeu = true
@@ -476,7 +506,8 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
         const alvo = indo + m.off
         const d = alvo - m.x
         m.lado = Math.sign(d) || m.lado
-        if (Math.abs(d) > 2) {
+        m.anda = Math.abs(d) > 2
+        if (m.anda) {
           m.x += Math.sign(d) * Math.min(Math.abs(d), ANDA * (gr.pilha.length > 2 ? 0.8 : 1) * dt)
           m.fase += dt * 13
           chegou = false
@@ -508,7 +539,8 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
       for (const m of membros) {
         const d = o.left + m.sentado.x - m.x
         m.lado = Math.sign(d) || m.lado
-        if (Math.abs(d) > 2) {
+        m.anda = Math.abs(d) > 2
+        if (m.anda) {
           m.x += Math.sign(d) * Math.min(Math.abs(d), ANDA * 1.2 * dt)
           m.fase += dt * 15
           chegou = false
@@ -528,7 +560,10 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
     if (carregadas.length) {
       const cx = membros.reduce((s, m) => s + m.x, 0) / membros.length
       const passo = Math.abs(Math.sin(membros[0].fase)) * 0.3 * k
-      let y = Math.min(...membros.map((m) => m.y)) - 4.8 * k - passo
+      // (a character's whole body: in its hands, as high as they reach in its carrying picture)
+      const f0 = fa0?.elfo && ehCorpo(fa0.fotos) && fa0.fotos.elfo_carrega0
+      const maos = f0 ? (((f0.ancoras.chao[1] - f0.ancoras.mao) / Math.max(1, f0.ancoras.metro)) * CORPO.metro + 0.5 - CORPO.pe) * k : 4.8 * k
+      let y = Math.min(...membros.map((m) => m.y)) - maos - (f0 ? 0 : passo)
       for (const c of carregadas) {
         c.x = cx + (c.grande ? 0 : Math.sin(t / 300 + c.i) * 2)
         c.y = y
@@ -545,7 +580,11 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
     })
   }
 
-  function desenharGrupo(p, gr) {
+  // Each elf's picture: walking, turned the way it goes (the pictures face left, mirrored going right), empty-handed or
+  // with the stack over its head; standing, from the front; done, cheering with both arms up, V and straight up in
+  // turn, hopping (Luan, 2026-12-11: the wave read as a salute). A classic fan, which has only `parado` and `cima`,
+  // stays facing front.
+  function desenharGrupo(p, gr, agora) {
     if (gr.estado === "espera" || gr.estado === "fim") return
     for (const m of gr.membrosEstado) {
       if (m.perdido) continue
@@ -553,15 +592,29 @@ export function criarCaos({ tela, arvore, stand, origem, som = null }) {
       if (!fa) continue
       const k = fa.k
       const carregando = gr.pilha.some((c) => c.estado === "carregada") && gr.estado !== "entrega"
-      const pose = gr.estado === "festa" ? "aceno" : carregando ? "cima" : "parado"
+      const andando = (gr.estado === "anda" || gr.estado === "volta") && m.anda
+      const festa = gr.estado === "festa"
+      const vibra = (agora / 460 + m.fase) % 1 // one cheer: up in a V, then straight up at the hop's top
+      const pose = festa ? (vibra < 0.5 ? "vibra" : "cima") : andando ? (carregando ? "carrega" : "anda") : carregando ? "cima" : "parado"
       // The seat's pictures until the elf's are baked (and before the puff).
       const fotos = m.chapeu ? fa.fotos : stand.fotos(m.login) ?? fa.fotos
-      const f = fotos[pose] ?? fotos.parado
       const pulando = gr.estado === "pulo" || gr.estado === "sobe"
-      const salto = pulando || gr.estado === "festa" ? 0 : Math.abs(Math.sin(m.fase)) * 0.3 * k
+      if (ehCorpo(fotos)) {
+        // The whole body: the walk's frames (a cycle each 2π of `fase`, as the drawn legs'), no bob.
+        const passo = Math.floor((m.fase / (2 * Math.PI)) * 4) % 4
+        const nome = pulando ? "elfo_vibra" : festa ? (vibra < 0.5 ? "elfo_vibra" : "elfo_cima") : andando ? `elfo_${carregando ? "carrega" : "anda"}${passo}` : carregando ? "elfo_cima" : "elfo_parado"
+        const f = fotos[nome] ?? fotos.elfo_parado
+        const salto = festa ? Math.sin(Math.PI * vibra) * 0.6 * k : 0
+        corpo(f, m.x, m.y + CORPO.pe * k - salto, k, andando && (m.lado || -1) > 0)
+        continue
+      }
+      const f = fotos[pose] ?? fotos[pose === "parado" || pose === "anda" ? "parado" : "cima"] ?? fotos.parado
+      const deLado = andando && f === fotos[pose]
+      const salto = pulando ? 0 : festa ? Math.sin(Math.PI * vibra) * 0.5 * k : Math.abs(Math.sin(m.fase)) * 0.3 * k
       const y = m.y - salto
-      if (!pulando || m.chapeu) pernas(m.x, y - 0.05 * k, k, m.fase, m.lado || -1, gr.estado === "festa")
-      if (f) foto(f, m.x, y, k)
+      // In the air the legs hang together (drawn once the hat is on); walking side-on they step one behind the other.
+      if (!pulando || m.chapeu) pernas(m.x, y - 0.05 * k, k, m.fase, m.lado || -1, festa || pulando, deLado)
+      if (f) foto(f, m.x, y, k, deLado && (m.lado || -1) > 0)
     }
   }
 

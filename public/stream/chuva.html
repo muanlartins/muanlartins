@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chuva de Pix · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      The Pix's rain (Luan, 2026-12-11: "animação de dinheiro chovendo / personagem fazendo chover dinheiro no PIX";
+      Pix are rare, so "na tela cheia em todo canto… um evento digno"). OBS: Browser source "Chuva de Pix", 1920×1080,
+      over everything in every scene with the Pix (brand/twitch/obs.py), its sound on the stream's track like the Pix's.
+
+      When pix.html plays a Pix (not a gift sub's draw), it writes `pix:chuva` in the storage OBS's sources share
+      ({ id, login, nome, centavos, segundos, em, caos }): the channel's notes (torcedor3d/dinheiro.js) rain over the
+      whole screen, more the more it was (Luan, 2026-12-11: the rain's amount by the money's; `chuvaDe`: from a drizzle
+      at R$ 1 to a downpour at R$ 200, R$ 20 as the first preview he approved), flipping and swaying as paper falls,
+      with gold coins (more of them the bigger it was), and pile up along the bottom; the sender's 3D character (elenco.js's `exibido`, read from the
+      profile API, as every screen draws them) walks in from the right, stands in the right third and makes it rain
+      (vivo.js's `chuva`: a stack of notes in one hand, the other thumbing them off, emotes.js), under a plate with their
+      name and the amount; then walks out and the pile fades. Whoever sent it without signing in with Twitch is the
+      anonymous ninja (elenco.js's `ANONIMO`). It lasts as long as the Pix's band (`segundos`), 8 to 20 s.
+
+      December (stream.js's NATAL, São Paulo's month; ?natal / ?natal=0) is its Christmas edition: Santa's hat on the
+      character and on the plate, snowflakes among the notes, sleigh bells over the till's ring. After it, the plain one.
+      A Christmas goal's Pix in a game scene also plays the sleigh's chaos on the stand (caos-natal.js, `caos` true):
+      then the notes fall past the stand instead of piling on it, so the presents and the elves carrying them show,
+      and the bells are the sleigh's own.
+
+      The sounds are made here (Web Audio, nothing recorded): a till's "cha-ching" as it starts (before the Pix's voice
+      comes in, 1.2 s into the band), a soft riffle at each flick, quiet under the voice.
+
+      Nothing runs between Pix: the canvases are cleared and their loop stops.
+
+      ?demo: a made-up Pix every 26 s (the ninja, then a few logins), without pix.html; ?demo=<login> only that one
+      (anonimo for the ninja); ?valor=<reais> its amount. ?perfil= another profile API.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      .camada {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        pointer-events: none;
+      }
+      /* the character's canvas covers only the right of the screen, where it walks and throws (a third of the pixels) */
+      #palco {
+        left: 1100px;
+        width: 820px;
+      }
+      /* The plate over the character's head: what happened in caps, who, how much. */
+      .anuncio {
+        position: absolute;
+        right: 64px;
+        top: 250px;
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        min-width: 360px;
+        max-width: 640px;
+        padding: 18px 64px 20px 28px;
+        background: var(--klein);
+        clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
+        visibility: hidden;
+      }
+      .anuncio::before {
+        content: "";
+        position: absolute;
+        inset: -48px;
+        background:
+          repeating-linear-gradient(45deg, transparent 0 calc(var(--unit) * 0.7071 - 1px), var(--lattice-line) 0 calc(var(--unit) * 0.7071)),
+          repeating-linear-gradient(-45deg, transparent 0 calc(var(--unit) * 0.7071 - 1px), var(--lattice-line) 0 calc(var(--unit) * 0.7071));
+        animation: drift 12s linear infinite;
+      }
+      .anuncio > *,
+      .anuncio p {
+        position: relative;
+        margin: 0;
+      }
+      .anuncio img {
+        width: 64px;
+        height: 64px;
+        flex: none;
+      }
+      .anuncio.on {
+        visibility: visible;
+        animation: entra 0.8s var(--ease) both;
+      }
+      .anuncio.sai {
+        visibility: visible;
+        animation: sai 0.6s var(--ease) both;
+      }
+      .anuncio .rotulo {
+        color: var(--klein-claro);
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .anuncio .quem {
+        max-width: 560px;
+        overflow: hidden;
+        font-size: 48px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        line-height: 1.1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .anuncio .quanto {
+        color: var(--ouro);
+        font-size: 30px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      @keyframes entra {
+        from {
+          clip-path: polygon(24px 0, 24px 0, 24px 100%, 24px 100%, 0 100%, 0 24px);
+        }
+      }
+      @keyframes sai {
+        to {
+          clip-path: polygon(100% 0, 100% 0, 100% calc(100% - 24px), 100% 100%, 100% 100%, 100% 24px);
+        }
+      }
+      @keyframes drift {
+        to {
+          transform: translate(calc(var(--unit) * 0.7071 * 2), 0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <canvas id="atras" class="camada" width="1920" height="1080"></canvas>
+      <canvas id="palco" class="camada"></canvas>
+      <canvas id="frente" class="camada" width="1920" height="1080"></canvas>
+      <div class="anuncio" aria-live="polite">
+        <img src="/brand/mark-small-clear.svg" alt="" />
+        <div>
+          <p class="rotulo">Chuva de Pix</p>
+          <p class="quem"></p>
+          <p class="quanto"></p>
+        </div>
+      </div>
+    </main>
+    <script src="stream.js"></script>
+    <script type="module">
+      import * as THREE from "three"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { criarDesenho } from "./torcedor3d/personagem.js"
+      import { exibido, ANONIMO } from "./torcedor3d/elenco.js"
+      import { dinheiro } from "./torcedor3d/dinheiro.js"
+
+      const { params, NATAL } = window
+      const PERFIL = params.get("perfil") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const W = 1920, H = 1080
+      const $ = (s) => document.querySelector(s)
+      const reais = (c) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+      const suave = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+      const aprox = (a, b, k) => a + (b - a) * k
+
+      // --- The character's stage -----------------------------------------------------------------------------
+      // The camera looks straight at the character (no skew) while it stands in the screen's right third: the frame is
+      // a wider one centred on it, of which the screen is the left part (setViewOffset).
+      const ONDE_X = 1590 // where it stands on screen
+      const ALTURA = 1.8 // world units the screen's height shows at its depth: the character is made 1 tall (600 px)
+      const CHAO = 1060 // the floor's line on screen
+      const FOV = 30
+      const telaPalco = $("#palco")
+      const PALCO_X = 1100, PALCO_W = W - PALCO_X // #palco's place on the screen
+      const desenho = criarDesenho(telaPalco)
+      desenho.renderer.setPixelRatio(1)
+      desenho.renderer.setSize(PALCO_W, H, false)
+      const cena = new THREE.Scene()
+      const camera = new THREE.PerspectiveCamera(FOV, (2 * ONDE_X) / H, 0.05, 60)
+      const DIST = ALTURA / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+      // looking level, so the floor (y 0) is at CHAO when the camera is that far over it
+      camera.position.set(0, ((CHAO - H / 2) / H) * ALTURA, DIST)
+      camera.lookAt(0, camera.position.y, 0)
+      camera.setViewOffset(2 * ONDE_X, H, PALCO_X, 0, PALCO_W, H)
+      // where it comes in from and goes out to: just past the screen's right edge
+      const FORA = ((W - ONDE_X) / H) * ALTURA + 0.4
+      // it walks in a hurry (the walk's clip and its pace 1.6 times)
+      const PRESSA = 1.6
+
+      // --- The rain ----------------------------------------------------------------------------------------------
+      const atras = $("#atras").getContext("2d")
+      const frente = $("#frente").getContext("2d")
+      const arte = dinheiro()
+      const caindo = []
+      const deitadas = [] // the pile
+      const PILHA_MAX = 260
+      const rnd = (a, b) => a + Math.random() * (b - a)
+      function nova(x, y, a) {
+        const r = Math.random()
+        const tipo = a.natal && r < 0.22 ? "floco" : r < (a.natal ? 0.1 : 0) + a.moedas ? "moeda" : "nota"
+        const prof = rnd(0.55, 1.45) // near is bigger, faster and over the character
+        return {
+          tipo, prof, x, y,
+          vy: (tipo === "floco" ? rnd(70, 120) : tipo === "moeda" ? rnd(380, 520) : rnd(150, 230)) * (0.7 + 0.3 * prof),
+          balanco: tipo === "moeda" ? 0 : rnd(18, 60) * prof, fb: rnd(1.2, 2.6), fase: rnd(0, 6.28),
+          giro: rnd(-0.6, 0.6), vgiro: rnd(-1.2, 1.2),
+          virada: rnd(0, 6.28), vvirada: (tipo === "moeda" ? rnd(8, 14) : rnd(2.5, 6)) * (Math.random() < 0.5 ? -1 : 1),
+          chao: a.caos ? H + 80 : CHAO + 22 - Math.random() * 34, t: 0, quica: tipo === "moeda",
+        }
+      }
+      function desenhar(g, p, alfa = 1) {
+        const s = p.prof
+        g.save()
+        g.globalAlpha = alfa
+        g.translate(p.x + (p.deitada ? 0 : p.balanco * Math.sin(p.fb * p.t + p.fase)), p.y)
+        g.rotate(p.giro)
+        if (p.tipo === "nota") {
+          const w = 104 * s, h = w * (120 / 256)
+          const c = Math.cos(p.virada)
+          g.scale(1, p.deitada ? 0.32 : Math.max(0.08, Math.abs(c)))
+          g.drawImage(c >= 0 || p.deitada ? arte.frente : arte.costas, -w / 2, -h / 2, w, h)
+        } else if (p.tipo === "moeda") {
+          const d = 34 * s
+          g.scale(p.deitada ? 1 : Math.max(0.12, Math.abs(Math.cos(p.virada))), p.deitada ? 0.45 : 1)
+          g.drawImage(arte.moeda, -d / 2, -d / 2, d, d)
+        } else {
+          const d = 30 * s
+          g.globalAlpha = alfa * 0.9
+          g.drawImage(arte.floco, -d / 2, -d / 2, d, d)
+        }
+        g.restore()
+      }
+
+      // --- Sound (Web Audio, made here) ------------------------------------------------------------------------
+      // Each sound is a function of (context, output, when), so a preview can render them offline from the log.
+      const som = new AudioContext()
+      addEventListener("click", () => som.resume())
+      const saida = som.createGain()
+      saida.gain.value = 0.9
+      saida.connect(som.destination)
+      const ruidos = new WeakMap()
+      function ruidoBranco(ctx) {
+        if (!ruidos.has(ctx)) {
+          const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate)
+          const d = b.getChannelData(0)
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+          ruidos.set(ctx, b)
+        }
+        return ruidos.get(ctx)
+      }
+      function tom(ctx, out, f, t, dur, ganho, tipo = "sine") {
+        const o = ctx.createOscillator(), g = ctx.createGain()
+        o.type = tipo
+        o.frequency.value = f
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(ganho, t + 0.006)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+        o.connect(g).connect(out)
+        o.start(t)
+        o.stop(t + dur + 0.05)
+      }
+      function chiado(ctx, out, t, dur, ganho, freq, q = 1) {
+        const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
+        n.buffer = ruidoBranco(ctx)
+        f.type = "bandpass"
+        f.frequency.value = freq
+        f.Q.value = q
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(ganho, t + 0.004)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+        n.connect(f).connect(g).connect(out)
+        n.start(t, Math.random() * 0.5)
+        n.stop(t + dur + 0.05)
+      }
+      const SONS = {
+        /** A till: the drawer's clack, then its bell. */
+        caChing(ctx, out, t) {
+          chiado(ctx, out, t, 0.07, 0.35, 1800, 0.8)
+          chiado(ctx, out, t + 0.05, 0.05, 0.25, 3200, 1.2)
+          tom(ctx, out, 220, t, 0.08, 0.12, "square")
+          for (const [f, g] of [[2093, 0.16], [2637, 0.1], [4186, 0.05], [5274, 0.03]]) tom(ctx, out, f, t + 0.13, 1.1, g)
+          for (const [f, g] of [[2349, 0.12], [2960, 0.07], [4698, 0.03]]) tom(ctx, out, f, t + 0.26, 1.3, g)
+        },
+        /** The riffle of a note thumbed off the stack, quiet under the Pix's voice. */
+        folhear(ctx, out, t) {
+          chiado(ctx, out, t, 0.09, 0.05, 4200, 1.6)
+        },
+        /** December: sleigh bells shaken for a moment. */
+        guizos(ctx, out, t) {
+          const n = 22
+          for (let i = 0; i < n; i++) {
+            const q = t + i / 14 + Math.random() * 0.03
+            for (const f of [3100, 4300, 5600]) tom(ctx, out, f * rnd(0.97, 1.03), q, 0.18, 0.025 * (1 - i / n))
+          }
+        },
+      }
+      const sonsTocados = [] // [seconds (performance.now's), name], for a preview's offline render
+      function tocarSom(nome, atraso = 0) {
+        sonsTocados.push([performance.now() / 1000 + atraso, nome])
+        if (som.state === "running") SONS[nome](som, saida, som.currentTime + atraso)
+      }
+      /** The sounds played since `desde` (seconds), rendered offline into a 16-bit WAV, base64: previews only. */
+      window.somDaPrevia = async (desde, segundos) => {
+        const sr = 44100, ctx = new OfflineAudioContext(1, Math.ceil(sr * segundos), sr)
+        const out = ctx.createGain()
+        out.gain.value = 0.9
+        out.connect(ctx.destination)
+        for (const [t, nome] of sonsTocados) if (t >= desde && t - desde < segundos) SONS[nome](ctx, out, t - desde)
+        const dados = (await ctx.startRendering()).getChannelData(0)
+        const buf = new DataView(new ArrayBuffer(44 + dados.length * 2))
+        const txt = (o, s) => [...s].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)))
+        txt(0, "RIFF"); buf.setUint32(4, 36 + dados.length * 2, true); txt(8, "WAVEfmt ")
+        buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true); buf.setUint32(24, sr, true)
+        buf.setUint32(28, sr * 2, true); buf.setUint16(32, 2, true); buf.setUint16(34, 16, true); txt(36, "data")
+        buf.setUint32(40, dados.length * 2, true)
+        dados.forEach((x, i) => buf.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true))
+        let bin = ""
+        const bytes = new Uint8Array(buf.buffer)
+        for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768))
+        return btoa(bin)
+      }
+
+      // --- One Pix's rain ----------------------------------------------------------------------------------------
+      const fila = []
+      let atual = null // { ... } while one plays
+      let quadro = 0
+
+      async function aparenciaDe(login) {
+        const r = await fetch(`${PERFIL}/torcedores?logins=${encodeURIComponent(login)}`, { signal: AbortSignal.timeout(4000) })
+        if (!r.ok) throw new Error(`perfil ${r.status}`)
+        return (await r.json())[login] ?? null
+      }
+      async function personagem(login) {
+        if (!login) return ANONIMO
+        const a = await aparenciaDe(login).catch(() => null)
+        return exibido(a, login)
+      }
+
+      // How much it rains for an amount (reais): notes a second, growing slower than the money (R$ 1 ≈ 11, R$ 5 ≈ 22,
+      // R$ 20 ≈ 42, R$ 50 ≈ 63, R$ 100 ≈ 87, R$ 200 and up 110), and the coins' share among them (8% to 25%).
+      function chuvaDe(valor) {
+        return {
+          taxa: Math.max(8, Math.min(110, 42 * (valor / 20) ** 0.45)),
+          moedas: 0.08 + 0.17 * Math.min(1, Math.log10(valor) / 2),
+        }
+      }
+
+      function comecar(pix) {
+        const segundos = Math.max(8, Math.min(20, Number(pix.segundos) || 10))
+        const valor = Math.max(1, (Number(pix.centavos) || 500) / 100)
+        atual = {
+          pix, segundos, natal: NATAL,
+          ...chuvaDe(valor),
+          caos: Boolean(pix.caos),
+          inicio: performance.now() / 1000,
+          acumulado: 0, vivo: null, fase: "carregando", desde: 0, x: FORA, rot: -Math.PI / 2, fim: false,
+          ultimoFlick: -1,
+        }
+        const a = atual
+        // a burst to open it: notes already falling across the whole top
+        for (let i = 0; i < a.taxa; i++) caindo.push(nova(rnd(-40, W + 40), rnd(-420, -40), a))
+        tocarSom("caChing", 0.25)
+        if (a.natal && !a.caos) tocarSom("guizos", 0.9)
+        $(".quem").textContent = pix.nome || "Anônimo"
+        $(".quanto").textContent = `R$ ${reais(pix.centavos || 0)}`
+        personagem(pix.login).then((ref) => {
+          if (atual !== a) return
+          const v = criarVivo(ref, { escala: 1, chapeu: a.natal ? "gorro" : null, contorno: 0 })
+          // a character that doesn't load in 6 s: the ninja (its kit is the same, so it's this machine that's slow)
+          const prazo = new Promise((r) => setTimeout(() => r(false), 6000))
+          Promise.race([v.pronto, prazo]).then((ok) => {
+            if (atual !== a || a.fim) return v.descartar()
+            if (!ok) {
+              v.descartar()
+              return
+            }
+            a.vivo = v
+            // as tall as the screen's ALTURA says, whatever its build: measured standing
+            v.acao("em_pe", { transicao: 0 })
+            v.atualizar(0)
+            v.raiz.updateMatrixWorld(true)
+            const caixa = new THREE.Box3().setFromObject(v.raiz, true)
+            const escala = 1 / Math.max(0.1, caixa.max.y - caixa.min.y)
+            v.raiz.scale.setScalar(escala)
+            // its origin is the hips (vivo.js): the feet go on the floor
+            a.y = -caixa.min.y * escala
+            cena.add(v.raiz)
+            v.acao("andar", { transicao: 0 })
+            v.raiz.rotation.y = a.rot
+            a.fase = "entrando"
+            a.desde = performance.now() / 1000
+            a.velocidade = (v.passada("andar") || 0.5) * v.raiz.scale.x * PRESSA
+          })
+        })
+        if (!quadro) quadro = requestAnimationFrame(passo)
+      }
+
+      function receber(pix) {
+        if (!pix || typeof pix !== "object") return
+        if (atual) fila.push(pix)
+        else comecar(pix)
+      }
+
+      let antes = performance.now() / 1000
+      function passo() {
+        const agora = performance.now() / 1000
+        const dt = Math.min(0.05, agora - antes)
+        antes = agora
+        const a = atual
+        // --- the character
+        if (a?.vivo) {
+          const v = a.vivo
+          const t = agora - a.desde
+          if (a.fase === "entrando") {
+            a.x = Math.max(0, a.x - a.velocidade * dt)
+            v.atualizar(t * PRESSA)
+            if (a.x <= 0) {
+              a.fase = "chovendo"
+              a.desde = agora
+              v.acao("chuva", { transicao: 0.35 })
+              v.emocao("sorriso")
+              $(".anuncio").classList.remove("sai")
+              $(".anuncio").classList.add("on")
+              if (a.natal) window.toucaNaPlaca?.($(".anuncio"))
+            }
+          } else if (a.fase === "chovendo") {
+            a.rot = aprox(a.rot, -0.32, 1 - Math.exp(-dt * 7))
+            v.atualizar(t)
+            v.olhar(0, -0.12)
+            v.emocao(Math.floor(t / 1.6) % 3 === 2 ? "grito" : "sorriso")
+            // a riffle per flick (emotes.js's PETELECO, 0.42 s)
+            const flick = Math.floor(t / 0.42)
+            if (flick !== a.ultimoFlick) tocarSom("folhear")
+            a.ultimoFlick = flick
+            if (agora - a.inicio >= a.segundos) {
+              a.fase = "saindo"
+              a.desde = agora
+              v.acao("andar", { transicao: 0.3 })
+              v.olhar(0, 0)
+              $(".anuncio").classList.replace("on", "sai")
+              document.querySelector(".touca-placa")?.remove()
+            }
+          } else if (a.fase === "saindo") {
+            a.rot = aprox(a.rot, Math.PI / 2, 1 - Math.exp(-dt * 9))
+            if (t > 0.25) a.x += a.velocidade * dt
+            v.atualizar(t * PRESSA)
+            if (a.x > FORA) {
+              a.fase = "fim"
+              cena.remove(v.raiz)
+              v.descartar()
+              a.vivo = null
+            }
+          }
+          if (a.vivo) {
+            v.raiz.position.set(a.x, a.y, 0)
+            v.raiz.rotation.y = a.rot
+          }
+        }
+        if (a && !a.vivo && a.fase === "carregando" && agora - a.inicio >= a.segundos) a.fase = "fim"
+        // --- the rain: new ones while the Pix lasts (a little less as it ends)
+        if (a && agora - a.inicio < a.segundos) {
+          const resta = a.segundos - (agora - a.inicio)
+          a.acumulado += a.taxa * dt * Math.min(1, resta / 2)
+          while (a.acumulado >= 1) {
+            a.acumulado--
+            caindo.push(nova(rnd(-40, W + 40), rnd(-140, -50), a))
+          }
+        }
+        for (let i = caindo.length - 1; i >= 0; i--) {
+          const p = caindo[i]
+          p.t += dt
+          p.y += p.vy * dt
+          p.giro += p.vgiro * dt
+          p.virada += p.vvirada * dt
+          if (p.y >= p.chao) {
+            caindo.splice(i, 1)
+            if (p.tipo === "floco" || p.y > H) continue
+            p.y = p.chao
+            p.deitada = true
+            p.x += p.balanco * Math.sin(p.fb * p.t + p.fase)
+            p.giro = rnd(-0.5, 0.5)
+            deitadas.push(p)
+            if (deitadas.length > PILHA_MAX) deitadas.shift()
+          }
+        }
+        // --- draw
+        atras.clearRect(0, 0, W, H)
+        frente.clearRect(0, 0, W, H)
+        const some = a?.fase === "fim" ? (a.someDesde ??= agora) : null
+        const alfaPilha = some ? 1 - suave(agora - some, 0.3, 1.5) : 1
+        for (const p of deitadas) desenhar(p.prof > 1.1 ? frente : atras, p, alfaPilha)
+        for (const p of caindo) desenhar(p.prof > 1.1 ? frente : atras, p)
+        if (a?.vivo) desenho.desenhar(cena, camera, 1, DIST)
+        else if (a && a.fase === "fim" && !a.limpo) {
+          desenho.renderer.setRenderTarget(null)
+          desenho.renderer.clear()
+          a.limpo = true
+        }
+        // --- the end: the character gone, the last ones landed and the pile faded
+        if (a && a.fase === "fim" && !caindo.length && alfaPilha <= 0) {
+          deitadas.length = 0
+          atras.clearRect(0, 0, W, H)
+          frente.clearRect(0, 0, W, H)
+          $(".anuncio").classList.remove("on", "sai")
+          atual = null
+          if (fila.length) comecar(fila.shift())
+        }
+        quadro = atual ? requestAnimationFrame(passo) : 0
+      }
+
+      // --- From pix.html, through the storage OBS's sources share ------------------------------------------------
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "pix:chuva" || !newValue) return
+        try {
+          const pix = JSON.parse(newValue)
+          // a stale write (a source reloaded long after) plays nothing
+          if (Date.now() - (pix.em || 0) < 15000) receber(pix)
+        } catch {}
+      })
+
+      // the kit and the ninja loaded once now, so the first Pix's character comes in without waiting for them
+      {
+        const aquece = criarVivo(ANONIMO, { escala: 1, chapeu: NATAL ? "gorro" : null, contorno: 0 })
+        aquece.pronto.then(() => aquece.descartar())
+      }
+
+      // the Space Grotesk the notes are drawn in, before anything is drawn
+      await document.fonts.load("700 40px 'Space Grotesk'").catch(() => {})
+
+      if (params.has("demo")) {
+        const quem = params.get("demo")
+        const DEMO = quem
+          ? [{ login: quem === "anonimo" ? null : quem, nome: quem === "anonimo" ? "Anônimo" : quem }]
+          : [{ login: null, nome: "Anônimo" }, { login: "leila_m_30", nome: "Leila" }, { login: "neilahm", nome: "Neila" }, { login: "exp0nja", nome: "Exp0nja" }]
+        const valor = Number(params.get("valor")) || 0
+        let n = 0
+        const um = () => {
+          const d = DEMO[n++ % DEMO.length]
+          receber({ id: `demo${n}`, ...d, centavos: valor ? valor * 100 : [500, 2000, 1000, 5000][n % 4], segundos: 12, em: Date.now() })
+        }
+        um()
+        setInterval(um, 26000)
+      }
+      Object.assign(window, { receberChuva: receber, chuvaAgora: () => atual && { fase: atual.fase, x: atual.x, vivo: Boolean(atual.vivo), escala: atual.vivo?.raiz.scale.x } })
+    </script>
+  </body>
+</html>
