@@ -450,7 +450,8 @@ pix_in_therapy = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)
 # out at in_room, the camera covered under the page. The chalk and the bell are made by the page, through OBS.
 classroom = browser("Tela · Aula", "aula.html")
 classroom["settings"]["reroute_audio"] = True
-classroom.update(monitoring_type=MONITOR_AND_OUTPUT)
+# Ducking under his voice like Terapia's and Campeonato's (2026-12-11): he explains while he draws.
+classroom.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # Him cut out in a scene's own room (Terapia, Aula): the filtered camera at its own size, bottom left, its bottom edge
 # off the screen's (his shirt runs off it as from a desk).
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
@@ -627,14 +628,16 @@ RETIRED_DOCKS = ["Ads", "Consultório", "Aula", "Campeonato"]
 # filters' sound through OBS (2026-11-12) and their size (2026-11-13).
 # Filters `--apply` adds to sources OBS already has (by name, in the place they have here: before the next filter of
 # ours that's there), as they are here, off when they're off: the narrator's mic (2026-12-01), the consultório's
-# music ducking under the mic (2026-12-04), the Campeonato's sounds the same way (2026-12-06), the voice filters
+# music ducking under the mic (2026-12-04), the Campeonato's sounds the same way (2026-12-06) and the Aula's (2026-12-11), the voice filters
 # (2026-12-11).
 NEW_FILTERS = {("Microfone", f["name"]) for f in [VOICE, *NARRATOR_VOICE]} | {("Tela · Terapia", DUCK["name"]),
-                                                                      ("Overlay · Campeonato", DUCK["name"])}
+                                                                      ("Overlay · Campeonato", DUCK["name"]),
+                                                                      ("Tela · Aula", DUCK["name"])}
 SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]},
         "Tela · Respiração": {"settings": ["url"]},
         "Tela · Terapia": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]},
-        "Overlay · Campeonato": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]}}
+        "Overlay · Campeonato": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]},
+        "Tela · Aula": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]}}
 # Names `--apply` changes in OBS, everywhere they're used (the scene list, its items, its hotkey and transition
 # override go with it): on 2026-12-01 the breathing scene became "Respiração" and its name went to the therapist's
 # scene, which `merge` then adds. Only while the old "Terapia" is still the breathing one (it holds "Tela · Terapia"

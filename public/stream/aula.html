@@ -1077,7 +1077,9 @@
       if (!params.has("mudo")) {
         const ctx = new AudioContext()
         const master = ctx.createGain()
-        master.gain.value = 0.9
+        // 0.9 until 2026-12-11: on the 12-11 live the bell came out ~17 dB over Luan's voice and the chalk's scratches
+        // up to ~10 dB over it (Luan: "reduzir o som dos efeitos do giz"); −8 dB on everything, more on those two below.
+        master.gain.value = 0.35
         master.connect(ctx.destination)
         // A loop of noise for the chalk and the sponge, each through its own filter.
         const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
@@ -1106,7 +1108,7 @@
         // the detention's chalk, apart from his (both may scratch at once)
         const banda3 = ctx.createBiquadFilter()
         banda3.type = "bandpass"
-        banda3.frequency.value = 4200
+        banda3.frequency.value = 3300
         banda3.Q.value = 1.4
         const penaGanho = ctx.createGain()
         penaGanho.gain.value = 0
@@ -1149,11 +1151,12 @@
         const t = audio.ctx.currentTime
         const k = Math.min(1, vel / 1400)
         // Chalk catches and skips: the level flutters.
-        const giz = tipo === "a" ? 0 : k > 0.02 ? (0.05 + 0.2 * k) * (0.6 + Math.random() * 0.6) : 0
+        const giz = tipo === "a" ? 0 : k > 0.02 ? (0.03 + 0.12 * k) * (0.6 + Math.random() * 0.6) : 0
         const esf = tipo === "a" ? Math.min(1, vel / 2200) * 0.35 : 0
         audio.gizGanho.gain.setTargetAtTime(giz, t, 0.02)
         audio.esfGanho.gain.setTargetAtTime(esf, t, 0.04)
-        audio.banda.frequency.setTargetAtTime(2800 + k * 1600 + Math.random() * 500, t, 0.03)
+        // a little lower than the 2.8–4.9 kHz it had, where the ear is at its most sensitive and a scratch grates
+        audio.banda.frequency.setTargetAtTime(2300 + k * 1200 + Math.random() * 400, t, 0.03)
       }
 
       const tocavel = () => audio && audio.ctx.state === "running"
@@ -1255,7 +1258,7 @@
         const t = audio.ctx.currentTime
         const g = audio.penaGanho.gain
         g.cancelScheduledValues(t)
-        g.setValueAtTime(0.09 * k * (0.7 + Math.random() * 0.5), t)
+        g.setValueAtTime(0.055 * k * (0.7 + Math.random() * 0.5), t)
         g.setTargetAtTime(0, t + 0.04, 0.03)
       }
 
@@ -1276,7 +1279,7 @@
         const DUR = 2.3
         const f0 = 1180
         const saida = ctx.createGain()
-        saida.gain.value = 0.32
+        saida.gain.value = 0.2
         const tom = ctx.createBiquadFilter()
         tom.type = "highpass"
         tom.frequency.value = 400

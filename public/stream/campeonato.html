@@ -2998,8 +2998,10 @@
       // champions' roar and a game's end from a Brazilian stadium's goals, the fans' drums from a stadium in Chile;
       // and the channel's own synthesized hits (sons.js: the stinger, the title's impact, the deciding game's
       // heartbeat). Through OBS (the source's "Abaixa na voz" ducks them under Luan's voice). ?som= sets their volume
-      // (1 by default, 0 mutes them; ?volume= is the plays' videos').
-      const SOM_VOLUME = Math.max(0, Math.min(2, Number(params.get("som") ?? 1) || 0))
+      // (0.4 by default, 0 mutes them; ?volume= is the plays' videos'). At 1 until 2026-12-11, when the 12-11 live's
+      // recording had the champions' moment 8–10 dB over his narrating voice (his mic sits near −30 LUFS) and the
+      // crowd under the games ~2 dB over it; Luan: "os efeitos do campeonato estão muito altos".
+      const SOM_VOLUME = Math.max(0, Math.min(2, Number(params.get("som") ?? 0.4) || 0))
       const SOM = SOM_VOLUME > 0
       let contexto = null
       let mestre = null
@@ -3084,9 +3086,10 @@
         $("campeoes-time").textContent = t.nome
         m.className = "campeoes"
         void m.offsetWidth
-        tocar("impacto")
-        tocar("bumbo", { volume: 0.8, atraso: 0.6 })
-        tocar("torcida-campeao", { atraso: 0.45 })
+        // the loudest moment of the scene: the impact and the roar a little under the rest (−3 dB)
+        tocar("impacto", { volume: 0.7 })
+        tocar("bumbo", { volume: 0.6, atraso: 0.6 })
+        tocar("torcida-campeao", { volume: 0.7, atraso: 0.45 })
         m.classList.add("on")
         await espera(550)
         m.classList.add("bate")

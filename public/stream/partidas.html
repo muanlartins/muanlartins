@@ -1211,6 +1211,7 @@
             status()
             broadcast()
             catchUp()
+            monitorar()
           } else if (op === 5) {
             if (d.eventType === "CustomEvent" && d.eventData?.partidas && d.eventData.partidas !== DOCK) {
               otherDock = Date.now()
@@ -1232,6 +1233,18 @@
           pending.clear()
           status()
           setTimeout(connectObs, 3000)
+        }
+      }
+      // The pages whose sound Luan must hear in his headphones as well as the stream: OBS loaded the Campeonato's and
+      // Terapia's without it on 12-08, 12-10 and 12-11, each time after obs.py had set it (cause unknown), and he
+      // didn't hear the champions' moment. On every connection this puts it back where it's missing.
+      const MONITORADAS = ["Overlay · Campeonato", "Tela · Terapia", "Tela · Aula"]
+      async function monitorar() {
+        for (const inputName of MONITORADAS) {
+          const r = await request("GetInputAudioMonitorType", { inputName })
+          if (!r || r.monitorType === "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT") continue
+          await request("SetInputAudioMonitorType", { inputName, monitorType: "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT" })
+          console.warn(`monitoramento ligado em ${inputName} (estava ${r.monitorType})`)
         }
       }
       /** An obs-websocket request; resolves with its response data, or null if it failed. */
