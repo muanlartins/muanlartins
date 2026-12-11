@@ -3,6 +3,7 @@
 //   base.glb       the mannequin: skeleton, body (sliders corpo_*, the attributes _REGIAO/_AO_LONGO), face (Fcl_*
 //                  expressions, sliders rosto_*); base.json its bones' rest positions
 //   acoes.glb      the moves, bound to the bones by name
+//   movimentos.glb more moves, animators' clips retargeted onto the mannequin (optional)
 //   catalogo.json  every part: { id, slot, arquivo, cobre, cores, … } (scripts/criador/README.md has the format)
 //   pecas/<id>.glb each part, skinned to the same skeleton
 //   the catalogue's `rosto`: the face's options (eyes, irises, brows, lashes, noses, mouths, marks) as data (rosto.py):
@@ -27,16 +28,19 @@ let kitPromessa = null
 /** The kit, once per page: the mannequin, the moves, the catalogue, and the parts and layers as they're asked for. */
 export function carregarKit() {
   kitPromessa ??= (async () => {
-    const [base, acoes, catalogo, info] = await Promise.all([
+    const [base, acoes, movimentos, catalogo, info] = await Promise.all([
       loader().loadAsync(urlDoKit(pastaKit, "base.glb")),
       loader().loadAsync(urlDoKit(pastaKit, "acoes.glb")),
+      // the moves retargeted onto the mannequin (walking, a jump…: scripts/criador/transferir.py); a kit without them
+      // still works, and a scene asking for one gets the idle
+      loader().loadAsync(urlDoKit(pastaKit, "movimentos.glb")).catch(() => null),
       fetch(urlDoKit(pastaKit, "catalogo.json")).then((r) => (r.ok ? r.json() : { pecas: [], rosto: {} })),
       fetch(urlDoKit(pastaKit, "base.json")).then((r) => r.json()),
     ])
     const pecas = new Map()
     const imagens = new Map()
     return {
-      base, acoes: acoes.animations, catalogo, info,
+      base, acoes: [...acoes.animations, ...(movimentos?.animations ?? [])], catalogo, info,
       porId: new Map((catalogo.pecas ?? []).map((p) => [p.id, p])),
       /** A part's GLB, once. */
       peca(id) {
@@ -307,6 +311,8 @@ function porChapeu(raiz, ossos, modelo) {
   const mundo = new THREE.Matrix4().compose(pos, new THREE.Quaternion(0, 1, 0, 0), esc)
   new THREE.Matrix4().multiplyMatrices(new THREE.Matrix4().copy(cabeca.matrixWorld).invert(), mundo).decompose(c.position, c.quaternion, c.scale)
   c.traverse((o) => { if (o.isMesh) o.userData.tipo = 0 })
+  // vivo.js's chapeuDaEpoca finds it by this (the Aula's detention puts another hat in its place)
+  c.userData.chapeuDaEpoca = true
   cabeca.add(c)
 }
 

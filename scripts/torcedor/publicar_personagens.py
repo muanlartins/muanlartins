@@ -21,7 +21,7 @@ PASTA = ROOT / "public" / "personagens"
 ELENCO_JS = ROOT / "public" / "stream" / "torcedor3d" / "elenco.js"
 PACOTE = ("torcedor.glb", "cabeca.glb", "personagem.json", "folha.json", "bola.webp")
 # the creator's kit: the mannequin, the moves, the catalogue (and its parts in pecas/, the editor's pictures in miniaturas/)
-PACOTE_KIT = ("base.glb", "base.json", "acoes.glb", "catalogo.json")
+PACOTE_KIT = ("base.glb", "base.json", "acoes.glb", "movimentos.glb", "catalogo.json")
 
 
 def elenco():

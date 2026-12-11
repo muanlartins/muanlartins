@@ -1,0 +1,71 @@
+{
+  "fontes": {
+    "ual1": {
+      "arquivo": "quaternius/UAL1_Standard.glb",
+      "mapa": "ue",
+      "licenca": "CC0 1.0, Quaternius (Universal Animation Library, Standard)",
+      "url": "https://quaternius.itch.io/universal-animation-library"
+    },
+    "ual2": {
+      "arquivo": "quaternius/UAL2_Standard.glb",
+      "mapa": "ue",
+      "licenca": "CC0 1.0, Quaternius (Universal Animation Library 2, Standard)",
+      "url": "https://quaternius.itch.io/universal-animation-library-2"
+    }
+  },
+  "clipes": {
+    "andar": {
+      "fonte": "ual1",
+      "clipe": "Walk_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "em_pe": {
+      "fonte": "ual1",
+      "clipe": "Idle_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "levantar": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Exit"
+    },
+    "sentar": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Enter"
+    },
+    "pulo_sobe": {
+      "fonte": "ual1",
+      "clipe": "Jump_Start"
+    },
+    "pulo_ar": {
+      "fonte": "ual1",
+      "clipe": "Jump_Loop"
+    },
+    "pulo_pousa": {
+      "fonte": "ual1",
+      "clipe": "Jump_Land"
+    },
+    "emburrado": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "nao": {
+      "fonte": "ual2",
+      "clipe": "Idle_No_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    }
+  }
+}

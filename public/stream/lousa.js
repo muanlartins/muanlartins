@@ -284,7 +284,8 @@ export function desenharTraco(g, t, k = 1) {
 /**
  * A board: the slate, the chalk layer and the picture of both with the stroke being drawn (`saida`), at `escala` of
  * board space (the dock's is smaller). `refazer(lista)` draws a whole drawing again; `somar(traco)` adds one;
- * `compor(atual)` makes the picture with the stroke in progress over it.
+ * `compor(atual, sobre)` makes the picture with the stroke in progress over it, then `sobre(g)` drawing on it (the
+ * Aula's detention lines, which are never part of the drawing).
  */
 // How much the sponge's smudge shows over the slate.
 const MANCHA = 0.075
@@ -319,7 +320,7 @@ export function criarLousa(escala = 1) {
     if (!mesmo) return refazer(lista)
     for (const t of lista.slice(tracos.length)) somar(t)
   }
-  function compor(atual) {
+  function compor(atual, sobre = null) {
     gSaida.globalCompositeOperation = "source-over"
     gSaida.globalAlpha = 1
     gSaida.drawImage(ardosia, 0, 0)
@@ -336,6 +337,7 @@ export function criarLousa(escala = 1) {
       desenharTraco(gVivo, atual, escala)
       gSaida.drawImage(vivo, 0, 0)
     } else gSaida.drawImage(giz, 0, 0)
+    sobre?.(gSaida)
   }
   /** The scene's sponge along a path: it takes all the chalk under it (`largura` wide) and leaves a pale smudge, on
    * its own layer; the list stays as it is. */

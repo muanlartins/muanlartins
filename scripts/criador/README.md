@@ -17,6 +17,7 @@ oven build it in the browser from the **kit**, the mannequin and the parts made 
 | `scripts/criador/preparar.py` | VRoid's CC0 female base (`Base_Female.vrm`) → `f.blend`: clothes and hair off, facing −Y, A pose. Once. |
 | `scripts/criador/base.py` | `f.blend` → `base.glb` + `base.json`: the chibi head (1.7×) baked in, the body's and face's sliders as shape keys, the face's landmarks on the skin texture, each vertex's chain and coordinate (`comum.py`). Saves `base.blend` beside the kit for the parts' scripts. |
 | `scripts/criador/acoes.py` | the moves (`acoes.glb`): a made-to-measure character's clips (today Leila's, an original) bound to the mannequin by bone name, only the hips' translation kept, the idle's arms lowered. |
+| `scripts/criador/transferir.py`, `movimentos.json`, `ver_movimento.py` | the moves made by animators (`movimentos.glb`: walking, standing up and sitting down, a jump, sulking…): CC0 libraries' clips retargeted onto the mannequin in Blender, and the three-sided viewer to check one. How, and the rule (never key poses by hand), is [`ANIMACOES.md`](ANIMACOES.md). |
 | `scripts/criador/pecas.py` | the clothes, each cut from the body's own skin (so it fits and follows the sliders): `pecas/<id>.glb` + its catalogue entry. |
 | `scripts/criador/cabelos.py` | the hair styles, procedural (cap, locks, fringe, buns, curls) around the chibi head. |
 | `scripts/criador/rosto.py` | the face options as data (`catalogo.json`'s `rosto`): eyes, irises, brows, lashes, noses, mouths, marks. |
