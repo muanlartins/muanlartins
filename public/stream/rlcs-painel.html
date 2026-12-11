@@ -12,9 +12,13 @@
 
       - Cena: what the scene shows. "Ao vivo" is the broadcast with the column and the stand (the "RLCS" scene); the
         others are the studio (the "RLCS · Estúdio" scene): Estúdio (the desk, the telão rotating the series, the
-        palpites and the bracket), Análise (RLR on the telão with the replay picked below), Raio-X (the series' numbers
+        palpites and the bracket; the camera on the people at the desk, Luan and the Discord call's, cutting to whoever
+        talks), Análise (RLR on the telão with the replay picked below), Raio-X (the series' numbers
         from the replays), Bolão (the ranking) and Chave (the bracket). The scene's copy with ?trocar=1 switches OBS's
         scene when it goes from Ao vivo to the studio and back.
+      - Câmera do Estúdio (Luan, 2026-12-11: "o painel me ajuda a controlar quando direcionar a câmera pro telão"): in
+        Estúdio the camera stays on the call until "No telão", which cuts to the telão and holds it until "Na call" (or
+        another scene; the scenes above always come back to the call).
       - Replays: the official replays the hub downloaded from ballchasing, by series; a game opens in Análise, a goal
         jumps there (6 s before it).
       - Bolão: each series open for palpites (Fechar closes it at once: a palpite after that doesn't count; the hub also
@@ -216,6 +220,11 @@
       <button data-cena="bolao">Bolão</button>
       <button data-cena="chave">Chave</button>
     </div>
+    <div class="linha cenas" id="camera" style="margin-top: 6px">
+      <span class="mudo">Câmera do Estúdio:</span>
+      <button data-telao="0">Na call</button>
+      <button data-telao="1">No telão</button>
+    </div>
     <div class="linha" style="margin-top: 6px">
       <span class="mudo">Série do Raio-X e da análise:</span>
       <select id="serie"></select>
@@ -281,6 +290,10 @@
           .map(([ok, t]) => `<span><b class="${ok ? "ok" : ""}"></b>${esc(t)}</span>`)
           .join("")
         for (const b of $("cenas").querySelectorAll("button")) b.setAttribute("aria-pressed", String(s.modo?.cena === b.dataset.cena))
+        const telao = s.modo?.cena === "estudio" && !!s.modo?.telao
+        for (const b of $("camera").querySelectorAll("button")) {
+          b.setAttribute("aria-pressed", String(s.modo?.cena === "estudio" && (b.dataset.telao === "1") === telao))
+        }
         // the series picker: the hub's current one unless Luan picked another
         const lista = s.series.filter((x) => x.a && x.b)
         serieEscolhida ??= s.modo?.serie ?? s.atual
@@ -388,8 +401,12 @@
       $("cenas").addEventListener("click", (e) => {
         const b = e.target.closest("button[data-cena]")
         if (!b) return
-        const m = { cena: b.dataset.cena, serie: serieEscolhida }
+        const m = { cena: b.dataset.cena, serie: serieEscolhida, telao: false }
         modo(m)
+      })
+      $("camera").addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-telao]")
+        if (b) modo({ cena: "estudio", telao: b.dataset.telao === "1", serie: serieEscolhida })
       })
       $("serie").addEventListener("change", () => {
         serieEscolhida = $("serie").value
