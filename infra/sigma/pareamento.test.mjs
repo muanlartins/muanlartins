@@ -48,15 +48,17 @@ test("the suggested formats: the least wasted (left out and byes) first, Luan in
   assert.deepEqual(formatos(0), [])
 })
 
-test("any format the list fits can be picked; Luan plays only in a single match", () => {
+test("any format the list fits can be picked, Luan in a tournament too", () => {
   assert.deepEqual(escolhas(2), [])
   const sete = escolhas(7)
   assert.ok(sete.every((o) => o.jogadores <= 7 && o.sobram === 7 - o.jogadores))
-  assert.ok(sete.filter((o) => o.luan).every((o) => o.times === 2))
+  // Luan may join a tournament (a 2v2 bracket of four with 7 on the list), but it's never the suggestion
+  assert.ok(sete.some((o) => o.luan && o.tam === 2 && o.times === 4 && o.sobram === 0))
+  assert.ok(formatos(7).every((o) => !(o.luan && o.times > 2)))
   assert.deepEqual(formatoDe(7, { tam: 3, times: 2, luan: false }), { tam: 3, luan: false, times: 2, jogadores: 6, sobram: 1, partidas: 1, tipo: "partida" })
   assert.equal(formatoDe(7, { tam: 1, times: 4, luan: false }).sobram, 3)
   assert.equal(formatoDe(7, { tam: 2, times: 4, luan: false }), null) // eight players
-  assert.equal(formatoDe(7, { tam: 1, times: 4, luan: true }), null) // a tournament: Luan watches
+  assert.equal(formatoDe(7, { tam: 1, times: 4, luan: true }).sobram, 4) // a tournament with Luan in it
   // A bare team size (an older dock): that size's suggestion.
   assert.equal(formatoDe(7, { tam: 2 }).times, 3)
 })

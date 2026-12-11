@@ -112,8 +112,9 @@ const diaDe = (t) => new Date(t).toLocaleDateString("sv", { timeZone: "America/S
 /**
  * Every format `n` viewers allow (none under MINIMO): teams of `tam` (TAMANHOS), 2 to MAX_TIMES of them, and Luan in
  * or not; whoever the format doesn't take stays on the list, drawn out at random (Luan, 2026-12-04: "mesmo que tenham
- * se inscrito 7 pessoas, colocar pra fazer um time 3x3 e uma pessoa fica sorteada de fora"). Luan plays only in a
- * single match: a tournament's matches he watches, every one (Luan, 2026-12-04). Each: { tam, luan, times, jogadores
+ * se inscrito 7 pessoas, colocar pra fazer um time 3x3 e uma pessoa fica sorteada de fora"). Luan may play in a
+ * single match or, since 2026-12-11 (he couldn't join a 2v2 bracket on the live), in a tournament, where he only
+ * watches the matches he isn't in; formatos never suggests a tournament with him. Each: { tam, luan, times, jogadores
  * (viewers who play), sobram (left on the list), partidas, tipo: "partida" | "torneio" }.
  */
 export function escolhas(n) {
@@ -121,7 +122,7 @@ export function escolhas(n) {
   if (!Number.isInteger(n) || n < MINIMO) return opcoes
   for (const tam of TAMANHOS)
     for (let times = 2; times <= MAX_TIMES; times++)
-      for (const luan of times === 2 ? [false, true] : [false]) {
+      for (const luan of [false, true]) {
         const jogadores = tam * times - (luan ? 1 : 0)
         if (jogadores > n) continue
         opcoes.push({ tam, luan, times, jogadores, sobram: n - jogadores, partidas: times - 1, tipo: times === 2 ? "partida" : "torneio" })
@@ -139,7 +140,8 @@ export function formatos(n) {
   const PREFERE = { 2: 0, 1: 1, 3: 2 }
   const perde = (o) => o.sobram + acima(o.times) - o.times
   const ordem = (a, b) => perde(a) - perde(b) || (a.times === 2 ? 0 : 1) - (b.times === 2 ? 0 : 1) || a.sobram - b.sobram || a.luan - b.luan
-  return TAMANHOS.map((tam) => todas.filter((o) => o.tam === tam).sort(ordem)[0])
+  // Luan in a tournament only when he picks it, never as the suggestion
+  return TAMANHOS.map((tam) => todas.filter((o) => o.tam === tam && !(o.luan && o.times > 2)).sort(ordem)[0])
     .filter(Boolean)
     .sort((a, b) => ordem(a, b) || PREFERE[a.tam] - PREFERE[b.tam])
 }
