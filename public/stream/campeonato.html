@@ -54,7 +54,8 @@
         deciding game (a heartbeat); and the champions' moment before the Campeão screen: "Campeões" slamming in gold
         over the team's colour, paper in its colours raining over everything, the stand up cheering. ?som= its volume.
       - The technical pause (2026-12-08; Luan: "diversas vezes eu tenho que pausar… pra esperar por alguém"): a card
-        over any screen, the game dimmed behind it, saying what it waits for and for how long, the stand standing up.
+        over the match, the game dimmed behind it, saying what it waits for and for how long, the stand standing up; over
+        any other screen a strip at its top instead, so the teams' presentation and the series stay in view (2026-12-11).
         By itself when the game pauses, or held from the Pareamento dock with its reason (below, "The technical pause").
 
       The game comes through the Partidas dock (partidas.html), which hears the Stats API and, while Luan watches a
@@ -659,7 +660,8 @@
       .pausa-cartao {
         position: relative;
         display: grid;
-        grid-template-columns: 150px 1fr auto;
+        /* minmax(0, …): a long name shrinks the words, never pushing the clock out of the card (2026-12-11). */
+        grid-template-columns: 150px minmax(0, 1fr) auto;
         align-items: center;
         gap: 36px;
         width: 1120px;
@@ -802,6 +804,59 @@
       .pausa-tempo span {
         font-size: 64px;
         font-weight: 600;
+      }
+      /* Off the match (the teams' presentation, between games, the post-game, the champions; Luan, 2026-12-11: "pausa
+         técnica por cima do anúncio dos times"): a strip at the top, over only the screen's line of what it is, the
+         screen in full under it. */
+      .pausa.compacta {
+        place-items: start center;
+        background: none;
+      }
+      .pausa.compacta .pausa-cartao {
+        grid-template-columns: 64px minmax(0, auto) auto;
+        gap: 22px;
+        width: auto;
+        max-width: 1240px;
+        margin-top: 0;
+        padding: 10px 30px 12px 28px;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px));
+        box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+        transform: translateY(-30px);
+      }
+      .pausa.compacta.on .pausa-cartao {
+        transform: none;
+      }
+      .pausa.compacta.saindo .pausa-cartao {
+        transform: translateY(-30px);
+      }
+      .pausa.compacta .pausa-cartao::before {
+        top: auto;
+        width: auto;
+        right: 0;
+        height: 4px;
+      }
+      .pausa.compacta .pausa-sinal {
+        zoom: 0.42;
+      }
+      .pausa.compacta .pausa-eyebrow {
+        font-size: 14px;
+      }
+      .pausa.compacta .pausa-titulo {
+        margin-top: 2px;
+        font-size: 38px;
+      }
+      .pausa.compacta .pausa-linha {
+        display: none;
+      }
+      .pausa.compacta .pausa-tempo {
+        padding-left: 22px;
+        gap: 0;
+      }
+      .pausa.compacta .pausa-tempo small {
+        font-size: 12px;
+      }
+      .pausa.compacta .pausa-tempo span {
+        font-size: 36px;
       }
 
       /* --- The champions' moment (2026-12-06): over everything, the camera's hole aside -------------------------- */
@@ -3684,6 +3739,7 @@
         }
         for (const s of document.querySelectorAll(".tela")) s.classList.toggle("on", s.id === `tela-${id}`)
         document.body.classList.toggle("em-tela", id === "apresentacao" || id === "entrejogos")
+        modoDaPausa()
         const pjCerto = (id === "posjogo" && pj?.tipo === "jogo" && pj.guid === fimAtual?.guid) || (id === "campeao" && pj?.tipo === "serie" && pj.chave === chaveAberta)
         if (!pjCerto) fecharPosJogo()
         if (id === "posjogo" && fimAtual && !pjCerto) posJogo(fimAtual)
@@ -4147,6 +4203,22 @@
         }
         publicar()
       }
+      // The big card over the match; a strip at the top over any other screen (above). Each name fits its line: a
+      // long one shrinks its letters, down to 60%, before it's cut.
+      function modoDaPausa() {
+        const compacta = tela !== "aovivo"
+        if ($("pausa").classList.contains("compacta") === compacta) return
+        $("pausa").classList.toggle("compacta", compacta)
+        caber()
+      }
+      function caber() {
+        for (const el of [$("pausa-titulo"), $("pausa-linha")]) {
+          el.style.fontSize = ""
+          const base = parseFloat(getComputedStyle(el).fontSize)
+          let tamanho = base
+          while (el.scrollWidth > el.clientWidth + 1 && tamanho > base * 0.6) el.style.fontSize = `${(tamanho -= 2)}px`
+        }
+      }
       function desenharPausa() {
         const d = partidaDoSorteio()
         const motivo = String(pausaDoPainel.motivo ?? "")
@@ -4157,18 +4229,20 @@
         const login = motivo && motivo !== "tecnico" ? motivo : null
         const nome = login ? (time?.nomes[login] ?? d?.sorteio.nomes?.[login] ?? login) : null
         $("pausa-titulo").textContent = login ? `Esperando ${nome}` : motivo === "tecnico" ? "Problema técnico" : "Já voltamos"
+        modoDaPausa()
         const sinal = $("pausa-sinal")
         const barras = sinal.querySelector(".pausa-barras")
         sinal.classList.toggle("com-bola", !!login)
         sinal.replaceChildren(...(login ? [bolaDo(login, nome, 150, time?.cor ?? "#85a7ff"), barras] : [barras]))
         // The match it holds up: the round, the teams and the series as it stands, blue first as the scorebug has
         // them while a game is on.
-        if (!d) return void ($("pausa-linha").textContent = "")
+        if (!d) return void (($("pausa-linha").textContent = ""), caber())
         const titulo = [d.rodada, d.serie.md > 1 ? `MD${d.serie.md}` : null].filter(Boolean).join(" · ")
         const l = ultimo && Date.now() - visto < 60000 ? ladosDoJogo(ultimo.jogadores ?? []) : null
         const [a, b] = l?.lados ?? d.times
         const v = l?.serie?.v ?? d.serie.vitorias
         $("pausa-linha").innerHTML = `${esc(titulo)}: ${esc(a.nome)} <b>${d.serie.md > 1 ? `${v[0]}–${v[1]}` : "×"}</b> ${esc(b.nome)}`
+        caber()
       }
       let contando = 0
       function contarPausa() {
