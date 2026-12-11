@@ -26,17 +26,18 @@
   },
   "pecas": {
     "cabelo": {
-      "id": "cabelo-curto",
+      "id": "cabelo-lateral",
       "cores": [
         "#5a3a24",
         "#5a3a24"
       ]
     },
     "cima": {
-      "id": "camiseta",
+      "id": "tunica-com-cinto",
       "cores": [
-        "#c94b4b",
-        "#8f3b2a"
+        "#c53947",
+        "#ad3547",
+        "#34394c"
       ]
     },
     "baixo": {
@@ -52,70 +53,29 @@
         "#2f3442",
         "#2f3442"
       ]
+    },
+    "chapeu": {
+      "id": "capuz",
+      "cores": [
+        "#bb3747",
+        "#852c40"
+      ]
+    },
+    "orelhas": {
+      "id": "orelhas-elficas",
+      "cores": [
+        "#f6d2b8",
+        "#dfaa8e",
+        "#e7b845"
+      ]
+    },
+    "pescoco": {
+      "id": "pelerine",
+      "cores": [
+        "#c53947",
+        "#e8bd51"
+      ]
     }
   },
-  "livre": [
-    {
-      "forma": "orelha",
-      "osso": "cabeca",
-      "pos": [
-        0.165,
-        0.16,
-        -0.035
-      ],
-      "rot": [
-        -20,
-        0,
-        -38
-      ],
-      "esc": [
-        0.04,
-        0.105,
-        0.04
-      ],
-      "cor": "#f6d2b8",
-      "espelho": true
-    },
-    {
-      "forma": "esfera",
-      "osso": "cabeca",
-      "pos": [
-        0.165,
-        0.065,
-        0.0
-      ],
-      "rot": [
-        0,
-        0,
-        0
-      ],
-      "esc": [
-        0.013,
-        0.013,
-        0.013
-      ],
-      "cor": "#e0b23c",
-      "espelho": true
-    },
-    {
-      "forma": "toro",
-      "osso": "pescoco",
-      "pos": [
-        0,
-        -0.025,
-        0.03
-      ],
-      "rot": [
-        80,
-        0,
-        0
-      ],
-      "esc": [
-        0.062,
-        0.062,
-        0.035
-      ],
-      "cor": "#e0b23c"
-    }
-  ]
+  "livre": []
 }

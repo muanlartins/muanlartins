@@ -1,0 +1,61 @@
+{
+  "pele": "#f8dcca",
+  "corpo": {
+    "altura": 0.95,
+    "forte": 0.08,
+    "compacto": 0.42
+  },
+  "rosto": {
+    "olhos": "redondo",
+    "iris": "simples",
+    "sobrancelha": "fina",
+    "corOlhos": "#5b83b0",
+    "corSobrancelha": "#a8a4bb",
+    "boca": "pequena"
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-espetado",
+      "cores": [
+        "#eeeaf8",
+        "#c1c3dc"
+      ]
+    },
+    "cima": {
+      "id": "manga-longa",
+      "cores": [
+        "#25293f",
+        "#25293f"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#e9e8ee",
+        "#3b3b4c"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#52485f",
+        "#363143"
+      ]
+    },
+    "mao": {
+      "id": "faisca",
+      "cores": [
+        "#62a7ff",
+        "#e3fcff"
+      ]
+    },
+    "mao2": {
+      "id": "faisca",
+      "cores": [
+        "#62a7ff",
+        "#e3fcff"
+      ]
+    }
+  },
+  "livre": []
+}

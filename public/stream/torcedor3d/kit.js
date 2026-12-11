@@ -14,7 +14,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { clone as clonarEsqueleto } from "three/addons/utils/SkeletonUtils.js"
 import { pintar, finalizar, ALTURA_BASE } from "./personagem.js"
-import { normalizar, semConflitos, CADEIAS, CAMADAS_DO_ROSTO, OSSOS_LIVRES } from "./receita.js"
+import { urlDoKit, normalizar, semConflitos, CADEIAS, CAMADAS_DO_ROSTO, OSSOS_LIVRES } from "./receita.js"
 
 let pastaKit = "/personagens/kit"
 /** Where the kit is (an OBS page served elsewhere: its full URL). */
@@ -28,10 +28,10 @@ let kitPromessa = null
 export function carregarKit() {
   kitPromessa ??= (async () => {
     const [base, acoes, catalogo, info] = await Promise.all([
-      loader().loadAsync(`${pastaKit}/base.glb`),
-      loader().loadAsync(`${pastaKit}/acoes.glb`),
-      fetch(`${pastaKit}/catalogo.json`).then((r) => (r.ok ? r.json() : { pecas: [], rosto: {} })),
-      fetch(`${pastaKit}/base.json`).then((r) => r.json()),
+      loader().loadAsync(urlDoKit(pastaKit, "base.glb")),
+      loader().loadAsync(urlDoKit(pastaKit, "acoes.glb")),
+      fetch(urlDoKit(pastaKit, "catalogo.json")).then((r) => (r.ok ? r.json() : { pecas: [], rosto: {} })),
+      fetch(urlDoKit(pastaKit, "base.json")).then((r) => r.json()),
     ])
     const pecas = new Map()
     const imagens = new Map()
@@ -42,13 +42,13 @@ export function carregarKit() {
       peca(id) {
         const p = this.porId.get(id)
         if (!p) return Promise.resolve(null)
-        if (!pecas.has(id)) pecas.set(id, loader().loadAsync(`${pastaKit}/${p.arquivo}`).catch(() => { pecas.delete(id); return null }))
+        if (!pecas.has(id)) pecas.set(id, loader().loadAsync(urlDoKit(pastaKit, p.arquivo)).catch(() => { pecas.delete(id); return null }))
         return pecas.get(id)
       },
       /** A picture of the kit (a face layer), decoded once. */
       imagem(arquivo) {
         if (!imagens.has(arquivo))
-          imagens.set(arquivo, fetch(`${pastaKit}/${arquivo}`).then((r) => r.blob()).then((b) => createImageBitmap(b)).catch(() => { imagens.delete(arquivo); return null }))
+          imagens.set(arquivo, fetch(urlDoKit(pastaKit, arquivo)).then((r) => r.blob()).then((b) => createImageBitmap(b)).catch(() => { imagens.delete(arquivo); return null }))
         return imagens.get(arquivo)
       },
     }
@@ -554,7 +554,7 @@ function folgaSobre(c, pos, esc, pts, m) {
  *            small, what it holds goes by the body). maoD its mirror.
  */
 export const PONTOS = {
-  topo: "J_Bip_C_Head", rosto: "J_Bip_C_Head", orelhaE: "J_Bip_C_Head", orelhaD: "J_Bip_C_Head",
+  topo: "J_Bip_C_Head", maxilar: "J_Bip_C_Head", rosto: "J_Bip_C_Head", orelhaE: "J_Bip_C_Head", orelhaD: "J_Bip_C_Head",
   pescoco: "J_Bip_C_UpperChest", costas: "J_Bip_C_UpperChest", maoE: "J_Bip_L_Hand", maoD: "J_Bip_R_Hand",
   peito: "J_Bip_C_UpperChest", cintura: "J_Bip_C_Hips", golaE: "J_Bip_C_UpperChest", golaD: "J_Bip_C_UpperChest",
 }
@@ -764,6 +764,11 @@ function medidor(raiz, ossos, pesos) {
         c.cranio = m.cranio
         return moldura(new THREE.Vector3(m.cx, m.topo, m.zc), null, new THREE.Vector3(m.rx, m.topo - oy, m.rz))
       }
+      if (nome === "maxilar") {
+        const oy = olhoY()
+        const cranio = oy === null ? null : (c.craneo ??= medirCranio(raiz, ossos, oy))
+        return cranio && moldura(w("J_Bip_C_Head"), null, uniforme(cranio.rx))
+      }
       if (nome === "rosto") {
         const m = medirOlhos(raiz, pesos)
         return m && moldura(m.meio, null, uniforme(Math.sqrt(m.s * m.sy)))
@@ -826,23 +831,41 @@ function moldura(origem, eixos, medida) {
  */
 const CELULA = 0.008
 function folgaNaCabeca(gltf, mundo, m) {
-  const chave = (x, z) => `${Math.round(x / CELULA)},${Math.round(z / CELULA)}`
-  const alto = new Map()
+  // A flat base can have every vertex outside the crown. Intersect the head
+  // samples with the faces above them, including the interior of a broad panel.
+  const colunas = new Map()
   for (let i = 0; i < m.pts.length; i += 3) {
-    const k = chave(m.pts[i], m.pts[i + 2])
-    alto.set(k, Math.max(alto.get(k) ?? -Infinity, m.pts[i + 1]))
+    const x = Math.floor(m.pts[i] / CELULA), z = Math.floor(m.pts[i + 2] / CELULA)
+    const chave = x + "," + z
+    if (!colunas.has(chave)) colunas.set(chave, [])
+    colunas.get(chave).push(i)
   }
   let folga = Infinity
-  const v = new THREE.Vector3(), M = new THREE.Matrix4()
   gltf.scene.updateMatrixWorld(true)
   gltf.scene.traverse((o) => {
     if (!o.isMesh) return
-    M.multiplyMatrices(mundo, o.matrixWorld)
-    const p = o.geometry.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      v.fromBufferAttribute(p, i).applyMatrix4(M)
-      const h = alto.get(chave(v.x, v.z))
-      if (h !== undefined) folga = Math.min(folga, v.y - h)
+    const M = new THREE.Matrix4().multiplyMatrices(mundo, o.matrixWorld)
+    const pos = o.geometry.attributes.position, idx = o.geometry.index
+    const vertices = Array.from({ length: pos.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(M))
+    const vertice = (i) => vertices[idx ? idx.getX(i) : i]
+    for (let i = 0; i < (idx?.count ?? pos.count); i += 3) {
+      const a = vertice(i), b = vertice(i + 1), c = vertice(i + 2)
+      const bx = b.x - a.x, bz = b.z - a.z, cx = c.x - a.x, cz = c.z - a.z
+      const det = bx * cz - bz * cx
+      if (Math.abs(det) < 1e-12) continue
+      const x0 = Math.floor(Math.min(a.x, b.x, c.x) / CELULA), x1 = Math.floor(Math.max(a.x, b.x, c.x) / CELULA)
+      const z0 = Math.floor(Math.min(a.z, b.z, c.z) / CELULA), z1 = Math.floor(Math.max(a.z, b.z, c.z) / CELULA)
+      for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+        const pontos = colunas.get(x + "," + z)
+        if (!pontos) continue
+        for (const k of pontos) {
+          const dx = m.pts[k] - a.x, dz = m.pts[k + 2] - a.z
+          const u = (dx * cz - dz * cx) / det, v = (dz * bx - dx * bz) / det
+          if (u < 0 || v < 0 || u + v > 1) continue
+          const alturaDaFace = a.y + u * (b.y - a.y) + v * (c.y - a.y)
+          folga = Math.min(folga, alturaDaFace - m.pts[k + 1])
+        }
+      }
     }
   })
   return Number.isFinite(folga) ? folga : 0
@@ -1194,6 +1217,36 @@ function naOutraMao(def) {
   if (def.osso === "J_Bip_L_Hand") return { ...def, osso: "J_Bip_R_Hand" }
   return def
 }
+/** Widen the stance at the joints and shorten the legs along their long axes.
+ * Offsets are in body space at rest, then expressed in each bone parent's frame.
+ * Only the hips translate in our clips, so the stance survives every animation.
+ */
+function proporcoesDoCorpo(raiz, ossos) {
+  raiz.updateMatrixWorld(true)
+  const ajustes = []
+  const raizDoRig = ossos.get("J_Bip_C_Hips").parent
+  const repouso = raizDoRig.position.y
+  const alturaPerna = ossos.get("J_Bip_L_UpperLeg").getWorldPosition(new THREE.Vector3()).y
+  for (const [lado, sinal] of [["L", 1], ["R", -1]]) {
+    for (const membro of ["UpperArm", "UpperLeg"]) {
+      const osso = ossos.get(`J_Bip_${lado}_${membro}`)
+      const q = osso.parent.getWorldQuaternion(new THREE.Quaternion())
+      const lateral = new THREE.Vector3(sinal, 0, 0).applyQuaternion(q.invert())
+      ajustes.push({ osso, membro, lateral, origem: osso.position.clone(), escala: osso.scale.y })
+    }
+  }
+  return (corpo) => {
+    const reducao = 0.30 * corpo.compacto
+    raizDoRig.position.y = repouso - alturaPerna * reducao
+    for (const { osso, membro, lateral, origem, escala } of ajustes) {
+      const braco = membro === "UpperArm"
+      const largura = braco ? 0.029 * corpo.forte + 0.054 * corpo.barriga : 0.023 * corpo.quadril + 0.028 * corpo.pernas
+      osso.position.copy(origem).addScaledVector(lateral, largura)
+      if (!braco) osso.scale.y = escala * (1 - reducao)
+    }
+  }
+}
+
 export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde = false } = {}) {
   const raiz = clonarEsqueleto(kit.base.scene)
   const ossos = new Map()
@@ -1217,6 +1270,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   const rosto = opcoesDoRosto(kit, r.rosto)
   const base = {
     corpo_feminino: r.corpo.feminino, corpo_forte: r.corpo.forte, corpo_cheinho: r.corpo.cheinho,
+    corpo_barriga: r.corpo.barriga, corpo_quadril: r.corpo.quadril, corpo_pernas: r.corpo.pernas,
     rosto_olhos: r.rosto.olhosTam, rosto_nariz: r.rosto.narizTam, rosto_queixo: r.rosto.queixo, rosto_bochecha: r.rosto.bochecha,
   }
   for (const [k, w] of Object.entries(rosto.morfos)) base[k] = (base[k] ?? 0) + w
@@ -1266,6 +1320,8 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   // proportions: the head around the mannequin's chibi one, the whole body's height (finalizar)
   const cabeca = ossos.get("J_Bip_C_Head")
   if (cabeca) cabeca.scale.setScalar(r.corpo.cabeca * MARCADO.cabeca)
+  const proporcoes = proporcoesDoCorpo(raiz, ossos)
+  proporcoes(r.corpo)
   const copia = finalizar(raiz, cfg, kit.acoes, pintado, { base })
   // a hand that holds a prop closes round it, over whatever move plays (an open grip, `aberta`, doesn't)
   const maos = new Map()
@@ -1286,10 +1342,12 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
    */
   copia.ajustar = (crua, o = {}) => {
     const n = normalizar(crua, kit.catalogo)
+    proporcoes(n.corpo)
     recolorir(raiz, n, o)
     const morfos = opcoesDoRosto(kit, n.rosto).morfos
     Object.assign(base, {
       corpo_feminino: n.corpo.feminino, corpo_forte: n.corpo.forte, corpo_cheinho: n.corpo.cheinho,
+      corpo_barriga: n.corpo.barriga, corpo_quadril: n.corpo.quadril, corpo_pernas: n.corpo.pernas,
       rosto_olhos: n.rosto.olhosTam, rosto_nariz: n.rosto.narizTam, rosto_queixo: n.rosto.queixo, rosto_bochecha: n.rosto.bochecha,
     })
     for (const [k, w] of Object.entries(morfos)) base[k] = (base[k] ?? 0) + w

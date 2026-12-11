@@ -48,9 +48,9 @@ if "--de" in args:
 KIT = pathlib.Path(args[0]).expanduser().resolve()
 IDS = args[1:]
 MOLDE = KIT.parent / "molde" / "molde.glb"
-PONTOS = {"topo", "rosto", "orelhaE", "orelhaD", "pescoco", "costas", "maoE", "maoD", "peito", "cintura", "golaE", "golaD"}
+PONTOS = {"maxilar", "topo", "rosto", "orelhaE", "orelhaD", "pescoco", "costas", "maoE", "maoD", "peito", "cintura", "golaE", "golaD"}
 # mao2 (the right hand) isn't a part's slot: it takes the parts of mao, on maoD (receita.js's SLOT_DAS_PECAS)
-SLOTS = {"chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "peito", "cintura", "ombro"}
+SLOTS = {"face", "chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "peito", "cintura", "ombro"}
 MAX_TRIANGULOS = 3000
 
 

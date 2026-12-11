@@ -337,7 +337,34 @@ def raspado(m):
     calota(m, linha_padrao(72, 98, 124), folga=0.0025, n_el=14)
 
 
+def entradas(m):
+    # A receding hairline with a bare crown, swept locks at the temples and a knot at the nape.
+    p, n = superficie(direcao(180, 96))
+    coque(m, p + n * .028 * U, .060)
+    for lado in [-1, 1]:
+        for i in range(8):
+            az = lado * (86 + 12 * i)
+            mecha(m, az, 77, .126, .042, .010, rumo=direcao(az + lado * 24, 120),
+                  rigidez=.36, afasta=.003)
+
+
+def marias_chiquinhas(m):
+    calota(m, linha_padrao(72, 101, 125), folga=0.005)
+    franja(m, n=7, comp=0.095, larg=0.025)
+    costeletas(m, 0.075)
+    for lado in [-1, 1]:
+        az = lado * 119
+        p, n = superficie(direcao(az, 48))
+        coque(m, p + n * 0.022 * U, 0.035)
+        for i in range(5):
+            mecha(m, az + i * 3 - 6, 48, 0.30, 0.042, 0.018,
+                  rumo=Vector((lado * 0.38, 0.10, -1)), rigidez=0.73, afasta=0.021,
+                  abraca=False, ponta=1.45)
+
+
 ESTILOS = {
+    "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),
+    "cabelo-duplo": dict(nome="Marias-chiquinhas", f=marias_chiquinhas, padrao=False),
     "cabelo-curto": dict(nome="Curto", f=curto, padrao=True),
     "cabelo-lateral": dict(nome="Franja de lado", f=lateral, padrao=True),
     "cabelo-espetado": dict(nome="Espetado", f=espetado, padrao=True, estilo="masculino"),

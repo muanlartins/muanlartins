@@ -1,0 +1,83 @@
+{
+  "pele": "#f8ddcf",
+  "corpo": {
+    "feminino": 0.65,
+    "altura": 0.94,
+    "compacto": 0.4
+  },
+  "rosto": {
+    "olhos": "sereno",
+    "sobrancelha": "fina",
+    "cilios": "longos",
+    "corOlhos": "#4f9d85",
+    "corSobrancelha": "#a69ba7",
+    "boca": "pequena"
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-duplo",
+      "cores": [
+        "#dedcea",
+        "#b4aec6"
+      ]
+    },
+    "cima": {
+      "id": "manga-longa",
+      "cores": [
+        "#f1ebdf",
+        "#c8a253"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#424052",
+        "#333244"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#867051",
+        "#584a3e"
+      ]
+    },
+    "pescoco": {
+      "id": "lenco-pescoco",
+      "cores": [
+        "#ddc68b"
+      ]
+    },
+    "mao2": {
+      "id": "cajado-lunar",
+      "cores": [
+        "#89423e",
+        "#e2bd6c",
+        "#b93055"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "orelha",
+      "osso": "cabeca",
+      "pos": [
+        0.164,
+        0.13,
+        -0.02
+      ],
+      "esc": [
+        0.035,
+        0.102,
+        0.032
+      ],
+      "cor": "#f8ddcf",
+      "rot": [
+        -15,
+        0,
+        -60
+      ],
+      "espelho": true
+    }
+  ]
+}

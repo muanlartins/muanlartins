@@ -88,7 +88,7 @@ test("exibido: their character when they may use it, else their recipe, else the
   const [login, especial] = Object.entries(ESPECIAIS)[0]
   // a ready-made character is drawn as its recipe
   assert.equal(exibido({ personagem: PADROES[1] }, "qualquer"), PRONTOS[PADROES[1]])
-  assert.equal(exibido({ personagem: especial }, login), especial)
+  assert.equal(exibido({ personagem: especial }, login), PRONTOS[especial])
   // someone else's special isn't theirs
   assert.equal(exibido({ personagem: especial }, "outra_pessoa"), "KP:outra_pessoa")
   const codigo = codigoDe(receitaPadrao("x", CATALOGO))
@@ -120,9 +120,10 @@ test("the examples (scripts/criador/exemplos/) are whole recipes: nothing droppe
 
 test("the ready-made characters are their recipes (scripts/criador/prontos/), every one of PADROES", async () => {
   const { readFile } = await import("node:fs/promises")
-  assert.deepEqual(Object.keys(PRONTOS).sort(), [...PADROES].sort())
-  for (const id of PADROES) {
-    const r = JSON.parse(await readFile(new URL(`./criador/prontos/${id}.json`, import.meta.url), "utf8"))
+  const ids = [...PADROES, ...Object.values(ESPECIAIS)]
+  assert.deepEqual(Object.keys(PRONTOS).sort(), ids.sort())
+  for (const id of ids) {
+    const r = JSON.parse(await readFile(new URL(`./criador/${({"3e17f421": "exemplos/leila", "334a09c0": "exemplos/neila"})[id] ?? "prontos/"+id}.json`, import.meta.url), "utf8"))
     const n = normalizar(r)
     assert.equal(n.livre.length, r.livre.length, id)
     assert.deepEqual(Object.keys(n.pecas).sort(), Object.keys(r.pecas).sort(), id)
@@ -133,7 +134,7 @@ test("the ready-made characters are their recipes (scripts/criador/prontos/), ev
     assert.equal(prontoDaReceita(PRONTOS[id]), id)
   }
   assert.equal(receitaDoPronto("toString"), null)
-  assert.equal(receitaDoPronto(Object.values(ESPECIAIS)[0]), null)
+  for (const [login, id] of Object.entries(ESPECIAIS)) assert.equal(exibido({ personagem: id }, login), PRONTOS[id])
 })
 
 test("mesmaForma and soAjustes: what the editor's stage may change in place instead of rebuilding", () => {
@@ -162,7 +163,7 @@ test("the biggest recipe normalizar lets through still fits the code's limit (AP
   const cores = ["#abcdef", "#123456", "#fedcba"]
   const r = normalizar({
     pele: "#123456",
-    corpo: { feminino: 0.123, forte: 0.456, cheinho: 0.789, altura: 1.023, cabeca: 0.987 },
+    corpo: { barriga: 0.123, quadril: 0.234, pernas: 0.345, compacto: 0.456, feminino: 0.123, forte: 0.456, cheinho: 0.789, altura: 1.023, cabeca: 0.987 },
     rosto: { ...Object.fromEntries(CAMADAS_DO_ROSTO.map((k) => [k, id("o")])), marcas: ["a", "b", "c", "d"].map(id),
       corOlhos: "#123456", corSobrancelha: "#654321", olhosTam: -0.123, narizTam: -0.456, queixo: -0.789, bochecha: -0.321 },
     pecas: Object.fromEntries(SLOTS.map((s) => [s, { id: id("p"), cores }])),
@@ -196,4 +197,13 @@ test("props that take another slot: a fixed order when drawn, the last pick in t
   assert.deepEqual(tiradosPor(usar("oculos", "fone"), "chapeu", porId.get("capacete"), porId).sort(), ["oculos", "orelhas"])
   assert.deepEqual(tiradosPor(usar("capacete"), "oculos", porId.get("oculos"), porId), ["chapeu"])
   assert.deepEqual(tiradosPor(usar("fone", "skate"), "chapeu", porId.get("bone"), porId), [])
+})
+
+
+test("old and imported recipes keep the chibi head and independently adjustable body volumes", () => {
+  for (const cabeca of [0.85, 1.15, 99]) {
+    const r = normalizar({ corpo: { cabeca, barriga: 9, pernas: .2, quadril: .5, compacto: -3 } })
+    assert.deepEqual([r.corpo.cabeca, r.corpo.barriga, r.corpo.pernas, r.corpo.quadril, r.corpo.compacto], [1,1,.2,.5,0])
+    assert.deepEqual(receitaDoCodigo(codigoDe(r)), r)
+  }
 })

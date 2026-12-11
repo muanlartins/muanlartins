@@ -10,7 +10,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { clone as clonarEsqueleto } from "three/addons/utils/SkeletonUtils.js"
 import { tingir } from "./folhas.js"
 import * as R from "./receita.js"
-import { NOMES, prontoDaReceita, receitaDoPronto } from "./elenco.js"
+import { NOMES, PADROES, prontoDaReceita, receitaDoPronto } from "./elenco.js"
 
 export const PASTA = "/personagens"
 /** A character's id: what follows "P1:" in a code, and its folder's name. */
@@ -266,7 +266,7 @@ async function carregarReceita(ref) {
   const preparada = await K.prepararReceita(kit, receita)
   // a ready-made character (elenco.js's PRONTOS) takes the team's colour on its shirt, as the plain default does
   const pronto = prontoDaReceita(ref)
-  return { id: ref, receita: preparada.r, padrao, tinge: padrao || !!pronto,
+  return { id: ref, receita: preparada.r, padrao, tinge: padrao || PADROES.includes(pronto),
     cfg: { nome: pronto ? NOMES[pronto] : padrao ? "Padrão" : "Criado" }, montar: (o) => K.montarPreparada(kit, preparada, o) }
 }
 
@@ -792,14 +792,14 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
       if (!d || meu !== pedido || !vivo) return false
       // only colours changed (a colour picker being dragged): recoloured in place, at once
       if (d.receita && copia.recolorir && R.mesmaForma(copia.receita, d.receita)) {
-        copia.recolorir(d.receita, { cor: opcoes.cor ?? cor })
+        copia.recolorir(d.receita, { cor: d.tinge ? opcoes.cor ?? cor : null })
         copia.receita = d.receita
         dados = d
         return true
       }
       // a slider being dragged: adjusted in place at once, and rebuilt (the framing, a hat) once the hand stops
       if (d.receita && copia.ajustar && R.soAjustes(copia.receita, d.receita)) {
-        copia.ajustar(d.receita, { cor: opcoes.cor ?? cor })
+        copia.ajustar(d.receita, { cor: d.tinge ? opcoes.cor ?? cor : null })
         await new Promise((r) => setTimeout(r, 400))
         if (meu !== pedido || !vivo) return false
       }

@@ -6,7 +6,7 @@ import { Cabeca } from "@/components/site/profile/fan-editor-controls"
 import { FreeSwatch, Swatch } from "@/components/site/profile/swatches"
 import { Button, Choice, Input, TabPanel, Tabs } from "@/components/site/ui"
 import { cn } from "@/lib/utils"
-import { receitaPadraoDe } from "@/public/stream/torcedor3d/elenco.js"
+import { ESPECIAIS, NOMES, receitaDoPronto, receitaPadraoDe } from "@/public/stream/torcedor3d/elenco.js"
 import * as R from "@/public/stream/torcedor3d/receita.js"
 
 // TODO(Luan): every line of copy here is a draft.
@@ -16,15 +16,16 @@ type Usada = { id: string; cores: string[] }
 type Receita = {
   v: number
   pele: string
-  corpo: Record<"feminino" | "forte" | "cheinho" | "altura" | "cabeca", number>
+  corpo: Record<"feminino" | "forte" | "cheinho" | "altura" | "cabeca" | "barriga" | "quadril" | "pernas" | "compacto", number>
   rosto: Record<string, string | number> & { marcas: string[]; corOlhos: string; corSobrancelha: string }
   pecas: Partial<Record<string, Usada>>
-  livre: unknown[]
+  livre: PecaLivre[]
 }
+type PecaLivre = { forma: string; osso: string; pos: number[]; rot: number[]; esc: number[]; cor: string; espelho: boolean }
 type Peca = { id: string; slot: string; nome?: string; cores?: string[]; estilo?: string; encaixe?: string | { ponto: string; ocupa?: string[] } }
 type Opcao = { id: string; nome?: string; padrao?: boolean }
 /** A ready-made look (scripts/criador/estilos.py): its clothes and props, in their colours. */
-type Estilo = { id: string; nome: string; pecas: Record<string, Usada> }
+type Estilo = { id: string; nome: string; manter?: string[]; pecas: Record<string, Usada> }
 type Catalogo = { pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[] }
 // receita.js is plain JS: its functions typed once here
 const normalizar = R.normalizar as unknown as (r: unknown, catalogo?: Catalogo | null) => Receita
@@ -37,7 +38,7 @@ const { CABELOS, CALCAS, CAMADAS_DO_ROSTO, OLHOS, PELES, ROUPAS } = R
 const SLOTS_DE_ADERECO = R.SLOTS_DE_ADERECO as string[]
 const cabeNoSlot = R.cabeNoSlot as unknown as (def: Peca, slot: string) => boolean
 type Palco = { trocar(ref: string, o?: { cor?: string }): Promise<boolean>; tocar(acao: string): void; descartar(): void }
-type Aba = "corpo" | "rosto" | "cabelo" | "roupa" | "aderecos" | "estilos"
+type Aba = "corpo" | "rosto" | "cabelo" | "roupa" | "aderecos" | "livre" | "estilos"
 /** The creator's kit on the site (kit.js's default folder; publicar_personagens.py kit ships it). */
 const KIT = "/personagens/kit"
 
@@ -47,19 +48,20 @@ const ABAS: { id: Aba; label: string }[] = [
   { id: "cabelo", label: "Cabelo" },
   { id: "roupa", label: "Roupa" },
   { id: "aderecos", label: "Adereços" },
+  { id: "livre", label: "Livre" },
   { id: "estilos", label: "Estilos" },
 ]
 const CAMADA_NOME: Record<string, string> = { olhos: "Olhos", iris: "Íris", sobrancelha: "Sobrancelha", cilios: "Cílios", nariz: "Nariz", boca: "Boca" }
 const ROUPA_NOME: Record<string, string> = { cima: "Parte de cima", baixo: "Parte de baixo", pes: "Calçado" }
 // TODO(Luan): the names of the new slots are drafts (a slot shows only once the catalogue has a part for it)
 const ADERECO_NOME: Record<string, string> = {
-  chapeu: "Na cabeça", oculos: "Óculos", orelhas: "Nas orelhas", pescoco: "No pescoço", costas: "Nas costas", mao: "Na mão",
+  chapeu: "Na cabeça", oculos: "Óculos", face: "No rosto", orelhas: "Nas orelhas", pescoco: "No pescoço", costas: "Nas costas", mao: "Na mão",
   mao2: "Na outra mão", peito: "No peito", cintura: "Na cintura", ombro: "No ombro",
 }
 const COR_NOME = ["Cor", "Detalhe", "Outro detalhe"]
 /** What a style puts on: the clothes and every prop (one it has none for comes off). */
 const SLOTS_DO_ESTILO = ["cima", "baixo", "pes", ...SLOTS_DE_ADERECO]
-const CORPO: [keyof Receita["corpo"], string][] = [["feminino", "Feminino"], ["forte", "Forte"], ["cheinho", "Cheinho"], ["altura", "Altura"], ["cabeca", "Cabeça"]]
+const CORPO: [keyof Receita["corpo"], string][] = [["feminino", "Feminino"], ["forte", "Forte"], ["cheinho", "Volume geral"], ["barriga", "Barriga"], ["quadril", "Quadril"], ["pernas", "Volume das pernas"], ["compacto", "Pernas mais curtas"], ["altura", "Altura"]]
 const ROSTO_NUM: [string, string][] = [["olhosTam", "Tamanho dos olhos"], ["narizTam", "Tamanho do nariz"], ["queixo", "Queixo fino"], ["bochecha", "Bochechas"]]
 const MARCAS_MAX = 4
 
@@ -73,6 +75,7 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [aba, setAba] = useState<Aba>("corpo")
+  const [indiceLivre, setIndiceLivre] = useState(0)
   const [colar, setColar] = useState("")
   const [recado, setRecado] = useState("")
   const tela = useRef<HTMLCanvasElement>(null)
@@ -95,6 +98,9 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
   }, [catalogo, codigo, login])
   const ref = codigo ?? receitaPadraoDe(login)
 
+  const desejado = useRef({ ref, cor })
+  useEffect(() => { desejado.current = { ref, cor } }, [ref, cor])
+
   // the stage: built once, then each change swapped in place (a newer change wins over one still loading)
   useEffect(() => {
     if (!catalogo || !tela.current) return
@@ -108,6 +114,8 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
           if (!vivo) return feito.descartar()
           p = feito as unknown as Palco
           palco.current = p
+          const atual = desejado.current
+          if (atual.ref !== ref || atual.cor !== cor) void p.trocar(atual.ref, { cor: atual.cor })
         },
         () => vivo && setFalhou(true),
       )
@@ -133,6 +141,10 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
   }
   // a slot's parts: its own, and the right hand the left one's (receita.js's cabeNoSlot)
   const pecasDo = (slot: string) => (catalogo?.pecas ?? []).filter((p) => cabeNoSlot(p, slot))
+
+  const indice = Math.min(indiceLivre, Math.max(0, (receita?.livre.length ?? 0) - 1))
+  const livre = receita?.livre[indice]
+  const editarLivre = (editar: (p: PecaLivre) => void) => mudar((r) => editar(r.livre[indice]))
 
   function sortear() {
     if (!catalogo) return
@@ -236,6 +248,7 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
             {aba === "roupa" && <TabPanel id="roupa" idPrefix="criador" className="space-y-8">
               {(["cima", "baixo", "pes"] as const).map((slot) => {
                 const atual = receita.pecas[slot]
+                const cores = pecasDo(slot).find((p) => p.id === atual?.id)?.cores ?? []
                 const paleta = slot === "baixo" ? CALCAS : ROUPAS
                 return (
                   <div key={slot} className="space-y-4">
@@ -244,12 +257,12 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
                         const pecas = r.pecas
                         if (!id) return void delete pecas[slot]
                         const def = pecasDo(slot).find((p) => p.id === id)
-                        pecas[slot] = { id, cores: pecas[slot]?.cores ?? [...(def?.cores ?? [])] }
+                        pecas[slot] = { id, cores: (def?.cores ?? []).map((c, i) => pecas[slot]?.cores[i] ?? c) }
                       })} />
                     {atual && (
                       <div className="grid gap-4 sm:grid-cols-2">
-                        {["Cor", "Detalhe"].map((nome, i) => (
-                          <Cores key={nome} titulo={nome} paleta={i ? ["#f2f2ee", ...paleta] : paleta} valor={atual.cores[i] ?? "#ffffff"}
+                        {cores.map((cor, i) => (
+                          <Cores key={i} titulo={COR_NOME[i]} paleta={i ? ["#f2f2ee", ...paleta] : paleta} valor={atual.cores[i] ?? cor}
                             mudar={(c) => mudar((r) => {
                               const p = r.pecas[slot]!
                               p.cores = [...p.cores]
@@ -298,14 +311,44 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
                 )
               })}
             </TabPanel>}
+            {aba === "livre" && <TabPanel id="livre" idPrefix="criador" className="space-y-4">
+              <div className="flex flex-wrap gap-2">
+                {receita.livre.map((p, i) => <Choice key={i} size="sm" on={i === indice} onClick={() => setIndiceLivre(i)}>{i + 1} · {p.forma}</Choice>)}
+                <Button size="sm" disabled={receita.livre.length >= R.LIVRE_MAX} onClick={() => {
+                  setIndiceLivre(receita.livre.length)
+                  mudar((r) => r.livre.push({ forma: "esfera", osso: "peito", pos: [0, 0, 0.10], rot: [0, 0, 0], esc: [0.04, 0.04, 0.04], cor: "#ffd166", espelho: false }))
+                }}>Adicionar peça</Button>
+              </div>
+              {livre && <>
+                <Grupo titulo="Forma"><div className="flex flex-wrap gap-2">{R.FORMAS.map((forma: string) =>
+                  <Choice key={forma} size="sm" on={forma === livre.forma} onClick={() => editarLivre((p) => { p.forma = forma })}>{forma}</Choice>)}</div></Grupo>
+                <label className="grid gap-1">Encaixe<select value={livre.osso} onChange={(e) => editarLivre((p) => { p.osso = e.target.value })}>
+                  {Object.keys(R.OSSOS_LIVRES).map((osso) => <option key={osso} value={osso}>{OSSOS_NOMES[osso]}</option>)}
+                </select></label>
+                {(["pos", "rot", "esc"] as const).map((campo) => <Grupo key={campo} titulo={LIVRE_CAMPOS[campo].nome}>
+                  {["X", "Y", "Z"].map((eixo, j) => <Faixa key={eixo} id={`livre-${campo}-${eixo}`} nome={eixo} faixa={LIVRE_CAMPOS[campo].faixa}
+                    valor={livre[campo][j]} mudar={(v) => editarLivre((p) => { p[campo][j] = v })} literal />)}
+                </Grupo>)}
+                <Cores titulo="Cor da peça" paleta={ROUPAS} valor={livre.cor} mudar={(v) => editarLivre((p) => { p.cor = v })} />
+                <label className="flex gap-2"><input type="checkbox" checked={livre.espelho} onChange={(e) => editarLivre((p) => { p.espelho = e.target.checked })} />Espelhar</label>
+                <Button size="sm" onClick={() => mudar((r) => { r.livre.splice(indice, 1) })}>Remover peça</Button>
+              </>}
+            </TabPanel>}
             {aba === "estilos" && <TabPanel id="estilos" idPrefix="criador" className="space-y-4">
+              <Grupo titulo="Usar como base"><div className="flex flex-wrap gap-2">
+                {Object.values(ESPECIAIS).map((id) => <Button size="sm" key={id} onClick={() => {
+                  aoMudar(receitaDoPronto(id))
+                  setAba("corpo")
+                  setIndiceLivre(0)
+                }}>{(NOMES as Record<string, string>)[id]}</Button>)}
+              </div></Grupo>
               <p className="text-[14px] text-muted">Um estilo troca a roupa e os adereços. O corpo, o rosto e o cabelo continuam os seus.</p>
               <Opcoes titulo="Estilos" grupo="estilo" opcoes={catalogo?.estilos ?? []}
                 valor={(catalogo?.estilos ?? []).find((e) => Object.entries(e.pecas).every(([slot, p]) => receita.pecas[slot]?.id === p.id))?.id ?? ""}
                 mudar={(id) => mudar((r) => {
                   const e = catalogo?.estilos?.find((x) => x.id === id)
                   if (!e) return
-                  for (const slot of SLOTS_DO_ESTILO) delete r.pecas[slot]
+                  for (const slot of SLOTS_DO_ESTILO) if (!e.manter?.includes(slot)) delete r.pecas[slot]
                   Object.assign(r.pecas, structuredClone(e.pecas))
                 })} />
             </TabPanel>}
@@ -335,7 +378,7 @@ function Miniatura({ grupo, id }: { grupo: string; id: string }) {
   const largo = LARGOS.has(grupo), alto = grupo === "estilo"
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a file of the kit, outside the build
-    <img src={`${KIT}/miniaturas/${grupo}-${id || "nenhum"}.webp`} alt="" width={largo ? 128 : 64} height={alto ? 96 : 64} loading="lazy"
+    <img src={R.urlDoKit(KIT, `miniaturas/${grupo}-${id || "nenhum"}.webp`)} alt="" width={largo ? 128 : 64} height={alto ? 96 : 64} loading="lazy"
       className={largo ? "h-16 w-32" : alto ? "h-24 w-16" : "size-16"} onError={() => setFalhou(true)} />
   )
 }
@@ -371,15 +414,20 @@ function Cores({ titulo, paleta, valor, mudar }: { titulo: string; paleta: strin
   )
 }
 
-function Faixa({ id, nome, faixa, valor, mudar }: { id: string; nome: string; faixa: number[]; valor: number; mudar: (v: number) => void }) {
+const LIVRE_CAMPOS = { pos: { nome: "Posição (m)", faixa: [-0.4, 0.4] }, rot: { nome: "Rotação (°)", faixa: [-180, 180] }, esc: { nome: "Escala (m)", faixa: [0.01, 0.6] } }
+const OSSOS_NOMES: Record<string, string> = { cabeca: "Cabeça", pescoco: "Pescoço", peito: "Peito", barriga: "Barriga", quadril: "Quadril",
+  bracoE: "Braço esquerdo", antebracoE: "Antebraço esquerdo", maoE: "Mão esquerda", bracoD: "Braço direito", antebracoD: "Antebraço direito", maoD: "Mão direita",
+  coxaE: "Coxa esquerda", canelaE: "Canela esquerda", peE: "Pé esquerdo", coxaD: "Coxa direita", canelaD: "Canela direita", peD: "Pé direito" }
+
+function Faixa({ id, nome, faixa, valor, mudar, literal = false }: { id: string; nome: string; faixa: number[]; valor: number; literal?: boolean; mudar: (v: number) => void }) {
   const [min, max] = faixa
   const p = (valor - min) / (max - min)
   return (
     <label htmlFor={id} className="grid min-h-8 grid-cols-[minmax(0,1fr)_34px] items-center gap-x-3 text-[14px] md:grid-cols-[minmax(0,170px)_minmax(80px,1fr)_34px]">
       <span className="min-w-0">{nome}</span>
-      <input id={id} type="range" min={min} max={max} step={(max - min) / 100} value={valor} onChange={(e) => mudar(Number(e.target.value))}
+      <input id={id} type="range" min={min} max={max} step={literal ? (max > 1 ? 1 : 0.001) : (max - min) / 100} value={valor} onChange={(e) => mudar(Number(e.target.value))}
         className={cn(css.faixa, "max-md:col-span-2 max-md:row-start-2")} style={{ ["--p" as string]: `${p * 100}%` }} />
-      <output htmlFor={id} className="text-right text-[13px] tabular-nums text-muted max-md:col-start-2 max-md:row-start-1">{Math.round(p * 100)}</output>
+      <output htmlFor={id} className="text-right text-[13px] tabular-nums text-muted max-md:col-start-2 max-md:row-start-1">{literal ? valor : Math.round(p * 100)}</output>
     </label>
   )
 }

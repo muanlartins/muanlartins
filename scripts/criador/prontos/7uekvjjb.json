@@ -1,0 +1,65 @@
+{
+  "pele": "#e2ab85",
+  "corpo": {
+    "forte": 0.78,
+    "cheinho": 1,
+    "barriga": 0.82,
+    "quadril": 0.48,
+    "pernas": 0.95,
+    "altura": 0.93,
+    "compacto": 1
+  },
+  "rosto": {
+    "olhos": "fino",
+    "sobrancelha": "grossa",
+    "nariz": "botao",
+    "boca": "larga",
+    "bochecha": 0.68,
+    "corSobrancelha": "#ab522e",
+    "corOlhos": "#609498",
+    "marcas": [
+      "rubor",
+      "olheiras"
+    ]
+  },
+  "pecas": {
+    "baixo": {
+      "id": "calca-cintura-baixa",
+      "cores": [
+        "#644332",
+        "#b28247"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#735135",
+        "#453631"
+      ]
+    },
+    "mao": {
+      "id": "barril",
+      "cores": [
+        "#aa6139",
+        "#545763",
+        "#d9a263"
+      ]
+    },
+    "face": {
+      "id": "barba-trancada",
+      "cores": [
+        "#ad5032",
+        "#db8251",
+        "#d8b46a"
+      ]
+    },
+    "cabelo": {
+      "id": "cabelo-entradas",
+      "cores": [
+        "#a44e32",
+        "#bd7248"
+      ]
+    }
+  },
+  "livre": []
+}
