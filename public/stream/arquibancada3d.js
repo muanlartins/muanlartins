@@ -41,6 +41,10 @@ import { torcedorDe } from "./torcedor3d/antigo.js"
 import { vestir } from "./torcedor3d/vestir.js"
 
 const POSES = ["parado", "cima", "aceno", "palmas", "triste", "pisca"]
+// The Christmas Pix's elves, a character's (personagem.js's `elfo_*`), in the whole-body frame at the bust's scale: a
+// character's `inteiro` is 0.55 m in boneco.js's 5.3 units, its `corpo` 1.06 m in 3.8
+const POSES_DE_ELFO = ["elfo_parado", "elfo_vibra", "elfo_cima", ...[0, 1, 2, 3].flatMap((i) => [`elfo_anda${i}`, `elfo_carrega${i}`])]
+const CORPO_POR_BUSTO = ((5.3 / 0.55) * 1.06) / 3.8
 // Names on the live: never under 18 px (brand/interface.md).
 const NOME = '600 18px "Space Grotesk", sans-serif'
 const FORTE = '700 18px "Space Grotesk", sans-serif'
@@ -383,7 +387,10 @@ export function criarArquibancada(tela, opcoes = {}) {
       const v = f.versao
       const px = arranjo.px
       return {
-        look: lookDeElfo(f), poses: ["parado", "cima", "aceno"], px, valido: vale(f, v),
+        // a character in the whole body, walking and cheering (personagem.js's elves' poses), at the bust's scale; a
+        // classic fan as before, its bust on drawn legs
+        look: lookDeElfo(f), poses: f.personagem ? POSES_DE_ELFO : ["parado", "cima", "aceno"], px: f.personagem ? px * CORPO_POR_BUSTO : px,
+        quadro: f.personagem ? "corpo" : "inteiro", valido: vale(f, v),
         guardar(fotos) {
           soltar(elfos.get(f)?.fotos)
           if (querElfos.includes(f)) elfos.set(f, { fotos, px, feito: v })

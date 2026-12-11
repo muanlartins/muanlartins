@@ -60,6 +60,11 @@
       them as elves to the tree, which jumps out of the column for it (this one hides), and the ornament drops on it
       there; with no stand answering, it drops in here as the band goes. ?caos=0 leaves the stand out.
 
+      Every Pix also rains (since 2026-12-11): as its band comes in, this page writes `pix:chuva` (who, how much, the
+      band's seconds) in the storage OBS's sources share, and chuva.html, a full-screen source over every scene, rains the
+      channel's notes with the sender's 3D character making it rain (the ninja for one sent without Twitch). ?chuva=0
+      leaves it out.
+
       ?demo: a made-up Pix every 12 s, without the API, to place the source;
       ?demo=letra: the lyrics alone, frozen on a line, to place them;
       ?demo=natal: a Christmas goal with its tree, a present every 12 s and a sub drawn every third.
@@ -467,6 +472,8 @@
       const CHAVE = new URLSearchParams(location.hash.slice(1)).get("chave")
       const NARRADOR = params.get("narrador") ?? "http://127.0.0.1:8788"
       const DEMO = params.has("demo")
+      // ?chuva=0 leaves the Pix's rain (chuva.html) out.
+      const CHUVA = params.get("chuva") !== "0"
       const $ = (s) => document.querySelector(s)
       if (params.get("chamada") !== "0") chamada($("#chamada"))
       // In Conversa this source is cropped to its band, over the camera's lower third, and conversa.html has its own
@@ -755,7 +762,12 @@
           try {
             localStorage.setItem("gatas:pix", String(Date.now()))
           } catch {}
-          if (comPresente) caosDeNatal(pix, em)
+          const caos = comPresente && caosDeNatal(pix, em)
+          // The rain over the whole screen (chuva.html, 2026-12-11), with whoever sent it making it rain, as long as the band.
+          if (CHUVA)
+            try {
+              localStorage.setItem("pix:chuva", JSON.stringify({ id: pix.sk, login: pix.login || null, nome: pix.nome || "Anônimo", centavos: pix.centavos, segundos, em: Date.now(), caos }))
+            } catch {}
           await new Promise((r) => setTimeout(r, 1200))
           for (const [i, b] of falas.entries()) {
             if (i === falas.length - 1 && !musica) rolar($(".mensagem"), b.duration)
@@ -823,9 +835,9 @@
       const noPalco = new Map() // the Pix's em → { ok, desde }
       const listaDaArvore = () => arvoreItens.filter((p) => !escondidos.has(p.em)).map((p) => ({ id: p.em, presente: p.presente, centavos: p.centavos }))
       function caosDeNatal(pix, em) {
-        if (!CAOS || !$(".stage").classList.contains("coluna") || !window.Presente) return
+        if (!CAOS || !$(".stage").classList.contains("coluna") || !window.Presente) return false
         const r = $(".meta .arvore").getBoundingClientRect()
-        if (!r.width || $(".meta").hidden) return
+        if (!r.width || $(".meta").hidden) return false
         const item = arvoreItens.find((p) => p.em === em) ?? { presente: pix.presente, centavos: pix.centavos }
         noPalco.set(em, { ok: false, desde: Date.now() })
         try {
@@ -834,6 +846,7 @@
             novo: { id: em, presente: item.presente, centavos: item.centavos }, rect: { x: r.x, y: r.y, width: r.width, height: r.height },
           }))
         } catch {}
+        return true
       }
       const arvoreNoPalco = () => ($(".meta .arvore").style.visibility = [...noPalco.values()].some((c) => c.ok) ? "hidden" : "")
       function voltouDoPalco(em) {
