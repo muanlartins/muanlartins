@@ -4,6 +4,7 @@ import * as T from "three"
 import { amostradorDeLaminas, avancoTrovao, faixaDaLamina, temRastro } from "./rastros.js"
 
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
+export const IMPACTO_JAJANKEN = 0.60
 export const CONTATO_SOCO = 0.46
 export const CONTATO_SELO = 0.52
 const TAU = 2 * Math.PI
@@ -470,37 +471,53 @@ function salto(g) {
   }
 }
 function jajanken(g) {
-  const concentracao = grupo(g),
-    brilho = ovo(concentracao, 0xffdc64, 0, 0, 0.012, 0.082, 0.078, 0.084)
-  const faiscas = Array.from({ length: 9 }, (_, i) => {
-    const a = (i * TAU) / 9
-    const haste = parte(concentracao, new T.ConeGeometry(0.013, 0.16, 4), i % 2 ? 0xffa131 : 0xffeb8e)
-    haste.rotation.z = a - Math.PI / 2
-    return haste
+  const concentracao = grupo(g)
+  const faiscas = Array.from({ length: 8 }, (_, i) => {
+    const ponta = parte(concentracao, new T.ConeGeometry(.009, .07, 5), i % 2 ? 0xffa438 : 0xffe581)
+    ponta.rotation.z = i*TAU/8 + Math.PI/2
+    return ponta
   })
-  const impacto = grupo(g)
-  for (let i = 0; i < 10; i++) {
-    const a = (i * TAU) / 10
-    const ponta = parte(impacto, new T.ConeGeometry(0.025, 0.14, 4), i % 2 ? 0xffa834 : 0xffe46e)
-    ponta.position.set(Math.cos(a) * 0.18, Math.sin(a) * 0.18, 0.012 * (i % 3))
-    ponta.rotation.z = a - Math.PI / 2
-  }
-  return (p, { direita }) => {
-    const carga = suave(p, 0.025, 0.38) * (1 - suave(p, 0.63, 0.76))
+  const ondas = [0, 1].map(i => {
+    const onda = grupo(g)
+    for (let j = 0; j < 3; j++) {
+      const arco = parte(onda, new T.TorusGeometry(1, i ? .031 : .044, 6, 26, 1.62), i ? 0xffe0a2 : 0xfff4cd)
+      arco.rotation.z = j*TAU/3 + i*.7
+      if (i === 0) {
+        // The pressure front leaves tapered wakes, visible even edge-on.
+        const a = arco.rotation.z+.23
+        const cauda = v(.53*Math.cos(a),.53*Math.sin(a),-.60-.18*j)
+        const ponta = v(.98*Math.cos(a),.98*Math.sin(a),0)
+        const eixo = cauda.clone().sub(ponta)
+        const rastro = parte(onda, new T.ConeGeometry(.041,eixo.length(),5), 0xffcc78)
+        rastro.position.copy(ponta).lerp(cauda,.5)
+        rastro.quaternion.setFromUnitVectors(v(0,1,0),eixo.normalize())
+      }
+    }
+    for (const trecho of onda.children) {
+      trecho.material.transparent = true
+      trecho.material.depthWrite = false
+    }
+    return onda
+  })
+  return (p, { direita, punhoNoImpacto, rumoDoSoco }) => {
+    const carga = suave(p,.12,.42)*(1-suave(p,IMPACTO_JAJANKEN,.68))
+    concentracao.visible = carga > .01
     concentracao.position.copy(direita)
-    concentracao.scale.setScalar(carga)
-    brilho.rotation.y = p * 7
     faiscas.forEach((o, i) => {
-      const a = (i * TAU) / 9,
-        u = (p * 4 + i * 0.31) % 1
-      const r = 0.072 + 0.18 * (1 - u)
-      o.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.025 * Math.sin(2 * a))
-      o.scale.set(0.7, 0.25 + 0.75 * Math.sin(Math.PI * u), 0.7)
+      const a = i*TAU/faiscas.length, u = (p*4+i*.31)%1
+      const r = .063 + .12*(1-u)
+      o.position.set(Math.cos(a)*r,Math.sin(a)*r,.018*Math.sin(2*a))
+      o.scale.setScalar(carga*Math.sin(Math.PI*u))
     })
-    const golpe = suave(p, 0.54, 0.63)
-    impacto.position.copy(direita)
-    impacto.scale.setScalar(golpe * (1 - suave(p, 0.64, 0.78)))
-    impacto.rotation.z = 0.22 * golpe
+    ondas.forEach((onda, i) => {
+      const t = (p-IMPACTO_JAJANKEN-i*.052)/.21
+      onda.visible = t >= 0 && t < 1
+      if (!onda.visible) return
+      onda.quaternion.setFromUnitVectors(v(0,0,1),rumoDoSoco)
+      onda.position.copy(punhoNoImpacto).addScaledVector(rumoDoSoco,.045+.54*t)
+      onda.scale.setScalar(.065+.24*t)
+      for (const arco of onda.children) arco.material.opacity = 1-suave(t,.42,1)
+    })
   }
 }
 
@@ -520,17 +537,23 @@ function corrente(g) {
   elos.instanceMatrix.setUsage(T.DynamicDrawUsage)
   g.add(elos)
   const prumo = parte(g, new T.OctahedronGeometry(0.036), 0x9eaabf)
+  // If the actor wears a second chain, it hangs from the right fist under gravity.
+  const reserva = new T.InstancedMesh(elo, material, 13)
+  reserva.frustumCulled = false
+  reserva.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  g.add(reserva)
+  const peso = parte(g, new T.OctahedronGeometry(.025), 0x9eaabf)
   const eloLocal = new T.Object3D(),
     eixoY = v(0, 1, 0),
     pontos = []
   const caminho = new T.CatmullRomCurve3(pontos)
   caminho.arcLengthDivisions = 90
-  return (p, { cotoveloDireito, pulsoDireito, direita }) => {
+  return (p, { cotoveloEsquerdo, pulsoEsquerdo, esquerda, direita, segundaCorrente }) => {
     const sair = suave(p, 0.26, 0.58) * (1 - suave(p, 0.67, 0.92))
     const mostrar = suave(p, 0.025, 0.16) * (1 - suave(p, 0.91, 0.99))
     g.visible = mostrar > 0.01
     if (!g.visible) return
-    const eixo = pulsoDireito.clone().sub(cotoveloDireito).normalize()
+    const eixo = pulsoEsquerdo.clone().sub(cotoveloEsquerdo).normalize()
     const lado = eixo
       .clone()
       .cross(Math.abs(eixo.z) < 0.85 ? v(0, 0, 1) : eixoY)
@@ -541,22 +564,22 @@ function corrente(g) {
       const u = i / 22
       const a = u * TAU * (2.35 - 0.95 * sair) + p * 2
       pontos.push(
-        cotoveloDireito
+        cotoveloEsquerdo
           .clone()
-          .lerp(pulsoDireito, 0.22 + 0.78 * u)
+          .lerp(pulsoEsquerdo, 0.22 + 0.78 * u)
           .addScaledVector(lado, 0.047 * Math.cos(a))
           .addScaledVector(cima, 0.047 * Math.sin(a)),
       )
     }
-    pontos.push(direita.clone().add(v(-0.025, 0.01, 0.027)))
+    pontos.push(esquerda.clone().add(v(0.025, 0.01, 0.027)))
     for (let i = 1; i <= 9; i++) {
       const u = i / 9
       pontos.push(
-        direita
+        esquerda
           .clone()
           .add(
             v(
-              -(0.07 + 0.35 * sair) * u,
+              (0.07 + 0.35 * sair) * u,
               -0.26 * u + 0.24 * sair * Math.sin(Math.PI * u) + 0.13 * sair * u,
               0.04 + 0.18 * u * sair,
             ),
@@ -575,6 +598,22 @@ function corrente(g) {
       elos.setMatrixAt(i, eloLocal.matrix)
     }
     elos.instanceMatrix.needsUpdate = true
+    reserva.visible = peso.visible = segundaCorrente
+    if (segundaCorrente) {
+      const ponta = direita.clone().add(v(-.03-.024*Math.sin(TAU*p),-.31,.025))
+      const queda = ponta.clone().sub(direita).normalize()
+      for (let i=0; i<reserva.count; i++) {
+        eloLocal.position.copy(direita).lerp(ponta,i/(reserva.count-1))
+        eloLocal.quaternion.setFromUnitVectors(eixoY,queda)
+        eloLocal.rotateY(i%2 ? 1.18 : -.15)
+        eloLocal.scale.set(.012,.020,.012).multiplyScalar(mostrar)
+        eloLocal.updateMatrix()
+        reserva.setMatrixAt(i,eloLocal.matrix)
+      }
+      reserva.instanceMatrix.needsUpdate = true
+      peso.position.copy(ponta)
+      peso.scale.set(.7,1.25,.7).multiplyScalar(mostrar)
+    }
     prumo.position.copy(pontos.at(-1))
     prumo.scale.set(0.63 * mostrar, 1.12 * mostrar, 0.63 * mostrar)
   }
@@ -687,6 +726,16 @@ export function instalarAssinaturas(copia, raiz, ossos) {
       }
     }
     const dur = copia.duracao(nome)
+    // Sample the release once per activation, including when a thumbnail seeks straight
+    // past the impact. The air moves on from here while the arm returns to guard.
+    if (nome === "jajanken" && dur > 0 && (atual !== guardados.get(nome) || estado.receitaDoSoco !== copia.receita)) {
+      estado.receitaDoSoco = copia.receita
+      tocar(nome, dur*IMPACTO_JAJANKEN, 0)
+      raiz.updateWorldMatrix(true, true)
+      estado.punhoNoImpacto = raiz.worldToLocal(ossos.get(pontos.direita).getWorldPosition(v()))
+      const cotovelo = raiz.worldToLocal(ossos.get("J_Bip_R_LowerArm").getWorldPosition(v()))
+      estado.rumoDoSoco = estado.punhoNoImpacto.clone().sub(cotovelo).normalize()
+    }
     if (temRastro(nome) && dur > 0) {
       estado.trilha = amostrar(nome, t % dur, dur, tocar)
     } else tocar(nome, t, passo)
@@ -707,11 +756,12 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     for (const [k, n] of Object.entries(pontos)) raiz.worldToLocal(ossos.get(n).getWorldPosition(estado[k]))
     if (nome === "corrente_escarlate") {
       const p = (t % dur) / dur
+      estado.segundaCorrente = copia.receita?.pecas.mao2?.id === "corrente-de-elos"
       const intensidade = suave(p, 0.08, 0.32) * (1 - suave(p, 0.8, 0.95))
       if (u?.uEscarlate) u.uEscarlate.value = intensidade
       for (const [chave, osso] of [
-        ["cotoveloDireito", "J_Bip_R_LowerArm"],
-        ["pulsoDireito", "J_Bip_R_Hand"],
+        ["cotoveloEsquerdo", "J_Bip_L_LowerArm"],
+        ["pulsoEsquerdo", "J_Bip_L_Hand"],
       ]) {
         estado[chave] ??= v()
         raiz.worldToLocal(ossos.get(osso).getWorldPosition(estado[chave]))

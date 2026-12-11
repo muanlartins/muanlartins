@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { CONTATO_SELO, CONTATO_SOCO, temAssinatura } from "./assinaturas.js"
+import { IMPACTO_JAJANKEN, CONTATO_SELO, CONTATO_SOCO, temAssinatura } from "./assinaturas.js"
 import { cruzarPresas } from "./rastros.js"
 import { doisOssos } from "./bracos.js"
 
@@ -82,6 +82,15 @@ function levantarTaca(modelo, pintar) {
   return grupo
 }
 
+// Roll around the wrist-to-knuckle axis, so the support stays in contact as the palm turns up.
+function apoiarPalma(mao, dedo, paraCima, peso) {
+  const eixo = dedo.position.clone().normalize()
+  const palma = v(0,0,-1).cross(dedo.children[0].position).applyQuaternion(dedo.quaternion).projectOnPlane(eixo).normalize()
+  const alvo = paraCima.applyQuaternion(mao.getWorldQuaternion(new THREE.Quaternion()).invert()).projectOnPlane(eixo).normalize()
+  const angulo = Math.atan2(eixo.dot(palma.clone().cross(alvo)),palma.dot(alvo))
+  mao.rotateOnAxis(eixo,angulo*peso)
+}
+
 /** The same correction on the photographer, live actor and stage. Targets are in the mannequin's
  * own space, so a scene can turn or scale the actor and different builds still reach the handles. */
 export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
@@ -94,11 +103,13 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
   const coluna = ossos.get("J_Bip_C_Spine")
   const dedosDireitos = ["Index","Middle","Ring","Little"].flatMap(nome =>
     [1,2,3].map(i=>ossos.get("J_Bip_R_"+nome+i)).filter(Boolean))
+  const polegar = ossos.get("J_Bip_R_Thumb1"), pontaPolegar = ossos.get("J_Bip_R_Thumb3")
+  const indicador = ossos.get("J_Bip_R_Index2")
   const pessoais = []
   raiz.traverse((o) => { if (o.userData.naMao && !o.parent?.userData.naMao) pessoais.push(o) })
   const local = (o) => raiz.worldToLocal(o.getWorldPosition(new THREE.Vector3()))
   const tocar = copia.tocar.bind(copia)
-  const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).concat(coluna,cabeca,dedosDireitos).filter(Boolean).map(osso => [osso, new THREE.Quaternion()])
+  const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).concat(coluna,cabeca,dedosDireitos,polegar).filter(Boolean).map(osso => [osso, new THREE.Quaternion()])
   let ativo = false, visibilidade = [], taca, garrafa, raio
   copia.tocar = (nome,t,passo) => {
     if (ativo) for (const [osso,q] of salvos) osso.quaternion.copy(q)
@@ -133,6 +144,7 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
     const h = local(cabeca)
     const orientacao = raiz.getWorldQuaternion(new THREE.Quaternion())
     const alvos = []
+    let apoio = 0
     if (nome === "erguer_taca" && modeloTaca) {
       if (!taca) { taca = levantarTaca(modeloTaca, pintar); raiz.add(taca) }
       const alto = suave(p,.12,.57) * (1-.75*suave(p,.83,1))
@@ -164,23 +176,33 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       for (const {sinal} of bracos)
         alvos.push(v(h.x+sinal*(.10+.30*abrir),h.y-.28+.15*abrir,h.z+.22-.12*abrir))
     } else if (nome === "jajanken") {
-      const carregar=janela(p,.02,.18,.53,.63)
-      const socar=janela(p,.51,.62,.66,.88)
-      const recolher=suave(p,.69,.91)
-      const punho=local(bracos[1].dedo).lerp(v(h.x-.14,h.y-.33,h.z+.20),recolher)
-      alvos[1]=punho.lerp(v(h.x-.20,h.y-.38,h.z+.19),carregar)
-        .lerp(v(h.x-.39,h.y-.18,h.z+.37),socar)
-      alvos[0]=local(bracos[0].dedo).lerp(v(h.x+.16,h.y-.30,h.z+.18),recolher).lerp(v(h.x-.075,h.y-.33,h.z+.24),carregar)
-        .lerp(v(h.x+.27,h.y-.32,h.z-.08),socar)
-      for(const osso of dedosDireitos) osso.rotateZ(1.08*Math.max(carregar,socar))
+      const carga = janela(p,.015,.17,.50,IMPACTO_JAJANKEN)
+      const socar = janela(p,.50,IMPACTO_JAJANKEN,.68,.90)
+      const soltar = janela(p,.45,.56,.68,.92)
+      apoio = carga*(1-soltar)
+      const guarda = v(h.x-.042,h.y-.29,h.z+.18+.06*(copia.receita?.corpo.cheinho ?? 0))
+      const ombro = local(bracos[1].a)
+      const frente = ombro.add(v(.055,-.045,.53))
+      alvos[1] = local(bracos[1].dedo).lerp(guarda,carga).lerp(frente,socar)
+      alvos[0] = local(bracos[0].dedo).lerp(guarda.clone().add(v(.014,-.034,.014)),carga)
+        .lerp(v(h.x+.22,h.y-.32,h.z+.045),soltar)
+      const fechar = Math.max(carga,socar)
+      for (const osso of dedosDireitos) osso.rotateZ(1.15*fechar)
+      if (fechar && polegar && pontaPolegar && indicador) {
+        const de = polegar.worldToLocal(pontaPolegar.getWorldPosition(v())).normalize()
+        const para = polegar.worldToLocal(indicador.getWorldPosition(v())).normalize()
+        const giro = new THREE.Quaternion().setFromUnitVectors(de,para)
+        polegar.quaternion.multiply(new THREE.Quaternion().slerp(giro,.85*fechar))
+      }
     } else if (nome === "corrente_escarlate" || nome === "leque_de_cartas") {
-      const cartas=nome === "leque_de_cartas", i=cartas?0:1
-      const gesto=janela(p,.01,.20,.83,.99), abrir=suave(p,.22,.53)*(1-suave(p,.70,.94))
-      const sinal=bracos[i].sinal
-      alvos[i]=local(bracos[i].dedo).lerp(v(h.x+sinal*(.21+.075*abrir),
+      const cartas = nome === "leque_de_cartas"
+      const gesto = janela(p,.01,.20,.83,.99), abrir = janela(p,.22,.53,.70,.94)
+      alvos[0] = local(bracos[0].dedo).lerp(v(h.x+.21+.075*abrir,
         h.y-.25+(cartas ? .09 : .13)*abrir,h.z+.24+.10*abrir),gesto)
       if (!cartas) {
-        alvos[0]=local(bracos[0].dedo).lerp(v(h.x+.13,h.y-.31,h.z+.16),gesto)
+        alvos[1] = local(bracos[1].dedo).lerp(v(h.x-.20,h.y-.31,h.z+.18),gesto)
+        if (copia.receita?.pecas.mao2?.id === "corrente-de-elos")
+          for (const osso of dedosDireitos) osso.rotateZ(.9*gesto)
       }
     } else if (nome === "descarga") {
       const abrir = suave(p,.06,.52) * (1-suave(p,.82,1))
@@ -200,8 +222,11 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       const punho = local(mao)
       let destino
       if (alvo) {
-        destino = alvo.clone().add((soco || selo) && i === 1 && p > .37
-          ? v(-.016,.065,-.018) : v(sinal*.060,-.006,-.023))
+        const recuo = (soco || selo) && i === 1 && p > .37
+          ? v(-.016,.065,-.018) : v(sinal*.060,-.006,-.023)
+        if (nome === "jajanken" && i === 1)
+          recuo.lerp(v(-.005,0,-.069),janela(p,.46,IMPACTO_JAJANKEN,.68,.90))
+        destino = alvo.clone().add(recuo)
       } else {
         // Keep the phrasing of the capture up to chest height. A high wrist sweeps out beside
         // the cheek instead of pulling the forearm and fingertips across the face.
@@ -218,6 +243,8 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
         const para = raiz.localToWorld(alvo.clone()).sub(origem).normalize()
         const q = new THREE.Quaternion().setFromUnitVectors(de,para).multiply(mao.getWorldQuaternion(new THREE.Quaternion()))
         mao.quaternion.copy(mao.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q))
+        if (i === 0 && apoio && dedo.children[0]?.isBone)
+          apoiarPalma(mao,dedo,v(0,1,0).applyQuaternion(orientacao),apoio)
       }
     }
     if (nome === "descarga" && p > .18 && p < .88) {

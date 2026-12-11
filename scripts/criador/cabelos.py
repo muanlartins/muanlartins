@@ -546,13 +546,36 @@ def chanel_diagonal(m):
 
 
 def topete_em_chama(m):
-    calota(m, linha_padrao(61,93,126), folga=.006)
-    for fila,(el,n) in enumerate([(56,13),(28,11),(12,8)]):
-        for i in range(n):
-            az=-145+290*i/(n-1)+fila*4
-            rumo=Vector((.39*math.sin(math.radians(az))+.15, 1.30, .43-.07*fila))
-            mecha(m,az,el,.095+.021*math.sin(i*1.7),.032,.014,rumo=rumo,rigidez=.91,
-                  curva=.38,afasta=.004,abraca=False,ponta=1.45,mat=int(fila==0 and abs(az)>86))
+    calota(m, linha_padrao(61, 93, 123), folga=.006)
+    # The nape follows the scalp. Overlapping ridges sweep up into the crest.
+    for camada in range(2):
+        for i in range(11):
+            az = 79 + i*20 + camada*8
+            traseira = (1 - math.cos(math.radians(az))) / 2
+            raiz = 80 + 42*traseira - camada*14
+            elevacao = 54 + camada*13 + 7*math.sin(i*1.8)
+            verts, faces = [], []
+            for j in range(13):
+                t = j/12
+                centro = az + 22*t + 9*math.sin(math.pi*t)
+                el = raiz - elevacao*t
+                meia = (13 + 4*math.sin(math.pi*t)) * (1 - .98*t**2)
+                for k in range(7):
+                    u = (k-3)/3
+                    raio = direcao(centro + meia*u, el - 1.5*u)
+                    pele, normal = superficie(raio)
+                    volume = .0065 + camada*.004 + .008*(1-u*u)*math.sin(math.pi*t)
+                    verts.append(pele + normal*volume*U + raio*.008*U*t*t)
+                    if j and k:
+                        q = len(verts)-1
+                        faces.append((q-8, q-1, q, q-7))
+            m.add(verts, faces, 1-camada)
+    for fila, (el, quantidade) in enumerate([(56, 9), (31, 7), (13, 5)]):
+        for i in range(quantidade):
+            az = -90 + 180*i/(quantidade-1) + fila*3
+            rumo = Vector((.35*math.sin(math.radians(az))+.22, 1.12, .72-.08*fila))
+            mecha(m, az, el, .090+.012*math.sin(i*1.7), .036, .015,
+                  rumo=rumo, rigidez=.95, curva=.28, afasta=.004, abraca=False)
     costeletas(m,.062)
 
 
