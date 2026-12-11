@@ -2,6 +2,7 @@
   {
     "id": "harry-potter",
     "nome": "Harry Potter",
+    "universo": "Harry Potter",
     "receita": {
       "pele": "#f1cbb4",
       "corpo": {
@@ -73,6 +74,7 @@
   {
     "id": "naruto",
     "nome": "Naruto Uzumaki",
+    "universo": "Naruto",
     "receita": {
       "pele": "#f3c49b",
       "corpo": {
@@ -133,6 +135,7 @@
   {
     "id": "gon",
     "nome": "Gon Freecss",
+    "universo": "Hunter × Hunter",
     "receita": {
       "pele": "#eab994",
       "corpo": {
@@ -191,6 +194,7 @@
   {
     "id": "luffy",
     "nome": "Monkey D. Luffy",
+    "universo": "One Piece",
     "receita": {
       "pele": "#eaba95",
       "corpo": {
@@ -249,6 +253,7 @@
   {
     "id": "hermione",
     "nome": "Hermione Granger",
+    "universo": "Harry Potter",
     "receita": {
       "pele": "#efccb2",
       "corpo": {
@@ -307,6 +312,7 @@
   {
     "id": "tanjiro",
     "nome": "Tanjiro Kamado",
+    "universo": "Demon Slayer",
     "receita": {
       "pele": "#efc4ad",
       "corpo": {
@@ -367,6 +373,7 @@
   {
     "id": "link-dos-ventos",
     "nome": "Link · The Wind Waker",
+    "universo": "The Legend of Zelda",
     "receita": {
       "pele": "#f2c7a0",
       "corpo": {

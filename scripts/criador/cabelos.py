@@ -288,6 +288,71 @@ def espetado(m):
     franja(m, n=5, comp=0.07, larg=0.026, abre=55)
 
 
+def mechas_desfiadas(m):
+    """Layer a broken fringe and swept temple locks over the crown, with points below the nape."""
+    nuvem(m, .014, linha_padrao(68, 102, 129), bolhas=5, amp=.002)
+    # Follow a smooth skull envelope at the temples; tracing the skin here would copy the ear cartilage into the hair.
+    rx = superficie(direcao(90, 74))[0].x - CENTRO.x
+    ry = abs(superficie(direcao(0, 77))[0].y - CENTRO.y)
+    nuca = superficie(direcao(180, 77))[0].y - CENTRO.y
+    rz = TOPO - CENTRO.z
+
+    def camada(az, inicio, fim, giro, levanta, largura, abertura):
+        pontos, normais = [], []
+        passos, lados = 12, 8
+        for j in range(passos+1):
+            t = j/passos
+            e = inicio + (fim-inicio)*t - levanta*t**3
+            n = direcao(az + giro*t, e)
+            envelope = Vector((rx*n.x, (nuca if n.y>0 else ry)*n.y, rz*n.z))
+            margem = U*(.004 + .014*math.sin(math.pi*t) + abertura*t**2)
+            pontos.append(CENTRO + envelope + n*margem)
+            normais.append(n)
+        vertices, faces = [], []
+        for j, (p, n) in enumerate(zip(pontos, normais)):
+            t = j/passos
+            rumo = (pontos[min(j+1,passos)] - pontos[max(j-1,0)]).normalized()
+            lateral = rumo.cross(n).normalized()
+            frente = lateral.cross(rumo).normalized()
+            afina = max(.012, (1-t**1.5)**.88)
+            for k in range(lados):
+                ang = k*2*math.pi/lados
+                vertices.append(p + U*afina*(lateral*largura*math.cos(ang) + frente*.012*math.sin(ang)))
+                if j:
+                    a = (j-1)*lados+k
+                    b = (j-1)*lados+(k+1)%lados
+                    faces.append((a,b,b+lados,a+lados))
+        m.add(vertices, faces)
+
+    for i, az in enumerate(range(-160,192,32)):
+        camada(az, 19+6*math.sin(i), 60+13*math.cos(i*1.7), 29, 29, .030, .034)
+    for i, az in enumerate(range(47,327,23)):
+        sinal = 1 if az<180 else -1
+        camada(az, 44+9*math.sin(i), 98+14*math.cos(i*2), sinal*28, 15, .032, .037)
+    for i, az in enumerate(range(77,298,22)):
+        sinal = 1 if az<180 else -1
+        camada(az, 76+8*math.cos(i), 126+14*math.sin(i*1.8), sinal*16, 5, .024, .033)
+    # Short, cooler underlocks close the nape behind the ears and give the upper layer a readable edge.
+    for i, az in enumerate(range(105,260,15)):
+        mecha(m, az, 95, .075 + .011*math.sin(i*1.6), .026, .009,
+              rigidez=.48, afasta=.005, curva=.12, ponta=1.32, mat=1)
+    # Longer flyaways break the dome at the crown, temples and nape.
+    for az, el, ponta_az, ponta_el, comp, larg in [
+        (-29,23,-60,42,.056,.026), (12,20,61,36,.054,.024),
+        (-73,52,-108,74,.062,.030), (69,47,105,65,.064,.030),
+        (-105,70,-135,91,.050,.027), (111,73,139,87,.050,.028),
+        (159,81,169,112,.048,.023), (-154,82,-172,106,.051,.024),
+    ]:
+        mecha(m, az, el, comp, larg, .011, rumo=direcao(ponta_az,ponta_el),
+              rigidez=.976, abraca=False, curva=.12, ponta=1.25)
+    # An uneven part above the brow; leave space on each side for the eyes to read.
+    for az, rumo, comp in [(-58,-65,.090),(-40,-55,.088),(-21,-38,.092),
+                           (-6,-25,.108),(12,20,.082),(32,51,.090),(54,72,.099)]:
+        mecha(m, az, 45, comp, .027, .010, rumo=direcao(rumo,116),
+              rigidez=.61, curva=.13, afasta=.004, ponta=1.25)
+    costeletas(m, .066, .021)
+
+
 def pontas_altas(m):
     calota(m, linha_padrao(69, 96, 120))
     for el, n, altura in ((19, 7, .112), (43, 11, .094), (65, 12, .081)):
@@ -441,6 +506,7 @@ def marias_chiquinhas(m):
 
 
 ESTILOS = {
+    "cabelo-mechas-desfiadas": dict(nome="Mechas desfiadas", f=mechas_desfiadas),
     "cabelo-para-tras": dict(nome="Mechas para trás", f=penteado_para_tras),
     "cabelo-franja-partida": dict(nome="Franja partida", f=franja_de_heroi),
     "cabelo-pontas-altas": dict(nome="Pontas altas", f=pontas_altas),

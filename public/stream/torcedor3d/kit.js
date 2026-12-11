@@ -48,8 +48,15 @@ export function carregarKit() {
       const clipe = movimentos.animations.find((c) => c.name === a.name)
       if (meta && clipe) acoesPublicas[a.name] = { ...meta, dur: clipe.duration * (meta.voltas ?? 1) }
     }
+    const clipes = [...acoes.animations, ...(movimentos?.animations ?? [])]
+    const concentrar = clipes.find(c => c.name === "emburrado")
+    if (concentrar) {
+      // The folded-arm stance opens into a charge between the palms (emotes.js).
+      clipes.push(new THREE.AnimationClip("descarga", 2.8, concentrar.tracks))
+      acoesPublicas.descarga = { rotulo: "Descarga elétrica", dur: 2.8, expressoes: [[0, "confiante"], [1.2, "grito2"], [2.35, "sorriso"]] }
+    }
     return {
-      acoesPublicas, base, acoes: [...acoes.animations, ...(movimentos?.animations ?? [])], catalogo, info,
+      acoesPublicas, base, acoes: clipes, catalogo, info,
       porId: new Map((catalogo.pecas ?? []).map((p) => [p.id, p])),
       /** A part's GLB, once. */
       peca(id) {

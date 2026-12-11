@@ -6,7 +6,7 @@ import { Cabeca } from "@/components/site/profile/fan-editor-controls"
 import { FreeSwatch, Swatch } from "@/components/site/profile/swatches"
 import { Button, Choice, Input, TabPanel, Tabs } from "@/components/site/ui"
 import { cn } from "@/lib/utils"
-import { ESPECIAIS, NOMES, receitaDoPronto, receitaPadraoDe } from "@/public/stream/torcedor3d/elenco.js"
+import { ESPECIAIS, NOMES, UNIVERSOS, receitaDoPronto, receitaPadraoDe } from "@/public/stream/torcedor3d/elenco.js"
 import * as R from "@/public/stream/torcedor3d/receita.js"
 
 // TODO(Luan): every line of copy here is a draft.
@@ -26,7 +26,7 @@ type Peca = { id: string; slot: string; nome?: string; cores?: string[]; estilo?
 type Opcao = { id: string; nome?: string; padrao?: boolean }
 /** A ready-made look (scripts/criador/estilos.py): its clothes and props, in their colours. */
 type Estilo = { id: string; nome: string; manter?: string[]; pecas: Record<string, Usada> }
-type Catalogo = { pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[]; bases?: { id: string; nome: string; receita: Partial<Receita> }[] }
+type Catalogo = { pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[]; bases?: { id: string; nome: string; universo?: string; receita: Partial<Receita> }[] }
 // receita.js is plain JS: its functions typed once here
 const normalizar = R.normalizar as unknown as (r: unknown, catalogo?: Catalogo | null) => Receita
 const receitaPadrao = R.receitaPadrao as unknown as (login: string, catalogo: Catalogo) => Receita
@@ -37,9 +37,14 @@ const FAIXAS = R.FAIXAS as unknown as { corpo: Record<string, [number, number]>;
 const { CABELOS, CALCAS, CAMADAS_DO_ROSTO, OLHOS, PELES, ROUPAS } = R
 const SLOTS_DE_ADERECO = R.SLOTS_DE_ADERECO as string[]
 const cabeNoSlot = R.cabeNoSlot as unknown as (def: Peca, slot: string) => boolean
+type Evento = "reacaoGol" | "reacaoTitulo"
+const REACOES = [
+  { campo: "reacaoGol", titulo: "Quando o gol é pra você", grupo: "Comemoração do gol", padrao: "comemora" },
+  { campo: "reacaoTitulo", titulo: "Depois de levantar a taça", grupo: "Comemoração do título", padrao: "champanhe" },
+] as const
 type Acao = { nome: string; rotulo: string }
 type Palco = { acoes: Acao[]; trocar(ref: string, o?: { cor?: string }): Promise<boolean>; tocar(acao: string): void; descartar(): void }
-type Aba = "corpo" | "rosto" | "cabelo" | "roupa" | "aderecos" | "livre" | "estilos"
+type Aba = "corpo" | "rosto" | "cabelo" | "roupa" | "aderecos" | "livre" | "estilos" | "live"
 /** The creator's kit on the site (kit.js's default folder; publicar_personagens.py kit ships it). */
 const KIT = "/personagens/kit"
 
@@ -50,6 +55,7 @@ const ABAS: { id: Aba; label: string }[] = [
   { id: "roupa", label: "Roupa" },
   { id: "aderecos", label: "Adereços" },
   { id: "livre", label: "Livre" },
+  { id: "live", label: "Na live" },
   { id: "estilos", label: "Estilos" },
 ]
 const CAMADA_NOME: Record<string, string> = { olhos: "Olhos", iris: "Íris", sobrancelha: "Sobrancelha", cilios: "Cílios", nariz: "Nariz", boca: "Boca" }
@@ -72,11 +78,12 @@ const MARCAS_MAX = 4
  * change; `codigo` null is their plain default, drawn from their login. The parts' and options' names come from the
  * kit's catalogue, so a new part shows here with no change to this file.
  */
-export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo: string | null; cor?: string; aoMudar: (codigo: string | null) => void }) {
+export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscolherReacao }: { torcida: ReactNode; reacoes: Record<Evento, string> | null; aoEscolherReacao: (evento: Evento, id: string) => void; login: string; codigo: string | null; cor?: string; aoMudar: (codigo: string | null) => void }) {
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [acoes, setAcoes] = useState<Acao[]>([])
   const [aba, setAba] = useState<Aba>("corpo")
+  const [universo, setUniverso] = useState("")
   const [indiceLivre, setIndiceLivre] = useState(0)
   const [colar, setColar] = useState("")
   const [recado, setRecado] = useState("")
@@ -99,9 +106,10 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
     return (codigo && receitaDoCodigo(codigo)) || receitaPadrao(login, catalogo)
   }, [catalogo, codigo, login])
   const bases = useMemo(() => [
-    ...(catalogo?.bases ?? []).map(b => ({ id: b.id, nome: b.nome, codigo: codigoDe(normalizar(b.receita, catalogo)) })),
-    ...Object.values(ESPECIAIS).map(id => ({ id, nome: (NOMES as Record<string, string>)[id], codigo: receitaDoPronto(id)! })),
+    ...(catalogo?.bases ?? []).map(b => ({ id: b.id, nome: b.nome, universo: b.universo ?? "Outros", codigo: codigoDe(normalizar(b.receita, catalogo)) })),
+    ...Object.values(ESPECIAIS).map(id => ({ id, universo: (UNIVERSOS as Record<string, string>)[id] ?? "Da comunidade", nome: (NOMES as Record<string, string>)[id], codigo: receitaDoPronto(id)! })),
   ], [catalogo])
+  const universos = [...new Set(bases.map(b => b.universo))].sort((a, b) => a.localeCompare(b, "pt-BR"))
   const ref = codigo ?? receitaPadraoDe(login)
 
   const desejado = useRef({ ref, cor })
@@ -348,15 +356,39 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
                 <Button size="sm" onClick={() => mudar((r) => { r.livre.splice(indice, 1) })}>Remover peça</Button>
               </>}
             </TabPanel>}
+            {aba === "live" && <TabPanel id="live" idPrefix="criador" className="space-y-8">
+              {REACOES.map(({ campo, titulo, grupo, padrao }) => <Grupo key={campo} titulo={titulo}>
+                <div role="group" aria-label={grupo} className="flex flex-wrap gap-2">
+                  {acoes.map(a => <Choice key={a.nome} size="sm" on={(acoes.find(opcao => opcao.nome === reacoes?.[campo])?.nome ?? padrao) === a.nome} onClick={() => {
+                    aoEscolherReacao(campo, a.nome)
+                    palco.current?.tocar(a.nome)
+                  }}>{a.rotulo}</Choice>)}
+                </div>
+              </Grupo>)}
+              {torcida}
+            </TabPanel>}
             {aba === "estilos" && <TabPanel id="estilos" idPrefix="criador" className="space-y-4">
-              <Opcoes titulo="Usar como base" grupo="base" opcoes={bases} valor={bases.find(b => b.codigo === codigo)?.id ?? ""}
-                mudar={(id) => {
-                  const base = bases.find(b => b.id === id)
-                  if (!base) return
-                  aoMudar(base.codigo)
-                  setAba("corpo")
-                  setIndiceLivre(0)
-                }} />
+              <section aria-label="Personagens famosos" className="grid gap-3">
+                <Cabeca>Personagens famosos</Cabeca>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <label htmlFor="criador-universo">Universo</label>
+                  <select id="criador-universo" value={universo} onChange={e => setUniverso(e.target.value)} className="border border-line bg-ground px-2 py-1.5">
+                    <option value="">Todos</option>
+                    {universos.map(u => <option key={u}>{u}</option>)}
+                  </select>
+                </div>
+                <div role="group" aria-label="Personagens famosos" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {bases.filter(b => !universo || b.universo === universo).map(b =>
+                    <Choice key={b.id} on={b.codigo === codigo} onClick={() => {
+                      aoMudar(b.codigo)
+                      setIndiceLivre(0)
+                    }} className="flex-col gap-1 px-2 py-3 text-center">
+                      <Miniatura grupo="base" id={b.id} />
+                      <span className="text-sm font-semibold leading-tight">{b.nome}</span>
+                      {!universo && <span className="text-xs font-normal">{b.universo}</span>}
+                    </Choice>)}
+                </div>
+              </section>
               <p className="text-[14px] text-muted">Um estilo troca a roupa e os adereços. O corpo, o rosto e o cabelo continuam os seus.</p>
               <Opcoes titulo="Estilos" grupo="estilo" opcoes={catalogo?.estilos ?? []}
                 valor={(catalogo?.estilos ?? []).find((e) => Object.entries(e.pecas).every(([slot, p]) => receita.pecas[slot]?.id === p.id))?.id ?? ""}

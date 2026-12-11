@@ -114,6 +114,13 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "comemoracao-do-gol",
+    status: "agora",
+    tag: "live",
+    title: "A comemoração do seu gol",
+    text: "Quando o gol é dedicado a você, seu personagem aparece em destaque com a animação e os emojis que você escolheu no perfil.",
+  },
+  {
     id: "modo-narrador",
     status: "agora",
     tag: "live",

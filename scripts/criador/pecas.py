@@ -138,8 +138,8 @@ PECAS = {
                         cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(0.82), *manga(0.96)],
                         folga=0.011, solta=0.014, camada=2, cobre={"tronco": [0, 0.82], "braco": [0, 0.94]}, estampa=True),
     "tunica-com-cinto": dict(slot="cima", nome="Túnica com cinto", cores=["#bf3944", "#a22f42", "#2d3747"],
-                     cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(.68), *manga(.27)],
-                     folga=.009, solta=.004, camada=1, saia=.72, cobre={"tronco":[0,.65], "braco":[0,.25]}),
+                     cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(.64, faixa=0), *manga(.27)],
+                     folga=.009, solta=.004, camada=1, saia=.72, folga_da_saia=.009, folga_da_anca=.024, dobra_do_cinto=.045, cobre={"tronco":[0,.65], "braco":[0,.25]}),
     "vestido-de-inverno": dict(slot="cima", nome="Vestido de inverno", cores=["#a92f45", "#fff3dc", "#513836"],
                      cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(.68), *manga(.96)],
                      folga=.010, solta=.006, camada=1, saia=.49, cobre={"tronco":[0,.65], "braco":[0,.94]}),
@@ -498,6 +498,9 @@ def saia_da_tunica(id_, d):
     barra_z = d["saia"]
     altura = cintura - barra_z
     niveis = [0, .012, .065, .08, .25, .46, .7, .90, .96, 1]
+    dobra = d.get("dobra_do_cinto", 0)
+    if dobra:
+        niveis.insert(0, 0)
     fase = np.arange(n) * (2 * math.pi / n)
     zona = np.array([x.value for x in BODY.data.attributes["_REGIAO"].data])
     corpo = (zona == TRONCO) | (zona == PERNA)
@@ -513,11 +516,13 @@ def saia_da_tunica(id_, d):
             return np.array([max(abs(pontos[:, 0]))+.025, -min(pontos[:, 1])+.028, max(pontos[:, 1])+.028])
         cima, anca = medidas(cintura_mask), medidas(anca_mask)
         cima += d.get("folga_da_saia", 0)
-        anca += d.get("folga_da_saia", 0)
+        anca += d.get("folga_da_anca", d.get("folga_da_saia", 0))
         vertices = []
-        for t in niveis:
+        for j, t in enumerate(niveis):
             ate_anca = min(1, t*altura/.13)
             rx, frente, costas = cima*(1-ate_anca) + anca*ate_anca
+            if dobra and j == 0:
+                rx, frente, costas = rx-dobra, frente-dobra, costas-dobra
             drapeado = max(0, t*altura-.10)
             onda = 1+.025*t*np.cos(10*fase)
             xs = (rx + drapeado*.28)*np.cos(fase)*onda
@@ -547,7 +552,7 @@ def saia_da_tunica(id_, d):
         if d.get("tipo") == "beca":
             f.material_index = 0
         else:
-            f.material_index = 2 if j < 3 else 1 if j>=len(niveis)-3 else 0
+            f.material_index = 2 if j < 3 + bool(dobra) else 1 if j>=len(niveis)-3 else 0
         f.use_smooth = True
     pelvis = ob.vertex_groups.new(name="J_Bip_C_Hips")
     pernas = [ob.vertex_groups.new(name=f"J_Bip_{lado}_UpperLeg") for lado in ["R","L"]]

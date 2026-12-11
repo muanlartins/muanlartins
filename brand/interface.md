@@ -253,6 +253,9 @@ Every piece of data the browser fetches has all four states designed:
 - **Text:** nothing under 12 px on the site (11 px uppercase badges excepted), under 18 px on the live for what
   viewers should read.
 
+On the fan profile, character recipes live together in Estilos → Personagens famosos, filterable by universe.
+Team, arrival shout, stickers and event animations belong in Na live beside the preview. Changing a character keeps the viewer’s live choices.
+
 ## Before shipping a screen
 
 1. Tokens only? No hex, `white` or grey in the diff.

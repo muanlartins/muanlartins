@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { doisOssos } from "./bracos.js"
 
 const DANCA = new Set(["danca", "passinho"])
-export const maoLivre = (nome) => DANCA.has(nome) || nome === "champanhe" || nome === "erguer_taca"
+export const maoLivre = (nome) => DANCA.has(nome) || nome === "descarga" || nome === "champanhe" || nome === "erguer_taca"
 const v = (x, y, z) => new THREE.Vector3(x, y, z)
 const suave = THREE.MathUtils.smoothstep
 
@@ -36,6 +36,35 @@ function champanhe(pintar) {
   } }
 }
 
+// A ribbon between the fingertips, with a steady core and a gently travelling zigzag.
+function faisca() {
+  const segmentos = 13
+  const pos = new THREE.Float32BufferAttribute(new Float32Array(segmentos * 18), 3)
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute("position", pos)
+  const material = new THREE.MeshBasicMaterial({ color: 0x94eaff, side: THREE.DoubleSide })
+  const malha = new THREE.Mesh(geo, material)
+  malha.frustumCulled = false
+  function animar(a, b, p) {
+    const ponto = i => {
+      const u = i / segmentos
+      const onda = Math.sin(u * Math.PI)
+      const v = a.clone().lerp(b, u)
+      v.z += onda * .12
+      v.y += onda * (.035 * (i % 2 ? 1 : -1) + .014 * Math.sin(11*u - 10*p))
+      return v
+    }
+    for (let i = 0; i < segmentos; i++) {
+      const esq = ponto(i), dir = ponto(i+1)
+      const largura = .007 + .004*Math.sin(Math.PI*p)
+      for (const [j, [v, sinal]] of [[esq,1],[esq,-1],[dir,1],[dir,1],[esq,-1],[dir,-1]].entries())
+        pos.setXYZ(i*6+j, v.x, v.y+sinal*largura, v.z)
+    }
+    pos.needsUpdate = true
+  }
+  return { malha, animar }
+}
+
 function levantarTaca(modelo, pintar) {
   const grupo = modelo.clone(true)
   grupo.scale.setScalar(.37)
@@ -57,7 +86,7 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
   const local = (o) => raiz.worldToLocal(o.getWorldPosition(new THREE.Vector3()))
   const tocar = copia.tocar.bind(copia)
   const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).map(osso => [osso, new THREE.Quaternion()])
-  let ativo = false, visibilidade = [], taca, garrafa
+  let ativo = false, visibilidade = [], taca, garrafa, raio
   copia.tocar = (nome,t,passo) => {
     if (ativo) for (const [osso,q] of salvos) osso.quaternion.copy(q)
     tocar(nome,t,passo)
@@ -69,6 +98,7 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
     ativo = livre
     if (taca) taca.visible = nome === "erguer_taca"
     if (garrafa) garrafa.grupo.visible = nome === "champanhe"
+    if (raio) raio.malha.visible = false
     if (!livre) return
     for (const [osso,q] of salvos) q.copy(osso.quaternion)
     raiz.updateWorldMatrix(true,true)
@@ -81,6 +111,9 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       const alto = suave(p,.12,.57) * (1-.75*suave(p,.83,1))
       taca.position.set(h.x + .105*alto, h.y-.42+.192*alto, h.z+.275)
       for (const {sinal} of bracos) alvos.push(taca.position.clone().add(v(sinal*.111,.155,0)))
+    } else if (nome === "descarga") {
+      const abrir = suave(p,.06,.52) * (1-suave(p,.82,1))
+      for (const {sinal} of bracos) alvos.push(v(h.x+sinal*(.07+.18*abrir), h.y-.26+.045*abrir, h.z+.26+.11*(copia.receita?.corpo.cheinho ?? 0)))
     } else if (nome === "champanhe") {
       if (!garrafa) { garrafa = champanhe(pintar); raiz.add(garrafa.grupo) }
       const estouro = suave(p,.45,.59)
@@ -115,9 +148,15 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
         mao.quaternion.copy(mao.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q))
       }
     }
+    if (nome === "descarga" && p > .18 && p < .88) {
+      if (!raio) { raio = faisca(); raiz.add(raio.malha) }
+      raio.malha.visible = true
+      raio.animar(local(bracos[0].dedo), local(bracos[1].dedo), p)
+    }
   }
   const descartar = copia.descartar.bind(copia)
   copia.descartar = () => {
+    raio?.malha.geometry.dispose()
     garrafa?.grupo.traverse(o => o.geometry?.dispose())
     descartar()
   }

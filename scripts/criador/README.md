@@ -49,7 +49,7 @@ oven build it in the browser from the **kit**, the mannequin and the parts made 
 
 Since 2026-12-11 all eight former specials use the same mechanism. An equipped legacy id draws its recipe and opens
 in the regular editor for its owner. The first edit moves it into their personal recipe on save. Everyone can start
-from any of the eight under Estilos → Usar como base. Leila and Neila use the JSONs in `exemplos/`; the other six
+from any of the eight under Estilos → Personagens famosos. Leila and Neila use the JSONs in `exemplos/`; the other six
 use `prontos/<id>.json`. Only the four public defaults take a team shirt. Ship the kit for all eight.
 For a small portrait use the `cabeca` frame. At up to 256 device pixels its internal lines are lighter. Objects held in a hand are outside the portrait. The podium still uses `inteiro`. For a recipe's marble, `personagem.js` captures the head in six directions from inside the skull. The outer surface along each direction paints the sphere with the face, hair, glasses and seasonal hat. Check the back of a bald head and the front of a layered fringe as it turns. The site, the OBS worker and its page fallback use the same map. Review the rendered ranking row and a ball at 22 px as well as an enlarged view.
 
@@ -69,8 +69,7 @@ quer"). Their ids (`kt…`, `elenco.js`'s `PADROES`) stay public, in profiles an
 fixed `K1:` code, `elenco.js`'s `PRONTOS`: `exibido` returns the code, and `personagem.js`'s `carregar` turns the id
 into it for whoever opens the id itself (the editor's panel, a `/t/` link). Their recipes are
 `scripts/criador/prontos/<id>.json`; `scripts/criador.test.mjs` keeps `PRONTOS` equal to them (a changed recipe fails
-it with the new code to paste). On `/perfil`, picking one keeps its id, as before; its panel's "Editar uma cópia" puts
-its recipe in "O meu", replacing one they made (it says so). Their old files (`/personagens/<id>/`) are no longer read.
+it with the new code to paste). Previously saved ids open directly in the creator. Editing their appearance saves the recipe. Their old files (`/personagens/<id>/`) are no longer read.
 
 **The team's colour.** A plain default and a ready-made character wear their team's colour on the shirt (`cima`'s
 first colour); a recipe someone made keeps its own. Only a club of `TIMES` counts: `vestir.js`'s `corDoTime(look)` (a
@@ -245,7 +244,7 @@ props, a prop it has none for comes off, and the body, the face and the hair sta
 the ready-made characters (Cozinheiro, Pescadora, Pirata, Skatista), their props theirs and their clothes the kit's
 closest; Arquibancada, Gamer and Praia (2026-12-10) are drafts from the parts there are (TODO(Luan): the list). `python3 scripts/criador/estilos.py [<kit>]` after `pecas.py` and `aderecos.py`, then `miniaturas.py`.
 
-### Personagens em Estilos → Usar como base
+### Personagens em Estilos → Personagens famosos
 
 `bases.json` guarda o nome, o ID da miniatura e a receita editável de cada personagem público. O criador
 copia a receita inteira para “O meu”. O perfil guarda o código K1 escolhido. Nenhum desses modelos precisa
@@ -340,3 +339,15 @@ someone's profile: never rename or remove one (hide it with `padrao: false` inst
 
 `node --test scripts/criador.test.mjs`: `normalizar`, the catalogue filter, the K1 round trip, the plain default's
 determinism and variety, `exibido`'s priorities. `infra/perfil/index.test.mjs` covers `PUT /eu`'s `receita`. CI runs both.
+
+
+### Galeria e comemorações na live
+
+Cada entrada de `bases.json` leva um `universo` para o filtro de Personagens famosos.
+As antigas escolhas P1 abrem no criador com a receita que já tinham. Ao editar a aparência, o perfil salva a cópia K1.
+As reações pertencem ao torcedor. Trocar de personagem preserva a comemoração, o time, o grito e os emojis.
+
+A aba Na live lê as ações públicas do palco. Um clipe registrado no kit pode ser usado por qualquer receita.
+Para revisar, escolha a ação em dois personagens com proporções diferentes e confira frente, perfil e mãos durante o movimento.
+No campeonato, `t3.reacaoTitulo` escolhe o gesto que vem depois da taça. A Torcida lê `t3.reacaoGol` no mesmo perfil usado para a arquibancada. Confira o ciclo de entrada e saída em
+`/stream/torcida.html?demo=gol&pessoas=1&narrador=0`. Em `?demo=parado`, G simula um gol nosso e C um gol deles.

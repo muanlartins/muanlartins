@@ -263,11 +263,11 @@ test("the 3D fan (t3): normalized by the schema itself, public with the fan, kep
   const { itens, chamar } = montar()
   // As DynamoDB keeps it (no undefined values).
   const guardado = () => JSON.parse(JSON.stringify(itens.get("fulano").aparencia))
-  const look = { topo: "afro", cabC: "#FF5C9A", larg: 9, lixo: true, pecas: [{ f: "cone", x: 0.5, y: 1.2, nada: 1 }, 3], frase: "  bora   luan  " }
+  const look = { topo: "afro", cabC: "#FF5C9A", larg: 9, lixo: true, pecas: [{ f: "cone", x: 0.5, y: 1.2, nada: 1 }, 3], frase: "  bora   luan  ", reacaoGol: "descarga", reacaoTitulo: "passinho" }
   const salvo = await chamar("PUT", "/eu", { token: "bom", corpo: { cor: "#00ff00", t3: look } })
   assert.equal(salvo.status, 200)
   // Only what differs from the default, colours in lower case, numbers inside their range, junk gone.
-  const esperado = { larg: 1.25, topo: "afro", cabC: "#ff5c9a", pecas: [{ f: "cone", x: 0.5, y: 1.2 }, {}], frase: "bora luan" }
+  const esperado = { larg: 1.25, topo: "afro", cabC: "#ff5c9a", pecas: [{ f: "cone", x: 0.5, y: 1.2 }, {}], frase: "bora luan", reacaoGol: "descarga", reacaoTitulo: "passinho" }
   assert.deepEqual(salvo.body.aparencia, { cor: "#00ff00", t3: esperado })
   assert.deepEqual(guardado().t3, enxugar(normalizar(look)))
   assert.deepEqual((await chamar("GET", "/eu", { token: "bom" })).body.aparencia.t3, esperado)

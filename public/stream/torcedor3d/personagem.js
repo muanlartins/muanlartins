@@ -570,8 +570,9 @@ export function criarDesenho(canvas) {
       tela.uniforms.uMpp.value = (2 * Math.tan(fov / 2)) / t.y
       renderer.setRenderTarget(alvo); renderer.render(quad, camTela)
     },
-    descartar() {
-      alvoCor.dispose(); alvoG.dispose(); tela.dispose(); renderer.dispose()
+    descartar(liberarContexto = false) {
+      alvoCor.dispose(); alvoG.dispose(); quad.geometry.dispose(); tela.dispose(); renderer.dispose()
+      if (liberarContexto) renderer.forceContextLoss()
     },
   }
 }
@@ -935,7 +936,7 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
       this.acoes = listaDeAcoes(acoes)
       return true
     },
-    descartar() {
+    descartar(liberarContexto = false) {
       vivo = false
       olho.disconnect()
       canvas.removeEventListener("pointerdown", apertar)
@@ -943,7 +944,7 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
       canvas.removeEventListener("pointerup", soltarArrasto)
       canvas.removeEventListener("pointercancel", soltarArrasto)
       copia.descartar()
-      desenho.descartar()
+      desenho.descartar(liberarContexto)
     },
   }
 }

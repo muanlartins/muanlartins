@@ -108,6 +108,29 @@
         bottom: 0;
       }
 
+      #destaque-gol {
+        position: absolute;
+        width: 330px;
+        height: 360px;
+        left: var(--meio);
+        bottom: calc(var(--altura) + 143px);
+        translate: -50% 0;
+        pointer-events: none;
+        z-index: 60;
+      }
+      .emojis-destaque {
+        position: absolute;
+        top: 18%;
+        left: 80%;
+        font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+        font-size: 34px;
+        line-height: 1.2;
+        width: min-content;
+        animation: chegada-emojis .45s ease-out both;
+      }
+      @keyframes chegada-emojis { from { transform: translateY(12px); opacity: 0; } }
+      #destaque-gol canvas { width: 100%; height: 100%; }
+
       /* The banner over the stand: the stream's plate, Klein, cut at 45°. */
       .faixa {
         position: absolute;
@@ -220,6 +243,7 @@
       <section class="torcida" id="torcida" aria-label="Torcida">
         <canvas id="arquibancada"></canvas>
       </section>
+      <div id="destaque-gol"></div>
       <div id="arvore-natal"></div>
       <canvas id="caos"></canvas>
     </main>
@@ -231,7 +255,7 @@
     <script type="module">
       import { criarArquibancada } from "./arquibancada3d.js"
       import { criarCaos } from "./caos-natal.js"
-      import { natal as dezembro, medidas as fornada, onde as ondeAssa } from "./fas3d.js"
+      import { lookDe, natal as dezembro, medidas as fornada, onde as ondeAssa } from "./fas3d.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { MODELOS, sortear as dado } from "./torcedor3d/esquema.js"
 
@@ -526,12 +550,52 @@
         }
       }
 
-      // The fan it's dedicated to comes forward to the rail, arms up.
-      function dedicar(p, frase = (quem) => `Esse gol é do ${quem}!`) {
-        setTimeout(() => {
+      let fecharDestaque = () => {}
+      function dedicar(p, frase = (quem) => `Esse gol é do ${quem}!`, destaque = true) {
+        if (!destaque) {
+          setTimeout(() => {
+            stand.dedicar(p.login, 5600)
+            faixa(frase(p.nome), "", "dedicatoria")
+          }, 2400)
+          return
+        }
+        fecharDestaque()
+        const caixa = document.getElementById("destaque-gol")
+        const tela = document.createElement("canvas")
+        const look = lookDe(escolhas.get(p.login), p.login)
+        const emojis = document.createElement("span")
+        emojis.className = "emojis-destaque"
+        emojis.textContent = look.stickers.gol.join(" ")
+        let ator, encerrado = false, mostrando = false
+        const apresentar = () => {
+          if (!ator || !mostrando || encerrado) return
+          caixa.replaceChildren(tela, emojis)
+          const acao = ator.acoes.find(a => a.nome === look.reacaoGol) ?? ator.acoes.find(a => a.nome === "comemora")
+          if (acao) ator.tocar(acao.nome)
+        }
+        const inicio = setTimeout(() => {
+          mostrando = true
           stand.dedicar(p.login, 5600)
           faixa(frase(p.nome), "", "dedicatoria")
+          apresentar()
         }, 2400)
+        const fim = setTimeout(() => fecharDestaque(), 7600)
+        fecharDestaque = () => {
+          encerrado = true
+          clearTimeout(inicio)
+          clearTimeout(fim)
+          caixa.replaceChildren()
+          ator?.descartar(true)
+          fecharDestaque = () => {}
+        }
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) return
+        import("./torcedor3d/personagem.js").then(({ palco }) => {
+          if (!encerrado) return palco(tela, look.personagem, { cor: look.corTime, giro: .12, chapeu: look.variante })
+        }).then(pronto => {
+          if (encerrado) return pronto?.descartar(true)
+          ator = pronto
+          apresentar()
+        }).catch(e => console.warn("Torcida: destaque do gol", e))
       }
 
       // The rounds and the match's end come from scripts/valorant.py on this PC (?valorant= its address).
@@ -693,7 +757,7 @@
           const p = pessoas.get(login)
           if (p && naArquibancada.has(login) && Date.now() - em < 30000) {
             stand.confete()
-            dedicar(p, (quem) => `Sub de presente pro ${quem}!`)
+            dedicar(p, (quem) => `Sub de presente pro ${quem}!`, false)
           }
         } catch {}
       })
@@ -816,7 +880,7 @@
           acessorio: ["nenhum", "bone", "cachecol", "bandeira", "coroa", "oculos", "fone", "cartola"] }
         nomes.forEach((n, i) => {
           const login = loginDe(n)
-          const extra = { frase: FRASES_GRITO[i % 3], stickers: { gol: [STK[i % 6], STK[(i + 2) % 6]], contra: [STK[6 + (i % 4)]] } }
+          const extra = { reacaoGol: ["descarga", "passinho", "champanhe"][Math.floor(i / 3) % 3], frase: FRASES_GRITO[i % 3], stickers: { gol: [STK[i % 6], STK[(i + 2) % 6]], contra: [STK[6 + (i % 4)]] } }
           if (i % 3 === 0) {
             const t3 = i % 6 === 0 ? { ...MODELOS[(i / 6) % MODELOS.length][1] } : dado(7919 * i + 13)
             escolhas.set(login, { t3: { ...t3, ...extra, fes: FES[(i / 3) % FES.length] } })
@@ -904,6 +968,11 @@
         }
         addEventListener("keydown", (e) => keys[e.key]?.())
         if (params.get("demo") === "parado") return
+        if (params.get("demo") === "gol") {
+          setTimeout(keys.g, 900)
+          setInterval(keys.g, 11000)
+          return
+        }
         const roteiro = "gmpjmnomdcmsgejmpn"
         let i = 0
         setInterval(() => keys[roteiro[i++ % roteiro.length]](), 6000)
