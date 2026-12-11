@@ -31,7 +31,7 @@
 //   node scripts/rlcs/rlcs.mjs [--torneio <BLAST id>] [--canal muanlartins] [--grupo <ballchasing group id>]
 // A second copy finds the port taken and quits. --demo replays a finished day's series as if it were live (for tests).
 import http from "node:http"
-import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, createReadStream, appendFileSync } from "node:fs"
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, createReadStream } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 
