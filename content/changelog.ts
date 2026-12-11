@@ -114,6 +114,13 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "musica-do-gol",
+    status: "agora",
+    tag: "live",
+    title: "Música do gol",
+    text: "Uma música nossa quando sai gol, com versão de golaço, de gol decisivo e de gol contra.",
+  },
+  {
     id: "filtros-de-voz",
     status: "agora",
     tag: "live",
