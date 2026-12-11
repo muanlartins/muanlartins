@@ -143,6 +143,10 @@ def capture(name, window=None, replay=SEM_REPLAY):
 
 
 game = capture("Rocket League", ROCKET_LEAGUE, replay=LANCES)
+# The game louder (2026-12-11): on the 12-11 live Rocket League sat at -44 LUFS, peaking at -28 dBFS, 14 dB under his
+# voice before the voice went up 8 dB (the Microfone's Compressor below); +9 dB keeps it ~13 dB under, room to spare.
+GAME_GAIN = source("gain_filter", "Volume do jogo", {"db": 9.0})
+game["filters"].insert(0, GAME_GAIN)
 # Valorant's scenes have their own capture (a source can't share a scene's name, hence not just "Valorant"), overlays
 # and crowd, with ?jogo=valorant (the record from scripts/valorant.py, the chat under the killfeed); the camera goes
 # on top, over the minimap (Luan's choice), so its frame is ?altura=cima. Made by hand on 2026-11-08, as here.
@@ -326,8 +330,10 @@ VOICE_DLL = FOLDER.replace("/", "\\") + "\\vozes\\vozes.dll"  # backslashes: Loa
 VOICE = source("vst_filter", "Voz", {"plugin_path": VOICE_DLL}, enabled=False)
 mic = source("wasapi_input_capture", "Microfone", {"device_id": MIC}, mixers=EVERYWHERE | TRACK_MIC, filters=[
     # Noise is already removed by NVIDIA Broadcast, which the microphone goes through.
+    # output_gain 8 since 2026-12-11 (0 before): his voice came out near -30 LUFS, quiet for Twitch, under every
+    # page's sound; +8 dB puts it near -22 (narrating ~-17), the Limitador catching the shouts.
     source("compressor_filter", "Compressor", {"ratio": 4.0, "threshold": -18.0, "attack_time": 6, "release_time": 60,
-                                               "output_gain": 0.0}),
+                                               "output_gain": 8.0}),
     VOICE,
     *NARRATOR_VOICE,
     source("limiter_filter", "Limitador", {"threshold": -1.0, "release_time": 60}),
@@ -357,6 +363,8 @@ RETIRED_TRANSITIONS = {"VAR"}
 FILTER_SETTINGS = {(name, "Gravar jogo"): {**SOURCE_RECORD_AV1, **ENCODER_LEVE, **(LANCES if name == "Rocket League" else SEM_REPLAY)}
                    for name in ("Rocket League", "Captura · Valorant", "Captura · Diversos")}
 FILTER_SETTINGS[("Câmera", "Gravar câmera")] = ENCODER_LEVE
+# The voice up 8 dB (2026-12-11, Luan: "pode aumentar meu microfone"), on the Compressor OBS already has.
+FILTER_SETTINGS[("Microfone", "Compressor")] = {"output_gain": 8.0}
 # And on sources it already has: the game overlays' URLs (no key in them): the keyboard and the mouse since 2026-11-20
 # (the chat under the ball duel, ?duelo=1, from 2026-11-15 until then).
 SOURCE_SETTINGS = {"Pix": ({"webpage_control_level": 2}, {}), "Tela · Créditos": ({"webpage_control_level": 4}, {}),
@@ -632,7 +640,8 @@ RETIRED_DOCKS = ["Ads", "Consultório", "Aula", "Campeonato"]
 # (2026-12-11).
 NEW_FILTERS = {("Microfone", f["name"]) for f in [VOICE, *NARRATOR_VOICE]} | {("Tela · Terapia", DUCK["name"]),
                                                                       ("Overlay · Campeonato", DUCK["name"]),
-                                                                      ("Tela · Aula", DUCK["name"])}
+                                                                      ("Tela · Aula", DUCK["name"]),
+                                                                      ("Rocket League", GAME_GAIN["name"])}
 SYNC = {"Filtros": {"settings": ["reroute_audio", "width", "height"], "fields": ["monitoring_type"]},
         "Tela · Respiração": {"settings": ["url"]},
         "Tela · Terapia": {"settings": ["reroute_audio"], "fields": ["monitoring_type"]},
@@ -763,7 +772,7 @@ def merge(live, new):
         have.insert(at, wanted_list[i])
         added.append(f"{source_name}: filtro {filter_name}")
     for (source_name, filter_name), wanted in FILTER_SETTINGS.items():
-        for f in (by_name.get(source_name) or {}).get("filters") or []:
+        for f in (device_or_source(live, by_name, source_name) or {}).get("filters") or []:
             if f["name"] != filter_name:
                 continue
             for key, value in wanted.items():

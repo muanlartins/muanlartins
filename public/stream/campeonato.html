@@ -2998,10 +2998,11 @@
       // champions' roar and a game's end from a Brazilian stadium's goals, the fans' drums from a stadium in Chile;
       // and the channel's own synthesized hits (sons.js: the stinger, the title's impact, the deciding game's
       // heartbeat). Through OBS (the source's "Abaixa na voz" ducks them under Luan's voice). ?som= sets their volume
-      // (0.4 by default, 0 mutes them; ?volume= is the plays' videos'). At 1 until 2026-12-11, when the 12-11 live's
-      // recording had the champions' moment 8–10 dB over his narrating voice (his mic sits near −30 LUFS) and the
-      // crowd under the games ~2 dB over it; Luan: "os efeitos do campeonato estão muito altos".
-      const SOM_VOLUME = Math.max(0, Math.min(2, Number(params.get("som") ?? 0.4) || 0))
+      // (0.8 by default, 0 mutes them; ?volume= is the plays' videos'). At 1 until 2026-12-11, when the 12-11 live's
+      // recording had the champions' moment 8–10 dB over his narrating voice and the crowd under the games ~2 dB over
+      // it (Luan: "os efeitos do campeonato estão muito altos"); his mic went up 8 dB the same day, so −2 dB here
+      // (and −3 more on the champions' moment) leaves them about level with his voice.
+      const SOM_VOLUME = Math.max(0, Math.min(2, Number(params.get("som") ?? 0.8) || 0))
       const SOM = SOM_VOLUME > 0
       let contexto = null
       let mestre = null

@@ -1078,8 +1078,9 @@
         const ctx = new AudioContext()
         const master = ctx.createGain()
         // 0.9 until 2026-12-11: on the 12-11 live the bell came out ~17 dB over Luan's voice and the chalk's scratches
-        // up to ~10 dB over it (Luan: "reduzir o som dos efeitos do giz"); −8 dB on everything, more on those two below.
-        master.gain.value = 0.35
+        // up to ~10 dB over it (Luan: "reduzir o som dos efeitos do giz"). His mic went up 8 dB the same day, so −2 dB
+        // on everything here, and more on the chalk and the bell below.
+        master.gain.value = 0.7
         master.connect(ctx.destination)
         // A loop of noise for the chalk and the sponge, each through its own filter.
         const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
