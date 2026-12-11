@@ -240,7 +240,9 @@ export async function criar(m) {
     get apagaCabelo() {
       return st.opts.apagar ? Math.min(1, st.atual?.amt ?? 0) : 0
     },
-    quer: () => ({ rosto: true, maos: true, corpo: true, tronco: !!st.opts.camisa, ombros: st.opts.camisa ? "sempre" : false }),
+    // The shoulders for the shirt at the engine's ~15 a second (they ride his head between answers), as the Papai
+    // Noel's coat: every frame kept the body's tracker running flat out.
+    quer: () => ({ rosto: true, maos: true, corpo: true, tronco: !!st.opts.camisa, ombros: !!st.opts.camisa }),
     atualizar(now, dt) {
       if (!st.on) return
       const alvo = st.doca
