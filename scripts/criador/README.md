@@ -351,3 +351,7 @@ A aba Na live lê as ações públicas do palco. Rode `miniaturas.py` depois de 
 Para revisar, escolha a ação em dois personagens com proporções diferentes e confira frente, perfil e mãos durante o movimento.
 No campeonato, `t3.reacaoTitulo` escolhe o gesto que vem depois da taça. A Torcida lê `t3.reacaoGol` no mesmo perfil usado para a arquibancada. Confira o ciclo de entrada e saída em
 `/stream/torcida.html?demo=gol&pessoas=1&narrador=0`. Em `?demo=parado`, G simula um gol nosso e C um gol deles.
+
+Nos quartetos de Naruto, Demon Slayer e Star Wars, cada base indica sua comemoração em `assinatura`. A miniatura usa o personagem de origem. O seletor Na live permite combinar a mesma ação com qualquer receita. Para conferir uma base no kit, passe `base:<id>` a `receitas.py` e compare a silhueta de frente, em três quartos, de perfil e de costas. Confira o encaixe de itens altos e de rosto também no cartão vertical.
+
+Referências de desenho dos três elencos. [Naruto Official](https://naruto-official.com/en/anime/naruto1) · [Shonen Jump — Kimetsu no Yaiba](https://sp.shonenjump.com/j/2019/01/28/190128_kimetsu001.html) · [Star Wars Databank](https://www.starwars.com/databank)

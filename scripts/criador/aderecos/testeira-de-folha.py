@@ -10,7 +10,7 @@ ADERECO = dict(
 )
 
 
-def modelar(m):
+def modelar(m, inclinacao=0):
     faixa = secoes(
         m,
         "Faixa de tecido",
@@ -58,4 +58,10 @@ def modelar(m):
         (0.065, -0.598),
     ]
     marca = tubo(m, "Folha", [placa(x, z - 0.061, -0.059) for x, z in folha], [0.014] * len(folha), 2, 8)
-    return [m.colocar(o) for o in (faixa, placa_m, marca)]
+    partes = [faixa, placa_m, marca]
+    if inclinacao:
+        from mathutils import Matrix
+        ajuste = Matrix.Translation((0,0,-.68)) @ Matrix.Rotation(inclinacao,4,"Y") @ Matrix.Translation((0,0,.60))
+        for parte in partes:
+            parte.data.transform(ajuste)
+    return [m.colocar(o) for o in partes]

@@ -98,6 +98,11 @@ ROSTO = {
         {"id":"cicatriz-costurada","nome":"Cicatriz costurada", "padrao": False,"desenho":[
             {"forma":"linha","em":"olhoBaixoL","dy":.35,"pts":pts,"largura":.089,"cor":"#855142"}
             for pts in [[[-.37,0],[.02,.09],[.55,-.03]],[[-.06,-.08],[0,.21]],[[.25,-.07],[.30,.17]]]]},
+        {"id":"rugas-de-mestre","nome":"Rugas de mestre","desenho":[
+            {"forma":"linha","em":"testa","dy":dy,"pts":[[-.90,-.10],[-.46,.09],[0,.02],[.46,.09],[.90,-.10]],
+             "largura":.07,"cor":"#64785c"} for dy in (.10,.40)
+        ] + [{"forma":"linha","em":"olhoBaixoL","espelho":True,"pts":[[-.38,.04],[.12,.11],[.52,-.06]],
+              "largura":.055,"cor":"#64785c"}]},
         {"id":"marca-de-chama","nome":"Marca de chama", "padrao": False,"desenho":[
             {"forma":"linha","em":"testa","dx":1.45,"dy":-.13,"fechado":True,"cor":"#9d4349",
              "pts":[[-1.0,-.80],[-.47,-.67],[-.55,-1.15],[.22,-.75],[.83,-1.04],[.68,-.44],

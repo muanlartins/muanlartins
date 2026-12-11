@@ -125,3 +125,9 @@ Claude and Codex both follow this. Codex makes characters and their own clips in
 (`~/repos/klein-toon-kl6jIXTa`, `MANUAL.md`); a move for every character comes here, as a line of `movimentos.json`.
 A move only Luan can judge (a celebration that's the channel's own) is shown to him as a sheet or a video before it
 ships.
+
+## Comemorações de personagem
+
+A chave `assinatura` em `bases.json` associa a miniatura de uma ação ao seu personagem de origem. O ID é a chave de um clipe com `acao` em `movimentos.json`. A geometria temporária e sua evolução ao longo do clipe ficam em `assinaturas.js`. As mãos, a cabeça e o quadril são amostrados na pose atual do ator. O mesmo efeito acompanha uma receita baixa ou larga, inclusive no palco do OBS.
+
+Revise o vídeo no personagem de origem e em outro corpo com um acessório na mão. Confira a entrada do efeito, a posição das mãos no ápice do gesto e a volta para parado, quando o objeto equipado reaparece. Depois gere as oito poses da miniatura com `miniaturas.py`.

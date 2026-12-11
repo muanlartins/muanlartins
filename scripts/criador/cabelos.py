@@ -505,7 +505,39 @@ def marias_chiquinhas(m):
                   abraca=False, ponta=1.45)
 
 
+def repartido_liso(m):
+    calota(m, lambda az: linha_padrao(68, 110, 140)(az)+4*math.cos(math.radians(az*3)), folga=.009)
+    for s in (-1,1):
+        for i in range(4):
+            az = s*(49+i*11)
+            mecha(m,az,48+i*4,.061,.017,.006,
+                  rumo=Vector((s*.72,.10,-.70)), rigidez=.22, afasta=.001)
+
+
+def franja_em_camadas(m):
+    calota(m, linha_padrao(76,101,125))
+    franja(m,n=7,comp=.102,larg=.028,el=50,abre=94,rigidez=.38)
+    for s in (-1,1):
+        for i in range(6):
+            mecha(m,s*(64+i*17),72+i%2*8,.13,.034,.012,
+                  rumo=Vector((s*.35,.30,-.85)),rigidez=.46,mat=i%2)
+
+
+def nuca_em_leque(m):
+    calota(m, linha_padrao(72,100,119))
+    for s in (-1,1):
+        for i in range(3):
+            mecha(m,s*(29+i*12),53+i*7,.15+i*.012,.033,.011,
+                  rumo=Vector((s*.2,-.22,-1)),rigidez=.47)
+        for i in range(7):
+            mecha(m,s*(112+i*10),55+i%2*10,.10+i%3*.015,.029,.011,
+                  rumo=Vector((s*.43,1.0,.68)),rigidez=.86,abraca=False)
+
+
 ESTILOS = {
+    "cabelo-repartido-liso": dict(nome="Repartido liso", f=repartido_liso),
+    "cabelo-franja-em-camadas": dict(nome="Franja em camadas", f=franja_em_camadas),
+    "cabelo-nuca-em-leque": dict(nome="Nuca em leque", f=nuca_em_leque),
     "cabelo-mechas-desfiadas": dict(nome="Mechas desfiadas", f=mechas_desfiadas),
     "cabelo-para-tras": dict(nome="Mechas para trás", f=penteado_para_tras),
     "cabelo-franja-partida": dict(nome="Franja partida", f=franja_de_heroi),

@@ -174,15 +174,17 @@ window.pronto = (async () => {
   }
   // The same public actions as the editor, captured once for both event pickers.
   const exemplo = receitaDoCodigo(receitaDoPronto(ESPECIAIS.o_jkxss)) ?? base()
-  const ator = montarPreparada(kit, await prepararReceita(kit, exemplo))
+  const padraoAcao = montarPreparada(kit, await prepararReceita(kit, exemplo))
   const cena = new THREE.Scene()
-  cena.add(ator.corpo)
-  ator.corpo.rotation.y = .18
-  const acoes = acoesDe({ acoes: kit.acoesPublicas }, ator.tem)
+  const acoes = acoesDe({ acoes: kit.acoesPublicas }, padraoAcao.tem)
   const lado = 160, quadros = 8
   desenho.renderer.setSize(lado * 2, lado * 2, false)
-  const dist = enquadrar(camera, "corpo", ator.dy, 1, ator.topo, ator.marcos)
   for (const [nome, acao] of Object.entries(acoes)) {
+    const dona = cat.bases?.find(b => b.assinatura === nome)
+    const ator = dona ? montarPreparada(kit, await prepararReceita(kit, normalizar(dona.receita, cat))) : padraoAcao
+    cena.add(ator.corpo)
+    ator.corpo.rotation.y = .18
+    const dist = enquadrar(camera, "corpo", ator.dy, 1, ator.topo, ator.marcos)
     const folha = document.createElement("canvas")
     folha.width = lado * quadros
     folha.height = lado
@@ -194,9 +196,11 @@ window.pronto = (async () => {
       desenho.desenhar(cena, camera, 2, dist)
       ctx.drawImage(canvas, lado * i, 0, lado, lado)
     }
+    cena.remove(ator.corpo)
+    if (dona) ator.descartar()
     saida.push({ arquivo: "acao-" + nome, url: folha.toDataURL("image/png") })
   }
-  ator.descartar()
+  padraoAcao.descartar()
   desenho.descartar()
   return saida
 })().catch((e) => "ERRO " + (e?.stack ?? e))

@@ -174,6 +174,16 @@ PECAS = {
 
 
 # --- building ----------------------------------------------------------------------------------------------------------------
+PECAS["haori-de-triangulos"] = dict(PECAS["haori-xadrez"], nome="Haori de triângulos", tipo="triangulos",
+                                    cores=["#efb237","#fff1c8","#38303d"])
+PECAS["tunica-cruzada"] = dict(PECAS["vestido-de-maga"], nome="Túnica transpassada", tipo="cruzada",
+                               cores=["#e5dcc6","#c2ae96","#72513d"], saia=.66, folga=.018, solta=.014)
+
+
+PECAS["botas-ajustadas"] = dict(PECAS["bota-dobrada"], nome="Botas ajustadas", folga=.008, solta=.002)
+PECAS["vestido-de-cerimonia"] = dict(PECAS["vestido-de-inverno"], nome="Vestido de cerimônia",
+                                     folga=.018, solta=.012, saia=.40, folga_da_saia=.012)
+
 def copia_do_corpo(nome):
     me = BODY.data.copy()
     ob = bpy.data.objects.new(nome, me)
@@ -327,9 +337,9 @@ def vestir(ob, d, cadeia_da_face):
         faixa = any(f and cad[0] in ch and (ld is None or ld == cad[1]) and -f - 1e-4 <= (c - co).dot(no) <= 1e-4
                     for (co, no, ch, ld, _, f) in d["cortes"])
         p.material_index = 1 if faixa else 0
-    if d.get("tipo") in ("colete", "maga", "beca", "jaqueta", "xadrez"):
+    if d.get("tipo") in ("colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "aberto", "sandalia"):
+    if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "aberto", "sandalia"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -363,10 +373,10 @@ def paineis_da_roupa(ob, d):
             f.material_index = int(f.calc_center_median().z < piso+.018)
         bmesh.ops.delete(bm, geom=[f for f in bm.faces if not f.material_index and
                                    not min(faixas) <= f.calc_center_median().y <= max(faixas)], context="FACES")
-    elif d["tipo"] in ("aberto","beca","jaqueta","xadrez"):
+    elif d["tipo"] in ("aberto","beca","jaqueta","xadrez","triangulos"):
         tipo = d["tipo"]
         eixo = Vector((1,0,0))
-        abertura = {"aberto": .042, "beca": .046, "jaqueta": .005, "xadrez": .036}[tipo]
+        abertura = {"aberto": .042, "beca": .046, "jaqueta": .005, "xadrez": .036, "triangulos": .036}[tipo]
         for x in (-abertura, abertura):
             dividir((x,0,0), eixo)
         if tipo == "beca":
@@ -383,6 +393,13 @@ def paineis_da_roupa(ob, d):
             for i in range(math.floor(min(v.co.z for v in bm.verts)/passo)+1,
                            math.ceil(max(v.co.z for v in bm.verts)/passo)):
                 dividir((0,0,i*passo), vertical)
+        if tipo == "triangulos":
+            passo = .11
+            # Intersect three families of planes so the little triangles deform with the cloth.
+            for nx,nz in [(0,1),(1.65,1),(-1.65,1)]:
+                valores = [nx*v.co.x+nz*v.co.z for v in bm.verts]
+                for i in range(math.floor(min(valores)/passo), math.ceil(max(valores)/passo)+1):
+                    dividir((0,0,i*passo),Vector((nx,0,nz)).normalized())
         remover = []
         for f in bm.faces:
             c = f.calc_center_median()
@@ -393,10 +410,24 @@ def paineis_da_roupa(ob, d):
                 f.material_index = 2 if frente and abs(c.x)<.010 and c.z>z_tronco(.38) else int(frente)
             elif tipo == "jaqueta":
                 f.material_index = 2 if frente else int(c.z > z_tronco(.22) or f.material_index == 1)
+            elif tipo == "triangulos":
+                coluna = round(c.x*1.65/passo)
+                local_x = abs(c.x*1.65/passo-coluna)
+                local_z = (c.z/passo)%1
+                f.material_index = 2 if frente else int(local_x < .5 and local_z < .59 and local_x < local_z)
             elif tipo == "xadrez":
                 f.material_index = 2 if frente else (math.floor(c.x/passo)+math.floor(c.z/passo)) % 2
         if remover:
             bmesh.ops.delete(bm, geom=remover, context="FACES")
+    elif d["tipo"] == "cruzada":
+        base = z_tronco(.30)
+        for sinal in (-1,1):
+            for delta in (-.010,.010):
+                dividir((0,0,base+delta),Vector((sinal*1.9,0,1)).normalized())
+        for f in bm.faces:
+            c=f.calc_center_median()
+            gola = c.y < O["J_Bip_C_Neck"].y and c.z > base-.06 and (abs(c.x*1.9-(c.z-base))<.012 or (c.z>base and abs(c.x*1.9+(c.z-base))<.012))
+            f.material_index=int(gola or f.material_index == 1)
     elif d["tipo"] == "maga":
         faixas = [(z_tronco(t+.026), z_tronco(t)) for t in (.19, .30, .41)]
         meia_largura = .062

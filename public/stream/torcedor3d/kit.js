@@ -14,6 +14,7 @@ import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { clone as clonarEsqueleto } from "three/addons/utils/SkeletonUtils.js"
+import { instalarAssinaturas } from "./assinaturas.js"
 import { instalarEmotes, maoLivre } from "./emotes.js"
 import { pintar, finalizar, ALTURA_BASE } from "./personagem.js"
 import { urlDoKit, normalizar, semConflitos, CADEIAS, CAMADAS_DO_ROSTO, OSSOS_LIVRES } from "./receita.js"
@@ -1356,6 +1357,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   }
   for (const [lado, giro] of maos) segurar(copia, ossos, lado, giro)
   instalarEmotes(copia, raiz, ossos, gltfs.get("taca")?.scene, pintar)
+  instalarAssinaturas(copia, raiz, ossos)
   // framed by its own landmarks (personagem.js's enquadrar): the sliders move the head and the waist
   copia.porMarcos = true
   copia.receita = r

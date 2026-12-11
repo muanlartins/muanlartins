@@ -127,6 +127,246 @@
           ]
         ]
       }
+    },
+    "rasengan": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Shoot",
+      "velocidade": 0.204,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Rasengan",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "chidori": {
+      "fonte": "ual2",
+      "clipe": "Sword_Dash",
+      "velocidade": 0.764,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chidori",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "impacto_flor": {
+      "fonte": "ual1",
+      "clipe": "Fixing_Kneeling",
+      "velocidade": 2.167,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Impacto da Sakura",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "invocar_pakkun": {
+      "fonte": "ual2",
+      "clipe": "Farm_PlantSeed",
+      "velocidade": 0.988,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Invocar Pakkun",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "respiracao_agua": {
+      "fonte": "ual1",
+      "clipe": "Sword_Attack",
+      "velocidade": 0.626,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Respiração da Água",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "chamas_rosadas": {
+      "fonte": "ual2",
+      "clipe": "Melee_Hook_Rec",
+      "velocidade": 0.267,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chamas de sangue",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "trovao_dourado": {
+      "fonte": "ual2",
+      "clipe": "Slide_Exit",
+      "velocidade": 0.244,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Clarão do trovão",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "presas_duplas": {
+      "fonte": "ual2",
+      "clipe": "Sword_Block",
+      "velocidade": 0.4,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Presas da fera",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "grito"
+          ]
+        ]
+      }
+    },
+    "chamar_sabre": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 0.487,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chamar o sabre",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "mensagem_holografica": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.727,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mensagem holográfica",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "levitar_destrocos": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Idle_Loop",
+      "velocidade": 0.75,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Levitar destroços",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "salto_do_mestre": {
+      "fonte": "ual2",
+      "clipe": "NinjaJump_Land",
+      "velocidade": 0.539,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Salto do mestre",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "sorriso"
+          ]
+        ]
+      }
     }
   }
 }

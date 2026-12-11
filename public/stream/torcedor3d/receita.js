@@ -16,7 +16,7 @@
  */
 export const VERSAO = 1
 // The files of a published kit keep their names and are cached for a day.
-export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261211-9`
+export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261211-10`
 /** The mannequin's chains (scripts/criador/comum.py), in its order: a part covers stretches of them. */
 export const CADEIAS = ["cabeca", "pescoco", "tronco", "braco", "perna"]
 /**

@@ -130,7 +130,8 @@
           ]
         }
       }
-    }
+    },
+    "assinatura": "rasengan"
   },
   {
     "id": "gon",
@@ -368,7 +369,8 @@
           ]
         }
       }
-    }
+    },
+    "assinatura": "respiracao_agua"
   },
   {
     "id": "link-dos-ventos",
@@ -437,6 +439,702 @@
             "#9b724b",
             "#ead298",
             "#b64b41"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "sasuke",
+    "nome": "Sasuke Uchiha",
+    "universo": "Naruto",
+    "assinatura": "chidori",
+    "receita": {
+      "pele": "#edc9b7",
+      "corpo": {
+        "altura": 0.95,
+        "compacto": 0.3
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "corOlhos": "#343442",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#282738",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-nuca-em-leque",
+          "cores": [
+            "#25293e",
+            "#39415e"
+          ]
+        },
+        "cima": {
+          "id": "camiseta",
+          "cores": [
+            "#2f3f6d",
+            "#293452"
+          ]
+        },
+        "baixo": {
+          "id": "bermuda",
+          "cores": [
+            "#d8d9d3",
+            "#e9e9e3"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#35405c",
+            "#273247"
+          ]
+        },
+        "chapeu": {
+          "id": "testeira-de-folha",
+          "cores": [
+            "#374261",
+            "#c3cbd4",
+            "#3f4650"
+          ]
+        },
+        "costas": {
+          "id": "emblema-leque",
+          "cores": [
+            "#ba343d",
+            "#eee5da"
+          ]
+        },
+        "pescoco": {
+          "id": "gola-alta-ninja",
+          "cores": [
+            "#30416d",
+            "#495778"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "sakura",
+    "nome": "Sakura Haruno",
+    "universo": "Naruto",
+    "assinatura": "impacto_flor",
+    "receita": {
+      "pele": "#f2cdbb",
+      "corpo": {
+        "altura": 0.95,
+        "feminino": 0.8,
+        "compacto": 0.34
+      },
+      "rosto": {
+        "olhos": "grande",
+        "corOlhos": "#6a9d7c",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#ac6274",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-partida",
+          "cores": [
+            "#eda3af",
+            "#d8879c"
+          ]
+        },
+        "cima": {
+          "id": "tunica-com-cinto",
+          "cores": [
+            "#ae3549",
+            "#e8cbc5",
+            "#803044"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#4e5252",
+            "#3b4041"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#35405c",
+            "#273247"
+          ]
+        },
+        "chapeu": {
+          "id": "testeira-de-folha",
+          "cores": [
+            "#9b3443",
+            "#b7c2ca",
+            "#4c4a59"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "kakashi",
+    "nome": "Kakashi Hatake",
+    "universo": "Naruto",
+    "assinatura": "invocar_pakkun",
+    "receita": {
+      "pele": "#dfbca5",
+      "corpo": {
+        "altura": 1.07,
+        "forte": 0.34
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#494854",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#80808c",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-mechas-desfiadas",
+          "cores": [
+            "#c4c8cd",
+            "#a5afbc"
+          ]
+        },
+        "cima": {
+          "id": "camisa-com-colete",
+          "cores": [
+            "#354357",
+            "#6c7654",
+            "#4c5a46"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38435c",
+            "#aaaab0"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#35405c",
+            "#273247"
+          ]
+        },
+        "chapeu": {
+          "id": "testeira-inclinada",
+          "cores": [
+            "#354056",
+            "#b8c1cb",
+            "#444d5b"
+          ]
+        },
+        "face": {
+          "id": "mascara-de-pano",
+          "cores": [
+            "#303b52",
+            "#546077"
+          ]
+        },
+        "peito": {
+          "id": "bolsos-de-colete",
+          "cores": [
+            "#788467",
+            "#526142"
+          ]
+        },
+        "pescoco": {
+          "id": "gola-alta-ninja",
+          "cores": [
+            "#697755",
+            "#5b674e"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "nezuko",
+    "nome": "Nezuko Kamado",
+    "universo": "Demon Slayer",
+    "assinatura": "chamas_rosadas",
+    "receita": {
+      "pele": "#f3d2c2",
+      "corpo": {
+        "altura": 0.91,
+        "feminino": 0.83,
+        "compacto": 0.45
+      },
+      "rosto": {
+        "olhos": "grande",
+        "corOlhos": "#d67e98",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#56323b",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-ondas-longas",
+          "cores": [
+            "#382e38",
+            "#b2603f"
+          ]
+        },
+        "cima": {
+          "id": "tunica-cruzada",
+          "cores": [
+            "#e6a2ae",
+            "#f5ccbc",
+            "#b94954"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#e9a7b4",
+            "#dbc1b2"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#74484d",
+            "#e6d2bb"
+          ]
+        },
+        "chapeu": {
+          "id": "fita-de-laco",
+          "cores": [
+            "#ed92aa",
+            "#c16f86"
+          ]
+        },
+        "face": {
+          "id": "bambu-com-fita",
+          "cores": [
+            "#82a25a",
+            "#b4c98b",
+            "#ae5265"
+          ]
+        },
+        "costas": {
+          "id": "capa-longa",
+          "cores": [
+            "#44363c",
+            "#4e4144"
+          ]
+        },
+        "cintura": {
+          "id": "obi-quadriculado",
+          "cores": [
+            "#b14754",
+            "#ebd2bc",
+            "#82976b"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "zenitsu",
+    "nome": "Zenitsu Agatsuma",
+    "universo": "Demon Slayer",
+    "assinatura": "trovao_dourado",
+    "receita": {
+      "pele": "#efc6a8",
+      "corpo": {
+        "altura": 0.94,
+        "compacto": 0.35
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#bc793d",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#b67735",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-em-camadas",
+          "cores": [
+            "#efc047",
+            "#dc8b34"
+          ]
+        },
+        "cima": {
+          "id": "haori-de-triangulos",
+          "cores": [
+            "#f2b43a",
+            "#fff1d4",
+            "#39303e"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#433940",
+            "#ebddc8"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#916138",
+            "#edb44a"
+          ]
+        },
+        "mao": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#f4dfb6",
+            "#ebd183",
+            "#d59337"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "inosuke",
+    "nome": "Inosuke Hashibira",
+    "universo": "Demon Slayer",
+    "assinatura": "presas_duplas",
+    "receita": {
+      "pele": "#e9bda0",
+      "corpo": {
+        "altura": 0.96,
+        "forte": 0.85,
+        "compacto": 0.28
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "corOlhos": "#659584",
+        "sobrancelha": "grossa",
+        "corSobrancelha": "#343340",
+        "marcas": []
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "mascara-de-javali",
+          "cores": [
+            "#9295a0",
+            "#e0a2ab",
+            "#60b6db"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#3d3e53",
+            "#9b795c"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#846749",
+            "#a88d69"
+          ]
+        },
+        "mao": {
+          "id": "lamina-serrilhada",
+          "cores": [
+            "#c4b9a5",
+            "#aab2b9",
+            "#414858"
+          ]
+        },
+        "mao2": {
+          "id": "lamina-serrilhada",
+          "cores": [
+            "#c4b9a5",
+            "#aab2b9",
+            "#414858"
+          ]
+        },
+        "cintura": {
+          "id": "cinto-de-peles",
+          "cores": [
+            "#87664e",
+            "#aa8463"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "luke",
+    "nome": "Luke Skywalker",
+    "universo": "Star Wars",
+    "assinatura": "chamar_sabre",
+    "receita": {
+      "pele": "#ebc8a7",
+      "corpo": {
+        "altura": 1,
+        "forte": 0.13
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "corOlhos": "#648ba5",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#967347",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-partida",
+          "cores": [
+            "#c29a62",
+            "#aa8151"
+          ]
+        },
+        "cima": {
+          "id": "tunica-cruzada",
+          "cores": [
+            "#ebe3cf",
+            "#c7bba3",
+            "#755940"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#c4b698",
+            "#b8a486"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#ae9b7c",
+            "#cab89a"
+          ]
+        },
+        "mao": {
+          "id": "sabre-de-luz",
+          "cores": [
+            "#676875",
+            "#82d8ff",
+            "#d6f3ff"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "leia",
+    "nome": "Leia Organa",
+    "universo": "Star Wars",
+    "assinatura": "mensagem_holografica",
+    "receita": {
+      "pele": "#edc9b0",
+      "corpo": {
+        "altura": 0.96,
+        "feminino": 0.9,
+        "compacto": 0.22
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "corOlhos": "#73503d",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#62483a",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-repartido-liso",
+          "cores": [
+            "#49362e",
+            "#594034"
+          ]
+        },
+        "orelhas": {
+          "id": "coques-em-espiral",
+          "cores": [
+            "#49362e",
+            "#624839"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-cerimonia",
+          "cores": [
+            "#eeece6",
+            "#e1ded8",
+            "#b7b8bb"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#f4f1e8",
+            "#eae6de"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#e2ddd5",
+            "#cbc6be"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "vader",
+    "nome": "Darth Vader",
+    "universo": "Star Wars",
+    "assinatura": "levitar_destrocos",
+    "receita": {
+      "pele": "#dfbfaa",
+      "corpo": {
+        "altura": 1.09,
+        "forte": 0.72,
+        "quadril": 0.15
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#45454d",
+        "sobrancelha": "grossa",
+        "corSobrancelha": "#484754",
+        "marcas": []
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "elmo-imperial",
+          "cores": [
+            "#292b33",
+            "#59606b",
+            "#12141c"
+          ]
+        },
+        "cima": {
+          "id": "manga-longa",
+          "cores": [
+            "#323237",
+            "#484854"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#2a2931",
+            "#45444d"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#262630",
+            "#41434b"
+          ]
+        },
+        "costas": {
+          "id": "capa-longa",
+          "cores": [
+            "#222229",
+            "#35343d"
+          ]
+        },
+        "peito": {
+          "id": "painel-imperial",
+          "cores": [
+            "#353945",
+            "#b74747",
+            "#bdcace"
+          ]
+        },
+        "mao": {
+          "id": "sabre-de-luz",
+          "cores": [
+            "#555561",
+            "#f96663",
+            "#d6c5c5"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "yoda",
+    "nome": "Yoda",
+    "universo": "Star Wars",
+    "assinatura": "salto_do_mestre",
+    "receita": {
+      "pele": "#92a77b",
+      "corpo": {
+        "altura": 0.9,
+        "compacto": 1,
+        "cheinho": 0.39,
+        "quadril": 0.25,
+        "forte": 0.14,
+        "barriga": 0.42
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#726c3e",
+        "sobrancelha": "grossa",
+        "corSobrancelha": "#a2aa8e",
+        "marcas": [
+          "rugas-de-mestre"
+        ],
+        "nariz": "botao",
+        "narizTam": 1,
+        "bochecha": 0.43,
+        "olhosTam": -0.65
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-entradas",
+          "cores": [
+            "#b8bba9",
+            "#a0a691"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-do-mestre",
+          "cores": [
+            "#92a77b",
+            "#b0b38d"
+          ]
+        },
+        "cima": {
+          "id": "tunica-cruzada",
+          "cores": [
+            "#c4b48d",
+            "#80745e",
+            "#766049"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#83725c",
+            "#72634e"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#847351",
+            "#9b9475"
+          ]
+        },
+        "mao": {
+          "id": "bengala-retorcida",
+          "cores": [
+            "#766047",
+            "#9c845b"
+          ]
+        },
+        "face": {
+          "id": "feicoes-de-mestre",
+          "cores": [
+            "#92a77b",
+            "#bbc2a4"
           ]
         }
       }

@@ -214,3 +214,18 @@ test("old and imported recipes keep the chibi head and independently adjustable 
     assert.deepEqual(receitaDoCodigo(codigoDe(r)), r)
   }
 })
+
+test("cada assinatura de uma base tem um gesto público e um efeito no kit", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const { temAssinatura } = await import("../public/stream/torcedor3d/assinaturas.js")
+  const ler = async (nome) => JSON.parse(await readFile(new URL("./criador/" + nome, import.meta.url), "utf8"))
+  const bases = await ler("bases.json")
+  const { clipes } = await ler("movimentos.json")
+  for (const { nome, assinatura } of bases.filter(b => b.assinatura)) {
+    assert.ok(clipes[assinatura]?.acao?.rotulo, nome + " precisa de um botão de ação")
+    assert.ok(temAssinatura(assinatura), nome + " precisa de um efeito")
+  }
+  for (const nome of Object.keys(clipes).filter(temAssinatura)) {
+    assert.ok(bases.some(b => b.assinatura === nome), nome + " precisa de uma receita para sua miniatura")
+  }
+})

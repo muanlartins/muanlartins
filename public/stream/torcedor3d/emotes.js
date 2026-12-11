@@ -1,10 +1,12 @@
 import * as THREE from "three"
+import { temAssinatura } from "./assinaturas.js"
 import { doisOssos } from "./bracos.js"
 
 const DANCA = new Set(["danca", "passinho"])
-export const maoLivre = (nome) => DANCA.has(nome) || nome === "descarga" || nome === "champanhe" || nome === "erguer_taca"
+export const maoLivre = (nome) => temAssinatura(nome) || DANCA.has(nome) || nome === "descarga" || nome === "champanhe" || nome === "erguer_taca"
 const v = (x, y, z) => new THREE.Vector3(x, y, z)
 const suave = THREE.MathUtils.smoothstep
+const pulsoImpacto = p => suave(p,.07,.32)*(1-suave(p,.60,.92))
 
 function champanhe(pintar) {
   const grupo = new THREE.Group()
@@ -111,6 +113,16 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       const alto = suave(p,.12,.57) * (1-.75*suave(p,.83,1))
       taca.position.set(h.x + .105*alto, h.y-.42+.192*alto, h.z+.275)
       for (const {sinal} of bracos) alvos.push(taca.position.clone().add(v(sinal*.111,.155,0)))
+    } else if (nome === "rasengan" || nome === "chidori" || nome === "chamar_sabre") {
+      const lado = nome === "rasengan" ? 1 : 0
+      const sinal = bracos[lado].sinal
+      const estende = suave(p,.10,.55)
+      alvos[lado] = v(h.x+sinal*(.19+.075*estende), h.y-.28+.10*estende, h.z+.16+.14*estende)
+    } else if (nome === "presas_duplas") {
+      for (const {sinal} of bracos) alvos.push(v(h.x+sinal*.19,h.y-.29,h.z+.27))
+    } else if (nome === "impacto_flor") {
+      const punho = local(bracos[1].mao)
+      alvos[1] = punho.add(v(-.045,-.13*pulsoImpacto(p),.12))
     } else if (nome === "descarga") {
       const abrir = suave(p,.06,.52) * (1-suave(p,.82,1))
       for (const {sinal} of bracos) alvos.push(v(h.x+sinal*(.07+.18*abrir), h.y-.26+.045*abrir, h.z+.26+.11*(copia.receita?.corpo.cheinho ?? 0)))
