@@ -1,0 +1,110 @@
+{
+  "v": 1,
+  "pele": "#d29a6c",
+  "corpo": {
+    "feminino": 0,
+    "forte": 0.8,
+    "cheinho": 0,
+    "altura": 1.02,
+    "cabeca": 1
+  },
+  "rosto": {
+    "olhos": "fino",
+    "iris": "simples",
+    "sobrancelha": "brava",
+    "cilios": "nenhum",
+    "nariz": "traco",
+    "boca": "larga",
+    "marcas": [],
+    "corOlhos": "#33231d",
+    "corSobrancelha": "#17181d",
+    "olhosTam": 0,
+    "narizTam": 0,
+    "queixo": 0.3,
+    "bochecha": 0
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-curto",
+      "cores": [
+        "#17181d",
+        "#17181d"
+      ]
+    },
+    "cima": {
+      "id": "camiseta",
+      "cores": [
+        "#f4f5f7",
+        "#2f3442"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#3b2a20",
+        "#3b2a20"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#5a3825",
+        "#2b2f38"
+      ]
+    },
+    "chapeu": {
+      "id": "bandana-pirata",
+      "cores": [
+        "#e03131"
+      ]
+    },
+    "orelhas": {
+      "id": "argolas",
+      "cores": [
+        "#ffd23f"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "cone",
+      "osso": "cabeca",
+      "pos": [
+        0,
+        -0.015,
+        0.165
+      ],
+      "rot": [
+        180,
+        0,
+        0
+      ],
+      "esc": [
+        0.016,
+        0.03,
+        0.016
+      ],
+      "cor": "#17181d"
+    },
+    {
+      "forma": "cilindro",
+      "osso": "cabeca",
+      "pos": [
+        -0.06,
+        0.085,
+        0.15
+      ],
+      "rot": [
+        90,
+        0,
+        -25
+      ],
+      "esc": [
+        0.032,
+        0.005,
+        0.028
+      ],
+      "cor": "#17181d"
+    }
+  ]
+}

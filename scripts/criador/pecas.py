@@ -1,0 +1,391 @@
+"""The creator's clothes, made from the mannequin's own skin: a garment is the body's surface over what it covers,
+cut clean along planes (a collar, a sleeve, a hem), smoothed of anatomy and pushed out. So it fits by construction,
+moves with the same weights, and follows the body's sliders (it carries the same corpo_* shape keys).
+
+    blender -b ~/.local/share/muanlartins/criador/base.blend --python scripts/criador/pecas.py -- <pasta do kit> [id …]
+
+Writes <kit>/pecas/<id>.glb and merges their entries into <kit>/catalogo.json (`pecas`). Each garment has two
+materials: "T1", its main colour (the runtime may print a pattern on it, the shirts' stripes), and "T2", the trims
+(collar, cuffs, hems, a sole). The format of an entry is scripts/criador/README.md's.
+"""
+import bpy, bmesh, sys, os, json, math
+import numpy as np
+from mathutils import Vector
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import comum
+from comum import CABECA, PESCOCO, TRONCO, BRACO, PERNA
+
+args = sys.argv[sys.argv.index("--") + 1:]
+KIT = os.path.abspath(args[0])
+SO = set(args[1:])
+os.makedirs(os.path.join(KIT, "pecas"), exist_ok=True)
+arm = bpy.data.objects["boneco"]
+BODY = bpy.data.objects["Body"]
+O = comum.ossos(arm)
+TOPO = O["J_Bip_C_Neck"].z
+VIRILHA = O["L_UpperLeg"].z - 0.06
+
+
+def z_tronco(t):
+    return TOPO - t * (TOPO - VIRILHA)
+
+
+def na_cadeia(cadeia, L, t):
+    """The point at coordinate t along an arm or a leg (comum.py's polyline) and the limb's direction there."""
+    if cadeia == BRACO:
+        pts = [O[f"{L}_UpperArm"], O[f"{L}_LowerArm"], O[f"{L}_Hand"], O[f"{L}_Middle3_end"]]
+    else:
+        pts = [O[f"{L}_UpperLeg"], O[f"{L}_LowerLeg"], O[f"{L}_Foot"], O[f"{L}_ToeBase_end"]]
+    comp = [(pts[i + 1] - pts[i]).length for i in range(3)]
+    alvo = t * sum(comp[:2])
+    for i in range(3):
+        if alvo <= comp[i] or i == 2:
+            f = alvo / comp[i]
+            d = (pts[i + 1] - pts[i]).normalized()
+            return pts[i] + (pts[i + 1] - pts[i]) * f, d
+        alvo -= comp[i]
+
+
+# --- cuts ---------------------------------------------------------------------------------------------------------------
+# A cut is (point, normal, chains it applies to, side or None, solta, faixa): faces of those chains on the normal's side
+# go; `solta`: the garment loosens towards this edge (a sleeve, a hem; not a waist or a collar); `faixa`: a trim this
+# wide (m) along it, in the second colour.
+
+def gola(funda=0.012, frente=0.45):
+    """A round collar: lower in front."""
+    no = Vector((0, -frente, 1)).normalized()
+    return (Vector((0, O["J_Bip_C_Neck"].y, TOPO - funda)), no, {PESCOCO, TRONCO}, None, False, 0.011)
+
+
+def gola_v(funda=0.0, abre=1.3, frente=0.6):
+    """A V neck: the round collar plus a plane per side meeting at the middle of the front, `funda` (m) under the
+    neck's base, rising `abre` m per m out towards the shoulders and leaning `frente` back, so the back stays high."""
+    cortes = [(*gola(0.025, 0.0)[:5], 0)]   # the back's collar, plain: its trim showed through the V
+    for L, s in (("L", 1), ("R", -1)):
+        no = Vector((-abre * s, -frente, 1)).normalized()
+        cortes.append((Vector((0, O["J_Bip_C_Neck"].y, TOPO - funda)), no, {PESCOCO, TRONCO}, L, False, 0.011))
+    return cortes
+
+
+def barra(t, chains=(TRONCO, PERNA), acima=True, faixa=0.014):
+    """A horizontal hem at the trunk's coordinate t: keep above (a shirt's hem, loose) or below (a waist, snug)."""
+    no = Vector((0, 0, -1 if acima else 1))
+    return (Vector((0, 0, z_tronco(t))), no, set(chains), None, acima, faixa)
+
+
+def manga(t):
+    """Sleeves ending at the arm's coordinate t (both sides)."""
+    cortes = []
+    for L in "LR":
+        p, d = na_cadeia(BRACO, L, t)
+        cortes.append((p, d, {BRACO}, L, True, 0.013))
+    return cortes
+
+
+def perna(t, chains=(PERNA,)):
+    cortes = []
+    for L in "LR":
+        p, d = na_cadeia(PERNA, L, t)
+        cortes.append((p, d, set(chains), L, True, 0.013))
+    return cortes
+
+
+def cava(funda=0.02):
+    """A tank top's armholes: the arm off from a plane leaning in over the shoulder joint."""
+    cortes = []
+    for L, s in (("L", 1), ("R", -1)):
+        p = O[f"{L}_UpperArm"] + Vector((-0.012 * s, 0, -funda))
+        no = Vector((s, 0, 0.35)).normalized()
+        cortes.append((p, no, {TRONCO, BRACO}, L, False, 0.008))
+    return cortes
+
+
+# --- the garments --------------------------------------------------------------------------------------------------------
+# cadeias: the chains it's made of; cortes; folga: how far out (m); solta: extra looseness growing towards each hem
+# (m); barra: trims' width in edge rings (0: none); cobre: what the runtime hides (receita.js's chains; the trunk's
+# start moves down to the collar's lowest point by itself, fundo_da_gola).
+PECAS = {
+    "camiseta": dict(slot="cima", nome="Camiseta", padrao=True, cores=["#3f5f9e", "#f2f2ee"],
+                     cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(0.8), *manga(0.27)],
+                     folga=0.011, solta=0.022, camada=2, cobre={"tronco": [0, 0.8], "braco": [0, 0.25]}, estampa=True),
+    "camiseta-gola-v": dict(slot="cima", nome="Camiseta gola V", padrao=True, cores=["#c94b4b", "#f2f2ee"],
+                            cadeias={TRONCO, BRACO, PESCOCO}, cortes=[*gola_v(), barra(0.8), *manga(0.27)],
+                            folga=0.011, solta=0.022, camada=2, cobre={"tronco": [0.1, 0.8], "braco": [0, 0.25]}, estampa=True),
+    "regata": dict(slot="cima", nome="Regata", padrao=False, cores=["#e8e6df", "#2f3442"],
+                   cadeias={TRONCO, PESCOCO, BRACO}, cortes=[gola(0.045, 0.6), barra(0.8), *cava()],
+                   folga=0.009, solta=0.012, camada=2, cobre={"tronco": [0.12, 0.8]}, estampa=True),
+    "manga-longa": dict(slot="cima", nome="Manga longa", padrao=True, cores=["#2f3442", "#e8e6df"],
+                        cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(0.82), *manga(0.96)],
+                        folga=0.011, solta=0.014, camada=2, cobre={"tronco": [0, 0.82], "braco": [0, 0.94]}, estampa=True),
+    "bermuda": dict(slot="baixo", nome="Bermuda", padrao=True, cores=["#2f3a52", "#2f3a52"],
+                    cadeias={TRONCO, PERNA}, cortes=[barra(0.6, acima=False), *perna(0.42)],
+                    folga=0.01, solta=0.03, camada=1, cobre={"tronco": [0.6, 1], "perna": [0, 0.4]}),
+    "calca": dict(slot="baixo", nome="Calça", padrao=True, cores=["#24364f", "#24364f"],
+                  cadeias={TRONCO, PERNA}, cortes=[barra(0.6, acima=False), *perna(1.0)],
+                  folga=0.009, solta=0.016, camada=1, cobre={"tronco": [0.6, 1], "perna": [0, 0.98]}),
+    "short": dict(slot="baixo", nome="Short", padrao=True, cores=["#3a3f4a", "#e8e6df"], estilo="feminino",
+                  cadeias={TRONCO, PERNA}, cortes=[barra(0.6, acima=False), *perna(0.17)],
+                  folga=0.009, solta=0.02, camada=1, cobre={"tronco": [0.6, 1], "perna": [0, 0.15]}),
+    "tenis": dict(slot="pes", nome="Tênis", padrao=True, cores=["#f2f2ee", "#f2f2ee"], tipo="calcado",
+                  cadeias={PERNA}, cortes=[(p, -d, s, L, False, 0) for (p, d, s, L, *_) in perna(0.99)],
+                  folga=0.012, solta=0.0, barra=0, cobre={"perna": [0.95, 9]}),
+}
+
+
+# --- building ----------------------------------------------------------------------------------------------------------------
+def copia_do_corpo(nome):
+    me = BODY.data.copy()
+    ob = bpy.data.objects.new(nome, me)
+    bpy.context.collection.objects.link(ob)
+    ob.parent = arm
+    for g in BODY.vertex_groups:
+        ob.vertex_groups.new(name=g.name)
+    m = ob.modifiers.new("arm", "ARMATURE"); m.object = arm
+    return ob
+
+
+def cadeia_e_lado(bm, f, lay_r):
+    # the chain most of its corners are in (a mean would put a face between trunk (2) and leg (4) in the arm (3))
+    rs = [int(round(v[lay_r])) for v in f.verts]
+    c = max(set(rs), key=rs.count)
+    x = f.calc_center_median().x
+    return c, ("L" if x > 0 else "R")
+
+
+def cortar(ob, d):
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    # VRoid's body is split along its UV seams: welded, the garment is one surface (no false edges, no gaps)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=2e-4)
+    lay_r = bm.verts.layers.float.get("_REGIAO")
+    def bissetar(co, no, chains, lado):
+        faces = [f for f in bm.faces if (lambda cl: cl[0] in chains and (lado is None or cl[1] == lado))(cadeia_e_lado(bm, f, lay_r))]
+        geom = list({e for f in faces for e in f.edges}) + faces + list({v for f in faces for v in f.verts})
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-6, plane_co=co, plane_no=no)
+    for (co, no, chains, lado, solta, faixa) in d["cortes"]:
+        bissetar(co, no, chains, lado)
+        if faixa:   # the trim's inner edge, as clean as the cut
+            bissetar(co - no * faixa, no, chains, lado)
+    fora = []
+    for f in bm.faces:
+        c, L = cadeia_e_lado(bm, f, lay_r)
+        if c not in d["cadeias"]:
+            fora.append(f); continue
+        p = f.calc_center_median()
+        for (co, no, chains, lado, *_) in d["cortes"]:
+            if c in chains and (lado is None or lado == L) and (p - co).dot(no) > 0:
+                fora.append(f); break
+    bmesh.ops.delete(bm, geom=fora, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    # keep only the biggest connected pieces (a stray sliver of a finger, a lone face)
+    ilhas, visto = [], set()
+    for f in bm.faces:
+        if f in visto: continue
+        pilha, ilha = [f], []
+        visto.add(f)
+        while pilha:
+            g = pilha.pop(); ilha.append(g)
+            for e in g.edges:
+                for h in e.link_faces:
+                    if h not in visto: visto.add(h); pilha.append(h)
+        ilhas.append(ilha)
+    maior = max(len(i) for i in ilhas)
+    bmesh.ops.delete(bm, geom=[f for i in ilhas if len(i) < maior * 0.15 for f in i], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.faces.ensure_lookup_table()
+    cadeias = [cadeia_e_lado(bm, f, lay_r) for f in bm.faces]
+    bm.to_mesh(ob.data); bm.free(); ob.data.update()
+    return cadeias
+
+
+def aneis_da_borda(me):
+    """Each vertex's distance in edges from the garment's open edges (0 on them)."""
+    n = len(me.vertices)
+    viz = [[] for _ in range(n)]
+    cont = {}
+    for p in me.polygons:
+        for k in p.edge_keys:
+            cont[k] = cont.get(k, 0) + 1
+    for (a, b) in cont:
+        viz[a].append(b); viz[b].append(a)
+    dist = np.full(n, 99)
+    fila = [v for (a, b), c in cont.items() if c == 1 for v in (a, b)]
+    for v in fila: dist[v] = 0
+    i = 0
+    while i < len(fila):
+        v = fila[i]; i += 1
+        for w in viz[v]:
+            if dist[w] > dist[v] + 1:
+                dist[w] = dist[v] + 1; fila.append(w)
+    borda = np.zeros(n, bool)
+    borda[[v for (a, b), c in cont.items() if c == 1 for v in (a, b)]] = True
+    return dist, viz, borda
+
+
+def taubin(co, viz, borda, vezes, fixo=None):
+    co = co.copy()
+    for k in range(vezes * 2):
+        lam = 0.5 if k % 2 == 0 else -0.53
+        media = co.copy()
+        for i, nb in enumerate(viz):
+            if not nb: continue
+            nbs = [j for j in nb if borda[j]] if borda[i] else nb   # an edge vertex slides along the edge
+            if nbs: media[i] = co[nbs].mean(0)
+        delta = (media - co) * lam
+        if fixo is not None: delta[fixo] = 0
+        co += delta
+    return co
+
+
+def vestir(ob, d, cadeia_da_face):
+    me = ob.data
+    dist, viz, borda = aneis_da_borda(me)
+    me.update()
+    co0 = np.array([v.co[:] for v in me.vertices])
+    normais = np.array([v.normal[:] for v in me.vertices])
+    # smoothed normals: an open edge's own normal leans with its last ring of faces and the edge comes out ragged
+    for _ in range(4):
+        media = np.array([normais[nb].mean(0) if nb else normais[i] for i, nb in enumerate(viz)])
+        normais = media / np.linalg.norm(media, axis=1, keepdims=True)
+    # looseness grows towards the loose edges only (a sleeve's end, a shirt's hem), in edge rings from them
+    perto = lambda p, co, no, tol=0.004: abs((Vector(p) - co).dot(no)) < tol
+    sementes = [i for i in np.where(borda)[0] if any(solta and perto(co0[i], co, no) for (co, no, _, _, solta, _) in d["cortes"])]
+    soltura = np.full(len(co0), 99)
+    fila = list(sementes)
+    for i in fila: soltura[i] = 0
+    k = 0
+    while k < len(fila):
+        v = fila[k]; k += 1
+        for w in viz[v]:
+            if soltura[w] > soltura[v] + 1:
+                soltura[w] = soltura[v] + 1; fila.append(w)
+    folga = d["folga"] + d["solta"] * np.clip(1 - soltura / 6.0, 0, 1) ** 2 + 0.004 * d.get("camada", 0)
+    keys = me.shape_keys.key_blocks
+    base = np.array([v.co[:] for v in keys["Basis"].data])
+    for kb in keys:
+        orig = np.array([v.co[:] for v in kb.data])
+        co = taubin(orig, viz, borda, d.get("suave", 12))
+        # never inside the skin: at least `folga` out along the skin's normal from where it was
+        dentro = ((co - orig) * normais).sum(1)
+        co = co + normais * (folga - np.minimum(dentro, 0))[:, None]
+        if d.get("tipo") == "calcado":
+            co = calcado(co, base)
+        kb.data.foreach_set("co", co.reshape(-1))
+    me.vertices.foreach_set("co", np.array([v.co[:] for v in keys["Basis"].data]).reshape(-1))
+    # materials: T1 the garment, T2 its trims (a band along each trimmed cut, or a shoe's sole)
+    me.materials.clear()
+    for nome, c in (("T1", d["cores"][0]), ("T2", d["cores"][1] if len(d["cores"]) > 1 else d["cores"][0])):
+        m = bpy.data.materials.new(nome)
+        h = c.lstrip("#"); m.diffuse_color = (*[int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)], 1)
+        me.materials.append(m)
+    zs = co0[:, 2]
+    for p in me.polygons:
+        if d.get("tipo") == "calcado":
+            continue
+        c = Vector(co0[list(p.vertices)].mean(0))
+        cad = cadeia_da_face[p.index]
+        faixa = any(f and cad[0] in ch and (ld is None or ld == cad[1]) and -f - 1e-4 <= (c - co).dot(no) <= 1e-4
+                    for (co, no, ch, ld, _, f) in d["cortes"])
+        p.material_index = 1 if faixa else 0
+    if d.get("tipo") == "calcado":
+        sola(ob)
+    for nome in ("_REGIAO", "_AO_LONGO"):
+        if nome in me.attributes: me.attributes.remove(me.attributes[nome])
+    for p in me.polygons: p.use_smooth = True
+
+
+def sola(ob, alto=0.014):
+    """A shoe's sole: everything under a clean line `alto` over the floor, in the second colour."""
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    piso = min(v.co.z for v in bm.verts)
+    bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                           plane_co=Vector((0, 0, piso + alto)), plane_no=Vector((0, 0, 1)))
+    for f in bm.faces:
+        f.material_index = 1 if f.calc_center_median().z < piso + alto else 0
+    bm.to_mesh(ob.data); bm.free(); ob.data.update()
+
+
+def calcado(co, base):
+    """A sneaker from the foot's skin: each point of the foot's shell moved onto a rounded box around the foot's axis
+    (wider at the ball, a round toe a little past the toes, a tall heel), the bottom flat on the floor. The ankle's
+    opening keeps its own shape."""
+    out = co.copy()
+    piso = base[:, 2].min()
+    n = 3.2   # the box's roundness (2 an ellipse, more a box)
+    for L in "LR":
+        A, T = O[f"{L}_Foot"], O[f"{L}_ToeBase_end"]
+        f = Vector((T.x - A.x, T.y - A.y, 0)).normalized()
+        lat = Vector((0, 0, 1)).cross(f)
+        lado = (base[:, 0] > 0) if L == "L" else (base[:, 0] <= 0)
+        idx = np.where(lado)[0]
+        rel = co[idx] - np.array([A.x, A.y, piso])
+        x = rel @ np.array(f[:]); y = rel @ np.array(lat[:]); z = rel[:, 2]
+        x0, x1 = x.min() - 0.006, x.max() + 0.022
+        u = np.clip((x - x0) / (x1 - x0), 0, 1)
+        meia = 0.037 * (0.82 + 0.3 * np.sin(np.pi * np.clip(u * 1.15, 0, 1)) ** 0.7)   # half width
+        alto = 0.056 - 0.02 * np.clip((u - 0.45) / 0.55, 0, 1) ** 1.3                  # height of the box
+        zc = alto / 2
+        a = np.arctan2(z - zc, y)
+        r = 1 / ((np.abs(np.cos(a)) / meia) ** n + (np.abs(np.sin(a)) / (alto / 2)) ** n) ** (1 / n)
+        ny = r * np.cos(a); nz = zc + r * np.sin(a)
+        nx = x0 + u * (x1 - x0)
+        # the ankle's collar: the higher up the shell, the more it keeps its own place
+        keep = np.clip((z - 0.062) / 0.035, 0, 1)[:, None]
+        alvo = np.array([A.x, A.y, piso]) + np.outer(nx, f[:]) + np.outer(ny, lat[:]) + np.outer(np.maximum(nz, 0), [0, 0, 1])
+        out[idx] = alvo * (1 - keep) + co[idx] * keep
+    out[:, 2] = np.maximum(out[:, 2], piso - 0.004)
+    return out
+
+
+def fundo_da_gola(ob, d):
+    """How far down the trunk (its coordinate t) the collar opens, from the cut garment's open edge on a collar plane
+    (a cut of the neck's chain), or None. The runtime hides the skin under the garment only below it: hidden above
+    it, the opening showed the background through a gap between the neck and the collar."""
+    golas = [(co, no) for (co, no, ch, *_r) in d["cortes"] if PESCOCO in ch]
+    if not golas:
+        return None
+    me = ob.data
+    cont = {}
+    for pl in me.polygons:
+        for k in pl.edge_keys:
+            cont[k] = cont.get(k, 0) + 1
+    borda = {v for (a, b), c in cont.items() if c == 1 for v in (a, b)}
+    zs = [me.vertices[i].co.z for i in borda
+          if any(abs((me.vertices[i].co - co).dot(no)) < 2e-3 for (co, no) in golas)]
+    return (TOPO - min(zs)) / (TOPO - VIRILHA) if zs else None
+
+
+def exportar(ob, id_):
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True); ob.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.export_scene.gltf(
+        filepath=os.path.join(KIT, "pecas", f"{id_}.glb"), export_format="GLB", use_selection=True,
+        export_morph=True, export_morph_normal=False, export_attributes=False, export_skins=True,
+        export_animations=False, export_yup=True, export_apply=False, export_materials="EXPORT")
+
+
+BODY.hide_set(True)
+cat_path = os.path.join(KIT, "catalogo.json")
+cat = json.load(open(cat_path)) if os.path.exists(cat_path) else {"pecas": [], "rosto": {}}
+cat.setdefault("pecas", [])
+for id_, d in PECAS.items():
+    if SO and id_ not in SO:
+        continue
+    ob = copia_do_corpo(id_)
+    cadeias = cortar(ob, d)
+    cobre = {k: list(v) for k, v in d["cobre"].items()}
+    gola_t = fundo_da_gola(ob, d)
+    if gola_t is not None and "tronco" in cobre:
+        cobre["tronco"][0] = round(max(cobre["tronco"][0], gola_t + 0.012), 3)
+    vestir(ob, d, cadeias)
+    exportar(ob, id_)
+    entrada = {"id": id_, "slot": d["slot"], "nome": d["nome"], "arquivo": f"pecas/{id_}.glb", "cores": d["cores"],
+               "cobre": cobre, "padrao": d.get("padrao", False)}
+    for k in ("estilo", "estampa"):
+        if k in d: entrada[k] = d[k]
+    cat["pecas"] = [p for p in cat["pecas"] if p["id"] != id_] + [entrada]
+    print("peça", id_, len(ob.data.vertices), "vértices")
+    bpy.data.objects.remove(ob)
+json.dump(cat, open(cat_path, "w"), ensure_ascii=False, indent=1)
+print("ok", len(cat["pecas"]), "peças no catálogo")

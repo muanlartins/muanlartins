@@ -9,7 +9,7 @@
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
-import { PASTA, carregar, montar } from "./personagem.js"
+import { PASTA, carregar, chapeuDeNatal, montar } from "./personagem.js"
 
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
 const CASCA_VERT = /* glsl */ `
@@ -101,6 +101,50 @@ const encaixe = (id) => {
 }
 
 const Y = new THREE.Vector3(0, 1, 0)
+
+/** Bone `osso` turned (in the world) so its direction `de` becomes `para`, its children with it. */
+function girar(osso, de, para) {
+  const q = new THREE.Quaternion().setFromUnitVectors(de.normalize(), para.normalize())
+  const pai = osso.parent.getWorldQuaternion(new THREE.Quaternion()).invert()
+  osso.quaternion.copy(pai.multiply(q.multiply(osso.getWorldQuaternion(new THREE.Quaternion()))))
+  osso.updateMatrixWorld(true)
+}
+
+/**
+ * Two-bone IK: the upper bone `a` and the lower `b` turned so `c` (the hand) reaches `alvo`, the bend towards `polo`
+ * (a direction in the world); out of reach, the arm straight towards it.
+ */
+function doisOssos(a, b, c, alvo, polo) {
+  a.updateMatrixWorld(true)
+  const A = a.getWorldPosition(new THREE.Vector3()), B = b.getWorldPosition(new THREE.Vector3()), C = c.getWorldPosition(new THREE.Vector3())
+  const la = A.distanceTo(B), lb = B.distanceTo(C)
+  const dir = alvo.clone().sub(A)
+  const d = THREE.MathUtils.clamp(dir.length(), Math.abs(la - lb) + 1e-4, (la + lb) * 0.999)
+  dir.normalize()
+  const cosA = THREE.MathUtils.clamp((la * la + d * d - lb * lb) / (2 * la * d), -1, 1)
+  const perp = polo.clone().addScaledVector(dir, -polo.dot(dir))
+  if (perp.lengthSq() < 1e-8) perp.set(0, -1, 0)
+  perp.normalize()
+  const cotovelo = A.clone().addScaledVector(dir, la * cosA).addScaledVector(perp, la * Math.sqrt(1 - cosA * cosA))
+  girar(a, B.clone().sub(A), cotovelo.clone().sub(A))
+  const B2 = b.getWorldPosition(new THREE.Vector3()), C2 = c.getWorldPosition(new THREE.Vector3())
+  girar(b, C2.sub(B2), A.clone().addScaledVector(dir, d).sub(B2))
+}
+
+// The bones the keyboard's cut leaves (cortar): the arms, from the upper arm out, and the hands' fingers.
+const LIVRES = /(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/
+/** Per vertex, 1 where the arm's bones carry most of its weight (cortar's `_livre`). */
+function livres(malha) {
+  const ids = malha.skeleton.bones.map((b) => LIVRES.test(b.name) && !/Shoulder/.test(b.name))
+  const si = malha.geometry.attributes.skinIndex, sw = malha.geometry.attributes.skinWeight
+  const out = new Float32Array(si.count)
+  for (let i = 0; i < si.count; i++) {
+    let w = 0
+    for (let k = 0; k < 4; k++) if (ids[si.getComponent(i, k)]) w += sw.getComponent(i, k)
+    out[i] = w > 0.5 ? 1 : 0
+  }
+  return new THREE.BufferAttribute(out, 1)
+}
 /**
  * A character `id` for a scene: `{ raiz, pronto, acao(nome), olhar(rad), emocao(nome), mao(v), atualizar(t), descartar() }`.
  * - `escala`: scene units per metre of the model (the whole body is 0.96 high before it).
@@ -120,6 +164,8 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   let ossos = {}
   let repouso = []
   let joelhos = [] // [bone, its rest] of the knees and feet: straight legs, as the model stands at rest
+  const bracos = {} // L, R: { ossos: [upper arm, forearm, hand], repouso } for alcancar
+  const alvos = { L: null, R: null } // where each hand reaches (world), or null: the clip's
   let esticadas = false
   const v = new THREE.Vector3()
   const q = new THREE.Quaternion()
@@ -136,25 +182,33 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
 
   const pronto = carregar(id).then(async (dados) => {
     if (!dados || descartado) return false
-    m = montar(dados, { cor })
+    // a creator's character wears the hat on its model (kit.js), fitted to its head; a made-to-measure one, below
+    const doCriador = Boolean(dados.receita)
+    const chapeuDoCriador = doCriador && qual ? await chapeuDeNatal(qual) : null
+    if (descartado) return false
+    m = montar(dados, { cor, chapeu: chapeuDoCriador })
     m.corpo.scale.setScalar(escala)
     quadril.add(m.corpo)
     m.corpo.traverse((o) => {
       if (o.isMesh) o.castShadow = true
       // what it holds (a skateboard, a rod, a barrel) stays out of a scene where it sits or lies
-      if (dados.cfg.objetosDeMao?.includes(o.name)) o.visible = false
+      if (dados.cfg.objetosDeMao?.includes(o.name) || o.userData?.naMao) o.visible = false
       // its own hat off when the season's goes on, where the pictures put it
       if (qual && (o.userData?.superficie === "ChapeuOriginal" || o.parent?.userData?.superficie === "ChapeuOriginal")) o.visible = false
     })
     const vista = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true }
-    for (const o of m.gmeshes.filter(vista)) casca(o, contorno)
+    if (contorno > 0) for (const o of m.gmeshes.filter(vista)) casca(o, contorno)
     const nome = (n) => m.corpo.getObjectByName(n)
     ossos = { quadril: nome("J_Bip_C_Hips"), pescoco: nome("J_Bip_C_Neck"), cabeca: nome("J_Bip_C_Head"), maoL: nome("J_Bip_L_Hand"), maoR: nome("J_Bip_R_Hand") }
     // the neck's and head's rest: a clip that doesn't move them leaves them as the last frame put them, so the turn
     // over the clip starts again from here every frame (or it would add up, frame after frame)
     repouso = [ossos.pescoco, ossos.cabeca].filter(Boolean).map((o) => [o, o.quaternion.clone()])
     joelhos = ["J_Bip_L_LowerLeg", "J_Bip_R_LowerLeg", "J_Bip_L_Foot", "J_Bip_R_Foot"].map(nome).filter(Boolean).map((o) => [o, o.quaternion.clone()])
-    if (qual) {
+    for (const L of ["L", "R"]) {
+      const b = ["UpperArm", "LowerArm", "Hand"].map((n) => nome(`J_Bip_${L}_${n}`))
+      if (b.every(Boolean)) bracos[L] = { ossos: b, repouso: b.map((o) => o.quaternion.clone()) }
+    }
+    if (qual && !doCriador) {
       const [modelo, aqui] = await Promise.all([chapeu(qual), encaixe(id)])
       if (modelo && aqui && ossos.cabeca && !descartado) {
         const c = modelo.clone()
@@ -164,7 +218,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         ossos.cabeca.add(c)
         const malhas = []
         c.traverse((o) => o.isMesh && malhas.push(o))
-        for (const o of malhas) casca(o, contorno) // collected first: casca adds siblings
+        if (contorno > 0) for (const o of malhas) casca(o, contorno) // collected first: casca adds siblings
       }
     }
     m.expressao("neutro")
@@ -214,6 +268,55 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     emocao(nome) {
       m?.expressao(EMOCOES[nome] ?? nome)
     },
+    /**
+     * Each hand to a point of the world over the clip (`L`, `R`: a Vector3, or null for the clip's own arm), by the
+     * upper arm and the forearm (two bones, the elbow out and back); a point out of reach is reached towards.
+     */
+    alcancar({ L = null, R = null } = {}) {
+      alvos.L = L
+      alvos.R = R
+    },
+    /**
+     * The arms `k` times their size, from the shoulder out (thicker and longer alike, so nothing shears; the hands
+     * too), the right one `kR` (the mouse's: bigger, it bends at the elbow instead of reaching out long and thin):
+     * the keyboard's fan reaches its keys and its mouse like a caricature's.
+     */
+    bracosMaiores(k, kR = k) {
+      for (const [L, b] of Object.entries(bracos)) b.ossos[0].scale.setScalar(L === "R" ? kR : k)
+    },
+    /**
+     * Everything under `plano` (a THREE.Plane in the world) cut away but the arms and hands, which go on over it
+     * (the keyboard's box: the bust behind its edge, the hands on the keys); `bracos: false` cuts them too (the
+     * Torcedor filter's head alone). null takes the cut off. Cheap to call every frame with a moving plane: the
+     * shaders change only when the cut is put on, taken off or its kind changes.
+     */
+    cortar(plano, { bracos = true } = {}) {
+      if (!m) return
+      m.corpo.traverse((o) => {
+        if (!o.isMesh) return
+        for (const mat of [o.material, o.userData.cor, o.userData.g]) {
+          if (!mat?.isShaderMaterial) continue
+          mat.defines ??= {}
+          const antes = `${"CORTE" in mat.defines}${"CORTE_TUDO" in mat.defines}`
+          if (plano) {
+            mat.defines.CORTE = ""
+            if (bracos) delete mat.defines.CORTE_TUDO
+            else mat.defines.CORTE_TUDO = ""
+            mat.uniforms.uCorte ??= { value: new THREE.Vector4() }
+            mat.uniforms.uCorte.value.set(plano.normal.x, plano.normal.y, plano.normal.z, plano.constant)
+          } else {
+            delete mat.defines.CORTE
+            delete mat.defines.CORTE_TUDO
+          }
+          if (antes !== `${"CORTE" in mat.defines}${"CORTE_TUDO" in mat.defines}`) mat.needsUpdate = true
+        }
+        if (plano && bracos && o.isSkinnedMesh && !o.geometry.attributes._livre) o.geometry.setAttribute("_livre", livres(o))
+      })
+    },
+    /** A creator's character's recipe (receita.js), else null. */
+    get receita() {
+      return m?.receita ?? null
+    },
     /** The raised hand's place in the world, into `v` (the higher of the two), or null before it's loaded. */
     mao(alvo) {
       if (!m || !ossos.maoL || !ossos.maoR) return null
@@ -226,6 +329,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
       if (!m) return
       if (alinhada !== acaoAtual) alinhar()
       for (const [o, r] of repouso) o.quaternion.copy(r)
+      for (const b of Object.values(bracos)) b.ossos.forEach((o, i) => o.quaternion.copy(b.repouso[i]))
       m.tocar(acaoAtual, t, 0)
       if (esticadas) for (const [o, r] of joelhos) o.quaternion.copy(r)
       if ((giro || aceno) && ossos.pescoco && ossos.cabeca) {
@@ -241,6 +345,17 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
           if (aceno) r.multiply(new THREE.Quaternion().setFromAxisAngle(lado.clone().applyQuaternion(q).normalize(), aceno * parte))
           osso.quaternion.premultiply(r)
           osso.updateMatrixWorld(true)
+        }
+      }
+      if (alvos.L || alvos.R) {
+        raiz.updateMatrixWorld(true)
+        const lado = new THREE.Vector3(1, 0, 0).transformDirection(raiz.matrixWorld)
+        const frente = new THREE.Vector3(0, 0, 1).transformDirection(raiz.matrixWorld)
+        for (const L of ["L", "R"]) {
+          if (!alvos[L] || !bracos[L]) continue
+          // the elbow out to its side, down and a little back (the model's left, L, is its +x)
+          const polo = new THREE.Vector3().addScaledVector(lado, L === "L" ? 0.6 : -0.6).addScaledVector(Y, -1).addScaledVector(frente, -0.35)
+          doisOssos(...bracos[L].ossos, alvos[L], polo)
         }
       }
     },

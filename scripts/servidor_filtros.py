@@ -16,13 +16,15 @@ It also serves the day's plays for the post-credits under /lances (scripts/lance
 Partidas dock's word, remuxed for poscreditos.html), since this server is already up whenever OBS is.
 
 And /perfil/torcedores?logins=<a,b> passes the profile API's public fans through (the Torcedor filter's head): the API
-lets only the site's origins read it from a browser, never this one.
+lets only the site's origins read it from a browser, never this one. /personagens/… (the characters and the creator's
+kit, out of git) is this checkout's public/personagens/ when it has the file, else the site's, passed through.
 """
 
 import functools
 import http.server
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -32,6 +34,8 @@ import lances
 ESPELHO: Path | None = None
 ARQUIVOS = {"/__espelho/quadro": "quadro.jpg", "/__espelho/entrada": "entrada.txt", "/__espelho/erros": "erros.txt"}
 PERFIL_API = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+SITE = "https://muanlartins.com.br"
+PERSONAGEM = re.compile(r"^/personagens/[a-z0-9_.-]+(/[a-z0-9_.-]+)*$")
 LOGIN = re.compile(r"^[a-z0-9_]{1,25}$")
 
 
@@ -61,11 +65,29 @@ class SemCache(http.server.SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(corpo)
 
+    def personagem(self, caminho):
+        """A character's file from the site (it isn't here), as the site answers (or 502)."""
+        try:
+            with urllib.request.urlopen(f"{SITE}{caminho}", timeout=20) as r:
+                corpo, status, tipo = r.read(), r.status, r.headers.get("Content-Type", "application/octet-stream")
+        except urllib.error.HTTPError as e:
+            corpo, status, tipo = b"", e.code, "text/plain"
+        except Exception:
+            corpo, status, tipo = b"", 502, "text/plain"
+        self.send_response(status)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.end_headers()
+        self.wfile.write(corpo)
+
     def do_GET(self):
         if self.path.startswith("/lances") and lances.get(self):
             return
         if self.path.startswith("/perfil/torcedores"):
             return self.torcedores()
+        caminho = urllib.parse.urlsplit(self.path).path
+        if PERSONAGEM.match(caminho) and ".." not in caminho and not Path(self.translate_path(caminho)).is_file():
+            return self.personagem(caminho)
         if ESPELHO and self.path == "/__espelho/versao":
             versao = ESPELHO / "versao"
             corpo = versao.read_bytes().strip() if versao.exists() else b"0"

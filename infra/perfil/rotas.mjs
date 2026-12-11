@@ -17,7 +17,10 @@
 // Twitch:   GET /eu                      their fan, loadout, ball and card
 //           PUT /eu, DELETE /eu          their fan (deleting it keeps the loadout). PUT's t3 is the 3D fan: a look
 //                                        (at most T3_MAX bytes of JSON; send enxugar's), null to drop it, or left
-//                                        out to keep the one saved, so the 2D editor never erases it
+//                                        out to keep the one saved, so the 2D editor never erases it. PUT's receita
+//                                        is the character made in the creator: its "K1:" code (at most RECEITA_MAX
+//                                        characters), kept as receita.js writes it again; null drops it, left out
+//                                        keeps it
 //           PUT /eu/loadout, DELETE /eu/loadout
 //           PUT /eu/duelo, DELETE /eu/duelo
 //           PUT /eu/cartao, DELETE /eu/cartao
@@ -68,6 +71,8 @@ import { createHash } from "node:crypto"
 import { codigo, enxugar, lerCodigo, normalizar } from "./torcedor3d.mjs"
 // Who may use which character: public/stream/torcedor3d/elenco.js, the very rule the site and OBS draw by.
 import { podeUsar } from "./elenco.mjs"
+// A character made in the creator: public/stream/torcedor3d/receita.js, the very normalizar the overlays and the site run.
+import { codigoDe, receitaDoCodigo } from "./receita.mjs"
 
 export const CANAL = "muanlartins"
 
@@ -147,6 +152,17 @@ export function aparencia(a) {
 // about 8.3 KB of JSON at the very most (every field and list maxed), so the cap only turns junk away.
 export const T3_MAX = 10240
 export const PERSONAGEM = /^[a-z0-9]{4,16}$/
+/**
+ * The longest creator's code kept: "K1:" and up to 6000 characters, as `REF_RECEITA` reads them (personagem.js, elenco.js,
+ * fas3d-forno.js). The biggest recipe normalizar lets through was 4013 on 2026-12-10, so the 4000 of before refused it.
+ */
+export const RECEITA_MAX = 6003
+/** A creator's code made canonical (normalized and written again), or null when it doesn't read. */
+export function receita(x) {
+  if (typeof x !== "string" || x.length > RECEITA_MAX) return null
+  const r = receitaDoCodigo(x)
+  return r ? codigoDe(r) : null
+}
 
 // Short links (/t/<id> on the site): a fan's code, a T1 look or a character's "P1:<id>", kept under an id made from
 // the code itself, so the same fan always gets the same link and nobody can choose one. Only a code that reads is
@@ -565,6 +581,14 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
       const a = aparencia(corpo)
       // A default, or their own special: someone else's (or one not published) is never saved.
       if (a.personagem && !podeUsar(a.personagem, v.login)) return out(403, { erro: "Esse personagem é de outra pessoa." })
+      if (corpo.receita === undefined) {
+        const antes = (await banco.ler(v.login))?.aparencia?.receita
+        if (antes) a.receita = antes
+      } else if (corpo.receita !== null) {
+        const r = receita(corpo.receita)
+        if (!r) return out(400, { erro: "Não deu pra ler esse personagem. Tenta de novo." })
+        a.receita = r
+      }
       if (corpo.t3 === undefined) {
         const antes = (await banco.ler(v.login))?.aparencia?.t3
         if (antes) a.t3 = antes

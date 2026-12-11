@@ -1,0 +1,121 @@
+{
+  "pele": "#f6d2b8",
+  "corpo": {
+    "feminino": 0.9,
+    "forte": 0,
+    "cheinho": 0,
+    "altura": 0.96,
+    "cabeca": 1
+  },
+  "rosto": {
+    "olhos": "redondo",
+    "iris": "simples",
+    "sobrancelha": "arqueada",
+    "cilios": "longos",
+    "nariz": "ponto",
+    "boca": "sorriso",
+    "marcas": [
+      "blush"
+    ],
+    "corOlhos": "#7a5634",
+    "corSobrancelha": "#5a3a24",
+    "olhosTam": 0.1,
+    "narizTam": 0,
+    "queixo": 0,
+    "bochecha": 0.2
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-curto",
+      "cores": [
+        "#5a3a24",
+        "#5a3a24"
+      ]
+    },
+    "cima": {
+      "id": "camiseta",
+      "cores": [
+        "#c94b4b",
+        "#8f3b2a"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#1f2430",
+        "#1f2430"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#2f3442",
+        "#2f3442"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "orelha",
+      "osso": "cabeca",
+      "pos": [
+        0.165,
+        0.16,
+        -0.035
+      ],
+      "rot": [
+        -20,
+        0,
+        -38
+      ],
+      "esc": [
+        0.04,
+        0.105,
+        0.04
+      ],
+      "cor": "#f6d2b8",
+      "espelho": true
+    },
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        0.165,
+        0.065,
+        0.0
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "esc": [
+        0.013,
+        0.013,
+        0.013
+      ],
+      "cor": "#e0b23c",
+      "espelho": true
+    },
+    {
+      "forma": "toro",
+      "osso": "pescoco",
+      "pos": [
+        0,
+        -0.025,
+        0.03
+      ],
+      "rot": [
+        80,
+        0,
+        0
+      ],
+      "esc": [
+        0.062,
+        0.062,
+        0.035
+      ],
+      "cor": "#e0b23c"
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/site/ui"
 import { encurtar } from "@/lib/curto"
 import { cn } from "@/lib/utils"
-import { doElenco, donoDe, NOMES } from "@/public/stream/torcedor3d/elenco.js"
+import { doElenco, donoDe, NOMES, receitaDoPronto } from "@/public/stream/torcedor3d/elenco.js"
 
 type Acao = { nome: string; rotulo: string }
 type Palco = { tocar(acao: string): void; descartar(): void; acoes: Acao[]; ficha: { nome?: string; sub?: string } }
@@ -12,8 +12,13 @@ type Palco = { tocar(acao: string): void; descartar(): void; acoes: Acao[]; fich
 /**
  * A made-to-measure character in the fan editor's place (/perfil, once a "P1:" code or its link is opened): the
  * character alive, turned by dragging, its moves on buttons; its short link to pass on; and the way back to the editor.
+ * A ready-made one (elenco.js's PRONTOS, a recipe) can be copied to "O meu" to edit (`aoCopiar`); `substitui` says
+ * the copy replaces a recipe they already made.
  */
-export function PersonagemPainel({ id, eu, cor, aoSair }: { id: string; eu?: string; cor?: string; aoSair?: () => void }) {
+export function PersonagemPainel({ id, eu, cor, aoSair, aoCopiar, substitui = false }: {
+  id: string; eu?: string; cor?: string; aoSair?: () => void; aoCopiar?: (receita: string) => void; substitui?: boolean
+}) {
+  const copia = receitaDoPronto(id)
   const dono = donoDe(id)
   const tela = useRef<HTMLCanvasElement>(null)
   const palco = useRef<Palco | null>(null)
@@ -79,6 +84,15 @@ export function PersonagemPainel({ id, eu, cor, aoSair }: { id: string; eu?: str
             </Button>
           ))}
         </div>
+        {copia && aoCopiar && (
+          <div className="space-y-1">
+            {/* TODO(Luan): the copy here is a draft. */}
+            <Button onClick={() => aoCopiar(copia)}>Editar uma cópia</Button>
+            <p className="text-[13px] text-muted">
+              {substitui ? "Vai pro “O meu” no lugar do que você montou." : "Vai pro “O meu”, e você muda o que quiser."}
+            </p>
+          </div>
+        )}
         <Button variant="secondary" onClick={copiar}>
           Copiar link
         </Button>

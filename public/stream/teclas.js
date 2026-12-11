@@ -124,7 +124,8 @@ function teclas(el, { jogo = "outro", endereco = "http://127.0.0.1:8796", demo =
           mouse: { mx, meio, alt: altura },
           porMouse: (t) => mouses.forEach((g) => g.setAttribute("transform", t)),
           estado: vivo,
-          login: typeof CHANNEL === "string" ? CHANNEL : "muanlartins",
+          // ?quem=<login> draws someone else's character, to try it
+          login: new URLSearchParams(location.search).get("quem") ?? (typeof CHANNEL === "string" ? CHANNEL : "muanlartins"),
           api: new URLSearchParams(location.search).get("perfil") ?? PERFIL_API,
           demo,
         }),

@@ -1,0 +1,296 @@
+# The character creator (Klein Toon Chibi)
+
+Since 2026-12-10 (Luan) everyone on the stand is a character built on one mannequin, the **Klein Toon Chibi**: whoever
+makes nothing is a plain default drawn from their login (all different, all "padrão"), whoever wants more builds theirs
+on `/perfil` from fixed options (RPG-style) and free pieces. The identity, what makes it look like ours, is
+[`brand/klein-toon-chibi.md`](../../brand/klein-toon-chibi.md). This file is how it works and how to add to it; agents
+(Codex) read it before making a part, a face option or a character.
+
+A character here is **data, not a model**: a recipe (a JSON, `public/stream/torcedor3d/receita.js`) of the mannequin's
+sliders, a part per slot with its colours, a face option per layer and up to 12 free pieces. The site, OBS and the
+oven build it in the browser from the **kit**, the mannequin and the parts made once in Blender by the scripts here.
+
+## The pieces
+
+| Where | What |
+|---|---|
+| `scripts/criador/preparar.py` | VRoid's CC0 female base (`Base_Female.vrm`) → `f.blend`: clothes and hair off, facing −Y, A pose. Once. |
+| `scripts/criador/base.py` | `f.blend` → `base.glb` + `base.json`: the chibi head (1.7×) baked in, the body's and face's sliders as shape keys, the face's landmarks on the skin texture, each vertex's chain and coordinate (`comum.py`). Saves `base.blend` beside the kit for the parts' scripts. |
+| `scripts/criador/acoes.py` | the moves (`acoes.glb`): a made-to-measure character's clips (today Leila's, an original) bound to the mannequin by bone name, only the hips' translation kept, the idle's arms lowered. |
+| `scripts/criador/pecas.py` | the clothes, each cut from the body's own skin (so it fits and follows the sliders): `pecas/<id>.glb` + its catalogue entry. |
+| `scripts/criador/cabelos.py` | the hair styles, procedural (cap, locks, fringe, buns, curls) around the chibi head. |
+| `scripts/criador/rosto.py` | the face options as data (`catalogo.json`'s `rosto`): eyes, irises, brows, lashes, noses, mouths, marks. |
+| `scripts/criador/molde.py`, `adereco.py`, `prova.py`, `aderecos/` | the props (below): the mold with the body's points (from the runtime), each prop's script exported in its point's frame, its proof sheet. `pagina.py` runs a page of the runtime for them. |
+| `scripts/criador/aderecos.py` | the old props, cut from the four ready-made characters, until each is remade on the mold. |
+| `scripts/criador/estilos.py` | the styles: a ready-made look of clothes, colours and props (`catalogo.json`'s `estilos`), the four ready-made characters first. |
+| `scripts/criador/miniaturas.py` | the editor's pictures of every option and style (below). |
+| `public/stream/torcedor3d/receita.js` | the recipe's format, `normalizar`, the `K1:` code, `receitaPadrao` (the plain default) and the palettes. Shared with the profile API (`infra/perfil/receita.mjs` links it). |
+| `public/stream/torcedor3d/kit.js` | builds a recipe in three.js: the parts on the skeleton, the skin hidden under them, the face's strokes painted on the skin, the free pieces, the sliders. |
+| `public/stream/torcedor3d/personagem.js` | stages it as any character (`palco`, `fotos`, `montar`): a recipe goes wherever a character's id goes, by reference (below). |
+| `components/site/profile/criador.tsx` | the editor on `/perfil` (Corpo, Rosto, Cabelo, Roupa, Adereços, Estilos, Sortear, codes). |
+| `scripts/criador/exemplos/` | example recipes: `leila.json`, `neila.json` (Luan's mother and aunt, the channel's own: headset, elf ears, earrings and a necklace as free pieces). |
+| `scripts/criador/prontos/` | the four ready-made characters as recipes, `<id>.json` (below: their ids are drawn as these). |
+| `scripts/criador/receitas.py` | recipes (a JSON file, a `K1:` code, `KP:<login>`) drawn by the runtime, a row each: front, three quarters, profile, back and the stand's size; `--cor` a team's colour, `--natal` December's hat. |
+
+## References: who is drawn as what
+
+`elenco.js`'s `exibido(aparencia, login)` decides, everywhere (site, OBS, profile API):
+
+1. `aparencia.personagem`, a published character they may use (the four ready-made ones, or their own special); a
+   ready-made one is returned as its recipe (`PRONTOS`, below);
+2. else `aparencia.receita`, a recipe they made, `"K1:<base64url of the JSON>"`;
+3. else `"KP:<login>"`, their plain default, `receitaPadrao(login)`, never saved.
+
+`K1:`/`KP:` refs pass wherever a character's id passes (`personagem.js`'s `carregar`, `fotos`, `palco`; the site's
+`<Torcedor3D>`; the oven `fas3d-forno.js`, which bakes the stand's pictures in a worker). The regex is
+`/^(K1:[A-Za-z0-9_-]{8,6000}|KP:[a-z0-9_]{1,25})$/`, repeated in `personagem.js`, `elenco.js` and `fas3d-forno.js`.
+`PUT /eu` takes `receita` (a K1 code: stored canonical; `null` drops it; left out keeps it).
+
+**The ready-made characters are recipes** (since 2026-12-10; Luan: the old four "não estão na modelagem que a gente
+quer"). Their ids (`kt…`, `elenco.js`'s `PADROES`) stay public, in profiles and `P1:` links, and each is drawn as its
+fixed `K1:` code, `elenco.js`'s `PRONTOS`: `exibido` returns the code, and `personagem.js`'s `carregar` turns the id
+into it for whoever opens the id itself (the editor's panel, a `/t/` link). Their recipes are
+`scripts/criador/prontos/<id>.json`; `scripts/criador.test.mjs` keeps `PRONTOS` equal to them (a changed recipe fails
+it with the new code to paste). On `/perfil`, picking one keeps its id, as before; its panel's "Editar uma cópia" puts
+its recipe in "O meu", replacing one they made (it says so). Their old files (`/personagens/<id>/`) are no longer read.
+
+**The team's colour.** A plain default and a ready-made character wear their team's colour on the shirt (`cima`'s
+first colour); a recipe someone made keeps its own. Only a club of `TIMES` counts: `vestir.js`'s `corDoTime(look)` (a
+look's own `cor`, with no team, is the 2D fan's shirt, drawn from the login). The stand's oven gets it on the look
+(`corTime`, `fas3d.js`'s `comPersonagem`), the site's pictures in their key, the Aula and the Consultório by `vestir`.
+A made-to-measure character's shirt mask still takes the look's `cor`.
+
+## The recipe
+
+```jsonc
+{
+  "v": 1,
+  "pele": "#f2c9a8",                                  // any hex; PELES is the palette
+  "corpo": { "feminino": 0–1, "forte": 0–1, "cheinho": 0–1, "altura": 0.9–1.1, "cabeca": 0.85–1.15 },
+  "rosto": {
+    "olhos": "<id>", "iris": "<id>", "sobrancelha": "<id>", "cilios": "<id>", "nariz": "<id>", "boca": "<id>",
+    "marcas": ["<id>", …],                             // up to 4
+    "corOlhos": "#…", "corSobrancelha": "#…",
+    "olhosTam": -1–1, "narizTam": -1–1, "queixo": -1–1, "bochecha": -1–1
+  },
+  "pecas": { "<slot>": { "id": "<part id>", "cores": ["#T1", "#T2"] } },   // slots: cabelo cima baixo pes, and the props': chapeu oculos orelhas pescoco costas mao mao2 peito cintura ombro
+  "livre": [ { "forma", "osso", "pos": [x,y,z], "rot": [x,y,z], "esc": [x,y,z], "cor", "espelho" } ]   // up to 12
+}
+```
+
+`normalizar(r, catalogo)` makes anything whole: unknown ids, slots or colours fall back, numbers are clamped. Ids
+in profiles and codes never change; names do.
+
+### Free pieces (`livre`)
+
+A primitive on a bone, in the toon: `forma` one of `esfera cubo cilindro cone capsula toro estrela coracao chifre
+orelha` (each about 2 units across, so `esc` is its half-size in metres, 0.01–0.6), `osso` one of `cabeca pescoco
+peito barriga quadril bracoE antebracoE maoE bracoD antebracoD maoD coxaE canelaE peE coxaD canelaD peD` (E is the
+character's left, +x). `pos` is in the **body's** space at rest, metres from the bone (x to the character's left, y
+up, z forward, ±0.4), `rot` degrees (XYZ), `espelho` adds the twin across the middle (on the twin bone for a side
+one). The piece then follows its bone through every move.
+
+Useful numbers on the mannequin (metres, model space, before the stand's scale): the head bone at y 1.388; the head's
+centre about 0.16 over it, its radius about 0.18, its top at 1.724; the ears at x ±0.165, y +0.07–0.13 over the bone;
+the mouth about z +0.15 in front of it. Leila's headset (a `toro` over the head in the frontal plane, its lower half
+inside the head; two `cilindro` cups, `espelho`; a `capsula` boom and a `esfera` mic) and Neila's ears (an `orelha`
+from the ear, up and back) are the worked examples. Primitives are for accessories; a garment (a hood, a skirt, a
+coat) is a part.
+
+## The catalogue (`<kit>/catalogo.json`)
+
+```jsonc
+{
+  "pecas": [
+    { "id": "camiseta", "slot": "cima", "nome": "Camiseta", "arquivo": "pecas/camiseta.glb",
+      "cores": ["#3f5f9e", "#f2f2ee"],                 // defaults for T1, T2
+      "cobre": { "tronco": [0.111, 0.8], "braco": [0, 0.25] },   // skin hidden under it, per chain (comum.py);
+                                                       // the trunk's start is moved down to the collar by pecas.py
+      "padrao": true,                                  // may be drawn for a plain default
+      "estilo": "feminino" }                           // optional: only drawn for a default of that build
+  ],
+  "rosto": { "<layer>": [ { "id", "nome", "padrao", "morfos": {…}, "ocultar": [ … ], "desenho": [ … ] } ] },
+  "estilos": [ { "id": "cozinheiro", "nome": "Cozinheiro", "pecas": { "<slot>": { "id", "cores" } } } ]
+}
+```
+
+`pecas.py` and `cabelos.py` merge their entries into it; `rosto.py` writes `rosto`. The editor lists whatever the
+catalogue has, by slot and layer: a new part shows on `/perfil` with no change to the site.
+
+**Materials of a part:** `T1` takes the recipe's first colour, `T2` the second (trims, a sole, the hair's
+shadow), `T3` a third if a part needs it. A plain default's shirt takes their team's colour (`cor`).
+
+**Chains** (`comum.py`): 1 pescoço, 2 tronco (0 at the neck's base, 1 at the crotch), 3 braço (0 shoulder, 0.5 elbow,
+1 wrist), 4 perna (0 hip, 0.5 knee, 1 ankle, past 1 the foot). The head (0) is never hidden.
+
+### Props and their points (`encaixe`)
+
+A prop is a part with an `encaixe`: a rigid model (no skin, no shape keys) hung on a **point** of the body. Since
+2026-12-10 the points work as Roblox's attachments (Luan's plan: `PLANO-ADERECOS.md` beside this file). The body has
+named points, each measured on the recipe being built. A prop is modelled in its point's frame, so one model fits
+every body, head and hair **with no number of its own**: if a prop only looks right with a number in the catalogue,
+the contract is wrong, and the fix goes into the point.
+
+`kit.js`'s `PONTOS` lists them, each with its bone. Its docstring defines each origin, the axes and the measure:
+
+| Point | Bone | Origin | Measure (1 unit) | For |
+|---|---|---|---|---|
+| `topo` | head | the skull's top middle (skin only) | per axis: half width, top to eyes, half depth | hats, caps, bands, tiaras |
+| `rosto` | head | the irises' middle | √(half their distance × half an iris), uniform | glasses, eye patch, masks |
+| `orelhaE` / `orelhaD` | head | the ear's outermost point | top to eyes, uniform | earrings |
+| `pescoco` | upper chest | the neck bone | half the shoulders' width, uniform | necklace, scarf, tie |
+| `costas` | upper chest | the back's surface (clothes on) at that height | neck to hips, uniform | backpack, wings |
+| `maoE` / `maoD` | hand | the closed hand's grip | neck to hips, uniform | what a hand holds |
+| `peito` | upper chest | the chest's front surface (clothes on) at that height | neck to hips, uniform | brooch, badge |
+| `cintura` | hips | the front surface at the hips' height | neck to hips, uniform | bum bag, tail |
+| `golaE` / `golaD` | upper chest | the shoulder's top over the arm's joint (follows the chest, not the arm) | neck to the arm's joint, uniform | a pet on the shoulder |
+
+The slots (`receita.js`'s `SLOTS`) and their points: `chapeu` `topo`, `oculos` `rosto`, `orelhas` `orelhaE/D`,
+`pescoco`, `costas`, `mao` `maoE`, `peito`, `cintura`, `ombro` `golaE`. `mao2` is the other hand: it has no parts of
+its own and takes `mao`'s, on `maoD` (`SLOT_DAS_PECAS`, `cabeNoSlot`; `kit.js`'s `naOutraMao`), so every hand prop
+works in either hand, or one in each. A slot shows in the editor only once the catalogue has a part for it, so
+`peito`, `cintura` and `ombro` wait for their first prop. What a hand holds is left out where the character sits or
+lies (`userData.naMao`, `vivo.js`).
+
+- **Sides.** E and D are the character's left and right (+x is its left). A D frame is its E twin's mirror image
+  (negative determinant), so a model made for E fits D. `par: true` puts the mirror image on D too, for earrings.
+- **What the head prop does to the hair**, `cabelo`:
+  - **`pousa`** lets the prop down onto the hair under it, column by column over the head, then 5% into it
+    (`folgaNaCabeca`, `AFUNDA_NO_CABELO`). A hat sits on any hair, an afro or a bun included.
+  - **`aperta`** presses the hair in under the prop by the prop's own shape (`apertarNoAdereco`). For each direction
+    round the head it takes how far down the prop comes and how far out its dome's inside is; the hair over that is
+    brought inside (`APERTO`, room for its outline), and a little under its rim too, fading (`FAIXA`), so a big hair
+    bulges out under it instead of making a shelf. This is for caps and beanies: spiky hair and an afro go in.
+  - **`contorna`** is for what goes round the head to the ears (headphones), modelled on the bald mannequin
+    (`contornar`):
+    - what is below the ears' top moves out sideways, each side as one piece, by how much thicker the hair (or a prop)
+      is than the skin there, so the cups sit on the hair over the ears;
+    - the band over the head is pushed out from the skull's middle until it clears the hair and the props under it,
+      smoothed, so it rounds over spikes;
+    - a bun still lifts it into a peak.
+  - `pousa` also rests on the props already on the head, in the slots' order (`chapeu` before `orelhas`): headphones
+    sit over a cap.
+- **Hands.** A prop on `maoE`/`maoD` closes its hand round it (`segurar`) over every move, the thumb over the fist
+  (`fecharPolegar`). It also turns the wrist so the palm faces the thigh (`GIRO_DO_PUNHO`), then bends it so that in
+  the idle the handle stands up, leaning a little forward (`erguer`, `INCLINACAO`). A flag, a spatula or a staff is
+  held upright through the fist, the index's side up, and follows the hand in every other move. `pegada: "aberta"`
+  leaves the hand open.
+- **Two props wanting one place.** `ocupa` lists the other slots a prop takes (slot ids, never points: a helmet takes
+  `oculos`). When drawn, the slots' fixed order wins (`receita.js`'s `semConflitos`, the same on the site and in the
+  oven), and the recipe itself is never changed. In the editor the part just picked wins, and the editor says what came
+  off (`tiradosPor`). Cap, headphones and skateboard together (the Skatista) take nothing from each other.
+- **Measuring.** Every point is measured at rest, with the recipe's shape keys (bigger eyes, a fuller chest), and each
+  vertex where it's drawn (`vertice`, through its skinning). The frame goes to the prop as a matrix, never decomposed:
+  a per-axis measure under a turned bone is a shear.
+
+**Making one** (Codex's job; Claude made the mechanism):
+
+1. `uv run --no-project --with playwright python3 scripts/criador/molde.py`: the mold, `<kit>/../molde/molde.glb`. It
+   is the bald mannequin in the default clothes at rest, both hands closed, every hair style (`cabelo:<id>:<n>`), and
+   an empty per point (`ponto:<nome>`) whose scale is the point's measure. It's written by the runtime itself, so it
+   can't drift from it. Run it again after the mannequin, the hair or a point changes, then export every prop again.
+2. Write `scripts/criador/aderecos/<id>.py`: `ADERECO` (slot, name, colours, point, `cabelo`, `par`, `pegada`,
+   `ocupa`, `tags`) and `modelar(m)`. The latter builds meshes with bpy, in the point's units (then `m.colocar(ob)`) or
+   in the body's metres against the mold's meshes. Use `m.material(i)` for T1–T3.
+3. `blender -b --python scripts/criador/adereco.py -- <kit> <id>` moves it into the point's frame, checks it (at most
+   3000 triangles, only T1–T3), writes `pecas/<id>.glb` and merges the entry into the catalogue. `adereco.py`'s
+   docstring has every field and each point's units, in Blender's axes.
+4. `uv run --no-project --with playwright --with pillow python3 scripts/criador/prova.py <id>` makes the proof sheet,
+   `<kit>/../provas/<id>.png`, drawn by the runtime:
+   - on the head: six hairs (shaved, short, spiky, afro, long, bun);
+   - elsewhere: three builds;
+   - each row in four views, then eight plain defaults at the stand's 130 px;
+   - a hand's prop adds a row of the hand up close;
+   - `<a>+<b>` wears both (`bone+fone-microfone`), the rows going by the last;
+   - `--fundo '#ff00ff'` shows holes.
+
+   Lead with what's wrong. A prop goes into styles only once its sheet is right, then run `miniaturas.py`.
+
+   Codex's sandbox can't start Chromium. Whoever runs Codex starts `scripts/criador/fila_de_provas.sh` outside it,
+   and Codex asks for sheets by writing `~/.local/share/muanlartins/criador/provas/pedidos/<nome>.txt` (the script's
+   header has the rest).
+
+Keep each id's colours in the same order (T1 the main part, T2 the detail): a style or a saved code chose by that
+order. Props are never in a plain default (`padrao: false`), and the editor lists them in Adereços by slot. A new
+point is a branch in `medidor` (`kit.js`) plus its line in `PONTOS`, then `molde.py` again.
+
+**The old props.** Until each is remade in the contract above, the props cut from the four ready-made characters keep
+their old string `encaixe` (`cabeca`, `rosto`, `osso`). `aderecos.py` and `porAdereco` still read them; they go once
+the last one is remade.
+
+### Styles (`estilos`)
+
+A style is a ready-made look: its clothes and props in their colours (`estilos.py`'s `ESTILOS`; every part it names
+must be in the catalogue, in that slot). The editor's Estilos tab puts one on: its parts replace the clothes and the
+props, a prop it has none for comes off, and the body, the face and the hair stay the person's. The first four are
+the ready-made characters (Cozinheiro, Pescadora, Pirata, Skatista), their props theirs and their clothes the kit's
+closest; Arquibancada, Gamer and Praia (2026-12-10) are drafts from the parts there are (TODO(Luan): the list). `python3 scripts/criador/estilos.py [<kit>]` after `pecas.py` and `aderecos.py`, then `miniaturas.py`.
+
+### Face options
+
+Each option mixes the face's shape keys (`morfos`: `olho_puxado`, `olho_caido`, `olho_fino`, `iris_pequena`,
+`iris_grande`, `sobrancelha_arco|grossa|fina|brava|preocupada|alta`, `boca_larga`, `boca_pequena`, VRoid's `Fcl_*`),
+hides face materials (`ocultar`, e.g. `FaceEyelash`), and/or paints strokes on the skin (`desenho`), anchored to the
+face's landmarks (`em`: `nariz narizBase boca testa bochechaL bochechaR olhoL olhoR olhoBaixoL olhoBaixoR`), in
+centimetres of the face (`base.json`'s `uv.cm`):
+
+- `{ "forma": "elipse", "em", "dx", "dy", "rx", "ry", "rot", "cor", "alfa", "modo", "borrar", "espelho" }`
+- `{ "forma": "linha", "em", "pts": [[x, y], …], "largura", "fechado", "cor", "alfa", "espelho" }`
+- `{ "forma": "pontos", "em", "raio", "n", "r", "semente", "cor", "alfa", "espelho" }`
+
+Write the sizes as on a normal head; `rosto.py` scales them by the chibi head (`ESCALA`). `padrao: false` keeps an
+option out of the plain defaults (the strong ones: no nose, a pout, anime blush, dark circles).
+
+## Adding things
+
+Everything is made by script and checked on renders: nothing by hand in Blender.
+
+- **A garment:** an entry in `PECAS` (`pecas.py`): the chains it's cut from, the cuts (`gola`, `gola_v`, `barra`,
+  `manga`, `perna`, `cava`), how loose (`folga`, `solta`), its layer (`camada`, outer over inner) and `cobre`. A cut is
+  one plane: a shape that isn't (a V) is two, each on its side. `cobre`'s trunk never starts above the collar's lowest
+  point (`fundo_da_gola` moves it down): skin hidden over an open collar shows the background through. Then
+  `cd ~/.local/share/muanlartins/criador && blender -b base.blend --python <repo>/scripts/criador/pecas.py -- kit <id>`.
+- **A hair style:** a function in `cabelos.py` from its blocks (`calota`, `mecha`, `franja`, `coque`, `nuvem`,
+  `costeletas`, `contorno`, `linha_padrao`), its entry in `ESTILOS`; same command with `cabelos.py`.
+- **A face option:** an entry in `rosto.py`'s lists; `python3 scripts/criador/rosto.py <kit>`. A new shape needs a
+  shape key in `base.py`'s `FORMAS_ROSTO` and a rebuild of the base (below).
+- **The base** (rarely: a new slider or face shape): `cd ~/.local/share/muanlartins/torcedores-2/base && blender -b
+  f.blend --python <repo>/scripts/criador/base.py -- ~/.local/share/muanlartins/criador/kit`, then every part again
+  (they carry the body's shape keys) and `acoes.py`.
+- **A prop:** a script in `scripts/criador/aderecos/<id>.py` on the mold, exported by `adereco.py` and checked on
+  its proof sheet (`prova.py`), as "Props and their points" says; then `miniaturas.py`.
+- **A style:** an entry in `estilos.py`'s `ESTILOS`; `python3 scripts/criador/estilos.py`, then `miniaturas.py`.
+- **A character from a description or a picture** (Codex's job, Luan's call): the closest recipe from the
+  catalogue, free pieces for its accessories, render it, fix, repeat; a part when primitives won't do. Save it under
+  `scripts/criador/exemplos/` when it's an example; give its `K1:` code (`codigoDe`) to whoever pastes it in the editor.
+
+**Check every change on renders** from front, three quarters, side and back, at the stand's size too, and lead with
+what's wrong (`brand/klein-toon-chibi.md`'s checklist): `uv run --no-project --with playwright --with pillow python3
+scripts/criador/receitas.py <receita>…` (a recipe's file or code; `-o` where), `prova.py` for a prop. Both run the
+runtime in Playwright's headless Chromium on the GPU (`pagina.py`) and refuse while Luan is live (`motor.ao_vivo()`).
+
+## The editor's pictures (`<kit>/miniaturas/`)
+
+Every option in the editor shows a picture of itself over its name, so nobody has to click through them all:
+`uv run --no-project --with playwright --with pillow python3 scripts/criador/miniaturas.py [<kit>]` builds each part
+and face option alone on the plain mannequin and frames it on what it changes (a part's slot from three quarters; the
+eyes up close, the pair in a 2:1 picture, for the eyes, irises, lashes and brows; the nose, the mouth, the face for its
+marks; a prop on its own box, the head's whole for one on the head; a style, the mannequin in it down to the
+shins), 192 px WebP with a transparent background, as `<group>-<id>.webp` (`<slot>-nenhum.webp` for "none",
+`estilo-<id>.webp` for a style). The
+editor finds them by that name (`Miniatura` in `criador.tsx`) and leaves out one the kit lacks, so the catalogue
+doesn't list them: **run it again after adding or changing a part, a prop, a style or a face option**, before shipping the kit. Look
+at them together (a contact sheet): two options whose pictures look alike are two options a viewer can't tell apart.
+It refuses while OBS is live or recording.
+
+## Shipping the kit
+
+The kit is out of git like the characters: locally `public/personagens/kit` links to
+`~/.local/share/muanlartins/criador/kit/`; `scripts/torcedor/publicar_personagens.py` zips it to a prerelease and
+`.github/workflows/personagens.yml` copies it to the bucket's `personagens/kit/`. A part's id, once published, is in
+someone's profile: never rename or remove one (hide it with `padrao: false` instead).
+
+## Tests
+
+`node --test scripts/criador.test.mjs`: `normalizar`, the catalogue filter, the K1 round trip, the plain default's
+determinism and variety, `exibido`'s priorities. `infra/perfil/index.test.mjs` covers `PUT /eu`'s `receita`. CI runs both.

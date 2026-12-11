@@ -2,7 +2,8 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { CANAL, rotas, T3_MAX } from "./rotas.mjs"
+import { CANAL, rotas, T3_MAX, RECEITA_MAX } from "./rotas.mjs"
+import { codigoDe, receitaDoCodigo } from "./receita.mjs"
 import { CAMPOS, DESENHO, enxugar, MECHA, normalizar, PALETAS, PECA } from "./torcedor3d.mjs"
 
 const VANDAL = "18609205-4edb-5966-cff8-0fba0230ba1e"
@@ -366,4 +367,30 @@ test("a special character is its owner's alone: nobody else saves it, not even t
   assert.equal(itens.get("woody_fdp").aparencia.personagem, "7uekvjjb")
   // The channel saves its own special for itself like anyone.
   assert.equal((await chamar("PUT", "/eu", { token: "canal", corpo: { personagem: "9pthekbh" } })).status, 200)
+})
+
+test("the creator's character (receita): kept as a canonical code, public with the fan, kept when other fields save", async () => {
+  const { chamar, itens } = montar()
+  const guardado = () => itens.get("fulano").aparencia
+  // a code with junk in it: out of range, unknown keys
+  const bruto = `K1:${Buffer.from(JSON.stringify({ pele: "#AA8866", corpo: { forte: 7 }, lixo: 1, pecas: { cabelo: { id: "cabelo-curto", cores: ["#112233"] } } })).toString("base64url")}`
+  const salvo = await chamar("PUT", "/eu", { token: "bom", corpo: { receita: bruto } })
+  assert.equal(salvo.status, 200)
+  const r = receitaDoCodigo(guardado().receita)
+  assert.equal(guardado().receita, codigoDe(r))
+  assert.deepEqual([r.pele, r.corpo.forte, r.pecas.cabelo.id, "lixo" in r], ["#aa8866", 1, "cabelo-curto", false])
+  assert.equal((await chamar("GET", "/torcedores", { query: { logins: "fulano" } })).body.fulano.receita, guardado().receita)
+  // left out: kept; null: dropped
+  await chamar("PUT", "/eu", { token: "bom", corpo: { cor: "#ff0000" } })
+  assert.equal(guardado().receita, codigoDe(r))
+  await chamar("PUT", "/eu", { token: "bom", corpo: { receita: null } })
+  assert.equal(guardado().receita, undefined)
+})
+
+test("the creator's character (receita): anything but a code that reads is refused, and so is more than RECEITA_MAX", async () => {
+  const { chamar } = montar()
+  for (const receita of ["T1:eyJ0b3BvIjoiYWZybyJ9", "K1:!!!", 42, { pele: "#ffffff" }, `K1:${"A".repeat(RECEITA_MAX)}`]) {
+    const r = await chamar("PUT", "/eu", { token: "bom", corpo: { receita } })
+    assert.equal(r.status, 400, JSON.stringify(receita).slice(0, 40))
+  }
 })

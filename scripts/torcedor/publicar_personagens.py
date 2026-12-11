@@ -3,6 +3,7 @@
 
     python3 scripts/torcedor/publicar_personagens.py padroes            # the four defaults and December's hats
     python3 scripts/torcedor/publicar_personagens.py especiais          # the specials (elenco.js ESPECIAIS)
+    python3 scripts/torcedor/publicar_personagens.py kit                # the creator's kit (scripts/criador/README.md)
     python3 scripts/torcedor/publicar_personagens.py <nome> <id> [<id>…] # any characters, as personagens-<nome>
     … --ver                                                              # only lists what would go
 
@@ -19,6 +20,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PASTA = ROOT / "public" / "personagens"
 ELENCO_JS = ROOT / "public" / "stream" / "torcedor3d" / "elenco.js"
 PACOTE = ("torcedor.glb", "cabeca.glb", "personagem.json", "folha.json", "bola.webp")
+# the creator's kit: the mannequin, the moves, the catalogue (and its parts in pecas/, the editor's pictures in miniaturas/)
+PACOTE_KIT = ("base.glb", "base.json", "acoes.glb", "catalogo.json")
 
 
 def elenco():
@@ -28,9 +31,14 @@ def elenco():
 
 
 def arquivos(pasta):
+    """A folder's files, by their path inside it; the kit's subfolders (pecas/, miniaturas/) too."""
     for f in sorted(pasta.iterdir()):
         if f.is_file() and "+" not in f.name:
-            yield f
+            yield f, f.name
+        elif f.is_dir() and pasta.name == "kit":
+            for g in sorted(f.iterdir()):
+                if g.is_file() and "+" not in g.name:
+                    yield g, f"{f.name}/{g.name}"
 
 
 def main():
@@ -42,7 +50,7 @@ def main():
     if not re.fullmatch(r"[a-z0-9-]+", a.nome):
         sys.exit(f"name: lowercase letters, digits and dashes only ({a.nome})")
     e = elenco()
-    pastas = {"padroes": [*e["padroes"], "acessorios"], "especiais": list(e["especiais"].values())}.get(a.nome, a.ids)
+    pastas = {"padroes": [*e["padroes"], "acessorios"], "especiais": list(e["especiais"].values()), "kit": ["kit"]}.get(a.nome, a.ids)
     if not pastas:
         sys.exit("which characters? padroes, especiais, or a name followed by ids")
     faltam = []
@@ -51,14 +59,14 @@ def main():
         if not d.is_dir():
             faltam.append(f"{p}: no folder")
         elif p != "acessorios":
-            faltam += [f"{p}: no {f}" for f in PACOTE if not (d / f).is_file()]
+            faltam += [f"{p}: no {f}" for f in (PACOTE_KIT if p == "kit" else PACOTE) if not (d / f).is_file()]
     if faltam:
         sys.exit("incomplete:\n  " + "\n  ".join(faltam))
     tag = f"personagens-{a.nome}"
     total = 0
     for p in pastas:
         fs = list(arquivos(PASTA / p))
-        total += sum(f.stat().st_size for f in fs)
+        total += sum(f.stat().st_size for f, _ in fs)
         print(f"{p}: {len(fs)} files")
     print(f"{tag}: {total / 1e6:.1f} MB")
     if a.ver:
@@ -68,8 +76,8 @@ def main():
         z = Path(tmp) / f"{tag}.zip"
         with zipfile.ZipFile(z, "w", zipfile.ZIP_STORED) as out:
             for p in pastas:
-                for f in arquivos(PASTA / p):
-                    out.write(f, f"{p}/{f.name}")
+                for f, nome in arquivos(PASTA / p):
+                    out.write(f, f"{p}/{nome}")
         existe = subprocess.run(["gh", "release", "view", tag], cwd=ROOT, capture_output=True).returncode == 0
         if not existe:
             gh("release", "create", tag, "--prerelease", "--draft", "--title", f"Personagens: {a.nome}",

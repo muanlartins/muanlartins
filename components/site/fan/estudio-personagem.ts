@@ -7,7 +7,7 @@
 import type { Choice } from "@/lib/profile"
 import type { Pose, Quadro } from "@/lib/torcedor3d-fotos"
 import type { Picture } from "@/components/site/fan/estudio"
-import { exibido } from "@/public/stream/torcedor3d/elenco.js"
+import { ehReceita, exibido } from "@/public/stream/torcedor3d/elenco.js"
 
 const ID = /^[a-z0-9]{4,16}$/
 /** The character someone's profile saved (`aparencia.personagem`), published or not, or null. */
@@ -45,7 +45,8 @@ async function bitmapPng(b: ImageBitmap, quadro: Quadro): Promise<Picture> {
 
 /** A picture cut from the character's sheet, or null when it has none yet (the GLB then draws it). */
 async function daFolha(id: string, quadro: Quadro, pose: Pose, variante: Variante, cor?: string, altura?: number): Promise<Picture | null> {
-  if (!NA_FOLHA.has(quadro)) return null
+  // a creator's character (K1:/KP:) has no sheets: it's built from the kit and photographed
+  if (!NA_FOLHA.has(quadro) || ehReceita(id)) return null
   const F = await carregarFolhas()
   // `altura` (device pixels): a picture shown big is cut from the big sheet when the character has one
   const c = await F.celula(id, { quadro, pose, variante, cor, altura })
@@ -54,6 +55,7 @@ async function daFolha(id: string, quadro: Quadro, pose: Pose, variante: Variant
 
 /** The ball's map from bola.webp, drawn on a canvas `2·altura × altura`, or null when the character has none yet. */
 export async function bolaDoPersonagem(id: string, altura: number): Promise<HTMLCanvasElement | null> {
+  if (ehReceita(id)) return null
   const F = await carregarFolhas()
   const b = await F.bola(id)
   if (!b) return null
@@ -103,7 +105,10 @@ export function fotosDoPersonagem(id: string, quadro: Quadro, altura: number, po
       if (!resto.length) return {} as Record<Pose, HTMLCanvasElement>
       const M = await carregar()
       await new Promise((r) => requestAnimationFrame(r))
-      const fotos = await M.fotos(id, resto, { altura, quadro })
+      // the team's colour, for a creator's character's plain shirt (the key carries it without its "#")
+      // and December's hat, on a creator's character (a made-to-measure one has it on its sheet)
+      const chapeu = variante !== "normal" ? variante : null
+      const fotos = await M.fotos(id, resto, { altura, quadro, cor: cor ? `#${cor.replace("#", "")}` : "", chapeu })
       if (!fotos) throw new Error(`personagem ${id}`)
       return fotos as Record<Pose, HTMLCanvasElement>
     })
