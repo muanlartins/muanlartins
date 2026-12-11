@@ -36,8 +36,11 @@
       meanwhile, which then stays. In Terapia the Terapeuta comes without its consultório behind him (CENA_OPCOES:
       the scene is the consultório already); elsewhere its switch is his. In Terapia and Aula the page cuts him out
       of the camera (`recorte`, 2026-12-06), so he stands inside the scene's room instead of in a camera box.
-      The Torcedor (filtros/torcedor/) asks whose fan he wears: a login typed (Enter) or one of the latest picked
-      (opcoes.torcedor, kept with the last 8 in `recentes`).
+      The Torcedor (filtros/torcedor/) asks whom he wears (opcoes.torcedor), only from what he types (Luan,
+      2026-12-11: no names picked beforehand): a box suggesting, as he types, the viewers who ever watched a live (the
+      Σ API's audience through the filters' server, /sigma/audiencia) and the ready-made characters of every universe
+      (torcedor3d/famosos.js, as the creator lists them: `p:<id>`), or any login typed; and those characters under it
+      as a gallery by universe.
 
       "Voz no microfone" (2026-12-11, Luan: "filtros de voz que sejam engraçados"): the voices of vozes.js, sent to
       the Microfone's "Voz" filter in OBS (brand/twitch/obs.py, VOICE: our own VST effect, scripts/vozes/) as its
@@ -304,8 +307,69 @@
       .quem input:focus-visible {
         outline: 2px solid var(--paper);
       }
-      .quem .decalques {
-        margin-top: 8px;
+      .quem-agora {
+        margin: 0 0 8px;
+        color: rgb(244 245 247 / 0.75);
+        font-size: 13px;
+      }
+      .quem-agora b {
+        color: var(--paper);
+      }
+      /* the suggestions open under the box, as the filters' list does under its button */
+      .quem-caixa {
+        position: relative;
+      }
+      .quem .lista [role="option"] small {
+        margin-left: auto;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+        text-align: right;
+      }
+      .quem details {
+        margin-top: 12px;
+      }
+      .quem summary {
+        color: rgb(244 245 247 / 0.75);
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .universos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 8px 0;
+      }
+      .universos button {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      .prontos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 6px;
+      }
+      .prontos button {
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 4px;
+        padding: 6px 4px;
+        font-size: 12px;
+        line-height: 1.2;
+        text-align: center;
+      }
+      .prontos .icone {
+        width: 64px;
+        height: 64px;
+      }
+      .prontos small {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 11px;
+      }
+      .quem .vazio {
+        margin: 6px 0 0;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
       }
       /* The cars' paint: colour swatches, then the decals. */
       .pintura {
@@ -413,9 +477,17 @@
         <div class="decalques" id="decalques"></div>
       </div>
       <div class="pintura quem" id="quem" hidden>
-        <h3><label for="quem-login">Quem eu viro</label></h3>
-        <input id="quem-login" type="text" placeholder="Login da Twitch" autocomplete="off" spellcheck="false" />
-        <div class="decalques" id="quem-recentes"></div>
+        <h3><label for="quem-busca">Quem eu viro</label></h3>
+        <p class="quem-agora" id="quem-agora" aria-live="polite"></p>
+        <div class="quem-caixa">
+          <input id="quem-busca" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quem-sugestoes" placeholder="Login ou personagem" autocomplete="off" spellcheck="false" />
+          <ul class="lista" id="quem-sugestoes" role="listbox" aria-label="Sugestões" hidden></ul>
+        </div>
+        <details id="quem-prontos">
+          <summary>Personagens prontos</summary>
+          <div class="universos" id="quem-universos" role="group" aria-label="Universo"></div>
+          <div class="prontos" id="quem-grade"></div>
+        </details>
       </div>
       <div id="dicas"></div>
     </section>
@@ -451,6 +523,9 @@
       // game, or none), its switches (`opcoes`, [id, name]) and its gestures (`gestos`, [ability, how]). Those marked
       // `fora` stay off the dock (Pop and the lens).
       const FILTROS = (await (await import("./filtros/index.js")).lista()).filter((f) => !f.fora)
+      // The Torcedor's ready-made characters (famosos.js) and where the kit's pictures are (receita.js).
+      const { catalogoDoKit, famosos: listaDeFamosos, idDoPersonagem, PREFIXO } = await import("./torcedor3d/famosos.js")
+      const { urlDoKit } = await import("./torcedor3d/receita.js")
       const { VOZES, vozDe, vozDoFiltro, chunk } = await import("./vozes.js")
       // The cars' paints ([id, name, swatch]; the page has the colours it draws) and decals ([id, name]).
       const CORES = [
@@ -851,19 +926,9 @@
             }),
           )
         }
-        // The Torcedor: whose fan he wears (opcoes.torcedor), typed or picked again from the latest.
+        // The Torcedor: whom he wears (opcoes.torcedor).
         $("quem").hidden = !ativo.torcedor
-        if (ativo.torcedor) {
-          const agora = state.opcoes.torcedor || ""
-          if (document.activeElement !== $("quem-login")) $("quem-login").value = agora
-          $("quem-recentes").replaceChildren(
-            ...(state.recentes || []).map((login) => {
-              const b = botao(texto(login), () => escolherTorcedor(login))
-              b.classList.toggle("active", login === agora)
-              return b
-            }),
-          )
-        }
+        if (ativo.torcedor) desenharQuem()
         $("dicas").replaceChildren(
           ...(ativo.gestos || []).map(([nome, como]) => {
             const p = document.createElement("p")
@@ -873,22 +938,190 @@
           }),
         )
       }
+      // --- the Torcedor's person ---------------------------------------------------------------------------
       // A Twitch login, as the page takes it.
       const loginDe = (t) => t.trim().replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25)
+      // Accents and case don't count when matching what he types.
+      const chave = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim()
+      // The ready-made characters (famosos.js: the kit's bases, the old specials, the channel's four) and everyone who
+      // ever watched a live, read again every 10 minutes; either may be empty (no kit, no server route yet).
+      let famosos = []
+      let torcida = [] // { login, lives }
+      let universo = ""
+      // The picks kept before 2026-12-11 (the latest 8 under the box) are gone: only what he types.
+      if (state.recentes) {
+        delete state.recentes
+        save()
+      }
+      const famosoDe = (valor) => {
+        const id = idDoPersonagem(valor)
+        return id ? famosos.find((f) => f.id === id) : null
+      }
+      const nomeDe = (valor) => {
+        const f = famosoDe(valor)
+        return f ? (f.nome === f.universo ? f.nome : `${f.nome} · ${f.universo}`) : valor
+      }
+      // A character's picture from the kit (miniaturas.py), or the plain head when the kit has none for it.
+      const miniatura = (f) => `<span class="icone"><img data-miniatura src="${texto(urlDoKit("/personagens/kit", f.miniatura))}" alt="" /></span>`
+      function semMiniatura(el) {
+        for (const img of el.querySelectorAll("img[data-miniatura]"))
+          img.onerror = () => {
+            img.parentElement.innerHTML = DESENHOS.pessoa
+          }
+      }
+      async function carregarQuem() {
+        const [cat, aud] = await Promise.all([
+          catalogoDoKit("/personagens/kit"),
+          fetch("/sigma/audiencia", { signal: AbortSignal.timeout(8000) })
+            .then((r) => (r.ok ? r.json() : { pessoas: [] }))
+            .catch(() => ({ pessoas: [] })),
+        ])
+        famosos = listaDeFamosos(cat)
+        const pessoas = (aud.pessoas || []).filter((p) => typeof p?.login === "string" && p.login !== "muanlartins")
+        // the channel itself first, then whoever came to the most lives
+        torcida = [{ login: "muanlartins", lives: Infinity }, ...pessoas.map((p) => ({ login: p.login, lives: p.lives ?? 0 }))].sort((a, b) => b.lives - a.lives)
+        if (!$("quem").hidden) desenharQuem()
+      }
+      carregarQuem()
+      setInterval(carregarQuem, 10 * 60 * 1000)
+
+      // What he typed against both lists: those starting with it first, then a word of it, then containing it; and,
+      // when it can be a login nobody listed, that login itself, last.
+      function sugestoes(q) {
+        const k = chave(q)
+        if (!k) return []
+        const nota = (t) => {
+          t = chave(t)
+          return t.startsWith(k) ? 0 : t.split(/[\s·_.-]+/).some((p) => p.startsWith(k)) ? 1 : t.includes(k) ? 2 : 9
+        }
+        const pessoas = torcida
+          .map((p) => ({ p, n: nota(p.login) }))
+          .filter((x) => x.n < 9)
+          .sort((a, b) => a.n - b.n)
+          .slice(0, 6)
+          .map(({ p }) => ({ valor: p.login, nome: p.login, info: p.lives === Infinity ? "o canal" : `${p.lives} ${p.lives === 1 ? "live" : "lives"}`, grupo: "Torcida" }))
+        const personagens = famosos
+          .map((f) => ({ f, n: Math.min(nota(f.nome), nota(f.universo)) }))
+          .filter((x) => x.n < 9)
+          .sort((a, b) => a.n - b.n)
+          .slice(0, 6)
+          .map(({ f }) => ({ valor: `${PREFIXO}${f.id}`, nome: f.nome, info: f.universo, grupo: "Personagens", famoso: f }))
+        const login = loginDe(q)
+        const outro = login && !torcida.some((p) => p.login === login) ? [{ valor: login, nome: `Usar o login ${login}`, grupo: "Outro login" }] : []
+        return [...pessoas, ...personagens, ...outro]
+      }
+
+      let focoQuem = -1
+      let listaQuem = []
+      function abrirSugestoes() {
+        listaQuem = sugestoes($("quem-busca").value)
+        if (!listaQuem.length) return fecharSugestoes()
+        const ul = $("quem-sugestoes")
+        let grupo = null
+        const itens = []
+        listaQuem.forEach((s, i) => {
+          if (s.grupo !== grupo) {
+            grupo = s.grupo
+            const t = document.createElement("li")
+            t.className = "jogo"
+            t.setAttribute("role", "presentation")
+            t.textContent = grupo
+            itens.push(t)
+          }
+          const li = document.createElement("li")
+          li.setAttribute("role", "option")
+          li.id = `quem-op-${i}`
+          li.innerHTML = `${s.famoso ? miniatura(s.famoso) : `<span class="icone">${DESENHOS.pessoa}</span>`}<span>${texto(s.nome)}</span>${s.info ? `<small>${texto(s.info)}</small>` : ""}`
+          // on pointerdown, so the box keeps its focus and the pick lands before its blur closes the list
+          li.onpointerdown = (e) => {
+            e.preventDefault()
+            escolherTorcedor(s.valor)
+          }
+          itens.push(li)
+        })
+        ul.replaceChildren(...itens)
+        semMiniatura(ul)
+        ul.hidden = false
+        $("quem-busca").setAttribute("aria-expanded", "true")
+        moverQuem(0)
+      }
+      function fecharSugestoes() {
+        $("quem-sugestoes").hidden = true
+        $("quem-busca").setAttribute("aria-expanded", "false")
+        $("quem-busca").removeAttribute("aria-activedescendant")
+        focoQuem = -1
+      }
+      function moverQuem(i) {
+        const ops = [...$("quem-sugestoes").querySelectorAll('[role="option"]')]
+        if (!ops.length) return
+        focoQuem = (i + ops.length) % ops.length
+        ops.forEach((o, k) => o.classList.toggle("foco", k === focoQuem))
+        $("quem-busca").setAttribute("aria-activedescendant", ops[focoQuem].id)
+        ops[focoQuem].scrollIntoView({ block: "nearest" })
+      }
+      $("quem-busca").addEventListener("input", abrirSugestoes)
+      $("quem-busca").addEventListener("blur", fecharSugestoes)
+      $("quem-busca").addEventListener("keydown", (e) => {
+        const aberta = !$("quem-sugestoes").hidden
+        if (e.key === "ArrowDown") aberta ? moverQuem(focoQuem + 1) : abrirSugestoes()
+        else if (e.key === "ArrowUp") aberta && moverQuem(focoQuem - 1)
+        else if (e.key === "Enter") {
+          const s = aberta && listaQuem[focoQuem]
+          if (s) escolherTorcedor(s.valor)
+          else escolherTorcedor($("quem-busca").value)
+        } else if (e.key === "Escape") {
+          $("quem-busca").value = ""
+          fecharSugestoes()
+        } else return
+        e.preventDefault()
+      })
+
+      // Who's on, and the gallery of ready-made characters by universe.
+      function desenharQuem() {
+        const agora = state.opcoes.torcedor || ""
+        $("quem-agora").innerHTML = agora ? `Agora: <b>${texto(nomeDe(agora))}</b>` : "Ninguém ainda: digite um login ou um personagem."
+        const universos = [...new Set(famosos.map((f) => f.universo))]
+        if (universo && !universos.includes(universo)) universo = ""
+        $("quem-universos").replaceChildren(
+          ...["", ...universos].map((u) => {
+            const b = botao(texto(u || "Todos"), () => {
+              universo = u
+              desenharQuem()
+            })
+            b.classList.toggle("active", u === universo)
+            b.setAttribute("aria-pressed", String(u === universo))
+            return b
+          }),
+        )
+        const lista = famosos.filter((f) => !universo || f.universo === universo)
+        if (!lista.length) {
+          const p = document.createElement("p")
+          p.className = "vazio"
+          p.textContent = "Nenhum personagem pronto no kit ainda."
+          $("quem-grade").replaceChildren(p)
+          return
+        }
+        $("quem-grade").replaceChildren(
+          ...lista.map((f) => {
+            const valor = `${PREFIXO}${f.id}`
+            const b = botao(`${miniatura(f)}<span>${texto(f.nome)}</span>${universo ? "" : `<small>${texto(f.universo)}</small>`}`, () => escolherTorcedor(valor))
+            b.classList.toggle("active", valor === agora)
+            b.setAttribute("aria-pressed", String(valor === agora))
+            return b
+          }),
+        )
+        semMiniatura($("quem-grade"))
+      }
       function escolherTorcedor(valor) {
-        const login = loginDe(valor)
-        if (!login) return
-        state.opcoes.torcedor = login
-        state.recentes = [login, ...(state.recentes || []).filter((l) => l !== login)].slice(0, 8)
+        const v = idDoPersonagem(valor) ? valor : loginDe(valor)
+        if (!v) return
+        state.opcoes.torcedor = v
         save()
         send({ filtro: atual, opcoes: opcoes() })
-        $("quem-login").value = login
+        $("quem-busca").value = ""
+        fecharSugestoes()
         desenhar()
       }
-      $("quem-login").addEventListener("keydown", (e) => {
-        if (e.key === "Enter") escolherTorcedor($("quem-login").value)
-      })
-      $("quem-login").addEventListener("change", () => escolherTorcedor($("quem-login").value))
       // The filters' sounds, for all of them: on unless muted.
       const sons = () => $("sons").classList.toggle("active", !state.opcoes.mudo)
       $("sons").onclick = () => {

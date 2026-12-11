@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { test } from "node:test"
 import { normalizar, codigoDe, receitaDoCodigo, receitaPadrao, mesmaForma, soAjustes, PADRAO, SLOTS, CAMADAS_DO_ROSTO } from "../public/stream/torcedor3d/receita.js"
 import { exibido, ehReceita, receitaPadraoDe, receitaDoPronto, prontoDaReceita, PADROES, PRONTOS, ESPECIAIS, ANONIMO } from "../public/stream/torcedor3d/elenco.js"
+import { famosos, idDoPersonagem, refDoPersonagem, PREFIXO } from "../public/stream/torcedor3d/famosos.js"
 
 // a catalogue as the kit's (scripts/criador/ writes the real one): a few parts and face options
 const CATALOGO = {
@@ -224,6 +225,24 @@ test("old and imported recipes keep the chibi head and independently adjustable 
     assert.deepEqual([r.corpo.cabeca, r.corpo.barriga, r.corpo.pernas, r.corpo.quadril, r.corpo.compacto], [1,1,.2,.5,0])
     assert.deepEqual(receitaDoCodigo(codigoDe(r)), r)
   }
+})
+
+test("famosos: the kit's bases and every ready-made character, each once with a drawable ref, named as p:<id>", () => {
+  const sem = famosos({})
+  assert.equal(sem.length, new Set([...Object.values(ESPECIAIS), ...PADROES]).size)
+  const cat = { ...CATALOGO, bases: [{ id: "base-teste", nome: "Teste", universo: "Um universo", receita: { pele: "#f2c9a8", pecas: { cabelo: { id: "cabelo-curto" } } } }, { id: "../fora", nome: "x", receita: {} }] }
+  const lista = famosos(cat)
+  assert.equal(lista.length, sem.length + 1)
+  assert.equal(new Set(lista.map((f) => f.id)).size, lista.length)
+  for (const f of lista) assert.ok(ehReceita(f.ref), f.id)
+  const base = lista.find((f) => f.id === "base-teste")
+  assert.equal(base.universo, "Um universo")
+  assert.equal(receitaDoCodigo(base.ref).pecas.cabelo.id, "cabelo-curto")
+  assert.equal(refDoPersonagem(`${PREFIXO}base-teste`, cat), base.ref)
+  assert.equal(refDoPersonagem(`${PREFIXO}${PADROES[0]}`, {}), receitaDoPronto(PADROES[0]))
+  assert.equal(refDoPersonagem("leila_m_30", cat), null)
+  assert.equal(idDoPersonagem("p:../x"), null)
+  assert.equal(idDoPersonagem("muanlartins"), null)
 })
 
 test("cada assinatura de uma base tem um gesto público e um efeito no kit", async () => {
