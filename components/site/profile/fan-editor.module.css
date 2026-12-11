@@ -42,6 +42,48 @@
   }
 }
 
+/* The creator scrolls with the page. Keep the model between the fixed site header and the save bar. */
+.criador {
+  --altura-previa: min(27dvh, 14rem);
+}
+.colunaPrevia {
+  display: contents;
+}
+.previaCriador {
+  position: sticky;
+  top: 4.125rem;
+  z-index: 3;
+  height: var(--altura-previa);
+}
+.painelCriador {
+  padding-top: 1rem;
+}
+@media (max-width: 767.98px) {
+  .previaCriador {
+    box-sizing: content-box;
+    border-top: 1.25rem solid var(--color-ground);
+  }
+  .painelCriador :is(button, input, select, summary) {
+    scroll-margin-top: calc(6rem + var(--altura-previa));
+  }
+}
+@media (min-width: 768px) {
+  .colunaPrevia {
+    display: block;
+    container-type: inline-size;
+  }
+  .previaCriador {
+    --lado: min(100cqw, max(8rem, calc(100dvh - 10rem)));
+    top: max(4.5rem, calc((100dvh - var(--lado)) / 2));
+    width: var(--lado);
+    height: var(--lado);
+    margin-inline: auto;
+  }
+  .painelCriador {
+    padding-top: 0;
+  }
+}
+
 .faixa {
   --p: 50%;
   appearance: none;

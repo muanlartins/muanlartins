@@ -171,31 +171,32 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <div className="space-y-3 md:sticky md:top-4 md:self-start">
-        <div className="cut relative aspect-square w-full overflow-hidden bg-klein">
+    <div className={cn(css.criador, "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-6")}>
+      <div className={css.colunaPrevia}>
+        <div className={cn(css.previaCriador, "cut overflow-hidden bg-klein")}>
           <canvas ref={tela} role="img" aria-label="O seu personagem" className={cn("absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing", falhou && "hidden")} />
           {falhou && <p className="absolute inset-0 grid place-items-center p-6 text-center text-paper">O criador não abriu. Recarrega a página pra tentar de novo.</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={sortear} disabled={!catalogo}>Sortear</Button>
-          <Button size="sm" onClick={() => aoMudar(null)} disabled={!codigo}>Voltar ao padrão</Button>
-          <Button size="sm" onClick={copiar} disabled={!receita}>Copiar código</Button>
-        </div>
-        {acoes.length > 0 && <details>
-          <summary className="cursor-pointer text-sm font-medium">Testar animação</summary>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {acoes.map(a => <Button key={a.nome} size="sm" onClick={() => palco.current?.tocar(a.nome)}>{a.rotulo}</Button>)}
-          </div>
-        </details>}
-        <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), usarCodigo())}>
-          <Input value={colar} onChange={(e) => setColar(e.target.value)} placeholder="Colar um código K1:…" aria-label="Código de um personagem" boxClassName="min-w-0 flex-1" />
-          <Button size="sm" type="submit" disabled={!colar.trim() || !catalogo}>Usar código</Button>
-        </form>
-        {recado && <p role="status" className="text-[13px] text-muted">{recado}</p>}
       </div>
-
-      <div className="min-w-0 space-y-6">
+      <div className={cn(css.painelCriador, "min-w-0 space-y-6")}>
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={sortear} disabled={!catalogo}>Sortear</Button>
+            <Button size="sm" onClick={() => aoMudar(null)} disabled={!codigo}>Voltar ao padrão</Button>
+            <Button size="sm" onClick={copiar} disabled={!receita}>Copiar código</Button>
+          </div>
+          {acoes.length > 0 && <details>
+            <summary className="cursor-pointer text-sm font-medium">Testar animação</summary>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {acoes.map(a => <Button key={a.nome} size="sm" onClick={() => palco.current?.tocar(a.nome)}>{a.rotulo}</Button>)}
+            </div>
+          </details>}
+          <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), usarCodigo())}>
+            <Input value={colar} onChange={(e) => setColar(e.target.value)} placeholder="Colar um código K1:…" aria-label="Código de um personagem" boxClassName="min-w-0 flex-1" />
+            <Button size="sm" type="submit" disabled={!colar.trim() || !catalogo}>Usar código</Button>
+          </form>
+          {recado && <p role="status" className="text-[13px] text-muted">{recado}</p>}
+        </div>
         <Tabs label="Partes do personagem" items={ABAS} value={aba} onChange={setAba} idPrefix="criador" />
         {!receita || !catalogo ? (
           <div className="grid gap-3" aria-busy>

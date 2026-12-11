@@ -89,6 +89,8 @@ Banner words (GOOOL!, FIM DE JOGO) are uppercase and heavy (700); everything els
 - Every page: the header, `PageIntro` (an h1 and one line; viewer pages too), the first block **48 px** below it,
   sections **64 px** apart (`mt-16` / `space-y-16`), the footer. Inside a card, 20 px of padding (`p-5`), rows
   `px-4 py-3`, gaps of 8, 12 or 16 px.
+- In the character creator, the model stays vertically centred beside the controls as they scroll. On a phone, a
+  compact preview stays below the fixed header with room for the controls underneath.
 - Paragraphs at most 38 rem wide.
 - Grids fill their rows: no orphan tile (seven tiles go 4+3 or into two columns, not 3+3+1).
 - **The channel's and games' menu.** From 1280 px, in the left margin as today. Below it, one line that scrolls
