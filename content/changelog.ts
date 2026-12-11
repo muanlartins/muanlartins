@@ -118,7 +118,7 @@ export const UPCOMING: Upcoming[] = [
     status: "agora",
     tag: "live",
     title: "A comemoração do seu gol",
-    text: "Quando o gol é dedicado a você, seu personagem aparece em destaque com a animação e os emojis que você escolheu no perfil.",
+    text: "Quando o gol é dedicado a você, seu personagem aparece em destaque com a animação que você escolheu no perfil.",
   },
   {
     id: "modo-narrador",

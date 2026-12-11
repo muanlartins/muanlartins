@@ -254,7 +254,8 @@ Every piece of data the browser fetches has all four states designed:
   viewers should read.
 
 On the fan profile, character recipes live together in Estilos → Personagens famosos, filterable by universe.
-Team, arrival shout, stickers and event animations belong in Na live beside the preview. Changing a character keeps the viewer’s live choices.
+Show a tall portrait on the left of each card and the name and universe on the right.
+Team, arrival shout and visual event animations belong in Na live beside the preview. Changing a character keeps the viewer’s live choices.
 
 ## Before shipping a screen
 

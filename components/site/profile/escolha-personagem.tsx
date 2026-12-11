@@ -1,11 +1,11 @@
 "use client"
 
 import { Criador } from "@/components/site/profile/criador"
-import { FraseGrupo, StickersGrupo, TimeGrupo } from "@/components/site/profile/fan-editor"
+import { FraseGrupo, TimeGrupo } from "@/components/site/profile/fan-editor"
 import { corDoTime, type Torcedor3D } from "@/lib/torcedor3d"
 import { receitaDoPronto } from "@/public/stream/torcedor3d/elenco.js"
 
-export function EscolhaPersonagem({ login, personagem, aoEscolher, receita, aoMudarReceita, look, trocar, emojis }: {
+export function EscolhaPersonagem({ login, personagem, aoEscolher, receita, aoMudarReceita, look, trocar }: {
   login: string
   personagem: string | null
   aoEscolher: (id: string | null) => void
@@ -13,7 +13,6 @@ export function EscolhaPersonagem({ login, personagem, aoEscolher, receita, aoMu
   aoMudarReceita: (codigo: string | null) => void
   look: Torcedor3D | null
   trocar: (novo: Torcedor3D) => void
-  emojis: string[]
 }) {
   // Existing P1 picks open with the same appearance. Only editing the model replaces the stored pick.
   const herdada = personagem ? receitaDoPronto(personagem) : null
@@ -24,7 +23,6 @@ export function EscolhaPersonagem({ login, personagem, aoEscolher, receita, aoMu
     if (look) trocar({ ...look, [evento]: nome })
   }} torcida={look && <>
     <FraseGrupo look={look} trocar={trocar} />
-    <StickersGrupo look={look} trocar={trocar} emojis={emojis} />
     <TimeGrupo look={look} trocar={trocar} />
   </>} />
 }

@@ -345,9 +345,9 @@ determinism and variety, `exibido`'s priorities. `infra/perfil/index.test.mjs` c
 
 Cada entrada de `bases.json` leva um `universo` para o filtro de Personagens famosos.
 As antigas escolhas P1 abrem no criador com a receita que já tinham. Ao editar a aparência, o perfil salva a cópia K1.
-As reações pertencem ao torcedor. Trocar de personagem preserva a comemoração, o time, o grito e os emojis.
+As reações pertencem ao torcedor. Trocar de personagem preserva a comemoração, o time e o grito.
 
-A aba Na live lê as ações públicas do palco. Um clipe registrado no kit pode ser usado por qualquer receita.
+A aba Na live lê as ações públicas do palco. Rode `miniaturas.py` depois de acrescentar uma ação: a folha `acao-<id>.webp` tem oito quadros do gesto real e serve aos dois seletores de evento. Um clipe registrado no kit pode ser usado por qualquer receita.
 Para revisar, escolha a ação em dois personagens com proporções diferentes e confira frente, perfil e mãos durante o movimento.
 No campeonato, `t3.reacaoTitulo` escolhe o gesto que vem depois da taça. A Torcida lê `t3.reacaoGol` no mesmo perfil usado para a arquibancada. Confira o ciclo de entrada e saída em
 `/stream/torcida.html?demo=gol&pessoas=1&narrador=0`. Em `?demo=parado`, G simula um gol nosso e C um gol deles.

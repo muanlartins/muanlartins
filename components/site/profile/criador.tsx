@@ -199,9 +199,7 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
           </div>
           {acoes.length > 0 && <details>
             <summary className="cursor-pointer text-sm font-medium">Testar animação</summary>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {acoes.map(a => <Button key={a.nome} size="sm" onClick={() => palco.current?.tocar(a.nome)}>{a.rotulo}</Button>)}
-            </div>
+            <GaleriaAcoes titulo="Testar animação" acoes={acoes} tocar={nome => palco.current?.tocar(nome)} />
           </details>}
           <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), usarCodigo())}>
             <Input value={colar} onChange={(e) => setColar(e.target.value)} placeholder="Colar um código K1:…" aria-label="Código de um personagem" boxClassName="min-w-0 flex-1" />
@@ -357,14 +355,15 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
               </>}
             </TabPanel>}
             {aba === "live" && <TabPanel id="live" idPrefix="criador" className="space-y-8">
-              {REACOES.map(({ campo, titulo, grupo, padrao }) => <Grupo key={campo} titulo={titulo}>
-                <div role="group" aria-label={grupo} className="flex flex-wrap gap-2">
-                  {acoes.map(a => <Choice key={a.nome} size="sm" on={(acoes.find(opcao => opcao.nome === reacoes?.[campo])?.nome ?? padrao) === a.nome} onClick={() => {
-                    aoEscolherReacao(campo, a.nome)
-                    palco.current?.tocar(a.nome)
-                  }}>{a.rotulo}</Choice>)}
-                </div>
-              </Grupo>)}
+              {REACOES.map(({ campo, titulo, grupo, padrao }) => {
+                const atual = acoes.find(a => a.nome === reacoes?.[campo])?.nome ?? padrao
+                return <Grupo key={campo} titulo={titulo}>
+                  <GaleriaAcoes titulo={grupo} acoes={acoes} atual={atual} tocar={nome => {
+                    aoEscolherReacao(campo, nome)
+                    palco.current?.tocar(nome)
+                  }} />
+                </Grupo>
+              })}
               {torcida}
             </TabPanel>}
             {aba === "estilos" && <TabPanel id="estilos" idPrefix="criador" className="space-y-4">
@@ -377,15 +376,17 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
                     {universos.map(u => <option key={u}>{u}</option>)}
                   </select>
                 </div>
-                <div role="group" aria-label="Personagens famosos" className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div role="group" aria-label="Personagens famosos" className={css.galeriaFamosos}>
                   {bases.filter(b => !universo || b.universo === universo).map(b =>
                     <Choice key={b.id} on={b.codigo === codigo} onClick={() => {
                       aoMudar(b.codigo)
                       setIndiceLivre(0)
-                    }} className="flex-col gap-1 px-2 py-3 text-center">
+                    }} className="justify-start gap-3 px-2 py-2 text-left">
                       <Miniatura grupo="base" id={b.id} />
-                      <span className="text-sm font-semibold leading-tight">{b.nome}</span>
-                      {!universo && <span className="text-xs font-normal">{b.universo}</span>}
+                      <span className="grid min-w-0 gap-1">
+                        <span className="text-base font-semibold leading-tight">{b.nome}</span>
+                        <span className="text-xs font-normal">{b.universo}</span>
+                      </span>
                     </Choice>)}
                 </div>
               </section>
@@ -404,6 +405,16 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
       </div>
     </div>
   )
+}
+
+function GaleriaAcoes({ titulo, acoes, atual, tocar }: { titulo: string; acoes: Acao[]; atual?: string; tocar: (nome: string) => void }) {
+  return <div role="group" aria-label={titulo} className={css.galeriaAcoes}>
+    {acoes.map(a => <Choice key={a.nome} size="sm" className={cn(css.opcaoAcao, "flex-col gap-1 p-2")}
+      on={atual === a.nome} aria-pressed={atual === undefined ? undefined : atual === a.nome} onClick={() => tocar(a.nome)}>
+      <span aria-hidden="true" className={css.filmeAcao} style={{ backgroundImage: `url(${R.urlDoKit(KIT, `miniaturas/acao-${a.nome}.webp`)})` }} />
+      <span className="text-sm leading-tight">{a.rotulo}</span>
+    </Choice>)}
+  </div>
 }
 
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -426,7 +437,7 @@ function Miniatura({ grupo, id }: { grupo: string; id: string }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a file of the kit, outside the build
     <img src={R.urlDoKit(KIT, `miniaturas/${grupo}-${id || "nenhum"}.webp`)} alt="" width={largo ? 128 : 64} height={alto ? 96 : 64} loading="lazy"
-      className={largo ? "h-16 w-32" : alto ? "h-24 w-16" : "size-16"} onError={() => setFalhou(true)} />
+      className={grupo === "base" ? "h-40 w-[6.667rem] shrink-0 object-contain" : largo ? "h-16 w-32" : alto ? "h-24 w-16" : "size-16"} onError={() => setFalhou(true)} />
   )
 }
 

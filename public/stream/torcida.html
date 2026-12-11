@@ -118,17 +118,6 @@
         pointer-events: none;
         z-index: 60;
       }
-      .emojis-destaque {
-        position: absolute;
-        top: 18%;
-        left: 80%;
-        font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
-        font-size: 34px;
-        line-height: 1.2;
-        width: min-content;
-        animation: chegada-emojis .45s ease-out both;
-      }
-      @keyframes chegada-emojis { from { transform: translateY(12px); opacity: 0; } }
       #destaque-gol canvas { width: 100%; height: 100%; }
 
       /* The banner over the stand: the stream's plate, Klein, cut at 45°. */
@@ -291,7 +280,7 @@
       // arrive and every two minutes, so a change made on the site shows up during the live.
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const escolhas = new Map() // login → what the profile API has for them
-      // Their fan, undressed: what it does (fes), shouts (frase) and throws (stickers) on the stand.
+      // Their fan, undressed: what it does (fes) and shouts (frase) on the stand.
       const fa = (login) => torcedorDe(escolhas.get(login) ?? null, login)
       // December puts Santa's hat on everyone (?natal to see it any day), checked now and then since the source stays
       // open for days.
@@ -415,33 +404,6 @@
         falar(p, frase)
       }
 
-      // On a goal, each fan throws their stickers: a few from each, at most STICKERS on screen.
-      const STICKERS = 36
-      function soltarStickers(quando) {
-        const todos = []
-        for (const p of pessoas.values()) {
-          if (!naArquibancada.has(p.login)) continue
-          for (const emoji of fa(p.login).stickers[quando]) todos.push([p, emoji])
-        }
-        todos.sort(() => Math.random() - 0.5)
-        const alto = torcida.clientHeight
-        for (const [p, emoji] of todos.slice(0, STICKERS)) {
-          const onde = stand.onde(p.login)
-          if (!onde) continue
-          const el = document.createElement("span")
-          el.className = "sticker"
-          el.textContent = emoji
-          el.style.left = `${onde.x}px`
-          el.style.bottom = `${alto - onde.y}px`
-          el.style.setProperty("--dx", `${(Math.random() - 0.5) * 120}px`)
-          el.style.setProperty("--sobe", `${-120 - Math.random() * 160}px`)
-          el.style.setProperty("--espera", `${Math.random() * 1.4}s`)
-          el.style.setProperty("--t", `${2 + Math.random()}s`)
-          torcida.append(el)
-          setTimeout(() => el.remove(), 4500)
-        }
-      }
-
       // --- The stand -------------------------------------------------------------------------------------------
       // The rank's emblem by the name; the channel's name alone, so it fits.
       const emblemaDe = (login) => (login !== CHANNEL && (SIGMA_API || params.has("demo")) ? Sigma.ranque(sigma(login), "pt", JOGO).emblema : null)
@@ -563,13 +525,10 @@
         const caixa = document.getElementById("destaque-gol")
         const tela = document.createElement("canvas")
         const look = lookDe(escolhas.get(p.login), p.login)
-        const emojis = document.createElement("span")
-        emojis.className = "emojis-destaque"
-        emojis.textContent = look.stickers.gol.join(" ")
         let ator, encerrado = false, mostrando = false
         const apresentar = () => {
           if (!ator || !mostrando || encerrado) return
-          caixa.replaceChildren(tela, emojis)
+          caixa.replaceChildren(tela)
           const acao = ator.acoes.find(a => a.nome === look.reacaoGol) ?? ator.acoes.find(a => a.nome === "comemora")
           if (acao) ator.tocar(acao.nome)
         }
@@ -671,11 +630,9 @@
         gol({ nosso, kmh }) {
           if (!nosso) {
             narrar(voz(pick(CONTRA)))
-            soltarStickers("contra")
             return stand.evento("deles", { ms: 3300 })
           }
           stand.evento("gol", { placa: "GOOOL!" })
-          soltarStickers("gol")
           faixa("GOOOL!", kmh ? `${kmh} km/h` : "")
           const dedicado = sortear()
           if (dedicado) dedicar(dedicado)
@@ -698,22 +655,18 @@
         // Valorant, from scripts/valorant.py through the dock. `placar` is ours–theirs, "7–5".
         rodada({ nosso, placar }) {
           if (!nosso) {
-            soltarStickers("contra")
             return stand.evento("deles", { ms: 2400 })
           }
           stand.evento("gol", { placa: "ROUND!", ms: 2600, confete: false })
-          soltarStickers("gol")
           faixa("ROUND!", placar ?? "")
         },
         partida({ vitoria, placar }) {
           if (!vitoria) {
             narrar(voz(pick(DERROTA)))
-            soltarStickers("contra")
             faixa("FIM DE JOGO", placar ?? "")
             return stand.evento("deles", { ms: 3300 })
           }
           stand.evento("gol", { placa: "VITÓRIA!", ms: 3500 })
-          soltarStickers("gol")
           faixa("VITÓRIA!", placar ?? "")
           const dedicado = sortear()
           if (dedicado) dedicar(dedicado, (quem) => `Essa vitória é do ${quem}!`)
@@ -737,14 +690,12 @@
           if (tipo === "ativo") return stand.pausar(!sim)
           if (tipo === "gol") {
             stand.evento("gol", { placa: "GOOOL!" })
-            soltarStickers("gol")
             const p = autor && pessoas.get(autor)
             if (p && naArquibancada.has(p.login)) setTimeout(() => stand.dedicar(p.login, 5600), 900)
           } else if (tipo === "campeao") {
-            // A series decided (2026-12-06, the champions' moment): everyone up cheering, paper and stickers.
+            // A series decided (2026-12-06, the champions' moment): everyone up cheering, with confetti.
             stand.evento("gol", { placa: "É CAMPEÃO!" })
             stand.confete()
-            soltarStickers("gol")
           } else if (tipo === "defesa") stand.evento("defesa", { ms: 800 })
           else if (tipo === "defesaca") stand.evento("defesa", { ms: 1600 })
         })
@@ -873,14 +824,13 @@
         const loginDe = (n) => n.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
         const FRASES_GRITO = ["bora Luan!", "chegueeei", "hoje sobe!"]
         const FES = ["pula", "danca", "gira", "acena", "palmas", "bananeira"]
-        const STK = ["🎉", "⚽", "🔥", "🚀", "💙", "👏", "😭", "😱", "💀", "🤡"]
         // A third made their 3D fan on the site (a preset or the dice); a third kept their 2D one (turned 3D here);
         // the rest never made one (their login gives it).
         const ANTIGOS = { cabeca: ["losango", "redonda", "quadrada", "hexagono", "triangulo"], roupa: ["lisa", "listra", "faixa", "meio", "numero", "gola", "listras", "listrado", "tricolor", "faixa-dupla"],
           acessorio: ["nenhum", "bone", "cachecol", "bandeira", "coroa", "oculos", "fone", "cartola"] }
         nomes.forEach((n, i) => {
           const login = loginDe(n)
-          const extra = { reacaoGol: ["descarga", "passinho", "champanhe"][Math.floor(i / 3) % 3], frase: FRASES_GRITO[i % 3], stickers: { gol: [STK[i % 6], STK[(i + 2) % 6]], contra: [STK[6 + (i % 4)]] } }
+          const extra = { reacaoGol: ["descarga", "passinho", "champanhe"][Math.floor(i / 3) % 3], frase: FRASES_GRITO[i % 3] }
           if (i % 3 === 0) {
             const t3 = i % 6 === 0 ? { ...MODELOS[(i / 6) % MODELOS.length][1] } : dado(7919 * i + 13)
             escolhas.set(login, { t3: { ...t3, ...extra, fes: FES[(i / 3) % FES.length] } })

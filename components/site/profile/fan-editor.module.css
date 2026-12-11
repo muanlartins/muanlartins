@@ -170,3 +170,42 @@
 .item[open] > summary::before {
   transform: rotate(45deg);
 }
+
+.galeriaFamosos,
+.galeriaAcoes {
+  display: grid;
+  gap: .5rem;
+}
+
+.galeriaFamosos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
+
+.galeriaAcoes {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 7rem), 1fr));
+}
+
+.filmeAcao {
+  display: block;
+  width: min(100%, 6rem);
+  aspect-ratio: 1;
+  background-size: 800% 100%;
+  background-position: 57.142857% center;
+  background-repeat: no-repeat;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .opcaoAcao:focus-visible .filmeAcao {
+    animation: previaAcao 1.8s steps(8, jump-none) infinite;
+  }
+  @media (hover: hover) {
+    .opcaoAcao:hover .filmeAcao {
+      animation: previaAcao 1.8s steps(8, jump-none) infinite;
+    }
+  }
+}
+
+@keyframes previaAcao {
+  from { background-position-x: 0%; }
+  to { background-position-x: 100%; }
+}
