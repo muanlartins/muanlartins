@@ -860,6 +860,19 @@ def replay_buffer_off():
     return changed
 
 
+def record_paths(live):
+    """The Source Record filters already in OBS ("Gravar jogo", "Gravar câmera") record in VIDEOS: merge only adds what's
+    missing, so a filter made when they wrote to C:\\Users\\muanl\\Videos keeps that path (2026-12-11). Returns them."""
+    moved = []
+    for src in live["sources"]:
+        for f in src.get("filters", []):
+            path = f.get("settings", {}).get("path", "")
+            if f.get("id") == "source_record_filter" and path.lower().startswith("c:\\users\\muanl\\videos"):
+                f["settings"]["path"] = VIDEOS + path[len("C:\\Users\\muanl\\Videos"):]
+                moved.append(f"{src['name']} · {f['name']}")
+    return moved
+
+
 def keyed(live, new):
     """The (name, fragment) of a browser source in `live` showing `new`'s page with a #fragment (a key), if any."""
     url = new["settings"].get("url", "")
@@ -928,7 +941,9 @@ def apply(dry=False):
     if taken := clashes(live):
         raise SystemExit("Atalhos que o OBS já usa:\n" + "\n".join(taken) + "\nTroque as teclas em obs.py e rode de novo.")
     if dry:
-        print("\n".join(merge(json.loads(LIVE.read_text(encoding="utf-8")), collection)) or "nada novo na coleção")
+        live = json.loads(LIVE.read_text(encoding="utf-8"))
+        added = merge(live, collection) + [f"gravação em {VIDEOS}: {name}" for name in record_paths(live)]
+        print("\n".join(added) or "nada novo na coleção")
         print("(nada foi escrito: --dry-run)")
         return
     running = subprocess.run(["tasklist.exe", "/FI", "IMAGENAME eq obs64.exe"], capture_output=True, encoding="cp850").stdout
@@ -939,6 +954,7 @@ def apply(dry=False):
     shutil.copy(OBS / "user.ini", OBS / f"user.ini.antes-{stamp}")
     live = json.loads(LIVE.read_text(encoding="utf-8"))
     added = merge(live, collection)
+    added += [f"gravação em {VIDEOS}: {name}" for name in record_paths(live)]
     LIVE.write_text(json.dumps(live, ensure_ascii=False, indent=4), encoding="utf-8")
     sons = Path("/mnt/c/Users/muanl/Documents/muanlartins-obs/sons")
     sons.mkdir(parents=True, exist_ok=True)
