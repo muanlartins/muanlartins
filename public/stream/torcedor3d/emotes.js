@@ -1,12 +1,20 @@
 import * as THREE from "three"
-import { temAssinatura } from "./assinaturas.js"
+import { CONTATO_SELO, CONTATO_SOCO, temAssinatura } from "./assinaturas.js"
+import { cruzarPresas } from "./rastros.js"
 import { doisOssos } from "./bracos.js"
 
 const DANCA = new Set(["danca", "passinho"])
 export const maoLivre = (nome) => temAssinatura(nome) || DANCA.has(nome) || nome === "descarga" || nome === "champanhe" || nome === "erguer_taca"
 const v = (x, y, z) => new THREE.Vector3(x, y, z)
 const suave = THREE.MathUtils.smoothstep
-const pulsoImpacto = p => suave(p,.07,.32)*(1-suave(p,.60,.92))
+// The floor beats also drive the FX. Hold the preparation, then let the weight fall quickly.
+const janela = (p, a, b, c, d) => suave(p,a,b) * (1-suave(p,c,d))
+
+function tempoAjoelhar(p, contato) {
+  if (p < contato - .14) return .025 * suave(p, 0, contato - .14)
+  if (p < contato) return .025 + .39 * suave(p, contato - .14, contato)
+  return .415 + .584 * suave(p, contato, 1)
+}
 
 function champanhe(pintar) {
   const grupo = new THREE.Group()
@@ -83,15 +91,21 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
   })
   if (bracos.some(({a,b,mao,dedo}) => !(a && b && mao && dedo))) return
   const cabeca = ossos.get("J_Bip_C_Head")
+  const coluna = ossos.get("J_Bip_C_Spine")
+  const dedosDireitos = ["Index","Middle","Ring","Little"].flatMap(nome =>
+    [1,2,3].map(i=>ossos.get("J_Bip_R_"+nome+i)).filter(Boolean))
   const pessoais = []
   raiz.traverse((o) => { if (o.userData.naMao && !o.parent?.userData.naMao) pessoais.push(o) })
   const local = (o) => raiz.worldToLocal(o.getWorldPosition(new THREE.Vector3()))
   const tocar = copia.tocar.bind(copia)
-  const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).map(osso => [osso, new THREE.Quaternion()])
+  const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).concat(coluna,cabeca,dedosDireitos).filter(Boolean).map(osso => [osso, new THREE.Quaternion()])
   let ativo = false, visibilidade = [], taca, garrafa, raio
   copia.tocar = (nome,t,passo) => {
     if (ativo) for (const [osso,q] of salvos) osso.quaternion.copy(q)
-    tocar(nome,t,passo)
+    const dur = copia.duracao(nome)
+    const p = dur ? (t % dur) / dur : 0
+    const soco = nome === "impacto_flor", selo = nome === "invocar_pakkun"
+    tocar(nome, soco || selo ? dur*tempoAjoelhar(p, soco ? CONTATO_SOCO : CONTATO_SELO) : t, passo)
     const livre = maoLivre(nome) && copia.tem(nome)
     if (livre && !ativo) {
       visibilidade = pessoais.map(o => o.visible)
@@ -104,8 +118,19 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
     if (!livre) return
     for (const [osso,q] of salvos) q.copy(osso.quaternion)
     raiz.updateWorldMatrix(true,true)
+    if ((soco || selo) && coluna) {
+      const contato = soco ? CONTATO_SOCO : CONTATO_SELO
+      const peso = janela(p, contato-.15, contato, contato+.17, .94)
+      const giro = new THREE.Quaternion().setFromEuler(new THREE.Euler(.77*peso, -.11*peso, .53*peso))
+      const pai = coluna.parent.getWorldQuaternion(new THREE.Quaternion())
+      const mundo = raiz.getWorldQuaternion(new THREE.Quaternion())
+      const delta = pai.clone().invert().multiply(mundo)
+      const olhar = cabeca.getWorldQuaternion(new THREE.Quaternion())
+      coluna.quaternion.premultiply(delta.clone().multiply(giro).multiply(delta.invert()))
+      coluna.updateMatrixWorld(true)
+      cabeca.quaternion.slerp(cabeca.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(olhar), .88)
+    }
     const h = local(cabeca)
-    const p = (t % copia.duracao(nome)) / copia.duracao(nome)
     const orientacao = raiz.getWorldQuaternion(new THREE.Quaternion())
     const alvos = []
     if (nome === "erguer_taca" && modeloTaca) {
@@ -119,10 +144,25 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       const estende = suave(p,.10,.55)
       alvos[lado] = v(h.x+sinal*(.19+.075*estende), h.y-.28+.10*estende, h.z+.16+.14*estende)
     } else if (nome === "presas_duplas") {
-      for (const {sinal} of bracos) alvos.push(v(h.x+sinal*.19,h.y-.29,h.z+.27))
-    } else if (nome === "impacto_flor") {
-      const punho = local(bracos[1].mao)
-      alvos[1] = punho.add(v(-.045,-.13*pulsoImpacto(p),.12))
+      // Two opposing passes, opened with the shoulders and closed across the chest.
+      const cruzar = cruzarPresas(p)
+      const erguer = Math.sin(Math.PI*cruzar)
+      for (const {sinal} of bracos)
+        alvos.push(v(h.x+sinal*(.32-.41*cruzar),h.y-.27+.09*erguer-.08*cruzar+sinal*.035,h.z+.20+.09*cruzar))
+    } else if (soco || selo) {
+      const contato = soco ? CONTATO_SOCO : CONTATO_SELO
+      const carregar = janela(p,.015,.18,contato-.15,contato)
+      const descer = janela(p,contato-.15,contato,contato+.19,.93)
+      const apoio = local(bracos[0].dedo)
+      alvos[0] = apoio.lerp(v(h.x+(soco ? .56 : .35),h.y+(soco ? .08 : -.10),h.z-.23), Math.max(carregar,descer))
+      const ataque = local(bracos[1].dedo)
+      const preparo = soco ? v(h.x-.28,h.y+.04,h.z+.02) : v(h.x-.045,h.y+.09,h.z+.22)
+      alvos[1] = ataque.lerp(preparo,carregar).lerp(v(-.14,.018,.36),descer)
+      if (soco) for (const osso of dedosDireitos) osso.rotateZ(1.18*Math.max(carregar,descer))
+    } else if (nome === "chamas_rosadas") {
+      const abrir = suave(p,.22,.62)
+      for (const {sinal} of bracos)
+        alvos.push(v(h.x+sinal*(.10+.30*abrir),h.y-.28+.15*abrir,h.z+.22-.12*abrir))
     } else if (nome === "descarga") {
       const abrir = suave(p,.06,.52) * (1-suave(p,.82,1))
       for (const {sinal} of bracos) alvos.push(v(h.x+sinal*(.07+.18*abrir), h.y-.26+.045*abrir, h.z+.26+.11*(copia.receita?.corpo.cheinho ?? 0)))
@@ -141,7 +181,8 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       const punho = local(mao)
       let destino
       if (alvo) {
-        destino = alvo.clone().add(v(sinal*.060,-.006,-.023))
+        destino = alvo.clone().add((soco || selo) && i === 1 && p > .37
+          ? v(-.016,.065,-.018) : v(sinal*.060,-.006,-.023))
       } else {
         // Keep the phrasing of the capture up to chest height. A high wrist sweeps out beside
         // the cheek instead of pulling the forearm and fingertips across the face.

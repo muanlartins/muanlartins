@@ -1,8 +1,11 @@
 // Momentary props on the shared skeleton. Each factory makes its geometry once per actor.
 // Positions are expressed in the mannequin's frame, after the current clip and body morphs.
 import * as T from "three"
+import { amostradorDeLaminas, avancoTrovao, faixaDaLamina, temRastro } from "./rastros.js"
 
 const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
+export const CONTATO_SOCO = 0.46
+export const CONTATO_SELO = 0.52
 const TAU = 2 * Math.PI
 const suave = T.MathUtils.smoothstep
 const pulso = (p) => suave(p, 0, 0.2) * (1 - suave(p, 0.82, 1))
@@ -88,25 +91,29 @@ function impacto(g) {
         [0.16, 0.006, -0.01],
         [0.28, 0.007, 0.02],
       ],
-      0.009,
-      0x835d53,
+      0.006,
+      0x896d67,
     )
     f.rotation.y = a
     fissuras.push(f)
     lascas.push(parte(g, new T.DodecahedronGeometry(0.034 + (i % 2) * 0.014, 0), i % 2 ? 0xc29b82 : 0xac8677))
   }
   return (p, { chao }) => {
-    const t = suave(p, 0.2, 0.77)
-    g.position.set(0, chao + 0.012, 0.23)
-    g.visible = p > 0.2 && p < 0.94
+    const t = suave(p, CONTATO_SOCO, CONTATO_SOCO + 0.24)
+    g.position.set(-0.14, chao + 0.012, 0.36)
+    g.visible = p >= CONTATO_SOCO && p < 0.94
     anel.scale.setScalar(0.12 + t * 1.1)
-    fissuras.forEach((f) => f.scale.setScalar(t))
+    fissuras.forEach((f, i) => {
+      const k = t * (1 - suave(p, 0.78, 0.94))
+      f.scale.set(k * (0.7 + 0.19 * (i % 4)), k, k)
+    })
+    anel.visible = p < CONTATO_SOCO + 0.14
     lascas.forEach((o, i) => {
       const a = (TAU * i) / 7,
         r = 0.06 + 0.31 * t
       o.position.set(Math.cos(a) * r, 0.27 * Math.sin(Math.PI * t), Math.sin(a) * r)
       o.rotation.z = a + t * 4
-      o.scale.setScalar(pulso(p))
+      o.scale.setScalar(Math.sin(Math.PI * t) ** 0.5)
     })
   }
 }
@@ -121,21 +128,68 @@ function pakkun(g) {
   ovo(cao, 0x332b2c, 0, 0.221, 0.201, 0.034, 0.021, 0.018)
   for (const s of [-1, 1]) {
     ovo(cao, focinho, s * 0.121, 0.247, 0.038, 0.035, 0.076, 0.045)
-    ovo(cao, 0x332c29, s * 0.047, 0.255, 0.161, 0.014, 0.016, 0.01)
+    ovo(cao, 0xebe2ca, s * 0.05, 0.251, 0.167, 0.026, 0.015, 0.012)
+    ovo(cao, 0x342d28, s * 0.047, 0.25, 0.179, 0.011, 0.012, 0.007)
+    ovo(cao, focinho, s * 0.051, 0.268, 0.166, 0.029, 0.008, 0.008).rotation.z = s * 0.15
     ovo(cao, pelo, s * 0.06, 0.042, 0.059, 0.04, 0.045, 0.056)
   }
+  curva(
+    cao,
+    [
+      [0, 0.135, -0.092],
+      [0.03, 0.166, -0.137],
+      [0.063, 0.184, -0.117],
+      [0.057, 0.165, -0.092],
+    ],
+    0.019,
+    pelo,
+  )
   ovo(cao, azul, 0, 0.291, 0.077, 0.119, 0.039, 0.106)
   parte(cao, new T.BoxGeometry(0.085, 0.033, 0.011), 0xc0cad3, 0, 0.293, 0.177)
-  const fumaca = Array.from({ length: 7 }, () => ovo(g, 0xf1e5d2, 0, 0, 0, 0.05, 0.05, 0.05))
-  return (p, { chao }) => {
-    g.position.set(-0.36, chao, 0.24)
-    cao.scale.setScalar(suave(p, 0.2, 0.43) * (1 - suave(p, 0.89, 1)))
-    cao.rotation.y = 0.35 * Math.sin(p * 7)
+  const nuvem = grupo(g)
+  const fumaca = Array.from({ length: 10 }, (_, i) => {
+    const tufo = grupo(nuvem)
+    ovo(tufo, 0xbac1cc, 0, 0, 0, 0.095, 0.066, 0.075)
+    ovo(tufo, 0xf0ece5, 0.024, 0.035, 0.026, 0.091, 0.073, 0.076)
+    ovo(tufo, 0xfff9ed, -0.025, 0.062, 0.031, 0.056, 0.052, 0.053)
+    if (i % 2 === 0)
+      curva(
+        tufo,
+        [
+          [-0.07, 0.013, 0.051],
+          [-0.09, 0.065, 0.045],
+          [-0.052, 0.11, 0.025],
+          [0.006, 0.114, 0.02],
+          [0.027, 0.084, 0.045],
+          [0.006, 0.071, 0.058],
+        ],
+        0.009,
+        0xe2dcd7,
+      )
+    tufo.rotation.y = i * 2.1
+    return tufo
+  })
+  const selo = aro(g, 0.18, 0.008, 0x443c42)
+  selo.rotation.x = -Math.PI / 2
+  const marca = ovo(g, 0xb93647, 0, 0, 0, 0.009, 0.011, 0.009)
+  return (p, { chao, polegar }) => {
+    const u = suave(p, CONTATO_SELO, CONTATO_SELO + 0.29)
+    marca.position.copy(polegar)
+    marca.visible = p > 0.22 && p < CONTATO_SELO + 0.03
+    selo.position.set(-0.14, chao + 0.008, 0.36)
+    selo.scale.setScalar(suave(p, CONTATO_SELO, CONTATO_SELO + 0.08) * (1 - suave(p, 0.65, 0.8)))
+    nuvem.position.set(-0.35, chao, 0.4)
+    cao.position.copy(nuvem.position)
+    cao.position.x -= 0.05 + 0.075 * u
+    cao.position.y += 0.085 * Math.sin(Math.PI * u)
+    cao.rotation.y = 0.34 - 0.23 * u
+    cao.scale.setScalar(suave(p, CONTATO_SELO + 0.035, CONTATO_SELO + 0.16) * (1 - suave(p, 0.94, 1)))
     fumaca.forEach((o, i) => {
-      const t = suave(p, 0.12, 0.6),
-        a = (i * TAU) / 7
-      o.position.set(Math.cos(a) * (0.04 + 0.12 * t), 0.04 + 0.12 * t, Math.sin(a) * 0.1)
-      o.scale.setScalar(0.067 * Math.sin(Math.PI * t))
+      const fase = Math.max(0, Math.min(1, (p - CONTATO_SELO - (i % 3) * 0.012) / 0.28))
+      const a = (TAU * i) / fumaca.length,
+        r = 0.035 + fase * 0.24
+      o.position.set(Math.cos(a) * r, 0.026 + fase * (0.1 + 0.04 * (i % 3)), Math.sin(a) * r * 0.7)
+      o.scale.setScalar(Math.sin(Math.PI * fase) ** 0.7)
     })
   }
 }
@@ -156,111 +210,185 @@ function espada(pai, dupla = false) {
   parte(g, new T.ExtrudeGeometry(forma, { depth: 0.009, bevelEnabled: false }), 0xc1d7e4)
   return g
 }
+const vertical = v(0, 1, 0)
+function orientarLamina(o, amostra, deslocamento = 0) {
+  o.position.copy(amostra.inicio)
+  o.position.x -= deslocamento
+  o.quaternion.setFromUnitVectors(vertical, amostra.direcao)
+}
 function agua(g) {
-  const onda = grupo(g),
-    katana = espada(g)
-  for (let j = 0; j < 4; j++) {
-    const pts = Array.from({ length: 31 }, (_, i) => {
-      const t = i / 30,
-        a = -2.5 + t * 4.75
-      return [
-        Math.sin(a) * (0.38 + j * 0.014),
-        -0.14 + 0.23 * t + j * 0.013 + 0.04 * Math.sin(3 * a),
-        0.2 + Math.cos(a) * 0.24,
-      ]
-    })
-    curva(onda, pts, [0.035, 0.018, 0.011, 0.007][j], [0x2888c6, 0x6edeea, 0xd4ffff, 0xf4fcff][j])
-  }
-  for (let i = 0; i < 5; i++) {
-    const a = i * 0.65 - 0.6
-    const x = Math.sin(a) * 0.42,
-      y = 0.07 + i * 0.016,
-      z = 0.2 + Math.cos(a) * 0.24
+  const katana = espada(g)
+  const fio = curva(
+    katana,
+    [
+      [0.008, 0.08, 0.015],
+      [0.015, 0.29, 0.015],
+      [0.041, 0.486, 0.012],
+    ],
+    0.012,
+    0x88f6ff,
+  )
+  const onda = faixaDaLamina(g, 0, [0x1763a3, 0x247dd4, 0x42bed9, 0x96edfd, 0xf7ffff], 0.075)
+  // Curls peel off tangentially, with a foamy lip and a loose droplet.
+  const cristas = Array.from({ length: 3 }, () => {
+    const c = grupo(g)
     curva(
-      onda,
+      c,
       [
-        [x - 0.045, y - 0.04, z],
-        [x, y + 0.042, z + 0.014],
-        [x + 0.035, y + 0.058, z],
-        [x + 0.048, y + 0.032, z - 0.016],
+        [-0.08, -0.025, 0],
+        [-0.028, 0.02, 0],
+        [0.013, 0.075, 0],
+        [0.045, 0.083, 0],
+        [0.056, 0.055, 0],
+        [0.036, 0.042, 0],
       ],
-      0.009,
-      0xbcf7fd,
+      0.011,
+      0xa8efff,
     )
-    ovo(onda, 0xb2f1ff, x + 0.052, y + 0.084, z, 0.013, 0.02, 0.011)
+    ovo(c, 0xe1fdff, 0.084, 0.087, 0.006, 0.013, 0.02, 0.01)
+    return c
+  })
+  const ponta = (a) => a.inicio.clone().addScaledVector(a.direcao, 0.485)
+  return (p, { trilha }) => {
+    orientarLamina(katana, trilha.at(-1)[0])
+    const forca = suave(p, 0.16, 0.28) * (1 - suave(p, 0.68, 0.82))
+    fio.visible = forca > 0.04
+    onda(trilha, forca)
+    cristas.forEach((c, i) => {
+      const j = Math.min(trilha.length - 1, 1 + i * 3),
+        a = trilha[j][0]
+      const pontaAtual = ponta(a),
+        anterior = ponta(trilha[Math.max(0, j - 1)][0])
+      const tangente = pontaAtual.clone().sub(anterior)
+      const vel = tangente.length()
+      c.visible = vel > 0.011 && forca > 0.05
+      if (!c.visible) return
+      tangente.normalize()
+      const normal = tangente.clone().cross(a.direcao)
+      if (normal.lengthSq() < 0.0001) {
+        c.visible = false
+        return
+      }
+      normal.normalize()
+      const cima = normal.clone().cross(tangente)
+      c.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(tangente, cima, normal))
+      c.position.copy(pontaAtual)
+      c.scale.setScalar(forca * Math.min(1.3, vel * 19) * (0.78 + 0.14 * i))
+    })
   }
-  return (p, { direita, quadril }) => {
-    onda.position.set(0, quadril.y + 0.13, 0)
-    onda.scale.setScalar(pulso(p))
-    onda.rotation.y = -0.68 + p * 1.9
-    katana.position.copy(direita)
-    katana.rotation.set(0.4 + 0.6 * p, 0, 0.9 - 1.9 * suave(p, 0.15, 0.83))
-  }
+}
+function lingua(pai, cor) {
+  const forma = new T.Shape()
+  forma.moveTo(-0.056, 0)
+  forma.bezierCurveTo(-0.095, 0.085, 0.026, 0.104, -0.025, 0.216)
+  forma.bezierCurveTo(0.042, 0.18, 0.058, 0.115, 0.042, 0.087)
+  forma.quadraticCurveTo(0.11, 0.14, 0.084, 0.16)
+  forma.bezierCurveTo(0.145, 0.06, 0.068, -0.018, -0.056, 0)
+  return parte(pai, new T.ShapeGeometry(forma, 9), cor)
 }
 function chamas(g) {
-  const fogos = [grupo(g), grupo(g)]
-  for (const fogo of fogos) {
-    for (let i = 0; i < 5; i++) {
-      const chama = parte(fogo, new T.ConeGeometry(0.043, 0.17, 7), i % 2 ? 0xffb7c9 : 0xf1518e)
-      chama.position.set((i - 2) * 0.022, 0.054 + 0.018 * (i % 2), 0.016 * Math.cos(i))
-      chama.rotation.z = (2 - i) * 0.2
+  const linguas = Array.from({ length: 14 }, (_, i) => {
+    const fogo = grupo(g)
+    lingua(fogo, i % 2 ? 0xe33370 : 0xf74387)
+    const miolo = lingua(fogo, 0xffafad)
+    miolo.position.set(0.006, 0.008, 0.008)
+    miolo.scale.set(0.48, 0.68, 1)
+    return fogo
+  })
+  const brasas = Array.from({ length: 12 }, () => ovo(g, 0xff7294, 0, 0, 0, 0.014, 0.026, 0.012))
+  return (p, { esquerda, direita, quadril, cabeca, luz }) => {
+    const forte = suave(p, 0.04, 0.41) * (1 - suave(p, 0.73, 0.99))
+    if (luz) {
+      luz.uRim.value.copy(luz.rim).lerp(luz.rosa, forte)
+      luz.uRimForca.value = luz.forca + forte * 0.9
+      luz.uSombra.value.copy(luz.sombra).lerp(luz.magenta, forte * 0.58)
     }
-    ovo(fogo, 0xffd0d5, 0, 0, 0, 0.058, 0.032, 0.055)
-  }
-  return (p, { esquerda, direita }) =>
-    fogos.forEach((o, i) => {
-      o.position.copy(i ? direita : esquerda)
-      o.scale.setScalar(pulso(p) * (0.87 + 0.18 * Math.sin(p * 15 + i)))
-      o.rotation.y = p * 3 + i
+    linguas.forEach((o, i) => {
+      const a = i * 2.4 + p * 2.2,
+        fase = (p * 2.4 + i * 0.382) % 1
+      if (i < 2) o.position.copy(i ? direita : esquerda)
+      else {
+        const y = (cabeca.y + 0.12) * fase
+        const raio = 0.21 + 0.065 * Math.sin(fase * Math.PI)
+        o.position.set(quadril.x + Math.cos(a) * raio, y, quadril.z + Math.sin(a) * raio * 0.75)
+      }
+      o.rotation.set(0, 0.28 * Math.sin(a), 0.24 * Math.sin(2 * a))
+      o.scale.setScalar(forte * (i < 2 ? 1.23 : 0.65 + Math.sin(Math.PI * fase) * 0.65))
     })
+    brasas.forEach((o, i) => {
+      const u = (p * 2 + i * 0.167) % 1,
+        a = i * 2.4 + p * 3
+      o.position.set(
+        quadril.x + Math.cos(a) * (0.22 + 0.08 * u),
+        0.12 + (cabeca.y + 0.23) * u,
+        quadril.z + Math.sin(a) * 0.25,
+      )
+      const tamanho = forte * Math.sin(Math.PI * u)
+      o.scale.set(0.014 * tamanho, 0.026 * tamanho, 0.012 * tamanho)
+    })
+  }
 }
 function trovao(g) {
-  const faixas = []
-  for (let i = 0; i < 5; i++) {
-    const y = 0.055 * i
-    faixas.push(
-      curva(
-        g,
-        [
-          [-0.44, y, 0],
-          [-0.19, y + 0.035, 0],
-          [-0.22, y - 0.009, 0.01],
-          [0.13, y + 0.013, 0.01],
-          [0.08, y - 0.026, 0.01],
-          [0.4, y + 0.017, 0],
-        ],
-        i % 2 ? 0.005 : 0.01,
-        i % 2 ? 0xfff4cd : 0xf9c33a,
-      ),
+  const katana = espada(g)
+  const faixa = faixaDaLamina(g, 0, [0xfa9d2f, 0xffce38, 0xfff8cc, 0xffffff])
+  const arcos = grupo(g)
+  for (let i = 0; i < 3; i++) {
+    const y = i * 0.036
+    curva(
+      arcos,
+      [
+        [0, y, 0],
+        [-0.18, y + 0.014, 0.02],
+        [-0.14, y - 0.048, 0.02],
+        [-0.47, y - 0.075, 0],
+        [-0.38, y - 0.013, 0.025],
+        [-0.66, y - 0.07, 0.015],
+      ],
+      i === 1 ? 0.009 : 0.005,
+      i === 1 ? 0xffb421 : 0xffe99a,
     )
   }
-  return (p, { quadril, raiz }) => {
-    const t = suave(p, 0.15, 0.83)
-    raiz.position.x += raiz.scale.x * 0.15 * Math.sin(TAU * t)
-    g.position.set(-0.06, quadril.y, 0.27)
-    g.scale.setScalar(Math.sin(Math.PI * t))
-    g.rotation.z = -0.14
+  const faiscas = relampagos(g, 0xffd35a, 6, 0.006)
+  return (p, { trilha, raiz }) => {
+    const x = avancoTrovao(p),
+      lamina = trilha.at(-1)[0]
+    raiz.position.x += raiz.scale.x * x
+    orientarLamina(katana, lamina, x)
+    const pulso = suave(p, 0.25, 0.36) * (1 - suave(p, 0.53, 0.68))
+    faixa(trilha, pulso, x)
+    arcos.position.copy(katana.position)
+    arcos.scale.setScalar(pulso)
+    faiscas.forEach((r, i) => {
+      r.position.copy(katana.position).addScaledVector(lamina.direcao, 0.46)
+      r.scale.setScalar(pulso * (0.46 + 0.12 * Math.cos(i + p * 18)))
+    })
   }
 }
 function fera(g) {
   const espadas = [espada(g, true), espada(g, true)]
-  const vulto = grupo(g)
-  ovo(vulto, 0x657483, 0, 0.05, 0, 0.16, 0.115, 0.095)
-  ovo(vulto, 0x768896, 0, 0.04, 0.085, 0.077, 0.06, 0.07)
-  for (const s of [-1, 1]) {
-    parte(vulto, new T.ConeGeometry(0.052, 0.12, 6), 0x687c8c, s * 0.107, 0.155, 0).rotation.z = -s * 0.34
-    parte(vulto, new T.ConeGeometry(0.025, 0.082, 6), 0xf7dac3, s * 0.057, 0.05, 0.124).rotation.z = -s * 0.45
-    ovo(vulto, 0xacdef0, s * 0.08, 0.089, 0.082, 0.021, 0.009, 0.008)
+  const rastros = espadas.map((_, i) => faixaDaLamina(g, i, [0x5089a0, 0x9bdef0, 0xf8ffff]))
+  // Two drawn tusks burst out of the crossing point on the final beat.
+  const presas = grupo(g)
+  for (const lado of [-1, 1]) {
+    const forma = new T.Shape()
+    forma.moveTo(0, 0)
+    forma.quadraticCurveTo(lado * 0.2, 0.025, lado * 0.3, 0.24)
+    forma.quadraticCurveTo(lado * 0.15, 0.068, 0, 0.034)
+    forma.closePath()
+    parte(presas, new T.ShapeGeometry(forma, 12), 0xcdfaff)
   }
-  return (p, { cabeca, direita, esquerda }) => {
-    const cruzar = suave(p, 0.24, 0.65)
+  return (p, { trilha }) => {
+    const golpe = (a, b) => suave(p, a, a + 0.045) * (1 - suave(p, b, b + 0.08))
+    const pulso = golpe(0.21, 0.36) + golpe(0.46, 0.59) + golpe(0.64, 0.78)
     espadas.forEach((o, i) => {
-      const s = i ? 1 : -1
-      o.position.copy(i ? esquerda : direita)
-      o.rotation.set(0.45, 0, s * (-0.34 + 1.45 * cruzar))
+      orientarLamina(o, trilha.at(-1)[i])
+      rastros[i](trilha, Math.min(1, pulso))
     })
-    vulto.position.copy(cabeca).add(v(0.37, 0.02, 0.08))
-    vulto.scale.setScalar(suave(p, 0.28, 0.61) * (1 - suave(p, 0.82, 1)))
+    const ultimo = trilha.at(-1)
+    presas.position.copy(ultimo[0].inicio).lerp(ultimo[1].inicio, 0.5)
+    presas.position.z += 0.17
+    const eco = golpe(0.76, 0.81)
+    presas.scale.set(1.5 * eco, 1.3 * eco, 1)
   }
 }
 function sabre(g) {
@@ -365,8 +493,19 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     esquerda: "J_Bip_L_Middle1",
     cabeca: "J_Bip_C_Head",
     quadril: "J_Bip_C_Hips",
+    polegar: "J_Bip_R_Thumb3",
   }
-  const estado = { raiz, chao: 0 }
+  const amostrar = amostradorDeLaminas(raiz, ossos)
+  const u = copia.gmeshes[0]?.material?.uniforms
+  const luz = u?.uRim && {
+    ...u,
+    rim: u.uRim.value.clone(),
+    sombra: u.uSombra.value.clone(),
+    forca: u.uRimForca.value,
+    rosa: new T.Color(0xff6694),
+    magenta: new T.Color(0xb74e86),
+  }
+  const estado = { raiz, chao: 0, luz }
   for (const k of Object.keys(pontos)) estado[k] = v()
   const origem = raiz.position.clone(),
     giro = raiz.rotation.y
@@ -376,19 +515,27 @@ export function instalarAssinaturas(copia, raiz, ossos) {
       atual.grupo.visible = false
       raiz.position.copy(origem)
       raiz.rotation.y = giro
+      if (atual.chamas && luz) {
+        luz.uRim.value.copy(luz.rim)
+        luz.uRimForca.value = luz.forca
+        luz.uSombra.value.copy(luz.sombra)
+      }
     }
-    tocar(nome, t, passo)
+    const dur = copia.duracao(nome)
+    if (temRastro(nome) && dur > 0) {
+      estado.trilha = amostrar(nome, t % dur, dur, tocar)
+    } else tocar(nome, t, passo)
     atual = null
     if (!temAssinatura(nome) || !copia.tem(nome)) return
     if (!guardados.has(nome)) {
       const g = grupo(raiz)
-      guardados.set(nome, { grupo: g, animar: efeitos[nome](g) })
+      guardados.set(nome, { grupo: g, animar: efeitos[nome](g), chamas: nome === "chamas_rosadas" })
     }
     atual = guardados.get(nome)
     atual.grupo.visible = true
     raiz.updateWorldMatrix(true, true)
     for (const [k, n] of Object.entries(pontos)) raiz.worldToLocal(ossos.get(n).getWorldPosition(estado[k]))
-    atual.animar(T.MathUtils.clamp(t / copia.duracao(nome), 0, 1), estado)
+    atual.animar((t % dur) / dur, estado)
   }
   const descartar = copia.descartar.bind(copia)
   copia.descartar = () => {

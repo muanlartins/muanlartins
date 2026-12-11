@@ -229,9 +229,9 @@
       }
     },
     "chamas_rosadas": {
-      "fonte": "ual2",
-      "clipe": "Melee_Hook_Rec",
-      "velocidade": 0.267,
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Enter",
+      "velocidade": 0.25,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -250,8 +250,8 @@
     },
     "trovao_dourado": {
       "fonte": "ual2",
-      "clipe": "Slide_Exit",
-      "velocidade": 0.244,
+      "clipe": "Sword_Dash",
+      "velocidade": 1.45,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -269,9 +269,9 @@
       }
     },
     "presas_duplas": {
-      "fonte": "ual2",
-      "clipe": "Sword_Block",
-      "velocidade": 0.4,
+      "fonte": "ual1",
+      "clipe": "Punch_Cross",
+      "velocidade": 0.51,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
