@@ -25,23 +25,29 @@
       column, never over the broadcast.
 
       ?cena=estudio (browser source "Tela · RLCS Estúdio", the whole "RLCS · Estúdio" scene): a 3D analysis studio
-      with the Podcast's engine and look: Luan's character at an analysis desk, a big telão on the back wall, and a
-      director cutting and gliding between shots (the wide, the desk, the telão from the side, from up high, and a
-      frontal shot that holds the telão big enough to read). The relay's mode says what's on it:
-        estudio  the telão rotates the series, the palpites, the bolão's ranking and the bracket;
+      with the Podcast's engine and look: Luan's character at an analysis desk with the Discord call's people beside him
+      (voz.js, as the Podcast: up to four guests, each their character, mouth on their voice, "+N na call" past that;
+      the desk grows to fit them), a big telão on the back wall, and a director cutting and gliding between shots (the
+      wide, from up high, from the side, the whole desk, a close-up of whoever talks, two at once, a listener's
+      reaction, and a frontal shot that holds the telão big enough to read). The relay's mode says what's on it:
+        estudio  the telão rotates the series, the palpites, the bolão's ranking and the bracket; the camera stays on
+                 the people, cutting to whoever talks with the Podcast's director (Luan 12-11: "isso vale pra cena de
+                 RLCS também"), and goes to the telão only while the dock's "No telão" is on (modo.telao);
         analise  RLR on the telão, live: an iframe in 3D (CSS3DRenderer) behind a hole the WebGL canvas leaves, the
                  canvas taking no clicks, so Luan uses RLR through OBS's Interact window while the director holds the
                  frontal shot (modo.replay: the replay's id at the relay; modo.tempo: seconds to start at; modo.jogo);
         raiox    the Raio-X of modo.serie (or the series on now): each team's numbers as opposed bars, game by game;
         bolao    the weekend's ranking and the open series' palpites;
         chave    the bracket from the quarterfinals on.
-      In aovivo the studio rests on the wide shot. ?camera=0 drops the hole for his camera (480×270 at (40, 770), as
+      The telão's frontal shots are cut to, never glided to, and drop the people and the desk, who sit between that
+      camera and the wall. In aovivo the studio rests on the people. ?camera=0 drops the hole for his camera (480×270 at (40, 770), as
       the Podcast's). It draws only while the source is on the air, at 30 fps.
 
       ?trocar=1 (on one copy only, the studio's): when the mode goes from aovivo to anything else, or back, the page
       asks OBS to switch to "RLCS · Estúdio" or "RLCS" (window.obsstudio, page permission "Advanced access").
-      ?demo makes a whole weekend up with no relay (palpites coming in, a game ending); ?modo=<cena> picks the studio's
-      mode in the demo; ?plano=<shot> holds one shot (geral, mesa, lateral, alto, telao).
+      ?demo makes a whole weekend up with no relay (palpites coming in, a game ending) and a call (voz.js's demo);
+      ?modo=<cena> picks the studio's mode in the demo, ?telao holds the telão in it; ?plano=<shot> holds one shot
+      (geral, alto, lateral, mesa, close, ultra, dupla, reacao, telao).
     -->
     <script type="importmap">
       {
@@ -525,6 +531,116 @@
       .etiqueta.visivel {
         opacity: 1;
       }
+      /* Each one's name over their head, following it on screen. */
+      #nomes {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .nome-cabeca {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 4px 12px 5px;
+        background: rgb(0 20 71 / 0.86);
+        border-bottom: 3px solid var(--klein-claro);
+        font-size: 20px;
+        font-weight: 700;
+        white-space: nowrap;
+        transform: translate(-50%, -100%);
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .nome-cabeca.visivel {
+        opacity: 1;
+      }
+      /* Whose voice: a lower third each time the camera turns to someone (right of the camera's hole). */
+      .terco {
+        position: absolute;
+        left: 560px;
+        bottom: 64px;
+        display: flex;
+        align-items: stretch;
+        height: 86px;
+        opacity: 0;
+        transform: translateX(-40px);
+        transition:
+          opacity 0.6s var(--ease),
+          transform 0.7s var(--ease);
+        filter: drop-shadow(0 8px 22px rgb(0 0 0 / 0.4));
+      }
+      .terco.visivel {
+        opacity: 1;
+        transform: none;
+      }
+      .terco .faixa {
+        width: 12px;
+        background: var(--klein-claro);
+      }
+      .terco .corpo {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+        padding: 0 54px 0 22px;
+        clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+        background-image:
+          linear-gradient(45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%),
+          linear-gradient(-45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%);
+        background-size: var(--unit) var(--unit);
+        background-color: var(--klein);
+      }
+      .terco .nome {
+        font-size: 38px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1;
+        white-space: nowrap;
+      }
+      .terco .de {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 19px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      .terco .de svg {
+        width: 20px;
+        height: 20px;
+      }
+      /* More in the call than at the desk. */
+      .mais {
+        position: absolute;
+        right: 48px;
+        top: 48px;
+        padding: 10px 18px 10px 14px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgb(0 20 71 / 0.86);
+        font-size: 20px;
+        font-weight: 600;
+        --cut: 12px;
+        clip-path: polygon(
+          var(--cut) 0,
+          100% 0,
+          100% calc(100% - var(--cut)),
+          calc(100% - var(--cut)) 100%,
+          0 100%,
+          0 var(--cut)
+        );
+        opacity: 0;
+        transition: opacity 0.4s;
+      }
+      .mais.visivel {
+        opacity: 1;
+      }
+      .mais svg {
+        width: 22px;
+        height: 22px;
+        color: var(--klein-claro);
+      }
     </style>
   </head>
   <body>
@@ -562,6 +678,15 @@
           </div>
         </div>
         <div class="etiqueta" id="etiqueta"></div>
+        <div id="nomes"></div>
+        <div class="terco" id="terco">
+          <div class="faixa"></div>
+          <div class="corpo">
+            <div class="nome" id="terco-nome"></div>
+            <div class="de" id="terco-de"></div>
+          </div>
+        </div>
+        <div class="mais" id="mais"></div>
         <div class="buraco" id="buraco" hidden></div>
       </div>
       <div id="aviso" hidden>Sem conexão com o RLCS · tentando de novo</div>
@@ -794,6 +919,7 @@
             serie: "sf2",
             replay: params.get("replay") ?? null,
             jogo: 3,
+            telao: params.has("telao"),
           },
         }
       }
@@ -1442,23 +1568,36 @@
         objIfr.visible = false
         cssCena.add(objIfr)
 
-        // ---- the desk: Luan's chair behind it, a mic, a mug, a ball; facing the cameras (+z) ----
-        const MESA = { x: -9, z: 0.6, y: 4.3, w: 13, d: 4.4 }
-        peca(cena, caixa(MESA.w, 0.6, MESA.d, 0.2), "#5a3a26", {
-          p: [MESA.x, MESA.y, MESA.z],
-          linha: 0.07,
-        })
-        const frenteM = peca(cena, caixa(MESA.w - 0.6, MESA.y - 0.4, 0.5, 0.12), "#0d1a4a", {
-          p: [MESA.x, (MESA.y - 0.4) / 2, MESA.z + MESA.d / 2 - 0.4],
-          linha: 0.06,
-        })
+        // ---- the desk: one long desk facing the cameras (+z), as wide as the people behind it need (Luan alone, as
+        // before, up to him and four from the call); the mark and ANÁLISE on its front, the ball at its left end, the
+        // mug and the laptop at its right ----
+        const MESA = { x: -8, z: 0.6, y: 4.3, w: 13, d: 4.4 }
+        const ESP = 5.2 // from one seat to the next
+        const LUGAR_Z = MESA.z - MESA.d / 2 - 1.6 // the chairs' line
+        const larguraPara = (n) => (n - 1) * ESP + 13
+        const mesa = { w: MESA.w, alvo: MESA.w }
+        const mesaG = new THREE.Group()
+        mesaG.position.set(MESA.x, 0, 0)
+        cena.add(mesaG)
+        // the parts that stretch with it (made at 13 wide, scaled along x)
+        const esticam = [
+          peca(mesaG, caixa(MESA.w, 0.6, MESA.d, 0.2), "#5a3a26", {
+            p: [0, MESA.y, MESA.z],
+            linha: 0.07,
+          }),
+          peca(mesaG, caixa(MESA.w - 0.6, MESA.y - 0.4, 0.5, 0.12), "#0d1a4a", {
+            p: [0, (MESA.y - 0.4) / 2, MESA.z + MESA.d / 2 - 0.4],
+            linha: 0.06,
+          }),
+        ]
         const faixa = new THREE.Mesh(new THREE.BoxGeometry(MESA.w - 0.8, 0.22, 0.1), brilho("#85a7ff", 1.3))
-        faixa.position.set(MESA.x, 0.5, MESA.z + MESA.d / 2 - 0.1)
-        cena.add(faixa)
+        faixa.position.set(0, 0.5, MESA.z + MESA.d / 2 - 0.1)
+        mesaG.add(faixa)
         const faixa2 = faixa.clone()
         faixa2.position.y = MESA.y - 0.55
         faixa2.material = brilho("#85a7ff", 0.8)
-        cena.add(faixa2)
+        mesaG.add(faixa2)
+        esticam.push(faixa, faixa2)
         const rotuloTex = textura(1024, 256, (g, w, h) => {
           g.fillStyle = "#f4f5f7"
           g.font = "700 120px 'Space Grotesk', sans-serif"
@@ -1470,32 +1609,17 @@
           new THREE.PlaneGeometry(2.2, 2.2),
           new THREE.MeshBasicMaterial({ map: marcaTex, transparent: true }),
         )
-        marcaMesa.position.set(MESA.x - 3.2, 2.0, MESA.z + MESA.d / 2 - 0.08)
-        cena.add(marcaMesa)
+        marcaMesa.position.set(-3.2, 2.0, MESA.z + MESA.d / 2 - 0.08)
+        mesaG.add(marcaMesa)
         const rotuloM = new THREE.Mesh(
           new THREE.PlaneGeometry(7, 1.75),
           new THREE.MeshBasicMaterial({ map: rotuloTex, transparent: true }),
         )
-        rotuloM.position.set(MESA.x + 1.0, 2.0, MESA.z + MESA.d / 2 - 0.08)
-        cena.add(rotuloM)
-        const CADEIRA = new THREE.Vector3(MESA.x, 0, MESA.z - MESA.d / 2 - 1.6)
-        const cadeira = new THREE.Group()
-        cadeira.position.copy(CADEIRA)
-        cena.add(cadeira)
-        peca(cadeira, caixa(3.6, 0.8, 3.4, 0.3), "#1c2a5e", {
-          p: [0, 2.6, -0.5],
-          linha: 0.07,
-        })
-        peca(cadeira, caixa(3.6, 3.6, 0.8, 0.3), "#1c2a5e", {
-          p: [0, 4.5, -2.2],
-          r: [-0.12, 0, 0],
-          linha: 0.07,
-        })
-        peca(cadeira, new THREE.CylinderGeometry(0.22, 0.22, 2.2, 10), "#2b2f3a", { p: [0, 1.2, -0.5], linha: 0.04 })
-        peca(cadeira, new THREE.CylinderGeometry(1.5, 1.5, 0.22, 20), "#2b2f3a", { p: [0, 0.12, -0.5], linha: 0.04 })
-        // the mug and a ball on the desk; a small screen (the laptop) at his left, facing him
-        peca(cena, new THREE.CylinderGeometry(0.34, 0.31, 0.95, 16), "#f4f5f7", {
-          p: [MESA.x + 3.6, MESA.y + 0.78, MESA.z - 0.4],
+        rotuloM.position.set(1.0, 2.0, MESA.z + MESA.d / 2 - 0.08)
+        mesaG.add(rotuloM)
+        // the mug, the laptop (its screen towards whoever sits at that end) and the ball, kept at the ends
+        const caneca = peca(mesaG, new THREE.CylinderGeometry(0.34, 0.31, 0.95, 16), "#f4f5f7", {
+          p: [3.6, MESA.y + 0.78, MESA.z - 0.4],
           linha: 0.03,
         })
         const bolaTex = textura(512, 256, (g, w, h) => {
@@ -1514,15 +1638,15 @@
               g.stroke()
             }
         })
-        peca(cena, new THREE.SphereGeometry(0.75, 24, 16), null, {
-          p: [MESA.x - 4.6, MESA.y + 1.05, MESA.z + 0.6],
+        const bolaM = peca(mesaG, new THREE.SphereGeometry(0.75, 24, 16), null, {
+          p: [-4.6, MESA.y + 1.05, MESA.z + 0.6],
           linha: 0.04,
           mat: toon("#ffffff", { map: bolaTex }),
         })
         const lap = new THREE.Group()
-        lap.position.set(MESA.x + 4.2, MESA.y + 0.35, MESA.z + 0.6)
-        lap.rotation.y = 0.5 // its screen towards him
-        cena.add(lap)
+        lap.position.set(4.2, MESA.y + 0.35, MESA.z + 0.6)
+        lap.rotation.y = 0.5
+        mesaG.add(lap)
         peca(lap, caixa(2.6, 0.12, 1.8, 0.05), "#23262f", { linha: 0.03 })
         peca(lap, caixa(2.6, 1.7, 0.1, 0.05), "#23262f", {
           p: [0, 0.85, 0.9],
@@ -1533,6 +1657,16 @@
         lapTela.position.set(0, 0.86, 0.84)
         lapTela.rotation.set(-0.25, Math.PI, 0)
         lap.add(lapTela)
+        function esticarMesa(dt) {
+          mesa.w = aprox(mesa.w, mesa.alvo, dt, 0.35)
+          const k = mesa.w / MESA.w
+          for (const m of esticam) m.scale.x = k
+          const borda = mesa.w / 2
+          bolaM.position.x = -borda + 1.2
+          lap.position.x = borda - 1.9
+          caneca.position.x = borda - 3.2
+        }
+
         // a trophy on a plinth at the far right, the event's prize
         peca(cena, caixa(4, 5, 4, 0.2), "#0a1236", {
           p: [29, 2.5, -10],
@@ -1547,85 +1681,247 @@
           linha: 0.05,
         })
 
-        // ---- Luan, at the desk ----
-        const MODELO = 11.5
-        let luan = null
-        if (voz) {
-          try {
-            await voz.lerAparencias(["muanlartins"])
-            const v = voz.personagem(
-              {
-                id: "anfitriao",
-                nome: "muanlartins",
-                login: "muanlartins",
-                anfitriao: true,
-              },
-              { escala: MODELO, contorno: 0.05 },
-            )
-            v.acao("sentado")
-            cadeira.add(v.raiz)
-            luan = {
-              v,
-              carregado: false,
-              quadril: 3.4,
-              giro: 0,
-              gesto: 0,
-              piscaEm: performance.now() + 2000,
-              olhaTelaoAte: 0,
-              proximaOlhada: performance.now() + 4000,
-            }
-            v.pronto.then((ok) => {
-              if (!ok) return
-              v.raiz.position.set(0, 0, 0)
-              v.atualizar(0)
-              v.raiz.updateMatrixWorld(true)
-              const ossos = []
-              v.raiz.traverse((n) => {
-                if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos.push(n)
-              })
-              const ys = ossos.map((o) => cadeira.worldToLocal(o.getWorldPosition(new THREE.Vector3())).y)
-              const baixo = ys.length ? Math.min(...ys) : -0.9
-              luan.quadril = 3.0 + 0.05 * MODELO - baixo
-              luan.carregado = true
-            })
-          } catch (e) {
-            console.error("personagem", e)
-          }
-        }
+        // ---- the people: Luan in the middle and the Discord call's (voz.js, the Podcast's), each in a chair behind the
+        // desk with a desk mic, their character's mouth on their voice; past four guests, the ones who talked last ----
         const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
-        const telaoLocal = cadeira.worldToLocal(new THREE.Vector3(TEL.x, TEL.y, TEL.z))
-        function atualizarLuan(t, dt, agora, focoTelao) {
-          if (!luan?.carregado) return
-          const v = luan.v
-          v.raiz.position.set(0, luan.quadril + Math.sin(t * 1.3) * 0.05, 0)
-          if (agora > luan.piscaEm + 130) luan.piscaEm = agora + 2200 + Math.random() * 3300
-          const pisca = agora > luan.piscaEm && agora < luan.piscaEm + 130
-          v.emocao(pisca ? "pisca" : "normal")
-          v.boca(0, "A")
-          // now and then he turns to the telão (more while the telão has the content)
-          if (agora > luan.proximaOlhada) {
-            luan.olhaTelaoAte = agora + 2500 + Math.random() * 2500
-            luan.proximaOlhada = agora + (focoTelao ? 6000 : 11000) + Math.random() * 6000
-          }
-          const alvo =
-            agora < luan.olhaTelaoAte ? Math.atan2(telaoLocal.x, telaoLocal.z + 30) : Math.sin(t * 0.21) * 0.18
-          luan.giro = aprox(luan.giro, Math.max(-1.1, Math.min(1.1, alvo)), dt, 0.45)
-          v.olhar(luan.giro * 0.8, agora < luan.olhaTelaoAte ? -0.06 : 0.03)
-          v.raiz.rotation.y = luan.giro * 0.25
-          // hands on the desk, a small gesture now and then
-          const frente = MESA.z - MESA.d / 2 - CADEIRA.z + 0.6
-          const g = Math.max(0, Math.sin(t * 0.5)) ** 6
-          const L = new THREE.Vector3(1.2 + Math.sin(t * 2.1) * 0.3 * g, MESA.y + 0.35 + g * 1.0, frente)
-          const R = new THREE.Vector3(-1.2, MESA.y + 0.35, frente + 0.2)
-          v.alcancar({
-            L: cadeira.localToWorld(L),
-            R: cadeira.localToWorld(R),
-          })
-          v.atualizar(t)
+        const MODELO = 11.5
+        const MAX = 4
+        const ANFITRIAO = { id: "anfitriao", nome: "muanlartins", login: "muanlartins", anfitriao: true, mudo: false }
+        const call = voz?.ouvirCall() ?? null
+        const pessoas = new Map() // id → { m, v, assento, x, alvoX, boca, carregado, ... }
+        const ultimaFala = new Map() // id → performance.now() they last talked
+        const falandoJa = (id, segura) => !!call?.falando(id, segura)
+        const nivelDe = (id) => call?.nivel(id) ?? 0
+        const lugarEm = (x) => new THREE.Vector3(MESA.x + x, 0, LUGAR_Z)
+        function criarAssento() {
+          const g = new THREE.Group()
+          cena.add(g)
+          // the chair (its own frame: +z towards the desk)
+          peca(g, caixa(3.6, 0.8, 3.4, 0.3), "#1c2a5e", { p: [0, 2.6, -0.5], linha: 0.07 })
+          peca(g, caixa(3.6, 3.6, 0.8, 0.3), "#1c2a5e", { p: [0, 4.5, -2.2], r: [-0.12, 0, 0], linha: 0.07 })
+          peca(g, new THREE.CylinderGeometry(0.22, 0.22, 2.2, 10), "#2b2f3a", { p: [0, 1.2, -0.5], linha: 0.04 })
+          peca(g, new THREE.CylinderGeometry(1.5, 1.5, 0.22, 20), "#2b2f3a", { p: [0, 0.12, -0.5], linha: 0.04 })
+          // the mic on an arm from the desk, pointed at the mouth, its light red while they talk
+          const post = peca(g, new THREE.CylinderGeometry(0.16, 0.16, 1, 10), "#23262f", { linha: 0.035 })
+          const haste = peca(g, new THREE.CylinderGeometry(0.12, 0.12, 1, 10), "#23262f", { linha: 0.035 })
+          const mic = new THREE.Group()
+          g.add(mic)
+          peca(mic, new THREE.CylinderGeometry(0.26, 0.23, 1.1, 16), "#1a1d24", { r: [Math.PI / 2, 0, 0], linha: 0.03 })
+          peca(mic, new THREE.SphereGeometry(0.32, 16, 12), "#2a2f3c", { p: [0, 0, 0.6], linha: 0.03 })
+          const luz = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), brilho("#e5484d", 1))
+          luz.position.set(0, 0.23, 0)
+          mic.add(luz)
+          return { g, post, haste, mic, luz }
         }
-        function cabeca(out = new THREE.Vector3()) {
-          if (luan?.carregado && luan.v.osso("cabeca", out)) return out
-          return out.set(MESA.x, 9.2, CADEIRA.z)
+        const vY = new THREE.Vector3(0, 1, 0)
+        function entre(m, a, b) {
+          const d = new THREE.Vector3().subVectors(b, a)
+          m.position.copy(a).addScaledVector(d, 0.5)
+          m.scale.set(1, d.length(), 1)
+          m.quaternion.setFromUnitVectors(vY, d.normalize())
+        }
+        function criarPessoa(m) {
+          const assento = criarAssento()
+          const nome = document.createElement("div")
+          nome.className = "nome-cabeca"
+          $("nomes").append(nome)
+          const v = voz.personagem(m, { escala: MODELO, contorno: 0.05 })
+          v.acao("sentado")
+          assento.g.add(v.raiz)
+          const agora = performance.now()
+          const p = {
+            m,
+            ref: v.ref,
+            v,
+            assento,
+            nome,
+            x: 0,
+            alvoX: 0,
+            boca: voz.criarBoca(),
+            carregado: false,
+            sentadoEm: agora,
+            chegou: agora,
+            giro: 0,
+            piscaEm: agora + 1000 + Math.random() * 3000,
+            olhaTelaoAte: 0,
+            proximaOlhada: agora + 4000 + Math.random() * 8000,
+            fase: Math.random() * 10,
+            quadril: 3.4,
+            gesto: 0,
+          }
+          v.pronto.then((ok) => {
+            if (!ok) return
+            sentar(p)
+            p.carregado = true
+          })
+          return p
+        }
+        // on the chair by the model's own thighs (measured once it's in): their underside on the cushion
+        function sentar(p) {
+          const v = p.v
+          v.raiz.position.set(0, 0, 0)
+          v.atualizar(0)
+          v.raiz.updateMatrixWorld(true)
+          const ossos = []
+          v.raiz.traverse((n) => {
+            if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos.push(n)
+          })
+          const ys = ossos.map((o) => p.assento.g.worldToLocal(o.getWorldPosition(new THREE.Vector3())).y)
+          const baixo = ys.length ? Math.min(...ys) : -0.9
+          p.quadril = 3.0 + 0.05 * MODELO - baixo
+          const cab = v.osso("cabeca", new THREE.Vector3())
+          if (cab) {
+            const c = p.assento.g.worldToLocal(cab)
+            p.boca3 = new THREE.Vector3(c.x, p.quadril + c.y + 0.07 * MODELO, c.z + 0.17 * MODELO)
+          }
+        }
+        function tirar(p) {
+          p.nome.remove()
+          p.v.descartar()
+          cena.remove(p.assento.g)
+          p.assento.g.traverse((o) => o.geometry?.dispose?.())
+        }
+        // who sits: Luan in the middle, then up to four guests (everyone while they fit, else those who talked last,
+        // a seat kept 20 s at least), alternating right and left by arrival; the desk grows to fit them
+        function arrumar() {
+          const membros = call?.membros ?? []
+          const anfitriao = membros.find((m) => m.anfitriao) ?? ANFITRIAO
+          const convidados = membros.filter((m) => !m.anfitriao)
+          let sentados = convidados
+          if (convidados.length > MAX) {
+            const agora = performance.now()
+            const fica = (m) => pessoas.has(m.id) && agora - pessoas.get(m.id).sentadoEm < 20000
+            const ordem = [...convidados].sort(
+              (a, b) => fica(b) - fica(a) || (ultimaFala.get(b.id) ?? 0) - (ultimaFala.get(a.id) ?? 0),
+            )
+            const escolhidos = new Set(ordem.slice(0, MAX).map((m) => m.id))
+            sentados = convidados.filter((m) => escolhidos.has(m.id))
+          }
+          const fila = []
+          sentados.forEach((m, i) => (i % 2 ? fila.unshift(m) : fila.push(m)))
+          fila.splice(fila.length - Math.floor(fila.length / 2), 0, anfitriao)
+          const ids = new Set(fila.map((m) => m.id))
+          for (const [id, p] of pessoas)
+            if (!ids.has(id)) {
+              tirar(p)
+              pessoas.delete(id)
+            }
+          const n = fila.length
+          mesa.alvo = larguraPara(n)
+          fila.forEach((m, i) => {
+            let p = pessoas.get(m.id)
+            const ref = voz.quemDesenhar(m).ref
+            if (p && p.ref !== ref) {
+              tirar(p)
+              pessoas.delete(m.id)
+              p = null
+            }
+            const x = (i - (n - 1) / 2) * ESP
+            if (!p) {
+              p = criarPessoa(m)
+              p.x = x
+              pessoas.set(m.id, p)
+            }
+            p.m = m
+            p.nome.textContent = m.anfitriao ? "muanlartins" : m.nome
+            p.alvoX = x
+          })
+          const fora = convidados.length - sentados.length
+          const mais = $("mais")
+          mais.classList.toggle("visivel", fora > 0)
+          if (fora > 0)
+            mais.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 19v3M8 22h8M12 15a4 4 0 0 0 4-4V6a4 4 0 0 0-8 0v5a4 4 0 0 0 4 4ZM19 11a7 7 0 0 1-14 0"/></svg>+${fora} na call`
+        }
+        if (voz) {
+          let fila = Promise.resolve()
+          const reler = (sempre) =>
+            (fila = fila
+              .then(() => voz.lerAparencias(["muanlartins", ...(call?.membros ?? []).map((m) => m.login)]))
+              .then((novo) => (sempre || novo) && arrumar())
+              .catch((e) => console.error("personagens", e)))
+          call.aoMudar(() => reler(true))
+          setInterval(() => reler(false), 30000)
+        }
+
+        const tmp = new THREE.Vector3()
+        const tmp2 = new THREE.Vector3()
+        const telaoMundo = new THREE.Vector3(TEL.x, TEL.y, TEL.z)
+        const VOGAL = { A: 1, I: 0.55, U: 0.55, E: 0.8, O: 0.9 }
+        function cabecaDe(p, out = new THREE.Vector3()) {
+          if (p.carregado && p.v.osso("cabeca", out)) return out
+          return out.copy(lugarEm(p.x)).setY(9.2)
+        }
+        function atualizarPessoa(p, t, dt, agora, quem, focoTelao) {
+          const { v, assento } = p
+          p.x = aprox(p.x, p.alvoX, dt, 0.35)
+          assento.g.position.copy(lugarEm(p.x))
+          // the mic's arm from the desk's near edge (the seat's frame: +z to the desk)
+          const boca = p.boca3 ?? new THREE.Vector3(0, p.quadril + 3.4, 0.5)
+          const pe = new THREE.Vector3(-2.1, MESA.y + 0.3, MESA.z - MESA.d / 2 - LUGAR_Z + 0.9)
+          const topo = pe.clone().setY(MESA.y + 1.4)
+          entre(assento.post, pe, topo)
+          const micP = boca.clone().add(new THREE.Vector3(-1.5, -1.5, 0.9))
+          entre(assento.haste, topo, micP.clone().add(new THREE.Vector3(-0.3, -0.25, -0.2)))
+          assento.mic.position.copy(micP)
+          assento.g.updateMatrixWorld(true)
+          assento.mic.lookAt(assento.g.localToWorld(tmp2.copy(boca)))
+          const n = nivelDe(p.m.id)
+          const fala = falandoJa(p.m.id, 450) && !p.m.mudo
+          assento.luz.material.color.set(fala ? "#ff5a5f" : "#3a1214")
+          if (!p.carregado) return
+          // coming in: a little drop onto the chair
+          const k = Math.min(1, (agora - p.chegou) / 600)
+          const e = 1 - (1 - k) ** 3
+          v.raiz.scale.setScalar(Math.max(0.001, 0.85 + 0.15 * e))
+          v.raiz.position.set(
+            0,
+            p.quadril + (1 - e) * 2 + Math.sin(t * 1.3 + p.fase) * 0.05 + (fala ? n * 0.12 : 0),
+            0,
+          )
+          const { abre, vogal } = p.boca.atualizar(dt, p.m.mudo ? 0 : n)
+          v.boca(abre * (VOGAL[vogal] ?? 1), vogal)
+          if (agora > p.piscaEm + 130) p.piscaEm = agora + 2200 + Math.random() * 3300
+          const pisca = agora > p.piscaEm && agora < p.piscaEm + 130
+          v.emocao(pisca ? "pisca" : fala && n > 0.8 ? "alegre" : "normal")
+          // the head: to whoever talks; whoever talks looks along the desk; else now and then to the telão (more often
+          // while it has the camera)
+          if (agora > p.proximaOlhada) {
+            p.olhaTelaoAte = agora + 2500 + Math.random() * 2500
+            p.proximaOlhada = agora + (focoTelao ? 6000 : 11000) + Math.random() * 6000
+          }
+          let alvoGiro = Math.sin(t * 0.21 + p.fase) * 0.18
+          let inclina = 0.03
+          if (quem && quem !== p) {
+            cabecaDe(quem, tmp)
+            assento.g.worldToLocal(tmp)
+            alvoGiro = Math.atan2(tmp.x, tmp.z + 4)
+          } else if (fala) {
+            alvoGiro = Math.sin(t * 0.37 + p.fase) * 0.45
+            inclina = -0.03 + Math.sin(t * 6.2 + p.fase) * 0.05 * Math.min(1, n * 1.4)
+          } else if (agora < p.olhaTelaoAte) {
+            assento.g.worldToLocal(tmp.copy(telaoMundo))
+            alvoGiro = Math.atan2(tmp.x, tmp.z + 30)
+            inclina = -0.06
+          }
+          p.giro = aprox(p.giro, Math.max(-1.1, Math.min(1.1, alvoGiro)), dt, 0.3)
+          v.olhar(p.giro * 0.75, inclina)
+          v.raiz.rotation.y = p.giro * 0.2
+          // the hands on the desk; whoever talks gestures with them, more the louder
+          p.gesto = aprox(p.gesto, fala ? Math.min(1, n * 1.3) : 0, dt, 0.25)
+          const frente = MESA.z - MESA.d / 2 - LUGAR_Z + 0.6
+          const g = p.gesto
+          const L = new THREE.Vector3(
+            1.15 + Math.sin(t * 2.3 + p.fase) * 0.35 * g,
+            MESA.y + 0.35 + Math.max(0, Math.sin(t * 3.1 + p.fase)) * 1.4 * g,
+            frente + 0.4 * g,
+          )
+          const R = new THREE.Vector3(
+            -1.15 - Math.sin(t * 1.9 + p.fase + 1) * 0.3 * g,
+            MESA.y + 0.35 + Math.max(0, Math.sin(t * 2.6 + p.fase + 2)) * 0.9 * g,
+            frente + 0.3 * g,
+          )
+          v.alcancar({ L: assento.g.localToWorld(L), R: assento.g.localToWorld(R) })
+          v.atualizar(t + p.fase)
         }
 
         // ---- the telão's pictures ----
@@ -2168,20 +2464,63 @@
               fov: 34,
             }
           },
-          // Luan at the desk, from the front a little to one side, slowly in, the telão's edge behind
+          // the whole desk from the front, a little to one side, slowly in: everyone at it
           mesa: (s, t) => {
-            const cab = cabeca(new THREE.Vector3())
-            const d = 30 - Math.min(t, 10) * 0.2
-            const dir = new THREE.Vector3(-0.32 * s.lado - 0.1, 0.08, 1).normalize()
+            const d = Math.max(30, (mesa.w / 2 + 7) / 0.47) - Math.min(t, 10) * 0.2
+            const dir = new THREE.Vector3(0.22 * s.lado, 0.1, 1).normalize()
+            const centro = new THREE.Vector3(MESA.x, 7.6, LUGAR_Z)
             return {
-              pos: cab
-                .clone()
-                .addScaledVector(dir, d)
-                .add(new THREE.Vector3(0, 4.0, 0)),
-              alvo: cab.clone().add(new THREE.Vector3(2.2, -2.2, 0)),
+              pos: centro.clone().addScaledVector(dir, d).add(new THREE.Vector3(0, 2.4, 0)),
+              alvo: centro.clone().add(new THREE.Vector3(0, -1.4, 0)),
+              fov: 30,
+            }
+          },
+          // whoever talks, from the front a little to one side, slowly in
+          close: (s, t) => {
+            const p = pessoas.get(s.foco)
+            if (!p) return PLANOS.mesa(s, t)
+            const cab = cabecaDe(p, new THREE.Vector3())
+            const a = s.lado * 0.3
+            const d = 20 - Math.min(t, 10) * 0.15
+            const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a))
+            return {
+              pos: cab.clone().addScaledVector(dir, d).add(new THREE.Vector3(0, 1.2, 0)),
+              alvo: cab.clone().add(new THREE.Vector3(0, -0.6, 0)),
+              fov: 24,
+            }
+          },
+          // the slow push in on a long talk: closer, tighter
+          ultra: (s, t) => {
+            const p = pessoas.get(s.foco)
+            if (!p) return PLANOS.mesa(s, t)
+            const cab = cabecaDe(p, new THREE.Vector3())
+            const a = s.lado * 0.2
+            const d = 16.5 - Math.min(t, 12) * 0.14
+            const dir = new THREE.Vector3(Math.sin(a), 0, Math.cos(a))
+            return {
+              pos: cab.clone().addScaledVector(dir, d).add(new THREE.Vector3(0, 0.8, 0)),
+              alvo: cab.clone().add(new THREE.Vector3(0, 0.1, 0)),
+              fov: 21,
+            }
+          },
+          // two at once (talking over each other, or the one talking and the one beside)
+          dupla: (s, t) => {
+            const p = pessoas.get(s.foco)
+            const q = pessoas.get(s.outro)
+            if (!p || !q) return PLANOS.mesa(s, t)
+            const a = cabecaDe(p, new THREE.Vector3())
+            const b = cabecaDe(q, new THREE.Vector3())
+            const meio = a.clone().add(b).multiplyScalar(0.5)
+            const d = 12.5 + a.distanceTo(b) * 0.9 - Math.min(t, 12) * 0.08
+            const dir = new THREE.Vector3(0.15 * s.lado + Math.sin(t / 5) * 0.04, 0, 1).normalize()
+            return {
+              pos: meio.clone().addScaledVector(dir, d).add(new THREE.Vector3(0, 1.8, 0)),
+              alvo: meio.clone().add(new THREE.Vector3(0, -0.5, 0)),
               fov: 28,
             }
           },
+          // someone listening, close
+          reacao: (s, t) => PLANOS.close({ ...s, foco: s.outro }, t),
           // from the left: Luan in the foreground, the telão at an angle behind him
           lateral: (s, t) => {
             const k = Math.min(t, 18) * 0.08
@@ -2205,10 +2544,35 @@
           },
         }
         const GERAIS = ["geral", "alto", "lateral"]
+        // the shots on the telão: the people sit between their camera and the wall, so they're cut to (never glided
+        // to) and the people and the desk aren't drawn in them
+        const NO_TELAO = ["telao", "aproxima"]
         const umDe = (l) => l[Math.floor(Math.random() * l.length)]
+        const sorte = (k) => Math.random() < k
         const dir = {
           plano: { tipo: "geral", lado: 1, inicio: performance.now() },
           voo: null,
+          falante: null,
+          desdeFala: new Map(), // id → since when they've talked without a pause
+          silencioDesde: performance.now(),
+          apresentado: new Map(), // id → when their lower third last showed
+        }
+        const vizinhos = (a, b) => {
+          const p = pessoas.get(a)
+          const q = pessoas.get(b)
+          return p && q && Math.abs(p.alvoX - q.alvoX) < ESP * 1.3
+        }
+        const outroQue = (id) => {
+          const l = [...pessoas.keys()].filter((k) => k !== id)
+          return l.length ? umDe(l) : null
+        }
+        const vizinhoDe = (id) => {
+          const p = pessoas.get(id)
+          if (!p) return null
+          const l = [...pessoas.values()]
+            .filter((q) => q !== p)
+            .sort((a, b) => Math.abs(a.alvoX - p.alvoX) - Math.abs(b.alvoX - p.alvoX))
+          return l[0]?.m.id ?? null
         }
         const camAgora = {
           pos: new THREE.Vector3(0, 12, 42),
@@ -2263,7 +2627,7 @@
               ? `Replay oficial · Jogo ${estado.modo.jogo}`
               : "Replay oficial"
             if (PLANO_FIXO) return
-            deslizar("aproxima", 2.6, 2)
+            cortar("aproxima")
             return
           }
           if (m === "raiox") {
@@ -2277,47 +2641,134 @@
             trocaEm = performance.now() + 12000
           }
           if (PLANO_FIXO) return
-          if (m === "raiox" || m === "bolao" || m === "chave") deslizar("telao", 2.4, 2)
+          if (m === "raiox" || m === "bolao" || m === "chave") cortar("telao")
+          else if (NO_TELAO.includes(dir.plano.tipo)) cortar(umDe(GERAIS))
           else deslizar(umDe(GERAIS), 2.4, 2)
         }
         function dirigir(agora) {
           const P = dir.plano
           const desde = (agora - P.inicio) / 1000
           const voando = dir.voo && agora < dir.voo.inicio + dir.voo.dur
+          // who's talking, held only 300 ms through a pause so a hand-off reads at once (Luan 12-11: the Podcast's cuts
+          // were slow to follow whoever talks; "isso vale pra cena de RLCS também"), and since when without a pause
+          const falando = [...pessoas.keys()].filter((id) => falandoJa(id, 300))
+          for (const id of dir.desdeFala.keys()) if (!falando.includes(id)) dir.desdeFala.delete(id)
+          for (const id of falando) if (!dir.desdeFala.has(id)) dir.desdeFala.set(id, agora)
+          const ha = (id) => agora - (dir.desdeFala.get(id) ?? agora)
+          // the one who was keeps it while they go on; else the loudest of those talking for 250 ms at least (an "uhum"
+          // doesn't take the camera)
+          if (!(dir.falante && falando.includes(dir.falante))) {
+            const novo =
+              falando.filter((id) => ha(id) > 250 || !dir.falante).sort((a, b) => nivelDe(b) - nivelDe(a))[0] ?? null
+            if (novo) dir.falante = novo
+            else if (dir.falante && !falando.length && agora - dir.silencioDesde > 1600) dir.falante = null
+          }
+          if (dir.falante && !pessoas.has(dir.falante)) dir.falante = null
+          if (falando.length) dir.silencioDesde = agora
+          for (const id of falando) ultimaFala.set(id, agora)
+          // really over each other: both talking for most of a second, not one answering as the other trails off
+          const juntos = falando.filter((id) => ha(id) > 800)
+          const f = dir.falante
+
           if (PLANO_FIXO) {
-            if (P.tipo !== PLANO_FIXO) cortar(PLANO_FIXO)
+            if (P.tipo !== PLANO_FIXO || (P.foco && !pessoas.has(P.foco)) || (!P.foco && pessoas.size)) {
+              const foco = f ?? [...pessoas.keys()][0]
+              cortar(PLANO_FIXO, { foco, outro: PLANO_FIXO === "dupla" ? vizinhoDe(foco) : outroQue(foco) })
+            }
             return
           }
-          if (voando) return
           if (modo === "analise") {
+            if (voando) return
             // a push in, then hold the telão still for good
             if (P.tipo === "aproxima" && desde > 6.2) cortar("telao")
-            else if (P.tipo !== "aproxima" && P.tipo !== "telao") deslizar("aproxima", 2.0, 1.5)
+            else if (P.tipo !== "aproxima" && P.tipo !== "telao") cortar("aproxima")
             return
           }
           if (modo === "raiox" || modo === "bolao" || modo === "chave") {
-            // mostly the telão to read; a short look at Luan now and then, then back
+            if (voando) return
+            // mostly the telão to read; a short look at the desk (or whoever talks) now and then, then back
             if (P.tipo === "telao" && desde > (P.ate ??= 16 + Math.random() * 6))
-              return Math.random() < 0.6 ? cortar("mesa", { dur: 4 }) : deslizar("lateral", 2.4, 1.5, { dur: 5 })
-            if (P.tipo !== "telao" && desde > (P.dur ?? 4)) return deslizar("telao", 2.2, 1.6)
+              return f
+                ? cortar("close", { foco: f, dur: 4 })
+                : sorte(0.6)
+                  ? cortar("mesa", { dur: 4 })
+                  : cortar("lateral", { dur: 5 })
+            if (P.tipo !== "telao" && desde > (P.dur ?? 4)) return cortar("telao")
             return
           }
-          // estudio (and aovivo, at rest): the wides and Luan; each new picture on the telão gets a look
+          // estudio (and aovivo, at rest). The telão's pictures keep rotating on it; the camera goes to it only when the
+          // dock says so (Luan: "o painel me ajuda a controlar quando direcionar a câmera pro telão"), else it's on
+          // the people
           if (agora > trocaEm) {
             const l = RODIZIO()
             rodizio = (rodizio + 1) % l.length
             desenharTela(l[rodizio])
             trocaEm = agora + 14000
-            if (modo === "estudio" && Math.random() < 0.55) return deslizar("telao", 2.4, 2, { dur: 6 })
           }
-          if (P.tipo === "telao" && desde > (P.dur ?? 6))
-            return Math.random() < 0.5 ? cortar("mesa") : deslizar(umDe(GERAIS), 2.6, 2)
+          if (modo === "estudio" && estado?.modo?.telao) {
+            if (P.tipo !== "telao") cortar("telao")
+            return
+          }
+          if (P.tipo === "telao") return f ? cortar("close", { foco: f }) : cortar("mesa")
+          if (voando && desde < 0.6) return
+          // a reaction is short: back to whoever talks, from another angle
+          if (P.tipo === "reacao" && desde > P.dur) {
+            if (f)
+              return sorte(0.35) && P.outro && vizinhos(f, P.outro)
+                ? cortar("dupla", { foco: f, outro: P.outro })
+                : cortar("close", { foco: f, lado: -P.lado })
+            return deslizar(umDe(GERAIS), 2.4, 1.5)
+          }
+          // two talking over each other: both in the shot (or the desk)
+          if (juntos.length >= 2 && desde > 1.5 && !["dupla", "mesa", ...GERAIS].includes(P.tipo)) {
+            const [a, b] = juntos
+            return vizinhos(a, b) ? cortar("dupla", { foco: a, outro: b }) : cortar("mesa")
+          }
+          // the listener on screen in a reaction starts talking: the same shot goes on as theirs
+          if (f && P.tipo === "reacao" && f === P.outro) {
+            dir.plano = { ...P, tipo: "close", foco: f, outro: undefined, empurra: undefined, ate: undefined }
+            return
+          }
+          if (
+            f &&
+            f !== P.foco &&
+            desde > 1 &&
+            !(juntos.length >= 2 && P.tipo === "dupla" && [P.foco, P.outro].includes(f))
+          ) {
+            // someone new talks: a cut to them (mostly, they're on screen at once); or a quick glide when they sit by
+            // the one before, or in from the desk
+            if (P.tipo === "mesa" || GERAIS.includes(P.tipo))
+              return sorte(0.3) ? deslizar("close", 1.2, 1.2, { foco: f }) : cortar("close", { foco: f })
+            if (P.foco && vizinhos(f, P.foco) && sorte(0.35))
+              return deslizar("close", 0.8, 0.4, { foco: f, lado: P.lado })
+            if (P.foco && sorte(0.2)) return cortar("dupla", { foco: f, outro: vizinhoDe(f) })
+            return cortar("close", { foco: f })
+          }
+          if (f && f === P.foco) {
+            // the same one going on: a slow push in, then someone listening, then back another way
+            if (P.tipo === "close" && desde > (P.empurra ??= 4.5 + Math.random() * 2))
+              return deslizar("ultra", 4.5, 0, { foco: f, lado: P.lado })
+            if (desde > (P.ate ??= 8.5 + Math.random() * 3)) {
+              const ouvinte = outroQue(f)
+              if (!ouvinte) return sorte(0.5) ? cortar("mesa") : deslizar(umDe(GERAIS), 2.6, 2)
+              const r = Math.random()
+              if (r < 0.55) return cortar("reacao", { foco: f, outro: ouvinte, dur: 1.6 + Math.random() * 0.9 })
+              if (r < 0.85) return cortar("dupla", { foco: f, outro: vizinhoDe(f) })
+              return cortar("mesa")
+            }
+            return
+          }
+          if (voando) return
+          // nobody talking: out to the desk or the set, and from one view to another, now and then someone up close
+          if (!f && !["mesa", ...GERAIS].includes(P.tipo) && desde > 2)
+            return sorte(0.5) ? cortar("mesa") : deslizar(umDe(GERAIS), 2.6, 2)
           if (P.tipo === "mesa" && desde > (P.ate ??= 6 + Math.random() * 3))
-            return Math.random() < 0.5 ? cortar(umDe(GERAIS)) : deslizar(umDe(GERAIS), 2.6, 2)
+            return sorte(0.5) ? cortar(umDe(GERAIS)) : deslizar(umDe(GERAIS), 2.6, 2)
           if (GERAIS.includes(P.tipo) && desde > (P.ate ??= 8 + Math.random() * 4)) {
             const r = Math.random()
             if (r < 0.4) return cortar("mesa")
-            if (r < 0.75) return deslizar(umDe(GERAIS.filter((g) => g !== P.tipo)), 3, 2.5)
+            if (r < 0.55 && pessoas.size) return cortar("close", { foco: umDe([...pessoas.keys()]), dur: 4 })
+            if (r < 0.8) return deslizar(umDe(GERAIS.filter((g) => g !== P.tipo)), 3, 2.5)
             return cortar(umDe(GERAIS.filter((g) => g !== P.tipo)))
           }
         }
@@ -2355,6 +2806,50 @@
           const et = $("etiqueta")
           et.style.left = "605px"
           et.style.top = "846px"
+          // each time the camera turns to someone (a close-up, the push in, a reaction): their lower third for 4.5 s
+          const foco = ["close", "ultra"].includes(P.tipo) ? P.foco : P.tipo === "reacao" ? P.outro : null
+          if (foco !== dir.focoAnterior && (!foco || (!dir.voo && agora - P.inicio > 300))) {
+            dir.focoAnterior = foco
+            const p = foco && pessoas.get(foco)
+            if (p) apresentar(p.m, agora)
+          }
+          if (tercoAte && (agora > tercoAte || NO_TELAO.includes(P.tipo))) {
+            $("terco").classList.remove("visivel")
+            tercoAte = 0
+            tercoDe = null
+          }
+          // the names over the heads: hidden off screen, behind the camera's hole or the bug and on the telão; the one
+          // in the lower third doesn't need it twice
+          const furo = $("buraco").hidden ? null : { x: 40, y: 770, w: 480, h: 270 }
+          const noTelao = NO_TELAO.includes(P.tipo)
+          camera.updateMatrixWorld() // this frame's camera, not the last render's
+          for (const p of pessoas.values()) {
+            cabecaDe(p, tmp).y += 2.8
+            tmp.project(camera)
+            const x = (tmp.x * 0.5 + 0.5) * W
+            const y = (-tmp.y * 0.5 + 0.5) * H
+            const fora = tmp.z > 1 || x < 40 || x > W - 40 || y < 40 || y > H
+            const tapado =
+              (furo && x > furo.x - 60 && x < furo.x + furo.w + 60 && y > furo.y && y < furo.y + furo.h + 30) ||
+              (x < 700 && y < 140) // the bug's corner
+            p.nome.classList.toggle("visivel", p.carregado && !noTelao && !fora && !tapado && tercoDe !== p.m.id)
+            p.nome.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`
+          }
+        }
+        let tercoAte = 0
+        let tercoDe = null
+        const DISCORD = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 -.3 13.5.1 18a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>`
+        function apresentar(m, agora) {
+          dir.apresentado.set(m.id, agora)
+          $("terco-nome").textContent = m.anfitriao ? "muanlartins" : m.nome
+          $("terco-de").innerHTML = m.anfitriao
+            ? "Apresentador"
+            : m.login
+              ? `${DISCORD} na call · twitch.tv/${m.login}`
+              : `${DISCORD} na call`
+          $("terco").classList.add("visivel")
+          tercoAte = agora + 4500
+          tercoDe = m.id
         }
 
         // ---- the state's changes ----
@@ -2388,8 +2883,16 @@
           antes = agora
           const t = agora / 1000
           try {
+            call?.passo(dt)
             dirigir(agora)
-            atualizarLuan(t, dt, agora, dir.plano.tipo === "telao")
+            esticarMesa(dt)
+            const quem = dir.falante ? pessoas.get(dir.falante) : null
+            const noTelao = NO_TELAO.includes(dir.plano.tipo)
+            mesaG.visible = !noTelao
+            for (const p of pessoas.values()) {
+              p.assento.g.visible = !noTelao
+              atualizarPessoa(p, t, dt, agora, quem, noTelao)
+            }
             filmar(agora)
             for (const h of hexLed)
               h.m.material.color.setHSL(
@@ -2406,6 +2909,8 @@
         requestAnimationFrame(quadro)
         window.__rlcs = {
           dir,
+          pessoas,
+          call,
           cortar,
           deslizar,
           desenharTela,
