@@ -276,7 +276,7 @@
         const s = est
         $("status").innerHTML = [
           [s.blast.ok, `BLAST ${s.blast.em ? new Date(s.blast.em).toLocaleTimeString("pt-BR") : ""}`],
-          [s.ballchasing.ok, s.ballchasing.ok ? `Replays ${s.replays.filter((r) => r.arquivo).length}` : `Replays: ${s.ballchasing.erro ?? "…"}`],
+          [s.ballchasing.ok, s.ballchasing.ok ? `Replays ${s.replays.filter((r) => r.arquivo).length}${s.ballchasing.cota ? ` · cota ${s.ballchasing.cota.restam}/${s.ballchasing.cota.max}` : ""}` : `Replays: ${s.ballchasing.erro ?? "…"}`],
         ]
           .map(([ok, t]) => `<span><b class="${ok ? "ok" : ""}"></b>${esc(t)}</span>`)
           .join("")
@@ -310,10 +310,11 @@
           .map(([k, rs]) => {
             const serie = s.series.find((x) => x.id === k)
             const titulo = serie ? `${serie.a.curto} × ${serie.b.curto} · ${serie.fase}` : rs[0].grupo
-            const jogos = rs
+            const jogos = [...rs]
+              .sort((x, y) => String(x.data).localeCompare(String(y.data)))
               .map((r, i) => {
                 const ativo = s.modo?.cena === "analise" && s.modo?.replay === r.id
-                return `<button data-replay="${r.id}" data-serie="${serie?.id ?? ""}" class="${r.arquivo ? "" : "sem"}" ${r.arquivo ? "" : "disabled"} aria-pressed="${ativo}">Jogo ${i + 1} · ${r.golsAzul}–${r.golsLaranja}</button>`
+                return `<button data-replay="${r.id}" data-serie="${serie?.id ?? ""}" class="${r.arquivo ? "" : "sem"}" ${r.arquivo ? "" : `disabled title="Só os números: o arquivo não foi baixado (cota diária do ballchasing)"`} aria-pressed="${ativo}">Jogo ${i + 1} · ${r.golsAzul}–${r.golsLaranja}</button>`
               })
               .join("")
             return `<div class="serie"><div class="topo"><span>${esc(titulo)}</span></div><div class="jogos">${jogos}</div><div class="gols" data-gols="${serie?.id ?? ""}"></div></div>`
