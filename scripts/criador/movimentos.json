@@ -523,8 +523,8 @@
     },
     "braco_elastico": {
       "fonte": "ual1",
-      "clipe": "Punch_Cross",
-      "velocidade": 0.56,
+      "clipe": "Punch_Jab",
+      "velocidade": 0.4,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -543,8 +543,8 @@
     },
     "tres_espadas": {
       "fonte": "ual2",
-      "clipe": "Sword_Block",
-      "velocidade": 0.8,
+      "clipe": "Sword_Regular_Combo",
+      "velocidade": 1.09,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -563,8 +563,8 @@
     },
     "nuvem_de_chuva": {
       "fonte": "ual1",
-      "clipe": "Spell_Simple_Enter",
-      "velocidade": 0.42,
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 1.02,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -663,8 +663,8 @@
     },
     "laminas_do_deserto": {
       "fonte": "ual2",
-      "clipe": "Sword_Regular_A",
-      "velocidade": 0.68,
+      "clipe": "Sword_Heavy_Combo",
+      "velocidade": 1.05,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -703,8 +703,8 @@
     },
     "zoltraak": {
       "fonte": "ual1",
-      "clipe": "Spell_Simple_Shoot",
-      "velocidade": 0.27,
+      "clipe": "Pistol_Aim_Neutral",
+      "velocidade": 0.82,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -723,8 +723,8 @@
     },
     "machado_de_stark": {
       "fonte": "ual2",
-      "clipe": "TreeChopping_Loop",
-      "velocidade": 1.0,
+      "clipe": "Farm_Harvest",
+      "velocidade": 0.65,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -783,8 +783,8 @@
     },
     "orbe_da_raposa": {
       "fonte": "ual1",
-      "clipe": "Spell_Simple_Idle_Loop",
-      "velocidade": 0.95,
+      "clipe": "Dance_Loop",
+      "velocidade": 0.72,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -883,8 +883,8 @@
     },
     "saudacao_da_lamina": {
       "fonte": "ual2",
-      "clipe": "Sword_Regular_B",
-      "velocidade": 0.68,
+      "clipe": "Sword_Regular_A_Rec",
+      "velocidade": 0.47,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -903,8 +903,8 @@
     },
     "orgao_fantasma": {
       "fonte": "ual1",
-      "clipe": "Interact",
-      "velocidade": 0.67,
+      "clipe": "Driving_Loop",
+      "velocidade": 0.93,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -962,9 +962,9 @@
       }
     },
     "resgate_na_onda": {
-      "fonte": "ual1",
-      "clipe": "Push_Loop",
-      "velocidade": 0.85,
+      "fonte": "ual2",
+      "clipe": "Slide_Exit",
+      "velocidade": 0.55,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -982,9 +982,9 @@
       }
     },
     "tubo_do_big_z": {
-      "fonte": "ual1",
-      "clipe": "Jump_Loop",
-      "velocidade": 0.56,
+      "fonte": "ual2",
+      "clipe": "Slide_Loop",
+      "velocidade": 0.73,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -1063,8 +1063,8 @@
     },
     "floreio_do_gato": {
       "fonte": "ual2",
-      "clipe": "Sword_Regular_B",
-      "velocidade": 0.77,
+      "clipe": "Sword_Regular_C",
+      "velocidade": 0.55,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -1103,8 +1103,8 @@
     },
     "cao_divino": {
       "fonte": "ual1",
-      "clipe": "Spell_Simple_Idle_Loop",
-      "velocidade": 0.86,
+      "clipe": "Crouch_Idle_Loop",
+      "velocidade": 0.8,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -1143,8 +1143,8 @@
     },
     "vazio_roxo": {
       "fonte": "ual1",
-      "clipe": "Spell_Simple_Shoot",
-      "velocidade": 0.29,
+      "clipe": "Spell_Simple_Exit",
+      "velocidade": 0.39,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
@@ -1196,6 +1196,66 @@
           ],
           [
             1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "solo_de_clarinete": {
+      "fonte": "ual2",
+      "clipe": "Idle_Lantern_Loop",
+      "velocidade": 1.16,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Solo de clarinete",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "plano_genial": {
+      "fonte": "ual2",
+      "clipe": "Idle_TalkingPhone_Loop",
+      "velocidade": 1.2,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Plano genial",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "estrela_do_mar": {
+      "fonte": "ual2",
+      "clipe": "NinjaJump_Land",
+      "velocidade": 0.51,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Estrela do mar",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
             "sorriso"
           ]
         ]

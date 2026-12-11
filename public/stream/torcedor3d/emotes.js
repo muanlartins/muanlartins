@@ -1,6 +1,8 @@
 import * as THREE from "three"
 import { IMPACTO_JAJANKEN, CONTATO_SELO, CONTATO_SOCO, temAssinatura, varinhaNaEsquerda } from "./assinaturas.js"
 import { cruzarPresas } from "./rastros.js"
+import { teclaDoOrgao } from "./efeitos-de-palco.js"
+import { instrumentosDe } from "./instrumentos.js"
 import { doisOssos } from "./bracos.js"
 import { folhaDaNota } from "./dinheiro.js"
 
@@ -198,6 +200,7 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
     return { sinal: lado === "L" ? 1 : -1, a: osso("UpperArm"), b: osso("LowerArm"), mao: osso("Hand"), dedo: osso("Middle1") }
   })
   if (bracos.some(({a,b,mao,dedo}) => !(a && b && mao && dedo))) return
+  const bacia = ossos.get("J_Bip_C_Hips")
   const cabeca = ossos.get("J_Bip_C_Head")
   const coluna = ossos.get("J_Bip_C_Spine")
   const dedosDe = lado => ["Index","Middle","Ring","Little"].flatMap(nome =>
@@ -214,8 +217,12 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
   const local = (o) => raiz.worldToLocal(o.getWorldPosition(new THREE.Vector3()))
   const tocar = copia.tocar.bind(copia)
   const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).concat(coluna,cabeca,dedosDireitos,dedosEsquerdos,polegar,pernas.flatMap(ossos => ossos.slice(0,2))).filter(Boolean).map(osso => [osso, new THREE.Quaternion()])
+  const maoElastica=bracos[1].mao
+  let antesDeEsticar=null
   let ativo = false, visibilidade = [], taca, garrafa, raio, maco
   copia.tocar = (nome,t,passo) => {
+    copia.instrumentos?.restaurar()
+    if(antesDeEsticar){maoElastica.position.copy(antesDeEsticar.posicao);maoElastica.scale.copy(antesDeEsticar.escala);antesDeEsticar=null}
     if (ativo) for (const [osso,q] of salvos) osso.quaternion.copy(q)
     const dur = copia.duracao(nome)
     const p = dur ? (t % dur) / dur : 0
@@ -237,6 +244,7 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       if (nome !== "chuva") maco.esconder()
     }
     if (!livre) return
+    copia.instrumentos?.mostrar(nome)
     for (const [osso,q] of salvos) q.copy(osso.quaternion)
     raiz.updateWorldMatrix(true,true)
     if ((soco || selo) && coluna) {
@@ -257,6 +265,11 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
     let apoio = 0
     const miras = [] // where a hand's fingers point, when not at its target (the flicking thumb)
     if (nome === "braco_elastico") {
+      const socar=janela(p,.22,.43,.57,.85)
+      alvos[1]=v(h.x-.19-.34*socar,h.y-.37+.22*socar,h.z+.05+.33*socar)
+      miras[1]=alvos[1].clone().add(v(-.80,.21,.73))
+      if(polegar) polegar.rotateY(-.61*socar)
+      for (const osso of dedosDireitos) osso.rotateZ(.99)
       const segurar = janela(p,.02,.22,.76,.97)
       alvos[0] = local(bracos[0].dedo).lerp(v(h.x+.24,h.y+.12,h.z+.10),segurar)
     } else if ((nome === "perna_em_chamas" || nome === "coice_festeiro") && perna.every(Boolean)) {
@@ -264,6 +277,27 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       const traseiro = nome === "coice_festeiro"
       const destino = local(perna[2]).add(v(traseiro?-.08:-.36,.32,traseiro?-.29:.21).multiplyScalar(peso))
       doisOssos(...perna,raiz.localToWorld(destino),v(-.32,.3,.8).applyQuaternion(orientacao))
+    } else if (nome==="machado_de_stark") {
+      const subir=suave(p,.04,.27), descer=suave(p,.34,.52), voltar=suave(p,.68,.95)
+      const alvo=v(h.x+.19,h.y-.29+.30*subir-.53*descer+.22*voltar,h.z+.15+.20*descer)
+      alvos[0]=alvo;alvos[1]=alvo.clone().add(v(-.11,-.045,.025))
+    } else if (nome==="zoltraak" || nome==="centelha_final" || nome==="nuvem_de_chuva") {
+      const carga=janela(p,.08,.39,.81,.97)
+      const altura=nome==="nuvem_de_chuva"?.23:nome==="centelha_final"?.11:-.02
+      const recuo=nome==="zoltraak"?[.23,.41,.59].reduce((a,inicio)=>a+janela(p,inicio,inicio+.022,inicio+.048,inicio+.12),0):0
+      alvos[0]=v(h.x+.21+.12*carga-.068*recuo,h.y-.31+altura*carga+.036*recuo,h.z+.11+.16*carga-.046*recuo)
+      alvos[1]=nome==="centelha_final"?v(h.x-.33,h.y-.24+.22*carga,h.z+.07):v(h.x-.18,h.y-.33,h.z+.17)
+    } else if (nome==="orbe_da_raposa" || nome==="vazio_roxo" || nome==="cao_divino") {
+      const t=janela(p,.06,.37,.81,.96), reunir=nome==="vazio_roxo"?suave(p,.21,.55):0
+      for(const {sinal} of bracos){
+        const x=nome==="cao_divino"?.073:.29-.21*reunir
+        const altura=nome==="orbe_da_raposa"?.105*Math.sin(p*6+sinal):.045
+        alvos.push(v(h.x+sinal*x,h.y-.30+t*altura,h.z+.16+.17*t))
+      }
+      if(nome==="cao_divino") for(const osso of dedosEsquerdos.slice(3,9)) osso.rotateZ(-.91*t)
+    } else if(nome==="solo_de_clarinete"){
+      alvos[0]=v(h.x+.04,h.y-.24,h.z+.24)
+      alvos[1]=v(h.x-.035,h.y-.30,h.z+.25)
     } else if (surfando) {
       const balanco = Math.sin(p*Math.PI*2)*.06
       if (pernas.every(lado=>lado.every(Boolean))) {
@@ -275,19 +309,34 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
           doisOssos(...ossosDaPerna,raiz.localToWorld(alvo),v(.28*sinal,.05,.9).applyQuaternion(orientacao))
         }
       }
-      for (const {sinal} of bracos)
-        alvos.push(v(h.x+sinal*.46,h.y-.26+sinal*balanco,h.z+.10))
+      for (const {sinal} of bracos) {
+        const curva=Math.sin(Math.PI*p)
+        if(nome==="resgate_na_onda") {
+          alvos.push(sinal>0?v(h.x+.16,h.y-.31,h.z+.19):v(h.x-.34,h.y-.23+.37*curva,h.z+.15))
+        } else if(nome==="tubo_do_big_z") {
+          alvos.push(v(h.x+sinal*(.17+.29*suave(p,.51,.77)),h.y-.26-.15*curva+sinal*balanco,h.z+.16+sinal*.17*curva))
+        } else alvos.push(v(h.x+sinal*.46,h.y-.26+sinal*balanco,h.z+.10))
+      }
       if (nome === "marola_do_joao") {
         // Index, middle and ring fold in; the thumb and little finger stay extended.
         for (const osso of dedosEsquerdos.slice(0,9)) osso.rotateZ(-.92*janela(p,.08,.28,.78,.98))
       }
-    } else if (["mapa_pirata","espuma_do_barril","orgao_fantasma","harpa_das_asas"].includes(nome)) {
+    } else if(nome==="orgao_fantasma") {
+      for(const {sinal} of bracos) {
+        const {x, altura}=teclaDoOrgao(p,sinal)
+        alvos.push(local(bacia).add(v(-x,.161+altura,.278)))
+      }
+    } else if(nome==="plano_genial") {
+      alvos[0]=v(h.x+.09,h.y-.33,h.z+.26)
+      alvos[1]=v(h.x-.18+.21*janela(p,.23,.45,.67,.91),h.y-.21,h.z+.28)
+    } else if(nome==="estrela_do_mar") {
+      for(const {sinal} of bracos) alvos.push(v(h.x+sinal*(.21+.31*janela(p,.09,.24,.63,.87)),h.y-.27+.23*Math.sin(p*Math.PI),h.z+.11))
+    } else if (["mapa_pirata","espuma_do_barril","harpa_das_asas"].includes(nome)) {
       const abrir = janela(p,.05,.31,.78,.98)
       for (const {sinal} of bracos) {
-        const teclado = nome === "orgao_fantasma" ? .024*Math.sin(p*32+sinal*2) : 0
         const sacudir = nome === "espuma_do_barril" ? .040*Math.sin(p*21)*abrir : 0
         const distancia = nome === "mapa_pirata" ? .09+.09*abrir : .12
-        alvos.push(v(h.x+sinal*distancia,h.y-.31+teclado+sinal*sacudir,h.z+.25+.11*(copia.receita?.corpo.cheinho??0)))
+        alvos.push(v(h.x+sinal*distancia,h.y-.31+sinal*sacudir,h.z+.25+.11*(copia.receita?.corpo.cheinho??0)))
       }
     } else if (nome === "erguer_taca" && modeloTaca) {
       if (!taca) { taca = levantarTaca(modeloTaca, pintar); raiz.add(taca) }
@@ -419,6 +468,36 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
         if (i === 0 && apoio && dedo.children[0]?.isBone)
           apoiarPalma(mao,dedo,v(0,1,0).applyQuaternion(orientacao),apoio)
       }
+    }
+    if(nome==="braco_elastico"){
+      antesDeEsticar={posicao:maoElastica.position.clone(),escala:maoElastica.scale.clone()}
+      const alcance=janela(p,.29,.44,.56,.77)
+      // Stretch the real skinned forearm past the elbow along the punch, keeping the knuckles in front.
+      const destino=local(maoElastica).addScaledVector(v(-.80,.21,.73).normalize(),.49*alcance)
+      maoElastica.position.copy(maoElastica.parent.worldToLocal(raiz.localToWorld(destino)))
+      maoElastica.scale.multiplyScalar(1+.90*alcance)
+      maoElastica.updateMatrixWorld(true)
+    }
+    const instrumentos=copia.instrumentos
+    if(instrumentosDe[nome] && instrumentos){
+      for(const [slot,dedos] of [["mao",dedosEsquerdos],["mao2",dedosDireitos]])
+        if(instrumentosDe[nome][slot]) for(const osso of dedos) osso.rotateZ(slot==="mao"?-.78:.78)
+      const punho=nome==="machado_de_stark"?local(bracos[0].mao):instrumentos.medir("mao",[0,0,0])
+      const alvo=punho.clone()
+      if(nome==="machado_de_stark"){
+        const contato=janela(p,.33,.52,.65,.91)
+        const comprimento=instrumentos.extremidade(nome).distanceTo(punho)
+        const baixo=Math.min(comprimento-.001,punho.y-.009)
+        const frente=Math.sqrt(Math.max(0,comprimento*comprimento-baixo*baixo))
+        alvo.add(v(.14,.61,.04).lerp(v(0,-baixo,frente),contato))
+      } else if(nome==="zoltraak") alvo.add(v(.56,.09,.38))
+      else if(nome==="centelha_final") alvo.add(v(.57,.30,.30))
+      else if(nome==="nuvem_de_chuva"){
+        const giro=Math.PI*2*suave(p,.02,.40)
+        alvo.add(v(.25+.26*Math.sin(giro),.32+.22*Math.cos(giro),.16+.14*Math.sin(giro)))
+      }
+      else if(nome==="solo_de_clarinete") alvo.copy(h).add(v(0,-.015,.17))
+      if(alvo.distanceToSquared(punho)>.00001) instrumentos.apontar(nome,"mao",alvo,punho)
     }
     if (nome === "descarga" && p > .18 && p < .88) {
       if (!raio) { raio = faisca(); raiz.add(raio.malha) }

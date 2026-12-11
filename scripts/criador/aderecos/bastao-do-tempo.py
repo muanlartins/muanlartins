@@ -26,4 +26,7 @@ def modelar(m):
     for z in [-0.4, -0.14, 0.17, 0.49]:
         partes.append(oval(m, "Aro", (0, 0, z), (0.041, 0.041, 0.023), 1))
     partes.append(oval(m, "Cristal", (0, 0, 0.59), (0.054, 0.054, 0.066), 2))
+    for parte in partes:
+        for vertice in parte.data.vertices:
+            vertice.co.z *= 1.78
     return [m.colocar(o) for o in partes]

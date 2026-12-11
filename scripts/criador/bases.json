@@ -1489,6 +1489,14 @@
           "cores": [
             "#ffd23f"
           ]
+        },
+        "face": {
+          "id": "katana-de-boca",
+          "cores": [
+            "#eee4c9",
+            "#b6c9d1",
+            "#bf9851"
+          ]
         }
       }
     },
@@ -1567,18 +1575,17 @@
       },
       "pecas": {
         "cabelo": {
-          "id": "cabelo-chanel-diagonal",
+          "id": "cabelo-franja-sobre-um-olho",
           "cores": [
-            "#eec456",
-            "#c29848"
+            "#dfb959",
+            "#ac8544"
           ]
         },
         "cima": {
-          "id": "camisa-com-colete",
+          "id": "manga-longa",
           "cores": [
-            "#252733",
-            "#384661",
-            "#92bbd0"
+            "#282932",
+            "#262731"
           ]
         },
         "baixo": {
@@ -1589,10 +1596,18 @@
           ]
         },
         "pes": {
-          "id": "botas-ajustadas",
+          "id": "tenis",
           "cores": [
-            "#47392e",
-            "#a07951"
+            "#29282a",
+            "#332f31"
+          ]
+        },
+        "peito": {
+          "id": "frente-de-dolma",
+          "cores": [
+            "#242630",
+            "#8caac6",
+            "#d4ad66"
           ]
         }
       }
@@ -1875,10 +1890,11 @@
           ]
         },
         "mao": {
-          "id": "bengala-retorcida",
+          "id": "cajado-de-ramo",
           "cores": [
-            "#654136",
-            "#b88b64"
+            "#63483b",
+            "#c3ab82",
+            "#96704f"
           ]
         }
       }
@@ -1960,7 +1976,10 @@
       },
       "rosto": {
         "olhos": "redondo",
-        "corOlhos": "#5788a5"
+        "corOlhos": "#5788a5",
+        "marcas": [
+          "pinta"
+        ]
       },
       "pecas": {
         "cabelo": {
@@ -2419,8 +2438,9 @@
     "receita": {
       "pele": "#e9dfc3",
       "corpo": {
-        "altura": 1.05,
-        "compacto": 0.18
+        "altura": 0.92,
+        "compacto": 0.65,
+        "pernas": 0.28
       },
       "rosto": {
         "olhos": "redondo",
@@ -2429,10 +2449,10 @@
       },
       "pecas": {
         "cima": {
-          "id": "regata",
+          "id": "manga-longa",
           "cores": [
-            "#353940",
-            "#e9dfc3"
+            "#30333a",
+            "#30333a"
           ]
         },
         "baixo": {
@@ -2445,8 +2465,8 @@
         "pes": {
           "id": "sandalias",
           "cores": [
-            "#cf873e",
-            "#c49458"
+            "#a98a5b",
+            "#8b684b"
           ]
         },
         "chapeu": {
@@ -2500,10 +2520,10 @@
       },
       "pecas": {
         "cima": {
-          "id": "regata",
+          "id": "manga-longa",
           "cores": [
-            "#453d39",
-            "#ece1c4"
+            "#51483d",
+            "#54483e"
           ]
         },
         "baixo": {
@@ -2521,18 +2541,18 @@
           ]
         },
         "chapeu": {
-          "id": "capuz-de-pinguim",
+          "id": "capuz-de-salva-vidas",
           "cores": [
-            "#453d39",
-            "#ece1c4",
-            "#d99842"
+            "#554434",
+            "#e3cda8",
+            "#d8b27b"
           ]
         },
         "face": {
-          "id": "bico-curvo",
+          "id": "bico-de-enseada",
           "cores": [
-            "#e4a343",
-            "#9f642d"
+            "#c89f71",
+            "#946c4a"
           ]
         },
         "costas": {
@@ -2569,9 +2589,12 @@
     "receita": {
       "pele": "#e3d8b8",
       "corpo": {
-        "cheinho": 0.86,
+        "cheinho": 0.9,
         "barriga": 0.6,
-        "forte": 0.52
+        "forte": 0.77,
+        "altura": 1.1,
+        "compacto": 0.83,
+        "pernas": 0.76
       },
       "rosto": {
         "olhos": "sereno",
@@ -2581,10 +2604,10 @@
       },
       "pecas": {
         "cima": {
-          "id": "regata",
+          "id": "manga-longa",
           "cores": [
-            "#484749",
-            "#e3d8b8"
+            "#464443",
+            "#494743"
           ]
         },
         "baixo": {
@@ -2602,18 +2625,18 @@
           ]
         },
         "chapeu": {
-          "id": "capuz-de-pinguim",
+          "id": "capuz-de-veterano",
           "cores": [
-            "#484749",
-            "#e3d8b8",
-            "#ba9b5b"
+            "#363637",
+            "#504b45",
+            "#a8916a"
           ]
         },
         "face": {
-          "id": "bico-curvo",
+          "id": "bico-de-veterano",
           "cores": [
-            "#e4a343",
-            "#9f642d"
+            "#ad875c",
+            "#74573f"
           ]
         },
         "costas": {
@@ -2955,10 +2978,10 @@
       },
       "pecas": {
         "cabelo": {
-          "id": "cabelo-pontas-altas",
+          "id": "cabelo-pontas-radiais",
           "cores": [
-            "#253b42",
-            "#192932"
+            "#252d38",
+            "#1c2231"
           ]
         },
         "cima": {
@@ -3055,14 +3078,17 @@
       },
       "rosto": {
         "olhos": "redondo",
-        "corOlhos": "#6abbda"
+        "corOlhos": "#6abbda",
+        "boca": "sorriso",
+        "sobrancelha": "fina",
+        "queixo": 0.23
       },
       "pecas": {
         "cabelo": {
-          "id": "cabelo-pontas-altas",
+          "id": "cabelo-topete-varrido",
           "cores": [
-            "#eceaf0",
-            "#b9c7d3"
+            "#eaeaf3",
+            "#bec8dd"
           ]
         },
         "cima": {
@@ -3093,6 +3119,13 @@
             "#34313e",
             "#524a5d"
           ]
+        },
+        "pescoco": {
+          "id": "gola-alta-ninja",
+          "cores": [
+            "#322f42",
+            "#443c50"
+          ]
         }
       }
     },
@@ -3105,30 +3138,31 @@
     "receita": {
       "pele": "#d6ac75",
       "corpo": {
-        "compacto": 0.66
+        "compacto": 0.82,
+        "cheinho": 0.14
       },
       "rosto": {
         "olhos": "felino",
-        "corOlhos": "#665134",
+        "corOlhos": "#795a32",
         "iris": "pequena",
         "olhosTam": 0.23,
         "nariz": "nenhum",
         "bochecha": 0.28,
-        "corSobrancelha": "#88744e"
+        "corSobrancelha": "#aa834e"
       },
       "pecas": {
         "cima": {
-          "id": "regata",
+          "id": "manga-longa",
           "cores": [
-            "#e8cea3",
-            "#c69869"
+            "#e9d1a8",
+            "#e8cda4"
           ]
         },
         "baixo": {
-          "id": "bermuda",
+          "id": "short",
           "cores": [
-            "#cfab79",
-            "#2f3a52"
+            "#d6af79",
+            "#ddbd90"
           ]
         },
         "pes": {
@@ -3151,6 +3185,21 @@
           "cores": [
             "#ae2d3b",
             "#f6eee4"
+          ]
+        },
+        "peito": {
+          "id": "peitoral-de-pelo",
+          "cores": [
+            "#f1debc",
+            "#e6cca3"
+          ]
+        },
+        "oculos": {
+          "id": "olhar-canino",
+          "cores": [
+            "#322925",
+            "#a48b5b",
+            "#a8d7c9"
           ]
         }
       }
@@ -3179,18 +3228,17 @@
       },
       "pecas": {
         "cima": {
-          "id": "camisa-com-colete",
+          "id": "camiseta",
           "cores": [
-            "#f6f2d9",
-            "#efe6c7",
-            "#bd433a"
+            "#f8f2df",
+            "#f4eddb"
           ]
         },
         "baixo": {
           "id": "short",
           "cores": [
-            "#896146",
-            "#e8e6df"
+            "#93613c",
+            "#674631"
           ]
         },
         "pes": {
@@ -3223,5 +3271,173 @@
       }
     },
     "assinatura": "bolhas_de_sabao"
+  },
+  {
+    "id": "lula-molusco",
+    "nome": "Lula Molusco",
+    "universo": "Bob Esponja",
+    "assinatura": "solo_de_clarinete",
+    "receita": {
+      "pele": "#99c3b3",
+      "corpo": {
+        "compacto": 0.27,
+        "altura": 1.07
+      },
+      "rosto": {
+        "olhos": "caido",
+        "sobrancelha": "reta",
+        "iris": "pequena",
+        "corOlhos": "#973e34",
+        "corSobrancelha": "#65877b"
+      },
+      "pecas": {
+        "cima": {
+          "id": "camiseta-gola-v",
+          "cores": [
+            "#ad8045",
+            "#825b36"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#96c2b2",
+            "#98c0ad"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#9bbdaf",
+            "#9bbdaf"
+          ]
+        },
+        "chapeu": {
+          "id": "cranio-de-polvo",
+          "cores": [
+            "#95c1ad",
+            "#739b89"
+          ]
+        },
+        "face": {
+          "id": "nariz-pendente",
+          "cores": [
+            "#91bda8",
+            "#769986"
+          ]
+        },
+        "mao": {
+          "id": "clarinete",
+          "cores": [
+            "#312e36",
+            "#c3cbd0",
+            "#8c6749"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "plankton",
+    "nome": "Plankton",
+    "universo": "Bob Esponja",
+    "assinatura": "plano_genial",
+    "receita": {
+      "pele": "#647f53",
+      "corpo": {
+        "compacto": 1,
+        "altura": 0.9,
+        "pernas": 0.24
+      },
+      "rosto": {
+        "olhos": "fino",
+        "sobrancelha": "brava",
+        "corOlhos": "#9b463e"
+      },
+      "pecas": {
+        "cima": {
+          "id": "regata",
+          "cores": [
+            "#637e53",
+            "#637e53"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#637e53",
+            "#637e53"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#617650",
+            "#677d55"
+          ]
+        },
+        "chapeu": {
+          "id": "olho-e-antenas",
+          "cores": [
+            "#637e53",
+            "#f0dd99",
+            "#a13e42"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "patrick-estrela",
+    "nome": "Patrick Estrela",
+    "universo": "Bob Esponja",
+    "assinatura": "estrela_do_mar",
+    "receita": {
+      "pele": "#ea9998",
+      "corpo": {
+        "cheinho": 0.85,
+        "barriga": 0.79,
+        "quadril": 0.62,
+        "compacto": 0.84
+      },
+      "rosto": {
+        "olhos": "grande",
+        "iris": "pequena",
+        "sobrancelha": "alta",
+        "boca": "larga",
+        "bochecha": 0.54,
+        "corOlhos": "#463b45"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "coroa-de-estrela",
+          "cores": [
+            "#eb9a96",
+            "#d78183"
+          ]
+        },
+        "baixo": {
+          "id": "bermuda",
+          "cores": [
+            "#a4cb69",
+            "#9ac161"
+          ]
+        },
+        "cintura": {
+          "id": "flores-do-calcao",
+          "cores": [
+            "#9064a9",
+            "#745080"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#ea9998",
+            "#df908f"
+          ]
+        }
+      }
+    }
   }
 ]

@@ -28,10 +28,15 @@ def modelar(m):
             (s * x, z)
             for x, z in [
                 (0.01, 0.36),
-                (0.15, 0.39),
-                (0.28, 0.31),
-                (0.25, 0.48),
-                (0.30, 0.64),
+                (0.12, 0.39),
+                (0.20, 0.36),
+                (0.28, 0.29),
+                (0.31, 0.37),
+                (0.325, 0.45),
+                (0.325, 0.51),
+                (0.318, 0.58),
+                (0.29, 0.66),
+                (0.22, 0.596),
                 (0.13, 0.56),
                 (0.01, 0.54),
             ]
@@ -40,10 +45,22 @@ def modelar(m):
             secoes(
                 m,
                 "Meia-lua",
-                [[(x, y, z) for x, z in perfil] for y in [-0.026, 0.025]],
+                [
+                    [(x * escala, y, 0.477 + (z - 0.477) * escala) for x, z in perfil]
+                    for y, escala in [(-0.034, 0.80), (0, 1), (0.034, 0.80)]
+                ],
                 1,
                 False,
             )
         )
     partes.append(oval(m, "Cabeça", (0, 0, 0.47), (0.07, 0.055, 0.10), 2))
+    for i in range(5):
+        z = -0.34 + 0.038 * i
+        partes.append(
+            tubo(m, "Empunhadura", [(0, 0, z), (0, 0, z + 0.019)], [0.039, 0.039], 2)
+        )
+    for parte in partes:
+        for vertice in parte.data.vertices:
+            vertice.co.x *= 1.80
+            vertice.co.z *= 2.49
     return [m.colocar(o) for o in partes]

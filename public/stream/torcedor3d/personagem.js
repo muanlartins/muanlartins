@@ -592,7 +592,7 @@ export function criarDesenho(canvas) {
       renderer.setClearColor(0x000000, 0)
       renderer.setRenderTarget(alvoCor); renderer.clear(); renderer.render(cena, camera)
       const escondidos = []
-      cena.traverse((o) => { if (o.visible && o.isMesh && !o.userData.g) { escondidos.push(o); o.visible = false } })
+      cena.traverse((o) => { if (o.visible && (o.isMesh || o.isSprite) && !o.userData.g) { escondidos.push(o); o.visible = false } })
       cena.traverse((o) => { if (o.userData.g) o.material = o.userData.g })
       renderer.setRenderTarget(alvoG); renderer.clear(); renderer.render(cena, camera)
       cena.traverse((o) => { if (o.userData.g) o.material = o.userData.cor })

@@ -24,7 +24,7 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pul
   "machado_de_stark", "estatua_do_heroi", "espuma_do_barril", "orbe_da_raposa", "foguete_de_festa", "centelha_final",
   "rumo_da_bussola", "cores_piratas", "saudacao_da_lamina", "orgao_fantasma", "marola_do_joao", "aereo_do_cody",
   "resgate_na_onda", "tubo_do_big_z", "banho_de_lama", "flor_do_pantano", "coice_festeiro", "floreio_do_gato",
-  "fulgor_negro", "cao_divino", "ressonancia", "vazio_roxo", "festa_do_su", "bolhas_de_sabao"])
+  "fulgor_negro", "cao_divino", "ressonancia", "vazio_roxo", "festa_do_su", "bolhas_de_sabao", "solo_de_clarinete", "plano_genial", "estrela_do_mar"])
 
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
 const CASCA_VERT = /* glsl */ `

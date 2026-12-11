@@ -15,6 +15,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { clone as clonarEsqueleto } from "three/addons/utils/SkeletonUtils.js"
 import { instalarAssinaturas } from "./assinaturas.js"
+import { instrumentosDe, instrumentosDoAtor } from "./instrumentos.js"
 import { instalarEmotes, maoLivre } from "./emotes.js"
 import { pintar, finalizar, ALTURA_BASE } from "./personagem.js"
 import { urlDoKit, normalizar, semConflitos, CADEIAS, CAMADAS_DO_ROSTO, OSSOS_LIVRES } from "./receita.js"
@@ -1221,6 +1222,8 @@ function moldar(raiz, ossos, med) {
 export async function prepararReceita(kit, receitaCrua) {
   const r = normalizar(receitaCrua, kit.catalogo)
   const ids = Object.values(r.pecas).map((p) => p.id)
+  for (const [acao, usos] of Object.entries(instrumentosDe))
+    if (kit.acoesPublicas[acao]) ids.push(...Object.values(usos))
   if (kit.acoesPublicas.erguer_taca) ids.push("taca")
   const gltfs = new Map(await Promise.all([...new Set(ids)].map(async (id) => [id, await kit.peca(id)])))
   return { r, gltfs }
@@ -1313,6 +1316,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
     // what a hand holds: a scene where they sit or lie leaves it out (vivo.js)
     if (/^mao[ED]$/.test(p.def.encaixe?.ponto ?? "") || /^J_Bip_[LR]_Hand$/.test(p.def.osso ?? "")) for (const m of malhas) m.traverse((o) => { o.userData.naMao = true })
   }
+  const instrumentos = !molde && instrumentosDoAtor(raiz, ossos, med, PONTOS, escolhidas, malhasDe, gltfs, pintar)
   if (r.livre.length) porLivres(raiz, ossos, r.livre)
   // December's hat, unless a hat of theirs is already there
   if (chapeu && !r.pecas.chapeu) porChapeu(raiz, ossos, chapeu)
@@ -1356,6 +1360,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
     else if (/^mao[ED]$/.test(e?.ponto ?? "") && p.def.pegada !== "aberta") maos.set(e.ponto === "maoE" ? "L" : "R", GIRO_DO_PUNHO)
   }
   for (const [lado, giro] of maos) segurar(copia, ossos, lado, giro)
+  copia.instrumentos = instrumentos
   instalarEmotes(copia, raiz, ossos, gltfs.get("taca")?.scene, pintar)
   instalarAssinaturas(copia, raiz, ossos)
   // framed by its own landmarks (personagem.js's enquadrar): the sliders move the head and the waist

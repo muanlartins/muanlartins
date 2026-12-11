@@ -392,3 +392,18 @@ As referências de silhueta e figurino estão nas galerias de [One Piece](https:
 Para reproduzir o lote a partir do kit, exporte as peças novas com `adereco.py`, rode `estilos.py`, gere os clipes com `transferir.py` e as miniaturas com `miniaturas.py`. O catálogo expande as entradas `pronto` a partir da ficha histórica do dono. Assim Frieren, Gragas, Jack e João Frango têm uma única receita e um único cartão cada.
 
 Para refazer as provas, use `uv run --no-project --with pillow --with playwright python scripts/criador/revisar_universos.py`. Um ou mais slugs (por exemplo `one-piece wind-waker`) restringem a renderização aos lotes escolhidos. As quatro vistas e os filmes saem em `public/personagens/revisao-criador/`. O segundo filme de cada lote aplica as ações a outros corpos em três quartos. A aprovação artística continua pendente até o Luan revisar.
+
+### Segunda rodada de revisão e próximos universos
+
+A fila local contém 41 personagens em 11 lotes. Na Fenda do Biquíni, o quarteto é Bob Esponja, Lula Molusco com clarinete, Plankton com seu plano e Patrick Estrela. O pacote conserva cada peça como opção do editor. [Elenco da Nickelodeon](https://www.nick.com/fan-hub/spongebob-squarepants)
+
+Para os personagens parecidos, confira primeiro a silhueta no tamanho do cartão. Cody tem crista e bico estreito, Lani tem plumagem lisa, e Big Z tem peito largo, bico pesado e penas longas na nuca. Compare as quatro vistas lado a lado antes de contar com cores, acessórios e efeitos para distinguir o trio. A referência do Sr. Su é a foto original do pedido. Confira nela o comprimento do focinho, a ponte creme, a trufa e o contorno dos olhos. [Estudos de Tá Dando Onda](https://characterdesignreferences.com/art-of-animation-2/surfs-up)
+
+Para uma assinatura nova, primeiro compare a preparação, a pose principal e a recuperação com o efeito desligado. Quando houver um instrumento equipado, reutilize a peça do editor e meça a ponta no encaixe da mão, da boca ou do rosto. Trilhas de corte usam as posições anteriores da lâmina. Para impactos, confira quadro a quadro a ponta no instante do contato e a origem da poeira. Repita em outro corpo, busque diretamente o instante de impacto e volte ao repouso para conferir se os acessórios retornaram ao lugar.
+
+**Próximos lotes, aguardando produção**
+
+| Universo | Elenco proposto | O que distinguir pelo corpo e pelo rosto |
+| --- | --- | --- |
+| Minions | Kevin, Stuart, Bob e Otto | Altura, largura, quantidade de olhos, óculos, cabelo, dentes e postura de repouso. |
+| Os Pinguins de Madagascar | Capitão, Kowalski, Rico e Recruta | Linha dos ombros, pescoço, perfil e comprimento do bico, topete e formato das bochechas. |

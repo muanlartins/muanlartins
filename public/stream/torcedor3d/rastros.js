@@ -4,7 +4,7 @@ import * as T from "three"
 
 const suave = T.MathUtils.smoothstep
 const FPS = 48
-const LADOS = { respiracao_agua: ["R"], trovao_dourado: ["R"], presas_duplas: ["R", "L"] }
+const LADOS = { tres_espadas:["L","R","face"], laminas_do_deserto:["L","R"], saudacao_da_lamina:["L"], floreio_do_gato:["L"], respiracao_agua: ["R"], trovao_dourado: ["R"], presas_duplas: ["R", "L"] }
 export const temRastro = (nome) => Object.hasOwn(LADOS, nome)
 
 export function cruzarPresas(p) {
@@ -15,12 +15,18 @@ export function avancoTrovao(p) {
   return -0.22 * suave(p, 0, 0.19) + 0.63 * suave(p, 0.29, 0.45) - 0.41 * suave(p, 0.72, 1)
 }
 
-export function amostradorDeLaminas(raiz, ossos) {
+export function amostradorDeLaminas(raiz, ossos, instrumentos) {
   let anterior, ultimoTempo
   const cache = new Map()
   const ponto = (nome) => raiz.worldToLocal(ossos.get(nome).getWorldPosition(new T.Vector3()))
   const medir = (nome, p) =>
     LADOS[nome].map((lado) => {
+      if(["tres_espadas","laminas_do_deserto","saudacao_da_lamina","floreio_do_gato"].includes(nome)){
+        const slot=lado==="face"?"face":lado==="L"?"mao":"mao2"
+        const inicio=instrumentos.medir(slot,slot==="face"?[1.3,-2.38,1.42]:[0,.16,0])
+        const fim=instrumentos.extremidade(nome,slot)
+        return {inicio,fim,direcao:fim.clone().sub(inicio).normalize()}
+      }
       const osso = (parte) => ponto("J_Bip_" + lado + "_" + parte)
       const inicio = osso("Middle1")
       const direcao = osso("Index1").sub(osso("Little1")).normalize()
@@ -83,12 +89,12 @@ export function faixaDaLamina(pai, lado, bandas, ondular = 0) {
     malha.visible = intensidade > 0.005 && trilha.length > 1
     if (!malha.visible) return
     for (let i = 0; i < trilha.length; i++) {
-      const { inicio, direcao } = trilha[i][lado]
+      const { inicio, direcao, fim } = trilha[i][lado]
       const u = i / (trilha.length - 1)
       for (let j = 0; j < largura; j++) {
         const frac = j / (largura - 1)
         const espuma = ondular * (1 - u) * Math.sin(u * 15 + 0.7) * frac
-        const dist = 0.49 + (0.24 * (frac - 1) + espuma) * Math.sin(u * Math.PI * 0.5) * intensidade
+        const dist = (fim ? inicio.distanceTo(fim) : 0.49) + (0.24 * (frac - 1) + espuma) * Math.sin(u * Math.PI * 0.5) * intensidade
         v.copy(inicio).addScaledVector(direcao, dist)
         pos.setXYZ(i * largura + j, v.x - deslocamento, v.y, v.z)
       }

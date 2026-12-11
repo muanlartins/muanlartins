@@ -592,7 +592,108 @@ def topete_em_chama(m):
     costeletas(m,.062)
 
 
+def pontas_radiais(m):
+    calota(m, linha_padrao(72, 94, 119), folga=0.007)
+    # Long lateral silhouette with staggered tiers and a short crown.
+    for fila, (el, n, comprimento) in enumerate(
+        [(31, 10, 0.073), (54, 13, 0.086), (76, 11, 0.065)]
+    ):
+        for i in range(n):
+            az = i * 360 / n + fila * 13 + 7 * math.sin(2.1 * i)
+            a = math.radians(az)
+            rumo = Vector(
+                (
+                    math.sin(a) * 1.2,
+                    -math.cos(a) * 0.73,
+                    0.52 - 0.25 * fila + 0.22 * math.cos(i),
+                )
+            )
+            mecha(
+                m,
+                az,
+                el,
+                comprimento * (0.85 + 0.22 * math.sin(i * 1.65)),
+                0.039,
+                0.015,
+                rumo=rumo,
+                rigidez=0.99,
+                abraca=False,
+                afasta=0.003,
+                torce=0.39 * math.sin(i),
+                passos=9,
+            )
+    franja(m, n=6, comp=0.075, larg=0.027, abre=68, el=65, lado=0.14)
+    costeletas(m, 0.067, 0.021)
+
+
+def topete_varrido(m):
+    calota(m, linha_padrao(72, 90, 117), folga=0.009)
+    for fila, (el, n, comp) in enumerate(
+        [(69, 12, 0.100), (42, 11, 0.125), (19, 8, 0.105)]
+    ):
+        for i in range(n):
+            az = i * 360 / n + fila * 16
+            a = math.radians(az)
+            rumo = Vector((0.33 + 0.52 * math.sin(a), 0.57 - 0.36 * math.cos(a), 0.94))
+            mecha(
+                m,
+                az,
+                el,
+                comp * (1 + 0.17 * math.cos(2 * i)),
+                0.042,
+                0.016,
+                rumo=rumo,
+                rigidez=0.988,
+                abraca=False,
+                curva=0.19,
+                torce=0.40,
+                passos=10,
+                mat=int(fila == 0 and i % 4 == 0),
+            )
+    contorno(m, 95, 265, 8, 0.059, 0.025, el=82, rigidez=0.35)
+
+
+def franja_sobre_um_olho(m):
+    calota(m, linha_padrao(69, 98, 119), folga=0.007)
+    for i in range(9):
+        mecha(
+            m,
+            -48 + i * 10,
+            40 + i % 2 * 5,
+            0.108 + 0.030 * math.cos(i * 0.36),
+            0.034,
+            0.011,
+            rumo=Vector((0.77, -0.06, -0.86)),
+            rigidez=0.96,
+            afasta=0.003,
+            curva=0.09,
+        )
+    # Broad overlapping locks travel from the part down across the left iris.
+    for i in range(7):
+        vertices, faces = [], []
+        for j in range(15):
+            t = j / 14
+            az = -29 + 7 * i + (41 + 2 * i) * t
+            el = 27 + 4 * i + (80 - 4 * i) * t
+            largura = (13.5 + 3 * math.sin(t * math.pi)) * max(0.018, 1 - t**2)
+            for k in range(7):
+                f = (k - 3) / 3
+                q, n = superficie(direcao(az + f * largura, el))
+                vertices.append(q + n * U * (0.009 + 0.011 * (1 - f * f) + 0.004 * t))
+                if j and k:
+                    a = j * 7 + k
+                    faces.append((a - 8, a - 7, a, a - 1))
+        m.add(vertices, faces)
+    costeletas(m, 0.075, 0.022)
+    contorno(m, 82, 275, 13, 0.068, 0.028, el=88, rigidez=0.53)
+
+
 ESTILOS = {
+    "cabelo-pontas-radiais": dict(nome="Pontas radiais", f=pontas_radiais),
+    "cabelo-topete-varrido": dict(nome="Topete varrido", f=topete_varrido),
+    "cabelo-franja-sobre-um-olho": dict(
+        nome="Franja sobre um olho", f=franja_sobre_um_olho
+    ),
     "cabelo-curto-com-risca": dict(nome="Curto com risca lateral", f=curto_com_risca),
     "cabelo-chanel-diagonal": dict(nome="Chanel com franja diagonal", f=chanel_diagonal),
     "cabelo-topete-em-chama": dict(nome="Topete em chama", f=topete_em_chama),

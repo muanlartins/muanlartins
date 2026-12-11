@@ -55,6 +55,7 @@ window.pronto=(async()=>{
     if(!a) throw Error('Ação ausente: '+b.assinatura)
     atores.push({b,c,a})
   }
+  const longo=new Set(['centelha_final','zoltraak','braco_elastico'])
   const frames=[], total=troca?15:Math.ceil(fps*(.24+Math.max(...atores.map(o=>o.a.dur))))
   for(let i=0;i<total;i++){
     ctx.fillStyle='#eef2f8';ctx.fillRect(0,0,folha.width,folha.height)
@@ -62,7 +63,9 @@ window.pronto=(async()=>{
       const t=troca?i/(total-1)*a.dur*.995:Math.min(a.dur-.001,Math.max(0,i/fps-.12))
       cena.add(c.corpo); c.corpo.rotation.y=troca?.75:.19
       c.tocar(b.assinatura,t,0);c.expressao(a.exp(t));c.corpo.updateMatrixWorld(true)
-      const dist=enquadrar(cam,'corpo',c.dy,W/H,c.topo,c.marcos);cam.position.z*=1.28;cam.updateMatrixWorld(true)
+      const dist=enquadrar(cam,'corpo',c.dy,W/H,c.topo,c.marcos);cam.position.z*=longo.has(b.assinatura)?1.54:1.28
+      if(b.assinatura==='zoltraak'||b.assinatura==='centelha_final') cam.position.x=.43
+      cam.updateMatrixWorld(true)
       desenho.desenhar(cena,cam,1.3,dist)
       const x=j%cols*W,y=Math.floor(j/cols)*(H+26)
       ctx.drawImage(canvas,x,y,W,H)
@@ -160,9 +163,12 @@ img,video{display:block;width:100%;height:auto}h1,h2{margin:0}p{margin:8px 0 16p
 summary,a{color:var(--klein)}summary{cursor:pointer;padding:12px 0}video{max-width:630px}
 nav{display:flex;flex-wrap:wrap;gap:4px 16px}nav a{padding:6px 0}:focus-visible{outline:2px solid var(--klein);outline-offset:2px}
 </style><main><h1>Personagens para revisar</h1><p>Aguardando sua revisão. Abra uma prancha para ampliar ou veja as comemorações em movimento.</p>"""
-    navegacao = '<nav aria-label="Universos">' + "".join(atalhos) + "</nav>"
+    navegacao = '<nav aria-label="Universos">' + "".join(atalhos) + '<a href="#fila">Na fila de produção</a></nav>'
     (SAIDA / "index.html").write_text(
-        pagina + navegacao + "".join(secoes) + "</main></html>"
+        pagina + navegacao + "".join(secoes) + """<aside id="fila"><h2>Na fila de produção</h2>
+<p>Minions · Kevin, Stuart, Bob e Otto</p>
+<p>Os Pinguins de Madagascar · Capitão, Kowalski, Rico e Recruta</p>
+</aside></main></html>"""
     )
 
 

@@ -835,7 +835,7 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     pe: "J_Bip_R_Foot",
     peEsquerdo: "J_Bip_L_Foot",
   }
-  const amostrar = amostradorDeLaminas(raiz, ossos)
+  const amostrar = amostradorDeLaminas(raiz, ossos, copia.instrumentos)
   const u = copia.gmeshes[0]?.material?.uniforms
   const luz = u?.uRim && {
     ...u,
@@ -845,7 +845,7 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     rosa: new T.Color(0xff6694),
     magenta: new T.Color(0xb74e86),
   }
-  const estado = { raiz, chao: 0, luz }
+  const estado = { raiz, chao: 0, luz, instrumentos: copia.instrumentos }
   for (const k of Object.keys(pontos)) estado[k] = v()
   const origem = raiz.position.clone(),
     giro = raiz.rotation.y
@@ -872,6 +872,11 @@ export function instalarAssinaturas(copia, raiz, ossos) {
       estado.punhoNoImpacto = raiz.worldToLocal(ossos.get(pontos.direita).getWorldPosition(v()))
       const cotovelo = raiz.worldToLocal(ossos.get("J_Bip_R_LowerArm").getWorldPosition(v()))
       estado.rumoDoSoco = estado.punhoNoImpacto.clone().sub(cotovelo).normalize()
+    }
+    if (nome === "machado_de_stark" && dur > 0 && (atual !== guardados.get(nome) || estado.receitaDoMachado !== copia.receita)) {
+      estado.receitaDoMachado = copia.receita
+      tocar(nome, .52 * dur, 0)
+      estado.impactoDoMachado = copia.instrumentos.extremidade(nome)
     }
     if (temRastro(nome) && dur > 0) {
       estado.trilha = amostrar(nome, t % dur, dur, tocar)

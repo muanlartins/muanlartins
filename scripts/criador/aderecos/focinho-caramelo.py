@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _formas import oval, tubo, secoes
+from _formas import oval, tubo, secoes, angulos
 
 ADERECO = dict(
     nome="Focinho e orelhas caramelo",
@@ -13,64 +13,88 @@ ADERECO = dict(
 
 
 def modelar(m):
-    # A narrow stop slopes into a longer muzzle. The jaw sits under the nose leather.
-    from math import cos, sin, pi
+    from math import sin, cos
 
-    partes = []
-
-    def aneis(perfil):
-        return [
-            [(w * cos(i * pi / 10), y, z + h * sin(i * pi / 10)) for i in range(20)]
-            for y, z, w, h in perfil
-        ]
-
-    partes.append(
-        secoes(
+    # Elliptical cross-sections continue from the occiput to the nose leather, narrowing towards the stop.
+    def volume(nome, perfil, cor):
+        return secoes(
             m,
-            "Cana nasal",
-            aneis(
-                [
-                    (-0.71, -1.15, 0.45, 0.34),
-                    (-0.94, -1.19, 0.40, 0.31),
-                    (-1.23, -1.31, 0.34, 0.22),
-                    (-1.48, -1.34, 0.28, 0.16),
-                ]
-            ),
-            1,
+            nome,
+            [
+                [(w * cos(a), y, z + h * sin(a)) for a in angulos(20)]
+                for y, z, w, h in perfil
+            ],
+            cor,
         )
-    )
-    partes.append(
-        secoes(
-            m,
+
+    partes = [
+        volume(
+            "Testa e ponte",
+            [
+                (0.79, -0.91, 0.38, 0.47),
+                (0.50, -0.94, 0.90, 0.78),
+                (-0.02, -0.94, 1.04, 0.92),
+                (-0.64, -0.94, 0.92, 0.75),
+                (-0.97, -1.02, 0.71, 0.61),
+                (-1.14, -1.11, 0.49, 0.47),
+                (-1.41, -1.28, 0.39, 0.31),
+                (-1.55, -1.32, 0.33, 0.22),
+            ],
+            0,
+        ),
+        volume(
+            "Queixo claro",
+            [
+                (0.03, -1.26, 0.80, 0.48),
+                (-0.62, -1.32, 0.75, 0.46),
+                (-1.03, -1.43, 0.57, 0.31),
+                (-1.40, -1.49, 0.43, 0.20),
+                (-1.60, -1.49, 0.32, 0.13),
+            ],
+            1,
+        ),
+        volume(
             "Trufa",
-            aneis(
-                [
-                    (-1.40, -1.28, 0.24, 0.15),
-                    (-1.49, -1.28, 0.25, 0.14),
-                    (-1.57, -1.30, 0.19, 0.094),
-                ]
-            ),
+            [
+                (-1.47, -1.33, 0.33, 0.18),
+                (-1.61, -1.34, 0.36, 0.21),
+                (-1.72, -1.35, 0.30, 0.17),
+                (-1.75, -1.37, 0.20, 0.105),
+            ],
             2,
-        )
-    )
-    partes.append(
-        oval(
-            m,
-            "Mandíbula",
-            (0, -1.18, -1.54),
-            (0.32, 0.30, 0.095),
-            1,
-            lados=16,
-            faixas=5,
-        )
-    )
+        ),
+    ]
     for s in (-1, 1):
         partes.append(
             oval(
                 m,
-                "Lábio",
-                (s * 0.17, -1.32, -1.43),
-                (0.19, 0.18, 0.109),
+                "Narina",
+                (s * 0.16, -1.727, -1.365),
+                (0.067, 0.032, 0.045),
+                2,
+                lados=12,
+                faixas=4,
+            )
+        )
+        partes.append(
+            tubo(
+                m,
+                "Supercílio claro",
+                [
+                    (s * 0.32, -1.065, -0.675),
+                    (s * 0.49, -1.02, -0.665),
+                    (s * 0.635, -0.932, -0.71),
+                ],
+                [0.017, 0.044, 0.009],
+                1,
+            )
+        )
+        partes.append(
+            oval(
+                m,
+                "Lábio claro",
+                (s * 0.205, -1.45, -1.43),
+                (0.235, 0.209, 0.150),
                 1,
                 lados=14,
                 faixas=5,
@@ -81,25 +105,25 @@ def modelar(m):
                 m,
                 "Orelha dobrada",
                 [
-                    (s * 0.71, -0.10, -0.50),
-                    (s * 0.99, -0.16, -0.56),
-                    (s * 1.11, -0.20, -0.74),
-                    (s * 1.10, -0.26, -0.93),
-                    (s * 1.02, -0.32, -1.20),
+                    (s * 0.71, 0.02, -0.48),
+                    (s * 0.92, 0.02, -0.54),
+                    (s * 1.03, 0.01, -0.78),
+                    (s * 0.99, -0.03, -1.10),
                 ],
-                [0.20, 0.27, 0.22, 0.17, 0.038],
+                [0.19, 0.23, 0.16, 0.046],
+                0,
             )
         )
         partes.append(
             tubo(
                 m,
-                "Dobra",
+                "Borda da orelha",
                 [
-                    (s * 0.88, -0.35, -0.55),
-                    (s * 0.99, -0.39, -0.64),
-                    (s * 1.075, -0.41, -0.79),
+                    (s * 0.79, -0.13, -0.60),
+                    (s * 0.92, -0.15, -0.69),
+                    (s * 0.985, -0.12, -0.85),
                 ],
-                [0.043, 0.056, 0.015],
+                [0.038, 0.054, 0.009],
                 1,
             )
         )
@@ -107,12 +131,16 @@ def modelar(m):
             partes.append(
                 oval(
                     m,
-                    "Ponto de bigode",
-                    (s * (0.15 + i * 0.05), -1.48 + i * 0.019, -1.43 + 0.024 * (i % 2)),
-                    (0.015, 0.008, 0.015),
+                    "Vibrissa",
+                    (
+                        s * (0.17 + 0.082 * i),
+                        -1.63 + 0.041 * i,
+                        -1.45 + 0.027 * (i % 2),
+                    ),
+                    (0.014, 0.009, 0.014),
                     2,
                     lados=8,
-                    faixas=4,
+                    faixas=3,
                 )
             )
     return [m.colocar(o) for o in partes]
