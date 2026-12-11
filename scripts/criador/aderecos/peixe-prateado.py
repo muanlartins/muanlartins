@@ -33,6 +33,21 @@ def modelar(m):
             ],
         )
     ]
+    # Join both fins along the flank so the fish reads even when seen against a white belly.
+    for nome, contorno in [
+        ("Dorsal", [(-0.16, 0.17), (-0.04, 0.31), (0.065, 0.157)]),
+        ("Peitoral", [(-0.115, 0.052), (0.04, -0.075), (0.012, 0.06)]),
+    ]:
+        y = -0.071 if nome == "Peitoral" else 0
+        partes.append(
+            secoes(
+                m,
+                nome,
+                [[(x, y + esp, z) for x, z in contorno] for esp in (-0.013, 0.013)],
+                2,
+                False,
+            )
+        )
     for s in [-1, 1]:
         partes.extend(
             [

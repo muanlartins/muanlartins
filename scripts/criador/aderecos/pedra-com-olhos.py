@@ -38,4 +38,6 @@ def modelar(m):
                 ),
             ]
         )
+    for parte in partes:
+        parte.scale = (1.38, 1.20, 1.36)
     return [m.colocar(p) for p in partes]

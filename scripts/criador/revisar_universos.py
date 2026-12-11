@@ -163,6 +163,10 @@ def indice(lotes):
             if (SAIDA / f"outros-corpos-{slug}.mp4").is_file()
             else ""
         )
+        comparativo = SAIDA / f"revisao-movimento-{slug}.webp"
+        filme_atual = SAIDA / f"assinaturas-{slug}.mp4"
+        if comparativo.is_file() and comparativo.stat().st_mtime >= filme_atual.stat().st_mtime:
+            teste += f' <a href="{comparativo.name}">Comparar com a versão anterior</a>'
         secoes.append(f'''<section id="{slug}"><h2>{nome}</h2><p>{elenco}</p>
 <a href="quarteto-{slug}.webp"><img loading="lazy" src="quarteto-{slug}.webp" alt="Quatro vistas de {nome}"></a>
 <details><summary>Ver comemorações</summary><video controls playsinline preload="none" src="assinaturas-{slug}.mp4"></video></details>{teste}</section>''')

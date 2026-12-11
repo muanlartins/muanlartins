@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { IMPACTO_JAJANKEN, CONTATO_SELO, CONTATO_SOCO, temAssinatura, varinhaNaEsquerda } from "./assinaturas.js"
 import { cruzarPresas } from "./rastros.js"
 import { teclaDoOrgao } from "./efeitos-de-palco.js"
-import { gestosDeMascote } from "./gestos-de-mascotes.js"
+import { contatoNaPrancheta, gestosDeMascote, olharDeMascote } from "./gestos-de-mascotes.js"
 import { instrumentosDe } from "./instrumentos.js"
 import { doisOssos } from "./bracos.js"
 import { folhaDaNota } from "./dinheiro.js"
@@ -260,6 +260,14 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       coluna.updateMatrixWorld(true)
       cabeca.quaternion.slerp(cabeca.parent.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(olhar), .88)
     }
+    if (Object.hasOwn(gestosDeMascote, nome) && cabeca) {
+      const giro = olharDeMascote(nome, p)
+      const eixos = cabeca.parent.getWorldQuaternion(new THREE.Quaternion()).invert()
+        .multiply(raiz.getWorldQuaternion(new THREE.Quaternion()))
+      const delta = new THREE.Quaternion().setFromEuler(new THREE.Euler(giro.x, giro.y, giro.z))
+      cabeca.quaternion.premultiply(eixos.clone().multiply(delta).multiply(eixos.invert()))
+      cabeca.updateMatrixWorld(true)
+    }
     const h = local(cabeca)
     const orientacao = raiz.getWorldQuaternion(new THREE.Quaternion())
     const alvos = []
@@ -447,15 +455,25 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       maco.animar(t, fora)
     }
     for (const [i,{a,b,mao,dedo,sinal}] of bracos.entries()) {
-      if (i === 1 && (nome === "solo_de_ukulele" || nome === "analise_tatica")) {
-        // A esquerda já passou pela IK. A direita toca as cordas ou o papel no encaixe real.
+      if (i === 1 && copia.instrumentos && ["solo_de_ukulele", "analise_tatica", "abraco_no_tim"].includes(nome)) {
+        // The supporting hand has settled. The free hand now follows a point on the moving prop.
         const instrumento = copia.instrumentos
         const punho = instrumento.medir("mao", [0, 0, 0])
-        const musica = nome === "solo_de_ukulele"
-        instrumento.apontar(nome, "mao", punho.clone().add(musica ? v(.54, .32, .025) : v(.12, .39, -.045)))
-        const contato = musica ? [0, -.40 + .08*Math.sin(p*Math.PI*8), .13]
-          : [-.03 + .14*suave(p, .2, .66), .14 + .13*suave(p, .29, .75), .082]
-        alvos[i].lerp(instrumento.medir("mao", contato), janela(p, .04, .17, .83, .96))
+        let contato
+        if (nome === "solo_de_ukulele") {
+          const batida = Math.sin(p * Math.PI * 8)
+          const direcao = v(.54, .28 + .04 * batida, .025)
+          instrumento.apontar(nome, "mao", punho.clone().add(direcao))
+          contato = instrumento.medir("mao", [.12 * batida, -.40 + .034 * batida, .105])
+        } else if (nome === "analise_tatica") {
+          instrumento.apontar(nome, "mao", punho.clone().add(v(.05, .39, -.033)))
+          contato = contatoNaPrancheta(p, instrumento)
+        } else {
+          instrumento.apontar(nome, "mao", punho.clone().add(v(-.05, .42, .024)))
+          contato = instrumento.medir("mao", [-.13, .07, .12])
+        }
+        const peso = nome === "abraco_no_tim" ? janela(p, .16, .43, .71, .93) : janela(p, .04, .17, .83, .96)
+        alvos[i].lerp(contato, peso)
       }
       const alvo = alvos[i]
       const punho = local(mao)
@@ -513,7 +531,8 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
         const giro=Math.PI*2*suave(p,.02,.40)
         alvo.add(v(.25+.26*Math.sin(giro),.32+.22*Math.cos(giro),.16+.14*Math.sin(giro)))
       }
-      else if (nome === "abraco_no_tim" || nome === "pedra_de_estimacao") alvo.add(v(.03,.42,.012))
+      else if (nome === "pedra_de_estimacao") alvo.add(v(.06 * Math.sin(p*Math.PI*2),.42,.035))
+      else if (nome === "peixe_de_presente") alvo.add(v(.48,.13 + .06*Math.sin(p*Math.PI),.06))
       else if (nome === "banana_no_alto") alvo.add(v(.16,.38,.035))
       else if (nome === "truque_do_rico") alvo.add(v(.18,.45,.09))
       else if(nome==="solo_de_clarinete") alvo.copy(h).add(v(0,-.015,.17))

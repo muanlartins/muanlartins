@@ -6,8 +6,12 @@ const janela = (p, a, b, c, d) => suave(p, a, b) * (1 - suave(p, c, d))
 // se misturam ao clipe do esqueleto para o mesmo gesto caber em outro corpo.
 export const gestosDeMascote = {
   banana_no_alto(p) {
-    const alto = janela(p, 0.11, 0.37, 0.76, 0.93)
-    return [v(0.23 + 0.16 * alto, -0.39 + 0.53 * alto, 0.17), v(-0.19 - 0.08 * alto, -0.37 + 0.18 * alto, 0.22)]
+    const alto = janela(p, 0.18, 0.41, 0.77, 0.95)
+    const impulso = janela(p, 0.02, 0.13, 0.16, 0.31)
+    return [
+      v(0.23 + 0.16 * alto, -0.36 - 0.085 * impulso + 0.54 * alto, 0.17),
+      v(-0.19 - 0.08 * alto, -0.34 + 0.21 * impulso - 0.06 * alto, 0.22),
+    ]
   },
   solo_de_ukulele(p) {
     const levada = Math.sin(TAU * 4 * p)
@@ -16,23 +20,23 @@ export const gestosDeMascote = {
   abraco_no_tim(p) {
     const abraco = janela(p, 0.13, 0.42, 0.71, 0.94)
     return [
-      v(0.17 - 0.13 * abraco, -0.36 + 0.1 * abraco, 0.28 + 0.09 * (1 - abraco)),
+      v(0.18 - 0.28 * abraco, -0.37 + 0.1 * abraco, 0.28 - 0.075 * abraco),
       v(-0.31 + 0.23 * abraco, -0.26 - 0.032 * abraco, 0.2 + 0.11 * abraco),
     ]
   },
   pedra_de_estimacao(p) {
     const exibir = janela(p, 0.37, 0.57, 0.79, 0.97)
     return [
-      v(0.13 + 0.17 * exibir, -0.27 + 0.1 * exibir, 0.26 + 0.15 * exibir),
-      v(-0.12 + 0.09 * Math.sin(Math.PI * p), -0.32, 0.25),
+      v(0.13 + 0.17 * exibir, -0.35 + 0.19 * exibir, 0.21 + 0.08 * exibir),
+      v(-0.21 + 0.2 * exibir, -0.37 + 0.12 * exibir, 0.21 + 0.07 * exibir),
     ]
   },
   comando_do_capitao(p) {
     const continencia = janela(p, 0.02, 0.19, 0.34, 0.51),
       apontar = janela(p, 0.43, 0.59, 0.81, 0.99)
     return [
-      v(0.21 + 0.28 * apontar, -0.34 + 0.25 * apontar, 0.11 + 0.19 * apontar),
-      v(-0.21 - 0.024 * continencia, -0.35 + 0.43 * continencia, 0.14 + 0.045 * continencia),
+      v(0.17 + 0.34 * apontar, -0.36 + 0.26 * apontar, 0.13 + 0.13 * apontar),
+      v(-0.21 - 0.024 * continencia, -0.35 + 0.43 * continencia, 0.14 + 0.105 * continencia),
     ]
   },
   analise_tatica(p) {
@@ -50,10 +54,48 @@ export const gestosDeMascote = {
     const dar = janela(p, 0.29, 0.51, 0.81, 0.97),
       aceno = janela(p, 0.05, 0.22, 0.72, 0.96)
     return [
-      v(0.11 - 0.065 * dar, -0.34 + 0.09 * dar, 0.21 + 0.26 * dar),
+      v(0.14 + 0.14 * dar, -0.32 + 0.19 * dar, 0.23 + 0.14 * dar),
       v(-0.25 - aceno * (0.04 + 0.077 * Math.sin(4 * TAU * p)), -0.35 + 0.39 * aceno, 0.13 + 0.05 * aceno),
     ]
   },
+}
+
+// Pitch, turn and tilt are in the actor's frame. Each phrase returns to the underlying clip.
+export function olharDeMascote(nome, p) {
+  const pulso = janela(p, 0.04, 0.27, 0.78, 0.97)
+  switch (nome) {
+    case "banana_no_alto": {
+      const alto = janela(p, 0.14, 0.39, 0.76, 0.96)
+      return v(-0.16 * alto, 0.3 * alto, -0.07 * alto)
+    }
+    case "solo_de_ukulele":
+      return v(0.09 + 0.1 * Math.sin(4 * TAU * p), -0.07, 0.095 * Math.sin(2 * TAU * p)).multiplyScalar(pulso)
+    case "abraco_no_tim":
+      return v(0.19, 0.06, -0.16).multiplyScalar(janela(p, 0.17, 0.42, 0.69, 0.94))
+    case "pedra_de_estimacao":
+      return v(0.24, 0.31, -0.1).multiplyScalar(janela(p, 0.12, 0.39, 0.56, 0.8))
+    case "comando_do_capitao":
+      return v(-0.05, 0.42, 0).multiplyScalar(janela(p, 0.4, 0.55, 0.82, 0.97))
+    case "analise_tatica":
+      return v(0.32, 0.28, -0.065).multiplyScalar(janela(p, 0.06, 0.24, 0.67, 0.88))
+    case "truque_do_rico":
+      return v(0.18 - 0.38 * suave(p, 0.43, 0.59), 0.22, 0.18 * Math.cos(TAU * p)).multiplyScalar(pulso)
+    case "peixe_de_presente":
+      return v(0.17, 0.19, 0.13).multiplyScalar(janela(p, 0.17, 0.44, 0.61, 0.86))
+  }
+}
+
+const rotaNaPrancheta = [
+  [-0.124, 0.11, 0.055],
+  [-0.044, 0.19, 0.055],
+  [0.06, 0.16, 0.055],
+  [0.135, 0.31, 0.055],
+]
+
+export function contatoNaPrancheta(p, instrumentos) {
+  const fase = 3 * suave(p, 0.17, 0.73)
+  const i = Math.min(2, Math.floor(fase))
+  return instrumentos.medir("mao", rotaNaPrancheta[i]).lerp(instrumentos.medir("mao", rotaNaPrancheta[i + 1]), fase - i)
 }
 
 // Quatro notas nascem junto à caixa do ukulele. Cada nota acompanha uma batida.
@@ -80,7 +122,7 @@ function notasDoUkulele(g) {
       nota.visible = t > 0 && t < 1
       if (!nota.visible) return
       nota.position.copy(inicio).add(v(-0.21 * t, 0.05 + 0.26 * t, 0.07 + 0.035 * Math.sin(Math.PI * t)))
-      nota.scale.setScalar(Math.sin(Math.PI * t))
+      nota.scale.setScalar(1.5 * Math.sin(Math.PI * t))
       nota.rotation.z = 0.23 * Math.sin(t * 5 + i)
     })
   }
@@ -124,9 +166,7 @@ function afetoDoUrso(g) {
   )
   return (p, { instrumentos }) => {
     const t = suave(p, 0.31, 0.9)
-    coracao.position
-      .copy(instrumentos.extremidade("abraco_no_tim"))
-      .add(v(0.09 + 0.08 * t, 0.065 + 0.15 * t, 0.035))
+    coracao.position.copy(instrumentos.extremidade("abraco_no_tim")).add(v(0.09 + 0.08 * t, 0.065 + 0.15 * t, 0.035))
     coracao.rotation.z = -0.14 + 0.25 * t
     coracao.scale.setScalar(Math.sin(t * Math.PI))
   }
@@ -162,25 +202,15 @@ function rotaDoCapitao(g) {
     setas.forEach((seta, i) => {
       seta.position.set(quadril.x + 0.17 + 0.085 * i, chao + 0.014, quadril.z + 0.14 + 0.087 * i)
       seta.rotation.y = 0.73
-      seta.scale.setScalar(janela(p, 0.46 + i * 0.046, 0.59 + i * 0.046, 0.79 + i * 0.031, 0.9 + i * 0.03))
+      seta.scale.setScalar(1.55 * janela(p, 0.46 + i * 0.046, 0.59 + i * 0.046, 0.79 + i * 0.031, 0.9 + i * 0.03))
     })
   }
 }
 
 function calculoDaRota(g) {
   const marca = ovo(g, 0xf6b64f, 0, 0, 0, 0.011, 0.011, 0.011)
-  const trajeto = [
-    [-0.124, 0.11, 0.044],
-    [-0.044, 0.19, 0.044],
-    [0.06, 0.16, 0.044],
-    [0.135, 0.31, 0.044],
-  ]
   return (p, { instrumentos }) => {
-    const indice = 3 * suave(p, 0.13, 0.79),
-      i = Math.min(2, Math.floor(indice))
-    const de = instrumentos.medir("mao", trajeto[i]),
-      para = instrumentos.medir("mao", trajeto[i + 1])
-    marca.position.copy(de.lerp(para, indice - i))
+    marca.position.copy(contatoNaPrancheta(p, instrumentos))
     marca.visible = p > 0.09 && p < 0.9
   }
 }
@@ -195,9 +225,9 @@ function patoDeBorracha(g) {
     const t = suave(p, 0.42, 0.84)
     pato.position
       .copy(instrumentos.extremidade("truque_do_rico"))
-      .add(v(-0.12 * t, 0.045 + 0.22 * Math.sin(Math.PI * t), 0.04 + 0.04 * t))
+      .add(v(-0.21 * t, 0.045 + 0.28 * Math.sin(Math.PI * t), 0.04 + 0.04 * t))
     pato.rotation.z = 0.47 * Math.sin(TAU * t)
-    pato.scale.setScalar(janela(p, 0.4, 0.49, 0.8, 0.94))
+    pato.scale.setScalar(1.28 * janela(p, 0.4, 0.49, 0.8, 0.94))
   }
 }
 
@@ -207,9 +237,7 @@ function gotasDoPeixe(g) {
     const cauda = instrumentos.extremidade("peixe_de_presente")
     gotas.forEach((gota, i) => {
       const t = suave(p, 0.29 + i * 0.045, 0.57 + i * 0.051)
-      gota.position
-        .copy(cauda)
-        .add(v(0.025 * (i - 2) * t, 0.075 * Math.sin(t * Math.PI) - 0.18 * t * t, 0.035 * t))
+      gota.position.copy(cauda).add(v(0.025 * (i - 2) * t, 0.075 * Math.sin(t * Math.PI) - 0.18 * t * t, 0.035 * t))
       gota.visible = t > 0 && t < 1
     })
   }

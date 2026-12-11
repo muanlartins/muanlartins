@@ -22,7 +22,7 @@ export const instrumentosDe = {
 const pontos = { mao: "maoE", mao2: "maoD", face: "rosto" }
 const ponta = {
   "urso-de-pelucia": [0, 0.4, 0],
-  "pedra-com-olhos": [0, 0.16, 0],
+  "pedra-com-olhos": [0, 0.21, 0],
   banana: [0.22, 0.53, 0],
   desentupidor: [0, 0.45, 0],
   "peixe-prateado": [0.34, 0.058, 0],
@@ -93,9 +93,15 @@ export function instrumentosDoAtor(raiz, ossos, med, pontosDoRig, escolhidas, ma
     const q = osso.getWorldQuaternion(new T.Quaternion())
     const delta = new T.Quaternion().setFromUnitVectors(de, para)
     if (
-      ["machado_de_stark", "solo_de_ukulele", "analise_tatica", "abraco_no_tim", "pedra_de_estimacao"].includes(
-        nome,
-      )
+      [
+        "machado_de_stark",
+        "solo_de_ukulele",
+        "analise_tatica",
+        "abraco_no_tim",
+        "pedra_de_estimacao",
+        "peixe_de_presente",
+        "banana_no_alto",
+      ].includes(nome)
     ) {
       // Keep the broad face readable while rotating about the wrist-to-edge axis.
       // A roll about this axis leaves the measured point of contact in place.

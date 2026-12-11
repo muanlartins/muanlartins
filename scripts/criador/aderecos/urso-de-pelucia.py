@@ -2,7 +2,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _formas import oval
+from _formas import oval, tubo
 
 ADERECO = dict(
     nome="Urso de pelúcia",
@@ -20,6 +20,22 @@ def modelar(m):
         oval(m, "Focinho", (0, -0.116, 0.221), (0.087, 0.032, 0.052), 1),
         oval(m, "Nariz", (0, -0.149, 0.238), (0.027, 0.009, 0.017), 2, 12, 5),
     ]
+    partes.append(
+        oval(
+            m, "Remendo de veludo", (0, -0.107, 0.034), (0.091, 0.014, 0.105), 1, 12, 5
+        )
+    )
+    for z in (-0.012, 0.031, 0.074):
+        partes.append(
+            tubo(
+                m,
+                "Ponto da costura",
+                [(-0.018, -0.124, z), (0.018, -0.124, z + 0.015)],
+                [0.007, 0.007],
+                2,
+                6,
+            )
+        )
     for s in [-1, 1]:
         for n, xyz, r, cor in [
             ("Orelha", (s * 0.147, 0.004, 0.374), (0.065, 0.046, 0.067), 0),

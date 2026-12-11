@@ -19,6 +19,8 @@ def perfil(m, nome, secoes_z, cor=0, lados=24):
 
 
 def capsula(m, largura, topo, penteado, aparelho=False):
+    # A domed crown and tapered chin give each shell a readable outline in profile.
+    redonda = penteado in ("liso", "espigado")
     partes = [
         perfil(
             m,
@@ -26,22 +28,29 @@ def capsula(m, largura, topo, penteado, aparelho=False):
             [
                 (-2.19, 0.54, 0.60, 0.01),
                 (-2.10, 0.86, 0.88, 0.02),
-                (-1.87, largura * 0.98, 1.08, 0.02),
+                (-1.87, largura * (0.89 if redonda else 0.95), 1.08, 0.02),
                 (-1.37, largura, 1.13, 0),
-                (-0.75, largura, 1.13, 0),
-                (-0.36, largura * 0.97, 1.10, 0),
-                (topo - 0.21, largura * 0.84, 0.96, 0),
-                (topo - 0.055, largura * 0.52, 0.65, 0),
+                (-1.14, largura, 1.13, 0),
+                (-1.05, min(largura, 1.141), 1.125, 0),
+                (-0.814, min(largura, 1.141), 1.125, 0),
+                (-0.72, largura, 1.13, 0),
+                (-0.44, largura * 0.99, 1.10, 0),
+                (topo - 0.22, largura * (0.85 if redonda else 0.92), 0.98, 0),
+                (topo - 0.067, largura * 0.55, 0.68, 0),
                 (topo, 0.12, 0.16, 0),
             ],
         )
     ]
     # The corners follow the curvature of the cheeks; the cheeks can differ in width.
+    canto = {"feixe": 0.13, "repartido": 0.065, "liso": 0.23, "espigado": 0.10}[
+        penteado
+    ]
+    vies = 0.11 if penteado == "repartido" else 0
     sorriso = [
         (
             x,
             -1.134 * sqrt(max(0.1, 1 - (x / largura) ** 2)),
-            -1.63 + 0.115 * (x / 0.43) ** 2,
+            -1.63 + canto * (x / 0.43) ** 2 + vies * x / 0.43,
         )
         for x in [-0.43, -0.30, -0.14, 0, 0.14, 0.30, 0.43]
     ]
@@ -60,18 +69,18 @@ def capsula(m, largura, topo, penteado, aparelho=False):
             m,
             "Sorriso com aparelho",
             (0, -1.12, -1.58),
-            (0.355, 0.053, 0.093),
+            (0.414, 0.069, 0.126),
             2,
             18,
             6,
         )
         partes.append(dentes)
-        for x in [-0.24, -0.08, 0.08, 0.24]:
+        for x in [-0.29, -0.10, 0.10, 0.29]:
             partes.append(
                 oval(
                     m,
                     "Fixador",
-                    (x, -1.177, -1.581 + 0.023 * abs(x) / 0.24),
+                    (x, -1.193, -1.581 + 0.023 * abs(x) / 0.24),
                     (0.042, 0.023, 0.036),
                     1,
                     8,
@@ -102,7 +111,7 @@ def capsula(m, largura, topo, penteado, aparelho=False):
             )
     if penteado == "feixe":
         for i in range(-3, 4):
-            x = i * 0.049
+            x = i * 0.059
             partes.append(
                 tubo(
                     m,
@@ -110,9 +119,9 @@ def capsula(m, largura, topo, penteado, aparelho=False):
                     [
                         (x * 0.43, 0, topo - 0.065),
                         (x, 0.012, topo + 0.17),
-                        (x * 1.85, 0.045, topo + 0.37 - 0.044 * abs(i)),
+                        (x * 1.92 + 0.055, 0.10, topo + 0.48 - 0.055 * abs(i)),
                     ],
-                    [0.035, 0.032, 0.007],
+                    [0.044, 0.041, 0.009],
                     1,
                     7,
                 )
@@ -120,18 +129,18 @@ def capsula(m, largura, topo, penteado, aparelho=False):
     elif penteado == "repartido":
         for s in [-1, 1]:
             for i in range(3):
-                y = -0.37 + i * 0.28
+                y = -0.42 + i * 0.36
                 partes.append(
                     tubo(
                         m,
                         "Risca de lado",
                         [
-                            (s * 0.02, y, topo - 0.005),
-                            (s * 0.32, y + 0.014, topo + 0.002),
-                            (s * 0.69, y - 0.013, topo - 0.13),
-                            (s * 0.92, y - 0.04, topo - 0.34),
+                            (-0.15 + s * 0.015, y, topo + 0.013),
+                            (s * 0.40, y - 0.13, topo + 0.033),
+                            (s * 0.72, y - 0.24, topo - 0.09),
+                            (s * 0.91, y - 0.34, topo - 0.27),
                         ],
-                        [0.026, 0.036, 0.029, 0.008],
+                        [0.030, 0.054, 0.048, 0.013],
                         1,
                         8,
                     )
@@ -199,6 +208,43 @@ def oculos(m, monoculo=False):
                 4,
             )
         )
+    if monoculo:
+        # A sloping upper visor gives the one-eyed lens its relaxed expression.
+        xs = [-0.45, -0.34, -0.18, 0, 0.18, 0.34, 0.45]
+        aneis = []
+        for x in xs:
+            alto = sqrt(max(0, 0.53**2 - x**2))
+            baixo = min(alto - 0.02, 0.18 + 0.16 * x)
+            aneis.append(
+                [
+                    (x, -1.243, z + alto),
+                    (x, -1.278, z + alto),
+                    (x, -1.297, z + baixo),
+                    (x, -1.240, z + baixo),
+                ]
+            )
+        partes.append(secoes(m, "Quebra-luz inclinado", aneis, 0, False))
+    # The buckle closes the strap at the nape; the lens frame remains separate from the iris.
+    for zeta in (-0.135, 0.135):
+        partes.append(
+            tubo(
+                m,
+                "Fivela",
+                [(-0.21, 1.172, z + zeta), (0.21, 1.172, z + zeta)],
+                [0.025, 0.025],
+                0,
+            )
+        )
+    for x in (-0.21, 0.21):
+        partes.append(
+            tubo(
+                m,
+                "Fivela",
+                [(x, 1.172, z - 0.135), (x, 1.172, z + 0.135)],
+                [0.025, 0.025],
+                0,
+            )
+        )
     for s in [-1, 1]:
         partes.append(
             oval(
@@ -259,13 +305,19 @@ def plumagem(m, largura, topo, olhar, crista=False):
     partes.append(
         oval(m, "Garganta clara", (0, -0.844, -1.56), (0.68, 0.268, 0.519), 1, 16, 5)
     )
+    abertura, altura_face, raio_olho = {
+        "firme": (0.42, 0.62, 0.91),
+        "atento": (0.34, 0.82, 0.94),
+        "torto": (0.42, 0.70, 0.96),
+        "doce": (0.35, 0.76, 1.16),
+    }[olhar]
     for s in [-1, 1]:
         partes.append(
             oval(
                 m,
                 "Face clara",
-                (s * 0.39, -0.878, -1.12),
-                (0.595, 0.305, 0.726),
+                (s * abertura, -0.878, -1.12),
+                (0.595, 0.305, altura_face),
                 1,
                 16,
                 6,
@@ -273,8 +325,28 @@ def plumagem(m, largura, topo, olhar, crista=False):
         )
         x = s * (0.39 if olhar != "atento" else 0.34)
         z = -0.993
-        partes.append(oval(m, "Olho", (x, -1.149, z), (0.242, 0.086, 0.283), 1, 16, 6))
-        partes.append(oval(m, "Íris", (x, -1.228, z), (0.158, 0.047, 0.183), 2, 14, 5))
+        partes.append(
+            oval(
+                m,
+                "Olho",
+                (x, -1.149, z),
+                (0.242 * raio_olho, 0.086, 0.283 * raio_olho),
+                1,
+                16,
+                6,
+            )
+        )
+        partes.append(
+            oval(
+                m,
+                "Íris",
+                (x, -1.228, z),
+                (0.158 * raio_olho, 0.047, 0.183 * raio_olho),
+                2,
+                14,
+                5,
+            )
+        )
         partes.append(oval(m, "Pupila", (x, -1.27, z), (0.087, 0.027, 0.112), 0, 12, 5))
         partes.append(
             oval(
@@ -282,9 +354,11 @@ def plumagem(m, largura, topo, olhar, crista=False):
             )
         )
         if olhar != "doce":
-            baixo = {"firme": 0.18, "atento": 0.069, "torto": 0.22 if s < 0 else 0.015}[
-                olhar
-            ]
+            baixo = {
+                "firme": 0.24,
+                "atento": (0.11 if s > 0 else -0.08),
+                "torto": 0.22 if s < 0 else 0.015,
+            }[olhar]
             partes.append(
                 tubo(
                     m,
@@ -308,9 +382,9 @@ def plumagem(m, largura, topo, olhar, crista=False):
                     [
                         (i * 0.10, 0, topo - 0.12),
                         (i * 0.14, 0.025, topo + 0.12),
-                        (i * 0.17 + 0.1, 0.18, topo + 0.36 - 0.06 * abs(i)),
+                        (i * 0.21 + 0.16, 0.37, topo + 0.59 - 0.085 * abs(i)),
                     ],
-                    [0.135, 0.098, 0.006],
+                    [0.148, 0.124, 0.009],
                     0,
                     8,
                 )
@@ -359,14 +433,15 @@ def bico(m, largura, comprimento, altura, cicatriz=False):
             )
         )
     if cicatriz:
+        # A diagonal notch crosses the top lip where it remains visible from three quarters.
         pontos = [
-            (0.20, -1.46, -1.24),
-            (0.31, -1.40, -1.27),
-            (0.43, -1.32, -1.28),
-            (0.55, -1.24, -1.32),
+            (0.20, -1.50, -1.248),
+            (0.30, -1.42, -1.24),
+            (0.43, -1.32, -1.262),
+            (0.56, -1.24, -1.332),
         ]
         partes.append(
-            tubo(m, "Marca do bico", pontos, [0.012, 0.034, 0.033, 0.009], 2, 8)
+            tubo(m, "Marca do bico", pontos, [0.017, 0.048, 0.042, 0.014], 2, 8)
         )
     return [m.colocar(o) for o in partes]
 
@@ -389,6 +464,14 @@ def torso(m, jardineira, largura=1, altura=1):
         anels = [
             (z, rx, ry + 0.096 * max(0, 1 - abs(z + 0.63) / 0.49), y)
             for z, rx, ry, y in anels
+        ]
+    else:
+        # The armature bends the shirt and waistband underneath this chest attachment.
+        # Move only the front forward, preserving the back seam and the tail position.
+        folgas = [0.05, 0.18, 0.25, 0.25, 0.16, 0.045, 0, 0]
+        anels = [
+            (z, rx, ry + folga / 2, y - folga / 2)
+            for (z, rx, ry, y), folga in zip(anels, folgas, strict=True)
         ]
     corpo = perfil(m, "Barriga", anels, 0)
     partes = [corpo]
@@ -429,11 +512,11 @@ def torso(m, jardineira, largura=1, altura=1):
                 m,
                 "Costura do bolso",
                 [
-                    (-0.12, -0.172, -0.39),
-                    (-0.113, -0.183, -0.49),
-                    (0, -0.205, -0.535),
-                    (0.113, -0.183, -0.49),
-                    (0.12, -0.172, -0.39),
+                    (-0.14, -0.244, -0.40),
+                    (-0.13, -0.267, -0.56),
+                    (0, -0.297, -0.62),
+                    (0.13, -0.267, -0.56),
+                    (0.14, -0.244, -0.40),
                 ],
                 [0.011] * 5,
                 2,
@@ -450,8 +533,13 @@ def torso(m, jardineira, largura=1, altura=1):
                         (s * 0.226, -0.107, -0.10),
                         (s * 0.242, -0.008, 0.12),
                         (s * 0.215, 0.13, 0.245),
+                        (s * 0.195, 0.33, 0.24),
+                        (s * 0.168, 0.48, 0.12),
+                        (s * 0.125, 0.58, -0.06),
+                        (s * 0.078, 0.64, -0.30),
+                        (s * 0.073, 0.718, -0.55),
                     ],
-                    [0.048, 0.050, 0.048, 0.033],
+                    [0.048, 0.050, 0.048, 0.048, 0.048, 0.048, 0.048, 0.055, 0.061],
                     1,
                     8,
                 )
@@ -467,4 +555,21 @@ def torso(m, jardineira, largura=1, altura=1):
                     4,
                 )
             )
+    else:
+        # Short, overlapping tail feathers project behind the pelvis, including in profile.
+        for i in (-1, 0, 1):
+            x = i * 0.092 * largura
+            pena = oval(
+                m,
+                "Pena da cauda",
+                (0, 0, 0),
+                (0.11, 0.25 - 0.055 * abs(i), 0.078),
+                0,
+                12,
+                5,
+            )
+            pena.location = (x, 0.65, -0.81 * altura)
+            pena.rotation_euler.x = -0.33
+            pena.rotation_euler.z = -0.22 * i
+            partes.append(pena)
     return [m.colocar(o) for o in partes]

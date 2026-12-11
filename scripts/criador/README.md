@@ -423,4 +423,8 @@ As cápsulas, os óculos e as íris ocupam encaixes separados. O macacão tem um
 
 As nadadeiras acompanham ombro, cotovelo e pulso. As membranas dos pés acompanham tornozelo e dedos. As mãos continuam disponíveis para segurar peças do catálogo. [Os Pinguins de Madagascar na DreamWorks](https://www.dreamworks.com/movies/penguins-of-madagascar)
 
+Os oito presets usam o manequim e o esqueleto compartilhados. Cada receita escolhe proporções, cores e peças do catálogo. A cápsula ou a plumagem define o desenho principal do rosto. O olhar animado vem do movimento da cabeça. O ukulele, o urso e a prancheta têm pontos de contato no próprio adereço para que a outra mão acompanhe o objeto em corpos de alturas diferentes.
+
+Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macacão de costas. No vídeo, pause quando o Bob apertar o urso, quando o Kowalski seguir o traçado e quando o Recruta erguer o peixe. Observe também o peito claro do Rico e do Recruta com as nadadeiras levantadas, quando a roupa sob a plumagem mais se desloca.
+
 Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`, `asas-nadadeiras` e `pes-palmados`), os adereços da receita com `adereco.py` e o catálogo com `estilos.py`. Exporte `movimentos.glb` com `transferir.py` na pasta do `base.glb`, regenere as miniaturas com `miniaturas.py` e rode `revisar_universos.py minions pinguins-de-madagascar` para fotografar o kit e filmar os gestos nos corpos originais e alternativos.
