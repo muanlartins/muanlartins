@@ -50,7 +50,7 @@ IDS = args[1:]
 MOLDE = KIT.parent / "molde" / "molde.glb"
 PONTOS = {"maxilar", "topo", "rosto", "orelhaE", "orelhaD", "pescoco", "costas", "maoE", "maoD", "peito", "cintura", "golaE", "golaD"}
 # mao2 (the right hand) isn't a part's slot: it takes the parts of mao, on maoD (receita.js's SLOT_DAS_PECAS)
-SLOTS = {"face", "chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "peito", "cintura", "ombro"}
+SLOTS = {"brincos", "face", "chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "peito", "cintura", "ombro"}
 MAX_TRIANGULOS = 3000
 
 

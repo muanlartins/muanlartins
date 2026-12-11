@@ -56,7 +56,7 @@ const CAMADA_NOME: Record<string, string> = { olhos: "Olhos", iris: "Íris", sob
 const ROUPA_NOME: Record<string, string> = { cima: "Parte de cima", baixo: "Parte de baixo", pes: "Calçado" }
 // TODO(Luan): the names of the new slots are drafts (a slot shows only once the catalogue has a part for it)
 const ADERECO_NOME: Record<string, string> = {
-  chapeu: "Na cabeça", oculos: "Óculos", face: "No rosto", orelhas: "Nas orelhas", pescoco: "No pescoço", costas: "Nas costas", mao: "Na mão",
+  chapeu: "Na cabeça", oculos: "Óculos", face: "No rosto", orelhas: "Nas orelhas", brincos: "Brincos", pescoco: "No pescoço", costas: "Nas costas", mao: "Na mão",
   mao2: "Na outra mão", peito: "No peito", cintura: "Na cintura", ombro: "No ombro",
 }
 const COR_NOME = ["Cor", "Detalhe", "Outro detalhe"]

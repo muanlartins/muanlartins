@@ -55,7 +55,7 @@ For a small portrait use the `cabeca` frame. At up to 256 device pixels its inte
 
 New body traits and props belong in the shared catalogue. Livre on /perfil edits the primitives directly.
 
-Frieren (`9pthekbh`) wears the catalogue's `vestido-de-maga`, `manto-de-maga` and folded boots. The dress carries the body morphs and the dark jacket bands. The open mantle, standing collar and garnet clasp share the neck attachment. The ears and paired drop earrings are editable Livre pieces.
+Frieren (`9pthekbh`) wears the catalogue's `vestido-de-maga`, `manto-de-maga` and folded boots. The dress carries the body morphs and the dark jacket bands. The open mantle, standing collar and garnet clasp share the neck attachment. The pointed ears, paired garnet earrings and lunar staff are independent catalogue pieces. The earrings use their own slot on the two ear anchors, so they can also be worn on the mannequin’s ordinary ears.
 
 Jack Sparrow for `hartzws` uses `prontos/4a7697d9fd.json`. Its local preview is `/perfil#t=P1:4a7697d9fd`.
 The [Academy's costume reference](https://www.oscars.org/sites/oscars/files/teachersguide-costumedesign-2015.pdf)

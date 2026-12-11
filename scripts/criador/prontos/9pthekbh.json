@@ -58,45 +58,21 @@
         "#e2bd6c",
         "#b93055"
       ]
+    },
+    "orelhas": {
+      "id": "orelhas-pontudas",
+      "cores": [
+        "#f8ddcf",
+        "#e3af9e"
+      ]
+    },
+    "brincos": {
+      "id": "brincos-de-gota",
+      "cores": [
+        "#d5af62",
+        "#b13751"
+      ]
     }
   },
-  "livre": [
-    {
-      "forma": "orelha",
-      "osso": "cabeca",
-      "pos": [
-        0.164,
-        0.13,
-        -0.02
-      ],
-      "esc": [
-        0.035,
-        0.102,
-        0.032
-      ],
-      "cor": "#f8ddcf",
-      "rot": [
-        -15,
-        0,
-        -60
-      ],
-      "espelho": true
-    },
-    {
-      "forma": "esfera",
-      "osso": "cabeca",
-      "pos": [
-        0.199,
-        0.093,
-        -0.021
-      ],
-      "esc": [
-        0.011,
-        0.026,
-        0.011
-      ],
-      "cor": "#b74354",
-      "espelho": true
-    }
-  ]
+  "livre": []
 }

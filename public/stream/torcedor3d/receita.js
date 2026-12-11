@@ -16,16 +16,16 @@
  */
 export const VERSAO = 1
 // The files of a published kit keep their names and are cached for a day.
-export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261211-5`
+export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261211-6`
 /** The mannequin's chains (scripts/criador/comum.py), in its order: a part covers stretches of them. */
 export const CADEIAS = ["cabeca", "pescoco", "tronco", "braco", "perna"]
 /**
  * Where parts go: one each. Ids never change (saved K1s name them); a new one goes at the end (semConflitos's order).
  * `mao2` is the other hand (the right): it takes the parts of `mao` (the left), on the mirrored point (`cabeNoSlot`).
  */
-export const SLOTS = ["cabelo", "cima", "baixo", "pes", "chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "mao2", "peito", "cintura", "ombro", "face"]
+export const SLOTS = ["cabelo", "cima", "baixo", "pes", "chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "mao2", "peito", "cintura", "ombro", "face", "brincos"]
 /** The slots of props (adereços: rigid pieces a point holds, scripts/criador/adereco.py), the rest are dressed. */
-export const SLOTS_DE_ADERECO = ["chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "mao2", "peito", "cintura", "ombro", "face"]
+export const SLOTS_DE_ADERECO = ["chapeu", "oculos", "orelhas", "pescoco", "costas", "mao", "mao2", "peito", "cintura", "ombro", "face", "brincos"]
 /** The slot whose parts another slot takes too: the right hand holds what the left does. */
 export const SLOT_DAS_PECAS = { mao2: "mao" }
 /** Whether a catalogue part (`def`) may be worn in `slot`. */

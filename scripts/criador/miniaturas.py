@@ -119,7 +119,7 @@ window.pronto = (async () => {
       boca: [pescoco + cab * 0.31, pescoco + cab * 0.13],
       cabelo: [topo + cab * 0.04, pescoco - cab * 0.2], chapeu: [topo + cab * 0.04, pescoco + cab * 0.08], oculos: [topo + cab * 0.04, pescoco + cab * 0.08],
       cima: [pescoco + cab * 0.15, quadril - (pescoco - quadril) * 0.15], pescoco: [pescoco + cab * 0.2, pescoco - cab * 0.6],
-      orelhas: [topo + cab * 0.04, pescoco + cab * 0.08], estilo: [topo + cab * 0.05, joelho * 0.45],
+      orelhas: [topo + cab * 0.04, pescoco + cab * 0.08], brincos: [topo + cab * 0.04, pescoco + cab * 0.08], estilo: [topo + cab * 0.05, joelho * 0.45],
       baixo: [quadril + (pescoco - quadril) * 0.25, -0.01], pes: [joelho * 0.55, -0.02],
     }[t.zona] ?? [topo, -0.01]
     // the eyes and brows: centred between the eyes, from under them to over the brows (the drawn eye sits a little
@@ -138,7 +138,7 @@ window.pronto = (async () => {
       const m = c.corpo.getObjectByName(t.zona === "mao" ? "J_Bip_L_Hand" : "J_Bip_R_Hand")?.getWorldPosition(new THREE.Vector3())
       if (m) caixa.setFromCenterAndSize(m, new THREE.Vector3(0.12, 0.12, 0.12))
     }
-    if (!caixa.isEmpty() && ["chapeu", "oculos", "orelhas", "face"].includes(t.zona)) {
+    if (!caixa.isEmpty() && ["chapeu", "oculos", "orelhas", "brincos", "face"].includes(t.zona)) {
       // on the head: the whole head with it, from the prop's top (or the hair's) to the chin
       faixa = [Math.max(caixa.max.y, topo) + cab * 0.04, pescoco + cab * 0.08]
     } else if (!caixa.isEmpty()) {
