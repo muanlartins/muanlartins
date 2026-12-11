@@ -3,36 +3,12 @@
 import * as T from "three"
 import { amostradorDeLaminas, avancoTrovao, faixaDaLamina, temRastro } from "./rastros.js"
 
-const v = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z)
+import { v, TAU, suave, pulso, parte, ovo, curva, aro, grupo } from "./formas-de-efeito.js"
+import { comemoracoesDaGaleria } from "./comemoracoes-da-galeria.js"
+
 export const IMPACTO_JAJANKEN = 0.60
 export const CONTATO_SOCO = 0.46
 export const CONTATO_SELO = 0.52
-const TAU = 2 * Math.PI
-const suave = T.MathUtils.smoothstep
-const pulso = (p) => suave(p, 0, 0.2) * (1 - suave(p, 0.82, 1))
-function parte(pai, geo, cor, x = 0, y = 0, z = 0) {
-  const m = new T.Mesh(geo, new T.MeshBasicMaterial({ color: cor, side: T.DoubleSide }))
-  pai.add(m)
-  m.position.set(x, y, z)
-  return m
-}
-function ovo(pai, cor, x, y, z, rx, ry, rz) {
-  const m = parte(pai, new T.SphereGeometry(1, 14, 10), cor, x, y, z)
-  m.scale.set(rx, ry, rz)
-  return m
-}
-function curva(pai, pontos, r, cor) {
-  const caminho = new T.CatmullRomCurve3(pontos.map(([x, y, z]) => v(x, y, z)))
-  return parte(pai, new T.TubeGeometry(caminho, Math.max(12, pontos.length * 2), r, 6, false), cor)
-}
-function aro(pai, r, esp, cor) {
-  return parte(pai, new T.TorusGeometry(r, esp, 7, 36), cor)
-}
-function grupo(pai) {
-  const g = new T.Group()
-  pai.add(g)
-  return g
-}
 function esferaGiratoria(g) {
   ovo(g, 0x75caff, 0, 0, 0, 0.103, 0.103, 0.103)
   for (let i = 0; i < 4; i++) {
@@ -824,6 +800,7 @@ function passaroDePapel(g) {
 }
 
 const efeitos = {
+  ...comemoracoesDaGaleria,
   patrono_cervo: patronoCervo,
   pena_levitando: penaLevitando,
   xadrez_de_bruxo: xadrezDeBruxo,
@@ -855,6 +832,8 @@ export function instalarAssinaturas(copia, raiz, ossos) {
     cabeca: "J_Bip_C_Head",
     quadril: "J_Bip_C_Hips",
     polegar: "J_Bip_R_Thumb3",
+    pe: "J_Bip_R_Foot",
+    peEsquerdo: "J_Bip_L_Foot",
   }
   const amostrar = amostradorDeLaminas(raiz, ossos)
   const u = copia.gmeshes[0]?.material?.uniforms
@@ -926,6 +905,7 @@ export function instalarAssinaturas(copia, raiz, ossos) {
       }
     }
     if (nome === "patrono_cervo" || nome === "pena_levitando") estado.varinhaEsquerda = varinhaNaEsquerda(copia.receita)
+    estado.pele = copia.receita?.pele
     atual.animar((t % dur) / dur, estado)
   }
   const descartar = copia.descartar.bind(copia)

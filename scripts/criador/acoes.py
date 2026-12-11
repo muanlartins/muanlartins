@@ -48,6 +48,31 @@ def ler(caminho):
     return j, b[28 + n:28 + n + m]
 
 
+def compartilhar_amostras(acessores, vistas, dados, animacoes):
+    """Share identical samples after all rest-pose corrections. The packed views are dense."""
+    indices = {}
+    remap = []
+    novos, blocos, binario = [], [], bytearray()
+    for acesso in acessores:
+        vista = vistas[acesso["bufferView"]]
+        inicio = vista["byteOffset"]
+        carga = bytes(dados[inicio:inicio + vista["byteLength"]])
+        formato = {k: v for k, v in acesso.items() if k != "bufferView"}
+        chave = (json.dumps(formato, sort_keys=True), carga)
+        if chave not in indices:
+            indices[chave] = len(novos)
+            binario.extend(b"\0" * (-len(binario) % 4))
+            blocos.append({"buffer": 0, "byteOffset": len(binario), "byteLength": len(carga)})
+            novos.append({**formato, "bufferView": len(blocos) - 1})
+            binario.extend(carga)
+        remap.append(indices[chave])
+    for animacao in animacoes:
+        for amostra in animacao["samplers"]:
+            for chave in ("input", "output"):
+                amostra[chave] = remap[amostra[chave]]
+    return novos, blocos, binario
+
+
 def main(metadados=None):
     origem, saida, *clipes = sys.argv[1:]
     clipes = clipes or PADRAO
@@ -152,6 +177,7 @@ def main(metadados=None):
     nos = []
     for n in j["nodes"]:
         nos.append({k: n[k] for k in ("name", "children", "translation", "rotation", "scale") if k in n})
+    accs, views, novo_bin = compartilhar_amostras(accs, views, novo_bin, anims)
     doc = {"asset": {"version": "2.0", "generator": "muanlartins criador/acoes.py"},
            "scene": 0, "scenes": [{"nodes": j["scenes"][j.get("scene", 0)]["nodes"]}],
            "nodes": nos, "animations": anims, "accessors": accs, "bufferViews": views,

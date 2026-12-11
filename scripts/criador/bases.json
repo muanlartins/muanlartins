@@ -251,7 +251,8 @@
           ]
         }
       }
-    }
+    },
+    "assinatura": "braco_elastico"
   },
   {
     "id": "hermione",
@@ -445,7 +446,8 @@
           ]
         }
       }
-    }
+    },
+    "assinatura": "batuta_dos_ventos"
   },
   {
     "id": "sasuke",
@@ -1411,5 +1413,1815 @@
       }
     },
     "assinatura": "passaro_de_papel"
+  },
+  {
+    "id": "zoro",
+    "nome": "Roronoa Zoro",
+    "universo": "One Piece",
+    "receita": {
+      "pele": "#dfac84",
+      "corpo": {
+        "forte": 0.8,
+        "cheinho": 0.25,
+        "altura": 1.08
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#57504e",
+        "sobrancelha": "brava"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-espetado",
+          "cores": [
+            "#64a568",
+            "#315a45"
+          ]
+        },
+        "cima": {
+          "id": "tunica-cruzada",
+          "cores": [
+            "#254c42",
+            "#82955b",
+            "#813e35"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "mao": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#34323c",
+            "#acbdc9",
+            "#bd864d"
+          ]
+        },
+        "mao2": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#34323c",
+            "#acbdc9",
+            "#bd864d"
+          ]
+        },
+        "cintura": {
+          "id": "faixa-com-no",
+          "cores": [
+            "#973f39",
+            "#593232",
+            "#dc82a2"
+          ]
+        },
+        "orelhas": {
+          "id": "argolas",
+          "cores": [
+            "#ffd23f"
+          ]
+        }
+      }
+    },
+    "assinatura": "tres_espadas"
+  },
+  {
+    "id": "nami",
+    "nome": "Nami",
+    "universo": "One Piece",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#925c38"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-ondas-longas",
+          "cores": [
+            "#e98035",
+            "#ad4a25"
+          ]
+        },
+        "cima": {
+          "id": "regata",
+          "cores": [
+            "#eef9ec",
+            "#58a891"
+          ]
+        },
+        "baixo": {
+          "id": "calca-cintura-baixa",
+          "cores": [
+            "#32649a",
+            "#4983ab"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#995627",
+            "#c49458"
+          ]
+        },
+        "mao": {
+          "id": "bastao-do-tempo",
+          "cores": [
+            "#549bb7",
+            "#c9e2df",
+            "#385d80"
+          ]
+        }
+      }
+    },
+    "assinatura": "nuvem_de_chuva"
+  },
+  {
+    "id": "sanji",
+    "nome": "Sanji",
+    "universo": "One Piece",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "altura": 1.05,
+        "compacto": 0.18
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#57504e",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#a97f39"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-chanel-diagonal",
+          "cores": [
+            "#eec456",
+            "#c29848"
+          ]
+        },
+        "cima": {
+          "id": "camisa-com-colete",
+          "cores": [
+            "#252733",
+            "#384661",
+            "#92bbd0"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        }
+      }
+    },
+    "assinatura": "perna_em_chamas"
+  },
+  {
+    "id": "tetra",
+    "nome": "Tetra",
+    "universo": "The Legend of Zelda",
+    "receita": {
+      "pele": "#ce9263",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#3e4954"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-coque",
+          "cores": [
+            "#efcb5b",
+            "#bd8c38"
+          ]
+        },
+        "cima": {
+          "id": "colete-curto",
+          "cores": [
+            "#345c84",
+            "#d6dce5"
+          ]
+        },
+        "baixo": {
+          "id": "calca-fofa",
+          "cores": [
+            "#d9dfcc",
+            "#b1b79e"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "pescoco": {
+          "id": "lenco-pescoco",
+          "cores": [
+            "#c4473d"
+          ]
+        },
+        "cintura": {
+          "id": "faixa-com-no",
+          "cores": [
+            "#9e5a35",
+            "#f1bb55",
+            "#dc82a2"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-pontudas",
+          "cores": [
+            "#ce9263",
+            "#e3af9e"
+          ]
+        }
+      }
+    },
+    "assinatura": "mapa_pirata"
+  },
+  {
+    "id": "medli",
+    "nome": "Medli",
+    "universo": "The Legend of Zelda",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "grande",
+        "corOlhos": "#a13d36"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-rabo",
+          "cores": [
+            "#704934",
+            "#50392f"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-cerimonia",
+          "cores": [
+            "#b3423c",
+            "#e8cf97",
+            "#db9e51"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#964a3d",
+            "#c49458"
+          ]
+        },
+        "face": {
+          "id": "bico-curvo",
+          "cores": [
+            "#e3a444",
+            "#c28532"
+          ]
+        },
+        "costas": {
+          "id": "asas-de-penas",
+          "cores": [
+            "#f3edde",
+            "#b8ab99"
+          ]
+        },
+        "mao": {
+          "id": "harpa-de-arco",
+          "cores": [
+            "#b18146",
+            "#f4d281",
+            "#866341"
+          ]
+        }
+      }
+    },
+    "assinatura": "harpa_das_asas"
+  },
+  {
+    "id": "ganondorf",
+    "nome": "Ganondorf",
+    "universo": "The Legend of Zelda",
+    "receita": {
+      "pele": "#888656",
+      "corpo": {
+        "forte": 0.8,
+        "cheinho": 0.25,
+        "altura": 1.08
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "corOlhos": "#c89b41"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-para-tras",
+          "cores": [
+            "#9b4737",
+            "#60382f"
+          ]
+        },
+        "cima": {
+          "id": "tabardo-debrum",
+          "cores": [
+            "#393134",
+            "#ae7344",
+            "#c39b48"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "costas": {
+          "id": "capa-longa",
+          "cores": [
+            "#312b30",
+            "#763f3a"
+          ]
+        },
+        "mao": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#cdc7a0",
+            "#ac863e",
+            "#392c2a"
+          ]
+        },
+        "mao2": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#cdc7a0",
+            "#ac863e",
+            "#392c2a"
+          ]
+        },
+        "face": {
+          "id": "cavanhaque-duplo",
+          "cores": [
+            "#994733",
+            "#753d2f"
+          ]
+        }
+      }
+    },
+    "assinatura": "laminas_do_deserto"
+  },
+  {
+    "id": "9pthekbh",
+    "nome": "Frieren",
+    "universo": "Frieren",
+    "pronto": "9pthekbh",
+    "assinatura": "campo_de_flores"
+  },
+  {
+    "id": "fern",
+    "nome": "Fern",
+    "universo": "Frieren",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "corOlhos": "#775275"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-longo",
+          "cores": [
+            "#59446d",
+            "#3a314a"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-maga",
+          "cores": [
+            "#ede4e2",
+            "#534454",
+            "#817075"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "costas": {
+          "id": "capa-longa",
+          "cores": [
+            "#352f3e",
+            "#51445a"
+          ]
+        },
+        "mao": {
+          "id": "bengala-retorcida",
+          "cores": [
+            "#654136",
+            "#b88b64"
+          ]
+        }
+      }
+    },
+    "assinatura": "zoltraak"
+  },
+  {
+    "id": "stark",
+    "nome": "Stark",
+    "universo": "Frieren",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "compacto": 0.25
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#a54c37"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-mechas-desfiadas",
+          "cores": [
+            "#b84f3b",
+            "#8a392e"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-de-gola",
+          "cores": [
+            "#ad4033",
+            "#4e3532",
+            "#766056"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "mao": {
+          "id": "machado-largo",
+          "cores": [
+            "#704738",
+            "#a4bac4",
+            "#893f37"
+          ]
+        },
+        "cintura": {
+          "id": "faixa-com-no",
+          "cores": [
+            "#523731",
+            "#966944",
+            "#dc82a2"
+          ]
+        }
+      }
+    },
+    "assinatura": "machado_de_stark"
+  },
+  {
+    "id": "himmel",
+    "nome": "Himmel",
+    "universo": "Frieren",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "altura": 1.05,
+        "compacto": 0.18
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#5788a5"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-partida",
+          "cores": [
+            "#8da7c1",
+            "#547189"
+          ]
+        },
+        "cima": {
+          "id": "tunica-com-cinto",
+          "cores": [
+            "#46658b",
+            "#6f533d",
+            "#bdad7c"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "pescoco": {
+          "id": "pelerine",
+          "cores": [
+            "#eae7db",
+            "#b8934c"
+          ]
+        },
+        "costas": {
+          "id": "capa-longa",
+          "cores": [
+            "#ece9db",
+            "#afb4ab"
+          ]
+        },
+        "mao": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#becbd4",
+            "#b6a055",
+            "#626376"
+          ]
+        }
+      }
+    },
+    "assinatura": "estatua_do_heroi"
+  },
+  {
+    "id": "7uekvjjb",
+    "nome": "Gragas",
+    "universo": "League of Legends",
+    "pronto": "7uekvjjb",
+    "assinatura": "espuma_do_barril"
+  },
+  {
+    "id": "ahri",
+    "nome": "Ahri",
+    "universo": "League of Legends",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "felino",
+        "corOlhos": "#c69536",
+        "marcas": [
+          "riscos-nas-bochechas"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-ondas-longas",
+          "cores": [
+            "#30283d",
+            "#191a2d"
+          ]
+        },
+        "cima": {
+          "id": "tunica-cruzada",
+          "cores": [
+            "#a42e40",
+            "#edd9cd",
+            "#c79755"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#8c3541",
+            "#e8e6df"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-de-raposa",
+          "cores": [
+            "#39303a",
+            "#c69091"
+          ]
+        },
+        "costas": {
+          "id": "caudas-de-raposa",
+          "cores": [
+            "#f7ede7",
+            "#cdbdc7"
+          ]
+        }
+      }
+    },
+    "assinatura": "orbe_da_raposa"
+  },
+  {
+    "id": "jinx",
+    "nome": "Jinx",
+    "universo": "League of Legends",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#c74f93"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-trancas-contas",
+          "cores": [
+            "#2b8eac",
+            "#295a84"
+          ]
+        },
+        "cima": {
+          "id": "colete-curto",
+          "cores": [
+            "#41314b",
+            "#c24d84"
+          ]
+        },
+        "baixo": {
+          "id": "calca-cintura-baixa",
+          "cores": [
+            "#715172",
+            "#312d41"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "cintura": {
+          "id": "bussola-de-cinto",
+          "cores": [
+            "#694633",
+            "#ab8160",
+            "#dfcc9e"
+          ]
+        },
+        "costas": {
+          "id": "trancas-de-cintura",
+          "cores": [
+            "#338fab",
+            "#306385",
+            "#a85e82"
+          ]
+        }
+      }
+    },
+    "assinatura": "foguete_de_festa"
+  },
+  {
+    "id": "lux",
+    "nome": "Lux",
+    "universo": "League of Legends",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#6b9cca"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-medio",
+          "cores": [
+            "#ecc970",
+            "#b99554"
+          ]
+        },
+        "cima": {
+          "id": "tunica-com-cinto",
+          "cores": [
+            "#e4e1d6",
+            "#497199",
+            "#c0a45e"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "pescoco": {
+          "id": "pelerine",
+          "cores": [
+            "#536f9a",
+            "#d8b85f"
+          ]
+        },
+        "mao": {
+          "id": "cajado-lunar",
+          "cores": [
+            "#597399",
+            "#caaa69",
+            "#88d6ee"
+          ]
+        }
+      }
+    },
+    "assinatura": "centelha_final"
+  },
+  {
+    "id": "4a7697d9fd",
+    "nome": "Jack Sparrow",
+    "universo": "Piratas do Caribe",
+    "pronto": "4a7697d9fd",
+    "assinatura": "rumo_da_bussola"
+  },
+  {
+    "id": "elizabeth-swann",
+    "nome": "Elizabeth Swann",
+    "universo": "Piratas do Caribe",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#76593e"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-ondas-longas",
+          "cores": [
+            "#8b623f",
+            "#5b4034"
+          ]
+        },
+        "cima": {
+          "id": "tabardo-debrum",
+          "cores": [
+            "#653f38",
+            "#cca563",
+            "#483732"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "chapeu": {
+          "id": "tricorne",
+          "cores": [
+            "#50372c",
+            "#b09050",
+            "#b18a5b"
+          ]
+        },
+        "mao": {
+          "id": "bandeira",
+          "cores": [
+            "#312e34",
+            "#eee0c5",
+            "#96623b"
+          ]
+        }
+      }
+    },
+    "assinatura": "cores_piratas"
+  },
+  {
+    "id": "will-turner",
+    "nome": "Will Turner",
+    "universo": "Piratas do Caribe",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "compacto": 0.25
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#57504e"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-rabo",
+          "cores": [
+            "#4e372f",
+            "#332928"
+          ]
+        },
+        "cima": {
+          "id": "camisa-com-colete",
+          "cores": [
+            "#553b32",
+            "#dcd3b9",
+            "#775138"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "face": {
+          "id": "cavanhaque-duplo",
+          "cores": [
+            "#513527",
+            "#382925"
+          ]
+        },
+        "mao": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#cbd3d4",
+            "#c29e64",
+            "#4f3830"
+          ]
+        }
+      }
+    },
+    "assinatura": "saudacao_da_lamina"
+  },
+  {
+    "id": "davy-jones",
+    "nome": "Davy Jones",
+    "universo": "Piratas do Caribe",
+    "receita": {
+      "pele": "#889380",
+      "corpo": {
+        "compacto": 0.25
+      },
+      "rosto": {
+        "olhos": "caido",
+        "corOlhos": "#8ea6a6"
+      },
+      "pecas": {
+        "cima": {
+          "id": "tabardo-debrum",
+          "cores": [
+            "#48544d",
+            "#75786a",
+            "#6f6951"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "chapeu": {
+          "id": "tricorne",
+          "cores": [
+            "#45504c",
+            "#818473",
+            "#b18a5b"
+          ]
+        },
+        "face": {
+          "id": "barba-de-tentaculos",
+          "cores": [
+            "#798a75",
+            "#a7a590",
+            "#5e7165"
+          ]
+        }
+      }
+    },
+    "assinatura": "orgao_fantasma"
+  },
+  {
+    "id": "kt6ee6456003",
+    "nome": "João Frango",
+    "universo": "Tá Dando Onda",
+    "pronto": "kt6ee6456003",
+    "assinatura": "marola_do_joao"
+  },
+  {
+    "id": "cody",
+    "nome": "Cody Maverick",
+    "universo": "Tá Dando Onda",
+    "receita": {
+      "pele": "#e9dfc3",
+      "corpo": {
+        "altura": 1.05,
+        "compacto": 0.18
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#745132",
+        "sobrancelha": "brava"
+      },
+      "pecas": {
+        "cima": {
+          "id": "regata",
+          "cores": [
+            "#353940",
+            "#e9dfc3"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#353940",
+            "#e8e6df"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#cf873e",
+            "#c49458"
+          ]
+        },
+        "chapeu": {
+          "id": "capuz-de-pinguim",
+          "cores": [
+            "#353940",
+            "#e9dfc3",
+            "#e9b048"
+          ]
+        },
+        "face": {
+          "id": "bico-curvo",
+          "cores": [
+            "#e4a343",
+            "#9f642d"
+          ]
+        },
+        "costas": {
+          "id": "prancha-de-surfe",
+          "cores": [
+            "#5baeba",
+            "#f3da96",
+            "#835e43"
+          ]
+        },
+        "peito": {
+          "id": "babador-de-penas",
+          "cores": [
+            "#efe6ce",
+            "#d2c5a4"
+          ]
+        }
+      }
+    },
+    "assinatura": "aereo_do_cody"
+  },
+  {
+    "id": "lani",
+    "nome": "Lani Aliikai",
+    "universo": "Tá Dando Onda",
+    "receita": {
+      "pele": "#ece1c4",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "grande",
+        "corOlhos": "#745132",
+        "cilios": "longos"
+      },
+      "pecas": {
+        "cima": {
+          "id": "regata",
+          "cores": [
+            "#453d39",
+            "#ece1c4"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#453d39",
+            "#e8e6df"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#cf873e",
+            "#c49458"
+          ]
+        },
+        "chapeu": {
+          "id": "capuz-de-pinguim",
+          "cores": [
+            "#453d39",
+            "#ece1c4",
+            "#d99842"
+          ]
+        },
+        "face": {
+          "id": "bico-curvo",
+          "cores": [
+            "#e4a343",
+            "#9f642d"
+          ]
+        },
+        "costas": {
+          "id": "prancha-de-surfe",
+          "cores": [
+            "#e74a3a",
+            "#f3da96",
+            "#835e43"
+          ]
+        },
+        "peito": {
+          "id": "babador-de-penas",
+          "cores": [
+            "#efe6ce",
+            "#d2c5a4"
+          ]
+        },
+        "cintura": {
+          "id": "boia-de-resgate",
+          "cores": [
+            "#d34b34",
+            "#eddbc2",
+            "#795b4a"
+          ]
+        }
+      }
+    },
+    "assinatura": "resgate_na_onda"
+  },
+  {
+    "id": "big-z",
+    "nome": "Big Z",
+    "universo": "Tá Dando Onda",
+    "receita": {
+      "pele": "#e3d8b8",
+      "corpo": {
+        "cheinho": 0.86,
+        "barriga": 0.6,
+        "forte": 0.52
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "corOlhos": "#745132",
+        "sobrancelha": "grossa",
+        "bochecha": 0.65
+      },
+      "pecas": {
+        "cima": {
+          "id": "regata",
+          "cores": [
+            "#484749",
+            "#e3d8b8"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#484749",
+            "#e8e6df"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#cf873e",
+            "#c49458"
+          ]
+        },
+        "chapeu": {
+          "id": "capuz-de-pinguim",
+          "cores": [
+            "#484749",
+            "#e3d8b8",
+            "#ba9b5b"
+          ]
+        },
+        "face": {
+          "id": "bico-curvo",
+          "cores": [
+            "#e4a343",
+            "#9f642d"
+          ]
+        },
+        "costas": {
+          "id": "prancha-de-surfe",
+          "cores": [
+            "#b38452",
+            "#f3da96",
+            "#835e43"
+          ]
+        },
+        "peito": {
+          "id": "babador-de-penas",
+          "cores": [
+            "#efe6ce",
+            "#d2c5a4"
+          ]
+        },
+        "pescoco": {
+          "id": "colar-de-concha",
+          "cores": [
+            "#654f3b",
+            "#d8ba87",
+            "#ad875e"
+          ]
+        }
+      }
+    },
+    "assinatura": "tubo_do_big_z"
+  },
+  {
+    "id": "shrek",
+    "nome": "Shrek",
+    "universo": "Shrek",
+    "receita": {
+      "pele": "#9cab59",
+      "corpo": {
+        "cheinho": 0.86,
+        "barriga": 0.58,
+        "forte": 0.44,
+        "compacto": 0.82,
+        "pernas": 0.68
+      },
+      "rosto": {
+        "olhos": "caido",
+        "corOlhos": "#82552f",
+        "sobrancelha": "grossa",
+        "queixo": 0.5,
+        "bochecha": 0.48,
+        "corSobrancelha": "#746641"
+      },
+      "pecas": {
+        "cima": {
+          "id": "camisa-com-colete",
+          "cores": [
+            "#634a36",
+            "#dac7a0",
+            "#514031"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-de-ogro",
+          "cores": [
+            "#9cab59",
+            "#6c8041"
+          ]
+        },
+        "face": {
+          "id": "feicoes-de-mestre",
+          "cores": [
+            "#9cab59",
+            "#88964c"
+          ]
+        }
+      }
+    },
+    "assinatura": "banho_de_lama"
+  },
+  {
+    "id": "fiona",
+    "nome": "Princesa Fiona",
+    "universo": "Shrek",
+    "receita": {
+      "pele": "#9eb561",
+      "corpo": {
+        "feminino": 0.82,
+        "cheinho": 0.38
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#498678",
+        "bochecha": 0.35,
+        "olhosTam": 0.16
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-trancas-contas",
+          "cores": [
+            "#9a4f30",
+            "#723820"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-cerimonia",
+          "cores": [
+            "#456f50",
+            "#9d9959",
+            "#caab69"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-de-ogro",
+          "cores": [
+            "#9eb561",
+            "#708648"
+          ]
+        },
+        "chapeu": {
+          "id": "coroa-de-folhas",
+          "cores": [
+            "#d8ac57",
+            "#8baf7a"
+          ]
+        }
+      }
+    },
+    "assinatura": "flor_do_pantano"
+  },
+  {
+    "id": "burro",
+    "nome": "Burro",
+    "universo": "Shrek",
+    "receita": {
+      "pele": "#9d9790",
+      "corpo": {
+        "compacto": 0.65
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#57504e"
+      },
+      "pecas": {
+        "cima": {
+          "id": "regata",
+          "cores": [
+            "#96908b",
+            "#c9bdb1"
+          ]
+        },
+        "baixo": {
+          "id": "bermuda",
+          "cores": [
+            "#777271",
+            "#2f3a52"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#534c4b",
+            "#a07951"
+          ]
+        },
+        "face": {
+          "id": "focinho-de-burro",
+          "cores": [
+            "#8f8984",
+            "#c9bbac",
+            "#4a4543"
+          ]
+        }
+      }
+    },
+    "assinatura": "coice_festeiro"
+  },
+  {
+    "id": "gato-de-botas",
+    "nome": "Gato de Botas",
+    "universo": "Shrek",
+    "receita": {
+      "pele": "#c68643",
+      "corpo": {
+        "altura": 0.86,
+        "compacto": 0.8
+      },
+      "rosto": {
+        "olhos": "felino",
+        "corOlhos": "#65944d"
+      },
+      "pecas": {
+        "cima": {
+          "id": "colete-aberto",
+          "cores": [
+            "#b7783b",
+            "#a46430"
+          ]
+        },
+        "baixo": {
+          "id": "bermuda",
+          "cores": [
+            "#b97537",
+            "#2f3a52"
+          ]
+        },
+        "pes": {
+          "id": "bota-dobrada",
+          "cores": [
+            "#48352c",
+            "#c4a064"
+          ]
+        },
+        "chapeu": {
+          "id": "chapeu-de-espadachim",
+          "cores": [
+            "#514034",
+            "#b79162",
+            "#dfb85a"
+          ]
+        },
+        "face": {
+          "id": "focinho-felino",
+          "cores": [
+            "#b77e46",
+            "#eed4a2",
+            "#694e40"
+          ]
+        },
+        "mao": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#c5c9c8",
+            "#b29455",
+            "#563927"
+          ]
+        },
+        "costas": {
+          "id": "capa-longa",
+          "cores": [
+            "#4b3830",
+            "#785348"
+          ]
+        }
+      }
+    },
+    "assinatura": "floreio_do_gato"
+  },
+  {
+    "id": "yuji",
+    "nome": "Yuji Itadori",
+    "universo": "Jujutsu Kaisen",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "compacto": 0.25
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#986b49"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-espetado",
+          "cores": [
+            "#d58b8a",
+            "#915d66"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-de-gola",
+          "cores": [
+            "#2c344b",
+            "#a43d42",
+            "#bb9961"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "pescoco": {
+          "id": "lenco-pescoco",
+          "cores": [
+            "#a84042"
+          ]
+        }
+      }
+    },
+    "assinatura": "fulgor_negro"
+  },
+  {
+    "id": "megumi",
+    "nome": "Megumi Fushiguro",
+    "universo": "Jujutsu Kaisen",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "compacto": 0.25
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#4d746a"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-pontas-altas",
+          "cores": [
+            "#253b42",
+            "#192932"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-de-gola",
+          "cores": [
+            "#30384b",
+            "#262b3f",
+            "#c6a45d"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        }
+      }
+    },
+    "assinatura": "cao_divino"
+  },
+  {
+    "id": "nobara",
+    "nome": "Nobara Kugisaki",
+    "universo": "Jujutsu Kaisen",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "feminino": 0.8,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#a76b42"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-chanel-diagonal",
+          "cores": [
+            "#b67552",
+            "#8b5038"
+          ]
+        },
+        "cima": {
+          "id": "tunica-com-cinto",
+          "cores": [
+            "#34394f",
+            "#594135",
+            "#c4a36f"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#34394f",
+            "#e8e6df"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "mao": {
+          "id": "martelo-de-tachas",
+          "cores": [
+            "#a37553",
+            "#606674",
+            "#c3bdb3"
+          ]
+        }
+      }
+    },
+    "assinatura": "ressonancia"
+  },
+  {
+    "id": "gojo",
+    "nome": "Satoru Gojo",
+    "universo": "Jujutsu Kaisen",
+    "receita": {
+      "pele": "#f1c5a6",
+      "corpo": {
+        "altura": 1.05,
+        "compacto": 0.18
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "corOlhos": "#6abbda"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-pontas-altas",
+          "cores": [
+            "#eceaf0",
+            "#b9c7d3"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-de-gola",
+          "cores": [
+            "#302d40",
+            "#484052",
+            "#41404f"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#38414b",
+            "#24364f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#47392e",
+            "#a07951"
+          ]
+        },
+        "oculos": {
+          "id": "venda-de-tecido",
+          "cores": [
+            "#34313e",
+            "#524a5d"
+          ]
+        }
+      }
+    },
+    "assinatura": "vazio_roxo"
+  },
+  {
+    "id": "sr-su",
+    "nome": "Sr. Su",
+    "universo": "Da comunidade",
+    "receita": {
+      "pele": "#d6ac75",
+      "corpo": {
+        "compacto": 0.66
+      },
+      "rosto": {
+        "olhos": "felino",
+        "corOlhos": "#665134",
+        "iris": "pequena",
+        "olhosTam": 0.23,
+        "nariz": "nenhum",
+        "bochecha": 0.28,
+        "corSobrancelha": "#88744e"
+      },
+      "pecas": {
+        "cima": {
+          "id": "regata",
+          "cores": [
+            "#e8cea3",
+            "#c69869"
+          ]
+        },
+        "baixo": {
+          "id": "bermuda",
+          "cores": [
+            "#cfab79",
+            "#2f3a52"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#b99366",
+            "#cca778"
+          ]
+        },
+        "face": {
+          "id": "focinho-caramelo",
+          "cores": [
+            "#ca9a64",
+            "#eddbbb",
+            "#322d29"
+          ]
+        },
+        "chapeu": {
+          "id": "gorro-de-pompom",
+          "cores": [
+            "#ae2d3b",
+            "#f6eee4"
+          ]
+        }
+      }
+    },
+    "assinatura": "festa_do_su"
+  },
+  {
+    "id": "bob-esponja",
+    "nome": "Bob Esponja",
+    "universo": "Bob Esponja",
+    "receita": {
+      "pele": "#ebc745",
+      "corpo": {
+        "compacto": 0.9,
+        "altura": 0.89,
+        "cheinho": 0.25
+      },
+      "rosto": {
+        "olhos": "grande",
+        "corOlhos": "#4699c2",
+        "olhosTam": 1,
+        "cilios": "longos",
+        "sobrancelha": "alta",
+        "bochecha": 0.55,
+        "boca": "larga"
+      },
+      "pecas": {
+        "cima": {
+          "id": "camisa-com-colete",
+          "cores": [
+            "#f6f2d9",
+            "#efe6c7",
+            "#bd433a"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#896146",
+            "#e8e6df"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#353535",
+            "#f7efd7"
+          ]
+        },
+        "chapeu": {
+          "id": "cabeca-de-esponja",
+          "cores": [
+            "#ebc547",
+            "#b49a35",
+            "#f7e687"
+          ]
+        },
+        "peito": {
+          "id": "gravata-curta",
+          "cores": [
+            "#bc3d35"
+          ]
+        },
+        "face": {
+          "id": "dentes-de-esponja",
+          "cores": [
+            "#faf3d6"
+          ]
+        }
+      }
+    },
+    "assinatura": "bolhas_de_sabao"
   }
 ]

@@ -13,7 +13,7 @@
     "sobrancelha": "alta",
     "boca": "sorriso",
     "nariz": "nenhum",
-    "corOlhos": "#559282",
+    "corOlhos": "#ac3e35",
     "corSobrancelha": "#a64425"
   },
   "pecas": {
@@ -45,10 +45,11 @@
       ]
     },
     "costas": {
-      "id": "plumas",
+      "id": "prancha-de-surfe",
       "cores": [
-        "#31574a",
-        "#624736"
+        "#549d99",
+        "#f3dca5",
+        "#936945"
       ]
     },
     "face": {
@@ -56,6 +57,13 @@
       "cores": [
         "#edb23e",
         "#b27227"
+      ]
+    },
+    "cintura": {
+      "id": "cauda-de-galo",
+      "cores": [
+        "#31574a",
+        "#624736"
       ]
     }
   },

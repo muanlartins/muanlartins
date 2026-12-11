@@ -358,11 +358,11 @@ Referências de desenho dos três elencos. [Naruto Official](https://naruto-offi
 
 Em Hunter × Hunter, o filtro reúne Gon, Kurapika e Hisoka de `bases.json` e o Killua de `ESPECIAIS.o_jkxss`. A prancha de quatro vistas usa `base:gon scripts/criador/prontos/r503eghf.json base:kurapika base:hisoka`. A referência para as laterais abertas do tabardo, a franja do Kurapika, a maquiagem e os naipes do Hisoka são as folhas de personagem da versão de 2011. [Kurapika — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/kurapika.html) · [Hisoka — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/hisoka.html)
 
-### Quartetos para depois da live de 11 de dezembro
+### Fila de revisão local de 11 de dezembro
 
-Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. O quarteto de Harry Potter está na prévia local com Harry, Hermione, Rony e Draco e as quatro assinaturas da tabela. Para os seis quartetos seguintes já há seis personagens na galeria e faltam dezoito. Nos seis universos pendentes, as assinaturas da tabela são propostas, inclusive para quem já tem modelo. Retomar um universo por vez e confirmar o elenco antes de produzir.
+Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. Os lotes abaixo aguardam a revisão do Luan. A fila acumula os universos na ordem de produção. O índice local reúne quatro vistas de cada personagem e vídeos das assinaturas. Abra [a fila de revisão](http://localhost:3040/personagens/revisao-criador/index.html) ou [o criador no perfil](http://localhost:3040/perfil#torcedor).
 
-| Universo | Já está na galeria · assinatura proposta | Personagens e assinaturas propostos |
+| Universo | Personagens e assinaturas | Restante do elenco |
 | --- | --- | --- |
 | Harry Potter (prévia pronta) | Harry conjura o Patrono em forma de cervo. Hermione faz uma pena levitar. | Rony comanda um cavalo de xadrez gigante. Draco sopra um pássaro de papel que ganha voo. |
 | One Piece | Luffy estica um braço para o alto e segura o chapéu com a outra mão. | Zoro faz a pose das três espadas. Nami faz chover de uma nuvem sobre a cabeça. Sanji gira com a perna em chamas. |
@@ -377,12 +377,18 @@ Para cada quarteto, usar as peças editáveis do criador, comparar quatro vistas
 
 O uniforme da Grifinória, o cabelo ruivo e as sardas distinguem Rony. Draco usa as cores da Sonserina e a peça editável “Curto com risca lateral”. Para repetir a revisão, use `base:harry-potter base:hermione base:rony-weasley base:draco-malfoy` em `receitas.py`. [Referência de Rony](https://www.harrypotter.com/fact-file/characters-and-pets/ron-weasley) · [Referência de Draco](https://www.harrypotter.com/fact-file/characters-and-pets/draco-malfoy)
 
-### Pedidos acrescentados ao fim da fila
+### Lotes da comunidade na mesma revisão
 
-Depois dos quartetos acima, retomar estes pedidos na ordem em que chegaram.
+Os dois elencos abaixo são escolhas para a prévia local. O índice traz Sr. Su e Bob Esponja após os quartetos. A revisão de João Frango está junto dos outros surfistas.
 
-1. **Universo de Shrek** — pedido do Roobz. Definir o elenco com ele.
-2. **Jujutsu Kaisen** — pedido do Duolingo. Definir o elenco com ele.
+1. **Universo de Shrek** — pedido do Roobz. Shrek, Fiona, Burro e Gato de Botas.
+2. **Jujutsu Kaisen** — pedido do Duolingo. Yuji, Megumi, Nobara e Gojo.
 3. **Cachorro Sr. Su** — usar a foto enviada no pedido. Pelagem caramelo com focinho e peito claros, trufa preta, olhos com contorno escuro e gorro de Natal vermelho com pompom branco. A referência original está em `~/.local/share/muanlartins/criador/referencias/sr-su/foto-do-pedido.png`.
 4. **Bob Esponja** — pedido do Exp0nja.
 5. **João Frango do Lufe** — revisar o personagem existente de *Tá Dando Onda* com olhos vermelhos e prancha de surfe. A prancha deve ser uma peça equipável do criador.
+
+As referências de silhueta e figurino estão nas galerias de [One Piece](https://one-piece.com/character/), [The Wind Waker](https://zeldawiki.wiki/wiki/Gallery:The_Wind_Waker), [Frieren](https://frieren-anime.jp/character/), [League of Legends](https://www.leagueoflegends.com/en-us/champions/), [Piratas do Caribe](https://pirates.disney.com/characters), [Tá Dando Onda](https://www.sonypictures.com/movies/surfsup), [Shrek](https://www.dreamworks.com/movies/shrek) e [Jujutsu Kaisen](https://jujutsukaisen.jp/character/index_1st.php).
+
+Para reproduzir o lote a partir do kit, exporte as peças novas com `adereco.py`, rode `estilos.py`, gere os clipes com `transferir.py` e as miniaturas com `miniaturas.py`. O catálogo expande as entradas `pronto` a partir da ficha histórica do dono. Assim Frieren, Gragas, Jack e João Frango têm uma única receita e um único cartão cada.
+
+Para refazer as provas, use `uv run --no-project --with pillow --with playwright python scripts/criador/revisar_universos.py`. Um ou mais slugs (por exemplo `one-piece wind-waker`) restringem a renderização aos lotes escolhidos. As quatro vistas e os filmes saem em `public/personagens/revisao-criador/`. O segundo filme de cada lote aplica as ações a outros corpos em três quartos. A aprovação artística continua pendente até o Luan revisar.

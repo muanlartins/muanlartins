@@ -66,6 +66,9 @@ def main():
         estilos.append({"id": id_, "nome": e["nome"], "pecas": pecas, **({"manter": e["manter"]} if "manter" in e else {})})
     bases = json.loads(pathlib.Path(__file__).with_name("bases.json").read_text())
     for base in bases:
+        if "pronto" in base:
+            arquivo = pathlib.Path(__file__).with_name("prontos") / (base.pop("pronto") + ".json")
+            base["receita"] = json.loads(arquivo.read_text())
         receita = base["receita"]
         for slot, p in receita["pecas"].items():
             if slot_de.get(p["id"]) != ("mao" if slot == "mao2" else slot):

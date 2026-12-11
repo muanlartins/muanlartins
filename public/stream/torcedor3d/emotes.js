@@ -205,11 +205,15 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
   const dedosDireitos = dedosDe("R"), dedosEsquerdos = dedosDe("L")
   const polegar = ossos.get("J_Bip_R_Thumb1"), pontaPolegar = ossos.get("J_Bip_R_Thumb3")
   const indicador = ossos.get("J_Bip_R_Index2")
+  const pernas = ["L","R"].map(lado => ["UpperLeg","LowerLeg","Foot"].map(n => ossos.get("J_Bip_"+lado+"_"+n)))
+  const perna = pernas[1]
+  const pranchas = []
+  raiz.traverse(o => { if (o.userData.adereco === "prancha-de-surfe") pranchas.push([o, o.visible]) })
   const pessoais = []
   raiz.traverse((o) => { if (o.userData.naMao && !o.parent?.userData.naMao) pessoais.push(o) })
   const local = (o) => raiz.worldToLocal(o.getWorldPosition(new THREE.Vector3()))
   const tocar = copia.tocar.bind(copia)
-  const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).concat(coluna,cabeca,dedosDireitos,dedosEsquerdos,polegar).filter(Boolean).map(osso => [osso, new THREE.Quaternion()])
+  const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).concat(coluna,cabeca,dedosDireitos,dedosEsquerdos,polegar,pernas.flatMap(ossos => ossos.slice(0,2))).filter(Boolean).map(osso => [osso, new THREE.Quaternion()])
   let ativo = false, visibilidade = [], taca, garrafa, raio, maco
   copia.tocar = (nome,t,passo) => {
     if (ativo) for (const [osso,q] of salvos) osso.quaternion.copy(q)
@@ -222,6 +226,8 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       visibilidade = pessoais.map(o => o.visible)
       for (const o of pessoais) o.visible = false
     } else if (!livre && ativo) pessoais.forEach((o,i) => { o.visible = visibilidade[i] })
+    const surfando = ["marola_do_joao", "aereo_do_cody", "resgate_na_onda", "tubo_do_big_z"].includes(nome)
+    for (const [m, visivel] of pranchas) m.visible = visivel && !surfando
     ativo = livre
     if (taca) taca.visible = nome === "erguer_taca"
     if (garrafa) garrafa.grupo.visible = nome === "champanhe"
@@ -250,7 +256,40 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
     const alvos = []
     let apoio = 0
     const miras = [] // where a hand's fingers point, when not at its target (the flicking thumb)
-    if (nome === "erguer_taca" && modeloTaca) {
+    if (nome === "braco_elastico") {
+      const segurar = janela(p,.02,.22,.76,.97)
+      alvos[0] = local(bracos[0].dedo).lerp(v(h.x+.24,h.y+.12,h.z+.10),segurar)
+    } else if ((nome === "perna_em_chamas" || nome === "coice_festeiro") && perna.every(Boolean)) {
+      const peso = janela(p,.12,.44,.65,.92)
+      const traseiro = nome === "coice_festeiro"
+      const destino = local(perna[2]).add(v(traseiro?-.08:-.36,.32,traseiro?-.29:.21).multiplyScalar(peso))
+      doisOssos(...perna,raiz.localToWorld(destino),v(-.32,.3,.8).applyQuaternion(orientacao))
+    } else if (surfando) {
+      const balanco = Math.sin(p*Math.PI*2)*.06
+      if (pernas.every(lado=>lado.every(Boolean))) {
+        // Both soles share the deck even when the capture tucks one knee.
+        const meio = local(pernas[0][2]).lerp(local(pernas[1][2]),.5)
+        for (const [i,ossosDaPerna] of pernas.entries()) {
+          const sinal = i ? -1 : 1
+          const alvo = meio.clone().add(v(.14*sinal,0,-.047*sinal))
+          doisOssos(...ossosDaPerna,raiz.localToWorld(alvo),v(.28*sinal,.05,.9).applyQuaternion(orientacao))
+        }
+      }
+      for (const {sinal} of bracos)
+        alvos.push(v(h.x+sinal*.46,h.y-.26+sinal*balanco,h.z+.10))
+      if (nome === "marola_do_joao") {
+        // Index, middle and ring fold in; the thumb and little finger stay extended.
+        for (const osso of dedosEsquerdos.slice(0,9)) osso.rotateZ(-.92*janela(p,.08,.28,.78,.98))
+      }
+    } else if (["mapa_pirata","espuma_do_barril","orgao_fantasma","harpa_das_asas"].includes(nome)) {
+      const abrir = janela(p,.05,.31,.78,.98)
+      for (const {sinal} of bracos) {
+        const teclado = nome === "orgao_fantasma" ? .024*Math.sin(p*32+sinal*2) : 0
+        const sacudir = nome === "espuma_do_barril" ? .040*Math.sin(p*21)*abrir : 0
+        const distancia = nome === "mapa_pirata" ? .09+.09*abrir : .12
+        alvos.push(v(h.x+sinal*distancia,h.y-.31+teclado+sinal*sacudir,h.z+.25+.11*(copia.receita?.corpo.cheinho??0)))
+      }
+    } else if (nome === "erguer_taca" && modeloTaca) {
       if (!taca) { taca = levantarTaca(modeloTaca, pintar); raiz.add(taca) }
       const alto = suave(p,.12,.57) * (1-.75*suave(p,.83,1))
       taca.position.set(h.x + .105*alto, h.y-.42+.192*alto, h.z+.275)
