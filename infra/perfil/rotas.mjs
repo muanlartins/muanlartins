@@ -65,6 +65,9 @@
 //           GET /canal/discord/vinculos with x-chave, from the stream PC (scripts/voz/voz.mjs): { vinculos: { Discord
 //                                        id: login } }, who is who in the voice call drawn on the live (never public:
 //                                        it ties a Discord account to a Twitch one)
+// The Σ API: POST /canal/renomear with x-chave: { de, para }, a viewer who changed their Twitch login (infra/sigma/
+//           renomear.mjs): the old login's fields, pictures and Discord link go to the new one, which keeps its own,
+//           and the old item keeps only `renomeado`.
 // The hourly run (EventBridge, { discord: "sincronizar" }): the ranks and the events.
 
 import { FUSO, dataEm, ics, limpar, noChat, ocorrencias } from "./comum/agenda.mjs"
@@ -257,6 +260,31 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
   // The gift, while it's still the character on their fan (and a gift, not the migration): what the card shows.
   const selo = (i) =>
     i?.presente && i.presente.origem === "presente" && i.presente.personagem === i.aparencia?.personagem ? { por: i.presente.por, em: i.presente.em } : null
+
+  async function renomear(de, para) {
+    const velho = await banco.ler(de)
+    const campos = Object.keys(velho ?? {}).filter((c) => c !== "login" && c !== "renomeado")
+    if (!campos.length) return { movidos: [] }
+    const novo = (await banco.ler(para)) ?? {}
+    // Their pictures are items of their own, under the login.
+    for (const tipo of ["banner", "foto"]) {
+      if (!velho.imagens?.[tipo] || novo.imagens?.[tipo]) continue
+      const img = await banco.ler(`${de}#${tipo}`)
+      if (img) await banco.definir(`${para}#${tipo}`, Object.fromEntries(Object.entries(img).filter(([c]) => c !== "login")))
+    }
+    const movidos = campos.filter((c) => !(c in novo) || (c === "imagens" && !novo.imagens))
+    const junto = Object.fromEntries(movidos.map((c) => [c, velho[c]]))
+    if (velho.imagens && novo.imagens) junto.imagens = { ...velho.imagens, ...novo.imagens }
+    if (Object.keys(junto).length) await banco.definir(para, junto)
+    if (velho.discord?.id && (!novo.discord || novo.discord.id === velho.discord.id)) {
+      const vinculos = (await banco.ler("#discord"))?.vinculos ?? {}
+      if (vinculos[velho.discord.id] === de) await banco.definir("#discord", { vinculos: { ...vinculos, [velho.discord.id]: para } })
+    }
+    await banco.remover(de, campos)
+    await banco.definir(de, { renomeado: para })
+    for (const tipo of ["banner", "foto"]) await banco.remover(`${de}#${tipo}`, ["imagem", "ext", "id", "em"])
+    return { movidos: Object.keys(junto) }
+  }
 
   async function presente(event, metodo, login) {
     if (!(daLive(event, chave) || (await doCanal(event)))) return out(403, { erro: "Só a conta do canal dá personagens." })
@@ -499,6 +527,15 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
     if (link && metodo === "GET") {
       const i = await banco.ler(CURTO + link[1])
       return i?.codigo ? { ...out(200, { codigo: i.codigo }), headers: { "content-type": "application/json", "cache-control": "public, max-age=31536000, immutable" } } : out(404, {})
+    }
+    // A viewer who changed their Twitch login (the Σ API found their id under another login, infra/sigma/renomear.mjs):
+    // everything of the old login's goes to the new one, but what the new one already has, and their Discord link with it.
+    if (caminho === "/canal/renomear") {
+      if (metodo !== "POST") return out(405, {})
+      if (!daLive(event, chave)) return out(401, {})
+      const { de, para } = json(event) ?? {}
+      if (!LOGIN.test(de ?? "") || !LOGIN.test(para ?? "") || de === para || de === CANAL || para === CANAL) return out(400, {})
+      return out(200, await renomear(de, para))
     }
     if (caminho === "/eu/discord" || caminho === "/discord/interacoes" || caminho.startsWith("/canal/discord/")) return doDiscord(event, metodo, caminho)
 

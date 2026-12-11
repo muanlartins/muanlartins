@@ -43,14 +43,18 @@
 // !time and !cor) is told to the profile API with the key (POST /canal/discord/pareamento), whose bot posts it in the
 // Discord server's #rocket-league and keeps that message in step; its /jogar, /sair, /time and /cor come back here as
 // the chat bot's routes with &de=discord.
+// Who a viewer is, is their Twitch id, not their login (renomear.mjs): POST /presenca and GET /eu learn each one's id
+// (`twitchId`, and "#id/<id>" for the login it has now) and, when a login comes with an id another login had, move
+// everything of the old one to it, here and in the profile and Pix APIs; the old item keeps `renomeado`, which GET
+// /pessoa sends. POST /renomear, with the key, does it by hand ({ de, para }).
 // Every draw is also kept for good as it changes (disputas.mjs, items "#disputa/<id>" and "#disputas"): GET /disputas,
 // public, sends every one that has a game or a result, newest first, for the Museu's titles and ranking and each
 // viewer's page.
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
-import { BatchGetCommand, DynamoDBDocumentClient, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb"
+import { BatchGetCommand, DynamoDBDocumentClient, ScanCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb"
 import { daLive, json, LOGIN, out } from "./comum/http.mjs"
-import { quem } from "./comum/twitch.mjs"
+import { quem, usuario } from "./comum/twitch.mjs"
 import * as Corridas from "./corrida.mjs"
 import { anotarDedicatoria, dedicatoria } from "./dedicatorias.mjs"
 import { anotar, cedo, deViewer, doViewer, Duelo, GERAL, luta, repetida, resumo, textoDuelo } from "./duelo.mjs"
@@ -58,6 +62,7 @@ import * as Disputas from "./disputas.mjs"
 import * as Pareamento from "./pareamento.mjs"
 import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, MES, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu, torcidaDoMes } from "./lives.mjs"
 import { marcar, real, SINAIS, temSinal } from "./reais.mjs"
+import { chaveDoId, ID, planoDeRenomear } from "./renomear.mjs"
 import { textoSigma } from "./texto.mjs"
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
@@ -65,6 +70,9 @@ const T = process.env.TABLE
 const CANAL = "#canal"
 const DONO = "muanlartins" // the channel itself: in its own stand, but it neither earns Σ nor shows any
 const PERFIL_API = process.env.PERFIL_API || "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+const PIX_API = process.env.PIX_API || "https://g2x6kdnhr0.execute-api.us-east-1.amazonaws.com"
+// The Twitch ids asked of DecAPI in one minute's call at most (the chat's tags bring most of them for free).
+const BUSCAS = 8
 // The crowd overlay credits the chat once a minute: whoever got one of the last few is still there.
 const PRESENTE = 2
 const MINIJOGOS = "muanlartins.com.br/canal/minijogos"
@@ -132,9 +140,11 @@ async function presenca(event) {
   if (!daLive(event)) return out(401, {})
   let corpo = event.body || "{}"
   if (event.isBase64Encoded) corpo = Buffer.from(corpo, "base64").toString()
-  let logins, falaram
+  let logins, falaram, idsDoChat
   try {
     const c = JSON.parse(corpo)
+    // Each speaker's Twitch user id, from the chat's tags (renomear.mjs).
+    idsDoChat = Object.fromEntries(Object.entries(c.ids && typeof c.ids === "object" ? c.ids : {}).filter(([l, id]) => LOGIN.test(l) && ID.test(String(id))).map(([l, id]) => [l, String(id)]))
     logins = lista(c.logins || []).filter((l) => l !== DONO)
     // Who spoke in the chat lately: a sign of a person (reais.mjs).
     falaram = lista(c.falaram || []).filter((l) => l !== DONO)
@@ -150,7 +160,16 @@ async function presenca(event) {
     )
   }
   const anterior = canal.ultima !== hoje ? canal.ultima : canal.anterior
-  const itens = logins.length || falaram.length ? await lerTodos([...new Set([...logins, ...falaram])]) : {}
+  let itens = logins.length || falaram.length ? await lerTodos([...new Set([...logins, ...falaram])]) : {}
+  // Who each one is (their Twitch id), for whoever's item doesn't say yet: a login changed moves everything first.
+  let ids = {}
+  try {
+    const r = await identificar(logins, itens, idsDoChat)
+    ids = r.ids
+    if (r.mudou) itens = await lerTodos([...new Set([...logins, ...falaram])])
+  } catch (e) {
+    console.error("identificar", e.name, e.message)
+  }
   const creditados = []
   await Promise.all(
     logins.map(async (login) => {
@@ -163,7 +182,7 @@ async function presenca(event) {
         Key: { login },
         ConditionExpression: "attribute_not_exists(minuto) OR minuto < :m",
         // minutosLive starts over on their first minute of a live.
-        UpdateExpression: `SET minuto = :m, ultimaLive = :h, sequencia = :s, recorde = :r${nova ? ", minutosLive = :um" : ""}${itens[login]?.lives ? "" : ", primeira = if_not_exists(primeira, :h)"} ADD sigma :g, minutos :um, lives :l${nova ? "" : ", minutosLive :um"}`,
+        UpdateExpression: `SET minuto = :m, ultimaLive = :h, sequencia = :s, recorde = :r${ids[login] ? ", twitchId = :tid" : ""}${nova ? ", minutosLive = :um" : ""}${itens[login]?.lives ? "" : ", primeira = if_not_exists(primeira, :h)"} ADD sigma :g, minutos :um, lives :l${nova ? "" : ", minutosLive :um"}`,
         ExpressionAttributeValues: {
           ":m": minuto,
           ":h": hoje,
@@ -172,6 +191,7 @@ async function presenca(event) {
           ":g": ganho,
           ":um": 1,
           ":l": nova ? 1 : 0,
+          ...(ids[login] ? { ":tid": ids[login] } : {}),
         },
       }
       // The same minute in their history of lives (lives.mjs), in the same write, so it counts exactly as their Σ does.
@@ -224,6 +244,135 @@ async function presenca(event) {
     console.error("live", hoje, e.name, e.message)
   }
   return out(200, { creditados: creditados.length })
+}
+
+// --- Who each viewer is: their Twitch id (renomear.mjs) ------------------------------------------------------------
+
+const decapi = async (caminho) => {
+  try {
+    const r = await fetch(`https://decapi.me/twitch/${caminho}`, { headers: { "user-agent": "muanlartins" }, signal: AbortSignal.timeout(2500) })
+    return r.ok ? (await r.text()).trim() : null
+  } catch {
+    return null
+  }
+}
+const idPorLogin = async (login) => {
+  const t = await decapi(`id/${login}`)
+  return t && ID.test(t) ? t : null
+}
+const loginPorId = async (id) => {
+  const t = (await decapi(`username/${id}?id=true`))?.toLowerCase()
+  return t && LOGIN.test(t) ? t : null
+}
+
+// Every item of the table, viewers' and the rest.
+async function tudo() {
+  const itens = []
+  let ExclusiveStartKey
+  do {
+    const r = await db.send(new ScanCommand({ TableName: T, ExclusiveStartKey }))
+    itens.push(...(r.Items || []))
+    ExclusiveStartKey = r.LastEvaluatedKey
+  } while (ExclusiveStartKey)
+  return itens
+}
+
+/** Tells the profile and Pix APIs that `de` is now `para` (their own items). Trouble there is only logged. */
+async function avisarRenomeado(de, para) {
+  for (const api of [PERFIL_API, PIX_API]) {
+    try {
+      const r = await fetch(`${api}/canal/renomear`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-chave": process.env.CHAVE },
+        body: JSON.stringify({ de, para }),
+        signal: AbortSignal.timeout(4000),
+      })
+      if (!r.ok) console.error("renomear", api, r.status, (await r.text()).slice(0, 200))
+    } catch (e) {
+      console.error("renomear", api, e.message)
+    }
+  }
+}
+
+/** Moves the login `de` to `para`, the same Twitch id: this table (planoDeRenomear), then the other APIs'. */
+async function renomear(de, para, id) {
+  let pessoa = false
+  let outros = 0
+  // A write refused because its item changed since the scan is planned again from a new one.
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    const plano = planoDeRenomear(await tudo(), de, para, id)
+    if (plano.pessoa) {
+      await db.send(new TransactWriteCommand({ TransactItems: plano.pessoa.map((u) => ({ Update: { TableName: T, ...u } })) }))
+      pessoa = true
+    }
+    let recusados = 0
+    for (const u of plano.outros)
+      await db
+        .send(new UpdateCommand({ TableName: T, ...u }))
+        .then(() => outros++)
+        .catch((e) => {
+          if (e.name !== "ConditionalCheckFailedException") throw e
+          recusados++
+        })
+    if (!recusados) break
+  }
+  await db.send(new UpdateCommand({ TableName: T, Key: { login: chaveDoId(id) }, UpdateExpression: "SET de = :l, em = :em", ExpressionAttributeValues: { ":l": para, ":em": new Date().toISOString() } }))
+  await avisarRenomeado(de, para)
+  console.log("renomeado", de, "→", para, { pessoa, outros })
+  return { de, para, id, pessoa, outros }
+}
+
+// A login whose note says it moved, or whose id is someone else's: Twitch gave it to a new person. The note goes; what
+// stays is theirs from here on.
+const limparNota = (login) =>
+  db
+    .send(new UpdateCommand({ TableName: T, Key: { login }, ConditionExpression: "attribute_exists(renomeado)", UpdateExpression: "REMOVE renomeado, renomeadoEm, twitchId" }))
+    .catch((e) => {
+      if (e.name !== "ConditionalCheckFailedException") throw e
+    })
+
+/**
+ * Learns the Twitch id of each of `logins` whose item (in `itens`) doesn't have it, from the chat's tags (`doChat`) or
+ * DecAPI, and moves a viewer who changed their login before anything is credited. Returns the ids to write on the
+ * items (`ids`) and whether any item changed (`mudou`, to read them again).
+ */
+async function identificar(logins, itens, doChat = {}) {
+  const ids = {}
+  let mudou = false
+  const pares = []
+  const buscar = []
+  for (const login of logins) {
+    const i = itens[login]
+    const doChatId = doChat[login]
+    if (i?.twitchId && !i.renomeado) {
+      // The chat says this login is someone else now: its owner changed their login and a new person took it. The
+      // owner's things go to whatever their id is called now.
+      if (doChatId && doChatId !== i.twitchId) {
+        const atual = await loginPorId(i.twitchId)
+        if (atual && atual !== login) await renomear(login, atual, i.twitchId)
+        await limparNota(login)
+        pares.push([login, doChatId])
+        mudou = true
+      }
+      continue
+    }
+    if (doChatId) pares.push([login, doChatId])
+    else if (buscar.length < BUSCAS) buscar.push(login)
+  }
+  for (const [login, id] of await Promise.all(buscar.map(async (l) => [l, await idPorLogin(l)]))) if (id) pares.push([login, id])
+  if (!pares.length) return { ids, mudou }
+  const donos = await lerTodos(pares.map(([, id]) => chaveDoId(id)))
+  for (const [login, id] of pares) {
+    if (itens[login]?.renomeado && itens[login].twitchId !== id) (await limparNota(login), (mudou = true))
+    const antes = donos[chaveDoId(id)]?.de
+    if (antes && antes !== login) {
+      await renomear(antes, login, id)
+      mudou = true
+    } else if (antes !== login)
+      await db.send(new UpdateCommand({ TableName: T, Key: { login: chaveDoId(id) }, UpdateExpression: "SET de = :l, em = :em", ExpressionAttributeValues: { ":l": login, ":em": new Date().toISOString() } }))
+    ids[login] = id
+  }
+  return { ids, mudou }
 }
 
 // Items by key, a hundred at a time (BatchGet's most).
@@ -463,6 +612,8 @@ export async function handler(event) {
     if (login === DONO) return out(200, { login, stats: null, primeira: null, dedicatorias: [] })
     const itens = await ler([login, CANAL])
     const i = itens[login]
+    // A login that moved (renomear.mjs): the site sends its page to the new one.
+    if (i?.renomeado) return out(200, { login, renomeado: i.renomeado, stats: null, primeira: null, dedicatorias: [], assistidas: [] })
     const r = out(200, {
       login,
       stats: i ? publico(i, itens[CANAL] || {}, hoje) : null,
@@ -508,9 +659,20 @@ export async function handler(event) {
     return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
   }
   if (metodo === "GET" && caminho === "/eu") {
-    const login = await quem(event.headers || {})
+    const u = await usuario(event.headers || {})
+    const login = u?.login
     if (!login) return out(401, { erro: "Entre com a Twitch de novo." })
-    const itens = await ler([login, CANAL])
+    let itens = await ler([login, CANAL])
+    // Signed in, Twitch says who they are: a login changed since the last live moves everything now.
+    if (login !== DONO && ID.test(String(u.id ?? "")) && (!itens[login]?.twitchId || itens[login]?.renomeado))
+      try {
+        const r = await identificar([login], itens, { [login]: String(u.id) })
+        if (r.mudou) itens = await ler([login, CANAL])
+        if (r.ids[login] && itens[login]?.lives && !itens[login].twitchId)
+          await db.send(new UpdateCommand({ TableName: T, Key: { login }, ConditionExpression: "attribute_exists(lives)", UpdateExpression: "SET twitchId = :t", ExpressionAttributeValues: { ":t": r.ids[login] } }))
+      } catch (e) {
+        console.error("identificar", login, e.name, e.message)
+      }
     const i = login === DONO ? null : itens[login]
     // Signed in on the site: a person (reais.mjs).
     if (i && !temSinal(i, "site")) await db.send(new UpdateCommand({ TableName: T, ...marcar(login, "site") })).catch((e) => console.error("sinal", login, e.name))
@@ -568,6 +730,17 @@ export async function handler(event) {
   if (metodo === "POST" && caminho === "/corrida") return correu(event)
   if (metodo === "POST" && caminho === "/duelo") return duelo(event)
   if (metodo === "POST" && caminho === "/presenca") return presenca(event)
+  // By hand, with the key: { de, para[, id] }, a login change nobody's minute found yet (the id from DecAPI otherwise).
+  if (metodo === "POST" && caminho === "/renomear") {
+    if (!daLive(event)) return out(401, {})
+    const c = json(event)
+    const de = String(c?.de ?? "").toLowerCase()
+    const para = String(c?.para ?? "").toLowerCase()
+    if (!LOGIN.test(de) || !LOGIN.test(para) || de === para || de === DONO || para === DONO) return out(400, {})
+    const id = ID.test(String(c.id ?? "")) ? String(c.id) : await idPorLogin(para)
+    if (!id) return out(409, { erro: `A Twitch não diz quem é ${para}.` })
+    return out(200, await renomear(de, para, id))
+  }
   if (metodo === "GET" && caminho === "/presentes") return presentes(event)
   if (metodo === "POST" && caminho === "/dedicatoria") return dedicada(event)
   if (metodo === "POST" && caminho === "/sinais") return sinais(event)

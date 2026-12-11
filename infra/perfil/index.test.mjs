@@ -394,3 +394,26 @@ test("the creator's character (receita): anything but a code that reads is refus
     assert.equal(r.status, 400, JSON.stringify(receita).slice(0, 40))
   }
 })
+
+test("a changed login: the old one's fan, pictures and Discord link go to the new one, which keeps its own", async () => {
+  const { itens, chamar } = montar()
+  itens.set("velho_", { login: "velho_", id: "77", cartao: { tema: "klein" }, aparencia: { personagem: "abcd" }, imagens: { foto: "f1.webp" }, discord: { id: "999", nome: "v" } })
+  itens.set("velho_#foto", { login: "velho_#foto", imagem: "bytes", ext: "webp", id: "f1", em: "2026-12-01" })
+  itens.set("novo", { login: "novo", aparencia: { personagem: "zzzz" } })
+  itens.set("#discord", { login: "#discord", vinculos: { 999: "velho_", 5: "outro" } })
+  const chave = { "x-chave": "segredo-da-live" }
+  assert.equal((await chamar("POST", "/canal/renomear", { corpo: { de: "velho_", para: "novo" } })).status, 401)
+  const r = await chamar("POST", "/canal/renomear", { headers: chave, corpo: { de: "velho_", para: "novo" } })
+  assert.equal(r.status, 200)
+  const novo = itens.get("novo")
+  assert.equal(novo.aparencia.personagem, "zzzz")
+  assert.deepEqual(novo.cartao, { tema: "klein" })
+  assert.deepEqual(novo.imagens, { foto: "f1.webp" })
+  assert.equal(novo.discord.id, "999")
+  assert.equal(itens.get("novo#foto").imagem, "bytes")
+  assert.deepEqual(itens.get("#discord").vinculos, { 999: "novo", 5: "outro" })
+  assert.deepEqual(itens.get("velho_"), { login: "velho_", renomeado: "novo" })
+  assert.equal(itens.get("velho_#foto").imagem, undefined)
+  // Again: nothing left to move.
+  assert.deepEqual((await chamar("POST", "/canal/renomear", { headers: chave, corpo: { de: "velho_", para: "novo" } })).body, { movidos: [] })
+})
