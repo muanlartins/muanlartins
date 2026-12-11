@@ -6,7 +6,7 @@ import { Cabeca } from "@/components/site/profile/fan-editor-controls"
 import { FreeSwatch, Swatch } from "@/components/site/profile/swatches"
 import { Button, Choice, Input, TabPanel, Tabs } from "@/components/site/ui"
 import { cn } from "@/lib/utils"
-import { ESPECIAIS, NOMES, receitaDoPronto, receitaPadraoDe } from "@/public/stream/torcedor3d/elenco.js"
+import { ESPECIAIS, NOMES, UNIVERSOS, receitaDoPronto, receitaPadraoDe } from "@/public/stream/torcedor3d/elenco.js"
 import * as R from "@/public/stream/torcedor3d/receita.js"
 
 // TODO(Luan): every line of copy here is a draft.
@@ -26,7 +26,7 @@ type Peca = { id: string; slot: string; nome?: string; cores?: string[]; estilo?
 type Opcao = { id: string; nome?: string; padrao?: boolean }
 /** A ready-made look (scripts/criador/estilos.py): its clothes and props, in their colours. */
 type Estilo = { id: string; nome: string; manter?: string[]; pecas: Record<string, Usada> }
-type Catalogo = { pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[] }
+type Catalogo = { pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[]; bases?: { id: string; nome: string; universo?: string; receita: Partial<Receita> }[] }
 // receita.js is plain JS: its functions typed once here
 const normalizar = R.normalizar as unknown as (r: unknown, catalogo?: Catalogo | null) => Receita
 const receitaPadrao = R.receitaPadrao as unknown as (login: string, catalogo: Catalogo) => Receita
@@ -37,9 +37,14 @@ const FAIXAS = R.FAIXAS as unknown as { corpo: Record<string, [number, number]>;
 const { CABELOS, CALCAS, CAMADAS_DO_ROSTO, OLHOS, PELES, ROUPAS } = R
 const SLOTS_DE_ADERECO = R.SLOTS_DE_ADERECO as string[]
 const cabeNoSlot = R.cabeNoSlot as unknown as (def: Peca, slot: string) => boolean
+type Evento = "reacaoGol" | "reacaoTitulo"
+const REACOES = [
+  { campo: "reacaoGol", titulo: "Quando o gol é pra você", grupo: "Comemoração do gol", padrao: "comemora" },
+  { campo: "reacaoTitulo", titulo: "Depois de levantar a taça", grupo: "Comemoração do título", padrao: "champanhe" },
+] as const
 type Acao = { nome: string; rotulo: string }
 type Palco = { acoes: Acao[]; trocar(ref: string, o?: { cor?: string }): Promise<boolean>; tocar(acao: string): void; descartar(): void }
-type Aba = "corpo" | "rosto" | "cabelo" | "roupa" | "aderecos" | "livre" | "estilos"
+type Aba = "corpo" | "rosto" | "cabelo" | "roupa" | "aderecos" | "livre" | "estilos" | "live"
 /** The creator's kit on the site (kit.js's default folder; publicar_personagens.py kit ships it). */
 const KIT = "/personagens/kit"
 
@@ -50,6 +55,7 @@ const ABAS: { id: Aba; label: string }[] = [
   { id: "roupa", label: "Roupa" },
   { id: "aderecos", label: "Adereços" },
   { id: "livre", label: "Livre" },
+  { id: "live", label: "Na live" },
   { id: "estilos", label: "Estilos" },
 ]
 const CAMADA_NOME: Record<string, string> = { olhos: "Olhos", iris: "Íris", sobrancelha: "Sobrancelha", cilios: "Cílios", nariz: "Nariz", boca: "Boca" }
@@ -72,11 +78,12 @@ const MARCAS_MAX = 4
  * change; `codigo` null is their plain default, drawn from their login. The parts' and options' names come from the
  * kit's catalogue, so a new part shows here with no change to this file.
  */
-export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo: string | null; cor?: string; aoMudar: (codigo: string | null) => void }) {
+export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscolherReacao }: { torcida: ReactNode; reacoes: Record<Evento, string> | null; aoEscolherReacao: (evento: Evento, id: string) => void; login: string; codigo: string | null; cor?: string; aoMudar: (codigo: string | null) => void }) {
   const [catalogo, setCatalogo] = useState<Catalogo | null>(null)
   const [falhou, setFalhou] = useState(false)
   const [acoes, setAcoes] = useState<Acao[]>([])
   const [aba, setAba] = useState<Aba>("corpo")
+  const [universo, setUniverso] = useState("")
   const [indiceLivre, setIndiceLivre] = useState(0)
   const [colar, setColar] = useState("")
   const [recado, setRecado] = useState("")
@@ -98,6 +105,11 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
     if (!catalogo) return null
     return (codigo && receitaDoCodigo(codigo)) || receitaPadrao(login, catalogo)
   }, [catalogo, codigo, login])
+  const bases = useMemo(() => [
+    ...(catalogo?.bases ?? []).map(b => ({ id: b.id, nome: b.nome, universo: b.universo ?? "Outros", codigo: codigoDe(normalizar(b.receita, catalogo)) })),
+    ...Object.values(ESPECIAIS).map(id => ({ id, universo: (UNIVERSOS as Record<string, string>)[id] ?? "Da comunidade", nome: (NOMES as Record<string, string>)[id], codigo: receitaDoPronto(id)! })),
+  ], [catalogo])
+  const universos = [...new Set(bases.map(b => b.universo))].sort((a, b) => a.localeCompare(b, "pt-BR"))
   const ref = codigo ?? receitaPadraoDe(login)
 
   const desejado = useRef({ ref, cor })
@@ -171,31 +183,30 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
   }
 
   return (
-    <div className="grid gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <div className="space-y-3 md:sticky md:top-4 md:self-start">
-        <div className="cut relative aspect-square w-full overflow-hidden bg-klein">
+    <div className={cn(css.criador, "md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] md:gap-6")}>
+      <div className={css.colunaPrevia}>
+        <div className={cn(css.previaCriador, "cut overflow-hidden bg-klein")}>
           <canvas ref={tela} role="img" aria-label="O seu personagem" className={cn("absolute inset-0 h-full w-full cursor-grab active:cursor-grabbing", falhou && "hidden")} />
           {falhou && <p className="absolute inset-0 grid place-items-center p-6 text-center text-paper">O criador não abriu. Recarrega a página pra tentar de novo.</p>}
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={sortear} disabled={!catalogo}>Sortear</Button>
-          <Button size="sm" onClick={() => aoMudar(null)} disabled={!codigo}>Voltar ao padrão</Button>
-          <Button size="sm" onClick={copiar} disabled={!receita}>Copiar código</Button>
-        </div>
-        {acoes.length > 0 && <details>
-          <summary className="cursor-pointer text-sm font-medium">Testar animação</summary>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {acoes.map(a => <Button key={a.nome} size="sm" onClick={() => palco.current?.tocar(a.nome)}>{a.rotulo}</Button>)}
-          </div>
-        </details>}
-        <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), usarCodigo())}>
-          <Input value={colar} onChange={(e) => setColar(e.target.value)} placeholder="Colar um código K1:…" aria-label="Código de um personagem" boxClassName="min-w-0 flex-1" />
-          <Button size="sm" type="submit" disabled={!colar.trim() || !catalogo}>Usar código</Button>
-        </form>
-        {recado && <p role="status" className="text-[13px] text-muted">{recado}</p>}
       </div>
-
-      <div className="min-w-0 space-y-6">
+      <div className={cn(css.painelCriador, "min-w-0 space-y-6")}>
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={sortear} disabled={!catalogo}>Sortear</Button>
+            <Button size="sm" onClick={() => aoMudar(null)} disabled={!codigo}>Voltar ao padrão</Button>
+            <Button size="sm" onClick={copiar} disabled={!receita}>Copiar código</Button>
+          </div>
+          {acoes.length > 0 && <details>
+            <summary className="cursor-pointer text-sm font-medium">Testar animação</summary>
+            <GaleriaAcoes titulo="Testar animação" acoes={acoes} tocar={nome => palco.current?.tocar(nome)} />
+          </details>}
+          <form className="flex gap-2" onSubmit={(e) => (e.preventDefault(), usarCodigo())}>
+            <Input value={colar} onChange={(e) => setColar(e.target.value)} placeholder="Colar um código K1:…" aria-label="Código de um personagem" boxClassName="min-w-0 flex-1" />
+            <Button size="sm" type="submit" disabled={!colar.trim() || !catalogo}>Usar código</Button>
+          </form>
+          {recado && <p role="status" className="text-[13px] text-muted">{recado}</p>}
+        </div>
         <Tabs label="Partes do personagem" items={ABAS} value={aba} onChange={setAba} idPrefix="criador" />
         {!receita || !catalogo ? (
           <div className="grid gap-3" aria-busy>
@@ -343,14 +354,42 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
                 <Button size="sm" onClick={() => mudar((r) => { r.livre.splice(indice, 1) })}>Remover peça</Button>
               </>}
             </TabPanel>}
+            {aba === "live" && <TabPanel id="live" idPrefix="criador" className="space-y-8">
+              {REACOES.map(({ campo, titulo, grupo, padrao }) => {
+                const atual = acoes.find(a => a.nome === reacoes?.[campo])?.nome ?? padrao
+                return <Grupo key={campo} titulo={titulo}>
+                  <GaleriaAcoes titulo={grupo} acoes={acoes} atual={atual} tocar={nome => {
+                    aoEscolherReacao(campo, nome)
+                    palco.current?.tocar(nome)
+                  }} />
+                </Grupo>
+              })}
+              {torcida}
+            </TabPanel>}
             {aba === "estilos" && <TabPanel id="estilos" idPrefix="criador" className="space-y-4">
-              <Grupo titulo="Usar como base"><div className="flex flex-wrap gap-2">
-                {Object.values(ESPECIAIS).map((id) => <Button size="sm" key={id} onClick={() => {
-                  aoMudar(receitaDoPronto(id))
-                  setAba("corpo")
-                  setIndiceLivre(0)
-                }}>{(NOMES as Record<string, string>)[id]}</Button>)}
-              </div></Grupo>
+              <section aria-label="Personagens famosos" className="grid gap-3">
+                <Cabeca>Personagens famosos</Cabeca>
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <label htmlFor="criador-universo">Universo</label>
+                  <select id="criador-universo" value={universo} onChange={e => setUniverso(e.target.value)} className="border border-line bg-ground px-2 py-1.5">
+                    <option value="">Todos</option>
+                    {universos.map(u => <option key={u}>{u}</option>)}
+                  </select>
+                </div>
+                <div role="group" aria-label="Personagens famosos" className={css.galeriaFamosos}>
+                  {bases.filter(b => !universo || b.universo === universo).map(b =>
+                    <Choice key={b.id} on={b.codigo === codigo} onClick={() => {
+                      aoMudar(b.codigo)
+                      setIndiceLivre(0)
+                    }} className="justify-start gap-3 px-2 py-2 text-left">
+                      <Miniatura grupo="base" id={b.id} />
+                      <span className="grid min-w-0 gap-1">
+                        <span className="text-base font-semibold leading-tight">{b.nome}</span>
+                        <span className="text-xs font-normal">{b.universo}</span>
+                      </span>
+                    </Choice>)}
+                </div>
+              </section>
               <p className="text-[14px] text-muted">Um estilo troca a roupa e os adereços. O corpo, o rosto e o cabelo continuam os seus.</p>
               <Opcoes titulo="Estilos" grupo="estilo" opcoes={catalogo?.estilos ?? []}
                 valor={(catalogo?.estilos ?? []).find((e) => Object.entries(e.pecas).every(([slot, p]) => receita.pecas[slot]?.id === p.id))?.id ?? ""}
@@ -366,6 +405,16 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
       </div>
     </div>
   )
+}
+
+function GaleriaAcoes({ titulo, acoes, atual, tocar }: { titulo: string; acoes: Acao[]; atual?: string; tocar: (nome: string) => void }) {
+  return <div role="group" aria-label={titulo} className={css.galeriaAcoes}>
+    {acoes.map(a => <Choice key={a.nome} size="sm" className={cn(css.opcaoAcao, "flex-col gap-1 p-2")}
+      on={atual === a.nome} aria-pressed={atual === undefined ? undefined : atual === a.nome} onClick={() => tocar(a.nome)}>
+      <span aria-hidden="true" className={css.filmeAcao} style={{ backgroundImage: `url(${R.urlDoKit(KIT, `miniaturas/acao-${a.nome}.webp`)})` }} />
+      <span className="text-sm leading-tight">{a.rotulo}</span>
+    </Choice>)}
+  </div>
 }
 
 function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
@@ -384,11 +433,11 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
 function Miniatura({ grupo, id }: { grupo: string; id: string }) {
   const [falhou, setFalhou] = useState(false)
   if (falhou) return null
-  const largo = LARGOS.has(grupo), alto = grupo === "estilo"
+  const largo = LARGOS.has(grupo), alto = (grupo === "estilo" || grupo === "base")
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a file of the kit, outside the build
     <img src={R.urlDoKit(KIT, `miniaturas/${grupo}-${id || "nenhum"}.webp`)} alt="" width={largo ? 128 : 64} height={alto ? 96 : 64} loading="lazy"
-      className={largo ? "h-16 w-32" : alto ? "h-24 w-16" : "size-16"} onError={() => setFalhou(true)} />
+      className={grupo === "base" ? "h-40 w-[6.667rem] shrink-0 object-contain" : largo ? "h-16 w-32" : alto ? "h-24 w-16" : "size-16"} onError={() => setFalhou(true)} />
   )
 }
 

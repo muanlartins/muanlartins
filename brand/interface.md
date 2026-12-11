@@ -89,6 +89,8 @@ Banner words (GOOOL!, FIM DE JOGO) are uppercase and heavy (700); everything els
 - Every page: the header, `PageIntro` (an h1 and one line; viewer pages too), the first block **48 px** below it,
   sections **64 px** apart (`mt-16` / `space-y-16`), the footer. Inside a card, 20 px of padding (`p-5`), rows
   `px-4 py-3`, gaps of 8, 12 or 16 px.
+- In the character creator, the model stays vertically centred beside the controls as they scroll. On a phone, a
+  compact preview stays below the fixed header with room for the controls underneath.
 - Paragraphs at most 38 rem wide.
 - Grids fill their rows: no orphan tile (seven tiles go 4+3 or into two columns, not 3+3+1).
 - **The channel's and games' menu.** From 1280 px, in the left margin as today. Below it, one line that scrolls
@@ -250,6 +252,10 @@ Every piece of data the browser fetches has all four states designed:
 - **Touch:** targets at least 24 px, 40 px for the main actions.
 - **Text:** nothing under 12 px on the site (11 px uppercase badges excepted), under 18 px on the live for what
   viewers should read.
+
+On the fan profile, character recipes live together in Estilos → Personagens famosos, filterable by universe.
+Show a tall portrait on the left of each card and the name and universe on the right.
+Team, arrival shout and visual event animations belong in Na live beside the preview. Changing a character keeps the viewer’s live choices.
 
 ## Before shipping a screen
 

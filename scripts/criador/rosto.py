@@ -89,6 +89,29 @@ ROSTO = {
              "cor": TRACO, "alfa": 0.8}]},
     ],
     "marcas": [
+        {"id":"estrela-e-lagrima","nome":"Estrela e lágrima","padrao":False,"desenho":[
+            {"forma":"linha","em":"bochechaR","dy":-0.197,"fechado":True,"cor":"#ba3377",
+             "pts":[[0,-0.886],[0.23,-0.262],[0.853,-0.262],[0.361,0.131],[0.525,0.787],[0,0.394],[-0.525,0.787],[-0.361,0.131],[-0.853,-0.262],[-0.23,-0.262]]},
+            {"forma":"linha","em":"bochechaL","fechado":True,"cor":"#43a08d",
+             "pts":[[0,-0.918],[0.164,-0.41],[0.476,0.197],[0.459,0.525],[0.262,0.787],[-0.115,0.804],[-0.377,0.558],[-0.426,0.23],[-0.262,-0.197]]}]},
+        {"id": "raio", "nome": "Raio na testa", "padrao": False, "desenho": [
+            {"forma":"linha","em":"testa","dx":-1.27,"dy":-.15,"pts":[[-.26,-.65],[.16,-.12],[-.11,-.08],[.18,.46]],
+             "largura":.125,"cor":"#9b4343"}]},
+        {"id":"riscos-nas-bochechas","nome":"Três riscos nas bochechas", "padrao": False,"desenho":[
+            {"forma":"linha","em":"bochechaL","espelho":True,"pts":[[-.46,y],[.01,y-.07],[.53,y-.16+i*.12]],
+             "largura":.090,"cor":"#67493d"} for i,y in enumerate([-.29,.035,.35])]},
+        {"id":"cicatriz-costurada","nome":"Cicatriz costurada", "padrao": False,"desenho":[
+            {"forma":"linha","em":"olhoBaixoL","dy":.35,"pts":pts,"largura":.089,"cor":"#855142"}
+            for pts in [[[-.37,0],[.02,.09],[.55,-.03]],[[-.06,-.08],[0,.21]],[[.25,-.07],[.30,.17]]]]},
+        {"id":"rugas-de-mestre","nome":"Rugas de mestre","desenho":[
+            {"forma":"linha","em":"testa","dy":dy,"pts":[[-.90,-.10],[-.46,.09],[0,.02],[.46,.09],[.90,-.10]],
+             "largura":.07,"cor":"#64785c"} for dy in (.10,.40)
+        ] + [{"forma":"linha","em":"olhoBaixoL","espelho":True,"pts":[[-.38,.04],[.12,.11],[.52,-.06]],
+              "largura":.055,"cor":"#64785c"}]},
+        {"id":"marca-de-chama","nome":"Marca de chama", "padrao": False,"desenho":[
+            {"forma":"linha","em":"testa","dx":1.45,"dy":-.13,"fechado":True,"cor":"#9d4349",
+             "pts":[[-1.0,-.80],[-.47,-.67],[-.55,-1.15],[.22,-.75],[.83,-1.04],[.68,-.44],
+                    [1.17,-.30],[.84,.34],[.39,.64],[.34,.94],[-.15,.61],[-.61,.75],[-.32,.25],[-.82,-.16]]}]},
         {"id": "sardas", "nome": "Sardas", "padrao": True, "desenho": [
             {"forma": "pontos", "em": "bochechaL", "dx": 0.1, "dy": -0.25, "raio": 0.75, "n": 8, "r": 0.06, "semente": 3,
              "cor": "#8f5638", "alfa": 0.55, "espelho": True},

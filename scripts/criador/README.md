@@ -49,7 +49,7 @@ oven build it in the browser from the **kit**, the mannequin and the parts made 
 
 Since 2026-12-11 all eight former specials use the same mechanism. An equipped legacy id draws its recipe and opens
 in the regular editor for its owner. The first edit moves it into their personal recipe on save. Everyone can start
-from any of the eight under Estilos → Usar como base. Leila and Neila use the JSONs in `exemplos/`; the other six
+from any of the eight under Estilos → Personagens famosos. Leila and Neila use the JSONs in `exemplos/`; the other six
 use `prontos/<id>.json`. Only the four public defaults take a team shirt. Ship the kit for all eight.
 For a small portrait use the `cabeca` frame. At up to 256 device pixels its internal lines are lighter. Objects held in a hand are outside the portrait. The podium still uses `inteiro`. For a recipe's marble, `personagem.js` captures the head in six directions from inside the skull. The outer surface along each direction paints the sphere with the face, hair, glasses and seasonal hat. Check the back of a bald head and the front of a layered fringe as it turns. The site, the OBS worker and its page fallback use the same map. Review the rendered ranking row and a ball at 22 px as well as an enlarged view.
 
@@ -69,8 +69,7 @@ quer"). Their ids (`kt…`, `elenco.js`'s `PADROES`) stay public, in profiles an
 fixed `K1:` code, `elenco.js`'s `PRONTOS`: `exibido` returns the code, and `personagem.js`'s `carregar` turns the id
 into it for whoever opens the id itself (the editor's panel, a `/t/` link). Their recipes are
 `scripts/criador/prontos/<id>.json`; `scripts/criador.test.mjs` keeps `PRONTOS` equal to them (a changed recipe fails
-it with the new code to paste). On `/perfil`, picking one keeps its id, as before; its panel's "Editar uma cópia" puts
-its recipe in "O meu", replacing one they made (it says so). Their old files (`/personagens/<id>/`) are no longer read.
+it with the new code to paste). Previously saved ids open directly in the creator. Editing their appearance saves the recipe. Their old files (`/personagens/<id>/`) are no longer read.
 
 **The team's colour.** A plain default and a ready-made character wear their team's colour on the shirt (`cima`'s
 first colour); a recipe someone made keeps its own. Only a club of `TIMES` counts: `vestir.js`'s `corDoTime(look)` (a
@@ -245,6 +244,25 @@ props, a prop it has none for comes off, and the body, the face and the hair sta
 the ready-made characters (Cozinheiro, Pescadora, Pirata, Skatista), their props theirs and their clothes the kit's
 closest; Arquibancada, Gamer and Praia (2026-12-10) are drafts from the parts there are (TODO(Luan): the list). `python3 scripts/criador/estilos.py [<kit>]` after `pecas.py` and `aderecos.py`, then `miniaturas.py`.
 
+### Personagens em Estilos → Personagens famosos
+
+`bases.json` guarda o nome, o ID da miniatura e a receita editável de cada personagem público. O criador
+copia a receita inteira para “O meu”. O perfil guarda o código K1 escolhido. Nenhum desses modelos precisa
+de dono. Para incluir outro, gere as peças, execute `rosto.py` (se houver marcas), `estilos.py` e
+`miniaturas.py`. O último gera também as fotos das bases antigas. A roupa e os adereços avulsos continuam no catálogo.
+
+Referências da primeira leva:
+
+- Uniforme escolar de Harry e Hermione, com cachecol, varinha e livro. [Harry](https://www.harrypotter.com/fact-file/characters-and-pets/harry-potter) e [Hermione](https://www.harrypotter.com/fact-file/characters-and-pets/hermione-granger).
+- Naruto da primeira série, com a testeira de metal e a jaqueta laranja e azul. [Naruto Official](https://naruto-official.com/en/news/01_1429).
+- Gon com cabelo em pontas altas, roupa verde e vara. [Nippon TV](https://www.ntv.co.jp/hunterhunter/character/gon.html).
+- Luffy de East Blue, com chapéu de palha, colete sem mangas e sandálias. [One Piece](https://one-piece.com/character/luffy/index.html).
+- Tanjiro com haori quadriculado, marca na testa e brincos de cartas. [Demon Slayer](https://demonslayer-anime.com/eda/character/?id=01).
+- Link de The Wind Waker com gorro caído, túnica e escudo nas costas. [Nintendo](https://zelda.nintendo.com/amiibo/).
+
+Na revisão, renderize cada receita em quatro vistas (por exemplo, `receitas.py base:naruto base:gon`), confira rosto e adereços na bolinha de
+22 px e abra a base pela aba Estilos. Teste uma alteração e a leitura do K1 copiado no mesmo editor.
+
 ### Face options
 
 Each option mixes the face's shape keys (`morfos`: `olho_puxado`, `olho_caido`, `olho_fino`, `iris_pequena`,
@@ -321,3 +339,37 @@ someone's profile: never rename or remove one (hide it with `padrao: false` inst
 
 `node --test scripts/criador.test.mjs`: `normalizar`, the catalogue filter, the K1 round trip, the plain default's
 determinism and variety, `exibido`'s priorities. `infra/perfil/index.test.mjs` covers `PUT /eu`'s `receita`. CI runs both.
+
+
+### Galeria e comemorações na live
+
+Cada entrada de `bases.json` leva um `universo` para o filtro de Personagens famosos.
+As antigas escolhas P1 abrem no criador com a receita que já tinham. Ao editar a aparência, o perfil salva a cópia K1.
+As reações pertencem ao torcedor. Trocar de personagem preserva a comemoração, o time e o grito.
+
+A aba Na live lê as ações públicas do palco. Rode `miniaturas.py` depois de acrescentar uma ação: a folha `acao-<id>.webp` tem oito quadros do gesto real e serve aos dois seletores de evento. Um clipe registrado no kit pode ser usado por qualquer receita.
+Para revisar, escolha a ação em dois personagens com proporções diferentes e confira frente, perfil e mãos durante o movimento.
+No campeonato, `t3.reacaoTitulo` escolhe o gesto que vem depois da taça. A Torcida lê `t3.reacaoGol` no mesmo perfil usado para a arquibancada. Confira o ciclo de entrada e saída em
+`/stream/torcida.html?demo=gol&pessoas=1&narrador=0`. Em `?demo=parado`, G simula um gol nosso e C um gol deles.
+
+Nos quartetos de Naruto, Demon Slayer e Star Wars, cada base indica sua comemoração em `assinatura`. A miniatura usa o personagem de origem. O seletor Na live permite combinar a mesma ação com qualquer receita. Para conferir uma base no kit, passe `base:<id>` a `receitas.py` e compare a silhueta de frente, em três quartos, de perfil e de costas. Confira o encaixe de itens altos e de rosto também no cartão vertical.
+
+Referências de desenho dos três elencos. [Naruto Official](https://naruto-official.com/en/anime/naruto1) · [Shonen Jump — Kimetsu no Yaiba](https://sp.shonenjump.com/j/2019/01/28/190128_kimetsu001.html) · [Star Wars Databank](https://www.starwars.com/databank)
+
+Em Hunter × Hunter, o filtro reúne Gon, Kurapika e Hisoka de `bases.json` e o Killua de `ESPECIAIS.o_jkxss`. A prancha de quatro vistas usa `base:gon scripts/criador/prontos/r503eghf.json base:kurapika base:hisoka`. A referência para as laterais abertas do tabardo, a franja do Kurapika, a maquiagem e os naipes do Hisoka são as folhas de personagem da versão de 2011. [Kurapika — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/kurapika.html) · [Hisoka — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/hisoka.html)
+
+### Quartetos para depois da live de 11 de dezembro
+
+Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. Nos sete universos abaixo, oito personagens já estão na galeria. Faltam vinte personagens para completar os quartetos. As assinaturas da tabela são propostas, inclusive para quem já tem modelo. Retomar um universo por vez e confirmar o elenco antes de produzir.
+
+| Universo | Já está na galeria · assinatura proposta | Personagens e assinaturas propostos |
+| --- | --- | --- |
+| Harry Potter | Harry conjura o Patrono em forma de cervo. Hermione faz uma pena levitar. | Rony comanda um cavalo de xadrez gigante. Draco sopra um pássaro de papel que ganha voo. |
+| One Piece | Luffy estica um braço para o alto e segura o chapéu com a outra mão. | Zoro faz a pose das três espadas. Nami faz chover de uma nuvem sobre a cabeça. Sanji gira com a perna em chamas. |
+| The Legend of Zelda | Link rege uma rajada com a Batuta dos Ventos. | Tetra desenrola um mapa pirata. Medli toca a harpa e abre as asas. Ganondorf desembainha duas espadas. Usar o visual de *The Wind Waker* nos quatro. |
+| Frieren | Frieren faz nascer um campo de flores aos pés da torcida. | Fern lança uma sequência de Zoltraak. Stark finca o machado e levanta poeira. Himmel posa como uma estátua heroica. |
+| League of Legends | Gragas sacode o barril e toma um banho de espuma. | Ahri passa o orbe entre as mãos. O foguete da Jinx vira fogos de artifício. Lux abre um feixe de luz com o cajado. |
+| Piratas do Caribe | Jack Sparrow consulta a bússola, cambaleia e muda de direção. | Elizabeth Swann ergue a bandeira pirata. Will Turner faz um floreio de espada e uma reverência. Davy Jones toca um órgão fantasma. |
+| Tá Dando Onda | João Frango pega uma marola e faz um hang loose com a asa. | Cody faz uma manobra aérea de prancha. Lani desliza numa onda com a boia de resgate. Big Z cruza um tubo e sai de braços abertos. |
+
+Para cada quarteto, usar as peças editáveis do criador, comparar quatro vistas com as referências e conferir as miniaturas no perfil. Testar cada assinatura também em outro corpo e rever em vídeo o contato das mãos com os objetos e o instante em que o efeito acompanha o gesto.
