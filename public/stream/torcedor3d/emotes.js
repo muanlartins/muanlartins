@@ -1,5 +1,5 @@
 import * as THREE from "three"
-import { IMPACTO_JAJANKEN, CONTATO_SELO, CONTATO_SOCO, temAssinatura } from "./assinaturas.js"
+import { IMPACTO_JAJANKEN, CONTATO_SELO, CONTATO_SOCO, temAssinatura, varinhaNaEsquerda } from "./assinaturas.js"
 import { cruzarPresas } from "./rastros.js"
 import { doisOssos } from "./bracos.js"
 import { folhaDaNota } from "./dinheiro.js"
@@ -200,15 +200,16 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
   if (bracos.some(({a,b,mao,dedo}) => !(a && b && mao && dedo))) return
   const cabeca = ossos.get("J_Bip_C_Head")
   const coluna = ossos.get("J_Bip_C_Spine")
-  const dedosDireitos = ["Index","Middle","Ring","Little"].flatMap(nome =>
-    [1,2,3].map(i=>ossos.get("J_Bip_R_"+nome+i)).filter(Boolean))
+  const dedosDe = lado => ["Index","Middle","Ring","Little"].flatMap(nome =>
+    [1,2,3].map(i=>ossos.get("J_Bip_"+lado+"_"+nome+i)).filter(Boolean))
+  const dedosDireitos = dedosDe("R"), dedosEsquerdos = dedosDe("L")
   const polegar = ossos.get("J_Bip_R_Thumb1"), pontaPolegar = ossos.get("J_Bip_R_Thumb3")
   const indicador = ossos.get("J_Bip_R_Index2")
   const pessoais = []
   raiz.traverse((o) => { if (o.userData.naMao && !o.parent?.userData.naMao) pessoais.push(o) })
   const local = (o) => raiz.worldToLocal(o.getWorldPosition(new THREE.Vector3()))
   const tocar = copia.tocar.bind(copia)
-  const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).concat(coluna,cabeca,dedosDireitos,polegar).filter(Boolean).map(osso => [osso, new THREE.Quaternion()])
+  const salvos = bracos.flatMap(({a,b,mao}) => [a,b,mao]).concat(coluna,cabeca,dedosDireitos,dedosEsquerdos,polegar).filter(Boolean).map(osso => [osso, new THREE.Quaternion()])
   let ativo = false, visibilidade = [], taca, garrafa, raio, maco
   copia.tocar = (nome,t,passo) => {
     if (ativo) for (const [osso,q] of salvos) osso.quaternion.copy(q)
@@ -279,6 +280,18 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       const abrir = suave(p,.22,.62)
       for (const {sinal} of bracos)
         alvos.push(v(h.x+sinal*(.10+.30*abrir),h.y-.28+.15*abrir,h.z+.22-.12*abrir))
+    } else if (nome === "patrono_cervo" || nome === "pena_levitando" || nome === "xadrez_de_bruxo") {
+      const apontar = janela(p,.02,.32,.80,.99), golpe = suave(p,.33,.55)
+      const xadrez = nome === "xadrez_de_bruxo"
+      const mao = !xadrez && varinhaNaEsquerda(copia.receita) ? 0 : 1
+      const sinal = bracos[mao].sinal
+      alvos[mao] = local(bracos[mao].dedo).lerp(v(h.x+sinal*(.21+.095*golpe),
+        h.y-(xadrez ? .32 : .25)+.12*Math.sin(Math.PI*golpe),h.z+.22+.12*golpe),apontar)
+      alvos[1-mao] = local(bracos[1-mao].dedo).lerp(v(h.x-sinal*.18,h.y-.35,h.z+.10),apontar)
+      if (!xadrez) for (const osso of (mao === 0 ? dedosEsquerdos : dedosDireitos)) osso.rotateZ(-sinal*.95*apontar)
+    } else if (nome === "passaro_de_papel") {
+      const sopro = janela(p,.04,.33,.44,.70)
+      alvos[0] = local(bracos[0].dedo).lerp(v(h.x+.13,h.y-.10,h.z+.29),sopro)
     } else if (nome === "jajanken") {
       const carga = janela(p,.015,.17,.50,IMPACTO_JAJANKEN)
       const socar = janela(p,.50,IMPACTO_JAJANKEN,.68,.90)

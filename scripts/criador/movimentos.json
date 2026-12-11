@@ -440,6 +440,86 @@
         "J_Bip_C_UpperChest": 0.5
       },
       "olhar": "frente"
+    },
+    "patrono_cervo": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Shoot",
+      "velocidade": 0.27,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Patrono de cervo",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "pena_levitando": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Wingardium Leviosa",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "xadrez_de_bruxo": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Idle_Loop",
+      "velocidade": 0.94,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Xadrez de bruxo",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "passaro_de_papel": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Pássaro de papel",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
     }
   }
 }

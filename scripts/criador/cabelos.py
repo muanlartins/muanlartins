@@ -505,6 +505,19 @@ def marias_chiquinhas(m):
                   abraca=False, ponta=1.45)
 
 
+def curto_com_risca(m):
+    # A low part and a swept fringe, with shorter, close-fitting sides.
+    calota(m, linha_padrao(70, 96, 118), folga=.005)
+    franja(m, n=6, comp=.112, larg=.025, lado=-.8, el=44, abre=76, rigidez=.52, esp=.010)
+    for s in (-1, 1):
+        for i in range(9):
+            az = s * (65 + i*13)
+            mecha(m, az, 63+i%2*4, .082+.016*math.sin(i*.65), .025, .008,
+                  rumo=Vector((s*.21,.51,-.83)), rigidez=.56, curva=s*.20,
+                  afasta=.001, mat=int(i in (2,6)))
+    costeletas(m,.043,larg=.013)
+
+
 def repartido_liso(m):
     calota(m, lambda az: linha_padrao(68, 110, 140)(az)+4*math.cos(math.radians(az*3)), folga=.009)
     for s in (-1,1):
@@ -580,6 +593,7 @@ def topete_em_chama(m):
 
 
 ESTILOS = {
+    "cabelo-curto-com-risca": dict(nome="Curto com risca lateral", f=curto_com_risca),
     "cabelo-chanel-diagonal": dict(nome="Chanel com franja diagonal", f=chanel_diagonal),
     "cabelo-topete-em-chama": dict(nome="Topete em chama", f=topete_em_chama),
     "cabelo-repartido-liso": dict(nome="Repartido liso", f=repartido_liso),

@@ -69,7 +69,8 @@
           ]
         }
       }
-    }
+    },
+    "assinatura": "patrono_cervo"
   },
   {
     "id": "naruto",
@@ -309,7 +310,8 @@
           ]
         }
       }
-    }
+    },
+    "assinatura": "pena_levitando"
   },
   {
     "id": "tanjiro",
@@ -1284,5 +1286,130 @@
         }
       }
     }
+  },
+  {
+    "id": "rony-weasley",
+    "nome": "Rony Weasley",
+    "universo": "Harry Potter",
+    "receita": {
+      "pele": "#f0c6aa",
+      "corpo": {
+        "altura": 1.02,
+        "compacto": 0.27
+      },
+      "rosto": {
+        "olhos": "caido",
+        "corOlhos": "#678995",
+        "sobrancelha": "preocupada",
+        "corSobrancelha": "#9f4c2a",
+        "marcas": [
+          "sardas"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-em-camadas",
+          "cores": [
+            "#bd592c",
+            "#803e24"
+          ]
+        },
+        "cima": {
+          "id": "beca-escolar",
+          "cores": [
+            "#3c3436",
+            "#c7bdb4",
+            "#a34440"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#44414a",
+            "#38353c"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#332d30",
+            "#28262c"
+          ]
+        },
+        "mao": {
+          "id": "varinha",
+          "cores": [
+            "#57382e",
+            "#977453"
+          ]
+        }
+      }
+    },
+    "assinatura": "xadrez_de_bruxo"
+  },
+  {
+    "id": "draco-malfoy",
+    "nome": "Draco Malfoy",
+    "universo": "Harry Potter",
+    "receita": {
+      "pele": "#f2d4c5",
+      "corpo": {
+        "altura": 0.99,
+        "compacto": 0.26
+      },
+      "rosto": {
+        "olhos": "fino",
+        "corOlhos": "#80959e",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#a18d71",
+        "boca": "pequena"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-curto-com-risca",
+          "cores": [
+            "#e2cfaa",
+            "#c5b28f"
+          ]
+        },
+        "cima": {
+          "id": "beca-escolar",
+          "cores": [
+            "#282c31",
+            "#c2c5bc",
+            "#396654"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#44414a",
+            "#38353c"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#332d30",
+            "#28262c"
+          ]
+        },
+        "pescoco": {
+          "id": "cachecol",
+          "cores": [
+            "#205344",
+            "#c8c8c3"
+          ]
+        },
+        "mao": {
+          "id": "varinha",
+          "cores": [
+            "#57382e",
+            "#977453"
+          ]
+        }
+      }
+    },
+    "assinatura": "passaro_de_papel"
   }
 ]

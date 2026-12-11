@@ -15,7 +15,8 @@ import { PASTA, acoesDe, listaDeAcoes, carregar, chapeuDeNatal, montar } from ".
 // the moves made on the mannequin (scripts/criador/movimentos.json, retargeted by transferir.py): their feet stand on
 // the idle's floor, so they're placed where the idle is (scripts/criador.test.mjs keeps this list equal to the file)
 const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar", "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe", "chuva",
-  "rasengan", "chidori", "impacto_flor", "invocar_pakkun", "respiracao_agua", "chamas_rosadas", "trovao_dourado", "presas_duplas", "chamar_sabre", "mensagem_holografica", "levitar_destrocos", "salto_do_mestre", "jajanken", "corrente_escarlate", "leque_de_cartas"])
+  "rasengan", "chidori", "impacto_flor", "invocar_pakkun", "respiracao_agua", "chamas_rosadas", "trovao_dourado", "presas_duplas", "chamar_sabre", "mensagem_holografica", "levitar_destrocos", "salto_do_mestre", "jajanken", "corrente_escarlate", "leque_de_cartas",
+  "patrono_cervo", "pena_levitando", "xadrez_de_bruxo", "passaro_de_papel"])
 
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
 const CASCA_VERT = /* glsl */ `

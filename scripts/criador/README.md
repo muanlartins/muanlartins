@@ -360,11 +360,11 @@ Em Hunter × Hunter, o filtro reúne Gon, Kurapika e Hisoka de `bases.json` e o 
 
 ### Quartetos para depois da live de 11 de dezembro
 
-Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. Nos sete universos abaixo, oito personagens já estão na galeria. Faltam vinte personagens para completar os quartetos. As assinaturas da tabela são propostas, inclusive para quem já tem modelo. Retomar um universo por vez e confirmar o elenco antes de produzir.
+Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. O quarteto de Harry Potter está na prévia local com Harry, Hermione, Rony e Draco e as quatro assinaturas da tabela. Para os seis quartetos seguintes já há seis personagens na galeria e faltam dezoito. Nos seis universos pendentes, as assinaturas da tabela são propostas, inclusive para quem já tem modelo. Retomar um universo por vez e confirmar o elenco antes de produzir.
 
 | Universo | Já está na galeria · assinatura proposta | Personagens e assinaturas propostos |
 | --- | --- | --- |
-| Harry Potter | Harry conjura o Patrono em forma de cervo. Hermione faz uma pena levitar. | Rony comanda um cavalo de xadrez gigante. Draco sopra um pássaro de papel que ganha voo. |
+| Harry Potter (prévia pronta) | Harry conjura o Patrono em forma de cervo. Hermione faz uma pena levitar. | Rony comanda um cavalo de xadrez gigante. Draco sopra um pássaro de papel que ganha voo. |
 | One Piece | Luffy estica um braço para o alto e segura o chapéu com a outra mão. | Zoro faz a pose das três espadas. Nami faz chover de uma nuvem sobre a cabeça. Sanji gira com a perna em chamas. |
 | The Legend of Zelda | Link rege uma rajada com a Batuta dos Ventos. | Tetra desenrola um mapa pirata. Medli toca a harpa e abre as asas. Ganondorf desembainha duas espadas. Usar o visual de *The Wind Waker* nos quatro. |
 | Frieren | Frieren faz nascer um campo de flores aos pés da torcida. | Fern lança uma sequência de Zoltraak. Stark finca o machado e levanta poeira. Himmel posa como uma estátua heroica. |
@@ -373,3 +373,16 @@ Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e
 | Tá Dando Onda | João Frango pega uma marola e faz um hang loose com a asa. | Cody faz uma manobra aérea de prancha. Lani desliza numa onda com a boia de resgate. Big Z cruza um tubo e sai de braços abertos. |
 
 Para cada quarteto, usar as peças editáveis do criador, comparar quatro vistas com as referências e conferir as miniaturas no perfil. Testar cada assinatura também em outro corpo e rever em vídeo o contato das mãos com os objetos e o instante em que o efeito acompanha o gesto.
+
+
+O uniforme da Grifinória, o cabelo ruivo e as sardas distinguem Rony. Draco usa as cores da Sonserina e a peça editável “Curto com risca lateral”. Para repetir a revisão, use `base:harry-potter base:hermione base:rony-weasley base:draco-malfoy` em `receitas.py`. [Referência de Rony](https://www.harrypotter.com/fact-file/characters-and-pets/ron-weasley) · [Referência de Draco](https://www.harrypotter.com/fact-file/characters-and-pets/draco-malfoy)
+
+### Pedidos acrescentados ao fim da fila
+
+Depois dos quartetos acima, retomar estes pedidos na ordem em que chegaram.
+
+1. **Universo de Shrek** — pedido do Roobz. Definir o elenco com ele.
+2. **Jujutsu Kaisen** — pedido do Duolingo. Definir o elenco com ele.
+3. **Cachorro Sr. Su** — usar a foto enviada no pedido. Pelagem caramelo com focinho e peito claros, trufa preta, olhos com contorno escuro e gorro de Natal vermelho com pompom branco. A referência original está em `~/.local/share/muanlartins/criador/referencias/sr-su/foto-do-pedido.png`.
+4. **Bob Esponja** — pedido do Exp0nja.
+5. **João Frango do Lufe** — revisar o personagem existente de *Tá Dando Onda* com olhos vermelhos e prancha de surfe. A prancha deve ser uma peça equipável do criador.
