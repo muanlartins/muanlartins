@@ -52,6 +52,13 @@ from any of the eight under Estilos → Usar como base. Leila and Neila use the 
 use `prontos/<id>.json`. Only the four public defaults take a team shirt. Ship the kit for all eight.
 New body traits and props belong in the shared catalogue. Livre on /perfil edits the primitives directly.
 
+Jack Sparrow for `hartzws` uses `prontos/4a7697d9fd.json`. Its local preview is `/perfil#t=P1:4a7697d9fd`.
+The [Academy's costume reference](https://www.oscars.org/sites/oscars/files/teachersguide-costumedesign-2015.pdf)
+informed the three-cornered hat, headscarf, beaded hair and layered shirt. The six new catalogue parts are
+`tricorne`, `cabelo-trancas-contas`, `cavanhaque-duplo`, `camisa-com-colete`, `bota-dobrada` and `bussola-de-cinto`.
+The recipe uses the standard mannequin, eyes and animations. Rebuild the parts with the scripts under “Adding things”
+and run `python3 receitas.py prontos/4a7697d9fd.json` from this directory for the four views and the small stand picture.
+
 **The ready-made characters are recipes** (since 2026-12-10; Luan: the old four "não estão na modelagem que a gente
 quer"). Their ids (`kt…`, `elenco.js`'s `PADROES`) stay public, in profiles and `P1:` links, and each is drawn as its
 fixed `K1:` code, `elenco.js`'s `PRONTOS`: `exibido` returns the code, and `personagem.js`'s `carregar` turns the id

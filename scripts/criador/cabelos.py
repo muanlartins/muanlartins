@@ -128,7 +128,7 @@ def calota(m, linha, folga=0.007, n_az=48, n_el=18):
 
 
 def mecha(m, az, el, comprimento, largura, espessura=0.008, rumo=None, rigidez=0.6, curva=0.0, ponta=1.6,
-          passos=14, aneis=8, margem=0.0095, mat=0, afasta=0.0, torce=0.0, abraca=True):
+          passos=14, aneis=8, margem=0.0095, mat=0, afasta=0.0, torce=0.0, abraca=True, cordao=False):
     """A pointed lock from a root at (az, el) on the head: `rumo` its first direction (default: down the scalp
     away from the crown), stiffness against gravity, `curva` a sideways curl (rad over its length), `afasta` how much
     it stands off the head at its end (volume), the lens-shaped section `largura` × `espessura`, tapering to a point."""
@@ -168,6 +168,10 @@ def mecha(m, az, el, comprimento, largura, espessura=0.008, rumo=None, rigidez=0
         if torce: lado = (Matrix.Rotation(torce * t, 3, tg) @ lado)
         w = largura * (1 - t ** ponta) ** 0.8 * (0.75 + 0.25 * math.sin(math.pi * min(1, t * 2.2)))
         h = espessura * (1 - t ** ponta) ** 0.6
+        if cordao:
+            afina = max(.08, min(1, (1-t)*12))
+            w = largura * afina * (1 + .13 * math.cos(k * 2.4))
+            h = espessura * afina
         w = max(w, 0.0004); h = max(h, 0.0003)
         for s in range(sec):
             a = 2 * math.pi * s / sec
@@ -300,6 +304,18 @@ def longo(m):
     contorno(m, -180, -40, 10, 0.32, 0.036, el=64, rigidez=0.12, afasta=0.008)
 
 
+def trancas_com_contas(m):
+    calota(m, linha_padrao(65, 98, 128))
+    for i, az in enumerate(range(48, 319, 12)):
+        longo = .205 + .08 * (1 + math.sin(i * 2.31)) / 2
+        pontos = mecha(m, az, 65, longo, .012, .011,
+                       rigidez=.20, afasta=.009, curva=.5 * math.sin(i), torce=1.95, cordao=True)
+        # Contas em alturas diferentes deixam a queda da frente assimétrica.
+        if i in (0, 1, 4, 14, 20, 22):
+            for k in ([7, 10] if i in (0, 20) else [8]):
+                coque(m, pontos[k], .0095, mat=1, lobos=1)
+
+
 def rabo(m):
     calota(m, linha_padrao(72, 100, 132), folga=0.005)
     franja(m, n=5, comp=0.09, larg=0.026, abre=60)
@@ -363,6 +379,7 @@ def marias_chiquinhas(m):
 
 
 ESTILOS = {
+    "cabelo-trancas-contas": dict(nome="Tranças com contas", f=trancas_com_contas, padrao=False),
     "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),
     "cabelo-duplo": dict(nome="Marias-chiquinhas", f=marias_chiquinhas, padrao=False),
     "cabelo-curto": dict(nome="Curto", f=curto, padrao=True),

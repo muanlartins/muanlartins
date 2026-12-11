@@ -124,6 +124,12 @@ PECAS = {
     "vestido-de-inverno": dict(slot="cima", nome="Vestido de inverno", cores=["#a92f45", "#fff3dc", "#513836"],
                      cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(.68), *manga(.96)],
                      folga=.010, solta=.006, camada=1, saia=.49, cobre={"tronco":[0,.65], "braco":[0,.94]}),
+    "camisa-com-colete": dict(slot="cima", nome="Camisa com colete e faixa", cores=["#ede1c3", "#39414a", "#9a5848"],
+                     cadeias={TRONCO, BRACO, PESCOCO}, cortes=[*gola_v(.037), barra(.87), *manga(.87)],
+                     folga=.014, solta=.025, camada=2, tipo="colete", cobre={"tronco":[.12,.84], "braco":[0,.84]}),
+    "bota-dobrada": dict(slot="pes", nome="Botas de cano dobrado", cores=["#664731", "#a07951"], tipo="bota",
+                  cadeias={PERNA}, cortes=[(p, -d, s, lado, True, 0) for p, d, s, lado, *_ in perna(.65)],
+                  folga=.024, solta=.015, camada=2, cobre={"perna":[.66,9]}),
     "colete-curto": dict(slot="cima", nome="Colete curto", padrao=False, cores=["#67412e", "#ae834a"],
                   cadeias={TRONCO, PESCOCO, BRACO}, cortes=[*gola_v(0.09), barra(0.37), *cava()],
                   folga=0.010, solta=0.006, camada=2, cobre={"tronco": [0.25, 0.36]}),
@@ -280,7 +286,7 @@ def vestir(ob, d, cadeia_da_face):
         # never inside the skin: at least `folga` out along the skin's normal from where it was
         dentro = ((co - orig) * normais).sum(1)
         co = co + normais * (folga - np.minimum(dentro, 0))[:, None]
-        if d.get("tipo") == "calcado":
+        if d.get("tipo") in ("calcado", "bota"):
             co = calcado(co, base)
         kb.data.foreach_set("co", co.reshape(-1))
     me.vertices.foreach_set("co", np.array([v.co[:] for v in keys["Basis"].data]).reshape(-1))
@@ -299,11 +305,49 @@ def vestir(ob, d, cadeia_da_face):
         faixa = any(f and cad[0] in ch and (ld is None or ld == cad[1]) and -f - 1e-4 <= (c - co).dot(no) <= 1e-4
                     for (co, no, ch, ld, _, f) in d["cortes"])
         p.material_index = 1 if faixa else 0
+    if d.get("tipo") == "colete":
+        me.materials.append(bpy.data.materials.new("T3"))
+    if d.get("tipo") in ("colete", "bota"):
+        paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
     for nome in ("_REGIAO", "_AO_LONGO"):
         if nome in me.attributes: me.attributes.remove(me.attributes[nome])
     for p in me.polygons: p.use_smooth = True
+
+
+def paineis_da_roupa(ob, d):
+    """Cut material boundaries on the fitted mesh so colours also follow its morphs."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    def dividir(ponto, normal):
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
+                               plane_co=ponto, plane_no=normal)
+    vertical = Vector((0, 0, 1))
+    if d["tipo"] == "bota":
+        dobra = max(v.co.z for v in bm.verts) - .052
+        dividir(Vector((0, 0, dobra)), vertical)
+        for f in bm.faces:
+            f.material_index = int(f.calc_center_median().z >= dobra)
+    else:
+        faixa = [z_tronco(t) for t in (.78, .66)]
+        for z in faixa:
+            dividir(Vector((0, 0, z)), vertical)
+        abertura = .041
+        for x in (-abertura, abertura):
+            dividir(Vector((x, 0, 0)), Vector((1, 0, 0)))
+        cavas = [(p, n) for p, n, *_ in cava()]
+        for ponto, normal in cavas:
+            dividir(ponto, normal)
+        for f in bm.faces:
+            c = f.calc_center_median()
+            no_tronco = all((c - ponto).dot(normal) < 0 for ponto, normal in cavas)
+            abertura_frontal = c.y < O["J_Bip_C_Neck"].y and abs(c.x) < abertura
+            f.material_index = int(no_tronco and not abertura_frontal)
+            if no_tronco and faixa[0] < c.z < faixa[1]:
+                f.material_index = 2
+    bm.to_mesh(ob.data)
+    bm.free()
 
 
 def sola(ob, alto=0.014):

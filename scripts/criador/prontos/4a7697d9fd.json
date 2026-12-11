@@ -1,0 +1,85 @@
+{
+  "v": 1,
+  "pele": "#d3a17d",
+  "corpo": {
+    "forte": 0.24,
+    "altura": 1.01,
+    "compacto": 0.25,
+    "cabeca": 1
+  },
+  "rosto": {
+    "olhos": "fino",
+    "iris": "pequena",
+    "sobrancelha": "reta",
+    "cilios": "nenhum",
+    "nariz": "traco",
+    "boca": "sorriso",
+    "marcas": [
+      "olheiras"
+    ],
+    "corOlhos": "#523a28",
+    "corSobrancelha": "#392b24",
+    "queixo": 0.16
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-trancas-contas",
+      "cores": [
+        "#3d2c25",
+        "#c49a62"
+      ]
+    },
+    "chapeu": {
+      "id": "tricorne",
+      "cores": [
+        "#9b403f",
+        "#523a30",
+        "#c39b69"
+      ]
+    },
+    "face": {
+      "id": "cavanhaque-duplo",
+      "cores": [
+        "#34241e",
+        "#c29d62"
+      ]
+    },
+    "orelhas": {
+      "id": "argolas",
+      "cores": [
+        "#c69a59"
+      ]
+    },
+    "cima": {
+      "id": "camisa-com-colete",
+      "cores": [
+        "#eee0c2",
+        "#424956",
+        "#ac6051"
+      ]
+    },
+    "baixo": {
+      "id": "calca-cintura-baixa",
+      "cores": [
+        "#544a46",
+        "#493b34"
+      ]
+    },
+    "pes": {
+      "id": "bota-dobrada",
+      "cores": [
+        "#634636",
+        "#a47b54"
+      ]
+    },
+    "cintura": {
+      "id": "bussola-de-cinto",
+      "cores": [
+        "#523a31",
+        "#c39c63",
+        "#e5d1a4"
+      ]
+    }
+  },
+  "livre": []
+}
