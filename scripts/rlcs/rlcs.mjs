@@ -437,6 +437,9 @@ try {
 } catch {}
 const salvarReplays = () => writeFileSync(RINDEX, JSON.stringify([...replays.values()], null, 1))
 let erroBallchasing = null
+/** Files kept for the last 12 hours' games: a weekend day's series are up to ~35 games. */
+const RESERVA = 35
+let cotaBallchasing = null
 let ultimaBc = 0
 let ultimaChamada = 0
 async function bc(caminho, { arquivo = false } = {}) {
@@ -474,7 +477,7 @@ async function atualizarBallchasing() {
     for (const g of filhos.list ?? []) {
       const lista = await bc(`/replays?group=${g.id}&count=50`)
       for (const r of lista.list ?? []) {
-        if (replays.has(r.id) && replays.get(r.id).arquivo && replays.get(r.id).stats) continue
+        if (replays.has(r.id)) continue
         const azul = r.blue?.name ?? ""
         const laranja = r.orange?.name ?? ""
         const s = serieDoReplay(azul, laranja, r.date)
@@ -499,23 +502,34 @@ async function atualizarBallchasing() {
         novos++
       }
     }
-    // download what's missing: the newest first (the series on now matters most)
-    const faltam = [...replays.values()].filter((r) => !r.arquivo || !r.stats).sort((a, b) => String(b.data).localeCompare(String(a.data)))
-    for (const r of faltam.slice(0, 12)) {
-      if (!r.stats) {
-        const det = await bc(`/replays/${r.id}`)
-        writeFileSync(join(REPLAYS, `${r.id}.json`), JSON.stringify(det))
-        r.stats = true
-        r.golsAzul = det.blue?.stats?.core?.goals ?? r.golsAzul
-        r.golsLaranja = det.orange?.stats?.core?.goals ?? r.golsLaranja
-      }
-      if (!r.arquivo) {
-        const buf = await bc(`/replays/${r.id}/file`, { arquivo: true })
-        writeFileSync(join(REPLAYS, `${r.id}.replay`), buf)
-        r.arquivo = true
-        log("replay baixado:", r.grupo, r.titulo ?? r.id)
-      }
+    // The numbers (the Raio-X) don't count against ballchasing's quota: every game's, a few dozen a cycle.
+    const semStats = [...replays.values()].filter((r) => !r.stats).sort((a, b) => String(b.data).localeCompare(String(a.data)))
+    for (const r of semStats.slice(0, 30)) {
+      const det = await bc(`/replays/${r.id}`)
+      writeFileSync(join(REPLAYS, `${r.id}.json`), JSON.stringify(det))
+      r.stats = true
+      r.golsAzul = det.blue?.stats?.core?.goals ?? r.golsAzul
+      r.golsLaranja = det.orange?.stats?.core?.goals ?? r.golsLaranja
     }
+    // The files do (50 a day for a regular account, reset at 00:00 UTC): the last 12 hours' games always, newest
+    // first; older ones only of the teams still playing, and only while RESERVA files are left for the day's games.
+    const cota = (await bc("/")).quota?.replay_file_downloads ?? { max: 50, used: 0 }
+    let restam = cota.max - cota.used
+    const vivos = new Set(series.filter((x) => x.status !== "encerrada").flatMap((x) => [x.a?.nome, x.b?.nome]).filter(Boolean).map(norm))
+    const doTimeVivo = (r) => [r.azul, r.laranja].some((n) => [...vivos].some((v) => v.includes(norm(n)) || norm(n).includes(v)))
+    const recente = (r) => Date.now() - Date.parse(r.data) < 12 * 3600e3
+    const semArquivo = [...replays.values()].filter((r) => !r.arquivo).sort((a, b) => String(b.data).localeCompare(String(a.data)))
+    const fila = [...semArquivo.filter(recente), ...semArquivo.filter((r) => !recente(r) && doTimeVivo(r))]
+    for (const r of fila.slice(0, 12)) {
+      if (restam <= 0 || (!recente(r) && restam <= RESERVA)) break
+      const buf = await bc(`/replays/${r.id}/file`, { arquivo: true })
+      writeFileSync(join(REPLAYS, `${r.id}.replay`), buf)
+      r.arquivo = true
+      restam--
+      log("replay baixado:", r.grupo, r.titulo ?? r.id, `(${restam} na cota de hoje)`)
+    }
+    cotaBallchasing = { restam, max: cota.max, zera: cota.resets_at ?? null }
+    const faltam = semStats.length + semArquivo.length
     salvarReplays()
     erroBallchasing = null
     ultimaBc = Date.now()
@@ -625,7 +639,7 @@ function estado() {
     torneio: TORNEIO,
     agora: new Date().toISOString(),
     blast: { ok: !erroBlast, erro: erroBlast, em: ultimaBusca ? new Date(ultimaBusca).toISOString() : null },
-    ballchasing: { ok: !erroBallchasing, erro: erroBallchasing, em: ultimaBc ? new Date(ultimaBc).toISOString() : null },
+    ballchasing: { ok: !erroBallchasing, erro: erroBallchasing, em: ultimaBc ? new Date(ultimaBc).toISOString() : null, cota: cotaBallchasing },
     series: series.map((s) => ({ ...s, palpites: resumoPalpites(s) })),
     atual: serieAtual()?.id ?? null,
     bolao: { ranking: ranking(), premio: PREMIO, desde: BOLAO_DESDE, pago: guardado.pago, anulados: guardado.anulados },

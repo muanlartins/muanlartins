@@ -30,7 +30,7 @@ export function registro(sorteio, extra = {}) {
     inscritos: [...new Set([...(s.inscritos ?? []).map((i) => i.login), ...s.times.flatMap((t) => t.logins)])],
     partidas: s.partidas
       .filter((p) => !p.bye)
-      .map(({ id, rodada, a, b, vencedor, melhorDe, jogos }) => ({ id, rodada, a, b, vencedor, melhorDe: melhorDe ?? 1, jogos: jogos ?? [] })),
+      .map(({ id, rodada, a, b, vencedor, melhorDe, jogos, terceiro }) => ({ id, rodada, a, b, vencedor, melhorDe: melhorDe ?? 1, jogos: jogos ?? [], ...(terceiro ? { terceiro: true } : {}) })),
     campeao: s.campeao ?? null,
     ...extra,
   }

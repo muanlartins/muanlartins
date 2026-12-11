@@ -38,6 +38,8 @@ export interface Partida {
   vencedor: number | null
   melhorDe: number
   jogos: Jogo[]
+  /** The 3rd place match (the semifinals' losers), in the final's round. */
+  terceiro?: boolean
 }
 export interface Time {
   nome: string
@@ -81,12 +83,13 @@ export function loadDisputas(): Promise<Disputa[]> {
 export const serie = (p: Partida): [number, number] => [p.jogos.filter((j) => j.a > j.b).length, p.jogos.filter((j) => j.b > j.a).length]
 
 /** The draw's last match: a single match's only one, a bracket's final. */
-export const final = (d: Disputa) => [...d.partidas].sort((x, y) => y.rodada - x.rodada)[0]
+export const final = (d: Disputa) => [...d.partidas].filter((p) => !p.terceiro).sort((x, y) => y.rodada - x.rodada)[0]
 
 /** A match's name in the draw: "Final", "Semifinal", "Quartas", or the one match's. */
 export function nomeDaPartida(d: Disputa, p: Partida) {
   const ultima = Math.max(...d.partidas.map((x) => x.rodada))
   if (d.partidas.length === 1) return d.formato.melhorDe > 1 || p.melhorDe > 1 ? `MD${p.melhorDe}` : "Partida"
+  if (p.terceiro) return "3º lugar"
   return ["Final", "Semifinal", "Quartas"][ultima - p.rodada] ?? `Rodada ${p.rodada + 1}`
 }
 

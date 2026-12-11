@@ -33,7 +33,8 @@ export function ouvirCall({ endereco = params.get("voz") || "http://127.0.0.1:87
   const suave = new Map() // id → smoothed level
   const ultimaFala = new Map() // id → when (performance.now) they were last above the talking threshold
   const mudar = (estado) => {
-    st.membros = estado.membros ?? []
+    // the host is the channel's own account, which can't link its Discord on /perfil: drawn as muanlartins's character
+    st.membros = (estado.membros ?? []).map((m) => (m.anfitriao && !m.login ? { ...m, login: "muanlartins" } : m))
     st.canal = estado.canal ?? null
     for (const fn of ouvintes) fn(st.membros)
   }

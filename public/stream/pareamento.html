@@ -1131,10 +1131,19 @@
         const caixa = $("partidas")
         caixa.replaceChildren()
         for (let r = 0; r < rodadas; r++) {
-          const desta = s.partidas.filter((p) => p.rodada === r && !p.bye)
+          const desta = s.partidas.filter((p) => p.rodada === r && !p.bye && !p.terceiro)
           if (!desta.length) continue
           if (rodadas > 1) caixa.append(el("h3", { textContent: rodada(r, rodadas) }))
           for (const p of desta) caixa.append(cartaoDaPartida(e, s, p))
+        }
+        // The 3rd place match, the semifinals' losers (2026-12-11): added or taken out here, before any game of it.
+        const terceiro = s.partidas.find((p) => p.terceiro)
+        const semis = rodadas > 1 ? s.partidas.filter((p) => p.rodada === rodadas - 2 && !p.terceiro) : []
+        if (terceiro) {
+          caixa.append(el("h3", { textContent: "Disputa de 3º lugar" }), cartaoDaPartida(e, s, terceiro))
+          if (terceiro.vencedor === null && !terceiro.jogos?.length) caixa.append(botao("Tirar a disputa de 3º lugar", (ev) => agir({ acao: "terceiro", ligado: false }, ev.target), { className: "pequeno" }))
+        } else if (s.formato.tipo === "torneio" && semis.length === 2 && semis.every((p) => !p.bye)) {
+          caixa.append(botao("Adicionar disputa de 3º lugar", (ev) => agir({ acao: "terceiro" }, ev.target), { className: "pequeno", title: "Os perdedores das semifinais, antes da final (ou depois, se a final já foi)" }))
         }
         $("refazer").disabled = comecou
         $("refazer").hidden = comecou
@@ -1283,7 +1292,7 @@
         if (!decidida && !p.jogos?.length) for (const l of ["a", "b"]) extra.append(botao(`${nomeTime(p[l])} venceu sem placar`, (ev) => agir({ acao: "vencer", partida: p.id, lado: l }, ev.target), { className: "pequeno" }))
         if (decidida || p.jogos?.length) {
           const d = botao("Desfazer", () => {}, { className: "pequeno" })
-          const depois = s.partidas.some((x) => x.rodada > p.rodada && (x.vencedor !== null || x.jogos?.length) && [x.a, x.b].includes(p.vencedor))
+          const depois = s.partidas.some((x) => x.rodada > p.rodada && (x.vencedor !== null || x.jogos?.length) && (x.terceiro || [x.a, x.b].includes(p.vencedor)))
           confirmar(d, depois ? "Desfaz também as seguintes. Clica de novo" : "Desfazer mesmo? Clica de novo", () => agir({ acao: "desfazer", partida: p.id }))
           extra.append(d)
         }
@@ -1578,7 +1587,7 @@
       // The match the Campeonato scene shows (campeonato.html, partidaDoSorteio): the first undecided one with both teams.
       function partidaEmJogo(s) {
         const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
-        const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
+        const ordem = (p, q) => p.rodada - q.rodada || !!q.terceiro - !!p.terceiro || p.id.localeCompare(q.id, "pt", { numeric: true })
         return reais.find((x) => x.id === s.agora) ?? reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
       }
       $("lados").onclick = () => {

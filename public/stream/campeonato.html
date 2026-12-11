@@ -2634,12 +2634,13 @@
         const s = pareamento?.sorteio
         if (!s) return null
         const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
-        const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
+        const ordem = (p, q) => p.rodada - q.rodada || !!q.terceiro - !!p.terceiro || p.id.localeCompare(q.id, "pt", { numeric: true })
         const noJogo = (x) => guid && x.jogos?.some((j) => j.origem === String(guid))
         const p = reais.find(noJogo) ?? reais.find((x) => x.id === s.agora) ?? reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
         if (!p) return null
         const total = Math.max(...s.partidas.map((x) => x.rodada)) + 1
-        const rodada = s.formato.tipo === "partida" ? "Partida da torcida" : (["Final", "Semifinal", "Quartas de final"][total - 1 - p.rodada] ?? `Rodada ${p.rodada + 1}`)
+        // The 3rd place match (2026-12-11) sits in the final's round but is named as itself.
+        const rodada = s.formato.tipo === "partida" ? "Partida da torcida" : p.terceiro ? "Disputa de 3º lugar" : (["Final", "Semifinal", "Quartas de final"][total - 1 - p.rodada] ?? `Rodada ${p.rodada + 1}`)
         // A series: its length, the games each side won (as the draw has them, a first), how many were noted and
         // where this game is among them (-1: not yet).
         const jogos = p.jogos ?? []
@@ -3079,7 +3080,7 @@
         const m = $("campeoes")
         m.style.setProperty("--cor", t.cor)
         $("campeoes-eyebrow").textContent = [d.rodada, d.serie.md > 1 ? `MD${d.serie.md} · ${d.serie.vitorias[n]}–${d.serie.vitorias[1 - n]}` : null].filter(Boolean).join(" · ")
-        $("campeoes-titulo").textContent = d.serie.md > 1 ? (t.logins.length > 1 ? "Campeões" : "Campeão") : "Vitória"
+        $("campeoes-titulo").textContent = d.partida?.terceiro ? "3º lugar" : d.serie.md > 1 ? (t.logins.length > 1 ? "Campeões" : "Campeão") : "Vitória"
         $("campeoes-time").textContent = t.nome
         m.className = "campeoes"
         void m.offsetWidth
@@ -3456,7 +3457,9 @@
         const { lados, jogadores, placar, vencedor } = p
         const s = lados.serie
         const daSerie = p.tipo === "serie"
-        $("pj-eyebrow").textContent = daSerie ? `${vencedor === null ? "Fim da série" : "Campeão"} · ${lados.titulo}` : lados.titulo
+        const doTerceiro = lados.rodada === "Disputa de 3º lugar"
+        const titulo = doTerceiro ? "3º lugar" : "Campeão"
+        $("pj-eyebrow").textContent = daSerie ? `${vencedor === null ? "Fim da série" : titulo} · ${lados.titulo}` : lados.titulo
         // The final score: blue's team on the left, as the scorebug had them (a series': its games won, a on the left).
         const time = (n) => {
           const t = lados.lados[n]
@@ -3465,7 +3468,7 @@
             "div",
             { className: `pj-time ${n ? "b" : "a"}${vencedor !== null && vencedor !== n ? " perdeu" : ""}` },
             el("div", { className: "fas" }, ...fasDo(t, 76)),
-            el("div", { className: "quem" }, el("span", { className: "pj-tag", textContent: daSerie ? "Campeão" : s?.ganhou === n ? "Venceu a série" : "Vitória" }), nome),
+            el("div", { className: "quem" }, el("span", { className: "pj-tag", textContent: daSerie ? titulo : s?.ganhou === n ? "Venceu a série" : "Vitória" }), nome),
           )
           caixa.style.setProperty("--cor", t.cor)
           return caixa
@@ -3849,7 +3852,7 @@
         if (id === "campeao") {
           const n = d.partida.vencedor === d.partida.a ? 0 : d.partida.vencedor === d.partida.b ? 1 : null
           if (n === null) return null
-          return { cor: d.times[n].cor, texto: { eyebrow: s.md > 1 ? "Fim da série" : "Fim de jogo", grande: d.times[n].nome, linha: `${s.md > 1 ? "Campeão" : "Vencedor"} <b>${v[n]}–${v[1 - n]}</b>` } }
+          return { cor: d.times[n].cor, texto: { eyebrow: s.md > 1 ? "Fim da série" : "Fim de jogo", grande: d.times[n].nome, linha: `${d.partida.terceiro ? "3º lugar" : s.md > 1 ? "Campeão" : "Vencedor"} <b>${v[n]}–${v[1 - n]}</b>` } }
         }
         // Back to the game from a screen: which game of the series it is.
         if (id === "aovivo" && de !== "espera" && de !== "aovivo") {
@@ -4026,9 +4029,10 @@
         const nome = el("p", { className: "festa-time", textContent: t.nome })
         nome.style.setProperty("--cor", t.cor)
         const md = (partidaDoSorteio()?.serie.md ?? 1) > 1
+        const terceiro = !!partidaDoSorteio()?.partida?.terceiro
         caixa.replaceChildren(
           el("div", { className: "raios" }),
-          el("p", { className: "festa-titulo", textContent: md ? (quem.length > 1 ? "Campeões" : "Campeão") : "Vitória" }),
+          el("p", { className: "festa-titulo", textContent: terceiro ? "3º lugar" : md ? (quem.length > 1 ? "Campeões" : "Campeão") : "Vitória" }),
           nome,
           fas,
           el(
