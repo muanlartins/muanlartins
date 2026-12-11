@@ -11,6 +11,10 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { PASTA, carregar, chapeuDeNatal, montar } from "./personagem.js"
 
+// the moves made on the mannequin (scripts/criador/movimentos.json, retargeted by transferir.py): their feet stand on
+// the idle's floor, so they're placed where the idle is (scripts/criador.test.mjs keeps this list equal to the file)
+const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar", "pulo_pousa", "emburrado", "nao"])
+
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
 const CASCA_VERT = /* glsl */ `
 #include <common>
@@ -169,14 +173,27 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   let esticadas = false
   const v = new THREE.Vector3()
   const q = new THREE.Quaternion()
+  // the change from one clip to the next, blended (no clip jumps to another's pose): every bone from where the last
+  // frame had it, the clip's pose alone (before the head's turn and the hands' reach), over `dur` ms
+  let todos = [] // every bone of the model
+  let ultimo = null // { q: [Quaternion], p: [Vector3] }, the last frame's clip pose, blended
+  // the clip's own pose last frame, where every frame starts: three's mixer writes a bone only when its value changed
+  // since it last wrote it, so a bone the head's turn or the reach moved, or one put back at rest, stays wrong
+  // through a still stretch of the clip (the corner's hands behind the back went to the A pose)
+  let clipe = null
+  let mistura = null // { de: that pose, quadril: Vector3, desde, dur }
+  const quadrilAlinhado = new THREE.Vector3()
+  const passadas = new Map()
 
   function alinhar() {
-    // where the hips are at the clip's start, in raiz's space: the scene places that point
-    m.tocar(acaoAtual, 0, 0)
+    // where the hips are at the clip's start, in raiz's space: the scene places that point (a move of the mannequin's
+    // own, standing, where the idle's are, so its feet stay on the floor the idle stands on)
+    m.tocar(DE_PE.has(acaoAtual) && m.tem?.("parado") ? "parado" : acaoAtual, 0, 0)
     quadril.position.set(0, 0, 0)
     raiz.updateMatrixWorld(true)
     const h = ossos.quadril?.getWorldPosition(v)
     if (h) quadril.position.copy(raiz.worldToLocal(h)).multiplyScalar(-1)
+    quadrilAlinhado.copy(quadril.position)
     alinhada = acaoAtual
   }
 
@@ -215,6 +232,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         c.position.fromArray(aqui.posicaoLocal)
         c.quaternion.fromArray(aqui.rotacaoLocal)
         c.scale.fromArray(aqui.escalaLocal)
+        c.userData.chapeuDaEpoca = true
         ossos.cabeca.add(c)
         const malhas = []
         c.traverse((o) => o.isMesh && malhas.push(o))
@@ -222,6 +240,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
       }
     }
     m.expressao("neutro")
+    m.corpo.traverse((o) => o.isBone && todos.push(o))
     alinhar()
     return true
   })
@@ -229,9 +248,54 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   return {
     raiz,
     pronto,
-    /** The clip that plays: `sentado`, `mao_levantada`, `deitado`… (a missing one falls back to `parado`). */
-    acao(nome) {
+    /**
+     * The clip that plays: `sentado`, `mao_levantada`, `deitado`, the mannequin's `andar`, `pulo`… (a missing one
+     * falls back to `parado`), blended in from the pose before over `transicao` seconds (0: at once).
+     */
+    acao(nome, { transicao = 0.3 } = {}) {
+      if (nome === acaoAtual) return
+      if (ultimo && transicao > 0)
+        mistura = { de: { q: ultimo.q.map((x) => x.clone()), p: ultimo.p.map((x) => x.clone()) }, quadril: quadril.position.clone(), desde: performance.now(), dur: transicao * 1000 }
+      else mistura = null
       acaoAtual = nome
+    },
+    /** Whether the model has clip `nome` (false before it's loaded). */
+    tem(nome) {
+      return Boolean(m?.tem?.(nome))
+    },
+    /** Clip `nome`'s length in seconds (0 before it's loaded or without it). */
+    duracao(nome) {
+      return m?.duracao?.(nome) ?? 0
+    },
+    /**
+     * How fast a walk's foot on the floor slides back, in raiz's units a second (times raiz's scale for the world's):
+     * the scene moves the character forward at it and nothing slides. Measured over the whole clip: at each moment
+     * the lower foot is the one on the floor, and its median speed along the floor is the walk's. Once per clip; 0
+     * without it.
+     */
+    passada(nome = "andar") {
+      if (!m?.tem?.(nome)) return 0
+      if (!passadas.has(nome)) {
+        const pes = ["J_Bip_L_Foot", "J_Bip_R_Foot"].map((n) => m.corpo.getObjectByName(n))
+        const dur = m.duracao?.(nome) || 1
+        const N = 48
+        const onde = (t) => {
+          m.tocar(nome, t, 0)
+          raiz.updateMatrixWorld(true)
+          return pes.map((p) => raiz.worldToLocal(p.getWorldPosition(new THREE.Vector3())))
+        }
+        const amostras = Array.from({ length: N + 1 }, (_, i) => onde((dur * i) / N))
+        const vel = []
+        for (let i = 0; i < N; i++) {
+          const a = amostras[i], b = amostras[i + 1]
+          const k = a[0].y + b[0].y < a[1].y + b[1].y ? 0 : 1
+          vel.push(Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z) / (dur / N))
+        }
+        vel.sort((x, y) => x - y)
+        passadas.set(nome, vel[Math.floor(N / 2)])
+        if (alinhada) m.tocar(acaoAtual, 0, 0)
+      }
+      return passadas.get(nome)
     },
     /**
      * The head turned by `rad` about the vertical, over the clip (most of it in the neck, the rest in the head), and
@@ -313,6 +377,18 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         if (plano && bracos && o.isSkinnedMesh && !o.geometry.attributes._livre) o.geometry.setAttribute("_livre", livres(o))
       })
     },
+    /** The head bone, to hang something on it (the Aula's detention hat), or null before it's loaded. */
+    cabeca() {
+      return ossos.cabeca ?? null
+    },
+    /** December's hat on its head (a group in the head bone, its brim a ring of radius 1 at its y = 0), or null. */
+    chapeuDaEpoca() {
+      let c = null
+      ossos.cabeca?.traverse((o) => {
+        if (!c && o.userData?.chapeuDaEpoca) c = o
+      })
+      return c
+    },
     /** A creator's character's recipe (receita.js), else null. */
     get receita() {
       return m?.receita ?? null
@@ -328,10 +404,39 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     atualizar(t) {
       if (!m) return
       if (alinhada !== acaoAtual) alinhar()
-      for (const [o, r] of repouso) o.quaternion.copy(r)
-      for (const b of Object.values(bracos)) b.ossos.forEach((o, i) => o.quaternion.copy(b.repouso[i]))
+      if (clipe)
+        todos.forEach((o, i) => {
+          o.quaternion.copy(clipe.q[i])
+          o.position.copy(clipe.p[i])
+        })
+      else {
+        for (const [o, r] of repouso) o.quaternion.copy(r)
+        for (const b of Object.values(bracos)) b.ossos.forEach((o, i) => o.quaternion.copy(b.repouso[i]))
+      }
       m.tocar(acaoAtual, t, 0)
+      clipe ??= { q: todos.map(() => new THREE.Quaternion()), p: todos.map(() => new THREE.Vector3()) }
+      todos.forEach((o, i) => {
+        clipe.q[i].copy(o.quaternion)
+        clipe.p[i].copy(o.position)
+      })
       if (esticadas) for (const [o, r] of joelhos) o.quaternion.copy(r)
+      if (mistura) {
+        const k = Math.min(1, (performance.now() - mistura.desde) / mistura.dur)
+        const e = k * k * (3 - 2 * k)
+        todos.forEach((o, i) => {
+          q.copy(o.quaternion)
+          o.quaternion.copy(mistura.de.q[i]).slerp(q, e)
+          v.copy(o.position)
+          o.position.copy(mistura.de.p[i]).lerp(v, e)
+        })
+        quadril.position.lerpVectors(mistura.quadril, quadrilAlinhado, e)
+        if (k >= 1) mistura = null
+      }
+      ultimo ??= { q: todos.map(() => new THREE.Quaternion()), p: todos.map(() => new THREE.Vector3()) }
+      todos.forEach((o, i) => {
+        ultimo.q[i].copy(o.quaternion)
+        ultimo.p[i].copy(o.position)
+      })
       if ((giro || aceno) && ossos.pescoco && ossos.cabeca) {
         raiz.updateMatrixWorld(true)
         // the body's side (its local x) in the world, for the nod

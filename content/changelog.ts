@@ -132,7 +132,7 @@ export const UPCOMING: Upcoming[] = [
     status: "agora",
     tag: "live",
     title: "Aula na lousa",
-    text: "Eu de professor numa sala de aula, desenhando na lousa com giz, a torcida nas carteiras e !pergunta pra levantar a mão.",
+    text: "Eu de professor numa sala de aula, desenhando na lousa com giz, a torcida nas carteiras, !pergunta pra levantar a mão e detenção pra quem bagunça.",
   },
   {
     id: "sorteio-da-torcida",

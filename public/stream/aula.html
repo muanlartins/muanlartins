@@ -31,9 +31,12 @@
       few seconds and on every change, and keeps across a reload); Chamar there stands them up with the question big
       over them, Respondida or Tirar puts the hand down. One question per person (a new one replaces it); Luan's own
       lines are ignored. Questions from before the page opened aren't taken from the chat's history.
+      Detention (2026-12-11): the Sala dock sends someone to the corner or to copy a sentence on the board, two minutes,
+      only theatre (the section "detention" below has it all).
       ?topico= the line under "Aula de hoje" (the default below is a draft for Luan); ?canal= the chat's channel; ?api=
       the profile API; ?demo fills the class and raises two hands; ?amostra draws a sample on the board if it's
-      empty (not saved); ?mudo silences it. It draws and plays only while the source is on the air.
+      empty (not saved); ?mudo silences it. With ?demo, falarNoChat(login, line) and detencao(tipo, login, frase) try
+      them by hand. It draws and plays only while the source is on the air.
     -->
     <script type="importmap">
       {
@@ -151,6 +154,38 @@
         letter-spacing: 0.02em;
         text-transform: none;
       }
+      /* A line from someone in detention: small, crossed out, hushed. */
+      .balao.psiu {
+        max-width: 300px;
+        padding: 8px 14px 10px;
+        font-size: 18px;
+        opacity: 0.9;
+      }
+      .balao.psiu .eyebrow {
+        display: block;
+        margin-bottom: 2px;
+        color: var(--loss);
+        font-size: 14px;
+      }
+      .balao.psiu s {
+        text-decoration-thickness: 2px;
+        text-decoration-color: rgb(0 20 71 / 0.6);
+      }
+      /* Under a fan in detention: what it is and the time left. */
+      .pena {
+        position: absolute;
+        transform: translate(-50%, 0);
+        margin-top: 34px;
+        padding: 3px 10px 4px;
+        background: var(--loss);
+        color: var(--paper);
+        font-size: 16px;
+        font-weight: 600;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        transition: opacity 0.4s var(--ease);
+      }
       .balao .emote {
         height: 28px;
         vertical-align: -6px;
@@ -202,7 +237,7 @@
       import { ehReceita, exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
-      import { LARG, ALT, CORES, CHAVES, criarLousa, lerLousa, lerJson, carregarFonte, fimDoTexto, TEXTO } from "./lousa.js"
+      import { LARG, ALT, CORES, CHAVES, criarLousa, lerLousa, lerJson, carregarFonte, fimDoTexto, TEXTO, desenharTraco, fonte } from "./lousa.js"
 
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const NATALINO = params.has("natal") || dezembro()
@@ -592,6 +627,7 @@
       const nomes = new Map()
       const ultimas = new Map() // login → when they last spoke (ms)
       const naSala = new Map() // login → fan
+      const presos = { cantinho: null, lousa: null } // the detention's, below
       const lugares = Array(LUGARES).fill(null)
       const rotulos = document.getElementById("rotulos")
       const livre = document.getElementById("livre")
@@ -623,7 +659,11 @@
         rotulos.append(rotulo)
         const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, balao: null, duvida: null, mao: false, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
         // the legs are measured once it's fully in (its hat too): before that the pose isn't the clip's
-        b.pronto.then((ok) => { if (ok) f.carregado = true })
+        b.pronto.then((ok) => {
+          if (!ok) return
+          medirEmPe(f)
+          f.carregado = true
+        })
         return f
       }
       function sentar(f, i) {
@@ -664,6 +704,7 @@
         b.raiz.position.z = z
       }
       function sair(f) {
+        if (f.castigo || f.volta) largarCastigo(f)
         if (f.lugar !== undefined && lugares[f.lugar] === f.login) lugares[f.lugar] = null
         f.sai = performance.now()
         f.rotulo.style.opacity = 0
@@ -680,6 +721,8 @@
         if (naSala.get(f.login) === f) naSala.delete(f.login)
       }
       const comPergunta = (login) => fila.some((q) => q.login === login)
+      // Whoever is in detention keeps their desk: it's never given away and they never leave for being quiet.
+      const preso = (login) => Object.values(presos).some((p) => p?.login === login)
 
       /** Seats `login` (or keeps them where they are): a free desk, else the one of who spoke longest ago, never an
        * asker's. Null when every desk has a question on it. */
@@ -702,7 +745,7 @@
         if (i === undefined) {
           const quem = lugares
             .map((l, k) => ({ l, k }))
-            .filter(({ l, k }) => l && !comPergunta(l) && !manual.carteiras[k])
+            .filter(({ l, k }) => l && !comPergunta(l) && !preso(l) && !manual.carteiras[k])
             .sort((a, b) => (ultimas.get(a.l) ?? 0) - (ultimas.get(b.l) ?? 0))[0]
           if (!quem) return null
           sair(naSala.get(quem.l))
@@ -721,7 +764,7 @@
       // Whoever hasn't spoken in 30 minutes (and has no question) leaves.
       setInterval(() => {
         const agora = Date.now()
-        for (const f of naSala.values()) if (!f.sai && !comPergunta(f.login) && !manual.carteiras.includes(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
+        for (const f of naSala.values()) if (!f.sai && !comPergunta(f.login) && !preso(f.login) && !manual.carteiras.includes(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
         livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
       }, 30000)
 
@@ -769,6 +812,8 @@
           if (!login) continue
           const f = naSala.get(login)
           if (f && !f.sai && f.lugar === i) continue
+          // in detention: their pinned desk waits for them (it's taken when they come back)
+          if (f && !f.sai && (f.castigo || f.volta)) continue
           const ocupante = lugares[i] && lugares[i] !== login ? naSala.get(lugares[i]) : null
           if (ocupante && !ocupante.sai) {
             sair(ocupante)
@@ -799,7 +844,18 @@
         if (f.balao?.classList.contains("pergunta")) return
         const el = document.createElement("div")
         el.className = "balao"
-        el.textContent = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
+        const curto = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
+        if (f.castigo) {
+          // In detention nobody is silenced in the chat (it's theatre, Luan's call): their line shows small and
+          // crossed out, hushed.
+          el.classList.add("psiu")
+          const psiu = document.createElement("span")
+          psiu.className = "eyebrow"
+          psiu.textContent = "Psiu! De castigo"
+          const riscado = document.createElement("s")
+          riscado.textContent = curto
+          el.append(psiu, riscado)
+        } else el.textContent = curto
         rotulos.append(el)
         f.balao = el
         clearTimeout(f.balaoT)
@@ -1047,10 +1103,18 @@
         const esfGanho = ctx.createGain()
         esfGanho.gain.value = 0
         ruido.connect(banda2).connect(esfGanho).connect(master)
+        // the detention's chalk, apart from his (both may scratch at once)
+        const banda3 = ctx.createBiquadFilter()
+        banda3.type = "bandpass"
+        banda3.frequency.value = 4200
+        banda3.Q.value = 1.4
+        const penaGanho = ctx.createGain()
+        penaGanho.gain.value = 0
+        ruido.connect(banda3).connect(penaGanho).connect(master)
         ruido.start()
         addEventListener("obsSourceActiveChanged", ({ detail }) => (detail?.active ? ctx.resume() : ctx.suspend()))
         addEventListener("click", () => ctx.resume())
-        audio = { ctx, master, gizGanho, esfGanho, banda, buf }
+        audio = { ctx, master, gizGanho, esfGanho, banda, buf, penaGanho }
       }
       /** The sponge clapped on the wooden tray: a felt thud and a puff of noise. */
       function batida() {
@@ -1090,6 +1154,109 @@
         audio.gizGanho.gain.setTargetAtTime(giz, t, 0.02)
         audio.esfGanho.gain.setTargetAtTime(esf, t, 0.04)
         audio.banda.frequency.setTargetAtTime(2800 + k * 1600 + Math.random() * 500, t, 0.03)
+      }
+
+      const tocavel = () => audio && audio.ctx.state === "running"
+      /** The sad trombone of a sentence: three notes down and the last one long, wobbling, each opening and closing
+       * like a plunger mute ("wah"). */
+      function tromboneTriste() {
+        if (!tocavel()) return
+        const { ctx, master } = audio
+        const t0 = ctx.currentTime + 0.05
+        const notas = [[311, 0.42], [294, 0.42], [277, 0.42], [262, 1.3]]
+        let t = t0
+        for (const [f, dur] of notas) {
+          const o = ctx.createOscillator()
+          o.type = "sawtooth"
+          o.frequency.setValueAtTime(f, t)
+          if (dur > 1) {
+            const lfo = ctx.createOscillator()
+            lfo.frequency.value = 5.5
+            const prof = ctx.createGain()
+            prof.gain.value = 7
+            lfo.connect(prof).connect(o.frequency)
+            lfo.start(t + 0.25)
+            lfo.stop(t + dur)
+            o.frequency.exponentialRampToValueAtTime(f * 0.94, t + dur)
+          }
+          const mudo = ctx.createBiquadFilter()
+          mudo.type = "lowpass"
+          mudo.Q.value = 6
+          mudo.frequency.setValueAtTime(350, t)
+          mudo.frequency.exponentialRampToValueAtTime(1700, t + 0.12)
+          mudo.frequency.exponentialRampToValueAtTime(500, t + dur * 0.9)
+          const g = ctx.createGain()
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.exponentialRampToValueAtTime(0.16, t + 0.04)
+          g.gain.setValueAtTime(0.16, t + dur * 0.75)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+          o.connect(mudo).connect(g).connect(master)
+          o.start(t)
+          o.stop(t + dur + 0.05)
+          t += dur
+        }
+      }
+      /** A cartoon hop's boing: a sine sliding up, a little higher each hop. */
+      function boing(n = 1) {
+        if (!tocavel()) return
+        const { ctx, master } = audio
+        const t = ctx.currentTime
+        const o = ctx.createOscillator()
+        o.type = "sine"
+        const f = 170 * (1 + 0.08 * (n % 4))
+        o.frequency.setValueAtTime(f, t)
+        o.frequency.exponentialRampToValueAtTime(f * 2.6, t + 0.14)
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(0.12, t + 0.015)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22)
+        o.connect(g).connect(master)
+        o.start(t)
+        o.stop(t + 0.25)
+      }
+      /** A landing: a soft low thump. */
+      function pouso() {
+        if (!tocavel()) return
+        const { ctx, master } = audio
+        const t = ctx.currentTime
+        const o = ctx.createOscillator()
+        o.type = "sine"
+        o.frequency.setValueAtTime(120, t)
+        o.frequency.exponentialRampToValueAtTime(55, t + 0.12)
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(0.16, t + 0.01)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18)
+        o.connect(g).connect(master)
+        o.start(t)
+        o.stop(t + 0.2)
+      }
+      /** Free: two bright notes up. */
+      function soltura() {
+        if (!tocavel()) return
+        const { ctx, master } = audio
+        const t = ctx.currentTime + 0.02
+        for (const [f, d] of [[784, 0], [1175, 0.12]]) {
+          const o = ctx.createOscillator()
+          o.type = "triangle"
+          o.frequency.value = f
+          const g = ctx.createGain()
+          g.gain.setValueAtTime(0.0001, t + d)
+          g.gain.exponentialRampToValueAtTime(0.14, t + d + 0.01)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5)
+          o.connect(g).connect(master)
+          o.start(t + d)
+          o.stop(t + d + 0.55)
+        }
+      }
+      /** The detention's chalk: a short scratch per letter (k 1), a softer rub while wiping (k 0.5). */
+      function somDaPena(k) {
+        if (!tocavel()) return
+        const t = audio.ctx.currentTime
+        const g = audio.penaGanho.gain
+        g.cancelScheduledValues(t)
+        g.setValueAtTime(0.09 * k * (0.7 + Math.random() * 0.5), t)
+        g.setTargetAtTime(0, t + 0.04, 0.03)
       }
 
       /** The electric school bell: a clapper striking a metal dome ~20 times a second for ~2.3 s, then its ring dying
@@ -1152,6 +1319,796 @@
         nf.frequency.value = 3000
         n.connect(nf).connect(ng).connect(saida)
         n.start(t0)
+      }
+
+      // ---------- detention (Luan, 2026-12-11: "detenção na sala de aula, caso alguém não se comporte. Algo caricato") ----------
+      // The Sala dock's Aula tab sends someone from their desk to one of two punishments, two minutes each, at most one
+      // person in each: the corner (`cantinho`: they get up, walk to under the board's left end and stand facing the
+      // wall, arms folded in a sulk, with a paper cone on their head in place of December's hat and a little rain
+      // cloud over it, glancing back at the class now and then) or lines on the board (`lousa`: they walk to a stack of
+      // books at the board, jump up on it and copy his sentence over and over, letter by letter, along a band at the
+      // board's bottom, the books sliding along under them, wiping it clean with their sleeve, the chalk coming off where
+      // the hand goes, when it's full and starting again). A sad trombone when it starts; the class turns to look and gasps; their chat lines come up hushed
+      // (`balao`); a tag under them says the time left; at the end, or the dock's Soltar, they walk back to their desk
+      // and sit (the writer wipes the board clean and jumps down first). They move with animators' clips retargeted
+      // onto the mannequin (`movimentos.glb`, scripts/criador/ANIMACOES.md: standing up, walking, the jump and the
+      // landing, the sulk, sitting down), each blended into the next, the walk as fast as its feet, the hand on the
+      // chalk by IK. Only theatre: nobody is silenced on Twitch (Luan's call).
+      // The dock writes `aula:detencao` { em, cantinho: { login, nome, ate } | null, lousa: { login, nome, frase, ate }
+      // | null } (`ate`, when it ends, in ms); this page only reads it, and kept across a reload.
+      const DETENCAO = "aula:detencao"
+      const TIPOS = ["cantinho", "lousa"]
+      function lerDetencao() {
+        const d = lerJson(DETENCAO)
+        const vale = (p) => (p && typeof p.login === "string" && Number(p.ate) > Date.now() ? p : null)
+        return { cantinho: vale(d?.cantinho), lousa: vale(d?.lousa) }
+      }
+      // Who the class gasps at, until when.
+      let espanto = null
+      let espantoAte = 0
+
+      // The corner: under the board's left end, by him, nose to the wall and turned a little to his side (anywhere
+      // right of the board's middle the class's heads hide someone standing by the wall), the cone and the cloud over
+      // them.
+      const CANTO = new THREE.Vector3(BOARD.x - BW / 2 + 6.4, 0, -11.8) // the bowed head clear of the board's tray (−13.5)
+      const CANTO_GIRO = Math.PI + 0.5
+      // The lines: four along the board's bottom, its right two thirds (the corner is on the left), in the board's own
+      // chalk text at its smallest size. The writer stands on a stack of books at the board, its right hand on the
+      // chalk, over the class's heads.
+      const LINHAS = 4
+      const FAIXA_X = 760
+      const FAIXA_LARG = 1060
+      const FAIXA_BASE = ALT - 44 // the lowest line's baseline (board pixels)
+      const ENTRELINHA = 70
+      const TEXTO_PENA = 0 // TEXTO's smallest
+      const LOUSA_Z = BOARD.z + 2.1 // where the writer stands
+      const LOUSA_GIRO = Math.PI + 0.35 // facing the board, a little turned to the left
+      const MAO_DX = 1.9 // the chalk hand's reach to the right of the writer's hips
+      const LETRAS_POR_S = 5.5
+      const PILHA_ALT = 6.6
+
+      // The paper cone: its brim a ring of radius 1 at y = 0 (as December's hat's model), "CASTIGO" on its front.
+      const CONE_ALT = 3.6
+      const CONE_NO_MUNDO = 3.3 // its height in the room, whatever the head
+      const cone = new THREE.Group()
+      {
+        const papel = textura(512, 256, (g, w, h) => {
+          g.fillStyle = "#f6efdd"
+          g.fillRect(0, 0, w, h)
+          g.fillStyle = "#002fa7"
+          g.fillRect(0, h * 0.86, w, h * 0.14)
+          g.fillStyle = "#001447"
+          g.textAlign = "center"
+          g.font = "700 40px 'Space Grotesk', sans-serif"
+          // the cone's u = 0.5 is its local −z, which December's hat's turn (180° about y) points forward; the back
+          // (u = 0, both edges) says it too, as the corner shows their back
+          for (const x of [0, w / 2, w]) g.fillText("CASTIGO", x, h * 0.76)
+        })
+        peca(cone, new THREE.ConeGeometry(1.02, CONE_ALT, 40, 1, true).translate(0, CONE_ALT / 2, 0), "#ffffff", { mat: toon("#ffffff", { map: papel, side: THREE.DoubleSide }), linha: 0.04, sombra: true })
+        peca(cone, new THREE.SphereGeometry(0.17, 12, 10), "#d63a2f", { p: [0, CONE_ALT + 0.02, 0], linha: 0.03 })
+      }
+      // The rain cloud: puffs of grey, and drops falling from it.
+      const nuvemChuva = new THREE.Group()
+      nuvemChuva.visible = false
+      cena.add(nuvemChuva)
+      for (const [x, y, r] of [[-0.9, 0, 0.75], [0, 0.25, 1], [0.95, 0, 0.7], [0.4, -0.25, 0.7], [-0.4, -0.25, 0.7]])
+        peca(nuvemChuva, new THREE.SphereGeometry(r, 18, 12), "#7d8798", { p: [x, y, 0], linha: 0.05, sombra: false })
+      const gotas = Array.from({ length: 9 }, (_, i) => {
+        const m = peca(nuvemChuva, new THREE.CylinderGeometry(0.08, 0.08, 0.6, 6), "#a6d3ff", { linha: 0, sombra: false })
+        m.userData = { x: -1.1 + (i % 5) * 0.55 + (i > 4 ? 0.27 : 0), fase: i * 0.37 }
+        return m
+      })
+      // The stack of books the writer stands on (it waits by the board's left end between punishments).
+      const pilha = new THREE.Group()
+      cena.add(pilha)
+      {
+        const cores = ["#1f3a7a", "#c45a2c", "#4f7a68", "#d6a63a", "#8a3b5c", "#2f6fa8"]
+        let y = 0
+        cores.forEach((c, i) => {
+          const alt = PILHA_ALT / cores.length
+          const l = peca(pilha, caixa(3.4 - (i % 2) * 0.35, alt - 0.05, 2.6 - (i % 3) * 0.2, 0.12), c, { p: [((i * 37) % 5) * 0.08 - 0.15, y + alt / 2, 0], r: [0, ((i * 53) % 7) * 0.05 - 0.15, 0], linha: 0.05 })
+          // the pages' edge
+          peca(l, caixa(0.12, alt - 0.25, 2.2 - (i % 3) * 0.2, 0.03), "#f6efdd", { p: [(3.4 - (i % 2) * 0.35) / 2 - 0.02, 0, 0], linha: 0, sombra: false })
+          y += alt
+        })
+      }
+      pilha.scale.setScalar(0.001)
+      pilha.visible = false
+
+      // The lines already written this round, on their own layer over the board's picture (`sobreALousa`).
+      const camada = document.createElement("canvas")
+      camada.width = LARG
+      camada.height = ALT
+      const gCamada = camada.getContext("2d")
+      const baseDaLinha = (k) => FAIXA_BASE - (LINHAS - 1 - k) * ENTRELINHA
+      const medida = document.createElement("canvas").getContext("2d")
+      const larguraDe = (texto) => {
+        medida.font = fonte(TEXTO[TEXTO_PENA])
+        return medida.measureText(texto).width
+      }
+      /** The board's picture gets the lines: those finished, then the one being written. */
+      function sobreALousa(g) {
+        const p = presos.lousa ?? lousaSaindo
+        if (!p?.escrita) return
+        const e = p.escrita
+        g.save()
+        g.globalAlpha = e.alfa ?? 1
+        g.drawImage(camada, 0, 0)
+        if (e.estado === "escreve" && e.letras > 0)
+          desenharTraco(g, { i: `pena-${e.vez}`, t: "x", c: 0, w: TEXTO_PENA, p: [FAIXA_X, baseDaLinha(e.linha)], s: p.frase.slice(0, e.letras) }, 1)
+        g.restore()
+      }
+      let lousaSaindo = null
+
+      /** Brings the room to what the dock says: who's taken out goes back, who's sent goes. */
+      function aplicarDetencao() {
+        const d = lerDetencao()
+        for (const tipo of TIPOS) {
+          const p = presos[tipo]
+          if (!p) continue
+          const quer = d[tipo]
+          if (quer?.login === p.login) {
+            // the same person: the sentence or the time may have changed
+            p.ate = quer.ate
+            if (tipo === "lousa" && quer.frase && quer.frase !== p.frase) p.frase = String(quer.frase).slice(0, 60)
+            continue
+          }
+          // to the other punishment: straight there, without going back to the desk first
+          const outro = TIPOS.find((t) => t !== tipo)
+          soltar(tipo, d[outro]?.login === p.login)
+        }
+        for (const tipo of TIPOS) if (d[tipo] && presos[tipo]?.login !== d[tipo].login) prender(tipo, d[tipo])
+      }
+      async function prender(tipo, quer) {
+        const p = { tipo, login: quer.login, nome: quer.nome || quer.login, frase: String(quer.frase || "Não vou mais bagunçar a aula").slice(0, 60), ate: Number(quer.ate) }
+        presos[tipo] = p
+        if (quer.nome) nomes.set(p.login, quer.nome)
+        // someone not in the room comes in first (as Chamar does)
+        const f = await acomodar(p.login, true)
+        if (presos[tipo] !== p) return
+        if (!f || f.sai) {
+          presos[tipo] = null
+          return
+        }
+        // a question waiting stays in the dock's list; the hand comes down
+        if (f.mao) maoLevantada(f, false)
+        if (chamado === p.login) tirarBalaoGrande(f)
+        p.f = f
+        f.castigo = p
+        f.volta = null
+        f.pena ??= Object.assign(document.createElement("div"), { className: "pena" })
+        rotulos.append(f.pena)
+        if (tipo === "lousa") {
+          p.escrita = { estado: "indo", linha: 0, letras: 0, vez: 1, vezes: 0, desde: 0 }
+          lousaSaindo = null
+          gCamada.clearRect(0, 0, LARG, ALT)
+          f.ondeX = undefined
+          // the books come up out of the floor at the line's start while they walk there
+          pilha.position.set(daLousa(FAIXA_X, 0).x - MAO_DX * 1.1, 0, LOUSA_Z)
+          pilha.visible = true
+          pilha.userData = { desde: performance.now(), f }
+        }
+        irAoCastigo(f, p)
+        espanto = f
+        espantoAte = performance.now() + 2600
+        tromboneTriste()
+      }
+      /** Ends a punishment: back to the desk (or, `ficar`, staying where they are for the other one). */
+      function soltar(tipo, ficar = false) {
+        const p = presos[tipo]
+        presos[tipo] = null
+        const f = p?.f
+        const aqui = f && !f.sai
+        if (tipo === "lousa" && p?.escrita) {
+          lousaSaindo = p
+          const e = p.escrita
+          if (aqui && f.naPilha) {
+            // up there: they wipe the board clean first (the line half written too), then come down
+            if (e.estado === "escreve" && e.letras > 0)
+              desenharTraco(gCamada, { i: `pena-${e.vez}`, t: "x", c: 0, w: TEXTO_PENA, p: [FAIXA_X, baseDaLinha(e.linha)], s: p.frase.slice(0, e.letras) }, 1)
+            if (e.estado !== "limpa") e.limpou = performance.now()
+            e.estado = "limpaFim"
+          } else {
+            // not up yet (or gone): the lines fade
+            e.estado = "apaga"
+            e.saiu = performance.now()
+          }
+        }
+        if (!aqui) return
+        tirarAcessorios(f, tipo)
+        f.castigo = null
+        // to the other punishment: prender plans the way there
+        if (ficar) return
+        f.volta = { desde: performance.now() }
+        voltar(f)
+        soltura()
+      }
+      /** Someone leaving the room (sair) takes their punishment with them. */
+      function largarCastigo(f) {
+        const p = f.castigo
+        if (p && presos[p.tipo] === p) {
+          presos[p.tipo] = null
+          if (p.tipo === "lousa") {
+            lousaSaindo = p
+            p.escrita.estado = "apaga"
+            p.escrita.saiu = performance.now()
+          }
+        }
+        if (p) tirarAcessorios(f, p.tipo)
+        // the cone off the head at once: the model goes away with everything hung on it
+        if (cone.userData.f === f) tirarCone()
+        f.castigo = null
+        f.volta = null
+        f.passos = null
+        f.depois = null
+        f.naPilha = false
+        f.pena?.remove()
+        f.pena = null
+      }
+      function tirarAcessorios(f, tipo) {
+        if (tipo === "cantinho") {
+          if (cone.userData.f === f) cone.userData.sai ||= performance.now()
+          nuvemChuva.userData.sai ||= performance.now()
+        }
+        f.boneco.alcancar({})
+      }
+      function tirarCone() {
+        const u = cone.userData
+        cone.removeFromParent()
+        if (u.gorro) u.gorro.visible = true
+        cone.userData = {}
+      }
+      // Every second: a sentence served lets them go.
+      setInterval(() => {
+        for (const tipo of TIPOS) if (presos[tipo] && Date.now() >= presos[tipo].ate) soltar(tipo)
+      }, 1000)
+      addEventListener("storage", (ev) => ev.key === DETENCAO && aplicarDetencao())
+      // A detention from before a reload goes on.
+      aplicarDetencao()
+
+      // ---- on foot, by the room's free floor ----
+      // Free: the front (between the board and the first row) and the left of the class; among the desks only the
+      // lanes behind each row (the camera's side). A route goes from either end to the left's edge, by its lane or
+      // along the front, and on from there.
+      const FILAS_Z = [-5, 3.6, 12.2] // the rows' desks (as the desks' loop places them)
+      const CORREDORES = FILAS_Z.map((z) => z + 4.3)
+      const LIVRE_X = 4 // the left's edge, clear of the first column
+      const FRENTE_Z = -9.5 // the front's lane
+      const FRENTE_PILHA = 3.6 // where they jump onto the books from, in front of them
+      const V3 = THREE.Vector3
+      function aoLivre(p) {
+        if (p.x <= LIVRE_X) return []
+        if (p.z < FRENTE_Z + 1.5) return [new V3(LIVRE_X, 0, FRENTE_Z)]
+        const z = CORREDORES.reduce((a, c) => (Math.abs(c - p.z) < Math.abs(a - p.z) ? c : a))
+        return [new V3(p.x, 0, z), new V3(LIVRE_X, 0, z)]
+      }
+      const caminho = (de, para) => [...aoLivre(de), ...aoLivre(para).reverse(), para.clone().setY(0)]
+      // Out of the desk by its open side (+x: the writing arm is on −x), where they stand up first.
+      const saidaDaCarteira = (f) => (carteiras[f.lugar] ?? carteiras[0]).localToWorld(new V3(2.9, 0, f.assento?.z ?? ASSENTO_DO_FA.z)).setY(0)
+
+      const yawQ = (giro, q = new THREE.Quaternion()) => q.setFromAxisAngle(Y, giro)
+      const yawDe = (q) => {
+        const d = new V3(0, 0, 1).applyQuaternion(q)
+        return Math.atan2(d.x, d.z)
+      }
+      const qa = new THREE.Quaternion()
+      const va = new V3()
+      // The jump: crouched (`pulo_sobe` held on its first frame), off the floor (its takeoff and tuck, while the scene
+      // draws the arc), and the landing (`pulo_pousa` from its touch down, a little faster).
+      const PULO = { agacha: 0.22, voo: 0.55, pousa: 1.25 }
+      // Clip time for one-shots, held short of their end (a loop would wrap).
+      const ate = (f, nome, t) => Math.max(0, Math.min(t, (f.boneco.duracao(nome) || 1) - 0.01))
+      const vb = new V3()
+      // Each step a function of its time (`c`: agora, dt, t, pe): where the root is, which clip, `f.tClipe` the clip's
+      // time; true once it's done.
+      const PASSOS = {
+        // up from the seat, where they sit (the clip's seated hips on the desk's), the feet down to the floor as the
+        // hips rise
+        levanta(f, st, c) {
+          const b = f.boneco
+          const raiz = b.raiz
+          if (!st.de) {
+            cena.attach(raiz)
+            const quadril = b.osso("quadril", new V3()) ?? raiz.position.clone()
+            b.acao("levantar", { transicao: 0.2 })
+            st.de = f.ossos?.levantar0 ? quadril.sub(vb.copy(f.ossos.levantar0).multiplyScalar(raiz.scale.x).applyQuaternion(raiz.quaternion)) : raiz.position.clone()
+          }
+          const tau = (c.agora - st.desde) / 1000
+          const dur = b.duracao("levantar") || 1
+          f.tClipe = ate(f, "levantar", tau)
+          raiz.position.set(st.de.x, st.de.y + (c.pe - st.de.y) * suave(Math.min(1, Math.max(0, (tau / dur - 0.15) / 0.7))), st.de.z)
+          return tau >= dur
+        },
+        // along the points, turned toward each (slower while turning), as fast as the clip's feet
+        anda(f, st, c) {
+          const b = f.boneco
+          const raiz = b.raiz
+          if (st.i === undefined) {
+            st.i = 0
+            st.rumo = yawDe(raiz.quaternion)
+            b.acao("andar", { transicao: 0.25 })
+            f.tAndar = 0
+          }
+          const alvo = st.pontos[st.i]
+          const dx = alvo.x - raiz.position.x
+          const dz = alvo.z - raiz.position.z
+          const d = Math.hypot(dx, dz)
+          let dif = Math.atan2(dx, dz) - st.rumo
+          dif = Math.atan2(Math.sin(dif), Math.cos(dif))
+          if (d > 0.05) st.rumo += Math.sign(dif) * Math.min(Math.abs(dif), 5 * c.dt)
+          const ritmo = Math.max(0.3, Math.cos(Math.min(Math.abs(dif), Math.PI / 2)))
+          const passo = Math.min(d, (b.passada("andar") || 2) * raiz.scale.x * ritmo * c.dt)
+          if (d > 1e-4) {
+            raiz.position.x += (dx / d) * passo
+            raiz.position.z += (dz / d) * passo
+          }
+          raiz.position.y = c.pe
+          raiz.quaternion.copy(yawQ(st.rumo, qa))
+          f.tAndar += c.dt * ritmo
+          f.tClipe = f.tAndar
+          if (d - passo < 0.05) st.i++
+          return st.i >= st.pontos.length
+        },
+        // turned in place to `giro`
+        vira(f, st, c) {
+          const raiz = f.boneco.raiz
+          if (!st.de) {
+            st.de = raiz.quaternion.clone()
+            f.boneco.acao("em_pe", { transicao: 0.3 })
+          }
+          const u = Math.min(1, (c.agora - st.desde) / (st.dur ?? 450))
+          raiz.quaternion.slerpQuaternions(st.de, yawQ(st.giro, qa), suave(u))
+          return u >= 1
+        },
+        // the jump: crouch, off the floor, an arc to `para` (the hips' place, or a function giving it), land, stand
+        pula(f, st, c) {
+          const b = f.boneco
+          const raiz = b.raiz
+          if (!st.de) {
+            st.de = raiz.position.clone()
+            if (typeof st.para === "function") st.para = st.para()
+            b.acao("pulo_sobe", { transicao: 0.2 })
+          }
+          const tau = (c.agora - st.desde) / 1000
+          if (tau < PULO.agacha) {
+            f.tClipe = 0
+            raiz.position.copy(st.de)
+            return false
+          }
+          const u = (tau - PULO.agacha) / PULO.voo
+          if (u < 1) {
+            if (!st.saiu) {
+              st.saiu = true
+              boing(1)
+            }
+            f.tClipe = ate(f, "pulo_sobe", 0.1 + u * 0.45)
+            raiz.position.lerpVectors(st.de, st.para, u)
+            raiz.position.y += 4 * st.apice * u * (1 - u)
+            return false
+          }
+          if (!st.pousou) {
+            st.pousou = true
+            b.acao("pulo_pousa", { transicao: 0.06 })
+            pouso()
+          }
+          raiz.position.copy(st.para)
+          const tp = 0.04 + (tau - PULO.agacha - PULO.voo) * 1.25
+          f.tClipe = ate(f, "pulo_pousa", tp)
+          return tp >= Math.min(PULO.pousa, b.duracao("pulo_pousa") || PULO.pousa)
+        },
+        // down onto the seat: the clip ends with its hips where the seated idle has them, the desk takes them back
+        senta(f, st, c) {
+          const b = f.boneco
+          const raiz = b.raiz
+          const casa = carteiras[f.lugar] ?? carteiras[0]
+          if (!st.de) {
+            st.de = raiz.position.clone()
+            st.giroDe = raiz.quaternion.clone()
+            st.para = ondeSenta(f)
+            b.acao("sentar", { transicao: 0.25 })
+          }
+          const tau = (c.agora - st.desde) / 1000
+          const dur = b.duracao("sentar") || 1
+          f.tClipe = ate(f, "sentar", tau)
+          const k = suave(Math.min(1, tau / 0.4))
+          raiz.position.set(st.de.x + (st.para.pos.x - st.de.x) * k, c.pe + (st.para.pos.y - c.pe) * suave(Math.min(1, Math.max(0, (tau / dur - 0.25) / 0.65))), st.de.z + (st.para.pos.z - st.de.z) * k)
+          raiz.quaternion.slerpQuaternions(st.giroDe, st.para.giro, k)
+          if (tau < dur) return false
+          b.acao(f.mao ? "mao_levantada" : "sentado", { transicao: 0.3 })
+          casa.attach(raiz)
+          raiz.position.set(0, f.assento?.y ?? ASSENTO_DO_FA.y, f.assento?.z ?? ASSENTO_DO_FA.z)
+          raiz.rotation.set(0, DE_FRENTE * 0.6, 0)
+          sentou(f)
+          return true
+        },
+        // up on the books, the board wiped clean before coming down
+        limpa(f, st, c) {
+          quadroDaLousa(f, st.p, c.agora, c.t, c.pe)
+          return st.p.escrita.estado === "fim"
+        },
+      }
+      /** Where the root stands for `sentar` to end on the seat (world position and turn). */
+      function ondeSenta(f) {
+        const casa = carteiras[f.lugar] ?? carteiras[0]
+        const giro = casa.getWorldQuaternion(new THREE.Quaternion()).multiply(yawQ(DE_FRENTE * 0.6))
+        const assento = casa.localToWorld(new V3(0, f.assento?.y ?? ASSENTO_DO_FA.y, f.assento?.z ?? ASSENTO_DO_FA.z))
+        const o = f.ossos
+        if (!o?.sentado || !o.sentarFim) return { pos: assento, giro }
+        const quadril = assento.add(vb.copy(o.sentado).multiplyScalar(ESCALA_FA).applyQuaternion(giro))
+        return { pos: quadril.sub(vb.copy(o.sentarFim).multiplyScalar(ESCALA_FA).applyQuaternion(giro)), giro }
+      }
+      /** The steps, one after the other; false once there are none. */
+      function passar(f, c) {
+        while (f.passos?.length) {
+          const st = f.passos[0]
+          st.desde ??= c.agora
+          if (!PASSOS[st.tipo](f, st, c)) return true
+          f.passos.shift()
+          st.fim?.()
+          if (!f.passos.length && f.depois) {
+            const d = f.depois
+            f.depois = null
+            d()
+          }
+        }
+        return false
+      }
+      /** New steps: a jump, getting up, sitting down or the last wipe under way ends first. */
+      function planejar(f, fazer) {
+        const st = f.passos?.[0]
+        if (st?.desde !== undefined && ["levanta", "pula", "senta", "limpa"].includes(st.tipo)) {
+          f.passos = [st]
+          f.depois = fazer
+        } else {
+          f.passos = []
+          f.depois = null
+          fazer()
+        }
+      }
+      /** From the desk, the floor or the books: the steps to start walking from, and where that is. */
+      function partir(f, lista) {
+        const raiz = f.boneco.raiz
+        if (f.naPilha) {
+          const p = lousaSaindo?.f === f && lousaSaindo.escrita?.estado === "limpaFim" ? lousaSaindo : null
+          if (p) lista.push({ tipo: "limpa", p })
+          // turned to the class, and down in front of the books
+          lista.push({ tipo: "vira", giro: 0, dur: 500 })
+          lista.push({ tipo: "pula", apice: 1.6, para: () => new V3(raiz.position.x, quadrilEmPe(f), LOUSA_Z + FRENTE_PILHA), fim: () => (f.naPilha = false) })
+          return new V3(pilha.position.x, 0, LOUSA_Z + FRENTE_PILHA)
+        }
+        if (raiz.parent !== cena) {
+          const saida = saidaDaCarteira(f)
+          lista.push({ tipo: "levanta" })
+          lista.push({ tipo: "anda", pontos: [saida] })
+          return saida
+        }
+        return raiz.getWorldPosition(new V3()).setY(0)
+      }
+      function irAoCastigo(f, p) {
+        planejar(f, () => {
+          const lista = []
+          const de = partir(f, lista)
+          if (p.tipo === "cantinho") {
+            lista.push({ tipo: "anda", pontos: caminho(de, CANTO) })
+            lista.push({ tipo: "vira", giro: CANTO_GIRO, fim: () => f.castigo === p && porCone(f) })
+          } else {
+            const x = daLousa(FAIXA_X, 0).x - MAO_DX
+            lista.push({ tipo: "anda", pontos: caminho(de, new V3(x, 0, LOUSA_Z + FRENTE_PILHA)) })
+            lista.push({ tipo: "vira", giro: LOUSA_GIRO })
+            lista.push({
+              tipo: "pula",
+              apice: 2.4,
+              para: new V3(x, PILHA_ALT + quadrilEmPe(f), LOUSA_Z),
+              fim: () => {
+                f.naPilha = true
+                f.ondeX = x
+                if (f.castigo === p) p.escrita.estado = "escreve"
+                // let go meanwhile: down again by the plan already made
+              },
+            })
+          }
+          f.passos = lista
+        })
+      }
+      function voltar(f) {
+        planejar(f, () => {
+          const lista = []
+          if (!f.naPilha && f.boneco.raiz.parent !== cena) {
+            // never left the desk
+            sentou(f)
+            return
+          }
+          const de = partir(f, lista)
+          const senta = ondeSenta(f)
+          lista.push({ tipo: "anda", pontos: [...caminho(de, saidaDaCarteira(f)), senta.pos.clone().setY(0)] })
+          lista.push({ tipo: "vira", giro: yawDe(senta.giro) })
+          lista.push({ tipo: "senta" })
+          f.passos = lista
+        })
+      }
+      /** Seated again: the usual loop takes them back. */
+      function sentou(f) {
+        f.volta = null
+        f.gira = undefined
+        f.pena?.remove()
+        f.pena = null
+        f.boneco.acao(f.mao ? "mao_levantada" : "sentado")
+        // a desk he pinned them to meanwhile
+        arrumando = arrumando.then(arrumarFixos)
+      }
+      // The hips' height over the feet standing, and the head's top over the hips (at the fan's full size), measured
+      // once the model is in (criar), standing for a moment before the first frame sits them.
+      const caixaTmp = new THREE.Box3()
+      function medirEmPe(f) {
+        const b = f.boneco
+        b.acao("parado", { transicao: 0 })
+        b.atualizar(0)
+        b.raiz.updateMatrixWorld(true)
+        caixaTmp.setFromObject(b.raiz, true)
+        const quadril = b.raiz.getWorldPosition(new V3()).y
+        const esc = b.raiz.scale.y || 1
+        f.quadrilEmPe = ((quadril - caixaTmp.min.y) / esc) * ESCALA_FA
+        f.cabecaEmPe = ((caixaTmp.max.y - quadril) / esc) * ESCALA_FA
+        // the hips in raiz's frame at the sit's ends (standing up's first frame, sitting down's last) and seated: the
+        // desk's seat and the clips' chair differ, so the root is placed to put the hips on the seat
+        const quadrilEm = (nome, t) => {
+          if (!b.tem(nome)) return null
+          b.acao(nome, { transicao: 0 })
+          b.atualizar(t)
+          const h = b.osso("quadril", new V3())
+          return h && b.raiz.worldToLocal(h)
+        }
+        f.ossos = { levantar0: quadrilEm("levantar", 0), sentarFim: quadrilEm("sentar", ate(f, "sentar", 99)), sentado: quadrilEm("sentado", 0) }
+        b.acao("sentado", { transicao: 0 })
+        b.atualizar(0)
+      }
+      const quadrilEmPe = (f) => f.quadrilEmPe ?? 3.2 * ESCALA_FA
+      const qTmp = new THREE.Quaternion()
+      const Y = new THREE.Vector3(0, 1, 0)
+      const relogioDe = (ms) => {
+        const s = Math.max(0, Math.ceil(ms / 1000))
+        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`
+      }
+
+      /** A fan in detention (or on the way back), every frame: where they are, the pose, the cone, the lines. */
+      function quadroDoCastigo(f, agora, t, s, dt) {
+        const b = f.boneco
+        const raiz = b.raiz
+        raiz.scale.setScalar(Math.max(0.001, s * ESCALA_FA))
+        const pe = quadrilEmPe(f)
+        const p = f.castigo
+        f.tClipe = undefined
+        // on the way (getting up, walking, jumping, sitting down), or where the punishment is
+        const indo = passar(f, { agora, dt, t, pe })
+        if (!indo && p?.tipo === "cantinho") {
+          raiz.position.set(CANTO.x, pe, CANTO.z)
+          raiz.quaternion.setFromAxisAngle(Y, CANTO_GIRO)
+          b.acao("emburrado", { transicao: 0.4 })
+        } else if (!indo && p?.tipo === "lousa" && f.naPilha) quadroDaLousa(f, p, agora, t, pe)
+        f.indo = indo
+
+        // the head: in the corner a glance back at the class now and then; writing, on the chalk
+        if (p?.tipo === "cantinho" && !indo) {
+          const ciclo = (t + f.fase) % 7
+          const olha = ciclo > 5.2 && ciclo < 6.6 ? Math.sin(((ciclo - 5.2) / 1.4) * Math.PI) : 0
+          b.olhar(olha * 1.25, 0.05)
+          b.emocao(olha > 0.6 ? "pisca" : "triste")
+        } else if (f.naPilha && (p?.tipo === "lousa" || f.passos?.[0]?.tipo === "limpa")) {
+          b.olhar(-0.3, 0.15)
+          b.emocao(agora > f.proxPisca ? "pisca" : "triste")
+          if (agora > f.proxPisca + 130) f.proxPisca = agora + 2500 + Math.random() * 4000
+        } else {
+          b.olhar(0, 0)
+          b.emocao(f.volta ? "alegre" : "triste")
+        }
+        b.atualizar(f.tClipe ?? t + f.fase)
+
+        // the tag: what it is and the time left
+        if (f.pena) {
+          if (p) {
+            const falta = relogioDe(p.ate - Date.now())
+            f.pena.textContent = p.tipo === "lousa" ? `Copiando${p.escrita?.vezes ? ` · ${p.escrita.vezes}×` : ""} · ${falta}` : `De castigo · ${falta}`
+            f.pena.style.opacity = 1
+          } else f.pena.style.opacity = 0
+        }
+      }
+
+      /** The cone in place of December's hat (or on the head's top where there's none), popping on. */
+      function porCone(f) {
+        const b = f.boneco
+        const cabeca = b.cabeca()
+        if (!cabeca) return
+        const gorro = b.chapeuDaEpoca()
+        cone.userData = { desde: performance.now(), sai: 0, gorro, f }
+        if (gorro) {
+          gorro.visible = false
+          gorro.parent.add(cone)
+          cone.position.copy(gorro.position)
+          cone.quaternion.copy(gorro.quaternion)
+          cone.scale.copy(gorro.scale)
+        } else {
+          // no hat to take the place of (out of December, or a recipe with a hat of its own): over the head's top,
+          // its brim about as wide as a head
+          const topo = b.raiz.localToWorld(new THREE.Vector3(0, (f.cabecaEmPe ?? 6) / ESCALA_FA, 0))
+          const base = cabeca.getWorldPosition(new THREE.Vector3())
+          const alto = topo.y - base.y
+          cone.position.set(base.x, base.y + alto * 0.72, base.z)
+          cone.quaternion.copy(b.raiz.getWorldQuaternion(new THREE.Quaternion())).multiply(qTmp.setFromAxisAngle(Y, Math.PI))
+          cone.scale.set(1.25, 1, 1.25)
+          cabeca.attach(cone)
+        }
+        // as wide as the hair, but always as tall (a big head of hair made a cone over the eyes)
+        cone.updateWorldMatrix(true, false)
+        const altoAgora = cone.localToWorld(new THREE.Vector3(0, CONE_ALT, 0)).distanceTo(cone.localToWorld(new THREE.Vector3()))
+        cone.scale.y *= CONE_NO_MUNDO / altoAgora
+        cone.userData.escala = cone.scale.clone()
+        cone.userData.giro = cone.quaternion.clone()
+        nuvemChuva.visible = true
+        nuvemChuva.userData = { desde: performance.now(), sai: 0 }
+      }
+      const qCabeca = new THREE.Quaternion()
+      const qSeguindo = new THREE.Quaternion()
+      const qEmPe = new THREE.Quaternion()
+      const qVolta = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI) // as December's hat
+      function quadroDoCone(agora, t) {
+        const u = cone.userData
+        if (u.escala) {
+          // on with a pop, off shrinking; December's hat back once it's off
+          const entra = Math.max(0, Math.min(1, (agora - u.desde) / 280))
+          const pop = entra < 1 ? 1 + Math.sin(entra * Math.PI) * 0.35 : 1
+          const sai = u.sai ? Math.max(0, 1 - (agora - u.sai) / 300) : 1
+          cone.scale.copy(u.escala).multiplyScalar(Math.max(0.001, entra * pop * sai))
+          if (u.sai && sai <= 0) tirarCone()
+        }
+        // nearly upright whatever the head does (the sad clip bows it, and the cone went back into the wall), a
+        // little of its tilt kept so it still sits on it
+        if (cone.parent && u.f && u.giro) {
+          const cabeca = cone.parent.getWorldQuaternion(qCabeca)
+          const seguindo = qSeguindo.copy(cabeca).multiply(u.giro)
+          const empe = qEmPe.copy(u.f.boneco.raiz.getWorldQuaternion(qTmp)).multiply(qVolta)
+          cone.quaternion.copy(cabeca.invert().multiply(seguindo.slerp(empe, 0.8)))
+        }
+        // the cloud over the cone's tip, raining
+        // (the frame's clock may be a hair behind performance.now() of the moment they went on)
+        const n = nuvemChuva.userData
+        if (!n.desde) return
+        const k = Math.max(0, Math.min(1, (agora - n.desde) / 500)) * (n.sai ? Math.max(0, 1 - (agora - n.sai) / 400) : 1)
+        if (n.sai && k <= 0) {
+          nuvemChuva.visible = false
+          nuvemChuva.userData = {}
+          return
+        }
+        if (cone.parent) {
+          // a little over the tip (the cone's own height in the world, as it's scaled to the head)
+          const alto = CONE_NO_MUNDO
+          cone.getWorldPosition(v)
+          nuvemChuva.position.set(v.x + Math.sin(t * 0.7) * 0.3, v.y + alto + 1.6 + Math.sin(t * 1.1) * 0.15, v.z + 0.2)
+        }
+        nuvemChuva.scale.setScalar(Math.max(0.001, k * 1.05))
+        nuvemChuva.visible = true
+        for (const g of gotas) {
+          const q = (t * 1.6 + g.userData.fase) % 1
+          g.position.set(g.userData.x, -0.6 - q * 3.2, 0.1)
+          g.scale.setScalar(q < 0.85 ? 1 : 0.001)
+        }
+      }
+
+      /** The lines: write the sentence letter by letter, the books sliding along under them as the chalk runs, back to
+       * the left for the next line; four lines full, wipe them clean and start again. Let go (`limpaFim`), the last
+       * wipe, then `fim`. */
+      const LIMPA_MS = 2600
+      const LIMPA_VAI_E_VEM = 7 // up and down the band this many times on the way across
+      const PANO = 66 // the sleeve's half width on the board (pixels)
+      function quadroDaLousa(f, p, agora, t, pe) {
+        const b = f.boneco
+        const e = p.escrita
+        const frase = p.frase
+        b.acao("em_pe", { transicao: 0.3 })
+        let mao = null // the chalk hand's place on the board (board pixels)
+        if (e.estado === "escreve") {
+          if (!e.desde) e.desde = agora
+          const total = Math.min(frase.length, Math.floor(((agora - e.desde) / 1000) * LETRAS_POR_S))
+          if (total > e.letras) {
+            e.letras = total
+            if (frase[total - 1] !== " ") somDaPena(1)
+          }
+          mao = [FAIXA_X + larguraDe(frase.slice(0, e.letras)), baseDaLinha(e.linha) - TEXTO[TEXTO_PENA] * 0.3]
+          // the hand scribbles a little with each letter
+          mao[1] += Math.sin(t * 38) * 6
+          if (e.letras >= frase.length && agora - e.desde > (frase.length / LETRAS_POR_S) * 1000 + 450) {
+            // the line done: onto the layer, then the next (or the wipe)
+            desenharTraco(gCamada, { i: `pena-${e.vez}`, t: "x", c: 0, w: TEXTO_PENA, p: [FAIXA_X, baseDaLinha(e.linha)], s: frase }, 1)
+            e.vezes++
+            e.vez++
+            e.letras = 0
+            e.desde = agora
+            if (e.linha + 1 < LINHAS) e.linha++
+            else {
+              e.estado = "limpa"
+              e.limpou = agora
+            }
+          }
+        } else if (e.estado === "limpa" || e.estado === "limpaFim") {
+          // the sleeve across the band, right to left, up and down every line: the chalk comes off where it goes (a
+          // stroke from where it was, so nothing is skipped between frames)
+          const u = Math.min(1, (agora - e.limpou) / LIMPA_MS)
+          const topo = baseDaLinha(0) - TEXTO[TEXTO_PENA] - 10
+          const fundo = baseDaLinha(LINHAS - 1) + 22
+          const x = FAIXA_X + FAIXA_LARG + PANO - (FAIXA_LARG + PANO * 2) * u
+          const y = topo + ((1 - Math.cos(u * Math.PI * 2 * LIMPA_VAI_E_VEM)) / 2) * (fundo - topo)
+          mao = [x, y]
+          const antes = e.pano ?? [x, y]
+          gCamada.save()
+          gCamada.globalCompositeOperation = "destination-out"
+          gCamada.lineCap = "round"
+          gCamada.lineWidth = PANO * 2
+          gCamada.beginPath()
+          gCamada.moveTo(antes[0], antes[1])
+          gCamada.lineTo(x, y)
+          gCamada.stroke()
+          gCamada.restore()
+          e.pano = [x, y]
+          if (Math.random() < 0.6) soltarPo(daLousa(x, y), "#e8ece6", 3)
+          somDaPena(0.5)
+          if (u >= 1) {
+            gCamada.clearRect(0, 0, LARG, ALT)
+            e.pano = null
+            if (e.estado === "limpaFim") e.estado = "fim"
+            else {
+              e.estado = "escreve"
+              e.linha = 0
+              e.letras = 0
+              e.desde = agora + 400
+            }
+          }
+        }
+        lousaSuja = true
+        // where they stand: the hand's reach left of the chalk, the books gliding along under them
+        const alvoX = mao ? daLousa(mao[0], 0).x - MAO_DX : raiz0(f).x
+        f.ondeX = f.ondeX === undefined ? alvoX : f.ondeX + (alvoX - f.ondeX) * (e.estado === "escreve" ? 0.06 : 0.2)
+        const x = f.ondeX
+        pilha.position.set(x - MAO_DX * 0.1, 0, LOUSA_Z)
+        pilha.rotation.z = Math.sin(t * 5) * 0.012 + Math.min(0.04, Math.abs(alvoX - x) * 0.02)
+        raiz0(f).set(x, PILHA_ALT + pe, LOUSA_Z)
+        b.raiz.quaternion.setFromAxisAngle(Y, LOUSA_GIRO)
+        if (mao) b.alcancar({ R: daLousa(mao[0], mao[1], 0.25) })
+        if (e.estado === "fim") b.alcancar({})
+      }
+      const raiz0 = (f) => f.boneco.raiz.position
+
+      /** The books in and out under the writer: up out of the floor when it starts, away when it ends. */
+      function quadroDaPilha(agora) {
+        // while someone's sentenced, or still up there (wiping it clean, let go)
+        const p = presos.lousa ?? (pilha.userData.f?.naPilha ? lousaSaindo ?? {} : null)
+        const desde = pilha.userData.desde ?? 0
+        if (p) {
+          const k = Math.min(1, (agora - desde) / 350)
+          pilha.scale.set(1, Math.max(0.001, k), 1)
+          pilha.visible = true
+        } else if (pilha.visible) {
+          const sai = (pilha.userData.sai ??= agora)
+          const k = Math.max(0, 1 - (agora - sai) / 400)
+          pilha.scale.set(1, Math.max(0.001, k), 1)
+          if (k <= 0) {
+            pilha.visible = false
+            pilha.userData = {}
+          }
+        }
+        if (p) pilha.userData.sai = undefined
+        // the lines fade off the board once it's over (wiped by the writer: gone already)
+        if (lousaSaindo?.escrita?.estado === "fim") {
+          lousaSaindo = null
+          gCamada.clearRect(0, 0, LARG, ALT)
+          lousaSuja = true
+        } else if (lousaSaindo?.escrita?.estado === "apaga") {
+          const e = lousaSaindo.escrita
+          e.alfa = Math.max(0, 1 - (agora - e.saiu) / 900)
+          lousaSuja = true
+          if (e.alfa <= 0) {
+            lousaSaindo = null
+            gCamada.clearRect(0, 0, LARG, ALT)
+          }
+        }
       }
 
       // ---------- each frame ----------
@@ -1262,7 +2219,7 @@
         }
         if (lousaSuja) {
           lousaSuja = false
-          lousa.compor(limpeza ? null : atual)
+          lousa.compor(limpeza ? null : atual, sobreALousa)
           texLousa.needsUpdate = true
         }
         if (px) {
@@ -1311,39 +2268,52 @@
             sumir(f)
             continue
           }
-          b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k) * ESCALA_FA))
-          const chamadoAgora = chamado === login
-          const levanta = chamadoAgora ? 1.6 : 0
-          f.levanta = (f.levanta ?? 0) + (levanta - (f.levanta ?? 0)) * 0.12
-          if (!f.assento && f.carregado) sentarNaCarteira(f)
-          b.raiz.position.y = (f.assento?.y ?? ASSENTO_DO_FA.y) + f.levanta + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
-          // Where they look: whoever speaks, the board while he draws, him otherwise.
-          if (falante && falante !== f && agora < falanteAte && !falante.sai) falante.boneco.raiz.getWorldPosition(olhar)
-          else if (chamado && chamado !== login && naSala.get(chamado)) naSala.get(chamado).boneco.raiz.getWorldPosition(olhar)
-          else if (desenhando) olhar.copy(ponta)
-          else olhar.copy(PROFESSOR)
-          const eu = b.raiz.getWorldPosition(v)
-          const pai = carteiras[f.lugar] ?? carteiras[0]
-          let gira = Math.atan2(olhar.x - eu.x, olhar.z - eu.z) - pai.rotation.y
-          gira = Math.atan2(Math.sin(gira), Math.cos(gira))
-          gira = Math.max(-1.3, Math.min(1.3, gira))
-          f.gira = (f.gira ?? gira) + (gira - (f.gira ?? gira)) * 0.1
-          // a little turned to the camera, as the old fans' three-quarter heads were: the live sees their faces
-          b.raiz.rotation.y = f.gira * 0.35 + DE_FRENTE * 0.6
-          b.olhar(f.gira * 0.65 + DE_FRENTE * 0.4)
-          // the clip (each at its own phase, so the class doesn't breathe as one), the head turned over it
-          b.atualizar(t + f.fase)
-          if (f.balao && !f.mao) b.emocao("alegre")
-          else if (f.mao) b.emocao("alegre")
-          else if (agora > f.proxPisca) {
-            b.emocao("pisca")
-            f.piscaAte = agora + 130
-            f.proxPisca = agora + 2500 + Math.random() * 4500
-          } else if (agora > f.piscaAte) b.emocao("normal")
+          if (f.castigo || f.volta) quadroDoCastigo(f, agora, t, s, dt)
+          else {
+            b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k) * ESCALA_FA))
+            const chamadoAgora = chamado === login
+            const levanta = chamadoAgora ? 1.6 : 0
+            f.levanta = (f.levanta ?? 0) + (levanta - (f.levanta ?? 0)) * 0.12
+            if (!f.assento && f.carregado) sentarNaCarteira(f)
+            b.raiz.position.y = (f.assento?.y ?? ASSENTO_DO_FA.y) + f.levanta + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
+            // Where they look: whoever was just sent to detention, whoever speaks, the board while he draws, him
+            // otherwise.
+            const espantados = espanto && espanto !== f && agora < espantoAte && !espanto.sai
+            if (espantados) espanto.boneco.raiz.getWorldPosition(olhar)
+            else if (falante && falante !== f && agora < falanteAte && !falante.sai) falante.boneco.raiz.getWorldPosition(olhar)
+            else if (chamado && chamado !== login && naSala.get(chamado)) naSala.get(chamado).boneco.raiz.getWorldPosition(olhar)
+            else if (desenhando) olhar.copy(ponta)
+            else olhar.copy(PROFESSOR)
+            const eu = b.raiz.getWorldPosition(v)
+            const pai = carteiras[f.lugar] ?? carteiras[0]
+            let gira = Math.atan2(olhar.x - eu.x, olhar.z - eu.z) - pai.rotation.y
+            gira = Math.atan2(Math.sin(gira), Math.cos(gira))
+            gira = Math.max(-1.3, Math.min(1.3, gira))
+            f.gira = (f.gira ?? gira) + (gira - (f.gira ?? gira)) * 0.1
+            // a little turned to the camera, as the old fans' three-quarter heads were: the live sees their faces
+            b.raiz.rotation.y = f.gira * 0.35 + DE_FRENTE * 0.6
+            b.olhar(f.gira * 0.65 + DE_FRENTE * 0.4)
+            // the clip (each at its own phase, so the class doesn't breathe as one), the head turned over it
+            b.atualizar(t + f.fase)
+            // the class's "oooh" at whoever was sent off
+            if (espantados && agora < espantoAte - 1000) b.emocao("grito")
+            else if (f.balao && !f.mao) b.emocao("alegre")
+            else if (f.mao) b.emocao("alegre")
+            else if (agora > f.proxPisca) {
+              b.emocao("pisca")
+              f.piscaAte = agora + 130
+              f.proxPisca = agora + 2500 + Math.random() * 4500
+            } else if (agora > f.piscaAte) b.emocao("normal")
+          }
 
-          const pe = naTela(b.raiz, ROTULO_DY)
+          // in the corner the name goes under their feet, clear of them
+          const pe = naTela(b.raiz, f.castigo?.tipo === "cantinho" && !f.indo ? 0.3 - (f.quadrilEmPe ?? 4) : ROTULO_DY)
           f.rotulo.style.left = `${pe.x}px`
           f.rotulo.style.top = `${pe.y}px`
+          if (f.pena) {
+            f.pena.style.left = `${pe.x}px`
+            f.pena.style.top = `${pe.y}px`
+          }
           if (f.duvida && f.mao && b.mao(v)) {
             v.add(maoAcima).project(camera)
             f.duvida.style.left = `${((v.x + 1) / 2) * W}px`
@@ -1351,12 +2321,15 @@
           }
           if (f.balao) {
             const grande = f.balao.classList.contains("pergunta")
-            const topo = naTela(b.raiz, grande ? PERGUNTA_DY : BALAO_DY)
+            // in the corner over the cloud
+            const topo = naTela(b.raiz, grande ? PERGUNTA_DY : f.castigo ? (f.cabecaEmPe ?? 6) + (f.castigo.tipo === "cantinho" ? 7.5 : 1) : BALAO_DY)
             const meia = (f.balao.offsetWidth || 300) / 2
             f.balao.style.left = `${Math.min(W - 24 - meia, Math.max(600 + meia, topo.x))}px`
             f.balao.style.top = `${Math.max((f.balao.offsetHeight || 80) + 24, topo.y)}px`
           }
         }
+        quadroDoCone(agora, t)
+        quadroDaPilha(agora)
         render.render(cena, camera)
       }
       let pontaTexto = 0
@@ -1367,6 +2340,13 @@
       if (DEMO) {
         // A line of chat by hand, for trying the room without the chat (as anyone: the channel's own is ignored).
         globalThis.falarNoChat = (user, text) => falou({ user, name: user, text, quando: Date.now() })
+        // And a detention, as the dock sends it: detencao("lousa", "rafa", "Não vou mais…"), detencao("lousa") ends it.
+        globalThis.detencao = (tipo, login = null, frase = "", segundos = 120) => {
+          const d = lerJson(DETENCAO) ?? {}
+          d[tipo] = login ? { login, nome: login, frase, ate: Date.now() + segundos * 1000 } : null
+          localStorage.setItem(DETENCAO, JSON.stringify({ ...d, em: Date.now() }))
+          aplicarDetencao()
+        }
         const gente = [
           ["rafa", "boa noite, professor"],
           ["giovana.gc", "hoje tem prova?"],

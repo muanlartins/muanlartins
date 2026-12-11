@@ -197,3 +197,11 @@ test("props that take another slot: a fixed order when drawn, the last pick in t
   assert.deepEqual(tiradosPor(usar("capacete"), "oculos", porId.get("oculos"), porId), ["chapeu"])
   assert.deepEqual(tiradosPor(usar("fone", "skate"), "chapeu", porId.get("bone"), porId), [])
 })
+
+test("vivo.js places every retargeted move (movimentos.json) where the idle stands", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const lista = JSON.parse(await readFile(new URL("./criador/movimentos.json", import.meta.url), "utf8"))
+  const vivo = await readFile(new URL("../public/stream/torcedor3d/vivo.js", import.meta.url), "utf8")
+  const dePe = JSON.parse(vivo.match(/const DE_PE = new Set\((\[[^\]]*\])\)/)[1])
+  assert.deepEqual([...dePe].sort(), Object.keys(lista.clipes).sort())
+})

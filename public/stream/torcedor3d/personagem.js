@@ -367,7 +367,7 @@ export async function ficha(id) {
 /** One drawable copy of a loaded character: its own skeleton, materials and mixer. */
 /**
  * A character ready to draw, its own copy (skeleton, materials, a mixer): `corpo` (the group to add), `expressao(nome)`,
- * `tocar(acao, t, passo)`, `tem(acao)`, `gmeshes` (the opaque meshes), `descartar()`. `cor` dyes a default's clothes.
+ * `tocar(acao, t, passo)`, `tem(acao)`, `duracao(acao)`, `gmeshes` (the opaque meshes), `descartar()`. `cor` dyes a default's clothes.
  * The live scenes (vivo.js) and the stage use it.
  */
 export function montar(dados, { cor, chapeu = null } = {}) {
@@ -507,6 +507,8 @@ export function finalizar(raiz, cfg, animacoes, { morfos, gmeshes, transparentes
       mixer.setTime(tt)
     },
     tem: (nome) => Boolean(clipes[nome]),
+    /** Clip `nome`'s length in seconds (0 without it): a one-shot is held on its last frame by whoever plays it. */
+    duracao: (nome) => clipes[nome]?.duration ?? 0,
     descartar() {
       mixer.stopAllAction()
       raiz.traverse((o) => {
