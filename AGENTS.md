@@ -143,8 +143,8 @@ import map), the site bundles them with npm's three.js (`lib/torcedor3d.ts`, the
   by Codex in Klein toon, chibi): `elenco.js` is the one rule of who is drawn as what, on the site, every OBS screen
   and the profile API (`infra/perfil/elenco.mjs` links it): `PADROES`, four ready-made characters anyone may pick (until
   2026-12-10 whoever had none was one of them, by login, `padraoDe`; since, the creator's plain default, below); `ESPECIAIS`,
-  made for one person, theirs alone (the API refuses anyone else's); `exibido(aparencia, login)` says whom to draw.
-  Their files are `/personagens/<id>/` (the GLBs, `personagem.json`, `folha.json` with the photo sheets, small and
+  historical ids for their owners (since 2026-12-11 all eight render as shared kit recipes, editable by anyone under Estilos); `exibido(aparencia, login)` says whom to draw.
+  The archived standalone files are `/personagens/<id>/` (the GLBs, `personagem.json`, `folha.json` with the photo sheets, small and
   3× (`grandes`), and the shirt masks), out of git: locally `public/personagens/` links into Codex's package, and
   `scripts/torcedor/publicar_personagens.py padroes|especiais|<name> <ids>` zips them to a prerelease
   `personagens-<name>` that `.github/workflows/personagens.yml` copies to the bucket (deploy's sync leaves

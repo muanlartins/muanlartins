@@ -138,7 +138,7 @@ window.pronto = (async () => {
       const m = c.corpo.getObjectByName(t.zona === "mao" ? "J_Bip_L_Hand" : "J_Bip_R_Hand")?.getWorldPosition(new THREE.Vector3())
       if (m) caixa.setFromCenterAndSize(m, new THREE.Vector3(0.12, 0.12, 0.12))
     }
-    if (!caixa.isEmpty() && ["chapeu", "oculos", "orelhas"].includes(t.zona)) {
+    if (!caixa.isEmpty() && ["chapeu", "oculos", "orelhas", "face"].includes(t.zona)) {
       // on the head: the whole head with it, from the prop's top (or the hair's) to the chin
       faixa = [Math.max(caixa.max.y, topo) + cab * 0.04, pescoco + cab * 0.08]
     } else if (!caixa.isEmpty()) {

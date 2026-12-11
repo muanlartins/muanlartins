@@ -26,7 +26,7 @@ window.pronto = (async () => {
   const desenho = criarDesenho(canvas)
   desenho.renderer.setPixelRatio(1)
   const camera = new THREE.PerspectiveCamera()
-  const H = 420, W = Math.round(H * 0.62), P = 130, PW = Math.round(P * 0.62)
+  const H = 420, W = Math.round(H * 0.92), P = 130, PW = Math.round(P * 0.92)
   const folha = document.createElement("canvas")
   folha.width = W * VISTAS.length + PW
   folha.height = H * receitas.length

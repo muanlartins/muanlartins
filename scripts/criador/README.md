@@ -46,6 +46,12 @@ oven build it in the browser from the **kit**, the mannequin and the parts made 
 `/^(K1:[A-Za-z0-9_-]{8,6000}|KP:[a-z0-9_]{1,25})$/`, repeated in `personagem.js`, `elenco.js` and `fas3d-forno.js`.
 `PUT /eu` takes `receita` (a K1 code: stored canonical; `null` drops it; left out keeps it).
 
+Since 2026-12-11 all eight former specials use the same mechanism. An equipped legacy id draws its recipe and opens
+in the regular editor for its owner. The first edit moves it into their personal recipe on save. Everyone can start
+from any of the eight under Estilos → Usar como base. Leila and Neila use the JSONs in `exemplos/`; the other six
+use `prontos/<id>.json`. Only the four public defaults take a team shirt. Ship the kit for all eight.
+New body traits and props belong in the shared catalogue. Livre on /perfil edits the primitives directly.
+
 **The ready-made characters are recipes** (since 2026-12-10; Luan: the old four "não estão na modelagem que a gente
 quer"). Their ids (`kt…`, `elenco.js`'s `PADROES`) stay public, in profiles and `P1:` links, and each is drawn as its
 fixed `K1:` code, `elenco.js`'s `PRONTOS`: `exibido` returns the code, and `personagem.js`'s `carregar` turns the id
@@ -66,7 +72,7 @@ A made-to-measure character's shirt mask still takes the look's `cor`.
 {
   "v": 1,
   "pele": "#f2c9a8",                                  // any hex; PELES is the palette
-  "corpo": { "feminino": 0–1, "forte": 0–1, "cheinho": 0–1, "altura": 0.9–1.1, "cabeca": 0.85–1.15 },
+  "corpo": { "feminino": 0–1, "forte": 0–1, "cheinho": 0–1, "altura": 0.9–1.1, "cabeca": 1, "barriga": 0–1, "quadril": 0–1, "pernas": 0–1, "compacto": 0–1 },
   "rosto": {
     "olhos": "<id>", "iris": "<id>", "sobrancelha": "<id>", "cilios": "<id>", "nariz": "<id>", "boca": "<id>",
     "marcas": ["<id>", …],                             // up to 4
@@ -92,9 +98,9 @@ one). The piece then follows its bone through every move.
 
 Useful numbers on the mannequin (metres, model space, before the stand's scale): the head bone at y 1.388; the head's
 centre about 0.16 over it, its radius about 0.18, its top at 1.724; the ears at x ±0.165, y +0.07–0.13 over the bone;
-the mouth about z +0.15 in front of it. Leila's headset (a `toro` over the head in the frontal plane, its lower half
-inside the head; two `cilindro` cups, `espelho`; a `capsula` boom and a `esfera` mic) and Neila's ears (an `orelha`
-from the ear, up and back) are the worked examples. Primitives are for accessories; a garment (a hood, a skirt, a
+the mouth about z +0.15 in front of it. Leila's headset uses a `toro` over the head, mirrored `cilindro` cups, a `capsula` boom and an `esfera` mic.
+Neila uses the catalogue’s paired elf ears with hoops, hood and belted tunic. The Mamãe Noel style keeps her ears
+and equips the winter dress, capelet and round spectacles. Primitives are for accessories; a garment (a hood, a skirt, a
 coat) is a part.
 
 ## The catalogue (`<kit>/catalogo.json`)
@@ -136,6 +142,7 @@ the contract is wrong, and the fix goes into the point.
 | Point | Bone | Origin | Measure (1 unit) | For |
 |---|---|---|---|---|
 | `topo` | head | the skull's top middle (skin only) | per axis: half width, top to eyes, half depth | hats, caps, bands, tiaras |
+| `maxilar` | head | head bone at jaw height | skull half-width, uniform | beaks, beards (`face`) |
 | `rosto` | head | the irises' middle | √(half their distance × half an iris), uniform | glasses, eye patch, masks |
 | `orelhaE` / `orelhaD` | head | the ear's outermost point | top to eyes, uniform | earrings |
 | `pescoco` | upper chest | the neck bone | half the shoulders' width, uniform | necklace, scarf, tie |
@@ -284,6 +291,14 @@ at them together (a contact sheet): two options whose pictures look alike are tw
 It refuses while OBS is live or recording.
 
 ## Shipping the kit
+
+For the eight approved recipes, `ESPECIAIS` in `elenco.js` maps the owner’s login to their existing profile ID,
+and `PRONTOS` maps that ID to the editable recipe. Check the eight `personagem` fields with the public profile
+API’s `GET /torcedores?logins=…`. When they match, publishing the kit plus the site applies the new look.
+Neila’s default is her classic red hood. Mamãe Noel is available in Estilos.
+
+When replacing files at the same URLs, bump the kit revision in `receita.js`’s `urlDoKit` for browser caches.
+Publish the assets first, verify the public catalogue and parts, then deploy the runtime and check the owner profiles.
 
 The kit is out of git like the characters: locally `public/personagens/kit` links to
 `~/.local/share/muanlartins/criador/kit/`; `scripts/torcedor/publicar_personagens.py` zips it to a prerelease and

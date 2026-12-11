@@ -126,6 +126,9 @@ def engrossar(co, i, a, b, k):
 
 forte = neutro.copy()
 cheinho = neutro.copy()
+abdomen = neutro.copy()
+quadril = neutro.copy()
+pernas = neutro.copy()
 zc = O["J_Bip_C_Hips"].z
 # Each body has to read at the stand's 130 px (Luan, 2026-12-10: "eles precisam ter contraste"): forte a V from the
 # front, thick arms and neck, the chest out in profile; cheinho round, a belly and seat in profile, the waist wider
@@ -148,6 +151,12 @@ for i in range(N):
         sup = t < 0.5
         seg = eixo(L, "UpperLeg", "LowerLeg") if sup else eixo(L, "LowerLeg", "Foot")
         fade = 1.0 if t < 0.85 else max(0.0, (1.0 - t) / 0.15)
+        # Keep the medial thighs clear when the legs stand close together.
+        perna = engrossar(neutro, i, *seg, (0.72 if sup else 0.55) * fade)
+        sentido = 1 if L == "L" else -1
+        delta = perna - p
+        delta[0] *= 1 if delta[0] * sentido > 0 else 0.22
+        pernas[i] = p + delta
         forte[i] = engrossar(neutro, i, *seg, (0.1 if sup else 0.2) * fade)
         cheinho[i] = engrossar(neutro, i, *seg, (0.32 if sup else 0.22) * fade)
     elif c == PESCOCO:
@@ -180,6 +189,20 @@ for i in range(N):
         r[0] = p[0] * (1 + (0.2 + 0.32 * barriga) * acima)
         r[1] = (p[1] - 0.11 * barriga * frente * math.exp(-(p[0] / 0.15) ** 2)
                 + (0.02 * barriga + 0.035 * assento) * (p[1] > 0) * math.exp(-(p[0] / 0.13) ** 2))
+        # An independently rounded abdominal wall, widest at the navel and dropping in front.
+        volume = math.exp(-((z - (zc + 0.135)) / 0.148) ** 2)
+        abd = abdomen[i]
+        # The base narrows above the high hips. Fill the waist and flanks to
+        # put the widest ring at the navel instead of flaring down to the trousers.
+        flanco = math.exp(-((z - (zc + 0.145)) / 0.105) ** 2)
+        abd[0] += p[0] * (0.58 * volume + 1.05 * flanco)
+        abd[1] += max(0.0, p[1]) * 0.38 * flanco
+        abd[1] -= 0.165 * volume * frente * math.exp(-(p[0] / 0.16) ** 2)
+        abd[2] -= 0.035 * volume * frente
+    if c in (TRONCO, PERNA):
+        volume = math.exp(-((p[2] - zq) / 0.11) ** 2)
+        quadril[i, 0] += 0.40 * p[0] * volume
+        quadril[i, 1] += max(0.0, p[1]) * 0.50 * volume
 # feminino: the base as it was, the hips a little past it and the waist narrower
 feminino = co0 + 0.5 * (co0 - neutro) * (1 - m_busto)[:, None]
 for i in range(N):
@@ -220,7 +243,10 @@ for v, c in zip(me.vertices, neutro):
     v.co = c
 kb = me.shape_keys.key_blocks["Basis"]
 kb.data.foreach_set("co", neutro.reshape(-1))
-for nome, alvo in (("corpo_feminino", feminino), ("corpo_forte", forte), ("corpo_cheinho", cheinho)):
+alvos_corpo = {"corpo_feminino": feminino, "corpo_forte": forte, "corpo_cheinho": cheinho,
+               "corpo_barriga": sem_degrau(abdomen), "corpo_quadril": sem_degrau(quadril),
+               "corpo_pernas": sem_degrau(pernas)}
+for nome, alvo in alvos_corpo.items():
     k = body.shape_key_add(name=nome, from_mix=False)
     k.data.foreach_set("co", np.asarray(alvo, dtype=np.float64).reshape(-1))
 me.update()
@@ -468,8 +494,7 @@ for nd in me.materials[0].node_tree.nodes:
 
 # --- the chibi head, baked in -------------------------------------------------------------------------------------------
 # The head and everything under its bone, scaled about the bone's root by CHIBI (vertices by their head weight, so the
-# neck blends): the mannequin *is* chibi, and its hair and hats are made on the real head. The recipe's head slider is
-# a small factor around it.
+# neck blends): the mannequin *is* chibi, and its hair and hats are made on the real head. The runtime applies the same final head scale to every recipe.
 CHIBI = 1.7
 pivo = np.array(arm.data.bones["J_Bip_C_Head"].head_local[:])
 descendentes = {b.name for b in arm.data.bones["J_Bip_C_Head"].children_recursive} | {"J_Bip_C_Head"}
@@ -516,7 +541,7 @@ info = {
     "ossos": {k: gl(v) for k, v in O.items()},
     "olhos": {k: gl(v) for k, v in ks.items()}, "nariz": gl(nariz), "boca_y": round(float(boca_z), 5),
     "altura": round(float(max(v.co.z for v in me.vertices) - min(v.co.z for v in me.vertices)), 4), "chibi": CHIBI,
-    "chaves_corpo": ["corpo_feminino", "corpo_forte", "corpo_cheinho"],
+    "chaves_corpo": list(alvos_corpo),
     "chaves_rosto": CHAVES_ROSTO, "uv": UV,
 }
 json.dump(info, open(os.path.join(saida, "base.json"), "w"), indent=1)

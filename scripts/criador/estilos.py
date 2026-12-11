@@ -16,6 +16,10 @@ KIT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / "
 
 # TODO(Luan): the names are drafts.
 ESTILOS = {
+    "mamae-noel": dict(nome="Mamãe Noel", manter=["orelhas"], pecas={
+        "cima": ("vestido-de-inverno", ["#ab3046", "#fff1dd", "#573937"]),
+        "baixo": ("calca", ["#523746", "#523746"]), "pes": ("tenis", ["#533d40", "#382d34"]),
+        "pescoco": ("pelerine", ["#f6ebd7", "#dfb75c"]), "oculos": ("oculos-redondos", ["#b08d4e"])}),
     "cozinheiro": dict(nome="Cozinheiro", pecas={
         "cima": ("manga-longa", ["#f2f2ee", "#e03131"]), "baixo": ("calca", ["#2b2f38", "#2b2f38"]),
         "pes": ("tenis", ["#2b2f38", "#f2f2ee"]), "chapeu": ("chapeu-cozinheiro", ["#f4f5f7"]),
@@ -59,7 +63,7 @@ def main():
             if slot_de.get(peca) != slot:
                 sys.exit(f"{id_}: a peça {peca} não está no catálogo no slot {slot}")
             pecas[slot] = {"id": peca, "cores": cores}
-        estilos.append({"id": id_, "nome": e["nome"], "pecas": pecas})
+        estilos.append({"id": id_, "nome": e["nome"], "pecas": pecas, **({"manter": e["manter"]} if "manter" in e else {})})
     cat["estilos"] = estilos
     caminho.write_text(json.dumps(cat, ensure_ascii=False, indent=1))
     print(f"ok {len(estilos)} estilos em {caminho}")

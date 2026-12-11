@@ -67,15 +67,15 @@ export function PersonagemPainel({ id, eu, cor, aoSair, aoCopiar, substitui = fa
         {falhou && <p className="absolute inset-0 grid place-items-center p-6 text-center text-paper">Esse personagem não abriu.</p>}
       </div>
       <div className="space-y-4">
-        <p className="text-[13px] font-medium uppercase tracking-wide text-muted">{aoSair ? "Prévia do personagem" : dono ? "Personagem sob medida" : "Personagem padrão"}</p>
+        <p className="text-[13px] font-medium uppercase tracking-wide text-muted">{aoSair ? "Prévia do personagem" : dono ? "Base do criador" : "Personagem padrão"}</p>
         <h2 className="text-2xl font-semibold text-ink">{(NOMES as Record<string, string>)[id] ?? ficha?.nome ?? id}</h2>
         {/* TODO(Luan): these lines are drafts. */}
         {doElenco(id) && <p className="text-[15px] text-muted">
           {!dono
             ? "Qualquer pessoa pode escolher. Aparece na arquibancada, no cartão e na página."
             : dono === eu
-              ? "Feito em 3D só pra você. Ninguém mais pode usar."
-              : `Feito sob medida pra ${dono}. Ninguém mais pode usar.`}
+              ? "A sua base no criador. Cada peça pode ser editada no perfil."
+              : `Base de ${dono}. Você pode editar uma cópia no criador.`}
         </p>}
         <div className="flex flex-wrap gap-2">
           {acoes.map((a) => (

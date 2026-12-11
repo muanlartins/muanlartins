@@ -1,0 +1,85 @@
+{
+  "pele": "#edbb5a",
+  "corpo": {
+    "forte": 0.04,
+    "altura": 1.07,
+    "cheinho": 0.2,
+    "barriga": 0.27,
+    "compacto": 0.23
+  },
+  "rosto": {
+    "olhos": "sereno",
+    "iris": "pequena",
+    "sobrancelha": "alta",
+    "boca": "sorriso",
+    "nariz": "nenhum",
+    "corOlhos": "#559282",
+    "corSobrancelha": "#a64425"
+  },
+  "pecas": {
+    "cima": {
+      "id": "camiseta-gola-v",
+      "cores": [
+        "#e0a75c",
+        "#b26e45"
+      ]
+    },
+    "baixo": {
+      "id": "bermuda",
+      "cores": [
+        "#684a3f",
+        "#855b48"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#d69e4b",
+        "#856240"
+      ]
+    },
+    "chapeu": {
+      "id": "crista",
+      "cores": [
+        "#b2392c"
+      ]
+    },
+    "costas": {
+      "id": "plumas",
+      "cores": [
+        "#31574a",
+        "#624736"
+      ]
+    },
+    "face": {
+      "id": "bico-curvo",
+      "cores": [
+        "#edb23e",
+        "#b27227"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        0.039,
+        -0.008,
+        0.144
+      ],
+      "rot": [
+        0,
+        0,
+        14
+      ],
+      "esc": [
+        0.026,
+        0.066,
+        0.027
+      ],
+      "cor": "#bd4938",
+      "espelho": true
+    }
+  ]
+}
