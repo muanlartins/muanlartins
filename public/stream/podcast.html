@@ -20,7 +20,8 @@
       when two talk over each other or with the one beside, a listener's reaction; it cuts to whoever starts talking, or glides
       there when they sit next to the one before; a long talk gets a slow push in, then a cut to someone listening and
       back from another angle; a quiet table drifts out to the wide shot. Each shot drifts a little, as a camera on a
-      slider. A guest's name comes up in a lower third the first time the camera holds on them (again after 4 minutes).
+      slider. Everyone's name floats over their head the whole time; whenever the camera holds on one of them, their
+      name comes up big in a lower third at the bottom left (Luan 12-11: "o nome deve aparecer sempre").
       The chat's lines show on the screen on the back wall, as the audience's questions.
 
       ?topico= the line under the bug (a draft below for Luan); ?max= guests (1..4, default 4); ?camera=1 leaves a framed
@@ -100,7 +101,38 @@
         font-weight: 600;
         white-space: nowrap;
       }
-      /* Whose voice: a lower third, the first time the camera holds on someone. */
+      /* Each one's name over their head, always (placed each frame); hidden for whoever the lower third names. */
+      .etiquetas {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .etiqueta {
+        position: absolute;
+        left: 0;
+        top: 0;
+        padding: 5px 14px 6px;
+        background: rgb(0 20 71 / 0.88);
+        border-bottom: 3px solid var(--klein-claro);
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1;
+        white-space: nowrap;
+        --cut: 8px;
+        clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+        transition: opacity 0.3s;
+        will-change: transform;
+      }
+      .etiqueta.fala {
+        background: var(--klein);
+      }
+      .etiqueta.anfitriao {
+        border-bottom-color: #ffd166;
+      }
+      .etiqueta.fora {
+        opacity: 0;
+      }
+      /* Whose voice: a lower third, whenever the camera holds on someone. */
       .terco {
         position: absolute;
         left: 120px;
@@ -196,6 +228,7 @@
           <div class="linha" id="topico"></div>
         </div>
       </div>
+      <div class="etiquetas" id="etiquetas"></div>
       <div class="terco" id="terco">
         <div class="faixa"></div>
         <div class="corpo">
@@ -588,7 +621,10 @@
         const v = personagem(m, { escala: MODELO, contorno: 0.05 })
         v.acao("sentado")
         assento.g.add(v.raiz)
-        const p = { m, ref: v.ref, v, assento, a: 0, alvoA: 0, boca: criarBoca(), carregado: false, sentadoEm: performance.now(), chegou: performance.now(), giro: 0, piscaEm: performance.now() + 1000 + Math.random() * 3000, fase: Math.random() * 10, quadril: 0.9, gesto: 0 }
+        const etiqueta = document.createElement("div")
+        etiqueta.className = "etiqueta fora"
+        document.getElementById("etiquetas").append(etiqueta)
+        const p = { m, etiqueta, ref: v.ref, v, assento, a: 0, alvoA: 0, boca: criarBoca(), carregado: false, sentadoEm: performance.now(), chegou: performance.now(), giro: 0, piscaEm: performance.now() + 1000 + Math.random() * 3000, fase: Math.random() * 10, quadril: 0.9, gesto: 0 }
         v.pronto.then((ok) => {
           if (!ok) return
           sentar(p)
@@ -615,6 +651,7 @@
         }
       }
       function tirar(p) {
+        p.etiqueta.remove()
         p.v.descartar()
         cena.remove(p.assento.g)
         p.assento.g.traverse((o) => o.geometry?.dispose?.())
@@ -809,7 +846,6 @@
         falante: null,
         desdeFala: new Map(), // id → since when they've talked without a pause
         silencioDesde: performance.now(),
-        apresentado: new Map(), // id → when their lower third last showed
       }
       const camAgora = { pos: new THREE.Vector3(0, 10, 27), alvo: new THREE.Vector3(0, 6, -9), fov: 34 }
       const registro = []
@@ -952,25 +988,36 @@
           camera.fov = camAgora.fov
           camera.updateProjectionMatrix()
         }
-        // the first time the camera holds on a guest (again after 4 minutes): their lower third
-        if (["close", "ultra"].includes(P.tipo) && !dir.voo && agora - P.inicio > 700 && P.foco) {
-          const p = pessoas.get(P.foco)
-          const antes = dir.apresentado.get(P.foco) ?? -1e9
-          if (p && agora - antes > 4 * 60 * 1000 && !tercoAte) apresentar(p.m, agora)
-        }
-        if (tercoAte && agora > tercoAte) {
-          document.getElementById("terco").classList.remove("visivel")
-          tercoAte = 0
+        // the camera holding on someone (half a second in): their lower third, for 4.5 s or until it leaves them
+        const foco = dir.voo ? null : ["close", "ultra"].includes(P.tipo) ? P.foco : P.tipo === "reacao" ? P.outro : null
+        if (foco && foco !== tercoDe && agora - P.inicio > 500 && pessoas.has(foco)) apresentar(pessoas.get(foco).m, agora)
+        if (tercoDe && foco !== tercoDe) tercoDe = null
+        const tercoNoAr = !!tercoDe && agora < tercoAte
+        if (tercoNoAr !== tercoVisivel) document.getElementById("terco").classList.toggle("visivel", (tercoVisivel = tercoNoAr))
+        // everyone's name over their head, where it is on screen now
+        for (const p of pessoas.values()) {
+          const e = p.etiqueta
+          const nome = p.m.anfitriao ? "muanlartins" : p.m.nome
+          if (e.textContent !== nome) e.textContent = nome
+          e.classList.toggle("anfitriao", !!p.m.anfitriao)
+          e.classList.toggle("fala", call.falando(p.m.id) && !p.m.mudo)
+          cabecaDe(p, tmp).y += ACIMA
+          tmp.project(camera)
+          const x = (tmp.x * 0.5 + 0.5) * W, y = (-tmp.y * 0.5 + 0.5) * H
+          const ve = p.carregado && tmp.z < 1 && x > 40 && x < W - 40 && y > 30 && y < H - 30 && !(tercoNoAr && p.m.id === tercoDe)
+          e.classList.toggle("fora", !ve)
+          if (ve) e.style.transform = `translate(${Math.round(x - e.offsetWidth / 2)}px, ${Math.round(y - e.offsetHeight)}px)`
         }
       }
-      let tercoAte = 0
+      // how far over the head bone the tag sits (the top of a chibi head, a little above)
+      const ACIMA = 0.25 * MODELO
+      let tercoAte = 0, tercoDe = null, tercoVisivel = false
       const DISCORD = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.3 4.4A19.7 19.7 0 0 0 15.4 3l-.6 1.3a18.3 18.3 0 0 0-5.5 0L8.6 3a19.6 19.6 0 0 0-4.9 1.4C.6 9 -.3 13.5.1 18a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.6-3.6-13.6ZM8 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm8 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>`
       function apresentar(m, agora) {
-        dir.apresentado.set(m.id, agora)
         document.getElementById("terco-nome").textContent = m.anfitriao ? "muanlartins" : m.nome
         document.getElementById("terco-de").innerHTML = m.anfitriao ? "Apresentador" : m.login ? `${DISCORD} na call · twitch.tv/${m.login}` : `${DISCORD} na call`
-        document.getElementById("terco").classList.add("visivel")
-        tercoAte = agora + 5000
+        tercoDe = m.id
+        tercoAte = agora + 4500
       }
 
       // ---------- the loop ----------
