@@ -14,21 +14,21 @@ Discord server's bot post "Ao vivo agora" in #lives, pinging "Avisos de live" (o
 stream, like an OBS test, pings nobody). Its section "Abertura" says what it did ("Aviso no Discord"). The Instagram
 story Luan posts by hand (the automatic one was dropped on 2026-11-19).
 
-## While he's live, Claude stays light
+## While he's live, Claude keeps working, lightly
 
-WSL shares the CPU with the game and OBS. On 2026-11-05 headless WebGL (swiftshader) tests plus dev servers
-made his stream stutter: OBS skipped hundreds of frames and he felt it in the game and "even the network".
-
-The render scripts check by themselves since 2026-11-26 (`fora_do_ar()` in `scripts/publicar.py`, called at the
-start of destaque, clipe, cortes, edicao, candidatos, and of partidas, capitulos, comentado, montagem and shorts with
-`--apply`): with OBS streaming they exit before rendering. On 2026-11-26 a reel agent read `live: yes` and rendered
-anyway, twice, into his live (OBS: 14% of frames skipped to encoding lag). A new script that renders calls it too.
+Since 2026-12-11 (Luan: "você pode continuar trabalhando durante a live sem problemas… deixa que eu te interrompo se
+eu achar que teve travamentos") Claude doesn't stop or queue work for after the live. WSL still shares the CPU with
+the game and OBS (on 2026-11-05 swiftshader tests plus dev servers made OBS skip hundreds of frames; on 2026-11-26 a
+reel render during the live cost 14% of frames), so heavy work runs gently:
 
 - First check: `node scripts/obs.mjs` (prints live/recording, fps, skipped frames, CPU, and the profile: it
-  warns when OBS stayed on the studio's Shorts or Vídeo profile, which would stream the wrong thing). If `live: yes`:
-  - only code edits, `tsc`, lint and light reads;
-  - no swiftshader/Playwright, no ffmpeg over recordings, no `pnpm build`, no dev servers, no whisper;
-  - queue those for after the stream and say so.
+  warns when OBS stayed on the studio's Shorts or Vídeo profile, which would stream the wrong thing).
+- If `live: yes`: heavy commands (headless Chrome/swiftshader, Playwright, `pnpm build`, ffmpeg, whisper) under
+  `nice -n 19`, one at a time, no dev server left running; `obs.mjs` before and after each, and if the skipped or
+  lagged frames grow, stop the heavy work and tell him. Luan interrupts when he feels a freeze: stop at once then.
+- The render scripts still refuse while OBS streams (`fora_do_ar()` in `scripts/publicar.py`, called by destaque,
+  clipe, cortes, edicao, candidatos, partidas, capitulos, comentado, montagem and shorts with `--apply`): a reel's
+  render is long and heavy on the encoder, so those wait for the end of the live unless Luan asks.
 - Never stop `scripts/narrador.py`: it's part of the live (the goal narrator and the Pix voices).
 - Live captions (`scripts/legenda.py`, started at login like the narrator, log `~/.cache/muanlartins/legenda.log`):
   on only while the dock's "Legendas ao vivo" is ticked, then they hear the mic and run whisper on the GPU every
