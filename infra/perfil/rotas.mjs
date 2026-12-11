@@ -62,6 +62,9 @@
 //                                        /cor (the viewers' matches), signed by Discord (401 when not)
 // The live: POST /canal/discord/pareamento with x-chave, from the Σ API: { sorteio, sigmaVitoria }, a draw of the
 //                                        viewers' matches, posted in #rocket-league (or its message edited)
+//           GET /canal/discord/vinculos with x-chave, from the stream PC (scripts/voz/voz.mjs): { vinculos: { Discord
+//                                        id: login } }, who is who in the voice call drawn on the live (never public:
+//                                        it ties a Discord account to a Twitch one)
 // The hourly run (EventBridge, { discord: "sincronizar" }): the ranks and the events.
 
 import { FUSO, dataEm, ics, limpar, noChat, ocorrencias } from "./comum/agenda.mjs"
@@ -385,6 +388,11 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
       if (!discord.deDiscord(event.headers || {}, texto)) return out(401, { erro: "assinatura inválida" })
       const r = await discord.interacao(json(event))
       return r ? out(200, r) : out(400, {})
+    }
+    if (caminho === "/canal/discord/vinculos") {
+      if (metodo !== "GET") return out(405, {})
+      if (!daLive(event, chave)) return out(401, {})
+      return out(200, { vinculos: await discord.vinculos() })
     }
     if (caminho === "/canal/discord/pareamento") {
       if (metodo !== "POST") return out(405, {})

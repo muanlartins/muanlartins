@@ -156,6 +156,14 @@ export const UPCOMING: Upcoming[] = [
     text: "Depois dos créditos, os gols e as defesas do dia passando na tela, e no fim a arquibancada dando !tchau na contagem que fecha a live.",
     credits: [{ by: "exp0nja" }],
   },
+  {
+    id: "call-do-discord",
+    status: "agora",
+    tag: "live",
+    title: "A call do Discord na live",
+    text: "Quem está na call aparece na live como o seu personagem, a boca mexendo com a voz, e um podcast num estúdio 3D.",
+    credits: [{ by: "leila_m_30" }],
+  },
 
   {
     id: "retrospectiva",

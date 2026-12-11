@@ -486,21 +486,43 @@ export function finalizar(raiz, cfg, animacoes, { morfos, gmeshes, transparentes
   const mixer = new THREE.AnimationMixer(raiz)
   const clipes = Object.fromEntries(animacoes.map((c) => [c.name, c]))
   let atual = null
+  // the face: the expression, then the voice's mouth over it (boca: how open, and on which vowel)
+  let rosto = {}, abre = 0, vogal = "A"
+  function aplicar() {
+    for (const o of morfos) {
+      o.morphTargetInfluences.fill(0)
+      for (const [k, v] of Object.entries(base)) {
+        const i = o.morphTargetDictionary[k]
+        if (i !== undefined) o.morphTargetInfluences[i] = v
+      }
+      for (const [k, v] of Object.entries(rosto)) {
+        const i = o.morphTargetDictionary[k]
+        if (i !== undefined) o.morphTargetInfluences[i] = v
+      }
+      if (abre > 0.01) {
+        const i = o.morphTargetDictionary[`Fcl_MTH_${vogal}`]
+        if (i !== undefined) o.morphTargetInfluences[i] = Math.max(o.morphTargetInfluences[i], abre)
+        // a smile's closed lips give way to the open mouth
+        const f = o.morphTargetDictionary.Fcl_MTH_Fun
+        if (f !== undefined) o.morphTargetInfluences[f] *= 1 - abre * 0.7
+        const h = o.morphTargetDictionary.Fcl_HA_Hide
+        if (h !== undefined) o.morphTargetInfluences[h] = 1
+      }
+    }
+  }
   return {
     corpo, dy, topo, marcos, gmeshes, transparentes,
     expressao(nome) {
-      const e = cfg.expressoes?.[nome] ?? EXPR[nome] ?? {}
-      for (const o of morfos) {
-        o.morphTargetInfluences.fill(0)
-        for (const [k, v] of Object.entries(base)) {
-          const i = o.morphTargetDictionary[k]
-          if (i !== undefined) o.morphTargetInfluences[i] = v
-        }
-        for (const [k, v] of Object.entries(e)) {
-          const i = o.morphTargetDictionary[k]
-          if (i !== undefined) o.morphTargetInfluences[i] = v
-        }
-      }
+      rosto = cfg.expressoes?.[nome] ?? EXPR[nome] ?? {}
+      aplicar()
+    },
+    /** The mouth open `k` (0..1) on vowel `v` (A, I, U, E, O) over the expression: a voice's loudness, live. */
+    boca(k, v = "A") {
+      k = Math.max(0, Math.min(1, k))
+      if (Math.abs(k - abre) < 0.01 && v === vogal) return
+      abre = k
+      vogal = v
+      aplicar()
     },
     /** The action `nome` at `t` seconds (looped; the entrance holds its last frame), stepped at `passo` a second. */
     tocar(nome, t, passo = 12) {
