@@ -66,16 +66,28 @@ anyway, twice, into his live (OBS: 14% of frames skipped to encoding lag). A new
    Claude's own jobs first: `ps aux --sort=-%cpu | head`); growing "encode skipped" = the encoder can't keep up;
    "stream skipped"/congestion = the network.
 2. Stop Claude's heavy jobs (not the narrator), check again, and tell Luan what it was with the numbers.
-3. The game freezing and the camera dropping late in a live (2026-11-27's diagnosis, not the GPU) is C: filling: the
-   Kingston NV2 falls to ~20 MB/s at 100% busy. Read it on Windows:
+3. The game freezing and the camera dropping late in a live (2026-11-27's diagnosis, not the GPU) was C: filling: the
+   Kingston NV2 falls to ~20 MB/s at 100% busy. Since 2026-12-11 the recordings go to the HD (D:), so C: shouldn't
+   fill during a live any more; D: is a USB HD (~110 MB/s, a live needs ~6). Read either on Windows:
    `Get-CimInstance Win32_PerfFormattedData_PerfDisk_PhysicalDisk -Filter "Name='_Total'"` (`PercentIdleTime`,
-   `DiskWriteBytesPersec`) and `df -h /mnt/c`. Suspend (never kill) Claude's ffmpeg/remux jobs with ntdll's
+   `DiskWriteBytesPersec`; `Name='1 D:'` for the HD) and `df -h /mnt/c /mnt/d`. Suspend (never kill) Claude's ffmpeg/remux jobs with ntdll's
    `NtSuspendProcess` on the Windows PID, and resume them with `NtResumeProcess` after the live.
 
 ## Before he goes live: free space
 
-At least 300 GB free plus what the live will write (Luan, 2026-11-27): ~420 GB with the AV1 recordings. Less: tell
-him before he starts, and run the faxina skill. No remux, render or copy on C: while he's live.
+OBS records on the recordings HD, `D:\Videos` (since 2026-12-11: an external 1 TB WD by USB; `scripts/windows.py`
+has `VIDEOS`). Check:
+
+- **The HD is plugged in and seen:** `powershell.exe -c "Get-Volume D"` shows it, and in WSL
+  `python3 -c "import sys; sys.path.insert(0,'scripts'); import windows; print(windows.VIDEOS.exists())"` says True (it
+  mounts `/mnt/d` if the HD was plugged in after WSL started). Unplugged, OBS can't record (the stream still goes):
+  tell him before he starts.
+- **D: has at least 150 GB free** (`df -h /mnt/d`): a 2h20 live wrote ~50 GB on 12-10 (Live 22, Jogo 26, Câmera 3),
+  so ~70 GB for 3h, plus room for the after-live's cuts. Less: tell him, and run the faxina skill.
+- **C: has at least 100 GB free** (`df -h /mnt/c`): no recordings go there now, but its pagefile and Temp (the
+  renders) do, and the SSD slows as it fills. Until 12-11 Luan's rule was 300 GB plus the live on C: (2026-11-27).
+
+No remux, render or copy on either disk while he's live.
 
 ## Before he goes live: OBS's audio buffering
 

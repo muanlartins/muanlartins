@@ -53,7 +53,7 @@ Luan points at reels he likes, measure them (cuts per second, layout, captions, 
   your assets there, never in a shared folder), its long cuts in `Cortes\`. What every short reuses (the outro,
   `figurinhas`, `clipes`) is in `Videos\Partes\Shorts\`; `Videos\Shorts\` holds only the studio's takes and their
   edits (`prontos`).
-- The live's folder (after `depois-da-live`): `C:\Users\muanl\Videos\Lives\<date>\` with
+- The live's folder (after `depois-da-live`): `D:\Videos\Lives\<date>\` (the recordings HD since 2026-12-11) with
   `<hh-mm-ss> Live.mp4` (1080p60, webcam and overlays baked in at the bottom-left, tracks 1 Tudo, 2 Microfone,
   3 Jogo, 4 Discord), `<hh-mm-ss> Câmera.mkv` (the webcam alone), `<hh-mm-ss> Jogo.mp4` (the game alone, from
   11-06 on: what the studio plays for shorts and commented videos, so Luan's camera goes on top only once) and `Replays\Partida NN - ….replay`.
@@ -73,7 +73,7 @@ Luan points at reels he likes, measure them (cuts per second, layout, captions, 
 ## RLR's studio (`~/repos/rlr`, `src/studio/`)
 
 Published at muanlartins.com.br/rlr (also locally: `./run.sh` in `~/repos/rlr`, port 5180). Luan's way in:
-**"Open a lives folder…"** on RLR's first page, pointed once at `Videos\Lives` (the browser remembers it; each visit is
+**"Open a lives folder…"** on RLR's first page, pointed once at `Videos\Lives` (`D:\Videos\Lives` since 2026-12-11: picked again then; the browser remembers it; each visit is
 one click, "Open Lives", to allow reading it). It lists each day's matches from the `Replays` names; a click
 opens that match's replay, the day's recording and the studio, already in step, and ‹ › go to the day's other
 matches. So `depois-da-live` filing the folder is what makes a live show up there. (Opening a replay and adding

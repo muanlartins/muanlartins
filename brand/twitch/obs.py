@@ -123,6 +123,11 @@ ENCODER_LEVE = {"preset": "p4", "multipass": "disabled", "lookahead": False, "ad
 SOURCE_RECORD_AV1 = {"encoder": "nvenc_av1", "profile": "main"}
 
 
+# Where OBS records, the recordings HD since 2026-12-11 (scripts/windows.py has why): the profile's RecFilePath and these
+# Source Record filters (the game's, its Lances, the camera's).
+VIDEOS = "D:\\Videos"
+
+
 # The game also goes to a file of its own while recording, without camera or overlays (the Source Record plugin), for
 # vertical shorts and commented videos; with its own sound. CQP 22: it's material for cuts, and space adds up daily.
 def capture(name, window=None, replay=SEM_REPLAY):
@@ -131,7 +136,7 @@ def capture(name, window=None, replay=SEM_REPLAY):
     return source("game_capture", name, {**what, "capture_cursor": False, "allow_transparency": False, "capture_audio": True},
                   mixers=EVERYWHERE | TRACK_GAME, filters=[
         source("source_record_filter", "Gravar jogo", {
-            "record_mode": 3, "path": "C:\\Users\\muanl\\Videos", "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
+            "record_mode": 3, "path": VIDEOS, "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss jogo",
             "rec_format": "mkv", "rate_control": "CQP", "cqp": 22, "keyint_sec": 2,
             "different_audio": False, **SOURCE_RECORD_AV1, **ENCODER_LEVE, **replay}),
     ])
@@ -159,7 +164,7 @@ camera = source("dshow_input", "Câmera", {"video_device_id": CAMERA, "last_vide
                                          "deactivate_when_not_showing": False}, filters=[
     camera_framing(source),
     source("source_record_filter", "Gravar câmera", {
-        "record_mode": 3, "path": "C:\\Users\\muanl\\Videos", "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss câmera",
+        "record_mode": 3, "path": VIDEOS, "filename_formatting": "%CCYY-%MM-%DD %hh-%mm-%ss câmera",
         "rec_format": "mkv", "encoder": "nvenc", "rate_control": "CQP", "cqp": 18, "keyint_sec": 2, "profile": "high",
         "different_audio": True, "audio_source": "Microfone", **ENCODER_LEVE}, enabled=False),
 ])
@@ -839,11 +844,15 @@ def retire(live, by_name):
 
 def replay_buffer_off():
     """OBS's own Replay Buffer off in each profile ([AdvOut] and [SimpleOutput] RecRB): it only kept 20 s for the VAR.
-    Returns the profiles it changed."""
+    And the profiles record on the recordings HD (VIDEOS) since 2026-12-11: RecFilePath, FilePath and FFFilePath in
+    C:\\Users\\muanl\\Videos (or a folder of it) move there. Returns the profiles it changed."""
     changed = []
+    old_videos = re.escape("C:\\\\Users\\\\muanl\\\\Videos")  # as basic.ini writes it, its backslashes doubled
     for ini in sorted((OBS / "basic/profiles").glob("*/basic.ini")):
         text = ini.read_text(encoding="utf-8-sig")
         new = re.sub(r"^RecRB=true$", "RecRB=false", text, flags=re.M)
+        new = re.sub(rf"^((?:Rec|FF)?FilePath=){old_videos}(?=\\\\|$)", lambda m: m[1] + VIDEOS.replace("\\", "\\\\"),
+                     new, flags=re.M)
         if new != text:
             shutil.copy(ini, ini.with_name(f"basic.ini.antes-{time.strftime('%Y%m%d-%H%M%S')}"))
             ini.write_text(new, encoding="utf-8")
@@ -942,7 +951,8 @@ def apply(dry=False):
             shutil.copy(webm, sons.parent / webm.name)
             print(f"{name} copiado para {sons.parent}")
     print(f"docks: {', '.join(docks)}" if (docks := add_docks(live)) else "os docks já estavam lá")
-    print(f"Replay Buffer desligado no perfil {', '.join(off)}" if (off := replay_buffer_off()) else "Replay Buffer já estava desligado")
+    print(f"Replay Buffer desligado e gravação em {VIDEOS} no perfil {', '.join(off)}" if (off := replay_buffer_off())
+          else f"Replay Buffer já estava desligado e a gravação em {VIDEOS}")
     print(f"cópias de antes: {LIVE.name}.antes-{stamp}, user.ini.antes-{stamp}")
 
 

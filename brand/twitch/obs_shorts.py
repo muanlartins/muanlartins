@@ -47,7 +47,7 @@ STAGE = 1056  # the studio's picture (RLR's STAGE in src/app.tsx)
 LINE = 6
 TRACK_ALL, TRACK_MIC, TRACK_STUDIO = 1, 2, 4
 OBS = Path("/mnt/c/Users/muanl/AppData/Roaming/obs-studio/basic")
-FOLDER = "C:\\\\Users\\\\muanl\\\\Videos\\\\Shorts"
+FOLDER = "D:\\\\Videos\\\\Shorts"  # the recordings HD since 2026-12-11
 BOUNDS_NONE, BOUNDS_SCALE_OUTER = 0, 3
 TOP_LEFT = 5
 
@@ -176,5 +176,5 @@ if __name__ == "__main__":
     (profile / "basic.ini").write_text(PROFILE, encoding="utf-8")
     (profile / "recordEncoder.json").write_text(json.dumps(ENCODER), encoding="utf-8")
     (OBS / "scenes" / "Shorts.json").write_text(json.dumps(collection, ensure_ascii=False, indent=2), encoding="utf-8")
-    Path("/mnt/c/Users/muanl/Videos/Shorts").mkdir(exist_ok=True)
+    Path("/mnt/d/Videos/Shorts").mkdir(exist_ok=True)
     print(f"Perfil e cenas Shorts escritos em {OBS}; gravações em Videos\\Shorts.")

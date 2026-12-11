@@ -25,7 +25,8 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
 - The main recording and "Gravar jogo" are **AV1** since 2026-11-27 (profile's `RecEncoder=obs_nvenc_av1_tex`,
   `"profile": "main"` in `recordEncoder.json`; the filter's `"encoder": "nvenc_av1"`, `SOURCE_RECORD_AV1` in `obs.py`):
   a 3h live wrote ~200 GB in H.264 and the Kingston NV2 (C:) slowed to ~20 MB/s as it filled, freezing the game in the
-  second half of the lives. Measured on a live's Rocket League, AV1 at the same CQP (OBS multiplies AV1's by 4) is 56% of
+  second half of the lives (since 2026-12-11 everything records on the HD, `D:\Videos`: the profiles' RecFilePath,
+  set by `replay_buffer_off()`, and the Source Record filters' `"path"`, `VIDEOS` in `obs.py`). Measured on a live's Rocket League, AV1 at the same CQP (OBS multiplies AV1's by 4) is 56% of
   H.264's size, at the same encoder load (~17% at p4). Câmera's stays H.264 CQP 18. Never switch codec in the middle
   of a day: `videos.py`'s join stream-copies a day's pieces. Before, the main recording: Hybrid MP4, NVENC CQP 22
   (`recordEncoder.json` in the profile; 18 until 11-06, measured under 1 VMAF point apart and ~40% smaller), preset p4, single pass, no look-ahead, no AQ since 2026-11-18. Change it
