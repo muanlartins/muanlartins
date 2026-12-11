@@ -4,7 +4,7 @@
  *
  *   { v: 1,
  *     pele: "#rrggbb",
- *     corpo: { feminino, forte, cheinho: 0…1, altura: 0.9…1.1, barriga, quadril, pernas: 0…1, cabeca: 1 (fixed chibi proportion) },
+ *     corpo: { feminino, forte, cheinho: 0…1, altura: 0.9…1.1, barriga, quadril, pernas: 0…1, compacto: 0…2.4, cabeca: 1 (fixed chibi proportion) },
  *     rosto: { olhos, iris, sobrancelha, cilios, nariz, boca: a layer's id (the catalogue's `rosto`), marcas: [ids],
  *              corOlhos, corSobrancelha: "#rrggbb", olhosTam, narizTam, queixo, bochecha: -1…1 },
  *     pecas: { <slot>: { id, cores: ["#rrggbb", …] } },   one part per slot (SLOTS)
@@ -16,7 +16,7 @@
  */
 export const VERSAO = 1
 // The files of a published kit keep their names and are cached for a day.
-export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261211-16`
+export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261211-17`
 /** The mannequin's chains (scripts/criador/comum.py), in its order: a part covers stretches of them. */
 export const CADEIAS = ["cabeca", "pescoco", "tronco", "braco", "perna"]
 /**
@@ -42,7 +42,7 @@ export const OSSOS_LIVRES = {
   coxaD: "J_Bip_R_UpperLeg", canelaD: "J_Bip_R_LowerLeg", peD: "J_Bip_R_Foot",
 }
 export const FAIXAS = {
-  corpo: { feminino: [0, 1], forte: [0, 1], cheinho: [0, 1], altura: [0.9, 1.1], cabeca: [1, 1], barriga: [0, 1], quadril: [0, 1], pernas: [0, 1], compacto: [0, 1] },
+  corpo: { feminino: [0, 1], forte: [0, 1], cheinho: [0, 1], altura: [0.9, 1.1], cabeca: [1, 1], barriga: [0, 1], quadril: [0, 1], pernas: [0, 1], compacto: [0, 2.4] },
   rosto: { olhosTam: [-1, 1], narizTam: [-1, 1], queixo: [-1, 1], bochecha: [-1, 1] },
 }
 export const PADRAO = {

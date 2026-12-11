@@ -1,0 +1,227 @@
+import { v, suave, TAU, grupo, curva, ovo } from "./formas-de-efeito.js"
+
+const janela = (p, a, b, c, d) => suave(p, a, b) * (1 - suave(p, c, d))
+
+// Alvos das mãos relativos à cabeça, na ordem esquerda/direita. A entrada e a saída
+// se misturam ao clipe do esqueleto para o mesmo gesto caber em outro corpo.
+export const gestosDeMascote = {
+  banana_no_alto(p) {
+    const alto = janela(p, 0.11, 0.37, 0.76, 0.93)
+    return [v(0.23 + 0.16 * alto, -0.39 + 0.53 * alto, 0.17), v(-0.19 - 0.08 * alto, -0.37 + 0.18 * alto, 0.22)]
+  },
+  solo_de_ukulele(p) {
+    const levada = Math.sin(TAU * 4 * p)
+    return [v(0.24 + 0.025 * levada, -0.26, 0.28), v(-0.07, -0.36, 0.33)]
+  },
+  abraco_no_tim(p) {
+    const abraco = janela(p, 0.13, 0.42, 0.71, 0.94)
+    return [
+      v(0.17 - 0.13 * abraco, -0.36 + 0.1 * abraco, 0.28 + 0.09 * (1 - abraco)),
+      v(-0.31 + 0.23 * abraco, -0.26 - 0.032 * abraco, 0.2 + 0.11 * abraco),
+    ]
+  },
+  pedra_de_estimacao(p) {
+    const exibir = janela(p, 0.37, 0.57, 0.79, 0.97)
+    return [
+      v(0.13 + 0.17 * exibir, -0.27 + 0.1 * exibir, 0.26 + 0.15 * exibir),
+      v(-0.12 + 0.09 * Math.sin(Math.PI * p), -0.32, 0.25),
+    ]
+  },
+  comando_do_capitao(p) {
+    const continencia = janela(p, 0.02, 0.19, 0.34, 0.51),
+      apontar = janela(p, 0.43, 0.59, 0.81, 0.99)
+    return [
+      v(0.21 + 0.28 * apontar, -0.34 + 0.25 * apontar, 0.11 + 0.19 * apontar),
+      v(-0.21 - 0.024 * continencia, -0.35 + 0.43 * continencia, 0.14 + 0.045 * continencia),
+    ]
+  },
+  analise_tatica(p) {
+    return [v(0.1, -0.38, 0.3), v(-0.13 + 0.15 * suave(p, 0.16, 0.64), -0.29 + 0.055 * Math.sin(9 * p), 0.34)]
+  },
+  truque_do_rico(p) {
+    const esconder = janela(p, 0.02, 0.16, 0.32, 0.47),
+      revelar = janela(p, 0.36, 0.57, 0.73, 0.97)
+    return [
+      v(0.24 + 0.14 * revelar, -0.36 + 0.34 * revelar, 0.13 - 0.37 * esconder + 0.18 * revelar),
+      v(-0.24 - 0.13 * revelar, -0.34 + 0.13 * revelar, 0.13 + 0.1 * revelar),
+    ]
+  },
+  peixe_de_presente(p) {
+    const dar = janela(p, 0.29, 0.51, 0.81, 0.97),
+      aceno = janela(p, 0.05, 0.22, 0.72, 0.96)
+    return [
+      v(0.11 - 0.065 * dar, -0.34 + 0.09 * dar, 0.21 + 0.26 * dar),
+      v(-0.25 - aceno * (0.04 + 0.077 * Math.sin(4 * TAU * p)), -0.35 + 0.39 * aceno, 0.13 + 0.05 * aceno),
+    ]
+  },
+}
+
+// Quatro notas nascem junto à caixa do ukulele. Cada nota acompanha uma batida.
+function notasDoUkulele(g) {
+  const notas = Array.from({ length: 4 }, () => {
+    const nota = grupo(g)
+    ovo(nota, 0xbd6d37, 0, 0, 0, 0.024, 0.017, 0.009)
+    curva(
+      nota,
+      [
+        [0.017, 0, 0],
+        [0.016, 0.051, 0],
+        [0.037, 0.045, 0],
+      ],
+      0.005,
+      0xae6737,
+    )
+    return nota
+  })
+  return (p, { instrumentos }) => {
+    const inicio = instrumentos.medir("mao", [0, -0.37, 0.11])
+    notas.forEach((nota, i) => {
+      const t = p * 4 - i
+      nota.visible = t > 0 && t < 1
+      if (!nota.visible) return
+      nota.position.copy(inicio).add(v(-0.21 * t, 0.05 + 0.26 * t, 0.07 + 0.035 * Math.sin(Math.PI * t)))
+      nota.scale.setScalar(Math.sin(Math.PI * t))
+      nota.rotation.z = 0.23 * Math.sin(t * 5 + i)
+    })
+  }
+}
+
+function festaDaBanana(g) {
+  const leque = grupo(g)
+  for (let i = 0; i < 7; i++) {
+    const a = (i - 3) * 0.42
+    curva(
+      leque,
+      [
+        [0.088 * Math.sin(a), 0.084 * Math.cos(a), 0],
+        [0.141 * Math.sin(a), 0.143 * Math.cos(a), 0],
+        [0.18 * Math.sin(a), 0.18 * Math.cos(a), 0],
+      ],
+      0.007,
+      i % 2 ? 0xe9aa37 : 0xffdb6b,
+    )
+  }
+  return (p, { instrumentos }) => {
+    leque.position.copy(instrumentos.extremidade("banana_no_alto"))
+    leque.scale.setScalar(janela(p, 0.24, 0.42, 0.69, 0.86))
+  }
+}
+
+function afetoDoUrso(g) {
+  const coracao = curva(
+    g,
+    [
+      [0, -0.034, 0],
+      [-0.046, 0.009, 0],
+      [-0.032, 0.042, 0],
+      [0, 0.029, 0],
+      [0.032, 0.042, 0],
+      [0.046, 0.009, 0],
+      [0, -0.034, 0],
+    ],
+    0.006,
+    0xcf6d71,
+  )
+  return (p, { instrumentos }) => {
+    const t = suave(p, 0.31, 0.9)
+    coracao.position
+      .copy(instrumentos.extremidade("abraco_no_tim"))
+      .add(v(0.09 + 0.08 * t, 0.065 + 0.15 * t, 0.035))
+    coracao.rotation.z = -0.14 + 0.25 * t
+    coracao.scale.setScalar(Math.sin(t * Math.PI))
+  }
+}
+
+function brilhoDaPedra(g) {
+  const estrela = grupo(g)
+  for (const a of [0, Math.PI / 2]) {
+    const raio = ovo(estrela, 0xffdd83, 0, 0, 0, 0.011, 0.058, 0.006)
+    raio.rotation.z = a
+  }
+  return (p, { instrumentos }) => {
+    estrela.position.copy(instrumentos.extremidade("pedra_de_estimacao")).add(v(0.021, 0.037, 0.026))
+    estrela.rotation.z = 0.4 + p
+    estrela.scale.setScalar(janela(p, 0.4, 0.56, 0.66, 0.77) + 0.53 * janela(p, 0.71, 0.8, 0.84, 0.91))
+  }
+}
+
+function rotaDoCapitao(g) {
+  const setas = Array.from({ length: 3 }, () =>
+    curva(
+      g,
+      [
+        [-0.044, 0, -0.032],
+        [0, 0.006, 0.035],
+        [0.044, 0, -0.032],
+      ],
+      0.007,
+      0x75b7bd,
+    ),
+  )
+  return (p, { quadril, chao }) => {
+    setas.forEach((seta, i) => {
+      seta.position.set(quadril.x + 0.17 + 0.085 * i, chao + 0.014, quadril.z + 0.14 + 0.087 * i)
+      seta.rotation.y = 0.73
+      seta.scale.setScalar(janela(p, 0.46 + i * 0.046, 0.59 + i * 0.046, 0.79 + i * 0.031, 0.9 + i * 0.03))
+    })
+  }
+}
+
+function calculoDaRota(g) {
+  const marca = ovo(g, 0xf6b64f, 0, 0, 0, 0.011, 0.011, 0.011)
+  const trajeto = [
+    [-0.124, 0.11, 0.044],
+    [-0.044, 0.19, 0.044],
+    [0.06, 0.16, 0.044],
+    [0.135, 0.31, 0.044],
+  ]
+  return (p, { instrumentos }) => {
+    const indice = 3 * suave(p, 0.13, 0.79),
+      i = Math.min(2, Math.floor(indice))
+    const de = instrumentos.medir("mao", trajeto[i]),
+      para = instrumentos.medir("mao", trajeto[i + 1])
+    marca.position.copy(de.lerp(para, indice - i))
+    marca.visible = p > 0.09 && p < 0.9
+  }
+}
+
+function patoDeBorracha(g) {
+  const pato = grupo(g)
+  ovo(pato, 0xefbe4a, 0, 0, 0, 0.063, 0.045, 0.051)
+  ovo(pato, 0xf3cc5d, -0.024, 0.05, 0.012, 0.039, 0.04, 0.037)
+  ovo(pato, 0xde8047, -0.056, 0.046, 0.025, 0.028, 0.012, 0.017)
+  ovo(pato, 0x37333b, -0.042, 0.062, 0.041, 0.008, 0.008, 0.005)
+  return (p, { instrumentos }) => {
+    const t = suave(p, 0.42, 0.84)
+    pato.position
+      .copy(instrumentos.extremidade("truque_do_rico"))
+      .add(v(-0.12 * t, 0.045 + 0.22 * Math.sin(Math.PI * t), 0.04 + 0.04 * t))
+    pato.rotation.z = 0.47 * Math.sin(TAU * t)
+    pato.scale.setScalar(janela(p, 0.4, 0.49, 0.8, 0.94))
+  }
+}
+
+function gotasDoPeixe(g) {
+  const gotas = Array.from({ length: 5 }, () => ovo(g, 0x7ab6c5, 0, 0, 0, 0.008, 0.019, 0.008))
+  return (p, { instrumentos }) => {
+    const cauda = instrumentos.extremidade("peixe_de_presente")
+    gotas.forEach((gota, i) => {
+      const t = suave(p, 0.29 + i * 0.045, 0.57 + i * 0.051)
+      gota.position
+        .copy(cauda)
+        .add(v(0.025 * (i - 2) * t, 0.075 * Math.sin(t * Math.PI) - 0.18 * t * t, 0.035 * t))
+      gota.visible = t > 0 && t < 1
+    })
+  }
+}
+
+export const efeitosDeMascote = {
+  banana_no_alto: festaDaBanana,
+  solo_de_ukulele: notasDoUkulele,
+  abraco_no_tim: afetoDoUrso,
+  pedra_de_estimacao: brilhoDaPedra,
+  comando_do_capitao: rotaDoCapitao,
+  analise_tatica: calculoDaRota,
+  truque_do_rico: patoDeBorracha,
+  peixe_de_presente: gotasDoPeixe,
+}

@@ -1,3 +1,4 @@
+import { efeitosDeMascote } from "./gestos-de-mascotes.js"
 import * as palco from "./efeitos-de-palco.js"
 import * as T from "three"
 import { v, TAU, suave, pulso, parte, ovo, curva, aro, grupo } from "./formas-de-efeito.js"
@@ -433,6 +434,7 @@ export const comemoracoesDaGaleria = {
   ressonancia: (g) => impacto(g, "martelo"),
   vazio_roxo: palco.vazioRoxo,
   festa_do_su: particulas("festa"),
+  ...efeitosDeMascote,
   solo_de_clarinete: palco.solo,
   plano_genial: palco.planoGenial,
   estrela_do_mar: palco.estrelaDoMar,

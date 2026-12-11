@@ -83,7 +83,7 @@ A made-to-measure character's shirt mask still takes the look's `cor`.
 {
   "v": 1,
   "pele": "#f2c9a8",                                  // any hex; PELES is the palette
-  "corpo": { "feminino": 0–1, "forte": 0–1, "cheinho": 0–1, "altura": 0.9–1.1, "cabeca": 1, "barriga": 0–1, "quadril": 0–1, "pernas": 0–1, "compacto": 0–1 },
+  "corpo": { "feminino": 0–1, "forte": 0–1, "cheinho": 0–1, "altura": 0.9–1.1, "cabeca": 1, "barriga": 0–1, "quadril": 0–1, "pernas": 0–1, "compacto": 0–2.4 },
   "rosto": {
     "olhos": "<id>", "iris": "<id>", "sobrancelha": "<id>", "cilios": "<id>", "nariz": "<id>", "boca": "<id>",
     "marcas": ["<id>", …],                             // up to 4
@@ -395,15 +395,32 @@ Para refazer as provas, use `uv run --no-project --with pillow --with playwright
 
 ### Segunda rodada de revisão e próximos universos
 
-A fila local contém 41 personagens em 11 lotes. Na Fenda do Biquíni, o quarteto é Bob Esponja, Lula Molusco com clarinete, Plankton com seu plano e Patrick Estrela. O pacote conserva cada peça como opção do editor. [Elenco da Nickelodeon](https://www.nick.com/fan-hub/spongebob-squarepants)
+A fila local contém 49 personagens em 13 lotes. Na Fenda do Biquíni, o quarteto é Bob Esponja, Lula Molusco com clarinete, Plankton com seu plano e Patrick Estrela. O pacote conserva cada peça como opção do editor. [Elenco da Nickelodeon](https://www.nick.com/fan-hub/spongebob-squarepants)
 
 Para os personagens parecidos, confira primeiro a silhueta no tamanho do cartão. Cody tem crista e bico estreito, Lani tem plumagem lisa, e Big Z tem peito largo, bico pesado e penas longas na nuca. Compare as quatro vistas lado a lado antes de contar com cores, acessórios e efeitos para distinguir o trio. A referência do Sr. Su é a foto original do pedido. Confira nela o comprimento do focinho, a ponte creme, a trufa e o contorno dos olhos. [Estudos de Tá Dando Onda](https://characterdesignreferences.com/art-of-animation-2/surfs-up)
 
 Para uma assinatura nova, primeiro compare a preparação, a pose principal e a recuperação com o efeito desligado. Quando houver um instrumento equipado, reutilize a peça do editor e meça a ponta no encaixe da mão, da boca ou do rosto. Trilhas de corte usam as posições anteriores da lâmina. Para impactos, confira quadro a quadro a ponta no instante do contato e a origem da poeira. Repita em outro corpo, busque diretamente o instante de impacto e volte ao repouso para conferir se os acessórios retornaram ao lugar.
 
-**Próximos lotes, aguardando produção**
+### Minions e Os Pinguins de Madagascar
 
-| Universo | Elenco proposto | O que distinguir pelo corpo e pelo rosto |
+As duas pranchas abrem com os quatro integrantes na mesma escala. Abaixo ficam as quatro vistas enquadradas individualmente. Compare primeiro o elenco no tamanho da miniatura, depois confira o encaixe dos olhos, bicos e objetos no perfil e no vídeo.
+
+| Minion | Como reconhecer na miniatura | Comemoração |
 | --- | --- | --- |
-| Minions | Kevin, Stuart, Bob e Otto | Altura, largura, quantidade de olhos, óculos, cabelo, dentes e postura de repouso. |
-| Os Pinguins de Madagascar | Capitão, Kowalski, Rico e Recruta | Linha dos ombros, pescoço, perfil e comprimento do bico, topete e formato das bochechas. |
+| Kevin | Alto, olhos duplos e feixe de cabelo em pé | Ergue a banana |
+| Stuart | Monóculo e cabelo repartido de lado | Faz um solo de ukulele |
+| Bob | Baixo e redondo, um olho castanho e outro verde | Abraça o ursinho Tim |
+| Otto | Corpo largo, fios curtos e aparelho no sorriso | Apresenta a pedra de estimação |
+
+As cápsulas, os óculos e as íris ocupam encaixes separados. O macacão tem uma blusa com mangas e um peitilho de jeans. A faixa de pernas curtas chega a 2.4 na receita. O cálculo das proporções dos códigos existentes continua o mesmo. [Minions na Illumination](https://www.illumination.com/movie/minions-the-rise-of-gru/)
+
+| Pinguim | Como reconhecer na miniatura | Comemoração |
+| --- | --- | --- |
+| Capitão | Ombros largos, pálpebras baixas e bico achatado | Faz continência e sinaliza com a outra asa |
+| Kowalski | Silhueta comprida e bico estreito | Traça a rota na prancheta |
+| Rico | Crista, bico marcado e mandíbula aberta | Revela um desentupidor escondido |
+| Recruta | Baixo, bochechas redondas e bico curto | Oferece um peixe e acena |
+
+As nadadeiras acompanham ombro, cotovelo e pulso. As membranas dos pés acompanham tornozelo e dedos. As mãos continuam disponíveis para segurar peças do catálogo. [Os Pinguins de Madagascar na DreamWorks](https://www.dreamworks.com/movies/penguins-of-madagascar)
+
+Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`, `asas-nadadeiras` e `pes-palmados`), os adereços da receita com `adereco.py` e o catálogo com `estilos.py`. Exporte `movimentos.glb` com `transferir.py` na pasta do `base.glb`, regenere as miniaturas com `miniaturas.py` e rode `revisar_universos.py minions pinguins-de-madagascar` para fotografar o kit e filmar os gestos nos corpos originais e alternativos.

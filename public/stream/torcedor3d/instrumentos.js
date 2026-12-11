@@ -2,6 +2,13 @@ import * as T from "three"
 
 // Both the wardrobe and shared actions use these GLBs, their grip frames and their original colours.
 export const instrumentosDe = {
+  banana_no_alto: { mao: "banana" },
+  solo_de_ukulele: { mao: "ukulele" },
+  abraco_no_tim: { mao: "urso-de-pelucia" },
+  pedra_de_estimacao: { mao: "pedra-com-olhos" },
+  analise_tatica: { mao: "prancheta-tatica" },
+  truque_do_rico: { mao: "desentupidor" },
+  peixe_de_presente: { mao: "peixe-prateado" },
   tres_espadas: { mao: "espada-nichirin", mao2: "espada-nichirin", face: "katana-de-boca" },
   laminas_do_deserto: { mao: "espada-nichirin", mao2: "espada-nichirin" },
   saudacao_da_lamina: { mao: "espada-nichirin" },
@@ -14,6 +21,13 @@ export const instrumentosDe = {
 }
 const pontos = { mao: "maoE", mao2: "maoD", face: "rosto" }
 const ponta = {
+  "urso-de-pelucia": [0, 0.4, 0],
+  "pedra-com-olhos": [0, 0.16, 0],
+  banana: [0.22, 0.53, 0],
+  desentupidor: [0, 0.45, 0],
+  "peixe-prateado": [0.34, 0.058, 0],
+  ukulele: [0, 0.62, 0],
+  "prancheta-tatica": [0, 0.5, 0],
   "espada-nichirin": [0.15, 1.46, 0],
   "katana-de-boca": [12.5, -1.81, 1.42],
   "bastao-do-tempo": [0, 1.06, 0],
@@ -78,7 +92,11 @@ export function instrumentosDoAtor(raiz, ossos, med, pontosDoRig, escolhidas, ma
     const para = raiz.localToWorld(alvo.clone()).sub(origem).normalize()
     const q = osso.getWorldQuaternion(new T.Quaternion())
     const delta = new T.Quaternion().setFromUnitVectors(de, para)
-    if (nome === "machado_de_stark") {
+    if (
+      ["machado_de_stark", "solo_de_ukulele", "analise_tatica", "abraco_no_tim", "pedra_de_estimacao"].includes(
+        nome,
+      )
+    ) {
       // Keep the broad face readable while rotating about the wrist-to-edge axis.
       // A roll about this axis leaves the measured point of contact in place.
       const base = raiz.localToWorld(medir(slot, [0, 0, 0]))
@@ -92,7 +110,7 @@ export function instrumentosDoAtor(raiz, ossos, med, pontosDoRig, escolhidas, ma
         .applyQuaternion(raiz.getWorldQuaternion(new T.Quaternion()))
         .projectOnPlane(para)
         .normalize()
-      if (normal.dot(frente) < 0) frente.negate()
+      if (nome === "machado_de_stark" && normal.dot(frente) < 0) frente.negate()
       const giro = Math.atan2(para.dot(normal.clone().cross(frente)), normal.dot(frente))
       delta.premultiply(new T.Quaternion().setFromAxisAngle(para, giro))
     }

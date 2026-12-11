@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { IMPACTO_JAJANKEN, CONTATO_SELO, CONTATO_SOCO, temAssinatura, varinhaNaEsquerda } from "./assinaturas.js"
 import { cruzarPresas } from "./rastros.js"
 import { teclaDoOrgao } from "./efeitos-de-palco.js"
+import { gestosDeMascote } from "./gestos-de-mascotes.js"
 import { instrumentosDe } from "./instrumentos.js"
 import { doisOssos } from "./bracos.js"
 import { folhaDaNota } from "./dinheiro.js"
@@ -295,6 +296,12 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
         alvos.push(v(h.x+sinal*x,h.y-.30+t*altura,h.z+.16+.17*t))
       }
       if(nome==="cao_divino") for(const osso of dedosEsquerdos.slice(3,9)) osso.rotateZ(-.91*t)
+    } else if (Object.hasOwn(gestosDeMascote, nome)) {
+      const peso = janela(p, 0, .10, .88, 1)
+      const destinos = gestosDeMascote[nome](p)
+      for (const [i, braco] of bracos.entries()) {
+        alvos[i] = local(braco.dedo).lerp(destinos[i].add(h), peso)
+      }
     } else if(nome==="solo_de_clarinete"){
       alvos[0]=v(h.x+.04,h.y-.24,h.z+.24)
       alvos[1]=v(h.x-.035,h.y-.30,h.z+.25)
@@ -440,6 +447,16 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       maco.animar(t, fora)
     }
     for (const [i,{a,b,mao,dedo,sinal}] of bracos.entries()) {
+      if (i === 1 && (nome === "solo_de_ukulele" || nome === "analise_tatica")) {
+        // A esquerda já passou pela IK. A direita toca as cordas ou o papel no encaixe real.
+        const instrumento = copia.instrumentos
+        const punho = instrumento.medir("mao", [0, 0, 0])
+        const musica = nome === "solo_de_ukulele"
+        instrumento.apontar(nome, "mao", punho.clone().add(musica ? v(.54, .32, .025) : v(.12, .39, -.045)))
+        const contato = musica ? [0, -.40 + .08*Math.sin(p*Math.PI*8), .13]
+          : [-.03 + .14*suave(p, .2, .66), .14 + .13*suave(p, .29, .75), .082]
+        alvos[i].lerp(instrumento.medir("mao", contato), janela(p, .04, .17, .83, .96))
+      }
       const alvo = alvos[i]
       const punho = local(mao)
       let destino
@@ -496,6 +513,9 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
         const giro=Math.PI*2*suave(p,.02,.40)
         alvo.add(v(.25+.26*Math.sin(giro),.32+.22*Math.cos(giro),.16+.14*Math.sin(giro)))
       }
+      else if (nome === "abraco_no_tim" || nome === "pedra_de_estimacao") alvo.add(v(.03,.42,.012))
+      else if (nome === "banana_no_alto") alvo.add(v(.16,.38,.035))
+      else if (nome === "truque_do_rico") alvo.add(v(.18,.45,.09))
       else if(nome==="solo_de_clarinete") alvo.copy(h).add(v(0,-.015,.17))
       if(alvo.distanceToSquared(punho)>.00001) instrumentos.apontar(nome,"mao",alvo,punho)
     }

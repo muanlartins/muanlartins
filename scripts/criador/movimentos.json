@@ -1260,6 +1260,166 @@
           ]
         ]
       }
+    },
+    "banana_no_alto": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 0.73,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Banana no alto",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "solo_de_ukulele": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 0.51,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Solo de ukulele",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "abraco_no_tim": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Abraço no Tim",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "pedra_de_estimacao": {
+      "fonte": "ual2",
+      "clipe": "Chest_Open",
+      "velocidade": 0.82,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Pedra de estimação",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "comando_do_capitao": {
+      "fonte": "ual1",
+      "clipe": "Walk_Formal_Loop",
+      "velocidade": 0.7,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Sinal do capitão",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "analise_tatica": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "velocidade": 0.78,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Análise tática",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "truque_do_rico": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.71,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Truque do Rico",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "peixe_de_presente": {
+      "fonte": "ual2",
+      "clipe": "Yes",
+      "velocidade": 0.66,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Peixe de presente",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
     }
   }
 }

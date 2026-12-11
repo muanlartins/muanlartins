@@ -3439,5 +3439,617 @@
         }
       }
     }
+  },
+  {
+    "id": "kevin",
+    "nome": "Kevin",
+    "universo": "Minions",
+    "assinatura": "banana_no_alto",
+    "receita": {
+      "pele": "#353538",
+      "corpo": {
+        "altura": 1.08,
+        "compacto": 1.79,
+        "cheinho": 0.19,
+        "quadril": 0.21,
+        "barriga": 0.11
+      },
+      "rosto": {
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "capsula-com-topete",
+          "cores": [
+            "#f3ce4c",
+            "#46362c",
+            "#adc3cf"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-de-oficina",
+          "cores": [
+            "#afb8bd",
+            "#303438",
+            "#fff8e6"
+          ]
+        },
+        "face": {
+          "id": "olhar-bicolor",
+          "cores": [
+            "#986637",
+            "#986637",
+            "#312826"
+          ]
+        },
+        "peito": {
+          "id": "jardineira-de-oficina",
+          "cores": [
+            "#f3ce4c",
+            "#507598",
+            "#303745"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-macacao",
+          "cores": [
+            "#f3ce4c",
+            "#507598"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#507598",
+            "#40637f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#33363b",
+            "#47484d"
+          ]
+        },
+        "mao": {
+          "id": "banana",
+          "cores": [
+            "#f0cd4b",
+            "#987746",
+            "#fff1ac"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "stuart",
+    "nome": "Stuart",
+    "universo": "Minions",
+    "assinatura": "solo_de_ukulele",
+    "receita": {
+      "pele": "#353538",
+      "corpo": {
+        "altura": 0.98,
+        "compacto": 2.08,
+        "cheinho": 0.26,
+        "quadril": 0.36,
+        "barriga": 0.16
+      },
+      "rosto": {
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "capsula-com-risca",
+          "cores": [
+            "#f3ce4c",
+            "#46362c",
+            "#adc3cf"
+          ]
+        },
+        "oculos": {
+          "id": "monoculo-de-oficina",
+          "cores": [
+            "#afb8bd",
+            "#303438",
+            "#fff8e6"
+          ]
+        },
+        "face": {
+          "id": "olhar-monocular",
+          "cores": [
+            "#986637",
+            "#986637",
+            "#312826"
+          ]
+        },
+        "peito": {
+          "id": "jardineira-de-oficina",
+          "cores": [
+            "#f3ce4c",
+            "#507598",
+            "#303745"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-macacao",
+          "cores": [
+            "#f3ce4c",
+            "#507598"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#507598",
+            "#40637f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#33363b",
+            "#47484d"
+          ]
+        },
+        "mao": {
+          "id": "ukulele",
+          "cores": [
+            "#a96138",
+            "#482d29",
+            "#f3d998"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "bob-minion",
+    "nome": "Bob",
+    "universo": "Minions",
+    "assinatura": "abraco_no_tim",
+    "receita": {
+      "pele": "#353538",
+      "corpo": {
+        "altura": 0.9,
+        "compacto": 2.39,
+        "cheinho": 0.69,
+        "quadril": 0.65,
+        "barriga": 0.41
+      },
+      "rosto": {
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "capsula-redonda",
+          "cores": [
+            "#f3ce4c",
+            "#46362c",
+            "#adc3cf"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-de-oficina",
+          "cores": [
+            "#afb8bd",
+            "#303438",
+            "#fff8e6"
+          ]
+        },
+        "face": {
+          "id": "olhar-bicolor",
+          "cores": [
+            "#986637",
+            "#719255",
+            "#312826"
+          ]
+        },
+        "peito": {
+          "id": "jardineira-de-oficina",
+          "cores": [
+            "#f3ce4c",
+            "#507598",
+            "#303745"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-macacao",
+          "cores": [
+            "#f3ce4c",
+            "#507598"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#507598",
+            "#40637f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#33363b",
+            "#47484d"
+          ]
+        },
+        "mao": {
+          "id": "urso-de-pelucia",
+          "cores": [
+            "#a47651",
+            "#d6b390",
+            "#3a302b"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "otto",
+    "nome": "Otto",
+    "universo": "Minions",
+    "assinatura": "pedra_de_estimacao",
+    "receita": {
+      "pele": "#353538",
+      "corpo": {
+        "altura": 1.04,
+        "compacto": 2.26,
+        "cheinho": 0.98,
+        "quadril": 0.88,
+        "barriga": 0.59
+      },
+      "rosto": {
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "capsula-com-aparelho",
+          "cores": [
+            "#f3ce4c",
+            "#46362c",
+            "#adc3cf"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-de-oficina",
+          "cores": [
+            "#afb8bd",
+            "#303438",
+            "#fff8e6"
+          ]
+        },
+        "face": {
+          "id": "olhar-bicolor",
+          "cores": [
+            "#986637",
+            "#986637",
+            "#312826"
+          ]
+        },
+        "peito": {
+          "id": "jardineira-de-oficina",
+          "cores": [
+            "#f3ce4c",
+            "#507598",
+            "#303745"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-macacao",
+          "cores": [
+            "#f3ce4c",
+            "#507598"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#507598",
+            "#40637f"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#33363b",
+            "#47484d"
+          ]
+        },
+        "mao": {
+          "id": "pedra-com-olhos",
+          "cores": [
+            "#94867e",
+            "#f6ebcb",
+            "#343234"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "capitao-pinguim",
+    "nome": "Capitão",
+    "universo": "Os Pinguins de Madagascar",
+    "assinatura": "comando_do_capitao",
+    "receita": {
+      "pele": "#262b35",
+      "corpo": {
+        "altura": 1.02,
+        "compacto": 2.04,
+        "cheinho": 0.58,
+        "forte": 0.87,
+        "quadril": 0.58
+      },
+      "rosto": {
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "plumagem-de-comando",
+          "cores": [
+            "#202738",
+            "#f3efdd",
+            "#719eaf"
+          ]
+        },
+        "face": {
+          "id": "bico-de-comando",
+          "cores": [
+            "#efa549",
+            "#ce743b",
+            "#6d4235"
+          ]
+        },
+        "peito": {
+          "id": "ventre-de-pinguim",
+          "cores": [
+            "#202738",
+            "#f3efdd"
+          ]
+        },
+        "cima": {
+          "id": "asas-nadadeiras",
+          "cores": [
+            "#242c39",
+            "#414956"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#262b35",
+            "#292f3c"
+          ]
+        },
+        "pes": {
+          "id": "pes-palmados",
+          "cores": [
+            "#e5a052",
+            "#bf7640"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "kowalski",
+    "nome": "Kowalski",
+    "universo": "Os Pinguins de Madagascar",
+    "assinatura": "analise_tatica",
+    "receita": {
+      "pele": "#262b35",
+      "corpo": {
+        "altura": 1.1,
+        "compacto": 1.57,
+        "cheinho": 0.16,
+        "forte": 0.2,
+        "quadril": 0.16
+      },
+      "rosto": {
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "plumagem-alongada",
+          "cores": [
+            "#202738",
+            "#f3efdd",
+            "#719eaf"
+          ]
+        },
+        "face": {
+          "id": "bico-comprido",
+          "cores": [
+            "#efa549",
+            "#ce743b",
+            "#6d4235"
+          ]
+        },
+        "peito": {
+          "id": "peito-de-ave-esguia",
+          "cores": [
+            "#202738",
+            "#f3efdd"
+          ]
+        },
+        "cima": {
+          "id": "asas-nadadeiras",
+          "cores": [
+            "#242c39",
+            "#414956"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#262b35",
+            "#292f3c"
+          ]
+        },
+        "pes": {
+          "id": "pes-palmados",
+          "cores": [
+            "#e5a052",
+            "#bf7640"
+          ]
+        },
+        "mao": {
+          "id": "prancheta-tatica",
+          "cores": [
+            "#875d3e",
+            "#ece1b9",
+            "#384d57"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "rico-pinguim",
+    "nome": "Rico",
+    "universo": "Os Pinguins de Madagascar",
+    "assinatura": "truque_do_rico",
+    "receita": {
+      "pele": "#262b35",
+      "corpo": {
+        "altura": 1.04,
+        "compacto": 2.04,
+        "cheinho": 0.73,
+        "forte": 0.65,
+        "quadril": 0.73
+      },
+      "rosto": {
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "plumagem-com-crista",
+          "cores": [
+            "#202738",
+            "#f3efdd",
+            "#719eaf"
+          ]
+        },
+        "face": {
+          "id": "bico-marcado",
+          "cores": [
+            "#efa549",
+            "#ce743b",
+            "#6d4235"
+          ]
+        },
+        "peito": {
+          "id": "ventre-de-pinguim",
+          "cores": [
+            "#202738",
+            "#f3efdd"
+          ]
+        },
+        "cima": {
+          "id": "asas-nadadeiras",
+          "cores": [
+            "#242c39",
+            "#414956"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#262b35",
+            "#292f3c"
+          ]
+        },
+        "pes": {
+          "id": "pes-palmados",
+          "cores": [
+            "#e5a052",
+            "#bf7640"
+          ]
+        },
+        "mao": {
+          "id": "desentupidor",
+          "cores": [
+            "#a24e3c",
+            "#c39962",
+            "#723b33"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "recruta",
+    "nome": "Recruta",
+    "universo": "Os Pinguins de Madagascar",
+    "assinatura": "peixe_de_presente",
+    "receita": {
+      "pele": "#262b35",
+      "corpo": {
+        "altura": 0.9,
+        "compacto": 2.4,
+        "cheinho": 0.61,
+        "forte": 0.08,
+        "quadril": 0.61
+      },
+      "rosto": {
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "plumagem-arredondada",
+          "cores": [
+            "#202738",
+            "#f3efdd",
+            "#719eaf"
+          ]
+        },
+        "face": {
+          "id": "bico-curto",
+          "cores": [
+            "#efa549",
+            "#ce743b",
+            "#6d4235"
+          ]
+        },
+        "peito": {
+          "id": "peito-de-ave-redonda",
+          "cores": [
+            "#202738",
+            "#f3efdd"
+          ]
+        },
+        "cima": {
+          "id": "asas-nadadeiras",
+          "cores": [
+            "#242c39",
+            "#414956"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#262b35",
+            "#292f3c"
+          ]
+        },
+        "pes": {
+          "id": "pes-palmados",
+          "cores": [
+            "#e5a052",
+            "#bf7640"
+          ]
+        },
+        "mao": {
+          "id": "peixe-prateado",
+          "cores": [
+            "#88b3b9",
+            "#d1ddc8",
+            "#354e5e"
+          ]
+        }
+      }
+    }
   }
 ]

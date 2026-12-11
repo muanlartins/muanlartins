@@ -227,6 +227,15 @@ test("old and imported recipes keep the chibi head and independently adjustable 
   }
 })
 
+test("shared recipes preserve leg proportions for both classic and short mascot bodies", () => {
+  for (const compacto of [0, .45, 1, 1.79, 2.4]) {
+    const r = normalizar({ corpo: { compacto } })
+    assert.equal(receitaDoCodigo(codigoDe(r)).corpo.compacto, compacto)
+    assert.equal(r.corpo.cabeca, 1)
+  }
+  assert.equal(normalizar({ corpo: { compacto: 10 } }).corpo.compacto, 2.4)
+})
+
 test("famosos: the kit's bases and every ready-made character, each once with a drawable ref, named as p:<id>", () => {
   const sem = famosos({})
   assert.equal(sem.length, new Set([...Object.values(ESPECIAIS), ...PADROES]).size)

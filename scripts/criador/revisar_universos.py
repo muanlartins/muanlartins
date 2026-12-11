@@ -27,6 +27,8 @@ FILA = [
     ("Jujutsu Kaisen", "jujutsu-kaisen"),
     ("Da comunidade", "sr-su"),
     ("Bob Esponja", "bob-esponja"),
+    ("Minions", "minions"),
+    ("Os Pinguins de Madagascar", "pinguins-de-madagascar"),
 ]
 
 FILME = (
@@ -85,16 +87,25 @@ def prancha(bases, slug):
     import io
 
     itens = [{"nome": b["nome"], "valor": "base:" + b["id"]} for b in bases]
-    opcoes = dict(receitas=itens, cor="", natal=False, fundo="#ffffff")
+    comparar = slug in {"minions", "pinguins-de-madagascar"}
+    opcoes = dict(receitas=itens, cor="", natal=False, fundo="#ffffff", comparar=comparar)
+    cabecalho = 163 if comparar else 0
     url = rodar(receitas.PAGINA % (IMPORTS, json.dumps(opcoes)), KIT_PADRAO)
     with Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))) as captura:
-        folha = Image.new("RGB", (996, 52 + 218 * len(itens)), "white")
+        folha = Image.new("RGB", (996, cabecalho + 52 + 218 * len(itens)), "white")
         d = ImageDraw.Draw(folha)
         fonte = ImageFont.truetype("DejaVuSans.ttf", 15)
+        if comparar:
+            d.text((12, 72), "Na mesma escala", font=fonte, fill="#263952")
+            for j, b in enumerate(bases):
+                mini = captura.crop((1544, (j+1)*420-130, 1664, (j+1)*420))
+                centro = 248 + j * 210
+                folha.paste(mini, (centro - 60, 1))
+                d.text((centro, 145), b["nome"], font=fonte, anchor="mm", fill="#263952")
         for i, angulo in enumerate(("Frente", "Três quartos", "Perfil", "Costas")):
-            d.text((248 + i * 210, 25), angulo, font=fonte, anchor="mm", fill="#46566c")
+            d.text((248 + i * 210, cabecalho + 25), angulo, font=fonte, anchor="mm", fill="#46566c")
         for j, b in enumerate(bases):
-            y = 49 + j * 218
+            y = cabecalho + 49 + j * 218
             d.line((12, y, 982, y), fill="#d4dce2")
             for k, palavra in enumerate(b["nome"].split()):
                 d.text((10, y + 70 + 19 * k), palavra, font=fonte, fill="#263952")
@@ -163,13 +174,9 @@ img,video{display:block;width:100%;height:auto}h1,h2{margin:0}p{margin:8px 0 16p
 summary,a{color:var(--klein)}summary{cursor:pointer;padding:12px 0}video{max-width:630px}
 nav{display:flex;flex-wrap:wrap;gap:4px 16px}nav a{padding:6px 0}:focus-visible{outline:2px solid var(--klein);outline-offset:2px}
 </style><main><h1>Personagens para revisar</h1><p>Aguardando sua revisão. Abra uma prancha para ampliar ou veja as comemorações em movimento.</p>"""
-    navegacao = '<nav aria-label="Universos">' + "".join(atalhos) + '<a href="#fila">Na fila de produção</a></nav>'
-    (SAIDA / "index.html").write_text(
-        pagina + navegacao + "".join(secoes) + """<aside id="fila"><h2>Na fila de produção</h2>
-<p>Minions · Kevin, Stuart, Bob e Otto</p>
-<p>Os Pinguins de Madagascar · Capitão, Kowalski, Rico e Recruta</p>
-</aside></main></html>"""
-    )
+    navegacao = '<nav aria-label="Universos">' + "".join(atalhos) + "</nav>"
+    (SAIDA / "index.html").write_text(pagina + navegacao + "".join(secoes) + "</main></html>")
+
 
 
 def main():
