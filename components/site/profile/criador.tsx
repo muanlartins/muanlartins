@@ -26,7 +26,7 @@ type Peca = { id: string; slot: string; nome?: string; cores?: string[]; estilo?
 type Opcao = { id: string; nome?: string; padrao?: boolean }
 /** A ready-made look (scripts/criador/estilos.py): its clothes and props, in their colours. */
 type Estilo = { id: string; nome: string; manter?: string[]; pecas: Record<string, Usada> }
-type Catalogo = { pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[] }
+type Catalogo = { pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[]; bases?: { id: string; nome: string; receita: Partial<Receita> }[] }
 // receita.js is plain JS: its functions typed once here
 const normalizar = R.normalizar as unknown as (r: unknown, catalogo?: Catalogo | null) => Receita
 const receitaPadrao = R.receitaPadrao as unknown as (login: string, catalogo: Catalogo) => Receita
@@ -98,6 +98,10 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
     if (!catalogo) return null
     return (codigo && receitaDoCodigo(codigo)) || receitaPadrao(login, catalogo)
   }, [catalogo, codigo, login])
+  const bases = useMemo(() => [
+    ...(catalogo?.bases ?? []).map(b => ({ id: b.id, nome: b.nome, codigo: codigoDe(normalizar(b.receita, catalogo)) })),
+    ...Object.values(ESPECIAIS).map(id => ({ id, nome: (NOMES as Record<string, string>)[id], codigo: receitaDoPronto(id)! })),
+  ], [catalogo])
   const ref = codigo ?? receitaPadraoDe(login)
 
   const desejado = useRef({ ref, cor })
@@ -345,13 +349,14 @@ export function Criador({ login, codigo, cor, aoMudar }: { login: string; codigo
               </>}
             </TabPanel>}
             {aba === "estilos" && <TabPanel id="estilos" idPrefix="criador" className="space-y-4">
-              <Grupo titulo="Usar como base"><div className="flex flex-wrap gap-2">
-                {Object.values(ESPECIAIS).map((id) => <Button size="sm" key={id} onClick={() => {
-                  aoMudar(receitaDoPronto(id))
+              <Opcoes titulo="Usar como base" grupo="base" opcoes={bases} valor={bases.find(b => b.codigo === codigo)?.id ?? ""}
+                mudar={(id) => {
+                  const base = bases.find(b => b.id === id)
+                  if (!base) return
+                  aoMudar(base.codigo)
                   setAba("corpo")
                   setIndiceLivre(0)
-                }}>{(NOMES as Record<string, string>)[id]}</Button>)}
-              </div></Grupo>
+                }} />
               <p className="text-[14px] text-muted">Um estilo troca a roupa e os adereços. O corpo, o rosto e o cabelo continuam os seus.</p>
               <Opcoes titulo="Estilos" grupo="estilo" opcoes={catalogo?.estilos ?? []}
                 valor={(catalogo?.estilos ?? []).find((e) => Object.entries(e.pecas).every(([slot, p]) => receita.pecas[slot]?.id === p.id))?.id ?? ""}
@@ -385,7 +390,7 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
 function Miniatura({ grupo, id }: { grupo: string; id: string }) {
   const [falhou, setFalhou] = useState(false)
   if (falhou) return null
-  const largo = LARGOS.has(grupo), alto = grupo === "estilo"
+  const largo = LARGOS.has(grupo), alto = (grupo === "estilo" || grupo === "base")
   return (
     // eslint-disable-next-line @next/next/no-img-element -- a file of the kit, outside the build
     <img src={R.urlDoKit(KIT, `miniaturas/${grupo}-${id || "nenhum"}.webp`)} alt="" width={largo ? 128 : 64} height={alto ? 96 : 64} loading="lazy"

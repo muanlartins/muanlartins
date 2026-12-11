@@ -32,7 +32,8 @@ PAGINA = """<!doctype html><html><head><meta charset='utf-8'>
 import * as THREE from "three"
 import { carregarKit, prepararReceita, montarPreparada } from "/stream/torcedor3d/kit.js"
 import { criarDesenho } from "/stream/torcedor3d/personagem.js"
-import { PADRAO, SLOT_DAS_PECAS, normalizar, receitaPadrao } from "/stream/torcedor3d/receita.js"
+import { PADRAO, SLOT_DAS_PECAS, normalizar, receitaDoCodigo, receitaPadrao } from "/stream/torcedor3d/receita.js"
+import { ESPECIAIS, receitaDoPronto } from "/stream/torcedor3d/elenco.js"
 const LADO = %d
 window.pronto = (async () => {
   const kit = await carregarKit()
@@ -79,6 +80,12 @@ window.pronto = (async () => {
     curto(r)
     for (const [slot, p] of Object.entries(e.pecas)) r.pecas[slot] = structuredClone(p)
     tarefas.push({ arquivo: `estilo-${e.id}`, r, zona: "estilo" })
+  }
+  for (const {id, receita} of cat.bases ?? []) {
+    tarefas.push({arquivo: "base-" + id, r: normalizar(receita, cat), zona: "estilo"})
+  }
+  for (const id of Object.values(ESPECIAIS)) {
+    tarefas.push({arquivo: "base-" + id, r: receitaDoCodigo(receitaDoPronto(id)), zona: "estilo"})
   }
   // a face option: the face from the front, no hair over the brows
   for (const [camada, opcoes] of Object.entries(cat.rosto ?? {}))

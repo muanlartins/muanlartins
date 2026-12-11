@@ -89,6 +89,19 @@ ROSTO = {
              "cor": TRACO, "alfa": 0.8}]},
     ],
     "marcas": [
+        {"id": "raio", "nome": "Raio na testa", "padrao": False, "desenho": [
+            {"forma":"linha","em":"testa","dx":-1.27,"dy":-.15,"pts":[[-.26,-.65],[.16,-.12],[-.11,-.08],[.18,.46]],
+             "largura":.125,"cor":"#9b4343"}]},
+        {"id":"riscos-nas-bochechas","nome":"Três riscos nas bochechas", "padrao": False,"desenho":[
+            {"forma":"linha","em":"bochechaL","espelho":True,"pts":[[-.46,y],[.01,y-.07],[.53,y-.16+i*.12]],
+             "largura":.090,"cor":"#67493d"} for i,y in enumerate([-.29,.035,.35])]},
+        {"id":"cicatriz-costurada","nome":"Cicatriz costurada", "padrao": False,"desenho":[
+            {"forma":"linha","em":"olhoBaixoL","dy":.35,"pts":pts,"largura":.089,"cor":"#855142"}
+            for pts in [[[-.37,0],[.02,.09],[.55,-.03]],[[-.06,-.08],[0,.21]],[[.25,-.07],[.30,.17]]]]},
+        {"id":"marca-de-chama","nome":"Marca de chama", "padrao": False,"desenho":[
+            {"forma":"linha","em":"testa","dx":1.45,"dy":-.13,"fechado":True,"cor":"#9d4349",
+             "pts":[[-1.0,-.80],[-.47,-.67],[-.55,-1.15],[.22,-.75],[.83,-1.04],[.68,-.44],
+                    [1.17,-.30],[.84,.34],[.39,.64],[.34,.94],[-.15,.61],[-.61,.75],[-.32,.25],[-.82,-.16]]}]},
         {"id": "sardas", "nome": "Sardas", "padrao": True, "desenho": [
             {"forma": "pontos", "em": "bochechaL", "dx": 0.1, "dy": -0.25, "raio": 0.75, "n": 8, "r": 0.06, "semente": 3,
              "cor": "#8f5638", "alfa": 0.55, "espelho": True},

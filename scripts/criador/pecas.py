@@ -106,6 +106,25 @@ def cava(funda=0.02):
 # (m); barra: trims' width in edge rings (0: none); cobre: what the runtime hides (receita.js's chains; the trunk's
 # start moves down to the collar's lowest point by itself, fundo_da_gola).
 PECAS = {
+    "beca-escolar": dict(slot="cima", nome="Beca escolar com gravata", tipo="beca",
+                         cores=["#282934", "#d7d3ca", "#964032"], cadeias={TRONCO, BRACO, PESCOCO},
+                         cortes=[gola(), barra(.67), *manga(.97)], saia=.50, folga_da_saia=.012,
+                         folga=.014, solta=.014, cobre={"tronco":[0,.64],"braco":[0,.95]}),
+    "jaqueta-de-gola": dict(slot="cima", nome="Jaqueta com zíper", tipo="jaqueta",
+                          cores=["#e28630","#354b6b","#ddd9c8"], cadeias={TRONCO, BRACO, PESCOCO},
+                          cortes=[gola(), barra(.85), *manga(.95)], folga=.013, solta=.012,
+                          cobre={"tronco":[0,.82],"braco":[0,.92]}),
+    "haori-xadrez": dict(slot="cima", nome="Haori xadrez", tipo="xadrez",
+                          cores=["#4d9e85","#272e35","#382f37"], cadeias={TRONCO, BRACO, PESCOCO},
+                          cortes=[gola(), barra(.92), *manga(.86)], folga=.019, solta=.030,
+                          cobre={"tronco":[0,.90],"braco":[0,.82]}),
+    "colete-aberto": dict(slot="cima", nome="Colete aberto", tipo="aberto",
+                          cores=["#bf3834","#e1b962"], cadeias={TRONCO, BRACO, PESCOCO},
+                          cortes=[*gola_v(.09), barra(.60), *cava()], folga=.012, solta=.008,
+                          cobre={}),
+    "sandalias": dict(slot="pes", nome="Sandálias de tira", tipo="sandalia", cores=["#976441","#c49458"],
+                      cadeias={PERNA}, cortes=[(p,-d,s,l,True,0) for p,d,s,l,*_ in perna(.96)],
+                      folga=.008, solta=0, cobre={}),
     "camiseta": dict(slot="cima", nome="Camiseta", padrao=True, cores=["#3f5f9e", "#f2f2ee"],
                      cadeias={TRONCO, BRACO, PESCOCO}, cortes=[gola(), barra(0.8), *manga(0.27)],
                      folga=0.011, solta=0.022, camada=2, cobre={"tronco": [0, 0.8], "braco": [0, 0.25]}, estampa=True),
@@ -308,9 +327,9 @@ def vestir(ob, d, cadeia_da_face):
         faixa = any(f and cad[0] in ch and (ld is None or ld == cad[1]) and -f - 1e-4 <= (c - co).dot(no) <= 1e-4
                     for (co, no, ch, ld, _, f) in d["cortes"])
         p.material_index = 1 if faixa else 0
-    if d.get("tipo") in ("colete", "maga"):
+    if d.get("tipo") in ("colete", "maga", "beca", "jaqueta", "xadrez"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("colete", "bota", "maga"):
+    if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "aberto", "sandalia"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -332,6 +351,52 @@ def paineis_da_roupa(ob, d):
         dividir(Vector((0, 0, dobra)), vertical)
         for f in bm.faces:
             f.material_index = int(f.calc_center_median().z >= dobra)
+    elif d["tipo"] == "sandalia":
+        piso = min(v.co.z for v in bm.verts)
+        tornozelo = O["L_Foot"].y
+        dedos = O["L_ToeBase_end"].y
+        faixas = [tornozelo + (dedos - tornozelo)*t for t in (.35,.58)]
+        dividir((0,0,piso+.018), vertical)
+        for y in faixas:
+            dividir((0,y,0), (0,1,0))
+        for f in bm.faces:
+            f.material_index = int(f.calc_center_median().z < piso+.018)
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not f.material_index and
+                                   not min(faixas) <= f.calc_center_median().y <= max(faixas)], context="FACES")
+    elif d["tipo"] in ("aberto","beca","jaqueta","xadrez"):
+        tipo = d["tipo"]
+        eixo = Vector((1,0,0))
+        abertura = {"aberto": .042, "beca": .046, "jaqueta": .005, "xadrez": .036}[tipo]
+        for x in (-abertura, abertura):
+            dividir((x,0,0), eixo)
+        if tipo == "beca":
+            for x in (-.010,.010):
+                dividir((x,0,0), eixo)
+            dividir((0,0,z_tronco(.38)), vertical)
+        if tipo == "jaqueta":
+            dividir((0,0,z_tronco(.22)), vertical)
+        if tipo == "xadrez":
+            passo = .063
+            for i in range(math.floor(min(v.co.x for v in bm.verts)/passo)+1,
+                           math.ceil(max(v.co.x for v in bm.verts)/passo)):
+                dividir((i*passo,0,0), eixo)
+            for i in range(math.floor(min(v.co.z for v in bm.verts)/passo)+1,
+                           math.ceil(max(v.co.z for v in bm.verts)/passo)):
+                dividir((0,0,i*passo), vertical)
+        remover = []
+        for f in bm.faces:
+            c = f.calc_center_median()
+            frente = c.y < O["J_Bip_C_Neck"].y and abs(c.x) < abertura
+            if tipo == "aberto" and frente:
+                remover.append(f)
+            elif tipo == "beca":
+                f.material_index = 2 if frente and abs(c.x)<.010 and c.z>z_tronco(.38) else int(frente)
+            elif tipo == "jaqueta":
+                f.material_index = 2 if frente else int(c.z > z_tronco(.22) or f.material_index == 1)
+            elif tipo == "xadrez":
+                f.material_index = 2 if frente else (math.floor(c.x/passo)+math.floor(c.z/passo)) % 2
+        if remover:
+            bmesh.ops.delete(bm, geom=remover, context="FACES")
     elif d["tipo"] == "maga":
         faixas = [(z_tronco(t+.026), z_tronco(t)) for t in (.19, .30, .41)]
         meia_largura = .062
@@ -463,6 +528,9 @@ def saia_da_tunica(id_, d):
     faces = []
     for j in range(len(niveis)-1):
         for i in range(n):
+            a = fase[i] + math.pi/n
+            if d.get("tipo") == "beca" and math.sin(a)<0 and abs(math.cos(a))<.26:
+                continue  # the open robe reveals the trousers as the legs move
             k = (i+1)%n
             faces.append((j*n+i,(j+1)*n+i,(j+1)*n+k,j*n+k))
     me = bpy.data.meshes.new(id_+"-saia")
@@ -476,7 +544,10 @@ def saia_da_tunica(id_, d):
         me.materials.append(mat)
     for f in me.polygons:
         j = f.index//n
-        f.material_index = 2 if j < 3 else 1 if j>=len(niveis)-3 else 0
+        if d.get("tipo") == "beca":
+            f.material_index = 0
+        else:
+            f.material_index = 2 if j < 3 else 1 if j>=len(niveis)-3 else 0
         f.use_smooth = True
     pelvis = ob.vertex_groups.new(name="J_Bip_C_Hips")
     pernas = [ob.vertex_groups.new(name=f"J_Bip_{lado}_UpperLeg") for lado in ["R","L"]]

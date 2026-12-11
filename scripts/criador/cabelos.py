@@ -288,6 +288,68 @@ def espetado(m):
     franja(m, n=5, comp=0.07, larg=0.026, abre=55)
 
 
+def pontas_altas(m):
+    calota(m, linha_padrao(69, 96, 120))
+    for el, n, altura in ((19, 7, .112), (43, 11, .094), (65, 12, .081)):
+        for i in range(n):
+            az = i * 360 / n + el
+            rumo = direcao(az, 12 + el * .32)
+            mecha(m, az, el, altura * (1 + .14 * math.cos(az)), .031, .017,
+                  rumo=rumo, rigidez=.997, abraca=False, ponta=1.25,
+                  mat=int(el == 43 and i % 3 == 0))
+    costeletas(m, .046)
+
+
+def penteado_para_tras(m):
+    calota(m, linha_padrao(61, 94, 123))
+    for el, n in ((28, 11), (58, 14)):
+        for i in range(n):
+            az = 360*i/n + el*.4
+            rumo = direcao(az, 51) + Vector((0,.94,.12))
+            mecha(m, az, el, .065+.009*math.sin(i), .032, .012, rumo=rumo,
+                  rigidez=.97, abraca=False, ponta=1.4, mat=int(i%4==2))
+    contorno(m, 92, 268, 10, .088, .026, el=82, rigidez=.45, afasta=.008)
+    costeletas(m, .085)
+
+
+def franja_de_heroi(m):
+    calota(m, linha_padrao(66, 98, 128))
+    for az, comp, rumo in [(-45,.095,-45),(-22,.089,-38),(2,.12,-34),
+                           (25,.084,40),(43,.10,49)]:
+        mecha(m, az, 47, comp, .037, .012, rumo=direcao(rumo,121), rigidez=.53, ponta=1.30)
+    costeletas(m, .11, .028)
+    contorno(m, 90, 270, 12, .08, .031, el=75)
+
+
+def ondas_longas(m):
+    calota(m, linha_padrao(76, 105, 128), folga=.008)
+    franja(m, n=8, comp=.084, larg=.028)
+    for i in range(18):
+        az = 49 + i * 262 / 17
+        raiz, normal = superficie(direcao(az, 60))
+        radial = direcao(az, 90)
+        lado = Vector((-radial.y, radial.x, 0))
+        vertices, faces = [], []
+        passos, lados = 22, 8
+        for j in range(passos+1):
+            t = j/passos
+            fase = t*math.pi*3.5 + i*.57
+            centro = raiz + U*(normal*.005 + Vector((0,0,-t*(.194+.018*math.cos(i))))
+                               + radial*(.029*math.sin(t*math.pi*.80)+.007*math.sin(fase)*t)
+                               + lado*(.014*math.sin(fase)*min(1,4*t)))
+            centro = fora(centro, U*.008)
+            raio = U*(.020+.004*math.sin(math.pi*t))*max(.025, 1-t**4)
+            for k in range(lados):
+                ang = k*2*math.pi/lados
+                vertices.append(centro + raio*(lado*math.cos(ang)+.72*radial*math.sin(ang)))
+                if j:
+                    fim=j*lados+k
+                    prox=j*lados+(k+1)%lados
+                    faces.append((fim-lados,prox-lados,prox,fim))
+        m.add(vertices, faces, int(i%5==1))
+    costeletas(m, .11)
+
+
 def medio(m):
     calota(m, linha_padrao(74, 98, 128))
     franja(m, n=7, comp=0.1, larg=0.026)
@@ -379,6 +441,10 @@ def marias_chiquinhas(m):
 
 
 ESTILOS = {
+    "cabelo-para-tras": dict(nome="Mechas para trás", f=penteado_para_tras),
+    "cabelo-franja-partida": dict(nome="Franja partida", f=franja_de_heroi),
+    "cabelo-pontas-altas": dict(nome="Pontas altas", f=pontas_altas),
+    "cabelo-ondas-longas": dict(nome="Ondas longas", f=ondas_longas),
     "cabelo-trancas-contas": dict(nome="Tranças com contas", f=trancas_com_contas, padrao=False),
     "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),
     "cabelo-duplo": dict(nome="Marias-chiquinhas", f=marias_chiquinhas, padrao=False),

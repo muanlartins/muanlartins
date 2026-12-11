@@ -1,0 +1,438 @@
+[
+  {
+    "id": "harry-potter",
+    "nome": "Harry Potter",
+    "receita": {
+      "pele": "#f1cbb4",
+      "corpo": {
+        "altura": 0.96,
+        "compacto": 0.37
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "sobrancelha": "reta",
+        "corOlhos": "#548072",
+        "corSobrancelha": "#342a27",
+        "marcas": [
+          "raio"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-lateral",
+          "cores": [
+            "#342a27",
+            "#231f21"
+          ]
+        },
+        "cima": {
+          "id": "beca-escolar",
+          "cores": [
+            "#2d2c34",
+            "#c7c4c1",
+            "#8c3133"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#44414a",
+            "#38353c"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#332d30",
+            "#28262c"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-redondos",
+          "cores": [
+            "#29252c"
+          ]
+        },
+        "pescoco": {
+          "id": "cachecol",
+          "cores": [
+            "#942f38",
+            "#e7b45d"
+          ]
+        },
+        "mao": {
+          "id": "varinha",
+          "cores": [
+            "#57382e",
+            "#977453"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "naruto",
+    "nome": "Naruto Uzumaki",
+    "receita": {
+      "pele": "#f3c49b",
+      "corpo": {
+        "altura": 0.94,
+        "forte": 0.13,
+        "compacto": 0.34
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "sobrancelha": "brava",
+        "corOlhos": "#468fc7",
+        "corSobrancelha": "#f6c63c",
+        "marcas": [
+          "riscos-nas-bochechas"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-espetado",
+          "cores": [
+            "#f6c63c",
+            "#de9630"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-de-gola",
+          "cores": [
+            "#f38936",
+            "#354671",
+            "#e5dfcb"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#ea8232",
+            "#3e5077"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#39496e",
+            "#303e60"
+          ]
+        },
+        "chapeu": {
+          "id": "testeira-de-folha",
+          "cores": [
+            "#374168",
+            "#c2cbd2",
+            "#444856"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "gon",
+    "nome": "Gon Freecss",
+    "receita": {
+      "pele": "#eab994",
+      "corpo": {
+        "altura": 0.91,
+        "compacto": 0.48,
+        "forte": 0.12
+      },
+      "rosto": {
+        "olhos": "grande",
+        "sobrancelha": "grossa",
+        "corOlhos": "#92623b",
+        "corSobrancelha": "#203630",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-pontas-altas",
+          "cores": [
+            "#203630",
+            "#365a48"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-de-gola",
+          "cores": [
+            "#50a554",
+            "#388d47",
+            "#ba4e3e"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#508d53",
+            "#bc563e"
+          ]
+        },
+        "pes": {
+          "id": "bota-dobrada",
+          "cores": [
+            "#4c8555",
+            "#ba5847"
+          ]
+        },
+        "mao": {
+          "id": "vara-de-pesca",
+          "cores": [
+            "#99714d",
+            "#bd4a43",
+            "#e8d9bb"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "luffy",
+    "nome": "Monkey D. Luffy",
+    "receita": {
+      "pele": "#eaba95",
+      "corpo": {
+        "altura": 0.97,
+        "compacto": 0.28
+      },
+      "rosto": {
+        "olhos": "grande",
+        "sobrancelha": "reta",
+        "corOlhos": "#382e29",
+        "corSobrancelha": "#2b272b",
+        "marcas": [
+          "cicatriz-costurada"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-curto",
+          "cores": [
+            "#2b272b",
+            "#201e24"
+          ]
+        },
+        "cima": {
+          "id": "colete-aberto",
+          "cores": [
+            "#c13b39",
+            "#e5b957"
+          ]
+        },
+        "baixo": {
+          "id": "bermuda",
+          "cores": [
+            "#425e8a",
+            "#eee2cb"
+          ]
+        },
+        "pes": {
+          "id": "sandalias",
+          "cores": [
+            "#885c3a",
+            "#bf915d"
+          ]
+        },
+        "chapeu": {
+          "id": "chapeu-de-palha",
+          "cores": [
+            "#e3bd70",
+            "#a93638",
+            "#c49651"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "hermione",
+    "nome": "Hermione Granger",
+    "receita": {
+      "pele": "#efccb2",
+      "corpo": {
+        "feminino": 0.78,
+        "altura": 0.96,
+        "compacto": 0.3
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "sobrancelha": "arqueada",
+        "corOlhos": "#795339",
+        "corSobrancelha": "#795438",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-ondas-longas",
+          "cores": [
+            "#795438",
+            "#916643"
+          ]
+        },
+        "cima": {
+          "id": "beca-escolar",
+          "cores": [
+            "#2d2c34",
+            "#c7c4c1",
+            "#8c3133"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#44414a",
+            "#38353c"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#332d30",
+            "#28262c"
+          ]
+        },
+        "mao2": {
+          "id": "livro-encadernado",
+          "cores": [
+            "#834238",
+            "#e8d4ae",
+            "#d6ab69"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "tanjiro",
+    "nome": "Tanjiro Kamado",
+    "receita": {
+      "pele": "#efc4ad",
+      "corpo": {
+        "altura": 0.97,
+        "forte": 0.17,
+        "compacto": 0.28
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "sobrancelha": "grossa",
+        "corOlhos": "#963f52",
+        "corSobrancelha": "#65313e",
+        "marcas": [
+          "marca-de-chama"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-para-tras",
+          "cores": [
+            "#65313e",
+            "#813e4c"
+          ]
+        },
+        "cima": {
+          "id": "haori-xadrez",
+          "cores": [
+            "#489b7b",
+            "#26302f",
+            "#39303d"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#39323f",
+            "#ede7d9"
+          ]
+        },
+        "pes": {
+          "id": "bota-dobrada",
+          "cores": [
+            "#594034",
+            "#e6e1d4"
+          ]
+        },
+        "brincos": {
+          "id": "brincos-de-sol",
+          "cores": [
+            "#f5e8cf",
+            "#b84444",
+            "#36363e"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "link-dos-ventos",
+    "nome": "Link · The Wind Waker",
+    "receita": {
+      "pele": "#f2c7a0",
+      "corpo": {
+        "altura": 0.9,
+        "compacto": 0.55
+      },
+      "rosto": {
+        "olhos": "grande",
+        "sobrancelha": "brava",
+        "corOlhos": "#323d48",
+        "corSobrancelha": "#e5b349",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-partida",
+          "cores": [
+            "#e5b349",
+            "#c99336"
+          ]
+        },
+        "cima": {
+          "id": "tunica-com-cinto",
+          "cores": [
+            "#639c50",
+            "#87af61",
+            "#74523c"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#f0e7c7",
+            "#d8c5a1"
+          ]
+        },
+        "pes": {
+          "id": "bota-dobrada",
+          "cores": [
+            "#79563c",
+            "#98714a"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-pontudas",
+          "cores": [
+            "#f2c7a0",
+            "#d4a284"
+          ]
+        },
+        "chapeu": {
+          "id": "gorro-caido",
+          "cores": [
+            "#609650",
+            "#4c8046"
+          ]
+        },
+        "costas": {
+          "id": "escudo-de-familia",
+          "cores": [
+            "#9b724b",
+            "#ead298",
+            "#b64b41"
+          ]
+        }
+      }
+    }
+  }
+]

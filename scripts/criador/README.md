@@ -245,6 +245,25 @@ props, a prop it has none for comes off, and the body, the face and the hair sta
 the ready-made characters (Cozinheiro, Pescadora, Pirata, Skatista), their props theirs and their clothes the kit's
 closest; Arquibancada, Gamer and Praia (2026-12-10) are drafts from the parts there are (TODO(Luan): the list). `python3 scripts/criador/estilos.py [<kit>]` after `pecas.py` and `aderecos.py`, then `miniaturas.py`.
 
+### Personagens em Estilos → Usar como base
+
+`bases.json` guarda o nome, o ID da miniatura e a receita editável de cada personagem público. O criador
+copia a receita inteira para “O meu”. O perfil guarda o código K1 escolhido. Nenhum desses modelos precisa
+de dono. Para incluir outro, gere as peças, execute `rosto.py` (se houver marcas), `estilos.py` e
+`miniaturas.py`. O último gera também as fotos das bases antigas. A roupa e os adereços avulsos continuam no catálogo.
+
+Referências da primeira leva:
+
+- Uniforme escolar de Harry e Hermione, com cachecol, varinha e livro. [Harry](https://www.harrypotter.com/fact-file/characters-and-pets/harry-potter) e [Hermione](https://www.harrypotter.com/fact-file/characters-and-pets/hermione-granger).
+- Naruto da primeira série, com a testeira de metal e a jaqueta laranja e azul. [Naruto Official](https://naruto-official.com/en/news/01_1429).
+- Gon com cabelo em pontas altas, roupa verde e vara. [Nippon TV](https://www.ntv.co.jp/hunterhunter/character/gon.html).
+- Luffy de East Blue, com chapéu de palha, colete sem mangas e sandálias. [One Piece](https://one-piece.com/character/luffy/index.html).
+- Tanjiro com haori quadriculado, marca na testa e brincos de cartas. [Demon Slayer](https://demonslayer-anime.com/eda/character/?id=01).
+- Link de The Wind Waker com gorro caído, túnica e escudo nas costas. [Nintendo](https://zelda.nintendo.com/amiibo/).
+
+Na revisão, renderize cada receita em quatro vistas (por exemplo, `receitas.py base:naruto base:gon`), confira rosto e adereços na bolinha de
+22 px e abra a base pela aba Estilos. Teste uma alteração e a leitura do K1 copiado no mesmo editor.
+
 ### Face options
 
 Each option mixes the face's shape keys (`morfos`: `olho_puxado`, `olho_caido`, `olho_fino`, `iris_pequena`,
