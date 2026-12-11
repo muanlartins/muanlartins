@@ -44,9 +44,12 @@
 
       "Voz no microfone" (2026-12-11, Luan: "filtros de voz que sejam engraçados"): the voices of vozes.js, sent to
       the Microfone's "Voz" filter in OBS (brand/twitch/obs.py, VOICE: our own VST effect, scripts/vozes/) as its
-      settings, then turned on; "Normal" turns it off. A voice picked here wins; without one, the camera filter on
+      settings, then turned on. A dropdown like the filter's since 2026-12-11 (Luan: "deveria ser um dropdown tal qual
+      os filtros da câmera"; a grid of buttons until then): picking a voice turns it on, its power button turns it off
+      (his own voice) and the last one picked back on. A voice picked here wins; without one, the camera filter on
       brings its own when it has one (vozes.js's `filtro`: the John's Gigante, the Elfo's, Papai Noel's, the Grinch's)
-      while "Voz do filtro" is on (opcoes.vozFiltro, on by default). The pick isn't kept: OBS opens with his own voice.
+      while "Voz do filtro" is on (opcoes.vozFiltro, on by default), and the dropdown shows it. Only the last pick is
+      kept, ready in the dropdown (state.vozUltima): OBS opens with his own voice.
       Sent only when it changes (a new voice clears the effect's echo and delay), and again after a reconnect.
     -->
     <style>
@@ -109,13 +112,13 @@
         box-shadow: 0 0 0 2px rgb(244 245 247 / 0.35);
       }
 
-      /* The filter: the dropdown and the power button beside it. */
+      /* The filter and the voice: each a dropdown with its power button beside it. */
       .escolha {
         position: relative;
         display: flex;
         gap: 6px;
       }
-      #filtro {
+      .seletor {
         flex: 1;
         min-width: 0;
         display: flex;
@@ -123,11 +126,11 @@
         gap: 10px;
         padding: 8px 10px;
       }
-      #filtro .nome {
+      .seletor .nome {
         flex: 1;
         min-width: 0;
       }
-      #filtro .nome b {
+      .seletor .nome b {
         display: block;
         font-size: 17px;
         font-weight: 500;
@@ -135,12 +138,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      #filtro .nome small {
+      .seletor .nome small {
         display: block;
         color: rgb(244 245 247 / 0.6);
         font-size: 12px;
       }
-      #filtro::after {
+      .seletor::after {
         content: "";
         flex: none;
         width: 8px;
@@ -151,17 +154,17 @@
         transform: rotate(45deg);
         transition: transform 0.15s;
       }
-      #filtro[aria-expanded="true"]::after {
+      .seletor[aria-expanded="true"]::after {
         transform: translateY(4px) rotate(225deg);
       }
-      .escolha.desligado #filtro {
+      .escolha.desligado .seletor {
         background: rgb(0 47 167 / 0.2);
       }
-      .escolha.desligado #filtro .icone {
+      .escolha.desligado .seletor .icone {
         filter: grayscale(1);
         opacity: 0.55;
       }
-      #ligar {
+      .liga {
         flex: none;
         width: 64px;
         display: grid;
@@ -173,7 +176,7 @@
         text-transform: uppercase;
         text-align: center;
       }
-      #ligar svg {
+      .liga svg {
         width: 22px;
         height: 22px;
       }
@@ -427,14 +430,6 @@
         padding-top: 12px;
         border-top: 1px solid rgb(133 167 255 / 0.2);
       }
-      /* The voices: a smaller grid, one button each, "Normal" first. */
-      .vozes {
-        grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
-      }
-      .vozes button {
-        padding: 8px 10px;
-        font-size: 13px;
-      }
       details {
         margin-top: 12px;
         font-size: 13px;
@@ -455,8 +450,8 @@
 
     <h2 id="rotulo">Filtro da câmera</h2>
     <div class="escolha" id="escolha">
-      <button id="filtro" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rotulo filtro"></button>
-      <button id="ligar" aria-pressed="false" title="Ligar ou desligar o filtro escolhido">
+      <button id="filtro" class="seletor" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rotulo filtro"></button>
+      <button id="ligar" class="liga" aria-pressed="false" title="Ligar ou desligar o filtro escolhido">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
           <path d="M12 3v8" />
           <path d="M6.3 6.8a8 8 0 1 0 11.4 0" />
@@ -493,7 +488,17 @@
     </section>
 
     <h2 id="rotulo-voz">Voz no microfone</h2>
-    <div class="grid vozes" id="vozes" role="group" aria-labelledby="rotulo-voz"></div>
+    <div class="escolha" id="escolha-voz">
+      <button id="voz" class="seletor" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rotulo-voz voz"></button>
+      <button id="ligar-voz" class="liga" aria-pressed="false" title="Ligar ou desligar a voz escolhida">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 3v8" />
+          <path d="M6.3 6.8a8 8 0 1 0 11.4 0" />
+        </svg>
+        <span id="ligar-voz-texto">Ligar</span>
+      </button>
+      <ul class="lista" id="lista-voz" role="listbox" aria-labelledby="rotulo-voz" tabindex="-1" hidden></ul>
+    </div>
     <div class="opcoes"><button id="vozFiltro">Voz do filtro</button></div>
     <p class="note" id="voz-nota"></p>
 
@@ -560,6 +565,8 @@
         freud: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="11" r="4.2"/><circle cx="21.5" cy="11" r="4.2"/><path d="M14.7 10.4q1.3-1.4 2.6 0M6.3 10.5H3.5M25.7 10.5h2.8"/><path d="M6 17c0 7 4.5 12 10 12s10-5 10-12c-2 1.6-5.5 1.8-10 1.8S8 18.6 6 17Z" fill="currentColor" stroke="none"/><path d="M11 20.5q5-2.6 10 0" stroke="var(--navy)" stroke-width="1.6"/></svg>',
         elfo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 15c0-6 4.6-10 10.5-10 4.3 0 7.3 2.6 9 6.2l-3 .6c-1.3-2-3.3-3.2-5.6-3.2-3.8 0-6.6 2.6-7.2 6.4Z" fill="currentColor" stroke="none"/><circle cx="26.6" cy="14.4" r="2.4"/><path d="M6 15.5h15l-1.6 2.6-1.8-2-1.8 2-1.8-2-1.8 2-1.8-2-1.8 2-1.6-2.6"/><path d="M8.5 21.5 3 17.5l1.4 7.5c.8 2 2.6 2.8 4.4 2.2"/><path d="M12 22c1.2 4 3.3 6.5 6.5 6.5"/><circle cx="14" cy="24.5" r=".6" fill="currentColor" stroke="none"/><circle cx="16.5" cy="25.6" r=".6" fill="currentColor" stroke="none"/></svg>',
         noel: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 13.5c1-6.2 6-9.2 12-8.3l5.6 4.6-2.6 1.2-3-2c-3.2 0-6.2 2-7.4 4.5Z" fill="currentColor" stroke="none"/><circle cx="25.6" cy="11.4" r="2.2" fill="currentColor" stroke="none"/><path d="M5.5 15h18"/><path d="M6 18.5c0 6.3 4.5 10.5 10 10.5s10-4.2 10-10.5c-2.5 1.3-6 1.7-10 1.7S8.5 19.8 6 18.5Z" fill="currentColor" stroke="none"/><path d="M11 21.8q5-2.6 10 0" stroke="var(--navy)" stroke-width="1.6"/></svg>',
+        // A voice of its own (no camera filter brings it): a sound wave.
+        voz: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 14v4M9 10v12M14 5v22M19 9v14M24 12v8M28.5 15v2"/></svg>',
         pessoa: '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="11.5" r="6"/><path d="M5 28c0-6.1 4.9-10 11-10s11 3.9 11 10Z"/></svg>',
         // The Torcedor: a big round fan's head in a cap, on a small body.
         torcedor: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 13.5a10 10 0 0 1 20 0Z" fill="currentColor" stroke="none"/><path d="M24 12.5h5" stroke-linecap="round"/><circle cx="16" cy="15" r="9.5"/><circle cx="12.5" cy="16.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="19.5" cy="16.5" r="1.3" fill="currentColor" stroke="none"/><path d="M12.5 20q3.5 2.6 7 0" stroke-linecap="round"/><path d="M9 30c1-3.2 3.6-5 7-5s6 1.8 7 5" stroke-linecap="round"/></svg>',
@@ -570,9 +577,11 @@
 
       const $ = (id) => document.getElementById(id)
       const KEY = "filtros"
-      // Kept: the password, the last filter picked (what the power button turns on) and the switches.
-      const state = { obsPassword: "", ultimo: FILTROS[0].id, opcoes: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") }
+      // Kept: the password, the last filter picked (what the power button turns on), the switches and the last voice
+      // picked (what the voice's power button turns on; the voice itself starts off).
+      const state = { obsPassword: "", ultimo: FILTROS[0].id, opcoes: {}, vozUltima: VOZES[0].id, ...JSON.parse(localStorage.getItem(KEY) || "{}") }
       if (!FILTROS.some((f) => f.id === state.ultimo)) state.ultimo = FILTROS[0].id
+      if (!vozDe(state.vozUltima)) state.vozUltima = VOZES[0].id
       const save = () => localStorage.setItem(KEY, JSON.stringify(state))
       // The Santa hat: off unless Luan turns it on, and kept as he left it (2026-11-18: on by itself through December,
       // it kept the camera and the face tracker running every live of the month, ~1 CPU core and GPU besides).
@@ -699,29 +708,47 @@
         pedir("SetSourceFilterEnabled", { filterEnabled: !!voz })
         desenharVozes()
       }
+      // The voice's dropdown, like the filter's: the voice on (or the last one picked, greyed while it's off) and its
+      // list, the voices of their own and then the filters'. Picking one turns it on; the power button turns it off
+      // (his own voice, even over the filter's) and the last one picked back on.
+      const filtroDaVoz = (v) => (v.filtro ? filtroDe(v.filtro[0]) : null)
+      const iconeDaVoz = (v) => (filtroDaVoz(v) ? icone(filtroDaVoz(v)) : `<span class="icone">${DESENHOS.voz}</span>`)
+      seletor({
+        caixa: $("escolha-voz"),
+        botao: $("voz"),
+        lista: $("lista-voz"),
+        itens: () =>
+          VOZES.map((v) => ({
+            grupo: filtroDaVoz(v) ? "Dos filtros" : "Vozes",
+            id: v.id,
+            html: `${iconeDaVoz(v)}<span>${texto(v.nome)}</span>${v.id === vozQuerida()?.id ? '<span class="no-ar">no ar</span>' : ""}`,
+          })).sort((a, b) => (a.grupo === b.grupo ? 0 : a.grupo === "Vozes" ? -1 : 1)),
+        selecionado: () => vozQuerida()?.id ?? state.vozUltima,
+        escolher: (id) => {
+          vozManual = id
+          state.vozUltima = id
+          save()
+          aplicarVoz()
+          desenharVozes()
+        },
+      })
+      $("ligar-voz").onclick = () => {
+        vozManual = vozQuerida() ? "normal" : state.vozUltima
+        aplicarVoz()
+        desenharVozes()
+      }
       function desenharVozes() {
         const voz = vozQuerida()
-        $("vozes").replaceChildren(
-          ...[{ id: "normal", nome: "Normal" }, ...VOZES].map((v) => {
-            const b = botao(texto(v.nome), () => {
-              // The voice on again: back to his own (or the filter's, picking Normal twice)
-              vozManual = v.id === vozManual ? null : v.id === (voz?.id ?? "normal") ? "normal" : v.id
-              aplicarVoz()
-              desenharVozes()
-            })
-            const ligado = (voz?.id ?? "normal") === v.id
-            b.classList.toggle("active", ligado)
-            b.setAttribute("aria-pressed", String(ligado))
-            return b
-          }),
-        )
-        $("vozFiltro").classList.toggle("active", vozDoFiltroLigada())
+        const v = voz ?? vozDe(state.vozUltima)
         const doFiltro = !vozManual && voz
-        $("voz-nota").textContent = !ready
-          ? "Sem o OBS, a voz não muda."
-          : voz
-            ? `${voz.nome}${doFiltro ? `, a voz de ${filtroDe(atual)?.nome ?? "filtro"}` : ""}. Só quem assiste ouve.`
-            : "Sua voz normal."
+        const sub = doFiltro ? `A voz de ${filtroDe(atual)?.nome ?? "filtro"}` : voz ? "Só quem assiste ouve" : "Sua voz normal"
+        $("voz").innerHTML = `${iconeDaVoz(v)}<span class="nome"><b>${texto(v.nome)}</b><small>${texto(sub)}</small></span>`
+        $("escolha-voz").classList.toggle("desligado", !voz)
+        $("ligar-voz").classList.toggle("active", !!voz)
+        $("ligar-voz").setAttribute("aria-pressed", String(!!voz))
+        $("ligar-voz-texto").textContent = voz ? "Ligada" : "Ligar"
+        $("vozFiltro").classList.toggle("active", vozDoFiltroLigada())
+        $("voz-nota").textContent = ready ? "" : "Sem o OBS, a voz não muda."
       }
       $("vozFiltro").onclick = () => {
         state.opcoes.vozFiltro = !vozDoFiltroLigada()
@@ -789,75 +816,93 @@
         return b
       }
 
-      // The dropdown: a button showing the picked filter, and its list by game. Arrows move, Enter or a click
-      // picks (and turns it on), Esc or a click outside closes.
-      let foco = -1
-      const opcoesDaLista = () => [...$("lista").querySelectorAll('[role="option"]')]
-      function abrir() {
-        const jogos = [...new Set(FILTROS.map((f) => f.jogo))]
-        $("lista").replaceChildren(
-          ...jogos.flatMap((jogo) => {
-            const titulo = document.createElement("li")
-            titulo.className = "jogo"
-            titulo.setAttribute("role", "presentation")
-            titulo.textContent = jogo
-            return [
-              titulo,
-              ...FILTROS.filter((f) => f.jogo === jogo).map((f) => {
-                const li = document.createElement("li")
-                li.setAttribute("role", "option")
-                li.id = `op-${f.id}`
-                li.dataset.id = f.id
-                li.setAttribute("aria-selected", String(f.id === state.ultimo))
-                li.innerHTML = `${icone(f)}<span>${texto(f.nome)}</span>${f.id === atual ? '<span class="no-ar">no ar</span>' : ""}`
-                li.onclick = () => escolher(f.id)
-                return li
-              }),
-            ]
-          }),
-        )
-        $("lista").hidden = false
-        $("filtro").setAttribute("aria-expanded", "true")
-        const ops = opcoesDaLista()
-        mover(ops.findIndex((o) => o.dataset.id === state.ultimo))
-        $("lista").focus()
-      }
-      function fechar(voltar = true) {
-        if ($("lista").hidden) return
-        $("lista").hidden = true
-        $("filtro").setAttribute("aria-expanded", "false")
-        if (voltar) $("filtro").focus()
-      }
-      function mover(i) {
-        const ops = opcoesDaLista()
-        foco = (i + ops.length) % ops.length
-        ops.forEach((o, k) => o.classList.toggle("foco", k === foco))
-        $("lista").setAttribute("aria-activedescendant", ops[foco].id)
-        ops[foco].scrollIntoView({ block: "nearest" })
-      }
-      function escolher(id) {
-        fechar()
-        ligar(id)
-      }
-      $("filtro").onclick = () => ($("lista").hidden ? abrir() : fechar())
-      $("filtro").onkeydown = (e) => {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          e.preventDefault()
-          abrir()
+      // A dropdown (the filter's and the voice's): a button showing the pick, and its list by group. Arrows move,
+      // Enter or a click picks, Esc or a click outside closes. `itens`: { grupo, id, html } in the list's order.
+      function seletor({ caixa, botao, lista, itens, selecionado, escolher }) {
+        let foco = -1
+        const opcoesDaLista = () => [...lista.querySelectorAll('[role="option"]')]
+        function abrir() {
+          const todos = itens()
+          const grupos = [...new Set(todos.map((i) => i.grupo))]
+          lista.replaceChildren(
+            ...grupos.flatMap((grupo) => {
+              const titulo = document.createElement("li")
+              titulo.className = "jogo"
+              titulo.setAttribute("role", "presentation")
+              titulo.textContent = grupo
+              return [
+                titulo,
+                ...todos
+                  .filter((i) => i.grupo === grupo)
+                  .map((i) => {
+                    const li = document.createElement("li")
+                    li.setAttribute("role", "option")
+                    li.id = `${lista.id}-${i.id}`
+                    li.dataset.id = i.id
+                    li.setAttribute("aria-selected", String(i.id === selecionado()))
+                    li.innerHTML = i.html
+                    li.onclick = () => pegar(i.id)
+                    return li
+                  }),
+              ]
+            }),
+          )
+          lista.hidden = false
+          botao.setAttribute("aria-expanded", "true")
+          mover(opcoesDaLista().findIndex((o) => o.dataset.id === selecionado()))
+          lista.focus()
         }
+        function fechar(voltar = true) {
+          if (lista.hidden) return
+          lista.hidden = true
+          botao.setAttribute("aria-expanded", "false")
+          if (voltar) botao.focus()
+        }
+        function mover(i) {
+          const ops = opcoesDaLista()
+          foco = (i + ops.length) % ops.length
+          ops.forEach((o, k) => o.classList.toggle("foco", k === foco))
+          lista.setAttribute("aria-activedescendant", ops[foco].id)
+          ops[foco].scrollIntoView({ block: "nearest" })
+        }
+        function pegar(id) {
+          fechar()
+          escolher(id)
+        }
+        botao.onclick = () => (lista.hidden ? abrir() : fechar())
+        botao.onkeydown = (e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault()
+            abrir()
+          }
+        }
+        lista.onkeydown = (e) => {
+          if (e.key === "ArrowDown") mover(foco + 1)
+          else if (e.key === "ArrowUp") mover(foco - 1)
+          else if (e.key === "Home") mover(0)
+          else if (e.key === "End") mover(-1)
+          else if (e.key === "Enter" || e.key === " ") pegar(opcoesDaLista()[foco].dataset.id)
+          else if (e.key === "Escape" || e.key === "Tab") fechar(e.key === "Escape")
+          else return
+          e.preventDefault()
+        }
+        addEventListener("pointerdown", (e) => {
+          if (!caixa.contains(e.target)) fechar(false)
+        })
       }
-      $("lista").onkeydown = (e) => {
-        if (e.key === "ArrowDown") mover(foco + 1)
-        else if (e.key === "ArrowUp") mover(foco - 1)
-        else if (e.key === "Home") mover(0)
-        else if (e.key === "End") mover(-1)
-        else if (e.key === "Enter" || e.key === " ") escolher(opcoesDaLista()[foco].dataset.id)
-        else if (e.key === "Escape" || e.key === "Tab") fechar(e.key === "Escape")
-        else return
-        e.preventDefault()
-      }
-      addEventListener("pointerdown", (e) => {
-        if (!$("escolha").contains(e.target)) fechar(false)
+      // The filter's: every filter by game; picking one turns it on.
+      seletor({
+        caixa: $("escolha"),
+        botao: $("filtro"),
+        lista: $("lista"),
+        itens: () =>
+          FILTROS.map((f) => ({
+            grupo: f.jogo,
+            id: f.id,
+            html: `${icone(f)}<span>${texto(f.nome)}</span>${f.id === atual ? '<span class="no-ar">no ar</span>' : ""}`,
+          })),
+        selecionado: () => state.ultimo,
+        escolher: (id) => ligar(id),
       })
       // The power button: off, or the last one picked back on.
       $("ligar").onclick = () => ligar(atual === "nenhum" ? state.ultimo : "nenhum")
