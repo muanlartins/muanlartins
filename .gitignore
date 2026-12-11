@@ -67,3 +67,6 @@ public/celeste/terceiros/
 
 # The Universo Valorant voice lines (scripts/valorant_falas.py): the release copies them to the bucket, never git.
 public/valorant/falas/
+
+# made-to-measure 3D characters (public/stream/torcedor3d/personagem.js): local until they are released
+/public/personagens/

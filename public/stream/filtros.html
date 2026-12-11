@@ -1575,6 +1575,8 @@
       const keepTex = new THREE.CanvasTexture(keepCanvas)
       uniforms.uKeep.value = keepTex
       let lastHands = []
+      // When a hand was last in the picture, and when the hand tracker was last sent a frame (its idle pace, below).
+      let maosVistas = -1e9, maosPedidas = -1e9
       function hull(points) {
         const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
         const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -2344,10 +2346,10 @@
         }
       }
       if (MEDIR) {
-        let at = performance.now(), f0 = 0, v0 = 0
+        let at = performance.now(), v0 = 0
         setInterval(() => {
           const now = performance.now(), s = (now - at) / 1000
-          const out = { fps: +((frames - f0) / s).toFixed(1), camera: +((videoFrames - v0) / s).toFixed(1), modo: mode, rastreio: {} }
+          const out = { fps: +fps.toFixed(1), camera: +((videoFrames - v0) / s).toFixed(1), modo: mode, rastreio: {} }
           for (const [k, tr] of Object.entries(trackers)) {
             const m = tr.m
             if (!m?.n) continue
@@ -2357,7 +2359,6 @@
           }
           out.ms = Object.fromEntries(Object.entries(ms).map(([k, x]) => [k, +x.toFixed(1)]))
           at = now
-          f0 = frames
           v0 = videoFrames
           fetch("/bench", { method: "POST", body: JSON.stringify(out) }).catch(() => {})
         }, 1000)
@@ -2378,6 +2379,7 @@
             pose.sentHead = headOnScreen()
           }
           if (quer.corpo) bodySentAt = now
+          if (quer.maos) maosPedidas = now
           if (quer.fundo) plate.at = now
           createImageBitmap(video).then(
             (bitmap) => tr.w.postMessage({ type: "quadro", bitmap, t: now, quer }, [bitmap]),
@@ -2558,6 +2560,7 @@
       // The hands' answer (or ?debug's made-up hands): the gestures, the lens, Pop's pushes.
       function applyHands(r, now) {
         const hands = r.landmarks || []
+        if (hands.length) maosVistas = now
         // A frame without them: drawn where they were for a moment (SEGURA). The gestures still get what was seen.
         if (!hands.length && handsTrack.cur?.length && now - handsTrack.t <= SEGURA.maos) handsTrack.prev = null
         else {
@@ -2908,8 +2911,13 @@
             handsOn = agentOn || !!pq.maos || mode === "pop" || pop > 0 || mode === "lente"
             const fake = handsOn && DEBUG && window.__hands?.(now)
             if (fake) applyHands(fake, now)
-            else if (handsOn) want.maos = true
-            else {
+            // With no hand in the picture for a second (while he plays they're on the keyboard and the mouse, under
+            // the camera) they're asked for ten times a second, not every frame: a hand coming in is found within
+            // 0.1 s and followed every frame again. (2026-12-11: the Papai Noel's three trackers running flat out made
+            // the camera stutter on the live.)
+            else if (handsOn) {
+              if (now - maosVistas < 1000 || now - maosPedidas >= 100) want.maos = true
+            } else {
               lastHands = []
               handsTrack.cur = null
               pushes = []

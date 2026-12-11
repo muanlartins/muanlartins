@@ -1,9 +1,10 @@
 "use client"
 
-import { ArrowRight, Flame } from "lucide-react"
+import { ArrowRight, Flame, Sparkles } from "lucide-react"
 import Link from "next/link"
 import { useEffect, useState, type ReactNode } from "react"
 import { GameIcon } from "@/components/site/game/game-icon"
+import { personagemDe } from "@/components/site/fan/estudio-personagem"
 import { Torcedor3D } from "@/components/site/fan/torcedor-3d"
 import { StandStrip } from "@/components/site/ui"
 import { channel } from "@/content/channel"
@@ -165,12 +166,28 @@ export function ViewerCard({
   const palette = cardPalette(...cardColors(card))
   const game = CARD_GAMES.find((g) => g.id === card?.jogo)
   const page = size === "page"
+  const personagem = personagemDe(look?.aparencia)
   const streak = stats?.sequencia ?? 0
 
   return (
     <div className={cn("cut relative overflow-hidden text-paper", className)} style={{ background: `linear-gradient(180deg, ${palette.body}, ${palette.deep})` }}>
       <Banner login={login} look={look} palette={palette} className={page ? "aspect-[3/1]" : "h-[92px]"}>
-        <StandingFan login={login} look={look} strip={page ? 18 : 11} className={cn("absolute bottom-0", page ? "right-4 h-[96px] w-[76px] sm:right-7 sm:h-[150px] sm:w-[112px]" : "right-3 h-[78px] w-[60px]")} />
+        <StandingFan
+          login={login}
+          look={look}
+          strip={page ? 18 : 11}
+          className={cn(
+            "absolute bottom-0",
+            // a made-to-measure character is a slim, tall body: it gets the banner's whole height
+            personagem
+              ? page
+                ? "right-3 h-[120px] w-[96px] sm:right-6 sm:h-[200px] sm:w-[160px]"
+                : "right-2 h-[92px] w-[76px]"
+              : page
+                ? "right-4 h-[96px] w-[76px] sm:right-7 sm:h-[150px] sm:w-[112px]"
+                : "right-3 h-[78px] w-[60px]",
+          )}
+        />
       </Banner>
 
       <div className={cn("relative", page ? "px-5 pb-5 sm:px-7 sm:pb-6" : "px-3.5 pb-3.5")}>
@@ -201,6 +218,12 @@ export function ViewerCard({
             <span className={cn("inline-flex items-center gap-1.5 bg-paper/[0.08] text-paper/90 ring-1 ring-paper/10 ring-inset", page ? "px-3 py-2 text-[14px]" : "px-2 py-1 text-[12px]")}>
               <GameIcon game={game.id} size={page ? 14 : 12} />
               {game.name}
+            </span>
+          )}
+          {personagem && look?.presente && (
+            <span className={cn("inline-flex items-center gap-1 bg-paper/[0.08] text-paper/90 ring-1 ring-paper/10 ring-inset", page ? "px-3 py-2 text-[14px]" : "px-2 py-1 text-[12px]")}>
+              <Sparkles aria-hidden className={cn("text-ouro", page ? "h-4 w-4" : "h-3.5 w-3.5")} />
+              {text.madeByLuan}
             </span>
           )}
           {streak >= 2 && (

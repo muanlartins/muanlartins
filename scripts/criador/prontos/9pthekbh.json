@@ -1,0 +1,78 @@
+{
+  "pele": "#f8ddcf",
+  "corpo": {
+    "feminino": 0.65,
+    "altura": 0.94,
+    "compacto": 0.4
+  },
+  "rosto": {
+    "olhos": "sereno",
+    "sobrancelha": "fina",
+    "cilios": "longos",
+    "corOlhos": "#4f9d85",
+    "corSobrancelha": "#a69ba7",
+    "boca": "pequena"
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-duplo",
+      "cores": [
+        "#dedcea",
+        "#b4aec6"
+      ]
+    },
+    "cima": {
+      "id": "vestido-de-maga",
+      "cores": [
+        "#f5f0e7",
+        "#d3b46b",
+        "#242331"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#424052",
+        "#333244"
+      ]
+    },
+    "pes": {
+      "id": "bota-dobrada",
+      "cores": [
+        "#796348",
+        "#9c8463"
+      ]
+    },
+    "pescoco": {
+      "id": "manto-de-maga",
+      "cores": [
+        "#f3efec",
+        "#d3b46b",
+        "#a23735"
+      ]
+    },
+    "mao2": {
+      "id": "cajado-lunar",
+      "cores": [
+        "#89423e",
+        "#e2bd6c",
+        "#b93055"
+      ]
+    },
+    "orelhas": {
+      "id": "orelhas-pontudas",
+      "cores": [
+        "#f8ddcf",
+        "#e3af9e"
+      ]
+    },
+    "brincos": {
+      "id": "brincos-de-gota",
+      "cores": [
+        "#d5af62",
+        "#b13751"
+      ]
+    }
+  },
+  "livre": []
+}

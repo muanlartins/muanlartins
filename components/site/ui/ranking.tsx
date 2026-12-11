@@ -12,6 +12,7 @@ export interface RankingEntry {
   id: string
   /** Their figure (a fan), drawn to fill the box it's given: standing on their step, or on a strip of the stand. */
   figure: ReactNode
+  portrait?: ReactNode
   /** Their name, usually a link to their page. */
   name: ReactNode
   /** Beside the name: their rank's emblem, their marble. */
@@ -74,7 +75,7 @@ function Row({ entry, place, you }: { entry: RankingEntry; place: number; you: s
     <li className={cn("flex items-center gap-3 px-4 py-3", entry.mine && "bg-klein/[0.07]")}>
       <span className="w-7 shrink-0 text-right text-[15px] font-medium text-muted tabular-nums">{place}</span>
       <span aria-hidden className="relative h-[56px] w-[42px] shrink-0 bg-klein/[0.07]">
-        <span className="absolute bottom-1.5 left-1/2 h-[42px] w-[28px] -translate-x-1/2">{entry.figure}</span>
+        <span className={"absolute bottom-1.5 left-1/2 -translate-x-1/2 " + (entry.portrait ? "h-[47px] w-[42px]" : "h-[42px] w-[28px]")}>{entry.portrait ?? entry.figure}</span>
         {/* The stand's strip, its ends at a true 45° (as tall as its cut). */}
         <span className="absolute inset-x-0 bottom-0 h-1.5 bg-klein [clip-path:polygon(6px_0,calc(100%-6px)_0,100%_100%,0_100%)]" />
       </span>

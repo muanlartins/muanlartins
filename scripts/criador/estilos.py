@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""The creator's styles: a ready-made look (clothes, their colours and props) the editor puts on in one click.
+
+    python3 scripts/criador/estilos.py [<kit>]
+
+Writes `estilos` into <kit>/catalogo.json: [{ id, nome, pecas: { <slot>: { id, cores } } }]. Putting a style on
+(criador.tsx) replaces its clothes and takes the props it has none for off, keeping the body, the face and the hair
+(the person's). The first four are the four ready-made characters (elenco.js's PADROES) made of the kit's parts:
+their props come from them (aderecos.py), their clothes are the kit's closest. Every part named must be in the
+catalogue (the script refuses otherwise), so run it after pecas.py and aderecos.py, then miniaturas.py for the
+pictures (`estilo-<id>.webp`).
+"""
+import json, pathlib, sys
+
+KIT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else pathlib.Path.home() / ".local/share/muanlartins/criador/kit")
+
+# TODO(Luan): the names are drafts.
+ESTILOS = {
+    "mamae-noel": dict(nome="Mamãe Noel", manter=["orelhas"], pecas={
+        "cima": ("vestido-de-inverno", ["#ab3046", "#fff1dd", "#573937"]),
+        "baixo": ("calca", ["#523746", "#523746"]), "pes": ("tenis", ["#533d40", "#382d34"]),
+        "pescoco": ("pelerine", ["#f6ebd7", "#dfb75c"]), "oculos": ("oculos-redondos", ["#b08d4e"])}),
+    "cozinheiro": dict(nome="Cozinheiro", pecas={
+        "cima": ("manga-longa", ["#f2f2ee", "#e03131"]), "baixo": ("calca", ["#2b2f38", "#2b2f38"]),
+        "pes": ("tenis", ["#2b2f38", "#f2f2ee"]), "chapeu": ("chapeu-cozinheiro", ["#f4f5f7"]),
+        "pescoco": ("lenco-pescoco", ["#e03131"]), "mao": ("espatula", ["#c08b5c", "#8a5a36"])}),
+    "pescadora": dict(nome="Pescadora", pecas={
+        "cima": ("camiseta", ["#3f6fb5", "#f2f2ee"]), "baixo": ("bermuda", ["#c9b48a", "#c9b48a"]),
+        "pes": ("tenis", ["#f2f2ee", "#3f6fb5"]), "oculos": ("oculos-redondos", ["#b5462b"]),
+        "mao": ("vara-de-pesca", ["#8a5a36", "#ff9f43", "#f4f5f7"])}),
+    "pirata": dict(nome="Pirata", pecas={
+        "cima": ("regata", ["#f2f2ee", "#2f3442"]), "baixo": ("calca", ["#3b2a20", "#3b2a20"]),
+        "pes": ("tenis", ["#2b2f38", "#2b2f38"]), "chapeu": ("bandana-pirata", ["#e03131"]),
+        "orelhas": ("argolas", ["#ffd23f"])}),
+    "skatista": dict(nome="Skatista", pecas={
+        "cima": ("camiseta-gola-v", ["#2b2f38", "#ff5c9a"]), "baixo": ("bermuda", ["#5b6b8c", "#5b6b8c"]),
+        "pes": ("tenis", ["#f2f2ee", "#ff5c9a"]), "chapeu": ("bone", ["#ff5c9a", "#f4f5f7"]),
+        "orelhas": ("fone-microfone", ["#f4f5f7", "#001447"]), "mao": ("skate", ["#ffd23f", "#2b2f38"])}),
+    # 2026-12-10, from the parts there are (TODO(Luan): which stay, and the list once lote 3 brings more)
+    "arquibancada": dict(nome="Arquibancada", pecas={
+        "cima": ("camiseta", ["#002fa7", "#f2f2ee"]), "baixo": ("calca", ["#24364f", "#24364f"]),
+        "pes": ("tenis", ["#f2f2ee", "#002fa7"]), "chapeu": ("bone", ["#f4f5f7", "#002fa7"]),
+        "pescoco": ("lenco-pescoco", ["#002fa7"])}),
+    "gamer": dict(nome="Gamer", pecas={
+        "cima": ("manga-longa", ["#2b2f38", "#3fd0ff"]), "baixo": ("calca", ["#1f2430", "#1f2430"]),
+        "pes": ("tenis", ["#2b2f38", "#3fd0ff"]), "oculos": ("oculos-redondos", ["#17181d"]),
+        "orelhas": ("fone-microfone", ["#2b2f38", "#3fd0ff"])}),
+    "praia": dict(nome="Praia", pecas={
+        "cima": ("regata", ["#ffd23f", "#f2f2ee"]), "baixo": ("bermuda", ["#4fa3b8", "#4fa3b8"]),
+        "pes": ("tenis", ["#f2f2ee", "#4fa3b8"]), "chapeu": ("bandana-pirata", ["#ff5c9a"]),
+        "orelhas": ("argolas", ["#e0b23c"]), "costas": ("skate-costas", ["#4fa3b8", "#2b2f38"])}),
+}
+
+
+def main():
+    caminho = KIT / "catalogo.json"
+    cat = json.loads(caminho.read_text())
+    slot_de = {p["id"]: p["slot"] for p in cat["pecas"]}
+    estilos = []
+    for id_, e in ESTILOS.items():
+        pecas = {}
+        for slot, (peca, cores) in e["pecas"].items():
+            if slot_de.get(peca) != slot:
+                sys.exit(f"{id_}: a peça {peca} não está no catálogo no slot {slot}")
+            pecas[slot] = {"id": peca, "cores": cores}
+        estilos.append({"id": id_, "nome": e["nome"], "pecas": pecas, **({"manter": e["manter"]} if "manter" in e else {})})
+    cat["estilos"] = estilos
+    caminho.write_text(json.dumps(cat, ensure_ascii=False, indent=1))
+    print(f"ok {len(estilos)} estilos em {caminho}")
+
+
+if __name__ == "__main__":
+    main()

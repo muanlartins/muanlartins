@@ -54,7 +54,8 @@
         deciding game (a heartbeat); and the champions' moment before the Campeão screen: "Campeões" slamming in gold
         over the team's colour, paper in its colours raining over everything, the stand up cheering. ?som= its volume.
       - The technical pause (2026-12-08; Luan: "diversas vezes eu tenho que pausar… pra esperar por alguém"): a card
-        over any screen, the game dimmed behind it, saying what it waits for and for how long, the stand standing up.
+        over the match, the game dimmed behind it, saying what it waits for and for how long, the stand standing up; over
+        any other screen a strip at its top instead, so the teams' presentation and the series stay in view (2026-12-11).
         By itself when the game pauses, or held from the Pareamento dock with its reason (below, "The technical pause").
 
       The game comes through the Partidas dock (partidas.html), which hears the Stats API and, while Luan watches a
@@ -497,13 +498,16 @@
       }
 
       /* --- Whom the camera follows ---------------------------------------------------------------------------- */
+      /* Clear of the stand, which ends at x 1260 (Luan, 2026-12-11: the numbers' row had widened the card over it): the
+         plate a fixed 400 px, so the card starts at x 1286 whatever the name, the numbers over the plate and the ring. */
       .foco {
         position: absolute;
         right: 40px;
         bottom: 40px;
-        display: flex;
+        display: grid;
+        grid-template-columns: 400px 176px;
         align-items: center;
-        gap: 18px;
+        gap: 8px 18px;
         transition:
           opacity 0.4s var(--ease),
           transform 0.4s var(--ease);
@@ -512,12 +516,55 @@
         opacity: 0;
         transform: translateY(30px);
       }
+      /* Their numbers in the match (Luan, 2026-12-11: "mais estatísticas do jogador que tá com foco na câmera"), a row
+         over the plate; one that just went up lights gold for a moment. */
+      .foco .stats {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(min-content, 1fr);
+        padding: 10px 8px 8px;
+        background: var(--pane-solid);
+        clip-path: var(--cut-12);
+      }
+      .foco .stats div {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        padding: 0 6px;
+      }
+      .foco .stats div + div {
+        border-left: 1px solid rgb(255 255 255 / 0.1);
+      }
+      .foco .stats b {
+        font-size: 30px;
+        font-weight: 700;
+        line-height: 1;
+        transition: color 0.3s var(--ease);
+      }
+      .foco .stats div.zero b {
+        color: rgb(244 245 247 / 0.4);
+      }
+      .foco .stats small {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      .foco .stats div.subiu b {
+        color: var(--ouro);
+        animation: foco-subiu 0.6s var(--ease);
+      }
+      @keyframes foco-subiu {
+        40% {
+          transform: scale(1.35);
+        }
+      }
       .foco .placa {
         display: flex;
         align-items: center;
         gap: 16px;
-        min-width: 360px;
-        max-width: 520px;
         height: 112px;
         padding: 0 24px 0 16px;
         background: var(--pane-solid);
@@ -659,7 +706,8 @@
       .pausa-cartao {
         position: relative;
         display: grid;
-        grid-template-columns: 150px 1fr auto;
+        /* minmax(0, …): a long name shrinks the words, never pushing the clock out of the card (2026-12-11). */
+        grid-template-columns: 150px minmax(0, 1fr) auto;
         align-items: center;
         gap: 36px;
         width: 1120px;
@@ -802,6 +850,59 @@
       .pausa-tempo span {
         font-size: 64px;
         font-weight: 600;
+      }
+      /* Off the match (the teams' presentation, between games, the post-game, the champions; Luan, 2026-12-11: "pausa
+         técnica por cima do anúncio dos times"): a strip at the top, over only the screen's line of what it is, the
+         screen in full under it. */
+      .pausa.compacta {
+        place-items: start center;
+        background: none;
+      }
+      .pausa.compacta .pausa-cartao {
+        grid-template-columns: 64px minmax(0, auto) auto;
+        gap: 22px;
+        width: auto;
+        max-width: 1240px;
+        margin-top: 0;
+        padding: 10px 30px 12px 28px;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px));
+        box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+        transform: translateY(-30px);
+      }
+      .pausa.compacta.on .pausa-cartao {
+        transform: none;
+      }
+      .pausa.compacta.saindo .pausa-cartao {
+        transform: translateY(-30px);
+      }
+      .pausa.compacta .pausa-cartao::before {
+        top: auto;
+        width: auto;
+        right: 0;
+        height: 4px;
+      }
+      .pausa.compacta .pausa-sinal {
+        zoom: 0.42;
+      }
+      .pausa.compacta .pausa-eyebrow {
+        font-size: 14px;
+      }
+      .pausa.compacta .pausa-titulo {
+        margin-top: 2px;
+        font-size: 38px;
+      }
+      .pausa.compacta .pausa-linha {
+        display: none;
+      }
+      .pausa.compacta .pausa-tempo {
+        padding-left: 22px;
+        gap: 0;
+      }
+      .pausa.compacta .pausa-tempo small {
+        font-size: 12px;
+      }
+      .pausa.compacta .pausa-tempo span {
+        font-size: 36px;
       }
 
       /* --- The champions' moment (2026-12-06): over everything, the camera's hole aside -------------------------- */
@@ -2261,6 +2362,7 @@
         width: 100%;
         flex: 1;
       }
+      .campeao-3d { position: absolute; inset: 0; width: 100%; height: 100%; }
       .festa-fa span {
         font-size: 30px;
         font-weight: 700;
@@ -2351,6 +2453,7 @@
         <div class="cartoes b" id="cartoes-b"></div>
         <div class="feed" id="feed"></div>
         <div class="foco fora" id="foco">
+          <div class="stats" id="foco-numeros"></div>
           <div class="placa">
             <div class="bola" id="foco-bola" style="--px: 80px"></div>
             <div>
@@ -2436,6 +2539,7 @@
     <script src="bolinha.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe, poseDaFesta, retrato } from "./fas3d.js"
+      import { ESPECIAIS } from "./torcedor3d/elenco.js"
       import { carregarAliados, definirNicks, ehDele, virado } from "./lados-do-jogo.js"
       import { emblema, rankDe } from "./rank/rank-rl.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
@@ -2712,6 +2816,50 @@
         $("foco").classList.toggle("fora", !foco)
         if (foco) desenharFoco(foco, lados)
       }
+      // The followed player's numbers (toques since 2026-12-11: a Partidas dock from before doesn't send them, and the
+      // cell stays out). A number that went up since the last update of the same player lights for a moment.
+      const NUMEROS_DO_FOCO = [
+        ["pontos", "Pontos"],
+        ["gols", "Gols"],
+        ["assistencias", "Assist."],
+        ["defesas", "Defesas"],
+        ["chutes", "Chutes"],
+        ["toques", "Toques"],
+        ["demos", "Demos"],
+      ]
+      let numerosDe = { chave: "", valores: {}, campos: "" }
+      function numerosDoFoco(j, chave) {
+        const campos = NUMEROS_DO_FOCO.filter(([k]) => Number.isFinite(j[k]))
+        const lista = $("foco-numeros")
+        const assinatura = campos.map(([k]) => k).join()
+        if (numerosDe.chave !== chave || numerosDe.campos !== assinatura) {
+          lista.replaceChildren(
+            ...campos.map(([k, rotulo]) => {
+              const c = document.createElement("div")
+              c.dataset.k = k
+              c.innerHTML = `<b class="num"></b><small>${rotulo}</small>`
+              return c
+            }),
+          )
+          numerosDe = { chave, valores: {}, campos: assinatura }
+        }
+        for (const c of lista.children) {
+          const k = c.dataset.k
+          const v = j[k]
+          const antes = numerosDe.valores[k]
+          if (antes === v) continue
+          c.querySelector("b").textContent = v
+          c.classList.toggle("zero", v === 0)
+          if (antes != null && v > antes) {
+            c.classList.remove("subiu")
+            void c.offsetWidth
+            c.classList.add("subiu")
+            clearTimeout(c.apagar)
+            c.apagar = setTimeout(() => c.classList.remove("subiu"), 2500)
+          }
+          numerosDe.valores[k] = v
+        }
+      }
       let focoDe = ""
       function desenharFoco(j, lados) {
         const login = lados.lados[j.time]?.de?.[j.nome] ?? null
@@ -2729,14 +2877,8 @@
           $("foco-rank").replaceChildren(...(rank ? [emblemaDo(rank), rank.nome] : []))
           $("foco-rank").hidden = !rank
         }
-        const numeros = [
-          [j.gols, "gol", "gols"],
-          [j.assistencias, "assistência", "assistências"],
-          [j.defesas, "defesa", "defesas"],
-        ]
-          .filter(([n]) => n > 0)
-          .map(([n, um, varios]) => `${n} ${n === 1 ? um : varios}`)
-        $("foco-detalhe").innerHTML = `<span class="${j.supersonico ? "rapido" : ""}">${j.kmh} km/h</span>${numeros.length ? ` · ${numeros.join(" · ")}` : ""}`
+        $("foco-detalhe").innerHTML = `<span class="${j.supersonico ? "rapido" : ""}">${j.kmh} km/h</span>`
+        numerosDoFoco(j, chave)
         $("anel-cheio").setAttribute("stroke-dashoffset", String(75 - (75 * j.boost) / 100))
         $("anel-valor").textContent = j.boost
         $("anel").classList.toggle("boostando", j.boostando)
@@ -3036,6 +3178,8 @@
       function fecharPosJogo() {
         if (!pj) return
         pj.vivo = false
+        clearTimeout(pj.brinde)
+        pj.campeao3d?.descartar()
         pj.timers.forEach(clearTimeout)
         pj.retratos.forEach((r) => r.largar())
         for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.removeAttribute("src"), v.load(), v.classList.remove("agora")
@@ -3222,7 +3366,7 @@
         const BATE = 620 // the ball reaches the screen and bursts
         await new Promise((fim) => {
           const quadro = (agora) => {
-            const t = agora - t0
+            const t = Math.max(0, agora - t0)
             if (!p.vivo) return fim()
             // The panels: a white streak, the winners' colour, the Klein ground; in, a hold, on and out.
             const entra = [
@@ -3444,6 +3588,7 @@
       // A match Luan watched has its clips marked with it (`campeonato`); one he played (2026-12-05) has the clips of
       // his stand's goals and saves, a private match's, saved between its start and a little after its end.
       async function buscarLances(p) {
+        if (params.get("demo") === "campeao" && !params.has("lances")) return []
         const marcada = (l) => (p.guids ? p.guids.has(l.campeonato) : l.campeonato === p.guid)
         const daPartida = (l) => marcada(l) || (!l.campeonato && l.modo === "Partida privada" && p.inicio && l.em >= p.inicio && l.em <= p.fim + 10000)
         const MAX = p.tipo === "serie" ? 12 : 8
@@ -3679,6 +3824,7 @@
         }
         for (const s of document.querySelectorAll(".tela")) s.classList.toggle("on", s.id === `tela-${id}`)
         document.body.classList.toggle("em-tela", id === "apresentacao" || id === "entrejogos")
+        modoDaPausa()
         const pjCerto = (id === "posjogo" && pj?.tipo === "jogo" && pj.guid === fimAtual?.guid) || (id === "campeao" && pj?.tipo === "serie" && pj.chave === chaveAberta)
         if (!pjCerto) fecharPosJogo()
         if (id === "posjogo" && fimAtual && !pjCerto) posJogo(fimAtual)
@@ -3811,10 +3957,47 @@
         document.body.classList.add("pos-jogo")
         $("posjogo").dataset.fase = "festa"
         $("posjogo").classList.add("on")
-        if (vencedor !== null) momentoCampeao(d, vencedor)
+        if (vencedor !== null) momentoCampeao(d, vencedor).then(() => {
+          if (!meu.vivo) return
+          meu.apresentado = true
+          meu.comemorar?.()
+        })
         cicloDaSerie(meu)
       }
       /** The champions' moment: the title, the team, its players' 3D fans celebrating, the series game by game. */
+      async function palcoDoCampeao(p, pose, look) {
+        if (!look.personagem || matchMedia("(prefers-reduced-motion: reduce)").matches) return false
+        const tela = el("canvas", { className: "campeao-3d" })
+        pose.append(tela)
+        try {
+          const { palco } = await import("./torcedor3d/personagem.js")
+          if (!p.vivo) return false
+          const ator = await palco(tela, look.personagem, { cor: look.corTime, giro: .12, chapeu: look.variante })
+          const taca = ator?.acoes.find(a => a.nome === "erguer_taca")
+          if (!taca || !p.vivo) {
+            ator?.descartar()
+            tela.remove()
+            return false
+          }
+          p.campeao3d = ator
+          p.comemorar = () => {
+            if ($("posjogo").dataset.fase !== "festa") return
+            ator.tocar("erguer_taca")
+            if (ator.acoes.some(a => a.nome === "champanhe")) {
+              clearTimeout(p.brinde)
+              p.brinde = setTimeout(() => {
+                if (p.vivo && $("posjogo").dataset.fase === "festa") ator.tocar("champanhe")
+              }, (taca.dur + .4) * 1000)
+            }
+          }
+          if (p.apresentado) p.comemorar()
+          return true
+        } catch (e) {
+          console.warn("campeonato: palco do campeão", e)
+          tela.remove()
+          return false
+        }
+      }
       function montarFesta(p) {
         const { lados, vencedor, jogadores } = p
         const caixa = $("pj-festa")
@@ -3829,9 +4012,11 @@
         for (const login of quem.slice(0, 4)) {
           const pose = el("div", { className: "pose" })
           fas.append(el("div", { className: "festa-fa" }, pose, el("span", { textContent: t.nomes[login] ?? login })))
-          carregar([login]).then(() => {
+          carregar([login]).then(async () => {
             if (!p.vivo) return
             const look = lookDe(aparencias.get(login) ?? null, login)
+            if (login === quem[0] && await palcoDoCampeao(p, pose, look)) return
+            if (!p.vivo) return
             const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 430 })
             p.retratos.push(r)
             r.festa(Infinity)
@@ -3860,7 +4045,7 @@
           for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora"), somPj.parar()
           $("posjogo").dataset.fase = f
           if (f === "quadro") animarQuadro(p)
-          else for (const r of p.retratos) r.festa(Infinity)
+          else { p.comemorar?.(); for (const r of p.retratos) r.festa(Infinity) }
         }
         while (p.vivo) {
           await esperaPj(p, 14000)
@@ -4103,6 +4288,22 @@
         }
         publicar()
       }
+      // The big card over the match; a strip at the top over any other screen (above). Each name fits its line: a
+      // long one shrinks its letters, down to 60%, before it's cut.
+      function modoDaPausa() {
+        const compacta = tela !== "aovivo"
+        if ($("pausa").classList.contains("compacta") === compacta) return
+        $("pausa").classList.toggle("compacta", compacta)
+        caber()
+      }
+      function caber() {
+        for (const el of [$("pausa-titulo"), $("pausa-linha")]) {
+          el.style.fontSize = ""
+          const base = parseFloat(getComputedStyle(el).fontSize)
+          let tamanho = base
+          while (el.scrollWidth > el.clientWidth + 1 && tamanho > base * 0.6) el.style.fontSize = `${(tamanho -= 2)}px`
+        }
+      }
       function desenharPausa() {
         const d = partidaDoSorteio()
         const motivo = String(pausaDoPainel.motivo ?? "")
@@ -4113,18 +4314,20 @@
         const login = motivo && motivo !== "tecnico" ? motivo : null
         const nome = login ? (time?.nomes[login] ?? d?.sorteio.nomes?.[login] ?? login) : null
         $("pausa-titulo").textContent = login ? `Esperando ${nome}` : motivo === "tecnico" ? "Problema técnico" : "Já voltamos"
+        modoDaPausa()
         const sinal = $("pausa-sinal")
         const barras = sinal.querySelector(".pausa-barras")
         sinal.classList.toggle("com-bola", !!login)
         sinal.replaceChildren(...(login ? [bolaDo(login, nome, 150, time?.cor ?? "#85a7ff"), barras] : [barras]))
         // The match it holds up: the round, the teams and the series as it stands, blue first as the scorebug has
         // them while a game is on.
-        if (!d) return void ($("pausa-linha").textContent = "")
+        if (!d) return void (($("pausa-linha").textContent = ""), caber())
         const titulo = [d.rodada, d.serie.md > 1 ? `MD${d.serie.md}` : null].filter(Boolean).join(" · ")
         const l = ultimo && Date.now() - visto < 60000 ? ladosDoJogo(ultimo.jogadores ?? []) : null
         const [a, b] = l?.lados ?? d.times
         const v = l?.serie?.v ?? d.serie.vitorias
         $("pausa-linha").innerHTML = `${esc(titulo)}: ${esc(a.nome)} <b>${d.serie.md > 1 ? `${v[0]}–${v[1]}` : "×"}</b> ${esc(b.nome)}`
+        caber()
       }
       let contando = 0
       function contarPausa() {
@@ -4224,13 +4427,26 @@
           { nome: "EmersonRodri422", time: 0 },
           { nome: "ExponjaBR", time: 1 },
           { nome: "Naevvo.", time: 1 },
-        ].map((j, i) => ({ ...j, boost: 33, kmh: 40, boostando: false, supersonico: false, demolido: false, pontos: 100 + i * 50, gols: 0, assistencias: 0, defesas: 0, chutes: 0, demos: 0 }))
+        ].map((j, i) => ({ ...j, boost: 33, kmh: 40, boostando: false, supersonico: false, demolido: false, pontos: 100 + i * 50, gols: 0, assistencias: 0, defesas: 0, chutes: 0, toques: 0, demos: 0 }))
         const placar = [0, 0]
         let tempo = 300
         let alvo = 2
         let tick = 0
         const partida = "demo-partida"
         const estado = (extra = {}) => receber({ tipo: "estado", partida, tempo, prorrogacao: false, replay: false, acabou: false, placar: [...placar], alvo: { nome: jogadores[alvo].nome, time: jogadores[alvo].time }, bola: 80, jogadores: structuredClone(jogadores), ...extra })
+        if (params.get("demo") === "campeao") {
+          // Rehearse on the team's starter recipes, including without access to the profile API.
+          for (const login of pareamento.sorteio.times.flatMap(t => t.logins)) {
+            aparencias.set(login, ESPECIAIS[login] ? { personagem: ESPECIAIS[login] } : null)
+            pedidos.set(login, Promise.resolve())
+          }
+          const jogo = pareamento.sorteio.partidas[0]
+          jogo.vencedor = jogo.a
+          jogo.jogos = [{ a: 3, b: 2, origem: partida, em: Date.now() }]
+          pareamento.sorteio.agora = jogo.id
+          atualizarTela()
+          return
+        }
         pareamento.sorteio.times.flatMap((t) => t.logins).forEach(mapaDe)
         estado()
         if (!["jogo", "fim"].includes(params.get("demo"))) {
@@ -4252,7 +4468,16 @@
           jogadores[1].demolido = tick % 120 > 100
           if (tick % 60 === 0) alvo = (alvo + 1) % jogadores.length
           estado()
-          if (tick % 90 === 45) receber({ tipo: "lance", partida, nome: ["Save", "Shot", "Demolish", "EpicSave"][(tick / 90) % 4 | 0], de: { nome: jogadores[tick % 4].nome, time: jogadores[tick % 4].time }, em: { nome: jogadores[(tick + 1) % 4].nome, time: jogadores[(tick + 1) % 4].time } })
+          // The followed player touches the ball now and then, and each play counts on its maker.
+          if (tick % 25 === 0) (jogadores[alvo].toques++, (jogadores[alvo].pontos += 2))
+          if (tick % 90 === 45) {
+            const nome = ["Save", "Shot", "Demolish", "EpicSave"][(tick / 90) % 4 | 0]
+            const de = jogadores[tick % 4]
+            const campo = { Save: "defesas", EpicSave: "defesas", Shot: "chutes", Demolish: "demos" }[nome]
+            de[campo]++
+            de.pontos += 20
+            receber({ tipo: "lance", partida, nome, de: { nome: de.nome, time: de.time }, em: { nome: jogadores[(tick + 1) % 4].nome, time: jogadores[(tick + 1) % 4].time } })
+          }
           if (tick % 250 === 120) {
             const n = (tick / 250) % 2 | 0
             placar[n]++

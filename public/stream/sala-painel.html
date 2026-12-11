@@ -24,6 +24,10 @@
         Limpar, which the live does with the sponge: no Apagador since 2026-12-06) and the questions raised with
         !pergunta. Writes `aula:manual`, `aula:lousa`, `aula:traco`, `aula:chamada`, `aula:sino`; reads `aula:sala`
         and `aula:perguntas`. Someone taken out still has their question here, and Chamar seats them for it.
+        The detention (2026-12-11): the desk's card sends whoever sits there to the corner (Cantinho) or to copy a
+        sentence on the board (Copiar na lousa), two minutes, one person in each; "Detenção" lists them with the time
+        left and Soltar, and holds the sentence (kept in this dock, `aula:frase`; a change goes to the one copying).
+        Writes `aula:detencao` (aula.html has its shape).
 
       No password and no API: it talks to the scenes through the storage OBS's docks and sources share. His say about
       seats lapses twelve hours after his last change; the board stays until Limpar.
@@ -316,6 +320,30 @@
         font-size: 12px;
       }
 
+      /* ---------- detention ---------- */
+      .detencao li {
+        border-color: rgb(181 48 49 / 0.7);
+        background: rgb(181 48 49 / 0.18);
+      }
+      .detencao li .tempo {
+        color: rgb(244 245 247 / 0.7);
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .cartao .castigo button[aria-pressed="true"] {
+        border-color: var(--loss);
+        background: rgb(181 48 49 / 0.35);
+      }
+      .frase {
+        margin-top: 8px;
+      }
+      .frase label {
+        display: block;
+        margin-bottom: 4px;
+        color: rgb(244 245 247 / 0.7);
+        font-size: 12px;
+      }
+
       /* ---------- out of the room ---------- */
       .fora {
         display: flex;
@@ -538,6 +566,12 @@
           <h2>Carteiras <small>como na tela</small></h2>
           <div class="planta aula cortado" style="--cut: 24px" id="planta-aula"></div>
           <div class="cartao cortado" id="cartao-aula"></div>
+          <h2>Detenção <small>2 minutos, só teatro</small></h2>
+          <ul class="fora detencao" id="detidos"></ul>
+          <div class="frase linha">
+            <label for="frase" style="flex-basis: 100%">Frase de quem copia na lousa</label>
+            <input id="frase" maxlength="40" autocomplete="off" />
+          </div>
           <h2>Fora da sala <small>só sentam se você chamar</small></h2>
           <ul class="fora" id="fora-aula"></ul>
           <div class="rodape">
@@ -629,6 +663,52 @@
       }
       const quemEsta = (cena, id) => estado[cena].manual.fixos[id] ?? CENAS[cena].agora(estado[cena].sala, id)?.login ?? null
 
+      // ---------- the Aula's detention (aula.html runs it) ----------
+      const DETENCAO = "aula:detencao"
+      const PENA = 2 * 60000
+      const TIPOS = ["cantinho", "lousa"]
+      const ROTULO_CASTIGO = { cantinho: "Cantinho", lousa: "Copiar na lousa" }
+      // A draft for Luan: what the one at the board copies, until he writes his own.
+      const FRASE_PADRAO = "Não vou mais bagunçar a aula"
+      const frase = () => (localStorage.getItem("aula:frase") || "").trim() || FRASE_PADRAO
+      function lerDetencao() {
+        const d = lerJson(DETENCAO)
+        const vale = (p) => (p && Number(p.ate) > Date.now() ? p : null)
+        return { cantinho: vale(d?.cantinho), lousa: vale(d?.lousa) }
+      }
+      function guardarDetencao(d) {
+        localStorage.setItem(DETENCAO, JSON.stringify({ em: Date.now(), ...d }))
+        mostrarDetencao()
+        cartoes.aula?.()
+      }
+      /** Sends `login` to one punishment (out of the other, if they were there), for PENA from now. */
+      function mandar(tipo, login) {
+        const d = lerDetencao()
+        for (const t of TIPOS) if (d[t]?.login === login) d[t] = null
+        d[tipo] = { login, nome: nomeDe("aula", login), ate: Date.now() + PENA, ...(tipo === "lousa" ? { frase: frase() } : {}) }
+        guardarDetencao(d)
+      }
+      function soltarCastigo(tipo) {
+        const d = lerDetencao()
+        d[tipo] = null
+        guardarDetencao(d)
+      }
+      function mostrarDetencao() {
+        const d = lerDetencao()
+        const ativos = TIPOS.filter((t) => d[t])
+        $("detidos").replaceChildren(
+          ...(ativos.length
+            ? ativos.map((tipo) => {
+                const p = d[tipo]
+                const s = Math.max(0, Math.ceil((p.ate - Date.now()) / 1000))
+                const soltar = el("button", { type: "button", textContent: "Soltar" })
+                soltar.addEventListener("click", () => soltarCastigo(tipo))
+                return el("li", {}, el("span", { textContent: p.nome }), el("span", { className: "tempo", textContent: `${ROTULO_CASTIGO[tipo]} · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` }), soltar)
+              })
+            : [el("li", { className: "nada", textContent: "Ninguém de castigo. Escolhe uma carteira e manda pro cantinho ou pra lousa." })]),
+        )
+      }
+
       // ---------- the plan, the card and who's out, per room ----------
       const botoes = { terapia: new Map(), aula: new Map() }
       function montarPlanta(cena) {
@@ -670,6 +750,19 @@
         const form = el("form", { className: "linha" }, campo, por)
         const erro = el("p", { className: "erro", hidden: true })
         raiz.append(onde, nome, situacao, el("div", { className: "linha" }, fixar, tirar), form, erro)
+        // The Aula's detention: the one at this desk to the corner or to the board.
+        const castigos = cena === "aula" ? TIPOS.map((tipo) => el("button", { type: "button", textContent: ROTULO_CASTIGO[tipo] })) : []
+        if (castigos.length) {
+          raiz.insertBefore(el("div", { className: "linha castigo" }, ...castigos), form)
+          castigos.forEach((b, i) =>
+            b.addEventListener("click", () => {
+              const login = quemEsta(cena, id())
+              if (!login) return
+              if (lerDetencao()[TIPOS[i]]?.login === login) soltarCastigo(TIPOS[i])
+              else mandar(TIPOS[i], login)
+            }),
+          )
+        }
 
         const id = () => estado[cena].escolhido
         fixar.addEventListener("click", () => {
@@ -730,6 +823,13 @@
           fixar.classList.toggle("primario", !fixo)
           fixar.disabled = !login
           tirar.disabled = !login
+          const d = lerDetencao()
+          castigos.forEach((b, i) => {
+            const nele = !!login && d[TIPOS[i]]?.login === login
+            b.disabled = !login
+            b.setAttribute("aria-pressed", String(nele))
+            b.textContent = nele ? `Soltar (${ROTULO_CASTIGO[TIPOS[i]].toLowerCase()})` : ROTULO_CASTIGO[TIPOS[i]]
+          })
         }
       }
 
@@ -1108,6 +1208,25 @@
         )
       }
       addEventListener("storage", (ev) => ev.key === CHAVES.perguntas && mostrarPerguntas())
+      // The detention's list counts down; the sentence goes to whoever is copying it now.
+      const campoFrase = $("frase")
+      campoFrase.placeholder = FRASE_PADRAO
+      campoFrase.value = localStorage.getItem("aula:frase") || ""
+      campoFrase.addEventListener("change", () => {
+        localStorage.setItem("aula:frase", campoFrase.value.trim())
+        const d = lerDetencao()
+        if (d.lousa) {
+          d.lousa.frase = frase()
+          guardarDetencao(d)
+        }
+      })
+      addEventListener("storage", (ev) => {
+        if (ev.key !== DETENCAO) return
+        mostrarDetencao()
+        cartoes.aula?.()
+      })
+      setInterval(mostrarDetencao, 1000)
+      mostrarDetencao()
       setInterval(mostrarPerguntas, 3000)
       mostrarPerguntas()
 

@@ -52,6 +52,12 @@ export const profile = {
   unsaved: { pt: "Alterações não salvas", en: "Unsaved changes" },
   error: { pt: "Não deu pra salvar. Tenta de novo.", en: "Couldn't save. Try again." },
   expired: { pt: "A Twitch pediu pra você entrar de novo.", en: "Twitch asked you to sign in again." },
+  /** The note on a character Luan made for them, once. TODO(Luan): the wording. */
+  gift: {
+    pt: "Surpresa! O Luan fez um personagem sob medida pra você. Ele já tá no seu cartão e na arquibancada da live. Se preferir o de antes, é só voltar ao padrão aqui embaixo.",
+    en: "Surprise! Luan made a character just for you. It's already on your card and in the stream's stand. If you'd rather keep the old one, go back to the default below.",
+  },
+  giftOk: { pt: "Valeu, Luan!", en: "Thanks, Luan!" },
   reset: { pt: "Voltar ao padrão", en: "Back to default" },
   erase: { pt: "Apagar meu torcedor", en: "Delete my fan" },
   confirmErase: { pt: "Apagar mesmo? Clica de novo", en: "Delete for real? Click again" },

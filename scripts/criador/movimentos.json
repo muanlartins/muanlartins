@@ -1,0 +1,132 @@
+{
+  "fontes": {
+    "ual1": {
+      "arquivo": "quaternius/UAL1_Standard.glb",
+      "mapa": "ue",
+      "licenca": "CC0 1.0, Quaternius (Universal Animation Library, Standard)",
+      "url": "https://quaternius.itch.io/universal-animation-library"
+    },
+    "ual2": {
+      "arquivo": "quaternius/UAL2_Standard.glb",
+      "mapa": "ue",
+      "licenca": "CC0 1.0, Quaternius (Universal Animation Library 2, Standard)",
+      "url": "https://quaternius.itch.io/universal-animation-library-2"
+    }
+  },
+  "clipes": {
+    "andar": {
+      "fonte": "ual1",
+      "clipe": "Walk_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "em_pe": {
+      "fonte": "ual1",
+      "clipe": "Idle_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "levantar": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Exit"
+    },
+    "sentar": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Enter"
+    },
+    "pulo_sobe": {
+      "fonte": "ual1",
+      "clipe": "Jump_Start"
+    },
+    "pulo_ar": {
+      "fonte": "ual1",
+      "clipe": "Jump_Loop"
+    },
+    "pulo_pousa": {
+      "fonte": "ual1",
+      "clipe": "Jump_Land"
+    },
+    "emburrado": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "nao": {
+      "fonte": "ual2",
+      "clipe": "Idle_No_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "passinho": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mandar o passinho",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ],
+        "voltas": 4
+      }
+    },
+    "erguer_taca": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.31,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Erguer a taça",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "champanhe": {
+      "fonte": "ual2",
+      "clipe": "Chest_Open",
+      "velocidade": 0.46,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Estourar o champanhe",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ]
+      }
+    }
+  }
+}

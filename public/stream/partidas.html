@@ -315,7 +315,7 @@
     </style>
   </head>
   <body>
-    <p class="status"><span id="game">Rocket League</span><span id="val">Valorant</span><span id="obs">OBS</span><span id="air" hidden></span><span id="site"></span></p>
+    <p class="status"><span id="game">Rocket League</span><span id="val">Valorant</span><span id="obs">OBS</span><span id="air" hidden></span><span id="hold" class="on" hidden>Troca de cena esperando o Pix</span><span id="site"></span></p>
     <p class="twin" id="twin" hidden>Outra cópia deste painel está aberta (no navegador?). Feche uma: as duas mandam placar e gols para a live.</p>
     <label class="check"><input type="checkbox" id="narrador" /> Galvão narrando os gols</label>
     <label class="check"><input type="checkbox" id="legenda" /> Legendas ao vivo</label>
@@ -366,7 +366,7 @@
       <p class="note">Para uma partida que o jogo não mandou, no modo selecionado.</p>
       <label class="check"><input type="checkbox" id="show" /> Mostrar ranque e placar na live</label>
       <label class="check"><input type="checkbox" id="estatisticas" /> Estatísticas da partida na live (ao lado da câmera e na Conversa no fim)</label>
-      <label class="check"><input type="checkbox" id="auto-scene" /> Trocar de cena sozinho (Conversa no fim da partida, o jogo na próxima; no Valorant, na seleção de agentes)</label>
+      <label class="check"><input type="checkbox" id="auto-scene" /> Trocar de cena sozinho (Conversa no fim da partida, o jogo na próxima; no Valorant, na seleção de agentes; espera o Pix que estiver tocando acabar)</label>
       <label for="obs-password">Senha do servidor WebSocket do OBS</label>
       <input type="password" id="obs-password" autocomplete="off" />
       <label for="token">Token do GitHub (só Contents deste repositório)</label>
@@ -406,6 +406,9 @@
       const TALK_SCENE = "Conversa"
       // Seconds of the end screen the stream sees before cutting to the talk.
       const CUT_AFTER_S = 6
+      // The longest a Pix on air holds a scene switch: a song is at most 60 s after its call, a voice 75 s; a queue of
+      // them after a match can take a few minutes.
+      const PIX_HOLD_S = 300
       // Logs of published sessions older than this leave the dock's storage (they're in the repository).
       const LOG_DAYS = 3
 
@@ -972,6 +975,7 @@
             assistencias: p.Assists ?? 0,
             defesas: p.Saves ?? 0,
             chutes: p.Shots ?? 0,
+            toques: p.Touches ?? 0,
             demos: p.Demos ?? 0,
           })),
         }
@@ -1322,17 +1326,57 @@
       }
 
       // Scenes: the end of a match cuts to the talk; the next match brings back the scene it left.
+      // A Pix on air holds either switch until its band has gone (Luan, 2026-12-11: the cut 6 s after a match cut the
+      // "entre partidas" Pix, which starts right as the match ends). pix.html says what it's playing every second in the
+      // storage OBS's docks and sources share (`pix:tocando`); the cut to the talk also waits for the Pix ready in its
+      // queue (the "entre partidas" ones come one after another), the way back only for the one on. Each switch asked
+      // for undoes the one still waiting: a match that starts while the cut waits stays in the game.
       let leftScene = null
+      let sceneTurn = 0
+      let holdingForPix = false
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+      function pixOnAir(withQueue) {
+        try {
+          const pix = JSON.parse(localStorage.getItem("pix:tocando") || "null")
+          // No word for a while: the Pix source isn't running, so nothing is playing.
+          if (!pix || Date.now() - pix.em > 5000) return false
+          return pix.tocando || (withQueue && pix.fila > 0)
+        } catch {
+          return false
+        }
+      }
+      /** Waits while a Pix is on, until it's been clear for 2 s (the next one in the queue starts 0.8 s after a band
+       *  goes); at most PIX_HOLD_S, in case something sticks. False if another switch was asked for meanwhile. */
+      async function waitForPix(turn, withQueue) {
+        const until = Date.now() + PIX_HOLD_S * 1000
+        let clear = 0
+        while (clear < 2 && Date.now() < until) {
+          if (turn !== sceneTurn) return false
+          clear = pixOnAir(withQueue) ? 0 : clear + 1
+          if (clear < 2) {
+            holdingForPix = !clear
+            status()
+            await sleep(1000)
+          }
+        }
+        holdingForPix = false
+        status()
+        return turn === sceneTurn
+      }
       async function cutToTalk() {
         if (!state.autoScene || params.has("demo")) return
-        await new Promise((resolve) => setTimeout(resolve, CUT_AFTER_S * 1000))
+        const turn = ++sceneTurn
+        await sleep(CUT_AFTER_S * 1000)
+        if (turn !== sceneTurn || !(await waitForPix(turn, true)) || !state.autoScene) return
         const scene = (await request("GetCurrentProgramScene"))?.sceneName
         if (!GAME_SCENES.includes(scene)) return
         leftScene = scene
         request("SetCurrentProgramScene", { sceneName: TALK_SCENE })
       }
       async function backToGame() {
+        const turn = ++sceneTurn
         if (!leftScene || !state.autoScene) return
+        if (!(await waitForPix(turn, false)) || !state.autoScene) return
         const scene = (await request("GetCurrentProgramScene"))?.sceneName
         // Only if it's still where the dock left it: a scene picked by hand stays.
         if (scene === TALK_SCENE) request("SetCurrentProgramScene", { sceneName: leftScene })
@@ -1349,6 +1393,7 @@
         $("air").className = open.includes("stream") ? "live" : "on"
         $("air").textContent = open.includes("stream") ? (open.includes("record") ? "Ao vivo e gravando" : "Ao vivo, sem gravar") : "Gravando"
         $("twin").hidden = Date.now() - otherDock > 15000
+        $("hold").hidden = !holdingForPix
       }
       setInterval(status, 5000)
 

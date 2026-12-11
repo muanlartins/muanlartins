@@ -145,6 +145,7 @@ export const ondeFica = E.ondeFica as (peca: Peca) => "cabeca" | "corpo" | "mao"
 export const TIMES = V.TIMES as Time[]
 export const clube = V.clube as (nome: string) => Time | null
 /** Their team picked: a club's shirt goes on (they may change it after). */
+export const corDoTime = V.corDoTime as (look: { time?: string; cor?: string } | null | undefined) => string
 export const comTime = V.comTime as unknown as <T extends Torcedor3DSalvo>(look: T, nome: string) => T
 /** Santa's hat, put on only to draw: never save what it returns. */
 export const vestir = V.vestir as unknown as (look: Torcedor3DSalvo, ocasiao?: { natal?: boolean }) => Torcedor3D

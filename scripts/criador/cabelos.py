@@ -1,0 +1,455 @@
+"""The creator's hair, drawn as anime hair is: a cap over the scalp, under the hairline, and pointed locks
+(fringe, sides, back, a ponytail, a bun) that start inside it, follow the head's surface and fall with gravity.
+
+    blender -b ~/.local/share/muanlartins/criador/base.blend --python scripts/criador/cabelos.py -- <pasta do kit> [id …]
+
+Everything is placed by rays from the head's centre onto the mannequin's own head (the chibi one), so it sits on
+the scalp at any of the head slider's sizes. Writes <kit>/pecas/<id>.glb and their catalogue entries (slot
+"cabelo"). Two materials: "T1" the hair, "T2" its inside and shadowed strands (a darker shade of the same colour,
+which the runtime derives when the recipe gives one colour).
+"""
+import bpy, bmesh, sys, os, json, math
+import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import comum
+
+args = sys.argv[sys.argv.index("--") + 1:]
+KIT = os.path.abspath(args[0])
+SO = set(args[1:])
+arm = bpy.data.objects["boneco"]
+BODY, FACE = bpy.data.objects["Body"], bpy.data.objects["Face"]
+O = comum.ossos(arm)
+PIVO = O["J_Bip_C_Head"]
+
+# --- the head ---------------------------------------------------------------------------------------------------------
+dg = bpy.context.evaluated_depsgraph_get()
+
+
+def bvh_de(ob):
+    bm = bmesh.new(); bm.from_mesh(ob.data)
+    bm.transform(ob.matrix_world)
+    return BVHTree.FromBMesh(bm), bm
+
+
+BVH_FACE, _bf = bvh_de(FACE)
+cab = [v.co.copy() for v in BODY.data.vertices if any(BODY.vertex_groups[g.group].name == "J_Bip_C_Head" and g.weight > 0.5 for g in v.groups)]
+bmb = bmesh.new(); bmb.from_mesh(BODY.data)
+bmesh.ops.delete(bmb, geom=[f for f in bmb.faces if f.calc_center_median().z < PIVO.z - 0.01], context="FACES")
+BVH_CORPO = BVHTree.FromBMesh(bmb)
+zs = [p.z for p in cab] + [v.co.z for v in FACE.data.vertices]
+TOPO = max(zs)
+xs = [p.x for p in cab]; ys = [p.y for p in cab]
+CENTRO = Vector((0, (min(ys) + max(ys)) / 2, PIVO.z + (TOPO - PIVO.z) * 0.48))
+# every size below is written for a head of radius 0.09 m and scaled by U to the mannequin's (chibi) head
+U = (TOPO - CENTRO.z) / 0.09
+print("cabeça: centro", CENTRO[:], "topo", TOPO, "U", U)
+
+
+def superficie(d):
+    """Where the ray from the head's centre in direction d leaves the head (face or scalp), and the normal there."""
+    d = d.normalized()
+    melhor = None
+    for bvh in (BVH_FACE, BVH_CORPO):
+        # cast from outside inwards: the first hit is the outer surface
+        ini = CENTRO + d * 0.6
+        hit = bvh.ray_cast(ini, -d, 0.6)
+        if hit[0] is not None and (melhor is None or (hit[0] - CENTRO).length > (melhor[0] - CENTRO).length):
+            melhor = hit
+    if melhor is None:
+        return CENTRO + d * 0.1, d
+    return melhor[0], melhor[1]
+
+
+def direcao(azim, elev):
+    """azim 0 = front (-Y), +90 = the character's left (+X); elev 0 = straight up, 90 = horizontal."""
+    a, e = math.radians(azim), math.radians(elev)
+    return Vector((math.sin(e) * math.sin(a), -math.sin(e) * math.cos(a), math.cos(e)))
+
+
+def fora(p, margem):
+    """p pushed out of the head to at least `margem` from its surface, along the ray from the head's centre (the
+    head is star-shaped from it; a nearest-point test is fooled by the scalp's open rim behind the face)."""
+    d = p - CENTRO
+    q, n = superficie(d)
+    alvo = (q - CENTRO).length + margem * max(0.35, n.dot(d.normalized()))
+    if d.length < alvo:
+        p = CENTRO + d.normalized() * alvo
+    return p
+
+
+def colar(p, margem):
+    """p put at `margem` from the head's surface along the ray from its centre, while it's over the head (above the
+    jaw); lower down (long hair past the chin) only kept out of it."""
+    if p.z < PIVO.z + 0.02:
+        return fora(p, margem)
+    d = p - CENTRO
+    q, n = superficie(d)
+    return CENTRO + d.normalized() * ((q - CENTRO).length + margem * max(0.35, n.dot(d.normalized())))
+
+
+# --- building blocks ----------------------------------------------------------------------------------------------------
+class Malha:
+    def __init__(self):
+        self.v, self.f, self.mat = [], [], []
+
+    def add(self, verts, faces, mat=0):
+        o = len(self.v)
+        self.v += [tuple(p) for p in verts]
+        self.f += [tuple(i + o for i in f) for f in faces]
+        self.mat += [mat] * len(faces)
+
+
+def calota(m, linha, folga=0.007, n_az=48, n_el=18):
+    """The cap: a grid of rays over the head down to the hairline, `linha(azim)` the elevation where it ends."""
+    folga *= U
+    grade = []
+    for j in range(n_el + 1):
+        linha_v = []
+        for i in range(n_az):
+            az = i * 360 / n_az - 180
+            e = linha(az) * (j / n_el) ** 0.9
+            p, n = superficie(direcao(az, max(e, 0.5)))
+            linha_v.append(p + n * folga)
+        grade.append(linha_v)
+    verts = [p for row in grade for p in row]
+    faces = []
+    for j in range(n_el):
+        for i in range(n_az):
+            a = j * n_az + i; b = j * n_az + (i + 1) % n_az
+            faces.append((a, b, b + n_az, a + n_az))
+    # the top: close the first ring
+    topo = len(verts); verts.append(grade[0][0] * 0 + sum(grade[0], Vector()) / n_az)
+    for i in range(n_az):
+        faces.append((topo, (i + 1) % n_az, i))
+    m.add(verts, faces, 0)
+
+
+def mecha(m, az, el, comprimento, largura, espessura=0.008, rumo=None, rigidez=0.6, curva=0.0, ponta=1.6,
+          passos=14, aneis=8, margem=0.0095, mat=0, afasta=0.0, torce=0.0, abraca=True, cordao=False):
+    """A pointed lock from a root at (az, el) on the head: `rumo` its first direction (default: down the scalp
+    away from the crown), stiffness against gravity, `curva` a sideways curl (rad over its length), `afasta` how much
+    it stands off the head at its end (volume), the lens-shaped section `largura` × `espessura`, tapering to a point."""
+    comprimento, largura, espessura, margem, afasta = (x * U for x in (comprimento, largura, espessura, margem, afasta))
+    raiz, n = superficie(direcao(az, el))
+    raiz = raiz + n * (margem * 0.4)
+    radial = (raiz - CENTRO).normalized()
+    if rumo is None:
+        # down the head's surface: gravity projected on the tangent plane, or outwards near the top
+        g = Vector((0, 0, -1))
+        rumo = (g - radial * g.dot(radial))
+        if rumo.length < 1e-3: rumo = direcao(az, 90)
+    rumo = rumo.normalized()
+    passo = comprimento / passos
+    pts = [raiz]
+    d = rumo
+    lado0 = d.cross(radial).normalized()
+    for k in range(passos):
+        t = (k + 1) / passos
+        g = Vector((0, 0, -1))
+        d = (d * rigidez + g * (1 - rigidez) * (0.35 + 0.65 * t)).normalized()
+        if curva:
+            d = (Matrix.Rotation(curva / passos, 3, radial) @ d).normalized()
+        p = pts[-1] + d * passo
+        # hugging the head (a fringe sliding down the forehead), or only kept out of it (a spike)
+        p = colar(p, margem + afasta * t) if abraca else fora(p, margem + afasta * t)
+        d = (p - pts[-1]).normalized()
+        pts.append(p)
+    # loft
+    verts, faces = [], []
+    sec = 6
+    for k, p in enumerate(pts):
+        t = k / passos
+        tg = (pts[min(k + 1, passos)] - pts[max(k - 1, 0)]).normalized()
+        out = (p - CENTRO); out = (out - tg * out.dot(tg)).normalized()
+        lado = tg.cross(out).normalized()
+        if torce: lado = (Matrix.Rotation(torce * t, 3, tg) @ lado)
+        w = largura * (1 - t ** ponta) ** 0.8 * (0.75 + 0.25 * math.sin(math.pi * min(1, t * 2.2)))
+        h = espessura * (1 - t ** ponta) ** 0.6
+        if cordao:
+            afina = max(.08, min(1, (1-t)*12))
+            w = largura * afina * (1 + .13 * math.cos(k * 2.4))
+            h = espessura * afina
+        w = max(w, 0.0004); h = max(h, 0.0003)
+        for s in range(sec):
+            a = 2 * math.pi * s / sec
+            # a lens: sharp at its two edges, full in the middle
+            c, si = math.cos(a), math.sin(a)
+            verts.append(p + lado * (w * c) + out * (h * si * (1 - 0.35 * abs(c))))
+    for k in range(passos):
+        for s in range(sec):
+            a = k * sec + s; b = k * sec + (s + 1) % sec
+            faces.append((a, b, b + sec, a + sec))
+    m.add(verts, faces, mat)
+    return pts
+
+
+def coque(m, centro, raio, mat=0, lobos=7):
+    """A bun: a squashed ball with a few lobes, so its outline reads as gathered hair."""
+    raio *= U
+    bm = bmesh.new()
+    bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=raio)
+    for v in bm.verts:
+        a = math.atan2(v.co.y, v.co.x)
+        v.co *= 1 + 0.08 * math.cos(lobos * a) * (1 - abs(v.co.z) / raio)
+        v.co.z *= 0.85
+        v.co += centro
+    m.add([v.co for v in bm.verts], [[v.index for v in f.verts] for f in bm.faces], mat)
+    bm.free()
+
+
+def nuvem(m, raio_extra, linha, mat=0, bolhas=9, amp=0.012):
+    """Big curly volume (black power, cachos): the cap pushed far out, its surface in round bumps."""
+    n_az, n_el = 56, 22
+    raio_extra *= U; amp *= U
+    grade = []
+    for j in range(n_el + 1):
+        row = []
+        for i in range(n_az):
+            az = i * 360 / n_az - 180
+            e = linha(az) * (j / n_el) ** 0.85
+            p, n = superficie(direcao(az, max(e, 0.5)))
+            d = (p - CENTRO).normalized()
+            bump = amp * (0.5 + 0.5 * math.cos(bolhas * math.radians(az)) * math.cos(bolhas * 0.8 * math.radians(e)))
+            borda = 1 - (j / n_el) ** 6   # thinner at its edge so it meets the face
+            row.append(p + d * (raio_extra * borda + bump * borda))
+        grade.append(row)
+    verts = [p for row in grade for p in row]
+    faces = []
+    for j in range(n_el):
+        for i in range(n_az):
+            a = j * n_az + i; b = j * n_az + (i + 1) % n_az
+            faces.append((a, b, b + n_az, a + n_az))
+    topo = len(verts); verts.append(sum(grade[0], Vector()) / n_az)
+    for i in range(n_az):
+        faces.append((topo, (i + 1) % n_az, i))
+    m.add(verts, faces, mat)
+
+
+# --- hairlines (elevation from the top where the hair ends, by azimuth) ----------------------------------------------------
+def linha_padrao(frente=76, lado=100, costas=128):
+    def f(az):
+        a = abs(az)
+        if a <= 90:
+            k = a / 90; return frente + (lado - frente) * (k * k * (3 - 2 * k))
+        k = (a - 90) / 90; return lado + (costas - lado) * (k * k * (3 - 2 * k))
+    return f
+
+
+# --- the styles ------------------------------------------------------------------------------------------------------------
+def franja(m, n=7, comp=0.1, larg=0.024, abre=70, el=50, rigidez=0.5, lado=0.0, esp=0.008):
+    for i in range(n):
+        f = (i / (n - 1) - 0.5) * 2 if n > 1 else 0
+        az = f * abre / 2 + lado * 20
+        rumo = (direcao(az * 0.6 + lado * 40, 115) + Vector((lado * 0.4, 0, 0))).normalized()
+        mecha(m, az * 0.85, el, comp * (1 - 0.18 * abs(f)) * (1.15 if lado and f * lado > 0 else 1), larg, esp,
+              rumo=rumo, rigidez=rigidez, curva=-f * 0.25, afasta=0.002)
+
+
+def costeletas(m, comp=0.06, larg=0.02, el=82):
+    """Locks in front of the ears, over the cap's edge at the temples."""
+    for s_ in (1, -1):
+        for k, az in enumerate((62, 78)):
+            mecha(m, az * s_, el - 8 * k, comp * (1 - 0.15 * k), larg, 0.008, rigidez=0.2, afasta=0.002)
+
+
+def contorno(m, az0, az1, n, comp, larg, el=60, rigidez=0.25, esp=0.009, afasta=0.004, curva=0.0):
+    for i in range(n):
+        az = az0 + (az1 - az0) * (i + 0.5) / n
+        mecha(m, az, el, comp, larg, esp, rigidez=rigidez, afasta=afasta, curva=curva * (1 if az > 0 else -1))
+
+
+def curto(m):
+    calota(m, linha_padrao(74, 98, 124))
+    franja(m, n=7, comp=0.085, larg=0.026)
+    contorno(m, 96, 180, 6, 0.07, 0.03, el=70, rigidez=0.3)
+    contorno(m, -180, -96, 6, 0.07, 0.03, el=70, rigidez=0.3)
+
+
+def lateral(m):
+    calota(m, linha_padrao(74, 98, 124))
+    franja(m, n=6, comp=0.11, larg=0.028, lado=1.0, abre=60)
+    costeletas(m, 0.06)
+    contorno(m, 96, 180, 6, 0.075, 0.03, el=72, rigidez=0.3)
+    contorno(m, -180, -96, 6, 0.075, 0.03, el=72, rigidez=0.3)
+
+
+def espetado(m):
+    calota(m, linha_padrao(74, 98, 122))
+    # short spikes swept up and back, in two rows
+    for fila, (el0, n, comp) in enumerate(((22, 9, 0.045), (48, 12, 0.04))):
+        for i in range(n):
+            az = -150 + i * 300 / (n - 1) + fila * 10
+            p, _ = superficie(direcao(az, el0))
+            rumo = ((p - CENTRO).normalized() + Vector((0, 0.7, 0.25))).normalized()
+            mecha(m, az, el0, comp, 0.03, 0.011, rumo=rumo, rigidez=0.95, afasta=0.004, abraca=False)
+    franja(m, n=5, comp=0.07, larg=0.026, abre=55)
+
+
+def medio(m):
+    calota(m, linha_padrao(74, 98, 128))
+    franja(m, n=7, comp=0.1, larg=0.026)
+    costeletas(m, 0.11, 0.026)
+    contorno(m, 40, 180, 9, 0.15, 0.034, el=66, rigidez=0.18, afasta=0.006, curva=0.25)
+    contorno(m, -180, -40, 9, 0.15, 0.034, el=66, rigidez=0.18, afasta=0.006, curva=0.25)
+
+
+def longo(m):
+    calota(m, linha_padrao(74, 98, 128))
+    franja(m, n=7, comp=0.1, larg=0.026)
+    costeletas(m, 0.2, 0.028)
+    contorno(m, 40, 180, 10, 0.32, 0.036, el=64, rigidez=0.12, afasta=0.008)
+    contorno(m, -180, -40, 10, 0.32, 0.036, el=64, rigidez=0.12, afasta=0.008)
+
+
+def trancas_com_contas(m):
+    calota(m, linha_padrao(65, 98, 128))
+    for i, az in enumerate(range(48, 319, 12)):
+        longo = .205 + .08 * (1 + math.sin(i * 2.31)) / 2
+        pontos = mecha(m, az, 65, longo, .012, .011,
+                       rigidez=.20, afasta=.009, curva=.5 * math.sin(i), torce=1.95, cordao=True)
+        # Contas em alturas diferentes deixam a queda da frente assimétrica.
+        if i in (0, 1, 4, 14, 20, 22):
+            for k in ([7, 10] if i in (0, 20) else [8]):
+                coque(m, pontos[k], .0095, mat=1, lobos=1)
+
+
+def rabo(m):
+    calota(m, linha_padrao(72, 100, 132), folga=0.005)
+    franja(m, n=5, comp=0.09, larg=0.026, abre=60)
+    costeletas(m, 0.07)
+    base, n = superficie(direcao(180, 70))
+    # the tail: a bundle of fat locks from the tie, out and back, then falling
+    for i in range(6):
+        a = i / 6 * 2 * math.pi
+        rumo = Vector((0.12 * math.cos(a), 0.85, 0.15 + 0.1 * math.sin(a))).normalized()
+        mecha(m, 180 + 6 * math.cos(a), 70 + 5 * math.sin(a), 0.2, 0.05, 0.02, rumo=rumo, rigidez=0.55, afasta=0.014,
+              abraca=False, ponta=1.3)
+    coque(m, base + n * 0.012 * U, 0.017)
+
+
+def coque_alto(m):
+    calota(m, linha_padrao(72, 100, 130), folga=0.005)
+    franja(m, n=5, comp=0.085, larg=0.026, abre=56)
+    costeletas(m, 0.07)
+    p, n = superficie(direcao(180, 25))
+    coque(m, p + n * 0.032 * U, 0.042)
+
+
+def black(m):
+    nuvem(m, 0.045, linha_padrao(76, 102, 126), bolhas=8, amp=0.014)
+
+
+def cachos(m):
+    nuvem(m, 0.026, linha_padrao(76, 100, 130), bolhas=11, amp=0.01)
+    for i in range(9):
+        az = (i / 8 - 0.5) * 80
+        mecha(m, az * 0.4, 30, 0.05, 0.022, 0.012, rumo=direcao(az, 100), rigidez=0.5, curva=1.2 * (1 if i % 2 else -1), afasta=0.004)
+
+
+def raspado(m):
+    calota(m, linha_padrao(72, 98, 124), folga=0.0025, n_el=14)
+
+
+def entradas(m):
+    # A receding hairline with a bare crown, swept locks at the temples and a knot at the nape.
+    p, n = superficie(direcao(180, 96))
+    coque(m, p + n * .028 * U, .060)
+    for lado in [-1, 1]:
+        for i in range(8):
+            az = lado * (86 + 12 * i)
+            mecha(m, az, 77, .126, .042, .010, rumo=direcao(az + lado * 24, 120),
+                  rigidez=.36, afasta=.003)
+
+
+def marias_chiquinhas(m):
+    calota(m, linha_padrao(72, 101, 125), folga=0.005)
+    franja(m, n=7, comp=0.095, larg=0.025)
+    costeletas(m, 0.075)
+    for lado in [-1, 1]:
+        az = lado * 119
+        p, n = superficie(direcao(az, 48))
+        coque(m, p + n * 0.022 * U, 0.035)
+        for i in range(5):
+            mecha(m, az + i * 3 - 6, 48, 0.30, 0.042, 0.018,
+                  rumo=Vector((lado * 0.38, 0.10, -1)), rigidez=0.73, afasta=0.021,
+                  abraca=False, ponta=1.45)
+
+
+ESTILOS = {
+    "cabelo-trancas-contas": dict(nome="Tranças com contas", f=trancas_com_contas, padrao=False),
+    "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),
+    "cabelo-duplo": dict(nome="Marias-chiquinhas", f=marias_chiquinhas, padrao=False),
+    "cabelo-curto": dict(nome="Curto", f=curto, padrao=True),
+    "cabelo-lateral": dict(nome="Franja de lado", f=lateral, padrao=True),
+    "cabelo-espetado": dict(nome="Espetado", f=espetado, padrao=True, estilo="masculino"),
+    "cabelo-medio": dict(nome="Chanel", f=medio, padrao=True),
+    "cabelo-longo": dict(nome="Longo", f=longo, padrao=True, estilo="feminino"),
+    "cabelo-rabo": dict(nome="Rabo de cavalo", f=rabo, padrao=True, estilo="feminino"),
+    "cabelo-coque": dict(nome="Coque", f=coque_alto, padrao=True, estilo="feminino"),
+    "cabelo-black": dict(nome="Black power", f=black, padrao=True),
+    "cabelo-cachos": dict(nome="Cachos", f=cachos, padrao=True),
+    "cabelo-raspado": dict(nome="Raspado", f=raspado, padrao=True, estilo="masculino"),
+}
+
+
+# --- weights and export --------------------------------------------------------------------------------------------------------
+def objeto(id_, m):
+    me = bpy.data.meshes.new(id_)
+    me.from_pydata([tuple(v) for v in m.v], [], m.f)
+    me.update()
+    for p, k in zip(me.polygons, m.mat): p.material_index = k
+    ob = bpy.data.objects.new(id_, me)
+    bpy.context.collection.objects.link(ob)
+    ob.parent = arm
+    for nome, c in (("T1", (0.2, 0.15, 0.12, 1)), ("T2", (0.12, 0.09, 0.07, 1))):
+        mt = bpy.data.materials.new(nome); mt.diffuse_color = c; me.materials.append(mt)
+    for p in me.polygons: p.use_smooth = True
+    # weights: the head; under it, blending into the neck and the upper chest, so long hair follows the body
+    gh = ob.vertex_groups.new(name="J_Bip_C_Head")
+    gn = ob.vertex_groups.new(name="J_Bip_C_Neck")
+    gc = ob.vertex_groups.new(name="J_Bip_C_UpperChest")
+    for v in me.vertices:
+        z = v.co.z
+        abaixo = PIVO.z - z
+        wh = 1.0 if abaixo < 0.02 else max(0.0, 1 - (abaixo - 0.02) / 0.12)
+        wc = 0.0 if abaixo < 0.06 else min(1.0, (abaixo - 0.06) / 0.14)
+        wn = max(0.0, 1 - wh - wc)
+        for g, w in ((gh, wh), (gn, wn), (gc, wc)):
+            if w > 0: g.add([v.index], w, "REPLACE")
+    mod = ob.modifiers.new("arm", "ARMATURE"); mod.object = arm
+    # no shape keys: hair doesn't follow the body's sliders; normals out from the head
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    return ob
+
+
+def exportar(ob, id_):
+    bpy.ops.object.select_all(action="DESELECT")
+    arm.select_set(True); ob.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.export_scene.gltf(filepath=os.path.join(KIT, "pecas", f"{id_}.glb"), export_format="GLB", use_selection=True,
+                              export_morph=False, export_skins=True, export_animations=False, export_yup=True)
+
+
+BODY.hide_set(True); FACE.hide_set(True)
+cat_path = os.path.join(KIT, "catalogo.json")
+cat = json.load(open(cat_path)) if os.path.exists(cat_path) else {"pecas": [], "rosto": {}}
+for id_, e in ESTILOS.items():
+    if SO and id_ not in SO: continue
+    m = Malha()
+    e["f"](m)
+    ob = objeto(id_, m)
+    exportar(ob, id_)
+    entrada = {"id": id_, "slot": "cabelo", "nome": e["nome"], "arquivo": f"pecas/{id_}.glb", "cores": ["#3b2a20", "#2a1d16"],
+               "padrao": e.get("padrao", False)}
+    if "estilo" in e: entrada["estilo"] = e["estilo"]
+    cat["pecas"] = [p for p in cat["pecas"] if p["id"] != id_] + [entrada]
+    print("cabelo", id_, len(m.v), "vértices")
+    bpy.data.objects.remove(ob)
+json.dump(cat, open(cat_path, "w"), ensure_ascii=False, indent=1)
+print("ok")

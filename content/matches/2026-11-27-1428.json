@@ -61,9 +61,11 @@
       "rank": {
         "tier": "platinum-1",
         "division": 1,
-        "mmr": 627
+        "mmr": 613
       },
-      "replay": "/replays/2026-11-27/2026-11-27-01.replay"
+      "replay": "/replays/2026-11-27/2026-11-27-01.replay",
+      "mmr": 627,
+      "points": 14
     },
     {
       "id": "2BA2E67011F1EA93F1750B95284E6B98",

@@ -4,8 +4,10 @@ import { useEffect, useState } from "react"
 import { Cabeca, Foto, Vazio } from "@/components/site/profile/fan-editor-controls"
 import { editor } from "@/components/site/profile/fan-editor-text"
 import { ViewerName } from "@/components/site/viewer/viewer-name"
+import { Torcedor3D as Figura } from "@/components/site/fan/torcedor-3d"
+import { personagemDe } from "@/components/site/fan/estudio-personagem"
 import { Badge, Button, ErrorLine, Skeleton } from "@/components/site/ui"
-import { loadAudience, loadFans } from "@/lib/profile"
+import { loadAudience, loadFans, type Choice } from "@/lib/profile"
 import { codigo, torcedorDe, type Torcedor3D } from "@/lib/torcedor3d"
 
 const text = editor.galeria
@@ -16,6 +18,9 @@ interface Entrada {
   look: Torcedor3D
   /** The share code: the picture's key. */
   codigo: string
+  /** What the profile API has, when it's a made-to-measure character (`aparencia.personagem`): drawn as that. */
+  aparencia?: Choice
+  personagem?: string
 }
 
 // Everyone who has watched (the Σ API's audience, most minutes first), then the fans saved under their logins (the
@@ -30,10 +35,12 @@ function ler(): Promise<Entrada[]> {
       .filter((login) => salvos[login])
       .map((login) => {
         const look = torcedorDe(salvos[login], login)
-        return { login, look, codigo: codigo(look), tem3D: Boolean(salvos[login].t3) }
+        const personagem = personagemDe(salvos[login]) ?? undefined
+        const ordem = personagem ? 0 : salvos[login].t3 ? 1 : 2
+        return { login, look, codigo: personagem ? `P1:${personagem}` : codigo(look), aparencia: salvos[login], personagem, ordem }
       })
-    // Those who made theirs in 3D first, each part in the audience's order.
-    return [...entradas.filter((e) => e.tem3D), ...entradas.filter((e) => !e.tem3D)].map(({ login, look, codigo }) => ({ login, look, codigo }))
+    // Characters first, then those who made theirs in 3D, each part in the audience's order (a stable sort).
+    return entradas.sort((a, b) => a.ordem - b.ordem).map(({ login, look, codigo, aparencia, personagem }) => ({ login, look, codigo, aparencia, personagem }))
   })().catch((e) => {
     lendo = null
     throw e
@@ -104,17 +111,38 @@ export function Galeria({ eu, usar }: { eu: string; usar: (look: Torcedor3D, log
           <div className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-2">
             {ordem.slice(0, mostrar).map((e) => (
               <article key={e.login} aria-label={e.login} className="cut-sm cut-edge relative flex min-w-0 flex-col gap-1.5 border border-line bg-ground/45 p-2 pb-2.5">
-                <Foto
-                  largura={104}
-                  altura={122}
-                  chave={e.codigo}
-                  desenhar={(kit, t) => kit.fotos.pedir(t, e.look, { guardar: `galeria:${e.codigo}` })}
-                  className="aspect-[104/122] w-full"
-                />
+                {e.personagem ? (
+                  <div className="relative aspect-[104/122] w-full overflow-hidden">
+                    <Figura aparencia={e.aparencia} login={e.login} className="absolute inset-0" />
+                  </div>
+                ) : (
+                  <Foto
+                    largura={104}
+                    altura={122}
+                    chave={e.codigo}
+                    desenhar={(kit, t) => kit.fotos.pedir(t, e.look, { guardar: `galeria:${e.codigo}` })}
+                    className="aspect-[104/122] w-full"
+                  />
+                )}
                 <ViewerName login={e.login} className="text-[14px] font-medium leading-tight [overflow-wrap:anywhere]" />
                 <div className="mt-auto pt-1">
                   {e.login === eu ? (
                     <Badge>{text.seu}</Badge>
+                  ) : e.personagem ? (
+                    // A character is made for someone, not edited: its code is shared as is (the profile's "#t=P1:").
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      aria-label={text.copiarDe(e.login)}
+                      onClick={() =>
+                        navigator.clipboard.writeText(e.codigo).then(
+                          () => setStatus(text.copiado(e.login)),
+                          () => setStatus(text.naoCopiou),
+                        )
+                      }
+                    >
+                      {text.copiar}
+                    </Button>
                   ) : (
                     <Button
                       variant="secondary"

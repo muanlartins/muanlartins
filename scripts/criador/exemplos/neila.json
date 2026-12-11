@@ -1,0 +1,81 @@
+{
+  "pele": "#f6d2b8",
+  "corpo": {
+    "feminino": 0.9,
+    "forte": 0,
+    "cheinho": 0,
+    "altura": 0.96,
+    "cabeca": 1
+  },
+  "rosto": {
+    "olhos": "redondo",
+    "iris": "simples",
+    "sobrancelha": "arqueada",
+    "cilios": "longos",
+    "nariz": "ponto",
+    "boca": "sorriso",
+    "marcas": [
+      "blush"
+    ],
+    "corOlhos": "#7a5634",
+    "corSobrancelha": "#5a3a24",
+    "olhosTam": 0.1,
+    "narizTam": 0,
+    "queixo": 0,
+    "bochecha": 0.2
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-lateral",
+      "cores": [
+        "#5a3a24",
+        "#5a3a24"
+      ]
+    },
+    "cima": {
+      "id": "tunica-com-cinto",
+      "cores": [
+        "#c53947",
+        "#ad3547",
+        "#34394c"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#1f2430",
+        "#1f2430"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#2f3442",
+        "#2f3442"
+      ]
+    },
+    "chapeu": {
+      "id": "capuz",
+      "cores": [
+        "#bb3747",
+        "#852c40"
+      ]
+    },
+    "orelhas": {
+      "id": "orelhas-elficas",
+      "cores": [
+        "#f6d2b8",
+        "#dfaa8e",
+        "#e7b845"
+      ]
+    },
+    "pescoco": {
+      "id": "pelerine",
+      "cores": [
+        "#c53947",
+        "#e8bd51"
+      ]
+    }
+  },
+  "livre": []
+}

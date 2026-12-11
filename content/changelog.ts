@@ -132,7 +132,7 @@ export const UPCOMING: Upcoming[] = [
     status: "agora",
     tag: "live",
     title: "Aula na lousa",
-    text: "Eu de professor numa sala de aula, desenhando na lousa com giz, a torcida nas carteiras e !pergunta pra levantar a mão.",
+    text: "Eu de professor numa sala de aula, desenhando na lousa com giz, a torcida nas carteiras, !pergunta pra levantar a mão e detenção pra quem bagunça.",
   },
   {
     id: "sorteio-da-torcida",
@@ -197,6 +197,15 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "gatas",
+    date: "2026-12-09",
+    tag: "live",
+    title: "Zosia e Lumi, minhas gatas",
+    text: "As minhas gatas na mesa, do lado do meu torcedor: cochilam, se espreguiçam, pulam nos nossos gols e dão patada nos Pix.",
+    credits: [{ by: "neilahm" }],
+    media: [media("gatas", "A Zosia deitada e a Lumi sentada em cima do teclado, uma de cada lado do torcedor do canal de gorro de Natal", { video: true })],
+  },
   {
     id: "terraria-trilha",
     date: "2026-12-07",
@@ -282,13 +291,14 @@ export const SHIPPED: Shipped[] = [
     id: "torcedor-3d",
     date: "2026-11-23",
     tag: "live",
-    title: "Torcedor 3D e arquibancada nova",
-    text: "Monta o seu torcedor em 3D, de um modelo ou do zero, mudando cada detalhe, e ele torce na arquibancada nova.",
+    // TODO(Luan): rascunho do título e da linha, revisar
+    title: "Personagens 3D da torcida",
+    text: "Monta o seu personagem 3D peça por peça, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia. Dá pra testar a salsa, o passinho e as comemorações de campeão no perfil.",
     href: "/perfil",
     media: [
-      media("torcedor-3d", "Três fileiras de torcedores em 3D comemorando um gol: os modelos do editor e torcedores originais, como uma raposa, um pirata com papagaio e um cozinheiro"),
-      media("torcedor-3d-angulos", "Uma raposa montada no editor, de frente, de três quartos, de lado, de costas e comemorando com os braços pra cima"),
-      media("torcedor-3d-modelos", "Os 14 modelos do editor: Organizada, Veterana, Gamer, Black power, Punk, Tiozão, Rainha, Barbudo, Festeira, Robô, De outro planeta, Elfa maga, Caramelo e Dragão"),
+      media("torcedor-3d-criador", "O criador de personagem no perfil: o personagem de boné e camisa azul ao lado dos estilos prontos, Cozinheiro, Pescadora, Pirata, Skatista, Arquibancada, Gamer e Praia"),
+      media("torcedor-3d", "Três personagens chibi de gorro de Natal sentados no sofá do consultório e uma paciente deitada no divã, debaixo da manta"),
+      media("torcedor-3d-aula", "A sala de aula cheia de personagens chibi de gorro nas carteiras, dois com a mão levantada e um balão de pergunta"),
     ],
   },
   {

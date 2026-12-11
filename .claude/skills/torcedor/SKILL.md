@@ -5,6 +5,10 @@ description: Making a fan for the stand (the 3D torcedor) from a description or 
 
 # A fan from a description or a picture
 
+> Since 2026-12-09 the stand, the site and the 3D scenes draw made-to-measure characters (`elenco.js`, AGENTS.md's
+> "The characters"), and `/perfil` has no editor to paste a T1 code in: tell Luan so before making one. A code still
+> draws the keyboard's fan and the Torcedor filter, which keep the editor's fan; a new character is Codex's work.
+
 The guide is `scripts/torcedor/README.md`: read it first (the format, the presets, coordinates, tips by area, common
 mistakes). The kit is a format, a validator and a renderer on the fan's own modules (`public/stream/torcedor3d/`), so
 what it accepts is what the editor, the stand and the profile do. Codex reads the same guide through AGENTS.md.

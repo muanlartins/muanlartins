@@ -11,7 +11,7 @@
 import { createServer } from "node:http"
 import { rotas } from "../rotas.mjs"
 
-const PORTA = 8131
+const PORTA = Number(process.env.PORTA) || 8131
 const REAL = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
 const LOGIN = /^[a-z0-9_]{1,25}$/
 
@@ -100,7 +100,10 @@ createServer(async (req, res) => {
     return res.end(r ? Buffer.from(await r.arrayBuffer()) : "")
   }
   const logins = (url.searchParams.get("logins") || url.searchParams.get("login") || "").toLowerCase().split(",")
-  await trazer(logins)
+  // A route about one login in its path (the channel giving someone a character, taking down a picture): read first
+  // too, or the real profile read later would land over what was saved here.
+  const doCaminho = /^\/canal\/(?:torcedor|imagem)\/([a-z0-9_]{1,25})(?:\/|$)/.exec(url.pathname)?.[1]
+  await trazer(doCaminho ? [...logins, doCaminho] : logins)
   const partes = []
   for await (const p of req) partes.push(p)
   const corpo = Buffer.concat(partes)

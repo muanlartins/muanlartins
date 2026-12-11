@@ -1,0 +1,34 @@
+{
+  "data": "2026-12-08",
+  "nome": "bump-duplo",
+  "partidas": [
+    1,
+    2
+  ],
+  "trechos": {
+    "1": [
+      "1:40:00",
+      "1:47:32",
+      "Time mukkinha 4-3"
+    ],
+    "2": [
+      "1:57:24",
+      "2:04:33",
+      "Time JPMARTINS_1 4-3"
+    ]
+  },
+  "inicio": {
+    "1": "1:39:14"
+  },
+  "fim": {
+    "2": "2:05:08"
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "1": "Jogo 1: no lugar do Kaká",
+    "2": "Jogo 2: a virada no bump duplo"
+  },
+  "titulo": "Virei no último segundo com um bump duplo",
+  "descricao": "A farra da torcida, segunda MD3 3v3: a internet do Kaká não deixou ele entrar e eu joguei no lugar dele, no time do JP. Perdemos o primeiro jogo por 4 a 3 e viramos o segundo nos últimos segundos, tirando os dois defensores deles com bump.",
+  "publicar": "2026-12-22T15:00:00-03:00"
+}

@@ -41,7 +41,8 @@
     <script type="importmap">
       {
         "imports": {
-          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js"
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
         }
       }
     </script>
@@ -624,7 +625,7 @@
           if (m.feito) continue
           if (naArquibancada.has(m.login)) m.feito = pintarMini(m, "parado")
           else if (escolhasProntas || Date.now() - montouEm > 3000) {
-            m.retrato = retrato(m.box, lookDe(escolhas.get(m.login) ?? null, m.login), { altura: 42, poses: ["parado", poseDaFesta(fa(m.login).fes), "cima", "palmas"] })
+            m.retrato = retrato(m.box, lookDe(escolhas.get(m.login) ?? null, m.login), { altura: 42, quadro: "cabeca", poses: ["parado", poseDaFesta(fa(m.login).fes), "cima", "palmas"] })
             m.feito = true
           }
         }

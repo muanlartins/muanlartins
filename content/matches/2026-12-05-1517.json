@@ -212,7 +212,9 @@
         "tier": "diamond-3",
         "division": 2,
         "mmr": 1014
-      }
+      },
+      "mmr": 1005,
+      "points": -9
     },
     {
       "id": "160F840E11F1F0E1068A3A8E098F0CE2",
@@ -252,9 +254,9 @@
       "rank": {
         "tier": "diamond-3",
         "division": 2,
-        "mmr": 1014
+        "mmr": 1005
       },
-      "points": -18,
+      "points": -9,
       "mmr": 996
     },
     {
@@ -429,7 +431,7 @@
         "mmr": 1006
       },
       "mmr": 997,
-      "points": 26
+      "points": -9
     }
   ],
   "ranks": [

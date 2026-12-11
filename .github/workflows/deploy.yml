@@ -32,7 +32,7 @@ jobs:
       # The profile API's routes against a table in memory; the 3D fan's shared module (and its drift from the 2D fan's
       # torcedor.js) and the agents' kit on it (scripts/torcedor, with its Python CLI); the Pix API (songs above all)
       # against DynamoDB, S3 and Lambda in memory (infra/pix/local) and a fake Google.
-      - run: node --test infra/perfil/index.test.mjs infra/perfil/discord.test.mjs infra/comum/agenda.test.mjs infra/sigma/texto.test.mjs infra/sigma/duelo.test.mjs infra/sigma/dedicatorias.test.mjs infra/sigma/corrida.test.mjs infra/sigma/pareamento.test.mjs infra/sigma/lives.test.mjs scripts/duelo-motor.test.mjs scripts/corrida-motor.test.mjs scripts/torcedor3d.test.mjs scripts/torcedor/torcedor.test.mjs infra/instagram/index.test.mjs
+      - run: node --test infra/perfil/index.test.mjs infra/perfil/discord.test.mjs infra/comum/agenda.test.mjs infra/sigma/texto.test.mjs infra/sigma/duelo.test.mjs infra/sigma/dedicatorias.test.mjs infra/sigma/corrida.test.mjs infra/sigma/pareamento.test.mjs infra/sigma/lives.test.mjs scripts/duelo-motor.test.mjs scripts/corrida-motor.test.mjs scripts/torcedor3d.test.mjs scripts/torcedor/torcedor.test.mjs scripts/criador.test.mjs infra/instagram/index.test.mjs
       - run: node --import ./infra/pix/local/registrar.mjs --test infra/pix/index.test.mjs
 
       # Each build gets an id from its own JS (scripts/build_id.py), not Next.js's random one, so a release that
@@ -55,7 +55,8 @@ jobs:
       # release). The multipart threshold keeps every file one part, whose ETag is its MD5. Hashed assets never
       # change; pages are re-fetched by browsers and held by CloudFront until the invalidation below. musicas/ and
       # replays/ aren't the build's: the Pix songs, which the Pix API writes there, and the lives' replays, which
-      # replays.yml copies there. valorant/falas/ is Universo Valorant's voice lines, which falas.yml copies there.
+      # replays.yml copies there. valorant/falas/ is Universo Valorant's voice lines, which falas.yml copies there,
+      # and personagens/ the fans' characters, which personagens.yml copies there.
       - name: Publish
         if: env.PUBLISH == 'true'
         env:
@@ -65,7 +66,7 @@ jobs:
           for locale in pt en; do
             python3 scripts/publicar_s3.py "out-$locale/_next/static" "s3://$BUCKET/$locale/_next/static" \
               --cache-control "public, max-age=31536000, immutable"
-            python3 scripts/publicar_s3.py "out-$locale" "s3://$BUCKET/$locale" --delete --exclude _next/static/ --exclude musicas/ --exclude replays/ --exclude valorant/falas/ \
+            python3 scripts/publicar_s3.py "out-$locale" "s3://$BUCKET/$locale" --delete --exclude _next/static/ --exclude musicas/ --exclude replays/ --exclude valorant/falas/ --exclude personagens/ \
               --cache-control "public, max-age=0, s-maxage=31536000, must-revalidate"
           done
           aws cloudfront create-invalidation --distribution-id "${{ vars.DISTRIBUTION_PT }}" --paths "/*"

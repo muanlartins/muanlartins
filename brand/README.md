@@ -4,7 +4,8 @@
 
 The brand guide is three files: this one (the mark, the colours, the type, the files and the live's layout),
 [voz.md](voz.md) (how the channel writes: voice, words, formats, patterns) and [interface.md](interface.md) (how
-screens are built on the site and the live: tokens, type scale, layout, components, motion, states).
+screens are built on the site and the live: tokens, type scale, layout, components, motion, states). The characters
+(the stand's, the card's, the live scenes') have their own: [klein-toon-chibi.md](klein-toon-chibi.md).
 
 ## The mark
 

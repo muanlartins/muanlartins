@@ -3,6 +3,7 @@
 import { useSyncExternalStore, type ReactNode } from "react"
 import { GameNotices } from "@/components/site/game-notices"
 import { ChannelMenu } from "@/components/site/channel/channel-menu"
+import { LinkCurto } from "@/components/site/viewer/link-curto"
 import { ViewerPage } from "@/components/site/viewer/viewer-page"
 import { hasSection } from "@/lib/site"
 import { isLogin, VIEWER_SLUG } from "@/lib/viewer"
@@ -28,6 +29,9 @@ export function ViewerFallback({ children }: { children: ReactNode }) {
   const login = path === null ? undefined : viewerLogin(path)
   // Nothing until the address is read, so a viewer's page doesn't flash the 404 first.
   if (login === undefined) return null
+  // A short link to a fan (/t/<id>, lib/curto.ts).
+  const curto = hasSection("channel") ? /^\/t\/([a-z0-9]{4,12})\/?$/.exec(path ?? "")?.[1] : undefined
+  if (curto) return <LinkCurto id={curto} />
   if (!login) return children
   return (
     <div className="relative">

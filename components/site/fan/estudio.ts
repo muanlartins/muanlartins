@@ -8,8 +8,19 @@
 import type { Choice } from "@/lib/profile"
 import type { Torcedor3D as Look, Torcedor3DSalvo } from "@/lib/torcedor3d"
 import type { Foto, Pose, Quadro, Sessao } from "@/lib/torcedor3d-fotos"
+import { bolaDoPersonagem, exibidoDe, fotosDoPersonagem, type Variante } from "@/components/site/fan/estudio-personagem"
+import { ehReceita, receitaDoPronto } from "@/public/stream/torcedor3d/elenco.js"
 
 export type { Pose, Quadro }
+
+/** A character named alongside an explicit look (a stage, a preview), only when it may be shown. */
+const personagemPublicado = (a: Quem["aparencia"], login?: string) => {
+  const id = exibidoDe(a, login)
+  const salvo = a && typeof a === "object" ? (a as { personagem?: unknown; receita?: unknown }) : null
+  // a ready-made character is drawn as its recipe (elenco.js's PRONTOS)
+  const pronto = typeof salvo?.personagem === "string" ? receitaDoPronto(salvo.personagem) : null
+  return salvo && (salvo.personagem === id || salvo.receita === id || pronto === id) ? id : null
+}
 export interface Picture {
   src: string
   /** The whole frame, in device pixels. */
@@ -53,6 +64,21 @@ export async function vestido(chave: string): Promise<{ look: Look; codigo: stri
   let v = vestidos.get(chave)
   if (!v) {
     const q = JSON.parse(chave) as Quem
+    // A person is a made-to-measure character (public/personagens/<id>/): theirs, or the Cook (elenco.js); only an
+    // explicit look or preset (the editor's draft, the presets) is still a classic fan. Its pictures come from its
+    // sheets (or its GLB), its key "P1:<id>" with ":gorro" for December's hat, a variant of the sheet. `look` is their
+    // classic fan, for what only it has (the shirt's colours on a ball still baking).
+    const id = q.look || q.modelo ? personagemPublicado(q.aparencia, q.login) : exibidoDe(q.aparencia, q.login)
+    if (id) {
+      // the look being made (the picker's cards follow the team picked before it's saved), else theirs
+      const look = T.vestir(q.look ?? T.torcedorDe(q.aparencia, q.login ?? ""), { natal: false })
+      // the shirt's colour, for a default's clothes (folhas.js), in the key: the same character in two colours is two pictures
+      // a creator's character takes only their team's colour; a made-to-measure one's mask, the look's
+      const cor = ehReceita(id) ? T.corDoTime(look) : look.cor
+      v = { look, codigo: `P1:${id}:${q.natal ? "gorro" : "normal"}:${cor.replace("#", "")}` }
+      vestidos.set(chave, v)
+      return v
+    }
     const preset = q.modelo ? T.MODELOS.find(([nome]) => nome === q.modelo)?.[1] : undefined
     const base = q.look ?? preset ?? T.torcedorDe(q.aparencia, q.login ?? "")
     const look = T.vestir(base, { natal: q.natal })
@@ -73,6 +99,15 @@ export function bola(q: Quem, altura = 128): Promise<HTMLCanvasElement | null> {
   let p = bolas.get(chave)
   if (!p) {
     p = filaBola.then(async () => {
+      // Recipes use the same team colour and season as their portrait. Earlier models may have a baked map.
+      const id = q.look || q.modelo ? personagemPublicado(q.aparencia, q.login) : exibidoDe(q.aparencia, q.login)
+      if (id) {
+        const { codigo } = await vestido(JSON.stringify(q))
+        const hex = codigo.slice(codigo.lastIndexOf(":") + 1)
+        const cor = hex ? `#${hex}` : ""
+        const pronta = await bolaDoPersonagem(id, altura, q.natal, cor).catch(() => null)
+        if (pronta || ehReceita(id)) return pronta
+      }
       const [, F2] = await carregar()
       const { look } = await vestido(JSON.stringify(q))
       await new Promise((r) => requestAnimationFrame(r))
@@ -84,6 +119,9 @@ export function bola(q: Quem, altura = 128): Promise<HTMLCanvasElement | null> {
     })
     filaBola = p.catch(() => null)
     bolas.set(chave, p)
+    const atual = p
+    const liberar = () => { if (bolas.get(chave) === atual) bolas.delete(chave) }
+    p.then((mapa) => { if (!mapa) liberar() }, liberar)
     if (bolas.size > 300) bolas.delete(bolas.keys().next().value!)
   }
   return p
@@ -125,6 +163,14 @@ const chaveDe = (codigo: string, quadro: Quadro, altura: number) => `${quadro}|$
  */
 export function pedir(look: Look, codigo: string, quadro: Quadro, altura: number, poses: Pose[]): { chave: string; fotos: Promise<Picture>[] } {
   const chave = chaveDe(codigo, quadro, altura)
+  if (codigo.startsWith("P1:")) {
+    // read from the end: a creator's character's id ("K1:…", "KP:…") has a colon of its own
+    const partes = codigo.slice(3).split(":")
+    const cor = partes.pop()
+    const variante = partes.pop() || "normal"
+    const id = partes.join(":")
+    return { chave, fotos: fotosDoPersonagem(id, quadro, altura, poses, variante as Variante, cor) }
+  }
   const e = entradas.get(chave) ?? { fotos: new Map<Pose, Promise<Picture>>(), usos: 0 }
   entradas.set(chave, e)
   e.usos++
@@ -144,6 +190,7 @@ export function pedir(look: Look, codigo: string, quadro: Quadro, altura: number
 
 /** One <Torcedor3D> no longer shows this entry; past GUARDAR unused ones, the oldest go. */
 export function soltar(chave: string) {
+  if (chave.includes("|P1:")) return // its pictures are kept apart, by estudio-personagem.ts's own cap
   const e = entradas.get(chave)
   if (!e || --e.usos > 0) return
   livres.add(chave)

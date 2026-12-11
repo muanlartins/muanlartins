@@ -1,0 +1,45 @@
+{
+  "data": "2026-12-08",
+  "nome": "md5-das-estrelas",
+  "partidas": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "trechos": {
+    "1": [
+      "2:13:58",
+      "2:20:44",
+      "Time hartz_ws 3-2"
+    ],
+    "2": [
+      "2:21:52",
+      "2:30:06",
+      "Time duoiinggoo 5-4"
+    ],
+    "3": [
+      "2:31:30",
+      "2:39:07",
+      "Time duoiinggoo 7-1"
+    ],
+    "4": [
+      "2:40:12",
+      "2:46:55",
+      "Time duoiinggoo 3-2"
+    ]
+  },
+  "fim": {
+    "4": "2:48:36"
+  },
+  "modo": "2v2 privada",
+  "capitulos": {
+    "1": "Jogo 1: o time hartz_ws sai na frente",
+    "2": "Jogo 2: 5 a 4 pro empate",
+    "3": "Jogo 3: o 7 a 1",
+    "4": "Jogo 4: os campeões"
+  },
+  "titulo": "Narrei uma MD5 de Grand Champions",
+  "descricao": "A farra da torcida fechou com o 2v2 das estrelas, uma MD5 narrada: time duoiinggoo, com o srsu_, contra time hartz_ws, com o o_jkxss. O time hartz_ws abriu a série e o time duoiinggoo ganhou os três jogos seguintes, um deles por 7 a 1.",
+  "publicar": "2026-12-22T21:00:00-03:00"
+}

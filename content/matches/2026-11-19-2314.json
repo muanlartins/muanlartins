@@ -40,9 +40,13 @@
         "demos": 0
       },
       "mates": [],
-      "rank": null,
-      "mmr": null,
-      "points": null
+      "rank": {
+        "tier": "unranked",
+        "division": 1,
+        "mmr": 642
+      },
+      "mmr": 628,
+      "points": -14
     },
     {
       "id": "11EE884C11F1E4943FBDB8933AC558AA",
@@ -68,7 +72,11 @@
         "demos": 0
       },
       "mates": [],
-      "rank": null,
+      "rank": {
+        "tier": "unranked",
+        "division": 1,
+        "mmr": 628
+      },
       "mmr": 643,
       "points": 15
     }

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Landmark, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, Trophy, UsersRound, Volleyball } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Landmark, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, Trophy, Volleyball } from "lucide-react"
 import Link from "next/link"
 import Script from "next/script"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -29,7 +29,8 @@ import { LOCALE, localize, PIX_SLUG, profileSlug, sectionPath } from "@/lib/site
 import { normalizar2D } from "@/lib/torcedor2d"
 import { CHANNEL } from "@/lib/twitch"
 import { cn } from "@/lib/utils"
-import { attendance, forgetLook, isLogin, loadKeptLives, loadLook, loadPerson, loadViewerData, takeDownImage, type ImageKind, type KeptLive, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
+import { doElenco } from "@/public/stream/torcedor3d/elenco.js"
+import { attendance, forgetLook, giveCharacter, isLogin, loadKeptLives, loadLook, loadPerson, loadViewerData, takeDownImage, undoCharacter, type ImageKind, type KeptLive, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
 
 const text = localize(channel.viewer)
 const minigames = localize(channel.minijogos)
@@ -150,6 +151,10 @@ export function ViewerPage({ login: given }: { login: string }) {
   const mine = me === login
   const [moderator, setModerator] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<ImageKind | null>(null)
+  // The channel giving them a character: the code being typed (null: closed), and what went wrong.
+  const [giving, setGiving] = useState<string | null>(null)
+  const [giveError, setGiveError] = useState<string | null>(null)
+  const [undoing, setUndoing] = useState(false)
 
   // Each source's load, and its retry (which shows the loading state again first).
   const fetchPerson = useCallback(() => loadPerson(login).then((p) => setPerson(p ? ok(p) : failed)), [login])
@@ -207,6 +212,35 @@ export function ViewerPage({ login: given }: { login: string }) {
     setLook((l) => (l ? { ...l, imagens } : l))
   }
 
+  // Their look as the gift left it: from the API's own answer, since the browser keeps /cartoes for 30 s.
+  const afterGift = (r: Awaited<ReturnType<typeof giveCharacter>>) => {
+    forgetLook(login)
+    const presente = r.presente?.origem === "presente" ? { por: r.presente.por, em: r.presente.em } : null
+    setLook((l) => ({ cartao: null, duelo: null, ...l, aparencia: r.aparencia, presente }))
+  }
+
+  async function give() {
+    if (!moderator || giving === null) return
+    // A P1 code, its link (…#t=P1:id or /t/…: the code is what's after "P1:"), or the pure id.
+    const id = /(?:^|P1:)([a-z0-9]{4,16})$/i.exec(giving.trim())?.[1]?.toLowerCase()
+    if (!id) return setGiveError(text.giveBad)
+    // Only a published character shows (elenco.js): any other would be drawn as the Cook.
+    if (!doElenco(id)) return setGiveError(text.giveUnpublished)
+    setGiveError(null)
+    const r = await giveCharacter(moderator, login, id).catch(() => null)
+    if (!r) return setGiveError(text.giveFailed)
+    setGiving(null)
+    afterGift(r)
+  }
+
+  async function undo() {
+    if (!moderator) return
+    if (!undoing) return setUndoing(true)
+    setUndoing(false)
+    const r = await undoCharacter(moderator, login).catch(() => null)
+    if (r) afterGift(r)
+  }
+
   const stats = person.state === "ok" ? person.value.stats : null
   const ideas = data?.ideias[login] ?? []
   const matches = data?.partidas[login] ?? []
@@ -257,6 +291,42 @@ export function ViewerPage({ login: given }: { login: string }) {
               {confirming === kind ? text.takeDownConfirm : text.takeDown.replace("{what}", kind === "banner" ? text.banner : text.photo)}
             </button>
           ))}
+      {moderator && giving === null && (
+        <button type="button" onClick={() => (setGiving(""), setGiveError(null))} className={cn(action, "bg-paper text-navy hover:bg-paper/85")}>
+          <Gift aria-hidden className="h-4 w-4" />
+          {text.give}
+        </button>
+      )}
+      {moderator && look?.presente && (
+        <button type="button" onClick={undo} className={cn(action, "bg-paper/10 text-paper ring-1 ring-paper/20 ring-inset hover:bg-paper/20")}>
+          {undoing ? text.giveUndoConfirm : text.giveUndo}
+        </button>
+      )}
+      {moderator && giving !== null && (
+        <form
+          className="flex w-full flex-wrap items-center justify-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            give()
+          }}
+        >
+          <input
+            autoFocus
+            value={giving}
+            onChange={(e) => setGiving(e.target.value)}
+            placeholder={text.giveCode}
+            aria-label={text.giveCode}
+            className="min-w-0 flex-1 basis-56 bg-paper px-3 py-1.5 text-[14px] text-navy outline-none"
+          />
+          <button type="submit" className={cn(action, "bg-paper text-navy hover:bg-paper/85")}>
+            {text.giveSend}
+          </button>
+          <button type="button" onClick={() => (setGiving(null), setGiveError(null))} className={cn(action, "text-paper/80 hover:text-paper")}>
+            {text.giveCancel}
+          </button>
+          {giveError && <p className="w-full text-right text-[13px] text-ouro">{giveError}</p>}
+        </form>
+      )}
     </>
   )
 
