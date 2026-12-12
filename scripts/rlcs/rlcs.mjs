@@ -23,6 +23,7 @@
 //                         placar }), "palpite" ({ login, nome, ok, texto }), "torcida" ({ login, nome, time }), "modo"
 //   GET /replays/<id>.replay   a downloaded replay file
 //   GET /raio-x?serie=<id>     the series' Raio-X (per game and summed per team), from the replays' stats
+//   GET /apresentacao/numeros  the pre-show's numbers (scripts/rlcs/apresentacao.py, rerun after each batch of replays)
 //   POST /comando         from the dock: { acao: "modo" | "fechar" | "abrir" | "cor" | "anular" | "pagar" | ... }
 // The state is kept in ~/.cache/muanlartins/rlcs/estado.json (palpites, sides, closures), the replays and their stats
 // beside it, and a log in ~/.cache/muanlartins/rlcs.log.
@@ -31,6 +32,7 @@
 //   node scripts/rlcs/rlcs.mjs [--torneio <BLAST id>] [--canal muanlartins] [--grupo <ballchasing group id>]
 // A second copy finds the port taken and quits. --demo replays a finished day's series as if it were live (for tests).
 import http from "node:http"
+import { execFile } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, createReadStream } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
@@ -440,6 +442,16 @@ let erroBallchasing = null
 /** Files kept for the last 12 hours' games: a weekend day's series are up to ~35 games. */
 const RESERVA = 35
 let cotaBallchasing = null
+/** ballchasing group id → when its replays were last listed, kept across restarts. */
+const GINDEX = join(PASTA, "grupos.json")
+const gruposLidos = new Map()
+try {
+  for (const [id, quando] of Object.entries(JSON.parse(readFileSync(GINDEX, "utf8")))) gruposLidos.set(id, quando)
+} catch {}
+/** A series' group younger than this (ms) is listed every cycle: its games may still be arriving. */
+const RECHECK = 3 * 3600e3
+/** After a 429, ballchasing is left alone until then. */
+let bcPausa = 0
 let ultimaBc = 0
 let ultimaChamada = 0
 async function bc(caminho, { arquivo = false } = {}) {
@@ -475,7 +487,13 @@ async function atualizarBallchasing() {
     const filhos = await bc(`/groups?group=${GRUPO}&count=200`)
     let novos = 0
     for (const g of filhos.list ?? []) {
+      // A series' group fills in once, within the hour after it ends: a group older than RECHECK that was already read
+      // isn't asked again (ballchasing's hourly limit is a few hundred calls; every group every cycle passed it).
+      const lido = gruposLidos.get(g.id)
+      if (lido && Date.now() - Date.parse(g.created) > RECHECK && Date.now() - lido < 6 * 3600e3) continue
       const lista = await bc(`/replays?group=${g.id}&count=50`)
+      gruposLidos.set(g.id, Date.now())
+      writeFileSync(GINDEX, JSON.stringify(Object.fromEntries(gruposLidos)))
       for (const r of lista.list ?? []) {
         if (replays.has(r.id)) continue
         const azul = r.blue?.name ?? ""
@@ -504,7 +522,7 @@ async function atualizarBallchasing() {
     }
     // The numbers (the Raio-X) don't count against ballchasing's quota: every game's, a few dozen a cycle.
     const semStats = [...replays.values()].filter((r) => !r.stats).sort((a, b) => String(b.data).localeCompare(String(a.data)))
-    for (const r of semStats.slice(0, 30)) {
+    for (const r of semStats.slice(0, 15)) {
       const det = await bc(`/replays/${r.id}`)
       writeFileSync(join(REPLAYS, `${r.id}.json`), JSON.stringify(det))
       r.stats = true
@@ -534,13 +552,15 @@ async function atualizarBallchasing() {
     erroBallchasing = null
     ultimaBc = Date.now()
     if (novos || faltam.length) mudanca()
+    if (novos || !existsSync(NUMEROS)) atualizarNumeros()
   } catch (e) {
     erroBallchasing = String(e.message ?? e)
+    if (/429/.test(erroBallchasing)) bcPausa = Date.now() + 15 * 60e3
     log("ballchasing:", erroBallchasing)
   }
 }
 async function cicloBallchasing() {
-  await atualizarBallchasing()
+  if (Date.now() >= bcPausa) await atualizarBallchasing()
   setTimeout(cicloBallchasing, algoAoVivo() ? 90e3 : 300e3)
 }
 
@@ -731,6 +751,20 @@ async function pagar() {
   return { ok: para.every((p) => p.ok), para }
 }
 
+// The pre-show's numbers (rlcs-apresentacao.html): scripts/rlcs/apresentacao.py over the replays read, again after
+// each new batch, served at /apresentacao/numeros, so the page has the night's games without a release.
+const NUMEROS = join(PASTA, "numeros.json")
+let numerosRodando = false
+function atualizarNumeros() {
+  if (numerosRodando) return
+  numerosRodando = true
+  const script = new URL("./apresentacao.py", import.meta.url).pathname
+  execFile("python3", [script, "--saida", NUMEROS], { timeout: 120e3 }, (erro, saida) => {
+    numerosRodando = false
+    log(erro ? `números do pré-jogo: ${erro.message}` : `números do pré-jogo: ${String(saida).trim().split("\n").pop()}`)
+  })
+}
+
 const servidor = http.createServer(async (req, res) => {
   const origem = req.headers.origin
   if (origem && ORIGENS.test(origem)) {
@@ -765,6 +799,11 @@ const servidor = http.createServer(async (req, res) => {
     if (!existsSync(f)) return res.writeHead(404).end()
     res.writeHead(200, { "content-type": "application/octet-stream", "content-length": statSync(f).size, "cache-control": "max-age=86400" })
     return createReadStream(f).pipe(res)
+  }
+  if (url.pathname === "/apresentacao/numeros") {
+    if (!existsSync(NUMEROS)) return res.writeHead(404).end()
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" })
+    return createReadStream(NUMEROS).pipe(res)
   }
   if (url.pathname === "/raio-x") {
     res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" })

@@ -26,8 +26,9 @@
 
       ?cena=estudio (browser source "Tela · RLCS Estúdio", the whole "RLCS · Estúdio" scene): a 3D analysis studio
       with the Podcast's engine and look: Luan's character at an analysis desk with the Discord call's people beside him
-      (voz.js, as the Podcast: up to four guests, each their character, mouth on their voice, "+N na call" past that;
-      the desk grows to fit them), a big telão on the back wall, and a director cutting and gliding between shots (the
+      (voz.js, as the Podcast: up to nine guests, each their character, mouth on their voice, "+N na call" past that;
+      the desk grows sideways to fit them, as the stand does: Luan 12-11 "até 10 talvez… os cortes ajudam a gente"),
+      a big telão on the back wall over their heads, and a director cutting and gliding between shots (the
       wide, from up high, from the side, the whole desk, a close-up of whoever talks, two at once, a listener's
       reaction, and a frontal shot that holds the telão big enough to read). The relay's mode says what's on it:
         estudio  the telão rotates the series, the palpites, the bolão's ranking and the bracket; the camera stays on
@@ -547,6 +548,9 @@
         font-size: 20px;
         font-weight: 700;
         white-space: nowrap;
+        max-width: 230px;
+        overflow: hidden;
+        text-overflow: ellipsis;
         transform: translate(-50%, -100%);
         opacity: 0;
         transition: opacity 0.3s;
@@ -1436,10 +1440,11 @@
             linha: 0,
             sombra: false,
           })
-        // the telão: centre and size (world units), on the back wall, right of the desk
+        // the telão: centre and size (world units), on the back wall, centred over the desk and high enough to clear
+        // the heads of the people at it
         const TEL = {
-          x: 7.5,
-          y: 13.2,
+          x: 0,
+          y: 18.5,
           z: PAREDE_Z + 1.1,
           w: 30,
           h: 30 * (9 / 16),
@@ -1456,7 +1461,7 @@
               y < TEL.y + TEL.h / 2 + 2.5
             )
               continue
-            if (x < -16 && x > -26 && y > 9 && y < 21) continue // the sign's place
+            if (x < -20 && x > -30 && y > 13 && y < 26) continue // the sign's place
             const r = (col * 7 + fila * 13 + 100) % 11
             if (r > 8) continue
             const led = r === 0 || r === 5
@@ -1474,7 +1479,7 @@
         const marcaTex = new THREE.TextureLoader().load("/brand/mark-small-clear.svg")
         marcaTex.colorSpace = THREE.SRGBColorSpace
         peca(cena, caixa(9, 9, 0.6, 0.4), "#0a1236", {
-          p: [-21, 15, PAREDE_Z + 0.5],
+          p: [-25, 20, PAREDE_Z + 0.5],
           linha: 0.1,
         })
         const marcaM = new THREE.Mesh(
@@ -1485,7 +1490,7 @@
             color: new THREE.Color("#ffffff").multiplyScalar(1.15),
           }),
         )
-        marcaM.position.set(-21, 15, PAREDE_Z + 0.85)
+        marcaM.position.set(-25, 20, PAREDE_Z + 0.85)
         cena.add(marcaM)
         // "AO VIVO" in red light under the mark
         const vivoTex = textura(512, 160, (g, w, h) => {
@@ -1498,11 +1503,11 @@
           g.fillText("AO VIVO", w / 2, h / 2 + 6)
         })
         peca(cena, caixa(7, 2.3, 0.7, 0.2), "#220a0c", {
-          p: [-21, 8.6, PAREDE_Z + 0.5],
+          p: [-25, 14, PAREDE_Z + 0.5],
           linha: 0.08,
         })
         const vivoM = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 2.0), new THREE.MeshBasicMaterial({ map: vivoTex }))
-        vivoM.position.set(-21, 8.6, PAREDE_Z + 0.9)
+        vivoM.position.set(-25, 14, PAREDE_Z + 0.9)
         cena.add(vivoM)
 
         // the telão: a frame, LED columns at its sides, its picture (a canvas) and the hole for RLR
@@ -1568,13 +1573,14 @@
         objIfr.visible = false
         cssCena.add(objIfr)
 
-        // ---- the desk: one long desk facing the cameras (+z), as wide as the people behind it need (Luan alone, as
-        // before, up to him and four from the call); the mark and ANÁLISE on its front, the ball at its left end, the
-        // mug and the laptop at its right ----
-        const MESA = { x: -8, z: 0.6, y: 4.3, w: 13, d: 4.4 }
-        const ESP = 5.2 // from one seat to the next
+        // ---- the desk: one long desk facing the cameras (+z), under the telão, as wide as the people behind it need
+        // (Luan alone, up to him and nine from the call), growing to both sides; the mark and ANÁLISE on its front,
+        // the mug and the laptop at its right end ----
+        const MESA = { x: 0, z: 0.6, y: 4.3, w: 13, d: 4.4 }
+        // from one seat to the next: roomy for a few, closer past five (the chairs are 3.6 wide)
+        const espacoPara = (n) => (n > 5 ? 4.7 : 5.2)
         const LUGAR_Z = MESA.z - MESA.d / 2 - 1.6 // the chairs' line
-        const larguraPara = (n) => (n - 1) * ESP + 13
+        const larguraPara = (n) => (n - 1) * espacoPara(n) + 13
         const mesa = { w: MESA.w, alvo: MESA.w }
         const mesaG = new THREE.Group()
         mesaG.position.set(MESA.x, 0, 0)
@@ -1617,31 +1623,10 @@
         )
         rotuloM.position.set(1.0, 2.0, MESA.z + MESA.d / 2 - 0.08)
         mesaG.add(rotuloM)
-        // the mug, the laptop (its screen towards whoever sits at that end) and the ball, kept at the ends
+        // the mug and the laptop (its screen towards whoever sits at that end), kept at the right end
         const caneca = peca(mesaG, new THREE.CylinderGeometry(0.34, 0.31, 0.95, 16), "#f4f5f7", {
           p: [3.6, MESA.y + 0.78, MESA.z - 0.4],
           linha: 0.03,
-        })
-        const bolaTex = textura(512, 256, (g, w, h) => {
-          g.fillStyle = "#e8e6df"
-          g.fillRect(0, 0, w, h)
-          g.strokeStyle = "#9aa3b5"
-          g.lineWidth = 6
-          for (let i = 0; i < 9; i++)
-            for (let j = 0; j < 5; j++) {
-              const cx = i * 64 + (j % 2) * 32
-              const cy = j * 56
-              g.beginPath()
-              for (let k = 0; k < 6; k++)
-                g.lineTo(cx + Math.cos((k * Math.PI) / 3) * 28, cy + Math.sin((k * Math.PI) / 3) * 28)
-              g.closePath()
-              g.stroke()
-            }
-        })
-        const bolaM = peca(mesaG, new THREE.SphereGeometry(0.75, 24, 16), null, {
-          p: [-4.6, MESA.y + 1.05, MESA.z + 0.6],
-          linha: 0.04,
-          mat: toon("#ffffff", { map: bolaTex }),
         })
         const lap = new THREE.Group()
         lap.position.set(4.2, MESA.y + 0.35, MESA.z + 0.6)
@@ -1662,30 +1647,29 @@
           const k = mesa.w / MESA.w
           for (const m of esticam) m.scale.x = k
           const borda = mesa.w / 2
-          bolaM.position.x = -borda + 1.2
           lap.position.x = borda - 1.9
           caneca.position.x = borda - 3.2
         }
 
         // a trophy on a plinth at the far right, the event's prize
         peca(cena, caixa(4, 5, 4, 0.2), "#0a1236", {
-          p: [29, 2.5, -10],
+          p: [33, 2.5, -10],
           linha: 0.08,
         })
         peca(cena, new THREE.CylinderGeometry(1.5, 0.7, 2.6, 20), "#ffd166", {
-          p: [29, 6.6, -10],
+          p: [33, 6.6, -10],
           linha: 0.05,
         })
         peca(cena, new THREE.CylinderGeometry(0.5, 0.9, 1.0, 16), "#c99a3c", {
-          p: [29, 5.2, -10],
+          p: [33, 5.2, -10],
           linha: 0.05,
         })
 
         // ---- the people: Luan in the middle and the Discord call's (voz.js, the Podcast's), each in a chair behind the
-        // desk with a desk mic, their character's mouth on their voice; past four guests, the ones who talked last ----
+        // desk with a desk mic, their character's mouth on their voice; past nine guests, the ones who talked last ----
         const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
         const MODELO = 11.5
-        const MAX = 4
+        const MAX = 9
         const ANFITRIAO = { id: "anfitriao", nome: "muanlartins", login: "muanlartins", anfitriao: true, mudo: false }
         const call = voz?.ouvirCall() ?? null
         const pessoas = new Map() // id → { m, v, assento, x, alvoX, boca, carregado, ... }
@@ -1781,7 +1765,7 @@
           cena.remove(p.assento.g)
           p.assento.g.traverse((o) => o.geometry?.dispose?.())
         }
-        // who sits: Luan in the middle, then up to four guests (everyone while they fit, else those who talked last,
+        // who sits: Luan in the middle, then up to nine guests (everyone while they fit, else those who talked last,
         // a seat kept 20 s at least), alternating right and left by arrival; the desk grows to fit them
         function arrumar() {
           const membros = call?.membros ?? []
@@ -1808,6 +1792,7 @@
             }
           const n = fila.length
           mesa.alvo = larguraPara(n)
+          const esp = espacoPara(n)
           fila.forEach((m, i) => {
             let p = pessoas.get(m.id)
             const ref = voz.quemDesenhar(m).ref
@@ -1816,7 +1801,7 @@
               pessoas.delete(m.id)
               p = null
             }
-            const x = (i - (n - 1) / 2) * ESP
+            const x = (i - (n - 1) / 2) * esp
             if (!p) {
               p = criarPessoa(m)
               p.x = x
@@ -1857,10 +1842,11 @@
           assento.g.position.copy(lugarEm(p.x))
           // the mic's arm from the desk's near edge (the seat's frame: +z to the desk)
           const boca = p.boca3 ?? new THREE.Vector3(0, p.quadril + 3.4, 0.5)
-          const pe = new THREE.Vector3(-2.1, MESA.y + 0.3, MESA.z - MESA.d / 2 - LUGAR_Z + 0.9)
+          const pe = new THREE.Vector3(-1.3, MESA.y + 0.3, MESA.z - MESA.d / 2 - LUGAR_Z + 0.9)
           const topo = pe.clone().setY(MESA.y + 1.4)
           entre(assento.post, pe, topo)
-          const micP = boca.clone().add(new THREE.Vector3(-1.5, -1.5, 0.9))
+          // the mic low and in front, under the chin's line from any of the cameras
+          const micP = boca.clone().add(new THREE.Vector3(-0.7, -2.1, 1.1))
           entre(assento.haste, topo, micP.clone().add(new THREE.Vector3(-0.3, -0.25, -0.2)))
           assento.mic.position.copy(micP)
           assento.g.updateMatrixWorld(true)
@@ -2447,20 +2433,26 @@
         })()
         const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
         const PLANOS = {
-          // the whole set: the desk, the telão, the floor's pitch; the desk high enough to clear the camera's hole
+          // the whole set: the telão over the desk and everyone at it, from as far as the desk's width needs (its ends
+          // in the frame), the people high enough to clear the camera's hole
           geral: (s, t) => {
             const lado = s.lado * Math.sin(t / 8) * 3
+            // (the telão's top clear of the bug at the top left)
+            const D = Math.max(76, (mesa.w + 6) / 0.95 + 23)
             return {
-              pos: new THREE.Vector3(1 + lado, 9.5, 62 - Math.min(t, 20) * 0.15),
-              alvo: new THREE.Vector3(2 + lado * 0.4, 7.5, -10),
+              pos: new THREE.Vector3(lado, 11, PAREDE_Z + D - Math.min(t, 20) * 0.15),
+              alvo: new THREE.Vector3(lado * 0.4, 11, PAREDE_Z),
               fov: 30,
             }
           },
+          // from up high, coming down slowly; further up and back for a long desk
           alto: (s, t) => {
             const d = Math.min(t, 16) * 0.22
+            const k = Math.max(1, (mesa.w + 8) / 52)
+            const alvo = new THREE.Vector3(0, 7, -9)
             return {
-              pos: new THREE.Vector3(s.lado * 8 - 2, 30 - d, 32 - d * 0.5),
-              alvo: new THREE.Vector3(-3, 7, -9),
+              pos: alvo.clone().add(new THREE.Vector3(s.lado * 8, 23 - d, 41 - d * 0.5).multiplyScalar(k)),
+              alvo,
               fov: 34,
             }
           },
@@ -2521,12 +2513,15 @@
           },
           // someone listening, close
           reacao: (s, t) => PLANOS.close({ ...s, foco: s.outro }, t),
-          // from the left: Luan in the foreground, the telão at an angle behind him
+          // from the right: the desk's right end in the foreground (the camera's hole is at the bottom left), the telão
+          // at an angle behind
           lateral: (s, t) => {
             const k = Math.min(t, 18) * 0.08
             return {
-              pos: new THREE.Vector3(-33 + k, 13.5, 19 - k * 0.5),
-              alvo: new THREE.Vector3(3, 11.5, -14),
+              // further out in front for a long desk, so its end isn't a giant in the foreground
+              pos: new THREE.Vector3(33 - k, 14.5, 19 + Math.max(0, mesa.w - 30) * 0.5 - k * 0.5),
+              // a short desk sits near the camera, left of the frame: aimed further left, it comes to the middle
+              alvo: new THREE.Vector3(-12 * Math.min(1, Math.max(0, (40 - mesa.w) / 27)), 9.5, -14),
               fov: 32,
             }
           },
@@ -2560,7 +2555,7 @@
         const vizinhos = (a, b) => {
           const p = pessoas.get(a)
           const q = pessoas.get(b)
-          return p && q && Math.abs(p.alvoX - q.alvoX) < ESP * 1.3
+          return p && q && Math.abs(p.alvoX - q.alvoX) < 5.2 * 1.3
         }
         const outroQue = (id) => {
           const l = [...pessoas.keys()].filter((k) => k !== id)
@@ -2823,6 +2818,7 @@
           const furo = $("buraco").hidden ? null : { x: 40, y: 770, w: 480, h: 270 }
           const noTelao = NO_TELAO.includes(P.tipo)
           camera.updateMatrixWorld() // this frame's camera, not the last render's
+          const etiquetas = []
           for (const p of pessoas.values()) {
             cabecaDe(p, tmp).y += 2.8
             tmp.project(camera)
@@ -2832,9 +2828,25 @@
             const tapado =
               (furo && x > furo.x - 60 && x < furo.x + furo.w + 60 && y > furo.y && y < furo.y + furo.h + 30) ||
               (x < 700 && y < 140) // the bug's corner
-            p.nome.classList.toggle("visivel", p.carregado && !noTelao && !fora && !tapado && tercoDe !== p.m.id)
-            p.nome.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, -100%)`
+            const ve = p.carregado && !noTelao && !fora && !tapado && tercoDe !== p.m.id
+            p.nome.classList.toggle("visivel", ve)
+            etiquetas.push({ p, x, y, ve })
           }
+          // a long desk seen whole or from the side: names too close to sit side by side go up a row (three at most),
+          // each to the lowest one where it clears the last name in it; one that fits in none waits for another shot
+          const fim = [-Infinity, -Infinity, -Infinity] // each row's right edge
+          for (const e of etiquetas.filter((e) => e.ve).sort((a, b) => a.x - b.x)) {
+            const meia = e.p.nome.offsetWidth / 2
+            const fila = fim.findIndex((x) => e.x - meia > x + 8)
+            if (fila < 0) {
+              e.p.nome.classList.remove("visivel")
+              continue
+            }
+            fim[fila] = e.x + meia
+            e.y -= fila * 36
+          }
+          for (const e of etiquetas)
+            e.p.nome.style.transform = `translate(${e.x.toFixed(1)}px, ${e.y.toFixed(1)}px) translate(-50%, -100%)`
         }
         let tercoAte = 0
         let tercoDe = null
