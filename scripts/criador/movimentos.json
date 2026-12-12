@@ -1796,6 +1796,126 @@
           ]
         ]
       }
+    },
+    "broto_na_palma": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Enter",
+      "velocidade": 0.34,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Broto na palma",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "mix_galactico": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mix galáctico",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "equilibrio_de_zen": {
+      "fonte": "ual2",
+      "clipe": "Sword_Regular_A_Rec",
+      "velocidade": 0.47,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Equilíbrio de Zen",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "confiante"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "diagnostico_orbital": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "velocidade": 0.78,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Diagnóstico orbital",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "confiante"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "chuva_de_migalhas": {
+      "fonte": "ual1",
+      "clipe": "Jump_Start",
+      "velocidade": 0.55,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chuva de migalhas",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
     }
   }
 }

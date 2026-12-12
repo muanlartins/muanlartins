@@ -5096,5 +5096,342 @@
         }
       }
     }
+  },
+  {
+    "id": "groot",
+    "nome": "Groot",
+    "universo": "Guardiões da Galáxia",
+    "assinatura": "broto_na_palma",
+    "receita": {
+      "pele": "#ba8b5a",
+      "corpo": {
+        "altura": 0.91,
+        "compacto": 1.89,
+        "forte": 0.29
+      },
+      "rosto": {
+        "olhos": "grande",
+        "iris": "grande",
+        "nariz": "nenhum",
+        "boca": "sorriso",
+        "corOlhos": "#30201a",
+        "corSobrancelha": "#775335",
+        "bochecha": 0.43,
+        "olhosTam": 0.38
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "coroa-de-casca",
+          "cores": [
+            "#a06e43",
+            "#cf9e64",
+            "#80ae4d"
+          ]
+        },
+        "peito": {
+          "id": "peitoral-de-raizes",
+          "cores": [
+            "#93613b",
+            "#c18c51",
+            "#779744"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#a47951",
+            "#a47951"
+          ]
+        },
+        "oculos": {
+          "id": "olhar-de-broto",
+          "cores": [
+            "#38271f",
+            "#fff0d9",
+            "#815535"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "senhor-das-estrelas",
+    "nome": "Senhor das Estrelas",
+    "universo": "Guardiões da Galáxia",
+    "assinatura": "mix_galactico",
+    "receita": {
+      "pele": "#e6b58e",
+      "corpo": {
+        "altura": 1.03,
+        "forte": 0.4,
+        "compacto": 0.5
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "corOlhos": "#52737c",
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-para-tras",
+          "cores": [
+            "#875635",
+            "#b07c45"
+          ]
+        },
+        "face": {
+          "id": "visor-de-saqueador",
+          "cores": [
+            "#56585e",
+            "#b09d78",
+            "#ec4847"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-de-gola",
+          "cores": [
+            "#883d3b",
+            "#303644",
+            "#ad7771"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#424957",
+            "#374052"
+          ]
+        },
+        "pes": {
+          "id": "bota-dobrada",
+          "cores": [
+            "#493e3d",
+            "#625345"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "gamora",
+    "nome": "Gamora",
+    "universo": "Guardiões da Galáxia",
+    "assinatura": "equilibrio_de_zen",
+    "receita": {
+      "pele": "#77af68",
+      "corpo": {
+        "feminino": 0.88,
+        "altura": 1.03,
+        "compacto": 0.32,
+        "forte": 0.27
+      },
+      "rosto": {
+        "olhos": "felino",
+        "iris": "simples",
+        "cilios": "longos",
+        "sobrancelha": "arqueada",
+        "corOlhos": "#463527",
+        "corSobrancelha": "#37303c",
+        "boca": "pequena"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-ondas-longas",
+          "cores": [
+            "#44273d",
+            "#a23e71"
+          ]
+        },
+        "face": {
+          "id": "frisos-de-zen-whoberi",
+          "cores": [
+            "#d3d6bd"
+          ]
+        },
+        "cima": {
+          "id": "colete-curto",
+          "cores": [
+            "#393847",
+            "#675b78",
+            "#817989"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#403e4c",
+            "#363341"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#3c3541",
+            "#746476"
+          ]
+        },
+        "mao": {
+          "id": "espada-nichirin",
+          "cores": [
+            "#cedbdd",
+            "#4a433a",
+            "#9a945e"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "rocket",
+    "nome": "Rocket",
+    "universo": "Guardiões da Galáxia",
+    "assinatura": "diagnostico_orbital",
+    "receita": {
+      "pele": "#93816e",
+      "corpo": {
+        "altura": 0.9,
+        "compacto": 1.94,
+        "cheinho": 0.19
+      },
+      "rosto": {
+        "olhos": "fino",
+        "iris": "pequena",
+        "nariz": "nenhum",
+        "corOlhos": "#382c22",
+        "corSobrancelha": "#493b34",
+        "boca": "pequena"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "pelagem-de-guaxinim",
+          "cores": [
+            "#8e7869",
+            "#403a3a",
+            "#e2d4b9"
+          ]
+        },
+        "oculos": {
+          "id": "olhar-canino",
+          "cores": [
+            "#272728",
+            "#855832",
+            "#f9e8c1"
+          ]
+        },
+        "costas": {
+          "id": "cauda-anelada",
+          "cores": [
+            "#937e6b",
+            "#413d3c"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-macacao",
+          "cores": [
+            "#4c5356",
+            "#d48542",
+            "#795539"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#a66532",
+            "#ab6f39"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#4b4543",
+            "#6e604f"
+          ]
+        },
+        "mao": {
+          "id": "controle-de-inventor",
+          "cores": [
+            "#515e69",
+            "#dba052",
+            "#68cfd8"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "torrada-coroada",
+    "nome": "Torrada coroada",
+    "universo": "Da comunidade",
+    "assinatura": "chuva_de_migalhas",
+    "receita": {
+      "pele": "#d29d59",
+      "corpo": {
+        "altura": 0.94,
+        "compacto": 1.65,
+        "cheinho": 0.32
+      },
+      "rosto": {
+        "nariz": "nenhum",
+        "boca": "sorriso"
+      },
+      "pecas": {
+        "face": {
+          "id": "fatia-de-torrada",
+          "cores": [
+            "#a45a2d",
+            "#f1c479",
+            "#ce9755"
+          ]
+        },
+        "chapeu": {
+          "id": "bone-coroado",
+          "cores": [
+            "#be3d2b",
+            "#f8bc49",
+            "#f5deab"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-de-torrada",
+          "cores": [
+            "#30282b",
+            "#fff1ce",
+            "#db6c4a"
+          ]
+        },
+        "cima": {
+          "id": "manga-longa",
+          "cores": [
+            "#352c2d",
+            "#30272a"
+          ]
+        },
+        "pescoco": {
+          "id": "pelerine",
+          "cores": [
+            "#3d3030",
+            "#f5c359"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#343035",
+            "#29272c"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#403332",
+            "#cd9b58"
+          ]
+        }
+      }
+    }
   }
 ]

@@ -360,7 +360,7 @@ Em Hunter × Hunter, o filtro reúne Gon, Kurapika e Hisoka de `bases.json` e o 
 
 ### Fila de produção da comunidade
 
-- **`pao_919` — aguardando produção.** Torrada sorridente no estilo Klein Toon Chibi. Preservar o formato da fatia com casca dourada, os óculos escuros redondos, o boné vermelho com emblema claro e coroa dourada, e o moletom escuro com fecho dourado. A referência enviada está em `~/.local/share/muanlartins/criador/referencias/pao_919/torrada-coroada.png`.
+- **`pao_919` — Torrada coroada, produzida.** Torrada sorridente no estilo Klein Toon Chibi. A receita combina fatia de casca dourada, óculos escuros, boné coroado e moletom escuro. A comemoração é Chuva de migalhas. A referência enviada está em `~/.local/share/muanlartins/criador/referencias/pao_919/torrada-coroada.png`.
 
 ### Fila de revisão local de 11 de dezembro
 
@@ -432,6 +432,12 @@ Os oito presets usam o manequim e o esqueleto compartilhados. Cada receita escol
 Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macacão de costas. No vídeo, pause quando o Bob apertar o urso, quando o Kowalski seguir o traçado e quando o Recruta erguer o peixe. Observe também o peito claro do Rico e do Recruta com as nadadeiras levantadas, quando a roupa sob a plumagem mais se desloca.
 
 Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`, `asas-nadadeiras` e `pes-palmados`), os adereços da receita com `adereco.py` e o catálogo com `estilos.py`. Exporte `movimentos.glb` com `transferir.py` na pasta do `base.glb`, regenere as miniaturas com `miniaturas.py` e rode `revisar_universos.py minions pinguins-de-madagascar` para fotografar o kit e filmar os gestos nos corpos originais e alternativos.
+
+### Guardiões da Galáxia
+
+O Groot jovem da `leila_m_30` usa coroa de casca, olhos de semente e peitoral de raízes. Em **Broto na palma**, o galho cresce antes de a flor abrir. O Senhor das Estrelas dança com o toca-fitas, Gamora equilibra a espada e Rocket abre um mapa orbital no controle. Os cinco emotes, incluindo o da Torrada coroada, aparecem entre as ações de todos os torcedores. [Referências do Groot e do Rocket na Marvel](https://cdn.marvel.com/u/prod/marvel/i/pdf/MMRPG_MarvelRivals_20241220.pdf)
+
+Para conferir o elenco e a torrada, rode `revisar_universos.py guardioes-da-galaxia torrada-coroada`. Confira o sorriso do Groot de frente, a conexão da cauda de Rocket de perfil e a aba do boné sobre a casca da torrada em três quartos.
 
 ### Winx Club
 

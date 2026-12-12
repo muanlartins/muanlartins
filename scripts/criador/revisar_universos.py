@@ -26,7 +26,9 @@ FILA = [
     ("Shrek", "shrek"),
     ("Jujutsu Kaisen", "jujutsu-kaisen"),
     ("Da comunidade", "sr-su"),
+    ("Da comunidade", "torrada-coroada"),
     ("Bob Esponja", "bob-esponja"),
+    ("Guardiões da Galáxia", "guardioes-da-galaxia"),
     ("Winx Club", "winx-club"),
     ("Chaves", "vila-do-chaves"),
     ("Phineas e Ferb", "phineas-e-ferb"),
@@ -158,7 +160,7 @@ def indice(lotes):
     for universo, slug, bases in lotes:
         if not (SAIDA / f"assinaturas-{slug}.mp4").is_file():
             continue
-        nome = html.escape("Sr. Su" if slug == "sr-su" else universo)
+        nome = html.escape(bases[0]["nome"] if universo == "Da comunidade" else universo)
         atalhos.append(f'<a href="#{slug}">{nome}</a>')
         elenco = " · ".join(html.escape(b["nome"]) for b in bases)
         teste = (
@@ -200,6 +202,7 @@ def main():
                 b
                 for b in catalogo["bases"]
                 if b["universo"] == u and b.get("assinatura")
+                and (u != "Da comunidade" or b["id"] == ("30f93a09eb" if s == "sr-su" else s))
             ],
         )
         for u, s in FILA
