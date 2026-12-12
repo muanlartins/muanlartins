@@ -181,6 +181,12 @@ PECAS["tunica-cruzada"] = dict(PECAS["vestido-de-maga"], nome="Túnica transpass
                                cores=["#e5dcc6","#c2ae96","#72513d"], saia=.66, folga=.018, solta=.014)
 
 
+PECAS["camiseta-listras-largas"] = dict(PECAS["camiseta"], nome="Camiseta de listras largas",
+    tipo="listras", padrao=False, cores=["#ee902e", "#fff2ce"], estampa=False)
+PECAS["camisa-de-cintura-alta"] = dict(PECAS["camiseta"], nome="Camisa de cintura alta",
+    tipo="cintura-alta", padrao=False, cores=["#f3e4ad", "#6b4894"], estampa=False)
+PECAS["jaleco-de-laboratorio"] = dict(PECAS["beca-escolar"], nome="Jaleco de laboratório",
+    padrao=False, cores=["#e8ecdf", "#2b3034", "#2b3034"], saia=.64)
 PECAS["blusa-de-macacao"] = dict(PECAS["manga-longa"], nome="Blusa com macacão", padrao=False,
     tipo="jardineira", cores=["#f3ce4c","#507598"], estampa=False)
 PECAS["asas-nadadeiras"] = dict(PECAS["regata"], nome="Asas nadadeiras", padrao=False,
@@ -361,7 +367,7 @@ def vestir(ob, d, cadeia_da_face):
             p.material_index = 1 if faixa else 0
     if d.get("tipo") in ("colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia"):
+    if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -378,7 +384,14 @@ def paineis_da_roupa(ob, d):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
                                plane_co=ponto, plane_no=normal)
     vertical = Vector((0, 0, 1))
-    if d["tipo"] == "bota":
+    if d["tipo"] in ("listras", "cintura-alta"):
+        niveis = (.25, .43, .61, .79) if d["tipo"] == "listras" else (.48,)
+        alturas = [z_tronco(n) for n in niveis]
+        for z in alturas:
+            dividir((0, 0, z), vertical)
+        for f in bm.faces:
+            f.material_index = sum(f.calc_center_median().z < z for z in alturas) % 2
+    elif d["tipo"] == "bota":
         dobra = max(v.co.z for v in bm.verts) - .052
         dividir(Vector((0, 0, dobra)), vertical)
         for f in bm.faces:

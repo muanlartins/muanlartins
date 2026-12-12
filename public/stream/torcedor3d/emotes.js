@@ -475,6 +475,15 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
         const peso = nome === "abraco_no_tim" ? janela(p, .16, .43, .71, .93) : janela(p, .04, .17, .83, .96)
         alvos[i].lerp(contato, peso)
       }
+      if (i === 1 && (nome === "ajuste_de_precisao" || nome === "acionar_inator")) {
+        const instrumento = copia.instrumentos
+        const punho = instrumento.medir("mao", [0,0,0])
+        const chave = nome === "ajuste_de_precisao"
+        const direcao = chave ? v(-.31,.17+.16*Math.sin(p*Math.PI*5),.07) : v(.09,.40,.03)
+        instrumento.apontar(nome,"mao",punho.clone().add(direcao))
+        const contato = chave ? instrumento.extremidade(nome) : instrumento.medir("mao",[0,.11,.095])
+        alvos[i].lerp(contato, chave ? janela(p,.13,.28,.74,.90) : janela(p,.31,.43,.49,.59))
+      }
       const alvo = alvos[i]
       const punho = local(mao)
       let destino

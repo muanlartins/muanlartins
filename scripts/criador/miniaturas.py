@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The editor's pictures of every option: each part and face option on a neutral mannequin, framed on what it changes.
 
-    uv run --no-project --with playwright --with pillow python3 scripts/criador/miniaturas.py [<kit>]
+    uv run --no-project --with playwright --with pillow python3 scripts/criador/miniaturas.py [<kit> [<arquivo> ...]]
 
 Writes <kit>/miniaturas/<group>-<id>.webp (192 px tall, transparent; the eyes' and brows' 384 wide, the pair), a group being a part's slot (cabelo, cima, baixo,
 pes, a prop's chapeu, oculos, orelhas, pescoco, mao…) or a face layer (olhos, iris, sobrancelha, cilios, nariz, boca,
@@ -14,7 +14,7 @@ option. Refuses while OBS is live or recording (the GPU is the stream's).
 """
 # The page is the creator's own modules (public/stream/torcedor3d/) and the kit, served from this checkout through
 # Playwright's routing (no server), three.js from node_modules, as scripts/torcedor/render.py does.
-import base64, io, mimetypes, pathlib, sys, tempfile
+import base64, io, json, mimetypes, pathlib, sys, tempfile
 
 AQUI = pathlib.Path(__file__).resolve().parent
 RAIZ = AQUI.parent.parent
@@ -39,6 +39,7 @@ window.pronto = (async () => {
   const kit = await carregarKit()
   const cat = kit.catalogo
   const base = () => structuredClone(normalizar(PADRAO, cat))
+  const arquivos = new Set(ARQUIVOS_PEDIDOS)
   const tarefas = []
   // a part: on the mannequin in its own colours (long hair would hide a shirt: none for clothes; a prop keeps the
   // short hair, which a hat sits on); a prop framed on itself (`adereco`)
@@ -107,6 +108,7 @@ window.pronto = (async () => {
   const saida = []
   const y = (c, n) => c.corpo.getObjectByName(n)?.getWorldPosition(new THREE.Vector3()).y ?? 0
   for (const t of tarefas) {
+    if (arquivos.size && !arquivos.has(t.arquivo)) continue
     const c = montarPreparada(kit, await prepararReceita(kit, t.r))
     const cena = new THREE.Scene()
     cena.add(c.corpo)
@@ -181,6 +183,7 @@ window.pronto = (async () => {
   const lado = 160, quadros = 8
   desenho.renderer.setSize(lado * 2, lado * 2, false)
   for (const [nome, acao] of Object.entries(acoes)) {
+    if (arquivos.size && !arquivos.has("acao-" + nome)) continue
     const dona = cat.bases?.find(b => b.assinatura === nome)
     const ator = dona ? montarPreparada(kit, await prepararReceita(kit, normalizar(dona.receita, cat))) : padraoAcao
     cena.add(ator.corpo)
@@ -220,7 +223,7 @@ def main():
     def servir(route):
         caminho = route.request.url[len(BASE):].split("?")[0]
         if caminho == "/":
-            return route.fulfill(body=PAGINA, content_type="text/html")
+            return route.fulfill(body=PAGINA.replace("ARQUIVOS_PEDIDOS", json.dumps(sys.argv[2:]).replace("<", "\\u003c")), content_type="text/html")
         if caminho.startswith("/three/"):
             arq = pasta_three.parent / caminho[len("/three/"):]
         elif caminho.startswith("/personagens/kit/"):
@@ -242,6 +245,9 @@ def main():
         b.close()
     if isinstance(res, str):
         sys.exit(res)
+    ausentes = set(sys.argv[2:]) - {item["arquivo"] for item in res}
+    if ausentes:
+        sys.exit("Miniaturas desconhecidas: " + ", ".join(sorted(ausentes)))
     pasta = KIT / "miniaturas"
     pasta.mkdir(exist_ok=True)
     for item in res:
