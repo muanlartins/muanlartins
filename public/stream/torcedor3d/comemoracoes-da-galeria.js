@@ -400,7 +400,36 @@ function caoDivino(g) {
     lobo.scale.setScalar(pulso(p) * t * 1.4)
   }
 }
+function melodiaDaOcarina(g) {
+  const notas = sequencia(5, () => {
+    const nota = grupo(g)
+    ovo(nota, 0x78cdd9, 0, 0, 0, .023, .016, .011)
+    curva(nota, [[.018,0,0],[.018,.066,0],[.046,.055,0]], .005, 0x78cdd9)
+    return nota
+  })
+  return (p, { instrumentos }) => notas.forEach((nota, i) => {
+    const t = fase(p, .23 + i*.093, .46 + i*.093)
+    nota.position.copy(instrumentos.extremidade("tocar_ocarina")).add(v(.08 + .25*t, .04 + .18*t + .02*Math.sin(t*TAU), .13))
+    nota.scale.setScalar(Math.sin(t*Math.PI))
+  })
+}
+
+function luzDaSabedoria(g) {
+  const selo = grupo(g)
+  for (const [x,y] of [[0,.049],[-.044,-.028],[.044,-.028]]) {
+    const face = new T.Shape()
+    face.moveTo(0,.05); face.lineTo(-.043,-.025); face.lineTo(.043,-.025); face.closePath()
+    parte(selo, new T.ShapeGeometry(face), 0xffcc52, x, y)
+  }
+  return (p, { esquerda }) => {
+    selo.position.copy(esquerda).add(v(0,.11,.05))
+    selo.rotation.y = .35*Math.sin(p*TAU)
+    selo.scale.setScalar(suave(p,.27,.48)*(1-suave(p,.74,.91)))
+  }
+}
 export const comemoracoesDaGaleria = {
+  tocar_ocarina: melodiaDaOcarina,
+  luz_da_sabedoria: luzDaSabedoria,
   braco_elastico: palco.pressaoDoPunho,
   tres_espadas: palco.laminasEmMovimento([0x7998ac,0xc8e4ec,0xfffcdd],3),
   nuvem_de_chuva: palco.tempoDeChuva,

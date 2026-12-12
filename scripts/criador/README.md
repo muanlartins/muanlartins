@@ -429,6 +429,12 @@ Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macac�
 
 Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`, `asas-nadadeiras` e `pes-palmados`), os adereços da receita com `adereco.py` e o catálogo com `estilos.py`. Exporte `movimentos.glb` com `transferir.py` na pasta do `base.glb`, regenere as miniaturas com `miniaturas.py` e rode `revisar_universos.py minions pinguins-de-madagascar` para fotografar o kit e filmar os gestos nos corpos originais e alternativos.
 
+### Ocarina of Time
+
+Na galeria **The Legend of Zelda**, Link do Tempo usa a túnica verde e a ocarina azul transversal. A ação **Tocar a Ocarina do Tempo** mira o bocal na boca e apoia a outra mão na cerâmica. A princesa Zelda usa o diadema com rubi, as ombreiras douradas e o tabardo real sobre o vestido rosa. **Luz da Sabedoria** forma a Triforce acima da mão erguida. A ocarina e os acessórios reais são peças independentes do criador. [Link com a ocarina, Nintendo](https://www.nintendo.com/us/amiibo/detail/link-ocarina-of-time-amiibo-30th-anniversary-series/) · [Figurinos e arte de Ocarina of Time](https://zeldawiki.wiki/wiki/Gallery:Ocarina_of_Time)
+
+Exporte as quatro peças com `adereco.py`, o catálogo com `estilos.py` e os movimentos com `transferir.py`. Na revisão de Zelda (`revisar_universos.py wind-waker`), confira o bocal e a posição das mãos durante a música, o tabardo de perfil e a leitura do diadema de frente.
+
 ### Phineas e Ferb
 
 Perry usa o fedora separado da cabeça, o bico arredondado e a cauda achatada com trama diagonal. Phineas tem o nariz em cunha, a camiseta listrada e as sardas. Ferb tem o cabelo verde, o nariz largo de frente achatada e a cintura roxa alta. O Dr. Doofenshmirtz usa o jaleco sobre a camiseta escura e tem o nariz adunco. [Guia de personagens do Disney+](https://www.disneyplus.com/explore/articles/phineas-and-ferb-season-5-creator-interview-and-characters-guide)

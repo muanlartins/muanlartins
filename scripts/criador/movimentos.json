@@ -1500,6 +1500,54 @@
           ]
         ]
       }
+    },
+    "tocar_ocarina": {
+      "fonte": "ual2",
+      "clipe": "Idle_Lantern_Loop",
+      "velocidade": 1.16,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Tocar a Ocarina do Tempo",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.22,
+            "gole"
+          ],
+          [
+            0.9,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "luz_da_sabedoria": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.74,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Luz da Sabedoria",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.38,
+            "confiante"
+          ],
+          [
+            0.83,
+            "sorriso"
+          ]
+        ]
+      }
     }
   }
 }

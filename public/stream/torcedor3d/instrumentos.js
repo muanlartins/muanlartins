@@ -2,6 +2,7 @@ import * as T from "three"
 
 // Both the wardrobe and shared actions use these GLBs, their grip frames and their original colours.
 export const instrumentosDe = {
+  tocar_ocarina: { mao: "ocarina-do-tempo" },
   ajuste_de_precisao: { mao: "chave-de-boca" },
   acionar_inator: { mao: "controle-de-inventor" },
   banana_no_alto: { mao: "banana" },
@@ -23,6 +24,7 @@ export const instrumentosDe = {
 }
 const pontos = { mao: "maoE", mao2: "maoD", face: "rosto" }
 const ponta = {
+  "ocarina-do-tempo": [-.177, .328, .04],
   "chave-de-boca": [0,.38,0],
   "controle-de-inventor": [.095,.43,0],
   "urso-de-pelucia": [0, 0.4, 0],
@@ -100,6 +102,7 @@ export function instrumentosDoAtor(raiz, ossos, med, pontosDoRig, escolhidas, ma
       [
         "machado_de_stark",
         "solo_de_ukulele",
+        "tocar_ocarina",
         "analise_tatica",
         "abraco_no_tim",
         "pedra_de_estimacao",

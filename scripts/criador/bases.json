@@ -1832,6 +1832,168 @@
     "assinatura": "laminas_do_deserto"
   },
   {
+    "id": "link-do-tempo",
+    "nome": "Link · Ocarina of Time",
+    "universo": "The Legend of Zelda",
+    "receita": {
+      "pele": "#f2c7a0",
+      "corpo": {
+        "altura": 1.025,
+        "compacto": 0.2
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "sobrancelha": "brava",
+        "corOlhos": "#407ba1",
+        "corSobrancelha": "#a77836",
+        "marcas": []
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-partida",
+          "cores": [
+            "#daa743",
+            "#ac7537"
+          ]
+        },
+        "cima": {
+          "id": "tunica-com-cinto",
+          "cores": [
+            "#44874a",
+            "#f1e9d6",
+            "#6d4735"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#eee8d9",
+            "#c9c6bc"
+          ]
+        },
+        "pes": {
+          "id": "bota-dobrada",
+          "cores": [
+            "#79563c",
+            "#98714a"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-pontudas",
+          "cores": [
+            "#f2c7a0",
+            "#d4a284"
+          ]
+        },
+        "chapeu": {
+          "id": "gorro-caido",
+          "cores": [
+            "#387843",
+            "#24663a"
+          ]
+        },
+        "costas": {
+          "id": "escudo-de-familia",
+          "cores": [
+            "#384c89",
+            "#acb7c3",
+            "#ad433f"
+          ]
+        },
+        "mao": {
+          "id": "ocarina-do-tempo",
+          "cores": [
+            "#315dbe",
+            "#162853",
+            "#e5b952"
+          ]
+        }
+      }
+    },
+    "assinatura": "tocar_ocarina"
+  },
+  {
+    "id": "zelda-do-tempo",
+    "nome": "Princesa Zelda · Ocarina of Time",
+    "universo": "The Legend of Zelda",
+    "assinatura": "luz_da_sabedoria",
+    "receita": {
+      "pele": "#f6ceb1",
+      "corpo": {
+        "altura": 1.04,
+        "compacto": 0.16
+      },
+      "rosto": {
+        "olhos": "grande",
+        "sobrancelha": "alta",
+        "corOlhos": "#5088b2",
+        "corSobrancelha": "#ad803d",
+        "boca": "pequena"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-ondas-longas",
+          "cores": [
+            "#e9b65e",
+            "#c88d4d"
+          ]
+        },
+        "chapeu": {
+          "id": "diadema-de-hyrule",
+          "cores": [
+            "#e1b457",
+            "#b83154"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-elficas",
+          "cores": [
+            "#f6ceb1",
+            "#dba68c",
+            "#e3b14f"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-cerimonia",
+          "cores": [
+            "#e9a4b3",
+            "#f7e8d7",
+            "#bc924e"
+          ]
+        },
+        "cintura": {
+          "id": "tabardo-de-hyrule",
+          "cores": [
+            "#55418a",
+            "#eac363",
+            "#c75270"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#f3d6db",
+            "#f1c9d0"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#95675c",
+            "#be9884"
+          ]
+        },
+        "ombro": {
+          "id": "ombreiras-de-hyrule",
+          "cores": [
+            "#e3b95d",
+            "#946b38"
+          ]
+        }
+      }
+    }
+  },
+  {
     "id": "9pthekbh",
     "nome": "Frieren",
     "universo": "Frieren",
