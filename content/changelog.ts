@@ -114,6 +114,13 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "pre-jogo-da-torcida",
+    status: "agora",
+    tag: "live",
+    title: "Pré-jogo do campeonato da torcida",
+    text: "Antes de cada partida da torcida, a ficha de cada jogador com rank, títulos, séries, jogos e médias de todos os campeonatos até hoje, o parceiro e o rival, o retrospecto dos dois times e o lado a lado.",
+  },
+  {
     id: "musica-do-gol",
     status: "agora",
     tag: "live",

@@ -696,6 +696,21 @@
         transform: scale(0.9);
         transform-origin: 40px 700px;
       }
+      /* The pre-show (prejogo.html) on the whole screen, its camera hole where ours is; with the booth on, smaller
+         and right of it. */
+      #tela-prejogo iframe {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        border: 0;
+        background: transparent;
+        transform-origin: 0 0;
+      }
+      body.com-call #tela-prejogo iframe {
+        transform: translate(560px, 40px) scale(0.7);
+      }
       body.com-call .ap-corpo,
       body.com-call .po-degraus {
         left: 560px;
@@ -2907,6 +2922,7 @@
         </div>
         <div class="pj-cortina" id="pj-cortina"><div class="ground"></div></div>
       </section>
+      <section class="tela" id="tela-prejogo" data-sem-neve></section>
       <section class="tela" id="tela-apresentacao" data-sem-neve>
         <div class="pj-fundo"><div class="ground"></div></div>
         <p class="ap-eyebrow" id="ap-eyebrow"></p>
@@ -4209,6 +4225,9 @@
       // ser mais emocionantes sobre a md3… tinha que ter replays das jogadas tipo o pós crédito" and "as transições
       // estilo de campeonato também ficaram faltando". So the scene goes through screens, each in with the stinger:
       //   espera        nothing to show: the waiting line
+      //   prejogo       before a match's first game, once: the pre-show (prejogo.html, 2026-12-12; Luan: "um 'pré jogo'
+      //                 de respeito do campeonato dos viewers"): the players' sheets from every draw kept, the head
+      //                 to head; it says when it's over and the intro follows
       //   apresentacao  before a series' first game: the teams, their 3D fans and ranks, the series and the Σ at stake
       //   aovivo        the match: the HUD
       //   posjogo       the game that just ended: its numbers, its MVP and its plays (the post-game above)
@@ -4221,7 +4240,24 @@
       // `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie, partida: the draw's match as `<draw>/<match>` }), which this page writes on every change.
       // A screen he picks holds until what the scene would show by itself changes (a game ends, a score is
       // confirmed, a game starts); with "Automático" off it holds until he picks another.
-      const TELAS = ["espera", "apresentacao", "aovivo", "posjogo", "entrejogos", "campeao", "podio"]
+      const TELAS = ["espera", "prejogo", "apresentacao", "aovivo", "posjogo", "entrejogos", "campeao", "podio"]
+      // The pre-show plays once per match (`<draw>/<match>`): over, or left for another screen, it's seen.
+      const PREJOGO = params.get("prejogo") !== "0"
+      const prejogoVistos = () => {
+        try {
+          return JSON.parse(localStorage.getItem("campeonato:prejogo-visto") || "[]")
+        } catch {
+          return []
+        }
+      }
+      function prejogoVisto(chave) {
+        const v = prejogoVistos()
+        if (v.includes(chave)) return
+        try {
+          localStorage.setItem("campeonato:prejogo-visto", JSON.stringify([...v, chave].slice(-30)))
+        } catch {}
+      }
+      const querPrejogo = (d) => PREJOGO && !DEMO && !d.serie.anotados && !prejogoVistos().includes(d.id)
       // A tournament's last match decided: its champions' screen this long, then the podium.
       const CAMPEAO_ANTES_DO_PODIO = 40_000
       let campeaoDesde = 0
@@ -4261,11 +4297,12 @@
           return "campeao"
         }
         if (d.serie.decidida) return "campeao"
-        return d.serie.anotados ? "entrejogos" : "apresentacao"
+        if (d.serie.anotados) return "entrejogos"
+        return querPrejogo(d) ? "prejogo" : "apresentacao"
       }
       /** The screens there's something for now. */
       function disponiveis(d) {
-        return TELAS.filter((t) => (t === "apresentacao" ? !!d : t === "posjogo" ? !!fimAtual : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "podio" ? torneioAcabou(pareamento?.sorteio) : true))
+        return TELAS.filter((t) => (t === "apresentacao" || t === "prejogo" ? !!d : t === "posjogo" ? !!fimAtual : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "podio" ? torneioAcabou(pareamento?.sorteio) : true))
       }
       function telaQuerida() {
         const auto = telaAutomatica()
@@ -4316,13 +4353,14 @@
       /** Puts screen `id` up, taking down whatever else was. */
       function abrirTela(id) {
         chaveAberta = chaveDaTela(id)
+        if (telaAberta?.id === "prejogo" && id !== "prejogo") prejogoVisto(telaAberta.chave)
         if (telaAberta) {
           telaAberta.vivo = false
           telaAberta.retratos.forEach((r) => r.largar())
           telaAberta = null
         }
         for (const s of document.querySelectorAll(".tela")) s.classList.toggle("on", s.id === `tela-${id}`)
-        document.body.classList.toggle("em-tela", id === "apresentacao" || id === "entrejogos" || id === "podio")
+        document.body.classList.toggle("em-tela", id === "prejogo" || id === "apresentacao" || id === "entrejogos" || id === "podio")
         // The champions' screen of a tournament's last match hands over to the podium after a while.
         clearTimeout(podioTimer)
         if (id === "campeao") {
@@ -4335,6 +4373,7 @@
         if (id === "posjogo" && fimAtual && !pjCerto) posJogo(fimAtual)
         else if (id === "campeao" && !pjCerto) posSerie()
         else if (id === "apresentacao") apresentar()
+        else if (id === "prejogo") preJogo()
         else if (id === "entrejogos") entreJogos()
         else if (id === "podio") podio()
       }
@@ -4348,7 +4387,9 @@
         const s = d.serie
         const v = s.vitorias
         const titulo = [d.rodada, s.md > 1 ? `MD${s.md}` : null].filter(Boolean).join(" · ")
-        if (id === "apresentacao") return { cor: "#85a7ff", texto: { eyebrow: titulo, grande: "Os times", linha: `${esc(a.nome)} <b>×</b> ${esc(b.nome)}` } }
+        if (id === "apresentacao" && de !== "prejogo") return { cor: "#85a7ff", texto: { eyebrow: titulo, grande: "Os times", linha: `${esc(a.nome)} <b>×</b> ${esc(b.nome)}` } }
+        if (id === "apresentacao") return { cor: "#85a7ff", texto: { eyebrow: titulo, grande: "Valendo", linha: `${esc(a.nome)} <b>×</b> ${esc(b.nome)}` } }
+        if (id === "prejogo") return { cor: "#ffd166", texto: { eyebrow: titulo, grande: "Pré-jogo", linha: `${esc(a.nome)} <b>×</b> ${esc(b.nome)}` } }
         if (id === "entrejogos") {
           const lider = v[0] === v[1] ? null : v[0] > v[1] ? a : b
           return { cor: lider?.cor ?? "#85a7ff", texto: { eyebrow: `${titulo} · depois do jogo ${s.anotados}`, grande: `${v[0]}–${v[1]}`, linha: `${esc(a.nome)} <b>${v[0]}–${v[1]}</b> ${esc(b.nome)}` } }
@@ -4712,6 +4753,42 @@
         telaAberta = { id, vivo: true, retratos: [] }
         return telaAberta
       }
+      // The pre-show: prejogo.html in a frame, playing while this scene is on the air; it says when it's over.
+      let campeonatoNoAr = !window.obsstudio
+      function preJogo() {
+        const d = partidaDoSorteio()
+        if (!d) return
+        const t0 = novaTela("prejogo")
+        t0.chave = d.id
+        const f = document.createElement("iframe")
+        const repassar = ["sigma", "api", "volume", "musica", "ritmo"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
+        f.src = `prejogo.html?embutido&partida=${encodeURIComponent(d.id)}${repassar}`
+        f.allow = "autoplay"
+        f.addEventListener("load", () => {
+          f.contentWindow?.postMessage({ prejogo: "ativo", sim: campeonatoNoAr }, location.origin)
+          f.contentWindow?.postMessage({ prejogo: "call", sim: document.body.classList.contains("com-call") }, location.origin)
+        })
+        $("tela-prejogo").replaceChildren(f)
+        t0.retratos.push({ largar: () => f.remove() })
+      }
+      addEventListener("obsSourceActiveChanged", ({ detail }) => {
+        campeonatoNoAr = !!detail?.active
+        $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "ativo", sim: campeonatoNoAr }, location.origin)
+      })
+      try {
+        window.obsstudio?.getCurrentScene?.((cena) => {
+          if (cena?.name !== "Campeonato") return
+          campeonatoNoAr = true
+          $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "ativo", sim: true }, location.origin)
+        })
+      } catch {}
+      addEventListener("message", ({ origin, data }) => {
+        if (origin !== location.origin || data?.prejogo !== "fim") return
+        if (telaAberta?.id !== "prejogo") return
+        prejogoVisto(telaAberta.chave)
+        if (escolha?.tela === "prejogo") escolha = null
+        atualizarTela()
+      })
       function apresentar() {
         const d = partidaDoSorteio()
         if (!d) return
@@ -5162,6 +5239,7 @@
         addEventListener("message", ({ origin, source, data }) => {
           if (origin !== location.origin || source !== cabine.contentWindow || data?.voz !== "cartoes") return
           document.body.classList.toggle("com-call", data.n > 0)
+          $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "call", sim: data.n > 0 }, location.origin)
         })
         const ativo = (sim) => cabine.contentWindow?.postMessage({ voz: "ativo", sim }, location.origin)
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))

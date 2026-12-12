@@ -330,6 +330,13 @@
         grid-template-columns: repeat(3, 1fr);
         gap: 4px;
       }
+      .prejogo-ritmo .dica {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .telas button {
         padding: 6px 4px;
         font-size: 13px;
@@ -682,6 +689,13 @@
         <span class="status" id="cena">sem sinal</span>
       </div>
       <div class="telas" id="telas"></div>
+      <div class="row prejogo-ritmo" id="prejogo-ritmo" hidden>
+        <button type="button" class="pequeno" data-acao="anterior" title="Volta um slide do pré-jogo">◀</button>
+        <button type="button" class="pequeno" data-acao="pausar" title="Segura o slide do pré-jogo na tela">⏸</button>
+        <button type="button" class="pequeno" data-acao="mais" title="Mais 5 segundos neste slide">+5 s</button>
+        <button type="button" class="pequeno" data-acao="proximo" title="Próximo slide do pré-jogo">▶</button>
+        <span class="dica" id="prejogo-dica"></span>
+      </div>
       <div class="row na-tela-pe">
         <label class="auto" title="A cena troca sozinha: fim de jogo → pós-jogo; placar confirmado → entre jogos ou campeão; jogo começando → ao vivo. Uma tela escolhida fica até a próxima dessas.">
           <input type="checkbox" id="auto" checked />
@@ -1745,6 +1759,7 @@
       // and every 5 s. With Automático on, a button holds its screen until the scene's next moment (a game ends, a
       // score is confirmed, a game starts); off, until another is picked.
       const TELAS = [
+        ["prejogo", "Pré-jogo", "As fichas dos jogadores, uma vez antes de cada partida"],
         ["apresentacao", "Apresentação", "Os times antes da série"],
         ["aovivo", "Ao vivo", "A partida"],
         ["posjogo", "Pós-jogo", "Os números do jogo que acabou e as jogadas"],
@@ -1787,7 +1802,21 @@
           b.setAttribute("aria-pressed", String(viva && e.tela === id))
         }
       }
+      // The pre-show's pace (prejogo.html): its slide and seconds left, ◀ ⏸ +5 s ▶, while it's the scene's screen.
+      for (const b of $("prejogo-ritmo").querySelectorAll("button"))
+        b.onclick = () => localStorage.setItem("campeonato:prejogo", JSON.stringify({ acao: b.dataset.acao, em: Date.now() }))
+      function mostrarPrejogo() {
+        const e = lerGuardado("campeonato:estado", null)
+        const p = lerGuardado("campeonato:prejogo:estado", null)
+        const no = !!e && Date.now() - e.em < 15000 && e.tela === "prejogo"
+        $("prejogo-ritmo").hidden = !no
+        if (!no || !p || Date.now() - p.em > 15000) return ($("prejogo-dica").textContent = no ? "carregando…" : "")
+        $("prejogo-dica").textContent = p.terminou ? "acabou" : !p.noAr ? "esperando a cena ir pro ar" : `${p.posicao} · ${p.cena}${p.pausado ? " · parado" : p.restante != null ? ` · ${p.restante} s` : ""}`
+        $("prejogo-ritmo").querySelector('[data-acao="pausar"]').textContent = p.pausado ? "▶ Seguir" : "⏸"
+      }
+      setInterval(mostrarPrejogo, 1000)
       addEventListener("storage", (ev) => {
+        if (ev.key === "campeonato:prejogo:estado" || ev.key === "campeonato:estado") mostrarPrejogo()
         if (ev.key === "campeonato:estado" || ev.key === "campeonato:comando") mostrarTela()
         if (ev.key === "campeonato:estado") fecharNoInicio()
       })
