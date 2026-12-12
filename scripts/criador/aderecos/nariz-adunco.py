@@ -8,6 +8,7 @@ ADERECO = dict(
     nome="Nariz adunco",
     slot="face",
     ponto="topo",
+    relevoFacial=True,
     cores=["#efc399"],
 )
 

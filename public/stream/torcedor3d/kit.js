@@ -991,7 +991,8 @@ function porPonto(raiz, ossos, def, gltf, med, cabelo, naCabeca = []) {
     c.matrixAutoUpdate = false
     c.traverse((o) => {
       if (!o.isMesh) return
-      o.userData.tipo = 0
+      // A sculpted facial feature shares the face outline group and its soft shading.
+      o.userData.tipo = e.relevoFacial ? 2 : 0
       o.userData.adereco = def.id
       malhas.push(o)
     })
