@@ -54,13 +54,27 @@ export function ehDele(nomeNoJogo, login, nome) {
  * `ladoDoDono` his side when he plays (null when he watches). Ties stay as drawn (a first, blue).
  */
 export function virado(times, jogadores, dono = null, ladoDoDono = null) {
+  const { porDono, direto, trocado } = contarLados(times, jogadores, dono, ladoDoDono)
+  return porDono ?? trocado > direto
+}
+
+/**
+ * Whether `virado` knew the sides rather than guessed them (the Pareamento dock's automatic confirm, 2026-12-11):
+ * Luan's side when he plays in one of the two teams, else more names on one way round than on the other.
+ */
+export function ladosClaros(times, jogadores, dono = null, ladoDoDono = null) {
+  const { porDono, direto, trocado } = contarLados(times, jogadores, dono, ladoDoDono)
+  return porDono !== null || direto !== trocado
+}
+
+function contarLados(times, jogadores, dono, ladoDoDono) {
   if (ladoDoDono === 0 || ladoDoDono === 1) {
     const dele = times.findIndex((t) => t.logins.includes(dono))
-    if (dele >= 0) return dele !== ladoDoDono
+    if (dele >= 0) return { porDono: dele !== ladoDoDono, direto: 0, trocado: 0 }
   }
   const doLado = (n) => jogadores.filter((j) => j.time === n).map((j) => j.nome)
   const acertos = (time, nomes) => nomes.filter((n) => time.logins.some((l) => ehDele(n, l, time.nomes[l]))).length
   const direto = acertos(times[0], doLado(0)) + acertos(times[1], doLado(1))
   const trocado = acertos(times[0], doLado(1)) + acertos(times[1], doLado(0))
-  return trocado > direto
+  return { porDono: null, direto, trocado }
 }
