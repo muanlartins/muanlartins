@@ -89,7 +89,7 @@ export function ouvirCall({ endereco = params.get("voz") || "http://127.0.0.1:87
   }
 }
 
-// The demo's call: Luan and five others, one of them without a link (their Discord name only), taking turns, now and
+// The demo's call: Luan and up to nine others, one of them without a link (their Discord name only), taking turns, now and
 // then talking over each other, now and then quiet. ?pessoas=<n> how many besides Luan.
 function iniciarDemo(mudar, bruto, st) {
   const gente = [
@@ -99,8 +99,12 @@ function iniciarDemo(mudar, bruto, st) {
     { id: "d4", nome: "Bia do Discord", login: null },
     { id: "d5", nome: "neilahm", login: "neilahm" },
     { id: "d6", nome: "Caio", login: null },
+    { id: "d7", nome: "Mukkal13", login: "mukkal13" },
+    { id: "d8", nome: "mukkinhas", login: "mukkinhas" },
+    { id: "d9", nome: "hartzws", login: "hartzws" },
+    { id: "d10", nome: "Rafa do Discord", login: null },
   ]
-  const n = Math.max(0, Math.min(5, Number(params.get("pessoas") ?? 4)))
+  const n = Math.max(0, Math.min(gente.length - 1, Number(params.get("pessoas") ?? 4)))
   const membros = gente.slice(0, 1 + n).map((m) => ({ avatar: "", mudo: false, surdo: false, anfitriao: false, ...m }))
   // Caio, when he's in, has his mic off
   for (const m of membros) if (m.id === "d6") m.mudo = true
