@@ -601,7 +601,7 @@ collection = {
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
                          various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, call_in_championship, podcast,
-                         broadcast, rlcs_live, rlcs_studio, rlcs_crowd] + apps + sounds
+                         broadcast, rlcs_live, rlcs_studio, rlcs_pre, rlcs_crowd] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
