@@ -329,11 +329,16 @@
         // the series picker: the hub's current one unless Luan picked another here (the studio's last pick goes stale)
         const lista = s.series.filter((x) => x.a && x.b)
         serieEscolhida ??= s.atual
-        $("serie").innerHTML = lista
+        const opcoes = lista
           .slice()
           .reverse()
           .map((x) => `<option value="${x.id}" ${x.id === serieEscolhida ? "selected" : ""}>${esc(x.a.curto)} ${x.placarA}–${x.placarB} ${esc(x.b.curto)} · ${esc(x.fase)}</option>`)
           .join("")
+        // rebuilding it while open closes it and drops the pick (2026-12-12): only when it changed and isn't in use
+        if (opcoes !== desenhar.opcoes && document.activeElement !== $("serie")) {
+          desenhar.opcoes = opcoes
+          $("serie").innerHTML = opcoes
+        }
         desenharReplays()
         desenharBolao()
         desenharCores()
@@ -442,6 +447,7 @@
       })
       $("serie").addEventListener("change", () => {
         serieEscolhida = $("serie").value
+        $("serie").blur()
         // every scene follows the pick, Ao vivo too (2026-12-12: it skipped Ao vivo, which kept an old series on air)
         modo({ serie: serieEscolhida })
       })
