@@ -4702,7 +4702,7 @@
       },
       "pecas": {
         "cabelo": {
-          "id": "cabelo-chanel-diagonal",
+          "id": "cabelo-franja-sobre-um-olho",
           "cores": [
             "#cc257c",
             "#8c1c65"
@@ -4737,14 +4737,6 @@
             "#57945b"
           ]
         },
-        "chapeu": {
-          "id": "capacete-de-zenith",
-          "cores": [
-            "#a986dd",
-            "#c8e8ed",
-            "#9be74b"
-          ]
-        },
         "peito": {
           "id": "broche-de-cristal",
           "cores": [
@@ -4752,7 +4744,8 @@
             "#9be74b"
           ]
         }
-      }
+      },
+      "gorroAutomatico": false
     }
   },
   {

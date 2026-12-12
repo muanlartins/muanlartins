@@ -16,7 +16,7 @@
  */
 export const VERSAO = 1
 // The files of a published kit keep their names and are cached for a day.
-export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261212-aula-1`
+export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=20261212-aula-tecna`
 /** The mannequin's chains (scripts/criador/comum.py), in its order: a part covers stretches of them. */
 export const CADEIAS = ["cabeca", "pescoco", "tronco", "braco", "perna"]
 /**
@@ -98,7 +98,7 @@ export function normalizar(r, catalogo = null) {
     return [{ forma: l.forma, osso: l.osso, pos: v3(l.pos, [-0.4, 0.4], 0), rot: v3(l.rot, [-180, 180], 0),
       esc: v3(l.esc, [0.01, 0.6], 0.06), cor: hex(l.cor, "#ffffff"), espelho: Boolean(l.espelho) }]
   })
-  return { v: VERSAO, pele: hex(e.pele, PADRAO.pele), corpo, rosto, pecas, livre }
+  return { v: VERSAO, pele: hex(e.pele, PADRAO.pele), corpo, rosto, pecas, livre, ...(e.gorroAutomatico === false ? { gorroAutomatico: false } : {}) }
 }
 
 // --- props that take another slot too ---------------------------------------------------------------------------------
