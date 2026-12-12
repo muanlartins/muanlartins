@@ -2,6 +2,8 @@ import * as T from "three"
 
 // Both the wardrobe and shared actions use these GLBs, their grip frames and their original colours.
 export const instrumentosDe = {
+  equilibrio_de_zen: { mao: "espada-nichirin" },
+  diagnostico_orbital: { mao: "controle-de-inventor" },
   tocar_ocarina: { mao: "ocarina-do-tempo" },
   ajuste_de_precisao: { mao: "chave-de-boca" },
   acionar_inator: { mao: "controle-de-inventor" },
