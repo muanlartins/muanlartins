@@ -53,11 +53,12 @@ def oval(m, nome, centro, raios, cor=0, lados=20, faixas=8):
                               for a in angulos(lados)] for b in latitudes], cor)
 
 
-def nariz(m, nome, niveis, contorno):
+def nariz(m, nome, niveis, contorno, queda_da_ponta=0):
     """Da base ao dorso. Cada nível dá altura, meia largura e avanço no eixo da face."""
     fundo = 0.66  # embutido no rosto do molde, inclusive junto às bochechas
     aneis = [
-        [(x * largura, -(fundo + t * (frente - fundo)), altura) for x, t in contorno]
+        [(x * largura, -(fundo + t * (frente - fundo)), altura - queda_da_ponta * t**3)
+         for x, t in contorno]
         for altura, largura, frente in niveis
     ]
     return [m.colocar(secoes(m, nome, aneis))]

@@ -31,4 +31,4 @@ def modelar(m):
         (0, 1), (0.19, 0.98), (0.52, 0.8),
         (0.84, 0.59), (0.98, 0.39), (1, 0.39),
     ]
-    return nariz(m, "Dorso adunco", niveis, contorno)
+    return nariz(m, "Dorso adunco", niveis, contorno, queda_da_ponta=0.105)
