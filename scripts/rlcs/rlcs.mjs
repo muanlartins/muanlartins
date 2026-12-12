@@ -238,7 +238,10 @@ async function atualizarBlast() {
     log("BLAST falhou:", erroBlast)
   }
 }
-const algoAoVivo = () => series.some((s) => s.status === "aovivo") || series.some((s) => s.status === "futura" && Math.abs(Date.parse(s.quando) - Date.now()) < 30 * 60e3)
+// a series on, about to start, or ended in the last 20 minutes (its last game's replay comes in after it ends: on
+// 2026-12-12 FUR vs M8's game 4 waited for the 5-minute cycle)
+const acabouHaPouco = (s) => s.status === "encerrada" && s.jogos?.length && Date.now() - Date.parse(s.jogos.at(-1).fim ?? 0) < 20 * 60e3
+const algoAoVivo = () => series.some((s) => s.status === "aovivo" || acabouHaPouco(s)) || series.some((s) => s.status === "futura" && Math.abs(Date.parse(s.quando) - Date.now()) < 30 * 60e3)
 async function cicloBlast() {
   await atualizarBlast()
   setTimeout(cicloBlast, algoAoVivo() ? 20e3 : 120e3)
