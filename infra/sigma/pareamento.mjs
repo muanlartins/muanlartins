@@ -621,10 +621,6 @@ export const corDe = (texto) => {
   return PALETA.find((c) => semAcento(c.nome) === t) ?? corPorId(t) ?? null
 }
 /** "!cor J4 A7": the primary and the accent, by two codes; anything else is the primary alone. */
-const lerCores = (texto) => {
-  const dois = semAcento(texto).match(/^([a-o][1-7])\s+([a-o][1-7])$/)
-  return dois ? [corDe(dois[1]), corDe(dois[2])] : [corDe(texto), null]
-}
 
 /** An empty state for `dia`. */
 const vazio = (dia) => ({ versao: 0, dia, inscritos: [], sorteio: null, anteriores: [], ranks: {}, nicks: {} })
@@ -709,32 +705,6 @@ export function nomear(estado, { login, time }, texto) {
   if (filtrar(nome).sujo) return { estado, codigo: "filtro", time: t }
   const times = s.times.map((x, i) => (i === t ? { ...x, nome } : x))
   return { estado: { ...estado, sorteio: { ...s, times } }, codigo: "ok", time: t }
-}
-
-/**
- * A team's colours, like `nomear`: { estado, codigo, time, cor, detalhe, de }. The chat's text names the primary, or
- * the primary and the accent as two codes; the dock sends either (`detalhe`, with `texto` empty for the accent alone).
- * codigo: "ok" | "sem-sorteio" | "nao-capitao" | "vazio" (no colour named, or one not in PALETA) | "linha" (the
- * seventh row as the primary, which the game has only for the accent) | "ocupada" (another team's primary: `de` is
- * its index).
- */
-export function colorir(estado, { login, time }, texto, detalheTexto) {
-  const s = aberto(estado)
-  if (!s) return { estado, codigo: "sem-sorteio" }
-  const t = time ?? s.times.findIndex((x) => x.capitao === login)
-  if (!s.times[t]) return { estado, codigo: "nao-capitao" }
-  let [cor, detalhe] = texto ? lerCores(texto) : [null, null]
-  if (detalheTexto) detalhe = corDe(detalheTexto)
-  if (texto && !cor) return { estado, codigo: "vazio", time: t }
-  if (!cor && !detalhe) return { estado, codigo: "vazio", time: t }
-  if (cor && !cor.primaria) return { estado, codigo: "linha", time: t, cor }
-  const de = cor ? s.times.findIndex((x, i) => i !== t && corPorId(x.cor)?.id === cor.id) : -1
-  if (de >= 0) return { estado, codigo: "ocupada", time: t, cor, de }
-  // An accent never chosen (the one the draw gave with the old primary) follows the new primary.
-  const antes = corPorId(s.times[t].cor)
-  if (cor && !detalhe && (!s.times[t].detalhe || (antes && s.times[t].detalhe === detalheDe(antes)))) detalhe = corPorId(detalheDe(cor))
-  const times = s.times.map((x, i) => (i === t ? { ...x, ...(cor ? { cor: cor.id } : {}), ...(detalhe ? { detalhe: detalhe.id } : {}) } : x))
-  return { estado: { ...estado, sorteio: { ...s, times } }, codigo: "ok", time: t, cor, detalhe }
 }
 
 // --- The bolão: the chat's palpites on the matches -----------------------------------------------------------------
@@ -1058,7 +1028,7 @@ const doTime = (s, t) => (s.formato.tam === 1 ? `de ${s.times[t].nome}` : `do ${
 
 /**
  * The chat bot's commands (StreamElements' customapi, GET /<comando>.txt?login=&nome=&texto=): the answer, a line of
- * chat. `comando` is "jogar", "sair", "time", "cor" or "rank". The Discord server's /jogar, /sair, /time, /cor and
+ * chat. `comando` is "jogar", "sair", "time" or "rank". The Discord server's /jogar, /sair, /time and
  * /rank come the same way (the profile API calls these routes with &de=discord).
  */
 export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()) {
@@ -1092,23 +1062,15 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
     await mudar(tabela, (e) => definirRank(e, login, lido.id, q.de === "discord" ? "discord" : "chat", agora), agora)
     return `${nome}: ${rankDe(lido.id).nome}, anotado pro sorteio.`
   }
-  const r = await mudar(tabela, (e) => (comando === "time" ? nomear(e, { login }, texto) : colorir(e, { login }, texto)), agora)
+  // The teams' colours aren't picked any more (Luan, 2026-12-11: every screen is blue and orange): no !cor.
+  if (comando !== "time") return ""
+  const r = await mudar(tabela, (e) => nomear(e, { login }, texto), agora)
   const s = r.estado.sorteio
   if (r.codigo === "sem-sorteio") return "Nenhum time sorteado agora."
-  if (r.codigo === "nao-capitao") return comando === "time" ? "Quem escolhe o nome é o primeiro sorteado de cada time." : "Quem escolhe a cor é o primeiro sorteado de cada time."
-  if (comando === "time") {
-    if (r.codigo === "vazio") return `Pra dar nome ao seu time: ${c}time e o nome.`
-    if (r.codigo === "filtro") return "Esse nome não passou no filtro. Tenta outro."
-    return `Agora o time de ${nome} é “${s.times[r.time].nome}”.`
-  }
-  // The example is a colour still free, as the draw gives them, with its accent.
-  const livre = CORES.find((x) => !s.times.some((t, i) => i !== r.time && corPorId(t.cor)?.id === x.id)) ?? CORES[0]
-  const exemplo = `${c}cor ${livre.id}, ou ${c}cor ${livre.id} ${detalheDe(livre)} pra cor de detalhe também`
-  if (r.codigo === "vazio") return `Pra escolher a cor do seu time: ${c}cor e o código da grade na tela (as cores do Rocket League): ${exemplo}.`
-  if (r.codigo === "linha") return `A linha 7 é só pra cor de detalhe. Pra principal, uma das linhas 1 a 6: ${exemplo}.`
-  if (r.codigo === "ocupada") return `${r.cor.id} já é a cor ${doTime(s, r.de)}. Escolhe outra: ${exemplo}.`
-  const quais = [r.cor && `${r.cor.nome} (${r.cor.id})`, r.detalhe && `detalhe ${r.detalhe.nome} (${r.detalhe.id})`].filter(Boolean).join(", ")
-  return `${s.times[r.time].nome} agora joga de ${quais}.`
+  if (r.codigo === "nao-capitao") return "Quem escolhe o nome é o primeiro sorteado de cada time."
+  if (r.codigo === "vazio") return `Pra dar nome ao seu time: ${c}time e o nome.`
+  if (r.codigo === "filtro") return "Esse nome não passou no filtro. Tenta outro."
+  return `Agora o time de ${nome} é “${s.times[r.time].nome}”.`
 }
 
 /**
@@ -1236,12 +1198,10 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (!s) return { erro: "Nenhum sorteio pra repetir." }
         if (aberto(e)) return { erro: "Esse sorteio ainda não acabou." }
         return { estado: { ...e, sorteio: revanche(s), anteriores: [resumo(s), ...e.anteriores].slice(0, ANTERIORES) } }
-      case "nomear":
-      case "colorir": {
-        const t = Number(corpo.time)
-        const r = acao === "nomear" ? nomear(e, { time: t }, corpo.nome) : colorir(e, { time: t }, corpo.cor ?? "", corpo.detalhe)
+      case "nomear": {
+        const r = nomear(e, { time: Number(corpo.time) }, corpo.nome)
         if (r.codigo === "ok") return r
-        return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", "nao-capitao": "Esse time não existe.", vazio: acao === "nomear" ? "Escreve um nome." : "Escolhe uma das cores.", linha: "A linha 7 é só pra cor de detalhe.", filtro: "Esse nome não passou no filtro.", ocupada: "Essa cor já é de outro time." }[r.codigo] }
+        return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", "nao-capitao": "Esse time não existe.", vazio: "Escreve um nome.", filtro: "Esse nome não passou no filtro." }[r.codigo] }
       }
       case "rank": {
         const login = String(corpo.login ?? "").trim().replace(/^@/, "").toLowerCase()
@@ -1280,7 +1240,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
 // --- The Discord server ------------------------------------------------------------------------------------------
 
 // What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
-export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "serie", "nomear", "colorir", "substituir", "revanche", "discord", "time", "cor"])
+export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "serie", "nomear", "substituir", "revanche", "discord", "time"])
 
 /**
  * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league

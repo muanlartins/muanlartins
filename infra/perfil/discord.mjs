@@ -13,7 +13,7 @@
 // - The live's ping: when the stream opens, the Anúncios dock (abertura.js) says so (PUT /canal/discord/live) and the
 //   bot posts it in #lives, pinging "Avisos de live". Once per stream start ("#discord".live).
 // - The viewers' matches (infra/sigma/pareamento.mjs has the story): the server's /jogar, /sair, /time, /cor and /rank are the
-//   chat's !jogar, !sair, !time, !cor and !rank, on the same list. Discord sends each use to POST /discord/interacoes (the
+//   chat's !jogar, !sair, !time and !rank, on the same list. Discord sends each use to POST /discord/interacoes (the
 //   app's Interactions Endpoint URL, signed with the app's public key, `chavePublica` in comum/discord.json); a linked
 //   member is their Twitch login, and the Σ API's chat routes answer (&de=discord). Whoever hasn't linked is told to.
 //   Each draw, once its roulette is over on the live, is a message in #rocket-league, mentioning the drawn who linked,
@@ -39,7 +39,7 @@ const CANAL = "muanlartins"
 const PERFIL = "https://muanlartins.com.br/perfil"
 
 // The server's commands for the viewers' matches (scripts/discord.mjs registers them): name, description, options.
-// /cor takes a code of Rocket League's grid (pareamento.mjs's PALETA, which the Sorteio scene shows), as the chat's !cor.
+// (/cor, the team's colour, went on 2026-12-11: every screen is blue and orange.)
 export const COMANDOS = [
   { name: "jogar", description: "Entra no sorteio das partidas da live (o mesmo do !jogar no chat)" },
   { name: "sair", description: "Sai do sorteio das partidas da live" },
@@ -47,11 +47,6 @@ export const COMANDOS = [
     name: "time",
     description: "Dá nome ao seu time, se você foi o primeiro sorteado dele",
     options: [{ type: 3, name: "nome", description: "O nome do time", required: true, max_length: 24 }],
-  },
-  {
-    name: "cor",
-    description: "Escolhe a cor do seu time, se você foi o primeiro sorteado dele",
-    options: [{ type: 3, name: "cor", description: "O código da grade na tela, como J4 (ou J4 A7 com a cor de detalhe)", required: true, max_length: 24 }],
   },
   {
     name: "rank",
@@ -327,7 +322,7 @@ export function automacoes({ pedir, ids, banco, sigmas, chat = null, quem = quem
     if (i.guild_id !== G) return responder("Esse comando é do servidor do muanlartins.", true)
     const login = (await lerVinculos())[usuario.id]
     if (!login) return responder(`Pra entrar no sorteio pelo Discord, conecta o seu Discord no site: ${PERFIL}. Ou manda !jogar no chat da live.`, true)
-    const texto = i.data.options?.find((o) => o.name === "nome" || o.name === "cor" || o.name === "rank")?.value ?? ""
+    const texto = i.data.options?.find((o) => o.name === "nome" || o.name === "rank")?.value ?? ""
     try {
       return responder(await chat(nome, { login, nome: usuario.global_name || usuario.username || login, texto: String(texto) }), false)
     } catch (e) {

@@ -71,13 +71,6 @@
           "espera": [5, 0]
         },
         {
-          "comando": "!cor",
-          "uso": "!cor e o código da grade, como !cor J4 (ou !cor J4 A7 com a cor de detalhe)",
-          "texto": "Escolhe a cor do seu time no sorteio, das cores do Rocket League que aparecem na tela, se você foi o primeiro sorteado dele.",
-          "resposta": "${customapi.https://p1rblei1o9.execute-api.us-east-1.amazonaws.com/cor.txt?login=${sender.name}&nome=${sender}&texto=${queryescape ${1:}}}",
-          "espera": [5, 0]
-        },
-        {
           "comando": "!rank",
           "uso": "!rank e o seu rank, tipo !rank ouro 2",
           "texto": "Diz o seu rank de 2v2 no Rocket League, pro sorteio montar times equilibrados. Vale bronze, prata, ouro, plat, diamante, champ, gc e ssl, com o número.",

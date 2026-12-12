@@ -15,7 +15,7 @@
       bracket. Luan makes the private match in the game himself, then marks each match's winner here (5 Σ to each of
       its viewers; Desfazer takes a wrong click back). Before any match, "Sortear de novo" draws again from the same
       list, without whoever is ticked as gone. Encerrar takes the draw off the scene; the list is whoever typed !jogar
-      since. Each team's first drawn names it (!time) and picks its colour (!cor) from the chat; here Luan can too.
+      since. Each team's first drawn names it (!time) from the chat; here Luan can too. No picked colours (2026-12-11).
       "Mostrar a roleta de novo" replays the draw on the scene (through the browser's storage, which OBS's docks and
       sources share). "Trocar azul e laranja" turns the "Campeonato" scene's sides round (campeonato.html, Luan narrating
       the match as a spectator), for when the players' names don't tell it which team is blue: the same storage,
@@ -212,83 +212,6 @@
         padding: 8px 0 8px 10px;
         border-left: 4px solid var(--cor, var(--klein-claro));
         margin-bottom: 8px;
-      }
-      .amostras {
-        display: inline-flex;
-        gap: 4px;
-      }
-      .amostra {
-        min-width: 40px;
-        height: 28px;
-        padding: 0 4px;
-        border: 2px solid rgb(244 245 247 / 0.5);
-        background: var(--c);
-        cursor: pointer;
-      }
-      .amostra.detalhe {
-        min-width: 34px;
-      }
-      /* The code on the swatch, readable on any of the grid's colours. */
-      .amostra span {
-        padding: 0 3px;
-        background: rgb(0 20 71 / 0.75);
-        color: var(--paper);
-        font-size: 11px;
-        font-weight: 700;
-      }
-      .amostra[aria-expanded="true"] {
-        border-color: var(--paper);
-      }
-      .paleta {
-        margin: 8px 10px 4px 0;
-        padding: 10px;
-        background: rgb(0 20 71 / 0.92);
-        clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
-      }
-      .paleta .topo {
-        display: flex;
-        justify-content: space-between;
-        gap: 8px;
-        margin-bottom: 8px;
-        font-size: 11px;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        color: var(--klein-claro);
-      }
-      .paleta .nome-cor {
-        color: var(--paper);
-        letter-spacing: 0.04em;
-        text-transform: none;
-        font-size: 13px;
-      }
-      .paleta .grade {
-        display: grid;
-        gap: 3px;
-      }
-      .celula {
-        position: relative;
-        aspect-ratio: 1;
-        padding: 0;
-        border: 0;
-        background: var(--c);
-        cursor: pointer;
-      }
-      .celula:hover:not(:disabled),
-      .celula:focus-visible {
-        z-index: 1;
-        outline: 2px solid var(--paper);
-        outline-offset: 1px;
-      }
-      .celula.atual {
-        z-index: 2;
-        outline: 3px solid var(--paper);
-        outline-offset: 2px;
-        box-shadow: 0 0 0 5px var(--navy);
-      }
-      .celula:disabled {
-        cursor: not-allowed;
-        opacity: 0.45;
-        background: linear-gradient(to top right, transparent 44%, var(--paper) 44% 56%, transparent 56%), var(--c);
       }
       .partida {
         padding: 6px 0;
@@ -1109,66 +1032,10 @@
         return v.length ? rankDoValor(v.reduce((a, b) => a + b, 0) / v.length) : null
       }
 
-      // The team colours, Rocket League's own grid (2026-12-05; infra/sigma/pareamento.mjs's PALETA): the primary in
-      // its top six rows, the accent in all seven, as the game's two pickers have them; each cell's code (J4) is what
-      // Luan finds in the private match's. Another team's primary is crossed out.
-      let paletaDe = null // the grid open: "<team>:cor" or "<team>:detalhe"
-      const corDoId = (e, id) => e.cores.find((c) => c.id === id) ?? null
-      const rotulo = (c) => (c ? `${c.codigo ?? c.id} · ${c.nome}` : "–")
-      function paleta(e, s, i, qual) {
-        const t = s.times[i]
-        const atual = corDoId(e, t[qual])
-        const atualId = atual?.codigo ?? atual?.id
-        const nome = el("span", { className: "nome-cor", textContent: rotulo(atual) })
-        const grade = (e.cores ?? []).filter((c) => !c.antiga && (qual === "detalhe" || c.primaria))
-        const colunas = Math.max(...grade.map((c) => c.coluna)) + 1
-        return el(
-          "div",
-          { className: "paleta" },
-          el("div", { className: "topo" }, el("span", { textContent: qual === "cor" ? "Cor principal" : "Cor de detalhe" }), nome),
-          el(
-            "div",
-            { className: "grade", style: `grid-template-columns:repeat(${colunas}, 1fr)` },
-            ...grade
-              .sort((a, b) => a.linha - b.linha || a.coluna - b.coluna)
-              .map((c) => {
-                const de = qual === "cor" ? s.times.findIndex((x, k) => k !== i && (corDoId(e, x.cor)?.codigo ?? x.cor) === c.id) : -1
-                const diz = de >= 0 ? `${rotulo(c)} · ${s.times[de].nome}` : rotulo(c)
-                const b = el("button", {
-                  type: "button",
-                  className: `celula${c.id === atualId ? " atual" : ""}`,
-                  title: diz,
-                  "aria-label": diz,
-                  "aria-pressed": String(c.id === atualId),
-                  disabled: de >= 0,
-                  onclick: () => {
-                    paletaDe = null
-                    agir({ acao: "colorir", time: i, [qual]: c.id })
-                  },
-                })
-                b.style.setProperty("--c", c.hex)
-                b.onmouseenter = b.onfocus = () => (nome.textContent = diz)
-                b.onmouseleave = b.onblur = () => (nome.textContent = rotulo(atual))
-                return b
-              }),
-          ),
-        )
-      }
-      // A team's swatch: its primary, with the accent as a band along the bottom; a click opens that grid.
-      function amostra(e, s, i, qual) {
-        const t = s.times[i]
-        const c = corDoId(e, t[qual])
-        const chave = `${i}:${qual}`
-        const b = el("button", {
-          type: "button",
-          className: `amostra ${qual}`,
-          title: `${qual === "cor" ? "Principal" : "Detalhe"}: ${rotulo(c)}`,
-          "aria-expanded": String(paletaDe === chave),
-          onclick: () => ((paletaDe = paletaDe === chave ? null : chave), sorteio(e)),
-        }, el("span", { textContent: c ? (c.codigo ?? c.id) : "–" }))
-        b.style.setProperty("--c", c?.hex ?? "transparent")
-        return b
-      }
+      // Blue and orange, the game's sides (Luan, 2026-12-11: no picked colours, "esquece esse lance de color pick, no
+      // layout e no painel"): a match's team a is blue and b orange, as on every screen.
+      const AZUL = "#3d7bff"
+      const LARANJA = "#ff8a1f"
 
       function sorteio(e) {
         const s = e.sorteio
@@ -1233,7 +1100,6 @@
       let trocando = null
       let rankeando = null
       function cartaoDoTime(e, s, t, i, comecou, acabou) {
-        const cor = e.cores.find((c) => c.id === t.cor)
         // The name saves as it's left (Enter or a click elsewhere).
         const nome = el("input", { className: "nome-time", value: t.nome, maxLength: 24, title: "Nome do time: digita e dá Enter" })
         nome.onchange = () => {
@@ -1246,7 +1112,7 @@
           if (ev.key === "Escape") (nome.value = t.nome), nome.blur()
         }
         const media = mediaDoTime(s, t)
-        const topo = el("div", { className: "time-topo" }, nome, el("span", { className: "amostras" }, amostra(e, s, i, "cor"), amostra(e, s, i, "detalhe")), ...(media ? [el("span", { title: `Média do time: ${media.nome}` }, insignia(media.id))] : []))
+        const topo = el("div", { className: "time-topo" }, nome, ...(media ? [el("span", { title: `Média do time: ${media.nome}` }, insignia(media.id))] : []))
         const jogadores = el(
           "ul",
           { className: "jogadores-time" },
@@ -1254,7 +1120,7 @@
             const chat = l === DONO ? "eu" : (s.nomes[l] ?? l)
             const quem = el("span", { className: "quem-jog", title: rankDe(s.ranks?.[l])?.nome ?? "Sem rank" }, chat, ...(String(chat).toLowerCase() === l || l === DONO ? [] : [el("small", { textContent: ` ${l}` })]))
             const saiuCaixa = !comecou && l !== DONO ? [el("input", { type: "checkbox", title: "Saiu: fica fora se sortear de novo", checked: saiu.has(l), onchange: (ev) => (ev.target.checked ? saiu.add(l) : saiu.delete(l)) })] : []
-            const capitao = l === t.capitao && s.formato.tam > 1 ? [el("span", { className: "selo", title: "Escolhe o nome e a cor no chat (!time, !cor)", textContent: "capitão" })] : []
+            const capitao = l === t.capitao && s.formato.tam > 1 ? [el("span", { className: "selo", title: "Escolhe o nome do time no chat (!time)", textContent: "capitão" })] : []
             const trocar = acabou ? [] : [botao(trocando === l ? "Cancelar" : "Trocar", () => ((trocando = trocando === l ? null : l), sorteio(e)), { className: "pequeno", title: "Substituir" })]
             // Their rank, set here too (2026-12-08, Luan couldn't find where for someone just substituted in): without
             // one, a picker in the line; with one, the emblem opens it under them.
@@ -1283,8 +1149,7 @@
             return [linha, el("li", { className: "trocar-por" }, entra, ir)]
           }),
         )
-        const div = el("div", { className: "time" }, topo, ...(paletaDe?.startsWith(`${i}:`) ? [paleta(e, s, i, paletaDe.split(":")[1])] : []), jogadores)
-        div.style.setProperty("--cor", cor?.hex ?? "")
+        const div = el("div", { className: "time" }, topo, jogadores)
         return div
       }
       $("revanche").onclick = (ev) => agir({ acao: "revanche" }, ev.target)
@@ -1322,7 +1187,7 @@
       }
       function cartaoDaPartida(e, s, p) {
         const nomeTime = (t) => s.times[t]?.nome ?? "–"
-        const corTime = (t) => e.cores.find((c) => c.id === s.times[t]?.cor)?.hex ?? ""
+        const corTime = (t) => (t === p.a ? AZUL : LARANJA)
         const div = el("div", { className: `partida${p.id === s.agora ? " em-jogo" : ""}` })
         if (p.a === null || p.b === null) {
           div.append(el("p", { className: "vazio", textContent: `${p.a !== null ? nomeTime(p.a) : "a definir"} × ${p.b !== null ? nomeTime(p.b) : "a definir"}` }))
@@ -1575,7 +1440,7 @@
       }
 
       // The game's sides as the game paints them, blue and orange.
-      const corDoLado = (time) => estado?.cores?.find((c) => c.id === (time === 0 ? "azul" : "laranja"))?.hex ?? ""
+      const corDoLado = (time) => (time === 0 ? AZUL : LARANJA)
       // A player's goals by their name (their points in the line's tooltip: the dock is narrow, the name comes first).
       const numeros = (x) => (x.gols ? `${x.gols} ${x.gols === 1 ? "gol" : "gols"}` : "")
 
@@ -1717,7 +1582,7 @@
                     guardarNick(y.nome, login)
                   })
               const linha = el("div", { className: `jogador${y.login ? "" : " pergunta"}`, title: `${y.time === 0 ? "Azul" : "Laranja"} no jogo · ${nome(x.p[lado])}${Number.isFinite(y.pontos) ? ` · ${y.pontos} pontos` : ""}` }, el("span", { className: "nick", textContent: y.nome }), el("small", { textContent: numeros(y) }), ...quem)
-              linha.style.setProperty("--cor", estado.cores.find((c) => c.id === s.times[x.p[lado]].cor)?.hex ?? "")
+              linha.style.setProperty("--cor", y.time === 0 ? AZUL : LARANJA)
               return linha
             }),
         )

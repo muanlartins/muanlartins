@@ -252,8 +252,7 @@ test("/jogar from a linked member goes to the Σ API as their Twitch login, and 
   assert.deepEqual(r.body.data.allowed_mentions, { parse: [] })
   assert.deepEqual(chamadas, [{ comando: "jogar", login: "ana_twitch", nome: "Ana", texto: "" }])
   await interagir(comando("time", { options: [{ type: 3, name: "nome", value: "Os Brabos" }] }))
-  await interagir(comando("cor", { options: [{ type: 3, name: "cor", value: "roxo" }] }))
-  assert.deepEqual(chamadas.slice(1).map((c) => [c.comando, c.texto]), [["time", "Os Brabos"], ["cor", "roxo"]])
+  assert.deepEqual(chamadas.slice(1).map((c) => [c.comando, c.texto]), [["time", "Os Brabos"]])
 })
 
 test("/jogar without a link says how to link, only to them; other servers and the Σ API down too", async () => {
