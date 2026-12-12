@@ -544,6 +544,9 @@
         })
         fonte.onerror = () => {
           $("status").innerHTML = `<span><b></b>Sem conexão com o RLCS (rlcs.mjs em ${esc(RLCS)})</span>`
+          // a refused connection retries by itself; an answer that isn't the stream (the hub restarting) closes it for
+          // good: open again (2026-12-12, the dock stayed "Sem conexão" after a restart)
+          if (fonte.readyState === EventSource.CLOSED) setTimeout(ouvir, 5000)
         }
       }
       ouvir()
