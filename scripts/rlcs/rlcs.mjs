@@ -440,8 +440,12 @@ let erroBallchasing = null
 /** Files kept for the last 12 hours' games: a weekend day's series are up to ~35 games. */
 const RESERVA = 35
 let cotaBallchasing = null
-/** ballchasing group id → when its replays were last listed. */
+/** ballchasing group id → when its replays were last listed, kept across restarts. */
+const GINDEX = join(PASTA, "grupos.json")
 const gruposLidos = new Map()
+try {
+  for (const [id, quando] of Object.entries(JSON.parse(readFileSync(GINDEX, "utf8")))) gruposLidos.set(id, quando)
+} catch {}
 /** A series' group younger than this (ms) is listed every cycle: its games may still be arriving. */
 const RECHECK = 3 * 3600e3
 /** After a 429, ballchasing is left alone until then. */
@@ -487,6 +491,7 @@ async function atualizarBallchasing() {
       if (lido && Date.now() - Date.parse(g.created) > RECHECK && Date.now() - lido < 6 * 3600e3) continue
       const lista = await bc(`/replays?group=${g.id}&count=50`)
       gruposLidos.set(g.id, Date.now())
+      writeFileSync(GINDEX, JSON.stringify(Object.fromEntries(gruposLidos)))
       for (const r of lista.list ?? []) {
         if (replays.has(r.id)) continue
         const azul = r.blue?.name ?? ""
