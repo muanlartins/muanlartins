@@ -538,7 +538,7 @@ const pareamento = {
           TableName: T,
           Key: { login: Pareamento.ITEM },
           ConditionExpression: antes === null ? "attribute_not_exists(versao)" : "versao = :antes",
-          UpdateExpression: "SET versao = :v, dia = :d, inscritos = :i, sorteio = :s, anteriores = :a, ranks = :r, nicks = :n",
+          UpdateExpression: "SET versao = :v, dia = :d, inscritos = :i, sorteio = :s, anteriores = :a, ranks = :r, nicks = :n, historico = :h",
           ExpressionAttributeValues: {
             ":v": estado.versao,
             ":d": estado.dia,
@@ -547,6 +547,7 @@ const pareamento = {
             ":a": estado.anteriores,
             ":r": estado.ranks ?? {},
             ":n": estado.nicks ?? {},
+            ":h": estado.historico ?? [],
             ...(antes === null ? {} : { ":antes": antes }),
           },
         }),

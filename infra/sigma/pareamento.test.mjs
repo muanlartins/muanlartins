@@ -1005,3 +1005,166 @@ test("a redraw drops the palpites, a rematch starts a fresh bolão (the prize st
   assert.equal(rev.bolao.partidas["0-0"].aberto, true)
   assert.equal(t.sigma.get("zeca"), PREMIO_BOLAO)
 })
+
+// --- The dock's corrections by hand (2026-12-12) -------------------------------------------------------------------
+
+test("a missing game put in its place: a series decided 2–0 that was 2–1, never one that would have ended before", async () => {
+  const { inserirJogo } = await import("./pareamento.mjs")
+  const ins = ["a1", "a2", "b1", "b2"].map((login) => ({ login, nome: login }))
+  let s = sortear(ins, { ...formatoDe(4, { tam: 2, times: 2, luan: false }), melhorDe: 3 }, 7, DONO, AGORA, {}, false)
+  s = registrarJogo(s, "0-0", 3, 1, null, { em: 1000 }).sorteio
+  s = registrarJogo(s, "0-0", 2, 0, null, { em: 3000 }).sorteio
+  assert.equal(s.campeao, s.partidas[0].a)
+  // 12-11's semifinal: game 2 was the other side's 4–3, lost
+  const r = inserirJogo(s, "0-0", 1, 3, 4)
+  assert.deepEqual(r.sorteio.partidas[0].jogos.map((j) => [j.a, j.b]), [[3, 1], [3, 4], [2, 0]])
+  assert.equal(r.sorteio.partidas[0].jogos[1].em, 2000)
+  assert.equal(r.sorteio.campeao, s.partidas[0].a)
+  assert.deepEqual(r.sigma, [])
+  // a third win for a before the last game can't be
+  assert.match(inserirJogo(s, "0-0", 2, 1, 0).erro, /já teria acabado no jogo 2/)
+  assert.equal(inserirJogo(s, "0-0", 0, 0, 2).sorteio.campeao, s.partidas[0].a)
+})
+
+test("a game's score turned round: the series and its Σ follow", async () => {
+  const { inverterJogo } = await import("./pareamento.mjs")
+  const ins = ["a1", "b1"].map((login) => ({ login, nome: login }))
+  let s = sortear([...ins, { login: "c1", nome: "c1" }].slice(0, 2), { tam: 1, times: 2, luan: false, jogadores: 2, sobram: 0, partidas: 1, tipo: "partida" }, 7, DONO, AGORA, {}, false)
+  const jogadores = [
+    { login: s.times[0].logins[0], nome: "X", lado: "a", gols: 2, pontos: 300 },
+    { login: s.times[1].logins[0], nome: "Y", lado: "b", gols: 1, pontos: 200 },
+  ]
+  const r1 = registrarJogo(s, "0-0", 2, 1, "g", { jogadores })
+  s = r1.sorteio
+  assert.equal(s.campeao, 0)
+  const r = inverterJogo(s, "0-0", 0)
+  assert.equal(r.sorteio.campeao, 1)
+  const j = r.sorteio.partidas[0].jogos[0]
+  assert.deepEqual([j.a, j.b, j.origem], [1, 2, "g"])
+  assert.deepEqual(j.jogadores.map((x) => [x.nome, x.lado, !!x.mvp]), [["X", "b", true], ["Y", "a", false]])
+  assert.deepEqual(r.sigma.map((x) => x.n), [-SIGMA_VITORIA, SIGMA_VITORIA])
+})
+
+test("a game moved to the match it belonged to: both series follow", async () => {
+  const { moverJogo } = await import("./pareamento.mjs")
+  const ins = pessoas(4)
+  let s = sortear(ins, formatoDe(4, { tam: 1, times: 4, luan: false }), 7, DONO, AGORA, {}, false)
+  // noted on 0-0 while 0-1 was being played
+  s = registrarJogo(s, "0-0", 3, 2, "g1").sorteio
+  assert.equal(s.partidas.find((p) => p.id === "0-0").vencedor, s.partidas[0].a)
+  const r = moverJogo(s, "0-0", 0, "0-1")
+  const de = r.sorteio.partidas.find((p) => p.id === "0-0")
+  const para = r.sorteio.partidas.find((p) => p.id === "0-1")
+  assert.deepEqual([de.vencedor, de.jogos.length], [null, 0])
+  assert.deepEqual([para.vencedor, para.jogos[0].origem], [para.a, "g1"])
+  // and turned round on the way
+  const virado = moverJogo(s, "0-0", 0, "0-1", true).sorteio.partidas.find((p) => p.id === "0-1")
+  assert.equal(virado.vencedor, virado.b)
+  assert.equal(moverJogo(s, "0-0", 0, "1-0").erro, "Essa partida ainda não tem os dois times.")
+})
+
+test("a walkover mid-series: its games kept, turned to the other side or taken back", () => {
+  const ins = ["a1", "b1"].map((login) => ({ login, nome: login }))
+  let s = sortear(ins, { tam: 1, times: 2, luan: false, jogadores: 2, sobram: 0, partidas: 1, tipo: "partida", melhorDe: 5 }, 7, DONO, AGORA, {}, false)
+  s = registrarJogo(s, "0-0", 3, 1).sorteio
+  const wo = vencer(s, "0-0", "b")
+  assert.deepEqual([wo.sorteio.campeao, wo.sorteio.partidas[0].wo, wo.sorteio.partidas[0].jogos.length], [1, "b", 1])
+  // a game can't be added to it, but its games can still be edited, and the walkover stays
+  assert.equal(registrarJogo(wo.sorteio, "0-0", 1, 0).erro, "Essa partida já acabou: edita um jogo dela pra mudar.")
+  assert.equal(editarJogo(wo.sorteio, "0-0", 0, 4, 1).sorteio.campeao, 1)
+  const outro = vencer(wo.sorteio, "0-0", "a")
+  assert.equal(outro.sorteio.campeao, 0)
+  const sem = vencer(outro.sorteio, "0-0", null)
+  assert.deepEqual([sem.sorteio.campeao, sem.sorteio.partidas[0].wo], [null, undefined])
+  assert.equal(desfazer(wo.sorteio, "0-0").sorteio.partidas[0].wo, undefined)
+})
+
+test("the teams by hand: a player moved, taken out, put in; two teams' places in the bracket swapped", async () => {
+  const { moverJogador, tirarDoTime, colocarNoTime, trocarLugares } = await import("./pareamento.mjs")
+  const ins = ["a1", "a2", "b1", "b2", "c1", "c2", "d1", "d2"].map((login) => ({ login, nome: login }))
+  const s = sortear(ins, formatoDe(8, { tam: 2, times: 4, luan: false }), 7, DONO, AGORA, {}, false)
+  const [x, y] = s.times[0].logins
+  const movido = moverJogador(s, x, 1, DONO).sorteio
+  assert.deepEqual(movido.times[0].logins, [y])
+  assert.equal(movido.times[1].logins.length, 3)
+  assert.equal(movido.times[0].capitao, s.times[0].capitao === x ? y : s.times[0].capitao)
+  assert.match(moverJogador(movido, y, 2, DONO).erro, /ficaria vazio/)
+  const tirado = tirarDoTime(s, x, DONO).sorteio
+  assert.deepEqual(tirado.times[0].logins, [y])
+  assert.ok(!tirado.ordem.includes(x))
+  const comLuan = colocarNoTime(tirado, 0, DONO, "", DONO).sorteio
+  assert.deepEqual(comLuan.times[0].logins, [y, DONO])
+  assert.equal(comLuan.formato.luan, true)
+  assert.equal(comLuan.times[0].capitao, y)
+  assert.match(colocarNoTime(comLuan, 1, y, "", DONO).erro, /já está num time/)
+  // places: team 0 and the team it meets swap, so 0 meets someone else
+  const p0 = s.partidas.find((p) => p.id === "0-0")
+  const outro = s.partidas.find((p) => p.id === "0-1").a
+  const trocado = trocarLugares(s, p0.a, outro).sorteio
+  assert.deepEqual([trocado.partidas[0].a, trocado.partidas[1].a], [outro, p0.a])
+  const jogou = registrarJogo(s, "0-0", 1, 0).sorteio
+  assert.match(trocarLugares(jogou, p0.a, outro).erro, /já jogou/)
+})
+
+test("Voltar: each dock action taken back, newest first, its Σ the other way, the list as it was, the palpites kept", async () => {
+  const t = tabela()
+  for (const p of pessoas(5)) await chat(t, "jogar", p.login)
+  await chat(t, "jogar", "fora")
+  const [, d] = await dock(t, { acao: "sortear", formato: { tam: 2, times: 2, luan: false, melhorDe: 1 } })
+  assert.equal(d.historico[0].acao, "sortear")
+  assert.equal(d.historico[0].rotulo, "Sorteio")
+  assert.ok(!("antes" in d.historico[0]))
+  const ganham = d.sorteio.times[0].logins
+  const [, j] = await dock(t, { acao: "jogo", partida: "0-0", a: 3, b: 1, origem: "g1" })
+  assert.equal(j.historico[0].rotulo, `${d.sorteio.times[0].nome} × ${d.sorteio.times[1].nome}: 3 × 1`)
+  assert.equal(j.historico[0].origem, "g1")
+  assert.equal(t.sigma.get(ganham[0]), SIGMA_VITORIA)
+  // someone typed !jogar since: they stay through every Voltar
+  await chat(t, "jogar", "novato")
+  // a stale id (another dock already went back) changes nothing
+  assert.equal((await dock(t, { acao: "voltar", id: "velho" }))[1].erro, "Isso já voltou (ou mudou outra coisa): olha o histórico de novo.")
+  const [, v1] = await dock(t, { acao: "voltar", id: j.historico[0].id })
+  assert.deepEqual(v1.sorteio.partidas[0].jogos, [])
+  assert.equal(v1.sorteio.campeao, null)
+  assert.equal(t.sigma.get(ganham[0]), 0)
+  assert.equal(v1.historico[0].acao, "sortear")
+  const [, v2] = await dock(t, { acao: "voltar", id: v1.historico[0].id })
+  assert.equal(v2.sorteio, null)
+  assert.deepEqual(v2.inscritos.map((i) => i.login).sort(), [...pessoas(5).map((p) => p.login), "fora", "novato"].sort())
+  assert.equal((await dock(t, { acao: "voltar" }))[1].erro, "Nada pra voltar.")
+  // the draw taken back is kept as a redraw, never shown
+  assert.equal([...t.disputas.values()].find((x) => x.id.startsWith(d.sorteio.id)).refeito, true)
+})
+
+test("Voltar keeps the chat's palpites made since; the history has a ceiling, the newest step always kept", async () => {
+  const { anotarPalpite, guardarPasso, voltar } = await import("./pareamento.mjs")
+  const ins = ["a1", "b1"].map((login) => ({ login, nome: login }))
+  const s = sortear(ins, { tam: 1, times: 2, luan: false, jogadores: 2, sobram: 0, partidas: 1, tipo: "partida" }, 7, DONO, AGORA, {}, false)
+  let e = { inscritos: [], sorteio: s, anteriores: [], historico: [] }
+  e = guardarPasso(e, { ...e, sorteio: jogarAgora(s, "0-0").sorteio }, "jogar", { partida: "0-0" }, [], AGORA)
+  e = anotarPalpite(e, "zé", "zé", "azul 2-1").estado
+  const r = voltar(e, e.historico[0].id)
+  assert.ok(r.sorteio === undefined && r.estado.sorteio.palpites["0-0"]["zé"])
+  let h = { inscritos: [], sorteio: s, anteriores: [], historico: [] }
+  for (let i = 0; i < 40; i++) h = guardarPasso(h, { ...h }, "jogar", { partida: "0-0" }, [], AGORA)
+  assert.equal(h.historico.length, 15)
+  const grande = { ...s, enorme: "x".repeat(200_000) }
+  const g = guardarPasso({ ...h, sorteio: grande }, { ...h, sorteio: grande }, "jogar", { partida: "0-0" }, [], AGORA)
+  assert.equal(g.historico.length, 1)
+})
+
+test("the dock's new actions through the API: refused without an open draw, noted in the history", async () => {
+  const t = tabela()
+  for (const p of pessoas(4)) await chat(t, "jogar", p.login)
+  assert.equal((await dock(t, { acao: "mover-jogador", login: "p1", time: 1 }))[1].erro, "Nenhum sorteio aberto.")
+  const [, d] = await dock(t, { acao: "sortear", formato: { tam: 2, times: 2, luan: false } })
+  const x = d.sorteio.times[0].logins[0]
+  const [, m] = await dock(t, { acao: "mover-jogador", login: x, time: 1 })
+  assert.equal(m.historico[0].rotulo, `${x.toUpperCase()} pro ${m.sorteio.times[1].nome}`)
+  const [, c] = await dock(t, { acao: "colocar", login: "muanlartins", time: 0 })
+  assert.equal(c.historico[0].rotulo, `Pôs Luan no ${c.sorteio.times[0].nome}`)
+  const [, tl] = await dock(t, { acao: "trocar-lugares", x: 0, y: 1 })
+  assert.deepEqual([tl.sorteio.partidas[0].a, tl.sorteio.partidas[0].b], [1, 0])
+  const [, v] = await dock(t, { acao: "voltar", id: tl.historico[0].id })
+  assert.deepEqual([v.sorteio.partidas[0].a, v.sorteio.partidas[0].b], [0, 1])
+})

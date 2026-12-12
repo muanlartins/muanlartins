@@ -32,6 +32,11 @@
 // The chat bets on the matches too (the bolão, 2026-12-11, the RLCS co-stream's brought over): `!palpite azul 2-1`,
 // read by the stand and sent here (`palpitar`), kept in the draw; its leaders get PREMIO_BOLAO Σ when it's over.
 //
+// Anything the automatic gets wrong, Luan fixes by hand (2026-12-12, after the 12-11 tournament): players moved, taken
+// out or put in, two teams' places in the bracket swapped, a game's score turned round, a missing game put in its place,
+// a game moved to its match, a walkover mid-series; and every dock action that changes the draw can be taken back with
+// its Σ (`historico`, `voltar`).
+//
 // Everything lives in one item of the Σ table, ITEM, written only if nobody wrote it since it was read (`versao`), so two
 // !jogar at once both land (`mudar` reads again and retries). The functions below are pure but `mudar` and the routes,
 // which take the table as { ler, gravar, somar } (index.mjs gives them DynamoDB; the tests a Map).
@@ -39,7 +44,7 @@
 import { randomInt } from "node:crypto"
 import { LOGIN } from "./comum/http.mjs"
 import { filtrar } from "./filtro.mjs"
-import { jogadoresDoJogo } from "./disputas.mjs"
+import { idDe, jogadoresDoJogo } from "./disputas.mjs"
 import { lerRank, rankDe, valorDe } from "./rank-rl.mjs"
 
 export const ITEM = "#pareamento"
@@ -374,6 +379,23 @@ function ladoVencedor(p) {
   const [va, vb] = vitorias(p)
   return va >= precisa(p) ? "a" : vb >= precisa(p) ? "b" : null
 }
+/**
+ * Who won the series: by its games, else by a walkover Luan gave (`wo`, "a" or "b": 2026-12-12, a team that can't go
+ * on mid-series loses it with its games kept), else null.
+ */
+const resultado = (p) => ladoVencedor(p) ?? (p.wo === "a" || p.wo === "b" ? p.wo : null)
+
+/**
+ * Whether a series' games make sense: nobody had won it before its last game (a game after the series was over can't
+ * have been played). Returns null, or the line to show.
+ */
+function serieInvalida(p) {
+  const jogos = p.jogos ?? []
+  for (let n = 1; n < jogos.length; n++)
+    if (ladoVencedor({ ...p, jogos: jogos.slice(0, n) })) return `Assim a série já teria acabado no jogo ${n}: confere os placares ou a série (MD${p.melhorDe ?? 1}).`
+  return null
+}
+
 /** A match both teams are in, not a bye. */
 const pronta = (p) => !!p && !p.bye && p.a !== null && p.b !== null
 
@@ -401,6 +423,7 @@ function cascata(partidas, id) {
     if (p.vencedor !== null) tirados.push(p.vencedor)
     p.vencedor = null
     p.jogos = []
+    delete p.wo
   }
   // A semifinal's loser plays the 3rd place match: it starts over too.
   const t = partidas.find((p) => p.terceiro)
@@ -408,6 +431,7 @@ function cascata(partidas, id) {
     if (t.vencedor !== null) tirados.push(t.vencedor)
     t.vencedor = null
     t.jogos = []
+    delete t.wo
   }
   return tirados
 }
@@ -443,14 +467,27 @@ function achar(sorteio, id) {
 
 /**
  * The winner of a match without a score (a walkover, or one nobody kept): `lado` "a" or "b". Returns { sorteio,
- * sigma, ganhadores } or { erro }. The winner goes on to the next round; the final's is the champion.
+ * sigma, ganhadores } or { erro }. The winner goes on to the next round; the final's is the champion. Since
+ * 2026-12-12 also mid-series (a team that can't go on: `wo`, its games kept), and a walkover can be turned to the
+ * other side or taken back (`lado` null), the series then back to its games.
  */
 export function vencer(sorteio, id, lado) {
   const { s, p, erro } = achar(sorteio, id)
   if (erro) return { erro }
   if (!pronta(p)) return { erro: "Essa partida ainda não tem os dois times." }
-  if (p.vencedor !== null) return { erro: "Essa partida já tem vencedor." }
+  if (lado === null || lado === undefined) {
+    if (!p.wo) return { erro: "Essa partida não tem W.O. pra tirar." }
+    delete p.wo
+    const volta = resultado(p)
+    const sigma = decidir(s, p, volta ? p[volta] : null)
+    return { sorteio: s, sigma: sigmaDe(s, sigma) }
+  }
   if (lado !== "a" && lado !== "b") return { erro: "Diz qual time venceu." }
+  if (p.vencedor !== null && !p.wo) return { erro: "Essa partida já tem vencedor." }
+  if (p.jogos?.length) {
+    if (ladoVencedor(p)) return { erro: "A série já acabou pelos jogos." }
+    p.wo = lado
+  }
   const sigma = decidir(s, p, p[lado])
   return { sorteio: s, sigma: sigmaDe(s, sigma), ganhadores: s.times[p.vencedor].logins }
 }
@@ -463,6 +500,7 @@ export function desfazer(sorteio, id) {
   const { s, p, erro } = achar(sorteio, id)
   if (erro || p.bye || (p.vencedor === null && !p.jogos?.length)) return { erro: "Essa partida não tem resultado pra desfazer." }
   p.jogos = []
+  delete p.wo
   const sigma = decidir(s, p, null)
   return { sorteio: s, sigma: sigmaDe(s, sigma) }
 }
@@ -488,7 +526,7 @@ export function registrarJogo(sorteio, id, golsA, golsB, origem = null, extra = 
   const jogadores = jogadoresDoJogo(extra.jogadores, logins, a > b ? "a" : "b")
   const em = Number.isFinite(extra.em) ? extra.em : Date.now()
   p.jogos = [...(p.jogos ?? []), { a, b, em, ...(origem ? { origem: String(origem).slice(0, 80) } : {}), ...(jogadores ? { jogadores } : {}) }]
-  const lado = ladoVencedor(p)
+  const lado = resultado(p)
   const sigma = decidir(s, p, lado ? p[lado] : null)
   return { sorteio: s, sigma: sigmaDe(s, sigma) }
 }
@@ -506,10 +544,98 @@ export function editarJogo(sorteio, id, n, golsA, golsB) {
     const [a, b] = [gols(golsA), gols(golsB)]
     if (a === null || b === null) return { erro: "Põe os gols dos dois times." }
     if (a === b) return { erro: "Não tem empate no Rocket League: confere o placar." }
-    p.jogos[n] = { ...p.jogos[n], a, b }
+    p.jogos[n] = { ...p.jogos[n], a, b, ...comJogadores(s, p, p.jogos[n].jogadores, a > b ? "a" : "b") }
   }
-  const lado = ladoVencedor(p)
+  const invalida = serieInvalida(p)
+  if (invalida) return { erro: invalida }
+  const lado = resultado(p)
   const sigma = decidir(s, p, lado ? p[lado] : null)
+  return { sorteio: s, sigma: sigmaDe(s, sigma) }
+}
+
+/**
+ * A game's players again for match `p` of `s` (their logins kept only if they're in its teams, the MVP the winner's),
+ * as the fields to spread into the game: none when there are none (DynamoDB refuses an undefined value).
+ */
+/** A game without its players (they come back through comJogadores). */
+const semJogadores = (j) => Object.fromEntries(Object.entries(j).filter(([k]) => k !== "jogadores"))
+
+function comJogadores(s, p, jogadores, vence) {
+  if (!jogadores) return {}
+  const j = jogadoresDoJogo(jogadores, [...s.times[p.a].logins, ...s.times[p.b].logins], vence)
+  return j ? { jogadores: j } : {}
+}
+
+/**
+ * Turns game `n` of a match round (Luan, 2026-12-12: the goals went to the wrong team): a's goals are b's, and each
+ * player's side too. The series follows, as in editarJogo. Returns { sorteio, sigma } or { erro }.
+ */
+export function inverterJogo(sorteio, id, n) {
+  const { s, p, erro } = achar(sorteio, id)
+  if (erro || !p.jogos?.[n]) return { erro: "Esse jogo não existe." }
+  const j = p.jogos[n]
+  const lados = (j.jogadores ?? []).map((x) => ({ ...x, lado: x.lado === "a" ? "b" : "a" }))
+  p.jogos[n] = { ...semJogadores(j), a: j.b, b: j.a, ...comJogadores(s, p, j.jogadores && lados, j.b > j.a ? "a" : "b") }
+  const invalida = serieInvalida(p)
+  if (invalida) return { erro: invalida }
+  const lado = resultado(p)
+  const sigma = decidir(s, p, lado ? p[lado] : null)
+  return { sorteio: s, sigma: sigmaDe(s, sigma) }
+}
+
+/**
+ * A game that went missing, put in its place (Luan, 2026-12-12; on 12-11 a semifinal's game 2 was lost and the record
+ * read 2–0 for a 2–1): before game `n` (0 is the first; the games' count, the end), even in a series already decided,
+ * as long as the series still makes sense. Returns { sorteio, sigma } or { erro }.
+ */
+export function inserirJogo(sorteio, id, n, golsA, golsB, agora = Date.now()) {
+  const { s, p, erro } = achar(sorteio, id)
+  if (erro) return { erro }
+  if (!pronta(p)) return { erro: "Essa partida ainda não tem os dois times." }
+  const [a, b] = [gols(golsA), gols(golsB)]
+  if (a === null || b === null) return { erro: "Põe os gols dos dois times." }
+  if (a === b) return { erro: "Não tem empate no Rocket League: confere o placar." }
+  const jogos = [...(p.jogos ?? [])]
+  const lugar = Math.max(0, Math.min(jogos.length, Number.isInteger(Number(n)) ? Number(n) : jogos.length))
+  // When it ended, for the site: between its neighbours' ends when they have them.
+  const antes = jogos[lugar - 1]?.em
+  const depois = jogos[lugar]?.em
+  const em = Number.isFinite(antes) && Number.isFinite(depois) ? Math.round((antes + depois) / 2) : Number.isFinite(depois) ? depois - 1 : Number.isFinite(antes) ? antes + 1 : agora
+  jogos.splice(lugar, 0, { a, b, em })
+  p.jogos = jogos
+  const invalida = serieInvalida(p)
+  if (invalida) return { erro: invalida }
+  const lado = resultado(p)
+  const sigma = decidir(s, p, lado ? p[lado] : null)
+  return { sorteio: s, sigma: sigmaDe(s, sigma) }
+}
+
+/**
+ * Moves game `n` of match `id` to match `para` (Luan, 2026-12-12: a game noted on the wrong match), at its end, as
+ * the same blue and orange unless `inverter`; both series follow (and what came after them). Returns { sorteio,
+ * sigma } or { erro }.
+ */
+export function moverJogo(sorteio, id, n, para, inverter = false) {
+  const { s, p, erro } = achar(sorteio, id)
+  if (erro || !p.jogos?.[n]) return { erro: "Esse jogo não existe." }
+  const q = s.partidas.find((x) => x.id === para)
+  if (!q || q === p) return { erro: "Escolhe outra partida." }
+  if (!pronta(q)) return { erro: "Essa partida ainda não tem os dois times." }
+  if (q.vencedor !== null && !q.wo) return { erro: "Essa partida já acabou: desfaz ela antes." }
+  const [j] = p.jogos.splice(n, 1)
+  let sigma = []
+  const lado = resultado(p)
+  sigma = sigma.concat(decidir(s, p, lado ? p[lado] : null))
+  // The match it goes to may have changed teams just now (the one it left decided who plays there): read it again.
+  const alvo = s.partidas.find((x) => x.id === para)
+  if (!pronta(alvo)) return { erro: "Tirando esse jogo, essa partida fica sem os dois times." }
+  const [a, b] = inverter ? [j.b, j.a] : [j.a, j.b]
+  const lados = (j.jogadores ?? []).map((x) => ({ ...x, lado: inverter ? (x.lado === "a" ? "b" : "a") : x.lado }))
+  alvo.jogos = [...(alvo.jogos ?? []), { ...semJogadores(j), a, b, ...comJogadores(s, alvo, j.jogadores && lados, a > b ? "a" : "b") }]
+  const invalida = serieInvalida(alvo)
+  if (invalida) return { erro: invalida }
+  const ladoAlvo = resultado(alvo)
+  sigma = sigma.concat(decidir(s, alvo, ladoAlvo ? alvo[ladoAlvo] : null))
   return { sorteio: s, sigma: sigmaDe(s, sigma) }
 }
 
@@ -528,7 +654,9 @@ export function definirSerie(sorteio, id, melhorDe) {
   let sigma = []
   for (const p of alvo) {
     p.melhorDe = n
-    const lado = pronta(p) && ladoVencedor(p)
+    const invalida = serieInvalida(p)
+    if (invalida) return { erro: invalida }
+    const lado = pronta(p) && resultado(p)
     if (lado) sigma = sigma.concat(decidir(s, p, p[lado]))
   }
   s.agora = daVez(s)
@@ -587,6 +715,97 @@ export function substituir(sorteio, sai, entra, nome, dono, rank) {
   return { sorteio: s }
 }
 
+// --- The teams by hand (2026-12-12) -------------------------------------------------------------------------------
+// Luan, after the 12-11 tournament (Hartz dropped mid-series, Luffy came in, a bracket had to change on the air): "Tive
+// bastante dificuldade de alterar as coisas manualmente, que é um recurso que eu tenho que ter no caso do automático
+// não funcionar bem." Beside Substituir: a player moved to another team, taken out without anyone in their place, or
+// put in; two teams' places in the bracket swapped. Like a substitution, the games already noted keep who played them.
+
+const MAX_POR_TIME = 4
+
+/** Each team's captain after its players changed: theirs if still in it, else its first who isn't Luan; a team still under its drawn name takes the new captain's. */
+function recapitanear(s, dono) {
+  for (const t of s.times) {
+    if (t.logins.includes(t.capitao) && !(t.capitao === dono && t.logins.some((l) => l !== dono))) continue
+    const novo = t.logins.find((l) => l !== dono) ?? t.logins[0]
+    if (t.nome === nomePadrao(s, t.capitao)) t.nome = nomePadrao(s, novo)
+    t.capitao = novo
+  }
+}
+
+/** The order the roulette showed, with `login` out (or in, at the end). */
+const semNaOrdem = (s, login) => s.ordem.filter((l) => l !== login)
+
+/** `login` from their team to team `para` (an index), nobody coming back: { sorteio } or { erro }. */
+export function moverJogador(sorteio, login, para, dono) {
+  const s = structuredClone(sorteio)
+  const de = s.times.findIndex((t) => t.logins.includes(login))
+  if (de < 0) return { erro: "Esse jogador não está em nenhum time." }
+  if (!s.times[para]) return { erro: "Esse time não existe." }
+  if (para === de) return { erro: "Ele já está nesse time." }
+  if (s.times[de].logins.length < 2) return { erro: "O time ficaria vazio: troca em vez de mover." }
+  if (s.times[para].logins.length >= MAX_POR_TIME) return { erro: `Um time tem no máximo ${MAX_POR_TIME}.` }
+  s.times[de].logins = s.times[de].logins.filter((l) => l !== login)
+  s.times[para].logins = [...s.times[para].logins, login]
+  recapitanear(s, dono)
+  return { sorteio: s }
+}
+
+/** `login` out of their team with nobody in their place (someone who left): { sorteio } or { erro }. */
+export function tirarDoTime(sorteio, login, dono) {
+  const s = structuredClone(sorteio)
+  const de = s.times.findIndex((t) => t.logins.includes(login))
+  if (de < 0) return { erro: "Esse jogador não está em nenhum time." }
+  if (s.times[de].logins.length < 2) return { erro: "O time ficaria vazio: troca em vez de tirar." }
+  s.times[de].logins = s.times[de].logins.filter((l) => l !== login)
+  s.ordem = semNaOrdem(s, login)
+  s.inscritos = s.inscritos.filter((i) => i.login !== login)
+  s.ranks = { ...s.ranks }
+  delete s.ranks[login]
+  s.formato = { ...s.formato, luan: s.ordem.includes(dono) }
+  recapitanear(s, dono)
+  return { sorteio: s }
+}
+
+/** Someone not in any team into team `time` (one more there): { sorteio } or { erro }. `nome` and `rank` as substituir's. */
+export function colocarNoTime(sorteio, time, login, nome, dono, rank) {
+  const s = structuredClone(sorteio)
+  if (!s.times[time]) return { erro: "Esse time não existe." }
+  if (s.times.some((t) => t.logins.includes(login))) return { erro: "Ele já está num time: usa Mover ou Trocar." }
+  if (s.times[time].logins.length >= MAX_POR_TIME) return { erro: `Um time tem no máximo ${MAX_POR_TIME}.` }
+  s.times[time].logins = [...s.times[time].logins, login]
+  s.ordem = [...s.ordem, login]
+  s.nomes = { ...s.nomes, [login]: login === dono ? "Luan" : nome || s.nomes[login] || login }
+  if (login !== dono && !s.inscritos.some((i) => i.login === login)) s.inscritos = [...s.inscritos, { login, nome: s.nomes[login] }]
+  s.fora = (s.fora ?? []).filter((l) => l !== login)
+  s.ranks = { ...s.ranks }
+  if (rank) s.ranks[login] = rank
+  s.formato = { ...s.formato, luan: s.ordem.includes(dono) }
+  recapitanear(s, dono)
+  return { sorteio: s }
+}
+
+/**
+ * Teams `x` and `y` swap places (Luan, 2026-12-12; on 12-11 he wanted his team to face Time Esponja, not who the
+ * bracket said): in a bracket, their places; in a single match, blue and orange. Only while neither has played or
+ * been decided (a bye aside). Returns { sorteio } or { erro }.
+ */
+export function trocarLugares(sorteio, x, y) {
+  const s = structuredClone(sorteio)
+  if (!s.times[x] || !s.times[y] || x === y) return { erro: "Escolhe dois times." }
+  const jogou = (t) => s.partidas.some((p) => !p.bye && (p.a === t || p.b === t) && (p.vencedor !== null || p.jogos?.length))
+  if (jogou(x) || jogou(y)) return { erro: "Um desses times já jogou: desfaz a partida antes." }
+  const troca = (t) => (t === x ? y : t === y ? x : t)
+  for (const p of s.partidas.filter((q) => q.rodada === 0 && !q.terceiro)) {
+    p.a = troca(p.a)
+    p.b = troca(p.b)
+    if (p.bye) p.vencedor = troca(p.vencedor)
+  }
+  levar(s.partidas)
+  s.agora = daVez(s)
+  return { sorteio: s }
+}
+
 /**
  * The same teams again (Luan, 2026-12-04: "uma vez dado o sorteio, eu quero que os times sejam estabelecidos"): the
  * draw's result goes to the earlier ones and its matches start over, with the same names, colours and players.
@@ -623,13 +842,13 @@ export const corDe = (texto) => {
 /** "!cor J4 A7": the primary and the accent, by two codes; anything else is the primary alone. */
 
 /** An empty state for `dia`. */
-const vazio = (dia) => ({ versao: 0, dia, inscritos: [], sorteio: null, anteriores: [], ranks: {}, nicks: {} })
+const vazio = (dia) => ({ versao: 0, dia, inscritos: [], sorteio: null, anteriores: [], ranks: {}, nicks: {}, historico: [] })
 
 /** The state as of `agora`: a new day (Brasília's) starts with an empty list; the ranks and the nicks stay. */
 export function hoje(estado, agora = new Date()) {
   const dia = diaDe(agora)
   if (!estado) return vazio(dia)
-  const e = estado.ranks && estado.nicks ? estado : { ...estado, ranks: estado.ranks ?? {}, nicks: estado.nicks ?? {} }
+  const e = estado.ranks && estado.nicks && estado.historico ? estado : { ...estado, ranks: estado.ranks ?? {}, nicks: estado.nicks ?? {}, historico: estado.historico ?? [] }
   if (e.dia === dia) return e
   return { ...e, dia, inscritos: [] }
 }
@@ -973,6 +1192,129 @@ export async function palpitar(tabela, corpo, dono, agora = new Date()) {
   return [200, { ok: true, texto, partida, vence, a, b, trocou }]
 }
 
+// --- Voltar: the dock's actions taken back (2026-12-12) ------------------------------------------------------------
+
+// Luan, after the 12-11 tournament: changing things by hand has to work when the automatic doesn't. Whatever a dock
+// action did to the draw and the list can be taken back, newest first: each one keeps the draw, the list's change and
+// the earlier draws as they were before it, and the Σ it gave or took (`historico`, newest first, in the item; the
+// public state names them only). Voltar puts them back and the Σ the other way. The chat's palpites made since stay.
+const HISTORICO_MAX = 15
+const HISTORICO_BYTES = 160_000
+// What goes in it: whatever changes the draw, or the list the way a draw does. Not the list's own (!jogar, Adicionar,
+// Tirar), the ranks, the nicks nor the palpites, which come from the chat all the time.
+export const CORRIGIVEIS = new Set(["sortear", "refazer", "trazer", "limpar", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "jogar", "terceiro", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "revanche", "nomear", "encerrar"])
+
+/** A match by its teams, "Time A × Time B" ("a definir" for one still unknown). */
+function nomeDaPartida(s, id) {
+  const p = s?.partidas?.find((x) => x.id === id)
+  if (!p) return "a partida"
+  const t = (i) => (i === null || i === undefined ? "a definir" : (s.times[i]?.nome ?? "a definir"))
+  return `${p.terceiro ? "3º lugar: " : ""}${t(p.a)} × ${t(p.b)}`
+}
+
+/** What a dock action did, in a line for the dock's history (`s` the draw before it, `d` after). */
+export function rotular(acao, corpo, s, d, dono = DONO_PADRAO) {
+  const quem = (l) => (l === dono ? "Luan" : (d?.nomes?.[l] ?? s?.nomes?.[l] ?? l))
+  const time = (i) => d?.times?.[i]?.nome ?? s?.times?.[i]?.nome ?? "o time"
+  const timeDe = (x, l) => x?.times?.find((t) => t.logins.includes(l))?.nome ?? "o time"
+  const partida = nomeDaPartida(d ?? s, corpo.partida)
+  const n = Number(corpo.jogo) + 1
+  switch (acao) {
+    case "sortear":
+      return "Sorteio"
+    case "refazer":
+      return "Sorteio de novo"
+    case "trazer":
+      return "Trouxe os do último sorteio pra lista"
+    case "limpar":
+      return "Limpou a lista"
+    case "vencer": {
+      if (corpo.lado !== "a" && corpo.lado !== "b") return `Tirou o W.O. de ${partida}`
+      const p = s?.partidas?.find((x) => x.id === corpo.partida)
+      return p?.jogos?.length ? `W.O. pro ${time(p?.[corpo.lado])} · ${partida}` : `${time(p?.[corpo.lado])} venceu sem placar · ${partida}`
+    }
+    case "desfazer":
+      return `Desfez ${partida}`
+    case "jogo":
+      return `${partida}: ${corpo.a} × ${corpo.b}`
+    case "editar-jogo":
+      return corpo.a === null || corpo.a === undefined ? `Tirou o jogo ${n} de ${partida}` : `Corrigiu o jogo ${n} de ${partida}: ${corpo.a} × ${corpo.b}`
+    case "inverter-jogo":
+      return `Inverteu o placar do jogo ${n} de ${partida}`
+    case "inserir-jogo":
+      return `Pôs um jogo em ${partida}: ${corpo.a} × ${corpo.b}`
+    case "mover-jogo":
+      return `Moveu o jogo ${n} de ${nomeDaPartida(s, corpo.partida)} pra ${nomeDaPartida(d, corpo.para)}`
+    case "serie":
+      return corpo.partida ? `MD${corpo.melhorDe} em ${partida}` : `MD${corpo.melhorDe} em todas`
+    case "jogar":
+      return `Agora: ${partida}`
+    case "terceiro":
+      return corpo.ligado === false ? "Tirou a disputa de 3º lugar" : "Pôs a disputa de 3º lugar"
+    case "substituir":
+      return `${quem(String(corpo.entra ?? "").toLowerCase().replace(/^@/, ""))} no lugar de ${quem(corpo.sai)}`
+    case "mover-jogador":
+      return `${quem(corpo.login)} pro ${time(Number(corpo.time))}`
+    case "tirar-do-time":
+      return `Tirou ${quem(corpo.login)} do ${timeDe(s, corpo.login)}`
+    case "colocar":
+      return `Pôs ${quem(String(corpo.login ?? "").toLowerCase().replace(/^@/, ""))} no ${time(Number(corpo.time))}`
+    case "trocar-lugares":
+      return `Trocou ${time(Number(corpo.x))} e ${time(Number(corpo.y))} de lugar`
+    case "revanche":
+      return "Jogar de novo com os mesmos times"
+    case "nomear":
+      return `Nome: ${time(Number(corpo.time))}`
+    case "encerrar":
+      return "Encerrou o sorteio"
+    default:
+      return acao
+  }
+}
+
+/** `estado` after action `acao` from `antes` (the state before it) with its Σ `sigma`: one more step in its history. */
+export function guardarPasso(antes, estado, acao, corpo, sigma, agora = new Date(), dono = DONO_PADRAO) {
+  const logins = (l) => l.map((i) => i.login)
+  const passo = {
+    id: `${agora.toISOString()}#${acao}#${randomInt(1e6)}`,
+    acao,
+    rotulo: rotular(acao, corpo, antes.sorteio, estado.sorteio, dono).slice(0, 120),
+    em: agora.toISOString(),
+    ...(acao === "jogo" && corpo.origem ? { origem: String(corpo.origem).slice(0, 80) } : {}),
+    antes: { sorteio: antes.sorteio, inscritos: antes.inscritos, depois: logins(estado.inscritos), anteriores: antes.anteriores },
+    sigma,
+  }
+  const historico = [passo, ...(antes.historico ?? [])].slice(0, HISTORICO_MAX)
+  // The item has a ceiling (DynamoDB's 400 KB): the oldest steps go first, never the newest.
+  while (historico.length > 1 && JSON.stringify(historico).length > HISTORICO_BYTES) historico.pop()
+  return { ...estado, historico }
+}
+
+/**
+ * Takes the newest step back (`id`, so a second click, or another dock, never takes back two): the draw and the
+ * earlier ones as they were, the list's change undone (whoever came in since stays), the Σ the other way. The chat's
+ * palpites on the same draw stay, as do its closings. Returns { estado, sigma, passo } or { erro }.
+ */
+export function voltar(estado, id) {
+  const [passo, ...resto] = estado.historico ?? []
+  if (!passo) return { erro: "Nada pra voltar." }
+  if (id && passo.id !== id) return { erro: "Isso já voltou (ou mudou outra coisa): olha o histórico de novo." }
+  const { sorteio: velho, inscritos: lista, depois, anteriores } = passo.antes
+  const agora = estado.sorteio
+  let sorteio = velho ?? null
+  if (sorteio && agora && sorteio.id === agora.id && (sorteio.revanches ?? 0) === (agora.revanches ?? 0)) {
+    sorteio = { ...sorteio, palpites: agora.palpites, palpitesFechados: { ...sorteio.palpitesFechados, ...agora.palpitesFechados } }
+    if (!sorteio.palpites) delete sorteio.palpites
+    sorteio = ajustarPalpites(agora, sorteio)
+  }
+  // The list: whoever the step took off back, whoever it put on off again; any change since stays.
+  const entrou = new Set(depois.filter((l) => !lista.some((i) => i.login === l)))
+  const saiu = lista.filter((i) => !depois.includes(i.login) && !estado.inscritos.some((x) => x.login === i.login))
+  const inscritos = [...estado.inscritos.filter((i) => !entrou.has(i.login)), ...saiu].slice(0, MAX_INSCRITOS)
+  const sigma = (passo.sigma ?? []).map((x) => ({ logins: x.logins, n: -x.n }))
+  return { estado: { ...estado, sorteio, inscritos, anteriores: anteriores ?? estado.anteriores, historico: resto }, sigma, passo }
+}
+
 // --- The table ----------------------------------------------------------------------------------------------------
 
 /**
@@ -1011,6 +1353,8 @@ export function publico(estado, agora = new Date()) {
     ultimos,
     // Every in-game name tied to a login, for lados-do-jogo.js's definirNicks.
     nicks: e.nicks,
+    // The dock's latest actions, newest first, for its Voltar (what each did; what it undoes stays in the item).
+    historico: e.historico.map(({ id, acao, rotulo, em, origem }) => ({ id, acao, rotulo, em, ...(origem ? { origem } : {}) })),
     // The grid, and the old named colours as the cells they read as (the draws from before keep those ids).
     cores: [...PALETA, ...Object.entries(ANTIGAS).map(([id, codigo]) => ({ ...corPorId(codigo), id, codigo, antiga: true }))],
     sigmaVitoria: SIGMA_VITORIA,
@@ -1082,9 +1426,19 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
   const acao = corpo?.acao
   let mexer = []
   let antes = null
+  let desfeito = null // Voltar: the step taken back
   const fn = (e) => {
     mexer = []
     antes = e.sorteio
+    desfeito = null
+    // Voltar puts the draw back as it was, its bolão and Σ included (the step's own Σ, the other way).
+    if (acao === "voltar") {
+      const r = voltar(e, corpo.id ? String(corpo.id) : null)
+      if (r.erro) return r
+      mexer = r.sigma.map((x) => ({ logins: x.logins.filter((l) => l !== dono), n: x.n }))
+      desfeito = r.passo
+      return r
+    }
     let r = fazer(e)
     if (r.erro || !r.estado) return r
     // The palpites follow the matches (closed by their first game, dropped when a match's teams change), and the
@@ -1092,6 +1446,8 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
     const ajustado = ajustarPalpites(antes, r.estado.sorteio, agora)
     if (ajustado !== r.estado.sorteio) r = { ...r, estado: { ...r.estado, sorteio: ajustado } }
     mexer = mexer.concat(sigmaDoBolao(antes, r.estado.sorteio))
+    // A step Voltar can take back.
+    if (CORRIGIVEIS.has(acao) && r.estado !== e) r = { ...r, estado: guardarPasso(e, r.estado, acao, corpo, mexer, agora, dono) }
     return r
   }
   const fazer = (e) => {
@@ -1148,22 +1504,25 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
       case "desfazer":
       case "jogo":
       case "editar-jogo":
+      case "inverter-jogo":
+      case "inserir-jogo":
+      case "mover-jogo":
       case "serie":
       case "jogar": {
         if (!s) return { erro: "Nenhum sorteio agora." }
         const id = corpo.partida === null || corpo.partida === undefined ? null : String(corpo.partida)
-        const r =
-          acao === "vencer"
-            ? vencer(s, id, corpo.lado)
-            : acao === "desfazer"
-              ? desfazer(s, id)
-              : acao === "jogo"
-                ? registrarJogo(s, id, corpo.a, corpo.b, corpo.origem ?? null, { jogadores: corpo.jogadores, em: quando(corpo.em, agora) })
-                : acao === "editar-jogo"
-                  ? editarJogo(s, id, Number(corpo.jogo), corpo.a, corpo.b)
-                  : acao === "serie"
-                    ? definirSerie(s, id, corpo.melhorDe)
-                    : jogarAgora(s, id)
+        const POR = {
+          vencer: () => vencer(s, id, corpo.lado ?? null),
+          desfazer: () => desfazer(s, id),
+          jogo: () => registrarJogo(s, id, corpo.a, corpo.b, corpo.origem ?? null, { jogadores: corpo.jogadores, em: quando(corpo.em, agora) }),
+          "editar-jogo": () => editarJogo(s, id, Number(corpo.jogo), corpo.a, corpo.b),
+          "inverter-jogo": () => inverterJogo(s, id, Number(corpo.jogo)),
+          "inserir-jogo": () => inserirJogo(s, id, corpo.antesDe ?? null, corpo.a, corpo.b, +agora),
+          "mover-jogo": () => moverJogo(s, id, Number(corpo.jogo), String(corpo.para ?? ""), corpo.inverter === true),
+          serie: () => definirSerie(s, id, corpo.melhorDe),
+          jogar: () => jogarAgora(s, id),
+        }
+        const r = POR[acao]()
         if (r.erro) return r
         mexer = (r.sigma ?? []).map((x) => ({ logins: x.logins.filter((l) => l !== dono), n: x.n }))
         return { estado: { ...e, sorteio: r.sorteio } }
@@ -1193,6 +1552,27 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (r.erro) return r
         // Whoever comes in from the list is off it, like the drawn.
         return { estado: { ...e, inscritos: e.inscritos.filter((i) => i.login !== entra), sorteio: r.sorteio } }
+      }
+      // The teams by hand (2026-12-12): a player to another team, out of theirs, someone in; two teams' places.
+      case "mover-jogador":
+      case "tirar-do-time":
+      case "colocar":
+      case "trocar-lugares": {
+        if (!aberto(e)) return { erro: "Nenhum sorteio aberto." }
+        const login = String(corpo.login ?? "").trim().replace(/^@/, "").toLowerCase()
+        let r
+        if (acao === "trocar-lugares") r = trocarLugares(s, Number(corpo.x), Number(corpo.y))
+        else if (login !== dono && !LOGIN.test(login)) return { erro: "Esse login não vale." }
+        else if (acao === "mover-jogador") r = moverJogador(s, login, Number(corpo.time), dono)
+        else if (acao === "tirar-do-time") r = tirarDoTime(s, login, dono)
+        else {
+          const daLista = e.inscritos.find((i) => i.login === login)
+          r = colocarNoTime(s, Number(corpo.time), login, daLista?.nome ?? (s.nomes[login] || exibido(login, corpo.nome)), dono, e.ranks[login]?.rank)
+        }
+        if (r.erro) return r
+        // Whoever comes in from the list is off it, like the drawn.
+        const inscritos = acao === "colocar" ? e.inscritos.filter((i) => i.login !== login) : e.inscritos
+        return { estado: { ...e, inscritos, sorteio: r.sorteio } }
       }
       case "revanche":
         if (!s) return { erro: "Nenhum sorteio pra repetir." }
@@ -1230,6 +1610,8 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
   // the one a rematch or Encerrar put away.
   if (tabela.arquivar && acao !== "palpites") {
     const depois = r.estado.sorteio
+    // Voltar from a draw that wasn't there before (a draw, a redraw, a rematch taken back): it's kept as a redraw, never shown.
+    if (desfeito && antes && (!depois || idDe(antes) !== idDe(depois))) await tabela.arquivar(antes, { refeito: true })
     if (antes && acao === "refazer") await tabela.arquivar(antes, { refeito: true })
     else if (antes && antes !== depois && (acao === "revanche" || acao === "encerrar")) await tabela.arquivar(antes)
     if (depois && depois !== antes) await tabela.arquivar(depois)
@@ -1240,7 +1622,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
 // --- The Discord server ------------------------------------------------------------------------------------------
 
 // What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
-export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "serie", "nomear", "substituir", "revanche", "discord", "time"])
+export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "nomear", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "revanche", "voltar", "discord", "time"])
 
 /**
  * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league
