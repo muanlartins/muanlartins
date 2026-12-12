@@ -257,6 +257,8 @@
         const b = document.getElementById("buraco")
         b.hidden = false
         frame(b)
+        // The camera is under this page in OBS: the studio leaves its hole clear.
+        document.getElementById("estudio").style.clipPath = 'path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z")'
       }
     </script>
     <script type="module">

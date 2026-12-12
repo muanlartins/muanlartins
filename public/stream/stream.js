@@ -73,6 +73,11 @@ function frame(hole, { band = 12, fill = "#002fa7" } = {}) {
   const el = document.createElement("div")
   el.className = "frame"
   el.style.cssText = `left:${hole.offsetLeft}px;top:${hole.offsetTop}px;width:${w}px;height:${h}px`
+  // The frame stacks where its page put the hole: a page that lifts the hole over its screens (Campeonato's pause and
+  // post-game, the post-credits' wipe) means the frame, the hole itself being an empty box. Without it the frame sat
+  // under those screens, whose square holes left the camera's corners showing (2026-12-11).
+  const z = getComputedStyle(hole).zIndex
+  if (z !== "auto") el.style.zIndex = z
   el.innerHTML = `<svg xmlns="${SVG}" width="${w}" height="${h}">
     <defs>
       <pattern id="${uid}l" width="12" height="12" patternUnits="userSpaceOnUse">

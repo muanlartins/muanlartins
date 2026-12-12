@@ -1263,6 +1263,9 @@
         if (params.get("camera") !== "0") {
           $("buraco").hidden = false
           frame($("buraco"))
+          // OBS has the camera under this page: the studio is opaque, so it leaves the hole clear (until 2026-12-12 it
+          // painted over it, an empty frame on the desk).
+          for (const id of ["estudio", "css3d"]) $(id).style.clipPath = 'path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z")'
         }
         const THREE = await import("three")
         const { RoundedBoxGeometry } = await import("three/addons/geometries/RoundedBoxGeometry.js")
