@@ -3562,11 +3562,12 @@
         $("campeoes-time").textContent = t.nome
         m.className = "campeoes"
         void m.offsetWidth
-        // the loudest moment of the scene: the impact and the roar a little under the rest (−3 dB)
-        tocar("impacto", { volume: 0.7 })
-        tocar("torcida-campeao", { volume: 0.7, atraso: 0.45 })
-        // and the tune: the final's in full, a bracket's way on, the 3rd place's plain
-        musica(d.partida?.terceiro ? "normal" : d.vaiPara ? "classificado" : d.serie.md > 1 || d.torneio ? "decisivo" : "normal", { atraso: 0.5 })
+        // the loudest moment of the scene: the impact and the roar under the rest (−6 dB; −3 until 2026-12-12, when a
+        // viewer found the tournament's end-of-match sounds too loud: in a bracket this comes right after the game's)
+        tocar("impacto", { volume: 0.5 })
+        tocar("torcida-campeao", { volume: 0.5, atraso: 0.45 })
+        // and the tune: the final's in full, a bracket's way on, the 3rd place's plain (−3 dB with them)
+        musica(d.partida?.terceiro ? "normal" : d.vaiPara ? "classificado" : d.serie.md > 1 || d.torneio ? "decisivo" : "normal", { atraso: 0.5, volume: 0.7 })
         m.classList.add("on")
         await espera(550)
         m.classList.add("bate")
@@ -3643,10 +3644,12 @@
         const cor = vencedor === null ? "#85a7ff" : lados.lados[vencedor].cor
         $("posjogo").style.setProperty("--vence", cor)
         montarQuadro(meu)
-        // The stadium on the final whistle; a game that takes the series brings the drums in too.
-        tocar("transicao", { volume: 0.8 })
-        tocar("torcida-jogo", { atraso: 0.35, volume: lados.serie?.ganhou != null ? 1 : 0.8 })
-        if (lados.serie?.ganhou != null) tocar("bumbo", { volume: 0.7, atraso: 1.2 })
+        // The stadium on the final whistle; a game that takes the series brings the drums in too. About 4 dB under
+        // what it was (2026-12-12, a viewer: "os efeitos do torneio quando acaba a partida estão muito altos"): on the
+        // 12-11 live the ~12 s after a game's end sat ~7 dB over Luan's voice, the crowd held under his narration.
+        tocar("transicao", { volume: 0.5 })
+        tocar("torcida-jogo", { atraso: 0.35, volume: lados.serie?.ganhou != null ? 0.6 : 0.5 })
+        if (lados.serie?.ganhou != null) tocar("bumbo", { volume: 0.45, atraso: 1.2 })
         await stinger(meu, cor, () => {
           if (!meu.vivo) return
           document.body.classList.add("pos-jogo")
