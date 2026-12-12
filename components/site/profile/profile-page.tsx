@@ -231,7 +231,7 @@ export function ProfilePage() {
       .then(({ login, aparencia, cartao, imagens, discord, duelo, loadout, presente }) => {
         setLogin(login)
         // A character Luan made for them: a note, once, while it's still the one on their fan.
-        setGift(presente && presente.origem === "presente" && !presente.visto && presente.personagem === aparencia?.personagem ? presente.personagem : null)
+        setGift(presente && presente.origem === "presente" && !presente.visto && presente.personagem === (aparencia?.personagem ?? aparencia?.receita) ? presente.personagem : null)
         setCardBase(cartao ?? {})
         setCardDraft(cartao ?? {})
         setImages(imagens ?? null)

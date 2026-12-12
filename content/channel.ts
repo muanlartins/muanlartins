@@ -580,7 +580,8 @@ export const channel = {
     madeByLuan: { pt: "Feito pelo Luan", en: "Made by Luan" },
     // The channel, on someone's page: give them a made-to-measure character.
     give: { pt: "Dar personagem", en: "Give a character" },
-    giveCode: { pt: "Código do personagem (P1:…)", en: "Character code (P1:…)" },
+    givePreset: { pt: "Escolher um personagem", en: "Choose a character" },
+    giveCode: { pt: "Ou cole o código P1 ou K1", en: "Or paste a P1 or K1 code" },
     giveSend: { pt: "Dar", en: "Give" },
     giveCancel: { pt: "Cancelar", en: "Cancel" },
     giveBad: { pt: "Esse código não abriu.", en: "That code didn't open." },

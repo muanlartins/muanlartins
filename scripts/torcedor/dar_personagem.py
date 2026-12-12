@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gives someone a made-to-measure character, as Luan does on their page: the profile API's /canal/torcedor/<login>.
 
-    python3 scripts/torcedor/dar_personagem.py <login> <P1:id | id>      gives it (their badge and note: a gift)
+    python3 scripts/torcedor/dar_personagem.py <login> <P1:id | id | K1:receita>      gives it (their badge and note: a gift)
     python3 scripts/torcedor/dar_personagem.py <login> --desfazer        back to what they had
     python3 scripts/torcedor/dar_personagem.py --plano plano.json        the migration's plan (migrar_personagens.py):
                                                                          every login whose character changes, no badge
@@ -50,9 +50,13 @@ def main():
         if not a.login or not LOGIN.match(a.login.lower()): sys.exit("login?")
         if a.desfazer: pedidos = [(a.login.lower(), None)]
         else:
-            m = ID.search((a.codigo or "").strip())
-            if not m: sys.exit("Esse código de personagem não abriu.")
-            pedidos = [(a.login.lower(), m.group(1).lower())]
+            codigo = (a.codigo or "").strip()
+            if re.fullmatch(r"K1:[A-Za-z0-9_-]{8,6000}", codigo):
+                pedidos = [(a.login.lower(), codigo)]
+            else:
+                m = ID.search(codigo)
+                if not m: sys.exit("Esse código de personagem não abriu.")
+                pedidos = [(a.login.lower(), m.group(1).lower())]
 
     falhas = 0
     for login, pid in pedidos:
@@ -60,7 +64,7 @@ def main():
         else: st, r = pedir(api, chave, "PUT", login, {"personagem": pid, "origem": "migracao" if a.plano else "presente"})
         ok = st == 200 or (a.desfazer and st == 404)
         falhas += not ok
-        print(f"{'ok ' if ok else 'ERRO'} {login}: " + ((r.get("aparencia") or {}).get("personagem") or "(padrão)" if st == 200 else f"{st} {r.get('erro', '')}"))
+        print(f"{'ok ' if ok else 'ERRO'} {login}: " + ((r.get("aparencia") or {}).get("personagem") or ("(receita)" if (r.get("aparencia") or {}).get("receita") else "(padrão)") if st == 200 else f"{st} {r.get('erro', '')}"))
     print(f"{len(pedidos) - falhas} de {len(pedidos)} em {api}")
     sys.exit(1 if falhas else 0)
 

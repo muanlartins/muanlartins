@@ -34,6 +34,30 @@ const banco = {
       }),
     )
   },
+  // A grant/undo changes the look and its undo record together. A concurrent save wins over a stale read.
+  async gravarPresente(login, antes, aparencia, presente) {
+    const valores = {}, condicoes = [], definir = [], remover = []
+    for (const [campo, novo] of Object.entries({ aparencia, presente })) {
+      if (Object.hasOwn(antes, campo)) {
+        valores[":antes_" + campo] = antes[campo]
+        condicoes.push("#" + campo + " = :antes_" + campo)
+      } else condicoes.push("attribute_not_exists(#" + campo + ")")
+      if (novo === null) remover.push("#" + campo)
+      else { definir.push("#" + campo + " = :" + campo); valores[":" + campo] = novo }
+    }
+    try {
+      await db.send(new UpdateCommand({
+        TableName: T, Key: { login }, ConditionExpression: condicoes.join(" AND "),
+        UpdateExpression: [definir.length && "SET " + definir.join(", "), remover.length && "REMOVE " + remover.join(", ")].filter(Boolean).join(" "),
+        ExpressionAttributeNames: { "#aparencia": "aparencia", "#presente": "presente" },
+        ExpressionAttributeValues: valores,
+      }))
+      return true
+    } catch (erro) {
+      if (erro.name === "ConditionalCheckFailedException") return false
+      throw erro
+    }
+  },
   async remover(login, nomes) {
     await db.send(
       new UpdateCommand({
