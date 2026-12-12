@@ -44,6 +44,14 @@
       them and the team is right from then on (the games noted before keep who played them). The Nicks tab
       fixes any nick at any time: the latest game's names and the saved ones, each with a ✕.
 
+      A queue that notes by itself (2026-12-11, after two games were lost while Luan narrated and didn't confirm in
+      time): the Partidas dock appends each end to `pareamento:jogos`, and the box takes them oldest first. A game
+      with nothing to ask (every player's login known, the sides sure, no substitution, not a draw) is noted by
+      itself once the scene's post-game has had its time, as a line "Anotado automaticamente" with Desfazer (which
+      brings it back to the box for Confirmar); otherwise the box asks only what it doesn't know ("X é quem?",
+      "X entrou no lugar de quem?", the sides) and notes it as soon as that's answered. Someone of the other team on
+      a side that's sure (Luan's, or the names') changed teams: a swap, asked like a substitution.
+
       One dock for the whole farra (2026-12-06, Luan: "tem um painel de campeonato e um painel do sorteio… organizar
       e colocar um painel só"). On top, always, what's on the air: the Campeonato scene's screens as buttons
       (Apresentação, Ao vivo, Pós-jogo, Entre jogos, Campeão, Nada; campeonato-painel.html until then, the same
@@ -678,6 +686,27 @@
       .pendente .dica {
         margin: 4px 0;
       }
+      /* What only Luan can answer (2026-12-11): the rest is noted by itself. */
+      .pendente .pergunta {
+        background: rgb(255 209 102 / 0.12);
+      }
+      .pendente .falta {
+        color: var(--ouro);
+      }
+      /* A game noted by itself, with its Desfazer. */
+      .sozinho {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+        padding: 6px 10px;
+        border-left: 4px solid #5ad19a;
+        background: rgb(90 209 154 / 0.08);
+        font-size: 13px;
+      }
+      .sozinho span {
+        flex: 1;
+      }
       details.nicks {
         margin-top: 10px;
       }
@@ -835,7 +864,7 @@
 
     <script type="module">
       import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
-      import { carregarAliados, definirNicks, ehDele, quemE, virado } from "./lados-do-jogo.js"
+      import { carregarAliados, definirNicks, ehDele, ladosClaros, quemE, virado } from "./lados-do-jogo.js"
       // Once aliados.json is in, the game's names may tell more: the pending game and the nicks redraw.
       carregarAliados().then(() => redesenhar())
       const params = new URLSearchParams(location.search)
@@ -1308,15 +1337,47 @@
       // by name or picked in the box, for the draws the site keeps), Inverter swaps the sides, Ignorar drops it. A pick
       // is kept as the nick's (2026-12-05), and someone who played for a team they weren't drawn in is a substitution
       // "Confirmar e trocar" makes first.
-      let invertido = false
-      const ignorados = new Set(JSON.parse(localStorage.getItem("pareamento:jogos-ignorados") || "[]"))
-      function jogoDoJogo() {
+      //
+      // A queue that notes by itself (2026-12-11; two games of a live were lost while Luan narrated: the next end
+      // overwrote the one he hadn't confirmed, and the Campeonato scene sat on "Jogo 1". Luan: "uma fila é bom… mas
+      // confirmar automaticamente também funciona, e só deixar pendências do tipo 'jogador tal é qual viewer?' ou
+      // 'jogador tal substitui tal jogador?'"): the Partidas dock appends each end to `pareamento:jogos`, and the
+      // oldest one after the draw not yet noted nor ignored is the one here; once noted, the next comes up. When
+      // nothing needs Luan (everyone's login known, the sides sure, no substitution or each one answered, not a draw)
+      // it's noted by itself, after the scene's post-game has had its time (ESPERA_POSJOGO: a confirm moves the scene
+      // to Entre jogos or Campeão), with a line and Desfazer; else the box asks only what it doesn't know and notes it
+      // as soon as that's answered (Confirmar stays, for doing it now).
+      const ESPERA_POSJOGO = 50_000 // from the game's end, while the scene shows its post-game
+      const IDADE_MAX = 6 * 3_600_000 // a game older than this (or from before the draw) never comes up
+      const lerLista = (chave) => {
         try {
-          return JSON.parse(localStorage.getItem("pareamento:jogo") || "null")
+          const v = JSON.parse(localStorage.getItem(chave) || "[]")
+          return Array.isArray(v) ? v : []
         } catch {
-          return null
+          return []
         }
       }
+      const ignorados = new Set(lerLista("pareamento:jogos-ignorados"))
+      // Every game seen noted in the draw (by its match id): one taken out after (✕, the match's Desfazer, a rematch
+      // starting the matches over) doesn't come back.
+      const anotados = new Set(lerLista("pareamento:jogos-anotados"))
+      const guardarAnotados = () => localStorage.setItem("pareamento:jogos-anotados", JSON.stringify([...anotados].slice(-100)))
+      const invertidos = new Set() // games whose sides Luan turned round (Inverter)
+      const ladosVistos = new Set() // games whose sides Luan said are right
+      const semAuto = new Set() // games Luan took back from an automatic note: noted only by his Confirmar
+      const enviando = new Set() // games being noted right now: one post each
+      const falhas = new Map() // a game's automatic note that failed: { n, depois } (tried again in a while, 3 times)
+      let anotadoSozinho = null // the last game noted by itself: { origem, partida, texto }
+      /** The ends the Partidas dock left, oldest first (`pareamento:jogos`, and `pareamento:jogo`, the latest). */
+      function jogosDoJogo() {
+        const fila = lerLista("pareamento:jogos")
+        try {
+          const um = JSON.parse(localStorage.getItem("pareamento:jogo") || "null")
+          if (um?.partida && !fila.some((x) => x?.partida === um.partida)) fila.push(um)
+        } catch {}
+        return fila.filter((x) => x?.partida && Number.isFinite(x.em)).sort((x, y) => x.em - y.em)
+      }
+      const jogoDoJogo = () => jogosDoJogo().at(-1) ?? null
       // Who each player is, as Luan picked in the box (`${game}|${in-game name}` → login, "" for "não sei"): over what
       // the names tell, for this game, while the Σ API keeps the pick as the nick's for the next ones.
       const escolhas = new Map()
@@ -1330,11 +1391,14 @@
 
       function pendente() {
         const s = estado?.sorteio
-        const j = jogoDoJogo()
-        if (!s || !j?.partida || ignorados.has(j.partida)) return null
-        // Only a game that ended after the draw, within the last half hour, not noted yet.
-        if (j.em < Date.parse(s.em) || Date.now() - j.em > 30 * 60_000) return null
-        if (s.partidas.some((p) => p.jogos?.some((x) => x.origem === j.partida))) return null
+        if (!s) return null
+        let novos = false
+        for (const p of s.partidas) for (const x of p.jogos ?? []) if (x.origem && !anotados.has(x.origem)) anotados.add(x.origem), (novos = true)
+        if (novos) guardarAnotados()
+        // The oldest game that ended after the draw, within the last hours, not noted nor ignored.
+        const fila = jogosDoJogo().filter((x) => !ignorados.has(x.partida) && !anotados.has(x.partida) && x.em >= Date.parse(s.em) && Date.now() - x.em <= IDADE_MAX)
+        const j = fila[0]
+        if (!j) return null
         const p = s.partidas.find((x) => x.id === s.agora)
         if (!p || p.vencedor !== null) return null
         const times = [p.a, p.b].map((t) => ({ logins: s.times[t].logins, nomes: Object.fromEntries(s.times[t].logins.map((l) => [l, s.nomes[l] ?? l])) }))
@@ -1343,8 +1407,11 @@
         try {
           manual = JSON.parse(localStorage.getItem("campeonato:lados") || "null")
         } catch {}
-        if (j.ladoDoDono === null && manual?.id === `${s.id}/${p.id}` && manual.trocado) virar = !virar
-        if (invertido) virar = !virar
+        const virouNaCena = j.ladoDoDono === null && manual?.id === `${s.id}/${p.id}` && !!manual.trocado
+        if (virouNaCena) virar = !virar
+        if (invertidos.has(j.partida)) virar = !virar
+        // Sure of the sides: by Luan's side or the names, or Luan said so (Inverter, the scene's swap, "Lados certos").
+        const claros = ladosClaros(times, j.jogadores ?? [], DONO, j.ladoDoDono) || virouNaCena || invertidos.has(j.partida) || ladosVistos.has(j.partida)
         const [a, b] = virar ? [j.placar[1], j.placar[0]] : [j.placar[0], j.placar[1]]
         // Each player on the match's side a or b, and whose login it is: Luan's line is his, any other the box's pick,
         // else the nick's (the dock's nicks or aliados.json, even someone not in the team), else their team's login the
@@ -1359,26 +1426,43 @@
           return { login, nome: x.nome, lado, time: x.time, eu: !!x.eu, gols: x.gols, assistencias: x.assistencias, defesas: x.defesas, chutes: x.chutes, pontos: x.pontos }
         })
         // Who played for a team they weren't drawn in (Luan where someone dropped, or someone new): the substitution
-        // to make, in the place of a team member nobody's line is (the first free one by default). Someone in the
-        // match's other team means the sides are wrong (Inverter), not a substitution.
+        // to make, in the place of a team member who didn't play (the first one by default, until Luan answers).
+        // Someone of the match's other team: when the sides are sure, they changed teams (2026-12-11: hartzws played
+        // on Luan's side, lufe absent, and o_jkxss in hartzws's place), a swap that comes first; when they aren't, the
+        // sides may be wrong (Inverter). Each substitution is played over the two teams in turn, so the next one
+        // offers the teams as they'll be (o_jkxss in the place of lufe, who went to the other team in the swap).
+        const elenco = { a: [...s.times[p.a].logins], b: [...s.times[p.b].logins] }
+        const jogam = new Set(jogadores.map((x) => x.login).filter(Boolean))
+        const outroLado = (lado) => (lado === "a" ? "b" : "a")
         const subs = []
         const noOutro = []
-        for (const lado of ["a", "b"]) {
-          const doTime = s.times[p[lado]].logins
-          const doOutro = s.times[p[lado === "a" ? "b" : "a"]].logins
-          const deste = jogadores.filter((x) => x.lado === lado)
-          const livres = doTime.filter((l) => !deste.some((x) => x.login === l))
-          deste
-            .filter((x) => x.login && !doTime.includes(x.login))
-            .forEach((x) => {
-              if (doOutro.includes(x.login)) return noOutro.push(x)
+        for (const troca of [true, false])
+          for (const lado of ["a", "b"])
+            for (const x of jogadores.filter((y) => y.lado === lado && y.login)) {
+              if (elenco[lado].includes(x.login) || elenco[outroLado(lado)].includes(x.login) !== troca) continue
+              if (troca && !claros) {
+                noOutro.push(x)
+                continue
+              }
               const chave = `${j.partida}|${x.nome}`
               const salvo = trocas.get(chave)
-              const sai = salvo && doTime.includes(salvo.sai) ? salvo.sai : (livres[subs.filter((y) => y.lado === lado).length] ?? "")
-              subs.push({ chave, lado, entra: x.login, sai, marcado: salvo?.marcado ?? !!sai, time: p[lado] })
-            })
-        }
-        return { j, p, a, b, jogadores, subs, noOutro }
+              const livre = elenco[lado].find((l) => !jogam.has(l)) ?? ""
+              const sai = salvo ? (elenco[lado].includes(salvo.sai) ? salvo.sai : "") : livre
+              const marcado = salvo ? !!salvo.marcado && !!sai : !!sai
+              subs.push({ chave, lado, entra: x.login, sai, marcado, respondido: !!salvo, troca, opcoes: [...elenco[lado]], time: p[lado] })
+              if (!marcado) continue
+              const de = outroLado(lado)
+              if (troca) elenco[de] = elenco[de].map((l) => (l === x.login ? sai : l))
+              elenco[lado] = elenco[lado].map((l) => (l === sai ? x.login : l))
+            }
+        // What only Luan can answer; with nothing left (and no draw), the game is noted by itself.
+        const perguntas = [
+          ...jogadores.filter((y) => !y.login).map((y) => `${y.nome} é quem?`),
+          ...(claros ? [] : ["os times jogaram de que lado?"]),
+          ...subs.filter((t) => !t.respondido).map((t) => `${nomeDe(t.entra)} entrou no lugar de quem?`),
+        ]
+        const auto = !!CHAVE && a !== b && !perguntas.length && !noOutro.length && !semAuto.has(j.partida)
+        return { j, p, a, b, jogadores, subs, noOutro, claros, perguntas, auto, depois: fila.length - 1 }
       }
 
       /**
@@ -1448,40 +1532,126 @@
 
       let ultimoPendente = ""
       let pendenteVisto = null // the game whose end was last shown: a new one opens the Partida tab
+      let contagem = null // the box's "anota sozinho em…" line, updated each second without redrawing the box
+
+      /** How long a game ready to note by itself still waits (ms): the scene's post-game, while it shows. */
+      function esperaDe(x) {
+        if (x.depois) return 0 // the next game already ended: this one is late
+        const passou = Date.now() - x.j.em
+        if (passou < 5000) return 5000 - passou // the scene's post-game comes in first
+        let cena = null
+        try {
+          cena = JSON.parse(localStorage.getItem("campeonato:estado") || "null")
+        } catch {}
+        const naTela = cena && Date.now() - cena.em < 15000 && cena.tela === "posjogo"
+        return naTela ? Math.max(0, ESPERA_POSJOGO - passou) : 0
+      }
+
+      /**
+       * Notes game `x` (Confirmar, or by itself with `sozinho`): the ticked substitutions first, so this game already
+       * counts whoever came in (the API keeps only the match's logins), then the game. Another dock having noted it
+       * already ("Esse jogo já foi anotado.") is fine.
+       */
+      async function anotar(x, b, sozinho = false) {
+        const origem = x.j.partida
+        if (enviando.has(origem)) return false
+        enviando.add(origem)
+        if (b) b.disabled = true
+        try {
+          for (const t of x.subs.filter((t) => t.marcado && t.sai)) mostrar(await pedir({ acao: "substituir", sai: t.sai, entra: t.entra, nome: nomeDe(t.entra) }))
+          const jogadores = x.jogadores.map(({ login, nome, lado, gols, assistencias, defesas, chutes, pontos }) => ({ login, nome, lado, gols, assistencias, defesas, chutes, pontos }))
+          try {
+            mostrar(await pedir({ acao: "jogo", partida: x.p.id, a: x.a, b: x.b, origem, em: x.j.em, jogadores }))
+          } catch (e) {
+            if (!/já foi anotado/.test(e.message)) throw e
+            await ler()
+          }
+          anotados.add(origem)
+          guardarAnotados()
+          falhas.delete(origem)
+          const nome = (t) => estado?.sorteio?.times[t]?.nome ?? ""
+          anotadoSozinho = sozinho ? { origem, partida: x.p.id, texto: `${nome(x.p.a)} ${x.a} × ${x.b} ${nome(x.p.b)}` } : null
+          erro("")
+          return true
+        } catch (e) {
+          if (sozinho) {
+            const n = (falhas.get(origem)?.n ?? 0) + 1
+            falhas.set(origem, { n, depois: Date.now() + 20_000 })
+            if (n >= 3) semAuto.add(origem)
+          }
+          erro(`Não deu${sozinho ? " anotar sozinho" : ""}: ${e.message}`)
+          return false
+        } finally {
+          enviando.delete(origem)
+          if (b) b.disabled = false
+          if (estado) travar(estado)
+          mostrarPendente()
+        }
+      }
+      /** Desfazer on the line of a game noted by itself: takes it out and brings it back to the box, for Luan's Confirmar. */
+      async function desfazerSozinho(b) {
+        const d = anotadoSozinho
+        const p = d && estado?.sorteio?.partidas.find((y) => y.id === d.partida)
+        const n = p?.jogos?.findIndex((j) => j.origem === d.origem) ?? -1
+        if (n < 0) {
+          anotadoSozinho = null
+          return mostrarPendente()
+        }
+        semAuto.add(d.origem)
+        if (await agir({ acao: "editar-jogo", partida: p.id, jogo: n, a: null }, b)) {
+          anotados.delete(d.origem)
+          guardarAnotados()
+          anotadoSozinho = null
+        }
+        mostrarPendente()
+      }
+
       function mostrarPendente() {
         const x = pendente()
         const caixa = $("pendente")
         $("ponto-partida").hidden = !x
         if (x && x.j.partida !== pendenteVisto) abrirAba("partida")
         pendenteVisto = x?.j.partida ?? pendenteVisto
-        if (!x) {
+        // Nothing to ask: noted by itself once the post-game has had its time (one try at a time, again after a failure).
+        const espera = x?.auto ? esperaDe(x) : null
+        const falha = x && falhas.get(x.j.partida)
+        if (x?.auto && espera === 0 && !enviando.has(x.j.partida) && !(falha && Date.now() < falha.depois)) anotar(x, null, true)
+        if (contagem) contagem.textContent = x?.auto ? textoDaEspera(x, espera) : ""
+        const s = estado?.sorteio
+        const sozinho = anotadoSozinho && s?.partidas.some((p) => p.jogos?.some((j) => j.origem === anotadoSozinho.origem)) ? anotadoSozinho : null
+        if (!x && !sozinho) {
           ultimoPendente = ""
+          contagem = null
           return caixa.replaceChildren()
         }
-        const s = estado.sorteio
         // Redrawn only when what it shows changed, so an open picker or a login being typed survives the poll.
-        const chave = JSON.stringify([x.j.partida, x.a, x.b, x.jogadores, x.subs, x.noOutro.map((y) => y.nome), [x.p.a, x.p.b].map((t) => s.times[t]), estado.inscritos, s.ordem, [...outraAberta]])
+        const chave = JSON.stringify([
+          sozinho,
+          x && [x.j.partida, x.a, x.b, x.jogadores, x.subs, x.noOutro.map((y) => y.nome), x.perguntas, x.auto, x.depois, [x.p.a, x.p.b].map((t) => s.times[t]), estado.inscritos, s.ordem, [...outraAberta]],
+        ])
         if (chave === ultimoPendente) return
         ultimoPendente = chave
+        const linhaSozinho = sozinho
+          ? [el("div", { className: "sozinho" }, el("span", { textContent: `Anotado automaticamente: ${sozinho.texto}` }), botao("Desfazer", (ev) => desfazerSozinho(ev.target), { className: "pequeno", title: "Tira este jogo e volta ele pra confirmar à mão" }))]
+          : []
+        contagem = null
+        if (!x) return caixa.replaceChildren(...linhaSozinho)
         const nome = (t) => s.times[t].nome
         const empate = x.a === x.b
         const marcadas = x.subs.filter((t) => t.marcado && t.sai)
-        const confirmar_ = botao(
-          marcadas.length ? "Confirmar e trocar" : "Confirmar",
-          async (ev) => {
-            const b = ev.target
-            // The substitutions first, so this game already counts whoever came in (the API keeps only the match's logins).
-            for (const t of marcadas) if (!(await agir({ acao: "substituir", sai: t.sai, entra: t.entra, nome: nomeDe(t.entra) }, b))) return
-            const jogadores = x.jogadores.map(({ login, nome, lado, gols, assistencias, defesas, chutes, pontos }) => ({ login, nome, lado, gols, assistencias, defesas, chutes, pontos }))
-            if (await agir({ acao: "jogo", partida: x.p.id, a: x.a, b: x.b, origem: x.j.partida, em: x.j.em, jogadores }, b)) (invertido = false), mostrarPendente()
+        const confirmar_ = botao(marcadas.length ? "Confirmar e trocar" : "Confirmar", (ev) => anotar(x, ev.target), { className: "principal", disabled: empate })
+        const inverter = botao(
+          "Inverter",
+          () => {
+            if (invertidos.has(x.j.partida)) invertidos.delete(x.j.partida)
+            else invertidos.add(x.j.partida)
+            mostrarPendente()
           },
-          { className: "principal", disabled: empate },
+          { title: "Os gols foram pro time errado" },
         )
-        const inverter = botao("Inverter", () => ((invertido = !invertido), mostrarPendente()), { title: "Os gols foram pro time errado" })
         const ignorar = botao("Ignorar", () => {
           ignorados.add(x.j.partida)
           localStorage.setItem("pareamento:jogos-ignorados", JSON.stringify([...ignorados].slice(-30)))
-          invertido = false
           mostrarPendente()
         })
         // Each player, side a's then b's, by their team's colour: Luan's line is his; anyone else's picker.
@@ -1497,36 +1667,57 @@
                     mostrarPendente()
                     guardarNick(y.nome, login)
                   })
-              const linha = el("div", { className: "jogador", title: `${y.time === 0 ? "Azul" : "Laranja"} no jogo · ${nome(x.p[lado])}${Number.isFinite(y.pontos) ? ` · ${y.pontos} pontos` : ""}` }, el("span", { className: "nick", textContent: y.nome }), el("small", { textContent: numeros(y) }), ...quem)
+              const linha = el("div", { className: `jogador${y.login ? "" : " pergunta"}`, title: `${y.time === 0 ? "Azul" : "Laranja"} no jogo · ${nome(x.p[lado])}${Number.isFinite(y.pontos) ? ` · ${y.pontos} pontos` : ""}` }, el("span", { className: "nick", textContent: y.nome }), el("small", { textContent: numeros(y) }), ...quem)
               linha.style.setProperty("--cor", estado.cores.find((c) => c.id === s.times[x.p[lado]].cor)?.hex ?? "")
               return linha
             }),
         )
-        // "X entrou no lugar de Y", ticked: Confirmar makes it first.
+        // "X entrou no lugar de Y", ticked: Confirmar makes it first. Any change here is Luan's answer.
         const subs = x.subs.map((t) => {
           const salvar = (mudou) => {
             trocas.set(t.chave, { marcado: t.marcado, sai: t.sai, ...mudou })
             mostrarPendente()
           }
           const caixa_ = el("input", { type: "checkbox", checked: t.marcado && !!t.sai, disabled: !t.sai, onchange: (ev) => salvar({ marcado: ev.target.checked }) })
-          const sai = el("select", { className: "quem-e", onchange: (ev) => salvar({ sai: ev.target.value, marcado: !!ev.target.value }) }, el("option", { value: "", textContent: "ninguém" }), ...s.times[t.time].logins.map((l) => el("option", { value: l, textContent: nomeDe(l), selected: l === t.sai })))
-          return el("label", { className: "troca" }, caixa_, `${nomeDe(t.entra)} entrou no lugar de`, sai)
+          const sai = el("select", { className: "quem-e", onchange: (ev) => salvar({ sai: ev.target.value, marcado: !!ev.target.value }) }, el("option", { value: "", textContent: "ninguém" }), ...t.opcoes.map((l) => el("option", { value: l, textContent: nomeDe(l), selected: l === t.sai })))
+          const texto = t.troca ? `${nomeDe(t.entra)} trocou de time: entrou no lugar de` : `${nomeDe(t.entra)} entrou no lugar de`
+          return el("label", { className: `troca${t.respondido ? "" : " pergunta"}` }, caixa_, texto, sai)
         })
         const avisos = x.noOutro.map((y) => el("p", { className: "dica", textContent: `${y.nome} (${nomeDe(y.login)}) está no outro time: os lados estão certos? Inverter troca.` }))
+        // Sides the names don't tell: Inverter or "Lados certos" answers it.
+        const lados = x.claros ? [] : [botao("Lados certos", () => (ladosVistos.add(x.j.partida), mostrarPendente()), { title: "Os times jogaram dos lados que estão aqui" })]
+        contagem = el("p", { className: "dica", textContent: x.auto ? textoDaEspera(x, espera) : "" })
+        const situacao = empate
+          ? [el("p", { className: "dica", textContent: "Saiu empatado? Anota o placar à mão." })]
+          : x.perguntas.length || x.noOutro.length
+            ? [el("p", { className: "dica falta", textContent: `Falta: ${[...x.perguntas, ...x.noOutro.map((y) => `${y.nome} no outro time?`)].join(" · ")}${semAuto.has(x.j.partida) ? "" : " Anota sozinho quando responder."}` })]
+            : x.auto
+              ? [contagem]
+              : semAuto.has(x.j.partida)
+                ? [el("p", { className: "dica", textContent: "Voltou pra você: confere e Confirmar (ou Ignorar)." })]
+                : []
         caixa.replaceChildren(
+          ...linhaSozinho,
           el(
             "div",
             { className: "pendente" },
-            el("span", { className: "rotulo", textContent: "Fim de jogo" }),
+            el("span", { className: "rotulo", textContent: x.depois ? `Fim de jogo · mais ${x.depois} na fila` : "Fim de jogo" }),
             el("p", {}, el("b", { textContent: nome(x.p.a) }), ` ${x.a} × ${x.b} `, el("b", { textContent: nome(x.p.b) })),
             ...linhas,
             ...subs,
             ...avisos,
-            ...(empate ? [el("p", { className: "dica", textContent: "Saiu empatado? Anota o placar à mão." })] : []),
-            el("div", { className: "row", style: "margin-top: 6px" }, confirmar_, inverter, ignorar),
+            ...situacao,
+            el("div", { className: "row", style: "margin-top: 6px" }, confirmar_, inverter, ...lados, ignorar),
           ),
         )
       }
+      /** "Anota sozinho em 32 s" while the post-game shows, then "Anotando…". */
+      function textoDaEspera(x, espera) {
+        if (enviando.has(x.j.partida) || espera === 0) return "Anotando sozinho…"
+        return espera > 6000 ? `Anota sozinho em ${Math.ceil(espera / 1000)} s, depois do pós-jogo (Confirmar anota já).` : "Anota sozinho já já."
+      }
+      // Each second: the wait above runs out, and the line says so.
+      setInterval(mostrarPendente, 1000)
 
       // "Nicks do jogo": the latest game's names (from the Partidas dock) with who each is, and every nick saved, to
       // fix one any time; the form ties any nick by hand. All of it goes to the Σ API at once.
@@ -1563,7 +1754,7 @@
         guardarNick($("nick-nome").value.trim(), login, ev.submitter).then((ok) => ok && ($("nick-nome").value = $("nick-login").value = ""))
       }
       addEventListener("storage", (ev) => {
-        if (ev.key === "pareamento:jogo") (invertido = false), mostrarPendente(), mostrarNicks()
+        if (ev.key === "pareamento:jogo" || ev.key === "pareamento:jogos") mostrarPendente(), mostrarNicks()
         if (ev.key === "campeonato:lados") mostrarPendente()
       })
 
