@@ -10,7 +10,9 @@
 //   instead of fixed seats; doCentro: each row filled from its middle outwards, so the first of the list stands at the
 //   front row's centre; umaFila: always one row (the live's band, since 2026-12-01, Luan: two rows made everyone too
 //   small), each fan `umaFila` px from the next (or 96) until the row fills the width, then closer and smaller as
-//   more come, up to `lugares`, the names taking two heights on the riser once they'd touch; nomesCurtos: every name always up, cut to its first 8 characters (6 when 8 don't fit the
+//   more come, up to `lugares`, the names taking two heights on the riser once they'd touch; esconde: how much of a
+//   one-row stand's busts may stand behind the riser, in units (1.5), so few people show bigger heads and shoulders
+//   (2026-12-11); nomesCurtos: every name always up, cut to its first 8 characters (6 when 8 don't fit the
 //   seat at 18 px), instead of taking turns, the rank's emblem on their shirt as a pin so the name has the whole seat.
 //   dispor(lista, { animar, lados })  who stands where: [{ login, nome, aparencia, emblema, canal, lado, time }] in
 //                              order (the front row first, left to right), at most `capacidade`; aparencia is the
@@ -156,6 +158,13 @@ export function criarArquibancada(tela, opcoes = {}) {
   // From the centre: each row fills from its middle outwards (the first in the list at the front row's centre).
   const DO_CENTRO = !!opcoes.doCentro
   const CURTOS = !!opcoes.nomesCurtos
+  // One row (the live's bands; 2026-12-11, Luan: the faces as close as they can get, "dando o máximo de destaque"):
+  // the shoulders may touch (PASSO units a fan, not 2.6), and while the band's height is what holds a fan back (a
+  // few people), up to ESCONDE units of each bust stand behind the riser, the waist and the chest, so the same band
+  // shows a head and shoulders that much bigger. A full row is held back by its width: the whole bust shows.
+  const ESCONDE = UMA ? (opcoes.esconde ?? 1.5) : 0
+  const PASSO = UMA ? 2.25 : 2.6
+  const FALANTE = UMA ? Math.min(1, ESCONDE) : 0
   const g = tela.getContext("2d")
   const dpr = Math.min(2, window.devicePixelRatio || 1)
   let H = 0
@@ -241,7 +250,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       baixos.push(y0)
       y0 -= faixa + banda
     }
-    return { R, porFila, frente, passoX, faixas, banda, k, K, baixos, topo: y0 - (BANDEIRAS ? 14 : 4), px: k * dpr, foco: K * dpr }
+    return { R, porFila, frente, passoX, faixas, banda, k, K, E: 0, baixos, topo: y0 - (BANDEIRAS ? 14 : 4), px: k * dpr, foco: K * dpr }
   }
   // One row over the whole width: UMA px a fan while they fit, then closer (and, under 2.6 units a fan, smaller). Below
   // ESCALONA px a seat a 6-letter name no longer fits, so the names take two heights on a taller riser (odd seats up,
@@ -253,22 +262,26 @@ export function criarArquibancada(tela, opcoes = {}) {
     const passoX = Math.min(UMA, (W - 48) / n)
     const escalonado = CURTOS && n > 1 && passoX < ESCALONA
     const faixas = [escalonado ? 44 : 24]
-    const banda = Math.min(134, altura - 4 - frente - faixas[0])
+    const banda = altura - 4 - frente - faixas[0]
     const cimaDoFundo = frente + faixas[0]
-    const k = Math.min((banda + 4) / 4.05, passoX / 2.6, (altura - cimaDoFundo) / 4.6)
-    const K = entre(1.7 * k, Math.max(30, 1.2 * k), Math.min(38, (altura - 8) / 4.7))
+    const livre = altura - cimaDoFundo
+    const k = Math.min(passoX / PASSO, livre / (4.6 - ESCONDE))
+    const E = entre(4.6 - livre / k, 0, ESCONDE)
+    // The talker at the rail, its waist behind it (FALANTE units, so the chin stays clear of the rail): a head bigger
+    // than the row's, never taller than the stand.
+    const K = entre(1.5 * k, Math.max(30, 1.2 * k), (altura - 8) / (4.7 - FALANTE))
     const baixos = [H - frente]
     const topo = H - frente - faixas[0] - banda - 4
-    return { R: 1, porFila: n, frente, passoX, faixas, banda, k, K, baixos, topo, escalonado, px: k * dpr, foco: K * dpr }
+    return { R: 1, porFila: n, frente, passoX, faixas, banda, k, K, E, baixos, topo, escalonado, px: k * dpr, foco: K * dpr }
   }
   function lugar(i, n) {
-    const { R, porFila, passoX, faixas, baixos, k } = arranjo
+    const { R, porFila, passoX, faixas, baixos, k, E } = arranjo
     const f = Math.floor(i / porFila)
     const naFila = Math.min(porFila, n - f * porFila)
     const desloca = R > 1 ? (f % 2 ? passoX / 4 : -passoX / 4) : 0
     const coluna = DO_CENTRO ? doMeio(naFila)[i % porFila] : i % porFila
     const x = W / 2 + desloca + (coluna - (naFila - 1) / 2) * passoX
-    return { f, x, pe: baixos[f] - faixas[f] + 0.1 * k }
+    return { f, x, pe: baixos[f] - faixas[f] + (0.1 + E) * k }
   }
   // A row's seats from its middle outwards, the left one first on a tie.
   const meios = new Map()
@@ -860,10 +873,14 @@ export function criarArquibancada(tela, opcoes = {}) {
         // Short names: the rank's emblem as a pin on the shirt, low on the left (clear of a shirt's number), on a navy
         // badge so it reads on any shirt, riding the moves but turns.
         if (CURTOS && f.emblema?.selo && Math.abs(m.rot) < 0.35) {
-          // On the bust's lower left edge, over the riser's line, so a small fan's face and shirt stay clear.
+          // On the bust's lower left edge, over the riser's line, so a small fan's face and shirt stay clear (a bust
+          // behind the riser: on its shoulder, sitting on the riser's line).
           const t = entre(Math.round(1.1 * k + 8), SELO_MIN, SELO_MAX)
           g.globalAlpha = Math.max(0, m.alpha) * (1 - 0.85 * escuro)
-          g.drawImage(f.emblema.selo, f.x + m.dx - 1.34 * k - t * 0.2 - t / 2, f.pe + m.dy - 0.75 * k - t / 2, t, t)
+          const e = ESCONDE ? arranjo.E / ESCONDE : 0
+          const sx = f.x + m.dx - (1.34 - 0.29 * e) * k - t * (0.7 - 0.6 * e)
+          const sy = Math.min(f.pe - arranjo.E * k - 0.65 * k - t / 2, cima - t * 0.62) + m.dy
+          g.drawImage(f.emblema.selo, sx, sy, t, t)
           g.globalAlpha = 1
         }
         if (f.saiu == null && (f.chegou == null || agora - f.chegou > (f.animar ? 600 : 0))) lugares.push([f, f.x])
@@ -890,7 +907,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       const fotos = fotosDe(foco.f)
       const zoom = foco.f.zoom?.fotos ?? null
       const pose = foco.tipo === "fala" ? "aceno" : "cima"
-      const base = H - 2
+      const base = H - 2 + FALANTE * K
       const alvo = entre(de.x, 2.3 * K, W - 2.3 * K)
       const kk = de.k + (K - de.k) * fala
       const x = de.x + (alvo - de.x) * fala

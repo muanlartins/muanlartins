@@ -102,6 +102,11 @@ Games are framed instead of covered (Celeste's scene, 2026-11-22; every game's s
 game at 1600×900 (Celeste's pixels whole), the overlay's pieces on the Klein ground around it (a column on the left with
 the game's plate and numbers and the camera at its foot, a band under the game that is all the stand's, in one row), and only the moments (alerts,
 banners, balloons) over it. A new piece for the game scenes finds its place on the ground, never over the game.
+**The viewers' faces as big as the place allows** (Luan, 2026-12-11: "aproximar o rosto dos personagens da tela, dando
+o máximo de destaque possível"): a character on the live fills the room it has, never a small figure in a big box.
+In a band, what holds a fan back is its height with few people and its width with many, so the stand hides the waist
+and the chest behind its riser while the height is short, and shows the whole bust once the row is full; a screen's
+3D fan lets the frame's empty room above the head go up behind the titles; a ball is as big as its row takes.
 
 ## Shape
 
