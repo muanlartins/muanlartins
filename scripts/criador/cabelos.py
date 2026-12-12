@@ -386,9 +386,15 @@ def franja_de_heroi(m):
     contorno(m, 90, 270, 12, .08, .031, el=75)
 
 
-def ondas_longas(m):
+def ondas_longas(m, comprimento=.194, cachos=False, risca=False):
     calota(m, linha_padrao(76, 105, 128), folga=.008)
-    franja(m, n=8, comp=.084, larg=.028)
+    if risca:
+        for sinal in (-1, 1):
+            for i in range(4):
+                mecha(m, sinal*(8+i*10), 46, .10+i*.01, .027, rumo=direcao(sinal*67,105),
+                      rigidez=.72, mat=int(i==2))
+    else:
+        franja(m, n=8, comp=.084, larg=.028)
     for i in range(18):
         az = 49 + i * 262 / 17
         raiz, normal = superficie(direcao(az, 60))
@@ -398,10 +404,10 @@ def ondas_longas(m):
         passos, lados = 22, 8
         for j in range(passos+1):
             t = j/passos
-            fase = t*math.pi*3.5 + i*.57
-            centro = raiz + U*(normal*.005 + Vector((0,0,-t*(.194+.018*math.cos(i))))
+            fase = t*math.pi*(6.5 if cachos else 3.5) + i*.57
+            centro = raiz + U*(normal*.005 + Vector((0,0,-t*(comprimento+.018*math.cos(i))))
                                + radial*(.029*math.sin(t*math.pi*.80)+.007*math.sin(fase)*t)
-                               + lado*(.014*math.sin(fase)*min(1,4*t)))
+                               + lado*((.022 if cachos else .014)*math.sin(fase)*min(1,4*t)))
             centro = fora(centro, U*.008)
             raio = U*(.020+.004*math.sin(math.pi*t))*max(.025, 1-t**4)
             for k in range(lados):
@@ -705,6 +711,8 @@ ESTILOS = {
     "cabelo-para-tras": dict(nome="Mechas para trás", f=penteado_para_tras),
     "cabelo-franja-partida": dict(nome="Franja partida", f=franja_de_heroi),
     "cabelo-pontas-altas": dict(nome="Pontas altas", f=pontas_altas),
+    "ondas-ate-a-cintura": dict(nome="Ondas até a cintura com risca", f=lambda m: ondas_longas(m,.37,risca=True)),
+    "cachos-em-cascata": dict(nome="Cachos em cascata", f=lambda m: ondas_longas(m,.33,cachos=True,risca=True)),
     "cabelo-ondas-longas": dict(nome="Ondas longas", f=ondas_longas),
     "cabelo-trancas-contas": dict(nome="Tranças com contas", f=trancas_com_contas, padrao=False),
     "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),

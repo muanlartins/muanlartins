@@ -4677,5 +4677,431 @@
         }
       }
     }
+  },
+  {
+    "id": "tecna",
+    "nome": "Tecna",
+    "universo": "Winx Club",
+    "assinatura": "escudo_digital",
+    "receita": {
+      "pele": "#f3cfc6",
+      "corpo": {
+        "feminino": 0.88,
+        "altura": 0.98,
+        "compacto": 0.55
+      },
+      "rosto": {
+        "olhos": "felino",
+        "iris": "simples",
+        "cilios": "longos",
+        "sobrancelha": "arqueada",
+        "nariz": "ponto",
+        "boca": "sorriso",
+        "corOlhos": "#249b98",
+        "corSobrancelha": "#8c1c65"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-chanel-diagonal",
+          "cores": [
+            "#cc257c",
+            "#8c1c65"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-zenith",
+          "cores": [
+            "#8050bd",
+            "#b6ddeb",
+            "#c7a6ff"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#8050bd",
+            "#8050bd"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#97c9e8",
+            "#7352ac"
+          ]
+        },
+        "costas": {
+          "id": "asas-de-circuito",
+          "cores": [
+            "#b7eb53",
+            "#57945b"
+          ]
+        },
+        "chapeu": {
+          "id": "capacete-de-zenith",
+          "cores": [
+            "#a986dd",
+            "#c8e8ed",
+            "#9be74b"
+          ]
+        },
+        "peito": {
+          "id": "broche-de-cristal",
+          "cores": [
+            "#c8e8ed",
+            "#9be74b"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "bloom",
+    "nome": "Bloom",
+    "universo": "Winx Club",
+    "assinatura": "chama_do_dragao",
+    "receita": {
+      "pele": "#facdb6",
+      "corpo": {
+        "feminino": 0.88,
+        "altura": 0.98,
+        "compacto": 0.55
+      },
+      "rosto": {
+        "olhos": "grande",
+        "iris": "simples",
+        "cilios": "longos",
+        "sobrancelha": "arqueada",
+        "nariz": "ponto",
+        "boca": "sorriso",
+        "corOlhos": "#278fbb",
+        "corSobrancelha": "#ff8539"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "ondas-ate-a-cintura",
+          "cores": [
+            "#d64e26",
+            "#ff8539"
+          ]
+        },
+        "cima": {
+          "id": "top-de-fada",
+          "cores": [
+            "#23a8d9",
+            "#92dfeb"
+          ]
+        },
+        "baixo": {
+          "id": "saia-com-short",
+          "cores": [
+            "#23a8d9",
+            "#92dfeb",
+            "#3684c9"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#279fdb",
+            "#a5edf2"
+          ]
+        },
+        "costas": {
+          "id": "asas-de-petala",
+          "cores": [
+            "#b5e9f7",
+            "#5785c8",
+            "#ebe1ff"
+          ]
+        },
+        "chapeu": {
+          "id": "diadema-de-hyrule",
+          "cores": [
+            "#f7c14a",
+            "#56cfe7"
+          ]
+        },
+        "peito": {
+          "id": "broche-de-cristal",
+          "cores": [
+            "#f5ca58",
+            "#ffdc87"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "stella",
+    "nome": "Stella",
+    "universo": "Winx Club",
+    "assinatura": "disco_solar",
+    "receita": {
+      "pele": "#efbe93",
+      "corpo": {
+        "feminino": 0.88,
+        "altura": 1.03,
+        "compacto": 0.55
+      },
+      "rosto": {
+        "olhos": "felino",
+        "iris": "simples",
+        "cilios": "longos",
+        "sobrancelha": "arqueada",
+        "nariz": "ponto",
+        "boca": "sorriso",
+        "corOlhos": "#b7792c",
+        "corSobrancelha": "#ffdf70"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-duplo",
+          "cores": [
+            "#f3b933",
+            "#ffdf70"
+          ]
+        },
+        "cima": {
+          "id": "top-de-fada",
+          "cores": [
+            "#ff9223",
+            "#ffbd49"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#f49423",
+            "#f49423"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#f48419",
+            "#ffe77d"
+          ]
+        },
+        "costas": {
+          "id": "asas-de-libelula",
+          "cores": [
+            "#bfeafb",
+            "#659cc9",
+            "#fff6bf"
+          ]
+        },
+        "orelhas": {
+          "id": "argolas",
+          "cores": [
+            "#ffce4c"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "flora",
+    "nome": "Flora",
+    "universo": "Winx Club",
+    "assinatura": "jardim_de_alfea",
+    "receita": {
+      "pele": "#c99571",
+      "corpo": {
+        "feminino": 0.88,
+        "altura": 0.98,
+        "compacto": 0.55
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "iris": "simples",
+        "cilios": "longos",
+        "sobrancelha": "arqueada",
+        "nariz": "ponto",
+        "boca": "sorriso",
+        "corOlhos": "#618945",
+        "corSobrancelha": "#dca46b"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "ondas-ate-a-cintura",
+          "cores": [
+            "#925537",
+            "#dca46b"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-fada",
+          "cores": [
+            "#eb78ae",
+            "#ffc2d4",
+            "#92bd65"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#d66b9c",
+            "#d66b9c"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#e77aaf",
+            "#faaaca"
+          ]
+        },
+        "costas": {
+          "id": "asas-de-petala",
+          "cores": [
+            "#efb7d2",
+            "#b370ad",
+            "#ffc981"
+          ]
+        },
+        "pescoco": {
+          "id": "colar-de-concha",
+          "cores": [
+            "#81b363",
+            "#ec8aaa"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "musa",
+    "nome": "Musa",
+    "universo": "Winx Club",
+    "assinatura": "pulso_sonoro",
+    "receita": {
+      "pele": "#f0c4a8",
+      "corpo": {
+        "feminino": 0.88,
+        "altura": 0.94,
+        "compacto": 0.55
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "iris": "simples",
+        "cilios": "longos",
+        "sobrancelha": "arqueada",
+        "nariz": "ponto",
+        "boca": "sorriso",
+        "corOlhos": "#354e86",
+        "corSobrancelha": "#414774"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "chiquinhas-desencontradas",
+          "cores": [
+            "#27284d",
+            "#414774"
+          ]
+        },
+        "cima": {
+          "id": "top-de-fada",
+          "cores": [
+            "#d83655",
+            "#f48a9d"
+          ]
+        },
+        "baixo": {
+          "id": "saia-com-short",
+          "cores": [
+            "#d83655",
+            "#f48a9d",
+            "#b43153"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#ce3452",
+            "#f6798e"
+          ]
+        },
+        "costas": {
+          "id": "asas-de-libelula",
+          "cores": [
+            "#ced9f4",
+            "#816aaf",
+            "#f6b9cf"
+          ]
+        },
+        "orelhas": {
+          "id": "fones-de-melodia",
+          "cores": [
+            "#cc577e",
+            "#413554",
+            "#f1c3dd"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "aisha",
+    "nome": "Aisha",
+    "universo": "Winx Club",
+    "assinatura": "mare_de_morphix",
+    "receita": {
+      "pele": "#9c6147",
+      "corpo": {
+        "feminino": 0.88,
+        "altura": 1.02,
+        "compacto": 0.55
+      },
+      "rosto": {
+        "olhos": "grande",
+        "iris": "simples",
+        "cilios": "longos",
+        "sobrancelha": "arqueada",
+        "nariz": "ponto",
+        "boca": "sorriso",
+        "corOlhos": "#367e81",
+        "corSobrancelha": "#955a3d"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cachos-em-cascata",
+          "cores": [
+            "#643c30",
+            "#955a3d"
+          ]
+        },
+        "cima": {
+          "id": "top-de-fada",
+          "cores": [
+            "#75bd50",
+            "#bce272"
+          ]
+        },
+        "baixo": {
+          "id": "saia-com-short",
+          "cores": [
+            "#75bd50",
+            "#bce272",
+            "#499861"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#58a052",
+            "#a4d769"
+          ]
+        },
+        "costas": {
+          "id": "asas-de-onda",
+          "cores": [
+            "#d7f0ad",
+            "#6bbd94",
+            "#f5d3ef"
+          ]
+        }
+      }
+    }
   }
 ]
