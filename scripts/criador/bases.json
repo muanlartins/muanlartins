@@ -4420,5 +4420,262 @@
         }
       }
     }
+  },
+  {
+    "id": "seu-madruga",
+    "nome": "Seu Madruga",
+    "universo": "Chaves",
+    "assinatura": "ora_veja_so",
+    "receita": {
+      "pele": "#d5a078",
+      "corpo": {
+        "altura": 1.1,
+        "compacto": 0.12
+      },
+      "rosto": {
+        "olhos": "caido",
+        "iris": "pequena",
+        "sobrancelha": "grossa",
+        "nariz": "narinas",
+        "narizTam": 0.46,
+        "bochecha": -0.78,
+        "queixo": 0.54,
+        "marcas": [
+          "olheiras",
+          "rugas-de-mestre"
+        ],
+        "corOlhos": "#473329",
+        "corSobrancelha": "#44332d"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-curto-com-risca",
+          "cores": [
+            "#433b38",
+            "#66564b"
+          ]
+        },
+        "chapeu": {
+          "id": "chapeu-de-pescador-azul",
+          "cores": [
+            "#a7bed1",
+            "#7a97b2"
+          ]
+        },
+        "face": {
+          "id": "bigode-de-seu-madruga",
+          "cores": [
+            "#39302c"
+          ]
+        },
+        "cima": {
+          "id": "camiseta",
+          "cores": [
+            "#3b3c40",
+            "#434346"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#536d86",
+            "#43586e"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#e5dcca",
+            "#a8977d"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "chaves",
+    "nome": "Chaves",
+    "universo": "Chaves",
+    "assinatura": "sem_querer_querendo",
+    "receita": {
+      "pele": "#dfb391",
+      "corpo": {
+        "altura": 0.91,
+        "compacto": 0.91
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "sobrancelha": "preocupada",
+        "iris": "simples",
+        "boca": "pequena",
+        "marcas": [
+          "sardas"
+        ],
+        "corOlhos": "#593d2b"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-mechas-desfiadas",
+          "cores": [
+            "#71492c",
+            "#573623"
+          ]
+        },
+        "chapeu": {
+          "id": "gorro-xadrez-de-abas",
+          "cores": [
+            "#858958",
+            "#526445",
+            "#aaa475"
+          ]
+        },
+        "cima": {
+          "id": "camiseta-com-suspensorio",
+          "cores": [
+            "#ddceb2",
+            "#776e5b",
+            "#c07c43"
+          ]
+        },
+        "baixo": {
+          "id": "bermuda",
+          "cores": [
+            "#aa8868",
+            "#8f725c"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#695441",
+            "#b8a58b"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "kiko",
+    "nome": "Kiko",
+    "universo": "Chaves",
+    "assinatura": "bola_quadrada",
+    "receita": {
+      "pele": "#edc39e",
+      "corpo": {
+        "altura": 0.98,
+        "compacto": 0.83,
+        "cheinho": 0.26
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "sobrancelha": "alta",
+        "bochecha": 1,
+        "queixo": -0.48,
+        "boca": "bochechas-infladas",
+        "marcas": [
+          "blush"
+        ],
+        "corOlhos": "#4e392b"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-curto",
+          "cores": [
+            "#322a24",
+            "#45352c"
+          ]
+        },
+        "chapeu": {
+          "id": "bone-de-gomos-coloridos",
+          "cores": [
+            "#27364d",
+            "#bc4637",
+            "#e5b94a"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-marinheiro",
+          "cores": [
+            "#23252b",
+            "#efc45b",
+            "#be3c35"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#26292f",
+            "#26292f"
+          ]
+        },
+        "pes": {
+          "id": "sapato-com-meiao",
+          "cores": [
+            "#37312b",
+            "#e8bc49"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "chiquinha",
+    "nome": "Chiquinha",
+    "universo": "Chaves",
+    "assinatura": "choro_da_chiquinha",
+    "receita": {
+      "pele": "#e6bb97",
+      "corpo": {
+        "altura": 0.9,
+        "compacto": 1.1,
+        "feminino": 0.85
+      },
+      "rosto": {
+        "olhos": "grande",
+        "sobrancelha": "arqueada",
+        "boca": "presinha",
+        "marcas": [
+          "sardas"
+        ],
+        "corOlhos": "#674630"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "chiquinhas-desencontradas",
+          "cores": [
+            "#4d342a",
+            "#624333"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-redondos",
+          "cores": [
+            "#3b3029"
+          ]
+        },
+        "cima": {
+          "id": "vestido-com-cardiga",
+          "cores": [
+            "#779e50",
+            "#b7443b",
+            "#f0dfbd"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#e6ceb4",
+            "#e6ceb4"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#4c352b",
+            "#785344"
+          ]
+        }
+      }
+    }
   }
 ]

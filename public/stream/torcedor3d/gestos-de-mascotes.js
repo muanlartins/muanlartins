@@ -1,3 +1,4 @@
+import { maosDaVila, olharDaVila, efeitosDaVila } from "./gestos-da-vila.js"
 import { maosDeDanville, olharDeDanville, efeitosDeDanville } from "./gestos-de-danville.js"
 import { v, suave, TAU, grupo, curva, ovo } from "./formas-de-efeito.js"
 
@@ -7,6 +8,7 @@ const janela = (p, a, b, c, d) => suave(p, a, b) * (1 - suave(p, c, d))
 // se misturam ao clipe do esqueleto para o mesmo gesto caber em outro corpo.
 export const gestosDeMascote = {
   ...maosDeDanville,
+  ...maosDaVila,
   banana_no_alto(p) {
     const alto = janela(p, 0.18, 0.41, 0.77, 0.95)
     const impulso = janela(p, 0.02, 0.13, 0.16, 0.31)
@@ -64,6 +66,7 @@ export const gestosDeMascote = {
 
 // Pitch, turn and tilt are in the actor's frame. Each phrase returns to the underlying clip.
 export function olharDeMascote(nome, p) {
+  if (Object.hasOwn(maosDaVila, nome)) return olharDaVila(nome, p)
   if (Object.hasOwn(maosDeDanville, nome)) return olharDeDanville(nome, p)
   const pulso = janela(p, 0.04, 0.27, 0.78, 0.97)
   switch (nome) {
@@ -248,6 +251,7 @@ function gotasDoPeixe(g) {
 
 export const efeitosDeMascote = {
   ...efeitosDeDanville,
+  ...efeitosDaVila,
   banana_no_alto: festaDaBanana,
   solo_de_ukulele: notasDoUkulele,
   abraco_no_tim: afetoDoUrso,

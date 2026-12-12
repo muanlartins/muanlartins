@@ -181,6 +181,12 @@ PECAS["tunica-cruzada"] = dict(PECAS["vestido-de-maga"], nome="Túnica transpass
                                cores=["#e5dcc6","#c2ae96","#72513d"], saia=.66, folga=.018, solta=.014)
 
 
+PECAS["camiseta-com-suspensorio"] = dict(PECAS["camiseta"], nome="Camiseta listrada com suspensório",
+    tipo="suspensorio", padrao=False, cores=["#d8c6a3","#6e6451","#be713a"], estampa=False)
+PECAS["blusa-de-marinheiro"] = dict(PECAS["manga-longa"], nome="Blusa de marinheiro com lenço",
+    tipo="marinheiro", padrao=False, cores=["#222632","#e3ad38","#c4463a"], estampa=False)
+PECAS["vestido-com-cardiga"] = dict(PECAS["vestido-de-inverno"], nome="Vestido com cardigã de uma manga",
+    tipo="cardiga", padrao=False, cores=["#789e55","#ae3534","#e1d6af"], saia=.56)
 PECAS["camiseta-listras-largas"] = dict(PECAS["camiseta"], nome="Camiseta de listras largas",
     tipo="listras", padrao=False, cores=["#ee902e", "#fff2ce"], estampa=False)
 PECAS["camisa-de-cintura-alta"] = dict(PECAS["camiseta"], nome="Camisa de cintura alta",
@@ -193,6 +199,9 @@ PECAS["asas-nadadeiras"] = dict(PECAS["regata"], nome="Asas nadadeiras", padrao=
     cores=["#242c39","#414956"], cobre={"tronco":[.12,.80], "braco":[0,9]}, estampa=False)
 PECAS["pes-palmados"] = dict(PECAS["tenis"], nome="Pés palmados", padrao=False,
     cores=["#e5a052","#bf7640"], folga=.004, solta=.001)
+PECAS["sapato-com-meiao"] = dict(PECAS["bota-dobrada"], nome="Sapatos com meião", tipo="meiao",
+    cores=["#37312b","#e6b845"], folga=.007, solta=.003,
+    cortes=[(p,-d,s,lado,True,0) for p,d,s,lado,*_ in perna(.54)], cobre={"perna":[.55,9]})
 PECAS["botas-ajustadas"] = dict(PECAS["bota-dobrada"], nome="Botas ajustadas", folga=.008, solta=.002)
 PECAS["vestido-de-cerimonia"] = dict(PECAS["vestido-de-inverno"], nome="Vestido de cerimônia",
                                      folga=.018, solta=.012, saia=.40, folga_da_saia=.012)
@@ -365,9 +374,9 @@ def vestir(ob, d, cadeia_da_face):
             p.material_index = int(cad[0] != BRACO and c.z < z_tronco(.25))
         else:
             p.material_index = 1 if faixa else 0
-    if d.get("tipo") in ("colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
+    if d.get("tipo") in ("suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
+    if d.get("tipo") in ("suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -391,6 +400,45 @@ def paineis_da_roupa(ob, d):
             dividir((0, 0, z), vertical)
         for f in bm.faces:
             f.material_index = sum(f.calc_center_median().z < z for z in alturas) % 2
+    elif d["tipo"] == "suspensorio":
+        alturas = [z_tronco(n/12) for n in range(1,11)]
+        for z in alturas:
+            dividir((0,0,z), vertical)
+        inclinacoes = (.36, -.12)  # os dois tirantes passam pelo mesmo ombro
+        for inclinacao in inclinacoes:
+            for x in (.064,.085):
+                dividir((x,0,TOPO),(1,0,-inclinacao))
+        for f in bm.faces:
+            c = f.calc_center_median()
+            faixa = any(.064 < c.x-inclinacao*(c.z-TOPO) < .085 for inclinacao in inclinacoes)
+            f.material_index = 2 if faixa else sum(c.z < z for z in alturas) % 2
+    elif d["tipo"] == "marinheiro":
+        # Twin gold stripes across the V collar, plus the red neckerchief down its centre.
+        peito = z_tronco(.38)
+        for lado in (-1,1):
+            for h in (0,.010,.021,.031):
+                dividir((0,0,peito+h),(-lado*.74,0,1))
+            dividir((lado*.017,0,peito),(1,0,0))
+        for z in (z_tronco(.18),z_tronco(.60)):
+            dividir((0,0,z),vertical)
+        for f in bm.faces:
+            c = f.calc_center_median()
+            h = c.z-peito-.74*abs(c.x)
+            lenco = abs(c.x)<.017 and z_tronco(.60)<c.z<z_tronco(.18) and c.y<O["J_Bip_C_Neck"].y
+            f.material_index = 2 if lenco else int(0<h<.010 or .021<h<.031)
+    elif d["tipo"] == "cardiga":
+        for z in (z_tronco(.09), z_tronco(.16)):
+            dividir((0,0,z),vertical)
+        dividir((.056,0,z_tronco(.25)),(1,0,-.22))
+        for f in bm.faces:
+            c = f.calc_center_median()
+            manga = c.x-.22*(c.z-z_tronco(.25)) > .056
+            f.material_index = 2 if c.z>z_tronco(.09) else int(manga or c.z>z_tronco(.16))
+    elif d["tipo"] == "meiao":
+        tornozelo = O["L_Foot"].z + .023
+        dividir((0,0,tornozelo),vertical)
+        for f in bm.faces:
+            f.material_index = int(f.calc_center_median().z > tornozelo)
     elif d["tipo"] == "bota":
         dobra = max(v.co.z for v in bm.verts) - .052
         dividir(Vector((0, 0, dobra)), vertical)

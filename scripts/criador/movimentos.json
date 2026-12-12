@@ -1548,6 +1548,102 @@
           ]
         ]
       }
+    },
+    "ora_veja_so": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Ora, veja só!",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "grito"
+          ],
+          [
+            0.76,
+            "neutro"
+          ]
+        ]
+      }
+    },
+    "sem_querer_querendo": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.74,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Foi sem querer querendo",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.33,
+            "triste"
+          ],
+          [
+            0.76,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "bola_quadrada": {
+      "fonte": "ual2",
+      "clipe": "Chest_Open",
+      "velocidade": 0.82,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mostrar a bola quadrada",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.42,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "choro_da_chiquinha": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Choro da Chiquinha",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.18,
+            "triste"
+          ],
+          [
+            0.44,
+            "grito"
+          ],
+          [
+            0.8,
+            "triste"
+          ]
+        ]
+      }
     }
   }
 }

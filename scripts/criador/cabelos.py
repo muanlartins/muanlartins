@@ -491,17 +491,18 @@ def entradas(m):
                   rigidez=.36, afasta=.003)
 
 
-def marias_chiquinhas(m):
+def marias_chiquinhas(m, desencontradas=False):
     calota(m, linha_padrao(72, 101, 125), folga=0.005)
     franja(m, n=7, comp=0.095, larg=0.025)
     costeletas(m, 0.075)
     for lado in [-1, 1]:
-        az = lado * 119
-        p, n = superficie(direcao(az, 48))
+        az = lado * (98 if desencontradas else 119)
+        polar = (44 if lado < 0 else 77) if desencontradas else 48
+        p, n = superficie(direcao(az, polar))
         coque(m, p + n * 0.022 * U, 0.035)
         for i in range(5):
-            mecha(m, az + i * 3 - 6, 48, 0.30, 0.042, 0.018,
-                  rumo=Vector((lado * 0.38, 0.10, -1)), rigidez=0.73, afasta=0.021,
+            mecha(m, az + i * 3 - 6, polar, 0.17 if desencontradas else 0.30, 0.042, 0.018,
+                  rumo=Vector((lado * (0.92 if desencontradas else 0.38), 0.10, -1)), rigidez=0.73, afasta=0.021,
                   abraca=False, ponta=1.45)
 
 
@@ -707,6 +708,7 @@ ESTILOS = {
     "cabelo-ondas-longas": dict(nome="Ondas longas", f=ondas_longas),
     "cabelo-trancas-contas": dict(nome="Tranças com contas", f=trancas_com_contas, padrao=False),
     "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),
+    "chiquinhas-desencontradas": dict(nome="Chiquinhas desencontradas", f=lambda m: marias_chiquinhas(m, True), padrao=False),
     "cabelo-duplo": dict(nome="Marias-chiquinhas", f=marias_chiquinhas, padrao=False),
     "cabelo-curto": dict(nome="Curto", f=curto, padrao=True),
     "cabelo-lateral": dict(nome="Franja de lado", f=lateral, padrao=True),
