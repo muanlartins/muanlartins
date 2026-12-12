@@ -310,6 +310,14 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
       for (const [i, braco] of bracos.entries()) {
         alvos[i] = local(braco.dedo).lerp(destinos[i].add(h), peso)
       }
+    } else if (nome === "tocar_ocarina") {
+      const tocar = janela(p, .03, .26, .80, .98)
+      alvos[0] = h.clone().add(v(.17 - .115*tocar, -.32 + .26*tocar, .23 + .07*tocar))
+      alvos[1] = h.clone().add(v(-.18, -.32 + .20*tocar, .22))
+    } else if (nome === "luz_da_sabedoria") {
+      const erguer = janela(p, .04, .4, .76, .98)
+      alvos[0] = h.clone().add(v(.21 + .07*erguer, -.33 + .53*erguer, .18 + .06*erguer))
+      alvos[1] = h.clone().add(v(-.20 + .16*erguer, -.32 + .18*erguer, .19))
     } else if(nome==="solo_de_clarinete"){
       alvos[0]=v(h.x+.04,h.y-.24,h.z+.24)
       alvos[1]=v(h.x-.035,h.y-.30,h.z+.25)
@@ -474,6 +482,13 @@ export function instalarEmotes(copia, raiz, ossos, modeloTaca, pintar) {
         }
         const peso = nome === "abraco_no_tim" ? janela(p, .16, .43, .71, .93) : janela(p, .04, .17, .83, .96)
         alvos[i].lerp(contato, peso)
+      }
+      if (i === 1 && nome === "tocar_ocarina" && copia.instrumentos) {
+        const instrumento = copia.instrumentos
+        const boca = h.clone().add(v(0, -.015, .17))
+        instrumento.apontar(nome, "mao", boca)
+        const contato = instrumento.medir("mao", [-.19, .082, .12])
+        alvos[i].lerp(contato, janela(p, .03, .24, .81, .98))
       }
       if (i === 1 && (nome === "ajuste_de_precisao" || nome === "acionar_inator")) {
         const instrumento = copia.instrumentos
