@@ -11,7 +11,7 @@ ADERECO = dict(slot="cintura", ponto="cintura", nome="Tabardo da família real",
 def modelar(m):
     # The embroidered panel follows the widening skirt from the waist to the hem.
     def placa(nome, pontos, avanco, cor):
-        return secoes(m, nome, [[(x,-max(.106, .066-.252*z)-avanco-d,z) for x,z in pontos]
+        return secoes(m, nome, [[(x,-.117+.177*z-avanco-d,z) for x,z in pontos]
                                 for d in (0,.012)], cor, suave=False)
 
     borda = [(-.256,.086),(.256,.086),(.235,-.56),(0,-.735),(-.235,-.56)]
