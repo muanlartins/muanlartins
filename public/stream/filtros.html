@@ -119,7 +119,9 @@
       Cut out (2026-12-06, Luan: "um green screen pro fundo do Terapia ... como se me integrasse ao ambiente"): in the
       scenes that put him inside their own room, Terapia and Aula, the dock sends opcoes.recorte and the page keeps only
       him, the rest transparent over the room's page (OBS has no camera under this source there), with no filter on
-      too, which keeps the camera open (recorteScene below; ?recorte in a browser).
+      too, which keeps the camera open (recorteScene below; ?recorte in a browser). When the dock has said nothing for
+      10 s, the page goes by the scene OBS says is on the air (Terapia and Aula cut him out), so he never vanishes under
+      the room because the dock lost OBS (2026-12-11).
 
       ?debug shows fps, how long each model takes and the hands seen; ?cpu runs the models on the CPU;
       ?modo=pop|bola|phoenix|sova|octane|fennec|lente starts with a filter on; ?texto=A|B the title's two lines in Pop; it frames the camera as OBS's
@@ -2201,8 +2203,29 @@
       // The dock's wish (or ?gorro, G); a filter whose look includes it (`gorro: true` on its module: Papai Noel; `gorro: "elfo"`, the Elfo's green one) puts
       // it on while it's the one on, whatever the dock says; `gorro: false` (the Grinch) takes it off the same way.
       let gorroDoca = q.has("gorro")
-      // Him cut out of the camera (recorteScene): the dock's `recorte` in the scenes with a room of their own.
+      // Him cut out of the camera (recorteScene): the dock's `recorte` in the scenes with a room of their own. The dock
+      // repeats its word every 4 s; when it falls silent (2026-12-11: a fake obs-websocket took the docks for two hours
+      // and Luan vanished from the Aula, under its room), the scene on the air decides, as OBS tells this page itself
+      // (page permission 2): cut out in Terapia and Aula, not elsewhere.
       let recorteQuer = q.has("recorte")
+      let recorteDoca = recorteQuer
+      let docaFalouEm = -1e9
+      let cenaNoAr = null
+      const CENAS_COM_SALA = new Set(["Terapia", "Aula"])
+      function decidirRecorte() {
+        recorteQuer = cenaNoAr === null || performance.now() - docaFalouEm < 10000 ? recorteDoca : CENAS_COM_SALA.has(cenaNoAr)
+      }
+      addEventListener("obsSceneChanged", ({ detail }) => {
+        if (typeof detail?.name === "string") cenaNoAr = detail.name
+        decidirRecorte()
+      })
+      try {
+        window.obsstudio?.getCurrentScene?.((c) => {
+          if (typeof c?.name === "string" && cenaNoAr === null) cenaNoAr = c.name
+          decidirRecorte()
+        })
+      } catch {}
+      setInterval(decidirRecorte, 1000)
       gorro.want = gorroDoca
       // ---------- Santa's sleigh behind him (treno.js) ----------
       // The dock's "Trenó no fundo" (opcoes.treno; ?treno-fundo in a browser): now and then the sleigh flies across the
@@ -2523,7 +2546,9 @@
           // The Santa hat, over any filter or none.
           if (detail.opcoes.gorro !== undefined) gorroDoca = !!detail.opcoes.gorro
           // Cut out, in the scenes that put him in their room (the dock's CENA_OPCOES).
-          if (detail.opcoes.recorte !== undefined) recorteQuer = !!detail.opcoes.recorte
+          if (detail.opcoes.recorte !== undefined) recorteDoca = !!detail.opcoes.recorte
+          docaFalouEm = performance.now()
+          decidirRecorte()
           // Santa's sleigh flying behind him now and then.
           if (detail.opcoes.treno !== undefined) treno.ligar(!!detail.opcoes.treno)
           // And each module's own switches, on or not (Sova's drone flying behind him).

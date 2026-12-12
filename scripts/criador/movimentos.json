@@ -39,6 +39,14 @@
       "fonte": "ual1",
       "clipe": "Sitting_Enter"
     },
+    "sentado_quieto": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Idle_Loop"
+    },
+    "sentado_falando": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Talking_Loop"
+    },
     "pulo_sobe": {
       "fonte": "ual1",
       "clipe": "Jump_Start"

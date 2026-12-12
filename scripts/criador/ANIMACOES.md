@@ -58,7 +58,8 @@ fontes/*.glb ──transferir.py (Blender)──▶ movimentos.glb ──kit─�
 4. **Look at it** (below), fix the options, build again.
 5. **Ship it:** copy it into the kit (`~/.local/share/muanlartins/criador/kit/movimentos.glb`) and publish the kit
    (`README.md`, "Shipping the kit"; `movimentos.glb` is in its package). Add the name to `DE_PE` in
-   `public/stream/torcedor3d/vivo.js` (`scripts/criador.test.mjs` fails until it's there).
+   `public/stream/torcedor3d/vivo.js`, or to `SENTADOS` for a seated one (`scripts/criador.test.mjs` fails until it's
+   in one of them).
 
 ### What `transferir.py` does
 
@@ -111,13 +112,15 @@ The salsa (`danca`) and Quaternius step (`passinho`) free the hands for the dura
 - `atualizar(t)` plays it at `t` seconds (the scene keeps the clock: a one-shot runs from 0, a loop wraps);
 - `passada("andar")` is the walk's speed in the root's units a second, measured off its feet: move the root that fast
   (times its scale) and the feet stay planted;
-- `DE_PE` clips are placed with their feet on the idle's floor: the scene puts the root on the floor;
+- `DE_PE` clips are placed with their feet on the idle's floor: the scene puts the root on the floor; `SENTADOS`
+  (`sentado_quieto`, `sentado_falando`) by their hips, as Codex's `sentado`, on the seat the scene gives them;
 - `alcancar({ R: ponto })` pulls a hand to a point over the clip (two-bone IK: writing on a board, holding a mouse)
   and `olhar(giro)` turns the head over it.
 
 The Aula's detention (`public/stream/aula.html`, "on foot") is the example: standing up from the desk (`levantar`),
 walking the free lanes (`andar`), jumping onto the books (`pulo_sobe`, an arc the scene draws, `pulo_pousa`),
-writing with the hand on the chalk (`em_pe` + IK), sulking in the corner (`emburrado`), and back (`sentar`).
+writing with the hand on the chalk (`em_pe` + IK), sulking in the corner on a stool (`emburrado`), and back (`sentar`); seated, the class
+idles on `sentado_quieto` and talks on `sentado_falando` while its line is up.
 
 ## Who does what
 
