@@ -73,8 +73,9 @@ function chamaDoDragao(g) {
   }
   return (p,{direita})=>{
     fogo.position.copy(direita)
-    fogo.position.z += .32*suave(p,.51,.81)
-    fogo.rotation.z = p*TAU
+    const avanco = suave(p,.51,.81)
+    fogo.position.add(v(-.24*avanco,.09*avanco,.25*avanco))
+    fogo.rotation.set(-.18,-.76,p*TAU,"YXZ")
     fogo.scale.setScalar(janela(p,.29,.52,.69,.86))
   }
 }

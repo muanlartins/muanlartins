@@ -1766,9 +1766,9 @@
       }
     },
     "mare_de_morphix": {
-      "fonte": "ual2",
-      "clipe": "Slide_Exit",
-      "velocidade": 0.55,
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 0.72,
       "no_lugar": true,
       "olhar": "frente",
       "acao": {
