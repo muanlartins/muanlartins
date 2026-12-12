@@ -27,6 +27,7 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pul
   "fulgor_negro", "cao_divino", "ressonancia", "vazio_roxo", "festa_do_su", "bolhas_de_sabao", "solo_de_clarinete", "plano_genial", "estrela_do_mar",
   "banana_no_alto", "solo_de_ukulele", "abraco_no_tim", "pedra_de_estimacao", "comando_do_capitao", "analise_tatica",
   "truque_do_rico", "peixe_de_presente",
+  "chuva_de_migalhas", "broto_na_palma", "mix_galactico", "equilibrio_de_zen", "diagnostico_orbital",
   "escudo_digital", "chama_do_dragao", "disco_solar", "jardim_de_alfea", "pulso_sonoro", "mare_de_morphix",
   "ora_veja_so", "sem_querer_querendo", "bola_quadrada", "choro_da_chiquinha",
   "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator"])

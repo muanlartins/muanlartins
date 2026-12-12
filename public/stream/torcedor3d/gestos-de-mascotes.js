@@ -1,3 +1,4 @@
+import { maosDosGuardioes, olharDosGuardioes, efeitosDosGuardioes } from "./gestos-dos-guardioes.js"
 import { maosDeWinx, olharDeWinx, efeitosDeWinx } from "./gestos-de-winx.js"
 import { maosDaVila, olharDaVila, efeitosDaVila } from "./gestos-da-vila.js"
 import { maosDeDanville, olharDeDanville, efeitosDeDanville } from "./gestos-de-danville.js"
@@ -11,6 +12,11 @@ export const gestosDeMascote = {
   ...maosDeDanville,
   ...maosDaVila,
   ...maosDeWinx,
+  ...maosDosGuardioes,
+  chuva_de_migalhas(p) {
+    const jogar = janela(p, .25, .48, .64, .94)
+    return [1,-1].map(s => v(s*(.12+.22*jogar), -.38+.27*jogar, .23+.06*jogar))
+  },
   banana_no_alto(p) {
     const alto = janela(p, 0.18, 0.41, 0.77, 0.95)
     const impulso = janela(p, 0.02, 0.13, 0.16, 0.31)
@@ -68,11 +74,14 @@ export const gestosDeMascote = {
 
 // Pitch, turn and tilt are in the actor's frame. Each phrase returns to the underlying clip.
 export function olharDeMascote(nome, p) {
+  if (Object.hasOwn(maosDosGuardioes, nome)) return olharDosGuardioes(nome, p)
   if (Object.hasOwn(maosDeWinx, nome)) return olharDeWinx(nome, p)
   if (Object.hasOwn(maosDaVila, nome)) return olharDaVila(nome, p)
   if (Object.hasOwn(maosDeDanville, nome)) return olharDeDanville(nome, p)
   const pulso = janela(p, 0.04, 0.27, 0.78, 0.97)
   switch (nome) {
+    case "chuva_de_migalhas":
+      return v(-.12, .09, -.035).multiplyScalar(pulso)
     case "banana_no_alto": {
       const alto = janela(p, 0.14, 0.39, 0.76, 0.96)
       return v(-0.16 * alto, 0.3 * alto, -0.07 * alto)
@@ -256,6 +265,19 @@ export const efeitosDeMascote = {
   ...efeitosDeDanville,
   ...efeitosDaVila,
   ...efeitosDeWinx,
+  chuva_de_migalhas(g) {
+    const migalhas = Array.from({length: 12}, (_,i) => ovo(g, i%3 ? 0xe9b769 : 0xbe844c, 0,0,0, .01,.013,.008))
+    return (p, { esquerda, direita }) => migalhas.forEach((m,i) => {
+      const t = (p - .38 - i%3*.023) / .42
+      m.visible = t > 0 && t < 1
+      if (!m.visible) return
+      const sinal = i%2 ? 1 : -1
+      m.position.copy(sinal > 0 ? esquerda : direita).add(v(sinal*t*(.11+.022*i), (.83*t-1.04*t*t)*(.65+.055*i), t*.08))
+      m.rotation.z = i+t*5
+      m.scale.set(.012,.016,.009).multiplyScalar(1-suave(t,.76,1))
+    })
+  },
+  ...efeitosDosGuardioes,
   banana_no_alto: festaDaBanana,
   solo_de_ukulele: notasDoUkulele,
   abraco_no_tim: afetoDoUrso,
