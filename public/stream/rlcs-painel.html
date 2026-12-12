@@ -326,9 +326,9 @@
         for (const b of $("camera").querySelectorAll("button")) {
           b.setAttribute("aria-pressed", String(s.modo?.cena === "estudio" && (b.dataset.telao === "1") === telao))
         }
-        // the series picker: the hub's current one unless Luan picked another
+        // the series picker: the hub's current one unless Luan picked another here (the studio's last pick goes stale)
         const lista = s.series.filter((x) => x.a && x.b)
-        serieEscolhida ??= s.modo?.serie ?? s.atual
+        serieEscolhida ??= s.atual
         $("serie").innerHTML = lista
           .slice()
           .reverse()
