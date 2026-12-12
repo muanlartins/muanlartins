@@ -431,7 +431,9 @@ Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`,
 
 ### Phineas e Ferb
 
-Perry usa o fedora separado da cabeça, o bico arredondado e a cauda achatada com trama diagonal. Phineas tem o nariz em cunha, a camiseta listrada e as sardas. Ferb tem o cabelo verde, o nariz comprido e a cintura roxa alta. O Dr. Doofenshmirtz usa o jaleco sobre a camiseta escura e tem o nariz adunco. [Guia de personagens do Disney+](https://www.disneyplus.com/explore/articles/phineas-and-ferb-season-5-creator-interview-and-characters-guide)
+Perry usa o fedora separado da cabeça, o bico arredondado e a cauda achatada com trama diagonal. Phineas tem o nariz em cunha, a camiseta listrada e as sardas. Ferb tem o cabelo verde, o nariz largo de frente achatada e a cintura roxa alta. O Dr. Doofenshmirtz usa o jaleco sobre a camiseta escura e tem o nariz adunco. [Guia de personagens do Disney+](https://www.disneyplus.com/explore/articles/phineas-and-ferb-season-5-creator-interview-and-characters-guide)
+
+Ao modelar os narizes, enterre o dorso na face. Confira a rampa triangular do Phineas, a largura do nariz do Ferb e a curva descendente do doutor de frente, em três quartos e de perfil.
 
 Na prancha de perfil, confira a saída da cauda e a folga entre a aba e os olhos de Perry. Nos vídeos, a mão de Phineas apresenta a lâmpada, a mão livre de Ferb apoia a porca na ponta da chave, e o dedo do doutor aciona o botão antes da espiral. O gesto de Perry passa da mão na aba para os braços cruzados. As quatro ações também rodam em outros corpos. A fila de revisão aceita o slug `phineas-e-ferb`.
 

@@ -1,9 +1,8 @@
 from pathlib import Path
 import sys
-from math import cos, sin
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _formas import angulos, secoes
+from _formas import nariz
 
 ADERECO = dict(
     nome="Nariz triangular",
@@ -14,20 +13,19 @@ ADERECO = dict(
 
 
 def modelar(m):
-    perfil = [
-        (-0.84, 0.21, 0.18, -1.12),
-        (-1.09, 0.28, 0.22, -1.22),
-        (-1.43, 0.19, 0.19, -1.24),
-        (-1.74, 0.036, 0.035, -1.22),
+    # A aresta desce em diagonal até uma ponta curta com a base quase horizontal.
+    niveis = [
+        (-1.324, 0.125, 0.940),
+        (-1.306, 0.235, 1.170),
+        (-1.276, 0.255, 1.350),
+        (-1.245, 0.255, 1.360),
+        (-1.149, 0.203, 1.190),
+        (-1.050, 0.144, 1.026),
+        (-0.984, 0.064, 0.865),
     ]
-    partes = [
-        secoes(
-            m,
-            "Perfil",
-            [
-                [(w * cos(a), y, z + h * sin(a)) for a in angulos(16)]
-                for y, w, h, z in perfil
-            ],
-        )
+    contorno = [
+        (1, 0), (-1, 0), (-1, 0.43),
+        (-0.71, 0.69), (-0.1, 1), (0.1, 1),
+        (0.71, 0.69), (1, 0.43),
     ]
-    return [m.colocar(o) for o in partes]
+    return nariz(m, "Cunha", niveis, contorno)

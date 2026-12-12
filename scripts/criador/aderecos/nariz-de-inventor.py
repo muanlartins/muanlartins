@@ -1,12 +1,11 @@
 from pathlib import Path
 import sys
-from math import cos, sin
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _formas import angulos, secoes
+from _formas import nariz
 
 ADERECO = dict(
-    nome="Nariz comprido arredondado",
+    nome="Nariz largo arredondado",
     slot="face",
     ponto="topo",
     cores=["#efc399"],
@@ -14,21 +13,20 @@ ADERECO = dict(
 
 
 def modelar(m):
-    perfil = [
-        (-0.86, 0.14, 0.17, -1.05),
-        (-1.08, 0.19, 0.26, -1.19),
-        (-1.3, 0.23, 0.21, -1.29),
-        (-1.46, 0.14, 0.14, -1.32),
-        (-1.51, 0.038, 0.045, -1.32),
+    # O plano frontal largo e a borda inferior arredondada dão o formato de trapézio.
+    niveis = [
+        (-1.352, 0.145, 1.005),
+        (-1.331, 0.237, 1.159),
+        (-1.295, 0.275, 1.225),
+        (-1.228, 0.268, 1.235),
+        (-1.151, 0.231, 1.170),
+        (-1.076, 0.169, 1.041),
+        (-1.015, 0.095, 0.896),
     ]
-    partes = [
-        secoes(
-            m,
-            "Perfil",
-            [
-                [(w * cos(a), y, z + h * sin(a)) for a in angulos(16)]
-                for y, w, h, z in perfil
-            ],
-        )
+    contorno = [
+        (1, 0), (-1, 0), (-1, 0.59),
+        (-0.9, 0.88), (-0.7, 0.985), (-0.44, 1),
+        (0.44, 1), (0.7, 0.985), (0.9, 0.88),
+        (1, 0.59),
     ]
-    return [m.colocar(o) for o in partes]
+    return nariz(m, "Nariz largo", niveis, contorno)

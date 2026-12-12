@@ -1,9 +1,8 @@
 from pathlib import Path
 import sys
-from math import cos, sin
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from _formas import angulos, secoes
+from _formas import nariz
 
 ADERECO = dict(
     nome="Nariz adunco",
@@ -14,22 +13,21 @@ ADERECO = dict(
 
 
 def modelar(m):
-    perfil = [
-        (-0.77, 0.12, 0.13, -0.88),
-        (-0.98, 0.18, 0.17, -1.05),
-        (-1.23, 0.16, 0.19, -1.16),
-        (-1.49, 0.13, 0.16, -1.24),
-        (-1.56, 0.09, 0.12, -1.38),
-        (-1.54, 0.024, 0.03, -1.5),
+    # O dorso convexo termina numa ponta baixa. O recuo por baixo abre o gancho de perfil.
+    niveis = [
+        (-1.374, 0.063, 1.235),
+        (-1.349, 0.112, 1.321),
+        (-1.292, 0.186, 1.355),
+        (-1.230, 0.220, 1.317),
+        (-1.137, 0.201, 1.228),
+        (-1.040, 0.151, 1.086),
+        (-0.935, 0.094, 0.947),
+        (-0.877, 0.058, 0.875),
     ]
-    partes = [
-        secoes(
-            m,
-            "Perfil",
-            [
-                [(w * cos(a), y, z + h * sin(a)) for a in angulos(16)]
-                for y, w, h, z in perfil
-            ],
-        )
+    contorno = [
+        (1, 0), (-1, 0), (-0.98, 0.39),
+        (-0.84, 0.59), (-0.52, 0.8), (-0.19, 0.98),
+        (0, 1), (0.19, 0.98), (0.52, 0.8),
+        (0.84, 0.59), (0.98, 0.39), (1, 0.39),
     ]
-    return [m.colocar(o) for o in partes]
+    return nariz(m, "Dorso adunco", niveis, contorno)

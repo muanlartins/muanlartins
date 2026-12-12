@@ -51,3 +51,13 @@ def oval(m, nome, centro, raios, cor=0, lados=20, faixas=8):
     latitudes = [-pi / 2 + .025] + [pi * (i / faixas - .5) for i in range(1, faixas)] + [pi / 2 - .025]
     return secoes(m, nome, [[(x + rx * cos(b) * cos(a), y + ry * cos(b) * sin(a), z + rz * sin(b))
                               for a in angulos(lados)] for b in latitudes], cor)
+
+
+def nariz(m, nome, niveis, contorno):
+    """Da base ao dorso. Cada nível dá altura, meia largura e avanço no eixo da face."""
+    fundo = 0.66  # embutido no rosto do molde, inclusive junto às bochechas
+    aneis = [
+        [(x * largura, -(fundo + t * (frente - fundo)), altura) for x, t in contorno]
+        for altura, largura, frente in niveis
+    ]
+    return [m.colocar(secoes(m, nome, aneis))]
