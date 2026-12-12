@@ -29,7 +29,7 @@
 // beside it, and a log in ~/.cache/muanlartins/rlcs.log.
 //
 // Started by hand for the weekend (or by "RLCS muanlartins.vbs" if copied to Startup):
-//   node scripts/rlcs/rlcs.mjs [--torneio <BLAST id>] [--canal muanlartins] [--grupo <ballchasing group id>]
+//   node scripts/rlcs/rlcs.mjs [--torneio <BLAST id>] [--canal muanlartins] [--grupo <ballchasing parent group ids, comma-separated>]
 // A second copy finds the port taken and quits. --demo replays a finished day's series as if it were live (for tests).
 import http from "node:http"
 import { execFile } from "node:child_process"
@@ -45,7 +45,10 @@ const CONFIG = process.env.MUANLARTINS_CONFIG ?? "/mnt/c/Users/muanl/.config/mua
 const PORTA = Number(process.env.RLCS_PORTA ?? 8803)
 const TORNEIO = arg("torneio", "rlcs-club-championship-kick-off-2027")
 const CANAL = arg("canal", "muanlartins")
-const GRUPO = arg("grupo", "rlcs-club-championship-2027-kick-swq41sg2vs")
+// ballchasing's parent groups, comma-separated: each has one child group per series. The first holds days 1 and 2;
+// the RLCS Referee files the later days under "RLCS 2027 Club › [1] Kick-off › Day N" (found 2026-12-12, when day 4's
+// FUR vs M8 never came in: day 3's 21 games were missing too).
+const GRUPOS = arg("grupo", "rlcs-club-championship-2027-kick-swq41sg2vs,day-3-gro9iiprch,day-4-0183k60iwu,day-5-8nh8cmu6cg").split(",").filter(Boolean)
 const SIGMA_API = "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
 const PASTA = join(homedir(), ".cache", "muanlartins", "rlcs")
 const REPLAYS = join(PASTA, "replays")
@@ -484,9 +487,10 @@ async function atualizarBallchasing() {
   }
   try {
     // the event's group has one child group per series, each with its games' replays
-    const filhos = await bc(`/groups?group=${GRUPO}&count=200`)
+    const filhos = []
+    for (const pai of GRUPOS) filhos.push(...((await bc(`/groups?group=${pai}&count=200`)).list ?? []))
     let novos = 0
-    for (const g of filhos.list ?? []) {
+    for (const g of filhos) {
       // A series' group fills in once, within the hour after it ends: a group older than RECHECK that was already read
       // isn't asked again (ballchasing's hourly limit is a few hundred calls; every group every cycle passed it).
       const lido = gruposLidos.get(g.id)
