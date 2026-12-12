@@ -14,10 +14,13 @@
       y 480–1080 (his head near 330, 600), cut by the screen's bottom edge; behind him there's only wall and floor.
       A classroom in 3D (three.js, the fans' toon look and navy outlines, as the Terapia's consultorio.html): the
       chalkboard on the front wall, big (about x 560–1600, y 70–600), with its wooden frame, the tray with chalk and the
-      sponge; a clock on the real time and the school bell over the door; the class's desks on the right, three rows of
-      three, turned to the board and the teacher. Whoever talks in the chat sits (their fan from /perfil, the profile
-      API's /torcedores, as a bust at the desk), the one who spoke longest ago giving their desk to the newcomer; each
-      line comes up in a balloon over its fan; the class looks at the board while he draws, at him otherwise, at whoever
+      sponge; a clock on the real time and the school bell over the door; the class's desks on the right, nine in two
+      rows (2026-12-12, Luan: "um bom destaque"): five at the back and four nearer the camera in their gaps, desks and
+      fans 1.4× the room's old size, turned to the board and the teacher. Whoever is in the chat sits (2026-12-12: the
+      chat's JOIN/NAMES list, as the stand; until then only who had spoken in 30 minutes), the free desks going first to
+      who spoke last, then the most Σ; a talker with no desk takes the one of who spoke longest ago. Each sits as their
+      character (elenco.js's `exibido`, live, vivo.js) on Quaternius's sitting idle, and their sitting talk while their
+      line is up in a balloon over them; the class looks at the board while he draws, at him otherwise, at whoever
       speaks.
       The board is drawn from the Sala dock's Aula tab (sala-painel.html) with the mouse, with the same chalk (lousa.js, which
       has the storage keys): the stroke in progress shows as it's drawn, a chalk stick moving where it's drawn and a
@@ -31,12 +34,12 @@
       few seconds and on every change, and keeps across a reload); Chamar there stands them up with the question big
       over them, Respondida or Tirar puts the hand down. One question per person (a new one replaces it); Luan's own
       lines are ignored. Questions from before the page opened aren't taken from the chat's history.
-      Detention (2026-12-11): the Sala dock sends someone to the corner or to copy a sentence on the board, two minutes,
-      only theatre (the section "detention" below has it all).
+      Detention (2026-12-11): the Sala dock sends someone to the corner (on a stool since 2026-12-12, over the bigger
+      class) or to copy a sentence on the board, two minutes, only theatre (the section "detention" below has it all).
       ?topico= the line under "Aula de hoje" (the default below is a draft for Luan); ?canal= the chat's channel; ?api=
-      the profile API; ?demo fills the class and raises two hands; ?amostra draws a sample on the board if it's
-      empty (not saved); ?mudo silences it. With ?demo, falarNoChat(login, line) and detencao(tipo, login, frase) try
-      them by hand. It draws and plays only while the source is on the air.
+      the profile API; ?demo fills the class and raises two hands (?demo=vazio leaves it empty); ?amostra draws a sample on the board if it's
+      empty (not saved); ?mudo silences it; ?carteira= the desks' scale (1.4), ?camera=x,y,z,ax,ay,az another view. With ?demo,
+      falarNoChat(login, line), entrarNoChat(...logins) and detencao(tipo, login, frase) try them by hand. It draws and plays only while the source is on the air.
     -->
     <script type="importmap">
       {
@@ -263,6 +266,12 @@
       const camera = new THREE.PerspectiveCamera(30, W / H, 1, 300)
       camera.position.set(12, 17, 58)
       camera.lookAt(5, 11.5, -8)
+      // ?camera=x,y,z,ax,ay,az: another place to look from, for close-ups in a browser
+      if (params.get("camera")) {
+        const [x, y, z, ax, ay, az] = params.get("camera").split(",").map(Number)
+        camera.position.set(x, y, z)
+        camera.lookAt(ax, ay, az)
+      }
 
       cena.add(new THREE.HemisphereLight("#fff6ea", "#4d3a2a", 1.7))
       const sol = new THREE.DirectionalLight("#fff3e0", 1.45)
@@ -369,7 +378,7 @@
       // ---------- the board ----------
       const BW = 34
       const BH = BW / 2
-      const BOARD = new THREE.Vector3(6.5, 18.6, -15.2)
+      const BOARD = new THREE.Vector3(6.5, 19.4, -15.2) // (18.6 until 2026-12-12: raised so the bigger class sits under it)
       const lousa = criarLousa(1)
       const texLousa = new THREE.CanvasTexture(lousa.saida)
       texLousa.colorSpace = THREE.SRGBColorSpace
@@ -584,18 +593,31 @@
       peca(mesaProf, caixa(3, 0.6, 2.1, 0.08), "#c45a2c", { p: [-3.4, 8.55, -0.6], r: [0, -0.1, 0], linha: 0.04 })
 
       // ---------- the desks ----------
-      const LUGARES = 9
-      const ASSENTO = 3.1
+      // Two rows, staggered (2026-12-12; three rows of three until then, Luan: the class "extremamente bugados, com um
+      // posicionamento esquisito e não natural… a proporção da pessoa na cadeira pra ter um bom destaque"): desk and fan
+      // ESCALA_CARTEIRA times their first size, the back row's fans in the front row's gaps so nobody's face is behind
+      // another's, each desk turned to the live (the teacher stands between it and the class), and each fan sitting
+      // square on its seat (only the head turns: a body turned on the seat put its knees through the desk).
+      const ESCALA_CARTEIRA = Number(params.get("carteira")) || 1.4
+      // (the x of each desk is where the camera puts the back row's fans in the front row's gaps: screen x 705, 975,
+      // 1245, 1515, 1785 behind, 840, 1110, 1380, 1650 in front; the teacher stands left of 640)
+      const FILAS = [
+        { z: 0, xs: [-1.8, 6.3, 14.2, 21.9, 29.3] },
+        { z: 10.5, xs: [4, 10.6, 17, 23.2] },
+      ]
+      const LUGARES = FILAS.reduce((n, f) => n + f.xs.length, 0)
+      const ASSENTO = 2.7 // a chibi's chair (3.1 until 2026-12-12)
       const FRENTE_ASSENTO = 0.5 // the seat's front edge: a short seat, so a chibi's knees bend over it
-      // Where the class looks while he talks: him, at the front left. And the desks turned to the board and him.
+      // Where the class looks while he talks: him, at the front left. And the desks turned to the live, a little to him.
       const PROFESSOR = new THREE.Vector3(-12, 12, 30)
-      const ALVO_CARTEIRAS = new THREE.Vector3(-22, 0, 16)
+      const ALVO_CARTEIRAS = new THREE.Vector3(-10, 0, 60)
       const carteiras = []
-      for (let fila = 0; fila < 3; fila++) {
-        for (let k = 0; k < 3; k++) {
+      FILAS.forEach((fila, f) =>
+        fila.xs.forEach((x, k) => {
           const g = new THREE.Group()
-          g.position.set(9.5 + k * 6.8 + fila * 1.2, 0, -5 + fila * 8.6)
+          g.position.set(x, 0, fila.z)
           g.rotation.y = Math.atan2(ALVO_CARTEIRAS.x - g.position.x, ALVO_CARTEIRAS.z - g.position.z)
+          g.scale.setScalar(ESCALA_CARTEIRA)
           cena.add(g)
           // A school desk-chair (the "carteira universitária"): the seat and a low back, metal legs, and the writing
           // arm on the side away from the camera (local −x), so nothing comes between the fan's face and the live.
@@ -606,27 +628,31 @@
           peca(g, caixa(2.2, 0.3, 3.6, 0.12), "#c9a06a", { p: [-2.3, 5.3, 0.9], r: [0, 0, 0.04] })
           peca(g, new THREE.CylinderGeometry(0.11, 0.11, 2.3, 8), "#59606e", { p: [-2.1, 4.2, -0.6], r: [0, 0, 0.15], linha: 0.03 })
           // A notebook on each.
-          peca(g, caixa(1.5, 0.12, 1.9, 0.04), ["#f6efdd", "#ffe17d", "#a6d3ff"][(fila + k) % 3], { p: [-2.3, 5.53, 1.1], r: [0, 0.15 - k * 0.12, 0], linha: 0.03 })
+          peca(g, caixa(1.5, 0.12, 1.9, 0.04), ["#f6efdd", "#ffe17d", "#a6d3ff"][(f + k) % 3], { p: [-2.3, 5.53, 1.1], r: [0, 0.15 - k * 0.12, 0], linha: 0.03 })
+          g.userData.fila = f
           carteiras.push(g)
-        }
-      }
-      // The order seats fill: the front row first, from the board's side.
-      const ORDEM = [0, 1, 2, 3, 4, 5, 6, 7, 8]
-      // The fans a little bigger than the Terapia's, so the class reads at the screen's edge.
+        }),
+      )
+      // The order seats fill: the row nearest the live first (the biggest), from the middle out, then the back row.
+      const ORDEM = [6, 7, 5, 8, 2, 1, 3, 0, 4]
+      // The fans a little bigger than the Terapia's (in the desk's units: the desk's scale makes them bigger still).
       const ESCALA_FA = 1.3
+      // Standing, out of the desk (the detention), in the room's units.
+      const ESCALA_DE_PE = ESCALA_FA * ESCALA_CARTEIRA
       // Their character (vivo.js) in scene units per metre of the model, before ESCALA_FA; its hips on the seat.
       const MODELO_FA = 7.5
       const ASSENTO_DO_FA = new THREE.Vector3(0, ASSENTO + 0.25, -0.1)
       // Where the name, the balloon and the question mark go, over the hips (world units).
-      const ROTULO_DY = 0.4, BALAO_DY = 9.2, PERGUNTA_DY = 11
-      // How far (radians) each turns from the board toward the camera, at rest.
-      const DE_FRENTE = 0.75
+      const ROTULO_DY = 0.4, BALAO_DY = 9.2 * ESCALA_CARTEIRA, PERGUNTA_DY = 11 * ESCALA_CARTEIRA
+      // The body square on its seat; only the head turns to whoever it looks at.
+      const DE_FRENTE = 0
 
       // ---------- the people ----------
       const looks = new Map()
       const nomes = new Map()
       const ultimas = new Map() // login → when they last spoke (ms)
       const naSala = new Map() // login → fan
+      const presentes = new Map() // login → since when they're in the chat (below)
       const presos = { cantinho: null, lousa: null } // the detention's, below
       const lugares = Array(LUGARES).fill(null)
       const rotulos = document.getElementById("rotulos")
@@ -634,7 +660,7 @@
 
       async function lerLooks(logins) {
         const faltam = logins.filter((l) => !looks.has(l))
-        if (!faltam.length || DEMO) return
+        if (!faltam.length) return
         try {
           const r = await fetch(`${API}/torcedores?logins=${faltam.slice(0, 100).join(",")}`, { signal: AbortSignal.timeout(3000) })
           if (!r.ok) return
@@ -645,6 +671,10 @@
         }
       }
 
+      // Seated, the animators' own (2026-12-12: Quaternius's sitting idle and sitting talk, retargeted; Codex's
+      // `sentado` sank the shins through the seat and left the hands in the air), talking while their line is up; the
+      // old clip for a model without them.
+      const clipeSentado = (b, fala = false) => (b.tem("sentado_quieto") ? (fala ? "sentado_falando" : "sentado_quieto") : "sentado")
       function criar(login) {
         // their character (or the default their login gives), their team's colour on a default's clothes
         const aparencia = looks.get(login) ?? null
@@ -761,10 +791,10 @@
         publicarSala()
         return f
       }
-      // Whoever hasn't spoken in 30 minutes (and has no question) leaves.
+      // Whoever left the chat and hasn't spoken in 30 minutes (and has no question) leaves.
       setInterval(() => {
         const agora = Date.now()
-        for (const f of naSala.values()) if (!f.sai && !comPergunta(f.login) && !preso(f.login) && !manual.carteiras.includes(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
+        for (const f of naSala.values()) if (!f.sai && !presentes.has(f.login) && !comPergunta(f.login) && !preso(f.login) && !manual.carteiras.includes(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
         livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
       }, 30000)
 
@@ -893,7 +923,7 @@
       // The hand raised over the head: the character's own clip for it, sitting.
       function maoLevantada(f, sim) {
         f.mao = sim
-        f.boneco.acao(sim ? "mao_levantada" : "sentado")
+        f.boneco.acao(sim ? "mao_levantada" : clipeSentado(f.boneco))
         f.rotulo.classList.toggle("mao", sim)
         if (sim && !f.duvida) {
           f.duvida = document.createElement("div")
@@ -991,6 +1021,17 @@
       if (!DEMO) {
         const linha = (line) => {
           const { tags, prefix, command, trailing } = parseIrc(line)
+          // who is in the chat: Twitch's JOIN, PART and the list of names (353)
+          if (command === "JOIN" || command === "PART" || command === "353") {
+            const logins = command === "353" ? trailing.split(" ") : [prefix.split("!")[0]]
+            for (const l of logins.map((x) => x.toLowerCase()).filter(Boolean)) {
+              if (command === "PART") presentes.delete(l)
+              else if (!presentes.has(l)) presentes.set(l, Date.now())
+              listados?.add(l)
+            }
+            sentarPresentes()
+            return
+          }
           if (command !== "PRIVMSG") return
           const action = trailing.startsWith("\u0001ACTION ") && trailing.endsWith("\u0001")
           falou({
@@ -1006,7 +1047,19 @@
           .then((r) => r.json())
           .then(({ messages = [] }) => messages.forEach(linha))
           .catch(() => {})
-        irc(linha)
+        irc(linha, {
+          membership: true,
+          // On reconnecting, Twitch lists who is there again; whoever it doesn't list left meanwhile.
+          onStatus(conectado) {
+            if (!conectado) return
+            const vistos = new Set()
+            listados = vistos
+            setTimeout(() => {
+              if (listados !== vistos) return
+              for (const login of [...presentes.keys()]) if (!vistos.has(login)) presentes.delete(login)
+            }, 15000)
+          },
+        })
       }
 
       // The questions kept from before a reload: their askers sit with their hands up again (the called one called).
@@ -1016,6 +1069,49 @@
       }
       // Luan's picks from before the page opened seat their people at once.
       arrumando = arrumando.then(arrumarFixos)
+
+      // ---------- whoever is in the chat sits (Luan, 2026-12-12: "não vi alguns viewers nas cadeiras, mesmo tendo cadeira livre") ----------
+      // Until then only whoever spoke sat; the stand shows everyone logged in to the chat (Twitch's membership, about
+      // 10 s late), and so does the class now: a free desk takes whoever is there and has none, whoever spoke lately
+      // first, then the most Σ (the stand's perk). A line in the chat still borrows the desk of whoever spoke longest
+      // ago (a quiet one first), as before; whoever has no desk waits for one to free up.
+      let listados = null
+      const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      const sigmas = new Map() // login → Σ
+      async function lerSigmas(logins) {
+        const faltam = logins.filter((l) => !sigmas.has(l)).slice(0, 100)
+        if (!faltam.length || !SIGMA_API) return
+        try {
+          const r = await fetch(`${SIGMA_API}/sigmas?logins=${faltam.join(",")}`, { signal: AbortSignal.timeout(3000) })
+          const todos = r.ok ? await r.json() : {}
+          for (const l of faltam) sigmas.set(l, todos[l]?.sigma ?? 0)
+        } catch {
+          for (const l of faltam) sigmas.set(l, 0)
+        }
+      }
+      const sentado = (login) => Boolean(naSala.get(login) && !naSala.get(login).sai)
+      const podeSentar = (login) => login !== CHANNEL && !login.startsWith("justinfan") && !BOTS.has(login) && !manual.fora[login] && !sentado(login)
+      const temCarteiraLivre = () => ORDEM.some((k) => !lugares[k] && !manual.carteiras[k])
+      let sentando = null
+      function sentarPresentes() {
+        if (sentando) return
+        sentando = setTimeout(async () => {
+          try {
+            const esperando = [...presentes.keys()].filter(podeSentar)
+            if (!esperando.length || !temCarteiraLivre()) return
+            await lerSigmas(esperando)
+            esperando.sort((a, b) => (ultimas.get(b) ?? 0) - (ultimas.get(a) ?? 0) || (sigmas.get(b) ?? 0) - (sigmas.get(a) ?? 0) || presentes.get(a) - presentes.get(b))
+            for (const login of esperando) {
+              if (!temCarteiraLivre()) break
+              if (presentes.has(login) && podeSentar(login)) await acomodar(login)
+            }
+          } finally {
+            sentando = null
+          }
+        }, 1500)
+      }
+      // a desk that frees up (someone left, Luan took someone out) goes to whoever waits
+      setInterval(sentarPresentes, 10000)
 
       // ---------- the board's drawing, from the dock ----------
       let desenho = lerLousa()
@@ -1356,6 +1452,10 @@
       // them.
       const CANTO = new THREE.Vector3(BOARD.x - BW / 2 + 6.4, 0, -11.8) // the bowed head clear of the board's tray (−13.5)
       const CANTO_GIRO = Math.PI + 0.5
+      // on a stool (2026-12-12: with the bigger class the back row hid whoever stood on the floor there), climbed from
+      // the class's side
+      const BANCO_ALT = 3.4
+      const FRENTE_BANCO = new THREE.Vector3(CANTO.x + 0.8, 0, CANTO.z + 3)
       // The lines: four along the board's bottom, its right two thirds (the corner is on the left), in the board's own
       // chalk text at its smallest size. The writer stands on a stack of books at the board, its right hand on the
       // chalk, over the class's heads.
@@ -1418,6 +1518,20 @@
       }
       pilha.scale.setScalar(0.001)
       pilha.visible = false
+      // The corner's stool, up out of the floor as the books are.
+      const banco = new THREE.Group()
+      cena.add(banco)
+      {
+        const madeira = "#9a6236"
+        peca(banco, caixa(3.2, 0.4, 2.6, 0.15), madeira, { p: [0, BANCO_ALT - 0.2, 0], linha: 0.06 })
+        for (const [x, z] of [[-1.25, -0.95], [1.25, -0.95], [-1.25, 0.95], [1.25, 0.95]])
+          peca(banco, caixa(0.32, BANCO_ALT - 0.4, 0.32, 0.08), madeira, { p: [x, (BANCO_ALT - 0.4) / 2, z], linha: 0.05 })
+        peca(banco, caixa(2.6, 0.22, 0.22, 0.06), madeira, { p: [0, 1, 0.95], linha: 0.04 })
+      }
+      banco.position.set(CANTO.x, 0, CANTO.z)
+      banco.rotation.y = CANTO_GIRO - Math.PI
+      banco.scale.setScalar(0.001)
+      banco.visible = false
 
       // The lines already written this round, on their own layer over the board's picture (`sobreALousa`).
       const camada = document.createElement("canvas")
@@ -1546,6 +1660,7 @@
         f.passos = null
         f.depois = null
         f.naPilha = false
+        f.noBanco = false
         f.pena?.remove()
         f.pena = null
       }
@@ -1574,10 +1689,10 @@
       // Free: the front (between the board and the first row) and the left of the class; among the desks only the
       // lanes behind each row (the camera's side). A route goes from either end to the left's edge, by its lane or
       // along the front, and on from there.
-      const FILAS_Z = [-5, 3.6, 12.2] // the rows' desks (as the desks' loop places them)
-      const CORREDORES = FILAS_Z.map((z) => z + 4.3)
-      const LIVRE_X = 4 // the left's edge, clear of the first column
-      const FRENTE_Z = -9.5 // the front's lane
+      const FILAS_Z = FILAS.map((f) => f.z) // the rows' desks
+      const CORREDORES = FILAS_Z.map((z) => z + 4.3 * ESCALA_CARTEIRA)
+      const LIVRE_X = Math.min(...FILAS.flatMap((f) => f.xs)) - 5.5 * ESCALA_CARTEIRA // the left's edge, clear of the first column
+      const FRENTE_Z = FILAS_Z[0] - 4.5 * ESCALA_CARTEIRA // the front's lane
       const FRENTE_PILHA = 3.6 // where they jump onto the books from, in front of them
       const V3 = THREE.Vector3
       function aoLivre(p) {
@@ -1718,7 +1833,7 @@
           raiz.position.set(st.de.x + (st.para.pos.x - st.de.x) * k, c.pe + (st.para.pos.y - c.pe) * suave(Math.min(1, Math.max(0, (tau / dur - 0.25) / 0.65))), st.de.z + (st.para.pos.z - st.de.z) * k)
           raiz.quaternion.slerpQuaternions(st.giroDe, st.para.giro, k)
           if (tau < dur) return false
-          b.acao(f.mao ? "mao_levantada" : "sentado", { transicao: 0.3 })
+          b.acao(f.mao ? "mao_levantada" : clipeSentado(b), { transicao: 0.3 })
           casa.attach(raiz)
           raiz.position.set(0, f.assento?.y ?? ASSENTO_DO_FA.y, f.assento?.z ?? ASSENTO_DO_FA.z)
           raiz.rotation.set(0, DE_FRENTE * 0.6, 0)
@@ -1738,8 +1853,8 @@
         const assento = casa.localToWorld(new V3(0, f.assento?.y ?? ASSENTO_DO_FA.y, f.assento?.z ?? ASSENTO_DO_FA.z))
         const o = f.ossos
         if (!o?.sentado || !o.sentarFim) return { pos: assento, giro }
-        const quadril = assento.add(vb.copy(o.sentado).multiplyScalar(ESCALA_FA).applyQuaternion(giro))
-        return { pos: quadril.sub(vb.copy(o.sentarFim).multiplyScalar(ESCALA_FA).applyQuaternion(giro)), giro }
+        const quadril = assento.add(vb.copy(o.sentado).multiplyScalar(ESCALA_DE_PE).applyQuaternion(giro))
+        return { pos: quadril.sub(vb.copy(o.sentarFim).multiplyScalar(ESCALA_DE_PE).applyQuaternion(giro)), giro }
       }
       /** The steps, one after the other; false once there are none. */
       function passar(f, c) {
@@ -1780,6 +1895,11 @@
           lista.push({ tipo: "pula", apice: 1.6, para: () => new V3(raiz.position.x, quadrilEmPe(f), LOUSA_Z + FRENTE_PILHA), fim: () => (f.naPilha = false) })
           return new V3(pilha.position.x, 0, LOUSA_Z + FRENTE_PILHA)
         }
+        if (f.noBanco) {
+          lista.push({ tipo: "vira", giro: 0, dur: 500 })
+          lista.push({ tipo: "pula", apice: 1.2, para: () => FRENTE_BANCO.clone().setY(quadrilEmPe(f)), fim: () => (f.noBanco = false) })
+          return FRENTE_BANCO.clone()
+        }
         if (raiz.parent !== cena) {
           const saida = saidaDaCarteira(f)
           lista.push({ tipo: "levanta" })
@@ -1793,8 +1913,17 @@
           const lista = []
           const de = partir(f, lista)
           if (p.tipo === "cantinho") {
-            lista.push({ tipo: "anda", pontos: caminho(de, CANTO) })
-            lista.push({ tipo: "vira", giro: CANTO_GIRO, fim: () => f.castigo === p && porCone(f) })
+            lista.push({ tipo: "anda", pontos: caminho(de, FRENTE_BANCO) })
+            lista.push({ tipo: "vira", giro: CANTO_GIRO })
+            lista.push({
+              tipo: "pula",
+              apice: 1.8,
+              para: () => new V3(CANTO.x, BANCO_ALT + quadrilEmPe(f), CANTO.z),
+              fim: () => {
+                f.noBanco = true
+                if (f.castigo === p) porCone(f)
+              },
+            })
           } else {
             const x = daLousa(FAIXA_X, 0).x - MAO_DX
             lista.push({ tipo: "anda", pontos: caminho(de, new V3(x, 0, LOUSA_Z + FRENTE_PILHA)) })
@@ -1817,7 +1946,7 @@
       function voltar(f) {
         planejar(f, () => {
           const lista = []
-          if (!f.naPilha && f.boneco.raiz.parent !== cena) {
+          if (!f.naPilha && !f.noBanco && f.boneco.raiz.parent !== cena) {
             // never left the desk
             sentou(f)
             return
@@ -1836,7 +1965,7 @@
         f.gira = undefined
         f.pena?.remove()
         f.pena = null
-        f.boneco.acao(f.mao ? "mao_levantada" : "sentado")
+        f.boneco.acao(f.mao ? "mao_levantada" : clipeSentado(f.boneco))
         // a desk he pinned them to meanwhile
         arrumando = arrumando.then(arrumarFixos)
       }
@@ -1850,9 +1979,9 @@
         b.raiz.updateMatrixWorld(true)
         caixaTmp.setFromObject(b.raiz, true)
         const quadril = b.raiz.getWorldPosition(new V3()).y
-        const esc = b.raiz.scale.y || 1
-        f.quadrilEmPe = ((quadril - caixaTmp.min.y) / esc) * ESCALA_FA
-        f.cabecaEmPe = ((caixaTmp.max.y - quadril) / esc) * ESCALA_FA
+        const esc = b.raiz.getWorldScale(new V3()).y || 1
+        f.quadrilEmPe = ((quadril - caixaTmp.min.y) / esc) * ESCALA_DE_PE
+        f.cabecaEmPe = ((caixaTmp.max.y - quadril) / esc) * ESCALA_DE_PE
         // the hips in raiz's frame at the sit's ends (standing up's first frame, sitting down's last) and seated: the
         // desk's seat and the clips' chair differ, so the root is placed to put the hips on the seat
         const quadrilEm = (nome, t) => {
@@ -1862,11 +1991,11 @@
           const h = b.osso("quadril", new V3())
           return h && b.raiz.worldToLocal(h)
         }
-        f.ossos = { levantar0: quadrilEm("levantar", 0), sentarFim: quadrilEm("sentar", ate(f, "sentar", 99)), sentado: quadrilEm("sentado", 0) }
-        b.acao("sentado", { transicao: 0 })
+        f.ossos = { levantar0: quadrilEm("levantar", 0), sentarFim: quadrilEm("sentar", ate(f, "sentar", 99)), sentado: quadrilEm(clipeSentado(b), 0) }
+        b.acao(clipeSentado(b), { transicao: 0 })
         b.atualizar(0)
       }
-      const quadrilEmPe = (f) => f.quadrilEmPe ?? 3.2 * ESCALA_FA
+      const quadrilEmPe = (f) => f.quadrilEmPe ?? 3.2 * ESCALA_DE_PE
       const qTmp = new THREE.Quaternion()
       const Y = new THREE.Vector3(0, 1, 0)
       const relogioDe = (ms) => {
@@ -1878,14 +2007,15 @@
       function quadroDoCastigo(f, agora, t, s, dt) {
         const b = f.boneco
         const raiz = b.raiz
-        raiz.scale.setScalar(Math.max(0.001, s * ESCALA_FA))
+        // standing in the room, or seated again on the way back (the desk's scale makes up the rest)
+        raiz.scale.setScalar(Math.max(0.001, s * (raiz.parent === cena ? ESCALA_DE_PE : ESCALA_FA)))
         const pe = quadrilEmPe(f)
         const p = f.castigo
         f.tClipe = undefined
         // on the way (getting up, walking, jumping, sitting down), or where the punishment is
         const indo = passar(f, { agora, dt, t, pe })
         if (!indo && p?.tipo === "cantinho") {
-          raiz.position.set(CANTO.x, pe, CANTO.z)
+          raiz.position.set(CANTO.x, pe + (f.noBanco ? BANCO_ALT : 0), CANTO.z)
           raiz.quaternion.setFromAxisAngle(Y, CANTO_GIRO)
           b.acao("emburrado", { transicao: 0.4 })
         } else if (!indo && p?.tipo === "lousa" && f.naPilha) quadroDaLousa(f, p, agora, t, pe)
@@ -1933,7 +2063,7 @@
         } else {
           // no hat to take the place of (out of December, or a recipe with a hat of its own): over the head's top,
           // its brim about as wide as a head
-          const topo = b.raiz.localToWorld(new THREE.Vector3(0, (f.cabecaEmPe ?? 6) / ESCALA_FA, 0))
+          const topo = b.raiz.localToWorld(new THREE.Vector3(0, (f.cabecaEmPe ?? 6) / ESCALA_DE_PE, 0))
           const base = cabeca.getWorldPosition(new THREE.Vector3())
           const alto = topo.y - base.y
           cone.position.set(base.x, base.y + alto * 0.72, base.z)
@@ -2080,6 +2210,24 @@
       }
       const raiz0 = (f) => f.boneco.raiz.position
 
+      /** The stool in and out under whoever's in the corner, as the books. */
+      function quadroDoBanco(agora) {
+        const quer = presos.cantinho || [...naSala.values()].some((f) => f.noBanco)
+        if (quer) {
+          banco.userData.desde ??= agora
+          banco.userData.sai = undefined
+          banco.scale.set(1, Math.max(0.001, Math.min(1, (agora - banco.userData.desde) / 350)), 1)
+          banco.visible = true
+        } else if (banco.visible) {
+          const sai = (banco.userData.sai ??= agora)
+          const k = Math.max(0, 1 - (agora - sai) / 400)
+          banco.scale.set(1, Math.max(0.001, k), 1)
+          if (k <= 0) {
+            banco.visible = false
+            banco.userData = {}
+          }
+        }
+      }
       /** The books in and out under the writer: up out of the floor when it starts, away when it ends. */
       function quadroDaPilha(agora) {
         // while someone's sentenced, or still up there (wiping it clean, let go)
@@ -2279,6 +2427,8 @@
             const levanta = chamadoAgora ? 1.6 : 0
             f.levanta = (f.levanta ?? 0) + (levanta - (f.levanta ?? 0)) * 0.12
             if (!f.assento && f.carregado) sentarNaCarteira(f)
+            // talking while their line is up (a hand up or a question called keep their own clip)
+            if (!f.mao && f.carregado) b.acao(clipeSentado(b, Boolean(f.balao && !f.balao.classList.contains("sai"))), { transicao: 0.5 })
             b.raiz.position.y = (f.assento?.y ?? ASSENTO_DO_FA.y) + f.levanta + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
             // Where they look: whoever was just sent to detention, whoever speaks, the board while he draws, him
             // otherwise.
@@ -2295,8 +2445,9 @@
             gira = Math.max(-1.3, Math.min(1.3, gira))
             f.gira = (f.gira ?? gira) + (gira - (f.gira ?? gira)) * 0.1
             // a little turned to the camera, as the old fans' three-quarter heads were: the live sees their faces
-            b.raiz.rotation.y = f.gira * 0.35 + DE_FRENTE * 0.6
-            b.olhar(f.gira * 0.65 + DE_FRENTE * 0.4)
+            // square on the seat: the shoulders follow a little, the head the rest
+            b.raiz.rotation.y = f.gira * 0.12
+            b.olhar(f.gira * 0.88)
             // the clip (each at its own phase, so the class doesn't breathe as one), the head turned over it
             b.atualizar(t + f.fase)
             // the class's "oooh" at whoever was sent off
@@ -2310,8 +2461,8 @@
             } else if (agora > f.piscaAte) b.emocao("normal")
           }
 
-          // in the corner the name goes under their feet, clear of them
-          const pe = naTela(b.raiz, f.castigo?.tipo === "cantinho" && !f.indo ? 0.3 - (f.quadrilEmPe ?? 4) : ROTULO_DY)
+          // in the corner the name goes over the cloud (under the stool it sat among the desks)
+          const pe = naTela(b.raiz, f.castigo?.tipo === "cantinho" && !f.indo ? (f.cabecaEmPe ?? 6) + 7 : ROTULO_DY)
           f.rotulo.style.left = `${pe.x}px`
           f.rotulo.style.top = `${pe.y}px`
           if (f.pena) {
@@ -2326,7 +2477,7 @@
           if (f.balao) {
             const grande = f.balao.classList.contains("pergunta")
             // in the corner over the cloud
-            const topo = naTela(b.raiz, grande ? PERGUNTA_DY : f.castigo ? (f.cabecaEmPe ?? 6) + (f.castigo.tipo === "cantinho" ? 7.5 : 1) : BALAO_DY)
+            const topo = naTela(b.raiz, grande ? PERGUNTA_DY : f.castigo ? (f.cabecaEmPe ?? 6) + (f.castigo.tipo === "cantinho" ? 10 : 1) : BALAO_DY)
             const meia = (f.balao.offsetWidth || 300) / 2
             f.balao.style.left = `${Math.min(W - 24 - meia, Math.max(600 + meia, topo.x))}px`
             f.balao.style.top = `${Math.max((f.balao.offsetHeight || 80) + 24, topo.y)}px`
@@ -2334,6 +2485,7 @@
         }
         quadroDoCone(agora, t)
         quadroDaPilha(agora)
+        quadroDoBanco(agora)
         render.render(cena, camera)
       }
       let pontaTexto = 0
@@ -2344,6 +2496,11 @@
       if (DEMO) {
         // A line of chat by hand, for trying the room without the chat (as anyone: the channel's own is ignored).
         globalThis.falarNoChat = (user, text) => falou({ user, name: user, text, quando: Date.now() })
+        // Someone in the chat who says nothing: entrarNoChat("a", "b").
+        globalThis.entrarNoChat = (...logins) => {
+          for (const l of logins) presentes.set(l, Date.now())
+          sentarPresentes()
+        }
         // And a detention, as the dock sends it: detencao("lousa", "rafa", "Não vou mais…"), detencao("lousa") ends it.
         globalThis.detencao = (tipo, login = null, frase = "", segundos = 120) => {
           const d = lerJson(DETENCAO) ?? {}
@@ -2362,9 +2519,12 @@
           ["duoiinggoo", "chegueeei"],
           ["hartz_ws", "boa aula"],
         ]
-        gente.forEach(([user, text], k) => setTimeout(() => falou({ user, name: user, text, quando: Date.now() }), 300 + k * 250))
-        setTimeout(() => falou({ user: "exp0nja", name: "exp0nja", text: "!pergunta o kickoff de fake vale a pena no 2v2?", quando: Date.now() }), 3200)
-        setTimeout(() => falou({ user: "giovana.gc", name: "giovana.gc", text: "!pergunta como faz o flip reset?", quando: Date.now() }), 3600)
+        // ?demo=vazio: the room empty, for trying it by hand
+        if (params.get("demo") !== "vazio") {
+          gente.forEach(([user, text], k) => setTimeout(() => falou({ user, name: user, text, quando: Date.now() }), 300 + k * 250))
+          setTimeout(() => falou({ user: "exp0nja", name: "exp0nja", text: "!pergunta o kickoff de fake vale a pena no 2v2?", quando: Date.now() }), 3200)
+          setTimeout(() => falou({ user: "giovana.gc", name: "giovana.gc", text: "!pergunta como faz o flip reset?", quando: Date.now() }), 3600)
+        }
         // A sample on the board with ?amostra, only while the stored one is empty (and never saved). The demo alone
         // starts clean, as the live does (Luan, 2026-12-06: "ele pode começar limpo?").
         if (params.has("amostra") && !desenho.tracos.length) {

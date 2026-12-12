@@ -271,13 +271,7 @@
         width: 100%;
         min-height: 64px;
       }
-      /* The Aula's rows as the live shows them: each row a little to the right of the one before. */
-      .planta.aula .fila:nth-of-type(2) {
-        margin-left: 4%;
-      }
-      .planta.aula .fila:nth-of-type(3) {
-        margin-left: 8%;
-      }
+      /* The Aula's rows as the live shows them: five at the back, four in front in their gaps (set where they're built). */
 
       /* ---------- the chosen seat's card ---------- */
       .cartao {
@@ -576,7 +570,7 @@
           <ul class="fora" id="fora-aula"></ul>
           <div class="rodape">
             <button type="button" id="auto-aula">Deixar tudo automático</button>
-            <p class="mudo">Quem fala no chat senta numa carteira livre; quem fica 30 minutos quieto e sem pergunta sai. O que você fixa fica até você soltar.</p>
+            <p class="mudo">Quem está no chat senta numa carteira livre, primeiro quem falou por último; quem sai do chat e fica 30 minutos quieto sai da sala. O que você fixa fica até você soltar.</p>
           </div>
         </div>
       </div>
@@ -614,7 +608,8 @@
           fonte: "Tela · Aula",
           manual: "aula:manual",
           sala: "aula:sala",
-          lugares: Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, rotulo: `${Math.floor(i / 3) + 1}ª fila · ${(i % 3) + 1}` })),
+          // aula.html's FILAS: five at the back (by the board), four in front (by the camera), each from the left
+          lugares: Array.from({ length: 9 }, (_, i) => ({ id: `c${i}`, rotulo: i < 5 ? `Fundo · ${i + 1}` : `Frente · ${i - 4}` })),
           fixos: (m) => Object.fromEntries(Array.from({ length: 9 }, (_, i) => [`c${i}`, m.carteiras?.[i] ?? null])),
           guardar: (f) => ({ carteiras: Array.from({ length: 9 }, (_, i) => f[`c${i}`]) }),
           agora: (s, id) => s?.carteiras?.[Number(id.slice(1))] ?? null,
@@ -728,9 +723,11 @@
         if (cena === "terapia") {
           planta.append(el("div", { className: "diva" }, lugar(L[0])), el("p", { className: "marco", textContent: "Sofá, da esquerda pra direita", style: "margin: 10px 0 6px" }), el("div", { className: "fila" }, ...L.slice(1).map(lugar)))
         } else {
-          planta.append(el("p", { className: "marco", textContent: "1ª fila, a da lousa (lá no fundo)" }))
-          for (let f = 0; f < 3; f++) planta.append(el("div", { className: "fila" }, ...L.slice(f * 3, f * 3 + 3).map(lugar)))
-          planta.append(el("p", { className: "marco", textContent: "Perto da câmera", style: "margin: 8px 0 0" }))
+          planta.append(el("p", { className: "marco", textContent: "Fundo, perto da lousa" }))
+          planta.append(el("div", { className: "fila", style: "grid-template-columns: repeat(5, 1fr)" }, ...L.slice(0, 5).map(lugar)))
+          // the front row sits in the back row's gaps
+          planta.append(el("div", { className: "fila", style: "grid-template-columns: repeat(4, 1fr); padding: 0 10%" }, ...L.slice(5).map(lugar)))
+          planta.append(el("p", { className: "marco", textContent: "Frente, perto da câmera", style: "margin: 8px 0 0" }))
         }
       }
 
@@ -813,7 +810,9 @@
           onde.textContent = lugar.rotulo
           nome.textContent = login ? nomeDe(cena, login) : "Lugar livre"
           situacao.textContent = !login
-            ? "Quem falar no chat pode sentar aqui. Ou põe alguém pelo login."
+            ? cena === "aula"
+              ? "Quem estiver no chat pode sentar aqui. Ou põe alguém pelo login."
+              : "Quem falar no chat pode sentar aqui. Ou põe alguém pelo login."
             : fixo
               ? sentado?.login === login
                 ? "Fixo: fica aqui até você soltar."
