@@ -216,8 +216,9 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-11",
     tag: "live",
     title: "RLCS com a torcida",
-    text: "Assistir o RLCS juntos: estúdio 3D de análise com a call do Discord na bancada e o replay oficial no telão, arquibancada dividida por time e bolão valendo Σ.",
+    text: "Assistir o RLCS juntos: pré-jogo animado de cada série, estúdio 3D com a call na bancada e o replay oficial no telão, arquibancada por time e bolão valendo Σ.",
     media: [
+      media("rlcs-pre-jogo", "O pré-jogo animado de uma série: os números de FURIA e Gentle Mates lado a lado, em barras", { video: true }),
       media("rlcs-estudio", "O estúdio 3D do RLCS: o personagem do canal na bancada de análise, com o ranking do bolão no telão"),
       media("rlcs-chave", "O telão do estúdio mostrando a chave do campeonato vista de cima, com a bancada e o personagem em primeiro plano"),
     ],

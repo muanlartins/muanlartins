@@ -23,6 +23,7 @@
 //                         placar }), "palpite" ({ login, nome, ok, texto }), "torcida" ({ login, nome, time }), "modo"
 //   GET /replays/<id>.replay   a downloaded replay file
 //   GET /raio-x?serie=<id>     the series' Raio-X (per game and summed per team), from the replays' stats
+//   GET /apresentacao/numeros  the pre-show's numbers (scripts/rlcs/apresentacao.py, rerun after each batch of replays)
 //   POST /comando         from the dock: { acao: "modo" | "fechar" | "abrir" | "cor" | "anular" | "pagar" | ... }
 // The state is kept in ~/.cache/muanlartins/rlcs/estado.json (palpites, sides, closures), the replays and their stats
 // beside it, and a log in ~/.cache/muanlartins/rlcs.log.
@@ -31,6 +32,7 @@
 //   node scripts/rlcs/rlcs.mjs [--torneio <BLAST id>] [--canal muanlartins] [--grupo <ballchasing group id>]
 // A second copy finds the port taken and quits. --demo replays a finished day's series as if it were live (for tests).
 import http from "node:http"
+import { execFile } from "node:child_process"
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync, createReadStream } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
@@ -550,6 +552,7 @@ async function atualizarBallchasing() {
     erroBallchasing = null
     ultimaBc = Date.now()
     if (novos || faltam.length) mudanca()
+    if (novos || !existsSync(NUMEROS)) atualizarNumeros()
   } catch (e) {
     erroBallchasing = String(e.message ?? e)
     if (/429/.test(erroBallchasing)) bcPausa = Date.now() + 15 * 60e3
@@ -748,6 +751,20 @@ async function pagar() {
   return { ok: para.every((p) => p.ok), para }
 }
 
+// The pre-show's numbers (rlcs-apresentacao.html): scripts/rlcs/apresentacao.py over the replays read, again after
+// each new batch, served at /apresentacao/numeros, so the page has the night's games without a release.
+const NUMEROS = join(PASTA, "numeros.json")
+let numerosRodando = false
+function atualizarNumeros() {
+  if (numerosRodando) return
+  numerosRodando = true
+  const script = new URL("./apresentacao.py", import.meta.url).pathname
+  execFile("python3", [script, "--saida", NUMEROS], { timeout: 120e3 }, (erro, saida) => {
+    numerosRodando = false
+    log(erro ? `números do pré-jogo: ${erro.message}` : `números do pré-jogo: ${String(saida).trim().split("\n").pop()}`)
+  })
+}
+
 const servidor = http.createServer(async (req, res) => {
   const origem = req.headers.origin
   if (origem && ORIGENS.test(origem)) {
@@ -782,6 +799,11 @@ const servidor = http.createServer(async (req, res) => {
     if (!existsSync(f)) return res.writeHead(404).end()
     res.writeHead(200, { "content-type": "application/octet-stream", "content-length": statSync(f).size, "cache-control": "max-age=86400" })
     return createReadStream(f).pipe(res)
+  }
+  if (url.pathname === "/apresentacao/numeros") {
+    if (!existsSync(NUMEROS)) return res.writeHead(404).end()
+    res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" })
+    return createReadStream(NUMEROS).pipe(res)
   }
   if (url.pathname === "/raio-x") {
     res.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" })
