@@ -220,7 +220,7 @@ export function ViewerCard({
               {game.name}
             </span>
           )}
-          {personagem && look?.presente && (
+          {look?.presente && (
             <span className={cn("inline-flex items-center gap-1 bg-paper/[0.08] text-paper/90 ring-1 ring-paper/10 ring-inset", page ? "px-3 py-2 text-[14px]" : "px-2 py-1 text-[12px]")}>
               <Sparkles aria-hidden className={cn("text-ouro", page ? "h-4 w-4" : "h-3.5 w-3.5")} />
               {text.madeByLuan}

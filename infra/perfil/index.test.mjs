@@ -16,6 +16,16 @@ function montar() {
     ler: async (login) => (itens.has(login) ? structuredClone(itens.get(login)) : null),
     varios: async (logins) => logins.filter((l) => itens.has(l)).map((l) => structuredClone(itens.get(l))),
     definir: async (login, campos) => itens.set(login, { ...(itens.get(login) || { login }), ...structuredClone(campos) }),
+    gravarPresente: async (login, antes, aparencia, presente) => {
+    const salvo = itens.get(login) ?? { login }
+    for (const campo of ["aparencia", "presente"])
+      if (JSON.stringify(salvo[campo]) !== JSON.stringify(antes[campo])) return false
+    const item = { ...salvo, aparencia, presente }
+    if (!aparencia) delete item.aparencia
+    if (!presente) delete item.presente
+    itens.set(login, item)
+    return true
+  },
     remover: async (login, nomes) => {
       const i = itens.get(login)
       if (i) for (const n of nomes) delete i[n]
@@ -416,4 +426,25 @@ test("a changed login: the old one's fan, pictures and Discord link go to the ne
   assert.equal(itens.get("velho_#foto").imagem, undefined)
   // Again: nothing left to move.
   assert.deepEqual((await chamar("POST", "/canal/renomear", { headers: chave, corpo: { de: "velho_", para: "novo" } })).body, { movidos: [] })
+})
+
+test("the channel can give a creator preset before someone's first login and undo mixed gifts", async () => {
+  const { chamar } = montar()
+  const rota = "/canal/torcedor/fulano"
+  const original = codigoDe({ pele: "#aa7733" }), escolhido = codigoDe({ pele: "#ffcc77" })
+  const dar = personagem => chamar("PUT", rota, { token: "canal", corpo: { personagem } })
+  const desfazer = () => chamar("DELETE", rota, { token: "canal" })
+  assert.equal((await chamar("PUT", rota, { token: "bom", corpo: { personagem: escolhido } })).status, 403)
+  assert.equal((await dar("K1:invalido")).status, 400)
+  assert.equal((await dar(escolhido)).body.aparencia.receita, escolhido)
+  assert.ok((await chamar("GET", "/cartoes", { query: { logins: "fulano" } })).body.fulano.presente)
+  assert.equal((await desfazer()).body.aparencia, null)
+  await chamar("PUT", "/eu", { token: "bom", corpo: { receita: original, frase: "bora" } })
+  await dar("kt70067a9a18")
+  await dar(escolhido)
+  await dar("ktf126ffb1d4")
+  assert.deepEqual((await desfazer()).body.aparencia, { receita: original, frase: "bora" })
+  await dar(escolhido)
+  await chamar("PUT", "/eu", { token: "bom", corpo: { receita: original } })
+  assert.equal((await desfazer()).body.aparencia.receita, original)
 })

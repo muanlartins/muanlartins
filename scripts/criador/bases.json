@@ -3983,5 +3983,280 @@
         }
       }
     }
+  },
+  {
+    "id": "perry",
+    "nome": "Perry, o Ornitorrinco",
+    "universo": "Phineas e Ferb",
+    "assinatura": "agente_a_postos",
+    "receita": {
+      "pele": "#189e98",
+      "corpo": {
+        "altura": 0.91,
+        "compacto": 2.05,
+        "cheinho": 0.32,
+        "quadril": 0.33
+      },
+      "rosto": {
+        "boca": "pequena",
+        "nariz": "nenhum"
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "fedora-de-agente",
+          "cores": [
+            "#845634",
+            "#483227"
+          ]
+        },
+        "orelhas": {
+          "id": "coroa-de-ornitorrinco",
+          "cores": [
+            "#159b94",
+            "#fff8da",
+            "#262939"
+          ]
+        },
+        "face": {
+          "id": "bico-de-ornitorrinco",
+          "cores": [
+            "#e8a045",
+            "#9d552f",
+            "#dc893b"
+          ]
+        },
+        "cima": {
+          "id": "camiseta",
+          "cores": [
+            "#189e98",
+            "#189e98"
+          ]
+        },
+        "baixo": {
+          "id": "short",
+          "cores": [
+            "#189e98",
+            "#189e98"
+          ]
+        },
+        "peito": {
+          "id": "peito-de-ave-esguia",
+          "cores": [
+            "#189e98",
+            "#21a49c"
+          ]
+        },
+        "costas": {
+          "id": "cauda-quadriculada",
+          "cores": [
+            "#c68949",
+            "#88562f"
+          ]
+        },
+        "pes": {
+          "id": "pes-palmados",
+          "cores": [
+            "#e99f4b",
+            "#b97138"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "phineas",
+    "nome": "Phineas Flynn",
+    "universo": "Phineas e Ferb",
+    "assinatura": "ideia_de_verao",
+    "receita": {
+      "pele": "#f3c198",
+      "corpo": {
+        "altura": 0.92,
+        "compacto": 0.56
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "iris": "simples",
+        "corOlhos": "#387a9a",
+        "sobrancelha": "alta",
+        "corSobrancelha": "#bc4730",
+        "boca": "larga",
+        "nariz": "nenhum",
+        "marcas": [
+          "sardas"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-pontas-radiais",
+          "cores": [
+            "#c73d22",
+            "#e95e29"
+          ]
+        },
+        "face": {
+          "id": "nariz-em-cunha",
+          "cores": [
+            "#efb588"
+          ]
+        },
+        "cima": {
+          "id": "camiseta-listras-largas",
+          "cores": [
+            "#e89836",
+            "#fff2d9"
+          ]
+        },
+        "baixo": {
+          "id": "bermuda",
+          "cores": [
+            "#486d91",
+            "#557c97"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#273746",
+            "#e4eff0"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "ferb",
+    "nome": "Ferb Fletcher",
+    "universo": "Phineas e Ferb",
+    "assinatura": "ajuste_de_precisao",
+    "receita": {
+      "pele": "#ecc4a8",
+      "corpo": {
+        "altura": 1.075,
+        "compacto": 0.18
+      },
+      "rosto": {
+        "olhos": "caido",
+        "iris": "pequena",
+        "corOlhos": "#374b51",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#42783c",
+        "boca": "pequena",
+        "nariz": "nenhum"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-topete-varrido",
+          "cores": [
+            "#539d45",
+            "#76af46"
+          ]
+        },
+        "face": {
+          "id": "nariz-de-inventor",
+          "cores": [
+            "#e7b793"
+          ]
+        },
+        "cima": {
+          "id": "camisa-de-cintura-alta",
+          "cores": [
+            "#f4e8b7",
+            "#796099"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#796099",
+            "#70558b"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#252c32",
+            "#454c51"
+          ]
+        },
+        "mao": {
+          "id": "chave-de-boca",
+          "cores": [
+            "#96adad",
+            "#d9e0d7"
+          ]
+        }
+      }
+    }
+  },
+  {
+    "id": "doofenshmirtz",
+    "nome": "Dr. Doofenshmirtz",
+    "universo": "Phineas e Ferb",
+    "assinatura": "acionar_inator",
+    "receita": {
+      "pele": "#e9bb96",
+      "corpo": {
+        "altura": 1.11,
+        "compacto": 0.09
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "iris": "pequena",
+        "corOlhos": "#737c86",
+        "sobrancelha": "brava",
+        "corSobrancelha": "#5a4036",
+        "nariz": "nenhum",
+        "boca": "presinha",
+        "marcas": [
+          "olheiras"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-entradas",
+          "cores": [
+            "#694937",
+            "#7b5740"
+          ]
+        },
+        "face": {
+          "id": "nariz-adunco",
+          "cores": [
+            "#e5ad82"
+          ]
+        },
+        "cima": {
+          "id": "jaleco-de-laboratorio",
+          "cores": [
+            "#f2f2e6",
+            "#282b32",
+            "#282b32"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#4d6269",
+            "#52656b"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#272a2d",
+            "#414347"
+          ]
+        },
+        "mao": {
+          "id": "controle-de-inventor",
+          "cores": [
+            "#535967",
+            "#92d45f",
+            "#c96445"
+          ]
+        }
+      }
+    }
   }
 ]

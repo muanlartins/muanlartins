@@ -428,3 +428,15 @@ Os oito presets usam o manequim e o esqueleto compartilhados. Cada receita escol
 Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macacão de costas. No vídeo, pause quando o Bob apertar o urso, quando o Kowalski seguir o traçado e quando o Recruta erguer o peixe. Observe também o peito claro do Rico e do Recruta com as nadadeiras levantadas, quando a roupa sob a plumagem mais se desloca.
 
 Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`, `asas-nadadeiras` e `pes-palmados`), os adereços da receita com `adereco.py` e o catálogo com `estilos.py`. Exporte `movimentos.glb` com `transferir.py` na pasta do `base.glb`, regenere as miniaturas com `miniaturas.py` e rode `revisar_universos.py minions pinguins-de-madagascar` para fotografar o kit e filmar os gestos nos corpos originais e alternativos.
+
+### Phineas e Ferb
+
+Perry usa o fedora separado da cabeça, o bico arredondado e a cauda achatada com trama diagonal. Phineas tem o nariz em cunha, a camiseta listrada e as sardas. Ferb tem o cabelo verde, o nariz largo de frente achatada e a cintura roxa alta. O Dr. Doofenshmirtz usa o jaleco sobre a camiseta escura e tem o nariz adunco. [Guia de personagens do Disney+](https://www.disneyplus.com/explore/articles/phineas-and-ferb-season-5-creator-interview-and-characters-guide)
+
+Ao modelar os narizes, enterre o dorso na face. Confira a rampa triangular do Phineas, a largura do nariz do Ferb e a curva descendente do doutor de frente, em três quartos e de perfil.
+
+Na prancha de perfil, confira a saída da cauda e a folga entre a aba e os olhos de Perry. Nos vídeos, a mão de Phineas apresenta a lâmpada, a mão livre de Ferb apoia a porca na ponta da chave, e o dedo do doutor aciona o botão antes da espiral. O gesto de Perry passa da mão na aba para os braços cruzados. As quatro ações também rodam em outros corpos. A fila de revisão aceita o slug `phineas-e-ferb`.
+
+### Dar um personagem pelo canal
+
+Entre com a Twitch do canal e abra a página do torcedor em `/torcedor/<login>`. Em **Dar personagem**, selecione um modelo pelo nome ou cole um código K1 do criador. O botão **Dar** aplica a aparência mesmo quando a pessoa ainda não entrou no site. Códigos P1 continuam seguindo as regras de dono. **Desfazer personagem** devolve a escolha anterior se o torcedor ainda estiver usando o presente. A pessoa pode editar a aparência depois.

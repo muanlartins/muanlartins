@@ -1420,6 +1420,86 @@
           ]
         ]
       }
+    },
+    "agente_a_postos": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Disfarce de agente",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.36,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "ideia_de_verao": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.74,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Já sei o que vamos fazer!",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.36,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "ajuste_de_precisao": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.71,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Ajuste de precisão",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.36,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "acionar_inator": {
+      "fonte": "ual2",
+      "clipe": "OverhandThrow",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Ativar o inator",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.36,
+            "grito2"
+          ]
+        ]
+      }
     }
   }
 }

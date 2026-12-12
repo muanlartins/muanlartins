@@ -22,6 +22,16 @@ const banco = {
   ler: async (login) => (itens.has(login) ? structuredClone(itens.get(login)) : null),
   varios: async (logins) => logins.filter((l) => itens.has(l)).map((l) => structuredClone(itens.get(l))),
   definir: async (login, campos) => itens.set(login, { ...(itens.get(login) || { login }), ...structuredClone(campos) }),
+  gravarPresente: async (login, antes, aparencia, presente) => {
+    const salvo = itens.get(login) ?? { login }
+    for (const campo of ["aparencia", "presente"])
+      if (JSON.stringify(salvo[campo]) !== JSON.stringify(antes[campo])) return false
+    const item = { ...salvo, aparencia, presente }
+    if (!aparencia) delete item.aparencia
+    if (!presente) delete item.presente
+    itens.set(login, item)
+    return true
+  },
   remover: async (login, nomes) => {
     const i = itens.get(login)
     if (i) for (const n of nomes) delete i[n]

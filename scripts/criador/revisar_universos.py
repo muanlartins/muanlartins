@@ -27,6 +27,7 @@ FILA = [
     ("Jujutsu Kaisen", "jujutsu-kaisen"),
     ("Da comunidade", "sr-su"),
     ("Bob Esponja", "bob-esponja"),
+    ("Phineas e Ferb", "phineas-e-ferb"),
     ("Minions", "minions"),
     ("Os Pinguins de Madagascar", "pinguins-de-madagascar"),
 ]
@@ -87,7 +88,7 @@ def prancha(bases, slug):
     import io
 
     itens = [{"nome": b["nome"], "valor": "base:" + b["id"]} for b in bases]
-    comparar = slug in {"minions", "pinguins-de-madagascar"}
+    comparar = slug in {"minions", "pinguins-de-madagascar", "phineas-e-ferb"}
     opcoes = dict(receitas=itens, cor="", natal=False, fundo="#ffffff", comparar=comparar)
     cabecalho = 163 if comparar else 0
     url = rodar(receitas.PAGINA % (IMPORTS, json.dumps(opcoes)), KIT_PADRAO)

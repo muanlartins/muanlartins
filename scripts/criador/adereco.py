@@ -150,7 +150,7 @@ def exportar(id_):
     xs = [v.co for v in novo.vertices]
     caixa = [[round(min(c[k] for c in xs), 2), round(max(c[k] for c in xs), 2)] for k in range(3)]
     encaixe = {"ponto": d["ponto"]}
-    for k in ("cabelo", "par", "ocupa"):
+    for k in ("cabelo", "par", "ocupa", "relevoFacial"):
         if d.get(k):
             encaixe[k] = d[k]
     entrada = {"id": id_, "slot": d["slot"], "nome": d["nome"], "arquivo": arquivo, "cores": list(d["cores"]),

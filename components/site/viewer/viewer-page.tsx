@@ -29,6 +29,8 @@ import { LOCALE, localize, PIX_SLUG, profileSlug, sectionPath } from "@/lib/site
 import { normalizar2D } from "@/lib/torcedor2d"
 import { CHANNEL } from "@/lib/twitch"
 import { cn } from "@/lib/utils"
+import { catalogoDoKit, famosos } from "@/public/stream/torcedor3d/famosos.js"
+import { receitaDoCodigo } from "@/public/stream/torcedor3d/receita.js"
 import { doElenco } from "@/public/stream/torcedor3d/elenco.js"
 import { attendance, forgetLook, giveCharacter, isLogin, loadKeptLives, loadLook, loadPerson, loadViewerData, takeDownImage, undoCharacter, type ImageKind, type KeptLive, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
 
@@ -153,6 +155,14 @@ export function ViewerPage({ login: given }: { login: string }) {
   const [confirming, setConfirming] = useState<ImageKind | null>(null)
   // The channel giving them a character: the code being typed (null: closed), and what went wrong.
   const [giving, setGiving] = useState<string | null>(null)
+  const [modelos, setModelos] = useState<ReturnType<typeof famosos>>([])
+  const escolhendo = giving !== null
+  useEffect(() => {
+    if (!moderator || !escolhendo) return
+    let ativo = true
+    catalogoDoKit().then(cat => { if (ativo) setModelos(famosos(cat)) })
+    return () => { ativo = false }
+  }, [moderator, escolhendo])
   const [giveError, setGiveError] = useState<string | null>(null)
   const [undoing, setUndoing] = useState(false)
 
@@ -229,11 +239,11 @@ export function ViewerPage({ login: given }: { login: string }) {
 
   async function give() {
     if (!moderator || giving === null) return
-    // A P1 code, its link (…#t=P1:id or /t/…: the code is what's after "P1:"), or the pure id.
-    const id = /(?:^|P1:)([a-z0-9]{4,16})$/i.exec(giving.trim())?.[1]?.toLowerCase()
+    const codigo = giving.trim().split(/#t=|\/t\//).pop() ?? ""
+    const receita = codigo.startsWith("K1:") && receitaDoCodigo(codigo)
+    const id = receita ? codigo : /^(?:P1:)?([a-z0-9]{4,16})$/i.exec(codigo)?.[1]?.toLowerCase()
     if (!id) return setGiveError(text.giveBad)
-    // Only a published character shows (elenco.js): any other would be drawn as the Cook.
-    if (!doElenco(id)) return setGiveError(text.giveUnpublished)
+    if (!receita && !doElenco(id)) return setGiveError(text.giveUnpublished)
     setGiveError(null)
     const r = await giveCharacter(moderator, login, id).catch(() => null)
     if (!r) return setGiveError(text.giveFailed)
@@ -318,9 +328,18 @@ export function ViewerPage({ login: given }: { login: string }) {
             give()
           }}
         >
+          <select autoFocus aria-label={text.givePreset} value={modelos.some(m => m.ref === giving) ? giving : ""}
+            onChange={e => { setGiving(e.target.value); setGiveError(null) }}
+            className="min-w-0 flex-1 basis-56 bg-paper px-3 py-1.5 text-[14px] text-navy">
+            <option value="">{text.givePreset}</option>
+            {[...new Set(modelos.map(m => m.universo))].map(u => (
+              <optgroup key={u} label={u}>
+                {modelos.filter(m => m.universo === u).map(m => <option key={m.id} value={m.ref}>{m.nome}</option>)}
+              </optgroup>
+            ))}
+          </select>
           <input
-            autoFocus
-            value={giving}
+            value={modelos.some(m => m.ref === giving) ? "" : giving}
             onChange={(e) => setGiving(e.target.value)}
             placeholder={text.giveCode}
             aria-label={text.giveCode}

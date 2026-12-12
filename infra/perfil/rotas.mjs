@@ -31,7 +31,7 @@
 //
 // A character Luan gives someone (made to measure, by the art's pipeline), in the place of whatever they had:
 // Channel:  GET /canal/torcedor/<login>           their fan and the gift, if any
-//           PUT /canal/torcedor/<login>           { personagem, origem? }: the character set on their fan, everything
+//           PUT /canal/torcedor/<login>           { personagem, origem? }: the roster id or K1 creator recipe set on their fan, everything
 //                                                 else kept (the editor's look, team, line, stickers, celebration).
 //                                                 origem "presente" (the default) shows "made by Luan" on their card
 //                                                 and a note on /perfil; "migracao" (the classic fans moved to the new
@@ -258,8 +258,9 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
   const doCanal = async (event) => (await usuario(event.headers || {}))?.login === CANAL
 
   // The gift, while it's still the character on their fan (and a gift, not the migration): what the card shows.
+  const modeloAtual = (i) => i?.aparencia?.personagem ?? i?.aparencia?.receita
   const selo = (i) =>
-    i?.presente && i.presente.origem === "presente" && i.presente.personagem === i.aparencia?.personagem ? { por: i.presente.por, em: i.presente.em } : null
+    i?.presente && i.presente.origem === "presente" && i.presente.personagem === modeloAtual(i) ? { por: i.presente.por, em: i.presente.em } : null
 
   async function renomear(de, para) {
     const velho = await banco.ler(de)
@@ -293,26 +294,43 @@ export function rotas({ banco, usuario, chave, discord = null, agora = () => new
     if (metodo === "PUT") {
       const corpo = json(event)
       const origem = corpo?.origem ?? "presente"
-      if (typeof corpo?.personagem !== "string" || !PERSONAGEM.test(corpo.personagem) || !ORIGENS.has(origem)) return out(400, { erro: "Esse código de personagem não abriu." })
-      // Not even the channel gives someone else's special (or one not published yet): only its owner, or a default.
-      if (!podeUsar(corpo.personagem, login)) return out(403, { erro: "Esse personagem é de outra pessoa." })
-      // A second gift on top of a first one still undoes to what they had chosen themselves.
-      const antes = i.presente && i.presente.personagem === i.aparencia?.personagem ? i.presente.antes : (i.aparencia?.personagem ?? null)
-      const aparencia = { ...(i.aparencia ?? {}), personagem: corpo.personagem }
-      const p = { personagem: corpo.personagem, origem, por: CANAL, em: agora().toISOString(), visto: origem !== "presente", antes }
-      await banco.definir(login, { aparencia, presente: p })
+      const codigo = corpo?.personagem
+      const r = receita(codigo)
+      if (typeof codigo !== "string" || !(r || PERSONAGEM.test(codigo)) || !ORIGENS.has(origem)) return out(400, { erro: "Esse código de personagem não abriu." })
+      if (!r && !podeUsar(codigo, login)) return out(403, { erro: "Esse personagem é de outra pessoa." })
+      const aparencia = { ...(i.aparencia ?? {}) }
+      const anterior = i.presente?.personagem && i.presente.personagem === modeloAtual(i) ? i.presente : null
+      const antes = anterior ? anterior.antes : (aparencia.personagem ?? null)
+      const receitaAntes = anterior && "receitaAntes" in anterior ? anterior.receitaAntes : (aparencia.receita ?? null)
+      if (r) {
+        delete aparencia.personagem
+        aparencia.receita = r
+      } else {
+        aparencia.personagem = codigo
+        if (anterior && "receitaAntes" in anterior) {
+          if (receitaAntes) aparencia.receita = receitaAntes
+          else delete aparencia.receita
+        }
+      }
+      const p = { personagem: r ?? codigo, origem, por: CANAL, em: agora().toISOString(), visto: origem !== "presente", antes }
+      if (r) p.receitaAntes = receitaAntes
+      if (!await banco.gravarPresente(login, i, aparencia, p)) return out(409, { erro: "O perfil mudou. Tenta de novo." })
       return out(200, { login, aparencia, presente: p })
     }
     if (metodo === "DELETE") {
       const p = i.presente
       if (!p) return out(404, { erro: "Essa pessoa não ganhou personagem." })
       const aparencia = { ...(i.aparencia ?? {}) }
-      if (aparencia.personagem === p.personagem) {
+      if (modeloAtual(i) === p.personagem) {
+        if ("receitaAntes" in p) {
+          if (p.receitaAntes) aparencia.receita = p.receitaAntes
+          else delete aparencia.receita
+        }
         if (p.antes) aparencia.personagem = p.antes
         else delete aparencia.personagem
       }
-      await banco.remover(login, ["presente", ...(Object.keys(aparencia).length ? [] : ["aparencia"])])
-      if (Object.keys(aparencia).length) await banco.definir(login, { aparencia })
+      if (!await banco.gravarPresente(login, i, Object.keys(aparencia).length ? aparencia : null, null))
+        return out(409, { erro: "O perfil mudou. Tenta de novo." })
       return out(200, { login, aparencia: Object.keys(aparencia).length ? aparencia : null, presente: null })
     }
     return out(405, {})

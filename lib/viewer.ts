@@ -362,7 +362,7 @@ async function gift(method: "PUT" | "DELETE", token: string, login: string, pers
   if (!response.ok) throw new Error(String(response.status))
   return (await response.json()) as { login: string; aparencia: SavedFan | null; presente: Gift | null }
 }
-/** The channel gives someone a made-to-measure character (its pure id): their fan's other choices stay. */
+/** The channel gives someone a roster character or a K1 recipe: their fan's other choices stay. */
 export const giveCharacter = (token: string, login: string, personagem: string) => gift("PUT", token, login, personagem)
 /** The channel undoes it: back to the character they had, unless they've changed it since. */
 export const undoCharacter = (token: string, login: string) => gift("DELETE", token, login)
