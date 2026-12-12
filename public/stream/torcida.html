@@ -784,7 +784,7 @@
       if (CENA)
         addEventListener("message", ({ origin, data }) => {
           if (origin !== location.origin || !data?.torcida) return
-          const { torcida: tipo, autor, sim } = data
+          const { torcida: tipo, autor, sim, placa } = data
           if (tipo === "ativo") return stand.pausar(!sim)
           if (tipo === "gol") {
             stand.evento("gol", { placa: "GOOOL!" })
@@ -792,7 +792,7 @@
             if (p && naArquibancada.has(p.login)) setTimeout(() => stand.dedicar(p.login, 5600), 900)
           } else if (tipo === "campeao") {
             // A series decided (2026-12-06, the champions' moment): everyone up cheering, with confetti.
-            stand.evento("gol", { placa: "É CAMPEÃO!" })
+            stand.evento("gol", { placa: placa || "É CAMPEÃO!" })
             stand.confete()
           } else if (tipo === "defesa") stand.evento("defesa", { ms: 800 })
           else if (tipo === "defesaca") stand.evento("defesa", { ms: 1600 })

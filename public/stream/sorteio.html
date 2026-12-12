@@ -778,7 +778,7 @@
       .chave {
         display: grid;
         grid-auto-flow: column;
-        grid-auto-columns: 1fr;
+        grid-auto-columns: minmax(0, 1fr);
         gap: 28px;
         flex: 1;
         margin-top: 22px;
@@ -803,6 +803,14 @@
         justify-content: space-around;
         flex: 1;
         gap: 12px;
+      }
+      .terceiro h3 {
+        margin: 0 0 8px;
+        color: var(--klein-claro);
+        font-size: 18px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
       }
       .jogo {
         background: rgb(0 20 71 / 0.62);
@@ -973,6 +981,8 @@
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const DONO = "muanlartins"
       const $ = (id) => document.getElementById(id)
+      // The game's sides: a match's first team blue, its second orange (campeonato.html's LADOS).
+      const LADO_COR = ["#3d7bff", "#ff8a1f"]
       const espera = (ms) => new Promise((r) => setTimeout(r, ms))
       function el(tag, props = {}, ...filhos) {
         const e = Object.assign(document.createElement(tag), props)
@@ -1533,7 +1543,8 @@
         const equipes = corpo.querySelectorAll(".equipe")
         equipes.forEach((eq, t) => {
           eq.querySelector(".nome-time .nome").textContent = s.times[t].nome
-          eq.querySelector(".nome-time").style.setProperty("--cor", corDe(e, s.times[t].cor))
+          // The game's blue and orange, as the Campeonato scene (Luan, 2026-12-11: "sempre … azul / laranja por consistência").
+          eq.querySelector(".nome-time").style.setProperty("--cor", LADO_COR[t])
           eq.classList.toggle("perdeu", p.vencedor !== null && p.vencedor !== t)
           eq.querySelector(".venceu")?.remove()
           if (p.vencedor === t) {
@@ -1561,7 +1572,7 @@
             ...(media ? [el("span", { className: "media-time", title: media.nome }, el("img", { src: emblema(media.id), alt: media.nome }))] : []),
             ...(placar && !p.bye ? [el("span", { className: "placar-jogo", textContent: placar[l === "a" ? 0 : 1] })] : []),
           )
-          div.style.setProperty("--cor", corDe(e, time.cor))
+          div.style.setProperty("--cor", LADO_COR[l === "a" ? 0 : 1])
           return div
         }
         const colunas = []
@@ -1582,9 +1593,10 @@
           const jogos = s.partidas.filter((p) => p.rodada === r && !p.terceiro).map(desenhar)
           colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: rodada(r, total) }), el("div", { className: "jogos" }, ...jogos)))
         }
-        // The 3rd place match (the semifinals' losers) gets a column of its own after the final.
+        // The 3rd place match (the semifinals' losers) under the final, in its column (a column of its own ran off the
+        // screen's right edge on 2026-12-11).
         const terceiro = s.partidas.find((p) => p.terceiro)
-        if (terceiro) colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: "3º lugar" }), el("div", { className: "jogos" }, desenhar(terceiro))))
+        if (terceiro) colunas.at(-1).querySelector(".jogos").append(el("div", { className: "terceiro" }, el("h3", { textContent: "3º lugar" }), desenhar(terceiro)))
         const filhos = []
         if (s.campeao !== null) {
           const time = s.times[s.campeao]
@@ -1599,7 +1611,7 @@
             })
           }
           const banner = el("div", { className: "campeao" }, el("span", { className: "rotulo", textContent: "CAMPEÃO" }), el("span", { className: "quem", textContent: time.nome }), fas)
-          banner.style.borderLeftColor = corDe(e, time.cor)
+          banner.style.borderLeftColor = "var(--ouro)"
           filhos.push(banner)
         }
         filhos.push(el("div", { className: "chave" }, ...colunas))

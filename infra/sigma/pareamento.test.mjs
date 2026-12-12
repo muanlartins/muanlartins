@@ -770,3 +770,19 @@ test("a 3rd place match: the semifinals' losers, before the final, never the cha
   assert.equal(depois.sorteio.agora, "terceiro")
   assert.equal((await dock(tab, { acao: "vencer", partida: "terceiro", lado: "b" }))[0], 200)
 })
+
+test("the 3rd place match picked with the format: in the draw from the start, kept by a redraw, never in 3 teams", async () => {
+  const tab = tabela()
+  for (const l of ["a1", "a2", "b1", "b2", "c1", "c2", "d1", "d2"]) await chat(tab, "jogar", l)
+  const [st, e] = await dock(tab, { acao: "sortear", formato: { tam: 2, times: 4, luan: false }, terceiro: true })
+  assert.equal(st, 200)
+  assert.ok(e.sorteio.partidas.some((p) => p.terceiro))
+  const [, r] = await dock(tab, { acao: "refazer", formato: { tam: 2, times: 4, luan: false } })
+  assert.ok(r.sorteio.partidas.some((p) => p.terceiro))
+  // three teams have one real semifinal: the draw goes on without it
+  const tres = tabela()
+  for (const l of ["a1", "a2", "b1", "b2", "c1", "c2"]) await chat(tres, "jogar", l)
+  const [st3, e3] = await dock(tres, { acao: "sortear", formato: { tam: 2, times: 3, luan: false }, terceiro: true })
+  assert.equal(st3, 200)
+  assert.ok(!e3.sorteio.partidas.some((p) => p.terceiro))
+})

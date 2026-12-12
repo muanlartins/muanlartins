@@ -883,7 +883,11 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (!formato) return { erro: refazer ? "Sobrou gente de menos pra sortear." : "Esse formato não fecha com essa lista." }
         // The series: as asked, else a redraw's as it was.
         const melhorDe = corpo.formato?.melhorDe ?? (refazer ? s.formato.melhorDe : 1)
-        const novo = sortear(lista, { ...formato, melhorDe }, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
+        const sorteado = sortear(lista, { ...formato, melhorDe }, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
+        // The 3rd place match as part of the format (2026-12-11): asked for, or a redraw's that had one; only where
+        // the bracket has two real semifinals (terceiroLugar refuses the rest, and the draw goes on without it).
+        const comTerceiro = corpo.terceiro === true || (refazer && corpo.terceiro !== false && s.partidas.some((p) => p.terceiro))
+        const novo = comTerceiro ? (terceiroLugar(sorteado, true).sorteio ?? sorteado) : sorteado
         const tirados = new Set(novo.ordem)
         // Whoever was drawn is off the list; whoever wasn't (a list too long) stays for the next.
         const inscritos = e.inscritos.filter((i) => !tirados.has(i.login))

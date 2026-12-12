@@ -816,6 +816,10 @@
         <input type="checkbox" id="equilibrar" checked />
         Equilibrar pelo rank
       </label>
+      <label id="terceiro-rotulo" style="display: flex; align-items: center; gap: 8px; margin-top: 4px; cursor: pointer" title="Os perdedores das semifinais jogam pelo 3º lugar, antes da final" hidden>
+        <input type="checkbox" id="terceiro" checked />
+        Disputa de 3º lugar
+      </label>
       <p class="dica" style="margin-top: 2px">Quem joga é sorteado (quem sobra fica na lista); com quem, sai equilibrado pelo rank.</p>
       <div class="row" style="margin-top: 8px">
         <button type="button" class="principal" id="sortear">Sortear</button>
@@ -1033,6 +1037,9 @@
         const nb = 2 ** Math.ceil(Math.log2(f.times)) - f.times
         const byes = nb ? ` · ${nb} ${nb === 1 ? "time passa" : "times passam"} direto da 1ª rodada` : ""
         $("resumo-formato").textContent = `${descreve(f)[0]} · ${f.luan ? "eu jogo" : "eu narro"}${sugestao}. ${jogam}${sobra}${byes}.`
+        // A 3rd place match (2026-12-11, part of the format since: added mid-tournament it was improvised) needs two
+        // real semifinals: a bracket of 4 teams or more.
+        $("terceiro-rotulo").hidden = f.times < 4
       }
 
       // A team's average rank, over whoever has one.
@@ -1573,7 +1580,9 @@
       // The series stays as Luan left it, like "Equilibrar pelo rank".
       $("md").value = localStorage.getItem("pareamento:md") || "1"
       $("md").onchange = (ev) => localStorage.setItem("pareamento:md", ev.target.value)
-      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: { ...escolhido, melhorDe: Number($("md").value) }, equilibrar: $("equilibrar").checked }, ev.target)
+      $("terceiro").checked = localStorage.getItem("pareamento:terceiro") !== "0"
+      $("terceiro").onchange = (ev) => localStorage.setItem("pareamento:terceiro", ev.target.checked ? "1" : "0")
+      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: { ...escolhido, melhorDe: Number($("md").value) }, equilibrar: $("equilibrar").checked, terceiro: (escolhido?.times ?? 0) >= 4 && $("terceiro").checked }, ev.target)
       // A redraw keeps the format if the shorter list still allows it (else its team size's suggestion, else the first).
       $("refazer").onclick = (ev) => {
         const s = estado?.sorteio
@@ -1643,6 +1652,7 @@
         ["posjogo", "Pós-jogo", "Os números do jogo que acabou e as jogadas"],
         ["entrejogos", "Entre jogos", "Como está a série"],
         ["campeao", "Campeão", "O fim da série"],
+        ["podio", "Pódio", "O fim do torneio: os três primeiros e os destaques"],
         ["espera", "Nada", "Só a espera"],
       ]
       const lerGuardado = (chave, padrao) => {

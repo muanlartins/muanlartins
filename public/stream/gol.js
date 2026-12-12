@@ -6,7 +6,8 @@
 //
 // Versions, by the goal: "normal"; "golaco" (fast or aerial: the tune climbs twice more, the crowd in); "decisivo"
 // (overtime, the one that ends a series: a drum roll before, the tune climbing, three hits after); "contra" (an own
-// goal: the tune falling and going flat).
+// goal: the tune falling and going flat). And the tournaments' moments, which the Campeonato scene plays: "abertura"
+// (the teams' intro), "classificado" (a bracket's match won before the final), "podio" (a tournament over).
 //
 // Plain script, no build: sets window.Gol. Gol.tocar(ctx, out, tema, versao, { torcida }) plays into any AudioContext,
 // live or offline, and returns the seconds it lasts; brand/twitch/gol.mjs renders every pair to WAV.
@@ -72,6 +73,36 @@
           { papel: "acorde", t, dur, notas: ["C4", "E4", "G4", "C5"] }, { papel: "baixo", t, dur, nota: "C2" })
       }
       return { ev, batidas: 15 }
+    },
+    // The tournaments' moments (2026-12-11, the Campeonato scene; Luan: "com os novos sons que fizemos, podemos
+    // incorporar pra melhorar a atmosfera do campeonato"), the same tune:
+    // "abertura", the teams' intro: a drum roll, the stab, muan-lar-TINS once and the stab held.
+    abertura() {
+      const ev = [{ papel: "rufo", t: 0, dur: 2 }, { papel: "hit", t: 2 }]
+      frase(ev, 3, "I", 1)
+      ev.push({ papel: "hit", t: 5 }, { papel: "acorde", t: 5, dur: 1.5, notas: ["C4", "E4", "G4", "C5"] }, { papel: "baixo", t: 5, dur: 1.5, nota: "C2" }, { papel: "mel", t: 5, dur: 1.5, nota: "C5", acento: true })
+      return { ev, batidas: 7 }
+    },
+    // "classificado", a bracket's match won before the final: the tune twice, the second time from the dominant, and up.
+    classificado() {
+      const ev = [{ papel: "hit", t: 0 }]
+      frase(ev, 1, "I", 1)
+      frase(ev, 3, "V", 1)
+      final(ev, 5, 2)
+      return { ev, batidas: 8 }
+    },
+    // "podio", a tournament over: the decisive one's climb, held longer, three é-cam-PEÃO stabs and the high dó held.
+    podio() {
+      const ev = [{ papel: "rufo", t: 0, dur: 3 }, { papel: "hit", t: 3 }]
+      frase(ev, 4, "I", 1.5)
+      frase(ev, 6.5, "ii", 1.5)
+      frase(ev, 9, "V", 1.5)
+      final(ev, 11.5, 2)
+      for (const [t, dur] of [[14.5, 0.4], [15, 0.4], [15.5, 4]]) {
+        ev.push({ papel: "hit", t }, { papel: "mel", t, dur, nota: "C6", acento: true },
+          { papel: "acorde", t, dur, notas: ["C4", "E4", "G4", "C5"] }, { papel: "baixo", t, dur, nota: "C2" })
+      }
+      return { ev, batidas: 20 }
     },
     // The tune upside down and slower: MI-dó-sol, then it sags a semitone on the way down.
     contra() {
@@ -585,6 +616,8 @@
     const total = batidas * seg + 1.2
     if (versao === "golaco") multidao(ctx, out, torcida, inicio, total, { pico: 0.45, de: 0.6 })
     if (versao === "decisivo") multidao(ctx, out, torcida, b(2), total - 2 * seg, { pico: 0.55, de: 0.3 })
+    if (versao === "classificado") multidao(ctx, out, torcida, inicio, total, { pico: 0.4, de: 0.6 })
+    if (versao === "podio") multidao(ctx, out, torcida, b(3), total - 3 * seg, { pico: 0.5, de: 0.3 })
     return total
   }
 

@@ -194,9 +194,9 @@ various_chat_overlay = browser("Overlay · Diversos + chat", "palco.html?jogo=di
 # there (HIDDEN): Luan switches it on for a call.
 call_in_game = browser("Overlay · Call", "voz.html")
 call_in_talk = browser("Overlay · Call · Conversa", "voz.html?lugar=conversa")
-# In Campeonato (Luan, 2026-12-11: "os comentaristas do discord devem aparecer na cena do campeonato também"): the row
-# over his Narração camera, clear of the scorebug, the players' cards and the stand; four at most.
-call_in_championship = browser("Overlay · Call · Campeonato", "voz.html?x=34&y=520&max=4")
+# In Campeonato (Luan, 2026-12-11: "os comentaristas do discord devem aparecer na cena do campeonato também") the call
+# is campeonato.html's own booth (voz.html in an iframe over his camera's plate), so its screens make room for it; the
+# source of its own it had that day is retired (RETIRED_ITEMS, RETIRED_SOURCES).
 # The podcast (the same idea): a 3D studio with whoever is in the call at a round table, their characters talking with
 # their voices, and a director cutting and gliding between shots (podcast.html). Discord's sound is on there.
 podcast = browser("Tela · Podcast", "podcast.html")
@@ -351,11 +351,11 @@ RETIRED = {("Lance ruim", "OBSBasic.SelectScene", "OBS_KEY_F2"), ("Jogo + chat",
 # to the credits on 2026-11-10; the VAR's media source to var.html's own player on 2026-11-12.
 # On 2026-11-20 the duel left the game scenes and the race its own source: both play in Conversa's overlay, taking turns.
 RETIRED_ITEMS = {("Fim", "Tela · Fim"), ("RL + chat", "Duelo"), ("Valorant + chat", "Duelo"), ("Diversos + chat", "Duelo"),
-                 ("Conversa", "Corrida")}
+                 ("Conversa", "Corrida"), ("Campeonato", "Overlay · Call · Campeonato")}
 # Whole scenes, sources and transitions taken out: the VAR (2026-11-24, retired by Luan) with its booth, var.html, F8's
 # trigger and its stinger; the Spotify capture (2026-12-04, Luan: "pode desligar o Spotify de uma forma geral").
 RETIRED_SCENES = {"VAR"}
-RETIRED_SOURCES = {"Efeito · VAR", "Gatilho · VAR", "VAR · replay", "Spotify"}
+RETIRED_SOURCES = {"Efeito · VAR", "Gatilho · VAR", "VAR · replay", "Spotify", "Overlay · Call · Campeonato"}
 RETIRED_TRANSITIONS = {"VAR"}
 # Settings `--apply` makes sure of on filters the collection already has (it only adds otherwise): no replay buffer on
 # each capture's "Gravar jogo" (the VAR's, until 2026-11-24), and the light encoder on every Source Record filter. Never
@@ -533,7 +533,7 @@ scenes = [
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
     scene("Campeonato", (game, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
-          (championship, {}), (call_in_championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
+          (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
@@ -589,7 +589,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, call_in_championship, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast,
                          broadcast, rlcs_live, rlcs_studio, rlcs_crowd] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
