@@ -62,6 +62,13 @@ test("the K1 code goes and comes back, and refuses junk", () => {
   for (const lixo of ["", "K1:", "K1:@@", "T1:abc", "K1:" + Buffer.from("não é json").toString("base64url"), null]) assert.equal(receitaDoCodigo(lixo), null)
 })
 
+test("the seasonal hat preference survives a recipe round trip", () => {
+  assert.equal(receitaDoCodigo(codigoDe({ gorroAutomatico: false })).gorroAutomatico, false)
+  for (const opcao of [undefined, true, "false"]) {
+    assert.equal(codigoDe({ gorroAutomatico: opcao }), codigoDe({}))
+  }
+})
+
 test("receitaPadrao: the same login draws the same plain character, others differ, and only parts marked padrao", () => {
   assert.deepEqual(receitaPadrao("Fulano ", CATALOGO), receitaPadrao("fulano", CATALOGO))
   const logins = Array.from({ length: 60 }, (_, i) => `torcedor${i}`)

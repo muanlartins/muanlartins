@@ -358,6 +358,10 @@ Referências de desenho dos três elencos. [Naruto Official](https://naruto-offi
 
 Em Hunter × Hunter, o filtro reúne Gon, Kurapika e Hisoka de `bases.json` e o Killua de `ESPECIAIS.o_jkxss`. A prancha de quatro vistas usa `base:gon scripts/criador/prontos/r503eghf.json base:kurapika base:hisoka`. A referência para as laterais abertas do tabardo, a franja do Kurapika, a maquiagem e os naipes do Hisoka são as folhas de personagem da versão de 2011. [Kurapika — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/kurapika.html) · [Hisoka — Nippon TV](https://www.ntv.co.jp/hunterhunter/character/hisoka.html)
 
+### Fila de produção da comunidade
+
+- **`pao_919` — aguardando produção.** Torrada sorridente no estilo Klein Toon Chibi. Preservar o formato da fatia com casca dourada, os óculos escuros redondos, o boné vermelho com emblema claro e coroa dourada, e o moletom escuro com fecho dourado. A referência enviada está em `~/.local/share/muanlartins/criador/referencias/pao_919/torrada-coroada.png`.
+
 ### Fila de revisão local de 11 de dezembro
 
 Naruto, Demon Slayer, Star Wars e Hunter × Hunter já têm quatro personagens e quatro assinaturas cada. Os lotes abaixo aguardam a revisão do Luan. A fila acumula os universos na ordem de produção. O índice local reúne quatro vistas de cada personagem e vídeos das assinaturas. Abra [a fila de revisão](http://localhost:3040/personagens/revisao-criador/index.html) ou [o criador no perfil](http://localhost:3040/perfil#torcedor).
@@ -431,9 +435,9 @@ Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`,
 
 ### Winx Club
 
-As seis receitas seguem a primeira transformação das fadas. A Tecna usa o cabelo magenta curto sob um capacete de ponta recuada. O broche verde acompanha a frente do macacão violeta, e as quatro hastes vazadas formam as asas de circuito. Flor, libélula e onda têm nervuras nos dois lados para as asas serem legíveis quando a personagem gira. [Transformações da Tecna no canal oficial](https://www.youtube.com/watch?v=_h6D1X44KmA) · [Figurinos da transformação clássica](https://winx.fandom.com/wiki/Winx_%28Form%29)
+As seis receitas seguem a primeira transformação das fadas. A Tecna usa o cabelo magenta curto com a franja de lado. A receita usa `gorroAutomatico: false` para mostrar o penteado também em dezembro. O broche verde acompanha a frente do macacão violeta, e as quatro hastes vazadas formam as asas de circuito. Flor, libélula e onda têm nervuras nos dois lados para as asas serem legíveis quando a personagem gira. [Transformações da Tecna no canal oficial](https://www.youtube.com/watch?v=_h6D1X44KmA) · [Figurinos da transformação clássica](https://winx.fandom.com/wiki/Winx_%28Form%29)
 
-Exporte as roupas com `pecas.py`, os cabelos com `cabelos.py` e as asas, o capacete, os fones e o broche com `adereco.py`. A fila `revisar_universos.py winx-club` mostra as seis de frente, em três quartos, de perfil e de costas. Verifique o encaixe do cristal da Tecna acima dos olhos, o cabelo comprido entre as asas e a fixação dos fones da Musa junto às orelhas. As seis ações usam clipes da biblioteca Quaternius em `movimentos.json` e efeitos em `gestos-de-winx.js`. O escudo da Tecna abre entre as mãos, uma célula por vez.
+Exporte as roupas com `pecas.py`, os cabelos com `cabelos.py` e as asas, o capacete, os fones e o broche com `adereco.py`. A fila `revisar_universos.py winx-club` mostra as seis de frente, em três quartos, de perfil e de costas. Verifique a franja da Tecna na testa e o contorno do cabelo na nuca, o cabelo comprido entre as asas e a fixação dos fones da Musa junto às orelhas. As seis ações usam clipes da biblioteca Quaternius em `movimentos.json` e efeitos em `gestos-de-winx.js`. O escudo da Tecna abre entre as mãos, uma célula por vez.
 
 ### Vila do Chaves
 

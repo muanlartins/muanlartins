@@ -19,6 +19,7 @@ type Receita = {
   corpo: Record<"feminino" | "forte" | "cheinho" | "altura" | "cabeca" | "barriga" | "quadril" | "pernas" | "compacto", number>
   rosto: Record<string, string | number> & { marcas: string[]; corOlhos: string; corSobrancelha: string }
   pecas: Partial<Record<string, Usada>>
+  gorroAutomatico?: boolean
   livre: PecaLivre[]
 }
 type PecaLivre = { forma: string; osso: string; pos: number[]; rot: number[]; esc: number[]; cor: string; espelho: boolean }

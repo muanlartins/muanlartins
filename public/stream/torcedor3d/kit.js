@@ -1320,7 +1320,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   const instrumentos = !molde && instrumentosDoAtor(raiz, ossos, med, PONTOS, escolhidas, malhasDe, gltfs, pintar)
   if (r.livre.length) porLivres(raiz, ossos, r.livre)
   // December's hat, unless a hat of theirs is already there
-  if (chapeu && !r.pecas.chapeu) porChapeu(raiz, ossos, chapeu)
+  if (chapeu && !r.pecas.chapeu && r.gorroAutomatico !== false) porChapeu(raiz, ossos, chapeu)
   // skin under the clothes
   const esconde = { value: esconderPor(escolhidas.map((p) => p.def)) }
   raiz.traverse((o) => { if (o.isMesh && o.geometry.attributes._regiao) o.userData.esconde = esconde })
