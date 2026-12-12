@@ -28,6 +28,8 @@
         sentence on the board (Copiar na lousa), two minutes, one person in each; "Detenção" lists them with the time
         left and Soltar, and holds the sentence (kept in this dock, `aula:frase`; a change goes to the one copying).
         Writes `aula:detencao` (aula.html has its shape).
+        The snack break (2026-12-12): "Começar a merenda" writes `aula:merenda` { ativo, desde, ate } for 3 minutes,
+        "Voltar à aula" ends it before; under it, who took out what (aula.html's `aula:merenda:sala`) and his own.
 
       No password and no API: it talks to the scenes through the storage OBS's docks and sources share. His say about
       seats lapses twelve hours after his last change; the board stays until Limpar.
@@ -314,6 +316,19 @@
         font-size: 12px;
       }
 
+      /* ---------- the snack break ---------- */
+      .merenda button[aria-pressed="true"] {
+        border-color: #ffcf4a;
+        background: rgb(255 207 74 / 0.2);
+        font-variant-numeric: tabular-nums;
+      }
+      .lanches li .raro {
+        color: var(--klein-claro);
+      }
+      .lanches li .lendario {
+        color: #ffcf4a;
+      }
+
       /* ---------- detention ---------- */
       .detencao li {
         border-color: rgb(181 48 49 / 0.7);
@@ -555,6 +570,12 @@
           <p class="mudo">Segura o botão e desenha. Com Shift, uma linha reta. No Texto, clica onde começa.</p>
         </div>
         <div>
+          <h2>Hora da merenda <small>3 minutos</small></h2>
+          <div class="linha merenda">
+            <button type="button" id="merenda">Começar a merenda</button>
+            <span class="mudo" id="meu-lanche"></span>
+          </div>
+          <ul class="fora lanches" id="lanches"></ul>
           <h2>Perguntas <small id="contagem"></small></h2>
           <ul id="perguntas"></ul>
           <h2>Carteiras <small>como na tela</small></h2>
@@ -581,6 +602,7 @@
 
     <script type="module">
       import { LARG, ALT, CORES, ESPESSURAS, TEXTO, CHAVES, MAX_JSON, criarLousa, lerLousa, lerJson, carregarFonte } from "./lousa.js"
+      import { LANCHE, RARIDADES, sortearLanche } from "./merenda.js"
 
       const $ = (id) => document.getElementById(id)
       const el = (tag, props = {}, ...filhos) => {
@@ -657,6 +679,41 @@
         return login
       }
       const quemEsta = (cena, id) => estado[cena].manual.fixos[id] ?? CENAS[cena].agora(estado[cena].sala, id)?.login ?? null
+
+      // ---------- the Aula's snack break (aula.html runs it) ----------
+      const MERENDA = "aula:merenda"
+      const RECREIO = 3 * 60000
+      function lerMerenda() {
+        const m = lerJson(MERENDA)
+        return m?.ativo && Number(m.ate) > Date.now() ? m : null
+      }
+      $("merenda").addEventListener("click", () => {
+        const agora = Date.now()
+        localStorage.setItem(MERENDA, JSON.stringify(lerMerenda() ? { ativo: false, em: agora } : { ativo: true, desde: agora, ate: agora + RECREIO, em: agora }))
+        mostrarMerenda()
+      })
+      const nomeDoLanche = (x) => (x.esqueceu ? "esqueceu o lanche" : (LANCHE[x.id]?.nome ?? "–"))
+      function mostrarMerenda() {
+        const m = lerMerenda()
+        const botao = $("merenda")
+        botao.setAttribute("aria-pressed", m ? "true" : "false")
+        const s = m ? Math.max(0, Math.ceil((m.ate - Date.now()) / 1000)) : 0
+        botao.textContent = m ? `Voltar à aula · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : "Começar a merenda"
+        // his own, in his hand on the camera: drawn as the camera filters draw it
+        const meu = m && sortearLanche("muanlartins", m.desde, { ninguemEsquece: true })
+        $("meu-lanche").textContent = meu ? `O seu: ${nomeDoLanche(meu)} (${RARIDADES[meu.raridade].rotulo.toLowerCase()})` : ""
+        const sala = lerJson("aula:merenda:sala")
+        const lista = m && sala?.desde === m.desde ? sala.lanches : []
+        $("lanches").replaceChildren(
+          ...lista.map((x) => {
+            const r = x.raridade ? el("span", { className: x.raridade, textContent: ` · ${RARIDADES[x.raridade].rotulo}` }) : ""
+            return el("li", {}, el("b", { textContent: x.nome }), ` ${nomeDoLanche(x)}${x.de ? ` (de ${x.de})` : ""}`, r)
+          }),
+        )
+      }
+      setInterval(mostrarMerenda, 1000)
+      mostrarMerenda()
+      addEventListener("storage", (ev) => (ev.key === MERENDA || ev.key === "aula:merenda:sala") && mostrarMerenda())
 
       // ---------- the Aula's detention (aula.html runs it) ----------
       const DETENCAO = "aula:detencao"

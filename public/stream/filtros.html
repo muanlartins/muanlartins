@@ -234,6 +234,7 @@
       import { lista as listaDeFiltros } from "./filtros/index.js"
       import { createSfx } from "./sfx.js"
       import { createHat } from "./gorro.js"
+      import { criarLancheNaMao } from "./lanche-na-mao.js"
       import { criarTreno } from "./treno.js"
       import { sinos } from "./filtros/papai-noel/sinos.js"
       import { criarQuadro, SEGURA } from "./quadro.js"
@@ -2227,6 +2228,13 @@
       } catch {}
       setInterval(decidirRecorte, 1000)
       gorro.want = gorroDoca
+      // ---------- his snack in the Aula's break (lanche-na-mao.js) ----------
+      // While the Sala dock's "Hora da merenda" is on (passed on by the Efeitos dock as "muanlartins-merenda"; ?merenda
+      // in a browser starts three minutes) and he's in the Aula, his own snack in his raised hand, over any filter.
+      const lancheNaMao = criarLancheNaMao(THREE, { mudo: q.has("mudo") })
+      addEventListener("muanlartins-merenda", ({ detail }) => lancheNaMao.estado(detail))
+      if (q.has("merenda")) lancheNaMao.estado({ ativo: true, desde: Date.now(), ate: Date.now() + 180000 })
+      const naAula = () => q.has("merenda") || cenaNoAr === "Aula" || (cenaNoAr === null && recorteQuer)
       // ---------- Santa's sleigh behind him (treno.js) ----------
       // The dock's "Trenó no fundo" (opcoes.treno; ?treno-fundo in a browser): now and then the sleigh flies across the
       // background, behind him (the body mask), the camera opened only for its pass; "Passar o trenó" (or T) sends one now.
@@ -2933,7 +2941,7 @@
             // The hands are tracked only for the filters that use them (no gesture switches a filter), and while a
             // look is on or fading out (its keep draws them back over its clothes); ?debug's window.__hands(now) can
             // stand in for the tracker (made-up hands, for checking the gestures).
-            handsOn = agentOn || !!pq.maos || mode === "pop" || pop > 0 || mode === "lente"
+            handsOn = agentOn || !!pq.maos || mode === "pop" || pop > 0 || mode === "lente" || lancheNaMao.quer(naAula())
             const fake = handsOn && DEBUG && window.__hands?.(now)
             if (fake) applyHands(fake, now)
             // With no hand in the picture for a second (while he plays they're on the keyboard and the mouse, under
@@ -2957,7 +2965,7 @@
             if (pq.tronco) want.tronco = true
             if ((lookErases || carOn) && ERASE) want.quadro = true
             if ((lookErases || carOn) && ERASE && (plate.off === undefined || now - plate.at > 250)) want.fundo = true
-            if (mode === "bola" || ballIn > 0 || agentOn || carOn || pq.rosto || gorro.want || gorro.visible) want.rosto = true
+            if (mode === "bola" || ballIn > 0 || agentOn || carOn || pq.rosto || gorro.want || gorro.visible || lancheNaMao.quer(naAula())) want.rosto = true
             // The shoulders ride the head between answers, so ~15 a second is plenty; Sage's barrier gesture reads the
             // arms, so as often as it can there.
             if ((agentOn || pq.ombros) && now - pose.sentAt > (pq.ombros === "sempre" ? 0 : 60)) want.ombros = true
@@ -2995,6 +3003,13 @@
         gorro.want = gorroDoFiltro === false ? false : gorroDoca || !!gorroDoFiltro
         gorro.estilo(typeof gorroDoFiltro === "string" ? gorroDoFiltro : "natal")
         gorro.update(now, dt, hatAnchor())
+        // His snack: in the hand he raises, bitten when it comes to his mouth (the lips' middle, within a face's width).
+        let boca = null
+        if (faceLm) {
+          const [bx, by] = toScreen((faceLm[13].x + faceLm[14].x) / 2, (faceLm[13].y + faceLm[14].y) / 2)
+          boca = { x: bx, y: by, raio: Math.max(0.05, faceBox().w * 0.75) }
+        }
+        lancheNaMao.atualizar(now, dt, { naAula: naAula(), maos: handsOn ? lastHands : [], boca, toScreen, at3 })
         // Erasing his hair: around an agent's, or his whole head under a car (back while it's demolished).
         const carShown = Math.max(apagaMod, ...carList.map((c) => (c.group.visible ? c.shown : 0)))
         uniforms.uErase.value = headSeen && ERASE ? Math.max(eraseAmt, carShown) : 0
@@ -3141,6 +3156,11 @@
         desenhar("depoisFx")
         // Cut out: everything drawn kept only where he is.
         if (uniforms.uRecorte.value > 0) renderer.render(recorteScene, ortho)
+        // His snack, after the cut-out: what sticks out of his hand isn't taken with the room's background.
+        if (lancheNaMao.visivel) {
+          renderer.clearDepth()
+          renderer.render(lancheNaMao.cena, headCam)
+        }
 
         // ?debug: a test bench can take this frame (the drawing buffer is only readable right after drawing).
         if (DEBUG && window.__foto) window.__foto(renderer.domElement)
@@ -3221,7 +3241,7 @@
       /** Opens or lets go of the camera for this frame. */
       function camera(now) {
         // (Cut out, in a scene's room, he's only this page's picture: the camera stays open with no filter on too.)
-        if (showing && (mode !== "nenhum" || recorteQuer || gorro.want || treno.querCamera(now))) neededAt = now
+        if (showing && (mode !== "nenhum" || recorteQuer || gorro.want || treno.querCamera(now) || lancheNaMao.quer(naAula()))) neededAt = now
         const want = now - neededAt < SOLTA_MS
         if (video.currentTime !== frameSeen) {
           frameSeen = video.currentTime

@@ -51,6 +51,10 @@ fontes/*.glb ──transferir.py (Blender)──▶ movimentos.glb ──kit─�
    - `olhar: "frente"`: a clip standing or walking looks ahead (the head's mean pitch taken against the horizon);
    - `endireitar`: per bone, how much of the clip's mean pitch to take off (`{"J_Bip_C_UpperChest": 0.5}` straightens
      an idle's slouch).
+   - `tronco`: `{ "fonte", "clipe" }`, a second clip for everything from the spine up (trunk, arms, head), over the
+     first's legs and hips (looped by their own length); the move lasts the trunk's clip. A seated gesture no library
+     has: the Aula's snack break eats and reaches into the bag sitting (`sentado_comendo` = Sitting_Idle_Loop's legs
+     + Consume, `sentado_pegando` = + PickUp_Table; 2026-12-12).
 3. **Build it:**
    `blender -b ~/.local/share/muanlartins/criador/base.blend --python scripts/criador/transferir.py -- <out>/movimentos.glb`
    (about 10 s for ten clips; names after the path make only those, to try one). It prints each clip's frames and

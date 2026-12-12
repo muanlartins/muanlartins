@@ -1156,6 +1156,27 @@
       }
       // Pages that load later get it within 5 s; the Fim scene's, which starts over each time it goes on air, sooner.
       setInterval(emitirCreditos, 5000)
+
+      // --- The Aula's snack break (2026-12-12) ---------------------------------------------------------------------
+      // The Sala dock starts it in the docks' storage (`aula:merenda`); the camera filters live on another origin
+      // (localhost:8126) and can't read it, so this dock passes it on as "muanlartins-merenda" { ativo, desde, ate },
+      // when it changes and every 5 s while it's on: Luan's own snack in his hand (lanche-na-mao.js).
+      function emitirMerenda() {
+        if (!ready) return
+        let m = null
+        try {
+          m = JSON.parse(localStorage.getItem("aula:merenda") || "null")
+        } catch {
+          // a broken entry: no break
+        }
+        const merenda = m?.ativo && Number(m.ate) > Date.now() ? { ativo: true, desde: m.desde, ate: m.ate } : { ativo: false }
+        if (!merenda.ativo && !emitirMerenda.ativo) return
+        emitirMerenda.ativo = merenda.ativo
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-merenda", event_data: merenda } })
+      }
+      emitirMerenda.ativo = true
+      setInterval(emitirMerenda, 5000)
+      addEventListener("storage", (ev) => ev.key === "aula:merenda" && emitirMerenda())
       function fimNoAr(scene) {
         if (scene !== "Fim") return
         for (const ms of [0, 800, 2000, 3500]) setTimeout(emitirCreditos, ms)
