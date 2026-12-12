@@ -2127,6 +2127,109 @@
       .ap-rodape b {
         color: var(--ouro);
       }
+      /* The chat's bolão (2026-12-11; Luan: "trazer o Palpites do RLCS… pro campeonato de viewers"): while the match
+         takes palpites, the intro's strip is the call on the left and how the chat is betting on the right. */
+      .ap-rodape.com-palpites {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        align-items: center;
+        column-gap: 36px;
+      }
+      .ap-rodape .info {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .ap-rodape.com-palpites p {
+        font-size: 24px;
+      }
+      .ap-rodape .chamada {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      .ap-rodape .cmd {
+        padding: 6px 14px;
+        background: var(--paper);
+        color: var(--klein);
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: none;
+        clip-path: var(--cut-12);
+      }
+      .ap-rodape .regra {
+        font-size: 19px !important;
+        color: rgb(244 245 247 / 0.7);
+      }
+      .bolao {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+      .bolao-barra {
+        display: flex;
+        height: 34px;
+        overflow: hidden;
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 34px;
+        clip-path: var(--cut-12);
+      }
+      .bolao-barra span {
+        min-width: 64px;
+        padding: 0 12px;
+        transition: flex-grow 0.6s var(--ease);
+        white-space: nowrap;
+      }
+      .bolao-barra .a {
+        background: var(--azul);
+      }
+      .bolao-barra .b {
+        background: var(--laranja);
+        text-align: right;
+      }
+      .bolao-placares {
+        display: flex;
+        gap: 8px;
+        font-size: 17px;
+        color: rgb(244 245 247 / 0.75);
+      }
+      .bolao-placares b {
+        margin-right: 4px;
+        color: var(--paper);
+      }
+      .bolao-ultimos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 18px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 18px;
+      }
+      .bolao-ultimos li {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        animation: pj-entra 0.5s var(--ease) both;
+      }
+      .bolao-ultimos i {
+        font-style: normal;
+        font-weight: 700;
+        color: var(--lado);
+      }
+      .bolao-vazio {
+        font-size: 20px;
+        color: rgb(244 245 247 / 0.6);
+      }
+
       #tela-apresentacao.entra .ap-lado.a {
         animation: ap-esquerda 0.9s var(--ease) both;
       }
@@ -2286,7 +2389,7 @@
         top: 760px;
         bottom: 40px;
         display: grid;
-        grid-template-columns: auto repeat(3, 1fr);
+        grid-template-columns: auto repeat(var(--n, 3), 1fr);
         align-items: center;
         gap: 28px;
         padding: 0 36px;
@@ -2301,6 +2404,18 @@
         line-height: 1.3;
         text-transform: uppercase;
         color: var(--klein-claro);
+      }
+      /* Four (the bolão's too): the label on a line of its own over them. */
+      .po-destaques.quatro {
+        grid-template-columns: repeat(4, 1fr);
+        align-content: center;
+        gap: 14px 22px;
+      }
+      .po-destaques.quatro .po-rotulo {
+        grid-column: 1 / -1;
+      }
+      .po-destaques.quatro .po-destaque b {
+        font-size: 27px;
       }
       .po-destaque {
         display: flex;
@@ -4455,15 +4570,70 @@
           return caixa
         }
         $("ap-corpo").replaceChildren(lado(0), el("div", { className: "ap-vs" }, el("span", { textContent: "VS" }), ...(md > 1 ? [el("small", { textContent: `MD${md}` })] : [])), lado(1))
-        const linhas = []
-        if (md > 1) linhas.push(`Melhor de ${md}: quem ganhar <b>${Math.ceil(md / 2)}</b> jogos leva a série`)
-        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${md > 1 ? "campeão" : "vencedor"}`)
-        $("ap-rodape").replaceChildren(...linhas.map((h) => el("p", { innerHTML: h })))
+        rodapeDaApresentacao(d)
         // The entrance again, from the start.
         const sec = $("tela-apresentacao")
         sec.classList.remove("entra")
         void sec.offsetWidth
         sec.classList.add("entra")
+      }
+
+      // The intro's strip: the series' rule and the Σ at stake, and while the match takes palpites the chat's bolão
+      // (pareamento.mjs's `bolao`: how many on each side, the scores picked most, the latest palpites).
+      let rodapeVisto = ""
+      function rodapeDaApresentacao(d = partidaDoSorteio()) {
+        if (!d) return
+        const md = d.serie.md
+        const b = pareamento?.bolao?.partidas?.[d.partida.id]
+        const chave = JSON.stringify([d.id, md, b])
+        if (chave === rodapeVisto) return
+        rodapeVisto = chave
+        const linhas = []
+        if (md > 1) linhas.push(`Melhor de ${md}: quem ganhar <b>${Math.ceil(md / 2)}</b> jogos leva a série`)
+        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${md > 1 ? "campeão" : "vencedor"}`)
+        const caixa = $("ap-rodape")
+        const ps = linhas.map((h) => el("p", { innerHTML: h }))
+        caixa.classList.toggle("com-palpites", !!b?.aberto)
+        if (!b?.aberto) return caixa.replaceChildren(...ps)
+        const precisa = Math.ceil(md / 2)
+        const exemplo = md > 1 ? `${precisa}-${precisa - 1}` : "3-1"
+        const premio = pareamento.bolao.premio
+        const info = el(
+          "div",
+          { className: "info" },
+          el("div", { className: "chamada" }, "Palpite no chat", el("span", { className: "cmd", textContent: `!palpite azul ${exemplo}` })),
+          ...ps,
+          el("p", { className: "regra", textContent: `${md > 1 ? "Placar da série" : "Placar do jogo"} exato 3 pts, só o vencedor 1${premio ? ` · quem liderar o bolão no fim leva ${premio} Σ` : ""}` }),
+        )
+        const lado = (x) => (x === "a" ? "azul" : "laranja")
+        const total = b.total || 0
+        const direita = total
+          ? el(
+              "div",
+              { className: "bolao" },
+              el(
+                "div",
+                { className: "bolao-barra" },
+                el("span", { className: "a", style: `flex-grow:${b.a || 0.0001}`, textContent: `${b.a} azul` }),
+                el("span", { className: "b", style: `flex-grow:${b.b || 0.0001}`, textContent: `${b.b} laranja` }),
+              ),
+              el(
+                "div",
+                { className: "bolao-placares" },
+                el("span", { textContent: `${total} ${total === 1 ? "palpite" : "palpites"}${b.placares?.length ? " ·" : ""}` }),
+                ...(b.placares ?? []).slice(0, 4).map((x) => el("span", {}, el("b", { textContent: x.placar }), `×${x.n}`)),
+              ),
+              el(
+                "ul",
+                { className: "bolao-ultimos" },
+                ...(b.ultimos ?? []).slice(0, 6).map((x) => {
+                  const [g, p] = x.vence === "a" ? [x.a, x.b] : [x.b, x.a]
+                  return el("li", { style: `--lado:var(--${x.vence === "a" ? "azul" : "laranja"})` }, `${x.nome} `, el("i", { textContent: `${lado(x.vence)} ${g}-${p}` }))
+                }),
+              ),
+            )
+          : el("div", { className: "bolao" }, el("p", { className: "bolao-vazio", textContent: "Nenhum palpite ainda. O primeiro pode ser você." }))
+        caixa.replaceChildren(info, direita)
       }
 
       // --- Between games (entrejogos) ---------------------------------------------------------------------------
@@ -4606,9 +4776,18 @@
           ["Artilharia", melhor("gols"), (j) => `${j.gols} ${j.gols === 1 ? "gol" : "gols"}`],
           ["Paredão", melhor("defesas"), (j) => `${j.defesas} ${j.defesas === 1 ? "defesa" : "defesas"}`],
         ].filter(([, j]) => j)
+        // The chat's bolão: whoever led it (its prize when it was paid).
+        const bolao = pareamento?.bolao
+        const rei = bolao?.ganhadores?.[0] ?? (bolao?.ranking?.[0]?.pontos > 0 ? bolao.ranking[0] : null)
+        if (rei) {
+          const r = bolao.ranking?.find((x) => x.login === rei.login) ?? rei
+          destaques.push(["Bolão", { login: rei.login, nome: rei.nome }, () => `${r.pontos ?? 0} pts${rei.sigma ? ` · +${rei.sigma} Σ` : ""}${(bolao.ganhadores?.length ?? 0) > 1 ? ` · empate com ${bolao.ganhadores.length - 1}` : ""}`])
+        }
+        $("po-destaques").style.setProperty("--n", destaques.length)
+        $("po-destaques").classList.toggle("quatro", destaques.length > 3)
         $("po-destaques").replaceChildren(
-          el("p", { className: "po-rotulo", innerHTML: "Destaques<br>do torneio" }),
-          ...destaques.map(([rotulo, j, linha]) => el("div", { className: "po-destaque" }, bolaDo(j.login, j.nome, 72, "var(--ouro)"), el("div", {}, el("small", { textContent: rotulo }), el("b", { textContent: j.nome }), el("span", { textContent: linha(j) })))),
+          el("p", { className: "po-rotulo", innerHTML: destaques.length > 3 ? "Destaques do torneio" : "Destaques<br>do torneio" }),
+          ...destaques.map(([rotulo, j, linha]) => el("div", { className: "po-destaque" }, bolaDo(j.login, j.nome, destaques.length > 3 ? 64 : 72, "var(--ouro)"), el("div", {}, el("small", { textContent: rotulo }), el("b", { textContent: j.nome }), el("span", { textContent: linha(j) })))),
         )
         $("tela-podio").style.setProperty("--vence", "var(--ouro)")
         const sec = $("tela-podio")
@@ -4841,6 +5020,7 @@
         if (s) s.times.flatMap((t) => t.logins).forEach(mapaDe)
         if (ultimo) desenhar(ultimo)
         atualizarTela()
+        if (telaAberta?.id === "apresentacao" && telaAberta.vivo) rodapeDaApresentacao()
       }
       addEventListener("storage", (ev) => ev.key === "campeonato:lados" && ultimo && desenhar(ultimo))
 
@@ -4952,6 +5132,32 @@
             ],
             campeao: 2,
             agora: "terceiro",
+          }
+          // The chat's bolão as GET /pareamento sends it: the 3rd place match still taking palpites, for the intro.
+          pareamento.bolao = {
+            premio: 10,
+            ranking: [
+              { login: "leila_m_30", nome: "Leila_M_30", pontos: 7, exatos: 2, acertos: 3, palpites: 4 },
+              { login: "neilahm", nome: "neilahm", pontos: 5, exatos: 1, acertos: 3, palpites: 4 },
+            ],
+            ganhadores: [{ login: "leila_m_30", nome: "Leila_M_30", sigma: 10 }],
+            partidas: {
+              terceiro: {
+                aberto: true,
+                total: 9,
+                a: 3,
+                b: 6,
+                placares: [{ placar: "1-2", n: 4 }, { placar: "0-2", n: 2 }, { placar: "2-1", n: 2 }, { placar: "2-0", n: 1 }],
+                ultimos: [
+                  { login: "neilahm", nome: "neilahm", a: 1, b: 2, vence: "b", pontos: null },
+                  { login: "leila_m_30", nome: "Leila_M_30", a: 2, b: 1, vence: "a", pontos: null },
+                  { login: "lucca_3098", nome: "lucca_3098", a: 0, b: 2, vence: "b", pontos: null },
+                  { login: "mukkal13", nome: "Mukkal13", a: 1, b: 2, vence: "b", pontos: null },
+                  { login: "erikmd01", nome: "ErikMD", a: 2, b: 0, vence: "a", pontos: null },
+                  { login: "pao_919", nome: "pao_919", a: 1, b: 2, vence: "b", pontos: null },
+                ],
+              },
+            },
           }
           // &tela= holds another of its screens (apresentacao, entrejogos, campeao: its 3rd place match's)
           const tela = TELAS.includes(params.get("tela")) ? params.get("tela") : "podio"
