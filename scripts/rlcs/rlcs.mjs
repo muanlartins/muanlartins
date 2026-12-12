@@ -440,6 +440,12 @@ let erroBallchasing = null
 /** Files kept for the last 12 hours' games: a weekend day's series are up to ~35 games. */
 const RESERVA = 35
 let cotaBallchasing = null
+/** ballchasing group id → when its replays were last listed. */
+const gruposLidos = new Map()
+/** A series' group younger than this (ms) is listed every cycle: its games may still be arriving. */
+const RECHECK = 3 * 3600e3
+/** After a 429, ballchasing is left alone until then. */
+let bcPausa = 0
 let ultimaBc = 0
 let ultimaChamada = 0
 async function bc(caminho, { arquivo = false } = {}) {
@@ -475,7 +481,12 @@ async function atualizarBallchasing() {
     const filhos = await bc(`/groups?group=${GRUPO}&count=200`)
     let novos = 0
     for (const g of filhos.list ?? []) {
+      // A series' group fills in once, within the hour after it ends: a group older than RECHECK that was already read
+      // isn't asked again (ballchasing's hourly limit is a few hundred calls; every group every cycle passed it).
+      const lido = gruposLidos.get(g.id)
+      if (lido && Date.now() - Date.parse(g.created) > RECHECK && Date.now() - lido < 6 * 3600e3) continue
       const lista = await bc(`/replays?group=${g.id}&count=50`)
+      gruposLidos.set(g.id, Date.now())
       for (const r of lista.list ?? []) {
         if (replays.has(r.id)) continue
         const azul = r.blue?.name ?? ""
@@ -504,7 +515,7 @@ async function atualizarBallchasing() {
     }
     // The numbers (the Raio-X) don't count against ballchasing's quota: every game's, a few dozen a cycle.
     const semStats = [...replays.values()].filter((r) => !r.stats).sort((a, b) => String(b.data).localeCompare(String(a.data)))
-    for (const r of semStats.slice(0, 30)) {
+    for (const r of semStats.slice(0, 15)) {
       const det = await bc(`/replays/${r.id}`)
       writeFileSync(join(REPLAYS, `${r.id}.json`), JSON.stringify(det))
       r.stats = true
@@ -536,11 +547,12 @@ async function atualizarBallchasing() {
     if (novos || faltam.length) mudanca()
   } catch (e) {
     erroBallchasing = String(e.message ?? e)
+    if (/429/.test(erroBallchasing)) bcPausa = Date.now() + 15 * 60e3
     log("ballchasing:", erroBallchasing)
   }
 }
 async function cicloBallchasing() {
-  await atualizarBallchasing()
+  if (Date.now() >= bcPausa) await atualizarBallchasing()
   setTimeout(cicloBallchasing, algoAoVivo() ? 90e3 : 300e3)
 }
 
