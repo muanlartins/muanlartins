@@ -55,6 +55,8 @@ export interface Occurrence {
   nome: string
   categoria: string | null
   titulo: string
+  /** The Twitch title as the live goes: its title, then with each timed step of its plan. */
+  titulos: { desde: string; titulo: string }[]
   roteiro: PlanItem[]
 }
 

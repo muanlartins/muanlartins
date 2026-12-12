@@ -101,11 +101,34 @@ export function dia(agenda, data) {
   return { data, nota: d?.note || "", lives: d?.lives || [] }
 }
 
-/** One live of a day with its instants (ISO strings), its game's name and category, and its title. */
+/** Twitch's longest title. */
+const TITULO_TWITCH = 140
+
+/**
+ * A live's Twitch title as it goes: its title from the start, then from each step of its plan with a time the title
+ * and that step, "RLCS AO VIVO · FURIA × Gentle Mates", or the step alone when both don't fit in Twitch's 140. A
+ * step before the start of a live that runs past midnight is the next day's. [{ desde (ISO), titulo }], earliest
+ * first: the opening (public/stream/abertura.js) puts on Twitch the last one that has begun.
+ */
+export function titulosDaLive(data, l, titulo, fuso = FUSO) {
+  const inicio = instante(data, l.start, fuso)
+  const passaDaMeiaNoite = minutos(l.end) <= minutos(l.start)
+  const etapas = lista(l.plan)
+    .filter((p) => p?.at && HORA.test(p.at) && p.text)
+    .map((p) => {
+      const desde = instante(passaDaMeiaNoite && minutos(p.at) < minutos(l.start) ? somaDias(data, 1) : data, p.at, fuso)
+      const junto = `${titulo} · ${p.text}`
+      return { desde: desde.toISOString(), titulo: [...junto].length <= TITULO_TWITCH ? junto : p.text }
+    })
+  return [{ desde: inicio.toISOString(), titulo }, ...etapas].sort((a, b) => a.desde.localeCompare(b.desde))
+}
+
+/** One live of a day with its instants (ISO strings), its game's name and category, and its title (as it goes). */
 function ocorrencia(agenda, d, l) {
   const fuso = agenda?.timeZone || FUSO
   const g = agenda?.games?.[l.game] || {}
   const inicio = instante(d.data, l.start, fuso)
+  const titulo = l.title || g.title || g.name || l.game
   return {
     data: d.data,
     inicio: inicio.toISOString(),
@@ -115,7 +138,8 @@ function ocorrencia(agenda, d, l) {
     jogo: l.game,
     nome: g.name || l.game,
     categoria: g.category || null,
-    titulo: l.title || g.title || g.name || l.game,
+    titulo,
+    titulos: titulosDaLive(d.data, l, titulo, fuso),
     roteiro: l.plan || [],
   }
 }

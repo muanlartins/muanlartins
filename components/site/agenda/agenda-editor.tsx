@@ -27,8 +27,8 @@ const T = localize({
     en: "Saving changes the site at once and Twitch's calendar too (the next 8 weeks, one stream each). Changes made on Twitch are undone by the next save.",
   },
   howTitle: {
-    pt: "O título de cada live vai pro calendário da Twitch, pros eventos do Discord, pra esta agenda e pro !agenda do chat. E 1h30 antes da live o dock Anúncios põe ele, com a categoria, como título da live na Twitch, uma vez só: se você trocar na Twitch depois, fica o seu.",
-    en: "Each stream's title goes to Twitch's calendar, the Discord events, this schedule and the chat's !agenda. And 90 minutes before the stream the Anúncios dock sets it, with the category, as the stream's Twitch title, once: change it on Twitch afterwards and yours stays.",
+    pt: "O título de cada live vai pro calendário da Twitch, pros eventos do Discord, pra esta agenda e pro !agenda do chat. E 1h30 antes da live o dock Anúncios põe ele, com a categoria, como título da live na Twitch. Cada etapa do plano com horário entra no título na hora dela, como “título · etapa”. Se você trocar na Twitch, o seu fica até a próxima etapa.",
+    en: "Each stream's title goes to Twitch's calendar, the Discord events, this schedule and the chat's !agenda. And 90 minutes before the stream the Anúncios dock sets it, with the category, as the stream's Twitch title. Each step of the plan with a time joins the title at its time: “title · step”. Change it on Twitch and yours stays until the next step.",
   },
   howDefault: {
     pt: "Live sem título usa o título padrão do jogo, em Jogos, no fim da página.",
