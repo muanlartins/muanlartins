@@ -568,7 +568,7 @@ function chamada(el) {
 
 /**
  * The sound of the day's plays (the post-credits, Campeonato's post-game), apart from their picture since 2026-12-09
- * (scripts/lances.py serves each clip as <clip>.video.mp4 and <clip>.som.m4a). In the same file the <video> keeps
+ * (scripts/lances.py serves each clip as <clip>.leve.mp4 and <clip>.som.m4a). In the same file the <video> keeps
  * time by its sound, and at the end of the 2026-12-08 live, with OBS's browser short of breath, the sound starved and
  * the picture slowed down with it, down to 0.65×. Through Web Audio, decoded ahead, the picture keeps the clock's time.
  *

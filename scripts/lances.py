@@ -6,8 +6,12 @@ the Campeonato scene's post-game, campeonato.html), the Partidas dock has OBS sa
 (Source Record's, on "Gravar jogo": the game alone, without camera or overlays, the last REPLAY seconds of
 brand/twitch/obs.py) a moment after the play, and OBS writes "Lance 2026-12-04 15-47-01 jogo.mkv" in Videos. Then the
 dock posts what the play was here: the clip and its mark are paired by time (the file's name is when OBS saved it).
-Each clip is remuxed (the streams copied, under a second) into ~/.cache/muanlartins/lances/<day>/ as two files the
-pages play side by side: the picture alone (<clip>.video.mp4) and its sound alone (<clip>.som.m4a). Apart since
+Each clip goes into ~/.cache/muanlartins/lances/<day>/ as two files the pages play side by side: the picture alone,
+made light (<clip>.leve.mp4), and its sound alone (<clip>.som.m4a, the stream copied). The picture is light since
+2026-12-11: OBS's AV1 at 1080p60 and ~40 Mbps froze every play of the Campeonato post-game in OBS's browser that day
+(the same page and clips played smoothly in Brave, and in the post-credits an hour later), so the pages get H.264 at
+720p60 and ~6 Mbps, which any browser decodes for next to nothing; Windows' ffmpeg makes it on the GPU (NVDEC and
+NVENC) in about 4 s a clip. If that fails, the clip's own picture is copied (<clip>.video.mp4), as before. Apart since
 2026-12-09: with its sound in the same file, the <video> keeps time by the sound, and when OBS's browser couldn't
 keep up at the end of the 2026-12-08 live the sound starved and the picture slowed down with it (the post-credits
 in slow motion, down to 0.65×). Picture alone, it keeps time by the clock and at worst skips a frame; the pages
@@ -39,12 +43,12 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 try:
-    from windows import VIDEOS
+    from windows import PROGRAMS, VIDEOS, to_windows
 except ImportError:  # run from elsewhere
     import sys
 
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from windows import VIDEOS
+    from windows import PROGRAMS, VIDEOS, to_windows
 
 # A test points it at another folder (LANCES_PASTA=<folder> python3 scripts/servidor_filtros.py 8141).
 if os.environ.get("LANCES_PASTA"):
@@ -126,20 +130,48 @@ def clipes(dia):
 
 def som_de(alvo):
     """The sound file beside a clip's picture."""
-    return alvo.with_name(alvo.name.removesuffix(".video.mp4") + ".som.m4a")
+    return alvo.with_name(alvo.name.removesuffix(".leve.mp4").removesuffix(".video.mp4") + ".som.m4a")
+
+
+FFMPEG_WINDOWS = PROGRAMS / "ffmpeg" / "ffmpeg.exe"
+
+
+def leve(path, parcial):
+    """The clip's picture made light for the pages (H.264, 1280x720, 60 fps, ~6 Mbps), on the GPU with Windows'
+    ffmpeg; False when it couldn't."""
+    if not FFMPEG_WINDOWS.exists():
+        return False
+    feito = subprocess.run(
+        [str(FFMPEG_WINDOWS), "-v", "error", "-y", "-hwaccel", "cuda", "-hwaccel_output_format", "cuda",
+         "-i", to_windows(path), "-map", "0:v:0", "-an", "-vf", "scale_cuda=1280:720",
+         "-c:v", "h264_nvenc", "-preset", "p2", "-rc", "vbr", "-cq", "26", "-b:v", "5M", "-maxrate", "6M",
+         "-bufsize", "12M", "-g", "60", "-bf", "0", "-movflags", "+faststart", to_windows(parcial)],
+        cwd="/mnt/c", capture_output=True, text=True, timeout=60)
+    if feito.returncode != 0 or not parcial.exists() or parcial.stat().st_size == 0:
+        print(time.strftime("%H:%M:%S"), "lances: versão leve falhou", path.name, feito.stderr.strip()[-300:],
+              flush=True)
+        parcial.unlink(missing_ok=True)
+        return False
+    return True
 
 
 def mp4(path, dia):
-    """The clip's picture alone as an MP4 a <video> plays, and its sound alone beside it (som_de), in the day's cache
-    (remuxed once). A clip without sound gets no sound file."""
-    alvo = CACHE / dia / (path.stem + ".video.mp4")
+    """The clip's picture alone as an MP4 a <video> plays (light, else its own copied), and its sound alone beside it
+    (som_de), in the day's cache (made once). A clip without sound gets no sound file."""
+    alvo = CACHE / dia / (path.stem + ".leve.mp4")
+    copia = alvo.with_name(path.stem + ".video.mp4")
     with remuxando:
-        if alvo.exists() and alvo.stat().st_mtime >= path.stat().st_mtime:
-            return alvo
+        for pronto_ in (alvo, copia):  # the light one, else the copy made once when it couldn't be
+            if pronto_.exists() and pronto_.stat().st_mtime >= path.stat().st_mtime:
+                return pronto_
         alvo.parent.mkdir(parents=True, exist_ok=True)
         parcial = alvo.with_name(path.stem + ".parcial.mp4")
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-map", "0:v:0", "-an", "-c", "copy",
-                        "-movflags", "+faststart", str(parcial)], check=True, timeout=60)
+        if leve(path, parcial):
+            copia.unlink(missing_ok=True)
+        else:
+            alvo = copia
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-map", "0:v:0", "-an", "-c", "copy",
+                            "-movflags", "+faststart", str(parcial)], check=True, timeout=60)
         som = som_de(alvo)
         som_parcial = som.with_name(path.stem + ".parcial.m4a")
         feito = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(path), "-map", "0:a:0", "-vn", "-c", "copy",
