@@ -41,8 +41,8 @@
         series, "transições estilo de campeonato", and the end of a series had to be about the series, with its
         plays): Apresentação (each team's 3D fans with their rank, VS, what the series is worth), Ao vivo (the match),
         Pós-jogo (the game that just ended, above), Entre jogos (the series' score with its marks, match point or
-        decisive game, each game's card with its MVP, the series' best three) and Campeão (the champions' fans
-        celebrating, then everyone's numbers summed over the series, then the series' best plays, in turn), each
+        decisive game, each game's card with its MVP, the series' best three) and Campeão (the champions live in one 3D
+        scene, the captain lifting the cup, then everyone's title celebration at once; then everyone's numbers summed over the series, then the series' best plays, in turn), each
         brought in by a stinger. They follow by themselves: a game ends, its post-game; Luan confirms its score in the
         Pareamento dock, between games or the champions; the next game starts, the match. The Pareamento dock's top
         (pareamento.html; the "Campeonato" dock, campeonato-painel.html, until 2026-12-06) shows which is on the air and picks one (held until the next of those moments, or
@@ -2725,12 +2725,27 @@
         justify-content: flex-end;
         width: 320px;
       }
+      /* four: closer, clear of the camera's plate (PALCO.passo4) */
+      .festa-fas.quatro {
+        gap: 20px;
+      }
+      .festa-fas.quatro .festa-fa {
+        width: 280px;
+      }
       .festa-fa .pose {
         position: relative;
         width: 100%;
         flex: 1;
       }
-      .campeao-3d { position: absolute; inset: 0; width: 100%; height: 100%; }
+      /* the champions' stage (palcoDosCampeoes): one canvas over the row, its floor over the names */
+      .festa-palco {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 1320px;
+        height: 520px;
+        pointer-events: none;
+      }
       .festa-fa span {
         font-size: 30px;
         font-weight: 700;
@@ -4251,6 +4266,9 @@
       let trocando = 0
       let chaveAberta = ""
       function atualizarTela() {
+        // the match's characters loaded ahead, for the champions' stage (aquecer)
+        const atual = partidaDoSorteio()
+        if (atual) aquecer(atual.times.flatMap((t) => t?.logins ?? []))
         const quer = telaQuerida()
         if (quer !== tela) irPara(quer)
         else if (chaveDaTela(tela) !== chaveAberta && !transitando) abrirTela(tela)
@@ -4428,39 +4446,159 @@
         })
         cicloDaSerie(meu)
       }
-      /** The champions' moment: the title, the team, its players' 3D fans celebrating, the series game by game. */
-      async function palcoDoCampeao(p, pose, look) {
-        if (!look.personagem || matchMedia("(prefers-reduced-motion: reduce)").matches) return false
-        const tela = el("canvas", { className: "campeao-3d" })
-        pose.append(tela)
-        try {
-          const { palco } = await import("./torcedor3d/personagem.js")
-          if (!p.vivo) return false
-          const ator = await palco(tela, look.personagem, { cor: look.corTime, giro: .12, chapeu: look.variante })
-          const taca = ator?.acoes.find(a => a.nome === "erguer_taca")
-          if (!taca || !p.vivo) {
-            ator?.descartar()
-            tela.remove()
-            return false
-          }
-          p.campeao3d = ator
-          p.comemorar = () => {
-            if ($("posjogo").dataset.fase !== "festa") return
-            ator.tocar("erguer_taca")
-            const final = ator.acoes.find(a => a.nome === look.reacaoTitulo) ?? ator.acoes.find(a => a.nome === "champanhe")
-            if (final) {
-              clearTimeout(p.brinde)
-              p.brinde = setTimeout(() => {
-                if (p.vivo && $("posjogo").dataset.fase === "festa") ator.tocar(final.nome)
-              }, (taca.dur + .4) * 1000)
+      // --- The champions' stage (2026-12-11; Luan: "padronizar as animações na tela de campeão… carregando mais
+      // rápido"): the whole team live in one 3D scene (vivo.js, as the Pix rain's character), every one as tall on the
+      // same floor, in the same light and dancing the same steps at the same time, where until then the first was live
+      // on a stage of its own and the rest were pictures baked one by one behind the MVP's in the oven (the second
+      // showed ~20 s after the screen, past the champions' moment). The match's characters are loaded as soon as it's
+      // on (personagem.js's carregar: the kit and their recipe, kept by the page), so the stage is built while
+      // "Campeões" slams in. It draws 30 times a second, only while it shows (never behind the plays).
+      // The canvas sits over .festa-fas (1320 × 520 px, its floor 70 px over its bottom, clear of the names under it); each one
+      // stands over their name's box (.festa-fa: 320 wide, 30 apart, centred; four: 280, 20 apart), the captain in the middle.
+      const PALCO = { w: 1320, h: 520, chao: 450, altura: 380, passo: 350, passo4: 300, U: 100, fov: 30, ss: 1.5 }
+      let modulosDoPalco = null
+      const tresDoPalco = () =>
+        (modulosDoPalco ??= Promise.all([import("three"), import("./torcedor3d/vivo.js"), import("./torcedor3d/personagem.js")]).then(([THREE, V, P]) => ({
+          THREE,
+          criarVivo: V.criarVivo,
+          criarDesenho: P.criarDesenho,
+          carregarPersonagem: P.carregar,
+        })))
+      const aquecidos = new Set()
+      /** Their looks and characters loaded ahead, once each, so a stage of them is up in a moment. */
+      function aquecer(logins) {
+        const novos = [...new Set(logins)].filter((l) => l && !aquecidos.has(l))
+        if (!novos.length) return
+        novos.forEach((l) => aquecidos.add(l))
+        Promise.all([carregar(novos), tresDoPalco()])
+          .then(([, { carregarPersonagem }]) => {
+            for (const l of novos) {
+              const look = lookDe(aparencias.get(l) ?? null, l)
+              if (look.personagem) carregarPersonagem(look.personagem)
             }
-          }
-          if (p.apresentado) p.comemorar()
-          return true
+          })
+          .catch((e) => console.warn("campeonato: aquecer", e))
+      }
+      /** `quem` in the row's order: the captain (the first) in the middle, the others as they came either side. */
+      function emFila(quem) {
+        const [capitao, ...resto] = quem
+        const meio = Math.floor((quem.length - 1) / 2)
+        return [...resto.slice(0, meio), capitao, ...resto.slice(meio)]
+      }
+      /**
+       * The champions live on one canvas in `caixa`: `fila` (logins in the row's order) over their names, `capitao`
+       * lifting the cup while the others cheer, then everyone's own title celebration (their profile's, the champagne
+       * by default) at once, then standing, smiling; `comemorar()` plays it again. Each one steps in as their character
+       * loads. Resolves null where it can't draw (no WebGL); `falhou(login)` is told of one whose character won't come.
+       */
+      async function palcoDosCampeoes(p, caixa, fila, capitao, falhou) {
+        let mods
+        try {
+          mods = await tresDoPalco()
         } catch (e) {
-          console.warn("campeonato: palco do campeão", e)
-          tela.remove()
-          return false
+          console.warn("campeonato: palco dos campeões", e)
+          return null
+        }
+        const { THREE, criarVivo, criarDesenho } = mods
+        if (!p.vivo) return null
+        const tela = el("canvas", { className: "festa-palco" })
+        let desenho
+        try {
+          desenho = criarDesenho(tela)
+        } catch (e) {
+          console.warn("campeonato: palco dos campeões", e)
+          return null
+        }
+        // drawn at 1.5× and shown at 1×: the outline smooth
+        desenho.renderer.setPixelRatio(PALCO.ss)
+        desenho.renderer.setSize(PALCO.w, PALCO.h, false)
+        caixa.append(tela)
+        const { U } = PALCO
+        const dist = PALCO.h / 2 / U / Math.tan(THREE.MathUtils.degToRad(PALCO.fov / 2))
+        const camera = new THREE.PerspectiveCamera(PALCO.fov, PALCO.w / PALCO.h, 0.1, 100)
+        camera.position.set(0, (PALCO.chao - PALCO.h / 2) / U, dist)
+        camera.lookAt(0, camera.position.y, 0)
+        const cena = new THREE.Scene()
+        const palco = { vivo: true, inicio: null }
+        const passo = fila.length >= 4 ? PALCO.passo4 : PALCO.passo
+        const atores = fila.map((login, i) => ({ login, capitao: login === capitao, x: ((i - (fila.length - 1) / 2) * passo) / U, v: null, acao: null, desde: 0 }))
+        const dur = (v, nome) => v.acoes.find((a) => a.nome === nome)?.dur || v.duracao(nome) || 2.5
+        const primeira = (v, ...nomes) => nomes.find((n) => n && v.tem(n)) ?? null
+        for (const a of atores) {
+          const look = lookDe(aparencias.get(a.login) ?? null, a.login)
+          if (!look.personagem) {
+            falhou(a.login)
+            continue
+          }
+          const v = criarVivo(look.personagem, { escala: 1, cor: look.corTime ?? "", chapeu: look.variante, contorno: 0 })
+          v.pronto.then((ok) => {
+            if (!palco.vivo) return v.descartar()
+            if (!ok) {
+              v.descartar()
+              return falhou(a.login)
+            }
+            // everyone on one scale, as the stand has them (the models' own, so a tall build stays taller and a small
+            // one smaller): one 0.9 tall standing (a grown-up's build, hair included) is PALCO.altura px; measured
+            // standing, the feet on the floor
+            v.acao("em_pe", { transicao: 0 })
+            v.atualizar(0)
+            v.raiz.updateMatrixWorld(true)
+            const medida = new THREE.Box3().setFromObject(v.raiz, true)
+            const escala = PALCO.altura / U / 0.9
+            v.raiz.scale.setScalar(escala)
+            v.raiz.position.set(a.x, -medida.min.y * escala, 0)
+            // turned a little in to the middle
+            v.raiz.rotation.y = -a.x * 0.07
+            v.emocao("sorriso")
+            a.parado = primeira(v, "parado", "em_pe")
+            a.festa = a.capitao ? primeira(v, "erguer_taca", "comemora") : primeira(v, "comemora", "passinho")
+            a.titulo = primeira(v, look.reacaoTitulo, "champanhe", "comemora")
+            a.v = v
+            cena.add(v.raiz)
+          })
+        }
+        // The steps, the same for everyone from the moment comemorar() is called: the cup (the others cheering) for
+        // as long as the captain's lift takes, then everyone's title celebration, then standing.
+        function oQueToca(a, t) {
+          if (palco.inicio === null) return a.parado
+          const capitao = atores.find((x) => x.capitao && x.v)
+          const fim1 = capitao?.festa ? dur(capitao.v, capitao.festa) : 2.8
+          if (t < fim1) return a.festa ?? a.parado
+          if (a.titulo && t < fim1 + 0.15 + dur(a.v, a.titulo)) return t < fim1 + 0.15 ? a.parado : a.titulo
+          return a.parado
+        }
+        let ultimo = 0
+        function quadro(agora) {
+          if (!palco.vivo) return
+          requestAnimationFrame(quadro)
+          if (agora - ultimo < 1000 / 31) return
+          if ($("posjogo").dataset.fase !== "festa" || !$("posjogo").classList.contains("on")) return
+          ultimo = agora
+          const s = agora / 1000
+          const t = palco.inicio === null ? 0 : s - palco.inicio
+          for (const a of atores) {
+            if (!a.v) continue
+            const quer = oQueToca(a, t)
+            if (quer !== a.acao) {
+              a.v.acao(quer, { transicao: a.acao ? 0.3 : 0 })
+              a.acao = quer
+              a.desde = s
+            }
+            a.v.atualizar(s - a.desde)
+          }
+          desenho.desenhar(cena, camera, PALCO.ss, dist)
+        }
+        requestAnimationFrame(quadro)
+        return {
+          comemorar() {
+            palco.inicio = performance.now() / 1000
+          },
+          descartar() {
+            palco.vivo = false
+            for (const a of atores) a.v?.descartar()
+            desenho.descartar(true)
+            tela.remove()
+          },
         }
       }
       function montarFesta(p) {
@@ -4469,24 +4607,37 @@
         if (vencedor === null) return caixa.replaceChildren()
         const t = lados.lados[vencedor]
         const outro = lados.lados[1 - vencedor]
-        // Who played for them (their logins when known), else the team as it stands.
+        // Who played for them (their logins when known), else the team as it stands; the most points first.
         const deles = jogadores.filter((j) => j.time === vencedor).sort((a, b) => b.pontos - a.pontos)
         const logins = [...new Set(deles.map((j) => j.login).filter(Boolean))]
-        const quem = logins.length ? logins : t.logins
-        const fas = el("div", { className: "festa-fas" })
-        for (const login of quem.slice(0, 4)) {
+        const quem = (logins.length ? logins : t.logins).slice(0, 4)
+        const fila = emFila(quem)
+        const poses = new Map()
+        const fas = el("div", { className: `festa-fas${fila.length >= 4 ? " quatro" : ""}` })
+        for (const login of fila) {
           const pose = el("div", { className: "pose" })
+          poses.set(login, pose)
           fas.append(el("div", { className: "festa-fa" }, pose, el("span", { textContent: t.nomes[login] ?? login })))
-          carregar([login]).then(async () => {
+        }
+        // One whose character won't draw on the stage (or a machine without WebGL): their baked picture in its place.
+        const emFoto = (login) =>
+          carregar([login]).then(() => {
             if (!p.vivo) return
             const look = lookDe(aparencias.get(login) ?? null, login)
-            if (login === quem[0] && await palcoDoCampeao(p, pose, look)) return
-            if (!p.vivo) return
-            const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 430 })
+            const r = retrato(poses.get(login), look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 430 })
             p.retratos.push(r)
             r.festa(Infinity)
           })
-        }
+        aquecer(quem)
+        carregar(quem).then(async () => {
+          if (!p.vivo) return
+          const palco = await palcoDosCampeoes(p, fas, fila, quem[0], emFoto)
+          if (!p.vivo) return palco?.descartar()
+          if (!palco) return quem.forEach(emFoto)
+          p.campeao3d = palco
+          p.comemorar = () => palco.comemorar()
+          if (p.apresentado) p.comemorar()
+        })
         const nome = el("p", { className: "festa-time", textContent: t.nome })
         nome.style.setProperty("--cor", t.cor)
         const d = partidaDoSorteio()
