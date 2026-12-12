@@ -442,7 +442,8 @@
       })
       $("serie").addEventListener("change", () => {
         serieEscolhida = $("serie").value
-        if (est?.modo && est.modo.cena !== "aovivo") modo({ serie: serieEscolhida })
+        // every scene follows the pick, Ao vivo too (2026-12-12: it skipped Ao vivo, which kept an old series on air)
+        modo({ serie: serieEscolhida })
       })
       document.body.addEventListener("click", async (e) => {
         const b = e.target.closest("button")
