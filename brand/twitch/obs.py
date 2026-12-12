@@ -216,6 +216,13 @@ rlcs_live["settings"]["webpage_control_level"] = 4
 rlcs_studio = browser("Tela · RLCS · Estúdio", "rlcs.html?cena=estudio")
 rlcs_studio["settings"]["reroute_audio"] = True
 rlcs_studio.update(monitoring_type=MONITOR_AND_OUTPUT)
+# "RLCS · Pré-jogo" (2026-12-11; Luan: the day's teams and players before each series, in motion design): the
+# pre-show on the whole screen with its own music (rlcs-apresentacao.html), which plays only while on program and starts
+# the next series' segment by itself; the dock's "Pré-jogo" steps, pauses and picks. Its sound is ours (made by the
+# page), so it goes everywhere, and into Luan's headphones. The camera is there hidden, to show by hand.
+rlcs_pre = browser("Tela · RLCS · Pré-jogo", "rlcs-apresentacao.html")
+rlcs_pre["settings"]["reroute_audio"] = True
+rlcs_pre.update(mixers=EVERYWHERE, monitoring_type=MONITOR_AND_OUTPUT)
 BROADCAST_AT = {"pos": (32, 32), "bounds": (1408, 792), "scale_filter": "bicubic"}
 in_rlcs = {"pos": (1472, 32), "bounds": (416, 234)}
 
@@ -544,6 +551,8 @@ scenes = [
           (rlcs_live, {}), (rlcs_crowd, STAND_AT), *alerts_in_rlcs, pix_in_rlcs, (rain, {})),
     scene("RLCS · Estúdio", (broadcast, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
           (rlcs_studio, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
+    scene("RLCS · Pré-jogo", (rlcs_pre, {}), (camera, {**in_championship, "visible": False}),
+          (filters, {**filters_at["championship"], "visible": False}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
@@ -555,7 +564,8 @@ scenes = [
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. RLCS · Estúdio hears it (Luan
 # 2026-12-11: the call sits at its desk), as Podcast does.
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Respiração": {"Discord"},
-          "Campeonato": {"Discord", "Navegador"}, "RLCS": {"Discord", "Navegador"}, "RLCS · Estúdio": {"Navegador"}}
+          "Campeonato": {"Discord", "Navegador"}, "RLCS": {"Discord", "Navegador"}, "RLCS · Estúdio": {"Navegador"},
+          "RLCS · Pré-jogo": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim", "Pós-créditos", "Tchau"}
 for each in scenes:
     if each is bad_play_layer:
