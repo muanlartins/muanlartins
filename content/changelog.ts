@@ -114,13 +114,6 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "pre-jogo-da-torcida",
-    status: "agora",
-    tag: "live",
-    title: "Pré-jogo do campeonato da torcida",
-    text: "Antes de cada partida da torcida, a ficha de cada jogador com rank, títulos, séries, jogos e médias de todos os campeonatos até hoje, o parceiro e o rival, o retrospecto dos dois times e o lado a lado.",
-  },
-  {
     id: "musica-do-gol",
     status: "agora",
     tag: "live",
@@ -218,6 +211,18 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "pre-jogo-da-torcida",
+    date: "2026-12-12",
+    tag: "live",
+    title: "Pré-jogo do campeonato da torcida",
+    text: "Antes de cada partida da torcida, a ficha de cada jogador com os números de todos os campeonatos, o retrospecto e o lado a lado.",
+    media: [
+      media("pre-jogo-torcida", "O frente a frente do pré-jogo: Time exp0nja de azul contra Time Luan de laranja, os personagens 3D e o rank médio de cada time", { video: true }),
+      media("pre-jogo-torcida-ficha", "A ficha de um jogador da torcida: rank, títulos, séries, jogos, médias por jogo, parceiro, adversário e melhor jogo"),
+      media("pre-jogo-torcida-lado-a-lado", "Os dois times lado a lado em barras: rank médio, títulos, jogos, vitórias e médias por jogo"),
+    ],
+  },
   {
     id: "rlcs-costream",
     date: "2026-12-11",
