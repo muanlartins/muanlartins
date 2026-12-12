@@ -1249,7 +1249,7 @@
       // The pages whose sound Luan must hear in his headphones as well as the stream: OBS loaded the Campeonato's and
       // Terapia's without it on 12-08, 12-10 and 12-11, each time after obs.py had set it (cause unknown), and he
       // didn't hear the champions' moment. On every connection this puts it back where it's missing.
-      const MONITORADAS = ["Overlay · Campeonato", "Tela · Terapia", "Tela · Aula"]
+      const MONITORADAS = ["Overlay · Campeonato", "Overlay · Sorteio", "Tela · Terapia", "Tela · Aula"]
       async function monitorar() {
         for (const inputName of MONITORADAS) {
           const r = await request("GetInputAudioMonitorType", { inputName })
