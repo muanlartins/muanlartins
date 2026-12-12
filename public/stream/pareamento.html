@@ -62,7 +62,11 @@
       then the matches, each its series with a line per game edited in place, then the teams, each player with their
       rank, login and "Trocar"; Sortear de novo, the rematch and Encerrar at the end), Lista (the !jogar list, ranks,
       the format and Sortear; "Trazer os que jogaram o último sorteio" puts the latest draw's players back on it,
-      substitutes in, so a new draw needs no !jogar again: Luan, 2026-12-06, the API's "trazer") and Nicks. A new draw, or a game's end waiting to be confirmed (a gold dot on the tab),
+      substitutes in, so a new draw needs no !jogar again: Luan, 2026-12-06, the API's "trazer") and Nicks.
+      The bolão (2026-12-11): each match in Partida says how many palpites the chat made on it, with "Fechar
+      palpites" or "Reabrir" (the API's "palpites"); the first game noted closes it, and so does this dock by itself,
+      once, when the Campeonato scene says that match is live (`campeonato:estado`'s screen "aovivo" with that match's
+      teams, or its `partida` if the scene sends it). A new draw, or a game's end waiting to be confirmed (a gold dot on the tab),
       opens Partida.
     -->
     <style>
@@ -627,6 +631,13 @@
         gap: 6px;
         margin-top: 6px;
       }
+      .partida .palpites {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: 6px;
+      }
       .pendente {
         margin: 0 0 10px;
         padding: 8px 10px;
@@ -960,12 +971,27 @@
         // box redraw on their own when what they show changed.
         definirNicks(e.nicks)
         mostrarNicks()
-        const chave = JSON.stringify([e.inscritos, e.formatos, e.escolhas, e.sorteio, e.ranks])
-        if (chave === ultimo) return mostrarPendente()
+        // The chat's palpites change the draw at every one: only their counts change in place (contarPalpites).
+        const semPalpites = e.sorteio && { ...e.sorteio, palpites: undefined, palpitesFechados: undefined }
+        const abertos = Object.entries(e.bolao?.partidas ?? {}).map(([id, x]) => [id, x.aberto])
+        const chave = JSON.stringify([e.inscritos, e.formatos, e.escolhas, semPalpites, abertos, e.ranks])
+        fecharNoInicio()
+        if (chave === ultimo) {
+          contarPalpites(e)
+          return mostrarPendente()
+        }
         ultimo = chave
         lista(e)
         formatos(e)
         sorteio(e)
+        contarPalpites(e)
+      }
+      function contarPalpites(e) {
+        for (const x of document.querySelectorAll("[data-palpites]")) {
+          const b = e.bolao?.partidas?.[x.dataset.palpites]
+          const n = b?.total ?? 0
+          x.textContent = `${n} ${n === 1 ? "palpite" : "palpites"}${b?.aberto ? "" : " · fechado"}`
+        }
       }
 
       // A rank's emblem, faint when there's none.
@@ -1333,6 +1359,16 @@
           extra.append(d)
         }
         if (extra.children.length) div.append(extra)
+        // The bolão: how many palpites, and closing or reopening them (only before the first game).
+        const bp = e.bolao?.partidas?.[p.id]
+        if (bp) {
+          const conta = el("span", { className: "dica" })
+          conta.dataset.palpites = p.id
+          const linha = el("div", { className: "palpites" }, conta)
+          if (bp.aberto) linha.append(botao("Fechar palpites", (ev) => agir({ acao: "palpites", partida: p.id, aberto: false }, ev.target), { className: "pequeno", title: "Ninguém mais palpita nesta partida" }))
+          else if (!decidida && !p.jogos?.length) linha.append(botao("Reabrir palpites", (ev) => agir({ acao: "palpites", partida: p.id, aberto: true }, ev.target), { className: "pequeno" }))
+          div.append(linha)
+        }
         return div
       }
 
@@ -1880,9 +1916,31 @@
           b.setAttribute("aria-pressed", String(viva && e.tela === id))
         }
       }
-      addEventListener("storage", (ev) => (ev.key === "campeonato:estado" || ev.key === "campeonato:comando") && mostrarTela())
+      addEventListener("storage", (ev) => {
+        if (ev.key === "campeonato:estado" || ev.key === "campeonato:comando") mostrarTela()
+        if (ev.key === "campeonato:estado") fecharNoInicio()
+      })
       setInterval(mostrarTela, 2000)
       mostrarTela()
+
+      // --- The bolão closes as its match goes live (2026-12-11) ---------------------------------------------------
+      // When the Campeonato scene says it's on "Ao vivo" (the game's numbers coming in) for the match being played,
+      // its palpites close, once per match (Luan's "Reabrir" then holds; kept across reloads). The scene's `partida`
+      // names the match when it sends one; else its `serie` line must have that match's two teams.
+      const fechadosSozinho = new Set(lerLista("pareamento:palpites-fechados"))
+      function fecharNoInicio() {
+        const s = estado?.sorteio
+        const e = lerGuardado("campeonato:estado", null)
+        if (!CHAVE || !s || !e || Date.now() - e.em > 15000 || e.tela !== "aovivo") return
+        const p = e.partida ? s.partidas.find((x) => x.id === e.partida || `${s.id}/${x.id}` === e.partida) : partidaEmJogo(s)
+        if (!p || p.a === null || p.b === null || !estado.bolao?.partidas?.[p.id]?.aberto) return
+        if (!e.partida && ![s.times[p.a].nome, s.times[p.b].nome].every((n) => String(e.serie ?? "").includes(n))) return
+        const chave = `${s.id}#${s.revanches ?? 0}/${p.id}`
+        if (fechadosSozinho.has(chave)) return
+        fechadosSozinho.add(chave)
+        localStorage.setItem("pareamento:palpites-fechados", JSON.stringify([...fechadosSozinho].slice(-50)))
+        agir({ acao: "palpites", partida: p.id, aberto: false })
+      }
 
       // --- The technical pause (2026-12-08): the Campeonato scene's card over any screen ------------------------
       // This writes `campeonato:pausa` ({ ligada, motivo, desde }); a pause made in the game shows by itself (the

@@ -50,6 +50,10 @@
 // Every draw is also kept for good as it changes (disputas.mjs, items "#disputa/<id>" and "#disputas"): GET /disputas,
 // public, sends every one that has a game or a result, newest first, for the Museu's titles and ranking and each
 // viewer's page.
+// POST /palpite, with the key: { login, nome, texto }, the chat's !palpite on the viewers' matches (the bolão,
+// pareamento.mjs's `palpitar`), sent by the stand (torcida.html), which reads the chat; { ok, texto } or { ok: false,
+// erro }, a line for the screen. The bolão's prize (10 Σ to its leaders when a tournament ends) comes with the dock's
+// actions, like a win's.
 // POST /premio, with the key: { login, sigma (1–50), motivo }, a prize credited by hand from the stream PC (the RLCS
 // co-stream's bolão, scripts/rlcs/rlcs.mjs).
 
@@ -727,6 +731,13 @@ export async function handler(event) {
     if (!corpo) return out(400, {})
     const [status, r] = await Pareamento.acaoDoDock(pareamento, corpo, DONO)
     if (status === 200) await avisarDiscord(corpo.acao, r)
+    return out(status, r)
+  }
+  if (metodo === "POST" && caminho === "/palpite") {
+    if (!daLive(event)) return out(401, {})
+    const corpo = json(event)
+    if (!corpo) return out(400, {})
+    const [status, r] = await Pareamento.palpitar(pareamento, corpo, DONO)
     return out(status, r)
   }
   if (metodo === "POST" && caminho === "/corrida") return correu(event)

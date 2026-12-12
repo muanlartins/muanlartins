@@ -786,3 +786,241 @@ test("the 3rd place match picked with the format: in the draw from the start, ke
   assert.equal(st3, 200)
   assert.ok(!e3.sorteio.partidas.some((p) => p.terceiro))
 })
+
+// --- The bolão ---------------------------------------------------------------------------------------------------
+
+const { abrirPalpites, bolao, lerPalpite, palpitar, PREMIO_BOLAO, rankingDoBolao } = await import("./pareamento.mjs")
+/** A 2v2 match of exp0nja, hartzws (blue, a) against lufe, o_jkxss (orange, b), or a bracket of four 1v1 teams. */
+function dupla(melhorDe = 1) {
+  const ins = ["exp0nja", "hartzws", "lufe", "o_jkxss"].map((login) => ({ login, nome: login === "exp0nja" ? "Exp0nja" : login }))
+  const s = sortear(ins, { ...formatoDe(4, { tam: 2, times: 2, luan: false }), melhorDe }, 7, DONO, AGORA, {}, false)
+  s.times = [
+    { ...s.times[0], nome: "Time exp0nja", logins: ["exp0nja", "hartzws"], capitao: "exp0nja" },
+    { ...s.times[1], nome: "Os Brabos", logins: ["lufe", "o_jkxss"], capitao: "lufe" },
+  ]
+  return s
+}
+/** The table with that match drawn (through the dock), for the routes. */
+async function mesaDupla(melhorDe = 1) {
+  const t = tabela()
+  t.item = { versao: 1, dia: "2026-11-28", inscritos: [], sorteio: dupla(melhorDe), anteriores: [], ranks: {}, nicks: {} }
+  return t
+}
+const palpite = (t, login, texto, quando = AGORA) => palpitar(t, { login, nome: login.toUpperCase(), texto }, DONO, quando)
+const depois = (min) => new Date(+AGORA + min * 60_000)
+
+test("a palpite: azul is a, laranja b, a team by its name or a player, a reversed score is the named side's win", () => {
+  const s = dupla()
+  const ler = (texto) => {
+    const r = lerPalpite(s, texto, "zeca", DONO)
+    return r.erro ?? `${r.vence} ${r.a}-${r.b}`
+  }
+  assert.equal(ler("azul 2-1"), "a 2-1")
+  assert.equal(ler("laranja 3x0"), "b 0-3")
+  assert.equal(ler("Laranja 0-3"), "b 0-3")
+  assert.equal(ler("azul 1-2"), "a 2-1")
+  assert.equal(ler("exp0nja 4:2"), "a 4-2")
+  assert.equal(ler("time exp0nja 2 a 1"), "a 2-1")
+  assert.equal(ler("os brabos 5 3"), "b 3-5")
+  assert.equal(ler("@O_JKXSS 2-1"), "b 1-2")
+  assert.equal(ler("2-1 pro hartzws"), "a 2-1")
+  // two named, each takes its number
+  assert.equal(ler("exp0nja 1-2 lufe"), "b 1-2")
+  assert.equal(lerPalpite(s, "azul 3-1", "zeca", DONO).texto, "Time exp0nja 3–1 Os Brabos")
+  assert.equal(lerPalpite(s, "azul 3-1", "zeca", DONO).partida, "0-0")
+})
+
+test("a palpite's score: an MD1's goals (no draw, up to 20), a series' games won", () => {
+  const um = dupla(1)
+  assert.match(lerPalpite(um, "azul 2-2", "zeca", DONO).erro, /empate/)
+  assert.match(lerPalpite(um, "azul 21-3", "zeca", DONO).erro, /até 20/)
+  assert.equal(lerPalpite(um, "azul 20-19", "zeca", DONO).a, 20)
+  assert.match(lerPalpite(um, "azul", "zeca", DONO).erro, /Faltou o placar/)
+  assert.match(lerPalpite(um, "3-1", "zeca", DONO).erro, /Qual time/)
+  assert.match(lerPalpite(um, "flamengo 3-1", "zeca", DONO).erro, /Qual time/)
+  const md3 = dupla(3)
+  assert.equal(lerPalpite(md3, "azul 2-1", "zeca", DONO).a, 2)
+  assert.equal(lerPalpite(md3, "laranja 2-0", "zeca", DONO).b, 2)
+  assert.match(lerPalpite(md3, "azul 3-1", "zeca", DONO).erro, /MD3: quem vence faz 2/)
+  assert.match(lerPalpite(md3, "azul 1-0", "zeca", DONO).erro, /MD3/)
+  assert.equal(lerPalpite(dupla(5), "azul 3-2", "zeca", DONO).b, 2)
+})
+
+test("palpites refused: Luan, a player of the match, no draw, a closed match", async () => {
+  const s = dupla()
+  assert.match(lerPalpite(s, "azul 2-1", DONO, DONO).erro, /fico de fora/)
+  assert.match(lerPalpite(s, "laranja 2-1", "hartzws", DONO).erro, /Quem joga/)
+  assert.match(lerPalpite(null, "azul 2-1", "zeca", DONO).erro, /Nenhuma partida/)
+  assert.match(lerPalpite(abrirPalpites(s, "0-0", false, AGORA).sorteio, "azul 2-1", "zeca", DONO).erro, /Nenhuma partida/)
+  assert.match(lerPalpite(registrarJogo(s, "0-0", 1, 0).sorteio, "azul 2-1", "zeca", DONO).erro, /Nenhuma partida/)
+  const t = tabela()
+  assert.deepEqual(await palpite(t, "zeca", "azul 2-1"), [200, { ok: false, erro: "Nenhuma partida aberta pra palpite agora." }])
+  assert.equal((await palpite(t, "Não é login", "azul 2-1"))[0], 400)
+})
+
+test("one palpite per person per match, a new one replaces it; the bolão counts them", async () => {
+  const t = await mesaDupla()
+  const [st, r] = await palpite(t, "zeca", "azul 2-1")
+  assert.equal(st, 200)
+  assert.deepEqual(r, { ok: true, texto: "Time exp0nja 2–1 Os Brabos", partida: "0-0", vence: "a", a: 2, b: 1, trocou: false })
+  assert.equal((await palpite(t, "zeca", "laranja 3-0", depois(1)))[1].trocou, true)
+  await palpite(t, "bia", "laranja 3-0", depois(2))
+  await palpite(t, "duda", "azul 4-1", depois(3))
+  const s = t.item.sorteio
+  assert.deepEqual(Object.keys(s.palpites["0-0"]).sort(), ["bia", "duda", "zeca"])
+  assert.deepEqual(s.palpites["0-0"].zeca, { nome: "ZECA", vence: "b", a: 0, b: 3, em: depois(1).toISOString() })
+  const b = publico(t.item, AGORA).bolao
+  assert.equal(b.premio, PREMIO_BOLAO)
+  assert.equal(b.vez, "0-0")
+  assert.deepEqual(b.partidas["0-0"], {
+    aberto: true,
+    total: 3,
+    a: 1,
+    b: 2,
+    placares: [
+      { placar: "0-3", n: 2 },
+      { placar: "4-1", n: 1 },
+    ],
+    ultimos: [
+      { login: "duda", nome: "DUDA", a: 4, b: 1, vence: "a", pontos: null },
+      { login: "bia", nome: "BIA", a: 0, b: 3, vence: "b", pontos: null },
+      { login: "zeca", nome: "ZECA", a: 0, b: 3, vence: "b", pontos: null },
+    ],
+  })
+  assert.equal(b.ganhadores, null)
+  // the same again writes nothing
+  const escritas = t.escritas
+  await palpite(t, "duda", "azul 4-1", depois(4))
+  assert.equal(t.escritas, escritas)
+})
+
+test("scoring: the exact score 3, the winner 1, else 0; an MD1 by its goals, a series by its games", () => {
+  let s = dupla()
+  s.palpites = { "0-0": { a1: { nome: "A1", vence: "a", a: 3, b: 1, em: AGORA.toISOString() }, a2: { nome: "A2", vence: "a", a: 2, b: 1, em: AGORA.toISOString() }, a3: { nome: "A3", vence: "b", a: 1, b: 3, em: AGORA.toISOString() } } }
+  s = registrarJogo(s, "0-0", 3, 1, null, { em: +AGORA + 60_000 }).sorteio
+  assert.deepEqual(rankingDoBolao(s).map((x) => [x.login, x.pontos, x.exatos, x.acertos, x.palpites]), [["a1", 3, 1, 1, 1], ["a2", 1, 0, 1, 1], ["a3", 0, 0, 0, 1]])
+  // a series: games won, whatever the goals
+  let md3 = dupla(3)
+  md3.palpites = { "0-0": { a1: { nome: "A1", vence: "b", a: 1, b: 2, em: AGORA.toISOString() }, a2: { nome: "A2", vence: "b", a: 0, b: 2, em: AGORA.toISOString() } } }
+  for (const [a, b] of [[5, 0], [1, 2], [0, 3]]) md3 = registrarJogo(md3, "0-0", a, b, null, { em: +AGORA + 60_000 }).sorteio
+  assert.deepEqual(rankingDoBolao(md3).map((x) => [x.login, x.pontos]), [["a1", 3], ["a2", 1]])
+  // a walkover has no score: the winner only
+  const wo = vencer(dupla(), "0-0", "a").sorteio
+  wo.palpites = { "0-0": { a1: { nome: "A1", vence: "a", a: 1, b: 0, em: AGORA.toISOString() } } }
+  assert.equal(rankingDoBolao(wo)[0].pontos, 1)
+})
+
+test("closing: the dock closes and reopens, the first game closes it for good, a palpite after it doesn't count", async () => {
+  const t = await mesaDupla()
+  await palpite(t, "zeca", "azul 2-1")
+  const [st, e] = await dock(t, { acao: "palpites", partida: "0-0", aberto: false })
+  assert.equal(st, 200)
+  assert.equal(e.bolao.partidas["0-0"].aberto, false)
+  assert.equal(e.bolao.partidas["0-0"].total, 1)
+  assert.equal(e.sorteio.palpitesFechados["0-0"], AGORA.toISOString())
+  assert.match((await palpite(t, "bia", "azul 2-1", depois(1)))[1].erro, /Nenhuma partida/)
+  // closing again changes nothing; reopening takes palpites again
+  const escritas = t.escritas
+  await dock(t, { acao: "palpites", partida: "0-0", aberto: false })
+  assert.equal(t.escritas, escritas)
+  const [, aberto] = await dock(t, { acao: "palpites", partida: "0-0", aberto: true })
+  assert.equal(aberto.bolao.partidas["0-0"].aberto, true)
+  assert.equal(aberto.sorteio.palpitesFechados["0-0"], undefined)
+  assert.equal((await palpite(t, "bia", "azul 2-1", depois(1)))[1].ok, true)
+  // the first game closes it, as of the game's end (noted a bit later); a palpite made after that end never counts
+  await acaoDoDock(t, { acao: "jogo", partida: "0-0", a: 2, b: 1, em: +depois(5) }, DONO, depois(7))
+  assert.equal(t.item.sorteio.palpitesFechados["0-0"], depois(5).toISOString())
+  const s = structuredClone(t.item.sorteio)
+  s.palpites["0-0"].tarde = { nome: "TARDE", vence: "a", a: 2, b: 1, em: depois(6).toISOString() }
+  assert.deepEqual(rankingDoBolao(s).map((x) => x.login), ["bia", "zeca"])
+  // and undoing it doesn't reopen it, nor can the dock while a game is there
+  const [, desfeito] = await dock(t, { acao: "desfazer", partida: "0-0" })
+  assert.equal(desfeito.bolao.partidas["0-0"].aberto, false)
+  await dock(t, { acao: "jogo", partida: "0-0", a: 2, b: 1 })
+  assert.equal((await dock(t, { acao: "palpites", partida: "0-0", aberto: true }))[0], 400)
+})
+
+test("the prize: the leaders get 10 Σ when the tournament ends (a tie splits it), taken back by a Desfazer", async () => {
+  const t = await mesaDupla()
+  await palpite(t, "zeca", "azul 2-1")
+  await palpite(t, "bia", "azul 3-0")
+  await palpite(t, "duda", "laranja 2-1")
+  const [, e] = await dock(t, { acao: "jogo", partida: "0-0", a: 2, b: 1 })
+  // zeca exact (3), bia the winner (1): zeca alone
+  assert.deepEqual(e.bolao.ganhadores, [{ login: "zeca", nome: "ZECA", sigma: PREMIO_BOLAO }])
+  assert.deepEqual(e.bolao.ranking.map((x) => [x.login, x.pontos]), [["zeca", 3], ["bia", 1], ["duda", 0]])
+  assert.deepEqual(e.bolao.partidas["0-0"].ultimos.find((x) => x.login === "zeca").pontos, 3)
+  assert.equal(t.sigma.get("zeca"), PREMIO_BOLAO)
+  assert.equal(t.sigma.get("bia"), undefined)
+  // editing the game to 3-0 moves the prize to bia
+  await dock(t, { acao: "editar-jogo", partida: "0-0", jogo: 0, a: 3, b: 0 })
+  assert.equal(t.sigma.get("zeca"), 0)
+  assert.equal(t.sigma.get("bia"), PREMIO_BOLAO)
+  // undoing the result takes it back
+  const [, d] = await dock(t, { acao: "desfazer", partida: "0-0" })
+  assert.equal(d.bolao.ganhadores, null)
+  assert.equal(t.sigma.get("bia"), 0)
+  // a tie splits it, rounded up; nobody with a point, nobody gets it
+  const s = dupla()
+  s.palpites = { "0-0": { a1: { nome: "A1", vence: "a", a: 2, b: 1, em: AGORA.toISOString() }, a2: { nome: "A2", vence: "a", a: 2, b: 1, em: AGORA.toISOString() }, a3: { nome: "A3", vence: "a", a: 2, b: 1, em: AGORA.toISOString() } } }
+  assert.deepEqual(bolao(registrarJogo(s, "0-0", 2, 1).sorteio).ganhadores.map((x) => x.sigma), [4, 4, 4])
+  assert.deepEqual(bolao(registrarJogo(s, "0-0", 0, 1).sorteio).ganhadores, [])
+})
+
+test("a bracket's bolão: the next match takes palpites, the prize waits for the 3rd place match, a semifinal undone drops the final's", async () => {
+  const t = tabela()
+  for (const l of ["a1", "a2", "b1", "b2", "c1", "c2", "d1", "d2"]) await chat(t, "jogar", l)
+  const [, e] = await dock(t, { acao: "sortear", formato: { tam: 2, times: 4, luan: false }, terceiro: true })
+  assert.equal(e.bolao.vez, "0-0")
+  assert.ok(!e.bolao.partidas["1-0"])
+  await palpite(t, "zeca", "azul 1-0")
+  // the first match closes (the scene shows it live): palpites go to the next
+  await dock(t, { acao: "palpites", partida: "0-0", aberto: false })
+  assert.equal((await palpite(t, "zeca", "laranja 1-0"))[1].partida, "0-1")
+  await dock(t, { acao: "vencer", partida: "0-0", lado: "a" })
+  await dock(t, { acao: "vencer", partida: "0-1", lado: "b" })
+  // the 3rd place match first, then the final
+  assert.equal((await palpite(t, "zeca", "azul 2-1"))[1].partida, "terceiro")
+  await dock(t, { acao: "vencer", partida: "terceiro", lado: "a" })
+  const [, f] = await palpite(t, "bia", "azul 3-2")
+  assert.equal(f.partida, "1-0")
+  assert.ok(t.item.sorteio.palpites["1-0"].bia)
+  // a semifinal undone: the final's teams change, its palpites go
+  await dock(t, { acao: "desfazer", partida: "0-1" })
+  assert.equal(t.item.sorteio.palpites["1-0"], undefined)
+  await dock(t, { acao: "vencer", partida: "0-1", lado: "b" })
+  await dock(t, { acao: "vencer", partida: "terceiro", lado: "a" })
+  await palpite(t, "bia", "azul 3-2")
+  const [, fim] = await dock(t, { acao: "vencer", partida: "1-0", lado: "a" })
+  assert.notEqual(fim.sorteio.campeao, null)
+  // zeca: 0-0 and 0-1 right (1 each, no score; the 3rd place's went with the undone semifinal) = 2; bia: the final, 1
+  assert.deepEqual(fim.bolao.ranking.map((x) => [x.login, x.pontos]), [["zeca", 2], ["bia", 1]])
+  assert.deepEqual(fim.bolao.ganhadores, [{ login: "zeca", nome: "ZECA", sigma: PREMIO_BOLAO }])
+  assert.equal(t.sigma.get("zeca"), PREMIO_BOLAO)
+  // undoing the final un-finishes the tournament: the prize goes back
+  await dock(t, { acao: "desfazer", partida: "1-0" })
+  assert.equal(t.sigma.get("zeca"), 0)
+})
+
+test("a redraw drops the palpites, a rematch starts a fresh bolão (the prize stays), a series' length changed drops its own", async () => {
+  const t = await mesaDupla()
+  await palpite(t, "zeca", "azul 2-1")
+  // a series' length changed: those palpites were about something else
+  const [, md] = await dock(t, { acao: "serie", partida: "0-0", melhorDe: 3 })
+  assert.equal(md.sorteio.palpites["0-0"], undefined)
+  await palpite(t, "zeca", "azul 2-1")
+  t.item.sorteio.inscritos = ["exp0nja", "hartzws", "lufe", "o_jkxss"].map((login) => ({ login, nome: login }))
+  const [, r] = await dock(t, { acao: "refazer", formato: { tam: 2, times: 2, luan: false } })
+  assert.equal(r.sorteio.palpites, undefined)
+  assert.equal(r.bolao.partidas["0-0"].total, 0)
+  // played to the end, then a rematch
+  await palpite(t, "zeca", "azul 2-0")
+  await dock(t, { acao: "jogo", partida: "0-0", a: 3, b: 0 })
+  await dock(t, { acao: "jogo", partida: "0-0", a: 2, b: 1 })
+  assert.equal(t.sigma.get("zeca"), PREMIO_BOLAO)
+  const [, rev] = await dock(t, { acao: "revanche" })
+  assert.equal(rev.sorteio.palpites, undefined)
+  assert.equal(rev.bolao.ganhadores, null)
+  assert.equal(rev.bolao.partidas["0-0"].aberto, true)
+  assert.equal(t.sigma.get("zeca"), PREMIO_BOLAO)
+})

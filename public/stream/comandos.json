@@ -18,7 +18,8 @@
         { "comando": "!grito", "apelidos": ["!grita"], "texto": "Seu torcedor solta de novo o grito de chegada do seu perfil.", "dica": "!grito: seu grito de chegada, de novo" },
         { "comando": "!ola", "texto": "Começa uma ola que passa pela arquibancada inteira.", "dica": "!ola e a arquibancada inteira faz a ola" },
         { "comando": "!tchau", "uso": "!tchau ou !tchau e um recado", "texto": "No fim da live, no último minuto: seu torcedor acena e vem pra frente dando tchau (ou com o seu recado)." },
-        { "comando": "!pergunta", "apelidos": ["!duvida", "!dúvida"], "uso": "!pergunta e a sua pergunta", "texto": "Na aula: seu torcedor senta na sala e levanta a mão, e a pergunta espera o professor te chamar." }
+        { "comando": "!pergunta", "apelidos": ["!duvida", "!dúvida"], "uso": "!pergunta e a sua pergunta", "texto": "Na aula: seu torcedor senta na sala e levanta a mão, e a pergunta espera o professor te chamar." },
+        { "comando": "!palpite", "apelidos": ["!palpites", "!bolao", "!bolão"], "uso": "!palpite, o time e o placar, como !palpite azul 2-1", "texto": "Nas partidas da torcida: o seu palpite pra próxima partida, com o time (azul, laranja, o nome dele ou de quem joga nele) e o placar, de gols numa MD1 e de jogos numa série (MD3: 2-0 ou 2-1). Seu torcedor mostra num balão. Placar exato vale 3 pontos, só o vencedor 1, e quem fizer mais pontos no torneio ganha 10 Σ." }
       ]
     },
     {
