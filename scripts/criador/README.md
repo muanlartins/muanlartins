@@ -429,6 +429,12 @@ Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macac�
 
 Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`, `asas-nadadeiras` e `pes-palmados`), os adereços da receita com `adereco.py` e o catálogo com `estilos.py`. Exporte `movimentos.glb` com `transferir.py` na pasta do `base.glb`, regenere as miniaturas com `miniaturas.py` e rode `revisar_universos.py minions pinguins-de-madagascar` para fotografar o kit e filmar os gestos nos corpos originais e alternativos.
 
+### Vila do Chaves
+
+O universo **Chaves** reúne Seu Madruga, Chaves, Kiko e Chiquinha. O chapéu azul torto e o bigode fino distinguem Seu Madruga. O Chaves usa o gorro verde quadriculado com orelheiras e os dois tirantes sobre o mesmo ombro da camiseta listrada. O Kiko usa boné de gomos, gola de marinheiro e meias amarelas. As chiquinhas desencontradas, os óculos e o cardigã de uma manga identificam a Chiquinha. [Referência de figurino do Chaves](https://chespirito.com/quien-es-roberto-gomez-bolanos/?lang=es-es) · [Galeria do elenco](https://chavodel8.com/personajes/)
+
+Use `adereco.py` para os chapéus e o bigode, `pecas.py` para as roupas e o meião, `cabelos.py` para as chiquinhas e `rosto.py` para a boca de bochechas infladas. Gere o catálogo com `estilos.py`, as ações com `transferir.py` e as fotos com `miniaturas.py`. Em `revisar_universos.py vila-do-chaves`, confira o bigode de perfil, as abas do gorro junto às orelhas e a bola quadrada entre as mãos do Kiko.
+
 ### Ocarina of Time
 
 Na galeria **The Legend of Zelda**, Link do Tempo usa a túnica verde e a ocarina azul transversal. A ação **Tocar a Ocarina do Tempo** mira o bocal na boca e apoia a outra mão na cerâmica. A princesa Zelda usa o diadema com rubi, as ombreiras douradas e o tabardo real sobre o vestido rosa. **Luz da Sabedoria** forma a Triforce acima da mão erguida. A ocarina e os acessórios reais são peças independentes do criador. [Link com a ocarina, Nintendo](https://www.nintendo.com/us/amiibo/detail/link-ocarina-of-time-amiibo-30th-anniversary-series/) · [Figurinos e arte de Ocarina of Time](https://zeldawiki.wiki/wiki/Gallery:Ocarina_of_Time)

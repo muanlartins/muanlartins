@@ -78,6 +78,8 @@ ROSTO = {
         {"id": "nenhum", "nome": "Sem nariz", "padrao": False, "desenho": []},
     ],
     "boca": [
+        {"id": "bochechas-infladas", "nome": "Bochechas infladas", "padrao": False,
+         "morfos": {"boca_pequena": 0.9, "rosto_bochecha": 3.6}},
         {"id": "sorriso", "nome": "Normal", "padrao": True, "morfos": {}},
         {"id": "larga", "nome": "Larga", "padrao": True, "morfos": {"boca_larga": 1}},
         {"id": "pequena", "nome": "Pequena", "padrao": True, "morfos": {"boca_pequena": 1}},
