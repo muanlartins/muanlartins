@@ -4,6 +4,7 @@
 //   node infra/sigma/local/servidor.mjs            # http://localhost:8132, key "local"
 //   curl 'localhost:8132/jogar.txt?login=ana&nome=Ana'            # someone types !jogar (also /sair.txt, /time.txt, /cor.txt, /rank.txt …&texto=)
 //   curl -X POST localhost:8132/_gente -d 8                       # eight sample people on the list at once, most with a rank
+//   curl -X POST localhost:8132/palpite -H 'x-chave: local' -d '{"login":"zeca","nome":"Zeca","texto":"azul 2-1"}'   # a !palpite
 //
 // then open public/stream/sorteio.html?sigma=http://localhost:8132 and pareamento.html?sigma=http://localhost:8132#chave=local
 // from any static server on public/ (python3 -m http.server -d public 8000). Stays out of the Lambda's zip (local/).
@@ -53,6 +54,12 @@ createServer(async (req, res) => {
     if (req.method === "POST" && url.pathname === "/pareamento") {
       if (req.headers["x-chave"] !== CHAVE) return responder(res, 401, {})
       const [status, r] = await Pareamento.acaoDoDock(tabela, JSON.parse(corpo || "{}"), DONO)
+      return responder(res, status, r)
+    }
+    // The chat's !palpite, as the stand sends it: { login, nome, texto }.
+    if (req.method === "POST" && url.pathname === "/palpite") {
+      if (req.headers["x-chave"] !== CHAVE) return responder(res, 401, {})
+      const [status, r] = await Pareamento.palpitar(tabela, JSON.parse(corpo || "{}"), DONO)
       return responder(res, status, r)
     }
     if (req.method === "POST" && url.pathname === "/_gente") {

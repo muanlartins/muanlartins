@@ -36,11 +36,11 @@
 // in Valorant) the stand dedicates to someone (dedicatorias.mjs), and GET /pessoa?login=a is public: their Σ and
 // streak as /sigmas has them, their first live and the dedications.
 // The viewers' matches (pareamento.mjs keeps the list, the ranks and the draw, in the item "#pareamento"): GET /jogar.txt,
-// /sair.txt, /time.txt, /cor.txt and /rank.txt (?login=&nome=&texto=) are the chat bot's !jogar, !sair, !time, !cor and !rank, like
+// /sair.txt, /time.txt and /rank.txt (?login=&nome=&texto=) are the chat bot's !jogar, !sair, !time and !rank, like
 // !sigma; GET /pareamento is public, the list, the formats it allows and the draw, for the "Sorteio" scene and the dock;
 // POST /pareamento comes from the "Pareamento" dock with the key: draw, redraw, mark a match's winner (5 Σ to each of
 // its viewers), name a team, end the draw, add or take someone off the list, tie an in-game nick to a login. Each change to the draw (and the chat's
-// !time and !cor) is told to the profile API with the key (POST /canal/discord/pareamento), whose bot posts it in the
+// !time) is told to the profile API with the key (POST /canal/discord/pareamento), whose bot posts it in the
 // Discord server's #rocket-league and keeps that message in step; its /jogar, /sair, /time and /cor come back here as
 // the chat bot's routes with &de=discord.
 // Who a viewer is, is their Twitch id, not their login (renomear.mjs): POST /presenca and GET /eu learn each one's id
@@ -50,6 +50,10 @@
 // Every draw is also kept for good as it changes (disputas.mjs, items "#disputa/<id>" and "#disputas"): GET /disputas,
 // public, sends every one that has a game or a result, newest first, for the Museu's titles and ranking and each
 // viewer's page.
+// POST /palpite, with the key: { login, nome, texto }, the chat's !palpite on the viewers' matches (the bolão,
+// pareamento.mjs's `palpitar`), sent by the stand (torcida.html), which reads the chat; { ok, texto } or { ok: false,
+// erro }, a line for the screen. The bolão's prize (10 Σ to its leaders when a tournament ends) comes with the dock's
+// actions, like a win's.
 // POST /premio, with the key: { login, sigma (1–50), motivo }, a prize credited by hand from the stream PC (the RLCS
 // co-stream's bolão, scripts/rlcs/rlcs.mjs).
 
@@ -566,7 +570,7 @@ const pareamento = {
     }
   },
 }
-const PAREAMENTO_TXT = { "/jogar.txt": "jogar", "/sair.txt": "sair", "/time.txt": "time", "/cor.txt": "cor", "/rank.txt": "rank" }
+const PAREAMENTO_TXT = { "/jogar.txt": "jogar", "/sair.txt": "sair", "/time.txt": "time", "/rank.txt": "rank" }
 
 // The draw to the Discord server (pareamento.mjs's paraODiscord); trouble there never fails the dock or the chat.
 async function avisarDiscord(acao, estado) {
@@ -706,7 +710,7 @@ export async function handler(event) {
   if (metodo === "GET" && PAREAMENTO_TXT[caminho]) {
     const comando = PAREAMENTO_TXT[caminho]
     const linha = await Pareamento.comandoDoChat(pareamento, comando, event.queryStringParameters || {}, DONO)
-    if (comando === "time" || comando === "cor") await avisarDiscord(comando, await pareamento.ler())
+    if (comando === "time") await avisarDiscord(comando, await pareamento.ler())
     return { statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body: linha }
   }
   if (metodo === "GET" && caminho === "/pareamento") {
@@ -727,6 +731,13 @@ export async function handler(event) {
     if (!corpo) return out(400, {})
     const [status, r] = await Pareamento.acaoDoDock(pareamento, corpo, DONO)
     if (status === 200) await avisarDiscord(corpo.acao, r)
+    return out(status, r)
+  }
+  if (metodo === "POST" && caminho === "/palpite") {
+    if (!daLive(event)) return out(401, {})
+    const corpo = json(event)
+    if (!corpo) return out(400, {})
+    const [status, r] = await Pareamento.palpitar(pareamento, corpo, DONO)
     return out(status, r)
   }
   if (metodo === "POST" && caminho === "/corrida") return correu(event)

@@ -41,8 +41,8 @@
         series, "transições estilo de campeonato", and the end of a series had to be about the series, with its
         plays): Apresentação (each team's 3D fans with their rank, VS, what the series is worth), Ao vivo (the match),
         Pós-jogo (the game that just ended, above), Entre jogos (the series' score with its marks, match point or
-        decisive game, each game's card with its MVP, the series' best three) and Campeão (the champions' fans
-        celebrating, then everyone's numbers summed over the series, then the series' best plays, in turn), each
+        decisive game, each game's card with its MVP, the series' best three) and Campeão (the champions live in one 3D
+        scene, the captain lifting the cup, then everyone's title celebration at once; then everyone's numbers summed over the series, then the series' best plays, in turn), each
         brought in by a stinger. They follow by themselves: a game ends, its post-game; Luan confirms its score in the
         Pareamento dock, between games or the champions; the next game starts, the match. The Pareamento dock's top
         (pareamento.html; the "Campeonato" dock, campeonato-painel.html, until 2026-12-06) shows which is on the air and picks one (held until the next of those moments, or
@@ -67,7 +67,9 @@
       `campeonato:lados`). Without a draw, the sides are the game's own, Azul and Laranja, without fans.
 
       ?sigma= the Σ API, ?api= the profile API (the fans' looks). ?demo plays a match with sample teams, without the
-      game or the API. Copy is a draft for Luan.
+      game or the API; ?demo=podio a tournament over, on its podium (&tela= another of its screens).
+      ?tema= and ?musica= the channel's tune on the tournament's moments (below). The Discord call's commentators sit
+      over the camera's plate (voz.html in an iframe; ?call=demo sample people, ?call=0 none). Copy is a draft for Luan.
     -->
     <script type="importmap">
       {
@@ -86,6 +88,9 @@
         --cut-12: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
         --azul: #3d7bff;
         --laranja: #ff8a1f;
+        /* The podium's 2nd and 3rd, beside --ouro's 1st. */
+        --prata: #d7dde8;
+        --bronze: #e0975a;
       }
       .hud {
         position: absolute;
@@ -670,6 +675,67 @@
       /* The ball in play: only their heads over the bottom edge. */
       .torcida.espiando {
         transform: translateY(80px);
+      }
+
+      /* --- The booth (2026-12-11; Luan: "usar a call do discord no layout do campeonato pra ter o comentarista"):
+         the Discord call's cards (voz.html in an iframe) right over the camera's name plate, the narrator's camera
+         and the commentators in one column, the same place on every screen. While anyone is in it (body.com-call),
+         the screens that reach into that corner make room: the teams' intro and the podium start right of it, the
+         post-game's MVP card keeps to its top. Over the screens (4) and the champions' moment (5), as the camera. */
+      .cabine {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        border: 0;
+        background: transparent;
+        pointer-events: none;
+        z-index: 6;
+        /* Four cards in the camera's 480 px: 9/10 of their size, from the plate's corner. */
+        transform: scale(0.9);
+        transform-origin: 40px 700px;
+      }
+      body.com-call .ap-corpo,
+      body.com-call .po-degraus {
+        left: 560px;
+      }
+      body.com-call .ap-corpo {
+        grid-template-columns: 1fr 150px 1fr;
+      }
+      body.com-call .ap-nome {
+        font-size: 52px;
+      }
+      body.com-call .ap-fa {
+        width: 240px;
+      }
+      body.com-call .pj-mvp {
+        height: 176px;
+      }
+      body.com-call .pj-mvp .titulo {
+        font-size: 58px;
+      }
+      body.com-call .pj-mvp .pose {
+        height: 176px;
+        width: 200px;
+      }
+      body.com-call .pj-mvp .pose .bola {
+        left: 30px;
+        bottom: 20px;
+      }
+      body.com-call .pj-mvp .texto {
+        left: 200px;
+        top: 18px;
+      }
+      body.com-call .pj-mvp dl {
+        display: none;
+      }
+      .ap-corpo,
+      .po-degraus,
+      .pj-mvp {
+        transition:
+          left 0.6s var(--ease),
+          height 0.6s var(--ease);
       }
 
       /* --- The technical pause (2026-12-08): over any screen, the camera's hole aside ------------------------------ */
@@ -2083,6 +2149,109 @@
       .ap-rodape b {
         color: var(--ouro);
       }
+      /* The chat's bolão (2026-12-11; Luan: "trazer o Palpites do RLCS… pro campeonato de viewers"): while the match
+         takes palpites, the intro's strip is the call on the left and how the chat is betting on the right. */
+      .ap-rodape.com-palpites {
+        display: grid;
+        grid-template-columns: 1fr 1.1fr;
+        align-items: center;
+        column-gap: 36px;
+      }
+      .ap-rodape .info {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .ap-rodape.com-palpites p {
+        font-size: 24px;
+      }
+      .ap-rodape .chamada {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 22px;
+        font-weight: 600;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      .ap-rodape .cmd {
+        padding: 6px 14px;
+        background: var(--paper);
+        color: var(--klein);
+        font-size: 26px;
+        font-weight: 800;
+        letter-spacing: 0;
+        text-transform: none;
+        clip-path: var(--cut-12);
+      }
+      .ap-rodape .regra {
+        font-size: 19px !important;
+        color: rgb(244 245 247 / 0.7);
+      }
+      .bolao {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        min-width: 0;
+      }
+      .bolao-barra {
+        display: flex;
+        height: 34px;
+        overflow: hidden;
+        font-size: 18px;
+        font-weight: 800;
+        line-height: 34px;
+        clip-path: var(--cut-12);
+      }
+      .bolao-barra span {
+        min-width: 64px;
+        padding: 0 12px;
+        transition: flex-grow 0.6s var(--ease);
+        white-space: nowrap;
+      }
+      .bolao-barra .a {
+        background: var(--azul);
+      }
+      .bolao-barra .b {
+        background: var(--laranja);
+        text-align: right;
+      }
+      .bolao-placares {
+        display: flex;
+        gap: 8px;
+        font-size: 17px;
+        color: rgb(244 245 247 / 0.75);
+      }
+      .bolao-placares b {
+        margin-right: 4px;
+        color: var(--lado, var(--paper));
+      }
+      .bolao-ultimos {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px 18px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: 18px;
+      }
+      .bolao-ultimos li {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        animation: pj-entra 0.5s var(--ease) both;
+      }
+      .bolao-ultimos i {
+        font-style: normal;
+        font-weight: 700;
+        color: var(--lado);
+      }
+      .bolao-vazio {
+        font-size: 20px;
+        color: rgb(244 245 247 / 0.6);
+      }
+
       #tela-apresentacao.entra .ap-lado.a {
         animation: ap-esquerda 0.9s var(--ease) both;
       }
@@ -2115,6 +2284,205 @@
         from {
           opacity: 0;
           transform: scale(2.2);
+        }
+      }
+
+      /* The podium (2026-12-11; Luan: "no caso de um campeonato, precisamos de um pódio pros times / jogadores"): at
+         a tournament's end, the champions on the top step, the runners-up on their left and the 3rd on their right,
+         each team's 3D fans standing on its step; under it, the tournament's best players. Gold, silver, bronze. */
+      .po-degraus {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        top: 90px;
+        /* Ends over the camera's name plate (y 705). */
+        height: 606px;
+        display: grid;
+        grid-template-columns: 1fr 1.15fr 1fr;
+        align-items: end;
+        gap: 18px;
+      }
+      .po-lugar {
+        --metal: var(--ouro);
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        height: 100%;
+        justify-content: flex-end;
+      }
+      .po-lugar.l2 {
+        --metal: var(--prata);
+      }
+      .po-lugar.l3 {
+        --metal: var(--bronze);
+      }
+      /* The same fans' height on every step, so the steps alone set who stands highest; the champions a bit bigger. */
+      .po-fas {
+        display: flex;
+        justify-content: center;
+        gap: 6px;
+        flex: none;
+        width: 100%;
+        height: 290px;
+      }
+      .po-lugar.l1 .po-fas {
+        height: 330px;
+      }
+      .po-lugar.l1::before {
+        content: "";
+        position: absolute;
+        inset: -40px -60px 120px;
+        z-index: -1;
+        background: radial-gradient(closest-side, rgb(255 209 102 / 0.28), transparent);
+      }
+      .po-fa {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        width: 210px;
+        min-width: 0;
+      }
+      .po-fa .pose {
+        position: relative;
+        width: 100%;
+        flex: 1;
+      }
+      .po-fa span {
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 24px;
+        font-weight: 700;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .po-time {
+        max-width: 96%;
+        margin: 8px 0 10px;
+        overflow: hidden;
+        font-size: 40px;
+        font-weight: 800;
+        letter-spacing: -0.02em;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .po-lugar.l1 .po-time {
+        font-size: 52px;
+        color: var(--ouro);
+      }
+      .po-degrau {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        width: 100%;
+        height: var(--altura);
+        padding-top: 10px;
+        background: linear-gradient(180deg, color-mix(in srgb, var(--metal) 46%, var(--navy)), color-mix(in srgb, var(--metal) 12%, var(--navy)));
+        border-top: 8px solid var(--metal);
+        clip-path: var(--cut-24);
+      }
+      .po-degrau b {
+        font-size: 84px;
+        font-weight: 800;
+        line-height: 1;
+        color: var(--metal);
+      }
+      .po-degrau b small {
+        font-size: 0.5em;
+        vertical-align: super;
+      }
+      .po-lugar.l1 .po-degrau {
+        --altura: 190px;
+      }
+      .po-lugar.l2 .po-degrau {
+        --altura: 130px;
+      }
+      .po-lugar.l3 .po-degrau {
+        --altura: 90px;
+      }
+      .po-lugar.l3.dois .po-fa {
+        width: 150px;
+      }
+      .po-destaques {
+        position: absolute;
+        left: 560px;
+        right: 40px;
+        top: 760px;
+        bottom: 40px;
+        display: grid;
+        grid-template-columns: auto repeat(var(--n, 3), 1fr);
+        align-items: center;
+        gap: 28px;
+        padding: 0 36px;
+        background: rgb(0 20 71 / 0.72);
+        clip-path: var(--cut-24);
+      }
+      .po-rotulo {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        line-height: 1.3;
+        text-transform: uppercase;
+        color: var(--klein-claro);
+      }
+      /* Four (the bolão's too): the label on a line of its own over them. */
+      .po-destaques.quatro {
+        grid-template-columns: repeat(4, 1fr);
+        align-content: center;
+        gap: 14px 22px;
+      }
+      .po-destaques.quatro .po-rotulo {
+        grid-column: 1 / -1;
+      }
+      .po-destaques.quatro .po-destaque b {
+        font-size: 27px;
+      }
+      .po-destaque {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-width: 0;
+      }
+      .po-destaque > div:last-child {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .po-destaque small {
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--ouro);
+      }
+      .po-destaque b {
+        overflow: hidden;
+        font-size: 30px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .po-destaque span {
+        font-size: 20px;
+        color: rgb(244 245 247 / 0.8);
+      }
+      #tela-podio.entra .po-lugar.l3 {
+        animation: po-sobe 0.9s var(--ease) 0.3s both;
+      }
+      #tela-podio.entra .po-lugar.l2 {
+        animation: po-sobe 0.9s var(--ease) 1.1s both;
+      }
+      #tela-podio.entra .po-lugar.l1 {
+        animation: po-sobe 1s var(--ease) 2s both;
+      }
+      #tela-podio.entra .po-destaques {
+        animation: pj-entra 0.8s var(--ease) 3.2s both;
+      }
+      @keyframes po-sobe {
+        from {
+          opacity: 0;
+          transform: translateY(220px);
         }
       }
 
@@ -2379,12 +2747,27 @@
         justify-content: flex-end;
         width: 320px;
       }
+      /* four: closer, clear of the camera's plate (PALCO.passo4) */
+      .festa-fas.quatro {
+        gap: 20px;
+      }
+      .festa-fas.quatro .festa-fa {
+        width: 280px;
+      }
       .festa-fa .pose {
         position: relative;
         width: 100%;
         flex: 1;
       }
-      .campeao-3d { position: absolute; inset: 0; width: 100%; height: 100%; }
+      /* the champions' stage (palcoDosCampeoes): one canvas over the row, its floor over the names */
+      .festa-palco {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 1320px;
+        height: 520px;
+        pointer-events: none;
+      }
       .festa-fa span {
         font-size: 30px;
         font-weight: 700;
@@ -2450,6 +2833,7 @@
       <div id="plate"></div>
       <p class="espera" id="espera">Esperando a partida da torcida</p>
       <iframe class="torcida" id="torcida" hidden></iframe>
+      <iframe class="cabine" id="cabine" hidden></iframe>
       <div class="campeoes" id="campeoes" data-sem-neve aria-hidden="true">
         <div class="campeoes-luz"><i></i><i></i></div>
         <div class="campeoes-texto">
@@ -2537,6 +2921,12 @@
         <div class="ej-jogos" id="ej-jogos"></div>
         <div class="ej-destaques" id="ej-destaques"></div>
       </section>
+      <section class="tela" id="tela-podio" data-sem-neve>
+        <div class="pj-fundo"><div class="ground"></div></div>
+        <p class="ap-eyebrow" id="po-eyebrow"></p>
+        <div class="po-degraus" id="po-degraus"></div>
+        <div class="po-destaques" id="po-destaques"></div>
+      </section>
       <section class="pausa" id="pausa" data-sem-neve aria-hidden="true">
         <div class="pausa-cartao">
           <div class="pausa-sinal" id="pausa-sinal"><div class="pausa-barras"><i></i><i></i></div></div>
@@ -2559,6 +2949,7 @@
     </main>
     <script src="stream.js"></script>
     <script src="bolinha.js"></script>
+    <script src="gol.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe, poseDaFesta, retrato } from "./fas3d.js"
       import { ESPECIAIS } from "./torcedor3d/elenco.js"
@@ -2639,6 +3030,9 @@
       carregarAliados()
 
       let pareamento = null // the Σ API's draw, as GET /pareamento sends it
+      // Which way round each match was last seen in the game (its id → true when side a was orange), so the screens
+      // between games keep each team in the colour it played in.
+      const viradoEm = new Map()
       // A player's rank (their !rank, as the draw keeps it, else the list's), for every screen that names them.
       const rankDoLogin = (s, login) => rankDe(s?.ranks?.[login] ?? pareamento?.ranks?.[login])
       /** The rank to show by a player in the match (null for none, "sem rank" or a player not found). */
@@ -2668,15 +3062,22 @@
         const jogos = p.jogos ?? []
         const vitorias = jogos.reduce((x, j) => (j.a > j.b ? [x[0] + 1, x[1]] : [x[0], x[1] + 1]), [0, 0])
         const serie = { md: p.melhorDe ?? 1, vitorias, anotados: jogos.length, este: guid ? jogos.findIndex((j) => j.origem === String(guid)) : -1, decidida: p.vencedor !== null }
-        const cor = (id) => pareamento.cores?.find((c) => c.id === id)?.hex ?? "#85a7ff"
+        // Always the game's blue and orange (Luan, 2026-12-11: "sempre vamos querer time azul / laranja por
+        // consistência"), never the team's own colour: side a blue and b orange, or the other way round once a game
+        // of this match showed them the other way (`viradoEm`, from ladosDoJogo).
+        const virada = viradoEm.get(`${s.id}/${p.id}`) ?? false
         const time = (t) => ({
           nome: s.times[t].nome,
-          cor: cor(s.times[t].cor),
-          detalhe: s.times[t].detalhe ? cor(s.times[t].detalhe) : null,
+          cor: LADOS[(t === p.a ? 0 : 1) ^ (virada ? 1 : 0)],
+          detalhe: null,
           logins: s.times[t].logins,
           nomes: Object.fromEntries(s.times[t].logins.map((l) => [l, l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l)])),
         })
-        return { id: `${s.id}/${p.id}`, rodada, serie, torneio: s.formato.tipo !== "partida", times: [time(p.a), time(p.b)], partida: p, sorteio: s }
+        // A bracket's match before the final sends its winner on (2026-12-11: the semifinal's winners were greeted as
+        // "Campeões"): `vaiPara` is where to ("a final", "a semifinal"), null for the final, the 3rd place or a single match.
+        const fases = ["a final", "a semifinal", "as quartas"]
+        const vaiPara = s.formato.tipo === "partida" || p.terceiro || p.rodada === total - 1 ? null : (fases[total - 2 - p.rodada] ?? `a rodada ${p.rodada + 2}`)
+        return { id: `${s.id}/${p.id}`, rodada, serie, torneio: s.formato.tipo !== "partida", vaiPara, times: [time(p.a), time(p.b)], partida: p, sorteio: s }
       }
 
       // Luan's turn from the Pareamento dock, when the names don't tell: { id: the draw's match, trocado }.
@@ -2700,7 +3101,9 @@
         let virar = virado(p.times, jogadores)
         const manual = trocaManual()
         if (manual?.id === p.id && manual.trocado) virar = !virar
-        const lados = virar ? [p.times[1], p.times[0]] : [p.times[0], p.times[1]]
+        if (jogadores.length) viradoEm.set(p.id, virar)
+        // Each side in its game colour, whichever team it is (the order of p.times may predate this game's sides).
+        const lados = (virar ? [p.times[1], p.times[0]] : [p.times[0], p.times[1]]).map((t, n) => ({ ...t, cor: LADOS[n] }))
         // The series as the scorebug has the teams (blue on the left). A game that just ended counts at once, before
         // Luan confirms it in the dock (once he does, it's the one noted, and counts once).
         const { md, vitorias, anotados, este, decidida } = p.serie
@@ -2968,6 +3371,7 @@
         void g.offsetWidth
         g.classList.add("on")
         g.onanimationend = (ev) => ev.animationName === "gol-entra" && g.classList.remove("on")
+        musica(versaoDoGol(e))
         const grito = $("gol-grito")
         grito.classList.remove("pulsa")
         void grito.offsetWidth
@@ -3074,6 +3478,48 @@
           },
         }
       }
+      // The channel's tune (gol.js, "muan-lar-TINS"; 2026-12-11, Luan: "com os novos sons que fizemos, podemos
+      // incorporar pra melhorar a atmosfera do campeonato") on the tournament's moments: the teams' intro (abertura),
+      // every goal (normal, golaço from 100 km/h, decisivo in overtime), a bracket's match won (classificado), the
+      // final won (decisivo) and the podium. Synthesized live into the same master, so OBS's monitoring brings it to
+      // Luan's headphones with the rest. ?tema= the style (gol.js's TEMAS; the stadium's fanfare until he picks one
+      // for the goal), ?musica= its volume against the other sounds (1; 0 leaves it out).
+      const TEMA = window.Gol?.TEMAS[params.get("tema")] ? params.get("tema") : "estadio"
+      const MUSICA = Math.max(0, Math.min(2, Number(params.get("musica") ?? 1) || 0))
+      // gol.js's synth comes out ~6 dB over the recordings (measured offline against torcida-campeao at its gain).
+      const NIVEL_MUSICA = 0.5
+      let musicaAtual = null
+      /** Plays the tune's `versao`, `atraso` seconds from now, cutting the one playing. */
+      async function musica(versao, { volume = 1, atraso = 0 } = {}) {
+        if (!SOM || !MUSICA || !window.Gol?.PARTITURAS[versao]) return
+        const c = audio()
+        const torcida = await somDe("torcida-jogo")
+        const g = c.createGain()
+        g.gain.value = NIVEL_MUSICA * MUSICA * volume
+        // the renderer's glue (brand/twitch/gol.mjs), so it sounds as the previews did
+        const cola = c.createDynamicsCompressor()
+        cola.threshold.value = -14
+        cola.ratio.value = 3
+        cola.attack.value = 0.01
+        cola.release.value = 0.2
+        cola.connect(g).connect(mestre)
+        musicaAtual?.parar()
+        const seg = window.Gol.tocar(c, cola, TEMA, versao, { inicio: c.currentTime + 0.05 + atraso, torcida })
+        const fim = setTimeout(() => g.disconnect(), (atraso + seg + 2) * 1000)
+        const esta = {
+          parar() {
+            clearTimeout(fim)
+            g.gain.setTargetAtTime(0, c.currentTime, 0.12)
+            setTimeout(() => g.disconnect(), 1200)
+            if (musicaAtual === esta) musicaAtual = null
+          },
+        }
+        musicaAtual = esta
+      }
+      /** A goal's version of the tune: overtime's is the decisive one, a fast one (100 km/h) the golaço. */
+      const versaoDoGol = (e) => (ultimo?.prorrogacao ? "decisivo" : (e.kmh ?? 0) >= 100 ? "golaco" : "normal")
+      const somDoPodio = () => musica("podio", { atraso: 0.4 })
+
       /** The sound under a screen's stinger: the whoosh and hit, and what the series is going into. */
       function somDaTransicao(id) {
         tocar("transicao", { volume: 0.8 })
@@ -3084,11 +3530,18 @@
         const precisa = Math.ceil(s.md / 2)
         const decisivo = s.md > 1 && va === precisa - 1 && vb === precisa - 1
         const matchPoint = s.md > 1 && Math.max(va, vb) === precisa - 1 && !decisivo
-        if (id === "apresentacao") tocar("bumbo", { volume: 0.7, atraso: 0.3 })
+        if (id === "apresentacao") musica("abertura", { atraso: 0.3 })
         else if (id === "entrejogos" || id === "aovivo") {
           if (decisivo) tocar("coracao", { atraso: 0.5 }), id === "entrejogos" && tocar("bumbo", { volume: 0.6, atraso: 3.6 })
           else if (matchPoint) tocar("bumbo", { volume: 0.75, atraso: 0.3 })
         }
+      }
+
+      /** What the winner of match `d` is: "Campeões", "3º lugar", "Na final"… (`plural`: a team of more than one). */
+      function tituloDaVitoria(d, plural) {
+        if (d.partida?.terceiro) return "3º lugar"
+        if (d.vaiPara) return `Na ${d.vaiPara.replace(/^as? /, "")}`
+        return d.serie.md > 1 ? (plural ? "Campeões" : "Campeão") : "Vitória"
       }
 
       // --- The champions' moment (2026-12-06): when a series is decided, before the champions' screen ------------
@@ -3105,19 +3558,20 @@
         const m = $("campeoes")
         m.style.setProperty("--cor", t.cor)
         $("campeoes-eyebrow").textContent = [d.rodada, d.serie.md > 1 ? `MD${d.serie.md} · ${d.serie.vitorias[n]}–${d.serie.vitorias[1 - n]}` : null].filter(Boolean).join(" · ")
-        $("campeoes-titulo").textContent = d.partida?.terceiro ? "3º lugar" : d.serie.md > 1 ? (t.logins.length > 1 ? "Campeões" : "Campeão") : "Vitória"
+        $("campeoes-titulo").textContent = tituloDaVitoria(d, t.logins.length > 1)
         $("campeoes-time").textContent = t.nome
         m.className = "campeoes"
         void m.offsetWidth
         // the loudest moment of the scene: the impact and the roar a little under the rest (−3 dB)
         tocar("impacto", { volume: 0.7 })
-        tocar("bumbo", { volume: 0.6, atraso: 0.6 })
         tocar("torcida-campeao", { volume: 0.7, atraso: 0.45 })
+        // and the tune: the final's in full, a bracket's way on, the 3rd place's plain
+        musica(d.partida?.terceiro ? "normal" : d.vaiPara ? "classificado" : d.serie.md > 1 || d.torneio ? "decisivo" : "normal", { atraso: 0.5 })
         m.classList.add("on")
         await espera(550)
         m.classList.add("bate")
         confete([t.cor, t.detalhe ?? t.cor, "#ffd166", "#f4f5f7"], 9000)
-        paraTorcida({ torcida: "campeao" })
+        paraTorcida({ torcida: "campeao", placa: d.partida?.terceiro ? "3º LUGAR!" : d.vaiPara ? `TÁ NA ${d.vaiPara.replace(/^as? /, "").toUpperCase()}!` : "É CAMPEÃO!" })
         await espera(4400)
         m.classList.add("sai")
         await espera(700)
@@ -3483,9 +3937,10 @@
         const { lados, jogadores, placar, vencedor } = p
         const s = lados.serie
         const daSerie = p.tipo === "serie"
-        const doTerceiro = lados.rodada === "Disputa de 3º lugar"
-        const titulo = doTerceiro ? "3º lugar" : "Campeão"
-        $("pj-eyebrow").textContent = daSerie ? `${vencedor === null ? "Fim da série" : titulo} · ${lados.titulo}` : lados.titulo
+        const d = partidaDoSorteio()
+        const titulo = d ? tituloDaVitoria(d, false).replace(/^Campeões$/, "Campeão") : "Campeão"
+        // (a bracket's match before the final: its round alone over the score, "Na final" on the winner's tag)
+        $("pj-eyebrow").textContent = daSerie ? (vencedor !== null && d?.vaiPara ? lados.titulo : `${vencedor === null ? "Fim da série" : titulo} · ${lados.titulo}`) : lados.titulo
         // The final score: blue's team on the left, as the scorebug had them (a series': its games won, a on the left).
         const time = (n) => {
           const t = lados.lados[n]
@@ -3760,10 +4215,13 @@
       //                 numbers summed, and the series' best plays, round and round
       // By themselves (`telaAutomatica`) or as the Pareamento dock's top (pareamento.html) says, through the storage
       // the docks and sources share: it writes `campeonato:comando` ({ auto, tela, em }) and reads
-      // `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie }), which this page writes on every change.
+      // `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie, partida: the draw's match as `<draw>/<match>` }), which this page writes on every change.
       // A screen he picks holds until what the scene would show by itself changes (a game ends, a score is
       // confirmed, a game starts); with "Automático" off it holds until he picks another.
-      const TELAS = ["espera", "apresentacao", "aovivo", "posjogo", "entrejogos", "campeao"]
+      const TELAS = ["espera", "apresentacao", "aovivo", "posjogo", "entrejogos", "campeao", "podio"]
+      // A tournament's last match decided: its champions' screen this long, then the podium.
+      const CAMPEAO_ANTES_DO_PODIO = 40_000
+      let campeaoDesde = 0
       let fimAtual = null // the game that ended last, as it ended: { guid, vencedor, jogadores, placar, inicio, fim }
       let tela = "espera"
       let telaAberta = null // the screen built now (apresentacao, entrejogos): { id, chave, vivo, retratos }
@@ -3794,12 +4252,17 @@
         }
         if (Date.now() - visto < 4000 || pausaDoJogo) return "aovivo"
         if (!d) return "espera"
+        if (d.serie.decidida && torneioAcabou(d.sorteio)) {
+          // The tournament is over: the last match's champions first, then the podium for good.
+          if (tela === "podio" || (tela === "campeao" && campeaoDesde && Date.now() - campeaoDesde >= CAMPEAO_ANTES_DO_PODIO)) return "podio"
+          return "campeao"
+        }
         if (d.serie.decidida) return "campeao"
         return d.serie.anotados ? "entrejogos" : "apresentacao"
       }
       /** The screens there's something for now. */
       function disponiveis(d) {
-        return TELAS.filter((t) => (t === "apresentacao" ? !!d : t === "posjogo" ? !!fimAtual : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : true))
+        return TELAS.filter((t) => (t === "apresentacao" ? !!d : t === "posjogo" ? !!fimAtual : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "podio" ? torneioAcabou(pareamento?.sorteio) : true))
       }
       function telaQuerida() {
         const auto = telaAutomatica()
@@ -3816,6 +4279,7 @@
       function chaveDaTela(id) {
         const d = partidaDoSorteio()
         if (id === "posjogo") return fimAtual?.guid ?? ""
+        if (id === "podio") return JSON.stringify([pareamento?.sorteio?.id, pareamento?.sorteio?.partidas.map((p) => [p.vencedor, p.jogos?.length])])
         if (!d) return ""
         if (id === "aovivo" || id === "espera") return ""
         return JSON.stringify([d.id, d.times.map((t) => [t.nome, t.cor, t.logins]), d.partida.jogos?.map((j) => [j.a, j.b, j.origem]), d.partida.vencedor])
@@ -3824,6 +4288,9 @@
       let trocando = 0
       let chaveAberta = ""
       function atualizarTela() {
+        // the match's characters loaded ahead, for the champions' stage (aquecer)
+        const atual = partidaDoSorteio()
+        if (atual) aquecer(atual.times.flatMap((t) => t?.logins ?? []))
         const quer = telaQuerida()
         if (quer !== tela) irPara(quer)
         else if (chaveDaTela(tela) !== chaveAberta && !transitando) abrirTela(tela)
@@ -3839,7 +4306,7 @@
         if (!t) return abrirTela(id)
         transitando = true
         // The champions get their moment in place of the stinger's sound (posSerie plays it).
-        if (id !== "campeao") somDaTransicao(id)
+        if (id !== "campeao" && id !== "podio") somDaTransicao(id)
         await stingerTexto(t.texto, t.cor, () => ainda() && abrirTela(id), ainda)
         if (ainda()) transitando = false
       }
@@ -3852,7 +4319,13 @@
           telaAberta = null
         }
         for (const s of document.querySelectorAll(".tela")) s.classList.toggle("on", s.id === `tela-${id}`)
-        document.body.classList.toggle("em-tela", id === "apresentacao" || id === "entrejogos")
+        document.body.classList.toggle("em-tela", id === "apresentacao" || id === "entrejogos" || id === "podio")
+        // The champions' screen of a tournament's last match hands over to the podium after a while.
+        clearTimeout(podioTimer)
+        if (id === "campeao") {
+          campeaoDesde = Date.now()
+          if (torneioAcabou(pareamento?.sorteio)) podioTimer = setTimeout(atualizarTela, CAMPEAO_ANTES_DO_PODIO + 200)
+        } else campeaoDesde = 0
         modoDaPausa()
         const pjCerto = (id === "posjogo" && pj?.tipo === "jogo" && pj.guid === fimAtual?.guid) || (id === "campeao" && pj?.tipo === "serie" && pj.chave === chaveAberta)
         if (!pjCerto) fecharPosJogo()
@@ -3860,11 +4333,13 @@
         else if (id === "campeao" && !pjCerto) posSerie()
         else if (id === "apresentacao") apresentar()
         else if (id === "entrejogos") entreJogos()
+        else if (id === "podio") podio()
       }
 
       /** The transition into a screen: the stinger's words and colour, or null (the post-game has its own). */
       function transicaoDe(de, id) {
         const d = partidaDoSorteio()
+        if (id === "podio") return { cor: "#ffd166", texto: { eyebrow: "Fim do torneio", grande: "Pódio", linha: d ? `Campeão <b>${esc(d.sorteio.times[d.sorteio.campeao]?.nome ?? "")}</b>` : "" } }
         if (id === "espera" || id === "posjogo" || !d) return null
         const [a, b] = d.times
         const s = d.serie
@@ -3878,7 +4353,7 @@
         if (id === "campeao") {
           const n = d.partida.vencedor === d.partida.a ? 0 : d.partida.vencedor === d.partida.b ? 1 : null
           if (n === null) return null
-          return { cor: d.times[n].cor, texto: { eyebrow: s.md > 1 ? "Fim da série" : "Fim de jogo", grande: d.times[n].nome, linha: `${d.partida.terceiro ? "3º lugar" : s.md > 1 ? "Campeão" : "Vencedor"} <b>${v[n]}–${v[1 - n]}</b>` } }
+          return { cor: d.times[n].cor, texto: { eyebrow: s.md > 1 ? "Fim da série" : "Fim de jogo", grande: d.times[n].nome, linha: `${d.partida.terceiro ? "3º lugar" : d.vaiPara ? `Vai pra ${d.vaiPara}` : s.md > 1 ? "Campeão" : "Vencedor"} <b>${v[n]}–${v[1 - n]}</b>` } }
         }
         // Back to the game from a screen: which game of the series it is.
         if (id === "aovivo" && de !== "espera" && de !== "aovivo") {
@@ -3897,7 +4372,7 @@
         const d = partidaDoSorteio()
         const v = d?.serie.vitorias
         const serie = d ? (d.serie.md > 1 ? `${d.times[0].nome} ${v[0]}–${v[1]} ${d.times[1].nome} · MD${d.serie.md}` : `${d.times[0].nome} × ${d.times[1].nome}`) : null
-        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie, pausa: { jogo: !!pausaDoJogo, desde: desdeDaPausa() } }
+        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie, partida: d?.id ?? null, pausa: { jogo: !!pausaDoJogo, desde: desdeDaPausa() } }
         const texto = JSON.stringify(estado)
         if (texto === publicado) return
         publicado = texto
@@ -3993,39 +4468,159 @@
         })
         cicloDaSerie(meu)
       }
-      /** The champions' moment: the title, the team, its players' 3D fans celebrating, the series game by game. */
-      async function palcoDoCampeao(p, pose, look) {
-        if (!look.personagem || matchMedia("(prefers-reduced-motion: reduce)").matches) return false
-        const tela = el("canvas", { className: "campeao-3d" })
-        pose.append(tela)
-        try {
-          const { palco } = await import("./torcedor3d/personagem.js")
-          if (!p.vivo) return false
-          const ator = await palco(tela, look.personagem, { cor: look.corTime, giro: .12, chapeu: look.variante })
-          const taca = ator?.acoes.find(a => a.nome === "erguer_taca")
-          if (!taca || !p.vivo) {
-            ator?.descartar()
-            tela.remove()
-            return false
-          }
-          p.campeao3d = ator
-          p.comemorar = () => {
-            if ($("posjogo").dataset.fase !== "festa") return
-            ator.tocar("erguer_taca")
-            const final = ator.acoes.find(a => a.nome === look.reacaoTitulo) ?? ator.acoes.find(a => a.nome === "champanhe")
-            if (final) {
-              clearTimeout(p.brinde)
-              p.brinde = setTimeout(() => {
-                if (p.vivo && $("posjogo").dataset.fase === "festa") ator.tocar(final.nome)
-              }, (taca.dur + .4) * 1000)
+      // --- The champions' stage (2026-12-11; Luan: "padronizar as animações na tela de campeão… carregando mais
+      // rápido"): the whole team live in one 3D scene (vivo.js, as the Pix rain's character), every one as tall on the
+      // same floor, in the same light and dancing the same steps at the same time, where until then the first was live
+      // on a stage of its own and the rest were pictures baked one by one behind the MVP's in the oven (the second
+      // showed ~20 s after the screen, past the champions' moment). The match's characters are loaded as soon as it's
+      // on (personagem.js's carregar: the kit and their recipe, kept by the page), so the stage is built while
+      // "Campeões" slams in. It draws 30 times a second, only while it shows (never behind the plays).
+      // The canvas sits over .festa-fas (1320 × 520 px, its floor 70 px over its bottom, clear of the names under it); each one
+      // stands over their name's box (.festa-fa: 320 wide, 30 apart, centred; four: 280, 20 apart), the captain in the middle.
+      const PALCO = { w: 1320, h: 520, chao: 450, altura: 380, passo: 350, passo4: 300, U: 100, fov: 30, ss: 1.5 }
+      let modulosDoPalco = null
+      const tresDoPalco = () =>
+        (modulosDoPalco ??= Promise.all([import("three"), import("./torcedor3d/vivo.js"), import("./torcedor3d/personagem.js")]).then(([THREE, V, P]) => ({
+          THREE,
+          criarVivo: V.criarVivo,
+          criarDesenho: P.criarDesenho,
+          carregarPersonagem: P.carregar,
+        })))
+      const aquecidos = new Set()
+      /** Their looks and characters loaded ahead, once each, so a stage of them is up in a moment. */
+      function aquecer(logins) {
+        const novos = [...new Set(logins)].filter((l) => l && !aquecidos.has(l))
+        if (!novos.length) return
+        novos.forEach((l) => aquecidos.add(l))
+        Promise.all([carregar(novos), tresDoPalco()])
+          .then(([, { carregarPersonagem }]) => {
+            for (const l of novos) {
+              const look = lookDe(aparencias.get(l) ?? null, l)
+              if (look.personagem) carregarPersonagem(look.personagem)
             }
-          }
-          if (p.apresentado) p.comemorar()
-          return true
+          })
+          .catch((e) => console.warn("campeonato: aquecer", e))
+      }
+      /** `quem` in the row's order: the captain (the first) in the middle, the others as they came either side. */
+      function emFila(quem) {
+        const [capitao, ...resto] = quem
+        const meio = Math.floor((quem.length - 1) / 2)
+        return [...resto.slice(0, meio), capitao, ...resto.slice(meio)]
+      }
+      /**
+       * The champions live on one canvas in `caixa`: `fila` (logins in the row's order) over their names, `capitao`
+       * lifting the cup while the others cheer, then everyone's own title celebration (their profile's, the champagne
+       * by default) at once, then standing, smiling; `comemorar()` plays it again. Each one steps in as their character
+       * loads. Resolves null where it can't draw (no WebGL); `falhou(login)` is told of one whose character won't come.
+       */
+      async function palcoDosCampeoes(p, caixa, fila, capitao, falhou) {
+        let mods
+        try {
+          mods = await tresDoPalco()
         } catch (e) {
-          console.warn("campeonato: palco do campeão", e)
-          tela.remove()
-          return false
+          console.warn("campeonato: palco dos campeões", e)
+          return null
+        }
+        const { THREE, criarVivo, criarDesenho } = mods
+        if (!p.vivo) return null
+        const tela = el("canvas", { className: "festa-palco" })
+        let desenho
+        try {
+          desenho = criarDesenho(tela)
+        } catch (e) {
+          console.warn("campeonato: palco dos campeões", e)
+          return null
+        }
+        // drawn at 1.5× and shown at 1×: the outline smooth
+        desenho.renderer.setPixelRatio(PALCO.ss)
+        desenho.renderer.setSize(PALCO.w, PALCO.h, false)
+        caixa.append(tela)
+        const { U } = PALCO
+        const dist = PALCO.h / 2 / U / Math.tan(THREE.MathUtils.degToRad(PALCO.fov / 2))
+        const camera = new THREE.PerspectiveCamera(PALCO.fov, PALCO.w / PALCO.h, 0.1, 100)
+        camera.position.set(0, (PALCO.chao - PALCO.h / 2) / U, dist)
+        camera.lookAt(0, camera.position.y, 0)
+        const cena = new THREE.Scene()
+        const palco = { vivo: true, inicio: null }
+        const passo = fila.length >= 4 ? PALCO.passo4 : PALCO.passo
+        const atores = fila.map((login, i) => ({ login, capitao: login === capitao, x: ((i - (fila.length - 1) / 2) * passo) / U, v: null, acao: null, desde: 0 }))
+        const dur = (v, nome) => v.acoes.find((a) => a.nome === nome)?.dur || v.duracao(nome) || 2.5
+        const primeira = (v, ...nomes) => nomes.find((n) => n && v.tem(n)) ?? null
+        for (const a of atores) {
+          const look = lookDe(aparencias.get(a.login) ?? null, a.login)
+          if (!look.personagem) {
+            falhou(a.login)
+            continue
+          }
+          const v = criarVivo(look.personagem, { escala: 1, cor: look.corTime ?? "", chapeu: look.variante, contorno: 0 })
+          v.pronto.then((ok) => {
+            if (!palco.vivo) return v.descartar()
+            if (!ok) {
+              v.descartar()
+              return falhou(a.login)
+            }
+            // everyone on one scale, as the stand has them (the models' own, so a tall build stays taller and a small
+            // one smaller): one 0.9 tall standing (a grown-up's build, hair included) is PALCO.altura px; measured
+            // standing, the feet on the floor
+            v.acao("em_pe", { transicao: 0 })
+            v.atualizar(0)
+            v.raiz.updateMatrixWorld(true)
+            const medida = new THREE.Box3().setFromObject(v.raiz, true)
+            const escala = PALCO.altura / U / 0.9
+            v.raiz.scale.setScalar(escala)
+            v.raiz.position.set(a.x, -medida.min.y * escala, 0)
+            // turned a little in to the middle
+            v.raiz.rotation.y = -a.x * 0.07
+            v.emocao("sorriso")
+            a.parado = primeira(v, "parado", "em_pe")
+            a.festa = a.capitao ? primeira(v, "erguer_taca", "comemora") : primeira(v, "comemora", "passinho")
+            a.titulo = primeira(v, look.reacaoTitulo, "champanhe", "comemora")
+            a.v = v
+            cena.add(v.raiz)
+          })
+        }
+        // The steps, the same for everyone from the moment comemorar() is called: the cup (the others cheering) for
+        // as long as the captain's lift takes, then everyone's title celebration, then standing.
+        function oQueToca(a, t) {
+          if (palco.inicio === null) return a.parado
+          const capitao = atores.find((x) => x.capitao && x.v)
+          const fim1 = capitao?.festa ? dur(capitao.v, capitao.festa) : 2.8
+          if (t < fim1) return a.festa ?? a.parado
+          if (a.titulo && t < fim1 + 0.15 + dur(a.v, a.titulo)) return t < fim1 + 0.15 ? a.parado : a.titulo
+          return a.parado
+        }
+        let ultimo = 0
+        function quadro(agora) {
+          if (!palco.vivo) return
+          requestAnimationFrame(quadro)
+          if (agora - ultimo < 1000 / 31) return
+          if ($("posjogo").dataset.fase !== "festa" || !$("posjogo").classList.contains("on")) return
+          ultimo = agora
+          const s = agora / 1000
+          const t = palco.inicio === null ? 0 : s - palco.inicio
+          for (const a of atores) {
+            if (!a.v) continue
+            const quer = oQueToca(a, t)
+            if (quer !== a.acao) {
+              a.v.acao(quer, { transicao: a.acao ? 0.3 : 0 })
+              a.acao = quer
+              a.desde = s
+            }
+            a.v.atualizar(s - a.desde)
+          }
+          desenho.desenhar(cena, camera, PALCO.ss, dist)
+        }
+        requestAnimationFrame(quadro)
+        return {
+          comemorar() {
+            palco.inicio = performance.now() / 1000
+          },
+          descartar() {
+            palco.vivo = false
+            for (const a of atores) a.v?.descartar()
+            desenho.descartar(true)
+            tela.remove()
+          },
         }
       }
       function montarFesta(p) {
@@ -4034,31 +4629,44 @@
         if (vencedor === null) return caixa.replaceChildren()
         const t = lados.lados[vencedor]
         const outro = lados.lados[1 - vencedor]
-        // Who played for them (their logins when known), else the team as it stands.
+        // Who played for them (their logins when known), else the team as it stands; the most points first.
         const deles = jogadores.filter((j) => j.time === vencedor).sort((a, b) => b.pontos - a.pontos)
         const logins = [...new Set(deles.map((j) => j.login).filter(Boolean))]
-        const quem = logins.length ? logins : t.logins
-        const fas = el("div", { className: "festa-fas" })
-        for (const login of quem.slice(0, 4)) {
+        const quem = (logins.length ? logins : t.logins).slice(0, 4)
+        const fila = emFila(quem)
+        const poses = new Map()
+        const fas = el("div", { className: `festa-fas${fila.length >= 4 ? " quatro" : ""}` })
+        for (const login of fila) {
           const pose = el("div", { className: "pose" })
+          poses.set(login, pose)
           fas.append(el("div", { className: "festa-fa" }, pose, el("span", { textContent: t.nomes[login] ?? login })))
-          carregar([login]).then(async () => {
+        }
+        // One whose character won't draw on the stage (or a machine without WebGL): their baked picture in its place.
+        const emFoto = (login) =>
+          carregar([login]).then(() => {
             if (!p.vivo) return
             const look = lookDe(aparencias.get(login) ?? null, login)
-            if (login === quem[0] && await palcoDoCampeao(p, pose, look)) return
-            if (!p.vivo) return
-            const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 430 })
+            const r = retrato(poses.get(login), look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 430 })
             p.retratos.push(r)
             r.festa(Infinity)
           })
-        }
+        aquecer(quem)
+        carregar(quem).then(async () => {
+          if (!p.vivo) return
+          const palco = await palcoDosCampeoes(p, fas, fila, quem[0], emFoto)
+          if (!p.vivo) return palco?.descartar()
+          if (!palco) return quem.forEach(emFoto)
+          p.campeao3d = palco
+          p.comemorar = () => palco.comemorar()
+          if (p.apresentado) p.comemorar()
+        })
         const nome = el("p", { className: "festa-time", textContent: t.nome })
         nome.style.setProperty("--cor", t.cor)
-        const md = (partidaDoSorteio()?.serie.md ?? 1) > 1
-        const terceiro = !!partidaDoSorteio()?.partida?.terceiro
+        const d = partidaDoSorteio()
+        const md = (d?.serie.md ?? 1) > 1
         caixa.replaceChildren(
           el("div", { className: "raios" }),
-          el("p", { className: "festa-titulo", textContent: terceiro ? "3º lugar" : md ? (quem.length > 1 ? "Campeões" : "Campeão") : "Vitória" }),
+          el("p", { className: "festa-titulo", textContent: d ? tituloDaVitoria(d, quem.length > 1) : "Vitória" }),
           nome,
           fas,
           el(
@@ -4135,15 +4743,75 @@
           return caixa
         }
         $("ap-corpo").replaceChildren(lado(0), el("div", { className: "ap-vs" }, el("span", { textContent: "VS" }), ...(md > 1 ? [el("small", { textContent: `MD${md}` })] : [])), lado(1))
-        const linhas = []
-        if (md > 1) linhas.push(`Melhor de ${md}: quem ganhar <b>${Math.ceil(md / 2)}</b> jogos leva a série`)
-        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${md > 1 ? "campeão" : "vencedor"}`)
-        $("ap-rodape").replaceChildren(...linhas.map((h) => el("p", { innerHTML: h })))
+        rodapeDaApresentacao(d)
         // The entrance again, from the start.
         const sec = $("tela-apresentacao")
         sec.classList.remove("entra")
         void sec.offsetWidth
         sec.classList.add("entra")
+      }
+
+      // The intro's strip: the series' rule and the Σ at stake, and while the match takes palpites the chat's bolão
+      // (pareamento.mjs's `bolao`: how many on each side, the scores picked most, the latest palpites).
+      let rodapeVisto = ""
+      function rodapeDaApresentacao(d = partidaDoSorteio()) {
+        if (!d) return
+        const md = d.serie.md
+        const b = pareamento?.bolao?.partidas?.[d.partida.id]
+        const chave = JSON.stringify([d.id, md, b])
+        if (chave === rodapeVisto) return
+        rodapeVisto = chave
+        const linhas = []
+        if (md > 1) linhas.push(`Melhor de ${md}: quem ganhar <b>${Math.ceil(md / 2)}</b> jogos leva a série`)
+        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${md > 1 && !d.vaiPara && !d.partida?.terceiro ? "campeão" : "vencedor"}`)
+        const caixa = $("ap-rodape")
+        const ps = linhas.map((h) => el("p", { innerHTML: h }))
+        caixa.classList.toggle("com-palpites", !!b?.aberto)
+        if (!b?.aberto) return caixa.replaceChildren(...ps)
+        const precisa = Math.ceil(md / 2)
+        const exemplo = md > 1 ? `${precisa}-${precisa - 1}` : "3-1"
+        const premio = pareamento.bolao.premio
+        const info = el(
+          "div",
+          { className: "info" },
+          el("div", { className: "chamada" }, "Palpite no chat", el("span", { className: "cmd", textContent: `!palpite azul ${exemplo}` })),
+          ...ps,
+          el("p", { className: "regra", textContent: `${md > 1 ? "Placar da série" : "Placar do jogo"} exato 3 pts, só o vencedor 1${premio ? ` · quem liderar o bolão no fim leva ${premio} Σ` : ""}` }),
+        )
+        const lado = (x) => (x === "a" ? "azul" : "laranja")
+        const total = b.total || 0
+        const direita = total
+          ? el(
+              "div",
+              { className: "bolao" },
+              el(
+                "div",
+                { className: "bolao-barra" },
+                el("span", { className: "a", style: `flex-grow:${b.a || 0.0001}`, textContent: `${b.a} azul` }),
+                el("span", { className: "b", style: `flex-grow:${b.b || 0.0001}`, textContent: `${b.b} laranja` }),
+              ),
+              el(
+                "div",
+                { className: "bolao-placares" },
+                el("span", { textContent: `${total} ${total === 1 ? "palpite" : "palpites"}${b.placares?.length ? ":" : ""}` }),
+                // each score as the winner's ("laranja 2-0"), in its side's colour
+                ...(b.placares ?? []).slice(0, 4).map((x) => {
+                  const [ga, gb] = x.placar.split("-").map(Number)
+                  const v = ga > gb ? "a" : "b"
+                  return el("span", { style: `--lado:var(--${v === "a" ? "azul" : "laranja"})` }, el("b", { textContent: `${lado(v)} ${Math.max(ga, gb)}-${Math.min(ga, gb)}` }), `×${x.n}`)
+                }),
+              ),
+              el(
+                "ul",
+                { className: "bolao-ultimos" },
+                ...(b.ultimos ?? []).slice(0, 6).map((x) => {
+                  const [g, p] = x.vence === "a" ? [x.a, x.b] : [x.b, x.a]
+                  return el("li", { style: `--lado:var(--${x.vence === "a" ? "azul" : "laranja"})` }, `${x.nome} `, el("i", { textContent: `${lado(x.vence)} ${g}-${p}` }))
+                }),
+              ),
+            )
+          : el("div", { className: "bolao" }, el("p", { className: "bolao-vazio", textContent: "Nenhum palpite ainda. O primeiro pode ser você." }))
+        caixa.replaceChildren(info, direita)
       }
 
       // --- Between games (entrejogos) ---------------------------------------------------------------------------
@@ -4198,6 +4866,115 @@
         sec.classList.remove("entra")
         void sec.offsetWidth
         sec.classList.add("entra")
+      }
+
+      // --- The podium (podio): a tournament over ----------------------------------------------------------------
+      /** Whether draw `s` is a bracket played to its end: a champion, and every match (the 3rd place's too) decided. */
+      const torneioAcabou = (s) => !!s && s.formato.tipo !== "partida" && s.campeao !== null && s.campeao !== undefined && s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null).every((p) => p.vencedor !== null)
+      /**
+       * The podium of draw `s`: [[1st team], [2nd], [3rd, or both semifinal losers when there was no 3rd place match]],
+       * each a team's index in `s.times`.
+       */
+      function podioDe(s) {
+        const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
+        const ultima = Math.max(...reais.map((p) => p.rodada))
+        const final = reais.find((p) => p.rodada === ultima && !p.terceiro)
+        const perdedor = (p) => (p.vencedor === p.a ? p.b : p.a)
+        const terceiro = reais.find((p) => p.terceiro)
+        const semis = reais.filter((p) => p.rodada === ultima - 1)
+        return [[s.campeao], final ? [perdedor(final)] : [], terceiro ? [terceiro.vencedor] : semis.map(perdedor)]
+      }
+      /** The tournament's best: everyone's numbers summed over every game of every match, by login (or in-game name). */
+      function somarTorneio(s) {
+        const por = new Map()
+        for (const p of s.partidas)
+          for (const j of p.jogos ?? [])
+            for (const x of j.jogadores ?? []) {
+              const time = x.lado === "a" ? p.a : p.b
+              const login = x.login ?? s.times[time]?.logins.find((l) => ehDele(x.nome, l, s.nomes?.[l] ?? l)) ?? null
+              const chave = login ?? `${time}|${x.nome}`
+              const t = por.get(chave) ?? { login, nome: login === "muanlartins" ? "Luan" : (login && s.nomes?.[login]) || x.nome, time, jogos: 0, mvps: 0, pontos: 0, gols: 0, defesas: 0 }
+              t.jogos++
+              if (x.mvp) t.mvps++
+              for (const k of ["pontos", "gols", "defesas"]) t[k] += x[k] ?? 0
+              por.set(chave, t)
+            }
+        return [...por.values()]
+      }
+      let podioTimer = 0
+      function podio() {
+        const s = pareamento?.sorteio
+        if (!torneioAcabou(s)) return
+        const t0 = novaTela("podio")
+        $("po-eyebrow").textContent = `Pódio · torneio de ${s.formato.tam}v${s.formato.tam}`
+        const nomeDo = (l) => (l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l))
+        const [primeiro, segundo, terceiro] = podioDe(s)
+        // Who stands for each team: whoever played the most games for it, else the team as drawn.
+        const somados = somarTorneio(s)
+        const quemJogou = (t) => {
+          const deles = somados.filter((j) => j.time === t && j.login).sort((a, b) => b.jogos - a.jogos)
+          const logins = deles.length ? deles.map((j) => j.login) : s.times[t].logins
+          return logins.slice(0, s.formato.tam)
+        }
+        const lugar = (n, times) => {
+          const caixa = el("div", { className: `po-lugar l${n}${times.length > 1 ? " dois" : ""}` })
+          const fas = el("div", { className: "po-fas" })
+          const nomes = []
+          times.forEach((t, k) => {
+            nomes.push(s.times[t].nome)
+            for (const [i, login] of quemJogou(t).entries()) {
+              const pose = el("div", { className: "pose" })
+              fas.append(el("div", { className: "po-fa" }, pose, el("span", { textContent: nomeDo(login) })))
+              carregar([login]).then(() => {
+                if (!t0.vivo) return
+                const look = lookDe(aparencias.get(login) ?? null, login)
+                const altura = n === 1 ? 380 : times.length > 1 ? 250 : 320
+                const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura })
+                t0.retratos.push(r)
+                // Each step starts cheering as it rises (the CSS's delays), and keeps at it.
+                const quando = { 3: 900, 2: 1700, 1: 2700 }[n] + (k * 2 + i) * 200
+                setTimeout(() => t0.vivo && r.festa(Infinity), quando)
+              })
+            }
+          })
+          caixa.append(fas, el("p", { className: "po-time", textContent: nomes.join(" · ") }), el("div", { className: "po-degrau" }, el("b", {}, String(n), el("small", { textContent: "º" }))))
+          return caixa
+        }
+        $("po-degraus").replaceChildren(lugar(2, segundo), lugar(1, primeiro), lugar(3, terceiro))
+        // The tournament's best: the most points (MVP), the most goals, the most saves; nobody twice if it can help.
+        const usados = new Set()
+        const melhor = (k) => {
+          const lista = somados.filter((j) => j[k] > 0).sort((a, b) => b[k] - a[k] || b.pontos - a.pontos)
+          const j = lista.find((x) => !usados.has(x.login ?? x.nome)) ?? lista[0]
+          if (j) usados.add(j.login ?? j.nome)
+          return j
+        }
+        const destaques = [
+          ["MVP do torneio", melhor("pontos"), (j) => `${j.pontos} pts em ${j.jogos} ${j.jogos === 1 ? "jogo" : "jogos"}`],
+          ["Artilharia", melhor("gols"), (j) => `${j.gols} ${j.gols === 1 ? "gol" : "gols"}`],
+          ["Paredão", melhor("defesas"), (j) => `${j.defesas} ${j.defesas === 1 ? "defesa" : "defesas"}`],
+        ].filter(([, j]) => j)
+        // The chat's bolão: whoever led it (its prize when it was paid).
+        const bolao = pareamento?.bolao
+        const rei = bolao?.ganhadores?.[0] ?? (bolao?.ranking?.[0]?.pontos > 0 ? bolao.ranking[0] : null)
+        if (rei) {
+          const r = bolao.ranking?.find((x) => x.login === rei.login) ?? rei
+          destaques.push(["Bolão", { login: rei.login, nome: rei.nome }, () => `${r.pontos ?? 0} pts${rei.sigma ? ` · +${rei.sigma} Σ` : ""}${(bolao.ganhadores?.length ?? 0) > 1 ? ` · empate com ${bolao.ganhadores.length - 1}` : ""}`])
+        }
+        $("po-destaques").style.setProperty("--n", destaques.length)
+        $("po-destaques").classList.toggle("quatro", destaques.length > 3)
+        $("po-destaques").replaceChildren(
+          el("p", { className: "po-rotulo", innerHTML: destaques.length > 3 ? "Destaques do torneio" : "Destaques<br>do torneio" }),
+          ...destaques.map(([rotulo, j, linha]) => el("div", { className: "po-destaque" }, bolaDo(j.login, j.nome, destaques.length > 3 ? 64 : 72, "var(--ouro)"), el("div", {}, el("small", { textContent: rotulo }), el("b", { textContent: j.nome }), el("span", { textContent: linha(j) })))),
+        )
+        $("tela-podio").style.setProperty("--vence", "var(--ouro)")
+        const sec = $("tela-podio")
+        sec.classList.remove("entra")
+        void sec.offsetWidth
+        sec.classList.add("entra")
+        somDoPodio()
+        // Paper in the podium's metals as the champions' step comes up.
+        setTimeout(() => t0.vivo && confete(["#ffd166", "#d7dde8", "#e0975a", "#f4f5f7"], 9000), 2600)
       }
 
       // --- From the dock ------------------------------------------------------------------------------------------
@@ -4373,6 +5150,23 @@
         contando = setInterval(passo, 1000)
       }
 
+      // --- The booth: the Discord call's commentators, over the camera's plate ---------------------------------------
+      // ?call=0 leaves it out, ?call=demo plays a call with sample people.
+      if (params.get("call") !== "0") {
+        const cabine = $("cabine")
+        const repassar = ["api", "voz", "pessoas"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
+        Object.assign(cabine, { hidden: false, src: `voz.html?x=40&y=548&max=4${params.get("call") === "demo" ? "&demo" : ""}${repassar}` })
+        addEventListener("message", ({ origin, source, data }) => {
+          if (origin !== location.origin || source !== cabine.contentWindow || data?.voz !== "cartoes") return
+          document.body.classList.toggle("com-call", data.n > 0)
+        })
+        const ativo = (sim) => cabine.contentWindow?.postMessage({ voz: "ativo", sim }, location.origin)
+        addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
+        try {
+          window.obsstudio?.getCurrentScene?.((cena) => cena?.name === "Campeonato" && ativo(true))
+        } catch {}
+      }
+
       // --- The stand ------------------------------------------------------------------------------------------------
       // Up from the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
       let dePe = true
@@ -4404,6 +5198,7 @@
         if (s) s.times.flatMap((t) => t.logins).forEach(mapaDe)
         if (ultimo) desenhar(ultimo)
         atualizarTela()
+        if (telaAberta?.id === "apresentacao" && telaAberta.vivo) rodapeDaApresentacao()
       }
       addEventListener("storage", (ev) => ev.key === "campeonato:lados" && ultimo && desenhar(ultimo))
 
@@ -4477,6 +5272,76 @@
           pareamento.sorteio.agora = jogo.id
           atualizarTela()
           return
+        }
+        if (params.get("demo") === "podio") {
+          // A tournament played to its end (the 2026-12-11 one's shape): 4 teams of 2, MD3, a 3rd place match.
+          const J = (login, nome, lado, gols, defesas, pontos, mvp) => ({ login, nome, lado, gols, assistencias: 0, defesas, chutes: gols + 2, pontos, ...(mvp ? { mvp: true } : {}) })
+          pareamento.sorteio = {
+            id: "demo-podio",
+            formato: { tam: 2, tipo: "torneio", times: 4, melhorDe: 3 },
+            nomes: { exp0nja: "exp0nja", hartzws: "hartzws", duoiinggoo: "duoiinggoo", m4th3uzinnn: "M4TH3UZINNN", srsu_: "srsu_", arthurfeli_: "arthurfeli_", muanlartins: "Luan", lufe_0407: "lufe_0407" },
+            ranks: {},
+            times: [
+              { nome: "Time exp0nja", logins: ["exp0nja", "hartzws"] },
+              { nome: "Time duoiinggoo", logins: ["duoiinggoo", "m4th3uzinnn"] },
+              { nome: "Time srsu_", logins: ["srsu_", "arthurfeli_"] },
+              { nome: "Time Luan", logins: ["muanlartins", "lufe_0407"] },
+            ],
+            partidas: [
+              { id: "0-0", rodada: 0, a: 0, b: 3, vencedor: 0, bye: false, melhorDe: 3, jogos: [
+                { a: 3, b: 1, jogadores: [J("exp0nja", "ExponjaBR", "a", 1, 1, 320), J("hartzws", "aerodynamicc.", "a", 2, 1, 573, 1), J("muanlartins", "muanlartins", "b", 0, 1, 228), J("lufe_0407", "LUF3_BR", "b", 1, 3, 490)] },
+                { a: 2, b: 5, jogadores: [J("exp0nja", "ExponjaBR", "a", 0, 0, 172), J("hartzws", "aerodynamicc.", "a", 2, 2, 675), J("muanlartins", "muanlartins", "b", 1, 0, 350), J("lufe_0407", "LUF3_BR", "b", 4, 0, 861, 1)] },
+                { a: 5, b: 4, jogadores: [J("exp0nja", "ExponjaBR", "a", 1, 4, 485), J("hartzws", "aerodynamicc.", "a", 4, 5, 1282, 1), J("muanlartins", "muanlartins", "b", 1, 1, 284), J("lufe_0407", "LUF3_BR", "b", 3, 5, 1174)] },
+              ] },
+              { id: "0-1", rodada: 0, a: 1, b: 2, vencedor: 2, bye: false, melhorDe: 3, jogos: [
+                { a: 2, b: 3, jogadores: [J("duoiinggoo", "Duolinggo", "a", 2, 6, 775), J("m4th3uzinnn", "L4st_Mo0n", "a", 0, 1, 354), J("srsu_", "srsu_", "b", 2, 3, 796, 1), J("arthurfeli_", "dzonk.", "b", 1, 2, 350)] },
+                { a: 4, b: 3, jogadores: [J("duoiinggoo", "Duolinggo", "a", 2, 1, 648, 1), J("m4th3uzinnn", "L4st_Mo0n", "a", 2, 2, 585), J("srsu_", "srsu_", "b", 2, 2, 784), J("arthurfeli_", "dzonk.", "b", 1, 1, 344)] },
+                { a: 0, b: 1, jogadores: [J("duoiinggoo", "Duolinggo", "a", 0, 1, 286), J("m4th3uzinnn", "L4st_Mo0n", "a", 0, 1, 128), J("srsu_", "srsu_", "b", 1, 3, 478, 1), J("arthurfeli_", "dzonk.", "b", 0, 1, 210)] },
+              ] },
+              { id: "1-0", rodada: 1, a: 0, b: 2, vencedor: 2, bye: false, melhorDe: 3, jogos: [
+                { a: 2, b: 8, jogadores: [J("srsu_", "srsu_", "b", 6, 0, 1016, 1), J("arthurfeli_", "dzonk.", "b", 2, 1, 513), J("exp0nja", "ExponjaBR", "a", 1, 2, 319), J("hartzws", "aerodynamicc.", "a", 1, 3, 618)] },
+                { a: 2, b: 7, jogadores: [J("srsu_", "srsu_", "b", 4, 1, 735), J("arthurfeli_", "dzonk.", "b", 3, 2, 762, 1), J("exp0nja", "ExponjaBR", "a", 0, 1, 362), J("hartzws", "aerodynamicc.", "a", 2, 1, 394)] },
+              ] },
+              { id: "terceiro", rodada: 1, terceiro: true, a: 3, b: 1, vencedor: 1, bye: false, melhorDe: 3, jogos: [
+                { a: 1, b: 5, jogadores: [J("muanlartins", "muanlartins", "a", 0, 0, 54), J("lufe_0407", "LUF3_BR", "a", 1, 1, 509), J("duoiinggoo", "Duolinggo", "b", 3, 2, 746, 1), J("m4th3uzinnn", "L4st_Mo0n", "b", 2, 1, 501)] },
+                { a: 5, b: 4, jogadores: [J("muanlartins", "muanlartins", "a", 3, 1, 638, 1), J("lufe_0407", "LUF3_BR", "a", 2, 2, 594), J("duoiinggoo", "Duolinggo", "b", 2, 2, 462), J("m4th3uzinnn", "L4st_Mo0n", "b", 2, 1, 474)] },
+                { a: 1, b: 2, jogadores: [J("muanlartins", "muanlartins", "a", 0, 1, 354), J("lufe_0407", "LUF3_BR", "a", 1, 2, 482), J("duoiinggoo", "Duolinggo", "b", 1, 3, 451, 1), J("m4th3uzinnn", "L4st_Mo0n", "b", 1, 1, 344)] },
+              ] },
+            ],
+            campeao: 2,
+            agora: "terceiro",
+          }
+          // The chat's bolão as GET /pareamento sends it: the 3rd place match still taking palpites, for the intro.
+          pareamento.bolao = {
+            premio: 10,
+            ranking: [
+              { login: "leila_m_30", nome: "Leila_M_30", pontos: 7, exatos: 2, acertos: 3, palpites: 4 },
+              { login: "neilahm", nome: "neilahm", pontos: 5, exatos: 1, acertos: 3, palpites: 4 },
+            ],
+            ganhadores: [{ login: "leila_m_30", nome: "Leila_M_30", sigma: 10 }],
+            partidas: {
+              terceiro: {
+                aberto: true,
+                total: 9,
+                a: 3,
+                b: 6,
+                placares: [{ placar: "1-2", n: 4 }, { placar: "0-2", n: 2 }, { placar: "2-1", n: 2 }, { placar: "2-0", n: 1 }],
+                ultimos: [
+                  { login: "neilahm", nome: "neilahm", a: 1, b: 2, vence: "b", pontos: null },
+                  { login: "leila_m_30", nome: "Leila_M_30", a: 2, b: 1, vence: "a", pontos: null },
+                  { login: "lucca_3098", nome: "lucca_3098", a: 0, b: 2, vence: "b", pontos: null },
+                  { login: "mukkal13", nome: "Mukkal13", a: 1, b: 2, vence: "b", pontos: null },
+                  { login: "erikmd01", nome: "ErikMD", a: 2, b: 0, vence: "a", pontos: null },
+                  { login: "pao_919", nome: "pao_919", a: 1, b: 2, vence: "b", pontos: null },
+                ],
+              },
+            },
+          }
+          // &tela= holds another of its screens (apresentacao, entrejogos, campeao: its 3rd place match's)
+          const tela = TELAS.includes(params.get("tela")) ? params.get("tela") : "podio"
+          comando = { auto: false, tela }
+          escolha = { tela, base: null }
+          return atualizarTela()
         }
         pareamento.sorteio.times.flatMap((t) => t.logins).forEach(mapaDe)
         estado()

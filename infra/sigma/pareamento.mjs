@@ -29,6 +29,9 @@
 // days like `ranks` and set from the dock mid-live (the "nick" action): the dock and the Campeonato scene read it with
 // the state (`publico`) and trust it over any loose match.
 //
+// The chat bets on the matches too (the bolão, 2026-12-11, the RLCS co-stream's brought over): `!palpite azul 2-1`,
+// read by the stand and sent here (`palpitar`), kept in the draw; its leaders get PREMIO_BOLAO Σ when it's over.
+//
 // Everything lives in one item of the Σ table, ITEM, written only if nobody wrote it since it was read (`versao`), so two
 // !jogar at once both land (`mudar` reads again and retries). The functions below are pure but `mudar` and the routes,
 // which take the table as { ler, gravar, somar } (index.mjs gives them DynamoDB; the tests a Map).
@@ -590,6 +593,9 @@ export function substituir(sorteio, sai, entra, nome, dono, rank) {
  */
 export function revanche(sorteio) {
   const s = { ...sorteio, partidas: chave(sorteio.times.length, serieDe(sorteio.formato.melhorDe)), campeao: null, revanches: (sorteio.revanches ?? 0) + 1, agora: null }
+  // A fresh bolão too: the earlier matches' palpites went with them.
+  delete s.palpites
+  delete s.palpitesFechados
   const com = sorteio.partidas.some((p) => p.terceiro) ? terceiroLugar(s, true).sorteio ?? s : s
   return { ...com, agora: daVez(com) }
 }
@@ -615,10 +621,6 @@ export const corDe = (texto) => {
   return PALETA.find((c) => semAcento(c.nome) === t) ?? corPorId(t) ?? null
 }
 /** "!cor J4 A7": the primary and the accent, by two codes; anything else is the primary alone. */
-const lerCores = (texto) => {
-  const dois = semAcento(texto).match(/^([a-o][1-7])\s+([a-o][1-7])$/)
-  return dois ? [corDe(dois[1]), corDe(dois[2])] : [corDe(texto), null]
-}
 
 /** An empty state for `dia`. */
 const vazio = (dia) => ({ versao: 0, dia, inscritos: [], sorteio: null, anteriores: [], ranks: {}, nicks: {} })
@@ -705,30 +707,270 @@ export function nomear(estado, { login, time }, texto) {
   return { estado: { ...estado, sorteio: { ...s, times } }, codigo: "ok", time: t }
 }
 
+// --- The bolão: the chat's palpites on the matches -----------------------------------------------------------------
+
+// Luan, 2026-12-11: "Podemos trazer o Palpites do RLCS que a gente fez pra incorporar no campeonatos de viewers?" The
+// chat's `!palpite azul 2-1` (scripts/rlcs/rlcs.mjs's bolão, on the viewers' matches): the stand reads the chat and
+// sends it here (POST /palpite, `palpitar`). It goes on the match open for palpites (`partidaDoPalpite`); the side is
+// azul (the match's team a, always blue on screen: Luan, 2026-12-11, "sempre vamos querer time azul / laranja por
+// consistência"), laranja (b), a team's name or any of its players. An MD1's score is its game's goals, a series' its
+// games won. Exact score 3 points, the winner 1. Kept in the draw: `palpites` ({ match id: { login: { nome, vence,
+// a, b, em } } }) and `palpitesFechados` ({ match id: when it closed, ISO }); points are never stored, they follow the
+// results. When the tournament is over, the bolão's leaders (at least a point; a tie splits it, rounded up, as the
+// RLCS one) get PREMIO_BOLAO Σ, given and taken back like a win's (`sigmaDoBolao`).
+export const PREMIO_BOLAO = 10
+const GOLS_MAX = 20
+const ULTIMOS = 12
+const LADOS = { a: "azul", b: "laranja" }
+const soLetras = (x) => semAcento(x).replace(/[^a-z0-9]/g, "")
+
+/** Whether the draw is over: the champion known and nothing left to play (the 3rd place match included). */
+const acabou = (s) => !!s && s.campeao !== null && s.campeao !== undefined && !terceiroPendente(s)
+
+/** Whether match `p` takes palpites: both teams known, no game noted nor winner, and not closed. */
+export const palpitesAbertos = (s, p) => pronta(p) && p.vencedor === null && !p.jogos?.length && !s.palpitesFechados?.[p.id]
+
+/** The match the chat's palpites go to: the one to play now if it's open, else the next pending one that is. */
+export function partidaDoPalpite(s) {
+  if (!s || acabou(s)) return null
+  const ordem = (p, q) => (q.id === s.agora) - (p.id === s.agora) || p.rodada - q.rodada || !!q.terceiro - !!p.terceiro || p.id.localeCompare(q.id, "pt", { numeric: true })
+  return s.partidas.filter((p) => palpitesAbertos(s, p)).sort(ordem)[0] ?? null
+}
+
+/** The logins who play match `p`. */
+const jogadoresDe = (s, p) => [p.a, p.b].flatMap((t) => (t === null ? [] : (s.times[t]?.logins ?? [])))
+
+/** The score in a palpite: "2-1", "2x1", "2:1", "2 a 1", "2 1" (never a name's digits, "mukkal13 2-1"). */
+const PLACAR = [/(?<![a-z0-9_])(\d{1,2})\s*[-x×:–]\s*(\d{1,2})(?![0-9])/, /(?<![a-z0-9_])(\d{1,2})\s+a\s+(\d{1,2})(?![0-9])/, /(?<![a-z0-9_])(\d{1,2})\s+(\d{1,2})(?![0-9])/]
+
 /**
- * A team's colours, like `nomear`: { estado, codigo, time, cor, detalhe, de }. The chat's text names the primary, or
- * the primary and the accent as two codes; the dock sends either (`detalhe`, with `texto` empty for the accent alone).
- * codigo: "ok" | "sem-sorteio" | "nao-capitao" | "vazio" (no colour named, or one not in PALETA) | "linha" (the
- * seventh row as the primary, which the game has only for the accent) | "ocupada" (another team's primary: `de` is
- * its index).
+ * Reads a palpite (`texto`, what came after !palpite) for draw `s` by `login`: { partida, vence: "a" | "b", a, b,
+ * texto } (a's and b's goals, or games in a series) or { erro }, a line for the screen. The side is "azul" (a),
+ * "laranja" (b), a team's name ("Time exp0nja" or "exp0nja") or one of its players (login or chat name); a reversed
+ * score means the side named wins ("azul 1-2" is azul 2-1), and two sides named take the numbers in their order
+ * ("exp0nja 1-2 hartz": hartz wins). Never Luan (`dono`) nor a player of the match.
  */
-export function colorir(estado, { login, time }, texto, detalheTexto) {
-  const s = aberto(estado)
-  if (!s) return { estado, codigo: "sem-sorteio" }
-  const t = time ?? s.times.findIndex((x) => x.capitao === login)
-  if (!s.times[t]) return { estado, codigo: "nao-capitao" }
-  let [cor, detalhe] = texto ? lerCores(texto) : [null, null]
-  if (detalheTexto) detalhe = corDe(detalheTexto)
-  if (texto && !cor) return { estado, codigo: "vazio", time: t }
-  if (!cor && !detalhe) return { estado, codigo: "vazio", time: t }
-  if (cor && !cor.primaria) return { estado, codigo: "linha", time: t, cor }
-  const de = cor ? s.times.findIndex((x, i) => i !== t && corPorId(x.cor)?.id === cor.id) : -1
-  if (de >= 0) return { estado, codigo: "ocupada", time: t, cor, de }
-  // An accent never chosen (the one the draw gave with the old primary) follows the new primary.
-  const antes = corPorId(s.times[t].cor)
-  if (cor && !detalhe && (!s.times[t].detalhe || (antes && s.times[t].detalhe === detalheDe(antes)))) detalhe = corPorId(detalheDe(cor))
-  const times = s.times.map((x, i) => (i === t ? { ...x, ...(cor ? { cor: cor.id } : {}), ...(detalhe ? { detalhe: detalhe.id } : {}) } : x))
-  return { estado: { ...estado, sorteio: { ...s, times } }, codigo: "ok", time: t, cor, detalhe }
+export function lerPalpite(s, texto, login, dono = DONO_PADRAO) {
+  const p = partidaDoPalpite(s)
+  if (!p) return { erro: "Nenhuma partida aberta pra palpite agora." }
+  if (login === dono) return { erro: "O bolão é da torcida: eu fico de fora." }
+  if (jogadoresDe(s, p).includes(login)) return { erro: "Quem joga a partida não palpita nela." }
+  const md = p.melhorDe ?? 1
+  const exemplo = md > 1 ? `!palpite azul ${precisa(p)}-${precisa(p) - 1}` : "!palpite azul 3-1"
+  const t = semAcento(texto).replace(/[@#]/g, " ")
+  const achado = PLACAR.map((r) => t.match(r)).find(Boolean)
+  const resto = achado ? [t.slice(0, achado.index), t.slice(achado.index + achado[0].length)] : [t, ""]
+  // Each side's names: the colour, the team's name (with and without "Time"), each player's login and chat name.
+  const nomes = { a: new Set(), b: new Set() }
+  for (const lado of ["a", "b"]) {
+    const time = s.times[p[lado]]
+    nomes[lado].add(LADOS[lado])
+    nomes[lado].add(soLetras(time.nome))
+    nomes[lado].add(soLetras(String(time.nome).replace(/^\s*time\s+/i, "")))
+    for (const l of time.logins) {
+      nomes[lado].add(soLetras(l))
+      nomes[lado].add(soLetras(l === dono ? "Luan" : s.nomes?.[l]))
+    }
+    nomes[lado].delete("")
+  }
+  // The sides named, in the text's order (before the score, then after it): any run of words naming one.
+  const vistos = []
+  resto.forEach((pedaco, onde) => {
+    const palavras = pedaco.split(/\s+/).filter(Boolean)
+    for (let i = 0; i < palavras.length; i++)
+      for (let j = Math.min(palavras.length, i + 6); j > i; j--) {
+        const w = soLetras(palavras.slice(i, j).join(""))
+        const lado = nomes.a.has(w) ? "a" : nomes.b.has(w) ? "b" : null
+        if (lado && !vistos.some((v) => v.lado === lado)) vistos.push({ lado, onde })
+      }
+  })
+  if (!vistos.length) return { erro: `Qual time? Ex.: ${exemplo} ou !palpite laranja ${md > 1 ? `${precisa(p)}-0` : "2-0"}.` }
+  if (!achado) return { erro: `Faltou o placar. Ex.: !palpite ${LADOS[vistos[0].lado]} ${md > 1 ? `${precisa(p)}-1` : "3-1"}.` }
+  let [x, y] = [Number(achado[1]), Number(achado[2])]
+  let vence = vistos[0].lado
+  // Two sides named around the score: each takes its number ("exp0nja 1-2 hartz").
+  if (vistos.length > 1 && vistos[0].onde === 0 && vistos[1].onde === 1 && x < y) vence = vistos[1].lado
+  if (y > x) [x, y] = [y, x]
+  if (x === y) return { erro: "Não tem empate no Rocket League: o vencedor faz mais." }
+  if (md === 1 && x > GOLS_MAX) return { erro: `Placar de até ${GOLS_MAX} gols. Ex.: ${exemplo}.` }
+  if (md > 1 && (x !== precisa(p) || y >= precisa(p))) return { erro: `MD${md}: quem vence faz ${precisa(p)} jogos. Ex.: ${exemplo}.` }
+  const perde = vence === "a" ? "b" : "a"
+  const [a, b] = vence === "a" ? [x, y] : [y, x]
+  return { partida: p.id, vence, a, b, texto: `${s.times[p[vence]].nome} ${x}–${y} ${s.times[p[perde]].nome}` }
+}
+
+/** Whether a palpite counts: made before its match closed and before its first game ended, by someone not playing it. */
+function vale(s, p, palpite, login) {
+  const fechou = s.palpitesFechados?.[p.id]
+  if (fechou && palpite.em > fechou) return false
+  const primeiro = p.jogos?.[0]?.em
+  if (Number.isFinite(primeiro) && Date.parse(palpite.em) > primeiro) return false
+  return !jogadoresDe(s, p).includes(login)
+}
+
+/**
+ * A palpite's points once its match is decided (null before): the winner and the exact score 3, the winner only 1,
+ * else 0. The score is the one game's goals in an MD1, the games won in a series; a walkover (no game) has none.
+ */
+export function pontosDoPalpite(p, palpite) {
+  if (p.vencedor === null || p.vencedor === undefined) return null
+  const lado = p.vencedor === p.a ? "a" : "b"
+  if (palpite.vence !== lado) return 0
+  if (!p.jogos?.length) return 1
+  const [ra, rb] = (p.melhorDe ?? 1) > 1 ? vitorias(p) : [p.jogos[0].a, p.jogos[0].b]
+  return palpite.a === ra && palpite.b === rb ? 3 : 1
+}
+
+/** Each match's palpites that count, newest first: [{ partida, lista: [[login, palpite]] }]. */
+function valendo(s) {
+  return s.partidas
+    .filter((p) => !p.bye && s.palpites?.[p.id])
+    .map((p) => ({ partida: p, lista: Object.entries(s.palpites[p.id]).filter(([login, x]) => vale(s, p, x, login)).sort((x, y) => y[1].em.localeCompare(x[1].em)) }))
+}
+
+/** The bolão's ranking: [{ login, nome, pontos, exatos, acertos, palpites }], by points, exact scores, right winners, login. */
+export function rankingDoBolao(s) {
+  const pessoas = new Map()
+  for (const { partida, lista } of valendo(s))
+    for (const [login, x] of lista) {
+      const r = pessoas.get(login) ?? { login, nome: x.nome, pontos: 0, exatos: 0, acertos: 0, palpites: 0 }
+      r.palpites++
+      const pts = pontosDoPalpite(partida, x)
+      if (pts) {
+        r.pontos += pts
+        r.acertos++
+        if (pts === 3) r.exatos++
+      }
+      pessoas.set(login, r)
+    }
+  return [...pessoas.values()].sort((a, b) => b.pontos - a.pontos || b.exatos - a.exatos || b.acertos - a.acertos || a.login.localeCompare(b.login))
+}
+
+/** Once the draw is over, the bolão's winners: [{ login, nome, sigma }] (none without a point), else null. */
+export function ganhadoresDoBolao(s, ranking = rankingDoBolao(s)) {
+  if (!acabou(s)) return null
+  const topo = ranking[0]
+  if (!topo || topo.pontos < 1) return []
+  const lideres = ranking.filter((x) => x.pontos === topo.pontos && x.exatos === topo.exatos && x.acertos === topo.acertos)
+  const cada = Math.ceil(PREMIO_BOLAO / lideres.length)
+  return lideres.map(({ login, nome }) => ({ login, nome, sigma: cada }))
+}
+
+/** The bolão as the scenes see it (GET /pareamento's `bolao`). */
+export function bolao(s) {
+  const ranking = rankingDoBolao(s)
+  const porPartida = new Map(valendo(s).map((x) => [x.partida.id, x.lista]))
+  const partidas = {}
+  for (const p of s.partidas) {
+    if (p.bye || (!pronta(p) && !porPartida.has(p.id))) continue
+    const lista = porPartida.get(p.id) ?? []
+    const placares = new Map()
+    for (const [, x] of lista) placares.set(`${x.a}-${x.b}`, (placares.get(`${x.a}-${x.b}`) ?? 0) + 1)
+    partidas[p.id] = {
+      aberto: palpitesAbertos(s, p) && !acabou(s),
+      total: lista.length,
+      a: lista.filter(([, x]) => x.vence === "a").length,
+      b: lista.filter(([, x]) => x.vence === "b").length,
+      placares: [...placares].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([placar, n]) => ({ placar, n })),
+      ultimos: lista.slice(0, ULTIMOS).map(([login, x]) => ({ login, nome: x.nome, a: x.a, b: x.b, vence: x.vence, pontos: pontosDoPalpite(p, x) })),
+    }
+  }
+  return { premio: PREMIO_BOLAO, vez: partidaDoPalpite(s)?.id ?? null, ranking, partidas, ganhadores: ganhadoresDoBolao(s, ranking) }
+}
+
+/**
+ * A palpite into the draw of `estado`: { estado, palpite } or { erro }. A new one of the same person on the same match
+ * replaces theirs (the same again changes nothing).
+ */
+export function anotarPalpite(estado, login, nome, texto, dono = DONO_PADRAO, agora = new Date()) {
+  const s = estado.sorteio
+  if (!s) return { erro: "Nenhuma partida aberta pra palpite agora." }
+  const r = lerPalpite(s, texto, login, dono)
+  if (r.erro) return r
+  const antes = s.palpites?.[r.partida]?.[login]
+  const palpite = { ...r, trocou: !!antes }
+  if (antes && antes.vence === r.vence && antes.a === r.a && antes.b === r.b && antes.nome === nome) return { estado, palpite }
+  const daPartida = { ...s.palpites?.[r.partida], [login]: { nome, vence: r.vence, a: r.a, b: r.b, em: agora.toISOString() } }
+  return { estado: { ...estado, sorteio: { ...s, palpites: { ...s.palpites, [r.partida]: daPartida } } }, palpite }
+}
+
+/** The dock closes a match's palpites (`aberto` false) or opens them again: { sorteio } or { erro }. */
+export function abrirPalpites(sorteio, id, aberto, agora = new Date()) {
+  const p = sorteio.partidas.find((x) => x.id === id)
+  if (!pronta(p)) return { erro: "Essa partida ainda não tem os dois times." }
+  const fechados = { ...sorteio.palpitesFechados }
+  if (aberto) {
+    if (p.vencedor !== null || p.jogos?.length) return { erro: "Essa partida já tem jogo: os palpites ficam fechados." }
+    if (!fechados[id]) return { sorteio }
+    delete fechados[id]
+  } else {
+    if (fechados[id]) return { sorteio }
+    fechados[id] = agora.toISOString()
+  }
+  return { sorteio: { ...sorteio, palpitesFechados: fechados } }
+}
+
+/**
+ * The palpites after a dock action took draw `antes` to `depois` (the same draw): a match whose first game (or
+ * winner) came now closes, as of that game's end; a match whose teams or series length changed loses its palpites
+ * (they were about something else), and one no longer there too. Returns `depois`, changed only if needed.
+ */
+export function ajustarPalpites(antes, depois, agora = new Date()) {
+  if (!antes || !depois || antes === depois || antes.id !== depois.id || (antes.revanches ?? 0) !== (depois.revanches ?? 0)) return depois
+  let palpites = depois.palpites
+  let fechados = depois.palpitesFechados
+  const por = new Map(antes.partidas.map((p) => [p.id, p]))
+  for (const q of depois.partidas) {
+    const p = por.get(q.id)
+    const jogou = q.vencedor !== null || q.jogos?.length
+    if (!q.bye && pronta(q) && jogou && p && p.vencedor === null && !p.jogos?.length && !fechados?.[q.id]) {
+      const fim = q.jogos?.[0]?.em
+      fechados = { ...fechados, [q.id]: new Date(Number.isFinite(fim) ? Math.min(fim, +agora) : +agora).toISOString() }
+    }
+  }
+  for (const id of Object.keys(depois.palpites ?? {})) {
+    const q = depois.partidas.find((x) => x.id === id)
+    const p = por.get(id)
+    if (q && (!p || (p.a === q.a && p.b === q.b && (p.melhorDe ?? 1) === (q.melhorDe ?? 1)))) continue
+    palpites = { ...palpites }
+    delete palpites[id]
+    if (fechados?.[id]) {
+      fechados = { ...fechados }
+      delete fechados[id]
+    }
+  }
+  if (palpites === depois.palpites && fechados === depois.palpitesFechados) return depois
+  return { ...depois, ...(palpites ? { palpites } : {}), ...(fechados ? { palpitesFechados: fechados } : {}) }
+}
+
+/**
+ * The bolão's Σ to give or take back when draw `antes` became `depois` (the same draw and rematch): its winners'
+ * prize as it is now against as it was. [{ logins, n }], like a win's.
+ */
+export function sigmaDoBolao(antes, depois) {
+  if (!antes || !depois || antes.id !== depois.id || (antes.revanches ?? 0) !== (depois.revanches ?? 0)) return []
+  const de = (s) => new Map((ganhadoresDoBolao(s) ?? []).map((x) => [x.login, x.sigma]))
+  const [a, d] = [de(antes), de(depois)]
+  const por = new Map()
+  for (const l of new Set([...a.keys(), ...d.keys()])) {
+    const n = (d.get(l) ?? 0) - (a.get(l) ?? 0)
+    if (n) por.set(n, [...(por.get(n) ?? []), l])
+  }
+  return [...por].map(([n, logins]) => ({ logins, n }))
+}
+
+/**
+ * The chat's !palpite, from the stand (POST /palpite with the key): { login, nome, texto }. Returns [status, body]:
+ * { ok: true, texto, partida, vence, a, b, trocou } or { ok: false, erro } (a line for the screen).
+ */
+export async function palpitar(tabela, corpo, dono, agora = new Date()) {
+  const login = String(corpo?.login ?? "").trim().replace(/^@/, "").toLowerCase()
+  if (!LOGIN.test(login)) return [400, { ok: false, erro: "Não deu pra saber quem mandou." }]
+  const nome = exibido(login, corpo.nome)
+  const r = await mudar(tabela, (e) => anotarPalpite(e, login, nome, String(corpo.texto ?? "").slice(0, 200), dono, agora), agora)
+  if (r.erro) return [200, { ok: false, erro: r.erro }]
+  const { partida, vence, a, b, texto, trocou } = r.palpite
+  return [200, { ok: true, texto, partida, vence, a, b, trocou }]
 }
 
 // --- The table ----------------------------------------------------------------------------------------------------
@@ -772,6 +1014,8 @@ export function publico(estado, agora = new Date()) {
     // The grid, and the old named colours as the cells they read as (the draws from before keep those ids).
     cores: [...PALETA, ...Object.entries(ANTIGAS).map(([id, codigo]) => ({ ...corPorId(codigo), id, codigo, antiga: true }))],
     sigmaVitoria: SIGMA_VITORIA,
+    // The chat's palpites on the draw's matches, while there's a draw.
+    ...(e.sorteio ? { bolao: bolao(e.sorteio) } : {}),
   }
 }
 
@@ -784,7 +1028,7 @@ const doTime = (s, t) => (s.formato.tam === 1 ? `de ${s.times[t].nome}` : `do ${
 
 /**
  * The chat bot's commands (StreamElements' customapi, GET /<comando>.txt?login=&nome=&texto=): the answer, a line of
- * chat. `comando` is "jogar", "sair", "time", "cor" or "rank". The Discord server's /jogar, /sair, /time, /cor and
+ * chat. `comando` is "jogar", "sair", "time" or "rank". The Discord server's /jogar, /sair, /time and
  * /rank come the same way (the profile API calls these routes with &de=discord).
  */
 export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()) {
@@ -818,23 +1062,15 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
     await mudar(tabela, (e) => definirRank(e, login, lido.id, q.de === "discord" ? "discord" : "chat", agora), agora)
     return `${nome}: ${rankDe(lido.id).nome}, anotado pro sorteio.`
   }
-  const r = await mudar(tabela, (e) => (comando === "time" ? nomear(e, { login }, texto) : colorir(e, { login }, texto)), agora)
+  // The teams' colours aren't picked any more (Luan, 2026-12-11: every screen is blue and orange): no !cor.
+  if (comando !== "time") return ""
+  const r = await mudar(tabela, (e) => nomear(e, { login }, texto), agora)
   const s = r.estado.sorteio
   if (r.codigo === "sem-sorteio") return "Nenhum time sorteado agora."
-  if (r.codigo === "nao-capitao") return comando === "time" ? "Quem escolhe o nome é o primeiro sorteado de cada time." : "Quem escolhe a cor é o primeiro sorteado de cada time."
-  if (comando === "time") {
-    if (r.codigo === "vazio") return `Pra dar nome ao seu time: ${c}time e o nome.`
-    if (r.codigo === "filtro") return "Esse nome não passou no filtro. Tenta outro."
-    return `Agora o time de ${nome} é “${s.times[r.time].nome}”.`
-  }
-  // The example is a colour still free, as the draw gives them, with its accent.
-  const livre = CORES.find((x) => !s.times.some((t, i) => i !== r.time && corPorId(t.cor)?.id === x.id)) ?? CORES[0]
-  const exemplo = `${c}cor ${livre.id}, ou ${c}cor ${livre.id} ${detalheDe(livre)} pra cor de detalhe também`
-  if (r.codigo === "vazio") return `Pra escolher a cor do seu time: ${c}cor e o código da grade na tela (as cores do Rocket League): ${exemplo}.`
-  if (r.codigo === "linha") return `A linha 7 é só pra cor de detalhe. Pra principal, uma das linhas 1 a 6: ${exemplo}.`
-  if (r.codigo === "ocupada") return `${r.cor.id} já é a cor ${doTime(s, r.de)}. Escolhe outra: ${exemplo}.`
-  const quais = [r.cor && `${r.cor.nome} (${r.cor.id})`, r.detalhe && `detalhe ${r.detalhe.nome} (${r.detalhe.id})`].filter(Boolean).join(", ")
-  return `${s.times[r.time].nome} agora joga de ${quais}.`
+  if (r.codigo === "nao-capitao") return "Quem escolhe o nome é o primeiro sorteado de cada time."
+  if (r.codigo === "vazio") return `Pra dar nome ao seu time: ${c}time e o nome.`
+  if (r.codigo === "filtro") return "Esse nome não passou no filtro. Tenta outro."
+  return `Agora o time de ${nome} é “${s.times[r.time].nome}”.`
 }
 
 /**
@@ -847,8 +1083,19 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
   let mexer = []
   let antes = null
   const fn = (e) => {
+    mexer = []
+    antes = e.sorteio
+    let r = fazer(e)
+    if (r.erro || !r.estado) return r
+    // The palpites follow the matches (closed by their first game, dropped when a match's teams change), and the
+    // bolão's prize follows the draw's end, given or taken back.
+    const ajustado = ajustarPalpites(antes, r.estado.sorteio, agora)
+    if (ajustado !== r.estado.sorteio) r = { ...r, estado: { ...r.estado, sorteio: ajustado } }
+    mexer = mexer.concat(sigmaDoBolao(antes, r.estado.sorteio))
+    return r
+  }
+  const fazer = (e) => {
     const s = e.sorteio
-    antes = s
     switch (acao) {
       case "adicionar": {
         const login = String(corpo.login ?? "").trim().replace(/^@/, "").toLowerCase()
@@ -883,7 +1130,11 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (!formato) return { erro: refazer ? "Sobrou gente de menos pra sortear." : "Esse formato não fecha com essa lista." }
         // The series: as asked, else a redraw's as it was.
         const melhorDe = corpo.formato?.melhorDe ?? (refazer ? s.formato.melhorDe : 1)
-        const novo = sortear(lista, { ...formato, melhorDe }, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
+        const sorteado = sortear(lista, { ...formato, melhorDe }, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
+        // The 3rd place match as part of the format (2026-12-11): asked for, or a redraw's that had one; only where
+        // the bracket has two real semifinals (terceiroLugar refuses the rest, and the draw goes on without it).
+        const comTerceiro = corpo.terceiro === true || (refazer && corpo.terceiro !== false && s.partidas.some((p) => p.terceiro))
+        const novo = comTerceiro ? (terceiroLugar(sorteado, true).sorteio ?? sorteado) : sorteado
         const tirados = new Set(novo.ordem)
         // Whoever was drawn is off the list; whoever wasn't (a list too long) stays for the next.
         const inscritos = e.inscritos.filter((i) => !tirados.has(i.login))
@@ -917,6 +1168,13 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         mexer = (r.sigma ?? []).map((x) => ({ logins: x.logins.filter((l) => l !== dono), n: x.n }))
         return { estado: { ...e, sorteio: r.sorteio } }
       }
+      // The bolão (`abrirPalpites`): { partida, aberto }. The dock closes a match as the Campeonato scene shows it live.
+      case "palpites": {
+        if (!s) return { erro: "Nenhum sorteio agora." }
+        const r = abrirPalpites(s, String(corpo.partida ?? ""), corpo.aberto === true, agora)
+        if (r.erro) return r
+        return r.sorteio === s ? { estado: e } : { estado: { ...e, sorteio: r.sorteio } }
+      }
       case "terceiro": {
         // Also once the final is over: the 3rd place match can come after it.
         if (!s) return { erro: "Nenhum sorteio aberto." }
@@ -940,12 +1198,10 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (!s) return { erro: "Nenhum sorteio pra repetir." }
         if (aberto(e)) return { erro: "Esse sorteio ainda não acabou." }
         return { estado: { ...e, sorteio: revanche(s), anteriores: [resumo(s), ...e.anteriores].slice(0, ANTERIORES) } }
-      case "nomear":
-      case "colorir": {
-        const t = Number(corpo.time)
-        const r = acao === "nomear" ? nomear(e, { time: t }, corpo.nome) : colorir(e, { time: t }, corpo.cor ?? "", corpo.detalhe)
+      case "nomear": {
+        const r = nomear(e, { time: Number(corpo.time) }, corpo.nome)
         if (r.codigo === "ok") return r
-        return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", "nao-capitao": "Esse time não existe.", vazio: acao === "nomear" ? "Escreve um nome." : "Escolhe uma das cores.", linha: "A linha 7 é só pra cor de detalhe.", filtro: "Esse nome não passou no filtro.", ocupada: "Essa cor já é de outro time." }[r.codigo] }
+        return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", "nao-capitao": "Esse time não existe.", vazio: "Escreve um nome.", filtro: "Esse nome não passou no filtro." }[r.codigo] }
       }
       case "rank": {
         const login = String(corpo.login ?? "").trim().replace(/^@/, "").toLowerCase()
@@ -972,7 +1228,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
   for (const m of mexer) if (m.logins.length) await tabela.somar(m.logins, m.n)
   // Every draw kept for good as it changes (disputas.mjs): the one on screen, the one a redraw replaced (marked), and
   // the one a rematch or Encerrar put away.
-  if (tabela.arquivar) {
+  if (tabela.arquivar && acao !== "palpites") {
     const depois = r.estado.sorteio
     if (antes && acao === "refazer") await tabela.arquivar(antes, { refeito: true })
     else if (antes && antes !== depois && (acao === "revanche" || acao === "encerrar")) await tabela.arquivar(antes)
@@ -984,7 +1240,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
 // --- The Discord server ------------------------------------------------------------------------------------------
 
 // What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
-export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "serie", "nomear", "colorir", "substituir", "revanche", "discord", "time", "cor"])
+export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "serie", "nomear", "substituir", "revanche", "discord", "time"])
 
 /**
  * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league

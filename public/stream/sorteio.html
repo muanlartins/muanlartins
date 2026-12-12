@@ -649,100 +649,6 @@
         color: rgb(244 245 247 / 0.75);
       }
 
-      /* Rocket League's team colours with their codes, for the captains' !cor while the teams are new. */
-      .cores-rl {
-        display: flex;
-        gap: 28px;
-        align-items: flex-end;
-        margin-top: auto;
-        animation: chegar 0.8s var(--ease) both;
-      }
-      .cores-rl + .rodape {
-        margin-top: 16px;
-      }
-      .cores-rl .grade {
-        display: grid;
-        grid-template-columns: 26px repeat(15, 48px);
-        grid-auto-rows: 32px;
-        gap: 4px;
-      }
-      .cores-rl .rot {
-        display: grid;
-        place-items: center;
-        color: var(--klein-claro);
-        font-size: 16px;
-        font-weight: 700;
-      }
-      .cores-rl .linha7 {
-        margin-top: 8px;
-      }
-      .cores-rl .cel {
-        position: relative;
-        display: grid;
-        place-items: center;
-        background: var(--c);
-      }
-      /* A team's primary: a paper ring and the team's number; its accent, a smaller one. */
-      .cores-rl .cel.tomada {
-        outline: 3px solid var(--paper);
-        outline-offset: -3px;
-        box-shadow: 0 0 0 3px var(--navy);
-        z-index: 1;
-      }
-      .cores-rl .cel b {
-        min-width: 22px;
-        padding: 0 4px;
-        background: var(--navy);
-        color: var(--paper);
-        font-size: 15px;
-        line-height: 20px;
-        text-align: center;
-      }
-      .cores-rl .cel.detalhe b {
-        background: var(--paper);
-        color: var(--navy);
-      }
-      .cores-rl .legenda-cores {
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        min-width: 0;
-        font-size: 18px;
-      }
-      .cores-rl .legenda-cores .titulo-cores {
-        font-size: 22px;
-        font-weight: 700;
-        line-height: 1.2;
-      }
-      .cores-rl .legenda-cores .titulo-cores .comando {
-        font-size: 20px;
-      }
-      .cores-rl .time-cor {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        white-space: nowrap;
-      }
-      .cores-rl .time-cor .nome {
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .cores-rl .time-cor i {
-        flex: none;
-        width: 22px;
-        height: 22px;
-        background: var(--c);
-        border: 2px solid rgb(244 245 247 / 0.6);
-      }
-      .cores-rl .time-cor code {
-        color: var(--klein-claro);
-        font-family: inherit;
-        font-weight: 700;
-      }
-      .cores-rl .so-detalhe {
-        color: rgb(244 245 247 / 0.6);
-        font-size: 15px;
-      }
 
       /* A tournament: the bracket. */
       .campeao {
@@ -778,7 +684,7 @@
       .chave {
         display: grid;
         grid-auto-flow: column;
-        grid-auto-columns: 1fr;
+        grid-auto-columns: minmax(0, 1fr);
         gap: 28px;
         flex: 1;
         margin-top: 22px;
@@ -803,6 +709,14 @@
         justify-content: space-around;
         flex: 1;
         gap: 12px;
+      }
+      .terceiro h3 {
+        margin: 0 0 8px;
+        color: var(--klein-claro);
+        font-size: 18px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
       }
       .jogo {
         background: rgb(0 20 71 / 0.62);
@@ -959,7 +873,6 @@
           <p class="eyebrow" id="t-eyebrow"></p>
           <p class="sub" id="t-formato" style="margin-top: 6px"></p>
           <div id="t-corpo" style="display: contents"></div>
-          <div class="cores-rl" id="t-cores" hidden></div>
           <p class="rodape" id="t-rodape"></p>
         </div>
       </section>
@@ -973,6 +886,12 @@
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const DONO = "muanlartins"
       const $ = (id) => document.getElementById(id)
+      // The game's sides: a match's first team blue, its second orange (campeonato.html's LADOS).
+      const LADO_COR = ["#3d7bff", "#ff8a1f"]
+      // A team's colour off a match (the roulette's places): a single match's two are blue and orange, a bracket's the
+      // Klein tint, until each match puts them on a side (Luan, 2026-12-11: no picked colours, "esquece esse lance de
+      // color pick, no layout e no painel").
+      const corDoTime = (s, i) => (s.formato.tipo === "partida" && s.times.length === 2 ? LADO_COR[i] : "#85a7ff")
       const espera = (ms) => new Promise((r) => setTimeout(r, ms))
       function el(tag, props = {}, ...filhos) {
         const e = Object.assign(document.createElement(tag), props)
@@ -1108,7 +1027,6 @@
         return `${tipo} · ${f.luan ? "eu jogo" : "eu narro"}`
       }
       const nomeDe = (s, l) => (l === DONO ? "Luan" : s.nomes[l] ?? l)
-      const corDe = (e, id) => e.cores.find((c) => c.id === id)?.hex ?? "#85a7ff"
       const nomeVaga = (s, t) => (s.formato.tam === 1 ? `Vaga ${t + 1}` : `Time ${t + 1}`)
 
       // The list: the balls of whoever is on it, each with their rank, and what it makes now.
@@ -1149,7 +1067,7 @@
         caixa.replaceChildren(
           ...s.times.map((t, i) => {
             const box = el("div", { className: "vaga-time" }, el("h3", {}, el("span", { textContent: nomeVaga(s, i) }), el("span", { className: "media" })))
-            box.style.setProperty("--cor", corDe(e, t.cor))
+            box.style.setProperty("--cor", corDoTime(s, i))
             box.append(el("div", { className: "lugares" }, ...t.logins.map(() => el("div", { className: "lugar" }, el("div", { className: "oco" })))))
             return box
           }),
@@ -1367,7 +1285,7 @@
         for (let i = 0; i < n; i++) {
           const alvo = s.ordem[i]
           const { t, lugar } = lugarDe(s, alvo)
-          const cor = corDe(e, s.times[t].cor)
+          const cor = corDoTime(s, t)
           const ms = (i === 0 ? 800 : 0) + (n <= 6 ? 3000 : n <= 12 ? 2100 : 1300)
           $("r-progresso").textContent = `${i + 1} de ${n}`
           anunciar(null)
@@ -1436,59 +1354,11 @@
         $("t-eyebrow").textContent = tipo === "partida" ? "Partida da torcida" : "Torneio da torcida"
         $("t-formato").textContent = descreve(s.formato) + ((s.formato.melhorDe ?? 1) > 1 ? ` · MD${s.formato.melhorDe}` : "") + (s.equilibrado ? " · equilibrado pelo rank" : "")
         const decidiu = s.partidas.some((p) => !p.bye && p.vencedor !== null)
-        $("t-rodape").textContent = s.campeao !== null ? "" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome e a cor: !time e o nome, !cor e o código" : ""
-        coresDoJogo(e, s)
+        $("t-rodape").textContent = s.campeao !== null ? "" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome: !time e o nome" : ""
         if (tipo === "partida") return confronto(e, s, forcar)
         timesDe = null
         largar()
         chave(e, s)
-      }
-      // Rocket League's team colours (infra/sigma/pareamento.mjs's PALETA, sampled from the game's pickers), with
-      // their codes, while the teams are new (nothing played yet): the captains pick theirs with !cor J4 (J4 A7 for the
-      // accent too), and Luan types the same cells in the private match. Each team's number marks its colours; the
-      // seventh row is the accent's only, as in the game. A bracket of more than four teams has no room for it.
-      function coresDoJogo(e, s) {
-        const caixa = $("t-cores")
-        const jogou = s.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
-        const grade = (e.cores ?? []).filter((c) => !c.antiga)
-        caixa.hidden = s.campeao !== null || jogou || !grade.length || (s.formato.tipo !== "partida" && s.times.length > 4)
-        if (caixa.hidden) return
-        const codigo = (id) => e.cores.find((c) => c.id === id)?.codigo ?? id
-        const marcas = new Map()
-        s.times.forEach((t, i) => {
-          if (t.cor) marcas.set(codigo(t.cor), { n: i + 1, tipo: "tomada" })
-          if (t.detalhe && !marcas.has(codigo(t.detalhe))) marcas.set(codigo(t.detalhe), { n: i + 1, tipo: "detalhe" })
-        })
-        const LETRAS = "ABCDEFGHIJKLMNO"
-        const celulas = [el("span"), ...[...LETRAS].map((l) => el("span", { className: "rot", textContent: l }))]
-        for (let linha = 0; linha < 7; linha++) {
-          const extra = linha === 6 ? " linha7" : ""
-          celulas.push(el("span", { className: "rot" + extra, textContent: String(linha + 1) }))
-          for (let coluna = 0; coluna < 15; coluna++) {
-            const c = grade.find((x) => x.linha === linha && x.coluna === coluna)
-            const m = c && marcas.get(c.id)
-            const cel = el("span", { className: "cel" + extra + (m ? ` ${m.tipo}` : "") }, ...(m ? [el("b", { textContent: String(m.n) })] : []))
-            cel.style.setProperty("--c", c?.hex ?? "transparent")
-            celulas.push(cel)
-          }
-        }
-        const legenda = el(
-          "div",
-          { className: "legenda-cores" },
-          el("p", { className: "titulo-cores" }, "Cor do time: ", el("span", { className: "comando", textContent: "!cor J4" })),
-          ...s.times.map((t, i) => {
-            const a = e.cores.find((c) => c.id === t.cor)
-            const d = e.cores.find((c) => c.id === t.detalhe)
-            const sw = (c) => {
-              const x = el("i")
-              x.style.setProperty("--c", c?.hex ?? "transparent")
-              return x
-            }
-            return el("p", { className: "time-cor" }, el("b", { textContent: `${i + 1}` }), sw(a), sw(d), el("code", { textContent: [a, d].filter(Boolean).map((c) => c.codigo ?? c.id).join(" ") }), el("span", { className: "nome", textContent: t.nome }))
-          }),
-          el("p", { className: "so-detalhe", textContent: "!cor J4 A7: principal e detalhe. A linha 7 é só pra detalhe." }),
-        )
-        caixa.replaceChildren(el("div", { className: "grade" }, ...celulas), legenda)
       }
       function confronto(e, s, forcar) {
         const corpo = $("t-corpo")
@@ -1533,7 +1403,8 @@
         const equipes = corpo.querySelectorAll(".equipe")
         equipes.forEach((eq, t) => {
           eq.querySelector(".nome-time .nome").textContent = s.times[t].nome
-          eq.querySelector(".nome-time").style.setProperty("--cor", corDe(e, s.times[t].cor))
+          // The game's blue and orange, as the Campeonato scene (Luan, 2026-12-11: "sempre … azul / laranja por consistência").
+          eq.querySelector(".nome-time").style.setProperty("--cor", LADO_COR[t])
           eq.classList.toggle("perdeu", p.vencedor !== null && p.vencedor !== t)
           eq.querySelector(".venceu")?.remove()
           if (p.vencedor === t) {
@@ -1561,7 +1432,7 @@
             ...(media ? [el("span", { className: "media-time", title: media.nome }, el("img", { src: emblema(media.id), alt: media.nome }))] : []),
             ...(placar && !p.bye ? [el("span", { className: "placar-jogo", textContent: placar[l === "a" ? 0 : 1] })] : []),
           )
-          div.style.setProperty("--cor", corDe(e, time.cor))
+          div.style.setProperty("--cor", LADO_COR[l === "a" ? 0 : 1])
           return div
         }
         const colunas = []
@@ -1582,9 +1453,10 @@
           const jogos = s.partidas.filter((p) => p.rodada === r && !p.terceiro).map(desenhar)
           colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: rodada(r, total) }), el("div", { className: "jogos" }, ...jogos)))
         }
-        // The 3rd place match (the semifinals' losers) gets a column of its own after the final.
+        // The 3rd place match (the semifinals' losers) under the final, in its column (a column of its own ran off the
+        // screen's right edge on 2026-12-11).
         const terceiro = s.partidas.find((p) => p.terceiro)
-        if (terceiro) colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: "3º lugar" }), el("div", { className: "jogos" }, desenhar(terceiro))))
+        if (terceiro) colunas.at(-1).querySelector(".jogos").append(el("div", { className: "terceiro" }, el("h3", { textContent: "3º lugar" }), desenhar(terceiro)))
         const filhos = []
         if (s.campeao !== null) {
           const time = s.times[s.campeao]
@@ -1599,7 +1471,7 @@
             })
           }
           const banner = el("div", { className: "campeao" }, el("span", { className: "rotulo", textContent: "CAMPEÃO" }), el("span", { className: "quem", textContent: time.nome }), fas)
-          banner.style.borderLeftColor = corDe(e, time.cor)
+          banner.style.borderLeftColor = "var(--ouro)"
           filhos.push(banner)
         }
         filhos.push(el("div", { className: "chave" }, ...colunas))

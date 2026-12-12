@@ -153,7 +153,7 @@ export const UPCOMING: Upcoming[] = [
     status: "agora",
     tag: "live",
     title: "Sorteio de partidas da torcida",
-    text: "Manda !jogar e o seu rank com !rank: os times saem equilibrados na roleta da live, ou a chave do torneio.",
+    text: "Manda !jogar e o seu rank com !rank: os times saem equilibrados na roleta da live, ou a chave do torneio com pódio no fim, e !palpite pra apostar no placar.",
   },
   {
     id: "lives-de-cada-torcedor",

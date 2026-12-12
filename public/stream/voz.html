@@ -15,6 +15,9 @@
       ?lugar=conversa between the duel's box and the stand; ?x=&y= anywhere. ?max= cards (default 5: past it, the ones
       who talked last and a "+N"). ?comigo=1 shows Luan's too. ?voz= another bridge, ?demo a call with sample people
       (?pessoas=1..9). It draws only while the source is on the air, at 30 fps.
+      Inside another page (Campeonato's booth, since 2026-12-11: campeonato.html holds it in an iframe so its screens
+      make room for it), it tells the page how many cards it shows (`{ voz: "cartoes", n }`) and takes "on the air"
+      from it (`{ voz: "ativo", sim }`), as OBS's events reach only the top page.
     -->
     <script type="importmap">
       {
@@ -214,6 +217,7 @@
       const Y = Number(params.get("y") ?? Y0)
       const MAX = Math.max(1, Math.min(8, Number(params.get("max") ?? 5)))
       const COMIGO = params.get("comigo") === "1"
+      const DENTRO = window.parent !== window
       const W = 124, H = 150, G = 10
       // the bust's area: the card's top 112 px, the name under it; the head may rise over the card's top edge (a hat)
       const BUSTO = 114, SOBRA = 34
@@ -336,6 +340,7 @@
           mais = null
         }
         el.classList.toggle("visivel", vistos.length > 0)
+        if (DENTRO) parent.postMessage({ voz: "cartoes", n: vistos.length + (sobram > 0 ? 1 : 0) }, location.origin)
         document.getElementById("canal").textContent = (call.canal?.nome ?? "").replace(/^[^\p{L}\p{N}]+/u, "")
       }
 
@@ -352,6 +357,7 @@
       // ---- each frame ----
       let noAr = true
       addEventListener("obsSourceActiveChanged", ({ detail }) => (noAr = !!detail?.active))
+      addEventListener("message", ({ origin, data }) => origin === location.origin && data?.voz === "ativo" && (noAr = !!data.sim))
       let antes = performance.now(), ultimo = 0, reordenarEm = 0
       const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
       function quadro(agora) {

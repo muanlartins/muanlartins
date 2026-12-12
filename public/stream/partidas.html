@@ -50,7 +50,9 @@
       its own (a second reader on the Stats API closed the game twice). Each
       private match's score, with Luan in it or not, also goes to the
       Pareamento dock (`pareamento:jogo` in the storage the docks share,
-      2026-12-04), for the viewers' draw's series.
+      2026-12-04), for the viewers' draw's series; since 2026-12-11 also
+      appended to `pareamento:jogos`, the recent ends in order, so a game
+      nobody confirmed in time is never lost to the next one's end.
 
       A viewers' match Luan plays himself (2026-12-05: he subbed into an MD3
       and the Campeonato scene had nothing from game 2 on): any private match
@@ -920,7 +922,9 @@
        * A private match's score to the Pareamento dock (pareamento.html, 2026-12-04: the viewers' draw takes each
        * game's score, Luan confirms it), through the storage the docks share: the game's sides' goals (blue, orange),
        * who played on each with their numbers and Luan's side when he played. The match's id keeps a game from
-       * counting twice.
+       * counting twice. `pareamento:jogo` is the latest end (the Nicks tab's "último jogo"); `pareamento:jogos` keeps
+       * the last 20 in order (2026-12-11: two games of a live were lost when the next end overwrote the one Luan
+       * hadn't confirmed while narrating), the Pareamento dock taking them oldest first.
        */
       function paraOSorteio() {
         if (match.playlist !== 6 || !match.players.length) return
@@ -944,6 +948,13 @@
         }
         try {
           localStorage.setItem("pareamento:jogo", JSON.stringify(jogo))
+        } catch {}
+        try {
+          let fila = JSON.parse(localStorage.getItem("pareamento:jogos") || "[]")
+          if (!Array.isArray(fila)) fila = []
+          fila = fila.filter((x) => x && x.partida !== jogo.partida)
+          fila.push(jogo)
+          localStorage.setItem("pareamento:jogos", JSON.stringify(fila.slice(-20)))
         } catch {}
       }
       /** To campeonato.html, as JSON text in `dados` (obs-websocket keeps arrays of numbers only that way). */
@@ -1238,7 +1249,7 @@
       // The pages whose sound Luan must hear in his headphones as well as the stream: OBS loaded the Campeonato's and
       // Terapia's without it on 12-08, 12-10 and 12-11, each time after obs.py had set it (cause unknown), and he
       // didn't hear the champions' moment. On every connection this puts it back where it's missing.
-      const MONITORADAS = ["Overlay · Campeonato", "Tela · Terapia", "Tela · Aula"]
+      const MONITORADAS = ["Overlay · Campeonato", "Overlay · Sorteio", "Tela · Terapia", "Tela · Aula"]
       async function monitorar() {
         for (const inputName of MONITORADAS) {
           const r = await request("GetInputAudioMonitorType", { inputName })

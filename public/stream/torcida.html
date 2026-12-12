@@ -89,6 +89,15 @@
       stand, split again when it's back. ?rlcs=demo plays it with sample people, teams and a game every 12 s (keys: 1
       team A wins a game, 2 team B, 3 a series, 4 someone picks a side, 5 a palpite).
 
+      The viewers' matches' bolão (2026-12-11, the RLCS one brought over; infra/sigma/pareamento.mjs): a chat line
+      "!palpite azul 2-1" (or !palpites, !bolao, !bolão) goes to the Σ API (POST /palpite, with the key), which puts it
+      on the match open for palpites. Several copies hear the same chat (one per game scene with the key, the scenes'
+      key-less iframes): only a copy with the key sends, and only the first to claim the message's id in the storage
+      OBS's sources share (`palpite:<id>`). The answer goes to that storage as `pareamento:palpite` ({ login, nome, ok,
+      texto, em }, and partida, vence, a, b when it took), for the Campeonato scene, and every copy shows a palpite that
+      took in a balloon on that viewer's fan ("Palpite: Time exp0nja 2–1 Os Brabos"); a refused one shows nothing.
+      Not with ?rlcs (its relay reads !palpite itself).
+
       A Christmas goal's Pix (since 2026-12-03, caos-natal.js): pix.html tells this source through the storage OBS's
       sources share (natal:caos) and, while its band plays, the goal's tree jumps out of the column to the band's left
       corner, Santa's sleigh throws a present a real onto the stand (30 at most, a big one for three elves past that) and
@@ -785,7 +794,7 @@
       if (CENA)
         addEventListener("message", ({ origin, data }) => {
           if (origin !== location.origin || !data?.torcida) return
-          const { torcida: tipo, autor, sim } = data
+          const { torcida: tipo, autor, sim, placa } = data
           if (tipo === "ativo") return stand.pausar(!sim)
           if (tipo === "gol") {
             stand.evento("gol", { placa: "GOOOL!" })
@@ -793,7 +802,7 @@
             if (p && naArquibancada.has(p.login)) setTimeout(() => stand.dedicar(p.login, 5600), 900)
           } else if (tipo === "campeao") {
             // A series decided (2026-12-06, the champions' moment): everyone up cheering, with confetti.
-            stand.evento("gol", { placa: "É CAMPEÃO!" })
+            stand.evento("gol", { placa: placa || "É CAMPEÃO!" })
             stand.confete()
           } else if (tipo === "defesa") stand.evento("defesa", { ms: 800 })
           else if (tipo === "defesaca") stand.evento("defesa", { ms: 1600 })
@@ -883,6 +892,69 @@
         stand.falar(p.login, texto, emotes)
       }
 
+      // --- The bolão of the viewers' matches: !palpite to the Σ API (header) ----------------------------------------
+      const PALPITE = /^!(palpites?|bol[aã]o)(\s|$)/i
+      const CLAIM_MS = 10 * 60000
+      const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
+      /**
+       * Whether this copy is the one to send chat message `id`: it claims it in the shared storage after a random
+       * moment, unless another did, and is the one when its claim is still there a little later (copies in other
+       * processes see each other's writes late, so two at once both claim; the last one's stays).
+       */
+      async function reivindicar(id) {
+        const k = `palpite:${id}`
+        try {
+          await esperar(Math.random() * 250)
+          if (localStorage.getItem(k)) return false
+          const meu = `${Date.now()} ${EU}`
+          localStorage.setItem(k, meu)
+          const agora = Date.now()
+          for (const x of Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)))
+            if (x?.startsWith("palpite:") && agora - parseInt(localStorage.getItem(x)) > CLAIM_MS) localStorage.removeItem(x)
+          await esperar(400)
+          return localStorage.getItem(k) === meu
+        } catch {
+          return true
+        }
+      }
+      // A palpite that took: a balloon on that viewer's fan.
+      function mostrarPalpite(r) {
+        if (r?.ok && r.texto) falar(pessoas.get(r.login), `Palpite: ${r.texto}`)
+      }
+      async function palpitar(login, nome, id, texto) {
+        // only while the Pareamento dock says a match of the draw takes palpites (`pareamento:bolao-vez`)
+        let vez = ""
+        try {
+          vez = localStorage.getItem("pareamento:bolao-vez") ?? ""
+        } catch {}
+        if (RLCS || CENA || !vez || !SIGMA_API || !CHAVE || !id || !(await reivindicar(id))) return
+        let r
+        try {
+          const resp = await fetch(`${SIGMA_API}/palpite`, {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-chave": CHAVE },
+            body: JSON.stringify({ login, nome, texto: texto.replace(PALPITE, "").trim() }),
+          })
+          r = await resp.json()
+        } catch {
+          return
+        }
+        const { ok, texto: dito, erro, partida, vence, a, b } = r ?? {}
+        const final = { login, nome, ok: !!ok, texto: ok ? dito : (erro ?? ""), em: Date.now(), ...(ok ? { partida, vence, a, b } : {}) }
+        try {
+          localStorage.setItem("pareamento:palpite", JSON.stringify(final))
+        } catch {}
+        mostrarPalpite(final)
+      }
+      // Another copy sent it: the balloon here too.
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "pareamento:palpite" || !newValue || RLCS) return
+        try {
+          const r = JSON.parse(newValue)
+          if (Date.now() - r.em < 15000) mostrarPalpite(r)
+        } catch {}
+      })
+
       function apply(line) {
         const { tags, prefix, command, trailing } = parseIrc(line)
         const login = prefix.split("!")[0]
@@ -896,7 +968,10 @@
           }
           chegar(login, tags["display-name"] || login)
           ativar(login)
-          if (trailing.startsWith("!")) comando(login, trailing)
+          if (trailing.startsWith("!")) {
+            if (PALPITE.test(trailing)) palpitar(login, tags["display-name"] || login, tags.id, trailing)
+            comando(login, trailing)
+          }
           else falar(pessoas.get(login), trailing.replace(/^\u0001ACTION (.*)\u0001$/, "$1"), tags.emotes)
         } else if (command === "353") trailing.split(" ").forEach((name) => name && chegar(name))
       }
