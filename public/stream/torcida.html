@@ -921,7 +921,12 @@
         if (r?.ok && r.texto) falar(pessoas.get(r.login), `Palpite: ${r.texto}`)
       }
       async function palpitar(login, nome, id, texto) {
-        if (RLCS || CENA || !SIGMA_API || !CHAVE || !id || !(await reivindicar(id))) return
+        // only while the Pareamento dock says a match of the draw takes palpites (`pareamento:bolao-vez`)
+        let vez = ""
+        try {
+          vez = localStorage.getItem("pareamento:bolao-vez") ?? ""
+        } catch {}
+        if (RLCS || CENA || !vez || !SIGMA_API || !CHAVE || !id || !(await reivindicar(id))) return
         let r
         try {
           const resp = await fetch(`${SIGMA_API}/palpite`, {

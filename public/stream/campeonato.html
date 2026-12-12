@@ -2203,7 +2203,7 @@
       }
       .bolao-placares b {
         margin-right: 4px;
-        color: var(--paper);
+        color: var(--lado, var(--paper));
       }
       .bolao-ultimos {
         display: grid;
@@ -4178,7 +4178,7 @@
       //                 numbers summed, and the series' best plays, round and round
       // By themselves (`telaAutomatica`) or as the Pareamento dock's top (pareamento.html) says, through the storage
       // the docks and sources share: it writes `campeonato:comando` ({ auto, tela, em }) and reads
-      // `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie }), which this page writes on every change.
+      // `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie, partida: the draw's match as `<draw>/<match>` }), which this page writes on every change.
       // A screen he picks holds until what the scene would show by itself changes (a game ends, a score is
       // confirmed, a game starts); with "Automático" off it holds until he picks another.
       const TELAS = ["espera", "apresentacao", "aovivo", "posjogo", "entrejogos", "campeao", "podio"]
@@ -4332,7 +4332,7 @@
         const d = partidaDoSorteio()
         const v = d?.serie.vitorias
         const serie = d ? (d.serie.md > 1 ? `${d.times[0].nome} ${v[0]}–${v[1]} ${d.times[1].nome} · MD${d.serie.md}` : `${d.times[0].nome} × ${d.times[1].nome}`) : null
-        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie, pausa: { jogo: !!pausaDoJogo, desde: desdeDaPausa() } }
+        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie, partida: d?.id ?? null, pausa: { jogo: !!pausaDoJogo, desde: desdeDaPausa() } }
         const texto = JSON.stringify(estado)
         if (texto === publicado) return
         publicado = texto
@@ -4590,7 +4590,7 @@
         rodapeVisto = chave
         const linhas = []
         if (md > 1) linhas.push(`Melhor de ${md}: quem ganhar <b>${Math.ceil(md / 2)}</b> jogos leva a série`)
-        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${md > 1 ? "campeão" : "vencedor"}`)
+        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${md > 1 && !d.vaiPara && !d.partida?.terceiro ? "campeão" : "vencedor"}`)
         const caixa = $("ap-rodape")
         const ps = linhas.map((h) => el("p", { innerHTML: h }))
         caixa.classList.toggle("com-palpites", !!b?.aberto)
@@ -4620,8 +4620,13 @@
               el(
                 "div",
                 { className: "bolao-placares" },
-                el("span", { textContent: `${total} ${total === 1 ? "palpite" : "palpites"}${b.placares?.length ? " ·" : ""}` }),
-                ...(b.placares ?? []).slice(0, 4).map((x) => el("span", {}, el("b", { textContent: x.placar }), `×${x.n}`)),
+                el("span", { textContent: `${total} ${total === 1 ? "palpite" : "palpites"}${b.placares?.length ? ":" : ""}` }),
+                // each score as the winner's ("laranja 2-0"), in its side's colour
+                ...(b.placares ?? []).slice(0, 4).map((x) => {
+                  const [ga, gb] = x.placar.split("-").map(Number)
+                  const v = ga > gb ? "a" : "b"
+                  return el("span", { style: `--lado:var(--${v === "a" ? "azul" : "laranja"})` }, el("b", { textContent: `${lado(v)} ${Math.max(ga, gb)}-${Math.min(ga, gb)}` }), `×${x.n}`)
+                }),
               ),
               el(
                 "ul",

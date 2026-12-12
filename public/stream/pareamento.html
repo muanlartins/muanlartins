@@ -976,6 +976,12 @@
         const abertos = Object.entries(e.bolao?.partidas ?? {}).map(([id, x]) => [id, x.aberto])
         const chave = JSON.stringify([e.inscritos, e.formatos, e.escolhas, semPalpites, abertos, e.ranks])
         fecharNoInicio()
+        // The stands send !palpite only while a match of the draw takes them (on an RLCS weekend the chat's palpites
+        // are the relay's, never a refused call to the Σ API): the match's id, or "".
+        try {
+          const vez = e.bolao?.vez ?? ""
+          if ((localStorage.getItem("pareamento:bolao-vez") ?? "") !== vez) localStorage.setItem("pareamento:bolao-vez", vez)
+        } catch {}
         if (chave === ultimo) {
           contarPalpites(e)
           return mostrarPendente()
