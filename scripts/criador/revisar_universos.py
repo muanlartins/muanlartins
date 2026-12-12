@@ -27,6 +27,7 @@ FILA = [
     ("Jujutsu Kaisen", "jujutsu-kaisen"),
     ("Da comunidade", "sr-su"),
     ("Bob Esponja", "bob-esponja"),
+    ("Winx Club", "winx-club"),
     ("Chaves", "vila-do-chaves"),
     ("Phineas e Ferb", "phineas-e-ferb"),
     ("Minions", "minions"),

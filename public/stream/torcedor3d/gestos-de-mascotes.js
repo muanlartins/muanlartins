@@ -1,3 +1,4 @@
+import { maosDeWinx, olharDeWinx, efeitosDeWinx } from "./gestos-de-winx.js"
 import { maosDaVila, olharDaVila, efeitosDaVila } from "./gestos-da-vila.js"
 import { maosDeDanville, olharDeDanville, efeitosDeDanville } from "./gestos-de-danville.js"
 import { v, suave, TAU, grupo, curva, ovo } from "./formas-de-efeito.js"
@@ -9,6 +10,7 @@ const janela = (p, a, b, c, d) => suave(p, a, b) * (1 - suave(p, c, d))
 export const gestosDeMascote = {
   ...maosDeDanville,
   ...maosDaVila,
+  ...maosDeWinx,
   banana_no_alto(p) {
     const alto = janela(p, 0.18, 0.41, 0.77, 0.95)
     const impulso = janela(p, 0.02, 0.13, 0.16, 0.31)
@@ -66,6 +68,7 @@ export const gestosDeMascote = {
 
 // Pitch, turn and tilt are in the actor's frame. Each phrase returns to the underlying clip.
 export function olharDeMascote(nome, p) {
+  if (Object.hasOwn(maosDeWinx, nome)) return olharDeWinx(nome, p)
   if (Object.hasOwn(maosDaVila, nome)) return olharDaVila(nome, p)
   if (Object.hasOwn(maosDeDanville, nome)) return olharDeDanville(nome, p)
   const pulso = janela(p, 0.04, 0.27, 0.78, 0.97)
@@ -252,6 +255,7 @@ function gotasDoPeixe(g) {
 export const efeitosDeMascote = {
   ...efeitosDeDanville,
   ...efeitosDaVila,
+  ...efeitosDeWinx,
   banana_no_alto: festaDaBanana,
   solo_de_ukulele: notasDoUkulele,
   abraco_no_tim: afetoDoUrso,

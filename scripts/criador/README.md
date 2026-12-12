@@ -429,6 +429,12 @@ Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macac�
 
 Para reproduzir, exporte as roupas com `pecas.py` (incluindo `blusa-de-macacao`, `asas-nadadeiras` e `pes-palmados`), os adereços da receita com `adereco.py` e o catálogo com `estilos.py`. Exporte `movimentos.glb` com `transferir.py` na pasta do `base.glb`, regenere as miniaturas com `miniaturas.py` e rode `revisar_universos.py minions pinguins-de-madagascar` para fotografar o kit e filmar os gestos nos corpos originais e alternativos.
 
+### Winx Club
+
+As seis receitas seguem a primeira transformação das fadas. A Tecna usa o cabelo magenta curto sob um capacete de ponta recuada. O broche verde acompanha a frente do macacão violeta, e as quatro hastes vazadas formam as asas de circuito. Flor, libélula e onda têm nervuras nos dois lados para as asas serem legíveis quando a personagem gira. [Transformações da Tecna no canal oficial](https://www.youtube.com/watch?v=_h6D1X44KmA) · [Figurinos da transformação clássica](https://winx.fandom.com/wiki/Winx_%28Form%29)
+
+Exporte as roupas com `pecas.py`, os cabelos com `cabelos.py` e as asas, o capacete, os fones e o broche com `adereco.py`. A fila `revisar_universos.py winx-club` mostra as seis de frente, em três quartos, de perfil e de costas. Verifique o encaixe do cristal da Tecna acima dos olhos, o cabelo comprido entre as asas e a fixação dos fones da Musa junto às orelhas. As seis ações usam clipes da biblioteca Quaternius em `movimentos.json` e efeitos em `gestos-de-winx.js`. O escudo da Tecna abre entre as mãos, uma célula por vez.
+
 ### Vila do Chaves
 
 O universo **Chaves** reúne Seu Madruga, Chaves, Kiko e Chiquinha. O chapéu azul torto e o bigode fino distinguem Seu Madruga. O Chaves usa o gorro verde quadriculado com orelheiras e os dois tirantes sobre o mesmo ombro da camiseta listrada. O Kiko usa boné de gomos, gola de marinheiro e meias amarelas. As chiquinhas desencontradas, os óculos e o cardigã de uma manga identificam a Chiquinha. [Referência de figurino do Chaves](https://chespirito.com/quien-es-roberto-gomez-bolanos/?lang=es-es) · [Galeria do elenco](https://chavodel8.com/personajes/)

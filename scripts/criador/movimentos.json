@@ -1644,6 +1644,150 @@
           ]
         ]
       }
+    },
+    "escudo_digital": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.727,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Escudo digital",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "confiante"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "chama_do_dragao": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Shoot",
+      "velocidade": 0.204,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chama do dragão",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "grito"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "disco_solar": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 0.487,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Disco solar",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "jardim_de_alfea": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Enter",
+      "velocidade": 0.34,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Jardim de Alfea",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "pulso_sonoro": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 1.1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Pulso sonoro",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "mare_de_morphix": {
+      "fonte": "ual2",
+      "clipe": "Slide_Exit",
+      "velocidade": 0.55,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Maré de Morphix",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "confiante"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
     }
   }
 }

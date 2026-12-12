@@ -175,6 +175,16 @@ PECAS = {
 
 
 # --- building ----------------------------------------------------------------------------------------------------------------
+PECAS["vestido-de-fada"] = dict(PECAS["regata"], nome="Vestido de pétalas", saia=.68, petalas=True,
+    cores=["#ec73b2", "#f6b7da", "#98c26a"], cortes=[gola(.045,.6), barra(.63), *cava()],
+    folga=.008, solta=.004, estampa=False, cobre={"tronco":[.12,.62]})
+PECAS["saia-com-short"] = dict(PECAS["short"], nome="Saia curta com short", saia=.70,
+    cores=["#33aace", "#9adcea", "#3486ad"], folga_da_saia=.006)
+PECAS["top-de-fada"] = dict(PECAS["regata"], nome="Top de fada", cortes=[gola(.045,.6), barra(.52), *cava()],
+    estampa=False, folga=.008, solta=.004, cobre={"tronco":[.12,.50]})
+PECAS["blusa-de-zenith"] = dict(PECAS["manga-longa"], nome="Blusa de Zenith", tipo="zenith",
+    cores=["#8551c4", "#bbdcec", "#b995f0"], estampa=False, folga=.008, solta=.004)
+
 PECAS["haori-de-triangulos"] = dict(PECAS["haori-xadrez"], nome="Haori de triângulos", tipo="triangulos",
                                     cores=["#efb237","#fff1c8","#38303d"])
 PECAS["tunica-cruzada"] = dict(PECAS["vestido-de-maga"], nome="Túnica transpassada", tipo="cruzada",
@@ -374,9 +384,9 @@ def vestir(ob, d, cadeia_da_face):
             p.material_index = int(cad[0] != BRACO and c.z < z_tronco(.25))
         else:
             p.material_index = 1 if faixa else 0
-    if d.get("tipo") in ("suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
+    if d.get("tipo") in ("zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
+    if d.get("tipo") in ("zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -400,6 +410,18 @@ def paineis_da_roupa(ob, d):
             dividir((0, 0, z), vertical)
         for f in bm.faces:
             f.material_index = sum(f.calc_center_median().z < z for z in alturas) % 2
+    elif d["tipo"] == "zenith":
+        # Contrast sleeves and two narrow chevron seams dipping towards the crystal.
+        ombro = abs(O["L_UpperArm"].x) * .89
+        peito = z_tronco(.40)
+        for lado in (-1, 1):
+            dividir((lado*ombro,0,0), (1,0,0))
+            for h in (0,.010):
+                dividir((0,0,peito+h), (-lado*.45,0,1))
+        for f in bm.faces:
+            c = f.calc_center_median()
+            h = c.z - peito - .45*abs(c.x)
+            f.material_index = 1 if abs(c.x) > ombro else 2 if 0 < h < .010 else 0
     elif d["tipo"] == "suspensorio":
         alturas = [z_tronco(n/12) for n in range(1,11)]
         for z in alturas:
@@ -683,7 +705,10 @@ def saia_da_tunica(id_, d):
             onda = 1+.025*t*np.cos(10*fase)
             xs = (rx + drapeado*.28)*np.cos(fase)*onda
             ys = (np.where(np.sin(fase)<0, frente, costas)+drapeado*.24)*np.sin(fase)*onda
-            vertices.extend(zip(xs,ys,np.full(n,cintura-t*altura)))
+            alturas = np.full(n, cintura-t*altura)
+            if d.get("petalas"):
+                alturas -= .031 * t**3 * (.5+.5*np.cos(6*fase))
+            vertices.extend(zip(xs,ys,alturas))
         return np.array(vertices)
 
     faces = []
