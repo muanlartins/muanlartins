@@ -27,7 +27,7 @@
         goals and epic saves: the clips the Partidas dock has OBS save while he narrates, served by scripts/lances.py;
         ?lances= that server, ?volume= their sound, off by default) until the next match starts.
       - The stand (2026-12-04, Luan: "arquibancada no layout do campeonato… talvez por cima da partida mesmo"): the
-        chat's fans at the bottom, between the camera and the followed player's card (x 560 to 1260), as a crowd in
+        chat's fans at the bottom, between the camera and the followed player's card (x 560 to 1260, 190 px tall), as a crowd in
         front of the screen. While the ball is in play only their heads show over the match's bottom edge (whoever
         talks still comes forward with their balloon); they stand up whole for the kickoff's countdown, on a goal
         (everyone cheers, whichever side scored, and the scorer comes forward if they're on it) through its replay
@@ -669,7 +669,7 @@
       }
       /* The ball in play: only their heads over the bottom edge. */
       .torcida.espiando {
-        transform: translateY(72px);
+        transform: translateY(80px);
       }
 
       /* --- The technical pause (2026-12-08): over any screen, the camera's hole aside ------------------------------ */
@@ -1435,9 +1435,9 @@
       .pj-mvp {
         position: absolute;
         left: 40px;
-        top: 300px;
+        top: 262px;
         width: 500px;
-        height: 380px;
+        height: 418px;
         overflow: hidden;
         background: linear-gradient(160deg, rgb(255 209 102 / 0.22), rgb(0 20 71 / 0.94) 55%);
         clip-path: var(--cut-24);
@@ -1471,8 +1471,8 @@
         position: absolute;
         left: 0;
         bottom: 0;
-        width: 280px;
-        height: 350px;
+        width: 256px;
+        height: 430px;
       }
       .pj-mvp .pose .bola {
         position: absolute;
@@ -1556,10 +1556,10 @@
         position: absolute;
         left: 580px;
         right: 40px;
-        top: 300px;
+        top: 262px;
         bottom: 40px;
         display: grid;
-        grid-template-rows: 176px repeat(6, 1fr);
+        grid-template-rows: 224px repeat(6, 1fr);
         gap: 6px 8px;
       }
       .pj-cel {
@@ -1959,6 +1959,8 @@
         clip-path: var(--cut-24);
       }
       .ap-nome {
+        position: relative;
+        z-index: 1;
         max-width: 92%;
         margin: 0;
         overflow: hidden;
@@ -1971,12 +1973,15 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      /* The players as close as the half allows (2026-12-11, Luan: "aproximar o rosto"): head and chest, as tall as the
+         half under the team's name, their name and rank over the bust's base. */
       .ap-fas {
         display: flex;
         justify-content: center;
-        gap: 18px;
+        gap: 0;
         flex: 1;
         width: 100%;
+        min-height: 0;
       }
       .ap-fa {
         position: relative;
@@ -1985,18 +1990,35 @@
         align-items: center;
         justify-content: flex-end;
         gap: 4px;
-        width: 260px;
+        width: 400px;
+        min-width: 0;
         padding-bottom: 14px;
+      }
+      .ap-fas.n3 .ap-fa {
+        width: 270px;
       }
       .ap-fa .pose {
         position: relative;
         width: 100%;
         flex: 1;
+        /* The frame's room for raised arms goes up behind the team's name. */
+        margin-top: -110px;
+        margin-bottom: -58px;
+        mask-image: linear-gradient(180deg, #000 86%, transparent);
+      }
+      .ap-fas.n3 .ap-fa .pose {
+        flex: none;
+        height: 420px;
+      }
+      .ap-fa .quem,
+      .ap-fa .rank {
+        position: relative;
+        text-shadow: 0 2px 12px rgb(0 20 71 / 0.9);
       }
       .ap-fa .quem {
         max-width: 100%;
         overflow: hidden;
-        font-size: 28px;
+        font-size: 30px;
         font-weight: 700;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -2730,7 +2752,7 @@
           const eq = $(`eq-${lado}`)
           eq.style.setProperty("--cor", t.cor)
           eq.querySelector(".nome").textContent = t.nome
-          eq.querySelector(".fas").replaceChildren(...fasDo(t, 48).slice(0, 3))
+          eq.querySelector(".fas").replaceChildren(...fasDo(t, 62).slice(0, 3))
         }
       }
       let serieDe = null // what the series bar was drawn for: a mark won after that pops
@@ -2871,7 +2893,7 @@
         if (focoDe !== chave) {
           focoDe = chave
           const nome = login ? lados.lados[j.time].nomes[login] : j.nome
-          const nova = bolaDo(login, nome, 80, lados.lados[j.time].cor)
+          const nova = bolaDo(login, nome, 96, lados.lados[j.time].cor)
           nova.id = "foco-bola"
           $("foco-bola").replaceWith(nova)
           $("foco-quem").textContent = j.nome
@@ -2907,7 +2929,7 @@
           const caixa = el(
             "div",
             { className: "lado" },
-            el("div", { className: "fas" }, ...fasDo(t, 96)),
+            el("div", { className: "fas" }, ...fasDo(t, 128)),
             el("span", { className: "nome-time", textContent: t.nome }),
             el("span", { className: "jogadores" }, ...nomes),
           )
@@ -2936,7 +2958,7 @@
         g.style.setProperty("--cor", LADOS[n])
         const fas = $("gol-fas")
         fas.classList.toggle("esq", n === 1)
-        fas.replaceChildren(...fasDo(t, 88))
+        fas.replaceChildren(...fasDo(t, 110))
         // The team, who scored, the assist and the speed, in a line under the shout.
         const partes = [el("span", { textContent: t.nome }), el("small", { textContent: e.autor.nome })]
         if (e.assistencia?.nome) partes.push(el("small", { textContent: `assistência de ${e.assistencia.nome}` }))
@@ -3471,7 +3493,7 @@
           const caixa = el(
             "div",
             { className: `pj-time ${n ? "b" : "a"}${vencedor !== null && vencedor !== n ? " perdeu" : ""}` },
-            el("div", { className: "fas" }, ...fasDo(t, 76)),
+            el("div", { className: "fas" }, ...fasDo(t, 128)),
             el("div", { className: "quem" }, el("span", { className: "pj-tag", textContent: daSerie ? titulo : s?.ganhou === n ? "Venceu a série" : "Vitória" }), nome),
           )
           caixa.style.setProperty("--cor", t.cor)
@@ -3517,7 +3539,7 @@
           carregar([login]).then(() => {
             if (!caixa.contains(pose) || !p.vivo) return
             const look = lookDe(aparencias.get(login) ?? null, login)
-            const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 350 })
+            const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: 430 })
             p.retratos.push(r)
             r.festa(Infinity)
           })
@@ -3547,7 +3569,7 @@
           const t = lados.lados[j.time]
           const chat = chatDe(lados, j)
           const atraso = (k) => `--atraso:${c * 70 + k * 35}ms`
-          const cab = el("div", { className: "pj-cel pj-cab", style: `grid-column:${c + 1};grid-row:1;--cor:${t.cor};${atraso(0)}` }, bolaDo(loginDe(lados, j), chat ?? j.nome, 84, t.cor), el("span", { className: "nick", textContent: chat ?? j.nome }))
+          const cab = el("div", { className: "pj-cel pj-cab", style: `grid-column:${c + 1};grid-row:1;--cor:${t.cor};${atraso(0)}` }, bolaDo(loginDe(lados, j), chat ?? j.nome, 106, t.cor), el("span", { className: "nick", textContent: chat ?? j.nome }))
           // The in-game nick under the name, when it's another.
           if (chat && chat.toLowerCase() !== j.nome.toLowerCase()) cab.append(el("span", { className: "no-jogo", textContent: j.nome }))
           const rank = rankAMostrar(loginDe(lados, j))
@@ -4101,14 +4123,14 @@
             carregar([login]).then(() => {
               if (!t0.vivo) return
               const look = lookDe(aparencias.get(login) ?? null, login)
-              const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: t.logins.length > 2 ? 330 : 370 })
+              const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura: t.logins.length > 2 ? 420 : 580 })
               t0.retratos.push(r)
               // Each one cheers in turn as the teams come in.
               setTimeout(() => t0.vivo && r.festa(2400), 900 + (n * t.logins.length + i) * 450)
             })
             return fa
           })
-          const caixa = el("div", { className: `ap-lado ${n ? "b" : "a"}` }, el("p", { className: "ap-nome", textContent: t.nome }), el("div", { className: "ap-fas" }, ...fas))
+          const caixa = el("div", { className: `ap-lado ${n ? "b" : "a"}` }, el("p", { className: "ap-nome", textContent: t.nome }), el("div", { className: `ap-fas${t.logins.length > 2 ? " n3" : ""}` }, ...fas))
           caixa.style.setProperty("--cor", t.cor)
           return caixa
         }
@@ -4136,7 +4158,7 @@
         $("ej-eyebrow").textContent = `${d.rodada} · MD${md}`
         const time = (n) => {
           const t = lados.lados[n]
-          const caixa = el("div", { className: `ej-time ${n ? "b" : "a"}` }, el("div", { className: "fas" }, ...fasDo(t, 104)), el("p", { className: "nome", textContent: t.nome }), pipsDe({ precisa, v }, n, t.cor))
+          const caixa = el("div", { className: `ej-time ${n ? "b" : "a"}` }, el("div", { className: "fas" }, ...fasDo(t, 150)), el("p", { className: "nome", textContent: t.nome }), pipsDe({ precisa, v }, n, t.cor))
           caixa.style.setProperty("--cor", t.cor)
           return caixa
         }
@@ -4168,7 +4190,7 @@
           ...somados.map((j) => {
             const t = lados.lados[j.time]
             const partes = [`${j.pontos} pts`, j.gols ? `${j.gols} ${j.gols === 1 ? "gol" : "gols"}` : null, j.defesas ? `${j.defesas} ${j.defesas === 1 ? "defesa" : "defesas"}` : null].filter(Boolean)
-            return el("div", { className: "ej-destaque" }, bolaDo(j.login, t.nomes[j.login] ?? j.nome, 64, t.cor), el("div", {}, el("b", { textContent: nomeDe(lados, j) }), el("small", { textContent: partes.join(" · ") })))
+            return el("div", { className: "ej-destaque" }, bolaDo(j.login, t.nomes[j.login] ?? j.nome, 80, t.cor), el("div", {}, el("b", { textContent: nomeDe(lados, j) }), el("small", { textContent: partes.join(" · ") })))
           }),
         )
         const sec = $("tela-entrejogos")
@@ -4360,7 +4382,7 @@
           .filter((p) => params.has(p))
           .map((p) => `&${p}=${encodeURIComponent(params.get(p))}`)
           .join("")
-        Object.assign($("torcida"), { hidden: false, src: `torcida.html?cena=campeonato&x=560&largura=700&altura=150&lugares=14&dicas=0${repassar}` })
+        Object.assign($("torcida"), { hidden: false, src: `torcida.html?cena=campeonato&x=560&largura=700&altura=190&lugares=14&dicas=0${repassar}` })
         // Off the air it stops drawing (OBS's events reach only this page).
         const ativo = (sim) => paraTorcida({ torcida: "ativo", sim })
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
