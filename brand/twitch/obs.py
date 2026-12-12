@@ -552,9 +552,10 @@ scenes = [
     scene("Tchau", (camera, in_bye), (filters, filters_at["bye"]), (bye, {})),
 ]
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
-# browser out of the game scenes; they're kept as hidden items, ready to switch on.
+# browser out of the game scenes; they're kept as hidden items, ready to switch on. RLCS · Estúdio hears it (Luan
+# 2026-12-11: the call sits at its desk), as Podcast does.
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Respiração": {"Discord"},
-          "Campeonato": {"Discord", "Navegador"}, "RLCS": {"Discord", "Navegador"}, "RLCS · Estúdio": {"Discord", "Navegador"}}
+          "Campeonato": {"Discord", "Navegador"}, "RLCS": {"Discord", "Navegador"}, "RLCS · Estúdio": {"Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim", "Pós-créditos", "Tchau"}
 for each in scenes:
     if each is bad_play_layer:
