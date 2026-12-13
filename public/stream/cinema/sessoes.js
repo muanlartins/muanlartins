@@ -9,7 +9,8 @@
 //   youtube  a video (valor: its id or its address)
 //   video    a file the browser plays (valor: its address)
 //   pagina   any page (valor: its address)
-//   obs      nothing: the screen is left see-through, so OBS's "Navegador" (or any capture under the page) shows
+//   obs      his own browser: the screen is left see-through over "Cinema · Janela", Brave's window captured under the
+//            page, which the Sala dock's Cinema tab turns on (with Brave's sound, "Navegador") while it's the content
 // The Sala dock's Cinema tab (cinema/painel.js) picks the session and can override its content for the session.
 export const SESSOES = [
   {
@@ -18,7 +19,8 @@ export const SESSOES = [
     subtitulo: "Assistindo junto com o chat",
     cor: "#002fa7",
     detalhe: "#ffd166",
-    conteudo: { tipo: "twitch", valor: "" },
+    // his browser (Luan, 2026-12-13: "achei que nas opções do painel teria esse modo 'livre'")
+    conteudo: { tipo: "obs", valor: "" },
     fita: null,
     painel: null,
   },

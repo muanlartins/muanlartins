@@ -12,7 +12,10 @@
 // - Sessão: a session of cinema/sessoes.js (its title, colours, content, fita and poster panel).
 // - Etapa: Antes (curtains closed, lights on, "Em breve"), Fita, Conteúdo, Intervalo.
 // - Conteúdo: the session's, or another for now (a Twitch channel, a YouTube video, a video's address, any page, or
-//   "Janela do OBS": the screen left clear over "Cinema · Janela", shown by hand in OBS).
+//   "Meu navegador": the screen left clear over "Cinema · Janela", Brave's window captured under the page). While the
+//   screen is clear, this tab turns "Cinema · Janela" and Brave's sound ("Navegador") on in the Cinema scene, and off
+//   again when something else plays (obs-websocket, with the password in the dock's URL; Luan, 2026-12-13: he had to
+//   raise the capture in OBS by hand to show his browser). "Mostrar meu navegador" is that in one click.
 // - Agito: the audience stands up and cheers; beside it one per team of the session (a goal): that team's crowd and
 //   whoever is with both cheer, the other crowd hangs its heads. Under it, how many picked each (!torco).
 //
@@ -20,6 +23,7 @@
 
 import { SESSOES } from "./sessoes.js"
 import { FITAS } from "../fitas/fitas.js"
+import { conectarObs } from "../obs-ws.js"
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 const ler = (k) => {
@@ -29,7 +33,9 @@ const ler = (k) => {
     return null
   }
 }
-const TIPOS = { twitch: "Twitch", youtube: "YouTube", video: "Vídeo", pagina: "Página", obs: "Janela do OBS" }
+const TIPOS = { twitch: "Twitch", youtube: "YouTube", video: "Vídeo", pagina: "Página", obs: "Meu navegador" }
+// the screen left see-through (cinema/tela.js): his browser, or a content with nothing to play
+const claro = (c) => !c || c.tipo === "obs" || !String(c.valor ?? "").trim()
 const ETAPAS = { antes: "Antes", fita: "Fita", conteudo: "Conteúdo", intervalo: "Intervalo" }
 
 /** The scene's latest word, if it spoke in the last 10 s. */
@@ -116,13 +122,16 @@ export function montarPainelCinema(raiz) {
         <option value="youtube">Vídeo do YouTube</option>
         <option value="video">Arquivo de vídeo</option>
         <option value="pagina">Página</option>
-        <option value="obs">Janela do OBS</option>
+        <option value="obs">Meu navegador (Brave)</option>
       </select>
       <input type="text" data-c="valor" placeholder="canal, link ou id" aria-label="Canal, link ou id" />
     </div>
     <div class="linha">
       <button type="button" data-c="usar" class="primario">Passar na tela</button>
       <button type="button" data-c="padrao">O da sessão</button>
+    </div>
+    <div class="linha">
+      <button type="button" data-c="navegador" title="A tela mostra a janela do Brave, com o som dele; a cortina abre">Mostrar meu navegador</button>
     </div>
     <p class="mudo info" data-c="conteudo-info"></p>
 
@@ -193,7 +202,37 @@ export function montarPainelCinema(raiz) {
     mandar({ conteudo: { tipo, valor } })
   }
   $("padrao").onclick = () => mandar({ conteudo: null })
+  $("navegador").onclick = () => mandar({ conteudo: { tipo: "obs", valor: "" }, etapa: "conteudo" })
+  $("tipo").onchange = () => ($("valor").hidden = $("tipo").value === "obs")
   $("fita").onchange = (e) => mandar({ fita: e.target.value || null })
+
+  // ---------- his browser on the screen: "Cinema · Janela" and "Navegador" in OBS ----------
+  const obs = conectarObs(new URLSearchParams(location.hash.slice(1)).get("obs"), {
+    aoMudar: (pronto) => {
+      janelaAplicada = null
+      if (pronto) desenhar()
+    },
+  })
+  let janelaAplicada = null
+  let aplicando = false
+  async function janela(ligada) {
+    if (!obs.pronto || aplicando || janelaAplicada === ligada) return
+    aplicando = true
+    try {
+      let ok = true
+      for (const nome of ["Cinema · Janela", "Navegador"]) {
+        const item = await obs.pedir("GetSceneItemId", { sceneName: "Cinema", sourceName: nome })
+        if (!item) {
+          ok = false
+          continue
+        }
+        if (!(await obs.pedir("SetSceneItemEnabled", { sceneName: "Cinema", sceneItemId: item.sceneItemId, sceneItemEnabled: ligada }))) ok = false
+      }
+      if (ok) janelaAplicada = ligada
+    } finally {
+      aplicando = false
+    }
+  }
 
   // ---------- the fita: fita:comando / fita:estado ----------
   const fita = (c) => localStorage.setItem("fita:comando", JSON.stringify({ ...c, em: Date.now() }))
@@ -225,14 +264,16 @@ export function montarPainelCinema(raiz) {
     }
     const c = desejo.conteudo ?? s.conteudo
     $("conteudo-info").textContent = c
-      ? `Na tela: ${TIPOS[c.tipo] ?? c.tipo}${c.valor ? ` · ${c.valor}` : ""}${desejo.conteudo ? "" : " (o da sessão)"}${c.tipo === "obs" ? " · mostre “Cinema · Janela” na cena" : ""}`
+      ? `Na tela: ${TIPOS[c.tipo] ?? c.tipo}${c.valor ? ` · ${c.valor}` : ""}${desejo.conteudo ? "" : " (o da sessão)"}${claro(c) ? (obs.pronto ? " · o Brave aparece na tela" : " · OBS desconectado: ligue “Cinema · Janela” na mão") : ""}`
       : "Sem conteúdo"
     if (document.activeElement !== $("valor") && document.activeElement !== $("tipo") && c) {
       $("tipo").value = c.tipo
       $("valor").value = c.valor ?? ""
+      $("valor").hidden = c.tipo === "obs"
     }
     $("fita").value = desejo.fita ?? ""
     desenharTimes(est)
+    janela(claro(c))
   }
 
   let fitaVista = ""

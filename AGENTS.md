@@ -137,8 +137,11 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   <time>` (its tag, a word of its name or a player; "os dois" undoes it; `cinema:torcidas`, kept per session) puts
   the team's tag by their name and the two crowds on the poster as a tug of war with the call; a game won, or the
   dock's agito for one team (a goal), stands up that crowd and whoever picked none, the other one hangs its heads. The
-  content (`cinema/tela.js`) is a Twitch channel's player, a YouTube video, a video file, any page, or `obs`: the
-  screen left clear over "Cinema · Janela", a hidden window capture of Brave under the page. The sessions are
+  content (`cinema/tela.js`) is a Twitch channel's player, a YouTube video, a video file, any page, or his browser
+  (`obs`, the "Sessão livre"'s): the screen left clear over "Cinema · Janela", Brave's window captured under the page,
+  which the Sala dock's Cinema tab turns on in OBS with Brave's sound ("Navegador") while the screen is clear and off
+  otherwise ("Mostrar meu navegador"; `public/stream/obs-ws.js`, a small obs-websocket client for docks; Luan,
+  2026-12-13: he had to raise the capture by hand). The sessions are
   `cinema/sessoes.js` (title, colours, content, fita, panel; `livre` and `rlcs-final`); `cinema/painel-rlcs.js` is the
   RLCS session's panel (the series' score and games, each team's players with their numbers in the event, each
   face cut from BLAST's portrait by one crop, since they're all one shoot: Luan, "com o corpo todo tá muito

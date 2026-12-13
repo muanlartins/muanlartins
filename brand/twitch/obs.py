@@ -208,7 +208,8 @@ podcast = browser("Tela · Podcast", "podcast.html")
 # pre-show, public/stream/fitas/) played on the screen before the content. The Sala dock's Cinema tab
 # (cinema/painel.js) picks the session and its step and drives the fita. The content's sound and the page's own go to the stream and to Luan's
 # headphones. "Cinema · Janela" (Brave's window) sits hidden under the page at the screen, for content no page can
-# embed: the session's content "obs" leaves the screen clear for it.
+# embed: the content "obs" (his browser) leaves the screen clear for it, and the Sala dock's Cinema tab shows it and
+# Brave's sound ("Navegador") then.
 cinema = browser("Tela · Cinema", "cinema.html")
 cinema["settings"]["reroute_audio"] = True
 cinema.update(monitoring_type=MONITOR_AND_OUTPUT)
