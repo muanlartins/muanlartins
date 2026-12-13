@@ -4,7 +4,8 @@ Each reel's record is the one YouTube has, content/videos/<date>-<slug>.json (ti
 synthetic); the file is the reel in Videos\\Lives\\<date>\\Shorts\\ whose name after " - " is the slug ("…destaque -
 sem defensor, não tem defesa.mp4"), its cover the "(capa).jpg" beside it. The caption is the title without its
 hashtag, the description's first paragraph and "link na bio" in place of URLs. Both go out at the record's publish_at,
-the same time as YouTube.
+the same time as YouTube. A record with `"instagram_teste"` goes out as a trial reel (non-followers first; since
+2026-12-13, to compare two hooks of one reel).
 
 - **Facebook** schedules natively: the Page's Reels API takes the file now with video_state SCHEDULED, and it shows
   in Business Suite's planner like one scheduled by hand.
@@ -118,13 +119,21 @@ def reel(caminho):
     legenda = (f"{titulo}\n\n{corpo}\n\nTodas as lives, com a transcrição: link na bio. Ao vivo na Twitch: muanlartins"
                f"\n\n#{jogo} #{jogo}Brasil #Twitch #Gaming")
     quando = datetime.fromisoformat(r["publish_at"])
+    # "instagram_teste": a trial reel (shown to non-followers first): "SS_PERFORMANCE" (true) shares it with the
+    # followers by itself if it does well, "MANUAL" waits for the app's button.
+    teste = r.get("instagram_teste")
+    teste = "SS_PERFORMANCE" if teste is True else teste
+    if teste not in (None, "SS_PERFORMANCE", "MANUAL"):
+        sys.exit(f"{slug}: instagram_teste é true, \"SS_PERFORMANCE\" ou \"MANUAL\"")
     return {"slug": f"{data}-{slug}", "video": video, "capa": capa if capa.exists() else None, "legenda": legenda,
-            "quando": quando, "ia": bool(r.get("synthetic"))}
+            "quando": quando, "ia": bool(r.get("synthetic")), "teste": teste}
 
 
 def mostrar(x):
+    teste = f"  · reel de teste ({x['teste']})" if x["teste"] else ""
     print(f"\n{x['slug']}  →  {x['quando'].astimezone(timezone(timedelta(hours=-3))):%d/%m %H:%M} (Brasília)"
-          f"{'  · rótulo de IA' if x['ia'] else ''}")
+          f"{'  · rótulo de IA' if x['ia'] else ''}"
+          f"{teste}")
     print(f"  vídeo: {x['video'].name} ({x['video'].stat().st_size / 1e6:.0f} MB)")
     print(f"  capa:  {x['capa'].name if x['capa'] else '— (o Instagram usa o primeiro quadro)'}")
     print("  legenda:\n" + "\n".join("    " + linha for linha in x["legenda"].splitlines()))
@@ -141,7 +150,7 @@ def subir(x, bucket):
 
 def evento(x, chaves):
     return {"slug": x["slug"], "video": chaves["video"], "capa": chaves.get("capa"), "legenda": x["legenda"],
-            "ia": x["ia"]}
+            "ia": x["ia"], "teste": x["teste"]}
 
 
 def agendar_instagram(x, s):

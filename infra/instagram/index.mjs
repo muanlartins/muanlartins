@@ -1,7 +1,7 @@
 // Publishes one reel on Instagram at the time it was scheduled for. Meta's API publishes a reel but can't schedule
 // one on Instagram (only the Facebook Page's reels take a `scheduled_publish_time`), so scripts/instagram.py uploads
 // the video and its cover to this stack's bucket and makes an EventBridge Scheduler one-off that invokes this
-// function at the reel's `publish_at` with { slug, video, capa, legenda, ia }. Here: presign the two objects for an
+// function at the reel's `publish_at` with { slug, video, capa, legenda, ia, teste }. Here: presign the two objects for an
 // hour, make the REELS container from them (Meta fetches the URLs), wait for it to finish processing, publish, write
 // feitos/<slug>.json (media id, permalink), delete the files. A second invocation for the same slug (Lambda's own
 // async retries, the schedule's) finds feitos/<slug>.json and stops, so a reel is never posted twice. A failure
@@ -79,7 +79,7 @@ export async function handler(evento, deps = {}) {
   const esperar = deps.esperar ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
   const s3 = deps.s3 ?? (await s3Padrao())
   const agora = deps.agora ?? (() => new Date())
-  const { slug, video, capa, legenda, ia } = evento
+  const { slug, video, capa, legenda, ia, teste } = evento
   const bucket = env.BUCKET
   const token = env.TOKEN
   const ig = env.IG_USER
@@ -100,6 +100,12 @@ export async function handler(evento, deps = {}) {
     const campos = { media_type: "REELS", video_url: url(video), caption: legenda, share_to_feed: "true" }
     if (capa) campos.cover_url = url(capa)
     if (ia) campos.is_ai_generated = "true"
+    // A trial reel (Luan, 2026-12-13: two hooks of one reel, to see which holds more people) goes first to
+    // non-followers only; SS_PERFORMANCE shares it with the followers by itself if it does well, MANUAL waits for the app.
+    if (teste) {
+      campos.trial_params = JSON.stringify({ graduation_strategy: teste })
+      delete campos.share_to_feed
+    }
     const { id: container } = await graph(fetchar, `/${ig}/media`, { metodo: "POST", campos, token })
 
     // Meta processes the video on its side: a reel of a minute or two takes about a minute.

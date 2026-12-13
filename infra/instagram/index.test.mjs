@@ -68,6 +68,14 @@ test("handler: makes the container, waits, publishes, records and cleans up", as
   assert.deepEqual(f.apagados, ["videos/x.mp4", "videos/x.jpg", "erros/x.json"])
 })
 
+test("handler: a trial reel goes with its graduation and not to the feed", async () => {
+  const f = falsos()
+  await handler({ ...evento, teste: "SS_PERFORMANCE" }, f)
+  const criar = new URLSearchParams(f.pedidos[0].init.body)
+  assert.deepEqual(JSON.parse(criar.get("trial_params")), { graduation_strategy: "SS_PERFORMANCE" })
+  assert.equal(criar.get("share_to_feed"), null)
+})
+
 test("handler: a rehearsal stops at the finished container", async () => {
   const f = falsos()
   const r = await handler({ ...evento, ensaio: true }, f)
