@@ -28,7 +28,7 @@
         turns them to us with a balloon, then back to the screen; a cheer (the dock's Agito, or a game of the session's
         series ending, from the RLCS hub) stands everyone up celebrating. Their names on their shoulders; the screen's
         light (the session's colour) rims their heads while it plays, the house lights dim them.
-      - The sides (a session whose panel has teams, times()): "!torco <team>" (its tag, a word of its name or a
+      - The sides (a session whose panel has teams, times()): "!torco <team>" or "!torço" (its tag, a word of its name or a
         player) puts its tag by their name and the count on the poster; a game won or the dock's agito for a team
         stands up its crowd and the ones with both, the other crowd hangs its heads.
       - The poster (cinema/sessoes.js's session, its panel from cinema/painel-<painel>.js; RLCS: the series and the
@@ -1092,11 +1092,15 @@
 
       async function falou({ user, name, text, broadcaster, quando }) {
         const login = String(user).toLowerCase()
-        if (broadcaster || login === CHANNEL || login.startsWith("justinfan") || BOTS.has(login)) return
+        if (login.startsWith("justinfan") || BOTS.has(login)) return
         if (Date.now() - quando > 30 * 60000) return
+        // !torco, !torço, !torcô… (with or without the cedilla: Luan typed "!torço vitality" on 2026-12-13 and nothing
+        // happened); the channel's own counts on the poster but never takes a seat
+        const canal = broadcaster || login === CHANNEL
+        const torco = /^!tor[cç](?:o|ô|ó|õ|er|endo)(?=\s|$)\s*(.*)$/i.exec(text.trim())
+        if (torco) return torcer(login, torco[1], quando, canal)
+        if (canal) return
         if (name) nomes.set(login, name)
-        const torco = /^!torc(?:o|ô|ó|õ|er|endo)\b\s*(.*)$/i.exec(text.trim())
-        if (torco) return torcer(login, torco[1], quando)
         if (text.startsWith("!")) return
         ultimas.set(login, Math.max(ultimas.get(login) ?? 0, quando))
         const f = await acomodar(login)
@@ -1217,7 +1221,7 @@
         return null
       }
       const NINGUEM = new Set(["osdois", "ambos", "dois", "nenhum", "tanto", "tantofaz", "neutro"])
-      async function torcer(login, texto, quando) {
+      async function torcer(login, texto, quando, semAssento = false) {
         if (!timesDaSessao().length) return
         const n = normT(texto)
         const t = NINGUEM.has(n) || n.startsWith("osdois") ? null : acharTime(texto)
@@ -1229,6 +1233,7 @@
           localStorage.setItem(TORCIDAS, JSON.stringify(torcidas))
         } catch {}
         contarTorcida()
+        if (semAssento) return
         ultimas.set(login, Math.max(ultimas.get(login) ?? 0, quando))
         const f = await acomodar(login)
         if (!f) return
