@@ -28,7 +28,16 @@ sentence: each edge on a pause, `partidas.py` prints the mic's level there); his
 he talks; a slowed, pushed-in replay for the play that deserves it; captions written by hand and proofread (names by
 nick); no tracking circles. A "fala" beat is the game alone (Jogo.mp4, placed by its sound and picture against the
 live's, `cortes.offset`/`picture_lag`) with his camera (Câmera.mkv, `camera_sound`/`camera_lag`) in a box at the bottom
-left; "fonte": "live" uses Live.mp4 as it was (a scene the game recording doesn't have: the Campeonato's overlay).
+left, **as it went out on the stream**: cut from Live.mp4 itself, so his camera filter of the moment (the Narrador's,
+Santa's hat…) is there as on the matches that follow, and it's in sync with the live's sound by construction (Luan,
+2026-12-13, on the first hooks, cut from the raw Câmera.mkv: "não era pra eu tar com filtro de narrador? Achei um pouco
+esquisito"). Where the camera sits depends on the scene (Jogo, Campeonato, Conversa, Cinema…): the scenes' camera
+boxes are read from OBS's scene collection (`camera_boxes`), and each beat takes the box of the scene on air by OBS's log
+(`scene_switches`); for a scene without one in the collection (renamed or retired since), the box whose picture matches
+the raw camera at that moment (`camera_on_air`); with none, it falls back to Câmera.mkv and says so. Checked on the 12-12
+live, a still per scene (Jogo, Campeonato with the Narrador, Sorteio, Conversa, the RLCS co-stream): the log picked
+the right box every time; the picture match did too, but scores low (~0.4) under the Narrador's stadium. "fonte": "live" uses
+Live.mp4 as it was (a scene the game recording doesn't have: the Campeonato's overlay).
 
 Sound: the live's track 1 (everything) of each beat, a slowed one at half speed (atempo, pitch kept), a whoosh into a
 slowed play, an impact on its `contato`, a riser into the question; all levelled to -14 LUFS like the matches. The hook
@@ -37,8 +46,10 @@ stinger like every other join.
 """
 
 import json
+import re
 import subprocess
 import sys
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -46,10 +57,10 @@ from PIL import Image, ImageDraw, ImageFilter
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from content import ROOT  # noqa: E402
-from cortes import camera_lag, camera_sound, offset, parts as pieces, picture_lag  # noqa: E402
+from cortes import camera_lag, camera_sound, local, offset, parts as pieces, picture_lag  # noqa: E402
 from destaque import CAMERA_LAG, KLEIN, KLEIN_CLARO, KLEIN_DARK, NOITE, PAPER, grotesk, plate  # noqa: E402
 from thumb import recording  # noqa: E402
-from windows import TEMP, VIDEOS  # noqa: E402
+from windows import TEMP, VIDEOS, home  # noqa: E402
 
 W, H, FPS = 1920, 1080, 60
 SFX = ROOT / ".claude" / "skills" / "short-editing" / "assets" / "sfx"
@@ -125,6 +136,114 @@ def arquivo(roteiro):
 
 # --- Where each beat is in the game's and the camera's recordings --------------------------------------------
 
+SCENES = "AppData/Roaming/obs-studio/basic/scenes/Live.json"  # OBS's scene collection, under %USERPROFILE%
+LOGS = "AppData/Roaming/obs-studio/logs"  # OBS's logs: every scene switch, with its time
+CAMERA_SIZE = (1280, 720)  # what the Filtros page (the camera with its filter) draws, filled into its box
+HEAD = ((300 + 170) / 854, (135 + 170) / 480)  # CAM_CROP's centre (his head) as a fraction of the camera
+INSET = 6  # px kept off a box's edge: December's lights and the frames are drawn over it
+MATCH = 0.5  # the least correlation between a box on the live and the raw camera to call it his camera
+
+
+def camera_boxes():
+    """{(x, y, w, h): [scenes]}: where each scene of OBS's collection shows his camera on the 1920×1080 canvas (the
+    "Filtros" item, the camera with its filter, filling its bounds). Scenes that cut him out of it (Terapia, Aula: the
+    box runs off the canvas) have none."""
+    data = json.loads((home() / SCENES).read_text(encoding="utf-8"))
+    boxes = {}
+    for scene in data["sources"]:
+        if scene.get("id") != "scene":
+            continue
+        for item in scene["settings"].get("items", []):
+            if item["name"] != "Filtros" or not item.get("visible", True) or item.get("bounds_type") != 3:
+                continue
+            x, y = round(item["pos"]["x"]), round(item["pos"]["y"])
+            w, h = round(item["bounds"]["x"]), round(item["bounds"]["y"])
+            if x >= 0 and y >= 0 and x + w <= W and y + h <= H and w > 0 and h > 0:
+                boxes.setdefault((x, y, w, h), []).append(scene["name"])
+    return boxes
+
+
+def scene_switches(date, table):
+    """[(Live.mp4 second, scene)]: every switch of OBS's program scene in the day's logs (as momentos.py reads them)."""
+    day, found = datetime.fromisoformat(date), []
+    first = datetime.fromisoformat(table["Live"][0]["inicio"]).timestamp()
+    for log in sorted((home() / LOGS).glob("*.txt")):
+        try:
+            opened = datetime.strptime(log.stem, "%Y-%m-%d %H-%M-%S")
+        except ValueError:
+            continue
+        if not timedelta(days=-1) <= opened - day <= timedelta(days=1):
+            continue
+        clock, last = opened, None
+        for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+            m = re.match(r"(\d\d):(\d\d):(\d\d)\.(\d{3}): (?:User )?[Ss]witched to scene '(.*)'", line)
+            if not m:
+                continue
+            at = clock.replace(hour=int(m[1]), minute=int(m[2]), second=int(m[3]), microsecond=int(m[4]) * 1000)
+            if last and at < last:  # past midnight
+                clock += timedelta(days=1)
+                at += timedelta(days=1)
+            last = at
+            found.append((local(table, "Live", at.timestamp()) if at.timestamp() >= first else -1.0, m[5]))
+    return sorted(found)
+
+
+def scene_at(switches, t):
+    return next((scene for at, scene in reversed(switches) if at <= t), None)
+
+
+def frame_at(path, t, w, h, gray=True):
+    raw = subprocess.run(["nice", "-n", "19", "ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", str(path), "-frames:v",
+                          "1", "-vf", f"scale={w}:{h},format={'gray' if gray else 'rgb24'}", "-f", "rawvideo", "-"],
+                         capture_output=True, check=True).stdout
+    return np.frombuffer(raw, np.uint8).reshape(h, w, *(() if gray else (3,))).astype(np.float32)
+
+
+def filled(w, h):
+    """The camera (CAMERA_SIZE) filled into a w×h box, as OBS's "scale outer" bounds draw it: [x0, y0, scale] of the
+    camera's own pixels at the box's corner."""
+    k = max(w / CAMERA_SIZE[0], h / CAMERA_SIZE[1])
+    return (CAMERA_SIZE[0] * k - w) / 2, (CAMERA_SIZE[1] * k - h) / 2, k
+
+
+def camera_on_air(live, t, cam_file, c, boxes):
+    """(box, score): which of the scenes' camera boxes shows his camera in Live.mp4 at t, compared with the raw camera
+    at c (Câmera.mkv) filled into each. Only where he is counts: the raw camera's background is one blue (NVIDIA
+    Broadcast's), which a filter may swap (the Narrador's stadium), so pixels near that blue are left out."""
+    shot = frame_at(live, t, W, H, gray=False)
+    cam = frame_at(cam_file, c, *CAMERA_SIZE, gray=False)
+    bg = np.median(np.concatenate([cam[:8].reshape(-1, 3), cam[:, :8].reshape(-1, 3), cam[:, -8:].reshape(-1, 3)]),
+                   axis=0)
+    best = (None, -1.0)
+    for (x, y, w, h) in boxes:
+        x0, y0, k = filled(w, h)
+        crop = cam[int(y0 / k):int((y0 + h) / k), int(x0 / k):int((x0 + w) / k)]
+        b = np.array(Image.fromarray(crop.astype(np.uint8)).resize((128, 72))).astype(np.float32)
+        a = np.array(Image.fromarray(shot[y:y + h, x:x + w].astype(np.uint8)).resize((128, 72))).astype(np.float32)
+        him = np.abs(b - bg).sum(axis=2) > 90
+        if him.mean() < 0.05:
+            continue
+        a, b = a.mean(axis=2)[him], b.mean(axis=2)[him]
+        a, b = a - a.mean(), b - b.mean()
+        score = float((a * b).sum() / (np.sqrt((a * a).sum() * (b * b).sum()) + 1e-6))
+        if score > best[1]:
+            best = ((x, y, w, h), score)
+    return best
+
+
+def head_square(box):
+    """[x, y, side] on the live's canvas: a square around his head and shoulders inside the camera's box, the size of
+    CAM_CROP's 340 px of the camera widened by 1.4 (a small box would be blown up past its pixels), never past it."""
+    x, y, w, h = box
+    x0, y0, k = filled(w, h)
+    side = int(min(w - 2 * INSET, h - 2 * INSET, 1.4 * 340 / 854 * CAMERA_SIZE[0] * k))
+    cx = x + HEAD[0] * CAMERA_SIZE[0] * k - x0
+    cy = y + HEAD[1] * CAMERA_SIZE[1] * k - y0
+    qx = int(min(max(cx - side / 2, x + INSET), x + w - INSET - side))
+    qy = int(min(max(cy - side / 2, y + INSET), y + h - INSET - side))
+    return [qx, qy, side]
+
+
 def sincronia(roteiro, beats):
     """{beat start: (Jogo.mp4 second, Câmera.mkv second)} for the beats drawn from the separate recordings, cached in
     TEMP. Measured as destaque.py does (the game by its sound, then its picture; the camera by the mic, then his head),
@@ -146,6 +265,28 @@ def sincronia(roteiro, beats):
                              "camera": a + sound - late if sound is not None and late is not None and cq >= 0.3 else None,
                              "som": sound}
         cache.write_text(json.dumps(known, indent=1))
+    # Where his camera was on the screen: the scene on air by OBS's log, when it's one of the collection's with a camera
+    # box all through the beat; otherwise (a scene renamed or retired since, no log) the box whose picture matches the
+    # raw camera's.
+    boxes = switches = None
+    for b in beats:
+        v = known[f"{b['de']:.2f}"] if b.get("fonte") != "live" else None
+        if v is None or "tela" in v:
+            continue
+        if boxes is None:
+            boxes, switches = camera_boxes(), scene_switches(date, table)
+        by_name = {name: box for box, names in boxes.items() for name in names}
+        c = v["camera"] if v["camera"] is not None else b["de"] + (v["som"] or 0.0) - CAMERA_LAG
+        mid = (b["ate"] - b["de"]) / 2
+        scenes = {scene_at(switches, t) for t in (b["de"] + 0.5, b["de"] + mid, b["ate"] - 0.5)}
+        box, score = camera_on_air(live, b["de"] + mid, cam, c + mid, boxes)
+        how = "imagem"
+        if len(scenes) == 1 and (scene := scenes.pop()) in by_name:
+            box, how = by_name[scene], f"cena {scene} (log do OBS)"
+        v["tela"] = {"caixa": list(box) if box else None, "cenas": boxes.get(box), "nota": round(score, 2),
+                     "como": how,
+                     "quadrado": head_square(box) if box and (how != "imagem" or score >= MATCH) else None}
+        cache.write_text(json.dumps(known, indent=1))
     games = [v["jogo"] - float(k) for k, v in known.items() if v["jogo"] is not None]
     cams = [v["camera"] - float(k) for k, v in known.items() if v["camera"] is not None]
     out = {}
@@ -159,7 +300,13 @@ def sincronia(roteiro, beats):
         c = v["camera"]
         if c is None:
             c = b["de"] + (float(np.median(cams)) if cams else (v["som"] or 0.0) - CAMERA_LAG)
-        out[b["de"]] = (j, c)
+        out[b["de"]] = (j, c, v["tela"]["quadrado"])
+        if v["tela"]["quadrado"] and v["tela"]["nota"] < MATCH:
+            print(f"  gancho {b['de']:.1f}: câmera pela {v['tela']['como']}, a imagem bate pouco ({v['tela']['nota']}):"
+                  " olhe o quadro")
+        if v["tela"]["quadrado"] is None:
+            print(f"! gancho {b['de']:.1f}: a câmera não aparece na live (melhor caixa {v['tela']['caixa']}, nota "
+                  f"{v['tela']['nota']}): vai a do Câmera.mkv, sem o filtro")
     return out
 
 
@@ -299,11 +446,17 @@ def frames(roteiro, beats, sync):
     for b in beats:
         n = b["frames"]
         own = b.get("fonte") == "live"
-        j, c = sync.get(b["de"], (None, None))
+        j, c, square = sync.get(b["de"], (None, None, None))
         if b["vel"] == 1.0:
             pics = reader(live if own else game_file, b["de"] if own else j, n, W, H)
-            cx, cy, cw, ch = b.get("recorte", CAM_CROP)
-            cams = None if own else reader(cam_file, c, n, BOX[2], BOX[3], vf=f"crop={cw}:{ch}:{cx}:{cy}")
+            if own:
+                cams = None
+            elif square:  # the camera as it went out, filter and all, from the live itself
+                qx, qy, side = square
+                cams = reader(live, b["de"], n, BOX[2], BOX[3], vf=f"crop={side}:{side}:{qx}:{qy}")
+            else:
+                cx, cy, cw, ch = b.get("recorte", CAM_CROP)
+                cams = reader(cam_file, c, n, BOX[2], BOX[3], vf=f"crop={cw}:{ch}:{cx}:{cy}")
             title = title_img(b["titulo"]) if b.get("titulo") else None
             tx, ty = TITLE_AT[b.get("titulo_lugar", "topo")]
             groups = word_starts(b["falas"])

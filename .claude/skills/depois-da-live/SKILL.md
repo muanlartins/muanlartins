@@ -347,7 +347,10 @@ what keeps it from being the 11-18 montage:
   answers it. A beat may show an earlier result that sets the question up (the series at 1 a 1), never the end.
 - **Each beat on a pause of his microphone**, nothing cut mid-sentence: the plan prints `!` for an edge where his mic
   is above -45 dB (between two sentences with no silence, a word gap of about -40 dB is the best there is; say so).
-- His camera big in the brand's frame when he talks; a slowed, pushed-in replay only for the play that deserves it
+- His camera big in the brand's frame when he talks, **as it went out on the stream**, filter and all (cut from
+  Live.mp4's camera box of the scene on air by OBS's log, not the raw Câmera.mkv: Luan, 12-13, on the first hooks, "não era pra eu
+  tar com filtro de narrador? Achei um pouco esquisito"; the render prints `!` for a beat where it fell back to the
+  raw camera); a slowed, pushed-in replay only for the play that deserves it
   (half speed, a whoosh in, an impact on the touch), never over his narration (it slurs); a title per beat that
   delivers on the video's title, placed under (`"titulo_lugar": "baixo"`) when the game's own scoreboard is up;
   captions written by hand, proofread, names by nick (Exponja, Pão, JK), never blaming a teammate. A slow beat's
