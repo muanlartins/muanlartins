@@ -124,6 +124,10 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   (`obs.py`'s `VOICE`), every voice a set of its 16 parameters in `public/stream/vozes.js`, picked in the Filtros dock
   ("Voz no microfone") or brought by the camera filter on (John's Gigante, the Elfo's, Papai Noel's, the Grinch's).
   The `obs` skill has how it reaches OBS; `scripts/vozes/amostras.mjs` renders the voices over a live's mic track.
+- **The rooms' balloons** (the Cinema, the Aula, the Terapia): up to three chat lines at once, kept apart and with
+  Twitch's emotes as pictures, by `public/stream/baloes.js` (Luan, 2026-12-13: "quando 2… falam juntos os textos
+  competem e 1 some"; until then a new line wiped the one being read). The game scenes' stand queues its lines at the
+  rail instead (`arquibancada3d.js`: six waiting, each up to 20 s).
 - **The Cinema** (Luan, 2026-12-12: "um 'cinema' pra visualização de algum conteúdo, uma cena fixa, que a gente pode
   customizar pra quando houver conteúdos especiais a serem assistidos"; it replaced the RLCS co-stream's three scenes of
   2026-12-11, RLCS, RLCS · Estúdio and RLCS · Pré-jogo, whose studio, analysis desk, split stand and bolão went unused
@@ -132,7 +136,8 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   (Antes, Intervalo) and open (Fita, Conteúdo), the house lights dimming as it plays, the session's colour glowing round
   it; whoever is in the chat seated in two rows in front of it, their backs to us (`exibido` characters on the Aula's
   sitting clips, popcorn and cups), turning round with a balloon when they talk and standing up to cheer on an
-  "Agito" or a game won in an RLCS session; the session's poster under the camera ("Em cartaz", with its panel).
+  "Agito" or a game won in an RLCS session, a follow spot on whoever talks and on the side cheering (the rest of the
+  room darker meanwhile; Luan, 2026-12-13); the session's poster under the camera ("Em cartaz", with its panel).
   **Each one cheers for their side** (Luan, 2026-12-13): in a session whose panel has teams, the chat's `!torco
   <time>` (its tag, a word of its name or a player; "os dois" undoes it; `cinema:torcidas`, kept per session) puts
   the team's tag by their name and the two crowds on the poster as a tug of war with the call; a game won, or the
