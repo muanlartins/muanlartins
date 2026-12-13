@@ -1,8 +1,8 @@
 // The viewers' tournament pre-show (prejogo.html has what it is and its parameters). The RLCS pre-show's grammar
-// (rlcs-apresentacao/apresentacao.js: a GSAP timeline per slide, the 45° wipe with the ball on boost, the lattice and
+// (fitas/kit/motor.js, from the RLCS pre-show: a GSAP timeline per slide, the 45° wipe with the ball on boost, the lattice and
 // streaks behind, its sounds and music) over the chat's own: the 3D characters, the ranks from !rank, and every
 // number from the draws kept (estatisticas.js).
-import { criarSom, renderizar } from "../rlcs-apresentacao/som.js"
+import { criarSom, renderizar } from "../fitas/kit/som.js"
 import * as E from "./estatisticas.js"
 import { lookDe, poseDaFesta, retrato } from "../fas3d.js"
 import { emblema, rankDe, rankDoValor, valorDe } from "../rank/rank-rl.js"
