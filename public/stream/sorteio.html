@@ -532,10 +532,11 @@
         font-weight: 600;
       }
 
-      /* One match: the two teams face to face. */
+      /* One match: the two teams face to face, each on an equal half whatever its header holds (2026-12-13: a
+         winner's long "média" and VENCEU widened its 1fr past its half and pushed the 2v2 to the right). */
       .confronto {
         display: grid;
-        grid-template-columns: 1fr auto 1fr;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         align-items: start;
         gap: 24px;
         margin-top: 36px;
@@ -628,7 +629,20 @@
         height: 40px;
         object-fit: contain;
       }
+      /* Tight, the average's words give way first (its emblem stays), then the team's name. */
+      .equipe .nome-time .media-time {
+        flex: 0 100 auto;
+        min-width: 40px;
+        overflow: hidden;
+      }
+      .equipe .nome-time .media-time .texto {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .equipe .nome-time .nome {
+        flex: 0 1 auto;
+        min-width: 0;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -916,7 +930,7 @@
         const v = logins.map((l) => valorDe(s.ranks?.[l])).filter((x) => x !== null)
         return v.length ? rankDoValor(v.reduce((a, b) => a + b, 0) / v.length) : null
       }
-      const mediaEl = (rank, prefixo = "média") => el("span", { className: "media-time" }, el("img", { src: emblema(rank.id), alt: "" }), `${prefixo} ${rank.nome}`)
+      const mediaEl = (rank, prefixo = "média") => el("span", { className: "media-time" }, el("img", { src: emblema(rank.id), alt: "" }), el("span", { className: "texto", textContent: `${prefixo} ${rank.nome}` }))
 
       // --- The fans: their looks from the profile API, their balls baked once ------------------------------------
       // A ball waits for its look: baking one before the look came would keep the default fan for good.
