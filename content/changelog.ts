@@ -162,14 +162,6 @@ export const UPCOMING: Upcoming[] = [
     title: "As lives de cada torcedor",
     text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
   },
-  {
-    id: "pos-creditos",
-    status: "agora",
-    tag: "live",
-    title: "O fim da live numa cena só",
-    text: "Os melhores lances do dia na tela, e depois o quadro de quem assistiu: seu tempo, seu rank de Σ e há quanto tempo você está com a gente, com o !tchau na contagem que fecha a live.",
-    credits: [{ by: "exp0nja" }],
-  },
 
   {
     id: "retrospectiva",
@@ -211,6 +203,18 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "pos-creditos",
+    date: "2026-12-12",
+    tag: "live",
+    title: "O fim da live numa cena só",
+    text: "Os melhores lances do dia na tela, e depois o quadro de quem assistiu: seu tempo, seu rank de Σ e há quanto tempo você está com a gente, com o !tchau na contagem que fecha a live.",
+    credits: [{ by: "exp0nja" }],
+    media: [
+      media("fim-da-live", "O quadro de quem esteve hoje: cada torcedor com o personagem, o rank de Σ, as lives, desde quando e o tempo de hoje, ao lado da contagem e dos números da live", { video: true }),
+      media("fim-da-live-lances", "Um dos melhores lances do dia na tela inteira, com a câmera no canto e o rótulo Meu gol, 79 km/h"),
+    ],
+  },
   {
     id: "pre-jogo-da-torcida",
     date: "2026-12-12",
