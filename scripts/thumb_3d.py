@@ -1,6 +1,6 @@
 """The 3D layers for thumb_v3.py, lit like Luan's reaction photos: transparent PNGs, Blender headless, Cycles on CUDA.
 
-    ~/.local/bin/blender -b --factory-startup --python scripts/thumb_v3_3d.py -- poleiro-esq|poleiro-dir|voo|bola
+    ~/.local/bin/blender -b --factory-startup --python scripts/thumb_3d.py -- poleiro-esq|poleiro-dir|voo|bola
 
 A perched car also writes <name>-carro.png, the car without its shadow.
 
@@ -9,7 +9,7 @@ thumb_v2.grade() adds a warm rim on the right and a cool one on the left, so the
 cars stand on a shadow catcher, so the PNG carries their contact shadow in its alpha.
 
 The models are public/models (Jako, CC BY 4.0: credit them in the video description when a thumbnail uses them).
-Writes $TRES_D (default D:\\Videos\\Previas\\experimentos\\thumbs\\v3\\3d).
+Writes $TRES_D (default D:\\Videos\\Previas\\experimentos\\thumbs\\v3\\3d); thumb_rosto.py renders the ball into the reaction library (D:\\Videos\\Partes\\Reacoes\\3d) when it lacks it.
 """
 import math
 import os

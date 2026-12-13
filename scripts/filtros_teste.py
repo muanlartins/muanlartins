@@ -16,7 +16,8 @@ given with --video= (Y4M or MJPEG: `ffmpeg -ss 1500 -i "<live>/… Câmera.mkv" 
 the agents' looks, gestures and the body mask; a live's Câmera.mkv is already framed, so add --params=zoom=1
 (--params= adds anything to the page's URL: zoom=1&fundo=…).
 
---tela=1920x1080 takes the screenshots at that size (960x540 by default), for a still worth using (a thumbnail).
+--tela=1920x1080 takes the screenshots at that size (960x540 by default), and --limpo without the page's HUD, for a
+still worth using (thumb_rosto.py's filter effect).
 
 --visita=<s> sends each one-off as the Efeitos dock's visit does ({ visita: { filtro, acao, ate, desde } }, `ate` s seconds
 after it's sent, as the Lance ruim's: `sigma lance:0.2,1,3,4.5 --visita=4`), and --escolha=<id> sets the Filtros dock's
@@ -167,7 +168,7 @@ def step(base, name):
     return json.loads(urllib.request.urlopen(f"{base}/passo?nome={urllib.parse.quote(name)}", timeout=5).read())
 
 
-async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha=None, tela=(960, 540)):
+async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha=None, tela=(960, 540), limpo=False):
     port = serve()
     sim = None
     if jogo:
@@ -198,6 +199,8 @@ async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha
         await page.wait_for_function("window.filtros && window.filtros.vfx && window.filtros.trackers", timeout=900000, polling=1000)
         await page.wait_for_timeout(5000)
         await page.evaluate(SOUNDS)
+        if limpo:
+            await page.add_style_tag(content="#hud { display: none !important }")
         if escolha:
             # The Filtros dock's choice, then long enough for the page to let go of the camera if it's none.
             await page.evaluate(f"dispatchEvent(new CustomEvent('muanlartins-filtro', {{ detail: {{ filtro: {json.dumps(escolha)} }} }}))")
@@ -259,7 +262,7 @@ def main():
         plan.append((name, [float(t) for t in times.split(",")] if times else DEFAULT_TIMES))
     if any(a.startswith("@") for a, _ in plan) and not jogo:
         raise SystemExit("@steps need --jogo=")
-    asyncio.run(run(filtro, plan, video, params, seed, jogo, visita, escolha, tela))
+    asyncio.run(run(filtro, plan, video, params, seed, jogo, visita, escolha, tela, "--limpo" in sys.argv))
 
 
 if __name__ == "__main__":

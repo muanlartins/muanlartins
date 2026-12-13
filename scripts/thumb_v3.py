@@ -6,7 +6,7 @@ things touching him instead of floating beside him.
 Luan on round 2: the close faces (C) worked, the game behind him was visual chaos, B's Klein ground was right but its
 Octane and ball were lost, with no link to him; the quick chat bubble wasn't bad; a filter of ours now and then. So
 every variant is his face close on the Klein ground, and the 3D interacts with him, lit like his photo
-(scripts/thumb_v3_3d.py: key front-right-above, warm rim right, cool rim left) and sitting on him (contact shadow
+(scripts/thumb_3d.py: key front-right-above, warm rim right, cool rim left) and sitting on him (contact shadow
 only where he is, his body in front of what passes behind him):
 - medalha: the cut's rank emblem worn as a medal on a Klein ribbon that goes behind his neck (champion);
 - poleiro: a small Octane perched on his shoulder like a parrot, saying the cut's quick chat (champion, farra);

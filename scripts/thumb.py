@@ -31,6 +31,19 @@ it, one thumbnail (Luan, 2026-11-27; the `depois-da-live` skill), the rest is fi
   him from that box of Live.mp4 instead, as the stream showed him, for the sheet and the thumbnail both: the camera's
   box in the scene of that moment, inside its frame (each scene has its own, so give a `--trecho` of that scene).
 
+**The template since 2026-12-13 is `--modelo rosto`** (thumb_rosto.py has its rules): his face very close, from the
+reaction library (D:\\Videos\\Partes\\Reacoes, HD photos, `--reacao <name>`) on the channel's Klein ground with its
+lattice, the hook and the tag, a small proof only when it helps, an effect now and then; no sheet, no recordings:
+
+    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada-1 --texto "VALENDO O|CHAMPION" \
+        --folha champion --prova "diamond-3>champion-1" --placar "4 × 3 · PRORROGAÇÃO"
+    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao choque-2 --texto "..." --efeito bola
+    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada-2 --texto "..."   # the VOD's
+
+`--efeito filtro` (the real Narrador filter on him) only makes drafts (`--saida`): its booth picture has the UEFA
+Champions League's marks, so it stays off what gets published until a clean booth picture exists. The camera
+template (the sheet and `--quadro`, above) stays for a moment the library has no face for.
+
 Writes brand/youtube/thumbnails/live-<date>.jpg (JPEG: YouTube takes 2 MB at most), which youtube.py prefers over
 build.py's plain live-<date>.png. Never deletes anything.
 """
@@ -426,6 +439,47 @@ def parse_time(text):
     return seconds
 
 
+def _picked(date):
+    page = LIVES / f"{date}.json"
+    return json.loads(page.read_text()).get("youtube", {}).get("thumb", {}) if page.exists() else {}
+
+
+def rosto(args):
+    """The face template (thumb_rosto.py): the library's photo, the hook, the tag; a live's pick kept for --refazer."""
+    import thumb_rosto
+
+    if args.refazer:
+        picked = _picked(args.date)
+        for key in ("reacao", "texto", "prova", "placar", "efeito"):
+            setattr(args, key, getattr(args, key) or picked.get(key))
+        args.emblema = args.emblema or picked.get("emblema", False)
+    if not args.reacao:
+        raise SystemExit("--modelo rosto quer --reacao (D:\\Videos\\Partes\\Reacoes\\indice.jpg)")
+    label = args.etiqueta or (f"CORTE DA LIVE · {args.date[8:10]}/{args.date[5:7]}" if args.folha
+                              else f"AO VIVO · {args.date[8:10]}/{args.date[5:7]}")
+    ranks = args.prova
+    if args.emblema and not ranks:
+        rank = brand_rank(args.date)
+        ranks = [THUMBS / "ranks" / f"{rank[0]}-{rank[1]}.png"] if rank else None
+    out = Path(args.saida) if args.saida else None
+    image = thumb_rosto.compor(args.reacao, args.texto or "", label, ranks, args.placar, args.efeito,
+                               rascunho=bool(out))
+    target = out or THUMBS / (f"{args.date}-{args.folha}.jpg" if args.folha else f"live-{args.date}.jpg")
+    image.convert("RGB").save(target, quality=90, optimize=True)
+    print(f"{target}  ({target.stat().st_size // 1024} KB)")
+    if args.efeito == "bola":
+        print("a bola é modelo do Jako (CC BY 4.0): na descrição, \"Modelos 3D do Octane e da bola: Jako (CC BY 4.0).\"")
+    if not out and not args.folha:
+        page = LIVES / f"{args.date}.json"
+        live = json.loads(page.read_text())
+        live.setdefault("youtube", {})["thumb"] = {"modelo": "rosto", "reacao": args.reacao, "texto": args.texto or "",
+                                                   "emblema": bool(args.emblema),
+                                                   **{k: getattr(args, k) for k in ("prova", "placar", "efeito")
+                                                      if getattr(args, k)}}
+        write_live(page, live)
+    return target
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("date")
@@ -439,7 +493,17 @@ def main():
     parser.add_argument("--trecho", action="append", default=[], help="the sheet only from here: Live.mp4 a-b")
     parser.add_argument("--da-live", metavar="x,y,w,h", help="him from this box of Live.mp4 (with the filter), not the camera recording")
     parser.add_argument("--folha", help="the sheet's name, for a sheet of --trecho (Thumb\\candidatos <folha>.jpg)")
+    parser.add_argument("--modelo", choices=("camera", "rosto"), default="camera",
+                        help="rosto: the template since 12-13, his face from the reaction library (thumb_rosto.py)")
+    parser.add_argument("--reacao", help="rosto: the library's photo (D:\\Videos\\Partes\\Reacoes\\indice.jpg), e.g. risada-1")
+    parser.add_argument("--prova", help='rosto: small rank emblems, "diamond-3>champion-1" (a climb) or "platinum-3 x grand-champion-1"')
+    parser.add_argument("--placar", help='rosto: a small score plate, "4 × 3 · PRORROGAÇÃO"')
+    parser.add_argument("--efeito", choices=("bola", "filtro"),
+                        help="rosto, now and then: bola (the ball at his face); filtro (the Narrador filter: drafts only, "
+                             "its booth shows the UEFA Champions League's marks, off for publishing until a clean booth exists)")
     args = parser.parse_args()
+    if args.modelo == "rosto" or (args.refazer and _picked(args.date).get("modelo") == "rosto"):
+        return rosto(args)
     box = tuple(int(v) for v in args.da_live.split(",")) if args.da_live else None
     if box and len(box) != 4:
         parser.error("--da-live quer x,y,w,h")
