@@ -1,18 +1,20 @@
 """The channel's thumbnail template since 2026-12-13, "rosto": Luan's face very close, from the reaction library, on
 the channel's own ground, with the hook. thumb.py's `--modelo rosto` uses it; alone it draws the library's sheet.
 
-    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada-1 --texto "VALENDO O|CHAMPION" \\
+    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada --texto "VALENDO O|CHAMPION" \\
         --folha champion [--prova "diamond-3>champion-1"] [--placar "4 × 3 · PRORROGAÇÃO"] [--efeito bola]
     scripts/.venv/bin/python scripts/thumb_rosto.py --biblioteca [out.jpg]   # every photo in the template
 
 Luan, after three rounds (12-13): "rosto bem aproximado, fundo da identidade do canal, efeitos esporádicos, corte
 natural da foto em detrimento de fazer um corte reto seco tirando meu braço ou algo assim". So:
 - **The photo** is one of D:\\Videos\\Partes\\Reacoes (retouched, cut out; scripts/reacoes/, LEIAME.md there): pick the
-  reaction that matches the video's story. Graded for the thumbnail (retocar.grade, a little drama).
+  reaction that matches the video's story, one photo per reaction (the repeats are in Reacoes\\descartadas). Graded for
+  the thumbnail (retocar.grade, a little drama, without its cool rim from the left) after limpar_borda() takes the
+  white wall's grey out of his curls' see-through edge (it read as a halo on Klein).
 - **The framing** is round 2's C: his head (face box × 1.45) 82% of the height, centred at 72% of the width, the face's
   top 2% down. **The photo leaves the frame through the canvas's edges, as a photo would**: where his arm or shirt
   meets the photo's own edge, that edge must fall outside the canvas. The framing grows (head up to 96%) and moves
-  down (up to 12%) until it does; a photo that can't (both elbows cut by the photo: maos-na-cabeca, foi-mal-1) is
+  down (up to 12%) until it does; a photo that can't (both elbows cut by the photo: maos-na-cabeca) is
   refused, never faded or cut straight. `--biblioteca` shows which photos fit and how.
 - **The ground** is the identity's: Klein #002FA7 with its lattice (brand/interface.md, "The lattice": ±45° hairlines,
   24 px, Klein claro at 0.22). Nothing else: no game, no glow round him.
@@ -22,10 +24,13 @@ natural da foto em detrimento de fazer um corte reto seco tirando meu braço ou 
 - **Effects, now and then, off by default** (`--efeito`):
   - `bola`: the ball flying at his face with motion blur (Jako's model, CC BY 4.0: the video's description credits it,
     "Modelos 3D do Octane e da bola: Jako (CC BY 4.0)"). Pick a photo whose face says it (choque, careta).
-  - `filtro`: the real Narrador camera filter on him (public/stream/filtros/narrador through
-    scripts/filtros_teste.py, minutes on the CPU, never while he's live). **Not for publishing yet**: its booth picture
-    (privado/narrador/cabine.jpg, made by AI) shows the UEFA Champions League's marks on the stadium's boards, so it
-    only makes drafts (`--saida`) until a clean booth picture exists.
+  - a camera filter of the live on him (`narrador`, `john`, `professor`, `terapeuta`, `elfo`, `grinch`, `papai-noel`,
+    `torcedor`): the real page, public/stream/filtros.html, headless through scripts/filtros_teste.py (minutes on the
+    CPU, never while he's live), fed his photo at the size his face has on the stream so its pieces fit (filtro()), its
+    backgrounds off. **Only `narrador` (the headset alone) is published as of 12-13**; the rest only make drafts
+    (`--saida`), each for the reason FILTROS gives: John's body and Freud's beard don't hold on a still, the Professor's
+    jacket climbs to his chin, and Elfo, Grinch, Papai Noel and Torcedor were never tried on a photo. The Narrador's
+    booth picture (privado/narrador/cabine.jpg) shows the UEFA Champions League's marks: it never goes in a thumbnail.
 """
 import argparse
 import json
@@ -55,8 +60,26 @@ HEADS = (0.82, 0.86, 0.90, 0.93, 0.96)
 TOPS = (0.02, 0.05, 0.08, 0.12)
 DRAMA = 0.7
 LATTICE, LATTICE_LINE = 24, KLEIN_LIGHT + (round(255 * 0.22),)
-FILTRO_PUBLICAVEL = False  # the Narrador booth's marks (see the docstring)
-EFEITOS = ("bola", "filtro")
+VIVO = 0.5  # the filters' camera: the template's photo at this size, as big as his face is on the stream
+# The filters as stills (tried on 12-13 through filtro() on choque; `publicavel` False only makes drafts, `nota` why).
+OPCOES_FILTRO = {"cabine": False, "consultorio": False, "gorro": False, "mudo": True}
+NAO_TESTADO = "ainda não testado numa foto (Luan entrou ao vivo no meio do teste): rode como rascunho e olhe antes"
+FILTROS = {
+    # the headset alone on the channel's ground: its booth (UEFA Champions League marks) stays off
+    "narrador": {"publicavel": True, "nota": "só o fone, sem a cabine (a foto da cabine tem as marcas da Champions "
+                 "League)", "params": "fone=arcoTopo:16.5"},  # the band over his curls, not across his forehead
+    "john": {"publicavel": False, "nota": "numa foto o corpo acaba esticado em faixas abaixo do peito e o fundo "
+             "escurece inteiro"},
+    "professor": {"publicavel": False, "nota": "os óculos assentam bem, mas o paletó sobe até o queixo numa foto de "
+                  "perto; testar com o paletó desligado"},
+    "terapeuta": {"publicavel": False, "nota": "a barba vira uma máscara de cerdas grossas, o charuto flutua na boca "
+                  "aberta e o terno sobe até o queixo; os óculos sozinhos ficam bons"},
+    "elfo": {"publicavel": False, "nota": NAO_TESTADO},
+    "grinch": {"publicavel": False, "nota": NAO_TESTADO},
+    "papai-noel": {"publicavel": False, "nota": NAO_TESTADO},
+    "torcedor": {"publicavel": False, "nota": NAO_TESTADO, "params": "quem=muanlartins"},
+}
+EFEITOS = ("bola",) + tuple(FILTROS)
 
 
 def marcos():
@@ -117,6 +140,31 @@ def enquadrar(nome):
                      f"(thumb_rosto.py --biblioteca mostra quais servem).")
 
 
+def limpar_borda(rgb, alpha):
+    """The fringe's colour cleaned: where a curl is see-through, its colour still carries the white wall it was shot
+    on (grey on Klein). Each edge pixel takes the colour of the solid hair or skin nearest it (a normalized blur of
+    the solid pixels, wider where they're far), never lighter than it was, so the strands keep their texture."""
+    import cv2
+
+    solid = cv2.erode((alpha > 0.97).astype(np.float32), np.ones((3, 3), np.uint8))
+    est = np.zeros_like(rgb)
+    got = np.zeros(alpha.shape, np.float32)
+    for sigma in (2, 5, 12, 30):
+        w = cv2.GaussianBlur(solid, (0, 0), sigma)
+        c = cv2.GaussianBlur(rgb * solid[..., None], (0, 0), sigma) / np.maximum(w, 1e-4)[..., None]
+        take = (w > 0.08) & (got == 0)
+        est[take] = c[take]
+        got[take] = 1
+    est[got == 0] = rgb[got == 0]
+    # how much to clean: all of it where see-through, fading out a few pixels inside the solid edge
+    inside = cv2.GaussianBlur(solid, (0, 0), 2.5)
+    w = np.clip(1 - inside, 0, 1) * (alpha > 0.01)
+    lum = lambda x: x @ np.array([0.299, 0.587, 0.114], np.float32)
+    ratio = np.clip(lum(rgb) / np.maximum(lum(est), 1e-3), 0.5, 1.0)[..., None]
+    clean = est * ratio
+    return (rgb + (clean - rgb) * w[..., None]).astype(np.float32)
+
+
 class Pessoa:
     """The reaction framed on the canvas: its layer, face box and landmarks in canvas pixels."""
 
@@ -127,7 +175,9 @@ class Pessoa:
         im = Image.open(REACOES / f"{nome}.png")
         im = im.resize((round(im.width * s), round(im.height * s)), Image.LANCZOS)
         a = np.asarray(im, np.float32) / 255
-        graded = retocar.grade(a[..., :3], a[..., 3], strength=drama)
+        rgb = limpar_borda(a[..., :3], a[..., 3])
+        # no cool rim from the left: over plain Klein it read as a halo on his curls (Luan, 12-13)
+        graded = retocar.grade(rgb, a[..., 3], rim2=(0, 0, 0), strength=drama)
         self.im = Image.fromarray(np.clip(np.dstack([graded, a[..., 3]]) * 255, 0, 255).astype(np.uint8))
         self.x, self.y = round(e["x"]), round(e["y"])
         x0, y0, x1, y1 = (v * s for v in m["rosto"])
@@ -275,24 +325,56 @@ def bola(canvas, p):
     _glow_paste(canvas, b, (round(centre[0] - b.width / 2), round(centre[1] - b.height / 2)), (255, 150, 60), radius=28)
 
 
-def filtro(p, folder=None):
-    """The real Narrador filter on him: the framed photo over NVIDIA Broadcast's Klein (as the camera comes in) as a
-    still camera, filtros.html headless at 1920×1080, its frame 6 s in. Minutes on the CPU."""
+def filtro(p, nome, folder=None):
+    """A real camera filter on him (filtros.html headless, through scripts/filtros_teste.py), fitted to the still.
+
+    The template's face is far bigger than his face on the live camera, and the filters' 3D pieces sit behind his face
+    in perspective: fed the template as it is, the Narrador's headset came out small, low on the forehead, its cups on
+    his cheeks. So the camera it gets is the live's: the same graded photo at half the size, its face where his is on
+    the stream, the rest of the photo round it (no edge of the template shows), looping as a file so the face tracker
+    settles (it holds still from 3 s; the frame is taken at FILTROS' seconds). The page draws at 2880×1620 with its
+    backgrounds off; the template's part of it is scaled back up, and only what the filter changed (against the same
+    camera with no filter) goes over the sharp template, so the photo keeps its own pixels and the ground its lattice.
+    Minutes on the CPU, never while he's live (filtros_teste.py refuses)."""
     folder = Path(folder or tempfile.mkdtemp(prefix="thumb-filtro-"))
-    entrada = Image.new("RGBA", (W, H), KLEIN + (255,))
-    entrada.alpha_composite(p.layer)
-    entrada.convert("RGB").save(folder / "entrada.png")
-    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-loop", "1", "-i", str(folder / "entrada.png"), "-t", "3",
-                    "-r", "30", "-pix_fmt", "yuv420p", str(folder / "entrada.y4m")], check=True)
+    f = FILTROS[nome]
+    k, tela = VIVO, (2880, 1620)
+    cx, cy = (p.face[0] + p.face[2]) / 2, (p.face[1] + p.face[3]) / 2
+    ox, oy = round(W / 2 - cx * k), round(H * 0.42 - cy * k)
+    cam = Image.new("RGBA", (W, H), KLEIN + (255,))
+    im = p.im.resize((round(p.im.width * k), round(p.im.height * k)), Image.LANCZOS)
+    cam.alpha_composite(im, (ox + round(p.x * k), oy + round(p.y * k)))
+    cam = cam.convert("RGB")
+    cam.save(folder / "camera.png")
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-loop", "1", "-i", str(folder / "camera.png"), "-t", "3",
+                    "-r", "30", "-pix_fmt", "yuv420p", str(folder / "camera.y4m")], check=True)
+    params = "zoom=1" + (f"&{f['params']}" if f.get("params") else "")
     r = subprocess.run(["nice", "-n", "19", "uv", "run", "-q", "--with", "playwright", "--with", "pillow", "python",
-                        str(ROOT / "scripts" / "filtros_teste.py"), "narrador", "gol:6",
-                        f"--video={folder / 'entrada.y4m'}", "--params=zoom=1", "--tela=1920x1080", "--limpo"],
+                        str(ROOT / "scripts" / "filtros_teste.py"), nome, f"parado:{f.get('segundos', 6)}",
+                        f"--video={folder / 'camera.y4m'}", f"--params={params}", f"--tela={tela[0]}x{tela[1]}",
+                        "--limpo", "--opcoes=" + json.dumps({**OPCOES_FILTRO, **f.get("opcoes", {})})],
                        cwd=ROOT, capture_output=True, text=True)
     found = re.search(r"screenshots: (\S+)", r.stdout)
     if r.returncode or not found:
         raise SystemExit(f"filtros_teste.py falhou:\n{r.stdout[-800:]}\n{r.stderr[-800:]}")
-    shot = sorted(Path(found.group(1)).glob("*-gol-06.00s.png"))[-1]
-    return Image.open(shot).convert("RGBA").resize((W, H), Image.LANCZOS)
+    shot = Image.open(sorted(Path(found.group(1)).glob("*-parado-*.png"))[-1]).convert("RGB")
+    shot.save(folder / "tela.png")
+    sx = tela[0] / W
+    caixa = (ox * sx, oy * sx, (ox + W * k) * sx, (oy + H * k) * sx)
+    saida = np.asarray(shot.resize((W, H), Image.LANCZOS, box=caixa), np.float32) / 255
+    sem = np.asarray(cam.resize((W, H), Image.LANCZOS, box=(ox, oy, ox + W * k, oy + H * k)), np.float32) / 255
+    base = chao()
+    base.alpha_composite(p.layer)
+    base = np.asarray(base.convert("RGB"), np.float32) / 255
+    import cv2
+
+    diff = np.abs(cv2.GaussianBlur(saida, (0, 0), 1.2) - cv2.GaussianBlur(sem, (0, 0), 1.2)).max(2)
+    m = np.clip((diff - 0.05) / 0.07, 0, 1)
+    m = cv2.GaussianBlur(cv2.dilate(m, np.ones((3, 3), np.uint8)), (0, 0), 1.0)[..., None]
+    out = base * (1 - m) + saida * m
+    Image.fromarray((m[..., 0] * 255).astype(np.uint8)).save(folder / "mudou.png")
+    print(f"filtro {nome}: {folder}", file=sys.stderr)
+    return Image.fromarray((out * 255).round().astype(np.uint8)).convert("RGBA")
 
 
 # ---------- the thumbnail ----------
@@ -300,17 +382,13 @@ def filtro(p, folder=None):
 def compor(reacao, texto, tag, ranks=None, placar=None, efeito=None, rascunho=True, enq=None):
     """The thumbnail as an image. `rascunho` False refuses what can't be published (the filter, for now)."""
     if efeito and efeito not in EFEITOS:
-        raise SystemExit(f"--efeito: {' ou '.join(EFEITOS)}")
-    if efeito == "filtro" and not rascunho and not FILTRO_PUBLICAVEL:
-        raise SystemExit("--efeito filtro só faz rascunho (--saida): a cabine do Narrador tem as marcas da Champions "
-                         "League; fica desligado pra publicar até existir uma cabine limpa")
+        raise SystemExit(f"--efeito: {', '.join(EFEITOS)}")
+    f = FILTROS.get(efeito)
+    if f and not f["publicavel"] and not rascunho:
+        raise SystemExit(f"--efeito {efeito} só faz rascunho (--saida): {f['nota']}")
     p = Pessoa(reacao, enq)
-    if efeito == "filtro":
-        c = filtro(p)
-        # the booth is busy: Klein shade on the left, where the text goes
-        x = np.linspace(0, 1, W)[None, :]
-        shade = (np.clip(0.88 - x * 1.5, 0, 0.88) * np.ones((H, 1)) * 255).astype(np.uint8)
-        c = Image.composite(Image.new("RGBA", (W, H), KLEIN_DARK + (255,)), c, Image.fromarray(shade))
+    if f:
+        c = filtro(p, efeito)
     else:
         c = chao()
         c.alpha_composite(p.layer)
@@ -339,7 +417,7 @@ def biblioteca(out):
             cor = PAPER
         except SystemExit as err:
             img = Image.new("RGB", (W, H), (40, 20, 24))
-            why = "sem rosto (gata)" if "rosto nessa foto" in str(err) else "braço cortado na foto"
+            why = "sem rosto (gata)" if "rosto nessa foto" in str(err) else "braço cortado"
             nota = f"{nome} · não serve, {why}"
             cor = (255, 140, 140)
         sheet.paste(img.convert("RGB").resize((cw - 8, chh - 8), Image.LANCZOS), (x + 4, y + 4))

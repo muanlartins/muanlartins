@@ -35,13 +35,13 @@ it, one thumbnail (Luan, 2026-11-27; the `depois-da-live` skill), the rest is fi
 reaction library (D:\\Videos\\Partes\\Reacoes, HD photos, `--reacao <name>`) on the channel's Klein ground with its
 lattice, the hook and the tag, a small proof only when it helps, an effect now and then; no sheet, no recordings:
 
-    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada-1 --texto "VALENDO O|CHAMPION" \
+    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada --texto "VALENDO O|CHAMPION" \
         --folha champion --prova "diamond-3>champion-1" --placar "4 × 3 · PRORROGAÇÃO"
-    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao choque-2 --texto "..." --efeito bola
-    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada-2 --texto "..."   # the VOD's
+    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao choque --texto "..." --efeito bola
+    scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada --texto "..."   # the VOD's
 
-`--efeito filtro` (the real Narrador filter on him) only makes drafts (`--saida`): its booth picture has the UEFA
-Champions League's marks, so it stays off what gets published until a clean booth picture exists. The camera
+`--efeito` also takes a camera filter of the live (`narrador`: the headset, without its booth); only `narrador` is
+published for now, the others make drafts only (`--saida`): `thumb_rosto.py --help` says why for each. The camera
 template (the sheet and `--quadro`, above) stays for a moment the library has no face for.
 
 Writes brand/youtube/thumbnails/live-<date>.jpg (JPEG: YouTube takes 2 MB at most), which youtube.py prefers over
@@ -495,12 +495,12 @@ def main():
     parser.add_argument("--folha", help="the sheet's name, for a sheet of --trecho (Thumb\\candidatos <folha>.jpg)")
     parser.add_argument("--modelo", choices=("camera", "rosto"), default="camera",
                         help="rosto: the template since 12-13, his face from the reaction library (thumb_rosto.py)")
-    parser.add_argument("--reacao", help="rosto: the library's photo (D:\\Videos\\Partes\\Reacoes\\indice.jpg), e.g. risada-1")
+    parser.add_argument("--reacao", help="rosto: the library's photo (D:\\Videos\\Partes\\Reacoes\\indice.jpg), e.g. risada")
     parser.add_argument("--prova", help='rosto: small rank emblems, "diamond-3>champion-1" (a climb) or "platinum-3 x grand-champion-1"')
     parser.add_argument("--placar", help='rosto: a small score plate, "4 × 3 · PRORROGAÇÃO"')
-    parser.add_argument("--efeito", choices=("bola", "filtro"),
-                        help="rosto, now and then: bola (the ball at his face); filtro (the Narrador filter: drafts only, "
-                             "its booth shows the UEFA Champions League's marks, off for publishing until a clean booth exists)")
+    parser.add_argument("--efeito", help="rosto, now and then: bola (the ball at his face) or one of the camera filters "
+                                         "(narrador, john, professor, …): thumb_rosto.py --help lists them and which "
+                                         "only make drafts")
     args = parser.parse_args()
     if args.modelo == "rosto" or (args.refazer and _picked(args.date).get("modelo") == "rosto"):
         return rosto(args)

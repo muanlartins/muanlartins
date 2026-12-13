@@ -17,7 +17,9 @@ the agents' looks, gestures and the body mask; a live's Câmera.mkv is already f
 (--params= adds anything to the page's URL: zoom=1&fundo=…).
 
 --tela=1920x1080 takes the screenshots at that size (960x540 by default), and --limpo without the page's HUD, for a
-still worth using (thumb_rosto.py's filter effect).
+still worth using (thumb_rosto.py's filter effect). --opcoes='{"cabine":false,"gorro":false}' sends the Filtros dock's
+switches first (each filter's `opcoes`, the hat, `mudo`). A one-off the filter doesn't have (`parado:4,8`) only waits,
+for screenshots of the filter as it stays on.
 
 --visita=<s> sends each one-off as the Efeitos dock's visit does ({ visita: { filtro, acao, ate, desde } }, `ate` s seconds
 after it's sent, as the Lance ruim's: `sigma lance:0.2,1,3,4.5 --visita=4`), and --escolha=<id> sets the Filtros dock's
@@ -168,7 +170,8 @@ def step(base, name):
     return json.loads(urllib.request.urlopen(f"{base}/passo?nome={urllib.parse.quote(name)}", timeout=5).read())
 
 
-async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha=None, tela=(960, 540), limpo=False):
+async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha=None, tela=(960, 540), limpo=False,
+              opcoes=None):
     port = serve()
     sim = None
     if jogo:
@@ -206,6 +209,9 @@ async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha
             await page.evaluate(f"dispatchEvent(new CustomEvent('muanlartins-filtro', {{ detail: {{ filtro: {json.dumps(escolha)} }} }}))")
             t = await page.evaluate("performance.now()")
             await page.wait_for_function(f"performance.now() >= {t + 4000}", timeout=1800000, polling=200)
+        if opcoes:
+            # The Filtros dock's switches (each filter's `opcoes`, the hat, the sounds), as it sends them.
+            await page.evaluate(f"dispatchEvent(new CustomEvent('muanlartins-filtro', {{ detail: {{ opcoes: {opcoes} }} }}))")
         t_start = await page.evaluate("performance.now()")
         for acao, times in plan:
             if acao.startswith("@"):
@@ -262,7 +268,10 @@ def main():
         plan.append((name, [float(t) for t in times.split(",")] if times else DEFAULT_TIMES))
     if any(a.startswith("@") for a, _ in plan) and not jogo:
         raise SystemExit("@steps need --jogo=")
-    asyncio.run(run(filtro, plan, video, params, seed, jogo, visita, escolha, tela, "--limpo" in sys.argv))
+    opcoes = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--opcoes=")), None)
+    if opcoes:
+        json.loads(opcoes)
+    asyncio.run(run(filtro, plan, video, params, seed, jogo, visita, escolha, tela, "--limpo" in sys.argv, opcoes))
 
 
 if __name__ == "__main__":

@@ -2,6 +2,7 @@
 
     ~/.cache/muanlartins/venv-mediapipe/bin/python scripts/reacoes/marcos.py <tmp>/marcos.json FOTOS…
     ~/.cache/muanlartins/venv-matting/bin/python scripts/reacoes/biblioteca.py <pasta das fotos> <tmp>/marcos.json
+    ~/.cache/muanlartins/venv-matting/bin/python scripts/reacoes/biblioteca.py --indice   # only indice.jpg
 
 Writes D:\\Videos\\Partes\\Reacoes\\ (never git: his photos stay out of the repository):
   <reação>.png         the retouched cutout (RGBA, the photo's full size)
@@ -29,13 +30,15 @@ from windows import VIDEOS  # noqa: E402
 PASTA = Path(os.environ.get("REACOES", VIDEOS / "Partes" / "Reacoes"))  # REACOES: build elsewhere, copy after (D: is a USB HD that drops out)
 FONT = Path(__file__).resolve().parent.parent.parent / "brand" / "fonts" / "SpaceGrotesk.ttf"
 
-# 2026-12-13's shoot (Telegram's photo_<n>): white wall, black tee, no glasses
+# 2026-12-13's shoot (Telegram's photo_<n>): white wall, black tee, no glasses. Each reaction was shot twice or three
+# times; the repeats (near-identical, the softer or flatter one) were set aside the same day (Luan: "tem foto repetida,
+# então pode descartar") into Reacoes\\descartadas\\ with their marcos.json: None here skips them.
 NOMES = {
-    1: "careta-1", 2: "rezando-1", 3: "raca-1", 4: "maos-na-cabeca-1", 5: "choque-1", 6: "maos-na-cabeca-2",
-    7: "roendo-unha-1", 8: "desconfiado-1", 9: "gata-1", 10: "gata-2", 11: "gata-3", 12: "desconfiado-2",
-    13: "roendo-unha-2", 14: "choque-2", 15: "raca-2", 16: "rezando-2", 17: "foi-mal-1", 18: "foi-mal-2",
-    19: "apontando-1", 20: "apontando-2", 21: "pensando-1", 22: "pensando-2", 23: "risada-1", 24: "risada-2",
-    25: "careta-2",
+    1: "careta", 2: "rezando", 3: None, 4: "maos-na-cabeca", 5: "choque", 6: None,
+    7: "roendo-unha", 8: "desconfiado", 9: "gata-1", 10: "gata-2", 11: None, 12: None,
+    13: None, 14: None, 15: "raca", 16: None, 17: None, 18: "foi-mal",
+    19: None, 20: "apontando", 21: "pensando", 22: None, 23: None, 24: "risada",
+    25: None,
 }
 
 
@@ -56,6 +59,8 @@ def main():
     indice = {}
     for f in fotos:
         nome = NOMES[numero(f)]
+        if nome is None:
+            continue
         image, a, fg = recortar.cut(f)
         pele = np.asarray(Image.open(marcos_dir / f"{f.name}.pele.png").convert("RGB"))
         m = marcos.get(f.name)
@@ -96,4 +101,7 @@ def sheet(indice):
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[1:] == ["--indice"]:  # only the sheet, from marcos.json
+        sheet(json.loads((PASTA / "marcos.json").read_text()))
+    else:
+        main()
