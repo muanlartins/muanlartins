@@ -283,6 +283,7 @@
       import * as THREE from "three"
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
       import { criarVivo } from "./torcedor3d/vivo.js"
+      import { MAX_BALOES, separarBaloes } from "./baloes.js"
       import { ehReceita, exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
@@ -913,14 +914,16 @@
         arrumando = arrumando.then(arrumarFixos)
       })
 
-      // One balloon at a time, as in the Terapia.
+      // Up to MAX_BALOES lines at once, as in the Terapia (baloes.js keeps them apart); past it the oldest goes. A
+      // question stays up until it's answered.
       function balao(f, texto) {
-        for (const o of naSala.values()) {
-          if (o.balao?.classList.contains("pergunta")) continue
-          o.balao?.remove()
+        if (f.balao?.classList.contains("pergunta")) return
+        const outros = [...naSala.values()].filter((o) => o !== f && o.balao && !o.balao.classList.contains("pergunta")).sort((a, b) => a.balaoEm - b.balaoEm)
+        for (const o of outros.slice(0, Math.max(0, outros.length - (MAX_BALOES - 1)))) {
+          o.balao.remove()
           o.balao = null
         }
-        if (f.balao?.classList.contains("pergunta")) return
+        f.balao?.remove()
         const el = document.createElement("div")
         el.className = "balao"
         const curto = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
@@ -937,6 +940,7 @@
         } else el.textContent = curto
         rotulos.append(el)
         f.balao = el
+        f.balaoEm = performance.now()
         clearTimeout(f.balaoT)
         f.balaoT = setTimeout(() => {
           el.classList.add("sai")
@@ -1020,6 +1024,7 @@
         el.append(de, q.texto.length > 220 ? `${q.texto.slice(0, 217)}…` : q.texto)
         rotulos.append(el)
         f.balao = el
+        f.balaoEm = performance.now()
       }
       function encerrar(id) {
         const q = fila.find((x) => x.id === id)
@@ -2587,6 +2592,7 @@
         el.append(document.createTextNode(texto))
         rotulos.append(el)
         f.balao = el
+        f.balaoEm = performance.now()
         setTimeout(() => {
           if (f.balao !== el) return
           el.classList.add("sai")
@@ -2971,6 +2977,7 @@
       const olhar = new THREE.Vector3()
       let ultimo = 0
       let antes = performance.now()
+      const baloes = []
       function quadro(agora) {
         requestAnimationFrame(quadro)
         if (!noAr || agora - ultimo < 1000 / 30 - 2) return
@@ -3174,11 +3181,21 @@
             const grande = f.balao.classList.contains("pergunta")
             // in the corner over the cloud
             const topo = naTela(b.raiz, grande ? PERGUNTA_DY : f.castigo ? (f.cabecaEmPe ?? 6) + (f.castigo.tipo === "cantinho" ? 10 : 1) : BALAO_DY)
-            const meia = (f.balao.offsetWidth || 300) / 2
-            f.balao.style.left = `${Math.min(W - 24 - meia, Math.max(600 + meia, topo.x))}px`
-            f.balao.style.top = `${Math.max((f.balao.offsetHeight || 80) + 24, topo.y)}px`
+            const w = f.balao.offsetWidth || 300
+            const h = f.balao.offsetHeight || 80
+            // (its box from the top left: on the page it hangs from its bottom centre)
+            const cx = Math.min(W - 24 - w / 2, Math.max(600 + w / 2, topo.x))
+            baloes.push({ f, x: cx - w / 2, y: Math.max(h + 24, topo.y) - h, w, h })
           }
         }
+        // the balloons apart (the questions and the oldest lines keep their places)
+        baloes.sort((a, b) => (b.f.balao.classList.contains("pergunta") - a.f.balao.classList.contains("pergunta")) || a.f.balaoEm - b.f.balaoEm)
+        separarBaloes(baloes, { topo: 24, base: H - 16 })
+        for (const { f, x, y, w, h } of baloes) {
+          f.balao.style.left = `${x + w / 2}px`
+          f.balao.style.top = `${y + h}px`
+        }
+        baloes.length = 0
         quadroDosVoos(agora)
         moverBrilhos(dt)
         quadroDoCone(agora, t)

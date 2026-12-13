@@ -587,6 +587,7 @@
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
       import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
       import { criarVivo } from "./torcedor3d/vivo.js"
+      import { MAX_BALOES, separarBaloes } from "./baloes.js"
       import { ehReceita, exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
@@ -1102,17 +1103,18 @@
         for (const f of naSala.values()) if (!f.sai && !presentes.has(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
       }, 30000)
 
-      // A line: the fan stands, turns to us and says it; one balloon at a time.
+      // A line: the fan stands, turns to us and says it. Up to MAX_BALOES at once (baloes.js keeps them apart); past
+      // it, the oldest one being read goes.
       let falante = null
       function balao(f, texto) {
-        for (const o of naSala.values()) {
-          if (o !== f && o.balao) {
-            o.balao.remove()
-            o.balao = null
-            o.falaAte = Math.min(o.falaAte, performance.now() + 300)
-          }
+        const outros = [...naSala.values()].filter((o) => o !== f && o.balao).sort((a, b) => a.balaoEm - b.balaoEm)
+        for (const o of outros.slice(0, Math.max(0, outros.length - (MAX_BALOES - 1)))) {
+          o.balao.remove()
+          o.balao = null
+          o.falaAte = Math.min(o.falaAte, performance.now() + 300)
         }
         f.balao?.remove()
+        f.balaoEm = performance.now()
         const el = document.createElement("div")
         el.className = "balao"
         el.textContent = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
@@ -1710,6 +1712,7 @@
       const cabV = new V3()
       const telaY = (p) => ((1 - v.copy(p).project(camPlateia).y) / 2) * H
       const placas = []
+      const baloes = []
       const alvoSpot = new V3()
       let destaque = 0
       let destaqueAgora = 0
@@ -1861,17 +1864,21 @@
           placas.push({ f, x: c.x, y: Math.min(H - 34, Math.max(SCREEN.y + SCREEN.h + 6, c.y + 34, Math.min(base.y - 6, c.y + 70))), w: f.rotuloW ?? (f.rotuloW = f.rotulo.offsetWidth || 120), prio: (fala ? 0 : 2) + (f.lugar < FILAS[0].n ? 0 : 1) })
           f.rotulo.classList.toggle("vira", fala)
           if (f.balao) {
-            const bw = f.balao.offsetWidth || 300
-            const bh = f.balao.offsetHeight || 60
-            // beside the head (the side with room), its top kept off the screen's picture while it plays
-            const direita = c.x + 70 + bw < W - 24
-            const x = direita ? c.x + 64 : c.x - 64 - bw
-            const minTopo = aberta > 0.5 ? SCREEN.y + SCREEN.h + 6 : 300
-            const y = Math.max(minTopo, Math.min(H - bh - 16, c.y - bh / 2 - 20))
-            f.balao.style.left = `${Math.max(16, x)}px`
-            f.balao.style.top = `${y}px`
+            const w = f.balao.offsetWidth || 300
+            const h = f.balao.offsetHeight || 60
+            // beside the head (the side with room)
+            const direita = c.x + 70 + w < W - 24
+            baloes.push({ f, x: Math.max(16, direita ? c.x + 64 : c.x - 64 - w), y: c.y - h / 2 - 20, w, h })
           }
         }
+        // the balloons apart, the oldest keeping its place, their tops kept off the screen's picture while it plays
+        baloes.sort((a, b) => a.f.balaoEm - b.f.balaoEm)
+        separarBaloes(baloes, { topo: aberta > 0.5 ? SCREEN.y + SCREEN.h + 6 : 300, base: H - 16 })
+        for (const { f, x, y } of baloes) {
+          f.balao.style.left = `${x}px`
+          f.balao.style.top = `${y}px`
+        }
+        baloes.length = 0
         if (quemFala) falante = quemFala
         // the names never on top of each other: the talker's and the nearer row's first, the others moved a step up or
         // down out of their way

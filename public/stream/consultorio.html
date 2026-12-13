@@ -205,6 +205,7 @@
       import * as THREE from "three"
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
       import { criarVivo } from "./torcedor3d/vivo.js"
+      import { MAX_BALOES, separarBaloes } from "./baloes.js"
       import { ehReceita, exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
@@ -822,12 +823,15 @@
         publicar()
       }
 
-      // One balloon at a time: a session has one voice at a time (the chat keeps the rest).
+      // Up to MAX_BALOES lines at once, apart (baloes.js; until 2026-12-13 one at a time, and a new line wiped the one
+      // being read); past it the oldest goes.
       function balao(f, texto) {
-        for (const o of naSala.values()) {
-          o.balao?.remove()
+        const outros = [...naSala.values()].filter((o) => o !== f && o.balao).sort((a, b) => a.falouEm - b.falouEm)
+        for (const o of outros.slice(0, Math.max(0, outros.length - (MAX_BALOES - 1)))) {
+          o.balao.remove()
           o.balao = null
         }
+        f.balao?.remove()
         const el = document.createElement("div")
         el.className = "balao"
         el.textContent = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
@@ -895,6 +899,7 @@
         if (noAr) localStorage.setItem("sala:cena", JSON.stringify({ cena: "terapia", em: Date.now() }))
       })
       let ultimo = 0
+      const baloes = []
       function quadro_(agora) {
         requestAnimationFrame(quadro_)
         if (!noAr || agora - ultimo < 1000 / 30 - 2) return
@@ -956,11 +961,23 @@
           f.rotulo.style.top = `${pe.y}px`
           if (f.balao) {
             const topo = f.onde === "diva" ? naTelaDe(diva, TRAVESSEIRO, BALAO_DIVA) : naTela(b.raiz, BALAO_SOFA)
-            f.balao.classList.toggle("ao-lado", f.onde === "diva")
-            f.balao.style.left = `${f.onde === "diva" ? topo.x + 110 : Math.min(1720, Math.max(1240, topo.x))}px`
-            f.balao.style.top = `${topo.y}px`
+            const lado = f.onde === "diva"
+            f.balao.classList.toggle("ao-lado", lado)
+            const w = f.balao.offsetWidth || 300
+            const h = f.balao.offsetHeight || 60
+            // its box from the top left (the divã's hangs from there; the sofa's from its bottom centre)
+            if (lado) baloes.push({ f, lado, x: topo.x + 110, y: topo.y, w, h })
+            else baloes.push({ f, lado, x: Math.min(1720, Math.max(1240, topo.x)) - w / 2, y: topo.y - h, w, h })
           }
         }
+        // the balloons apart, the oldest keeping its place
+        baloes.sort((a, b) => a.f.falouEm - b.f.falouEm)
+        separarBaloes(baloes, { topo: 16, base: H - 16 })
+        for (const { f, lado, x, y, w, h } of baloes) {
+          f.balao.style.left = `${lado ? x : x + w / 2}px`
+          f.balao.style.top = `${lado ? y : y + h}px`
+        }
+        baloes.length = 0
         render.render(cena, camera)
       }
       requestAnimationFrame(quadro_)

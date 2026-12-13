@@ -59,8 +59,10 @@ const FORTE = '700 18px "Space Grotesk", sans-serif'
 const NITIDO = 260 / 5.3
 // The last few talkers keep their sharp picture: the chat's regulars speak again soon.
 const FALANTES = 4
-// Chat lines waiting for the rail; a newer one pushes out the oldest.
-const FALAS = 3
+// Chat lines waiting for the rail; a newer one pushes out the oldest. (6 and 20 s since 2026-12-13, Luan: two talking
+// together, "1 some": with 3 and 6 s a burst, or a newcomer whose pictures took a while, lost lines.)
+const FALAS = 6
+const ESPERA_MS = 20000
 const FALA_MS = 5000
 const FALA_MIN_MS = 2200
 const NAVY = "#001447"
@@ -1132,11 +1134,11 @@ export function criarArquibancada(tela, opcoes = {}) {
   requestAnimationFrame(laco)
 
   // --- The chat at the rail -----------------------------------------------------------------------------------------
-  // The next line whose fan has pictures (one waits up to 6 s for theirs: they may have just come in).
+  // The next line whose fan has pictures (one waits up to ESPERA_MS for theirs: they may have just come in).
   function proximaFala(agora) {
     for (let i = 0; i < falas.length; i++) {
       const { f, fala, tipo, ms, em } = falas[i]
-      if (f.morto || f.saiu != null || agora - em > 6000) {
+      if (f.morto || f.saiu != null || agora - em > ESPERA_MS) {
         falas.splice(i--, 1)
         continue
       }
