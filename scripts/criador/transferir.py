@@ -248,7 +248,23 @@ def gravar(nome, quadros):
     print("clipe", nome, len(quadros), "quadros", round((len(quadros) - 1) / FPS, 3), "s")
 
 
-def fazer_clipe(fonte, nome, spec):
+# the bones a `tronco` clip moves (the spine up: the chest, the arms and fingers, the neck and the head); the hips and
+# the legs stay the base clip's
+TRONCO_UE = "spine_01"
+
+
+def do_tronco(fonte):
+    """The source's mapped bones under `TRONCO_UE` (itself included)."""
+    SB = fonte.arm.data.bones
+    raiz = SB.get(TRONCO_UE)
+    if raiz is None:
+        return set()
+    return {s for s in fonte.mapa if s == TRONCO_UE or SB[s].parent_recursive and raiz in SB[s].parent_recursive}
+
+
+def fazer_clipe(fonte, nome, spec, fontes=None):
+    if spec.get("tronco"):
+        return fazer_misturado(fonte, nome, spec, fontes)
     acao = fonte.acoes[spec["clipe"]]
     ini, fim = acao.frame_range
     fps_fonte = FPS  # the importer laid the source's seconds on our frames (scene fps set before importing)
@@ -292,15 +308,64 @@ def fazer_clipe(fonte, nome, spec):
     gravar(nome, quadros)
 
 
+def fazer_misturado(fonte, nome, spec, fontes):
+    """A clip whose legs and hips are one clip's (`clipe`, a seated idle, looped by its own length) and whose trunk,
+    arms and head are another's (`tronco`: { fonte, clipe, de, ate, velocidade }), carried on the base's hips: the
+    trunk's bones keep their turn relative to their own clip's pelvis, so a standing gesture (eating, reaching down)
+    sits on a seated body. Its length is the trunk's stretch."""
+    t = spec["tronco"]
+    alto = fontes[t.get("fonte", spec["fonte"])]
+    base_acao = fonte.acoes[spec["clipe"]]
+    b0, b1 = base_acao.frame_range
+    acao = alto.acoes[t["clipe"]]
+    ini, fim = acao.frame_range
+    a = ini + t.get("de", 0) * FPS
+    b = fim if t.get("ate") is None else ini + t["ate"] * FPS
+    vel = t.get("velocidade", 1.0)
+    n = max(1, round((b - a) / vel))
+    cima = do_tronco(alto)
+    pel_b, pel_a = fonte.pelvis, alto.pelvis
+    # straighten the head as a seated clip does (the base's own rule, measured on the mix)
+    pesos = {k: w for k, w in {**ENDIREITAR, **spec.get("endireitar", {})}.items() if w and k in fonte.de}
+
+    def giros_em(i):
+        gb, pelvis = fonte.amostra(base_acao, b0 + ((i * vel) % max(1, b1 - b0)))
+        ga, _ = alto.amostra(acao, a + (b - a) * i / n)
+        sobre = gb[pel_b] @ ga[pel_a].inverted()
+        g = dict(gb)
+        for s_ in cima:
+            if s_ in ga and s_ in g:
+                g[s_] = sobre @ ga[s_]
+        return g, pelvis
+
+    medias = {k: 0.0 for k in pesos}
+    for i in range(n + 1):
+        g, _ = giros_em(i)
+        peito = inclinacao(mundo_de(fonte, g, PEITO) @ fonte.deitado[PEITO].inverted()) if PEITO in fonte.de else 0
+        for k in pesos:
+            m = inclinacao(mundo_de(fonte, g, k) @ fonte.deitado[k].inverted())
+            medias[k] += (m if k == PEITO else m - peito) / (n + 1)
+    ajuste_peito = -medias.get(PEITO, 0) * pesos.get(PEITO, 0)
+    ajuste = {k: (ajuste_peito if k != PEITO else 0) - medias[k] * pesos[k] for k in pesos}
+    print("  endireitar", nome, {k[6:]: round(math.degrees(v), 1) for k, v in ajuste.items()})
+    quadros = []
+    for i in range(n + 1):
+        def fazer(i=i):
+            g, pelvis = giros_em(i)
+            posar(fonte, g, pelvis, None, ajuste)
+        quadros.append((i, fazer))
+    gravar(nome, quadros)
+
+
 fontes = {}
 nomes = [n for n in LISTA["clipes"] if not SO or n in SO]
 for nome in nomes:
     spec = LISTA["clipes"][nome]
-    chave = spec["fonte"]
-    if chave not in fontes:
-        f = LISTA["fontes"][chave]
-        fontes[chave] = Fonte(os.path.join(FONTES, f["arquivo"]), f["mapa"])
-    fazer_clipe(fontes[chave], nome, spec)
+    for chave in {spec["fonte"], (spec.get("tronco") or {}).get("fonte", spec["fonte"])}:
+        if chave not in fontes:
+            f = LISTA["fontes"][chave]
+            fontes[chave] = Fonte(os.path.join(FONTES, f["arquivo"]), f["mapa"])
+    fazer_clipe(fontes[spec["fonte"]], nome, spec, fontes)
 
 for o in cena.objects:
     o.select_set(o == alvo)

@@ -1916,6 +1916,22 @@
           ]
         ]
       }
+    },
+    "sentado_comendo": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Idle_Loop",
+      "tronco": {
+        "fonte": "ual2",
+        "clipe": "Consume"
+      }
+    },
+    "sentado_pegando": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Idle_Loop",
+      "tronco": {
+        "fonte": "ual1",
+        "clipe": "PickUp_Table"
+      }
     }
   }
 }

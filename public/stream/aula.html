@@ -36,6 +36,9 @@
       lines are ignored. Questions from before the page opened aren't taken from the chat's history.
       Detention (2026-12-11): the Sala dock sends someone to the corner (on a stool since 2026-12-12, over the bigger
       class) or to copy a sentence on the board, two minutes, only theatre (the section "detention" below has it all).
+      The snack break (2026-12-12): the Sala dock's "Começar a merenda" (`aula:merenda`), three minutes of recess: a
+      poster on the board, everyone's snack from their bag (merenda.js), !merenda and !troca (the section "the snack
+      break" below has it all).
       ?topico= the line under "Aula de hoje" (the default below is a draft for Luan); ?canal= the chat's channel; ?api=
       the profile API; ?demo fills the class and raises two hands (?demo=vazio leaves it empty); ?amostra draws a sample on the board if it's
       empty (not saved); ?mudo silences it; ?carteira= the desks' scale (1.4), ?camera=x,y,z,ax,ay,az another view. With ?demo,
@@ -189,6 +192,49 @@
         clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
         transition: opacity 0.4s var(--ease);
       }
+      /* Under a fan in the break: the snack they took out (a rare one in Klein, a legendary one in gold). */
+      .lanche {
+        position: absolute;
+        transform: translate(-50%, 0);
+        margin-top: 34px;
+        padding: 3px 10px 4px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 16px;
+        font-weight: 600;
+        white-space: nowrap;
+        clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        transition: opacity 0.4s var(--ease);
+      }
+      .lanche.raro {
+        background: var(--klein-claro);
+      }
+      .lanche.lendario {
+        background: #ffcf4a;
+        animation: lendario 1.6s var(--ease) infinite alternate;
+      }
+      .lanche.esqueceu {
+        background: rgb(244 245 247 / 0.55);
+      }
+      @keyframes lendario {
+        to {
+          filter: drop-shadow(0 0 10px rgb(255 207 74 / 0.9));
+        }
+      }
+      /* A note from home: paper, not a line of chat. */
+      .balao.bilhete {
+        max-width: 320px;
+        background: #fff8d6;
+        font-size: 22px;
+        font-style: italic;
+      }
+      .balao.bilhete .eyebrow {
+        display: block;
+        margin-bottom: 4px;
+        color: var(--loss);
+        font-size: 14px;
+        font-style: normal;
+      }
       .balao .emote {
         height: 28px;
         vertical-align: -6px;
@@ -240,6 +286,7 @@
       import { ehReceita, exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+      import { LANCHE, RARIDADES, construirLanche, sortearLanche, tamanhoDe } from "./merenda.js"
       import { LARG, ALT, CORES, CHAVES, criarLousa, lerLousa, lerJson, carregarFonte, fimDoTexto, TEXTO, desenharTraco, fonte } from "./lousa.js"
 
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
@@ -738,11 +785,13 @@
         if (f.lugar !== undefined && lugares[f.lugar] === f.login) lugares[f.lugar] = null
         f.sai = performance.now()
         f.rotulo.style.opacity = 0
+        if (f.chipLanche) f.chipLanche.style.opacity = 0
         f.balao?.remove()
         f.duvida?.remove()
         if (!noAr) sumir(f)
       }
       function sumir(f) {
+        tirarLanche(f)
         f.boneco.raiz.parent?.remove(f.boneco.raiz)
         f.boneco.descartar()
         f.rotulo.remove()
@@ -1005,6 +1054,14 @@
         if (m) {
           // Only from the live chat, never its history (an answered one would come back).
           if (Date.now() - quando < 60000) perguntar(login, (m[2] || "").trim() || "(sem texto)")
+          return
+        }
+        // the break's commands (only during it, from the live chat)
+        const cmd = /^!(merenda|lanche|troca|trocar)\b(?:\s+(\S+))?/i.exec(text.trim())
+        if (cmd && merenda && Date.now() - quando < 60000) {
+          ultimas.set(login, Math.max(ultimas.get(login) ?? 0, quando))
+          if (/^troca/i.test(cmd[1])) trocar(login, cmd[2])
+          else meuLanche(login)
           return
         }
         if (text.startsWith("!")) return
@@ -2263,6 +2320,629 @@
         }
       }
 
+      // ---------- the snack break (Luan, 2026-12-12: "Hora da merenda na sala de aula… um 'break'… onde todo mundo tira um lanchinho da bolsa, variados e aleatórios") ----------
+      // The Sala dock's "Hora da merenda" writes `aula:merenda` { ativo, desde, ate, em } (3 minutes, or until its
+      // "Voltar à aula"); this page only reads it, so a reload carries on. The recess chime, a paper poster taped on the
+      // board with the chat's two commands and the time left, and the corner panel saying the same; then every fan at
+      // a desk reaches down into their bag (`sentado_pegando`: Quaternius's pick-up on the trunk over the sitting
+      // idle's legs, scripts/criador/movimentos.json's `tronco`) and comes up with a snack drawn for them
+      // (merenda.js's `sortearLanche`: by their login and the break, so it's the same after a reload and in the dock),
+      // a chip under their name says what (a rare one in Klein, a legendary one in gold, the class turning to it with
+      // an "oooh" and a sparkle), and they eat it bite by bite (`sentado_comendo`: Quaternius's consume over the
+      // seated legs), chewing, a crunch or a straw's slurp, the snack getting smaller. A note from home comes with some
+      // (a balloon); some forgot theirs (a sad face until a neighbour shares, the snack flying over); a boiled egg
+      // stinks (green wisps, the neighbours turning away). In the chat: `!merenda` shows yours (and sits you if you
+      // weren't), `!troca @nome` offers yours, and when that person sends `!troca @you` back the two fly across. At the
+      // end the bell rings, the snacks go back in the bags, the poster comes off. Only the seated: detention gets no
+      // snack until they're back. `aula:merenda:sala` tells the dock who got what. Luan's own is in his real hand
+      // (the camera filters' lanche-na-mao.js, the Efeitos dock passing the break on).
+      const MERENDA = "aula:merenda"
+      const MERENDA_SALA = "aula:merenda:sala"
+      const DUR_PEGA = 0.83 // sentado_pegando's length (s); the snack shows at its bottom
+      const MAO_DO_LANCHE = "L" // the hand Quaternius's consume brings up (the model's left)
+      const LANCHE_GRANDE = 1.35 // a caricature's snack, as the fans' heads: read from the back row
+      let merenda = null // { desde, ate, fimEm }
+      let cartazMerenda = null // { desde, sai } the poster's coming and going (ms, performance.now)
+      const trocas = new Map() // login → { para, ate } an offer waiting for its answer
+      function lerMerenda() {
+        const m = lerJson(MERENDA)
+        if (!m?.ativo || !m.desde || Date.now() > (m.ate ?? 0)) return null
+        return { desde: m.desde, ate: m.ate }
+      }
+      const painelAula = {
+        eyebrow: document.querySelector(".aula .eyebrow"),
+        topic: document.getElementById("topic"),
+        como: document.querySelector(".aula .como"),
+      }
+      const painelAntes = { eyebrow: painelAula.eyebrow.innerHTML, topic: painelAula.topic.innerHTML, como: painelAula.como.innerHTML }
+      function painelDaMerenda(sim) {
+        painelAula.eyebrow.innerHTML = sim ? "Recreio" : painelAntes.eyebrow
+        painelAula.topic.innerHTML = sim ? "Hora da merenda" : painelAntes.topic
+        painelAula.como.innerHTML = sim ? "Manda <b>!merenda</b> pra ver o seu lanche e <b>!troca @nome</b> pra trocar." : painelAntes.como
+      }
+      /** Brings the room to what the dock says: a break starting, going on or over. */
+      function aplicarMerenda() {
+        const m = lerMerenda()
+        if (m && merenda?.desde === m.desde) {
+          merenda.ate = m.ate
+          return
+        }
+        if (m && !merenda) comecarMerenda(m)
+        else if (!m && merenda) acabarMerenda()
+        else if (m && merenda) {
+          // another break right after: the last one's snacks away first
+          acabarMerenda(true)
+          comecarMerenda(m)
+        }
+      }
+      function comecarMerenda(m) {
+        merenda = { ...m }
+        trocas.clear()
+        cartazMerenda = { desde: performance.now(), sai: 0 }
+        painelDaMerenda(true)
+        if (noAr && Date.now() - m.desde < 15000) tocarRecreio()
+        let k = 0
+        for (const f of naSala.values()) if (!f.sai) darLanche(f, 600 + k++ * 380 + Math.random() * 500)
+        publicarMerenda()
+      }
+      function acabarMerenda(semSino = false) {
+        merenda = null
+        trocas.clear()
+        if (cartazMerenda) cartazMerenda.sai = performance.now()
+        painelDaMerenda(false)
+        if (noAr && !semSino) tocarSino()
+        let k = 0
+        for (const f of naSala.values()) if (f.lanche) guardarLanche(f, 300 + k++ * 220)
+        publicarMerenda()
+      }
+      addEventListener("storage", (ev) => ev.key === MERENDA && aplicarMerenda())
+      setInterval(aplicarMerenda, 1000)
+
+      /** `f` takes their snack out of the bag in `atraso` ms. */
+      function darLanche(f, atraso = 0) {
+        if (!merenda || f.lanche) return
+        if (!f.chipLanche) {
+          f.chipLanche = document.createElement("div")
+          f.chipLanche.className = "lanche"
+          f.chipLanche.style.opacity = 0
+          rotulos.append(f.chipLanche)
+        }
+        // one forgetful kid per break at most: a class of empty hands is no break
+        let info = sortearLanche(f.login, merenda.desde)
+        if (info.esqueceu && [...naSala.values()].some((o) => o !== f && o.lanche?.info.esqueceu)) info = sortearLanche(f.login, merenda.desde, { ninguemEsquece: true })
+        f.lanche = { info, obj: null, estado: "espera", desde: performance.now() + atraso, proxMordida: 0, de: null }
+      }
+      function guardarLanche(f, atraso = 0) {
+        const l = f.lanche
+        if (!l) return
+        if (!l.obj) return tirarLanche(f)
+        l.estado = "guarda"
+        l.desde = performance.now() + atraso
+      }
+      function tirarLanche(f) {
+        if (f.lanche?.obj) {
+          f.lanche.obj.descartar()
+          cena.remove(f.lanche.obj.grupo)
+        }
+        f.chipLanche?.remove()
+        f.chipLanche = null
+        f.lanche = null
+      }
+      function nomeDoLanche(info) {
+        if (info.esqueceu) return "Esqueceu o lanche"
+        return LANCHE[info.id]?.nome ?? "Lanche"
+      }
+      function mostrarChip(f) {
+        const l = f.lanche
+        if (!l || !f.chipLanche) return
+        f.chipLanche.className = `lanche ${l.info.esqueceu ? "esqueceu" : l.info.raridade}`
+        f.chipLanche.textContent = `${nomeDoLanche(l.info)}${l.de ? ` · de ${nomes.get(l.de) ?? l.de}` : ""}`
+        f.chipLanche.style.opacity = 1
+      }
+      function criarObjeto(f) {
+        const l = f.lanche
+        if (!l || l.info.esqueceu || l.obj) return
+        l.obj = construirLanche(THREE, l.info.id, { linha: 0.0035 })
+        l.obj.comer(l.comido ?? 0)
+        cena.add(l.obj.grupo)
+        if (l.info.id === "ovo") l.fedor = fedor(l.obj.grupo)
+      }
+      /** The egg's stink: three wavy green wisps rising over it. */
+      function fedor(pai) {
+        const fios = []
+        for (let i = 0; i < 3; i++) {
+          const pts = Array.from({ length: 12 }, (_, k) => new THREE.Vector3(Math.sin(k * 0.9 + i * 2) * 0.012, 0.06 + k * 0.012, 0))
+          const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, 0.0035, 6), new THREE.MeshBasicMaterial({ color: "#9bd36a", transparent: true, opacity: 0.85 }))
+          m.position.x = (i - 1) * 0.022
+          m.userData.fase = i * 2.1
+          pai.add(m)
+          fios.push(m)
+        }
+        return fios
+      }
+      const pegadaTmp = new THREE.Vector3()
+      const escalaTmp = new THREE.Vector3()
+
+      /**
+       * The clip and its time for `f` in the break this frame ({ nome, t } or null for the class's usual), and the
+       * snack's place, its bites and its sounds. Called before the clip plays (`antes`) and after (`depois`).
+       */
+      function merendaAntes(f, agora) {
+        const l = f.lanche
+        if (!l) return null
+        const b = f.boneco
+        const s = (agora - l.desde) / 1000
+        if (l.estado === "espera") {
+          if (s < 0 || !f.carregado) return null
+          l.estado = "pega"
+          l.desde = agora
+          return merendaAntes(f, agora)
+        }
+        if (l.estado === "pega") {
+          if (!l.obj && s >= DUR_PEGA * 0.5) {
+            criarObjeto(f)
+            mostrarChip(f)
+            revelar(f)
+          }
+          if (s >= DUR_PEGA) {
+            l.estado = l.info.esqueceu ? "triste" : "segura"
+            l.desde = agora
+            l.proxMordida = agora + 900 + Math.random() * 1500
+            if (l.info.esqueceu) l.dividirEm = agora + 12000 + Math.random() * 8000
+            return null
+          }
+          return b.tem("sentado_pegando") ? { nome: "sentado_pegando", t: s } : null
+        }
+        if (l.estado === "segura" && agora > l.proxMordida && !f.mao && chamado !== f.login) {
+          l.estado = "come"
+          l.desde = agora
+          l.mordeu = false
+          return merendaAntes(f, agora)
+        }
+        if (l.estado === "come") {
+          const dur = b.duracao("sentado_comendo") || 1.2
+          if (!l.mordeu && s >= dur * 0.55) {
+            l.mordeu = true
+            l.mordidas++
+            l.mastigaAte = agora + (LANCHE[l.info.id]?.tipo === "beber" ? 0 : 900)
+            if (l.obj) {
+              l.comido = Math.min(0.9, (l.comido ?? 0) + 0.11)
+              l.obj.comer(l.comido)
+            }
+            if (LANCHE[l.info.id]?.tipo === "beber") canudinho()
+            else mordida()
+          }
+          if (s >= dur) {
+            l.estado = "segura"
+            l.desde = agora
+            l.proxMordida = agora + 2600 + Math.random() * 3800
+            return null
+          }
+          return b.tem("sentado_comendo") ? { nome: "sentado_comendo", t: s } : null
+        }
+        if (l.estado === "triste" && agora > l.dividirEm) dividirCom(f)
+        if (l.estado === "guarda") {
+          if (s < 0) return null
+          if (s >= DUR_PEGA * 0.5 && l.obj) {
+            l.obj.descartar()
+            cena.remove(l.obj.grupo)
+            l.obj = null
+            if (f.chipLanche) f.chipLanche.style.opacity = 0
+          }
+          if (s >= DUR_PEGA) {
+            tirarLanche(f)
+            return null
+          }
+          return b.tem("sentado_pegando") ? { nome: "sentado_pegando", t: s } : null
+        }
+        return null
+      }
+      function merendaDepois(f, agora, t) {
+        const l = f.lanche
+        if (!l) return
+        const b = f.boneco
+        // chewing after a bite
+        if (l.mastigaAte && agora < l.mastigaAte) b.boca(0.2 + 0.4 * Math.abs(Math.sin(agora / 95)), "A")
+        else if (l.mastigaAte) {
+          l.mastigaAte = 0
+          b.boca(0)
+        }
+        if (l.estado === "triste") b.emocao("triste")
+        // the snack in the hand (or on its way to another's)
+        const o = l.obj
+        if (!o) return
+        if (!b.pegada(MAO_DO_LANCHE, pegadaTmp)) return
+        o.grupo.position.copy(pegadaTmp)
+        b.raiz.getWorldScale(escalaTmp)
+        o.grupo.scale.setScalar(escalaTmp.x * MODELO_FA * tamanhoDe(l.info.id) * LANCHE_GRANDE)
+        // facing the live a little, upright
+        o.grupo.rotation.set(0, 0.5, 0)
+        if (l.fedor) for (const w of l.fedor) w.position.y = ((t * 0.6 + w.userData.fase) % 1) * 0.05
+      }
+
+      /** The snack pulled out: a rare one's chime; a legendary one's sparkle, fanfare and the class's "oooh". */
+      function revelar(f) {
+        const l = f.lanche
+        const r = l.info.raridade
+        saco()
+        if (r === "lendario") {
+          fanfarra()
+          espanto = f
+          espantoAte = performance.now() + 2600
+          const p = f.boneco.osso("cabeca", new THREE.Vector3())
+          if (p) brilhar(p, 70)
+        } else if (r === "raro") {
+          plim()
+          const p = f.boneco.osso("cabeca", new THREE.Vector3())
+          if (p) brilhar(p, 22)
+        }
+        if (l.info.bilhete) setTimeout(() => f.lanche && !f.sai && bilhete(f, l.info.bilhete), 1400)
+      }
+      /** The note from home: a balloon of its own (not something they said). */
+      function bilhete(f, texto) {
+        f.balao?.remove()
+        const el = document.createElement("div")
+        el.className = "balao bilhete"
+        el.innerHTML = `<span class="eyebrow">Bilhete da mãe</span>`
+        el.append(document.createTextNode(texto))
+        rotulos.append(el)
+        f.balao = el
+        setTimeout(() => {
+          if (f.balao !== el) return
+          el.classList.add("sai")
+          setTimeout(() => {
+            el.remove()
+            if (f.balao === el) f.balao = null
+          }, 400)
+        }, 5000)
+      }
+      /** Someone forgot theirs: the nearest neighbour with one shares half (a copy flies over). */
+      function dividirCom(f) {
+        const l = f.lanche
+        const eu = f.boneco.raiz.getWorldPosition(new THREE.Vector3())
+        const longe = (o) => o.boneco.raiz.getWorldPosition(v).distanceTo(eu)
+        const quem = [...naSala.values()].filter((o) => o !== f && !o.sai && o.lanche?.obj && o.lanche.estado !== "guarda").sort((a, b) => longe(a) - longe(b))[0]
+        const de = quem?.boneco.pegada(MAO_DO_LANCHE, new THREE.Vector3())
+        if (!de) {
+          // nobody to share with yet: still sulking, and another try in a while
+          l.dividirEm = performance.now() + 15000
+          return
+        }
+        const info = { ...quem.lanche.info, bilhete: null }
+        const obj = construirLanche(THREE, info.id, { linha: 0.0035 })
+        obj.comer(0.45)
+        cena.add(obj.grupo)
+        l.estado = "aguarda"
+        lancar({ info, obj, comido: 0.45, de, para: f, deQuem: quem.login, dur: 1000 })
+      }
+      // snacks in the air (shared halves and swaps), nobody's until they land
+      const voos = []
+      function lancar(voo) {
+        voo.desde = performance.now()
+        voo.obj.grupo.position.copy(voo.de)
+        voos.push(voo)
+        whoosh()
+      }
+      function quadroDosVoos(agora) {
+        for (let i = voos.length - 1; i >= 0; i--) {
+          const voo = voos[i]
+          const o = voo.obj
+          const k = Math.min(1, (agora - voo.desde) / voo.dur)
+          const alvo = voo.para.boneco.pegada(MAO_DO_LANCHE, pegadaTmp) ?? voo.de
+          o.grupo.position.lerpVectors(voo.de, alvo, suave(k))
+          o.grupo.position.y += Math.sin(k * Math.PI) * 7
+          o.grupo.rotation.set(0, k * Math.PI * 4, Math.sin(k * Math.PI) * 0.8)
+          voo.para.boneco.raiz.getWorldScale(escalaTmp)
+          o.grupo.scale.setScalar(escalaTmp.x * MODELO_FA * tamanhoDe(voo.info.id) * LANCHE_GRANDE)
+          if (k < 1) continue
+          voos.splice(i, 1)
+          const para = voo.para
+          if (para.sai || para.lanche?.estado !== "aguarda") {
+            o.descartar()
+            cena.remove(o.grupo)
+            continue
+          }
+          para.lanche = { info: voo.info, obj: o, fedor: voo.fedor, estado: "segura", desde: agora, proxMordida: agora + 1400, comido: voo.comido, de: voo.deQuem }
+          mostrarChip(para)
+          if (voo.info.raridade === "lendario") brilhar(alvo, 24)
+        }
+      }
+
+      /** `!merenda`: their snack said in a balloon (and taken out, if they had none yet). */
+      async function meuLanche(login) {
+        const f = await acomodar(login)
+        if (!f) return
+        if (!f.lanche) return darLanche(f, 0)
+        const l = f.lanche
+        if (!["segura", "come", "triste"].includes(l.estado)) return
+        const r = l.info.raridade && l.info.raridade !== "comum" ? ` (${RARIDADES[l.info.raridade].rotulo.toLowerCase()})` : ""
+        balao(f, l.info.esqueceu ? "Esqueci o lanche em casa" : `Meu lanche: ${nomeDoLanche(l.info).toLowerCase()}${r}${l.de ? `, que veio de ${nomes.get(l.de) ?? l.de}` : ""}`)
+        falante = f
+        falanteAte = performance.now() + 2600
+      }
+      /** `!troca @nome`: an offer; the same command back from that person makes the swap. */
+      async function trocar(login, alvoTexto) {
+        const para = String(alvoTexto || "").replace(/^@/, "").trim().toLowerCase()
+        if (!merenda || !para || para === login) return
+        const f = await acomodar(login)
+        if (!f) return
+        if (!f.lanche) darLanche(f, 0)
+        const g = naSala.get(para)
+        const nome = (x) => nomes.get(x) ?? x
+        if (!g || g.sai || !g.lanche) {
+          balao(f, `${nome(para)} não está na sala`)
+          return
+        }
+        const minha = f.lanche, sua = g.lanche
+        if (minha.info.esqueceu) {
+          balao(f, "Sem lanche pra trocar")
+          return
+        }
+        const proposta = trocas.get(para)
+        if (proposta?.para === login && Date.now() < proposta.ate) {
+          if (!minha.obj || !sua.obj || minha.estado === "guarda" || sua.estado === "guarda") return
+          trocas.delete(para)
+          trocas.delete(login)
+          voar(f, g)
+          return
+        }
+        trocas.set(login, { para, ate: Date.now() + 60000 })
+        balao(f, `@${nome(para)}, troca o seu ${nomeDoLanche(sua.info).toLowerCase()} pelo meu ${nomeDoLanche(minha.info).toLowerCase()}? Manda !troca @${nome(login)}`)
+      }
+      /** The swap: each snack flies to the other's hand, half-eaten as it was. */
+      function voar(f, g) {
+        const a = f.lanche, b = g.lanche
+        const pa = f.boneco.pegada(MAO_DO_LANCHE, new THREE.Vector3()), pb = g.boneco.pegada(MAO_DO_LANCHE, new THREE.Vector3())
+        if (!pa || !pb) return
+        f.lanche = { info: a.info, estado: "aguarda", desde: performance.now() }
+        g.lanche = { info: b.info, estado: "aguarda", desde: performance.now() }
+        f.chipLanche.style.opacity = 0
+        g.chipLanche.style.opacity = 0
+        lancar({ info: a.info, obj: a.obj, fedor: a.fedor, comido: a.comido ?? 0, de: pa, para: g, deQuem: f.login, dur: 1100 })
+        lancar({ info: b.info, obj: b.obj, fedor: b.fedor, comido: b.comido ?? 0, de: pb, para: f, deQuem: g.login, dur: 1100 })
+      }
+      function publicarMerenda() {
+        const lanches = merenda
+          ? [...naSala.values()]
+              .filter((f) => !f.sai && f.lanche)
+              .map((f) => ({ login: f.login, nome: nomes.get(f.login) ?? f.login, id: f.lanche.info.id ?? null, raridade: f.lanche.info.raridade ?? null, esqueceu: Boolean(f.lanche.info.esqueceu), de: f.lanche.de ?? null }))
+          : []
+        try {
+          localStorage.setItem(MERENDA_SALA, JSON.stringify({ em: Date.now(), desde: merenda?.desde ?? null, lanches }))
+        } catch {
+          // Storage full or off: the dock just doesn't see the snacks.
+        }
+      }
+      setInterval(publicarMerenda, 3000)
+
+      // gold and Klein sparkles rising from a rare or legendary snack's owner
+      const BRILHOS = 160
+      const brilhoGeo = new THREE.BufferGeometry()
+      const brilhoPos = new Float32Array(BRILHOS * 3)
+      const brilhoVel = new Float32Array(BRILHOS * 3)
+      const brilhoVida = new Float32Array(BRILHOS)
+      brilhoGeo.setAttribute("position", new THREE.BufferAttribute(brilhoPos, 3))
+      const brilhoMat = new THREE.PointsMaterial({ color: "#ffcf4a", size: 0.45, transparent: true, depthWrite: false })
+      const brilhos = new THREE.Points(brilhoGeo, brilhoMat)
+      brilhos.frustumCulled = false
+      cena.add(brilhos)
+      let brilhoProx = 0
+      function brilhar(p, n) {
+        for (let k = 0; k < n; k++) {
+          const i = brilhoProx++ % BRILHOS
+          const a = Math.random() * Math.PI * 2
+          brilhoPos.set([p.x + Math.cos(a) * 1.5, p.y + Math.random() * 2, p.z + Math.sin(a) * 1.5], i * 3)
+          brilhoVel.set([Math.cos(a) * (1 + Math.random() * 2), 3 + Math.random() * 4, Math.sin(a) * (1 + Math.random() * 2)], i * 3)
+          brilhoVida[i] = 1 + Math.random() * 0.8
+        }
+      }
+      function moverBrilhos(dt) {
+        for (let i = 0; i < BRILHOS; i++) {
+          if (brilhoVida[i] <= 0) {
+            brilhoPos[i * 3 + 1] = -100
+            continue
+          }
+          brilhoVida[i] -= dt
+          brilhoVel[i * 3 + 1] -= 3 * dt
+          for (let c = 0; c < 3; c++) brilhoPos[i * 3 + c] += brilhoVel[i * 3 + c] * dt
+        }
+        brilhoGeo.attributes.position.needsUpdate = true
+      }
+
+      // ---- the poster on the board ----
+      // A sheet of paper taped over the board's top right, in marker: the break, the two commands, the time left.
+      const CARTAZ = { x: 1440, y: 46, w: 560, h: 530 }
+      function desenharCartaz(g) {
+        if (!cartazMerenda) return
+        const agora = performance.now()
+        const entra = Math.min(1, (agora - cartazMerenda.desde) / 650)
+        const sai = cartazMerenda.sai ? Math.min(1, (agora - cartazMerenda.sai) / 500) : 0
+        if (sai >= 1) {
+          cartazMerenda = null
+          return
+        }
+        const k = suave(entra) * (1 - sai)
+        g.save()
+        g.globalAlpha = Math.min(1, k * 1.4)
+        g.translate(CARTAZ.x + CARTAZ.w / 2, CARTAZ.y - (1 - k) * 120)
+        g.rotate(-0.035 + (1 - k) * 0.12)
+        // the paper, a shadow under it, two strips of tape
+        g.fillStyle = "rgba(0,0,0,0.25)"
+        g.fillRect(-CARTAZ.w / 2 + 10, 14, CARTAZ.w, CARTAZ.h)
+        g.fillStyle = "#fbf6e9"
+        g.fillRect(-CARTAZ.w / 2, 0, CARTAZ.w, CARTAZ.h)
+        g.fillStyle = "rgba(255,240,180,0.75)"
+        for (const x of [-CARTAZ.w / 2 + 30, CARTAZ.w / 2 - 130]) {
+          g.save()
+          g.translate(x + 50, 0)
+          g.rotate(x < 0 ? -0.3 : 0.3)
+          g.fillRect(-55, -16, 110, 34)
+          g.restore()
+        }
+        g.textAlign = "center"
+        g.fillStyle = "#d8262f"
+        g.font = fonte(96)
+        g.fillText("HORA DA", -30, 96)
+        g.fillText("MERENDA", -30, 180)
+        // a little apple
+        g.save()
+        g.translate(200, 120)
+        g.fillStyle = "#d8262f"
+        g.beginPath()
+        g.arc(-14, 0, 30, 0, Math.PI * 2)
+        g.arc(14, 0, 30, 0, Math.PI * 2)
+        g.fill()
+        g.strokeStyle = "#6b3b1f"
+        g.lineWidth = 7
+        g.beginPath()
+        g.moveTo(0, -24)
+        g.lineTo(6, -46)
+        g.stroke()
+        g.fillStyle = "#3f9d4b"
+        g.beginPath()
+        g.ellipse(22, -42, 16, 8, -0.4, 0, Math.PI * 2)
+        g.fill()
+        g.restore()
+        g.textAlign = "left"
+        const x0 = -CARTAZ.w / 2 + 40
+        g.fillStyle = "#001447"
+        g.font = fonte(64)
+        g.fillText("!merenda", x0, 270)
+        g.font = fonte(44)
+        g.fillStyle = "#33415f"
+        g.fillText("mostra o seu lanche", x0 + 10, 314)
+        g.fillStyle = "#001447"
+        g.font = fonte(64)
+        g.fillText("!troca @nome", x0, 384)
+        g.font = fonte(44)
+        g.fillStyle = "#33415f"
+        g.fillText("troca com quem topar", x0 + 10, 428)
+        if (merenda) {
+          g.textAlign = "right"
+          g.fillStyle = "#d8262f"
+          g.font = fonte(44)
+          g.fillText(`volta em ${relogioDe(merenda.ate - Date.now())}`, CARTAZ.w / 2 - 28, CARTAZ.h - 26)
+        }
+        g.restore()
+      }
+      // redrawn as it comes and goes, and once a second for its clock
+      let cartazSegundo = -1
+      function cartazPedeQuadro(agora) {
+        if (!cartazMerenda) return false
+        const s = Math.floor(Date.now() / 1000)
+        const anima = agora - cartazMerenda.desde < 700 || cartazMerenda.sai
+        if (anima || s !== cartazSegundo) {
+          cartazSegundo = s
+          return true
+        }
+        return false
+      }
+
+      // ---- its sounds (made here, like the bell) ----
+      function somCurto(fazer) {
+        if (!audio || audio.ctx.state !== "running") return
+        fazer(audio.ctx, audio.master, audio.ctx.currentTime + 0.02)
+      }
+      function ruidoFiltrado(ctx, saida, t, dur, { tipo = "bandpass", f = 2000, f2 = null, q = 1, ganho = 0.2, ataque = 0.005 }) {
+        const src = ctx.createBufferSource()
+        src.buffer = audio.buf
+        src.playbackRate.value = 0.8 + Math.random() * 0.4
+        const fil = ctx.createBiquadFilter()
+        fil.type = tipo
+        fil.frequency.setValueAtTime(f, t)
+        if (f2) fil.frequency.exponentialRampToValueAtTime(f2, t + dur)
+        fil.Q.value = q
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0, t)
+        g.gain.linearRampToValueAtTime(ganho, t + ataque)
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur)
+        src.connect(fil).connect(g).connect(saida)
+        src.start(t, Math.random() * 1.5)
+        src.stop(t + dur + 0.05)
+      }
+      function tom(ctx, saida, t, freq, dur, { tipo = "sine", ganho = 0.15 } = {}) {
+        const o = ctx.createOscillator()
+        o.type = tipo
+        o.frequency.value = freq
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0, t)
+        g.gain.linearRampToValueAtTime(ganho, t + 0.01)
+        g.gain.exponentialRampToValueAtTime(0.0008, t + dur)
+        o.connect(g).connect(saida)
+        o.start(t)
+        o.stop(t + dur + 0.05)
+      }
+      /** The recess chime: the school's intercom, three bright notes up (a bell's partials on each). */
+      function tocarRecreio() {
+        if (!audio) return
+        if (audio.ctx.state !== "running") audio.ctx.resume()
+        somCurto((ctx, m, t) => {
+          ;[784, 1047, 1319, 1568].forEach((fq, i) => {
+            for (const [r, a] of [[1, 0.16], [2.76, 0.05], [5.4, 0.02]]) tom(ctx, m, t + i * 0.22, fq * r, 1.4 - i * 0.1, { ganho: a })
+          })
+        })
+      }
+      // one crunch or slurp at a time, never a machine gun of them
+      let ultimoSom = 0
+      const podeSoar = (gap = 420) => {
+        const a = performance.now()
+        if (a - ultimoSom < gap) return false
+        ultimoSom = a
+        return true
+      }
+      /** A bite: a few crisp crackles over a soft thump. */
+      function mordida() {
+        if (!podeSoar()) return
+        somCurto((ctx, m, t) => {
+          for (let k = 0; k < 3 + Math.floor(Math.random() * 3); k++) ruidoFiltrado(ctx, m, t + k * 0.045 + Math.random() * 0.02, 0.06, { tipo: "bandpass", f: 1800 + Math.random() * 1600, q: 1.2, ganho: 0.12 })
+          tom(ctx, m, t, 120, 0.1, { ganho: 0.08 })
+        })
+      }
+      /** A straw: air through liquid, the pitch rising, a wobble. */
+      function canudinho() {
+        if (!podeSoar()) return
+        somCurto((ctx, m, t) => {
+          const g = ctx.createGain()
+          g.gain.value = 1
+          const lfo = ctx.createOscillator()
+          lfo.frequency.value = 22
+          const lg = ctx.createGain()
+          lg.gain.value = 0.5
+          lfo.connect(lg).connect(g.gain)
+          lfo.start(t)
+          lfo.stop(t + 0.6)
+          g.connect(m)
+          ruidoFiltrado(ctx, g, t, 0.55, { tipo: "bandpass", f: 500, f2: 1500, q: 4, ganho: 0.14, ataque: 0.05 })
+        })
+      }
+      /** A wrapper's crinkle, as the bags open. */
+      function saco() {
+        if (!podeSoar(150)) return
+        somCurto((ctx, m, t) => {
+          for (let k = 0; k < 7; k++) ruidoFiltrado(ctx, m, t + Math.random() * 0.35, 0.03, { tipo: "highpass", f: 3000 + Math.random() * 3000, q: 0.7, ganho: 0.07 })
+        })
+      }
+      /** A rare one: a small chime. */
+      function plim() {
+        somCurto((ctx, m, t) => {
+          tom(ctx, m, t, 1319, 0.5, { ganho: 0.1 })
+          tom(ctx, m, t + 0.09, 1760, 0.7, { ganho: 0.1 })
+        })
+      }
+      /** A legendary one: a quick fanfare. */
+      function fanfarra() {
+        somCurto((ctx, m, t) => {
+          ;[523, 659, 784, 1047].forEach((fq, i) => tom(ctx, m, t + i * 0.09, fq, i === 3 ? 0.9 : 0.25, { tipo: "triangle", ganho: 0.12 }))
+          tom(ctx, m, t + 0.27, 1568, 1.1, { ganho: 0.05 })
+          for (let k = 0; k < 8; k++) tom(ctx, m, t + 0.35 + k * 0.05, 2093 + k * 180, 0.3, { ganho: 0.03 })
+        })
+      }
+      /** Something thrown across the room. */
+      function whoosh() {
+        somCurto((ctx, m, t) => ruidoFiltrado(ctx, m, t, 0.45, { tipo: "bandpass", f: 2600, f2: 500, q: 2, ganho: 0.12, ataque: 0.12 }))
+      }
+      aplicarMerenda()
+
       // ---------- each frame ----------
       const v = new THREE.Vector3()
       const naTela = (obj, dy = 0, out = {}) => {
@@ -2369,9 +3049,13 @@
           px = atual.t === "x" ? fimDoTexto(atual) : [atual.p[atual.p.length - 2], atual.p[atual.p.length - 1]]
           pontaCor = CORES[atual.c]?.[1] ?? CORES[0][1]
         }
+        if (cartazPedeQuadro(agora)) lousaSuja = true
         if (lousaSuja) {
           lousaSuja = false
-          lousa.compor(limpeza ? null : atual, sobreALousa)
+          lousa.compor(limpeza ? null : atual, (g) => {
+            sobreALousa(g)
+            desenharCartaz(g)
+          })
           texLousa.needsUpdate = true
         }
         if (px) {
@@ -2420,15 +3104,22 @@
             sumir(f)
             continue
           }
-          if (f.castigo || f.volta) quadroDoCastigo(f, agora, t, s, dt)
-          else {
+          if (f.castigo || f.volta) {
+            // no snack in detention: it waits in the bag (the same one, untouched) for their return
+            if (f.lanche) tirarLanche(f)
+            quadroDoCastigo(f, agora, t, s, dt)
+          } else {
+            // a break on: whoever sits takes theirs out (the latecomers too, and whoever comes back from detention)
+            if (merenda && !f.lanche && f.carregado && !f.sai) darLanche(f, 300 + Math.random() * 600)
+            const lanche = merendaAntes(f, agora)
             b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k) * ESCALA_FA))
             const chamadoAgora = chamado === login
             const levanta = chamadoAgora ? 1.6 : 0
             f.levanta = (f.levanta ?? 0) + (levanta - (f.levanta ?? 0)) * 0.12
             if (!f.assento && f.carregado) sentarNaCarteira(f)
             // talking while their line is up (a hand up or a question called keep their own clip)
-            if (!f.mao && f.carregado) b.acao(clipeSentado(b, Boolean(f.balao && !f.balao.classList.contains("sai"))), { transicao: 0.5 })
+            if (lanche) b.acao(lanche.nome, { transicao: 0.25 })
+            else if (!f.mao && f.carregado) b.acao(clipeSentado(b, Boolean(f.balao && !f.balao.classList.contains("sai"))), { transicao: 0.5 })
             b.raiz.position.y = (f.assento?.y ?? ASSENTO_DO_FA.y) + f.levanta + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
             // Where they look: whoever was just sent to detention, whoever speaks, the board while he draws, him
             // otherwise.
@@ -2449,7 +3140,7 @@
             b.raiz.rotation.y = f.gira * 0.12
             b.olhar(f.gira * 0.88)
             // the clip (each at its own phase, so the class doesn't breathe as one), the head turned over it
-            b.atualizar(t + f.fase)
+            b.atualizar(lanche ? lanche.t : t + f.fase)
             // the class's "oooh" at whoever was sent off
             if (espantados && agora < espantoAte - 1000) b.emocao("grito")
             else if (f.balao && !f.mao) b.emocao("alegre")
@@ -2459,6 +3150,7 @@
               f.piscaAte = agora + 130
               f.proxPisca = agora + 2500 + Math.random() * 4500
             } else if (agora > f.piscaAte) b.emocao("normal")
+            merendaDepois(f, agora, t)
           }
 
           // in the corner the name goes over the cloud (under the stool it sat among the desks)
@@ -2468,6 +3160,10 @@
           if (f.pena) {
             f.pena.style.left = `${pe.x}px`
             f.pena.style.top = `${pe.y}px`
+          }
+          if (f.chipLanche) {
+            f.chipLanche.style.left = `${pe.x}px`
+            f.chipLanche.style.top = `${pe.y}px`
           }
           if (f.duvida && f.mao && b.mao(v)) {
             v.add(maoAcima).project(camera)
@@ -2483,6 +3179,8 @@
             f.balao.style.top = `${Math.max((f.balao.offsetHeight || 80) + 24, topo.y)}px`
           }
         }
+        quadroDosVoos(agora)
+        moverBrilhos(dt)
         quadroDoCone(agora, t)
         quadroDaPilha(agora)
         quadroDoBanco(agora)
@@ -2500,6 +3198,11 @@
         globalThis.entrarNoChat = (...logins) => {
           for (const l of logins) presentes.set(l, Date.now())
           sentarPresentes()
+        }
+        // And the snack break, as the dock starts it: merendaDemo(180); merendaDemo(0) ends it.
+        globalThis.merendaDemo = (segundos = 180) => {
+          localStorage.setItem(MERENDA, JSON.stringify(segundos > 0 ? { ativo: true, desde: Date.now(), ate: Date.now() + segundos * 1000, em: Date.now() } : { ativo: false, em: Date.now() }))
+          aplicarMerenda()
         }
         // And a detention, as the dock sends it: detencao("lousa", "rafa", "Não vou mais…"), detencao("lousa") ends it.
         globalThis.detencao = (tipo, login = null, frase = "", segundos = 120) => {

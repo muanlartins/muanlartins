@@ -33,7 +33,7 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pul
   "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator"])
 // and the seated ones (Quaternius's sitting idle and talk): placed by their hips, as Codex's `sentado`, on the seat
 // a scene gives them (scripts/criador.test.mjs keeps DE_PE and this together equal to the file)
-export const SENTADOS = new Set(["sentado_quieto", "sentado_falando"])
+export const SENTADOS = new Set(["sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_pegando"])
 
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
 const CASCA_VERT = /* glsl */ `
@@ -406,6 +406,19 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
       const l = ossos.maoL.getWorldPosition(new THREE.Vector3())
       const r = ossos.maoR.getWorldPosition(new THREE.Vector3())
       return alvo.copy(l.y > r.y ? l : r)
+    },
+    /**
+     * The palm of hand `lado` ("L" or "R") in the world, into `alvo`: most of the way from the wrist to the middle
+     * finger's knuckle, where a snack is held (the Aula's break). Null before it's loaded.
+     */
+    pegada(lado, alvo) {
+      const mao = ossos[`mao${lado}`]
+      if (!m || !mao) return null
+      raiz.updateMatrixWorld(true)
+      mao.getWorldPosition(alvo)
+      const medio = mao.children.find((c) => c.isBone && /Middle1$/.test(c.name))
+      if (medio) alvo.lerp(medio.getWorldPosition(v), 0.75)
+      return alvo
     },
     /** The pose at `t` seconds: the clip, then the head's turn. */
     atualizar(t) {
