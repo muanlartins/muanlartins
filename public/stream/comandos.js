@@ -1,5 +1,5 @@
 /*
- * The stand's chat commands, shared by the crowd overlay (torcida.html) and the end credits (creditos.html):
+ * The stand's chat commands, shared by the crowd overlay (torcida.html) and the end of the live (encerramento.html, which adds !tchau):
  * whoever types one in the chat moves their own fan. The list of every command, these and the chat bot's, with
  * what each does, is comandos.json (the site's /canal/comandos, the Twitch panel and StreamElements read it).
  *

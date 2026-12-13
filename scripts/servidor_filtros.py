@@ -13,7 +13,7 @@ draws, its entry and its console's errors here every 2 s (<dir>/quadro.jpg, <dir
 (`date +%s%N > <dir>/versao`). It listens on 127.0.0.1 only then. Never on 8126, OBS's.
 
 It also serves the day's plays for the post-credits under /lances (scripts/lances.py: the clips OBS saves on the
-Partidas dock's word, remuxed for poscreditos.html), since this server is already up whenever OBS is.
+Partidas dock's word, remuxed for the end of the live), since this server is already up whenever OBS is.
 
 And /perfil/torcedores?logins=<a,b> passes the profile API's public fans through (the Torcedor filter's head): the API
 lets only the site's origins read it from a browser, never this one. /personagens/… (the characters and the creator's
