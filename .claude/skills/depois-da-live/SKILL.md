@@ -266,6 +266,42 @@ pessoas… vamos ter que jogar o jogo"). Until then they were unlisted with a pl
 got 0 to 3 views each, while the public shorts got hundreds: unlisted videos never show in search or
 recommendations, so nothing else mattered.
 
+**The template is "rosto" since 2026-12-13** (Luan, after three rounds of experiments: "rosto bem aproximado,
+fundo da identidade do canal, efeitos esporádicos, corte natural da foto em detrimento de fazer um corte reto seco
+tirando meu braço"). It needs no recording, so it doesn't hold the disk:
+
+```sh
+scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada --texto "VALENDO O|CHAMPION" \
+    [--folha <nome>] [--prova "diamond-3>champion-1"] [--placar "4 × 3 · PRORROGAÇÃO"] [--efeito bola]
+```
+
+1. **The photo** comes from the reaction library, `D:\Videos\Partes\Reacoes\` (his HD photos, retouched and cut
+   out; `indice.jpg` shows them all, `LEIAME.md` how it's made). **Pick the reaction that matches the story**: a laugh
+   for a climb or a win, a grimace or hands over the mouth for a loss, shock for a play nobody expected, pointing
+   for a call-out. One photo per reaction (the repeats are in `Reacoes\descartadas\`): don't give two of the day's
+   thumbnails the same one when another tells the story as well. `Reacoes\modelo-rosto.jpg` (`thumb_rosto.py --biblioteca`) shows
+   each photo in the template and the ones that can't be used.
+2. **What the tool keeps fixed** (don't work around it): his face very close on the right (round 2's C: the head 82%
+   of the height), the channel's Klein ground with its lattice and nothing else (no game, no glow round him), the
+   hook in our type, and the tag (CORTE DA LIVE · dd/mm with `--folha`, else AO VIVO · dd/mm). **The photo leaves the
+   frame through the canvas's edges, as a photo would**: where an arm meets the photo's own edge the framing grows or
+   moves down until that edge is off the canvas, and a photo that can't (both elbows cut: maos-na-cabeca)
+   is refused. Never fade an edge or cut an arm straight to make one fit: pick another reaction.
+3. **The proof is small and optional**: `--prova` the rank emblems (`a>b` a climb, `a x b` a match-up) and
+   `--placar` a score. Leave it out when the hook says it all. On a live's own thumbnail `--emblema` still puts the
+   day's rank (build.py's LIVES) there.
+4. **Effects now and then, off by default**: `--efeito bola` (the ball flying at his face: a shock or a grimace;
+   the ball is Jako's model, so the video's description gets "Modelos 3D do Octane e da bola: Jako (CC BY 4.0).");
+   `--efeito narrador` (the live's real Narrador headset on him, without its booth, which shows the UEFA Champions
+   League's marks and never goes in a thumbnail). The other camera filters (john, professor, terapeuta, elfo,
+   grinch, papai-noel, torcedor) only make drafts (`--saida`) until they hold on a still: `thumb_rosto.py --help`
+   says why for each. A filter runs the page headless for minutes: never while he's live (it refuses).
+5. **Test & Compare** with the old template is optional: when the camera template (below) has a better moment, make
+   both and upload them to YouTube Studio's Test & Compare.
+
+The camera template, below, stays for what the library has no photo for (a moment that only the camera caught: the
+cat in his lap, a filter's look):
+
 ```sh
 scripts/.venv/bin/python scripts/thumb.py <date>        # the candidates sheet: Videos\Lives\<date>\Thumb\candidatos.jpg
 ```
@@ -382,7 +418,9 @@ what keeps it from being the 11-18 montage:
    starts just after the recording's own stinger into the game and ends at his first pause after the cut to Conversa;
    the stinger (transicao.webm) covers every join, as on the stream. Check a frame on each side of each join and the
    loudness (-14 to -16 LUFS).
-3. **Thumbnails**, as in 2b but per video: `thumb.py <date> --folha <nome> --trecho <first match start>-<last
+3. **Thumbnails**, as in 2b but per video: the "rosto" template first (`thumb.py <date> --modelo rosto --folha
+   <nome> --reacao … --texto "…"`, one reaction per video, each telling that video's story); the camera template when
+   a moment of those matches tells it better: `thumb.py <date> --folha <nome> --trecho <first match start>-<last
    match end>` makes a sheet of that stretch; drafts with `--folha <nome> --quadro 7b --texto "…" --saida
    "Videos\Lives\<date>\Thumb\rascunho <nome> A.jpg"` (the plate says CORTE DA LIVE · dd/mm by itself with
    `--folha`; a Live.mp4 second works as `--quadro` too, and a frame from elsewhere in the live is fine when it
