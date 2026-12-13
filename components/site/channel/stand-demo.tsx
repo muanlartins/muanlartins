@@ -17,7 +17,7 @@ const PEOPLE = [
   "breno_bobo", "iara", "sol", "duda_gol", "tobias", "malu_gamer", "igor", "lola_lulu", "enzo", "cida",
 ]
 /** The stand's commands (comandos.js) as the reader's fan's moments; !ola goes along everyone from them, and !tchau
- * (the "Tchau" scene's, tchau.html), !pergunta (the "Aula" scene's, aula.html) and !palpite (the viewers' matches'
+ * (the end of the live's, encerramento.html), !pergunta (the "Aula" scene's, aula.html) and !palpite (the viewers' matches'
  * bolão, torcida.html) show only their balloon here. */
 const MOVES: Record<string, Momento> = { pula: "pula", danca: "danca", comemora: "festa", grito: "grito" }
 

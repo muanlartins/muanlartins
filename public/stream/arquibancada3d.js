@@ -2,7 +2,7 @@
 // fans' pictures on them, their names at 18 px on each row's riser (taking turns when they'd touch), breathing,
 // blinking, the flags and the drum, the talker coming forward to the rail with the chat line beside their face, and
 // the stand's moments. One canvas, drawn each frame from pictures only: the 3D runs once per fan and pose, in small
-// steps (fas3d.js's queue), never per frame. Shared by torcida.html (the live's band, one row) and creditos.html.
+// steps (fas3d.js's queue), never per frame. Shared by torcida.html (the live's band, one row).
 //
 // criarArquibancada(canvas, { largura, altura, acima, porFila, lugares, espalhar, umaFila, nomesCurtos, marca, convite, bandeira })
 //   → the stand. porFila: seats a row (up to two rows, then from the third); lugares: how many stand at most (4 rows of
@@ -38,7 +38,7 @@
 //                              hat (green, red brim) ahead of anyone else, emprestar(login, sim) takes a fan out of
 //                              their seat (it shows empty, their name stays) while another canvas draws them, fa(login)
 //                              → { x, pe, k, fotos, elfo } (the elf's pictures once baked, else the seat's), soltar()
-//   escurecer(fila, quanto)    the lights on one row (0 the front) going out: 0 lit, 1 dark (the goodbye, tchau.html)
+//   escurecer(fila, quanto)    the lights on one row (0 the front) going out: 0 lit, 1 dark (the goodbye, until 2026-12-12)
 //   pausar(sim)                stops drawing while its scene is off the air (a copy in another overlay); the fans
 //                              keep baking, and it draws again where everything is now
 //   altura(px), ocupada(), onde(login) → { x, y } (the top of their head), fotos(login), capacidade, medidas

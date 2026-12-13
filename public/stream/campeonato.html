@@ -1367,7 +1367,7 @@
       .posjogo.on {
         visibility: visible;
       }
-      /* Everything but the camera's hole, as poscreditos.html. */
+      /* Everything but the camera's hole, as the end of the live's. */
       .pj-fundo,
       .pj-lances {
         position: absolute;
@@ -1749,27 +1749,22 @@
         letter-spacing: 0.16em;
       }
 
-      /* The best plays: the match's goals and epic saves, on the whole screen. */
-      .pj-lances {
-        background: var(--navy);
+      /* The best plays: the match's goals and epic saves, on the whole screen. Since 2026-12-12 the picture is the
+         "Tela · Jogadas" source's (jogadas.html), under the camera and this page (jogadas.js: here it froze), so this
+         layer is clear but for the label; the ground behind the numbers steps aside while it plays. */
+      .posjogo[data-fase="lances"] .pj-fundo,
+      body:has(.posjogo.on[data-fase="lances"]) .torcida {
+        visibility: hidden;
       }
-      .pj-lances video {
-        position: absolute;
-        inset: 0;
-        width: 1920px;
-        height: 1080px;
-        object-fit: cover;
-        opacity: 0;
-      }
-      .pj-lances video.agora {
-        opacity: 1;
-      }
+      /* Navy from the bottom right, under the label, clear of the camera at the bottom left. */
       .pj-lances::after {
         content: "";
         position: absolute;
-        inset: auto 0 0 0;
+        inset: auto 0 0 560px;
         height: 380px;
         background: linear-gradient(to top, rgb(0 20 71 / 0.88), rgb(0 20 71 / 0.4) 55%, transparent);
+        -webkit-mask-image: linear-gradient(to right, transparent, #000 240px);
+        mask-image: linear-gradient(to right, transparent, #000 240px);
         pointer-events: none;
       }
       .pj-mini {
@@ -2915,8 +2910,6 @@
         </div>
         <div class="pj-festa" id="pj-festa"></div>
         <div class="pj-lances">
-          <video id="pj-v0" playsinline preload="auto"></video>
-          <video id="pj-v1" playsinline preload="auto"></video>
           <div class="pj-mini" id="pj-mini"></div>
           <div class="pj-lance" id="pj-lance"></div>
         </div>
@@ -2964,6 +2957,7 @@
       </div>
     </main>
     <script src="stream.js"></script>
+    <script src="jogadas.js"></script>
     <script src="bolinha.js"></script>
     <script src="gol.js"></script>
     <script type="module">
@@ -3682,8 +3676,7 @@
         pj.campeao3d?.descartar()
         pj.timers.forEach(clearTimeout)
         pj.retratos.forEach((r) => r.largar())
-        for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.removeAttribute("src"), v.load(), v.classList.remove("agora")
-        somPj.parar()
+        if (pj.jogou) jogadasPj.parar()
         pj = null
         document.body.classList.remove("pos-jogo")
         $("posjogo").classList.remove("on")
@@ -3709,7 +3702,7 @@
           }
           if (!p.vivo) return
           await cortinaPj(async () => {
-            for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora"), somPj.parar()
+            if (p.jogou) jogadasPj.parar()
             $("posjogo").dataset.fase = "quadro"
             animarQuadro(p)
           })
@@ -4116,21 +4109,9 @@
         await espera(500)
         c.className = "pj-cortina"
       }
-      function carregarVideo(v, url) {
-        return new Promise((resolve) => {
-          const limpar = () => (v.removeEventListener("canplay", pronto), v.removeEventListener("error", falhou), clearTimeout(t))
-          const pronto = () => (limpar(), resolve(v))
-          const falhou = () => (limpar(), resolve(null))
-          const t = setTimeout(falhou, 6000)
-          v.addEventListener("canplay", pronto)
-          v.addEventListener("error", falhou)
-          v.src = url
-          v.load()
-        })
-      }
-      // Each play's sound apart from its picture (scripts/lances.py, 2026-12-09), so a short-of-breath browser never
-      // slows the picture down; an older server's clip still carries its sound inside.
-      const somPj = somDeLances()
+      // The plays' picture (and sound, when ?volume= asks for it) is the "Tela · Jogadas" source's, under the camera
+      // (jogadas.html, jogadas.js; 2026-12-12: inside this page they froze on one frame, two lives running).
+      const jogadasPj = jogadas({ cena: "Campeonato" })
       function rotularLance(p, l, i, lances) {
         const lados = p.lados
         const lado = p.tipo === "serie" ? (p.jogadores.find((j) => j.nome === l.autor)?.time ?? null) : l.lado === 0 || l.lado === 1 ? l.lado : null
@@ -4162,38 +4143,29 @@
         const g = (n) => el("div", { className: "g num", textContent: placar[n], style: `--lado:${LADOS[n]}` })
         $("pj-mini").replaceChildren(el("span", { className: "tag", textContent: p.tipo === "serie" ? "Melhores da série" : "Melhores jogadas" }), el("div", { className: "linha" }, nome(0), g(0), g(1), nome(1)))
       }
-      /** One play: loaded in the hidden video, swapped in behind a wipe, played to its end. Resolves the video's index. */
+      /** One play: loaded out of sight by the Jogadas source, swapped in behind a wipe, played to its end. Null when
+       *  it couldn't (no Jogadas source in the scene, or the clip didn't load). */
       async function tocarLance(p, l, i, lances, atual, primeiro) {
-        const videos = [$("pj-v0"), $("pj-v1")]
-        const prox = primeiro ? 0 : 1 - atual
-        const v = await carregarVideo(videos[prox], l.url)
-        if (VOLUME > 0) somPj.carregar(l.som)
-        if (!v || !p.vivo) return null
+        const pronto = await jogadasPj.carregar(l, { volume: VOLUME })
+        if (!pronto || !p.vivo) return null
+        p.jogou = true
+        let tocando = null
         await cortinaPj(async () => {
           if (primeiro) montarMini(p)
-          for (const x of videos) if (x !== v) x.pause(), x.classList.remove("agora")
-          somPj.parar()
           $("posjogo").dataset.fase = "lances"
-          v.muted = VOLUME === 0 || !!l.som
-          v.volume = VOLUME
-          v.currentTime = 0
-          v.classList.add("agora")
           rotularLance(p, l, i, lances)
-          await v.play().catch(() => ((v.muted = true), v.play().catch(() => {})))
-          if (VOLUME > 0 && l.som) somPj.tocar(l.som, v, VOLUME)
+          tocando = await jogadasPj.mostrar()
         })
+        if (!tocando) return null
         const barra = () => {
           const b = $("pj-lance").querySelector(".contagem")?.children[i]?.firstChild
-          if (b && v.duration) b.style.setProperty("--p", Math.min(1, v.currentTime / v.duration))
-          if (p.vivo && !v.paused && !v.ended) requestAnimationFrame(barra)
+          if (b) b.style.setProperty("--p", tocando.progresso())
+          if (p.vivo && !tocando.acabou) requestAnimationFrame(barra)
         }
         requestAnimationFrame(barra)
-        await new Promise((r) => {
-          const t = setTimeout(r, 16000)
-          p.timers.push(t)
-          v.onended = () => (clearTimeout(t), r())
-        })
-        return prox
+        await Promise.race([tocando.fim, new Promise((r) => p.timers.push(setTimeout(r, 16000)))])
+        tocando.acabou = true
+        return 0
       }
 
       // The feed: saves, demolitions, shots, the crossbar. A few at a time on the right, each for a few seconds.
@@ -4725,7 +4697,7 @@
       /** The champions, then the numbers, then the series' plays, round and round. */
       async function cicloDaSerie(p) {
         const fase = (f) => () => {
-          for (const v of [$("pj-v0"), $("pj-v1")]) v.pause(), v.classList.remove("agora"), somPj.parar()
+          if (p.jogou) jogadasPj.parar()
           $("posjogo").dataset.fase = f
           if (f === "quadro") animarQuadro(p)
           else { p.comemorar?.(); for (const r of p.retratos) r.festa(Infinity) }

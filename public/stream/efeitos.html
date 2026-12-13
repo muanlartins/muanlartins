@@ -64,7 +64,7 @@
       bits:read; a token from before them asks to connect again), the dock hears the day's follows, subs (new, resubs,
       gifted), gifts, bits and raids over the same EventSub socket, and asks Twitch for the day's follows when it
       opens, so a follow while it was closed still counts. The day (Brasília's) is kept in the dock's storage and goes
-      to creditos.html, the "Fim" scene's rolling credits, as the event "muanlartins-creditos": every 5 s, like
+      to encerramento.html, the "Fim" scene's board of who watched, as the event "muanlartins-creditos": every 5 s, like
       Partidas, and right as Fim goes on air.
     -->
     <style>
@@ -1002,7 +1002,7 @@
         }
       }
 
-      // --- Credits: the day on Twitch, for creditos.html -------------------------------------------------
+      // --- Credits: the day on Twitch, for encerramento.html -------------------------------------------------
       // Who followed, subscribed, gifted, cheered and raided today (Brasília's day), kept here so a reload or OBS
       // restarting mid-live loses nothing; a new day starts empty.
       const diaDe = (t) => new Date(t).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })

@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Encerramento · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <link rel="stylesheet" href="torcedor.css" />
+    <!--
+      OBS: Browser source, 1920×1080, "Tela · Encerramento", above the camera in the "Fim" scene, with "Tela · Jogadas"
+      (jogadas.html) under the camera; it starts over each time the scene goes on air. Page permission 5 (all): at
+      the end it stops the stream and the recording, only while Fim is still on air.
+
+      The end of the live in one scene (2026-12-12; Luan: the credits, the post-credits and the "Tchau" "deveriam virar
+      uma coisa só… mais clean, mais conciso e interessante"). Until then three pages and three scenes, each switching
+      to the next (creditos.html, poscreditos.html, tchau.html): the camera in three places, the day's numbers and the
+      list of who watched twice, and ~3.5 min. Now the camera stays put, at the top left (704×396 at 64, 64), and two
+      acts go round it:
+
+      1. The best plays (when the day has any): a title for a moment ("Fim de live", the day, how many), then Luan's best
+         goals and saves of the day on the whole screen, TOP of them (?jogadas=, default 5), the goals first by speed,
+         then the epic saves, then the rest, shown in the order they happened, each its last 9 s at 1.25× (?segundos=,
+         ?velocidade=), a wipe between them, what it was at the bottom left. The picture and the sound are
+         jogadas.html's, under the camera (jogadas.js: why apart). Only his own plays, the team's only on a day he has
+         none, never the viewers' matches he narrated (they're Campeonato's post-game's).
+      2. The goodbye: "Quem esteve hoje", everyone in today's live (the Σ API's GET /live, only people), most minutes
+         first, each with their fan's face and their numbers as viewers (Luan: "foca nas estatísticas dos viewers,
+         quanto assistiu, o rank de sigma, há quanto tempo tá com a gente"): their Σ rank's emblem and name, their
+         lives with us, since when (or "1ª vez" on their first), today's time with a bar of how much of the live it
+         was, and tags for what they did today: their !tchau line, followed, subscribed or gifted, cheered, raided, sent
+         a Pix (the Efeitos dock's Twitch day, "muanlartins-creditos", and the mural's Pix), a run of lives. Beside the
+         camera a minute's countdown with the !tchau call, and the live's numbers (length, people, peak, hours watched;
+         "recorde" over every other kept live, GET /lives). The chat's !tchau: their face waves, their row lights up
+         with "tchau!" or what they wrote after it, counted in the heading; whoever talks and isn't there gets a row.
+         The last ten seconds big, the faces cheering; at zero everyone waves, the rows go dark from the last, the
+         screen and the camera fade and "Até a próxima" comes with the agenda's next live; eight seconds later the page
+         has OBS stop the stream and the recording, only if Fim is still on air (switching scenes keeps the live going;
+         ?parar=0 never stops).
+
+      The game's numbers of the day (score, goals, the farra's series) are left out on purpose (Luan, 2026-12-12:
+      "pode esquecer as estatísticas de partida… foca nas estatísticas dos viewers").
+
+      ?segundos-tchau= the countdown (default 60); ?lances= the plays' server (default http://127.0.0.1:8126); ?dia=
+      another day's plays; ?volume= their sound (default 0.8); ?api=, ?sigma=, ?perfil=, ?pix= stand-ins for the APIs;
+      ?canal= as in the overlays; ?cena= the scene it's in (default Fim); ?demo fills the board with sample people and
+      sends !tchau now and then (nothing is stopped; ?pessoas= how many). Copy is a draft for Luan.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body,
+      .stage {
+        background: transparent;
+      }
+      /* Everything but the camera's hole: a still layer (the hole cut over a playing video flickered in OBS). */
+      .fundo .ground,
+      .cortina .ground {
+        clip-path: path(evenodd, "M0 0H1920V1080H0Z M64 64H768V460H64Z");
+      }
+      .fundo {
+        position: absolute;
+        inset: 0;
+        transition: opacity 0.4s ease;
+      }
+      body[data-ato="jogadas"] .fundo {
+        opacity: 0;
+      }
+      .hole {
+        position: absolute;
+        left: 64px;
+        top: 64px;
+        width: 704px;
+        height: 396px;
+        z-index: 30;
+      }
+
+      /* --- Act 1: the day's best plays ------------------------------------------------------------------------ */
+      .abertura {
+        position: absolute;
+        left: 832px;
+        top: 112px;
+        width: 1000px;
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 0.6s var(--ease),
+          transform 0.6s var(--ease);
+      }
+      body[data-ato="abertura"] .abertura {
+        opacity: 1;
+        transform: none;
+      }
+      .abertura h1 {
+        margin: 10px 0 0;
+        font-size: 96px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1;
+      }
+      .abertura p.linha {
+        margin: 22px 0 0;
+        font-size: 34px;
+        font-weight: 500;
+      }
+      .abertura .accent {
+        color: var(--klein-claro);
+      }
+      /* Navy from the bottom, under the label; it never reaches the camera. */
+      .sombra {
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 420px;
+        background: linear-gradient(to top, rgb(0 20 71 / 0.85), rgb(0 20 71 / 0.45) 55%, transparent);
+        opacity: 0;
+        transition: opacity 0.4s ease;
+        pointer-events: none;
+      }
+      body[data-ato="jogadas"] .sombra,
+      body[data-ato="jogadas"] .rotulo {
+        opacity: 1;
+      }
+      .rotulo {
+        position: absolute;
+        left: 64px;
+        bottom: 64px;
+        width: 1200px;
+        opacity: 0;
+        transition: opacity 0.4s ease;
+      }
+      .contagem {
+        display: flex;
+        gap: 8px;
+        width: 640px;
+        margin-bottom: 22px;
+      }
+      .contagem span {
+        position: relative;
+        flex: 1;
+        height: 6px;
+        overflow: hidden;
+        background: rgb(133 167 255 / 0.35);
+      }
+      .contagem span.visto {
+        background: var(--paper);
+      }
+      .contagem span i {
+        position: absolute;
+        inset: 0;
+        background: var(--paper);
+        transform-origin: left;
+        transform: scaleX(var(--p, 0));
+      }
+      .rotulo .eyebrow {
+        margin-bottom: 6px;
+      }
+      .rotulo h2 {
+        margin: 0;
+        font-size: 96px;
+        font-weight: 500;
+        letter-spacing: -0.04em;
+        line-height: 1;
+      }
+      .rotulo .meta {
+        margin: 14px 0 0;
+        font-size: 30px;
+        font-weight: 500;
+      }
+      .rotulo .meta .accent {
+        color: var(--klein-claro);
+      }
+      .muda {
+        animation: rise 0.6s var(--ease) both;
+      }
+      /* The wipe: the Klein ground sweeping across along the diagonal, around the camera. */
+      .cortina {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        overflow: hidden;
+        clip-path: polygon(-30% 0, -30% 0, -60% 100%, -60% 100%);
+      }
+      .cortina.entra {
+        transition: clip-path 0.5s var(--ease);
+        clip-path: polygon(-30% 0, 130% 0, 100% 100%, -60% 100%);
+      }
+      .cortina.sai {
+        transition: clip-path 0.5s var(--ease);
+        clip-path: polygon(130% 0, 130% 0, 100% 100%, 100% 100%);
+      }
+
+      /* --- Act 2: the goodbye ------------------------------------------------------------------------------------ */
+      .tchau {
+        position: absolute;
+        inset: 0;
+        visibility: hidden;
+      }
+      body[data-ato="tchau"] .tchau {
+        visibility: visible;
+      }
+      .relogio-bloco {
+        position: absolute;
+        left: 832px;
+        top: 64px;
+        width: 420px;
+      }
+      .relogio {
+        margin: 6px 0 0;
+        font-size: 150px;
+        font-weight: 700;
+        letter-spacing: -0.05em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .dica {
+        margin: 22px 0 0;
+        font-size: 26px;
+        font-weight: 500;
+        line-height: 1.25;
+      }
+      .dica b {
+        padding: 2px 10px;
+        background: var(--klein);
+        font-weight: 700;
+      }
+      .resumo {
+        position: absolute;
+        left: 1312px;
+        top: 64px;
+        width: 544px;
+      }
+      .resumo .eyebrow,
+      .quadro header {
+        padding-bottom: 12px;
+        border-bottom: 1px solid rgb(133 167 255 / 0.4);
+      }
+      .resumo dl {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px 24px;
+        margin: 18px 0 0;
+      }
+      .resumo dl div {
+        display: flex;
+        flex-direction: column;
+      }
+      .resumo dd {
+        margin: 0;
+        font-size: 56px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .resumo dt {
+        margin: 6px 0 0;
+        color: var(--klein-claro);
+        font-size: 22px;
+        font-weight: 500;
+      }
+      .recorde {
+        margin-left: 8px;
+        padding: 1px 7px;
+        border: 1px solid var(--ouro);
+        color: var(--ouro);
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        vertical-align: 3px;
+      }
+      body[data-ato="tchau"] .relogio-bloco,
+      body[data-ato="tchau"] .resumo {
+        animation: rise 0.9s var(--ease) both;
+      }
+
+      /* Everyone who was here, under the camera. */
+      .quadro {
+        position: absolute;
+        left: 64px;
+        top: 508px;
+        width: 1792px;
+        height: 532px;
+      }
+      .quadro header {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding-bottom: 10px;
+      }
+      .quadro header .eyebrow {
+        margin: 0;
+      }
+      .quadro .conta {
+        margin: 0;
+        color: var(--klein-claro);
+        font-size: 22px;
+        font-weight: 500;
+      }
+      .quadro .conta b {
+        color: var(--paper);
+        font-weight: 700;
+      }
+      .quadro ol {
+        display: grid;
+        grid-auto-flow: column;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-rows: repeat(var(--linhas), var(--h));
+        gap: 6px 40px;
+        margin: 12px 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .quadro li {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        padding: 0 14px 0 8px;
+        /* The bar: how much of the live they were in. */
+        background:
+          linear-gradient(var(--klein-claro), var(--klein-claro)) left bottom / calc(var(--p, 0) * 100%) 3px no-repeat,
+          linear-gradient(90deg, rgb(133 167 255 / 0.13), rgb(133 167 255 / 0.13)) left / calc(var(--p, 0) * 100%) 100% no-repeat,
+          rgb(0 20 71 / 0.85);
+        font-size: var(--f);
+        font-weight: 600;
+        transition:
+          opacity 0.6s ease,
+          filter 0.6s ease,
+          box-shadow 0.4s ease;
+      }
+      body[data-ato="tchau"] .quadro li:not(.assentada) {
+        animation: rise 0.8s var(--ease) both;
+      }
+      .quadro li.resto {
+        justify-content: center;
+        background: none;
+        color: var(--klein-claro);
+        font-weight: 500;
+      }
+      .quadro .pos {
+        flex: none;
+        width: 1.2em;
+        color: var(--klein-claro);
+        font-size: 0.8em;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .quadro .rosto {
+        position: relative;
+        flex: none;
+        width: calc(var(--h) - 4px);
+        height: calc(var(--h) - 4px);
+        align-self: flex-end;
+      }
+      .quadro .rosto .pose {
+        position: absolute;
+        inset: 0;
+      }
+      .quadro .quem {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        justify-content: center;
+        min-width: 0;
+        gap: 2px;
+      }
+      .quadro .nome {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-width: 0;
+        line-height: 1.1;
+      }
+      .quadro .nome > span:not(.tags) {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .quadro .nome img {
+        flex: none;
+        width: 1.15em;
+        height: 1.15em;
+        object-fit: contain;
+      }
+      .quadro .sub {
+        overflow: hidden;
+        color: var(--klein-claro);
+        font-size: var(--fs);
+        font-weight: 500;
+        line-height: 1.1;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .quadro[data-uma-linha] .sub {
+        display: none;
+      }
+      .quadro .tags {
+        display: flex;
+        flex: none;
+        gap: 6px;
+        margin-left: 4px;
+      }
+      .quadro .tags em {
+        padding: 1px 7px;
+        border: 1px solid rgb(133 167 255 / 0.6);
+        color: var(--klein-claro);
+        font-size: max(15px, 0.7em);
+        font-style: normal;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+      }
+      .quadro .tags em.ouro {
+        border-color: var(--ouro);
+        color: var(--ouro);
+      }
+      .quadro .tags em.dito {
+        max-width: 160px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        border-color: var(--paper);
+        background: var(--paper);
+        color: var(--navy);
+      }
+      .quadro .tempo {
+        flex: none;
+        min-width: 3em;
+        color: var(--ouro);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .quadro li.acenou {
+        box-shadow: inset 4px 0 0 var(--paper);
+      }
+      .quadro li.apagada {
+        opacity: 0.18;
+        filter: grayscale(1);
+      }
+
+      /* The last ten seconds, big in the middle. */
+      .grande {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 330px;
+        z-index: 40;
+        text-align: center;
+        font-size: 340px;
+        font-weight: 700;
+        letter-spacing: -0.06em;
+        line-height: 1;
+        color: var(--paper);
+        text-shadow: 0 8px 0 var(--navy), 0 0 60px rgb(0 20 71 / 0.8);
+        font-variant-numeric: tabular-nums;
+        pointer-events: none;
+      }
+      .grande.bate {
+        animation: bate 1s var(--ease) both;
+      }
+      @keyframes bate {
+        from {
+          opacity: 0;
+          transform: scale(1.6);
+        }
+        25% {
+          opacity: 1;
+          transform: scale(1);
+        }
+        to {
+          opacity: 0;
+          transform: scale(0.85);
+        }
+      }
+
+      /* The dark and the goodbye. */
+      .escuro {
+        position: absolute;
+        inset: 0;
+        z-index: 50;
+        background: var(--navy);
+        opacity: 0;
+        transition: opacity 2.4s ease;
+        pointer-events: none;
+      }
+      .escuro.on {
+        opacity: 0.94;
+      }
+      .adeus {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 230px;
+        z-index: 60;
+        text-align: center;
+        opacity: 0;
+        transform: translateY(24px);
+        transition:
+          opacity 1.2s var(--ease),
+          transform 1.2s var(--ease);
+      }
+      .adeus.on {
+        opacity: 1;
+        transform: none;
+      }
+      .adeus .marca {
+        width: 230px;
+        height: 230px;
+        margin: 0 auto -10px;
+      }
+      .adeus h2 {
+        margin: 0;
+        font-size: 96px;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+        line-height: 1.05;
+      }
+      .adeus .proxima {
+        margin: 26px 0 0;
+        font-size: 38px;
+        font-weight: 500;
+      }
+      .adeus .proxima .accent {
+        color: var(--klein-claro);
+      }
+      .adeus .site {
+        margin: 22px 0 0;
+        color: var(--klein-claro);
+        font-size: 26px;
+        font-weight: 500;
+      }
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+      }
+    </style>
+  </head>
+  <body data-ato="">
+    <main class="stage">
+      <div class="fundo"><div class="ground"></div></div>
+      <div class="sombra"></div>
+      <div class="hole"></div>
+
+      <section class="abertura" aria-live="off">
+        <p class="eyebrow" id="abertura-dia"></p>
+        <h1>Os melhores de hoje</h1>
+        <p class="linha" id="abertura-linha"></p>
+      </section>
+      <section class="rotulo" id="rotulo">
+        <div class="contagem" id="contagem"></div>
+        <p class="eyebrow" id="qual"></p>
+        <h2 id="nome"></h2>
+        <p class="meta" id="meta"></p>
+      </section>
+
+      <div class="tchau">
+        <section class="relogio-bloco" aria-live="off">
+          <p class="eyebrow">A live fecha em</p>
+          <p class="relogio" id="relogio">1:00</p>
+          <p class="dica">Manda <b>!tchau</b> no chat</p>
+        </section>
+        <section class="resumo" id="numeros" hidden>
+          <p class="eyebrow">A live de hoje</p>
+          <dl id="numeros-lista"></dl>
+        </section>
+        <section class="quadro" id="quadro" hidden>
+          <header>
+            <p class="eyebrow">Quem esteve hoje</p>
+            <p class="conta" id="quadro-conta"></p>
+          </header>
+          <ol id="quadro-lista"></ol>
+        </section>
+      </div>
+
+      <div class="cortina" id="cortina" data-sem-neve><div class="ground"></div></div>
+      <p class="grande" id="grande" aria-hidden="true"></p>
+      <div class="escuro" id="escuro"></div>
+      <section class="adeus" id="adeus">
+        <div class="marca" id="marca"></div>
+        <h2>Até a próxima!</h2>
+        <p class="proxima" id="proxima" hidden></p>
+        <p class="site">muanlartins.com.br</p>
+      </section>
+    </main>
+    <script src="stream.js"></script>
+    <script src="sigma.js"></script>
+    <script src="jogadas.js"></script>
+    <script type="module">
+      import { lookDe, retrato } from "./fas3d.js"
+
+      const $ = (id) => document.getElementById(id)
+      const DEMO = params.has("demo")
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      const PERFIL_API = params.get("perfil") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const PIX_API = params.get("pix") ?? "https://g2x6kdnhr0.execute-api.us-east-1.amazonaws.com"
+      const LANCES = params.get("lances") ?? "http://127.0.0.1:8126"
+      const DIA_LANCES = params.get("dia")
+      const CENA = params.get("cena") ?? "Fim"
+      const TOP = Math.max(0, Number(params.get("jogadas") ?? 5) || 0)
+      const VOLUME = Math.min(1, Math.max(0, Number(params.get("volume") ?? 0.8)))
+      const VELOCIDADE = Math.min(2, Math.max(0.5, Number(params.get("velocidade") ?? 1.25) || 1))
+      const SEGUNDOS_LANCE = Math.max(0, Number(params.get("segundos") ?? 9) || 0)
+      const SEGUNDOS = Number(params.get("segundos-tchau")) || 60
+      const PARAR = params.get("parar") !== "0" && !DEMO
+      const TZ = "America/Sao_Paulo"
+      const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+      const horas = (min) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`)
+      const dataEm = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d)
+      const diaMes = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+      let dia = dataEm(new Date())
+
+      const ato = (nome) => (document.body.dataset.ato = nome)
+      frame(document.querySelector(".hole"), { band: 16, fill: "#001447" })
+
+      async function cortina(meio) {
+        const c = $("cortina")
+        c.className = "cortina"
+        void c.offsetWidth
+        c.className = "cortina entra"
+        await espera(500)
+        await meio()
+        c.className = "cortina sai"
+        await espera(500)
+        c.className = "cortina"
+      }
+
+      // === Act 1: the day's best plays ===================================================================================
+      const j = jogadas({ cena: CENA })
+      j.parar()
+
+      /** His own plays (the team's on a day he has none), never a viewers' match's nor the other side's. */
+      function escolher(todos) {
+        if (!Array.isArray(todos)) return []
+        const doTime = todos.filter((l) => !l.campeonato && !l.deles && l.url)
+        const meus = doTime.filter((l) => l.meu)
+        return meus.length ? meus : doTime
+      }
+      /** The best TOP: goals by speed, then epic saves, then the rest; shown in the order they happened. */
+      function melhores(lista) {
+        const peso = (l) => (l.tipo === "gol" ? 1000 + (l.kmh ?? 0) : l.epica ? 500 : 100) + (l.meu ? 50 : 0)
+        return [...lista].sort((a, b) => peso(b) - peso(a)).slice(0, TOP).sort((a, b) => a.em - b.em)
+      }
+      async function buscarLances() {
+        if (!TOP) return []
+        try {
+          const r = await fetch(`${LANCES}/lances${DIA_LANCES ? `?dia=${DIA_LANCES}` : ""}`, { cache: "no-store" })
+          return r.ok ? melhores(escolher(await r.json())) : []
+        } catch {
+          return []
+        }
+      }
+
+      const hora = (ms) => new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: TZ }).format(ms).replace(":", "h")
+      function nomeDoLance(l) {
+        if (l.tipo === "gol") return l.meu ? "Meu gol" : "Gol do time"
+        if (l.tipo === "defesa") return `${l.epica ? "Defesa épica" : "Defesa"}${l.meu ? "" : " do time"}`
+        return "Lance"
+      }
+      function metaDoLance(l) {
+        const partes = []
+        if (l.kmh) partes.push(`${l.kmh} km/h`)
+        if (l.partida) partes.push(`Partida ${l.partida}${l.modo ? ` · ${l.modo}` : ""}`)
+        partes.push(hora(l.em))
+        return partes.map((p, i) => (i ? `<span class="accent">${p}</span>` : p)).join(`<span class="accent"> · </span>`)
+      }
+      function rotular(l, i, n) {
+        $("qual").textContent = `Melhores de hoje · ${i + 1} de ${n}`
+        $("nome").textContent = nomeDoLance(l)
+        $("meta").innerHTML = metaDoLance(l)
+        for (const e of [$("qual"), $("nome"), $("meta")]) e.classList.remove("muda"), void e.offsetWidth, e.classList.add("muda")
+        $("contagem").replaceChildren(
+          ...Array.from({ length: n }, (_, k) => {
+            const s = document.createElement("span")
+            if (k < i) s.className = "visto"
+            s.append(document.createElement("i"))
+            return s
+          }),
+        )
+      }
+
+      async function atoJogadas() {
+        const lista = await buscarLances()
+        if (!lista.length) return
+        const opcoes = { volume: VOLUME, velocidade: VELOCIDADE, segundos: SEGUNDOS_LANCE }
+        let pronto = j.carregar(lista[0], opcoes)
+        $("abertura-dia").textContent = `Fim de live · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: TZ }).format(new Date())}`
+        $("abertura-linha").innerHTML = `${lista.length} ${lista.length === 1 ? "lance" : "lances"} <span class="accent">· os meus</span>`
+        ato("abertura")
+        await espera(3200)
+        const limite = performance.now() + 75_000
+        let mostrados = 0
+        for (let i = 0; i < lista.length && performance.now() < limite; i++) {
+          const carregado = await pronto
+          if (!carregado) {
+            // No player answered (the source missing) or the clip didn't load: on to the next, or out.
+            if (!mostrados && i === 0) return
+            pronto = lista[i + 1] ? j.carregar(lista[i + 1], opcoes) : null
+            continue
+          }
+          let tocando = null
+          await cortina(async () => {
+            ato("jogadas")
+            rotular(lista[i], i, lista.length)
+            tocando = await j.mostrar()
+          })
+          mostrados++
+          if (!tocando) continue
+          const barra = $("contagem").children[i]?.firstChild
+          let vivo = true
+          const passo = () => {
+            if (!vivo) return
+            barra?.style.setProperty("--p", tocando.progresso())
+            requestAnimationFrame(passo)
+          }
+          requestAnimationFrame(passo)
+          // The next one loads while this one plays.
+          pronto = lista[i + 1] ? j.carregar(lista[i + 1], opcoes) : null
+          await tocando.fim
+          vivo = false
+        }
+      }
+
+      // === Act 2: the goodbye =============================================================================================
+      const gente = new Map() // login → { login, nome, minutos, sigma, lives, sequencia, primeira, agora }
+      const escolhas = new Map() // login → their look from /perfil
+      let escolhasProntas = false
+      const hoje = { seguiu: new Set(), sub: new Map(), presenteou: new Set(), bits: new Set(), raid: new Set(), pix: new Set() }
+      function pessoa(login, dados = {}) {
+        if (!login) return null
+        login = login.toLowerCase()
+        if (BOTS.has(login) || login.startsWith("justinfan") || login === CHANNEL) return null
+        let p = gente.get(login)
+        if (!p) gente.set(login, (p = { login, nome: login, minutos: 0, sigma: 0, lives: 0, sequencia: 0, primeira: null, agora: false }))
+        Object.assign(p, dados)
+        return p
+      }
+
+      let pedido
+      function pedirEscolhas() {
+        clearTimeout(pedido)
+        pedido = setTimeout(async () => {
+          const logins = [...gente.keys()].filter((l) => !escolhas.has(l))
+          try {
+            if (DEMO || !API || !logins.length) return
+            for (let i = 0; i < logins.length; i += 100) {
+              const r = await fetch(`${API}/torcedores?logins=${logins.slice(i, i + 100).join(",")}`)
+              if (!r.ok) return
+              for (const [login, escolha] of Object.entries(await r.json())) if (escolha) escolhas.set(login, escolha)
+            }
+          } catch {
+            // Offline: everyone keeps the look their login gives.
+          } finally {
+            escolhasProntas = true
+            rostos()
+          }
+        }, 300)
+      }
+
+      // --- The board: everyone, most minutes first, three columns top to bottom ---------------------------------
+      const QUADRO_MAX = 30 // 10 rows of 3
+      const ALTURA = 472 // the list's height under the heading
+      let duracao = 0
+      let tchaus = 0
+      const disseram = new Set()
+      const linhas = new Map() // login → { el, caixa, rosto, dito }
+      const ordem = () => [...gente.values()].sort((a, b) => b.minutos - a.minutos || b.sigma - a.sigma || (a.login < b.login ? -1 : 1))
+
+      /** What they did today, the most telling first (two fit). */
+      function tagsDe(p, dito) {
+        const tags = []
+        if (dito) tags.push(["dito", dito])
+        if (p.primeira === dia) tags.push(["ouro", "1ª vez"])
+        if (hoje.pix.has(p.login)) tags.push(["ouro", "Pix"])
+        if (hoje.presenteou.has(p.login)) tags.push(["ouro", "deu sub"])
+        if (hoje.sub.has(p.login)) tags.push(["ouro", hoje.sub.get(p.login)])
+        if (hoje.raid.has(p.login)) tags.push(["", "raid"])
+        if (hoje.bits.has(p.login)) tags.push(["", "bits"])
+        if (hoje.seguiu.has(p.login)) tags.push(["", "seguiu"])
+        return tags.slice(0, 2)
+      }
+      /** Their life as a viewer, in a line: Σ rank, lives, since when. */
+      function subDe(p) {
+        const partes = [Sigma.ranque(p.sigma ?? 0, "pt").nome]
+        if (p.lives) partes.push(`${p.lives} ${p.lives === 1 ? "live" : "lives"}`)
+        if (p.primeira === dia) partes.push("primeira live")
+        else partes.push(p.primeira ? `desde ${diaMes(p.primeira)}` : "desde o começo")
+        return partes.join(" · ")
+      }
+
+      function linhaDe(p, i) {
+        let l = linhas.get(p.login)
+        if (!l) {
+          const el = document.createElement("li")
+          el.innerHTML = `<span class="pos"></span><span class="rosto torcedor"><span class="pose"></span></span><span class="quem"><span class="nome"><img alt="" /><span></span><span class="tags"></span></span><span class="sub"></span></span><span class="tempo"></span>`
+          el.style.animationDelay = `${Math.min(i, 30) * 45}ms`
+          // Once in, it stays put when the board is set again (a row put back would rise again).
+          el.addEventListener("animationend", () => el.classList.add("assentada"), { once: true })
+          l = { el, caixa: el.querySelector(".rosto"), rosto: null, dito: "" }
+          linhas.set(p.login, l)
+        }
+        const q = (s) => l.el.querySelector(s)
+        q(".pos").textContent = i + 1
+        q(".nome span").textContent = p.nome
+        q(".nome img").src = Sigma.ranque(p.sigma ?? 0, "pt").emblema
+        q(".sub").textContent = subDe(p)
+        q(".tempo").textContent = p.minutos ? horas(p.minutos) : "agora"
+        l.el.style.setProperty("--p", duracao && p.minutos ? Math.min(1, p.minutos / duracao).toFixed(3) : 0)
+        q(".tags").replaceChildren(
+          ...tagsDe(p, l.dito).map(([c, t]) => {
+            const em = document.createElement("em")
+            if (c) em.className = c
+            em.textContent = t
+            return em
+          }),
+        )
+        return l.el
+      }
+
+      function montar() {
+        const todos = ordem()
+        if (!todos.length) return
+        const mostrados = todos.length > QUADRO_MAX ? todos.slice(0, QUADRO_MAX - 1) : todos
+        const resto = todos.length - mostrados.length
+        const porColuna = Math.max(3, Math.ceil((mostrados.length + (resto ? 1 : 0)) / 3))
+        const h = Math.min(68, Math.floor((ALTURA + 6) / porColuna) - 6)
+        const q = $("quadro")
+        q.style.setProperty("--linhas", porColuna)
+        q.style.setProperty("--h", `${h}px`)
+        // Two lines (the name, then their life as a viewer) while rows are tall enough for both at 18 px and over.
+        const duas = h >= 50
+        q.toggleAttribute("data-uma-linha", !duas)
+        q.style.setProperty("--f", `${duas ? Math.min(25, Math.round(h * 0.37)) : Math.min(24, Math.round(h * 0.5))}px`)
+        q.style.setProperty("--fs", `${Math.max(18, Math.min(20, Math.round(h * 0.3)))}px`)
+        const els = mostrados.map((p, i) => linhaDe(p, i))
+        if (resto) {
+          const li = document.createElement("li")
+          li.className = "resto"
+          li.textContent = `e mais ${resto}`
+          els.push(li)
+        }
+        $("quadro-lista").replaceChildren(...els)
+        conta()
+        q.hidden = false
+        rostos()
+      }
+      function conta() {
+        const n = gente.size
+        $("quadro-conta").innerHTML =
+          `<b>${n}</b> ${n === 1 ? "pessoa" : "pessoas"}` +
+          (tchaus ? ` · <b>${tchaus}</b> ${tchaus === 1 ? "tchau" : "tchaus"}` : "") +
+          (tchaus > disseram.size ? ` de <b>${disseram.size}</b>` : "")
+      }
+
+      // Each face once the looks are known (or after 3 s without them), only for the rows on the board.
+      const inicio = performance.now()
+      function rostos() {
+        if (!escolhasProntas && performance.now() - inicio < 3000) return void setTimeout(rostos, 3000)
+        for (const [login, l] of linhas) {
+          if (l.rosto || !l.el.isConnected) continue
+          l.rosto = retrato(l.caixa, lookDe(escolhas.get(login) ?? null, login), { quadro: "cabeca", altura: 68, poses: ["parado", "aceno", "cima"] })
+        }
+      }
+      function pose(login, nome, ms) {
+        const l = linhas.get(login)
+        if (!l?.rosto) return
+        l.rosto.pose(nome)
+        clearTimeout(l.volta)
+        if (ms) l.volta = setTimeout(() => l.rosto.pose("parado"), ms)
+      }
+
+      // --- The live's numbers, against every other kept live ----------------------------------------------------
+      function numeros(live, lives) {
+        const n = live?.numeros
+        if (!n?.duracao) return
+        const outras = (lives?.lives ?? []).filter((l) => l.dia !== n.dia)
+        const recorde = (k) => outras.length >= 2 && n[k] > Math.max(...outras.map((l) => l[k] ?? 0))
+        const itens = [
+          ["duracao", horas(n.duracao), "de live"],
+          ["pessoas", n.pessoas, n.pessoas === 1 ? "pessoa" : "pessoas"],
+          ["pico", n.pico, "no pico"],
+          ["minutos", `${Math.round(n.minutos / 60)}h`, "assistidas"],
+        ]
+        $("numeros-lista").replaceChildren(
+          ...itens.map(([k, valor, rotulo]) => {
+            const d = document.createElement("div")
+            const dd = document.createElement("dd")
+            dd.textContent = valor
+            const dt = document.createElement("dt")
+            dt.textContent = rotulo
+            if (recorde(k)) dt.insertAdjacentHTML("beforeend", '<span class="recorde">recorde</span>')
+            d.append(dd, dt)
+            return d
+          }),
+        )
+        $("numeros").hidden = false
+      }
+
+      // --- What they did today: the Efeitos dock's Twitch day and the mural's Pix ---------------------------------
+      function twitch(t) {
+        if (!t || t.dia !== dia) return
+        const l = (x) => x?.login?.toLowerCase()
+        for (const s of t.seguidores ?? []) l(s) && hoje.seguiu.add(l(s))
+        for (const s of t.inscritos ?? []) l(s) && hoje.sub.set(l(s), s.presente ? "ganhou sub" : "sub")
+        for (const s of t.presentes ?? []) l(s) && hoje.presenteou.add(l(s))
+        for (const s of t.bits ?? []) l(s) && hoje.bits.add(l(s))
+        for (const s of t.raids ?? []) l(s) && hoje.raid.add(l(s))
+        if (gente.size) montar()
+      }
+      addEventListener("muanlartins-creditos", ({ detail }) => twitch(detail))
+      function pix(mural) {
+        if (!mural) return
+        const todos = [...(mural.meta?.apoiadores ?? []), ...(mural.metas ?? []).flatMap((m) => m.apoiadores ?? []), ...(mural.pix ?? [])]
+        for (const p of todos) if (p.login && p.em && dataEm(new Date(p.em)) === dia) hoje.pix.add(p.login.toLowerCase())
+      }
+
+      function oDia(live, lives, mural) {
+        dia = live?.dia ?? live?.numeros?.dia ?? dia
+        duracao = live?.numeros?.duracao ?? 0
+        for (const x of live?.pessoas ?? [])
+          pessoa(x.login, { minutos: x.minutosLive ?? 0, sigma: x.sigma ?? 0, lives: x.lives ?? 0, sequencia: x.sequencia ?? 0, primeira: x.primeira ?? null, agora: false })
+        pix(mural)
+        numeros(live, lives)
+        montar()
+        pedirEscolhas()
+      }
+
+      // --- The chat: !tchau, and whoever talks gets a row ----------------------------------------------------------
+      function tchau(login, nome, resto) {
+        const p = pessoa(login, nome ? { nome } : {})
+        if (!p) return
+        tchaus++
+        disseram.add(p.login)
+        if (!linhas.has(p.login)) (montar(), pedirEscolhas())
+        const l = linhas.get(p.login)
+        if (!l) return conta()
+        l.dito = resto || "tchau!"
+        l.el.classList.add("acenou")
+        montar()
+        pose(p.login, "aceno", 3200)
+      }
+      function aplicar(line) {
+        const { tags, prefix, command, trailing } = parseIrc(line)
+        if (command !== "PRIVMSG" || acabou) return
+        const login = prefix.split("!")[0]
+        const nome = tags["display-name"] || login
+        const m = trailing.match(/^!tchau\b\s*(.*)$/i)
+        if (m) return tchau(login, nome, m[1].trim().slice(0, 40))
+        const ja = gente.has(login.toLowerCase())
+        const p = pessoa(login, { nome })
+        if (p && !ja) {
+          p.agora = true
+          montar()
+          pedirEscolhas()
+        }
+      }
+
+      // --- The next live, from the agenda ----------------------------------------------------------------------
+      const DIAS = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"]
+      function mostrarProxima(agenda) {
+        const p = agenda?.proximas?.find((o) => Date.parse(o.inicio) > Date.now())
+        if (!p) return
+        const hojeIso = dataEm(new Date())
+        const dias = Math.round((Date.parse(`${p.data}T12:00:00Z`) - Date.parse(`${hojeIso}T12:00:00Z`)) / 86_400_000)
+        const wd = ((new Date(`${p.data}T12:00:00Z`).getUTCDay() + 6) % 7) + 1
+        const quando = dias === 0 ? "hoje" : dias === 1 ? "amanhã" : dias < 7 ? DIAS[wd - 1] : diaMes(p.data)
+        const horaP = p.start.replace(":", "h").replace(/h00$/, "h")
+        $("proxima").innerHTML = `Próxima live: ${quando}, <span class="accent">${horaP}</span>${p.nome ? ` · ${p.nome}` : ""}`
+        $("proxima").hidden = false
+      }
+
+      // --- The countdown -------------------------------------------------------------------------------------------
+      let comeco = 0
+      let ultimo = null
+      let acabou = false
+      function contar() {
+        const resta = Math.max(0, Math.ceil(SEGUNDOS - (performance.now() - comeco) / 1000))
+        if (resta !== ultimo) {
+          ultimo = resta
+          $("relogio").textContent = `${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, "0")}`
+          if (resta <= 10 && resta > 0) {
+            const g = $("grande")
+            g.textContent = resta
+            g.classList.remove("bate")
+            void g.offsetWidth
+            g.classList.add("bate")
+            // The faces count along: a third of them cheer on each second, and everyone on the last three.
+            for (const login of linhas.keys()) if (resta <= 3 || Math.random() < 0.34) pose(login, "cima", 600)
+          }
+          if (resta === 0) return apagar()
+        }
+        requestAnimationFrame(contar)
+      }
+
+      // Zero: everyone waves, the rows go dark from the last, then dark and the goodbye.
+      function apagar() {
+        acabou = true
+        $("grande").classList.remove("bate")
+        $("grande").textContent = ""
+        for (const login of linhas.keys()) pose(login, "aceno")
+        const rows = [...$("quadro-lista").children].reverse()
+        const passo = Math.min(160, 2800 / Math.max(1, rows.length))
+        rows.forEach((li, i) => setTimeout(() => li.classList.add("apagada"), 1400 + i * passo))
+        const escuro = 1400 + rows.length * passo + 600
+        setTimeout(() => $("escuro").classList.add("on"), escuro)
+        setTimeout(() => {
+          $("adeus").classList.add("on")
+          desenharMarca($("marca"))
+        }, escuro + 1600)
+        setTimeout(encerrar, escuro + 1600 + 8000)
+      }
+      function desenharMarca(alvo) {
+        mark(alvo).then((copies) => {
+          const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+          const clamp = (x) => Math.min(1, Math.max(0, x))
+          const touca = NATAL ? toucaNaMarca(alvo) : null
+          const start = performance.now()
+          const quadro = (now) => {
+            const t = (now - start) / 1000
+            drawCopy(copies.branco, ease(clamp(t / 0.9)))
+            drawCopy(copies.claro, ease(clamp((t - 0.3) / 0.9)))
+            touca?.(ease(clamp((t - 1) / 0.6)))
+            if (t < 2) requestAnimationFrame(quadro)
+          }
+          requestAnimationFrame(quadro)
+        })
+      }
+      // The stream and the recording stop, only if this is still the scene on air.
+      async function encerrar() {
+        const obs = window.obsstudio
+        if (!PARAR || !obs?.getCurrentScene) return
+        const cena = await new Promise((r) => obs.getCurrentScene((s) => r(s?.name)))
+        if (cena !== CENA) return
+        obs.stopStreaming?.()
+        obs.stopRecording?.()
+      }
+
+      async function atoTchau() {
+        const entrar = () => {
+          j.parar()
+          ato("tchau")
+          setTimeout(() => $("quadro-lista").querySelectorAll("li").forEach((li) => li.classList.add("assentada")), 2400)
+        }
+        if (document.body.dataset.ato) await cortina(async () => entrar())
+        else entrar()
+        comeco = performance.now()
+        requestAnimationFrame(contar)
+      }
+
+      // --- Start: the day's people load while the plays run -------------------------------------------------------
+      if (DEMO) demo()
+      else {
+        irc(aplicar, { membership: false })
+        const json = (url) => fetch(url).then((r) => (r.ok ? r.json() : null)).catch(() => null)
+        const sigma = (rota) => (SIGMA_API ? json(`${SIGMA_API}${rota}`) : null)
+        Promise.all([sigma("/live"), sigma("/lives"), PIX_API ? json(`${PIX_API}/mural`) : null, PERFIL_API ? json(`${PERFIL_API}/agenda`) : null]).then(
+          ([live, lives, mural, agenda]) => {
+            oDia(live, lives, mural)
+            mostrarProxima(agenda)
+          },
+        )
+      }
+      atoJogadas().then(atoTchau)
+
+      function demo() {
+        const nomesDemo = ["Bia", "torcedor_da_madrugada_10", "Duda", "Tobias", "Nina", "Raul", "Lívia", "a_lenda_do_rank_ferro_br1", "Malu",
+          "Igor", "Sol", "capivara_cansada", "Teca", "Breno", "Iara", "Otto", "Lola", "Enzo", "Cida", "Nando", "Pipa", "mira_de_pao_de_queijo",
+          "Aline", "Gui", "Rafa", "Mari", "Juca", "Kika", "Leo", "Val", "Tuca", "Fe", "Bento", "Olga", "Dico", "Manu", "Yuri", "Tina"]
+        const loginDe = (n) => n.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+        const quantos = Math.max(2, Math.min(nomesDemo.length, Number(params.get("pessoas")) || 20))
+        const hojeIso = dataEm(new Date())
+        const pessoas = nomesDemo.slice(0, quantos).map((n, i) => ({
+          login: loginDe(n),
+          minutosLive: i < 3 ? 182 - i * 2 : Math.round(170 * Math.random() ** 0.7) + 3,
+          sigma: Math.round(6000 * Math.random() ** 2),
+          lives: 1 + Math.round(24 * Math.random() ** 1.5),
+          sequencia: i % 4 === 3 ? 1 : Math.round(1 + 18 * Math.random() ** 2),
+          primeira: i % 7 === 5 ? hojeIso : i % 5 === 0 ? undefined : `2026-11-${String(8 + (i % 20)).padStart(2, "0")}`,
+        }))
+        const live = { dia: hojeIso, pessoas, numeros: { dia: hojeIso, duracao: 184, pessoas: quantos, pico: 14, minutos: pessoas.reduce((s, p) => s + p.minutosLive, 0) } }
+        const lives = { lives: [{ dia: "x1", duracao: 170, pessoas: quantos + 3, pico: 12, minutos: 1500 }, { dia: "x2", duracao: 150, pessoas: 12, pico: 15, minutos: 1200 }] }
+        for (const p of pessoas) pessoa(p.login, { nome: nomesDemo.find((n) => loginDe(n) === p.login) })
+        twitch({ dia: hojeIso, seguidores: [{ login: pessoas[4]?.login }], inscritos: [{ login: pessoas[1]?.login }], presentes: [], bits: [], raids: [] })
+        oDia(live, lives, { pix: [{ login: pessoas[2]?.login, em: new Date().toISOString() }] })
+        const amanha = new Date(Date.now() + 86_400e3)
+        mostrarProxima({ proximas: [{ data: dataEm(amanha), inicio: amanha.toISOString(), start: "19:00", nome: "Rocket League" }] })
+        const FRASES = ["", "", "", "boa noite!", "valeu Luan", "até amanhã", "gg"]
+        const loop = () => {
+          if (acabou) return
+          if (document.body.dataset.ato === "tchau") {
+            const l = pessoas[Math.floor(Math.random() * pessoas.length)].login
+            tchau(l, gente.get(l).nome, FRASES[Math.floor(Math.random() * FRASES.length)])
+          }
+          setTimeout(loop, 900 + Math.random() * 1600)
+        }
+        setTimeout(loop, 2500)
+      }
+    </script>
+  </body>
+</html>
