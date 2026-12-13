@@ -10,7 +10,7 @@
 //   video    a file the browser plays (valor: its address)
 //   pagina   any page (valor: its address)
 //   obs      nothing: the screen is left see-through, so OBS's "Navegador" (or any capture under the page) shows
-// The Cinema dock (cinema-painel.html) picks the session and can override its content for the session.
+// The Sala dock's Cinema tab (cinema/painel.js) picks the session and can override its content for the session.
 export const SESSOES = [
   {
     id: "livre",

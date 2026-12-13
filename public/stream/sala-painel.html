@@ -10,7 +10,8 @@
 
       One dock for the rooms with fans in them (Luan, 2026-12-06: "unificar os dois paineis em um, fazendo com que sejam
       adaptativos baseado na cena que está aberta"), in place of the Consultório (2026-12-04) and Aula (2026-12-06)
-      docks, whose pages now open this one. Two tabs, Terapia and Aula; the dock turns to the one whose scene went on
+      docks, whose pages now open this one. Three tabs, Terapia, Aula and Cinema (since 2026-12-13, Luan: "o painel do
+      Cinema não poderia ser integrado com o do Terapia e o do Aula?"; cinema/painel.js has its controls); the dock turns to the one whose scene went on
       the air (each room page writes `sala:cena` when OBS shows it), and a click on a tab turns it by hand until the
       next scene change.
 
@@ -108,7 +109,7 @@
       /* ---------- the tabs ---------- */
       .abas {
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        grid-template-columns: 1fr 1fr 1fr;
         gap: 6px;
       }
       .aba {
@@ -529,6 +530,9 @@
       <button type="button" role="tab" class="aba cortado" data-cena="aula" id="aba-aula" aria-controls="painel-aula">
         <span class="ponto" aria-hidden="true"></span><b>Aula</b><small>lousa, perguntas e carteiras</small>
       </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="cinema" id="aba-cinema" aria-controls="painel-cinema">
+        <span class="ponto" aria-hidden="true"></span><b>Cinema</b><small>sessão, tela e fita</small>
+      </button>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
 
@@ -543,6 +547,8 @@
         <p class="mudo">Quem fala no chat senta no sofá; quem mais fala deita no divã. O que você fixa fica até você soltar.</p>
       </div>
     </section>
+
+    <section id="painel-cinema" role="tabpanel" aria-labelledby="aba-cinema" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
       <div class="colunas">
@@ -603,6 +609,7 @@
     <script type="module">
       import { LARG, ALT, CORES, ESPESSURAS, TEXTO, CHAVES, MAX_JSON, criarLousa, lerLousa, lerJson, carregarFonte } from "./lousa.js"
       import { LANCHE, RARIDADES, sortearLanche } from "./merenda.js"
+      import { montarPainelCinema, estadoDaCena, nomeDaEtapa } from "./cinema/painel.js"
 
       const $ = (id) => document.getElementById(id)
       const el = (tag, props = {}, ...filhos) => {
@@ -650,7 +657,9 @@
       }
       const params = new URLSearchParams(location.search)
       const noAr = () => lerJson("sala:cena")?.cena ?? null
-      let aba = CENAS[params.get("cena")] ? params.get("cena") : CENAS[noAr()] ? noAr() : "terapia"
+      // the tabs: the two rooms with seats, and the Cinema (its own controls, cinema/painel.js)
+      const ABAS = [...Object.keys(CENAS), "cinema"]
+      let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
       )
@@ -953,7 +962,7 @@
       // ---------- which tab: the scene on the air, or his click until the next change ----------
       function abrir(cena) {
         aba = cena
-        for (const c of Object.keys(CENAS)) {
+        for (const c of ABAS) {
           $(`aba-${c}`).setAttribute("aria-selected", String(c === cena))
           $(`aba-${c}`).tabIndex = c === cena ? 0 : -1
           $(`painel-${c}`).hidden = c !== cena
@@ -961,16 +970,25 @@
         if (cena === "aula") sujo = true
         mostrarStatus()
       }
-      for (const c of Object.keys(CENAS)) $(`aba-${c}`).addEventListener("click", () => abrir(c))
+      for (const c of ABAS) $(`aba-${c}`).addEventListener("click", () => abrir(c))
       $("aba-terapia").parentElement.addEventListener("keydown", (ev) => {
         if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return
-        const outra = aba === "terapia" ? "aula" : "terapia"
+        const outra = ABAS[(ABAS.indexOf(aba) + (ev.key === "ArrowRight" ? 1 : ABAS.length - 1)) % ABAS.length]
         abrir(outra)
         $(`aba-${outra}`).focus()
       })
       function mostrarStatus() {
         const ar = noAr()
-        for (const c of Object.keys(CENAS)) $(`aba-${c}`).classList.toggle("no-ar", c === ar)
+        for (const c of ABAS) $(`aba-${c}`).classList.toggle("no-ar", c === ar)
+        if (aba === "cinema") {
+          const est = estadoDaCena()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est
+            ? `Cena Cinema conectada · ${nomeDaEtapa(est.etapa)}${est.noAr ? " · no ar" : ""}`
+            : "A cena Cinema não respondeu (recarregue a fonte “Tela · Cinema” no OBS)"
+          return
+        }
         const sala = estado[aba].sala
         const on = sala && Date.now() - sala.em < 15000
         const s = $("status")
@@ -985,7 +1003,7 @@
       addEventListener("storage", (ev) => {
         if (ev.key === "sala:cena") {
           const c = noAr()
-          if (CENAS[c]) abrir(c)
+          if (ABAS.includes(c)) abrir(c)
           return
         }
         for (const [cena, c] of Object.entries(CENAS)) {
@@ -1286,6 +1304,9 @@
       setInterval(mostrarPerguntas, 3000)
       mostrarPerguntas()
 
+      montarPainelCinema($("painel-cinema"))
+      addEventListener("storage", (ev) => ev.key === "cinema:estado" && aba === "cinema" && mostrarStatus())
+      setInterval(() => aba === "cinema" && mostrarStatus(), 3000)
       abrir(aba)
     </script>
   </body>

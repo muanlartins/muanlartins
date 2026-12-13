@@ -205,8 +205,8 @@ podcast = browser("Tela · Podcast", "podcast.html")
 # scenes, RLCS, RLCS · Estúdio and RLCS · Pré-jogo, of 2026-12-11, retired below): a 3D cinema on the whole screen
 # (cinema.html), the content on its screen (a Twitch channel, a YouTube video, any page, or what OBS shows under it),
 # the chat seated in the rows in front of it, a session's poster under the camera, and its "fita" (a motion-design
-# pre-show, public/stream/fitas/) played on the screen before the content. The "Cinema" dock (cinema-painel.html) picks
-# the session and its step and drives the fita. The content's sound and the page's own go to the stream and to Luan's
+# pre-show, public/stream/fitas/) played on the screen before the content. The Sala dock's Cinema tab
+# (cinema/painel.js) picks the session and its step and drives the fita. The content's sound and the page's own go to the stream and to Luan's
 # headphones. "Cinema · Janela" (Brave's window) sits hidden under the page at the screen, for content no page can
 # embed: the session's content "obs" leaves the screen clear for it.
 cinema = browser("Tela · Cinema", "cinema.html")
@@ -609,17 +609,16 @@ DOCKS = [
     ("Pareamento", f"{SITE}/pareamento.html"),
     # The rooms with fans in them, one tab each, turning to the scene on the air (2026-12-06): who sits where in
     # Terapia's consultório and in the Aula, by Twitch login; the Aula's board (drawn with the mouse), its bell and the
-    # questions raised with !pergunta.
+    # questions raised with !pergunta; and since 2026-12-13 the Cinema's (the session, its step, the content and the
+    # fita's pace).
     ("Sala", f"{SITE}/sala-painel.html"),
-    # The Cinema (2026-12-12): the session, its step (antes, fita, conteúdo, intervalo), the content and the fita's pace.
-    ("Cinema", f"{SITE}/cinema-painel.html"),
 ]
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}
 # Docks this takes out: "Ads", a local PowerShell server's page that Anúncios replaced (2026-11-11); "Consultório" and
 # "Aula", which went into Sala (2026-12-06); "Campeonato", the Campeonato scene's screens, folded into Pareamento's
-# top (2026-12-06, Luan: "um painel só").
-RETIRED_DOCKS = ["Ads", "Consultório", "Aula", "Campeonato", "RLCS"]
+# top (2026-12-06, Luan: "um painel só"); "Cinema", Sala's third tab since 2026-12-13.
+RETIRED_DOCKS = ["Ads", "Consultório", "Aula", "Campeonato", "RLCS", "Cinema"]
 
 
 # Fields of sources OBS already has that `--apply` brings up to date (the rest stays as Luan left it): the camera

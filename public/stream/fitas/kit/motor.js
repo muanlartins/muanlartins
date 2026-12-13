@@ -14,7 +14,7 @@
 // lattice and boost streaks in its `fundo` colours; the sounds (som.js) and the music in four levels (`musica`, 0–3,
 // musica.js), all made by the page.
 //
-// Driven through the sources' shared storage, the same for every fita (the Cinema dock):
+// Driven through the sources' shared storage, the same for every fita (the Sala dock's Cinema tab):
 //   fita:comando  { acao: proximo | anterior | segmento (n) | auto (valor) | pausar (valor) | mais (s) | musica (valor)
 //                   | recarregar | reiniciar, fita?: id, em }   (a command naming another fita is ignored)
 //   fita:estado   where it is, ~1/s and on every change: { fita, titulo, segmentos, segmento, slide, total, cena,
