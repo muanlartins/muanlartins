@@ -50,7 +50,7 @@
       ?canal=       the chat's channel; ?api= the profile API; ?mudo silences the room
       ?captura      for a preview rendered frame by frame (the tape in its own ?captura, driven by the caller;
                     window.__cinema.renderizarSom(desde, dur) is the room's sound as a WAV)
-      With ?demo, falarNoChat(login, line), entrarNoChat(...logins), torcer(login, time) and agito(seg, nome do time)
+      With ?demo, falarNoChat(login, line, emotes), entrarNoChat(...logins), torcer(login, time) and agito(seg, nome do time)
       try them by hand.
     -->
     <script type="importmap">
@@ -587,7 +587,7 @@
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
       import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
       import { criarVivo } from "./torcedor3d/vivo.js"
-      import { MAX_BALOES, separarBaloes } from "./baloes.js"
+      import { MAX_BALOES, encherBalao, separarBaloes } from "./baloes.js"
       import { ehReceita, exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
@@ -1106,7 +1106,7 @@
       // A line: the fan stands, turns to us and says it. Up to MAX_BALOES at once (baloes.js keeps them apart); past
       // it, the oldest one being read goes.
       let falante = null
-      function balao(f, texto) {
+      function balao(f, texto, emotes = "") {
         const outros = [...naSala.values()].filter((o) => o !== f && o.balao).sort((a, b) => a.balaoEm - b.balaoEm)
         for (const o of outros.slice(0, Math.max(0, outros.length - (MAX_BALOES - 1)))) {
           o.balao.remove()
@@ -1117,7 +1117,7 @@
         f.balaoEm = performance.now()
         const el = document.createElement("div")
         el.className = "balao"
-        el.textContent = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
+        encherBalao(el, texto, emotes)
         rotulos.append(el)
         f.balao = el
         const dura = Math.min(9000, 3800 + texto.length * 60)
@@ -1131,7 +1131,7 @@
         }, dura)
       }
 
-      async function falou({ user, name, text, broadcaster, quando }) {
+      async function falou({ user, name, text, emotes, broadcaster, quando }) {
         const login = String(user).toLowerCase()
         if (login.startsWith("justinfan") || BOTS.has(login)) return
         if (Date.now() - quando > 30 * 60000) return
@@ -1148,7 +1148,7 @@
         if (!f) return
         rotular(f)
         // only the live chat speaks (the history before the page opened just seats them)
-        if (Date.now() - quando < 60000) setTimeout(() => balao(f, text), Math.max(0, 700 - (performance.now() - f.chegou)))
+        if (Date.now() - quando < 60000) setTimeout(() => balao(f, text, emotes), Math.max(0, 700 - (performance.now() - f.chegou)))
       }
       let listados = null
       if (!DEMO) {
@@ -1171,6 +1171,7 @@
             user: prefix.split("!")[0],
             name: tags["display-name"] || prefix.split("!")[0],
             text: action ? trailing.slice(8, -1) : trailing,
+            emotes: action ? "" : tags.emotes,
             broadcaster: (tags.badges || "").includes("broadcaster/"),
           })
         }
@@ -1920,7 +1921,7 @@
 
       // ---------- ?demo ----------
       if (DEMO) {
-        globalThis.falarNoChat = (user, text) => falou({ user, name: user, text, quando: Date.now() })
+        globalThis.falarNoChat = (user, text, emotes = "") => falou({ user, name: user, text, emotes, quando: Date.now() })
         globalThis.entrarNoChat = (...logins) => {
           for (const l of logins) presentes.set(l, Date.now())
           sentarPresentes()
