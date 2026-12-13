@@ -212,6 +212,18 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "cinema",
+    date: "2026-12-13",
+    tag: "live",
+    title: "Cinema da live",
+    text: "Uma sala de cinema pra assistir conteúdos especiais com o chat nas poltronas, com uma fita animada antes de cada sessão.",
+    media: [
+      media("cinema", "A sala do Cinema: a transmissão na tela entre cortinas de veludo, a torcida sentada nas poltronas comemorando e o cartaz da sessão ao lado", { video: true }),
+      media("cinema-fita-chave", "A fita da Grande Final do RLCS: a chave do Kick-Off com o caminho da Gentle Mates aceso, série por série"),
+      media("cinema-fita-jogador", "A fita da Grande Final do RLCS: um jogador da Gentle Mates em destaque, com a foto e os números dele no torneio"),
+    ],
+  },
+  {
     id: "pre-jogo-da-torcida",
     date: "2026-12-12",
     tag: "live",
