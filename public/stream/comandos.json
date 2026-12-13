@@ -19,6 +19,8 @@
         { "comando": "!ola", "texto": "Começa uma ola que passa pela arquibancada inteira.", "dica": "!ola e a arquibancada inteira faz a ola" },
         { "comando": "!tchau", "uso": "!tchau ou !tchau e um recado", "texto": "No fim da live, no último minuto: seu torcedor acena e vem pra frente dando tchau (ou com o seu recado)." },
         { "comando": "!pergunta", "apelidos": ["!duvida", "!dúvida"], "uso": "!pergunta e a sua pergunta", "texto": "Na aula: seu torcedor senta na sala e levanta a mão, e a pergunta espera o professor te chamar." },
+        { "comando": "!merenda", "apelidos": ["!lanche"], "uso": "!merenda", "texto": "Na hora da merenda da aula: seu torcedor mostra o lanche que tirou da bolsa. Pode ser comum, raro ou lendário." },
+        { "comando": "!troca", "apelidos": ["!trocar"], "uso": "!troca e o @ de quem tá na sala, como !troca @fulano", "texto": "Na hora da merenda: oferece o seu lanche em troca do de alguém. Se a pessoa mandar !troca de volta em até um minuto, os lanches voam de uma carteira pra outra." },
         { "comando": "!palpite", "apelidos": ["!palpites", "!bolao", "!bolão"], "uso": "!palpite, o time e o placar, como !palpite azul 2-1", "texto": "Nas partidas da torcida: o seu palpite pra próxima partida, com o time (azul, laranja, o nome dele ou de quem joga nele) e o placar, de gols numa MD1 e de jogos numa série (MD3: 2-0 ou 2-1). Seu torcedor mostra num balão. Placar exato vale 3 pontos, só o vencedor 1, e quem fizer mais pontos no torneio ganha 10 Σ." }
       ]
     },
