@@ -35,6 +35,7 @@ export function criarConteudo(el, conteudo) {
   el.append(caixa)
   let alvo = 1
   let aplicar = () => {}
+  let tocar = () => {}
 
   if (tipo === "twitch" && valor) {
     const canal = valor.replace(/^https?:\/\/(www\.)?twitch\.tv\//, "").replace(/[^\w]/g, "")
@@ -58,6 +59,13 @@ export function criarConteudo(el, conteudo) {
         player = new Twitch.Player(id, { width: "100%", height: "100%", channel: canal, parent: [HOST], autoplay: true, muted: alvo <= 0 })
         player.addEventListener?.(Twitch.Player.READY, () => aplicar(alvo))
         player.addEventListener?.(Twitch.Player.PLAYING, () => aplicar(alvo))
+        tocar = () => {
+          try {
+            if (player.isPaused?.()) player.play()
+          } catch {}
+        }
+        // (Twitch won't start a player it thinks hidden: asked again while it sits paused on its own)
+        player.addEventListener?.(Twitch.Player.READY, () => [500, 2000, 5000].forEach((ms) => setTimeout(tocar, ms)))
       } else {
         // the embed's script didn't come: the plain player (its sound can't be turned down from here)
         iframe = document.createElement("iframe")
@@ -102,6 +110,7 @@ export function criarConteudo(el, conteudo) {
   return {
     chave,
     tipo,
+    tocar: () => tocar(),
     volume(v) {
       if (v === alvo) return
       alvo = v
