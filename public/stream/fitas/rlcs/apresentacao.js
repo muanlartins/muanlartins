@@ -216,9 +216,32 @@ function cenaAbertura(D) {
   } else
     for (const s of D.escolhidas.length ? D.series.filter((x) => x.a?.nome && x.b?.nome && Math.max(x.placarA ?? 0, x.placarB ?? 0) < (x.precisa ?? 4)) : [])
       for (const t of [s.a, s.b]) vivos.set(t.nome, { t, chave: /inferior/i.test(s.fase) ? "inferior" : "superior" })
-  const oito = h("div", "oito")
+  const oito = h("div", FINAL ? "oito dois" : "oito")
   const placas = []
-  for (const chave of ["superior", "inferior"]) {
+  if (FINAL)
+    // the two finalists, big, side by side: the bracket each came through, the logo whole, their run in this Kick-Off
+    for (const { t, chave } of vivos.values()) {
+      const p = h("div", "placa-final cortado")
+      p.style.background = `linear-gradient(150deg, ${mistura(t.cor, PAPEL, 0.08)}, ${t.cor} 45%, ${mistura(t.cor, NAVY, 0.55)})`
+      p.style.color = tinta(t.cor)
+      const caixa = h("div", "logo-final")
+      const logo = imagem(t.logo, "")
+      if (logo) {
+        logo.addEventListener("sem-imagem", () => logo.remove())
+        caixa.appendChild(logo)
+      }
+      const [sv, sp] = t.series ?? [0, 0]
+      const [jv, jp] = t.jogos ?? [0, 0]
+      p.append(
+        h("small", null, chave === "superior" ? "Pela chave superior" : "Pela chave inferior"),
+        caixa,
+        h("b", "display", esc(t.exibir)),
+        h("span", null, `<em class="num">${sv}–${sp}</em> em séries <i></i> <em class="num">${jv}–${jp}</em> em jogos`),
+      )
+      oito.appendChild(p)
+      placas.push(p)
+    }
+  else for (const chave of ["superior", "inferior"]) {
     const ts = [...vivos.values()].filter((v) => v.chave === chave)
     if (!ts.length) continue
     oito.appendChild(h("h3", null, chave === "superior" ? "Chave superior" : "Chave inferior"))
@@ -237,6 +260,9 @@ function cenaAbertura(D) {
   }
   oito.style.visibility = "hidden"
   el.appendChild(oito)
+  const xisFinal = FINAL ? h("div", "xis-final", "×") : null
+  if (xisFinal) oito.appendChild(xisFinal)
+  if (xisFinal) gsap.set(xisFinal, { xPercent: -50, yPercent: -50 })
   const rodape = h("div", "rodape-oito", FINAL ? "Restam dois. Quem fizer 4 jogos primeiro é o campeão." : `Restam ${vivos.size}. O campeão sai domingo.`)
   rodape.style.visibility = "hidden"
   el.appendChild(rodape)
@@ -257,9 +283,19 @@ function cenaAbertura(D) {
     tl.to([titulo, contas], { y: -80, opacity: 0, duration: 0.6, ease: "power3.in" }, 4.6)
     tl.call(() => som.tocar("whoosh", { dur: 0.5, pico: 0.22 }), null, 4.6)
     tl.set([oito, rodape], { visibility: "visible" }, 5.1)
+    if (FINAL) {
+      tl.from(xisFinal, { scale: 3, opacity: 0, duration: 0.6, ease: "expo.out" }, 5.7)
+    }
     tl.from(oito.querySelectorAll("h3"), { x: -50, opacity: 0, duration: 0.6, ease: "expo.out", stagger: 0.5 }, 5.1)
     placas.forEach((p, i) => {
       const em = 5.2 + i * 0.13 + (i >= 4 ? 0.25 : 0)
+      if (FINAL) {
+        tl.from(p, { x: i ? 900 : -900, duration: 0.8, ease: "expo.out" }, 5.15 + i * 0.2)
+        tl.from(p.querySelector(".logo-final img"), { scale: 0.4, rotation: i ? 14 : -14, opacity: 0, duration: 0.8, ease: "back.out(1.6)" }, 5.5 + i * 0.2)
+        tl.from([...p.children].filter((c) => !c.classList.contains("logo-final")), { y: 30, opacity: 0, duration: 0.6, ease: "expo.out", stagger: 0.08 }, 5.6 + i * 0.2)
+        tl.call(() => som.tocar("impacto", { pico: 0.35 + i * 0.1 }), null, 5.2 + i * 0.2)
+        return
+      }
       tl.from(p, { x: 120, y: -120, opacity: 0, duration: 0.6, ease: "expo.out" }, em)
       tl.call(() => som.tocar("pop", { nota: i }), null, em)
     })
@@ -281,6 +317,34 @@ function retrato(src, { cx, alt, base = 1080, cls = "recorte" }) {
   return img
 }
 const pontosPorJogo = (j) => j.stats?.pontosPorJogo ?? 0
+
+// The MVP medal: an octagon cut at 45° (the brand's corners) in gold with the star in navy, a shine to sweep across it.
+// Without an MVP it's the same shape hollow, in the light Klein.
+let medalhas = 0
+function medalhaSVG(vazia) {
+  const id = `med${++medalhas}`
+  const oct = (m) => {
+    const c = 29 - m * 0.4
+    return [[c, m], [100 - c, m], [100 - m, c], [100 - m, 100 - c], [100 - c, 100 - m], [c, 100 - m], [m, 100 - c], [m, c]].map((p) => p.join(",")).join(" ")
+  }
+  const estrela = Array.from({ length: 10 }, (_, i) => {
+    const r = i % 2 ? 11.5 : 27
+    const a = -Math.PI / 2 + (i * Math.PI) / 5
+    return `${(50 + r * Math.cos(a)).toFixed(1)},${(52 + r * Math.sin(a)).toFixed(1)}`
+  }).join(" ")
+  if (vazia)
+    return `<svg class="medalha vazia" viewBox="0 0 100 100"><polygon points="${oct(3)}" fill="none" stroke="${CLARO}" stroke-width="4" opacity="0.5"/><polygon points="${estrela}" fill="none" stroke="${CLARO}" stroke-width="3.5" stroke-linejoin="round" opacity="0.5"/></svg>`
+  return `<svg class="medalha" viewBox="0 0 100 100">
+    <defs>
+      <linearGradient id="${id}o" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff0c2"/><stop offset="0.45" stop-color="${OURO}"/><stop offset="1" stop-color="#c98e00"/></linearGradient>
+      <clipPath id="${id}c"><polygon points="${oct(0)}"/></clipPath>
+    </defs>
+    <polygon points="${oct(0)}" fill="url(#${id}o)"/>
+    <polygon points="${oct(9)}" fill="none" stroke="${NAVY}" stroke-width="2.5" opacity="0.55"/>
+    <polygon points="${estrela}" fill="${NAVY}" stroke="${NAVY}" stroke-width="2" stroke-linejoin="round"/>
+    <g clip-path="url(#${id}c)"><rect class="brilho-m" x="-60" y="-20" width="26" height="140" fill="#fff" opacity="0.7" transform="rotate(25 50 50)"/></g>
+  </svg>`
+}
 
 // The face to face: each half in its team's colour edge to edge, its three players as a group standing up from the
 // bottom (the best of them in front and in the middle, the other two behind and to the sides; whole heads with room
@@ -682,9 +746,11 @@ function cenaChave(D, s) {
   gsap.set(bola, { x: 0, y: 0, xPercent: -50, yPercent: -50, scale: 0 })
 
   // one team's road
+  const nosCaminhos = new Set()
   function percorrer(time, lado) {
     const cor = viva(time)
     const lista = K.caminho(time)
+    for (const c of lista) nosCaminhos.add(c)
     const [x0, y0] = centro(lista[0])
     // the caption
     tl.call(() => {
@@ -784,8 +850,13 @@ function cenaChave(D, s) {
   tl.to(mundo, { ...geral, duration: 1.4, ease: "power3.inOut" }, t)
   tl.to(titulo, { opacity: 1, y: 0, duration: 0.6, ease: "expo.out" }, t + 0.8)
   tl.call(() => som.tocar("brilho", { base: 4 }), null, t + 1.2)
+  // the rest of the bracket steps back, so the two roads and the final's box are what's left to read
+  const fora = K.todas.filter((c) => !nosCaminhos.has(c)).map((c) => els.get(c).el)
+  tl.to(fora, { opacity: 0.28, duration: 0.8, ease: "power2.out" }, t + 0.6)
+  tl.to([fios, ...rotulos.filter((r) => r.el !== rotGF).map((r) => r.el)], { opacity: 0.35, duration: 0.8, ease: "power2.out" }, t + 0.6)
   const eGF = els.get(K.alvo).el
-  tl.fromTo(eGF, { scale: 1 }, { scale: 1.35, duration: 0.5, yoyo: true, repeat: 1, ease: "power2.inOut", immediateRender: false }, t + 1.1)
+  tl.to(eGF, { scale: 1.7, transformOrigin: "0% 50%", duration: 0.7, ease: "back.out(1.7)" }, t + 1.1)
+  tl.to(rotGF, { scale: 1.7, y: -36, transformOrigin: "0% 100%", duration: 0.7, ease: "back.out(1.7)" }, t + 1.1)
   t += 2.6
   return { el, tl, musica: 3, dur: t + 2.5, lerFim: 2.5, cores: [A.cor, OURO, B.cor, NAVY, KLEIN], fundo: [KLEIN, OURO] }
 }
@@ -873,12 +944,15 @@ function cenaJogador(D, s, t, j, n) {
     info.appendChild(l)
     return { l, cheio, tot: l.querySelector(".tot"), v: st[total] ?? 0 }
   })
+  const mvps = st.mvps ?? 0
+  const posPpj = st.jogos >= 4 ? D.posicao(st, "pontosPorJogo") : null
   const rodape = h(
     "div",
     "rodape-j",
-    `<span><b class="num ppj">0</b> pontos por jogo</span><span class="mvps">${"<i>★</i>".repeat(Math.min(st.mvps ?? 0, 8))}<b class="num">${st.mvps ?? 0}</b> ${
-      st.mvps === 1 ? "MVP" : "MVPs"
-    }</span>`,
+    `<div class="tile"><b class="num ppj">0</b><span>pontos por jogo${posPpj && posPpj <= 20 ? `<small>${posPpj}º no Kick-Off</small>` : ""}</span></div>
+     <div class="tile mvp${mvps ? "" : " zero"}">${medalhaSVG(!mvps)}<b class="num qt">0</b><span>${mvps === 1 ? "MVP" : "MVPs"}<small>${
+       `em ${st.vitorias ?? 0} vitórias`
+     }</small></span></div>`,
   )
   info.appendChild(rodape)
   el.appendChild(info)
@@ -973,10 +1047,16 @@ function cenaJogador(D, s, t, j, n) {
     tl.from(k.cheio, { scaleX: 0, transformOrigin: "0 50%", duration: 1.0, ease: "expo.out" }, e + 0.1)
     contar(tl, k.tot, k.v, { em: e, dur: 1.0, ticks: 2, nota: i * 2 })
   })
-  tl.from(rodape.children, { y: 30, opacity: 0, duration: 0.5, ease: "expo.out", stagger: 0.1 }, em + 1.5)
+  tl.from(rodape.children, { y: 30, opacity: 0, duration: 0.5, ease: "expo.out", stagger: 0.12 }, em + 1.5)
   contar(tl, rodape.querySelector(".ppj"), st.pontosPorJogo ?? 0, { em: em + 1.5, dur: 1.0, ticks: 1 })
-  const estrelas = rodape.querySelectorAll(".mvps i")
-  if (estrelas.length) tl.from(estrelas, { scale: 0, duration: 0.3, ease: "back.out(3)", stagger: 0.06 }, em + 1.7)
+  // the medal spins in on its edge, then a shine crosses it as its count lands
+  const medalha = rodape.querySelector(".medalha")
+  tl.fromTo(medalha, { scale: 0.2, rotationY: -180, opacity: 0 }, { scale: 1, rotationY: 0, opacity: 1, duration: 0.8, ease: "back.out(1.8)" }, em + 1.65)
+  contar(tl, rodape.querySelector(".qt"), mvps, { em: em + 1.7, dur: 0.8, ticks: Math.min(mvps, 3), nota: 5 })
+  if (mvps) {
+    tl.fromTo(medalha.querySelector(".brilho-m"), { x: 0 }, { x: 170, duration: 0.7, ease: "power2.inOut" }, em + 2.35)
+    tl.call(() => som.tocar("brilho", { base: 6, pico: 0.1 }), null, em + 2.35)
+  }
   return { el, tl, musica: 2, dur: 7.5, lerFim: 4, cores: [t.cor, PAPEL, t.detalhe ?? KLEIN, NAVY, t.cor], fundo: [t.cor, NAVY] }
 }
 
@@ -1013,7 +1093,10 @@ function cenaNumeros(D, s) {
       const barra = h("div", "barra")
       barra.style.width = `${Math.max(0.08, v / max) * 640}px`
       barra.style.background = viva(t)
-      if (!melhor) barra.classList.add("pior")
+      if (!melhor) {
+        barra.classList.add("pior")
+        barra.style.setProperty("--t", viva(t))
+      }
       const val = h("div", "valor num")
       val.style.color = melhor ? tinta(viva(t)) : PAPEL
       if (lado === "a") val.style.textAlign = "right"
@@ -1100,11 +1183,23 @@ function cenaLideres(D) {
     const src = fotoDe(p1.nome, p1.time)
     const img = src ? retrato(src, { cx: LARG / 2, alt: 540, base: 540, cls: "" }) : null
     let logo = null
+    let silhueta = null
     if (img) recorte.appendChild(img)
-    else if (T.logo) {
-      logo = imagem(T.logo, "logo-l")
-      logo.addEventListener("sem-imagem", () => logo.remove())
-      moldura.appendChild(logo)
+    else {
+      // a player's bust in the team's colour, its logo on the chest, as broadcasts show one without a photo
+      silhueta = h(
+        "div",
+        "silhueta-l",
+        `<svg viewBox="0 0 330 540"><defs><linearGradient id="sl${gi}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${mistura(T.cor, NAVY, 0.3)}"/><stop offset="1" stop-color="${mistura(T.cor, NAVY, 0.78)}"/></linearGradient></defs>
+          <g fill="url(#sl${gi})" stroke="rgb(244 245 247 / 0.3)" stroke-width="2"><ellipse cx="165" cy="128" rx="72" ry="84"/>
+          <path d="M131 200 h68 v26 c78 10 120 44 128 110 v204 h-324 v-204 c8-66 50-100 128-110 z"/></g></svg>`,
+      )
+      recorte.appendChild(silhueta)
+      if (T.logo) {
+        logo = imagem(T.logo, "logo-l")
+        logo.addEventListener("sem-imagem", () => logo.remove())
+        silhueta.appendChild(logo)
+      }
     }
     card.appendChild(recorte)
     const placa = h(
@@ -1126,7 +1221,10 @@ function cenaLideres(D) {
     })
     card.appendChild(outros)
     el.appendChild(card)
-    return { card, moldura, recorte, img, logo, placa, outros, v: p1.valor, dec, gi }
+    // the name as big as fits beside the number
+    const nomeL = placa.querySelector("b")
+    const largNome = LARG - 40 - (fmt(p1.valor, dec).length * 38 + 24)
+    return { card, moldura, recorte, img: img ?? silhueta, logo, placa, outros, v: p1.valor, dec, gi, nomeL, largNome }
   })
   el.appendChild(
     h(
@@ -1136,6 +1234,7 @@ function cenaLideres(D) {
     ),
   )
   const tl = gsap.timeline({ paused: true })
+  tl.call(() => cards.forEach((c) => caber(c.nomeL, c.largNome, 36)), null, 0)
   const ch = SplitText.create(titulo, { type: "chars", mask: "chars" })
   tl.from(ch.chars, { yPercent: 110, duration: 0.8, ease: "expo.out", stagger: 0.02 }, 0)
   tl.call(() => som.tocar("impacto", { pico: 0.6 }), null, 0.1)
@@ -1143,7 +1242,7 @@ function cenaLideres(D) {
     const em = 0.45 + c.gi * 0.32
     tl.from(c.moldura, { clipPath: "inset(100% 0 0 0)", duration: 0.7, ease: "expo.inOut" }, em)
     if (c.img) tl.from(c.img, { y: 260, opacity: 0, duration: 0.9, ease: "expo.out" }, em + 0.25)
-    if (c.logo) tl.from(c.logo, { scale: 0.3, opacity: 0, rotation: -20, duration: 0.8, ease: "back.out(1.7)" }, em + 0.25)
+    if (c.logo) tl.from(c.logo, { scale: 0.3, opacity: 0, rotation: -20, duration: 0.8, ease: "back.out(1.7)" }, em + 0.6)
     tl.from(c.placa, { y: 60, opacity: 0, duration: 0.6, ease: "expo.out" }, em + 0.4)
     contar(tl, c.placa.querySelector("em"), c.v, { em: em + 0.45, dur: 1.2, ticks: 3, dec: c.dec, nota: c.gi * 2 })
     tl.call(() => som.tocar("pop", { nota: 3 + c.gi * 2, pico: 0.2 }), null, em + 0.25)
@@ -1177,6 +1276,7 @@ function cenaFecho(D, s) {
   const titulo = h("div", "grande display", "A final é agora")
   const sub = h("div", "sub", `${esc(A.exibir)} × ${esc(B.exibir)} · ${esc(s.fase)} · ${MD(s.tipo)}`)
   el.append(titulo, sub)
+  gsap.set(sub, { xPercent: -50 })
   const tl = gsap.timeline({ paused: true })
   tl.call(() => caber(titulo, 1500, 190), null, 0)
   tl.from(fundoA, { xPercent: -100, duration: 0.7, ease: "expo.out" }, 0)

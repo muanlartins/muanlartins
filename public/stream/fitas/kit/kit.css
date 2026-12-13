@@ -53,22 +53,25 @@ body {
   z-index: 21;
   pointer-events: none;
 }
+/* on its own navy plate, so it reads over any team's colour (a yellow half hid it) */
 #selo {
   position: absolute;
-  right: 44px;
-  top: 36px;
+  right: 40px;
+  top: 32px;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   z-index: 22;
+  padding: 8px 20px 8px 12px;
+  background: rgb(0 20 71 / 0.82);
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%);
   font-size: 22px;
   font-weight: 600;
   color: var(--paper);
-  opacity: 0.9;
 }
 #selo img {
-  width: 44px;
-  height: 44px;
+  width: 36px;
+  height: 36px;
 }
 #selo b {
   font-weight: 500;

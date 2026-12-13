@@ -564,6 +564,7 @@ export async function tocarFita({ id, titulo, selo, segmentos }) {
         return terminou
       },
       som: () => som.registro,
+      onde: () => ({ slide: atual, restante: segurando?.restante ?? null, terminou }),
       renderizarSom: (dur) => renderizar(som.registro, dur, VOLUME, MUSICA),
     }
   } else {
