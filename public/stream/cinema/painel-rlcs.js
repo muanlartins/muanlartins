@@ -8,8 +8,12 @@
 // The series: ?serie=<BLAST id>, else the one named "Grand Final", else the hub's current one, else the next to play.
 // ?rlcs=demo plays a sample series, a game ending every 20 s.
 //
-// criarPainelRlcs(el, { aoJogo }) → { parar() }; aoJogo({ vencedor, time, placar, fimDaSerie }) when a game of the
-// series ends (the audience cheers).
+// Each player's face is cut from BLAST's portrait (Luan, 2026-12-13: whole bodies were "muito pequenininho" to tell
+// who's who): every portrait is the same shoot, 1280×720 with the head centred near the top, so one square crop fits all
+// (rostoEstilo). The chat picks a side with !torco (cinema.html); the panel shows the two crowds as a tug of war.
+//
+// criarPainelRlcs(el, { aoJogo, aoMudar }) → { parar(), times(), torcida({ a, b, ambos }) }; aoJogo({ vencedor, time,
+// placar, fimDaSerie }) when a game of the series ends (the audience cheers), aoMudar() when the series' teams change.
 import { TIMES, foto, logo } from "../fitas/rlcs/times.js"
 
 const P = new URLSearchParams(location.search)
@@ -22,7 +26,6 @@ const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "")
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 const MD = (tipo) => (tipo ? `MD${String(tipo).replace(/\D/g, "")}` : "")
 const precisa = (s) => s.precisa ?? Math.ceil((Number(String(s.tipo).replace(/\D/g, "")) || 7) / 2)
-const um = (n, d = 1) => (Number.isFinite(n) ? n.toLocaleString("pt-BR", { maximumFractionDigits: d, minimumFractionDigits: 0 }) : "–")
 
 function luz(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex ?? "")
@@ -56,10 +59,17 @@ function demoEstado() {
   }
 }
 
-export function criarPainelRlcs(el, { aoJogo = () => {} } = {}) {
-  el.innerHTML = `<div class="rl-serie"></div><div class="rl-elenco"></div>`
+// the face from BLAST's portrait: a square of 20% of its width, centred, 3.5% from its top
+const rostoEstilo = `width:500%;left:-200%;top:-9.84%`
+// words that name no team on their own
+const GENERICAS = new Set(["team", "racing", "esports", "gaming", "club", "mobil1", "the"])
+
+export function criarPainelRlcs(el, { aoJogo = () => {}, aoMudar = () => {} } = {}) {
+  el.innerHTML = `<div class="rl-serie"></div><div class="rl-torcida"></div><div class="rl-elenco"></div>`
   const caixaSerie = el.querySelector(".rl-serie")
+  const caixaTorcida = el.querySelector(".rl-torcida")
   const caixaElenco = el.querySelector(".rl-elenco")
+  let contagem = { a: 0, b: 0, ambos: 0 }
   let estado = null
   let numeros = null
   let serie = null
@@ -140,17 +150,16 @@ export function criarPainelRlcs(el, { aoJogo = () => {} } = {}) {
       return
     }
     const t = time(vez ? serie.b : serie.a)
-    const linhas = elenco(t)
+    const cartas = elenco(t)
       .map((j) => {
         const s = j.stats
         const ini = esc((j.ign ?? "?").trim().slice(0, 1).toUpperCase())
-        const numerosDele = s
-          ? `<span><b>${s.gols}</b> gols</span><span><b>${s.defesas}</b> defesas</span><span><b>${um(s.pontosPorJogo, 0)}</b> pts/jogo</span>`
-          : `<span>Sem replays ainda</span>`
+        const mvps = s?.mvps ? `<em title="MVPs">${s.mvps}× MVP</em>` : ""
+        const numerosDele = s ? `<span><b>${s.gols}</b> gols</span><span><b>${s.defesas}</b> defesas</span>` : `<span>Sem replays</span>`
         return `
           <li class="rl-jogador">
-            <span class="rl-foto" style="--cor:${t.cor}">${j.foto ? `<img src="${esc(j.foto)}" alt="" onerror="this.remove()">` : ""}<i>${ini}</i></span>
-            <span class="rl-quem"><b>${esc(j.ign)}</b>${s?.mvps ? `<em>${s.mvps} MVP${s.mvps > 1 ? "s" : ""}</em>` : ""}</span>
+            <span class="rl-foto" style="--cor:${t.cor}">${j.foto ? `<img src="${esc(j.foto)}" alt="" style="${rostoEstilo}" onerror="this.remove()">` : ""}<i>${ini}</i>${mvps}</span>
+            <b class="rl-ign">${esc(j.ign)}</b>
             <span class="rl-num">${numerosDele}</span>
           </li>`
       })
@@ -158,9 +167,37 @@ export function criarPainelRlcs(el, { aoJogo = () => {} } = {}) {
     caixaElenco.innerHTML = `
       <div class="rl-time" style="--cor:${t.cor};--tinta:${tinta(t.cor)}">
         <p class="rl-time-nome"><span>${esc(t.exibir)}</span>${t.regiao ? `<small>${esc(t.regiao)}</small>` : ""}</p>
-        <ol>${linhas}</ol>
+        <ol>${cartas}</ol>
       </div>`
     caixaElenco.firstElementChild?.animate([{ opacity: 0, transform: "translateX(24px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(.65,0,.35,1)" })
+  }
+
+  // the two crowds (cinema.html's !torco): a bar split by how many picked each side, the call under it
+  function desenharTorcida() {
+    if (!serie) {
+      caixaTorcida.innerHTML = ""
+      return
+    }
+    const A = time(serie.a)
+    const B = time(serie.b)
+    const { a = 0, b = 0 } = contagem
+    const pa = a + b ? (100 * a) / (a + b) : 50
+    const chamada = (t) => `!torco ${esc(chaveCurta(t))}`
+    caixaTorcida.innerHTML = `
+      <div class="rl-cabo">
+        <span class="rl-cabo-a" style="--cor:${A.cor};--tinta:${tinta(A.cor)};flex-basis:${pa}%"><b>${a}</b></span>
+        <span class="rl-cabo-b" style="--cor:${B.cor};--tinta:${tinta(B.cor)};flex-basis:${100 - pa}%"><b>${b}</b></span>
+      </div>
+      <p class="rl-chamada"><span>${chamada(A)}</span><small>torcida</small><span>${chamada(B)}</span></p>`
+  }
+  // the word to type for a team: its name's first word (gentle, geng, furia), else its tag
+  function chaveCurta(t) {
+    const palavra = String(t.exibir ?? "").split(/\s+/).map(norm).find((w) => w.length >= 3 && !GENERICAS.has(w))
+    return palavra ?? (norm(t.curto) || norm(t.exibir))
+  }
+  function chaves(t) {
+    const palavras = String(t.exibir ?? "").split(/\s+/).map(norm).filter((w) => w.length >= 3 && !GENERICAS.has(w))
+    return [...new Set([norm(t.curto), ...palavras, norm(t.exibir), norm(t.nome), ...t.pesquisa.map((j) => norm(j.ign))].filter(Boolean))]
   }
 
   function aplicar(novo) {
@@ -178,7 +215,11 @@ export function criarPainelRlcs(el, { aoJogo = () => {} } = {}) {
       }
     }
     desenharSerie()
-    if (!antes || antes.id !== serie?.id) desenharElenco()
+    if (!antes || antes.id !== serie?.id) {
+      desenharElenco()
+      desenharTorcida()
+      aoMudar()
+    }
   }
   const ouvido = new Set()
 
@@ -247,6 +288,18 @@ export function criarPainelRlcs(el, { aoJogo = () => {} } = {}) {
   })()
 
   return {
+    // the series' two teams, for the chat's !torco: { lado, nome, exibir, curto, cor, chaves, chave }
+    times() {
+      if (!serie) return []
+      return ["a", "b"].map((lado) => {
+        const t = time(serie[lado])
+        return { lado, nome: t.nome, exibir: t.exibir, curto: t.curto, cor: t.cor, chaves: chaves(t), chave: chaveCurta(t) }
+      })
+    },
+    torcida(c) {
+      contagem = { a: 0, b: 0, ambos: 0, ...c }
+      desenharTorcida()
+    },
     parar() {
       parado = true
       fonte?.close()

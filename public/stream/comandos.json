@@ -18,6 +18,7 @@
         { "comando": "!grito", "apelidos": ["!grita"], "texto": "Seu torcedor solta de novo o grito de chegada do seu perfil.", "dica": "!grito: seu grito de chegada, de novo" },
         { "comando": "!ola", "texto": "Começa uma ola que passa pela arquibancada inteira.", "dica": "!ola e a arquibancada inteira faz a ola" },
         { "comando": "!tchau", "uso": "!tchau ou !tchau e um recado", "texto": "No fim da live, no último minuto: seu torcedor acena e vem pra frente dando tchau (ou com o seu recado)." },
+        { "comando": "!torco", "apelidos": ["!torço"], "uso": "!torco e o time, como !torco gentle", "texto": "No cinema, quando o que passa na tela tem times: seu torcedor torce pro time que você escolher, com a sigla dele do lado do seu nome, e comemora quando ele ganha. Quem não escolhe torce pros dois. !torco os dois desfaz." },
         { "comando": "!pergunta", "apelidos": ["!duvida", "!dúvida"], "uso": "!pergunta e a sua pergunta", "texto": "Na aula: seu torcedor senta na sala e levanta a mão, e a pergunta espera o professor te chamar." },
         { "comando": "!merenda", "apelidos": ["!lanche"], "uso": "!merenda", "texto": "Na hora da merenda da aula: seu torcedor mostra o lanche que tirou da bolsa. Pode ser comum, raro ou lendário." },
         { "comando": "!troca", "apelidos": ["!trocar"], "uso": "!troca e o @ de quem tá na sala, como !troca @fulano", "texto": "Na hora da merenda: oferece o seu lanche em troca do de alguém. Se a pessoa mandar !troca de volta em até um minuto, os lanches voam de uma carteira pra outra." },

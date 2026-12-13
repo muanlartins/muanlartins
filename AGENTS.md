@@ -132,11 +132,17 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   (Antes, Intervalo) and open (Fita, Conteúdo), the house lights dimming as it plays, the session's colour glowing round
   it; whoever is in the chat seated in two rows in front of it, their backs to us (`exibido` characters on the Aula's
   sitting clips, popcorn and cups), turning round with a balloon when they talk and standing up to cheer on an
-  "Agito" or a game won in an RLCS session; the session's poster under the camera ("Em cartaz", with its panel). The
+  "Agito" or a game won in an RLCS session; the session's poster under the camera ("Em cartaz", with its panel).
+  **Each one cheers for their side** (Luan, 2026-12-13): in a session whose panel has teams, the chat's `!torco
+  <time>` (its tag, a word of its name or a player; "os dois" undoes it; `cinema:torcidas`, kept per session) puts
+  the team's tag by their name and the two crowds on the poster as a tug of war with the call; a game won, or the
+  dock's agito for one team (a goal), stands up that crowd and whoever picked none, the other one hangs its heads. The
   content (`cinema/tela.js`) is a Twitch channel's player, a YouTube video, a video file, any page, or `obs`: the
   screen left clear over "Cinema · Janela", a hidden window capture of Brave under the page. The sessions are
   `cinema/sessoes.js` (title, colours, content, fita, panel; `livre` and `rlcs-final`); `cinema/painel-rlcs.js` is the
-  RLCS session's panel (the series' score and games, each team's players with their numbers in the event). The
+  RLCS session's panel (the series' score and games, each team's players with their numbers in the event, each
+  face cut from BLAST's portrait by one crop, since they're all one shoot: Luan, "com o corpo todo tá muito
+  pequenininho"). The
   "Cinema" dock (`cinema-painel.html`) picks the session, its step (Antes, Fita, Conteúdo, Intervalo), another content
   for now, the Agito, and the fita's pace; it writes `cinema:sessao` in the sources' shared storage and the scene answers
   with `cinema:estado`. Every page has `?demo`.

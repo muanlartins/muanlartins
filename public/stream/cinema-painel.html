@@ -11,9 +11,9 @@
       to the fita playing on its screen (fitas/) through the sources' shared storage, so it holds nothing itself and a
       reload of either side loses nothing:
 
-      - `cinema:sessao` (written here, read by the scene): { sessao, etapa, conteudo, fita, agito, em }. The scene draws
+      - `cinema:sessao` (written here, read by the scene): { sessao, etapa, conteudo, fita, agito, agitoTime, em }. The scene draws
         what it says whenever it changes and at load.
-      - `cinema:estado` (written by the scene): { sessao, etapa, noAr, conteudo, fita, plateia, em }; when the fita
+      - `cinema:estado` (written by the scene): { sessao, etapa, noAr, conteudo, fita, plateia, times, torcida, em }; when the fita
         ends, the scene itself moves the session to "conteudo".
       - `fita:comando` / `fita:estado` / `fita:musica`: the fita's pace (◀ ▶, ⏸, +5 s, the segments, auto, the music),
         as the RLCS dock's "Pré-jogo" did.
@@ -22,7 +22,8 @@
       - Etapa: Antes (curtains closed, lights on, "Em breve"), Fita, Conteúdo, Intervalo.
       - Conteúdo: the session's, or another for now (a Twitch channel, a YouTube video, a video's address, any page, or
         "Janela do OBS": the screen left clear over "Cinema · Janela", shown by hand in OBS).
-      - Agito: the audience stands up and cheers.
+      - Agito: the audience stands up and cheers; beside it one per team of the session (a goal): that team's crowd
+        and whoever is with both cheer, the other crowd hangs its heads. Under it, how many picked each (!torco).
     -->
     <style>
       html,
@@ -155,7 +156,9 @@
     </div>
     <div class="linha" style="margin-top: 6px">
       <button id="agito" title="A plateia levanta e comemora">Agito da plateia</button>
+      <span id="agito-times"></span>
     </div>
+    <p class="mudo" id="torcida-info" style="margin-top: 6px"></p>
 
     <h2>Conteúdo</h2>
     <div class="linha">
@@ -230,7 +233,23 @@
         if (b.dataset.etapa === "fita" && desejo.etapa !== "fita") fita({ acao: "reiniciar" })
         mandar({ etapa: b.dataset.etapa })
       }
-      $("agito").onclick = () => mandar({ agito: Date.now() })
+      $("agito").onclick = () => mandar({ agito: Date.now(), agitoTime: null })
+      // a cheer for one side (a goal): its crowd and the ones with both stand up, the other crowd hangs its heads
+      $("agito-times").onclick = (e) => {
+        const b = e.target.closest("button[data-time]")
+        if (b) mandar({ agito: Date.now(), agitoTime: b.dataset.time })
+      }
+      let timesVistos = ""
+      function desenharTimes(est) {
+        const times = est?.times ?? []
+        const chave = JSON.stringify(times)
+        if (chave !== timesVistos) {
+          timesVistos = chave
+          $("agito-times").innerHTML = times.map((t) => `<button data-time="${esc(t.nome)}" title="Gol ou vitória: a torcida da ${esc(t.exibir)} comemora" style="border-left: 6px solid ${esc(t.cor)}">${esc(t.exibir)}</button>`).join(" ")
+        }
+        const c = est?.torcida
+        $("torcida-info").textContent = times.length && c ? `Torcida: ${times.map((t) => `${c[t.lado] ?? 0} com a ${t.exibir}`).join(", ")}, ${c.ambos ?? 0} sentados com os dois · no chat: ${times.map((t) => `!torco ${t.chave}`).join(" ou ")}` : ""
+      }
       $("usar").onclick = () => {
         const tipo = $("tipo").value
         const valor = $("valor").value.trim()
@@ -277,6 +296,7 @@
           $("valor").value = c.valor ?? ""
         }
         $("fita").value = desejo.fita ?? ""
+        desenharTimes(vivo ? est : null)
         $("status").innerHTML = vivo
           ? `<span><b class="ok"></b>Cena: ${esc({ antes: "Antes", fita: "Fita", conteudo: "Conteúdo", intervalo: "Intervalo" }[est.etapa] ?? est.etapa)}${est.noAr ? " · no ar" : " · fora do ar"}</span>` +
             (est.plateia != null ? `<span>${est.plateia} na plateia</span>` : "")

@@ -28,12 +28,17 @@
         turns them to us with a balloon, then back to the screen; a cheer (the dock's Agito, or a game of the session's
         series ending, from the RLCS hub) stands everyone up celebrating. Their names on their shoulders; the screen's
         light (the session's colour) rims their heads while it plays, the house lights dim them.
+      - The sides (a session whose panel has teams, times()): "!torco <team>" (its tag, a word of its name or a
+        player) puts its tag by their name and the count on the poster; a game won or the dock's agito for a team
+        stands up its crowd and the ones with both, the other crowd hangs its heads.
       - The poster (cinema/sessoes.js's session, its panel from cinema/painel-<painel>.js; RLCS: the series and the
         teams' players).
       The Cinema dock (cinema-painel.html) drives it through the sources' shared storage:
         cinema:sessao  (dock → here) { sessao, etapa, conteudo: { tipo, valor } (over the session's), fita (id or null,
-                       over the session's), agito (a timestamp: everyone cheers), em }
-        cinema:estado  (here → dock, every 2 s and on a change) { sessao, etapa, noAr, conteudo, fita, plateia, em }
+                       over the session's), agito (a timestamp: a cheer), agitoTime (the team it's for, or null), em }
+        cinema:estado  (here → dock, every 2 s and on a change) { sessao, etapa, noAr, conteudo, fita, plateia,
+                       times: [{ lado, nome, exibir, cor, chave }], torcida: { a, b, ambos }, em }
+        cinema:torcidas (here) { [sessao]: { login: team's name } }, the chat's picks
       The tape: its page in a frame here, told { fita: "noAr", sim } when it may play (this source on the air and the
       etapa "fita"); its { fita: "fim" } moves the etapa on to "conteudo". Its own controls (◀ ⏸ +5 s ▶) go from the
       dock straight to it (fita:comando, fita:estado).
@@ -45,7 +50,8 @@
       ?canal=       the chat's channel; ?api= the profile API; ?mudo silences the room
       ?captura      for a preview rendered frame by frame (the tape in its own ?captura, driven by the caller;
                     window.__cinema.renderizarSom(desde, dur) is the room's sound as a WAV)
-      With ?demo, falarNoChat(login, line), entrarNoChat(...logins) and agito() try them by hand.
+      With ?demo, falarNoChat(login, line), entrarNoChat(...logins), torcer(login, time) and agito(seg, nome do time)
+      try them by hand.
     -->
     <script type="importmap">
       {
@@ -219,14 +225,13 @@
         position: relative;
         margin-top: 12px;
       }
-      #cartaz.com-painel .sub {
-        display: none;
+      #cartaz.com-painel #painel {
+        margin-top: 0;
       }
+      #cartaz.com-painel .eyebrow,
+      #cartaz.com-painel .sub,
       #cartaz.com-painel h2 {
-        font-size: 28px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        display: none;
       }
       .plateia-num {
         margin: 26px 0 0;
@@ -359,25 +364,23 @@
         margin: 0;
         padding: 0;
         display: grid;
-        gap: 4px;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
       }
+      /* each player a card: the face big enough to know who it is (BLAST's portrait cut to the head) */
       .rl-jogador {
         display: grid;
-        grid-template-columns: 56px 1fr;
-        grid-template-rows: auto auto;
-        column-gap: 12px;
-        row-gap: 4px;
-        align-content: center;
-        height: 58px;
+        justify-items: center;
+        gap: 3px;
+        min-width: 0;
       }
       .rl-foto {
-        grid-row: 1 / 3;
         position: relative;
-        width: 56px;
-        height: 56px;
+        width: 100%;
+        aspect-ratio: 1;
         overflow: hidden;
-        background: color-mix(in srgb, var(--cor) 55%, #001447);
-        clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--cor) 70%, #f4f5f7) 0, color-mix(in srgb, var(--cor) 55%, #001447) 70%);
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
       }
       .rl-foto i {
         position: absolute;
@@ -385,45 +388,92 @@
         display: grid;
         place-items: center;
         font-style: normal;
-        font-size: 26px;
+        font-size: 44px;
         font-weight: 700;
       }
       .rl-foto img {
         position: absolute;
-        left: -20%;
-        top: 0;
-        width: 140%;
         height: auto;
         z-index: 1;
       }
-      .rl-quem {
-        display: flex;
-        align-items: baseline;
-        gap: 8px;
-        font-size: 24px;
-        line-height: 1;
-      }
-      .rl-quem b {
-        font-weight: 600;
-      }
-      .rl-quem em {
+      .rl-foto em {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        z-index: 2;
+        padding: 2px 8px 3px 10px;
         font-style: normal;
         font-size: 14px;
-        font-weight: 600;
-        padding: 1px 6px;
+        font-weight: 700;
         background: var(--ouro);
         color: var(--navy);
+        clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+      }
+      .rl-ign {
+        max-width: 100%;
+        margin-top: 2px;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       .rl-num {
-        display: flex;
-        gap: 10px;
-        font-size: 18px;
-        color: rgb(244 245 247 / 0.8);
+        display: grid;
+        justify-items: center;
+        font-size: 15px;
+        line-height: 1.2;
+        color: rgb(244 245 247 / 0.78);
         white-space: nowrap;
       }
       .rl-num b {
         color: var(--paper);
         font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      /* the two crowds (!torco): a tug of war in the teams' colours, the call under it */
+      .rl-torcida {
+        margin-top: 8px;
+      }
+      .rl-cabo {
+        display: flex;
+        height: 26px;
+        gap: 3px;
+      }
+      .rl-cabo span {
+        display: flex;
+        align-items: center;
+        min-width: 34px;
+        padding: 0 9px;
+        background: var(--cor);
+        color: var(--tinta);
+        font-size: 17px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        transition: flex-basis 0.8s var(--ease);
+      }
+      .rl-cabo-a {
+        clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+      }
+      .rl-cabo-b {
+        justify-content: flex-end;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+      }
+      .rl-chamada {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin: 4px 0 0;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .rl-chamada small {
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgb(244 245 247 / 0.6);
       }
 
       /* The fans' names, on their shoulders, and their lines. */
@@ -442,6 +492,16 @@
       }
       .nome.vira {
         background: var(--ouro);
+      }
+      .nome .lado {
+        display: inline-block;
+        margin: 0 7px 0 -6px;
+        padding: 0 6px;
+        background: var(--cor);
+        color: var(--tinta);
+        font-size: 15px;
+        font-weight: 700;
+        vertical-align: 1px;
       }
       .balao {
         position: absolute;
@@ -899,9 +959,9 @@
         b.acao("sentado")
         const rotulo = document.createElement("div")
         rotulo.className = "nome"
-        rotulo.textContent = nomes.get(login) ?? login
         rotulos.append(rotulo)
         const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, balao: null, pe: 0, giro: Math.PI, falaAte: 0, fase: Math.random() * 6, proxPisca: 0, piscaAte: 0, desvio: (Math.random() - 0.5) * 0.9, olha: 0 }
+        rotular(f)
         b.pronto.then((ok) => {
           if (!ok) return
           // the hips' height standing (the seat holds them at ASSENTO_Y)
@@ -1030,12 +1090,13 @@
         if (broadcaster || login === CHANNEL || login.startsWith("justinfan") || BOTS.has(login)) return
         if (Date.now() - quando > 30 * 60000) return
         if (name) nomes.set(login, name)
+        const torco = /^!torc(?:o|ô|ó|õ|er|endo)\b\s*(.*)$/i.exec(text.trim())
+        if (torco) return torcer(login, torco[1], quando)
         if (text.startsWith("!")) return
         ultimas.set(login, Math.max(ultimas.get(login) ?? 0, quando))
         const f = await acomodar(login)
         if (!f) return
-        f.rotulo.textContent = nomes.get(login) ?? login
-        f.rotuloW = undefined
+        rotular(f)
         // only the live chat speaks (the history before the page opened just seats them)
         if (Date.now() - quando < 60000) setTimeout(() => balao(f, text), Math.max(0, 700 - (performance.now() - f.chegou)))
       }
@@ -1117,13 +1178,110 @@
       }
       setInterval(sentarPresentes, 10000)
 
-      // ---------- a cheer: everyone up, celebrating at the screen ----------
+      // ---------- the sides: !torco <team> (Luan, 2026-12-13: each one cheers for the team they pick, nobody's
+      // pick cheers for both). Kept per session in this source's storage, so a reload keeps them; a team by its tag,
+      // a word of its name or one of its players (the session's panel says which, times()); "os dois", "ambos" or
+      // "nenhum" undoes it. Their fan turns round to say it and wears the team's tag by their name.
+      const TORCIDAS = "cinema:torcidas"
+      const torcidas = (() => {
+        try {
+          return JSON.parse(localStorage.getItem(TORCIDAS) ?? "{}") ?? {}
+        } catch {
+          return {}
+        }
+      })()
+      const normT = (x) => String(x ?? "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "")
+      const timesDaSessao = () => painel?.times?.() ?? []
+      const torcidaDaSessao = () => (torcidas[sessao?.id] ??= {})
+      // the team a fan is with now ({ lado, nome, exibir, curto, cor, chave }), or null for both
+      function timeDe(login) {
+        const nome = torcidaDaSessao()[login]
+        return nome ? (timesDaSessao().find((t) => t.nome === nome) ?? null) : null
+      }
+      function acharTime(texto) {
+        const palavras = texto.split(/\s+/).map(normT).filter(Boolean)
+        const times = timesDaSessao()
+        for (const w of [palavras.join(""), ...palavras]) {
+          const exato = times.filter((t) => t.chaves.includes(w))
+          if (exato.length === 1) return exato[0]
+          if (w.length >= 3) {
+            const comeca = times.filter((t) => t.chaves.some((k) => k.startsWith(w)))
+            if (comeca.length === 1) return comeca[0]
+          }
+        }
+        return null
+      }
+      const NINGUEM = new Set(["osdois", "ambos", "dois", "nenhum", "tanto", "tantofaz", "neutro"])
+      async function torcer(login, texto, quando) {
+        if (!timesDaSessao().length) return
+        const n = normT(texto)
+        const t = NINGUEM.has(n) || n.startsWith("osdois") ? null : acharTime(texto)
+        if (!t && !(NINGUEM.has(n) || n.startsWith("osdois"))) return
+        const lista = torcidaDaSessao()
+        if (t) lista[login] = t.nome
+        else delete lista[login]
+        try {
+          localStorage.setItem(TORCIDAS, JSON.stringify(torcidas))
+        } catch {}
+        contarTorcida()
+        ultimas.set(login, Math.max(ultimas.get(login) ?? 0, quando))
+        const f = await acomodar(login)
+        if (!f) return
+        rotular(f)
+        if (Date.now() - quando < 60000) setTimeout(() => balao(f, t ? `Tô com a ${t.exibir}!` : "Torço pros dois!"), Math.max(0, 700 - (performance.now() - f.chegou)))
+      }
+      function rotular(f) {
+        const t = timeDe(f.login)
+        const nome = nomes.get(f.login) ?? f.login
+        f.time = t?.nome ?? null
+        f.rotulo.replaceChildren()
+        if (t) {
+          const tag = document.createElement("span")
+          tag.className = "lado"
+          tag.style.setProperty("--cor", t.cor)
+          tag.style.setProperty("--tinta", tintaDe(t.cor))
+          tag.textContent = String(t.curto || t.exibir).trim().slice(0, 4).toUpperCase()
+          f.rotulo.append(tag)
+        }
+        f.rotulo.append(nome)
+        f.rotuloW = undefined
+      }
+      function tintaDe(hex) {
+        const c = new THREE.Color(hex)
+        const lin = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+        return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b) > 0.36 ? "#001447" : "#f4f5f7"
+      }
+      // how many with each side, of everyone who picked (seated or not), for the poster and the dock
+      function contagemTorcida() {
+        const times = timesDaSessao()
+        const c = { a: 0, b: 0, ambos: 0 }
+        for (const nome of Object.values(torcidaDaSessao())) {
+          const t = times.find((x) => x.nome === nome)
+          if (t) c[t.lado]++
+        }
+        c.ambos = Math.max(0, sentadosAgora() - [...naSala.values()].filter((f) => !f.sai && f.time).length)
+        return c
+      }
+      function contarTorcida() {
+        painel?.torcida?.(contagemTorcida())
+        publicar()
+      }
+      // the session's teams came in or changed: everyone's tag again
+      function timesMudaram() {
+        for (const f of naSala.values()) if (!f.sai) rotular(f)
+        contarTorcida()
+      }
+
+      // ---------- a cheer: up and celebrating at the screen. For a team (a game won, or the dock's agito for one):
+      // its crowd and whoever is with both celebrate, the other crowd stays down, heads hanging ----------
       let festaAte = 0
-      function agito(seg = 5) {
+      function agito(seg = 5, time = null) {
         const agora = performance.now()
         festaAte = agora + seg * 1000
         for (const f of naSala.values()) {
-          f.festaDe = agora + Math.random() * 350
+          const perdeu = time && f.time && f.time !== time
+          f.festaDe = perdeu ? Infinity : agora + Math.random() * 350
+          f.tristeAte = perdeu ? agora + (seg + 2) * 1000 : 0
           f.desvio = (Math.random() - 0.5) * 1.1
         }
         tocar("torcida")
@@ -1327,9 +1485,11 @@
           $("cartaz").classList.toggle("com-painel", !!s.painel)
           if (s.painel === "rlcs") import("./cinema/painel-rlcs.js").then(({ criarPainelRlcs }) => {
             if (sessao !== s) return
-            painel = criarPainelRlcs(caixaPainel, { aoJogo: () => agito(5) })
+            painel = criarPainelRlcs(caixaPainel, { aoJogo: (j) => agito(5, j?.time?.nome ?? null), aoMudar: timesMudaram })
+            timesMudaram()
           })
           else desenharPlateiaNoCartaz()
+          timesMudaram()
         }
         // the content: replaced only when it changes
         const c = desejado.conteudo?.tipo ? desejado.conteudo : s.conteudo
@@ -1386,7 +1546,7 @@
         const ag = Number(desejado.agito) || 0
         if (ag > ultimoAgito) {
           ultimoAgito = ag
-          if (Date.now() - ag < 15000) agito(5)
+          if (Date.now() - ag < 15000) agito(5, desejado.agitoTime ?? null)
         }
         publicar(true)
       }
@@ -1423,7 +1583,8 @@
       let escrito = ""
       function publicar(forcar = false) {
         const c = desejado.conteudo?.tipo ? desejado.conteudo : sessao?.conteudo
-        const e = { sessao: sessao?.id, etapa, noAr, conteudo: c ?? null, fita: fita?.id ?? null, plateia: sentadosAgora() }
+        const times = timesDaSessao().map(({ lado, nome, exibir, cor, chave }) => ({ lado, nome, exibir, cor, chave }))
+        const e = { sessao: sessao?.id, etapa, noAr, conteudo: c ?? null, fita: fita?.id ?? null, plateia: sentadosAgora(), times, torcida: times.length ? contagemTorcida() : null }
         const txt = JSON.stringify(e)
         if (!forcar && txt === escrito) return
         escrito = txt
@@ -1541,6 +1702,7 @@
           const fala = agora < f.falaAte
           if (fala) quemFala = f
           const emFesta = festa && agora > (f.festaDe ?? 0)
+          const triste = agora < (f.tristeAte ?? 0)
           // up: to talk (kneeling on the seat, turned to us, as one does in a cinema) or to cheer (at the screen; the
           // row behind only half up). Either way their heads stay under ACIMA's lines (below).
           const frente = f.lugar < FILAS[0].n
@@ -1574,7 +1736,9 @@
             olha = Math.max(-1.1, Math.min(1.1, Math.atan2(falante.base.x - f.base.x, 2) * (f.base.z < falante.base.z ? -1 : 1)))
           }
           f.olha += (olha - f.olha) * Math.min(1, dt * 3)
-          b.olhar(-f.olha, fala ? 0 : -0.12)
+          // the other side's crowd after a game: heads hanging, shaking slowly (it reads from behind)
+          if (triste && !fala) b.olhar(-f.olha + Math.sin(t * 2.2 + f.fase) * 0.35, 0.55)
+          else b.olhar(-f.olha, fala ? 0 : -0.12)
           b.atualizar(t + f.fase)
           // never over the picture's bottom past ACIMA's px: whoever's head would be is lowered (its legs are out of
           // sight, behind the seats or under the frame), whatever their hair or hat
@@ -1596,6 +1760,7 @@
           }
           if (fala) b.boca(0.25 + 0.35 * Math.abs(Math.sin(t * 11 + f.fase)), Math.sin(t * 5 + f.fase) > 0 ? "A" : "O")
           if (emFesta) b.emocao("grito")
+          else if (triste) b.emocao("triste")
           else if (fala) b.emocao("alegre")
           else if (agora > f.proxPisca) {
             b.emocao("pisca")
@@ -1673,16 +1838,17 @@
           sentarPresentes()
         }
         globalThis.agito = agito
+        globalThis.torcer = (login, time) => torcer(login, time, Date.now())
         const gente = [
           ["rafa", "boa noite!"],
           ["giovana.gc", "começou?"],
           ["tiago.mendes", "trouxe pipoca"],
           ["marinamarina", "que telão"],
           ["lucas_s", "cheguei"],
-          ["exp0nja", "vai Gentle Mates"],
-          ["mukkinhas", "FINAL!"],
+          ["exp0nja", "!torco gentle"],
+          ["mukkinhas", "!torco geng"],
           ["duoiinggoo", "boa noite galera"],
-          ["hartzws", "bora"],
+          ["hartzws", "!torco zen"],
           ["leila_m_30", "sentei na frente"],
           ["neilahm", "oi chat"],
           ["o_jkxss", "aumenta o volume"],
@@ -1702,7 +1868,8 @@
             aplicar()
           }, 12000)
         }
-        if (!params.has("calado")) setInterval(() => etapa === "conteudo" && agito(5), 23000)
+        // a game now and then, won by either side
+        if (!params.has("calado")) setInterval(() => etapa === "conteudo" && agito(5, timesDaSessao()[Math.random() < 0.5 ? 0 : 1]?.nome ?? null), 23000)
       }
       /** How many px of the fans' layer come over the picture's bottom edge right now (its alpha, x over the screen). */
       function sobreposicao() {
@@ -1725,7 +1892,7 @@
         const fs = [...naSala.values()].filter((f) => !f.sai)
         return { acima, falando: fs.filter((f) => agora < f.falaAte).length, festa: agora < festaAte, emPe: Math.max(0, ...fs.map((f) => f.pe)) }
       }
-      window.__cinema = { sobreposicao, cam: camPlateia, THREE, naSala, lugares, sons: sonsTocados, renderizarSom, agito, aplicar: (d) => ((desejado = { ...desejado, ...d }), aplicar()), estado: () => ({ sessao: sessao?.id, etapa, aberta, sentados: sentadosAgora() }) }
+      window.__cinema = { sobreposicao, cam: camPlateia, THREE, naSala, lugares, sons: sonsTocados, renderizarSom, agito, torcer: (login, time) => torcer(login, time, Date.now()), times: () => timesDaSessao(), aplicar: (d) => ((desejado = { ...desejado, ...d }), aplicar()), estado: () => ({ sessao: sessao?.id, etapa, aberta, sentados: sentadosAgora() }) }
     </script>
   </body>
 </html>
