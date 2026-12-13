@@ -1,0 +1,20 @@
+{
+  "data": "2026-12-11",
+  "nome": "terceiro-lugar",
+  "partidas": [1, 2, 3],
+  "trechos": {
+    "1": ["2:59:48", "3:06:21", "Time duoiinggoo 5-1"],
+    "2": ["3:07:47", "3:16:20", "Time Luan 5-4"],
+    "3": ["3:16:51", "3:23:15", "Time duoiinggoo 2-1"]
+  },
+  "fim": { "1": "3:06:33", "2": "3:16:48", "3": "3:24:06" },
+  "modo": "2v2 privada",
+  "capitulos": {
+    "1": "Jogo 1: 5 a 1 pro Duolingo e o Matheuzinn",
+    "2": "Jogo 2: o Luffy entra e a gente empata a série",
+    "3": "Jogo 3: prorrogação valendo o 3º lugar"
+  },
+  "titulo": "Disputa de 3º lugar decidida na prorrogação",
+  "descricao": "O primeiro torneio 2v2 da torcida terminou com a disputa de 3º lugar: o meu time, com o JK e depois o Luffy, contra o Duolingo e o Matheuzinn numa MD3. Perdemos o primeiro por 5 a 1, empatamos a série com 5 a 4 e o terceiro foi pra prorrogação.",
+  "publicar": "2026-12-24T21:00:00-03:00"
+}

@@ -585,7 +585,33 @@ Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Sh
   - **Craft:** Space Grotesk has no ✓ (draw it); the captions sit at y 840, so lower-half art starts below ~900; cut
     each drawn layer to its own size before blending (whole-frame layers made a module 4× slower); preview one frame
     through the module before a ~30 min render; the live's demolitions have no explosion sound, so add booms.
-- **Still open:** music (none yet); the outro's effect on retention once a few shorts have their numbers.
+- **The 12-11 reels (oito-a-nove, qualidade, podcast-pix, sala-de-aula, campeonato; reviewed 12-13), short: under
+  45 s, ~30 s preferred.** Luan on podcast-pix: "PERFEITO… Viu como você consegue fazer um bom reels sem usar minha
+  câmera?!" What they settled:
+  - **A feature reel is his audio with the feature rendered over it**, with the real characters (the current pages
+    captured headless, not the live's old picture): podcast-pix and sala-de-aula ("capturou a ideia bem de usar minha
+    voz e sobrepor uma demonstração inteligente"). The window 4:5, 1080×1350, crops at 1.25× of 1920×1080 captures.
+  - **Headless page captures run on a paused clock** (`page.clock.pause_at`, then `run_for` one frame per shot, every
+    iframe on it too): with the wall clock, each screenshot's ~100 ms leaked into the page and animations ran 6–24×
+    fast, the board's lines reset between batches. Accelerated 2D canvas off (Mesa's d3d12 crashed).
+  - **No stamps, ever** (Luan: "odeio esse efeito de texto… como se fosse um carimbo"): the brand's plates (white with
+    Klein letters) for words on screen.
+  - **His camera only while his voice plays** ("mostrar minha cara enquanto eu estou falando mas não colocar minha
+    voz é esquisito"); goal-only stretches get the game full with a big scoreboard instead.
+  - **A goal montage's rhythm:** 3–4 goals back to back at ~1 s each, then one play in focus (~5 s, his line), then
+    another burst, the score rolling up top; soft transitions (a 45° light band with a soft whoosh), a short intro
+    line ("Essa partida vai ter 17 gols…"), music, and tension built into the decisive one.
+  - **No sped-up or spliced walks** (sala-de-aula: Leila's sped-up walk and neilahm's back-and-forth): cut straight to
+    the action at normal speed, framed wide.
+  - **A cut stretch that says nothing goes** (campeonato: JK's silent play, a bracket talk with his camera covered).
+  - **Sound (oito-a-nove, three rounds):** check the live's game track before using it: 12-11's is harsh all live
+    (saturated before OBS) and sounded "ridículo, estourado, esquisito", under his voice too, so that reel has his
+    mic alone (`"som": "mic"`) with music and our hits; quick goal cuts of the game's own sound chop every explosion
+    (let it ring under the next cut, or leave it out); our booms, thuds and music stay above ~110 Hz; **never
+    process his voice** (no limiter, no compression: `"linear": true` raises the whole by one gain even if the reel
+    ends quieter); and before showing a reel compare its band balance (<150 Hz, >4 kHz) with an approved one, not
+    only its LUFS and peak.
+- **Still open:** the outro's effect on retention once a few shorts have their numbers.
 
 **The effects-heavy edit (`scripts/cortes.py`, rejected 11-11):** five picks chopped into 14 stretches in 34 s,
 freezes, stamps, title cards, a sound effect on most beats, all ~1 s out of sync from the mistake above (its sync
@@ -602,8 +628,8 @@ shears frames when the crop width is odd.
   late afternoon/evening for Brazil, and a game's short on the day of that game's live, a few hours before
   (11-09: Valorant's aim short Mon 18:00, before the 21:00 Valorant live; affiliate Tue 18:00; 11-12: RLR's "Jogar o
   replay" Thu 12:00, before the 14:30 Rocket League live, at lunch). Times in Brasília.
-- **YouTube:** the upload is Luan's, in Studio, as private (an unverified app's uploads stay locked private). He
-  gives the ids; each short has `content/videos/<date>-<slug>.json` (id, title ending in the game's hashtag,
+- **YouTube:** `youtube.py` uploads it (since 2026-12-13; until then Luan did, in Studio). Each short has
+  `content/videos/<date>-<slug>.json` (`"id": ""` until the upload writes it, title ending in the game's hashtag,
   description with the site page of the subject, Twitch, the Discord (`https://discord.gg/q5qxT7Pw2E`, as "A comunidade
   no Discord") and the site, tags, `publish_at` ISO with -03:00), then
   `scripts/.venv/bin/python scripts/youtube.py video content/videos/<file>.json --dry-run`, then without
@@ -640,7 +666,7 @@ become chapters. "Back to the live's OBS" afterwards. Recordings land in `Videos
 (`<date> <time> comentado.mp4`, CQP 20). The edit: `python3 scripts/comentado.py "<take>" --gancho 17:14.6-17:22.2
 [--bip a-b] [--capitulo "17:15 O gol"]` (dry run first, then `--apply`) puts Luan's hook, the intro, the take trimmed
 to his speech and the outro together in `Videos\Comentados\prontos`, at -14 LUFS, and prints the chapters for the
-description. Luan picks the hook; the upload is his, in Studio.
+description. Luan picks the hook; `youtube.py video` uploads it (a record with no id).
 
 Luan runs the studio in **Brave** (OBS's "Estúdio" sound source captures brave.exe since 11-06; before that it
 pointed at Edge and the first takes came out without the game). If a take's track 3 is silent anyway,

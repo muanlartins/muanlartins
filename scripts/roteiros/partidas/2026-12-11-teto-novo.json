@@ -1,0 +1,15 @@
+{
+  "data": "2026-12-11",
+  "nome": "teto-novo",
+  "partidas": [4, 5, 6],
+  "inicio": { "5": "50:08" },
+  "fim": { "6": "1:06:00" },
+  "capitulos": {
+    "4": "Partida 4: 3 a 0",
+    "5": "Partida 5: 4 a 1",
+    "6": "Partida 6: 4 a 2 e o teto novo de 1092"
+  },
+  "titulo": "Voltei pro Champion com meu recorde no 2v2",
+  "descricao": "Duo ranqueado com o Duolingo: depois de cair pro Diamante 3, três vitórias seguidas me devolveram ao Champion 1 com 1092 pontos, o meu teto no 2v2.",
+  "publicar": "2026-12-24T15:00:00-03:00"
+}

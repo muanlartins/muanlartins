@@ -80,7 +80,7 @@ spectator-only: it works while playing.
 
 ## 3. After each live
 
-Scripted on 11-04; one command per step, from the repo, after Luan uploads the recording in Studio:
+Scripted on 11-04; one command per step, from the repo:
 
 1. `scripts/.venv/bin/python scripts/live.py <date>`: finds the day's recording (from the dock's `outputs`, else
    the largest file in Videos named for the day; its start is second 0 of the VOD), transcribes the Microfone
@@ -89,8 +89,8 @@ Scripted on 11-04; one command per step, from the repo, after Luan uploads the r
    its start, "Começo" and "Fim"; a summary drafted from the numbers, for Luan to rewrite), adds the day to
    `LIVES` in `brand/build.py` (the rank and tier reached, if it climbed) and draws the thumbnail. Existing files
    are kept; `--force` redoes them.
-2. Luan uploads the recording to YouTube in Studio (the API can't: see below) and gives the id;
-   `live.py <date> --video <id>` stores it.
+2. `youtube.py live <date>` uploads the recording itself when the page has no `video` (since 2026-12-13, below) and
+   stores the id with `live.py <date> --video <id>`.
 3. `scripts/.venv/bin/python scripts/youtube.py live <date>` (`--dry-run` first): title "Rocket League ao vivo
    (<rank reached>) - DD/MM/YYYY", description (summary; links to the live's page, ranked, the roadmap, the
    Fundamentos playlist, Twitch; chapters; `#RocketLeague #RocketLeagueAoVivo`), tags, Gaming, pt-BR, unlisted (public
@@ -134,9 +134,9 @@ the transcript as captions; `--dry-run` only shows them. Both earlier VODs were 
 - **What the API does:** `videos.update` (title, description, tags, category, language, privacy),
   `thumbnails.set`, `playlistItems.insert` (the "Rocket League ao vivo" playlist) and `captions.insert` (the
   whisper SRT as pt-BR captions). The default quota is 10,000 units a day, plenty for a live a day.
-- **What it doesn't:** upload. Google locks every video uploaded through an unverified project created after
-  July 2020 as private, with no appeal (lifting it needs an API audit). **Upload stays in Studio**; the script
-  takes it from there by video id.
+- **The upload too, since 2026-12-13:** Google locked every video uploaded through an unverified project created
+  after July 2020 as private until 2026-11-02, when it lifted that (the API's revision history), so the upload was
+  in Studio until then. `videos.insert` has its own quota since 2026-06-01: 100 uploads a day.
 
 ## 4. Overlay moments with sound
 

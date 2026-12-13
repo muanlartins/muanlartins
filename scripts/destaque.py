@@ -38,6 +38,10 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   on the stream's track 5 and so is missing from the recording) and "pix" (pix.html's chime).
 - "camera_lag": Câmera.mkv's picture ahead of its sound, used where his face can't be matched in the live (a car or a
   costume over it): 0.017 s measured on 11-11 in the VAR scene; Source Record is in step since OBS's buffering fix.
+- A stretch's "ganho": dB on its sound before the mix is levelled (2026-12-13: goals with the game alone sat
+  ~9 LU under his voice).
+- "linear": true levels the short by one gain alone (no loudnorm, no limiter), so his voice is never squashed; it may
+  end under -14 LUFS (2026-12-13, oito-a-nove: "não faz nada no áudio da minha voz").
 - "legenda_manual": true takes the captions from "palavras" alone ([[from, to, word]], live seconds), whisper's
   words for each stretch left out: a stretch heard on its own mishears more than a wider window does.
 - "trocas" (whisper's words fixed), "destaques" (key words: fire-coloured, bigger), "sem_legenda" ([[a, b]]).
@@ -917,6 +921,7 @@ def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None):
             x = pcm(live, a, b - a, stream="0:a:2" if som == "jogo" else "0:a:0")
         x = x[:n]
         x = np.pad(x, ((0, n - len(x)), (0, 0)))
+        x *= 10 ** (t.get("ganho", 0) / 20)  # "ganho": dB on this stretch's sound (the game alone is quieter than his voice)
         f = int(0.015 * SR)
         ramp = np.linspace(0, 1, f, dtype=np.float32)[:, None]
         x[:f] *= ramp
@@ -1030,6 +1035,17 @@ def main():
     norm = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
             f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:"
             f"linear=true,aresample=192000,alimiter=limit=0.7:attack=1:release=80:level=false,aresample=48000")
+    if roteiro.get("linear"):
+        # "linear": true raises the whole by one gain, toward -14 LUFS as far as the true peak allows (-1 dBTP), and
+        # nothing else: no limiter, no compression. loudnorm with peaks too high for one gain falls back to its dynamic
+        # mode and pumps the quiet parts up, and a limiter in front of it squashed his shouts (2026-12-13, oito-a-nove:
+        # "COMPLETAMENTE ESTOURADO", then "não faz nada no áudio da minha voz")
+        probe = subprocess.run(["ffmpeg", "-hide_banner", *raw, "-af", "ebur128=peak=true", "-f", "null", "-"],
+                               capture_output=True, text=True, cwd=work).stderr
+        tail = probe[probe.rindex("Summary:"):]
+        i_in = float(re.search(r"I:\s+(-?[\d.]+) LUFS", tail).group(1))
+        tp_in = float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", tail).group(1))
+        norm = f"volume={min(-14 - i_in, -1 - tp_in):.2f}dB"
     out = shorts_dir(roteiro["live"]) / f"{roteiro['live']} destaque - {roteiro['nome']}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
     if roteiro.get("outro", False):  # the site's call after it (11-12 to 11-20 by default; Luan dropped it 11-20)

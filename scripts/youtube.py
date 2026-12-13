@@ -1,11 +1,17 @@
-"""The channel's YouTube, through the Data API: everything after the upload, which stays in Studio
-(Google locks videos uploaded by an unverified app as private). See "After each live" in handoff/README.md.
+"""The channel's YouTube, through the Data API: the upload itself and everything after it. See "After each live" in
+handoff/README.md. Since 2026-11-02 an unverified project's uploads are no longer locked private (the API's revision
+history; until then the files went up in Studio by hand), and videos.insert has its own quota (100 a day).
+
+A record or a live without an id is uploaded first, from its file under Videos\\Lives\\<date>\\ (`upload`), and the id
+written back; the rest follows in the same run. A 33 GB VOD from the USB recordings HD may drop midway: run it again
+and it resumes where YouTube says it stopped (the session is kept in ~/.cache/muanlartins/youtube-envios/).
 
     scripts/.venv/bin/python scripts/youtube.py auth             # once: signs in through the browser
     scripts/.venv/bin/python scripts/youtube.py playlists        # the channel's playlists and their ids
     scripts/.venv/bin/python scripts/youtube.py live <date>      # a live's video: see live()
     scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run
     scripts/.venv/bin/python scripts/youtube.py video content/videos/<name>.json [--dry-run]   # a commented video or short
+    scripts/.venv/bin/python scripts/youtube.py live <date>      # without a "video" in its page: uploads Live.mp4 first
 
 The OAuth client and the token live outside the repository, in %USERPROFILE%\\.config\\muanlartins
 (youtube-client.json, youtube-token.json). Never commit or print them.
@@ -14,7 +20,9 @@ The OAuth client and the token live outside the repository, in %USERPROFILE%\\.c
 import argparse
 import json
 import re
+import subprocess
 import sys
+import time
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,6 +33,7 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaFileUpload, MediaIoBaseUpload
 
 from content import LIVES, ROOT, brand_tables, clock, matches_by_id, other_games, seconds
@@ -92,6 +101,88 @@ def playlists(_):
     for item in all_playlists(youtube()):
         print(f"{item['id']}  {item['status']['privacyStatus']:<8} {item['contentDetails']['itemCount']:>3}  "
               f"{item['snippet']['title']}")
+
+
+# --- The upload -------------------------------------------------------------------------------------
+
+UPLOADS = Path.home() / ".cache" / "muanlartins" / "youtube-envios"
+CHUNK = 64 * 1024 * 1024
+
+
+def upload(path: Path, snippet, status, key):
+    """Sends a file to the channel (videos.insert, resumable, 64 MB at a time) and returns the new video's id.
+    The session's address is kept under `key` until YouTube has the whole file, so a dropped connection, a dropped
+    HD (the recordings' USB HD did twice on 12-13) or a new run carries on from where YouTube says it stopped."""
+    UPLOADS.mkdir(parents=True, exist_ok=True)
+    state = UPLOADS / f"{key}.json"
+    size = path.stat().st_size
+    saved = json.loads(state.read_text()) if state.exists() else None
+    if saved and saved.get("size") != size:
+        saved = None
+    api, failures, last = youtube(), 0, 0.0
+    while True:
+        try:
+            # a new request (and a new open file) after every failure: a dropped HD leaves the old handle dead
+            request = api.videos().insert(part="snippet,status", body={"snippet": snippet, "status": status},
+                                          media_body=MediaFileUpload(str(path), mimetype="video/*",
+                                                                     chunksize=CHUNK, resumable=True))
+            if saved:
+                # the library asks YouTube how much it has (an empty PUT) when it thinks it's in an error state
+                request.resumable_uri, request._in_error_state = saved["uri"], True
+            response = None
+            while response is None:
+                progress, response = request.next_chunk(num_retries=3)
+                if request.resumable_uri and not saved:
+                    saved = {"uri": request.resumable_uri, "size": size, "file": str(path)}
+                    state.write_text(json.dumps(saved))
+                failures = 0
+                if progress and time.monotonic() - last > 30:
+                    last = time.monotonic()
+                    print(f"  {path.name}: {progress.progress() * 100:5.1f}% ({progress.resumable_progress / 1e9:.1f} "
+                          f"de {size / 1e9:.1f} GB)", flush=True)
+            state.unlink(missing_ok=True)
+            print(f"  {path.name}: enviado, id {response['id']}")
+            return response["id"]
+        except HttpError as error:
+            if error.resp.status in (404, 410):  # the session expired (a week): start over
+                state.unlink(missing_ok=True)
+                saved = None
+            elif error.resp.status < 500:
+                raise
+            failures += 1
+        except (OSError, TimeoutError, ConnectionError) as error:
+            failures += 1
+            print(f"  {path.name}: {type(error).__name__} ({error}); tentando de novo", flush=True)
+        if failures > 12:
+            sys.exit(f"{path.name}: o envio falhou {failures} vezes seguidas; rode de novo para continuar de onde parou.")
+        time.sleep(min(120, 5 * 2 ** failures))
+
+
+def first_status(publish_at, synthetic=False):
+    """A new upload's status: private and scheduled when it's held back (the routine's), else private until the
+    rest of the run sets it as the record says."""
+    status = {"privacyStatus": "private", "selfDeclaredMadeForKids": False, "containsSyntheticMedia": synthetic}
+    if publish_at:
+        status["publishAt"] = publish_at
+    return status
+
+
+def record_file(path: Path):
+    """A content/videos/<date>-<slug>.json's file: the long video in Cortes\\<date> <slug>.mp4, else the reel in
+    Shorts\\ whose name after " - " is the slug (as instagram.py finds it)."""
+    found = re.match(r"(\d{4}-\d{2}-\d{2})-(.+)\.json$", path.name)
+    if not found:
+        sys.exit(f"{path.name}: o nome tem que ser <data>-<slug>.json")
+    date, slug = found.groups()
+    folder = VIDEOS / "Lives" / date
+    cut = folder / "Cortes" / f"{date} {slug}.mp4"
+    if cut.exists():
+        return cut
+    reel = next((p for p in sorted((folder / "Shorts").glob("*.mp4")) if " - " in p.stem
+                 and p.stem.split(" - ", 1)[1].strip().lower() == slug), None)
+    if not reel:
+        sys.exit(f"{path.name}: nem {cut} nem um reel “… - {slug}.mp4” em {folder / 'Shorts'}")
+    return reel
 
 
 # --- A live's video ---------------------------------------------------------------------------------
@@ -278,6 +369,12 @@ def live(args):
     whisper transcript as pt-BR captions."""
     record, title, description, tags = describe(args.date)
     video_id = record["video"]
+    vod = None
+    if not video_id:
+        vod = next(iter(sorted((VIDEOS / "Lives" / args.date).glob("*Live.mp4"))), None)
+        if not vod:
+            sys.exit(f"Sem vídeo em content/lives/{args.date}.json e sem Live.mp4 em Videos\\Lives\\{args.date}.")
+        print(f"A enviar: {vod.name} ({vod.stat().st_size / 1e9:.1f} GB)\n")
     # thumb.py's (a frame of Luan and the hook) over build.py's plain plate.
     folder = ROOT / "brand" / "youtube" / "thumbnails"
     thumbnail = next((f for f in (folder / f"live-{args.date}.jpg", folder / f"live-{args.date}.png") if f.exists()),
@@ -293,6 +390,11 @@ def live(args):
     if args.dry_run:
         return
 
+    if vod:
+        video_id = upload(vod, {"title": title, "description": description, "tags": tags, "categoryId": GAMING,
+                                "defaultLanguage": "pt-BR", "defaultAudioLanguage": "pt-BR"},
+                          first_status(publish_at), f"live-{args.date}")
+        subprocess.run([sys.executable, str(ROOT / "scripts" / "live.py"), args.date, "--video", video_id], check=True)
     api = youtube()
     items = api.videos().list(part="snippet,status", id=video_id).execute()["items"]
     if not items:
@@ -362,11 +464,12 @@ def video(args):
     included): Gaming, pt-BR, not for kids, altered content only when the record says so. Privacy stays as it is
     unless the record says otherwise."""
     record = json.loads(Path(args.record).read_text())
-    video_id, tags = record["id"], record["tags"]
+    video_id, tags = record.get("id"), record["tags"]
     publish_at = record["publish_at"] if record.get("publish_at") and ahead(record["publish_at"]) else None
     when = f"agendado para {publish_at}" if publish_at else record.get("privacy", "privacidade como está")
-    print(f"Vídeo {video_id}  ({when})\n\n{record['title']}\n\n"
-          f"{record['description']}\n\nTags: {', '.join(tags)}\n")
+    file = None if video_id else record_file(Path(args.record))
+    print(f"{f'A enviar: {file.name} ({file.stat().st_size / 1e6:.0f} MB)' if file else f'Vídeo {video_id}'}  "
+          f"({when})\n\n{record['title']}\n\n{record['description']}\n\nTags: {', '.join(tags)}\n")
     thumbnail = ROOT / record["thumbnail"] if record.get("thumbnail") else None
     captions_file = VIDEOS / record["captions"] if record.get("captions") else Path("/nonexistent")
     if record.get("captions", "").startswith("Partidas/") and not captions_file.exists():
@@ -377,6 +480,12 @@ def video(args):
         print(f"Thumbnail: {record.get('thumbnail', '—')} · playlist: {record.get('playlist', '—')} · "
               f"legendas: {captions_file.name if captions_file.exists() else '—'}")
         return
+    if file:
+        video_id = upload(file, {"title": record["title"], "description": record["description"], "tags": tags,
+                                 "categoryId": GAMING, "defaultLanguage": "pt-BR", "defaultAudioLanguage": "pt-BR"},
+                          first_status(publish_at, bool(record.get("synthetic"))), Path(args.record).stem)
+        record["id"] = video_id  # written back at once: a failure after this never uploads it twice
+        Path(args.record).write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n")
     api = youtube()
     items = api.videos().list(part="snippet,status", id=video_id).execute()["items"]
     if not items:

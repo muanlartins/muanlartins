@@ -1,0 +1,694 @@
+{
+ "live": "2026-12-11",
+ "jogo": "rocket-league",
+ "som": "mic",
+ "linear": true,
+ "nome": "oito-a-nove",
+ "filtro": false,
+ "post": "Tava 5 a 1. Fiz 7 gols e 5 defesas… e perdi de 9 a 8 na prorrogação 💀 #rocketleague",
+ "arquivos": {
+  "live": "/home/muanl/.cache/muanlartins/edicao/destaque-2026-12-11-oito-a-nove/stage/2026-12-11 14-30-02 Live.mp4",
+  "jogo": "/home/muanl/.cache/muanlartins/edicao/destaque-2026-12-11-oito-a-nove/stage/2026-12-11 14-30-02 Jogo.mp4",
+  "camera": "/home/muanl/.cache/muanlartins/edicao/destaque-2026-12-11-oito-a-nove/src/2026-12-11 14-51-42 Câmera.mkv"
+ },
+ "camera_recorte": [
+  177,
+  0,
+  926,
+  720
+ ],
+ "trechos": [
+  {
+   "de": 1349.4,
+   "ate": 1351.2,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1359.45,
+   "ate": 1360.35,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1420.45,
+   "ate": 1421.35,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1454.75,
+   "ate": 1455.65,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1476.65,
+   "ate": 1477.55,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1516.95,
+   "ate": 1517.85,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1539.8,
+   "ate": 1543.9,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1565.15,
+   "ate": 1566.05,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1592.45,
+   "ate": 1593.35,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1617.8,
+   "ate": 1619.62,
+   "camera": "jogo",
+   "baixo": [
+    950,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1625.2,
+   "ate": 1627.15,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1629.98,
+   "ate": 1631.05,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1698.45,
+   "ate": 1699.35,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1727.45,
+   "ate": 1728.35,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1754.25,
+   "ate": 1755.15,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1802.72,
+   "ate": 1806.3,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1832.05,
+   "ate": 1832.95,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1861.35,
+   "ate": 1862.25,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1924.8,
+   "ate": 1928.2,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1928.4,
+   "ate": 1929.25,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1962.42,
+   "ate": 1963.42,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  },
+  {
+   "de": 1963.42,
+   "ate": 1965.35,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1968.5,
+   "ate": 1971.2,
+   "camera": "jogo",
+   "baixo": [
+    610,
+    0,
+    900,
+    620
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1971.75,
+   "ate": 1973.4,
+   "camera": "jogo",
+   "baixo": [
+    610,
+    0,
+    900,
+    620
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1975.5,
+   "ate": 1977.15,
+   "camera": "jogo",
+   "baixo": [
+    610,
+    0,
+    900,
+    620
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1978.68,
+   "ate": 1979.88,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 1980.0,
+   "ate": 1980.8,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true,
+   "entrada": "seco",
+   "som": "mudo"
+  }
+ ],
+ "extra": "scripts/efeitos/2026-12-11-oito-a-nove.py",
+ "legenda_manual": true,
+ "palavras": [
+  [
+   1539.86,
+   1540.5,
+   "Uau,"
+  ],
+  [
+   1540.98,
+   1541.6,
+   "uau,"
+  ],
+  [
+   1541.98,
+   1542.24,
+   "uau,"
+  ],
+  [
+   1542.26,
+   1542.33,
+   "o"
+  ],
+  [
+   1542.33,
+   1542.4,
+   "que"
+  ],
+  [
+   1542.4,
+   1542.47,
+   "que"
+  ],
+  [
+   1542.47,
+   1542.56,
+   "tá"
+  ],
+  [
+   1542.56,
+   1543.12,
+   "acontecendo"
+  ],
+  [
+   1543.12,
+   1543.42,
+   "nessa"
+  ],
+  [
+   1543.42,
+   1543.86,
+   "partida?"
+  ],
+  [
+   1617.92,
+   1618.1,
+   "Ih,"
+  ],
+  [
+   1618.1,
+   1618.34,
+   "gente,"
+  ],
+  [
+   1618.36,
+   1618.72,
+   "minha"
+  ],
+  [
+   1618.76,
+   1619.2,
+   "conexão"
+  ],
+  [
+   1619.24,
+   1619.56,
+   "caiu."
+  ],
+  [
+   1626.16,
+   1626.36,
+   "Ainda"
+  ],
+  [
+   1626.36,
+   1626.52,
+   "tô"
+  ],
+  [
+   1626.54,
+   1626.78,
+   "aqui,"
+  ],
+  [
+   1626.84,
+   1627.1,
+   "não?"
+  ],
+  [
+   1630.08,
+   1630.28,
+   "Ué,"
+  ],
+  [
+   1630.28,
+   1630.4,
+   "eu"
+  ],
+  [
+   1630.4,
+   1630.66,
+   "consegui"
+  ],
+  [
+   1630.68,
+   1630.98,
+   "marcar?"
+  ],
+  [
+   1802.8,
+   1802.92,
+   "Esse"
+  ],
+  [
+   1802.92,
+   1803.04,
+   "cara"
+  ],
+  [
+   1803.04,
+   1803.16,
+   "vai"
+  ],
+  [
+   1803.26,
+   1803.56,
+   "defender,"
+  ],
+  [
+   1803.56,
+   1803.74,
+   "né?"
+  ],
+  [
+   1804.92,
+   1805.08,
+   "Mas"
+  ],
+  [
+   1805.08,
+   1805.26,
+   "não"
+  ],
+  [
+   1805.26,
+   1805.42,
+   "vai"
+  ],
+  [
+   1805.42,
+   1805.8,
+   "defender"
+  ],
+  [
+   1805.8,
+   1806.2,
+   "bem."
+  ],
+  [
+   1963.5,
+   1963.66,
+   "Ai,"
+  ],
+  [
+   1963.66,
+   1963.78,
+   "vai"
+  ],
+  [
+   1963.78,
+   1963.88,
+   "no"
+  ],
+  [
+   1963.88,
+   1964.16,
+   "gol?"
+  ],
+  [
+   1964.7,
+   1965.14,
+   "Golaço."
+  ],
+  [
+   1968.62,
+   1968.85,
+   "Sí,"
+  ],
+  [
+   1968.85,
+   1969.28,
+   "sí,"
+  ],
+  [
+   1969.28,
+   1969.86,
+   "horrible."
+  ],
+  [
+   1969.98,
+   1970.13,
+   "Ah,"
+  ],
+  [
+   1970.13,
+   1970.24,
+   "eu"
+  ],
+  [
+   1970.24,
+   1970.6,
+   "sou"
+  ],
+  [
+   1970.6,
+   1971.1,
+   "horrible."
+  ],
+  [
+   1971.88,
+   1972.03,
+   "Eu"
+  ],
+  [
+   1972.03,
+   1972.23,
+   "fiz"
+  ],
+  [
+   1972.23,
+   1972.83,
+   "sete"
+  ],
+  [
+   1972.83,
+   1973.25,
+   "gols"
+  ],
+  [
+   1975.66,
+   1975.73,
+   "e"
+  ],
+  [
+   1975.73,
+   1976.12,
+   "cinco"
+  ],
+  [
+   1976.12,
+   1976.96,
+   "defesas."
+  ],
+  [
+   1978.83,
+   1978.95,
+   "E"
+  ],
+  [
+   1978.95,
+   1979.14,
+   "eu"
+  ],
+  [
+   1979.14,
+   1979.38,
+   "sou"
+  ],
+  [
+   1979.38,
+   1979.74,
+   "horrible."
+  ]
+ ],
+ "destaques": [
+  "acontecendo",
+  "partida?",
+  "caiu.",
+  "marcar?",
+  "defender",
+  "bem.",
+  "Golaço.",
+  "horrible.",
+  "sete",
+  "gols",
+  "cinco",
+  "defesas."
+ ],
+ "capa": {
+  "quadro": 1972.0,
+  "origem": "camera",
+  "fundo": 1541.3,
+  "texto": "FIZ 7 GOLS|E PERDI"
+ }
+}

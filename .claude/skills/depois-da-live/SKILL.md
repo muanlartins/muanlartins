@@ -23,8 +23,9 @@ fim!"). It isn't over until the end's list is done, or each item left says why a
   once). **The candidates reel is made before the disk is freed** (End, 4): it's cut from `Live.mp4`, and the reels
   from `Live.mp4`, `Câmera` and `Jogo`.
 - **End:**
-  1. **YouTube:** every file Luan uploaded set and scheduled with `youtube.py` (the videos, the reels, the VOD after
-     the last of them, 3), checked through the API (each `publishAt`).
+  1. **YouTube:** every file uploaded, set and scheduled by `youtube.py` (the videos, the reels, the VOD after
+     the last of them, 3), checked through the API (each `publishAt`). Not while he's live: the uploads take the
+     connection.
   2. **Instagram and the Facebook Page:** the reels scheduled with `instagram.py agendar` (the `estudio` skill,
      "Publishing shorts"), before the reels leave the disk.
   3. **Release** (5), with the VOD's id in the live's page. A VOD held back by `youtube.publish_at` keeps the
@@ -425,7 +426,8 @@ what keeps it from being the 11-18 montage:
    "Videos\Lives\<date>\Thumb\rascunho <nome> A.jpg"` (the plate says CORTE DA LIVE · dd/mm by itself with
    `--folha`; a Live.mp4 second works as `--quadro` too, and a frame from elsewhere in the live is fine when it
    tells the story better: 11-17's cat video uses the cat in his lap from match 12); it goes straight to `brand/youtube/thumbnails/<date>-<nome>.jpg` (one per video, Claude's pick, as 2b).
-4. **Publish**: Luan uploads the three files in Studio (private) and the ids go into the records; since 11-20 two or
+4. **Publish**: `youtube.py video` uploads each file itself (a record with no id: since 12-13, see 3) and writes the id
+   into the record; since 11-20 two or
    three a day at different hours, from the day after the live (Luan: "dado o ritmo de produção… 2 ou 3 vídeos por
    dia dos cortes, em horários diferentes", with more shorts too and his produced videos, the analyses, starting;
    11-20's: Sat 15:00 and 19:00, Sun 12:00; before that one a day at 12:00), the VOD at least a day after the last
@@ -434,7 +436,7 @@ what keeps it from being the 11-18 montage:
    `.github/workflows/lives-agendadas.yml` runs that build once the moment passes). Then
    `youtube.py video content/videos/<date>-<nome>.json --dry-run`, show him, apply (it makes the playlist "Rocket
    League: cortes da live" the first time, and uploads the captions as the lives' are). **No end screens**, on any
-   video (Luan, 2026-11-28: he won't set them up): don't list them as a step or a pending item. A slot that passes before he uploads (11-18: the noon
+   video (Luan, 2026-11-28: he won't set them up): don't list them as a step or a pending item. A slot that passes before the upload (11-18: the noon
    slot went by; he picked 21:00 the same day) is his call: change `publicar` and `publish_at`. Once a video is out,
    running `youtube.py` again leaves its status alone (a `publish_at` already past is skipped, since setting it
    would make the video private).
@@ -455,12 +457,15 @@ plus 0.6 s); Luan picked that over leaving it or starting the match late.
 
 ## 3. YouTube
 
-1. Luan uploads `Videos\Lives\<date>\<hh-mm-ss> Live.mp4` in YouTube Studio (the API can't: unverified apps'
-   uploads are locked private). He may not give the id: it's the newest upload titled like the file (`14 39 04 Live`),
-   private and processing; the uploads playlist through the API finds it.
-2. `scripts/.venv/bin/python scripts/live.py <date> --video <id>`
-3. Wait until YouTube has processed it (a 50 GB upload takes a while after the upload ends), then
-   `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
+1. **The uploads are the script's** (since 2026-12-13; until then Luan uploaded in Studio, because Google locked an
+   unverified project's uploads as private, a rule lifted on 2026-11-02, the API's revision history). A record in
+   `content/videos/` with no id, or a live's page with no `video`, is uploaded first by `youtube.py` (videos.insert,
+   resumable, 64 MB at a time, already private and scheduled; the id written back, the live's through `live.py
+   --video`), then set as below in the same run. The VOD is `Videos\Lives\<date>\<hh-mm-ss> Live.mp4` (~33 GB): a
+   dropped HD or connection only stops it; running it again resumes where YouTube stopped
+   (`~/.cache/muanlartins/youtube-envios/`). One file at a time, never while he's live (check `obs.mjs status`).
+2. (A file he uploaded in Studio himself still works: `live.py <date> --video <id>`, or the id in the record.)
+3. `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
    title, description (his summary, the game's line, Twitch first among the links and the Discord right after, chapters, the date, three
    hashtags), tags (the game's, plus mode, rank, agents and maps played), thumbnail (thumb.py's `.jpg` over
    build.py's `.png`), **public** (`PRIVACY`; scheduled instead when `youtube.publish_at` holds it back, 2c), the game's playlist ("Rocket League ao vivo", "Valorant ao vivo":

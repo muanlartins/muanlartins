@@ -1,0 +1,421 @@
+{
+ "live": "2026-12-11",
+ "jogo": "rocket-league",
+ "som": "eu",
+ "nome": "campeonato",
+ "post": "Campeonato dos viewers, do sorteio ao pódio: um sidewall de semifinal, eu entregando a bola na prorrogação, campeão e o Time Luan rebaixado pra Série B 🏆 #rocketleague",
+ "trechos": [
+  {
+   "de": 5321.2,
+   "ate": 5323.65,
+   "camera": "lance",
+   "baixo": [
+    750,
+    30,
+    1150,
+    680
+   ],
+   "seco": true
+  },
+  {
+   "de": 6930.9,
+   "ate": 6932.3,
+   "camera": "campeonato",
+   "som": "jogo",
+   "seco": true,
+   "entrada": "whip"
+  },
+  {
+   "de": 6932.3,
+   "ate": 6937.4,
+   "camera": "campeonato",
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 10507.0,
+   "ate": 10510.4,
+   "camera": "campeonato",
+   "baixo": "palco",
+   "filtro": false,
+   "seco": true,
+   "entrada": "whip"
+  },
+  {
+   "de": 10514.95,
+   "ate": 10517.6,
+   "camera": "campeonato",
+   "baixo": "palco",
+   "filtro": false,
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 12230.45,
+   "ate": 12236.85,
+   "camera": "conversa",
+   "caixa": [
+    64,
+    64,
+    640,
+    360
+   ],
+   "baixo": "palco",
+   "filtro": false,
+   "seco": true,
+   "entrada": "seco"
+  },
+  {
+   "de": 12270.85,
+   "ate": 12274.65,
+   "camera": "conversa",
+   "caixa": [
+    64,
+    64,
+    640,
+    360
+   ],
+   "baixo": "palco",
+   "filtro": false,
+   "seco": true,
+   "entrada": "zoom"
+  }
+ ],
+ "extra": "scripts/efeitos/2026-12-11-campeonato.py",
+ "titulo": {
+  "linhas": [
+   "CAMPEONATO",
+   "DOS VIEWERS"
+  ],
+  "de": 5321.2,
+  "ate": 5323.65,
+  "trecho": 0
+ },
+ "legenda_manual": true,
+ "palavras": [
+  [
+   5321.41,
+   5321.62,
+   "Vamos"
+  ],
+  [
+   5321.62,
+   5321.72,
+   "lá,"
+  ],
+  [
+   5321.72,
+   5322.37,
+   "vamos"
+  ],
+  [
+   5322.37,
+   5322.51,
+   "ver"
+  ],
+  [
+   5322.51,
+   5322.69,
+   "esse"
+  ],
+  [
+   5322.69,
+   5323.27,
+   "sorteio"
+  ],
+  [
+   5323.27,
+   5323.5,
+   "aí!"
+  ],
+  [
+   6932.54,
+   6932.71,
+   "Senhor"
+  ],
+  [
+   6932.71,
+   6932.88,
+   "Su,"
+  ],
+  [
+   6932.88,
+   6933.0,
+   "um"
+  ],
+  [
+   6933.0,
+   6933.37,
+   "double"
+  ],
+  [
+   6933.37,
+   6933.56,
+   "tap"
+  ],
+  [
+   6933.56,
+   6934.37,
+   "perfeitamente"
+  ],
+  [
+   6934.37,
+   6935.18,
+   "encaixado!"
+  ],
+  [
+   6935.88,
+   6936.39,
+   "Nossa"
+  ],
+  [
+   6936.39,
+   6937.16,
+   "senhora!"
+  ],
+  [
+   10507.24,
+   10507.51,
+   "Senhoras"
+  ],
+  [
+   10507.51,
+   10507.64,
+   "e"
+  ],
+  [
+   10507.64,
+   10508.3,
+   "senhores,"
+  ],
+  [
+   10508.3,
+   10508.87,
+   "é"
+  ],
+  [
+   10508.87,
+   10510.24,
+   "campeão!"
+  ],
+  [
+   10514.95,
+   10515.44,
+   "É"
+  ],
+  [
+   10515.44,
+   10516.31,
+   "campeão,"
+  ],
+  [
+   10516.31,
+   10516.65,
+   "cai"
+  ],
+  [
+   10516.65,
+   10517.45,
+   "confete!"
+  ],
+  [
+   12230.62,
+   12230.88,
+   "Campeão"
+  ],
+  [
+   12230.88,
+   12231.23,
+   "foi"
+  ],
+  [
+   12231.23,
+   12231.36,
+   "o"
+  ],
+  [
+   12231.36,
+   12231.68,
+   "time"
+  ],
+  [
+   12231.68,
+   12232.0,
+   "Senhor"
+  ],
+  [
+   12232.0,
+   12232.3,
+   "Su,"
+  ],
+  [
+   12232.68,
+   12233.48,
+   "terceiro"
+  ],
+  [
+   12233.48,
+   12234.3,
+   "lugar"
+  ],
+  [
+   12234.47,
+   12234.63,
+   "foi"
+  ],
+  [
+   12234.63,
+   12234.83,
+   "o"
+  ],
+  [
+   12234.83,
+   12235.66,
+   "time"
+  ],
+  [
+   12235.66,
+   12236.6,
+   "Duolingo."
+  ],
+  [
+   12271.03,
+   12271.27,
+   "Time"
+  ],
+  [
+   12271.27,
+   12271.52,
+   "Luan"
+  ],
+  [
+   12271.52,
+   12272.2,
+   "rebaixado."
+  ],
+  [
+   12272.28,
+   12272.45,
+   "Vai"
+  ],
+  [
+   12272.45,
+   12272.59,
+   "pra"
+  ],
+  [
+   12272.59,
+   12272.64,
+   "a"
+  ],
+  [
+   12272.64,
+   12272.8,
+   "Série"
+  ],
+  [
+   12272.8,
+   12273.0,
+   "B."
+  ],
+  [
+   12273.08,
+   12273.18,
+   "Vai"
+  ],
+  [
+   12273.18,
+   12273.49,
+   "ter"
+  ],
+  [
+   12273.49,
+   12273.79,
+   "que"
+  ],
+  [
+   12273.79,
+   12274.48,
+   "treinar."
+  ]
+ ],
+ "destaques": [
+  "sorteio",
+  "encaixado!",
+  "senhora!",
+  "campeão!",
+  "Campeão",
+  "terceiro",
+  "rebaixado.",
+  "Série",
+  "B."
+ ],
+ "impactos": [
+  {
+   "em": 5321.25,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.5,
+   "tremor": 10,
+   "trecho": 0
+  },
+  {
+   "em": 6933.35,
+   "onde": "jogo",
+   "flash": "quente",
+   "forca": 0.6,
+   "tremor": 14,
+   "soco": {
+    "z": 1.1,
+    "entra": 3,
+    "segura": 0.4,
+    "sai": 10
+   },
+   "trecho": 2
+  },
+  {
+   "em": 10508.85,
+   "onde": "camera",
+   "soco": {
+    "z": 1.1,
+    "entra": 3,
+    "segura": 0.5,
+    "sai": 10
+   },
+   "trecho": 3
+  },
+  {
+   "em": 12272.64,
+   "onde": "tudo",
+   "tremor": 14,
+   "trecho": 6
+  }
+ ],
+ "sons": [
+  [
+   5321.25,
+   "impact-boom",
+   -12,
+   {
+    "trecho": 0
+   }
+  ],
+  [
+   6933.35,
+   "hit",
+   -14,
+   {
+    "trecho": 2
+   }
+  ],
+  [
+   12272.6,
+   "apito",
+   -12,
+   {
+    "trecho": 6
+   }
+  ]
+ ],
+ "capa": 10515.9
+}

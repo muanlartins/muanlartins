@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-11",
+  "game": "rocket-league",
+  "video": "NCVSaq30xaM",
+  "length": "3:29:23",
+  "summary": {
+    "pt": "2v2 ranqueado: 4 vitórias e 2 derrotas, de Champion 1 a um teto novo de 1092. Na segunda, 7 gols meus e derrota por 9 a 8 na prorrogação, depois de abrir 5 a 1; as quatro vitórias seguidas vieram com o Duolingo. Depois, as novidades: a call do Discord na tela, o podcast com a torcida e a detenção na aula. E a farra: o primeiro torneio 2v2 da torcida, com o srsu_ e o Arthur campeões sobre o Exponja e o JK, e o Duolingo e o Matheuzinn em terceiro contra o meu time.",
+    "en": "Ranked 2v2: 4 wins and 2 losses, from Champion 1 to a new high of 1092. In the second, 7 goals of mine and a 9-8 overtime loss after leading 5-1; the four straight wins came with Duolingo. Then the new things: the Discord call on screen, the podcast with the viewers and detention in class. And the fun part: the viewers' first 2v2 tournament, won by srsu_ and Arthur over Exponja and JK, with Duolingo and Matheuzinn third against my team."
+  },
+  "youtube": {
+    "title": "Fiz 7 gols e perdi na prorrogação | Rocket League ao vivo",
+    "thumb": {
+      "quadro": "12a",
+      "segundo": 3834.4,
+      "texto": "FIZ 7 GOLS|E PERDI",
+      "emblema": false,
+      "fundo": "32:52",
+      "recorte": [
+        26,
+        786,
+        268,
+        244
+      ]
+    },
+    "publish_at": "2026-12-26T19:00:00-03:00"
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "5:52", "match": "4B4B205411F1F58954BF86AD0EDA4799" },
+    { "at": "22:26", "match": "981D3D1611F1F58BBEA3B5906452EB4A" },
+    { "at": "34:30", "match": "4AECBF1A11F1F58D1F3C2ABA7B43BB89" },
+    { "at": "43:13", "match": "7E2011B011F1F58E3BAA1C9483362FD6" },
+    { "at": "56:05", "match": "791B735C11F1F58F58BE1190198661CE" },
+    { "at": "58:42", "match": "AD67583C11F1F59032A21F897A38ECB7" },
+    { "at": "1:05:57", "title": { "pt": "Teto novo: 1092", "en": "A new high: 1092" } },
+    { "at": "1:06:24", "title": { "pt": "Novidades: o filtro de voz que não saiu", "en": "New things: the voice filter that didn't come through" } },
+    { "at": "1:07:44", "title": { "pt": "A call do Discord na tela", "en": "The Discord call on screen" } },
+    { "at": "1:09:13", "title": { "pt": "O podcast com a torcida", "en": "The podcast with the viewers" } },
+    { "at": "1:15:28", "title": { "pt": "Chuva de Pix", "en": "Pix money rain" } },
+    { "at": "1:22:31", "title": { "pt": "Detenção na aula", "en": "Detention in class" } },
+    { "at": "1:25:51", "title": { "pt": "A farra: sorteio do torneio 2v2", "en": "The fun part: drawing the 2v2 tournament" } },
+    { "at": "1:33:49", "title": { "pt": "Semifinal narrada: Duolingo e Matheuzinn x srsu_ e Arthur", "en": "Narrated semifinal: Duolingo and Matheuzinn vs srsu_ and Arthur" } },
+    { "at": "2:00:27", "title": { "pt": "Semifinal: eu e o Hartz x Exponja e JK", "en": "Semifinal: Hartz and me vs Exponja and JK" } },
+    { "at": "2:35:37", "title": { "pt": "Final narrada: Exponja e JK x srsu_ e Arthur", "en": "Narrated final: Exponja and JK vs srsu_ and Arthur" } },
+    { "at": "2:55:04", "title": { "pt": "Campeões: srsu_ e Arthur", "en": "Champions: srsu_ and Arthur" } },
+    { "at": "2:57:10", "title": { "pt": "Disputa de 3º lugar: meu time, com o JK e depois o Luffy, x Duolingo e Matheuzinn", "en": "Third-place match: my team, with JK and then Luffy, vs Duolingo and Matheuzinn" } },
+    { "at": "3:25:19", "title": { "pt": "Créditos", "en": "Credits" } },
+    { "at": "3:26:30", "title": { "pt": "Pós-créditos: os lances do dia", "en": "Post-credits: the day's plays" } },
+    { "at": "3:28:11", "title": { "pt": "Tchau", "en": "Goodbye" } }
+  ]
+}

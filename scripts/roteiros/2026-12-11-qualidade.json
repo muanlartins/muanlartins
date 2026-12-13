@@ -1,0 +1,566 @@
+{
+ "live": "2026-12-11",
+ "jogo": "rocket-league",
+ "som": "eu",
+ "nome": "qualidade",
+ "filtro": false,
+ "camera_recorte": [
+  0,
+  0,
+  927,
+  720
+ ],
+ "arquivos": {
+  "live": "/home/muanl/.cache/muanlartins/edicao/destaque-2026-12-11-qualidade/src/2026-12-11 14-30-02 Live.mp4",
+  "jogo": "/home/muanl/.cache/muanlartins/edicao/destaque-2026-12-11-qualidade/src/2026-12-11 14-30-02 Jogo.mp4",
+  "camera": "/home/muanl/.cache/muanlartins/edicao/destaque-2026-12-11-qualidade/src/2026-12-11 15-25-32 Câmera.mkv"
+ },
+ "trechos": [
+  {
+   "de": 3349.3,
+   "ate": 3356.66,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "seco": true
+  },
+  {
+   "de": 3364.6,
+   "ate": 3372.5,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "entrada": "whip"
+  },
+  {
+   "de": 3423.4,
+   "ate": 3426.1,
+   "camera": "jogo",
+   "baixo": "palco",
+   "entrada": "whip"
+  },
+  {
+   "de": 3691.3,
+   "ate": 3701.7,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "entrada": "whip"
+  },
+  {
+   "de": 3706.9,
+   "ate": 3713.15,
+   "camera": "jogo",
+   "baixo": [
+    670,
+    0,
+    900,
+    900
+   ],
+   "entrada": "zoom",
+   "seco": "de"
+  }
+ ],
+ "post": "Cadê o pessoal pra ficar orgulhoso desse chute? 🥹 A entortadinha do nariz do carro… que qualidade #rocketleague",
+ "extra": "scripts/efeitos/2026-12-11-qualidade.py",
+ "legenda_manual": true,
+ "palavras": [
+  [
+   3351.68,
+   3351.9,
+   "Ó,"
+  ],
+  [
+   3352.26,
+   3352.54,
+   "ó"
+  ],
+  [
+   3352.58,
+   3352.74,
+   "que"
+  ],
+  [
+   3352.76,
+   3353.33,
+   "orgulho."
+  ],
+  [
+   3353.76,
+   3354.1,
+   "Cadê?"
+  ],
+  [
+   3354.5,
+   3354.62,
+   "Cadê"
+  ],
+  [
+   3354.62,
+   3354.7,
+   "o"
+  ],
+  [
+   3354.7,
+   3355.0,
+   "pessoal"
+  ],
+  [
+   3355.0,
+   3355.12,
+   "pra"
+  ],
+  [
+   3355.12,
+   3355.42,
+   "ficar"
+  ],
+  [
+   3355.44,
+   3355.85,
+   "orgulhoso"
+  ],
+  [
+   3355.85,
+   3356.1,
+   "desse"
+  ],
+  [
+   3356.1,
+   3356.6,
+   "chute?"
+  ],
+  [
+   3364.86,
+   3365.0,
+   "Deu"
+  ],
+  [
+   3365.0,
+   3365.46,
+   "aquela"
+  ],
+  [
+   3365.52,
+   3366.16,
+   "ajeitadinha,"
+  ],
+  [
+   3366.2,
+   3366.5,
+   "aquela"
+  ],
+  [
+   3366.6,
+   3367.0,
+   "antecipada"
+  ],
+  [
+   3367.0,
+   3367.1,
+   "na"
+  ],
+  [
+   3367.1,
+   3367.36,
+   "bola."
+  ],
+  [
+   3368.42,
+   3368.5,
+   "A"
+  ],
+  [
+   3368.5,
+   3369.1,
+   "entortadinha"
+  ],
+  [
+   3369.1,
+   3369.2,
+   "do"
+  ],
+  [
+   3369.2,
+   3369.6,
+   "nariz"
+  ],
+  [
+   3369.6,
+   3369.8,
+   "do"
+  ],
+  [
+   3369.8,
+   3370.14,
+   "carro."
+  ],
+  [
+   3371.06,
+   3371.18,
+   "Que"
+  ],
+  [
+   3371.18,
+   3371.4,
+   "isso,"
+  ],
+  [
+   3371.52,
+   3371.64,
+   "que"
+  ],
+  [
+   3371.64,
+   3372.36,
+   "qualidade!"
+  ],
+  [
+   3424.06,
+   3424.19,
+   "Aí,"
+  ],
+  [
+   3424.19,
+   3424.4,
+   "ó,"
+  ],
+  [
+   3424.43,
+   3424.53,
+   "tá"
+  ],
+  [
+   3424.53,
+   3424.99,
+   "orgulhosa."
+  ],
+  [
+   3425.0,
+   3425.25,
+   "Ela"
+  ],
+  [
+   3425.25,
+   3425.4,
+   "tá"
+  ],
+  [
+   3425.4,
+   3425.88,
+   "orgulhosa."
+  ],
+  [
+   3691.68,
+   3691.98,
+   "Agora"
+  ],
+  [
+   3692.0,
+   3692.1,
+   "eu"
+  ],
+  [
+   3692.1,
+   3692.32,
+   "tô"
+  ],
+  [
+   3692.36,
+   3692.45,
+   "com"
+  ],
+  [
+   3692.45,
+   3692.75,
+   "aquela"
+  ],
+  [
+   3692.76,
+   3693.05,
+   "garra"
+  ],
+  [
+   3693.05,
+   3693.15,
+   "de"
+  ],
+  [
+   3693.15,
+   3693.6,
+   "jogador"
+  ],
+  [
+   3693.6,
+   3693.68,
+   "de"
+  ],
+  [
+   3693.7,
+   3693.98,
+   "Rocket"
+  ],
+  [
+   3693.98,
+   3694.3,
+   "League."
+  ],
+  [
+   3695.2,
+   3695.45,
+   "Não"
+  ],
+  [
+   3695.5,
+   3695.84,
+   "tô"
+  ],
+  [
+   3696.36,
+   3696.75,
+   "soltando"
+  ],
+  [
+   3696.75,
+   3696.82,
+   "a"
+  ],
+  [
+   3696.82,
+   3697.12,
+   "bola."
+  ],
+  [
+   3698.72,
+   3698.96,
+   "Ó,"
+  ],
+  [
+   3699.32,
+   3699.64,
+   "ó,"
+  ],
+  [
+   3700.12,
+   3700.46,
+   "ó…"
+  ],
+  [
+   3700.66,
+   3700.86,
+   "Sai"
+  ],
+  [
+   3700.9,
+   3701.46,
+   "fora!"
+  ],
+  [
+   3707.12,
+   3707.45,
+   "Olha"
+  ],
+  [
+   3707.45,
+   3707.8,
+   "esse"
+  ],
+  [
+   3707.8,
+   3708.5,
+   "chute."
+  ],
+  [
+   3709.2,
+   3710.1,
+   "Qualidade."
+  ],
+  [
+   3711.1,
+   3711.42,
+   "Garra"
+  ],
+  [
+   3711.42,
+   3711.5,
+   "de"
+  ],
+  [
+   3711.5,
+   3711.9,
+   "jogador"
+  ],
+  [
+   3711.9,
+   3711.98,
+   "de"
+  ],
+  [
+   3711.98,
+   3712.3,
+   "Rocket"
+  ],
+  [
+   3712.3,
+   3712.85,
+   "League."
+  ]
+ ],
+ "destaques": [
+  "orgulho.",
+  "orgulhoso",
+  "entortadinha",
+  "nariz",
+  "qualidade!",
+  "orgulhosa.",
+  "garra",
+  "bola.",
+  "fora!",
+  "chute.",
+  "Qualidade.",
+  "Garra",
+  "League."
+ ],
+ "titulo": {
+  "linhas": [
+   "DOIS GOLS DE",
+   "PURA QUALIDADE"
+  ],
+  "de": 3349.3,
+  "ate": 3351.6,
+  "trecho": 0
+ },
+ "impactos": [
+  {
+   "em": 3352.25,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.7,
+   "tremor": 16,
+   "soco": {
+    "z": 1.12,
+    "entra": 3,
+    "segura": 0.4,
+    "sai": 10
+   },
+   "trecho": 0
+  },
+  {
+   "em": 3352.76,
+   "onde": "camera",
+   "soco": {
+    "z": 1.12,
+    "entra": 3,
+    "segura": 0.5,
+    "sai": 8
+   },
+   "trecho": 0
+  },
+  {
+   "em": 3371.64,
+   "onde": "tudo",
+   "flash": "quente",
+   "forca": 0.5,
+   "tremor": 14,
+   "trecho": 1
+  },
+  {
+   "em": 3424.53,
+   "onde": "camera",
+   "soco": {
+    "z": 1.1,
+    "entra": 4,
+    "segura": 0.6,
+    "sai": 10
+   },
+   "trecho": 2
+  },
+  {
+   "em": 3692.76,
+   "onde": "camera",
+   "soco": {
+    "z": 1.12,
+    "entra": 3,
+    "segura": 0.4,
+    "sai": 8
+   },
+   "trecho": 3
+  },
+  {
+   "em": 3700.25,
+   "onde": "jogo",
+   "flash": "branco",
+   "forca": 0.7,
+   "tremor": 16,
+   "soco": {
+    "z": 1.12,
+    "entra": 3,
+    "segura": 0.4,
+    "sai": 10
+   },
+   "trecho": 3
+  },
+  {
+   "em": 3709.2,
+   "onde": "camera",
+   "soco": {
+    "z": 1.12,
+    "entra": 3,
+    "segura": 0.5,
+    "sai": 8
+   },
+   "trecho": 4
+  },
+  {
+   "em": 3711.1,
+   "onde": "tudo",
+   "flash": "quente",
+   "forca": 0.5,
+   "tremor": 16,
+   "trecho": 4
+  }
+ ],
+ "zoom": [
+  {
+   "de": 3354.45,
+   "ate": 3356.6,
+   "onde": "camera",
+   "z": 1.12,
+   "centro": [
+    540,
+    420
+   ],
+   "trecho": 0
+  },
+  {
+   "de": 3695.2,
+   "ate": 3698.6,
+   "onde": "jogo",
+   "z": 1.12,
+   "centro": [
+    540,
+    560
+   ],
+   "trecho": 3
+  }
+ ],
+ "capa": {
+  "quadro": 3352.9,
+  "origem": "camera",
+  "fundo": 3352.4,
+  "texto": "QUE|QUALIDADE"
+ },
+ "camera_lag": 0.0
+}
