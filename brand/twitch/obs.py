@@ -266,24 +266,22 @@ pix_in_talk = (pix, {"pos": (64, 360), "crop": PIX_BAND, "bounds": (1024, 289)})
 # Restarts when shown, so its drawing starts over each time the scene goes live. No countdown (Luan, 2026-11-06).
 starting = browser("Tela · Começando", "intervalo.html?tela=comecando", restart=True)
 back = browser("Tela · Já volto", "intervalo.html?tela=volto")
-# The end of the live: the credits rolling beside the camera, where Conversa has it, over the stand of everyone who
-# watched (creditos.html, 2026-11-10; it was intervalo.html?tela=fim). Starts over each time it goes on air.
-end = browser("Tela · Créditos", "creditos.html", restart=True)
-# Page permission 4 (advanced): once its roll has ended it asks OBS for the scene on air and switches Fim to
-# Pós-créditos when the day has plays.
-end["settings"]["webpage_control_level"] = 4
-# The post-credits (poscreditos.html, 2026-12-03; Exp0nja's idea): the day's plays on the whole screen with the game's
-# sound, the camera small at the bottom right. Starts over each time it goes on air.
-post = browser("Tela · Pós-créditos", "poscreditos.html", restart=True)
-post["settings"]["reroute_audio"] = True
-post.update(mixers=EVERYWHERE, monitoring_type=MONITOR_AND_OUTPUT)
-# Page permission 4: after one round of plays it switches Pós-créditos to Tchau.
-post["settings"]["webpage_control_level"] = 4
-# The goodbye (tchau.html, 2026-12-05): a minute's countdown over the day's stand, !tchau in the chat, the lights out
-# row by row and "Até a próxima". Page permission 5 (all): at zero it stops the stream and the recording, only while
-# Tchau is still on air. Starts over each time it goes on air.
-bye = browser("Tela · Tchau", "tchau.html", restart=True)
-bye["settings"]["webpage_control_level"] = 5
+# The end of the live, "Fim" (encerramento.html, 2026-12-12; Luan: the credits, the post-credits and the goodbye
+# "deveriam virar uma coisa só"): the camera at the top left (704×396 at 64, 64) through both acts, the day's best
+# plays and then the goodbye (who was here with their numbers as viewers, a minute's countdown, !tchau, the lights
+# out). Until then three scenes, each switching to the next: Fim's credits (creditos.html, 2026-11-10), Pós-créditos
+# (poscreditos.html, 2026-12-03) and Tchau (tchau.html, 2026-12-05), RETIRED_SCENES and RETIRED_SOURCES below. Page
+# permission 5 (all): at the end it stops the stream and the recording, only while Fim is still on air. Starts over
+# each time it goes on air.
+end = browser("Tela · Encerramento", "encerramento.html", restart=True)
+end["settings"]["webpage_control_level"] = 5
+# The day's plays (jogadas.html, 2026-12-12): one player UNDER the camera in the scenes that show them, Fim and
+# Campeonato, told what to play by the page over the camera (public/stream/jogadas.js; inside Campeonato's page they
+# froze, and the post-credits' camera flickered through the hole cut over them). Clear while nothing plays. Its sound
+# through OBS, in Luan's headphones too. Page permission 2: it obeys only the scene on air. UNDER keeps it there.
+plays = browser("Tela · Jogadas", "jogadas.html")
+plays["settings"].update(reroute_audio=True, webpage_control_level=2)
+plays.update(mixers=EVERYWHERE, monitoring_type=MONITOR_AND_OUTPUT)
 # Twitch's Alerts Box, drawn by brand/twitch/alertas/: a band 168 px tall, centred in the source.
 ALERTS_SIZE = (1100, 200)
 alerts = ALERTS and source("browser_source", "Alertas", {"url": ALERTS, "width": ALERTS_SIZE[0], "height": ALERTS_SIZE[1],
@@ -349,8 +347,11 @@ RETIRED_ITEMS = {("Fim", "Tela · Fim"), ("RL + chat", "Duelo"), ("Valorant + ch
                  ("Conversa", "Corrida"), ("Campeonato", "Overlay · Call · Campeonato")}
 # Whole scenes, sources and transitions taken out: the VAR (2026-11-24, retired by Luan) with its booth, var.html, F8's
 # trigger and its stinger; the Spotify capture (2026-12-04, Luan: "pode desligar o Spotify de uma forma geral").
-RETIRED_SCENES = {"VAR", "RLCS", "RLCS · Estúdio", "RLCS · Pré-jogo"}
+# The end's three scenes became one on 2026-12-12 (Fim, above): Pós-créditos and Tchau go, and the credits' page. The
+# RLCS co-stream's three scenes gave way to the Cinema (2026-12-12).
+RETIRED_SCENES = {"VAR", "Pós-créditos", "Tchau", "RLCS", "RLCS · Estúdio", "RLCS · Pré-jogo"}
 RETIRED_SOURCES = {"Efeito · VAR", "Gatilho · VAR", "VAR · replay", "Spotify", "Overlay · Call · Campeonato",
+                   "Tela · Créditos", "Tela · Pós-créditos", "Tela · Tchau",
                    "RLCS · Transmissão", "Overlay · RLCS", "Tela · RLCS · Estúdio", "Tela · RLCS · Pré-jogo", "Torcida · RLCS"}
 RETIRED_TRANSITIONS = {"VAR"}
 # Settings `--apply` makes sure of on filters the collection already has (it only adds otherwise): no replay buffer on
@@ -363,8 +364,7 @@ FILTER_SETTINGS[("Câmera", "Gravar câmera")] = ENCODER_LEVE
 FILTER_SETTINGS[("Microfone", "Compressor")] = {"output_gain": 8.0}
 # And on sources it already has: the game overlays' URLs (no key in them): the keyboard and the mouse since 2026-11-20
 # (the chat under the ball duel, ?duelo=1, from 2026-11-15 until then).
-SOURCE_SETTINGS = {"Pix": ({"webpage_control_level": 2}, {}), "Tela · Créditos": ({"webpage_control_level": 4}, {}),
-                   "Tela · Pós-créditos": ({"webpage_control_level": 4}, {}),
+SOURCE_SETTINGS = {"Pix": ({"webpage_control_level": 2}, {}),
                    **{overlay["name"]: ({"url": overlay["settings"]["url"]}, {}) for overlay in
                       (game_chat_overlay, various_chat_overlay, valorant_chat_overlay, celeste_overlay)}}
 
@@ -493,16 +493,13 @@ filters["settings"].update(url="http://localhost:8126/stream/filtros.html", widt
 filters["settings"]["reroute_audio"] = True
 filters.update(monitoring_type=MONITOR_AND_OUTPUT)
 in_talk = {"pos": (64, 64), "bounds": (1024, 576)}
-# The end credits keep Conversa's old camera, 1280×720 (creditos.html is laid out round it).
-in_end = {"pos": (64, 64), "bounds": (1280, 720)}
-# The post-credits' camera, small at the bottom right (poscreditos.html frames it there).
-in_post = {"pos": (1392, 762), "bounds": (480, 270)}
-# The goodbye's camera, in the middle at the top (tchau.html frames it there).
-in_bye = {"pos": (512, 40), "bounds": (896, 504)}
+# The end's camera, at the top left through both its acts (encerramento.html frames it there; 1280×720 for the credits
+# until 2026-12-12).
+in_end = {"pos": (64, 64), "bounds": (704, 396)}
 in_calm = {"pos": (336, 76), "bounds": (1248, 702)}
 # The filters over the camera, shrunk with OBS's Area filter (made for scaling down: the 3D's edges stay smooth).
 filters_at = {name: {**box, "scale_filter": "area"} for name, box in
-              {"game": in_frame, "talk": in_talk, "end": in_end, "post": in_post, "bye": in_bye, "calm": in_calm, "draw": in_draw,
+              {"game": in_frame, "talk": in_talk, "end": in_end, "calm": in_calm, "draw": in_draw,
                "championship": in_championship, "therapy": in_therapy, "room": in_room}.items()}
 # The game scenes: one of each for every game since 2026-11-24 (Luan: "organiza as cenas", the day Valorant was
 # archived). "Jogo" holds every game's capture and overlay, and the game on screen is whichever's items are on: the
@@ -528,7 +525,7 @@ scenes = [
           *alerts_in_talk, pix_in_talk, (rain, {})),
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
-    scene("Campeonato", (game, GAME_FULL), (camera, in_championship), (filters, filters_at["championship"]),
+    scene("Campeonato", (game, GAME_FULL), (plays, {}), (camera, in_championship), (filters, filters_at["championship"]),
           (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
@@ -541,16 +538,14 @@ scenes = [
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
-    scene("Fim", (camera, in_end), (filters, filters_at["end"]), (end, {})),
-    scene("Pós-créditos", (camera, in_post), (filters, filters_at["post"]), (post, {})),
-    scene("Tchau", (camera, in_bye), (filters, filters_at["bye"]), (bye, {})),
+    scene("Fim", (plays, {}), (camera, in_end), (filters, filters_at["end"]), (end, {})),
 ]
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
 # shows one (Brave's sound with "Cinema · Janela", Discord's for a call watching along).
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Respiração": {"Discord"},
           "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}}
-BREAKS = {"Começando", "Já volto", "Fim", "Pós-créditos", "Tchau"}
+BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
     if each is bad_play_layer:
         continue  # a layer in Jogo, which has the sounds
@@ -584,7 +579,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, post, bye, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
@@ -655,7 +650,10 @@ RENAMED = {"Terapia": "Respiração", "Tela · Terapia": "Tela · Respiração"}
 PLACED = {"Filtros", ("Respiração", "Câmera"), ("Respiração", "Pix"), ("Respiração", "Alertas"), ("Conversa", "Câmera"),
           ("Conversa", "Pix"), ("Conversa", "Alertas")} | {
     ("Jogo", item_name) for item_name in (game["name"], various["name"], "Câmera", crowd["name"], "Pix", "Alertas")} | {
-    ("Lance ruim", "Câmera")} | {("Terapia", "Pix")}
+    ("Lance ruim", "Câmera")} | {("Terapia", "Pix")} | {("Fim", "Câmera")}
+# Scene items `--apply` keeps right under another one (an item it adds goes on top): the plays' player under the
+# camera (2026-12-12).
+UNDER = {("Fim", "Tela · Jogadas"): "Câmera", ("Campeonato", "Tela · Jogadas"): "Câmera"}
 PLACE_FIELDS = ["pos", "pos_rel", "scale", "scale_rel", "scale_ref", "align", "bounds_type", "bounds_align",
                 "bounds_crop", "bounds", "bounds_rel", "crop_left", "crop_top", "crop_right", "crop_bottom", "rot",
                 "scale_filter"]
@@ -806,6 +804,7 @@ def merge(live, new):
             mine["settings"]["id_counter"] = mine["settings"].get("id_counter", len(items)) + 1
             items.append({**it, "id": mine["settings"]["id_counter"]})
             added.append(f"{it['name']} na cena {s['name']}")
+    added += por_baixo(by_name)
     for s in new["sources"]:
         for action, binding in (s.get("hotkeys") or {}).items():
             mine = by_name[s["name"]].setdefault("hotkeys", {})
@@ -830,6 +829,20 @@ def merge(live, new):
         before = next((n["name"] for n in reversed(new["scene_order"][:i]) if n["name"] in names), None)
         order.insert(names.index(before) + 1 if before else len(order), {"name": o["name"]})
     return added
+
+
+def por_baixo(by_name):
+    """UNDER: each item right under the one named (OBS lists a scene's items bottom first). Returns what it moved."""
+    moved = []
+    for (scene_name, name), above in UNDER.items():
+        items = by_name.get(scene_name, {}).get("settings", {}).get("items", [])
+        names = [i["name"] for i in items]
+        if name not in names or above not in names or names.index(name) < names.index(above):
+            continue
+        it = items.pop(names.index(name))
+        items.insert([i["name"] for i in items].index(above), it)
+        moved.append(f"{name} embaixo de {above} na cena {scene_name}")
+    return moved
 
 
 def layer(live, by_name):

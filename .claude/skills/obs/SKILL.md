@@ -141,10 +141,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   a crop worked out for 1280×720 made the live smaller than the camera filters from 11-12 to 12-01, so check that line
   before retuning, and keep `filtros.html`'s default `?zoom`/`?foco` the same framing). If he moves the camera, retune
   it there and on the three sources (SetSourceFilterSettings, switching collections while he's not live).
-- The end of the live, "Fim" (2026-11-10): the credits (`public/stream/creditos.html`, source "Tela · Créditos",
-  restart when active) over Câmera at (64, 64) 1280×720, as in Conversa, with Filtros between them (its box for Fim is
-  Conversa's). The old "Tela · Fim" (`intervalo.html?tela=fim`) left the collection through `RETIRED_ITEMS` in
-  `obs.py`. Follows, subs, gifts, bits and raids reach the credits only from the Efeitos dock signed in to Twitch with
+- The end of the live, "Fim" (2026-11-10; one scene since 2026-12-12): `public/stream/encerramento.html` (source
+  "Tela · Encerramento", restart when active, permission 5) over Câmera at (64, 64) 704×396, with Filtros between
+  them, and "Tela · Jogadas" (`jogadas.html`, the plays' picture, sound monitored) at the bottom, under Câmera. The old "Tela · Fim" (`intervalo.html?tela=fim`) left the collection through `RETIRED_ITEMS` in
+  `obs.py`. Follows, subs, gifts, bits and raids reach the end of the live only from the Efeitos dock signed in to Twitch with
   the credits' scopes (its "Créditos de hoje" line says when it needs Conectar again) and open during the live: it
   keeps the day and sends it as `muanlartins-creditos`. Viewers, Pix, the score and the next live come without it.
 - Ad breaks (2026-11-11): the "Anúncios" dock (`public/stream/anuncios.html`, from the site; `obs.py --apply` adds it

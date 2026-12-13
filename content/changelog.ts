@@ -162,14 +162,6 @@ export const UPCOMING: Upcoming[] = [
     title: "As lives de cada torcedor",
     text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
   },
-  {
-    id: "pos-creditos",
-    status: "agora",
-    tag: "live",
-    title: "Cenas pós-créditos",
-    text: "Depois dos créditos, os gols e as defesas do dia passando na tela, e no fim a arquibancada dando !tchau na contagem que fecha a live.",
-    credits: [{ by: "exp0nja" }],
-  },
 
   {
     id: "retrospectiva",
@@ -221,6 +213,18 @@ export const SHIPPED: Shipped[] = [
       media("cinema", "A sala do Cinema: a transmissão na tela entre cortinas de veludo, a torcida sentada nas poltronas comemorando e o cartaz da sessão ao lado", { video: true }),
       media("cinema-fita-chave", "A fita da Grande Final do RLCS: a chave do Kick-Off com o caminho da Gentle Mates aceso, série por série"),
       media("cinema-fita-jogador", "A fita da Grande Final do RLCS: um jogador da Gentle Mates em destaque, com a foto e os números dele no torneio"),
+    ],
+  },
+  {
+    id: "pos-creditos",
+    date: "2026-12-12",
+    tag: "live",
+    title: "O fim da live numa cena só",
+    text: "Os melhores lances do dia na tela, e depois o quadro de quem assistiu: seu tempo, seu rank de Σ e há quanto tempo você está com a gente, com o !tchau na contagem que fecha a live.",
+    credits: [{ by: "exp0nja" }],
+    media: [
+      media("fim-da-live", "O quadro de quem esteve hoje: cada torcedor com o personagem, o rank de Σ, as lives, desde quando e o tempo de hoje, ao lado da contagem e dos números da live", { video: true }),
+      media("fim-da-live-lances", "Um dos melhores lances do dia na tela inteira, com a câmera no canto e o rótulo Meu gol, 79 km/h"),
     ],
   },
   {

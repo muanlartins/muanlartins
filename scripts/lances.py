@@ -1,4 +1,4 @@
-"""The day's plays for the post-credits (public/stream/poscreditos.html), served by the camera filters' server
+"""The day's plays for the end of the live (public/stream/encerramento.html, played by jogadas.html), served by the camera filters' server
 (scripts/servidor_filtros.py, localhost:8126) under /lances.
 
 On each of our goals and each of our team's saves (and every goal and epic save of a viewers' match Luan narrates, for

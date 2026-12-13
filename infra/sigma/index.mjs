@@ -11,7 +11,7 @@
 // GET /audiencia is public too: everyone who has watched a live, the same fields plus their first live, for the
 // mural's audience (its milestones and the stand of whoever was there when one was reached).
 // GET /live is public: who watched the channel's latest live (today's, while it's on), with their minutes in it, for
-// the credits that roll at the end of the stream (public/stream/creditos.html), and its numbers (`numeros`).
+// the credits that roll at the end of the stream (public/stream/encerramento.html), and its numbers (`numeros`).
 // GET /live?dia=2026-12-01 is any kept live's, the same way, and GET /lives every kept live's numbers, newest first.
 // GET /mes?mes=2026-12 is a month's crowd: everyone in one of its lives, with how many and their minutes (lives.mjs).
 // Kept since 2026-12-01 (lives.mjs): who was in each live and for how long, on their item (`assistidas`, which GET

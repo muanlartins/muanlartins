@@ -1,4 +1,4 @@
-// The 3D fans on the live's overlays (torcida.html, creditos.html, duelo.html, corrida.html): the look each one is drawn
+// The 3D fans on the live's overlays (torcida.html, encerramento.html, duelo.html, corrida.html): the look each one is drawn
 // with, one queue that bakes every picture of the page in small steps, and a fan as a DOM picture (the duel's cards,
 // the race's podium, the credits' list). The stand itself is arquibancada3d.js, fed by the same queue. An ES module
 // over torcedor3d/ (the fan's schema, model and clothes, shared with the site): the page needs the import map that
