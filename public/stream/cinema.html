@@ -33,7 +33,7 @@
         stands up its crowd and the ones with both, the other crowd hangs its heads.
       - The poster (cinema/sessoes.js's session, its panel from cinema/painel-<painel>.js; RLCS: the series and the
         teams' players).
-      The Cinema dock (cinema-painel.html) drives it through the sources' shared storage:
+      The Sala dock's Cinema tab (sala-painel.html, cinema/painel.js) drives it through the sources' shared storage:
         cinema:sessao  (dock → here) { sessao, etapa, conteudo: { tipo, valor } (over the session's), fita (id or null,
                        over the session's), agito (a timestamp: a cheer), agitoTime (the team it's for, or null), em }
         cinema:estado  (here → dock, every 2 s and on a change) { sessao, etapa, noAr, conteudo, fita, plateia,
@@ -1613,6 +1613,8 @@
       function noArAgora(sim) {
         if (sim === noAr) return
         noAr = sim
+        // the Sala dock opens on the scene on the air (sala-painel.html)
+        if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "cinema", em: Date.now() }))
         if (audio) sim ? audio.ctx.resume() : audio.ctx.suspend()
         if (!sim) for (const f of [...naSala.values()]) if (f.sai) sumir(f)
         volumes()

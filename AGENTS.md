@@ -143,7 +143,9 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   RLCS session's panel (the series' score and games, each team's players with their numbers in the event, each
   face cut from BLAST's portrait by one crop, since they're all one shoot: Luan, "com o corpo todo tá muito
   pequenininho"). The
-  "Cinema" dock (`cinema-painel.html`) picks the session, its step (Antes, Fita, Conteúdo, Intervalo), another content
+  Sala dock's Cinema tab (`sala-painel.html`, its controls in `cinema/painel.js`; its own dock, `cinema-painel.html`,
+  until 2026-12-13, Luan: "o painel do Cinema não poderia ser integrado com o do Terapia e o do Aula?", which now
+  opens the tab) picks the session, its step (Antes, Fita, Conteúdo, Intervalo), another content
   for now, the Agito, and the fita's pace; it writes `cinema:sessao` in the sources' shared storage and the scene answers
   with `cinema:estado`. Every page has `?demo`.
   **The fitas** (Luan: the pre-show's motion design "generalizada pra ser algo recorrentemente útil, onde nós
