@@ -1359,3 +1359,24 @@ await tocarFita({
   segmentos: roteiro(D),
 })
 window.__apresentacao = { D, final: s0 }
+
+// The Grande Final's teams fill in as the bracket does (the lower bracket's finalist only once its final is over), and
+// OBS loads this tape when it opens, hours before: while it isn't playing, the bracket is read again every minute and,
+// once the two teams differ from the ones it was built with, the page reloads (unseen: off its turn the Cinema hides
+// it) so it plays the real final.
+if (FINAL) {
+  let tocando = false
+  addEventListener("message", (e) => {
+    if (e.data?.fita === "noAr") tocando = !!e.data.sim
+  })
+  const times = (x) => [x?.a?.nome, x?.b?.nome].join(" × ")
+  setInterval(async () => {
+    if (tocando || !s0) return
+    try {
+      const dados = await carregar()
+      if (!dados.estado) return // the hub out of reach: nothing to compare with
+      const novo = montarDados(dados).escolhidas[0]
+      if (novo && times(novo) !== times(s0)) location.reload()
+    } catch {}
+  }, 60000)
+}
