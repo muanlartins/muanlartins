@@ -196,17 +196,94 @@ export const CONFRONTOS = {
     ],
   },
   "Furia|Gentle Mates": {
-    recorde: { Furia: 1, "Gentle Mates": 1 },
+    recorde: { Furia: 1, "Gentle Mates": 2 },
     desde: "2024",
     series: [
+      { data: "12/12/2026", evento: "Kick-Off, semifinal superior", vencedor: "Gentle Mates", placar: "4–0" },
       { data: "20/05/2026", evento: "Major de Paris 2026", vencedor: "Gentle Mates", placar: "3–0" },
       { data: "20/06/2024", evento: "Major de Londres 2024, nesta mesma arena", vencedor: "Furia", placar: "3–1" },
     ],
     notas: [
-      "Elencos novos dos dois lados: só o yANXNZ jogou os dois confrontos.",
+      "No sábado, 4–0 da Gentle Mates: 13 gols a 3.",
       "Contra a KC de Vatira e Atow, a FURIA tem 1–4 em séries. Contra a Vitality do zen, 3–6.",
     ],
-    fontes: ["https://blast.tv/rl/tournaments/rlcs-paris-major-2-2026/series/314c9390/m8-furia", "https://blast.tv/rl/tournaments/major-2-2024/series/82721891/m8-furia"],
+    fontes: [
+      "https://api.blast.tv/v2/games/rl/tournaments/rlcs-club-championship-kick-off-2027/matches",
+      "https://blast.tv/rl/tournaments/rlcs-paris-major-2-2026/series/314c9390/m8-furia",
+      "https://blast.tv/rl/tournaments/major-2-2024/series/82721891/m8-furia",
+    ],
+  },
+  // The Grande Final's possible pairings (researched 2026-12-12 night; Gentle Mates won the upper bracket). Sources:
+  // this Kick-Off's from BLAST's API (the hub); the rest from BLAST, Strafe, Insider Gaming and Field Level Media.
+  // `sub` replaces "em séries, desde …" where the list isn't the whole history. DRAFT: the Coupe de France's 4–1
+  // (Insider Gaming; Sheep Esports' match page says 3–1) and the EWC group game's 3–2 (Strafe, no game scores).
+  "Gentle Mates|Gen.G Mobil1 Racing": {
+    recorde: { "Gentle Mates": 2, "Gen.G Mobil1 Racing": 0 },
+    desde: "2024",
+    series: [
+      { data: "12/12/2026", evento: "Kick-Off, final superior", vencedor: "Gentle Mates", placar: "4–0" },
+      { data: "30/03/2024", evento: "Major de Copenhague 2024, quartas", vencedor: "Gentle Mates", placar: "4–3" },
+    ],
+    notas: [
+      "No sábado, 12 gols a 3 nos quatro jogos.",
+      "Em 2024 a M8 passou pela Gen.G no jogo 7 e foi campeã em Copenhague.",
+    ],
+    fontes: [
+      "https://api.blast.tv/v2/games/rl/tournaments/rlcs-club-championship-kick-off-2027/matches",
+      "https://www.strafe.com/match/gentle-mates-alpine-vs-gen-g-mobil1-racing-quarterfinals-rocket-league-championship-series-2024-major-1-44a978/",
+      "https://blast.tv/rl/tournaments/major-1-2024/series/144dc78b/m8-gen-g",
+    ],
+  },
+  "Gentle Mates|Vitality": {
+    recorde: { "Gentle Mates": 2, Vitality: 0 },
+    sub: "nas duas últimas finais",
+    series: [
+      { data: "nov. 2026", evento: "Coupe de France, final", vencedor: "Gentle Mates", placar: "4–1" },
+      { data: "fev. 2026", evento: "Major de Boston 2026, final", vencedor: "Gentle Mates", placar: "4–2" },
+    ],
+    notas: [
+      "Em Boston, o nass e o Oski jogavam pela Gentle Mates. Agora jogam pela Vitality.",
+      "Na Coupe de France os elencos já eram os de hoje: 18 gols a 6.",
+    ],
+    fontes: [
+      "https://insider-gaming.com/gentle-mates-super-team-wins-the-coupe-de-france-slash-2026/",
+      "https://esports-news.co.uk/?p=181340",
+      "https://www.sheepesports.com/fr/articles/gentle-mates-announce-the-additions-of-atow-zen-and-vatira-for-rlcs-club-championship/en",
+    ],
+  },
+  "Gentle Mates|Team Falcons": {
+    recorde: { "Gentle Mates": 1, "Team Falcons": 1 },
+    sub: "em 2026",
+    series: [
+      { data: "13/08/2026", evento: "Esports World Cup 2026, grupos", vencedor: "Team Falcons", placar: "3–2" },
+      { data: "22/02/2026", evento: "Major de Boston 2026, semifinal", vencedor: "Gentle Mates", placar: "4–3" },
+    ],
+    notas: [
+      "Os dois foram contra o elenco antigo da Gentle Mates. Com Vatira, Atow e zen, é o primeiro.",
+      "Em Boston, a semifinal foi decidida no jogo 7, 2–1.",
+    ],
+    fontes: [
+      "https://www.strafe.com/match/gentle-mates-alpine-vs-team-falcons-semifinals-rlcs-2026-boston-major-07acf3/",
+      "https://www.strafe.com/match/team-falcons-vs-gentle-mates-group-b-esports-world-cup-2026-f9fd3e/",
+      "https://blast.tv/rl/tournaments/rlcs-major-1-2026/series/87b47150/m8-falcons",
+    ],
+  },
+  "Gentle Mates|Twisted Minds": {
+    recorde: { "Gentle Mates": 1, "Twisted Minds": 1 },
+    sub: "em 2026",
+    series: [
+      { data: "10/12/2026", evento: "Kick-Off, quartas superior", vencedor: "Gentle Mates", placar: "3–2" },
+      { data: "24/05/2026", evento: "Major de Paris 2026, chave inferior", vencedor: "Twisted Minds", placar: "4–2" },
+    ],
+    notas: [
+      "Nas quartas daqui, a Twisted Minds abriu 2–1 e a Gentle Mates virou.",
+      "Em Paris, a TM eliminou a M8 e só parou na final.",
+    ],
+    fontes: [
+      "https://api.blast.tv/v2/games/rl/tournaments/rlcs-club-championship-kick-off-2027/matches",
+      "https://www.strafe.com/match/gentle-mates-vs-twisted-minds-lb-quarterfinals-rlcs-major-paris-a5e5c3/",
+      "https://fieldlevelmedia.com/esports/karmine-corp-bests-twisted-minds-to-win-rlcs-paris-major/",
+    ],
   },
   "Twisted Minds|Team Heretics": {
     series: [],
@@ -227,10 +304,31 @@ export const HISTORIAS = {
     "O BeastMode, da Gen.G, venceu os gêmeos em duas finais: Londres 2024, nesta arena, e o Mundial de 2025.",
     "5 dos 8 jogos da Gen.G aqui foram pra prorrogação. Ela ganhou 4.",
   ],
+  // The Grande Final's (2026-12-12 night, the sources above; this Kick-Off's numbers from BLAST's API).
   "Furia|Gentle Mates": [
-    "A FURIA chegou sem perder série: 9 jogos a 2, com duas prorrogações contra a NRG.",
-    "A Gentle Mates juntou Vatira, Atow e zen em outubro: o supertime mais falado da história do RL.",
+    "É revanche: na semifinal da chave superior, no sábado, deu Gentle Mates, 4–0.",
+    "A FURIA voltou pela chave inferior pra chegar na final.",
     "Em 2024, nesta mesma arena, a FURIA venceu a M8 por 3–1.",
+  ],
+  "Gentle Mates|Gen.G Mobil1 Racing": [
+    "É revanche: na final da chave superior, no sábado, deu Gentle Mates, 4–0, 12 gols a 3.",
+    "Em 2024 a M8 passou pela Gen.G no jogo 7 e foi campeã do Major de Copenhague.",
+    "O BeastMode é campeão mundial de 2025 e foi MVP do Major de Londres 2024, nesta arena.",
+  ],
+  "Gentle Mates|Vitality": [
+    "Troca de camisa: o nass e o Oski deram o Major de Boston pra Gentle Mates, 4–2 na Vitality. Agora vestem a abelha.",
+    "O zen fez o caminho contrário: campeão mundial pela Vitality em 2023, hoje joga na Gentle Mates.",
+    "Tem brasileiro na final: o diaz, de 18 anos, vice mundial em 2026.",
+  ],
+  "Gentle Mates|Team Falcons": [
+    "A Falcons é a campeã mundial e a única que manteve o elenco de 2026.",
+    "O dralii tem dois títulos mundiais aos 19 anos e nunca perdeu uma final.",
+    "Em Boston, a Gentle Mates eliminou a Falcons no jogo 7 e foi campeã.",
+  ],
+  "Gentle Mates|Twisted Minds": [
+    "É revanche: nas quartas daqui, a Twisted Minds abriu 2–1 e a Gentle Mates virou pra 3–2.",
+    "Foi a série mais dura da Gentle Mates no Kick-Off: dos 2 jogos que ela perdeu, os 2 foram ali.",
+    "O Nwpo é campeão mundial de 1v1 de 2025. Em 2026, perdeu a final pro nass.",
   ],
   "Twisted Minds|Team Heretics": [
     "A Heretics estreou perdendo pra PWR e desde então ganhou 10 jogos e perdeu 2. Varreu a NRG por 4–0.",

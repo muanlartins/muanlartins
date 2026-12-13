@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cinema · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source "Tela · Cinema", 1920×1080, the whole screen of the "Cinema" scene, "Control audio via OBS"
+      (reroute_audio) and monitored, since the content's sound (the Twitch player, a video) and the room's (curtains,
+      projector) come out of this page. The camera (and the Filtros source) sit OVER it at (1472, 32), 416×234, where the
+      page draws its frame; OBS's "Navegador" sits UNDER it at the screen, (32, 32) 1408×792, hidden, for content the page
+      can't play itself (the "obs" kind: the screen is left see-through).
+
+      The Cinema (Luan, 2026-12-12: "um 'cinema' pra visualização de algum conteúdo, uma cena fixa, que a gente pode
+      customizar pra quando houver conteúdos especiais a serem assistidos"; the RLCS final the first): a movie theatre
+      whose screen is the content, the chat's characters in its seats with their backs to us (Luan's pick: "Poltronas
+      3D"), the camera on the wall at the top right and under it the session's poster.
+      - The screen: a flat 16:9 hole at (32, 32), 1408×792, framed by the stage's velvet (the drapes gathered at its
+        sides, the valance over it); the content plays UNDER the room's canvas (cinema/tela.js), the tape (fitas/) in a
+        frame scaled into it, so the seated heads can peek over its bottom edge (never more than ~40 px: the official
+        broadcast's sponsors and HUD stay in sight).
+      - Etapas: "antes" (curtains closed, house lights on, the marquee "Em breve" with the session's title), "fita" (the
+        session's tape on the screen), "conteudo" (the content), "intervalo" (curtains closed, lights up). Open and
+        close in ~1.5 s with the curtains' swish; the projector rattles as a tape or the content starts; a chime for the
+        break. The content stays loaded behind closed curtains (muted), so it's back at once.
+      - The seats: two rows along the bottom (7 nearer, 8 behind in their gaps), whoever is in the chat (Twitch's
+        JOIN/NAMES, as the Aula), the ones who spoke lately first, then the most Σ; a chat line stands its fan up and
+        turns them to us with a balloon, then back to the screen; a cheer (the dock's Agito, or a game of the session's
+        series ending, from the RLCS hub) stands everyone up celebrating. Their names on their shoulders; the screen's
+        light (the session's colour) rims their heads while it plays, the house lights dim them.
+      - The sides (a session whose panel has teams, times()): "!torco <team>" (its tag, a word of its name or a
+        player) puts its tag by their name and the count on the poster; a game won or the dock's agito for a team
+        stands up its crowd and the ones with both, the other crowd hangs its heads.
+      - The poster (cinema/sessoes.js's session, its panel from cinema/painel-<painel>.js; RLCS: the series and the
+        teams' players).
+      The Cinema dock (cinema-painel.html) drives it through the sources' shared storage:
+        cinema:sessao  (dock → here) { sessao, etapa, conteudo: { tipo, valor } (over the session's), fita (id or null,
+                       over the session's), agito (a timestamp: a cheer), agitoTime (the team it's for, or null), em }
+        cinema:estado  (here → dock, every 2 s and on a change) { sessao, etapa, noAr, conteudo, fita, plateia,
+                       times: [{ lado, nome, exibir, cor, chave }], torcida: { a, b, ambos }, em }
+        cinema:torcidas (here) { [sessao]: { login: team's name } }, the chat's picks
+      The tape: its page in a frame here, told { fita: "noAr", sim } when it may play (this source on the air and the
+      etapa "fita"); its { fita: "fim" } moves the etapa on to "conteudo". Its own controls (◀ ⏸ +5 s ▶) go from the
+      dock straight to it (fita:comando, fita:estado).
+      It draws (30 fps) and plays only while on the air; off the air the content is muted.
+
+      ?demo         sample fans in the seats, the etapas taking turns, a cheer now and then
+      ?sessao=, ?etapa=  over the stored ones (previews); ?conteudo=twitch:canal (tipo:valor)
+      ?rlcs=demo    the RLCS poster with a sample series (cinema/painel-rlcs.js)
+      ?canal=       the chat's channel; ?api= the profile API; ?mudo silences the room
+      ?captura      for a preview rendered frame by frame (the tape in its own ?captura, driven by the caller;
+                    window.__cinema.renderizarSom(desde, dur) is the room's sound as a WAV)
+      With ?demo, falarNoChat(login, line), entrarNoChat(...logins), torcer(login, time) and agito(seg, nome do time)
+      try them by hand.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      .stage {
+        background: transparent;
+      }
+      #tela {
+        position: absolute;
+        left: 32px;
+        top: 32px;
+        width: 1408px;
+        height: 792px;
+        overflow: hidden;
+        background: transparent;
+      }
+      #tela .conteudo,
+      #tela .conteudo > div,
+      #tela .conteudo iframe,
+      #tela .conteudo video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+        background: #000;
+      }
+      #tela .conteudo.vazia {
+        background: transparent;
+      }
+      #tela .conteudo {
+        transition: opacity 0.6s var(--ease);
+      }
+      /* the tape at the screen's size (the fitas' kit fits its 1920×1080 stage to the frame's width itself) */
+      #fita {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        background: #001447;
+        opacity: 0;
+        transition: opacity 0.6s var(--ease);
+        pointer-events: none;
+      }
+      #fita.vista {
+        opacity: 1;
+      }
+      #sala {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      .hole {
+        position: absolute;
+        left: 1472px;
+        top: 32px;
+        width: 416px;
+        height: 234px;
+      }
+
+      /* A lightbox's bulbs round its edge: two sets of dots, lit in turn (the marquee's chase). */
+      .lampadas {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        padding: 9px;
+        --bulbo: var(--ouro);
+      }
+      .lampadas i {
+        position: absolute;
+        inset: 0;
+        padding: 9px;
+        background: radial-gradient(circle, var(--bulbo) 0 3.5px, rgb(255 209 102 / 0.35) 4.5px, transparent 6px) 0 0 / 24px 24px;
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+        mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+        animation: lampada 1.1s steps(1) infinite;
+      }
+      .lampadas i + i {
+        background-position: 12px 12px;
+        animation-delay: 0.55s;
+      }
+      @keyframes lampada {
+        50% {
+          opacity: 0.25;
+        }
+      }
+
+      /* The marquee over the closed curtains. */
+      #letreiro {
+        position: absolute;
+        left: 736px;
+        top: 410px;
+        transform: translate(-50%, -50%);
+        min-width: 720px;
+        max-width: 1180px;
+        padding: 40px 64px 46px;
+        text-align: center;
+        background: rgb(0 20 71 / 0.92);
+        clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
+        transition:
+          opacity 0.7s var(--ease),
+          transform 0.7s var(--ease);
+      }
+      #letreiro.fora {
+        opacity: 0;
+        transform: translate(-50%, -46%);
+      }
+      #letreiro .eyebrow {
+        color: var(--ouro);
+        font-size: 24px;
+        margin: 0;
+      }
+      #letreiro h1 {
+        margin: 10px 0 0;
+        font-size: 72px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.02;
+      }
+      #letreiro p.sub {
+        margin: 14px 0 0;
+        font-size: 28px;
+        color: rgb(244 245 247 / 0.82);
+      }
+
+      /* The session's poster, on the wall under the camera. */
+      #cartaz {
+        position: absolute;
+        left: 1472px;
+        top: 286px;
+        width: 416px;
+        height: 494px;
+        padding: 20px 24px 20px;
+        background: rgb(0 20 71 / 0.94);
+        clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
+        overflow: hidden;
+      }
+      #cartaz .eyebrow {
+        position: relative;
+        margin: 0;
+        color: var(--ouro);
+      }
+      #cartaz h2 {
+        position: relative;
+        margin: 6px 0 0;
+        font-size: 32px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        line-height: 1.08;
+      }
+      #cartaz .sub {
+        position: relative;
+        margin: 6px 0 0;
+        font-size: 20px;
+        color: rgb(244 245 247 / 0.78);
+      }
+      #painel {
+        position: relative;
+        margin-top: 12px;
+      }
+      #cartaz.com-painel #painel {
+        margin-top: 0;
+      }
+      #cartaz.com-painel .eyebrow,
+      #cartaz.com-painel .sub,
+      #cartaz.com-painel h2 {
+        display: none;
+      }
+      .plateia-num {
+        margin: 26px 0 0;
+        font-size: 64px;
+        font-weight: 600;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+      }
+      .plateia-num small {
+        display: block;
+        margin-top: 6px;
+        font-size: 22px;
+        font-weight: 500;
+        color: rgb(244 245 247 / 0.78);
+      }
+      .dica {
+        margin: 26px 0 0;
+        font-size: 20px;
+        line-height: 1.3;
+        color: rgb(244 245 247 / 0.86);
+      }
+      .dica b {
+        color: var(--paper);
+      }
+
+      /* RLCS (cinema/painel-rlcs.js) */
+      .rl-rotulo {
+        margin: 0 0 8px;
+        font-size: 18px;
+        font-weight: 500;
+        color: var(--klein-claro);
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+      }
+      .rl-placar {
+        display: grid;
+        gap: 4px;
+      }
+      .rl-lado {
+        display: grid;
+        grid-template-columns: 52px 1fr 48px;
+        align-items: center;
+        gap: 10px;
+        height: 42px;
+        padding-right: 10px;
+        background: color-mix(in srgb, var(--cor) 26%, #001447);
+        clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      }
+      .rl-logo {
+        position: relative;
+        display: grid;
+        place-items: center;
+        height: 100%;
+        background: var(--cor);
+        color: var(--tinta);
+        font-size: 14px;
+        font-weight: 700;
+      }
+      .rl-logo img {
+        position: absolute;
+        inset: 6px;
+        width: calc(100% - 12px);
+        height: calc(100% - 12px);
+        object-fit: contain;
+      }
+      .rl-logo img + b {
+        visibility: hidden;
+      }
+      .rl-nome {
+        font-size: 22px;
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rl-pontos {
+        font-size: 32px;
+        font-weight: 700;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      .rl-jogos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 8px;
+        min-height: 28px;
+      }
+      .rl-jogo {
+        padding: 2px 8px 3px;
+        font-size: 18px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        background: rgb(244 245 247 / 0.12);
+        clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+      }
+      .rl-jogo.a {
+        box-shadow: inset 4px 0 0 var(--klein-claro);
+      }
+      .rl-jogo.b {
+        box-shadow: inset -4px 0 0 var(--ouro);
+      }
+      .rl-sem,
+      .rl-vazio {
+        font-size: 18px;
+        color: rgb(244 245 247 / 0.7);
+      }
+      .rl-elenco {
+        margin-top: 12px;
+      }
+      .rl-time-nome {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin: 0 0 6px;
+        padding: 4px 10px 5px;
+        background: var(--cor);
+        color: var(--tinta);
+        font-size: 22px;
+        font-weight: 600;
+        clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+      }
+      .rl-time-nome small {
+        font-size: 16px;
+        font-weight: 500;
+        opacity: 0.85;
+      }
+      .rl-time ol {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      /* each player a card: the face big enough to know who it is (BLAST's portrait cut to the head) */
+      .rl-jogador {
+        display: grid;
+        justify-items: center;
+        gap: 3px;
+        min-width: 0;
+      }
+      .rl-foto {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1;
+        overflow: hidden;
+        background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--cor) 70%, #f4f5f7) 0, color-mix(in srgb, var(--cor) 55%, #001447) 70%);
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+      }
+      .rl-foto i {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        font-style: normal;
+        font-size: 44px;
+        font-weight: 700;
+      }
+      .rl-foto img {
+        position: absolute;
+        height: auto;
+        z-index: 1;
+      }
+      .rl-foto em {
+        position: absolute;
+        right: 0;
+        bottom: 0;
+        z-index: 2;
+        padding: 2px 8px 3px 10px;
+        font-style: normal;
+        font-size: 14px;
+        font-weight: 700;
+        background: var(--ouro);
+        color: var(--navy);
+        clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+      }
+      .rl-ign {
+        max-width: 100%;
+        margin-top: 2px;
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .rl-num {
+        display: grid;
+        justify-items: center;
+        font-size: 15px;
+        line-height: 1.2;
+        color: rgb(244 245 247 / 0.78);
+        white-space: nowrap;
+      }
+      .rl-num b {
+        color: var(--paper);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+      /* the two crowds (!torco): a tug of war in the teams' colours, the call under it */
+      .rl-torcida {
+        margin-top: 8px;
+      }
+      .rl-cabo {
+        display: flex;
+        height: 26px;
+        gap: 3px;
+      }
+      .rl-cabo span {
+        display: flex;
+        align-items: center;
+        min-width: 34px;
+        padding: 0 9px;
+        background: var(--cor);
+        color: var(--tinta);
+        font-size: 17px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        transition: flex-basis 0.8s var(--ease);
+      }
+      .rl-cabo-a {
+        clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+      }
+      .rl-cabo-b {
+        justify-content: flex-end;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+      }
+      .rl-chamada {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin: 4px 0 0;
+        font-size: 17px;
+        font-weight: 600;
+      }
+      .rl-chamada small {
+        font-size: 13px;
+        font-weight: 500;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: rgb(244 245 247 / 0.6);
+      }
+
+      /* The fans' names, on their shoulders, and their lines. */
+      .nome {
+        position: absolute;
+        transform: translate(-50%, 0);
+        padding: 2px 10px 3px;
+        background: rgb(244 245 247 / 0.92);
+        color: var(--navy);
+        font-size: 18px;
+        font-weight: 600;
+        white-space: nowrap;
+        clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        transition: opacity 0.4s var(--ease);
+        z-index: 2;
+      }
+      .nome.vira {
+        background: var(--ouro);
+      }
+      .nome .lado {
+        display: inline-block;
+        margin: 0 7px 0 -6px;
+        padding: 0 6px;
+        background: var(--cor);
+        color: var(--tinta);
+        font-size: 15px;
+        font-weight: 700;
+        vertical-align: 1px;
+      }
+      .balao {
+        position: absolute;
+        width: max-content;
+        max-width: 420px;
+        padding: 10px 16px 12px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 22px;
+        font-weight: 500;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+        clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+        filter: drop-shadow(0 6px 14px rgb(0 20 71 / 0.45));
+        animation: balao 0.35s var(--ease) both;
+        z-index: 3;
+      }
+      .balao.sai {
+        animation: balao-sai 0.4s var(--ease) both;
+      }
+      .balao .emote {
+        height: 26px;
+        vertical-align: -6px;
+      }
+      @keyframes balao {
+        from {
+          opacity: 0;
+          translate: 0 14px;
+          scale: 0.92;
+        }
+      }
+      @keyframes balao-sai {
+        to {
+          opacity: 0;
+          translate: 0 -10px;
+        }
+      }
+      #vazia {
+        position: absolute;
+        left: 40px;
+        right: 480px;
+        top: 960px;
+        text-align: center;
+        font-size: 24px;
+        font-weight: 500;
+        text-shadow: 0 2px 12px rgb(0 20 71 / 0.9);
+        transition: opacity 0.6s var(--ease);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-sem-neve>
+      <div id="tela"><div id="conteudos"></div></div>
+      <canvas id="sala" width="1920" height="1080"></canvas>
+      <div class="hole"></div>
+      <section id="letreiro">
+        <div class="lampadas"><i></i><i></i></div>
+        <p class="eyebrow" id="letreiro-eyebrow">Em breve</p>
+        <h1 id="letreiro-titulo">Sessão livre</h1>
+        <p class="sub" id="letreiro-sub"></p>
+      </section>
+      <aside id="cartaz">
+        <div class="lampadas"><i></i><i></i></div>
+        <p class="eyebrow">Em cartaz</p>
+        <h2 id="cartaz-titulo">Sessão livre</h2>
+        <p class="sub" id="cartaz-sub"></p>
+        <div id="painel"></div>
+      </aside>
+      <div id="rotulos"></div>
+      <p id="vazia">A plateia está vazia: fale no chat pra sentar.</p>
+    </main>
+    <script src="stream.js"></script>
+    <script>
+      frame(document.querySelector(".hole"), { band: 12, fill: "#001447" })
+    </script>
+    <script type="module">
+      import * as THREE from "three"
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+      import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { ehReceita, exibido } from "./torcedor3d/elenco.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+      import { SESSOES, sessaoPorId } from "./cinema/sessoes.js"
+      import { criarConteudo } from "./cinema/tela.js"
+      import { fitaPorId } from "./fitas/fitas.js"
+
+      const $ = (id) => document.getElementById(id)
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const NATALINO = params.has("natal") || dezembro()
+      const DEMO = params.has("demo")
+      const EM_OBS = !!window.obsstudio
+      const W = 1920
+      const H = 1080
+      const NAVY = "#001447"
+      const SCREEN = { x: 32, y: 32, w: 1408, h: 792 }
+      const ease = (x) => 1 - (1 - x) ** 3
+      const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+      const clamp01 = (x) => Math.max(0, Math.min(1, x))
+
+      // On the air: only then it draws and the content plays aloud. A browser (no OBS) is always on the air.
+      let noAr = !EM_OBS
+
+      // ---------- the renderer: the room (flat, in pixels) and the audience (in perspective) ----------
+      const render = new THREE.WebGLRenderer({ canvas: $("sala"), antialias: true, alpha: true, premultipliedAlpha: false })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.setClearColor(0x000000, 0)
+      render.autoClear = false
+      render.domElement.addEventListener("webglcontextlost", () => setTimeout(() => location.reload(), 1500))
+
+      const DEGRAUS = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 225, 225, 225, 255, 255, 255, 255, 255]), 4, 1)
+      DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
+      DEGRAUS.needsUpdate = true
+      const toon = (c, extra = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS, ...extra })
+      function textura(w, h, desenhar) {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        desenhar(c.getContext("2d"), w, h)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        return t
+      }
+
+      // The room: an orthographic camera, one unit a pixel, y up (a pixel's y is −y).
+      const sala = new THREE.Scene()
+      const camSala = new THREE.OrthographicCamera(0, W, 0, -H, -2000, 2000)
+      camSala.position.z = 1000
+      const luzSala = new THREE.AmbientLight("#ffffff", 1)
+      sala.add(luzSala)
+      const solSala = new THREE.DirectionalLight("#fff1dc", 1.6)
+      solSala.position.set(-600, 900, 900)
+      sala.add(solSala)
+
+      // The wall: the channel's navy, the lattice faint on it, a hole where the screen is.
+      const paredeTex = textura(256, 256, (g, w, h) => {
+        g.fillStyle = "#14286a"
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = "rgba(133,167,255,0.16)"
+        g.lineWidth = 2
+        for (let x = -h; x < w; x += 64) {
+          g.beginPath()
+          g.moveTo(x, h)
+          g.lineTo(x + h, 0)
+          g.stroke()
+          g.beginPath()
+          g.moveTo(x, 0)
+          g.lineTo(x + h, h)
+          g.stroke()
+        }
+      })
+      paredeTex.wrapS = paredeTex.wrapT = THREE.RepeatWrapping
+      paredeTex.repeat.set(1 / 256, 1 / 256)
+      {
+        const forma = new THREE.Shape()
+        forma.moveTo(0, 0)
+        forma.lineTo(W, 0)
+        forma.lineTo(W, -H)
+        forma.lineTo(0, -H)
+        forma.closePath()
+        const buraco = new THREE.Path()
+        buraco.moveTo(SCREEN.x, -SCREEN.y)
+        buraco.lineTo(SCREEN.x, -(SCREEN.y + SCREEN.h))
+        buraco.lineTo(SCREEN.x + SCREEN.w, -(SCREEN.y + SCREEN.h))
+        buraco.lineTo(SCREEN.x + SCREEN.w, -SCREEN.y)
+        buraco.closePath()
+        forma.holes.push(buraco)
+        const parede = new THREE.Mesh(new THREE.ShapeGeometry(forma), toon("#ffffff", { map: paredeTex }))
+        parede.position.z = -50
+        sala.add(parede)
+      }
+
+      // A soft glow: a white rectangle blurred into a canvas, drawn additively (the screen's light on the velvet round
+      // it, the spot on the closed curtains).
+      function brilho(w, h, desenhar, cor) {
+        const t = textura(w, h, desenhar)
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: cor, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }))
+        return m
+      }
+      const luzDaTela = brilho(
+        1600,
+        980,
+        (g, w, h) => {
+          g.filter = "blur(46px)"
+          g.strokeStyle = "#fff"
+          g.lineWidth = 90
+          g.strokeRect((w - SCREEN.w) / 2, (h - SCREEN.h) / 2, SCREEN.w, SCREEN.h)
+          // never over the picture itself
+          g.filter = "none"
+          g.clearRect((w - SCREEN.w) / 2, (h - SCREEN.h) / 2, SCREEN.w, SCREEN.h)
+        },
+        "#1f5fff",
+      )
+      luzDaTela.position.set(SCREEN.x + SCREEN.w / 2, -(SCREEN.y + SCREEN.h / 2), 40)
+      sala.add(luzDaTela)
+      const spot = brilho(
+        1100,
+        820,
+        (g, w, h) => {
+          const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+          r.addColorStop(0, "rgba(255,236,200,0.55)")
+          r.addColorStop(0.55, "rgba(255,220,170,0.18)")
+          r.addColorStop(1, "rgba(255,220,170,0)")
+          g.fillStyle = r
+          g.fillRect(0, 0, w, h)
+        },
+        "#ffffff",
+      )
+      spot.position.set(SCREEN.x + SCREEN.w / 2, -(SCREEN.y + SCREEN.h * 0.48), 60)
+      spot.scale.y = 0.95
+      sala.add(spot)
+
+      // The curtains: velvet in folds (a strip of quads bent along x), gathered to a side or drawn across the screen. The
+      // folds keep their count, so gathered they bunch up as cloth does.
+      const VELUDO = "#a3162e"
+      const DOURADO = "#e3b04b"
+      const CORTINA_TOPO = 16
+      const CORTINA_PE = SCREEN.y + SCREEN.h + 26
+      const ABERTA = 40 // a gathered drape's width
+      const MEIO = SCREEN.x + SCREEN.w / 2
+      function criarCortina(lado) {
+        const SEG = 140
+        const geo = new THREE.PlaneGeometry(1, 1, SEG, 1)
+        const mat = toon(VELUDO, { side: THREE.DoubleSide })
+        const malha = new THREE.Mesh(geo, mat)
+        malha.position.z = 80
+        const barra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, SEG, 1), toon(DOURADO, { side: THREE.DoubleSide }))
+        barra.position.z = 81
+        sala.add(malha, barra)
+        // fixed edge: the left drape's at x 0, the right one's at SCREEN's right + 32
+        const fixo = lado < 0 ? 0 : SCREEN.x + SCREEN.w + 32
+        const DOBRAS = 15
+        return {
+          lado,
+          // k: 0 open (gathered), 1 closed (meeting in the middle, a little past it)
+          ajustar(k, balanco = 0) {
+            const larguraFechada = lado < 0 ? MEIO + 14 - fixo : fixo - (MEIO - 14)
+            const w = ABERTA + (larguraFechada - ABERTA) * k
+            const prof = 10 + 16 * (1 - (w - ABERTA) / (larguraFechada - ABERTA)) // gathered folds deeper
+            for (const [m, y0, y1] of [
+              [malha, CORTINA_TOPO, CORTINA_PE],
+              [barra, CORTINA_PE - 12, CORTINA_PE],
+            ]) {
+              const p = m.geometry.attributes.position
+              for (let i = 0; i < p.count; i++) {
+                const col = i % (SEG + 1)
+                const fila = Math.floor(i / (SEG + 1)) // 0 top, 1 bottom
+                const u = col / SEG
+                // from the fixed edge out
+                const dx = u * w
+                const x = lado < 0 ? fixo + dx : fixo - dx
+                const sway = fila === 1 ? balanco * u * 40 * -lado : 0
+                const z = Math.sin(u * DOBRAS * Math.PI * 2) * prof
+                p.setXYZ(i, x + sway, fila === 0 ? -y0 : -y1, z)
+              }
+              p.needsUpdate = true
+              m.geometry.computeVertexNormals()
+              m.geometry.computeBoundingSphere()
+            }
+          },
+        }
+      }
+      const cortinas = [criarCortina(-1), criarCortina(1)]
+
+      // The valance over the screen: swags of the same velvet, a gold cord under them.
+      {
+        const larg = SCREEN.x + SCREEN.w + 32
+        const SEG = 220
+        const geo = new THREE.PlaneGeometry(1, 1, SEG, 1)
+        const p = geo.attributes.position
+        const SWAGS = 8
+        for (let i = 0; i < p.count; i++) {
+          const col = i % (SEG + 1)
+          const fila = Math.floor(i / (SEG + 1))
+          const u = col / SEG
+          const s = Math.abs(Math.sin(u * SWAGS * Math.PI))
+          const yBaixo = 22 + 10 * s
+          p.setXYZ(i, u * larg, fila === 0 ? 4 : -yBaixo, Math.sin(u * SWAGS * Math.PI * 6) * 4 + s * 8)
+        }
+        geo.computeVertexNormals()
+        const sanefa = new THREE.Mesh(geo, toon("#8c1227", { side: THREE.DoubleSide }))
+        sanefa.position.z = 120
+        sala.add(sanefa)
+        const cordao = new THREE.Mesh(
+          new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 81 }, (_, k) => {
+            const u = k / 80
+            return new THREE.Vector3(u * larg, -(22 + 10 * Math.abs(Math.sin(u * SWAGS * Math.PI))), 14)
+          })), 160, 2.2, 6),
+          toon(DOURADO),
+        )
+        cordao.position.z = 120
+        sala.add(cordao)
+      }
+
+      // ---------- the audience: two rows of seats from behind, in perspective ----------
+      const plateia = new THREE.Scene()
+      const camPlateia = new THREE.PerspectiveCamera(Number(params.get("fov")) || 22.5, W / H, 1, 200)
+      // From behind the last row and above it, looking down the rows to the screen; the picture moved down (a view
+      // offset), so the rows fill the band under the screen and only the row behind peeks over its bottom edge.
+      camPlateia.position.set(0, 14, 36)
+      camPlateia.lookAt(0, 6, -6)
+      let DESCE = 340
+      if (params.get("cam")) {
+        const [x, y, z, ax, ay, az, d] = params.get("cam").split(",").map(Number)
+        camPlateia.position.set(x, y, z)
+        camPlateia.lookAt(ax, ay, az)
+        if (Number.isFinite(d)) DESCE = d
+      }
+      camPlateia.setViewOffset(W, H, 0, -DESCE, W, H)
+      const luzAmb = new THREE.HemisphereLight("#ffffff", "#3a2a40", 1.5)
+      plateia.add(luzAmb)
+      const luzFrente = new THREE.DirectionalLight("#fff2e0", 0.9)
+      luzFrente.position.set(10, 20, 30)
+      plateia.add(luzFrente)
+      const luzTela = new THREE.DirectionalLight("#1f5fff", 0)
+      luzTela.position.set(0, 14, -30)
+      plateia.add(luzTela)
+
+      const contorno = new THREE.MeshBasicMaterial({ color: NAVY, side: THREE.BackSide })
+      function peca(pai, geo, mat, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.06 } = {}) {
+        const m = new THREE.Mesh(geo, mat)
+        m.position.set(...p)
+        m.rotation.set(...r)
+        if (linha) {
+          const casco = geo.clone()
+          const pos = casco.attributes.position
+          const nor = casco.attributes.normal
+          for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * linha, pos.getY(i) + nor.getY(i) * linha, pos.getZ(i) + nor.getZ(i) * linha)
+          m.add(new THREE.Mesh(casco, contorno))
+        }
+        pai.add(m)
+        return m
+      }
+      const caixa = (w, h, d, r = 0.25) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+
+      // Seat sizes (scene units). A fan seated has their hips at ASSENTO_Y over the row's floor.
+      const LARG_POLTRONA = 4.2
+      const ASSENTO_Y = 2.5
+      const ENCOSTO_TOPO = 4.9
+      const ESCALA_FA = Number(params.get("fa")) || 9.4
+      const FILAS = [
+        { z: 0, y: 0, n: 6 },
+        { z: -7.5, y: -0.5, n: 7 },
+      ]
+      const matVeludo = toon("#a3162e")
+      const matVeludoEsc = toon("#6e0f20")
+      const matBraco = toon("#2a1a22")
+      const matCopo = toon("#f4f5f7")
+      // the popcorn bucket: red and white stripes, a heap on top
+      const listras = textura(128, 64, (g, w, h) => {
+        for (let i = 0; i < 8; i++) {
+          g.fillStyle = i % 2 ? "#f4f5f7" : "#d6283a"
+          g.fillRect((i * w) / 8, 0, w / 8, h)
+        }
+      })
+      const matBalde = toon("#ffffff", { map: listras })
+      const pipocaGeo = mergeGeometries(
+        Array.from({ length: 14 }, (_, k) => {
+          const a = (k / 14) * Math.PI * 2 * 2.3
+          const r = k < 6 ? 0.18 : 0.34
+          return new THREE.IcosahedronGeometry(0.17 + (k % 3) * 0.03, 0).translate(Math.cos(a) * r, 0.1 + (k < 6 ? 0.22 : 0) + (k % 2) * 0.06, Math.sin(a) * r)
+        }),
+      )
+      const matPipoca = toon("#fff2c4")
+      const lugares = [] // { grupo, fila, x, z, y }
+      FILAS.forEach((fila, f) => {
+        const off = (fila.n - 1) / 2
+        for (let k = 0; k < fila.n; k++) {
+          const g = new THREE.Group()
+          // the row behind spread by the perspective, so on screen each of its seats falls in a gap of the row in
+          // front (its heads between theirs) and looks as wide as theirs
+          const abre = (camPlateia.position.z - fila.z) / (camPlateia.position.z - FILAS[0].z)
+          const x = (k - off) * LARG_POLTRONA * abre
+          g.position.set(x, fila.y, fila.z)
+          g.scale.x = abre
+          plateia.add(g)
+          // the back (towards us: the fans face −z, the screen), its top rounded, a darker panel on its back
+          peca(g, caixa(LARG_POLTRONA - 0.5, ENCOSTO_TOPO - 1.0, 0.8, 0.38), matVeludo, { p: [0, (ENCOSTO_TOPO + 1.0) / 2, 1.0] })
+          peca(g, caixa(LARG_POLTRONA - 1.1, ENCOSTO_TOPO - 2.0, 0.1, 0.2), matVeludoEsc, { p: [0, (ENCOSTO_TOPO + 1.4) / 2, 1.42], linha: 0 })
+          // the seat
+          peca(g, caixa(LARG_POLTRONA - 0.6, 0.7, 2.4, 0.25), matVeludo, { p: [0, ASSENTO_Y - 0.45, -0.3] })
+          // the armrest on its right (the last one's on both sides), with a cup or a bucket now and then
+          const bracos = k === 0 ? [-1, 1] : [1]
+          for (const s of bracos) {
+            const bx = (s * LARG_POLTRONA) / 2
+            peca(g, caixa(0.45, 0.35, 2.6, 0.12), matBraco, { p: [bx, ASSENTO_Y + 1.25, -0.1] })
+            peca(g, caixa(0.35, 1.5, 0.35, 0.1), matBraco, { p: [bx, ASSENTO_Y + 0.4, 0.4] })
+            const sorte = (f * 13 + k * 7 + (s > 0 ? 3 : 0)) % 5
+            if (sorte === 1) {
+              // a popcorn bucket
+              const balde = new THREE.Group()
+              balde.position.set(bx, ASSENTO_Y + 1.4, -0.9)
+              g.add(balde)
+              peca(balde, new THREE.CylinderGeometry(0.55, 0.4, 1.1, 18, 1, true).translate(0, 0.55, 0), matBalde, { linha: 0.04 })
+              const pip = new THREE.Mesh(pipocaGeo, matPipoca)
+              pip.position.y = 1.05
+              pip.scale.setScalar(1.25)
+              balde.add(pip)
+            } else if (sorte === 3) {
+              // a soda cup with its straw
+              peca(g, new THREE.CylinderGeometry(0.32, 0.25, 0.9, 14).translate(0, 0.45, 0), matCopo, { p: [bx, ASSENTO_Y + 1.42, -0.8], linha: 0.04 })
+              peca(g, new THREE.CylinderGeometry(0.05, 0.05, 0.7, 6).translate(0, 0.35, 0), toon("#d6283a"), { p: [bx + 0.08, ASSENTO_Y + 2.3, -0.8], r: [0, 0, -0.2], linha: 0 })
+            }
+          }
+          lugares.push({ grupo: g, fila: f, x, z: fila.z, y: fila.y })
+        }
+      })
+      const NLUGARES = lugares.length
+      // The order seats fill: the nearer row (the biggest) from the middle out, then the row behind.
+      const meioPrimeiro = (n, base) => Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b).map((i) => i + base)
+      const ORDEM = [...meioPrimeiro(FILAS[0].n, 0), ...meioPrimeiro(FILAS[1].n, FILAS[0].n)]
+
+      // ---------- the people (as the Aula's: aula.html) ----------
+      const looks = new Map()
+      const nomes = new Map()
+      const ultimas = new Map()
+      const naSala = new Map() // login → fan
+      const presentes = new Map()
+      const ocupado = Array(NLUGARES).fill(null)
+      const rotulos = $("rotulos")
+      const vazia = $("vazia")
+
+      async function lerLooks(logins) {
+        const faltam = logins.filter((l) => !looks.has(l))
+        if (!faltam.length) return
+        try {
+          const r = await fetch(`${API}/torcedores?logins=${faltam.slice(0, 100).join(",")}`, { signal: AbortSignal.timeout(3000) })
+          if (!r.ok) return
+          const todos = await r.json()
+          for (const l of faltam) looks.set(l, todos[l] ?? null)
+        } catch {}
+      }
+      const clipeSentado = (b) => (b.tem("sentado_quieto") ? "sentado_quieto" : "sentado")
+      const V3 = THREE.Vector3
+      const caixaTmp = new THREE.Box3()
+      // their materials' colour factors, so the house lights dim them (the characters light themselves)
+      function materiaisDe(f) {
+        const lista = []
+        f.boneco.raiz.traverse((o) => {
+          if (!o.isMesh) return
+          const u = o.material?.uniforms
+          if (u?.uFator) lista.push({ u, base: u.uFator.value.clone() })
+          if (u?.uRim && !f.rim) {
+            f.rim = { cor: u.uRim.value, forca: u.uRimForca, dir: u.uRimDir }
+          }
+        })
+        return lista
+      }
+      function criar(login) {
+        const aparencia = looks.get(login) ?? null
+        const visto = vestir(torcedorDe(aparencia, login), { natal: false })
+        const cor = ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor
+        const b = criarVivo(exibido(aparencia, login), { escala: ESCALA_FA, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.05 })
+        b.acao("sentado")
+        const rotulo = document.createElement("div")
+        rotulo.className = "nome"
+        rotulos.append(rotulo)
+        const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, balao: null, pe: 0, giro: Math.PI, falaAte: 0, fase: Math.random() * 6, proxPisca: 0, piscaAte: 0, desvio: (Math.random() - 0.5) * 0.9, olha: 0 }
+        rotular(f)
+        b.pronto.then((ok) => {
+          if (!ok) return
+          // the hips' height standing (the seat holds them at ASSENTO_Y)
+          b.acao("parado", { transicao: 0 })
+          b.atualizar(0)
+          b.raiz.updateMatrixWorld(true)
+          caixaTmp.setFromObject(b.raiz, true)
+          const quadril = b.raiz.getWorldPosition(new V3()).y
+          const esc = b.raiz.getWorldScale(new V3()).y || 1
+          f.quadrilEmPe = (quadril - caixaTmp.min.y) / esc
+          // the top of the head (hair, hat, ears) over the head's bone: what may never cover the picture
+          const cab = b.osso("cabeca", new V3())
+          f.cabecaAcima = cab ? Math.max(0, (caixaTmp.max.y - cab.y) / esc) : undefined
+          b.acao(clipeSentado(b), { transicao: 0 })
+          b.atualizar(0)
+          f.mats = materiaisDe(f)
+          f.carregado = true
+        })
+        return f
+      }
+      // On the seat by the model's own legs (as the Aula's desks): the thighs resting on the cushion, not sunk into it
+      // nor floating over it, whatever the character's proportions. Once, when it's fully in and seated.
+      const TOPO_ASSENTO = ASSENTO_Y - 0.1
+      const pernaV = new THREE.Vector3()
+      function sentarNaPoltrona(f) {
+        const b = f.boneco
+        const ossos = []
+        b.raiz.traverse((n) => {
+          if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos.push(n)
+        })
+        f.assentoY = ASSENTO_Y
+        if (!ossos.length) return
+        b.raiz.updateWorldMatrix(true, true)
+        const s = b.raiz.scale.y || 1
+        const baixo = Math.min(...ossos.map((n) => (n.getWorldPosition(pernaV).y - b.raiz.position.y) / s))
+        const grossura = 0.06 * ESCALA_FA // a thigh's half thickness
+        f.assentoY = Math.max(ASSENTO_Y - 1.5, Math.min(ASSENTO_Y + 1.5, TOPO_ASSENTO + grossura - baixo))
+      }
+      function sentar(f, i) {
+        ocupado[i] = f.login
+        f.lugar = i
+        const l = lugares[i]
+        plateia.add(f.boneco.raiz)
+        f.base = new V3(l.x, l.y, l.z)
+        f.boneco.raiz.position.set(l.x, l.y + ASSENTO_Y, l.z - 0.1)
+        f.boneco.raiz.rotation.y = Math.PI
+        f.chegou = performance.now()
+      }
+      function sair(f) {
+        if (f.lugar !== undefined && ocupado[f.lugar] === f.login) ocupado[f.lugar] = null
+        f.sai = performance.now()
+        f.rotulo.style.opacity = 0
+        f.balao?.remove()
+        f.balao = null
+        if (!noAr) sumir(f)
+      }
+      function sumir(f) {
+        f.boneco.descartar()
+        f.rotulo.remove()
+        f.balao?.remove()
+        if (naSala.get(f.login) === f) naSala.delete(f.login)
+      }
+      const acomodando = new Map()
+      function acomodar(login) {
+        if (!acomodando.has(login)) acomodando.set(login, acomodar_(login).finally(() => acomodando.delete(login)))
+        return acomodando.get(login)
+      }
+      async function acomodar_(login) {
+        const f0 = naSala.get(login)
+        if (f0 && !f0.sai) return f0
+        if (f0?.sai) sumir(f0)
+        let i = ORDEM.find((k) => !ocupado[k])
+        if (i === undefined) {
+          // a talker takes the seat of whoever spoke longest ago
+          const quem = ocupado
+            .map((l, k) => ({ l, k }))
+            .filter(({ l }) => l)
+            .sort((a, b) => (ultimas.get(a.l) ?? 0) - (ultimas.get(b.l) ?? 0))[0]
+          if (!quem) return null
+          sair(naSala.get(quem.l))
+          i = quem.k
+        }
+        ocupado[i] = login
+        await lerLooks([login])
+        if (ocupado[i] !== login) return naSala.get(login) ?? null
+        const f = criar(login)
+        naSala.set(login, f)
+        sentar(f, i)
+        return f
+      }
+      const sentadosAgora = () => [...naSala.values()].filter((f) => !f.sai).length
+      setInterval(() => {
+        const agora = Date.now()
+        for (const f of naSala.values()) if (!f.sai && !presentes.has(f.login) && agora - (ultimas.get(f.login) ?? 0) > 30 * 60000) sair(f)
+      }, 30000)
+
+      // A line: the fan stands, turns to us and says it; one balloon at a time.
+      let falante = null
+      function balao(f, texto) {
+        for (const o of naSala.values()) {
+          if (o !== f && o.balao) {
+            o.balao.remove()
+            o.balao = null
+            o.falaAte = Math.min(o.falaAte, performance.now() + 300)
+          }
+        }
+        f.balao?.remove()
+        const el = document.createElement("div")
+        el.className = "balao"
+        el.textContent = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
+        rotulos.append(el)
+        f.balao = el
+        const dura = Math.min(9000, 3800 + texto.length * 60)
+        f.falaAte = performance.now() + dura
+        falante = f
+        clearTimeout(f.balaoT)
+        f.balaoT = setTimeout(() => {
+          el.classList.add("sai")
+          el.addEventListener("animationend", () => el.remove(), { once: true })
+          if (f.balao === el) f.balao = null
+        }, dura)
+      }
+
+      async function falou({ user, name, text, broadcaster, quando }) {
+        const login = String(user).toLowerCase()
+        if (broadcaster || login === CHANNEL || login.startsWith("justinfan") || BOTS.has(login)) return
+        if (Date.now() - quando > 30 * 60000) return
+        if (name) nomes.set(login, name)
+        const torco = /^!torc(?:o|ô|ó|õ|er|endo)\b\s*(.*)$/i.exec(text.trim())
+        if (torco) return torcer(login, torco[1], quando)
+        if (text.startsWith("!")) return
+        ultimas.set(login, Math.max(ultimas.get(login) ?? 0, quando))
+        const f = await acomodar(login)
+        if (!f) return
+        rotular(f)
+        // only the live chat speaks (the history before the page opened just seats them)
+        if (Date.now() - quando < 60000) setTimeout(() => balao(f, text), Math.max(0, 700 - (performance.now() - f.chegou)))
+      }
+      let listados = null
+      if (!DEMO) {
+        const linha = (line) => {
+          const { tags, prefix, command, trailing } = parseIrc(line)
+          if (command === "JOIN" || command === "PART" || command === "353") {
+            const logins = command === "353" ? trailing.split(" ") : [prefix.split("!")[0]]
+            for (const l of logins.map((x) => x.toLowerCase()).filter(Boolean)) {
+              if (command === "PART") presentes.delete(l)
+              else if (!presentes.has(l)) presentes.set(l, Date.now())
+              listados?.add(l)
+            }
+            sentarPresentes()
+            return
+          }
+          if (command !== "PRIVMSG") return
+          const action = trailing.startsWith("\u0001ACTION ") && trailing.endsWith("\u0001")
+          falou({
+            quando: Number(tags["tmi-sent-ts"]) || Date.now(),
+            user: prefix.split("!")[0],
+            name: tags["display-name"] || prefix.split("!")[0],
+            text: action ? trailing.slice(8, -1) : trailing,
+            broadcaster: (tags.badges || "").includes("broadcaster/"),
+          })
+        }
+        fetch(`https://recent-messages.robotty.de/api/v2/recent-messages/${CHANNEL}?limit=20&hide_moderation_messages=true&hide_moderated_messages=true`, { signal: AbortSignal.timeout(5000) })
+          .then((r) => r.json())
+          .then(({ messages = [] }) => messages.forEach(linha))
+          .catch(() => {})
+        irc(linha, {
+          membership: true,
+          onStatus(conectado) {
+            if (!conectado) return
+            const vistos = new Set()
+            listados = vistos
+            setTimeout(() => {
+              if (listados !== vistos) return
+              for (const login of [...presentes.keys()]) if (!vistos.has(login)) presentes.delete(login)
+            }, 15000)
+          },
+        })
+      }
+      // whoever is in the chat sits: who spoke lately first, then the most Σ
+      const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      const sigmas = new Map()
+      async function lerSigmas(logins) {
+        const faltam = logins.filter((l) => !sigmas.has(l)).slice(0, 100)
+        if (!faltam.length || !SIGMA_API) return
+        try {
+          const r = await fetch(`${SIGMA_API}/sigmas?logins=${faltam.join(",")}`, { signal: AbortSignal.timeout(3000) })
+          const todos = r.ok ? await r.json() : {}
+          for (const l of faltam) sigmas.set(l, todos[l]?.sigma ?? 0)
+        } catch {
+          for (const l of faltam) sigmas.set(l, 0)
+        }
+      }
+      const sentado = (login) => Boolean(naSala.get(login) && !naSala.get(login).sai)
+      const podeSentar = (login) => login !== CHANNEL && !login.startsWith("justinfan") && !BOTS.has(login) && !sentado(login)
+      const temLugar = () => ORDEM.some((k) => !ocupado[k])
+      let sentando = null
+      function sentarPresentes() {
+        if (sentando) return
+        sentando = setTimeout(async () => {
+          try {
+            const esperando = [...presentes.keys()].filter(podeSentar)
+            if (!esperando.length || !temLugar()) return
+            await lerSigmas(esperando)
+            esperando.sort((a, b) => (ultimas.get(b) ?? 0) - (ultimas.get(a) ?? 0) || (sigmas.get(b) ?? 0) - (sigmas.get(a) ?? 0) || presentes.get(a) - presentes.get(b))
+            for (const login of esperando) {
+              if (!temLugar()) break
+              if (presentes.has(login) && podeSentar(login)) await acomodar(login)
+            }
+          } finally {
+            sentando = null
+          }
+        }, 1500)
+      }
+      setInterval(sentarPresentes, 10000)
+
+      // ---------- the sides: !torco <team> (Luan, 2026-12-13: each one cheers for the team they pick, nobody's
+      // pick cheers for both). Kept per session in this source's storage, so a reload keeps them; a team by its tag,
+      // a word of its name or one of its players (the session's panel says which, times()); "os dois", "ambos" or
+      // "nenhum" undoes it. Their fan turns round to say it and wears the team's tag by their name.
+      const TORCIDAS = "cinema:torcidas"
+      const torcidas = (() => {
+        try {
+          return JSON.parse(localStorage.getItem(TORCIDAS) ?? "{}") ?? {}
+        } catch {
+          return {}
+        }
+      })()
+      const normT = (x) => String(x ?? "").toLowerCase().normalize("NFD").replace(/[^a-z0-9]/g, "")
+      const timesDaSessao = () => painel?.times?.() ?? []
+      const torcidaDaSessao = () => (torcidas[sessao?.id] ??= {})
+      // the team a fan is with now ({ lado, nome, exibir, curto, cor, chave }), or null for both
+      function timeDe(login) {
+        const nome = torcidaDaSessao()[login]
+        return nome ? (timesDaSessao().find((t) => t.nome === nome) ?? null) : null
+      }
+      function acharTime(texto) {
+        const palavras = texto.split(/\s+/).map(normT).filter(Boolean)
+        const times = timesDaSessao()
+        for (const w of [palavras.join(""), ...palavras]) {
+          const exato = times.filter((t) => t.chaves.includes(w))
+          if (exato.length === 1) return exato[0]
+          if (w.length >= 3) {
+            const comeca = times.filter((t) => t.chaves.some((k) => k.startsWith(w)))
+            if (comeca.length === 1) return comeca[0]
+          }
+        }
+        return null
+      }
+      const NINGUEM = new Set(["osdois", "ambos", "dois", "nenhum", "tanto", "tantofaz", "neutro"])
+      async function torcer(login, texto, quando) {
+        if (!timesDaSessao().length) return
+        const n = normT(texto)
+        const t = NINGUEM.has(n) || n.startsWith("osdois") ? null : acharTime(texto)
+        if (!t && !(NINGUEM.has(n) || n.startsWith("osdois"))) return
+        const lista = torcidaDaSessao()
+        if (t) lista[login] = t.nome
+        else delete lista[login]
+        try {
+          localStorage.setItem(TORCIDAS, JSON.stringify(torcidas))
+        } catch {}
+        contarTorcida()
+        ultimas.set(login, Math.max(ultimas.get(login) ?? 0, quando))
+        const f = await acomodar(login)
+        if (!f) return
+        rotular(f)
+        if (Date.now() - quando < 60000) setTimeout(() => balao(f, t ? `Tô com a ${t.exibir}!` : "Torço pros dois!"), Math.max(0, 700 - (performance.now() - f.chegou)))
+      }
+      function rotular(f) {
+        const t = timeDe(f.login)
+        const nome = nomes.get(f.login) ?? f.login
+        f.time = t?.nome ?? null
+        f.rotulo.replaceChildren()
+        if (t) {
+          const tag = document.createElement("span")
+          tag.className = "lado"
+          tag.style.setProperty("--cor", t.cor)
+          tag.style.setProperty("--tinta", tintaDe(t.cor))
+          tag.textContent = String(t.curto || t.exibir).trim().slice(0, 4).toUpperCase()
+          f.rotulo.append(tag)
+        }
+        f.rotulo.append(nome)
+        f.rotuloW = undefined
+      }
+      function tintaDe(hex) {
+        const c = new THREE.Color(hex)
+        const lin = (v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+        return 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b) > 0.36 ? "#001447" : "#f4f5f7"
+      }
+      // how many with each side, of everyone who picked (seated or not), for the poster and the dock
+      function contagemTorcida() {
+        const times = timesDaSessao()
+        const c = { a: 0, b: 0, ambos: 0 }
+        for (const nome of Object.values(torcidaDaSessao())) {
+          const t = times.find((x) => x.nome === nome)
+          if (t) c[t.lado]++
+        }
+        c.ambos = Math.max(0, sentadosAgora() - [...naSala.values()].filter((f) => !f.sai && f.time).length)
+        return c
+      }
+      function contarTorcida() {
+        painel?.torcida?.(contagemTorcida())
+        publicar()
+      }
+      // the session's teams came in or changed: everyone's tag again
+      function timesMudaram() {
+        for (const f of naSala.values()) if (!f.sai) rotular(f)
+        contarTorcida()
+      }
+
+      // ---------- a cheer: up and celebrating at the screen. For a team (a game won, or the dock's agito for one):
+      // its crowd and whoever is with both celebrate, the other crowd stays down, heads hanging ----------
+      let festaAte = 0
+      function agito(seg = 5, time = null) {
+        const agora = performance.now()
+        festaAte = agora + seg * 1000
+        for (const f of naSala.values()) {
+          const perdeu = time && f.time && f.time !== time
+          f.festaDe = perdeu ? Infinity : agora + Math.random() * 350
+          f.tristeAte = perdeu ? agora + (seg + 2) * 1000 : 0
+          f.desvio = (Math.random() - 0.5) * 1.1
+        }
+        tocar("torcida")
+      }
+
+      // ---------- sound (made by the page) ----------
+      // Each sound is a function of (a, t): a = { ctx, master, buf } (the live context, or an offline one to render a
+      // preview's track) and t its start on a's clock. tocar(nome) plays one now and notes it (window.__cinema.sons).
+      let audio = null
+      function ruidoBranco(ctx) {
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+        const d = buf.getChannelData(0)
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+        return buf
+      }
+      if (!params.has("mudo")) {
+        const ctx = new AudioContext()
+        const master = ctx.createGain()
+        master.gain.value = 0.55
+        master.connect(ctx.destination)
+        // the always-on inaudible tone, so the page's sound never starts cold (tocador.html has why)
+        const vivo = ctx.createOscillator()
+        const baixinho = ctx.createGain()
+        vivo.frequency.value = 12
+        baixinho.gain.value = 0.002
+        vivo.connect(baixinho).connect(ctx.destination)
+        vivo.start()
+        audio = { ctx, master, buf: ruidoBranco(ctx) }
+        addEventListener("click", () => ctx.resume())
+      }
+      function ruido(a, t0, dur, { freq = 800, q = 0.8, tipo = "bandpass", ganho = 0.3, ataque = 0.3, freqFim = null } = {}) {
+        const { ctx, master, buf } = a
+        const src = ctx.createBufferSource()
+        src.buffer = buf
+        src.loop = true
+        const f = ctx.createBiquadFilter()
+        f.type = tipo
+        f.frequency.setValueAtTime(freq, t0)
+        if (freqFim) f.frequency.exponentialRampToValueAtTime(freqFim, t0 + dur)
+        f.Q.value = q
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0.0001, t0)
+        g.gain.exponentialRampToValueAtTime(ganho, t0 + dur * ataque)
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+        src.connect(f).connect(g).connect(master)
+        src.start(t0, Math.random())
+        src.stop(t0 + dur + 0.05)
+      }
+      const SONS = {
+        /** The curtains' swish: heavy velvet sliding on its track, and the track's low hum. */
+        cortina(a, t) {
+          ruido(a, t, 1.7, { freq: 520, freqFim: 900, q: 0.6, ganho: 0.6, ataque: 0.35 })
+          ruido(a, t + 0.1, 1.5, { freq: 2600, freqFim: 1800, q: 1.2, ganho: 0.14, ataque: 0.4 })
+          const o = a.ctx.createOscillator()
+          o.type = "triangle"
+          o.frequency.value = 58
+          const g = a.ctx.createGain()
+          g.gain.setValueAtTime(0.0001, t)
+          g.gain.exponentialRampToValueAtTime(0.14, t + 0.4)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7)
+          o.connect(g).connect(a.master)
+          o.start(t)
+          o.stop(t + 1.8)
+        },
+        /** A film projector starting: its shutter's clatter, 24 a second, fading under the show. */
+        projetor(a, t0) {
+          const DUR = 3.2
+          for (let k = 0; k < DUR * 24; k++) {
+            const t = t0 + k / 24
+            const nivel = Math.min(1, k / 10) * (1 - k / (DUR * 24)) ** 1.5
+            const src = a.ctx.createBufferSource()
+            src.buffer = a.buf
+            const f = a.ctx.createBiquadFilter()
+            f.type = "bandpass"
+            f.frequency.value = 1800 + (k % 2) * 700
+            f.Q.value = 2.2
+            const g = a.ctx.createGain()
+            g.gain.setValueAtTime(0.0001, t)
+            g.gain.exponentialRampToValueAtTime(0.42 * nivel + 0.0002, t + 0.004)
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.03)
+            src.connect(f).connect(g).connect(a.master)
+            src.start(t, Math.random() * 1.5)
+            src.stop(t + 0.04)
+          }
+          ruido(a, t0, DUR, { freq: 160, q: 0.7, ganho: 0.12, ataque: 0.3, tipo: "lowpass" })
+        },
+        /** The break's two-tone chime, as a theatre's. */
+        intervalo(a, t) {
+          ;[
+            [659.25, 0],
+            [523.25, 0.55],
+          ].forEach(([f, dt]) => {
+            for (const [mult, ganho] of [
+              [1, 0.16],
+              [2.01, 0.05],
+              [3.98, 0.02],
+            ]) {
+              const o = a.ctx.createOscillator()
+              o.frequency.value = f * mult
+              const g = a.ctx.createGain()
+              g.gain.setValueAtTime(0.0001, t + dt)
+              g.gain.exponentialRampToValueAtTime(ganho, t + dt + 0.01)
+              g.gain.exponentialRampToValueAtTime(0.0001, t + dt + 1.8)
+              o.connect(g).connect(a.master)
+              o.start(t + dt)
+              o.stop(t + dt + 1.9)
+            }
+          })
+        },
+        /** The seats' cheer: a short swell of the room's crowd, under the content's own sound. */
+        torcida(a, t) {
+          ruido(a, t, 2.6, { freq: 900, q: 0.5, ganho: 0.2, ataque: 0.25 })
+          ruido(a, t + 0.05, 2.4, { freq: 2200, q: 0.9, ganho: 0.1, ataque: 0.3 })
+        },
+      }
+      const sonsTocados = []
+      function tocar(nome) {
+        if (!noAr) return
+        sonsTocados.push([nome, performance.now() / 1000])
+        if (audio && audio.ctx.state === "running") SONS[nome](audio, audio.ctx.currentTime + 0.02)
+      }
+      /** The sounds played since `desde` (seconds, performance.now's) rendered offline into a WAV, for previews. */
+      async function renderizarSom(desde, dur) {
+        const ctx = new OfflineAudioContext(2, Math.ceil(dur * 48000), 48000)
+        const master = ctx.createGain()
+        master.gain.value = 0.55
+        master.connect(ctx.destination)
+        const a = { ctx, master, buf: ruidoBranco(ctx) }
+        for (const [nome, t] of sonsTocados) if (t >= desde && t - desde < dur) SONS[nome](a, t - desde + 0.02)
+        const b = await ctx.startRendering()
+        const n = b.length
+        const dv = new DataView(new ArrayBuffer(44 + n * 4))
+        const str = (o, x) => [...x].forEach((c, k) => dv.setUint8(o + k, c.charCodeAt(0)))
+        str(0, "RIFF")
+        dv.setUint32(4, 36 + n * 4, true)
+        str(8, "WAVEfmt ")
+        dv.setUint32(16, 16, true)
+        dv.setUint16(20, 1, true)
+        dv.setUint16(22, 2, true)
+        dv.setUint32(24, 48000, true)
+        dv.setUint32(28, 48000 * 4, true)
+        dv.setUint16(32, 4, true)
+        dv.setUint16(34, 16, true)
+        str(36, "data")
+        dv.setUint32(40, n * 4, true)
+        const L = b.getChannelData(0)
+        const R = b.getChannelData(1)
+        for (let i = 0; i < n; i++) {
+          dv.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true)
+          dv.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true)
+        }
+        let bin = ""
+        const u8 = new Uint8Array(dv.buffer)
+        for (let i = 0; i < u8.length; i += 0x8000) bin += String.fromCharCode(...u8.subarray(i, i + 0x8000))
+        return btoa(bin)
+      }
+
+      // ---------- the session and its etapa ----------
+      const LER = "cinema:sessao"
+      const ESTADO = "cinema:estado"
+      function lerDesejado() {
+        let d = null
+        try {
+          d = JSON.parse(localStorage.getItem(LER) || "null")
+        } catch {}
+        d = d && typeof d === "object" ? d : {}
+        if (params.get("sessao")) d.sessao = params.get("sessao")
+        if (params.get("etapa")) d.etapa = params.get("etapa")
+        if (params.get("conteudo")) {
+          const [tipo, ...resto] = params.get("conteudo").split(":")
+          d.conteudo = { tipo, valor: resto.join(":") }
+        }
+        return d
+      }
+      const ETAPAS = new Set(["antes", "fita", "conteudo", "intervalo"])
+      let desejado = lerDesejado()
+      let sessao = null
+      let etapa = "antes"
+      let conteudo = null // the playing content (cinema/tela.js)
+      let fita = null // { id, el (the frame) }
+      let painel = null
+      let aberta = 0 // the curtains: 0 closed, 1 open (eased in the frame loop)
+      let abrindo = { de: 0, para: 0, desde: 0 }
+      let escuro = 0 // house lights: 0 on, 1 off
+      let ultimoAgito = Number(desejado.agito) || 0
+      const corDaSessao = new THREE.Color()
+
+      function aplicar() {
+        const s = sessaoPorId(desejado.sessao)
+        const mudouSessao = s !== sessao
+        sessao = s
+        corDaSessao.set(s.cor)
+        // the poster
+        if (mudouSessao) {
+          $("cartaz-titulo").textContent = s.titulo
+          $("cartaz-sub").textContent = s.subtitulo ?? ""
+          painel?.parar?.()
+          painel = null
+          const caixaPainel = $("painel")
+          caixaPainel.innerHTML = ""
+          $("cartaz").classList.toggle("com-painel", !!s.painel)
+          if (s.painel === "rlcs") import("./cinema/painel-rlcs.js").then(({ criarPainelRlcs }) => {
+            if (sessao !== s) return
+            painel = criarPainelRlcs(caixaPainel, { aoJogo: (j) => agito(5, j?.time?.nome ?? null), aoMudar: timesMudaram })
+            timesMudaram()
+          })
+          else desenharPlateiaNoCartaz()
+          timesMudaram()
+        }
+        // the content: replaced only when it changes
+        const c = desejado.conteudo?.tipo ? desejado.conteudo : s.conteudo
+        const chave = `${c?.tipo ?? "obs"}:${String(c?.valor ?? "").trim()}`
+        if (conteudo?.chave !== chave) {
+          conteudo?.destruir()
+          conteudo = criarConteudo($("conteudos"), c)
+        }
+        // the tape: its frame loaded ahead (it waits, silent, until it's told it's on)
+        const fitaId = desejado.fita !== undefined ? desejado.fita : s.fita
+        const def = fitaId ? fitaPorId(fitaId) : null
+        if ((fita?.id ?? null) !== (def?.id ?? null)) {
+          fita?.el.remove()
+          fita = null
+          if (def) {
+            const el = document.createElement("iframe")
+            el.id = "fita"
+            el.allow = "autoplay; keyboard-map"
+            el.src = def.url + (def.url.includes("?") ? "&" : "?") + "embutido" + (params.has("captura") ? "&captura" : "")
+            // (the tape listens only once its data is in: told again over its first seconds, never later, so the
+            // dock's pause and a finished tape are left alone)
+            el.addEventListener("load", () => [0, 1000, 3000, 6000, 10000].forEach((ms) => setTimeout(() => fita?.el === el && contarFita(true), ms)))
+            $("tela").append(el)
+            fita = { id: def.id, el, def }
+          }
+        }
+        // the etapa
+        let e = ETAPAS.has(desejado.etapa) ? desejado.etapa : "antes"
+        if (e === "fita" && !fita) e = "conteudo"
+        const antes = etapa
+        etapa = e
+        const abre = e === "fita" || e === "conteudo"
+        if (abre !== abrindo.para > 0.5) {
+          abrindo = { de: aberta, para: abre ? 1 : 0, desde: performance.now() }
+          tocar("cortina")
+        }
+        if (antes !== e) {
+          if (abre && (antes !== "fita" && antes !== "conteudo")) setTimeout(() => tocar("projetor"), 700)
+          if (e === "intervalo") setTimeout(() => tocar("intervalo"), 900)
+        }
+        // the marquee
+        const letreiro = $("letreiro")
+        letreiro.classList.toggle("fora", abre)
+        $("letreiro-eyebrow").textContent = e === "intervalo" ? "Intervalo" : "Em breve"
+        $("letreiro-titulo").textContent = e === "intervalo" ? "Já voltamos" : s.titulo
+        $("letreiro-sub").textContent = e === "intervalo" ? s.titulo : s.subtitulo ?? ""
+        // what shows on the screen
+        if (fita) fita.el.classList.toggle("vista", e === "fita")
+        const caixa = $("conteudos")
+        caixa.style.opacity = e === "fita" ? 0 : 1
+        volumes()
+        contarFita()
+        // a cheer from the dock
+        const ag = Number(desejado.agito) || 0
+        if (ag > ultimoAgito) {
+          ultimoAgito = ag
+          if (Date.now() - ag < 15000) agito(5, desejado.agitoTime ?? null)
+        }
+        publicar(true)
+      }
+      function volumes() {
+        conteudo?.volume(noAr && etapa === "conteudo" ? 1 : 0)
+      }
+      let fitaNoAr = null
+      function contarFita(forcar = false) {
+        if (!fita) return
+        const sim = noAr && etapa === "fita"
+        if (sim === fitaNoAr && !forcar) return
+        fitaNoAr = sim
+        fita.el.contentWindow?.postMessage({ fita: "noAr", sim }, "*")
+      }
+      addEventListener("message", (e) => {
+        if (!fita || e.source !== fita.el.contentWindow) return
+        if (e.data?.fita === "fim" && etapa === "fita") {
+          // the tape is over: the content (written for the dock, as if it had moved it on)
+          let guardado = {}
+          try {
+            guardado = JSON.parse(localStorage.getItem(LER) || "null") ?? {}
+            localStorage.setItem(LER, JSON.stringify({ ...guardado, sessao: guardado.sessao ?? sessao.id, etapa: "conteudo", em: Date.now() }))
+          } catch {}
+          desejado = { ...desejado, etapa: "conteudo" }
+          aplicar()
+        }
+      })
+      addEventListener("storage", (ev) => {
+        if (ev.key !== LER) return
+        desejado = lerDesejado()
+        aplicar()
+      })
+
+      let escrito = ""
+      function publicar(forcar = false) {
+        const c = desejado.conteudo?.tipo ? desejado.conteudo : sessao?.conteudo
+        const times = timesDaSessao().map(({ lado, nome, exibir, cor, chave }) => ({ lado, nome, exibir, cor, chave }))
+        const e = { sessao: sessao?.id, etapa, noAr, conteudo: c ?? null, fita: fita?.id ?? null, plateia: sentadosAgora(), times, torcida: times.length ? contagemTorcida() : null }
+        const txt = JSON.stringify(e)
+        if (!forcar && txt === escrito) return
+        escrito = txt
+        try {
+          localStorage.setItem(ESTADO, JSON.stringify({ ...e, em: Date.now() }))
+        } catch {}
+      }
+      setInterval(() => publicar(true), 2000)
+
+      function desenharPlateiaNoCartaz() {
+        const n = sentadosAgora()
+        $("painel").innerHTML = `
+          <p class="plateia-num">${n}<small>${n === 1 ? "pessoa na plateia" : "pessoas na plateia"}</small></p>
+          <p class="dica">Falou no chat, ganhou poltrona. <b>Seu personagem</b> se vira pra falar com a gente.</p>`
+      }
+      setInterval(() => {
+        if (!sessao?.painel) desenharPlateiaNoCartaz()
+      }, 3000)
+
+      // ---------- on the air ----------
+      function noArAgora(sim) {
+        if (sim === noAr) return
+        noAr = sim
+        if (audio) sim ? audio.ctx.resume() : audio.ctx.suspend()
+        if (!sim) for (const f of [...naSala.values()]) if (f.sai) sumir(f)
+        volumes()
+        contarFita()
+        publicar(true)
+      }
+      addEventListener("obsSourceActiveChanged", ({ detail }) => noArAgora(!!detail?.active))
+      if (EM_OBS) {
+        try {
+          window.obsstudio.getCurrentScene?.((cena) => {
+            if (/cinema/i.test(cena?.name ?? "")) noArAgora(true)
+          })
+        } catch {}
+      } else audio?.ctx.resume()
+
+      // ---------- each frame ----------
+      const v = new V3()
+      const naTela = (obj, dy = 0, out = {}) => {
+        obj.getWorldPosition(v)
+        v.y += dy
+        v.project(camPlateia)
+        out.x = ((v.x + 1) / 2) * W
+        out.y = ((1 - v.y) / 2) * H
+        return out
+      }
+      const cabecaV = new V3()
+      const cabecaTela = (f, out = {}) => {
+        if (!f.boneco.osso("cabeca", cabecaV)) return naTela(f.boneco.raiz, 4, out)
+        cabecaV.project(camPlateia)
+        out.x = ((cabecaV.x + 1) / 2) * W
+        out.y = ((1 - cabecaV.y) / 2) * H
+        return out
+      }
+      const corRim = new THREE.Color()
+      const RIM_PADRAO = new THREE.Color("#85A7FF")
+      const rimDir = new V3(0, 0.55, -1).normalize()
+      let ultimo = 0
+      let antes = performance.now()
+      let cortinasPendentes = true
+      // How far a head (its hair or hat's top) may come over the picture's bottom edge, in px (the official broadcast's
+      // HUD lives there): at rest the front row none and the row behind its hats' tops; talking a little more; cheering
+      // the head as much, the raised arms going higher (measured with sobreposicao(): ~30 px at rest, ~50 talking,
+      // ~60 cheering, whatever the hair or hat).
+      const ACIMA = { parado: [0, 20], fala: [44, 52], festa: [36, 36] }
+      const cabV = new V3()
+      const telaY = (p) => ((1 - v.copy(p).project(camPlateia).y) / 2) * H
+      const placas = []
+      function quadro(agora) {
+        requestAnimationFrame(quadro)
+        if (!noAr || agora - ultimo < 1000 / 30 - 2) return
+        ultimo = agora
+        const dt = Math.min(0.1, (agora - antes) / 1000)
+        antes = agora
+        const t = agora / 1000
+
+        // the curtains, 1.5 s
+        const k = clamp01((agora - abrindo.desde) / 1500)
+        const antesAberta = aberta
+        aberta = abrindo.de + (abrindo.para - abrindo.de) * suave(k)
+        const balanco = (aberta - antesAberta) / Math.max(dt, 1 / 60) / 1.2
+        // (only while they move, and once more to settle)
+        if (aberta !== antesAberta || cortinasPendentes) {
+          for (const c of cortinas) c.ajustar(1 - aberta, balanco)
+          cortinasPendentes = aberta !== antesAberta
+        }
+        // the house lights follow the curtains, a little behind
+        escuro += (aberta - escuro) * Math.min(1, dt * 1.6)
+        const tremula = 0.85 + 0.15 * Math.sin(t * 7.1) * Math.sin(t * 2.3 + 1)
+        luzSala.intensity = 1.25 - 0.85 * escuro
+        solSala.intensity = 1.5 - 1.1 * escuro
+        spot.material.opacity = (1 - aberta) * 0.9
+        luzDaTela.material.color.copy(corDaSessao)
+        luzDaTela.material.opacity = escuro * 0.55 * tremula
+        // the audience: dimmer in the dark, the screen's light on their heads
+        luzAmb.intensity = 1.5 - 0.75 * escuro
+        luzFrente.intensity = 0.9 - 0.6 * escuro
+        luzTela.color.copy(corDaSessao)
+        luzTela.intensity = 1.6 * escuro * tremula
+        corRim.copy(RIM_PADRAO).lerp(corDaSessao.clone().lerp(new THREE.Color("#ffffff"), 0.35), escuro)
+        const fator = 1 - 0.38 * escuro
+
+        const festa = agora < festaAte
+        let quemFala = null
+        for (const [login, f] of naSala) {
+          const b = f.boneco
+          const ent = ease(Math.min(1, (agora - f.chegou) / 500))
+          const s = f.sai ? 1 - ease(Math.min(1, (agora - f.sai) / 450)) : 1
+          if (f.sai && s <= 0) {
+            sumir(f)
+            continue
+          }
+          const fala = agora < f.falaAte
+          if (fala) quemFala = f
+          const emFesta = festa && agora > (f.festaDe ?? 0)
+          const triste = agora < (f.tristeAte ?? 0)
+          // up: to talk (kneeling on the seat, turned to us, as one does in a cinema) or to cheer (at the screen; the
+          // row behind only half up). Either way their heads stay under ACIMA's lines (below).
+          const frente = f.lugar < FILAS[0].n
+          const peAlvo = !f.carregado ? 0 : emFesta ? (frente ? 1 : 0.6) : fala ? 0.35 : 0
+          f.pe += (peAlvo - f.pe) * Math.min(1, dt * 5)
+          let giroAlvo = Math.PI
+          if (fala && !emFesta) {
+            // turned to the camera
+            giroAlvo = Math.atan2(camPlateia.position.x - f.base.x, camPlateia.position.z - f.base.z)
+          } else if (emFesta) giroAlvo = Math.PI + f.desvio * 0.6
+          let dg = giroAlvo - f.giro
+          dg = Math.atan2(Math.sin(dg), Math.cos(dg))
+          f.giro += dg * Math.min(1, dt * 4)
+          b.raiz.rotation.y = f.giro
+          // the clip
+          if (f.carregado) {
+            if (emFesta && f.pe > 0.3) b.acao(b.tem("comemora") ? "comemora" : "parado", { transicao: 0.3 })
+            else if (peAlvo && f.pe > 0.15) b.acao("parado", { transicao: 0.4 })
+            else if (!peAlvo && f.pe < 0.6) b.acao(clipeSentado(b), { transicao: 0.45 })
+          }
+          if (f.carregado && f.assentoY === undefined && f.pe < 0.01 && ent >= 1 && agora - f.chegou > 900) sentarNaPoltrona(f)
+          const sentadoY = f.assentoY ?? ASSENTO_Y
+          const emPe = f.quadrilEmPe ?? ASSENTO_Y * 1.3
+          b.raiz.position.y = f.base.y + sentadoY + (emPe - sentadoY) * f.pe + (1 - ent) * 1.5 + Math.sin(t * 1.6 + f.fase) * 0.03 + (emFesta ? Math.max(0, Math.sin(t * 7 + f.fase)) * 0.35 : 0)
+          // a step forward off the seat when up, so the back of the seat doesn't cut them
+          b.raiz.position.z = f.base.z - 0.1 - f.pe * 0.9
+          b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * ent)))
+          // the head: at whoever talks, if it's a neighbour; at the screen otherwise
+          let olha = 0
+          if (falante && falante !== f && agora < falante.falaAte && !falante.sai && Math.abs(falante.base.x - f.base.x) < LARG_POLTRONA * 2.6) {
+            olha = Math.max(-1.1, Math.min(1.1, Math.atan2(falante.base.x - f.base.x, 2) * (f.base.z < falante.base.z ? -1 : 1)))
+          }
+          f.olha += (olha - f.olha) * Math.min(1, dt * 3)
+          // the other side's crowd after a game: heads hanging, shaking slowly (it reads from behind)
+          if (triste && !fala) b.olhar(-f.olha + Math.sin(t * 2.2 + f.fase) * 0.35, 0.55)
+          else b.olhar(-f.olha, fala ? 0 : -0.12)
+          b.atualizar(t + f.fase)
+          // never over the picture's bottom past ACIMA's px: whoever's head would be is lowered (its legs are out of
+          // sight, behind the seats or under the frame), whatever their hair or hat
+          if (f.cabecaAcima !== undefined) {
+            b.raiz.updateMatrixWorld(true)
+            if (b.osso("cabeca", cabV)) {
+              const lim = SCREEN.y + SCREEN.h - (emFesta ? ACIMA.festa : fala ? ACIMA.fala : ACIMA.parado)[frente ? 0 : 1]
+              cabV.y += f.cabecaAcima * b.raiz.scale.y
+              const y1 = telaY(cabV)
+              if (y1 < lim) {
+                cabV.y -= 1
+                const porUnidade = telaY(cabV) - y1
+                if (porUnidade > 0) {
+                  b.raiz.position.y -= (lim - y1) / porUnidade
+                  b.raiz.updateMatrixWorld(true)
+                }
+              }
+            }
+          }
+          if (fala) b.boca(0.25 + 0.35 * Math.abs(Math.sin(t * 11 + f.fase)), Math.sin(t * 5 + f.fase) > 0 ? "A" : "O")
+          if (emFesta) b.emocao("grito")
+          else if (triste) b.emocao("triste")
+          else if (fala) b.emocao("alegre")
+          else if (agora > f.proxPisca) {
+            b.emocao("pisca")
+            f.piscaAte = agora + 130
+            f.proxPisca = agora + 2500 + Math.random() * 4500
+          } else if (agora > f.piscaAte) b.emocao("normal")
+          // the light on them
+          if (f.mats) for (const m of f.mats) m.u.uFator.value.copy(m.base).multiplyScalar(fator)
+          if (f.rim) {
+            f.rim.cor.copy(corRim)
+            f.rim.dir.value.copy(rimDir)
+            f.rim.forca.value = 0.75 + 0.25 * escuro
+          }
+          // the name on their shoulders, the line beside their head
+          const c = cabecaTela(f)
+          const base = naTela(b.raiz, 0)
+          placas.push({ f, x: c.x, y: Math.min(H - 34, Math.max(SCREEN.y + SCREEN.h + 6, c.y + 34, Math.min(base.y - 6, c.y + 70))), w: f.rotuloW ?? (f.rotuloW = f.rotulo.offsetWidth || 120), prio: (fala ? 0 : 2) + (f.lugar < FILAS[0].n ? 0 : 1) })
+          f.rotulo.classList.toggle("vira", fala)
+          if (f.balao) {
+            const bw = f.balao.offsetWidth || 300
+            const bh = f.balao.offsetHeight || 60
+            // beside the head (the side with room), its top kept off the screen's picture while it plays
+            const direita = c.x + 70 + bw < W - 24
+            const x = direita ? c.x + 64 : c.x - 64 - bw
+            const minTopo = aberta > 0.5 ? SCREEN.y + SCREEN.h + 6 : 300
+            const y = Math.max(minTopo, Math.min(H - bh - 16, c.y - bh / 2 - 20))
+            f.balao.style.left = `${Math.max(16, x)}px`
+            f.balao.style.top = `${y}px`
+          }
+        }
+        if (quemFala) falante = quemFala
+        // the names never on top of each other: the talker's and the nearer row's first, the others moved a step up or
+        // down out of their way
+        placas.sort((a, b) => a.prio - b.prio)
+        const postas = []
+        for (const p of placas) {
+          let y = p.y
+          for (const dy of [0, -30, 30, -60, 60]) {
+            const yy = Math.min(H - 32, p.y + dy)
+            if (!postas.some((o) => Math.abs(o.x - p.x) < (o.w + p.w) / 2 + 6 && Math.abs(o.y - yy) < 30)) {
+              y = yy
+              break
+            }
+          }
+          postas.push({ x: p.x, y, w: p.w })
+          p.f.rotulo.style.left = `${p.x}px`
+          p.f.rotulo.style.top = `${y}px`
+        }
+        placas.length = 0
+        vazia.style.opacity = sentadosAgora() ? 0 : 1
+
+        render.clear()
+        render.render(sala, camSala)
+        render.clearDepth()
+        render.render(plateia, camPlateia)
+      }
+      requestAnimationFrame(quadro)
+
+      // start
+      cortinas.forEach((c) => c.ajustar(1))
+      aplicar()
+      // closed at load whatever the etapa (they open on the first frame, with their sound off the air)
+      {
+        const abre = etapa === "fita" || etapa === "conteudo"
+        aberta = params.has("etapa") && abre ? 1 : 0
+        abrindo = { de: aberta, para: abre ? 1 : 0, desde: performance.now() }
+        escuro = aberta
+      }
+
+      // ---------- ?demo ----------
+      if (DEMO) {
+        globalThis.falarNoChat = (user, text) => falou({ user, name: user, text, quando: Date.now() })
+        globalThis.entrarNoChat = (...logins) => {
+          for (const l of logins) presentes.set(l, Date.now())
+          sentarPresentes()
+        }
+        globalThis.agito = agito
+        globalThis.torcer = (login, time) => torcer(login, time, Date.now())
+        const gente = [
+          ["rafa", "boa noite!"],
+          ["giovana.gc", "começou?"],
+          ["tiago.mendes", "trouxe pipoca"],
+          ["marinamarina", "que telão"],
+          ["lucas_s", "cheguei"],
+          ["exp0nja", "!torco gentle"],
+          ["mukkinhas", "!torco geng"],
+          ["duoiinggoo", "boa noite galera"],
+          ["hartzws", "!torco zen"],
+          ["leila_m_30", "sentei na frente"],
+          ["neilahm", "oi chat"],
+          ["o_jkxss", "aumenta o volume"],
+        ]
+        gente.forEach(([user], k) => setTimeout(() => falou({ user, name: user, text: "", quando: Date.now() - 120000 }), 200 + k * 200))
+        let n = 0
+        if (!params.has("calado")) setInterval(() => {
+          const [user, text] = gente[n++ % gente.length]
+          falou({ user, name: user, text, quando: Date.now() })
+        }, 5200)
+        if (!params.has("etapa")) {
+          const ciclo = ["antes", "conteudo", "intervalo"]
+          let i = 0
+          setInterval(() => {
+            i = (i + 1) % ciclo.length
+            desejado = { ...desejado, etapa: ciclo[i] }
+            aplicar()
+          }, 12000)
+        }
+        // a game now and then, won by either side
+        if (!params.has("calado")) setInterval(() => etapa === "conteudo" && agito(5, timesDaSessao()[Math.random() < 0.5 ? 0 : 1]?.nome ?? null), 23000)
+      }
+      /** How many px of the fans' layer come over the picture's bottom edge right now (its alpha, x over the screen). */
+      function sobreposicao() {
+        render.clear()
+        render.render(plateia, camPlateia)
+        const gl = render.getContext()
+        const h = SCREEN.y + SCREEN.h
+        const buf = new Uint8Array(SCREEN.w * h * 4)
+        gl.readPixels(SCREEN.x, H - h, SCREEN.w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf)
+        let acima = 0
+        for (let r = h - 1; r >= 0 && !acima; r--) {
+          for (let i = r * SCREEN.w * 4 + 3, fim = (r + 1) * SCREEN.w * 4; i < fim; i += 4) {
+            if (buf[i] > 16) {
+              acima = r + 1
+              break
+            }
+          }
+        }
+        const agora = performance.now()
+        const fs = [...naSala.values()].filter((f) => !f.sai)
+        return { acima, falando: fs.filter((f) => agora < f.falaAte).length, festa: agora < festaAte, emPe: Math.max(0, ...fs.map((f) => f.pe)) }
+      }
+      window.__cinema = { sobreposicao, cam: camPlateia, THREE, naSala, lugares, sons: sonsTocados, renderizarSom, agito, torcer: (login, time) => torcer(login, time, Date.now()), times: () => timesDaSessao(), aplicar: (d) => ((desejado = { ...desejado, ...d }), aplicar()), estado: () => ({ sessao: sessao?.id, etapa, aberta, sentados: sentadosAgora() }) }
+    </script>
+  </body>
+</html>

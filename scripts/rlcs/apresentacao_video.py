@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""A preview video of the RLCS pre-show (public/stream/rlcs-apresentacao.html), with its sound.
+"""A preview video of the RLCS pre-show (public/stream/fitas/rlcs.html, or any fita on the kit), with its sound.
 
 Opens the page with ?captura in headless Chromium, moves its clock frame by frame (window.__captura.avancar), takes
 each frame as a JPEG into ffmpeg, then renders the sounds it played offline (the same recipes, som.js) and puts them
 under the picture. Never while Luan is live: it takes the CPU for a few minutes.
 
   uv run --no-project --with playwright python3 scripts/rlcs/apresentacao_video.py \\
-      --url "http://127.0.0.1:8817/stream/rlcs-apresentacao.html?segmento=1" --saida previa.mp4 [--segundos 90]
+      --url "http://127.0.0.1:8817/stream/fitas/rlcs.html?serie=final" --saida previa.mp4 [--segundos 90]
 
 The page plays until its last slide (or the segment's, with ?segmento=) and stops there; --segundos cuts it short.
 """

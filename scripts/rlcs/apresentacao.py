@@ -6,11 +6,11 @@ Reads what the co-stream's hub (scripts/rlcs/rlcs.mjs) already has: the bracket 
 (its GET /estado, or the file given with --estado) and the official replays' stats from ballchasing
 (~/.cache/muanlartins/rlcs/replays/*.json). Each BLAST game is matched to its replay by the two teams, the score and
 the time (the RLCS Referee also uploads test games and replays of games played again, which match nothing). Writes
-public/stream/rlcs-apresentacao/numeros.json: each team's path, series and games won, goals, shots, saves, possession
+public/stream/fitas/rlcs/numeros.json: each team's path, series and games won, goals, shots, saves, possession
 and demos per game, and each player's numbers over the event, plus the event's leaders.
 
 Run it again before each day (the group gets the day's replays at night):
-  python3 scripts/rlcs/apresentacao.py [--estado estado.json] [--saida public/stream/rlcs-apresentacao/numeros.json]
+  python3 scripts/rlcs/apresentacao.py [--estado estado.json] [--saida public/stream/fitas/rlcs/numeros.json]
 """
 import argparse
 import collections
@@ -22,7 +22,7 @@ import urllib.request
 
 PASTA = os.path.expanduser("~/.cache/muanlartins/rlcs")
 AQUI = os.path.dirname(os.path.abspath(__file__))
-SAIDA = os.path.join(AQUI, "..", "..", "public", "stream", "rlcs-apresentacao", "numeros.json")
+SAIDA = os.path.join(AQUI, "..", "..", "public", "stream", "fitas", "rlcs", "numeros.json")
 
 # The names the replays give the teams (the in-game team name), as BLAST names them.
 NOMES = {
