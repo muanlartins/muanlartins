@@ -1,14 +1,8 @@
 {
   "data": "2026-12-10",
   "nome": "champion",
-  "partidas": [
-    4,
-    5,
-    6
-  ],
-  "fim": {
-    "6": "58:20"
-  },
+  "partidas": [4, 5, 6],
+  "fim": { "6": "58:20" },
   "capitulos": {
     "4": "Partida 1: o Pão entra no duo",
     "5": "Partida 2: 5 a 0",
@@ -16,110 +10,5 @@
   },
   "titulo": "Subi pro Champion num gol de ouro",
   "descricao": "Duo ranqueado com o Pão atrás do Champion 1 no 2v2: três vitórias seguidas, a última um 4 a 3 na prorrogação que me botou no Champion.",
-  "publicar": "2026-12-23T12:00:00-03:00",
-  "gancho": {
-    "batidas": [
-      {
-        "de": "55:00.90",
-        "ate": "55:06.30",
-        "titulo": [
-          "3 A 3",
-          "QUEM GANHA, SOBE PRO CHAMPION"
-        ],
-        "falas": [
-          [
-            "55:01.14",
-            "55:02.02",
-            "Partida que chama"
-          ],
-          [
-            "55:02.36",
-            "55:04.32",
-            "a subida pro Champion 1,"
-          ],
-          [
-            "55:04.66",
-            "55:06.06",
-            "partida decisiva."
-          ]
-        ]
-      },
-      {
-        "lento": 0.5,
-        "de": "56:57.08",
-        "ate": "56:58.48",
-        "contato": "56:57.88",
-        "foco": [
-          900,
-          420
-        ],
-        "titulo": [
-          "0:00 NO RELÓGIO"
-        ],
-        "titulo_depois": [
-          "NÃO ENTROU!"
-        ]
-      },
-      {
-        "de": "56:58.30",
-        "ate": "57:04.18",
-        "titulo": [
-          "PRORROGAÇÃO",
-          "GOL DE OURO"
-        ],
-        "titulo_lugar": "baixo",
-        "falas": [
-          [
-            "56:58.52",
-            "56:59.60",
-            "Beleza, beleza."
-          ],
-          [
-            "56:59.64",
-            "57:00.94",
-            "Respira, respira…"
-          ],
-          [
-            "57:02.06",
-            "57:02.80",
-            "Respira,"
-          ],
-          [
-            "57:02.84",
-            "57:03.96",
-            "nação brasileira!"
-          ]
-        ]
-      },
-      {
-        "de": "57:34.40",
-        "ate": "57:38.65",
-        "titulo": [
-          "QUEM FAZ,",
-          "SOBE PRO CHAMPION"
-        ],
-        "falas": [
-          [
-            "57:34.66",
-            "57:35.60",
-            "O Pão vai levando"
-          ],
-          [
-            "57:35.60",
-            "57:36.62",
-            "a bola pra ofensiva."
-          ],
-          [
-            "57:36.88",
-            "57:38.40",
-            "Liberdade aérea do Pão."
-          ]
-        ]
-      }
-    ],
-    "pergunta": [
-      "QUEM FAZ",
-      "O GOL DE OURO?"
-    ]
-  }
+  "publicar": "2026-12-23T12:00:00-03:00"
 }
