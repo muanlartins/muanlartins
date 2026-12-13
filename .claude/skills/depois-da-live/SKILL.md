@@ -139,7 +139,8 @@ What the first one taught, on top of the list above:
    report to him with its time, and so does what the frames show broken. It's his to decide what becomes work.
 10. **A video per chapter, then the live** (Luan, 2026-11-22: "quebrar por capítulo pro youtube", "só depois a live
    vem publicada"). `scripts/capitulos.py scripts/roteiros/capitulos/<date>-capitulo-<n>.json` plans, `--apply`
-   renders: the intro, the chapter whole, the outro, as 2c. The Prologue goes with chapter 1. Edges: in a pause of
+   renders: the intro, the chapter whole, the outro, joined as 2c's (Celeste's videos still open on the intro; the
+   2c hook hasn't been tried on them). The Prologue goes with chapter 1. Edges: in a pause of
    his microphone, from after the file select (its names stay out), each video up to where he moves on to the next
    chapter, the ad break left to the VOD. Marks: the chapter's story moments, checked on frames. Titles: his line as
    the hook. Thumbnails as 2c's, with the filter (`--folha capitulo-<n> --da-live 26,786,268,244`), one each, Claude's pick.
@@ -321,17 +322,38 @@ for him to approve when the day has a better story.
 ## 2c. The videos of the matches (since 11-17)
 
 Luan's plan from 11-17 (he'd said it on stream that day too: "só vídeos normais de 20 minutos"): the full VOD is held
-back and three videos of about 20 minutes go out first, each with three **whole** matches of the live, the intro and
-the outro, and the live's own transition between them. `scripts/partidas.py` does the edit; what takes judgment is a
-small roteiro per video in `scripts/roteiros/partidas/<date>-<nome>.json` (its docstring has the format).
+back and three videos of about 20 minutes go out first, each with three **whole** matches of the live, opened by a
+hook of about 20 seconds (since 2026-12-13; the intro until then), closed by the outro, and the live's own transition
+between them. `scripts/partidas.py` does the edit and `scripts/gancho.py` the hook; what takes judgment is a small
+roteiro per video in `scripts/roteiros/partidas/<date>-<nome>.json` (their docstrings have the format).
 
-**No editing beyond that.** The first version (11-17) had a cold open of three best moments, only the intro's first
-sentence, hard cuts and a card where the PC went down. Luan, 11-18: "os cortes ficaram HORRÍVEIS hahaha é
-impressionante como você não é bom nisso. Até a intro sofreu e ficou cortada coitada." What he asked for instead:
-the matches, the whole intro and the outro, "uma transição como a da live entre as partidas". He pointed to
-ApparentlyJack and Retals on YouTube as styles to learn from someday; until he says otherwise, don't add montages,
-zooms, cards or effects. The research of 11-17 (`pesquisa-videos-longos.md` beside this file) still holds for titles,
-schedule and policy; its editing advice was overruled by him.
+**Inside the matches, no editing.** The first version (11-17) had a cold open of three best moments from all over
+the video, only the intro's first sentence, hard cuts and a card where the PC went down. Luan, 11-18: "os cortes
+ficaram HORRÍVEIS hahaha é impressionante como você não é bom nisso. Até a intro sofreu e ficou cortada coitada."
+What he asked for instead: the matches whole, the outro, "uma transição como a da live entre as partidas"; don't add
+montages, zooms, cards or effects to the matches. He pointed to ApparentlyJack and Retals on YouTube as styles to
+learn from someday. The research of 11-17 (`pesquisa-videos-longos.md` beside this file) still holds for titles,
+schedule and policy.
+
+**The hook** (2026-12-13). A month of YouTube Analytics showed the cuts keeping almost everyone through the intro
+(~12 s) and only ~60% at ~24 s; the intro went for good and the first hook took its place. Luan, on it: "O gancho do
+vídeo ficou EXCELENTE! Acho que é assim que tem que ser mesmo." It's the reels' edit on the video's own story, and
+what keeps it from being the 11-18 montage:
+
+- **One story, the video's**: beats from its own matches that set up its title (2026-12-10's champion: "3 a 3, quem
+  ganha sobe pro Champion", the shot at 0:00 that didn't go in, overtime, the golden-goal attack), **in the order they
+  happened**, never reordered.
+- **Never the payoff.** It ends on the open question over the last frame held ("Quem faz o gol de ouro?"); the video
+  answers it. A beat may show an earlier result that sets the question up (the series at 1 a 1), never the end.
+- **Each beat on a pause of his microphone**, nothing cut mid-sentence: the plan prints `!` for an edge where his mic
+  is above -45 dB (between two sentences with no silence, a word gap of about -40 dB is the best there is; say so).
+- His camera big in the brand's frame when he talks; a slowed, pushed-in replay only for the play that deserves it
+  (half speed, a whoosh in, an impact on the touch), never over his narration (it slurs); a title per beat that
+  delivers on the video's title, placed under (`"titulo_lugar": "baixo"`) when the game's own scoreboard is up;
+  captions written by hand, proofread, names by nick (Exponja, Pão, JK), never blaming a teammate. A slow beat's
+  caption claims only what the picture shows (12-10's "no travessão" became "Não entrou!": the crossbar isn't
+  readable at that angle).
+- About 20 s in all, the question held 1.5 s.
 
 1. **Pick (Claude), approve (Luan).** `partidas.py <date>` lists the matches (where in Live.mp4, score, goals).
    Read the transcript with the matches and goals marked in (it's what tells the story: on 11-17 the cats turning
@@ -340,14 +362,20 @@ schedule and policy; its editing advice was overruled by him.
    (never "Parte 1"), the roteiro's `titulo`; partidas.py adds the game, the mode and the rank going into the first
    match, which Luan wants in every title (11-18), and "(corte da live)" (11-19: what's cut from a live says so in the
    title, the thumbnail's plate and the playlist, so the videos made for YouTube stand apart from the lives' replays):
-   `Minha gata desligou o PC no meio da ranqueada | Rocket League 3v3 Diamante 3 (corte da live)`. So the hook doesn't
-   say the rank again.
+   `Minha gata desligou o PC no meio da ranqueada | Rocket League 3v3 Diamante 3 (corte da live)`. So the title's hook
+   doesn't say the rank again. **The video's hook, too**: Claude picks its beats from the transcript and the events
+   (the dock's goals, the `Lances` clips' times, the Campeonato overlay's score in Live.mp4 for the private matches),
+   times the words (whisper with `-ml 1` on the mic track, `0:a:1`, of each stretch) and writes the roteiro's
+   `"gancho"`; `partidas.py <roteiro> --gancho` renders it alone (~3 min, into Windows' temp folder) and Claude looks
+   at its frames, then shows Luan the beats with their captions and the clip; he approves before the video is made.
 2. **Plan, then render**: `partidas.py <roteiro>` prints each match's edges (with his mic's level there: all should be
-   pauses, ≤ -60 dB; `!` lines say where none was found) and the chapters; then `--apply`: ~5 min per video (NVENC),
+   pauses, ≤ -60 dB; `!` lines say where none was found, and any hook edge that cuts a word) and the chapters (the
+   first is the hook's, "Abertura"); then `--apply` (it renders the hook first): ~8 min per video (NVENC),
    ~4 GB, `Videos\Lives\<date>\Cortes\<date> <nome>.mp4`, and `content/videos/<date>-<nome>.json` for YouTube (id empty,
    description with the chapters, Epic's disclaimer and links, `publish_at` from the roteiro's `publicar`), and its
-   captions beside the video (`<date> <nome>.srt`: the live's transcript in each match's piece, the intro's and
-   outro's words; `--legendas` writes only them for a video already made, `--registro` only the YouTube record). Each match
+   captions beside the video (`<date> <nome>.srt`: the hook's captions as written, the live's transcript in each
+   match's piece, the outro's words; `--legendas` writes only them for a video already made, `--registro` only the
+   YouTube record; `--saida <folder>` writes a preview there and no record). Each match
    starts just after the recording's own stinger into the game and ends at his first pause after the cut to Conversa;
    the stinger (transicao.webm) covers every join, as on the stream. Check a frame on each side of each join and the
    loudness (-14 to -16 LUFS).

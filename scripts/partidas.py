@@ -21,7 +21,8 @@ the dock's events and approved by Luan; everything else is fixed here:
       "jogo": {"3": "20:51.2-22:01.7"},                  # the game alone (Jogo.mp4) where the stream sat on Conversa
       "titulo": "Minha gata desligou o PC no meio da ranqueada",   # the hook; " | Rocket League 3v3 Diamante 3 (corte da live)" is added
       "descricao": "…",                                  # the description's first paragraph
-      "publicar": "2026-11-18T21:00:00-03:00"            # when YouTube publishes it
+      "publicar": "2026-11-18T21:00:00-03:00",           # when YouTube publishes it
+      "gancho": {…}                                      # the hook the video opens on (scripts/gancho.py)
     }
 
 A day without the dock's session (11-24: only casual and private matches, which the dock doesn't publish) names its
@@ -33,14 +34,24 @@ matches itself, with the mode for the title in place of the session's mode and r
 Their start and end stand where the dock's would: the start is the kickoff (the stinger into the game, when the dock
 switched, comes a few seconds before), the end the final whistle (the dock cuts to Conversa ~5.5 s after it).
 
-The video is the intro, the matches and the outro, each joined to the next by **the live's own transition**
+The video is the hook, the matches and the outro, each joined to the next by **the live's own transition**
 (transicao.webm, the stinger OBS plays between scenes: 1.32 s, the screen covered at 0.6 s), so it looks like the
-stream changing scene. Nothing else is added: no cold open, no cards, no zooms. Luan, 2026-11-18, on the first
-version (a montage of best moments, the intro's first sentence only, hard cuts, a card where the PC went down):
-"os cortes ficaram HORRÍVEIS… até a intro sofreu e ficou cortada"; he asked for the matches with the intro and the
-outro, and a transition like the live's between them.
+stream changing scene. Inside the matches nothing is added: no cards, no zooms.
 
-1. **The intro**, whole (Videos\\Partes\\Vídeos\\intro.mp4).
+How the opening got here. Luan, 2026-11-18, on the first version (a montage of best moments from all over the video,
+the intro's first sentence only, hard cuts, a card where the PC went down): "os cortes ficaram HORRÍVEIS… até a intro
+sofreu e ficou cortada"; he asked for the matches with the intro whole and the outro, and the live's transition
+between them, and so the videos were until 2026-12-13. That day a month of YouTube Analytics showed where they lost
+people: nearly everyone who opened one was still there at the intro's end (~12 s), only ~60% at ~24 s, as the first
+match opened on a countdown after an intro promising "análises das minhas próprias partidas". The intro went for good
+and a hook took its place (`gancho.py`), and Luan, on the first one: "O gancho do vídeo ficou EXCELENTE! Acho que é
+assim que tem que ser mesmo". What made it work where the montage failed: one story, the video's own, its beats in the
+order they happened, each on a pause of his microphone (nothing cut mid-sentence), the reels' edit (his camera big
+when he talks, a slowed replay of the play that matters, hand-written captions, a title that delivers on the video's
+title), and it ends on the open question with the last frame held, never showing the payoff: the video answers it.
+
+1. **The hook** (the roteiro's `"gancho"`, ~20 s, scripts/gancho.py), its own chapter. Claude picks its beats from the
+   transcript and the events and Luan approves them before the render; a roteiro without one opens on the first match.
 2. **The matches**, whole, from Live.mp4 (the stream as it went out: game, camera, chat, the crowd). Each starts just
    after the stinger the recording itself has when the dock switched to the game (found by the Klein covering the
    screen, 4 to 10 s before the dock's start), at a pause of his microphone, so the countdown and the kickoff are
@@ -62,9 +73,10 @@ part levelled to -14 LUFS like the intro and outro (loudnorm, as comentado.py). 
 and 10 dB of limiting on every explosion. Picture: 1080p60 as recorded, NVENC on Windows. Writes
 Videos\\Lives\\<date>\\Cortes\\<date> <nome>.mp4 and prints the chapters (YouTube needs each at least 10 s). With --apply it also
 writes the YouTube record, content/videos/<date>-<nome>.json, when it's missing (never over one), and the captions
-beside the video, <date> <nome>.srt (the live's transcript inside each match's piece, and the intro's and outro's
-words; out of the repository, since they have the other players' names as said), which youtube.py video uploads as
-the lives' are. Nothing is deleted.
+beside the video, <date> <nome>.srt (the hook's captions as its roteiro writes them, the live's transcript inside each
+match's piece, and the outro's words; out of the repository, since they have the other players' names as said), which
+youtube.py video uploads as the lives' are. `--gancho` renders only the hook, to look at before the video; `--saida`
+writes a preview elsewhere and no record. Nothing is deleted.
 """
 
 import argparse
@@ -83,7 +95,8 @@ from live import FFMPEG  # noqa: E402
 from youtube import srt  # noqa: E402
 from thumb import STEP, TIME_ZONE, frame, in_file, loudness, recording, wall  # noqa: E402
 from publicar import fora_do_ar  # noqa: E402
-from windows import PARTES, TEMP, VIDEOS, cortes_dir, home, run, to_windows  # noqa: E402
+from windows import PARTES, TEMP, cortes_dir, home, run, to_windows  # noqa: E402
+import gancho  # noqa: E402
 
 PARTS = PARTES / "Vídeos"
 INTRO, OUTRO = PARTS / "intro.mp4", PARTS / "outro-editado.mp4"
@@ -98,9 +111,9 @@ KLEIN = (0, 47, 167)  # the stinger's colour: covered = 95% of the frame within 
 FPS = 60
 CONVERSA = 3.0  # s: the least of Conversa kept after a match, between the recording's stinger and the join's
 
-# What the intro and the outro say, in their own seconds: the intro's from whisper on the first commented video, placed
-# by the intro's own pauses (speech starts at 0.3 s); the outro's as montagem.py has them (outro-editado is outro.mp4's
-# first 10.64 s).
+# What the intro (capitulos.py's Celeste videos still open on it; partidas.py's dropped it on 2026-12-13) and the outro
+# say, in their own seconds: the intro's from whisper on the first commented video, placed by the intro's own pauses
+# (speech starts at 0.3 s); the outro's as montagem.py has them (outro-editado is outro.mp4's first 10.64 s).
 INTRO_WORDS = [(0.3, 1.4, "Sejam muito bem-vindos!"),
                (1.54, 4.22, "Meu nome é Luan Martins e aqui nós estudamos os jogos."),
                (4.68, 7.64, "O que você vai ver são análises das minhas próprias partidas"),
@@ -290,7 +303,15 @@ def plan(roteiro):
     live = recording(date, "Live")
     gaps = pauses(date)
     day = {p["n"]: p for p in matches(date, roteiro)}
-    parts, problems = [{"kind": "intro", "label": "intro", "from": 0.0, "to": duration(INTRO)}], []
+    parts, problems = [], []
+    if roteiro.get("gancho"):
+        parts.append({"kind": "gancho", "label": "gancho", "from": 0.0, "to": gancho.length(roteiro),
+                      "file": gancho.arquivo(roteiro)})
+        for i, edge, db in gancho.bordas(roteiro):
+            if db > gancho.TALKING:
+                problems.append(f"gancho, batida {i}: {stamp(edge)} corta a fala ({db:.0f} dB no microfone)")
+    else:
+        problems.append("sem \"gancho\": o vídeo abre direto na primeira partida")
     jumps = [seconds(t) for t in roteiro.get("saltos", [])]
     for n in roteiro["partidas"]:
         p = day[n]
@@ -338,10 +359,12 @@ def duration(file):
 
 
 def chapters(roteiro, parts):
-    """[(video second, title)]: the intro, each match, the outro."""
+    """[(video second, title)]: the hook (or, in capitulos.py's videos, the intro), each match, the outro."""
     out, at = [], 0.0
     for part in parts:
-        if part["kind"] == "intro":
+        if part["kind"] == "gancho":
+            out.append((at, roteiro["gancho"].get("capitulo", "Abertura")))
+        elif part["kind"] == "intro":
             out.append((at, "Intro"))
         elif part["kind"] == "partida" and part.get("title"):
             out.append((at, part["title"]))
@@ -352,8 +375,9 @@ def chapters(roteiro, parts):
 
 
 def captions(roteiro, parts):
-    """[start, text, end] in the video's seconds: the intro's and outro's words, and the live's transcript
-    (content/lives/<date>.transcript.json, in Live.mp4's seconds) inside each match's piece."""
+    """[start, text, end] in the video's seconds: the hook's words as written in its roteiro (or the intro's), the
+    outro's, and the live's transcript (content/lives/<date>.transcript.json, in Live.mp4's seconds) inside each
+    match's piece."""
     said = json.loads((LIVES / f"{roteiro['data']}.transcript.json").read_text())
     lines, at = [], 0.0
     for p in parts:
@@ -362,6 +386,8 @@ def captions(roteiro, parts):
             # The transcript's lines start on whole seconds (cut down), so up to a second early: one that starts half
             # a second before the piece is its first, and one starting in its last half second belongs to the next.
             words = [(max(t - p["from"], 0.0), None, text) for t, text in said if p["from"] - 0.5 <= t < p["to"] - 0.5]
+        elif p["kind"] == "gancho":
+            words = [(a, z, text) for a, z, text in gancho.captions(roteiro)]
         else:
             words = INTRO_WORDS if p["kind"] == "intro" else OUTRO_WORDS
         for i, (start, end, text) in enumerate(words):
@@ -390,7 +416,8 @@ def render(roteiro, parts, out):
             graph.append(f"[{n}:v]setpts=PTS-STARTPTS,{video},{fit_v}[v{i}]")
             graph.append(f"[{n}:a:{ALL}]asetpts=PTS-STARTPTS,{audio},{LEVEL},{fit_a}[a{i}]")
         else:
-            source = INTRO if p["kind"] == "intro" else OUTRO
+            # the hook comes levelled already, as the intro and the outro
+            source = p["file"] if p["kind"] == "gancho" else INTRO if p["kind"] == "intro" else OUTRO
             args += ["-t", f"{length:.3f}", "-i", to_windows(source)]
             graph.append(f"[{n}:v]setpts=PTS-STARTPTS,{video},{fit_v}[v{i}]")
             graph.append(f"[{n}:a]asetpts=PTS-STARTPTS,{audio},{fit_a}[a{i}]")
@@ -479,6 +506,10 @@ def main():
     parser.add_argument("--legendas", action="store_true", help="only write the captions of a video already made")
     parser.add_argument("--registro", action="store_true",
                         help="only write the YouTube record of a video already made (when --apply stopped before it)")
+    parser.add_argument("--gancho", action="store_true",
+                        help="only render the hook (into Windows' temp folder), to look at and show Luan before the video")
+    parser.add_argument("--saida", type=Path,
+                        help="write the video and its captions to this folder (a preview) and no YouTube record")
     args = parser.parse_args()
     if args.apply:
         fora_do_ar()
@@ -511,12 +542,12 @@ def main():
         print(f"! título com {len(title(roteiro))} caracteres, o YouTube aceita 100: encurte o titulo ou o modo")
         if args.apply:
             sys.exit(1)
-    out = cortes_dir(roteiro["data"]) / f"{roteiro['data']} {roteiro['nome']}.mp4"
+    out = (args.saida or cortes_dir(roteiro["data"])) / f"{roteiro['data']} {roteiro['nome']}.mp4"
     subtitles = out.with_suffix(".srt")
     if args.legendas:
         lines = captions(roteiro, parts)
         subtitles.write_text(srt(lines), encoding="utf-8")
-        print(f"\nlegendas: {out.parent.relative_to(VIDEOS)}/{subtitles.name} ({len(lines)} falas)")
+        print(f"\nlegendas: {subtitles} ({len(lines)} falas)")
         return
     record = ROOT / "content" / "videos" / f"{roteiro['data']}-{roteiro['nome']}.json"
     if args.registro:
@@ -525,14 +556,22 @@ def main():
         youtube_record(roteiro, marks, record)
         print(f"\nregistro do YouTube: {record.relative_to(ROOT)} (id vazio até ele subir)")
         return
-    if not args.apply:
-        print(f"\n→ {out.parent.relative_to(VIDEOS)}/{out.name} (nada foi feito: rode com --apply)")
+    if args.gancho:
+        if not roteiro.get("gancho"):
+            sys.exit("o roteiro não tem \"gancho\"")
+        fora_do_ar()
+        print(f"\ngancho: {gancho.render(roteiro)}")
         return
+    if not args.apply:
+        print(f"\n→ {out} (nada foi feito: rode com --apply)")
+        return
+    if roteiro.get("gancho"):
+        gancho.render(roteiro)
     render(roteiro, parts, out)
-    print(f"feito: {out.parent.relative_to(VIDEOS)}/{out.name} ({duration(out) / 60:.1f} min)")
+    print(f"feito: {out} ({duration(out) / 60:.1f} min)")
     subtitles.write_text(srt(captions(roteiro, parts)), encoding="utf-8")
-    print(f"legendas: {out.parent.relative_to(VIDEOS)}/{subtitles.name}")
-    if not record.exists():
+    print(f"legendas: {subtitles}")
+    if not args.saida and not record.exists():
         youtube_record(roteiro, marks, record)
         print(f"registro do YouTube: {record.relative_to(ROOT)} (id vazio até ele subir)")
 

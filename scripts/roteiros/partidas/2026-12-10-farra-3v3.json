@@ -1,0 +1,131 @@
+{
+  "data": "2026-12-10",
+  "nome": "farra-3v3",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "1:15:36",
+      "1:24:05",
+      "Time o_jkxss 4-3"
+    ],
+    "2": [
+      "2:02:00",
+      "2:08:06",
+      "Time exp0nja 1-0"
+    ],
+    "3": [
+      "2:08:54",
+      "2:15:38",
+      "Time exp0nja 3-0"
+    ]
+  },
+  "fim": {
+    "1": "1:24:38",
+    "3": "2:16:38"
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "1": "3v3: eu, Arthur e Hartz contra JK, Duolingo e Pão",
+    "2": "MD3, jogo 1: o gol do Duolingo",
+    "3": "MD3, jogo 2: o hat-trick do Hartz"
+  },
+  "titulo": "Minha torcida me derrotou duas vezes",
+  "descricao": "Recém-chegado no Champion 1, entrei nos 3v3 da farra da torcida: o primeiro perdido por 4 a 3 pro time do JK, com o Duolingo e o Pão, e no fim a MD3 que o time do Exponja ganhou de 2 a 0, com hat-trick do Hartz.",
+  "publicar": "2026-12-23T21:00:00-03:00",
+  "inicio": {
+    "1": "1:15:57.5"
+  },
+  "gancho": {
+    "batidas": [
+      {
+        "de": "1:16:00.15",
+        "ate": "1:16:03.70",
+        "titulo": [
+          "3 CONTRA 3",
+          "CONTRA A MINHA TORCIDA"
+        ],
+        "falas": [
+          [
+            "1:16:00.60",
+            "1:16:02.85",
+            "Ó, isso aqui é a jogabilidade de Champion 1."
+          ],
+          [
+            "1:16:03.05",
+            "1:16:03.45",
+            "Gostou?"
+          ]
+        ]
+      },
+      {
+        "lento": 0.5,
+        "de": "1:22:22.60",
+        "ate": "1:22:24.55",
+        "contato": "1:22:24.40",
+        "foco": [
+          960,
+          520
+        ],
+        "titulo": [
+          "3 A 2, 0:09 NO RELÓGIO"
+        ],
+        "titulo_depois": [
+          "3 A 3!"
+        ]
+      },
+      {
+        "de": "1:22:54.30",
+        "ate": "1:22:58.10",
+        "titulo": [
+          "PRORROGAÇÃO",
+          "GOL DE OURO"
+        ],
+        "falas": [
+          [
+            "1:22:54.55",
+            "1:22:55.70",
+            "Bola vai sobrar no chão."
+          ],
+          [
+            "1:22:56.10",
+            "1:22:57.90",
+            "Exponja já chega somando no time."
+          ]
+        ]
+      },
+      {
+        "de": "2:08:05.10",
+        "ate": "2:08:11.30",
+        "titulo": [
+          "MD3",
+          "PERDEMOS O JOGO 1"
+        ],
+        "falas": [
+          [
+            "2:08:05.35",
+            "2:08:06.40",
+            "É, time azul."
+          ],
+          [
+            "2:08:06.88",
+            "2:08:08.90",
+            "A gente vai ter que suar"
+          ],
+          [
+            "2:08:09.00",
+            "2:08:11.00",
+            "se a gente quiser virar essa série, hein?"
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "DÁ PRA VIRAR",
+      "A SÉRIE?"
+    ]
+  }
+}

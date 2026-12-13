@@ -1,0 +1,118 @@
+{
+  "data": "2026-12-10",
+  "nome": "md3-narrada",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "1:28:35",
+      "1:36:57",
+      "Time arthurfeli_ 4-3"
+    ],
+    "2": [
+      "1:38:14",
+      "1:46:57",
+      "Time o_jkxss 3-2"
+    ],
+    "3": [
+      "1:48:28",
+      "1:54:28",
+      "Time arthurfeli_ 2-0"
+    ]
+  },
+  "fim": {
+    "1": "1:37:43",
+    "2": "1:47:22",
+    "3": "1:55:25"
+  },
+  "modo": "2v2 privada",
+  "capitulos": {
+    "1": "Jogo 1: prorrogação e uma aula de Arsenal reset",
+    "2": "Jogo 2: o flip reset do JK empata a série",
+    "3": "Jogo 3: Arthur e Duolingo campeões"
+  },
+  "titulo": "Nenhum Grand Champion supera um Platina 3 no auge",
+  "descricao": "A farra da torcida com uma MD3 2v2 narrada: o Arthur e o Duolingo contra o JK e o Exponja, Platina 3. O jogo 1 foi pra prorrogação, o JK empatou a série com um flip reset e o Arthur, na primeira live dele, fechou com o Duolingo por 2 a 0.",
+  "publicar": "2026-12-23T15:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "1:39:07.43",
+        "ate": "1:39:14.50",
+        "titulo": [
+          "PLATINA 3",
+          "CONTRA DOIS GRAND CHAMPIONS"
+        ],
+        "falas": [
+          [
+            "1:39:07.45",
+            "1:39:10.90",
+            "Olha a Exponjinha com uma excelente ofensiva,"
+          ],
+          [
+            "1:39:10.91",
+            "1:39:14.10",
+            "carregou a bola ali na frente do gol."
+          ]
+        ]
+      },
+      {
+        "de": "1:46:39.80",
+        "ate": "1:46:45.75",
+        "titulo": [
+          "JOGO 2, PRORROGAÇÃO",
+          "GOL DE OURO"
+        ],
+        "falas": [
+          [
+            "1:46:40.05",
+            "1:46:41.20",
+            "Sobe ela,"
+          ],
+          [
+            "1:46:41.45",
+            "1:46:43.00",
+            "um zen touch no capô,"
+          ],
+          [
+            "1:46:43.31",
+            "1:46:44.10",
+            "com carinho."
+          ],
+          [
+            "1:46:44.36",
+            "1:46:45.50",
+            "Um flip reset!"
+          ]
+        ]
+      },
+      {
+        "de": "1:47:08.45",
+        "ate": "1:47:14.15",
+        "titulo": [
+          "1 A 1 NA SÉRIE"
+        ],
+        "falas": [
+          [
+            "1:47:08.65",
+            "1:47:10.30",
+            "Nenhum GC supera"
+          ],
+          [
+            "1:47:10.30",
+            "1:47:13.80",
+            "o Platina 3 e o JK no auge."
+          ]
+        ],
+        "titulo_lugar": "baixo"
+      }
+    ],
+    "pergunta": [
+      "JOGO 3:",
+      "QUEM LEVA A SÉRIE?"
+    ]
+  }
+}
