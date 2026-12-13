@@ -826,6 +826,41 @@
       luzTela.position.set(0, 14, -30)
       plateia.add(luzTela)
 
+      // The follow spots (Luan, 2026-12-13: "uma iluminação de destaque (tipo um holofote)" on whoever turns round to
+      // talk, and on the side that scored or won, or everyone when the cheer is nobody's): a spot's round pool of light
+      // landing on their head and shoulders, them brighter with its colour on their rim, and the rest of the room
+      // darker while anyone is lit. (A beam from above would be under the screen's picture, which sits over this canvas
+      // while it plays, and over the poster for the seats past the screen's edge; a pool behind them, under the seats
+      // in front.) Each fan holds its own.
+      const LUZ_FALA = new THREE.Color("#fff1d0")
+      const SPOT_TEX = textura(256, 256, (g, w, h) => {
+        // a disc with a soft rim and a brighter heart, as a follow spot throws
+        const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+        r.addColorStop(0, "rgba(255,255,255,0.95)")
+        r.addColorStop(0.55, "rgba(255,255,255,0.7)")
+        r.addColorStop(0.8, "rgba(255,255,255,0.55)")
+        r.addColorStop(0.9, "rgba(255,255,255,0.18)")
+        r.addColorStop(1, "rgba(255,255,255,0)")
+        g.fillStyle = r
+        g.fillRect(0, 0, w, h)
+      })
+      function spotDe(f) {
+        if (f.spot) return f.spot
+        f.spot = new THREE.Sprite(new THREE.SpriteMaterial({ map: SPOT_TEX, color: new THREE.Color(), transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, opacity: 0 }))
+        f.spot.renderOrder = 10
+        f.corLuz = new THREE.Color()
+        plateia.add(f.spot)
+        return f.spot
+      }
+      function apontarSpot(f, alvo, cor) {
+        const m = spotDe(f)
+        m.position.copy(alvo)
+        m.scale.set(5.6 * (0.85 + 0.15 * f.luz), 6.4 * (0.85 + 0.15 * f.luz), 1)
+        m.material.color.copy(cor)
+        m.material.opacity = 0.26 * f.luz
+        m.visible = f.luz > 0.01
+      }
+
       const contorno = new THREE.MeshBasicMaterial({ color: NAVY, side: THREE.BackSide })
       function peca(pai, geo, mat, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.06 } = {}) {
         const m = new THREE.Mesh(geo, mat)
@@ -965,7 +1000,7 @@
         const rotulo = document.createElement("div")
         rotulo.className = "nome"
         rotulos.append(rotulo)
-        const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, balao: null, pe: 0, giro: Math.PI, falaAte: 0, fase: Math.random() * 6, proxPisca: 0, piscaAte: 0, desvio: (Math.random() - 0.5) * 0.9, olha: 0 }
+        const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, balao: null, pe: 0, giro: Math.PI, falaAte: 0, fase: Math.random() * 6, proxPisca: 0, piscaAte: 0, desvio: (Math.random() - 0.5) * 0.9, olha: 0, luz: 0 }
         rotular(f)
         b.pronto.then((ok) => {
           if (!ok) return
@@ -1024,6 +1059,10 @@
         if (!noAr) sumir(f)
       }
       function sumir(f) {
+        if (f.spot) {
+          plateia.remove(f.spot)
+          f.spot.material.dispose()
+        }
         f.boneco.descartar()
         f.rotulo.remove()
         f.balao?.remove()
@@ -1285,9 +1324,13 @@
       // ---------- a cheer: up and celebrating at the screen. For a team (a game won, or the dock's agito for one):
       // its crowd and whoever is with both celebrate, the other crowd stays down, heads hanging ----------
       let festaAte = 0
+      let corDaFesta = null
       function agito(seg = 5, time = null) {
         const agora = performance.now()
         festaAte = agora + seg * 1000
+        // the spots on the side that scored or won take its colour, softened; a cheer for nobody, warm white
+        const doTime = time ? timesDaSessao().find((t) => t.nome === time)?.cor : null
+        corDaFesta = doTime ? new THREE.Color(doTime).lerp(LUZ_FALA, 0.35) : null
         for (const f of naSala.values()) {
           const perdeu = time && f.time && f.time !== time
           f.festaDe = perdeu ? Infinity : agora + Math.random() * 350
@@ -1667,6 +1710,9 @@
       const cabV = new V3()
       const telaY = (p) => ((1 - v.copy(p).project(camPlateia).y) / 2) * H
       const placas = []
+      const alvoSpot = new V3()
+      let destaque = 0
+      let destaqueAgora = 0
       function quadro(agora) {
         requestAnimationFrame(quadro)
         if (!noAr || agora - ultimo < 1000 / 30 - 2) return
@@ -1709,6 +1755,9 @@
 
         const festa = agora < festaAte
         let quemFala = null
+        // how lit the brightest spot was last frame: the rest of the room darkens by it
+        destaque = destaqueAgora
+        destaqueAgora = 0
         for (const [login, f] of naSala) {
           const b = f.boneco
           const ent = ease(Math.min(1, (agora - f.chegou) / 500))
@@ -1785,12 +1834,26 @@
             f.piscaAte = agora + 130
             f.proxPisca = agora + 2500 + Math.random() * 4500
           } else if (agora > f.piscaAte) b.emocao("normal")
-          // the light on them
-          if (f.mats) for (const m of f.mats) m.u.uFator.value.copy(m.base).multiplyScalar(fator)
+          // the follow spot: on whoever talks, and on the side cheering (the other side isn't in festa)
+          const luzAlvo = !f.carregado || f.sai ? 0 : fala && !emFesta ? 1 : emFesta ? 0.75 : 0
+          f.luz += (luzAlvo - f.luz) * Math.min(1, dt * (luzAlvo ? 6 : 2.5))
+          if (f.luz > 0.01 || f.spot?.visible) {
+            const cor = emFesta && corDaFesta ? corDaFesta : LUZ_FALA
+            spotDe(f)
+            f.corLuz.lerp(cor, f.luz < 0.05 ? 1 : Math.min(1, dt * 6))
+            if (!b.osso("cabeca", alvoSpot)) alvoSpot.copy(b.raiz.position)
+            alvoSpot.y -= 0.6
+            apontarSpot(f, alvoSpot, f.corLuz)
+          }
+          destaqueAgora = Math.max(destaqueAgora, f.luz)
+          // the light on them: the spot's brighter, its colour on their rim; whoever's out of it, a little darker
+          const aceso = (fator + (1.15 - fator) * f.luz) * (1 - 0.4 * destaque * (1 - f.luz))
+          if (f.mats) for (const m of f.mats) m.u.uFator.value.copy(m.base).multiplyScalar(aceso)
           if (f.rim) {
             f.rim.cor.copy(corRim)
+            if (f.luz > 0.01) f.rim.cor.lerp(f.corLuz, 0.7 * f.luz)
             f.rim.dir.value.copy(rimDir)
-            f.rim.forca.value = 0.75 + 0.25 * escuro
+            f.rim.forca.value = 0.75 + 0.25 * escuro + 0.35 * f.luz
           }
           // the name on their shoulders, the line beside their head
           const c = cabecaTela(f)
