@@ -162,6 +162,7 @@ export function vistaDaCena(agora = Date.now()) {
   const fala = [...conversa].reverse().find((l) => l.quem === "anfitriao" && l.audio)
   return {
     cortina: config.cortina,
+    fase: faseDaConversa(),
     fala: fala && agora - fala.em < 90_000 ? { id: fala.id, texto: fala.texto, audio: fala.audio, idade: Math.round((agora - fala.em) / 1000) } : null,
     bancadas: config.bancadas.map((b, i) => {
       const s = sessoes.get(b.chave)
@@ -186,6 +187,7 @@ function vistaDoPainel(agora = Date.now()) {
     configBancadas: config.bancadas,
     cores: CORES,
     conversa,
+    fase: faseDaConversa(),
     cenas: ouvintes.cena.size,
     anfitriao: anfitriao?.estado ?? "parado",
     voz: { ...voz },
@@ -311,7 +313,19 @@ function falar(linha) {
 }
 
 // push-to-talk: voz.py servico keeps the mic open while the voice is on (ffmpeg takes seconds to open it)
-const voz = { ligada: false, pronta: false, gravando: false, erro: null }
+const voz = { ligada: false, pronta: false, gravando: false, transcrevendo: false, erro: null }
+/**
+ * Where the conversation is, for the dock and the scene to show the wait: "ouvindo" (he holds the button),
+ * "transcrevendo", "pensando" (the host's turn), "preparando" (a line of his still without its speech), or null.
+ */
+function faseDaConversa() {
+  if (voz.gravando) return "ouvindo"
+  if (voz.transcrevendo) return "transcrevendo"
+  const ultima = conversa.at(-1)
+  if (ultima?.quem === "anfitriao" && !ultima.audio && Date.now() - ultima.em < 15_000) return "preparando"
+  if (anfitriao?.estado === "pensando") return "pensando"
+  return null
+}
 let ouvido = null
 function servicoDeVoz() {
   if (ouvido) return ouvido
@@ -333,6 +347,7 @@ function servicoDeVoz() {
       if (r.pronto) Object.assign(voz, { pronta: true, erro: null })
       if (r.erro) voz.erro = r.erro
       if ("texto" in r) {
+        voz.transcrevendo = false
         if (r.texto) luanDisse(r.texto, true)
         else anotar({ quem: "aviso", texto: r.segundos < 0.6 ? "Foi curtinho demais: segure enquanto fala." : "Não entendi nada nessa fala." })
       }
@@ -367,6 +382,7 @@ function acaoDeVoz(acao) {
     case "parar":
       if (!voz.gravando) return null
       voz.gravando = false
+      voz.transcrevendo = true
       mandar("parar")
       break
     case "desligar":

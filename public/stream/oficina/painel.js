@@ -180,6 +180,20 @@ const ESTILO = `
   margin-left: 4px;
   font-size: 12px;
 }
+.painel-oficina .fase {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  background: var(--amarelo);
+  animation: fase 1s ease-in-out infinite alternate;
+}
+@keyframes fase {
+  to {
+    opacity: 0.6;
+  }
+}
 .painel-oficina .falar {
   flex: 1 1 100%;
   padding: 14px;
@@ -207,6 +221,7 @@ export function montarPainelOficina(raiz) {
   raiz.innerHTML = `
     <h2>Conversa com o anfitrião <small data-c="anfitriao"></small></h2>
     <ul class="conversa" data-c="conversa" aria-live="polite"></ul>
+    <p class="fase" data-c="fase" hidden></p>
     <div class="linha" style="margin-top: 6px">
       <button type="button" class="falar" data-c="falar" title="Segure enquanto fala (ou segure Espaço com o painel em foco)">Segure para falar</button>
     </div>
@@ -251,6 +266,13 @@ export function montarPainelOficina(raiz) {
   }
 
   // ---------- the conversation ----------
+  const FASES = {
+    ouvindo: "Ouvindo você…",
+    transcrevendo: "Entendendo o que você disse…",
+    pensando: "Claudinho pensando…",
+    preparando: "Claudinho vai falar…",
+    falando: "Claudinho falando",
+  }
   const ESTADO_DO_ANFITRIAO = { parado: "desligado", iniciando: "acordando…", pronto: "ouvindo", pensando: "pensando…" }
   const tocadas = new Set()
   let primeiraVista = true
@@ -276,13 +298,20 @@ export function montarPainelOficina(raiz) {
       proxima()
     })
   }
-  tocador.onended = tocador.onerror = () => proxima()
+  tocador.onended = tocador.onerror = () => {
+    proxima()
+    if (vista) desenharConversa()
+  }
+  tocador.onplaying = () => vista && desenharConversa()
   window.__oficinaPainel = { tocador, fila }
   function desenharConversa() {
     const linhas = vista.conversa ?? []
+    // a line plays only while it's still the answer: not once he has said something after it, nor a stale one
+    const ultimaDoLuan = linhas.findLast((l) => l.quem === "luan")?.id ?? 0
     for (const l of linhas)
       if (l.quem === "anfitriao" && l.audio && !tocadas.has(l.id)) {
         tocadas.add(l.id)
+        if (l.id < ultimaDoLuan || Date.now() - l.em > 30_000) continue
         // the scene speaks when it's open (OBS, or a browser tab): here only without one, never twice
         if (!primeiraVista && ouvir.checked && !vista.cenas) tocar(l.audio)
       }
@@ -291,7 +320,11 @@ export function montarPainelOficina(raiz) {
     const v = vista.voz ?? {}
     $("microfone").setAttribute("aria-pressed", String(!!v.ligada))
     $("microfone").textContent = v.ligada ? "Desligar o microfone" : "Ligar o microfone"
-    $("voz").textContent = v.erro ? `Voz: ${v.erro}` : v.gravando ? "ouvindo você…" : v.ligada ? (v.pronta ? "microfone aberto" : "abrindo o microfone…") : ""
+    $("voz").textContent = v.erro ? `Voz: ${v.erro}` : v.ligada ? (v.pronta ? "microfone aberto" : "abrindo o microfone…") : ""
+    // the wait, step by step, where the next line will come
+    const fase = tocando ? "falando" : vista.fase
+    $("fase").textContent = FASES[fase] ?? ""
+    $("fase").hidden = !FASES[fase]
     $("falar").classList.toggle("gravando", !!v.gravando)
     $("falar").textContent = v.gravando ? "Solte para mandar" : "Segure para falar"
     const chave = linhas.map((l) => `${l.id}${l.audio ? "a" : ""}`).join(",")
@@ -333,6 +366,9 @@ export function montarPainelOficina(raiz) {
   const comecar = () => {
     if (segurando) return
     segurando = true
+    fila.length = 0
+    tocador.pause()
+    tocando = false
     voz("comecar")
   }
   const soltar = () => {
