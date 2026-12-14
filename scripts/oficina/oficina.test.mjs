@@ -2,7 +2,11 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
 import { aplicar, passarTempo, vistaDaCena } from "./oficina.mjs"
+import { criarVitrine, paginaLocal } from "./vitrine.mjs"
 
 const hook = (evento) =>
   JSON.parse(
@@ -61,4 +65,31 @@ test("a bench's label is said as it is, even when a session's name is inside it"
   ]
   assert.equal(limparFala("A bancada Teste de recado está fechada agora.", nomes), "A bancada Teste de recado está fechada agora.")
   assert.equal(limparFala("A Bancada teste respondeu 56.", nomes), "A Teste de recado respondeu 56.")
+})
+
+test("a vitrine só aceita prévias de uma bancada, e a cena só vê a que o Luan pôs no ar", () => {
+  const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "vitrine-"))
+  const origem = path.join(pasta, "origem.png")
+  fs.writeFileSync(origem, "png de mentira")
+  const v = criarVitrine({ pasta: path.join(pasta, "v") })
+  const bancada = { chave: "p1", rotulo: "Placar" }
+  assert.ok(v.propor({ caminho: origem, titulo: "Placar novo" }, null).erro, "sem bancada, recusada")
+  assert.ok(v.propor({ caminho: path.join(pasta, "x.txt"), titulo: "t" }, bancada).erro, "texto não vai pra vitrine")
+  assert.ok(v.propor({ caminho: origem, titulo: " " }, bancada).erro, "precisa de título")
+  assert.ok(v.propor({ url: "https://exemplo.com/x", titulo: "t" }, bancada).erro, "só páginas deste PC")
+  const { id } = v.propor({ caminho: origem, titulo: "Placar novo" }, bancada)
+  // a copy: the session changing its file later changes nothing on the air
+  fs.writeFileSync(origem, "outra coisa")
+  assert.equal(fs.readFileSync(v.arquivo(id).caminho, "utf8"), "png de mentira")
+  assert.equal(v.vistaDaCena([bancada]), null, "nada no ar antes do Luan aprovar")
+  assert.equal(v.acao({ acao: "mostrar", id }), null)
+  assert.deepEqual(v.vistaDaCena([bancada]), { id, tipo: "imagem", titulo: "Placar novo", rotulo: "Placar", bancada: 0, src: `/vitrine/${id}` })
+  v.bancadaSaiu("p1")
+  assert.equal(v.vistaDaCena([]), null, "a bancada saiu: a prévia sai do ar")
+  assert.equal(v.acao({ acao: "descartar", id }), null)
+  assert.equal(v.arquivo(id), null)
+  assert.equal(paginaLocal("http://localhost:8808/stream/podcast.html?demo"), "http://localhost:8808/stream/podcast.html?demo")
+  assert.equal(paginaLocal("http://user:x@localhost/"), null)
+  assert.equal(paginaLocal("file:///etc/passwd"), null)
+  fs.rmSync(pasta, { recursive: true, force: true })
 })

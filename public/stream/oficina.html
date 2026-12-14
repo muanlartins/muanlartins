@@ -26,7 +26,12 @@
       dock's Oficina tab), its colour and the station word, nothing of the session itself (hook.py never lets a path, a
       command or a line out). Sessions not on a bench never show. The dock's "Fechar a cortina" covers it all at once.
 
-      ?api= another Oficina (default http://127.0.0.1:8807); ?demo three sample Claudinhos going round (?bancadas=1..6);
+      The vitrine (scripts/oficina/vitrine.mjs) is the one way a bench's work shows: a preview it sent (an image, a video,
+      a page on this PC) that Luan saw in the dock and put on the air; the scene gets only that one, framed big, the host
+      turned to watch it with Luan.
+
+      ?api= another Oficina (default http://127.0.0.1:8807); ?demo three sample Claudinhos going round (?bancadas=1..6,
+      &vitrine a sample preview on the vitrine);
       ?camera=1 a framed hole for the real camera at the bottom left (480×270 at (40, 770), as Podcast's). It draws only
       while the source is on the air, at 30 fps.
     -->
@@ -244,6 +249,12 @@
         align-items: flex-end;
         filter: drop-shadow(0 6px 16px rgb(0 20 71 / 0.6));
       }
+      #fala.estreita {
+        max-width: 400px;
+      }
+      #fala.estreita .texto {
+        font-size: 26px;
+      }
       #fala.on {
         opacity: 1;
         transform: translate(-100%, -100%);
@@ -282,6 +293,74 @@
         border: 0;
         cursor: pointer;
       }
+      /* The vitrine: the preview Luan put on the air, framed big over the studio. */
+      #vitrine {
+        position: absolute;
+        left: 470px;
+        top: 140px;
+        width: 992px;
+        z-index: 1;
+        opacity: 0;
+        transform: translateY(24px) scale(0.97);
+        transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+        filter: drop-shadow(0 14px 30px rgb(0 20 71 / 0.7));
+      }
+      #vitrine.on {
+        opacity: 1;
+        transform: none;
+      }
+      #vitrine .cabeca {
+        display: flex;
+        align-items: stretch;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      #vitrine .cabeca b {
+        padding: 6px 16px;
+        background: var(--amarelo);
+        color: var(--navy);
+        letter-spacing: 0.06em;
+      }
+      #vitrine .cabeca span {
+        padding: 6px 16px;
+        background: var(--c, var(--klein));
+        color: var(--navy);
+      }
+      #vitrine .tela {
+        position: relative;
+        width: 980px;
+        height: 551px;
+        overflow: hidden;
+        background: var(--navy);
+        border: 6px solid var(--paper);
+      }
+      #vitrine .tela img,
+      #vitrine .tela video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      #vitrine .tela iframe {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        border: 0;
+        transform-origin: 0 0;
+        transform: scale(calc(980 / 1920));
+        pointer-events: none;
+      }
+      #vitrine .titulo {
+        padding: 12px 22px 14px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 30px;
+        font-weight: 600;
+        --cut: 14px;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+      }
       #buraco {
         position: absolute;
         left: 40px;
@@ -300,6 +379,7 @@
       <span class="faixa"></span>
       <div class="corpo"><b>OFICINA</b><small id="quantos">Abrindo a oficina…</small></div>
     </div>
+    <div id="vitrine"><div class="cabeca"><b>VITRINE</b><span class="de"></span></div><div class="tela"></div><div class="titulo"></div></div>
     <div id="fala" aria-live="polite"><span class="quem">CLAUDINHO</span><span class="texto"></span></div>
     <button id="ouvir" type="button" hidden>Clique para ouvir o Claudinho</button>
     <div id="buraco" hidden></div>
@@ -372,6 +452,7 @@
             estado = JSON.parse(ev.data)
             falar(estado.fala)
             voar(estado.voos)
+            mostrarVitrine(estado.vitrine)
             mudou()
           } catch {
             // a broken line: the next one will do
@@ -441,6 +522,46 @@
         pendente = null
       }
 
+      // ---------- the vitrine: the one preview Luan put on the air ----------
+      const caixaDaVitrine = document.getElementById("vitrine")
+      let vitrineVista = null
+      let tirarVitrine = 0
+      function mostrarVitrine(v) {
+        const id = v ? `${v.id}|${v.src ?? v.url}` : null
+        if (id === vitrineVista) return
+        vitrineVista = id
+        clearTimeout(tirarVitrine)
+        if (!v) {
+          caixaDaVitrine.classList.remove("on")
+          // emptied once it has faded out, so a video stops and a page unloads
+          tirarVitrine = setTimeout(() => (caixaDaVitrine.querySelector(".tela").innerHTML = ""), 600)
+          return
+        }
+        const tela = caixaDaVitrine.querySelector(".tela")
+        tela.innerHTML = ""
+        if (v.tipo === "imagem") tela.append(Object.assign(document.createElement("img"), { src: `${API}${v.src}`, alt: "" }))
+        else if (v.tipo === "video") {
+          const video = Object.assign(document.createElement("video"), { src: `${API}${v.src}`, autoplay: true, playsInline: true })
+          // with its sound once (a demo of a sound is part of it), then on a silent loop while they talk over it
+          video.onended = () => {
+            video.muted = true
+            video.loop = true
+            video.play().catch(() => {})
+          }
+          video.play().catch(() => {
+            video.muted = true
+            video.play().catch(() => {})
+          })
+          tela.append(video)
+        } else if (v.tipo === "pagina") tela.append(Object.assign(document.createElement("iframe"), { src: v.url, tabIndex: -1, title: "Vitrine" }))
+        const cor = estado.bancadas?.[v.bancada]?.cor
+        caixaDaVitrine.style.setProperty("--c", cor ?? "var(--klein-claro)")
+        caixaDaVitrine.querySelector(".de").textContent = v.rotulo ? `da bancada ${v.rotulo}` : ""
+        caixaDaVitrine.querySelector(".de").hidden = !v.rotulo
+        caixaDaVitrine.querySelector(".titulo").textContent = v.titulo
+        caixaDaVitrine.classList.add("on")
+      }
+
       // ---------- the paper planes: the host's message to a bench and its answer back, once each ----------
       const voados = new Set()
       function voar(voos = []) {
@@ -489,6 +610,11 @@
         let giro = giroAte(CAMERA_REAL)
         let inclina = 0
         if (olharPara && t < olharPara.ate) giro = giroAte(olharPara.ponto)
+        else if (estado.vitrine && fase !== "falando" && fase !== "ouvindo" && fase !== "transcrevendo") {
+          // watching the preview with Luan, and back to him now and then
+          giro = Math.sin(t * 0.21) > -0.4 ? giroAte(new THREE.Vector3(-14, 16, 70)) : giroAte(estudio.luan)
+          inclina = -0.05
+        }
         else if (fase === "ouvindo" || fase === "transcrevendo") {
           giro = giroAte(estudio.luan)
           inclina = 0.12
@@ -517,8 +643,10 @@
         const cabeca = mestre.c.carregado && mestre.c.v.osso("cabeca", new THREE.Vector3())
         if (cabeca) {
           const [hx, hy] = naTela(cabeca.clone().add(new THREE.Vector3(0, estudio.mestre.escala * 0.12, 0)))
-          caixaDaFala.style.left = `${hx - 70}px`
-          caixaDaFala.style.top = `${hy - 30}px`
+          // beside its head; with a preview on the vitrine, in the strip right of it, over its head
+          caixaDaFala.classList.toggle("estreita", !!estado.vitrine)
+          caixaDaFala.style.left = estado.vitrine ? "1880px" : `${hx - 70}px`
+          caixaDaFala.style.top = estado.vitrine ? `${Math.min(hy - 60, 470)}px` : `${hy - 30}px`
           const [bx, by] = naTela(cabeca.add(new THREE.Vector3(0, estudio.mestre.escala * 0.3, 0)))
           const html = { ouvindo: "Ouvindo…", transcrevendo: "Ouvindo…", pensando: `<span class="pontos"><i>●</i><i>●</i><i>●</i></span>`, preparando: "Vou falar…" }[fase]
           const mostra = html && !caixaDaFala.classList.contains("on")
@@ -734,6 +862,7 @@
 
       // ---------- the camera: the podcast, cutting to a bench inside the glass when its Claudinho calls or finishes ----------
       const GERAL = { pos: new THREE.Vector3(2, 36, 130), alvo: new THREE.Vector3(6, 12, 54) }
+      const VITRINE = { pos: new THREE.Vector3(-12, 36, 132), alvo: new THREE.Vector3(-8, 12, 54) }
       function enquadrar() {
         camera.position.copy(GERAL.pos)
         camera.lookAt(GERAL.alvo)
@@ -749,12 +878,12 @@
         return {
           // a close at most every 14 s, so the wide shot (the whole oficina) is what's on screen most of the time
           olhar(i, s) {
-            if (foco || tCena < ultimo + 14 || params.get("plano") === "geral") return
+            if (foco || tCena < ultimo + 14 || params.get("plano") === "geral" || estado.vitrine) return
             foco = { i, ate: tCena + s }
             ultimo = tCena
           },
           atualizar(t, dt) {
-            if (foco && t > foco.ate) foco = null
+            if (foco && (t > foco.ate || estado.vitrine)) foco = null
             const b = foco && sala.bancadas[foco.i]
             // a cut, as a podcast's director does: gliding there went through the host's head and the glass's posts
             const corte = (b ? foco.i : -1) !== emQuadro
@@ -765,6 +894,10 @@
               a.set(onde.x, 7, onde.z)
               // inside the glass, so no post of it stands in the shot, and high enough to see over the front benches
               p.set(onde.x * 0.9, 30, Math.min(onde.z + 34, 35))
+            } else if (estado.vitrine) {
+              // the vitrine's shot: the studio slid right so the host sits beside the preview, watching it
+              p.copy(VITRINE.pos).add(new THREE.Vector3(Math.sin(t * 0.05) * 1.5, Math.sin(t * 0.037) * 0.8, 0))
+              a.copy(VITRINE.alvo)
             } else {
               // the podcast's shot drifts a little, as a camera on a slider, and leans in on the host while it talks
               const fala = !voz.paused && voz.currentTime > 0 ? 1 : 0
@@ -829,7 +962,9 @@
               }
             }),
           }
+          if (params.has("vitrine")) estado.vitrine = { id: "demo", tipo: "pagina", url: "podcast.html?demo", titulo: "O Podcast com o diretor novo", rotulo: nomes[1 % n], bancada: 1 % n }
           voar(estado.voos)
+          mostrarVitrine(estado.vitrine)
           mudou()
         }
         tique()
@@ -856,7 +991,7 @@
       montar(0)
       ouvir()
       requestAnimationFrame(quadro)
-      window.__oficina = { estado: () => estado, camera, cena, GERAL, mestre, estudio, diretor, nivel: nivelDaVoz }
+      window.__oficina = { estado: () => estado, camera, cena, GERAL, VITRINE, mestre, estudio, diretor, nivel: nivelDaVoz }
     </script>
   </body>
 </html>

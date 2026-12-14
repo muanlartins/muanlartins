@@ -144,7 +144,14 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   by edge-tts, streamed as it comes so a line starts playing in about a second (`GET /voz/<id>.mp3`). The scene is a podcast (`oficina/estudio.js`): the host at a desk with Luan cut
   out of the camera beside it (`recorte`, as Terapia and Aula), its mouth on its own voice, the workshop behind a
   glass wall, each message a paper plane to its bench and back (the way back with the bench's answer), the director cutting to a bench inside the glass, the benches' cards along the top; the dock shows
-  the conversation's wait (ouvindo, pensando, vai falar) and plays the lines only when no scene is open. `?demo` plays sample Claudinhos; `node --test scripts/oficina/oficina.test.mjs` pins what
+  the conversation's wait (ouvindo, pensando, vai falar) and plays the lines only when no scene is open. **The
+  vitrine** (`scripts/oficina/vitrine.mjs`) is the one way a bench's work reaches the screen: a session on a bench
+  sends a preview with `node scripts/oficina/vitrine.mjs <image, mp4/webm or http://localhost… page> --titulo "…"`
+  (refused from a session not on a bench, told apart by `CLAUDE_CODE_SESSION_ID`); the server keeps a copy (a page
+  stays live), the dock's Vitrine section shows it to Luan alone, and only his "Pôr no ar" sends it to the scene,
+  framed big with the host turned to watch it ("Tirar do ar", "Descartar"); the host asks a bench for one when he
+  wants to see something. A session working on a bench never shows anything any other way. `?demo` plays sample
+  Claudinhos (`&vitrine` with a sample preview); `node --test scripts/oficina/oficina.test.mjs` pins what
   the hook may send and what the scene may see; a test server takes `--porta` and `--config`.
 - **The voice filters** (Luan's idea, 2026-12-11: "filtros de voz que sejam engraçados", simple changes of pitch and
   the like, no AI): `scripts/vozes/vozes.c` is our own VST 2 effect that OBS's `Voz` filter loads on the Microfone

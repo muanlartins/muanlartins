@@ -19,6 +19,8 @@
 //   GET  /anfitriao/pode    ?para=<sessão>: a guarda do anfitrião (guarda.py) pergunta se é de uma bancada
 //   POST /voz               { acao: "ligar" | "comecar" | "parar" | "desligar" }: o aperte-pra-falar (voz.py)
 //   GET  /voz/<id>.mp3      a fala do anfitrião
+//   POST /vitrine           { caminho | url, titulo, sessao }: uma bancada propõe uma prévia (vitrine.mjs)
+//   GET  /vitrine/<id>      o arquivo de uma prévia (o painel a vê antes; a cena só a que está no ar)
 // O que o Luan escolhe (bancadas, cortina) fica em ~/.cache/muanlartins/oficina.json.
 import http from "node:http"
 import { execFile, spawn } from "node:child_process"
@@ -27,6 +29,7 @@ import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
 import { Anfitriao, NOME as NOME_DO_ANFITRIAO } from "./anfitriao.mjs"
+import { criarVitrine } from "./vitrine.mjs"
 
 const args = process.argv.slice(2)
 const PORTA = Number(args[args.indexOf("--porta") + 1]) || 8807
@@ -37,6 +40,8 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url))
 // the narrator's venv has edge-tts
 const PYTHON_DA_VOZ = path.join(os.homedir(), ".local/share/applio/.venv/bin/python")
 const AUDIOS = path.join(os.homedir(), ".cache/muanlartins/oficina-voz")
+// the vitrine's copies; a test server (--config) keeps its own beside its config
+const VITRINE = args.includes("--config") ? `${ARQUIVO}.vitrine` : path.join(os.homedir(), ".cache/muanlartins/oficina-vitrine")
 
 // What the scene may draw. The hook only ever sends one of these words.
 export const ESTACOES = ["estante", "bancada", "maquina", "ilha", "prancheta", "telao", "expedicao"]
@@ -53,6 +58,7 @@ try {
 } catch {
   // first run
 }
+const vitrine = criarVitrine({ pasta: VITRINE, aoMudar: () => avisar() })
 function salvar() {
   fs.mkdirSync(path.dirname(ARQUIVO), { recursive: true })
   fs.writeFileSync(ARQUIVO, JSON.stringify(config, null, 2))
@@ -163,6 +169,8 @@ export function vistaDaCena(agora = Date.now()) {
   return {
     cortina: config.cortina,
     fase: faseDaConversa(),
+    // the one preview on the air, which Luan approved in the dock (vitrine.mjs), or null
+    vitrine: vitrine.vistaDaCena(config.bancadas),
     // the paper planes: each message to a bench and each answer back, by the bench's place, for a minute
     voos: conversa
       .filter((l) => agora - l.em < 60_000 && ((l.quem === "recado" && !l.recusado && l.chave) || (l.quem === "anfitriao" && l.de)))
@@ -189,6 +197,7 @@ export function vistaDaCena(agora = Date.now()) {
 function vistaDoPainel(agora = Date.now()) {
   return {
     ...vistaDaCena(agora),
+    vitrine: vitrine.vistaDoPainel(),
     configBancadas: config.bancadas,
     cores: CORES,
     conversa,
@@ -520,6 +529,30 @@ function corpo(req) {
   })
 }
 
+/** A bench's preview for the vitrine: from a session on a bench only, its title cleaned as the host's lines are. */
+function proporNaVitrine({ caminho, url, titulo, sessao }) {
+  const viva = typeof sessao === "string" && [...sessoes.values()].find((s) => s.sessao === sessao)
+  const b = config.bancadas.find((x) => (viva && x.chave === viva.chave) || (sessao && x.sessao === sessao))
+  const r = vitrine.propor({ caminho: typeof caminho === "string" ? caminho : undefined, url: typeof url === "string" ? url : undefined, titulo: limparFala(String(titulo ?? ""), nomesDasSessoes()) }, b)
+  if (!r.erro) anotar({ quem: "aviso", texto: `${b.rotulo || "Uma bancada"} mandou uma prévia pra vitrine: veja e aprove aqui embaixo.` })
+  return r
+}
+/** A preview's file, with ranges (a video seeks and loops on them). */
+function servirPrevia(req, res, f) {
+  if (!f || !fs.existsSync(f.caminho)) return res.writeHead(404).end()
+  const tamanho = fs.statSync(f.caminho).size
+  const m = String(req.headers.range ?? "").match(/^bytes=(\d*)-(\d*)$/)
+  if (m && (m[1] || m[2])) {
+    const ini = m[1] ? Number(m[1]) : Math.max(0, tamanho - Number(m[2]))
+    const fim = m[1] && m[2] ? Math.min(Number(m[2]), tamanho - 1) : tamanho - 1
+    if (ini > fim || ini >= tamanho) return res.writeHead(416, { "Content-Range": `bytes */${tamanho}` }).end()
+    res.writeHead(206, { "Content-Type": f.tipo, "Content-Length": fim - ini + 1, "Content-Range": `bytes ${ini}-${fim}/${tamanho}`, "Accept-Ranges": "bytes" })
+    return fs.createReadStream(f.caminho, { start: ini, end: fim }).pipe(res)
+  }
+  res.writeHead(200, { "Content-Type": f.tipo, "Content-Length": tamanho, "Accept-Ranges": "bytes" })
+  fs.createReadStream(f.caminho).pipe(res)
+}
+
 function acaoDoPainel(a) {
   if (!a || typeof a !== "object") return "ação inválida"
   const rotulo = typeof a.rotulo === "string" ? a.rotulo.trim().slice(0, 40) : undefined
@@ -536,8 +569,11 @@ function acaoDoPainel(a) {
       }
       break
     }
+    case "vitrine":
+      return vitrine.acao({ acao: a.vitrine, id: a.id })
     case "tirar":
       config.bancadas = config.bancadas.filter((b) => b.chave !== a.chave)
+      vitrine.bancadaSaiu(a.chave)
       break
     case "ordem":
       if (Array.isArray(a.chaves)) config.bancadas = a.chaves.map((c) => config.bancadas.find((b) => b.chave === c)).filter(Boolean)
@@ -591,6 +627,14 @@ function servir() {
       res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
       return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
     }
+    if (req.method === "POST" && url.pathname === "/vitrine") {
+      const p = await corpo(req)
+      const r = p && typeof p === "object" ? proporNaVitrine(p) : { erro: "pedido inválido" }
+      res.writeHead(r.erro ? 400 : 200, { "Content-Type": "application/json" })
+      return res.end(JSON.stringify(r))
+    }
+    const previa = req.method === "GET" && url.pathname.match(/^\/vitrine\/([0-9a-f]+)$/)
+    if (previa) return servirPrevia(req, res, vitrine.arquivo(previa[1]))
     const audio = req.method === "GET" && url.pathname.match(/^\/voz\/([\w-]+\.mp3)$/)
     if (audio) {
       const fluxo = falando.get(audio[1])

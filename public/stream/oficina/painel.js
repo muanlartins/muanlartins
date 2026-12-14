@@ -8,6 +8,9 @@
 // - The conversation with the host Claudinho (anfitriao.mjs): POST /anfitriao { texto } or push-to-talk, POST /voz
 //   { acao: "comecar" | "parar" } (the button held, or Space held while the tab has the focus and no field does);
 //   his lines come back in the panel's view with their speech (GET /voz/<id>.mp3), played here while "Ouvir aqui" is on.
+// - The vitrine (scripts/oficina/vitrine.mjs): the previews the benches sent, seen here first (GET /vitrine/<id>, or
+//   the page itself); POST /painel { acao: "vitrine", vitrine: "mostrar" | "tirar" | "descartar", id } puts one on the
+//   air, takes it off or drops it. The scene shows only the one on the air.
 //
 // A session goes on the air only once Luan puts it on a bench, under the label he types here: the session's own name
 // (it can say anything: "Mestrado") never leaves this tab.
@@ -209,6 +212,64 @@ const ESTILO = `
 .painel-oficina .linha > input[type="text"] {
   flex: 1 1 160px;
 }
+.painel-oficina .vitrine {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.painel-oficina .previa {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: rgb(133 167 255 / 0.08);
+  border-left: 4px solid var(--c);
+}
+.painel-oficina .previa.no-ar {
+  background: rgb(255 209 102 / 0.14);
+  outline: 2px solid var(--amarelo);
+}
+.painel-oficina .previa .janela {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000a26;
+}
+.painel-oficina .previa .janela img,
+.painel-oficina .previa .janela video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.painel-oficina .previa .janela iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  border: 0;
+  transform-origin: 0 0;
+  transform: scale(var(--k, 0.2));
+  pointer-events: none;
+}
+.painel-oficina .previa .titulo {
+  font-weight: 600;
+}
+.painel-oficina .previa .de {
+  font-size: 13px;
+  color: rgb(244 245 247 / 0.6);
+}
+.painel-oficina .previa .selo {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--amarelo);
+}
 .painel-oficina .cortina[aria-pressed="true"] {
   background: var(--loss);
   border-color: var(--amarelo);
@@ -234,6 +295,9 @@ export function montarPainelOficina(raiz) {
       <label class="mudo" title="Só quando a cena da Oficina não está aberta: com ela aberta, quem fala é a cena"><input type="checkbox" data-c="ouvir" /> Ouvir aqui sem a cena</label>
       <span class="mudo" data-c="voz"></span>
     </div>
+
+    <h2>Vitrine <small data-c="vitrine-conta">só vai pro ar o que você puser</small></h2>
+    <ul class="vitrine" data-c="vitrine"></ul>
 
     <h2>Na oficina <small data-c="contagem"></small></h2>
     <ul class="bancadas" data-c="bancadas"></ul>
@@ -395,9 +459,56 @@ export function montarPainelOficina(raiz) {
   $("reiniciar").onclick = () =>
     fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "reiniciar" }) }).catch(() => {})
 
+  // ---------- the vitrine ----------
+  let vitrineVista = ""
+  function desenharVitrine() {
+    const v = vista.vitrine ?? { itens: [], noAr: null }
+    const config = vista.configBancadas ?? []
+    const novas = v.itens.filter((i) => !i.aprovada).length
+    $("vitrine-conta").textContent = v.noAr ? "uma no ar" : novas ? `${novas} esperando você` : "só vai pro ar o que você puser"
+    // drawn again only when it changes: a video playing here keeps playing
+    const chave = `${v.noAr}|${v.itens.map((i) => i.id).join(",")}|${config.map((b) => b.chave + b.cor).join(",")}`
+    if (chave === vitrineVista) return
+    vitrineVista = chave
+    const lista = $("vitrine")
+    lista.innerHTML =
+      v.itens
+        .map((i) => {
+          const cor = config.find((b) => b.chave === i.chave)?.cor ?? "#85a7ff"
+          const noAr = v.noAr === i.id
+          const janela =
+            i.tipo === "imagem"
+              ? `<img src="${API}/vitrine/${esc(i.id)}" alt="" />`
+              : i.tipo === "video"
+                ? `<video src="${API}/vitrine/${esc(i.id)}" muted loop playsinline controls preload="metadata"></video>`
+                : `<iframe src="${esc(i.url)}" loading="lazy" tabindex="-1" title="Prévia"></iframe>`
+          return `
+        <li class="previa ${noAr ? "no-ar" : ""}" data-id="${esc(i.id)}" style="--c: ${esc(cor)}">
+          <div class="janela">${janela}</div>
+          <span class="titulo">${noAr ? '<span class="selo">NO AR</span>' : ""}${esc(i.titulo)}</span>
+          <span class="de">${esc(i.rotulo || "Bancada")} · ${{ imagem: "imagem", video: "vídeo", pagina: "página" }[i.tipo]} · ${haQuanto((Date.now() - i.em) / 1000)}${i.tipo === "pagina" ? " · ao vivo: mostra o que a página mostrar" : ""}</span>
+          <span class="linha">
+            ${noAr ? `<button type="button" data-f="tirar">Tirar do ar</button>` : `<button type="button" class="primario" data-f="mostrar">Pôr no ar</button>`}
+            <button type="button" data-f="descartar">Descartar</button>
+          </span>
+        </li>`
+        })
+        .join("") || `<li class="mudo">Nenhuma prévia. Peça pro anfitrião: "Placar, manda uma prévia pra vitrine".</li>`
+    // a page drawn at 1920×1080, shrunk to the window
+    for (const f of lista.querySelectorAll("iframe")) f.style.setProperty("--k", String(f.parentElement.clientWidth / 1920 || 0.2))
+  }
+  $("vitrine").addEventListener("click", (ev) => {
+    const id = ev.target.closest(".previa")?.dataset.id
+    const f = ev.target.closest("button[data-f]")?.dataset.f
+    if (!id || !f) return
+    if (f === "descartar" && !confirm("Descartar essa prévia?")) return
+    mandar({ acao: "vitrine", vitrine: f, id })
+  })
+
   function desenhar() {
     if (!vista) return
     desenharConversa()
+    desenharVitrine()
     const config = vista.configBancadas ?? []
     const naCena = vista.bancadas ?? []
     const sessoes = vista.sessoes ?? []
