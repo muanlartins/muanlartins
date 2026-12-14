@@ -1,0 +1,43 @@
+{
+  "date": "2026-11-23",
+  "game": "rocket-league",
+  "video": "FEi_TbuKn18",
+  "length": "3:37:36",
+  "summary": {
+    "pt": "Uma competitiva de Valorant de Sage em Bind (derrota por 11 a 13), depois 3v3 ranqueado com o Naevvo: 8 vitórias e 7 derrotas, de Campeão 1 I (1076) a Campeão 1 I (1086).",
+    "en": "A Valorant competitive match as Sage on Bind (lost 11 to 13), then ranked 3v3 with Naevvo: 8 wins and 7 losses, from Champion 1 I (1076) to Champion 1 I (1086)."
+  },
+  "youtube": {
+    "title": "Que golaço! 8 vitórias em 15 jogos | Rocket League ao vivo",
+    "publish_at": "2026-11-29T12:00:00-03:00",
+    "thumb": {
+      "quadro": "8a",
+      "segundo": 11247.9,
+      "texto": "QUE|GOLAÇO",
+      "emblema": false
+    }
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "6:41", "title": { "pt": "Valorant: competitiva de Sage em Bind", "en": "Valorant: competitive, Sage on Bind" } },
+    { "at": "47:57", "title": { "pt": "Rocket League: casual com o Exponja", "en": "Rocket League: casual with Exponja" } },
+    { "at": "58:22", "match": "8F2645A411F1E780DE5ED8AB8C50DEBA" },
+    { "at": "1:07:04", "match": "C65499B211F1E781A709389231A9144E" },
+    { "at": "1:15:38", "title": { "pt": "Casual com o Exponja e o Edu", "en": "Casual with Exponja and Edu" } },
+    { "at": "1:32:33", "title": { "pt": "Partida privada e dicas de mecânica", "en": "Private match and mechanics tips" } },
+    { "at": "2:05:40", "match": "F73F0BD611F1E7896F928C8915A8A97B" },
+    { "at": "2:12:17", "match": "E1A3D40E11F1E78A11E043848CC60B0F" },
+    { "at": "2:19:10", "match": "D6258EB411F1E78BA64B898ED39CEC1D" },
+    { "at": "2:26:09", "match": "D39569DE11F1E78C3123DBBB5C55065A" },
+    { "at": "2:32:20", "match": "AAEBBEBA11F1E78D1B9D07A3561A5846" },
+    { "at": "2:40:10", "match": "C9F2349611F1E78E2C720998CBF2C0FC" },
+    { "at": "2:48:22", "match": "ED7DBC0E11F1E78F6750F3ADF2D2FDCA" },
+    { "at": "2:55:50", "match": "FA70E69211F1E790D8237FAE1C972E74" },
+    { "at": "3:01:35", "match": "C782856E11F1E7912A6C2381A4BFED02" },
+    { "at": "3:09:03", "match": "D067A29411F1E7925B7B80BD94C3705E" },
+    { "at": "3:13:37", "match": "718A35C411F1E79367A9E69813E6498A" },
+    { "at": "3:20:21", "match": "66EA937411F1E794B57A2390E67B0A36" },
+    { "at": "3:27:28", "match": "656CC67411F1E795D89ADE92DD16B2E9" },
+    { "at": "3:34:16", "title": { "pt": "Fim", "en": "The end" } }
+  ]
+}
