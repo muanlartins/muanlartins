@@ -182,6 +182,13 @@ PECAS["saia-com-short"] = dict(PECAS["short"], nome="Saia curta com short", saia
     cores=["#33aace", "#9adcea", "#3486ad"], folga_da_saia=.006)
 PECAS["top-de-fada"] = dict(PECAS["regata"], nome="Top de fada", cortes=[gola(.045,.6), barra(.52), *cava()],
     estampa=False, folga=.008, solta=.004, cobre={"tronco":[.12,.50]})
+PECAS["camisa-de-competicao"] = dict(
+    PECAS["camiseta"], nome="Camisa de competição", tipo="competicao", padrao=False,
+    cores=["#f29dc7", "#24212c", "#ffc7df"], estampa=False,
+    cortes=[gola(-.022, .25), barra(.82, faixa=0), *manga(.31)],
+    folga=.012, solta=.014,
+    cobre={"tronco": [0, .8], "braco": [0, .29]},
+)
 PECAS["blusa-de-zenith"] = dict(PECAS["manga-longa"], nome="Blusa de Zenith", tipo="zenith",
     cores=["#8551c4", "#bbdcec", "#b995f0"], estampa=False, folga=.008, solta=.004)
 
@@ -349,6 +356,10 @@ def vestir(ob, d, cadeia_da_face):
             if soltura[w] > soltura[v] + 1:
                 soltura[w] = soltura[v] + 1; fila.append(w)
     folga = d["folga"] + d["solta"] * np.clip(1 - soltura / 6.0, 0, 1) ** 2 + 0.004 * d.get("camada", 0)
+    if d.get("tipo") == "competicao":
+        # Let the jersey hang straight from the rib cage instead of hugging the waist.
+        cintura = (co0[:, 2] - z_tronco(.56)) / .089
+        folga += .027 * np.exp(-cintura ** 2) * np.abs(normais[:, 0])
     if d.get("tipo") == "bufante":
         # Full through the thigh and calf, gathered back to the body at the ankle.
         joelho, tornozelo = O["L_LowerLeg"].z, O["L_Foot"].z
@@ -384,9 +395,9 @@ def vestir(ob, d, cadeia_da_face):
             p.material_index = int(cad[0] != BRACO and c.z < z_tronco(.25))
         else:
             p.material_index = 1 if faixa else 0
-    if d.get("tipo") in ("zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
+    if d.get("tipo") in ("competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
+    if d.get("tipo") in ("competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -403,7 +414,30 @@ def paineis_da_roupa(ob, d):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
                                plane_co=ponto, plane_no=normal)
     vertical = Vector((0, 0, 1))
-    if d["tipo"] in ("listras", "cintura-alta"):
+    if d["tipo"] == "competicao":
+        # Tonal panels below the shoulder yoke, with a dark seam around each sleeve.
+        peito = z_tronco(.15)
+        dividir((0, 0, peito), vertical)
+        largura = .031
+        for i in range(-4, 4):
+            dividir(((i + .5) * largura, 0, 0), (1, 0, 0))
+        ombro = O["L_UpperArm"].x + .009
+        ponta_gola = z_tronco(.075)
+        dividir((0, 0, 0), (1, 0, 0))
+        for lado in (-1, 1):
+            dividir((0, 0, ponta_gola), (-lado * 1.45, -.44, 1))
+            for inicio in (ombro, ombro + .018):
+                dividir((lado * inicio, 0, peito), (lado, 0, -.32))
+        for f in bm.faces:
+            c = f.calc_center_median()
+            costura = abs(c.x) - .32 * (c.z - peito)
+            if c.z > ponta_gola + 1.45 * abs(c.x) + .44 * c.y:
+                f.material_index = 1
+            elif c.z >= peito and ombro < costura < ombro + .018:
+                f.material_index = 1
+            elif not f.material_index and c.z < peito and abs(c.x) < 3.5 * largura and round(abs(c.x) / largura) % 2:
+                f.material_index = 2
+    elif d["tipo"] in ("listras", "cintura-alta"):
         niveis = (.25, .43, .61, .79) if d["tipo"] == "listras" else (.48,)
         alturas = [z_tronco(n) for n in niveis]
         for z in alturas:

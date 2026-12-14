@@ -47,6 +47,8 @@ ROSTO = {
         {"id": "sem-brilho", "nome": "Sem brilho", "padrao": False, "morfos": {"Fcl_EYE_Highlight_Hide": 1}},
     ],
     "sobrancelha": [
+        {"id": "marcada", "nome": "Marcada", "padrao": False,
+         "morfos": {"sobrancelha_brava": 1.65, "sobrancelha_grossa": .62, "sobrancelha_arco": -1.15}},
         {"id": "reta", "nome": "Reta", "padrao": True, "morfos": {}},
         {"id": "arqueada", "nome": "Arqueada", "padrao": True, "morfos": {"sobrancelha_arco": 1}},
         {"id": "grossa", "nome": "Grossa", "padrao": True, "morfos": {"sobrancelha_grossa": 1}},
@@ -91,6 +93,15 @@ ROSTO = {
              "cor": TRACO, "alfa": 0.8}]},
     ],
     "marcas": [
+        {"id": "bigode-curto", "nome": "Bigode curto", "padrao": False, "desenho": [
+            {"forma": "linha", "em": "boca", "espelho": True, "fechado": True,
+             "pts": [[.02, -.43], [.31, -.53], [.77, -.39], [1.17, -.01], [.86, -.14],
+                     [.9, -.06], [.46, -.17], [.21, -.16], [.04, -.2]],
+             "cor": "#513738", "alfa": .91}]},
+        {"id": "cavanhaque-curto", "nome": "Cavanhaque curto", "padrao": False, "desenho": [
+            {"forma": "linha", "em": "boca", "espelho": True, "fechado": True,
+             "pts": [[0, .91], [.18, .83], [.24, .98], [.41, .88], [.39, 1.13],
+                     [.63, .98], [.57, 1.47], [0, 1.85]], "cor": "#513738", "alfa": .85}]},
         {"id":"estrela-e-lagrima","nome":"Estrela e lágrima","padrao":False,"desenho":[
             {"forma":"linha","em":"bochechaR","dy":-0.197,"fechado":True,"cor":"#ba3377",
              "pts":[[0,-0.886],[0.23,-0.262],[0.853,-0.262],[0.361,0.131],[0.525,0.787],[0,0.394],[-0.525,0.787],[-0.361,0.131],[-0.853,-0.262],[-0.23,-0.262]]},
