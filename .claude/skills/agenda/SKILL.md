@@ -12,8 +12,8 @@ the bottom of the page, or the link on `/perfil`). The page becomes the editor:
 - **The calendar:** five weeks from this one (no past weeks), each live a chip with its game's sign; clicking a day
   opens it below. There's no fixed week (his call, 2026-11-14): a day he didn't plan has no live.
 - **The day:** a note for the day, its lives (time, game, title; blank = the game's default) and each one's **plano
-  da live** (steps at a time or not: "15h · inhouse com a torcida"). A day off is a day with only a note. "Repetir em <next
-  week>" copies it to the same weekday next week, "Limpar o dia" empties it.
+  da live** (steps at a time or not: "15h · inhouse com a torcida"). A day off is a day with only a note. "Repetir em outros
+  dias" copies it to the days he marks (eight weeks from its own; a weekday on top marks it in every week), "Limpar o dia" empties it.
 - **Any game:** "Outro jogo…" in a live's game picker searches Twitch's categories and adds it; **Jogos** (folded)
   has each game's default title. A game besides Rocket League and Valorant also goes in `content/diversos.json`
   (its `categoryId` is the agenda's `category`), so it shows on `/conteudo/diversos` with its next live, and

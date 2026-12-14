@@ -9,7 +9,7 @@ import { AgendaGameIcon } from "@/components/site/agenda/week"
 import { gameName, useNow } from "@/components/site/lives/agenda"
 import { Button, cardClass, Field, Input, Select, Skeleton } from "@/components/site/ui"
 import { dataEm, diaDaSemana, limpar, somaDias } from "@/infra/comum/agenda.mjs"
-import { AGENDA_URL, dayMonth, longDay, weekdayOf, type Agenda, type PlannedDay, type PlannedLive } from "@/lib/agenda"
+import { AGENDA_URL, dayMonth, longDay, WEEKDAYS, type Agenda, type PlannedDay, type PlannedLive } from "@/lib/agenda"
 import { MissingScope, SCHEDULE_SCOPE, searchCategories, syncTwitch, type Category, type SyncReport, type TwitchUser } from "@/lib/agenda-twitch"
 import { channelPath } from "@/lib/channel"
 import { signIn } from "@/lib/profile"
@@ -43,8 +43,21 @@ const T = localize({
   addLive: { pt: "Adicionar live", en: "Add a stream" },
   clear: { pt: "Limpar o dia", en: "Clear the day" },
   otherGame: { pt: "Outro jogo…", en: "Another game…" },
-  repeat: { pt: "Repetir em", en: "Repeat on" },
+  repeat: { pt: "Repetir em outros dias", en: "Repeat on other days" },
+  repeatHint: {
+    pt: "Marca os dias que ganham uma cópia deste. O dia da semana no topo marca ele em todas as semanas.",
+    en: "Mark the days that get a copy of this one. A weekday on top marks it in every week.",
+  },
+  repeatEvery: { pt: "Marcar {dia} em todas as semanas", en: "Mark {dia} in every week" },
+  repeatPlanned: { pt: "já tem algo", en: "has something" },
+  repeatReplace: {
+    pt: "{n} dos dias marcados já têm live ou nota: ficam iguais a este.",
+    en: "{n} of the marked days already have a stream or a note: they become copies of this one.",
+  },
+  repeatCopy: { pt: "Copiar pra {n} dias", en: "Copy to {n} days" },
+  repeatCopyOne: { pt: "Copiar pra 1 dia", en: "Copy to 1 day" },
   repeated: { pt: "Copiado pra", en: "Copied to" },
+  repeatedMany: { pt: "{n} dias, de {de} a {ate}", en: "{n} days, {de} to {ate}" },
   noLives: { pt: "Sem live neste dia.", en: "No stream this day." },
   start: { pt: "Começa", en: "Starts" },
   end: { pt: "Termina", en: "Ends" },
@@ -123,7 +136,7 @@ export function AgendaEditor({ token, me, onPreview }: { token: string; me: Twit
   const [edited, setEdited] = useState<Agenda | null>(null)
   const [page, setPage] = useState(0)
   const [selected, setSelected] = useState<string | null>(null)
-  const [copied, setCopied] = useState("")
+  const [copied, setCopied] = useState<string[]>([])
   const [status, setStatus] = useState<Status>({ kind: "idle" })
   const synced = useRef(false)
 
@@ -166,7 +179,7 @@ export function AgendaEditor({ token, me, onPreview }: { token: string; me: Twit
     if (day && (day.lives.length || day.note)) dates[date] = day
     else delete dates[date]
     set({ dates, ...(games ? { games } : {}) })
-    setCopied("")
+    setCopied([])
   }
 
   async function save() {
@@ -221,11 +234,12 @@ export function AgendaEditor({ token, me, onPreview }: { token: string; me: Twit
           page={page}
           onPage={setPage}
           selected={picked}
-          onSelect={(date) => (setSelected(date), setCopied(""), showDay())}
+          onSelect={(date) => (setSelected(date), setCopied([]), showDay())}
         />
       </div>
 
       <DayEditor
+        key={picked}
         agenda={draft}
         token={token}
         date={picked}
@@ -233,10 +247,11 @@ export function AgendaEditor({ token, me, onPreview }: { token: string; me: Twit
         copied={copied}
         onChange={(day, games) => setDay(picked, day, games)}
         onClear={() => setDay(picked, null)}
-        onRepeat={() => {
-          const target = somaDias(picked, 7)
-          setDay(target, structuredClone(planOf(picked)))
-          setCopied(target)
+        onRepeat={(targets) => {
+          const dates = { ...draft.dates }
+          for (const target of targets) dates[target] = structuredClone(planOf(picked))
+          set({ dates })
+          setCopied(targets)
         }}
         onShow={(date) => {
           setSelected(date)
@@ -254,7 +269,7 @@ export function AgendaEditor({ token, me, onPreview }: { token: string; me: Twit
             {T.save}
           </Button>
           {dirty && !busy && (
-            <Button variant="quiet" size="sm" onClick={() => (setEdited(null), setCopied(""))} icon={<RotateCcw aria-hidden className="h-4 w-4" />}>
+            <Button variant="quiet" size="sm" onClick={() => (setEdited(null), setCopied([]))} icon={<RotateCcw aria-hidden className="h-4 w-4" />}>
               {T.discard}
             </Button>
           )}
@@ -305,15 +320,16 @@ function DayEditor({
   token: string
   date: string
   day: PlannedDay
-  copied: string
+  copied: string[]
   onChange: (day: PlannedDay, games?: Agenda["games"]) => void
   onClear: () => void
-  onRepeat: () => void
+  /** Copies the day to these dates, replacing what they had. */
+  onRepeat: (targets: string[]) => void
   /** Picks a day (and the calendar's page with it). */
   onShow: (date: string) => void
 }) {
   const gameIds = Object.keys(agenda.games)
-  const nextWeek = somaDias(date, 7)
+  const [repeating, setRepeating] = useState(false)
   const empty = !day.lives.length && !day.note
   const setLive = (index: number, live: PlannedLive | null, games?: Agenda["games"]) =>
     onChange({ ...day, lives: live ? day.lives.map((l, i) => (i === index ? live : l)) : day.lives.filter((_, i) => i !== index) }, games)
@@ -359,8 +375,8 @@ function DayEditor({
           {T.addLive}
         </Button>
         {!empty && (
-          <Button variant="quiet" size="sm" onClick={onRepeat} icon={<Copy aria-hidden className="h-4 w-4" />}>
-            {T.repeat} {weekdayOf(nextWeek)}., {dayMonth(nextWeek)}
+          <Button variant="quiet" size="sm" onClick={() => setRepeating(!repeating)} aria-expanded={repeating} icon={<Copy aria-hidden className="h-4 w-4" />}>
+            {T.repeat}
           </Button>
         )}
         {!empty && (
@@ -368,14 +384,116 @@ function DayEditor({
             {T.clear}
           </Button>
         )}
-        {copied && (
-          <button type="button" onClick={() => onShow(copied)} className="inline-flex items-center gap-1.5 text-[13px] text-win underline-offset-4 hover:underline">
+        {copied.length > 0 && (
+          <p className="inline-flex flex-wrap items-center gap-x-1.5 text-[13px] text-win">
             <Check aria-hidden className="h-3.5 w-3.5" />
-            {T.repeated} {dayMonth(copied)}
-          </button>
+            {T.repeated}
+            {copied.length > 6 ? (
+              <button type="button" onClick={() => onShow(copied[0])} className="tabular-nums underline-offset-4 hover:underline">
+                {T.repeatedMany.replace("{n}", String(copied.length)).replace("{de}", dayMonth(copied[0])).replace("{ate}", dayMonth(copied.at(-1)!))}
+              </button>
+            ) : copied.map((target, i) => (
+              <button key={target} type="button" onClick={() => onShow(target)} className="tabular-nums underline-offset-4 hover:underline">
+                {dayMonth(target)}
+                {i < copied.length - 1 ? "," : ""}
+              </button>
+            ))}
+          </p>
         )}
       </div>
+
+      {repeating && !empty && (
+        <RepeatPicker
+          agenda={agenda}
+          date={date}
+          onCopy={(targets) => (onRepeat(targets), setRepeating(false))}
+          onCancel={() => setRepeating(false)}
+        />
+      )}
     </section>
+  )
+}
+
+/** How many weeks the repeat picker offers: Twitch's calendar's eight. */
+const REPEAT_WEEKS = 8
+
+/**
+ * Where a day is copied to: eight weeks from its own as a small calendar, any day after it marked by a click and a
+ * weekday on top marking it in every week; the days that already have something keep a dot, since a copy replaces them.
+ */
+function RepeatPicker({ agenda, date, onCopy, onCancel }: { agenda: Agenda; date: string; onCopy: (targets: string[]) => void; onCancel: () => void }) {
+  const [marked, setMarked] = useState<string[]>([])
+  const monday = somaDias(date, 1 - diaDaSemana(date))
+  const days = Array.from({ length: REPEAT_WEEKS * 7 }, (_, i) => somaDias(monday, i))
+  const open = (day: string) => day > date
+  const planned = (day: string) => Boolean(agenda.dates[day]?.lives.length || agenda.dates[day]?.note)
+  const toggle = (picked: string[]) => {
+    const all = picked.every((d) => marked.includes(d))
+    setMarked(all ? marked.filter((d) => !picked.includes(d)) : [...new Set([...marked, ...picked])].sort())
+  }
+  const replaced = marked.filter(planned).length
+
+  return (
+    <div className="mt-5 border-t border-line pt-5">
+      <p className="max-w-[38rem] text-[15px] leading-[1.6] text-ink">{T.repeatHint}</p>
+      <div className="mt-4 grid max-w-[28rem] grid-cols-7 gap-1">
+        {WEEKDAYS.map((name, column) => {
+          const columnDays = days.filter((d, i) => i % 7 === column && open(d))
+          const all = columnDays.length > 0 && columnDays.every((d) => marked.includes(d))
+          return (
+            <button
+              key={name}
+              type="button"
+              onClick={() => toggle(columnDays)}
+              aria-pressed={all}
+              title={T.repeatEvery.replace("{dia}", name)}
+              className={cn("eyebrow py-1.5 transition-colors hover:bg-klein/10 hover:text-klein", all ? "text-klein" : "text-muted")}
+            >
+              {name}
+            </button>
+          )
+        })}
+        {days.map((day) => {
+          const isSource = day === date
+          const isMarked = marked.includes(day)
+          const label = [longDay(day), planned(day) ? T.repeatPlanned : ""].filter(Boolean).join(", ")
+          return (
+            <button
+              key={day}
+              type="button"
+              disabled={!open(day)}
+              onClick={() => toggle([day])}
+              aria-pressed={open(day) ? isMarked : undefined}
+              aria-label={label}
+              className={cn(
+                "relative flex h-10 flex-col items-center justify-center border text-[13px] leading-none font-medium tabular-nums transition-colors",
+                isSource
+                  ? "border-klein bg-paper text-klein outline-2 -outline-offset-3 outline-klein"
+                  : !open(day)
+                    ? "cursor-default border-transparent text-muted opacity-40"
+                    : isMarked
+                      ? "border-klein bg-klein text-paper"
+                      : "border-line bg-paper/70 text-ink hover:border-klein",
+              )}
+            >
+              {day.endsWith("-01") || day === monday ? dayMonth(day) : Number(day.slice(8))}
+              {planned(day) && !isSource && open(day) && (
+                <span aria-hidden className={cn("absolute bottom-1 h-1.5 w-1.5 rounded-full", isMarked ? "bg-paper" : "bg-muted")} />
+              )}
+            </button>
+          )
+        })}
+      </div>
+      {replaced > 0 && <p className="mt-3 text-[13px] text-muted">{T.repeatReplace.replace("{n}", String(replaced))}</p>}
+      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+        <Button size="sm" disabled={!marked.length} onClick={() => onCopy(marked)} icon={<Copy aria-hidden className="h-4 w-4" />}>
+          {marked.length === 1 ? T.repeatCopyOne : T.repeatCopy.replace("{n}", String(marked.length))}
+        </Button>
+        <Button variant="quiet" size="sm" onClick={onCancel}>
+          {T.cancel}
+        </Button>
+      </div>
+    </div>
   )
 }
 
