@@ -298,6 +298,32 @@ square below, Live.mp4 the clock) with the edit turned up. First one: "a bang do
 `scripts/roteiros/2026-11-09-phoenix.json` (the template; its docstring-like keys are in `destaque.py`'s header):
 Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Shorts\2026-11-09 destaque - a bang do Phoenix.mp4`.
 
+### Every live reel's hook and story (Luan, 2026-12-13; the content analysis)
+
+Luan, 12-14: "A gente precisa de bons ganchos especialmente lá" — the post-live makes the reels, so these rules
+are checked on every reel before it's rendered, and the roteiro's `titulo` (the hook) is written against them.
+Analysis behind them: the dashboard https://claude.ai/artifact/P7YMBvmoW32Nv3CDxJxa6B (12-13) plus Instagram's
+numbers on 12-14 — redo it now and then (memory `analise-conteudos`) and update this list with what changed.
+
+- **Length 25-40 s** (~30 s). Never a part 1 / part 2.
+- **The hook is a question or a promise, never a label.** "Essa partida vai ter 17 gols", "Tinha um bot na partida
+  da torcida", "Ele é bronze. Ninguém acredita" — not "Campeonato dos viewers" or "A live agora vira podcast".
+  Two to four words a line, readable with the sound off, over a picture already in motion at frame 0.
+- **The proof is on screen in the first second**: the counter ("GOL 1 DE 17"), the score, the rank emblem, the
+  chat line with its author — the thing that makes the promise believable.
+- **A person is the protagonist, with something at stake.** On Instagram (11-07 → 12-14), stories with a person
+  (the ex-SSL 11.2k views / 30 s watched, the bronze nobody believed 3.0k / 29 s, the bot in the viewers' match
+  2.9k / 34 s, boquinha gamer 4.6k / 21 s) beat showing the live's features (Natal na live 407 / 14 s, psicólogo
+  253 / 11 s, "Eu fiz isso pra minha live" 323 / 13 s, palhaçadas 294 / 11 s). A viewer is a character in the
+  story (who lost, who doubted, who won), never decoration for a new feature. Feature-tour reels only when the
+  feature itself is the story's punchline.
+- **Average watch time is the number that follows views**: reels watched under ~15 s stayed under ~1k views. The
+  hook has to hold past the first 3 s, the payoff lands at the end, no outro.
+- **Before rendering**, look at a 3-frame sheet of the first 3 s of each reel (frames 10, 60, 150) and check the
+  rules above; say in the report which reels break one and why.
+- Variance is huge (near-identical reels differ 10-17× in the @robertmckeaveney study): judge the format over
+  several reels, never one.
+
 - **Shape:** the hook first (the IRL bang, "Quer que faça a bang? Puf!", under the title "BANGANDO DE PHOENIX IRL"
   slammed in on the game's half), then the moments in the live's order, each whole enough to read (2-5 s, a
   stretch never chopped into beats): the bang in the game and on the camera at once and the kill, "olha o bang" and
