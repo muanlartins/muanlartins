@@ -694,8 +694,9 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-07",
     tag: "live",
     title: "Efeitos na live",
-    text: "No Lance ruim a câmera toma a tela e eu viro o John Rocket League, a Terapia acalma com respiração guiada, e os sons saem com os pontos do canal.",
+    text: "No Lance ruim eu viro o John Rocket League, no Absolute Cinema a câmera vira filme em preto e branco, a Respiração acalma e os sons saem com os pontos do canal.",
     media: [
+      media("efeitos-cinema", "Absolute Cinema: a câmera do Luan vira um filme antigo em preto e branco, com ABSOLUTE CINEMA escrito embaixo do rosto", { video: true }),
       media("lance-ruim-john", "Luan virando John Rocket League no Lance ruim: o corpo incha de músculo, os olhos acendem em roxo e o emblema do Champion explode em luz", { video: true }),
       media("terapia-repaginada", "A cena da Terapia: Luan no meio do círculo de respiração, com os passos de um lado e o chat do outro", { video: true }),
     ],
