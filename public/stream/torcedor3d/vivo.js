@@ -214,7 +214,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     const vista = (o) => { for (let x = o; x; x = x.parent) if (!x.visible) return false; return true }
     if (contorno > 0) for (const o of m.gmeshes.filter(vista)) casca(o, contorno)
     const nome = (n) => m.corpo.getObjectByName(n)
-    ossos = { quadril: nome("J_Bip_C_Hips"), pescoco: nome("J_Bip_C_Neck"), cabeca: nome("J_Bip_C_Head"), maoL: nome("J_Bip_L_Hand"), maoR: nome("J_Bip_R_Hand") }
+    ossos = { quadril: nome("J_Bip_C_Hips"), pescoco: nome("J_Bip_C_Neck"), cabeca: nome("J_Bip_C_Head"), maoL: nome("J_Bip_L_Hand"), maoR: nome("J_Bip_R_Hand"), joelho: nome("J_Bip_L_LowerLeg") }
     // the neck's and head's rest: a clip that doesn't move them leaves them as the last frame put them, so the turn
     // over the clip starts again from here every frame (or it would add up, frame after frame)
     repouso = [ossos.pescoco, ossos.cabeca].filter(Boolean).map((o) => [o, o.quaternion.clone()])
@@ -314,7 +314,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     esticar(sim = true) {
       esticadas = sim
     },
-    /** Where bone `qual` ("cabeca", "quadril") is in the world, into `alvo`, or null before it's loaded. */
+    /** Where bone `qual` ("cabeca", "quadril", "joelho", the left one) is in the world, into `alvo`, or null before it's loaded. */
     osso(qual, alvo) {
       const o = ossos[qual]
       if (!o) return null

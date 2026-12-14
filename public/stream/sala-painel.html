@@ -109,7 +109,7 @@
       /* ---------- the tabs ---------- */
       .abas {
         display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
         gap: 6px;
       }
       .aba {
@@ -533,6 +533,9 @@
       <button type="button" role="tab" class="aba cortado" data-cena="cinema" id="aba-cinema" aria-controls="painel-cinema">
         <span class="ponto" aria-hidden="true"></span><b>Cinema</b><small>sessão, tela e fita</small>
       </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="oficina" id="aba-oficina" aria-controls="painel-oficina">
+        <span class="ponto" aria-hidden="true"></span><b>Oficina</b><small>bancadas e Claudinhos</small>
+      </button>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
 
@@ -549,6 +552,8 @@
     </section>
 
     <section id="painel-cinema" role="tabpanel" aria-labelledby="aba-cinema" hidden></section>
+
+    <section id="painel-oficina" role="tabpanel" aria-labelledby="aba-oficina" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
       <div class="colunas">
@@ -610,6 +615,7 @@
       import { LARG, ALT, CORES, ESPESSURAS, TEXTO, CHAVES, MAX_JSON, criarLousa, lerLousa, lerJson, carregarFonte } from "./lousa.js"
       import { LANCHE, RARIDADES, sortearLanche } from "./merenda.js"
       import { montarPainelCinema, estadoDaCena, nomeDaEtapa } from "./cinema/painel.js"
+      import { montarPainelOficina, estadoDaOficina } from "./oficina/painel.js"
 
       const $ = (id) => document.getElementById(id)
       const el = (tag, props = {}, ...filhos) => {
@@ -657,8 +663,8 @@
       }
       const params = new URLSearchParams(location.search)
       const noAr = () => lerJson("sala:cena")?.cena ?? null
-      // the tabs: the two rooms with seats, and the Cinema (its own controls, cinema/painel.js)
-      const ABAS = [...Object.keys(CENAS), "cinema"]
+      // the tabs: the two rooms with seats, the Cinema and the Oficina (their own controls, cinema/ and oficina/painel.js)
+      const ABAS = [...Object.keys(CENAS), "cinema", "oficina"]
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
@@ -980,6 +986,15 @@
       function mostrarStatus() {
         const ar = noAr()
         for (const c of ABAS) $(`aba-${c}`).classList.toggle("no-ar", c === ar)
+        if (aba === "oficina") {
+          const est = estadoDaOficina()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est
+            ? `Oficina conectada${est.cortina ? " · fechada na tela" : ""}${ar === "oficina" ? " · no ar" : ""}`
+            : "O servidor da oficina não respondeu (scripts/oficina/oficina.mjs)"
+          return
+        }
         if (aba === "cinema") {
           const est = estadoDaCena()
           const s = $("status")
@@ -1305,6 +1320,13 @@
       mostrarPerguntas()
 
       montarPainelCinema($("painel-cinema"))
+      montarPainelOficina($("painel-oficina"))
+      addEventListener("oficina-estado", () => aba === "oficina" && mostrarStatus())
+      addEventListener("oficina-erro", (ev) => {
+        const s = $("status")
+        s.classList.remove("on")
+        s.textContent = `Oficina: ${ev.detail}`
+      })
       addEventListener("storage", (ev) => ev.key === "cinema:estado" && aba === "cinema" && mostrarStatus())
       setInterval(() => aba === "cinema" && mostrarStatus(), 3000)
       abrir(aba)
