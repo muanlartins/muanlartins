@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { aplicar, passarTempo, vistaDaCena } from "./oficina.mjs"
+import { aplicar, origemPermitida, passarTempo, vistaDaCena } from "./oficina.mjs"
 import { criarVitrine, paginaLocal } from "./vitrine.mjs"
 
 const hook = (evento) =>
@@ -92,4 +92,11 @@ test("a vitrine só aceita prévias de uma bancada, e a cena só vê a que o Lua
   assert.equal(paginaLocal("http://user:x@localhost/"), null)
   assert.equal(paginaLocal("file:///etc/passwd"), null)
   fs.rmSync(pasta, { recursive: true, force: true })
+})
+
+test("só as páginas do canal e deste PC falam com o servidor", () => {
+  for (const ok of [undefined, "https://muanlartins.com.br", "http://localhost:8126", "http://127.0.0.1:8808", "http://localhost:3000"])
+    assert.ok(origemPermitida(ok), ok)
+  for (const nao of ["https://exemplo.com", "http://localhost.exemplo.com", "https://muanlartins.com.br.exemplo.com", "null", "http://192.168.0.5:8126"])
+    assert.ok(!origemPermitida(nao), nao)
 })

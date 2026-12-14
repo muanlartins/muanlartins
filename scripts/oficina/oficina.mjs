@@ -506,8 +506,19 @@ function avisar() {
   for (const r of ouvintes.painel) r.write(painel)
 }
 
-function cabecalhos(res, extra = {}) {
-  res.setHeader("Access-Control-Allow-Origin", "*")
+// Only the channel's own pages may talk to it: the site (OBS loads the scene and the Sala dock from it) and pages
+// served on this PC. A browser always says where a page came from (Origin) on what a page sends and on what it reads
+// from another address, so any other site open in Luan's browser is refused here, before it could read the sessions'
+// names or reach the host, which passes messages on to the benches. Without an Origin it's no page: the hook, the
+// vitrine's command, curl.
+export function origemPermitida(origem) {
+  if (!origem) return true
+  if (origem === "https://muanlartins.com.br" || origem === "https://www.muanlartins.com.br") return true
+  return /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origem)
+}
+function cabecalhos(res, origem, extra = {}) {
+  if (origem) res.setHeader("Access-Control-Allow-Origin", origem)
+  res.setHeader("Vary", "Origin")
   res.setHeader("Access-Control-Allow-Headers", "content-type")
   res.setHeader("Access-Control-Allow-Private-Network", "true")
   for (const [k, v] of Object.entries(extra)) res.setHeader(k, v)
@@ -590,7 +601,11 @@ function acaoDoPainel(a) {
 
 function servir() {
   const servidor = http.createServer(async (req, res) => {
-    cabecalhos(res)
+    const origem = req.headers.origin
+    // and only by this PC's own name for it: a site whose name points at 127.0.0.1 would be "the same page" otherwise
+    const host = (req.headers.host ?? "").replace(/:\d+$/, "")
+    if (!origemPermitida(origem) || !["127.0.0.1", "localhost"].includes(host)) return res.writeHead(403).end()
+    cabecalhos(res, origem)
     const url = new URL(req.url, "http://x")
     if (req.method === "OPTIONS") return res.writeHead(204).end()
     if (req.method === "POST" && url.pathname === "/evento") {
