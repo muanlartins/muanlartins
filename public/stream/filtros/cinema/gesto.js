@@ -5,7 +5,7 @@
 //
 // What keeps a goal's celebration out: the hands have to be open and upright (fists and arms flung up aren't), both in
 // the frame below its top edge, about level with each other, and still for SEGURA ms (a celebration moves); then it
-// waits PAUSA ms before it can fire again. Pure, so node can test it (scripts/cinema-gesto.test.mjs).
+// waits PAUSA ms and for the pose to be let go before it can fire again. Pure, so node can test it (scripts/cinema-gesto.test.mjs).
 
 // How long the pose has to be held (ms), and how still (each hand's knuckles may move this much of the hand's size).
 export const SEGURA = 380
@@ -14,14 +14,19 @@ const PARADO = 0.9
 const LONGE = 0.3
 const LONGE_MAOS = 3.2
 // Raised: the knuckles above this height (0 the top, 1 the bottom) and below this one (the hands in the frame).
-const ALTURA = 0.66
+// Loose on purpose: his face sits low in the camera's picture (~0.7 down, OBS crops above it), so his hands raised
+// beside it were at 0.66–0.73 when he tried it (2026-12-08); upright, open, level and still do the rest.
+const ALTURA = 0.85
 const TOPO = 0.04
 // Level: the two hands' heights apart by at most this many hands' sizes.
 const NIVEL = 1.6
 // Upright: from the wrist to the middle knuckle, at most this far from straight up (rad).
 const EM_PE = 0.65
-// After it fires, it can't again for this long (ms).
-export const PAUSA = 12000
+// After it fires, it can't again for this long (ms: the moment's 5 s and a little), nor before the pose was let go
+// for SOLTA ms (holding it on never fires twice). 12 s until 2026-12-08, when half his tries in a row fell in it
+// unseen and read as the gesture failing.
+export const PAUSA = 5500
+export const SOLTA = 250
 
 /** One hand's points (21, x and y 0..1 of the image) as seen in an image `va` wide per tall: open, upright, where. */
 export function mao(h, va) {
@@ -62,17 +67,28 @@ export function pose(maos, va) {
 export function vigia() {
   let desde = null // when the pose was first seen, with where each hand was then
   let disparou = -Infinity
+  // Let go since it fired: when the pose was first missing (null while it's held), and whether that lasted SOLTA.
+  let soltouEm = -Infinity
+  let armada = true
   const v = {
     porque: "",
     ver(maos, va, t) {
       const p = pose(maos, va)
       if (!p.ok) {
         desde = null
+        if (soltouEm === null) soltouEm = t
+        if (t - soltouEm >= SOLTA) armada = true
         v.porque = p.porque
         return false
       }
+      if (!armada) soltouEm = null
       if (t - disparou < PAUSA) {
-        v.porque = "esperando a pausa"
+        v.porque = "esperando o efeito acabar"
+        desde = null
+        return false
+      }
+      if (!armada) {
+        v.porque = "baixe as mãos e faça de novo"
         desde = null
         return false
       }
@@ -88,6 +104,8 @@ export function vigia() {
       }
       desde = null
       disparou = t
+      armada = false
+      soltouEm = null
       v.porque = "disparou"
       return true
     },

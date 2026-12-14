@@ -2538,7 +2538,14 @@
       function vigiar(maos, t) {
         if (!gestoCinema || !showing || visita.filtro || mode === "lente" || INFO[mode]?.gestos) return
         const va = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 16 / 9
-        if (vigiaCinema.ver(maos, va, t)) sinal("cinema")
+        if (vigiaCinema.ver(maos, va, t)) {
+          sinal("cinema")
+          // In a browser there's no Efeitos dock to answer: the page plays the moment and its sound itself.
+          if (!IN_OBS) {
+            visitar({ filtro: "cinema", acao: "cinema", ate: Date.now() + 5000, desde: Date.now() })
+            new Audio("sons/cinema.wav").play().catch(() => {})
+          }
+        }
         if (!handsOn) handInfo = `gesto do cinema: ${vigiaCinema.porque}`
       }
       // The visit on the page's clock, moved on by tick(): waiting for him, the ability playing, leaving.
@@ -2976,8 +2983,9 @@
           return
         }
         // Only watching for Absolute Cinema's gesture (no filter, nothing else on him): the hands a few times a
-        // second and nothing drawn, so OBS's own camera under this source shows as it is.
-        if (mode === "nenhum" && !recorteQuer && !gorro.want && !gorro.visible && !treno.querCamera(now) && pop <= 0 && ballIn <= 0 && !agentList.some((a) => a.amt > 0) && !carList.some((c) => c.amt > 0)) {
+        // second and nothing drawn, so OBS's own camera under this source shows as it is (in a browser, with no
+        // camera under it, the page goes on drawing his).
+        if (IN_OBS && mode === "nenhum" && !recorteQuer && !gorro.want && !gorro.visible && !treno.querCamera(now) && pop <= 0 && ballIn <= 0 && !agentList.some((a) => a.amt > 0) && !carList.some((c) => c.amt > 0)) {
           if (!limpo) {
             renderer.setScissorTest(false)
             renderer.setViewport(0, 0, W, H)

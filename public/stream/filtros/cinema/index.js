@@ -1,6 +1,6 @@
 // Absolute Cinema (Luan, 2026-12-08: "conhece o meme do Absolute Cinema? Conseguimos fazer esse?"): the meme's
 // picture made of his own camera. On a brass hit the box goes black and white like an old film still, hard contrast,
-// grain and a dark vignette, "ABSOLUTE" on one side of his head and "CINEMA" on the other in white serif capitals,
+// grain and a dark vignette, "ABSOLUTE" small over a big "CINEMA" under his face in plain white capitals,
 // and back to colour as the moment ends. Nothing of the meme's photo, only its look and its words.
 //
 // It only comes as a moment: the Efeitos dock's visit { filtro: "cinema", acao: "cinema", ate, desde } (its button,
@@ -17,10 +17,12 @@ export async function criar(m) {
   const D0 = 5
   const FLASH = 0.28
   const SAI = 0.45
-  // The words: their height (of the box's), how far from his face and the box's edges (of its width).
-  const LETRA = 0.105
-  const FOLGA = 0.035
-  const MARGEM = 0.035
+  // The words, as the meme has them: stacked under his face, "CINEMA" big (its width, of the box's height) with its
+  // baseline near the bottom, "ABSOLUTE" a third its size just above; MARGEM keeps them off the box's sides.
+  const LARGO = 0.8
+  const BASE = 0.885
+  const MENOR = 0.34
+  const MARGEM = 0.04
 
   const u = m.uniforms
   const U = {
@@ -44,7 +46,7 @@ export async function criar(m) {
           float quadro = floor(uTime * 24.0);
           // (His face is lifted before the curve: the camera's light leaves it a dark grey otherwise.)
           float l = pow(lum(cru), 0.72);
-          l = smoothstep(0.05, 0.9, l);
+          l = smoothstep(0.08, 0.92, l);
           l = l * l * (3.0 - 2.0 * l) * 0.5 + l * 0.5;
           l *= 1.0 + (hash(quadro) - 0.5) * 0.07;
           // The grain, new each frame of film, and now and then a scratch down the picture.
@@ -53,7 +55,7 @@ export async function criar(m) {
           l = mix(l, 0.9, risco * 0.3);
           // The vignette.
           vec2 c = (uv - 0.5) * vec2(1.0, 0.82);
-          l *= 1.0 - 0.45 * pow(clamp(length(c) * 1.35, 0.0, 1.0), 2.4);
+          l *= 1.0 - 0.62 * pow(clamp(length(c) * 1.3, 0.0, 1.0), 2.0);
           vec3 col = mix(vec3(l), vec3(1.0), uFlash);
           gl_FragColor = vec4(mix(cru, clamp(col, 0.0, 1.0), uAmt), 1.0);
         }`,
@@ -85,43 +87,29 @@ export async function criar(m) {
         }`,
     }),
   )
-  const FONTE = (px) => `400 ${px}px "Times New Roman", Times, Georgia, serif`
+  // The meme's plain sans serif (Roboto there; Segoe UI Semibold on Windows is the nearest at hand).
+  const FONTE = (px) => `600 ${px}px "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
   function escrever() {
     const f = m.faceBox()
-    // His face's middle and half width on the canvas (x across, y down).
-    const cx = f.c.x * W
-    const cy = (1 - f.c.y) * H
-    const meia = Math.max(0.06, f.w / 2) * W
-    const folga = FOLGA * W
-    const margem = MARGEM * W
     ctx.clearRect(0, 0, W, H)
-    ctx.textBaseline = "middle"
     ctx.fillStyle = "#fff"
-    ctx.shadowColor = "rgba(0, 0, 0, 0.55)"
-    ctx.shadowBlur = H * 0.012
-    // One size for both, the largest that fits each word in its side, but never past LETRA.
-    const largura = (texto, px) => {
-      ctx.font = FONTE(px)
-      ctx.letterSpacing = "0px"
-      return ctx.measureText(texto).width + px * 0.08 * (texto.length - 1)
-    }
-    const lados = [cx - meia - folga - margem, W - margem - (cx + meia + folga)]
-    let px = LETRA * H
-    for (const [texto, lado] of [["ABSOLUTE", lados[0]], ["CINEMA", lados[1]]]) {
-      const w = largura(texto, px)
-      if (lado > 0 && w > lado) px *= lado / w
-    }
-    px = Math.max(px, 0.045 * H)
-    const wa = largura("ABSOLUTE", px)
-    const wc = largura("CINEMA", px)
-    // A side too narrow for its word (his face near an edge) has it as close to the edge as it goes.
-    const xa = Math.max(cx - meia - folga - wa, margem)
-    const xc = Math.min(cx + meia + folga, W - margem - wc)
-    ctx.font = FONTE(px)
-    ctx.letterSpacing = `${px * 0.08}px`
-    ctx.textAlign = "left"
-    ctx.fillText("ABSOLUTE", xa, cy)
-    ctx.fillText("CINEMA", xc, cy)
+    ctx.shadowColor = "rgba(0, 0, 0, 0.5)"
+    ctx.shadowBlur = H * 0.01
+    ctx.textAlign = "center"
+    ctx.textBaseline = "alphabetic"
+    ctx.font = FONTE(100)
+    const big = (100 * LARGO * H) / ctx.measureText("CINEMA").width
+    const small = big * MENOR
+    ctx.font = FONTE(small)
+    const largura = Math.max(LARGO * H, ctx.measureText("ABSOLUTE").width)
+    // Under his face, but whole inside the box.
+    const meio = clamp(f.c.x * W, MARGEM * W + largura / 2, W - MARGEM * W - largura / 2)
+    const base = BASE * H
+    ctx.font = FONTE(big)
+    ctx.fillText("CINEMA", meio, base)
+    // Its capitals are ~0.71 of the size: "ABSOLUTE" sits a fifth of that above them.
+    ctx.font = FONTE(small)
+    ctx.fillText("ABSOLUTE", meio, base - big * 0.71 * 1.21)
     tex.needsUpdate = true
   }
 

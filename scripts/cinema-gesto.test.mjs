@@ -3,7 +3,7 @@
 //   node --test scripts/cinema-gesto.test.mjs
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { mao, pose, vigia, SEGURA, PAUSA } from "../public/stream/filtros/cinema/gesto.js"
+import { mao, pose, vigia, SEGURA, PAUSA, SOLTA } from "../public/stream/filtros/cinema/gesto.js"
 
 const VA = 16 / 9
 
@@ -38,6 +38,8 @@ test("a hand reads open or closed, upright or not", () => {
 test("the meme's pose is the pose", () => {
   assert.equal(pose(meme(), VA).ok, true)
   assert.equal(pose([hand(0.25, 0.55, { ang: -0.4 }), hand(0.75, 0.5, { ang: 0.4 })], VA).ok, true)
+  // His pose on the camera (2026-12-08): his face low in the picture, his hands beside it at ~0.7 down.
+  assert.equal(pose([hand(0.27, 0.72), hand(0.7, 0.68)], VA).ok, true)
 })
 
 test("what isn't the pose", () => {
@@ -45,25 +47,37 @@ test("what isn't the pose", () => {
   nao([hand(0.3, 0.5)], "menos de duas mãos")
   nao([hand(0.22, 0.5, { aberta: false }), hand(0.78, 0.5)], "mão fechada")
   nao([hand(0.45, 0.5), hand(0.55, 0.5)], "mãos perto")
-  nao([hand(0.22, 0.95), hand(0.78, 0.95)], "mãos baixas")
+  nao([hand(0.22, 1.05), hand(0.78, 1.05)], "mãos baixas")
   // Arms flung up to the top of the picture.
   nao([hand(0.22, 0.12), hand(0.78, 0.12)], "mãos no alto da imagem")
   nao([hand(0.22, 0.3), hand(0.78, 0.62)], "mãos desniveladas")
   nao([hand(0.22, 0.5, { ang: Math.PI }), hand(0.78, 0.5, { ang: Math.PI })], "dedos não apontam pra cima")
 })
 
-test("held still for SEGURA, it fires once, then waits PAUSA", () => {
+test("held still for SEGURA, it fires once; again only after PAUSA and the hands let go", () => {
   const v = vigia()
   let t = 0
   const disparos = []
   for (; t <= SEGURA + 600; t += 120) if (v.ver(meme(), VA, t)) disparos.push(t)
   assert.equal(disparos.length, 1)
   assert.ok(disparos[0] >= SEGURA && disparos[0] < SEGURA + 240)
-  // Still held: nothing until the pause is over.
-  for (; t < disparos[0] + PAUSA - 120; t += 120) assert.equal(v.ver(meme(), VA, t), false)
+  // Held on past the pause: never again.
+  for (; t < disparos[0] + PAUSA + 3000; t += 120) assert.equal(v.ver(meme(), VA, t), false)
+  // Let go (hands down), then the pose again: it fires.
+  for (let fim = t + SOLTA + 240; t <= fim; t += 120) v.ver([], VA, t)
   let de_novo = false
   for (let fim = t + SEGURA + 600; t <= fim; t += 120) de_novo ||= v.ver(meme(), VA, t)
   assert.equal(de_novo, true)
+})
+
+test("let go and done again during the moment, it waits for PAUSA, then fires", () => {
+  const v = vigia()
+  let t = 0
+  for (; t <= SEGURA + 240; t += 120) v.ver(meme(), VA, t)
+  for (let fim = t + 1000; t <= fim; t += 120) v.ver([], VA, t)
+  let quando = null
+  for (let fim = t + PAUSA + SEGURA; t <= fim && quando === null; t += 120) if (v.ver(meme(), VA, t)) quando = t
+  assert.ok(quando !== null && quando >= PAUSA)
 })
 
 test("a celebration that moves never fires", () => {
