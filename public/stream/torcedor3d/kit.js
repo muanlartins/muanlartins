@@ -320,9 +320,10 @@ export const MARCADO = { cabeca: 1.86 / 1.7, geral: 0.84 }
  * brim (its model's ring of radius 1 at y = 0) goes there, a little wider than the hair, so the hair stays under it.
  * Parented to the head bone before the head's scale, so it grows with it.
  */
-function porChapeu(raiz, ossos, modelo) {
+function porChapeu(raiz, ossos, modelo, pesos = null) {
   const cabeca = ossos.get("J_Bip_C_Head")
-  const m = modelo && medirCabeca(raiz, ossos)
+  // measured with the shape keys it's drawn with (a morphed skull, the Pássaro's, is another size than the base)
+  const m = modelo && abaDoGorro(medirCabeca(raiz, ossos, undefined, pesos))
   if (!m) return
   const c = modelo.clone(true)
   const pos = new THREE.Vector3(m.cx, m.aba, m.zc)
@@ -336,12 +337,48 @@ function porChapeu(raiz, ossos, modelo) {
 }
 
 /**
+ * Where December's hat sits on a measured head (medirCabeca's), so it fits seen from behind too (Luan, 2026-12-13:
+ * "vendo os personagens de trás… falhas como nos gorros de natal"): its centre and size from a band of the head 6 cm
+ * deep around the brim, not the props' thin slice, which on a head of few points (the Pássaro's bald dome) caught its
+ * front and missed the back of the skull, perching a small hat forward; and its brim down from the props' height until
+ * the head is nearly as wide and deep as at its middle, so a tall dome wears it on the skull, not on the crown.
+ */
+function abaDoGorro(m) {
+  if (!m) return null
+  const { pts, cx, r, cy } = m
+  const faixa = (y0, meia = 0.03) => {
+    const xs = [], zs = []
+    for (let i = 0; i < pts.length; i += 3) if (Math.abs(pts[i + 1] - y0) < meia) { xs.push(pts[i]); zs.push(pts[i + 2]) }
+    xs.sort((p, q) => p - q)
+    zs.sort((p, q) => p - q)
+    return { xs, zs }
+  }
+  const q = (a, f) => a[Math.min(a.length - 1, Math.max(0, Math.floor(a.length * f)))]
+  const meiaLargura = (f) => Math.max(cx - q(f.xs, 0.05), q(f.xs, 0.95) - cx)
+  const meiaFundo = (f) => (q(f.zs, 0.95) - q(f.zs, 0.05)) / 2
+  const meio = faixa(cy + (m.topo - cy) * 0.45)
+  if (meio.xs.length < 8) return m
+  const largo = meiaLargura(meio), fundo = meiaFundo(meio)
+  let aba = m.aba
+  for (let y = m.aba; y > m.topo - r * 1.6; y -= 0.004) {
+    const f = faixa(y)
+    if (f.xs.length < 8) break
+    aba = y
+    if (meiaLargura(f) >= largo * 0.9 && meiaFundo(f) >= fundo * 0.85) break
+  }
+  const f = faixa(aba)
+  if (f.xs.length < 8) return m
+  const zc = (q(f.zs, 0.05) + q(f.zs, 0.95)) / 2
+  return { ...m, aba, zc, rx: meiaLargura(f) * 1.1, rz: meiaFundo(f) * 1.1 }
+}
+
+/**
  * The head with its hair, measured at rest (the skinned meshes' points above the head bone; a rigid prop is none):
  * the dome's top (not a bun's or a spike's), its centre `cx`, `zc`, and its half width `rx` and depth `rz` at the
  * brim's height `aba`. The Christmas hat and the props on the head go by it; scripts/criador/aderecos.py measures
  * the characters the props came from with the same steps.
  */
-function medirCabeca(raiz, ossos, so = () => true) {
+function medirCabeca(raiz, ossos, so = () => true, pesos = null) {
   const cabeca = ossos.get("J_Bip_C_Head")
   if (!cabeca) return null
   raiz.updateMatrixWorld(true)
@@ -352,7 +389,7 @@ function medirCabeca(raiz, ossos, so = () => true) {
     if (!o.isSkinnedMesh || !o.visible || !so(o)) return
     const pos = o.geometry.attributes.position
     for (let i = 0; i < pos.count; i++) {
-      vertice(o, i, null, v)
+      vertice(o, i, pesos, v)
       if (v.y > centro.y) pts.push(v.x, v.y, v.z)
     }
   })
@@ -380,7 +417,7 @@ function medirCabeca(raiz, ossos, so = () => true) {
   if (xs.length < 8) return null
   zs.sort((a, b) => a - b)
   const zc = (zs[Math.floor(zs.length * 0.05)] + zs[Math.floor(zs.length * 0.95)]) / 2
-  return { cx: centro.x, topo, aba, zc, rx: p90(xs.map((x) => Math.abs(x - centro.x))) * 1.12, rz: p90(zs.map((z) => Math.abs(z - zc))) * 1.12, pts }
+  return { cx: centro.x, topo, aba, zc, rx: p90(xs.map((x) => Math.abs(x - centro.x))) * 1.12, rz: p90(zs.map((z) => Math.abs(z - zc))) * 1.12, pts, r, cy: centro.y }
 }
 
 /** The middle of the two irises and half the distance between them (glasses' socket), at rest, with `pesos`' shape keys. */
@@ -1320,7 +1357,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   const instrumentos = !molde && instrumentosDoAtor(raiz, ossos, med, PONTOS, escolhidas, malhasDe, gltfs, pintar)
   if (r.livre.length) porLivres(raiz, ossos, r.livre)
   // December's hat, unless a hat of theirs is already there
-  if (chapeu && !r.pecas.chapeu && r.gorroAutomatico !== false) porChapeu(raiz, ossos, chapeu)
+  if (chapeu && !r.pecas.chapeu && r.gorroAutomatico !== false) porChapeu(raiz, ossos, chapeu, base)
   // skin under the clothes
   const esconde = { value: esconderPor(escolhidas.map((p) => p.def)) }
   raiz.traverse((o) => { if (o.isMesh && o.geometry.attributes._regiao) o.userData.esconde = esconde })

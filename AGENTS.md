@@ -229,7 +229,10 @@ import map), the site bundles them with npm's three.js (`lib/torcedor3d.ts`, the
   each one different): every viewer without a character of their own is a recipe on the **Klein Toon Chibi**
   mannequin (`receita.js`: sliders, a part per slot with its colours, a face option per layer, up to 12 free pieces;
   props, a rigid part hung on one of the body's named points (`kit.js`'s `PONTOS`: the skull's top, the face, the ears, the neck, the back, each hand), modelled once in that point's frame and so fitted to each body and hair, Roblox's attachments' way (since 2026-12-10; made by script on the mold, `scripts/criador/molde.py`, `adereco.py`, `prova.py`); and
-  styles, a ready-made look of clothes and props, the four ready-made characters' first; since 2026-12-10 those four
+  styles, a ready-made look of clothes and props, the four ready-made characters' first; December's hat goes on every
+  recipe without a hat of its own, by itself, and the Adereços tab's "Gorro de Natal" takes it off (`gorroAutomatico:
+  false`; Luan, 2026-12-13: "opcional, ligado por padrão"; sr.su's is his own hat); `kit.js`'s `abaDoGorro` fits it to
+  the head with its shape keys over a band around the brim, so it sits on the skull seen from behind too; since 2026-12-10 those four
   are recipes too, their ids drawn as fixed `K1:` codes, `elenco.js`'s `PRONTOS`, from `scripts/criador/prontos/`),
   built in the browser from the kit (`kit.js`; `/personagens/kit/`, out of git, made by `scripts/criador/` in
   Blender). `elenco.js`'s `exibido` gives a character they may use, else their saved recipe (`aparencia.receita`, a

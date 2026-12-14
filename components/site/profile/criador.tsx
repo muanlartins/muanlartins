@@ -297,6 +297,16 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
               })}
             </TabPanel>}
             {aba === "aderecos" && <TabPanel id="aderecos" idPrefix="criador" className="space-y-8">
+              {/* December's hat goes on everyone by itself, over no hat of theirs; each one may take it off (Luan, 2026-12-13:
+                  "opcional, ligado por padrão"). kit.js's montarPreparada reads `gorroAutomatico`. */}
+              <Grupo titulo="Gorro de Natal">
+                <div className="flex flex-wrap gap-2">
+                  <Choice size="sm" on={receita.gorroAutomatico !== false} onClick={() => mudar((r) => void delete r.gorroAutomatico)}>Em dezembro</Choice>
+                  <Choice size="sm" on={receita.gorroAutomatico === false} onClick={() => mudar((r) => void (r.gorroAutomatico = false))}>Sem gorro</Choice>
+                </div>
+                {/* TODO(Luan): o texto */}
+                <p className="text-[14px] text-muted">{receita.pecas.chapeu ? "Com um chapéu seu, ele fica no lugar do gorro." : "Em dezembro o gorro aparece sozinho em todo personagem. Aqui dá pra tirar o seu."}</p>
+              </Grupo>
               {SLOTS_DE_ADERECO.filter((slot) => pecasDo(slot).length).map((slot) => {
                 const atual = receita.pecas[slot]
                 const def = atual && pecasDo(slot).find((p) => p.id === atual.id)
