@@ -43,7 +43,9 @@
       assists, saves, shots, touches, aerials and demos, or Valorant's K/D/A,
       ACS, headshots, first kills and damage per round from its summary; until
       the next match starts, five minutes at most. ?numeros=0 leaves it out;
-      ?demo plays one of each.
+      ?demo plays one of each. While the Discord call's row is on (voz.html,
+      `voz:conversa`), the card takes only the room left of it, the result
+      over the numbers and their short names.
     -->
     <style>
       .ground {
@@ -177,7 +179,22 @@
       // The match that just ended, in the topic's place.
       if (params.get("numeros") !== "0") {
         const below = document.querySelector(".below")
-        fimDePartida(document.getElementById("fim-de-partida"), { aoMostrar: (sim) => below.classList.toggle("fora", sim) })
+        const fim = document.getElementById("fim-de-partida")
+        fimDePartida(fim, { aoMostrar: (sim) => below.classList.toggle("fora", sim) })
+        // The Discord call's row (voz.html?lugar=conversa, its own source) sits on the card's right end: while it
+        // shows, the card ends 40 px short of it, the result over the numbers (2026-12-14: they overlapped).
+        const abrirEspaco = () => {
+          let call = null
+          try {
+            call = JSON.parse(localStorage.getItem("voz:conversa"))
+          } catch {}
+          const sim = Boolean(call?.n > 0 && Date.now() - call.em < 6000 && Number.isFinite(call.x))
+          fim.classList.toggle("com-call", sim)
+          if (sim) fim.style.setProperty("--ate", `${call.x - 40}px`)
+        }
+        abrirEspaco()
+        setInterval(abrirEspaco, 1000)
+        addEventListener("storage", ({ key }) => key === "voz:conversa" && abrirEspaco())
         if (params.has("demo")) demoDosNumeros({ comValorant: true })
       }
       // Which params go on to the pages in iframes (the stand, the minigames).

@@ -720,6 +720,32 @@ div.touca-marca svg {
 .fim-de-partida .accent {
   color: var(--klein-claro);
 }
+.fim-de-partida .rotulo .curto {
+  display: none;
+}
+/* Conversa with the Discord call's row on the right (conversa.html sets --ate, where the row starts): the result over
+   the numbers, in the room left of it, the numbers' short names. */
+.fim-de-partida.com-call {
+  top: 694px;
+  width: calc(var(--ate) - 64px);
+  grid-template-columns: 1fr;
+  row-gap: 10px;
+}
+.fim-de-partida.com-call .eyebrow {
+  margin-bottom: 0;
+}
+.fim-de-partida.com-call .tile {
+  padding: 8px 10px 10px;
+}
+.fim-de-partida.com-call .tile .valor {
+  font-size: 34px;
+}
+.fim-de-partida.com-call .rotulo .longo {
+  display: none;
+}
+.fim-de-partida.com-call .rotulo .curto {
+  display: inline;
+}
 
 /* --- Celeste (celeste.js): the chapter on the frame's top edge and its numbers beside it, from the game's mod ------- */
 

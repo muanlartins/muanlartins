@@ -117,13 +117,14 @@
         bottom: 0;
       }
 
+      /* In the game's bottom left corner, on the stand's edge, clear of the play's replay in the middle (Luan,
+         2026-12-14: "mais pro canto, pra não atrapalhar o replay da jogada"; the middle until then). */
       #destaque-gol {
         position: absolute;
         width: 330px;
         height: 360px;
-        left: var(--meio);
-        bottom: calc(var(--altura) + 143px);
-        translate: -50% 0;
+        left: calc(var(--esquerda) + 8px);
+        bottom: var(--altura);
         pointer-events: none;
         z-index: 60;
       }
@@ -273,6 +274,7 @@
       const LUGARES = Math.round(Math.min(60, Math.max(6, Number(params.get("lugares")) || 36)))
       document.documentElement.style.setProperty("--altura", `${ALTURA}px`)
       document.documentElement.style.setProperty("--meio", `${X + LARGURA / 2}px`)
+      document.documentElement.style.setProperty("--esquerda", `${X}px`)
       Object.assign(torcida.style, { left: `${X}px`, width: `${LARGURA}px` })
       const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, trilho: "#001447" })
       // Twitch sends who was already there as JOINs over the first seconds; they all arrive at once, unanimated.
