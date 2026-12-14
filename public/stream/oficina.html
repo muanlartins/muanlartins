@@ -631,10 +631,12 @@
         }
         mestre.c.v.boca(Math.min(1, nivel * 9), vogal)
         estudio.noAr(fase === "falando" || fase === "ouvindo")
-        // shown once its knees have hung below its hips for a moment: its first seconds after loading go from the rest
-        // pose through one with the knees up through the desk before the seated clip settles
+        // shown once its hips have sat on the seat, knees below them, for a moment: its first seconds after loading go
+        // from the rest pose through one 5 higher (hips at 10.6, knees at 6, up through the desk) before the seated
+        // clip settles, which can last seconds on a slow load
         if (!mestre.sentou && mestre.c.carregado && mestre.c.v.osso("quadril", quadrilDoMestre) && mestre.c.v.osso("joelho", joelhoDoMestre)) {
-          mestre.assentado = joelhoDoMestre.y < quadrilDoMestre.y - 1 ? (mestre.assentado ?? 0) + Math.min(dt, 0.05) : 0
+          const naCadeira = Math.abs(quadrilDoMestre.y - estudio.mestre.pos.y) < 1.5 && joelhoDoMestre.y < quadrilDoMestre.y - 1
+          mestre.assentado = naCadeira ? (mestre.assentado ?? 0) + Math.min(dt, 0.05) : 0
           mestre.sentou = mestre.assentado > 1.5
         }
         mestre.c.v.raiz.visible = !!mestre.sentou

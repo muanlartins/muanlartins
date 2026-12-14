@@ -114,13 +114,6 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "oficina-do-claudinho",
-    status: "agora",
-    tag: "live",
-    title: "Oficina do Claudinho",
-    text: "Uma cena onde vocês veem os Claudinhos construindo as features e os conteúdos do canal comigo, várias coisas ao mesmo tempo, com as prévias que eu aprovo indo pro ar.",
-  },
-  {
     id: "musica-do-gol",
     status: "agora",
     tag: "live",
@@ -210,6 +203,17 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "oficina-do-claudinho",
+    date: "2026-12-14",
+    tag: "live",
+    title: "Oficina do Claudinho",
+    text: "Uma cena onde vocês veem os Claudinhos construindo as features e os conteúdos do canal comigo, várias coisas ao mesmo tempo, com as prévias que eu aprovo indo pro ar.",
+    media: [
+      media("oficina", "A Oficina: o Claudinho anfitrião na mesa do estúdio e, atrás do vidro, os Claudinhos de cada bancada trabalhando, com aviões de papel indo e voltando", { video: true }),
+      media("oficina-vitrine", "A vitrine da Oficina: a prévia de uma bancada grande na tela, com o anfitrião sentado ao lado assistindo"),
+    ],
+  },
   {
     id: "cinema",
     date: "2026-12-13",
