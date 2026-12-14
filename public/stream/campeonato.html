@@ -772,10 +772,12 @@
       .pausa.on {
         opacity: 1;
       }
-      /* The scorebug and the stand stay over it: who's playing, and the fans waiting with him. */
-      body.em-pausa .placar,
-      body.em-pausa .rodada,
-      body.em-pausa .torcida {
+      /* The scorebug and the stand stay over it: who's playing, and the fans waiting with him. Only over the match:
+         over another screen (the strip, .compacta) they'd come up over it too (2026-12-14: the standing stand covered
+         the teams' intro and the pre-show at the bottom). */
+      body.em-pausa:has(.pausa:not(.compacta)) .placar,
+      body.em-pausa:has(.pausa:not(.compacta)) .rodada,
+      body.em-pausa:has(.pausa:not(.compacta)) .torcida {
         z-index: 6;
       }
       /* What moves in play waits out of the way. */
@@ -933,10 +935,12 @@
         font-weight: 600;
       }
       /* Off the match (the teams' presentation, between games, the post-game, the champions; Luan, 2026-12-11: "pausa
-         técnica por cima do anúncio dos times"): a strip at the top, over only the screen's line of what it is, the
-         screen in full under it. */
+         técnica por cima do anúncio dos times"): a strip, the screen in full under it. In the top left corner since
+         2026-12-14: at the top's middle it covered the screens' headings (the intro's "Partida da torcida · Melhor
+         de 3", the pre-show's "Ficha · Time…", the champions' title); there the screens start under its 70 px and the
+         pre-show has only its band. */
       .pausa.compacta {
-        place-items: start center;
+        place-items: start start;
         background: none;
       }
       .pausa.compacta .pausa-cartao {
@@ -945,8 +949,9 @@
         width: auto;
         max-width: 1240px;
         margin-top: 0;
-        padding: 10px 30px 12px 28px;
+        padding: 6px 28px 8px 26px;
         clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 16px 100%, 0 calc(100% - 16px));
+        margin-left: 40px;
         box-shadow: 0 10px 30px rgb(0 0 0 / 0.35);
         transform: translateY(-30px);
       }
@@ -963,14 +968,14 @@
         height: 4px;
       }
       .pausa.compacta .pausa-sinal {
-        zoom: 0.42;
+        zoom: 0.38;
       }
       .pausa.compacta .pausa-eyebrow {
         font-size: 14px;
       }
       .pausa.compacta .pausa-titulo {
-        margin-top: 2px;
-        font-size: 38px;
+        margin-top: 0;
+        font-size: 34px;
       }
       .pausa.compacta .pausa-linha {
         display: none;
@@ -983,7 +988,7 @@
         font-size: 12px;
       }
       .pausa.compacta .pausa-tempo span {
-        font-size: 36px;
+        font-size: 32px;
       }
 
       /* --- The champions' moment (2026-12-06): over everything, the camera's hole aside -------------------------- */
