@@ -19,7 +19,8 @@ joined file (live.py places the chapters with it; the minutes OBS was down aren'
 OBS's Replay Buffer, "Replay 2026-11-05 14-32-10.mp4", and the game alone from Source Record's, "Replay … jogo.mkv")
 go to Lives\\<date>\\VAR\\14-32-10 VAR.mp4 and 14-32-10 VAR jogo.mkv, material for shorts like the Jogo recording, and
 the post-credits' plays (since 2026-12-03, saved by the Partidas dock: "Lance 2026-12-03 15-47-01 jogo.mkv", the game
-alone) to Lives\\<date>\\Lances\\15-47-01 Lance.mkv. Replays stay in the game's folder (it lists them from there) and are copied to
+alone) to Lives\\<date>\\Lances\\15-47-01 Lance.mkv, only those the plays' server (lances.py) never got to: it deletes
+each one once its copies are made (since 2026-12-13). Replays stay in the game's folder (it lists them from there) and are copied to
 Lives\\<date>\\Replays\\, matched to the dock's matches by score and time. Then `replays.py <date> --apply` puts them
 on the site for RLR ("Ver no RLR" on each match).
 

@@ -193,8 +193,10 @@ retired (loose as `Replay 2026-11-05 14-32-10.mp4`, the stream from OBS's Replay
 14-32-10 jogo.mkv`, the game alone from Source Record's, since 11-12), go to `Videos\Lives\<date>\VAR\14-32-10 VAR.mp4`
 and `14-32-10 VAR jogo.mkv`: shots for a short (the game one is clean, without overlays). The post-credits' clips
 (since 2026-12-03: `Lance 2026-12-03 15-47-01 jogo.mkv`, the last 12 s of the game alone, saved by the Partidas dock a
-moment after each of our goals and our team's saves) go to `Videos\Lives\<date>\Lances\15-47-01 Lance.mkv`: every
-goal of the day already cut, clean, for the reels. If Luan has a recording open in a browser (RLR's
+moment after each of our goals and our team's saves) are deleted by the plays' server (`scripts/lances.py`) as soon as it has made
+the pages' copies (Luan, 2026-12-13: "apagá-los após o uso"); only one it never got to (the server was down) goes to
+`Videos\Lives\<date>\Lances\15-47-01 Lance.mkv`. The reels take the game from `Jogo.mp4`; the plays' times stay
+two days in `~/.cache/muanlartins/lances/<date>.json`. If Luan has a recording open in a browser (RLR's
 studio), moving it breaks that page's copy: tell him to add it again from the new place.
 
 ## 1b. Who played with him (Rocket League days)
@@ -404,7 +406,7 @@ what keeps it from being the 11-18 montage:
    title, the thumbnail's plate and the playlist, so the videos made for YouTube stand apart from the lives' replays):
    `Minha gata desligou o PC no meio da ranqueada | Rocket League 3v3 Diamante 3 (corte da live)`. So the title's hook
    doesn't say the rank again. **The video's hook, too**: Claude picks its beats from the transcript and the events
-   (the dock's goals, the `Lances` clips' times, the Campeonato overlay's score in Live.mp4 for the private matches),
+   (the dock's goals, the plays' marks in `~/.cache/muanlartins/lances/<date>.json`, the Campeonato overlay's score in Live.mp4 for the private matches),
    times the words (whisper with `-ml 1` on the mic track, `0:a:1`, of each stretch) and writes the roteiro's
    `"gancho"`; `partidas.py <roteiro> --gancho` renders it alone (~3 min, into Windows' temp folder) and Claude looks
    at its frames, then shows Luan the beats with their captions and the clip; he approves before the video is made.

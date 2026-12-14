@@ -15,8 +15,10 @@ NVENC) in about 4 s a clip. If that fails, the clip's own picture is copied (<cl
 2026-12-09: with its sound in the same file, the <video> keeps time by the sound, and when OBS's browser couldn't
 keep up at the end of the 2026-12-08 live the sound starved and the picture slowed down with it (the post-credits
 in slow motion, down to 0.65×). Picture alone, it keeps time by the clock and at worst skips a frame; the pages
-play the sound through Web Audio. The day's marks are <day>.json there. The cache keeps only the last two days, and nothing in Videos is
-ever deleted: videos.py files the clips in Lives\\<date>\\Lances\\ after the live.
+play the sound through Web Audio. The day's marks are <day>.json there. The cache keeps only the last two days. **The
+original goes as soon as its copies are made** (Luan, 2026-12-13, about the clips piling up in Videos: "apagá-los
+após o uso é o mais razoável"): the pages only ever play the copies, and the game's picture of the whole live is
+Jogo.mp4's; a clip the server never got to (it was down) is filed by videos.py in Lives\\<date>\\Lances\\.
 
     POST /lances/marcar            {"tipo": "gol" | "defesa", "epica", "meu", "kmh", "partida", "modo", "em" (epoch ms),
                                    and for a viewers' match Luan narrates "campeonato" (its id), "autor", "lado",
@@ -128,6 +130,18 @@ def clipes(dia):
     return sorted(achados, key=lambda c: c[1])
 
 
+def prontos(dia):
+    """The day's clips already made for the pages, whose originals are gone: {name as OBS saved it: (picture, saved
+    at)}, the light copy over the copied picture."""
+    achados = {}
+    for alvo in sorted((CACHE / dia).glob("Lance *.video.mp4")) + sorted((CACHE / dia).glob("Lance *.leve.mp4")):
+        stem = alvo.name.removesuffix(".leve.mp4").removesuffix(".video.mp4")
+        match = CLIP.match(stem + ".mkv")
+        if match:
+            achados[stem] = (alvo, salvo_em(match))
+    return achados
+
+
 def som_de(alvo):
     """The sound file beside a clip's picture."""
     return alvo.with_name(alvo.name.removesuffix(".leve.mp4").removesuffix(".video.mp4") + ".som.m4a")
@@ -163,6 +177,7 @@ def mp4(path, dia):
     with remuxando:
         for pronto_ in (alvo, copia):  # the light one, else the copy made once when it couldn't be
             if pronto_.exists() and pronto_.stat().st_mtime >= path.stat().st_mtime:
+                usado(path)
                 return pronto_
         alvo.parent.mkdir(parents=True, exist_ok=True)
         parcial = alvo.with_name(path.stem + ".parcial.mp4")
@@ -181,7 +196,16 @@ def mp4(path, dia):
         else:
             som_parcial.unlink(missing_ok=True)
         parcial.replace(alvo)
+        usado(path)
     return alvo
+
+
+def usado(path):
+    """The original goes once its copies are made: the pages play the copies from here on."""
+    try:
+        path.unlink()
+    except OSError as erro:
+        print(time.strftime("%H:%M:%S"), "lances: original ficou", path.name, erro, flush=True)
 
 
 def preparar_novo(em, espera=20):
@@ -200,7 +224,7 @@ def preparar_novo(em, espera=20):
 
 
 def podar():
-    """Only today's and yesterday's clips stay in the cache (the originals stay in Videos)."""
+    """Only today's and yesterday's clips stay in the cache."""
     ontem = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
     for velho in CACHE.glob("????-??-??*"):
         if velho.name[:10] < ontem:
@@ -212,13 +236,20 @@ def lista(dia=None, base=""):
     dia = dia or hoje()
     soltas = marcas(dia)
     saida = []
-    for path, salvo in clipes(dia):
-        if time.time() * 1000 - path.stat().st_mtime * 1000 < 1500 and not pronto(path, 0.3):
-            continue  # OBS is still writing it
-        try:
-            alvo = mp4(path, dia)
-        except (OSError, subprocess.SubprocessError):
-            continue
+    feitos = prontos(dia)
+    todos = [(path.name, salvo, path) for path, salvo in clipes(dia)]
+    todos += [(stem + ".mkv", salvo, None) for stem, (_, salvo) in feitos.items()
+              if not any(n.startswith(stem + ".") for n, _, _ in todos)]
+    for nome, salvo, path in sorted(todos, key=lambda c: c[1]):
+        if path is None:
+            alvo = feitos[nome.rsplit(".", 1)[0]][0]
+        else:
+            if time.time() * 1000 - path.stat().st_mtime * 1000 < 1500 and not pronto(path, 0.3):
+                continue  # OBS is still writing it
+            try:
+                alvo = mp4(path, dia)
+            except (OSError, subprocess.SubprocessError):
+                continue
         marca = min((m for m in soltas if abs(m["em"] - salvo) <= PAREAR * 1000),
                     key=lambda m: abs(m["em"] - salvo), default=None)
         if marca:
@@ -226,7 +257,7 @@ def lista(dia=None, base=""):
         url = f"{base}/lances/video/{dia}/{urllib.parse.quote(alvo.name)}"
         som = som_de(alvo)
         sons = {"som": f"{base}/lances/video/{dia}/{urllib.parse.quote(som.name)}"} if som.exists() else {}
-        saida.append({**(marca or {}), "nome": path.name, "url": url, **sons, "duracao": duracao(alvo), "em": salvo})
+        saida.append({**(marca or {}), "nome": nome, "url": url, **sons, "duracao": duracao(alvo), "em": salvo})
     return saida
 
 
