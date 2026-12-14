@@ -1,0 +1,133 @@
+{
+  "data": "2026-12-12",
+  "nome": "md3-travessao",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "3:01:18",
+      "3:09:20",
+      "Time Hartz 5-2"
+    ],
+    "2": [
+      "3:10:18",
+      "3:19:24",
+      "Time Duolingo 7-5"
+    ],
+    "3": [
+      "3:21:28",
+      "3:29:13",
+      "Time Duolingo 4-3"
+    ]
+  },
+  "fim": {
+    "1": "3:09:45",
+    "2": "3:20:12",
+    "3": "3:29:56"
+  },
+  "modo": "2v2 privada",
+  "capitulos": {
+    "1": "Jogo 1: Hartz e mukkinhas saem na frente",
+    "2": "Jogo 2: 7 a 5 e a série empatada",
+    "3": "Jogo 3: o travessão nos últimos 10 segundos"
+  },
+  "titulo": "A final da torcida foi decidida no travessão",
+  "descricao": "A farra da torcida com uma MD3 2v2 narrada no intervalo da RLCS: o Duolingo e o JK contra o Hartz e o mukkinhas. O Hartz e o mukkinhas levaram o jogo 1 por 5 a 2, o Duolingo e o JK empataram a série num 7 a 5, e o jogo 3 ficou 4 a 3 com um double tap do Hartz no travessão nos últimos 10 segundos.",
+  "publicar": "2026-12-27T12:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "fonte": "live",
+        "de": "3:01:14.00",
+        "ate": "3:01:21.00",
+        "titulo": [
+          "MD3 DA TORCIDA",
+          "TIME HARTZ × TIME DUOLINGO"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "3:01:14.25",
+            "3:01:16.50",
+            "Vamos pra nossa queridíssima narração."
+          ],
+          [
+            "3:01:18.10",
+            "3:01:20.25",
+            "Vai começar o campeonato."
+          ]
+        ]
+      },
+      {
+        "fonte": "live",
+        "de": "3:09:29.00",
+        "ate": "3:09:33.25",
+        "titulo": [
+          "JOGO 1: TIME HARTZ"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "3:09:29.30",
+            "3:09:31.30",
+            "A vitória do time Hartz."
+          ],
+          [
+            "3:09:31.40",
+            "3:09:33.10",
+            "Olha a gritaria da torcida!"
+          ]
+        ]
+      },
+      {
+        "fonte": "live",
+        "de": "3:19:26.25",
+        "ate": "3:19:32.25",
+        "titulo": [
+          "JOGO 2"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "3:19:26.50",
+            "3:19:28.90",
+            "Estamos terminando a segunda partida da série."
+          ],
+          [
+            "3:19:29.40",
+            "3:19:32.00",
+            "A vantagem é do time laranja."
+          ]
+        ]
+      },
+      {
+        "fonte": "live",
+        "de": "3:28:51.25",
+        "ate": "3:28:57.00",
+        "titulo": [
+          "JOGO 3"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "3:28:51.30",
+            "3:28:53.90",
+            "4 a 3, são 10 segundos"
+          ],
+          [
+            "3:28:53.90",
+            "3:28:56.80",
+            "pro time azul conseguir igualar."
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "O EMPATE",
+      "SAI?"
+    ]
+  }
+}

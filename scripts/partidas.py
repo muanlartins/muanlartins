@@ -507,7 +507,7 @@ def main():
     parser.add_argument("--registro", action="store_true",
                         help="only write the YouTube record of a video already made (when --apply stopped before it)")
     parser.add_argument("--gancho", action="store_true",
-                        help="only render the hook (into Windows' temp folder), to look at and show Luan before the video")
+                        help="only render the hook (into the live's Cortes\\Ganchos), to look at its frames before the video")
     parser.add_argument("--saida", type=Path,
                         help="write the video and its captions to this folder (a preview) and no YouTube record")
     args = parser.parse_args()

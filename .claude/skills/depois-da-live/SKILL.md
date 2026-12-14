@@ -408,8 +408,10 @@ what keeps it from being the 11-18 montage:
    doesn't say the rank again. **The video's hook, too**: Claude picks its beats from the transcript and the events
    (the dock's goals, the plays' marks in `~/.cache/muanlartins/lances/<date>.json`, the Campeonato overlay's score in Live.mp4 for the private matches),
    times the words (whisper with `-ml 1` on the mic track, `0:a:1`, of each stretch) and writes the roteiro's
-   `"gancho"`; `partidas.py <roteiro> --gancho` renders it alone (~3 min, into Windows' temp folder) and Claude looks
-   at its frames, then shows Luan the beats with their captions and the clip; he approves before the video is made.
+   `"gancho"`; `partidas.py <roteiro> --gancho` renders it alone (~3 min, into the live's `Cortes\Ganchos` on the
+   recordings HD, never C:) and Claude looks at its frames. **No approval before the video** (Luan, 2026-12-14: "eu
+   confio nos seus ganchos… pode só fazer o vídeo, eu abro os cortes, vejo o início… e aí te digo se melhoraria
+   alguma coisa"): render the videos and list each hook's beats in the report, for him to judge on the cut itself.
 2. **Plan, then render**: `partidas.py <roteiro>` prints each match's edges (with his mic's level there: all should be
    pauses, ≤ -60 dB; `!` lines say where none was found, and any hook edge that cuts a word) and the chapters (the
    first is the hook's, "Abertura"); then `--apply` (it renders the hook first): ~8 min per video (NVENC),
@@ -466,6 +468,14 @@ plus 0.6 s); Luan picked that over leaving it or starting the match late.
    --video`), then set as below in the same run. The VOD is `Videos\Lives\<date>\<hh-mm-ss> Live.mp4` (~33 GB): a
    dropped HD or connection only stops it; running it again resumes where YouTube stopped
    (`~/.cache/muanlartins/youtube-envios/`). One file at a time, never while he's live (check `obs.mjs status`).
+   **A co-stream day** (2026-12-12, the RLCS Club Kick-Off; Luan: "Só as partidas"): nothing of the official
+   broadcast goes on YouTube, it's the organizers'. `scripts/vod.py scripts/roteiros/vod/<date>.json` edits the VOD
+   down to his own stretches (his matches, the viewers' matches, the talk; each edge on a pause of his mic where the
+   broadcast leaves or comes back, checked on the frames), `--apply` renders `Lives\<date>\<date> VOD.mp4`, which
+   `youtube.py live` uploads in the place of Live.mp4, and `--pagina`, **last** (after the cuts, hooks, thumbnails
+   and reels, which read the transcript on Live.mp4's clock), puts the live's chapters and transcript on the edit's
+   clock (the originals kept in `Lives\<date>\vod-original.json`). The Museu's "Ver na live" for that day's
+   viewers' matches still counts on Live.mp4's clock (`recordingStarts`): say so in the report.
 2. (A file he uploaded in Studio himself still works: `live.py <date> --video <id>`, or the id in the record.)
 3. `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
    title, description (his summary, the game's line, Twitch first among the links and the Discord right after, chapters, the date, three
