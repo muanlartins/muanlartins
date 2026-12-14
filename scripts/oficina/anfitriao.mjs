@@ -109,17 +109,23 @@ export class Anfitriao {
       this.mudar("pronto")
     }
     if (e.type === "assistant") {
+      // a turn nobody asked for is a bench's answer arriving (a peer's message starts the host's turn by itself)
+      if (this.estado === "pronto") this.porResposta = true
       this.mudar("pensando")
       for (const b of e.message?.content ?? []) {
-        if (b.type === "text" && b.text.trim()) this.aoFalar(b.text.trim())
+        if (b.type === "text" && b.text.trim()) this.aoFalar(b.text.trim(), { resposta: !!this.porResposta })
         if (b.type === "tool_use" && b.name === "SendMessage")
           this.aoRecado({ para: String(b.input?.to ?? b.input?.recipient ?? ""), mensagem: String(b.input?.message ?? b.input?.content ?? "") })
       }
     }
-    if (e.type === "result") this.mudar("pronto")
+    if (e.type === "result") {
+      this.porResposta = false
+      this.mudar("pronto")
+    }
   }
 
   dizer(texto) {
+    this.porResposta = false
     if (!this.processo) this.iniciar()
     this.mudar("pensando")
     this.processo.stdin.write(JSON.stringify({ type: "user", message: { role: "user", content: texto } }) + "\n")

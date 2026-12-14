@@ -163,6 +163,11 @@ export function vistaDaCena(agora = Date.now()) {
   return {
     cortina: config.cortina,
     fase: faseDaConversa(),
+    // the paper planes: each message to a bench and each answer back, by the bench's place, for a minute
+    voos: conversa
+      .filter((l) => agora - l.em < 60_000 && ((l.quem === "recado" && !l.recusado && l.chave) || (l.quem === "anfitriao" && l.de)))
+      .map((l) => ({ id: l.id, volta: l.quem === "anfitriao", bancada: config.bancadas.findIndex((b) => b.chave === (l.chave ?? l.de)), idade: Math.round((agora - l.em) / 1000) }))
+      .filter((v) => v.bancada >= 0),
     fala: fala && agora - fala.em < 90_000 ? { id: fala.id, texto: fala.texto, audio: fala.audio, idade: Math.round((agora - fala.em) / 1000) } : null,
     bancadas: config.bancadas.map((b, i) => {
       const s = sessoes.get(b.chave)
@@ -275,16 +280,30 @@ function oAnfitriao() {
     anfitriao = new Anfitriao({
       modelo: i >= 0 ? args[i + 1] : "haiku",
       guarda: `python3 -I ${JSON.stringify(path.join(AQUI, "guarda.py"))} ${PORTA}`,
-      aoFalar: (texto) => falar(anotar({ quem: "anfitriao", texto: limparFala(texto, nomesDasSessoes()) })),
+      aoFalar: (texto, { resposta } = {}) => {
+        const limpo = limparFala(texto, nomesDasSessoes())
+        falar(anotar({ quem: "anfitriao", texto: limpo, ...(resposta ? { de: quemRespondeu(limpo) } : {}) }))
+      },
       aoRecado: ({ para, mensagem }) => {
         const b = bancadaDaSessao(para)
-        anotar({ quem: "recado", para: b ? b.rotulo || "sem nome" : semRef(para), recusado: !b, texto: mensagem })
+        anotar({ quem: "recado", para: b ? b.rotulo || "sem nome" : semRef(para), chave: b?.chave, recusado: !b, texto: mensagem })
       },
       aoMudar: () => avisar(),
     })
     anfitriao.iniciar()
   }
   return anfitriao
+}
+/**
+ * Which bench a reply the host passes on came from: the open message to a bench named in the line, else the oldest
+ * still open (within 15 minutes). Its key, for the scene's paper plane back.
+ */
+function quemRespondeu(texto) {
+  const abertos = conversa.filter((l) => l.quem === "recado" && !l.recusado && !l.respondido && l.chave && Date.now() - l.em < 15 * 60_000)
+  const r = abertos.find((l) => l.para && texto.includes(l.para)) ?? abertos[0]
+  if (!r) return undefined
+  r.respondido = true
+  return r.chave
 }
 function luanDisse(texto, porVoz = false) {
   anotar({ quem: "luan", texto, voz: porVoz })

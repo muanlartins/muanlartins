@@ -13,23 +13,41 @@ import { ANEL } from "./sala.js"
 const escurecer = (hex, k) =>
   "#" + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("")
 
-/** The Claudinho's recipe, its overalls in `cor` (the bench's), so each bench's Claudinho reads apart. */
-export function receitaDoClaudinho(cor = "#d97757") {
+/**
+ * Each bench's Claudinho has a look of its own besides its colour (Luan, 2026-12-14: "a customização que pode ser
+ * um pouco mais variada"): its hair, skin, build and one or two things a workshop's people wear. `null` is the host's.
+ */
+export const VISUAIS = [
+  { cabelo: ["cabelo-cachos", "#4a2a1a"], pele: "#c98b62", corpo: { cheinho: 0.35, altura: 0.9 }, extras: { chapeu: ["bone", "#f0eee6", "#1f2430"] } },
+  { cabelo: ["cabelo-coque", "#2b1d16"], pele: "#f1c7a3", corpo: { feminino: 0.7, altura: 0.92 }, extras: { oculos: ["oculos-redondos", "#1f2430", "#1f2430"] } },
+  { cabelo: ["cabelo-black", "#1a1210"], pele: "#8a5a3c", corpo: { forte: 0.4, altura: 1 }, extras: { oculos: ["oculos-de-oficina", "#ffd23f", "#1f2430"] } },
+  { cabelo: ["cabelo-rabo", "#c8863a"], pele: "#f6d5b8", corpo: { feminino: 0.6, altura: 0.88 }, extras: { chapeu: ["gorro-caido", "#7bd389", "#3d3929"] } },
+  { cabelo: ["cabelo-curto-com-risca", "#3b2418"], pele: "#e0a982", corpo: { cheinho: 0.1, altura: 0.97 }, extras: { pescoco: ["lenco-pescoco", "#ffd166", "#ffd166"], oculos: ["oculos-retangulares", "#1f2430", "#1f2430"] } },
+  { cabelo: ["cabelo-trancas-contas", "#241712"], pele: "#a86f4c", corpo: { feminino: 0.8, altura: 0.9 }, extras: { costas: ["mochila", "#85a7ff", "#3d3929"] } },
+]
+const visualDe = (i) => (i === null || i === undefined ? null : VISUAIS[((i % VISUAIS.length) + VISUAIS.length) % VISUAIS.length])
+
+/** The Claudinho's recipe, its overalls in `cor` (the bench's), so each bench's Claudinho reads apart; `visual` its look. */
+export function receitaDoClaudinho(cor = "#d97757", visual = null) {
+  const vis = visualDe(visual)
+  const extras = Object.fromEntries(Object.entries(vis?.extras ?? {}).map(([slot, [id, a, b]]) => [slot, { id, cores: [a, b] }]))
   return codigoDe({
     v: 1,
-    pele: "#f1c7a3",
-    corpo: { feminino: 0.25, forte: 0, cheinho: 0.15, altura: 0.95, cabeca: 1, barriga: 0, quadril: 0, pernas: 0, compacto: 0.6 },
+    pele: vis?.pele ?? "#f1c7a3",
+    corpo: { feminino: 0.25, forte: 0, cheinho: 0.15, altura: 0.95, cabeca: 1, barriga: 0, quadril: 0, pernas: 0, compacto: 0.6, ...vis?.corpo },
     rosto: {
       olhos: "redondo", iris: "grande", sobrancelha: "arqueada", cilios: "nenhum", nariz: "ponto", boca: "sorriso", marcas: ["rubor"],
       corOlhos: "#3b2418", corSobrancelha: "#8a3a22", olhosTam: 0.25, narizTam: 0, queixo: -0.2, bochecha: 0.3,
     },
     pecas: {
-      cabelo: { id: "cabelo-espetado", cores: ["#d97757", "#b5553a"] },
+      cabelo: vis ? { id: vis.cabelo[0], cores: [vis.cabelo[1], escurecer(vis.cabelo[1], 0.75)] } : { id: "cabelo-espetado", cores: ["#d97757", "#b5553a"] },
       cima: { id: "camiseta", cores: ["#f0eee6", "#f0eee6"] },
       peito: { id: "jardineira-de-oficina", cores: [cor, escurecer(cor, 0.8)] },
       baixo: { id: "calca", cores: ["#3d3929", "#3d3929"] },
       pes: { id: "tenis", cores: ["#f0eee6", "#c96442"] },
-      orelhas: { id: "fone-microfone", cores: ["#1f2430", "#d97757"] },
+      // the headset is the host's: it's the one that talks with Luan
+      ...(vis ? {} : { orelhas: { id: "fone-microfone", cores: ["#1f2430", "#d97757"] } }),
+      ...extras,
     },
     livre: [],
   })
@@ -84,14 +102,18 @@ export function caminho(de, para) {
   return pts
 }
 
-const VELOCIDADE = 9 // scene units a second, in case the walk's stride can't be measured
+const VELOCIDADE = 14 // scene units a second, in case the walk's stride can't be measured
+// the walk played this much faster than the clip, and the Claudinho moves as much faster, so no foot slides (Luan,
+// 2026-12-14: they were slow going round the room)
+const PRESSA = 1.6
 
 /**
  * A Claudinho in the room: `irPara(lugar, { clipe, sentado })` walks there and does `clipe`; `fazer(clipe, s)` plays
  * a move for `s` seconds where it is; `mao(on)` raises a hand (calling Luan); `atualizar(t, dt)`.
  */
-export function criarClaudinho(cena, { cor, escala, lugarInicial }) {
-  const v = criarVivo(receitaDoClaudinho(cor), { escala, contorno: escala * 0.005 })
+export function criarClaudinho(cena, { cor, escala, lugarInicial, visual = null }) {
+  const v = criarVivo(receitaDoClaudinho(cor, visual), { escala, contorno: escala * 0.005 })
+  let relogio = 0
   cena.add(v.raiz)
   v.raiz.position.copy(lugarInicial.pos)
   v.raiz.rotation.y = lugarInicial.giro
@@ -108,7 +130,7 @@ export function criarClaudinho(cena, { cor, escala, lugarInicial }) {
   v.pronto.then((ok) => {
     if (!ok) return
     const p = v.passada("andar")
-    if (p > 0.5) passo = p * 1.15
+    if (p > 0.5) passo = p * 1.15 * PRESSA
     const y0 = v.raiz.position.y
     v.acao("em_pe", { transicao: 0 })
     v.atualizar(0)
@@ -195,7 +217,8 @@ export function criarClaudinho(cena, { cor, escala, lugarInicial }) {
       }
       // standing (or walking) the hips at their height over the floor; seated, on the seat
       v.raiz.position.y = !rota.length && alvo.sentado ? alvo.lugar.pos.y : quadril
-      v.atualizar(t)
+      relogio += (dt || 0) * (rota.length ? PRESSA : 1)
+      v.atualizar(relogio)
     },
     descartar() {
       cena.remove(v.raiz)
