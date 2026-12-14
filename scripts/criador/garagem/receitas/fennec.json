@@ -1,0 +1,55 @@
+{
+  "pele": "#b97959",
+  "corpo": {
+    "feminino": 1,
+    "altura": 1.1
+  },
+  "rosto": {
+    "olhos": "redondo",
+    "iris": "simples",
+    "sobrancelha": "fina",
+    "corOlhos": "#5d442e",
+    "corSobrancelha": "#33232e",
+    "boca": "sorriso"
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-cachos",
+      "cores": [
+        "#33232e",
+        "#693d30"
+      ]
+    },
+    "cima": {
+      "id": "blusa-de-zenith",
+      "cores": [
+        "#1c2540",
+        "#ff7926",
+        "#e2efff"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#1c2540",
+        "#ff7926"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#ff7926",
+        "#e2efff"
+      ]
+    },
+    "chapeu": {
+      "id": "carro-fennec",
+      "cores": [
+        "#ff7926",
+        "#1c2540",
+        "#e2efff"
+      ]
+    }
+  },
+  "livre": []
+}

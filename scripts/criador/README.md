@@ -468,3 +468,7 @@ Na prancha de perfil, confira a saída da cauda e a folga entre a aba e os olhos
 ### Dar um personagem pelo canal
 
 Entre com a Twitch do canal e abra a página do torcedor em `/torcedor/<login>`. Em **Dar personagem**, selecione um modelo pelo nome ou cole um código K1 do criador. O botão **Dar** aplica a aparência mesmo quando a pessoa ainda não entrou no site. Códigos P1 continuam seguindo as regras de dono. **Desfazer personagem** devolve a escolha anterior se o torcedor ainda estiver usando o presente. A pessoa pode editar a aparência depois.
+
+### Miniaturas de carros
+
+Para exportar os chapéus `carro-octane` e `carro-fennec`, prepare as carrocerias com `garagem/mini.py <kit>`. O [guia da garagem](garagem/README.md) mostra como testar o encaixe e as cores numa cópia do kit.

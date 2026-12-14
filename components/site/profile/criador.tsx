@@ -326,6 +326,13 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
                           r.pecas[slot] = { id, cores: [...(d?.cores ?? [])] }
                         })
                       }} />
+                    {(atual?.id === "carro-octane" || atual?.id === "carro-fennec") && (
+                      <p className="text-[14px] text-muted">
+                        Miniatura adaptada do {atual.id === "carro-octane"
+                          ? <a className="underline" href="https://sketchfab.com/3d-models/octane-rocket-league-car-9910f0a5d158425bbc7deb60c7a81f69">Octane</a>
+                          : <a className="underline" href="https://sketchfab.com/3d-models/fennec-rocket-league-car-5b43b50b6eeb4a12a29671df3418f57a">Fennec</a>} de Jako (<a className="underline" href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>).
+                      </p>
+                    )}
                     {atual && def && (
                       <div className="grid gap-4 sm:grid-cols-2">
                         {(def.cores ?? []).map((original, i) => (
