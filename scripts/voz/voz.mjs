@@ -7,8 +7,9 @@
 // he's in, and leaves when he does. In the call it's a member with its mic off; it has to hear to know who speaks.
 // Each voice is decoded only to measure how loud it is, 20 times a second, for the characters' mouths: no audio is
 // kept, written or sent anywhere. The call's members are tied to their Twitch login by the links the site made
-// (/perfil, "Contas": the profile API's GET /canal/discord/vinculos with the stream's key), so a linked member is drawn
-// as their own character; the others as a plain default under their Discord name.
+// (/perfil, "Contas": the profile API's GET /canal/discord/vinculos with the stream's key) and by a list kept by hand
+// (discord-vinculos.json, see lerVinculos), so a linked member is drawn as their own character; the others as a plain
+// default under their Discord name.
 //
 // It serves server-sent events on 127.0.0.1:8799 (Windows reaches it through WSL's port forwarding, as the narrator's
 // and the captions'), only to the site's pages and localhost's, like teclas.ps1:
@@ -98,19 +99,33 @@ setInterval(() => { for (const res of ouvintes) res.write(": oi\n\n") }, 20000).
 
 // ---- who is who: Discord id → Twitch login --------------------------------------------------------------------------
 
+// Besides the site's links, a hand-kept list for the live only (Luan, 2026-12-14: people in the calls who never linked
+// on /perfil): discord-vinculos.json in the config folder, { "<Discord id>": "<Twitch login>" } (keys starting with "_"
+// are notes). It never reaches the site: no Σ role, nothing on their profile. A link made on the site wins over it.
 let vinculos = {}
+let doSite = {}
 let lidoEm = 0
+function manuais() {
+  try {
+    const lista = JSON.parse(ler("discord-vinculos.json"))
+    return Object.fromEntries(Object.entries(lista).filter(([id, login]) => !id.startsWith("_") && typeof login === "string" && login))
+  } catch (e) {
+    if (e.code !== "ENOENT") log("discord-vinculos.json:", e.message)
+    return {}
+  }
+}
 async function lerVinculos() {
   lidoEm = Date.now()
   try {
     const r = await fetch(`${PERFIL_API}/canal/discord/vinculos`, { headers: { "x-chave": ler("sigma-chave.txt") }, signal: AbortSignal.timeout(8000) })
     if (!r.ok) throw new Error(`HTTP ${r.status}`)
-    vinculos = (await r.json()).vinculos ?? {}
-    return true
+    doSite = (await r.json()).vinculos ?? {}
   } catch (e) {
     log("vínculos do site:", e.message)
-    return false
   }
+  // the hand-kept list is read again each time, so an edit counts on the next reread (≤10 min, or someone new in the call)
+  vinculos = { ...manuais(), ...doSite }
+  return true
 }
 
 // ---- the call --------------------------------------------------------------------------------------------------------
