@@ -365,9 +365,20 @@ FILTER_SETTINGS[("Câmera", "Gravar câmera")] = ENCODER_LEVE
 FILTER_SETTINGS[("Microfone", "Compressor")] = {"output_gain": 8.0}
 # And on sources it already has: the game overlays' URLs (no key in them): the keyboard and the mouse since 2026-11-20
 # (the chat under the ball duel, ?duelo=1, from 2026-11-15 until then).
+# Pages that seldom show close while no scene on the air holds them and open again when one does (OBS's "Shutdown source
+# when not visible"; Luan, 2026-12-13, after the live's review: every browser source stayed alive at 60 fps off the air,
+# 24 of them, and the page audio's dropouts that day began as a scene came on). None keeps state of its own that its
+# return can't read again: the call comes back from the bridge, the closing from the APIs, the screens from the agenda.
+OFF_AIR_SHUTDOWN = (podcast, call_in_game, call_in_talk, various_chat_overlay, celeste_overlay, valorant_chat_overlay,
+                    starting, back, end)
+for page in OFF_AIR_SHUTDOWN:
+    page["settings"]["shutdown"] = True
+
 SOURCE_SETTINGS = {"Pix": ({"webpage_control_level": 2}, {}),
                    **{overlay["name"]: ({"url": overlay["settings"]["url"]}, {}) for overlay in
                       (game_chat_overlay, various_chat_overlay, valorant_chat_overlay, celeste_overlay)}}
+for page in OFF_AIR_SHUTDOWN:
+    SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0]["shutdown"] = True
 
 
 def trigger(name, key):
