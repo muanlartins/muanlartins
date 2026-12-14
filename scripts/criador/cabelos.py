@@ -695,7 +695,96 @@ def franja_sobre_um_olho(m):
     contorno(m, 82, 275, 13, 0.068, 0.028, el=88, rigidez=0.53)
 
 
+def mecha_curta(m, raiz, ponta, largura, volume, desvio=0, mat=0):
+    """Curve a tapered lock across the scalp. Angles control the part, lift and tips independently."""
+    pontos = []
+    passos, lados = 11, 6
+    for i in range(passos + 1):
+        t = i / passos
+        arco = math.sin(math.pi * t)
+        az = raiz[0] + (ponta[0] - raiz[0]) * t + desvio * arco
+        el = raiz[1] + (ponta[1] - raiz[1]) * t
+        normal = direcao(az, el)
+        pele, _ = superficie(normal)
+        altura = .003 + volume * arco + .007 * t
+        pontos.append((pele + normal * altura * U, normal))
+
+    vertices, faces = [], []
+    for i, (p, normal) in enumerate(pontos):
+        t = i / passos
+        eixo = pontos[min(i + 1, passos)][0] - pontos[max(i - 1, 0)][0]
+        lateral = eixo.cross(normal).normalized()
+        cima = lateral.cross(eixo).normalized()
+        afina = max(.02, (1 - t ** 2.4) ** .85)
+        for k in range(lados):
+            a = k * math.tau / lados
+            secao = largura * math.cos(a) * lateral + .008 * math.sin(a) * cima
+            vertices.append(p + U * afina * secao)
+            if i:
+                u = (i - 1) * lados + k
+                v = (i - 1) * lados + (k + 1) % lados
+                faces.append((u, v, v + lados, u + lados))
+    m.add(vertices, faces, mat)
+
+
+def corte_baixo(m, frente, altura, volume):
+    # Expose the ears. Keep the nape continuous beneath the shorter upper layer.
+    def linha(az):
+        if abs(az) < 90:
+            return frente + (101 - frente) * (abs(az) / 90) ** 1.6
+        return 101 + 26 * math.sin(math.radians(abs(az) - 90))
+
+    calota(m, linha, folga=.006)
+    for i in range(10):
+        az = 116 + 14 * i
+        el = 107 + 23 * math.sin(math.radians(az - 90))
+        mecha_curta(m, (az - 6, 74), (az, el), .018, .004, desvio=2, mat=1)
+    for i in range(15):
+        az = 68 + i * 16
+        el = altura + 18 * math.cos(math.radians(az - 180)) + 3 * math.sin(i * 1.7)
+        mecha_curta(m, (az - 6, 10), (az, el), .024, volume, desvio=6)
+    for lado in (-1, 1):
+        mecha_curta(m, (lado * 52, 45), (lado * 57, 109), .015, .002, mat=1)
+
+
+def franja_reta_curta(m):
+    corte_baixo(m, 80, 87, .004)
+    for i, fim in enumerate((82, 83, 85, 88, 84, 86, 83, 84, 82)):
+        az = (i - 4) * 12
+        mecha_curta(m, (az - 8, 29), (az, fim), .016, .009, desvio=5)
+    for i in range(7):
+        az = i * 17 - 51
+        mecha_curta(m, (az - 21, 6), (az + 4, 47 + 6 * math.sin(i * 2)), .021, .012, desvio=7)
+
+
+def cortina_curta(m):
+    corte_baixo(m, 67, 100, .014)
+    for lado in (-1, 1):
+        for i, (az, fim) in enumerate(((72, 100), (60, 97), (45, 94), (30, 94))):
+            inicio = 4 + 5 * i
+            mecha_curta(m, (lado * 3 - 4, inicio + 16), (lado * az - 4, fim + lado * 2),
+                        .022, .019 - i * .001, desvio=lado * (8 - i * 4))
+        mecha_curta(m, (-4, 37), (lado * 21 - 4, 91 - lado * 3), .011, .012, desvio=-lado * 6)
+
+
+def franja_ondulada(m):
+    corte_baixo(m, 82, 98, .015)
+    for i, fim in enumerate((97, 96, 90, 84, 93, 95, 87, 95, 98)):
+        az = (i - 4) * 12
+        mecha_curta(m, (az - 6, 25), (az + 4, fim), .021, .014,
+                    desvio=-9 if i in (1, 2, 5, 6) else 3)
+    for az, fim in ((-45, 95), (-19, 94), (8, 92), (28, 87), (43, 97)):
+        mecha_curta(m, (az - 13, 48), (az, fim), .011, .017, desvio=7)
+    for i in range(7):
+        az = i * 17 - 51
+        mecha_curta(m, (az + 12, 5), (az, 50 + 5 * math.sin(i * 3)), .022, .017, desvio=-9)
+
+
+
 ESTILOS = {
+    "cabelo-franja-reta-curta": dict(nome="Franja reta curta", f=franja_reta_curta),
+    "cabelo-cortina-curta": dict(nome="Cortina curta", f=cortina_curta),
+    "cabelo-franja-ondulada": dict(nome="Franja ondulada", f=franja_ondulada),
     "cabelo-pontas-radiais": dict(nome="Pontas radiais", f=pontas_radiais),
     "cabelo-topete-varrido": dict(nome="Topete varrido", f=topete_varrido),
     "cabelo-franja-sobre-um-olho": dict(

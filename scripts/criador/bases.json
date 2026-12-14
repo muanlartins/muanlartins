@@ -5433,5 +5433,211 @@
         }
       }
     }
+  },
+  {
+    "id": "zen",
+    "nome": "Zen",
+    "universo": "Rocket League",
+    "receita": {
+      "v": 1,
+      "pele": "#f9d4ba",
+      "corpo": {
+        "feminino": 0,
+        "forte": 0.15,
+        "cheinho": 0.03,
+        "altura": 0.98,
+        "cabeca": 1
+      },
+      "rosto": {
+        "olhos": "felino",
+        "iris": "simples",
+        "sobrancelha": "marcada",
+        "cilios": "nenhum",
+        "nariz": "traco",
+        "boca": "sorriso",
+        "marcas": [],
+        "corOlhos": "#615147",
+        "corSobrancelha": "#49332c",
+        "olhosTam": -0.57,
+        "narizTam": 0.3,
+        "queixo": -0.36,
+        "bochecha": -0.42
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-reta-curta",
+          "cores": [
+            "#422e29",
+            "#271f25"
+          ]
+        },
+        "cima": {
+          "id": "camisa-de-competicao",
+          "cores": [
+            "#f29dc7",
+            "#24212c",
+            "#ffc7df"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#31354a",
+            "#262637"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#fff5f9",
+            "#e58db6"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-retangulares",
+          "cores": [
+            "#44383b",
+            "#292639"
+          ]
+        }
+      },
+      "livre": []
+    }
+  },
+  {
+    "id": "atow",
+    "nome": "Atow",
+    "universo": "Rocket League",
+    "receita": {
+      "v": 1,
+      "pele": "#f4c9a8",
+      "corpo": {
+        "feminino": 0,
+        "forte": 0.26,
+        "cheinho": 0.01,
+        "altura": 1.055,
+        "cabeca": 1
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "iris": "simples",
+        "sobrancelha": "arqueada",
+        "cilios": "nenhum",
+        "nariz": "ponto",
+        "boca": "sorriso",
+        "marcas": [],
+        "corOlhos": "#4f777f",
+        "corSobrancelha": "#795336",
+        "olhosTam": 0.0,
+        "narizTam": 0.3,
+        "queixo": 0.38,
+        "bochecha": -0.85
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-cortina-curta",
+          "cores": [
+            "#bf8d55",
+            "#906037"
+          ]
+        },
+        "cima": {
+          "id": "camisa-de-competicao",
+          "cores": [
+            "#f29dc7",
+            "#24212c",
+            "#ffc7df"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#31354a",
+            "#262637"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#fff5f9",
+            "#e58db6"
+          ]
+        },
+        "oculos": {
+          "id": "oculos-retangulares",
+          "cores": [
+            "#848288",
+            "#534440"
+          ]
+        }
+      },
+      "livre": []
+    }
+  },
+  {
+    "id": "vatira",
+    "nome": "Vatira",
+    "universo": "Rocket League",
+    "receita": {
+      "v": 1,
+      "pele": "#eebd9f",
+      "corpo": {
+        "feminino": 0,
+        "forte": 0.45,
+        "cheinho": 0.29,
+        "altura": 1,
+        "cabeca": 1
+      },
+      "rosto": {
+        "olhos": "sereno",
+        "iris": "simples",
+        "sobrancelha": "grossa",
+        "cilios": "nenhum",
+        "nariz": "sombra",
+        "boca": "larga",
+        "marcas": [
+          "bigode-curto",
+          "cavanhaque-curto"
+        ],
+        "corOlhos": "#573733",
+        "corSobrancelha": "#331e1a",
+        "olhosTam": -0.14,
+        "narizTam": 0.3,
+        "queixo": -0.98,
+        "bochecha": 0.88
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-ondulada",
+          "cores": [
+            "#392628",
+            "#241b23"
+          ]
+        },
+        "cima": {
+          "id": "camisa-de-competicao",
+          "cores": [
+            "#f29dc7",
+            "#24212c",
+            "#ffc7df"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#31354a",
+            "#262637"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#fff5f9",
+            "#e58db6"
+          ]
+        }
+      },
+      "livre": []
+    }
   }
 ]
