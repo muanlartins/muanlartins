@@ -158,8 +158,11 @@ export function passarTempo(agora = Date.now()) {
 // ---------- what goes out ----------
 /** The scene's view: the benches only, by the name Luan gave them; nothing else of the sessions. */
 export function vistaDaCena(agora = Date.now()) {
+  // the host's latest line, spoken by the scene (so OBS puts it on the air and in Luan's headphones)
+  const fala = [...conversa].reverse().find((l) => l.quem === "anfitriao" && l.audio)
   return {
     cortina: config.cortina,
+    fala: fala && agora - fala.em < 90_000 ? { id: fala.id, texto: fala.texto, audio: fala.audio, idade: Math.round((agora - fala.em) / 1000) } : null,
     bancadas: config.bancadas.map((b, i) => {
       const s = sessoes.get(b.chave)
       return {
@@ -183,6 +186,7 @@ function vistaDoPainel(agora = Date.now()) {
     configBancadas: config.bancadas,
     cores: CORES,
     conversa,
+    cenas: ouvintes.cena.size,
     anfitriao: anfitriao?.estado ?? "parado",
     voz: { ...voz },
     sessoes: [...sessoes.values()]
@@ -255,10 +259,12 @@ export function limparFala(texto, nomes) {
     .replace(/\u0001(\d+)\u0001/g, (_, i) => rotulos[i])
     .trim()
 }
-const nomesDasSessoes = () =>
-  [...sessoes.values()]
-    .filter((x) => !ehAnfitriao(x) && semRef(x.nome))
-    .map((x) => ({ nome: semRef(x.nome), rotulo: config.bancadas.find((b) => b.chave === x.chave)?.rotulo || null }))
+// every name a session ever had stays known to the filter, the closed ones too (the host may still name them)
+const nomesVistos = new Map() // name → session key
+function nomesDasSessoes() {
+  for (const x of sessoes.values()) if (!ehAnfitriao(x) && semRef(x.nome)) nomesVistos.set(semRef(x.nome), x.chave)
+  return [...nomesVistos].map(([nome, chave]) => ({ nome, rotulo: config.bancadas.find((b) => b.chave === chave)?.rotulo || null }))
+}
 
 let anfitriao = null
 function oAnfitriao() {

@@ -216,7 +216,7 @@ export function montarPainelOficina(raiz) {
     </div>
     <div class="linha" style="margin-top: 6px">
       <button type="button" data-c="microfone" aria-pressed="false" title="O microfone fica aberto enquanto a voz está ligada, pra não perder o começo da fala">Ligar o microfone</button>
-      <label class="mudo"><input type="checkbox" data-c="ouvir" /> Ouvir as falas aqui</label>
+      <label class="mudo" title="Só quando a cena da Oficina não está aberta: com ela aberta, quem fala é a cena"><input type="checkbox" data-c="ouvir" /> Ouvir aqui sem a cena</label>
       <span class="mudo" data-c="voz"></span>
     </div>
 
@@ -258,28 +258,33 @@ export function montarPainelOficina(raiz) {
   const ouvir = $("ouvir")
   ouvir.checked = localStorage.getItem("oficina:ouvir") !== "0"
   ouvir.onchange = () => localStorage.setItem("oficina:ouvir", ouvir.checked ? "1" : "0")
+  // one line after the other; `tocando` is ours (an element's `paused` lies while it waits for a source)
   const tocador = new Audio()
   const fila = []
+  let tocando = false
   function tocar(audio) {
     fila.push(audio)
-    if (tocador.paused && fila.length === 1) proxima()
+    if (!tocando) proxima()
   }
   function proxima() {
-    const a = fila[0]
+    const a = fila.shift()
+    tocando = !!a
     if (!a) return
     tocador.src = `${API}/voz/${a}`
-    tocador.play().catch(() => fila.shift())
+    tocador.play().catch((erro) => {
+      $("voz").textContent = `Não consegui tocar a fala (${erro.name}): clique no ▶ dela.`
+      proxima()
+    })
   }
-  tocador.onended = tocador.onerror = () => {
-    fila.shift()
-    proxima()
-  }
+  tocador.onended = tocador.onerror = () => proxima()
+  window.__oficinaPainel = { tocador, fila }
   function desenharConversa() {
     const linhas = vista.conversa ?? []
     for (const l of linhas)
       if (l.quem === "anfitriao" && l.audio && !tocadas.has(l.id)) {
         tocadas.add(l.id)
-        if (!primeiraVista && ouvir.checked) tocar(l.audio)
+        // the scene speaks when it's open (OBS, or a browser tab): here only without one, never twice
+        if (!primeiraVista && ouvir.checked && !vista.cenas) tocar(l.audio)
       }
     primeiraVista = false
     $("anfitriao").textContent = ESTADO_DO_ANFITRIAO[vista.anfitriao] ?? vista.anfitriao
@@ -328,10 +333,6 @@ export function montarPainelOficina(raiz) {
   const comecar = () => {
     if (segurando) return
     segurando = true
-    // a click is a user gesture: the browser lets this tab play the answer
-    tocador.muted = true
-    tocador.play().catch(() => {})
-    tocador.muted = false
     voz("comecar")
   }
   const soltar = () => {
