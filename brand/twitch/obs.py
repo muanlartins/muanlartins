@@ -477,7 +477,14 @@ classroom = browser("Tela · Aula", "aula.html")
 classroom["settings"]["reroute_audio"] = True
 # Ducking under his voice like Terapia's and Campeonato's (2026-12-11): he explains while he draws.
 classroom.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
-# Him cut out in a scene's own room (Terapia, Aula): the filtered camera at its own size, bottom left, its bottom edge
+# "Oficina" (oficina.html, 2026-12-14; Luan: "o estúdio de criação / programação do canal"): the workshop where the
+# Claudinhos work on the benches and the host Claudinho talks with him, in a podcast with him cut out beside it like
+# Terapia's and Aula's (the Filtros dock's `recorte` there). The host's voice and the planes are the page's, through
+# OBS to the stream, the recording and his headphones; no ducking: they take turns.
+workshop = browser("Tela · Oficina", "oficina.html")
+workshop["settings"]["reroute_audio"] = True
+workshop.update(monitoring_type=MONITOR_AND_OUTPUT)
+# Him cut out in a scene's own room (Terapia, Aula, Oficina): the filtered camera at its own size, bottom left, its bottom edge
 # off the screen's (his shirt runs off it as from a desk).
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
 alerts_in_class = [(alerts, {"pos": (48, 40), "bounds": (960, 175)})] if alerts else []
@@ -553,6 +560,8 @@ scenes = [
           pix_in_therapy, (rain, {})),
     scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
+    scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+          (rain, {})),
     scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Cinema", (cinema_window, SCREEN_AT), (cinema, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
@@ -564,7 +573,7 @@ scenes = [
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
 # shows one (Brave's sound with "Cinema · Janela", Discord's for a call watching along).
-HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Respiração": {"Discord"},
+HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Oficina": {"Discord"}, "Respiração": {"Discord"},
           "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
@@ -600,7 +609,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
