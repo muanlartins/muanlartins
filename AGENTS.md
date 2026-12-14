@@ -161,7 +161,9 @@ and the characters' files too, `/personagens/…`, passed through from the site 
 - **The rooms' balloons** (the Cinema, the Aula, the Terapia): up to three chat lines at once, kept apart and with
   Twitch's emotes as pictures, by `public/stream/baloes.js` (Luan, 2026-12-13: "quando 2… falam juntos os textos
   competem e 1 some"; until then a new line wiped the one being read). The game scenes' stand queues its lines at the
-  rail instead (`arquibancada3d.js`: six waiting, each up to 20 s).
+  rail instead (`arquibancada3d.js`: six waiting, each up to 20 s). The Terapia's patient is out of that count (Luan, 2026-12-14: "maior
+  destaque… e não suma tão fácil… como um histórico"): their lines are a thread beside the head on the divan, the
+  newest big and kept while they're the patient, the two before it smaller under it (60 characters, three minutes).
 - **The Cinema** (Luan, 2026-12-12: "um 'cinema' pra visualização de algum conteúdo, uma cena fixa, que a gente pode
   customizar pra quando houver conteúdos especiais a serem assistidos"; it replaced the RLCS co-stream's three scenes of
   2026-12-11, RLCS, RLCS · Estúdio and RLCS · Pré-jogo, whose studio, analysis desk, split stand and bolão went unused
