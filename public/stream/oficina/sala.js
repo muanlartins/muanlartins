@@ -150,7 +150,6 @@ export function montarSala(cena, n) {
 
   const estacoes = {}
   const uso = {}
-  const anim = []
   /** A station: its places (where a Claudinho stands, facing `giro`), each with its way out to the corridor. */
   function estacao(nome, { clipe, sentado = false, lugares }) {
     estacoes[nome] = { nome, clipe, sentado, lugares }
