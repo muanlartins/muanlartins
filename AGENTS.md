@@ -141,9 +141,9 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   passes his words on to the benches' sessions and their answers back (`scripts/oficina/anfitriao.mjs`, a headless
   `claude -p` on Haiku with only ListAgents and SendMessage; `guarda.py`, its PreToolUse hook, refuses a message to
   any session not on a bench); what it says is cleaned of session names, paths and e-mails (`limparFala`) and spoken
-  by edge-tts (`GET /voz/<id>.mp3`). The scene is a podcast (`oficina/estudio.js`): the host at a desk with Luan cut
+  by edge-tts, streamed as it comes so a line starts playing in about a second (`GET /voz/<id>.mp3`). The scene is a podcast (`oficina/estudio.js`): the host at a desk with Luan cut
   out of the camera beside it (`recorte`, as Terapia and Aula), its mouth on its own voice, the workshop behind a
-  glass wall, each message a paper plane to its bench and back, the benches' cards along the top; the dock shows
+  glass wall, each message a paper plane to its bench and back (the way back with the bench's answer), the director cutting to a bench inside the glass, the benches' cards along the top; the dock shows
   the conversation's wait (ouvindo, pensando, vai falar) and plays the lines only when no scene is open. `?demo` plays sample Claudinhos; `node --test scripts/oficina/oficina.test.mjs` pins what
   the hook may send and what the scene may see; a test server takes `--porta` and `--config`.
 - **The voice filters** (Luan's idea, 2026-12-11: "filtros de voz que sejam engraçados", simple changes of pitch and
