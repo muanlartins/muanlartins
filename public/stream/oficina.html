@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Oficina · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source "Tela · Oficina", 1920×1080, the whole screen of the "Oficina" scene: the channel's creative
+      studio (Luan, 2026-12-14: "o estúdio de criação / programação do canal"), where the content of the last live is
+      prepared and the features are built live, with Claude. Each Claudinho is a real Claude Code session on the stream
+      PC: it has its bench, and walks round the workshop to the station that matches what its session is doing at that
+      moment (reading at the bookshelf, building at its bench, testing at the machine, editing video at the island,
+      modelling 3D at the turntable, in the browser at the big screen, publishing at the hatch), raises a hand when it
+      needs Luan, dances when it's done. Its helpers (the session's subagents) are small Claudinhos beside it.
+
+      What comes here is only that: scripts/oficina/oficina.mjs sends each bench's name (the one Luan typed in the Sala
+      dock's Oficina tab), its colour and the station word, nothing of the session itself (hook.py never lets a path, a
+      command or a line out). Sessions not on a bench never show. The dock's "Fechar a cortina" covers it all at once.
+
+      ?api= another Oficina (default http://127.0.0.1:8807); ?demo three sample Claudinhos going round (?bancadas=1..6);
+      ?camera=1 a framed hole for the real camera at the bottom left (480×270 at (40, 770), as Podcast's). It draws only
+      while the source is on the air, at 30 fps.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--navy);
+        color: var(--paper);
+        font-family: "Space Grotesk", sans-serif;
+      }
+      #oficina {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      /* The bug: the room's name and who's working. */
+      .bug {
+        position: absolute;
+        left: 48px;
+        top: 44px;
+        display: flex;
+        align-items: stretch;
+        height: 76px;
+        filter: drop-shadow(0 6px 18px rgb(0 20 71 / 0.45));
+      }
+      .bug .faixa {
+        width: 12px;
+        background: var(--klein-claro);
+      }
+      .bug .corpo {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 0 56px 0 22px;
+        background-color: var(--klein);
+        background-image: linear-gradient(45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%), linear-gradient(-45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%);
+        background-size: var(--unit) var(--unit);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+      }
+      .bug b {
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1;
+      }
+      .bug small {
+        font-size: 19px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      /* A bench's plate over its plaque, and the balloon over its Claudinho's head. */
+      .placa {
+        position: absolute;
+        transform: translate(-50%, 0);
+        display: flex;
+        align-items: stretch;
+        min-width: 180px;
+        height: 54px;
+        transition: opacity 0.4s;
+        filter: drop-shadow(0 4px 10px rgb(0 20 71 / 0.5));
+      }
+      .placa .cor {
+        width: 10px;
+        background: var(--c);
+      }
+      .placa .texto {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 26px 0 12px;
+        background: rgb(0 20 71 / 0.92);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+        white-space: nowrap;
+      }
+      .placa b {
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.1;
+      }
+      .placa small {
+        font-size: 16px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      .placa.ausente {
+        opacity: 0.45;
+      }
+      .balao {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        padding: 6px 14px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 22px;
+        font-weight: 700;
+        white-space: nowrap;
+        --cut: 10px;
+        clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+        transition: opacity 0.3s;
+      }
+      .balao.chama {
+        background: var(--amarelo);
+        animation: pula 0.7s var(--ease) infinite alternate;
+      }
+      .balao.pronto {
+        background: #007645;
+        color: var(--paper);
+      }
+      @keyframes pula {
+        to {
+          margin-top: -10px;
+        }
+      }
+      .balao .pontos i {
+        display: inline-block;
+        animation: ponto 1.2s infinite;
+        font-style: normal;
+      }
+      .balao .pontos i:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .balao .pontos i:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes ponto {
+        0%,
+        60%,
+        100% {
+          opacity: 0.25;
+        }
+        30% {
+          opacity: 1;
+        }
+      }
+      /* The curtain: a roll-down shutter over everything, the dock's "Fechar a cortina". */
+      #cortina {
+        position: absolute;
+        inset: 0;
+        transform: translateY(-101%);
+        transition: transform 0.7s var(--ease);
+        background-color: var(--klein);
+        background-image: repeating-linear-gradient(180deg, transparent 0 46px, rgb(0 20 71 / 0.35) 46px 50px), linear-gradient(45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%), linear-gradient(-45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%);
+        background-size: auto, var(--unit) var(--unit), var(--unit) var(--unit);
+        display: grid;
+        place-items: center;
+        z-index: 5;
+      }
+      #cortina.fechada {
+        transform: none;
+      }
+      #cortina div {
+        text-align: center;
+      }
+      #cortina b {
+        display: block;
+        font-size: 96px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      #cortina small {
+        font-size: 32px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      #buraco {
+        position: absolute;
+        left: 40px;
+        top: 770px;
+        width: 480px;
+        height: 270px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="oficina" width="1920" height="1080"></canvas>
+    <div id="placas"></div>
+    <div class="bug">
+      <span class="faixa"></span>
+      <div class="corpo"><b>OFICINA</b><small id="quantos">Abrindo a oficina…</small></div>
+    </div>
+    <div id="buraco" hidden></div>
+    <!-- draft copy for Luan -->
+    <div id="cortina"><div><b>A OFICINA JÁ VOLTA</b><small>Os Claudinhos estão arrumando a bancada</small></div></div>
+
+    <script src="stream.js"></script>
+    <script type="module">
+      import * as THREE from "three"
+      import { montarSala, NAVY } from "./oficina/sala.js"
+      import { criarClaudinho } from "./oficina/claudinho.js"
+
+      const params = new URLSearchParams(location.search)
+      const API = params.get("api") ?? "http://127.0.0.1:8807"
+      const DEMO = params.has("demo")
+      const W = 1920
+      const H = 1080
+      const ESCALA = 21
+
+      if (params.get("camera") === "1") {
+        const b = document.getElementById("buraco")
+        b.hidden = false
+        frame(b)
+        document.getElementById("oficina").style.clipPath = 'path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z")'
+      }
+
+      // ---------- the renderer ----------
+      const render = new THREE.WebGLRenderer({ canvas: document.getElementById("oficina"), antialias: true })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.shadowMap.enabled = true
+      render.shadowMap.type = THREE.PCFSoftShadowMap
+      const cena = new THREE.Scene()
+      cena.background = new THREE.Color("#06102e")
+      cena.fog = new THREE.Fog("#06102e", 150, 260)
+      const camera = new THREE.PerspectiveCamera(30, W / H, 1, 400)
+      cena.add(new THREE.HemisphereLight("#c9d6ff", "#20140c", 1.0))
+      const chave = new THREE.DirectionalLight("#fff0dc", 1.5)
+      chave.position.set(20, 70, 50)
+      chave.castShadow = true
+      chave.shadow.mapSize.set(2048, 2048)
+      Object.assign(chave.shadow.camera, { left: -75, right: 75, top: 60, bottom: -50, near: 1, far: 200 })
+      chave.shadow.bias = -0.0008
+      chave.shadow.radius = 4
+      cena.add(chave)
+      const contra = new THREE.DirectionalLight("#85a7ff", 0.9)
+      contra.position.set(-30, 40, -60)
+      cena.add(contra)
+
+      // ---------- what the Oficina says ----------
+      const ROTULOS = {
+        estante: "Lendo",
+        bancada: "Construindo",
+        maquina: "Testando",
+        ilha: "Editando vídeo",
+        prancheta: "Modelando em 3D",
+        telao: "No navegador",
+        expedicao: "Publicando",
+      }
+      const ESTADOS = { pensando: "Pensando", esperando: "Chamando o Luan", pronto: "Pronto!", parado: "Descansando", ausente: "Fora da oficina" }
+      const status = (b) => (b.estado === "trabalhando" ? ROTULOS[b.estacao] ?? "Trabalhando" : ESTADOS[b.estado] ?? "")
+
+      let estado = { cortina: false, bancadas: [] }
+      function ouvir() {
+        if (DEMO) return demo()
+        const es = new EventSource(`${API}/cena`)
+        es.onmessage = (ev) => {
+          try {
+            estado = JSON.parse(ev.data)
+            mudou()
+          } catch {
+            // a broken line: the next one will do
+          }
+        }
+        es.onerror = () => {
+          document.getElementById("quantos").textContent = "Oficina desligada"
+        }
+      }
+
+      // ---------- the room, rebuilt when the number of benches changes ----------
+      let sala = null
+      let salaGrupo = null
+      let nSala = -1
+      const claudinhos = new Map() // i → { c, cor, ultimo, alvoDesde, ajudantes: [] }
+      function montar(n) {
+        for (const x of claudinhos.values()) {
+          x.c.descartar()
+          x.ajudantes.forEach((a) => a.c.descartar())
+        }
+        claudinhos.clear()
+        if (salaGrupo) cena.remove(salaGrupo)
+        salaGrupo = new THREE.Group()
+        cena.add(salaGrupo)
+        sala = montarSala(salaGrupo, Math.max(1, n))
+        nSala = n
+        document.getElementById("placas").innerHTML = ""
+        enquadrar()
+      }
+
+      function mudou() {
+        const n = estado.bancadas.length
+        if (n !== nSala) montar(n)
+        document.getElementById("cortina").classList.toggle("fechada", !!estado.cortina)
+        const ativos = estado.bancadas.filter((b) => b.presente && b.estado !== "parado").length
+        document.getElementById("quantos").textContent =
+          n === 0 ? "Nenhum Claudinho na bancada" : ativos === 0 ? `${n} ${n === 1 ? "Claudinho descansando" : "Claudinhos descansando"}` : `${ativos} ${ativos === 1 ? "Claudinho trabalhando" : "Claudinhos trabalhando"}`
+      }
+
+      // ---------- each Claudinho's place, from its session's state ----------
+      const ocupacao = {} // station → [bench i…] in arrival order, so places stay put
+      function lugarNaEstacao(nome, quem) {
+        const e = sala.estacoes[nome]
+        const fila = (ocupacao[nome] ??= [])
+        if (!fila.includes(quem)) fila.push(quem)
+        return e.lugares[Math.min(fila.indexOf(quem), e.lugares.length - 1)]
+      }
+      function largar(quem) {
+        for (const fila of Object.values(ocupacao)) {
+          const k = fila.indexOf(quem)
+          if (k >= 0) fila.splice(k, 1)
+        }
+      }
+      function alvoDe(b, bancada, quem) {
+        switch (b.estado) {
+          case "trabalhando":
+            if (b.estacao === "bancada" || !sala.estacoes[b.estacao]) return { lugar: bancada.lugar, clipe: "ressonancia", chave: "bancada" }
+            {
+              const e = sala.estacoes[b.estacao]
+              return { lugar: lugarNaEstacao(b.estacao, quem), clipe: e.clipe, sentado: e.sentado, chave: b.estacao }
+            }
+          case "pensando":
+            return { lugar: bancada.lugar, clipe: "agente_a_postos", chave: "pensando" }
+          case "esperando":
+            return { lugar: bancada.chamar, clipe: "em_pe", chave: "esperando", mao: true }
+          case "pronto":
+            return { lugar: bancada.lugar, clipe: "em_pe", chave: "pronto" }
+          default:
+            return { lugar: bancada.banco, clipe: "sentado_quieto", sentado: true, chave: "parado" }
+        }
+      }
+
+      const placas = new Map()
+      function placaDe(i) {
+        if (!placas.has(i) || !placas.get(i).isConnected) {
+          const el = document.createElement("div")
+          el.className = "placa"
+          el.innerHTML = `<span class="cor"></span><span class="texto"><b></b><small></small></span>`
+          const balao = document.createElement("div")
+          balao.className = "balao"
+          document.getElementById("placas").append(el, balao)
+          placas.set(i, el)
+          el.balao = balao
+        }
+        return placas.get(i)
+      }
+
+      const tmp = new THREE.Vector3()
+      function naTela(p) {
+        tmp.copy(p).project(camera)
+        return [(tmp.x * 0.5 + 0.5) * W, (-tmp.y * 0.5 + 0.5) * H]
+      }
+
+      let tCena = 0
+      function passo(dt) {
+        tCena += dt
+        const t = tCena
+        const uso = Object.fromEntries(Object.keys(sala.estacoes).map((k) => [k, 0]))
+        estado.bancadas.forEach((b, i) => {
+          const bancada = sala.bancadas[i]
+          if (!bancada) return
+          let x = claudinhos.get(i)
+          if (x && x.cor !== b.cor) {
+            x.c.descartar()
+            x.ajudantes.forEach((a) => a.c.descartar())
+            claudinhos.delete(i)
+            x = null
+          }
+          if (!x) {
+            x = { c: criarClaudinho(salaGrupo, { cor: b.cor, escala: ESCALA, lugarInicial: bancada.banco }), cor: b.cor, chave: null, desde: -9, acoes: b.acoes, falhou: b.falhou, ajudantes: [], estado: b.estado }
+            x.c.irPara(bancada.banco, { clipe: "sentado_quieto", sentado: true })
+            claudinhos.set(i, x)
+          }
+          bancada.luz(b.presente, b.cor)
+          x.c.v.raiz.visible = b.presente && x.c.carregado
+          // a new state shows at once when it's about Luan (calling, done); a station keeps its Claudinho 2.5 s at least
+          const alvo = alvoDe(b, bancada, `b${i}`)
+          const urgente = alvo.chave === "esperando" || alvo.chave === "pronto" || x.chave === "parado"
+          if (alvo.chave !== x.chave && (urgente || t - x.desde > 2.5)) {
+            if (x.chave && x.chave !== alvo.chave) largar(`b${i}`), alvo.lugar === bancada.lugar || alvo.chave === b.estacao ? null : null
+            if (alvo.chave !== "pronto" || x.chave !== "pronto") x.c.irPara(alvo.lugar, alvo)
+            x.c.mao(!!alvo.mao)
+            if (alvo.chave === "pronto" && x.estado !== "pronto") setTimeout(() => x.c.fazer("passinho", 4.5), 300)
+            if (alvo.chave === "esperando" && x.chave !== "esperando") diretor.olhar(i, 7)
+            if (alvo.chave === "pronto" && x.chave !== "pronto") diretor.olhar(i, 6)
+            x.chave = alvo.chave
+            x.desde = t
+            if (alvo.chave !== b.estacao) largar(`b${i}`)
+            if (b.estado === "trabalhando" && b.estacao !== "bancada") lugarNaEstacao(b.estacao, `b${i}`)
+          }
+          x.estado = b.estado
+          if (b.presente && !x.c.andando && x.chave === b.estacao && b.estado === "trabalhando") uso[b.estacao] = (uso[b.estacao] ?? 0) + 1
+          if (b.presente && !x.c.andando && x.chave === "bancada" && b.acoes !== x.acoes) bancada.faisca()
+          if (x.chave === "expedicao" && b.acoes !== x.acoes) sala.enviou(t)
+          x.acoes = b.acoes
+          if (b.falhou !== null && b.falhou < 5 && b.falhou !== x.falhou && x.falhou === null) {
+            if (x.chave === "maquina") sala.falhou(t)
+            x.c.fazer("nao", 2.2)
+          }
+          x.falhou = b.falhou !== null && b.falhou < 5 ? b.falhou : null
+          ajudantes(x, b, bancada, i)
+          x.c.atualizar(t, dt)
+          // its plate and its balloon
+          const el = placaDe(i)
+          el.style.setProperty("--c", b.cor)
+          el.querySelector("b").textContent = b.rotulo || "Claudinho"
+          el.querySelector("small").textContent = status(b)
+          el.classList.toggle("ausente", !b.presente)
+          const [px, py] = naTela(bancada.placa)
+          el.style.left = `${px}px`
+          el.style.top = `${py}px`
+          const balao = el.balao
+          const cabeca = b.presente && x.c.v.osso("cabeca", new THREE.Vector3())
+          const fala = b.estado === "esperando" ? "!" : b.estado === "pronto" ? "Pronto!" : b.estado === "pensando" ? "pontos" : ""
+          balao.style.opacity = cabeca && fala ? "1" : "0"
+          if (cabeca && fala) {
+            const [hx, hy] = naTela(cabeca.add(new THREE.Vector3(0, ESCALA * 0.3, 0)))
+            balao.style.left = `${hx}px`
+            balao.style.top = `${hy}px`
+            balao.className = `balao${b.estado === "esperando" ? " chama" : b.estado === "pronto" ? " pronto" : ""}`
+            const html = fala === "pontos" ? `<span class="pontos"><i>●</i><i>●</i><i>●</i></span>` : fala
+            if (balao.dataset.html !== html) (balao.innerHTML = html), (balao.dataset.html = html)
+          }
+        })
+        for (const [i, x] of claudinhos)
+          if (i >= estado.bancadas.length) {
+            x.c.descartar()
+            x.ajudantes.forEach((a) => a.c.descartar())
+            claudinhos.delete(i)
+          }
+        sala.animar(t, dt, uso)
+        diretor.atualizar(t, dt)
+      }
+
+      // ---------- the helpers: small Claudinhos by their bench, or at their own station ----------
+      function ajudantes(x, b, bancada, i) {
+        const quer = b.presente ? b.ajudantes : []
+        while (x.ajudantes.length > quer.length) {
+          const a = x.ajudantes.pop()
+          largar(`a${i}-${x.ajudantes.length}`)
+          a.c.descartar()
+        }
+        quer.forEach((q, k) => {
+          let a = x.ajudantes[k]
+          if (!a) {
+            const inicio = bancada.ajudantes[k % 2]
+            a = { c: criarClaudinho(salaGrupo, { cor: b.cor, escala: ESCALA * 0.62, lugarInicial: inicio }), chave: null, desde: -9 }
+            x.ajudantes[k] = a
+          }
+          const quem = `a${i}-${k}`
+          const e = sala.estacoes[q.estacao]
+          const chave = e && q.estacao !== "bancada" ? q.estacao : "bancada"
+          if (chave !== a.chave && tCena - a.desde > 2.5) {
+            largar(quem)
+            if (chave === "bancada") a.c.irPara(bancada.ajudantes[k % 2], { clipe: "ressonancia" })
+            else a.c.irPara(lugarNaEstacao(chave, quem), { clipe: e.clipe, sentado: e.sentado })
+            a.chave = chave
+            a.desde = tCena
+          }
+          a.c.v.raiz.visible = a.c.carregado
+          a.c.atualizar(tCena, 1 / 30)
+        })
+      }
+
+      // ---------- the camera: the whole room, gliding to a bench when its Claudinho calls or finishes ----------
+      const GERAL = { pos: new THREE.Vector3(0, 46, 108), alvo: new THREE.Vector3(0, 9, -6) }
+      function enquadrar() {
+        camera.position.copy(GERAL.pos)
+        camera.lookAt(GERAL.alvo)
+      }
+      const diretor = (() => {
+        let foco = null // { i, ate }
+        let ultimo = -99
+        const pos = GERAL.pos.clone()
+        const alvo = GERAL.alvo.clone()
+        const p = new THREE.Vector3()
+        const a = new THREE.Vector3()
+        return {
+          // a close at most every 14 s, so the wide shot (the whole oficina) is what's on screen most of the time
+          olhar(i, s) {
+            if (foco || tCena < ultimo + 14) return
+            foco = { i, ate: tCena + s }
+            ultimo = tCena
+          },
+          atualizar(t, dt) {
+            if (foco && t > foco.ate) foco = null
+            const b = foco && sala.bancadas[foco.i]
+            if (b) {
+              const x = claudinhos.get(foco.i)
+              const onde = x?.c.v.raiz.position ?? b.topo
+              a.set(onde.x, 9, onde.z)
+              p.set(onde.x * 0.85, 26, onde.z + 52)
+            } else {
+              // the wide shot drifts a little, as a camera on a slider
+              p.copy(GERAL.pos).add(new THREE.Vector3(Math.sin(t * 0.05) * 5, Math.sin(t * 0.037) * 2, 0))
+              a.copy(GERAL.alvo)
+            }
+            const k = 1 - Math.exp(-dt * 1.3)
+            pos.lerp(p, k)
+            alvo.lerp(a, k)
+            camera.position.copy(pos)
+            camera.lookAt(alvo)
+          },
+        }
+      })()
+
+      // ---------- the demo: sample Claudinhos going round, no server ----------
+      function demo() {
+        const n = Math.max(1, Math.min(6, Number(params.get("bancadas") ?? 3)))
+        const nomes = ["Reels da live", "Placar do Campeonato", "Thumb do VOD", "Cena da Festa", "Museu de gols", "Fita do RLCS"]
+        const cores = ["#d97757", "#85a7ff", "#ffd166", "#7bd389", "#f28fb1", "#b69cff"]
+        const ciclo = [
+          ["pensando", "bancada", 4],
+          ["trabalhando", "estante", 7],
+          ["trabalhando", "bancada", 8],
+          ["trabalhando", "maquina", 7],
+          ["trabalhando", "ilha", 8],
+          ["trabalhando", "telao", 6],
+          ["esperando", "bancada", 7],
+          ["trabalhando", "prancheta", 7],
+          ["trabalhando", "expedicao", 5],
+          ["pronto", "bancada", 6],
+          ["parado", "bancada", 6],
+        ]
+        const t0 = performance.now()
+        const acoes = Array(n).fill(0)
+        function tique() {
+          const s = (performance.now() - t0) / 1000
+          estado = {
+            cortina: false,
+            bancadas: Array.from({ length: n }, (_, i) => {
+              const total = ciclo.reduce((a, c) => a + c[2], 0)
+              let r = (s + i * 13) % total
+              let k = 0
+              while (r > ciclo[k][2]) r -= ciclo[k++][2]
+              const [est, estacao] = ciclo[k]
+              if (est === "trabalhando" && Math.random() < 0.3) acoes[i]++
+              return {
+                i,
+                rotulo: nomes[i],
+                cor: cores[i],
+                presente: true,
+                estado: est,
+                estacao,
+                ha: Math.round(r),
+                acoes: acoes[i],
+                falhou: estacao === "maquina" && r > 4 && r < 6 && i === 1 ? r - 4 : null,
+                ajudantes: i === 0 && k >= 2 && k <= 5 ? [{ estacao: "estante", acoes: 0 }, { estacao: k === 3 ? "maquina" : "bancada", acoes: 0 }] : [],
+              }
+            }),
+          }
+          mudou()
+        }
+        tique()
+        setInterval(tique, 500)
+      }
+
+      // ---------- the loop: only on the air, 30 fps ----------
+      let noAr = true
+      addEventListener("obsSourceActiveChanged", ({ detail }) => {
+        noAr = !!detail?.active
+        // the Sala dock opens its Oficina tab while this scene is on the air
+        if (noAr && !params.has("demo")) localStorage.setItem("sala:cena", JSON.stringify({ cena: "oficina", em: Date.now() }))
+      })
+      let ultimo = 0
+      function quadro(agora) {
+        requestAnimationFrame(quadro)
+        if (!noAr || agora - ultimo < 1000 / 30 - 2) return
+        const dt = Math.min(0.1, (agora - ultimo) / 1000)
+        ultimo = agora
+        if (!sala) return
+        passo(dt)
+        render.render(cena, camera)
+      }
+      montar(0)
+      ouvir()
+      requestAnimationFrame(quadro)
+      window.__oficina = { estado: () => estado, camera, cena }
+    </script>
+  </body>
+</html>

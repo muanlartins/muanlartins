@@ -114,6 +114,13 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "oficina-do-claudinho",
+    status: "agora",
+    tag: "live",
+    title: "Oficina do Claudinho",
+    text: "Uma cena onde vocês veem os Claudinhos construindo as features e os conteúdos do canal comigo, várias coisas ao mesmo tempo, com as prévias que eu aprovo indo pro ar.",
+  },
+  {
     id: "musica-do-gol",
     status: "agora",
     tag: "live",
