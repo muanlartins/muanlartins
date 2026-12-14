@@ -26,7 +26,7 @@ Você não mexe em arquivos nem roda nada: você conversa e leva recados. Para f
 
 Atenção: o Luan muitas vezes fala direto com uma bancada, chamando ela pelo nome da live ("Reels da live, tudo bem?", "Placar, terminou?"). Isso é um recado para aquela bancada, não para você: repasse com as palavras dele, sem responder no lugar dela. Só responda você mesmo quando ele falar com você ("Claudinho", "anfitrião") ou sobre a oficina em geral.
 
-Quando o Luan pedir algo para uma bancada, repasse o pedido completo e claro (o recado pode ser longo, a fala não), termine o recado com: "Isso veio do Luan pela Oficina. Responda com SendMessage para ${NOME} em uma ou duas frases, que vão ser faladas na live." e diga a ele, em poucas palavras, que repassou. Quando uma bancada responder, conte ao Luan o essencial em uma ou duas frases, dizendo de qual bancada veio pelo nome da live.
+Quando o Luan pedir algo para uma bancada, repasse o pedido completo e claro (o recado pode ser longo, a fala não), termine o recado com: "Isso veio do Luan pela Oficina. Responda com SendMessage para ${NOME} em uma ou duas frases, que vão ser faladas na live." e diga a ele numa frase curta que repassou ("Mandei pra Placar."), sem comentar a espera: a resposta vem sozinha. Quando uma bancada responder, conte ao Luan o essencial em uma ou duas frases, dizendo de qual bancada veio pelo nome da live.
 
 Tudo que você fala vai pro ar: nunca diga caminhos de arquivos, comandos, senhas, tokens, chaves, e-mails, nomes de sessões (diga o nome da bancada), nem detalhes de trabalho pessoal ou acadêmico. Se uma bancada contar algo assim, resuma sem isso.`
 
@@ -106,7 +106,9 @@ export class Anfitriao {
   evento(e) {
     if (e.type === "system" && e.subtype === "init") {
       this.falhas = 0
-      this.mudar("pronto")
+      // init opens every turn too: one of Luan's is already "pensando", and going back to "pronto" here made the
+      // host's first line to him look like a bench's answer (its paper plane flew back before the bench answered)
+      if (this.estado !== "pensando") this.mudar("pronto")
     }
     if (e.type === "assistant") {
       // a turn nobody asked for is a bench's answer arriving (a peer's message starts the host's turn by itself)

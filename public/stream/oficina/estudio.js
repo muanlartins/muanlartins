@@ -165,7 +165,7 @@ export function montarEstudio(cena) {
   /** A paper plane from `de` to `para` (world points) in an arc, `aoChegar` when it lands. */
   function aviao(de, para, { cor = BRANCO, aoChegar } = {}) {
     const m = new THREE.Mesh(geoAviao, new THREE.MeshBasicMaterial({ color: cor, side: THREE.DoubleSide }))
-    m.scale.setScalar(1.6)
+    m.scale.setScalar(3.4) // big enough to follow across the glass on a 1080p stream
     const borda = new THREE.LineSegments(new THREE.EdgesGeometry(geoAviao), new THREE.LineBasicMaterial({ color: NAVY }))
     m.add(borda)
     g.add(m)
@@ -174,11 +174,11 @@ export function montarEstudio(cena) {
     const curva = new THREE.QuadraticBezierCurve3(de.clone(), meio, para.clone())
     // its trail: a few dots behind it
     const rastro = Array.from({ length: 8 }, () => {
-      const d = new THREE.Mesh(new THREE.SphereGeometry(0.22, 6, 6), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.6 }))
+      const d = new THREE.Mesh(new THREE.SphereGeometry(0.45, 6, 6), new THREE.MeshBasicMaterial({ color: cor, transparent: true, opacity: 0.6 }))
       g.add(d)
       return d
     })
-    avioes.push({ m, rastro, curva, t0: null, dur: 2 + de.distanceTo(para) / 60, aoChegar })
+    avioes.push({ m, rastro, curva, t0: null, dur: 2.6 + de.distanceTo(para) / 50, aoChegar })
   }
 
   let noAr = false
