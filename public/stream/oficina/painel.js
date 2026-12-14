@@ -294,6 +294,8 @@ export function montarPainelOficina(raiz) {
       <button type="button" data-c="microfone" aria-pressed="false" title="O microfone fica aberto enquanto a voz está ligada, pra não perder o começo da fala">Ligar o microfone</button>
       <label class="mudo" title="Só quando a cena da Oficina não está aberta: com ela aberta, quem fala é a cena"><input type="checkbox" data-c="ouvir" /> Ouvir aqui sem a cena</label>
       <span class="mudo" data-c="voz"></span>
+      <span class="mudo" data-c="som" hidden></span>
+      <button type="button" data-c="ativar-som" hidden>Ativar o som do anfitrião</button>
     </div>
 
     <h2>Vitrine <small data-c="vitrine-conta">só vai pro ar o que você puser</small></h2>
@@ -352,20 +354,44 @@ export function montarPainelOficina(raiz) {
     fila.push(audio)
     if (!tocando) proxima()
   }
+  let progresso = 0 // when the line last moved: a stream that stops without ending must not hold the queue forever
   function proxima() {
     const a = fila.shift()
     tocando = !!a
     if (!a) return
+    progresso = Date.now()
     tocador.src = `${API}/voz/${a}`
-    tocador.play().catch((erro) => {
-      $("voz").textContent = `Não consegui tocar a fala (${erro.name}): clique no ▶ dela.`
-      proxima()
-    })
+    tocador.play().then(
+      () => mostrarBloqueio(false),
+      (erro) => {
+        // the browser wants a click on the page first (Brave and Chrome, before any): keep the line for that click
+        if (erro.name === "NotAllowedError") {
+          fila.unshift(a)
+          tocando = false
+          mostrarBloqueio(true)
+        } else proxima()
+      },
+    )
   }
+  function mostrarBloqueio(on) {
+    $("ativar-som").hidden = !on
+  }
+  $("ativar-som").onclick = () => {
+    mostrarBloqueio(false)
+    if (!tocando) proxima()
+  }
+  tocador.ontimeupdate = () => (progresso = Date.now())
   tocador.onended = tocador.onerror = () => {
     proxima()
     if (vista) desenharConversa()
   }
+  setInterval(() => {
+    if (!tocando || Date.now() - progresso < 10_000) return
+    tocador.pause()
+    tocador.removeAttribute("src")
+    proxima()
+    if (vista) desenharConversa()
+  }, 1000)
   tocador.onplaying = () => vista && desenharConversa()
   window.__oficinaPainel = { tocador, fila }
   function desenharConversa() {
@@ -380,6 +406,9 @@ export function montarPainelOficina(raiz) {
         if (!primeiraVista && ouvir.checked && !vista.cenas) tocar(l.audio)
       }
     primeiraVista = false
+    // why the panel is quiet: the scene speaks while it's open (in OBS, or a forgotten browser tab)
+    $("som").hidden = !(ouvir.checked && vista.cenas)
+    $("som").textContent = vista.cenas ? `a fala toca na cena aberta (${vista.cenas})` : ""
     $("anfitriao").textContent = ESTADO_DO_ANFITRIAO[vista.anfitriao] ?? vista.anfitriao
     const v = vista.voz ?? {}
     $("microfone").setAttribute("aria-pressed", String(!!v.ligada))
