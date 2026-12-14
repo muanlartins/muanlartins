@@ -16,6 +16,13 @@
       browser skips frames instead of slowing the play down. It obeys only the scene on air, and empties when the
       scene changes or the source leaves the air.
 
+      **OBS plays them itself** since 2026-12-13 (Luan's OK, after the Campeonato post-game's plays froze again, ~10 s
+      on one frame, while the post-credits' played smoothly through this same page): with the websocket's password in
+      its URL (`#obs=`, put there by brand/twitch/obs.py), this page only steers "Jogadas · Vídeo", a media source
+      right under it in both scenes, through obs-websocket (obs-ws.js): the plays' server makes each clip's last
+      seconds into one file with its sound (`/lances/obs/…`, scripts/lances.py), which OBS's own decoder plays at the
+      speed asked, with its sound on OBS's tracks and in Luan's headphones. Without OBS's answer, the videos below.
+
       ?demo plays the day's plays itself, one after another (?lances= the server, default http://127.0.0.1:8126).
     -->
     <style>
@@ -52,6 +59,28 @@
       let tocando = null // { id, v }
       let cenaNoAr = null // OBS's scene on air (null outside OBS, or without the permission: then any)
 
+      // OBS's media source, when the URL brings the websocket's password.
+      const FONTE = "Jogadas · Vídeo"
+      const senha = new URLSearchParams(location.hash.slice(1)).get("obs")
+      let obs = null
+      if (senha) import("./obs-ws.js").then(({ conectarObs }) => (obs = conectarObs(senha))).catch(() => {})
+      let vez = 0 // each play shown on OBS's source, so an old one's watch stops
+      const midia = (acao) => obs?.pedir("TriggerMediaInputAction", { inputName: FONTE, mediaAction: `OBS_WEBSOCKET_MEDIA_INPUT_ACTION_${acao}` })
+      /** The clip ready for OBS's source from its last `segundos` (lances.py's /lances/obs), or null. */
+      async function paraObs(lance, segundos) {
+        if (!obs?.pronto) return null
+        try {
+          const u = new URL(lance.url)
+          const [, dia, arquivo] = u.pathname.match(/^\/lances\/video\/([^/]+)\/(.+)$/) ?? []
+          if (!dia) return null
+          const r = await fetch(`${u.origin}/lances/obs/${dia}/${arquivo}?ultimos=${Math.round(segundos)}`)
+          const j = r.ok ? await r.json() : null
+          return j?.url && j.duracao > 0 ? j : null
+        } catch {
+          return null
+        }
+      }
+
       let responder = (id, estado, extra = {}) => {
         try {
           localStorage.setItem("jogadas:estado", JSON.stringify({ id, estado, t: Date.now(), ...extra }))
@@ -59,6 +88,7 @@
       }
 
       function parar() {
+        if (tocando?.obs) vez++, midia("STOP")
         for (const v of videos) v.pause(), v.classList.remove("agora"), (v.onended = null)
         som.parar()
         if (tocando) responder(tocando.id, "fim")
@@ -66,8 +96,18 @@
         carregado = null
       }
 
-      /** Loads into the hidden video, sought to where the play starts; answers "pronto" or "erro". */
-      function carregar(p) {
+      /** Gets the play ready: for OBS's source, else in the hidden video, sought to where it starts; answers "pronto" or "erro". */
+      async function carregar(p) {
+        const segundos = Math.max(0, Number(p.segundos) || 0)
+        const velocidade = Math.min(2, Math.max(0.5, Number(p.velocidade) || 1))
+        const pronto = await paraObs(p.lance, segundos)
+        if (pronto) {
+          carregado = { id: p.id, obs: pronto, lance: p.lance, volume: Math.min(1, Math.max(0, Number(p.volume) || 0)), velocidade, cena: p.cena }
+          return responder(p.id, "pronto", { duracao: pronto.duracao / velocidade })
+        }
+        carregarVideo(p)
+      }
+      function carregarVideo(p) {
         const v = videos[1 - atual]
         v.pause()
         v.onended = null
@@ -106,6 +146,7 @@
         const c = carregado
         if (!c || c.id !== id) return responder(id, "erro")
         carregado = null
+        if (c.obs) return mostrarNoObs(c)
         for (const v of videos) if (v !== c.v) v.pause(), v.classList.remove("agora"), (v.onended = null)
         som.parar()
         if (tocando && tocando.id !== id) responder(tocando.id, "fim")
@@ -125,6 +166,37 @@
         await v.play().catch(() => ((v.muted = true), v.play().catch(() => {})))
         if (c.lance.som && c.volume > 0) som.tocar(c.lance.som, v, c.volume)
         responder(id, "tocando")
+      }
+
+      /** The play on OBS's media source: its file and speed, its volume, from the start; "tocando" once OBS plays it,
+       *  "fim" once it has ended (or its length and a little more, whatever OBS says). */
+      async function mostrarNoObs(c) {
+        const id = c.id
+        for (const v of videos) v.pause(), v.classList.remove("agora"), (v.onended = null)
+        som.parar()
+        if (tocando && tocando.id !== id) responder(tocando.id, "fim")
+        const minha = ++vez
+        tocando = { id, obs: true }
+        await obs.pedir("SetInputVolume", { inputName: FONTE, inputVolumeMul: c.volume })
+        const ok = await obs.pedir("SetInputSettings", { inputName: FONTE, inputSettings: { is_local_file: false, input: c.obs.url, speed_percent: Math.round(c.velocidade * 100) } })
+        if (!ok) {
+          tocando = null
+          return responder(id, "erro")
+        }
+        await midia("RESTART")
+        const ate = performance.now() + ((c.obs.duracao / c.velocidade) + 2) * 1000
+        let comecou = false
+        while (minha === vez && performance.now() < ate) {
+          const st = (await obs.pedir("GetMediaInputStatus", { inputName: FONTE }))?.mediaState
+          if (minha !== vez) return
+          if (!comecou && st === "OBS_MEDIA_STATE_PLAYING") (comecou = true), responder(id, "tocando")
+          if (comecou && st !== "OBS_MEDIA_STATE_PLAYING" && st !== "OBS_MEDIA_STATE_OPENING" && st !== "OBS_MEDIA_STATE_BUFFERING") break
+          await new Promise((r) => setTimeout(r, 200))
+        }
+        if (minha !== vez) return
+        if (!comecou) responder(id, "tocando")
+        tocando = null
+        responder(id, "fim")
       }
 
       function ouvir(p) {

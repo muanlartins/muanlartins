@@ -27,6 +27,9 @@ Jogo.mp4's; a clip the server never got to (it was down) is filed by videos.py i
                                    "som" (its sound, when the clip has one), "duracao", "em", and the mark's fields
                                    when it has one}]
     GET  /lances/video/<day>/<file>.mp4|.m4a   a clip's picture or sound, with byte ranges
+    GET  /lances/obs/<day>/<picture>?ultimos=<s>   the clip for OBS's media source ("Jogadas · Vídeo"): its picture and
+                                   sound in one file from a keyframe about `ultimos` seconds before its end (0: whole),
+                                   made once: {"url", "duracao"}
 
     python3 scripts/lances.py [--dia <date>] [--pasta <folder>]   # lists (and remuxes) a day's clips, then stops
     LANCES_PASTA=<folder> python3 scripts/servidor_filtros.py 8141  # the server over a test folder's clips
@@ -223,6 +226,43 @@ def preparar_novo(em, espera=20):
         time.sleep(0.5)
 
 
+def para_obs(dia, imagem, ultimos):
+    """The clip as OBS's own media source plays it (jogadas.html, since 2026-12-13: in OBS's browser the post-game's
+    plays still froze, ~10 s on one frame, while the post-credits' played smoothly through the same page): picture and
+    sound in one file, so OBS keeps them together itself, cut from the last keyframe at least `ultimos` seconds before
+    the end (1 s apart in the light copy), both streams copied from that same instant, so it's ready at once and
+    starts where it should without a seek. Returns (path, seconds)."""
+    pasta = CACHE / dia
+    origem = pasta / imagem
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", dia) or "/" in imagem or not imagem.endswith((".leve.mp4", ".video.mp4")) \
+            or not origem.is_file():
+        raise FileNotFoundError(imagem)
+    ultimos = max(0, min(60, int(ultimos)))
+    stem = imagem.removesuffix(".leve.mp4").removesuffix(".video.mp4")
+    alvo = pasta / f"{stem}.obs{ultimos}.mp4"
+    with remuxando:
+        if not alvo.exists() or alvo.stat().st_mtime < origem.stat().st_mtime:
+            desde = 0.0
+            if ultimos:
+                total = duracao(origem) or 0
+                chaves = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-skip_frame", "nokey",
+                                         "-show_entries", "frame=pts_time", "-of", "csv=p=0", str(origem)],
+                                        capture_output=True, text=True, timeout=15).stdout.split()
+                antes = [float(t) for t in chaves if t.strip() and float(t) <= total - ultimos]
+                desde = max(antes, default=0.0)
+            som = som_de(origem)
+            entradas = ["-ss", f"{desde:.3f}", "-i", str(origem)]
+            mapas = ["-map", "0:v:0"]
+            if som.exists():
+                entradas += ["-ss", f"{desde:.3f}", "-i", str(som)]
+                mapas += ["-map", "1:a:0"]
+            parcial = alvo.with_name(f"{stem}.obs{ultimos}.parcial.mp4")
+            subprocess.run(["ffmpeg", "-v", "error", "-y", *entradas, *mapas, "-c", "copy", "-movflags", "+faststart",
+                            str(parcial)], check=True, timeout=60)
+            parcial.replace(alvo)
+    return alvo, duracao(alvo)
+
+
 def podar():
     """Only today's and yesterday's clips stay in the cache."""
     ontem = (datetime.now(TZ) - timedelta(days=1)).strftime("%Y-%m-%d")
@@ -313,6 +353,21 @@ def get(handler):
         return True
     if url.path.startswith("/lances/video/"):
         video(handler, urllib.parse.unquote(url.path[len("/lances/video/"):]))
+        return True
+    if url.path.startswith("/lances/obs/"):
+        dia, _, imagem = urllib.parse.unquote(url.path[len("/lances/obs/"):]).partition("/")
+        try:
+            ultimos = int(urllib.parse.parse_qs(url.query).get("ultimos", ["0"])[0])
+            alvo, segundos = para_obs(dia, imagem, ultimos)
+        except (FileNotFoundError, ValueError):
+            responder_json(handler, {"erro": "não achei"}, 404)
+            return True
+        except (OSError, subprocess.SubprocessError) as erro:
+            responder_json(handler, {"erro": type(erro).__name__}, 500)
+            return True
+        host = handler.headers.get("Host") or "127.0.0.1:8126"
+        responder_json(handler, {"url": f"http://{host}/lances/video/{dia}/{urllib.parse.quote(alvo.name)}",
+                                 "duracao": segundos})
         return True
     return False
 

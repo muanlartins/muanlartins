@@ -283,6 +283,15 @@ end["settings"]["webpage_control_level"] = 5
 plays = browser("Tela · Jogadas", "jogadas.html")
 plays["settings"].update(reroute_audio=True, webpage_control_level=2)
 plays.update(mixers=EVERYWHERE, monitoring_type=MONITOR_AND_OUTPUT)
+# Since 2026-12-13 OBS plays them itself (Luan's OK, after the Campeonato post-game's plays froze again in the browser
+# while the post-credits' played smoothly): jogadas.html, given the websocket's password (WEBSOCKET_PASSWORD_IN), steers
+# this media source, right under it, with each clip's last seconds made one file with its sound by scripts/lances.py
+# (`/lances/obs/…`, over HTTP from localhost:8126). Its sound on every track and in Luan's headphones, as the page's.
+plays_video = source("ffmpeg_source", "Jogadas · Vídeo", {"is_local_file": False, "input": "", "looping": False,
+                                                         "restart_on_activate": False, "close_when_inactive": False,
+                                                         "clear_on_media_end": True, "hw_decode": True,
+                                                         "speed_percent": 125, "buffering_mb": 4},
+                     mixers=EVERYWHERE, monitoring_type=MONITOR_AND_OUTPUT)
 # Twitch's Alerts Box, drawn by brand/twitch/alertas/: a band 168 px tall, centred in the source.
 ALERTS_SIZE = (1100, 200)
 alerts = ALERTS and source("browser_source", "Alertas", {"url": ALERTS, "width": ALERTS_SIZE[0], "height": ALERTS_SIZE[1],
@@ -537,7 +546,7 @@ scenes = [
           *alerts_in_talk, pix_in_talk, (rain, {})),
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
-    scene("Campeonato", (game, GAME_FULL), (plays, {}), (camera, in_championship), (filters, filters_at["championship"]),
+    scene("Campeonato", (game, GAME_FULL), (plays, {}), (plays_video, {"bounds": CANVAS}), (camera, in_championship), (filters, filters_at["championship"]),
           (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
@@ -550,7 +559,7 @@ scenes = [
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
-    scene("Fim", (plays, {}), (camera, in_end), (filters, filters_at["end"]), (end, {})),
+    scene("Fim", (plays, {}), (plays_video, {"bounds": CANVAS}), (camera, in_end), (filters, filters_at["end"]), (end, {})),
 ]
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
@@ -591,7 +600,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
@@ -664,7 +673,11 @@ PLACED = {"Filtros", ("Respiração", "Câmera"), ("Respiração", "Pix"), ("Res
     ("Lance ruim", "Câmera")} | {("Terapia", "Pix")} | {("Fim", "Câmera")}
 # Scene items `--apply` keeps right under another one (an item it adds goes on top): the plays' player under the
 # camera (2026-12-12).
-UNDER = {("Fim", "Tela · Jogadas"): "Câmera", ("Campeonato", "Tela · Jogadas"): "Câmera"}
+UNDER = {("Fim", "Tela · Jogadas"): "Jogadas · Vídeo", ("Campeonato", "Tela · Jogadas"): "Jogadas · Vídeo",
+         ("Fim", "Jogadas · Vídeo"): "Câmera", ("Campeonato", "Jogadas · Vídeo"): "Câmera"}
+# Browser sources given obs-websocket's password in their URL (`#obs=`), like the docks: jogadas.html steers
+# "Jogadas · Vídeo".
+WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas"]
 PLACE_FIELDS = ["pos", "pos_rel", "scale", "scale_rel", "scale_ref", "align", "bounds_type", "bounds_align",
                 "bounds_crop", "bounds", "bounds_rel", "crop_left", "crop_top", "crop_right", "crop_bottom", "rot",
                 "scale_filter"]
@@ -736,6 +749,13 @@ def merge(live, new):
             live["sources"].append(s)
             by_name[s["name"]] = s
             added.append(f"fonte {s['name']}" + (f" (com a chave de {twin[0]})" if twin else ""))
+    for name in WEBSOCKET_PASSWORD_IN:
+        mine = by_name.get(name)
+        url = (mine or {}).get("settings", {}).get("url", "")
+        if mine and "#" not in url:
+            password = json.loads((OBS / "plugin_config/obs-websocket/config.json").read_text())["server_password"]
+            mine["settings"]["url"] = f"{url}#obs={password}"
+            added.append(f"{name}: com a senha do websocket")
     for name, page in NEEDS_KEY.items():
         mine = by_name.get(name)
         url = (mine or {}).get("settings", {}).get("url", "")
