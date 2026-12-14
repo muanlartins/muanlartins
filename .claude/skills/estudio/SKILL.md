@@ -476,7 +476,9 @@ numbers on 12-14 — redo it now and then (memory `analise-conteudos`) and updat
     flickering the camera's half and a `zap`.
   - **Names on screen:** I blurred the opponents' rows, the goal cards and the notices; Luan, 11-20: "não precisa
     omitir os jogadores do outro time igual você fez não! Esquece isso." The game's own screens stay as they are in
-    shorts (`borrar` is still there for something that really must go).
+    shorts (`borrar` is still there for something that really must go). **Never blur a player's name in a reel**:
+    on 12-14 I did it again (the TAB scoreboard, from `destaque.py`'s old doc), Luan: "por que caralhos você tapou
+    o nome das pessoas"; that reel was discarded.
   - **His verdict (11-20):** the drawn stickers of him ("esses diagramas meus cabeludos… ficou horrível", "odiei o meu
     desenho") are out; the ideas around them were right (the shock's sound, flicker and swapping picture:
     "excelente"). He wants current memes, the stickers and formats people use on Reels/TikTok (deal-with-it glasses,

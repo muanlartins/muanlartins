@@ -41,7 +41,7 @@ Live.mp4 as it was (a scene the game recording doesn't have: the Campeonato's ov
 
 Sound: the live's track 1 (everything) of each beat, a slowed one at half speed (atempo, pitch kept), a whoosh into a
 slowed play, an impact on its `contato`, a riser into the question; all levelled to -14 LUFS like the matches. The hook
-is drawn in Python and encoded once to TEMP (`render`), then partidas.py joins it to the matches with the live's
+is drawn in Python and encoded once into the live's `Cortes\\Ganchos` on the recordings HD (`render`), then partidas.py joins it to the matches with the live's
 stinger like every other join.
 """
 
@@ -60,7 +60,7 @@ from content import ROOT  # noqa: E402
 from cortes import camera_lag, camera_sound, local, offset, parts as pieces, picture_lag  # noqa: E402
 from destaque import CAMERA_LAG, KLEIN, KLEIN_CLARO, KLEIN_DARK, NOITE, PAPER, grotesk, plate  # noqa: E402
 from thumb import recording  # noqa: E402
-from windows import TEMP, VIDEOS, home  # noqa: E402
+from windows import VIDEOS, cortes_dir, home  # noqa: E402
 
 W, H, FPS = 1920, 1080, 60
 SFX = ROOT / ".claude" / "skills" / "short-editing" / "assets" / "sfx"
@@ -130,8 +130,16 @@ def bordas(roteiro):
     return out
 
 
+def pasta(date):
+    """Where a live's hooks are rendered: beside its cuts on the recordings HD (Cortes\\Ganchos), not Windows' temp
+    folder on C: (Luan, 2026-12-14)."""
+    folder = cortes_dir(date) / "Ganchos"
+    folder.mkdir(parents=True, exist_ok=True)
+    return folder
+
+
 def arquivo(roteiro):
-    return TEMP / f"gancho {roteiro['data']} {roteiro['nome']}.mp4"
+    return pasta(roteiro["data"]) / f"gancho {roteiro['data']} {roteiro['nome']}.mp4"
 
 
 # --- Where each beat is in the game's and the camera's recordings --------------------------------------------
@@ -246,10 +254,10 @@ def head_square(box):
 
 def sincronia(roteiro, beats):
     """{beat start: (Jogo.mp4 second, Câmera.mkv second)} for the beats drawn from the separate recordings, cached in
-    TEMP. Measured as destaque.py does (the game by its sound, then its picture; the camera by the mic, then his head),
+    the hooks' folder. Measured as destaque.py does (the game by its sound, then its picture; the camera by the mic, then his head),
     and a beat whose measure is poor (a menu, a car over his head) takes the others' median."""
     date = roteiro["data"]
-    cache = TEMP / f"gancho {date} {roteiro['nome']} sincronia.json"
+    cache = pasta(date) / f"gancho {date} {roteiro['nome']} sincronia.json"
     known = json.loads(cache.read_text()) if cache.exists() else {}
     live, game, cam = recording(date, "Live"), recording(date, "Jogo"), recording(date, "Câmera")
     table = pieces(VIDEOS / "Lives" / date)

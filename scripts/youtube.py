@@ -12,6 +12,7 @@ and it resumes where YouTube says it stopped (the session is kept in ~/.cache/mu
     scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run
     scripts/.venv/bin/python scripts/youtube.py video content/videos/<name>.json [--dry-run]   # a commented video or short
     scripts/.venv/bin/python scripts/youtube.py live <date>      # without a "video" in its page: uploads Live.mp4 first
+                                                                 # (vod.py's "<date> VOD.mp4" in its place when there)
 
 The OAuth client and the token live outside the repository, in %USERPROFILE%\\.config\\muanlartins
 (youtube-client.json, youtube-token.json). Never commit or print them.
@@ -371,7 +372,9 @@ def live(args):
     video_id = record["video"]
     vod = None
     if not video_id:
-        vod = next(iter(sorted((VIDEOS / "Lives" / args.date).glob("*Live.mp4"))), None)
+        # vod.py's edit (a co-stream day: only his own stretches) goes in the place of the whole recording.
+        folder = VIDEOS / "Lives" / args.date
+        vod = next(iter(sorted(folder.glob("* VOD.mp4"))), None) or next(iter(sorted(folder.glob("*Live.mp4"))), None)
         if not vod:
             sys.exit(f"Sem vídeo em content/lives/{args.date}.json e sem Live.mp4 em Videos\\Lives\\{args.date}.")
         print(f"A enviar: {vod.name} ({vod.stat().st_size / 1e9:.1f} GB)\n")

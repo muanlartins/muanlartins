@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-12",
+  "game": "rocket-league",
+  "video": "MAZALH9YhWg",
+  "length": "7:11:02",
+  "summary": {
+    "pt": "Co-stream da RLCS Club Kick-Off, e no intervalo as ranqueadas. 3v3 com o Duolingo, o Exponja e o PH: 4 vitórias e 3 derrotas, com uma virada de 0 a 3 na prorrogação e um teto novo de 1107. 2v2 com o Duolingo: 1 vitória e 2 derrotas. E a farra: a MD3 da torcida narrada, o Duolingo e o JK campeões sobre o Hartz e o mukkinhas por 2 a 1. Na aula, separar a arte do artista.",
+    "en": "Co-streaming the RLCS Club Kick-Off, with ranked in the breaks. 3v3 with Duolingo, Exponja and PH: 4 wins and 3 losses, with a comeback from 0-3 in overtime and a new high of 1107. 2v2 with Duolingo: 1 win and 2 losses. And the fun part: the viewers' narrated best of 3, Duolingo and JK beating Hartz and mukkinhas 2-1. In class, separating the art from the artist."
+  },
+  "youtube": {
+    "thumb": {
+      "modelo": "rosto",
+      "reacao": "choque",
+      "texto": "RANQUEADA|E FARRA",
+      "emblema": false
+    },
+    "title": "Ranqueada no intervalo da RLCS e a MD3 da torcida | Rocket League ao vivo",
+    "publish_at": "2026-12-28T19:00:00-03:00"
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Ranqueada enquanto a RLCS não volta", "en": "Ranked while the RLCS is on a break" } },
+    { "at": "0:46", "match": "008BB1E011F1F6437A79C6BC10B8E4A9" },
+    { "at": "8:51", "match": "73CAE68411F1F6449C444FA7FB07660C" },
+    { "at": "14:41", "title": { "pt": "A loja do jogo", "en": "The game's shop" } },
+    { "at": "17:23", "title": { "pt": "!jogar e por que eu como devagar", "en": "!jogar and why I eat slowly" } },
+    { "at": "25:47", "title": { "pt": "Sorteio da MD3 da torcida", "en": "Drawing the viewers' best of 3" } },
+    { "at": "30:27", "title": { "pt": "MD3 narrada: Duolingo e JK x Hartz e mukkinhas", "en": "Narrated best of 3: Duolingo and JK vs Hartz and mukkinhas" } },
+    { "at": "58:38", "title": { "pt": "Campeões: Duolingo e JK", "en": "Champions: Duolingo and JK" } },
+    { "at": "59:08", "title": { "pt": "Partidinha livre com a torcida", "en": "A casual match with the viewers" } },
+    { "at": "1:07:16", "title": { "pt": "Terraria e os personagens do Chaves", "en": "Terraria and the Chaves characters" } },
+    { "at": "1:11:21", "title": { "pt": "Aula: separar a arte do artista", "en": "Class: separating the art from the artist" } },
+    { "at": "1:14:54", "title": { "pt": "De volta às ranqueadas, com o Exponja", "en": "Back to ranked, with Exponja" } },
+    { "at": "1:16:39", "match": "6D13A4EE11F1F666DDD3BD916FA86103" },
+    { "at": "1:25:57", "match": "B833108011F1F6677C4FB29C43CC66A5" },
+    { "at": "1:32:29", "match": "ABC0376411F1F6682CC8399C2D90E774" },
+    { "at": "1:42:32", "title": { "pt": "A última leva: 3v3 com o Duolingo e o PH", "en": "The last batch: 3v3 with Duolingo and PH" } },
+    { "at": "1:44:38", "match": "0A4BD5BC11F1F66F0C9CC4BF93EEA1E6" },
+    { "at": "1:52:36", "match": "291D7D6411F1F6704A0CF2ADF0EBD415" },
+    { "at": "1:59:54", "match": "2A6C978A11F1F671988AB59D4178846A" },
+    { "at": "2:04:54", "title": { "pt": "Recorde: 1107", "en": "A new high: 1107" } },
+    { "at": "2:05:38", "match": "FA17CE8211F1F6710ED45B943C855769" },
+    { "at": "2:13:01", "match": "043CAFC611F1F673396DBCB068244BC6" },
+    { "at": "2:20:51", "title": { "pt": "Créditos", "en": "Credits" } },
+    { "at": "2:22:05", "title": { "pt": "Pós-créditos: os lances do dia", "en": "Post-credits: the day's plays" } },
+    { "at": "2:23:03", "title": { "pt": "Tchau", "en": "Goodbye" } }
+  ]
+}
