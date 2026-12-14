@@ -4233,7 +4233,7 @@
       // A tournament's last match decided: its champions' screen this long, then the podium.
       const CAMPEAO_ANTES_DO_PODIO = 40_000
       let campeaoDesde = 0
-      let fimAtual = null // the game that ended last, as it ended: { guid, vencedor, jogadores, placar, inicio, fim }
+      let fimAtual = null // the game that ended last, as it ended: { guid, vencedor, jogadores, placar, inicio, fim, sorteio: the draw's round then }
       let tela = "espera"
       let telaAberta = null // the screen built now (apresentacao, entrejogos): { id, chave, vivo, retratos }
       const lerComando = () => {
@@ -4254,8 +4254,22 @@
       })
 
       /** What the scene shows by itself. */
+      /** Which draw, and which round of it (a rematch starts its matches over), is on now. */
+      function rodadaDoSorteio() {
+        const s = pareamento?.sorteio
+        return s ? `${s.id}#${s.revanches ?? 0}` : ""
+      }
+      /**
+       * The game that ended last, while it's still the draw's: a new draw, a redraw or a rematch since leaves it
+       * behind (2026-12-13: back from the Cinema after a new draw, the scene opened on the last tournament's final
+       * game, as nobody had played since, its teams "Azul" and "Laranja" and its players' initials for balls).
+       */
+      function fimDoSorteio() {
+        return fimAtual && fimAtual.sorteio === rodadaDoSorteio() ? fimAtual : null
+      }
       function telaAutomatica() {
         const d = partidaDoSorteio()
+        const fimAtual = fimDoSorteio()
         // A game just ended: its post-game, until Luan confirms its score (then the series moves on).
         if (fimAtual && fimAtual.guid === partidaAtual) {
           if (d && d.serie.este >= 0) return d.serie.decidida ? "campeao" : "entrejogos"
@@ -4274,7 +4288,7 @@
       }
       /** The screens there's something for now. */
       function disponiveis(d) {
-        return TELAS.filter((t) => (t === "apresentacao" || t === "prejogo" ? !!d : t === "posjogo" ? !!fimAtual : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "podio" ? torneioAcabou(pareamento?.sorteio) : true))
+        return TELAS.filter((t) => (t === "apresentacao" || t === "prejogo" ? !!d : t === "posjogo" ? !!fimDoSorteio() : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "podio" ? torneioAcabou(pareamento?.sorteio) : true))
       }
       function telaQuerida() {
         const auto = telaAutomatica()
@@ -5071,7 +5085,7 @@
           fimVencedor = e.vencedor
           if (ultimo) desenhar(ultimo)
           // The game as it ended, kept: the post-game is built from it (again, if the dock asks for it later).
-          const f = { guid: e.partida, vencedor: e.vencedor, jogadores: structuredClone(ultimo?.jogadores ?? []), placar: [...(ultimo?.placar ?? [0, 0])], inicio: inicioPartida, fim: Date.now() }
+          const f = { guid: e.partida, vencedor: e.vencedor, jogadores: structuredClone(ultimo?.jogadores ?? []), placar: [...(ultimo?.placar ?? [0, 0])], inicio: inicioPartida, fim: Date.now(), sorteio: rodadaDoSorteio() }
           // A moment for the game's own "winner", then the post-game's stinger.
           setTimeout(() => {
             if (partidaAtual !== e.partida || fimVencedor !== e.vencedor) return
