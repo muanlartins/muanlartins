@@ -474,6 +474,8 @@
         let d = Math.atan2(ponto.x - p.x, ponto.z - p.z) - mestre.c.v.raiz.rotation.y
         return Math.atan2(Math.sin(d), Math.cos(d))
       }
+      const quadrilDoMestre = new THREE.Vector3()
+      const joelhoDoMestre = new THREE.Vector3()
       let vogal = "A"
       let trocaVogal = 0
       function animarMestre(t, dt) {
@@ -503,7 +505,13 @@
         }
         mestre.c.v.boca(Math.min(1, nivel * 9), vogal)
         estudio.noAr(fase === "falando" || fase === "ouvindo")
-        mestre.c.v.raiz.visible = mestre.c.carregado
+        // shown once its knees have hung below its hips for a moment: its first seconds after loading go from the rest
+        // pose through one with the knees up through the desk before the seated clip settles
+        if (!mestre.sentou && mestre.c.carregado && mestre.c.v.osso("quadril", quadrilDoMestre) && mestre.c.v.osso("joelho", joelhoDoMestre)) {
+          mestre.assentado = joelhoDoMestre.y < quadrilDoMestre.y - 1 ? (mestre.assentado ?? 0) + Math.min(dt, 0.05) : 0
+          mestre.sentou = mestre.assentado > 1.5
+        }
+        mestre.c.v.raiz.visible = !!mestre.sentou
         mestre.c.atualizar(t, dt)
         // the line it says beside its head; its state over it while it isn't talking
         const cabeca = mestre.c.carregado && mestre.c.v.osso("cabeca", new THREE.Vector3())
@@ -724,7 +732,7 @@
         })
       }
 
-      // ---------- the camera: the podcast, gliding through the glass to a bench when its Claudinho calls or finishes ----------
+      // ---------- the camera: the podcast, cutting to a bench inside the glass when its Claudinho calls or finishes ----------
       const GERAL = { pos: new THREE.Vector3(2, 36, 130), alvo: new THREE.Vector3(6, 12, 54) }
       function enquadrar() {
         camera.position.copy(GERAL.pos)
@@ -733,6 +741,7 @@
       const diretor = (() => {
         let foco = null // { i, ate }
         let ultimo = -99
+        let emQuadro = -1 // the bench in the close, -1 the podcast's shot
         const pos = GERAL.pos.clone()
         const alvo = GERAL.alvo.clone()
         const p = new THREE.Vector3()
@@ -747,18 +756,22 @@
           atualizar(t, dt) {
             if (foco && t > foco.ate) foco = null
             const b = foco && sala.bancadas[foco.i]
+            // a cut, as a podcast's director does: gliding there went through the host's head and the glass's posts
+            const corte = (b ? foco.i : -1) !== emQuadro
+            emQuadro = b ? foco.i : -1
             if (b) {
               const x = claudinhos.get(foco.i)
               const onde = x?.c.v.raiz.position ?? b.topo
-              a.set(onde.x, 8, onde.z)
-              p.set(onde.x * 0.85, 26, Math.min(onde.z + 48, 60))
+              a.set(onde.x, 7, onde.z)
+              // inside the glass, so no post of it stands in the shot, and high enough to see over the front benches
+              p.set(onde.x * 0.9, 30, Math.min(onde.z + 34, 35))
             } else {
               // the podcast's shot drifts a little, as a camera on a slider, and leans in on the host while it talks
               const fala = !voz.paused && voz.currentTime > 0 ? 1 : 0
               p.copy(GERAL.pos).add(new THREE.Vector3(Math.sin(t * 0.05) * 3 + fala * 5, Math.sin(t * 0.037) * 1.2, -fala * 10))
               a.copy(GERAL.alvo).add(new THREE.Vector3(fala * 5, 0, 0))
             }
-            const k = 1 - Math.exp(-dt * 1.3)
+            const k = corte ? 1 : 1 - Math.exp(-dt * 1.3)
             pos.lerp(p, k)
             alvo.lerp(a, k)
             camera.position.copy(pos)
@@ -843,7 +856,7 @@
       montar(0)
       ouvir()
       requestAnimationFrame(quadro)
-      window.__oficina = { estado: () => estado, camera, cena, GERAL, mestre, estudio, nivel: nivelDaVoz }
+      window.__oficina = { estado: () => estado, camera, cena, GERAL, mestre, estudio, diretor, nivel: nivelDaVoz }
     </script>
   </body>
 </html>
