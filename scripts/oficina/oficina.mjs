@@ -15,18 +15,28 @@
 //   GET  /painel            SSE: tudo isso e mais as sessões abertas com seus nomes (só o dock)
 //   POST /painel            ações do dock: { acao: "bancada", chave, rotulo, cor } · { acao: "tirar", chave }
 //                           · { acao: "cortina", fechada } · { acao: "ordem", chaves: [...] }
+//   POST /anfitriao         { texto } o Luan escreveu ao anfitrião · { acao: "reiniciar" }
+//   GET  /anfitriao/pode    ?para=<sessão>: a guarda do anfitrião (guarda.py) pergunta se é de uma bancada
+//   POST /voz               { acao: "ligar" | "comecar" | "parar" | "desligar" }: o aperte-pra-falar (voz.py)
+//   GET  /voz/<id>.mp3      a fala do anfitrião
 // O que o Luan escolhe (bancadas, cortina) fica em ~/.cache/muanlartins/oficina.json.
 import http from "node:http"
-import { execFile } from "node:child_process"
+import { execFile, spawn } from "node:child_process"
+import { fileURLToPath } from "node:url"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
+import { Anfitriao, NOME as NOME_DO_ANFITRIAO } from "./anfitriao.mjs"
 
 const args = process.argv.slice(2)
 const PORTA = Number(args[args.indexOf("--porta") + 1]) || 8807
 // --config <file> for a test server, so a try never touches Luan's benches
 const ARQUIVO = args.includes("--config") ? path.resolve(args[args.indexOf("--config") + 1]) : path.join(os.homedir(), ".cache/muanlartins/oficina.json")
 export const MAX_BANCADAS = 6
+const AQUI = path.dirname(fileURLToPath(import.meta.url))
+// the narrator's venv has edge-tts
+const PYTHON_DA_VOZ = path.join(os.homedir(), ".local/share/applio/.venv/bin/python")
+const AUDIOS = path.join(os.homedir(), ".cache/muanlartins/oficina-voz")
 
 // What the scene may draw. The hook only ever sends one of these words.
 export const ESTACOES = ["estante", "bancada", "maquina", "ilha", "prancheta", "telao", "expedicao"]
@@ -172,11 +182,196 @@ function vistaDoPainel(agora = Date.now()) {
     ...vistaDaCena(agora),
     configBancadas: config.bancadas,
     cores: CORES,
+    conversa,
+    anfitriao: anfitriao?.estado ?? "parado",
+    voz: { ...voz },
     sessoes: [...sessoes.values()]
+      .filter((s) => !ehAnfitriao(s))
       .filter((s) => agora - s.visto < 6 * 3600_000 || config.bancadas.some((b) => b.chave === s.chave))
       .sort((a, b) => b.visto - a.visto)
       .map((s) => ({ chave: s.chave, nome: s.nome || "sem nome", estado: s.estado, estacao: s.estacao, visto: Math.round((agora - s.visto) / 1000), bancada: config.bancadas.findIndex((b) => b.chave === s.chave) })),
   }
+}
+
+// ---------- the host Claudinho and the voice ----------
+/** { id, quem: "luan" | "anfitriao" | "recado" | "aviso", texto, para?, voz?, audio?, em } */
+const conversa = []
+let seq = 0
+function anotar(linha) {
+  const l = { id: ++seq, em: Date.now(), ...linha }
+  conversa.push(l)
+  while (conversa.length > 80) conversa.shift()
+  avisar()
+  return l
+}
+const semRef = (nome) => String(nome ?? "").replace(/\s*\[[^\]]*\]\s*$/, "").trim()
+const ehAnfitriao = (s) => (anfitriao?.pid && s.pid === anfitriao.pid) || semRef(s.nome) === NOME_DO_ANFITRIAO
+/** The bench whose session goes by that name (as ListAgents writes it, with or without its [ref]). */
+function bancadaDaSessao(nome) {
+  const alvo = semRef(nome)
+  return alvo ? config.bancadas.find((b) => semRef(sessoes.get(b.chave)?.nome) === alvo) ?? null : null
+}
+const FAZENDO = { estante: "lendo", bancada: "construindo", maquina: "testando", ilha: "editando vídeo", prancheta: "modelando em 3D", telao: "no navegador", expedicao: "publicando" }
+function contexto() {
+  const vista = vistaDaCena()
+  const linhas = config.bancadas.map((b, i) => {
+    const s = sessoes.get(b.chave)
+    const v = vista.bancadas[i]
+    if (!s) return `- "${v.rotulo}": a sessão dela está fechada`
+    const agora = v.estado === "trabalhando" ? FAZENDO[v.estacao] : { pensando: "pensando", esperando: "esperando o Luan", pronto: "acabou de terminar", parado: "parada" }[v.estado] ?? v.estado
+    return `- "${v.rotulo}": sessão "${semRef(s.nome)}", ${agora}`
+  })
+  return `[Bancadas agora]\n${linhas.join("\n") || "- nenhuma (diga ao Luan que ele põe uma sessão numa bancada pelo painel)"}`
+}
+
+/**
+ * What the host says goes on the air: a safety net under its prompt. Each session's name becomes its bench's label, or
+ * "uma sessão particular" when it isn't on one; paths, e-mails, URLs and markdown go.
+ * nomes: [{ nome, rotulo|null }]
+ */
+export function limparFala(texto, nomes) {
+  // the benches' labels are what may be said: kept aside first, so a session's name inside one (or one inside a name)
+  // isn't taken for the other
+  const rotulos = [...new Set(nomes.map((n) => n.rotulo).filter(Boolean))].sort((a, b) => b.length - a.length)
+  let t = String(texto)
+  rotulos.forEach((r, i) => {
+    t = t.split(r).join(`\u0000${i}\u0000`)
+  })
+  for (const { nome, rotulo } of [...nomes].sort((a, b) => b.nome.length - a.nome.length)) {
+    if (!nome || nome.length < 3) continue
+    const escapado = nome.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
+    t = t.replace(new RegExp(`(?:a |da |na |pra |para a |sessão |bancada )?["“«]?${escapado}["”»]?(?:\\s*\\[[^\\]]*\\])?["”»]?`, "gi"), (achado) => {
+      const artigo = /^(a |da |na |pra |para a )/i.exec(achado)?.[0] ?? ""
+      return rotulo ? `${artigo}${rotulo}` : `${artigo}uma sessão particular`
+    })
+  }
+  return t
+    .replace(/\u0000(\d+)\u0000/g, (_, i) => `\u0001${i}\u0001`)
+    .replace(/\S+@\S+\.\w+/g, "um e-mail")
+    .replace(/https?:\/\/\S+/g, "um link")
+    .replace(/(?:~|\.{1,2})?\/(?:[\w.-]+\/)+[\w.-]*/g, "um arquivo")
+    .replace(/[*_`#]+/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\u0001(\d+)\u0001/g, (_, i) => rotulos[i])
+    .trim()
+}
+const nomesDasSessoes = () =>
+  [...sessoes.values()]
+    .filter((x) => !ehAnfitriao(x) && semRef(x.nome))
+    .map((x) => ({ nome: semRef(x.nome), rotulo: config.bancadas.find((b) => b.chave === x.chave)?.rotulo || null }))
+
+let anfitriao = null
+function oAnfitriao() {
+  if (!anfitriao && !args.includes("--sem-anfitriao")) {
+    const i = args.indexOf("--modelo")
+    anfitriao = new Anfitriao({
+      modelo: i >= 0 ? args[i + 1] : "haiku",
+      guarda: `python3 -I ${JSON.stringify(path.join(AQUI, "guarda.py"))} ${PORTA}`,
+      aoFalar: (texto) => falar(anotar({ quem: "anfitriao", texto: limparFala(texto, nomesDasSessoes()) })),
+      aoRecado: ({ para, mensagem }) => {
+        const b = bancadaDaSessao(para)
+        anotar({ quem: "recado", para: b ? b.rotulo || "sem nome" : semRef(para), recusado: !b, texto: mensagem })
+      },
+      aoMudar: () => avisar(),
+    })
+    anfitriao.iniciar()
+  }
+  return anfitriao
+}
+function luanDisse(texto, porVoz = false) {
+  anotar({ quem: "luan", texto, voz: porVoz })
+  const a = oAnfitriao()
+  if (!a) return anotar({ quem: "aviso", texto: "O anfitrião está desligado neste servidor." })
+  a.dizer(`${contexto()}\n\n[O Luan disse${porVoz ? ", por voz (transcrito, pode ter erro)" : ""}]\n${texto}`)
+}
+
+/** The host's line as speech: an MP3 the dock (and later the scene) plays. */
+function falar(linha) {
+  fs.mkdirSync(AUDIOS, { recursive: true })
+  const arquivo = path.join(AUDIOS, `${linha.id}-${Date.now()}.mp3`)
+  const p = spawn(PYTHON_DA_VOZ, [path.join(AQUI, "voz.py"), "falar", arquivo], { stdio: ["pipe", "ignore", "pipe"] })
+  p.stdin.end(linha.texto)
+  p.on("exit", (codigo) => {
+    if (codigo === 0 && fs.existsSync(arquivo) && fs.statSync(arquivo).size > 0) {
+      linha.audio = path.basename(arquivo)
+      avisar()
+    }
+  })
+  // an hour of speech is plenty
+  for (const f of fs.readdirSync(AUDIOS)) {
+    const c = path.join(AUDIOS, f)
+    if (Date.now() - fs.statSync(c).mtimeMs > 3600_000) fs.rmSync(c, { force: true })
+  }
+}
+
+// push-to-talk: voz.py servico keeps the mic open while the voice is on (ffmpeg takes seconds to open it)
+const voz = { ligada: false, pronta: false, gravando: false, erro: null }
+let ouvido = null
+function servicoDeVoz() {
+  if (ouvido) return ouvido
+  const p = spawn("python3", [path.join(AQUI, "voz.py"), "servico"], { stdio: ["pipe", "pipe", "pipe"] })
+  ouvido = p
+  let resto = ""
+  p.stdout.on("data", (d) => {
+    resto += d
+    let i
+    while ((i = resto.indexOf("\n")) >= 0) {
+      const linha = resto.slice(0, i)
+      resto = resto.slice(i + 1)
+      let r
+      try {
+        r = JSON.parse(linha)
+      } catch {
+        continue
+      }
+      if (r.pronto) Object.assign(voz, { pronta: true, erro: null })
+      if (r.erro) voz.erro = r.erro
+      if ("texto" in r) {
+        if (r.texto) luanDisse(r.texto, true)
+        else anotar({ quem: "aviso", texto: r.segundos < 0.6 ? "Foi curtinho demais: segure enquanto fala." : "Não entendi nada nessa fala." })
+      }
+      if (r.desligado) Object.assign(voz, { ligada: false, pronta: false })
+      avisar()
+    }
+  })
+  p.stderr.on("data", (d) => process.stderr.write(d))
+  p.stdin.on("error", () => {})
+  p.on("exit", () => {
+    ouvido = null
+    Object.assign(voz, { ligada: false, pronta: false, gravando: false })
+    avisar()
+  })
+  return p
+}
+function acaoDeVoz(acao) {
+  const mandar = (c) => servicoDeVoz().stdin.write(`${c}\n`)
+  switch (acao) {
+    case "ligar":
+      voz.ligada = true
+      mandar("ligar")
+      break
+    case "comecar":
+      if (!voz.ligada) {
+        voz.ligada = true
+        mandar("ligar")
+      }
+      voz.gravando = true
+      mandar("comecar")
+      break
+    case "parar":
+      if (!voz.gravando) return null
+      voz.gravando = false
+      mandar("parar")
+      break
+    case "desligar":
+      if (ouvido) mandar("desligar")
+      Object.assign(voz, { ligada: false, pronta: false, gravando: false })
+      break
+    default:
+      return "ação desconhecida"
+  }
+  avisar()
+  return null
 }
 
 // ---------- the open sessions' names (claude agents --json) ----------
@@ -211,7 +406,32 @@ function lerAgentes() {
 
 // ---------- HTTP ----------
 const ouvintes = { cena: new Set(), painel: new Set() }
+/**
+ * Keeps each bench on its session: by its process (a /clear changes the session's id, not the process) or, when the
+ * process isn't known (the server restarted; a background session's process as `claude agents` lists it isn't the one
+ * its hooks name), by the session's id.
+ */
+function religar() {
+  let mudou = false
+  for (const b of config.bancadas) {
+    const s = sessoes.get(b.chave)
+    if (s) {
+      if (s.sessao && s.sessao !== b.sessao) {
+        b.sessao = s.sessao
+        mudou = true
+      }
+      continue
+    }
+    const outra = b.sessao && [...sessoes.values()].find((x) => x.sessao === b.sessao)
+    if (outra && !config.bancadas.some((x) => x.chave === outra.chave)) {
+      b.chave = outra.chave
+      mudou = true
+    }
+  }
+  if (mudou) salvar()
+}
 function avisar() {
+  religar()
   const agora = Date.now()
   const cena = `data: ${JSON.stringify(vistaDaCena(agora))}\n\n`
   const painel = `data: ${JSON.stringify(vistaDoPainel(agora))}\n\n`
@@ -254,7 +474,7 @@ function acaoDoPainel(a) {
       else {
         if (config.bancadas.length >= MAX_BANCADAS) return `a oficina tem ${MAX_BANCADAS} bancadas`
         const livre = CORES.find((c) => !config.bancadas.some((x) => x.cor === c)) ?? CORES[0]
-        config.bancadas.push({ chave: a.chave, rotulo: rotulo ?? "", cor: cor ?? livre })
+        config.bancadas.push({ chave: a.chave, sessao: sessoes.get(a.chave)?.sessao ?? null, rotulo: rotulo ?? "", cor: cor ?? livre })
       }
       break
     }
@@ -292,6 +512,34 @@ function servir() {
       req.on("close", () => ouvintes[qual].delete(res))
       return
     }
+    if (req.method === "GET" && url.pathname === "/anfitriao/pode") {
+      const b = bancadaDaSessao(url.searchParams.get("para"))
+      res.writeHead(200, { "Content-Type": "application/json" })
+      return res.end(JSON.stringify(b ? { pode: true } : { pode: false, motivo: "Essa sessão não está numa bancada da Oficina: só as das bancadas recebem recados. Diga ao Luan." }))
+    }
+    if (req.method === "POST" && url.pathname === "/anfitriao") {
+      const a = await corpo(req)
+      let erro = null
+      if (a?.acao === "reiniciar") {
+        oAnfitriao()?.reiniciar()
+        anotar({ quem: "aviso", texto: "Anfitrião reiniciado: a conversa começa do zero." })
+      } else if (typeof a?.texto === "string" && a.texto.trim()) luanDisse(a.texto.trim().slice(0, 2000))
+      else erro = "nada pra dizer"
+      res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
+      return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
+    }
+    if (req.method === "POST" && url.pathname === "/voz") {
+      const erro = acaoDeVoz((await corpo(req))?.acao)
+      res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
+      return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
+    }
+    const audio = req.method === "GET" && url.pathname.match(/^\/voz\/([\w-]+\.mp3)$/)
+    if (audio) {
+      const arquivo = path.join(AUDIOS, audio[1])
+      if (!fs.existsSync(arquivo)) return res.writeHead(404).end()
+      res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "max-age=3600" })
+      return fs.createReadStream(arquivo).pipe(res)
+    }
     if (req.method === "POST" && url.pathname === "/painel") {
       const erro = acaoDoPainel(await corpo(req))
       if (!erro) avisar()
@@ -306,6 +554,15 @@ function servir() {
   setInterval(avisar, 15000)
   lerAgentes()
   setInterval(lerAgentes, 20000)
+  // the host starts with the server, so his first answer is quick
+  oAnfitriao()
+  const sair = () => {
+    anfitriao?.desligar()
+    ouvido?.kill()
+    process.exit(0)
+  }
+  process.on("SIGTERM", sair)
+  process.on("SIGINT", sair)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) servir()

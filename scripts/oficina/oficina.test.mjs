@@ -40,3 +40,25 @@ test("um evento de ferramenta atrasado não tira o Claudinho do descanso", () =>
   assert.equal(aplicar({ evento: "ferramenta", estacao: "maquina", sessao: "s2", pid: 12, t: (t0 + 2000) / 1000 }, t0 + 3100), false)
   passarTempo(t0 + 100_000)
 })
+
+test("the host's line never says a session's name, a path or an e-mail", async () => {
+  const { limparFala } = await import("./oficina.mjs")
+  const nomes = [
+    { nome: "Bancada teste", rotulo: "Teste de recado" },
+    { nome: "Mestrado", rotulo: null },
+  ]
+  assert.equal(limparFala("Repassei a pergunta para a Bancada teste.", nomes), "Repassei a pergunta para a Teste de recado.")
+  assert.equal(limparFala('A sessão "Mestrado [08d1a6]" não está na oficina.', nomes), "A uma sessão particular não está na oficina.")
+  assert.equal(limparFala("Mexi em ~/repos/site/app/page.tsx e mandei pra luan@exemplo.com", nomes), "Mexi em um arquivo e mandei pra um e-mail")
+  assert.equal(limparFala("**Pronto**, tá no `main`.", nomes), "Pronto, tá no main.")
+})
+
+test("a bench's label is said as it is, even when a session's name is inside it", async () => {
+  const { limparFala } = await import("./oficina.mjs")
+  const nomes = [
+    { nome: "Bancada teste", rotulo: "Teste de recado" },
+    { nome: "Mestrado", rotulo: null },
+  ]
+  assert.equal(limparFala("A bancada Teste de recado está fechada agora.", nomes), "A bancada Teste de recado está fechada agora.")
+  assert.equal(limparFala("A Bancada teste respondeu 56.", nomes), "A Teste de recado respondeu 56.")
+})

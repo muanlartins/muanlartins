@@ -5,6 +5,9 @@
 //   (configBancadas) and every Claude session open on this PC, with its own name, which only this tab ever shows.
 // - POST /painel: { acao: "bancada", chave, rotulo, cor } puts a session on a bench or changes its label or colour;
 //   { acao: "tirar", chave }, { acao: "ordem", chaves }, { acao: "cortina", fechada }.
+// - The conversation with the host Claudinho (anfitriao.mjs): POST /anfitriao { texto } or push-to-talk, POST /voz
+//   { acao: "comecar" | "parar" } (the button held, or Space held while the tab has the focus and no field does);
+//   his lines come back in the panel's view with their speech (GET /voz/<id>.mp3), played here while "Ouvir aqui" is on.
 //
 // A session goes on the air only once Luan puts it on a bench, under the label he types here: the session's own name
 // (it can say anything: "Mestrado") never leaves this tab.
@@ -124,6 +127,74 @@ const ESTILO = `
 .painel-oficina .sessao .por input {
   flex: 1;
 }
+.painel-oficina .conversa {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  display: grid;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+  background: rgb(0 20 71 / 0.6);
+  border: 1px solid rgb(133 167 255 / 0.25);
+}
+.painel-oficina .conversa li {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.painel-oficina .conversa .quem {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--klein-claro);
+}
+.painel-oficina .conversa .luan .quem {
+  color: var(--amarelo);
+}
+.painel-oficina .conversa .recado,
+.painel-oficina .conversa .aviso {
+  font-size: 13px;
+  color: rgb(244 245 247 / 0.6);
+}
+.painel-oficina .conversa .recado.recusado .quem {
+  color: var(--amarelo);
+}
+.painel-oficina .conversa details summary {
+  cursor: pointer;
+}
+.painel-oficina .conversa details summary .quem {
+  display: inline;
+}
+.painel-oficina label.mudo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.painel-oficina label.mudo input {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+}
+.painel-oficina .conversa button {
+  padding: 0 6px;
+  margin-left: 4px;
+  font-size: 12px;
+}
+.painel-oficina .falar {
+  flex: 1 1 100%;
+  padding: 14px;
+  font-size: 16px;
+  font-weight: 600;
+  user-select: none;
+  touch-action: none;
+}
+.painel-oficina .falar.gravando {
+  background: var(--loss);
+  border-color: var(--amarelo);
+}
+.painel-oficina .linha > input[type="text"] {
+  flex: 1 1 160px;
+}
 .painel-oficina .cortina[aria-pressed="true"] {
   background: var(--loss);
   border-color: var(--amarelo);
@@ -134,6 +205,21 @@ export function montarPainelOficina(raiz) {
   if (!document.getElementById("css-painel-oficina")) document.head.append(Object.assign(document.createElement("style"), { id: "css-painel-oficina", textContent: ESTILO }))
   raiz.classList.add("painel-oficina")
   raiz.innerHTML = `
+    <h2>Conversa com o anfitrião <small data-c="anfitriao"></small></h2>
+    <ul class="conversa" data-c="conversa" aria-live="polite"></ul>
+    <div class="linha" style="margin-top: 6px">
+      <button type="button" class="falar" data-c="falar" title="Segure enquanto fala (ou segure Espaço com o painel em foco)">Segure para falar</button>
+    </div>
+    <div class="linha" style="margin-top: 6px">
+      <input type="text" data-c="texto" maxlength="2000" placeholder="Ou escreva pro anfitrião" aria-label="Mensagem pro anfitrião" />
+      <button type="button" class="primario" data-c="enviar">Enviar</button>
+    </div>
+    <div class="linha" style="margin-top: 6px">
+      <button type="button" data-c="microfone" aria-pressed="false" title="O microfone fica aberto enquanto a voz está ligada, pra não perder o começo da fala">Ligar o microfone</button>
+      <label class="mudo"><input type="checkbox" data-c="ouvir" /> Ouvir as falas aqui</label>
+      <span class="mudo" data-c="voz"></span>
+    </div>
+
     <h2>Na oficina <small data-c="contagem"></small></h2>
     <ul class="bancadas" data-c="bancadas"></ul>
     <p class="mudo" data-c="vazia">Nenhuma bancada. Põe uma sessão aqui embaixo: só o nome que você escrever vai pro ar.</p>
@@ -145,7 +231,8 @@ export function montarPainelOficina(raiz) {
       <div class="linha">
         <button type="button" class="cortina" data-c="cortina" aria-pressed="false" title="Fecha a oficina na tela: ninguém vê as bancadas">Fechar a oficina</button>
       </div>
-      <p class="mudo">Cada Claudinho anda pela oficina conforme a sessão dele trabalha. Na tela vão só o nome da bancada e o que ele está fazendo, nunca o que está escrito na sessão.</p>
+      <p class="mudo">Cada Claudinho anda pela oficina conforme a sessão dele trabalha. Na tela vão só o nome da bancada e o que ele está fazendo, nunca o que está escrito na sessão. O anfitrião só manda recado pras sessões das bancadas.</p>
+      <div class="linha" style="margin-top: 8px"><button type="button" data-c="reiniciar" title="Uma conversa nova com o anfitrião">Reiniciar o anfitrião</button></div>
     </div>`
   const $ = (c) => raiz.querySelector(`[data-c="${c}"]`)
   let vista = null
@@ -163,8 +250,117 @@ export function montarPainelOficina(raiz) {
     }
   }
 
+  // ---------- the conversation ----------
+  const ESTADO_DO_ANFITRIAO = { parado: "desligado", iniciando: "acordando…", pronto: "ouvindo", pensando: "pensando…" }
+  const tocadas = new Set()
+  let primeiraVista = true
+  let conversaVista = ""
+  const ouvir = $("ouvir")
+  ouvir.checked = localStorage.getItem("oficina:ouvir") !== "0"
+  ouvir.onchange = () => localStorage.setItem("oficina:ouvir", ouvir.checked ? "1" : "0")
+  const tocador = new Audio()
+  const fila = []
+  function tocar(audio) {
+    fila.push(audio)
+    if (tocador.paused && fila.length === 1) proxima()
+  }
+  function proxima() {
+    const a = fila[0]
+    if (!a) return
+    tocador.src = `${API}/voz/${a}`
+    tocador.play().catch(() => fila.shift())
+  }
+  tocador.onended = tocador.onerror = () => {
+    fila.shift()
+    proxima()
+  }
+  function desenharConversa() {
+    const linhas = vista.conversa ?? []
+    for (const l of linhas)
+      if (l.quem === "anfitriao" && l.audio && !tocadas.has(l.id)) {
+        tocadas.add(l.id)
+        if (!primeiraVista && ouvir.checked) tocar(l.audio)
+      }
+    primeiraVista = false
+    $("anfitriao").textContent = ESTADO_DO_ANFITRIAO[vista.anfitriao] ?? vista.anfitriao
+    const v = vista.voz ?? {}
+    $("microfone").setAttribute("aria-pressed", String(!!v.ligada))
+    $("microfone").textContent = v.ligada ? "Desligar o microfone" : "Ligar o microfone"
+    $("voz").textContent = v.erro ? `Voz: ${v.erro}` : v.gravando ? "ouvindo você…" : v.ligada ? (v.pronta ? "microfone aberto" : "abrindo o microfone…") : ""
+    $("falar").classList.toggle("gravando", !!v.gravando)
+    $("falar").textContent = v.gravando ? "Solte para mandar" : "Segure para falar"
+    const chave = linhas.map((l) => `${l.id}${l.audio ? "a" : ""}`).join(",")
+    if (chave === conversaVista) return
+    conversaVista = chave
+    const lista = $("conversa")
+    const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40
+    lista.innerHTML =
+      linhas
+        .map((l) => {
+          if (l.quem === "luan") return `<li class="luan"><span class="quem">Você${l.voz ? " · por voz" : ""}</span>${esc(l.texto)}</li>`
+          if (l.quem === "anfitriao")
+            return `<li class="anfitriao"><span class="quem">Claudinho${l.audio ? `<button type="button" data-audio="${esc(l.audio)}" title="Ouvir de novo">▶</button>` : ""}</span>${esc(l.texto)}</li>`
+          if (l.quem === "recado")
+            return `<li class="recado ${l.recusado ? "recusado" : ""}"><details><summary><span class="quem">${l.recusado ? `Recado recusado: ${esc(l.para)} não está numa bancada` : `Recado para ${esc(l.para)}`}</span></summary>${esc(l.texto)}</details></li>`
+          return `<li class="aviso">${esc(l.texto)}</li>`
+        })
+        .join("") || `<li class="aviso">Fale ou escreva: o anfitrião conversa com você e leva recados pras bancadas.</li>`
+    if (noFim) lista.scrollTop = lista.scrollHeight
+  }
+  $("conversa").addEventListener("click", (ev) => {
+    const a = ev.target.closest("button[data-audio]")?.dataset.audio
+    if (a) tocar(a)
+  })
+  async function enviar() {
+    const texto = $("texto").value.trim()
+    if (!texto) return
+    $("texto").value = ""
+    try {
+      await fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto }) })
+    } catch {
+      raiz.dispatchEvent(new CustomEvent("oficina-erro", { bubbles: true, detail: "o servidor da oficina não respondeu" }))
+    }
+  }
+  $("enviar").onclick = enviar
+  $("texto").addEventListener("keydown", (ev) => ev.key === "Enter" && enviar())
+  const voz = (acao) => fetch(`${API}/voz`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao }) }).catch(() => {})
+  let segurando = false
+  const comecar = () => {
+    if (segurando) return
+    segurando = true
+    // a click is a user gesture: the browser lets this tab play the answer
+    tocador.muted = true
+    tocador.play().catch(() => {})
+    tocador.muted = false
+    voz("comecar")
+  }
+  const soltar = () => {
+    if (!segurando) return
+    segurando = false
+    voz("parar")
+  }
+  const falar = $("falar")
+  falar.addEventListener("pointerdown", (ev) => {
+    falar.setPointerCapture(ev.pointerId)
+    comecar()
+  })
+  falar.addEventListener("pointerup", soltar)
+  falar.addEventListener("pointercancel", soltar)
+  // Space held anywhere in the tab but in a field
+  addEventListener("keydown", (ev) => {
+    if (ev.code !== "Space" || ev.repeat || raiz.hidden || raiz.closest("[hidden]") || ev.target.closest?.("input, textarea, select")) return
+    ev.preventDefault()
+    comecar()
+  })
+  addEventListener("keyup", (ev) => ev.code === "Space" && soltar())
+  addEventListener("blur", soltar)
+  $("microfone").onclick = () => voz(vista?.voz?.ligada ? "desligar" : "ligar")
+  $("reiniciar").onclick = () =>
+    fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "reiniciar" }) }).catch(() => {})
+
   function desenhar() {
     if (!vista) return
+    desenharConversa()
     const config = vista.configBancadas ?? []
     const naCena = vista.bancadas ?? []
     const sessoes = vista.sessoes ?? []
@@ -290,7 +486,7 @@ export function montarPainelOficina(raiz) {
   $("cortina").onclick = () => mandar({ acao: "cortina", fechada: !vista?.cortina })
 
   // ---------- the server ----------
-  function ouvir() {
+  function conectar() {
     const es = new EventSource(`${API}/painel`)
     es.onmessage = (ev) => {
       try {
@@ -305,5 +501,5 @@ export function montarPainelOficina(raiz) {
     }
     es.onerror = () => raiz.dispatchEvent(new CustomEvent("oficina-estado", { bubbles: true }))
   }
-  ouvir()
+  conectar()
 }
