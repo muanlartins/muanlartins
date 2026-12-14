@@ -19,10 +19,17 @@ export async function criar(m) {
   const SAI = 0.45
   // The words, as the meme has them: stacked under his face, "CINEMA" big (its width, of the box's height) with its
   // baseline near the bottom, "ABSOLUTE" a third its size just above; MARGEM keeps them off the box's sides.
+  // Never over his mouth (Luan, 2026-12-14: "ABSOLUTE" crossed his chin at the live's framing, where his face sits
+  // low in the box): the words start QUEIXO under his chin and shrink, down to MINIMO, to fit above BASE.
   const LARGO = 0.8
-  const BASE = 0.885
+  const BASE = 0.965
   const MENOR = 0.34
   const MARGEM = 0.04
+  const QUEIXO = 0.03
+  const MINIMO = 0.12
+  // From "ABSOLUTE"'s cap line to "CINEMA"'s baseline, in "CINEMA"'s size: its capitals (~0.71), the gap a fifth of
+  // them, and "ABSOLUTE"'s capitals.
+  const ALTURA = 0.71 * 1.21 + 0.71 * MENOR
 
   const u = m.uniforms
   const U = {
@@ -98,7 +105,10 @@ export async function criar(m) {
     ctx.textAlign = "center"
     ctx.textBaseline = "alphabetic"
     ctx.font = FONTE(100)
-    const big = (100 * LARGO * H) / ctx.measureText("CINEMA").width
+    // his chin on the canvas (y down; faceBox is y up), and the room under it
+    const queixo = (1 - (f.top.y - f.h)) * H
+    const espaco = BASE * H - (queixo + QUEIXO * H)
+    const big = Math.max(MINIMO * H, Math.min((100 * LARGO * H) / ctx.measureText("CINEMA").width, espaco / ALTURA))
     const small = big * MENOR
     ctx.font = FONTE(small)
     const largura = Math.max(LARGO * H, ctx.measureText("ABSOLUTE").width)
