@@ -312,17 +312,34 @@ function luanDisse(texto, porVoz = false) {
   a.dizer(`${contexto()}\n\n[O Luan disse${porVoz ? ", por voz (transcrito, pode ter erro)" : ""}]\n${texto}`)
 }
 
-/** The host's line as speech: an MP3 the dock (and later the scene) plays. */
+/**
+ * The host's line as speech, streamed: the line gets its audio as soon as the first bytes come (~1.5 s, where the
+ * whole MP3 took 3–6 s), and GET /voz/<name> sends what came and then the rest as it comes. Kept as a file for an
+ * hour afterwards, for a replay.
+ */
+const falando = new Map() // name → { partes: Buffer[], fim: boolean, ouvintes: Set<res> }
 function falar(linha) {
   fs.mkdirSync(AUDIOS, { recursive: true })
-  const arquivo = path.join(AUDIOS, `${linha.id}-${Date.now()}.mp3`)
-  const p = spawn(PYTHON_DA_VOZ, [path.join(AQUI, "voz.py"), "falar", arquivo], { stdio: ["pipe", "ignore", "pipe"] })
+  const nome = `${linha.id}-${Date.now()}.mp3`
+  const fluxo = { partes: [], fim: false, ouvintes: new Set() }
+  falando.set(nome, fluxo)
+  const p = spawn(PYTHON_DA_VOZ, [path.join(AQUI, "voz.py"), "falar"], { stdio: ["pipe", "pipe", "pipe"] })
   p.stdin.end(linha.texto)
-  p.on("exit", (codigo) => {
-    if (codigo === 0 && fs.existsSync(arquivo) && fs.statSync(arquivo).size > 0) {
-      linha.audio = path.basename(arquivo)
+  p.stderr.on("data", (d) => process.stderr.write(d))
+  p.stdout.on("data", (d) => {
+    fluxo.partes.push(d)
+    for (const res of fluxo.ouvintes) res.write(d)
+    if (!linha.audio) {
+      linha.audio = nome
       avisar()
     }
+  })
+  p.on("close", (codigo) => {
+    fluxo.fim = true
+    for (const res of fluxo.ouvintes) res.end()
+    fluxo.ouvintes.clear()
+    if (codigo === 0 && fluxo.partes.length) fs.writeFileSync(path.join(AUDIOS, nome), Buffer.concat(fluxo.partes))
+    falando.delete(nome)
   })
   // an hour of speech is plenty
   for (const f of fs.readdirSync(AUDIOS)) {
@@ -576,6 +593,14 @@ function servir() {
     }
     const audio = req.method === "GET" && url.pathname.match(/^\/voz\/([\w-]+\.mp3)$/)
     if (audio) {
+      const fluxo = falando.get(audio[1])
+      if (fluxo) {
+        res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" })
+        for (const parte of fluxo.partes) res.write(parte)
+        fluxo.ouvintes.add(res)
+        req.on("close", () => fluxo.ouvintes.delete(res))
+        return
+      }
       const arquivo = path.join(AUDIOS, audio[1])
       if (!fs.existsSync(arquivo)) return res.writeHead(404).end()
       res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "max-age=3600" })

@@ -1,7 +1,7 @@
 """The oficina's voice: Luan's push-to-talk into text, and the host Claudinho's lines into speech.
 
     python3 scripts/oficina/voz.py servico          # push-to-talk: commands on stdin, JSON lines out (servico())
-    python3 scripts/oficina/voz.py falar <arquivo>  # reads the text on stdin, writes an MP3 there
+    python3 scripts/oficina/voz.py falar             # reads the text on stdin, streams the MP3 to stdout
     ~/.local/share/applio/.venv/bin/python …         # falar needs edge-tts (the narrator's venv has it)
 
 servico is the live captions' own path (scripts/legenda.py): Windows' ffmpeg on the NVIDIA Broadcast mic, then
@@ -117,18 +117,26 @@ def servico():
     legenda.stop(estado["microfone"])
 
 
-def falar(arquivo: str):
+def falar():
+    """Streams as Microsoft sends it: the first words play ~1.5 s in, not after the whole line (2–5 s more)."""
     import edge_tts
 
     texto = sys.stdin.read().strip()
-    asyncio.run(edge_tts.Communicate(texto, VOZ, rate=RITMO, pitch=TOM).save(arquivo))
-    print(json.dumps({"arquivo": arquivo}), flush=True)
+    saida = sys.stdout.buffer
+
+    async def tocar():
+        async for parte in edge_tts.Communicate(texto, VOZ, rate=RITMO, pitch=TOM).stream():
+            if parte["type"] == "audio":
+                saida.write(parte["data"])
+                saida.flush()
+
+    asyncio.run(tocar())
 
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["servico"]:
         servico()
-    elif sys.argv[1:2] == ["falar"] and len(sys.argv) == 3:
-        falar(sys.argv[2])
+    elif sys.argv[1:] == ["falar"]:
+        falar()
     else:
         sys.exit(__doc__)
