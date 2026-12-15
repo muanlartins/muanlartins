@@ -188,7 +188,9 @@ export function passarTempo(agora = Date.now()) {
 /** The scene's view: the benches only, by the name Luan gave them; nothing else of the sessions. */
 export function vistaDaCena(agora = Date.now()) {
   // the host's latest line, spoken by the scene (so OBS puts it on the air and in Luan's headphones)
-  const fala = [...conversa].reverse().find((l) => l.quem === "anfitriao" && l.audio)
+  // (or one Luan asked again from the dock's ▶: said again on the air, as a new line, `vez` telling the two apart)
+  const repetida = falaRepetida && conversa.find((l) => l.id === falaRepetida.id)
+  const fala = repetida ? { ...repetida, em: falaRepetida.em, vez: falaRepetida.vez } : [...conversa].reverse().find((l) => l.quem === "anfitriao" && l.audio)
   const noAr = vitrine.vistaDaCena(config.bancadas)
   const seguir = config.plano.seguir ? config.bancadas.findIndex((b) => b.chave === config.plano.seguir) : -1
   return {
@@ -204,7 +206,7 @@ export function vistaDaCena(agora = Date.now()) {
       .filter((l) => agora - l.em < 60_000 && ((l.quem === "recado" && !l.recusado && l.chave) || (l.quem === "anfitriao" && l.de)))
       .map((l) => ({ id: l.id, volta: l.quem === "anfitriao", bancada: config.bancadas.findIndex((b) => b.chave === (l.chave ?? l.de)), idade: Math.round((agora - l.em) / 1000) }))
       .filter((v) => v.bancada >= 0),
-    fala: fala && agora - fala.em < 90_000 ? { id: fala.id, texto: fala.texto, audio: fala.audio, idade: Math.round((agora - fala.em) / 1000) } : null,
+    fala: fala && agora - fala.em < 90_000 ? { id: fala.id, vez: fala.vez ?? 0, texto: fala.texto, audio: fala.audio, idade: Math.round((agora - fala.em) / 1000) } : null,
     bancadas: config.bancadas.map((b, i) => {
       const s = sessoes.get(b.chave)
       return {
@@ -248,8 +250,11 @@ function vistaDoPainel(agora = Date.now()) {
 /** { id, quem: "luan" | "anfitriao" | "recado" | "aviso", texto, para?, voz?, audio?, em } */
 const conversa = []
 let seq = 0
+/** { id, em, vez }: a host's line Luan asked to hear again (POST /anfitriao { acao: "repetir", id }), until a new one */
+let falaRepetida = null
 function anotar(linha) {
   const l = { id: ++seq, em: Date.now(), ...linha }
+  if (l.quem === "anfitriao") falaRepetida = null
   conversa.push(l)
   while (conversa.length > 80) conversa.shift()
   avisar()
@@ -973,7 +978,13 @@ function servir() {
       const a = await corpo(req, 128 * 1024)
       let erro = null
       const ids = Array.isArray(a?.anexos) ? a.anexos.slice(0, 10) : []
-      if (a?.acao === "reiniciar") {
+      if (a?.acao === "repetir") {
+        const l = conversa.find((x) => x.id === a.id && x.quem === "anfitriao" && x.audio)
+        if (l) {
+          falaRepetida = { id: l.id, em: Date.now(), vez: (falaRepetida?.vez ?? 0) + 1 }
+          avisar()
+        } else erro = "essa fala não está mais aqui"
+      } else if (a?.acao === "reiniciar") {
         oAnfitriao()?.reiniciar()
         anotar({ quem: "aviso", texto: "Anfitrião reiniciado: a conversa começa do zero." })
       } else if ((typeof a?.texto === "string" && a.texto.trim()) || ids.some(anexo)) luanDisse(String(a.texto ?? "").trim().slice(0, 40000), !!a.voz, ids)

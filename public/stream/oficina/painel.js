@@ -649,7 +649,7 @@ export function montarPainelOficina(raiz) {
                 : ""
             }</li>`
           if (l.quem === "anfitriao")
-            return `<li class="anfitriao"><span class="quem">Claudinho${l.audio ? `<button type="button" data-audio="${esc(l.audio)}" title="Ouvir de novo">▶</button>` : ""}</span>${esc(l.texto)}</li>`
+            return `<li class="anfitriao"><span class="quem">Claudinho${l.audio ? `<button type="button" data-audio="${esc(l.audio)}" data-id="${l.id}" title="Ouvir de novo (na live, com a cena aberta)">▶</button>` : ""}</span>${esc(l.texto)}</li>`
           if (l.quem === "recado")
             return `<li class="recado ${l.recusado ? "recusado" : ""}"><details><summary><span class="quem">${l.recusado ? `Recado recusado: ${esc(l.para)} não está numa bancada` : `Recado para ${esc(l.para)}${l.codex ? " (Codex)" : ""}`}</span></summary>${esc(l.texto)}</details></li>`
           return `<li class="aviso">${esc(l.texto)}</li>`
@@ -658,8 +658,12 @@ export function montarPainelOficina(raiz) {
     if (noFim) lista.scrollTop = lista.scrollHeight
   }
   $("conversa").addEventListener("click", (ev) => {
-    const a = ev.target.closest("button[data-audio]")?.dataset.audio
-    if (a) tocar(a)
+    const b = ev.target.closest("button[data-audio]")
+    if (!b) return
+    // with the scene open, again on the air (its balloon and its sound to the stream); here only without one
+    if (vista?.cenas && b.dataset.id)
+      fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "repetir", id: Number(b.dataset.id) }) }).catch(() => tocar(b.dataset.audio))
+    else tocar(b.dataset.audio)
   })
   // the attachments waiting to go with the next message: pasted (Ctrl+V), dropped or picked, sent to the server at once
   // (they stay on this PC: the server keeps them for the benches, the scene never sees them)

@@ -538,8 +538,9 @@
       let pendente = null
       let apagar = 0
       function falar(f) {
-        if (!f || f.id === falaVista) return
-        falaVista = f.id
+        // a line by its id and how many times Luan asked it again from the dock (▶ says it on the air again)
+        if (!f || `${f.id}.${f.vez ?? 0}` === falaVista) return
+        falaVista = `${f.id}.${f.vez ?? 0}`
         // a line from before this page opened isn't said again
         if (f.idade > 20) return
         caixaDaFala.querySelector(".texto").textContent = f.texto
