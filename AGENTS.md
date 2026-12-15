@@ -147,7 +147,9 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   camera ficar por trás da bancada como se eu tivesse sentado de lado pro claudinho"; `oficina/kit.html` puts the
   three layers together in a browser tab with his own camera, as OBS does), its mouth on its own voice, the workshop behind a
   glass wall, each message a paper plane to its bench and back (the way back with the bench's answer), the director cutting to a bench inside the glass, the benches' cards along the top; the dock shows
-  the conversation's wait (ouvindo, pensando, vai falar) and plays the lines only when no scene is open. **The
+  the conversation's wait (ouvindo, pensando, vai falar) and plays the lines only when no scene can (a browser tab
+  counts once clicked). Since 2026-12-15 (Luan: "controle, não barreira") a spoken line comes back as a draft in the
+  dock's box, sent with Enter or dropped with Esc, the mic opening as the pointer comes to the panel (no switch). **The
   vitrine** (`scripts/oficina/vitrine.mjs`) is the one way a bench's work reaches the screen: a session on a bench
   sends a preview with `node scripts/oficina/vitrine.mjs <image, mp4/webm or http://localhost… page> --titulo "…"`
   (refused from a session not on a bench, told apart by `CLAUDE_CODE_SESSION_ID`); the server keeps a copy (a page

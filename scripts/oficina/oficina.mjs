@@ -15,9 +15,10 @@
 //   GET  /painel            SSE: tudo isso e mais as sessões abertas com seus nomes (só o dock)
 //   POST /painel            ações do dock: { acao: "bancada", chave, rotulo, cor } · { acao: "tirar", chave }
 //                           · { acao: "cortina", fechada } · { acao: "ordem", chaves: [...] }
-//   POST /anfitriao         { texto } o Luan escreveu ao anfitrião · { acao: "reiniciar" }
+//   POST /anfitriao         { texto, anexos, voz } o Luan escreveu (ou falou e confirmou) ao anfitrião · { acao: "reiniciar" }
 //   GET  /anfitriao/pode    ?para=<sessão>: a guarda do anfitrião (guarda.py) pergunta se é de uma bancada
-//   POST /voz               { acao: "ligar" | "comecar" | "parar" | "desligar" }: o aperte-pra-falar (voz.py)
+//   POST /voz               { acao: "ligar" | "comecar" | "parar" | "desligar" }: o aperte-pra-falar (voz.py); a fala
+//                           transcrita volta como rascunho (voz.rascunho no /painel), que o painel manda ou descarta
 //   GET  /voz/<id>.mp3      a fala do anfitrião
 //   POST /vitrine           { caminho | url, titulo, sessao }: uma bancada propõe uma prévia (vitrine.mjs)
 //   POST /anexo?nome=       o corpo é um arquivo que o Luan colou ou arrastou no painel → { id, nome, tipo }
@@ -345,12 +346,8 @@ function quemRespondeu(texto) {
   r.respondido = true
   return r.chave
 }
-// the attachments Luan had waiting in the dock when he let go of "Segure para falar": they go with that line (Luan,
-// 2026-12-15: attach, speak, and it's one message), or with the next one if that line came out empty
-let anexosDaVoz = []
 function luanDisse(texto, porVoz = false, ids = []) {
-  const anexos = [...new Set([...anexosDaVoz, ...ids])].map(anexo).filter(Boolean)
-  anexosDaVoz = []
+  const anexos = [...new Set(ids)].map(anexo).filter(Boolean)
   anotar({ quem: "luan", texto, voz: porVoz, ...(anexos.length ? { anexos: anexos.map(({ id, nome, tipo }) => ({ id, nome, tipo })) } : {}) })
   const a = oAnfitriao()
   if (!a) return anotar({ quem: "aviso", texto: "O anfitrião está desligado neste servidor." })
@@ -679,12 +676,10 @@ function servicoDeVoz() {
       if (r.erro) voz.erro = r.erro
       if ("texto" in r) {
         voz.transcrevendo = false
-        if (r.texto) luanDisse(r.texto, true)
-        else
-          anotar({
-            quem: "aviso",
-            texto: `${r.segundos < 0.6 ? "Foi curtinho demais: segure enquanto fala." : "Não entendi nada nessa fala."}${anexosDaVoz.length ? " Os anexos vão junto com a próxima." : ""}`,
-          })
+        // a draft in the dock's box, never straight to the host (Luan, 2026-12-15: confirm with Enter or drop it with
+        // Esc); the box sends it with whatever is attached
+        if (r.texto) voz.rascunho = { id: (voz.rascunho?.id ?? 0) + 1, texto: r.texto }
+        else anotar({ quem: "aviso", texto: r.segundos < 0.6 ? "Foi curtinho demais: segure enquanto fala." : "Não entendi nada nessa fala." })
       }
       if (r.desligado) Object.assign(voz, { ligada: false, pronta: false })
       avisar()
@@ -699,7 +694,7 @@ function servicoDeVoz() {
   })
   return p
 }
-function acaoDeVoz(acao, ids = []) {
+function acaoDeVoz(acao) {
   const mandar = (c) => servicoDeVoz().stdin.write(`${c}\n`)
   switch (acao) {
     case "ligar":
@@ -716,7 +711,6 @@ function acaoDeVoz(acao, ids = []) {
       break
     case "parar":
       if (!voz.gravando) return null
-      for (const id of Array.isArray(ids) ? ids : []) if (anexo(id) && !anexosDaVoz.includes(id)) anexosDaVoz.push(id)
       voz.gravando = false
       voz.transcrevendo = true
       mandar("parar")
@@ -934,14 +928,14 @@ function servir() {
       if (a?.acao === "reiniciar") {
         oAnfitriao()?.reiniciar()
         anotar({ quem: "aviso", texto: "Anfitrião reiniciado: a conversa começa do zero." })
-      } else if ((typeof a?.texto === "string" && a.texto.trim()) || ids.some(anexo)) luanDisse(String(a.texto ?? "").trim().slice(0, 40000), false, ids)
+      } else if ((typeof a?.texto === "string" && a.texto.trim()) || ids.some(anexo)) luanDisse(String(a.texto ?? "").trim().slice(0, 40000), !!a.voz, ids)
       else erro = "nada pra dizer"
       res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
       return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
     }
     if (req.method === "POST" && url.pathname === "/voz") {
       const pedido = await corpo(req)
-      const erro = acaoDeVoz(pedido?.acao, pedido?.anexos)
+      const erro = acaoDeVoz(pedido?.acao)
       res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
       return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
     }

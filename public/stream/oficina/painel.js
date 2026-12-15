@@ -47,24 +47,118 @@ export function estadoDaOficina() {
 }
 
 const ESTILO = `
-.painel-oficina textarea[data-c="texto"] {
-  flex: 1;
-  min-height: 38px;
-  max-height: 180px;
-  resize: vertical;
-  font: inherit;
-  line-height: 1.35;
+/* The composer: one cut box (its edge an outer layer 1 px wider, so the diagonals have it too) holding the
+   attachments, the text and a bar with Anexar, the hint and Enviar. Its edge lights on focus, turns yellow for a
+   draft from his voice and dashed while a file is dragged over it. */
+.painel-oficina .compositor {
+  --cut: 12px;
+  margin-top: 8px;
+  padding: 1px;
+  background: rgb(133 167 255 / 0.45);
+  transition: background 150ms var(--ease);
 }
-.painel-oficina .caixa-texto.arrastando {
-  outline: 2px dashed var(--klein-300, #85a7ff);
-  outline-offset: 3px;
+.painel-oficina .compositor:focus-within {
+  background: var(--klein-claro);
+}
+.painel-oficina .compositor.rascunho {
+  background: var(--amarelo);
+}
+.painel-oficina .compositor.arrastando {
+  background: var(--paper);
+}
+.painel-oficina .compositor > .corpo {
+  --cut: 11.6px;
+  background: color-mix(in srgb, var(--navy) 72%, var(--klein));
+}
+.painel-oficina .compositor.arrastando > .corpo {
+  background: var(--klein);
+}
+.painel-oficina .compositor textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 46px;
+  max-height: 220px;
+  padding: 10px 12px 4px;
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--paper);
+  background: transparent;
+  border: 0;
+  resize: none;
+}
+/* the box's edge is the focus ring */
+.painel-oficina .compositor textarea:focus-visible {
+  outline: none;
+}
+.painel-oficina .compositor textarea::placeholder {
+  color: rgb(244 245 247 / 0.5);
+}
+.painel-oficina .compositor .barra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 6px 6px;
+}
+.painel-oficina .compositor .barra .dica {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  color: rgb(244 245 247 / 0.55);
+}
+.painel-oficina .compositor.rascunho .barra .dica {
+  color: var(--amarelo);
+}
+.painel-oficina .compositor .icone {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--klein-claro);
+  background: transparent;
+  border: 0;
+}
+.painel-oficina .compositor .icone:hover {
+  color: var(--paper);
+  background: rgb(133 167 255 / 0.15);
+}
+.painel-oficina .compositor .icone svg {
+  width: 18px;
+  height: 18px;
+}
+.painel-oficina .compositor .barra button:not(.icone) {
+  padding: 5px 12px;
+}
+.painel-oficina kbd {
+  margin-left: 8px;
+  padding: 1px 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  color: rgb(244 245 247 / 0.75);
+  border: 1px solid rgb(133 167 255 / 0.45);
+}
+.painel-oficina .estado-voz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  margin-top: 6px;
+}
+.painel-oficina .estado-voz:not(:has(> :not([hidden]):not(:empty))) {
+  display: none;
 }
 .painel-oficina .anexos {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: 6px 0 0;
-  padding: 0;
+  margin: 0;
+  padding: 8px 8px 0;
   list-style: none;
 }
 .painel-oficina .anexos:empty {
@@ -76,9 +170,10 @@ const ESTILO = `
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  padding: 4px 6px;
+  padding: 4px 4px 4px 4px;
   font-size: 12px;
-  background: rgb(133 167 255 / 0.12);
+  background: rgb(133 167 255 / 0.14);
+  border: 1px solid rgb(133 167 255 / 0.3);
 }
 .painel-oficina .anexo img {
   width: 56px;
@@ -93,6 +188,12 @@ const ESTILO = `
 }
 .painel-oficina .anexo button {
   padding: 0 6px;
+  background: transparent;
+  border: 0;
+  color: rgb(244 245 247 / 0.7);
+}
+.painel-oficina .anexo button:hover {
+  color: var(--paper);
 }
 .painel-oficina .anexo.subindo {
   opacity: 0.55;
@@ -266,7 +367,9 @@ const ESTILO = `
   }
 }
 .painel-oficina .falar {
-  flex: 1 1 100%;
+  display: block;
+  width: 100%;
+  margin-top: 8px;
   padding: 14px;
   font-size: 16px;
   font-weight: 600;
@@ -351,23 +454,25 @@ export function montarPainelOficina(raiz) {
     <h2>Conversa com o anfitrião <small data-c="anfitriao"></small></h2>
     <ul class="conversa" data-c="conversa" aria-live="polite"></ul>
     <p class="fase" data-c="fase" hidden></p>
-    <div class="linha" style="margin-top: 6px">
-      <button type="button" class="falar" data-c="falar" title="Segure enquanto fala (ou segure Espaço com o painel em foco)">Segure para falar</button>
-    </div>
-    <div class="linha caixa-texto" data-c="caixa" style="margin-top: 6px; align-items: flex-end">
-      <textarea data-c="texto" rows="2" maxlength="40000" placeholder="Ou escreva pro anfitrião (Ctrl+V cola texto, imagens e arquivos)" aria-label="Mensagem pro anfitrião"></textarea>
-      <button type="button" data-c="anexar" title="Anexar arquivos (ou cole com Ctrl+V, ou arraste aqui)">Anexar</button>
-      <button type="button" class="primario" data-c="enviar">Enviar</button>
+    <button type="button" class="falar" data-c="falar" title="Segure enquanto fala (ou segure Espaço com o painel em foco)"></button>
+    <div class="compositor cortado" data-c="caixa">
+      <div class="corpo cortado">
+        <ul class="anexos" data-c="anexos" aria-label="Anexos que vão com a mensagem"></ul>
+        <textarea data-c="texto" rows="1" maxlength="40000" placeholder="Escreva, cole um texto ou uma imagem…" aria-label="Mensagem pro anfitrião"></textarea>
+        <div class="barra">
+          <button type="button" class="icone" data-c="anexar" title="Anexar arquivos (ou cole com Ctrl+V, ou arraste aqui)" aria-label="Anexar arquivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
+          <span class="dica" data-c="dica"></span>
+          <button type="button" data-c="descartar" hidden>Descartar</button>
+          <button type="button" class="primario" data-c="enviar">Enviar</button>
+        </div>
+      </div>
       <input type="file" data-c="arquivos" multiple hidden />
     </div>
-    <ul class="anexos" data-c="anexos" aria-label="Anexos que vão com a mensagem"></ul>
-    <div class="linha" style="margin-top: 6px">
-      <button type="button" data-c="microfone" aria-pressed="false" title="O microfone fica aberto enquanto a voz está ligada, pra não perder o começo da fala">Ligar o microfone</button>
-      <label class="mudo" title="Só quando a cena da Oficina não está aberta: com ela aberta, quem fala é a cena"><input type="checkbox" data-c="ouvir" /> Ouvir aqui sem a cena</label>
-      <span class="mudo" data-c="voz"></span>
-      <span class="mudo" data-c="som" hidden></span>
+    <p class="mudo estado-voz">
+      <span data-c="voz"></span>
+      <span data-c="som" hidden></span>
       <button type="button" data-c="ativar-som" hidden>Ativar o som do anfitrião</button>
-    </div>
+    </p>
 
     <h2>Vitrine <small data-c="vitrine-conta">só vai pro ar o que você puser</small></h2>
     <ul class="vitrine" data-c="vitrine"></ul>
@@ -414,9 +519,9 @@ export function montarPainelOficina(raiz) {
   const tocadas = new Set()
   let primeiraVista = true
   let conversaVista = ""
-  const ouvir = $("ouvir")
-  ouvir.checked = localStorage.getItem("oficina:ouvir") !== "0"
-  ouvir.onchange = () => localStorage.setItem("oficina:ouvir", ouvir.checked ? "1" : "0")
+  // the draft his last spoken line left in the box (the server's voz.rascunho), once each
+  let rascunhoVisto = null
+  let deVoz = false
   // one line after the other; `tocando` is ours (an element's `paused` lies while it waits for a source)
   const tocador = new Audio()
   const fila = []
@@ -474,23 +579,31 @@ export function montarPainelOficina(raiz) {
         tocadas.add(l.id)
         if (l.id < ultimaDoLuan || Date.now() - l.em > 30_000) continue
         // the scene speaks when it's open (OBS, or a browser tab): here only without one, never twice
-        if (!primeiraVista && ouvir.checked && !vista.cenas) tocar(l.audio)
+        if (!primeiraVista && !vista.cenas) tocar(l.audio)
       }
-    primeiraVista = false
     // why the panel is quiet: the scene speaks while it's open (in OBS, or a forgotten browser tab)
-    $("som").hidden = !(ouvir.checked && vista.cenas)
+    $("som").hidden = !vista.cenas
     $("som").textContent = vista.cenas ? `a fala toca na cena aberta (${vista.cenas})` : ""
     $("anfitriao").textContent = ESTADO_DO_ANFITRIAO[vista.anfitriao] ?? vista.anfitriao
     const v = vista.voz ?? {}
-    $("microfone").setAttribute("aria-pressed", String(!!v.ligada))
-    $("microfone").textContent = v.ligada ? "Desligar o microfone" : "Ligar o microfone"
-    $("voz").textContent = v.erro ? `Voz: ${v.erro}` : v.ligada ? (v.pronta ? "microfone aberto" : "abrindo o microfone…") : ""
+    $("voz").textContent = v.erro ? `Voz: ${v.erro}` : v.transcrevendo ? "Transcrevendo sua fala…" : v.ligada && !v.pronta ? "Abrindo o microfone…" : ""
+    // a spoken line comes back as a draft in the box: Enter sends it, Esc drops it (one from before this panel opened
+    // is old news)
+    if (v.rascunho && v.rascunho.id !== rascunhoVisto) {
+      rascunhoVisto = v.rascunho.id
+      if (!primeiraVista) receberRascunho(v.rascunho.texto)
+    }
+    primeiraVista = false
     // the wait, step by step, where the next line will come
     const fase = tocando ? "falando" : vista.fase
     $("fase").textContent = FASES[fase] ?? ""
     $("fase").hidden = !FASES[fase]
     $("falar").classList.toggle("gravando", !!v.gravando)
-    $("falar").textContent = v.gravando ? "Solte para mandar" : "Segure para falar"
+    const rotulo = v.gravando ? "Gravando · solte pra ver o texto" : "Segure para falar"
+    if ($("falar").dataset.rotulo !== rotulo) {
+      $("falar").dataset.rotulo = rotulo
+      $("falar").innerHTML = v.gravando ? esc(rotulo) : `${esc(rotulo)}<kbd>Espaço</kbd>`
+    }
     const chave = linhas.map((l) => `${l.id}${l.audio ? "a" : ""}`).join(",")
     if (chave === conversaVista) return
     conversaVista = chave
@@ -592,33 +705,77 @@ export function montarPainelOficina(raiz) {
   async function enviar() {
     const texto = $("texto").value.trim()
     if (anexos.some((a) => !a.id && !a.erro)) return // still uploading: Enviar again in a moment
-    const ids = anexos.filter((a) => a.id).map((a) => a.id)
-    if (!texto && !ids.length) return
-    $("texto").value = ""
-    crescer()
-    for (const a of anexos.splice(0)) if (a.url) URL.revokeObjectURL(a.url)
-    desenharAnexos()
+    if (!texto && !anexos.some((a) => a.id)) return
+    const porVoz = deVoz
+    limparTexto()
+    const ids = levarAnexos()
     try {
-      await fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, anexos: ids }) })
+      await fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, anexos: ids, voz: porVoz }) })
     } catch {
       raiz.dispatchEvent(new CustomEvent("oficina-erro", { bubbles: true, detail: "o servidor da oficina não respondeu" }))
     }
   }
   $("enviar").onclick = enviar
+  // the box's hint and edge: what Enter does now
+  const DICA = "Enter envia · Shift+Enter quebra a linha"
+  function marcar() {
+    $("caixa").classList.toggle("rascunho", deVoz)
+    $("descartar").hidden = !deVoz
+    $("dica").textContent = deVoz ? "Sua fala · Enter envia · Esc descarta" : DICA
+  }
+  function limparTexto() {
+    $("texto").value = ""
+    deVoz = false
+    crescer()
+    marcar()
+  }
+  /** His spoken line, into the box to send or drop (after what's typed there, if anything). */
+  function receberRascunho(texto) {
+    const t = $("texto")
+    t.value = t.value.trim() ? `${t.value.trimEnd()} ${texto}` : texto
+    deVoz = true
+    crescer()
+    marcar()
+  }
+  /** Esc: the draft goes (the attachments stay, each has its ✕). */
+  function descartar() {
+    if (!$("texto").value && !deVoz) return false
+    limparTexto()
+    return true
+  }
+  $("descartar").onclick = descartar
   // the box grows with what's in it (a pasted text), up to its max-height
   const crescer = () => {
     const t = $("texto")
     t.style.height = "auto"
     t.style.height = `${t.scrollHeight + 2}px`
   }
-  $("texto").addEventListener("input", crescer)
-  // Enter sends, Shift+Enter breaks the line
+  $("texto").addEventListener("input", () => {
+    crescer()
+    if (deVoz && !$("texto").value.trim()) {
+      deVoz = false
+      marcar()
+    }
+  })
+  // Enter sends, Shift+Enter breaks the line, Esc drops what's written
   $("texto").addEventListener("keydown", (ev) => {
     if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
       ev.preventDefault()
       enviar()
     }
+    if (ev.key === "Escape" && descartar()) ev.preventDefault()
   })
+  // a draft from his voice waits with the focus anywhere in the tab but in another field: Enter, Esc
+  addEventListener("keydown", (ev) => {
+    if (!deVoz || ev.repeat || raiz.hidden || raiz.closest("[hidden]") || ev.target.closest?.("input, textarea, select")) return
+    // (the talk button keeps the focus after it's held: Enter there sends too, never "clicks" it)
+    if (ev.key === "Enter") {
+      ev.preventDefault()
+      enviar()
+    }
+    if (ev.key === "Escape" && descartar()) ev.preventDefault()
+  })
+  marcar()
   const voz = (acao, extra = {}) =>
     fetch(`${API}/voz`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao, ...extra }) }).catch(() => {})
   let segurando = false
@@ -630,12 +787,18 @@ export function montarPainelOficina(raiz) {
     tocando = false
     voz("comecar")
   }
+  // the line comes back as a draft in the box (receberRascunho), sent with whatever is attached there
   const soltar = () => {
     if (!segurando) return
     segurando = false
-    // what's attached goes with this line (still uploading: it stays for the next message)
-    voz("parar", { anexos: levarAnexos() })
+    voz("parar")
   }
+  // the mic opens as he comes to the panel, so the first word isn't lost while it opens (no switch: Luan, 2026-12-15,
+  // "controle, não barreira"); it stays open while the server runs, only ever listened to while he holds
+  raiz.addEventListener("pointerenter", () => {
+    const v = vista?.voz
+    if (vista && !v?.ligada && !v?.erro) voz("ligar")
+  })
   const falar = $("falar")
   falar.addEventListener("pointerdown", (ev) => {
     falar.setPointerCapture(ev.pointerId)
@@ -651,7 +814,6 @@ export function montarPainelOficina(raiz) {
   })
   addEventListener("keyup", (ev) => ev.code === "Space" && soltar())
   addEventListener("blur", soltar)
-  $("microfone").onclick = () => voz(vista?.voz?.ligada ? "desligar" : "ligar")
   $("reiniciar").onclick = () =>
     fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "reiniciar" }) }).catch(() => {})
 
