@@ -47,6 +47,74 @@ export function estadoDaOficina() {
 }
 
 const ESTILO = `
+.painel-oficina textarea[data-c="texto"] {
+  flex: 1;
+  min-height: 38px;
+  max-height: 180px;
+  resize: vertical;
+  font: inherit;
+  line-height: 1.35;
+}
+.painel-oficina .caixa-texto.arrastando {
+  outline: 2px dashed var(--klein-300, #85a7ff);
+  outline-offset: 3px;
+}
+.painel-oficina .anexos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.painel-oficina .anexos:empty {
+  display: none;
+}
+.painel-oficina .anexo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 6px;
+  font-size: 12px;
+  background: rgb(133 167 255 / 0.12);
+}
+.painel-oficina .anexo img {
+  width: 56px;
+  height: 42px;
+  object-fit: cover;
+}
+.painel-oficina .anexo span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 160px;
+}
+.painel-oficina .anexo button {
+  padding: 0 6px;
+}
+.painel-oficina .anexo.subindo {
+  opacity: 0.55;
+}
+.painel-oficina .cerebro {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #0b1026;
+  background: #f4f5f7;
+  vertical-align: 1px;
+}
+.painel-oficina .luan .texto-luan {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 9em;
+  overflow: auto;
+  display: block;
+}
 .painel-oficina .linha {
   display: flex;
   flex-wrap: wrap;
@@ -286,10 +354,13 @@ export function montarPainelOficina(raiz) {
     <div class="linha" style="margin-top: 6px">
       <button type="button" class="falar" data-c="falar" title="Segure enquanto fala (ou segure Espaço com o painel em foco)">Segure para falar</button>
     </div>
-    <div class="linha" style="margin-top: 6px">
-      <input type="text" data-c="texto" maxlength="2000" placeholder="Ou escreva pro anfitrião" aria-label="Mensagem pro anfitrião" />
+    <div class="linha caixa-texto" data-c="caixa" style="margin-top: 6px; align-items: flex-end">
+      <textarea data-c="texto" rows="2" maxlength="40000" placeholder="Ou escreva pro anfitrião (Ctrl+V cola texto, imagens e arquivos)" aria-label="Mensagem pro anfitrião"></textarea>
+      <button type="button" data-c="anexar" title="Anexar arquivos (ou cole com Ctrl+V, ou arraste aqui)">Anexar</button>
       <button type="button" class="primario" data-c="enviar">Enviar</button>
+      <input type="file" data-c="arquivos" multiple hidden />
     </div>
+    <ul class="anexos" data-c="anexos" aria-label="Anexos que vão com a mensagem"></ul>
     <div class="linha" style="margin-top: 6px">
       <button type="button" data-c="microfone" aria-pressed="false" title="O microfone fica aberto enquanto a voz está ligada, pra não perder o começo da fala">Ligar o microfone</button>
       <label class="mudo" title="Só quando a cena da Oficina não está aberta: com ela aberta, quem fala é a cena"><input type="checkbox" data-c="ouvir" /> Ouvir aqui sem a cena</label>
@@ -428,11 +499,16 @@ export function montarPainelOficina(raiz) {
     lista.innerHTML =
       linhas
         .map((l) => {
-          if (l.quem === "luan") return `<li class="luan"><span class="quem">Você${l.voz ? " · por voz" : ""}</span>${esc(l.texto)}</li>`
+          if (l.quem === "luan")
+            return `<li class="luan"><span class="quem">Você${l.voz ? " · por voz" : ""}</span><span class="texto-luan">${esc(l.texto)}</span>${
+              l.anexos?.length
+                ? `<ul class="anexos">${l.anexos.map((x) => `<li class="anexo">${x.tipo === "imagem" ? `<img src="${esc(`${API}/anexo/${x.id}`)}" alt="" loading="lazy" />` : ""}<span>${esc(x.nome)}</span></li>`).join("")}</ul>`
+                : ""
+            }</li>`
           if (l.quem === "anfitriao")
             return `<li class="anfitriao"><span class="quem">Claudinho${l.audio ? `<button type="button" data-audio="${esc(l.audio)}" title="Ouvir de novo">▶</button>` : ""}</span>${esc(l.texto)}</li>`
           if (l.quem === "recado")
-            return `<li class="recado ${l.recusado ? "recusado" : ""}"><details><summary><span class="quem">${l.recusado ? `Recado recusado: ${esc(l.para)} não está numa bancada` : `Recado para ${esc(l.para)}`}</span></summary>${esc(l.texto)}</details></li>`
+            return `<li class="recado ${l.recusado ? "recusado" : ""}"><details><summary><span class="quem">${l.recusado ? `Recado recusado: ${esc(l.para)} não está numa bancada` : `Recado para ${esc(l.para)}${l.codex ? " (Codex)" : ""}`}</span></summary>${esc(l.texto)}</details></li>`
           return `<li class="aviso">${esc(l.texto)}</li>`
         })
         .join("") || `<li class="aviso">Fale ou escreva: o anfitrião conversa com você e leva recados pras bancadas.</li>`
@@ -442,18 +518,97 @@ export function montarPainelOficina(raiz) {
     const a = ev.target.closest("button[data-audio]")?.dataset.audio
     if (a) tocar(a)
   })
+  // the attachments waiting to go with the next message: pasted (Ctrl+V), dropped or picked, sent to the server at once
+  // (they stay on this PC: the server keeps them for the benches, the scene never sees them)
+  const anexos = [] // { chave, nome, tipo, id?, erro?, url? }
+  let chaveDeAnexo = 0
+  function desenharAnexos() {
+    $("anexos").innerHTML = anexos
+      .map(
+        (a) => `<li class="anexo ${a.id ? "" : "subindo"}" data-chave="${a.chave}">${a.url ? `<img src="${esc(a.url)}" alt="" />` : ""}<span title="${esc(a.nome)}">${esc(a.erro ? `${a.nome}: ${a.erro}` : a.nome)}</span><button type="button" data-f="tirar-anexo" aria-label="Tirar ${esc(a.nome)}">✕</button></li>`,
+      )
+      .join("")
+  }
+  async function anexar(arquivos) {
+    for (const f of arquivos) {
+      const a = { chave: ++chaveDeAnexo, nome: f.name || "colado", url: f.type.startsWith("image/") ? URL.createObjectURL(f) : null }
+      anexos.push(a)
+      desenharAnexos()
+      try {
+        const r = await fetch(`${API}/anexo?nome=${encodeURIComponent(f.name || `colado.${(f.type.split("/")[1] || "bin").replace("jpeg", "jpg")}`)}`, { method: "POST", body: f })
+        const j = await r.json()
+        if (j.erro) a.erro = j.erro
+        else Object.assign(a, { id: j.id, nome: j.nome, tipo: j.tipo })
+      } catch {
+        a.erro = "o servidor da oficina não respondeu"
+      }
+      desenharAnexos()
+    }
+  }
+  $("anexos").addEventListener("click", (ev) => {
+    const li = ev.target.closest("[data-f='tirar-anexo']")?.closest(".anexo")
+    const i = anexos.findIndex((a) => String(a.chave) === li?.dataset.chave)
+    if (i < 0) return
+    if (anexos[i].url) URL.revokeObjectURL(anexos[i].url)
+    anexos.splice(i, 1)
+    desenharAnexos()
+  })
+  $("anexar").onclick = () => $("arquivos").click()
+  $("arquivos").onchange = () => {
+    anexar([...$("arquivos").files])
+    $("arquivos").value = ""
+  }
+  // Ctrl+V: a copied picture or file becomes an attachment; text pastes into the box as usual
+  $("texto").addEventListener("paste", (ev) => {
+    const arquivos = [...(ev.clipboardData?.files ?? [])]
+    if (!arquivos.length) return
+    ev.preventDefault()
+    anexar(arquivos)
+  })
+  const caixa = $("caixa")
+  caixa.addEventListener("dragover", (ev) => {
+    if (![...(ev.dataTransfer?.types ?? [])].includes("Files")) return
+    ev.preventDefault()
+    caixa.classList.add("arrastando")
+  })
+  caixa.addEventListener("dragleave", () => caixa.classList.remove("arrastando"))
+  caixa.addEventListener("drop", (ev) => {
+    caixa.classList.remove("arrastando")
+    const arquivos = [...(ev.dataTransfer?.files ?? [])]
+    if (!arquivos.length) return
+    ev.preventDefault()
+    anexar(arquivos)
+  })
   async function enviar() {
     const texto = $("texto").value.trim()
-    if (!texto) return
+    if (anexos.some((a) => !a.id && !a.erro)) return // still uploading: Enviar again in a moment
+    const ids = anexos.filter((a) => a.id).map((a) => a.id)
+    if (!texto && !ids.length) return
     $("texto").value = ""
+    crescer()
+    for (const a of anexos.splice(0)) if (a.url) URL.revokeObjectURL(a.url)
+    desenharAnexos()
     try {
-      await fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto }) })
+      await fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, anexos: ids }) })
     } catch {
       raiz.dispatchEvent(new CustomEvent("oficina-erro", { bubbles: true, detail: "o servidor da oficina não respondeu" }))
     }
   }
   $("enviar").onclick = enviar
-  $("texto").addEventListener("keydown", (ev) => ev.key === "Enter" && enviar())
+  // the box grows with what's in it (a pasted text), up to its max-height
+  const crescer = () => {
+    const t = $("texto")
+    t.style.height = "auto"
+    t.style.height = `${t.scrollHeight + 2}px`
+  }
+  $("texto").addEventListener("input", crescer)
+  // Enter sends, Shift+Enter breaks the line
+  $("texto").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
+      ev.preventDefault()
+      enviar()
+    }
+  })
   const voz = (acao) => fetch(`${API}/voz`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao }) }).catch(() => {})
   let segurando = false
   const comecar = () => {
@@ -577,7 +732,7 @@ export function montarPainelOficina(raiz) {
       const c = naCena[config.findIndex((b) => b.chave === chave)]
       if (!s) return `sessão fechada · <b>a bancada fica vazia</b>`
       const fazendo = c?.estado === "trabalhando" ? ESTACOES[c.estacao] ?? c.estacao : ESTADOS[c?.estado ?? s.estado] ?? s.estado
-      return `<b>${esc(s.nome)}</b> · ${esc(fazendo)} · ${haQuanto(s.visto)}`
+      return `<b>${esc(s.nome)}</b>${s.cerebro === "codex" ? `<span class="cerebro">CODEX</span>` : ""} · ${esc(fazendo)} · ${haQuanto(s.visto)}`
     }
 
     // the sessions not on a bench
@@ -589,7 +744,7 @@ export function montarPainelOficina(raiz) {
           .map(
             (s) => `
         <li class="sessao ${s.estado === "esperando" ? "esperando" : ""}" data-chave="${esc(s.chave)}">
-          <span><span class="nome">${esc(s.nome)}</span> <span class="mudo">· ${esc(ESTADOS[s.estado] ?? s.estado)} · ${haQuanto(s.visto)}</span></span>
+          <span><span class="nome">${esc(s.nome)}</span>${s.cerebro === "codex" ? `<span class="cerebro">CODEX</span>` : ""} <span class="mudo">· ${esc(ESTADOS[s.estado] ?? s.estado)} · ${haQuanto(s.visto)}</span></span>
           ${
             abrindo === s.chave
               ? ""

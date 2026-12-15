@@ -20,8 +20,15 @@
 //   POST /voz               { acao: "ligar" | "comecar" | "parar" | "desligar" }: o aperte-pra-falar (voz.py)
 //   GET  /voz/<id>.mp3      a fala do anfitrião
 //   POST /vitrine           { caminho | url, titulo, sessao }: uma bancada propõe uma prévia (vitrine.mjs)
+//   POST /anexo?nome=       o corpo é um arquivo que o Luan colou ou arrastou no painel → { id, nome, tipo }
+//   GET  /anexo/<id>        esse arquivo (só o painel o mostra; a cena nunca)
 //   GET  /vitrine/<id>      o arquivo de uma prévia (o painel a vê antes; a cena só a que está no ar)
 // O que o Luan escolhe (bancadas, cortina) fica em ~/.cache/muanlartins/oficina.json.
+//
+// Sessões do Codex também (2026-12-15, Luan: "é por lá que eu gero os personagens 3D"): o mesmo hook nos hooks do Codex
+// (cerebro "codex"), os nomes do índice dele (~/.codex/session_index.jsonl), e os recados do anfitrião a uma bancada do
+// Codex entregues aqui mesmo, como um turno da sessão (`codex exec resume`, com o acesso que a sessão já usa), com a
+// resposta final de volta ao anfitrião.
 import http from "node:http"
 import { execFile, spawn } from "node:child_process"
 import { fileURLToPath } from "node:url"
@@ -30,6 +37,7 @@ import os from "node:os"
 import path from "node:path"
 import { Anfitriao, NOME as NOME_DO_ANFITRIAO } from "./anfitriao.mjs"
 import { criarVitrine } from "./vitrine.mjs"
+import crypto from "node:crypto"
 
 const args = process.argv.slice(2)
 const PORTA = Number(args[args.indexOf("--porta") + 1]) || 8807
@@ -42,6 +50,10 @@ const PYTHON_DA_VOZ = path.join(os.homedir(), ".local/share/applio/.venv/bin/pyt
 const AUDIOS = path.join(os.homedir(), ".cache/muanlartins/oficina-voz")
 // the vitrine's copies; a test server (--config) keeps its own beside its config
 const VITRINE = args.includes("--config") ? `${ARQUIVO}.vitrine` : path.join(os.homedir(), ".cache/muanlartins/oficina-vitrine")
+// what Luan pastes or drops in the dock, for the benches to open; a week
+const ANEXOS = args.includes("--config") ? `${ARQUIVO}.anexos` : path.join(os.homedir(), ".cache/muanlartins/oficina-anexos")
+const CODEX = process.env.CODEX_HOME || path.join(os.homedir(), ".codex")
+const COMANDO_VITRINE = path.join(AQUI, "vitrine.mjs")
 
 // What the scene may draw. The hook only ever sends one of these words.
 export const ESTACOES = ["estante", "bancada", "maquina", "ilha", "prancheta", "telao", "expedicao"]
@@ -71,6 +83,10 @@ function sessaoDe(e) {
   if (!s) {
     s = { chave: chaveDe(e.pid, e.sessao), pid: e.pid || null, sessao: e.sessao, nome: e.nome || "", estado: "parado", estacao: "bancada", desde: Date.now(), visto: Date.now(), acoes: 0, falhas: 0, ajudantes: new Map() }
     sessoes.set(s.chave, s)
+  }
+  if (e.cerebro === "codex") {
+    s.cerebro = "codex"
+    if (!s.nome) s.nome = nomesDoCodex().get(s.sessao) ?? ""
   }
   s.sessao = e.sessao || s.sessao
   if (e.nome) s.nome = e.nome
@@ -184,6 +200,8 @@ export function vistaDaCena(agora = Date.now()) {
         rotulo: b.rotulo || `Claudinho ${i + 1}`,
         cor: CORES.includes(b.cor) ? b.cor : CORES[i % CORES.length],
         presente: !!s,
+        // which program the bench runs on, for its card (Codex's benches are marked as such)
+        cerebro: (s?.cerebro ?? b.cerebro) === "codex" ? "codex" : "claude",
         estado: s?.estado ?? "ausente",
         estacao: s?.estacao ?? "bancada",
         ha: s ? Math.round((agora - s.desde) / 1000) : 0,
@@ -209,7 +227,7 @@ function vistaDoPainel(agora = Date.now()) {
       .filter((s) => !ehAnfitriao(s))
       .filter((s) => agora - s.visto < 6 * 3600_000 || config.bancadas.some((b) => b.chave === s.chave))
       .sort((a, b) => b.visto - a.visto)
-      .map((s) => ({ chave: s.chave, nome: s.nome || "sem nome", estado: s.estado, estacao: s.estacao, visto: Math.round((agora - s.visto) / 1000), bancada: config.bancadas.findIndex((b) => b.chave === s.chave) })),
+      .map((s) => ({ chave: s.chave, nome: s.nome || (s.cerebro === "codex" ? "Codex sem nome" : "sem nome"), cerebro: s.cerebro ?? "claude", estado: s.estado, estacao: s.estacao, visto: Math.round((agora - s.visto) / 1000), bancada: config.bancadas.findIndex((b) => b.chave === s.chave) })),
   }
 }
 
@@ -228,6 +246,12 @@ const semRef = (nome) => String(nome ?? "").replace(/\s*\[[^\]]*\]\s*$/, "").tri
 const ehAnfitriao = (s) => (anfitriao?.pid && s.pid === anfitriao.pid) || semRef(s.nome) === NOME_DO_ANFITRIAO
 /** The bench whose session goes by that name (as ListAgents writes it, with or without its [ref]). */
 function bancadaDaSessao(nome) {
+  // a Codex bench isn't in ListAgents: the host writes to it as "codex:<its label>"
+  const codex = /^codex:\s*(.+)$/i.exec(String(nome ?? "").trim())
+  if (codex) {
+    const r = codex[1].trim().toLowerCase()
+    return config.bancadas.find((b) => ehCodex(b) && (b.rotulo || "").trim().toLowerCase() === r) ?? null
+  }
   const alvo = semRef(nome)
   return alvo ? config.bancadas.find((b) => semRef(sessoes.get(b.chave)?.nome) === alvo) ?? null : null
 }
@@ -237,6 +261,11 @@ function contexto() {
   const linhas = config.bancadas.map((b, i) => {
     const s = sessoes.get(b.chave)
     const v = vista.bancadas[i]
+    if (ehCodex(b)) {
+      const fila = recadosDoCodex.get(b.chave)
+      const situacao = fila?.rodando ? "trabalhando num recado seu" : s && v.estado !== "parado" ? { pensando: "pensando", trabalhando: FAZENDO[v.estacao], esperando: "esperando o Luan", pronto: "acabou de terminar" }[v.estado] ?? "parada" : "parada"
+      return `- "${v.rotulo}": sessão do Codex, ${situacao}. Recado: SendMessage com to "codex:${v.rotulo}"`
+    }
     if (!s) return `- "${v.rotulo}": a sessão dela está fechada`
     const agora = v.estado === "trabalhando" ? FAZENDO[v.estacao] : { pensando: "pensando", esperando: "esperando o Luan", pronto: "acabou de terminar", parado: "parada" }[v.estado] ?? v.estado
     return `- "${v.rotulo}": sessão "${semRef(s.nome)}", ${agora}`
@@ -295,7 +324,8 @@ function oAnfitriao() {
       },
       aoRecado: ({ para, mensagem }) => {
         const b = bancadaDaSessao(para)
-        anotar({ quem: "recado", para: b ? b.rotulo || "sem nome" : semRef(para), chave: b?.chave, recusado: !b, texto: mensagem })
+        anotar({ quem: "recado", para: b ? b.rotulo || "sem nome" : semRef(para), chave: b?.chave, recusado: !b, texto: mensagem, ...(b && ehCodex(b) ? { codex: true } : {}) })
+        if (b && ehCodex(b)) recadoAoCodex(b, mensagem)
       },
       aoMudar: () => avisar(),
     })
@@ -314,12 +344,224 @@ function quemRespondeu(texto) {
   r.respondido = true
   return r.chave
 }
-function luanDisse(texto, porVoz = false) {
-  anotar({ quem: "luan", texto, voz: porVoz })
+function luanDisse(texto, porVoz = false, ids = []) {
+  const anexos = ids.map(anexo).filter(Boolean)
+  anotar({ quem: "luan", texto, voz: porVoz, ...(anexos.length ? { anexos: anexos.map(({ id, nome, tipo }) => ({ id, nome, tipo })) } : {}) })
   const a = oAnfitriao()
   if (!a) return anotar({ quem: "aviso", texto: "O anfitrião está desligado neste servidor." })
-  a.dizer(`${contexto()}\n\n[O Luan disse${porVoz ? ", por voz (transcrito, pode ter erro)" : ""}]\n${texto}`)
+  const lista = anexos.length
+    ? `\n\n[Anexos do Luan: arquivos neste PC. Se forem pra uma bancada, passe o caminho de cada um no recado, pra ela abrir]\n${anexos.map((x) => `- ${x.nome} (${x.tipo}): ${x.caminho}`).join("\n")}`
+    : ""
+  a.dizer(`${contexto()}\n\n[O Luan disse${porVoz ? ", por voz (transcrito, pode ter erro)" : ""}]\n${texto || "(só os anexos)"}${lista}`)
 }
+
+// ---------- what Luan pastes or drops in the dock ----------
+const MAX_ANEXO = 50 * 1024 * 1024
+/** { id, nome, tipo, caminho } of an attachment, or null. */
+function anexo(id) {
+  if (typeof id !== "string" || !/^[0-9a-f]{12}$/.test(id) || !fs.existsSync(ANEXOS)) return null
+  const f = fs.readdirSync(ANEXOS).find((x) => x.startsWith(`${id}-`))
+  if (!f) return null
+  const nome = f.slice(id.length + 1)
+  const ext = path.extname(nome).slice(1).toLowerCase()
+  const tipo = /^(png|jpe?g|webp|gif)$/.test(ext) ? "imagem" : /^(mp4|webm|mov)$/.test(ext) ? "vídeo" : /^(txt|md|json|csv)$/.test(ext) ? "texto" : ext || "arquivo"
+  return { id, nome, tipo, caminho: path.join(ANEXOS, f) }
+}
+const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8", json: "application/json", pdf: "application/pdf" }
+/** The pasted file's own name, safe for a file name (the clipboard's picture is "image.png"). */
+export function nomeDoAnexo(nome) {
+  const limpo = String(nome ?? "")
+    .normalize("NFC")
+    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-")
+    .replace(/^\.+/, "")
+    .trim()
+    .slice(-80)
+  return limpo || "colado.bin"
+}
+function guardarAnexo(req, nome) {
+  return new Promise((ok) => {
+    fs.mkdirSync(ANEXOS, { recursive: true })
+    for (const f of fs.readdirSync(ANEXOS)) {
+      const c = path.join(ANEXOS, f)
+      if (Date.now() - fs.statSync(c).mtimeMs > 7 * 24 * 3600_000) fs.rmSync(c, { force: true })
+    }
+    const id = crypto.randomBytes(6).toString("hex")
+    const caminho = path.join(ANEXOS, `${id}-${nomeDoAnexo(nome)}`)
+    const saida = fs.createWriteStream(caminho)
+    let tamanho = 0
+    let grande = false
+    req.on("data", (d) => {
+      tamanho += d.length
+      if (tamanho > MAX_ANEXO && !grande) {
+        grande = true
+        saida.destroy()
+        fs.rmSync(caminho, { force: true })
+        ok({ erro: "arquivo grande demais (até 50 MB)" })
+      } else if (!grande) saida.write(d)
+    })
+    req.on("end", () => {
+      if (grande) return
+      saida.end(() => {
+        if (!tamanho) {
+          fs.rmSync(caminho, { force: true })
+          return ok({ erro: "arquivo vazio" })
+        }
+        const { nome: n, tipo } = anexo(id)
+        ok({ id, nome: n, tipo })
+      })
+    })
+  })
+}
+
+// ---------- Codex: its sessions' names, and the host's messages to a Codex bench ----------
+const ehCodex = (b) => (sessoes.get(b.chave)?.cerebro ?? b.cerebro) === "codex"
+let indiceDoCodex = { mtime: 0, nomes: new Map() }
+/** Codex's thread names (its own index: the latest name of each), for the dock. */
+function nomesDoCodex() {
+  const f = path.join(CODEX, "session_index.jsonl")
+  try {
+    const m = fs.statSync(f).mtimeMs
+    if (m === indiceDoCodex.mtime) return indiceDoCodex.nomes
+    const nomes = new Map()
+    for (const l of fs.readFileSync(f, "utf8").split("\n")) {
+      try {
+        const x = JSON.parse(l)
+        if (x.id && x.thread_name) nomes.set(x.id, String(x.thread_name).slice(0, 80))
+      } catch {
+        // a line being written
+      }
+    }
+    indiceDoCodex = { mtime: m, nomes }
+  } catch {
+    // no Codex here
+  }
+  return indiceDoCodex.nomes
+}
+/** A Codex thread's rollout file (its first line has the cwd; its turn_context lines the access it runs with). */
+function rolloutDoCodex(id) {
+  const raiz = path.join(CODEX, "sessions")
+  if (!fs.existsSync(raiz)) return null
+  const anos = fs.readdirSync(raiz).sort().reverse()
+  for (const a of anos)
+    for (const m of fs.readdirSync(path.join(raiz, a)).sort().reverse())
+      for (const d of fs.readdirSync(path.join(raiz, a, m)).sort().reverse()) {
+        const f = fs.readdirSync(path.join(raiz, a, m, d)).find((x) => x.endsWith(`${id}.jsonl`))
+        if (f) return path.join(raiz, a, m, d, f)
+      }
+  return null
+}
+/** The Codex threads touched in the last 6 hours, for the dock to offer (even before its hook is trusted). */
+function lerCodex() {
+  const raiz = path.join(CODEX, "sessions")
+  const hoje = new Date()
+  const dias = [0, 1].map((n) => new Date(hoje - n * 86400_000)).map((d) => path.join(raiz, String(d.getFullYear()), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")))
+  const nomes = nomesDoCodex()
+  let mudou = false
+  for (const dir of dias) {
+    if (!fs.existsSync(dir)) continue
+    for (const f of fs.readdirSync(dir)) {
+      const id = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/.exec(f)?.[1]
+      if (!id) continue
+      const mtime = fs.statSync(path.join(dir, f)).mtimeMs
+      if (Date.now() - mtime > 6 * 3600_000 || [...sessoes.values()].some((s) => s.sessao === id)) continue
+      // the Oficina's own throwaway tries and the host's runs have no name: only named threads (Luan's) show
+      if (!nomes.get(id)) continue
+      const s = sessaoDe({ sessao: id, cerebro: "codex", nome: nomes.get(id) })
+      s.visto = mtime
+      mudou = true
+    }
+  }
+  for (const s of sessoes.values())
+    if (s.cerebro === "codex" && nomes.get(s.sessao) && s.nome !== nomes.get(s.sessao)) {
+      s.nome = nomes.get(s.sessao)
+      mudou = true
+    }
+  return mudou
+}
+/** How the thread runs now (its latest turn_context): the Oficina's turn runs the same way, never with more. */
+export function acessoDoCodex(contexto) {
+  const sandbox = contexto?.sandbox_policy?.type ?? contexto?.sandbox_policy ?? "workspace-write"
+  if (sandbox === "danger-full-access" && contexto?.approval_policy === "never") return ["--dangerously-bypass-approvals-and-sandbox"]
+  const modo = ["read-only", "workspace-write", "danger-full-access"].includes(sandbox) ? sandbox : "workspace-write"
+  const rede = contexto?.sandbox_policy?.network_access ? ["-c", "sandbox_workspace_write.network_access=true"] : []
+  return ["-c", `sandbox_mode="${modo}"`, "-c", 'approval_policy="never"', ...rede]
+}
+/** bench key → { fila: [mensagem], rodando } */
+const recadosDoCodex = new Map()
+function recadoAoCodex(b, mensagem) {
+  const r = recadosDoCodex.get(b.chave) ?? { fila: [], rodando: false }
+  recadosDoCodex.set(b.chave, r)
+  r.fila.push(mensagem)
+  andarCodex(b.chave)
+}
+const OCUPADO = new Set(["pensando", "trabalhando", "esperando"])
+/** The next message of a Codex bench, when it isn't busy: Luan's own turn in VS Code or the terminal goes first. */
+function andarCodex(chave) {
+  const r = recadosDoCodex.get(chave)
+  const b = config.bancadas.find((x) => x.chave === chave)
+  if (!r || r.rodando || !r.fila.length) return
+  if (!b) return recadosDoCodex.delete(chave)
+  const s = sessoes.get(chave)
+  if (s && OCUPADO.has(s.estado) && Date.now() - s.visto < 3 * 60_000) {
+    if (!r.avisado) anotar({ quem: "aviso", texto: `${b.rotulo || "A bancada"} está no meio de um trabalho: o recado entra assim que ela terminar.` })
+    r.avisado = true
+    return
+  }
+  r.avisado = false
+  const mensagem = r.fila.shift()
+  const id = s?.sessao ?? b.sessao
+  const rollout = id && rolloutDoCodex(id)
+  if (!rollout) return anotar({ quem: "aviso", texto: `Não achei a sessão do Codex da ${b.rotulo || "bancada"}.` })
+  const linhas = fs.readFileSync(rollout, "utf8").split("\n")
+  let cwd = os.homedir()
+  let turno = null
+  try {
+    cwd = JSON.parse(linhas[0]).payload?.cwd || cwd
+  } catch {
+    // keep the home folder
+  }
+  for (let i = linhas.length - 1; i >= 0 && !turno; i--) {
+    if (!linhas[i].includes('"turn_context"')) continue
+    try {
+      turno = JSON.parse(linhas[i]).payload
+    } catch {
+      // a line being written
+    }
+  }
+  const saida = path.join(os.tmpdir(), `oficina-codex-${crypto.randomBytes(4).toString("hex")}.txt`)
+  const pedido = `${mensagem}\n\n(Isso veio do Luan pela Oficina, a cena da live onde as bancadas trabalham. Sua última mensagem vai ser resumida e falada na live: termine com uma ou duas frases do que fez, sem caminhos nem comandos. Pra ele ver algo na live (uma imagem, um vídeo, uma página local), mande pra vitrine: node ${COMANDO_VITRINE} <arquivo ou http://localhost…> --titulo "o que é". Só vai pro ar quando ele aprovar.)`
+  r.rodando = true
+  if (s) aplicar({ evento: "pensando", sessao: s.sessao, cerebro: "codex", t: Date.now() / 1000 })
+  avisar()
+  const args = ["exec", "resume", id, "-", "-o", saida, "--skip-git-repo-check", ...acessoDoCodex(turno)]
+  const p = spawn(CODEX_BIN, args, { cwd: fs.existsSync(cwd) ? cwd : os.homedir(), stdio: ["pipe", "ignore", "pipe"] })
+  p.stdin.end(pedido)
+  let erros = ""
+  p.stderr.on("data", (d) => (erros = (erros + d).slice(-4000)))
+  p.on("error", () => {})
+  p.on("close", (codigo) => {
+    r.rodando = false
+    let resposta = ""
+    try {
+      resposta = fs.readFileSync(saida, "utf8").trim()
+      fs.rmSync(saida, { force: true })
+    } catch {
+      // no answer written
+    }
+    const s2 = sessoes.get(chave)
+    if (s2) aplicar({ evento: "pronto", sessao: s2.sessao, cerebro: "codex", t: Date.now() / 1000 })
+    const rotulo = b.rotulo || "sem nome"
+    if (codigo === 0 && resposta) oAnfitriao()?.resposta(`[Resposta da bancada "${rotulo}" (Codex)]\n${resposta.slice(0, 6000)}`)
+    else {
+      const motivo = erros.trim().split("\n").filter(Boolean).at(-1) ?? `saiu com ${codigo}`
+      console.error(`codex (${rotulo}): ${motivo}`)
+      oAnfitriao()?.resposta(`[A bancada "${rotulo}" (Codex) não conseguiu responder: ${motivo.slice(0, 300)}]`)
+    }
+    avisar()
+    andarCodex(chave)
+  })
+}
+const CODEX_BIN = fs.existsSync(path.join(os.homedir(), ".local/bin/codex")) ? path.join(os.homedir(), ".local/bin/codex") : "codex"
 
 /**
  * The host's line as speech, streamed: the line gets its audio as soon as the first bytes come (~1.5 s, where the
@@ -523,12 +765,12 @@ function cabecalhos(res, origem, extra = {}) {
   res.setHeader("Access-Control-Allow-Private-Network", "true")
   for (const [k, v] of Object.entries(extra)) res.setHeader(k, v)
 }
-function corpo(req) {
+function corpo(req, limite = 8192) {
   return new Promise((ok) => {
     let b = ""
     req.on("data", (d) => {
       b += d
-      if (b.length > 8192) req.destroy()
+      if (b.length > limite) req.destroy()
     })
     req.on("end", () => {
       try {
@@ -576,7 +818,8 @@ function acaoDoPainel(a) {
       else {
         if (config.bancadas.length >= MAX_BANCADAS) return `a oficina tem ${MAX_BANCADAS} bancadas`
         const livre = CORES.find((c) => !config.bancadas.some((x) => x.cor === c)) ?? CORES[0]
-        config.bancadas.push({ chave: a.chave, sessao: sessoes.get(a.chave)?.sessao ?? null, rotulo: rotulo ?? "", cor: cor ?? livre })
+        const nova = sessoes.get(a.chave)
+        config.bancadas.push({ chave: a.chave, sessao: nova?.sessao ?? null, rotulo: rotulo ?? "", cor: cor ?? livre, ...(nova?.cerebro === "codex" ? { cerebro: "codex" } : {}) })
       }
       break
     }
@@ -585,6 +828,7 @@ function acaoDoPainel(a) {
     case "tirar":
       config.bancadas = config.bancadas.filter((b) => b.chave !== a.chave)
       vitrine.bancadaSaiu(a.chave)
+      recadosDoCodex.delete(a.chave)
       break
     case "ordem":
       if (Array.isArray(a.chaves)) config.bancadas = a.chaves.map((c) => config.bancadas.find((b) => b.chave === c)).filter(Boolean)
@@ -624,15 +868,19 @@ function servir() {
     if (req.method === "GET" && url.pathname === "/anfitriao/pode") {
       const b = bancadaDaSessao(url.searchParams.get("para"))
       res.writeHead(200, { "Content-Type": "application/json" })
+      // a Codex bench's message is delivered by this server (aoRecado), not by SendMessage
+      if (b && ehCodex(b))
+        return res.end(JSON.stringify({ pode: false, motivo: `Recado entregue à bancada ${b.rotulo || ""} (Codex) pela Oficina. Não mande de novo: a resposta dela chega sozinha. Diga ao Luan que repassou.` }))
       return res.end(JSON.stringify(b ? { pode: true } : { pode: false, motivo: "Essa sessão não está numa bancada da Oficina: só as das bancadas recebem recados. Diga ao Luan." }))
     }
     if (req.method === "POST" && url.pathname === "/anfitriao") {
-      const a = await corpo(req)
+      const a = await corpo(req, 128 * 1024)
       let erro = null
+      const ids = Array.isArray(a?.anexos) ? a.anexos.slice(0, 10) : []
       if (a?.acao === "reiniciar") {
         oAnfitriao()?.reiniciar()
         anotar({ quem: "aviso", texto: "Anfitrião reiniciado: a conversa começa do zero." })
-      } else if (typeof a?.texto === "string" && a.texto.trim()) luanDisse(a.texto.trim().slice(0, 2000))
+      } else if ((typeof a?.texto === "string" && a.texto.trim()) || ids.some(anexo)) luanDisse(String(a.texto ?? "").trim().slice(0, 40000), false, ids)
       else erro = "nada pra dizer"
       res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
       return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
@@ -647,6 +895,18 @@ function servir() {
       const r = p && typeof p === "object" ? proporNaVitrine(p) : { erro: "pedido inválido" }
       res.writeHead(r.erro ? 400 : 200, { "Content-Type": "application/json" })
       return res.end(JSON.stringify(r))
+    }
+    if (req.method === "POST" && url.pathname === "/anexo") {
+      const r = await guardarAnexo(req, url.searchParams.get("nome"))
+      res.writeHead(r.erro ? 400 : 200, { "Content-Type": "application/json" })
+      return res.end(JSON.stringify(r))
+    }
+    const pedidoDeAnexo = req.method === "GET" && url.pathname.match(/^\/anexo\/([0-9a-f]{12})$/)
+    if (pedidoDeAnexo) {
+      const x = anexo(pedidoDeAnexo[1])
+      if (!x) return res.writeHead(404).end()
+      const mime = MIME[path.extname(x.nome).slice(1).toLowerCase()] ?? "application/octet-stream"
+      return servirPrevia(req, res, { caminho: x.caminho, tipo: mime })
     }
     const previa = req.method === "GET" && url.pathname.match(/^\/vitrine\/([0-9a-f]+)$/)
     if (previa) return servirPrevia(req, res, vitrine.arquivo(previa[1]))
@@ -674,11 +934,17 @@ function servir() {
     res.writeHead(404).end()
   })
   servidor.listen(PORTA, "127.0.0.1", () => console.log(`oficina em http://127.0.0.1:${PORTA}`))
-  setInterval(() => passarTempo() && avisar(), 5000)
+  setInterval(() => {
+    const mudou = passarTempo()
+    for (const chave of recadosDoCodex.keys()) andarCodex(chave)
+    if (mudou) avisar()
+  }, 5000)
   // the "há N s" the scene shows moves on its own, and SSE needs a word now and then
   setInterval(avisar, 15000)
   lerAgentes()
   setInterval(lerAgentes, 20000)
+  lerCodex() && avisar()
+  setInterval(() => lerCodex() && avisar(), 20000)
   // the host starts with the server, so his first answer is quick
   oAnfitriao()
   const sair = () => {
