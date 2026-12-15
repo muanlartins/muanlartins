@@ -229,6 +229,12 @@ def stand(name, page):
 
 
 crowd = stand("Torcida", "torcida.html")
+# The live captions where there's no stand (Luan, 2026-12-15: "em todo lugar possível"): legendas.html, one source on
+# top of those scenes, a band low in the middle; Jogo's stand and Conversa's and Campeonato's copies draw their own.
+# On with the Partidas dock's "Legendas ao vivo", and by themselves while a Twitch ad break runs (the Anúncios dock).
+captions = browser("Legendas", "legendas.html")
+captions["settings"]["fps"] = 30
+CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Podcast", "Cinema", "Respiração", "Já volto", "Fim"}
 valorant_crowd = stand("Torcida · Valorant", "torcida.html?jogo=valorant")
 various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Celeste's overlay (Luan, 2026-11-22, made during its first live), the first framed one: Celeste's 320×180 five
@@ -591,6 +597,9 @@ HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": 
           "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
+    if each["name"] in CAPTIONS_IN:
+        each["settings"]["items"].append(item(captions, each["settings"]["id_counter"] + 1))
+        each["settings"]["id_counter"] += 1
     if each is bad_play_layer:
         continue  # a layer in Jogo, which has the sounds
     extra = apps + ([] if each["name"] in BREAKS else sounds)
@@ -624,7 +633,7 @@ collection = {
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
                          various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_front, calm, call_in_game, call_in_talk, podcast,
-                         cinema, cinema_window] + apps + sounds
+                         cinema, cinema_window, captions] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,

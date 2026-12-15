@@ -220,6 +220,15 @@
         el.src = `torcida.html?cena=conversa&x=64&largura=1792&altura=200${repassar("demo", "pessoas", "canal", "natal", "api", "sigma")}`
         document.querySelector(".ground").after(el)
         aoVivo.push((sim) => el.contentWindow?.postMessage({ torcida: "ativo", sim }, location.origin))
+        // The live captions over the stand (legenda.js in the copy): OBS's events reach only this page, so pass on the
+        // Partidas dock's switch and the Anúncios dock's breaks (captions on during an ad, 2026-12-15).
+        for (const nome of ["muanlartins-torcida", "muanlartins-anuncios"]) {
+          addEventListener(nome, ({ detail }) => {
+            if (nome === "muanlartins-torcida" && detail?.tipo !== "legenda") return
+            const w = el.contentWindow
+            if (w) w.dispatchEvent(new w.CustomEvent(nome, { detail }))
+          })
+        }
       }
 
       /**
