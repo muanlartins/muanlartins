@@ -363,6 +363,49 @@
       .na-tela-pe {
         margin: 6px 0;
       }
+      /* The crowd's sounds: a button per kind (lit while one of its takes plays), the anthems, the bed. */
+      .som-torcida {
+        margin-top: 8px;
+        padding: 8px 10px 10px;
+        border-left: 4px solid var(--ouro);
+        background: rgb(0 47 167 / 0.25);
+      }
+      .sons-grade {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        margin-bottom: 4px;
+      }
+      .sons-grade button {
+        padding: 6px 4px;
+        font-size: 13px;
+        text-align: center;
+      }
+      .sons-grade button kbd {
+        margin-left: 4px;
+        font-size: 11px;
+        opacity: 0.7;
+      }
+      .sons-grade button.tocando {
+        background: var(--ouro);
+        border-color: var(--ouro);
+        color: var(--navy);
+        font-weight: 700;
+      }
+      .sons-clima {
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .sons-clima input[type="range"] {
+        flex: 1;
+        min-width: 0;
+      }
+      .sons-clima output {
+        width: 3.5em;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
       /* The technical pause: one button, gold while it's on, and what the screen says. */
       .pausa-tecnica {
         display: flex;
@@ -807,6 +850,31 @@
       </div>
     </section>
 
+    <!-- The crowd's sounds in the Campeonato scene (2026-12-15): torcida-sons.js's kinds, the anthems, the bed between
+         the games and how loud, through the docks' shared storage (campeonato:som, campeonato:torcida). -->
+    <section class="som-torcida" aria-label="Som da torcida">
+      <div class="na-tela-topo">
+        <span class="rotulo">Som da torcida</span>
+        <span class="dica" id="som-dica"></span>
+      </div>
+      <div class="sons-grade" id="sons-tipos"></div>
+      <div class="sons-grade hinos" id="sons-hinos"></div>
+      <div class="row sons-clima">
+        <label for="som-clima">Fundo</label>
+        <select id="som-clima" title="Um fundo de torcida em loop na cena Campeonato"></select>
+        <label class="auto" title="O fundo toca só nas telas entre os jogos (espera, apresentação, entre jogos, campeão, pódio), nunca por cima da partida, do pós-jogo ou do pré-jogo">
+          <input type="checkbox" id="som-entre" checked />
+          só entre jogos
+        </label>
+      </div>
+      <div class="row sons-clima">
+        <label for="som-intensidade">Intensidade</label>
+        <input type="range" id="som-intensidade" min="0" max="150" step="5" value="100" />
+        <output id="som-intensidade-valor" for="som-intensidade">100%</output>
+        <button type="button" class="pequeno" id="som-parar" title="Corta os sons que estão tocando (o fundo continua)">Parar</button>
+      </div>
+    </section>
+
     <div class="abas" role="tablist">
       <button type="button" role="tab" id="aba-partida" aria-controls="painel-partida">Partida<i class="ponto" id="ponto-partida" hidden></i></button>
       <button type="button" role="tab" id="aba-lista" aria-controls="painel-lista">Lista <small id="n-lista"></small></button>
@@ -906,6 +974,7 @@
       </form>
     </div>
 
+    <script src="torcida-sons.js"></script>
     <script type="module">
       import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
       import { carregarAliados, definirNicks, ehDele, ladosClaros, quemE, virado } from "./lados-do-jogo.js"
@@ -2071,6 +2140,57 @@
       })
       setInterval(mostrarTela, 2000)
       mostrarTela()
+
+      // --- The crowd's sounds (2026-12-15): Luan's buttons for the Campeonato scene ------------------------------
+      // A press writes `campeonato:som` and the scene draws one of that kind's takes (another one each press); the
+      // bed, "só entre jogos" and the intensity are `campeonato:torcida`, kept, which the scene reads every second.
+      // A kind's button is gold while the scene says one of its takes plays (`campeonato:estado`'s `som`).
+      const { TIPOS: SOM_TIPOS, HINOS, CLIMAS } = window.TorcidaSons
+      const mandarSom = (c) => localStorage.setItem("campeonato:som", JSON.stringify({ ...c, em: Date.now() }))
+      const lerTorcidaCfg = () => lerGuardado("campeonato:torcida", { clima: "arquibancada", entreJogos: true, intensidade: 1 })
+      const gravarTorcida = (mudar) => {
+        localStorage.setItem("campeonato:torcida", JSON.stringify({ ...lerTorcidaCfg(), ...mudar }))
+        mostrarSom()
+      }
+      const botoesDeSom = []
+      for (const [tipo, t] of Object.entries(SOM_TIPOS)) {
+        if (tipo === "hino") continue
+        const b = botao(t.nome, () => mandarSom({ acao: "tocar", tipo }), { title: t.dica })
+        if (t.tecla) b.append(el("kbd", { textContent: t.tecla }))
+        $("sons-tipos").append(b)
+        botoesDeSom.push([tipo, null, b])
+      }
+      for (const [id, nome] of Object.entries(HINOS)) {
+        const b = botao(nome, () => mandarSom({ acao: "tocar", tipo: "hino", take: `torcida/${id}` }), { title: SOM_TIPOS.hino.dica })
+        $("sons-hinos").append(b)
+        botoesDeSom.push(["hino", id, b])
+      }
+      $("som-clima").replaceChildren(el("option", { value: "", textContent: "Desligado" }), ...Object.entries(CLIMAS).map(([value, c]) => el("option", { value, textContent: c.nome })))
+      $("som-clima").onchange = (ev) => gravarTorcida({ clima: ev.target.value || null })
+      $("som-entre").onchange = (ev) => gravarTorcida({ entreJogos: ev.target.checked })
+      $("som-intensidade").oninput = (ev) => gravarTorcida({ intensidade: Number(ev.target.value) / 100 })
+      $("som-parar").onclick = () => mandarSom({ acao: "parar" })
+      function mostrarSom() {
+        const c = lerTorcidaCfg()
+        if (document.activeElement !== $("som-clima")) $("som-clima").value = c.clima ?? ""
+        $("som-entre").checked = c.entreJogos
+        const pct = Math.round(c.intensidade * 100)
+        if (document.activeElement !== $("som-intensidade")) $("som-intensidade").value = pct
+        $("som-intensidade-valor").textContent = `${pct}%`
+        const e = lerGuardado("campeonato:estado", null)
+        const viva = !!e && Date.now() - e.em < 15000
+        const agora = Date.now()
+        const tocando = viva ? (e.som?.tocando ?? []).filter((x) => x.ate > agora) : []
+        for (const [tipo, hino, b] of botoesDeSom) {
+          const sim = tocando.some((x) => x.tipo === tipo && (!hino || x.take === hino))
+          b.classList.toggle("tocando", sim)
+          b.disabled = !viva
+        }
+        $("som-dica").textContent = !viva ? "cena sem sinal" : e.som?.clima ? `fundo: ${CLIMAS[e.som.clima]?.nome.toLowerCase()}` : c.clima ? "fundo espera as telas entre jogos" : ""
+      }
+      addEventListener("storage", (ev) => (ev.key === "campeonato:estado" || ev.key === "campeonato:torcida") && mostrarSom())
+      setInterval(mostrarSom, 1000)
+      mostrarSom()
 
       // --- The bolão closes as its match goes live (2026-12-11) ---------------------------------------------------
       // When the Campeonato scene says it's on "Ao vivo" (the game's numbers coming in) for the match being played,

@@ -3043,6 +3043,7 @@
     <script src="bolinha.js"></script>
     <script src="gol.js"></script>
     <script src="legenda.js"></script>
+    <script src="torcida-sons.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe, poseDaFesta, retrato } from "./fas3d.js"
       import { ESPECIAIS } from "./torcedor3d/elenco.js"
@@ -3624,6 +3625,64 @@
       }
       /** A goal's version of the tune: overtime's is the decisive one, a fast one (100 km/h) the golaço. */
       const versaoDoGol = (e) => (ultimo?.prorrogacao ? "decisivo" : (e.kmh ?? 0) >= 100 ? "golaco" : "normal")
+
+      // --- The crowd, by hand and as a bed (2026-12-15) ---------------------------------------------------------
+      // Luan, through the Oficina: "mais controle sobre os sons da torcida que tocam entre partidas… mais variedade
+      // e mais intensidade… hinos… um tambor melhor… palmas com mais intensidade de campeonato". torcida-sons.js has
+      // the takes (real CC0 stadium recordings and the anthems we play) and the player, into the same master as the
+      // rest (so OBS's monitoring and "Abaixa na voz" take it). The Pareamento dock's buttons, and F5/F6/F7 and the
+      // channel points' Palmas and Tambor from the Efeitos dock while this scene is on the air, write
+      // `campeonato:som` in the docks' shared storage ({ acao: "tocar", tipo, take?, em } or { acao: "parar", em });
+      // the bed and the intensity are `campeonato:torcida` ({ clima: null | "arquibancada" | "batucada" | "hinos",
+      // entreJogos, intensidade }). The bed plays while the scene is on the air and, with entreJogos (the default),
+      // only on the screens between the games, from CLIMA_DEPOIS seconds after one opens (so its own moment and the
+      // tune come clean): never over the match, the post-game's plays or the pre-show, which have their own sound.
+      const CLIMA_TELAS = ["espera", "apresentacao", "entrejogos", "campeao", "podio"]
+      const CLIMA_DEPOIS = 12
+      const TORCIDA_PADRAO = { clima: "arquibancada", entreJogos: true, intensidade: 1 }
+      let torcida = null
+      function torcidaSom() {
+        if (!SOM || !window.TorcidaSons) return null
+        if (!torcida) torcida = window.TorcidaSons.tocador(audio(), mestre, { base: "sons/" })
+        return torcida
+      }
+      /** One of the crowd's kinds `seg` seconds from now (the scene's own cues). */
+      const torcidaDepois = (seg, tipo, opcoes) => setTimeout(() => torcidaSom()?.tocar(tipo, opcoes), seg * 1000)
+      const lerTorcida = () => {
+        try {
+          return { ...TORCIDA_PADRAO, ...JSON.parse(localStorage.getItem("campeonato:torcida") || "{}") }
+        } catch {
+          return { ...TORCIDA_PADRAO }
+        }
+      }
+      let telaDoClima = { tela: null, desde: 0 }
+      function climaDaCena() {
+        const t = torcidaSom()
+        if (!t) return
+        if (telaDoClima.tela !== tela) telaDoClima = { tela, desde: Date.now() }
+        const c = lerTorcida()
+        t.intensidade(c.intensidade)
+        const entre = CLIMA_TELAS.includes(tela) && Date.now() - telaDoClima.desde > CLIMA_DEPOIS * 1000
+        t.clima(campeonatoNoAr && (!c.entreJogos || entre) ? c.clima : null)
+      }
+      // A command older than the page (or than 5 s) never plays: a reload doesn't replay the last press.
+      let somVisto = Date.now()
+      addEventListener("storage", (ev) => {
+        if (ev.key === "campeonato:torcida") return climaDaCena()
+        if (ev.key !== "campeonato:som" || !ev.newValue) return
+        let c = null
+        try {
+          c = JSON.parse(ev.newValue)
+        } catch {}
+        if (!c || !(c.em > somVisto) || Date.now() - c.em > 5000) return
+        somVisto = c.em
+        const t = torcidaSom()
+        if (!t) return
+        if (c.acao === "parar") t.parar()
+        else if (c.acao === "tocar") t.tocar(c.tipo, { take: c.take }).then(() => publicar())
+        publicar()
+      })
+      if (SOM) setInterval(climaDaCena, 1000)
       const somDoPodio = () => musica("podio", { atraso: 0.4 })
 
       /** The sound under a screen's stinger: the whoosh and hit, and what the series is going into. */
@@ -3638,8 +3697,8 @@
         const matchPoint = s.md > 1 && Math.max(va, vb) === precisa - 1 && !decisivo
         if (id === "apresentacao") musica("abertura", { atraso: 0.3 })
         else if (id === "entrejogos" || id === "aovivo") {
-          if (decisivo) tocar("coracao", { atraso: 0.5 }), id === "entrejogos" && tocar("bumbo", { volume: 0.6, atraso: 3.6 })
-          else if (matchPoint) tocar("bumbo", { volume: 0.75, atraso: 0.3 })
+          if (decisivo) tocar("coracao", { atraso: 0.5 }), id === "entrejogos" && torcidaDepois(3.6, "tambor", { volume: 0.6, ate: 12 })
+          else if (matchPoint) torcidaDepois(0.3, "tambor", { volume: 0.75, ate: 12 })
         }
       }
 
@@ -3755,7 +3814,8 @@
         // 12-11 live the ~12 s after a game's end sat ~7 dB over Luan's voice, the crowd held under his narration.
         tocar("transicao", { volume: 0.5 })
         tocar("torcida-jogo", { atraso: 0.35, volume: lados.serie?.ganhou != null ? 0.6 : 0.5 })
-        if (lados.serie?.ganhou != null) tocar("bumbo", { volume: 0.45, atraso: 1.2 })
+        // the drums since 2026-12-15 one of the crowd's composed takes (torcida-sons.js), so no two sound the same
+        if (lados.serie?.ganhou != null) torcidaDepois(1.2, "tambor", { volume: 0.45, ate: 12 })
         await stinger(meu, cor, () => {
           if (!meu.vivo) return
           document.body.classList.add("pos-jogo")
@@ -4505,7 +4565,7 @@
         const d = partidaDoSorteio()
         const v = d?.serie.vitorias
         const serie = d ? (d.serie.md > 1 ? `${d.times[0].nome} ${v[0]}–${v[1]} ${d.times[1].nome} · MD${d.serie.md}` : `${d.times[0].nome} × ${d.times[1].nome}`) : null
-        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie, partida: d?.id ?? null, pausa: { jogo: !!pausaDoJogo, desde: desdeDaPausa() } }
+        const estado = { tela, auto: comando.auto, escolhida: escolha?.tela ?? null, disponiveis: disponiveis(d), serie, partida: d?.id ?? null, pausa: { jogo: !!pausaDoJogo, desde: desdeDaPausa() }, som: torcida?.estado() ?? null }
         const texto = JSON.stringify(estado)
         if (texto === publicado) return
         publicado = texto

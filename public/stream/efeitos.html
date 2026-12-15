@@ -709,6 +709,18 @@
       // --- Sounds ---------------------------------------------------------------------------------------------
       /** Has tocador.html play a sound (obs-browser hands the event to every browser source). */
       function play(som) {
+        // In the Campeonato scene, the crowd's palmas and tambor are the stadium's (2026-12-15: real recordings, drawn
+        // and layered each time, campeonato.html's torcida-sons.js), through the docks' shared storage, when the
+        // scene's page answers (its `campeonato:estado` is fresh); else tocador.html's as everywhere (the uuuh too).
+        if (current === "Campeonato" && ["palmas", "tambor"].includes(som)) {
+          try {
+            const e = JSON.parse(localStorage.getItem("campeonato:estado") || "null")
+            if (e && Date.now() - e.em < 15000) {
+              localStorage.setItem("campeonato:som", JSON.stringify({ acao: "tocar", tipo: som, em: Date.now() }))
+              return
+            }
+          } catch {}
+        }
         request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-som", event_data: { som } } })
       }
       function triggered(input) {

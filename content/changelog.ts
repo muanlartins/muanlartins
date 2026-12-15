@@ -132,7 +132,7 @@ export const UPCOMING: Upcoming[] = [
     status: "agora",
     tag: "live",
     title: "Modo narrador",
-    text: "Fone de narrador, cabine de estádio, torcida no fundo e placar de campeonato quando eu narro as partidas da torcida.",
+    text: "Fone de narrador, cabine de estádio, torcida no fundo (tambor, palmas, vuvuzela e hinos no meu painel, cada vez de um jeito) e placar de campeonato quando eu narro as partidas da torcida.",
   },
   {
     id: "consultorio",
