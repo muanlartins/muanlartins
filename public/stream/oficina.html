@@ -1146,10 +1146,13 @@
         const p = new THREE.Vector3()
         const a = new THREE.Vector3()
         return {
-          // a close at most every 14 s, so the wide shot (the whole oficina) is what's on screen most of the time
+          // a close at most every 14 s, so the wide shot (the whole oficina) is what's on screen most of the time.
+          // Off on the air (Luan, 2026-12-15: "respeitar o manual e tirar o automático da câmera": it cut to a back
+          // bench while he talked, and his chat left the screen): the camera goes only where the dock puts it. ?diretor
+          // brings the closes back, for a test.
           olhar(i, s) {
             const po = planoOficina()
-            if (foco || tCena < ultimo + 14 || params.get("plano") === "geral" || estado.vitrine || (po && po.seguir >= 0)) return
+            if (!params.has("diretor") || foco || tCena < ultimo + 14 || params.get("plano") === "geral" || estado.vitrine || (po && po.seguir >= 0)) return
             foco = { i, ate: tCena + s }
             ultimo = tCena
           },
