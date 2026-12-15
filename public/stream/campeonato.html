@@ -1141,6 +1141,47 @@
           transform: scaleX(1);
         }
       }
+      /* Live captions (legenda.js; Luan, 2026-12-15: "em todo lugar possível na live"): the page's own, over every
+         screen (the stand's copy inside it never hears the Partidas dock, whose events reach only this page), centred
+         between the camera and the followed player's card, just over the fans' heads; under the stingers. */
+      .legenda {
+        position: absolute;
+        left: 910px;
+        bottom: 150px;
+        z-index: 8;
+        translate: -50% 0;
+        width: fit-content;
+        max-width: 680px;
+        max-height: calc(2 * 1.25em + 20px);
+        overflow: hidden;
+        margin: 0;
+        padding: 8px 20px 12px;
+        background: rgb(0 20 71 / 0.86);
+        color: var(--klein-claro);
+        font-size: 34px;
+        font-weight: 600;
+        line-height: 1.25;
+        text-align: center;
+        opacity: 0;
+        transition:
+          opacity 0.4s var(--ease),
+          color 0.3s;
+      }
+      /* Over the screens (intro, post-game, between games, champions, podium, pre-show) every place is taken: the line
+         sits on the bottom of his camera, under his face, as a TV's subtitles on whoever speaks. */
+      body:has(.posjogo.on, .tela.on) .legenda {
+        left: 280px;
+        bottom: 46px;
+        max-width: 464px;
+        padding: 6px 14px 8px;
+        font-size: 26px;
+      }
+      .legenda.final {
+        color: var(--paper);
+      }
+      .legenda.visivel {
+        opacity: 1;
+      }
       .confete {
         position: absolute;
         inset: 0;
@@ -3001,6 +3042,7 @@
     <script src="jogadas.js"></script>
     <script src="bolinha.js"></script>
     <script src="gol.js"></script>
+    <script src="legenda.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe, poseDaFesta, retrato } from "./fas3d.js"
       import { ESPECIAIS } from "./torcedor3d/elenco.js"
@@ -5160,6 +5202,13 @@
           receber(JSON.parse(detail.dados))
         } catch {}
       })
+      // The live captions, switched on and off in the Partidas dock (its "Legendas ao vivo", sent to every source).
+      addEventListener("muanlartins-torcida", ({ detail }) => {
+        if (detail?.tipo === "legenda") Legenda.ligar(!!detail.ligado, detail.fala, detail.em)
+      })
+      // ?demo&legenda=demo: a sample caption now and then, to see where it sits.
+      if (DEMO && params.get("legenda") === "demo")
+        setInterval(() => Legenda.mostrar("Olha essa jogada, eu achei que não ia dar, que lance, meu Deus do céu", true), 6000)
       // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes (and the
       // stand stands up).
       setInterval(() => {
