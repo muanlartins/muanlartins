@@ -493,6 +493,7 @@
           try {
             estado = JSON.parse(ev.data)
             falar(estado.fala)
+            respeitarLuan()
             voar(estado.voos)
             mostrarVitrine(estado.vitrine)
             mudou()
@@ -537,28 +538,66 @@
       let falaVista = null
       let pendente = null
       let apagar = 0
+      // The host's lines take turns and wait for Luan (2026-12-15: a second line cut the first off, and it talked over
+      // him): each new line joins a queue, said once the one before it has ended, never while he holds to talk or his
+      // words are being transcribed; one he starts talking over pauses and goes on after him.
+      const filaDeFalas = []
+      let atual = null // the line being said (paused or not)
+      let pausadaPeloLuan = false
+      const luanFalando = () => estado.fase === "ouvindo" || estado.fase === "transcrevendo"
       function falar(f) {
         // a line by its id and how many times Luan asked it again from the dock (▶ says it on the air again)
         if (!f || `${f.id}.${f.vez ?? 0}` === falaVista) return
         falaVista = `${f.id}.${f.vez ?? 0}`
         // a line from before this page opened isn't said again
         if (f.idade > 20) return
+        filaDeFalas.push({ ...f, chegou: performance.now() })
+        proximaFala()
+      }
+      function proximaFala() {
+        if (atual || luanFalando()) return
+        let f = filaDeFalas.shift()
+        // one that waited too long behind the others or behind him is dropped (the dock keeps it, with its ▶)
+        while (f && performance.now() - f.chegou > 90_000) f = filaDeFalas.shift()
+        if (!f) return
+        atual = f
         caixaDaFala.querySelector(".texto").textContent = f.texto
         caixaDaFala.classList.add("on")
         clearTimeout(apagar)
         voz.src = `${API}/voz/${f.audio}`
         ligarAnalisador()
         voz.play().catch(() => {
-          // a browser tab without a click yet (OBS plays on its own)
+          // a browser tab without a click yet (OBS plays on its own): the caption alone, then the next
           pendente = f
           botaoOuvir.hidden = false
-          apagar = setTimeout(() => caixaDaFala.classList.remove("on"), 4000 + f.texto.length * 60)
+          apagar = setTimeout(() => {
+            caixaDaFala.classList.remove("on")
+            atual = null
+            proximaFala()
+          }, 4000 + f.texto.length * 60)
         })
       }
-      voz.onended = () => {
-        clearTimeout(apagar)
-        apagar = setTimeout(() => caixaDaFala.classList.remove("on"), 1200)
+      // on every word from the server: he started talking, the line stops where it is; he's done, it goes on
+      function respeitarLuan() {
+        if (luanFalando()) {
+          if (atual && !voz.paused) {
+            voz.pause()
+            pausadaPeloLuan = true
+          }
+        } else if (pausadaPeloLuan) {
+          pausadaPeloLuan = false
+          voz.play().catch(() => {})
+        } else proximaFala()
       }
+      function fimDaFala() {
+        clearTimeout(apagar)
+        atual = null
+        pausadaPeloLuan = false
+        if (filaDeFalas.length) setTimeout(proximaFala, 500)
+        else apagar = setTimeout(() => caixaDaFala.classList.remove("on"), 1200)
+      }
+      voz.onended = fimDaFala
+      voz.onerror = () => atual && fimDaFala()
       botaoOuvir.onclick = () => {
         botaoOuvir.hidden = true
         if (pendente) voz.play().catch(() => {})
@@ -1117,7 +1156,7 @@
         ouvir()
         requestAnimationFrame(quadro)
       }
-      window.__oficina = { estado: () => estado, camera, cena, GERAL, VITRINE, mestre, estudio, diretor, nivel: nivelDaVoz }
+      window.__oficina = { estado: () => estado, camera, cena, GERAL, VITRINE, mestre, estudio, diretor, nivel: nivelDaVoz, voz, filaDeFalas }
     </script>
   </body>
 </html>
