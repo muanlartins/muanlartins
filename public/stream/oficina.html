@@ -357,6 +357,40 @@
         object-fit: contain;
         display: block;
       }
+      #vitrine .tela .som {
+        position: absolute;
+        inset: 0;
+        background: var(--navy);
+      }
+      #vitrine .tela .som canvas {
+        position: absolute;
+        inset: 0;
+      }
+      #vitrine .tela .som .nota {
+        position: absolute;
+        left: 40px;
+        top: 26px;
+        font-size: 64px;
+        line-height: 1;
+        color: var(--c);
+      }
+      #vitrine .tela .som .tempo {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        bottom: 36px;
+        height: 6px;
+        background: rgb(244 245 247 / 0.18);
+      }
+      #vitrine .tela .som .tempo i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--c);
+      }
+      #vitrine .tela .som.tocou .tempo i {
+        background: var(--paper);
+      }
       #vitrine .tela iframe {
         position: absolute;
         left: 0;
@@ -614,6 +648,60 @@
       const caixaDaVitrine = document.getElementById("vitrine")
       let vitrineVista = null
       let tirarVitrine = 0
+      // A sound on the vitrine (2026-12-15: "prévias de sons… pra mostrar pro pessoal"): played once to the stream, drawn
+      // as bars from its own spectrum in the bench's colour over the lattice, its title big, a line for how far it is.
+      // Again: "Tirar do ar" and "Pôr no ar".
+      function somNaVitrine(v) {
+        const caixa = document.createElement("div")
+        caixa.className = "som"
+        caixa.innerHTML = `<canvas width="980" height="551"></canvas><div class="nota">♪</div><div class="tempo"><i></i></div>`
+        const audio = Object.assign(new Audio(`${API}${v.src}`), { crossOrigin: "anonymous" })
+        caixa.append(audio)
+        const tela = caixa.querySelector("canvas")
+        const g = tela.getContext("2d")
+        const barra = caixa.querySelector(".tempo i")
+        let analisadorSom = null
+        try {
+          const ctx = new AudioContext()
+          const fonte = ctx.createMediaElementSource(audio)
+          analisadorSom = ctx.createAnalyser()
+          analisadorSom.fftSize = 1024
+          analisadorSom.smoothingTimeConstant = 0.75
+          fonte.connect(analisadorSom)
+          analisadorSom.connect(ctx.destination)
+          ctx.resume()
+        } catch {
+          analisadorSom = null
+        }
+        const dados = new Uint8Array(512)
+        const N = 48
+        const alturas = new Float32Array(N)
+        const cor = () => getComputedStyle(caixaDaVitrine).getPropertyValue("--c").trim() || "#85a7ff"
+        function desenhar() {
+          if (!caixa.isConnected) return
+          requestAnimationFrame(desenhar)
+          if (analisadorSom) analisadorSom.getByteFrequencyData(dados)
+          g.clearRect(0, 0, 980, 551)
+          const c = cor()
+          const largura = 980 / N
+          for (let k = 0; k < N; k++) {
+            // the spectrum on a log scale (as ears hear it: ~90 Hz to ~14 kHz across the bars); resting bars breathe
+            const bin = Math.round(2 * Math.pow(150, k / (N - 1)))
+            const v = analisadorSom && !audio.paused ? dados[bin] / 255 : 0.04 + 0.03 * Math.sin(performance.now() / 600 + k * 0.4)
+            alturas[k] += (v - alturas[k]) * 0.35
+            const h = Math.max(6, alturas[k] * 380)
+            g.fillStyle = c
+            g.globalAlpha = 0.35 + alturas[k] * 0.65
+            g.fillRect(k * largura + 4, 551 / 2 + 40 - h / 2, largura - 8, h)
+          }
+          g.globalAlpha = 1
+          barra.style.width = `${audio.duration ? (audio.currentTime / audio.duration) * 100 : 0}%`
+        }
+        requestAnimationFrame(desenhar)
+        audio.onended = () => caixa.classList.add("tocou")
+        audio.play().catch(() => {})
+        return caixa
+      }
       function mostrarVitrine(v) {
         if (SEM_VITRINE) return
         const id = v ? `${v.id}|${v.src ?? v.url}` : null
@@ -642,7 +730,8 @@
             video.play().catch(() => {})
           })
           tela.append(video)
-        } else if (v.tipo === "pagina") tela.append(Object.assign(document.createElement("iframe"), { src: v.url, tabIndex: -1, title: "Vitrine" }))
+        } else if (v.tipo === "som") tela.append(somNaVitrine(v))
+        else if (v.tipo === "pagina") tela.append(Object.assign(document.createElement("iframe"), { src: v.url, tabIndex: -1, title: "Vitrine" }))
         const cor = estado.bancadas?.[v.bancada]?.cor
         caixaDaVitrine.style.setProperty("--c", cor ?? "var(--klein-claro)")
         caixaDaVitrine.querySelector(".de").textContent = v.rotulo ? `da bancada ${v.rotulo}` : ""

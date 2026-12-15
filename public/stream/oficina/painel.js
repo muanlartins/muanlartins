@@ -574,6 +574,22 @@ const ESTILO = `
   text-transform: uppercase;
   color: rgb(244 245 247 / 0.65);
 }
+/* a sound in the vitrine's list: its player on the window's navy, a note over it */
+.painel-oficina .som-previa {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 10px;
+  box-sizing: border-box;
+}
+.painel-oficina .som-previa span {
+  font-size: 32px;
+  color: var(--c, var(--klein-claro));
+}
+.painel-oficina .som-previa audio {
+  width: 100%;
+}
 .painel-oficina .cortina[aria-pressed="true"] {
   background: var(--loss);
   border-color: var(--amarelo);
@@ -991,12 +1007,14 @@ export function montarPainelOficina(raiz) {
               ? `<img src="${API}/vitrine/${esc(i.id)}" alt="" />`
               : i.tipo === "video"
                 ? `<video src="${API}/vitrine/${esc(i.id)}" muted loop playsinline controls preload="metadata"></video>`
+                : i.tipo === "som"
+                  ? `<div class="som-previa"><span aria-hidden="true">♪</span><audio src="${API}/vitrine/${esc(i.id)}" controls preload="metadata"></audio></div>`
                 : `<iframe src="${esc(i.url)}" loading="lazy" tabindex="-1" title="Prévia"></iframe>`
           return `
         <li class="previa ${noAr ? "no-ar" : ""}" data-id="${esc(i.id)}" style="--c: ${esc(cor)}">
           <div class="janela">${janela}</div>
           <span class="titulo">${noAr ? '<span class="selo">NO AR</span>' : ""}${esc(i.titulo)}</span>
-          <span class="de">${esc(i.rotulo || "Bancada")} · ${{ imagem: "imagem", video: "vídeo", pagina: "página" }[i.tipo]} · ${haQuanto((Date.now() - i.em) / 1000)}${i.tipo === "pagina" ? " · ao vivo: mostra o que a página mostrar" : ""}</span>
+          <span class="de">${esc(i.rotulo || "Bancada")} · ${{ imagem: "imagem", video: "vídeo", som: "som", pagina: "página" }[i.tipo]} · ${haQuanto((Date.now() - i.em) / 1000)}${i.tipo === "pagina" ? " · ao vivo: mostra o que a página mostrar" : ""}</span>
           <span class="linha">
             ${noAr ? `<button type="button" data-f="tirar">Tirar do ar</button>` : `<button type="button" class="primario" data-f="mostrar">Pôr no ar</button>`}
             <button type="button" data-f="descartar">Descartar</button>

@@ -151,10 +151,11 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   counts once clicked). Since 2026-12-15 (Luan: "controle, não barreira") a spoken line comes back as a draft in the
   dock's box, sent with Enter or dropped with Esc, the mic opening as the pointer comes to the panel (no switch). **The
   vitrine** (`scripts/oficina/vitrine.mjs`) is the one way a bench's work reaches the screen: a session on a bench
-  sends a preview with `node scripts/oficina/vitrine.mjs <image, mp4/webm or http://localhost… page> --titulo "…"`
+  sends a preview with `node scripts/oficina/vitrine.mjs <image, mp4/webm, a sound (mp3/wav/ogg/m4a) or http://localhost… page> --titulo "…"`
   (refused from a session not on a bench, told apart by `CLAUDE_CODE_SESSION_ID`); the server keeps a copy (a page
   stays live), the dock's Vitrine section shows it to Luan alone, and only his "Pôr no ar" sends it to the scene,
-  framed big with the host turned to watch it ("Tirar do ar", "Descartar"); the host asks a bench for one when he
+  framed big with the host turned to watch it ("Tirar do ar", "Descartar"); a sound plays once to the stream as
+  bars of its own spectrum in the bench's colour (since 2026-12-15, Luan: "prévias de sons… pra mostrar pro pessoal"); the host asks a bench for one when he
   wants to see something. A session working on a bench never shows anything any other way. **Codex sessions sit at
   benches too** (Luan, 2026-12-15: "é por lá que eu gero os personagens 3D"): `instalar.mjs` also puts the hook in
   `~/.codex/hooks.json` (as `hook.py codex`; Codex asks once to trust it), the dock names Codex's threads from its own

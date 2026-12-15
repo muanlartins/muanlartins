@@ -88,6 +88,13 @@ test("a vitrine só aceita prévias de uma bancada, e a cena só vê a que o Lua
   assert.equal(v.vistaDaCena([]), null, "a bancada saiu: a prévia sai do ar")
   assert.equal(v.acao({ acao: "descartar", id }), null)
   assert.equal(v.arquivo(id), null)
+  // a sound goes too (2026-12-15), served as audio
+  const som = path.join(pasta, "hino.mp3")
+  fs.writeFileSync(som, "mp3 de mentira")
+  const s = v.propor({ caminho: som, titulo: "Hino da torcida" }, bancada)
+  assert.equal(v.acao({ acao: "mostrar", id: s.id }), null)
+  assert.equal(v.vistaDaCena([bancada]).tipo, "som")
+  assert.equal(v.arquivo(s.id).tipo, "audio/mpeg")
   assert.equal(paginaLocal("http://localhost:8808/stream/podcast.html?demo"), "http://localhost:8808/stream/podcast.html?demo")
   assert.equal(paginaLocal("http://user:x@localhost/"), null)
   assert.equal(paginaLocal("file:///etc/passwd"), null)

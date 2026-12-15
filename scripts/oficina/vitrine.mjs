@@ -5,7 +5,8 @@
 //
 //     node scripts/oficina/vitrine.mjs <file or http://localhost… page> --titulo "Placar novo do Campeonato"
 //
-// an image (png, jpg, webp, gif), a video (mp4, webm) or a page served on this PC (localhost or 127.0.0.1 only). The
+// an image (png, jpg, webp, gif), a video (mp4, webm), a sound (mp3, wav, ogg, m4a: Luan, 2026-12-15, "prévias de
+// sons… pra tela da live e pro painel, pra mostrar pro pessoal") or a page served on this PC (localhost or 127.0.0.1 only). The
 // server (oficina.mjs) takes it only from a session that is on a bench (by CLAUDE_CODE_SESSION_ID or
 // CODEX_THREAD_ID, which Claude Code and Codex give every shell they run) and keeps a COPY of the file, so what Luan approves is what goes on the air even if the
 // session goes on changing the file. Luan sees it in the dock's Oficina tab and only there: "Pôr no ar" shows it in
@@ -25,6 +26,10 @@ export const TIPOS = {
   gif: ["imagem", "image/gif"],
   mp4: ["video", "video/mp4"],
   webm: ["video", "video/webm"],
+  mp3: ["som", "audio/mpeg"],
+  wav: ["som", "audio/wav"],
+  ogg: ["som", "audio/ogg"],
+  m4a: ["som", "audio/mp4"],
 }
 const MAXIMO = 400 * 1024 * 1024
 const GUARDADAS = 40
@@ -42,7 +47,7 @@ export function paginaLocal(texto) {
 
 /**
  * The server's vitrine. `pasta` holds the copies and vitrine.json; `aoMudar()` is called on every change.
- * Items: { id, tipo: "imagem" | "video" | "pagina", titulo, ext?, url?, chave, rotulo, em, aprovada }.
+ * Items: { id, tipo: "imagem" | "video" | "som" | "pagina", titulo, ext?, url?, chave, rotulo, em, aprovada }.
  */
 export function criarVitrine({ pasta, aoMudar = () => {} }) {
   const arquivo = path.join(pasta, "vitrine.json")
@@ -83,7 +88,7 @@ export function criarVitrine({ pasta, aoMudar = () => {} }) {
         item = { ...base, tipo: "pagina", url: u }
       } else {
         const ext = path.extname(String(caminho ?? "")).slice(1).toLowerCase()
-        if (!TIPOS[ext]) return { erro: `A vitrine mostra imagens e vídeos (${Object.keys(TIPOS).join(", ")}) ou uma página local.` }
+        if (!TIPOS[ext]) return { erro: `A vitrine mostra imagens, vídeos e sons (${Object.keys(TIPOS).join(", ")}) ou uma página local.` }
         let st
         try {
           st = fs.statSync(caminho)
@@ -165,7 +170,7 @@ async function propor() {
   const alvo = args.find((a, j) => !a.startsWith("--") && j !== k + 1)
   const porta = Number(process.env.OFICINA_PORTA) || 8807
   if (!alvo) {
-    console.error('uso: node scripts/oficina/vitrine.mjs <imagem, vídeo ou http://localhost…> --titulo "o que é"')
+    console.error('uso: node scripts/oficina/vitrine.mjs <imagem, vídeo, som ou http://localhost…> --titulo "o que é"')
     process.exit(2)
   }
   // Claude Code's session, or Codex's thread (CODEX_THREAD_ID in its shells)
