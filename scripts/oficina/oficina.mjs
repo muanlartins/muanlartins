@@ -225,7 +225,7 @@ function vistaDoPainel(agora = Date.now()) {
     voz: { ...voz },
     sessoes: [...sessoes.values()]
       .filter((s) => !ehAnfitriao(s))
-      .filter((s) => agora - s.visto < 6 * 3600_000 || config.bancadas.some((b) => b.chave === s.chave))
+      .filter((s) => agora - s.visto < (s.cerebro === "codex" ? 7 * 86400_000 : 6 * 3600_000) || config.bancadas.some((b) => b.chave === s.chave))
       .sort((a, b) => b.visto - a.visto)
       .map((s) => ({ chave: s.chave, nome: s.nome || (s.cerebro === "codex" ? "Codex sem nome" : "sem nome"), cerebro: s.cerebro ?? "claude", estado: s.estado, estacao: s.estacao, visto: Math.round((agora - s.visto) / 1000), bancada: config.bancadas.findIndex((b) => b.chave === s.chave) })),
   }
@@ -450,11 +450,13 @@ function rolloutDoCodex(id) {
       }
   return null
 }
-/** The Codex threads touched in the last 6 hours, for the dock to offer (even before its hook is trusted). */
+/** The named Codex threads touched in the last week, for the dock to offer (even before its hook is trusted): Luan
+ * keeps a thread per kind of work (his characters' one goes on for days). */
 function lerCodex() {
   const raiz = path.join(CODEX, "sessions")
   const hoje = new Date()
-  const dias = [0, 1].map((n) => new Date(hoje - n * 86400_000)).map((d) => path.join(raiz, String(d.getFullYear()), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")))
+  // by the day each thread began (its folder), up to a month back; then by when it last moved
+  const dias = Array.from({ length: 31 }, (_, n) => n).map((n) => new Date(hoje - n * 86400_000)).map((d) => path.join(raiz, String(d.getFullYear()), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")))
   const nomes = nomesDoCodex()
   let mudou = false
   for (const dir of dias) {
@@ -463,7 +465,7 @@ function lerCodex() {
       const id = /([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/.exec(f)?.[1]
       if (!id) continue
       const mtime = fs.statSync(path.join(dir, f)).mtimeMs
-      if (Date.now() - mtime > 6 * 3600_000 || [...sessoes.values()].some((s) => s.sessao === id)) continue
+      if (Date.now() - mtime > 7 * 86400_000 || [...sessoes.values()].some((s) => s.sessao === id)) continue
       // the Oficina's own throwaway tries and the host's runs have no name: only named threads (Luan's) show
       if (!nomes.get(id)) continue
       const s = sessaoDe({ sessao: id, cerebro: "codex", nome: nomes.get(id) })
