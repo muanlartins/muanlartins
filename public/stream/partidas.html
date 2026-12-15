@@ -1013,6 +1013,10 @@
       function cheer(event, data) {
         const team = match.players.length ? me()?.TeamNum : undefined
         if (team == null) return
+        // Only a match with someone on the other side (bots too; the roster keeps who quit): in training (free play,
+        // a training pack) the game sends GoalScored each time the ball vanishes, and the stand cheered every one
+        // (Luan, 2026-12-15).
+        if (!Object.values(match.roster).some((p) => p.TeamNum !== team)) return
         // One goal a round, while the ball is in play: the goal's replay sends GoalScored again, which
         // the stand took for a goal of theirs at the next kickoff.
         if (event === "GoalScored" && !match.inPlay) return

@@ -23,7 +23,8 @@
         fan there and gives them the Pix's Σ (moved from the old login if it changes).
         A song shows its state (being made, ready, refused and waiting for its sender's new text, couldn't be made,
         with why; a refused one says when it gives up and plays as a plain alert): Tocar só o anúncio, for one still being made
-        or refused, plays its alert now without it (the overlay held it up to 10 min); Ouvir plays it here only (the dock's sound isn't on the stream), Pular música cuts it on the live
+        or refused, plays its alert now without it (the overlay held it up to 10 min); Ouvir plays only its song on the live (the band shrunk with its lyrics, no announcement; Parar na live
+        stops it), Ouvir aqui plays it here only (the dock's sound isn't on the stream), Pular música cuts it on the live
         (or leaves only the announcement), Gerar de novo makes it again (US$ 0,08) and plays it again once ready.
         Ver pedido shows the exact text Lyria was sent, the viewer's first text once changed and Google's own words on a
         refusal (it never says what it refused), with style, theme or lyrics to edit and make it again with (no Gemini review).
@@ -319,6 +320,7 @@
         const letra = m.estado === "pronta" && m.letraCantada ? (sincronizada(m) ? " · letra sincronizada" : " · letra sem sincronia") : ""
         return el("span", { className: `musica${ruim ? " ruim" : ""}`, textContent: `♪ ${ESTILOS[m.estilo] ?? "Música"} · ${m.sobre || "letra própria"} · ${ESTADOS[m.estado] ?? m.estado}${letra}${ruim && m.motivo ? ` (${m.motivo})` : ""}${m.estado === "recusada" && m.recusadaEm ? ` · sem texto novo, toca só o anúncio às ${hora(new Date(m.recusadaEm + 10 * 60_000).toISOString())}` : ""}` })
       }
+      // "Ouvir aqui": the song in the dock alone (the dock's sound isn't on the stream).
       let ouvindo = null
       function ouvir(url) {
         const mesmo = ouvindo?.src === url && !ouvindo.paused
@@ -326,6 +328,25 @@
         ouvindo = mesmo ? null : new Audio(url)
         ouvindo?.play()
       }
+      // "Ouvir" (2026-12-15, Luan): the song on the live, only its part of the Pix (the band shrunk, the song, its
+      // lyrics; no announcement), so he hears it in his headphones with everyone. pix.html takes it through the
+      // storage OBS's docks and sources share (`pix:ouvir`) and says which plays (`pix:ouvindo`): clicking that one
+      // again stops it.
+      function ouvirNaLive(p) {
+        const { url, estilo, sobre, letraCantada, tempos } = p.musica
+        try {
+          localStorage.setItem("pix:ouvir", JSON.stringify({ sk: p.sk, nome: p.nome || "", centavos: p.centavos, musica: { url, estilo, sobre, letraCantada, tempos }, em: Date.now() }))
+        } catch {}
+      }
+      const naLive = () => {
+        try {
+          const o = JSON.parse(localStorage.getItem("pix:ouvindo") || "null")
+          return o && Date.now() - o.em < 120_000 ? o.sk : null
+        } catch {
+          return null
+        }
+      }
+      addEventListener("storage", ({ key }) => key === "pix:ouvindo" && redesenhar())
 
       async function pedir(caminho, corpo) {
         const r = await fetch(API + caminho, {
@@ -455,7 +476,7 @@
         estado = dados
         const { pix, pendentes, reservas, meta, proxima, subs } = dados
         metaAgora = meta
-        const chave = JSON.stringify([pix, pendentes, reservas.map((r) => r.id), meta, proxima, subs, todos, atribuindo?.sk, editando?.sk, editando?.modo])
+        const chave = JSON.stringify([pix, pendentes, reservas.map((r) => r.id), meta, proxima, subs, todos, atribuindo?.sk, editando?.sk, editando?.modo, naLive()])
         if (chave === ultimo) return
         ultimo = chave
         const foco = document.activeElement?.dataset?.campo
@@ -499,7 +520,8 @@
                     "div",
                     { className: "row" },
                     botao("Repetir", () => agir({ acao: "repetir", pix: p.sk })),
-                    p.musica?.url ? botao("Ouvir", () => ouvir(p.musica.url)) : "",
+                    p.musica?.url ? botao(naLive() === p.sk ? "Parar na live" : "Ouvir", () => ouvirNaLive(p)) : "",
+                    p.musica?.url ? botao("Ouvir aqui", () => ouvir(p.musica.url)) : "",
                     p.musica?.estado === "pronta" && !p.exibido && !p.pular ? botao("Pular música", () => agir({ acao: "pular", pix: p.sk })) : "",
                     // A song still being made or refused holds its alert (up to 10 min for a new text): play the announcement now.
                     (p.musica?.estado === "recusada" || p.musica?.estado === "gerando") && !p.exibido && !p.pular
