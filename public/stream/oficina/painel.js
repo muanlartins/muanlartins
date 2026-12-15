@@ -579,6 +579,16 @@ export function montarPainelOficina(raiz) {
     ev.preventDefault()
     anexar(arquivos)
   })
+  /** Takes the uploaded attachments out of the box, for the message going now; returns their ids. */
+  function levarAnexos() {
+    const prontos = anexos.filter((a) => a.id)
+    for (const a of prontos) {
+      if (a.url) URL.revokeObjectURL(a.url)
+      anexos.splice(anexos.indexOf(a), 1)
+    }
+    desenharAnexos()
+    return prontos.map((a) => a.id)
+  }
   async function enviar() {
     const texto = $("texto").value.trim()
     if (anexos.some((a) => !a.id && !a.erro)) return // still uploading: Enviar again in a moment
@@ -609,7 +619,8 @@ export function montarPainelOficina(raiz) {
       enviar()
     }
   })
-  const voz = (acao) => fetch(`${API}/voz`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao }) }).catch(() => {})
+  const voz = (acao, extra = {}) =>
+    fetch(`${API}/voz`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao, ...extra }) }).catch(() => {})
   let segurando = false
   const comecar = () => {
     if (segurando) return
@@ -622,7 +633,8 @@ export function montarPainelOficina(raiz) {
   const soltar = () => {
     if (!segurando) return
     segurando = false
-    voz("parar")
+    // what's attached goes with this line (still uploading: it stays for the next message)
+    voz("parar", { anexos: levarAnexos() })
   }
   const falar = $("falar")
   falar.addEventListener("pointerdown", (ev) => {

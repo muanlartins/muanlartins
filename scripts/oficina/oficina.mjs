@@ -344,8 +344,12 @@ function quemRespondeu(texto) {
   r.respondido = true
   return r.chave
 }
+// the attachments Luan had waiting in the dock when he let go of "Segure para falar": they go with that line (Luan,
+// 2026-12-15: attach, speak, and it's one message), or with the next one if that line came out empty
+let anexosDaVoz = []
 function luanDisse(texto, porVoz = false, ids = []) {
-  const anexos = ids.map(anexo).filter(Boolean)
+  const anexos = [...new Set([...anexosDaVoz, ...ids])].map(anexo).filter(Boolean)
+  anexosDaVoz = []
   anotar({ quem: "luan", texto, voz: porVoz, ...(anexos.length ? { anexos: anexos.map(({ id, nome, tipo }) => ({ id, nome, tipo })) } : {}) })
   const a = oAnfitriao()
   if (!a) return anotar({ quem: "aviso", texto: "O anfitrião está desligado neste servidor." })
@@ -675,7 +679,11 @@ function servicoDeVoz() {
       if ("texto" in r) {
         voz.transcrevendo = false
         if (r.texto) luanDisse(r.texto, true)
-        else anotar({ quem: "aviso", texto: r.segundos < 0.6 ? "Foi curtinho demais: segure enquanto fala." : "Não entendi nada nessa fala." })
+        else
+          anotar({
+            quem: "aviso",
+            texto: `${r.segundos < 0.6 ? "Foi curtinho demais: segure enquanto fala." : "Não entendi nada nessa fala."}${anexosDaVoz.length ? " Os anexos vão junto com a próxima." : ""}`,
+          })
       }
       if (r.desligado) Object.assign(voz, { ligada: false, pronta: false })
       avisar()
@@ -690,7 +698,7 @@ function servicoDeVoz() {
   })
   return p
 }
-function acaoDeVoz(acao) {
+function acaoDeVoz(acao, ids = []) {
   const mandar = (c) => servicoDeVoz().stdin.write(`${c}\n`)
   switch (acao) {
     case "ligar":
@@ -707,6 +715,7 @@ function acaoDeVoz(acao) {
       break
     case "parar":
       if (!voz.gravando) return null
+      for (const id of Array.isArray(ids) ? ids : []) if (anexo(id) && !anexosDaVoz.includes(id)) anexosDaVoz.push(id)
       voz.gravando = false
       voz.transcrevendo = true
       mandar("parar")
@@ -925,7 +934,8 @@ function servir() {
       return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
     }
     if (req.method === "POST" && url.pathname === "/voz") {
-      const erro = acaoDeVoz((await corpo(req))?.acao)
+      const pedido = await corpo(req)
+      const erro = acaoDeVoz(pedido?.acao, pedido?.anexos)
       res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
       return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
     }
