@@ -50,6 +50,10 @@
         transform: scale(1.1203);
         transform-origin: 0 0;
       }
+      /* filtros.html has no stream.css, so the browser's default scheme: the same here, or it gets that backdrop */
+      #camera {
+        color-scheme: normal;
+      }
       /* clicks go to the scene (its "Clique para ouvir o Claudinho") */
       #camera,
       #frente {
@@ -66,7 +70,7 @@
     <script>
       const busca = location.search
       document.getElementById("cena").src = `../oficina.html${busca}`
-      document.getElementById("camera").src = "../filtros.html?recorte"
+      document.getElementById("camera").src = "../filtros.html?recorte&sobre"
       document.getElementById("frente").src = "../oficina.html?frente"
       const palco = document.getElementById("palco")
       const caber = () => {

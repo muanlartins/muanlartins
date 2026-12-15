@@ -267,7 +267,8 @@
       const IN_OBS = !!window.obsstudio
       let box = q.get("caixa") ? q.get("caixa").split(",").map((v) => (Number(v) * W) / 1920) : [0, 0, W, H]
       let showing = true
-      if (!IN_OBS) document.body.classList.add("solo")
+      // ?sobre: laid over another page in a browser (oficina/kit.html), transparent as in OBS
+      if (!IN_OBS && !q.has("sobre")) document.body.classList.add("solo")
       {
         const c = document.getElementById("caixa")
         const [bx, by, bw, bh] = box
