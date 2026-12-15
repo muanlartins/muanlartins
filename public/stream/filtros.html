@@ -2218,7 +2218,7 @@
       let recorteDoca = recorteQuer
       let docaFalouEm = -1e9
       let cenaNoAr = null
-      const CENAS_COM_SALA = new Set(["Terapia", "Aula", "Oficina"])
+      const CENAS_COM_SALA = new Set(["Terapia", "Aula", "Oficina", "Tribunal"])
       function decidirRecorte() {
         recorteQuer = cenaNoAr === null || performance.now() - docaFalouEm < 10000 ? recorteDoca : CENAS_COM_SALA.has(cenaNoAr)
       }

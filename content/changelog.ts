@@ -39,6 +39,7 @@ export const PEOPLE = {
   erikmd01: { name: "ErikMD01", where: "twitch", login: "erikmd01", url: "https://www.twitch.tv/erikmd01" },
   exp0nja: { name: "Exp0nja", where: "twitch", login: "exp0nja", url: "https://www.twitch.tv/exp0nja" },
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
+  o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -145,6 +146,18 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "tribunal",
+    date: "2026-12-15",
+    tag: "live",
+    title: "Tribunal",
+    text: "Eu de juiz numa corte em 3D: réu, quem acusa, defesa e acusação escolhidos da torcida, os atos na tela, sentença no martelo e cadeia pra quem for culpado, com direito a fuga.",
+    credits: [{ by: "o_jkxss" }],
+    media: [
+      media("tribunal", "O Tribunal: o réu serra as grades da cela, foge pela porta lateral com o alarme vermelho e vira cartaz de procurado", { video: true }),
+      media("tribunal-sessao", "Uma sessão do Tribunal: o juiz na bancada, o réu no banco, a defesa e a acusação nas mesas e a torcida sentada na plateia, com a ordem da sessão na tela"),
+    ],
+  },
   {
     id: "oficina-do-claudinho",
     date: "2026-12-14",
