@@ -39,6 +39,9 @@
       }
     </script>
     <style>
+      body.fundo .stage > :not(#corte) {
+        display: none;
+      }
       #corte {
         position: absolute;
         inset: 0;
@@ -370,6 +373,13 @@
       const NATALINO = params.has("natal") || dezembro()
       const JUIZ_3D = params.get("juiz") === "3d" || (DEMO && params.get("juiz") !== "camera")
       const EM_OBS = Boolean(window.obsstudio)
+      // Luan as the judge, cut out of his camera behind the bench (OBS, like the Terapia): this page is the top layer,
+      // the court with a hole where he stands (?recorte), the Filtros source with him under it, and under that the
+      // room still, the chair and the wall behind him (?fundo, nothing else: no people, sound or chat). The camera holds
+      // still there, so the bench and his cut-out never part.
+      const FUNDO = params.has("fundo")
+      const RECORTE = !JUIZ_3D && (params.has("recorte") || FUNDO)
+      if (FUNDO) document.body.classList.add("fundo")
       const NAVY = "#001447"
       const W = 1920
       const H = 1080
@@ -401,7 +411,7 @@
       }
 
       // ---------- the room ----------
-      const render = new THREE.WebGLRenderer({ canvas: $("corte"), antialias: true, preserveDrawingBuffer: true })
+      const render = new THREE.WebGLRenderer({ canvas: $("corte"), antialias: true, preserveDrawingBuffer: true, alpha: RECORTE && !FUNDO })
       render.setPixelRatio(1)
       render.setSize(W, H, false)
       render.shadowMap.enabled = true
@@ -639,6 +649,7 @@
       const BANCADA = { x: 0, z: -17, w: 20, h: 7.4, d: 4.2 }
       const JUIZ_POS = new V3(0, 2.4, BANCADA.z - 2.6) // on the dais, behind the bench
       const JUIZ_QUADRIL = 0 // his hips over the bench's top
+      const BURACO = { w: 20, h: 20, y: BANCADA.h + 8 } // his cut-out's window, over the bench (?recorte)
       const bancada = new THREE.Group()
       bancada.position.set(BANCADA.x, 0, BANCADA.z)
       cena.add(bancada)
@@ -662,6 +673,16 @@
       // the judge's high-backed chair (seen over the bench when the judge is the camera's cut-out, behind him)
       peca(bancada, caixa(6, 12, 1, 0.5), VINHO, { p: [0, 9, -5.5] })
       peca(bancada, caixa(6.6, 1, 1.4, 0.4), LATAO, { p: [0, 15.2, -5.5] })
+      // where he stands, cut out (?recorte): a plane in front of the chair that clears what it shows to see-through, so
+      // only what's nearer (the bench, the gavel, the scales, the cell) stays over him
+      if (RECORTE && !FUNDO) {
+        const limpa = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, depthWrite: false, blending: THREE.CustomBlending,
+          blendSrc: THREE.ZeroFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor })
+        const buraco = new THREE.Mesh(new THREE.PlaneGeometry(BURACO.w, BURACO.h), limpa)
+        buraco.position.set(0, BURACO.y, JUIZ_POS.z - BANCADA.z)
+        buraco.renderOrder = 10
+        bancada.add(buraco)
+      }
       // the gavel and its block, on the bench's top at the judge's right
       const blocoMartelo = peca(bancada, new THREE.CylinderGeometry(0.9, 1, 0.45, 20), MADEIRA_ESC, { p: [4.2, BANCADA.h + 0.78, 0.6], linha: 0.04 })
       const martelo = new THREE.Group()
@@ -1036,7 +1057,7 @@
 
       // ---------- sounds, made by the page ----------
       let audio = null
-      if (!params.has("mudo")) {
+      if (!params.has("mudo") && !FUNDO) {
         const ctx = new AudioContext()
         const mestre = ctx.createGain()
         mestre.gain.value = 0.8
@@ -1349,7 +1370,7 @@
         } catch {}
       }
       addEventListener("storage", (ev) => {
-        if (DEMO) return
+        if (DEMO || FUNDO) return
         try {
           if (ev.key === "tribunal:estado" && ev.newValue) aplicarEstado(JSON.parse(ev.newValue))
           if (ev.key === "tribunal:comando" && ev.newValue) comando(JSON.parse(ev.newValue))
@@ -1358,7 +1379,7 @@
 
       // the scene's word for the dock: where it is and who's in the gallery (to pick the roles from)
       function publicar() {
-        if (DEMO) return
+        if (DEMO || FUNDO) return
         const p = reuDe()
         localStorage.setItem(
           "tribunal:cena",
@@ -1368,7 +1389,7 @@
       setInterval(publicar, 3000)
 
       // ---------- the chat ----------
-      if (!DEMO) {
+      if (!DEMO && !FUNDO) {
         lerTudo()
         const caixaChat = document.createElement("div")
         caixaChat.hidden = true
@@ -1441,10 +1462,11 @@
         foco.intensity += ((focoAlvo ? 2600 : 0) - foco.intensity) * Math.min(1, dt * 3)
         if (focoAlvo) foco.target.position.lerp(new V3(focoAlvo.x, focoAlvo.y + 4, focoAlvo.z), Math.min(1, dt * 4))
         ambiente.intensity += ((focoAlvo && !fuga ? 1.05 : 1.45) - ambiente.intensity) * Math.min(1, dt * 2)
-        const inclina = focoAlvo ? new V3(focoAlvo.x * 0.22, 0, focoAlvo.z * 0.05) : new V3()
+        const inclina = focoAlvo && !RECORTE ? new V3(focoAlvo.x * 0.22, 0, focoAlvo.z * 0.05) : new V3()
         alvoCam.lerp(ALVO_BASE.clone().add(inclina), Math.min(1, dt * 1.5))
-        posCam.lerp(CAM_BASE.clone().add(new V3(inclina.x * 0.5, 0, focoAlvo && !fuga ? -3 : 0)), Math.min(1, dt * 1.2))
+        posCam.lerp(CAM_BASE.clone().add(new V3(inclina.x * 0.5, 0, focoAlvo && !fuga && !RECORTE ? -3 : 0)), Math.min(1, dt * 1.2))
         camera.position.copy(posCam)
+        if (RECORTE) tremor = 0
         if (tremor > 0) {
           camera.position.x += (Math.random() - 0.5) * tremor
           camera.position.y += (Math.random() - 0.5) * tremor
@@ -1723,9 +1745,13 @@
           b.el.style.top = `${Math.max(h + 8, y)}px`
         }
       }
+      let ultimoFundo = -1e9
       function laco(agora) {
         requestAnimationFrame(laco)
         if (!noAr) return
+        // the room behind him barely changes: twice a second is plenty
+        if (FUNDO && agora - ultimoFundo < 500) return
+        ultimoFundo = agora
         quadro(agora)
       }
       requestAnimationFrame(laco)

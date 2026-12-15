@@ -234,7 +234,7 @@ crowd = stand("Torcida", "torcida.html")
 # On with the Partidas dock's "Legendas ao vivo", and by themselves while a Twitch ad break runs (the Anúncios dock).
 captions = browser("Legendas", "legendas.html")
 captions["settings"]["fps"] = 30
-CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Podcast", "Cinema", "Respiração", "Já volto", "Fim"}
+CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Respiração", "Já volto", "Fim"}
 valorant_crowd = stand("Torcida · Valorant", "torcida.html?jogo=valorant")
 various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Celeste's overlay (Luan, 2026-11-22, made during its first live), the first framed one: Celeste's 320×180 five
@@ -499,6 +499,19 @@ workshop.update(monitoring_type=MONITOR_AND_OUTPUT)
 workshop_front = browser("Tela · Oficina frente", "oficina.html?frente")
 workshop_front["settings"]["reroute_audio"] = True
 workshop_front.update(monitoring_type=MONITOR_AND_OUTPUT)
+# "Tribunal" (tribunal.html, 2026-12-15; o_JKXSS's idea, Luan the judge, everything from the Sala dock's Tribunal tab):
+# a courtroom in 3D with him cut out behind the judge's bench, in three layers: the room still under him (the chair
+# and the wall, "Tela · Tribunal fundo", ?fundo: no people, sound or chat, twice a second), the Filtros source cut out
+# (`recorte`, as Terapia's) at in_court, and the court over him ("Tela · Tribunal", ?recorte: everything, see-through
+# only where he stands behind the bench, so the bench, the gavel and the scales cover him from the chest down). Its
+# camera holds still there so the bench and his cut-out never part. The gavel, the cell and the alarm are made by the
+# page, through OBS, ducking under his voice like Terapia's.
+court_back = browser("Tela · Tribunal fundo", "tribunal.html?fundo")
+court = browser("Tela · Tribunal", "tribunal.html?recorte")
+court["settings"]["reroute_audio"] = True
+court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# His camera behind the bench, its middle over the judge's chair: the bench's top is at y 255 (tribunal.html, BURACO).
+in_court = {"pos": (600, 10), "bounds": (720, 405)}
 # Him cut out in a scene's own room (Terapia, Aula, Oficina): the filtered camera at its own size, bottom left, its bottom edge
 # off the screen's (his shirt runs off it as from a desk).
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
@@ -548,7 +561,7 @@ in_calm = {"pos": (336, 76), "bounds": (1248, 702)}
 filters_at = {name: {**box, "scale_filter": "area"} for name, box in
               {"game": in_frame, "talk": in_talk, "end": in_end, "calm": in_calm, "draw": in_draw,
                "championship": in_championship, "therapy": in_therapy, "room": in_room,
-               "workshop": in_workshop}.items()}
+               "workshop": in_workshop, "court": in_court}.items()}
 # The game scenes: one of each for every game since 2026-11-24 (Luan: "organiza as cenas", the day Valorant was
 # archived). "Jogo" holds every game's capture and overlay, and the game on screen is whichever's items are on: the
 # Efeitos dock's "Jogo na cena" (JOGOS in efeitos.html) or their eyes in OBS, Rocket League's by default. "Lance ruim"
@@ -582,6 +595,8 @@ scenes = [
           (rain, {})),
     scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["workshop"]), (workshop_front, {}), *alerts_in_class, pix_in_class,
           (rain, {})),
+    scene("Tribunal", (camera, in_therapy), (court_back, {}), (filters, filters_at["court"]), (court, {}),
+          *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Cinema", (cinema_window, SCREEN_AT), (cinema, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
@@ -593,7 +608,7 @@ scenes = [
 # Luan's choice: Discord stays out of the game and talk scenes (and so out of the recording's track 4 there), and the
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
 # shows one (Brave's sound with "Cinema · Janela", Discord's for a call watching along).
-HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Oficina": {"Discord"}, "Respiração": {"Discord"},
+HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Oficina": {"Discord"}, "Tribunal": {"Discord"}, "Respiração": {"Discord"},
           "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
@@ -632,7 +647,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_front, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_front, court_back, court, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window, captions] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
