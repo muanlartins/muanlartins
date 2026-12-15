@@ -1095,7 +1095,7 @@ export function montarPainelOficina(raiz) {
   const relogio = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`
   function desenharTocador() {
     const el = $("vitrine").querySelector(".tocador")
-    const t = vista?.vitrine?.tocador
+    const t = videoNoAr() && obs ? videoEstado : vista?.vitrine?.tocador
     if (!el) return
     if (t && (t !== tocadorVisto?.base)) tocadorVisto = { ...t, base: t, em: performance.now() }
     const v = tocadorVisto
@@ -1122,9 +1122,9 @@ export function montarPainelOficina(raiz) {
     const b = ev.target.closest(".tocador button[data-t]")
     if (!b) return
     const t = b.dataset.t
-    if (t === "tocar") mandar({ acao: "tocador", comando: tocadorVisto?.tocando ? "pausar" : "tocar" })
-    else if (t === "inicio") mandar({ acao: "tocador", comando: "ir", valor: 0 })
-    else mandar({ acao: "tocador", comando: "pular", valor: Number(t) })
+    if (t === "tocar") comandar(tocadorVisto?.tocando ? "pausar" : "tocar")
+    else if (t === "inicio") comandar("ir", 0)
+    else comandar("pular", Number(t))
   })
   $("vitrine").addEventListener("input", (ev) => {
     if (ev.target.matches(".tocador .barra")) {
@@ -1133,13 +1133,13 @@ export function montarPainelOficina(raiz) {
     } else if (ev.target.matches(".tocador .volume input")) {
       mexendoNoVolume = true
       ev.target.closest(".volume").querySelector("output").textContent = `${ev.target.value}%`
-      mandar({ acao: "tocador", comando: "volume", valor: Number(ev.target.value) / 100 })
+      comandar("volume", Number(ev.target.value) / 100)
     }
   })
   $("vitrine").addEventListener("change", (ev) => {
     if (ev.target.matches(".tocador .barra")) {
       arrastando = false
-      mandar({ acao: "tocador", comando: "ir", valor: Number(ev.target.value) })
+      comandar("ir", Number(ev.target.value))
     } else if (ev.target.matches(".tocador .volume input")) mexendoNoVolume = false
   })
   $("vitrine").addEventListener("click", (ev) => {
@@ -1315,6 +1315,7 @@ export function montarPainelOficina(raiz) {
       t.querySelector("small").textContent = !b || b.estado === "ausente" ? "sessão fechada" : b.estado === "trabalhando" ? ESTACOES[b.estacao] ?? "trabalhando" : ESTADOS[b.estado] ?? b.estado
     }
     aplicarNoObs()
+    videoNoObs()
   }
   raiz.querySelector(".planos").addEventListener("click", (ev) => {
     const t = ev.target.closest(".tile")
@@ -1329,7 +1330,7 @@ export function montarPainelOficina(raiz) {
 
   // his cut-out camera off in OBS while only the workshop shows (the scene and ?frente hide the rest themselves)
   const senhaObs = new URLSearchParams(location.hash.slice(1)).get("obs")
-  const obs = senhaObs ? conectarObs(senhaObs, { aoMudar: () => ((aplicado = null), aplicarNoObs()) }) : null
+  const obs = senhaObs ? conectarObs(senhaObs, { aoMudar: () => ((aplicado = null), (videoAplicado = undefined), aplicarNoObs(), videoNoObs()) }) : null
   let aplicado = null
   let aplicando = false
   async function aplicarNoObs() {
@@ -1344,6 +1345,73 @@ export function montarPainelOficina(raiz) {
       aplicando = false
     }
     if (obs.pronto && aplicado !== !vista?.plano?.semLuan) setTimeout(aplicarNoObs, 5000)
+  }
+
+  // A video on the vitrine plays in OBS's own media source, "Oficina · Vídeo", over the vitrine's screen (2026-12-15:
+  // on the air, a video inside the page froze on one second in OBS's browser, as the Campeonato's plays had; the same
+  // file played anywhere else). This dock points it at the preview, shows or hides it, and the player drives it.
+  const VIDEO_OBS = "Oficina · Vídeo"
+  let videoAplicado // the address put in it ("" none), undefined until known
+  let videoAplicando = false
+  let videoItem = null
+  let videoEstado = null // the player's view, from OBS's GetMediaInputStatus
+  let videoVolume = 1
+  function videoNoAr() {
+    const v = vista?.vitrine
+    const i = v?.itens?.find((x) => x.id === v.noAr)
+    return i?.tipo === "video" ? i : null
+  }
+  async function videoNoObs() {
+    const i = videoNoAr()
+    const url = i?.windows ?? ""
+    if (!obs?.pronto || videoAplicando || videoAplicado === url) return
+    videoAplicando = true
+    try {
+      videoItem ??= (await obs.pedir("GetSceneItemId", { sceneName: "Oficina", sourceName: VIDEO_OBS }))?.sceneItemId ?? null
+      if (videoItem == null) return
+      const atual = (await obs.pedir("GetInputSettings", { inputName: VIDEO_OBS }))?.inputSettings?.local_file ?? ""
+      // already that one (this dock reloaded while it plays): left where it is
+      if (url && atual !== url) {
+        // a file, not the server's address: OBS seeks only in a file
+        await obs.pedir("SetInputSettings", { inputName: VIDEO_OBS, inputSettings: { local_file: url, is_local_file: true } })
+        videoVolume = 1
+        await obs.pedir("SetInputVolume", { inputName: VIDEO_OBS, inputVolumeMul: 1 })
+      }
+      if (!url && atual) await obs.pedir("SetInputSettings", { inputName: VIDEO_OBS, inputSettings: { local_file: "" } })
+      await obs.pedir("SetSceneItemEnabled", { sceneName: "Oficina", sceneItemId: videoItem, sceneItemEnabled: !!url })
+      if (url && atual !== url) await obs.pedir("TriggerMediaInputAction", { inputName: VIDEO_OBS, mediaAction: "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART" })
+      videoAplicado = url
+    } finally {
+      videoAplicando = false
+    }
+    if (obs.pronto && videoAplicado !== url) setTimeout(videoNoObs, 3000)
+  }
+  // where it is, for the player's bar
+  setInterval(async () => {
+    const i = videoNoAr()
+    if (!i || !obs?.pronto || videoAplicado !== i.windows) return (videoEstado = null)
+    const st = await obs.pedir("GetMediaInputStatus", { inputName: VIDEO_OBS })
+    if (!st) return
+    videoEstado = { id: i.id, tipo: "video", volume: videoVolume, ouvindo: true, tempo: (st.mediaCursor ?? 0) / 1000, duracao: (st.mediaDuration ?? 0) / 1000, tocando: st.mediaState === "OBS_MEDIA_STATE_PLAYING", acabou: st.mediaState === "OBS_MEDIA_STATE_ENDED" || st.mediaState === "OBS_MEDIA_STATE_STOPPED" }
+    desenharTocador()
+  }, 500)
+  /** The player's command: to OBS for a video, else to the scene through the server. */
+  async function comandar(comando, valor) {
+    if (!(videoNoAr() && obs?.pronto)) return mandar({ acao: "tocador", comando, valor })
+    const acao = (a) => obs.pedir("TriggerMediaInputAction", { inputName: VIDEO_OBS, mediaAction: `OBS_WEBSOCKET_MEDIA_INPUT_ACTION_${a}` })
+    const acabou = videoEstado?.acabou
+    if (comando === "volume") {
+      videoVolume = Math.max(0, Math.min(1, valor))
+      await obs.pedir("SetInputVolume", { inputName: VIDEO_OBS, inputVolumeMul: videoVolume })
+    } else if (comando === "pausar") await acao("PAUSE")
+    else if (comando === "tocar") await acao(acabou ? "RESTART" : "PLAY")
+    else {
+      const fim = (videoEstado?.duracao ?? 0) * 1000
+      const para = comando === "ir" ? valor * 1000 : (videoEstado?.tempo ?? 0) * 1000 + valor * 1000
+      // an ended video takes no cursor: started again first, then moved
+      if (acabou) await acao("RESTART")
+      await obs.pedir("SetMediaInputCursor", { inputName: VIDEO_OBS, mediaCursor: Math.round(Math.max(0, fim ? Math.min(fim - 100, para) : para)) })
+    }
   }
 
   // ---------- the server ----------

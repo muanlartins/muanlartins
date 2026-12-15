@@ -18,6 +18,11 @@ import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
 
+/** A path in WSL as Windows programs open it (\\wsl.localhost\<distro>\…). */
+export function caminhoWindows(p) {
+  return `\\\\wsl.localhost\\${process.env.WSL_DISTRO_NAME || "Ubuntu"}${path.resolve(p).replaceAll("/", "\\")}`
+}
+
 export const TIPOS = {
   png: ["imagem", "image/png"],
   jpg: ["imagem", "image/jpeg"],
@@ -143,7 +148,8 @@ export function criarVitrine({ pasta, aoMudar = () => {} }) {
 
     /** The dock's view: every preview, newest first, and which is on the air. */
     vistaDoPainel() {
-      return { noAr, itens: [...itens].reverse().map(({ id, tipo, titulo, url, chave, rotulo, em, aprovada }) => ({ id, tipo, titulo, url, chave, rotulo, em, aprovada })) }
+      // a video's copy as Windows sees it: the dock plays it in OBS's own media source (OBS's browser froze it)
+      return { noAr, itens: [...itens].reverse().map((i) => ({ id: i.id, tipo: i.tipo, titulo: i.titulo, url: i.url, chave: i.chave, rotulo: i.rotulo, em: i.em, aprovada: i.aprovada, ...(i.tipo === "video" ? { windows: caminhoWindows(doArquivo(i)) } : {}) })) }
     },
 
     /** The scene's view: only the preview on the air, which Luan approved, or null. */

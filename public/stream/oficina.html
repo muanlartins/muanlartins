@@ -310,22 +310,25 @@
         cursor: pointer;
       }
       /* The vitrine: the preview Luan put on the air, framed big over the studio. */
+      /* the whole screen (Luan, 2026-12-15: "o momento da vitrine é especial"; a box beside the host until then): the
+         preview edge to edge, its tag at the top left and its title at the bottom, over it */
       #vitrine {
         position: absolute;
-        left: 470px;
-        top: 140px;
-        width: 992px;
-        z-index: 1;
+        inset: 0;
+        z-index: 5;
         opacity: 0;
-        transform: translateY(24px) scale(0.97);
+        transform: scale(1.03);
         transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
-        filter: drop-shadow(0 14px 30px rgb(0 20 71 / 0.7));
       }
       #vitrine.on {
         opacity: 1;
         transform: none;
       }
       #vitrine .cabeca {
+        position: absolute;
+        left: 40px;
+        top: 36px;
+        z-index: 1;
         display: flex;
         align-items: stretch;
         font-size: 22px;
@@ -343,12 +346,14 @@
         color: var(--navy);
       }
       #vitrine .tela {
-        position: relative;
-        width: 980px;
-        height: 551px;
+        position: absolute;
+        inset: 0;
         overflow: hidden;
         background: var(--navy);
-        border: 6px solid var(--paper);
+      }
+      /* a video: OBS's own media source plays it under this page, through here */
+      #vitrine .tela.por-baixo {
+        background: transparent;
       }
       #vitrine .tela img,
       #vitrine .tela video {
@@ -368,9 +373,9 @@
       }
       #vitrine .tela .som .nota {
         position: absolute;
-        left: 40px;
-        top: 26px;
-        font-size: 64px;
+        right: 56px;
+        top: 36px;
+        font-size: 96px;
         line-height: 1;
         color: var(--c);
       }
@@ -378,8 +383,8 @@
         position: absolute;
         left: 40px;
         right: 40px;
-        bottom: 36px;
-        height: 6px;
+        bottom: 150px;
+        height: 8px;
         background: rgb(244 245 247 / 0.18);
       }
       #vitrine .tela .som .tempo i {
@@ -398,11 +403,13 @@
         width: 1920px;
         height: 1080px;
         border: 0;
-        transform-origin: 0 0;
-        transform: scale(calc(980 / 1920));
         pointer-events: none;
       }
       #vitrine .titulo {
+        position: absolute;
+        left: 40px;
+        bottom: 40px;
+        max-width: 1300px;
         padding: 12px 22px 14px;
         background: var(--paper);
         color: var(--navy);
@@ -654,7 +661,7 @@
       function somNaVitrine(v) {
         const caixa = document.createElement("div")
         caixa.className = "som"
-        caixa.innerHTML = `<canvas width="980" height="551"></canvas><div class="nota">♪</div><div class="tempo"><i></i></div>`
+        caixa.innerHTML = `<canvas width="1920" height="1080"></canvas><div class="nota">♪</div><div class="tempo"><i></i></div>`
         const audio = Object.assign(new Audio(`${API}${v.src}`), { crossOrigin: "anonymous" })
         caixa.append(audio)
         const tela = caixa.querySelector("canvas")
@@ -688,18 +695,18 @@
           if (!caixa.isConnected) return
           requestAnimationFrame(desenhar)
           if (analisadorSom) analisadorSom.getByteFrequencyData(dados)
-          g.clearRect(0, 0, 980, 551)
+          g.clearRect(0, 0, 1920, 1080)
           const c = cor()
-          const largura = 980 / N
+          const largura = 1920 / N
           for (let k = 0; k < N; k++) {
             // the spectrum on a log scale (as ears hear it: ~90 Hz to ~14 kHz across the bars); resting bars breathe
             const bin = Math.round(2 * Math.pow(150, k / (N - 1)))
             const v = analisadorSom && !audio.paused ? dados[bin] / 255 : 0.04 + 0.03 * Math.sin(performance.now() / 600 + k * 0.4)
             alturas[k] += (v - alturas[k]) * 0.35
-            const h = Math.max(6, alturas[k] * 380)
+            const h = Math.max(10, alturas[k] * 700)
             g.fillStyle = c
             g.globalAlpha = 0.35 + alturas[k] * 0.65
-            g.fillRect(k * largura + 4, 551 / 2 + 40 - h / 2, largura - 8, h)
+            g.fillRect(k * largura + 6, 1080 / 2 - h / 2, largura - 12, h)
           }
           g.globalAlpha = 1
           barra.style.width = `${audio.duration ? (audio.currentTime / audio.duration) * 100 : 0}%`
@@ -724,8 +731,9 @@
         }
         const tela = caixaDaVitrine.querySelector(".tela")
         tela.innerHTML = ""
+        tela.classList.toggle("por-baixo", v.tipo === "video" && !params.has("videonapagina"))
         if (v.tipo === "imagem") tela.append(Object.assign(document.createElement("img"), { src: `${API}${v.src}`, alt: "" }))
-        else if (v.tipo === "video") {
+        else if (v.tipo === "video" && params.has("videonapagina")) {
           const video = Object.assign(document.createElement("video"), { src: `${API}${v.src}`, autoplay: true, playsInline: true })
           // with its sound once (a demo of a sound is part of it), then on a silent loop while they talk over it
           video.onended = () => {
@@ -741,6 +749,9 @@
           })
           tela.append(video)
           midiaNoAr = { id: v.id, el: video, volume: (x) => (video.volume = x), seq: v.controle?.comando?.seq ?? 0 }
+        } else if (v.tipo === "video") {
+          // a video plays in OBS's own media source over this screen ("Oficina · Vídeo", which the Sala dock drives):
+          // inside the page OBS's browser froze it on one second (2026-12-15). ?videonapagina plays it here, for a tab
         } else if (v.tipo === "som") {
           const caixa = somNaVitrine(v)
           tela.append(caixa)
@@ -1316,7 +1327,8 @@
               estado = JSON.parse(ev.data)
               mostrarVitrine(estado.vitrine)
               // with only the workshop on screen, Luan and his end of the desk leave it
-              document.getElementById("oficina").style.visibility = estado.plano?.semLuan ? "hidden" : ""
+              // (and while the vitrine is on: it takes the whole screen, a video playing under this page in OBS)
+              document.getElementById("oficina").style.visibility = estado.plano?.semLuan || estado.vitrine ? "hidden" : ""
             } catch {
               // a broken line: the next one will do
             }
