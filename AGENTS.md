@@ -142,7 +142,10 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `claude -p` on Haiku with only ListAgents and SendMessage; `guarda.py`, its PreToolUse hook, refuses a message to
   any session not on a bench); what it says is cleaned of session names, paths and e-mails (`limparFala`) and spoken
   by edge-tts, streamed as it comes so a line starts playing in about a second (`GET /voz/<id>.mp3`). The scene is a podcast (`oficina/estudio.js`): the host at a desk with Luan cut
-  out of the camera beside it (`recorte`, as Terapia and Aula), its mouth on its own voice, the workshop behind a
+  out of the camera beside it (`recorte`, as Terapia and Aula; since 2026-12-15 behind an end of the desk of his own
+  turned towards the host, `oficina.html?frente` drawing only that, still, over the Filtros source, Luan: "minha
+  camera ficar por trás da bancada como se eu tivesse sentado de lado pro claudinho"; `oficina/kit.html` puts the
+  three layers together in a browser tab with his own camera, as OBS does), its mouth on its own voice, the workshop behind a
   glass wall, each message a paper plane to its bench and back (the way back with the bench's answer), the director cutting to a bench inside the glass, the benches' cards along the top; the dock shows
   the conversation's wait (ouvindo, pensando, vai falar) and plays the lines only when no scene is open. **The
   vitrine** (`scripts/oficina/vitrine.mjs`) is the one way a bench's work reaches the screen: a session on a bench

@@ -485,9 +485,15 @@ classroom.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK
 workshop = browser("Tela · Oficina", "oficina.html")
 workshop["settings"]["reroute_audio"] = True
 workshop.update(monitoring_type=MONITOR_AND_OUTPUT)
+# His end of the desk over him (2026-12-15, Luan: "minha camera ficar por trás da bancada como se eu tivesse sentado
+# de lado pro claudinho"): the same page drawing only that, still, on a transparent page, over the Filtros source, so
+# the desk hides where the camera's frame ends; he sits higher there than in Terapia and Aula (`in_workshop`).
+workshop_front = browser("Tela · Oficina frente", "oficina.html?frente")
 # Him cut out in a scene's own room (Terapia, Aula, Oficina): the filtered camera at its own size, bottom left, its bottom edge
 # off the screen's (his shirt runs off it as from a desk).
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
+# The Oficina's: behind his end of the desk, his head beside the host's (oficina/kit.html has the same box).
+in_workshop = {"pos": (-379, -73), "bounds": (1434, 807)}
 alerts_in_class = [(alerts, {"pos": (48, 40), "bounds": (960, 175)})] if alerts else []
 pix_in_class = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
 # The podcast's alerts and Pix band over the studio's wall, as Campeonato's over the match (only while they play).
@@ -529,7 +535,8 @@ in_calm = {"pos": (336, 76), "bounds": (1248, 702)}
 # The filters over the camera, shrunk with OBS's Area filter (made for scaling down: the 3D's edges stay smooth).
 filters_at = {name: {**box, "scale_filter": "area"} for name, box in
               {"game": in_frame, "talk": in_talk, "end": in_end, "calm": in_calm, "draw": in_draw,
-               "championship": in_championship, "therapy": in_therapy, "room": in_room}.items()}
+               "championship": in_championship, "therapy": in_therapy, "room": in_room,
+               "workshop": in_workshop}.items()}
 # The game scenes: one of each for every game since 2026-11-24 (Luan: "organiza as cenas", the day Valorant was
 # archived). "Jogo" holds every game's capture and overlay, and the game on screen is whichever's items are on: the
 # Efeitos dock's "Jogo na cena" (JOGOS in efeitos.html) or their eyes in OBS, Rocket League's by default. "Lance ruim"
@@ -561,7 +568,7 @@ scenes = [
           pix_in_therapy, (rain, {})),
     scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
-    scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+    scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["workshop"]), (workshop_front, {}), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Cinema", (cinema_window, SCREEN_AT), (cinema, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
@@ -610,7 +617,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_front, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],

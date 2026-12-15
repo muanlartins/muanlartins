@@ -377,6 +377,13 @@
         --cut: 14px;
         clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
       }
+      html.frente,
+      html.frente body {
+        background: transparent !important;
+      }
+      html.frente body > :not(#oficina, script) {
+        display: none !important;
+      }
       #buraco {
         position: absolute;
         left: 40px;
@@ -412,6 +419,10 @@
       const params = new URLSearchParams(location.search)
       const API = params.get("api") ?? "http://127.0.0.1:8807"
       const DEMO = params.has("demo")
+      // ?frente: only Luan's end of the desk, still, on a transparent page, for OBS to lay over his cut-out camera
+      // (estudio.js's mesaLuan; the Filtros source sits between this and the scene)
+      const FRENTE = params.has("frente")
+      if (FRENTE) document.documentElement.classList.add("frente")
       const W = 1920
       const H = 1080
       const ESCALA = 21
@@ -424,7 +435,7 @@
       }
 
       // ---------- the renderer ----------
-      const render = new THREE.WebGLRenderer({ canvas: document.getElementById("oficina"), antialias: true })
+      const render = new THREE.WebGLRenderer({ canvas: document.getElementById("oficina"), antialias: true, alpha: FRENTE })
       render.setPixelRatio(1)
       render.setSize(W, H, false)
       render.shadowMap.enabled = true
@@ -548,7 +559,7 @@
           ouvir() // again, now as a scene that speaks
         }
       }
-      if (!comSom && !DEMO) botaoOuvir.hidden = false
+      if (!comSom && !DEMO && !FRENTE) botaoOuvir.hidden = false
 
       // ---------- the vitrine: the one preview Luan put on the air ----------
       const caixaDaVitrine = document.getElementById("vitrine")
@@ -1021,9 +1032,27 @@
         passo(dt)
         render.render(cena, camera)
       }
-      montar(0)
-      ouvir()
-      requestAnimationFrame(quadro)
+      if (FRENTE) {
+        // the desk's end alone (the camera's layer 1, lights included), from the podcast's shot, drawn a few times as
+        // the host and the light settle and then left as it is
+        cena.background = null
+        render.setClearColor(0x000000, 0)
+        estudio.mesaLuan.visible = true
+        estudio.mesaLuan.traverse((o) => o.layers.enable(1))
+        cena.traverse((o) => o.isLight && o.layers.enable(1))
+        camera.layers.set(1)
+        enquadrar()
+        let vezes = 0
+        const desenhar = () => {
+          render.render(cena, camera)
+          if (++vezes < 8) setTimeout(desenhar, 700)
+        }
+        desenhar()
+      } else {
+        montar(0)
+        ouvir()
+        requestAnimationFrame(quadro)
+      }
       window.__oficina = { estado: () => estado, camera, cena, GERAL, VITRINE, mestre, estudio, diretor, nivel: nivelDaVoz }
     </script>
   </body>

@@ -85,7 +85,8 @@ export function montarEstudio(cena) {
   g.add(placaLuz)
 
   // the desk: a long slab of wood on navy legs, running in from Luan's side to the host's
-  const MESA = { x: -2, z: 78, y: 6.6, w: 60, d: 8 }
+  // (from the laptop's side to the host's since 2026-12-15: Luan's own end, below, took the left)
+  const MESA = { x: 12, z: 78, y: 6.6, w: 34, d: 8 }
   peca(g, caixa(MESA.w, 0.9, MESA.d, 0.35), MADEIRA, { p: [MESA.x, MESA.y, MESA.z], linha: 0.12 })
   peca(g, caixa(MESA.w - 2, 6.4, 1, 0.2), NAVY, { p: [MESA.x, MESA.y - 3.6, MESA.z + MESA.d / 2 - 1.2], linha: 0.08 })
   peca(g, new THREE.BoxGeometry(MESA.w - 2.4, 0.3, 0.2), CLARO, { p: [MESA.x, MESA.y - 1.4, MESA.z + MESA.d / 2 - 0.6], linha: 0, mat: new THREE.MeshBasicMaterial({ color: CLARO }) })
@@ -110,11 +111,11 @@ export function montarEstudio(cena) {
   const mestre = { pos: v3(MESTRE.x, assento, MESTRE.z), giro: Math.atan2(olharMestre.x - MESTRE.x, olharMestre.z - MESTRE.z), escala: ESCALA_MESTRE }
 
   // on the desk: the host's mic on a boom, a mug, a laptop with the Klein glow; Luan's mic on his side
-  function microfone(x, z, giro) {
+  function microfone(x, z, giro, pai = g) {
     const m = new THREE.Group()
     m.position.set(x, MESA.y + 0.45, z)
     m.rotation.y = giro
-    g.add(m)
+    pai.add(m)
     peca(m, new THREE.CylinderGeometry(1.1, 1.3, 0.5, 20), NAVY, { p: [0, 0.25, 0], linha: 0.06 })
     peca(m, new THREE.CylinderGeometry(0.18, 0.18, 7, 8), METAL, { p: [0, 3.6, 0], linha: 0.04 })
     peca(m, new THREE.CylinderGeometry(0.16, 0.16, 5, 8), METAL, { p: [0, 7, 2.4], r: [Math.PI / 2 - 0.35, 0, 0], linha: 0.04 })
@@ -122,18 +123,35 @@ export function montarEstudio(cena) {
     peca(m, new THREE.TorusGeometry(1.2, 0.18, 8, 20), METAL, { p: [0, 7.6, 4.9], r: [0.5, 0, 0], linha: 0 })
     return m
   }
-  // the host talks into its headset's mic; this one is Luan's
-  microfone(-26, MESA.z - 1.5, Math.PI + 0.5)
+
+  // Luan's end of the desk (2026-12-15, Luan: "minha câmera ficar por trás da bancada como se eu tivesse sentado de
+  // lado pro claudinho"): a wing of its own, turned towards the host, that oficina.html?frente draws over his cut-out
+  // camera (the Filtros source between the two pages in OBS), so the desk hides where the camera's frame ends. It's
+  // drawn from the podcast's shot, still, and stays put while the shots change behind it, as he does; the scene
+  // itself leaves it out.
+  const mesaLuan = new THREE.Group()
+  mesaLuan.position.set(-19, 0, 62)
+  mesaLuan.rotation.y = 0.2
+  mesaLuan.visible = false
+  g.add(mesaLuan)
+  const ASA = { w: 28, d: 8 }
+  peca(mesaLuan, caixa(ASA.w, 0.9, ASA.d, 0.35), MADEIRA, { p: [0, MESA.y, 0], linha: 0.12 })
+  peca(mesaLuan, caixa(ASA.w - 2, 6.4, 1, 0.2), NAVY, { p: [0, MESA.y - 3.6, ASA.d / 2 - 1.2], linha: 0.08 })
+  peca(mesaLuan, new THREE.BoxGeometry(ASA.w - 2.4, 0.3, 0.2), CLARO, { p: [0, MESA.y - 1.4, ASA.d / 2 - 0.6], linha: 0, mat: new THREE.MeshBasicMaterial({ color: CLARO }) })
+  for (const s of [-1, 1]) peca(mesaLuan, caixa(1.2, MESA.y, ASA.d - 2, 0.2), NAVY, { p: [s * (ASA.w / 2 - 2), MESA.y / 2, 0], linha: 0.08 })
+  // his mic beside his face, the boom reaching in from the host's side
+  microfone(7, -1.5, Math.PI - 0.5, mesaLuan)
   const caneca = new THREE.Group()
   caneca.position.set(MESTRE.x - 7, MESA.y + 0.45, MESA.z + 1.5)
   g.add(caneca)
   peca(caneca, new THREE.CylinderGeometry(1, 0.9, 2.2, 18), BRANCO, { p: [0, 1.1, 0], linha: 0.07 })
   peca(caneca, new THREE.TorusGeometry(0.6, 0.18, 8, 16), BRANCO, { p: [1.05, 1.2, 0], r: [0, 0, 0], linha: 0.05 })
   peca(caneca, new THREE.CylinderGeometry(0.85, 0.85, 0.1, 18), "#6e3b1f", { p: [0, 2.05, 0], linha: 0 })
+  // Luan's laptop, on his end of the desk
   const notebook = new THREE.Group()
-  notebook.position.set(-6, MESA.y + 0.45, MESA.z - 1)
-  notebook.rotation.y = 0.5
-  g.add(notebook)
+  notebook.position.set(-7, MESA.y + 0.45, -0.5)
+  notebook.rotation.y = 0.1
+  mesaLuan.add(notebook)
   peca(notebook, caixa(6, 0.35, 4.2, 0.12), "#c9ced8", { p: [0, 0.18, 0], linha: 0.06 })
   peca(notebook, caixa(6, 4, 0.25, 0.12), "#c9ced8", { p: [0, 2.1, -2], r: [-0.25, 0, 0], linha: 0.06 })
   const brilhoTela = new THREE.MeshBasicMaterial({ color: KLEIN })
@@ -186,7 +204,9 @@ export function montarEstudio(cena) {
   return {
     mestre,
     mesa: MESA,
-    luan: v3(-26, 14, 72),
+    mesaLuan,
+    // his head as he shows behind his end of the desk in the podcast's shot (the Filtros source's box in obs.py)
+    luan: v3(-19, 14.5, 55),
     aviao,
     noAr(on) {
       noAr = on
