@@ -121,49 +121,6 @@ export const UPCOMING: Upcoming[] = [
     text: "Uma música nossa quando sai gol, com versão de golaço, de gol decisivo e de gol contra.",
   },
   {
-    id: "filtros-de-voz",
-    status: "agora",
-    tag: "live",
-    title: "Filtros de voz",
-    text: "Minha voz de esquilo, gigante, robô, estádio e mais, sozinha ou junto com o filtro da câmera.",
-  },
-  {
-    id: "modo-narrador",
-    status: "agora",
-    tag: "live",
-    title: "Modo narrador",
-    text: "Fone de narrador, cabine de estádio, torcida no fundo (tambor, palmas, vuvuzela e hinos no meu painel, cada vez de um jeito) e placar de campeonato quando eu narro as partidas da torcida.",
-  },
-  {
-    id: "consultorio",
-    status: "agora",
-    tag: "live",
-    title: "Terapia no consultório",
-    text: "Eu de terapeuta (óculos e barba de Freud) dentro do consultório e a torcida que fala no chat no sofá, com quem mais fala deitado no divã. A respiração de antes vira a cena Respiração.",
-  },
-  {
-    id: "aula",
-    status: "agora",
-    tag: "live",
-    title: "Aula na lousa",
-    text: "Eu de professor numa sala de aula, desenhando na lousa com giz, a torcida nas carteiras, !pergunta pra levantar a mão, detenção pra quem bagunça e a hora da merenda, com o lanche de cada um tirado da bolsa e o meu na mão.",
-  },
-  {
-    id: "sorteio-da-torcida",
-    status: "agora",
-    tag: "live",
-    title: "Sorteio de partidas da torcida",
-    text: "Manda !jogar e o seu rank com !rank: os times saem equilibrados na roleta da live, ou a chave do torneio com pódio no fim, e !palpite pra apostar no placar.",
-  },
-  {
-    id: "lives-de-cada-torcedor",
-    status: "agora",
-    tag: "site",
-    title: "As lives de cada torcedor",
-    text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
-  },
-
-  {
     id: "retrospectiva",
     status: "proximo",
     tag: "site",
@@ -255,7 +212,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-11",
     tag: "live",
     title: "RLCS com a torcida",
-    text: "Assistir o RLCS juntos: pré-jogo animado de cada série, estúdio 3D com a call na bancada e o replay oficial no telão, arquibancada por time e bolão valendo Σ.",
+    text: "Assistir o RLCS juntos: pré-jogo animado de cada série, estúdio 3D com a call na bancada e o replay oficial no telão, arquibancada por time e bolão valendo Σ. Em 12/12 virou o Cinema.",
     media: [
       media("rlcs-pre-jogo", "O pré-jogo animado de uma série: os números de FURIA e Gentle Mates lado a lado, em barras", { video: true }),
       media("rlcs-estudio", "O estúdio 3D do RLCS: o personagem do canal na bancada de análise, com o ranking do bolão no telão"),
@@ -317,6 +274,14 @@ export const SHIPPED: Shipped[] = [
     ],
   },
   {
+    id: "aula",
+    date: "2026-12-06",
+    tag: "live",
+    title: "Aula na lousa",
+    text: "Eu de professor desenhando na lousa, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
+    media: [media("aula", "A sala de aula: o kickoff desenhado a giz na lousa e a torcida de gorro de Natal nas carteiras, duas mãos levantadas com pergunta")],
+  },
+  {
     id: "chute-forte",
     date: "2026-12-04",
     tag: "rlr",
@@ -373,6 +338,14 @@ export const SHIPPED: Shipped[] = [
     credits: [{ by: "neilahm" }],
   },
   {
+    id: "consultorio",
+    date: "2026-12-01",
+    tag: "live",
+    title: "Terapia no consultório",
+    text: "Eu de terapeuta (óculos e barba de Freud) dentro do consultório, a torcida que fala no chat no sofá e quem mais fala deitado no divã.",
+    media: [media("consultorio", "O consultório: o paciente deitado no divã com as falas dele ao lado, e três torcedores esperando no sofá debaixo do diploma de Doutor em Lance Ruim")],
+  },
+  {
     id: "museu",
     date: "2026-11-29",
     tag: "site",
@@ -383,6 +356,15 @@ export const SHIPPED: Shipped[] = [
       media("museu", "A parede do Museu: o double tap do Mukkal13 e o meu gol aéreo saindo da parede, em molduras douradas com as plaquinhas embaixo", { video: true }),
     ],
     credits: [{ by: "exp0nja" }],
+  },
+  {
+    id: "sorteio-da-torcida",
+    date: "2026-11-28",
+    tag: "live",
+    title: "Partidas da torcida",
+    text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
+    href: "/conteudo/rocket-league/museu#titulos",
+    media: [media("partidas-da-torcida", "O pódio do campeonato da torcida: os campeões no degrau de cima, os vice e o terceiro lugar ao lado, e os destaques do torneio embaixo")],
   },
   {
     id: "torcedor-3d",
@@ -507,7 +489,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-18",
     tag: "site",
     title: "Uma página pra cada viewer",
-    text: "O seu torcedor, os Σ, as medalhas, os duelos, os Pix e as partidas comigo, com um cartão que você monta no perfil.",
+    text: "O seu torcedor, os Σ, as medalhas, as lives que você assistiu, os duelos, os Pix e as partidas comigo, com um cartão que você monta no perfil.",
     href: "/torcedor/jpmartins_1",
     media: [
       media("casa-da-comunidade", "A página do jpmartins_1: o cartão com o torcedor de camisa do Fluminense, 721 Σ em Ouro III, as horas, as lives, a sequência e as medalhas"),
@@ -605,7 +587,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor ou o seu torcedor da arquibancada.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor ou o seu torcedor da arquibancada, e a minha voz muda junto.",
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },

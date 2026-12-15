@@ -6,13 +6,23 @@ import { GameIcon } from "@/components/site/game/game-icon"
 import { buttonClass, CardLink, cardClass, Lattice } from "@/components/site/ui"
 import { EPIC_NOTICE, RIOT_NOTICE } from "@/content/notices"
 import type { OtherGame } from "@/lib/diversos"
+import { isArchived } from "@/lib/game"
 import { localize } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
-const CREDITS = localize({
-  pt: "Artes oficiais dos jogos: Psyonix/Epic Games (Rocket League), Riot Games (Valorant) e Maddy Makes Games (Celeste).",
-  en: "The games' official art: Psyonix/Epic Games (Rocket League), Riot Games (Valorant) and Maddy Makes Games (Celeste).",
-})
+/** Whose art the cards show: only the listed games' (an archived game's card, and with it its maker's notice, is gone). */
+const VALORANT = !isArchived("valorant")
+const CREDITS = localize(
+  VALORANT
+    ? {
+        pt: "Artes oficiais dos jogos: Psyonix/Epic Games (Rocket League), Riot Games (Valorant), Maddy Makes Games (Celeste) e Re-Logic (Terraria).",
+        en: "The games' official art: Psyonix/Epic Games (Rocket League), Riot Games (Valorant), Maddy Makes Games (Celeste) and Re-Logic (Terraria).",
+      }
+    : {
+        pt: "Artes oficiais dos jogos: Psyonix/Epic Games (Rocket League), Maddy Makes Games (Celeste) e Re-Logic (Terraria).",
+        en: "The games' official art: Psyonix/Epic Games (Rocket League), Maddy Makes Games (Celeste) and Re-Logic (Terraria).",
+      },
+)
 
 /*
  * The game kit's card (brand/interface.md, "The game kit"): a game's tile on the content list (`GameRow`) and on the
@@ -50,11 +60,12 @@ export function GameArt({ game, games = [], className }: { game: string; games?:
   )
 }
 
-/** The notices the games' makers ask for beside their art: Epic's and Riot's in their own words, in the site's language. */
+/** The notices the games' makers ask for beside their art: Epic's and, while Valorant is listed, Riot's, in their own words, in the site's language. */
 export function GameArtCredits({ className }: { className?: string }) {
   return (
     <p className={cn("text-[12px] leading-[1.6] text-muted", className)}>
-      {CREDITS} {localize(EPIC_NOTICE)} {localize(RIOT_NOTICE)}
+      {CREDITS} {localize(EPIC_NOTICE)}
+      {VALORANT && <> {localize(RIOT_NOTICE)}</>}
     </p>
   )
 }
