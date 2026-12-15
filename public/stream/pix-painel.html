@@ -22,7 +22,8 @@
         before its sender signed in): the name the mural shows and, optionally, their Twitch login, which draws their
         fan there and gives them the Pix's Σ (moved from the old login if it changes).
         A song shows its state (being made, ready, refused and waiting for its sender's new text, couldn't be made,
-        with why): Ouvir plays it here only (the dock's sound isn't on the stream), Pular música cuts it on the live
+        with why; a refused one says when it gives up and plays as a plain alert): Tocar só o anúncio, for one still being made
+        or refused, plays its alert now without it (the overlay held it up to 10 min); Ouvir plays it here only (the dock's sound isn't on the stream), Pular música cuts it on the live
         (or leaves only the announcement), Gerar de novo makes it again (US$ 0,08) and plays it again once ready.
         A ready song says whether its lyrics are in time (the overlay shows them only then); Sincronizar letra asks
         Gemini again (a fraction of a cent, ~15 s), for a song made before it existed or one it missed.
@@ -281,7 +282,7 @@
       function musica(m) {
         const ruim = m.estado === "recusada" || m.estado === "falhou"
         const letra = m.estado === "pronta" && m.letraCantada ? (sincronizada(m) ? " · letra sincronizada" : " · letra sem sincronia") : ""
-        return el("span", { className: `musica${ruim ? " ruim" : ""}`, textContent: `♪ ${ESTILOS[m.estilo] ?? "Música"} · ${m.sobre || "letra própria"} · ${ESTADOS[m.estado] ?? m.estado}${letra}${ruim && m.motivo ? ` (${m.motivo})` : ""}` })
+        return el("span", { className: `musica${ruim ? " ruim" : ""}`, textContent: `♪ ${ESTILOS[m.estilo] ?? "Música"} · ${m.sobre || "letra própria"} · ${ESTADOS[m.estado] ?? m.estado}${letra}${ruim && m.motivo ? ` (${m.motivo})` : ""}${m.estado === "recusada" && m.recusadaEm ? ` · sem texto novo, toca só o anúncio às ${hora(new Date(m.recusadaEm + 10 * 60_000).toISOString())}` : ""}` })
       }
       let ouvindo = null
       function ouvir(url) {
@@ -413,6 +414,10 @@
                     botao("Repetir", () => agir({ acao: "repetir", pix: p.sk })),
                     p.musica?.url ? botao("Ouvir", () => ouvir(p.musica.url)) : "",
                     p.musica?.estado === "pronta" && !p.exibido && !p.pular ? botao("Pular música", () => agir({ acao: "pular", pix: p.sk })) : "",
+                    // A song still being made or refused holds its alert (up to 10 min for a new text): play the announcement now.
+                    (p.musica?.estado === "recusada" || p.musica?.estado === "gerando") && !p.exibido && !p.pular
+                      ? botao("Tocar só o anúncio", () => agir({ acao: "pular", pix: p.sk }))
+                      : "",
                     p.musica?.estado === "pronta" && p.musica.letraCantada ? botao("Sincronizar letra", (e) => sincronizar(e.currentTarget, p.sk)) : "",
                     p.musica && p.musica.estado !== "gerando" ? botao("Gerar de novo", () => confirm("Gerar a música de novo? Custa uns R$ 0,45, e ela toca de novo quando ficar pronta.") && agir({ acao: "musica", pix: p.sk })) : "",
                     // Every Pix with a name or words shows them on the mural (an old one too, ticked or not); taking it off leaves its value, as anonymous.

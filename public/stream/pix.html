@@ -505,8 +505,9 @@
       const MUSICA_FADE = 3
       const MUSICA_GANHO = 0.6
       const ESTILOS = { funk: "Funk", sertanejo: "Sertanejo", pagode: "Pagode", forro: "Forró", rock: "Rock", rap: "Rap", eletronica: "Eletrônica", pop: "Pop" }
-      // Ready to play: a plain Pix, a song made, or one that couldn't be (it plays as a plain alert).
-      const pronto = (p) => !p.musica || p.musica.estado === "pronta" || p.musica.estado === "falhou"
+      // Ready to play: a plain Pix, a song made, or one that couldn't be (it plays as a plain alert), or one the dock
+      // asked to play now without its song ("Tocar só o anúncio": a refused song waited up to 10 min, 2026-12-15).
+      const pronto = (p) => !p.musica || p.pular || p.musica.estado === "pronta" || p.musica.estado === "falhou"
 
       // Chrome only plays after a click (OBS needs none): the page says so while it's muted.
       const som = new AudioContext()
