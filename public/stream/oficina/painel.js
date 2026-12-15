@@ -31,6 +31,7 @@ const ESTADOS = {
   pensando: "pensando",
   esperando: "esperando você",
   pronto: "pronto",
+  entregue: "entregue!",
   parado: "parado",
   fora: "fechada",
 }

@@ -476,7 +476,7 @@
         telao: "No navegador",
         expedicao: "Publicando",
       }
-      const ESTADOS = { pensando: "Pensando", esperando: "Chamando o Luan", pronto: "Pronto!", parado: "Descansando", ausente: "Fora da oficina" }
+      const ESTADOS = { pensando: "Pensando", esperando: "Chamando o Luan", pronto: "Pronto!", entregue: "Entregue!", parado: "Descansando", ausente: "Fora da oficina" }
       const status = (b) => (b.estado === "trabalhando" ? ROTULOS[b.estacao] ?? "Trabalhando" : ESTADOS[b.estado] ?? "")
 
       let estado = { cortina: false, bancadas: [] }
@@ -813,6 +813,9 @@
             return { lugar: bancada.chamar, clipe: "em_pe", chave: "esperando", mao: true }
           case "pronto":
             return { lugar: bancada.lugar, clipe: "em_pe", chave: "pronto" }
+          // its session ended: it takes the work to the shipping hatch, and the bench is freed a little later
+          case "entregue":
+            return { lugar: lugarNaEstacao("expedicao", quem), clipe: "em_pe", chave: "entregue" }
           default:
             return { lugar: bancada.banco, clipe: "sentado_quieto", sentado: true, chave: "parado" }
         }
@@ -864,7 +867,7 @@
           x.c.v.raiz.visible = b.presente && x.c.carregado
           // a new state shows at once when it's about Luan (calling, done); a station keeps its Claudinho 2.5 s at least
           const alvo = alvoDe(b, bancada, `b${i}`)
-          const urgente = alvo.chave === "esperando" || alvo.chave === "pronto" || x.chave === "parado"
+          const urgente = alvo.chave === "esperando" || alvo.chave === "pronto" || alvo.chave === "entregue" || x.chave === "parado"
           if (alvo.chave !== x.chave && (urgente || t - x.desde > 2.5)) {
             if (x.chave && x.chave !== alvo.chave) largar(`b${i}`), alvo.lugar === bancada.lugar || alvo.chave === b.estacao ? null : null
             if (alvo.chave !== "pronto" || x.chave !== "pronto") x.c.irPara(alvo.lugar, alvo)
@@ -872,6 +875,11 @@
             if (alvo.chave === "pronto" && x.estado !== "pronto") setTimeout(() => x.c.fazer("passinho", 4.5), 300)
             if (alvo.chave === "esperando" && x.chave !== "esperando") diretor.olhar(i, 7)
             if (alvo.chave === "pronto" && x.chave !== "pronto") diretor.olhar(i, 6)
+            if (alvo.chave === "entregue" && x.chave !== "entregue") {
+              diretor.olhar(i, 9)
+              // the dance once it's there
+              setTimeout(() => x.c.fazer("passinho", 5), 3500)
+            }
             x.chave = alvo.chave
             x.desde = t
             if (alvo.chave !== b.estacao) largar(`b${i}`)
@@ -901,13 +909,13 @@
           el.querySelector(".ajud").textContent = n ? `+ ${n} ${n === 1 ? "ajudante" : "ajudantes"}` : ""
           const balao = el.balao
           const cabeca = b.presente && x.c.v.osso("cabeca", new THREE.Vector3())
-          const fala = b.estado === "esperando" ? "!" : b.estado === "pronto" ? "Pronto!" : b.estado === "pensando" ? "pontos" : ""
+          const fala = b.estado === "esperando" ? "!" : b.estado === "pronto" ? "Pronto!" : b.estado === "entregue" ? "Entregue!" : b.estado === "pensando" ? "pontos" : ""
           balao.style.opacity = cabeca && fala ? "1" : "0"
           if (cabeca && fala) {
             const [hx, hy] = naTela(cabeca.add(new THREE.Vector3(0, ESCALA * 0.3, 0)))
             balao.style.left = `${hx}px`
             balao.style.top = `${hy}px`
-            balao.className = `balao${b.estado === "esperando" ? " chama" : b.estado === "pronto" ? " pronto" : ""}`
+            balao.className = `balao${b.estado === "esperando" ? " chama" : b.estado === "pronto" || b.estado === "entregue" ? " pronto" : ""}`
             const html = fala === "pontos" ? `<span class="pontos"><i>●</i><i>●</i><i>●</i></span>` : fala
             if (balao.dataset.html !== html) (balao.innerHTML = html), (balao.dataset.html = html)
           }

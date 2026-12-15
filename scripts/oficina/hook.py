@@ -125,6 +125,9 @@ def reduzir(d):
         saida["evento"] = "ajudante-"
         saida["ajudante"] = str(ajudante or d.get("agent_type") or "ajudante")[:40]
     elif ev == "SessionEnd":
+        # a /clear ends the session's id, not the session: its bench stays (the oficina delivers only a real end)
+        if d.get("reason") == "clear":
+            return None
         saida["evento"] = "fim"
     else:
         return None

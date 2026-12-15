@@ -77,6 +77,11 @@ try {
 } catch {
   // first run
 }
+// Delivered (Luan, 2026-12-15: "quando uma sessão acabar… dar ela como entregue e tirar ela da bancada
+// automaticamente"): a bench whose session really ended (SessionEnd, never a /clear) shows its Claudinho taking the
+// work to the shipping hatch, "Entregue!", for ENTREGA ms, and then the bench is freed by itself. chave → { em }
+const entregas = new Map()
+const ENTREGA = 25_000
 const vitrine = criarVitrine({ pasta: VITRINE, aoMudar: () => avisar() })
 function salvar() {
   fs.mkdirSync(path.dirname(ARQUIVO), { recursive: true })
@@ -106,6 +111,8 @@ export function aplicar(e, agora = Date.now()) {
   if (!e || !EVENTOS.has(e.evento)) return false
   if (e.estacao && !ESTACOES.includes(e.estacao)) e.estacao = null
   const s = sessaoDe(e)
+  // back before its bench was freed (a resumed session on the same process): not delivered after all
+  if (e.evento !== "fim") entregas.delete(s.chave)
   // the tool events run async (instalar.mjs): one that left before the turn ended may arrive after it
   const t = Number(e.t) * 1000 || agora
   if (["ferramenta", "feito", "falhou", "esperando"].includes(e.evento) && t < (s.fimDoTurno ?? 0)) return false
@@ -157,6 +164,7 @@ export function aplicar(e, agora = Date.now()) {
     case "ajudante-":
       break
     case "fim":
+      if (config.bancadas.some((b) => b.chave === s.chave && !ehCodex(b))) entregas.set(s.chave, { em: agora })
       sessoes.delete(s.chave)
       break
   }
@@ -166,6 +174,18 @@ export function aplicar(e, agora = Date.now()) {
 /** Time moves a Claudinho along when nothing comes: done → resting, a long stretch without news → back to thinking. */
 export function passarTempo(agora = Date.now()) {
   let mudou = false
+  for (const [chave, ent] of entregas) {
+    if (agora - ent.em < ENTREGA) continue
+    entregas.delete(chave)
+    const b = config.bancadas.find((x) => x.chave === chave)
+    if (!b) continue
+    config.bancadas = config.bancadas.filter((x) => x.chave !== chave)
+    if (config.plano.seguir === chave) config.plano.seguir = null
+    vitrine.bancadaSaiu(chave)
+    salvar()
+    anotar({ quem: "aviso", texto: `Bancada ${b.rotulo || "sem nome"} entregue: a sessão acabou e a bancada ficou livre.` })
+    mudou = true
+  }
   for (const s of sessoes.values()) {
     if (s.estado === "pronto" && agora - s.desde > 90_000) {
       Object.assign(s, { estado: "parado", desde: agora })
@@ -209,6 +229,21 @@ export function vistaDaCena(agora = Date.now()) {
     fala: fala && agora - fala.em < 90_000 ? { id: fala.id, vez: fala.vez ?? 0, texto: fala.texto, audio: fala.audio, idade: Math.round((agora - fala.em) / 1000) } : null,
     bancadas: config.bancadas.map((b, i) => {
       const s = sessoes.get(b.chave)
+      const ent = entregas.get(b.chave)
+      if (ent)
+        return {
+          i,
+          rotulo: b.rotulo || `Claudinho ${i + 1}`,
+          cor: CORES.includes(b.cor) ? b.cor : CORES[i % CORES.length],
+          presente: true,
+          cerebro: "claude",
+          estado: "entregue",
+          estacao: "expedicao",
+          ha: Math.round((agora - ent.em) / 1000),
+          acoes: 0,
+          falhou: null,
+          ajudantes: [],
+        }
       return {
         i,
         rotulo: b.rotulo || `Claudinho ${i + 1}`,
