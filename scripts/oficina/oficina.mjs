@@ -499,6 +499,18 @@ function recadoAoCodex(b, mensagem) {
 const OCUPADO = new Set(["pensando", "trabalhando", "esperando"])
 /** The next message of a Codex bench, when it isn't busy: Luan's own turn in VS Code or the terminal goes first. */
 function andarCodex(chave) {
+  try {
+    entregarAoCodex(chave)
+  } catch (erro) {
+    // never silent again (a throw here went down with the host's output parsing, 2026-12-15)
+    const r = recadosDoCodex.get(chave)
+    if (r) r.rodando = false
+    const b = config.bancadas.find((x) => x.chave === chave)
+    console.error(`codex (${b?.rotulo}): ${erro.stack ?? erro}`)
+    anotar({ quem: "aviso", texto: `O recado pra ${b?.rotulo || "bancada do Codex"} não saiu: ${String(erro.message ?? erro).slice(0, 160)}` })
+  }
+}
+function entregarAoCodex(chave) {
   const r = recadosDoCodex.get(chave)
   const b = config.bancadas.find((x) => x.chave === chave)
   if (!r || r.rodando || !r.fila.length) return
@@ -514,28 +526,18 @@ function andarCodex(chave) {
   const id = s?.sessao ?? b.sessao
   const rollout = id && rolloutDoCodex(id)
   if (!rollout) return anotar({ quem: "aviso", texto: `Não achei a sessão do Codex da ${b.rotulo || "bancada"}.` })
-  const linhas = fs.readFileSync(rollout, "utf8").split("\n")
-  let cwd = os.homedir()
-  let turno = null
-  try {
-    cwd = JSON.parse(linhas[0]).payload?.cwd || cwd
-  } catch {
-    // keep the home folder
-  }
-  for (let i = linhas.length - 1; i >= 0 && !turno; i--) {
-    if (!linhas[i].includes('"turn_context"')) continue
-    try {
-      turno = JSON.parse(linhas[i]).payload
-    } catch {
-      // a line being written
-    }
-  }
+  // a long thread's file runs to hundreds of MB (his characters' one: 870 MB, past what a string holds): only its
+  // first line (the cwd) and its tail (the latest turn_context) are read
+  const { cwd, turno } = lerRollout(rollout)
   const saida = path.join(os.tmpdir(), `oficina-codex-${crypto.randomBytes(4).toString("hex")}.txt`)
   const pedido = `${mensagem}\n\n(Isso veio do Luan pela Oficina, a cena da live onde as bancadas trabalham. Sua última mensagem vai ser resumida e falada na live: termine com uma ou duas frases do que fez, sem caminhos nem comandos. Pra ele ver algo na live (uma imagem, um vídeo, uma página local), mande pra vitrine: node ${COMANDO_VITRINE} <arquivo ou http://localhost…> --titulo "o que é". Só vai pro ar quando ele aprovar.)`
   r.rodando = true
   if (s) aplicar({ evento: "pensando", sessao: s.sessao, cerebro: "codex", t: Date.now() / 1000 })
   avisar()
-  const args = ["exec", "resume", id, "-", "-o", saida, "--skip-git-repo-check", ...acessoDoCodex(turno)]
+  // Codex open on this PC (the terminal or VS Code, through its app server): the turn runs in there, so it shows where
+  // Luan is looking, with the settings the thread has there; else a turn of its own, with the access the thread uses
+  const remoto = fs.existsSync(SOCKET_DO_CODEX) ? ["--remote", `unix://${SOCKET_DO_CODEX}`] : null
+  const args = ["exec", "resume", id, "-", "-o", saida, ...(remoto ?? ["--skip-git-repo-check", ...acessoDoCodex(turno)])]
   const p = spawn(CODEX_BIN, args, { cwd: fs.existsSync(cwd) ? cwd : os.homedir(), stdio: ["pipe", "ignore", "pipe"] })
   p.stdin.end(pedido)
   let erros = ""
@@ -562,6 +564,41 @@ function andarCodex(chave) {
     avisar()
     andarCodex(chave)
   })
+}
+const SOCKET_DO_CODEX = path.join(CODEX, "app-server-control/app-server-control.sock")
+/** The cwd (the first line) and the latest turn_context (searched from the end) of a thread's file. */
+export function lerRollout(arquivo) {
+  let cwd = os.homedir()
+  let turno = null
+  const fd = fs.openSync(arquivo, "r")
+  try {
+    const tamanho = fs.fstatSync(fd).size
+    const inicio = Buffer.alloc(Math.min(tamanho, 256 * 1024))
+    fs.readSync(fd, inicio, 0, inicio.length, 0)
+    try {
+      cwd = JSON.parse(inicio.toString("utf8").split("\n")[0]).payload?.cwd || cwd
+    } catch {
+      // a first line longer than that: keep the home folder
+    }
+    for (let janela = 1 << 20; !turno && janela <= 64 << 20; janela *= 4) {
+      const n = Math.min(tamanho, janela)
+      const fim = Buffer.alloc(n)
+      fs.readSync(fd, fim, 0, n, tamanho - n)
+      const linhas = fim.toString("utf8").split("\n")
+      for (let i = linhas.length - 1; i >= 0 && !turno; i--) {
+        if (!linhas[i].includes('"turn_context"')) continue
+        try {
+          turno = JSON.parse(linhas[i]).payload
+        } catch {
+          // cut by the window, or being written
+        }
+      }
+      if (n === tamanho) break
+    }
+  } finally {
+    fs.closeSync(fd)
+  }
+  return { cwd, turno }
 }
 const CODEX_BIN = fs.existsSync(path.join(os.homedir(), ".local/bin/codex")) ? path.join(os.homedir(), ".local/bin/codex") : "codex"
 

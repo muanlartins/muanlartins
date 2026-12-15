@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { acessoDoCodex, aplicar, nomeDoAnexo, origemPermitida, passarTempo, vistaDaCena } from "./oficina.mjs"
+import { acessoDoCodex, aplicar, lerRollout, nomeDoAnexo, origemPermitida, passarTempo, vistaDaCena } from "./oficina.mjs"
 import { criarVitrine, paginaLocal } from "./vitrine.mjs"
 
 const hook = (evento) =>
@@ -125,4 +125,17 @@ test("um anexo guarda o nome do arquivo sem caminho", () => {
   assert.equal(nomeDoAnexo("referência 1.png"), "referência 1.png")
   assert.equal(nomeDoAnexo(""), "colado.bin")
   assert.ok(!nomeDoAnexo("a/b\\c:d").includes("/"))
+})
+
+test("a conversa do Codex é lida pelo começo e pelo fim, por maior que seja", () => {
+  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "rollout-")), "r.jsonl")
+  const meio = `${JSON.stringify({ type: "response_item", payload: { texto: "x".repeat(4000) } })}\n`.repeat(2000)
+  fs.writeFileSync(
+    f,
+    `${JSON.stringify({ type: "session_meta", payload: { cwd: "/tmp" } })}\n${JSON.stringify({ type: "turn_context", payload: { sandbox_policy: { type: "read-only" } } })}\n${meio}${JSON.stringify({ type: "turn_context", payload: { sandbox_policy: { type: "danger-full-access" }, approval_policy: "never" } })}\n${meio}`,
+  )
+  const { cwd, turno } = lerRollout(f)
+  assert.equal(cwd, "/tmp")
+  assert.equal(turno.sandbox_policy.type, "danger-full-access", "o último, não o primeiro")
+  fs.rmSync(path.dirname(f), { recursive: true, force: true })
 })
