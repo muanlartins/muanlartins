@@ -94,8 +94,12 @@ def servico():
             elif comando == "comecar":
                 with trava:
                     estado["gravando"] = bytearray(folga)
+                # the mic's ffmpeg.exe can die under it (2026-12-15: it lived in the console of the terminal that
+                # started the server, and closing that window killed it): opened again, losing only its first seconds
                 if not estado["microfone"] or estado["microfone"].poll() is not None:
-                    dizer(erro="o microfone não está aberto")
+                    estado["microfone"] = legenda.listen(None)
+                    threading.Thread(target=ler, args=(estado["microfone"],), daemon=True).start()
+                    dizer(pronto=True)
             elif comando == "parar":
                 with trava:
                     ouvido, estado["gravando"] = estado["gravando"] or bytearray(), None
