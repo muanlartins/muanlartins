@@ -951,12 +951,19 @@ export function montarPainelOficina(raiz) {
   falar.addEventListener("pointerup", soltar)
   falar.addEventListener("pointercancel", soltar)
   // Space held anywhere in the tab but in a field
+  // (held, the key repeats: every repeat is kept from scrolling the panel too, as Luan saw on 2026-12-15, and the
+  // keyup from "clicking" whatever button has the focus)
+  const espacoNoPainel = (ev) => ev.code === "Space" && !raiz.hidden && !raiz.closest("[hidden]") && !ev.target.closest?.("input, textarea, select")
   addEventListener("keydown", (ev) => {
-    if (ev.code !== "Space" || ev.repeat || raiz.hidden || raiz.closest("[hidden]") || ev.target.closest?.("input, textarea, select")) return
+    if (!espacoNoPainel(ev)) return
     ev.preventDefault()
-    comecar()
+    if (!ev.repeat) comecar()
   })
-  addEventListener("keyup", (ev) => ev.code === "Space" && soltar())
+  addEventListener("keyup", (ev) => {
+    if (ev.code !== "Space") return
+    if (espacoNoPainel(ev)) ev.preventDefault()
+    soltar()
+  })
   addEventListener("blur", soltar)
   $("reiniciar").onclick = () =>
     fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "reiniciar" }) }).catch(() => {})
