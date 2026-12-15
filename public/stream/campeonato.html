@@ -5351,15 +5351,6 @@
         Object.assign($("torcida"), { hidden: false, src: `torcida.html?cena=campeonato&x=560&largura=1320&altura=190&lugares=30&dicas=0${repassar}` })
         // Off the air it stops drawing (OBS's events reach only this page).
         const ativo = (sim) => paraTorcida({ torcida: "ativo", sim })
-        // The live captions over the stand (legenda.js in the copy): OBS's events reach only this page, so pass on the
-        // Partidas dock's switch and the Anúncios dock's breaks (captions on during an ad, 2026-12-15).
-        for (const nome of ["muanlartins-torcida", "muanlartins-anuncios"]) {
-          addEventListener(nome, ({ detail }) => {
-            if (nome === "muanlartins-torcida" && detail?.tipo !== "legenda") return
-            const w = $("torcida").contentWindow
-            if (w) w.dispatchEvent(new w.CustomEvent(nome, { detail }))
-          })
-        }
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
         try {
           window.obsstudio?.getCurrentScene?.((cena) => cena?.name === "Campeonato" && ativo(true))

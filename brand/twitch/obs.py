@@ -230,7 +230,7 @@ def stand(name, page):
 
 crowd = stand("Torcida", "torcida.html")
 # The live captions where there's no stand (Luan, 2026-12-15: "em todo lugar possível"): legendas.html, one source on
-# top of those scenes, a band low in the middle; Jogo's stand and Conversa's and Campeonato's copies draw their own.
+# top of those scenes, a band low in the middle; Jogo's stand, Conversa's copy of it and campeonato.html draw their own.
 # On with the Partidas dock's "Legendas ao vivo", and by themselves while a Twitch ad break runs (the Anúncios dock).
 captions = browser("Legendas", "legendas.html")
 captions["settings"]["fps"] = 30
