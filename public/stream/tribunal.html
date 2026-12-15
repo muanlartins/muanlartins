@@ -638,6 +638,7 @@
       // The judge's bench: high, wide, on a dais; a gold plate in front. JUIZ_Z is where the judge stands.
       const BANCADA = { x: 0, z: -17, w: 20, h: 7.4, d: 4.2 }
       const JUIZ_POS = new V3(0, 2.4, BANCADA.z - 2.6) // on the dais, behind the bench
+      const JUIZ_QUADRIL = 0 // his hips over the bench's top
       const bancada = new THREE.Group()
       bancada.position.set(BANCADA.x, 0, BANCADA.z)
       cena.add(bancada)
@@ -743,7 +744,7 @@
       for (const s of [-1, 1]) peca(grade, caixa(0.6, 3.8, 0.8, 0.15), MADEIRA_ESC, { p: [s * 2.4, 1.9, 0] })
       const ESCALA = Number(params.get("fa")) || 7.8
       const ASSENTO_Y = 2.4
-      const ESCALA_PAPEL = Number(params.get("papel")) || 11.5
+      const ESCALA_PAPEL = Number(params.get("papel")) || 10
       const FILAS = [
         { z: 10, y: 0, n: 8 },
         { z: 14.6, y: 1.6, n: 9 },
@@ -804,7 +805,7 @@
       const barras = []
       const CW = DW + 1.2
       const CD = DD + 1.2
-      const CH = 8.2
+      const CH = 10.2
       for (const [x, z, w, d] of [[0, CD / 2, CW, 0], [0, -CD / 2, CW, 0], [-CW / 2, 0, 0, CD], [CW / 2, 0, 0, CD]]) {
         const n = Math.round((w + d) / 0.95)
         for (let k = 0; k <= n; k++) {
@@ -876,13 +877,15 @@
         const p = { login, boneco: b, olhar: 0, falaAte: 0, balao: null, alvoGiro: 0, pronto: false }
         b.pronto.then((ok) => {
           if (!ok) return
-          // the height standing, from the feet (the judge stands so the bench covers him from the chest down)
+          // raiz's origin is the clip's hips (vivo.js): standing, the hips' height over the feet puts them on the floor
           b.acao("parado", { transicao: 0 })
           b.atualizar(0)
+          b.raiz.updateMatrixWorld(true)
           const caixaB = new THREE.Box3().setFromObject(b.raiz, true)
           p.altura = caixaB.max.y - caixaB.min.y
-          p.pes = caixaB.min.y - b.raiz.position.y
+          p.quadril = b.raiz.getWorldPosition(new V3()).y - caixaB.min.y
           p.pronto = true
+          p.aoFicarPronto?.()
         })
         cena.add(b.raiz)
         return p
@@ -933,9 +936,16 @@
           }
           p.papel = papel
           const l = LUGAR[papel]
+          // standing on their floor (the dock's and the witness box's are raised): the hips over it
+          p.aoFicarPronto = () => {
+            if (p.fugindo || p.fugiu) return
+            p.boneco.raiz.position.copy(l.pos)
+            p.boneco.raiz.position.y += p.quadril ?? 0
+          }
           if (!p.fugindo && !p.fugiu) {
             p.boneco.raiz.position.copy(l.pos)
             p.boneco.raiz.rotation.y = l.giro
+            if (p.pronto) p.aoFicarPronto()
           }
           p.giroBase = l.giro
           tagDe(p, papel)
@@ -1228,6 +1238,7 @@
         p.preso = true
         p.boneco.raiz.visible = true
         p.boneco.raiz.position.copy(LUGAR.reu.pos)
+        p.boneco.raiz.position.y += p.quadril ?? 0
         p.boneco.raiz.rotation.y = 0
         $("procurado").classList.remove("on")
         alarme(false)
@@ -1400,8 +1411,8 @@
         juiz.boneco.raiz.position.copy(JUIZ_POS)
         juiz.boneco.pronto.then(() => {
           juiz.boneco.acao("parado", { transicao: 0 })
-          // the chest at the bench's top
-          setTimeout(() => juiz.altura && (juiz.boneco.raiz.position.y = BANCADA.h + 0.4 - juiz.altura * 0.62 - (juiz.pes ?? 0)), 0)
+          // standing behind the bench, which covers him from the waist down
+          setTimeout(() => juiz.quadril && (juiz.boneco.raiz.position.y = BANCADA.h + 0.4 + JUIZ_QUADRIL), 0)
         })
       }
 
@@ -1549,7 +1560,10 @@
               if (t > 0.9) {
                 fuga.fase = "sair"
                 fuga.desde = agora
-                fuga.passos = [new V3(DOCA.x, 0.5, DOCA.z + CD / 2 + 2.5), new V3(-10, 0, DOCA.z + 3.6), new V3(PORTA.x + 3.5, 0, PORTA.z)]
+                // out of the dock (its floor) down to the court's floor, the hips always over the feet
+                const q = p.quadril ?? 0
+                // in front of the defence (her table's front edge runs from (-10.4, -6.6) to (-18.2, -3.1)), round its end, to the door
+                fuga.passos = [new V3(DOCA.x, 0.5 + q, DOCA.z + CD / 2 + 2.5), new V3(-10, q, 1), new V3(-22, q, -0.5), new V3(-27, q, -8), new V3(PORTA.x + 3.5, q, PORTA.z)]
                 b.acao(clipe(p, "andar"))
                 alarme(true, 9)
                 carimbar("FUGIU!", { cor: "#d6283a", sub: "O réu escapou" })
@@ -1632,9 +1646,14 @@
           if (p.lugar !== undefined) {
             const l = lugares[p.lugar]
             let y = l.y + ASSENTO_Y
-            if (r === "festa" || r === "pe") {
+            if (r === "pe") {
+              // "Todos de pé": standing up for the court
               if (b.tem("em_pe")) b.acao("em_pe")
-              y = l.y + (r === "festa" ? Math.abs(Math.sin(s * 7 + p.fase)) * 1.4 : 0)
+              y = l.y + (p.quadril ?? 0)
+            } else if (r === "festa") {
+              // cheering bouncing on the bench, so the court behind them stays in view
+              b.acao(clipe(p, "sentado_falando", "sentado"))
+              y += Math.abs(Math.sin(s * 7 + p.fase)) * 1.3
               b.raiz.rotation.y = Math.PI + Math.sin(s * 3 + p.fase) * 0.4
             } else {
               b.acao(clipe(p, agora < p.falaAte ? "sentado_falando" : "sentado_quieto", "sentado"))
@@ -1670,12 +1689,39 @@
               p.balao.remove()
               p.balao = null
             } else {
-              p.balao.style.left = `${Math.max(240, Math.min(W - 700, ptTopo.x))}px`
-              p.balao.style.top = `${ptTopo.y - (p.tag ? 64 : 0)}px`
+              // a role's balloon is big only while they have the word, so last act's line steps back
+              if (p.papel) {
+                const comPalavra = atoAtual().quem && estado.papeis?.[atoAtual().quem] === p.login
+                p.balao.classList.toggle("grande", Boolean(comPalavra))
+                p.balao.classList.toggle("calado", !comPalavra)
+              }
+              baloes.push({ el: p.balao, x: ptTopo.x, y: ptTopo.y - (p.tag ? 64 : 0) })
             }
           }
         }
+        arrumarBaloes(baloes)
+        baloes.length = 0
         render.render(cena, camera)
+      }
+      // Balloons never cover each other: the one with the word first, the others moved up over whatever they'd cover.
+      const baloes = []
+      function arrumarBaloes(lista) {
+        lista.sort((a, b) => Number(b.el.classList.contains("grande")) - Number(a.el.classList.contains("grande")))
+        const postos = []
+        for (const b of lista) {
+          const w = b.el.offsetWidth, h = b.el.offsetHeight
+          // off the screen's edges and, up high, off the order of the session on the right
+          b.x = Math.max(40 + w / 2, Math.min(W - (b.y - h < 520 ? 412 : 40) - w / 2, b.x))
+          let y = b.y
+          for (let volta = 0; volta < 6; volta++) {
+            const bate = postos.find((o) => Math.abs(o.x - b.x) < (o.w + w) / 2 + 8 && y > o.y - o.h - 8 && y - h < o.y + 8)
+            if (!bate) break
+            y = bate.y - bate.h - 10
+          }
+          postos.push({ x: b.x, y, w, h })
+          b.el.style.left = `${b.x}px`
+          b.el.style.top = `${Math.max(h + 8, y)}px`
+        }
       }
       function laco(agora) {
         requestAnimationFrame(laco)
