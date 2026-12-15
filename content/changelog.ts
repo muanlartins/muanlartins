@@ -39,6 +39,7 @@ export const PEOPLE = {
   erikmd01: { name: "ErikMD01", where: "twitch", login: "erikmd01", url: "https://www.twitch.tv/erikmd01" },
   exp0nja: { name: "Exp0nja", where: "twitch", login: "exp0nja", url: "https://www.twitch.tv/exp0nja" },
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
+  o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -113,6 +114,14 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  * here as soon as he decides it, and moves to SHIPPED when it's released (AGENTS.md, "The roadmap and the changelog").
  */
 export const UPCOMING: Upcoming[] = [
+  {
+    id: "tribunal",
+    status: "agora",
+    tag: "live",
+    title: "Tribunal",
+    text: "Eu de juiz numa corte em 3D: réu, quem acusa, defesa e acusação escolhidos da torcida, os atos na tela, sentença no martelo e cadeia pra quem for culpado, com direito a fuga.",
+    credits: [{ by: "o_jkxss" }],
+  },
   {
     id: "retrospectiva",
     status: "proximo",
