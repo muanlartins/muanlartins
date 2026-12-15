@@ -899,7 +899,7 @@
         b.pronto.then((ok) => {
           if (!ok) return
           // raiz's origin is the clip's hips (vivo.js): standing, the hips' height over the feet puts them on the floor
-          b.acao("parado", { transicao: 0 })
+          b.acao(b.tem("em_pe") ? "em_pe" : "parado", { transicao: 0 })
           b.atualizar(0)
           b.raiz.updateMatrixWorld(true)
           const caixaB = new THREE.Box3().setFromObject(b.raiz, true)
@@ -911,7 +911,12 @@
         cena.add(b.raiz)
         return p
       }
-      const clipe = (p, ...nomes) => nomes.find((n) => p.boneco.tem(n)) ?? "parado"
+      // the clip they have among `nomes`, else the standing idle ("parado" is the model's rest pose, arms out)
+      const clipe = (p, ...nomes) => [...nomes, "em_pe"].find((n) => p.boneco.tem(n)) ?? "parado"
+      // a reaction of a role for `seg` seconds (a clip and a face), over their standing or talking
+      function gesto(p, nome, seg = 3, cara = null) {
+        if (p) p.gesto = { nome, cara, ate: performance.now() + seg * 1000 }
+      }
       function sumir(p) {
         cena.remove(p.boneco.raiz)
         p.boneco.descartar()
@@ -970,7 +975,7 @@
           }
           p.giroBase = l.giro
           tagDe(p, papel)
-          p.boneco.pronto.then(() => p.boneco.acao(p.preso ? clipe(p, "emburrado") : "parado", { transicao: 0 }))
+          p.boneco.pronto.then(() => p.boneco.acao(p.preso ? clipe(p, "emburrado") : clipe(p, "em_pe"), { transicao: 0 }))
         }
       }
 
@@ -1215,6 +1220,7 @@
       }
 
       const reuDe = () => pessoas.get(estado.papeis?.reu)
+      const papel = (qual) => pessoas.get(estado.papeis?.[qual])
       let prisao = null // { login, desde, ate }
       let fuga = null // { login, fase, desde }
       function prender(seg = 120) {
@@ -1236,7 +1242,7 @@
         const p = reuDe()
         if (p) {
           p.preso = false
-          p.boneco.acao("parado")
+          gesto(p, "passinho", 2.5, "alegre")
         }
         prisao = null
         cela.userData.subindo = true
@@ -1316,14 +1322,20 @@
               if (p) {
                 // the wanted poster's photo: now, while they face the camera in the dock
                 retratoDe(p)
-                p.boneco.acao(clipe(p, "nao", "parado"))
+                gesto(p, "nao", 3.5, "triste")
               }
+              // the accusation celebrates, the defence sulks
+              gesto(papel("acusador"), "passinho", 3.5, "alegre")
+              gesto(papel("promotor"), "passinho", 3, "alegre")
+              gesto(papel("defesa"), "emburrado", 4, "triste")
             } else {
               carimbar("INOCENTE", { cor: "#1f8a4c", sub: "Absolvido" })
               tocar("festa")
               plateiaReage("festa", 4)
-              const p = reuDe()
-              if (p) p.boneco.acao(clipe(p, "passinho", "parado"))
+              gesto(reuDe(), "passinho", 4, "alegre")
+              gesto(papel("defesa"), "passinho", 4, "alegre")
+              gesto(papel("acusador"), "nao", 3, "triste")
+              gesto(papel("promotor"), "emburrado", 4, "triste")
             }
           }, 1100)
         }
@@ -1348,6 +1360,19 @@
             martelar(1)
             carimbar("OBJEÇÃO!", { cor: c.resultado === "aceita" ? "#1f8a4c" : "#d6283a", sub: c.resultado === "aceita" ? "Aceita" : "Negada" })
             tocar("oh")
+            {
+              // who objects is the other side of whoever has the word (the defence, when nobody's side has it)
+              const fala = atoAtual().quem
+              const objetor = papel(fala === "defesa" || fala === "reu" ? "promotor" : "defesa")
+              const falante = fala ? papel(fala) : null
+              if (c.resultado === "aceita") {
+                gesto(objetor, "passinho", 2.5, "alegre")
+                gesto(falante, "emburrado", 3, "triste")
+              } else {
+                gesto(objetor, "nao", 2.5, "triste")
+                gesto(falante, "passinho", 2.5, "alegre")
+              }
+            }
             break
           case "prender":
             prender(c.segundos ?? 120)
@@ -1431,7 +1456,7 @@
         juiz = criar(CHANNEL, ESCALA_PAPEL * 1.2)
         juiz.boneco.raiz.position.copy(JUIZ_POS)
         juiz.boneco.pronto.then(() => {
-          juiz.boneco.acao("parado", { transicao: 0 })
+          juiz.boneco.acao(clipe(juiz, "em_pe"), { transicao: 0 })
           // standing behind the bench, which covers him from the waist down
           setTimeout(() => juiz.quadril && (juiz.boneco.raiz.position.y = BANCADA.h + 0.4 + JUIZ_QUADRIL), 0)
         })
@@ -1492,11 +1517,19 @@
         }
         cabecaMartelo.rotation.z = -ergue
         // the judge holds it
+        const martelando = batidas.length > 0 && agora > batidas[0].t - 350
         if (juiz?.pronto) {
-          cabecaMartelo.children[0].getWorldPosition(pontaMartelo)
-          juiz.boneco.alcancar({ R: pontaMartelo })
+          // his hand goes to the gavel only for the hits, eased in from where it hangs and back; deliberating, arms folded
+          juiz.peso = (juiz.peso ?? 0) + ((martelando ? 1 : 0) - (juiz.peso ?? 0)) * Math.min(1, dt * 7)
+          juiz.boneco.acao(estado.ato === "deliberacao" && !martelando ? clipe(juiz, "emburrado") : clipe(juiz, "em_pe"), { transicao: 0.5 })
+          if (juiz.peso > 0.03 && juiz.maoSolta) {
+            cabecaMartelo.children[0].getWorldPosition(pontaMartelo)
+            juiz.boneco.alcancar({ R: juiz.maoSolta.clone().lerp(pontaMartelo, juiz.peso) })
+          } else juiz.boneco.alcancar({})
           juiz.boneco.olhar(quemFoco ? Math.atan2(quemFoco.boneco.raiz.position.x - juiz.boneco.raiz.position.x, quemFoco.boneco.raiz.position.z - juiz.boneco.raiz.position.z) * 0.6 : Math.sin(s * 0.3) * 0.2, 0.15)
           juiz.boneco.atualizar(s)
+          // where the hand hangs in the idle, for the next reach to start from
+          if (juiz.peso <= 0.03) juiz.boneco.osso("maoR", (juiz.maoSolta ??= new V3()))
         }
 
         // the cell dropping, bouncing, or going back up
@@ -1523,7 +1556,7 @@
                 tocar("oh")
                 plateiaReage("oh", 2.5)
                 const p = reuDe()
-                if (p) setTimeout(() => p.preso && !p.fugindo && p.boneco.acao(clipe(p, "emburrado", "parado")), 600)
+                if (p) gesto(p, "nao", 1.5, "triste")
               } else {
                 u.caindo = false
                 u.v = 0
@@ -1554,7 +1587,7 @@
             const ponto = new V3((barraA.position.x + barraB.position.x) / 2 + DOCA.x, 5.2, DOCA.z + CD / 2)
             if (fuga.fase === "serrar") {
               // turned to the front bars, the file in the right hand going back and forth
-              b.acao("parado")
+              b.acao(clipe(p, "em_pe"))
               b.raiz.rotation.y = 0
               const vai = Math.sin(t * Math.PI * 2 * 1.65)
               const mao = ponto.clone().add(new V3(vai * 0.9, 0, -0.6))
@@ -1692,9 +1725,44 @@
             g = Math.atan2(Math.sin(g), Math.cos(g))
             olha = Math.max(-1.1, Math.min(1.1, g))
           }
+          // a role standing in their place: the idle, their hands talking while they talk, arms folded in the cell, or
+          // a reaction for a moment (the verdict, an objection)
+          if (p.papel && !(fuga && fuga.login === p.login) && !p.fugiu) {
+            const g = p.gesto && p.gesto.ate > agora ? p.gesto : null
+            b.acao(g ? clipe(p, g.nome) : p.preso ? clipe(p, "emburrado") : clipe(p, "em_pe"), { transicao: 0.4 })
+            b.emocao(g?.cara ?? (p.preso ? "triste" : "normal"))
+            // talking: the hands go up in front of the chest and move with the words (the kit's talking clips bring
+            // their emote's objects), eased in from where they hang and back
+            const fala = !g && !p.preso && agora < p.falaAte
+            p.pesoFala = (p.pesoFala ?? 0) + ((fala ? 1 : 0) - (p.pesoFala ?? 0)) * Math.min(1, dt * 5)
+            if (p.pesoFala > 0.03 && p.maoSolta) {
+              const alt = p.altura ?? 8, t = s * 2.4 + p.desfase
+              const mao = (lado, k) => {
+                const solta = p.maoSolta[lado]
+                const fala = new V3(
+                  Math.sign(solta.x || (lado === "R" ? -1 : 1)) * (0.07 + 0.025 * Math.sin(t * k)) * alt,
+                  (0.14 + 0.03 * Math.sin(t * 1.7 * k + k)) * alt,
+                  (0.1 + 0.02 * Math.cos(t * 1.3 * k)) * alt,
+                )
+                return b.raiz.localToWorld(solta.clone().lerp(fala, p.pesoFala * (lado === "L" ? 0.55 + 0.45 * Math.sin(t * 0.5) : 1)))
+              }
+              b.alcancar({ R: mao("R", 1), L: mao("L", 0.8) })
+            } else b.alcancar({})
+          } else if (p.lugar !== undefined) b.emocao(r === "festa" ? "alegre" : r === "oh" ? "grito" : "normal")
+          // the gavel's hits turn every head to the judge
+          if (martelando) {
+            const g = Math.atan2(JUIZ_POS.x - b.raiz.position.x, JUIZ_POS.z - b.raiz.position.z) - b.raiz.rotation.y
+            olha = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(g), Math.cos(g))))
+          }
           p.olhar += (olha - p.olhar) * Math.min(1, dt * 5)
           b.olhar(p.olhar, r === "calar" ? 0.35 : 0)
-          b.atualizar(s)
+          // each at their own point of the clip, so nobody moves in step
+          b.atualizar(s + (p.desfase ??= Math.random() * 10))
+          // where the hands hang (in raiz's frame), for the talking hands to start from
+          if (p.papel && !(p.pesoFala > 0.03)) {
+            p.maoSolta ??= { R: new V3(), L: new V3() }
+            for (const lado of ["R", "L"]) if (b.osso(`mao${lado}`, p.maoSolta[lado])) b.raiz.worldToLocal(p.maoSolta[lado])
+          }
           const ptTopo = p.tag || p.balao || p.nomezinho ? naTela(topo(p)) : null
           if (p.tag) {
             p.tag.style.left = `${ptTopo.x}px`
