@@ -43,6 +43,10 @@ const ESTACOES = {
   telao: "no navegador",
   expedicao: "publicando",
 }
+// the two wide shots as thumbnails of themselves (16:9): the studio's desk with the host before the glass, and the
+// workshop's benches through it
+const MINI_ESTUDIO = `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" style="fill: var(--navy)"/><rect x="0" y="0" width="160" height="44" style="fill: var(--klein)"/><g style="stroke: var(--klein-claro)" stroke-width="2"><line x1="40" y1="0" x2="40" y2="44"/><line x1="80" y1="0" x2="80" y2="44"/><line x1="120" y1="0" x2="120" y2="44"/></g><rect x="0" y="42" width="160" height="4" style="fill: var(--klein-claro)"/><g style="fill: var(--klein-claro)" opacity=".55"><rect x="18" y="26" width="16" height="5"/><rect x="62" y="26" width="16" height="5"/><rect x="104" y="26" width="16" height="5"/></g><circle cx="112" cy="54" r="9" style="fill: var(--amarelo)"/><rect x="102" y="62" width="20" height="12" style="fill: var(--amarelo)"/><path d="M44 72 L150 72 L156 84 L38 84 Z" style="fill: color-mix(in srgb, var(--paper) 55%, var(--klein))"/><rect x="4" y="66" width="30" height="20" style="fill: var(--paper)" opacity=".9"/></svg>`
+const MINI_PANORAMA = `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" style="fill: color-mix(in srgb, var(--navy) 85%, black)"/><path d="M0 0 H160 V34 H0 Z" style="fill: var(--klein)"/><path d="M14 34 L146 34 L160 90 L0 90 Z" style="fill: color-mix(in srgb, var(--navy) 70%, var(--klein))"/><g style="fill: color-mix(in srgb, var(--paper) 55%, var(--klein))"><rect x="22" y="44" width="30" height="8"/><rect x="66" y="44" width="30" height="8"/><rect x="110" y="44" width="30" height="8"/><rect x="38" y="64" width="34" height="9"/><rect x="90" y="64" width="34" height="9"/></g><g><circle cx="37" cy="39" r="4" style="fill: var(--amarelo)"/><circle cx="81" cy="39" r="4" style="fill: var(--klein-claro)"/><circle cx="125" cy="39" r="4" style="fill: var(--ouro)"/><circle cx="55" cy="58" r="4.5" style="fill: var(--paper)"/><circle cx="107" cy="58" r="4.5" style="fill: var(--klein-claro)"/></g><g style="stroke: var(--amarelo)" stroke-width="1.5" stroke-dasharray="4 3" fill="none"><path d="M12 82 L20 40 L140 40 L148 82"/></g></svg>`
 const haQuanto = (s) => (s < 60 ? "agora" : s < 3600 ? `há ${Math.round(s / 60)} min` : `há ${Math.round(s / 3600)} h`)
 
 let ultimo = null
@@ -447,20 +451,127 @@ const ESTILO = `
   color: var(--navy);
   background: var(--amarelo);
 }
-.painel-oficina .camera {
-  display: flex;
-  flex-wrap: wrap;
+/* The camera: what the scene shows, picked as pictures (Luan, 2026-12-15: the select was "feio e padrão demais"): the
+   two wide shots as thumbnails of themselves, then a card per bench to follow, in its colour, with what it's doing.
+   The one on the air is lit Klein with "na tela". Each a 45° cut tile, its edge an outer layer 1 px wider. */
+.painel-oficina .planos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 8px;
-  align-items: center;
 }
-.painel-oficina .camera button[aria-pressed="true"] {
+.painel-oficina .seguir {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+.painel-oficina .tile {
+  --cut: 12px;
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 1px;
+  text-align: left;
+  background: rgb(133 167 255 / 0.35);
+  border: 0;
+}
+.painel-oficina .tile > .dentro {
+  --cut: 11.6px;
+  display: block;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--navy) 72%, var(--klein));
+  transition: background 150ms var(--ease);
+}
+.painel-oficina .tile:hover:not([aria-checked="true"]) {
+  background: var(--klein-claro);
+}
+.painel-oficina .tile:focus-visible {
+  outline: 2px solid var(--amarelo);
+  outline-offset: 2px;
+}
+.painel-oficina .tile[aria-checked="true"] {
+  background: var(--klein-claro);
+}
+.painel-oficina .tile[aria-checked="true"] > .dentro {
   background: var(--klein);
-  border-color: var(--amarelo);
-  color: var(--paper);
 }
-.painel-oficina .camera select {
-  flex: 1;
-  min-width: 140px;
+.painel-oficina .tile svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-bottom: 6px;
+}
+.painel-oficina .tile b {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+}
+.painel-oficina .tile small {
+  display: block;
+  font-size: 12px;
+  color: rgb(244 245 247 / 0.65);
+}
+.painel-oficina .tile .na-tela {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--navy);
+  background: var(--amarelo);
+}
+.painel-oficina .tile:not([aria-checked="true"]) .na-tela {
+  display: none;
+}
+/* a bench: its colour as a band on the left and a head that bobs while it's followed */
+.painel-oficina .alvo > .dentro {
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 0 8px;
+  align-items: center;
+  padding-left: 8px;
+  border-left: 5px solid var(--c);
+}
+.painel-oficina .alvo .cabeca {
+  grid-row: span 2;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: inset -3px -3px 0 rgb(0 20 71 / 0.25);
+}
+.painel-oficina .alvo[aria-checked="true"] .cabeca {
+  animation: oficina-seguindo 1.2s var(--ease) infinite;
+}
+.painel-oficina .alvo .na-tela {
+  position: static;
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+.painel-oficina .alvo small {
+  grid-column: 2;
+}
+@keyframes oficina-seguindo {
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .painel-oficina .alvo[aria-checked="true"] .cabeca {
+    animation: none;
+  }
+}
+.painel-oficina .rotulo-seguir {
+  margin: 12px 0 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgb(244 245 247 / 0.65);
 }
 .painel-oficina .cortina[aria-pressed="true"] {
   background: var(--loss);
@@ -499,13 +610,12 @@ export function montarPainelOficina(raiz) {
     <ul class="vitrine" data-c="vitrine"></ul>
 
     <h2>Câmera <small data-c="camera-obs"></small></h2>
-    <div class="camera">
-      <button type="button" data-c="estudio" aria-pressed="true" title="O estúdio: você e o anfitrião, a oficina atrás do vidro">Estúdio</button>
-      <button type="button" data-c="so-oficina" aria-pressed="false" title="Só os Claudinhos trabalhando, pelo vidro; você sai da tela">Só a oficina</button>
-      <select data-c="seguir" aria-label="Seguir uma bancada">
-        <option value="">Panorama: todas as bancadas</option>
-      </select>
+    <div class="planos" role="radiogroup" aria-label="O que a câmera mostra">
+      <button type="button" role="radio" class="tile cortado" data-plano="estudio" aria-checked="true"><span class="dentro cortado">${MINI_ESTUDIO}<b>Estúdio</b><small>você e o anfitrião</small></span><span class="na-tela">na tela</span></button>
+      <button type="button" role="radio" class="tile cortado" data-plano="panorama" aria-checked="false"><span class="dentro cortado">${MINI_PANORAMA}<b>Panorama</b><small>a oficina pelo vidro, sem você</small></span><span class="na-tela">na tela</span></button>
     </div>
+    <p class="rotulo-seguir" data-c="rotulo-seguir">Seguir uma bancada</p>
+    <div class="seguir" role="radiogroup" aria-label="Seguir uma bancada" data-c="seguir"></div>
 
     <h2>Na oficina <small data-c="contagem"></small></h2>
     <ul class="bancadas" data-c="bancadas"></ul>
@@ -1040,18 +1150,39 @@ export function montarPainelOficina(raiz) {
   }
   function desenharCamera(config) {
     const oficina = vista.plano?.modo === "oficina"
-    $("estudio").setAttribute("aria-pressed", String(!oficina))
-    $("so-oficina").setAttribute("aria-pressed", String(oficina))
-    const sel = $("seguir")
-    if (document.activeElement !== sel) {
-      sel.innerHTML = `<option value="">Panorama: todas as bancadas</option>${config.map((b, i) => `<option value="${esc(b.chave)}">Seguir ${esc(b.rotulo || `Claudinho ${i + 1}`)}</option>`).join("")}`
-      sel.value = seguidaAgora() ?? ""
+    const seguida = seguidaAgora()
+    const no = { estudio: !oficina, panorama: oficina && !seguida }
+    for (const t of raiz.querySelectorAll(".planos .tile")) t.setAttribute("aria-checked", String(no[t.dataset.plano]))
+    // the benches' cards: redrawn only when the benches change, their state lines and the pick updated in place
+    const lista = $("seguir")
+    const chave = config.map((b) => `${b.chave}|${b.rotulo}|${b.cor}`).join(",")
+    if (lista.dataset.chave !== chave) {
+      lista.dataset.chave = chave
+      lista.innerHTML = config
+        .map(
+          (b, i) =>
+            `<button type="button" role="radio" class="tile alvo cortado" data-chave="${esc(b.chave)}" style="--c: ${esc(b.cor)}"><span class="dentro cortado"><span class="cabeca"></span><b>${esc(b.rotulo || `Claudinho ${i + 1}`)}</b><span class="na-tela">seguindo</span><small></small></span></button>`,
+        )
+        .join("")
+    }
+    $("rotulo-seguir").hidden = !config.length
+    for (const [i, t] of [...lista.children].entries()) {
+      t.setAttribute("aria-checked", String(oficina && t.dataset.chave === seguida))
+      const b = vista.bancadas?.[i]
+      t.querySelector("small").textContent = !b || b.estado === "ausente" ? "sessão fechada" : b.estado === "trabalhando" ? ESTACOES[b.estacao] ?? "trabalhando" : ESTADOS[b.estado] ?? b.estado
     }
     aplicarNoObs()
   }
-  $("estudio").onclick = () => mandar({ acao: "plano", modo: "estudio" })
-  $("so-oficina").onclick = () => mandar({ acao: "plano", modo: "oficina", seguir: $("seguir").value || null })
-  $("seguir").onchange = () => mandar({ acao: "plano", modo: "oficina", seguir: $("seguir").value || null })
+  raiz.querySelector(".planos").addEventListener("click", (ev) => {
+    const t = ev.target.closest(".tile")
+    if (t) mandar(t.dataset.plano === "estudio" ? { acao: "plano", modo: "estudio" } : { acao: "plano", modo: "oficina", seguir: null })
+  })
+  $("seguir").addEventListener("click", (ev) => {
+    const t = ev.target.closest(".tile")
+    if (!t) return
+    // the followed one again goes back to the panorama
+    mandar({ acao: "plano", modo: "oficina", seguir: t.getAttribute("aria-checked") === "true" ? null : t.dataset.chave })
+  })
 
   // his cut-out camera off in OBS while only the workshop shows (the scene and ?frente hide the rest themselves)
   const senhaObs = new URLSearchParams(location.hash.slice(1)).get("obs")
