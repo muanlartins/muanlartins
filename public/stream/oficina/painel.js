@@ -764,7 +764,7 @@ export function montarPainelOficina(raiz) {
           }
           ${
             abrindo === s.chave
-              ? `<span class="por"><input type="text" maxlength="40" placeholder="Como aparece na live" aria-label="Nome da bancada na live" /><button type="button" class="primario" data-f="por">Pôr</button><button type="button" data-f="cancelar">✕</button></span>`
+              ? `<span class="por"><input type="text" maxlength="40" value="${esc((s.nome ?? "").slice(0, 40))}" placeholder="Como aparece na live" aria-label="Nome da bancada na live" /><button type="button" class="primario" data-f="por">Pôr</button><button type="button" data-f="cancelar">✕</button></span>`
               : ""
           }
         </li>`,
@@ -815,6 +815,13 @@ export function montarPainelOficina(raiz) {
     if (f === "por") return por(li)
     document.activeElement?.blur()
     desenhar()
+    // the session's own name is already in the box (Luan, 2026-12-15: the terminal's name as the bench's, no
+    // typing): Enter or Pôr puts it on, and what's shown is still his to change before it goes on the air
+    if (f === "abrir") {
+      const caixa = $("sessoes").querySelector(`.sessao[data-chave="${CSS.escape(abrindo)}"] input`)
+      caixa?.focus()
+      caixa?.select()
+    }
   })
   $("sessoes").addEventListener("keydown", (ev) => {
     const li = ev.target.closest(".sessao")
