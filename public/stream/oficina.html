@@ -661,18 +661,25 @@
         const g = tela.getContext("2d")
         const barra = caixa.querySelector(".tempo i")
         let analisadorSom = null
+        let ganho = null
         try {
           const ctx = new AudioContext()
           const fonte = ctx.createMediaElementSource(audio)
           analisadorSom = ctx.createAnalyser()
           analisadorSom.fftSize = 1024
           analisadorSom.smoothingTimeConstant = 0.75
+          // the dock's volume after the bars, so a quieter sound still dances as big
+          ganho = ctx.createGain()
           fonte.connect(analisadorSom)
-          analisadorSom.connect(ctx.destination)
+          analisadorSom.connect(ganho)
+          ganho.connect(ctx.destination)
           ctx.resume()
         } catch {
           analisadorSom = null
+          ganho = null
         }
+        caixa.midia = audio
+        caixa.volume = (v) => (ganho ? (ganho.gain.value = v) : (audio.volume = v))
         const dados = new Uint8Array(512)
         const N = 48
         const alturas = new Float32Array(N)
@@ -705,8 +712,9 @@
       function mostrarVitrine(v) {
         if (SEM_VITRINE) return
         const id = v ? `${v.id}|${v.src ?? v.url}` : null
-        if (id === vitrineVista) return
+        if (id === vitrineVista) return controlarVitrine(v)
         vitrineVista = id
+        midiaNoAr = null
         clearTimeout(tirarVitrine)
         if (!v) {
           caixaDaVitrine.classList.remove("on")
@@ -721,6 +729,8 @@
           const video = Object.assign(document.createElement("video"), { src: `${API}${v.src}`, autoplay: true, playsInline: true })
           // with its sound once (a demo of a sound is part of it), then on a silent loop while they talk over it
           video.onended = () => {
+            video.dataset.tocou = "1"
+            avisarPosicao()
             video.muted = true
             video.loop = true
             video.play().catch(() => {})
@@ -730,7 +740,12 @@
             video.play().catch(() => {})
           })
           tela.append(video)
-        } else if (v.tipo === "som") tela.append(somNaVitrine(v))
+          midiaNoAr = { id: v.id, el: video, volume: (x) => (video.volume = x), seq: v.controle?.comando?.seq ?? 0 }
+        } else if (v.tipo === "som") {
+          const caixa = somNaVitrine(v)
+          tela.append(caixa)
+          midiaNoAr = { id: v.id, el: caixa.midia, volume: caixa.volume, seq: v.controle?.comando?.seq ?? 0 }
+        }
         else if (v.tipo === "pagina") tela.append(Object.assign(document.createElement("iframe"), { src: v.url, tabIndex: -1, title: "Vitrine" }))
         const cor = estado.bancadas?.[v.bancada]?.cor
         caixaDaVitrine.style.setProperty("--c", cor ?? "var(--klein-claro)")
@@ -738,7 +753,63 @@
         caixaDaVitrine.querySelector(".de").hidden = !v.rotulo
         caixaDaVitrine.querySelector(".titulo").textContent = v.titulo
         caixaDaVitrine.classList.add("on")
+        if (midiaNoAr) {
+          // a command older than this page isn't for it: it starts from the one it found
+          controlarVitrine(v)
+          for (const e of ["play", "pause", "seeked", "ended", "loadedmetadata"]) midiaNoAr.el.addEventListener(e, avisarPosicao)
+        }
       }
+
+      // ---------- the dock's player: the sound or video on the vitrine, the one the stream hears ----------
+      let midiaNoAr = null // { id, el, volume(x), seq }
+      function controlarVitrine(v) {
+        const m = midiaNoAr
+        const c = v?.controle
+        if (!m || !c || m.id !== v.id) return
+        m.volume(Math.max(0, Math.min(1, c.volume ?? 1)))
+        const cmd = c.comando
+        if (!cmd || cmd.seq <= m.seq) return
+        m.seq = cmd.seq
+        const el = m.el
+        // a video gone silent on its loop after playing: Luan's hand on it brings its sound back, once
+        const acordar = () => {
+          if (el.tagName === "VIDEO" && el.dataset.tocou) {
+            el.muted = false
+            el.loop = false
+            delete el.dataset.tocou
+          }
+        }
+        const acabou = el.ended || !!el.dataset.tocou
+        if (cmd.tipo === "pausar") el.pause()
+        else if (cmd.tipo === "tocar") {
+          if (acabou) el.currentTime = 0
+          acordar()
+          el.play().catch(() => {})
+        } else if (cmd.tipo === "pular") {
+          const fim = Number.isFinite(el.duration) ? el.duration : Infinity
+          el.currentTime = Math.max(0, Math.min(fim - 0.05, cmd.para ?? el.currentTime + (cmd.delta ?? 0)))
+          acordar()
+          // going back over a sound that ended plays it from there
+          if (acabou) el.play().catch(() => {})
+        }
+        avisarPosicao()
+      }
+      let ultimoAviso = 0
+      function avisarPosicao() {
+        const m = midiaNoAr
+        if (!m || DEMO) return
+        ultimoAviso = performance.now()
+        const el = m.el
+        fetch(`${API}/vitrine/posicao`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id: m.id, tempo: el.currentTime, duracao: Number.isFinite(el.duration) ? el.duration : 0, tocando: !el.paused && !el.ended, acabou: el.ended || !!el.dataset.tocou }),
+        }).catch(() => {})
+      }
+      // and once a second while it's there, for the dock's bar
+      setInterval(() => {
+        if (midiaNoAr && performance.now() - ultimoAviso > 900) avisarPosicao()
+      }, 1000)
 
       // ---------- the paper planes: the host's message to a bench and its answer back, once each ----------
       const voados = new Set()

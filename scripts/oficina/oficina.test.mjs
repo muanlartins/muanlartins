@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { acessoDoCodex, aplicar, lerRollout, nomeDoAnexo, origemPermitida, passarTempo, planoDoRecado, vistaDaCena } from "./oficina.mjs"
+import { acessoDoCodex, comandarVitrine, aplicar, lerRollout, nomeDoAnexo, origemPermitida, passarTempo, planoDoRecado, vistaDaCena } from "./oficina.mjs"
 import { criarVitrine, paginaLocal } from "./vitrine.mjs"
 
 const hook = (evento) =>
@@ -162,4 +162,16 @@ test("o anfitrião move a câmera: só a oficina, seguir uma bancada, voltar ao 
   // the scene gets the followed bench by its place, never its key
   const v = vistaDaCena()
   assert.deepEqual(Object.keys(v.plano).sort(), ["modo", "seguir", "semLuan"])
+})
+
+test("o tocador do painel manda na mídia da vitrine que está no ar", () => {
+  assert.equal(comandarVitrine({ comando: "pausar" }, null), "nada tocando na vitrine")
+  assert.equal(comandarVitrine({ comando: "pausar" }, { id: "a", tipo: "imagem" }), "nada tocando na vitrine")
+  const som = { id: "s", tipo: "som" }
+  assert.equal(comandarVitrine({ comando: "pausar" }, som), null)
+  assert.equal(comandarVitrine({ comando: "pular", valor: -10 }, som), null)
+  assert.equal(comandarVitrine({ comando: "ir", valor: 3 }, som), null)
+  assert.equal(comandarVitrine({ comando: "volume", valor: 2 }, som), null)
+  assert.ok(comandarVitrine({ comando: "volume", valor: "x" }, som))
+  assert.ok(comandarVitrine({ comando: "apagar" }, som))
 })

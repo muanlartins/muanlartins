@@ -24,6 +24,7 @@
 //   POST /anexo?nome=       o corpo é um arquivo que o Luan colou ou arrastou no painel → { id, nome, tipo }
 //   GET  /anexo/<id>        esse arquivo (só o painel o mostra; a cena nunca)
 //   GET  /vitrine/<id>      o arquivo de uma prévia (o painel a vê antes; a cena só a que está no ar)
+//   POST /vitrine/posicao   a cena diz onde está o som ou vídeo da vitrine (pro tocador do painel)
 // O que o Luan escolhe (bancadas, cortina) fica em ~/.cache/muanlartins/oficina.json.
 //
 // Sessões do Codex também (2026-12-15, Luan: "é por lá que eu gero os personagens 3D"): o mesmo hook nos hooks do Codex
@@ -83,6 +84,38 @@ try {
 const entregas = new Map()
 const ENTREGA = 25_000
 const vitrine = criarVitrine({ pasta: VITRINE, aoMudar: () => avisar() })
+// The player of the sound or video on the air (Luan, 2026-12-15: "não consegue dar pause, voltar, mandar pra frente nem
+// mexer no volume do som que a vitrine toca"): the one that plays is the scene's, in OBS, so the dock drives it from
+// here. The dock's commands go to the scene, each once (seq); the scene says back where it is, for the dock's bar.
+// { id, seq, comando: { seq, tipo: "tocar" | "pausar" | "pular", delta?, para? } | null, volume }
+let controle = { id: null, seq: 0, comando: null, volume: 1 }
+// { id, tempo, duracao, tocando, acabou, em } as the scene last said
+let posicao = null
+function controleDe(id) {
+  if (controle.id !== id) {
+    controle = { id, seq: controle.seq, comando: null, volume: 1 }
+    posicao = null
+  }
+  return controle
+}
+/** The dock's player command; returns null or the error. */
+export function comandarVitrine({ comando, valor } = {}, noAr = vitrine.vistaDaCena(config.bancadas)) {
+  if (!noAr || (noAr.tipo !== "som" && noAr.tipo !== "video")) return "nada tocando na vitrine"
+  const c = controleDe(noAr.id)
+  if (comando === "volume") {
+    const v = Number(valor)
+    if (!Number.isFinite(v)) return "volume inválido"
+    c.volume = Math.min(1, Math.max(0, v))
+    return null
+  }
+  let cmd
+  if (comando === "tocar" || comando === "pausar") cmd = { tipo: comando }
+  else if (comando === "pular" && Number.isFinite(Number(valor))) cmd = { tipo: "pular", delta: Math.max(-600, Math.min(600, Number(valor))) }
+  else if (comando === "ir" && Number.isFinite(Number(valor))) cmd = { tipo: "pular", para: Math.max(0, Number(valor)) }
+  else return "comando desconhecido"
+  c.comando = { seq: ++c.seq, ...cmd }
+  return null
+}
 function salvar() {
   fs.mkdirSync(path.dirname(ARQUIVO), { recursive: true })
   fs.writeFileSync(ARQUIVO, JSON.stringify(config, null, 2))
@@ -219,8 +252,9 @@ export function vistaDaCena(agora = Date.now()) {
     // vitrine brings the studio back, Luan with it)
     plano: { modo: config.plano.modo, seguir, semLuan: config.plano.modo === "oficina" && !noAr },
     fase: faseDaConversa(),
-    // the one preview on the air, which Luan approved in the dock (vitrine.mjs), or null
-    vitrine: noAr,
+    // the one preview on the air, which Luan approved in the dock (vitrine.mjs), or null; a sound or a video with
+    // the dock's player: its latest command and its volume
+    vitrine: noAr && (noAr.tipo === "som" || noAr.tipo === "video") ? { ...noAr, controle: { comando: controleDe(noAr.id).comando, volume: controle.volume } } : noAr,
     // the paper planes: each message to a bench and each answer back, by the bench's place, for a minute
     voos: conversa
       .filter((l) => agora - l.em < 60_000 && ((l.quem === "recado" && !l.recusado && l.chave) || (l.quem === "anfitriao" && l.de)))
@@ -264,7 +298,7 @@ export function vistaDaCena(agora = Date.now()) {
 function vistaDoPainel(agora = Date.now()) {
   return {
     ...vistaDaCena(agora),
-    vitrine: vitrine.vistaDoPainel(),
+    vitrine: { ...vitrine.vistaDoPainel(), tocador: tocadorDoPainel() },
     configBancadas: config.bancadas,
     cores: CORES,
     conversa,
@@ -862,6 +896,21 @@ function religar() {
   }
   if (mudou) salvar()
 }
+/** The dock's player: what's on the air and where the scene says it is (the time run on since it said it). */
+function tocadorDoPainel(agora = Date.now()) {
+  const noAr = vitrine.vistaDaCena(config.bancadas)
+  if (!noAr || (noAr.tipo !== "som" && noAr.tipo !== "video")) return null
+  const p = posicao?.id === noAr.id ? posicao : null
+  const tempo = p ? Math.min(p.duracao || Infinity, p.tempo + (p.tocando ? (agora - p.em) / 1000 : 0)) : 0
+  return { id: noAr.id, tipo: noAr.tipo, volume: controleDe(noAr.id).volume, ouvindo: !!p, tempo, duracao: p?.duracao ?? 0, tocando: !!p?.tocando, acabou: !!p?.acabou }
+}
+
+/** Only the dock: the scene's own report of where it is needs no echo back to it. */
+function avisarPainel() {
+  const painel = `data: ${JSON.stringify(vistaDoPainel(Date.now()))}\n\n`
+  for (const r of ouvintes.painel) r.write(painel)
+}
+
 function avisar() {
   religar()
   const agora = Date.now()
@@ -948,6 +997,8 @@ function acaoDoPainel(a) {
     }
     case "vitrine":
       return vitrine.acao({ acao: a.vitrine, id: a.id })
+    case "tocador":
+      return comandarVitrine(a)
     case "tirar":
       config.bancadas = config.bancadas.filter((b) => b.chave !== a.chave)
       if (config.plano.seguir === a.chave) config.plano.seguir = null
@@ -1032,6 +1083,17 @@ function servir() {
       const erro = acaoDeVoz(pedido?.acao)
       res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
       return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
+    }
+    // the scene, from OBS: where the vitrine's sound or video is ({ id, tempo, duracao, tocando, acabou })
+    if (req.method === "POST" && url.pathname === "/vitrine/posicao") {
+      const p = await corpo(req)
+      const noAr = vitrine.vistaDaCena(config.bancadas)
+      if (p && noAr && p.id === noAr.id) {
+        const n = (x) => (Number.isFinite(Number(x)) ? Math.max(0, Number(x)) : 0)
+        posicao = { id: p.id, tempo: n(p.tempo), duracao: n(p.duracao), tocando: !!p.tocando, acabou: !!p.acabou, em: Date.now() }
+        avisarPainel()
+      }
+      return res.writeHead(204).end()
     }
     if (req.method === "POST" && url.pathname === "/vitrine") {
       const p = await corpo(req)

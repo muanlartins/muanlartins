@@ -26,6 +26,24 @@ import { conectarObs } from "../obs-ws.js"
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 const API = new URLSearchParams(location.search).get("oficina") || "http://127.0.0.1:8807"
 
+// the on-air sound's or video's player (desenharTocador fills it); drawn icons, as not every font has ⏮ and ⏸
+const ICONE = {
+  inicio: `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="1" y="1.5" width="2" height="9" fill="currentColor"/><path d="M11 1.5v9L3.5 6z" fill="currentColor"/></svg>`,
+  pausar: `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><rect x="2" y="1.5" width="3" height="9" fill="currentColor"/><rect x="7" y="1.5" width="3" height="9" fill="currentColor"/></svg>`,
+  tocar: `<svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M2.5 1.5v9L10.5 6z" fill="currentColor"/></svg>`,
+}
+const TOCADOR = `
+          <div class="tocador" role="group" aria-label="Tocador da live">
+            <span class="botoes">
+              <button type="button" data-t="inicio" title="Do começo" aria-label="Do começo">${ICONE.inicio}</button>
+              <button type="button" data-t="-10" title="Voltar 10 segundos">−10 s</button>
+              <button type="button" class="primario" data-t="tocar">${ICONE.pausar} Pausar</button>
+              <button type="button" data-t="10" title="Avançar 10 segundos">+10 s</button>
+            </span>
+            <input type="range" class="barra" min="0" max="0" step="0.1" value="0" aria-label="Posição na live" />
+            <span class="tempo mudo">esperando a cena no OBS…</span>
+            <label class="volume">Volume na live <input type="range" min="0" max="100" step="1" value="100" /> <output>100%</output></label>
+          </div>`
 const ESTADOS = {
   trabalhando: "trabalhando",
   pensando: "pensando",
@@ -590,6 +608,48 @@ const ESTILO = `
 .painel-oficina .som-previa audio {
   width: 100%;
 }
+.painel-oficina .som-previa small {
+  color: var(--paper);
+  opacity: 0.7;
+}
+/* the on-air player: it drives the scene's sound in OBS, the one the stream hears */
+.painel-oficina .tocador {
+  display: grid;
+  gap: 6px;
+  padding: 8px;
+  background: rgb(255 209 102 / 0.1);
+}
+.painel-oficina .tocador .botoes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.painel-oficina .tocador .botoes button {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.painel-oficina .tocador .barra,
+.painel-oficina .tocador .volume input {
+  width: 100%;
+  accent-color: var(--amarelo);
+}
+.painel-oficina .tocador .tempo {
+  font-variant-numeric: tabular-nums;
+}
+.painel-oficina .tocador .volume {
+  display: grid;
+  grid-template-columns: auto 1fr 3.5em;
+  align-items: center;
+  gap: 8px;
+}
+.painel-oficina .tocador .volume output {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
 .painel-oficina .cortina[aria-pressed="true"] {
   background: var(--loss);
   border-color: var(--amarelo);
@@ -994,7 +1054,7 @@ export function montarPainelOficina(raiz) {
     $("vitrine-conta").textContent = v.noAr ? "uma no ar" : novas ? `${novas} esperando você` : "só vai pro ar o que você puser"
     // drawn again only when it changes: a video playing here keeps playing
     const chave = `${v.noAr}|${v.itens.map((i) => i.id).join(",")}|${config.map((b) => b.chave + b.cor).join(",")}`
-    if (chave === vitrineVista) return
+    if (chave === vitrineVista) return desenharTocador()
     vitrineVista = chave
     const lista = $("vitrine")
     lista.innerHTML =
@@ -1006,14 +1066,15 @@ export function montarPainelOficina(raiz) {
             i.tipo === "imagem"
               ? `<img src="${API}/vitrine/${esc(i.id)}" alt="" />`
               : i.tipo === "video"
-                ? `<video src="${API}/vitrine/${esc(i.id)}" muted loop playsinline controls preload="metadata"></video>`
+                ? `<video src="${API}/vitrine/${esc(i.id)}" muted loop playsinline ${noAr ? "autoplay" : "controls"} preload="metadata"></video>`
                 : i.tipo === "som"
-                  ? `<div class="som-previa"><span aria-hidden="true">♪</span><audio src="${API}/vitrine/${esc(i.id)}" controls preload="metadata"></audio></div>`
+                  ? `<div class="som-previa"><span aria-hidden="true">♪</span>${noAr ? `<small>tocando na live: use o tocador abaixo</small>` : `<audio src="${API}/vitrine/${esc(i.id)}" controls preload="metadata"></audio><small>esse player toca só no seu fone</small>`}</div>`
                 : `<iframe src="${esc(i.url)}" loading="lazy" tabindex="-1" title="Prévia"></iframe>`
           return `
         <li class="previa ${noAr ? "no-ar" : ""}" data-id="${esc(i.id)}" style="--c: ${esc(cor)}">
           <div class="janela">${janela}</div>
           <span class="titulo">${noAr ? '<span class="selo">NO AR</span>' : ""}${esc(i.titulo)}</span>
+          ${noAr && (i.tipo === "som" || i.tipo === "video") ? TOCADOR : ""}
           <span class="de">${esc(i.rotulo || "Bancada")} · ${{ imagem: "imagem", video: "vídeo", som: "som", pagina: "página" }[i.tipo]} · ${haQuanto((Date.now() - i.em) / 1000)}${i.tipo === "pagina" ? " · ao vivo: mostra o que a página mostrar" : ""}</span>
           <span class="linha">
             ${noAr ? `<button type="button" data-f="tirar">Tirar do ar</button>` : `<button type="button" class="primario" data-f="mostrar">Pôr no ar</button>`}
@@ -1022,9 +1083,65 @@ export function montarPainelOficina(raiz) {
         </li>`
         })
         .join("") || `<li class="mudo">Nenhuma prévia. Peça pro anfitrião: "Placar, manda uma prévia pra vitrine".</li>`
+    desenharTocador()
     // a page drawn at 1920×1080, shrunk to the window
     for (const f of lista.querySelectorAll("iframe")) f.style.setProperty("--k", String(f.parentElement.clientWidth / 1920 || 0.2))
   }
+  // The player of what's on the air: it drives the scene's, in OBS, the one the stream hears (2026-12-15, Luan:
+  // "não consegue dar pause, voltar, mandar pra frente nem mexer no volume do som que a vitrine toca").
+  let tocadorVisto = null // { ...vista.vitrine.tocador, em }
+  let arrastando = false
+  let mexendoNoVolume = false
+  const relogio = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`
+  function desenharTocador() {
+    const el = $("vitrine").querySelector(".tocador")
+    const t = vista?.vitrine?.tocador
+    if (!el) return
+    if (t && (t !== tocadorVisto?.base)) tocadorVisto = { ...t, base: t, em: performance.now() }
+    const v = tocadorVisto
+    if (!t || !v) return
+    const tempo = Math.min(v.duracao || Infinity, v.tempo + (v.tocando ? (performance.now() - v.em) / 1000 : 0))
+    const tocar = el.querySelector('[data-t="tocar"]')
+    const rotulo = v.tocando ? "pausar" : "tocar"
+    if (tocar.dataset.rotulo !== rotulo) {
+      tocar.dataset.rotulo = rotulo
+      tocar.innerHTML = `${ICONE[rotulo]} ${v.tocando ? "Pausar" : "Tocar"}`
+    }
+    tocar.setAttribute("aria-label", v.tocando ? "Pausar na live" : "Tocar na live")
+    const barra = el.querySelector(".barra")
+    barra.max = String(v.duracao || 0)
+    barra.disabled = !v.duracao
+    if (!arrastando) barra.value = String(tempo)
+    el.querySelector(".tempo").textContent = v.ouvindo ? `${relogio(arrastando ? Number(barra.value) : tempo)} / ${relogio(v.duracao)}` : "esperando a cena no OBS…"
+    const volume = el.querySelector(".volume input")
+    if (!mexendoNoVolume) volume.value = String(Math.round(v.volume * 100))
+    el.querySelector(".volume output").textContent = `${volume.value}%`
+  }
+  setInterval(() => tocadorVisto?.tocando && !document.hidden && desenharTocador(), 250)
+  $("vitrine").addEventListener("click", (ev) => {
+    const b = ev.target.closest(".tocador button[data-t]")
+    if (!b) return
+    const t = b.dataset.t
+    if (t === "tocar") mandar({ acao: "tocador", comando: tocadorVisto?.tocando ? "pausar" : "tocar" })
+    else if (t === "inicio") mandar({ acao: "tocador", comando: "ir", valor: 0 })
+    else mandar({ acao: "tocador", comando: "pular", valor: Number(t) })
+  })
+  $("vitrine").addEventListener("input", (ev) => {
+    if (ev.target.matches(".tocador .barra")) {
+      arrastando = true
+      desenharTocador()
+    } else if (ev.target.matches(".tocador .volume input")) {
+      mexendoNoVolume = true
+      ev.target.closest(".volume").querySelector("output").textContent = `${ev.target.value}%`
+      mandar({ acao: "tocador", comando: "volume", valor: Number(ev.target.value) / 100 })
+    }
+  })
+  $("vitrine").addEventListener("change", (ev) => {
+    if (ev.target.matches(".tocador .barra")) {
+      arrastando = false
+      mandar({ acao: "tocador", comando: "ir", valor: Number(ev.target.value) })
+    } else if (ev.target.matches(".tocador .volume input")) mexendoNoVolume = false
+  })
   $("vitrine").addEventListener("click", (ev) => {
     const id = ev.target.closest(".previa")?.dataset.id
     const f = ev.target.closest("button[data-f]")?.dataset.f
