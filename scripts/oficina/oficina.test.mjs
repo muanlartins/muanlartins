@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { acessoDoCodex, aplicar, lerRollout, nomeDoAnexo, origemPermitida, passarTempo, vistaDaCena } from "./oficina.mjs"
+import { acessoDoCodex, aplicar, lerRollout, nomeDoAnexo, origemPermitida, passarTempo, planoDoRecado, vistaDaCena } from "./oficina.mjs"
 import { criarVitrine, paginaLocal } from "./vitrine.mjs"
 
 const hook = (evento) =>
@@ -138,4 +138,21 @@ test("a conversa do Codex é lida pelo começo e pelo fim, por maior que seja", 
   assert.equal(cwd, "/tmp")
   assert.equal(turno.sandbox_policy.type, "danger-full-access", "o último, não o primeiro")
   fs.rmSync(path.dirname(f), { recursive: true, force: true })
+})
+
+test("o anfitrião move a câmera: só a oficina, seguir uma bancada, voltar ao estúdio", () => {
+  const bancadas = [
+    { chave: "p1", rotulo: "Placar" },
+    { chave: "p2", rotulo: "Placar do Campeonato" },
+    { chave: "p3", rotulo: "Personagens 3D" },
+  ]
+  assert.deepEqual(planoDoRecado("oficina", bancadas), { modo: "oficina", seguir: null })
+  assert.deepEqual(planoDoRecado("panorama", bancadas), { modo: "oficina", seguir: null })
+  assert.deepEqual(planoDoRecado("seguir Personagens 3D", bancadas), { modo: "oficina", seguir: "p3" })
+  assert.deepEqual(planoDoRecado("Seguir placar do campeonato", bancadas), { modo: "oficina", seguir: "p2" })
+  assert.deepEqual(planoDoRecado("estúdio", bancadas), { modo: "estudio", seguir: null })
+  assert.equal(planoDoRecado("bom dia", bancadas), null)
+  // the scene gets the followed bench by its place, never its key
+  const v = vistaDaCena()
+  assert.deepEqual(Object.keys(v.plano).sort(), ["modo", "seguir", "semLuan"])
 })

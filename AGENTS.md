@@ -163,7 +163,15 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   only once Luan's own turn there is over) and hands its last message back to the host; `vitrine.mjs` takes Codex's
   `CODEX_THREAD_ID`. **What Luan pastes or drops in the dock** (Ctrl+V: a long text into the box, a picture or a file
   as an attachment) goes to the host with its path on this PC (`POST /anexo`, kept a week in
-  `~/.cache/muanlartins/oficina-anexos`), for it to pass on to a bench; the scene never sees an attachment. `?demo` plays sample
+  `~/.cache/muanlartins/oficina-anexos`), for it to pass on to a bench; the scene never sees an attachment. **The camera**
+  (Luan, 2026-12-15: "a câmera de panorama, como se a live estivesse olhando pelo vidro todo mundo trabalhando lá
+  dentro, com a opção de seguir uma sessão específica"): the dock's Câmera ("Estúdio", "Só a oficina" and a bench to
+  follow) or the host (SendMessage to "câmera": "oficina", "seguir <bench>", "estúdio") set the server's `plano`; with
+  only the workshop on screen the scene pans across it from inside the glass or follows that bench's Claudinho, and
+  Luan leaves the screen (`?frente` hides his desk, the dock turns the Filtros source off in OBS through obs-websocket)
+  until a preview goes on the vitrine. His cut-out and his end of the desk are half the size they were since that day
+  (`in_workshop` in `obs.py`, `?frente`'s scale and `kit.html`, shrunk together from the bottom left corner), and
+  the page fits itself to the source's width (OBS's browser had it at 90% zoom). `?demo` plays sample
   Claudinhos (`&vitrine` with a sample preview); `node --test scripts/oficina/oficina.test.mjs` pins what
   the hook may send and what the scene may see; a test server takes `--porta` and `--config`.
 - **The voice filters** (Luan's idea, 2026-12-11: "filtros de voz que sejam engraçados", simple changes of pitch and
