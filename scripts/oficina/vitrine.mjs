@@ -6,8 +6,8 @@
 //     node scripts/oficina/vitrine.mjs <file or http://localhost… page> --titulo "Placar novo do Campeonato"
 //
 // an image (png, jpg, webp, gif), a video (mp4, webm) or a page served on this PC (localhost or 127.0.0.1 only). The
-// server (oficina.mjs) takes it only from a session that is on a bench (by CLAUDE_CODE_SESSION_ID, which Claude Code
-// gives every shell it runs) and keeps a COPY of the file, so what Luan approves is what goes on the air even if the
+// server (oficina.mjs) takes it only from a session that is on a bench (by CLAUDE_CODE_SESSION_ID or
+// CODEX_THREAD_ID, which Claude Code and Codex give every shell they run) and keeps a COPY of the file, so what Luan approves is what goes on the air even if the
 // session goes on changing the file. Luan sees it in the dock's Oficina tab and only there: "Pôr no ar" shows it in
 // the scene, "Tirar do ar" takes it off, "Descartar" drops it. The scene's view carries only the one on the air.
 // A page is the exception to the copy: it's live, so it shows whatever it serves when it's on.
@@ -168,9 +168,10 @@ async function propor() {
     console.error('uso: node scripts/oficina/vitrine.mjs <imagem, vídeo ou http://localhost…> --titulo "o que é"')
     process.exit(2)
   }
-  const sessao = process.env.CLAUDE_CODE_SESSION_ID
+  // Claude Code's session, or Codex's thread (CODEX_THREAD_ID in its shells)
+  const sessao = process.env.CLAUDE_CODE_SESSION_ID || process.env.CODEX_THREAD_ID
   if (!sessao) {
-    console.error("Só uma sessão do Claude Code manda prévias pra vitrine (falta CLAUDE_CODE_SESSION_ID).")
+    console.error("Só uma sessão do Claude Code ou do Codex manda prévias pra vitrine (falta CLAUDE_CODE_SESSION_ID ou CODEX_THREAD_ID).")
     process.exit(2)
   }
   const corpo = /^https?:\/\//.test(alvo) ? { url: alvo } : { caminho: path.resolve(alvo) }

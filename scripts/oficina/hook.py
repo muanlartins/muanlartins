@@ -1,11 +1,14 @@
 #!/usr/bin/env -S python3 -I
-"""The Claude Code hook that tells the Oficina (scripts/oficina/oficina.mjs) what a session is doing, as one word.
+"""The Claude Code (and Codex) hook that tells the Oficina (scripts/oficina/oficina.mjs) what a session is doing, as one word.
 
 Every session runs it (instalar.mjs puts it in ~/.claude/settings.json) on its events. It reads the event Claude Code
 hands it and sends the Oficina only: which session and process, the session's name (for the dock, never the scene),
 the event, the station it maps to ("estante" for reading, "bancada" for writing code, "maquina" for running and
 testing…) and, for a helper (a subagent), its id. Never a path, a command, a file's text or a word of the
 conversation: the station is worked out here and the rest of the event stays here.
+
+Codex runs it too (instalar.mjs puts it in ~/.codex/hooks.json, as `hook.py codex`): its events come in the same
+shape (its shell is "Bash", its edits "apply_patch"), and the event says which program it came from (`cerebro`).
 
 It never gets in the session's way: nothing on stdout, always exit 0, and a quarter second at most when the Oficina
 is up (when it's down the connection is refused at once).
@@ -22,7 +25,8 @@ URL = os.environ.get("OFICINA_URL", "http://127.0.0.1:8807/evento")
 
 LER = {"Read", "Grep", "Glob", "LS", "WebFetch", "WebSearch", "ToolSearch", "NotebookRead", "ListMcpResourcesTool",
        "ReadMcpResourceTool", "ListAgents", "TaskGet", "TaskList", "TaskOutput"}
-ESCREVER = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
+ESCREVER = {"Edit", "Write", "MultiEdit", "NotebookEdit", "apply_patch", "write_file", "edit_file"}
+CEREBRO = "codex" if "codex" in sys.argv[1:] else "claude"
 ESPERAR = {"AskUserQuestion", "ExitPlanMode"}
 AJUDA = {"Agent", "Task", "Workflow"}
 
@@ -48,6 +52,10 @@ def estacao_da_ferramenta(nome, entrada):
             if re.search(padrao, cmd):
                 return estacao
         return "maquina"
+    if re.search(r"image_gen|generate_image|imagegen", nome, re.I):
+        return "prancheta"
+    if re.search(r"^(view_image|web_search|read_file|list_dir|grep_files)$", nome):
+        return "estante"
     if nome.startswith("mcp__") and re.search(r"browser|chrome|computer|screenshot", nome, re.I):
         return "telao"
     if nome.startswith("mcp__") and re.search(r"publish|upload|send|create|write|update", nome, re.I):
@@ -60,12 +68,12 @@ def estacao_da_ferramenta(nome, entrada):
 
 
 def processo_do_claude():
-    """The claude process above this hook (a /clear changes the session's id, never its process)."""
+    """The claude (or codex) process above this hook (a /clear changes the session's id, never its process)."""
     pid = os.getppid()
     for _ in range(8):
         try:
             with open(f"/proc/{pid}/comm") as f:
-                if f.read().strip() == "claude":
+                if f.read().strip() == CEREBRO:
                     return pid
             with open(f"/proc/{pid}/stat") as f:
                 pid = int(f.read().rsplit(")", 1)[1].split()[1])
@@ -80,6 +88,10 @@ def reduzir(d):
     ev = d.get("hook_event_name")
     nome = d.get("tool_name") or ""
     saida = {"sessao": d.get("session_id"), "pid": processo_do_claude(), "nome": d.get("session_title") or "", "t": time.time()}
+    if CEREBRO == "codex":
+        # one codex process (the VS Code extension's app server) holds many threads: the thread is who sits at a bench
+        saida["cerebro"] = "codex"
+        saida["pid"] = None
     ajudante = d.get("agent_id")
     if ajudante:
         saida["ajudante"] = str(ajudante)[:40]
@@ -97,6 +109,8 @@ def reduzir(d):
         saida["evento"] = "feito"
     elif ev == "PostToolUseFailure":
         saida["evento"] = "falhou"
+    elif ev == "PermissionRequest":
+        saida["evento"] = "esperando"
     elif ev == "Notification":
         tipo = d.get("notification_type") or ""
         if tipo and not re.search(r"permission|idle|input|elicitation", tipo):

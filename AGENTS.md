@@ -150,7 +150,15 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   (refused from a session not on a bench, told apart by `CLAUDE_CODE_SESSION_ID`); the server keeps a copy (a page
   stays live), the dock's Vitrine section shows it to Luan alone, and only his "Pôr no ar" sends it to the scene,
   framed big with the host turned to watch it ("Tirar do ar", "Descartar"); the host asks a bench for one when he
-  wants to see something. A session working on a bench never shows anything any other way. `?demo` plays sample
+  wants to see something. A session working on a bench never shows anything any other way. **Codex sessions sit at
+  benches too** (Luan, 2026-12-15: "é por lá que eu gero os personagens 3D"): `instalar.mjs` also puts the hook in
+  `~/.codex/hooks.json` (as `hook.py codex`; Codex asks once to trust it), the dock names Codex's threads from its own
+  index and marks them CODEX (the scene's card too), and the host writes to a Codex bench as `codex:<label>`: the
+  server delivers it as a turn of that thread (`codex exec resume`, with the access the thread already runs with, and
+  only once Luan's own turn there is over) and hands its last message back to the host; `vitrine.mjs` takes Codex's
+  `CODEX_THREAD_ID`. **What Luan pastes or drops in the dock** (Ctrl+V: a long text into the box, a picture or a file
+  as an attachment) goes to the host with its path on this PC (`POST /anexo`, kept a week in
+  `~/.cache/muanlartins/oficina-anexos`), for it to pass on to a bench; the scene never sees an attachment. `?demo` plays sample
   Claudinhos (`&vitrine` with a sample preview); `node --test scripts/oficina/oficina.test.mjs` pins what
   the hook may send and what the scene may see; a test server takes `--porta` and `--config`.
 - **The voice filters** (Luan's idea, 2026-12-11: "filtros de voz que sejam engraçados", simple changes of pitch and

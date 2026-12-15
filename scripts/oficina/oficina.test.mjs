@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { aplicar, origemPermitida, passarTempo, vistaDaCena } from "./oficina.mjs"
+import { acessoDoCodex, aplicar, nomeDoAnexo, origemPermitida, passarTempo, vistaDaCena } from "./oficina.mjs"
 import { criarVitrine, paginaLocal } from "./vitrine.mjs"
 
 const hook = (evento) =>
@@ -99,4 +99,30 @@ test("só as páginas do canal e deste PC falam com o servidor", () => {
     assert.ok(origemPermitida(ok), ok)
   for (const nao of ["https://exemplo.com", "http://localhost.exemplo.com", "https://muanlartins.com.br.exemplo.com", "null", "http://192.168.0.5:8126"])
     assert.ok(!origemPermitida(nao), nao)
+})
+
+test("no Codex o hook manda o mesmo pouco, marcado como Codex", () => {
+  const e = JSON.parse(
+    execFileSync("python3", ["-I", "-c", `import json,sys; sys.argv=["hook.py","codex"]; sys.path.insert(0, "scripts/oficina"); import hook; print(json.dumps(hook.reduzir(json.load(sys.stdin))))`], {
+      input: JSON.stringify({ session_id: "t1", hook_event_name: "PreToolUse", tool_name: "apply_patch", tool_input: { input: "*** Update File: /segredo/x.py" }, cwd: "/segredo" }),
+    }).toString(),
+  )
+  assert.deepEqual(Object.keys(e).sort(), ["cerebro", "estacao", "evento", "nome", "pid", "sessao", "t"])
+  assert.equal(e.cerebro, "codex")
+  assert.equal(e.estacao, "bancada")
+  assert.ok(!JSON.stringify(e).includes("segredo"))
+})
+
+test("o recado ao Codex roda com o acesso que a sessão já usa, nunca mais", () => {
+  assert.deepEqual(acessoDoCodex({ sandbox_policy: { type: "danger-full-access" }, approval_policy: "never" }), ["--dangerously-bypass-approvals-and-sandbox"])
+  assert.deepEqual(acessoDoCodex({ sandbox_policy: { type: "workspace-write", network_access: false }, approval_policy: { granular: {} } }), ["-c", 'sandbox_mode="workspace-write"', "-c", 'approval_policy="never"'])
+  assert.deepEqual(acessoDoCodex({ sandbox_policy: { type: "danger-full-access" }, approval_policy: "on-request" }).slice(0, 2), ["-c", 'sandbox_mode="danger-full-access"'])
+  assert.deepEqual(acessoDoCodex(null).slice(0, 2), ["-c", 'sandbox_mode="workspace-write"'])
+})
+
+test("um anexo guarda o nome do arquivo sem caminho", () => {
+  assert.equal(nomeDoAnexo("../../etc/passwd"), "-..-etc-passwd")
+  assert.equal(nomeDoAnexo("referência 1.png"), "referência 1.png")
+  assert.equal(nomeDoAnexo(""), "colado.bin")
+  assert.ok(!nomeDoAnexo("a/b\\c:d").includes("/"))
 })

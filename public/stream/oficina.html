@@ -135,6 +135,21 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
+      /* a bench running on Codex, not Claude Code (2026-12-15) */
+      .placa .cerebro {
+        position: absolute;
+        top: -11px;
+        left: 18px;
+        padding: 1px 7px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--navy);
+        background: var(--paper);
+      }
+      .placa .cerebro:empty {
+        display: none;
+      }
       .placa .ajud {
         font-size: 15px;
         font-weight: 500;
@@ -732,7 +747,7 @@
         if (!placas.has(i) || !placas.get(i).isConnected) {
           const el = document.createElement("div")
           el.className = "placa"
-          el.innerHTML = `<span class="cor"></span><span class="texto"><b></b><small></small><span class="ajud"></span></span>`
+          el.innerHTML = `<span class="cor"></span><span class="texto"><b></b><small></small><span class="ajud"></span></span><span class="cerebro"></span>`
           const balao = document.createElement("div")
           balao.className = "balao"
           document.getElementById("cartoes").append(el)
@@ -802,6 +817,7 @@
           const el = placaDe(i)
           el.style.setProperty("--c", b.cor)
           el.querySelector("b").textContent = b.rotulo || "Claudinho"
+          el.querySelector(".cerebro").textContent = b.cerebro === "codex" ? "CODEX" : ""
           el.querySelector("small").textContent = status(b)
           el.classList.toggle("ausente", !b.presente)
           el.classList.toggle("chama", b.estado === "esperando")
@@ -918,7 +934,7 @@
       // ---------- the demo: sample Claudinhos going round, no server ----------
       function demo() {
         const n = Math.max(1, Math.min(6, Number(params.get("bancadas") ?? 3)))
-        const nomes = ["Reels da live", "Placar do Campeonato", "Thumb do VOD", "Cena da Festa", "Museu de gols", "Fita do RLCS"]
+        const nomes = ["Reels da live", "Placar do Campeonato", "Personagens 3D", "Cena da Festa", "Museu de gols", "Fita do RLCS"]
         const cores = ["#d97757", "#85a7ff", "#ffd166", "#7bd389", "#f28fb1", "#b69cff"]
         const ciclo = [
           ["pensando", "bancada", 4],
@@ -955,6 +971,8 @@
                 rotulo: nomes[i],
                 cor: cores[i],
                 presente: true,
+                // the demo's third bench runs on Codex
+                cerebro: i === 2 ? "codex" : "claude",
                 estado: est,
                 estacao,
                 ha: Math.round(r),
