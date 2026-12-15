@@ -27,7 +27,8 @@
         goals and epic saves: the clips the Partidas dock has OBS save while he narrates, served by scripts/lances.py;
         ?lances= that server, ?volume= their sound, off by default) until the next match starts.
       - The stand (2026-12-04, Luan: "arquibancada no layout do campeonato… talvez por cima da partida mesmo"): the
-        chat's fans at the bottom, between the camera and the followed player's card (x 560 to 1260, 190 px tall), as a crowd in
+        chat's fans along the bottom right of the camera (x 560 to 1880, 190 px tall; until 2026-12-15 it stopped at 1260
+        for the followed player's card, which now sits over its right end), as a crowd in
         front of the screen. While the ball is in play only their heads show over the match's bottom edge (whoever
         talks still comes forward with their balloon); they stand up whole for the kickoff's countdown, on a goal
         (everyone cheers, whichever side scored, and the scorer comes forward if they're on it) through its replay
@@ -464,10 +465,15 @@
         position: absolute;
         right: 32px;
         top: 268px;
+        transition: top 0.4s var(--ease);
         display: flex;
         flex-direction: column;
         align-items: flex-end;
         gap: 8px;
+      }
+      /* Under a fourth player's card (a substitute), not over it. */
+      body:has(#cartoes-b > :nth-child(4)) .feed {
+        top: 340px;
       }
       .lance {
         display: flex;
@@ -503,12 +509,14 @@
       }
 
       /* --- Whom the camera follows ---------------------------------------------------------------------------- */
-      /* Clear of the stand, which ends at x 1260 (Luan, 2026-12-11: the numbers' row had widened the card over it): the
-         plate a fixed 400 px, so the card starts at x 1286 whatever the name, the numbers over the plate and the ring. */
+      /* Over the stand's right end, just clear of the heads that peek over the match (Luan, 2026-12-15: in the corner
+         under it, the card squeezed the stand into the middle; the stand now runs the whole band, as in the other
+         scenes). While the stand is up (kickoff, a goal and its replay) the card steps out of its way. The plate a
+         fixed 400 px, so the card starts at x 1286 whatever the name, the numbers over the plate and the ring. */
       .foco {
         position: absolute;
         right: 40px;
-        bottom: 40px;
+        bottom: 122px;
         display: grid;
         grid-template-columns: 400px 176px;
         align-items: center;
@@ -517,7 +525,8 @@
           opacity 0.4s var(--ease),
           transform 0.4s var(--ease);
       }
-      .foco.fora {
+      .foco.fora,
+      body:has(.torcida:not([hidden]):not(.espiando)) .foco {
         opacity: 0;
         transform: translateY(30px);
       }
@@ -660,7 +669,7 @@
         color: var(--klein-claro);
       }
 
-      /* --- The stand (torcida.html, in an iframe over the whole page; its band at the bottom, x 560 to 1260) ------- */
+      /* --- The stand (torcida.html, in an iframe over the whole page; its band at the bottom, x 560 to 1880) ------- */
       .torcida {
         position: absolute;
         left: 0;
@@ -716,13 +725,13 @@
         left: 560px;
       }
       body.com-call .ap-corpo {
-        grid-template-columns: 1fr 150px 1fr;
+        grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr);
       }
       body.com-call .ap-nome {
         font-size: 52px;
       }
       body.com-call .ap-fa {
-        width: 240px;
+        flex-basis: 240px;
       }
       body.com-call .pj-mvp {
         height: 176px;
@@ -1182,7 +1191,12 @@
       .gol p {
         margin: 0;
       }
+      /* As wide as its teams (at left: 50% the box would stop at half the screen, and a team of four spilt out of it). */
       .frente {
+        width: max-content;
+        max-width: 1800px;
+        /* A little up: wide (four a side), it would reach the camera's name plate. */
+        margin-top: -24px;
         display: grid;
         grid-template-columns: 1fr auto 1fr;
         align-items: center;
@@ -1334,6 +1348,9 @@
       .gol .fas .bola:nth-child(3) {
         animation-delay: 0.34s;
       }
+      .gol .fas .bola:nth-child(4) {
+        animation-delay: 0.51s;
+      }
       .gol .fas .bola + .bola {
         margin-left: 0;
       }
@@ -1448,9 +1465,12 @@
       .pj-time .fas .bola + .bola {
         margin-left: 0;
       }
+      /* The name takes what the balls leave (its letters shrink to fit, then it's cut), never under them. */
       .pj-time .quem {
         display: flex;
+        flex: 0 1 auto;
         flex-direction: column;
+        align-items: flex-start;
         gap: 6px;
         min-width: 0;
       }
@@ -1458,7 +1478,7 @@
         align-items: flex-end;
       }
       .pj-time .nome {
-        max-width: 420px;
+        max-width: 100%;
         overflow: hidden;
         padding-bottom: 4px;
         border-bottom: 6px solid var(--cor);
@@ -1470,6 +1490,10 @@
         white-space: nowrap;
       }
       .pj-tag {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         padding: 3px 12px;
         background: var(--ouro);
         color: var(--navy);
@@ -1690,6 +1714,8 @@
         white-space: nowrap;
       }
       .pj-cab .rank {
+        max-width: 100%;
+        overflow: hidden;
         display: flex;
         align-items: center;
         justify-content: center;
@@ -1702,6 +1728,15 @@
       .pj-cab .rk {
         width: 28px;
         height: 28px;
+      }
+      /* Seven or eight players' columns (a substitute): the rank's line a size down, to stay whole. */
+      .pj-tabela.cheia .pj-cab .rank {
+        gap: 4px;
+        font-size: 14px;
+      }
+      .pj-tabela.cheia .pj-cab .rk {
+        width: 22px;
+        height: 22px;
       }
       .pj-valor {
         font-size: 44px;
@@ -2027,7 +2062,8 @@
         /* Ends over the camera's name plate (y 705). */
         height: 594px;
         display: grid;
-        grid-template-columns: 1fr 200px 1fr;
+        /* minmax(0, …): a team of four (a substitute) shares its half, never pushing the other team off the screen. */
+        grid-template-columns: minmax(0, 1fr) 200px minmax(0, 1fr);
         align-items: stretch;
       }
       .ap-lado {
@@ -2071,12 +2107,12 @@
         align-items: center;
         justify-content: flex-end;
         gap: 4px;
-        width: 400px;
+        flex: 0 1 400px;
         min-width: 0;
         padding-bottom: 14px;
       }
       .ap-fas.n3 .ap-fa {
-        width: 270px;
+        flex-basis: 270px;
       }
       .ap-fa .pose {
         position: relative;
@@ -3037,7 +3073,20 @@
           })
         return caixa
       }
-      const fasDo = (time, px) => time.logins.map((l) => bolaDo(l, time.nomes[l], px, time.cor))
+      // A team's balls, `px` each, or smaller so the row fits `largura` (gaps `gap`): a substitute makes a team of four
+      // (Luan, 2026-12-15: the post-game's balls ran over a long team name, and four didn't sit centred).
+      /** A line of text that fits its box: a long one shrinks its letters, down to 60%, before it's cut. */
+      function caberNaLinha(el) {
+        el.style.fontSize = ""
+        const base = parseFloat(getComputedStyle(el).fontSize)
+        let tamanho = base
+        while (el.scrollWidth > el.clientWidth + 1 && tamanho > base * 0.6) el.style.fontSize = `${(tamanho -= 2)}px`
+      }
+      const fasDo = (time, px, largura = Infinity, gap = 8) => {
+        const n = Math.max(1, time.logins.length)
+        const cabe = Math.floor((largura - gap * (n - 1)) / n)
+        return time.logins.map((l) => bolaDo(l, time.nomes[l], Math.max(48, Math.min(px, cabe)), time.cor))
+      }
 
       // --- Who is who: the draw's teams on the game's sides ---------------------------------------------------
       // Who is who: the in-game names against the drawn logins and chat names (lados-do-jogo.js, shared with the
@@ -3347,7 +3396,7 @@
           const caixa = el(
             "div",
             { className: "lado" },
-            el("div", { className: "fas" }, ...fasDo(t, 128)),
+            el("div", { className: "fas" }, ...fasDo(t, 128, 560, 12)),
             el("span", { className: "nome-time", textContent: t.nome }),
             el("span", { className: "jogadores" }, ...nomes),
           )
@@ -3965,7 +4014,7 @@
           const caixa = el(
             "div",
             { className: `pj-time ${n ? "b" : "a"}${vencedor !== null && vencedor !== n ? " perdeu" : ""}` },
-            el("div", { className: "fas" }, ...fasDo(t, 128)),
+            el("div", { className: "fas" }, ...fasDo(t, 128, 300)),
             el("div", { className: "quem" }, el("span", { className: "pj-tag", textContent: daSerie ? titulo : s?.ganhou === n ? "Venceu a série" : "Vitória" }), nome),
           )
           caixa.style.setProperty("--cor", t.cor)
@@ -3973,6 +4022,7 @@
         }
         const gols = (n) => el("div", { className: `pj-gols num${vencedor !== null && vencedor !== n ? " perdeu" : ""}`, textContent: placar[n] })
         $("pj-placar").replaceChildren(time(0), gols(0), el("div", { className: "pj-traco", textContent: "–" }), gols(1), time(1))
+        for (const nome of $("pj-placar").querySelectorAll(".nome")) caberNaLinha(nome)
         const serie = $("pj-serie")
         serie.hidden = !s && !daSerie
         if (daSerie) {
@@ -4023,9 +4073,14 @@
         const lado = (n) => jogadores.filter((j) => j.time === n).sort((a, b) => b.pontos - a.pontos)
         const a = lado(0)
         const b = lado(1)
-        const colunas = [...a.map((j) => ({ j })), { rotulos: true }, ...b.map((j) => ({ j }))]
+        // The labels always in the middle: a team with fewer players (the other had a substitute) gets empty columns
+        // on its outer side.
+        const n = Math.max(a.length, b.length)
+        const vazias = (k) => Array.from({ length: n - k }, () => ({ vazia: true }))
+        const colunas = [...vazias(a.length), ...a.map((j) => ({ j })), { rotulos: true }, ...b.map((j) => ({ j })), ...vazias(b.length)]
         const largura = (x) => (x.rotulos ? "190px" : "minmax(0, 260px)")
         tabela.style.gridTemplateColumns = colunas.map(largura).join(" ")
+        tabela.classList.toggle("cheia", n > 3)
         tabela.style.justifyContent = "center"
         const LINHAS = p.linhas
         tabela.style.gridTemplateRows = `222px repeat(${LINHAS.length}, 1fr)`
@@ -4037,6 +4092,7 @@
             for (const [r, [, rotulo]] of LINHAS.entries()) celulas.push(el("div", { className: "pj-rotulo", textContent: rotulo, style: `grid-column:${c + 1};grid-row:${r + 2}` }))
             continue
           }
+          if (col.vazia) continue
           const { j } = col
           const t = lados.lados[j.time]
           const chat = chatDe(lados, j)
@@ -4897,7 +4953,7 @@
         $("ej-eyebrow").textContent = `${d.rodada} · MD${md}`
         const time = (n) => {
           const t = lados.lados[n]
-          const caixa = el("div", { className: `ej-time ${n ? "b" : "a"}` }, el("div", { className: "fas" }, ...fasDo(t, 150)), el("p", { className: "nome", textContent: t.nome }), pipsDe({ precisa, v }, n, t.cor))
+          const caixa = el("div", { className: `ej-time ${n ? "b" : "a"}` }, el("div", { className: "fas" }, ...fasDo(t, 150, 640, 10)), el("p", { className: "nome", textContent: t.nome }), pipsDe({ precisa, v }, n, t.cor))
           caixa.style.setProperty("--cor", t.cor)
           return caixa
         }
@@ -5176,12 +5232,7 @@
         caber()
       }
       function caber() {
-        for (const el of [$("pausa-titulo"), $("pausa-linha")]) {
-          el.style.fontSize = ""
-          const base = parseFloat(getComputedStyle(el).fontSize)
-          let tamanho = base
-          while (el.scrollWidth > el.clientWidth + 1 && tamanho > base * 0.6) el.style.fontSize = `${(tamanho -= 2)}px`
-        }
+        for (const el of [$("pausa-titulo"), $("pausa-linha")]) caberNaLinha(el)
       }
       function desenharPausa() {
         const d = partidaDoSorteio()
@@ -5248,7 +5299,7 @@
           .filter((p) => params.has(p))
           .map((p) => `&${p}=${encodeURIComponent(params.get(p))}`)
           .join("")
-        Object.assign($("torcida"), { hidden: false, src: `torcida.html?cena=campeonato&x=560&largura=700&altura=190&lugares=14&dicas=0${repassar}` })
+        Object.assign($("torcida"), { hidden: false, src: `torcida.html?cena=campeonato&x=560&largura=1320&altura=190&lugares=30&dicas=0${repassar}` })
         // Off the air it stops drawing (OBS's events reach only this page).
         const ativo = (sim) => paraTorcida({ torcida: "ativo", sim })
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
@@ -5320,12 +5371,26 @@
           },
         }
         // The game's sides the other way round from the draw, as the names should find.
-        const jogadores = [
+        const noJogo = [
           { nome: "BlacklistOficial", time: 0 },
           { nome: "EmersonRodri422", time: 0 },
           { nome: "ExponjaBR", time: 1 },
           { nome: "Naevvo.", time: 1 },
-        ].map((j, i) => ({ ...j, boost: 33, kmh: 40, boostando: false, supersonico: false, demolido: false, pontos: 100 + i * 50, gols: 0, assistencias: 0, defesas: 0, chutes: 0, toques: 0, demos: 0 }))
+        ]
+        // ?nomes=Time A,Time B the drawn teams' names (a long one, as "Time williamhenrriquee"); ?jogadores=4,3 how
+        // many each team has (a substitute makes 4), the extra ones sample viewers by their own nick.
+        const { times: timesDemo, nomes: nomesDemo, ranks: ranksDemo } = pareamento.sorteio
+        for (const [k, nome] of (params.get("nomes") ?? "").split(",").entries()) if (nome.trim() && timesDemo[k]) timesDemo[k].nome = nome.trim()
+        const extras = [["williamhenrriquee", "srsu_", "hartzws"], ["mukkinha", "duoiinggoo", "leila_m_30"]]
+        for (const [k, n] of (params.get("jogadores") ?? "").split(",").slice(0, 2).map(Number).entries())
+          for (const login of extras[k].slice(0, Math.max(0, Math.min(5, n || 0) - timesDemo[k].logins.length))) {
+            timesDemo[k].logins.push(login)
+            nomesDemo[login] = login
+            ranksDemo[login] = "platinum-1"
+            noJogo.push({ nome: login, time: 1 - k })
+          }
+        noJogo.sort((x, y) => x.time - y.time)
+        const jogadores = noJogo.map((j, i) => ({ ...j, boost: 33, kmh: 40, boostando: false, supersonico: false, demolido: false, pontos: 100 + i * 50, gols: 0, assistencias: 0, defesas: 0, chutes: 0, toques: 0, demos: 0 }))
         const placar = [0, 0]
         let tempo = 300
         let alvo = 2
@@ -5475,7 +5540,7 @@
             [640, 2, 1, 2, 5, 2],
             [380, 1, 1, 0, 3, 0],
           ]
-          for (const [i, j] of jogadores.entries()) [j.pontos, j.gols, j.assistencias, j.defesas, j.chutes, j.demos] = numeros[i]
+          for (const [i, j] of jogadores.entries()) [j.pontos, j.gols, j.assistencias, j.defesas, j.chutes, j.demos] = numeros[i % numeros.length]
           placar.splice(0, 2, 2, 3)
           estado({ acabou: true })
           receber({ tipo: "lance", partida, nome: "MVP", de: { nome: "ExponjaBR", time: 1 } })
