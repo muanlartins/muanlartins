@@ -496,8 +496,10 @@ workshop_front.update(monitoring_type=MONITOR_AND_OUTPUT)
 # Him cut out in a scene's own room (Terapia, Aula, Oficina): the filtered camera at its own size, bottom left, its bottom edge
 # off the screen's (his shirt runs off it as from a desk).
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
-# The Oficina's: behind his end of the desk, his head beside the host's (oficina/kit.html has the same box).
-in_workshop = {"pos": (-379, -73), "bounds": (1434, 807)}
+# The Oficina's: behind his end of the desk, at half the size it had (Luan, 2026-12-15: he covered the vitrine, the
+# previews and the host's lines), shrunk from the screen's bottom left corner as oficina.html?frente shrinks the desk
+# (oficina/kit.html has the same box). The whole size was (-379, -73), (1434, 807).
+in_workshop = {"pos": (-189.5, 503.5), "bounds": (717, 403.5)}
 alerts_in_class = [(alerts, {"pos": (48, 40), "bounds": (960, 175)})] if alerts else []
 pix_in_class = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
 # The podcast's alerts and Pix band over the studio's wall, as Campeonato's over the match (only while they play).

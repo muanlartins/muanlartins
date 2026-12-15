@@ -20,7 +20,7 @@
       talk); Luan cut out of the camera as in Terapia and Aula (the Filtros source over this page, bottom left;
       `recorte` in filtros.html and the Filtros dock's CENA_OPCOES); behind them a glass wall onto the workshop. Each
       message to a bench flies through the glass as a paper plane, and its answer flies back. The benches' cards run
-      along the top. ?plano=geral holds the studio's shot.
+      along the top. ?plano=geral holds the studio's shot; ?plano=oficina the workshop alone (&seguir=<bench> follows one).
 
       What comes here is only that: scripts/oficina/oficina.mjs sends each bench's name (the one Luan typed in the Sala
       dock's Oficina tab), its colour and the station word, nothing of the session itself (hook.py never lets a path, a
@@ -417,6 +417,11 @@
       import { montarEstudio, VIDRO_Z } from "./oficina/estudio.js"
 
       const params = new URLSearchParams(location.search)
+      // laid out at 1920×1080 and fitted to the source's width, as stream.js's .stage: OBS's browser keeps a zoom per
+      // site, and at 90% (2026-12-15) the room and Luan's desk drew in 1728×972 with a navy strip right and below
+      const caber = () => (document.documentElement.style.zoom = String(innerWidth / 1920))
+      caber()
+      addEventListener("resize", caber)
       const API = params.get("api") ?? "http://127.0.0.1:8807"
       const DEMO = params.has("demo")
       // ?frente: only Luan's end of the desk, still, on a transparent page, for OBS to lay over his cut-out camera
@@ -690,12 +695,14 @@
         if (cabeca) {
           const [hx, hy] = naTela(cabeca.clone().add(new THREE.Vector3(0, estudio.mestre.escala * 0.12, 0)))
           // beside its head; with a preview on the vitrine, in the strip right of it, over its head
-          caixaDaFala.classList.toggle("estreita", !!estado.vitrine)
-          caixaDaFala.style.left = estado.vitrine ? "1880px" : `${hx - 70}px`
-          caixaDaFala.style.top = estado.vitrine ? `${Math.min(hy - 60, 470)}px` : `${hy - 30}px`
+          // with only the workshop on screen the host is out of the shot: its line at the bottom right
+          const soOficina = !estado.vitrine && !!planoOficina()
+          caixaDaFala.classList.toggle("estreita", !!estado.vitrine || soOficina)
+          caixaDaFala.style.left = estado.vitrine || soOficina ? "1880px" : `${hx - 70}px`
+          caixaDaFala.style.top = soOficina ? "1040px" : estado.vitrine ? `${Math.min(hy - 60, 470)}px` : `${hy - 30}px`
           const [bx, by] = naTela(cabeca.add(new THREE.Vector3(0, estudio.mestre.escala * 0.3, 0)))
           const html = { ouvindo: "Ouvindo…", transcrevendo: "Ouvindo…", pensando: `<span class="pontos"><i>●</i><i>●</i><i>●</i></span>`, preparando: "Vou falar…" }[fase]
-          const mostra = html && !caixaDaFala.classList.contains("on")
+          const mostra = html && !soOficina && !caixaDaFala.classList.contains("on")
           balaoMestre.style.opacity = mostra ? "1" : "0"
           if (mostra) {
             balaoMestre.style.left = `${bx}px`
@@ -914,10 +921,18 @@
         camera.position.copy(GERAL.pos)
         camera.lookAt(GERAL.alvo)
       }
+      // "Só a oficina" (Luan, 2026-12-15: "a câmera de panorama, como se a live estivesse olhando pelo vidro todo mundo
+      // trabalhando lá dentro, com a opção de seguir uma sessão específica"): the server's `plano`, from the Sala dock or
+      // the host. The panorama sits just inside the glass with a wider lens and pans slowly across the room; following a
+      // bench, the camera stays on its Claudinho wherever it walks. Luan and his end of the desk leave the screen meanwhile
+      // (?frente hides it, the dock turns the Filtros source off in OBS).
+      const PANORAMA = { pos: new THREE.Vector3(0, 38, 37), alvo: new THREE.Vector3(0, 0, -6), fov: 58 }
+      const planoOficina = () => (params.get("plano") === "oficina" ? { modo: "oficina", seguir: Number(params.get("seguir") ?? -1) } : estado.plano?.modo === "oficina" ? estado.plano : null)
       const diretor = (() => {
         let foco = null // { i, ate }
         let ultimo = -99
-        let emQuadro = -1 // the bench in the close, -1 the podcast's shot
+        let emQuadro = -1 // the bench in the close, -1 the podcast's shot, -2 the panorama, -3 - i following bench i
+        let fov = 30
         const pos = GERAL.pos.clone()
         const alvo = GERAL.alvo.clone()
         const p = new THREE.Vector3()
@@ -925,17 +940,34 @@
         return {
           // a close at most every 14 s, so the wide shot (the whole oficina) is what's on screen most of the time
           olhar(i, s) {
-            if (foco || tCena < ultimo + 14 || params.get("plano") === "geral" || estado.vitrine) return
+            const po = planoOficina()
+            if (foco || tCena < ultimo + 14 || params.get("plano") === "geral" || estado.vitrine || (po && po.seguir >= 0)) return
             foco = { i, ate: tCena + s }
             ultimo = tCena
           },
           atualizar(t, dt) {
-            if (foco && (t > foco.ate || estado.vitrine)) foco = null
+            const po = estado.vitrine ? null : planoOficina()
+            const seguido = po && po.seguir >= 0 && sala.bancadas[po.seguir] ? po.seguir : -1
+            if (foco && (t > foco.ate || estado.vitrine || seguido >= 0)) foco = null
             const b = foco && sala.bancadas[foco.i]
             // a cut, as a podcast's director does: gliding there went through the host's head and the glass's posts
-            const corte = (b ? foco.i : -1) !== emQuadro
-            emQuadro = b ? foco.i : -1
-            if (b) {
+            const quadro = b ? foco.i : seguido >= 0 ? -3 - seguido : po ? -2 : -1
+            const corte = quadro !== emQuadro
+            emQuadro = quadro
+            let fovAlvo = 30
+            if (seguido >= 0) {
+              // one Claudinho followed round the room, from inside the glass, a little closer than the director's close
+              const x = claudinhos.get(seguido)
+              const onde = x?.c.v.raiz.position ?? sala.bancadas[seguido].topo
+              a.set(onde.x, 6, onde.z)
+              p.set(onde.x * 0.85, 32, Math.min(onde.z + 30, 35))
+              fovAlvo = 34
+            } else if (po && !b) {
+              // the whole workshop through the glass, panning slowly from one end to the other
+              p.copy(PANORAMA.pos).add(new THREE.Vector3(Math.sin(t * 0.045) * 9, Math.sin(t * 0.031) * 1.2, 0))
+              a.copy(PANORAMA.alvo).add(new THREE.Vector3(Math.sin(t * 0.045) * 14, 0, 0))
+              fovAlvo = PANORAMA.fov
+            } else if (b) {
               const x = claudinhos.get(foco.i)
               const onde = x?.c.v.raiz.position ?? b.topo
               a.set(onde.x, 7, onde.z)
@@ -951,9 +983,14 @@
               p.copy(GERAL.pos).add(new THREE.Vector3(Math.sin(t * 0.05) * 3 + fala * 5, Math.sin(t * 0.037) * 1.2, -fala * 10))
               a.copy(GERAL.alvo).add(new THREE.Vector3(fala * 5, 0, 0))
             }
-            const k = corte ? 1 : 1 - Math.exp(-dt * 1.3)
+            const k = corte ? 1 : 1 - Math.exp(-dt * (seguido >= 0 ? 2 : 1.3))
             pos.lerp(p, k)
             alvo.lerp(a, k)
+            fov = corte ? fovAlvo : fov + (fovAlvo - fov) * k
+            if (Math.abs(camera.fov - fov) > 1e-3) {
+              camera.fov = fov
+              camera.updateProjectionMatrix()
+            }
             camera.position.copy(pos)
             camera.lookAt(alvo)
           },
@@ -1039,7 +1076,12 @@
       }
       if (FRENTE) {
         // the desk's end alone (the camera's layer 1, lights included), from the podcast's shot, drawn a few times as
-        // the host and the light settle and then left as it is
+        // the host and the light settle and then left as it is. At half its size from the screen's bottom left corner
+        // (Luan, 2026-12-15: he covered the vitrine, the previews and the host's lines), as OBS's box for his camera
+        // (`in_workshop` in brand/twitch/obs.py, and oficina/kit.html): change the three together.
+        const canvas = document.getElementById("oficina")
+        canvas.style.transformOrigin = "0 1080px"
+        canvas.style.transform = "scale(0.5)"
         cena.background = null
         render.setClearColor(0x000000, 0)
         estudio.mesaLuan.visible = true
@@ -1062,6 +1104,8 @@
             try {
               estado = JSON.parse(ev.data)
               mostrarVitrine(estado.vitrine)
+              // with only the workshop on screen, Luan and his end of the desk leave it
+              document.getElementById("oficina").style.visibility = estado.plano?.semLuan ? "hidden" : ""
             } catch {
               // a broken line: the next one will do
             }

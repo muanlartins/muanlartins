@@ -11,11 +11,17 @@
 // - The vitrine (scripts/oficina/vitrine.mjs): the previews the benches sent, seen here first (GET /vitrine/<id>, or
 //   the page itself); POST /painel { acao: "vitrine", vitrine: "mostrar" | "tirar" | "descartar", id } puts one on the
 //   air, takes it off or drops it. The scene shows only the one on the air.
+// - The camera (Luan, 2026-12-15, "Só a oficina"): POST /painel { acao: "plano", modo: "estudio" | "oficina", seguir }
+//   shows the studio's podcast or only the workshop, as a panorama or following one bench (its key); the host can do
+//   the same. While only the workshop is on screen this tab turns the Filtros source (his cut-out camera) off in the
+//   Oficina scene, through obs-websocket (the password in the dock's URL, `#obs=`), and back on after.
 //
 // A session goes on the air only once Luan puts it on a bench, under the label he types here: the session's own name
 // (it can say anything: "Mestrado") never leaves this tab.
 //
 // montarPainelOficina(raiz) draws it into raiz; estadoDaOficina() is the server's latest word (the dock's status line).
+
+import { conectarObs } from "../obs-ws.js"
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 const API = new URLSearchParams(location.search).get("oficina") || "http://127.0.0.1:8807"
@@ -441,6 +447,21 @@ const ESTILO = `
   color: var(--navy);
   background: var(--amarelo);
 }
+.painel-oficina .camera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.painel-oficina .camera button[aria-pressed="true"] {
+  background: var(--klein);
+  border-color: var(--amarelo);
+  color: var(--paper);
+}
+.painel-oficina .camera select {
+  flex: 1;
+  min-width: 140px;
+}
 .painel-oficina .cortina[aria-pressed="true"] {
   background: var(--loss);
   border-color: var(--amarelo);
@@ -476,6 +497,15 @@ export function montarPainelOficina(raiz) {
 
     <h2>Vitrine <small data-c="vitrine-conta">só vai pro ar o que você puser</small></h2>
     <ul class="vitrine" data-c="vitrine"></ul>
+
+    <h2>Câmera <small data-c="camera-obs"></small></h2>
+    <div class="camera">
+      <button type="button" data-c="estudio" aria-pressed="true" title="O estúdio: você e o anfitrião, a oficina atrás do vidro">Estúdio</button>
+      <button type="button" data-c="so-oficina" aria-pressed="false" title="Só os Claudinhos trabalhando, pelo vidro; você sai da tela">Só a oficina</button>
+      <select data-c="seguir" aria-label="Seguir uma bancada">
+        <option value="">Panorama: todas as bancadas</option>
+      </select>
+    </div>
 
     <h2>Na oficina <small data-c="contagem"></small></h2>
     <ul class="bancadas" data-c="bancadas"></ul>
@@ -874,6 +904,7 @@ export function montarPainelOficina(raiz) {
     $("vazia").hidden = config.length > 0
     $("cortina").setAttribute("aria-pressed", String(!!vista.cortina))
     $("cortina").textContent = vista.cortina ? "Abrir a oficina" : "Fechar a oficina"
+    desenharCamera(config)
 
     // the benches: an input being typed in keeps its text and focus
     const foco = document.activeElement?.closest?.(".bancada")?.dataset.chave
@@ -997,6 +1028,45 @@ export function montarPainelOficina(raiz) {
   })
 
   $("cortina").onclick = () => mandar({ acao: "cortina", fechada: !vista?.cortina })
+
+  // ---------- the camera: the studio, or only the workshop (a panorama or one bench followed) ----------
+  const seguidaAgora = () => {
+    const i = vista?.plano?.seguir ?? -1
+    return i >= 0 ? (vista.configBancadas ?? [])[i]?.chave ?? null : null
+  }
+  function desenharCamera(config) {
+    const oficina = vista.plano?.modo === "oficina"
+    $("estudio").setAttribute("aria-pressed", String(!oficina))
+    $("so-oficina").setAttribute("aria-pressed", String(oficina))
+    const sel = $("seguir")
+    if (document.activeElement !== sel) {
+      sel.innerHTML = `<option value="">Panorama: todas as bancadas</option>${config.map((b, i) => `<option value="${esc(b.chave)}">Seguir ${esc(b.rotulo || `Claudinho ${i + 1}`)}</option>`).join("")}`
+      sel.value = seguidaAgora() ?? ""
+    }
+    aplicarNoObs()
+  }
+  $("estudio").onclick = () => mandar({ acao: "plano", modo: "estudio" })
+  $("so-oficina").onclick = () => mandar({ acao: "plano", modo: "oficina", seguir: $("seguir").value || null })
+  $("seguir").onchange = () => mandar({ acao: "plano", modo: "oficina", seguir: $("seguir").value || null })
+
+  // his cut-out camera off in OBS while only the workshop shows (the scene and ?frente hide the rest themselves)
+  const senhaObs = new URLSearchParams(location.hash.slice(1)).get("obs")
+  const obs = senhaObs ? conectarObs(senhaObs, { aoMudar: () => ((aplicado = null), aplicarNoObs()) }) : null
+  let aplicado = null
+  let aplicando = false
+  async function aplicarNoObs() {
+    const comLuan = !vista?.plano?.semLuan
+    $("camera-obs").textContent = !obs ? "sem a senha do OBS: ligue e desligue o Filtros na mão" : !obs.pronto ? "OBS desconectado" : comLuan ? "" : "sua câmera fora da tela"
+    if (!obs?.pronto || aplicando || aplicado === comLuan) return
+    aplicando = true
+    try {
+      const item = await obs.pedir("GetSceneItemId", { sceneName: "Oficina", sourceName: "Filtros" })
+      if (item && (await obs.pedir("SetSceneItemEnabled", { sceneName: "Oficina", sceneItemId: item.sceneItemId, sceneItemEnabled: comLuan }))) aplicado = comLuan
+    } finally {
+      aplicando = false
+    }
+    if (obs.pronto && aplicado !== !vista?.plano?.semLuan) setTimeout(aplicarNoObs, 5000)
+  }
 
   // ---------- the server ----------
   function conectar() {

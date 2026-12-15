@@ -64,10 +64,16 @@ export const CORES = ["#d97757", "#85a7ff", "#ffd166", "#7bd389", "#f28fb1", "#b
 // ---------- state ----------
 /** chave → { chave, pid, sessao, nome, estado, estacao, desde, visto, acoes, falhas, ajudantes: Map } */
 const sessoes = new Map()
-let config = { bancadas: [], cortina: false }
+// plano: what the scene's camera shows, the studio's podcast ("estudio") or only the workshop ("oficina", Luan's "Só a
+// oficina"), following one bench's Claudinho (seguir, its key) or the panorama (null)
+let config = { bancadas: [], cortina: false, plano: { modo: "estudio", seguir: null } }
 try {
   const c = JSON.parse(fs.readFileSync(ARQUIVO, "utf8"))
-  config = { bancadas: Array.isArray(c.bancadas) ? c.bancadas.slice(0, MAX_BANCADAS) : [], cortina: !!c.cortina }
+  config = {
+    bancadas: Array.isArray(c.bancadas) ? c.bancadas.slice(0, MAX_BANCADAS) : [],
+    cortina: !!c.cortina,
+    plano: { modo: c.plano?.modo === "oficina" ? "oficina" : "estudio", seguir: typeof c.plano?.seguir === "string" ? c.plano.seguir : null },
+  }
 } catch {
   // first run
 }
@@ -183,11 +189,16 @@ export function passarTempo(agora = Date.now()) {
 export function vistaDaCena(agora = Date.now()) {
   // the host's latest line, spoken by the scene (so OBS puts it on the air and in Luan's headphones)
   const fala = [...conversa].reverse().find((l) => l.quem === "anfitriao" && l.audio)
+  const noAr = vitrine.vistaDaCena(config.bancadas)
+  const seguir = config.plano.seguir ? config.bancadas.findIndex((b) => b.chave === config.plano.seguir) : -1
   return {
     cortina: config.cortina,
+    // the camera: the bench followed by its place; semLuan while only the workshop is on screen (a preview on the
+    // vitrine brings the studio back, Luan with it)
+    plano: { modo: config.plano.modo, seguir, semLuan: config.plano.modo === "oficina" && !noAr },
     fase: faseDaConversa(),
     // the one preview on the air, which Luan approved in the dock (vitrine.mjs), or null
-    vitrine: vitrine.vistaDaCena(config.bancadas),
+    vitrine: noAr,
     // the paper planes: each message to a bench and each answer back, by the bench's place, for a minute
     voos: conversa
       .filter((l) => agora - l.em < 60_000 && ((l.quem === "recado" && !l.recusado && l.chave) || (l.quem === "anfitriao" && l.de)))
@@ -257,6 +268,34 @@ function bancadaDaSessao(nome) {
   const alvo = semRef(nome)
   return alvo ? config.bancadas.find((b) => semRef(sessoes.get(b.chave)?.nome) === alvo) ?? null : null
 }
+// The host moves the scene's camera by writing to "câmera" (the guard refuses it as delivered, as a Codex bench's):
+// "oficina" or "panorama" for the workshop alone, "seguir <bench's label>" to follow one, "estúdio" back to the podcast.
+const ehCamera = (para) => /^c[aâ]mera$/i.test(String(para ?? "").trim())
+const semAcento = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+export function planoDoRecado(texto, bancadas) {
+  const t = semAcento(texto)
+  if (/\b(estudio|podcast|volta|voltar|normal)\b/.test(t)) return { modo: "estudio", seguir: null }
+  // the longest label named, so "Placar" never wins over "Placar do Campeonato"
+  const nomeada = bancadas
+    .filter((b) => (b.rotulo || "").trim() && t.includes(semAcento(b.rotulo).trim()))
+    .sort((a, b) => b.rotulo.length - a.rotulo.length)[0]
+  if (nomeada && /\b(segu|acompanh|foc|mostr)/.test(t)) return { modo: "oficina", seguir: nomeada.chave }
+  if (/\b(oficina|panorama|bancadas|todos|geral)\b/.test(t)) return { modo: "oficina", seguir: null }
+  return null
+}
+function cameraDoAnfitriao(mensagem) {
+  const plano = planoDoRecado(mensagem, config.bancadas)
+  if (!plano) return anotar({ quem: "aviso", texto: "O anfitrião pediu à câmera algo que ela não entendeu." })
+  config.plano = plano
+  salvar()
+  const b = plano.seguir && config.bancadas.find((x) => x.chave === plano.seguir)
+  anotar({ quem: "aviso", texto: plano.modo === "estudio" ? "Câmera: de volta ao estúdio." : b ? `Câmera: seguindo ${b.rotulo || "a bancada"}.` : "Câmera: só a oficina." })
+}
+function textoDoPlano() {
+  if (config.plano.modo !== "oficina") return "no estúdio (você e o Luan)"
+  const b = config.plano.seguir && config.bancadas.find((x) => x.chave === config.plano.seguir)
+  return b ? `só na oficina, seguindo "${b.rotulo}"` : "só na oficina, em panorama"
+}
 const FAZENDO = { estante: "lendo", bancada: "construindo", maquina: "testando", ilha: "editando vídeo", prancheta: "modelando em 3D", telao: "no navegador", expedicao: "publicando" }
 function contexto() {
   const vista = vistaDaCena()
@@ -272,7 +311,7 @@ function contexto() {
     const agora = v.estado === "trabalhando" ? FAZENDO[v.estacao] : { pensando: "pensando", esperando: "esperando o Luan", pronto: "acabou de terminar", parado: "parada" }[v.estado] ?? v.estado
     return `- "${v.rotulo}": sessão "${semRef(s.nome)}", ${agora}`
   })
-  return `[Bancadas agora]\n${linhas.join("\n") || "- nenhuma (diga ao Luan que ele põe uma sessão numa bancada pelo painel)"}`
+  return `[Bancadas agora]\n${linhas.join("\n") || "- nenhuma (diga ao Luan que ele põe uma sessão numa bancada pelo painel)"}\n[Câmera agora] ${textoDoPlano()}`
 }
 
 /**
@@ -325,6 +364,7 @@ function oAnfitriao() {
         falar(anotar({ quem: "anfitriao", texto: limpo, ...(resposta ? { de: quemRespondeu(limpo) } : {}) }))
       },
       aoRecado: ({ para, mensagem }) => {
+        if (ehCamera(para)) return cameraDoAnfitriao(mensagem)
         const b = bancadaDaSessao(para)
         anotar({ quem: "recado", para: b ? b.rotulo || "sem nome" : semRef(para), chave: b?.chave, recusado: !b, texto: mensagem, ...(b && ehCodex(b) ? { codex: true } : {}) })
         if (b && ehCodex(b)) recadoAoCodex(b, mensagem)
@@ -870,6 +910,7 @@ function acaoDoPainel(a) {
       return vitrine.acao({ acao: a.vitrine, id: a.id })
     case "tirar":
       config.bancadas = config.bancadas.filter((b) => b.chave !== a.chave)
+      if (config.plano.seguir === a.chave) config.plano.seguir = null
       vitrine.bancadaSaiu(a.chave)
       recadosDoCodex.delete(a.chave)
       break
@@ -878,6 +919,11 @@ function acaoDoPainel(a) {
       break
     case "cortina":
       config.cortina = !!a.fechada
+      break
+    case "plano":
+      if (a.modo !== "oficina" && a.modo !== "estudio") return "plano desconhecido"
+      if (a.seguir != null && !config.bancadas.some((b) => b.chave === a.seguir)) return "bancada desconhecida"
+      config.plano = { modo: a.modo, seguir: a.modo === "oficina" ? a.seguir ?? null : null }
       break
     default:
       return "ação desconhecida"
@@ -914,8 +960,10 @@ function servir() {
       return
     }
     if (req.method === "GET" && url.pathname === "/anfitriao/pode") {
-      const b = bancadaDaSessao(url.searchParams.get("para"))
       res.writeHead(200, { "Content-Type": "application/json" })
+      if (ehCamera(url.searchParams.get("para")))
+        return res.end(JSON.stringify({ pode: false, motivo: "A câmera da Oficina recebeu o pedido (não mande de novo). Diga ao Luan numa frase curta o que ela mostra agora." }))
+      const b = bancadaDaSessao(url.searchParams.get("para"))
       // a Codex bench's message is delivered by this server (aoRecado), not by SendMessage
       if (b && ehCodex(b))
         return res.end(JSON.stringify({ pode: false, motivo: `Recado entregue à bancada ${b.rotulo || ""} (Codex) pela Oficina. Não mande de novo: a resposta dela chega sozinha. Diga ao Luan que repassou.` }))
