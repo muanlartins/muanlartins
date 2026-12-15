@@ -123,6 +123,123 @@ export const viewersIn = (match: Match) => (match.mates ?? []).flatMap((mate) =>
 
 export const STATS: (keyof PlayerStats)[] = ["score", "goals", "assists", "saves", "shots", "touches", "demos"]
 
+/**
+ * Rocket League's competitive seasons with a match on record, each from the moment Psyonix opened it (its patch notes:
+ * Season 24's v2.76, Season 25's v2.80) to the next one's. A new season soft-resets every rank: the game reads
+ * "unranked" in each mode until its placement matches are played (`PLACEMENTS`). A new season is a line here.
+ */
+export const SEASONS = [
+  { id: 24, start: "2026-09-23T16:00:00Z" },
+  { id: 25, start: "2026-12-14T17:00:00Z" },
+] as const
+export type Season = (typeof SEASONS)[number]["id"]
+/** The season being played. */
+export const CURRENT_SEASON: Season = SEASONS[SEASONS.length - 1].id
+/** Placement matches per mode at the start of a season. */
+export const PLACEMENTS = 10
+
+/** The season a moment falls in (before the first on record, the first). */
+export function seasonOf(at: string): Season {
+  return [...SEASONS].reverse().find((season) => at >= season.start)?.id ?? SEASONS[0].id
+}
+
+/**
+ * The sessions cut to one season: only its matches and the ranks set or read during it (a session across the reset
+ * keeps each side on its own season). A season starts every mode unranked, so in a season begun on record, a rank
+ * read in a mode before its first "unranked" is the season before's, still in the game's or the dock's memory (on
+ * 2026-12-14 the first session after the reset opened on 3v3's Campeão 1 and its first match said so too): left
+ * out, or, a match's, read as unranked, its points kept.
+ */
+export function inSeason(sessions: Session[], season: Season): Session[] {
+  const inIt = (at: string) => seasonOf(at) === season
+  const cut = sessions.flatMap((session) => {
+    const matches = session.matches.filter((match) => inIt(match.at))
+    const ranks = session.ranks.filter((rank) => inIt(rank.at))
+    const startRanks = inIt(session.start) ? session.startRanks : {}
+    if (!matches.length && !ranks.length) return []
+    return [{ ...session, matches, ranks, startRanks }]
+  })
+  if (season === SEASONS[0].id) return cut
+  // when each mode was first read unranked this season
+  const reset = new Map<string, string>()
+  const saw = (mode: string, at: string, tier?: string) => {
+    if (tier === "unranked" && (!reset.has(mode) || at < reset.get(mode)!)) reset.set(mode, at)
+  }
+  for (const session of cut) {
+    for (const [mode, rank] of Object.entries(session.startRanks)) saw(mode, session.start, rank?.tier)
+    for (const rank of session.ranks) saw(rank.mode, rank.at, rank.tier)
+    for (const match of session.matches) saw(match.mode, match.at, match.rank?.tier)
+  }
+  const stale = (mode: string, at: string, tier?: string) => tier !== "unranked" && at < (reset.get(mode) ?? "~")
+  return cut.map((session) => ({
+    ...session,
+    startRanks: Object.fromEntries(Object.entries(session.startRanks).filter(([mode, rank]) => !stale(mode, session.start, rank?.tier))),
+    ranks: session.ranks.filter((rank) => !stale(rank.mode, rank.at, rank.tier)),
+    matches: session.matches.map((match) =>
+      match.rank && stale(match.mode, match.at, match.rank.tier) ? { ...match, rank: { tier: "unranked" } } : match,
+    ),
+  }))
+}
+
+/** The seasons with a match on record, newest first. */
+export const seasonsIn = (sessions: Session[]): Season[] =>
+  [...SEASONS].reverse().map((season) => season.id).filter((id) => inSeason(sessions, id).length > 0)
+
+/**
+ * The points of the matches nobody wrote them down for (the dock missed the scoreboard), estimated from what's around
+ * them, by id: the points after the match before (or a rank read since) and before the match after (its points
+ * after, less what it moved), the gap between them split over the matches missing in between, each won or lost by the
+ * mode's usual step for that result (the median of the 10 nearest, in time, with points), nudged so they add up to the
+ * gap; a gap that a win would have to lose, or a loss win (a season's reset, a stale reading), and an end that isn't
+ * known, take the usual steps alone from the end that is. With neither end known, nothing. `matches` are one mode's,
+ * oldest first; `standings` its ranks on record (summarize's).
+ */
+export function estimatePoints(matches: Match[], standings: { at: string; mmr?: number | null }[]) {
+  const known = (match?: Match): match is Match & { points: number; mmr: number } => match?.points != null && match.mmr != null
+  const usual = (at: string, result: Match["result"]) => {
+    const near = matches
+      .filter((match) => known(match) && match.result === result)
+      .sort((a, b) => Math.abs(Date.parse(a.at) - Date.parse(at)) - Math.abs(Date.parse(b.at) - Date.parse(at)))
+      .slice(0, 10)
+      .map((match) => Math.abs(match.points!))
+      .sort((a, b) => a - b)
+    const step = near.length ? near[Math.floor(near.length / 2)] : 10
+    return result === "win" ? step : result === "loss" ? -step : 0
+  }
+  const fits = (result: Match["result"], points: number) => (result === "win" ? points > 0 : result === "loss" ? points < 0 : true)
+  const found = new Map<string, { points: number; mmr: number }>()
+  for (let i = 0; i < matches.length; i++) {
+    if (known(matches[i])) continue
+    let k = i
+    while (k + 1 < matches.length && !known(matches[k + 1])) k++
+    const run = matches.slice(i, k + 1)
+    // the points going in: the latest on record before the first of them
+    const before = standings.filter((s) => s.at < run[0].at && s.mmr != null).at(-1)?.mmr ?? undefined
+    // and coming out: what the next match started from, or a rank read after the last of them
+    const next = matches[k + 1]
+    const after = known(next) ? next.mmr - next.points : standings.find((s) => s.at > run.at(-1)!.at && s.mmr != null)?.mmr ?? undefined
+    let steps = run.map((match) => usual(match.at, match.result))
+    if (before != null && after != null) {
+      const spread = (after - before - steps.reduce((sum, step) => sum + step, 0)) / run.length
+      const nudged = steps.map((step) => Math.round(step + spread))
+      nudged[nudged.length - 1] += after - before - nudged.reduce((sum, step) => sum + step, 0)
+      if (nudged.every((step, j) => fits(run[j].result, step))) steps = nudged
+    }
+    if (before != null) {
+      let mmr = before
+      run.forEach((match, j) => found.set(match.id, { points: steps[j], mmr: (mmr += steps[j]) }))
+    } else if (after != null) {
+      let mmr = after
+      for (let j = run.length - 1; j >= 0; j--) {
+        found.set(run[j].id, { points: steps[j], mmr })
+        mmr -= steps[j]
+      }
+    }
+    i = k
+  }
+  return found
+}
+
 /** The day (YYYY-MM-DD) a moment falls on in Luan's time. */
 export const dayOf = (at: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" }).format(

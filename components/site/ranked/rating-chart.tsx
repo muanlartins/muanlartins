@@ -105,7 +105,16 @@ export function RatingChart({ series, bands, unit, label, missing }: { series: P
 
   const point = active !== undefined ? series[active] : undefined
   const match = point?.match
-  const solid = runs(n, (i) => series[i].value != null)
+  // estimated values (lib/ranked.ts, estimatePoints) are on the dashed line, not the solid one
+  const solid = runs(n, (i) => series[i].value != null && !series[i].match?.estimated)
+  // the dashed stretches: before the first solid run, between runs and after the last, wherever there's a value
+  const dashed: [number, number][] = solid.length
+    ? [
+        ...(valued[0] < solid[0][0] ? [[valued[0], solid[0][0]] as [number, number]] : []),
+        ...solid.slice(1).map(([from], index) => [solid[index][1], from] as [number, number]),
+        ...(valued.at(-1)! > solid.at(-1)![1] ? [[solid.at(-1)![1], valued.at(-1)!] as [number, number]] : []),
+      ]
+    : [[valued[0], valued.at(-1)!]]
   const line = (from: number, to: number) => valued.filter((i) => i >= from && i <= to).map((i) => `${x(i)},${y(series[i].value!)}`).join(" ")
   const last = valued.at(-1)!
   const lastValue = series[last].value!
@@ -195,22 +204,11 @@ export function RatingChart({ series, bands, unit, label, missing }: { series: P
           ))}
 
           <polygon points={`${x(valued[0])},${bottom} ${line(0, n - 1)} ${x(last)},${bottom}`} fill={`url(#${gradient})`} />
-          {/* Across matches without a value, the line goes on dashed: what happened between is unknown. */}
-          {solid.slice(1).map(([from], index) => {
-            const end = solid[index][1]
-            return (
-              <line
-                key={from}
-                x1={x(end)}
-                y1={y(series[end].value!)}
-                x2={x(from)}
-                y2={y(series[from].value!)}
-                className="stroke-klein/50"
-                strokeWidth={2}
-                strokeDasharray="4 4"
-              />
-            )
-          })}
+          {/* Across matches without a value, or with an estimated one, the line goes on dashed through the estimates:
+              what happened between wasn't written down. */}
+          {dashed.map(([from, to]) => (
+            <polyline key={from} points={line(from, to)} fill="none" className="stroke-klein/50" strokeWidth={2} strokeDasharray="4 4" />
+          ))}
           {solid.map(([from, to]) => (
             <polyline key={from} points={line(from, to)} fill="none" className="stroke-klein" strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round" />
           ))}
@@ -226,7 +224,7 @@ export function RatingChart({ series, bands, unit, label, missing }: { series: P
                 cx={x(i)}
                 cy={y(p.value)}
                 r={big ? 7 : p.match ? 5 : 3.5}
-                className={cn("stroke-paper", p.match ? FILL[p.match.result] : "fill-muted")}
+                className={p.match?.estimated ? cn("fill-paper", STROKE[p.match.result]) : cn("stroke-paper", p.match ? FILL[p.match.result] : "fill-muted")}
                 strokeWidth={2}
               />
             )
@@ -299,7 +297,7 @@ export function RatingChart({ series, bands, unit, label, missing }: { series: P
               <span>
                 <span className="block text-[15px] font-semibold tabular-nums text-ink">
                   {point.value != null ? point.text : <span className="font-medium text-muted">{missing.charAt(0).toUpperCase() + missing.slice(1)}</span>}
-                  {match?.change != null && <span className={cn("ml-2", match.change >= 0 ? "text-win" : "text-loss")}>{signed(match.change)}</span>}
+                  {match?.change != null && <span className={cn("ml-2", match.change >= 0 ? "text-win" : "text-loss")}>{`${match.estimated ? "≈ " : ""}${signed(match.change)}`}</span>}
                 </span>
                 {match ? (
                   <>

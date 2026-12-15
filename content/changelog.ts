@@ -114,26 +114,11 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "musica-do-gol",
-    status: "agora",
-    tag: "live",
-    title: "Música do gol",
-    text: "Uma música nossa quando sai gol, com versão de golaço, de gol decisivo e de gol contra.",
-  },
-  {
     id: "retrospectiva",
     status: "proximo",
     tag: "site",
     title: "Retrospectiva 2026",
     text: "O seu ano na torcida, no estilo Wrapped: suas lives, horas, Σ, duelos e corridas.",
-  },
-  {
-    id: "celeste-lore",
-    status: "proximo",
-    tag: "live",
-    title: "A lore de Celeste nas lives",
-    text: "A história por trás de cada capítulo e pautas pra conversar.",
-    credits: [{ by: "leila_m_30" }],
   },
   {
     id: "celeste-videos",
@@ -401,6 +386,7 @@ export const SHIPPED: Shipped[] = [
     title: "Minha trajetória com Celeste",
     text: "O meu caminho até a platina e os 202 morangos, marcado pelo save, com as técnicas filmadas no jogo e a história de cada capítulo.",
     href: "/conteudo/diversos/celeste",
+    credits: [{ by: "leila_m_30", about: "A lore de Celeste" }],
     media: [
       media("celeste-historia", "A página do Prólogo: as falas da Vovó em português e inglês, e a casa dela filmada no jogo com a caixa de diálogo"),
       media("celeste-roteiro", "O roteiro do Celeste: o próximo passo, a montanha com as oito etapas e os meus números lidos do save"),
@@ -770,7 +756,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-04",
     tag: "live",
     title: "Narração dos gols",
-    text: "Um narrador de voz conhecida grita os nossos gols, com a velocidade do chute.",
+    text: "Um narrador de voz conhecida grita os nossos gols, com a velocidade do chute, e toca a música do gol do canal.",
     media: [media("galvao", "A arquibancada comemorando um gol de 124 km/h")],
   },
   {
@@ -805,7 +791,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-10-28",
     tag: "site",
     title: "Ranqueadas",
-    text: "Cada partida registrada sozinha, com a evolução do rank e o replay pra ver no RLR.",
+    text: "Cada partida registrada sozinha, com a evolução do rank separada por temporada e o replay pra ver no RLR.",
     href: "/conteudo/rocket-league/ranked",
     video: "5GMvMT8wvo4",
     media: [

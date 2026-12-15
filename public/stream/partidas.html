@@ -1024,7 +1024,9 @@
         // A private match: whose play it was, for the Campeonato scene's post-game (the post-credits don't read it).
         const de = (p) => (match.playlist === 6 && p?.Name ? { autor: p.Name, lado: p.TeamNum } : {})
         if (event === "GoalScored") {
-          emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed) })
+          // `prorrogacao` and `privada` for the goal's song (tocador.html: overtime's version, and none in a private match,
+          // where the Campeonato scene plays its own)
+          emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed), prorrogacao: !!match.overtime, privada: match.playlist === 6 })
           const assistencia = match.playlist === 6 ? data.Assister?.Name || null : null
           if (data.Scorer?.TeamNum === team) lance("gol", { meu: ehEu(data.Scorer), kmh: kmh(data.GoalSpeed), ...de(data.Scorer), assistencia })
           // A viewers' match Luan plays: the other side's goals too (2026-12-05), so the one that wins a series is
