@@ -131,14 +131,10 @@ export function montarPainelTribunal(raiz) {
     localStorage.setItem("tribunal:comando", JSON.stringify({ id: `${Date.now()}-${n++}`, acao, ...extra, em: Date.now() }))
   }
 
-  // the case's fields: saved as typed (a moment after the last key)
-  let espera = null
+  // the case's fields: saved as typed
   const campos = { numero: $("#tri-numero"), titulo: $("#tri-titulo"), acusacao: $("#tri-acusacao") }
   for (const [k, el] of Object.entries(campos))
-    el.addEventListener("input", () => {
-      clearTimeout(espera)
-      espera = setTimeout(() => salvar((e) => (e.caso = { ...e.caso, [k]: k === "numero" ? Math.max(1, Number(el.value) || 1) : el.value.trim() })), 400)
-    })
+    el.addEventListener("input", () => salvar((e) => (e.caso = { ...e.caso, [k]: k === "numero" ? Math.max(1, Number(el.value) || 1) : el.value.trim() })))
   for (const el of raiz.querySelectorAll("[data-papel]"))
     el.addEventListener("change", () => salvar((e) => (e.papeis = { ...e.papeis, [el.dataset.papel]: el.value.trim().toLowerCase().replace(/^@/, "") || null })))
   for (const el of raiz.querySelectorAll("[data-limpa]")) el.addEventListener("click", () => salvar((e) => (e.papeis = { ...e.papeis, [el.dataset.limpa]: null })))
