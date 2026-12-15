@@ -298,6 +298,7 @@
       }
       #ouvir {
         position: absolute;
+        z-index: 50;
         right: 40px;
         bottom: 40px;
         font: inherit;
@@ -459,9 +460,15 @@
       const status = (b) => (b.estado === "trabalhando" ? ROTULOS[b.estacao] ?? "Trabalhando" : ESTADOS[b.estado] ?? "")
 
       let estado = { cortina: false, bancadas: [] }
+      // OBS plays sound on its own; a browser tab only after a click, and until then the dock keeps speaking (the
+      // server counts only the scenes that say they can play it)
+      let comSom = Boolean(window.obsstudio) || navigator.userActivation?.hasBeenActive
+      let fonte = null
       function ouvir() {
         if (DEMO) return demo()
-        const es = new EventSource(`${API}/cena`)
+        fonte?.close()
+        const es = new EventSource(`${API}/cena${comSom ? "" : "?som=0"}`)
+        fonte = es
         es.onmessage = (ev) => {
           try {
             estado = JSON.parse(ev.data)
@@ -535,7 +542,13 @@
         botaoOuvir.hidden = true
         if (pendente) voz.play().catch(() => {})
         pendente = null
+        if (!comSom && !DEMO) {
+          comSom = true
+          ligarAnalisador()
+          ouvir() // again, now as a scene that speaks
+        }
       }
+      if (!comSom && !DEMO) botaoOuvir.hidden = false
 
       // ---------- the vitrine: the one preview Luan put on the air ----------
       const caixaDaVitrine = document.getElementById("vitrine")

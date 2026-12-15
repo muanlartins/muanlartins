@@ -220,7 +220,8 @@ function vistaDoPainel(agora = Date.now()) {
     cores: CORES,
     conversa,
     fase: faseDaConversa(),
-    cenas: ouvintes.cena.size,
+    // only the scenes that can play the host's voice (OBS, or a browser tab after its click): until then the dock speaks
+    cenas: [...ouvintes.cena].filter((r) => r.comSom).length,
     anfitriao: anfitriao?.estado ?? "parado",
     voz: { ...voz },
     sessoes: [...sessoes.values()]
@@ -909,8 +910,13 @@ function servir() {
       const qual = url.pathname.slice(1)
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" })
       res.write(`data: ${JSON.stringify(qual === "cena" ? vistaDaCena() : vistaDoPainel())}\n\n`)
+      res.comSom = url.searchParams.get("som") !== "0"
       ouvintes[qual].add(res)
-      req.on("close", () => ouvintes[qual].delete(res))
+      req.on("close", () => {
+        ouvintes[qual].delete(res)
+        if (qual === "cena") avisar()
+      })
+      if (qual === "cena") avisar()
       return
     }
     if (req.method === "GET" && url.pathname === "/anfitriao/pode") {
