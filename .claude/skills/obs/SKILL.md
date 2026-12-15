@@ -156,7 +156,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   beeps in Luan's headset only, and sends `muanlartins-anuncios` to the sources: Começando's clock
   (`intervalo.html?tela=comecando` without `?minutos`) counts down to the end of the opening break. Its header has the
   rules. The first break it runs by hand checks whether Twitch restarts its timer; if not, the dock turns the
-  between-matches break off for good (its storage, `reinicia`).
+  between-matches break off for good (its storage, `reinicia`). When a break starts (2026-12-15) it has StreamElements' bot say in chat
+  that the ad is mandatory and out of our hands (the JWT reaches the dock once through `scripts/anuncios_se.sh`, an
+  obs-websocket custom event), and its `muanlartins-anuncios` turns the live captions on in every scene until it ends
+  (`legenda.js`; the "Legendas" source, `legendas.html`, in the scenes without a stand).
 - When F2/F4 or the sounds do nothing, check the docks first: OBS's log should show 4 websocket clients from
   127.0.0.1 within seconds of "Startup complete" (Partidas, Efeitos, Filtros, Anúncios). A dock that never connects
   died loading: open its URL with `#obs=x` in headless Chrome and look for a page error (on 11-10/11 Efeitos' top-level
