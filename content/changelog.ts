@@ -115,14 +115,6 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "tribunal",
-    status: "agora",
-    tag: "live",
-    title: "Tribunal",
-    text: "Eu de juiz numa corte em 3D: réu, quem acusa, defesa e acusação escolhidos da torcida, os atos na tela, sentença no martelo e cadeia pra quem for culpado, com direito a fuga.",
-    credits: [{ by: "o_jkxss" }],
-  },
-  {
     id: "retrospectiva",
     status: "proximo",
     tag: "site",
@@ -154,6 +146,18 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "tribunal",
+    date: "2026-12-15",
+    tag: "live",
+    title: "Tribunal",
+    text: "Eu de juiz numa corte em 3D: réu, quem acusa, defesa e acusação escolhidos da torcida, os atos na tela, sentença no martelo e cadeia pra quem for culpado, com direito a fuga.",
+    credits: [{ by: "o_jkxss" }],
+    media: [
+      media("tribunal", "O Tribunal: o réu serra as grades da cela, foge pela porta lateral com o alarme vermelho e vira cartaz de procurado", { video: true }),
+      media("tribunal-sessao", "Uma sessão do Tribunal: o juiz na bancada, o réu no banco, a defesa e a acusação nas mesas e a torcida sentada na plateia, com a ordem da sessão na tela"),
+    ],
+  },
   {
     id: "oficina-do-claudinho",
     date: "2026-12-14",
