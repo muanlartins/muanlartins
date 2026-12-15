@@ -482,13 +482,17 @@ classroom.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK
 # Claudinhos work on the benches and the host Claudinho talks with him, in a podcast with him cut out beside it like
 # Terapia's and Aula's (the Filtros dock's `recorte` there). The host's voice and the planes are the page's, through
 # OBS to the stream, the recording and his headphones; no ducking: they take turns.
-workshop = browser("Tela · Oficina", "oficina.html")
+workshop = browser("Tela · Oficina", "oficina.html?semvitrine")
 workshop["settings"]["reroute_audio"] = True
 workshop.update(monitoring_type=MONITOR_AND_OUTPUT)
 # His end of the desk over him (2026-12-15, Luan: "minha camera ficar por trás da bancada como se eu tivesse sentado
 # de lado pro claudinho"): the same page drawing only that, still, on a transparent page, over the Filtros source, so
 # the desk hides where the camera's frame ends; he sits higher there than in Terapia and Aula (`in_workshop`).
+# The vitrine is drawn there too, over everything (Luan: "a vitrine, que é temporária, deveria ficar por cima de tudo"),
+# with its video's sound as the scene's.
 workshop_front = browser("Tela · Oficina frente", "oficina.html?frente")
+workshop_front["settings"]["reroute_audio"] = True
+workshop_front.update(monitoring_type=MONITOR_AND_OUTPUT)
 # Him cut out in a scene's own room (Terapia, Aula, Oficina): the filtered camera at its own size, bottom left, its bottom edge
 # off the screen's (his shirt runs off it as from a desk).
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}

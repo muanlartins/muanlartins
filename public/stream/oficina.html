@@ -381,7 +381,7 @@
       html.frente body {
         background: transparent !important;
       }
-      html.frente body > :not(#oficina, script) {
+      html.frente body > :not(#oficina, #vitrine, script) {
         display: none !important;
       }
       #buraco {
@@ -423,6 +423,10 @@
       // (estudio.js's mesaLuan; the Filtros source sits between this and the scene)
       const FRENTE = params.has("frente")
       if (FRENTE) document.documentElement.classList.add("frente")
+      // The vitrine is over everything, him and his end of the desk too (Luan, 2026-12-15: "a vitrine, que é
+      // temporária, deveria ficar por cima de tudo"): so ?frente draws it, and the scene under him, ?semvitrine, only
+      // turns to watch it
+      const SEM_VITRINE = params.has("semvitrine")
       const W = 1920
       const H = 1080
       const ESCALA = 21
@@ -566,6 +570,7 @@
       let vitrineVista = null
       let tirarVitrine = 0
       function mostrarVitrine(v) {
+        if (SEM_VITRINE) return
         const id = v ? `${v.id}|${v.src ?? v.url}` : null
         if (id === vitrineVista) return
         vitrineVista = id
@@ -1048,6 +1053,20 @@
           if (++vezes < 8) setTimeout(desenhar, 700)
         }
         desenhar()
+        // and the vitrine, the only thing of the Oficina's it hears (a scene without the host's voice)
+        if (DEMO) {
+          if (params.has("vitrine")) mostrarVitrine({ id: "demo", tipo: "pagina", url: "podcast.html?demo", titulo: "O Podcast com o diretor novo", rotulo: "Placar do Campeonato", bancada: 1 })
+        } else {
+          const es = new EventSource(`${API}/cena?som=0`)
+          es.onmessage = (ev) => {
+            try {
+              estado = JSON.parse(ev.data)
+              mostrarVitrine(estado.vitrine)
+            } catch {
+              // a broken line: the next one will do
+            }
+          }
+        }
       } else {
         montar(0)
         ouvir()

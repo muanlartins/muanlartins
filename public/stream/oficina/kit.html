@@ -69,9 +69,11 @@
     </div>
     <script>
       const busca = location.search
-      document.getElementById("cena").src = `../oficina.html${busca}`
+      // the vitrine on top, in the front layer (as in OBS); the scene keeps the rest
+      const mais = busca.replace(/^\?/, "&")
+      document.getElementById("cena").src = `../oficina.html?semvitrine${mais}`
       document.getElementById("camera").src = "../filtros.html?recorte&sobre"
-      document.getElementById("frente").src = "../oficina.html?frente"
+      document.getElementById("frente").src = `../oficina.html?frente${mais}`
       const palco = document.getElementById("palco")
       const caber = () => {
         const k = Math.min(innerWidth / 1920, innerHeight / 1080)
