@@ -110,7 +110,7 @@
       /* ---------- the tabs ---------- */
       .abas {
         display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
+        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
         gap: 6px;
       }
       .aba {
@@ -534,6 +534,12 @@
       <button type="button" role="tab" class="aba cortado" data-cena="cinema" id="aba-cinema" aria-controls="painel-cinema">
         <span class="ponto" aria-hidden="true"></span><b>Cinema</b><small>sessão, tela e fita</small>
       </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="oficina" id="aba-oficina" aria-controls="painel-oficina">
+        <span class="ponto" aria-hidden="true"></span><b>Oficina</b><small>bancadas e Claudinhos</small>
+      </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="tribunal" id="aba-tribunal" aria-controls="painel-tribunal">
+        <span class="ponto" aria-hidden="true"></span><b>Tribunal</b><small>caso, atos e sentença</small>
+      </button>
       <button type="button" role="tab" class="aba cortado" data-cena="festa" id="aba-festa" aria-controls="painel-festa">
         <span class="ponto" aria-hidden="true"></span><b>Festa</b><small>andar pela casa</small>
       </button>
@@ -553,6 +559,10 @@
     </section>
 
     <section id="painel-cinema" role="tabpanel" aria-labelledby="aba-cinema" hidden></section>
+
+    <section id="painel-oficina" role="tabpanel" aria-labelledby="aba-oficina" hidden></section>
+
+    <section id="painel-tribunal" role="tabpanel" aria-labelledby="aba-tribunal" hidden></section>
 
     <section id="painel-festa" role="tabpanel" aria-labelledby="aba-festa" hidden></section>
 
@@ -616,6 +626,8 @@
       import { LARG, ALT, CORES, ESPESSURAS, TEXTO, CHAVES, MAX_JSON, criarLousa, lerLousa, lerJson, carregarFonte } from "./lousa.js"
       import { LANCHE, RARIDADES, sortearLanche } from "./merenda.js"
       import { montarPainelCinema, estadoDaCena, nomeDaEtapa } from "./cinema/painel.js"
+      import { montarPainelOficina, estadoDaOficina } from "./oficina/painel.js"
+      import { montarPainelTribunal, estadoDoTribunal, nomeDoAto } from "./tribunal/painel.js"
       import { montarPainelFesta, estadoDaFesta } from "./festa/painel.js"
 
       const $ = (id) => document.getElementById(id)
@@ -664,8 +676,9 @@
       }
       const params = new URLSearchParams(location.search)
       const noAr = () => lerJson("sala:cena")?.cena ?? null
-      // the tabs: the two rooms with seats, and the Cinema (its own controls, cinema/painel.js)
-      const ABAS = [...Object.keys(CENAS), "cinema", "festa"]
+      // the tabs: the two rooms with seats, the Cinema, the Oficina, the Tribunal and the Festa (their own controls,
+      // cinema/, oficina/, tribunal/ and festa/painel.js)
+      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa"]
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
@@ -987,6 +1000,24 @@
       function mostrarStatus() {
         const ar = noAr()
         for (const c of ABAS) $(`aba-${c}`).classList.toggle("no-ar", c === ar)
+        if (aba === "oficina") {
+          const est = estadoDaOficina()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est
+            ? `Oficina conectada${est.cortina ? " · fechada na tela" : ""}${ar === "oficina" ? " · no ar" : ""}`
+            : "O servidor da oficina não respondeu (scripts/oficina/oficina.mjs)"
+          return
+        }
+        if (aba === "tribunal") {
+          const est = estadoDoTribunal()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est
+            ? `Cena Tribunal conectada · ${nomeDoAto(est.ato)}${est.preso ? " · réu preso" : ""}${est.fugiu ? " · réu fugiu" : ""}${est.noAr ? " · no ar" : ""}`
+            : "A cena Tribunal não respondeu (recarregue a fonte “Tela · Tribunal” no OBS)"
+          return
+        }
         if (aba === "festa") {
           const est = estadoDaFesta()
           const s = $("status")
@@ -1321,6 +1352,16 @@
       mostrarPerguntas()
 
       montarPainelCinema($("painel-cinema"))
+      montarPainelOficina($("painel-oficina"))
+      montarPainelTribunal($("painel-tribunal"))
+      addEventListener("storage", (ev) => ev.key === "tribunal:cena" && aba === "tribunal" && mostrarStatus())
+      setInterval(() => aba === "tribunal" && mostrarStatus(), 3000)
+      addEventListener("oficina-estado", () => aba === "oficina" && mostrarStatus())
+      addEventListener("oficina-erro", (ev) => {
+        const s = $("status")
+        s.classList.remove("on")
+        s.textContent = `Oficina: ${ev.detail}`
+      })
       montarPainelFesta($("painel-festa"))
       addEventListener("storage", (ev) => ev.key === "festa:estado" && aba === "festa" && mostrarStatus())
       addEventListener("storage", (ev) => ev.key === "cinema:estado" && aba === "cinema" && mostrarStatus())

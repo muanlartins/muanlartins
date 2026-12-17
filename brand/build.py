@@ -455,6 +455,7 @@ LIVES = {
     "2026-11-17": (None, None),
     "2026-11-20": ("champion", 1),
     "2026-11-22": (None, None),
+    "2026-11-23": (None, None),
     "2026-11-24": (None, None),
     "2026-11-25": (None, None),
     "2026-11-26": (None, None),

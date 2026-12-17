@@ -89,6 +89,13 @@ body {
   display: inline-block;
   will-change: transform;
 }
+/* Each letter rising into place (SplitText's chars, each in a mask of its own, `charsClass: "ch"`): the mask
+   reaches below the line, or g, p, q and j lose their tails to the display's tight line-height (2026-12-14:
+   "paulinhogc8" read "paulinhoqc8" on the live); the letters start 140% down, under that room. */
+.ch-mask {
+  padding-bottom: 0.28em;
+  margin-bottom: -0.28em;
+}
 .display {
   font-weight: 700;
   letter-spacing: -0.045em;

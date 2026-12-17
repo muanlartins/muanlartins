@@ -1,0 +1,108 @@
+{
+  "data": "2026-12-12",
+  "nome": "recorde",
+  "partidas": [
+    6,
+    7,
+    8
+  ],
+  "fim": {
+    "8": "6:51:53"
+  },
+  "capitulos": {
+    "6": "Partida 1: 6 a 1 pra eles",
+    "7": "Partida 2: a vingança",
+    "8": "Partida 3: 3 a 0 e o meu recorde"
+  },
+  "titulo": "Levei de 6 a 1 e bati meu recorde de pontos",
+  "descricao": "A última leva de 3v3 do dia, com o Duolingo e o PH: uma derrota por 6 a 1, a vingança por 3 a 1 e um 3 a 0 que me levou a 1107 pontos, o meu recorde no Rocket League.",
+  "publicar": "2026-12-26T21:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "6:37:00.75",
+        "ate": "6:37:09.75",
+        "titulo": [
+          "1 A 5"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "6:37:01.25",
+            "6:37:02.75",
+            "Criei um challenge aqui."
+          ],
+          [
+            "6:37:03.25",
+            "6:37:05.00",
+            "Virar a gente não vai,"
+          ],
+          [
+            "6:37:05.75",
+            "6:37:08.70",
+            "mas pelo menos a gente estancou a ferida."
+          ]
+        ]
+      },
+      {
+        "de": "6:45:31.75",
+        "ate": "6:45:39.50",
+        "titulo": [
+          "NA PRÓXIMA: 3 A 1"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "6:45:33.00",
+            "6:45:35.75",
+            "Muito bem, senhoras e senhores."
+          ],
+          [
+            "6:45:37.00",
+            "6:45:38.75",
+            "Conseguimos a nossa vingança."
+          ]
+        ]
+      },
+      {
+        "de": "6:46:58.50",
+        "ate": "6:47:03.00",
+        "titulo": [
+          "1 A 0"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "6:46:58.75",
+            "6:47:01.00",
+            "Olha! Olha que qualidade!"
+          ],
+          [
+            "6:47:01.50",
+            "6:47:02.75",
+            "Eu adoro fazer isso."
+          ]
+        ]
+      },
+      {
+        "de": "6:51:03.75",
+        "ate": "6:51:05.75",
+        "titulo": [
+          "3 A 0"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "6:51:04.00",
+            "6:51:05.25",
+            "Bom chute, Panza."
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "QUANTOS PONTOS",
+      "EU TENHO AGORA?"
+    ]
+  }
+}

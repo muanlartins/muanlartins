@@ -8,7 +8,7 @@ import { EmptyState, TabPanel, Tabs } from "@/components/site/ui"
 import type { RecordView } from "@/lib/ranked-view"
 import { localize } from "@/lib/site"
 
-const T = localize({ modes: { pt: "Modo", en: "Mode" } })
+const T = localize({ modes: { pt: "Modo", en: "Mode" }, seasons: { pt: "Temporada", en: "Season" }, current: { pt: "atual", en: "current" } })
 
 /** One of a game's ranked modes (Rocket League's 1v1, 2v2, 3v3; Valorant has one), already drawn up by
  * lib/ranked-view.ts. */
@@ -18,7 +18,14 @@ export interface RankedMode {
   view: RecordView
 }
 
-// The selected mode lives in the URL's hash (#3v3), so a link can open a tab.
+/** A season of a game whose ranks reset (Rocket League's), with its own modes; the one being played first. */
+export interface RankedSeason {
+  id: string
+  label: string
+  modes: RankedMode[]
+}
+
+// The selected mode lives in the URL's hash (#3v3, or #temporada-24/3v3 for an earlier season), so a link can open a tab.
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange)
   return () => window.removeEventListener("hashchange", onChange)
@@ -35,28 +42,37 @@ export function RankedPage({
   title,
   description,
   credits,
-  modes,
+  modes: current,
+  seasons,
   before,
 }: {
   game: string
   title: string
   description: string
   credits: string
+  /** The season being played's modes (the game's only ones when its ranks never reset). */
   modes: RankedMode[]
+  /** Every season with a match, newest first, when the game has seasons. */
+  seasons?: RankedSeason[]
   before?: ReactNode
 }) {
   const hash = useSyncExternalStore(subscribe, readHash, () => "")
+  const [seasonPart, modePart] = hash.startsWith("temporada-") ? [hash.slice("temporada-".length).split("/")[0], hash.split("/")[1] ?? ""] : ["", hash]
+  const season = seasons?.find((each) => each.id === seasonPart) ?? seasons?.[0]
+  const modes = season?.modes ?? current
   // Without a hash, the mode of the latest match.
   const latest = modes.reduce<RankedMode | undefined>((best, mode) => ((mode.view.matches.at(-1)?.at ?? "") > (best?.view.matches.at(-1)?.at ?? "") ? mode : best), undefined)
-  const mode = modes.find((each) => each.id === hash) ?? latest ?? modes[0]
+  const mode = modes.find((each) => each.id === modePart) ?? latest ?? modes[0]
 
-  function choose(next: string) {
-    history.replaceState(null, "", `#${next}`)
+  function go(nextSeason: string | undefined, nextMode: string) {
+    const earlier = nextSeason && seasons && nextSeason !== seasons[0].id
+    history.replaceState(null, "", `#${earlier ? `temporada-${nextSeason}/` : ""}${nextMode}`)
     window.dispatchEvent(new HashChangeEvent("hashchange"))
   }
+  const choose = (next: string) => go(season?.id, next)
 
   const record = mode.view.matches.length ? (
-    <RankedRecord key={mode.id} view={mode.view} />
+    <RankedRecord key={`${season?.id ?? ""}/${mode.id}`} view={mode.view} />
   ) : (
     <div className="space-y-8">
       <EmptyState>{mode.view.empty}</EmptyState>
@@ -68,6 +84,18 @@ export function RankedPage({
     <>
       {game === "rocket-league" && <BallBackdrop />}
       <PageIntro title={title} description={description} />
+
+      {seasons && seasons.length > 1 && (
+        <Tabs
+          className="mt-10"
+          label={T.seasons}
+          idPrefix="temporada"
+          items={seasons.map((each, i) => ({ id: each.id, label: i === 0 ? `${each.label} · ${T.current}` : each.label }))}
+          value={season!.id}
+          // the new season's mode played last, as without a hash
+          onChange={(next) => go(next, "")}
+        />
+      )}
 
       {modes.length > 1 ? (
         <div className="mt-12">

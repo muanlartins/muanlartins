@@ -22,8 +22,12 @@
         before its sender signed in): the name the mural shows and, optionally, their Twitch login, which draws their
         fan there and gives them the Pix's Σ (moved from the old login if it changes).
         A song shows its state (being made, ready, refused and waiting for its sender's new text, couldn't be made,
-        with why): Ouvir plays it here only (the dock's sound isn't on the stream), Pular música cuts it on the live
+        with why; a refused one says when it gives up and plays as a plain alert): Tocar só o anúncio, for one still being made
+        or refused, plays its alert now without it (the overlay held it up to 10 min); Ouvir plays only its song on the live (the band shrunk with its lyrics, no announcement; Parar na live
+        stops it), Ouvir aqui plays it here only (the dock's sound isn't on the stream), Pular música cuts it on the live
         (or leaves only the announcement), Gerar de novo makes it again (US$ 0,08) and plays it again once ready.
+        Ver pedido shows the exact text Lyria was sent, the viewer's first text once changed and Google's own words on a
+        refusal (it never says what it refused), with style, theme or lyrics to edit and make it again with (no Gemini review).
         A ready song says whether its lyrics are in time (the overlay shows them only then); Sincronizar letra asks
         Gemini again (a fraction of a cent, ~15 s), for a song made before it existed or one it missed.
       - Meta: the goal bar on the overlay, /pix and /mural; it counts from when it's set. A new one (or
@@ -206,6 +210,39 @@
       .atribuir {
         margin-top: 6px;
       }
+      .pedido {
+        display: grid;
+        gap: 6px;
+        margin-top: 6px;
+        padding: 8px;
+        border-left: 3px solid var(--klein-claro);
+        background: rgb(0 47 167 / 0.2);
+        font-size: 13px;
+      }
+      .pedido pre {
+        margin: 0;
+        white-space: pre-wrap;
+        font: inherit;
+        color: rgb(244 245 247 / 0.85);
+      }
+      .pedido .rotulo {
+        color: var(--klein-claro);
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .pedido .google {
+        color: #ffcc4d;
+      }
+      .pedido textarea {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.4);
+        padding: 5px 8px;
+        resize: vertical;
+      }
       .mais {
         margin-top: 6px;
       }
@@ -281,8 +318,9 @@
       function musica(m) {
         const ruim = m.estado === "recusada" || m.estado === "falhou"
         const letra = m.estado === "pronta" && m.letraCantada ? (sincronizada(m) ? " · letra sincronizada" : " · letra sem sincronia") : ""
-        return el("span", { className: `musica${ruim ? " ruim" : ""}`, textContent: `♪ ${ESTILOS[m.estilo] ?? "Música"} · ${m.sobre || "letra própria"} · ${ESTADOS[m.estado] ?? m.estado}${letra}${ruim && m.motivo ? ` (${m.motivo})` : ""}` })
+        return el("span", { className: `musica${ruim ? " ruim" : ""}`, textContent: `♪ ${ESTILOS[m.estilo] ?? "Música"} · ${m.sobre || "letra própria"} · ${ESTADOS[m.estado] ?? m.estado}${letra}${ruim && m.motivo ? ` (${m.motivo})` : ""}${m.estado === "recusada" && m.recusadaEm ? ` · sem texto novo, toca só o anúncio às ${hora(new Date(m.recusadaEm + 10 * 60_000).toISOString())}` : ""}` })
       }
+      // "Ouvir aqui": the song in the dock alone (the dock's sound isn't on the stream).
       let ouvindo = null
       function ouvir(url) {
         const mesmo = ouvindo?.src === url && !ouvindo.paused
@@ -290,6 +328,25 @@
         ouvindo = mesmo ? null : new Audio(url)
         ouvindo?.play()
       }
+      // "Ouvir" (2026-12-15, Luan): the song on the live, only its part of the Pix (the band shrunk, the song, its
+      // lyrics; no announcement), so he hears it in his headphones with everyone. pix.html takes it through the
+      // storage OBS's docks and sources share (`pix:ouvir`) and says which plays (`pix:ouvindo`): clicking that one
+      // again stops it.
+      function ouvirNaLive(p) {
+        const { url, estilo, sobre, letraCantada, tempos } = p.musica
+        try {
+          localStorage.setItem("pix:ouvir", JSON.stringify({ sk: p.sk, nome: p.nome || "", centavos: p.centavos, musica: { url, estilo, sobre, letraCantada, tempos }, em: Date.now() }))
+        } catch {}
+      }
+      const naLive = () => {
+        try {
+          const o = JSON.parse(localStorage.getItem("pix:ouvindo") || "null")
+          return o && Date.now() - o.em < 120_000 ? o.sk : null
+        } catch {
+          return null
+        }
+      }
+      addEventListener("storage", ({ key }) => key === "pix:ouvindo" && redesenhar())
 
       async function pedir(caminho, corpo) {
         const r = await fetch(API + caminho, {
@@ -329,6 +386,7 @@
       // The list's state between redraws: all 30 or the last 12, and the Pix being attributed with what's typed so far.
       let todos = false
       let atribuindo = null // { sk, nome, login }
+      let editando = null // a song's request open in the dock: { sk, estilo, modo: "sobre" | "letra", texto }
       const redesenhar = () => {
         ultimo = ""
         if (estado) desenhar(estado)
@@ -363,11 +421,62 @@
         return f
       }
 
+      // A song's request (2026-12-15, Luan: see exactly what went to Google, change it and make it again): the text
+      // Lyria was sent, the viewer's first text if Luan changed it, Google's own words on a refusal, and an editor.
+      const LIMITE = { sobre: 120, letra: 800 }
+      function formPedido(p) {
+        const m = p.musica
+        const original = m.original && (m.original.letra ?? m.original.sobre)
+        const estilo = el("select", {}, ...Object.entries(ESTILOS).map(([id, nome]) => el("option", { value: id, textContent: nome, selected: id === editando.estilo })))
+        estilo.onchange = () => (editando.estilo = estilo.value)
+        const modo = el("select", {}, el("option", { value: "sobre", textContent: "Tema", selected: editando.modo === "sobre" }), el("option", { value: "letra", textContent: "Letra", selected: editando.modo === "letra" }))
+        modo.onchange = () => {
+          editando.modo = modo.value
+          editando.texto = editando.texto.slice(0, LIMITE[modo.value])
+          redesenhar()
+        }
+        const texto = el("textarea", { value: editando.texto, maxLength: LIMITE[editando.modo], rows: editando.modo === "letra" ? 8 : 2 })
+        texto.dataset.campo = "pedido"
+        texto.oninput = () => (editando.texto = texto.value)
+        const f = el(
+          "form",
+          { className: "pedido" },
+          el("span", { className: "rotulo", textContent: "Enviado ao Google" }),
+          el("pre", { textContent: m.prompt || "" }),
+          original ? el("span", { className: "rotulo", textContent: "O que a pessoa mandou" }) : "",
+          original ? el("pre", { textContent: `${ESTILOS[m.original.estilo] ?? ""} · ${original}` }) : "",
+          m.erroGoogle ? el("span", { className: "google", textContent: `Resposta do Google: ${m.erroGoogle}` }) : "",
+          el("span", { className: "rotulo", textContent: "Mudar e gerar de novo" }),
+          el("div", { className: "row" }, estilo, modo, el("span", { className: "login", textContent: `até ${LIMITE[editando.modo]} caracteres` })),
+          texto,
+          el(
+            "div",
+            { className: "row" },
+            m.estado !== "gerando" ? el("button", { textContent: "Gerar com esse texto" }) : el("span", { className: "login", textContent: "Sendo feita agora…" }),
+            botao("Fechar", () => {
+              editando = null
+              redesenhar()
+            }),
+          ),
+          el("p", { className: "dica", textContent: "Vai direto pro Google, sem a revisão do Gemini. Custa US$ 0,08 se sair, e toca na live quando ficar pronta." }),
+        )
+        f.onsubmit = (e) => {
+          e.preventDefault()
+          const t = editando.texto.trim()
+          if (!t) return alert("Escreve o tema ou a letra.")
+          if (!confirm("Gerar a música com esse texto? Custa US$ 0,08 se sair, e ela toca na live quando ficar pronta.")) return
+          const pedido = { estilo: editando.estilo, [editando.modo]: t }
+          editando = null
+          agir({ acao: "musica", pix: p.sk, pedido })
+        }
+        return f
+      }
+
       function desenhar(dados) {
         estado = dados
         const { pix, pendentes, reservas, meta, proxima, subs } = dados
         metaAgora = meta
-        const chave = JSON.stringify([pix, pendentes, reservas.map((r) => r.id), meta, proxima, subs, todos, atribuindo?.sk])
+        const chave = JSON.stringify([pix, pendentes, reservas.map((r) => r.id), meta, proxima, subs, todos, atribuindo?.sk, editando?.sk, editando?.modo, naLive()])
         if (chave === ultimo) return
         ultimo = chave
         const foco = document.activeElement?.dataset?.campo
@@ -411,9 +520,20 @@
                     "div",
                     { className: "row" },
                     botao("Repetir", () => agir({ acao: "repetir", pix: p.sk })),
-                    p.musica?.url ? botao("Ouvir", () => ouvir(p.musica.url)) : "",
+                    p.musica?.url ? botao(naLive() === p.sk ? "Parar na live" : "Ouvir", () => ouvirNaLive(p)) : "",
+                    p.musica?.url ? botao("Ouvir aqui", () => ouvir(p.musica.url)) : "",
                     p.musica?.estado === "pronta" && !p.exibido && !p.pular ? botao("Pular música", () => agir({ acao: "pular", pix: p.sk })) : "",
+                    // A song still being made or refused holds its alert (up to 10 min for a new text): play the announcement now.
+                    (p.musica?.estado === "recusada" || p.musica?.estado === "gerando") && !p.exibido && !p.pular
+                      ? botao("Tocar só o anúncio", () => agir({ acao: "pular", pix: p.sk }))
+                      : "",
                     p.musica?.estado === "pronta" && p.musica.letraCantada ? botao("Sincronizar letra", (e) => sincronizar(e.currentTarget, p.sk)) : "",
+                    p.musica && editando?.sk !== p.sk
+                      ? botao("Ver pedido", () => {
+                          editando = { sk: p.sk, estilo: p.musica.estilo, modo: p.musica.letra ? "letra" : "sobre", texto: p.musica.letra ?? p.musica.sobre ?? "" }
+                          redesenhar()
+                        })
+                      : "",
                     p.musica && p.musica.estado !== "gerando" ? botao("Gerar de novo", () => confirm("Gerar a música de novo? Custa uns R$ 0,45, e ela toca de novo quando ficar pronta.") && agir({ acao: "musica", pix: p.sk })) : "",
                     // Every Pix with a name or words shows them on the mural (an old one too, ticked or not); taking it off leaves its value, as anonymous.
                     p.nome || p.mensagem || p.transcricao ? botao(p.oculto ? "Voltar ao mural" : "Tirar do mural", () => agir({ acao: "ocultar", pix: p.sk, oculto: !p.oculto })) : "",
@@ -426,6 +546,7 @@
                         }),
                   ),
                   atribuindo?.sk === p.sk ? formAtribuir(p) : "",
+                  editando?.sk === p.sk && p.musica ? formPedido(p) : "",
                 ),
               )
             : [el("li", { className: "vazio", textContent: "Nenhum ainda." })]),

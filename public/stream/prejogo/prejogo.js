@@ -349,8 +349,8 @@ function cenaAbertura(D) {
   const tl = gsap.timeline({ paused: true })
   fitas.forEach((f, i) => tl.fromTo(f, { x: i % 2 ? -900 : -200 }, { x: i % 2 ? -200 : -900, duration: 16, ease: "none" }, 0))
   tl.call(() => som.tocar("impacto", { pico: 0.8 }), null, 0.15)
-  const ch = SplitText.create(l1, { type: "chars", mask: "chars" })
-  tl.from(ch.chars, { yPercent: 115, duration: 0.9, ease: "expo.out", stagger: 0.03 }, 0.1)
+  const ch = SplitText.create(l1, { type: "chars", mask: "chars", charsClass: "ch" })
+  tl.from(ch.chars, { yPercent: 140, duration: 0.9, ease: "expo.out", stagger: 0.03 }, 0.1)
   flash(tl, 0.15, 0.35)
   tl.from(l2, { x: -60, opacity: 0, duration: 0.8, ease: "expo.out" }, 0.6)
   itens.forEach(([c, v], i) => {
@@ -575,8 +575,8 @@ function montarFicha({ el, de, nomeEl, sub, grande, tiles, anima, cor, outro, es
   tl.call(() => som.tocar("impacto", { pico: 0.45, grave: 1.4 }), null, 0.4)
   tl.call(() => grande.r.festa(2600), null, 1.1)
   tl.from(de, { x: 40, opacity: 0, duration: 0.5, ease: "expo.out" }, 0.45)
-  const ch = SplitText.create(nomeEl, { type: "chars", mask: "chars" })
-  tl.from(ch.chars, { yPercent: 110, duration: 0.7, ease: "expo.out", stagger: 0.03 }, 0.5)
+  const ch = SplitText.create(nomeEl, { type: "chars", mask: "chars", charsClass: "ch" })
+  tl.from(ch.chars, { yPercent: 140, duration: 0.7, ease: "expo.out", stagger: 0.03 }, 0.5)
   tl.from(sub, { x: 60, opacity: 0, duration: 0.6, ease: "expo.out" }, 0.85)
   if (estreia) {
     tl.from(estreia.querySelector(".display"), { scale: 1.6, opacity: 0, duration: 0.6, ease: "expo.out" }, 1.0)
@@ -609,8 +609,8 @@ function cenaConfronto(D) {
     el.appendChild(vazio)
     const big = vazio.querySelector(".display")
     tl.call(() => caber(big, 1280, 170), null, 0)
-    const ch = SplitText.create(big, { type: "chars", mask: "chars" })
-    tl.from(ch.chars, { yPercent: 110, duration: 0.7, ease: "expo.out", stagger: 0.03 }, 0.2)
+    const ch = SplitText.create(big, { type: "chars", mask: "chars", charsClass: "ch" })
+    tl.from(ch.chars, { yPercent: 140, duration: 0.7, ease: "expo.out", stagger: 0.03 }, 0.2)
     tl.call(() => som.tocar("impacto", { pico: 0.5 }), null, 0.25)
     tl.from(vazio.querySelector("p"), { y: 30, opacity: 0, duration: 0.6 }, 0.9)
     return { el, tl, musica: 1, dur: 6, cores: [LADOS[0], LADOS[1], NAVY, PAPEL, KLEIN], fundo: [LADOS[0], LADOS[1]] }

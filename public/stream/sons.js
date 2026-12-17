@@ -302,6 +302,42 @@
         drum(ctx, r, t + 0.24, { from: 60, to: 34, seconds: 0.32, peak: 0.65, click: 0 })
       }
     } },
+
+    // Absolute Cinema (the Efeitos dock's, 2026-12-08): a film trailer's low brass hit in a hall, its filter opening
+    // then closing, on a sub boom, with an old projector's clatter running under its tail.
+    cinema: { seconds: 5.2, play(ctx, out) {
+      const r = room(ctx, out, { seconds: 3.6, wet: 0.42, decay: 2.2 })
+      const lp = ctx.createBiquadFilter()
+      lp.type = "lowpass"
+      lp.Q.value = 2.5
+      lp.frequency.setValueAtTime(180, 0)
+      lp.frequency.exponentialRampToValueAtTime(2400, 0.09)
+      lp.frequency.exponentialRampToValueAtTime(260, 3.4)
+      const brass = envelope(ctx, 0, { attack: 0.03, hold: 0.25, release: 3.6, peak: 0.5 })
+      brass.connect(lp).connect(r)
+      // A1, A2, E3, A3 and C4 (minor), each as two saws a little apart.
+      for (const f of [55, 110, 164.81, 220, 261.63]) {
+        for (const cents of [-9, 9]) {
+          const osc = ctx.createOscillator()
+          osc.type = "sawtooth"
+          osc.frequency.value = semitone(f, cents / 100)
+          osc.connect(brass)
+          osc.start(0)
+          osc.stop(4.2)
+        }
+      }
+      drum(ctx, r, 0, { from: 90, to: 32, seconds: 1.6, peak: 1, click: 0.35 })
+      burst(ctx, r, 0, { seconds: 1.2, type: "lowpass", frequency: 500, peak: 0.25, attack: 0.004 })
+      // The projector: a click 24 times a second over its motor's hum, coming in under the tail and fading out.
+      const proj = ctx.createGain()
+      proj.gain.setValueAtTime(0, 0.3)
+      proj.gain.linearRampToValueAtTime(1, 0.9)
+      proj.gain.setValueAtTime(1, 3.6)
+      proj.gain.linearRampToValueAtTime(0, 5.1)
+      proj.connect(out)
+      for (let t = 0.3; t < 5.1; t += 1 / 24) burst(ctx, proj, t, { seconds: 0.012, type: "bandpass", frequency: 2200, q: 2, peak: 0.07 })
+      burst(ctx, proj, 0.3, { seconds: 4.8, type: "bandpass", frequency: 180, q: 3, peak: 0.05, attack: 0.4 })
+    } },
   }
 
   /** The effect `name` into a fresh offline context, as 16-bit stereo WAV bytes (for sons.mjs). */

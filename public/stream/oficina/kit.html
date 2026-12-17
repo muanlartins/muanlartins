@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Oficina · como no OBS</title>
+    <!--
+      The Oficina as OBS puts it together, in a browser tab (Luan, 2026-12-15: "colocar minha camera pra ligar na
+      sessao local também pra eu ver o kit completo"): the scene (oficina.html), him cut out of his own camera on top
+      (filtros.html?recorte, which opens the camera itself, NVIDIA Broadcast's), and his end of the desk over him
+      (oficina.html?frente). The camera's box is the Oficina's Filtros box in brand/twitch/obs.py (`in_workshop`):
+      change both together. Anything after ? goes to the scene (?demo, ?api=…). Click once for the host's voice.
+    -->
+    <style>
+      /* the pages inside are dark (stream.css): with another scheme here, Chrome paints an opaque backdrop behind them */
+      :root {
+        color-scheme: dark;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+      #palco {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        transform-origin: 0 0;
+      }
+      iframe {
+        position: absolute;
+        border: 0;
+        background: transparent;
+      }
+      .cheia {
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      #camera {
+        left: -189.5px;
+        top: 503.5px;
+        width: 1280px;
+        height: 720px;
+        transform: scale(0.56015);
+        transform-origin: 0 0;
+      }
+      /* filtros.html has no stream.css, so the browser's default scheme: the same here, or it gets that backdrop */
+      #camera {
+        color-scheme: normal;
+      }
+      /* clicks go to the scene (its "Clique para ouvir o Claudinho") */
+      #camera,
+      #frente {
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="palco">
+      <iframe id="cena" class="cheia" title="A cena" allow="autoplay"></iframe>
+      <iframe id="camera" title="Sua câmera recortada" allow="camera; autoplay" allowtransparency="true"></iframe>
+      <iframe id="frente" class="cheia" title="Sua ponta da mesa" allowtransparency="true"></iframe>
+    </div>
+    <script>
+      const busca = location.search
+      // the vitrine on top, in the front layer (as in OBS); the scene keeps the rest
+      const mais = busca.replace(/^\?/, "&")
+      document.getElementById("cena").src = `../oficina.html?semvitrine${mais}`
+      document.getElementById("camera").src = "../filtros.html?recorte&sobre"
+      document.getElementById("frente").src = `../oficina.html?frente${mais}`
+      const palco = document.getElementById("palco")
+      const caber = () => {
+        const k = Math.min(innerWidth / 1920, innerHeight / 1080)
+        palco.style.transform = `translate(${(innerWidth - 1920 * k) / 2}px, ${(innerHeight - 1080 * k) / 2}px) scale(${k})`
+      }
+      addEventListener("resize", caber)
+      caber()
+    </script>
+  </body>
+</html>

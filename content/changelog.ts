@@ -39,6 +39,7 @@ export const PEOPLE = {
   erikmd01: { name: "ErikMD01", where: "twitch", login: "erikmd01", url: "https://www.twitch.tv/erikmd01" },
   exp0nja: { name: "Exp0nja", where: "twitch", login: "exp0nja", url: "https://www.twitch.tv/exp0nja" },
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
+  o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -114,69 +115,11 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "musica-do-gol",
-    status: "agora",
-    tag: "live",
-    title: "Música do gol",
-    text: "Uma música nossa quando sai gol, com versão de golaço, de gol decisivo e de gol contra.",
-  },
-  {
-    id: "filtros-de-voz",
-    status: "agora",
-    tag: "live",
-    title: "Filtros de voz",
-    text: "Minha voz de esquilo, gigante, robô, estádio e mais, sozinha ou junto com o filtro da câmera.",
-  },
-  {
-    id: "modo-narrador",
-    status: "agora",
-    tag: "live",
-    title: "Modo narrador",
-    text: "Fone de narrador, cabine de estádio, torcida no fundo e placar de campeonato quando eu narro as partidas da torcida.",
-  },
-  {
-    id: "consultorio",
-    status: "agora",
-    tag: "live",
-    title: "Terapia no consultório",
-    text: "Eu de terapeuta (óculos e barba de Freud) dentro do consultório e a torcida que fala no chat no sofá, com quem mais fala deitado no divã. A respiração de antes vira a cena Respiração.",
-  },
-  {
-    id: "aula",
-    status: "agora",
-    tag: "live",
-    title: "Aula na lousa",
-    text: "Eu de professor numa sala de aula, desenhando na lousa com giz, a torcida nas carteiras, !pergunta pra levantar a mão, detenção pra quem bagunça e a hora da merenda, com o lanche de cada um tirado da bolsa e o meu na mão.",
-  },
-  {
-    id: "sorteio-da-torcida",
-    status: "agora",
-    tag: "live",
-    title: "Sorteio de partidas da torcida",
-    text: "Manda !jogar e o seu rank com !rank: os times saem equilibrados na roleta da live, ou a chave do torneio com pódio no fim, e !palpite pra apostar no placar.",
-  },
-  {
-    id: "lives-de-cada-torcedor",
-    status: "agora",
-    tag: "site",
-    title: "As lives de cada torcedor",
-    text: "Quais lives você assistiu, e os números de cada uma, guardados no seu perfil.",
-  },
-
-  {
     id: "retrospectiva",
     status: "proximo",
     tag: "site",
     title: "Retrospectiva 2026",
     text: "O seu ano na torcida, no estilo Wrapped: suas lives, horas, Σ, duelos e corridas.",
-  },
-  {
-    id: "celeste-lore",
-    status: "proximo",
-    tag: "live",
-    title: "A lore de Celeste nas lives",
-    text: "A história por trás de cada capítulo e pautas pra conversar.",
-    credits: [{ by: "leila_m_30" }],
   },
   {
     id: "celeste-videos",
@@ -203,6 +146,29 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "tribunal",
+    date: "2026-12-15",
+    tag: "live",
+    title: "Tribunal",
+    text: "Eu de juiz numa corte em 3D: réu, quem acusa, defesa e acusação escolhidos da torcida, os atos na tela, sentença no martelo e cadeia pra quem for culpado, com direito a fuga.",
+    credits: [{ by: "o_jkxss" }],
+    media: [
+      media("tribunal", "O Tribunal: o réu serra as grades da cela, foge pela porta lateral com o alarme vermelho e vira cartaz de procurado", { video: true }),
+      media("tribunal-sessao", "Uma sessão do Tribunal: o juiz na bancada, o réu no banco, a defesa e a acusação nas mesas e a torcida sentada na plateia, com a ordem da sessão na tela"),
+    ],
+  },
+  {
+    id: "oficina-do-claudinho",
+    date: "2026-12-14",
+    tag: "live",
+    title: "Oficina do Claudinho",
+    text: "Uma cena onde vocês veem os Claudinhos construindo as features e os conteúdos do canal comigo, várias coisas ao mesmo tempo, com as prévias que eu aprovo indo pro ar.",
+    media: [
+      media("oficina", "A Oficina: o Claudinho anfitrião na mesa do estúdio e, atrás do vidro, os Claudinhos de cada bancada trabalhando, com aviões de papel indo e voltando", { video: true }),
+      media("oficina-vitrine", "A vitrine da Oficina: a prévia de uma bancada grande na tela, com o anfitrião sentado ao lado assistindo"),
+    ],
+  },
   {
     id: "cinema",
     date: "2026-12-13",
@@ -244,7 +210,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-11",
     tag: "live",
     title: "RLCS com a torcida",
-    text: "Assistir o RLCS juntos: pré-jogo animado de cada série, estúdio 3D com a call na bancada e o replay oficial no telão, arquibancada por time e bolão valendo Σ.",
+    text: "Assistir o RLCS juntos: pré-jogo animado de cada série, estúdio 3D com a call na bancada e o replay oficial no telão, arquibancada por time e bolão valendo Σ. Em 12/12 virou o Cinema.",
     media: [
       media("rlcs-pre-jogo", "O pré-jogo animado de uma série: os números de FURIA e Gentle Mates lado a lado, em barras", { video: true }),
       media("rlcs-estudio", "O estúdio 3D do RLCS: o personagem do canal na bancada de análise, com o ranking do bolão no telão"),
@@ -306,6 +272,14 @@ export const SHIPPED: Shipped[] = [
     ],
   },
   {
+    id: "aula",
+    date: "2026-12-06",
+    tag: "live",
+    title: "Aula na lousa",
+    text: "Eu de professor desenhando na lousa, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
+    media: [media("aula", "A sala de aula: o kickoff desenhado a giz na lousa e a torcida de gorro de Natal nas carteiras, duas mãos levantadas com pergunta")],
+  },
+  {
     id: "chute-forte",
     date: "2026-12-04",
     tag: "rlr",
@@ -362,6 +336,14 @@ export const SHIPPED: Shipped[] = [
     credits: [{ by: "neilahm" }],
   },
   {
+    id: "consultorio",
+    date: "2026-12-01",
+    tag: "live",
+    title: "Terapia no consultório",
+    text: "Eu de terapeuta (óculos e barba de Freud) dentro do consultório, a torcida que fala no chat no sofá e quem mais fala deitado no divã.",
+    media: [media("consultorio", "O consultório: o paciente deitado no divã com as falas dele ao lado, e três torcedores esperando no sofá debaixo do diploma de Doutor em Lance Ruim")],
+  },
+  {
     id: "museu",
     date: "2026-11-29",
     tag: "site",
@@ -372,6 +354,15 @@ export const SHIPPED: Shipped[] = [
       media("museu", "A parede do Museu: o double tap do Mukkal13 e o meu gol aéreo saindo da parede, em molduras douradas com as plaquinhas embaixo", { video: true }),
     ],
     credits: [{ by: "exp0nja" }],
+  },
+  {
+    id: "sorteio-da-torcida",
+    date: "2026-11-28",
+    tag: "live",
+    title: "Partidas da torcida",
+    text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
+    href: "/conteudo/rocket-league/museu#titulos",
+    media: [media("partidas-da-torcida", "O pódio do campeonato da torcida: os campeões no degrau de cima, os vice e o terceiro lugar ao lado, e os destaques do torneio embaixo")],
   },
   {
     id: "torcedor-3d",
@@ -408,6 +399,7 @@ export const SHIPPED: Shipped[] = [
     title: "Minha trajetória com Celeste",
     text: "O meu caminho até a platina e os 202 morangos, marcado pelo save, com as técnicas filmadas no jogo e a história de cada capítulo.",
     href: "/conteudo/diversos/celeste",
+    credits: [{ by: "leila_m_30", about: "A lore de Celeste" }],
     media: [
       media("celeste-historia", "A página do Prólogo: as falas da Vovó em português e inglês, e a casa dela filmada no jogo com a caixa de diálogo"),
       media("celeste-roteiro", "O roteiro do Celeste: o próximo passo, a montanha com as oito etapas e os meus números lidos do save"),
@@ -496,7 +488,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-18",
     tag: "site",
     title: "Uma página pra cada viewer",
-    text: "O seu torcedor, os Σ, as medalhas, os duelos, os Pix e as partidas comigo, com um cartão que você monta no perfil.",
+    text: "O seu torcedor, os Σ, as medalhas, as lives que você assistiu, os duelos, os Pix e as partidas comigo, com um cartão que você monta no perfil.",
     href: "/torcedor/jpmartins_1",
     media: [
       media("casa-da-comunidade", "A página do jpmartins_1: o cartão com o torcedor de camisa do Fluminense, 721 Σ em Ouro III, as horas, as lives, a sequência e as medalhas"),
@@ -594,7 +586,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor ou o seu torcedor da arquibancada.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor ou o seu torcedor da arquibancada, e a minha voz muda junto.",
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },
@@ -683,8 +675,9 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-07",
     tag: "live",
     title: "Efeitos na live",
-    text: "No Lance ruim a câmera toma a tela e eu viro o John Rocket League, a Terapia acalma com respiração guiada, e os sons saem com os pontos do canal.",
+    text: "No Lance ruim eu viro o John Rocket League, no Absolute Cinema a câmera vira filme em preto e branco, a Respiração acalma e os sons saem com os pontos do canal.",
     media: [
+      media("efeitos-cinema", "Absolute Cinema: a câmera do Luan vira um filme antigo em preto e branco, com ABSOLUTE CINEMA escrito embaixo do rosto", { video: true }),
       media("lance-ruim-john", "Luan virando John Rocket League no Lance ruim: o corpo incha de músculo, os olhos acendem em roxo e o emblema do Champion explode em luz", { video: true }),
       media("terapia-repaginada", "A cena da Terapia: Luan no meio do círculo de respiração, com os passos de um lado e o chat do outro", { video: true }),
     ],
@@ -776,7 +769,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-04",
     tag: "live",
     title: "Narração dos gols",
-    text: "Um narrador de voz conhecida grita os nossos gols, com a velocidade do chute.",
+    text: "Um narrador de voz conhecida grita os nossos gols, com a velocidade do chute, e toca a música do gol do canal.",
     media: [media("galvao", "A arquibancada comemorando um gol de 124 km/h")],
   },
   {
@@ -811,7 +804,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-10-28",
     tag: "site",
     title: "Ranqueadas",
-    text: "Cada partida registrada sozinha, com a evolução do rank e o replay pra ver no RLR.",
+    text: "Cada partida registrada sozinha, com a evolução do rank separada por temporada e o replay pra ver no RLR.",
     href: "/conteudo/rocket-league/ranked",
     video: "5GMvMT8wvo4",
     media: [

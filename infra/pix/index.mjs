@@ -57,7 +57,7 @@ import { DeleteCommand, DynamoDBDocumentClient, GetCommand, PutCommand, QueryCom
 import { corpo as lerCorpo, igual, json as lerJson, out } from "./comum/http.mjs"
 import { quem } from "./comum/twitch.mjs"
 import { filtrar } from "./filtro.mjs"
-import { EDICOES, ESPERA, estadoDe, gerar, MINIMO_MUSICA, PERDIDA, pedidoDe, revisar, segundosDe, sincronizar } from "./musica.mjs"
+import { EDICOES, ESPERA, estadoDe, gerar, MINIMO_MUSICA, PERDIDA, pedidoDe, pedidoLyria, revisar, segundosDe, sincronizar } from "./musica.mjs"
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}), { marshallOptions: { removeUndefinedValues: true } })
 const s3 = new S3Client({})
@@ -591,7 +591,7 @@ async function fazerMusica(sk) {
       const prazo = Math.min(SINCRONIA, 100_000 - (Date.now() - agora))
       const tempos = await sincronizar({ audio: r.audio, mime: r.mime, letra: r.letra, segundos }, { chave: process.env.GEMINI_CHAVE, prazo })
       if (!tempos) console.log("musica: letra sem tempos", sk)
-      await mudarMusica(sk, { estado: "pronta", arquivo, letraCantada: r.letra, segundos, ...(tempos ? { tempos } : {}), prontaEm: Date.now() }, { remover: ["rodando", "motivo", ...(tempos ? [] : ["tempos"])] })
+      await mudarMusica(sk, { estado: "pronta", arquivo, letraCantada: r.letra, segundos, ...(tempos ? { tempos } : {}), prontaEm: Date.now() }, { remover: ["rodando", "motivo", "erroGoogle", ...(tempos ? [] : ["tempos"])] })
       return
     } catch (e) {
       r = { ok: false, recusada: false, motivo: `Não deu para guardar a música (${String(e.message ?? e).slice(0, 80)}).` }
@@ -599,7 +599,7 @@ async function fazerMusica(sk) {
   }
   if (r.recusada) {
     const fim = (m.edicoes ?? 0) >= EDICOES
-    await mudarMusica(sk, { estado: fim ? "falhou" : "recusada", motivo: r.motivo, recusadaEm: Date.now() }, { remover: ["rodando"] })
+    await mudarMusica(sk, { estado: fim ? "falhou" : "recusada", motivo: r.motivo, recusadaEm: Date.now(), ...(r.erro ? { erroGoogle: r.erro } : {}) }, { remover: ["rodando"] })
     return
   }
   const falhas = (m.falhas ?? 0) + 1
@@ -705,7 +705,7 @@ async function canal() {
     metaComPix(),
   ])
   const [proxima, natal] = await Promise.all([ler("meta", "proxima"), deNatal(m)])
-  const comMusica = (p) => (p.musica ? { ...p, musica: { ...p.musica, estado: estadoDe(p.musica, agora), url: p.musica.arquivo ? MUSICAS_URL + p.musica.arquivo : undefined } } : p)
+  const comMusica = (p) => (p.musica ? { ...p, musica: { ...p.musica, estado: estadoDe(p.musica, agora), url: p.musica.arquivo ? MUSICAS_URL + p.musica.arquivo : undefined, prompt: pedidoLyria(p.musica) } } : p)
   return out(200, {
     agora,
     pix: pix.map(comMusica),
@@ -763,11 +763,23 @@ async function acao(p) {
     if (ok && acao === "exibido") await mudarMusica(p.pix, { tocou: true }, { se: "musica.estado = :p", valores: { ":p": "pronta" } })
     return out(ok ? 200 : 404, {})
   }
-  // Make a song again (it failed, or Luan didn't like it): it plays again once it's ready.
+  // Make a song again (it failed, or Luan didn't like it): it plays again once it's ready. With `pedido` ({ estilo, sobre
+  // or letra }), Luan's own text in place of the viewer's (2026-12-15: a refused song he wanted to fix and send again):
+  // no Gemini review, it's his; the viewer's first text stays in `original`.
   if (acao === "musica") {
     if (typeof p.pix !== "string") return out(400, {})
     const agora = Date.now()
-    const ok = await mudarMusica(p.pix, { estado: "gerando", pedidoEm: agora, falhas: 0 }, { remover: ["motivo", "rodando", "recusadaEm"], se: "musica.estado <> :g OR musica.pedidoEm < :perdida", valores: { ":g": "gerando", ":perdida": agora - PERDIDA } })
+    let texto = {}
+    let remover = ["motivo", "rodando", "recusadaEm", "erroGoogle"]
+    if (p.pedido) {
+      const novo = pedidoDe(p.pedido)
+      if (novo.erro) return out(400, { erro: novo.erro })
+      const m = (await ler("pix", p.pix))?.musica
+      if (!m) return out(404, {})
+      texto = { estilo: novo.estilo, ...(novo.letra ? { letra: novo.letra } : { sobre: novo.sobre }), ...(m.original ? {} : { original: { estilo: m.estilo, ...(m.letra ? { letra: m.letra } : { sobre: m.sobre }) } }) }
+      remover = [...remover, novo.letra ? "sobre" : "letra"]
+    }
+    const ok = await mudarMusica(p.pix, { ...texto, estado: "gerando", pedidoEm: agora, falhas: 0 }, { remover, se: "musica.estado <> :g OR musica.pedidoEm < :perdida", valores: { ":g": "gerando", ":perdida": agora - PERDIDA } })
     if (!ok) return out(409, { erro: "Essa música já está sendo feita." })
     await atualizar("pix", p.pix, { exibido: false, pular: false })
     await disparar(p.pix)

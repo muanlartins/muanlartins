@@ -1,0 +1,1345 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Oficina · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source "Tela · Oficina", 1920×1080, the whole screen of the "Oficina" scene: the channel's creative
+      studio (Luan, 2026-12-14: "o estúdio de criação / programação do canal"), where the content of the last live is
+      prepared and the features are built live, with Claude. Each Claudinho is a real Claude Code session on the stream
+      PC: it has its bench, and walks round the workshop to the station that matches what its session is doing at that
+      moment (reading at the bookshelf, building at its bench, testing at the machine, editing video at the island,
+      modelling 3D at the turntable, in the browser at the big screen, publishing at the hatch), raises a hand when it
+      needs Luan, dances when it's done. Its helpers (the session's subagents) are small Claudinhos beside it.
+
+      Since 2026-12-14 (Luan: "um estilo podcast comigo e o claudinho-mestre discutindo, e visualmente todos os outros
+      claudes… lá trabalhando na oficina") the camera sits in a studio in front of the workshop (oficina/estudio.js): a
+      desk where the host Claudinho, the one Luan talks to (scripts/oficina/anfitriao.mjs), sits on the right, its mouth
+      following its own voice, its line in a balloon by its head and its state over it (listening, thinking, about to
+      talk); Luan cut out of the camera as in Terapia and Aula (the Filtros source over this page, bottom left;
+      `recorte` in filtros.html and the Filtros dock's CENA_OPCOES); behind them a glass wall onto the workshop. Each
+      message to a bench flies through the glass as a paper plane, and its answer flies back. The benches' cards run
+      along the top. ?plano=geral holds the studio's shot; ?plano=oficina the workshop alone (&seguir=<bench> follows one).
+
+      What comes here is only that: scripts/oficina/oficina.mjs sends each bench's name (the one Luan typed in the Sala
+      dock's Oficina tab), its colour and the station word, nothing of the session itself (hook.py never lets a path, a
+      command or a line out). Sessions not on a bench never show. The dock's "Fechar a cortina" covers it all at once.
+
+      The vitrine (scripts/oficina/vitrine.mjs) is the one way a bench's work shows: a preview it sent (an image, a video,
+      a page on this PC) that Luan saw in the dock and put on the air; the scene gets only that one, framed big, the host
+      turned to watch it with Luan.
+
+      ?api= another Oficina (default http://127.0.0.1:8807); ?demo three sample Claudinhos going round (?bancadas=1..6,
+      &vitrine a sample preview on the vitrine);
+      ?camera=1 a framed hole for the real camera at the bottom left (480×270 at (40, 770), as Podcast's). It draws only
+      while the source is on the air, at 30 fps.
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--navy);
+        color: var(--paper);
+        font-family: "Space Grotesk", sans-serif;
+      }
+      #oficina {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      /* The bug: the room's name and who's working. */
+      .bug {
+        position: absolute;
+        left: 48px;
+        top: 44px;
+        display: flex;
+        align-items: stretch;
+        height: 76px;
+        filter: drop-shadow(0 6px 18px rgb(0 20 71 / 0.45));
+      }
+      .bug .faixa {
+        width: 12px;
+        background: var(--klein-claro);
+      }
+      .bug .corpo {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 0 56px 0 22px;
+        background-color: var(--klein);
+        background-image: linear-gradient(45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%), linear-gradient(-45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%);
+        background-size: var(--unit) var(--unit);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 34px) 100%, 0 100%);
+      }
+      .bug b {
+        font-size: 34px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1;
+      }
+      .bug small {
+        font-size: 19px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      /* The benches' cards along the top (what each one is on, its helpers), and the balloon over each Claudinho's head. */
+      #cartoes {
+        position: absolute;
+        top: 44px;
+        right: 48px;
+        display: flex;
+        gap: 10px;
+        max-width: 1420px;
+      }
+      .placa {
+        position: relative;
+        display: flex;
+        align-items: stretch;
+        min-width: 180px;
+        max-width: 280px;
+        height: 76px;
+        transition: opacity 0.4s;
+        filter: drop-shadow(0 4px 10px rgb(0 20 71 / 0.5));
+      }
+      .placa .cor {
+        width: 10px;
+        background: var(--c);
+      }
+      .placa .texto {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 0 26px 0 12px;
+        background: rgb(0 20 71 / 0.92);
+        clip-path: polygon(0 0, 100% 0, calc(100% - 18px) 100%, 0 100%);
+        white-space: nowrap;
+      }
+      .placa b {
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.1;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* a bench running on Codex, not Claude Code (2026-12-15) */
+      .placa .cerebro {
+        position: absolute;
+        top: -11px;
+        left: 18px;
+        padding: 1px 7px;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        color: var(--navy);
+        background: var(--paper);
+      }
+      .placa .cerebro:empty {
+        display: none;
+      }
+      .placa .ajud {
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--paper);
+        opacity: 0.75;
+      }
+      .placa.chama .texto {
+        background: rgb(255 209 102 / 0.95);
+        color: var(--navy);
+      }
+      .placa.chama small,
+      .placa.chama .ajud {
+        color: var(--navy);
+      }
+      .placa small {
+        font-size: 16px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      .placa.ausente {
+        opacity: 0.45;
+      }
+      .balao {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        padding: 6px 14px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 22px;
+        font-weight: 700;
+        white-space: nowrap;
+        --cut: 10px;
+        clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+        transition: opacity 0.3s;
+      }
+      .balao.chama {
+        background: var(--amarelo);
+        animation: pula 0.7s var(--ease) infinite alternate;
+      }
+      .balao.pronto {
+        background: #007645;
+        color: var(--paper);
+      }
+      @keyframes pula {
+        to {
+          margin-top: -10px;
+        }
+      }
+      .balao .pontos i {
+        display: inline-block;
+        animation: ponto 1.2s infinite;
+        font-style: normal;
+      }
+      .balao .pontos i:nth-child(2) {
+        animation-delay: 0.2s;
+      }
+      .balao .pontos i:nth-child(3) {
+        animation-delay: 0.4s;
+      }
+      @keyframes ponto {
+        0%,
+        60%,
+        100% {
+          opacity: 0.25;
+        }
+        30% {
+          opacity: 1;
+        }
+      }
+      /* The curtain: a roll-down shutter over everything, the dock's "Fechar a cortina". */
+      #cortina {
+        position: absolute;
+        inset: 0;
+        transform: translateY(-101%);
+        transition: transform 0.7s var(--ease);
+        background-color: var(--klein);
+        background-image: repeating-linear-gradient(180deg, transparent 0 46px, rgb(0 20 71 / 0.35) 46px 50px), linear-gradient(45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%), linear-gradient(-45deg, transparent 49.3%, var(--lattice-line) 49.3% 50.7%, transparent 50.7%);
+        background-size: auto, var(--unit) var(--unit), var(--unit) var(--unit);
+        display: grid;
+        place-items: center;
+        z-index: 5;
+      }
+      #cortina.fechada {
+        transform: none;
+      }
+      #cortina div {
+        text-align: center;
+      }
+      #cortina b {
+        display: block;
+        font-size: 96px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+      }
+      #cortina small {
+        font-size: 32px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      /* The host's line, as he says it, over the floor in front of the benches. */
+      #fala {
+        position: absolute;
+        left: 1300px;
+        top: 420px;
+        width: max-content;
+        max-width: 640px;
+        transform: translate(-100%, calc(-100% + 24px));
+        opacity: 0;
+        transition: opacity 0.35s var(--ease), transform 0.35s var(--ease);
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        filter: drop-shadow(0 6px 16px rgb(0 20 71 / 0.6));
+      }
+      #fala.estreita {
+        max-width: 400px;
+      }
+      #fala.estreita .texto {
+        font-size: 26px;
+      }
+      #fala.on {
+        opacity: 1;
+        transform: translate(-100%, -100%);
+      }
+      #fala .quem {
+        display: block;
+        padding: 4px 14px;
+        background: #d97757;
+        color: var(--navy);
+        font-size: 22px;
+        font-weight: 700;
+      }
+      #fala .texto {
+        padding: 14px 24px 16px 24px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 28px;
+        font-weight: 500;
+        line-height: 1.3;
+        --cut: 14px;
+        clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut));
+      }
+      /* the host's state while Luan talks and it thinks, over its head */
+      #faseMestre {
+        z-index: 2;
+      }
+      #ouvir {
+        position: absolute;
+        z-index: 50;
+        right: 40px;
+        bottom: 40px;
+        font: inherit;
+        font-size: 20px;
+        padding: 10px 16px;
+        color: var(--navy);
+        background: var(--amarelo);
+        border: 0;
+        cursor: pointer;
+      }
+      /* The vitrine: the preview Luan put on the air, framed big over the studio. */
+      /* the whole screen (Luan, 2026-12-15: "o momento da vitrine é especial"; a box beside the host until then): the
+         preview edge to edge, its tag at the top left and its title at the bottom, over it */
+      #vitrine {
+        position: absolute;
+        inset: 0;
+        z-index: 5;
+        opacity: 0;
+        transform: scale(1.03);
+        transition: opacity 0.45s var(--ease), transform 0.45s var(--ease);
+      }
+      #vitrine.on {
+        opacity: 1;
+        transform: none;
+      }
+      #vitrine .cabeca {
+        position: absolute;
+        left: 40px;
+        top: 36px;
+        z-index: 1;
+        display: flex;
+        align-items: stretch;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      #vitrine .cabeca b {
+        padding: 6px 16px;
+        background: var(--amarelo);
+        color: var(--navy);
+        letter-spacing: 0.06em;
+      }
+      #vitrine .cabeca span {
+        padding: 6px 16px;
+        background: var(--c, var(--klein));
+        color: var(--navy);
+      }
+      #vitrine .tela {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        background: var(--navy);
+      }
+      /* a video: OBS's own media source plays it under this page, through here */
+      #vitrine .tela.por-baixo {
+        background: transparent;
+      }
+      #vitrine .tela img,
+      #vitrine .tela video {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+      }
+      #vitrine .tela .som {
+        position: absolute;
+        inset: 0;
+        background: var(--navy);
+      }
+      #vitrine .tela .som canvas {
+        position: absolute;
+        inset: 0;
+      }
+      #vitrine .tela .som .nota {
+        position: absolute;
+        right: 56px;
+        top: 36px;
+        font-size: 96px;
+        line-height: 1;
+        color: var(--c);
+      }
+      #vitrine .tela .som .tempo {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        bottom: 150px;
+        height: 8px;
+        background: rgb(244 245 247 / 0.18);
+      }
+      #vitrine .tela .som .tempo i {
+        display: block;
+        height: 100%;
+        width: 0;
+        background: var(--c);
+      }
+      #vitrine .tela .som.tocou .tempo i {
+        background: var(--paper);
+      }
+      #vitrine .tela iframe {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+        border: 0;
+        pointer-events: none;
+      }
+      #vitrine .titulo {
+        position: absolute;
+        left: 40px;
+        bottom: 40px;
+        max-width: 1300px;
+        padding: 12px 22px 14px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 30px;
+        font-weight: 600;
+        --cut: 14px;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+      }
+      html.frente,
+      html.frente body {
+        background: transparent !important;
+      }
+      html.frente body > :not(#oficina, #vitrine, script) {
+        display: none !important;
+      }
+      #buraco {
+        position: absolute;
+        left: 40px;
+        top: 770px;
+        width: 480px;
+        height: 270px;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="oficina" width="1920" height="1080"></canvas>
+    <div id="placas"></div>
+    <div id="cartoes"></div>
+    <div id="faseMestre" class="balao" style="opacity: 0"></div>
+    <div class="bug">
+      <span class="faixa"></span>
+      <div class="corpo"><b>OFICINA</b><small id="quantos">Abrindo a oficina…</small></div>
+    </div>
+    <div id="vitrine"><div class="cabeca"><b>VITRINE</b><span class="de"></span></div><div class="tela"></div><div class="titulo"></div></div>
+    <div id="fala" aria-live="polite"><span class="quem">CLAUDINHO</span><span class="texto"></span></div>
+    <button id="ouvir" type="button" hidden>Clique para ouvir o Claudinho</button>
+    <div id="buraco" hidden></div>
+    <!-- draft copy for Luan -->
+    <div id="cortina"><div><b>A OFICINA JÁ VOLTA</b><small>Os Claudinhos estão arrumando a bancada</small></div></div>
+
+    <script src="stream.js"></script>
+    <script type="module">
+      import * as THREE from "three"
+      import { montarSala, NAVY } from "./oficina/sala.js"
+      import { criarClaudinho } from "./oficina/claudinho.js"
+      import { montarEstudio, VIDRO_Z } from "./oficina/estudio.js"
+
+      const params = new URLSearchParams(location.search)
+      // laid out at 1920×1080 and fitted to the source's width, as stream.js's .stage: OBS's browser keeps a zoom per
+      // site, and at 90% (2026-12-15) the room and Luan's desk drew in 1728×972 with a navy strip right and below
+      const caber = () => (document.documentElement.style.zoom = String(innerWidth / 1920))
+      caber()
+      addEventListener("resize", caber)
+      const API = params.get("api") ?? "http://127.0.0.1:8807"
+      const DEMO = params.has("demo")
+      // ?frente: only Luan's end of the desk, still, on a transparent page, for OBS to lay over his cut-out camera
+      // (estudio.js's mesaLuan; the Filtros source sits between this and the scene)
+      const FRENTE = params.has("frente")
+      if (FRENTE) document.documentElement.classList.add("frente")
+      // The vitrine is over everything, him and his end of the desk too (Luan, 2026-12-15: "a vitrine, que é
+      // temporária, deveria ficar por cima de tudo"): so ?frente draws it, and the scene under him, ?semvitrine, only
+      // turns to watch it
+      const SEM_VITRINE = params.has("semvitrine")
+      const W = 1920
+      const H = 1080
+      const ESCALA = 21
+
+      if (params.get("camera") === "1") {
+        const b = document.getElementById("buraco")
+        b.hidden = false
+        frame(b)
+        document.getElementById("oficina").style.clipPath = 'path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z")'
+      }
+
+      // ---------- the renderer ----------
+      const render = new THREE.WebGLRenderer({ canvas: document.getElementById("oficina"), antialias: true, alpha: FRENTE })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.shadowMap.enabled = true
+      render.shadowMap.type = THREE.PCFSoftShadowMap
+      const cena = new THREE.Scene()
+      cena.background = new THREE.Color("#06102e")
+      cena.fog = new THREE.Fog("#06102e", 220, 380)
+      const camera = new THREE.PerspectiveCamera(30, W / H, 1, 400)
+      cena.add(new THREE.HemisphereLight("#c9d6ff", "#20140c", 1.0))
+      const chave = new THREE.DirectionalLight("#fff0dc", 1.5)
+      chave.position.set(20, 70, 50)
+      chave.castShadow = true
+      chave.shadow.mapSize.set(2048, 2048)
+      Object.assign(chave.shadow.camera, { left: -85, right: 85, top: 80, bottom: -80, near: 1, far: 260 })
+      chave.shadow.bias = -0.0008
+      chave.shadow.radius = 4
+      cena.add(chave)
+      const contra = new THREE.DirectionalLight("#85a7ff", 0.9)
+      contra.position.set(-30, 40, -60)
+      cena.add(contra)
+
+      // ---------- what the Oficina says ----------
+      const ROTULOS = {
+        estante: "Lendo",
+        bancada: "Construindo",
+        maquina: "Testando",
+        ilha: "Editando vídeo",
+        prancheta: "Modelando em 3D",
+        telao: "No navegador",
+        expedicao: "Publicando",
+      }
+      const ESTADOS = { pensando: "Pensando", esperando: "Chamando o Luan", pronto: "Pronto!", entregue: "Entregue!", parado: "Descansando", ausente: "Fora da oficina" }
+      const status = (b) => (b.estado === "trabalhando" ? ROTULOS[b.estacao] ?? "Trabalhando" : ESTADOS[b.estado] ?? "")
+
+      let estado = { cortina: false, bancadas: [] }
+      // OBS plays sound on its own; a browser tab only after a click, and until then the dock keeps speaking (the
+      // server counts only the scenes that say they can play it)
+      let comSom = Boolean(window.obsstudio) || navigator.userActivation?.hasBeenActive
+      let fonte = null
+      function ouvir() {
+        if (DEMO) return demo()
+        fonte?.close()
+        const es = new EventSource(`${API}/cena${comSom ? "" : "?som=0"}`)
+        fonte = es
+        es.onmessage = (ev) => {
+          try {
+            estado = JSON.parse(ev.data)
+            falar(estado.fala)
+            respeitarLuan()
+            voar(estado.voos)
+            mostrarVitrine(estado.vitrine)
+            mudou()
+          } catch {
+            // a broken line: the next one will do
+          }
+        }
+        es.onerror = () => {
+          document.getElementById("quantos").textContent = "Oficina desligada"
+        }
+      }
+
+      // ---------- the host's voice: each new line once, with its caption ----------
+      const voz = new Audio()
+      voz.crossOrigin = "anonymous"
+      // the host's mouth follows its own voice: a level read off the audio as it plays
+      let analisador = null
+      const amostras = new Float32Array(1024)
+      function ligarAnalisador() {
+        if (analisador) return
+        try {
+          const ctx = new AudioContext()
+          const fonte = ctx.createMediaElementSource(voz)
+          analisador = ctx.createAnalyser()
+          analisador.fftSize = 1024
+          fonte.connect(analisador)
+          analisador.connect(ctx.destination)
+          ctx.resume()
+        } catch {
+          analisador = null
+        }
+      }
+      function nivelDaVoz() {
+        if (!analisador || voz.paused) return 0
+        analisador.getFloatTimeDomainData(amostras)
+        let soma = 0
+        for (const x of amostras) soma += x * x
+        return Math.sqrt(soma / amostras.length)
+      }
+      const caixaDaFala = document.getElementById("fala")
+      const botaoOuvir = document.getElementById("ouvir")
+      let falaVista = null
+      let pendente = null
+      let apagar = 0
+      // The host's lines take turns and wait for Luan (2026-12-15: a second line cut the first off, and it talked over
+      // him): each new line joins a queue, said once the one before it has ended, never while he holds to talk or his
+      // words are being transcribed; one he starts talking over pauses and goes on after him.
+      const filaDeFalas = []
+      let atual = null // the line being said (paused or not)
+      let pausadaPeloLuan = false
+      const luanFalando = () => estado.fase === "ouvindo" || estado.fase === "transcrevendo"
+      function falar(f) {
+        // a line by its id and how many times Luan asked it again from the dock (▶ says it on the air again)
+        if (!f || `${f.id}.${f.vez ?? 0}` === falaVista) return
+        falaVista = `${f.id}.${f.vez ?? 0}`
+        // a line from before this page opened isn't said again
+        if (f.idade > 20) return
+        filaDeFalas.push({ ...f, chegou: performance.now() })
+        proximaFala()
+      }
+      function proximaFala() {
+        if (atual || luanFalando()) return
+        let f = filaDeFalas.shift()
+        // one that waited too long behind the others or behind him is dropped (the dock keeps it, with its ▶)
+        while (f && performance.now() - f.chegou > 90_000) f = filaDeFalas.shift()
+        if (!f) return
+        atual = f
+        caixaDaFala.querySelector(".texto").textContent = f.texto
+        caixaDaFala.classList.add("on")
+        clearTimeout(apagar)
+        voz.src = `${API}/voz/${f.audio}`
+        ligarAnalisador()
+        voz.play().catch(() => {
+          // a browser tab without a click yet (OBS plays on its own): the caption alone, then the next
+          pendente = f
+          botaoOuvir.hidden = false
+          apagar = setTimeout(() => {
+            caixaDaFala.classList.remove("on")
+            atual = null
+            proximaFala()
+          }, 4000 + f.texto.length * 60)
+        })
+      }
+      // on every word from the server: he started talking, the line stops where it is; he's done, it goes on
+      function respeitarLuan() {
+        if (luanFalando()) {
+          if (atual && !voz.paused) {
+            voz.pause()
+            pausadaPeloLuan = true
+          }
+        } else if (pausadaPeloLuan) {
+          pausadaPeloLuan = false
+          voz.play().catch(() => {})
+        } else proximaFala()
+      }
+      function fimDaFala() {
+        clearTimeout(apagar)
+        atual = null
+        pausadaPeloLuan = false
+        if (filaDeFalas.length) setTimeout(proximaFala, 500)
+        else apagar = setTimeout(() => caixaDaFala.classList.remove("on"), 1200)
+      }
+      voz.onended = fimDaFala
+      voz.onerror = () => atual && fimDaFala()
+      botaoOuvir.onclick = () => {
+        botaoOuvir.hidden = true
+        if (pendente) voz.play().catch(() => {})
+        pendente = null
+        if (!comSom && !DEMO) {
+          comSom = true
+          ligarAnalisador()
+          ouvir() // again, now as a scene that speaks
+        }
+      }
+      if (!comSom && !DEMO && !FRENTE) botaoOuvir.hidden = false
+
+      // ---------- the vitrine: the one preview Luan put on the air ----------
+      const caixaDaVitrine = document.getElementById("vitrine")
+      let vitrineVista = null
+      let tirarVitrine = 0
+      // A sound on the vitrine (2026-12-15: "prévias de sons… pra mostrar pro pessoal"): played once to the stream, drawn
+      // as bars from its own spectrum in the bench's colour over the lattice, its title big, a line for how far it is.
+      // Again: "Tirar do ar" and "Pôr no ar".
+      function somNaVitrine(v) {
+        const caixa = document.createElement("div")
+        caixa.className = "som"
+        caixa.innerHTML = `<canvas width="1920" height="1080"></canvas><div class="nota">♪</div><div class="tempo"><i></i></div>`
+        const audio = Object.assign(new Audio(`${API}${v.src}`), { crossOrigin: "anonymous" })
+        caixa.append(audio)
+        const tela = caixa.querySelector("canvas")
+        const g = tela.getContext("2d")
+        const barra = caixa.querySelector(".tempo i")
+        let analisadorSom = null
+        let ganho = null
+        try {
+          const ctx = new AudioContext()
+          const fonte = ctx.createMediaElementSource(audio)
+          analisadorSom = ctx.createAnalyser()
+          analisadorSom.fftSize = 1024
+          analisadorSom.smoothingTimeConstant = 0.75
+          // the dock's volume after the bars, so a quieter sound still dances as big
+          ganho = ctx.createGain()
+          fonte.connect(analisadorSom)
+          analisadorSom.connect(ganho)
+          ganho.connect(ctx.destination)
+          ctx.resume()
+        } catch {
+          analisadorSom = null
+          ganho = null
+        }
+        caixa.midia = audio
+        caixa.volume = (v) => (ganho ? (ganho.gain.value = v) : (audio.volume = v))
+        const dados = new Uint8Array(512)
+        const N = 48
+        const alturas = new Float32Array(N)
+        const cor = () => getComputedStyle(caixaDaVitrine).getPropertyValue("--c").trim() || "#85a7ff"
+        function desenhar() {
+          if (!caixa.isConnected) return
+          requestAnimationFrame(desenhar)
+          if (analisadorSom) analisadorSom.getByteFrequencyData(dados)
+          g.clearRect(0, 0, 1920, 1080)
+          const c = cor()
+          const largura = 1920 / N
+          for (let k = 0; k < N; k++) {
+            // the spectrum on a log scale (as ears hear it: ~90 Hz to ~14 kHz across the bars); resting bars breathe
+            const bin = Math.round(2 * Math.pow(150, k / (N - 1)))
+            const v = analisadorSom && !audio.paused ? dados[bin] / 255 : 0.04 + 0.03 * Math.sin(performance.now() / 600 + k * 0.4)
+            alturas[k] += (v - alturas[k]) * 0.35
+            const h = Math.max(10, alturas[k] * 700)
+            g.fillStyle = c
+            g.globalAlpha = 0.35 + alturas[k] * 0.65
+            g.fillRect(k * largura + 6, 1080 / 2 - h / 2, largura - 12, h)
+          }
+          g.globalAlpha = 1
+          barra.style.width = `${audio.duration ? (audio.currentTime / audio.duration) * 100 : 0}%`
+        }
+        requestAnimationFrame(desenhar)
+        audio.onended = () => caixa.classList.add("tocou")
+        audio.play().catch(() => {})
+        return caixa
+      }
+      function mostrarVitrine(v) {
+        if (SEM_VITRINE) return
+        const id = v ? `${v.id}|${v.src ?? v.url}` : null
+        if (id === vitrineVista) return controlarVitrine(v)
+        vitrineVista = id
+        midiaNoAr = null
+        clearTimeout(tirarVitrine)
+        if (!v) {
+          caixaDaVitrine.classList.remove("on")
+          // emptied once it has faded out, so a video stops and a page unloads
+          tirarVitrine = setTimeout(() => (caixaDaVitrine.querySelector(".tela").innerHTML = ""), 600)
+          return
+        }
+        const tela = caixaDaVitrine.querySelector(".tela")
+        tela.innerHTML = ""
+        tela.classList.toggle("por-baixo", v.tipo === "video" && !params.has("videonapagina"))
+        if (v.tipo === "imagem") tela.append(Object.assign(document.createElement("img"), { src: `${API}${v.src}`, alt: "" }))
+        else if (v.tipo === "video" && params.has("videonapagina")) {
+          const video = Object.assign(document.createElement("video"), { src: `${API}${v.src}`, autoplay: true, playsInline: true })
+          // with its sound once (a demo of a sound is part of it), then on a silent loop while they talk over it
+          video.onended = () => {
+            video.dataset.tocou = "1"
+            avisarPosicao()
+            video.muted = true
+            video.loop = true
+            video.play().catch(() => {})
+          }
+          video.play().catch(() => {
+            video.muted = true
+            video.play().catch(() => {})
+          })
+          tela.append(video)
+          midiaNoAr = { id: v.id, el: video, volume: (x) => (video.volume = x), seq: v.controle?.comando?.seq ?? 0 }
+        } else if (v.tipo === "video") {
+          // a video plays in OBS's own media source over this screen ("Oficina · Vídeo", which the Sala dock drives):
+          // inside the page OBS's browser froze it on one second (2026-12-15). ?videonapagina plays it here, for a tab
+        } else if (v.tipo === "som") {
+          const caixa = somNaVitrine(v)
+          tela.append(caixa)
+          midiaNoAr = { id: v.id, el: caixa.midia, volume: caixa.volume, seq: v.controle?.comando?.seq ?? 0 }
+        }
+        else if (v.tipo === "pagina") tela.append(Object.assign(document.createElement("iframe"), { src: v.url, tabIndex: -1, title: "Vitrine" }))
+        const cor = estado.bancadas?.[v.bancada]?.cor
+        caixaDaVitrine.style.setProperty("--c", cor ?? "var(--klein-claro)")
+        caixaDaVitrine.querySelector(".de").textContent = v.rotulo ? `da bancada ${v.rotulo}` : ""
+        caixaDaVitrine.querySelector(".de").hidden = !v.rotulo
+        caixaDaVitrine.querySelector(".titulo").textContent = v.titulo
+        caixaDaVitrine.classList.add("on")
+        if (midiaNoAr) {
+          // a command older than this page isn't for it: it starts from the one it found
+          controlarVitrine(v)
+          for (const e of ["play", "pause", "seeked", "ended", "loadedmetadata"]) midiaNoAr.el.addEventListener(e, avisarPosicao)
+        }
+      }
+
+      // ---------- the dock's player: the sound or video on the vitrine, the one the stream hears ----------
+      let midiaNoAr = null // { id, el, volume(x), seq }
+      function controlarVitrine(v) {
+        const m = midiaNoAr
+        const c = v?.controle
+        if (!m || !c || m.id !== v.id) return
+        m.volume(Math.max(0, Math.min(1, c.volume ?? 1)))
+        const cmd = c.comando
+        if (!cmd || cmd.seq <= m.seq) return
+        m.seq = cmd.seq
+        const el = m.el
+        // a video gone silent on its loop after playing: Luan's hand on it brings its sound back, once
+        const acordar = () => {
+          if (el.tagName === "VIDEO" && el.dataset.tocou) {
+            el.muted = false
+            el.loop = false
+            delete el.dataset.tocou
+          }
+        }
+        const acabou = el.ended || !!el.dataset.tocou
+        if (cmd.tipo === "pausar") el.pause()
+        else if (cmd.tipo === "tocar") {
+          if (acabou) el.currentTime = 0
+          acordar()
+          el.play().catch(() => {})
+        } else if (cmd.tipo === "pular") {
+          const fim = Number.isFinite(el.duration) ? el.duration : Infinity
+          el.currentTime = Math.max(0, Math.min(fim - 0.05, cmd.para ?? el.currentTime + (cmd.delta ?? 0)))
+          acordar()
+          // going back over a sound that ended plays it from there
+          if (acabou) el.play().catch(() => {})
+        }
+        avisarPosicao()
+      }
+      let ultimoAviso = 0
+      function avisarPosicao() {
+        const m = midiaNoAr
+        if (!m || DEMO) return
+        ultimoAviso = performance.now()
+        const el = m.el
+        fetch(`${API}/vitrine/posicao`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ id: m.id, tempo: el.currentTime, duracao: Number.isFinite(el.duration) ? el.duration : 0, tocando: !el.paused && !el.ended, acabou: el.ended || !!el.dataset.tocou }),
+        }).catch(() => {})
+      }
+      // and once a second while it's there, for the dock's bar
+      setInterval(() => {
+        if (midiaNoAr && performance.now() - ultimoAviso > 900) avisarPosicao()
+      }, 1000)
+
+      // ---------- the paper planes: the host's message to a bench and its answer back, once each ----------
+      const voados = new Set()
+      function voar(voos = []) {
+        for (const v of voos) {
+          if (voados.has(v.id)) continue
+          voados.add(v.id)
+          if (v.idade > 12 || !sala) continue
+          const bancada = sala.bancadas[v.bancada]
+          if (!bancada) continue
+          const mao = mestre.c.v.osso("cabeca", new THREE.Vector3()) ?? estudio.mestre.pos.clone()
+          mao.y -= 3
+          const la = bancada.topo.clone().add(new THREE.Vector3(0, 6, 0))
+          const cor = estado.bancadas[v.bancada]?.cor ?? "#f4f5f7"
+          if (v.volta) estudio.aviao(la, mao, { cor })
+          else {
+            estudio.aviao(mao, la, { aoChegar: () => bancada.faisca() })
+            olharPara = { ponto: la, ate: tCena + 3 }
+          }
+        }
+      }
+
+      // ---------- the studio in front, and the host Claudinho at the desk ----------
+      const estudio = montarEstudio(cena)
+      const mestre = { c: criarClaudinho(cena, { cor: "#d97757", escala: estudio.mestre.escala, lugarInicial: estudio.mestre }), clipe: null }
+      mestre.c.irPara(estudio.mestre, { clipe: "sentado_quieto", sentado: true })
+      let olharPara = null // { ponto, ate }: the host follows its plane with its eyes
+      const CAMERA_REAL = new THREE.Vector3(2, 36, 130)
+      const balaoMestre = document.getElementById("faseMestre")
+      function giroAte(ponto) {
+        const p = estudio.mestre.pos
+        let d = Math.atan2(ponto.x - p.x, ponto.z - p.z) - mestre.c.v.raiz.rotation.y
+        return Math.atan2(Math.sin(d), Math.cos(d))
+      }
+      const quadrilDoMestre = new THREE.Vector3()
+      const joelhoDoMestre = new THREE.Vector3()
+      let vogal = "A"
+      let trocaVogal = 0
+      function animarMestre(t, dt) {
+        const fase = !voz.paused && voz.currentTime > 0 ? "falando" : estado.fase
+        const clipe = fase === "falando" ? "sentado_falando" : "sentado_quieto"
+        if (clipe !== mestre.clipe) {
+          mestre.c.irPara(estudio.mestre, { clipe, sentado: true })
+          mestre.clipe = clipe
+        }
+        // where it looks: at Luan while he talks, at the camera when it answers, at the workshop while it thinks
+        let giro = giroAte(CAMERA_REAL)
+        let inclina = 0
+        if (olharPara && t < olharPara.ate) giro = giroAte(olharPara.ponto)
+        else if (estado.vitrine && fase !== "falando" && fase !== "ouvindo" && fase !== "transcrevendo") {
+          // watching the preview with Luan, and back to him now and then
+          giro = Math.sin(t * 0.21) > -0.4 ? giroAte(new THREE.Vector3(-14, 16, 70)) : giroAte(estudio.luan)
+          inclina = -0.05
+        }
+        else if (fase === "ouvindo" || fase === "transcrevendo") {
+          giro = giroAte(estudio.luan)
+          inclina = 0.12
+        } else if (fase === "pensando") {
+          giro = giroAte(new THREE.Vector3(-6, 12, VIDRO_Z)) + Math.sin(t * 0.8) * 0.15
+          inclina = -0.1
+        } else if (fase !== "falando") giro = giroAte(estudio.luan) * 0.6 + Math.sin(t * 0.3) * 0.1
+        mestre.giro = THREE.MathUtils.lerp(mestre.giro ?? giro, giro, Math.min(1, dt * 4))
+        mestre.c.v.olhar(THREE.MathUtils.clamp(mestre.giro, -1.1, 1.1), inclina)
+        const nivel = nivelDaVoz()
+        if (t > trocaVogal) {
+          vogal = ["A", "E", "O", "A", "I"][Math.floor(Math.random() * 5)]
+          trocaVogal = t + 0.09 + Math.random() * 0.08
+        }
+        mestre.c.v.boca(Math.min(1, nivel * 9), vogal)
+        estudio.noAr(fase === "falando" || fase === "ouvindo")
+        // shown once its hips have sat on the seat, knees below them, for a moment: its first seconds after loading go
+        // from the rest pose through one 5 higher (hips at 10.6, knees at 6, up through the desk) before the seated
+        // clip settles, which can last seconds on a slow load
+        if (!mestre.sentou && mestre.c.carregado && mestre.c.v.osso("quadril", quadrilDoMestre) && mestre.c.v.osso("joelho", joelhoDoMestre)) {
+          const naCadeira = Math.abs(quadrilDoMestre.y - estudio.mestre.pos.y) < 1.5 && joelhoDoMestre.y < quadrilDoMestre.y - 1
+          mestre.assentado = naCadeira ? (mestre.assentado ?? 0) + Math.min(dt, 0.05) : 0
+          mestre.sentou = mestre.assentado > 1.5
+        }
+        mestre.c.v.raiz.visible = !!mestre.sentou
+        mestre.c.atualizar(t, dt)
+        // the line it says beside its head; its state over it while it isn't talking
+        const cabeca = mestre.c.carregado && mestre.c.v.osso("cabeca", new THREE.Vector3())
+        if (cabeca) {
+          const [hx, hy] = naTela(cabeca.clone().add(new THREE.Vector3(0, estudio.mestre.escala * 0.12, 0)))
+          // beside its head; with a preview on the vitrine, in the strip right of it, over its head
+          // with only the workshop on screen the host is out of the shot: its line at the bottom right
+          const soOficina = !estado.vitrine && !!planoOficina()
+          caixaDaFala.classList.toggle("estreita", !!estado.vitrine || soOficina)
+          caixaDaFala.style.left = estado.vitrine || soOficina ? "1880px" : `${hx - 70}px`
+          caixaDaFala.style.top = soOficina ? "1040px" : estado.vitrine ? `${Math.min(hy - 60, 470)}px` : `${hy - 30}px`
+          const [bx, by] = naTela(cabeca.add(new THREE.Vector3(0, estudio.mestre.escala * 0.3, 0)))
+          const html = { ouvindo: "Ouvindo…", transcrevendo: "Ouvindo…", pensando: `<span class="pontos"><i>●</i><i>●</i><i>●</i></span>`, preparando: "Vou falar…" }[fase]
+          const mostra = html && !soOficina && !caixaDaFala.classList.contains("on")
+          balaoMestre.style.opacity = mostra ? "1" : "0"
+          if (mostra) {
+            balaoMestre.style.left = `${bx}px`
+            balaoMestre.style.top = `${by}px`
+            if (balaoMestre.dataset.html !== html) {
+              balaoMestre.innerHTML = html
+              balaoMestre.dataset.html = html
+            }
+          }
+        }
+      }
+
+      // ---------- the room, rebuilt when the number of benches changes ----------
+      let sala = null
+      let salaGrupo = null
+      let nSala = -1
+      const claudinhos = new Map() // i → { c, cor, ultimo, alvoDesde, ajudantes: [] }
+      function montar(n) {
+        for (const x of claudinhos.values()) {
+          x.c.descartar()
+          x.ajudantes.forEach((a) => a.c.descartar())
+        }
+        claudinhos.clear()
+        if (salaGrupo) cena.remove(salaGrupo)
+        salaGrupo = new THREE.Group()
+        cena.add(salaGrupo)
+        sala = montarSala(salaGrupo, Math.max(1, n))
+        nSala = n
+        document.getElementById("placas").innerHTML = ""
+        document.getElementById("cartoes").innerHTML = ""
+        enquadrar()
+      }
+
+      function mudou() {
+        const n = estado.bancadas.length
+        if (n !== nSala) montar(n)
+        document.getElementById("cortina").classList.toggle("fechada", !!estado.cortina)
+        const ativos = estado.bancadas.filter((b) => b.presente && b.estado !== "parado").length
+        document.getElementById("quantos").textContent =
+          n === 0 ? "Nenhum Claudinho na bancada" : ativos === 0 ? `${n} ${n === 1 ? "Claudinho descansando" : "Claudinhos descansando"}` : `${ativos} ${ativos === 1 ? "Claudinho trabalhando" : "Claudinhos trabalhando"}`
+      }
+
+      // ---------- each Claudinho's place, from its session's state ----------
+      const ocupacao = {} // station → [bench i…] in arrival order, so places stay put
+      function lugarNaEstacao(nome, quem) {
+        const e = sala.estacoes[nome]
+        const fila = (ocupacao[nome] ??= [])
+        if (!fila.includes(quem)) fila.push(quem)
+        return e.lugares[Math.min(fila.indexOf(quem), e.lugares.length - 1)]
+      }
+      function largar(quem) {
+        for (const fila of Object.values(ocupacao)) {
+          const k = fila.indexOf(quem)
+          if (k >= 0) fila.splice(k, 1)
+        }
+      }
+      function alvoDe(b, bancada, quem) {
+        switch (b.estado) {
+          case "trabalhando":
+            if (b.estacao === "bancada" || !sala.estacoes[b.estacao]) return { lugar: bancada.lugar, clipe: "ressonancia", chave: "bancada" }
+            {
+              const e = sala.estacoes[b.estacao]
+              return { lugar: lugarNaEstacao(b.estacao, quem), clipe: e.clipe, sentado: e.sentado, chave: b.estacao }
+            }
+          case "pensando":
+            return { lugar: bancada.lugar, clipe: "agente_a_postos", chave: "pensando" }
+          case "esperando":
+            return { lugar: bancada.chamar, clipe: "em_pe", chave: "esperando", mao: true }
+          case "pronto":
+            return { lugar: bancada.lugar, clipe: "em_pe", chave: "pronto" }
+          // its session ended: it takes the work to the shipping hatch, and the bench is freed a little later
+          case "entregue":
+            return { lugar: lugarNaEstacao("expedicao", quem), clipe: "em_pe", chave: "entregue" }
+          default:
+            return { lugar: bancada.banco, clipe: "sentado_quieto", sentado: true, chave: "parado" }
+        }
+      }
+
+      const placas = new Map()
+      function placaDe(i) {
+        if (!placas.has(i) || !placas.get(i).isConnected) {
+          const el = document.createElement("div")
+          el.className = "placa"
+          el.innerHTML = `<span class="cor"></span><span class="texto"><b></b><small></small><span class="ajud"></span></span><span class="cerebro"></span>`
+          const balao = document.createElement("div")
+          balao.className = "balao"
+          document.getElementById("cartoes").append(el)
+          document.getElementById("placas").append(balao)
+          placas.set(i, el)
+          el.balao = balao
+        }
+        return placas.get(i)
+      }
+
+      const tmp = new THREE.Vector3()
+      function naTela(p) {
+        tmp.copy(p).project(camera)
+        return [(tmp.x * 0.5 + 0.5) * W, (-tmp.y * 0.5 + 0.5) * H]
+      }
+
+      let tCena = 0
+      function passo(dt) {
+        tCena += dt
+        const t = tCena
+        const uso = Object.fromEntries(Object.keys(sala.estacoes).map((k) => [k, 0]))
+        estado.bancadas.forEach((b, i) => {
+          const bancada = sala.bancadas[i]
+          if (!bancada) return
+          let x = claudinhos.get(i)
+          if (x && x.cor !== b.cor) {
+            x.c.descartar()
+            x.ajudantes.forEach((a) => a.c.descartar())
+            claudinhos.delete(i)
+            x = null
+          }
+          if (!x) {
+            x = { c: criarClaudinho(salaGrupo, { cor: b.cor, escala: ESCALA, lugarInicial: bancada.banco, visual: i }), cor: b.cor, chave: null, desde: -9, acoes: b.acoes, falhou: b.falhou, ajudantes: [], estado: b.estado }
+            x.c.irPara(bancada.banco, { clipe: "sentado_quieto", sentado: true })
+            claudinhos.set(i, x)
+          }
+          bancada.luz(b.presente, b.cor)
+          x.c.v.raiz.visible = b.presente && x.c.carregado
+          // a new state shows at once when it's about Luan (calling, done); a station keeps its Claudinho 2.5 s at least
+          const alvo = alvoDe(b, bancada, `b${i}`)
+          const urgente = alvo.chave === "esperando" || alvo.chave === "pronto" || alvo.chave === "entregue" || x.chave === "parado"
+          if (alvo.chave !== x.chave && (urgente || t - x.desde > 2.5)) {
+            if (x.chave && x.chave !== alvo.chave) largar(`b${i}`), alvo.lugar === bancada.lugar || alvo.chave === b.estacao ? null : null
+            if (alvo.chave !== "pronto" || x.chave !== "pronto") x.c.irPara(alvo.lugar, alvo)
+            x.c.mao(!!alvo.mao)
+            if (alvo.chave === "pronto" && x.estado !== "pronto") setTimeout(() => x.c.fazer("passinho", 4.5), 300)
+            if (alvo.chave === "esperando" && x.chave !== "esperando") diretor.olhar(i, 7)
+            if (alvo.chave === "pronto" && x.chave !== "pronto") diretor.olhar(i, 6)
+            if (alvo.chave === "entregue" && x.chave !== "entregue") {
+              diretor.olhar(i, 9)
+              // the dance once it's there
+              setTimeout(() => x.c.fazer("passinho", 5), 3500)
+            }
+            x.chave = alvo.chave
+            x.desde = t
+            if (alvo.chave !== b.estacao) largar(`b${i}`)
+            if (b.estado === "trabalhando" && b.estacao !== "bancada") lugarNaEstacao(b.estacao, `b${i}`)
+          }
+          x.estado = b.estado
+          if (b.presente && !x.c.andando && x.chave === b.estacao && b.estado === "trabalhando") uso[b.estacao] = (uso[b.estacao] ?? 0) + 1
+          if (b.presente && !x.c.andando && x.chave === "bancada" && b.acoes !== x.acoes) bancada.faisca()
+          if (x.chave === "expedicao" && b.acoes !== x.acoes) sala.enviou(t)
+          x.acoes = b.acoes
+          if (b.falhou !== null && b.falhou < 5 && b.falhou !== x.falhou && x.falhou === null) {
+            if (x.chave === "maquina") sala.falhou(t)
+            x.c.fazer("nao", 2.2)
+          }
+          x.falhou = b.falhou !== null && b.falhou < 5 ? b.falhou : null
+          ajudantes(x, b, bancada, i)
+          x.c.atualizar(t, dt)
+          // its plate and its balloon
+          const el = placaDe(i)
+          el.style.setProperty("--c", b.cor)
+          el.querySelector("b").textContent = b.rotulo || "Claudinho"
+          el.querySelector(".cerebro").textContent = b.cerebro === "codex" ? "CODEX" : ""
+          el.querySelector("small").textContent = status(b)
+          el.classList.toggle("ausente", !b.presente)
+          el.classList.toggle("chama", b.estado === "esperando")
+          const n = b.presente ? b.ajudantes.length : 0
+          el.querySelector(".ajud").textContent = n ? `+ ${n} ${n === 1 ? "ajudante" : "ajudantes"}` : ""
+          const balao = el.balao
+          const cabeca = b.presente && x.c.v.osso("cabeca", new THREE.Vector3())
+          const fala = b.estado === "esperando" ? "!" : b.estado === "pronto" ? "Pronto!" : b.estado === "entregue" ? "Entregue!" : b.estado === "pensando" ? "pontos" : ""
+          balao.style.opacity = cabeca && fala ? "1" : "0"
+          if (cabeca && fala) {
+            const [hx, hy] = naTela(cabeca.add(new THREE.Vector3(0, ESCALA * 0.3, 0)))
+            balao.style.left = `${hx}px`
+            balao.style.top = `${hy}px`
+            balao.className = `balao${b.estado === "esperando" ? " chama" : b.estado === "pronto" || b.estado === "entregue" ? " pronto" : ""}`
+            const html = fala === "pontos" ? `<span class="pontos"><i>●</i><i>●</i><i>●</i></span>` : fala
+            if (balao.dataset.html !== html) (balao.innerHTML = html), (balao.dataset.html = html)
+          }
+        })
+        for (const [i, x] of claudinhos)
+          if (i >= estado.bancadas.length) {
+            x.c.descartar()
+            x.ajudantes.forEach((a) => a.c.descartar())
+            claudinhos.delete(i)
+          }
+        sala.animar(t, dt, uso)
+        estudio.animar(t, dt)
+        animarMestre(t, dt)
+        diretor.atualizar(t, dt)
+      }
+
+      // ---------- the helpers: small Claudinhos by their bench, or at their own station ----------
+      function ajudantes(x, b, bancada, i) {
+        const quer = b.presente ? b.ajudantes : []
+        while (x.ajudantes.length > quer.length) {
+          const a = x.ajudantes.pop()
+          largar(`a${i}-${x.ajudantes.length}`)
+          a.c.descartar()
+        }
+        quer.forEach((q, k) => {
+          let a = x.ajudantes[k]
+          if (!a) {
+            const inicio = bancada.ajudantes[k % 2]
+            a = { c: criarClaudinho(salaGrupo, { cor: b.cor, escala: ESCALA * 0.62, lugarInicial: inicio, visual: i + k + 1 }), chave: null, desde: -9 }
+            x.ajudantes[k] = a
+          }
+          const quem = `a${i}-${k}`
+          const e = sala.estacoes[q.estacao]
+          const chave = e && q.estacao !== "bancada" ? q.estacao : "bancada"
+          if (chave !== a.chave && tCena - a.desde > 2.5) {
+            largar(quem)
+            if (chave === "bancada") a.c.irPara(bancada.ajudantes[k % 2], { clipe: "ressonancia" })
+            else a.c.irPara(lugarNaEstacao(chave, quem), { clipe: e.clipe, sentado: e.sentado })
+            a.chave = chave
+            a.desde = tCena
+          }
+          a.c.v.raiz.visible = a.c.carregado
+          a.c.atualizar(tCena, 1 / 30)
+        })
+      }
+
+      // ---------- the camera: the podcast, cutting to a bench inside the glass when its Claudinho calls or finishes ----------
+      const GERAL = { pos: new THREE.Vector3(2, 36, 130), alvo: new THREE.Vector3(6, 12, 54) }
+      const VITRINE = { pos: new THREE.Vector3(-12, 36, 132), alvo: new THREE.Vector3(-8, 12, 54) }
+      function enquadrar() {
+        camera.position.copy(GERAL.pos)
+        camera.lookAt(GERAL.alvo)
+      }
+      // "Só a oficina" (Luan, 2026-12-15: "a câmera de panorama, como se a live estivesse olhando pelo vidro todo mundo
+      // trabalhando lá dentro, com a opção de seguir uma sessão específica"): the server's `plano`, from the Sala dock or
+      // the host. The panorama sits just inside the glass with a wider lens and pans slowly across the room; following a
+      // bench, the camera stays on its Claudinho wherever it walks. Luan and his end of the desk leave the screen meanwhile
+      // (?frente hides it, the dock turns the Filtros source off in OBS).
+      const PANORAMA = { pos: new THREE.Vector3(0, 38, 37), alvo: new THREE.Vector3(0, 0, -6), fov: 58 }
+      const planoOficina = () => (params.get("plano") === "oficina" ? { modo: "oficina", seguir: Number(params.get("seguir") ?? -1) } : estado.plano?.modo === "oficina" ? estado.plano : null)
+      const diretor = (() => {
+        let foco = null // { i, ate }
+        let ultimo = -99
+        let emQuadro = -1 // the bench in the close, -1 the podcast's shot, -2 the panorama, -3 - i following bench i
+        let fov = 30
+        const pos = GERAL.pos.clone()
+        const alvo = GERAL.alvo.clone()
+        const p = new THREE.Vector3()
+        const a = new THREE.Vector3()
+        return {
+          // a close at most every 14 s, so the wide shot (the whole oficina) is what's on screen most of the time.
+          // Off on the air (Luan, 2026-12-15: "respeitar o manual e tirar o automático da câmera": it cut to a back
+          // bench while he talked, and his chat left the screen): the camera goes only where the dock puts it. ?diretor
+          // brings the closes back, for a test.
+          olhar(i, s) {
+            const po = planoOficina()
+            if (!params.has("diretor") || foco || tCena < ultimo + 14 || params.get("plano") === "geral" || estado.vitrine || (po && po.seguir >= 0)) return
+            foco = { i, ate: tCena + s }
+            ultimo = tCena
+          },
+          atualizar(t, dt) {
+            const po = estado.vitrine ? null : planoOficina()
+            const seguido = po && po.seguir >= 0 && sala.bancadas[po.seguir] ? po.seguir : -1
+            if (foco && (t > foco.ate || estado.vitrine || seguido >= 0)) foco = null
+            const b = foco && sala.bancadas[foco.i]
+            // a cut, as a podcast's director does: gliding there went through the host's head and the glass's posts
+            const quadro = b ? foco.i : seguido >= 0 ? -3 - seguido : po ? -2 : -1
+            const corte = quadro !== emQuadro
+            emQuadro = quadro
+            let fovAlvo = 30
+            if (seguido >= 0) {
+              // one Claudinho followed round the room, from inside the glass, a little closer than the director's close
+              const x = claudinhos.get(seguido)
+              const onde = x?.c.v.raiz.position ?? sala.bancadas[seguido].topo
+              a.set(onde.x, 6, onde.z)
+              p.set(onde.x * 0.85, 32, Math.min(onde.z + 30, 35))
+              fovAlvo = 34
+            } else if (po && !b) {
+              // the whole workshop through the glass, panning slowly from one end to the other
+              p.copy(PANORAMA.pos).add(new THREE.Vector3(Math.sin(t * 0.045) * 9, Math.sin(t * 0.031) * 1.2, 0))
+              a.copy(PANORAMA.alvo).add(new THREE.Vector3(Math.sin(t * 0.045) * 14, 0, 0))
+              fovAlvo = PANORAMA.fov
+            } else if (b) {
+              const x = claudinhos.get(foco.i)
+              const onde = x?.c.v.raiz.position ?? b.topo
+              a.set(onde.x, 7, onde.z)
+              // inside the glass, so no post of it stands in the shot, and high enough to see over the front benches
+              p.set(onde.x * 0.9, 30, Math.min(onde.z + 34, 35))
+            } else if (estado.vitrine) {
+              // the vitrine's shot: the studio slid right so the host sits beside the preview, watching it
+              p.copy(VITRINE.pos).add(new THREE.Vector3(Math.sin(t * 0.05) * 1.5, Math.sin(t * 0.037) * 0.8, 0))
+              a.copy(VITRINE.alvo)
+            } else {
+              // the podcast's shot drifts a little, as a camera on a slider, and leans in on the host while it talks
+              const fala = !voz.paused && voz.currentTime > 0 ? 1 : 0
+              p.copy(GERAL.pos).add(new THREE.Vector3(Math.sin(t * 0.05) * 3 + fala * 5, Math.sin(t * 0.037) * 1.2, -fala * 10))
+              a.copy(GERAL.alvo).add(new THREE.Vector3(fala * 5, 0, 0))
+            }
+            const k = corte ? 1 : 1 - Math.exp(-dt * (seguido >= 0 ? 2 : 1.3))
+            pos.lerp(p, k)
+            alvo.lerp(a, k)
+            fov = corte ? fovAlvo : fov + (fovAlvo - fov) * k
+            if (Math.abs(camera.fov - fov) > 1e-3) {
+              camera.fov = fov
+              camera.updateProjectionMatrix()
+            }
+            camera.position.copy(pos)
+            camera.lookAt(alvo)
+          },
+        }
+      })()
+
+      // ---------- the demo: sample Claudinhos going round, no server ----------
+      function demo() {
+        const n = Math.max(1, Math.min(6, Number(params.get("bancadas") ?? 3)))
+        const nomes = ["Reels da live", "Placar do Campeonato", "Personagens 3D", "Cena da Festa", "Museu de gols", "Fita do RLCS"]
+        const cores = ["#d97757", "#85a7ff", "#ffd166", "#7bd389", "#f28fb1", "#b69cff"]
+        const ciclo = [
+          ["pensando", "bancada", 4],
+          ["trabalhando", "estante", 7],
+          ["trabalhando", "bancada", 8],
+          ["trabalhando", "maquina", 7],
+          ["trabalhando", "ilha", 8],
+          ["trabalhando", "telao", 6],
+          ["esperando", "bancada", 7],
+          ["trabalhando", "prancheta", 7],
+          ["trabalhando", "expedicao", 5],
+          ["pronto", "bancada", 6],
+          ["parado", "bancada", 6],
+        ]
+        const t0 = performance.now()
+        const acoes = Array(n).fill(0)
+        function tique() {
+          const s = (performance.now() - t0) / 1000
+          // the host's side too: Luan talks, it thinks, a plane goes to a bench and comes back
+          const c = s % 24
+          estado = {
+            cortina: false,
+            fase: c < 4 ? "ouvindo" : c < 9 ? "pensando" : null,
+            voos: [{ id: `d${Math.floor(s / 24)}`, volta: false, bancada: Math.floor(s / 24) % n, idade: c < 6 ? 99 : 0 }, ...(c > 9 ? [{ id: `v${Math.floor(s / 24)}`, volta: true, bancada: Math.floor(s / 24) % n, idade: 0 }] : [])].filter((v) => v.idade === 0),
+            bancadas: Array.from({ length: n }, (_, i) => {
+              const total = ciclo.reduce((a, c) => a + c[2], 0)
+              let r = (s + i * 13) % total
+              let k = 0
+              while (r > ciclo[k][2]) r -= ciclo[k++][2]
+              const [est, estacao] = ciclo[k]
+              if (est === "trabalhando" && Math.random() < 0.3) acoes[i]++
+              return {
+                i,
+                rotulo: nomes[i],
+                cor: cores[i],
+                presente: true,
+                // the demo's third bench runs on Codex
+                cerebro: i === 2 ? "codex" : "claude",
+                estado: est,
+                estacao,
+                ha: Math.round(r),
+                acoes: acoes[i],
+                falhou: estacao === "maquina" && r > 4 && r < 6 && i === 1 ? r - 4 : null,
+                ajudantes: i === 0 && k >= 2 && k <= 5 ? [{ estacao: "estante", acoes: 0 }, { estacao: k === 3 ? "maquina" : "bancada", acoes: 0 }] : [],
+              }
+            }),
+          }
+          if (params.has("vitrine")) estado.vitrine = { id: "demo", tipo: "pagina", url: "podcast.html?demo", titulo: "O Podcast com o diretor novo", rotulo: nomes[1 % n], bancada: 1 % n }
+          voar(estado.voos)
+          mostrarVitrine(estado.vitrine)
+          mudou()
+        }
+        tique()
+        setInterval(tique, 500)
+      }
+
+      // ---------- the loop: only on the air, 30 fps ----------
+      let noAr = true
+      addEventListener("obsSourceActiveChanged", ({ detail }) => {
+        noAr = !!detail?.active
+        // the Sala dock opens its Oficina tab while this scene is on the air
+        if (noAr && !params.has("demo")) localStorage.setItem("sala:cena", JSON.stringify({ cena: "oficina", em: Date.now() }))
+      })
+      let ultimo = 0
+      function quadro(agora) {
+        requestAnimationFrame(quadro)
+        if (!noAr || agora - ultimo < 1000 / 30 - 2) return
+        const dt = Math.min(0.1, (agora - ultimo) / 1000)
+        ultimo = agora
+        if (!sala) return
+        passo(dt)
+        render.render(cena, camera)
+      }
+      if (FRENTE) {
+        // the desk's end alone (the camera's layer 1, lights included), from the podcast's shot, drawn a few times as
+        // the host and the light settle and then left as it is. At half its size from the screen's bottom left corner
+        // (Luan, 2026-12-15: he covered the vitrine, the previews and the host's lines), as OBS's box for his camera
+        // (`in_workshop` in brand/twitch/obs.py, and oficina/kit.html): change the three together.
+        const canvas = document.getElementById("oficina")
+        canvas.style.transformOrigin = "0 1080px"
+        canvas.style.transform = "scale(0.5)"
+        cena.background = null
+        render.setClearColor(0x000000, 0)
+        estudio.mesaLuan.visible = true
+        estudio.mesaLuan.traverse((o) => o.layers.enable(1))
+        cena.traverse((o) => o.isLight && o.layers.enable(1))
+        camera.layers.set(1)
+        enquadrar()
+        let vezes = 0
+        const desenhar = () => {
+          render.render(cena, camera)
+          if (++vezes < 8) setTimeout(desenhar, 700)
+        }
+        desenhar()
+        // and the vitrine, the only thing of the Oficina's it hears (a scene without the host's voice)
+        if (DEMO) {
+          if (params.has("vitrine")) mostrarVitrine({ id: "demo", tipo: "pagina", url: "podcast.html?demo", titulo: "O Podcast com o diretor novo", rotulo: "Placar do Campeonato", bancada: 1 })
+        } else {
+          const es = new EventSource(`${API}/cena?som=0`)
+          es.onmessage = (ev) => {
+            try {
+              estado = JSON.parse(ev.data)
+              mostrarVitrine(estado.vitrine)
+              // with only the workshop on screen, Luan and his end of the desk leave it
+              // (and while the vitrine is on: it takes the whole screen, a video playing under this page in OBS)
+              document.getElementById("oficina").style.visibility = estado.plano?.semLuan || estado.vitrine ? "hidden" : ""
+            } catch {
+              // a broken line: the next one will do
+            }
+          }
+        }
+      } else {
+        montar(0)
+        ouvir()
+        requestAnimationFrame(quadro)
+      }
+      window.__oficina = { estado: () => estado, camera, cena, GERAL, VITRINE, mestre, estudio, diretor, nivel: nivelDaVoz, voz, filaDeFalas }
+    </script>
+  </body>
+</html>

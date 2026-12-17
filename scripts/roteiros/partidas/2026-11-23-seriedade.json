@@ -1,0 +1,17 @@
+{
+  "data": "2026-11-23",
+  "nome": "seriedade",
+  "titulo": "Hora da seriedade: três vitórias seguidas",
+  "descricao": "Com o Naevvo no time, hora da seriedade: três vitórias seguidas por 3 a 1, e de volta ao Champion no fim.",
+  "partidas": [
+    3,
+    4,
+    5
+  ],
+  "capitulos": {
+    "3": "Não posso decepcionar o Naevvo",
+    "4": "Se joga com cérebro",
+    "5": "De volta ao Champion"
+  },
+  "publicar": "2026-11-25T20:00:00-03:00"
+}

@@ -43,7 +43,7 @@ import { type ChannelPage } from "@/lib/channel"
 import { DIVERSOS, diversos, lineOf, otherGame, playedOf, type OtherGame } from "@/lib/diversos"
 import { fundamentals, GAME_PAGES, type GamePage } from "@/lib/game"
 import { matchMoments } from "@/lib/lives"
-import { MODES } from "@/lib/ranked"
+import { CURRENT_SEASON, inSeason, MODES, seasonsIn } from "@/lib/ranked"
 import { rocketLeagueView, valorantView } from "@/lib/ranked-view"
 import { lengthOf, lives, transcript } from "@/lib/lives-files"
 import { miraDays, miraRankedDays, sessions, valorantSessions, voltaicDays } from "@/lib/matches"
@@ -52,6 +52,9 @@ import { editionSlug, entries, findTopic, type Roadmap } from "@/lib/roadmap"
 import { hasSection, localize, sectionFromSlug, sectionPath } from "@/lib/site"
 import { falasDe } from "@/lib/valorant-falas-files"
 import { agente, REFERENCIAS as UNIVERSO_REFS, type Agente } from "@/lib/valorant-universo"
+
+/** A Rocket League season's tab on the ranked page: "Temporada 25". */
+const SEASON_LABEL = { pt: "Temporada", en: "Season" }
 
 /**
  * Pages under a section. In the content section, a game at
@@ -312,7 +315,16 @@ export default async function SectionSubpage({ params }: Props) {
     const moments = valorant ? {} : matchMoments(lives().filter((live) => live.game === game.id))
     const modes = valorant
       ? [{ id: "competitivo", label: localize(game.ranked.title), view: valorantView(valorantSessions(), fundamentals(game).ranks) }]
-      : MODES.map((mode) => ({ id: mode, label: mode, view: rocketLeagueView(rocketLeague, mode, ranks, moments) }))
+      : MODES.map((mode) => ({ id: mode, label: mode, view: rocketLeagueView(inSeason(rocketLeague, CURRENT_SEASON), mode, ranks, moments, true) }))
+    // Rocket League's record by season, the one being played first: a new season resets the ranks, so each keeps its own
+    // chart, numbers and matches.
+    const seasons = valorant
+      ? undefined
+      : seasonsIn(rocketLeague).map((season) => ({
+          id: String(season),
+          label: `${localize(SEASON_LABEL)} ${season}`,
+          modes: MODES.map((mode) => ({ id: mode, label: mode, view: rocketLeagueView(inSeason(rocketLeague, season), mode, ranks, moments, season === CURRENT_SEASON) })),
+        }))
     return (
       <RankedPage
         game={game.id}
@@ -320,6 +332,7 @@ export default async function SectionSubpage({ params }: Props) {
         description={localize(game.ranked.description)}
         credits={localize(game.credits)}
         modes={modes}
+        seasons={seasons}
         before={valorant ? <Ladder ranks={fundamentals(game).ranks} current={game.rank} /> : undefined}
       />
     )

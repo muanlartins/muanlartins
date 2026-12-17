@@ -4,14 +4,18 @@ import { useEffect, useRef, useState } from "react"
 import { Arquibancada, type Lugar } from "@/components/site/fan/arquibancada"
 import { cn } from "@/lib/utils"
 
-/** Made-up fans in the stand's presets (lib/torcedor3d.ts MODELOS), with made-up names. */
-const PEOPLE: [string, string][] = [
-  ["rafa", "Organizada"],
-  ["bia.lima", "Black power"],
-  ["tiago.mendes", "Gamer"],
-  ["ceci", "Festeira"],
-  ["otto", "Barbudo"],
-  ["ana_clara", "Veterana"],
+/**
+ * Made-up fans with made-up names, drawn as the live draws everyone (elenco.js's `exibido`): four in the ready-made
+ * characters anyone may pick on /perfil (PADROES: Cozinheiro, Pescadora, Pirata, Skatista), the rest in the plain
+ * default their login gives them.
+ */
+const PEOPLE: [string, string | null][] = [
+  ["rafa", "kt70067a9a18"],
+  ["bia.lima", "ktf126ffb1d4"],
+  ["tiago.mendes", null],
+  ["ceci", "kt23d88bf6a5"],
+  ["otto", "ktac3b14c1a3"],
+  ["ana_clara", null],
 ]
 
 /**
@@ -42,9 +46,9 @@ export function FanStand({ count = PEOPLE.length, names = true, className }: { /
         filas={1}
         nomes={names}
         lugares={PEOPLE.slice(0, count).map(
-          ([login, modelo], i): Lugar => ({
+          ([login, personagem], i): Lugar => ({
             id: login,
-            fan: { modelo, login, acoes: ["festa"], momento: party ? { tipo: "festa", vez: party, atraso: i * 80 } : null },
+            fan: { aparencia: personagem ? { personagem } : null, login, acoes: ["festa"], momento: party ? { tipo: "festa", vez: party, atraso: i * 80 } : null },
             nome: login,
           }),
         )}

@@ -1013,6 +1013,10 @@
       function cheer(event, data) {
         const team = match.players.length ? me()?.TeamNum : undefined
         if (team == null) return
+        // Only a match with someone on the other side (bots too; the roster keeps who quit): in training (free play,
+        // a training pack) the game sends GoalScored each time the ball vanishes, and the stand cheered every one
+        // (Luan, 2026-12-15).
+        if (!Object.values(match.roster).some((p) => p.TeamNum !== team)) return
         // One goal a round, while the ball is in play: the goal's replay sends GoalScored again, which
         // the stand took for a goal of theirs at the next kickoff.
         if (event === "GoalScored" && !match.inPlay) return
@@ -1020,7 +1024,9 @@
         // A private match: whose play it was, for the Campeonato scene's post-game (the post-credits don't read it).
         const de = (p) => (match.playlist === 6 && p?.Name ? { autor: p.Name, lado: p.TeamNum } : {})
         if (event === "GoalScored") {
-          emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed) })
+          // `prorrogacao` and `privada` for the goal's song (tocador.html: overtime's version, and none in a private match,
+          // where the Campeonato scene plays its own)
+          emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed), prorrogacao: !!match.overtime, privada: match.playlist === 6 })
           const assistencia = match.playlist === 6 ? data.Assister?.Name || null : null
           if (data.Scorer?.TeamNum === team) lance("gol", { meu: ehEu(data.Scorer), kmh: kmh(data.GoalSpeed), ...de(data.Scorer), assistencia })
           // A viewers' match Luan plays: the other side's goals too (2026-12-05), so the one that wins a series is

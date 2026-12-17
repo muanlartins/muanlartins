@@ -270,8 +270,8 @@ function cenaAbertura(D) {
   const tl = gsap.timeline({ paused: true })
   fitas.forEach((f, i) => tl.fromTo(f, { x: i % 2 ? -900 : -200 }, { x: i % 2 ? -200 : -900, duration: 14, ease: "none" }, 0))
   tl.call(() => som.tocar("impacto", { pico: 0.8 }), null, 0.15)
-  const ch = SplitText.create(l1, { type: "chars", mask: "chars" })
-  tl.from(ch.chars, { yPercent: 115, duration: 0.9, ease: "expo.out", stagger: 0.04 }, 0.1)
+  const ch = SplitText.create(l1, { type: "chars", mask: "chars", charsClass: "ch" })
+  tl.from(ch.chars, { yPercent: 140, duration: 0.9, ease: "expo.out", stagger: 0.04 }, 0.1)
   flash(tl, 0.15, 0.35)
   tl.from(l2, { x: -60, opacity: 0, duration: 0.8, ease: "expo.out" }, 0.55)
   itens.forEach(([c, v], i) => {
@@ -432,8 +432,8 @@ function cenaVS(D, s) {
     const dir = k.lado === "a" ? -1 : 1
     tl.from(k.l, { xPercent: 100 * dir, duration: 0.7, ease: "expo.out" }, 0)
     if (k.marca) tl.from(k.marca, { scale: 1.5, opacity: 0, duration: 1.4, ease: "expo.out" }, 0.1)
-    const ch = SplitText.create(k.nome, { type: "chars", mask: "chars" })
-    tl.from(ch.chars, { yPercent: 110, duration: 0.8, ease: "expo.out", stagger: 0.035 }, 1.05)
+    const ch = SplitText.create(k.nome, { type: "chars", mask: "chars", charsClass: "ch" })
+    tl.from(ch.chars, { yPercent: 140, duration: 0.8, ease: "expo.out", stagger: 0.035 }, 1.05)
     tl.from(k.regiao, { opacity: 0, y: 20, duration: 0.6, ease: "power2.out" }, 1.4)
   }
   // the players rise from the bottom, the ones behind first, the one in front on the ball's impact
@@ -730,8 +730,8 @@ function cenaChave(D, s) {
   const tl = gsap.timeline({ paused: true })
   gsap.set(mundo, { transformOrigin: "0 0", x: geral.x + 40, y: geral.y + 20, scale: FIT * 0.94 })
   tl.to(mundo, { x: geral.x, y: geral.y, scale: FIT, duration: 3.2, ease: "power2.out" }, 0)
-  const ch = SplitText.create(titulo, { type: "chars", mask: "chars" })
-  tl.from(ch.chars, { yPercent: 110, duration: 0.8, ease: "expo.out", stagger: 0.025 }, 0.05)
+  const ch = SplitText.create(titulo, { type: "chars", mask: "chars", charsClass: "ch" })
+  tl.from(ch.chars, { yPercent: 140, duration: 0.8, ease: "expo.out", stagger: 0.025 }, 0.05)
   tl.call(() => som.tocar("impacto", { pico: 0.5, grave: 1.3 }), null, 0.1)
   // built column by column
   const emCol = (col) => 0.35 + (col + 1) * 0.2
@@ -1033,8 +1033,8 @@ function cenaJogador(D, s, t, j, n) {
   // the name and the numbers
   const em = 0.55
   tl.from(time, { x: -60 * dir, opacity: 0, duration: 0.6, ease: "expo.out" }, em)
-  const ch = SplitText.create(ign, { type: "chars", mask: "chars" })
-  tl.from(ch.chars, { yPercent: 115, duration: 0.8, ease: "expo.out", stagger: 0.04 }, em + 0.1)
+  const ch = SplitText.create(ign, { type: "chars", mask: "chars", charsClass: "ch" })
+  tl.from(ch.chars, { yPercent: 140, duration: 0.8, ease: "expo.out", stagger: 0.04 }, em + 0.1)
   const q = info.querySelector(".quem-j")
   if (q) tl.from(q, { opacity: 0, y: 16, duration: 0.5 }, em + 0.45)
   if (selo) {
@@ -1235,8 +1235,8 @@ function cenaLideres(D) {
   )
   const tl = gsap.timeline({ paused: true })
   tl.call(() => cards.forEach((c) => caber(c.nomeL, c.largNome, 36)), null, 0)
-  const ch = SplitText.create(titulo, { type: "chars", mask: "chars" })
-  tl.from(ch.chars, { yPercent: 110, duration: 0.8, ease: "expo.out", stagger: 0.02 }, 0)
+  const ch = SplitText.create(titulo, { type: "chars", mask: "chars", charsClass: "ch" })
+  tl.from(ch.chars, { yPercent: 140, duration: 0.8, ease: "expo.out", stagger: 0.02 }, 0)
   tl.call(() => som.tocar("impacto", { pico: 0.6 }), null, 0.1)
   for (const c of cards) {
     const em = 0.45 + c.gi * 0.32
@@ -1289,8 +1289,8 @@ function cenaFecho(D, s) {
   tl.call(() => som.tocar("explosao", { pico: 0.18 }), null, 0.9)
   flash(tl, 0.9, 0.6)
   tremer(tl, 0.9, 16)
-  const ch = SplitText.create(titulo, { type: "chars", mask: "chars" })
-  tl.from(ch.chars, { yPercent: 115, duration: 0.8, ease: "expo.out", stagger: 0.03 }, 1.0)
+  const ch = SplitText.create(titulo, { type: "chars", mask: "chars", charsClass: "ch" })
+  tl.from(ch.chars, { yPercent: 140, duration: 0.8, ease: "expo.out", stagger: 0.03 }, 1.0)
   tl.from(sub, { y: 40, opacity: 0, duration: 0.7, ease: "expo.out" }, 1.5)
   tl.call(() => som.tocar("brilho", { base: 4 }), null, 1.6)
   logos.forEach((l, i) => l && tl.to(l, { x: i ? "+=24" : "-=24", duration: 6, ease: "none" }, 1.0))

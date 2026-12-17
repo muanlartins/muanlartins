@@ -1,0 +1,1917 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tribunal · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source, 1920×1080. The "Tribunal" scene (JKXSS's idea, o_jkxss, 2026-12-15; Luan: "um tribunal…
+      eu sou o juiz", with the culprit, who accuses, the defence and the prosecution, and the chat watching; then "tudo
+      controlado pelo painel", "cenas coerentes e uma organização boa de como o tribunal funciona, bem documentada e
+      explícita pra quem tá na live").
+
+      A courtroom in 3D, the Terapia's and Aula's family (three.js, the characters' toon and navy outlines): the judge's
+      bench high at the back, the Σ crest over it; the witness box on its right, where WHO ACCUSES stands; the dock in
+      the middle, where the DEFENDANT stands; the DEFENCE's table on the left and the PROSECUTION's on the right; and
+      behind the rail the GALLERY, whoever talks in the chat seated with their backs to us, as the Cinema's.
+      Luan is the judge: cut out of the camera behind the bench (the Filtros source, as the Terapia; `?juiz=3d` puts
+      the channel's character there instead, as the demo does).
+
+      Nothing comes from chat commands: the Sala dock's Tribunal tab writes the state, `tribunal:estado` in the
+      sources' shared storage, and one-off actions, `tribunal:comando`. The state:
+        { caso: { numero, titulo, acusacao }, papeis: { reu, acusador, defesa, promotor } (Twitch logins),
+          ato: one of ATOS' ids, veredito: null | "culpado" | "inocente", pena: null | "cadeia" }
+      The commands ({ id, acao, …, em }): martelo, ordem, objecao { resultado: "aceita" | "negada" }, prender,
+      soltar, fuga, recapturar. The screen always says where the session is (the case on the top left, the order of
+      the session on the right with the act in course lit, who has the word under it, each role's tag over its
+      person), so whoever arrives mid-session knows what's going on.
+
+      Whoever holds a role talks by talking in the chat: their lines are balloons over their head, the one with the
+      word bigger. ?demo plays a whole session with sample people: the acts, the verdict, the prison and the escape.
+      ?mudo silences the page's sounds. It draws only while on the air (always outside OBS).
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      body.fundo .stage > :not(#corte) {
+        display: none;
+      }
+      #corte {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      .placa {
+        position: absolute;
+        background: rgb(0 20 71 / 0.96);
+        border: 2px solid rgb(133 167 255 / 0.35);
+        --cut: 18px;
+      }
+      .eyebrow {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--ouro);
+      }
+      #caso {
+        left: 40px;
+        top: 36px;
+        width: 620px;
+        padding: 18px 26px 20px;
+      }
+      #caso h1 {
+        margin: 6px 0 4px;
+        font-size: 40px;
+        line-height: 1.08;
+        font-weight: 700;
+      }
+      #caso p.acusacao {
+        margin: 6px 0 0;
+        font-size: 22px;
+        line-height: 1.3;
+        color: rgb(244 245 247 / 0.85);
+      }
+      #caso p.acusacao b {
+        color: var(--klein-claro);
+        font-weight: 700;
+      }
+      #pauta {
+        right: 40px;
+        top: 36px;
+        width: 360px;
+        padding: 18px 22px 16px;
+      }
+      #pauta ol {
+        list-style: none;
+        margin: 10px 0 0;
+        padding: 0;
+        counter-reset: ato;
+      }
+      #pauta li {
+        counter-increment: ato;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 10px;
+        font-size: 22px;
+        font-weight: 600;
+        color: rgb(244 245 247 / 0.45);
+        transition: background 0.4s var(--ease), color 0.4s var(--ease);
+      }
+      #pauta li::before {
+        content: counter(ato);
+        display: grid;
+        place-items: center;
+        width: 30px;
+        height: 30px;
+        flex: none;
+        border: 2px solid currentColor;
+        font-size: 16px;
+        font-weight: 700;
+      }
+      #pauta li.feito {
+        color: rgb(133 167 255 / 0.7);
+      }
+      #pauta li.feito::before {
+        content: "✓";
+      }
+      #pauta li.agora {
+        background: var(--ouro);
+        color: var(--navy);
+      }
+      #pauta li.agora::before {
+        background: var(--navy);
+        color: var(--ouro);
+        border-color: var(--navy);
+      }
+      #palavra {
+        margin: 12px 0 0;
+        padding-top: 12px;
+        border-top: 2px solid rgb(133 167 255 / 0.25);
+        font-size: 18px;
+        color: rgb(244 245 247 / 0.75);
+        min-height: 54px;
+      }
+      #palavra b {
+        display: block;
+        font-size: 24px;
+        color: var(--paper);
+      }
+      .papel {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+        transition: opacity 0.4s var(--ease);
+      }
+      .papel .rotulo {
+        display: inline-block;
+        padding: 2px 10px;
+        font-size: 15px;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        background: var(--cor, var(--klein-claro));
+        color: var(--navy);
+      }
+      .papel .nome {
+        display: block;
+        margin-top: 2px;
+        padding: 2px 10px 3px;
+        font-size: 20px;
+        font-weight: 600;
+        background: rgb(244 245 247 / 0.94);
+        color: var(--navy);
+      }
+      .papel.fala .nome {
+        background: var(--ouro);
+      }
+      .nomezinho {
+        position: absolute;
+        transform: translate(-50%, 0);
+        padding: 1px 8px 2px;
+        font-size: 16px;
+        font-weight: 600;
+        background: rgb(244 245 247 / 0.85);
+        color: var(--navy);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      .balao {
+        position: absolute;
+        max-width: 360px;
+        padding: 10px 16px 12px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 22px;
+        font-weight: 600;
+        line-height: 1.25;
+        border: 3px solid var(--navy);
+        border-radius: 18px;
+        transform: translate(-50%, -100%);
+        pointer-events: none;
+        transition: opacity 0.3s var(--ease);
+      }
+      .balao.grande {
+        font-size: 28px;
+        max-width: 460px;
+        border-color: var(--ouro);
+        box-shadow: 0 0 0 4px var(--navy);
+      }
+      .balao.calado {
+        opacity: 0.55;
+        font-size: 18px;
+      }
+      #carimbo {
+        position: absolute;
+        left: 50%;
+        top: 42%;
+        transform: translate(-50%, -50%) rotate(-8deg) scale(0.4);
+        padding: 14px 44px 18px;
+        border: 10px solid currentColor;
+        border-radius: 14px;
+        font-size: 120px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        line-height: 1;
+        text-align: center;
+        color: #d6283a;
+        background: rgb(244 245 247 / 0.9);
+        opacity: 0;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #carimbo small {
+        display: block;
+        margin-top: 8px;
+        font-size: 36px;
+        letter-spacing: 0.1em;
+      }
+      #carimbo.on {
+        animation: carimbar 2.8s var(--ease) both;
+      }
+      @keyframes carimbar {
+        0% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(2.2); }
+        12% { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(0.95); }
+        18% { transform: translate(-50%, -50%) rotate(-8deg) scale(1.02); }
+        85% { opacity: 1; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+        100% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(1); }
+      }
+      #pena {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        padding: 6px 18px 8px;
+        background: #1d1d24;
+        border: 3px solid var(--ouro);
+        color: var(--ouro);
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      #alarme {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        box-shadow: inset 0 0 220px 60px rgb(255 30 40 / 0.85);
+        opacity: 0;
+      }
+      #procurado {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 460px;
+        padding: 26px 30px 24px;
+        background: #f1e2bd;
+        color: #3a2412;
+        text-align: center;
+        box-shadow: 0 20px 60px rgb(0 0 0 / 0.55);
+        transform: translate(-50%, -50%) rotate(3deg) translateY(1200px);
+        transition: transform 0.9s cubic-bezier(0.2, 1.4, 0.4, 1);
+        font-family: Georgia, "Times New Roman", serif;
+        pointer-events: none;
+      }
+      #procurado.on {
+        transform: translate(-50%, -50%) rotate(3deg);
+      }
+      #procurado h2 {
+        margin: 0;
+        white-space: nowrap;
+        font-size: 46px;
+        letter-spacing: 0.04em;
+        letter-spacing: 0.08em;
+        line-height: 1;
+      }
+      #procurado canvas {
+        display: block;
+        width: 300px;
+        height: 300px;
+        margin: 16px auto 12px;
+        border: 6px solid #3a2412;
+        background: #d9c597;
+        filter: sepia(0.55) contrast(1.05);
+      }
+      #procurado .quem {
+        font-size: 40px;
+        font-weight: 700;
+        font-family: "Space Grotesk", sans-serif;
+      }
+      #procurado .crime {
+        margin-top: 8px;
+        font-size: 22px;
+        font-style: italic;
+      }
+      #faixa {
+        position: absolute;
+        left: 40px;
+        top: 236px;
+        padding: 12px 34px 14px;
+        font-size: 30px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        background: var(--ouro);
+        color: var(--navy);
+        opacity: 0;
+        transition: opacity 0.5s var(--ease);
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      #faixa.on {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-sem-neve>
+      <canvas id="corte" width="1920" height="1080"></canvas>
+      <div id="rotulos"></div>
+      <section id="caso" class="placa cortado">
+        <p class="eyebrow" id="caso-numero">Tribunal · Caso nº 001</p>
+        <h1 id="caso-titulo">A corte vai começar</h1>
+        <p class="acusacao" id="caso-acusacao"></p>
+      </section>
+      <aside id="pauta" class="placa cortado">
+        <p class="eyebrow">Ordem da sessão</p>
+        <ol id="atos"></ol>
+        <p id="palavra"></p>
+      </aside>
+      <div id="pena" hidden></div>
+      <div id="alarme"></div>
+      <div id="carimbo"></div>
+      <div id="procurado">
+        <h2>PROCURA-SE</h2>
+        <canvas id="retrato" width="300" height="300"></canvas>
+        <div class="quem" id="procurado-quem"></div>
+        <div class="crime">Fugiu do Tribunal do muanlartins</div>
+      </div>
+      <div id="faixa"></div>
+    </main>
+    <script src="stream.js"></script>
+    <script type="module">
+      import * as THREE from "three"
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { encherBalao } from "./baloes.js"
+      import { ehReceita, exibido } from "./torcedor3d/elenco.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+
+      const $ = (id) => document.getElementById(id)
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const DEMO = params.has("demo")
+      const NATALINO = params.has("natal") || dezembro()
+      const JUIZ_3D = params.get("juiz") === "3d" || (DEMO && params.get("juiz") !== "camera")
+      const EM_OBS = Boolean(window.obsstudio)
+      // Luan as the judge, cut out of his camera behind the bench (OBS, like the Terapia): this page is the top layer,
+      // the court with a hole where he stands (?recorte), the Filtros source with him under it, and under that the
+      // room still, the chair and the wall behind him (?fundo, nothing else: no people, sound or chat). The camera holds
+      // still there, so the bench and his cut-out never part.
+      const FUNDO = params.has("fundo")
+      const RECORTE = !JUIZ_3D && (params.has("recorte") || FUNDO)
+      if (FUNDO) document.body.classList.add("fundo")
+      const NAVY = "#001447"
+      const W = 1920
+      const H = 1080
+      const V3 = THREE.Vector3
+
+      // ---------- the session: its acts, in order ----------
+      // quem: the role that has the word in that act (its tag lights, its balloons come big, the light is on them).
+      const ATOS = [
+        { id: "abertura", nome: "Abertura", quem: null, linha: "Todos de pé: a corte vai começar" },
+        { id: "acusacao", nome: "A acusação", quem: "acusador", linha: "Quem acusa conta o que aconteceu" },
+        { id: "ataque", nome: "O ataque", quem: "promotor", linha: "A acusação pede a condenação" },
+        { id: "defesa", nome: "A defesa", quem: "defesa", linha: "A defesa tenta livrar o réu" },
+        { id: "reu", nome: "A palavra do réu", quem: "reu", linha: "O réu fala por último" },
+        { id: "deliberacao", nome: "Deliberação", quem: null, linha: "O juiz pensa…" },
+        { id: "sentenca", nome: "Sentença", quem: null, linha: "O juiz decide" },
+      ]
+      const PAPEIS = {
+        reu: { rotulo: "RÉU", cor: "#ff8a8a" },
+        acusador: { rotulo: "QUEM ACUSA", cor: "#ffd166" },
+        promotor: { rotulo: "ACUSAÇÃO", cor: "#ffb36b" },
+        defesa: { rotulo: "DEFESA", cor: "#85a7ff" },
+      }
+      const listaAtos = $("atos")
+      for (const a of ATOS) {
+        const li = document.createElement("li")
+        li.textContent = a.nome
+        li.dataset.ato = a.id
+        listaAtos.append(li)
+      }
+
+      // ---------- the room ----------
+      const render = new THREE.WebGLRenderer({ canvas: $("corte"), antialias: true, preserveDrawingBuffer: true, alpha: RECORTE && !FUNDO })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.shadowMap.enabled = true
+      render.shadowMap.type = THREE.PCFSoftShadowMap
+      const cena = new THREE.Scene()
+      cena.background = new THREE.Color("#120b08")
+      cena.fog = new THREE.Fog("#120b08", 80, 150)
+      const camera = new THREE.PerspectiveCamera(31, W / H, 1, 300)
+      const CAM_BASE = new V3(0, 26, 47)
+      const ALVO_BASE = new V3(0, 4.2, -3)
+      camera.position.copy(CAM_BASE)
+      camera.lookAt(ALVO_BASE)
+
+      const ambiente = new THREE.HemisphereLight("#ffe9cf", "#4a2a18", 1.45)
+      cena.add(ambiente)
+      const sol = new THREE.DirectionalLight("#ffd9a8", 1.6)
+      sol.position.set(-22, 40, 18)
+      sol.castShadow = true
+      sol.shadow.mapSize.set(2048, 2048)
+      Object.assign(sol.shadow.camera, { left: -45, right: 45, top: 35, bottom: -30, near: 1, far: 140 })
+      sol.shadow.bias = -0.0008
+      sol.shadow.radius = 6
+      cena.add(sol)
+      // the follow spot on whoever has the word
+      const foco = new THREE.SpotLight("#fff1cf", 0, 70, 0.22, 0.6, 1.2)
+      foco.position.set(0, 34, 12)
+      cena.add(foco, foco.target)
+      // the alarm's beacons, off until an escape
+      const giroflex = [new THREE.PointLight("#ff2030", 0, 60, 1.4), new THREE.PointLight("#ff2030", 0, 60, 1.4)]
+      giroflex[0].position.set(-26, 18, -14)
+      giroflex[1].position.set(26, 18, -14)
+      cena.add(...giroflex)
+
+      const DEGRAUS = new THREE.DataTexture(new Uint8Array([90, 90, 90, 255, 175, 175, 175, 255, 235, 235, 235, 255, 255, 255, 255, 255]), 4, 1)
+      DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
+      DEGRAUS.needsUpdate = true
+      const mats = new Map()
+      const toon = (c, extra) => {
+        if (extra) return new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS, ...extra })
+        if (!mats.has(c)) mats.set(c, new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS }))
+        return mats.get(c)
+      }
+      const contorno = new THREE.MeshBasicMaterial({ color: NAVY, side: THREE.BackSide })
+      function peca(pai, geo, cor, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.09, sombra = true, mat } = {}) {
+        const m = new THREE.Mesh(geo, mat ?? toon(cor))
+        m.position.set(...p)
+        m.rotation.set(...r)
+        m.castShadow = sombra
+        m.receiveShadow = true
+        if (linha) {
+          const casco = geo.clone()
+          const pos = casco.attributes.position
+          const nor = casco.attributes.normal
+          for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * linha, pos.getY(i) + nor.getY(i) * linha, pos.getZ(i) + nor.getZ(i) * linha)
+          m.add(new THREE.Mesh(casco, contorno))
+        }
+        pai.add(m)
+        return m
+      }
+      const caixa = (w, h, d, r = 0.25) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+      function textura(w, h, desenhar) {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        desenhar(c.getContext("2d"), w, h)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = 8
+        return t
+      }
+
+      const MADEIRA = "#5a3220"
+      const MADEIRA_ESC = "#3b1f13"
+      const MADEIRA_CLARA = "#7b4a2c"
+      const VINHO = "#7a1e2a"
+      const LATAO = "#d9a948"
+
+      // The floor: dark parquet, and the wine carpet down the middle to the bench.
+      const tacos = textura(1024, 1024, (g, w, h) => {
+        const n = 8
+        const s = w / n
+        for (let i = 0; i < n; i++)
+          for (let j = 0; j < n; j++) {
+            const x = i * s
+            const y = j * s
+            const vertical = (i + j) % 2 === 0
+            for (let k = 0; k < 4; k++) {
+              g.fillStyle = ["#4a2a1a", "#553120", "#4f2d1c", "#5b3523"][(i * 3 + j * 5 + k) % 4]
+              if (vertical) g.fillRect(x + (k * s) / 4, y, s / 4, s)
+              else g.fillRect(x, y + (k * s) / 4, s, s / 4)
+            }
+            g.strokeStyle = "rgba(20,10,5,0.55)"
+            g.lineWidth = 3
+            g.strokeRect(x, y, s, s)
+          }
+      })
+      tacos.wrapS = tacos.wrapT = THREE.RepeatWrapping
+      tacos.repeat.set(10, 6)
+      const chao = new THREE.Mesh(new THREE.PlaneGeometry(160, 100), toon("#ffffff", { map: tacos }))
+      chao.rotation.x = -Math.PI / 2
+      chao.position.set(0, 0, 0)
+      chao.receiveShadow = true
+      cena.add(chao)
+      const tapeteTex = textura(256, 1024, (g, w, h) => {
+        g.fillStyle = VINHO
+        g.fillRect(0, 0, w, h)
+        g.fillStyle = LATAO
+        g.fillRect(14, 0, 10, h)
+        g.fillRect(w - 24, 0, 10, h)
+      })
+      const tapete = new THREE.Mesh(new THREE.PlaneGeometry(8, 34), toon("#ffffff", { map: tapeteTex }))
+      tapete.rotation.x = -Math.PI / 2
+      tapete.position.set(0, 0.04, 0)
+      tapete.receiveShadow = true
+      cena.add(tapete)
+
+      // The walls: wainscot to a rail, then a dark green-blue plaster with tall windows.
+      const parede = textura(1024, 512, (g, w, h) => {
+        g.fillStyle = "#1d2a3e"
+        g.fillRect(0, 0, w, h)
+        g.fillStyle = "rgba(255,255,255,0.03)"
+        for (let x = 0; x < w; x += 64) g.fillRect(x, 0, 2, h)
+      })
+      parede.wrapS = THREE.RepeatWrapping
+      parede.repeat.set(4, 1)
+      const fundo = new THREE.Mesh(new THREE.PlaneGeometry(120, 44), toon("#ffffff", { map: parede }))
+      fundo.position.set(0, 22, -26)
+      fundo.receiveShadow = true
+      cena.add(fundo)
+      for (const lado of [-1, 1]) {
+        const lat = new THREE.Mesh(new THREE.PlaneGeometry(80, 44), toon("#ffffff", { map: parede }))
+        lat.position.set(lado * 34, 22, 10)
+        lat.rotation.y = -lado * Math.PI / 2
+        lat.receiveShadow = true
+        cena.add(lat)
+      }
+      // the wainscot: panels along the back wall and the sides
+      const lambri = textura(1024, 256, (g, w, h) => {
+        g.fillStyle = MADEIRA_ESC
+        g.fillRect(0, 0, w, h)
+        for (let x = 12; x < w; x += 128) {
+          g.fillStyle = MADEIRA
+          g.fillRect(x, 26, 104, h - 52)
+          g.strokeStyle = "rgba(0,0,0,0.45)"
+          g.lineWidth = 4
+          g.strokeRect(x, 26, 104, h - 52)
+        }
+        g.fillStyle = LATAO
+        g.fillRect(0, 0, w, 8)
+      })
+      lambri.wrapS = THREE.RepeatWrapping
+      lambri.repeat.set(5, 1)
+      peca(cena, new THREE.BoxGeometry(120, 9, 0.6), null, { p: [0, 4.5, -25.6], mat: toon("#ffffff", { map: lambri }), linha: 0 })
+      for (const lado of [-1, 1]) peca(cena, new THREE.BoxGeometry(0.6, 9, 80), null, { p: [lado * 33.6, 4.5, 10], mat: toon("#ffffff", { map: lambri }), linha: 0 })
+
+      // tall windows on the back wall, warm light coming in, and their beams
+      const vidro = textura(128, 256, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, 0, h)
+        gr.addColorStop(0, "#ffe7b8")
+        gr.addColorStop(1, "#f3b86a")
+        g.fillStyle = gr
+        g.fillRect(0, 0, w, h)
+        g.fillStyle = MADEIRA_ESC
+        g.fillRect(w / 2 - 3, 0, 6, h)
+        for (let y = h / 3; y < h; y += h / 3) g.fillRect(0, y - 3, w, 6)
+      })
+      const matVidro = new THREE.MeshBasicMaterial({ map: vidro })
+      for (const x of [-24, -15, 15, 24]) {
+        const jan = new THREE.Group()
+        jan.position.set(x, 23, -25.7)
+        cena.add(jan)
+        const v = new THREE.Mesh(new THREE.PlaneGeometry(5, 13), matVidro)
+        jan.add(v)
+        peca(jan, caixa(6, 0.8, 0.8, 0.2), MADEIRA_ESC, { p: [0, 6.8, 0.2] })
+        peca(jan, caixa(6.4, 0.8, 1.2, 0.2), MADEIRA_ESC, { p: [0, -6.8, 0.3] })
+        peca(jan, caixa(0.6, 13.6, 0.8, 0.2), MADEIRA_ESC, { p: [-2.8, 0, 0.2] })
+        peca(jan, caixa(0.6, 13.6, 0.8, 0.2), MADEIRA_ESC, { p: [2.8, 0, 0.2] })
+      }
+      const facho = new THREE.MeshBasicMaterial({ color: "#ffd9a0", transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+      for (const x of [-24, -15, 15, 24]) {
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(5, 34), facho)
+        f.position.set(x * 0.8, 13, -14)
+        f.rotation.set(-0.95, 0, 0)
+        cena.add(f)
+      }
+
+      // The crest over the bench: Σ in a gold ring, the scales under it, the court's name.
+      const brasao = textura(1024, 1024, (g, w, h) => {
+        g.translate(w / 2, h / 2)
+        g.fillStyle = "#13204a"
+        g.beginPath()
+        g.arc(0, 0, 470, 0, Math.PI * 2)
+        g.fill()
+        g.lineWidth = 34
+        g.strokeStyle = LATAO
+        g.stroke()
+        g.lineWidth = 8
+        g.beginPath()
+        g.arc(0, 0, 410, 0, Math.PI * 2)
+        g.stroke()
+        g.fillStyle = LATAO
+        g.font = "700 520px 'Space Grotesk', sans-serif"
+        g.textAlign = "center"
+        g.textBaseline = "middle"
+        g.fillText("Σ", 0, -10)
+        g.font = "700 54px 'Space Grotesk', sans-serif"
+        // the name round the ring's bottom
+        const texto = "TRIBUNAL DO MUANLARTINS"
+        const raio = 340
+        const passo = 0.085
+        const ini = Math.PI / 2 + ((texto.length - 1) * passo) / 2
+        for (let i = 0; i < texto.length; i++) {
+          const a = ini - i * passo
+          g.save()
+          g.translate(Math.cos(a) * raio, Math.sin(a) * raio)
+          g.rotate(a - Math.PI / 2)
+          g.fillText(texto[i], 0, 0)
+          g.restore()
+        }
+      })
+      const crest = new THREE.Mesh(new THREE.CircleGeometry(6.2, 64), new THREE.MeshBasicMaterial({ map: brasao, transparent: true }))
+      crest.position.set(0, 25.5, -25.4)
+      cena.add(crest)
+      // curtains either side of the crest
+      for (const lado of [-1, 1]) {
+        const cort = new THREE.Group()
+        cort.position.set(lado * 9.5, 17, -25)
+        cena.add(cort)
+        for (let k = 0; k < 5; k++) peca(cort, new THREE.CylinderGeometry(0.75, 0.95, 30, 12), VINHO, { p: [lado * k * 1.15, 0, (k % 2) * 0.4], linha: 0.05 })
+        peca(cort, new THREE.TorusGeometry(1.4, 0.3, 8, 18), LATAO, { p: [lado * 2.3, -4, 1.2], r: [Math.PI / 2, 0, 0], linha: 0.04 })
+      }
+
+      // ---------- the furniture ----------
+      // The judge's bench: high, wide, on a dais; a gold plate in front. JUIZ_Z is where the judge stands.
+      const BANCADA = { x: 0, z: -17, w: 20, h: 7.4, d: 4.2 }
+      const JUIZ_POS = new V3(0, 2.4, BANCADA.z - 2.6) // on the dais, behind the bench
+      const JUIZ_QUADRIL = 0 // his hips over the bench's top
+      const BURACO = { w: 20, h: 20, y: BANCADA.h + 8 } // his cut-out's window, over the bench (?recorte)
+      const bancada = new THREE.Group()
+      bancada.position.set(BANCADA.x, 0, BANCADA.z)
+      cena.add(bancada)
+      peca(bancada, caixa(26, 2.4, 10, 0.2), MADEIRA_ESC, { p: [0, 1.2, -2.5] }) // the dais
+      peca(bancada, caixa(BANCADA.w, BANCADA.h, BANCADA.d, 0.3), MADEIRA, { p: [0, BANCADA.h / 2, 0] })
+      peca(bancada, caixa(BANCADA.w + 1, 0.7, BANCADA.d + 1.2, 0.2), MADEIRA_ESC, { p: [0, BANCADA.h + 0.2, 0] })
+      for (const x of [-7, 0, 7]) peca(bancada, caixa(5.6, 5.6, 0.4, 0.2), MADEIRA_CLARA, { p: [x, BANCADA.h / 2 - 0.3, BANCADA.d / 2], linha: 0.05 })
+      const placaJuiz = textura(1024, 192, (g, w, h) => {
+        g.fillStyle = LATAO
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = "#8a5f1a"
+        g.lineWidth = 10
+        g.strokeRect(8, 8, w - 16, h - 16)
+        g.fillStyle = "#3a2412"
+        g.font = "700 96px 'Space Grotesk', sans-serif"
+        g.textAlign = "center"
+        g.textBaseline = "middle"
+        g.fillText("JUIZ MUANLARTINS", w / 2, h / 2 + 4)
+      })
+      peca(bancada, new THREE.BoxGeometry(8, 1.5, 0.2), null, { p: [0, BANCADA.h - 1.1, BANCADA.d / 2 + 0.35], mat: toon("#ffffff", { map: placaJuiz }), linha: 0.04 })
+      // the judge's high-backed chair (seen over the bench when the judge is the camera's cut-out, behind him)
+      peca(bancada, caixa(6, 12, 1, 0.5), VINHO, { p: [0, 9, -5.5] })
+      peca(bancada, caixa(6.6, 1, 1.4, 0.4), LATAO, { p: [0, 15.2, -5.5] })
+      // where he stands, cut out (?recorte): a plane in front of the chair that clears what it shows to see-through, so
+      // only what's nearer (the bench, the gavel, the scales, the cell) stays over him
+      if (RECORTE && !FUNDO) {
+        const limpa = new THREE.MeshBasicMaterial({ color: 0x000000, fog: false, depthWrite: false, blending: THREE.CustomBlending,
+          blendSrc: THREE.ZeroFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.ZeroFactor })
+        const buraco = new THREE.Mesh(new THREE.PlaneGeometry(BURACO.w, BURACO.h), limpa)
+        buraco.position.set(0, BURACO.y, JUIZ_POS.z - BANCADA.z)
+        buraco.renderOrder = 10
+        bancada.add(buraco)
+      }
+      // the gavel and its block, on the bench's top at the judge's right
+      const blocoMartelo = peca(bancada, new THREE.CylinderGeometry(0.9, 1, 0.45, 20), MADEIRA_ESC, { p: [4.2, BANCADA.h + 0.78, 0.6], linha: 0.04 })
+      const martelo = new THREE.Group()
+      martelo.position.set(4.2 + 2.6, BANCADA.h + 0.9, 0.6) // the pivot: the handle's end
+      bancada.add(martelo)
+      const cabecaMartelo = new THREE.Group()
+      martelo.add(cabecaMartelo)
+      peca(cabecaMartelo, new THREE.CylinderGeometry(0.14, 0.17, 2.7, 10), MADEIRA_CLARA, { p: [-1.35, 0.5, 0], r: [0, 0, Math.PI / 2], linha: 0.03 })
+      peca(cabecaMartelo, new THREE.CylinderGeometry(0.45, 0.45, 1.5, 16), MADEIRA, { p: [-2.6, 0.5, 0], linha: 0.04 })
+      for (const s of [-1, 1]) peca(cabecaMartelo, new THREE.CylinderGeometry(0.48, 0.48, 0.16, 16), LATAO, { p: [-2.6, 0.5 + s * 0.55, 0], linha: 0.02 })
+            // the scales of justice beside it
+      const balanca = new THREE.Group()
+      balanca.position.set(-5.5, BANCADA.h + 0.55, 0.4)
+      bancada.add(balanca)
+      peca(balanca, new THREE.CylinderGeometry(0.12, 0.12, 3.2, 8), LATAO, { p: [0, 1.6, 0], linha: 0.03 })
+      peca(balanca, new THREE.CylinderGeometry(0.7, 0.9, 0.3, 14), LATAO, { p: [0, 0.15, 0], linha: 0.03 })
+      peca(balanca, new THREE.CylinderGeometry(0.07, 0.07, 3.4, 6), LATAO, { p: [0, 3.15, 0], r: [0, 0, Math.PI / 2], linha: 0.02 })
+      for (const s of [-1, 1]) peca(balanca, new THREE.CylinderGeometry(0.6, 0.3, 0.2, 14), LATAO, { p: [s * 1.6, 2.0, 0], linha: 0.03 })
+
+      // The witness box on the bench's right, where who accuses stands.
+      const TESTEMUNHA = new V3(14, 2.6, -12.6)
+      const tribuna = new THREE.Group()
+      tribuna.position.set(TESTEMUNHA.x, 0, TESTEMUNHA.z + 2.2)
+      tribuna.rotation.y = -0.45
+      cena.add(tribuna)
+      peca(tribuna, caixa(7.5, 2.6, 6, 0.2), MADEIRA_ESC, { p: [0, 1.3, -1.6] })
+      peca(tribuna, caixa(7, 4.6, 0.8, 0.25), MADEIRA, { p: [0, 2.3, 0.8] })
+      peca(tribuna, caixa(7.6, 0.5, 1.4, 0.2), MADEIRA_ESC, { p: [0, 4.7, 0.8] })
+      peca(tribuna, caixa(4.4, 2.6, 0.2, 0.15), MADEIRA_CLARA, { p: [0, 2.4, 1.25], linha: 0.04 })
+
+      // The dock in the middle, a low wooden fence with balusters, where the defendant stands.
+      const DOCA = new V3(0, 0, -4.5)
+      const doca = new THREE.Group()
+      doca.position.copy(DOCA)
+      cena.add(doca)
+      const DW = 6.4
+      const DD = 4.6
+      peca(doca, caixa(DW + 0.6, 0.5, DD + 0.6, 0.15), MADEIRA_ESC, { p: [0, 0.25, 0] })
+      for (const [x, z, w, d] of [[0, DD / 2, DW, 0.4], [0, -DD / 2, DW, 0.4], [-DW / 2, 0, 0.4, DD], [DW / 2, 0, 0.4, DD]]) {
+        peca(doca, caixa(w + 0.3, 0.45, d + 0.3, 0.12), MADEIRA, { p: [x, 3.1, z] })
+        const n = Math.round((w + d) / 0.9)
+        for (let k = 0; k <= n; k++) {
+          const t = k / n - 0.5
+          if (z === -DD / 2 && Math.abs(t * w) < 1.6) continue // the way in, at the back
+          peca(doca, new THREE.CylinderGeometry(0.13, 0.16, 2.6, 8), MADEIRA_CLARA, { p: [x + t * w, 1.8, z + t * d], linha: 0.03 })
+        }
+      }
+
+      // The two tables: the defence on the left, the prosecution on the right, each turned a little to the bench.
+      function mesa(x, rot, cor) {
+        const g = new THREE.Group()
+        g.position.set(x, 0, -6.5)
+        g.rotation.y = rot
+        cena.add(g)
+        peca(g, caixa(8.5, 0.5, 3.6, 0.15), MADEIRA, { p: [0, 3.0, 0] })
+        for (const [px, pz] of [[-3.8, -1.4], [3.8, -1.4], [-3.8, 1.4], [3.8, 1.4]]) peca(g, caixa(0.5, 2.8, 0.5, 0.12), MADEIRA_ESC, { p: [px, 1.4, pz] })
+        peca(g, caixa(8.5, 2.2, 0.2, 0.1), MADEIRA_ESC, { p: [0, 1.9, 1.6], linha: 0.04 })
+        // papers, a folder in the side's colour, a lamp
+        peca(g, new THREE.BoxGeometry(1.8, 0.08, 2.4), "#f4f0e4", { p: [-1.6, 3.3, 0.2], r: [0, 0.2, 0], linha: 0.02 })
+        peca(g, new THREE.BoxGeometry(2, 0.22, 2.6), cor, { p: [1.4, 3.36, 0.1], r: [0, -0.15, 0], linha: 0.03 })
+        peca(g, new THREE.CylinderGeometry(0.1, 0.1, 1.4, 6), LATAO, { p: [3.2, 3.95, -0.6], linha: 0.02 })
+        peca(g, new THREE.CylinderGeometry(0.2, 0.75, 0.6, 14, 1, true), "#2f7a4a", { p: [3.2, 4.7, -0.6], linha: 0.03 })
+        return g
+      }
+      mesa(-15, 0.42, "#85a7ff")
+      mesa(15, -0.42, "#ff9a5a")
+      const LUGAR = {
+        reu: { pos: new V3(DOCA.x, 0.5, DOCA.z), giro: 0 },
+        acusador: { pos: TESTEMUNHA.clone(), giro: -0.45 },
+        defesa: { pos: new V3(-11, 0, -2), giro: 0.75 },
+        promotor: { pos: new V3(11, 0, -2), giro: -0.75 },
+      }
+
+      // The rail between the court and the gallery, and the gallery's benches.
+      const grade = new THREE.Group()
+      grade.position.set(0, 0, 4.2)
+      cena.add(grade)
+      peca(grade, caixa(60, 0.5, 0.7, 0.15), MADEIRA, { p: [0, 3.0, 0] })
+      for (let x = -30; x <= 30; x += 1.2) if (Math.abs(x) > 2.4) peca(grade, new THREE.CylinderGeometry(0.13, 0.16, 2.8, 8), MADEIRA_CLARA, { p: [x, 1.4, 0], linha: 0.03 })
+      for (const s of [-1, 1]) peca(grade, caixa(0.6, 3.8, 0.8, 0.15), MADEIRA_ESC, { p: [s * 2.4, 1.9, 0] })
+      const ESCALA = Number(params.get("fa")) || 7.8
+      const ASSENTO_Y = 2.4
+      const ESCALA_PAPEL = Number(params.get("papel")) || 10
+      const FILAS = [
+        { z: 10, y: 0, n: 8 },
+        { z: 14.6, y: 1.6, n: 9 },
+      ]
+      const LARG = 4.1
+      const lugares = []
+      FILAS.forEach((fila, f) => {
+        const g = new THREE.Group()
+        g.position.set(0, fila.y, fila.z)
+        cena.add(g)
+        if (fila.y) peca(g, caixa(fila.n * LARG + 6, fila.y, 6, 0.1), MADEIRA_ESC, { p: [0, -fila.y / 2, 0] })
+        const larg = fila.n * LARG + 2
+        peca(g, caixa(larg, 0.6, 2.4, 0.15), MADEIRA, { p: [0, ASSENTO_Y - 0.4, -0.2] })
+        // backless pews, so the camera sees the gallery's heads and shoulders over them
+        peca(g, caixa(larg, ASSENTO_Y - 0.6, 3.4, 0.12), MADEIRA_ESC, { p: [0, (ASSENTO_Y - 0.6) / 2, 0.4] })
+        for (const s of [-1, 1]) peca(g, caixa(0.6, ASSENTO_Y + 1.2, 2.6, 0.12), MADEIRA_ESC, { p: [(s * larg) / 2, (ASSENTO_Y + 1.2) / 2, 0] })
+        for (let k = 0; k < fila.n; k++) lugares.push({ x: (k - (fila.n - 1) / 2) * LARG, y: fila.y, z: fila.z, fila: f })
+      })
+      const ORDEM = lugares.map((l, i) => i).sort((a, b) => lugares[a].fila - lugares[b].fila || Math.abs(lugares[a].x) - Math.abs(lugares[b].x))
+
+      // The side door on the left wall: the escape's way out.
+      const PORTA = new V3(-33.2, 0, -12)
+      const porta = new THREE.Group()
+      porta.position.copy(PORTA)
+      cena.add(porta)
+      peca(porta, caixa(0.8, 13, 8, 0.2), MADEIRA_ESC, { p: [0, 6.5, 0] })
+      const folha = new THREE.Group() // hinged on its near edge
+      folha.position.set(0.6, 0, 3.2)
+      porta.add(folha)
+      peca(folha, caixa(0.5, 11.5, 6.4, 0.2), MADEIRA_CLARA, { p: [0, 5.75, -3.2] })
+      peca(folha, new THREE.SphereGeometry(0.3, 12, 8), LATAO, { p: [0.4, 5.5, -5.8], linha: 0.03 })
+      const placaSaida = textura(256, 96, (g, w, h) => {
+        g.fillStyle = "#1f8a4c"
+        g.fillRect(0, 0, w, h)
+        g.fillStyle = "#fff"
+        g.font = "700 60px 'Space Grotesk', sans-serif"
+        g.textAlign = "center"
+        g.textBaseline = "middle"
+        g.fillText("SAÍDA", w / 2, h / 2 + 3)
+      })
+      const saida = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 1.2), new THREE.MeshBasicMaterial({ map: placaSaida }))
+      saida.position.set(PORTA.x + 0.5, 14.2, PORTA.z)
+      saida.rotation.y = Math.PI / 2
+      cena.add(saida)
+      // the alarm's beacons on the walls (the lights above live in them)
+      const lampadas = giroflex.map((l) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(0.9, 16, 10), new THREE.MeshBasicMaterial({ color: "#5a1015" }))
+        m.position.copy(l.position)
+        cena.add(m)
+        return m
+      })
+
+      // ---------- the cell: bars that drop round the dock ----------
+      const cela = new THREE.Group()
+      cela.visible = false
+      cena.add(cela)
+      const matFerro = toon("#3d4250")
+      const barras = []
+      const CW = DW + 1.2
+      const CD = DD + 1.2
+      const CH = 10.2
+      for (const [x, z, w, d] of [[0, CD / 2, CW, 0], [0, -CD / 2, CW, 0], [-CW / 2, 0, 0, CD], [CW / 2, 0, 0, CD]]) {
+        const n = Math.round((w + d) / 0.95)
+        for (let k = 0; k <= n; k++) {
+          const t = k / n - 0.5
+          const b = new THREE.Group()
+          b.position.set(x + t * w, 0, z + t * d)
+          cela.add(b)
+          peca(b, new THREE.CylinderGeometry(0.17, 0.17, CH, 8), null, { p: [0, CH / 2, 0], mat: matFerro, linha: 0.05 })
+          barras.push({ g: b, frente: z === CD / 2, base: b.position.clone() })
+        }
+      }
+      for (const y of [0.3, CH - 0.3, CH * 0.55]) {
+        peca(cela, new THREE.BoxGeometry(CW + 0.4, 0.4, 0.4), null, { p: [0, y, CD / 2], mat: matFerro, linha: 0.05 })
+        peca(cela, new THREE.BoxGeometry(CW + 0.4, 0.4, 0.4), null, { p: [0, y, -CD / 2], mat: matFerro, linha: 0.05 })
+        peca(cela, new THREE.BoxGeometry(0.4, 0.4, CD + 0.4), null, { p: [-CW / 2, y, 0], mat: matFerro, linha: 0.05 })
+        peca(cela, new THREE.BoxGeometry(0.4, 0.4, CD + 0.4), null, { p: [CW / 2, y, 0], mat: matFerro, linha: 0.05 })
+      }
+      peca(cela, new THREE.BoxGeometry(CW + 0.6, 0.5, CD + 0.6), null, { p: [0, CH + 0.1, 0], mat: matFerro, linha: 0.05 })
+      // the escape's way out: two bars of the front, bent apart
+      const frente = barras.filter((b) => b.frente).sort((a, b) => a.base.x - b.base.x)
+      const meio = Math.floor(frente.length / 2)
+      const abertas = [frente[meio - 1], frente[meio]]
+      // the file the defendant saws with
+      const lima = new THREE.Group()
+      peca(lima, new THREE.BoxGeometry(0.16, 0.05, 1.3), "#b9c0cc", { p: [0, 0, 0.55], linha: 0.02 })
+      peca(lima, new THREE.BoxGeometry(0.22, 0.22, 0.5), MADEIRA, { p: [0, 0, -0.2], linha: 0.02 })
+      lima.visible = false
+      cena.add(lima)
+      // sparks and dust: small sprites thrown and fading
+      const particulas = []
+      const matFaisca = new THREE.MeshBasicMaterial({ color: "#ffd166" })
+      const matPo = new THREE.MeshBasicMaterial({ color: "#c9b79a", transparent: true, opacity: 0.6, depthWrite: false })
+      const geoFaisca = new THREE.SphereGeometry(0.09, 6, 4)
+      const geoPo = new THREE.SphereGeometry(0.7, 8, 6)
+      function soltar(pos, { n = 8, vel = 8, faisca = true } = {}) {
+        for (let i = 0; i < n; i++) {
+          const m = new THREE.Mesh(faisca ? geoFaisca : geoPo, faisca ? matFaisca : matPo.clone())
+          m.position.copy(pos)
+          const a = Math.random() * Math.PI * 2
+          const v = new V3(Math.cos(a) * vel * (0.4 + Math.random()), faisca ? 2 + Math.random() * vel : 0.6 + Math.random(), Math.sin(a) * vel * (0.4 + Math.random()))
+          cena.add(m)
+          particulas.push({ m, v, vida: faisca ? 0.45 + Math.random() * 0.3 : 1.4, t: 0, faisca })
+        }
+      }
+
+      // ---------- the people ----------
+      const looks = new Map()
+      const nomes = new Map()
+      const pessoas = new Map() // login → { boneco, papel?, lugar? }
+      const rotulos = $("rotulos")
+      async function lerLooks(logins) {
+        const faltam = logins.filter((l) => l && !looks.has(l))
+        if (!faltam.length) return
+        try {
+          const r = await fetch(`${API}/torcedores?logins=${faltam.slice(0, 100).join(",")}`, { signal: AbortSignal.timeout(3000) })
+          if (r.ok) {
+            const todos = await r.json()
+            for (const l of faltam) looks.set(l, todos[l] ?? null)
+            return
+          }
+        } catch {}
+        for (const l of faltam) if (!looks.has(l)) looks.set(l, null)
+      }
+      function criar(login, escala = ESCALA) {
+        const aparencia = looks.get(login) ?? null
+        const visto = vestir(torcedorDe(aparencia, login), { natal: false })
+        const cor = ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor
+        const b = criarVivo(exibido(aparencia, login), { escala, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.05 })
+        const p = { login, boneco: b, olhar: 0, falaAte: 0, balao: null, alvoGiro: 0, pronto: false }
+        b.pronto.then((ok) => {
+          if (!ok) return
+          // raiz's origin is the clip's hips (vivo.js): standing, the hips' height over the feet puts them on the floor
+          b.acao(b.tem("em_pe") ? "em_pe" : "parado", { transicao: 0 })
+          b.atualizar(0)
+          b.raiz.updateMatrixWorld(true)
+          const caixaB = new THREE.Box3().setFromObject(b.raiz, true)
+          p.altura = caixaB.max.y - caixaB.min.y
+          p.quadril = b.raiz.getWorldPosition(new V3()).y - caixaB.min.y
+          p.pronto = true
+          p.aoFicarPronto?.()
+        })
+        cena.add(b.raiz)
+        return p
+      }
+      // the clip they have among `nomes`, else the standing idle ("parado" is the model's rest pose, arms out)
+      const clipe = (p, ...nomes) => [...nomes, "em_pe"].find((n) => p.boneco.tem(n)) ?? "parado"
+      // a reaction of a role for `seg` seconds (a clip and a face), over their standing or talking
+      function gesto(p, nome, seg = 3, cara = null) {
+        if (p) p.gesto = { nome, cara, ate: performance.now() + seg * 1000 }
+      }
+      function sumir(p) {
+        cena.remove(p.boneco.raiz)
+        p.boneco.descartar()
+        p.tag?.remove()
+        p.balao?.remove()
+        p.nomezinho?.remove()
+        pessoas.delete(p.login)
+      }
+
+      // The roles: each person in their place, standing, with their tag.
+      let estado = { caso: { numero: 1, titulo: "", acusacao: "" }, papeis: {}, ato: "abertura", veredito: null, pena: null }
+      const papelDe = (login) => Object.keys(PAPEIS).find((k) => estado.papeis?.[k] === login) ?? null
+      function tagDe(p, papel) {
+        p.tag?.remove()
+        const el = document.createElement("div")
+        el.className = "papel"
+        el.style.setProperty("--cor", PAPEIS[papel].cor)
+        const r = document.createElement("span")
+        r.className = "rotulo"
+        r.textContent = PAPEIS[papel].rotulo
+        const n = document.createElement("span")
+        n.className = "nome"
+        n.textContent = nomes.get(p.login) ?? p.login
+        el.append(r, n)
+        rotulos.append(el)
+        p.tag = el
+      }
+      async function arrumarPapeis() {
+        const logins = Object.values(estado.papeis ?? {}).filter(Boolean)
+        await lerLooks(logins)
+        // whoever lost a role goes (to the gallery, if they talk again)
+        for (const p of [...pessoas.values()]) if (p.papel && papelDe(p.login) !== p.papel && !(p.preso || p.fugindo)) sumir(p)
+        for (const [papel, login] of Object.entries(estado.papeis ?? {})) {
+          if (!login || !PAPEIS[papel]) continue
+          let p = pessoas.get(login)
+          if (p && p.papel !== papel) {
+            sumir(p)
+            p = null
+          }
+          if (!p) {
+            p = criar(login, ESCALA_PAPEL)
+            pessoas.set(login, p)
+          }
+          p.papel = papel
+          const l = LUGAR[papel]
+          // standing on their floor (the dock's and the witness box's are raised): the hips over it
+          p.aoFicarPronto = () => {
+            if (p.fugindo || p.fugiu) return
+            p.boneco.raiz.position.copy(l.pos)
+            p.boneco.raiz.position.y += p.quadril ?? 0
+          }
+          if (!p.fugindo && !p.fugiu) {
+            p.boneco.raiz.position.copy(l.pos)
+            p.boneco.raiz.rotation.y = l.giro
+            if (p.pronto) p.aoFicarPronto()
+          }
+          p.giroBase = l.giro
+          tagDe(p, papel)
+          p.boneco.pronto.then(() => p.boneco.acao(p.preso ? clipe(p, "emburrado") : clipe(p, "em_pe"), { transicao: 0 }))
+        }
+      }
+
+      // The gallery: whoever talks in the chat (the demo's sample people) sits down.
+      const reservados = new Set()
+      async function sentarNaPlateia(login) {
+        if (pessoas.has(login) || papelDe(login) || login === CHANNEL) return pessoas.get(login)
+        const livres = ORDEM.filter((i) => ![...pessoas.values()].some((p) => p.lugar === i) && !reservados.has(i))
+        if (!livres.length) return null
+        // the seat is taken before the wait, so people arriving together never share one
+        const lugar = livres[0]
+        reservados.add(lugar)
+        await lerLooks([login])
+        reservados.delete(lugar)
+        if (pessoas.has(login)) return pessoas.get(login)
+        const p = criar(login)
+        p.lugar = lugar
+        const l = lugares[p.lugar]
+        p.boneco.raiz.position.set(l.x, l.y + ASSENTO_Y, l.z)
+        p.boneco.raiz.rotation.y = Math.PI
+        p.giroBase = Math.PI
+        p.boneco.pronto.then(() => p.boneco.acao(clipe(p, "sentado_quieto", "sentado"), { transicao: 0 }))
+        const n = document.createElement("div")
+        n.className = "nomezinho"
+        n.textContent = nomes.get(login) ?? login
+        rotulos.append(n)
+        p.nomezinho = n
+        pessoas.set(login, p)
+        return p
+      }
+
+      // A line from the chat: a balloon over the head; the one with the word gets the big one.
+      function falar(login, texto, emotes = "") {
+        const p = pessoas.get(login)
+        if (!p) return
+        p.balao?.remove()
+        const el = document.createElement("div")
+        el.className = "balao"
+        const comPalavra = atoAtual().quem && estado.papeis?.[atoAtual().quem] === login
+        if (p.papel) el.classList.add(comPalavra ? "grande" : "calado")
+        encherBalao(el, texto, emotes, { max: comPalavra ? 180 : 90 })
+        rotulos.append(el)
+        p.balao = el
+        p.falaAte = performance.now() + (comPalavra ? 9000 : 6000) + texto.length * 40
+        p.olhaAte = p.falaAte
+      }
+
+      // ---------- the overlay: the case, the order, the word ----------
+      const atoAtual = () => ATOS.find((a) => a.id === estado.ato) ?? ATOS[0]
+      function desenharCaso() {
+        const c = estado.caso ?? {}
+        $("caso-numero").textContent = `Tribunal · Caso nº ${String(c.numero ?? 1).padStart(3, "0")}`
+        const reu = estado.papeis?.reu
+        $("caso-titulo").textContent = c.titulo || (reu ? `O Povo contra ${nomes.get(reu) ?? reu}` : "A corte vai começar")
+        const ac = $("caso-acusacao")
+        ac.replaceChildren()
+        if (c.acusacao) {
+          const b = document.createElement("b")
+          b.textContent = "Acusação: "
+          ac.append(b, c.acusacao)
+        }
+        const i = ATOS.indexOf(atoAtual())
+        for (const li of listaAtos.children) {
+          const k = ATOS.findIndex((a) => a.id === li.dataset.ato)
+          li.classList.toggle("agora", k === i)
+          li.classList.toggle("feito", k < i)
+        }
+        const a = atoAtual()
+        const pal = $("palavra")
+        pal.replaceChildren()
+        const quem = a.quem && estado.papeis?.[a.quem]
+        if (quem) {
+          pal.append("Com a palavra")
+          const b = document.createElement("b")
+          b.textContent = `${PAPEIS[a.quem].rotulo === "RÉU" ? "O réu" : PAPEIS[a.quem].rotulo[0] + PAPEIS[a.quem].rotulo.slice(1).toLowerCase()}: ${nomes.get(quem) ?? quem}`
+          pal.append(b)
+        } else {
+          const b = document.createElement("b")
+          b.textContent = a.linha
+          pal.append(b)
+        }
+        for (const p of pessoas.values()) p.tag?.classList.toggle("fala", Boolean(a.quem && estado.papeis?.[a.quem] === p.login))
+      }
+
+      // ---------- sounds, made by the page ----------
+      let audio = null
+      if (!params.has("mudo") && !FUNDO) {
+        const ctx = new AudioContext()
+        const mestre = ctx.createGain()
+        mestre.gain.value = 0.8
+        mestre.connect(ctx.destination)
+        const ruidoBuf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+        const d = ruidoBuf.getChannelData(0)
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+        audio = { ctx, mestre, ruidoBuf }
+        if (params.has("captura")) {
+          // the preview's sound: everything the page plays, recorded for scripts/… to mux with the picture
+          const destino = ctx.createMediaStreamDestination()
+          mestre.connect(destino)
+          const rec = new MediaRecorder(destino.stream, { mimeType: "audio/webm" })
+          const partes = []
+          rec.ondataavailable = (e) => partes.push(e.data)
+          rec.start(500)
+          window.__somDesde = Date.now()
+          window.__pararSom = () =>
+            new Promise((r) => {
+              rec.onstop = async () => {
+                const u8 = new Uint8Array(await new Blob(partes).arrayBuffer())
+                let bin = ""
+                for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode(...u8.subarray(i, i + 32768))
+                r(btoa(bin))
+              }
+              rec.stop()
+            })
+        }
+      }
+      function tom(freq, t0, dur, { tipo = "sine", ganho = 0.3, ataque = 0.005, freqFim = null } = {}) {
+        if (!audio) return
+        const { ctx, mestre } = audio
+        const o = ctx.createOscillator()
+        const g = ctx.createGain()
+        o.type = tipo
+        o.frequency.setValueAtTime(freq, t0)
+        if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t0 + dur)
+        g.gain.setValueAtTime(0.0001, t0)
+        g.gain.exponentialRampToValueAtTime(ganho, t0 + ataque)
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+        o.connect(g).connect(mestre)
+        o.start(t0)
+        o.stop(t0 + dur + 0.05)
+      }
+      function ruido(t0, dur, { freq = 800, q = 0.8, tipo = "bandpass", ganho = 0.3, ataque = 0.01, freqFim = null } = {}) {
+        if (!audio) return
+        const { ctx, mestre, ruidoBuf } = audio
+        const s = ctx.createBufferSource()
+        s.buffer = ruidoBuf
+        s.loop = true
+        const f = ctx.createBiquadFilter()
+        f.type = tipo
+        f.frequency.setValueAtTime(freq, t0)
+        if (freqFim) f.frequency.exponentialRampToValueAtTime(freqFim, t0 + dur)
+        f.Q.value = q
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0.0001, t0)
+        g.gain.exponentialRampToValueAtTime(ganho, t0 + ataque)
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur)
+        s.connect(f).connect(g).connect(mestre)
+        s.start(t0, Math.random())
+        s.stop(t0 + dur + 0.05)
+      }
+      const SONS = {
+        martelo(t) {
+          tom(140, t, 0.25, { ganho: 0.7, freqFim: 70 })
+          tom(620, t, 0.07, { tipo: "triangle", ganho: 0.35 })
+          ruido(t, 0.08, { freq: 2500, q: 1.2, ganho: 0.45 })
+        },
+        grade(t) {
+          // iron on wood: a heavy thud and the bars ringing out of tune
+          tom(70, t, 0.5, { ganho: 0.9, freqFim: 40 })
+          ruido(t, 0.35, { freq: 400, q: 0.6, ganho: 0.6, tipo: "lowpass" })
+          for (const [f, g] of [[523, 0.12], [587, 0.1], [831, 0.08], [1244, 0.06], [1567, 0.05]]) tom(f, t + 0.01, 1.6, { tipo: "square", ganho: g * 0.5 })
+        },
+        oh(t) {
+          // the gallery gasps
+          ruido(t, 1.3, { freq: 600, q: 2.2, ganho: 0.22, ataque: 0.15, freqFim: 380 })
+          ruido(t + 0.05, 1.2, { freq: 1100, q: 3, ganho: 0.1, ataque: 0.2, freqFim: 700 })
+        },
+        tum(t) {
+          // a dramatic sting: low chord, falling
+          for (const f of [98, 116.5, 146.8]) tom(f, t, 1.8, { tipo: "sawtooth", ganho: 0.12, ataque: 0.02, freqFim: f * 0.94 })
+          tom(49, t, 2, { ganho: 0.5 })
+        },
+        festa(t) {
+          // applause: many claps
+          for (let i = 0; i < 70; i++) ruido(t + Math.random() * 2.4, 0.05, { freq: 1400 + Math.random() * 1600, q: 1.5, ganho: 0.12 })
+        },
+        lima(t, dur = 2.4) {
+          for (let k = 0; k < dur / 0.3; k++) {
+            ruido(t + k * 0.3, 0.14, { freq: 4200, q: 4, ganho: 0.18, freqFim: 3200 })
+            ruido(t + k * 0.3 + 0.15, 0.14, { freq: 3400, q: 4, ganho: 0.15, freqFim: 4300 })
+          }
+        },
+        sirene(t, dur = 6) {
+          for (let k = 0; k < dur / 0.9; k++) {
+            tom(660, t + k * 0.9, 0.45, { tipo: "square", ganho: 0.07, ataque: 0.02 })
+            tom(880, t + k * 0.9 + 0.45, 0.45, { tipo: "square", ganho: 0.07, ataque: 0.02 })
+          }
+        },
+        passos(t, n = 8) {
+          for (let k = 0; k < n; k++) ruido(t + k * 0.22, 0.06, { freq: 300, q: 1, ganho: 0.25, tipo: "lowpass" })
+        },
+        porta(t) {
+          tom(180, t, 0.6, { tipo: "sawtooth", ganho: 0.06, freqFim: 260 })
+          tom(90, t + 0.55, 0.3, { ganho: 0.4 })
+        },
+      }
+      // a preview rendered frame by frame (?captura) logs each sound, to render them all again in time afterwards
+      const sonsTocados = []
+      function tocar(nome, ...args) {
+        if (params.has("captura")) sonsTocados.push({ nome, args, t: performance.now() })
+        if (!audio) return
+        SONS[nome]?.(audio.ctx.currentTime + 0.02, ...args)
+      }
+
+      // ---------- the moments ----------
+      const carimbo = $("carimbo")
+      function carimbar(texto, { cor = "#d6283a", sub = "" } = {}) {
+        carimbo.replaceChildren(texto)
+        if (sub) {
+          const s = document.createElement("small")
+          s.textContent = sub
+          carimbo.append(s)
+        }
+        carimbo.style.color = cor
+        carimbo.classList.remove("on")
+        void carimbo.offsetWidth
+        carimbo.classList.add("on")
+      }
+      function faixa(texto, seg = 4) {
+        const el = $("faixa")
+        el.textContent = texto
+        el.classList.add("on")
+        clearTimeout(faixa.t)
+        faixa.t = setTimeout(() => el.classList.remove("on"), seg * 1000)
+      }
+      // the gavel: up and down `vezes` times
+      let batidas = []
+      function martelar(vezes = 1) {
+        const agora = performance.now()
+        for (let k = 0; k < vezes; k++) batidas.push({ t: agora + k * 520, bateu: false })
+      }
+      let tremor = 0
+      const gente = () => [...pessoas.values()]
+      const naPlateia = () => gente().filter((p) => p.lugar !== undefined)
+      function plateiaReage(como, seg = 3) {
+        const ate = performance.now() + seg * 1000
+        for (const p of naPlateia()) {
+          p.reacao = como
+          p.reacaoAte = ate
+          p.fase = Math.random() * 6
+        }
+      }
+
+      const reuDe = () => pessoas.get(estado.papeis?.reu)
+      const papel = (qual) => pessoas.get(estado.papeis?.[qual])
+      let prisao = null // { login, desde, ate }
+      let fuga = null // { login, fase, desde }
+      function prender(seg = 120) {
+        const p = reuDe()
+        if (!p) return
+        p.preso = true
+        prisao = { login: p.login, desde: performance.now(), ate: Date.now() + seg * 1000 }
+        cela.visible = true
+        cela.position.set(DOCA.x, 30, DOCA.z)
+        cela.userData = { v: 0, caindo: true, quicou: 0 }
+        for (const b of barras) {
+          b.g.position.copy(b.base)
+          b.g.rotation.set(0, 0, 0)
+        }
+        tocar("tum")
+        martelar(1)
+      }
+      function soltarDaCela() {
+        const p = reuDe()
+        if (p) {
+          p.preso = false
+          gesto(p, "passinho", 2.5, "alegre")
+        }
+        prisao = null
+        cela.userData.subindo = true
+        $("pena").hidden = true
+      }
+      function fugir() {
+        const p = reuDe()
+        if (!p || fuga) return
+        fuga = { login: p.login, fase: "serrar", desde: performance.now() }
+        p.fugindo = true
+        lima.visible = true
+        tocar("lima", 2.6)
+      }
+      function recapturar() {
+        const p = fuga ? pessoas.get(fuga.login) : reuDe()
+        if (!p) return
+        fuga = null
+        p.fugindo = false
+        p.fugiu = false
+        p.preso = true
+        p.boneco.raiz.visible = true
+        p.boneco.raiz.position.copy(LUGAR.reu.pos)
+        p.boneco.raiz.position.y += p.quadril ?? 0
+        p.boneco.raiz.rotation.y = 0
+        $("procurado").classList.remove("on")
+        alarme(false)
+        prender(120)
+        faixa("Recapturado!", 4)
+        plateiaReage("festa", 3)
+        tocar("festa")
+      }
+      let alarmeAte = 0
+      function alarme(liga, seg = 8) {
+        alarmeAte = liga ? performance.now() + seg * 1000 : 0
+        if (liga) tocar("sirene", seg)
+      }
+      function retratoDe(p) {
+        // the defendant's face as the camera sees it, cropped from the last frame
+        const cab = p.boneco.osso("cabeca", new V3())
+        const cv = $("retrato")
+        const g = cv.getContext("2d")
+        g.fillStyle = "#d9c597"
+        g.fillRect(0, 0, cv.width, cv.height)
+        if (!cab) return
+        cab.y += 0.4
+        const s = cab.clone().project(camera)
+        const x = ((s.x + 1) / 2) * W
+        const y = ((1 - s.y) / 2) * H
+        const lado = 220
+        g.drawImage(render.domElement, x - lado / 2, y - lado / 2, lado, lado, 0, 0, cv.width, cv.height)
+      }
+
+      // ---------- the state and the dock's commands ----------
+      function aplicarEstado(novo, { quieto = false } = {}) {
+        const antes = quieto ? { ...estado, ...novo } : estado
+        estado = { ...estado, ...novo, caso: { ...estado.caso, ...(novo.caso ?? {}) }, papeis: { ...(novo.papeis ?? estado.papeis) } }
+        if (estado.ato !== antes.ato) {
+          const a = atoAtual()
+          if (a.id === "abertura") {
+            tocar("martelo")
+            faixa("Todos de pé", 3)
+            plateiaReage("pe", 4)
+          } else if (a.id === "deliberacao") {
+            tocar("tum")
+            faixa("O juiz está decidindo…", 5)
+          } else faixa(a.nome, 3)
+        }
+        if (estado.veredito && estado.veredito !== antes.veredito) {
+          martelar(3)
+          setTimeout(() => {
+            if (estado.veredito === "culpado") {
+              carimbar("CULPADO", { cor: "#d6283a", sub: estado.pena === "cadeia" ? "Pena: cadeia" : "" })
+              tocar("tum")
+              tocar("oh")
+              plateiaReage("oh", 3)
+              const p = reuDe()
+              if (p) {
+                // the wanted poster's photo: now, while they face the camera in the dock
+                retratoDe(p)
+                gesto(p, "nao", 3.5, "triste")
+              }
+              // the accusation celebrates, the defence sulks
+              gesto(papel("acusador"), "passinho", 3.5, "alegre")
+              gesto(papel("promotor"), "passinho", 3, "alegre")
+              gesto(papel("defesa"), "emburrado", 4, "triste")
+            } else {
+              carimbar("INOCENTE", { cor: "#1f8a4c", sub: "Absolvido" })
+              tocar("festa")
+              plateiaReage("festa", 4)
+              gesto(reuDe(), "passinho", 4, "alegre")
+              gesto(papel("defesa"), "passinho", 4, "alegre")
+              gesto(papel("acusador"), "nao", 3, "triste")
+              gesto(papel("promotor"), "emburrado", 4, "triste")
+            }
+          }, 1100)
+        }
+        arrumarPapeis()
+        desenharCaso()
+      }
+      const vistos = new Set()
+      function comando(c) {
+        if (!c?.acao || (c.id && vistos.has(c.id))) return
+        if (c.id) vistos.add(c.id)
+        if (c.em && Date.now() - c.em > 15000) return
+        switch (c.acao) {
+          case "martelo":
+            martelar(1)
+            break
+          case "ordem":
+            martelar(3)
+            setTimeout(() => carimbar("ORDEM!", { cor: "#13204a", sub: "Silêncio no tribunal" }), 900)
+            plateiaReage("calar", 4)
+            break
+          case "objecao":
+            martelar(1)
+            carimbar("OBJEÇÃO!", { cor: c.resultado === "aceita" ? "#1f8a4c" : "#d6283a", sub: c.resultado === "aceita" ? "Aceita" : "Negada" })
+            tocar("oh")
+            {
+              // who objects is the other side of whoever has the word (the defence, when nobody's side has it)
+              const fala = atoAtual().quem
+              const objetor = papel(fala === "defesa" || fala === "reu" ? "promotor" : "defesa")
+              const falante = fala ? papel(fala) : null
+              if (c.resultado === "aceita") {
+                gesto(objetor, "passinho", 2.5, "alegre")
+                gesto(falante, "emburrado", 3, "triste")
+              } else {
+                gesto(objetor, "nao", 2.5, "triste")
+                gesto(falante, "passinho", 2.5, "alegre")
+              }
+            }
+            break
+          case "prender":
+            prender(c.segundos ?? 120)
+            break
+          case "soltar":
+            soltarDaCela()
+            break
+          case "fuga":
+            fugir()
+            break
+          case "recapturar":
+            recapturar()
+            break
+        }
+      }
+      function lerTudo() {
+        try {
+          const e = JSON.parse(localStorage.getItem("tribunal:estado") ?? "null")
+          if (e) aplicarEstado(e, { quieto: true })
+        } catch {}
+      }
+      addEventListener("storage", (ev) => {
+        if (DEMO || FUNDO) return
+        try {
+          if (ev.key === "tribunal:estado" && ev.newValue) aplicarEstado(JSON.parse(ev.newValue))
+          if (ev.key === "tribunal:comando" && ev.newValue) comando(JSON.parse(ev.newValue))
+        } catch {}
+      })
+
+      // the scene's word for the dock: where it is and who's in the gallery (to pick the roles from)
+      function publicar() {
+        if (DEMO || FUNDO) return
+        const p = reuDe()
+        localStorage.setItem(
+          "tribunal:cena",
+          JSON.stringify({ noAr, ato: estado.ato, preso: Boolean(p?.preso), fugiu: Boolean(p?.fugiu || p?.fugindo), plateia: naPlateia().map((x) => x.login), em: Date.now() }),
+        )
+      }
+      setInterval(publicar, 3000)
+
+      // ---------- the chat ----------
+      if (!DEMO && !FUNDO) {
+        lerTudo()
+        const caixaChat = document.createElement("div")
+        caixaChat.hidden = true
+        document.body.append(caixaChat)
+        chat(caixaChat, {
+          max: 5,
+          aoFalar: async ({ user, name, text, emotes, broadcaster, quando }) => {
+            const login = String(user).toLowerCase()
+            if (broadcaster || login === CHANNEL || Date.now() - quando > 30 * 60000) return
+            if (name) nomes.set(login, name)
+            if (!papelDe(login)) await sentarNaPlateia(login)
+            if (Date.now() - quando < 20000) falar(login, text, emotes)
+          },
+        })
+      }
+
+      // ---------- on the air ----------
+      let noAr = !EM_OBS
+      function noArAgora(sim) {
+        if (sim === noAr) return
+        noAr = sim
+        if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "tribunal", em: Date.now() }))
+        if (audio) sim ? audio.ctx.resume() : audio.ctx.suspend()
+      }
+      addEventListener("obsSourceActiveChanged", ({ detail }) => noArAgora(!!detail?.active))
+      if (EM_OBS) {
+        try {
+          window.obsstudio.getCurrentScene?.((c) => /tribunal/i.test(c?.name ?? "") && noArAgora(true))
+        } catch {}
+      } else if (audio) {
+        // a browser tab: sound once clicked (autoplay)
+        audio.ctx.resume()
+        addEventListener("pointerdown", () => audio.ctx.resume(), { once: true })
+      }
+
+      // ---------- the judge ----------
+      let juiz = null
+      if (JUIZ_3D) {
+        juiz = criar(CHANNEL, ESCALA_PAPEL * 1.2)
+        juiz.boneco.raiz.position.copy(JUIZ_POS)
+        juiz.boneco.pronto.then(() => {
+          juiz.boneco.acao(clipe(juiz, "em_pe"), { transicao: 0 })
+          // standing behind the bench, which covers him from the waist down
+          setTimeout(() => juiz.quadril && (juiz.boneco.raiz.position.y = BANCADA.h + 0.4 + JUIZ_QUADRIL), 0)
+        })
+      }
+
+      // ---------- each frame ----------
+      const v = new V3()
+      const naTela = (pos) => {
+        v.copy(pos).project(camera)
+        return { x: ((v.x + 1) / 2) * W, y: ((1 - v.y) / 2) * H }
+      }
+      const cabeca = new V3()
+      const topo = (p) => (p.boneco.osso("cabeca", cabeca) ? cabeca.clone().add(new V3(0, 2.6, 0)) : p.boneco.raiz.position.clone().add(new V3(0, 10, 0)))
+      const alvoCam = ALVO_BASE.clone()
+      const posCam = CAM_BASE.clone()
+      const pontaMartelo = new V3()
+      let antes = performance.now()
+      function quadro(agora) {
+        const dt = Math.min(0.05, (agora - antes) / 1000)
+        antes = agora
+        const s = agora / 1000
+
+        // the word: the light and the camera lean to whoever has it
+        const a = atoAtual()
+        const comPalavra = a.quem ? pessoas.get(estado.papeis?.[a.quem]) : null
+        const quemFoco = fuga && fuga.fase !== "fora" ? pessoas.get(fuga.login) : comPalavra
+        const focoAlvo = quemFoco ? quemFoco.boneco.raiz.position : null
+        foco.intensity += ((focoAlvo ? 2600 : 0) - foco.intensity) * Math.min(1, dt * 3)
+        if (focoAlvo) foco.target.position.lerp(new V3(focoAlvo.x, focoAlvo.y + 4, focoAlvo.z), Math.min(1, dt * 4))
+        ambiente.intensity += ((focoAlvo && !fuga ? 1.05 : 1.45) - ambiente.intensity) * Math.min(1, dt * 2)
+        const inclina = focoAlvo && !RECORTE ? new V3(focoAlvo.x * 0.22, 0, focoAlvo.z * 0.05) : new V3()
+        alvoCam.lerp(ALVO_BASE.clone().add(inclina), Math.min(1, dt * 1.5))
+        posCam.lerp(CAM_BASE.clone().add(new V3(inclina.x * 0.5, 0, focoAlvo && !fuga && !RECORTE ? -3 : 0)), Math.min(1, dt * 1.2))
+        camera.position.copy(posCam)
+        if (RECORTE) tremor = 0
+        if (tremor > 0) {
+          camera.position.x += (Math.random() - 0.5) * tremor
+          camera.position.y += (Math.random() - 0.5) * tremor
+          tremor = Math.max(0, tremor - dt * 4)
+        }
+        camera.lookAt(alvoCam)
+
+        // the gavel: lifted, then down on the block (the hit's sound and a little shake)
+        while (batidas.length && agora > batidas[0].t + 520) batidas.shift()
+        let ergue = 0
+        if (batidas.length && agora >= batidas[0].t) {
+          const k = (agora - batidas[0].t) / 520
+          if (k < 0.55) ergue = 1.1 * Math.sin((k / 0.55) * (Math.PI / 2))
+          else {
+            const d = Math.min(1, ((k - 0.55) / 0.45) * 3.2)
+            ergue = 1.1 * (1 - d)
+            if (d >= 1 && !batidas[0].bateu) {
+              batidas[0].bateu = true
+              tocar("martelo")
+              tremor = Math.max(tremor, 0.25)
+            }
+          }
+        }
+        cabecaMartelo.rotation.z = -ergue
+        // the judge holds it
+        const martelando = batidas.length > 0 && agora > batidas[0].t - 350
+        if (juiz?.pronto) {
+          // his hand goes to the gavel only for the hits, eased in from where it hangs and back; deliberating, arms folded
+          juiz.peso = (juiz.peso ?? 0) + ((martelando ? 1 : 0) - (juiz.peso ?? 0)) * Math.min(1, dt * 7)
+          juiz.boneco.acao(estado.ato === "deliberacao" && !martelando ? clipe(juiz, "emburrado") : clipe(juiz, "em_pe"), { transicao: 0.5 })
+          if (juiz.peso > 0.03 && juiz.maoSolta) {
+            cabecaMartelo.children[0].getWorldPosition(pontaMartelo)
+            juiz.boneco.alcancar({ R: juiz.maoSolta.clone().lerp(pontaMartelo, juiz.peso) })
+          } else juiz.boneco.alcancar({})
+          juiz.boneco.olhar(quemFoco ? Math.atan2(quemFoco.boneco.raiz.position.x - juiz.boneco.raiz.position.x, quemFoco.boneco.raiz.position.z - juiz.boneco.raiz.position.z) * 0.6 : Math.sin(s * 0.3) * 0.2, 0.15)
+          juiz.boneco.atualizar(s)
+          // where the hand hangs in the idle, for the next reach to start from
+          if (juiz.peso <= 0.03) juiz.boneco.osso("maoR", (juiz.maoSolta ??= new V3()))
+        }
+
+        // the cell dropping, bouncing, or going back up
+        if (cela.visible) {
+          const u = cela.userData
+          if (u.subindo) {
+            cela.position.y += dt * 18
+            if (cela.position.y > 32) {
+              cela.visible = false
+              u.subindo = false
+            }
+          } else if (u.caindo) {
+            u.v -= 70 * dt
+            cela.position.y += u.v * dt
+            if (cela.position.y <= 0) {
+              cela.position.y = 0
+              if (u.quicou < 1 && u.v < -10) {
+                u.v = -u.v * 0.18
+                u.quicou++
+                tocar("grade")
+                tremor = 1.2
+                soltar(new V3(DOCA.x, 0.6, DOCA.z + CD / 2), { n: 10, vel: 3, faisca: false })
+                soltar(new V3(DOCA.x, 0.6, DOCA.z - CD / 2), { n: 6, vel: 3, faisca: false })
+                tocar("oh")
+                plateiaReage("oh", 2.5)
+                const p = reuDe()
+                if (p) gesto(p, "nao", 1.5, "triste")
+              } else {
+                u.caindo = false
+                u.v = 0
+              }
+            }
+          }
+        }
+        // the sentence's countdown over the cell
+        const pena = $("pena")
+        if (prisao && !fuga) {
+          const falta = Math.max(0, Math.ceil((prisao.ate - Date.now()) / 1000))
+          pena.hidden = false
+          pena.textContent = `PRESO · ${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, "0")}`
+          const pt = naTela(new V3(DOCA.x, CH + 1.4 + cela.position.y, DOCA.z))
+          pena.style.left = `${pt.x}px`
+          pena.style.top = `${pt.y}px`
+          if (falta === 0 && !DEMO) soltarDaCela()
+        } else pena.hidden = true
+
+        // the escape
+        if (fuga) {
+          const p = pessoas.get(fuga.login)
+          const t = (agora - fuga.desde) / 1000
+          const b = p?.boneco
+          if (b && p.pronto) {
+            const barraA = abertas[0].g
+            const barraB = abertas[1].g
+            const ponto = new V3((barraA.position.x + barraB.position.x) / 2 + DOCA.x, 5.2, DOCA.z + CD / 2)
+            if (fuga.fase === "serrar") {
+              // turned to the front bars, the file in the right hand going back and forth
+              b.acao(clipe(p, "em_pe"))
+              b.raiz.rotation.y = 0
+              const vai = Math.sin(t * Math.PI * 2 * 1.65)
+              const mao = ponto.clone().add(new V3(vai * 0.9, 0, -0.6))
+              b.alcancar({ R: mao })
+              const mp = b.osso("maoR", new V3())
+              if (mp) {
+                lima.position.copy(mp)
+                lima.rotation.set(0, Math.PI / 2 + vai * 0.2, 0)
+              }
+              if (Math.random() < dt * 30) soltar(ponto.clone().add(new V3(vai * 0.5, (Math.random() - 0.5) * 0.6, 0.2)), { n: 3, vel: 5 })
+              if (t > 2.7) {
+                fuga.fase = "dobrar"
+                fuga.desde = agora
+                lima.visible = false
+                b.alcancar({})
+                tocar("grade")
+                soltar(ponto, { n: 18, vel: 7 })
+              }
+            } else if (fuga.fase === "dobrar") {
+              const k = Math.min(1, t / 0.5)
+              barraA.rotation.z = 0.45 * k
+              barraB.rotation.z = -0.45 * k
+              barraA.position.x = abertas[0].base.x - 0.5 * k
+              barraB.position.x = abertas[1].base.x + 0.5 * k
+              if (t > 0.9) {
+                fuga.fase = "sair"
+                fuga.desde = agora
+                // out of the dock (its floor) down to the court's floor, the hips always over the feet
+                const q = p.quadril ?? 0
+                // in front of the defence (her table's front edge runs from (-10.4, -6.6) to (-18.2, -3.1)), round its end, to the door
+                fuga.passos = [new V3(DOCA.x, 0.5 + q, DOCA.z + CD / 2 + 2.5), new V3(-10, q, 1), new V3(-22, q, -0.5), new V3(-27, q, -8), new V3(PORTA.x + 3.5, q, PORTA.z)]
+                b.acao(clipe(p, "andar"))
+                alarme(true, 9)
+                carimbar("FUGIU!", { cor: "#d6283a", sub: "O réu escapou" })
+                plateiaReage("festa", 6)
+                tocar("oh")
+                setTimeout(() => tocar("passos", 16), 200)
+                p.tag?.classList.add("fala")
+                $("pena").hidden = true
+              }
+            } else if (fuga.fase === "sair") {
+              const alvo = fuga.passos[0]
+              const pos = b.raiz.position
+              const dir = alvo.clone().sub(pos)
+              dir.y = 0
+              const dist = dir.length()
+              const vel = (b.passada("andar") || 0.9) * b.raiz.scale.x * 1.8
+              if (dist < 0.4) {
+                fuga.passos.shift()
+                if (!fuga.passos.length) {
+                  fuga.fase = "porta"
+                  fuga.desde = agora
+                  tocar("porta")
+                }
+              } else {
+                dir.normalize()
+                pos.addScaledVector(dir, Math.min(dist, vel * dt))
+                pos.y += (alvo.y - pos.y) * Math.min(1, dt * 4)
+                const giro = Math.atan2(dir.x, dir.z)
+                let d = giro - b.raiz.rotation.y
+                d = Math.atan2(Math.sin(d), Math.cos(d))
+                b.raiz.rotation.y += d * Math.min(1, dt * 10)
+              }
+            } else if (fuga.fase === "porta") {
+              const k = Math.min(1, t / 0.6)
+              folha.rotation.y = -1.4 * Math.sin(k * Math.PI)
+              if (t > 0.3) b.raiz.position.x -= dt * 12
+              if (t > 0.5) b.raiz.visible = false
+              if (t > 1.2) {
+                fuga.fase = "fora"
+                fuga.desde = agora
+                p.fugiu = true
+                $("procurado-quem").textContent = nomes.get(p.login) ?? p.login
+                $("procurado").classList.add("on")
+                p.tag.style.opacity = 0
+                tocar("tum")
+              }
+            }
+          }
+        }
+
+        // the alarm's light
+        const ligado = agora < alarmeAte
+        const pulso = ligado ? 0.5 + 0.5 * Math.sin(s * 9) : 0
+        giroflex.forEach((l, k) => (l.intensity = ligado ? 900 * (0.5 + 0.5 * Math.sin(s * 9 + k * Math.PI)) : 0))
+        lampadas.forEach((m, k) => m.material.color.set(ligado && Math.sin(s * 9 + k * Math.PI) > 0 ? "#ff3040" : "#5a1015"))
+        $("alarme").style.opacity = (pulso * 0.75).toFixed(3)
+
+        // sparks and dust
+        for (let i = particulas.length - 1; i >= 0; i--) {
+          const q = particulas[i]
+          q.t += dt
+          if (q.faisca) q.v.y -= 30 * dt
+          q.m.position.addScaledVector(q.v, dt)
+          if (!q.faisca) {
+            q.m.scale.setScalar(1 + q.t * 2.5)
+            q.m.material.opacity = 0.6 * (1 - q.t / q.vida)
+          }
+          if (q.t > q.vida) {
+            cena.remove(q.m)
+            if (!q.faisca) q.m.material.dispose()
+            particulas.splice(i, 1)
+          }
+        }
+
+        // the people: heads to whoever has the word, the gallery's reactions, tags and balloons
+        for (const p of pessoas.values()) {
+          const b = p.boneco
+          if (!p.pronto) continue
+          const r = p.reacaoAte > agora ? p.reacao : null
+          if (p.lugar !== undefined) {
+            const l = lugares[p.lugar]
+            let y = l.y + ASSENTO_Y
+            if (r === "pe") {
+              // "Todos de pé": standing up for the court
+              if (b.tem("em_pe")) b.acao("em_pe")
+              y = l.y + (p.quadril ?? 0)
+            } else if (r === "festa") {
+              // cheering bouncing on the bench, so the court behind them stays in view
+              b.acao(clipe(p, "sentado_falando", "sentado"))
+              y += Math.abs(Math.sin(s * 7 + p.fase)) * 1.3
+              b.raiz.rotation.y = Math.PI + Math.sin(s * 3 + p.fase) * 0.4
+            } else {
+              b.acao(clipe(p, agora < p.falaAte ? "sentado_falando" : "sentado_quieto", "sentado"))
+              b.raiz.rotation.y += (Math.PI - b.raiz.rotation.y) * Math.min(1, dt * 4)
+            }
+            b.raiz.position.y += (y - b.raiz.position.y) * Math.min(1, dt * 10)
+          }
+          // the head: to whoever has the word, else ahead; turned round to look back when they talk
+          let olha = 0
+          if (r === "oh") olha = Math.sin(s * 2 + (p.fase ?? 0)) * 0.3
+          else if (quemFoco && quemFoco !== p) {
+            const d = quemFoco.boneco.raiz.position.clone().sub(b.raiz.position)
+            let g = Math.atan2(d.x, d.z) - b.raiz.rotation.y
+            g = Math.atan2(Math.sin(g), Math.cos(g))
+            olha = Math.max(-1.1, Math.min(1.1, g))
+          }
+          // a role standing in their place: the idle, their hands talking while they talk, arms folded in the cell, or
+          // a reaction for a moment (the verdict, an objection)
+          if (p.papel && !(fuga && fuga.login === p.login) && !p.fugiu) {
+            const g = p.gesto && p.gesto.ate > agora ? p.gesto : null
+            b.acao(g ? clipe(p, g.nome) : p.preso ? clipe(p, "emburrado") : clipe(p, "em_pe"), { transicao: 0.4 })
+            b.emocao(g?.cara ?? (p.preso ? "triste" : "normal"))
+            // talking: the hands go up in front of the chest and move with the words (the kit's talking clips bring
+            // their emote's objects), eased in from where they hang and back
+            const fala = !g && !p.preso && agora < p.falaAte
+            p.pesoFala = (p.pesoFala ?? 0) + ((fala ? 1 : 0) - (p.pesoFala ?? 0)) * Math.min(1, dt * 5)
+            if (p.pesoFala > 0.03 && p.maoSolta) {
+              const alt = p.altura ?? 8, t = s * 2.4 + p.desfase
+              const mao = (lado, k) => {
+                const solta = p.maoSolta[lado]
+                const fala = new V3(
+                  Math.sign(solta.x || (lado === "R" ? -1 : 1)) * (0.07 + 0.025 * Math.sin(t * k)) * alt,
+                  (0.14 + 0.03 * Math.sin(t * 1.7 * k + k)) * alt,
+                  (0.1 + 0.02 * Math.cos(t * 1.3 * k)) * alt,
+                )
+                return b.raiz.localToWorld(solta.clone().lerp(fala, p.pesoFala * (lado === "L" ? 0.55 + 0.45 * Math.sin(t * 0.5) : 1)))
+              }
+              b.alcancar({ R: mao("R", 1), L: mao("L", 0.8) })
+            } else b.alcancar({})
+          } else if (p.lugar !== undefined) b.emocao(r === "festa" ? "alegre" : r === "oh" ? "grito" : "normal")
+          // the gavel's hits turn every head to the judge
+          if (martelando) {
+            const g = Math.atan2(JUIZ_POS.x - b.raiz.position.x, JUIZ_POS.z - b.raiz.position.z) - b.raiz.rotation.y
+            olha = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(g), Math.cos(g))))
+          }
+          p.olhar += (olha - p.olhar) * Math.min(1, dt * 5)
+          b.olhar(p.olhar, r === "calar" ? 0.35 : 0)
+          // each at their own point of the clip, so nobody moves in step
+          b.atualizar(s + (p.desfase ??= Math.random() * 10))
+          // where the hands hang (in raiz's frame), for the talking hands to start from
+          if (p.papel && !(p.pesoFala > 0.03)) {
+            p.maoSolta ??= { R: new V3(), L: new V3() }
+            for (const lado of ["R", "L"]) if (b.osso(`mao${lado}`, p.maoSolta[lado])) b.raiz.worldToLocal(p.maoSolta[lado])
+          }
+          const ptTopo = p.tag || p.balao || p.nomezinho ? naTela(topo(p)) : null
+          if (p.tag) {
+            p.tag.style.left = `${ptTopo.x}px`
+            p.tag.style.top = `${ptTopo.y}px`
+            p.tag.style.opacity = b.raiz.visible && !p.fugiu ? 1 : 0
+          }
+          if (p.nomezinho) {
+            const pt = naTela(b.raiz.position.clone().add(new V3(0, -1.2, 0)))
+            p.nomezinho.style.left = `${pt.x}px`
+            p.nomezinho.style.top = `${Math.min(H - 30, pt.y + 30)}px`
+          }
+          if (p.balao) {
+            if (agora > p.falaAte) {
+              p.balao.remove()
+              p.balao = null
+            } else {
+              // a role's balloon is big only while they have the word, so last act's line steps back
+              if (p.papel) {
+                const comPalavra = atoAtual().quem && estado.papeis?.[atoAtual().quem] === p.login
+                p.balao.classList.toggle("grande", Boolean(comPalavra))
+                p.balao.classList.toggle("calado", !comPalavra)
+              }
+              baloes.push({ el: p.balao, x: ptTopo.x, y: ptTopo.y - (p.tag ? 64 : 0) })
+            }
+          }
+        }
+        arrumarBaloes(baloes)
+        baloes.length = 0
+        render.render(cena, camera)
+      }
+      // Balloons never cover each other: the one with the word first, the others moved up over whatever they'd cover.
+      const baloes = []
+      function arrumarBaloes(lista) {
+        lista.sort((a, b) => Number(b.el.classList.contains("grande")) - Number(a.el.classList.contains("grande")))
+        const postos = []
+        for (const b of lista) {
+          const w = b.el.offsetWidth, h = b.el.offsetHeight
+          // off the screen's edges and, up high, off the order of the session on the right
+          b.x = Math.max(40 + w / 2, Math.min(W - (b.y - h < 520 ? 412 : 40) - w / 2, b.x))
+          let y = b.y
+          for (let volta = 0; volta < 6; volta++) {
+            const bate = postos.find((o) => Math.abs(o.x - b.x) < (o.w + w) / 2 + 8 && y > o.y - o.h - 8 && y - h < o.y + 8)
+            if (!bate) break
+            y = bate.y - bate.h - 10
+          }
+          postos.push({ x: b.x, y, w, h })
+          b.el.style.left = `${b.x}px`
+          b.el.style.top = `${Math.max(h + 8, y)}px`
+        }
+      }
+      let ultimoFundo = -1e9
+      function laco(agora) {
+        requestAnimationFrame(laco)
+        if (!noAr) return
+        // the room behind him barely changes: twice a second is plenty
+        if (FUNDO && agora - ultimoFundo < 500) return
+        ultimoFundo = agora
+        quadro(agora)
+      }
+      requestAnimationFrame(laco)
+      desenharCaso()
+
+      // ---------- the demo: a whole session, then the prison and the escape ----------
+      if (DEMO) {
+        const plateia = ["neilahm", "srsu_", "lufe_0407", "duoiinggoo", "woody_fdp", "mukkal13", "erikmd01", "zen_rl", "victor", "bia_rl", "kaique", "tetezinha"]
+        const elenco = { reu: "o_jkxss", acusador: "exp0nja", promotor: "hartzws", defesa: "leila_m_30" }
+        const nomesDemo = { o_jkxss: "o_JKXSS", exp0nja: "Exp0nja", hartzws: "hartzws", leila_m_30: "leila_m_30" }
+        for (const [l, n] of Object.entries(nomesDemo)) nomes.set(l, n)
+        const caso = { numero: 1, titulo: "O Povo contra o_JKXSS", acusacao: "roubou o gol da cara do próprio companheiro de time" }
+        const falas = {
+          acusacao: [["exp0nja", "Excelência, a bola ia entrar sozinha e ele tocou nela na linha"]],
+          ataque: [["hartzws", "Peço a pena máxima: cadeia!"], ["exp0nja", "Tá no replay, juiz"]],
+          defesa: [["leila_m_30", "Meu cliente só garantiu o gol! Ninguém estava lá!"], ["o_jkxss", "isso mesmo"]],
+          reu: [["o_jkxss", "eu faria de novo"]],
+        }
+        const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+        const ROTEIRO = async () => {
+          await Promise.all(plateia.map((l, k) => espera(k * 120).then(() => sentarNaPlateia(l))))
+          aplicarEstado({ caso, papeis: elenco, ato: "abertura", veredito: null, pena: null })
+          await espera(4500)
+          const rapido = Number(params.get("rapido")) || 1
+          for (const ato of ["acusacao", "ataque", "defesa", "reu"]) {
+            aplicarEstado({ ato })
+            await espera(900 / rapido)
+            for (const [quem, texto] of falas[ato]) {
+              falar(quem, texto)
+              await espera(2600 / rapido)
+            }
+            if (ato === "defesa") {
+              comando({ acao: "objecao", resultado: "negada" })
+              await espera(2600 / rapido)
+            }
+          }
+          aplicarEstado({ ato: "deliberacao" })
+          await espera(3500 / rapido)
+          aplicarEstado({ ato: "sentenca", veredito: "culpado", pena: "cadeia" })
+          await espera(4200)
+          comando({ acao: "prender", segundos: 120 })
+          await espera(5500)
+          falar("o_jkxss", "vocês não vão me segurar aqui")
+          await espera(2500)
+          comando({ acao: "fuga" })
+          await espera(17000)
+          comando({ acao: "recapturar" })
+        }
+        ROTEIRO()
+      }
+      /** The sounds logged so far, rendered offline as a WAV (base64), from the page's start, for `dur` seconds. */
+      window.__renderizarSom = async (dur) => {
+        const sr = 48000
+        const off = new OfflineAudioContext(2, Math.ceil(sr * dur), sr)
+        const mestre = off.createGain()
+        mestre.gain.value = 0.8
+        mestre.connect(off.destination)
+        const ruidoBuf = off.createBuffer(1, sr * 2, sr)
+        const d = ruidoBuf.getChannelData(0)
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+        const real = audio
+        audio = { ctx: off, mestre, ruidoBuf }
+        for (const { nome, args, t } of sonsTocados) SONS[nome]?.(t / 1000 + 0.02, ...args)
+        audio = real
+        const buf = await off.startRendering()
+        const n = buf.length
+        const wav = new DataView(new ArrayBuffer(44 + n * 4))
+        const escrever = (o, txt) => [...txt].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)))
+        escrever(0, "RIFF")
+        wav.setUint32(4, 36 + n * 4, true)
+        escrever(8, "WAVEfmt ")
+        wav.setUint32(16, 16, true)
+        wav.setUint16(20, 1, true)
+        wav.setUint16(22, 2, true)
+        wav.setUint32(24, sr, true)
+        wav.setUint32(28, sr * 4, true)
+        wav.setUint16(32, 4, true)
+        wav.setUint16(34, 16, true)
+        escrever(36, "data")
+        wav.setUint32(40, n * 4, true)
+        const L = buf.getChannelData(0)
+        const R = buf.getChannelData(1)
+        for (let i = 0; i < n; i++) {
+          wav.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true)
+          wav.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true)
+        }
+        const u8 = new Uint8Array(wav.buffer)
+        let bin = ""
+        for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode(...u8.subarray(i, i + 32768))
+        return btoa(bin)
+      }
+      window.__tribunal = { aplicarEstado, comando, prender, fugir, recapturar, estado: () => estado, pessoas, camera, THREE }
+    </script>
+  </body>
+</html>

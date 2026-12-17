@@ -15,6 +15,13 @@
       The files: palmas.wav is a public-domain recording (brand/README.md says which), john.wav is the sound of
       John Rocket League's video (made for Luan and posted in the Discord server, 2026-11-26; 0.9 to 6.9 s, faded), the
       rest are made by sons.js (brand/twitch/sons.mjs renders them; its lance, Sigma's sting, is no longer played). ?som=palmas plays one on a click, to try it in a browser.
+
+      The goal's song (gol.js, "muan-lar-TINS"; Luan, 2026-12-15: it plays on his own matches' goals too, not only
+      in the Campeonato): on the Partidas dock's goals ("muanlartins-torcida", { tipo: "gol" }), which come only from a
+      match he plays: ours "normal", "golaco" from 100 km/h, "decisivo" in overtime; theirs "contra". Never in a
+      private match (`privada`): the Campeonato scene plays its own there. In the stadium's style, as the Campeonato's.
+      Here, so it goes on every track (the stand's sound is the narrator's, kept off the recording) and in his
+      headphones. ?gol=0 leaves it out; ?gol=<style> another of gol.js's TEMAS; ?gol=golaco plays one on a click.
     -->
     <style>
       html,
@@ -25,8 +32,9 @@
     </style>
   </head>
   <body>
+    <script src="gol.js"></script>
     <script>
-      const SONS = ["palmas", "uuuh", "tambor", "john"]
+      const SONS = ["palmas", "uuuh", "tambor", "john", "cinema"]
       const ctx = new AudioContext()
       const out = ctx.createGain()
       out.connect(ctx.destination)
@@ -63,8 +71,53 @@
         source.onended = () => playing[name] === source && delete playing[name]
       }
       addEventListener("muanlartins-som", ({ detail }) => play(detail?.som))
-      const tryOne = new URLSearchParams(location.search).get("som")
+      const params = new URLSearchParams(location.search)
+      const tryOne = params.get("som")
       if (tryOne) addEventListener("click", () => play(tryOne))
+
+      // ---------- the goal's song ----------
+      const GOL = params.get("gol")
+      const TEMA = window.Gol?.TEMAS[GOL] ? GOL : "estadio"
+      // gol.js's synth comes out ~6 dB over the recordings (the Campeonato's NIVEL_MUSICA, measured offline)
+      const NIVEL_GOL = 0.5
+      let torcidaGol = null
+      fetch("sons/campeonato/torcida-jogo.mp3")
+        .then((r) => r.arrayBuffer())
+        .then((bytes) => ctx.decodeAudioData(bytes))
+        .then((buffer) => (torcidaGol = buffer))
+        .catch(() => {})
+      let golTocando = null
+      function musicaDoGol(versao) {
+        if (GOL === "0" || !window.Gol?.PARTITURAS[versao]) return
+        ctx.resume()
+        const g = ctx.createGain()
+        g.gain.value = NIVEL_GOL
+        // the renderer's glue (brand/twitch/gol.mjs), so it sounds as the previews did
+        const cola = ctx.createDynamicsCompressor()
+        cola.threshold.value = -14
+        cola.ratio.value = 3
+        cola.attack.value = 0.01
+        cola.release.value = 0.2
+        cola.connect(g).connect(out)
+        // a goal over the last one's song cuts it
+        if (golTocando) {
+          const velho = golTocando
+          velho.gain.setTargetAtTime(0, ctx.currentTime, 0.08)
+          setTimeout(() => velho.disconnect(), 800)
+        }
+        golTocando = g
+        const seg = window.Gol.tocar(ctx, cola, TEMA, versao, { inicio: ctx.currentTime + 0.05, torcida: torcidaGol })
+        setTimeout(() => {
+          g.disconnect()
+          if (golTocando === g) golTocando = null
+        }, (seg + 2) * 1000)
+      }
+      const versaoDoGol = ({ nosso, kmh, prorrogacao }) => (!nosso ? "contra" : prorrogacao ? "decisivo" : (kmh ?? 0) >= 100 ? "golaco" : "normal")
+      addEventListener("muanlartins-torcida", ({ detail }) => {
+        if (detail?.tipo !== "gol" || detail.privada) return
+        musicaDoGol(versaoDoGol(detail))
+      })
+      if (window.Gol?.PARTITURAS[GOL]) addEventListener("click", () => musicaDoGol(GOL))
     </script>
   </body>
 </html>

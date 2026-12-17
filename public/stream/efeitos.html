@@ -23,6 +23,16 @@
         epoch ms), and tocador.html plays its sting (sons/john.wav, the art's video's own sound). Only by hand (Luan's
         choice, 2026-11-08): nothing fires it on its own. Until 2026-11-24 it was a scene the dock cut to and back from,
         one per game; until 2026-11-26 it turned him into Sigma (filtros/sigma/, still on the Filtros dock's list).
+        Since 2026-12-08 the filter comes first: the dock asks for it as a visit that waits, and the layer, the zoom
+        and the sting start once the camera filters say it's ready (the camera opened, his face found; PREPARO at most),
+        so the zoom never shows his plain picture before John comes (Luan: "precisa de um pré-load").
+      - Absolute Cinema (F8; Luan, 2026-12-08, the meme): the same moment with the camera filters' Absolute Cinema
+        (filtros/cinema/: his picture as a black and white film still, "ABSOLUTE" small over a big "CINEMA" under
+        his face) and its sound (sons/cinema.wav, a trailer's brass hit and a projector), 5 s, without the speed lines; in
+        a game scene zoomed like John's, elsewhere (Conversa) in the camera's own box. It also comes from his gesture,
+        both hands open and raised beside his head, far apart, when the Filtros dock's "Cinema no gesto" is on (off
+        by default: watching for it keeps the camera open): the page tells this dock through the Filtros dock (a
+        CustomEvent { filtros: { tipo: "cinema" } }).
       - Respiração (F3): the calm scene (respiracao.html; "Terapia" until 2026-12-01, when that name went to the
         therapist's scene, consultorio.html, a scene like Conversa), on its own stinger, "Água" (transicao-terapia.webm; a fade until
         2026-11-14, and still if OBS lacks it).
@@ -185,6 +195,7 @@
       <button class="primary" id="lance">John Rocket League <kbd>F2</kbd></button>
       <button id="respiracao">Respiração <kbd>F3</kbd></button>
       <button id="voltar">Voltar <kbd>F4</kbd></button>
+      <button id="cinema">Absolute Cinema <kbd>F8</kbd></button>
     </div>
     <p class="note" id="volta"></p>
     <div id="jogo-na-cena" style="display: none; margin-top: 8px">
@@ -253,12 +264,16 @@
             (/valorant/i.test(scene ?? "") ? "val" : /^RL\b|rocket league/i.test(scene ?? "") ? "rl" : /diversos/i.test(scene ?? "") ? "div" : undefined))
       const isGameScene = (scene) => !!gameOf(scene) && !EFFECTS.includes(scene)
       // F2 and F4: silent media sources, like the sounds', so the dock decides what they do.
-      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Voltar ao jogo": () => voltar() }
+      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Cinema": () => cinema(), "Gatilho · Voltar ao jogo": () => voltar() }
       // The Lance ruim layer: a nested scene hidden at the top of Jogo, holding the camera again to zoom it.
       const LANCE = "Lance ruim"
       const CAMERA = "Câmera"
       const FILTROS = "Filtros"
       const HOLD = 6000
+      // Absolute Cinema's moment (its sound, sons/cinema.wav, is 5.2 s), and lance.html's source in the layer, whose
+      // speed lines are John's only.
+      const HOLD_CINEMA = 5000
+      const EFEITO_LANCE = "Efeito · Lance ruim"
       // Name on the button, OBS's trigger (a silent media source, brand/twitch/obs.py), its hotkey and the sound
       // tocador.html plays.
       const SONS = [
@@ -326,6 +341,7 @@
             lanceDesligado()
           } else if (op === 5) {
             if (d.eventType === "CurrentProgramSceneChanged") changed(d.eventData.sceneName)
+            if (d.eventType === "CustomEvent" && d.eventData?.filtros) sinalDosFiltros(d.eventData.filtros)
             if (d.eventType === "SceneItemEnableStateChanged" && d.eventData.sceneName === JOGO) lerJogo()
             if (d.eventType === "SceneTransitionStarted") transitionStarted()
             if (d.eventType === "SceneTransitionEnded") transitionEnded()
@@ -523,28 +539,64 @@
       }
 
       /**
-       * John on the camera while it's big: a visit (filtros.html) that ends as the camera shrinks back, `ate` in
-       * epoch ms, with `desde` the moment's start (the page's camera may take a moment to open, and its transformation
-       * keeps to the sting's time). The page takes one visit at a time, so a viewer's ability on the camera waits for
-       * the next one.
+       * The camera filters' signals (filtros.html's `sinal`, which the Filtros dock passes on as obs-websocket's
+       * CustomEvent { filtros: { tipo, em, … } }): "pronto", the moment's filter ready on the camera (`filtro`), and
+       * "cinema", Absolute Cinema's gesture seen.
        */
-      function john(ate) {
-        cameraLivre = Math.max(cameraLivre, ate + 2000)
-        const visita = { filtro: "john", acao: "lance", ate, desde: Date.now() }
-        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: { visita } } })
+      let aoProntoDosFiltros = null
+      function sinalDosFiltros(s) {
+        if (!s || Date.now() - s.em > 5000) return
+        if (s.tipo === "pronto") aoProntoDosFiltros?.(s.filtro)
+        if (s.tipo === "cinema") cinema()
       }
+      const emitirFiltro = (event_data) =>
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data } })
+      // The preload (Luan, 2026-12-08: the Lance ruim "precisa de um pré-load pra funcionar bem com o filtro do John"):
+      // the camera filters usually have the camera closed, and opening it and finding his face took long enough that
+      // the zoom showed his plain picture before John came. Now the filter is asked first, as a visit that waits
+      // (`espera`), and the zoom and the sound start once the page says it's ready, or after PREPARO ms without word
+      // (the Filtros dock closed, the source off).
+      const PREPARO = 2500
 
-      // John (see the header): in a game scene, the layer on with the camera from its frame to the whole screen, a
-      // little past it, John on him, and back; none outside a game.
-      async function lance() {
-        if (zooming || !isGameScene(current)) return
+      /**
+       * A moment on the camera (John's Lance ruim, Absolute Cinema): its filter on him as a visit (filtros.html's),
+       * then, once it's ready, its sound and, in a game scene, the Lance ruim layer with the camera zoomed from its
+       * frame to the whole screen, a little past it, held `hold` ms and back; `linhas` the layer's speed lines
+       * (lance.html) with it. Outside a game scene (`soNoJogo` false) it plays in the camera's own box. The visit ends
+       * (`ate`, epoch ms) as the camera shrinks back; it starts at `desde`, the sound's start, so its beats keep to the
+       * sound's. The page takes one visit at a time, so a viewer's ability on the camera waits for the next one.
+       */
+      async function momento({ filtro, acao, som, hold, linhas, soNoJogo, botao }) {
+        if (zooming || !ready || BREAKS.includes(current)) return
+        const jogo = isGameScene(current)
+        if (soNoJogo && !jogo) return
         zooming = true
-        $("lance").classList.add("active")
+        $(botao).classList.add("active")
         try {
-          const video = await request("GetVideoSettings")
-          const p = await lancePecas()
-          if (!video || !p) return
-          await nosQuadros(p)
+          const pronto = new Promise((resolve) => {
+            aoProntoDosFiltros = (f) => f === filtro && resolve(true)
+            setTimeout(() => resolve(false), PREPARO)
+          })
+          emitirFiltro({ visita: { filtro, acao, espera: true } })
+          const video = jogo ? await request("GetVideoSettings") : null
+          const p = jogo ? await lancePecas() : null
+          if (p) {
+            await nosQuadros(p)
+            const efeito = await request("GetSceneItemId", { sceneName: LANCE, sourceName: EFEITO_LANCE })
+            if (efeito) await request("SetSceneItemEnabled", { sceneName: LANCE, sceneItemId: efeito.sceneItemId, sceneItemEnabled: linhas })
+          }
+          await pronto
+          aoProntoDosFiltros = null
+          // It shrinks back from hold - 300 ms for 280 ms: the filter goes with it.
+          const ate = Date.now() + hold - 20
+          cameraLivre = Math.max(cameraLivre, ate + 2000)
+          const started = performance.now()
+          emitirFiltro({ vai: { ate, desde: Date.now() } })
+          if (!video || !p) {
+            play(som)
+            await wait(hold)
+            return
+          }
           const ids = p.pecas.map((x) => x.id)
           const f = p.pecas[0].frame
           const from = { positionX: f.positionX, positionY: f.positionY, boundsWidth: f.boundsWidth, boundsHeight: f.boundsHeight }
@@ -554,21 +606,23 @@
           // emblem stay on screen (and Sigma's jaw did) (at 1.3, the face's zoom until 2026-11-24, the chin sat on the bottom edge).
           const Z = 1.12
           const to = { boundsWidth: W * Z, boundsHeight: H * Z, positionX: (W - W * Z) / 2, positionY: -(H * Z - H) * 0.25 }
-          const started = performance.now()
-          // It shrinks back from HOLD - 300 ms for 280 ms: John goes with it.
-          john(Date.now() + HOLD - 20)
           await camadaLigada(p, true)
-          play("john")
+          play(som)
           await animate(ids, from, to, 300, easeOutBack)
           await animate(ids, to, to, 450, (x) => x, 26 * (W / 1920))
-          await wait(Math.max(0, HOLD - 300 - (performance.now() - started)))
+          await wait(Math.max(0, hold - 300 - (performance.now() - started)))
           await animate(ids, to, from, 280, easeInCubic)
           await camadaLigada(p, false)
         } finally {
+          aoProntoDosFiltros = null
           zooming = false
-          $("lance").classList.remove("active")
+          $(botao).classList.remove("active")
         }
       }
+      // John (see the header): only in a game scene.
+      const lance = () => momento({ filtro: "john", acao: "lance", som: "john", hold: HOLD, linhas: true, soNoJogo: true, botao: "lance" })
+      // Absolute Cinema (see the header): zoomed in a game scene, in the camera's box elsewhere (Conversa).
+      const cinema = () => momento({ filtro: "cinema", acao: "cinema", som: "cinema", hold: HOLD_CINEMA, linhas: false, soNoJogo: false, botao: "cinema" })
       // Decided once free: pressed during the fade into Respiração, it leaves Respiração for the scene before.
       function voltar() {
         whenFree(() => {
@@ -617,6 +671,7 @@
       }
 
       $("lance").onclick = lance
+      $("cinema").onclick = cinema
       $("respiracao").onclick = () => whenFree(() => current !== RESPIRACAO && request("SetCurrentProgramScene", { sceneName: RESPIRACAO }))
       $("voltar").onclick = voltar
 
@@ -654,6 +709,18 @@
       // --- Sounds ---------------------------------------------------------------------------------------------
       /** Has tocador.html play a sound (obs-browser hands the event to every browser source). */
       function play(som) {
+        // In the Campeonato scene, the crowd's palmas and tambor are the stadium's (2026-12-15: real recordings, drawn
+        // and layered each time, campeonato.html's torcida-sons.js), through the docks' shared storage, when the
+        // scene's page answers (its `campeonato:estado` is fresh); else tocador.html's as everywhere (the uuuh too).
+        if (current === "Campeonato" && ["palmas", "tambor"].includes(som)) {
+          try {
+            const e = JSON.parse(localStorage.getItem("campeonato:estado") || "null")
+            if (e && Date.now() - e.em < 15000) {
+              localStorage.setItem("campeonato:som", JSON.stringify({ acao: "tocar", tipo: som, em: Date.now() }))
+              return
+            }
+          } catch {}
+        }
         request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-som", event_data: { som } } })
       }
       function triggered(input) {

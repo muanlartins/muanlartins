@@ -62,8 +62,10 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   falling), "bonk" (a cartoon knock), "coro" (a choir's "aaah") and "laser" (laser eyes), all synthesised.
 - "impactos" take "choque": s (11-20): the half ("onde") flickers between its negative in electric blue and a cold
   glare, two frames each, for that long (an electrocution; with "tremor" and the "zap").
-- "borrar": [{"de", "ate", "x", "y", "w", "h"}] (the short's pixels): blurred past reading, for other players' names
-  (the scoreboard in the game's square after a match).
+- "borrar": [{"de", "ate", "x", "y", "w", "h"}] (the short's pixels): blurred past reading. **Never for players'
+  names in a live's reel** (Luan, 2026-12-04 and again 2026-12-14: "por que caralhos você tapou o nome das
+  pessoas"): the game's names, the scoreboard's included, stay as the live showed them. Only for something that must
+  not show at all (a private message, a password on screen).
 - "capa": the cover's second (a frame of the short), or the cover drawn in the lives' thumbnail style, as
   capa.py takes it ({"quadro", "origem", "fundo", "texto", "emblema"}).
 

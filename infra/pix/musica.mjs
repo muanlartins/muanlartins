@@ -147,7 +147,9 @@ export async function gerar(pedido, { chave, fetch: buscar = fetch, prazo = 95_0
   if (!r.ok) {
     const erro = j?.error ?? {}
     const recusada = erro.code === "prohibited_content" || /blocked|prohibited|safety/i.test(String(erro.message ?? ""))
-    return { ok: false, recusada, motivo: recusada ? RECUSA : `HTTP ${r.status}: ${String(erro.message ?? erro.code ?? "").slice(0, 160)}` }
+    // Google's own words too (the dock shows them): it never says what in the text it refused, but keep what it says.
+    const crua = linha(`HTTP ${r.status} ${erro.code ?? ""}: ${erro.message ?? ""}`, 300)
+    return { ok: false, recusada, motivo: recusada ? RECUSA : `HTTP ${r.status}: ${String(erro.message ?? erro.code ?? "").slice(0, 160)}`, erro: crua }
   }
   const blocos = (j?.steps ?? []).flatMap((s) => (s.type === "model_output" ? s.content ?? [] : []))
   const audio = blocos.find((b) => b.type === "audio" && typeof b.data === "string")

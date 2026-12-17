@@ -43,7 +43,9 @@
       assists, saves, shots, touches, aerials and demos, or Valorant's K/D/A,
       ACS, headshots, first kills and damage per round from its summary; until
       the next match starts, five minutes at most. ?numeros=0 leaves it out;
-      ?demo plays one of each.
+      ?demo plays one of each. While the Discord call's row is on (voz.html,
+      `voz:conversa`), the card takes only the room left of it, the result
+      over the numbers and their short names.
     -->
     <style>
       .ground {
@@ -177,7 +179,22 @@
       // The match that just ended, in the topic's place.
       if (params.get("numeros") !== "0") {
         const below = document.querySelector(".below")
-        fimDePartida(document.getElementById("fim-de-partida"), { aoMostrar: (sim) => below.classList.toggle("fora", sim) })
+        const fim = document.getElementById("fim-de-partida")
+        fimDePartida(fim, { aoMostrar: (sim) => below.classList.toggle("fora", sim) })
+        // The Discord call's row (voz.html?lugar=conversa, its own source) sits on the card's right end: while it
+        // shows, the card ends 40 px short of it, the result over the numbers (2026-12-14: they overlapped).
+        const abrirEspaco = () => {
+          let call = null
+          try {
+            call = JSON.parse(localStorage.getItem("voz:conversa"))
+          } catch {}
+          const sim = Boolean(call?.n > 0 && Date.now() - call.em < 6000 && Number.isFinite(call.x))
+          fim.classList.toggle("com-call", sim)
+          if (sim) fim.style.setProperty("--ate", `${call.x - 40}px`)
+        }
+        abrirEspaco()
+        setInterval(abrirEspaco, 1000)
+        addEventListener("storage", ({ key }) => key === "voz:conversa" && abrirEspaco())
         if (params.has("demo")) demoDosNumeros({ comValorant: true })
       }
       // Which params go on to the pages in iframes (the stand, the minigames).
@@ -203,6 +220,15 @@
         el.src = `torcida.html?cena=conversa&x=64&largura=1792&altura=200${repassar("demo", "pessoas", "canal", "natal", "api", "sigma")}`
         document.querySelector(".ground").after(el)
         aoVivo.push((sim) => el.contentWindow?.postMessage({ torcida: "ativo", sim }, location.origin))
+        // The live captions over the stand (legenda.js in the copy): OBS's events reach only this page, so pass on the
+        // Partidas dock's switch and the Anúncios dock's breaks (captions on during an ad, 2026-12-15).
+        for (const nome of ["muanlartins-torcida", "muanlartins-anuncios"]) {
+          addEventListener(nome, ({ detail }) => {
+            if (nome === "muanlartins-torcida" && detail?.tipo !== "legenda") return
+            const w = el.contentWindow
+            if (w) w.dispatchEvent(new w.CustomEvent(nome, { detail }))
+          })
+        }
       }
 
       /**

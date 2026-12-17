@@ -773,7 +773,7 @@ export const channel = {
       en: "How the brand, the stream and the site are made.",
     },
     /** The day this page last changed: update it with the page. */
-    updated: "2026-11-21",
+    updated: "2026-12-15",
     meta: {
       updated: { pt: "Atualizado em", en: "Updated" },
       code: { pt: "Código", en: "Code" },
@@ -878,15 +878,15 @@ export const channel = {
     stream: {
       title: { pt: "A live por dentro", en: "The live from the inside" },
       text: {
-        pt: "Os overlays são páginas deste site, que o OBS abre como fontes de navegador: a moldura da câmera, o chat, a arquibancada, os minijogos.\n\nNo Rocket League, um painel lê as estatísticas pela API do próprio jogo, conta vitórias e derrotas, avisa a arquibancada dos gols e das defesas e corta pra conversa quando a partida acaba.",
-        en: "The overlays are pages of this site that OBS opens as browser sources: the camera frame, the chat, the stand, the minigames.\n\nIn Rocket League, a panel reads the stats from the game's own API, counts wins and losses, tells the stand about goals and saves and cuts to the talk when the match ends.",
+        pt: "Os overlays são páginas deste site, que o OBS abre como fontes de navegador: a moldura da câmera, a arquibancada, os minijogos e as cenas em 3D, como a aula, o consultório e o cinema, cada um da torcida com o seu personagem.\n\nNo Rocket League, um painel lê as estatísticas pela API do próprio jogo, conta vitórias e derrotas, avisa a arquibancada dos gols e das defesas e corta pra conversa quando a partida acaba.",
+        en: "The overlays are pages of this site that OBS opens as browser sources: the camera frame, the stand, the minigames and the 3D scenes, like the classroom, the therapist's office and the cinema, everyone in the crowd as their own character.\n\nIn Rocket League, a panel reads the stats from the game's own API, counts wins and losses, tells the stand about goals and saves and cuts to the talk when the match ends.",
       },
     },
     after: {
       title: { pt: "Depois da live", en: "After the live" },
       text: {
-        pt: "A live inteira vai pro YouTube e ganha uma página aqui, com um capítulo por partida, um resumo e a transcrição do que eu falei, feita pelo Whisper. E partidas da live viram vídeos próprios no YouTube.",
-        en: "The whole live goes to YouTube and gets a page here, with a chapter per match, a summary and a transcript of what I said, made by Whisper. And matches from the live become videos of their own on YouTube.",
+        pt: "A live inteira vai pro YouTube e ganha uma página aqui, com um capítulo por partida, um resumo e a transcrição do que eu falei, feita pelo Whisper. E partidas da live viram vídeos próprios, e os melhores momentos, shorts e reels.",
+        en: "The whole live goes to YouTube and gets a page here, with a chapter per match, a summary and a transcript of what I said, made by Whisper. And matches from the live become videos of their own, and the best moments, shorts and reels.",
       },
     },
     site: {

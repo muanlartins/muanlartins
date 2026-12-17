@@ -20,10 +20,8 @@ Talk to him in pt-BR.
    thumbnail, match videos and shorts are done get `python3 scripts/videos.py --done <date>` first. A Rocket League
    day without its reels' candidates reel (`candidatos.py`) is not done: its recordings stay until the candidates are
    made and picked (Luan, 2026-11-28; `depois-da-live`, "Free the disk").
-   A Celeste day stays whole (Live, Jogo, Câmera): Luan keeps them for the produced videos (his call, 2026-11-22). The
-   script doesn't know, so look for one in its list before `--apply` (`depois-da-live`, "A Celeste day"). A day
-   that was another game before Celeste keeps only the Celeste part of each file, cut once the rest has done its job
-   (11-24: 124 GB down to ~13 GB; the steps are "A Celeste day", 7).
+   A Celeste day goes like any other once its chapter videos and VOD are on YouTube whole (Luan, 2026-12-09, ending
+   the 11-22 rule that kept its recordings for produced videos: the VOD is what's kept).
 4. Everything else by the table below. Deleting is for good (no Recycle Bin from WSL): show Luan the list with sizes
    unless he already asked for this cleaning in so many words (11-17: "tudo que não for mais ser utilizado e
    deletar"), and even then ask about anything the table doesn't cover.

@@ -39,7 +39,9 @@
       (PIX_BAND in brand/twitch/obs.py: x 410–1510, y 110–420). The dock's
       "Pular música" fades it out (or, before it starts, leaves only the
       announcement). A song that couldn't be made plays as a plain alert,
-      name and amount.
+      name and amount. The dock's "Ouvir" (2026-12-15) plays a song again,
+      only its part: the band already shrunk, the song and its lyrics, no
+      chime, voice or rain (`pix:ouvir` in the storage the docks share).
 
       "Entre partidas" holds a Pix until the match ends, as the Partidas dock
       says (partidas.html, through obs-browser's emit_event); an alert never
@@ -505,8 +507,9 @@
       const MUSICA_FADE = 3
       const MUSICA_GANHO = 0.6
       const ESTILOS = { funk: "Funk", sertanejo: "Sertanejo", pagode: "Pagode", forro: "Forró", rock: "Rock", rap: "Rap", eletronica: "Eletrônica", pop: "Pop" }
-      // Ready to play: a plain Pix, a song made, or one that couldn't be (it plays as a plain alert).
-      const pronto = (p) => !p.musica || p.musica.estado === "pronta" || p.musica.estado === "falhou"
+      // Ready to play: a plain Pix, a song made, or one that couldn't be (it plays as a plain alert), or one the dock
+      // asked to play now without its song ("Tocar só o anúncio": a refused song waited up to 10 min, 2026-12-15).
+      const pronto = (p) => !p.musica || p.pular || p.musica.estado === "pronta" || p.musica.estado === "falhou"
 
       // Chrome only plays after a click (OBS needs none): the page says so while it's muted.
       const som = new AudioContext()
@@ -732,6 +735,7 @@
             vistos.set(pix.sk, Date.now())
             return
           }
+          if (pix.ouvir) return await soAMusica(pix.ouvir)
           // A Pix of the Christmas goal shows its present in the band, and hangs it on the tree when the band goes.
           const em = pix.sk.slice(0, 24)
           const comPresente = !!natalDesde && pix.sk >= natalDesde
@@ -788,6 +792,58 @@
           atual = null
           contarAoDock()
           setTimeout(proximo, 800)
+        }
+      }
+
+      // --- "Ouvir" in the Pix dock (2026-12-15, Luan): a song again, on the live, only its part ---------------------
+      // The dock writes `pix:ouvir` ({ sk, nome, centavos, musica, em }) in the storage OBS's docks and sources share;
+      // the song goes into the queue (after the alert on screen, if any) and plays as it does in its Pix once the
+      // announcement is over: the band already shrunk with the name, the amount and the theme, the song and its lyrics.
+      // No chime, no voice, no rain, no present, and the API isn't told (the Pix stays shown). Clicking again stops
+      // it (or takes it out of the queue). While it plays, `pix:ouvindo` is its sk, so the dock's button says Parar.
+      function ouvindo(sk) {
+        try {
+          localStorage.setItem("pix:ouvindo", JSON.stringify(sk ? { sk, em: Date.now() } : null))
+        } catch {}
+      }
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "pix:ouvir" || !newValue) return
+        let pedido = null
+        try {
+          pedido = JSON.parse(newValue)
+        } catch {}
+        if (!pedido?.sk || !pedido.musica?.url || Date.now() - pedido.em > 30000) return
+        const id = `ouvir:${pedido.sk}`
+        if (atual === id) return pararMusica?.()
+        const i = fila.findIndex((f) => f.sk === id)
+        if (i >= 0) return void fila.splice(i, 1)
+        fila.push({ sk: id, quando: "agora", ouvir: pedido })
+        proximo()
+      })
+      async function soAMusica(o) {
+        const m = o.musica
+        const buffer = await fetch(m.url)
+          .then((x) => (x.ok ? x.arrayBuffer() : null))
+          .then((b) => b && decodificar(b))
+          .catch(() => null)
+        if (!buffer) return
+        mostrarPresente(null, null)
+        $(".rotulo").textContent = `Música · R$ ${reais(o.centavos)}`
+        $(".nome").textContent = o.nome || "Anônimo"
+        $(".mensagem").textContent = `♪ ${ESTILOS[m.estilo] ?? "Música"}${m.sobre ? ` · ${m.sobre}` : ""}`
+        $(".mensagem").scrollTop = 0
+        $(".mensagem").classList.remove("rolando")
+        const alerta = $(".alerta")
+        alerta.style.setProperty("--dura", `${Math.min(buffer.duration, MUSICA_MAX) + 1}s`)
+        alerta.classList.remove("tocando", "mini")
+        void alerta.offsetWidth
+        alerta.classList.add("tocando", "mini")
+        ouvindo(o.sk)
+        try {
+          await tocarMusica(buffer, m)
+        } finally {
+          ouvindo(null)
+          alerta.classList.remove("tocando", "mini")
         }
       }
 
