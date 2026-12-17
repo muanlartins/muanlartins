@@ -70,3 +70,7 @@ public/valorant/falas/
 
 # made-to-measure 3D characters (public/stream/torcedor3d/personagem.js): local until they are released
 /public/personagens/
+# The Festa's baked rooms (scripts/festa/blender/ → ~70 MB of GLB): the site serves them from /personagens/festa/casa/,
+# a personagens-festa-casa prerelease, never git. Its review pages (_projeto/) stay local.
+/public/stream/festa/casa/
+/public/stream/festa/_projeto/

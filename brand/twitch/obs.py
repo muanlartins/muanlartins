@@ -200,6 +200,13 @@ call_in_talk = browser("Overlay · Call · Conversa", "voz.html?lugar=conversa")
 # The podcast (the same idea): a 3D studio with whoever is in the call at a round table, their characters talking with
 # their voices, and a director cutting and gliding between shots (podcast.html). Discord's sound is on there.
 podcast = browser("Tela · Podcast", "podcast.html")
+# The Festa (2026-12-17; leila_m_30's idea, kept a surprise until Luan showed it with 100 followers): a 3D house with the
+# whole torcida in it, the chat's online ones ringed, Luan walking his character from the Sala dock's Festa tab and the
+# activities (sinuca, piscina, DJ…) taken from the chat or the dock (festa.html). Its sounds (the Parabéns, the pizza's
+# moto) go to the stream and to his headphones. The baked rooms come from /personagens/festa/casa/.
+party = browser("Tela · Festa", "festa.html")
+party["settings"]["reroute_audio"] = True
+party.update(monitoring_type=MONITOR_AND_OUTPUT)
 # The Cinema (2026-12-12; Luan: "um 'cinema' pra visualização de algum conteúdo, uma cena fixa, que a gente pode
 # customizar pra quando houver conteúdos especiais a serem assistidos"; it took the place of the RLCS co-stream's three
 # scenes, RLCS, RLCS · Estúdio and RLCS · Pré-jogo, of 2026-12-11, retired below): a 3D cinema on the whole screen
@@ -598,6 +605,7 @@ scenes = [
     scene("Tribunal", (camera, in_therapy), (court_back, {}), (filters, filters_at["court"]), (court, {}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Podcast", (podcast, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
+    scene("Festa", (party, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Cinema", (cinema_window, SCREEN_AT), (cinema, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,

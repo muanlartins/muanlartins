@@ -1932,6 +1932,89 @@
         "fonte": "ual1",
         "clipe": "PickUp_Table"
       }
+    },
+    "correr": {
+      "fonte": "ual1",
+      "clipe": "Jog_Fwd_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "conversar": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "beber": {
+      "fonte": "ual1",
+      "clipe": "Idle_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "tronco": {
+        "fonte": "ual2",
+        "clipe": "Consume"
+      }
+    },
+    "no_telefone": {
+      "fonte": "ual2",
+      "clipe": "Idle_TalkingPhone_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "nadar": {
+      "fonte": "ual1",
+      "clipe": "Swim_Fwd_Loop",
+      "no_lugar": true
+    },
+    "boiar": {
+      "fonte": "ual1",
+      "clipe": "Swim_Idle_Loop"
+    },
+    "sentado_jogando": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Idle_Loop",
+      "tronco": {
+        "fonte": "ual1",
+        "clipe": "Driving_Loop"
+      }
+    },
+    "debrucado": {
+      "fonte": "ual2",
+      "clipe": "Idle_Rail_Loop"
+    },
+    "pronto": {
+      "fonte": "ual1",
+      "clipe": "Sword_Idle"
+    },
+    "raquetada": {
+      "fonte": "ual2",
+      "clipe": "Sword_Regular_A"
+    },
+    "mirar_taco": {
+      "fonte": "ual2",
+      "clipe": "Idle_Rail_Loop",
+      "tronco": {
+        "fonte": "ual1",
+        "clipe": "Push_Loop"
+      }
+    },
+    "pegar_mesa": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table"
+    },
+    "deitado": {
+      "fonte": "ual2",
+      "clipe": "LayToIdle",
+      "ate": 0.15
     }
   }
 }

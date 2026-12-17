@@ -10,8 +10,9 @@
 
       One dock for the rooms with fans in them (Luan, 2026-12-06: "unificar os dois paineis em um, fazendo com que sejam
       adaptativos baseado na cena que está aberta"), in place of the Consultório (2026-12-04) and Aula (2026-12-06)
-      docks, whose pages now open this one. Three tabs, Terapia, Aula and Cinema (since 2026-12-13, Luan: "o painel do
-      Cinema não poderia ser integrado com o do Terapia e o do Aula?"; cinema/painel.js has its controls); the dock turns to the one whose scene went on
+      docks, whose pages now open this one. Four tabs, Terapia, Aula, Cinema (since 2026-12-13, Luan: "o painel do
+      Cinema não poderia ser integrado com o do Terapia e o do Aula?"; cinema/painel.js has its controls) and Festa
+      (2026-12-14, the party's house: festa/painel.js walks his character); the dock turns to the one whose scene went on
       the air (each room page writes `sala:cena` when OBS shows it), and a click on a tab turns it by hand until the
       next scene change.
 
@@ -539,6 +540,9 @@
       <button type="button" role="tab" class="aba cortado" data-cena="tribunal" id="aba-tribunal" aria-controls="painel-tribunal">
         <span class="ponto" aria-hidden="true"></span><b>Tribunal</b><small>caso, atos e sentença</small>
       </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="festa" id="aba-festa" aria-controls="painel-festa">
+        <span class="ponto" aria-hidden="true"></span><b>Festa</b><small>andar pela casa</small>
+      </button>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
 
@@ -559,6 +563,8 @@
     <section id="painel-oficina" role="tabpanel" aria-labelledby="aba-oficina" hidden></section>
 
     <section id="painel-tribunal" role="tabpanel" aria-labelledby="aba-tribunal" hidden></section>
+
+    <section id="painel-festa" role="tabpanel" aria-labelledby="aba-festa" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
       <div class="colunas">
@@ -622,6 +628,7 @@
       import { montarPainelCinema, estadoDaCena, nomeDaEtapa } from "./cinema/painel.js"
       import { montarPainelOficina, estadoDaOficina } from "./oficina/painel.js"
       import { montarPainelTribunal, estadoDoTribunal, nomeDoAto } from "./tribunal/painel.js"
+      import { montarPainelFesta, estadoDaFesta } from "./festa/painel.js"
 
       const $ = (id) => document.getElementById(id)
       const el = (tag, props = {}, ...filhos) => {
@@ -669,9 +676,9 @@
       }
       const params = new URLSearchParams(location.search)
       const noAr = () => lerJson("sala:cena")?.cena ?? null
-      // the tabs: the two rooms with seats, the Cinema, the Oficina and the Tribunal (their own controls, cinema/,
-      // oficina/ and tribunal/painel.js)
-      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal"]
+      // the tabs: the two rooms with seats, the Cinema, the Oficina, the Tribunal and the Festa (their own controls,
+      // cinema/, oficina/, tribunal/ and festa/painel.js)
+      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa"]
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
@@ -1011,6 +1018,15 @@
             : "A cena Tribunal não respondeu (recarregue a fonte “Tela · Tribunal” no OBS)"
           return
         }
+        if (aba === "festa") {
+          const est = estadoDaFesta()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est
+            ? `Cena Festa conectada · ${est.pessoas} na festa · ${est.modo === "drone" ? "drone" : "câmera atrás de você"}${est.noAr ? " · no ar" : ""}`
+            : "A cena Festa não respondeu (recarregue a fonte “Tela · Festa” no OBS)"
+          return
+        }
         if (aba === "cinema") {
           const est = estadoDaCena()
           const s = $("status")
@@ -1346,6 +1362,8 @@
         s.classList.remove("on")
         s.textContent = `Oficina: ${ev.detail}`
       })
+      montarPainelFesta($("painel-festa"))
+      addEventListener("storage", (ev) => ev.key === "festa:estado" && aba === "festa" && mostrarStatus())
       addEventListener("storage", (ev) => ev.key === "cinema:estado" && aba === "cinema" && mostrarStatus())
       setInterval(() => aba === "cinema" && mostrarStatus(), 3000)
       abrir(aba)

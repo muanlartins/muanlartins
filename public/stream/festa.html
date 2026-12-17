@@ -1,0 +1,1268 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Festa · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source "Tela · Festa", 1920×1080, the whole screen of the "Festa" scene.
+
+      The Festa (Luan, 2026-12-14: "um cenário 3D maior do que cabe na tela, com todos os viewers espalhados pela festa…
+      e aí o nosso painel vai permitir passear pela casa"; "controlar nosso personagem, pra ver todo mundo de forma
+      orgânica… uma câmera de 3ª pessoa acompanhando o nosso personagem andando"). **The proof of concept**: a house in
+      greybox (festa/casa.js: the living room with the sofa and the videogame, the kitchen with the cake's table, the
+      games room with ping-pong, pool table, foosball and a card table, the veranda with the barbecue, the pool and the
+      dance floor in the yard), whoever is in the chat living in it by themselves (festa/gente.js, the grid festa/nav.js),
+      Luan's own character walking it under his hands with the camera behind him, and the drone touring it when he lets
+      go (festa/camera.js). What's measured here: whether a house this size with everyone in it runs on the live.
+
+      The controls: the Sala dock's Festa tab (festa/painel.js) writes `festa:controle` in the sources' shared storage
+      ({ x, y: the stick, -1..1, correr, girar: the camera's turn, zoom, modo: "atras"|"drone", ir: a room's id, em });
+      here too the keyboard (WASD or arrows, Shift runs, Q/E turn the camera, Z/X zoom, V the drone) and a gamepad, for
+      trying it in a browser. 12 s without a touch, the drone takes over; any touch brings the camera back behind him.
+      `festa:estado` (here → dock, every 2 s): { noAr, pessoas, comodo, modo, plano, fps, em }.
+
+      ?demo=N          N sample guests (default 30), a line of chat now and then
+      ?quem=<login>    whose character Luan walks as (default the channel's)
+      ?passeio         walks him through the house by itself, then lets the drone in (a preview's tour)
+      ?modo=drone      starts on the drone
+      ?fps             the frame rate and the draw calls on the screen
+      ?gravar=<s>      records the screen for s seconds and posts the WebM to /gravacao (the local server's)
+      ?relatorio       posts the frame times to /relatorio every 5 s (the local server's)
+      ?escala=         the characters' size (metres of the world per metre of the model)
+      ?ver=x,y,z,ax,ay,az  a fixed camera at x,y,z looking at ax,ay,az (to look at a corner of the house)
+      ?casa=velha      the proof of concept's greybox house (festa/casa.js) instead of the baked one (festa/casa_assada.js)
+      ?corte=0         the baked house's walls never in section (C toggles it)
+
+      The baked house (stage 7 of festa/_projeto, 2026-12-15): the rooms of stages 2–6 as baked in Blender, each at its
+      lot; everyone in the chat already at the party when it comes on (no walk from the gate), the rooms' life taking
+      some of them for their games (jogos.js, cozinha.js, quintal.js; gente.js's `ceder`); the walls between the camera
+      and what it looks at down to a stub, the roof dissolving over it (casa_assada.js's `corte`).
+    -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      html,
+      body {
+        margin: 0;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: var(--navy);
+      }
+      canvas {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="mundo" width="1920" height="1080"></canvas>
+    <canvas id="hud" width="1920" height="1080"></canvas>
+    <script src="stream.js"></script>
+    <script type="module">
+      import * as THREE from "three"
+      import { montarCasa, COMODOS as COMODOS_VELHOS, comodoEm as comodoEmVelho, LIMITES as LIMITES_VELHOS, ENTRADA as ENTRADA_VELHA, KLEIN, KLEIN_CLARO, NAVY, PAPEL, OURO } from "./festa/casa.js"
+      import { montarCasaAssada, paraAFesta, COMODOS_ASSADOS, comodoAssadoEm, LIMITES_ASSADOS, ENTRADA_ASSADA } from "./festa/casa_assada.js"
+      import { criarJogos } from "./festa/jogos.js"
+      import { criarCozinha } from "./festa/cozinha.js"
+      import { criarQuintal } from "./festa/quintal.js"
+      import { criarNav } from "./festa/nav.js"
+      import { criarGente } from "./festa/gente.js"
+      import { unificarEsqueleto } from "./festa/otimizar.js"
+      import { criarCamera } from "./festa/camera.js"
+      import { criarVivo, SENTADOS } from "./torcedor3d/vivo.js"
+      import { exibido, ehReceita } from "./torcedor3d/elenco.js"
+      import { catalogoDoKit } from "./torcedor3d/famosos.js"
+      import { deBanho, ehBanhista, temBanho } from "./festa/banho.js"
+      import { criarEntrega, caixasDe, VAN_DE } from "./festa/entrega.js"
+      import { criarConversas } from "./festa/conversas.js"
+      import { PIZZA, COMANDOS, CARTAO, CARTAO_CURTO, ATIVIDADES, RESPOSTAS, NA_FILA } from "./festa/textos.js"
+      import { criarAtividades } from "./festa/atividades.js"
+      import { criarAneis } from "./festa/destaque.js"
+      import { criarParabens } from "./festa/parabens.js"
+      import { criarTv } from "./festa/tv.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+
+      const $ = (id) => document.getElementById(id)
+      const W = 1920, H = 1080
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const EM_OBS = !!window.obsstudio
+      const NATALINO = params.has("natal") || dezembro()
+      const ESCALA = Number(params.get("escala")) || 1.8
+      const DEMO = params.has("demo") ? Number(params.get("demo")) || 30 : 0
+      const QUEM = (params.get("quem") || CHANNEL).toLowerCase()
+      const MOSTRA_FPS = params.has("fps")
+      let noAr = !EM_OBS
+
+      // ---------- the renderer ----------
+      const render = new THREE.WebGLRenderer({ canvas: $("mundo"), antialias: true, powerPreference: "high-performance" })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.outputColorSpace = THREE.SRGBColorSpace
+      render.domElement.addEventListener("webglcontextlost", () => setTimeout(() => location.reload(), 1500))
+      const cena = new THREE.Scene()
+      cena.background = new THREE.Color("#a9c0ff")
+      cena.fog = new THREE.Fog("#a9c0ff", 30, 70)
+      cena.add(new THREE.HemisphereLight("#ffffff", "#8d9ef2", 1.6))
+      const sol = new THREE.DirectionalLight("#ffffff", 1.8)
+      sol.position.set(-12, 20, 14)
+      cena.add(sol)
+      const camera = new THREE.PerspectiveCamera(50, W / H, 0.1, 120)
+
+      // ---------- the house ----------
+      const ASSADA = params.get("casa") !== "velha"
+      const COMODOS = ASSADA ? COMODOS_ASSADOS : COMODOS_VELHOS
+      const comodoEm = ASSADA ? comodoAssadoEm : comodoEmVelho
+      const LIMITES = ASSADA ? LIMITES_ASSADOS : LIMITES_VELHOS
+      const ENTRADA = ASSADA ? ENTRADA_ASSADA : ENTRADA_VELHA
+      // the baked rooms' GLBs (~70 MB) are out of git like the characters: the site serves them from /personagens/festa/casa/
+      // (publicar_personagens.py's festa-casa); a local checkout has them beside the code (scripts/festa/blender/)
+      const BASE_CASA = params.get("casa_base") ?? (/^(localhost|127\.)/.test(location.hostname) ? new URL("./festa/casa/", location.href).href : "/personagens/festa/casa/")
+      const casa = ASSADA ? paraAFesta(await montarCasaAssada({ largura: W, altura: H, base: BASE_CASA }), cena) : await montarCasa()
+      cena.add(casa.grupo)
+      // the baked house walks on a finer grid read off its geometry (the old one on its boxes)
+      const nav = ASSADA ? criarNav(casa.colisores, LIMITES, { celula: 0.2, raio: 0.2, solidos: casa.solidos }) : criarNav(casa.colisores, LIMITES)
+      const bordaDaPiscina = casa.colisores.find((c) => c.x0 === casa.agua.x0 && c.z0 === casa.agua.z0 && c.x1 === casa.agua.x1)
+      // the drone's shots over the baked house: the arrival, each room through its cut wall, the yard, the whole house
+      const PLANOS_ASSADA = [
+        { nome: "portao", de: [15, 3.2, -9.5], para: [15, 2.3, -5.5], olha: [15, 1.2, 3], dur: 11 },
+        { nome: "sala", de: [-1.5, 4.4, 13.5], para: [-0.5, 3.8, 12], olha: [7.5, 0.8, 10], dur: 11 },
+        { nome: "cozinha", de: [25.5, 4.6, 0], para: [24.5, 3.6, 2.2], olha: [23.5, 0.8, 9.5], dur: 11 },
+        { nome: "varanda", de: [30, 3.2, 22.5], para: [27, 2.6, 21.5], olha: [19, 1, 16.5], dur: 11 },
+        { nome: "piscina", de: [3, 4.6, 33.5], para: [5.5, 3.4, 31.5], olha: [13, 0, 25.5], dur: 11 },
+        { nome: "jogos", de: [18.5, 4, 28.5], para: [20, 3.2, 27.5], olha: [29, 0.8, 26], dur: 11 },
+        { nome: "pista", de: [5, 3.0, 32], para: [6.8, 2.6, 33], olha: [13.5, 0.9, 37.5], dur: 10 },
+        { nome: "sala-varanda", de: [5.5, 2.0, 17.2], para: [7.5, 1.9, 16.6], olha: [7.5, 1, 11], dur: 10 },
+        { nome: "casa", de: [18, 24, -16], para: [18, 19, -11], olha: [18, 0, 14], dur: 13 },
+        { nome: "fundos", de: [30, 20, 52], para: [24, 16, 48], olha: [18, 0, 22], dur: 12 },
+      ]
+      // the drone's every other shot goes round someone in the chat now (Luan, 2026-12-15: whoever is online stands
+      // out: a Klein ring under them, a red dot on their plate, and the drone's eye), never the same twice in a row
+      const vistosPeloDrone = []
+      function alguemOnline() {
+        const candidatos = [...gente.pessoas.values()].filter((p) => online.has(p.login) && p.carregado && !p.saindo && !vistosPeloDrone.includes(p.login))
+        if (!candidatos.length) return vistosPeloDrone.length ? (vistosPeloDrone.length = 0, null) : null
+        const p = candidatos[Math.floor(Math.random() * candidatos.length)]
+        vistosPeloDrone.push(p.login)
+        if (vistosPeloDrone.length > Math.min(8, Math.floor(candidatos.length / 2) + 1)) vistosPeloDrone.shift()
+        return p
+      }
+      const cam = criarCamera(camera, { paredes: casa.paredes, comodos: COMODOS, planos: ASSADA ? PLANOS_ASSADA : null, corte: casa.corte ?? null, alguem: ASSADA ? alguemOnline : null })
+      if (params.get("corte") === "0" && casa.corte) casa.corte.ativo = false
+      if (params.get("modo") === "drone") cam.modo = "drone"
+      if (params.get("ver")) cam.estado.fixo = params.get("ver").split(",").map(Number)
+
+      // ---------- looks (the profile API) ----------
+      const looks = new Map()
+      async function lerLooks(logins) {
+        const faltam = logins.filter((l) => !looks.has(l))
+        for (let i = 0; i < faltam.length; i += 100) {
+          const lote = faltam.slice(i, i + 100)
+          try {
+            const r = await fetch(`${API}/torcedores?logins=${lote.join(",")}`, { signal: AbortSignal.timeout(4000) })
+            const todos = r.ok ? await r.json() : {}
+            for (const l of lote) looks.set(l, todos[l] ?? null)
+          } catch {
+            for (const l of lote) looks.set(l, null)
+          }
+        }
+      }
+      function refDe(login) {
+        const aparencia = looks.get(login) ?? null
+        const visto = vestir(torcedorDe(aparencia, login), { natal: false })
+        return { ref: exibido(aparencia, login), cor: ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor }
+      }
+
+      // ---------- the guests ----------
+      const catalogo = catalogoDoKit()
+      // the walk a half faster than the clip as made (Luan's plan: 0.65 m/s was slow for 45 m from the street to the dance floor)
+      const RITMO = Number(params.get("ritmo")) || (ASSADA ? 1.5 : 1)
+      const gente = criarGente({ cena, nav, casa, render, escala: ESCALA, entrada: ENTRADA, natal: NATALINO, acelerar: params.has("passeio") ? 2 : 1, comida: () => entrega.naMesa() > 0, ritmo: RITMO })
+      const conversas = criarConversas(gente)
+      const aneis = criarAneis(cena, { casa })
+      const presentes = new Set()
+      const inicio = performance.now() / 1000
+      const roupas = new Map() // login → { ref, cor, banho: the swimwear's ref or null }
+      // who is in the chat now (Luan, 2026-12-15: the whole torcida at the party, "com um destaque especial… pra quem
+      // está online na twitch no momento"): the rooms' games take them first
+      const online = new Set()
+      window.__online = online
+      // the torcida (the Σ API's audience: everyone who watched and is a person) stays at the party when they leave the chat
+      const torcida = new Set()
+      // the activities' queue and the dock's hand on them (festa/atividades.js, made with the rooms' life below)
+      let atividades = null
+      async function entrar(login, { ja = ASSADA && performance.now() / 1000 - inicio < 25 } = {}) {
+        if (login === QUEM || gente.pessoas.has(login)) return
+        presentes.add(login)
+        await lerLooks([login])
+        if (!presentes.has(login) || gente.pessoas.has(login)) return
+        const { ref, cor } = refDe(login)
+        // some come in swimwear and only they go in the pool (festa/banho.js)
+        // A kit without the swim pieces (the published one, until they ship) lets the bathers in as they are
+        const banhista = ehBanhista(login)
+        const deMaio = banhista ? deBanho(ref, login, await catalogo) : null
+        roupas.set(login, { ref, cor })
+        // the baked house: whoever is there when it starts is already at the party
+        gente.chegar(login, { cor, banho: !!deMaio || (banhista && !temBanho(await catalogo)) }, deMaio ?? ref, { ja })
+      }
+      function sair(login) {
+        online.delete(login)
+        if (torcida.has(login)) return
+        presentes.delete(login)
+        gente.sair(login)
+      }
+
+      // ---------- Luan ----------
+      await lerLooks([QUEM])
+      const eu = (() => {
+        const { ref, cor } = refDe(QUEM)
+        const b = criarVivo(ref, { escala: ESCALA, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.0055 * ESCALA })
+        b.acao("em_pe", { transicao: 0 })
+        cena.add(b.raiz)
+        const e = { login: QUEM, boneco: b, x: ASSADA ? 15 : 10.5, z: ASSADA ? 2.6 : 2.2, y: 0, giro: 0, vel: 0, andando: false, clipe: "em_pe", naAgua: false, quadril: 0 }
+        b.pronto.then((ok) => {
+          if (!ok) return
+          unificarEsqueleto(b.raiz)
+          b.atualizar(0)
+          b.raiz.updateMatrixWorld(true)
+          e.quadril = b.raiz.position.y - new THREE.Box3().setFromObject(b.raiz, true).min.y
+        })
+        return e
+      })()
+
+      // ---------- the controls ----------
+      const teclas = new Set()
+      const entrada = { x: 0, y: 0, correr: false, girar: 0, zoom: 0, ultimoToque: performance.now() }
+      const tocou = () => {
+        entrada.ultimoToque = performance.now()
+        if (cam.modo === "drone" && !params.has("passeio")) cam.modo = "atras"
+      }
+      addEventListener("keydown", (e) => {
+        teclas.add(e.code)
+        if (e.code === "KeyV") cam.modo = cam.modo === "drone" ? "atras" : "drone"
+        else if (e.code === "KeyC" && casa.corte) casa.corte.ativo = !casa.corte.ativo
+        else tocou()
+      })
+      addEventListener("keyup", (e) => teclas.delete(e.code))
+      let remoto = null
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "festa:controle" || !ev.newValue) return
+        try {
+          remoto = JSON.parse(ev.newValue)
+        } catch {
+          return
+        }
+        remoto.recebido = performance.now()
+        if (remoto.modo && remoto.modo !== cam.modo) cam.modo = remoto.modo
+        if (remoto.ir) irAoComodo(remoto.ir)
+        if (remoto.pizza) entrega.pedir({ nome: remoto.nome || "teste", centavos: remoto.pizza })
+        if (remoto.parabens) cantarParabens(remoto.parabens)
+        if (remoto.atividade) mexerNaAtividade(remoto.atividade)
+        if (remoto.x || remoto.y || remoto.girar || remoto.zoom) tocou()
+      })
+      function lerEntrada() {
+        let x = 0, y = 0, girar = 0, zoom = 0, correr = teclas.has("ShiftLeft") || teclas.has("ShiftRight")
+        if (teclas.has("KeyW") || teclas.has("ArrowUp")) y += 1
+        if (teclas.has("KeyS") || teclas.has("ArrowDown")) y -= 1
+        if (teclas.has("KeyA") || teclas.has("ArrowLeft")) x -= 1
+        if (teclas.has("KeyD") || teclas.has("ArrowRight")) x += 1
+        if (teclas.has("KeyQ")) girar -= 1
+        if (teclas.has("KeyE")) girar += 1
+        if (teclas.has("KeyZ")) zoom -= 1
+        if (teclas.has("KeyX")) zoom += 1
+        for (const g of navigator.getGamepads?.() ?? []) {
+          if (!g) continue
+          const z = (v) => (Math.abs(v) < 0.18 ? 0 : v)
+          x += z(g.axes[0])
+          y -= z(g.axes[1])
+          girar += z(g.axes[2])
+          correr ||= g.buttons[0]?.pressed || g.buttons[10]?.pressed
+          if (z(g.axes[0]) || z(g.axes[1]) || z(g.axes[2])) tocou()
+        }
+        if (remoto && performance.now() - remoto.recebido < 600) {
+          x += remoto.x ?? 0
+          y += remoto.y ?? 0
+          girar += remoto.girar ?? 0
+          zoom += remoto.zoom ?? 0
+          correr ||= !!remoto.correr
+        }
+        const m = Math.hypot(x, y)
+        if (m > 1) {
+          x /= m
+          y /= m
+        }
+        Object.assign(entrada, { x, y, correr, girar, zoom })
+      }
+
+      // a room asked from the dock: he walks there by the grid
+      let rota = null
+      function irAoComodo(id) {
+        const c = COMODOS.find((c) => c.id === id)
+        if (!c) return
+        const alvo = nav.maisPerto(...(c.ir ?? [(c.x0 + c.x1) / 2, (c.z0 + c.z1) / 2]), 14)
+        rota = alvo && nav.caminho(eu.x, eu.z, ...alvo)
+        if (rota) rota.passo = 1
+        cam.modo = "atras"
+        entrada.ultimoToque = performance.now()
+      }
+
+      // ?passeio: his tour, room by room, then the drone (a preview)
+      const PASSEIO = ASSADA ? ["hall", "sala", "cozinha", "varanda", "piscina", "jogos", "pista"] : ["cozinha", "sala", "jogos", "varanda", "pista", "piscina"]
+      let passeio = params.has("passeio") ? { i: 0, espera: 0 } : null
+
+      const agua = casa.agua
+      const naPiscina = (x, z) => x > agua.x0 + 0.1 && x < agua.x1 - 0.1 && z > agua.z0 + 0.1 && z < agua.z1 - 0.1
+      const cabeca = new THREE.Vector3()
+      function mexerEu(t, dt) {
+        const b = eu.boneco
+        let dx = 0, dz = 0, quer = 0
+        if (rota) {
+          const p = rota[rota.passo]
+          if (!p) {
+            if (rota.giroFinal != null) eu.giroAlvo = rota.giroFinal
+            rota = null
+          }
+          else {
+            dx = p[0] - eu.x
+            dz = p[1] - eu.z
+            const d = Math.hypot(dx, dz)
+            if (d < 0.25) rota.passo++
+            dx /= d || 1
+            dz /= d || 1
+            quer = 1
+          }
+          if (Math.hypot(entrada.x, entrada.y) > 0.1) rota = null
+        }
+        if (!rota && (entrada.x || entrada.y)) {
+          // relative to the camera: up is away from it
+          const g = cam.estado.giro
+          const fx = -Math.sin(g), fz = -Math.cos(g)
+          const lx = -fz, lz = fx // its right (D walks there, A away from it)
+          dx = fx * entrada.y + lx * entrada.x
+          dz = fz * entrada.y + lz * entrada.x
+          quer = Math.min(1, Math.hypot(dx, dz))
+          dx /= quer || 1
+          dz /= quer || 1
+        }
+        const correndo = (entrada.correr || (rota && Math.hypot(rota[rota.length - 1][0] - eu.x, rota[rota.length - 1][1] - eu.z) > 6)) && !eu.naAgua
+        const vMax = eu.naAgua ? 1.0 : correndo ? (b.passada("correr") || 2.6) : (b.passada("andar") || 1.15) * RITMO
+        const alvoVel = quer * vMax
+        eu.vel += (alvoVel - eu.vel) * Math.min(1, dt * 8)
+        if (quer <= 0.05 && eu.giroAlvo != null) {
+          let d = ((eu.giroAlvo - eu.giro + Math.PI) % (Math.PI * 2)) - Math.PI
+          if (d < -Math.PI) d += Math.PI * 2
+          eu.giro += d * Math.min(1, dt * 6)
+          if (Math.abs(d) < 0.02) eu.giroAlvo = null
+        }
+        if (quer > 0.05) {
+          eu.giroAlvo = null
+          let d = ((Math.atan2(dx, dz) - eu.giro + Math.PI) % (Math.PI * 2)) - Math.PI
+          if (d < -Math.PI) d += Math.PI * 2
+          eu.giro += d * Math.min(1, dt * 10)
+          eu.dirX = dx
+          eu.dirZ = dz
+        }
+        if (eu.vel > 0.01) {
+          eu.x += (eu.dirX ?? 0) * eu.vel * dt
+          eu.z += (eu.dirZ ?? 0) * eu.vel * dt
+        }
+        nav.empurrar(eu, 0.3, bordaDaPiscina)
+        eu.andando = eu.vel > 0.2
+        // the pool: in it, he swims
+        const dentro = naPiscina(eu.x, eu.z)
+        if (dentro !== eu.naAgua) {
+          eu.naAgua = dentro
+          eu.mergulho = t
+        }
+        if (eu.naAgua) {
+          if (b.osso("cabeca", cabeca)) eu.y += (agua.nivel + 0.22 - cabeca.y) * Math.min(1, dt * 4)
+          else eu.y = agua.fundo
+        } else eu.y += (0 - eu.y) * Math.min(1, dt * 8)
+        const clipe = eu.naAgua ? (eu.andando ? "nadar" : "boiar") : eu.vel > 1.6 ? "correr" : eu.vel > 0.15 ? "andar" : "em_pe"
+        if (clipe !== eu.clipe) {
+          eu.clipe = clipe
+          b.acao(b.tem(clipe) ? clipe : "em_pe", { transicao: 0.25 })
+        }
+        b.raiz.position.set(eu.x, eu.y + (SENTADOS.has(eu.clipe) ? 0 : eu.quadril), eu.z)
+        b.raiz.rotation.y = eu.giro
+        eu.relogio = (eu.relogio ?? t) + dt * (eu.clipe === "andar" ? RITMO : 1)
+        b.atualizar(eu.relogio)
+      }
+
+      // ---------- the chat: who's in it lives at the party ----------
+      const linhas = []
+      // ---------- the chat's commands at the party (festa/textos.js's COMANDOS, also on /canal/comandos) ----------
+      // the activities' commands (textos.js): !sinuca → "sinuca"
+      const ATIVIDADE_DE = Object.fromEntries(Object.entries(ATIVIDADES).flatMap(([id, a]) => a.cmd.map((c) => [c, id])))
+      const COMODO_DE = { sala: "sala", cozinha: "cozinha", jogos: "jogos", salao: "jogos", "salão": "jogos", sinuca: "jogos", varanda: "varanda", churrasco: "varanda", piscina: "piscina", pista: "pista", danca: "pista", "dança": "pista", hall: "hall", jardim: "jardim", frente: "jardim", rua: "rua", calcada: "rua", "calçada": "rua", quintal: "quintal", garagem: "garagem" }
+      async function comando(login, texto) {
+        const [cmd, arg = ""] = texto.trim().toLowerCase().split(/\s+/)
+        if (!gente.pessoas.has(login)) return false
+        // an activity: its queue (festa/atividades.js); a pool's in swimwear first
+        if (ATIVIDADE_DE[cmd] && atividades) {
+          const id = ATIVIDADE_DE[cmd]
+          const r = atividades.pedir(login, id)
+          if (!r) return false
+          if (r.banho && !gente.pessoas.get(login).banho) await vestirBanho(login)
+          avisar(r.ja ? RESPOSTAS.ja : r.entrou ? RESPOSTAS.entrou : RESPOSTAS.fila, { nome: login, atividade: r.nome, vez: r.vez })
+          return true
+        }
+        if (cmd === "!ir") {
+          const c = COMODO_DE[arg]
+          if (!c) return false
+          atividades?.liberar(login)
+          const ok = gente.mandar(login, (l) => l.comodo === c)
+          if (ok) avisar(RESPOSTAS.foi, { nome: login, lugar: COMODOS.find((x) => x.id === c)?.nome ?? arg })
+          return ok
+        }
+        if (cmd === "!danca" || cmd === "!dança") return gente.mandar(login, (l) => l.acao === "passinho")
+        // a change of clothes needs their character: out of a game first
+        if (cmd === "!banho" || cmd === "!roupa") atividades?.liberar(login)
+        if (cmd === "!banho") {
+          const r = roupas.get(login)
+          const p = gente.pessoas.get(login)
+          if (!r || p.banho) return gente.mandar(login, (l) => l.comodo === "piscina" && l.agua)
+          const maio = deBanho(r.ref, login, await catalogo)
+          if (!maio && temBanho(await catalogo)) return false
+          if (maio) gente.trocar(login, { cor: r.cor, banho: true }, maio)
+          else p.banho = true // no swim pieces in the kit: into the pool as they are
+          setTimeout(() => gente.mandar(login, (l) => l.comodo === "piscina" && l.agua), 1500)
+          return true
+        }
+        if (cmd === "!roupa") {
+          const r = roupas.get(login)
+          const p = gente.pessoas.get(login)
+          if (!r || !p.banho) return false
+          if (!temBanho(await catalogo)) {
+            p.banho = false
+            if (p.lugar?.agua && p.estado === "no_lugar") p.ate = 0
+            return true
+          }
+          return gente.trocar(login, { cor: r.cor, banho: false }, r.ref)
+        }
+        return false
+      }
+      const COMANDOS_DA_FESTA = new Set(["!ir", "!danca", "!dança", "!banho", "!roupa", ...Object.keys(ATIVIDADE_DE)])
+      // into swimwear (the chat's !nadar/!sol, the dock's pick for the pool): resolves once they wear it
+      async function vestirBanho(login) {
+        const r = roupas.get(login)
+        const p = gente.pessoas.get(login)
+        if (!r || !p || p.banho) return
+        const maio = deBanho(r.ref, login, await catalogo)
+        if (!maio) {
+          if (!temBanho(await catalogo)) p.banho = true
+          return
+        }
+        gente.trocar(login, { cor: r.cor, banho: true }, maio)
+        for (let i = 0; i < 40 && !gente.pessoas.get(login)?.banho; i++) await new Promise((ok) => setTimeout(ok, 250))
+      }
+      // a line on the screen for what the chat's command did (bottom left, over the commands' card)
+      const avisos = []
+      function avisar(modelo, campos) {
+        const texto = modelo.replace(/\{(\w+)\}/g, (_, k) => campos[k] ?? "")
+        avisos.push({ texto, desde: performance.now() / 1000 })
+        if (avisos.length > 4) avisos.shift()
+      }
+
+      function falou(login, nome, texto) {
+        if (login === QUEM) return
+        if (COMANDOS_DA_FESTA.has(texto.trim().toLowerCase().split(/\s+/)[0])) {
+          if (gente.pessoas.has(login)) comando(login, texto)
+          // someone new: in first, then what they asked for once their character is in
+          else
+            entrar(login).then(async () => {
+              for (let i = 0; i < 40 && !gente.pessoas.get(login)?.carregado; i++) await new Promise((ok) => setTimeout(ok, 250))
+              if (gente.pessoas.get(login)?.carregado) comando(login, texto)
+            })
+          return
+        }
+        const p = gente.falou(login, texto)
+        if (!p) {
+          entrar(login)
+          return
+        }
+        if (cam.modo === "drone") cam.focar(p)
+      }
+      const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      if (DEMO) {
+        const nomes = ["rafa", "giovana.gc", "tiago.mendes", "marinamarina", "lucas_s", "bia_rl", "dudu.aereo", "carol123", "pedrinho", "jujuba", "kaique", "nanda.flip", "theo_pinto", "lari.rocket", "guizao", "mel_play", "enzo_x", "duda", "vini_gg", "isa.mira", "joao_v", "manu_s", "leo_drible", "ana.clara", "caio_boost", "sofia_n", "bruno.k", "luiza_m", "arthur_7", "yasmin.p", "davi_rl", "clara_b", "henrique", "lara.nunes", "gabi_x", "rodrigo", "malu", "otavio", "helo", "samuel_k"]
+        const frases = ["boa noite!!", "que festa hein", "alguém pro ping-pong?", "KKKKKKK", "passa o bolo aí", "coxinha >>> tudo", "olha o passinho", "a água tá gelada", "GG", "bora sinuca", "quem trouxe o refri?", "essa música é boa demais"]
+        // the latest live's people first (their real characters), then sample names
+        const reais = await fetch(`${SIGMA_API}/live`, { signal: AbortSignal.timeout(4000) })
+          .then((r) => r.json())
+          .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM))
+          .catch(() => [])
+        const quem = [...reais, ...nomes].slice(0, Math.min(DEMO, 200))
+        while (quem.length < DEMO) quem.push(`${nomes[quem.length % nomes.length]}_${Math.floor(quem.length / nomes.length)}`)
+        await lerLooks(quem)
+        // a quarter of them "online" (?online=N how many)
+        for (const l of [...quem].sort(() => Math.random() - 0.5).slice(0, Number(params.get("online") ?? Math.round(quem.length / 4)))) online.add(l)
+        quem.forEach((l, i) => setTimeout(() => entrar(l), 150 * i))
+        setInterval(() => {
+          const l = quem[Math.floor(Math.random() * quem.length)]
+          falou(l, l, frases[Math.floor(Math.random() * frases.length)])
+        }, 3500)
+      } else {
+        // the baked house: the whole torcida is already at the party; the chat lights up who is online
+        if (ASSADA) {
+          const todos = await fetch(`${SIGMA_API}/audiencia`, { signal: AbortSignal.timeout(6000) })
+            .then((r) => r.json())
+            .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM && !BOTS.has(l)))
+            .catch(() => [])
+          for (const l of todos.slice(0, Number(params.get("max") ?? 120))) torcida.add(l)
+          await lerLooks([...torcida])
+          ;[...torcida].forEach((l, i) => setTimeout(() => entrar(l, { ja: true }), 40 * i))
+        }
+        irc(
+          (linha) => {
+            const { tags, prefix, command, trailing } = parseIrc(linha)
+            const login = prefix.split("!")[0]
+            if (!login || BOTS.has(login) || login.startsWith("justinfan")) return
+            if (command === "JOIN") online.add(login), entrar(login)
+            else if (command === "PART") sair(login)
+            else if (command === "353") for (const l of trailing.split(" ")) l && !BOTS.has(l) && l !== CHANNEL && (online.add(l), entrar(l))
+            else if (command === "PRIVMSG") online.add(login), falou(login, tags["display-name"] || login, trailing)
+          },
+          { membership: true },
+        )
+      }
+
+      // ---------- the HUD: names, lines, the room, the map ----------
+      const hud = $("hud").getContext("2d")
+      await document.fonts.load("600 22px 'Space Grotesk'").catch(() => {})
+      const raioNome = new THREE.Raycaster()
+      const v = new THREE.Vector3()
+      const naTela = (p, out = {}) => {
+        v.copy(p).project(camera)
+        out.x = ((v.x + 1) / 2) * W
+        out.y = ((1 - v.y) / 2) * H
+        out.atras = v.z > 1
+        return out
+      }
+      let ocultos = new Set()
+      let ultimaOclusao = 0
+      function ocluir(t, lista) {
+        if (t - ultimaOclusao < 0.2) return
+        ultimaOclusao = t
+        ocultos = new Set()
+        for (const p of lista) {
+          const alvo = new THREE.Vector3(p.x, p.y + 1.6, p.z)
+          const d = alvo.clone().sub(camera.position)
+          const dist = d.length()
+          raioNome.set(camera.position, d.normalize())
+          raioNome.far = dist
+          if (raioNome.intersectObjects(casa.paredes, false).some((h) => h.object.userData.opacidade > 0.5)) ocultos.add(p.login)
+        }
+      }
+      // `aoVivo`: whoever is in the chat now, a red dot before their name (pulsing, a white ring round it)
+      const VERMELHO_AO_VIVO = "#b53031" // stream.css's --loss
+      function placa(texto, x, y, { tam = 18, fundo = "rgba(0,20,71,0.78)", tinta = PAPEL, peso = 600, aoVivo = false } = {}) {
+        hud.font = `${peso} ${tam}px 'Space Grotesk', sans-serif`
+        const ponto = aoVivo ? tam * 0.62 : 0
+        const w = hud.measureText(texto).width + tam * 0.9 + ponto
+        const h = tam * 1.55
+        hud.fillStyle = fundo
+        hud.beginPath()
+        hud.roundRect(x - w / 2, y - h, w, h, h / 2)
+        hud.fill()
+        if (aoVivo) {
+          const cx = x - w / 2 + tam * 0.45 + ponto * 0.4, cy = y - h / 2
+          const pulso = 0.5 + 0.5 * Math.sin(performance.now() / 260)
+          hud.fillStyle = `rgba(181,48,49,${0.35 * pulso})`
+          hud.beginPath()
+          hud.arc(cx, cy, tam * 0.36 + pulso * tam * 0.1, 0, Math.PI * 2)
+          hud.fill()
+          hud.fillStyle = VERMELHO_AO_VIVO
+          hud.strokeStyle = PAPEL
+          hud.lineWidth = Math.max(1.5, tam * 0.09)
+          hud.beginPath()
+          hud.arc(cx, cy, tam * 0.24, 0, Math.PI * 2)
+          hud.fill()
+          hud.stroke()
+        }
+        hud.fillStyle = tinta
+        hud.textAlign = "center"
+        hud.textBaseline = "middle"
+        hud.fillText(texto, x + ponto / 2, y - h / 2 + 1)
+        return { w, h }
+      }
+      function balao(texto, x, y) {
+        hud.font = "500 22px 'Space Grotesk', sans-serif"
+        const palavras = texto.split(/\s+/)
+        const linhasB = []
+        let atual = ""
+        for (const p of palavras) {
+          const t2 = atual ? `${atual} ${p}` : p
+          if (hud.measureText(t2).width > 300 && atual) {
+            linhasB.push(atual)
+            atual = p
+          } else atual = t2
+        }
+        if (atual) linhasB.push(atual)
+        const w = Math.max(...linhasB.map((l) => hud.measureText(l).width)) + 28
+        const h = linhasB.length * 28 + 18
+        const bx = x - w / 2, by = y - h - 14
+        hud.fillStyle = PAPEL
+        hud.strokeStyle = NAVY
+        hud.lineWidth = 3
+        hud.beginPath()
+        hud.roundRect(bx, by, w, h, 14)
+        hud.moveTo(x - 9, by + h)
+        hud.lineTo(x, by + h + 12)
+        hud.lineTo(x + 9, by + h)
+        hud.fill()
+        hud.stroke()
+        hud.fillStyle = NAVY
+        hud.textAlign = "center"
+        hud.textBaseline = "top"
+        linhasB.forEach((l, i) => hud.fillText(l, x, by + 10 + i * 28))
+      }
+      // the plan (the minimap): bottom right, the rooms, everyone a dot, Luan an arrow, the camera's view
+      const MAPA = { x: 1920 - 44 - 300, y: 1080 - 44 - 300, w: 300, h: 300 }
+      const esc = Math.min(MAPA.w / (LIMITES.x1 - LIMITES.x0), MAPA.h / (LIMITES.z1 - LIMITES.z0))
+      const mx = (x) => MAPA.x + (x - LIMITES.x0) * esc + (MAPA.w - (LIMITES.x1 - LIMITES.x0) * esc) / 2
+      const mz = (z) => MAPA.y + (z - LIMITES.z0) * esc
+      function desenharMapa() {
+        hud.fillStyle = "rgba(0,20,71,0.72)"
+        hud.beginPath()
+        hud.roundRect(MAPA.x - 12, MAPA.y - 12, MAPA.w + 24, MAPA.h + 24, 16)
+        hud.fill()
+        const aqui = comodoEm(eu.x, eu.z)?.id
+        for (const c of [...COMODOS.filter((c) => c.fora), ...COMODOS.filter((c) => !c.fora)]) {
+          hud.fillStyle = c.id === aqui ? "rgba(133,167,255,0.55)" : c.fora ? "rgba(95,191,106,0.28)" : "rgba(244,245,247,0.16)"
+          hud.fillRect(mx(c.x0) + 1, mz(c.z0) + 1, (c.x1 - c.x0) * esc - 2, (c.z1 - c.z0) * esc - 2)
+        }
+        hud.fillStyle = "rgba(87,195,234,0.8)"
+        hud.fillRect(mx(agua.x0), mz(agua.z0), (agua.x1 - agua.x0) * esc, (agua.z1 - agua.z0) * esc)
+        hud.fillStyle = PAPEL
+        for (const p of gente.pessoas.values()) {
+          hud.beginPath()
+          hud.arc(mx(p.x), mz(p.z), 3.2, 0, Math.PI * 2)
+          hud.fill()
+        }
+        // Luan: a Klein claro arrow
+        hud.save()
+        hud.translate(mx(eu.x), mz(eu.z))
+        hud.rotate(-eu.giro + Math.PI)
+        hud.fillStyle = OURO
+        hud.beginPath()
+        hud.moveTo(0, -9)
+        hud.lineTo(6.5, 7)
+        hud.lineTo(-6.5, 7)
+        hud.closePath()
+        hud.fill()
+        hud.restore()
+        // where the camera is
+        hud.strokeStyle = KLEIN_CLARO
+        hud.lineWidth = 2
+        hud.beginPath()
+        hud.arc(mx(camera.position.x), mz(camera.position.z), 5, 0, Math.PI * 2)
+        hud.stroke()
+      }
+      function contarNoComodo(id) {
+        let n = 0
+        for (const p of gente.pessoas.values()) if (comodoEm(p.x, p.z)?.id === id) n++
+        return n
+      }
+      // over a character's head: the point a plate hangs from, on the screen (null off it)
+      function sobreACabeca(boneco, x, y, z, out) {
+        const alto = boneco.osso("cabeca", v) ? v.y + 0.42 * ESCALA * 0.62 : y + 1.9
+        naTela(new THREE.Vector3(x, alto, z), out)
+        return out.atras || out.x < -100 || out.x > W + 100 || out.y < -50 || out.y > H ? null : out
+      }
+      const VERMELHO_PIZZA = "#c8302b"
+      // a slice drawn (no emoji: OBS's browser may lack the font)
+      function fatiaDesenhada(cx, cy, r) {
+        hud.save()
+        hud.translate(cx, cy)
+        hud.rotate(0.3)
+        hud.fillStyle = "#d9954a"
+        hud.beginPath()
+        hud.moveTo(0, r)
+        hud.lineTo(-r * 0.75, -r * 0.7)
+        hud.quadraticCurveTo(0, -r * 1.05, r * 0.75, -r * 0.7)
+        hud.closePath()
+        hud.fill()
+        hud.fillStyle = "#f2c94c"
+        hud.beginPath()
+        hud.moveTo(0, r * 0.82)
+        hud.lineTo(-r * 0.6, -r * 0.5)
+        hud.quadraticCurveTo(0, -r * 0.78, r * 0.6, -r * 0.5)
+        hud.closePath()
+        hud.fill()
+        hud.fillStyle = "#b3362c"
+        for (const [px, py] of [[-0.22, -0.3], [0.2, -0.25], [0, 0.15], [-0.05, -0.55]]) {
+          hud.beginPath()
+          hud.arc(px * r, py * r, r * 0.12, 0, Math.PI * 2)
+          hud.fill()
+        }
+        hud.restore()
+      }
+      // Luan's plate (gold), the delivery guys', the pizza's banner and the commands' card
+      function desenharExtras(t) {
+        const pos = {}
+        if (eu.boneco.raiz.visible && sobreACabeca(eu.boneco, eu.x, eu.y, eu.z, pos)) {
+          const d = camera.position.distanceTo(new THREE.Vector3(eu.x, eu.y + 1, eu.z))
+          placa(QUEM, pos.x, pos.y, { tam: Math.max(18, Math.min(26, 260 / d)), fundo: OURO, tinta: NAVY, peso: 700 })
+        }
+        for (const { e, texto } of entrega.placas()) {
+          if (!sobreACabeca(e.boneco, e.x, e.y, e.z, pos)) continue
+          const d = camera.position.distanceTo(new THREE.Vector3(e.x, e.y + 1, e.z))
+          placa(texto, pos.x, pos.y, { tam: Math.max(18, Math.min(24, 240 / d)), fundo: VERMELHO_PIZZA, tinta: PAPEL, peso: 700 })
+        }
+        // the banner, top centre, while the delivery is on its way and in the house
+        const a = entrega.ativa
+        if (a && a.fase !== "partindo" && !parabens.ativo && !(a.fase === "voltando" && performance.now() / 1000 - a.entregue > 8)) {
+          const k = Math.min(1, (t - (a.inicio ??= t)) / 0.5)
+          hud.save()
+          hud.globalAlpha = k
+          const titulo = a.van ? PIZZA.van : PIZZA.faixa
+          const sub = `${PIZZA.de.replace("{nome}", a.nome)} · ${PIZZA.caixas(a.caixas * a.entregadores.length)}`
+          hud.font = "700 40px 'Space Grotesk', sans-serif"
+          const w1 = hud.measureText(titulo).width
+          hud.font = "600 24px 'Space Grotesk', sans-serif"
+          const w = Math.max(w1, hud.measureText(sub).width) + 140
+          const x = W / 2 - w / 2, y = 40 - (1 - k) * 30
+          hud.fillStyle = VERMELHO_PIZZA
+          hud.beginPath()
+          hud.roundRect(x, y, w, 104, 18)
+          hud.fill()
+          fatiaDesenhada(x + 52, y + 52, 34)
+          hud.fillStyle = PAPEL
+          hud.textAlign = "center"
+          hud.font = "700 40px 'Space Grotesk', sans-serif"
+          hud.fillText(titulo, W / 2 + 30, y + 38)
+          hud.font = "600 24px 'Space Grotesk', sans-serif"
+          hud.fillStyle = "#ffe3d6"
+          hud.fillText(sub, W / 2 + 30, y + 78)
+          hud.restore()
+        }
+        desenharParabens(t)
+        desenharComandos(t)
+      }
+      // the Parabéns: its banner on top (gold), the chant's word big in the middle on each beat
+      function desenharParabens(t) {
+        const l = parabens.letreiro()
+        if (!l) return
+        hud.save()
+        hud.font = "700 44px 'Space Grotesk', sans-serif"
+        const w = Math.max(hud.measureText(l.titulo).width, 300) + 80
+        const x = W / 2 - w / 2, y = 40
+        const h = l.motivo ? 112 : 84
+        hud.fillStyle = OURO
+        hud.beginPath()
+        hud.roundRect(x, y, w, h, 18)
+        hud.fill()
+        hud.fillStyle = NAVY
+        hud.textAlign = "center"
+        hud.textBaseline = "middle"
+        hud.fillText(l.titulo, W / 2, y + 44)
+        if (l.motivo) {
+          hud.font = "600 24px 'Space Grotesk', sans-serif"
+          hud.fillText(l.motivo, W / 2, y + 86)
+        }
+        if (l.grande) {
+          const pulso = l.pulso != null ? 1 + Math.max(0, 0.25 - l.pulso) * 0.9 : 1
+          const tam = (l.fase === "juntando" || l.fase === "cantando" ? 54 : 110) * pulso
+          hud.font = `700 ${tam}px 'Space Grotesk', sans-serif`
+          hud.lineWidth = tam / 7
+          hud.strokeStyle = NAVY
+          hud.lineJoin = "round"
+          const yy = l.fase === "juntando" || l.fase === "cantando" ? y + h + 50 : H * 0.42
+          hud.strokeText(l.grande, W / 2, yy)
+          hud.fillStyle = l.fase === "nome" ? OURO : PAPEL
+          hud.fillText(l.grande, W / 2, yy)
+        }
+        hud.restore()
+      }
+      // the commands' card, bottom left: whole for 30 s, then 2 min folded to its title, again
+      const CICLO = 150, ABERTO = 30
+      function desenharComandos(t) {
+        const fase = t % CICLO
+        const aberto = fase < ABERTO
+        const k = aberto ? Math.min(1, fase / 0.6, (ABERTO - fase) / 0.6) : 0
+        const x = 44, w = 760
+        // each command's line, its explanation broken into lines that fit (never squeezed: the live reads it at 19 px)
+        hud.save()
+        const itens = COMANDOS.map((c) => {
+          hud.font = "700 21px 'Space Grotesk', sans-serif"
+          const wc = hud.measureText(c.cmd).width + 20
+          hud.font = "500 19px 'Space Grotesk', sans-serif"
+          const cabe = w - wc - 60
+          const partes = []
+          let linha = ""
+          for (const palavra of c.diz.split(" ")) {
+            const tenta = linha ? `${linha} ${palavra}` : palavra
+            if (linha && hud.measureText(tenta).width > cabe) {
+              partes.push(linha)
+              linha = palavra
+            } else linha = tenta
+          }
+          partes.push(linha)
+          return { ...c, wc, partes }
+        })
+        hud.restore()
+        const hAberto = 64 + itens.reduce((a, it) => a + 40 + (it.partes.length - 1) * 26, 0) + 12
+        const h = 56 + (hAberto - 56) * k
+        const y = H - 44 - h
+        hud.save()
+        const titulo = k > 0.5 ? CARTAO : `${CARTAO}: ${CARTAO_CURTO}`
+        hud.font = "700 22px 'Space Grotesk', sans-serif"
+        const wFechado = hud.measureText(`${CARTAO}: ${CARTAO_CURTO}`).width + 44
+        hud.fillStyle = "rgba(0,20,71,0.82)"
+        hud.beginPath()
+        hud.roundRect(x, y, wFechado + (w - wFechado) * k, h, 16)
+        hud.fill()
+        hud.fillStyle = OURO
+        hud.textAlign = "left"
+        hud.textBaseline = "middle"
+        hud.fillText(titulo, x + 22, y + 28)
+        if (k > 0.05) {
+          hud.globalAlpha = k
+          let ly = y + 72
+          itens.forEach((c) => {
+            const wc = c.wc
+            hud.font = "700 21px 'Space Grotesk', sans-serif"
+            hud.fillStyle = KLEIN
+            hud.beginPath()
+            hud.roundRect(x + 20, ly - 15, wc, 30, 8)
+            hud.fill()
+            hud.fillStyle = PAPEL
+            hud.fillText(c.cmd, x + 30, ly + 1)
+            hud.font = "500 19px 'Space Grotesk', sans-serif"
+            hud.fillStyle = KLEIN_CLARO
+            c.partes.forEach((linha, j) => hud.fillText(linha, x + 32 + wc, ly + 1 + j * 26))
+            ly += 40 + (c.partes.length - 1) * 26
+          })
+        }
+        hud.restore()
+        desenharAvisos(t, y)
+      }
+      // over each activity, its command (and its queue): how to take part, where it happens (near the camera only)
+      function desenharAtividades() {
+        if (!atividades || !vida) return
+        const pos = {}
+        const postas = [] // the chips already drawn: one that would cover another goes up over it
+        for (const m of atividades.marcadores().sort((a, b) => camera.position.distanceToSquared(new THREE.Vector3(a.x, a.y, a.z)) - camera.position.distanceToSquared(new THREE.Vector3(b.x, b.y, b.z)))) {
+          const alvo = new THREE.Vector3(m.x, m.y + (m.espalhado ? 2.6 : 2.35), m.z)
+          const d = camera.position.distanceTo(alvo)
+          if (d > 16) continue
+          naTela(alvo, pos)
+          if (pos.atras || pos.x < 60 || pos.x > W - 60 || pos.y < 60 || pos.y > H - 60) continue
+          const tam = Math.max(22, Math.min(28, 300 / d))
+          const tamSub = Math.max(18, tam * 0.75)
+          const k = Math.min(1, (16 - d) / 3)
+          hud.save()
+          hud.globalAlpha = k
+          hud.font = `700 ${tam}px 'Space Grotesk', sans-serif`
+          const sub = m.fila ? NA_FILA(m.fila) : m.nome
+          const w1 = hud.measureText(m.cmd).width
+          hud.font = `500 ${tamSub}px 'Space Grotesk', sans-serif`
+          const w = Math.max(w1, hud.measureText(sub).width) + tam * 1.2
+          const h = tam * 1.25 + tamSub * 1.35
+          const x = pos.x - w / 2
+          let y = pos.y - h
+          for (const o of postas) if (x < o.x1 + 6 && x + w > o.x0 - 6 && y < o.y1 + 6 && y + h > o.y0 - 6) y = o.y0 - h - 10
+          postas.push({ x0: x, x1: x + w, y0: y, y1: y + h })
+          const ponta = Math.abs(y - (pos.y - h)) < 1
+          hud.fillStyle = OURO
+          hud.beginPath()
+          hud.roundRect(x, y, w, h, 10)
+          if (ponta) {
+            hud.moveTo(pos.x - 8, pos.y)
+            hud.lineTo(pos.x, pos.y + 9)
+            hud.lineTo(pos.x + 8, pos.y)
+          }
+          hud.fill()
+          hud.fillStyle = NAVY
+          hud.textAlign = "center"
+          hud.textBaseline = "middle"
+          hud.font = `700 ${tam}px 'Space Grotesk', sans-serif`
+          hud.fillText(m.cmd, pos.x, y + tam * 0.75)
+          hud.font = `500 ${tamSub}px 'Space Grotesk', sans-serif`
+          hud.fillText(sub, pos.x, y + tam * 1.2 + tamSub * 0.6)
+          hud.restore()
+        }
+      }
+      // what the chat's commands did, over the commands' card, 6 s each
+      function desenharAvisos(t, topo) {
+        const agora = performance.now() / 1000
+        while (avisos.length && agora - avisos[0].desde > 6) avisos.shift()
+        let y = topo - 14
+        hud.save()
+        for (const a of [...avisos].reverse()) {
+          const k = Math.min(1, (agora - a.desde) / 0.3, (6 - (agora - a.desde)) / 0.5)
+          hud.globalAlpha = Math.max(0, k)
+          hud.font = "600 21px 'Space Grotesk', sans-serif"
+          const w = hud.measureText(a.texto).width + 32
+          hud.fillStyle = "rgba(0,20,71,0.86)"
+          hud.beginPath()
+          hud.roundRect(44, y - 40, w, 40, 12)
+          hud.fill()
+          hud.fillStyle = PAPEL
+          hud.textAlign = "left"
+          hud.textBaseline = "middle"
+          hud.fillText(a.texto, 60, y - 19)
+          y -= 50
+        }
+        hud.restore()
+      }
+      let comodoMostrado = null, comodoDesde = 0
+      function desenharHud(t) {
+        hud.clearRect(0, 0, W, H)
+        desenharAtividades()
+        // whoever is online shows from farther and comes first among the near
+        const lista = [...gente.pessoas.values()].filter((p) => p.carregado && p.dist < (online.has(p.login) ? 26 : 18) && !p.saindo)
+        const peso = (p) => p.dist * (online.has(p.login) ? 0.6 : 1)
+        lista.sort((a, b) => peso(a) - peso(b))
+        const perto = lista.slice(0, 14)
+        ocluir(t, perto)
+        const pos = {}
+        // names: the nearest first, one that would cover a nearer one's left out; drawn farthest first
+        const postos = []
+        for (const p of perto) {
+          if (ocultos.has(p.login)) continue
+          const alto = p.boneco.osso("cabeca", v) ? v.y + 0.42 * ESCALA * 0.62 : p.y + 1.9
+          naTela(new THREE.Vector3(p.x, alto, p.z), pos)
+          if (pos.atras || pos.x < -100 || pos.x > W + 100 || pos.y < -50 || pos.y > H) continue
+          const tam = Math.max(16, Math.min(22, 220 / p.dist))
+          hud.font = `600 ${tam}px 'Space Grotesk', sans-serif`
+          const w = hud.measureText(p.login).width + tam * (online.has(p.login) ? 1.52 : 0.9), h = tam * 1.55
+          const r = { x0: pos.x - w / 2, x1: pos.x + w / 2, y0: pos.y - h, y1: pos.y }
+          const fala = p.fala && t < p.fala.ate
+          if (!fala && postos.some((o) => r.x0 < o.r.x1 && r.x1 > o.r.x0 && r.y0 < o.r.y1 && r.y1 > o.r.y0)) continue
+          postos.push({ p, x: pos.x, y: pos.y, tam, r, fala })
+        }
+        for (const { p, x, y, tam, fala } of postos.reverse()) {
+          placa(p.login, x, y, { tam, aoVivo: online.has(p.login) })
+          if (fala) balao(p.fala.texto, x, y - tam * 1.6)
+        }
+        // the room he's in, top left (the plate)
+        const c = cam.modo === "drone" ? null : comodoEm(eu.x, eu.z)
+        const nomeComodo = cam.modo === "drone" ? "Passeio pela festa" : (c?.nome ?? "Rua")
+        if (nomeComodo !== comodoMostrado) {
+          comodoMostrado = nomeComodo
+          comodoDesde = t
+        }
+        const k = Math.min(1, (t - comodoDesde) / 0.6)
+        hud.save()
+        hud.globalAlpha = k
+        hud.fillStyle = KLEIN
+        hud.beginPath()
+        hud.font = "600 30px 'Space Grotesk', sans-serif"
+        const largura = Math.max(300, hud.measureText(nomeComodo).width + 80)
+        hud.moveTo(44, 44)
+        hud.lineTo(44 + largura, 44)
+        hud.lineTo(44 + largura - 30, 44 + 104)
+        hud.lineTo(44, 44 + 104)
+        hud.fill()
+        hud.fillStyle = KLEIN_CLARO
+        hud.font = "600 16px 'Space Grotesk', sans-serif"
+        hud.textAlign = "left"
+        hud.textBaseline = "alphabetic"
+        hud.fillText("FESTA DA TORCIDA", 64, 72)
+        hud.fillStyle = PAPEL
+        hud.font = "600 30px 'Space Grotesk', sans-serif"
+        hud.fillText(nomeComodo, 64, 104)
+        const n = c ? contarNoComodo(c.id) : gente.pessoas.size
+        hud.font = "500 18px 'Space Grotesk', sans-serif"
+        hud.fillStyle = KLEIN_CLARO
+        hud.fillText(`${n} ${n === 1 ? "pessoa" : "pessoas"} ${c ? "aqui" : "na festa"}`, 64, 132)
+        hud.restore()
+        desenharMapa()
+        desenharExtras(t)
+        if (MOSTRA_FPS) {
+          hud.font = "500 16px ui-monospace, monospace"
+          hud.textAlign = "left"
+          hud.fillStyle = "rgba(0,20,71,0.8)"
+          hud.fillRect(44, 164, 470, 108)
+          hud.fillStyle = PAPEL
+          hud.fillText(`${fpsMedio.toFixed(1)} fps · quadro ${msMedio.toFixed(1)} ms (p95 ${p95.toFixed(1)})`, 56, 188)
+          hud.fillText(`${render.info.render.calls} draws · ${(render.info.render.triangles / 1000).toFixed(0)}k tris`, 56, 212)
+          hud.fillText(`${gente.pessoas.size} pessoas · ${[...gente.pessoas.values()].filter((p) => p.nivel === 2).length} cheias · ${cam.modo}`, 56, 236)
+          hud.fillText(`eu ${media(0).toFixed(1)} · gente ${media(1).toFixed(1)} · render ${media(2).toFixed(1)} · hud ${media(3).toFixed(1)} ms`, 56, 260)
+        }
+      }
+
+      // ---------- on the air ----------
+      function noArAgora(sim) {
+        if (sim === noAr) return
+        noAr = sim
+        if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "festa", em: Date.now() }))
+      }
+      addEventListener("obsSourceActiveChanged", ({ detail }) => noArAgora(!!detail?.active))
+      if (EM_OBS) {
+        try {
+          window.obsstudio.getCurrentScene?.((c) => /festa/i.test(c?.name ?? "") && noArAgora(true))
+        } catch {}
+      }
+
+      // ---------- the pizza: every Pix (pix.html's pix:chuva) brings a delivery, with the sender's name ----------
+      const entrega = criarEntrega({
+        cena,
+        nav,
+        casa,
+        escala: ESCALA,
+        catalogo,
+        aoEntregar: () => gente.atrair("cozinha", 75),
+      })
+      const vistos = new Set()
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "pix:chuva" || !ev.newValue) return
+        try {
+          const pix = JSON.parse(ev.newValue)
+          if (vistos.has(pix.id) || Date.now() - (pix.em ?? 0) > 60e3) return
+          vistos.add(pix.id)
+          entrega.pedir({ nome: pix.nome, centavos: pix.centavos })
+        } catch {}
+      })
+      // ?pizza=<centavos>[,<centavos>…]: deliveries 8 s apart, to try it (P too, a random one)
+      if (params.get("pizza")) params.get("pizza").split(",").forEach((c, i) => setTimeout(() => entrega.pedir({ nome: DEMO ? "rafa" : "teste", centavos: Number(c) }), 6000 + i * 8000))
+      addEventListener("keydown", (e) => e.code === "KeyP" && entrega.pedir({ nome: "teste", centavos: [300, 1200, 2600, 6000][Math.floor(Math.random() * 4)] }))
+      let faseVista = null
+      function seguirEntrega() {
+        const a = entrega.ativa
+        const fase = a ? `${a.nome}|${a.fase}` : null
+        if (fase === faseVista) return
+        faseVista = fase
+        // the drone goes to the delivery guy as he gets off and as he lays the boxes
+        if (a && cam.modo === "drone" && (a.fase === "descendo" || a.fase === "entregando")) cam.focar(a.entregadores[0])
+      }
+
+      // ---------- the Parabéns (festa/parabens.js): from the dock, everyone round the cake ----------
+      const parabens = criarParabens({ cena, nav, casa, gente, cam })
+      function cantarParabens({ nome, motivo }) {
+        parabens.comecar({ nome, motivo }, performance.now() / 1000)
+        // he walks to the head of the table
+        const c = parabens.CABECEIRA
+        const alvo = nav.maisPerto(c.x, c.z, 6)
+        rota = alvo && nav.caminho(eu.x, eu.z, ...alvo)
+        if (rota) {
+          rota.passo = 1
+          rota.giroFinal = c.giro
+        }
+      }
+      // ?parabens=<nome>: one, 8 s in (to try it)
+      if (params.get("parabens")) setTimeout(() => cantarParabens({ nome: params.get("parabens"), motivo: params.get("motivo") ?? "" }), 8000)
+
+      // ---------- the baked house's rooms' life: the games, the kitchen, the barbecue, the pool, the DJ ----------
+      // Their players are guests taken off gente.js (`ceder`), whoever is online first; started once the party is full
+      // enough (or 30 s in with whoever came), never in view. Short of guests, plain characters fill in.
+      // Who plays each is festa/atividades.js's: the chat's queue, the dock's picks, the house's own (at most half the
+      // party; whoever is online first; plain characters short of guests).
+      let extras = 0
+      function extra() {
+        const b = criarVivo(exibido(null, `convidado-${extras++}`), { escala: ESCALA, contorno: 0.012 })
+        cena.add(b.raiz)
+        return b
+      }
+      let vida = null
+      atividades = ASSADA ? criarAtividades({ vida: () => vida, gente, online, extra, textos: ATIVIDADES }) : null
+      const pedirConvidados = (n, o) => atividades.pedirConvidados(n, o)
+      // the dock's hand on them: { id, acao: "colocar"|"tirar"|"desenfileirar", vaga, login }
+      async function mexerNaAtividade({ id, acao, vaga, login }) {
+        if (!atividades) return
+        if (acao === "colocar" && login) {
+          login = login.trim().toLowerCase().replace(/^@/, "")
+          // someone not at the party yet: in first (the dock's pick is anyone)
+          if (!gente.pessoas.has(login)) {
+            await entrar(login, { ja: true })
+            for (let i = 0; i < 40 && !gente.pessoas.get(login)?.carregado; i++) await new Promise((ok) => setTimeout(ok, 250))
+          }
+          let r = atividades.colocar(id, vaga, login)
+          if (r?.precisaBanho) {
+            atividades.liberar(login)
+            await vestirBanho(login)
+            r = atividades.colocar(id, vaga, login)
+          }
+        } else if (acao === "tirar") atividades.tirar(id, vaga)
+        else if (acao === "desenfileirar" && login) atividades.tirarDaFila(id, login)
+        publicarAtividades(true)
+      }
+      // to the dock: every activity's places and queue, and who's at the party (its login box suggests them)
+      let ultimaPublicacao = 0, publicado = ""
+      function publicarAtividades(ja = false) {
+        if (!atividades) return
+        const agora = performance.now()
+        if (!ja && agora - ultimaPublicacao < 1500) return
+        ultimaPublicacao = agora
+        const estado = { atividades: atividades.estado(), pessoas: [...gente.pessoas.keys()].sort(), online: [...online].filter((l) => gente.pessoas.has(l)) }
+        const json = JSON.stringify(estado)
+        if (json === publicado && !ja) return
+        publicado = json
+        localStorage.setItem("festa:atividades", JSON.stringify({ ...estado, em: Date.now() }))
+      }
+      function iniciarVida() {
+        if (vida || !ASSADA) return
+        vida = []
+        const marcas = casa.marcas
+        vida.push(criarJogos(cena, marcas, { pedir: pedirConvidados, sentados: [] }))
+        const cozinha = criarCozinha(cena, marcas, { pedir: pedirConvidados })
+        vida.push(cozinha)
+        casa.ligarBolo(cozinha.bolo)
+        vida.push(criarQuintal(cena, casa.grupo, marcas, { pedir: pedirConvidados }))
+        for (const v of vida) casa.vida(v)
+      }
+      if (ASSADA) {
+        const espera = setInterval(() => {
+          if (gente.pessoas.size >= 45 || performance.now() / 1000 - inicio > 30) {
+            clearInterval(espera)
+            iniciarVida()
+          }
+        }, 500)
+      }
+
+      // ---------- the TV in the living room: the sofa's two players at a little Rocket League (festa/tv.js) ----------
+      const tv = criarTv(casa.tv.textura.image, { KLEIN, KLEIN_CLARO, PAPEL, NAVY })
+      function desenharTv(t) {
+        const quem = gente.lugares.filter((l) => l.tv && l.quem?.estado === "no_lugar").map((l) => l.quem.login)
+        tv(t, [quem[0] ?? null, quem[1] ?? null])
+        casa.tv.textura.needsUpdate = true
+      }
+
+      // ---------- each frame ----------
+      const tempos = []
+      const piores = []
+      let fpsMedio = 0, msMedio = 0, p95 = 0
+      const partes = []
+      const media = (i) => partes.reduce((a, p) => a + p[i], 0) / (partes.length || 1)
+      let antes = performance.now()
+      let ultimoQuadro = 0
+      let ultimaTv = 0
+      let ultimoEstado = 0
+      const FPS_ALVO = Number(params.get("alvo")) || 30
+      function quadro(agora) {
+        requestAnimationFrame(quadro)
+        if (!noAr) return
+        if (agora - ultimoQuadro < 1000 / FPS_ALVO - 2) return
+        ultimoQuadro = agora
+        const comeco = performance.now()
+        const dt = Math.min(0.1, (agora - antes) / 1000)
+        antes = agora
+        const t = agora / 1000
+        lerEntrada()
+        // the passeio: one room after the other, then the drone for good
+        if (passeio && !rota) {
+          if (passeio.i < PASSEIO.length) {
+            if (!passeio.espera) passeio.espera = t + 2.5
+            else if (t > passeio.espera) {
+              irAoComodo(PASSEIO[passeio.i++])
+              passeio.espera = 0
+            }
+          } else if (cam.modo !== "drone" && t > (passeio.fim ??= t + 3)) cam.modo = "drone"
+        }
+        if (entrada.girar) cam.estado.giro += entrada.girar * dt * 2.2
+        if (entrada.zoom) cam.estado.distancia = Math.max(2.2, Math.min(9, cam.estado.distancia + entrada.zoom * dt * 4))
+        if (!passeio && cam.modo === "atras" && performance.now() - entrada.ultimoToque > 12000 && !rota) cam.modo = "drone"
+        const m0 = performance.now()
+        mexerEu(t, dt)
+        cam.atualizar(t, dt, eu)
+        const m1 = performance.now()
+        gente.atualizar(t, dt, camera)
+        aneis.atualizar(t, [...gente.pessoas.values()].filter((p) => online.has(p.login) && p.carregado && !p.saindo))
+        if (!parabens.ativo) conversas.atualizar(t)
+        parabens.atualizar(t, dt)
+        entrega.atualizar(t, dt)
+        seguirEntrega()
+        if (vida) {
+          atividades.atualizar(t)
+          publicarAtividades()
+        }
+        const m2 = performance.now()
+        casa.animar(t)
+        if (t - ultimaTv > 0.06) {
+          ultimaTv = t
+          desenharTv(t)
+        }
+        const m3 = performance.now()
+        render.render(cena, camera)
+        const m4 = performance.now()
+        desenharHud(t)
+        const m5 = performance.now()
+        partes.push([m1 - m0, m2 - m1, m4 - m3, m5 - m4])
+        if (partes.length > 60) partes.shift()
+        if (gravando) compor()
+        const ms = performance.now() - comeco
+        // the slow frames, for ?fps's tests: which part took the time
+        if (MOSTRA_FPS && ms > 120) piores.push({ t: +t.toFixed(1), ms: Math.round(ms), plano: cam.plano, eu: Math.round(m1 - m0), gente: Math.round(m2 - m1), casa: Math.round(m3 - m2), render: Math.round(m4 - m3), hud: Math.round(m5 - m4) }), piores.length > 30 && piores.shift()
+        tempos.push([agora, ms])
+        while (tempos.length && agora - tempos[0][0] > 2000) tempos.shift()
+        if (tempos.length > 2) {
+          fpsMedio = (tempos.length - 1) / ((tempos[tempos.length - 1][0] - tempos[0][0]) / 1000)
+          msMedio = tempos.reduce((a, [, m]) => a + m, 0) / tempos.length
+          const ord = tempos.map(([, m]) => m).sort((a, b) => a - b)
+          p95 = ord[Math.floor(ord.length * 0.95)]
+        }
+        if (agora - ultimoEstado > 2000) {
+          ultimoEstado = agora
+          localStorage.setItem("festa:estado", JSON.stringify({ noAr, pessoas: gente.pessoas.size, comodo: comodoEm(eu.x, eu.z)?.id ?? null, modo: cam.modo, plano: cam.plano, fps: Math.round(fpsMedio), em: Date.now() }))
+        }
+      }
+      requestAnimationFrame(quadro)
+
+      // ---------- ?gravar and ?relatorio: for the previews and the measures (the local server takes the posts) ----------
+      let gravando = false
+      let compor = () => {}
+      if (params.has("gravar")) {
+        const seg = Number(params.get("gravar")) || 20
+        const saida = document.createElement("canvas")
+        saida.width = W
+        saida.height = H
+        const sc = saida.getContext("2d")
+        compor = () => {
+          sc.drawImage($("mundo"), 0, 0)
+          sc.drawImage($("hud"), 0, 0)
+        }
+        setTimeout(() => {
+          const fluxo = saida.captureStream(30)
+          const tipo = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm"
+          const rec = new MediaRecorder(fluxo, { mimeType: tipo, videoBitsPerSecond: 12e6 })
+          const pedacos = []
+          rec.ondataavailable = (e) => e.data.size && pedacos.push(e.data)
+          rec.onstop = async () => {
+            await fetch("/gravacao", { method: "POST", body: new Blob(pedacos, { type: "video/webm" }) }).catch(() => {})
+            document.title = "gravado"
+          }
+          gravando = true
+          rec.start(1000)
+          setTimeout(() => {
+            rec.stop()
+            gravando = false
+          }, seg * 1000)
+        }, Number(params.get("espera") || 8) * 1000)
+      }
+      if (params.has("relatorio")) {
+        setInterval(() => {
+          fetch("/relatorio", {
+            method: "POST",
+            body: JSON.stringify({
+              t: Math.round(performance.now() / 1000),
+              fps: +fpsMedio.toFixed(1),
+              ms: +msMedio.toFixed(2),
+              p95: +p95.toFixed(2),
+              draws: render.info.render.calls,
+              tris: render.info.render.triangles,
+              pessoas: gente.pessoas.size,
+              cheias: [...gente.pessoas.values()].filter((p) => p.nivel === 2).length,
+              modo: cam.modo,
+              partes: { eu: +media(0).toFixed(2), gente: +media(1).toFixed(2), render: +media(2).toFixed(2), hud: +media(3).toFixed(2) },
+              gl: render.getContext().getParameter(render.getContext().getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? 0x1f01),
+            }),
+          }).catch(() => {})
+        }, 5000)
+      }
+      window.__festa = { gente, cam, eu, casa, nav, render, camera, cena, entrega, conversas, falou, parabens, cantarParabens, atividades, online, mexerNaAtividade, piores, get vida() { return vida } }
+    </script>
+  </body>
+</html>
