@@ -14,7 +14,7 @@ import { PASTA, acoesDe, listaDeAcoes, carregar, chapeuDeNatal, montar } from ".
 
 // the moves made on the mannequin (scripts/criador/movimentos.json, retargeted by transferir.py): their feet stand on
 // the idle's floor, so they're placed where the idle is (scripts/criador.test.mjs keeps this list equal to the file)
-const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pulo_ar",
+const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mirar_taco", "pronto", "raquetada", "pegar_mesa", "pulo_sobe", "pulo_ar",
   "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe",
   "rasengan", "chidori", "impacto_flor", "invocar_pakkun", "respiracao_agua", "chamas_rosadas",
   "trovao_dourado", "presas_duplas", "chamar_sabre", "mensagem_holografica", "levitar_destrocos", "salto_do_mestre",
@@ -22,7 +22,7 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pul
   "xadrez_de_bruxo", "passaro_de_papel", "braco_elastico", "tres_espadas", "nuvem_de_chuva", "perna_em_chamas",
   "batuta_dos_ventos", "mapa_pirata", "harpa_das_asas", "laminas_do_deserto", "campo_de_flores", "zoltraak",
   "machado_de_stark", "estatua_do_heroi", "espuma_do_barril", "orbe_da_raposa", "foguete_de_festa", "centelha_final",
-  "rumo_da_bussola", "cores_piratas", "saudacao_da_lamina", "orgao_fantasma", "marola_do_joao", "aereo_do_cody",
+  "correr", "conversar", "beber", "no_telefone", "nadar", "boiar", "rumo_da_bussola", "cores_piratas", "saudacao_da_lamina", "orgao_fantasma", "marola_do_joao", "aereo_do_cody",
   "resgate_na_onda", "tubo_do_big_z", "banho_de_lama", "flor_do_pantano", "coice_festeiro", "floreio_do_gato",
   "fulgor_negro", "cao_divino", "ressonancia", "vazio_roxo", "festa_do_su", "bolhas_de_sabao", "solo_de_clarinete", "plano_genial", "estrela_do_mar",
   "banana_no_alto", "solo_de_ukulele", "abraco_no_tim", "pedra_de_estimacao", "comando_do_capitao", "analise_tatica",
@@ -33,7 +33,7 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "pulo_sobe", "pul
   "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator"])
 // and the seated ones (Quaternius's sitting idle and talk): placed by their hips, as Codex's `sentado`, on the seat
 // a scene gives them (scripts/criador.test.mjs keeps DE_PE and this together equal to the file)
-export const SENTADOS = new Set(["sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_pegando"])
+export const SENTADOS = new Set(["sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_pegando", "sentado_jogando", "deitado"])
 
 // The outline: the opaque meshes again, grown along their normals and drawn from the back, in the drawings' ink.
 const CASCA_VERT = /* glsl */ `
@@ -169,6 +169,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   const bracos = {} // L, R: { ossos: [upper arm, forearm, hand], repouso } for alcancar
   const alvos = { L: null, R: null } // where each hand reaches (world), or null: the clip's
   let esticadas = false
+  let curva = 0 // the trunk bent forward over the clip (radians), shared out along the spine
   const v = new THREE.Vector3()
   const q = new THREE.Quaternion()
   // the change from one clip to the next, blended (no clip jumps to another's pose): every bone from where the last
@@ -193,6 +194,16 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     if (h) quadril.position.copy(raiz.worldToLocal(h)).multiplyScalar(-1)
     quadrilAlinhado.copy(quadril.position)
     alinhada = acaoAtual
+    lembrar()
+  }
+  // After a clip is played out of turn (aligning, measuring a walk, the body's axis), the bones are where the mixer
+  // left them, and the mixer writes a bone again only when its value changes: the pose kept for the next frame must
+  // be this one, or a bone the new clip holds still (a seated clip's legs) stays forever in the old clip's pose
+  function lembrar() {
+    if (clipe) todos.forEach((o, i) => {
+      clipe.q[i].copy(o.quaternion)
+      clipe.p[i].copy(o.position)
+    })
   }
 
   const pronto = carregar(id).then(async (dados) => {
@@ -215,6 +226,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     if (contorno > 0) for (const o of m.gmeshes.filter(vista)) casca(o, contorno)
     const nome = (n) => m.corpo.getObjectByName(n)
     ossos = { quadril: nome("J_Bip_C_Hips"), pescoco: nome("J_Bip_C_Neck"), cabeca: nome("J_Bip_C_Head"), maoL: nome("J_Bip_L_Hand"), maoR: nome("J_Bip_R_Hand") }
+    ossos.coluna = ["J_Bip_C_Spine", "J_Bip_C_Chest", "J_Bip_C_UpperChest"].map(nome).filter(Boolean)
     // the neck's and head's rest: a clip that doesn't move them leaves them as the last frame put them, so the turn
     // over the clip starts again from here every frame (or it would add up, frame after frame)
     repouso = [ossos.pescoco, ossos.cabeca].filter(Boolean).map((o) => [o, o.quaternion.clone()])
@@ -295,7 +307,10 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         }
         vel.sort((x, y) => x - y)
         passadas.set(nome, vel[Math.floor(N / 2)])
-        if (alinhada) m.tocar(acaoAtual, 0, 0)
+        if (alinhada) {
+          m.tocar(acaoAtual, 0, 0)
+          lembrar()
+        }
       }
       return passadas.get(nome)
     },
@@ -314,6 +329,13 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     esticar(sim = true) {
       esticadas = sim
     },
+    /**
+     * The trunk bent forward by `rad` over the clip, from the waist up, shared out along the spine (a guest leaning
+     * over the pool table to its bridge); 0 the clip's own. The head's turn and the hands' reach come after it.
+     */
+    curvar(rad) {
+      curva = rad
+    },
     /** Where bone `qual` ("cabeca", "quadril") is in the world, into `alvo`, or null before it's loaded. */
     osso(qual, alvo) {
       const o = ossos[qual]
@@ -326,6 +348,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
       if (!m) return null
       if (alinhada !== acaoAtual) alinhar()
       m.tocar(acaoAtual, 0, 0)
+      lembrar()
       raiz.updateMatrixWorld(true)
       const c = raiz.worldToLocal(ossos.cabeca.getWorldPosition(new THREE.Vector3()))
       const h = raiz.worldToLocal(ossos.quadril.getWorldPosition(new THREE.Vector3()))
@@ -420,9 +443,13 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
       if (medio) alvo.lerp(medio.getWorldPosition(v), 0.75)
       return alvo
     },
-    /** The pose at `t` seconds: the clip, then the head's turn. */
-    atualizar(t) {
+    /**
+     * The pose at `t` seconds: the clip, then the head's turn. `pronta`: the blend into this clip finished at once (a
+     * picture taken of the pose, which mustn't keep a half-way one).
+     */
+    atualizar(t, { pronta = false } = {}) {
       if (!m) return
+      if (pronta) mistura = null
       if (alinhada !== acaoAtual) alinhar()
       if (clipe)
         todos.forEach((o, i) => {
@@ -459,6 +486,16 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         ultimo.q[i].copy(o.quaternion)
         ultimo.p[i].copy(o.position)
       })
+      if (curva && ossos.coluna?.length) {
+        raiz.updateMatrixWorld(true)
+        const lado = new THREE.Vector3(1, 0, 0).transformDirection(raiz.matrixWorld)
+        for (const osso of ossos.coluna) {
+          osso.parent.getWorldQuaternion(q)
+          q.invert()
+          osso.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(lado.clone().applyQuaternion(q).normalize(), curva / ossos.coluna.length))
+          osso.updateMatrixWorld(true)
+        }
+      }
       if ((giro || aceno) && ossos.pescoco && ossos.cabeca) {
         raiz.updateMatrixWorld(true)
         // the body's side (its local x) in the world, for the nod
