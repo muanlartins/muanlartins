@@ -516,13 +516,24 @@
       } else {
         // the baked house: the whole torcida is already at the party; the chat lights up who is online
         if (ASSADA) {
-          const todos = await fetch(`${SIGMA_API}/audiencia`, { signal: AbortSignal.timeout(6000) })
-            .then((r) => r.json())
-            .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM && !BOTS.has(l)))
-            .catch(() => [])
-          for (const l of todos.slice(0, Number(params.get("max") ?? 120))) torcida.add(l)
+          const audiencia = () =>
+            fetch(`${SIGMA_API}/audiencia`, { signal: AbortSignal.timeout(6000) })
+              .then((r) => r.json())
+              .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM && !BOTS.has(l)))
+              .catch(() => [])
+          const MAX = Number(params.get("max") ?? 150)
+          for (const l of (await audiencia()).slice(0, MAX)) torcida.add(l)
           await lerLooks([...torcida])
           ;[...torcida].forEach((l, i) => setTimeout(() => entrar(l, { ja: true }), 40 * i))
+          // and while it's open (Luan, 2026-12-17: "atualiza com o pessoal de hoje"): every 2 min the audience again,
+          // whoever joined it since (a first live today) coming in through the gate, the party left as it is
+          setInterval(async () => {
+            const novos = (await audiencia()).filter((l) => !torcida.has(l)).slice(0, Math.max(0, MAX - torcida.size))
+            if (!novos.length) return
+            for (const l of novos) torcida.add(l)
+            await lerLooks(novos)
+            novos.forEach((l, i) => setTimeout(() => entrar(l), 1500 * i))
+          }, 120e3)
         }
         irc(
           (linha) => {
