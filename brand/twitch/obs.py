@@ -518,7 +518,8 @@ court = browser("Tela · Tribunal", "tribunal.html?recorte")
 court["settings"]["reroute_audio"] = True
 court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # His camera behind the bench, its middle over the judge's chair: the bench's top is at y 255 (tribunal.html, BURACO).
-in_court = {"pos": (600, 10), "bounds": (720, 405)}
+# Raised on 2026-12-17 (Luan, live: only his forehead showed over the bench): his face above it, on the throne.
+in_court = {"pos": (575, -96), "bounds": (720, 405)}
 # Him cut out in a scene's own room (Terapia, Aula, Oficina): the filtered camera at its own size, bottom left, its bottom edge
 # off the screen's (his shirt runs off it as from a desk).
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
