@@ -269,6 +269,7 @@
         if (remoto.pizza) entrega.pedir({ nome: remoto.nome || "teste", centavos: remoto.pizza })
         if (remoto.parabens) cantarParabens(remoto.parabens)
         if (remoto.atividade) mexerNaAtividade(remoto.atividade)
+        if ("seguir" in remoto) seguirAlguem(remoto.seguir)
         if (remoto.x || remoto.y || remoto.girar || remoto.zoom) tocou()
       })
       function lerEntrada() {
@@ -1082,6 +1083,18 @@
       atividades = ASSADA ? criarAtividades({ vida: () => vida, gente, online, extra, textos: ATIVIDADES }) : null
       const pedirConvidados = (n, o) => atividades.pedirConvidados(n, o)
       // the dock's hand on them: { id, acao: "colocar"|"tirar"|"desenfileirar", vaga, login }
+      // the dock's "Seguir": the drone on one guest, by their login (typed with or without @), until "Parar"; someone not
+      // at the party yet comes in first
+      async function seguirAlguem(quem) {
+        const login = String(quem ?? "").trim().replace(/^@/, "").toLowerCase()
+        if (!login) return cam.seguir(null)
+        if (!gente.pessoas.has(login) && login !== QUEM) entrar(login, { ja: true })
+        for (let i = 0; i < 40 && !gente.pessoas.get(login)?.carregado; i++) await new Promise((ok) => setTimeout(ok, 250))
+        const p = gente.pessoas.get(login)
+        if (!p) return
+        cam.modo = "drone"
+        cam.seguir(p)
+      }
       async function mexerNaAtividade({ id, acao, vaga, login }) {
         if (!atividades) return
         if (acao === "colocar" && login) {

@@ -1023,7 +1023,7 @@
           const s = $("status")
           s.classList.toggle("on", !!est)
           s.textContent = est
-            ? `Cena Festa conectada · ${est.pessoas} na festa · ${est.modo === "drone" ? "drone" : "câmera atrás de você"}${est.noAr ? " · no ar" : ""}`
+            ? `Cena Festa conectada · ${est.pessoas} na festa · ${est.plano?.startsWith("seguindo:") ? `drone seguindo ${est.plano.slice(9)}` : est.modo === "drone" ? "drone" : "câmera atrás de você"}${est.noAr ? " · no ar" : ""}`
             : "A cena Festa não respondeu (recarregue a fonte “Tela · Festa” no OBS)"
           return
         }

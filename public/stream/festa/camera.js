@@ -35,6 +35,7 @@ export function criarCamera(camera, { paredes, comodos, planos = null, corte = n
   let plano = null
   let pedido = null // a shot asked for (someone talking)
   let ultimoPedido = -1e9 // a busy chat cuts to who talks at most every 15 s, so the house still gets its shots
+  let seguido = null // someone the dock picked to follow (Luan, 2026-12-17: "achar uma pessoa específica… pro drone seguir ela fixamente")
 
   // ---------- behind him ----------
   function atras(dt, jogador) {
@@ -86,6 +87,12 @@ export function criarCamera(camera, { paredes, comodos, planos = null, corte = n
     return { ...pl, desde: t }
   }
   function drone(t, dt, jogador) {
+    if (seguido && (seguido.saindo || seguido.estado === undefined)) seguido = null
+    // following someone: one slow circle round them for as long as the dock wants (a celebration still comes first)
+    if (seguido && !estado.evento && plano?.quem !== seguido) {
+      plano = { nome: `seguindo:${seguido.login}`, quem: seguido, seguindo: true, a: Math.random() * Math.PI * 2, dur: 1e9, desde: t, vindoDe: plano ? { olho: olhoDrone.clone(), alvo: alvoDrone.clone() } : null }
+    }
+    if (!seguido && plano?.seguindo) plano.dur = 0
     // a celebration (estado.evento: { centro, raio, altura }): one slow circle round it, until it's over
     if (estado.evento && !plano?.evento) plano = { nome: "evento", evento: estado.evento, desde: t, dur: 1e9, a0: Math.PI * 1.15, vindoDe: { olho: olhoDrone.clone(), alvo: alvoDrone.clone() } }
     if (!estado.evento && plano?.evento) plano.dur = 0
@@ -103,8 +110,9 @@ export function criarCamera(camera, { paredes, comodos, planos = null, corte = n
       a.fromArray(ev.centro)
     } else if (plano.quem) {
       const p = plano.quem
-      const ang = plano.a + k * 0.6
-      o.set(p.x + Math.sin(ang) * 2.6, Math.max(1.3, p.y + 1.7), p.z + Math.cos(ang) * 2.6)
+      const ang = plano.seguindo ? plano.a + (t - plano.desde) * 0.12 : plano.a + k * 0.6
+      const r = plano.seguindo ? 3.2 : 2.6
+      o.set(p.x + Math.sin(ang) * r, Math.max(1.3, p.y + (plano.seguindo ? 2 : 1.7)), p.z + Math.cos(ang) * r)
       a.set(p.x, p.y + 0.95, p.z)
     } else {
       o.fromArray(plano.de).lerp(new V().fromArray(plano.para), suave(k))
@@ -158,8 +166,15 @@ export function criarCamera(camera, { paredes, comodos, planos = null, corte = n
       estado.modo = m
       if (m === "drone") plano = null
     },
+    /** The drone stays on `p` (a guest of gente.js) until seguir(null). */
+    seguir(p) {
+      seguido = p ?? null
+    },
+    get seguido() {
+      return seguido
+    },
     focar(p) {
-      if (estado.evento) return
+      if (estado.evento || seguido) return
       const agora = performance.now() / 1000
       if (agora - ultimoPedido < 15) return
       ultimoPedido = agora

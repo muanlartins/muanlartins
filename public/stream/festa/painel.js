@@ -76,6 +76,11 @@ const CSS = `
 .painel-festa .comodos button.aqui {
   border-color: var(--amarelo);
 }
+.painel-festa .seguir {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+}
 .painel-festa .atividades {
   display: grid;
   gap: 8px;
@@ -175,6 +180,12 @@ export function montarPainelFesta(raiz) {
       <button type="button" data-modo="atras">Atrás de mim</button>
       <button type="button" data-modo="drone">Drone (passeio)</button>
     </div>
+    <h2>Seguir alguém <small>o drone fica nessa pessoa até você parar</small></h2>
+    <div class="seguir">
+      <input id="festa-seguir" type="text" list="festa-pessoas" placeholder="nick de quem seguir" aria-label="Nick de quem o drone segue" />
+      <button type="button" id="festa-seguir-ir" class="primario">Seguir</button>
+      <button type="button" id="festa-seguir-parar">Parar</button>
+    </div>
     <h2>Ir para <small>ele anda até lá sozinho</small></h2>
     <div class="comodos" id="festa-comodos">
       ${COMODOS.map((c) => `<button type="button" data-ir="${c.id}">${c.nome}</button>`).join("")}
@@ -254,7 +265,13 @@ export function montarPainelFesta(raiz) {
   }
   requestAnimationFrame(lerGamepad)
 
-  for (const b of raiz.querySelectorAll("[data-modo]")) b.addEventListener("click", () => enviar({ modo: b.dataset.modo }))
+  // "Drone (passeio)" also lets go of whoever it was following
+  for (const b of raiz.querySelectorAll("[data-modo]")) b.addEventListener("click", () => enviar(b.dataset.modo === "drone" ? { modo: "drone", seguir: null } : { modo: b.dataset.modo }))
+  const campoSeguir = raiz.querySelector("#festa-seguir")
+  const seguir = () => campoSeguir.value.trim() && enviar({ seguir: campoSeguir.value.trim() })
+  raiz.querySelector("#festa-seguir-ir").addEventListener("click", seguir)
+  campoSeguir.addEventListener("keydown", (ev) => ev.key === "Enter" && seguir())
+  raiz.querySelector("#festa-seguir-parar").addEventListener("click", () => enviar({ seguir: null }))
   for (const b of raiz.querySelectorAll("[data-ir]")) b.addEventListener("click", () => enviar({ ir: b.dataset.ir }))
   for (const b of raiz.querySelectorAll("[data-pizza]")) b.addEventListener("click", () => enviar({ pizza: Number(b.dataset.pizza), nome: "teste" }))
   raiz.querySelector("#festa-parabens").addEventListener("click", () => {
