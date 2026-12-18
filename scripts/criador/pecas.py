@@ -178,6 +178,8 @@ PECAS = {
 PECAS["jaqueta-ampla"] = dict(PECAS["jaqueta-de-gola"], nome="Jaqueta ampla", folga=.015,
     cortes=[gola(-.014, .23), barra(.85), *manga(.96)],
     solta=.007, camada=2, cintura_reta=True, cores=["#c4352f", "#89272c", "#f1cb9a"])
+PECAS["cardiga-xadrez"] = dict(PECAS["jaqueta-ampla"], nome="Cardigã com camisa xadrez",
+    tipo="jaqueta", xadrez_interno=True, cores=["#273d5b", "#8baec6", "#496788"])
 PECAS["camisa-social"] = dict(PECAS["manga-longa"], nome="Camisa social com gravata", tipo="gravata",
     cores=["#ffda77", "#593b32", "#e4ac56"], cortes=[gola(-.011, .23), barra(.75, faixa=0), *manga(.965)],
     padrao=False, estampa=False, cintura_reta=True, cracha=True, folga=.011, solta=.003, cobre={"tronco":[.05,.73], "braco":[0,.94]})
@@ -223,6 +225,9 @@ PECAS["blusa-de-macacao"] = dict(PECAS["manga-longa"], nome="Blusa com macacão"
     tipo="jardineira", cores=["#f3ce4c","#507598"], estampa=False)
 PECAS["asas-nadadeiras"] = dict(PECAS["regata"], nome="Asas nadadeiras", padrao=False,
     cores=["#242c39","#414956"], cobre={"tronco":[.12,.80], "braco":[0,9]}, estampa=False)
+PECAS["bracos-de-mascote"] = dict(PECAS["asas-nadadeiras"], nome="Braços de mascote", cores=["#71c3c8","#fff4da"])
+PECAS["pes-de-mascote"] = dict(PECAS["tenis"], nome="Patas de mascote", padrao=False,
+    cores=["#71c3c8","#fff4da"], folga=.003, solta=.001)
 PECAS["pes-palmados"] = dict(PECAS["tenis"], nome="Pés palmados", padrao=False,
     cores=["#e5a052","#bf7640"], folga=.004, solta=.001)
 PECAS["sapato-com-meiao"] = dict(PECAS["bota-dobrada"], nome="Sapatos com meião", tipo="meiao",
@@ -568,6 +573,13 @@ def paineis_da_roupa(ob, d):
             dividir((0,0,z_tronco(.38)), vertical)
         if tipo == "jaqueta":
             dividir((0,0,z_tronco(.22)), vertical)
+            if d.get("xadrez_interno"):
+                for lado in (-1, 1):
+                    dividir((0, 0, TOPO-.36), Vector((lado*3.85,0,-1)).normalized())
+                for x in range(-3,4):
+                    dividir((x*.026,0,0), eixo)
+                for i in range(1,12):
+                    dividir((0,0,TOPO-.026*i), vertical)
         if tipo == "xadrez":
             passo = .063
             for i in range(math.floor(min(v.co.x for v in bm.verts)/passo)+1,
@@ -591,6 +603,12 @@ def paineis_da_roupa(ob, d):
                 remover.append(f)
             elif tipo == "beca":
                 f.material_index = 2 if frente and abs(c.x)<.010 and c.z>z_tronco(.38) else int(frente)
+            elif tipo == "jaqueta" and d.get("xadrez_interno"):
+                h = TOPO-c.z
+                if c.y < 0 and h < .36-3.85*abs(c.x):
+                    f.material_index = 1 + (math.floor(c.x/.026) + math.floor(h/.026)) % 2
+                else:
+                    f.material_index = 2 if frente else 0
             elif tipo == "jaqueta":
                 f.material_index = 2 if frente else int(c.z > z_tronco(.22) or f.material_index == 1)
             elif tipo == "triangulos":
@@ -865,6 +883,8 @@ for id_, d in PECAS.items():
         cobre["tronco"][0] = round(max(cobre["tronco"][0], gola_t + 0.012), 3)
     vestir(ob, d, cadeias)
     complemento = saia_da_tunica(id_, d) if "saia" in d else None
+    if id_ in {"bracos-de-mascote", "pes-de-mascote"}:
+        complemento = extremidades(arm, O, asas=id_ == "bracos-de-mascote", patas=True)
     if id_ in {"asas-nadadeiras", "pes-palmados"}:
         complemento = extremidades(arm, O, asas=id_ == "asas-nadadeiras")
     exportar(ob, id_, complemento)

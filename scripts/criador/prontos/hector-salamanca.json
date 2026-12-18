@@ -1,0 +1,76 @@
+{
+  "v": 1,
+  "pele": "#dca17c",
+  "corpo": {
+    "forte": 0.16,
+    "cheinho": 0.52,
+    "altura": 0.93,
+    "compacto": 1.51,
+    "barriga": 0.11
+  },
+  "rosto": {
+    "olhos": "felino",
+    "iris": "pequena",
+    "sobrancelha": "marcada",
+    "nariz": "narinas",
+    "boca": "cerrada",
+    "marcas": [
+      "rugas-de-mestre",
+      "olheiras"
+    ],
+    "corOlhos": "#4f412e",
+    "corSobrancelha": "#554538",
+    "olhosTam": -0.74,
+    "narizTam": 0.96,
+    "queixo": -0.96,
+    "bochecha": 0.51
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-de-temporas",
+      "cores": [
+        "#a89b8b",
+        "#b4aba1"
+      ]
+    },
+    "cima": {
+      "id": "cardiga-xadrez",
+      "cores": [
+        "#293952",
+        "#6686a5",
+        "#364b65"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#594d45",
+        "#463b36"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#302a2d",
+        "#221e27"
+      ]
+    },
+    "mao": {
+      "id": "campainha-de-balcao",
+      "cores": [
+        "#f9db89",
+        "#31242b",
+        "#b58149"
+      ]
+    },
+    "oculos": {
+      "id": "canula-nasal",
+      "cores": [
+        "#f2f0dd",
+        "#91b8ae"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

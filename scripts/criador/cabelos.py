@@ -486,6 +486,28 @@ def raspado(m):
     calota(m, linha_padrao(72, 98, 124), folga=0.0025, n_el=14)
 
 
+def temporas(m):
+    """Short horseshoe fringe with a bare crown and thinner wisps above the ears."""
+    vertices, faces = [], []
+    for j in range(9):
+        for i in range(41):
+            a = 65 + i * 5.75
+            k = math.sin(math.pi*i/40)
+            topo = 89 - 29*k + 1.3*math.cos(i*1.8)
+            base = 99 + 32*k**1.6
+            p, n = superficie(direcao(a, topo + (base-topo)*j/8))
+            vertices.append(p+n*(.003+.002*math.sin(math.pi*j/8))*U)
+            if j and i:
+                f = len(vertices)-1
+                faces.append((f-42, f-41, f, f-1))
+    m.add(vertices, faces)
+    for lado in (-1,1):
+        for i in range(11):
+            az = 71 + 10*i
+            el = 90 - 23*math.sin(math.radians(az-67))
+            mecha_curta(m, (lado*az,el), (lado*(az+15),el+12), .005,.001,mat=int(i%4==0))
+
+
 def entradas(m):
     # A receding hairline with a bare crown, swept locks at the temples and a knot at the nape.
     p, n = superficie(direcao(180, 96))
@@ -852,6 +874,7 @@ ESTILOS = {
     "cachos-em-cascata": dict(nome="Cachos em cascata", f=lambda m: ondas_longas(m,.33,cachos=True,risca=True)),
     "cabelo-ondas-longas": dict(nome="Ondas longas", f=ondas_longas),
     "cabelo-trancas-contas": dict(nome="Tranças com contas", f=trancas_com_contas, padrao=False),
+    "cabelo-de-temporas": dict(nome="Curtinho nas têmporas", f=temporas, padrao=False),
     "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),
     "chiquinhas-desencontradas": dict(nome="Chiquinhas desencontradas", f=lambda m: marias_chiquinhas(m, True), padrao=False),
     "cabelo-duplo": dict(nome="Marias-chiquinhas", f=marias_chiquinhas, padrao=False),

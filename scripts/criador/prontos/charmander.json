@@ -1,0 +1,65 @@
+{
+  "v": 1,
+  "pele": "#f89548",
+  "corpo": {
+    "forte": 0.87,
+    "cheinho": 0.11,
+    "pernas": 0.76,
+    "quadril": 0.24,
+    "altura": 0.92,
+    "compacto": 2.09
+  },
+  "rosto": {
+    "olhos": "grande",
+    "nariz": "nenhum",
+    "boca": "sorriso"
+  },
+  "pecas": {
+    "cima": {
+      "id": "bracos-de-mascote",
+      "cores": [
+        "#f89548",
+        "#fff6d9"
+      ]
+    },
+    "baixo": {
+      "id": "short",
+      "cores": [
+        "#f89548",
+        "#f89548"
+      ]
+    },
+    "pes": {
+      "id": "pes-de-mascote",
+      "cores": [
+        "#f89548",
+        "#fff6d9"
+      ]
+    },
+    "peito": {
+      "id": "barriga-de-mascote",
+      "cores": [
+        "#f89548",
+        "#ffe1a4"
+      ]
+    },
+    "chapeu": {
+      "id": "capuz-de-salamandra",
+      "cores": [
+        "#f89548",
+        "#133758",
+        "#ffffff"
+      ]
+    },
+    "costas": {
+      "id": "cauda-de-fogo",
+      "cores": [
+        "#f89548",
+        "#ed4021",
+        "#fff066"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

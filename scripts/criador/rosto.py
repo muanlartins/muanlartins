@@ -91,6 +91,10 @@ ROSTO = {
              "cor": "#ffffff", "alfa": 0.95, "modo": "source-over", "borrar": 0.01},
             {"forma": "linha", "em": "boca", "pts": [[0.2, 0.04], [0.34, 0.34], [0.46, 0.04]], "largura": 0.04,
              "cor": TRACO, "alfa": 0.8}]},
+        {"id": "cerrada", "nome": "Cerrada", "padrao": False,
+         "morfos": {"Fcl_MTH_Angry": .86, "Fcl_MTH_Down": .4, "boca_larga": .51},
+         "desenho": [{"forma":"linha", "em":"boca", "espelho":True, "largura":.071,
+                      "pts":[[.71,-.46],[.94,-.12],[1.09,.38]], "cor":"#975e50", "alfa":.75}]},
     ],
     "marcas": [
         {"id": "bigode-curto", "nome": "Bigode curto", "padrao": False, "desenho": [

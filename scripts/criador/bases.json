@@ -5669,5 +5669,29 @@
     "nome": "Rayquaza",
     "universo": "Pokémon",
     "pronto": "rayquaza"
+  },
+  {
+    "id": "hector-salamanca",
+    "nome": "Hector Salamanca",
+    "universo": "Breaking Bad",
+    "pronto": "hector-salamanca"
+  },
+  {
+    "id": "bulbasaur",
+    "nome": "Bulbasaur",
+    "universo": "Pokémon",
+    "pronto": "bulbasaur"
+  },
+  {
+    "id": "charmander",
+    "nome": "Charmander",
+    "universo": "Pokémon",
+    "pronto": "charmander"
+  },
+  {
+    "id": "squirtle",
+    "nome": "Squirtle",
+    "universo": "Pokémon",
+    "pronto": "squirtle"
   }
 ]

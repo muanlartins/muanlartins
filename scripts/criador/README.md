@@ -475,8 +475,20 @@ Para exportar os chapéus `carro-octane` e `carro-fennec`, prepare as carroceria
 
 ### Breaking Bad e Pokémon
 
-As quatro bases públicas estão em `prontos/` e entram na galeria por `bases.json`. Para refazer o lote, use `pecas.py` para `camisa-social` e `jaqueta-ampla`. A camisa traz gravata, gola e crachá no próprio tecido. A jaqueta deixa espaço para a calça na cintura e afunila nos pulsos.
+As oito bases públicas estão em `prontos/` e entram na galeria por `bases.json`. Para refazer o lote, use `pecas.py` para `camisa-social` e `jaqueta-ampla`. A camisa traz gravata, gola e crachá no próprio tecido. A jaqueta deixa espaço para a calça na cintura e afunila nos pulsos.
 
 Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorro-de-dobra`, `capuz-abaixado`, `elmo-de-dragao`, `mandibula-com-presas`, `peitoral-de-dragao` e `cauda-de-dragao`. O [Rayquaza da Pokédex](https://www.pokemon.com/us/pokedex/0384) orientou as quatro barbatanas e os anéis. O elmo inclui os olhos. A mandíbula usa o mesmo ponto de referência do elmo e ocupa o espaço de rosto. O peitoral e a cauda seguem o tronco.
 
 Atualize o catálogo com `estilos.py`, confira `base:walter-white base:gus-fring base:jesse-pinkman base:rayquaza` com `receitas.py` e gere as miniaturas das peças e das quatro bases com `miniaturas.py`. Na vista de perfil, confira a aba sobre os óculos, o capuz atrás dos ombros e os anéis da cauda. Os quatro usam as ações comuns e deixam o gorro automático desligado na receita.
+
+Para o segundo lote, exporte `cardiga-xadrez` com `pecas.py`, `cabelo-de-temporas` com `cabelos.py` e a boca `cerrada` com `rosto.py`. A receita do Hector usa o corpo de pé e prende a campainha à mão esquerda. Exporte `campainha-de-balcao` e `canula-nasal` com `adereco.py`. Confira a cânula na base do nariz e os tubos atrás das orelhas.
+
+Os três iniciais usam `bracos-de-mascote` e `pes-de-mascote` de `pecas.py`. As patas seguem os ossos originais. Exporte `barriga-de-mascote` e os pares abaixo com `adereco.py`. Os olhos fazem parte dos capuzes. Cada receita continua editável no criador.
+
+| Referência | Cabeça | Costas |
+| --- | --- | --- |
+| [Bulbasaur](https://www.pokemon.com/us/pokedex/0001) | `capuz-de-broto` e manchas no Livre | `bulbo-de-folhas` |
+| [Charmander](https://www.pokemon.com/us/pokedex/0004) | `capuz-de-salamandra` | `cauda-de-fogo` |
+| [Squirtle](https://www.pokemon.com/us/pokedex/0007) | `capuz-de-tartaruga` | `casco-com-cauda` |
+
+Após rodar `estilos.py`, confira `base:hector-salamanca base:bulbasaur base:charmander base:squirtle` com `receitas.py`. Gere com `miniaturas.py` as quatro bases, as peças, a boca e as duas opções de mão da campainha.
