@@ -28,6 +28,8 @@
       hole for the real camera at the bottom left (480×270 at (40, 770), as Campeonato's); ?canal= the chat's channel;
       ?voz= another bridge; ?demo a call with sample people (?pessoas=0..9); ?plano=<shot> holds one shot (geral, alto,
       lateral, close, ultra, dupla, ombro, reacao) to check it. It draws only while the source is on the air, at 30 fps.
+      OBS opens it as the scene comes on, under the Cortina, which opens once everyone in the call is seated (stream.js's
+      carga, 25 s at most).
     -->
     <script type="importmap">
       {
@@ -265,6 +267,11 @@
       import * as THREE from "three"
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
       import { ouvirCall, lerAparencias, personagem, quemDesenhar, criarBoca } from "./voz.js"
+
+      // On the air or not, and the loading the Cortina shows (stream.js's noArDa and carga): OBS opens this page as
+      // the scene comes on, under the Cortina, and shuts it down when it leaves
+      const ar = noArDa(/podcast/i)
+      const cargaDaCena = carga(ar).passo("Montando o estúdio", 0.05)
 
       // a draft for Luan
       document.getElementById("topico").textContent = params.get("topico") ?? "Resenha com a galera da call"
@@ -610,9 +617,18 @@
         m.quaternion.setFromUnitVectors(vY, d.normalize())
       }
 
+      cargaDaCena.passo("Chamando a call", 0.25)
+
       // ---------- the people ----------
       const MODELO = 11.5
       const call = ouvirCall()
+      // the call is known once the bridge has said who's in it (its first word, even an empty call): aoMudar answers
+      // at once with nobody, and again when it speaks. Without the bridge, only Luan sits.
+      let callConhecida = false
+      let respostas = 0
+      call.aoMudar((membros) => {
+        if (++respostas > 1 || membros.length) callConhecida = true
+      })
       const pessoas = new Map() // id → { m, v, assento, a, alvoA, boca, carregado, sentadoEm, ... }
       const ultimaFala = new Map() // id → performance.now() they last talked
       const ANFITRIAO = { id: "anfitriao", nome: "muanlartins", login: "muanlartins", anfitriao: true, mudo: false, surdo: false }
@@ -1022,13 +1038,54 @@
         tercoAte = agora + 4500
       }
 
+      // ---------- the loading, for the Cortina: the call, then everyone seated at the table ----------
+      const assentados = new WeakSet() // people whose character settled (in, or failed: nothing more to wait for)
+      const vistos = new Set()
+      function assentou(p) {
+        if (!p.vigiado) {
+          p.vigiado = true
+          p.v.pronto.then(
+            () => assentados.add(p),
+            () => assentados.add(p),
+          )
+        }
+        return assentados.has(p)
+      }
+      // ready at 25 s from the page's start whatever is missing; the bridge silent for 3 s, the call is only Luan
+      const LIMITE_DA_CARGA = 25_000
+      const vigia = setInterval(() => {
+        const agora = performance.now()
+        const tarde = agora > LIMITE_DA_CARGA
+        if (!callConhecida && agora < 3000 && !tarde) return
+        // who's awaited: Luan and the guests who fit at the table, by the names their tags show
+        const esperados = 1 + Math.min(MAX, call.membros.filter((m) => !m.anfitriao).length)
+        let prontos = 0
+        for (const p of pessoas.values()) {
+          if (!assentou(p)) continue
+          prontos++
+          const nome = p.m.anfitriao ? "muanlartins" : p.m.nome
+          if (p.carregado && nome && !vistos.has(nome)) {
+            vistos.add(nome)
+            cargaDaCena.chegou(nome)
+          }
+        }
+        cargaDaCena.passo("Sentando a galera", 0.35 + 0.5 * Math.min(1, prontos / esperados))
+        if ((pessoas.size >= esperados && prontos >= esperados) || tarde) {
+          clearInterval(vigia)
+          cargaDaCena.passo("Acendendo as luzes", 0.92)
+          // the shaders compiled now, under the Cortina, rather than in the first frames on the air
+          try {
+            render.compile(cena, camera)
+          } catch {}
+          cargaDaCena.pronta()
+        }
+      }, 200)
+
       // ---------- the loop ----------
-      let noArAgora = true
-      addEventListener("obsSourceActiveChanged", ({ detail }) => (noArAgora = !!detail?.active))
       let antes = performance.now(), ultimo = 0
       function quadro(agora) {
         requestAnimationFrame(quadro)
-        if (!noArAgora || agora - ultimo < 1000 / 30 - 2) return
+        if (!ar.sim || agora - ultimo < 1000 / 30 - 2) return
         ultimo = agora
         const dt = Math.min(0.1, (agora - antes) / 1000)
         antes = agora

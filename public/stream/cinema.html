@@ -595,6 +595,29 @@
       import { criarConteudo } from "./cinema/tela.js"
       import { fitaPorId } from "./fitas/fitas.js"
 
+      // On the air: only then it draws and the content plays aloud (a browser, no OBS, always is). OBS loads this page
+      // only when the Cinema comes on, under the Cortina, so it's asked first thing (stream.js's noArDa), before
+      // anything here waits; the effects of a change are hooked in below, once what they touch exists. `carregando`
+      // tells the Cortina how the load goes.
+      let noAr = false
+      let aoMudarNoAr = () => {}
+      const ar = noArDa(/cinema/i, (sim) => {
+        noAr = sim
+        aoMudarNoAr(sim)
+      })
+      noAr = ar.sim
+      const carregando = carga(ar).passo("Montando a sala", 0.05)
+      // Where the tape was when the page last ran (its frame writes fita:estado, and the new one overwrites it once
+      // loaded): a reload in the middle of it carries on from that segment rather than from the top.
+      let fitaAntes = (() => {
+        try {
+          const f = JSON.parse(localStorage.getItem("fita:estado") || "null")
+          return f && !f.terminou && f.segmento > 0 && Date.now() - f.em < 3 * 3600e3 ? f : null
+        } catch {
+          return null
+        }
+      })()
+
       const $ = (id) => document.getElementById(id)
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const NATALINO = params.has("natal") || dezembro()
@@ -607,9 +630,6 @@
       const ease = (x) => 1 - (1 - x) ** 3
       const suave = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
       const clamp01 = (x) => Math.max(0, Math.min(1, x))
-
-      // On the air: only then it draws and the content plays aloud. A browser (no OBS) is always on the air.
-      let noAr = !EM_OBS
 
       // ---------- the renderer: the room (flat, in pixels) and the audience (in perspective) ----------
       const render = new THREE.WebGLRenderer({ canvas: $("sala"), antialias: true, alpha: true, premultipliedAlpha: false })
@@ -1003,8 +1023,12 @@
         rotulos.append(rotulo)
         const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, balao: null, pe: 0, giro: Math.PI, falaAte: 0, fase: Math.random() * 6, proxPisca: 0, piscaAte: 0, desvio: (Math.random() - 0.5) * 0.9, olha: 0, luz: 0 }
         rotular(f)
+        // settled either way, for the load's wait (a character that failed won't come any later)
+        b.pronto.catch(() => (f.assentou = true))
         b.pronto.then((ok) => {
+          f.assentou = true
           if (!ok) return
+          carregando.chegou(nomes.get(login) ?? login)
           // the hips' height standing (the seat holds them at ASSENTO_Y)
           b.acao("parado", { transicao: 0 })
           b.atualizar(0)
@@ -1525,7 +1549,8 @@
       let ultimoAgito = Number(desejado.agito) || 0
       const corDaSessao = new THREE.Color()
 
-      function aplicar() {
+      // `quieto`: the page's first, under the Cortina: no curtain, projector or interval sounds
+      function aplicar({ quieto = false } = {}) {
         const s = sessaoPorId(desejado.sessao)
         const mudouSessao = s !== sessao
         sessao = s
@@ -1580,9 +1605,9 @@
         const abre = e === "fita" || e === "conteudo"
         if (abre !== abrindo.para > 0.5) {
           abrindo = { de: aberta, para: abre ? 1 : 0, desde: performance.now() }
-          tocar("cortina")
+          if (!quieto) tocar("cortina")
         }
-        if (antes !== e) {
+        if (antes !== e && !quieto) {
           if (abre && (antes !== "fita" && antes !== "conteudo")) setTimeout(() => tocar("projetor"), 700)
           if (e === "intervalo") setTimeout(() => tocar("intervalo"), 900)
         }
@@ -1612,13 +1637,42 @@
       let fitaNoAr = null
       function contarFita(forcar = false) {
         if (!fita) return
-        const sim = noAr && etapa === "fita"
+        const sim = noAr && etapa === "fita" && revelada
         if (sim === fitaNoAr && !forcar) return
         fitaNoAr = sim
         fita.el.contentWindow?.postMessage({ fita: "noAr", sim }, "*")
       }
+      // Revealed: the Cortina opens once this page's load says so (stream.js's carga writes cena:carga:<page>; `inicio`
+      // tells this load's from an older one's) and takes about CORTINA_ABRE to open. The tape waits for that, so it
+      // never starts under the Cortina.
+      const CORTINA_ABRE = 1200
+      let revelada = false
+      {
+        const chave = `cena:carga:${paginaDaCena()}`
+        const inicio = Math.round(performance.timeOrigin)
+        const t = setInterval(() => {
+          let c = null
+          try {
+            c = JSON.parse(localStorage.getItem(chave) || "null")
+          } catch {}
+          if (c?.inicio !== inicio || c.fase !== "pronta") return
+          clearInterval(t)
+          setTimeout(() => {
+            revelada = true
+            contarFita()
+          }, CORTINA_ABRE)
+        }, 200)
+      }
+      let fitaPronta = false
       addEventListener("message", (e) => {
         if (!fita || e.source !== fita.el.contentWindow) return
+        if (e.data?.fita === "pronta") {
+          fitaPronta = true
+          // a reload in the middle of the same tape: its segment, set while it still holds (off the air, it waits)
+          if (fitaAntes?.fita === fita.id && !fitaNoAr) fita.el.contentWindow.postMessage({ fita: "comando", comando: { acao: "segmento", n: fitaAntes.segmento, parar: false } }, "*")
+          fitaAntes = null // only the first tape loaded: one the dock puts on later starts at the top
+          contarFita(true)
+        }
         if (e.data?.fita === "fim" && etapa === "fita") {
           // the tape is over: the content (written for the dock, as if it had moved it on)
           let guardado = {}
@@ -1661,9 +1715,8 @@
       }, 3000)
 
       // ---------- on the air ----------
+      // (`noAr` itself is kept by noArDa, at the top)
       function noArAgora(sim) {
-        if (sim === noAr) return
-        noAr = sim
         // the Sala dock opens on the scene on the air (sala-painel.html)
         if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "cinema", em: Date.now() }))
         if (audio) sim ? audio.ctx.resume() : audio.ctx.suspend()
@@ -1672,14 +1725,9 @@
         contarFita()
         publicar(true)
       }
-      addEventListener("obsSourceActiveChanged", ({ detail }) => noArAgora(!!detail?.active))
-      if (EM_OBS) {
-        try {
-          window.obsstudio.getCurrentScene?.((cena) => {
-            if (/cinema/i.test(cena?.name ?? "")) noArAgora(true)
-          })
-        } catch {}
-      } else audio?.ctx.resume()
+      aoMudarNoAr = noArAgora
+      if (EM_OBS) noArAgora(noAr)
+      else audio?.ctx.resume()
 
       // ---------- each frame ----------
       const v = new V3()
@@ -1908,16 +1956,46 @@
       }
       requestAnimationFrame(quadro)
 
-      // start
+      // start: the curtains as the etapa has them, at once and in silence (the page loads under the Cortina, which
+      // would hide their opening and let only its sound through)
       cortinas.forEach((c) => c.ajustar(1))
-      aplicar()
-      // closed at load whatever the etapa (they open on the first frame, with their sound off the air)
+      aplicar({ quieto: true })
       {
         const abre = etapa === "fita" || etapa === "conteudo"
-        aberta = params.has("etapa") && abre ? 1 : 0
-        abrindo = { de: aberta, para: abre ? 1 : 0, desde: performance.now() }
+        aberta = abre ? 1 : 0
+        abrindo = { de: aberta, para: aberta, desde: performance.now() }
         escuro = aberta
       }
+
+      // ---------- ready, for the Cortina ----------
+      // The room is built by now. Then whoever is in the chat sits: the history and the chat's list of who's in come
+      // over the first seconds (3.5 s at least), then until nobody has been loading for half a second; a tape on the
+      // screen, until it has its data. 25 s from the page's start at most, whatever is missing. Then the shaders are
+      // compiled with everyone in, and stream.js waits for smooth frames on the air before the Cortina opens.
+      ;(async () => {
+        const espera = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)))
+        const LIMITE = 25000
+        carregando.passo("Chamando a plateia", 0.3)
+        let parado = 0
+        while (performance.now() < LIMITE) {
+          const todos = [...naSala.values()].filter((f) => !f.sai)
+          const faltam = todos.filter((f) => !f.assentou).length + acomodando.size + (sentando ? 1 : 0)
+          if (todos.length) carregando.passo(faltam ? "Chegando a plateia" : "Todo mundo sentado", 0.3 + (0.45 * (todos.length - Math.min(faltam, todos.length))) / todos.length)
+          parado = faltam ? 0 : parado + 1
+          if (performance.now() > 3500 && parado >= 3) break
+          await espera(200)
+        }
+        if (etapa === "fita" && fita && !fitaPronta) {
+          carregando.passo("Rebobinando a fita", 0.8)
+          while (!fitaPronta && performance.now() < LIMITE) await espera(200)
+        }
+        carregando.passo("Ligando o projetor", 0.92)
+        try {
+          render.compile(sala, camSala)
+          render.compile(plateia, camPlateia)
+        } catch {}
+        carregando.pronta()
+      })()
 
       // ---------- ?demo ----------
       if (DEMO) {

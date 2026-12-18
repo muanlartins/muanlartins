@@ -49,6 +49,10 @@
         "Som · …" playing a silent file (OBS plays every media source once when it loads, so real sounds there all
         went off at once); this dock hears the restart and has tocador.html, the "Sons" browser source, play the
         sound. John's sting plays the same way. Without the dock open, they're silent.
+      - The Cortina (2026-12-18): as any switch starts, the dock asks cortina.html (the "Cortina" source on top of
+        every scene) to close under the stinger and hold while the new scene's heavy pages load (they're shut down
+        off the air), and writes the scene on the air to `obs:programa` for the pages. Without the dock open, the
+        switches still happen, only showing the load as before.
       The VAR (F8: an instant replay of the play, voted by the chat, from replay buffers OBS kept) was retired on
       2026-11-24 (Luan: "não acho que ele esteja funcionando bem"), with its scenes, var.html and scripts/replay.py.
 
@@ -329,7 +333,12 @@
             await setup()
             await lerJogo()
             const scene = await request("GetCurrentProgramScene")
-            if (scene) changed(scene.sceneName)
+            if (scene) {
+              changed(scene.sceneName)
+              localStorage.setItem("obs:programa", JSON.stringify({ cena: scene.sceneName, em: Date.now() }))
+            }
+            // the scenes' heavy pages, read ahead so a switch asks the Cortina at once
+            request("GetSceneList").then((l) => l?.scenes?.forEach((c) => lerCena(c.sceneName)))
             const stream = await request("GetStreamStatus")
             if (stream) onAir(stream.outputActive)
             const recording = await request("GetRecordStatus")
@@ -340,7 +349,10 @@
             // A Lance ruim cut short (the dock reloaded, OBS reconnected) mustn't leave the camera huge on screen.
             lanceDesligado()
           } else if (op === 5) {
-            if (d.eventType === "CurrentProgramSceneChanged") changed(d.eventData.sceneName)
+            if (d.eventType === "CurrentProgramSceneChanged") {
+              changed(d.eventData.sceneName)
+              cortinaNaTroca(d.eventData.sceneName)
+            }
             if (d.eventType === "CustomEvent" && d.eventData?.filtros) sinalDosFiltros(d.eventData.filtros)
             if (d.eventType === "SceneItemEnableStateChanged" && d.eventData.sceneName === JOGO) lerJogo()
             if (d.eventType === "SceneTransitionStarted") transitionStarted()
@@ -402,6 +414,52 @@
           return to ? `F4 volta para ${to}` : isGameScene(current) ? "F4: já no jogo" : "F4: sem cena anterior"
         })()
       }
+      // --- The Cortina (cortina.html; stream.js, "Heavy scenes load only when they come on") -----------------------
+      // OBS shuts the heavy scenes' pages down off the air (obs.py's OFF_AIR_SHUTDOWN), so they load as their scene
+      // comes on. As OBS starts any switch (a button, a hotkey, a dock: this event comes at the transition's start), the
+      // dock asks the Cortina, a source on top of every scene, to close: under the stinger it doesn't show, and the
+      // stinger opens on it holding while the new scene's pages load; it opens once they say they're ready. A switch
+      // to a scene with nothing to load asks too, which only matters if it's still closed (a switch away mid-load).
+      // `obs:programa` tells the pages which scene is on, for one that opened already on the air.
+      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "oficina.html", "aula.html", "consultorio.html", "podcast.html"])
+      const CORTINA = "Cortina"
+      const doCena = new Map() // scene → { paginas, cortina }: its heavy pages that shut down off the air, and whether it has the Cortina
+      async function lerCena(scene) {
+        const lista = await request("GetSceneItemList", { sceneName: scene })
+        if (!lista) return null
+        const itens = lista.sceneItems ?? []
+        const paginas = []
+        for (const item of itens) {
+          if (item.inputKind !== "browser_source" || !item.sceneItemEnabled) continue
+          const ajustes = (await request("GetInputSettings", { inputName: item.sourceName }))?.inputSettings ?? {}
+          if (!ajustes.shutdown || !ajustes.url) continue
+          try {
+            const url = new URL(ajustes.url)
+            const pagina = url.pathname.split("/").pop()
+            if (PESADAS.has(pagina)) paginas.push(pagina + url.search)
+          } catch {}
+        }
+        const info = { paginas, cortina: itens.some((i) => i.sourceName === CORTINA && i.sceneItemEnabled) }
+        doCena.set(scene, info)
+        return info
+      }
+      async function cortinaNaTroca(scene) {
+        const em = Date.now()
+        try {
+          localStorage.setItem("obs:programa", JSON.stringify({ cena: scene, em }))
+        } catch {}
+        // the scene as last read, at once (the Cortina has ~0.35 s to start closing under the stinger), then read again for the next time
+        const cache = doCena.get(scene)
+        const info = cache ?? (await lerCena(scene))
+        if (cache) lerCena(scene)
+        if (!info?.cortina) return
+        // `desde`: a load that began before this switch is an earlier visit's (the page shows from the transition's start, a moment before this event)
+        const pedido = { id: `${em}-${Math.random().toString(36).slice(2, 8)}`, cena: scene, paginas: info.paginas, desde: em - 1500, em }
+        try {
+          localStorage.setItem("cortina:pedido", JSON.stringify(pedido))
+        } catch {}
+      }
+
       /** The game on screen: the scene's, else the one before it, else the last game scene seen. */
       function jogoAgora() {
         return gameOf(current) ?? gameOf(before) ?? gameOf(cenas.findLast(isGameScene))

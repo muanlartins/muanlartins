@@ -33,7 +33,8 @@
       ?api= another Oficina (default http://127.0.0.1:8807); ?demo three sample Claudinhos going round (?bancadas=1..6,
       &vitrine a sample preview on the vitrine);
       ?camera=1 a framed hole for the real camera at the bottom left (480×270 at (40, 770), as Podcast's). It draws only
-      while the source is on the air, at 30 fps.
+      while the source is on the air, at 30 fps. OBS opens it as the scene comes on, under the Cortina, which opens once
+      the host and the benches' Claudinhos are in (stream.js's carga, 25 s at most; the server down, an empty workshop).
     -->
     <script type="importmap">
       {
@@ -457,6 +458,12 @@
       import { criarClaudinho } from "./oficina/claudinho.js"
       import { montarEstudio, VIDRO_Z } from "./oficina/estudio.js"
 
+      // On the air or not, and the loading the Cortina shows (stream.js's noArDa and carga): OBS opens this page as
+      // the scene comes on, under the Cortina, and shuts it down when it leaves. A change waits for the module to have
+      // run (noArDa may call it before returning, when the page opened on the air).
+      const ar = noArDa(/oficina/i, (sim) => queueMicrotask(() => mudouOAr(sim)))
+      const cargaDaCena = carga(ar).passo("Montando o estúdio", 0.05)
+
       const params = new URLSearchParams(location.search)
       // laid out at 1920×1080 and fitted to the source's width, as stream.js's .stage: OBS's browser keeps a zoom per
       // site, and at 90% (2026-12-15) the room and Luan's desk drew in 1728×972 with a navy strip right and below
@@ -524,13 +531,20 @@
       // OBS plays sound on its own; a browser tab only after a click, and until then the dock keeps speaking (the
       // server counts only the scenes that say they can play it)
       let comSom = Boolean(window.obsstudio) || navigator.userActivation?.hasBeenActive
+      // and only while it's on the air: a page OBS has open but not showing (in the preview before the cut) would take
+      // the voice from the dock and nobody would hear it. mudouOAr connects again when that changes.
+      let somPedido = null
       let fonte = null
+      // the first word from the server (or its silence: down, the workshop opens empty), for the Cortina
+      let estadoChegou = DEMO
       function ouvir() {
         if (DEMO) return demo()
         fonte?.close()
-        const es = new EventSource(`${API}/cena${comSom ? "" : "?som=0"}`)
+        somPedido = comSom && ar.sim
+        const es = new EventSource(`${API}/cena${somPedido ? "" : "?som=0"}`)
         fonte = es
         es.onmessage = (ev) => {
+          estadoChegou = true
           try {
             estado = JSON.parse(ev.data)
             falar(estado.fala)
@@ -543,6 +557,7 @@
           }
         }
         es.onerror = () => {
+          estadoChegou = true
           document.getElementById("quantos").textContent = "Oficina desligada"
         }
       }
@@ -590,8 +605,11 @@
         // a line by its id and how many times Luan asked it again from the dock (▶ says it on the air again)
         if (!f || `${f.id}.${f.vez ?? 0}` === falaVista) return
         falaVista = `${f.id}.${f.vez ?? 0}`
-        // a line from before this page opened isn't said again
-        if (f.idade > 20) return
+        // a line from before this page opened isn't said again: the dock or the page before this one said it (OBS
+        // opens this page as the scene comes on, so a line said just before the switch would be heard twice)
+        if (f.idade > Math.min(20, performance.now() / 1000 + 1)) return
+        // nor one that comes while this page is off the air: it didn't claim the voice, so the dock says it
+        if (!ar.sim) return
         filaDeFalas.push({ ...f, chegou: performance.now() })
         proximaFala()
       }
@@ -1279,17 +1297,91 @@
         setInterval(tique, 500)
       }
 
-      // ---------- the loop: only on the air, 30 fps ----------
-      let noAr = true
-      addEventListener("obsSourceActiveChanged", ({ detail }) => {
-        noAr = !!detail?.active
+      // ---------- on the air or not ----------
+      function mudouOAr(sim) {
         // the Sala dock opens its Oficina tab while this scene is on the air
-        if (noAr && !params.has("demo")) localStorage.setItem("sala:cena", JSON.stringify({ cena: "oficina", em: Date.now() }))
-      })
+        if (sim && !DEMO) localStorage.setItem("sala:cena", JSON.stringify({ cena: "oficina", em: Date.now() }))
+        if (FRENTE) {
+          // the still desk drawn again as it comes on, in case OBS showed nothing of what it drew off the air
+          if (sim) desenharFrente()
+          return
+        }
+        if (!DEMO && fonte && somPedido !== (comSom && sim)) ouvir()
+      }
+
+      // ?frente's still desk: drawn a few times as the host and the light settle, then left as it is
+      let vezesDaFrente = 0
+      let proximaDaFrente = 0
+      function desenharFrente() {
+        clearTimeout(proximaDaFrente)
+        vezesDaFrente = 0
+        const desenhar = () => {
+          render.render(cena, camera)
+          if (++vezesDaFrente < 8) proximaDaFrente = setTimeout(desenhar, 700)
+        }
+        desenhar()
+      }
+
+      // ---------- the loading, for the Cortina: the server's word, then the host and every bench's Claudinho in ----------
+      const chegaram = new WeakSet() // Claudinhos whose character settled (in, or failed: nothing more to wait for)
+      const vistos = new Set()
+      let mestreChegou = 0
+      function assentou(c) {
+        if (!c.vigiado) {
+          c.vigiado = true
+          c.v.pronto.then(
+            () => chegaram.add(c),
+            () => chegaram.add(c),
+          )
+        }
+        return chegaram.has(c)
+      }
+      function aquecerEAbrir() {
+        clearInterval(vigia)
+        cargaDaCena.passo("Acendendo as luzes", 0.92)
+        // the shaders compiled now, under the Cortina, rather than in the first frames on the air
+        try {
+          render.compile(cena, camera)
+        } catch {}
+        cargaDaCena.pronta()
+      }
+      // ready at 25 s from the page's start whatever is missing (a Claudinho that never loads, the server mute)
+      const LIMITE_DA_CARGA = 25_000
+      const vigia = setInterval(() => {
+        const tarde = performance.now() > LIMITE_DA_CARGA
+        if (!estadoChegou) {
+          if (tarde) aquecerEAbrir()
+          return
+        }
+        if (FRENTE) return aquecerEAbrir()
+        // who's awaited: the host, seated, and every bench's Claudinho that's in (their labels as the plates show them)
+        const presentes = estado.bancadas.map((b, i) => [b, i]).filter(([b]) => b.presente)
+        let prontos = 0
+        // the host once it shows (seated, animarMestre's check), or 2.5 s after its character came in if that check
+        // never passes (2026-12-18, headless: its knees sat 0.87 under its hips, the check asks for 1), or failed
+        if (mestre.c.carregado) mestreChegou ||= performance.now()
+        const anfitriao = mestre.sentou || (mestreChegou && performance.now() - mestreChegou > 2500) || (assentou(mestre.c) && !mestre.c.carregado)
+        if (anfitriao) prontos++
+        for (const [b, i] of presentes) {
+          const x = claudinhos.get(i)
+          if (!x || !assentou(x.c)) continue
+          prontos++
+          const nome = b.rotulo || "Claudinho"
+          if (x.c.carregado && !vistos.has(nome)) {
+            vistos.add(nome)
+            cargaDaCena.chegou(nome)
+          }
+        }
+        const total = 1 + presentes.length
+        cargaDaCena.passo(presentes.length ? "Chamando os Claudinhos" : "Chamando o Claudinho", 0.45 + 0.4 * (prontos / total))
+        if (prontos === total || tarde) aquecerEAbrir()
+      }, 200)
+
+      // ---------- the loop: only on the air, 30 fps ----------
       let ultimo = 0
       function quadro(agora) {
         requestAnimationFrame(quadro)
-        if (!noAr || agora - ultimo < 1000 / 30 - 2) return
+        if (!ar.sim || agora - ultimo < 1000 / 30 - 2) return
         const dt = Math.min(0.1, (agora - ultimo) / 1000)
         ultimo = agora
         if (!sala) return
@@ -1311,18 +1403,16 @@
         cena.traverse((o) => o.isLight && o.layers.enable(1))
         camera.layers.set(1)
         enquadrar()
-        let vezes = 0
-        const desenhar = () => {
-          render.render(cena, camera)
-          if (++vezes < 8) setTimeout(desenhar, 700)
-        }
-        desenhar()
+        desenharFrente()
         // and the vitrine, the only thing of the Oficina's it hears (a scene without the host's voice)
         if (DEMO) {
           if (params.has("vitrine")) mostrarVitrine({ id: "demo", tipo: "pagina", url: "podcast.html?demo", titulo: "O Podcast com o diretor novo", rotulo: "Placar do Campeonato", bancada: 1 })
         } else {
           const es = new EventSource(`${API}/cena?som=0`)
+          // its first word decides whether the desk shows at all, so the Cortina waits for it (or the server down)
+          es.onerror = () => (estadoChegou = true)
           es.onmessage = (ev) => {
+            estadoChegou = true
             try {
               estado = JSON.parse(ev.data)
               mostrarVitrine(estado.vitrine)
@@ -1339,6 +1429,7 @@
         ouvir()
         requestAnimationFrame(quadro)
       }
+      cargaDaCena.passo(FRENTE ? "Montando a bancada" : "Ligando a oficina", 0.3)
       window.__oficina = { estado: () => estado, camera, cena, GERAL, VITRINE, mestre, estudio, diretor, nivel: nivelDaVoz, voz, filaDeFalas }
     </script>
   </body>

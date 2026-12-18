@@ -236,6 +236,24 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   numbers after each batch (else the release's `fitas/rlcs/numeros.json`). `scripts/rlcs/apresentacao_video.py`
   renders a fita's preview video with its sound (`?captura`). No reels or other content come from an official
   broadcast watched in the Cinema: it's the organizers'.
+- **Heavy scenes load when they come on, under the Cortina** (2026-12-18, Luan: their entrances looked broken, and
+  "a gente realmente quer evitar carregamentos ou que páginas consumam nossos recursos quando não estão sendo usadas";
+  no preloading, unloaded after use): the 3D rooms' sources (Festa, Tribunal's two, Cinema, Oficina's two, Aula,
+  Terapia, Podcast: `LOAD_ON_AIR` in `obs.py`) shut down while no scene on the air holds them and load as their scene
+  comes on. Until then they stayed alive the whole live, only pausing their drawing off the air, and drew everything
+  that came meanwhile (characters, their shaders and textures) for the first time on the air. The switch stays OBS's
+  (any button, hotkey or dock, the usual stinger): as it starts, the Efeitos dock writes `cortina:pedido` with the new
+  scene's heavy pages, and `cortina.html`, the "Cortina" source on top of every scene, closes unseen under the stinger
+  (its panels and mark are the stinger's own) and holds; if the load outlasts the stinger it shows what's coming (the
+  scene's name, the page's own step on a bar, whoever is arriving by name, the chat's last lines), and it opens when
+  every one of those pages says it's ready, 60 s at most. A page says so through `stream.js`: `noArDa(cena, fn)`
+  (whether it's on the air: OBS's event caught before any page code, else `getCurrentScene` with page permission 2,
+  else `obs:programa`, which the dock writes on every switch; a page that opens already on the air gets no event) and
+  `carga(ar)` (`passo`, `chegou`, `pronta` into `cena:carga:<page>`; ready once it has drawn on the air 8 smooth
+  frames, the first ones compiling its shaders). What a page kept only in memory moved to the sources' shared storage.
+  The Campeonato stays alive (its post-game is in memory, and it's mostly HTML), and so do the stand, Pix, Sons,
+  Alertas and the filters. Without the Efeitos dock open the switches still happen, showing the load as before. A new
+  heavy page: `carga`/`noArDa` in it, its file in the dock's `PESADAS`, its source in `LOAD_ON_AIR`.
 - **The Tribunal** (o_JKXSS's idea, 2026-12-15; Luan: "eu sou o juiz", with the culprit, who accuses, the defence and
   the prosecution and the chat watching, "tudo controlado pelo painel", "bem documentada e explícita pra quem tá na
   live"): `public/stream/tribunal.html`, a courtroom in 3D: the judge's bench high at the back under the Σ crest (Luan

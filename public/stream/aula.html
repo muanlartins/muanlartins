@@ -278,6 +278,12 @@
     <script src="stream.js"></script>
     <script>
       if (params.get("topico")) document.getElementById("topic").textContent = params.get("topico")
+      // OBS loads this page only while the Aula is on the air, under the Cortina (stream.js, "Heavy scenes load only
+      // when they come on"): whether it's on the air now, and this load's steps for the Cortina. Here, before the
+      // module waits for three.js, so the Cortina follows this load from its first moment.
+      const aoMudarAr = new Set() // the module's listeners
+      const ar = noArDa(/^aula$/i, (sim) => aoMudarAr.forEach((f) => f(sim)))
+      const carregamento = carga(ar).passo("Abrindo a sala", 0.05)
     </script>
     <script type="module">
       import * as THREE from "three"
@@ -293,8 +299,9 @@
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const NATALINO = params.has("natal") || dezembro()
       const DEMO = params.has("demo")
-      // On the air (OBS says when it isn't): only then it draws, and a fan leaving sinks away instead of vanishing.
-      let noAr = true
+      // On the air (`ar`, above): only then it draws, and a fan leaving sinks away instead of vanishing.
+      let noAr = ar.sim
+      carregamento.passo("Montando a sala", 0.15)
       const NAVY = "#001447"
       const W = 1920
       const H = 1080
@@ -737,11 +744,15 @@
         rotulos.append(rotulo)
         const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, balao: null, duvida: null, mao: false, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
         // the legs are measured once it's fully in (its hat too): before that the pose isn't the clip's
-        b.pronto.then((ok) => {
-          if (!ok) return
-          medirEmPe(f)
-          f.carregado = true
-        })
+        b.pronto
+          .catch(() => false)
+          .then((ok) => {
+            f.veio = true // in or not, the load's wait is over (prepararAula)
+            if (!ok) return
+            medirEmPe(f)
+            f.carregado = true
+            if (!f.sai) carregamento.chegou(nomes.get(login) ?? login)
+          })
         return f
       }
       function sentar(f, i) {
@@ -1078,9 +1089,15 @@
       }
       let falante = null
       let falanteAte = 0
+      // What seats the class as the page opens, which its load waits for (prepararAula): the chat's last lines and
+      // Twitch's list of who is in it (353 … 366, on joining). ?demo's sample people come within 2.5 s.
+      let historico = new Promise((ok) => setTimeout(ok, 2500))
+      let listaVeio = () => {}
+      const quemEsta = DEMO ? Promise.resolve() : new Promise((ok) => (listaVeio = ok))
       if (!DEMO) {
         const linha = (line) => {
           const { tags, prefix, command, trailing } = parseIrc(line)
+          if (command === "366") listaVeio()
           // who is in the chat: Twitch's JOIN, PART and the list of names (353)
           if (command === "JOIN" || command === "PART" || command === "353") {
             const logins = command === "353" ? trailing.split(" ") : [prefix.split("!")[0]]
@@ -1104,7 +1121,7 @@
           })
         }
         // The last lines before the page opened seat their people (as the Terapia's chat does).
-        fetch(`https://recent-messages.robotty.de/api/v2/recent-messages/${CHANNEL}?limit=20&hide_moderation_messages=true&hide_moderated_messages=true`, { signal: AbortSignal.timeout(5000) })
+        historico = fetch(`https://recent-messages.robotty.de/api/v2/recent-messages/${CHANNEL}?limit=20&hide_moderation_messages=true&hide_moderated_messages=true`, { signal: AbortSignal.timeout(5000) })
           .then((r) => r.json())
           .then(({ messages = [] }) => messages.forEach(linha))
           .catch(() => {})
@@ -1181,7 +1198,7 @@
       let lousaSuja = true
       let ultimoLimpa = desenho.limpa
       lousa.refazer(desenho.tracos)
-      carregarFonte().then(() => {
+      const fonteDaLousa = carregarFonte().then(() => {
         lousa.refazer(lousa.tracos())
         lousaSuja = true
       })
@@ -1272,7 +1289,8 @@
         penaGanho.gain.value = 0
         ruido.connect(banda3).connect(penaGanho).connect(master)
         ruido.start()
-        addEventListener("obsSourceActiveChanged", ({ detail }) => (detail?.active ? ctx.resume() : ctx.suspend()))
+        aoMudarAr.add((sim) => (sim ? ctx.resume() : ctx.suspend()))
+        if (!ar.sim) ctx.suspend()
         addEventListener("click", () => ctx.resume())
         audio = { ctx, master, gizGanho, esfGanho, banda, buf, penaGanho }
       }
@@ -2959,13 +2977,37 @@
         return out
       }
       const ease = (x) => 1 - (1 - x) ** 3
-      addEventListener("obsSourceActiveChanged", ({ detail }) => {
-        noAr = !!detail?.active
+      // Whether the Cortina has opened on this load: its `cena:carga` (stream.js's carga) says "pronta" once the page has
+      // drawn on the air smoothly, and the Cortina opens on that.
+      function cortinaAberta() {
+        try {
+          const c = JSON.parse(localStorage.getItem(`cena:carga:${paginaDaCena()}`) || "null")
+          return c?.fase === "pronta" && c.inicio === Math.round(performance.timeOrigin)
+        } catch {
+          return false
+        }
+      }
+      let sinoEspera = null
+      function entrouNoAr() {
         // The Sala dock opens on the scene on the air (sala-painel.html).
-        if (noAr) localStorage.setItem("sala:cena", JSON.stringify({ cena: "aula", em: Date.now() }))
-        // The bell when the class comes on the air, once every 10 minutes at most.
-        if (noAr && Date.now() - Number(localStorage.getItem("aula:sino-tocou") || 0) > 10 * 60000) setTimeout(tocarSino, 600)
+        localStorage.setItem("sala:cena", JSON.stringify({ cena: "aula", em: Date.now() }))
+        // The bell when the class comes on the air, once every 10 minutes at most; since the page loads under the
+        // Cortina (2026-12-18), as the Cortina opens rather than while it hides the room.
+        if (sinoEspera || Date.now() - Number(localStorage.getItem("aula:sino-tocou") || 0) <= 10 * 60000) return
+        sinoEspera = setInterval(() => {
+          if (noAr && !cortinaAberta()) return
+          clearInterval(sinoEspera)
+          sinoEspera = null
+          if (noAr) setTimeout(tocarSino, 600)
+        }, 200)
+      }
+      aoMudarAr.add((sim) => {
+        noAr = sim
+        if (sim) entrouNoAr()
       })
+      // (it came on the air before this ran, or opened already on it)
+      noAr = ar.sim
+      if (noAr) entrouNoAr()
       const ponta = new THREE.Vector3()
       const pontaAntes = new THREE.Vector3()
       let pontaPx = null
@@ -3205,6 +3247,34 @@
       let pontaTexto = 0
       const maoAcima = new THREE.Vector3(0, 1.4, 0)
       requestAnimationFrame(quadro)
+
+      // ---------- the load, for the Cortina ----------
+      // Ready once the room is up and whoever is there as it opens is seated with their character in: the chat's last
+      // lines and Twitch's list of who is in it, Luan's pins and the questions kept (above), and the desks the list
+      // fills (sentarPresentes). 25 s from the page's start at most (the Cortina holds; Luan: no short limit): whoever comes later sits on the air.
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+      async function prepararAula() {
+        const LIMITE = 25000 // performance.now() counts from the page's start
+        const resta = (ms) => Math.max(0, Math.min(ms, LIMITE - performance.now()))
+        carregamento.passo("Chamando a turma", 0.3)
+        await Promise.race([Promise.all([historico, quemEsta, fonteDaLousa, arrumando]), espera(resta(6000))])
+        while (performance.now() < LIMITE) {
+          const vistos = [...naSala.values()].filter((f) => !f.sai)
+          const vieram = vistos.filter((f) => f.veio).length
+          if (vistos.length) carregamento.passo("Sentando a turma", 0.3 + (0.6 * vieram) / vistos.length)
+          if (!sentando && !acomodando.size && vieram === vistos.length) break
+          await espera(120)
+        }
+        carregamento.passo("Acendendo as luzes", 0.92)
+        // Every material and shadow compiled now, not on the first frames on the air.
+        try {
+          render.compile(cena, camera)
+        } catch {
+          // An old three.js or a lost context: the first frames compile it.
+        }
+        carregamento.pronta()
+      }
+      prepararAula()
 
       // ---------- ?demo ----------
       if (DEMO) {

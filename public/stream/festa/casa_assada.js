@@ -13,7 +13,8 @@
 //   walls' mask) goes down with it. The steeper the camera looks down, the less goes (from above nothing is in the way);
 // - **the roof** comes off whole while the camera looks into the house or is under it.
 //
-// montarCasaAssada() → { grupo, salas, marcas, lugares, solidos, agua, comodos, limites, entrada, corte, moveis }
+// montarCasaAssada({ aoProgresso }) → { grupo, salas, marcas, lugares, solidos, agua, comodos, limites, entrada, corte, moveis }
+// `aoProgresso(fracao)`, 0 → 1, as the rooms' files come in (for the Cortina, which shows the scene loading).
 // corte.atualizar(camera, alvo, dt) once a frame, after the camera moved.
 import * as THREE from "three"
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
@@ -97,8 +98,15 @@ const SEM_SOLIDO = /^(telhado|vidro|fio|agua|rede|balanco|boia|flamingo|rosquinh
 
 const V = new THREE.Vector3()
 
-export async function montarCasaAssada({ base = new URL("./casa/", import.meta.url).href, largura = 1920, altura = 1080, versao = "" } = {}) {
+export async function montarCasaAssada({ base = new URL("./casa/", import.meta.url).href, largura = 1920, altura = 1080, versao = "", aoProgresso = () => {} } = {}) {
   const loader = new GLTFLoader()
+  // each room's share of the bytes it has (its size is known only once its download starts, so a room counts the same
+  // as any other), a finished room whole
+  const parte = Object.fromEntries(Object.keys(LOTES).map((nome) => [nome, 0]))
+  const contar = (nome, k) => {
+    parte[nome] = Math.max(parte[nome], k)
+    aoProgresso(Object.values(parte).reduce((a, b) => a + b, 0) / Object.keys(parte).length)
+  }
   const grupo = new THREE.Group()
   grupo.name = "casa_assada"
   const tinta = criarTinta()
@@ -113,7 +121,8 @@ export async function montarCasaAssada({ base = new URL("./casa/", import.meta.u
   const fio = new THREE.MeshBasicMaterial({ color: "#2a2b30" })
 
   await Promise.all(Object.entries(LOTES).map(async ([nome, [x, z]]) => {
-    const g = (await loader.loadAsync(`${base}${nome}.glb${versao ? `?v=${versao}` : ""}`)).scene
+    const g = (await loader.loadAsync(`${base}${nome}.glb${versao ? `?v=${versao}` : ""}`, (e) => e.total && contar(nome, 0.95 * (e.loaded / e.total)))).scene
+    contar(nome, 1)
     g.name = `sala_${nome}`
     g.position.set(x, 0, z)
     const mapas = new Map() // one cut material per room and kind

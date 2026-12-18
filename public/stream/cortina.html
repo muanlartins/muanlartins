@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Cortina · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      The Cortina (2026-12-18, Luan: "colocar a transição diretamente, e, se a transição for pra uma página que não
+      está pronta, a gente enfeita a cena de transição pra ela entreter o suficiente enquanto a verdadeira cena por
+      detrás dos panos está ficando pronta"): the stinger that can hold. The heavy scenes' pages are shut down while off
+      the air and load when their scene comes on (stream.js, "Heavy scenes load only when they come on"), so the switch
+      to one is this page closing as the switch starts and opening once every heavy page of the new scene says it's
+      ready (`cena:carga:<page>`).
+
+      The same two Klein panels as transicao.html close in from opposite corners with their streaks, and as they meet a
+      card comes up on them: the mark small on top, "A seguir", the scene's name, its page's own steps ("Abrindo a
+      casa") on a bar that fills with them, whoever is arriving, and the chat's latest lines. OBS's stinger, opening,
+      uncovers that card whole (Luan, 2026-12-18: the stinger's mark left on the screen and then the loading coming
+      looked odd, "conectar melhor o stinger com o load pra ficar bem fluido e intencional"). It stays at least
+      CARTAO; once every page is ready the bar fills, "Tudo pronto" holds a beat (FINAL), the card fades and the
+      panels pull back into the centre line as the stinger's do, uncovering the scene.
+
+      It is one OBS source ("Cortina") at the top of every scene, under OBS's own stinger. The switch is OBS's as
+      always (the stinger, from any button, hotkey or dock): as it starts, the dock asks this page to close, and its
+      panels, the stinger's own shape a moment behind it, close unseen under the stinger's; the stinger opens on its
+      card in the new scene. Idle, the stage is hidden: nothing is painted.
+
+      Talks through the storage OBS's sources and docks share:
+        cortina:pedido  (dock → here) { id, cena, paginas: [page], desde, em }; `desde`: loads that began before it
+                        are an earlier visit's. A new id while closed only changes what it waits for.
+        cortina:estado  (here → anyone) { id, fase: "fechando" | "fechada" | "abrindo" | "aberta", em }
+      ?demo closes over a sample load now and then.
+    -->
+    <style>
+      main.stage {
+        visibility: hidden;
+      }
+      main.stage.em-uso {
+        visibility: visible;
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+      }
+      .panel {
+        background: var(--klein);
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(45deg, transparent 0 calc(var(--unit) * 0.7071 - 1px), var(--lattice-line) 0 calc(var(--unit) * 0.7071)),
+          repeating-linear-gradient(-45deg, transparent 0 calc(var(--unit) * 0.7071 - 1px), var(--lattice-line) 0 calc(var(--unit) * 0.7071));
+      }
+      .branco {
+        background: var(--paper);
+      }
+      .claro {
+        background: var(--klein-claro);
+      }
+      #mark {
+        display: grid;
+        place-items: center;
+      }
+      /* the mark already in its place over the title: the stinger, opening, uncovers the card whole */
+      #mark > div {
+        width: 560px;
+        height: 560px;
+        transform: translateY(-262px) scale(0.42);
+      }
+      #mark svg {
+        width: 100%;
+        height: 100%;
+      }
+      /* What's coming, while it loads; faded in and out with the panels by render() */
+      #espera {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 430px;
+      }
+      #cena {
+        margin: 6px 0 0;
+        font-size: 120px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+      #passo {
+        margin: 28px 0 0;
+        height: 40px;
+        font-size: 32px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      #barra {
+        --cut: 12px;
+        position: relative;
+        width: 960px;
+        height: 24px;
+        margin-top: 22px;
+        background: var(--navy);
+        overflow: hidden;
+      }
+      #enche {
+        position: absolute;
+        inset: 0;
+        background: var(--paper);
+        transform-origin: left;
+        transform: scaleX(0);
+        transition: transform 0.6s var(--ease);
+      }
+      /* the glint (brand/interface.md), crossing the bar while it waits */
+      #barra::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 120px;
+        background: linear-gradient(105deg, transparent 0 30%, rgb(133 167 255 / 0.55) 50%, transparent 70%);
+        animation: brilho 1.6s linear infinite;
+        animation-play-state: paused;
+      }
+      .em-uso #barra::after {
+        animation-play-state: running;
+      }
+      @keyframes brilho {
+        from {
+          transform: translateX(-140px);
+        }
+        to {
+          transform: translateX(980px);
+        }
+      }
+      #chegando {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 12px;
+        width: 1500px;
+        min-height: 52px;
+        margin-top: 40px;
+      }
+      .nome {
+        --cut: 12px;
+        padding: 8px 18px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 24px;
+        font-weight: 600;
+        animation: entra 0.45s var(--ease) both;
+      }
+      @keyframes entra {
+        from {
+          opacity: 0;
+          transform: translateY(18px) scale(0.85);
+        }
+      }
+      #falas {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 56px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+      }
+      .fala {
+        --cut: 12px;
+        max-width: 1400px;
+        padding: 10px 22px;
+        background: rgb(0 20 71 / 0.75);
+        font-size: 24px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        animation: entra 0.45s var(--ease) both;
+      }
+      .fala b {
+        color: var(--klein-claro);
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <div class="layer panel" id="a"></div>
+      <div class="layer panel" id="b"></div>
+      <div class="layer branco" id="a-streak"></div>
+      <div class="layer claro" id="b-streak"></div>
+      <div class="layer" id="conteudo">
+        <div class="layer" id="mark"><div></div></div>
+        <div class="layer" id="espera">
+          <p class="eyebrow">A seguir</p>
+          <h1 id="cena"></h1>
+          <p id="passo"></p>
+          <div id="barra" class="cortado"><div id="enche"></div></div>
+          <div id="chegando"></div>
+        </div>
+        <div id="falas"></div>
+      </div>
+    </main>
+    <script src="stream.js"></script>
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const stageEl = document.querySelector(".stage")
+
+      // ---------- the panels: transicao.html's, the same timings, with a hold between closing and opening ----------
+      const FAR = 3000
+      const SEAM = 1500
+      const OVERLAP = 20
+      const FECHADA = 0.8 // the stinger's time where it holds: fully covered from 0.45, the mark drawn by 0.86
+      const FIM = 1.3
+      const clamp = (x) => Math.min(1, Math.max(0, x))
+      const easeOut = (x) => 1 - (1 - x) ** 3
+      const easeIn = (x) => x ** 3
+      const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2)
+      const BIG = 4000
+      const strip = (lo, hi) =>
+        hi <= lo
+          ? "polygon(0 0, 0 0, 0 0)"
+          : `polygon(${lo + BIG}px ${-BIG}px, ${hi + BIG}px ${-BIG}px, ${hi - BIG}px ${BIG}px, ${lo - BIG}px ${BIG}px)`
+      function edges(t) {
+        const lead = (SEAM + OVERLAP) * easeOut(clamp(t / 0.45))
+        const trail = (SEAM + OVERLAP) * easeIn(clamp((t - 0.8) / 0.5))
+        return { lead, trail }
+      }
+      let copies = null
+      function render(t) {
+        const { lead, trail } = edges(t)
+        const next = edges(t + 1 / 60)
+        const width = (now, then) => Math.min(140, Math.abs(then - now) * 1.6)
+        const leadWidth = width(lead, next.lead)
+        const trailWidth = width(trail, next.trail)
+        $("a").style.clipPath = strip(trail, lead)
+        $("b").style.clipPath = strip(FAR - lead, FAR - trail)
+        $("a-streak").style.clipPath = t < 0.8 ? strip(lead - leadWidth, lead) : strip(trail, trail + trailWidth)
+        $("b-streak").style.clipPath = t < 0.8 ? strip(FAR - lead, FAR - lead + leadWidth) : strip(FAR - trail - trailWidth, FAR - trail)
+        // what's on the panels leaves with them
+        $("conteudo").style.clipPath = t < 0.45 ? strip(FAR - lead, lead) : strip(trail, FAR - trail)
+        // the card comes up as the panels meet (under OBS's stinger, which then opens on it whole) and fades as they
+        // part, so the scene, not the card, is what the panels uncover
+        $("conteudo").style.opacity = t <= FECHADA ? ease(clamp((t - 0.42) / 0.25)) : 1 - ease(clamp((t - FECHADA) / 0.18))
+        if (copies) {
+          drawCopy(copies.branco, ease(clamp((t - 0.36) / 0.4)))
+          drawCopy(copies.claro, ease(clamp((t - 0.46) / 0.4)))
+        }
+      }
+      mark(document.querySelector("#mark > div")).then((c) => {
+        copies = c
+        render(0)
+      })
+
+      // ---------- the state ----------
+      // fase: "aberta" (idle, hidden) → "fechando" → "fechada" (holding, waiting for the pages) → "abrindo" → "aberta"
+      let fase = "aberta"
+      let pedido = null
+      let t = 0 // the panels' time
+      let fechouEm = 0
+      let ultimo = 0
+      let animando = false
+      // s covered before it may open: OBS's stinger uncovers the card ~0.85 s after the panels meet, and the card then
+      // stays a moment, so even a quick load reads as "A seguir", never a flash
+      const CARTAO = 1.6
+      // s with the bar full before it opens, once every page is ready
+      const FINAL = 0.65
+      let prontasEm = 0
+      const LIMITE = 60 // s closed at most: a page that never says it's ready (a broken load) opens it anyway
+
+      function avisar() {
+        try {
+          localStorage.setItem("cortina:estado", JSON.stringify({ id: pedido?.id ?? null, fase, em: Date.now() }))
+        } catch {}
+      }
+
+      function quadro(agora) {
+        const dt = ultimo ? Math.min(0.05, (agora - ultimo) / 1000) : 0
+        ultimo = agora
+        if (fase === "fechando") {
+          t = Math.min(FECHADA, t + dt)
+          if (t >= 0.45 && !fechouEm) {
+            // covered
+            fechouEm = performance.now()
+            fase = "fechada"
+            avisar()
+          }
+        } else if (fase === "fechada") {
+          t = Math.min(FECHADA, t + dt)
+          conferir()
+        } else if (fase === "abrindo") {
+          t += dt
+          if (t >= FIM) return fimDoUso()
+        }
+        render(t)
+        requestAnimationFrame(quadro)
+      }
+      function animar() {
+        if (animando) return
+        animando = true
+        ultimo = 0
+        requestAnimationFrame(quadro)
+      }
+
+      function fechar(p) {
+        const antes = pedido
+        pedido = p
+        cargas.clear()
+        $("cena").textContent = p.cena ?? ""
+        if (fase === "fechada" || fase === "fechando") {
+          // already over the screen: only what it waits for changes
+          if (antes?.cena !== p.cena) limparEspera()
+          prontasEm = 0
+          if (fase === "fechada") avisar()
+          return
+        }
+        limparEspera()
+        stageEl.classList.add("em-uso")
+        prontasEm = 0
+        // closing again while it opens picks up where the panels are: the leading edge's time at the covered width
+        const coberto = fase === "abrindo" ? 1 - edges(t).trail / (SEAM + OVERLAP) : 0
+        t = 0.45 * (1 - Math.cbrt(1 - Math.min(0.999, coberto)))
+        fechouEm = 0
+        fase = "fechando"
+        avisar()
+        animar()
+      }
+
+      function abrir() {
+        if (fase !== "fechada") return
+        fase = "abrindo"
+        t = FECHADA
+        avisar()
+      }
+
+      function fimDoUso() {
+        animando = false
+        fase = "aberta"
+        t = 0
+        render(0)
+        stageEl.classList.remove("em-uso")
+        avisar()
+      }
+
+      // ---------- the pages' loads ----------
+      const cargas = new Map() // page → its cena:carga
+      function lerCarga(pagina) {
+        try {
+          const c = JSON.parse(localStorage.getItem(`cena:carga:${pagina}`) || "null")
+          // a load from before this switch is an earlier visit's, already shut down
+          return c && c.inicio >= (pedido?.desde ?? 0) ? c : null
+        } catch {
+          return null
+        }
+      }
+      const vistos = new Set()
+      function conferir() {
+        if (!pedido) return
+        const paginas = pedido.paginas ?? []
+        for (const p of paginas) cargas.set(p, lerCarga(p))
+        const lista = paginas.map((p) => cargas.get(p))
+        const prontas = lista.every((c) => c?.fase === "pronta")
+        const agora = performance.now()
+        const fechadaHa = (agora - fechouEm) / 1000
+        if (fechadaHa > LIMITE) return abrir()
+        mostrarEspera(lista, prontas)
+        // all in: the bar fills, holds a beat, and the panels part
+        if (prontas) prontasEm ||= agora
+        else prontasEm = 0
+        if (prontasEm && fechadaHa > CARTAO && (agora - prontasEm) / 1000 > FINAL) abrir()
+      }
+
+      function mostrarEspera(lista, prontas) {
+        const fracao = prontas ? 1 : lista.length ? lista.reduce((s, c) => s + (c?.fracao ?? 0), 0) / lista.length : 1
+        $("enche").style.transform = `scaleX(${Math.max(0.04, fracao)})`
+        // the step of the page furthest behind: what it's still waiting for
+        const atras = lista.filter((c) => c?.fase !== "pronta").sort((x, y) => (x?.fracao ?? 0) - (y?.fracao ?? 0))[0]
+        const passo = prontas ? "Tudo pronto" : atras?.passo || "Carregando"
+        if ($("passo").textContent !== passo) $("passo").textContent = passo
+        for (const c of lista) {
+          for (const nome of c?.nomes ?? []) {
+            if (vistos.has(nome)) continue
+            vistos.add(nome)
+            const el = document.createElement("span")
+            el.className = "nome cortado"
+            el.textContent = nome
+            $("chegando").append(el)
+            // only the latest fit: one row and a half
+            while ($("chegando").children.length > 10) $("chegando").firstElementChild.remove()
+          }
+        }
+      }
+      function limparEspera() {
+        vistos.clear()
+        $("chegando").replaceChildren()
+        $("passo").textContent = ""
+        $("enche").style.transform = "scaleX(0)"
+      }
+
+      // ---------- the chat: its latest lines while it waits ----------
+      const FALAS = 2
+      function falou(nome, texto) {
+        if (!texto || texto.startsWith("!")) return
+        const el = document.createElement("div")
+        el.className = "fala cortado"
+        const quem = document.createElement("b")
+        quem.textContent = nome
+        el.append(quem, `: ${texto}`)
+        $("falas").append(el)
+        while ($("falas").children.length > FALAS) $("falas").firstElementChild.remove()
+      }
+      if (!params.has("demo")) {
+        irc((linha) => {
+          const m = parseIrc(linha)
+          if (m.command !== "PRIVMSG") return
+          const login = m.prefix.split("!")[0]
+          if (BOTS.has(login)) return
+          falou(m.tags["display-name"] || login, m.trailing)
+        })
+      }
+
+      // ---------- the dock's requests ----------
+      function pedir(texto) {
+        let p = null
+        try {
+          p = JSON.parse(texto || "null")
+        } catch {}
+        // a request older than a few seconds is one this page missed while it was closed: never act on it late
+        if (!p?.id || p.id === pedido?.id || Date.now() - p.em > 5000) return
+        // a scene with nothing to wait for only matters while it's closed (a switch away mid-load opens it)
+        if (!p.paginas?.length && (fase === "aberta" || fase === "abrindo")) return
+        fechar(p)
+      }
+      addEventListener("storage", (e) => {
+        if (e.key === "cortina:pedido") pedir(e.newValue)
+        else if (e.key?.startsWith("cena:carga:") && fase === "fechada") conferir()
+      })
+
+      // ?demo: a sample load every 12 s (a slow one, then a quick one)
+      if (params.has("demo")) {
+        const NOMES = ["leila_m_30", "Exp0nja", "mukkinhas", "hartzws", "o_JKXSS", "neilahm", "Mukkal13", "ErikMD", "lucca"]
+        const FRASES = ["bora festa!!", "chegueiii", "o luan vai dançar?", "KKKKKKK", "cadê a pizza"]
+        let n = 0
+        const demo = () => {
+          const lento = n % 2 === 0
+          const pagina = `demo-${n}`
+          const inicio = Date.now()
+          fechar({ id: `demo-${n++}`, cena: lento ? "Festa" : "Aula", paginas: [pagina], desde: inicio - 1, em: inicio })
+          const passos = ["Abrindo a casa", "Chamando a galera", "Acendendo as luzes"]
+          const total = lento ? 7000 : 400
+          const estado = { inicio, fase: "carregando", fracao: 0, passo: passos[0], nomes: [], em: inicio }
+          const tic = setInterval(() => {
+            const f = Math.min(1, (Date.now() - inicio) / total)
+            estado.fracao = f
+            estado.passo = passos[Math.min(passos.length - 1, Math.floor(f * passos.length))]
+            if (lento && Math.random() < 0.5) estado.nomes = [...estado.nomes, NOMES[estado.nomes.length % NOMES.length]].slice(-12)
+            if (f >= 1) estado.fase = "pronta"
+            localStorage.setItem(`cena:carga:${pagina}`, JSON.stringify(estado))
+            if (Math.random() < 0.3) falou(NOMES[Math.floor(Math.random() * NOMES.length)], FRASES[Math.floor(Math.random() * FRASES.length)])
+            if (f >= 1) clearInterval(tic)
+          }, 250)
+        }
+        demo()
+        setInterval(demo, 12000)
+      }
+    </script>
+  </body>
+</html>
