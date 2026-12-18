@@ -913,9 +913,12 @@
         // from the rest pose through one 5 higher (hips at 10.6, knees at 6, up through the desk) before the seated
         // clip settles, which can last seconds on a slow load
         if (!mestre.sentou && mestre.c.carregado && mestre.c.v.osso("quadril", quadrilDoMestre) && mestre.c.v.osso("joelho", joelhoDoMestre)) {
-          const naCadeira = Math.abs(quadrilDoMestre.y - estudio.mestre.pos.y) < 1.5 && joelhoDoMestre.y < quadrilDoMestre.y - 1
+          // knees only 0.87 below the hips in the seated clip since 2026-12-18 (it was over 1): any drop of 0.4 counts,
+          // and 8 s after loading it shows anyway, so it can never stay invisible on the air
+          const naCadeira = Math.abs(quadrilDoMestre.y - estudio.mestre.pos.y) < 1.5 && joelhoDoMestre.y < quadrilDoMestre.y - 0.4
           mestre.assentado = naCadeira ? (mestre.assentado ?? 0) + Math.min(dt, 0.05) : 0
-          mestre.sentou = mestre.assentado > 1.5
+          mestre.carregouEm ??= performance.now()
+          mestre.sentou = mestre.assentado > 1.5 || performance.now() - mestre.carregouEm > 8000
         }
         mestre.c.v.raiz.visible = !!mestre.sentou
         mestre.c.atualizar(t, dt)
