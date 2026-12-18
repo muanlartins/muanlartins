@@ -26,7 +26,7 @@ const ler = (k) => {
 
 export const ATOS = [
   { id: "abertura", nome: "Abertura" },
-  { id: "acusacao", nome: "A acusação" },
+  { id: "acusacao", nome: "A denúncia" },
   { id: "ataque", nome: "O ataque" },
   { id: "defesa", nome: "A defesa" },
   { id: "reu", nome: "A palavra do réu" },
@@ -35,8 +35,8 @@ export const ATOS = [
 ]
 const PAPEIS = [
   { id: "reu", nome: "Réu" },
-  { id: "acusador", nome: "Quem acusa" },
-  { id: "promotor", nome: "Acusação" },
+  { id: "acusador", nome: "Denunciante" },
+  { id: "promotor", nome: "Promotoria" },
   { id: "defesa", nome: "Defesa" },
 ]
 const VAZIO = { caso: { numero: 1, titulo: "", acusacao: "" }, papeis: {}, ato: "abertura", veredito: null, pena: null }

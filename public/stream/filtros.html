@@ -3246,6 +3246,8 @@
         desenhar("depoisFx")
         // Cut out: everything drawn kept only where he is.
         if (uniforms.uRecorte.value > 0) renderer.render(recorteScene, ortho)
+        // What a filter puts on him that sticks out past his body (the Juiz's wig), after the cut-out so it stays.
+        desenhar("depoisRecorte")
         // His snack, after the cut-out: what sticks out of his hand isn't taken with the room's background.
         if (lancheNaMao.visivel) {
           renderer.clearDepth()
