@@ -25,7 +25,9 @@
         one per game; until 2026-11-26 it turned him into Sigma (filtros/sigma/, still on the Filtros dock's list).
         Since 2026-12-08 the filter comes first: the dock asks for it as a visit that waits, and the layer, the zoom
         and the sting start once the camera filters say it's ready (the camera opened, his face found; PREPARO at most),
-        so the zoom never shows his plain picture before John comes (Luan: "precisa de um pré-load").
+        so the zoom never shows his plain picture before John comes (Luan: "precisa de um pré-load"). Outside a game
+        scene (Sorteio, Conversa…; since 2026-12-18, it was game scenes only) it plays in the camera's own box, as F8:
+        the filter and the sting, no zoom, no speed lines.
       - Absolute Cinema (F8; Luan, 2026-12-08, the meme): the same moment with the camera filters' Absolute Cinema
         (filtros/cinema/: his picture as a black and white film still, "ABSOLUTE" small over a big "CINEMA" under
         his face) and its sound (sons/cinema.wav, a trailer's brass hit and a projector), 5 s, without the speed lines; in
@@ -677,8 +679,9 @@
           $(botao).classList.remove("active")
         }
       }
-      // John (see the header): only in a game scene.
-      const lance = () => momento({ filtro: "john", acao: "lance", som: "john", hold: HOLD, linhas: true, soNoJogo: true, botao: "lance" })
+      // John (see the header): zoomed in a game scene, in the camera's box elsewhere (Sorteio; Luan, 2026-12-18: F2
+      // did nothing there, it was game scenes only).
+      const lance = () => momento({ filtro: "john", acao: "lance", som: "john", hold: HOLD, linhas: true, soNoJogo: false, botao: "lance" })
       // Absolute Cinema (see the header): zoomed in a game scene, in the camera's box elsewhere (Conversa).
       const cinema = () => momento({ filtro: "cinema", acao: "cinema", som: "cinema", hold: HOLD_CINEMA, linhas: false, soNoJogo: false, botao: "cinema" })
       // Decided once free: pressed during the fade into Respiração, it leaves Respiração for the scene before.
