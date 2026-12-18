@@ -1,0 +1,306 @@
+{
+  "v": 1,
+  "pele": "#ffdcc7",
+  "corpo": {
+    "feminino": 0.89,
+    "forte": 0,
+    "cheinho": 0.01,
+    "altura": 0.96,
+    "cabeca": 1,
+    "barriga": 0,
+    "quadril": 0,
+    "pernas": 0,
+    "compacto": 0.18
+  },
+  "rosto": {
+    "olhos": "grande",
+    "iris": "simples",
+    "sobrancelha": "fina",
+    "cilios": "longos",
+    "nariz": "ponto",
+    "boca": "sorriso",
+    "marcas": [
+      "blush"
+    ],
+    "corOlhos": "#09879b",
+    "corSobrancelha": "#186579",
+    "olhosTam": 0.16,
+    "narizTam": 0,
+    "queixo": 0.04,
+    "bochecha": 0.07
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "chiquinhas-longas",
+      "cores": [
+        "#29d2c8",
+        "#0c98a6"
+      ]
+    },
+    "cima": {
+      "id": "camisa-com-gravata",
+      "cores": [
+        "#c5d0df",
+        "#13cbc1",
+        "#45455f"
+      ]
+    },
+    "baixo": {
+      "id": "saia-com-short",
+      "cores": [
+        "#27253c",
+        "#16c9bc",
+        "#1f2132"
+      ]
+    },
+    "pes": {
+      "id": "botas-altas",
+      "cores": [
+        "#242338",
+        "#16c9be"
+      ]
+    },
+    "orelhas": {
+      "id": "fones-de-melodia",
+      "cores": [
+        "#262739",
+        "#141b30",
+        "#f23d72"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "cilindro",
+      "osso": "antebracoE",
+      "pos": [
+        0.078,
+        -0.071,
+        0.006
+      ],
+      "rot": [
+        0,
+        0,
+        48
+      ],
+      "esc": [
+        0.053,
+        0.106,
+        0.053
+      ],
+      "cor": "#252439",
+      "espelho": true
+    },
+    {
+      "forma": "cilindro",
+      "osso": "antebracoE",
+      "pos": [
+        0.149,
+        -0.134,
+        0.015
+      ],
+      "rot": [
+        0,
+        0,
+        48
+      ],
+      "esc": [
+        0.054,
+        0.012,
+        0.054
+      ],
+      "cor": "#15c8bf",
+      "espelho": true
+    },
+    {
+      "forma": "cilindro",
+      "osso": "bracoE",
+      "pos": [
+        0.132,
+        -0.131,
+        0.003
+      ],
+      "rot": [
+        0,
+        0,
+        45
+      ],
+      "esc": [
+        0.047,
+        0.059,
+        0.047
+      ],
+      "cor": "#252439",
+      "espelho": true
+    },
+    {
+      "forma": "cilindro",
+      "osso": "bracoE",
+      "pos": [
+        0.095,
+        -0.094,
+        0.002
+      ],
+      "rot": [
+        0,
+        0,
+        45
+      ],
+      "esc": [
+        0.048,
+        0.01,
+        0.048
+      ],
+      "cor": "#16c9be",
+      "espelho": true
+    },
+    {
+      "forma": "cubo",
+      "osso": "cabeca",
+      "pos": [
+        0.176,
+        0.297,
+        -0.138
+      ],
+      "rot": [
+        -3,
+        4,
+        -15
+      ],
+      "esc": [
+        0.028,
+        0.088,
+        0.067
+      ],
+      "cor": "#242138",
+      "espelho": true
+    },
+    {
+      "forma": "cubo",
+      "osso": "cabeca",
+      "pos": [
+        0.176,
+        0.297,
+        -0.138
+      ],
+      "rot": [
+        -3,
+        4,
+        -15
+      ],
+      "esc": [
+        0.014,
+        0.089,
+        0.068
+      ],
+      "cor": "#fc3778",
+      "espelho": true
+    },
+    {
+      "forma": "cilindro",
+      "osso": "cabeca",
+      "pos": [
+        0.178,
+        0.055,
+        0.079
+      ],
+      "rot": [
+        112,
+        0,
+        13
+      ],
+      "esc": [
+        0.01,
+        0.116,
+        0.01
+      ],
+      "cor": "#242138",
+      "espelho": false
+    },
+    {
+      "forma": "cilindro",
+      "osso": "cabeca",
+      "pos": [
+        0.116,
+        0.012,
+        0.197
+      ],
+      "rot": [
+        0,
+        19,
+        90
+      ],
+      "esc": [
+        0.01,
+        0.049,
+        0.01
+      ],
+      "cor": "#242138",
+      "espelho": false
+    },
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        0.072,
+        0.012,
+        0.21
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "esc": [
+        0.023,
+        0.014,
+        0.015
+      ],
+      "cor": "#29263a",
+      "espelho": false
+    },
+    {
+      "forma": "cubo",
+      "osso": "antebracoE",
+      "pos": [
+        0.08,
+        -0.07,
+        0.059
+      ],
+      "rot": [
+        0,
+        0,
+        48
+      ],
+      "esc": [
+        0.024,
+        0.043,
+        0.01
+      ],
+      "cor": "#363a59",
+      "espelho": true
+    },
+    {
+      "forma": "cubo",
+      "osso": "antebracoE",
+      "pos": [
+        0.09,
+        -0.079,
+        0.061
+      ],
+      "rot": [
+        0,
+        0,
+        48
+      ],
+      "esc": [
+        0.015,
+        0.011,
+        0.01
+      ],
+      "cor": "#23bfba",
+      "espelho": true
+    }
+  ],
+  "gorroAutomatico": false
+}

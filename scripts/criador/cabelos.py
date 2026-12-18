@@ -781,7 +781,55 @@ def franja_ondulada(m):
 
 
 
+
+def chiquinhas_longas(m):
+    """High bunches with a curved outer edge and a split, swept fringe."""
+    calota(m, linha_padrao(70, 104, 134), folga=.008)
+    for a, comprimento, rumo in [(-36, .127, -54), (-25, .119, -48), (-14, .106, -40),
+                                  (-7, .130, 16), (6, .115, 37), (18, .102, 52),
+                                  (29, .126, 54), (39, .126, 60)]:
+        mecha(m, a, 42, comprimento, .025, .010, rumo=direcao(rumo, 115),
+              rigidez=.68, margem=.007, afasta=.002, ponta=1.4)
+    for lado in (-1, 1):
+        for i in range(6):
+            mecha(m, lado*(105+i*14), 85, .118-.006*(i%2), .026, .008, rigidez=.2)
+        mecha(m, lado*54, 57, .155, .019, .012, rigidez=.4, afasta=.004)
+        mecha(m, lado*63, 58, .14, .015, .009, rigidez=.45, afasta=.002, mat=1)
+        raiz, normal = superficie(direcao(116*lado, 53))
+        raiz += normal * (.004*U)
+        # Lift off the scalp before falling along the back. Sweep each section
+        # perpendicular to the tangent, including around the tight upper bend.
+        for dx, dy, largura, comprimento, cor in [
+            (0, 0, .046, .68, 0), (.039, .005, .026, .59, 1),
+            (-.029, .01, .03, .611, 1), (.012, -.021, .026, .644, 0),
+        ]:
+            def ponto(t):
+                curva = math.sin(t*math.pi)
+                x = .123*(1-math.exp(-8*t)) + .012*math.sin(3*math.pi*t) - .057*t**5 + dx*curva + dx*t**6*.91
+                y = .085*(1-math.exp(-5*t)) - .031*t**3 + dy*curva
+                z = .042*(1-math.exp(-13*t)) - comprimento*t**1.65
+                return raiz + U*Vector((lado*x, y, z))
+            v, faces = [], []
+            n, passos = 10, 32
+            for j in range(passos+1):
+                t = j/passos
+                centro = ponto(t)
+                tangente = (ponto(t+.001)-ponto(max(0,t-.001))).normalized()
+                eixo = tangente.cross(Vector((0,1,0))).normalized()
+                frente = tangente.cross(eixo)
+                raio = U*largura*(.46+.54*min(1, 5*t))*max(.008, 1-t**5)
+                for i in range(n):
+                    a = i*math.tau/n
+                    v.append(centro + raio*(math.cos(a)*eixo+.85*math.sin(a)*frente))
+                    if j:
+                        k, l = j*n+i, j*n+(i+1)%n
+                        faces.append((k-n,l-n,l,k))
+            faces.extend([tuple(reversed(range(n))), tuple(range(passos*n, (passos+1)*n))])
+            m.add(v, faces, cor)
+
+
 ESTILOS = {
+    "chiquinhas-longas": dict(nome="Marias-chiquinhas longas", f=chiquinhas_longas, padrao=False),
     "cabelo-franja-reta-curta": dict(nome="Franja reta curta", f=franja_reta_curta),
     "cabelo-cortina-curta": dict(nome="Cortina curta", f=cortina_curta),
     "cabelo-franja-ondulada": dict(nome="Franja ondulada", f=franja_ondulada),

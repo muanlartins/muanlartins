@@ -92,11 +92,11 @@ def perna(t, chains=(PERNA,)):
     return cortes
 
 
-def cava(funda=0.02):
+def cava(funda=0.02, recuo=0.012):
     """A tank top's armholes: the arm off from a plane leaning in over the shoulder joint."""
     cortes = []
     for L, s in (("L", 1), ("R", -1)):
-        p = O[f"{L}_UpperArm"] + Vector((-0.012 * s, 0, -funda))
+        p = O[f"{L}_UpperArm"] + Vector((-recuo * s, 0, -funda))
         no = Vector((s, 0, 0.35)).normalized()
         cortes.append((p, no, {TRONCO, BRACO}, L, False, 0.008))
     return cortes
@@ -175,6 +175,9 @@ PECAS = {
 
 
 # --- building ----------------------------------------------------------------------------------------------------------------
+PECAS["camisa-com-gravata"] = dict(PECAS["regata"], nome="Camisa sem manga com gravata", tipo="gravata",
+    cores=["#c8d1db", "#16c6bc", "#35324d"], cortes=[gola(.010, .33), barra(.636, faixa=0), *cava(.012, recuo=.005)],
+    estampa=False, folga=.011, solta=.003, cobre={"tronco":[.35,.62]})
 PECAS["vestido-de-fada"] = dict(PECAS["regata"], nome="Vestido de pétalas", saia=.68, petalas=True,
     cores=["#ec73b2", "#f6b7da", "#98c26a"], cortes=[gola(.045,.6), barra(.63), *cava()],
     folga=.008, solta=.004, estampa=False, cobre={"tronco":[.12,.62]})
@@ -219,6 +222,9 @@ PECAS["pes-palmados"] = dict(PECAS["tenis"], nome="Pés palmados", padrao=False,
 PECAS["sapato-com-meiao"] = dict(PECAS["bota-dobrada"], nome="Sapatos com meião", tipo="meiao",
     cores=["#37312b","#e6b845"], folga=.007, solta=.003,
     cortes=[(p,-d,s,lado,True,0) for p,d,s,lado,*_ in perna(.54)], cobre={"perna":[.55,9]})
+PECAS["botas-altas"] = dict(PECAS["bota-dobrada"], nome="Botas acima do joelho", folga=.008, solta=.002,
+    cores=["#28283e", "#1ccac3"], cortes=[(p, -d, s, lado, False, 0) for p, d, s, lado, *_ in perna(.32)],
+    dobra=.017, cobre={"perna":[.335, 9]})
 PECAS["botas-ajustadas"] = dict(PECAS["bota-dobrada"], nome="Botas ajustadas", folga=.008, solta=.002)
 PECAS["vestido-de-cerimonia"] = dict(PECAS["vestido-de-inverno"], nome="Vestido de cerimônia",
                                      folga=.018, solta=.012, saia=.40, folga_da_saia=.012)
@@ -395,9 +401,9 @@ def vestir(ob, d, cadeia_da_face):
             p.material_index = int(cad[0] != BRACO and c.z < z_tronco(.25))
         else:
             p.material_index = 1 if faixa else 0
-    if d.get("tipo") in ("competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
+    if d.get("tipo") in ("gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
+    if d.get("tipo") in ("gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -414,7 +420,27 @@ def paineis_da_roupa(ob, d):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
                                plane_co=ponto, plane_no=normal)
     vertical = Vector((0, 0, 1))
-    if d["tipo"] == "competicao":
+    if d["tipo"] == "gravata":
+        # The tie, knot and folded collar are part of the surface, including
+        # on the chest and belly morphs. Distances measured down from the neck.
+        def costura(h, slope):
+            for side in (-1, 1):
+                dividir((0, 0, TOPO-h), Vector((side*slope, 0, 1)).normalized())
+        dividir((0, 0, 0), (1, 0, 0))
+        costura(.09, -.78)
+        costura(.055, .67)
+        costura(.116, -1.52)
+        costura(.287, -.98)
+        costura(-.053, 10)
+        for face in bm.faces:
+            c = face.calc_center_median()
+            x, h = abs(c.x), TOPO-c.z
+            if c.y < 0:
+                if h < .287-.98*x and (h > 10*x-.053 or (.055+.67*x < h < .09-.78*x)):
+                    face.material_index = 1
+                elif h < .116-1.52*x:
+                    face.material_index = 2
+    elif d["tipo"] == "competicao":
         # Tonal panels below the shoulder yoke, with a dark seam around each sleeve.
         peito = z_tronco(.15)
         dividir((0, 0, peito), vertical)
@@ -496,7 +522,7 @@ def paineis_da_roupa(ob, d):
         for f in bm.faces:
             f.material_index = int(f.calc_center_median().z > tornozelo)
     elif d["tipo"] == "bota":
-        dobra = max(v.co.z for v in bm.verts) - .052
+        dobra = max(v.co.z for v in bm.verts) - d.get("dobra", .052)
         dividir(Vector((0, 0, dobra)), vertical)
         for f in bm.faces:
             f.material_index = int(f.calc_center_median().z >= dobra)
