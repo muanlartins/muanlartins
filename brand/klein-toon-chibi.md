@@ -23,6 +23,7 @@ that moves. It must read at 130 px on a card and as one of 36 on the stand.
 - **Chibi marcado:** the head 1.86× an anime body's, the whole figure 0.84× (Leila and Neila's, the approved
   human reference; the made-to-measure ones range from 1.50× to 1.78× by anatomy). The mannequin bakes 1.7× and
   the runtime adds the rest (`kit.js`'s `MARCADO`). Head scale is fixed, including on old or imported codes. Eye shape, expression, skin and hair remain choices.
+- **One movement standard** (Luan, 2026-12-18). Even a creature is a chibi fan. Use the face, hair, palette, clothing and removable details to suggest the reference. Keep the mannequin's body, expressions and full articulation. A costume cannot replace the body or head, freeze the face or lock the pelvis and legs. The same fan must be able to sit, stand, wave, clap and dance on request.
 - **A pose with weight:** idle arms hang relaxed (16° under the A pose), the moves are shared by everyone (`acoes.glb`).
 - Distinctive silhouettes come from shared body controls and catalogue parts. New traits must be available to everyone through the creator.
 

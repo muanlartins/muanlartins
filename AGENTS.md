@@ -33,6 +33,10 @@ Nothing was deleted; what's below about Valorant describes it as it was, and sta
   `scripts/discord.mjs` (and `--apply`), put the `.vbs` back in Startup, the agent rewards back in `comandos.json`,
   and the Valorant scenes back in OBS from the archived collection.
 
+## Character creator · Klein Toon Chibi
+
+Luan's rule for every character (2026-12-18), including community requests and nonhuman references, is one editable Klein Toon Chibi mannequin with the shared face, proportions and full set of gestures and dances. Read `brand/klein-toon-chibi.md` and `scripts/criador/README.md` first. Reinterpret the reference through the creator's colours, hair, clothing, props and Livre. Keep the standard body visible and articulated. No full-body replacement suits, substitute heads, fixed expressions or props that lock joints. A seated pose belongs to a scene or an action. Verify waving, clapping, salsa and passinho on the visible figure. Sharing bone names alone is insufficient.
+
 ## Ground rules
 
 - `README.md` is Luan's GitHub profile README, not documentation for this repo. Don't edit it.

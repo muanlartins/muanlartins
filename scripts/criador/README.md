@@ -280,6 +280,8 @@ option out of the plain defaults (the strong ones: no nose, a pout, anime blush,
 
 ## Adding things
 
+**Regra do Luan para todo o elenco, desde 18/12/2026.** Faça uma releitura no corpo Klein Toon Chibi. Mantenha o rosto expressivo e as mãos, o quadril e as pernas articulados. Não substitua o corpo nem a cabeça com fantasias integrais. Não fixe uma pose na receita. Teste as ações comuns no kit gerado com `node scripts/criador/conferir-corpos.mjs <kit>` e confira os encaixes nas provas visuais.
+
 Everything is made by script and checked on renders: nothing by hand in Blender.
 
 - **A garment:** an entry in `PECAS` (`pecas.py`): the chains it's cut from, the cuts (`gola`, `gola_v`, `barra`,
@@ -333,7 +335,7 @@ Publish the assets first, verify the public catalogue and parts, then deploy the
 The kit is out of git like the characters: locally `public/personagens/kit` links to
 `~/.local/share/muanlartins/criador/kit/`; `scripts/torcedor/publicar_personagens.py` zips it to a prerelease and
 `.github/workflows/personagens.yml` copies it to the bucket's `personagens/kit/`. A part's id, once published, is in
-someone's profile: never rename or remove one (hide it with `padrao: false` instead).
+someone's profile: preserve existing ids. Retiring a part that violates the body standard requires a migration for saved codes, tested on the new catalogue before publication.
 
 ## Tests
 
@@ -477,25 +479,11 @@ Para exportar os chapéus `carro-octane` e `carro-fennec`, prepare as carroceria
 
 As oito bases públicas estão em `prontos/` e entram na galeria por `bases.json`. Para refazer o lote, use `pecas.py` para `camisa-social` e `jaqueta-ampla`. A camisa traz gravata, gola e crachá no próprio tecido. A jaqueta deixa espaço para a calça na cintura e afunila nos pulsos.
 
-Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorro-de-dobra`, `capuz-abaixado`, `elmo-de-dragao`, `mandibula-com-presas`, `peitoral-de-dragao` e `cauda-de-dragao`. O [Rayquaza da Pokédex](https://www.pokemon.com/us/pokedex/0384) orientou as quatro barbatanas e os anéis. O elmo inclui os olhos. A mandíbula usa o mesmo ponto de referência do elmo e ocupa o espaço de rosto. O peitoral e a cauda seguem o tronco.
+Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorro-de-dobra` e `capuz-abaixado`. Para o Hector, exporte `cardiga-xadrez` com `pecas.py`, `cabelo-de-temporas` com `cabelos.py`, `cerrada` com `rosto.py` e os adereços `campainha-de-balcao` e `canula-nasal`. Confira a cânula na base do nariz e a campainha na mão. A receita deixa o quadril e as pernas livres.
 
-Atualize o catálogo com `estilos.py`, confira `base:walter-white base:gus-fring base:jesse-pinkman base:rayquaza` com `receitas.py` e gere as miniaturas das peças e das quatro bases com `miniaturas.py`. Na vista de perfil, confira a aba sobre os óculos, o capuz atrás dos ombros e os anéis da cauda. Os quatro usam as ações comuns e deixam o gorro automático desligado na receita.
+Os quatro Pokémon são torcedores de rosto visível. O Bulbasaur usa um broto no cabelo e `bulbo-de-folhas` nas costas. O Charmander usa cabelo de fogo e `cauda-de-fogo`. O Squirtle usa óculos na testa e `casco-com-cauda`. O Rayquaza usa chifres, aro dourado e `cauda-de-dragao`. Exporte os quatro adereços de costas com `adereco.py` e a `jaqueta-ajustada` com `pecas.py`. Os detalhes da cabeça são peças do modo Livre.
 
-Para o segundo lote, exporte `cardiga-xadrez` com `pecas.py`, `cabelo-de-temporas` com `cabelos.py` e a boca `cerrada` com `rosto.py`. O Hector segura a campainha com a mão esquerda e usa a cadeira de rodas. Exporte `campainha-de-balcao`, `canula-nasal` e `cadeira-de-rodas` com `adereco.py`. Confira a cânula na base do nariz e os tubos atrás das orelhas.
-
-A cadeira ocupa a cintura e as costas. A etiqueta `assento` centraliza a peça no quadril e mantém a postura das pernas do clipe `sentado`. Confira os pneus no chão, os sapatos sobre os pedais e as mãos acima do colo. O banco tem medidas fixas. Teste o encaixe ao mudar a largura do corpo.
-
-Os três iniciais têm silhuetas próprias. Execute `blender -b base.blend --python <repo>/scripts/criador/fantasias.py -- <kit>` para exportar as máscaras e os trajes com o mesmo esqueleto. As primeiras peças de mascote continuam no catálogo para quem salvou a versão anterior.
-
-| Referência | Cabeça | Corpo |
-| --- | --- | --- |
-| [Bulbasaur](https://www.pokemon.com/us/pokedex/0001) | `mascara-de-broto` | `traje-de-broto` com quatro patas e bulbo |
-| [Charmander](https://www.pokemon.com/us/pokedex/0004) | `mascara-de-brasa` | `traje-de-brasa` com cauda acesa |
-| [Squirtle](https://www.pokemon.com/us/pokedex/0007) | `mascara-de-casco` | `traje-de-casco` com placas e cauda em espiral |
-
-A etiqueta `mascara-integral` oculta o rosto humano. A etiqueta `traje-integral` cobre o corpo e mantém a forma das patas com as proporções da malha. O campo `ocupa` lista as peças incompatíveis. As cores da cabeça e do traje são independentes. A largura do enquadramento considera o alcance da cauda. Confira os recortes de corpo inteiro, arquibancada e cabeça e o mapa da bolinha. As feições esculpidas são fixas.
-
-Após rodar `estilos.py`, confira `base:hector-salamanca base:bulbasaur base:charmander base:squirtle` com `receitas.py`. Gere com `miniaturas.py` as quatro bases, as peças, a boca e as duas opções de mão da campainha.
+Rode `estilos.py` e confira as oito bases com `receitas.py`, inclusive de costas. Confira o aceno, as palmas, a salsa e o passinho. Gere as miniaturas com `miniaturas.py`. O arquivo `receitas-anteriores.json` guarda as cinco versões antigas só para ler códigos salvos. Preserve esse histórico ao ajustar as receitas novas.
 
 ### Gotham
 

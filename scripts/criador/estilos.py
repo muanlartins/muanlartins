@@ -55,6 +55,18 @@ ESTILOS = {
 def main():
     caminho = KIT / "catalogo.json"
     cat = json.loads(caminho.read_text())
+    # A saved K1 names individual parts, even after a preset changes. Keep the old
+    # recipes as migration data only and retire the seven non-standard parts.
+    anteriores = json.loads(pathlib.Path(__file__).with_name("receitas-anteriores.json").read_text())
+    retiradas = {"cadeira-de-rodas"} | {
+        p["id"] for r in anteriores.values() for p in r["pecas"].values()
+        if p["id"].startswith(("mascara-de-", "traje-de-"))
+    }
+    cat["pecas"] = [p for p in cat["pecas"] if p["id"] not in retiradas]
+    for p in cat["pecas"]:
+        if set(p.get("tags", [])) & {"assento", "traje-integral", "mascara-integral"}:
+            sys.exit(f'{p["id"]}: peça incompatível com o corpo Klein Toon Chibi')
+    cat["anteriores"] = anteriores
     slot_de = {p["id"]: p["slot"] for p in cat["pecas"]}
     estilos = []
     for id_, e in ESTILOS.items():
