@@ -16,6 +16,9 @@ import { cn } from "@/lib/utils"
 
 const text = localize(muralCopy)
 const milestones = localize(MILESTONES)
+
+/** The ids of the dedicated stands, each one an address in the crowd's tab (/mural#<id>). */
+export const STAND_IDS = MILESTONES.flatMap((m) => (m.dedication ? [m.dedication.id] : []))
 const LANG = LOCALE === "pt" ? "pt-BR" : "en"
 const number = (n: number) => n.toLocaleString(LANG)
 /** "pessoa|pessoas" for n. */
@@ -314,6 +317,27 @@ export function Audience({ S }: { S: Sigma | null }) {
         : [],
     [people],
   )
+
+  // A stand's own address (/mural#seguidores-100) lands on it once the crowd has loaded, and stays on it while what's
+  // above still grows (the tree's balls come later), for a few seconds or until the reader scrolls themselves.
+  useEffect(() => {
+    const id = location.hash.slice(1)
+    if (!stands.some((d) => d.id === id)) return
+    const go = () => document.getElementById(id)?.scrollIntoView()
+    go()
+    const grows = new ResizeObserver(go)
+    grows.observe(document.body)
+    const stop = () => {
+      grows.disconnect()
+      for (const e of ["wheel", "touchstart", "keydown"]) removeEventListener(e, stop)
+    }
+    for (const e of ["wheel", "touchstart", "keydown"]) addEventListener(e, stop, { passive: true })
+    const timer = setTimeout(stop, 5000)
+    return () => {
+      clearTimeout(timer)
+      stop()
+    }
+  }, [stands])
 
   if (failed) return <ErrorLine onRetry={retry} retryLabel={text.retry}>{text.audienceError}</ErrorLine>
   if (!people) return <AudienceSkeleton />
