@@ -413,6 +413,26 @@
         gap: 6px;
         margin: 6px 0;
       }
+      .arbitro {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 6px 0;
+      }
+      .arbitro select {
+        max-width: 140px;
+      }
+      .arbitro .amarelo {
+        background: #ffd23f;
+        border-color: #ffd23f;
+        color: #1a1400;
+      }
+      .arbitro .vermelho {
+        background: #ff3b30;
+        border-color: #ff3b30;
+        color: #fff;
+      }
       .pausa-tecnica #pausa {
         flex: none;
       }
@@ -843,6 +863,25 @@
         <button type="button" id="pausa" title="A cena Campeonato mostra a pausa técnica por cima de qualquer tela, até você voltar. Uma pausa feita no jogo aparece sozinha.">Pausa técnica</button>
         <select id="pausa-motivo" title="O que a tela da pausa diz"></select>
         <span class="dica" id="pausa-dica"></span>
+      </div>
+      <!-- The referee (2026-12-18; arbitro.html over the Campeonato): any card by hand, the nurses and the VAR, through
+           `arbitro:comando`. The demolitions' cards come by themselves; these are for everything else. -->
+      <div class="arbitro" aria-label="Árbitro">
+        <select id="arb-quem" title="Quem leva o cartão ou o atendimento"></select>
+        <button type="button" class="pequeno amarelo" id="arb-amarelo" title="Cartão amarelo por cima do jogo, com o apito; o filtro de árbitro vem na câmera">Amarelo</button>
+        <button type="button" class="pequeno vermelho" id="arb-vermelho" title="Cartão vermelho: o jogador é expulso por cima do jogo">Vermelho</button>
+        <button type="button" class="pequeno" id="arb-enfermeiros" title="Os enfermeiros entram com a maca e levam o jogador">Enfermeiros</button>
+        <button type="button" class="pequeno" id="arb-var" title="Congela o jogo e abre o VAR">VAR</button>
+        <select id="arb-veredito" title="A decisão do VAR (fecha a revisão)" hidden>
+          <option value="">Decisão do VAR…</option>
+          <option value="mantido">Lance mantido</option>
+          <option value="anulado">Anulado</option>
+          <option value="legal">Lance legal</option>
+          <option value="gol">Gol validado</option>
+          <option value="semgol">Gol anulado</option>
+          <option value="amarelo">Amarelo</option>
+          <option value="vermelho">Vermelho</option>
+        </select>
       </div>
       <div class="row">
         <button type="button" class="pequeno" id="lados" title="Na cena Campeonato, quando os nicks não mostram qual time está de azul">Trocar azul e laranja</button>
@@ -2255,6 +2294,44 @@
         $("pausa-dica").textContent = doJogo && !p.ligada ? `pausado no jogo · ${relogio(desde)}` : p.ligada && desde ? relogio(desde) : ""
       }
       addEventListener("storage", (ev) => ev.key === "campeonato:pausa" && mostrarPausa())
+
+      // The referee's buttons: `arbitro:comando` { id, em_ms, acao, quem: { nome, login }, veredito } for arbitro.html.
+      // The picker lists the match being played's players (else everyone drawn); the VAR's verdict shows while it's open.
+      const comandoArbitro = (c) => localStorage.setItem("arbitro:comando", JSON.stringify({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, em_ms: Date.now(), ...c }))
+      let quemMontado = ""
+      function montarQuemArbitro() {
+        const s = estado?.sorteio
+        const p = s && partidaEmJogo(s)
+        const logins = s ? (p ? [p.a, p.b] : s.times.map((_, i) => i)).flatMap((t) => s.times[t]?.logins ?? []) : []
+        const chave = JSON.stringify(logins)
+        if (chave === quemMontado) return
+        quemMontado = chave
+        const atual = $("arb-quem").value
+        $("arb-quem").replaceChildren(el("option", { value: "", textContent: "Quem?" }), ...logins.map((l) => el("option", { value: l, textContent: nomeDe(l) })))
+        if (logins.includes(atual)) $("arb-quem").value = atual
+      }
+      const quemArbitro = () => {
+        const l = $("arb-quem").value
+        return l ? { login: l, nome: nomeDe(l) } : null
+      }
+      for (const acao of ["amarelo", "vermelho", "enfermeiros"])
+        $(`arb-${acao}`).onclick = () => {
+          const quem = quemArbitro()
+          if (!quem) return $("arb-quem").focus()
+          comandoArbitro({ acao, quem })
+        }
+      $("arb-var").onclick = () => {
+        comandoArbitro({ acao: "var" })
+        $("arb-veredito").hidden = false
+        $("arb-veredito").value = ""
+      }
+      $("arb-veredito").onchange = (ev) => {
+        if (!ev.target.value) return
+        comandoArbitro({ acao: "veredito", veredito: ev.target.value, quem: quemArbitro() })
+        ev.target.hidden = true
+      }
+      setInterval(montarQuemArbitro, 2000)
+      montarQuemArbitro()
       setInterval(mostrarPausa, 1000)
       montarMotivos()
 

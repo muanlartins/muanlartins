@@ -1305,6 +1305,22 @@
       emitirMerenda.ativo = true
       setInterval(emitirMerenda, 5000)
       addEventListener("storage", (ev) => ev.key === "aula:merenda" && emitirMerenda())
+      // The referee's card (arbitro.html, over the Campeonato: a demolition's, or the Pareamento dock's) brings the
+      // Árbitro camera filter on as a visit with the card raised by his face, yellow or red; the filters' page is
+      // another origin, so this dock passes it on. Each card once, fresh (under 15 s) only.
+      let cartaoVisto = null
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "arbitro:cartao" || !ready) return
+        let c = null
+        try {
+          c = JSON.parse(ev.newValue || "null")
+        } catch {
+          return
+        }
+        if (!c?.id || c.id === cartaoVisto || !["amarelo", "vermelho"].includes(c.cor) || Date.now() - Number(c.em_ms) > 15000) return
+        cartaoVisto = c.id
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: { visita: { filtro: "arbitro", acao: c.cor } } } })
+      })
       function fimNoAr(scene) {
         if (scene !== "Fim") return
         for (const ms of [0, 800, 2000, 3500]) setTimeout(emitirCreditos, ms)

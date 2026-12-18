@@ -1,0 +1,1312 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Árbitro · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <!--
+      The referee of the viewers' tournament (Luan, 2026-12-18, from the Oficina: "trazer elementos do futebol pro Rocket
+      League"; a judge's filter alternating with the narrator's, yellow and red cards from the panel, the VAR back but
+      light, nurses to rescue someone on the pitch). OBS: Browser source "Árbitro", 1920×1080, in the Campeonato scene
+      over the match and its overlay (brand/twitch/obs.py), its sound on the stream's track and in his headphones.
+
+      - **Cards by demolition** (Luan's rule): a player's first demolition in a game is a yellow card, the second a red.
+        campeonato.html, which already knows who each in-game name is, writes each Demolish of the match it shows as
+        `arbitro:lance` ({ id, partida, de, em, em_ms }) in the storage OBS's sources share; the counts are per game
+        (`partida`) and per player (side and in-game name). The card goes to whoever demolished.
+      - **A card** is a moment over the bottom right of the match: the whistle, the referee (the channel's own 3D
+        character, Luan being the referee) comes up with the card raised in his hand, and the player (their 3D
+        character) shakes their head at a yellow; at a red the whistle is longer, the crowd boos, "EXPULSO" is stamped
+        and the player walks off the screen, head down. Then the nurses come for whoever was demolished.
+      - **The nurses**: whoever was knocked out lies on the pitch, the siren comes in and two paramedics in lab coats
+        with the red cross run in with a stretcher, lift them on it and carry them off.
+      - **The VAR**, light (the one taken out before replayed the play, a video that took a while to come and lost the
+        moment): the match frozen at once (one screenshot of the game's source from OBS, obs-websocket, the password in
+        the URL's `#obs=` as obs.py puts it), a review monitor's frame round it with "VAR · REVISÃO" and the referee
+        drawing the screen with his hands, until the dock's verdict stamps it (or 20 s go by).
+      - **The panel**: the Pareamento dock's strip (`arbitro:comando`: { id, acao: "amarelo" | "vermelho" |
+        "enfermeiros" | "var" | "veredito", quem, veredito }) raises any card on anyone, without the match's count or the
+        filter (Luan: "sem precisar estar ligado ao filtro"), calls the nurses and opens and closes the VAR.
+      - **The filter follows**: each card is also `arbitro:cartao`, which the Efeitos dock passes to the camera filters
+        as a visit of the Árbitro filter with that card (filtros/arbitro/: his referee's shirt, the whistle and the card
+        raised by his face), whatever filter was on, back after it.
+
+      The sounds are made here (Web Audio): the referee's pea whistle, the crowd's boo, the siren, the VAR's tones.
+      Nothing draws between moments.
+
+      ?demo plays the four moments in a loop with sample people; ?quadro=<image> is the VAR's frozen frame without OBS;
+      ?jogo= the game's OBS source ("Rocket League"); ?perfil= another profile API.
+    -->
+    <style>
+      html,
+      body {
+        background: transparent;
+      }
+      .camada {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        pointer-events: none;
+      }
+      /* The bottom of the match darkened under the characters, so they read over any arena. */
+      #sombra {
+        background: radial-gradient(120% 70% at 72% 100%, rgb(0 10 36 / 0.78), rgb(0 10 36 / 0.45) 40%, transparent 72%);
+        opacity: 0;
+        transition: opacity 0.5s var(--ease);
+      }
+      #sombra.on {
+        opacity: 1;
+      }
+      #sombra.vermelho {
+        background: radial-gradient(120% 70% at 72% 100%, rgb(60 0 6 / 0.8), rgb(36 0 4 / 0.45) 40%, transparent 72%);
+      }
+      /* A flash of the card's colour over everything as it comes out. */
+      #clarao {
+        opacity: 0;
+      }
+      #clarao.on {
+        animation: clarao 0.7s ease-out both;
+      }
+      @keyframes clarao {
+        0% {
+          opacity: 0.55;
+        }
+        100% {
+          opacity: 0;
+        }
+      }
+
+      /* ---- The plate: what it is, who, why. Over the characters, right. ---- */
+      .placa {
+        position: absolute;
+        right: 72px;
+        top: 360px;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        align-items: center;
+        gap: 6px 22px;
+        min-width: 520px;
+        padding: 20px 44px 22px 24px;
+        background: var(--navy);
+        clip-path: var(--corte);
+        --corte: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
+        visibility: hidden;
+      }
+      .placa .cartaozinho {
+        grid-row: 1 / span 2;
+        width: 58px;
+        height: 80px;
+        border-radius: 6px;
+        background: var(--cor);
+        box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.35), 0 6px 0 rgb(0 0 0 / 0.35);
+        transform: rotate(-8deg);
+      }
+      /* the nurses' plate: the red cross in the card's place */
+      .placa.medico .cartaozinho {
+        width: 72px;
+        height: 72px;
+        border-radius: 0;
+        background: linear-gradient(#e3262b, #e3262b) center / 24px 72px no-repeat, linear-gradient(#e3262b, #e3262b) center / 72px 24px no-repeat;
+        box-shadow: none;
+        transform: none;
+      }
+      .placa .titulo {
+        margin: 0;
+        color: var(--cor);
+        font-size: 48px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+      .placa .quem {
+        margin: 0;
+        color: var(--paper);
+        font-size: 30px;
+        font-weight: 600;
+      }
+      .placa .quem small {
+        color: var(--klein-claro);
+        font-size: 24px;
+        font-weight: 500;
+      }
+      .placa.on {
+        visibility: visible;
+        animation: placaEntra 0.55s var(--ease) both;
+      }
+      .placa.sai {
+        visibility: visible;
+        animation: placaSai 0.45s var(--ease) both;
+      }
+      @keyframes placaEntra {
+        from {
+          transform: translateX(120px);
+          opacity: 0;
+        }
+      }
+      @keyframes placaSai {
+        to {
+          transform: translateX(120px);
+          opacity: 0;
+        }
+      }
+      /* "EXPULSO", stamped over the plate at a red. */
+      .carimbo {
+        position: absolute;
+        right: 150px;
+        top: 250px;
+        padding: 6px 26px 8px;
+        border: 6px solid #ff3b30;
+        border-radius: 10px;
+        color: #ff3b30;
+        font-size: 84px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        transform: rotate(-8deg);
+        background: rgb(20 0 0 / 0.35);
+        visibility: hidden;
+      }
+      .carimbo.on {
+        visibility: visible;
+        animation: carimba 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+      }
+      @keyframes carimba {
+        from {
+          transform: rotate(-8deg) scale(2.6);
+          opacity: 0;
+        }
+      }
+
+      /* ---- The VAR: the match frozen inside a review monitor. ---- */
+      #var {
+        visibility: hidden;
+      }
+      #var.on {
+        visibility: visible;
+      }
+      #var .congelado {
+        position: absolute;
+        inset: 0;
+        background: center / cover no-repeat;
+        filter: saturate(0.55) contrast(1.08) brightness(0.9);
+        transform-origin: 62% 52%;
+      }
+      #var.on .congelado {
+        animation: aproxima 22s linear both;
+      }
+      @keyframes aproxima {
+        to {
+          transform: scale(1.18);
+        }
+      }
+      /* the monitor's lines and its tint */
+      #var .linhas {
+        position: absolute;
+        inset: 0;
+        background:
+          repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 2px, transparent 2px 5px),
+          linear-gradient(rgb(0 47 167 / 0.14), rgb(0 47 167 / 0.14));
+        mix-blend-mode: multiply;
+      }
+      /* scanning: a band of light down the picture, over and over */
+      #var .varredura {
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, transparent 0, rgb(133 167 255 / 0.16) 48%, rgb(133 167 255 / 0.3) 50%, transparent 52%);
+        background-size: 100% 240%;
+        animation: varre 2.4s linear infinite;
+      }
+      @keyframes varre {
+        from {
+          background-position: 0 100%;
+        }
+        to {
+          background-position: 0 -40%;
+        }
+      }
+      /* the monitor's frame and its corners */
+      #var .moldura {
+        position: absolute;
+        inset: 26px;
+        border: 3px solid rgb(244 245 247 / 0.7);
+      }
+      #var .moldura i {
+        position: absolute;
+        width: 64px;
+        height: 64px;
+        border: 0 solid var(--paper);
+      }
+      #var .moldura i:nth-child(1) {
+        top: -10px;
+        left: -10px;
+        border-width: 10px 0 0 10px;
+      }
+      #var .moldura i:nth-child(2) {
+        top: -10px;
+        right: -10px;
+        border-width: 10px 10px 0 0;
+      }
+      #var .moldura i:nth-child(3) {
+        bottom: -10px;
+        left: -10px;
+        border-width: 0 0 10px 10px;
+      }
+      #var .moldura i:nth-child(4) {
+        bottom: -10px;
+        right: -10px;
+        border-width: 0 10px 10px 0;
+      }
+      #var .selo {
+        position: absolute;
+        left: 72px;
+        top: 66px;
+        display: flex;
+        align-items: stretch;
+        clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+      }
+      #var .selo b {
+        padding: 10px 22px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 54px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1;
+      }
+      #var .selo span {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 2px;
+        padding: 6px 28px 6px 20px;
+        background: var(--navy);
+        color: var(--paper);
+        font-size: 28px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+      }
+      #var .selo small {
+        color: var(--klein-claro);
+        font-size: 20px;
+        font-weight: 500;
+        letter-spacing: 0.02em;
+      }
+      #var .rec {
+        position: absolute;
+        right: 80px;
+        top: 74px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--paper);
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+      }
+      #var .rec::before {
+        content: "";
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #ff3b30;
+        animation: pisca 1s steps(2, jump-none) infinite;
+      }
+      @keyframes pisca {
+        50% {
+          opacity: 0.15;
+        }
+      }
+      #var .checando {
+        position: absolute;
+        left: 72px;
+        bottom: 70px;
+        padding: 12px 26px;
+        background: rgb(0 20 71 / 0.85);
+        color: var(--paper);
+        font-size: 30px;
+        font-weight: 600;
+      }
+      #var .checando::after {
+        content: "";
+        animation: reticencias 1.2s steps(4, jump-none) infinite;
+      }
+      @keyframes reticencias {
+        0% {
+          content: "";
+        }
+        33% {
+          content: ".";
+        }
+        66% {
+          content: "..";
+        }
+        100% {
+          content: "...";
+        }
+      }
+      #var .veredito {
+        position: absolute;
+        left: 50%;
+        top: 46%;
+        padding: 18px 48px 20px;
+        border: 8px solid var(--cor);
+        border-radius: 14px;
+        background: rgb(0 10 36 / 0.72);
+        color: var(--cor);
+        font-size: 96px;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        transform: translate(-50%, -50%) rotate(-6deg);
+        visibility: hidden;
+      }
+      #var .veredito.on {
+        visibility: visible;
+        animation: vereditoEntra 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+      }
+      @keyframes vereditoEntra {
+        from {
+          transform: translate(-50%, -50%) rotate(-6deg) scale(2.4);
+          opacity: 0;
+        }
+      }
+      #var.sai {
+        animation: varSai 0.5s var(--ease) both;
+      }
+      @keyframes varSai {
+        to {
+          clip-path: inset(0 0 0 100%);
+        }
+      }
+      #var.entra {
+        animation: varEntra 0.35s var(--ease) both;
+      }
+      @keyframes varEntra {
+        from {
+          clip-path: inset(0 100% 0 0);
+        }
+        to {
+          clip-path: inset(0 0 0 0);
+        }
+      }
+    </style>
+  </head>
+  <body data-sem-neve>
+    <main class="stage">
+      <div id="var" class="camada">
+        <div class="congelado"></div>
+        <div class="linhas"></div>
+        <div class="varredura"></div>
+        <div class="moldura"><i></i><i></i><i></i><i></i></div>
+        <div class="selo"><b>VAR</b><span>REVISÃO<small>árbitro de vídeo</small></span></div>
+        <div class="rec">00:00</div>
+        <div class="checando">Checando o lance</div>
+        <div class="veredito"></div>
+      </div>
+      <div id="sombra" class="camada"></div>
+      <canvas id="palco" class="camada" width="1920" height="1080"></canvas>
+      <div id="clarao" class="camada"></div>
+      <div class="placa"><i class="cartaozinho"></i><p class="titulo"></p><p class="quem"></p></div>
+      <div class="carimbo">EXPULSO</div>
+    </main>
+    <script src="stream.js"></script>
+    <script type="module">
+      import * as THREE from "three"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { criarDesenho } from "./torcedor3d/personagem.js"
+      import { exibido, ESPECIAIS, receitaPadraoDe } from "./torcedor3d/elenco.js"
+      import { codigoDe } from "./torcedor3d/receita.js"
+
+      const { params } = window
+      const PERFIL = params.get("perfil") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const W = 1920, H = 1080
+      const $ = (s) => document.querySelector(s)
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+      const suave = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+      const AMARELO = "#ffd23f", VERMELHO = "#ff3b30"
+
+      // --- The stage ---------------------------------------------------------------------------------------------
+      // One camera looking level at a floor whose line is near the screen's bottom; a character 1 tall is ALTURA's
+      // share of the screen (~470 px). x 0 is the screen's middle; the moments happen right of it, clear of the camera.
+      const ALTURA = 2.3
+      const CHAO = 1062
+      const FOV = 30
+      const PX = H / ALTURA // pixels per world unit at the stage's depth
+      const xDe = (px) => (px - W / 2) / PX // a screen x as the stage's
+      const telaPalco = $("#palco")
+      const desenho = criarDesenho(telaPalco)
+      desenho.renderer.setPixelRatio(1)
+      desenho.renderer.setSize(W, H, false)
+      const cena = new THREE.Scene()
+      const camera = new THREE.PerspectiveCamera(FOV, W / H, 0.05, 60)
+      const DIST = ALTURA / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
+      camera.position.set(0, ((CHAO - H / 2) / H) * ALTURA, DIST)
+      camera.lookAt(0, camera.position.y, 0)
+      const FORA_D = xDe(W) + 0.5, FORA_E = xDe(0) - 0.5
+
+      // --- Sound (Web Audio, made here) ------------------------------------------------------------------------
+      // Each sound is a function of (context, output, when), so a preview can render them offline from the log.
+      const som = new AudioContext()
+      addEventListener("click", () => som.resume())
+      const saida = som.createGain()
+      saida.gain.value = 0.9
+      saida.connect(som.destination)
+      const ruidos = new WeakMap()
+      function ruido(ctx) {
+        if (!ruidos.has(ctx)) {
+          const b = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
+          const d = b.getChannelData(0)
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+          ruidos.set(ctx, b)
+        }
+        return ruidos.get(ctx)
+      }
+      function envelope(ctx, g, t, ataque, dur, pico, solta = 0.06) {
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(pico, t + ataque)
+        g.gain.setValueAtTime(pico, t + Math.max(ataque, dur - solta))
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+      }
+      /** The referee's pea whistle: a high tone trilled by the pea (a fast wobble in pitch and loudness), breath under it. */
+      function apito(ctx, out, t, dur, ganho = 0.32) {
+        const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain()
+        const trilo = ctx.createOscillator(), tf = ctx.createGain(), ta = ctx.createGain()
+        o.type = "triangle"
+        o.frequency.value = 2950
+        o2.type = "sine"
+        o2.frequency.value = 2950 * 2.01
+        trilo.frequency.value = 34
+        tf.gain.value = 120
+        trilo.connect(tf)
+        tf.connect(o.frequency)
+        tf.connect(o2.frequency)
+        const am = ctx.createGain()
+        am.gain.value = 0.7
+        ta.gain.value = 0.3
+        trilo.connect(ta).connect(am.gain)
+        const h2 = ctx.createGain()
+        h2.gain.value = 0.18
+        o.connect(am)
+        o2.connect(h2).connect(am)
+        am.connect(g).connect(out)
+        envelope(ctx, g, t, 0.015, dur, ganho, 0.04)
+        // the breath
+        const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), gn = ctx.createGain()
+        n.buffer = ruido(ctx)
+        f.type = "bandpass"
+        f.frequency.value = 3000
+        f.Q.value = 2
+        n.connect(f).connect(gn).connect(out)
+        envelope(ctx, gn, t, 0.01, dur, ganho * 0.22, 0.04)
+        for (const x of [o, o2, trilo, n]) {
+          x.start(t)
+          x.stop(t + dur + 0.05)
+        }
+      }
+      /** A crowd's "uuuuh": noise through a vowel's formants, swelling and dying away. */
+      function vaia(ctx, out, t, dur = 2.6, ganho = 0.5) {
+        const n = ctx.createBufferSource()
+        n.buffer = ruido(ctx)
+        n.loop = true
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(ganho, t + 0.5)
+        g.gain.setValueAtTime(ganho, t + dur * 0.55)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+        for (const [fr, q, k] of [[320, 6, 1], [700, 8, 0.5], [2400, 10, 0.12]]) {
+          const f = ctx.createBiquadFilter(), gf = ctx.createGain()
+          f.type = "bandpass"
+          f.frequency.setValueAtTime(fr * 1.15, t)
+          f.frequency.exponentialRampToValueAtTime(fr * 0.85, t + dur)
+          f.Q.value = q
+          gf.gain.value = k * 3
+          n.connect(f).connect(gf).connect(g)
+        }
+        g.connect(out)
+        n.start(t)
+        n.stop(t + dur + 0.05)
+      }
+      /** The SAMU's siren: two tones taking turns, with a little vibrato, coming closer and going. */
+      function sirene(ctx, out, t, dur = 6, ganho = 0.16) {
+        const o = ctx.createOscillator(), g = ctx.createGain(), lp = ctx.createBiquadFilter()
+        o.type = "sawtooth"
+        lp.type = "lowpass"
+        lp.frequency.value = 2600
+        const passo = 0.48
+        for (let i = 0, q = t; q < t + dur; i++, q += passo) o.frequency.setValueAtTime(i % 2 ? 640 : 960, q)
+        o.connect(lp).connect(g).connect(out)
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(ganho, t + dur * 0.4)
+        g.gain.setValueAtTime(ganho, t + dur * 0.6)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+        o.start(t)
+        o.stop(t + dur + 0.05)
+      }
+      function tom(ctx, out, f, t, dur, ganho, tipo = "sine") {
+        const o = ctx.createOscillator(), g = ctx.createGain()
+        o.type = tipo
+        o.frequency.value = f
+        o.connect(g).connect(out)
+        envelope(ctx, g, t, 0.008, dur, ganho, Math.min(0.2, dur * 0.6))
+        o.start(t)
+        o.stop(t + dur + 0.05)
+      }
+      function sopro(ctx, out, t, dur, ganho, de, ate) {
+        const n = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain()
+        n.buffer = ruido(ctx)
+        f.type = "bandpass"
+        f.Q.value = 1.4
+        f.frequency.setValueAtTime(de, t)
+        f.frequency.exponentialRampToValueAtTime(ate, t + dur)
+        n.connect(f).connect(g).connect(out)
+        envelope(ctx, g, t, dur * 0.3, dur, ganho, dur * 0.5)
+        n.start(t)
+        n.stop(t + dur + 0.05)
+      }
+      const SONS = {
+        /** A yellow: one sharp blast. */
+        amarelo(ctx, out, t) {
+          apito(ctx, out, t, 0.55)
+          sopro(ctx, out, t + 0.45, 0.35, 0.12, 900, 3800)
+        },
+        /** A red: two short blasts and a long one, then the boo. */
+        vermelho(ctx, out, t) {
+          apito(ctx, out, t, 0.16)
+          apito(ctx, out, t + 0.26, 0.16)
+          apito(ctx, out, t + 0.52, 0.9, 0.36)
+          sopro(ctx, out, t + 0.6, 0.35, 0.14, 900, 3800)
+          tom(ctx, out, 55, t + 1.25, 0.6, 0.35)
+          vaia(ctx, out, t + 1.3, 3.2, 0.55)
+        },
+        /** "Expulso" stamped: a thud. */
+        carimbo(ctx, out, t) {
+          tom(ctx, out, 70, t, 0.25, 0.5)
+          sopro(ctx, out, t, 0.12, 0.25, 300, 120)
+        },
+        sirene(ctx, out, t) {
+          sirene(ctx, out, t, 7.2)
+        },
+        /** The VAR coming in: the whistle short, the referee's hands, a broadcast's three-tone sting. */
+        var(ctx, out, t) {
+          apito(ctx, out, t, 0.22)
+          apito(ctx, out, t + 0.3, 0.22)
+          for (const [f, q] of [[880, 0.55], [1175, 0.72], [1568, 0.89]]) tom(ctx, out, f, t + q, 0.22, 0.12, "square")
+          tom(ctx, out, 110, t + 0.55, 1.8, 0.12, "sawtooth")
+        },
+        /** Each second of the review: a soft tick. */
+        tique(ctx, out, t) {
+          tom(ctx, out, 1800, t, 0.03, 0.05, "square")
+        },
+        /** The verdict: a stamp and the whistle that restarts play. */
+        veredito(ctx, out, t) {
+          tom(ctx, out, 70, t, 0.25, 0.5)
+          sopro(ctx, out, t, 0.12, 0.25, 300, 120)
+          apito(ctx, out, t + 0.45, 0.6)
+        },
+      }
+      const sonsTocados = [] // [seconds (performance.now's), name], for a preview's offline render
+      function tocarSom(nome, atraso = 0) {
+        sonsTocados.push([performance.now() / 1000 + atraso, nome])
+        if (som.state === "running") SONS[nome](som, saida, som.currentTime + atraso)
+      }
+      /** The sounds played since `desde` (seconds), rendered offline into a 16-bit WAV, base64: previews only. */
+      window.somDaPrevia = async (desde, segundos) => {
+        const sr = 44100, ctx = new OfflineAudioContext(1, Math.ceil(sr * segundos), sr)
+        const out = ctx.createGain()
+        out.gain.value = 0.9
+        out.connect(ctx.destination)
+        for (const [t, nome] of sonsTocados) if (t >= desde && t - desde < segundos) SONS[nome](ctx, out, t - desde)
+        const dados = (await ctx.startRendering()).getChannelData(0)
+        const buf = new DataView(new ArrayBuffer(44 + dados.length * 2))
+        const txt = (o, s) => [...s].forEach((c, i) => buf.setUint8(o + i, c.charCodeAt(0)))
+        txt(0, "RIFF"); buf.setUint32(4, 36 + dados.length * 2, true); txt(8, "WAVEfmt ")
+        buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true); buf.setUint32(24, sr, true)
+        buf.setUint32(28, sr * 2, true); buf.setUint16(32, 2, true); buf.setUint16(34, 16, true); txt(36, "data")
+        buf.setUint32(40, dados.length * 2, true)
+        dados.forEach((x, i) => buf.setInt16(44 + i * 2, Math.max(-1, Math.min(1, x)) * 32767, true))
+        let bin = ""
+        const bytes = new Uint8Array(buf.buffer)
+        for (let i = 0; i < bytes.length; i += 32768) bin += String.fromCharCode(...bytes.subarray(i, i + 32768))
+        return btoa(bin)
+      }
+
+      // --- The characters ----------------------------------------------------------------------------------------
+      async function aparenciaDe(login) {
+        const r = await fetch(`${PERFIL}/torcedores?logins=${encodeURIComponent(login)}`, { signal: AbortSignal.timeout(4000) })
+        if (!r.ok) throw new Error(`perfil ${r.status}`)
+        return (await r.json())[login] ?? null
+      }
+      /** Someone's character as every screen draws it (their own, or the plain default their login gives). */
+      async function personagemDe(login) {
+        if (!login) return receitaPadraoDe("adversario")
+        const a = await aparenciaDe(login).catch(() => undefined)
+        // the profile out of reach (a test off the site's origin): the channel's own specials still are who they are
+        if (a === undefined && ESPECIAIS[login]) return ESPECIAIS[login]
+        return exibido(a ?? null, login)
+      }
+      /** A paramedic: a white lab coat, white trousers and trainers, the red cross on the chest and on a white cap. */
+      function socorrista(pele, cabelo, corCabelo, feminino) {
+        const branco = "#f3f6fa", sombra = "#d6dee9", cruz = "#e3262b"
+        return codigoDe({
+          v: 1,
+          pele,
+          corpo: { feminino, forte: 0.25, cheinho: 0, altura: 1, cabeca: 1, barriga: 0, quadril: 0, pernas: 0, compacto: 0 },
+          rosto: { olhos: "fino", iris: "simples", sobrancelha: "reta", cilios: feminino > 0.5 ? "curtos" : "nenhum", nariz: "nenhum", boca: "sorriso",
+            marcas: [], corOlhos: "#3b2a20", corSobrancelha: corCabelo, olhosTam: 0, narizTam: 0, queixo: 0, bochecha: 0 },
+          pecas: {
+            cabelo: { id: cabelo, cores: [corCabelo, corCabelo] },
+            cima: { id: "jaleco-de-laboratorio", cores: [branco, sombra] },
+            baixo: { id: "calca", cores: [branco, branco] },
+            pes: { id: "tenis", cores: ["#ffffff", "#c9d2de"] },
+          },
+          livre: [
+            // the cap
+            { forma: "cubo", osso: "cabeca", pos: [0, 0.205, 0.02], rot: [-8, 0, 0], esc: [0.2, 0.06, 0.17], cor: branco, espelho: false },
+            { forma: "cubo", osso: "cabeca", pos: [0, 0.205, 0.192], rot: [-8, 0, 0], esc: [0.07, 0.022, 0.008], cor: cruz, espelho: false },
+            { forma: "cubo", osso: "cabeca", pos: [0, 0.205, 0.193], rot: [-8, 0, 0], esc: [0.022, 0.07, 0.008], cor: cruz, espelho: false },
+            // the chest
+            { forma: "cubo", osso: "peito", pos: [0.07, 0.03, 0.115], rot: [0, 0, 0], esc: [0.07, 0.022, 0.01], cor: cruz, espelho: false },
+            { forma: "cubo", osso: "peito", pos: [0.07, 0.03, 0.116], rot: [0, 0, 0], esc: [0.022, 0.07, 0.01], cor: cruz, espelho: false },
+            // an armband on each arm, seen from the side as they run
+            { forma: "cubo", osso: "bracoE", pos: [0, 0.08, 0], rot: [0, 0, 0], esc: [0.075, 0.05, 0.075], cor: branco, espelho: true },
+            { forma: "cubo", osso: "bracoE", pos: [0, 0.08, 0.04], rot: [0, 0, 0], esc: [0.04, 0.014, 0.004], cor: cruz, espelho: true },
+            { forma: "cubo", osso: "bracoE", pos: [0, 0.08, 0.041], rot: [0, 0, 0], esc: [0.014, 0.04, 0.004], cor: cruz, espelho: true },
+          ],
+        })
+      }
+      const SOCORRISTAS = [socorrista("#c68a5e", "cabelo-curto", "#2a1d16", 0.2), socorrista("#f0c8a4", "cabelo-rabo", "#6b4226", 0.8)]
+
+      /** A character on the stage: loaded, measured standing to 1 tall, its feet on the floor. Resolves null if it won't. */
+      async function ator(ref, { prazo = 8000 } = {}) {
+        const v = criarVivo(ref, { escala: 1, contorno: 0 })
+        const ok = await Promise.race([v.pronto, sleep(prazo).then(() => false)])
+        if (!ok) {
+          v.descartar()
+          return null
+        }
+        v.acao("em_pe", { transicao: 0 })
+        v.atualizar(0)
+        v.raiz.updateMatrixWorld(true)
+        const caixa = new THREE.Box3().setFromObject(v.raiz, true)
+        const escala = 1 / Math.max(0.1, caixa.max.y - caixa.min.y)
+        v.raiz.scale.setScalar(escala)
+        const a = { v, y: -caixa.min.y * escala, x: 0, rot: 0, clipe: "em_pe", desde: 0, ritmo: 1, alvoR: null, alvoL: null }
+        v.raiz.position.set(0, a.y, 0)
+        return a
+      }
+      function tocar(a, clipe, transicao = 0.3, ritmo = 1) {
+        if (!a || a.clipe === clipe) return
+        const nome = a.v.tem(clipe) ? clipe : "em_pe"
+        a.v.acao(nome, { transicao })
+        a.clipe = clipe
+        a.desde = agora()
+        a.ritmo = ritmo
+      }
+      /** Laid on its back along the floor, head to the left, its lowest point at `y`. */
+      function deitar(a, y = 0) {
+        tocar(a, "deitado", 0)
+        a.v.raiz.rotation.set(0, 0, 0)
+        a.v.atualizar(0)
+        const eixo = a.v.eixo() ?? new THREE.Vector3(0, 0, -1)
+        // the head towards -x, seen from the side (a turn by θ about y takes the angle atan2(z, x) to itself minus θ)
+        a.rot = Math.atan2(eixo.z, eixo.x) - Math.PI
+        a.v.raiz.rotation.y = a.rot
+        a.v.raiz.position.set(0, 0, 0)
+        a.v.raiz.updateMatrixWorld(true)
+        const caixa = new THREE.Box3().setFromObject(a.v.raiz, true)
+        a.yDeitado = y - caixa.min.y
+        a.y = a.yDeitado
+      }
+
+      // --- The card in the referee's hand, the stretcher -------------------------------------------------------
+      function texturaDe(desenhar, w, h) {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        desenhar(c.getContext("2d"), w, h)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = 4
+        return t
+      }
+      const arredondado = (g, x, y, w, h, r) => {
+        g.beginPath()
+        g.roundRect(x, y, w, h, r)
+      }
+      function cartaoTextura(cor) {
+        return texturaDe((g, w, h) => {
+          arredondado(g, 0, 0, w, h, 26)
+          g.fillStyle = cor
+          g.fill()
+          // a gloss across its top and a darker foot, as a real plastic card
+          const brilho = g.createLinearGradient(0, 0, w, h)
+          brilho.addColorStop(0, "rgba(255,255,255,0.55)")
+          brilho.addColorStop(0.35, "rgba(255,255,255,0.06)")
+          brilho.addColorStop(1, "rgba(0,0,0,0.18)")
+          g.fillStyle = brilho
+          g.fill()
+          g.lineWidth = 10
+          g.strokeStyle = "rgba(0,0,0,0.25)"
+          g.stroke()
+        }, 256, 360)
+      }
+      const CARTOES = { amarelo: cartaoTextura(AMARELO), vermelho: cartaoTextura(VERMELHO) }
+      const cartao = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.27), new THREE.MeshBasicMaterial({ map: CARTOES.amarelo, transparent: true, side: THREE.DoubleSide }))
+      // a burst of light behind it as it comes up
+      const brilhoTex = texturaDe((g, w, h) => {
+        const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+        r.addColorStop(0, "rgba(255,255,255,0.95)")
+        r.addColorStop(0.25, "rgba(255,240,180,0.55)")
+        r.addColorStop(1, "rgba(255,240,180,0)")
+        g.fillStyle = r
+        g.fillRect(0, 0, w, h)
+        g.translate(w / 2, h / 2)
+        g.fillStyle = "rgba(255,255,255,0.35)"
+        for (let i = 0; i < 12; i++) {
+          g.rotate(Math.PI / 6)
+          g.beginPath()
+          g.moveTo(0, 0)
+          g.lineTo(w * 0.5, -10)
+          g.lineTo(w * 0.5, 10)
+          g.fill()
+        }
+      }, 256, 256)
+      const brilho = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.7), new THREE.MeshBasicMaterial({ map: brilhoTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))
+      cartao.visible = brilho.visible = false
+      cena.add(brilho, cartao)
+
+      const maca = new THREE.Group()
+      {
+        const metal = new THREE.MeshBasicMaterial({ color: new THREE.Color("#9aa6b6") })
+        const escuro = new THREE.MeshBasicMaterial({ color: new THREE.Color("#4b5566") })
+        const lona = new THREE.MeshBasicMaterial({
+          map: texturaDe((g, w, h) => {
+            g.fillStyle = "#e9eef5"
+            g.fillRect(0, 0, w, h)
+            g.fillStyle = "#cfd8e4"
+            for (let y = 0; y < h; y += 12) g.fillRect(0, y, w, 2)
+          }, 256, 64),
+        })
+        const lado = new THREE.MeshBasicMaterial({
+          map: texturaDe((g, w, h) => {
+            g.fillStyle = "#f4f6fa"
+            g.fillRect(0, 0, w, h)
+            g.fillStyle = "#e3262b"
+            const c = h / 2, b = h * 0.7, e = h * 0.22
+            g.fillRect(w / 2 - b / 2, c - e / 2, b, e)
+            g.fillRect(w / 2 - e / 2, c - b / 2, e, b)
+            g.fillStyle = "#c8d1de"
+            g.fillRect(0, h - 8, w, 8)
+          }, 512, 96),
+        })
+        const L = 1.05, F = 0.3
+        const pano = new THREE.Mesh(new THREE.BoxGeometry(L, 0.02, F), [lado, lado, lona, lona, lado, lado])
+        maca.add(pano)
+        const faixa = new THREE.Mesh(new THREE.BoxGeometry(L * 0.98, 0.07, 0.006), lado)
+        faixa.position.set(0, -0.03, F / 2 + 0.004)
+        maca.add(faixa)
+        for (const z of [-F / 2, F / 2]) {
+          const vara = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, L + 0.36, 10), metal)
+          vara.rotation.z = Math.PI / 2
+          vara.position.set(0, 0.012, z)
+          maca.add(vara)
+          for (const x of [-L / 2 + 0.06, L / 2 - 0.06]) {
+            const pe = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.09, 0.02), escuro)
+            pe.position.set(x, -0.05, z)
+            maca.add(pe)
+          }
+        }
+        maca.visible = false
+        cena.add(maca)
+      }
+
+      // --- One loop for every moment ---------------------------------------------------------------------------
+      const agora = () => performance.now() / 1000
+      const atores = new Set()
+      let quadro = 0
+      let antes = agora()
+      const passos = new Set() // per-frame functions of the moment on
+      const v3 = new THREE.Vector3()
+      function passo() {
+        const t = agora()
+        const dt = Math.min(0.05, t - antes)
+        antes = t
+        for (const f of passos) f(t, dt)
+        for (const a of atores) {
+          a.v.raiz.position.set(a.x, a.y, a.z ?? 0)
+          a.v.raiz.rotation.y = a.rot
+          a.v.alcancar({ R: a.alvoR, L: a.alvoL })
+          a.v.atualizar((t - a.desde) * a.ritmo)
+        }
+        if (atores.size || cartao.visible || maca.visible) desenho.desenhar(cena, camera, 1, DIST)
+        quadro = atores.size || passos.size ? requestAnimationFrame(passo) : 0
+        if (!quadro) {
+          desenho.renderer.setRenderTarget(null)
+          desenho.renderer.clear()
+        }
+      }
+      const rodar = () => {
+        if (!quadro) {
+          antes = agora()
+          quadro = requestAnimationFrame(passo)
+        }
+      }
+      function entrar(a) {
+        cena.add(a.v.raiz)
+        atores.add(a)
+        rodar()
+      }
+      function sair(a) {
+        if (!a) return
+        cena.remove(a.v.raiz)
+        atores.delete(a)
+        a.v.descartar()
+      }
+      /** Runs `f(t, dt)` every frame until it returns true (or `segundos` pass); resolves then. */
+      function durante(f, segundos = 60) {
+        return new Promise((resolve) => {
+          const desde = agora()
+          const p = (t, dt) => {
+            if (f(t - desde, dt) || t - desde > segundos) {
+              passos.delete(p)
+              resolve()
+            }
+          }
+          passos.add(p)
+          rodar()
+        })
+      }
+      /** Walks or runs `a` to `x` at `vel` units a second with `clipe`, turned that way; resolves on arrival. */
+      function ir(a, x, { clipe = "andar", vel = null, ritmo = 1.4 } = {}) {
+        const sentido = Math.sign(x - a.x) || 1
+        tocar(a, clipe, 0.2, ritmo)
+        const v = vel ?? (a.v.passada(clipe) || 0.5) * a.v.raiz.scale.x * ritmo
+        return durante((t, dt) => {
+          a.rot += (sentido * (Math.PI / 2) - a.rot) * (1 - Math.exp(-dt * 12))
+          a.x += sentido * v * dt
+          return sentido > 0 ? a.x >= x : a.x <= x
+        })
+      }
+      const virar = (a, rot) => durante((t, dt) => {
+        a.rot += (rot - a.rot) * (1 - Math.exp(-dt * 10))
+        return Math.abs(rot - a.rot) < 0.02
+      }, 1)
+
+      // --- The plate -----------------------------------------------------------------------------------------------
+      function placa(cor, titulo, quem, porque) {
+        const p = $(".placa")
+        p.style.setProperty("--cor", cor)
+        p.classList.toggle("medico", cor === "medico")
+        if (cor === "medico") p.style.setProperty("--cor", "#ffffff")
+        p.querySelector(".titulo").textContent = titulo
+        const q = p.querySelector(".quem")
+        q.replaceChildren(quem, ...(porque ? [document.createElement("br"), Object.assign(document.createElement("small"), { textContent: porque })] : []))
+        p.classList.remove("sai")
+        p.classList.add("on")
+      }
+      function tirarPlaca() {
+        const p = $(".placa")
+        if (!p.classList.contains("on")) return
+        p.classList.replace("on", "sai")
+      }
+      function clarao(cor) {
+        const c = $("#clarao")
+        c.style.background = `radial-gradient(80% 80% at 72% 70%, ${cor}, transparent 70%)`
+        c.classList.remove("on")
+        void c.offsetWidth
+        c.classList.add("on")
+      }
+
+      // --- The moments -----------------------------------------------------------------------------------------------
+      const fila = []
+      let ocupado = false
+      function pedir(momento) {
+        fila.push(momento)
+        if (!ocupado) proximo()
+      }
+      async function proximo() {
+        const m = fila.shift()
+        if (!m) {
+          ocupado = false
+          return
+        }
+        ocupado = true
+        try {
+          await m()
+        } catch (e) {
+          console.error("arbitro:", e)
+        }
+        proximo()
+      }
+      // the referee: the channel's own character, kept between moments (loaded once)
+      let juizPromessa = null
+      const juiz = () => (juizPromessa ??= personagemDe("muanlartins").then((ref) => ator(ref)).then((a) => {
+        if (!a) juizPromessa = null
+        return a
+      }))
+      const nomeDe = (p) => p?.nomeChat || p?.nome || "Jogador"
+
+      /**
+       * A card: `cor` "amarelo" or "vermelho" to `quem` ({ nome, login, nomeChat }), `porque` the plate's second line.
+       * The referee comes up raising it, the player protests (yellow) or walks off (red).
+       */
+      async function momentoCartao({ cor, quem, porque }) {
+        const vermelho = cor === "vermelho"
+        const [j, p] = await Promise.all([juiz(), personagemDe(quem?.login).then((r) => ator(r))])
+        tocarSom(cor)
+        $("#sombra").classList.toggle("vermelho", vermelho)
+        $("#sombra").classList.add("on")
+        cartao.material.map = CARTOES[cor]
+        cartao.material.needsUpdate = true
+        // where they stand: the referee right, the player left of him, turned to each other
+        const XJ = xDe(1560), XP = xDe(1180)
+        if (j) {
+          Object.assign(j, { x: XJ, z: 0.05, rot: -0.55, alvoR: null, alvoL: null })
+          j.v.emocao("confiante")
+          tocar(j, "em_pe", 0)
+          entrar(j)
+        }
+        if (p) {
+          Object.assign(p, { x: XP, z: 0, rot: 0.5 })
+          p.v.emocao(vermelho ? "triste" : "grito2")
+          tocar(p, "em_pe", 0)
+          entrar(p)
+        }
+        // both rise into the frame from under its edge
+        const subir = (t) => {
+          const k = 1 - Math.pow(1 - suave(t, 0, 0.45), 3)
+          for (const a of [j, p]) if (a) a.y = a.yBase - (1 - k) * 1.2
+          return t > 0.45
+        }
+        for (const a of [j, p]) if (a) a.yBase = a.y
+        await durante(subir)
+        // the card goes up in his right hand, high over his head
+        const alvo = new THREE.Vector3()
+        let alto = 0
+        if (j) {
+          cartao.visible = brilho.visible = true
+          clarao(vermelho ? VERMELHO : AMARELO)
+          placa(vermelho ? VERMELHO : AMARELO, vermelho ? "Cartão vermelho" : "Cartão amarelo", nomeDe(quem), porque)
+          if (p) tocar(p, "nao", 0.25)
+        }
+        const mao = new THREE.Vector3()
+        const manter = (t) => {
+          if (!j) return true
+          alto = suave(t, 0, 0.35)
+          // his right hand (the screen's left, as he faces us): out to the side and up, towards the player
+          alvo.set(j.x - 0.12 - 0.14 * alto, j.y + 0.2 + 0.55 * alto, 0.18)
+          j.alvoR = alvo
+          if (j.v.osso("maoR", mao)) {
+            cartao.position.set(mao.x - 0.02, mao.y + 0.12, mao.z + 0.05)
+            cartao.rotation.set(0, 0.1, 0.16 + Math.sin(t * 9) * 0.05 * (1 - alto))
+            cartao.scale.setScalar(0.4 + 0.6 * alto)
+            brilho.position.set(cartao.position.x, cartao.position.y, cartao.position.z - 0.05)
+            brilho.scale.setScalar((0.6 + 0.5 * Math.sin(Math.min(1, t / 0.5) * Math.PI)) * alto)
+            brilho.material.opacity = 0.9 - 0.5 * suave(t, 0.4, 1.6)
+          }
+          return false
+        }
+        passos.add(manter)
+        if (!vermelho) {
+          await sleep(3800)
+        } else {
+          await sleep(1300)
+          $(".carimbo").classList.add("on")
+          tocarSom("carimbo")
+          await sleep(900)
+          // the player turns and walks off the screen, head down
+          if (p) {
+            p.v.emocao("triste")
+            await ir(p, FORA_E - 1.4, { clipe: "andar", ritmo: 1.15 })
+          }
+        }
+        passos.delete(manter)
+        if (j) j.alvoR = null
+        tirarPlaca()
+        $(".carimbo").classList.remove("on")
+        cartao.visible = brilho.visible = false
+        // the referee goes back down
+        const descer = (t) => {
+          const k = suave(t, 0, 0.4)
+          for (const a of [j, vermelho ? null : p]) if (a) a.y = a.yBase - k * 1.3
+          return t > 0.4
+        }
+        await durante(descer)
+        $("#sombra").classList.remove("on")
+        if (j) {
+          j.y = j.yBase
+          cena.remove(j.v.raiz)
+          atores.delete(j)
+        }
+        sair(p)
+      }
+
+      /** The nurses: `quem` lies on the pitch, two paramedics run in with the stretcher and carry them off. */
+      async function momentoEnfermeiros({ quem }) {
+        const [vitima, ...dupla] = await Promise.all([personagemDe(quem?.login).then((r) => ator(r)), ...SOCORRISTAS.map((r) => ator(r))])
+        if (!vitima || dupla.some((x) => !x)) {
+          console.warn("arbitro: enfermeiros sem personagem", !!vitima, dupla.map(Boolean))
+          for (const a of [vitima, ...dupla]) sair(a)
+          return
+        }
+        const [frente, tras] = dupla
+        const XV = xDe(1230)
+        const ALTURA_MACA = 0.44
+        $("#sombra").classList.remove("vermelho")
+        $("#sombra").classList.add("on")
+        deitar(vitima, 0)
+        vitima.x = XV
+        vitima.z = 0.05
+        vitima.v.emocao("triste")
+        entrar(vitima)
+        tocarSom("sirene")
+        placa("medico", "Atendimento médico", nomeDe(quem), "saindo de maca")
+        // the two come from the right with the stretcher between them at their hips, the front one leading
+        const MEIO = 0.62 // half the distance between them
+        frente.x = FORA_D + 0.2
+        tras.x = frente.x + 2 * MEIO
+        for (const a of [frente, tras]) {
+          a.z = -0.08
+          a.v.emocao("normal")
+          entrar(a)
+        }
+        maca.visible = true
+        const alcas = () => {
+          const meio = (frente.x + tras.x) / 2
+          maca.position.set(meio, ALTURA_MACA + Math.sin(agora() * 14) * 0.008, -0.08)
+          const z1 = -0.08 + 0.15, z2 = -0.08 - 0.15
+          // each one's hands on the poles' ends nearest them
+          const hf = frente.alvoR ?? new THREE.Vector3(), hf2 = frente.alvoL ?? new THREE.Vector3()
+          const ht = tras.alvoR ?? new THREE.Vector3(), ht2 = tras.alvoL ?? new THREE.Vector3()
+          const ponta = 0.57
+          const lado = Math.sign(tras.x - frente.x) || 1
+          hf.set(meio - lado * ponta, ALTURA_MACA + 0.01, z1)
+          hf2.set(meio - lado * ponta, ALTURA_MACA + 0.01, z2)
+          ht.set(meio + lado * ponta, ALTURA_MACA + 0.01, z1)
+          ht2.set(meio + lado * ponta, ALTURA_MACA + 0.01, z2)
+          Object.assign(frente, { alvoR: hf, alvoL: hf2 })
+          Object.assign(tras, { alvoR: ht, alvoL: ht2 })
+          if (vitima.naMaca) {
+            vitima.x = meio
+            vitima.y = vitima.yDeitado + ALTURA_MACA + 0.012
+          }
+          return false
+        }
+        passos.add(alcas)
+        // in, at a run, stopping either side of the one on the floor
+        await Promise.all([ir(frente, XV - MEIO, { clipe: "correr", ritmo: 1 }), ir(tras, XV + MEIO, { clipe: "correr", ritmo: 1 })])
+        for (const a of [frente, tras]) tocar(a, "em_pe", 0.25)
+        await Promise.all([virar(frente, -0.25), virar(tras, 0.25)])
+        // up onto the stretcher
+        const de = vitima.y
+        await durante((t) => {
+          const k = suave(t, 0, 0.6)
+          vitima.y = de + (vitima.yDeitado + ALTURA_MACA + 0.012 - de) * k + Math.sin(k * Math.PI) * 0.12
+          return t > 0.6
+        })
+        vitima.naMaca = true
+        await sleep(350)
+        // and off to the left at a run
+        await Promise.all([ir(frente, FORA_E - 0.2, { clipe: "correr", ritmo: 1 }), ir(tras, FORA_E - 0.2 + 2 * MEIO, { clipe: "correr", ritmo: 1 })])
+        passos.delete(alcas)
+        maca.visible = false
+        tirarPlaca()
+        $("#sombra").classList.remove("on")
+        for (const a of [vitima, frente, tras]) sair(a)
+      }
+
+      // --- The VAR ---------------------------------------------------------------------------------------------------
+      const senhaObs = new URLSearchParams(location.hash.slice(1)).get("obs")
+      let obs = null
+      async function fotoDoJogo() {
+        if (params.get("quadro")) return params.get("quadro")
+        if (senhaObs === null) return null
+        if (!obs) {
+          const { conectarObs } = await import("./obs-ws.js")
+          obs = conectarObs(senhaObs)
+          await sleep(400)
+        }
+        const r = await obs.pedir("GetSourceScreenshot", { sourceName: params.get("jogo") || "Rocket League", imageFormat: "jpg", imageWidth: 1920, imageHeight: 1080, imageCompressionQuality: 85 })
+        return r?.imageData ?? null
+      }
+      const VEREDITOS = {
+        mantido: ["Decisão mantida", "#7cffb2"],
+        anulado: ["Lance anulado", VERMELHO],
+        legal: ["Lance legal", "#7cffb2"],
+        amarelo: ["Cartão amarelo", AMARELO],
+        vermelho: ["Cartão vermelho", VERMELHO],
+        gol: ["Gol confirmado", "#7cffb2"],
+        semgol: ["Gol anulado", VERMELHO],
+      }
+      let varAberto = null // { decidir(veredito) } while the review is on
+      /** The review: the match frozen in the monitor until `veredito` comes (from the dock), or 20 s. */
+      async function momentoVar({ motivo, veredito: decidido } = {}) {
+        const foto = await fotoDoJogo()
+        const tela = $("#var")
+        tela.querySelector(".congelado").style.backgroundImage = foto ? `url("${foto}")` : "linear-gradient(#0b1e4d, #001447)"
+        tela.querySelector(".checando").textContent = motivo || "Checando o lance"
+        tela.querySelector(".veredito").classList.remove("on")
+        tela.classList.remove("sai")
+        tela.classList.add("on", "entra")
+        tocarSom("var")
+        // the referee, small at the bottom right, draws the screen in the air with both hands
+        const j = await juiz()
+        const desde = agora()
+        const rec = tela.querySelector(".rec")
+        let seg = -1
+        const relogio = () => {
+          const s = Math.floor(agora() - desde)
+          if (s !== seg) {
+            seg = s
+            rec.textContent = `00:${String(s).padStart(2, "0")}`
+            if (s > 0) tocarSom("tique")
+          }
+          return false
+        }
+        passos.add(relogio)
+        let desenhaTela = null
+        if (j) {
+          Object.assign(j, { x: xDe(1640), z: 0.05, rot: -0.2, alvoR: null, alvoL: null })
+          j.v.emocao("normal")
+          tocar(j, "em_pe", 0)
+          j.yBase ??= j.y
+          entrar(j)
+          const R = new THREE.Vector3(), L = new THREE.Vector3()
+          // the rectangle: both hands from the top's middle out to its corners, down, and in along the bottom
+          desenhaTela = (t) => {
+            const k = (t % 3.2) / 2.2
+            const cx = j.x - 0.02, topo = j.yBase + 0.62, base = j.yBase + 0.38, meia = 0.2, z = 0.3
+            let dx, y
+            if (k < 0.45) (dx = meia * suave(k, 0, 0.45)), (y = topo)
+            else if (k < 0.7) (dx = meia), (y = topo - (topo - base) * suave(k, 0.45, 0.7))
+            else if (k < 1) (dx = meia * (1 - suave(k, 0.7, 1))), (y = base)
+            else (dx = 0), (y = base)
+            R.set(cx + dx, y, z)
+            L.set(cx - dx, y, z)
+            j.alvoR = R
+            j.alvoL = L
+            j.y = j.yBase - (1 - suave(t, 0, 0.4)) * 1.2
+            return false
+          }
+          passos.add(desenhaTela)
+        }
+        const veredito = await new Promise((resolve) => {
+          varAberto = { decidir: resolve }
+          if (decidido) setTimeout(() => resolve(decidido), 5200)
+          setTimeout(() => resolve("mantido"), 20000)
+        })
+        varAberto = null
+        const [texto, cor] = VEREDITOS[veredito] ?? VEREDITOS.mantido
+        const v = tela.querySelector(".veredito")
+        v.textContent = texto
+        v.style.setProperty("--cor", cor)
+        v.classList.add("on")
+        tela.querySelector(".checando").textContent = "Revisão concluída"
+        tocarSom("veredito")
+        if (j) {
+          passos.delete(desenhaTela)
+          j.alvoL = null
+          // pointing at the pitch: play on
+          const R = new THREE.Vector3(j.x - 0.55, j.yBase + 0.55, 0.2)
+          j.alvoR = R
+        }
+        await sleep(2600)
+        tela.classList.remove("entra")
+        tela.classList.add("sai")
+        if (j) {
+          await durante((t) => {
+            j.y = j.yBase - suave(t, 0, 0.4) * 1.3
+            return t > 0.4
+          })
+          j.alvoR = null
+          j.y = j.yBase
+          cena.remove(j.v.raiz)
+          atores.delete(j)
+        }
+        passos.delete(relogio)
+        await sleep(300)
+        tela.classList.remove("on", "sai")
+      }
+
+      // --- What happens: the match's demolitions, the dock's word ------------------------------------------------
+      const contas = new Map() // `${partida}|${time}|${nome}` → demolitions
+      const ORDINAL = ["", "1ª", "2ª", "3ª", "4ª", "5ª"]
+      function cartaoPara(cor, quem, porque) {
+        // the camera filter follows (the Efeitos dock passes it on to filtros.html)
+        try {
+          localStorage.setItem("arbitro:cartao", JSON.stringify({ id: `${Date.now()}`, cor, quem: nomeDe(quem), em_ms: Date.now() }))
+        } catch {}
+        pedir(() => momentoCartao({ cor, quem, porque }))
+      }
+      function demolicao(l) {
+        if (!l?.de) return
+        const chave = `${l.partida ?? "?"}|${l.de.time}|${l.de.nome}`
+        const n = (contas.get(chave) ?? 0) + 1
+        contas.set(chave, n)
+        // a red already shown: no more cards for them this game, but the nurses still come
+        if (n <= 2) cartaoPara(n === 1 ? "amarelo" : "vermelho", l.de, `${ORDINAL[n] ?? `${n}ª`} demolição`)
+        if (l.em && params.get("enfermeiros") !== "0") pedir(() => momentoEnfermeiros({ quem: l.em }))
+      }
+      function comando(c) {
+        if (!c?.acao) return
+        if (c.acao === "amarelo" || c.acao === "vermelho") cartaoPara(c.acao, c.quem ?? { nome: "Jogador" }, c.porque ?? null)
+        else if (c.acao === "enfermeiros") pedir(() => momentoEnfermeiros({ quem: c.quem }))
+        else if (c.acao === "var") {
+          if (!varAberto) pedir(() => momentoVar({ motivo: c.motivo }))
+        } else if (c.acao === "veredito") {
+          varAberto?.decidir(c.veredito)
+          // a card as the VAR's decision, on whoever the dock picked: after the review
+          if ((c.veredito === "amarelo" || c.veredito === "vermelho") && c.quem) cartaoPara(c.veredito, c.quem, "decisão do VAR")
+        }
+      }
+      const vistos = new Set()
+      addEventListener("storage", ({ key, newValue }) => {
+        if ((key !== "arbitro:lance" && key !== "arbitro:comando") || !newValue) return
+        try {
+          const d = JSON.parse(newValue)
+          // a stale write (a source reloaded long after) plays nothing; every copy hears it once
+          if (Date.now() - (d.em_ms ?? d.em ?? 0) > 15000 || vistos.has(d.id)) return
+          vistos.add(d.id)
+          if (key === "arbitro:lance") demolicao(d)
+          else comando(d)
+        } catch {}
+      })
+      // a new game's counts start over (the old ones go after a while)
+      setInterval(() => {
+        if (contas.size > 200) contas.clear()
+      }, 60000)
+
+      // the referee loaded now, so the first card comes at once
+      juiz()
+      await document.fonts.load("700 40px 'Space Grotesk'").catch(() => {})
+
+      Object.assign(window, { arbitro: { demolicao, comando, ocupado: () => ocupado, fila: () => fila.length } })
+      if (params.has("demo")) {
+        const quem = { nome: "Exp0nja", nomeChat: "exp0nja", login: "exp0nja", time: 0 }
+        const vitima = { nome: "Lufe", nomeChat: "lufe_0407", login: "lufe_0407", time: 1 }
+        const ciclo = async () => {
+          demolicao({ partida: "demo", de: quem, em: vitima })
+          await sleep(20000)
+          demolicao({ partida: "demo", de: quem, em: vitima })
+          await sleep(24000)
+          comando({ acao: "var", motivo: "Checando a demolição" })
+          await sleep(6000)
+          comando({ acao: "veredito", veredito: "mantido" })
+          contas.clear()
+        }
+        ciclo()
+        setInterval(ciclo, 60000)
+      }
+    </script>
+  </body>
+</html>

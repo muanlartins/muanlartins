@@ -4332,6 +4332,17 @@
         return 0
       }
 
+      // The referee (arbitro.html, its own source over this one, 2026-12-18): each demolition with who did it to whom,
+      // their logins and chat names as this page knows them; it counts the cards (a yellow at the first, a red at the
+      // second) and calls the nurses.
+      function paraOArbitro(e) {
+        const lados = ladosDoJogo(ultimo?.jogadores ?? [])
+        const pessoa = (p) => p?.nome && { nome: p.nome, time: p.time ?? null, login: loginDe(lados, p), nomeChat: chatDe(lados, p) }
+        try {
+          localStorage.setItem("arbitro:lance", JSON.stringify({ id: `${partidaAtual}:${Date.now()}`, partida: partidaAtual, de: pessoa(e.de), em: pessoa(e.em), em_ms: Date.now() }))
+        } catch {}
+      }
+
       // The feed: saves, demolitions, shots, the crossbar. A few at a time on the right, each for a few seconds.
       function lance(e) {
         const t = (q) => (q?.time === 0 || q?.time === 1 ? q.time : null)
@@ -5247,6 +5258,7 @@
           atualizarPausa()
         } else if (e.tipo === "lance" || e.tipo === "trave") {
           lance(e)
+          if (e.nome === "Demolish") paraOArbitro(e)
           if (e.nome === "Save" || e.nome === "EpicSave") paraTorcida({ torcida: e.nome === "Save" ? "defesa" : "defesaca" })
           if (e.nome === "MVP") atualizarMvp()
         } else if (e.tipo === "fim") {

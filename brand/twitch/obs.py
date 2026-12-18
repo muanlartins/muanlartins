@@ -480,6 +480,13 @@ therapy.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[DUCK])
 # crowd and drums, the stingers' hits, made by the page, so through OBS, ducking under his narration the same way.
 championship["settings"]["reroute_audio"] = True
 championship.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# The referee (arbitro.html, 2026-12-18; Luan: a referee for the viewers' tournament, football's cards in Rocket
+# League): its own clear page over the Campeonato's, its moments (a demolition's yellow then red with the whistle, the
+# sending-off and the nurses over the game, the light VAR) drawn only while they play. Its sounds go through OBS and
+# into Luan's headphones. The VAR's frozen frame is a screenshot of the game's source asked of OBS (`#obs=`).
+referee = browser("Overlay · Árbitro", "arbitro.html")
+referee["settings"]["reroute_audio"] = True
+referee.update(monitoring_type=MONITOR_AND_OUTPUT)
 in_therapy = {"pos": (48, 64), "bounds": (960, 540)}
 alerts_in_therapy = [(alerts, {"pos": (48, 70), "bounds": (960, 175)})] if alerts else []
 pix_in_therapy = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
@@ -610,7 +617,7 @@ scenes = [
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
     scene("Campeonato", (game, GAME_FULL), (plays, {}), (plays_video, {"bounds": CANVAS}), (camera, in_championship), (filters, filters_at["championship"]),
-          (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
+          (championship, {}), (referee, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
@@ -754,7 +761,7 @@ UNDER = {("Fim", "Tela · Jogadas"): "Jogadas · Vídeo", ("Campeonato", "Tela �
          ("Fim", "Jogadas · Vídeo"): "Câmera", ("Campeonato", "Jogadas · Vídeo"): "Câmera"}
 # Browser sources given obs-websocket's password in their URL (`#obs=`), like the docks: jogadas.html steers
 # "Jogadas · Vídeo".
-WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas"]
+WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas", "Overlay · Árbitro"]
 PLACE_FIELDS = ["pos", "pos_rel", "scale", "scale_rel", "scale_ref", "align", "bounds_type", "bounds_align",
                 "bounds_crop", "bounds", "bounds_rel", "crop_left", "crop_top", "crop_right", "crop_bottom", "rot",
                 "scale_filter"]

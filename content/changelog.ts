@@ -142,6 +142,13 @@ export const UPCOMING: Upcoming[] = [
     title: "Filtro de Terraria",
     text: "Eu no visual do Terraria na câmera, como nos filtros do Celeste.",
   },
+  {
+    id: "arbitro",
+    status: "proximo",
+    tag: "live",
+    title: "Árbitro no campeonato da torcida",
+    text: "Primeira demolição é amarelo, a segunda é vermelho: apito, expulsão por cima do jogo, enfermeiros com maca, o VAR com a imagem congelada e eu de árbitro na câmera.",
+  },
 ]
 
 /** Every feature released, newest first. */
