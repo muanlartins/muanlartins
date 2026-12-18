@@ -181,21 +181,25 @@ def expendable():
         video = json.loads(page.read_text()).get("video") if page.exists() else None
         done = (folder / DONE).exists()
         kept = [*folder.glob("??-??-?? Jogo.*"), *folder.glob("??-??-?? Câmera.*"), *folder.glob("VAR/??-??-?? VAR*"), *folder.glob("Lances/??-??-?? Lance.*")]
+        # A co-stream day's YouTube VOD is an edit of Live.mp4 (scripts/vod.py, "<date> VOD.mp4"): YouTube is checked
+        # against the edit, and Live.mp4 goes with it once the edit is whole there.
+        edit = folder / f"{folder.name} VOD.mp4"
         for file in sorted(folder.glob("??-??-?? Live.*")):
             if not video:
                 continue
+            uploaded = edit if edit.exists() else file
             # Imported here: it needs the venv, and only this check does.
             from youtube import processed
             online = processed(video)
             if online is None:
                 print(f"keep  {file.relative_to(VIDEOS)}: o vídeo {video} ainda não terminou de processar no YouTube")
-            elif abs(online - length(file)) > 5:
-                print(f"keep  {file.relative_to(VIDEOS)}: o vídeo {video} tem {online} s e o arquivo {length(file):.0f} s")
+            elif abs(online - length(uploaded)) > 5:
+                print(f"keep  {file.relative_to(VIDEOS)}: o vídeo {video} tem {online} s e o arquivo {length(uploaded):.0f} s")
             else:
                 # Safe on YouTube, but still the day's material: thumb.py reads his microphone off it, the shorts'
                 # tools take it as their clock (Luan, 2026-11-12: "vamos esperar os shorts"), and before 11-06 it's
                 # the studio's only copy of the matches. It goes with the Jogo and Câmera recordings.
-                kept.append(file)
+                kept += [file, edit] if edit.exists() else [file]
         if done:
             gone += [(file, "dia marcado como feito") for file in sorted(kept)]
         elif kept:
