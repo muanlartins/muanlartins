@@ -22,16 +22,20 @@
         campeonato.html, which already knows who each in-game name is, writes each Demolish of the match it shows as
         `arbitro:lance` ({ id, partida, de, em, em_ms }) in the storage OBS's sources share; the counts are per game
         (`partida`) and per player (side and in-game name). The card goes to whoever demolished.
-      - **A card** is a moment over the bottom right of the match: the whistle, the referee (the channel's own 3D
-        character, Luan being the referee) comes up with the card raised in his hand, and the player (their 3D
-        character) shakes their head at a yellow; at a red the whistle is longer, the crowd boos, "EXPULSO" is stamped
-        and the player walks off the screen, head down. Then the nurses come for whoever was demolished.
+      - **Everything in one corner** (Luan, after the first preview: the card and the stretcher "grandes demais",
+        distracting from the game): a small panel in the Campeonato's free left column, between the players' list and
+        his camera's box, as wide as the camera: a header (what, who, why) and a body where the moment plays.
+      - **A card**: the whistle, the referee (the channel's own 3D character, Luan being the referee) raises the card
+        over the player (their 3D character), who shakes their head at a yellow; at a red the whistle is longer, the
+        crowd boos, "EXPULSO" is stamped and the player walks off, head down. Then the nurses come for whoever was
+        demolished.
       - **The nurses**: whoever was knocked out lies on the pitch, the siren comes in and two paramedics in lab coats
         with the red cross run in with a stretcher, lift them on it and carry them off.
-      - **The VAR**, light (the one taken out before replayed the play, a video that took a while to come and lost the
-        moment): the match frozen at once (one screenshot of the game's source from OBS, obs-websocket, the password in
-        the URL's `#obs=` as obs.py puts it), a review monitor's frame round it with "VAR · REVISÃO" and the referee
-        drawing the screen with his hands, until the dock's verdict stamps it (or 20 s go by).
+      - **The VAR**: the referee draws the screen in the air and the corner becomes a monitor replaying the newest
+        demolition's play (the clip the Partidas dock has OBS save at each demolition, served light by
+        scripts/lances.py: no render, so it's there at once), up to it and through it at a quarter of its speed, over
+        and over until the dock's verdict (or 25 s); without a clip, the match frozen (one screenshot of the game's
+        source from OBS, `#obs=`).
       - **The panel**: the Pareamento dock's strip (`arbitro:comando`: { id, acao: "amarelo" | "vermelho" |
         "enfermeiros" | "var" | "veredito", quem, veredito }) raises any card on anyone, without the match's count or the
         filter (Luan: "sem precisar estar ligado ao filtro"), calls the nurses and opens and closes the VAR.
@@ -42,281 +46,242 @@
       The sounds are made here (Web Audio): the referee's pea whistle, the crowd's boo, the siren, the VAR's tones.
       Nothing draws between moments.
 
-      ?demo plays the four moments in a loop with sample people; ?quadro=<image> is the VAR's frozen frame without OBS;
-      ?jogo= the game's OBS source ("Rocket League"); ?perfil= another profile API.
+      ?demo plays the moments in a loop with sample people; ?clipe=<video>&clipeDemo=<s> is the VAR's replay (the
+      demolition at that second) and ?quadro=<image> its frozen frame without OBS; ?lances= the clips' server; ?jogo=
+      the game's OBS source ("Rocket League"); ?perfil= another profile API; ?captura seeks the replay frame by frame
+      (a preview's render, window.__quadroPronto).
     -->
     <style>
       html,
       body {
         background: transparent;
       }
-      .camada {
+      /* ---- The referee's corner (Luan, 2026-12-18: "tudo tem que ficar pequeno, num canto do layout"): the
+         Campeonato's free left column, between the players' list at the top and his camera's box under it, as wide as
+         the camera. A header with what it is and who, a body where the moment plays. In from the left, out the same. */
+      #painel {
         position: absolute;
-        inset: 0;
-        width: 1920px;
-        height: 1080px;
+        left: 30px;
+        top: 372px;
+        width: 500px;
+        transform: translateX(-560px);
+        transition: transform 0.32s var(--ease);
         pointer-events: none;
       }
-      /* The bottom of the match darkened under the characters, so they read over any arena. */
-      #sombra {
-        background: radial-gradient(120% 70% at 72% 100%, rgb(0 10 36 / 0.78), rgb(0 10 36 / 0.45) 40%, transparent 72%);
-        opacity: 0;
-        transition: opacity 0.5s var(--ease);
+      #painel.on {
+        transform: none;
       }
-      #sombra.on {
-        opacity: 1;
+      .cabeca {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 40px;
+        padding: 0 16px 0 14px;
+        background: var(--navy);
+        clip-path: polygon(12px 0, 100% 0, 100% 100%, 0 100%, 0 12px);
       }
-      #sombra.vermelho {
-        background: radial-gradient(120% 70% at 72% 100%, rgb(60 0 6 / 0.8), rgb(36 0 4 / 0.45) 40%, transparent 72%);
+      .chip {
+        flex: none;
+        width: 17px;
+        height: 24px;
+        border-radius: 3px;
+        background: var(--cor);
+        box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.35);
+        transform: rotate(-8deg);
       }
-      /* A flash of the card's colour over everything as it comes out. */
+      /* the nurses': the red cross in the card's place */
+      .cabeca.medico .chip {
+        width: 22px;
+        height: 22px;
+        border-radius: 0;
+        background: linear-gradient(#e3262b, #e3262b) center / 8px 22px no-repeat, linear-gradient(#e3262b, #e3262b) center / 22px 8px no-repeat;
+        box-shadow: none;
+        transform: none;
+      }
+      /* the VAR's: its name on a white tag */
+      .cabeca.var .chip {
+        width: auto;
+        height: auto;
+        padding: 3px 8px 2px;
+        border-radius: 2px;
+        background: var(--paper);
+        box-shadow: none;
+        color: var(--navy);
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        line-height: 1;
+        transform: none;
+      }
+      .cabeca.var .chip::before {
+        content: "VAR";
+      }
+      .titulo {
+        flex: none;
+        margin: 0;
+        color: var(--cor);
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .quem {
+        min-width: 0;
+        margin: 0;
+        overflow: hidden;
+        color: var(--paper);
+        font-size: 16px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .quem small {
+        color: var(--klein-claro);
+        font-size: 14px;
+        font-weight: 500;
+      }
+      .corpo {
+        position: relative;
+        height: 281px;
+        overflow: hidden;
+        border-bottom: 3px solid var(--cor, var(--klein));
+        background: linear-gradient(rgb(0 20 71 / 0.3), rgb(0 20 71 / 0.72));
+      }
+      .corpo > * {
+        position: absolute;
+        inset: 0;
+      }
+      #palco {
+        width: 500px;
+        height: 281px;
+      }
+      /* a flash of the card's colour inside the corner as it comes out */
       #clarao {
         opacity: 0;
       }
       #clarao.on {
-        animation: clarao 0.7s ease-out both;
+        animation: clarao 0.6s ease-out both;
       }
       @keyframes clarao {
         0% {
-          opacity: 0.55;
+          opacity: 0.5;
         }
         100% {
           opacity: 0;
         }
       }
-
-      /* ---- The plate: what it is, who, why. Over the characters, right. ---- */
-      .placa {
-        position: absolute;
-        right: 72px;
-        top: 360px;
-        display: grid;
-        grid-template-columns: auto 1fr;
-        align-items: center;
-        gap: 6px 22px;
-        min-width: 520px;
-        padding: 20px 44px 22px 24px;
-        background: var(--navy);
-        clip-path: var(--corte);
-        --corte: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px);
-        visibility: hidden;
-      }
-      .placa .cartaozinho {
-        grid-row: 1 / span 2;
-        width: 58px;
-        height: 80px;
-        border-radius: 6px;
-        background: var(--cor);
-        box-shadow: inset 0 0 0 3px rgb(255 255 255 / 0.35), 0 6px 0 rgb(0 0 0 / 0.35);
-        transform: rotate(-8deg);
-      }
-      /* the nurses' plate: the red cross in the card's place */
-      .placa.medico .cartaozinho {
-        width: 72px;
-        height: 72px;
-        border-radius: 0;
-        background: linear-gradient(#e3262b, #e3262b) center / 24px 72px no-repeat, linear-gradient(#e3262b, #e3262b) center / 72px 24px no-repeat;
-        box-shadow: none;
-        transform: none;
-      }
-      .placa .titulo {
-        margin: 0;
-        color: var(--cor);
-        font-size: 48px;
-        font-weight: 700;
-        letter-spacing: 0.02em;
-        line-height: 1;
-        text-transform: uppercase;
-      }
-      .placa .quem {
-        margin: 0;
-        color: var(--paper);
-        font-size: 30px;
-        font-weight: 600;
-      }
-      .placa .quem small {
-        color: var(--klein-claro);
-        font-size: 24px;
-        font-weight: 500;
-      }
-      .placa.on {
-        visibility: visible;
-        animation: placaEntra 0.55s var(--ease) both;
-      }
-      .placa.sai {
-        visibility: visible;
-        animation: placaSai 0.45s var(--ease) both;
-      }
-      @keyframes placaEntra {
-        from {
-          transform: translateX(120px);
-          opacity: 0;
-        }
-      }
-      @keyframes placaSai {
-        to {
-          transform: translateX(120px);
-          opacity: 0;
-        }
-      }
-      /* "EXPULSO", stamped over the plate at a red. */
+      /* "EXPULSO", stamped at a red */
       .carimbo {
-        position: absolute;
-        right: 150px;
-        top: 250px;
-        padding: 6px 26px 8px;
-        border: 6px solid #ff3b30;
-        border-radius: 10px;
+        inset: auto;
+        top: 14px;
+        right: 16px;
+        padding: 2px 12px 3px;
+        border: 3px solid #ff3b30;
+        border-radius: 6px;
+        background: rgb(20 0 0 / 0.45);
         color: #ff3b30;
-        font-size: 84px;
+        font-size: 30px;
         font-weight: 700;
         letter-spacing: 0.06em;
         transform: rotate(-8deg);
-        background: rgb(20 0 0 / 0.35);
         visibility: hidden;
       }
       .carimbo.on {
         visibility: visible;
-        animation: carimba 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+        animation: carimba 0.38s cubic-bezier(0.2, 1.6, 0.4, 1) both;
       }
       @keyframes carimba {
         from {
-          transform: rotate(-8deg) scale(2.6);
+          transform: rotate(-8deg) scale(2.4);
           opacity: 0;
         }
       }
 
-      /* ---- The VAR: the match frozen inside a review monitor. ---- */
+      /* ---- The VAR: the play replayed in the corner's monitor, the demolition in slow motion ---- */
       #var {
         visibility: hidden;
       }
       #var.on {
         visibility: visible;
       }
+      #var.entra {
+        animation: varEntra 0.4s var(--ease) both;
+      }
+      @keyframes varEntra {
+        from {
+          clip-path: inset(32% 30% 40% 30%);
+        }
+        to {
+          clip-path: inset(0);
+        }
+      }
+      #var video,
       #var .congelado {
         position: absolute;
         inset: 0;
-        background: center / cover no-repeat;
-        filter: saturate(0.55) contrast(1.08) brightness(0.9);
-        transform-origin: 62% 52%;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        background: #0b1e4d center / cover no-repeat;
+        filter: saturate(0.7) contrast(1.06);
       }
-      #var.on .congelado {
-        animation: aproxima 22s linear both;
-      }
-      @keyframes aproxima {
-        to {
-          transform: scale(1.18);
-        }
-      }
-      /* the monitor's lines and its tint */
       #var .linhas {
         position: absolute;
         inset: 0;
         background:
-          repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 2px, transparent 2px 5px),
-          linear-gradient(rgb(0 47 167 / 0.14), rgb(0 47 167 / 0.14));
+          repeating-linear-gradient(0deg, rgb(0 0 0 / 0.14) 0 1px, transparent 1px 3px),
+          linear-gradient(rgb(0 47 167 / 0.12), rgb(0 47 167 / 0.12));
         mix-blend-mode: multiply;
       }
-      /* scanning: a band of light down the picture, over and over */
-      #var .varredura {
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(180deg, transparent 0, rgb(133 167 255 / 0.16) 48%, rgb(133 167 255 / 0.3) 50%, transparent 52%);
-        background-size: 100% 240%;
-        animation: varre 2.4s linear infinite;
-      }
-      @keyframes varre {
-        from {
-          background-position: 0 100%;
-        }
-        to {
-          background-position: 0 -40%;
-        }
-      }
-      /* the monitor's frame and its corners */
       #var .moldura {
         position: absolute;
-        inset: 26px;
-        border: 3px solid rgb(244 245 247 / 0.7);
+        inset: 8px;
+        border: 1px solid rgb(244 245 247 / 0.55);
       }
       #var .moldura i {
         position: absolute;
-        width: 64px;
-        height: 64px;
+        width: 20px;
+        height: 20px;
         border: 0 solid var(--paper);
       }
       #var .moldura i:nth-child(1) {
-        top: -10px;
-        left: -10px;
-        border-width: 10px 0 0 10px;
+        top: -3px;
+        left: -3px;
+        border-width: 3px 0 0 3px;
       }
       #var .moldura i:nth-child(2) {
-        top: -10px;
-        right: -10px;
-        border-width: 10px 10px 0 0;
+        top: -3px;
+        right: -3px;
+        border-width: 3px 3px 0 0;
       }
       #var .moldura i:nth-child(3) {
-        bottom: -10px;
-        left: -10px;
-        border-width: 0 0 10px 10px;
+        bottom: -3px;
+        left: -3px;
+        border-width: 0 0 3px 3px;
       }
       #var .moldura i:nth-child(4) {
-        bottom: -10px;
-        right: -10px;
-        border-width: 0 10px 10px 0;
-      }
-      #var .selo {
-        position: absolute;
-        left: 72px;
-        top: 66px;
-        display: flex;
-        align-items: stretch;
-        clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
-      }
-      #var .selo b {
-        padding: 10px 22px;
-        background: var(--paper);
-        color: var(--navy);
-        font-size: 54px;
-        font-weight: 700;
-        letter-spacing: 0.04em;
-        line-height: 1;
-      }
-      #var .selo span {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 2px;
-        padding: 6px 28px 6px 20px;
-        background: var(--navy);
-        color: var(--paper);
-        font-size: 28px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-      }
-      #var .selo small {
-        color: var(--klein-claro);
-        font-size: 20px;
-        font-weight: 500;
-        letter-spacing: 0.02em;
+        bottom: -3px;
+        right: -3px;
+        border-width: 0 3px 3px 0;
       }
       #var .rec {
         position: absolute;
-        right: 80px;
-        top: 74px;
+        top: 16px;
+        right: 18px;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 6px;
         color: var(--paper);
-        font-size: 26px;
+        font-size: 14px;
         font-weight: 600;
         letter-spacing: 0.08em;
         font-variant-numeric: tabular-nums;
       }
       #var .rec::before {
         content: "";
-        width: 18px;
-        height: 18px;
+        width: 9px;
+        height: 9px;
         border-radius: 50%;
         background: #ff3b30;
         animation: pisca 1s steps(2, jump-none) infinite;
@@ -326,44 +291,32 @@
           opacity: 0.15;
         }
       }
-      #var .checando {
+      /* while the replay is slowed down */
+      #var .lento {
         position: absolute;
-        left: 72px;
-        bottom: 70px;
-        padding: 12px 26px;
-        background: rgb(0 20 71 / 0.85);
-        color: var(--paper);
-        font-size: 30px;
-        font-weight: 600;
+        left: 18px;
+        bottom: 16px;
+        padding: 3px 8px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        visibility: hidden;
       }
-      #var .checando::after {
-        content: "";
-        animation: reticencias 1.2s steps(4, jump-none) infinite;
-      }
-      @keyframes reticencias {
-        0% {
-          content: "";
-        }
-        33% {
-          content: ".";
-        }
-        66% {
-          content: "..";
-        }
-        100% {
-          content: "...";
-        }
+      #var.lento .lento {
+        visibility: visible;
       }
       #var .veredito {
         position: absolute;
+        top: 48%;
         left: 50%;
-        top: 46%;
-        padding: 18px 48px 20px;
-        border: 8px solid var(--cor);
-        border-radius: 14px;
-        background: rgb(0 10 36 / 0.72);
+        padding: 6px 18px 7px;
+        border: 4px solid var(--cor);
+        border-radius: 8px;
+        background: rgb(0 10 36 / 0.75);
         color: var(--cor);
-        font-size: 96px;
+        font-size: 34px;
         font-weight: 700;
         letter-spacing: 0.04em;
         white-space: nowrap;
@@ -372,52 +325,35 @@
       }
       #var .veredito.on {
         visibility: visible;
-        animation: vereditoEntra 0.45s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+        animation: vereditoEntra 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both;
       }
       @keyframes vereditoEntra {
         from {
-          transform: translate(-50%, -50%) rotate(-6deg) scale(2.4);
+          transform: translate(-50%, -50%) rotate(-6deg) scale(2.2);
           opacity: 0;
-        }
-      }
-      #var.sai {
-        animation: varSai 0.5s var(--ease) both;
-      }
-      @keyframes varSai {
-        to {
-          clip-path: inset(0 0 0 100%);
-        }
-      }
-      #var.entra {
-        animation: varEntra 0.35s var(--ease) both;
-      }
-      @keyframes varEntra {
-        from {
-          clip-path: inset(0 100% 0 0);
-        }
-        to {
-          clip-path: inset(0 0 0 0);
         }
       }
     </style>
   </head>
   <body data-sem-neve>
     <main class="stage">
-      <div id="var" class="camada">
-        <div class="congelado"></div>
-        <div class="linhas"></div>
-        <div class="varredura"></div>
-        <div class="moldura"><i></i><i></i><i></i><i></i></div>
-        <div class="selo"><b>VAR</b><span>REVISÃO<small>árbitro de vídeo</small></span></div>
-        <div class="rec">00:00</div>
-        <div class="checando">Checando o lance</div>
-        <div class="veredito"></div>
-      </div>
-      <div id="sombra" class="camada"></div>
-      <canvas id="palco" class="camada" width="1920" height="1080"></canvas>
-      <div id="clarao" class="camada"></div>
-      <div class="placa"><i class="cartaozinho"></i><p class="titulo"></p><p class="quem"></p></div>
-      <div class="carimbo">EXPULSO</div>
+      <section id="painel" aria-live="polite">
+        <div class="cabeca"><i class="chip"></i><p class="titulo"></p><p class="quem"></p></div>
+        <div class="corpo">
+          <canvas id="palco" width="500" height="281"></canvas>
+          <div id="var">
+            <div class="congelado"></div>
+            <video id="replay" muted playsinline preload="auto"></video>
+            <div class="linhas"></div>
+            <div class="moldura"><i></i><i></i><i></i><i></i></div>
+            <div class="rec">00:00</div>
+            <div class="lento">CÂMERA LENTA</div>
+            <div class="veredito"></div>
+          </div>
+          <div id="clarao"></div>
+          <div class="carimbo">EXPULSO</div>
+        </div>
+      </section>
     </main>
     <script src="stream.js"></script>
     <script type="module">
@@ -429,20 +365,20 @@
 
       const { params } = window
       const PERFIL = params.get("perfil") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
-      const W = 1920, H = 1080
+      const W = 500, H = 281 // the corner's body, where the moments play
       const $ = (s) => document.querySelector(s)
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
       const suave = (x, a, b) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
       const AMARELO = "#ffd23f", VERMELHO = "#ff3b30"
 
       // --- The stage ---------------------------------------------------------------------------------------------
-      // One camera looking level at a floor whose line is near the screen's bottom; a character 1 tall is ALTURA's
-      // share of the screen (~470 px). x 0 is the screen's middle; the moments happen right of it, clear of the camera.
-      const ALTURA = 2.3
-      const CHAO = 1062
+      // The corner's body: one camera looking level at a floor near its bottom; a character 1 tall is ALTURA's share
+      // of its height (~190 px). x 0 is its middle.
+      const ALTURA = 1.48
+      const CHAO = 272
       const FOV = 30
       const PX = H / ALTURA // pixels per world unit at the stage's depth
-      const xDe = (px) => (px - W / 2) / PX // a screen x as the stage's
+      const xDe = (px) => (px - W / 2) / PX // a corner x as the stage's
       const telaPalco = $("#palco")
       const desenho = criarDesenho(telaPalco)
       desenho.renderer.setPixelRatio(1)
@@ -452,7 +388,7 @@
       const DIST = ALTURA / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
       camera.position.set(0, ((CHAO - H / 2) / H) * ALTURA, DIST)
       camera.lookAt(0, camera.position.y, 0)
-      const FORA_D = xDe(W) + 0.5, FORA_E = xDe(0) - 0.5
+      const FORA_D = xDe(W) + 0.45, FORA_E = xDe(0) - 0.45
 
       // --- Sound (Web Audio, made here) ------------------------------------------------------------------------
       // Each sound is a function of (context, output, when), so a preview can render them offline from the log.
@@ -850,7 +786,8 @@
         }
         if (atores.size || cartao.visible || maca.visible) desenho.desenhar(cena, camera, 1, DIST)
         quadro = atores.size || passos.size ? requestAnimationFrame(passo) : 0
-        if (!quadro) {
+        // nothing on the stage: cleared, so no last pose stays under the VAR's monitor
+        if (!quadro || !(atores.size || cartao.visible || maca.visible)) {
           desenho.renderer.setRenderTarget(null)
           desenho.renderer.clear()
         }
@@ -902,26 +839,30 @@
         return Math.abs(rot - a.rot) < 0.02
       }, 1)
 
-      // --- The plate -----------------------------------------------------------------------------------------------
-      function placa(cor, titulo, quem, porque) {
-        const p = $(".placa")
-        p.style.setProperty("--cor", cor)
-        p.classList.toggle("medico", cor === "medico")
-        if (cor === "medico") p.style.setProperty("--cor", "#ffffff")
-        p.querySelector(".titulo").textContent = titulo
-        const q = p.querySelector(".quem")
-        q.replaceChildren(quem, ...(porque ? [document.createElement("br"), Object.assign(document.createElement("small"), { textContent: porque })] : []))
-        p.classList.remove("sai")
-        p.classList.add("on")
+      // --- The corner -----------------------------------------------------------------------------------------------
+      const painel = $("#painel")
+      /** The header: `tipo` "amarelo" | "vermelho" | "medico" | "var", its colour, what, who and why. */
+      function cabeca(tipo, cor, titulo, quem, porque) {
+        painel.style.setProperty("--cor", cor)
+        const c = painel.querySelector(".cabeca")
+        c.className = `cabeca ${tipo}`
+        c.querySelector(".titulo").textContent = titulo
+        const q = c.querySelector(".quem")
+        q.replaceChildren(quem ?? "", ...(porque ? [" ", Object.assign(document.createElement("small"), { textContent: `· ${porque}` })] : []))
       }
-      function tirarPlaca() {
-        const p = $(".placa")
-        if (!p.classList.contains("on")) return
-        p.classList.replace("on", "sai")
+      let fechando = null
+      function abrirPainel() {
+        clearTimeout(fechando)
+        painel.classList.add("on")
+      }
+      // closed once nothing else is queued (a card then its nurses stay in one opening)
+      function fecharPainel() {
+        clearTimeout(fechando)
+        fechando = setTimeout(() => painel.classList.remove("on"), 300)
       }
       function clarao(cor) {
         const c = $("#clarao")
-        c.style.background = `radial-gradient(80% 80% at 72% 70%, ${cor}, transparent 70%)`
+        c.style.background = `radial-gradient(70% 90% at 75% 35%, ${cor}, transparent 70%)`
         c.classList.remove("on")
         void c.offsetWidth
         c.classList.add("on")
@@ -938,9 +879,11 @@
         const m = fila.shift()
         if (!m) {
           ocupado = false
+          fecharPainel()
           return
         }
         ocupado = true
+        abrirPainel()
         try {
           await m()
         } catch (e) {
@@ -955,99 +898,77 @@
         return a
       }))
       const nomeDe = (p) => p?.nomeChat || p?.nome || "Jogador"
+      const guardar = (a) => {
+        if (!a) return
+        a.alvoR = a.alvoL = null
+        cena.remove(a.v.raiz)
+        atores.delete(a)
+      }
 
       /**
-       * A card: `cor` "amarelo" or "vermelho" to `quem` ({ nome, login, nomeChat }), `porque` the plate's second line.
-       * The referee comes up raising it, the player protests (yellow) or walks off (red).
+       * A card: `cor` "amarelo" or "vermelho" to `quem` ({ nome, login, nomeChat }), `porque` the header's last words.
+       * In the corner, the referee raises it over the player, who shakes their head (yellow) or walks off (red).
        */
       async function momentoCartao({ cor, quem, porque }) {
         const vermelho = cor === "vermelho"
         const [j, p] = await Promise.all([juiz(), personagemDe(quem?.login).then((r) => ator(r))])
-        tocarSom(cor)
-        $("#sombra").classList.toggle("vermelho", vermelho)
-        $("#sombra").classList.add("on")
         cartao.material.map = CARTOES[cor]
         cartao.material.needsUpdate = true
-        // where they stand: the referee right, the player left of him, turned to each other
-        const XJ = xDe(1560), XP = xDe(1180)
+        cabeca(cor, vermelho ? VERMELHO : AMARELO, vermelho ? "Cartão vermelho" : "Cartão amarelo", nomeDe(quem), porque)
+        // the referee right, the player left, turned to each other
         if (j) {
-          Object.assign(j, { x: XJ, z: 0.05, rot: -0.55, alvoR: null, alvoL: null })
+          Object.assign(j, { x: xDe(372), z: 0.05, rot: -0.5, alvoR: null, alvoL: null })
           j.v.emocao("confiante")
           tocar(j, "em_pe", 0)
           entrar(j)
         }
         if (p) {
-          Object.assign(p, { x: XP, z: 0, rot: 0.5 })
+          Object.assign(p, { x: xDe(138), z: 0, rot: 0.5 })
           p.v.emocao(vermelho ? "triste" : "grito2")
           tocar(p, "em_pe", 0)
           entrar(p)
         }
-        // both rise into the frame from under its edge
-        const subir = (t) => {
-          const k = 1 - Math.pow(1 - suave(t, 0, 0.45), 3)
-          for (const a of [j, p]) if (a) a.y = a.yBase - (1 - k) * 1.2
-          return t > 0.45
-        }
-        for (const a of [j, p]) if (a) a.yBase = a.y
-        await durante(subir)
-        // the card goes up in his right hand, high over his head
+        await sleep(250) // the corner coming in
+        tocarSom(cor)
+        clarao(vermelho ? VERMELHO : AMARELO)
+        if (p) tocar(p, "nao", 0.25)
+        // the card goes up in his right hand (the screen's left, as he faces us), out towards the player
         const alvo = new THREE.Vector3()
-        let alto = 0
-        if (j) {
-          cartao.visible = brilho.visible = true
-          clarao(vermelho ? VERMELHO : AMARELO)
-          placa(vermelho ? VERMELHO : AMARELO, vermelho ? "Cartão vermelho" : "Cartão amarelo", nomeDe(quem), porque)
-          if (p) tocar(p, "nao", 0.25)
-        }
         const mao = new THREE.Vector3()
         const manter = (t) => {
           if (!j) return true
-          alto = suave(t, 0, 0.35)
-          // his right hand (the screen's left, as he faces us): out to the side and up, towards the player
+          const alto = suave(t, 0, 0.3)
           alvo.set(j.x - 0.12 - 0.14 * alto, j.y + 0.2 + 0.55 * alto, 0.18)
           j.alvoR = alvo
           if (j.v.osso("maoR", mao)) {
+            cartao.visible = brilho.visible = true
             cartao.position.set(mao.x - 0.02, mao.y + 0.12, mao.z + 0.05)
             cartao.rotation.set(0, 0.1, 0.16 + Math.sin(t * 9) * 0.05 * (1 - alto))
             cartao.scale.setScalar(0.4 + 0.6 * alto)
             brilho.position.set(cartao.position.x, cartao.position.y, cartao.position.z - 0.05)
             brilho.scale.setScalar((0.6 + 0.5 * Math.sin(Math.min(1, t / 0.5) * Math.PI)) * alto)
-            brilho.material.opacity = 0.9 - 0.5 * suave(t, 0.4, 1.6)
+            brilho.material.opacity = 0.9 - 0.5 * suave(t, 0.4, 1.4)
           }
           return false
         }
         passos.add(manter)
-        if (!vermelho) {
-          await sleep(3800)
-        } else {
-          await sleep(1300)
+        if (!vermelho) await sleep(2600)
+        else {
+          await sleep(800)
           $(".carimbo").classList.add("on")
           tocarSom("carimbo")
-          await sleep(900)
-          // the player turns and walks off the screen, head down
+          await sleep(450)
+          // the player turns and walks off the corner, head down
           if (p) {
             p.v.emocao("triste")
-            await ir(p, FORA_E - 1.4, { clipe: "andar", ritmo: 1.15 })
+            await ir(p, FORA_E, { clipe: "andar", ritmo: 1.4 })
           }
+          await sleep(300)
         }
         passos.delete(manter)
-        if (j) j.alvoR = null
-        tirarPlaca()
-        $(".carimbo").classList.remove("on")
         cartao.visible = brilho.visible = false
-        // the referee goes back down
-        const descer = (t) => {
-          const k = suave(t, 0, 0.4)
-          for (const a of [j, vermelho ? null : p]) if (a) a.y = a.yBase - k * 1.3
-          return t > 0.4
-        }
-        await durante(descer)
-        $("#sombra").classList.remove("on")
-        if (j) {
-          j.y = j.yBase
-          cena.remove(j.v.raiz)
-          atores.delete(j)
-        }
+        $(".carimbo").classList.remove("on")
+        guardar(j)
         sair(p)
       }
 
@@ -1060,20 +981,18 @@
           return
         }
         const [frente, tras] = dupla
-        const XV = xDe(1230)
+        const XV = xDe(W / 2)
         const ALTURA_MACA = 0.44
-        $("#sombra").classList.remove("vermelho")
-        $("#sombra").classList.add("on")
         deitar(vitima, 0)
         vitima.x = XV
         vitima.z = 0.05
         vitima.v.emocao("triste")
         entrar(vitima)
         tocarSom("sirene")
-        placa("medico", "Atendimento médico", nomeDe(quem), "saindo de maca")
+        cabeca("medico", "#ffffff", "Atendimento médico", nomeDe(quem))
         // the two come from the right with the stretcher between them at their hips, the front one leading
         const MEIO = 0.62 // half the distance between them
-        frente.x = FORA_D + 0.2
+        frente.x = FORA_D
         tras.x = frente.x + 2 * MEIO
         for (const a of [frente, tras]) {
           a.z = -0.08
@@ -1104,28 +1023,56 @@
         }
         passos.add(alcas)
         // in, at a run, stopping either side of the one on the floor
-        await Promise.all([ir(frente, XV - MEIO, { clipe: "correr", ritmo: 1 }), ir(tras, XV + MEIO, { clipe: "correr", ritmo: 1 })])
-        for (const a of [frente, tras]) tocar(a, "em_pe", 0.25)
+        await Promise.all([ir(frente, XV - MEIO, { clipe: "correr", ritmo: 1.25 }), ir(tras, XV + MEIO, { clipe: "correr", ritmo: 1.25 })])
+        for (const a of [frente, tras]) tocar(a, "em_pe", 0.2)
         await Promise.all([virar(frente, -0.25), virar(tras, 0.25)])
         // up onto the stretcher
         const de = vitima.y
         await durante((t) => {
-          const k = suave(t, 0, 0.6)
-          vitima.y = de + (vitima.yDeitado + ALTURA_MACA + 0.012 - de) * k + Math.sin(k * Math.PI) * 0.12
-          return t > 0.6
+          const k = suave(t, 0, 0.5)
+          vitima.y = de + (vitima.yDeitado + ALTURA_MACA + 0.012 - de) * k + Math.sin(k * Math.PI) * 0.1
+          return t > 0.5
         })
         vitima.naMaca = true
-        await sleep(350)
+        await sleep(200)
         // and off to the left at a run
-        await Promise.all([ir(frente, FORA_E - 0.2, { clipe: "correr", ritmo: 1 }), ir(tras, FORA_E - 0.2 + 2 * MEIO, { clipe: "correr", ritmo: 1 })])
+        await Promise.all([ir(frente, FORA_E - 0.6, { clipe: "correr", ritmo: 1.25 }), ir(tras, FORA_E - 0.6 + 2 * MEIO, { clipe: "correr", ritmo: 1.25 })])
         passos.delete(alcas)
         maca.visible = false
-        tirarPlaca()
-        $("#sombra").classList.remove("on")
         for (const a of [vitima, frente, tras]) sair(a)
       }
 
       // --- The VAR ---------------------------------------------------------------------------------------------------
+      // The play replayed (Luan, 2026-12-18: "tem que mostrar a jogada até a demolição, com a demolição acontecendo em
+      // câmera lenta"): at each demolition of a viewers' match the Partidas dock has OBS save the game's replay buffer
+      // (`tipo: "demolicao"`, DEPOIS_DEMOLICAO after it), which scripts/lances.py makes light (H.264 720p) in a few
+      // seconds and lists under /lances; the VAR plays the newest from 3 s before the demolition, slows it to a quarter
+      // through it, holds and plays it again until the verdict. No clip (the server down, OBS not saving): the match
+      // frozen as it is, one screenshot of the game's source from OBS (`#obs=`).
+      const LANCES = params.get("lances") ?? "http://127.0.0.1:8126"
+      const DEPOIS_DEMOLICAO = 1.5 // s, partidas.html's DEPOIS_MS.demolicao
+      let ultimaDemolicao = 0 // when the newest demolition came (Date.now())
+      async function clipeDaDemolicao() {
+        // a test's clip, as a blob: a plain static server answers no byte ranges, and a video it serves can't seek
+        if (params.get("clipe")) {
+          const url = await fetch(params.get("clipe")).then((r) => r.blob()).then((b) => URL.createObjectURL(b)).catch(() => params.get("clipe"))
+          return { url, demo: Number(params.get("clipeDemo") ?? 8) }
+        }
+        // the newest demolition's clip may still be being made: a few seconds for it
+        for (let i = 0; i < 8; i++) {
+          try {
+            const r = await fetch(`${LANCES}/lances`, { cache: "no-store" })
+            if (r.ok) {
+              const l = (await r.json())
+                .filter((x) => x.tipo === "demolicao" && x.url && x.duracao && Date.now() - x.em < 15 * 60000)
+                .sort((a, b) => b.em - a.em)[0]
+              if (l && (l.em >= ultimaDemolicao || i === 7)) return { url: l.url, demo: Math.max(0, l.duracao - DEPOIS_DEMOLICAO - 0.3) }
+            }
+          } catch {}
+          await sleep(1000)
+        }
+        return null
+      }
       const senhaObs = new URLSearchParams(location.hash.slice(1)).get("obs")
       let obs = null
       async function fotoDoJogo() {
@@ -1136,9 +1083,22 @@
           obs = conectarObs(senhaObs)
           await sleep(400)
         }
-        const r = await obs.pedir("GetSourceScreenshot", { sourceName: params.get("jogo") || "Rocket League", imageFormat: "jpg", imageWidth: 1920, imageHeight: 1080, imageCompressionQuality: 85 })
+        const r = await obs.pedir("GetSourceScreenshot", { sourceName: params.get("jogo") || "Rocket League", imageFormat: "jpg", imageWidth: 960, imageHeight: 540, imageCompressionQuality: 85 })
         return r?.imageData ?? null
       }
+      /** Where the replay is at `t` seconds into it: [clip seconds, slowed]. Up to the demolition, a quarter through it, held. */
+      function repeticao(demo) {
+        const s0 = Math.max(0, demo - 3), lentoDe = Math.max(s0, demo - 0.45), lentoAte = demo + 1.1, LENTO = 0.25, SEGURA = 0.9
+        const normal = lentoDe - s0, lento = (lentoAte - lentoDe) / LENTO, ciclo = normal + lento + SEGURA
+        return (t) => {
+          const c = t % ciclo
+          if (c < normal) return [s0 + c, false, 1]
+          if (c < normal + lento) return [lentoDe + (c - normal) * LENTO, true, LENTO]
+          return [lentoAte, true, 0]
+        }
+      }
+      const CAPTURA = params.has("captura") // a preview frame by frame: the replay seeks to each frame's time
+      window.__quadroPronto = null
       const VEREDITOS = {
         mantido: ["Decisão mantida", "#7cffb2"],
         anulado: ["Lance anulado", VERMELHO],
@@ -1149,61 +1109,84 @@
         semgol: ["Gol anulado", VERMELHO],
       }
       let varAberto = null // { decidir(veredito) } while the review is on
-      /** The review: the match frozen in the monitor until `veredito` comes (from the dock), or 20 s. */
+      /** The review: the referee draws the screen in the air, the play replays in it until `veredito` (the dock's), or 25 s. */
       async function momentoVar({ motivo, veredito: decidido } = {}) {
-        const foto = await fotoDoJogo()
         const tela = $("#var")
-        tela.querySelector(".congelado").style.backgroundImage = foto ? `url("${foto}")` : "linear-gradient(#0b1e4d, #001447)"
-        tela.querySelector(".checando").textContent = motivo || "Checando o lance"
-        tela.querySelector(".veredito").classList.remove("on")
-        tela.classList.remove("sai")
-        tela.classList.add("on", "entra")
+        const video = $("#replay")
+        const [clipe, j] = await Promise.all([clipeDaDemolicao(), juiz()])
+        const foto = clipe ? null : await fotoDoJogo()
+        cabeca("var", "#f4f5f7", "Revisão", motivo || "Checando o lance")
         tocarSom("var")
-        // the referee, small at the bottom right, draws the screen in the air with both hands
-        const j = await juiz()
+        // the gesture: both hands from the top's middle out to the corners, down, and in along the bottom; his right
+        // hand (the screen's left) draws the left half, his left the right, so they never cross
+        if (j) {
+          Object.assign(j, { x: xDe(W / 2), z: 0.05, rot: 0, alvoR: null, alvoL: null })
+          j.v.emocao("normal")
+          tocar(j, "em_pe", 0)
+          entrar(j)
+          const R = new THREE.Vector3(), L = new THREE.Vector3()
+          await durante((t) => {
+            const k = Math.min(1, t / 1.5)
+            const cx = j.x, topo = j.y + 0.66, base = j.y + 0.42, meia = 0.24, z = 0.32
+            let dx, y
+            if (k < 0.4) (dx = meia * suave(k, 0, 0.4)), (y = topo)
+            else if (k < 0.65) (dx = meia), (y = topo - (topo - base) * suave(k, 0.4, 0.65))
+            else (dx = meia * (1 - suave(k, 0.65, 1))), (y = base)
+            R.set(cx - dx, y, z)
+            L.set(cx + dx, y, z)
+            j.alvoR = R
+            j.alvoL = L
+            return t > 1.6
+          })
+          guardar(j)
+        }
+        // the monitor opens where he drew it
+        tela.querySelector(".congelado").style.backgroundImage = foto ? `url("${foto}")` : ""
+        tela.querySelector(".veredito").classList.remove("on")
+        tela.classList.add("on", "entra")
         const desde = agora()
         const rec = tela.querySelector(".rec")
         let seg = -1
+        let onde = null
+        if (clipe) {
+          video.hidden = false
+          video.src = clipe.url
+          onde = repeticao(clipe.demo)
+          if (!CAPTURA) video.play().catch(() => {})
+        } else video.hidden = true
         const relogio = () => {
-          const s = Math.floor(agora() - desde)
+          const t = agora() - desde
+          const s = Math.floor(t)
           if (s !== seg) {
             seg = s
             rec.textContent = `00:${String(s).padStart(2, "0")}`
             if (s > 0) tocarSom("tique")
           }
+          if (onde) {
+            const [alvo, lento, ritmo] = onde(t)
+            tela.classList.toggle("lento", lento)
+            if (CAPTURA) {
+              video.currentTime = alvo
+              window.__quadroPronto = new Promise((ok) => {
+                video.addEventListener("seeked", ok, { once: true })
+                setTimeout(ok, 1500)
+              })
+            } else {
+              if (ritmo === 0) video.pause()
+              else {
+                if (video.playbackRate !== ritmo) video.playbackRate = ritmo
+                if (video.paused) video.play().catch(() => {})
+              }
+              if (Math.abs(video.currentTime - alvo) > 0.25) video.currentTime = alvo
+            }
+          }
           return false
         }
         passos.add(relogio)
-        let desenhaTela = null
-        if (j) {
-          Object.assign(j, { x: xDe(1640), z: 0.05, rot: -0.2, alvoR: null, alvoL: null })
-          j.v.emocao("normal")
-          tocar(j, "em_pe", 0)
-          j.yBase ??= j.y
-          entrar(j)
-          const R = new THREE.Vector3(), L = new THREE.Vector3()
-          // the rectangle: both hands from the top's middle out to its corners, down, and in along the bottom
-          desenhaTela = (t) => {
-            const k = (t % 3.2) / 2.2
-            const cx = j.x - 0.02, topo = j.yBase + 0.62, base = j.yBase + 0.38, meia = 0.2, z = 0.3
-            let dx, y
-            if (k < 0.45) (dx = meia * suave(k, 0, 0.45)), (y = topo)
-            else if (k < 0.7) (dx = meia), (y = topo - (topo - base) * suave(k, 0.45, 0.7))
-            else if (k < 1) (dx = meia * (1 - suave(k, 0.7, 1))), (y = base)
-            else (dx = 0), (y = base)
-            R.set(cx + dx, y, z)
-            L.set(cx - dx, y, z)
-            j.alvoR = R
-            j.alvoL = L
-            j.y = j.yBase - (1 - suave(t, 0, 0.4)) * 1.2
-            return false
-          }
-          passos.add(desenhaTela)
-        }
         const veredito = await new Promise((resolve) => {
           varAberto = { decidir: resolve }
-          if (decidido) setTimeout(() => resolve(decidido), 5200)
-          setTimeout(() => resolve("mantido"), 20000)
+          if (decidido) setTimeout(() => resolve(decidido), 6000)
+          setTimeout(() => resolve("mantido"), 25000)
         })
         varAberto = null
         const [texto, cor] = VEREDITOS[veredito] ?? VEREDITOS.mantido
@@ -1211,31 +1194,17 @@
         v.textContent = texto
         v.style.setProperty("--cor", cor)
         v.classList.add("on")
-        tela.querySelector(".checando").textContent = "Revisão concluída"
+        cabeca("var", cor, "Revisão concluída", texto)
         tocarSom("veredito")
-        if (j) {
-          passos.delete(desenhaTela)
-          j.alvoL = null
-          // pointing at the pitch: play on
-          const R = new THREE.Vector3(j.x - 0.55, j.yBase + 0.55, 0.2)
-          j.alvoR = R
-        }
-        await sleep(2600)
-        tela.classList.remove("entra")
-        tela.classList.add("sai")
-        if (j) {
-          await durante((t) => {
-            j.y = j.yBase - suave(t, 0, 0.4) * 1.3
-            return t > 0.4
-          })
-          j.alvoR = null
-          j.y = j.yBase
-          cena.remove(j.v.raiz)
-          atores.delete(j)
-        }
+        await sleep(2400)
         passos.delete(relogio)
-        await sleep(300)
-        tela.classList.remove("on", "sai")
+        window.__quadroPronto = null
+        fecharPainel()
+        await sleep(350)
+        video.pause()
+        video.removeAttribute("src")
+        video.load()
+        tela.classList.remove("on", "entra", "lento")
       }
 
       // --- What happens: the match's demolitions, the dock's word ------------------------------------------------
@@ -1250,6 +1219,7 @@
       }
       function demolicao(l) {
         if (!l?.de) return
+        ultimaDemolicao = Number(l.em_ms) || Date.now()
         const chave = `${l.partida ?? "?"}|${l.de.time}|${l.de.nome}`
         const n = (contas.get(chave) ?? 0) + 1
         contas.set(chave, n)

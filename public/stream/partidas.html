@@ -1014,6 +1014,9 @@
         else if (event === "StatfeedEvent") {
           campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
           if (data.EventName === "EpicSave" && data.MainTarget?.Name && espectador()) lance("defesa", { campeonato: match.guid, epica: true, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, partida: null, modo: null })
+          // The referee's VAR (arbitro.html, 2026-12-18): each demolition's play, replayed in slow motion when Luan
+          // opens a review. Marked with the match, so neither post-game nor the post-credits take it for a play.
+          if (data.EventName === "Demolish" && data.MainTarget?.Name) lance("demolicao", { campeonato: match.guid, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, vitima: data.SecondaryTarget?.Name || null, partida: null, modo: null })
         } else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
       }
 
@@ -1077,11 +1080,11 @@
       // post-game. One clip at a time: a goal right after a
       // save takes the save's place (its clip has the save too), a save right after anything is in that clip already.
       const LANCES = "http://127.0.0.1:8126/lances"
-      const DEPOIS_MS = { gol: 2500, defesa: 2000 }
+      const DEPOIS_MS = { gol: 2500, defesa: 2000, demolicao: 1500 }
       let lancePendente = null
       function lance(tipo, dados) {
         if (params.has("demo") || !obsReady) return
-        if (lancePendente && !(tipo === "gol" && lancePendente.tipo === "defesa")) return
+        if (lancePendente && !(tipo === "gol" && lancePendente.tipo !== "gol")) return
         clearTimeout(lancePendente?.timer)
         const sessao = current()
         const n = sessao.matches.findIndex((m) => m.id === match.guid)

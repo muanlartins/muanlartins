@@ -20,7 +20,7 @@ original goes as soon as its copies are made** (Luan, 2026-12-13, about the clip
 após o uso é o mais razoável"): the pages only ever play the copies, and the game's picture of the whole live is
 Jogo.mp4's; a clip the server never got to (it was down) is filed by videos.py in Lives\\<date>\\Lances\\.
 
-    POST /lances/marcar            {"tipo": "gol" | "defesa", "epica", "meu", "kmh", "partida", "modo", "em" (epoch ms),
+    POST /lances/marcar            {"tipo": "gol" | "defesa" | "demolicao" (the referee's VAR's), "epica", "meu", "kmh", "partida", "modo", "em" (epoch ms),
                                    and for a viewers' match Luan narrates "campeonato" (its id), "autor", "lado",
                                    "assistencia"; "deles" and "autor" for the other side's goal in one he plays}
     GET  /lances[?dia=<date>]      the day's clips ready to play, oldest first: [{"nome", "url" (the picture),
@@ -64,11 +64,12 @@ CLIP = re.compile(r"^Lance (\d{4}-\d{2}-\d{2}) (\d{2})-(\d{2})-(\d{2}) jogo\.(mk
 # How far the clip's name may be from the dock's mark: the dock marks once OBS answers the save, a second or so after
 # the file got its name.
 PAREAR = 8
-TIPOS = {"gol", "defesa"}
+# "demolicao" (2026-12-18): a viewers' match's demolition, for the referee's VAR (arbitro.html), never a play.
+TIPOS = {"gol", "defesa", "demolicao"}
 CAMPOS = {"tipo": str, "epica": bool, "meu": bool, "kmh": int, "partida": int, "modo": str, "em": int,
           # A viewers' match Luan narrates (the Campeonato scene's post-game): the game's match id, the player's
           # in-game name and side, the assist's name.
-          "campeonato": str, "autor": str, "lado": int, "assistencia": str,
+          "campeonato": str, "autor": str, "lado": int, "assistencia": str, "vitima": str,
           # A viewers' match Luan plays: a goal of the other side (kept for the Museu's titles, not the post-credits).
           "deles": bool}
 ORIGENS = {"https://muanlartins.com.br", "https://muanlartins.com", "http://localhost:3000", "http://localhost:8126",
