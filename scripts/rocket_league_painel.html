@@ -186,6 +186,7 @@
       function desenhar(e) {
         el("erro").hidden = true
         const partes = [`<span><span class="ponto${e.aberto ? " on" : ""}"></span><b>${e.aberto ? "Jogo aberto" : "Jogo fechado"}</b></span>`]
+        if (!e.aberto && e.statsapi?.corrigida) partes.push(`<span>uma atualização desligou a Stats API às ${hora(e.statsapi.corrigida)}: já religuei, reinicia o jogo</span>`)
         if (e.partida) partes.push(`<span>partida de <b>${esc(e.partida.modo)}</b> rolando${e.partida.ranqueada ? "" : " (não ranqueada)"}${e.partida.desde ? ` desde ${hora(e.partida.desde)}` : ""}</span>`)
         partes.push(`<span>atualizado às ${new Date().toLocaleTimeString("pt-BR")}</span>`)
         el("estado").innerHTML = partes.join("")

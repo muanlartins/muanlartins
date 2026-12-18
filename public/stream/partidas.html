@@ -627,10 +627,16 @@
       // Rocket League's points, read off the end-of-match scoreboard by scripts/rocket_league.py (on this PC, ?rl= its
       // address): each ranked match's total, gain, rank and division, as if typed, unless they were typed first.
       const RL = params.get("rl") ?? "http://127.0.0.1:8795"
+      // An update of the game turns its Stats API off (PacketSendRate=0); rocket_league.py sets it back and says so
+      // here, so "fechado" can say the game needs a restart.
+      let statsApiFixed = null
       function connectPoints() {
         const source = new EventSource(`${RL}/eventos`)
+        source.onopen = () =>
+          fetch(`${RL}/estado`).then((r) => r.json()).then((e) => ((statsApiFixed = e.statsapi?.corrigida ?? null), status())).catch(() => {})
         source.onmessage = ({ data }) => {
           const event = JSON.parse(data)
+          if (event.tipo === "statsapi") return (statsApiFixed = event.corrigida), status()
           if (event.tipo !== "pontos") return
           const session = state.sessions.find((s) => s.matches.some((m) => m.id === event.partida))
           const m = session?.matches.find((m) => m.id === event.partida)
@@ -1439,7 +1445,9 @@
 
       function status() {
         $("game").className = gameConnected ? "on" : ""
-        $("game").textContent = gameConnected ? "Rocket League conectado" : "Rocket League fechado"
+        $("game").textContent = gameConnected
+          ? "Rocket League conectado"
+          : statsApiFixed ? "Rocket League: atualizou e desligou a Stats API. Já religuei, reinicia o jogo" : "Rocket League fechado"
         $("obs").className = obsReady ? "on" : ""
         $("obs").textContent = obsReady ? "OBS conectado" : "OBS sem conexão"
         const open = (current().outputs ?? []).filter((o) => !o.end).map((o) => o.kind)

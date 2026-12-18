@@ -28,10 +28,16 @@ On the stream the Partidas dock keeps the session as it always did and fills eac
 sent events on 127.0.0.1:8795), so nothing is typed. Off the stream (OBS not streaming, asked through scripts/obs.mjs)
 the ranked matches go into a session of its own, published to content/matches/ like the dock's (with no outputs, so
 the site shows no "na live" link) when the game has been closed for two minutes or 45 minutes after the last match.
+Every Rocket League update puts DefaultStatsAPI.ini back as it ships, PacketSendRate=0, which turns the Stats API off
+and leaves the dock saying "Rocket League fechado" (2026-12-15 and 12-18): this watches the file (its date every few
+seconds) and sets it back to 10 at once, so a game opened after the update already has it; one already open needs a
+restart, and the panels say so ({"tipo": "statsapi"} on /eventos, "statsapi" on /estado).
+
 State in ~/.cache/muanlartins/rocket-league.json (the last rank in each mode, the session not yet published).
 
     GET /eventos   server-sent events: {"tipo": "pontos", "partida": <the match's guid>, "modo": "2v2", "mmr": 1033,
-                   "pontos": 9 (or null), "tier": "diamond-3", "divisao": 2}
+                   "pontos": 9 (or null), "tier": "diamond-3", "divisao": 2}; {"tipo": "statsapi", "corrigida": <when
+                   an update's PacketSendRate=0 was set back, or null once the game opened with it>}
     GET /          the panel (scripts/rocket_league_painel.html; Luan, 2026-11-20: to see the matches as the OBS dock
                    shows them): the game open or not, the rank in each mode, the session not yet published, the last
                    one published and the log's latest lines, read from
@@ -83,6 +89,9 @@ SCOREBOARD_AFTER = 6  # seconds from the match's end to the first capture (the s
 SCOREBOARD_FOR = 60  # it leaves by itself a minute after it shows
 TOO_FAR = 60  # points from the last total: a misreading
 GAIN_MAX = 25  # more than one match ever moves (a difference past it spans a match not read)
+# The game's Stats API settings, which its updates overwrite (PacketSendRate=0: off).
+STATSAPI_INI = Path(os.environ.get("RL_DIR", "/mnt/c/Program Files/Epic Games/rocketleague")) / "TAGame" / "Config" / "DefaultStatsAPI.ini"
+PACKET_SEND_RATE = 10
 IDLE_PUBLISH = 45 * 60
 CLOSED_PUBLISH = 120
 
@@ -398,6 +407,7 @@ class Game:
         self.finished: set[str] = set()
         self.closed_at: float | None = None
         self.open = False  # statsapi.ps1 has the game's socket (for the panel)
+        self.statsapi_fixed: float | None = None  # when an update's PacketSendRate=0 was set back (game not seen open since)
         self.unread: dict[str, dict | None] = {}  # each mode's last match, while its points are unknown
 
     def player_key(self, p):
@@ -660,6 +670,9 @@ def relay(game: Game, show=False):
                 if message == "#aberto":
                     game.closed_at = None
                     game.open = True
+                    if game.statsapi_fixed:
+                        game.statsapi_fixed = None
+                        send({"tipo": "statsapi", "corrigida": None})
                     log("Rocket League aberto")
                 elif message == "#fechado":
                     game.closed_at = time.time()
@@ -676,6 +689,32 @@ def relay(game: Game, show=False):
                         log("mensagem não lida:", type(error).__name__, error)
         proc.wait()
         log("o repasse da Stats API parou; de novo em 5 s")
+        time.sleep(5)
+
+
+def watch_statsapi(game: Game):
+    """Sets PacketSendRate back when a Rocket League update turns it to 0, checking the file's date every 5 s."""
+    seen = None
+    while True:
+        try:
+            stamp = STATSAPI_INI.stat().st_mtime_ns
+            if stamp != seen:
+                raw = STATSAPI_INI.read_bytes()
+                text = raw.decode("utf-8", "replace")
+                found = re.search(r"(?m)^PacketSendRate=\s*(\d+)", text)
+                if found and int(found.group(1)) == 0:
+                    text = text[:found.start()] + f"PacketSendRate={PACKET_SEND_RATE}" + text[found.end():]
+                    STATSAPI_INI.write_bytes(text.encode("utf-8"))
+                    game.statsapi_fixed = time.time()
+                    send({"tipo": "statsapi", "corrigida": iso(game.statsapi_fixed)})
+                    log(f"Stats API desligada (PacketSendRate=0, uma atualização do jogo?): de volta a {PACKET_SEND_RATE};"
+                        " se o jogo já estava aberto, reinicie")
+                    stamp = STATSAPI_INI.stat().st_mtime_ns
+                seen = stamp
+        except OSError as error:
+            if seen != "erro":
+                log("DefaultStatsAPI.ini:", type(error).__name__, error)
+            seen = "erro"
         time.sleep(5)
 
 
@@ -699,7 +738,8 @@ def estado() -> dict:
             lines = f.read().decode("utf-8", "replace").splitlines()[1:][-60:]
     except OSError:
         pass
-    return {"aberto": bool(game and game.open), "partida": on, "ranks": state.get("ranks"), "sessao": state.get("sessao"),
+    fixed = game and game.statsapi_fixed
+    return {"aberto": bool(game and game.open), "statsapi": {"corrigida": iso(fixed) if fixed else None}, "partida": on, "ranks": state.get("ranks"), "sessao": state.get("sessao"),
             "publicada": state.get("publicada"), "log": lines}
 
 
@@ -796,6 +836,7 @@ def main():
 
     threading.Thread(target=warm, daemon=True).start()
     threading.Thread(target=relay, args=(game, args.ver), daemon=True).start()
+    threading.Thread(target=watch_statsapi, args=(game,), daemon=True).start()
 
     def ticking():
         while True:
