@@ -17,6 +17,7 @@
     "title": "Ranqueada no intervalo da RLCS e a MD3 da torcida | Rocket League ao vivo",
     "publish_at": "2026-12-28T19:00:00-03:00"
   },
+  "edicao": [[4521.5, 5030.1], [5167.0, 5539.3], [9327.5, 9489.8], [9988.0, 10492.0], [10598.8, 13087.3], [16301.2, 16759.5], [19675.8, 20694.8], [20708.0, 21203.8], [21218.5, 21361.8], [23359.2, 25861.3]],
   "chapters": [
     { "at": "0:00", "title": { "pt": "Ranqueada enquanto a RLCS não volta", "en": "Ranked while the RLCS is on a break" } },
     { "at": "0:46", "match": "008BB1E011F1F6437A79C6BC10B8E4A9" },

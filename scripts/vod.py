@@ -23,7 +23,8 @@ check the frames). The stretches are joined by the live's stinger, each levelled
 `--pagina` rewrites content/lives/<date>.json's chapters and <date>.transcript.json onto the edited video's clock (a
 chapter or line outside the stretches goes; a match chapter keeps its id, so the ranked page's "na live" links follow),
 keeping the Live.mp4 originals in Lives\\<date>\\vod-original.json, from which it always starts (run it again after
-changing the stretches). Run it last: partidas.py, gancho.py, momentos.py and thumb.py read the transcript on
+changing the stretches), and writes the stretches as the page's `edicao` (Live.mp4 seconds), so the Museu's "Ver na
+live" maps a viewers' game onto the edit. Run it last: partidas.py, gancho.py, momentos.py and thumb.py read the transcript on
 Live.mp4's clock. youtube.py live uploads `<date> VOD.mp4` in the place of Live.mp4 when it's there. `length` stays
 the live's own (the hours streamed).
 """
@@ -110,6 +111,9 @@ def remap(roteiro, parts, write):
         backup.write_text(json.dumps(original, ensure_ascii=False), encoding="utf-8")
     record = json.loads(page.read_text())
     record["chapters"] = chapters
+    # Live.mp4's stretches, in the edit's order: the Museu's "Ver na live" (lib/disputas.ts, naLive) keeps a viewers'
+    # game by wall clock, so it maps that second onto the edit through these.
+    record["edicao"] = [[round(p["from"], 1), round(p["to"], 1)] for p in parts]
     page.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     said.write_text(json.dumps(lines, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     print(f"escrito: {page.name}, {said.name} (originais em {backup})")

@@ -301,7 +301,7 @@ export default async function SectionSubpage({ params }: Props) {
     return <UniversoPage />
   }
   if (page === "museu" && game.museu) {
-    return <MuseuPage title={localize(game.museu.title)} description={localize(game.museu.description)} credits={localize(game.credits)} lives={lives().map((live) => live.date)} />
+    return <MuseuPage title={localize(game.museu.title)} description={localize(game.museu.description)} credits={localize(game.credits)} lives={lives().map((live) => live.date)} edicoes={Object.fromEntries(lives().flatMap((live) => (live.edicao ? [[live.date, live.edicao]] : [])))} />
   }
   if (page === "inventory" && game.inventory) {
     return <InventoryPage title={localize(game.inventory.title)} description={localize(game.inventory.description)} credits={localize(game.credits)} />

@@ -11,12 +11,19 @@ import { recordingStarts } from "@/lib/matches"
  * and the second of the live where it is. The titles and the ranking of the viewers' matches (lib/disputas.ts), read in
  * the browser; each game links its moment in the live by when it ended and the day's recording start.
  */
-export function MuseuPage({ title, description, credits, lives }: { title: string; description: string; credits: string; lives: string[] }) {
+export function MuseuPage({ title, description, credits, lives, edicoes }: {
+  title: string
+  description: string
+  credits: string
+  lives: string[]
+  /** The co-stream days' VOD edits (Live.edicao), by day. */
+  edicoes: Record<string, [number, number][]>
+}) {
   const obras = OBRAS.map((obra) => ({ ...obra, href: lives.includes(obra.live) ? `${livePath(obra.live)}#t=${obra.at}` : undefined }))
   return (
     <>
       <PageIntro title={title} description={description} />
-      <MuseuRooms obras={obras} clock={{ gravacoes: recordingStarts(), lives }} />
+      <MuseuRooms obras={obras} clock={{ gravacoes: recordingStarts(), lives, edicoes }} />
       <p className="mt-16 text-[13px] leading-[1.6] text-muted">{credits}</p>
     </>
   )

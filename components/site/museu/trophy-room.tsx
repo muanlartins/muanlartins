@@ -38,6 +38,8 @@ const fill = (s: string, slots: Record<string, string | number>) =>
 export interface LiveClock {
   gravacoes: Record<string, number>;
   lives: string[];
+  /** The co-stream days' VOD edits, by day (Live.edicao). */
+  edicoes?: Record<string, [number, number][]>;
 }
 
 /**
@@ -346,7 +348,7 @@ function Game({
   clock: LiveClock;
   open: boolean;
 }) {
-  const moment = naLive(j.em, clock.gravacoes, clock.lives);
+  const moment = naLive(j.em, clock.gravacoes, clock.lives, clock.edicoes);
   const [ta, tb] = [d.times[p.a!], d.times[p.b!]];
   const lado = (l: "a" | "b") =>
     (j.jogadores ?? [])
