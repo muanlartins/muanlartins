@@ -19,6 +19,11 @@
 // A session goes on the air only once Luan puts it on a bench, under the label he types here: the session's own name
 // (it can say anything: "Mestrado") never leaves this tab.
 //
+// A session waiting for Luan (a question, a permission, its turn over and idle for input) is hard to miss (Luan,
+// 2026-12-18: "às vezes eu perco que a sessão está esperando e nem sei"): a pulsing yellow block on top of this tab
+// with each one by its bench's label and its own name and how long it's been, and an `oficina-chamando` event on the
+// window ({ detail: [{ chave, rotulo, nome, desde }] }) for the Sala dock to call him from any tab.
+//
 // montarPainelOficina(raiz) draws it into raiz; estadoDaOficina() is the server's latest word (the dock's status line).
 
 import { conectarObs } from "../obs-ws.js"
@@ -76,6 +81,56 @@ export function estadoDaOficina() {
 }
 
 const ESTILO = `
+/* sessions waiting for Luan: impossible to miss */
+.painel-oficina .chamando {
+  display: grid;
+  gap: 6px;
+  margin: 4px 0 10px;
+}
+.painel-oficina .chamando[hidden] {
+  display: none;
+}
+.painel-oficina .chamando .chamado {
+  --cut: 12px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 12px 14px;
+  color: var(--navy);
+  background: var(--amarelo);
+  animation: oficina-chama 1s ease-in-out infinite alternate;
+}
+.painel-oficina .chamando .chamado .sino {
+  grid-row: span 2;
+  font-size: 30px;
+  line-height: 1;
+  font-weight: 800;
+}
+.painel-oficina .chamando .chamado b {
+  font-size: 19px;
+  font-weight: 700;
+}
+.painel-oficina .chamando .chamado small {
+  font-size: 13px;
+  font-weight: 500;
+}
+@keyframes oficina-chama {
+  from {
+    box-shadow: 0 0 0 0 rgb(255 209 102 / 0.9);
+    filter: brightness(1);
+  }
+  to {
+    box-shadow: 0 0 0 6px rgb(255 209 102 / 0);
+    filter: brightness(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .painel-oficina .chamando .chamado {
+    animation: none;
+  }
+}
+
 /* The composer: one cut box (its edge an outer layer 1 px wider, so the diagonals have it too) holding the
    attachments, the text and a bar with Anexar, the hint and Enviar. Its edge lights on focus, turns yellow for a
    draft from his voice and dashed while a file is dragged over it. */
@@ -660,6 +715,7 @@ export function montarPainelOficina(raiz) {
   if (!document.getElementById("css-painel-oficina")) document.head.append(Object.assign(document.createElement("style"), { id: "css-painel-oficina", textContent: ESTILO }))
   raiz.classList.add("painel-oficina")
   raiz.innerHTML = `
+    <div class="chamando" data-c="chamando" role="alert" hidden></div>
     <h2>Conversa com o anfitrião <small data-c="anfitriao"></small></h2>
     <ul class="conversa" data-c="conversa" aria-live="polite"></ul>
     <p class="fase" data-c="fase" hidden></p>
@@ -1162,6 +1218,7 @@ export function montarPainelOficina(raiz) {
     $("cortina").setAttribute("aria-pressed", String(!!vista.cortina))
     $("cortina").textContent = vista.cortina ? "Abrir a oficina" : "Fechar a oficina"
     desenharCamera(config)
+    desenharChamados(config, naCena, sessoes)
 
     // the benches: an input being typed in keeps its text and focus
     const foco = document.activeElement?.closest?.(".bancada")?.dataset.chave
@@ -1222,6 +1279,26 @@ export function montarPainelOficina(raiz) {
           .join("") || `<li class="mudo">Nenhuma outra sessão aberta.</li>`
       if (abrindo) raiz.querySelector(`.sessao[data-chave="${CSS.escape(abrindo)}"] input`)?.focus()
     }
+  }
+
+  // ---------- sessions waiting for him ----------
+  let chamadosAntes = ""
+  function desenharChamados(config, naCena, sessoes) {
+    const lista = sessoes
+      .filter((s) => s.estado === "esperando" || (s.bancada >= 0 && naCena[s.bancada]?.estado === "esperando"))
+      .map((s) => ({ chave: s.chave, rotulo: s.bancada >= 0 ? config[s.bancada]?.rotulo ?? "" : "", nome: s.nome, desde: s.visto }))
+    const json = JSON.stringify(lista.map((c) => [c.chave, c.rotulo, c.nome, Math.floor(c.desde / 60)]))
+    if (json === chamadosAntes) return
+    chamadosAntes = json
+    const el = $("chamando")
+    el.hidden = !lista.length
+    el.innerHTML = lista
+      .map(
+        (c) =>
+          `<div class="chamado cortado"><span class="sino" aria-hidden="true">!</span><b>${esc(c.rotulo || c.nome)} está esperando você</b><small>${c.rotulo ? `${esc(c.nome)} · ` : ""}${c.desde < 60 ? "agora" : haQuanto(c.desde).replace("há", "faz")}</small></div>`,
+      )
+      .join("")
+    dispatchEvent(new CustomEvent("oficina-chamando", { detail: lista }))
   }
 
   // ---------- the benches ----------

@@ -145,6 +145,58 @@
         border-radius: 50%;
         background: rgb(244 245 247 / 0.25);
       }
+      /* the Oficina's sessions waiting for him (oficina/painel.js's oficina-chamando): the tab and a bar on top of
+         every tab, pulsing, until they're answered */
+      .aba.chamando {
+        background: var(--amarelo);
+        border-color: var(--amarelo);
+        color: var(--navy);
+        animation: aba-chama 0.9s ease-in-out infinite alternate;
+      }
+      .aba.chamando small {
+        color: var(--navy);
+        font-weight: 600;
+      }
+      .chamada {
+        --cut: 12px;
+        display: block;
+        width: 100%;
+        margin: 0 0 8px;
+        padding: 12px 14px;
+        font: inherit;
+        font-size: 17px;
+        font-weight: 700;
+        text-align: left;
+        color: var(--navy);
+        background: var(--amarelo);
+        border: 0;
+        cursor: pointer;
+        animation: aba-chama 0.9s ease-in-out infinite alternate;
+      }
+      .chamada[hidden] {
+        display: none;
+      }
+      .chamada small {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      @keyframes aba-chama {
+        from {
+          filter: brightness(1);
+          box-shadow: 0 0 0 0 rgb(255 209 102 / 0.85);
+        }
+        to {
+          filter: brightness(1.15);
+          box-shadow: 0 0 0 5px rgb(255 209 102 / 0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .aba.chamando,
+        .chamada {
+          animation: none;
+        }
+      }
       .aba.no-ar .ponto {
         background: var(--loss);
         box-shadow: 0 0 0 3px rgb(181 48 49 / 0.35);
@@ -536,6 +588,7 @@
     </style>
   </head>
   <body>
+    <button type="button" class="chamada cortado" id="chamada" role="alert" hidden></button>
     <div class="abas" role="tablist" aria-label="Cena">
       <button type="button" role="tab" class="aba cortado" data-cena="terapia" id="aba-terapia" aria-controls="painel-terapia">
         <span class="ponto" aria-hidden="true"></span><b>Terapia</b><small>divã e sofá</small>
@@ -1510,6 +1563,23 @@
 
       montarPainelCinema($("painel-cinema"))
       montarPainelOficina($("painel-oficina"))
+      // a session waiting for him: the Oficina's tab turns yellow and a bar on top of whatever tab is open calls him
+      // (its own tab has the full list); a click opens the Oficina
+      const SMALL_OFICINA = $("aba-oficina").querySelector("small").textContent
+      const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+      addEventListener("oficina-chamando", (ev) => {
+        const lista = ev.detail ?? []
+        const aba = $("aba-oficina")
+        aba.classList.toggle("chamando", lista.length > 0)
+        aba.querySelector("small").textContent = lista.length ? (lista.length === 1 ? "1 sessão esperando você" : `${lista.length} sessões esperando você`) : SMALL_OFICINA
+        const barra = $("chamada")
+        barra.hidden = !lista.length
+        if (lista.length) {
+          const nomes = lista.map((c) => c.rotulo || c.nome)
+          barra.innerHTML = `${lista.length === 1 ? `${esc(nomes[0])} está esperando você` : `${lista.length} sessões esperando você`}<small>${lista.length > 1 ? `${nomes.map(esc).join(" · ")} · ` : ""}abrir a Oficina</small>`
+        }
+      })
+      $("chamada").addEventListener("click", () => abrir("oficina"))
       montarPainelTribunal($("painel-tribunal"))
       addEventListener("storage", (ev) => ev.key === "tribunal:cena" && aba === "tribunal" && mostrarStatus())
       setInterval(() => aba === "tribunal" && mostrarStatus(), 3000)

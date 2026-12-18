@@ -136,7 +136,10 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `~/.cache/muanlartins/oficina.json`) sends the scene (`GET /cena`) only the benches, by the label Luan typed. The
   sessions' own names (`claude agents --json`) go only to the Sala dock's Oficina tab (`oficina/painel.js`,
   `GET /painel`): put a session on a bench under a label, its colour, the order, take it off, and close the oficina
-  on screen (the shutter). **The host Claudinho** (2026-12-14, the "segundo cérebro"): Luan talks only to it, from
+  on screen (the shutter). A session waiting for him (a question, a permission, idle for his input) can't be missed
+  (Luan, 2026-12-18: "às vezes ele perde que a sessão está esperando"): a pulsing yellow block per session on top of
+  the tab, and from any of the Sala dock's tabs the Oficina's tab turned yellow and a bar above them all that opens it
+  (`oficina-chamando`). **The host Claudinho** (2026-12-14, the "segundo cérebro"): Luan talks only to it, from
   the same tab (hold to talk, through `scripts/oficina/voz.py` on legenda.py's mic and whisper, or typed), and it
   passes his words on to the benches' sessions and their answers back (`scripts/oficina/anfitriao.mjs`, a headless
   `claude -p` on Haiku with only ListAgents and SendMessage; `guarda.py`, its PreToolUse hook, refuses a message to
