@@ -469,8 +469,9 @@ plus 0.6 s); Luan picked that over leaving it or starting the match late.
    broadcast leaves or comes back, checked on the frames), `--apply` renders `Lives\<date>\<date> VOD.mp4`, which
    `youtube.py live` uploads in the place of Live.mp4, and `--pagina`, **last** (after the cuts, hooks, thumbnails
    and reels, which read the transcript on Live.mp4's clock), puts the live's chapters and transcript on the edit's
-   clock (the originals kept in `Lives\<date>\vod-original.json`). The Museu's "Ver na live" for that day's
-   viewers' matches still counts on Live.mp4's clock (`recordingStarts`): say so in the report.
+   clock (the originals kept in `Lives\<date>\vod-original.json`) and keeps the stretches as the page's `edicao`,
+   through which the Museu's "Ver na live" puts that day's viewers' games on the edit (a game the edit left out gets
+   no link). `--pagina` plans the stretches from Live.mp4's microphone: run it before the day is `--done`.
 2. (A file he uploaded in Studio himself still works: `live.py <date> --video <id>`, or the id in the record.)
 3. `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
    title, description (his summary, the game's line, Twitch first among the links and the Discord right after, chapters, the date, three

@@ -137,6 +137,9 @@ The frame is drawn in a fixed order; a module draws its own things at its phase,
 7. `"frente"`: in front of him (Sage's orb and wall, arrows, a drone)
 8. `"antesFx"` (Phoenix's fire between his palms), the particles (tone mapped, bloom), `"depoisFx"` (a glare over
    everything: Phoenix's flash)
+9. the cut-out (`recorte`), in the scenes that put him in their room, then `"depoisRecorte"`: what sticks out past
+   his body and must stay there (the Juiz's wig: drawn before it, its curls beyond his own hair went with the
+   background)
 
 ## A Valorant agent
 

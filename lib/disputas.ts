@@ -1,4 +1,5 @@
 import { SIGMA_API } from "@/lib/profile"
+import { naEdicao } from "@/lib/lives"
 import { CHANNEL } from "@/lib/twitch"
 
 /**
@@ -224,12 +225,22 @@ export function todos(ds: Disputa[]): (Campanha & { login: string; nome: string 
 /**
  * Where a game is in its live's video: `gravacoes` is each day's recording start (ms, the ranked sessions' `outputs`:
  * a VOD second is wall clock minus it) and `lives` the days whose live has its page. A game is kept by when it ended,
- * so this goes a little before (`antes` seconds). Null when that live has no page.
+ * so this goes a little before (`antes` seconds). A co-stream day's VOD is an edit (`edicoes`, the page's `edicao`):
+ * the second goes onto its clock, and a game the edit left out has none. Null when that live has no page.
  */
-export function naLive(em: number | undefined, gravacoes: Record<string, number>, lives: string[], antes = 30) {
+export function naLive(
+  em: number | undefined,
+  gravacoes: Record<string, number>,
+  lives: string[],
+  edicoes: Record<string, [number, number][]> = {},
+  antes = 30,
+) {
   if (!em) return null
   const dia = new Date(em).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
   const inicio = gravacoes[dia]
   if (!inicio || !lives.includes(dia) || em < inicio) return null
-  return { date: dia, at: Math.max(0, Math.round((em - inicio) / 1000) - antes) }
+  const at = Math.max(0, Math.round((em - inicio) / 1000) - antes)
+  if (!edicoes[dia]) return { date: dia, at }
+  const editado = naEdicao(edicoes[dia], at)
+  return editado === null ? null : { date: dia, at: editado }
 }
