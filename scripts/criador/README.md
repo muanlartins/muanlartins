@@ -481,15 +481,19 @@ Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorr
 
 Atualize o catálogo com `estilos.py`, confira `base:walter-white base:gus-fring base:jesse-pinkman base:rayquaza` com `receitas.py` e gere as miniaturas das peças e das quatro bases com `miniaturas.py`. Na vista de perfil, confira a aba sobre os óculos, o capuz atrás dos ombros e os anéis da cauda. Os quatro usam as ações comuns e deixam o gorro automático desligado na receita.
 
-Para o segundo lote, exporte `cardiga-xadrez` com `pecas.py`, `cabelo-de-temporas` com `cabelos.py` e a boca `cerrada` com `rosto.py`. A receita do Hector usa o corpo de pé e prende a campainha à mão esquerda. Exporte `campainha-de-balcao` e `canula-nasal` com `adereco.py`. Confira a cânula na base do nariz e os tubos atrás das orelhas.
+Para o segundo lote, exporte `cardiga-xadrez` com `pecas.py`, `cabelo-de-temporas` com `cabelos.py` e a boca `cerrada` com `rosto.py`. O Hector segura a campainha com a mão esquerda e usa a cadeira de rodas. Exporte `campainha-de-balcao`, `canula-nasal` e `cadeira-de-rodas` com `adereco.py`. Confira a cânula na base do nariz e os tubos atrás das orelhas.
 
-Os três iniciais usam `bracos-de-mascote` e `pes-de-mascote` de `pecas.py`. As patas seguem os ossos originais. Exporte `barriga-de-mascote` e os pares abaixo com `adereco.py`. Os olhos fazem parte dos capuzes. Cada receita continua editável no criador.
+A cadeira ocupa a cintura e as costas. A etiqueta `assento` centraliza a peça no quadril e mantém a postura das pernas do clipe `sentado`. Confira os pneus no chão, os sapatos sobre os pedais e as mãos acima do colo. O banco tem medidas fixas. Teste o encaixe ao mudar a largura do corpo.
 
-| Referência | Cabeça | Costas |
+Os três iniciais têm silhuetas próprias. Execute `blender -b base.blend --python <repo>/scripts/criador/fantasias.py -- <kit>` para exportar as máscaras e os trajes com o mesmo esqueleto. As primeiras peças de mascote continuam no catálogo para quem salvou a versão anterior.
+
+| Referência | Cabeça | Corpo |
 | --- | --- | --- |
-| [Bulbasaur](https://www.pokemon.com/us/pokedex/0001) | `capuz-de-broto` e manchas no Livre | `bulbo-de-folhas` |
-| [Charmander](https://www.pokemon.com/us/pokedex/0004) | `capuz-de-salamandra` | `cauda-de-fogo` |
-| [Squirtle](https://www.pokemon.com/us/pokedex/0007) | `capuz-de-tartaruga` | `casco-com-cauda` |
+| [Bulbasaur](https://www.pokemon.com/us/pokedex/0001) | `mascara-de-broto` | `traje-de-broto` com quatro patas e bulbo |
+| [Charmander](https://www.pokemon.com/us/pokedex/0004) | `mascara-de-brasa` | `traje-de-brasa` com cauda acesa |
+| [Squirtle](https://www.pokemon.com/us/pokedex/0007) | `mascara-de-casco` | `traje-de-casco` com placas e cauda em espiral |
+
+A etiqueta `mascara-integral` oculta o rosto humano. A etiqueta `traje-integral` cobre o corpo e mantém a forma das patas com as proporções da malha. O campo `ocupa` lista as peças incompatíveis. As cores da cabeça e do traje são independentes. A largura do enquadramento considera o alcance da cauda. Confira os recortes de corpo inteiro, arquibancada e cabeça e o mapa da bolinha. As feições esculpidas são fixas.
 
 Após rodar `estilos.py`, confira `base:hector-salamanca base:bulbasaur base:charmander base:squirtle` com `receitas.py`. Gere com `miniaturas.py` as quatro bases, as peças, a boca e as duas opções de mão da campainha.
 
