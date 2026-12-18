@@ -1,6 +1,7 @@
 {
   "_sobre": [
-    "Every way to take part in the live from the chat, in one place. Read by: the site's /canal/comandos (lib/commands.ts), the stand's tips, said by the channel's own fan (torcida.html, `dica`), scripts/comandos.py (StreamElements' commands, from `resposta`, and the Twitch panel's text).",
+    "Every way to take part in the live from the chat, in one place, grouped by where and when each works (`grupos`: always on the stand, its snacks and walks, the viewers' matches, the Aula, the Cinema, the end of the live, your numbers, links; each group's `id` is its anchor on the page and a union in lib/commands.ts). Read by: the site's /canal/comandos (lib/commands.ts), the stand's tips, said by the channel's own fan (torcida.html, `dica`), scripts/comandos.py (StreamElements' commands, from `resposta`, and the Twitch panel's text).",
+    "Each group: `titulo`, `texto` (a line under it), `nota` (optional, small: cooldowns, a credit) and `comandos`.",
     "Each command: `comando` (how to type it), `apelidos` (other ways that work), `uso` (how to show it, when it takes something after it), `texto` (what it does, for the site and the panel), `dica` (a tip for the stand's balloon), `resposta` (the chat bot's answer: only these go to StreamElements; ${...} are its variables, customapi answers in plain text; who typed it is ${sender.name} and ${sender}, since ${user.name} and ${user} become whoever the first word names when it is a Twitch account: `!rank ouro 2` went to the account \"ouro\" until 2026-12-08, so ${user} only where `@alguém` is meant) and `espera` (the bot's cooldown in seconds, per person and for everyone; 15 and 5 when not given).",
     "The stand's commands are comandos.js; the channel points' rewards, REWARDS in efeitos.html (keep `recompensas` the same: the dock copies a changed text to Twitch's reward by its title). `sigma` is how Σ come, for the site's /canal/sigma."
   ],
@@ -8,51 +9,37 @@
   "grupos": [
     {
       "id": "arquibancada",
-      "titulo": "Na arquibancada",
+      "titulo": "Sempre na arquibancada",
       "texto": "Quem está no chat vira torcedor na arquibancada da live, com o visual que montou no perfil. Esses comandos mexem o seu.",
-      "nota": "Um movimento a cada 8 segundos, um grito a cada 30, uma ola por vez pra live inteira. Também valem nos créditos e no tchau, no fim da live.",
+      "nota": "Um movimento a cada 8 segundos, um grito a cada 30, uma ola por vez pra live inteira. Também valem no fim da live.",
       "comandos": [
         { "comando": "!pula", "texto": "Seu torcedor pula.", "dica": "manda !pula e o seu torcedor pula" },
         { "comando": "!danca", "apelidos": ["!dança"], "texto": "Seu torcedor dança.", "dica": "!danca e o seu dança" },
         { "comando": "!comemora", "texto": "Seu torcedor faz a comemoração que você escolheu no perfil.", "dica": "!comemora: a comemoração do seu perfil" },
         { "comando": "!grito", "apelidos": ["!grita"], "texto": "Seu torcedor solta de novo o grito de chegada do seu perfil.", "dica": "!grito: seu grito de chegada, de novo" },
-        { "comando": "!ola", "texto": "Começa uma ola que passa pela arquibancada inteira.", "dica": "!ola e a arquibancada inteira faz a ola" },
-        { "comando": "!tchau", "uso": "!tchau ou !tchau e um recado", "texto": "No fim da live, no último minuto: seu torcedor acena e vem pra frente dando tchau (ou com o seu recado)." },
-        { "comando": "!torco", "apelidos": ["!torço"], "uso": "!torco e o time, como !torco gentle", "texto": "No cinema, quando o que passa na tela tem times: seu torcedor torce pro time que você escolher, com a sigla dele do lado do seu nome, e comemora quando ele ganha. Quem não escolhe torce pros dois. !torco os dois desfaz." },
-        { "comando": "!pergunta", "apelidos": ["!duvida", "!dúvida"], "uso": "!pergunta e a sua pergunta", "texto": "Na aula: seu torcedor senta na sala e levanta a mão, e a pergunta espera o professor te chamar." },
-        { "comando": "!merenda", "apelidos": ["!lanche"], "uso": "!merenda", "texto": "Na hora da merenda da aula: seu torcedor mostra o lanche que tirou da bolsa. Pode ser comum, raro ou lendário." },
-        { "comando": "!troca", "apelidos": ["!trocar"], "uso": "!troca e o @ de quem tá na sala, como !troca @fulano", "texto": "Na hora da merenda: oferece o seu lanche em troca do de alguém. Se a pessoa mandar !troca de volta em até um minuto, os lanches voam de uma carteira pra outra." },
-        { "comando": "!palpite", "apelidos": ["!palpites", "!bolao", "!bolão"], "uso": "!palpite, o time e o placar, como !palpite azul 2-1", "texto": "Nas partidas da torcida: o seu palpite pra próxima partida, com o time (azul, laranja, o nome dele ou de quem joga nele) e o placar, de gols numa MD1 e de jogos numa série (MD3: 2-0 ou 2-1). Seu torcedor mostra num balão. Placar exato vale 3 pontos, só o vencedor 1, e quem fizer mais pontos no torneio ganha 10 Σ." }
+        { "comando": "!ola", "texto": "Começa uma ola que passa pela arquibancada inteira.", "dica": "!ola e a arquibancada inteira faz a ola" }
       ]
     },
     {
-      "id": "bot",
-      "titulo": "Pro bot do chat",
-      "texto": "O bot do canal responde no chat.",
+      "id": "lanches",
+      "titulo": "Lanches e passeios",
+      "texto": "A arquibancada tem vida própria: os vendedores passam de vez em quando e a torcida come, bebe e conversa com quem tá do lado. Esses comandos chamam pro seu.",
+      "nota": "Cada um vale uma vez por minuto. Ideia de leila_m_30.",
       "comandos": [
-        {
-          "comando": "!comandos",
-          "texto": "O link desta página.",
-          "resposta": "Todos os comandos e jeitos de interagir com a live: https://muanlartins.com.br/canal/comandos"
-        },
-        {
-          "comando": "!sigma",
-          "apelidos": ["!sigmas"],
-          "uso": "!sigma ou !sigma @alguém",
-          "texto": "Quantos Σ você tem (ou alguém), o seu rank no canal, quanto falta pro próximo e as lives que você viu.",
-          "dica": "!sigma: quantos Σ você tem",
-          "resposta": "${customapi.https://p1rblei1o9.execute-api.us-east-1.amazonaws.com/sigma.txt?login=${user.name}&nome=${user}}",
-          "espera": [30, 3]
-        },
-        {
-          "comando": "!duelo",
-          "apelidos": ["!duelos"],
-          "uso": "!duelo ou !duelo @alguém",
-          "texto": "Quantas vitórias você tem no duelo de bolinhas (ou alguém), em quantos duelos, e o seu lugar no ranking.",
-          "dica": "!duelo: suas vitórias no duelo",
-          "resposta": "${customapi.https://p1rblei1o9.execute-api.us-east-1.amazonaws.com/duelo.txt?login=${user.name}&nome=${user}}",
-          "espera": [30, 3]
-        },
+        { "comando": "!pipoca", "texto": "O pipoqueiro passa pela arquibancada até o seu torcedor, que compra e come pipoca por um tempo.", "dica": "!pipoca e o pipoqueiro vem até você" },
+        { "comando": "!hamburguer", "apelidos": ["!hambúrguer", "!burger"], "texto": "O vendedor de hambúrguer vem até o seu torcedor.", "dica": "!hamburguer e o vendedor de hambúrguer vem até você" },
+        { "comando": "!refri", "apelidos": ["!refrigerante"], "texto": "O vendedor de refri vem até o seu torcedor, que bebe.", "dica": "!refri e o vendedor de refri vem até você" },
+        { "comando": "!pizza", "texto": "O vendedor de pizza vem até o seu torcedor.", "dica": "!pizza e o vendedor de pizza vem até você" },
+        { "comando": "!banheiro", "texto": "Seu torcedor levanta e vai ao banheiro. O lugar fica com um “volto já” e ele volta logo.", "dica": "!banheiro: seu torcedor dá uma saidinha" },
+        { "comando": "!soneca", "apelidos": ["!cochilo", "!dormir"], "texto": "Seu torcedor tira um cochilo até algo acontecer no jogo. Um gol acorda todo mundo.", "dica": "!soneca: seu torcedor tira um cochilo" }
+      ]
+    },
+    {
+      "id": "partidas",
+      "titulo": "Nas partidas da torcida",
+      "texto": "Quando a torcida joga Rocket League entre si: entra no sorteio, dá nome ao time e palpita no placar.",
+      "nota": "No Discord também: /jogar, /sair, /time e /rank.",
+      "comandos": [
         {
           "comando": "!jogar",
           "texto": "Entra no sorteio das partidas da torcida. A cada sorteio a lista começa de novo.",
@@ -81,11 +68,57 @@
           "resposta": "${customapi.https://p1rblei1o9.execute-api.us-east-1.amazonaws.com/rank.txt?login=${sender.name}&nome=${sender}&texto=${queryescape ${1:}}}",
           "espera": [5, 0]
         },
+        { "comando": "!palpite", "apelidos": ["!palpites", "!bolao", "!bolão"], "uso": "!palpite, o time e o placar, como !palpite azul 2-1", "texto": "O seu palpite pra próxima partida, com o time (azul, laranja, o nome dele ou de quem joga nele) e o placar, de gols numa MD1 e de jogos numa série (MD3: 2-0 ou 2-1). Seu torcedor mostra num balão. Placar exato vale 3 pontos, só o vencedor 1, e quem fizer mais pontos no torneio ganha 10 Σ." }
+      ]
+    },
+    {
+      "id": "aula",
+      "titulo": "Na aula",
+      "texto": "Quando eu dou aula na lousa, a torcida senta nas carteiras.",
+      "comandos": [
+        { "comando": "!pergunta", "apelidos": ["!duvida", "!dúvida"], "uso": "!pergunta e a sua pergunta", "texto": "Seu torcedor levanta a mão, e a pergunta espera o professor te chamar." },
+        { "comando": "!merenda", "apelidos": ["!lanche"], "uso": "!merenda", "texto": "Na hora da merenda: seu torcedor mostra o lanche que tirou da bolsa. Pode ser comum, raro ou lendário." },
+        { "comando": "!troca", "apelidos": ["!trocar"], "uso": "!troca e o @ de quem tá na sala, como !troca @fulano", "texto": "Na hora da merenda: oferece o seu lanche em troca do de alguém. Se a pessoa mandar !troca de volta em até um minuto, os lanches voam de uma carteira pra outra." }
+      ]
+    },
+    {
+      "id": "cinema",
+      "titulo": "No cinema",
+      "texto": "Quando a gente assiste alguma coisa junto, a torcida senta no cinema.",
+      "comandos": [
+        { "comando": "!torco", "apelidos": ["!torço"], "uso": "!torco e o time, como !torco gentle", "texto": "Quando o que passa na tela tem times: seu torcedor torce pro time que você escolher, com a sigla dele do lado do seu nome, e comemora quando ele ganha. Quem não escolhe torce pros dois. !torco os dois desfaz." }
+      ]
+    },
+    {
+      "id": "fim",
+      "titulo": "No fim da live",
+      "texto": "No último minuto, antes de a live fechar.",
+      "comandos": [
+        { "comando": "!tchau", "uso": "!tchau ou !tchau e um recado", "texto": "Seu torcedor acena e vem pra frente dando tchau (ou com o seu recado)." }
+      ]
+    },
+    {
+      "id": "numeros",
+      "titulo": "Seus números",
+      "texto": "O bot responde no chat, sobre você ou sobre alguém.",
+      "comandos": [
         {
-          "comando": "!agenda",
-          "apelidos": ["!proxima"],
-          "texto": "Quando é a próxima live e de qual jogo.",
-          "resposta": "${customapi.https://wtpv8afsak.execute-api.us-east-1.amazonaws.com/agenda.txt}"
+          "comando": "!sigma",
+          "apelidos": ["!sigmas"],
+          "uso": "!sigma ou !sigma @alguém",
+          "texto": "Quantos Σ você tem (ou alguém), o seu rank no canal, quanto falta pro próximo e as lives que você viu.",
+          "dica": "!sigma: quantos Σ você tem",
+          "resposta": "${customapi.https://p1rblei1o9.execute-api.us-east-1.amazonaws.com/sigma.txt?login=${user.name}&nome=${user}}",
+          "espera": [30, 3]
+        },
+        {
+          "comando": "!duelo",
+          "apelidos": ["!duelos"],
+          "uso": "!duelo ou !duelo @alguém",
+          "texto": "Quantas vitórias você tem no duelo de bolinhas (ou alguém), em quantos duelos, e o seu lugar no ranking.",
+          "dica": "!duelo: suas vitórias no duelo",
+          "resposta": "${customapi.https://p1rblei1o9.execute-api.us-east-1.amazonaws.com/duelo.txt?login=${user.name}&nome=${user}}",
+          "espera": [30, 3]
         },
         {
           "comando": "!perfil",
@@ -93,6 +126,24 @@
           "texto": "O link da sua página no site (ou da de alguém): o torcedor, os Σ, as medalhas, os duelos e os Pix. E onde montar o seu torcedor e o seu cartão.",
           "dica": "!perfil: o link da sua página no site",
           "resposta": "Página de ${user}: https://muanlartins.com.br/torcedor/${user.name} · monta o seu torcedor e o seu cartão em https://muanlartins.com.br/perfil"
+        }
+      ]
+    },
+    {
+      "id": "links",
+      "titulo": "Links",
+      "texto": "O bot responde no chat com o link.",
+      "comandos": [
+        {
+          "comando": "!comandos",
+          "texto": "O link desta página.",
+          "resposta": "Todos os comandos e jeitos de interagir com a live: https://muanlartins.com.br/canal/comandos"
+        },
+        {
+          "comando": "!agenda",
+          "apelidos": ["!proxima"],
+          "texto": "Quando é a próxima live e de qual jogo.",
+          "resposta": "${customapi.https://wtpv8afsak.execute-api.us-east-1.amazonaws.com/agenda.txt}"
         },
         {
           "comando": "!pix",

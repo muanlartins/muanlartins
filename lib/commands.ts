@@ -19,12 +19,21 @@ export interface Command {
   dica?: string
   /** The chat bot's answer (StreamElements). */
   resposta?: string
+  /** The bot's cooldown in seconds, per person and for everyone. */
+  espera?: [number, number]
 }
 
+/**
+ * The list is grouped by where and when a command works, so a viewer finds what to type right there: always on the
+ * stand, its snacks and walks, the viewers' matches, the Aula, the Cinema, the end of the live, their own numbers and
+ * the links. The id is the group's anchor on the page.
+ */
 export interface CommandGroup {
-  id: "arquibancada" | "bot"
+  id: "arquibancada" | "lanches" | "partidas" | "aula" | "cinema" | "fim" | "numeros" | "links"
   titulo: string
+  /** A line under the title: where it works. */
   texto: string
+  /** Small print under the list: how often, a credit. */
   nota?: string
   comandos: Command[]
 }

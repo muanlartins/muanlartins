@@ -155,9 +155,11 @@ export const channel = {
   comandos: {
     title: { pt: "Comandos", en: "Commands" },
     description: {
-      pt: "Tudo o que dá pra fazer na live pelo chat: mexer o seu torcedor, perguntar pro bot e trocar os pontos do canal da Twitch.",
-      en: "Everything you can do on the stream from the chat: move your fan, ask the bot and spend Twitch's channel points.",
+      pt: "Tudo o que dá pra mandar no chat da live, separado por onde e quando vale.",
+      en: "Everything you can type in the stream's chat, sorted by where and when it works.",
     },
+    /** Over the map of places and moments, each with its commands. */
+    map: { pt: "Onde vale cada um", en: "Where each one works" },
     /** The facts under the title. */
     meta: {
       commands: { pt: "Comandos", en: "Commands" },

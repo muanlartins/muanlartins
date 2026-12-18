@@ -115,6 +115,14 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "arquibancada-viva",
+    status: "agora",
+    tag: "live",
+    title: "Arquibancada viva",
+    text: "A torcida vive entre os lances: conversa, cochila, vai ao banheiro e compra pipoca, hambúrguer, refri e pizza dos vendedores.",
+    credits: [{ by: "leila_m_30" }],
+  },
+  {
     id: "retrospectiva",
     status: "proximo",
     tag: "site",
