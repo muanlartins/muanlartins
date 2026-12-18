@@ -1,0 +1,88 @@
+{
+  "data": "2026-12-13",
+  "nome": "respirar",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "capitulos": {
+    "1": "Partida 1: gol de ouro na prorrogação",
+    "2": "Partida 2: perdendo de 4 a 3, a pausa pra respirar",
+    "3": "Partida 3: 4 a 0"
+  },
+  "titulo": "Perdendo de 4 a 3, fui respirar no meio da partida",
+  "descricao": "2v2 ranqueado com o Duolingo nos intervalos da final da RLCS Club Kick-Off. Na primeira, um gol de ouro meu na prorrogação; na segunda, a gente perdia de 4 a 3 quando eu levei a live pra Respiração, e o Duolingo empatou enquanto eu respirava; na terceira, 4 a 0.",
+  "publicar": "2026-12-29T12:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "33:43.60",
+        "ate": "33:51.10",
+        "titulo": [
+          "0 A 2"
+        ],
+        "falas": [
+          [
+            "33:43.85",
+            "33:49.70",
+            "Não, não, eu tinha que ter recuado e ido defender o gol pra prevenir isso."
+          ],
+          [
+            "33:49.72",
+            "33:51.00",
+            "Ou entrado na bola, né?"
+          ]
+        ]
+      },
+      {
+        "de": "35:11.55",
+        "ate": "35:16.40",
+        "titulo": [
+          "3 A 3"
+        ],
+        "falas": [
+          [
+            "35:11.75",
+            "35:16.25",
+            "Não, eu fiz muita besteira! Não era isso que eu queria fazer."
+          ]
+        ]
+      },
+      {
+        "de": "35:39.55",
+        "ate": "35:42.40",
+        "titulo": [
+          "3 A 4"
+        ],
+        "falas": [
+          [
+            "35:39.75",
+            "35:42.00",
+            "Ah, eu não acredito nisso."
+          ]
+        ]
+      },
+      {
+        "fonte": "live",
+        "de": "35:48.45",
+        "ate": "35:54.00",
+        "titulo": [
+          "NO MEIO DA PARTIDA"
+        ],
+        "falas": [
+          [
+            "35:48.70",
+            "35:51.00",
+            "Preciso de um momento de respiração."
+          ]
+        ],
+        "titulo_lugar": "baixo"
+      }
+    ],
+    "pergunta": [
+      "A RESPIRAÇÃO",
+      "FUNCIONA?"
+    ]
+  }
+}
