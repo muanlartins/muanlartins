@@ -191,17 +191,19 @@ export function simular(semente, { rounds = 3, duracao = 90, intervalo = 6, apoi
     F.a.pontos += cartao.a
     F.b.pontos += cartao.b
     danoRound.push(dano)
-    ev(final, "fimRound", { round, cartao, pontos: { a: F.a.pontos, b: F.b.pontos } })
+    // an exchange or a count that runs past the bell ends first
+    const fimReal = Math.max(final, t + 0.3)
+    ev(fimReal, "fimRound", { round, cartao, pontos: { a: F.a.pontos, b: F.b.pontos } })
     // the corner's rest
     for (const k of ["a", "b"]) {
       F[k].folego = limitar(F[k].folego + 45, 0, 100)
       F[k].vida = Math.min(100, F[k].vida + 6)
     }
-    inicio = final + intervalo
+    inicio = fimReal + intervalo
     if (round === rounds) {
       const v = F.a.pontos === F.b.pontos ? null : F.a.pontos > F.b.pontos ? "a" : "b"
-      fim = { vencedor: v, como: v ? "pontos" : "empate", round, t: final + 0.5 }
-      ev(final + 0.5, "fim", { vencedor: v, como: fim.como, pontos: { a: F.a.pontos, b: F.b.pontos } })
+      fim = { vencedor: v, como: v ? "pontos" : "empate", round, t: fimReal + 0.5 }
+      ev(fimReal + 0.5, "fim", { vencedor: v, como: fim.como, pontos: { a: F.a.pontos, b: F.b.pontos } })
     }
   }
   return { eventos, ...fim, placar: { a: F.a.pontos, b: F.b.pontos }, estilo: { a: pick(F.a), b: pick(F.b) }, duracao: fim.t }
