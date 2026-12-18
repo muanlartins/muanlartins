@@ -507,6 +507,8 @@
         }
         torcida.append(f)
         Legenda.esconder(5400)
+        // A copy in another page (Conversa) whose own captions sit here: they step aside too.
+        if (parent !== window) parent.postMessage({ legenda: "esconder", ms: 5400 }, location.origin)
         setTimeout(() => f.remove(), 5400)
       }
 

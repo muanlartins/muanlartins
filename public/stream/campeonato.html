@@ -1142,7 +1142,8 @@
         }
       }
       /* Live captions (legenda.js; Luan, 2026-12-15: "em todo lugar possível na live"): the page's own, over every
-         screen (the stand's copy inside it never hears the Partidas dock, whose events reach only this page), centred
+         screen (the stand's copy inside it has legenda=0: OBS's events reach its frames too, so it showed a second
+         caption over the stand, 2026-12-18), centred
          between the camera and the followed player's card, just over the fans' heads; under the stingers. */
       .legenda {
         position: absolute;
@@ -5412,7 +5413,7 @@
           .filter((p) => params.has(p))
           .map((p) => `&${p}=${encodeURIComponent(params.get(p))}`)
           .join("")
-        Object.assign($("torcida"), { hidden: false, src: `torcida.html?cena=campeonato&x=560&largura=1320&altura=190&lugares=30&dicas=0${repassar}` })
+        Object.assign($("torcida"), { hidden: false, src: `torcida.html?cena=campeonato&x=560&largura=1320&altura=190&lugares=30&dicas=0&legenda=0${repassar}` })
         // Off the air it stops drawing (OBS's events reach only this page).
         const ativo = (sim) => paraTorcida({ torcida: "ativo", sim })
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))

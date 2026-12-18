@@ -116,6 +116,40 @@
         background: transparent;
         pointer-events: none;
       }
+      /* Live captions (legenda.js): the page's own since 2026-12-18 (Luan: over the match's numbers, which drew over
+         the stand copy's), where the stand's were, centred over it; over everything but the stingers. */
+      .legenda {
+        position: absolute;
+        left: 960px;
+        bottom: 216px;
+        z-index: 30;
+        translate: -50% 0;
+        width: fit-content;
+        max-width: 960px;
+        max-height: calc(2 * 1.25em + 20px);
+        overflow: hidden;
+        margin: 0;
+        padding: 8px 20px 12px;
+        background: rgb(0 20 71 / 0.86);
+        color: var(--klein-claro);
+        font-size: 34px;
+        font-weight: 600;
+        line-height: 1.25;
+        text-align: center;
+        opacity: 0;
+        transition:
+          opacity 0.4s var(--ease),
+          color 0.3s;
+      }
+      .legenda.final {
+        color: var(--paper);
+      }
+      .legenda.visivel {
+        opacity: 1;
+      }
+      .legenda.escondida {
+        opacity: 0;
+      }
       /* The minigames: each page draws its own box (with its title band above it) inside this one. */
       .jogo {
         position: absolute;
@@ -169,6 +203,7 @@
     </main>
     <script src="stream.js"></script>
     <script src="numeros.js"></script>
+    <script src="legenda.js"></script>
     <script>
       const border = frame(document.querySelector(".hole"), { band: 16, fill: "#001447" })
       const attention = plate(document.getElementById("plate"), `muanlartins<span class="accent">.com.br</span>`)
@@ -217,18 +252,14 @@
       function arquibancada() {
         const el = document.createElement("iframe")
         el.className = "torcida"
-        el.src = `torcida.html?cena=conversa&x=64&largura=1792&altura=200${repassar("demo", "pessoas", "canal", "natal", "api", "sigma")}`
+        // No captions in the copy (legenda=0): this page has its own, over the match's numbers (2026-12-18).
+        el.src = `torcida.html?cena=conversa&x=64&largura=1792&altura=200&legenda=0${repassar("demo", "pessoas", "canal", "natal", "api", "sigma")}`
         document.querySelector(".ground").after(el)
         aoVivo.push((sim) => el.contentWindow?.postMessage({ torcida: "ativo", sim }, location.origin))
-        // The live captions over the stand (legenda.js in the copy): OBS's events reach only this page, so pass on the
-        // Partidas dock's switch and the Anúncios dock's breaks (captions on during an ad, 2026-12-15).
-        for (const nome of ["muanlartins-torcida", "muanlartins-anuncios"]) {
-          addEventListener(nome, ({ detail }) => {
-            if (nome === "muanlartins-torcida" && detail?.tipo !== "legenda") return
-            const w = el.contentWindow
-            if (w) w.dispatchEvent(new w.CustomEvent(nome, { detail }))
-          })
-        }
+        // The stand's banners take the captions' place: it says when one shows.
+        addEventListener("message", ({ data, origin }) => {
+          if (origin === location.origin && data?.legenda === "esconder") Legenda.esconder(Number(data.ms) || 0)
+        })
       }
 
       /**
@@ -302,6 +333,14 @@
           }
         })
       }
+
+      // The live captions, switched on and off in the Partidas dock (its "Legendas ao vivo", sent to every source).
+      addEventListener("muanlartins-torcida", ({ detail }) => {
+        if (detail?.tipo === "legenda") Legenda.ligar(!!detail.ligado, detail.fala, detail.em)
+      })
+      // ?demo&legenda=demo: a sample caption now and then, to see where it sits.
+      if (params.has("demo") && params.get("legenda") === "demo")
+        setInterval(() => Legenda.mostrar("Olha essa jogada, eu achei que não ia dar, que lance, meu Deus do céu", true), 6000)
     </script>
   </body>
 </html>
