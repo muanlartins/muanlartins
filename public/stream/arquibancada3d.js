@@ -167,11 +167,13 @@ export function criarArquibancada(tela, opcoes = {}) {
   // From the centre: each row fills from its middle outwards (the first in the list at the front row's centre).
   const DO_CENTRO = !!opcoes.doCentro
   const CURTOS = !!opcoes.nomesCurtos
-  // `nomes: "agindo"` (the live's band, 2026-12-18, Luan: the names' riser "cobra muito espaço da arquibancada",
-  // the characters should be enough): no riser of names; a fan's name shows on a tag only while they do something
-  // (they arrive, use a command, ask for a snack), and the talker's is in their balloon. The busts take the room.
-  const SEM_NOMES = opcoes.nomes === "agindo"
+  // `nomes: "peito"` (the live's band, 2026-12-18, Luan: the names' riser "cobra muito espaço da arquibancada", but
+  // the names count): no riser of names, the busts take its room, and each name is a badge on its fan's chest, every
+  // other one a step higher so a long name has two seats' width; lit while they do something (they arrive, use a
+  // command, ask for a snack).
+  const SEM_NOMES = opcoes.nomes === "peito"
   const TAG_MS = 4500
+  const CRACHA = '600 14px "Space Grotesk", sans-serif'
   // One row (the live's bands; 2026-12-11, Luan: the faces as close as they can get, "dando o máximo de destaque"):
   // the shoulders may touch (PASSO units a fan, not 2.6), and while the band's height is what holds a fan back (a
   // few people), up to ESCONDE units of each bust stand behind the riser, the waist and the chest, so the same band
@@ -1219,24 +1221,52 @@ export function criarArquibancada(tela, opcoes = {}) {
     const t = agora - desde
     return t < 0 || t > TAG_MS ? 0 : Math.min(1, t / 200, (TAG_MS - t) / 400)
   }
-  function tags(lugares, L, D, cima, agora) {
-    g.font = NOME
+  function tags(lugares, L, D, cima, agora, passoX) {
+    g.font = CRACHA
     g.textAlign = "left"
     g.textBaseline = "middle"
+    const max = Math.max(40, 2 * passoX - 12)
+    const nos = []
+    const lit = []
     for (const [p, x] of lugares) {
-      const a = agindo(p, agora)
-      if (!a || p.vida?.tipo === "fora" || emprestados.has(p.login)) continue
-      let t = p.nome
-      while (t.length > 1 && g.measureText(t).width > 240) t = `${t.slice(0, -2)}…`
-      const w = g.measureText(t).width
-      const cx = entre(x, L + 14 + w / 2, D - 14 - w / 2)
-      const y = cima - 13
-      g.globalAlpha = a
-      cortado(cx - w / 2 - 6, y - 12, w + 12, 24, 5, PAPEL)
-      g.fillStyle = KLEIN
-      g.fillText(t, cx - w / 2, y)
+      if (p.vida?.tipo === "fora" || emprestados.has(p.login) || foco?.f === p) continue
+      // The rank's emblem before the name, inside the badge.
+      const e = p.emblema?.img ?? null
+      if (p.cracha?.nome !== p.nome || p.cracha.max !== max || p.cracha.e !== e) {
+        const com = e ? 17 : 0
+        let t = p.nome
+        while (t.length > 1 && g.measureText(t).width + com > max) t = `${t.slice(0, -2)}…`
+        p.cracha = { nome: p.nome, max, e, t, w: g.measureText(t).width + com }
+      }
+      const { t, w } = p.cracha
+      const alto = Math.round((p.alvo?.x ?? x) / passoX) % 2 === 1
+      const cx = entre(x, L + 10 + w / 2, D - 10 - w / 2)
+      const q = { p, t, w, cx, y: cima - (alto ? 31 : 12), a: agindo(p, agora) }
+      ;(q.a ? lit : nos).push(q)
     }
-    g.globalAlpha = 1
+    // The low ones first, so the high ones sit over their neighbours' shoulders; the lit ones over everything.
+    for (const q of [...nos.sort((a, b) => b.y - a.y), ...lit]) {
+      const { p, t, w, cx, y, a } = q
+      const e = p.cracha.e
+      const x0 = cx - w / 2
+      const tx = x0 + (e ? 17 : 0)
+      if (a < 1) {
+        g.globalAlpha = 0.9
+        cortado(x0 - 5, y - 9, w + 10, 18, 4, NAVY)
+        g.globalAlpha = 1
+        if (e) g.drawImage(e, x0 - 1, y - 7.5, 15, 15)
+        g.fillStyle = p.canal ? CLARO : PAPEL
+        g.fillText(t, tx, y + 0.5)
+      }
+      if (a > 0) {
+        g.globalAlpha = a
+        cortado(x0 - 5, y - 9, w + 10, 18, 4, PAPEL)
+        if (e) g.drawImage(e, x0 - 1, y - 7.5, 15, 15)
+        g.fillStyle = KLEIN
+        g.fillText(t, tx, y + 0.5)
+        g.globalAlpha = 1
+      }
+    }
   }
 
   const fotosDe = (f) => f.assento?.fotos ?? null
@@ -1401,7 +1431,8 @@ export function criarArquibancada(tela, opcoes = {}) {
         if ((m.prop || m.zzz) && Math.abs(m.rot) < 0.2) desenharProp(f, foto, f.x + m.dx, f.pe, k, m, agora)
         // Short names: the rank's emblem as a pin on the shirt, low on the left (clear of a shirt's number), on a navy
         // badge so it reads on any shirt, riding the moves but turns.
-        if (CURTOS && f.emblema?.selo && Math.abs(m.rot) < 0.35) {
+        // (With the names on the chest, the emblem is in their badge instead.)
+        if (CURTOS && !SEM_NOMES && f.emblema?.selo && Math.abs(m.rot) < 0.35) {
           // On the bust's lower left edge, over the riser's line, so a small fan's face and shirt stay clear (a bust
           // behind the riser: on its shoulder, sitting on the riser's line).
           const t = entre(Math.round(1.1 * k + 8), SELO_MIN, SELO_MAX)
@@ -1434,7 +1465,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       g.fillRect(L, cima, D - L, 2)
       g.globalAlpha = 1
       if (faixa >= 24 && lugares.length) rotulos.push([lugares, L, D, cima + faixa / 2 + 1.5, passoX, r, agora])
-      else if (SEM_NOMES && lugares.length) etiquetas.push([lugares, L, D, cima, agora])
+      else if (SEM_NOMES && lugares.length) etiquetas.push([lugares, L, D, cima, agora, passoX])
       else if (CURTOS) medidas.letras[r] = 0
     }
     // Names after every row, so nothing in front covers them.

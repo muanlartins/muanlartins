@@ -199,11 +199,11 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `olhaD` to `anda3`, with the hands' anchors for what they hold), never the channel's own fan; the life's pictures
   are baked only for whoever is about to use them, and freed after a while unused. Reduced motion or `vida: false`
   turns it off. `torcida.html?demo` keys: f a snack, y the bathroom, a a nap, 1 a tight end on and off, 2 a replay;
-  `stand.vidaAgora()` says who is doing what. **No riser of names in the live's band** (same day, Luan: it "cobra muito
-  espaço da arquibancada", the characters should say who is who): `torcida.html` asks `nomes: "agindo"`, so a name
-  shows only on a tag under the face for 4.5 s while its fan arrives, uses a command or asks for a snack (`agindo`), and
-  the talker's in their balloon; the 44 px of staggered names went to the busts. Começando, Já volto and the credits
-  keep their names.
+  `stand.vidaAgora()` says who is doing what. **No riser of names in the live's band** (same day, Luan: it "cobra muito espaço da arquibancada", but the
+  names count): `torcida.html` asks `nomes: "peito"`, so the 44 px of staggered names went to the busts and each name
+  is a badge on its fan's chest (navy, the rank's emblem before the name, 14 px), every other one a step higher so a
+  long name has two seats' width; lit (paper, Klein letters) while its fan arrives, uses a command or asks for a snack
+  (`agindo`). Começando, Já volto and the credits keep their riser of names.
 - **The rooms' balloons** (the Cinema, the Aula, the Terapia): up to three chat lines at once, kept apart and with
   Twitch's emotes as pictures, by `public/stream/baloes.js` (Luan, 2026-12-13: "quando 2… falam juntos os textos
   competem e 1 some"; until then a new line wiped the one being read). The game scenes' stand queues its lines at the

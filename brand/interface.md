@@ -107,10 +107,10 @@ o máximo de destaque possível"): a character on the live fills the room it has
 In a band, what holds a fan back is its height with few people and its width with many, so the stand hides the waist
 and the chest behind its riser while the height is short, and shows the whole bust once the row is full; a screen's
 3D fan lets the frame's empty room above the head go up behind the titles; a ball is as big as its row takes.
-**The characters say who they are** (Luan, 2026-12-18: the names' riser "cobra muito espaço da arquibancada"; "devemos
-ser capazes de reconhecer pelos personagens"): the live's band has no riser of names; a name shows only on a paper tag
-under the face while its fan does something (arrives, uses a command, asks for a snack), and the talker's in their
-balloon. The room goes to the busts.
+**Names on the chest, not on a riser** (Luan, 2026-12-18: the names' riser "cobra muito espaço da arquibancada"): the
+live's band gives that room to the busts and puts each name on a small navy badge on its fan's chest, the rank's
+emblem before it, every other badge a step higher so a long name has two seats' width; lit (paper, Klein letters)
+while the fan does something.
 
 ## Shape
 
