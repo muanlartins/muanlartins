@@ -5693,5 +5693,29 @@
     "nome": "Squirtle",
     "universo": "Pokémon",
     "pronto": "squirtle"
+  },
+  {
+    "id": "coringa",
+    "nome": "Coringa",
+    "universo": "Batman",
+    "pronto": "coringa"
+  },
+  {
+    "id": "pinguim-de-gotham",
+    "nome": "Pinguim",
+    "universo": "Batman",
+    "pronto": "pinguim-de-gotham"
+  },
+  {
+    "id": "batman",
+    "nome": "Batman",
+    "universo": "Batman",
+    "pronto": "batman"
+  },
+  {
+    "id": "arlequina",
+    "nome": "Arlequina",
+    "universo": "Batman",
+    "pronto": "arlequina"
   }
 ]
