@@ -349,13 +349,15 @@ def ladder(tier: str | None) -> int | None:
     return FAMILIES.index(family) * 3 + int(n) - 1 if family in FAMILIES and n.isdigit() else None
 
 
-def tier_after(got: dict, old: str | None, result: str | None = None) -> str:
+def tier_after(got: dict, old: str | None, result: str | None = None, estimado: bool = False) -> str:
     """The tier after a match: the one read, or, when only its family read, the known one if it's the same family, else
     where a single match lands (one tier at a time: up into the family's I, down into its III). A tier read more than
     one away, or against the result (down after a win, up after a loss), is a misreading (11-20: DIAMANTE III read as
-    II after a win): only its family counts."""
+    II after a win): only its family counts. Out of the placements (old "unranked") a family alone lands on its I, an
+    estimate (`estimado`) that the next full reading replaces whatever it says (12-18: after a season's reset the tier
+    word rarely reads with its number, and "unranked" was kept for days)."""
     tier = got.get("tier")
-    if tier and result and ladder(tier) is not None and ladder(old) is not None:
+    if tier and result and not estimado and ladder(tier) is not None and ladder(old) is not None:
         step = ladder(tier) - ladder(old)
         if abs(step) > 1 or (step < 0 and result == "win") or (step > 0 and result == "loss"):
             got = {"familia": tier.rpartition("-")[0]}
@@ -363,6 +365,8 @@ def tier_after(got: dict, old: str | None, result: str | None = None) -> str:
     if tier:
         return tier
     family = got.get("familia")
+    if family and old == "unranked":
+        return f"{family}-1" if family != "supersonic-legend" else family
     if not family or not old or old == "unranked":
         return old or "unranked"
     old_family = old.rsplit("-", 1)[0] if old != "supersonic-legend" else old
@@ -539,8 +543,11 @@ class Game:
                 self.fill_missed(missed, got["mmr"] - got["points"], live)
             if got.get("mmr") is not None:
                 old = self.state["ranks"].get(mode) or {}
-                rank = {"tier": tier_after(got, old.get("tier"), entry["result"]),
-                        "division": got.get("division") or old.get("division") or 1, "mmr": got["mmr"]}
+                tier = tier_after(got, old.get("tier"), entry["result"], bool(old.get("estimado")))
+                rank = {"tier": tier, "division": got.get("division") or old.get("division") or 1, "mmr": got["mmr"]}
+                # A tier guessed from its family alone stays a guess until one reads whole (see tier_after).
+                if tier != "unranked" and not got.get("tier") and (old.get("estimado") or old.get("tier") == "unranked"):
+                    rank["estimado"] = True
                 self.state["ranks"][mode] = rank
                 send({"tipo": "pontos", "partida": entry["id"], "modo": mode, "mmr": rank["mmr"], "pontos": got.get("points"),
                       "tier": rank["tier"], "divisao": rank["division"]})
