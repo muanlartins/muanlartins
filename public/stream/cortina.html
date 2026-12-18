@@ -12,15 +12,18 @@
       to one is this page closing as the switch starts and opening once every heavy page of the new scene says it's
       ready (`cena:carga:<page>`).
 
-      The same two Klein panels as transicao.html close in from opposite corners with their streaks and the mark draws
-      itself; if the load takes longer than the stinger would, the mark makes room for what's coming: the scene's name,
-      its page's own steps ("Abrindo a casa") on a bar that fills with them, whoever is arriving, and the chat's latest
-      lines. Then the panels pull back into the centre line as the stinger's do.
+      The same two Klein panels as transicao.html close in from opposite corners with their streaks, and as they meet a
+      card comes up on them: the mark small on top, "A seguir", the scene's name, its page's own steps ("Abrindo a
+      casa") on a bar that fills with them, whoever is arriving, and the chat's latest lines. OBS's stinger, opening,
+      uncovers that card whole (Luan, 2026-12-18: the stinger's mark left on the screen and then the loading coming
+      looked odd, "conectar melhor o stinger com o load pra ficar bem fluido e intencional"). It stays at least
+      CARTAO; once every page is ready the bar fills, "Tudo pronto" holds a beat (FINAL), the card fades and the
+      panels pull back into the centre line as the stinger's do, uncovering the scene.
 
       It is one OBS source ("Cortina") at the top of every scene, under OBS's own stinger. The switch is OBS's as
       always (the stinger, from any button, hotkey or dock): as it starts, the dock asks this page to close, and its
-      panels, the stinger's own shape a moment behind it, close unseen under the stinger's; the stinger opens on it
-      closed in the new scene, its mark where the stinger's was. Idle, the stage is hidden: nothing is painted.
+      panels, the stinger's own shape a moment behind it, close unseen under the stinger's; the stinger opens on its
+      card in the new scene. Idle, the stage is hidden: nothing is painted.
 
       Talks through the storage OBS's sources and docks share:
         cortina:pedido  (dock → here) { id, cena, paginas: [page], desde, em }; `desde`: loads that began before it
@@ -60,34 +63,22 @@
         display: grid;
         place-items: center;
       }
+      /* the mark already in its place over the title: the stinger, opening, uncovers the card whole */
       #mark > div {
         width: 560px;
         height: 560px;
-        transition: transform 0.7s var(--ease);
+        transform: translateY(-262px) scale(0.42);
       }
       #mark svg {
         width: 100%;
         height: 100%;
       }
-      .esperando #mark > div {
-        transform: translateY(-262px) scale(0.42);
-      }
-
-      /* What's coming, while it loads: only after the stinger's own time, so a quick load is just the stinger. */
+      /* What's coming, while it loads; faded in and out with the panels by render() */
       #espera {
         display: flex;
         flex-direction: column;
         align-items: center;
         padding-top: 430px;
-        opacity: 0;
-        transform: translateY(24px);
-        transition:
-          opacity 0.5s var(--ease),
-          transform 0.5s var(--ease);
-      }
-      .esperando #espera {
-        opacity: 1;
-        transform: none;
       }
       #cena {
         margin: 6px 0 0;
@@ -131,7 +122,7 @@
         animation: brilho 1.6s linear infinite;
         animation-play-state: paused;
       }
-      .esperando #barra::after {
+      .em-uso #barra::after {
         animation-play-state: running;
       }
       @keyframes brilho {
@@ -249,6 +240,9 @@
         $("b-streak").style.clipPath = t < 0.8 ? strip(FAR - lead, FAR - lead + leadWidth) : strip(FAR - trail - trailWidth, FAR - trail)
         // what's on the panels leaves with them
         $("conteudo").style.clipPath = t < 0.45 ? strip(FAR - lead, lead) : strip(trail, FAR - trail)
+        // the card comes up as the panels meet (under OBS's stinger, which then opens on it whole) and fades as they
+        // part, so the scene, not the card, is what the panels uncover
+        $("conteudo").style.opacity = t <= FECHADA ? ease(clamp((t - 0.42) / 0.25)) : 1 - ease(clamp((t - FECHADA) / 0.18))
         if (copies) {
           drawCopy(copies.branco, ease(clamp((t - 0.36) / 0.4)))
           drawCopy(copies.claro, ease(clamp((t - 0.46) / 0.4)))
@@ -267,7 +261,12 @@
       let fechouEm = 0
       let ultimo = 0
       let animando = false
-      const MOSTRA_ESPERA = 1.1 // s closed before the waiting screen shows (the stinger's hold, then a little)
+      // s covered before it may open: OBS's stinger uncovers the card ~0.85 s after the panels meet, and the card then
+      // stays a moment, so even a quick load reads as "A seguir", never a flash
+      const CARTAO = 1.6
+      // s with the bar full before it opens, once every page is ready
+      const FINAL = 0.65
+      let prontasEm = 0
       const LIMITE = 60 // s closed at most: a page that never says it's ready (a broken load) opens it anyway
 
       function avisar() {
@@ -312,12 +311,13 @@
         if (fase === "fechada" || fase === "fechando") {
           // already over the screen: only what it waits for changes
           if (antes?.cena !== p.cena) limparEspera()
+          prontasEm = 0
           if (fase === "fechada") avisar()
           return
         }
         limparEspera()
         stageEl.classList.add("em-uso")
-        stageEl.classList.remove("esperando")
+        prontasEm = 0
         // closing again while it opens picks up where the panels are: the leading edge's time at the covered width
         const coberto = fase === "abrindo" ? 1 - edges(t).trail / (SEAM + OVERLAP) : 0
         t = 0.45 * (1 - Math.cbrt(1 - Math.min(0.999, coberto)))
@@ -339,7 +339,7 @@
         fase = "aberta"
         t = 0
         render(0)
-        stageEl.classList.remove("em-uso", "esperando")
+        stageEl.classList.remove("em-uso")
         avisar()
       }
 
@@ -361,20 +361,22 @@
         for (const p of paginas) cargas.set(p, lerCarga(p))
         const lista = paginas.map((p) => cargas.get(p))
         const prontas = lista.every((c) => c?.fase === "pronta")
-        const fechadaHa = (performance.now() - fechouEm) / 1000
-        // the mark has drawn itself (the stinger's whole hold) before it opens, however quick the load
-        if (prontas && t >= FECHADA && fechadaHa > 0.15) return abrir()
+        const agora = performance.now()
+        const fechadaHa = (agora - fechouEm) / 1000
         if (fechadaHa > LIMITE) return abrir()
-        if (fechadaHa > MOSTRA_ESPERA) mostrarEspera(lista)
+        mostrarEspera(lista, prontas)
+        // all in: the bar fills, holds a beat, and the panels part
+        if (prontas) prontasEm ||= agora
+        else prontasEm = 0
+        if (prontasEm && fechadaHa > CARTAO && (agora - prontasEm) / 1000 > FINAL) abrir()
       }
 
-      function mostrarEspera(lista) {
-        stageEl.classList.add("esperando")
-        const fracao = lista.length ? lista.reduce((s, c) => s + (c?.fracao ?? 0), 0) / lista.length : 1
+      function mostrarEspera(lista, prontas) {
+        const fracao = prontas ? 1 : lista.length ? lista.reduce((s, c) => s + (c?.fracao ?? 0), 0) / lista.length : 1
         $("enche").style.transform = `scaleX(${Math.max(0.04, fracao)})`
         // the step of the page furthest behind: what it's still waiting for
         const atras = lista.filter((c) => c?.fase !== "pronta").sort((x, y) => (x?.fracao ?? 0) - (y?.fracao ?? 0))[0]
-        const passo = atras === undefined ? "Quase lá" : atras?.passo || "Carregando"
+        const passo = prontas ? "Tudo pronto" : atras?.passo || "Carregando"
         if ($("passo").textContent !== passo) $("passo").textContent = passo
         for (const c of lista) {
           for (const nome of c?.nomes ?? []) {
