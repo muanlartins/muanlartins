@@ -5639,5 +5639,11 @@
       },
       "livre": []
     }
+  },
+  {
+    "id": "hatsune-miku",
+    "nome": "Hatsune Miku",
+    "universo": "Vocaloid",
+    "pronto": "miku"
   }
 ]
