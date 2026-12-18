@@ -167,6 +167,11 @@ export function criarArquibancada(tela, opcoes = {}) {
   // From the centre: each row fills from its middle outwards (the first in the list at the front row's centre).
   const DO_CENTRO = !!opcoes.doCentro
   const CURTOS = !!opcoes.nomesCurtos
+  // `nomes: "agindo"` (the live's band, 2026-12-18, Luan: the names' riser "cobra muito espaço da arquibancada",
+  // the characters should be enough): no riser of names; a fan's name shows on a tag only while they do something
+  // (they arrive, use a command, ask for a snack), and the talker's is in their balloon. The busts take the room.
+  const SEM_NOMES = opcoes.nomes === "agindo"
+  const TAG_MS = 4500
   // One row (the live's bands; 2026-12-11, Luan: the faces as close as they can get, "dando o máximo de destaque"):
   // the shoulders may touch (PASSO units a fan, not 2.6), and while the band's height is what holds a fan back (a
   // few people), up to ESCONDE units of each bust stand behind the riser, the waist and the chest, so the same band
@@ -269,8 +274,8 @@ export function criarArquibancada(tela, opcoes = {}) {
     const n = Math.max(1, total)
     const frente = 26
     const passoX = Math.min(UMA, (W - 48) / n)
-    const escalonado = CURTOS && n > 1 && passoX < ESCALONA
-    const faixas = [escalonado ? 44 : 24]
+    const escalonado = !SEM_NOMES && CURTOS && n > 1 && passoX < ESCALONA
+    const faixas = [SEM_NOMES ? 8 : escalonado ? 44 : 24]
     const banda = altura - 4 - frente - faixas[0]
     const cimaDoFundo = frente + faixas[0]
     const livre = altura - cimaDoFundo
@@ -700,6 +705,7 @@ export function criarArquibancada(tela, opcoes = {}) {
   /** Someone from the chat: a snack (its vendor comes to them), the bathroom or a nap. */
   function pedirVida(f, tipo) {
     if (f.vida?.tipo === "fora") return false
+    f.pediuEm = performance.now()
     if (ITENS[tipo]) {
       quererVida(f)
       const adiante = vendedor && vendedor.tipo === tipo && (f.x - vendedor.x) * vendedor.sentido > arranjo.passoX * 0.6
@@ -1206,6 +1212,33 @@ export function criarArquibancada(tela, opcoes = {}) {
     for (const q of qs) if (aceso(q)) nome(q, q.y, false, true)
   }
 
+  // SEM_NOMES: the tag of whoever is doing something, over the riser under their face, fading in and out.
+  const agindo = (f, agora) => {
+    if (f.mov && agora < f.mov.ate) return 1
+    const desde = Math.max(f.pediuEm ?? -Infinity, f.animar && f.chegou != null ? f.chegou : -Infinity)
+    const t = agora - desde
+    return t < 0 || t > TAG_MS ? 0 : Math.min(1, t / 200, (TAG_MS - t) / 400)
+  }
+  function tags(lugares, L, D, cima, agora) {
+    g.font = NOME
+    g.textAlign = "left"
+    g.textBaseline = "middle"
+    for (const [p, x] of lugares) {
+      const a = agindo(p, agora)
+      if (!a || p.vida?.tipo === "fora" || emprestados.has(p.login)) continue
+      let t = p.nome
+      while (t.length > 1 && g.measureText(t).width > 240) t = `${t.slice(0, -2)}…`
+      const w = g.measureText(t).width
+      const cx = entre(x, L + 14 + w / 2, D - 14 - w / 2)
+      const y = cima - 13
+      g.globalAlpha = a
+      cortado(cx - w / 2 - 6, y - 12, w + 12, 24, 5, PAPEL)
+      g.fillStyle = KLEIN
+      g.fillText(t, cx - w / 2, y)
+    }
+    g.globalAlpha = 1
+  }
+
   const fotosDe = (f) => f.assento?.fotos ?? null
 
   function desenharFoto(foto, x, pe, k, m) {
@@ -1301,6 +1334,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     const fala = !foco ? 0 : menos ? Number(agora < foco.ate) : Math.min(suave(0, 320, agora - foco.em), suave(0, 360, foco.ate - agora))
     if (foco) foco.de = null
     const rotulos = []
+    const etiquetas = []
     const filas = Array.from({ length: R }, () => [])
     for (const f of todas.values()) if (f.alvo && f.alvo.f < R) filas[f.alvo.f].push(f)
 
@@ -1400,9 +1434,11 @@ export function criarArquibancada(tela, opcoes = {}) {
       g.fillRect(L, cima, D - L, 2)
       g.globalAlpha = 1
       if (faixa >= 24 && lugares.length) rotulos.push([lugares, L, D, cima + faixa / 2 + 1.5, passoX, r, agora])
+      else if (SEM_NOMES && lugares.length) etiquetas.push([lugares, L, D, cima, agora])
       else if (CURTOS) medidas.letras[r] = 0
     }
     // Names after every row, so nothing in front covers them.
+    for (const e of etiquetas) tags(...e)
     for (const r of rotulos) {
       g.globalAlpha = 1 - 0.85 * (escuros[r[5]] ?? 0)
       ;(CURTOS ? nomesCurtos : nomes)(...r)

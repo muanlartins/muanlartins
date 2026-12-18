@@ -190,7 +190,10 @@ export const MIGALHAS = {
  */
 export function desenharBandeja(g, tipo, x, y, u, { pescoco = null } = {}) {
   const it = ITENS[tipo]
-  const w = u * 3.4
+  // As wide as its name needs (HAMBÚRGUER is the longest), never narrower than its three snacks.
+  const fonte = `700 ${Math.max(10, Math.round(u * 0.62))}px "Space Grotesk", sans-serif`
+  g.font = fonte
+  const w = Math.max(u * 3.4, g.measureText(it.nome.toUpperCase()).width + u * 1.1)
   const h = u * 1.05
   if (pescoco) {
     g.strokeStyle = NAVY
@@ -207,7 +210,7 @@ export function desenharBandeja(g, tipo, x, y, u, { pescoco = null } = {}) {
   const caixa = [[x - w / 2 + c, y], [x + w / 2, y], [x + w / 2, y + h - c], [x + w / 2 - c, y + h], [x - w / 2, y + h], [x - w / 2, y + c]]
   poli(g, caixa, it.cor)
   contorno(g, caixa, Math.max(1.5, u * 0.1))
-  g.font = `700 ${Math.max(10, Math.round(u * 0.62))}px "Space Grotesk", sans-serif`
+  g.font = fonte
   g.textAlign = "center"
   g.textBaseline = "middle"
   g.fillStyle = PAPEL

@@ -277,7 +277,7 @@
       document.documentElement.style.setProperty("--meio", `${X + LARGURA / 2}px`)
       document.documentElement.style.setProperty("--esquerda", `${X}px`)
       Object.assign(torcida.style, { left: `${X}px`, width: `${LARGURA}px` })
-      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, trilho: "#001447" })
+      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, nomes: "agindo", trilho: "#001447" })
       // Twitch sends who was already there as JOINs over the first seconds; they all arrive at once, unanimated.
       const ASSENTANDO_MS = 15000
 
