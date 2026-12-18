@@ -147,6 +147,14 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "cortina",
+    date: "2026-12-18",
+    tag: "live",
+    title: "Cortina entre as cenas",
+    text: "As cenas em 3D só carregam quando entram, atrás de uma cortina que mostra o que vem aí e quem está chegando.",
+    media: [media("cortina", "A cortina entre as cenas: \"A seguir: Festa\", o passo do carregamento numa barra e os nomes de quem está chegando")],
+  },
+  {
     id: "tribunal",
     date: "2026-12-15",
     tag: "live",

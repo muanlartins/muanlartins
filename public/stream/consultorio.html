@@ -226,6 +226,12 @@
     <script src="stream.js"></script>
     <script src="consultorio-musica.js"></script>
     <script>
+      // OBS loads this page only while Terapia is on the air, under the Cortina (stream.js, "Heavy scenes load only
+      // when they come on"): whether it's on the air now, and this load's steps for the Cortina. Here, before the
+      // module waits for three.js, so the Cortina follows this load from its first moment (and the music hears it).
+      const aoMudarAr = new Set() // the listeners: the music's, below, and the module's
+      const ar = noArDa(/^terapia$/i, (sim) => aoMudarAr.forEach((f) => f(sim)))
+      const carregamento = carga(ar).passo("Abrindo o consultório", 0.05)
       // The music: scheduled a little ahead, paused with the context while the scene is off the air.
       window.musica = null
       if (!params.has("mudo")) {
@@ -241,7 +247,8 @@
           m.agendar(ctx.currentTime + 1.2)
         }
         setInterval(agendar, 300)
-        addEventListener("obsSourceActiveChanged", ({ detail }) => (detail?.active ? ctx.resume() : ctx.suspend()))
+        aoMudarAr.add((sim) => (sim ? ctx.resume() : ctx.suspend()))
+        if (!ar.sim) ctx.suspend()
         // A browser outside OBS starts sound only after a click.
         addEventListener("click", () => ctx.resume())
         window.musica = { harpa: () => ctx.state === "running" && m.harpa() }
@@ -250,8 +257,11 @@
       alternate(10, attention)
       if (params.get("topico")) document.getElementById("topic").textContent = params.get("topico")
       // The chat's lines only seat their fans and fill their balloons (the box is hidden); ?demo: the page's own sample
-      // people (below) take the couch.
-      chat(document.getElementById("chat"), { max: 8, aoFalar: (m) => !params.has("demo") && window.noConsultorio?.(m) })
+      // people (below) take the couch. Lines that come before the module is up (the history can beat three.js's
+      // download) wait for it in `falasAntes`: until 2026-12-18 they were dropped, and with them who was already talking.
+      const falasAntes = []
+      const aoFalar = (m) => !params.has("demo") && (window.noConsultorio ? window.noConsultorio(m) : falasAntes.push(m))
+      chat(document.getElementById("chat"), { max: 8, aoFalar })
     </script>
     <script type="module">
       import * as THREE from "three"
@@ -265,6 +275,7 @@
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const NATALINO = params.has("natal") || dezembro()
       const NAVY = "#001447"
+      carregamento.passo("Montando o consultório", 0.15)
       const W = 1920
       const H = 1080
 
@@ -630,10 +641,47 @@
       // ---------- the people ----------
       const looks = new Map() // login → appearance from /perfil (null: the one their login gives)
       const nomes = new Map()
-      const falas = [] // { login, quando } of the last 30 minutes
+      const falas = [] // { login, quando } of the last 30 minutes, oldest first
       const naSala = new Map() // login → { boneco, onde: "sofa"|"diva", lugar, chegou, falouEm, balao, rotulo, piscaAte }
       let paciente = null
       let pacienteDesde = 0
+      // Kept in the storage (2026-12-18): OBS shuts this page down off the air now, and a fresh load had only the
+      // history's last 20 lines to pick the patient from, so the divan could change hands on every return to Terapia.
+      // The last 30 minutes' lines (who and when, never what), their names, and the patient with since when.
+      const CONVERSA = params.has("demo") ? "consultorio:conversa:demo" : "consultorio:conversa"
+      {
+        try {
+          const g = JSON.parse(localStorage.getItem(CONVERSA) || "null")
+          // a patient from over 3 hours ago is another live's
+          if (g && Date.now() - g.em < 3 * 3600000) {
+            for (const [login, quando] of g.falas ?? []) if (Date.now() - quando < 30 * 60000) falas.push({ login, quando })
+            for (const [login, nome] of Object.entries(g.nomes ?? {})) nomes.set(login, nome)
+            if (g.paciente) [paciente, pacienteDesde] = [g.paciente, g.pacienteDesde ?? 0]
+          }
+        } catch {
+          // A broken entry: from the chat's history alone, as before.
+        }
+      }
+      let guardando = 0
+      function guardarConversa() {
+        if (guardando) return
+        guardando = setTimeout(() => {
+          guardando = 0
+          const quem = new Set(falas.map((x) => x.login))
+          const conversa = {
+            em: Date.now(),
+            falas: falas.filter((x) => Date.now() - x.quando < 30 * 60000).map((x) => [x.login, x.quando]),
+            nomes: Object.fromEntries([...nomes].filter(([l]) => quem.has(l) || l === paciente)),
+            paciente,
+            pacienteDesde,
+          }
+          try {
+            localStorage.setItem(CONVERSA, JSON.stringify(conversa))
+          } catch {
+            // Storage full or off: the next load starts from the history.
+          }
+        }, 500)
+      }
       const rotulos = document.getElementById("rotulos")
       const livre = document.getElementById("livre")
 
@@ -664,7 +712,14 @@
         rotulos.append(rotulo)
         const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, falouEm: 0, balao: null, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
         // the legs are measured once it's fully in (its hat too): before that the pose isn't the clip's
-        b.pronto.then((ok) => { if (ok) f.carregado = true })
+        b.pronto
+          .catch(() => false)
+          .then((ok) => {
+            f.veio = true // in or not, the load's wait is over (prepararConsultorio)
+            if (!ok) return
+            f.carregado = true
+            if (!f.sai) carregamento.chegou(nomes.get(login) ?? login)
+          })
         return f
       }
 
@@ -833,6 +888,7 @@
           if (fioDe && fioDe !== paciente) limparFio()
           pacienteDesde = agora
           if (paciente) window.musica?.harpa()
+          guardarConversa()
         }
         const livres = fixosSofa.filter((l) => !l).length
         const noSofa = [...ultimas]
@@ -955,8 +1011,14 @@
       window.noConsultorio = ({ user, name, text, emotes, broadcaster, quando }) => {
         const login = String(user).toLowerCase()
         if (broadcaster || login.startsWith("justinfan") || Date.now() - quando > 30 * 60000) return
+        // a line kept from before this load, which the history brings again: counted and shown then
+        if (falas.some((x) => x.login === login && x.quando === quando)) return
         if (name) nomes.set(login, name)
-        falas.push({ login, quando })
+        // in order (the history's lines may come after live ones)
+        let k = falas.length
+        while (k && falas[k - 1].quando > quando) k--
+        falas.splice(k, 0, { login, quando })
+        guardarConversa()
         fila = fila.then(arrumar).then(() => {
           const f = naSala.get(login)
           if (!f || f.sai) return
@@ -967,6 +1029,7 @@
           falanteAte = performance.now() + 2600
         })
       }
+      for (const m of falasAntes.splice(0)) window.noConsultorio(m)
 
       // ---------- each frame ----------
       const v = new THREE.Vector3()
@@ -995,12 +1058,15 @@
         return camera.position.clone().addScaledVector(raio, longe)
       })()
       const ease = (x) => 1 - (1 - x) ** 3
-      let noAr = true
-      addEventListener("obsSourceActiveChanged", ({ detail }) => {
-        noAr = !!detail?.active
-        // The Sala dock opens on the scene on the air (sala-painel.html).
-        if (noAr) localStorage.setItem("sala:cena", JSON.stringify({ cena: "terapia", em: Date.now() }))
+      // On the air (`ar`, in the script before): only then it draws, and a fan leaving sinks away instead of vanishing.
+      let noAr = ar.sim
+      // The Sala dock opens on the scene on the air (sala-painel.html).
+      const entrouNoAr = () => localStorage.setItem("sala:cena", JSON.stringify({ cena: "terapia", em: Date.now() }))
+      aoMudarAr.add((sim) => {
+        noAr = sim
+        if (sim) entrouNoAr()
       })
+      if (noAr) entrouNoAr()
       let ultimo = 0
       const baloes = []
       function quadro_(agora) {
@@ -1098,6 +1164,44 @@
 
       // Luan's picks from before the page opened seat their people at once (after `noAr`, which `sair` reads).
       fila = fila.then(arrumar)
+
+      // ---------- the load, for the Cortina ----------
+      // Ready once the room is up and whoever is there as it opens is seated with their character in: the patient and
+      // the couch from the lines kept and the chat's history (recent-messages, its request seen in the page's resource
+      // timing), and Luan's pins. 25 s from the page's start at most: whoever comes later sits on the air.
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+      async function prepararConsultorio() {
+        const LIMITE = 25000 // performance.now() counts from the page's start
+        carregamento.passo("Chamando os pacientes", 0.3)
+        const historicoVeio = () => performance.getEntriesByType("resource").some((e) => e.name.includes("recent-messages.robotty.de"))
+        // (?demo's sample people come within 2 s)
+        const ate = Math.min(LIMITE, params.has("demo") ? 2000 : 6000)
+        while (performance.now() < ate && (params.has("demo") || !historicoVeio())) await espera(100)
+        // its lines applied (a moment after the response) and their seating queued
+        await espera(100)
+        let quieta = null
+        while (performance.now() < LIMITE) {
+          const agora = fila
+          agora.then(
+            () => (quieta = agora),
+            () => (quieta = agora),
+          )
+          await espera(120)
+          const vistos = [...naSala.values()].filter((f) => !f.sai)
+          const vieram = vistos.filter((f) => f.veio).length
+          if (vistos.length) carregamento.passo("Sentando os pacientes", 0.3 + (0.6 * vieram) / vistos.length)
+          if (quieta === fila && vieram === vistos.length) break
+        }
+        carregamento.passo("Acendendo as luzes", 0.92)
+        // Every material and shadow compiled now, not on the first frames on the air.
+        try {
+          render.compile(cena, camera)
+        } catch {
+          // A lost context: the first frames compile it.
+        }
+        carregamento.pronta()
+      }
+      prepararConsultorio()
 
       // ?demo: sample people talking, some more than others.
       if (params.has("demo")) {

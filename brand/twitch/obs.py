@@ -517,6 +517,21 @@ court_back = browser("Tela · Tribunal fundo", "tribunal.html?fundo")
 court = browser("Tela · Tribunal", "tribunal.html?recorte")
 court["settings"]["reroute_audio"] = True
 court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# Heavy scenes load only when they come on (2026-12-18, Luan: "a gente realmente quer evitar carregamentos ou que
+# páginas consumam nossos recursos quando não estão sendo usadas", and their entrances looked broken: kept alive off the
+# air, they only paused, and drew everything that came meanwhile for the first time on the air). Their pages shut down
+# while no scene holds them and load when one comes on, under the Cortina (below): stream.js's `noArDa` and `carga`,
+# the Efeitos dock asking it to hold. Permission 2 lets a page that opened already on the air ask which scene is on
+# (getCurrentScene). What a page kept only in memory went to the sources' shared storage with it (the Tribunal's cell,
+# the Terapia's patient); the Campeonato stays alive (its post-game lives in memory, and it's mostly HTML).
+LOAD_ON_AIR = (party, court_back, court, cinema, workshop, workshop_front, classroom, therapy, podcast)
+for page in LOAD_ON_AIR:
+    page["settings"].update(shutdown=True, webpage_control_level=2)
+    SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0].update(shutdown=True, webpage_control_level=2)
+# The Cortina (cortina.html): a stinger that holds, at the top of every scene, so it's in the scene a switch leaves and
+# in the one it goes to. As a switch starts, the Efeitos dock asks it to close (unseen under OBS's stinger) and it
+# opens when the new scene's heavy pages say they're ready. Idle it paints nothing.
+curtain = browser("Cortina", "cortina.html")
 # His camera behind the bench, its middle over the judge's chair: the bench's top is at y 255 (tribunal.html, BURACO).
 # Raised on 2026-12-17 (Luan, live: only his forehead showed over the bench): his face above it, on the throne.
 in_court = {"pos": (575, -96), "bounds": (720, 405)}
@@ -634,6 +649,12 @@ for each in scenes:
     each["settings"]["id_counter"] += len(extra)
     if each["name"] in HOTKEYS:
         each["hotkeys"] = {"OBSBasic.SelectScene": [{"key": HOTKEYS[each["name"]]}]}
+# The Cortina over everything in every scene (the Lance ruim's layer sits inside Jogo, which has it).
+for each in scenes:
+    if each is bad_play_layer:
+        continue
+    each["settings"]["id_counter"] += 1
+    each["settings"]["items"].append(item(curtain, each["settings"]["id_counter"]))
 # The games fill their box keeping their aspect ratio rather than cropping.
 for captured in scenes:
     for each in captured["settings"]["items"]:
@@ -657,7 +678,7 @@ collection = {
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
                          various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_front, court_back, court, calm, call_in_game, call_in_talk, podcast,
-                         cinema, cinema_window, captions] + apps + sounds
+                         cinema, cinema_window, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,

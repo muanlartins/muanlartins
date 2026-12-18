@@ -103,7 +103,25 @@
       const DEMO = params.has("demo") ? Number(params.get("demo")) || 30 : 0
       const QUEM = (params.get("quem") || CHANNEL).toLowerCase()
       const MOSTRA_FPS = params.has("fps")
+
+      // ---------- on the air, and the Cortina while it loads ----------
+      // OBS shuts this page down off the air and opens it on the air, under the Cortina (stream.js, "Heavy scenes load
+      // only when they come on"): asked here, before the first `await`, so the page knows it opened on the air (it
+      // waited for the house before listening, and stayed frozen) and the Cortina hears every step of the load.
       let noAr = !EM_OBS
+      function noArAgora(sim) {
+        if (sim === noAr) return
+        noAr = sim
+        if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "festa", em: Date.now() }))
+      }
+      const ar = noArDa(/festa/i, noArAgora)
+      noArAgora(ar.sim)
+      const cortina = carga(ar)
+      cortina.passo("Abrindo a casa", 0)
+      // the Cortina never hangs: 25 s after the page opened it's ready with whatever is in (the house and the people
+      // compiled once they're there: `ficarPronta`, below)
+      let aoLimite = () => cortina.pronta()
+      setTimeout(() => aoLimite(), Math.max(0, 25000 - performance.now()))
 
       // ---------- the renderer ----------
       const render = new THREE.WebGLRenderer({ canvas: $("mundo"), antialias: true, powerPreference: "high-performance" })
@@ -129,8 +147,10 @@
       // the baked rooms' GLBs (~70 MB) are out of git like the characters: the site serves them from /personagens/festa/casa/
       // (publicar_personagens.py's festa-casa); a local checkout has them beside the code (scripts/festa/blender/)
       const BASE_CASA = params.get("casa_base") ?? (/^(localhost|127\.)/.test(location.hostname) ? new URL("./festa/casa/", location.href).href : "/personagens/festa/casa/")
-      const casa = ASSADA ? paraAFesta(await montarCasaAssada({ largura: W, altura: H, base: BASE_CASA }), cena) : await montarCasa()
+      // the house is half the Cortina's bar (~70 MB), the people the rest
+      const casa = ASSADA ? paraAFesta(await montarCasaAssada({ largura: W, altura: H, base: BASE_CASA, aoProgresso: (k) => cortina.passo("Abrindo a casa", 0.5 * k) }), cena) : await montarCasa()
       cena.add(casa.grupo)
+      cortina.passo("Chamando a galera", 0.5)
       // the baked house walks on a finer grid read off its geometry (the old one on its boxes)
       const nav = ASSADA ? criarNav(casa.colisores, LIMITES, { celula: 0.2, raio: 0.2, solidos: casa.solidos }) : criarNav(casa.colisores, LIMITES)
       const bordaDaPiscina = casa.colisores.find((c) => c.x0 === casa.agua.x0 && c.z0 === casa.agua.z0 && c.x1 === casa.agua.x1)
@@ -149,13 +169,23 @@
       ]
       // the drone's every other shot goes round someone in the chat now (Luan, 2026-12-15: whoever is online stands
       // out: a Klein ring under them, a red dot on their plate, and the drone's eye), never the same twice in a row
-      const vistosPeloDrone = []
+      // (kept in `festa:drone` too: the page opens again each time the scene comes back, and the drone shouldn't start
+      // over on whoever it showed last time; an hour on, they're due again)
+      const vistosPeloDrone = (() => {
+        try {
+          const v = JSON.parse(localStorage.getItem("festa:drone") || "null")
+          return v && Date.now() - v.em < 3600e3 ? v.logins.filter((l) => typeof l === "string") : []
+        } catch {
+          return []
+        }
+      })()
       function alguemOnline() {
         const candidatos = [...gente.pessoas.values()].filter((p) => online.has(p.login) && p.carregado && !p.saindo && !vistosPeloDrone.includes(p.login))
         if (!candidatos.length) return vistosPeloDrone.length ? (vistosPeloDrone.length = 0, null) : null
         const p = candidatos[Math.floor(Math.random() * candidatos.length)]
         vistosPeloDrone.push(p.login)
         if (vistosPeloDrone.length > Math.min(8, Math.floor(candidatos.length / 2) + 1)) vistosPeloDrone.shift()
+        localStorage.setItem("festa:drone", JSON.stringify({ logins: vistosPeloDrone, em: Date.now() }))
         return p
       }
       const cam = criarCamera(camera, { paredes: casa.paredes, comodos: COMODOS, planos: ASSADA ? PLANOS_ASSADA : null, corte: casa.corte ?? null, alguem: ASSADA ? alguemOnline : null })
@@ -202,20 +232,67 @@
       const torcida = new Set()
       // the activities' queue and the dock's hand on them (festa/atividades.js, made with the rooms' life below)
       let atividades = null
+      // The first batch, for the Cortina: the Festa is ready to be seen once the house, Luan and the first LEVA people
+      // to come in (the chat online first, then the torcida, as they enter) have their characters, never the whole
+      // torcida (up to 150), and 25 s after the page opened whatever is in (`ficarPronta`). The rest keep coming under
+      // the open Cortina, placed at once (`ja`) for the first 25 s.
+      const LEVA = 24
+      const leva = { tomados: new Set(), carregando: new Set(), esperados: null, pronta: false }
       async function entrar(login, { ja = ASSADA && performance.now() / 1000 - inicio < 25 } = {}) {
         if (login === QUEM || gente.pessoas.has(login)) return
-        presentes.add(login)
-        await lerLooks([login])
-        if (!presentes.has(login) || gente.pessoas.has(login)) return
-        const { ref, cor } = refDe(login)
-        // some come in swimwear and only they go in the pool (festa/banho.js)
-        // A kit without the swim pieces (the published one, until they ship) lets the bathers in as they are
-        const banhista = ehBanhista(login)
-        const deMaio = banhista ? deBanho(ref, login, await catalogo) : null
-        roupas.set(login, { ref, cor })
-        // the baked house: whoever is there when it starts is already at the party
-        gente.chegar(login, { cor, banho: !!deMaio || (banhista && !temBanho(await catalogo)) }, deMaio ?? ref, { ja })
+        const naLeva = !leva.pronta && !leva.tomados.has(login) && leva.tomados.size < LEVA
+        if (naLeva) leva.tomados.add(login), leva.carregando.add(login)
+        try {
+          presentes.add(login)
+          await lerLooks([login])
+          if (!presentes.has(login) || gente.pessoas.has(login)) return
+          const { ref, cor } = refDe(login)
+          // some come in swimwear and only they go in the pool (festa/banho.js)
+          // A kit without the swim pieces (the published one, until they ship) lets the bathers in as they are
+          const banhista = ehBanhista(login)
+          const deMaio = banhista ? deBanho(ref, login, await catalogo) : null
+          roupas.set(login, { ref, cor })
+          // the baked house: whoever is there when it starts is already at the party
+          gente.chegar(login, { cor, banho: !!deMaio || (banhista && !temBanho(await catalogo)) }, deMaio ?? ref, { ja })
+          // their name on the Cortina as their character comes in (it takes names only until it opens)
+          if (await gente.pessoas.get(login)?.boneco.pronto) cortina.chegou(login)
+        } finally {
+          if (naLeva) {
+            leva.carregando.delete(login)
+            verSePronta()
+          }
+        }
       }
+      // who the first batch is, once the list of who's coming is known (the torcida's, ?demo's; empty when the API failed)
+      function levaConhecida(quantos) {
+        leva.esperados = Math.min(LEVA, quantos)
+        verSePronta()
+      }
+      let euPronto = false
+      function verSePronta() {
+        if (leva.pronta) return
+        const chegaram = leva.tomados.size - leva.carregando.size
+        const de = Math.max(leva.esperados ?? 0, leva.tomados.size)
+        cortina.passo(chegaram ? `Chamando a galera · ${chegaram} de ${de}` : "Chamando a galera", 0.55 + 0.35 * (chegaram / Math.max(1, de)))
+        if (euPronto && leva.esperados != null && leva.tomados.size >= leva.esperados && !leva.carregando.size) ficarPronta()
+      }
+      // ready: the shaders compiled now, under the Cortina, rather than in the first frames on the air; then stream.js's
+      // `pronta` waits for those frames to run smooth before it opens. Not before the render loop has drawn once (it
+      // starts at the end of this script), or it would time an empty page (3 s at most: never hang).
+      let primeiroQuadro
+      const desenhou = new Promise((ok) => (primeiroQuadro = ok))
+      function ficarPronta() {
+        if (leva.pronta) return
+        leva.pronta = true
+        cortina.passo("Acendendo as luzes", 0.92)
+        Promise.race([desenhou, new Promise((ok) => setTimeout(ok, 3000))]).then(() => {
+          try {
+            render.compile(cena, camera)
+          } catch {}
+          cortina.pronta()
+        })
+      }
+      aoLimite = ficarPronta
       function sair(login) {
         online.delete(login)
         if (torcida.has(login)) return
@@ -232,11 +309,14 @@
         cena.add(b.raiz)
         const e = { login: QUEM, boneco: b, x: ASSADA ? 15 : 10.5, z: ASSADA ? 2.6 : 2.2, y: 0, giro: 0, vel: 0, andando: false, clipe: "em_pe", naAgua: false, quadril: 0 }
         b.pronto.then((ok) => {
-          if (!ok) return
-          unificarEsqueleto(b.raiz)
-          b.atualizar(0)
-          b.raiz.updateMatrixWorld(true)
-          e.quadril = b.raiz.position.y - new THREE.Box3().setFromObject(b.raiz, true).min.y
+          if (ok) {
+            unificarEsqueleto(b.raiz)
+            b.atualizar(0)
+            b.raiz.updateMatrixWorld(true)
+            e.quadril = b.raiz.position.y - new THREE.Box3().setFromObject(b.raiz, true).min.y
+          }
+          euPronto = true
+          verSePronta()
         })
         return e
       })()
@@ -496,46 +576,32 @@
         if (cam.modo === "drone") cam.focar(p)
       }
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      // The lists of who comes aren't awaited: the page goes on to draw (the house, Luan) while they come, and each
+      // tells the Cortina how big the first batch is (`levaConhecida`).
       if (DEMO) {
         const nomes = ["rafa", "giovana.gc", "tiago.mendes", "marinamarina", "lucas_s", "bia_rl", "dudu.aereo", "carol123", "pedrinho", "jujuba", "kaique", "nanda.flip", "theo_pinto", "lari.rocket", "guizao", "mel_play", "enzo_x", "duda", "vini_gg", "isa.mira", "joao_v", "manu_s", "leo_drible", "ana.clara", "caio_boost", "sofia_n", "bruno.k", "luiza_m", "arthur_7", "yasmin.p", "davi_rl", "clara_b", "henrique", "lara.nunes", "gabi_x", "rodrigo", "malu", "otavio", "helo", "samuel_k"]
         const frases = ["boa noite!!", "que festa hein", "alguém pro ping-pong?", "KKKKKKK", "passa o bolo aí", "coxinha >>> tudo", "olha o passinho", "a água tá gelada", "GG", "bora sinuca", "quem trouxe o refri?", "essa música é boa demais"]
-        // the latest live's people first (their real characters), then sample names
-        const reais = await fetch(`${SIGMA_API}/live`, { signal: AbortSignal.timeout(4000) })
-          .then((r) => r.json())
-          .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM))
-          .catch(() => [])
-        const quem = [...reais, ...nomes].slice(0, Math.min(DEMO, 200))
-        while (quem.length < DEMO) quem.push(`${nomes[quem.length % nomes.length]}_${Math.floor(quem.length / nomes.length)}`)
-        await lerLooks(quem)
-        // a quarter of them "online" (?online=N how many)
-        for (const l of [...quem].sort(() => Math.random() - 0.5).slice(0, Number(params.get("online") ?? Math.round(quem.length / 4)))) online.add(l)
-        quem.forEach((l, i) => setTimeout(() => entrar(l), 150 * i))
-        setInterval(() => {
-          const l = quem[Math.floor(Math.random() * quem.length)]
-          falou(l, l, frases[Math.floor(Math.random() * frases.length)])
-        }, 3500)
+        ;(async () => {
+          // the latest live's people first (their real characters), then sample names
+          const reais = await fetch(`${SIGMA_API}/live`, { signal: AbortSignal.timeout(4000) })
+            .then((r) => r.json())
+            .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM))
+            .catch(() => [])
+          const quem = [...reais, ...nomes].slice(0, Math.min(DEMO, 200))
+          while (quem.length < DEMO) quem.push(`${nomes[quem.length % nomes.length]}_${Math.floor(quem.length / nomes.length)}`)
+          await lerLooks(quem)
+          // a quarter of them "online" (?online=N how many)
+          for (const l of [...quem].sort(() => Math.random() - 0.5).slice(0, Number(params.get("online") ?? Math.round(quem.length / 4)))) online.add(l)
+          levaConhecida(quem.length)
+          quem.forEach((l, i) => setTimeout(() => entrar(l), 150 * i))
+          setInterval(() => {
+            const l = quem[Math.floor(Math.random() * quem.length)]
+            falou(l, l, frases[Math.floor(Math.random() * frases.length)])
+          }, 3500)
+        })()
       } else {
-        // the baked house: the whole torcida is already at the party; the chat lights up who is online
-        if (ASSADA) {
-          const audiencia = () =>
-            fetch(`${SIGMA_API}/audiencia`, { signal: AbortSignal.timeout(6000) })
-              .then((r) => r.json())
-              .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM && !BOTS.has(l)))
-              .catch(() => [])
-          const MAX = Number(params.get("max") ?? 150)
-          for (const l of (await audiencia()).slice(0, MAX)) torcida.add(l)
-          await lerLooks([...torcida])
-          ;[...torcida].forEach((l, i) => setTimeout(() => entrar(l, { ja: true }), 40 * i))
-          // and while it's open (Luan, 2026-12-17: "atualiza com o pessoal de hoje"): every 2 min the audience again,
-          // whoever joined it since (a first live today) coming in through the gate, the party left as it is
-          setInterval(async () => {
-            const novos = (await audiencia()).filter((l) => !torcida.has(l)).slice(0, Math.max(0, MAX - torcida.size))
-            if (!novos.length) return
-            for (const l of novos) torcida.add(l)
-            await lerLooks(novos)
-            novos.forEach((l, i) => setTimeout(() => entrar(l), 1500 * i))
-          }, 120e3)
-        }
+        // the chat first: whoever is in it now (its NAMES list) comes in before the torcida, so the first batch the
+        // Cortina waits for is them
         irc(
           (linha) => {
             const { tags, prefix, command, trailing } = parseIrc(linha)
@@ -548,6 +614,30 @@
           },
           { membership: true },
         )
+        // the baked house: the whole torcida is already at the party; the chat lights up who is online
+        if (ASSADA) {
+          const audiencia = () =>
+            fetch(`${SIGMA_API}/audiencia`, { signal: AbortSignal.timeout(6000) })
+              .then((r) => r.json())
+              .then((d) => (d.pessoas ?? []).map((p) => p.login).filter((l) => l !== CHANNEL && l !== QUEM && !BOTS.has(l)))
+              .catch(() => [])
+          const MAX = Number(params.get("max") ?? 150)
+          ;(async () => {
+            for (const l of (await audiencia()).slice(0, MAX)) torcida.add(l)
+            await lerLooks([...torcida])
+            levaConhecida(torcida.size)
+            ;[...torcida].forEach((l, i) => setTimeout(() => entrar(l, { ja: true }), 40 * i))
+          })()
+          // and while it's open (Luan, 2026-12-17: "atualiza com o pessoal de hoje"): every 2 min the audience again,
+          // whoever joined it since (a first live today) coming in through the gate, the party left as it is
+          setInterval(async () => {
+            const novos = (await audiencia()).filter((l) => !torcida.has(l)).slice(0, Math.max(0, MAX - torcida.size))
+            if (!novos.length) return
+            for (const l of novos) torcida.add(l)
+            await lerLooks(novos)
+            novos.forEach((l, i) => setTimeout(() => entrar(l), 1500 * i))
+          }, 120e3)
+        } else levaConhecida(0)
       }
 
       // ---------- the HUD: names, lines, the room, the map ----------
@@ -1007,19 +1097,6 @@
         }
       }
 
-      // ---------- on the air ----------
-      function noArAgora(sim) {
-        if (sim === noAr) return
-        noAr = sim
-        if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "festa", em: Date.now() }))
-      }
-      addEventListener("obsSourceActiveChanged", ({ detail }) => noArAgora(!!detail?.active))
-      if (EM_OBS) {
-        try {
-          window.obsstudio.getCurrentScene?.((c) => /festa/i.test(c?.name ?? "") && noArAgora(true))
-        } catch {}
-      }
-
       // ---------- the pizza: every Pix (pix.html's pix:chuva) brings a delivery, with the sender's name ----------
       const entrega = criarEntrega({
         cena,
@@ -1029,16 +1106,27 @@
         catalogo,
         aoEntregar: () => gente.atrair("cozinha", 75),
       })
-      const vistos = new Set()
-      addEventListener("storage", (ev) => {
-        if (ev.key !== "pix:chuva" || !ev.newValue) return
+      // The Pix already delivered are kept in `festa:pizzas`: the page shuts down off the air now, so a Pix that came
+      // while another scene was on (pix:chuva holds the latest) is delivered when the Festa comes back, up to 10 min
+      // later (while it stayed loaded, it waited for the air in the queue), and only once however often it reopens.
+      const vistos = new Set((() => {
         try {
-          const pix = JSON.parse(ev.newValue)
-          if (vistos.has(pix.id) || Date.now() - (pix.em ?? 0) > 60e3) return
+          return JSON.parse(localStorage.getItem("festa:pizzas") || "[]")
+        } catch {
+          return []
+        }
+      })())
+      function pizzaDoPix(texto, validade) {
+        try {
+          const pix = JSON.parse(texto || "null")
+          if (!pix || vistos.has(pix.id) || Date.now() - (pix.em ?? 0) > validade) return
           vistos.add(pix.id)
+          localStorage.setItem("festa:pizzas", JSON.stringify([...vistos].slice(-20)))
           entrega.pedir({ nome: pix.nome, centavos: pix.centavos })
         } catch {}
-      })
+      }
+      addEventListener("storage", (ev) => ev.key === "pix:chuva" && pizzaDoPix(ev.newValue, 60e3))
+      pizzaDoPix(localStorage.getItem("pix:chuva"), 600e3)
       // ?pizza=<centavos>[,<centavos>…]: deliveries 8 s apart, to try it (P too, a random one)
       if (params.get("pizza")) params.get("pizza").split(",").forEach((c, i) => setTimeout(() => entrega.pedir({ nome: DEMO ? "rafa" : "teste", centavos: Number(c) }), 6000 + i * 8000))
       addEventListener("keydown", (e) => e.code === "KeyP" && entrega.pedir({ nome: "teste", centavos: [300, 1200, 2600, 6000][Math.floor(Math.random() * 4)] }))
@@ -1137,6 +1225,42 @@
         casa.ligarBolo(cozinha.bolo)
         vida.push(criarQuintal(cena, casa.grupo, marcas, { pedir: pedirConvidados }))
         for (const v of vida) casa.vida(v)
+        restaurarAtividades()
+      }
+      // What the dock and the chat had set, back when the page opens again (it does each time the scene comes on): the
+      // dock's picks (kept until it takes them out) and the chat's queues, from what this page last told the dock
+      // (`festa:atividades`, read before this load writes it); picks from the last 6 h (a live), queues from the last
+      // 20 min. Not the house's own picks: it picks again. The rooms' places come in as their characters load, so each
+      // is tried every 2 s for 90 s.
+      const atividadesAntes = (() => {
+        try {
+          const v = JSON.parse(localStorage.getItem("festa:atividades") || "null")
+          return v?.atividades && Date.now() - v.em < 6 * 3600e3 ? v : null
+        } catch {
+          return null
+        }
+      })()
+      async function restaurarAtividades() {
+        if (!atividades || !atividadesAntes) return
+        const filasTambem = Date.now() - atividadesAntes.em < 20 * 60e3
+        const escolhas = atividadesAntes.atividades.flatMap((a) => a.vagas.map((v, vaga) => v.painel && v.login && { id: a.id, vaga, login: v.login }).filter(Boolean))
+        const filas = filasTambem ? atividadesAntes.atividades.filter((a) => a.fila?.length) : []
+        for (let i = 0; i < 45 && (escolhas.length || filas.length); i++) {
+          const agora = new Map(atividades.estado().map((a) => [a.id, a]))
+          for (const e of [...escolhas]) {
+            if (!(agora.get(e.id)?.vagas.length > e.vaga)) continue
+            escolhas.splice(escolhas.indexOf(e), 1)
+            await mexerNaAtividade({ id: e.id, acao: "colocar", vaga: e.vaga, login: e.login })
+          }
+          for (const a of [...filas]) {
+            if (!agora.has(a.id)) continue
+            filas.splice(filas.indexOf(a), 1)
+            // only whoever is at the party (the queue drops anyone else anyway)
+            for (const login of a.fila) if (gente.pessoas.get(login)?.carregado) atividades.pedir(login, a.id)
+          }
+          await new Promise((ok) => setTimeout(ok, 2000))
+        }
+        publicarAtividades(true)
       }
       if (ASSADA) {
         const espera = setInterval(() => {
@@ -1211,6 +1335,7 @@
         }
         const m3 = performance.now()
         render.render(cena, camera)
+        primeiroQuadro()
         const m4 = performance.now()
         desenharHud(t)
         const m5 = performance.now()

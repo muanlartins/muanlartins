@@ -367,6 +367,18 @@
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
 
+      // On the air: OBS loads this page only when the Tribunal comes on, under the Cortina, so whether it's on the air
+      // is asked first thing (stream.js's noArDa), before anything here waits; the effects of a change are hooked in
+      // below, once what they touch exists. `carregando` tells the Cortina how the load goes.
+      let noAr = false
+      let aoMudarNoAr = () => {}
+      const ar = noArDa(/tribunal/i, (sim) => {
+        noAr = sim
+        aoMudarNoAr(sim)
+      })
+      noAr = ar.sim
+      const carregando = carga(ar).passo("Montando o tribunal", 0.05)
+
       const $ = (id) => document.getElementById(id)
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const DEMO = params.has("demo")
@@ -895,9 +907,12 @@
         const visto = vestir(torcedorDe(aparencia, login), { natal: false })
         const cor = ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor
         const b = criarVivo(exibido(aparencia, login), { escala, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.05 })
-        const p = { login, boneco: b, olhar: 0, falaAte: 0, balao: null, alvoGiro: 0, pronto: false }
+        const p = { login, boneco: b, olhar: 0, falaAte: 0, balao: null, alvoGiro: 0, pronto: false, assentou: false }
         b.pronto.then((ok) => {
+          // settled either way, for the load's wait (a character that failed won't come any later)
+          p.assentou = true
           if (!ok) return
+          if (login !== CHANNEL) carregando.chegou(nomes.get(login) ?? login)
           // raiz's origin is the clip's hips (vivo.js): standing, the hips' height over the feet puts them on the floor
           b.acao(b.tem("em_pe") ? "em_pe" : "parado", { transicao: 0 })
           b.atualizar(0)
@@ -908,6 +923,7 @@
           p.pronto = true
           p.aoFicarPronto?.()
         })
+        b.pronto.catch(() => (p.assentou = true))
         cena.add(b.raiz)
         return p
       }
@@ -1228,6 +1244,7 @@
         if (!p) return
         p.preso = true
         prisao = { login: p.login, desde: performance.now(), ate: Date.now() + seg * 1000 }
+        guardarCela()
         cela.visible = true
         cela.position.set(DOCA.x, 30, DOCA.z)
         cela.userData = { v: 0, caindo: true, quicou: 0 }
@@ -1245,6 +1262,7 @@
           gesto(p, "passinho", 2.5, "alegre")
         }
         prisao = null
+        guardarCela()
         cela.userData.subindo = true
         $("pena").hidden = true
       }
@@ -1252,6 +1270,7 @@
         const p = reuDe()
         if (!p || fuga) return
         fuga = { login: p.login, fase: "serrar", desde: performance.now() }
+        guardarCela()
         p.fugindo = true
         lima.visible = true
         tocar("lima", 2.6)
@@ -1293,6 +1312,63 @@
         const y = ((1 - s.y) / 2) * H
         const lado = 220
         g.drawImage(render.domElement, x - lado / 2, y - lado / 2, lado, lado, 0, 0, cv.width, cv.height)
+        if (DEMO || FUNDO) return
+        try {
+          localStorage.setItem(RETRATO, JSON.stringify({ caso: estado.caso?.numero ?? 1, login: p.login, foto: cv.toDataURL("image/jpeg", 0.85) }))
+        } catch {}
+      }
+
+      // The cell and the escape outlive the page: OBS shuts it down off the air and loads it again when the scene comes
+      // back, and they came only as one-off commands (tribunal:comando), so they're kept in `tribunal:cela`
+      // ({ caso, login, ate: when the sentence ends or null, fugiu, em }) and the wanted poster's photo in
+      // `tribunal:retrato` (a 300 px JPEG, some 20 KB), both for this case's defendant only.
+      const CELA = "tribunal:cela"
+      const RETRATO = "tribunal:retrato"
+      function guardarCela() {
+        if (DEMO || FUNDO) return
+        const login = fuga?.login ?? prisao?.login ?? null
+        try {
+          if (!login) localStorage.removeItem(CELA)
+          else localStorage.setItem(CELA, JSON.stringify({ caso: estado.caso?.numero ?? 1, login, ate: prisao?.ate ?? null, fugiu: Boolean(fuga), em: Date.now() }))
+        } catch {}
+      }
+      // Back as it stood, quietly (no sounds, no falling cell, no escape played again): still serving, the cell down with
+      // the time left; a sentence that ended meanwhile, free; an escape begun, gone through the door, the poster up.
+      function restaurarCela() {
+        let c = null
+        try {
+          c = JSON.parse(localStorage.getItem(CELA) ?? "null")
+        } catch {}
+        const p = reuDe()
+        if (!c?.login || !p || c.login !== p.login || c.caso !== (estado.caso?.numero ?? 1)) return
+        const cumprindo = Boolean(c.ate && c.ate > Date.now())
+        if (!cumprindo && !c.fugiu) return localStorage.removeItem(CELA)
+        if (c.ate && (cumprindo || c.fugiu)) {
+          prisao = { login: c.login, desde: performance.now(), ate: c.ate }
+          p.preso = true
+          cela.visible = true
+          cela.position.set(DOCA.x, 0, DOCA.z)
+          cela.userData = { v: 0, caindo: false, quicou: 1 }
+        }
+        if (!c.fugiu) return
+        fuga = { login: c.login, fase: "fora", desde: performance.now() }
+        p.fugindo = true
+        p.fugiu = true
+        p.boneco.raiz.visible = false
+        abertas[0].g.rotation.z = 0.45
+        abertas[1].g.rotation.z = -0.45
+        abertas[0].g.position.x = abertas[0].base.x - 0.5
+        abertas[1].g.position.x = abertas[1].base.x + 0.5
+        $("procurado-quem").textContent = nomes.get(c.login) ?? c.login
+        $("procurado").classList.add("on")
+        try {
+          const r = JSON.parse(localStorage.getItem(RETRATO) ?? "null")
+          if (r?.foto && r.login === c.login && r.caso === c.caso) {
+            const img = new Image()
+            img.onload = () => $("retrato").getContext("2d").drawImage(img, 0, 0, $("retrato").width, $("retrato").height)
+            img.src = r.foto
+          }
+        } catch {}
       }
 
       // ---------- the state and the dock's commands ----------
@@ -1339,9 +1415,13 @@
             }
           }, 1100)
         }
-        arrumarPapeis()
+        const papeis = arrumarPapeis()
+        arrumando++
+        papeis.finally(() => arrumando--)
         desenharCaso()
+        return papeis
       }
+      let arrumando = 0 // role changes still loading their people
       const vistos = new Set()
       function comando(c) {
         if (!c?.acao || (c.id && vistos.has(c.id))) return
@@ -1391,7 +1471,7 @@
       function lerTudo() {
         try {
           const e = JSON.parse(localStorage.getItem("tribunal:estado") ?? "null")
-          if (e) aplicarEstado(e, { quieto: true })
+          if (e) return aplicarEstado(e, { quieto: true }).then(restaurarCela)
         } catch {}
       }
       addEventListener("storage", (ev) => {
@@ -1414,8 +1494,9 @@
       setInterval(publicar, 3000)
 
       // ---------- the chat ----------
+      let papeisLidos = Promise.resolve()
       if (!DEMO && !FUNDO) {
-        lerTudo()
+        papeisLidos = lerTudo() ?? papeisLidos
         const caixaChat = document.createElement("div")
         caixaChat.hidden = true
         document.body.append(caixaChat)
@@ -1432,19 +1513,14 @@
       }
 
       // ---------- on the air ----------
-      let noAr = !EM_OBS
+      // (`noAr` itself is kept by noArDa, at the top)
       function noArAgora(sim) {
-        if (sim === noAr) return
-        noAr = sim
-        if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "tribunal", em: Date.now() }))
+        if (sim && !FUNDO) localStorage.setItem("sala:cena", JSON.stringify({ cena: "tribunal", em: Date.now() }))
         if (audio) sim ? audio.ctx.resume() : audio.ctx.suspend()
       }
-      addEventListener("obsSourceActiveChanged", ({ detail }) => noArAgora(!!detail?.active))
-      if (EM_OBS) {
-        try {
-          window.obsstudio.getCurrentScene?.((c) => /tribunal/i.test(c?.name ?? "") && noArAgora(true))
-        } catch {}
-      } else if (audio) {
+      aoMudarNoAr = noArAgora
+      if (EM_OBS) noArAgora(noAr)
+      else if (audio) {
         // a browser tab: sound once clicked (autoplay)
         audio.ctx.resume()
         addEventListener("pointerdown", () => audio.ctx.resume(), { once: true })
@@ -1824,6 +1900,34 @@
       }
       requestAnimationFrame(laco)
       desenharCaso()
+
+      // ---------- ready, for the Cortina ----------
+      // The room is built by now, and ?fundo is only that. The court waits for the roles (with the cell as it stood)
+      // and for the gallery the chat's history seats over the first seconds (2.5 s at least), until nobody has been
+      // loading for half a second; 25 s from the page's start at most, whatever is missing. Then the shaders are
+      // compiled with everyone in, and stream.js waits for smooth frames on the air before the Cortina opens.
+      ;(async () => {
+        const espera = (ms) => new Promise((r) => setTimeout(r, Math.max(0, ms)))
+        const LIMITE = 25000
+        if (!FUNDO) {
+          carregando.passo("Chamando as partes", 0.3)
+          await Promise.race([papeisLidos.catch(() => {}), espera(LIMITE - performance.now())])
+          let parado = 0
+          while (performance.now() < LIMITE) {
+            const todos = [...gente(), ...(juiz ? [juiz] : [])]
+            const faltam = todos.filter((p) => !p.assentou).length + reservados.size + arrumando
+            if (todos.length) carregando.passo(faltam ? "Chegando a plateia" : "Todo mundo no lugar", 0.35 + (0.55 * (todos.length - Math.min(faltam, todos.length))) / todos.length)
+            parado = faltam ? 0 : parado + 1
+            if (performance.now() > 2500 && parado >= 3) break
+            await espera(200)
+          }
+        }
+        carregando.passo("Acendendo as luzes", 0.92)
+        try {
+          render.compile(cena, camera)
+        } catch {}
+        carregando.pronta()
+      })()
 
       // ---------- the demo: a whole session, then the prison and the escape ----------
       if (DEMO) {

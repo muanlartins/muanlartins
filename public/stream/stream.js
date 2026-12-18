@@ -238,6 +238,137 @@ function aCada(fn, ms, { foraMs = 30000, cena } = {}) {
 }
 
 /**
+ * Heavy scenes load only when they come on (2026-12-18, Luan: "evitar carregamentos ou que páginas consumam nossos
+ * recursos quando não estão sendo usadas"). OBS shuts their page down while no scene shows it ("Shutdown source when
+ * not visible", OFF_AIR_SHUTDOWN in brand/twitch/obs.py) and opens it again when one does. The switch to such a scene
+ * closes the Cortina (cortina.html, over every scene) at once, cuts to the scene under it, and the page loads there;
+ * the Cortina opens once every heavy page of the scene says it's ready (`carga` below). The Efeitos dock runs the switch.
+ *
+ * OBS tells a page it came on the air (obsSourceActiveChanged), but says nothing to one that opened already on the
+ * air, as these now do, and a page that listens only after its first `await` misses even that. So the event is
+ * caught here, before any page code, and `noArDa` also asks OBS which scene is on (getCurrentScene: the source needs
+ * page permissions of at least "Read access to user information", level 2) and reads `obs:programa`, the scene on
+ * the air as the Efeitos dock writes it on every switch.
+ */
+const obsAtivo = { sim: null, ouvintes: new Set() }
+addEventListener("obsSourceActiveChanged", ({ detail }) => {
+  obsAtivo.sim = !!detail?.active
+  for (const f of obsAtivo.ouvintes) f()
+})
+
+/**
+ * Whether this source is on the air: `.sim` now, and `fn(sim)` on every change. `cena` is the scene's name or a
+ * RegExp for it, for the reload case above; OBS's own event decides once it has come. Outside OBS, always on the air.
+ */
+function noArDa(cena, fn = () => {}) {
+  const casa = (nome) => (typeof cena === "string" ? nome === cena : cena.test(nome ?? ""))
+  const fora = !window.obsstudio
+  let programa = null
+  const estado = { sim: fora }
+  const ver = () => {
+    const sim = fora || (obsAtivo.sim ?? (programa != null && casa(programa)))
+    if (sim === estado.sim) return
+    estado.sim = sim
+    fn(sim)
+  }
+  obsAtivo.ouvintes.add(ver)
+  if (!fora) {
+    const doDock = (texto) => {
+      try {
+        const v = JSON.parse(texto || "null")
+        // a day-old one is a dock that isn't running: no use
+        if (v?.cena && Date.now() - v.em < 12 * 3600e3) programa = v.cena
+      } catch {}
+    }
+    doDock(localStorage.getItem("obs:programa"))
+    addEventListener("storage", (e) => e.key === "obs:programa" && (doDock(e.newValue), ver()))
+    addEventListener("obsSceneChanged", ({ detail }) => {
+      if (detail?.name) programa = detail.name
+      ver()
+    })
+    try {
+      window.obsstudio.getCurrentScene?.((c) => {
+        if (c?.name) programa = c.name
+        ver()
+      })
+    } catch {}
+    ver()
+  }
+  return estado
+}
+
+/** The page as the dock and the Cortina name it: its file and query, as in its OBS source's URL ("tribunal.html?fundo"). */
+const paginaDaCena = () => location.pathname.split("/").pop() + location.search
+
+/**
+ * This page's loading, for the Cortina, which shows it while the page loads under it: `passo(texto, fracao)` as it
+ * goes (fracao 0 → 1), `chegou(nome)` for each person who comes in, `pronta()` once all is there. `ar` is the page's
+ * `noArDa`. Ready isn't the moment the files are in: the first frames on the air compile the shaders and send the
+ * textures, so after `pronta()` the page is ready once it has drawn on the air 8 frames in a row under 40 ms (5 s at most).
+ * Written to `cena:carga:<page>`, with `inicio`, when this load began, so the Cortina never takes an older load's.
+ */
+function carga(ar) {
+  const chave = `cena:carga:${paginaDaCena()}`
+  const estado = { inicio: Math.round(performance.timeOrigin), fase: "carregando", fracao: 0, passo: "", nomes: [], em: 0 }
+  let marcado = false
+  const salvar = () => {
+    if (marcado) return
+    marcado = true
+    setTimeout(() => {
+      marcado = false
+      estado.em = Date.now()
+      try {
+        localStorage.setItem(chave, JSON.stringify(estado))
+      } catch {}
+    }, 120)
+  }
+  salvar()
+  const api = {
+    passo(texto, fracao) {
+      if (estado.fase === "pronta") return api
+      estado.passo = texto
+      if (fracao != null) estado.fracao = Math.max(estado.fracao, Math.min(1, fracao))
+      salvar()
+      return api
+    },
+    chegou(nome) {
+      if (estado.fase === "pronta" || !nome) return api
+      estado.nomes = [...estado.nomes.filter((n) => n !== nome), nome].slice(-12)
+      salvar()
+      return api
+    },
+    pronta() {
+      if (estado.fase !== "carregando") return api
+      estado.fase = "aquecendo"
+      estado.fracao = Math.max(estado.fracao, 0.95)
+      salvar()
+      let antes = 0
+      let seguidos = 0
+      let desde = 0
+      const quadro = (agora) => {
+        if (!ar.sim) {
+          antes = 0
+          seguidos = 0
+          return requestAnimationFrame(quadro)
+        }
+        desde ||= agora
+        if (antes) seguidos = agora - antes < 40 ? seguidos + 1 : 0
+        antes = agora
+        if (seguidos >= 8 || agora - desde > 5000) {
+          estado.fase = "pronta"
+          estado.fracao = 1
+          return salvar()
+        }
+        requestAnimationFrame(quadro)
+      }
+      requestAnimationFrame(quadro)
+      return api
+    },
+  }
+  return api
+}
+
+/**
  * Snow falling on `el` (a Klein ground, inside its clip): flakes near and far, swaying as they fall, at 30 a
  * second, only while the page is shown. They settle along the bottom into a bank, as on the site
  * (components/site/december.tsx), which grows with the Christmas goal (2026-12-01): a dusting with the goal empty,
