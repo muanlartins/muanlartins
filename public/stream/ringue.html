@@ -551,6 +551,12 @@
       const LADO_A = params.get("torcidaA")?.split(",") ?? [...REGULARES.slice(0, 4), ...amostra("torce_vermelho_", 8)]
       const LADO_B = params.get("torcidaB")?.split(",") ?? [...REGULARES.slice(4, 8), ...amostra("torce_azul_", 8)]
       const NEUTROS = params.get("neutros")?.split(",") ?? [...REGULARES.slice(8), ...amostra("arquibancada_", 18)]
+      // ?leve: a smaller crowd (6 a side, 10 behind), for a preview inside another scene
+      if (params.has("leve")) {
+        LADO_A.splice(6)
+        LADO_B.splice(6)
+        NEUTROS.splice(10)
+      }
       const APOIO = { a: Number(params.get("apoioA") ?? 340), b: Number(params.get("apoioB") ?? 220) }
       const ROUNDS = Number(params.get("rounds")) || (DEMO ? 3 : 3)
       const DURACAO = Number(params.get("duracao")) || (DEMO ? 32 : 90)
@@ -578,7 +584,7 @@
       const chave = new THREE.DirectionalLight("#fff3dc", 2.1)
       chave.position.set(0.6, 9, 1.2)
       chave.castShadow = true
-      chave.shadow.mapSize.set(2048, 2048)
+      chave.shadow.mapSize.setScalar(params.has("leve") ? 1024 : 2048)
       Object.assign(chave.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 })
       chave.shadow.bias = -0.0006
       chave.shadow.radius = 4
