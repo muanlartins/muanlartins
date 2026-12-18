@@ -118,7 +118,8 @@ window.pronto = (async () => {
     const largo = t.zona === "olhos" ? 2 : ["estilo", "personagem"].includes(t.zona) ? 2 / 3 : 1
     // what's on the back, seen from behind; the right hand's, from its side
     const giro = doRosto ? 0 : t.zona === "costas" ? Math.PI - 0.6 : t.zona === "mao2" ? -0.42 : 0.42
-    c.corpo.rotation.y = giro
+    // A wide bulb projects past the edge of the portrait when seen at the usual angle.
+    c.corpo.rotation.y = t.zona === "personagem" && t.r.pecas.costas?.id === "bulbo-de-folhas" ? 0.13 : giro
     c.corpo.updateMatrixWorld(true)
     const topo = new THREE.Box3().setFromObject(c.corpo, true).max.y
     const pescoco = y(c, "J_Bip_C_Neck"), quadril = y(c, "J_Bip_C_Hips"), joelho = y(c, "J_Bip_L_LowerLeg"), pe = y(c, "J_Bip_L_Foot")
