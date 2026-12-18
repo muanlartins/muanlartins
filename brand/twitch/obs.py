@@ -223,6 +223,10 @@ cinema.update(monitoring_type=MONITOR_AND_OUTPUT)
 cinema_window = source("window_capture", "Cinema · Janela", {"window": "Brave:Chrome_WidgetWin_1:brave.exe", "method": 2,
                                                              "cursor": False, "client_area": True})
 SCREEN_AT = {"pos": (32, 32), "bounds": (1408, 792), "scale_filter": "bicubic", "visible": False}
+# The same window in the Aula's projector (2026-12-18), under "Tela · Aula" at the picture's box on the whiteboard
+# (aula.html's PROJECAO_NA_TELA, also written to `aula:projetor:cena`); the Sala dock's Aula tab shows it while the
+# projector shows "Meu navegador" (and puts it there itself in an OBS without it).
+PROJECTION_AT = {"pos": (639, 79), "bounds": (782, 449), "scale_filter": "bicubic", "visible": False}
 in_cinema = {"pos": (1472, 32), "bounds": (416, 234)}
 
 
@@ -614,7 +618,7 @@ scenes = [
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
-    scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+    scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["workshop"]), (workshop_front, {}), *alerts_in_class, pix_in_class,
           (rain, {})),

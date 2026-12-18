@@ -293,7 +293,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-06",
     tag: "live",
     title: "Aula na lousa",
-    text: "Eu de professor desenhando na lousa, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
+    text: "Eu de professor no quadro branco, com projetor e ar-condicionado, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
     media: [media("aula", "A sala de aula: o kickoff desenhado a giz na lousa e a torcida de gorro de Natal nas carteiras, duas mãos levantadas com pergunta")],
   },
   {
