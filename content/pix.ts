@@ -246,15 +246,6 @@ export const mural = {
   /** Whoever came before the channel kept anyone's first live. */
   before: { pt: "{n} pessoas na torcida até aqui", en: "{n} people in the crowd by then" },
   seeLive: { pt: "Ver a live", en: "See the live" },
-  dedicationTitle: { pt: "Afiliado à Twitch", en: "Twitch affiliate" },
-  dedication: {
-    pt: "No dia 7 de novembro de 2026, o canal virou afiliado da Twitch. Isso só acontece quando gente de verdade aparece nas lives, e cada uma destas pessoas apareceu. Esta conquista é de vocês.",
-    en: "On November 7, 2026, the channel became a Twitch affiliate. That only happens when real people show up to the lives, and each of these people did. This one is yours.",
-  },
-  dedicationSince: {
-    pt: "Conta quem esteve no chat desde 5 de novembro, quando o canal começou a registrar quem assiste.",
-    en: "It counts everyone in the chat since November 5, when the channel started keeping track of who watches.",
-  },
   seeStand: { pt: "Ver a arquibancada", en: "See the stand" },
   /** The tree of December's crowd (Exp0nja's idea, 2026-12-03): a ball for each one who watched a live of December 2026. */
   treeTitle: { pt: "Árvore da torcida", en: "The crowd's tree" },
@@ -287,15 +278,56 @@ export const mural = {
   },
 } as const
 
+/** A milestone's stand: everyone who had watched by its day, under its own words, at `#<id>` in the crowd's tab. */
+export interface Dedication {
+  id: string
+  title: { pt: string; en: string }
+  text: { pt: string; en: string }
+  /** Under the stand, after how many people it shows. */
+  since: { pt: string; en: string }
+}
+
 /**
  * The channel's dated milestones, oldest first, on the audience's timeline; `dedication` draws the stand of everyone
  * who had watched by that day, `live` links that day's live page (/canal/lives/<date>).
  */
-export const MILESTONES: { date: string; title: { pt: string; en: string }; dedication?: boolean; live?: boolean; tree?: boolean }[] = [
+export const MILESTONES: { date: string; title: { pt: string; en: string }; dedication?: Dedication; live?: boolean; tree?: boolean }[] = [
   { date: "2026-10-28", title: { pt: "Primeira live", en: "First live" }, live: true },
   { date: "2026-11-05", title: { pt: "A torcida ganha nomes e Σ", en: "The stand gets names and Σ" }, live: true },
   { date: "2026-11-06", title: { pt: "Primeiro Pix na live", en: "First Pix on the live" }, live: true },
-  { date: "2026-11-07", title: { pt: "Afiliado à Twitch", en: "Twitch affiliate" }, dedication: true },
+  {
+    date: "2026-11-07",
+    title: { pt: "Afiliado à Twitch", en: "Twitch affiliate" },
+    dedication: {
+      id: "afiliacao",
+      title: { pt: "Afiliado à Twitch", en: "Twitch affiliate" },
+      text: {
+        pt: "No dia 7 de novembro de 2026, o canal virou afiliado da Twitch. Isso só acontece quando gente de verdade aparece nas lives, e cada uma destas pessoas apareceu. Esta conquista é de vocês.",
+        en: "On November 7, 2026, the channel became a Twitch affiliate. That only happens when real people show up to the lives, and each of these people did. This one is yours.",
+      },
+      since: {
+        pt: "Conta quem esteve no chat desde 5 de novembro, quando o canal começou a registrar quem assiste.",
+        en: "It counts everyone in the chat since November 5, when the channel started keeping track of who watches.",
+      },
+    },
+  },
+  // Luan, 2026-12-18: "uma conquista que alcançamos, na página do mural", like the affiliation's.
+  {
+    date: "2026-12-17",
+    title: { pt: "100 seguidores na Twitch", en: "100 followers on Twitch" },
+    dedication: {
+      id: "seguidores-100",
+      title: { pt: "100 seguidores", en: "100 followers" },
+      text: {
+        pt: "No dia 17 de dezembro de 2026, o canal chegou a 100 seguidores na Twitch. Cada follow é alguém que quis voltar, e cada uma destas pessoas é um motivo pra voltar. Esta conquista também é de vocês.",
+        en: "On December 17, 2026, the channel reached 100 followers on Twitch. Each follow is someone who wanted to come back, and each of these people is a reason to. This one is yours too.",
+      },
+      since: {
+        pt: "Conta quem esteve no chat de 5 de novembro a 17 de dezembro.",
+        en: "It counts everyone in the chat from November 5 to December 17.",
+      },
+    },
+  },
   // On the timeline once its day comes; the tree itself is on the tab all December, growing.
   { date: "2026-12-25", title: { pt: "Árvore da torcida de dezembro", en: "December's crowd tree" }, tree: true },
 ]

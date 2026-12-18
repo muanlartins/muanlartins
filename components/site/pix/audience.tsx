@@ -142,25 +142,26 @@ interface Moment {
   newcomers: number
   before: number
   live: boolean
-  dedication: boolean
+  /** The ids of the stands dedicated on this day. */
+  dedications: string[]
   tree: boolean
 }
 
 /**
  * The timeline: the dated milestones, the days the crowd passed a count (from everyone's first live) and each live's
  * newcomers as a bar, newest first. Whoever came before 2026-11-07 has no first live kept: they're counted on the
- * dedication's day.
+ * first dedication's day (the affiliation's).
  */
 function moments(people: Viewer[]): Moment[] {
   const by = new Map<string, Moment>()
-  const at = (date: string) => by.get(date) ?? by.set(date, { date, titles: [], counts: [], newcomers: 0, before: 0, live: false, dedication: false, tree: false }).get(date)!
+  const at = (date: string) => by.get(date) ?? by.set(date, { date, titles: [], counts: [], newcomers: 0, before: 0, live: false, dedications: [], tree: false }).get(date)!
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date())
   // A milestone still to come (the tree's, on Christmas) waits for its day.
   for (const m of milestones.filter((m) => m.date <= today)) {
     const x = at(m.date)
     x.titles.push(m.title)
     x.live ||= !!m.live
-    x.dedication ||= !!m.dedication
+    if (m.dedication) x.dedications.push(m.dedication.id)
     x.tree ||= !!m.tree
   }
   const dedicated = milestones.find((m) => m.dedication)
@@ -177,7 +178,7 @@ function moments(people: Viewer[]): Moment[] {
   return [...by.values()].sort((a, b) => b.date.localeCompare(a.date))
 }
 
-function Timeline({ people, onStand, onTree }: { people: Viewer[]; onStand: (() => void) | null; onTree: () => void }) {
+function Timeline({ people, onStand, onTree }: { people: Viewer[]; onStand: ((id: string) => void) | null; onTree: () => void }) {
   const list = useMemo(() => moments(people), [people])
   const most = Math.max(1, ...list.map((m) => m.newcomers))
   return (
@@ -210,7 +211,7 @@ function Timeline({ people, onStand, onTree }: { people: Viewer[]; onStand: (() 
                     </span>
                   </div>
                 )}
-                {(m.live || m.tree || (m.dedication && onStand)) && (
+                {(m.live || m.tree || (m.dedications.length > 0 && onStand)) && (
                   <p className="flex flex-wrap gap-x-4 text-[14px]">
                     {m.live && (
                       <Link href={livePath(m.date)} className="font-medium text-klein underline-offset-4 hover:underline">
@@ -229,19 +230,21 @@ function Timeline({ people, onStand, onTree }: { people: Viewer[]; onStand: (() 
                         {text.seeTree}
                       </a>
                     )}
-                    {m.dedication && onStand && (
-                      <a
-                        href="#afiliacao"
-                        // The tab lives in the address (#torcida): scroll to the stand without trading it for #afiliacao.
-                        onClick={(e) => {
-                          e.preventDefault()
-                          onStand()
-                        }}
-                        className="font-medium text-klein underline-offset-4 hover:underline"
-                      >
-                        {text.seeStand}
-                      </a>
-                    )}
+                    {onStand &&
+                      m.dedications.map((id) => (
+                        <a
+                          key={id}
+                          href={`#${id}`}
+                          // The tab lives in the address (#torcida): scroll to the stand without trading it for #<id>.
+                          onClick={(e) => {
+                            e.preventDefault()
+                            onStand(id)
+                          }}
+                          className="font-medium text-klein underline-offset-4 hover:underline"
+                        >
+                          {text.seeStand}
+                        </a>
+                      ))}
                   </p>
                 )}
               </div>
@@ -295,13 +298,21 @@ export function Audience({ S }: { S: Sigma | null }) {
     load()
   }
 
-  const dedicated = milestones.find((m) => m.dedication)
-  const honored = useMemo(
+  // Each dedicated stand, newest first like the timeline: everyone who had watched by its day.
+  const stands = useMemo(
     () =>
-      dedicated && people
-        ? people.filter((p) => !p.primeira || p.primeira <= dedicated.date).sort((a, b) => a.login.localeCompare(b.login))
+      people
+        ? milestones
+            .filter((m) => m.dedication)
+            .map((m) => ({
+              date: m.date,
+              ...m.dedication!,
+              honored: people.filter((p) => !p.primeira || p.primeira <= m.date).sort((a, b) => a.login.localeCompare(b.login)),
+            }))
+            .filter((d) => d.honored.length > 0)
+            .reverse()
         : [],
-    [people, dedicated],
+    [people],
   )
 
   if (failed) return <ErrorLine onRetry={retry} retryLabel={text.retry}>{text.audienceError}</ErrorLine>
@@ -329,7 +340,6 @@ export function Audience({ S }: { S: Sigma | null }) {
     ...(longest && longest.recorde > 1 ? [{ label: text.streak, value: fillText(text.streakValue, { n: number(longest.recorde) }), hint: longest.login }] : []),
   ]
   const scrollTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })
-  const showStand = () => scrollTo("afiliacao")
 
   return (
     <div className="space-y-16">
@@ -379,25 +389,25 @@ export function Audience({ S }: { S: Sigma | null }) {
             <Ladder label={text.peopleLadder} value={people.length} steps={COUNTS.pessoas} />
             <Ladder label={text.hoursLadder} value={hours} steps={COUNTS.horas} />
           </div>
-          <Timeline people={people} onStand={dedicated && honored.length ? showStand : null} onTree={() => scrollTo(text.treeHash)} />
+          <Timeline people={people} onStand={stands.length ? scrollTo : null} onTree={() => scrollTo(text.treeHash)} />
         </div>
       </Section>
 
       <FansTree fans={fans} />
 
-      {dedicated && honored.length > 0 && (
-        <section id="afiliacao" className="cut scroll-mt-24 bg-klein pb-6 text-paper">
+      {stands.map((d) => (
+        <section key={d.id} id={d.id} className="cut scroll-mt-24 bg-klein pb-6 text-paper">
           <div className="space-y-3 px-5 pt-7 pb-9 sm:px-8 sm:pt-9">
-            <p className="text-[13px] text-paper/75 tabular-nums">{shortDate(dedicated.date)}</p>
-            <h2 className="text-2xl font-medium tracking-[-0.02em]">{text.dedicationTitle}</h2>
-            <p className="max-w-[36rem] text-[17px] leading-[1.6] text-paper/90">{text.dedication}</p>
+            <p className="text-[13px] text-paper/75 tabular-nums">{shortDate(d.date)}</p>
+            <h2 className="text-2xl font-medium tracking-[-0.02em]">{d.title}</h2>
+            <p className="max-w-[36rem] text-[17px] leading-[1.6] text-paper/90">{d.text}</p>
           </div>
-          <Stand people={honored} look={look} />
+          <Stand people={d.honored} look={look} />
           <p className="mt-6 max-w-[40rem] px-5 text-[13px] leading-[1.5] text-paper/75 sm:px-8">
-            {`${number(honored.length)} ${plural(honored.length, text.people)}. ${text.dedicationSince}`}
+            {`${number(d.honored.length)} ${plural(d.honored.length, text.people)}. ${d.since}`}
           </p>
         </section>
-      )}
+      ))}
 
       <p className="max-w-[38rem] text-[13px] text-muted">{text.audiencePrivacy}</p>
     </div>
