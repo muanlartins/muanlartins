@@ -401,8 +401,8 @@
       // quem: the role that has the word in that act (its tag lights, its balloons come big, the light is on them).
       const ATOS = [
         { id: "abertura", nome: "Abertura", quem: null, linha: "Todos de pé: a corte vai começar" },
-        { id: "acusacao", nome: "A acusação", quem: "acusador", linha: "Quem acusa conta o que aconteceu" },
-        { id: "ataque", nome: "O ataque", quem: "promotor", linha: "A acusação pede a condenação" },
+        { id: "acusacao", nome: "A denúncia", quem: "acusador", linha: "Quem denuncia conta o que aconteceu" },
+        { id: "ataque", nome: "O ataque", quem: "promotor", linha: "A promotoria pede a condenação" },
         { id: "defesa", nome: "A defesa", quem: "defesa", linha: "A defesa tenta livrar o réu" },
         { id: "reu", nome: "A palavra do réu", quem: "reu", linha: "O réu fala por último" },
         { id: "deliberacao", nome: "Deliberação", quem: null, linha: "O juiz pensa…" },
@@ -410,8 +410,8 @@
       ]
       const PAPEIS = {
         reu: { rotulo: "RÉU", cor: "#ff8a8a" },
-        acusador: { rotulo: "QUEM ACUSA", cor: "#ffd166" },
-        promotor: { rotulo: "ACUSAÇÃO", cor: "#ffb36b" },
+        acusador: { rotulo: "DENUNCIANTE", cor: "#ffd166" },
+        promotor: { rotulo: "PROMOTORIA", cor: "#ffb36b" },
         defesa: { rotulo: "DEFESA", cor: "#85a7ff" },
       }
       const listaAtos = $("atos")

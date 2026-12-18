@@ -33,8 +33,8 @@
       the dropdown (the switches are kept too). The OBS websocket password is kept in the dock's storage;
       #obs=<password> in the URL fills it.
 
-      Scenes with a filter of their own (Luan, 2026-12-04; CENAS below): "Terapia" puts on the Terapeuta (Freud) and
-      "Campeonato" the Narrador as OBS goes to them (obs-websocket's CurrentProgramSceneChanged), with his switches;
+      Scenes with a filter of their own (Luan, 2026-12-04; CENAS below): "Terapia" puts on the Terapeuta (Freud),
+      "Campeonato" the Narrador, "Aula" the Professor and "Tribunal" the Juiz (2026-12-18) as OBS goes to them (obs-websocket's CurrentProgramSceneChanged), with his switches;
       leaving for a scene without one puts back what was on before (none included), unless he changed the filter
       meanwhile, which then stays. In Terapia the Terapeuta comes without its consultório behind him (CENA_OPCOES:
       the scene is the consultório already); elsewhere its switch is his. In Terapia and Aula the page cuts him out
@@ -563,6 +563,7 @@
         // The mime: a face under a tilted beret, arched brows, a line through each eye, small lips.
         mimico: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5c2-4.2 6.4-6 11.3-5.3 3.6.5 6.5 2.3 7.7 4.6-6.2-1.7-12.8-1.4-19 .7Z" fill="currentColor" stroke="none"/><path d="M20 3.6l.6-1.6"/><path d="M8 12.5v5.5c0 5.6 3.6 10 8 10s8-4.4 8-10v-5.5"/><path d="M10.6 14.2q1.6-1.6 3.2 0M18.2 14.2q1.6-1.6 3.2 0"/><path d="M12.2 15.5v6M19.8 15.5v6" stroke-width="1.2"/><path d="M14 24q2 1.4 4 0q-2-1.2-4 0Z" fill="currentColor"/></svg>',
         // The Professor: half-moon glasses low on a face, a stick of chalk held up beside it.
+        juiz: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 15V11a7.5 7.5 0 0 1 15 0v4"/><path d="M12 13.5q4-2.5 8 0"/><circle cx="7.5" cy="16" r="2"/><circle cx="7" cy="20.5" r="2"/><circle cx="7.5" cy="25" r="2"/><circle cx="24.5" cy="16" r="2"/><circle cx="25" cy="20.5" r="2"/><circle cx="24.5" cy="25" r="2"/><path d="M13 27l3-3 3 3"/></svg>',
         professor: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="13" r="8.5"/><path d="M6.8 15.5h4.6a2.4 2.4 0 0 1-4.6 0ZM14.6 15.5h4.6a2.4 2.4 0 0 1-4.6 0ZM11.4 15.6q1.6-1 3.2 0"/><path d="M8.5 25.5q4.5 3 9 0" /><path d="M24.5 10.5l3.6-6.2" stroke-width="3.2"/><path d="M28.6 3.4l.6-1" stroke-width="2.2"/></svg>',
         // Freud: round glasses over a full beard.
         freud: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="11" r="4.2"/><circle cx="21.5" cy="11" r="4.2"/><path d="M14.7 10.4q1.3-1.4 2.6 0M6.3 10.5H3.5M25.7 10.5h2.8"/><path d="M6 17c0 7 4.5 12 10 12s10-5 10-12c-2 1.6-5.5 1.8-10 1.8S8 18.6 6 17Z" fill="currentColor" stroke="none"/><path d="M11 20.5q5-2.6 10 0" stroke="var(--navy)" stroke-width="1.6"/></svg>',
@@ -771,7 +772,7 @@
 
       // The scenes that bring their filter (2026-12-04). `auto`: the one a scene put on, with what was on before it
       // and the dropdown's pick then, to put back when OBS leaves for a scene without one.
-      const CENAS = { Terapia: "terapeuta", Campeonato: "narrador", Aula: "professor" }
+      const CENAS = { Terapia: "terapeuta", Campeonato: "narrador", Aula: "professor", Tribunal: "juiz" }
       let auto = null
       function naCena(cena) {
         const mudouOpcoes = JSON.stringify(CENA_OPCOES[cena] ?? null) !== JSON.stringify(CENA_OPCOES[cenaAtual] ?? null)

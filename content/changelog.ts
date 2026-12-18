@@ -159,7 +159,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-15",
     tag: "live",
     title: "Tribunal",
-    text: "Eu de juiz numa corte em 3D: réu, quem acusa, defesa e acusação escolhidos da torcida, os atos na tela, sentença no martelo e cadeia pra quem for culpado, com direito a fuga.",
+    text: "Eu de juiz numa corte em 3D: réu, denunciante, defesa e promotoria escolhidos da torcida, os atos na tela, sentença no martelo e cadeia pra quem for culpado, com direito a fuga.",
     credits: [{ by: "o_jkxss" }],
     media: [
       media("tribunal", "O Tribunal: o réu serra as grades da cela, foge pela porta lateral com o alarme vermelho e vira cartaz de procurado", { video: true }),
@@ -594,7 +594,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor ou o seu torcedor da arquibancada, e a minha voz muda junto.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada, e a minha voz muda junto.",
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },
@@ -602,6 +602,7 @@ export const SHIPPED: Shipped[] = [
       { by: "leila_m_30", about: "Filtro do Grinch" },
     ],
     media: [
+      media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
       media("filtros-torcedor", "Luan com a cabeça e a camisa de três torcedores da arquibancada, de gorro de Natal: o do canal de óculos escuros, um rindo de olhos fechados e outra de fone com a camisa 30", { video: true }),
       media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),
       media("filtros-mimico-parede", "Luan de mímico atrás de uma parede invisível: um vidro com reflexos na diagonal entre ele e quem assiste"),
