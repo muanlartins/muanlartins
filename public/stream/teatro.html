@@ -1,0 +1,1630 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Teatro · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/" } }
+    </script>
+    <!--
+      The Teatro (Luan, 2026-12-18, through the Oficina: "um momento da fofoca… alguém do chat entra em destaque pra
+      contar uma novidade… um palco com holofotes, onde a pessoa sobe e conta uma piada ou uma fofoca, e a plateia
+      decide se riu ou não, e pode jogar tomate"; then "como um teatro mesmo, parecido com a cena do cinema, com um
+      palco de madeira e holofotes"). PREVIEW: not in OBS yet, ?demo plays sample acts.
+
+      A small theatre in 3D, the chat's characters seated in two rows with their backs to us (as the Cinema's), a
+      wooden stage under a proscenium with red drapes, footlights, and two follow spots.
+      - "!fofoca <texto>" (or !piada) puts the viewer in the line; one act at a time: their character walks in from
+        the wings to the mark, the spots snap on with a drum roll, the line is typed out on a card over the stage while
+        they "talk" it.
+      - Then the vote, VOTO_S seconds: "!riu" (also !kkk, !rir) or "!tomate". A laugh makes that fan bounce with a
+        "KKKK"; a tomato flies from their seat (or from the dark, for whoever isn't seated) and splats on the
+        performer or the boards.
+      - The verdict: more laughs = confetti, the house on its feet, the performer dancing; more tomatoes = a last
+        barrage, boos, the performer sulking off covered in red. The splats on the boards fade before the next act.
+    -->
+    <style>
+      body {
+        background: #050a1f;
+      }
+      #teatro {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      #rotulos {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+
+      /* The house's plate, top left. */
+      #placa {
+        position: absolute;
+        left: 40px;
+        top: 36px;
+        padding: 16px 24px 18px;
+        background: rgb(0 20 71 / 0.86);
+        border-left: 6px solid var(--ouro);
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%);
+      }
+      #placa .eyebrow {
+        margin: 0;
+        color: var(--ouro);
+      }
+      #placa h1 {
+        margin: 2px 0 4px;
+        font-size: 40px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+      }
+      #placa p {
+        margin: 0;
+        font-size: 20px;
+        color: rgb(244 245 247 / 0.85);
+      }
+      #placa kbd {
+        font: inherit;
+        font-weight: 700;
+        color: var(--ouro);
+      }
+
+      /* The line: a card over the stage, typed out. */
+      #fala {
+        position: absolute;
+        left: 50%;
+        top: 40px;
+        width: 980px;
+        translate: -50% 0;
+        padding: 20px 30px 24px;
+        background: var(--paper);
+        color: var(--navy);
+        clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+        filter: drop-shadow(0 10px 30px rgb(0 0 0 / 0.5));
+        transition:
+          opacity 0.4s var(--ease),
+          translate 0.4s var(--ease);
+      }
+      #fala.fora {
+        opacity: 0;
+        translate: -50% -24px;
+      }
+      #fala .eyebrow {
+        margin: 0 0 6px;
+        color: #a3162e;
+      }
+      #fala-texto {
+        margin: 0;
+        font-size: 38px;
+        font-weight: 600;
+        line-height: 1.18;
+        overflow-wrap: anywhere;
+        min-height: 1.18em;
+      }
+      #fala-texto .emote {
+        height: 40px;
+        vertical-align: -8px;
+      }
+      #fala-texto i {
+        display: inline-block;
+        width: 3px;
+        height: 0.9em;
+        margin-left: 3px;
+        vertical-align: -0.1em;
+        background: var(--navy);
+        animation: pisca 0.8s steps(1) infinite;
+      }
+      @keyframes pisca {
+        50% {
+          opacity: 0;
+        }
+      }
+
+      /* The vote: laughs on the left, tomatoes on the right, the clock in the middle. */
+      #voto {
+        position: absolute;
+        left: 50%;
+        bottom: 34px;
+        width: 1040px;
+        translate: -50% 0;
+        display: grid;
+        grid-template-columns: 220px 1fr 220px;
+        align-items: center;
+        gap: 18px;
+        padding: 16px 22px;
+        background: rgb(0 20 71 / 0.9);
+        clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+        transition:
+          opacity 0.35s var(--ease),
+          translate 0.35s var(--ease);
+        z-index: 4;
+      }
+      #voto.fora {
+        opacity: 0;
+        translate: -50% 30px;
+      }
+      #voto .lado {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 22px;
+        font-weight: 700;
+      }
+      #voto .lado.tomate {
+        justify-content: flex-end;
+        text-align: right;
+      }
+      #voto .lado b {
+        font-size: 44px;
+        line-height: 1;
+      }
+      #voto .lado small {
+        display: block;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 0.06em;
+        color: rgb(244 245 247 / 0.7);
+      }
+      #voto svg {
+        width: 48px;
+        height: 48px;
+        flex: none;
+      }
+      #barra {
+        position: relative;
+        height: 30px;
+        background: #d6283a;
+        overflow: hidden;
+      }
+      #barra-riu {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 50%;
+        background: var(--ouro);
+        transition: width 0.35s var(--ease);
+      }
+      #relogio {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        translate: -50% -50%;
+        min-width: 64px;
+        padding: 0 10px;
+        background: var(--navy);
+        font-size: 22px;
+        font-weight: 700;
+        text-align: center;
+        line-height: 30px;
+      }
+
+      /* The verdict, stamped over the stage. */
+      #veredito {
+        position: absolute;
+        left: 50%;
+        top: 300px;
+        translate: -50% 0;
+        padding: 14px 40px 18px;
+        font-size: 84px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+        rotate: -4deg;
+        opacity: 0;
+        z-index: 5;
+      }
+      #veredito.riu {
+        background: var(--ouro);
+        color: var(--navy);
+      }
+      #veredito.tomate {
+        background: #d6283a;
+        color: var(--paper);
+      }
+      #veredito.mostra {
+        animation: carimbo 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+      }
+      #veredito.some {
+        animation: some 0.5s var(--ease) both;
+      }
+      @keyframes some {
+        from {
+          opacity: 1;
+        }
+        to {
+          opacity: 0;
+          translate: -50% -20px;
+        }
+      }
+      @keyframes carimbo {
+        from {
+          opacity: 0;
+          scale: 2.2;
+        }
+        to {
+          opacity: 1;
+          scale: 1;
+        }
+      }
+
+      /* Who's next, top right. */
+      #fila {
+        position: absolute;
+        right: 40px;
+        top: 36px;
+        width: 330px;
+        padding: 14px 20px 16px;
+        background: rgb(0 20 71 / 0.86);
+        clip-path: polygon(16px 0, 100% 0, 100% 100%, 0 100%, 0 16px);
+        transition: opacity 0.4s var(--ease);
+      }
+      #fila.vazia {
+        opacity: 0;
+      }
+      #fila .eyebrow {
+        margin: 0 0 6px;
+        color: var(--ouro);
+      }
+      #fila ol {
+        margin: 0;
+        padding: 0 0 0 26px;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.45;
+      }
+
+      /* The performer's name over their head; the fans' reactions over theirs. */
+      .nome-palco {
+        position: absolute;
+        translate: -50% -100%;
+        padding: 4px 16px 6px;
+        background: var(--ouro);
+        color: var(--navy);
+        font-size: 26px;
+        font-weight: 700;
+        white-space: nowrap;
+        clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+        transition: opacity 0.4s var(--ease);
+      }
+      .reacao {
+        position: absolute;
+        translate: -50% -100%;
+        padding: 3px 12px 5px;
+        font-size: 20px;
+        font-weight: 700;
+        white-space: nowrap;
+        animation: reacao 1.6s var(--ease) both;
+        clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+      }
+      .reacao.riu {
+        background: var(--ouro);
+        color: var(--navy);
+      }
+      .reacao.tomate {
+        background: #d6283a;
+        color: var(--paper);
+      }
+      .reacao small {
+        font-weight: 500;
+        opacity: 0.8;
+      }
+      @keyframes reacao {
+        0% {
+          opacity: 0;
+          translate: -50% -60%;
+          scale: 0.7;
+        }
+        15% {
+          opacity: 1;
+          translate: -50% -110%;
+          scale: 1;
+        }
+        80% {
+          opacity: 1;
+        }
+        100% {
+          opacity: 0;
+          translate: -50% -170%;
+        }
+      }
+      #previa {
+        position: absolute;
+        left: 40px;
+        bottom: 34px;
+        padding: 4px 12px 6px;
+        background: rgb(244 245 247 / 0.12);
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: rgb(244 245 247 / 0.75);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-sem-neve>
+      <canvas id="teatro" width="1920" height="1080"></canvas>
+      <div id="rotulos"></div>
+      <header id="placa">
+        <p class="eyebrow">Teatro do chat</p>
+        <h1>Palco da Fofoca</h1>
+        <p><kbd>!fofoca</kbd> sua história pra subir no palco</p>
+      </header>
+      <section id="fala" class="fora">
+        <p class="eyebrow" id="fala-quem"></p>
+        <p id="fala-texto"></p>
+      </section>
+      <aside id="fila" class="vazia">
+        <p class="eyebrow">Na coxia</p>
+        <ol id="fila-lista"></ol>
+      </aside>
+      <section id="voto" class="fora">
+        <div class="lado riu">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="#ffd166" stroke="#001447" stroke-width="3" /><path d="M13 19q4-5 8 0M27 19q4-5 8 0" fill="none" stroke="#001447" stroke-width="3" stroke-linecap="round" /><path d="M12 26h24q-2 12-12 12t-12-12z" fill="#001447" /><path d="M17 33q7 4 14 0" fill="none" stroke="#d6283a" stroke-width="3" /></svg>
+          <div><b id="n-riu">0</b><small>!RIU</small></div>
+        </div>
+        <div id="barra"><div id="barra-riu"></div><div id="relogio">15</div></div>
+        <div class="lado tomate">
+          <div><b id="n-tomate">0</b><small>!TOMATE</small></div>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="27" r="18" fill="#d6283a" stroke="#001447" stroke-width="3" /><path d="M24 10l3 5 6-2-3 5 5 2-6 2 0 0h-10l-6-2 5-2-3-5 6 2z" fill="#3aa655" stroke="#001447" stroke-width="2" stroke-linejoin="round" /><ellipse cx="17" cy="23" rx="4" ry="2.5" fill="#ff8a8a" /></svg>
+        </div>
+      </section>
+      <div id="veredito"></div>
+      <p id="previa" hidden>Prévia · fofocas de exemplo</p>
+    </main>
+    <script src="stream.js"></script>
+    <script type="module">
+      import * as THREE from "three"
+      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { encherBalao } from "./baloes.js"
+      import { ehReceita, exibido } from "./torcedor3d/elenco.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+
+      const $ = (id) => document.getElementById(id)
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const DEMO = params.has("demo")
+      const NATALINO = params.has("natal") || dezembro()
+      const W = 1920
+      const H = 1080
+      const VOTO_S = Number(params.get("voto")) || (DEMO ? 12 : 20)
+      const ease = (x) => 1 - (1 - x) ** 3
+      const clamp01 = (x) => Math.max(0, Math.min(1, x))
+      const V3 = THREE.Vector3
+      // on the air: in a browser (and the preview, ?demo) always; in OBS only while a scene named Teatro is
+      let noAr = true
+      if (!DEMO) {
+        const ar = noArDa(/teatro/i, (sim) => (noAr = sim))
+        noAr = ar.sim
+      }
+      if (DEMO) $("previa").hidden = false
+
+      // ---------- the renderer ----------
+      const render = new THREE.WebGLRenderer({ canvas: $("teatro"), antialias: true })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.setClearColor("#050a1f", 1)
+      render.domElement.addEventListener("webglcontextlost", () => setTimeout(() => location.reload(), 1500))
+      const cena = new THREE.Scene()
+      cena.fog = new THREE.Fog("#050a1f", 90, 170)
+      const cam = new THREE.PerspectiveCamera(Number(params.get("fov")) || 24, W / H, 1, 400)
+      cam.position.set(0, 21, 62)
+      cam.lookAt(0, 10.5, -8)
+      const CAM_ABERTA = { pos: cam.position.clone(), olho: new V3(0, 10.5, -8), fov: cam.fov }
+      let camFechar = 0 // 0 the wide, 1 closed on the performer
+      const olhoCam = CAM_ABERTA.olho.clone()
+      const FIXA = params.has("cam")
+      if (params.get("cam")) {
+        const [x, y, z, ax, ay, az] = params.get("cam").split(",").map(Number)
+        cam.position.set(x, y, z)
+        cam.lookAt(ax, ay, az)
+      }
+
+      const DEGRAUS = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 150, 150, 150, 255, 225, 225, 225, 255, 255, 255, 255, 255]), 4, 1)
+      DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
+      DEGRAUS.needsUpdate = true
+      const toon = (c, extra = {}) => new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS, ...extra })
+      function textura(w, h, desenhar) {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        desenhar(c.getContext("2d"), w, h)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = 8
+        return t
+      }
+      const NAVY = "#001447"
+      const VELUDO = "#a3162e"
+      const DOURADO = "#e3b04b"
+      const contorno = new THREE.MeshBasicMaterial({ color: NAVY, side: THREE.BackSide })
+      function peca(pai, geo, mat, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.06 } = {}) {
+        const m = new THREE.Mesh(geo, mat)
+        m.position.set(...p)
+        m.rotation.set(...r)
+        if (linha) {
+          const casco = geo.clone()
+          const pos = casco.attributes.position
+          const nor = casco.attributes.normal
+          for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * linha, pos.getY(i) + nor.getY(i) * linha, pos.getZ(i) + nor.getZ(i) * linha)
+          m.add(new THREE.Mesh(casco, contorno))
+        }
+        pai.add(m)
+        return m
+      }
+      const caixa = (w, h, d, r = 0.25) => new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+
+      // ---------- the house lights ----------
+      const luzAmb = new THREE.HemisphereLight("#c9d4ff", "#2a1a30", 1.1)
+      cena.add(luzAmb)
+      const luzSala = new THREE.DirectionalLight("#ffe7c4", 1.1)
+      luzSala.position.set(-20, 40, 40)
+      cena.add(luzSala)
+      // the follow spot's real light on the boards and the drapes (the characters light themselves: their rim below)
+      const luzPalco = new THREE.SpotLight("#fff1d0", 0, 120, 0.2, 0.55, 0.6)
+      luzPalco.position.set(0, 46, 18)
+      cena.add(luzPalco, luzPalco.target)
+
+      // ---------- the stage ----------
+      const PALCO_Y = 3.4 // the boards' height over the house's floor
+      const PALCO_FRENTE = -2 // its front edge (z)
+      const PALCO_FUNDO = -30
+      const PALCO_LARG = 46
+      const BOCA = 20 // half the proscenium's opening
+      const MARCA = new V3(0, PALCO_Y, -10) // where the performer stands
+      const palco = new THREE.Group()
+      cena.add(palco)
+      // the boards: planks along x, staggered joints, a little grain and wear
+      const tabuas = textura(1024, 1024, (g, w, h) => {
+        const N = 16
+        const ph = h / N
+        for (let i = 0; i < N; i++) {
+          let x = -((i * 173) % 300)
+          while (x < w) {
+            const l = 260 + ((i * 37 + x) % 5) * 40
+            const tom = 0.9 + (((i * 7 + Math.floor(x / 97)) % 5) / 5) * 0.2
+            g.fillStyle = `rgb(${Math.round(176 * tom)},${Math.round(112 * tom)},${Math.round(62 * tom)})`
+            g.fillRect(x, i * ph, l, ph)
+            // grain
+            g.strokeStyle = "rgba(90,48,20,0.18)"
+            g.lineWidth = 1.5
+            for (let k = 0; k < 5; k++) {
+              const y = i * ph + 6 + ((k * 11 + i * 3) % (ph - 10))
+              g.beginPath()
+              g.moveTo(x + 4, y)
+              g.bezierCurveTo(x + l * 0.3, y + 3, x + l * 0.6, y - 3, x + l - 4, y + 1)
+              g.stroke()
+            }
+            g.fillStyle = "rgba(50,24,10,0.85)"
+            g.fillRect(x, i * ph, 3, ph)
+            x += l
+          }
+          g.fillStyle = "rgba(50,24,10,0.9)"
+          g.fillRect(0, i * ph, w, 3)
+        }
+        // the marks taped on the boards (an X where the performer stands)
+      })
+      tabuas.wrapS = tabuas.wrapT = THREE.RepeatWrapping
+      tabuas.repeat.set(3, 1.8)
+      const matTabuas = toon("#ffffff", { map: tabuas })
+      {
+        const tampo = new THREE.Mesh(new THREE.BoxGeometry(PALCO_LARG, 0.4, PALCO_FUNDO - PALCO_FRENTE < 0 ? PALCO_FRENTE - PALCO_FUNDO : 1), [toon("#5a2f17"), toon("#5a2f17"), matTabuas, toon("#5a2f17"), toon("#5a2f17"), toon("#5a2f17")])
+        tampo.position.set(0, PALCO_Y - 0.2, (PALCO_FRENTE + PALCO_FUNDO) / 2)
+        palco.add(tampo)
+        // the front: dark panels between gold-trimmed posts
+        const frente = textura(1024, 128, (g, w, h) => {
+          g.fillStyle = "#2b1408"
+          g.fillRect(0, 0, w, h)
+          const n = 9
+          for (let i = 0; i < n; i++) {
+            const x0 = (i * w) / n + 10
+            g.fillStyle = "#3f1e0c"
+            g.fillRect(x0, 18, w / n - 20, h - 36)
+            g.strokeStyle = "rgba(227,176,75,0.55)"
+            g.lineWidth = 3
+            g.strokeRect(x0 + 6, 24, w / n - 32, h - 48)
+          }
+          g.fillStyle = "#e3b04b"
+          g.fillRect(0, 0, w, 7)
+        })
+        const saia = new THREE.Mesh(new THREE.PlaneGeometry(PALCO_LARG, PALCO_Y), toon("#ffffff", { map: frente }))
+        saia.position.set(0, PALCO_Y / 2, PALCO_FRENTE + 0.01)
+        palco.add(saia)
+        // the X on the mark
+        const fita = toon("#f4f5f7")
+        for (const a of [Math.PI / 4, -Math.PI / 4]) {
+          const t = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.22), fita)
+          t.rotation.set(-Math.PI / 2, 0, a)
+          t.position.set(MARCA.x, PALCO_Y + 0.02, MARCA.z + 1.2)
+          palco.add(t)
+        }
+      }
+      // the house's floor: dark carpet
+      {
+        const chao = new THREE.Mesh(new THREE.PlaneGeometry(200, 120), toon("#2a0d18"))
+        chao.rotation.x = -Math.PI / 2
+        chao.position.set(0, 0, 40)
+        cena.add(chao)
+      }
+      // the footlights: little brass hoods along the front edge, each with its glow
+      const GLOW_TEX = textura(128, 128, (g, w, h) => {
+        const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+        r.addColorStop(0, "rgba(255,255,255,1)")
+        r.addColorStop(0.25, "rgba(255,240,200,0.6)")
+        r.addColorStop(1, "rgba(255,220,160,0)")
+        g.fillStyle = r
+        g.fillRect(0, 0, w, h)
+      })
+      const ribalta = []
+      {
+        const n = 11
+        for (let i = 0; i < n; i++) {
+          const x = -BOCA + 2 + (i * (2 * BOCA - 4)) / (n - 1)
+          peca(palco, new THREE.SphereGeometry(0.55, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), toon("#b88a3a"), { p: [x, PALCO_Y, PALCO_FRENTE + 0.7], r: [-0.4, 0, 0], linha: 0.05 })
+          const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: GLOW_TEX, color: "#ffd9a0", transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.8 }))
+          s.position.set(x, PALCO_Y + 0.5, PALCO_FRENTE + 0.9)
+          s.scale.set(3.2, 2.2, 1)
+          palco.add(s)
+          ribalta.push(s)
+        }
+      }
+
+      // ---------- the proscenium: gold-edged navy, the drapes gathered at its sides, a valance over it ----------
+      const BOCA_Z = -4
+      const BOCA_TOPO = 31
+      {
+        const matArco = toon("#14286a")
+        const matOuro = toon(DOURADO)
+        for (const s of [-1, 1]) {
+          peca(cena, caixa(5, BOCA_TOPO + 4, 3, 0.4), matArco, { p: [s * (BOCA + 2.5), (BOCA_TOPO + 4) / 2, BOCA_Z] })
+          peca(cena, caixa(0.6, BOCA_TOPO, 0.6, 0.2), matOuro, { p: [s * BOCA + s * 0.1, BOCA_TOPO / 2 + PALCO_Y / 2, BOCA_Z + 1.6], linha: 0.04 })
+          // the walls beyond: the house's sides, dark
+          const parede = new THREE.Mesh(new THREE.PlaneGeometry(80, 50), toon("#0c1638"))
+          parede.position.set(s * (BOCA + 5), 25, BOCA_Z + 1.55)
+          parede.scale.x = 1
+          parede.position.x = s * (BOCA + 5 + 40)
+          cena.add(parede)
+        }
+        peca(cena, caixa(2 * BOCA + 10, 7, 3, 0.4), matArco, { p: [0, BOCA_TOPO + 3.5, BOCA_Z] })
+        peca(cena, caixa(2 * BOCA + 0.8, 0.6, 0.6, 0.2), matOuro, { p: [0, BOCA_TOPO + 0.1, BOCA_Z + 1.6], linha: 0.04 })
+      }
+      // velvet: a strip of quads hanging in folds; `gather` bunches it to one side
+      function cortinado({ largura, altura, dobras, prof, cor, segs = 120 }) {
+        const geo = new THREE.PlaneGeometry(largura, altura, segs, 1)
+        const p = geo.attributes.position
+        for (let i = 0; i < p.count; i++) {
+          const u = (i % (segs + 1)) / segs
+          p.setZ(i, Math.sin(u * dobras * Math.PI * 2) * prof)
+        }
+        geo.computeVertexNormals()
+        return new THREE.Mesh(geo, toon(cor, { side: THREE.DoubleSide }))
+      }
+      for (const s of [-1, 1]) {
+        const c = cortinado({ largura: 6, altura: BOCA_TOPO - PALCO_Y + 0.5, dobras: 6, prof: 0.6, cor: VELUDO })
+        c.position.set(s * (BOCA - 2.4), PALCO_Y + (BOCA_TOPO - PALCO_Y) / 2, BOCA_Z - 0.6)
+        // tied back: the bottom pulled out to the side
+        const p = c.geometry.attributes.position
+        for (let i = 0; i < p.count; i++) {
+          const y = p.getY(i)
+          const k = clamp01((-(y) + (BOCA_TOPO - PALCO_Y) * 0.1) / ((BOCA_TOPO - PALCO_Y) * 0.6))
+          p.setX(i, p.getX(i) * (1 - 0.35 * Math.sin(k * Math.PI)) + s * 1.4 * Math.sin(k * Math.PI))
+        }
+        c.geometry.computeVertexNormals()
+        cena.add(c)
+        // the gold tie-back
+        peca(cena, new THREE.TorusGeometry(1.2, 0.22, 8, 20), toon(DOURADO), { p: [s * (BOCA - 1.2), PALCO_Y + 11, BOCA_Z - 0.2], r: [Math.PI / 2, 0, 0], linha: 0 })
+      }
+      {
+        // the valance: swags
+        const SEG = 200
+        const larg = 2 * BOCA
+        const geo = new THREE.PlaneGeometry(1, 1, SEG, 1)
+        const p = geo.attributes.position
+        const SWAGS = 7
+        for (let i = 0; i < p.count; i++) {
+          const col = i % (SEG + 1)
+          const fila = Math.floor(i / (SEG + 1))
+          const u = col / SEG
+          const s = Math.abs(Math.sin(u * SWAGS * Math.PI))
+          p.setXYZ(i, -BOCA + u * larg, fila === 0 ? BOCA_TOPO : BOCA_TOPO - 2.6 - 1.6 * s, Math.sin(u * SWAGS * Math.PI * 6) * 0.15 + s * 0.6)
+        }
+        geo.computeVertexNormals()
+        const sanefa = new THREE.Mesh(geo, toon("#8c1227", { side: THREE.DoubleSide }))
+        sanefa.position.z = BOCA_Z + 1.2
+        cena.add(sanefa)
+        const pontos = Array.from({ length: 121 }, (_, k) => {
+          const u = k / 120
+          return new V3(-BOCA + u * larg, BOCA_TOPO - 2.6 - 1.6 * Math.abs(Math.sin(u * SWAGS * Math.PI)), BOCA_Z + 1.3 + Math.abs(Math.sin(u * SWAGS * Math.PI)) * 0.6)
+        })
+        const cordao = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pontos), 240, 0.16, 6), toon(DOURADO))
+        cena.add(cordao)
+      }
+      // the back: a deep blue curtain, the house's sign in bulbs over it
+      {
+        const fundo = cortinado({ largura: 2 * BOCA + 4, altura: BOCA_TOPO, dobras: 22, prof: 0.5, cor: "#1b2f7a", segs: 260 })
+        fundo.position.set(0, BOCA_TOPO / 2 + PALCO_Y - 1, PALCO_FUNDO + 1)
+        cena.add(fundo)
+        // the wings: side flats in the same blue, so the performer comes in from behind one
+        for (const s of [-1, 1]) {
+          const ala = cortinado({ largura: 6, altura: BOCA_TOPO, dobras: 5, prof: 0.4, cor: "#162865" })
+          ala.position.set(s * (BOCA - 3), BOCA_TOPO / 2 + PALCO_Y - 1, -20)
+          cena.add(ala)
+        }
+      }
+      // the sign: "PALCO DA FOFOCA" in bulbs, its bulbs chasing
+      const placaCanvas = document.createElement("canvas")
+      placaCanvas.width = 1024
+      placaCanvas.height = 256
+      const placaTex = new THREE.CanvasTexture(placaCanvas)
+      placaTex.colorSpace = THREE.SRGBColorSpace
+      function desenharPlaca(fase) {
+        const g = placaCanvas.getContext("2d")
+        const w = placaCanvas.width
+        const h = placaCanvas.height
+        g.clearRect(0, 0, w, h)
+        g.fillStyle = "#001447"
+        g.beginPath()
+        g.roundRect(8, 8, w - 16, h - 16, 40)
+        g.fill()
+        g.strokeStyle = "#e3b04b"
+        g.lineWidth = 10
+        g.stroke()
+        // the bulbs round the edge
+        const n = 44
+        const per = 2 * (w - 80) + 2 * (h - 80)
+        for (let i = 0; i < n; i++) {
+          let d = (i / n) * per
+          let x, y
+          if (d < w - 80) [x, y] = [40 + d, 40]
+          else if ((d -= w - 80) < h - 80) [x, y] = [w - 40, 40 + d]
+          else if ((d -= h - 80) < w - 80) [x, y] = [w - 40 - d, h - 40]
+          else [x, y] = [40, h - 40 - (d - (w - 80))]
+          const aceso = (i + fase) % 3 !== 0
+          g.fillStyle = aceso ? "#fff3c4" : "#7a5a20"
+          g.shadowColor = "#ffd166"
+          g.shadowBlur = aceso ? 18 : 0
+          g.beginPath()
+          g.arc(x, y, 9, 0, Math.PI * 2)
+          g.fill()
+        }
+        g.shadowBlur = 0
+        g.textAlign = "center"
+        g.textBaseline = "middle"
+        g.font = '700 34px "Space Grotesk", sans-serif'
+        g.fillStyle = "#ffd166"
+        g.fillText("T E A T R O   D O   C H A T", w / 2, 92)
+        g.font = '700 92px "Space Grotesk", sans-serif'
+        g.fillStyle = "#f4f5f7"
+        g.shadowColor = "#85a7ff"
+        g.shadowBlur = 20
+        g.fillText("Palco da Fofoca", w / 2, 160)
+        g.shadowBlur = 0
+        placaTex.needsUpdate = true
+      }
+      desenharPlaca(0)
+      document.fonts?.ready.then(() => desenharPlaca(0))
+      {
+        const placa = new THREE.Mesh(new THREE.PlaneGeometry(20, 5), new THREE.MeshBasicMaterial({ map: placaTex, transparent: true }))
+        placa.position.set(0, PALCO_Y + 17, PALCO_FUNDO + 2.2)
+        cena.add(placa)
+      }
+      // the stool and the mic on its stand, a little off the mark
+      {
+        const pe = toon("#2a2a33")
+        peca(palco, new THREE.CylinderGeometry(0.08, 0.08, 5.2, 8), pe, { p: [3.2, PALCO_Y + 2.6, MARCA.z + 0.2], linha: 0.03 })
+        peca(palco, new THREE.CylinderGeometry(0.9, 1.1, 0.15, 16), pe, { p: [3.2, PALCO_Y + 0.08, MARCA.z + 0.2], linha: 0.03 })
+        peca(palco, new THREE.CapsuleGeometry(0.28, 0.5, 4, 10), toon("#8a8f9c"), { p: [3.0, PALCO_Y + 5.4, MARCA.z + 0.5], r: [0.5, 0, 0.3], linha: 0.04 })
+      }
+
+      // ---------- the follow spots: two beams from the house's ceiling onto the mark, and their pool on the boards ----------
+      const raioMat = () =>
+        new THREE.ShaderMaterial({
+          uniforms: { uCor: { value: new THREE.Color("#fff0cc") }, uForca: { value: 0 } },
+          vertexShader: `varying float vY; varying vec3 vN; varying vec3 vV;
+            void main(){ vY = uv.y; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+          fragmentShader: `uniform vec3 uCor; uniform float uForca; varying float vY; varying vec3 vN; varying vec3 vV;
+            void main(){ float borda = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float longe = mix(0.35, 1.0, vY);
+              gl_FragColor = vec4(uCor * uForca * borda * longe * 0.32, 1.0); }`,
+          transparent: true,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+        })
+      const FONTES = [new V3(-24, 40, 30), new V3(24, 40, 30)]
+      const raios = FONTES.map((fonte) => {
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 1, 1, 40, 1, true), raioMat())
+        m.userData.fonte = fonte
+        cena.add(m)
+        return m
+      })
+      const alvoRaio = new V3()
+      function apontarRaios(alvo, raio) {
+        for (const m of raios) {
+          const f = m.userData.fonte
+          const L = f.distanceTo(alvo)
+          m.geometry.dispose()
+          m.geometry = new THREE.CylinderGeometry(0.4, raio, L, 40, 1, true)
+          m.position.copy(f).add(alvo).multiplyScalar(0.5)
+          m.quaternion.setFromUnitVectors(new V3(0, 1, 0), f.clone().sub(alvo).normalize())
+        }
+      }
+      apontarRaios(new V3(MARCA.x, PALCO_Y, MARCA.z), 4.2)
+      const POCA_TEX = textura(256, 256, (g, w, h) => {
+        const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
+        r.addColorStop(0, "rgba(255,250,235,0.95)")
+        r.addColorStop(0.7, "rgba(255,240,210,0.75)")
+        r.addColorStop(0.86, "rgba(255,235,200,0.35)")
+        r.addColorStop(1, "rgba(255,230,190,0)")
+        g.fillStyle = r
+        g.fillRect(0, 0, w, h)
+      })
+      const poca = new THREE.Mesh(new THREE.PlaneGeometry(11, 9), new THREE.MeshBasicMaterial({ map: POCA_TEX, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }))
+      poca.rotation.x = -Math.PI / 2
+      poca.position.set(MARCA.x, PALCO_Y + 0.03, MARCA.z + 0.5)
+      cena.add(poca)
+
+      // ---------- the audience: two rows of seats, backs to us ----------
+      const LARG_POLTRONA = 4.4
+      const ASSENTO_Y = 2.5
+      const ENCOSTO_TOPO = 4.9
+      const ESCALA = Number(params.get("fa")) || 9.4
+      const FILAS = [
+        { z: 30, y: 0, n: 7 },
+        { z: 22, y: 0.9, n: 8 },
+        { z: 14, y: 1.8, n: 9 },
+      ]
+      const matVeludo = toon("#a3162e")
+      const matVeludoEsc = toon("#6e0f20")
+      const matBraco = toon("#2a1a22")
+      const lugares = []
+      FILAS.forEach((fila, f) => {
+        // a riser under the rows behind
+        if (fila.y > 0) {
+          const degrau = new THREE.Mesh(new THREE.BoxGeometry(fila.n * LARG_POLTRONA + 6, fila.y, 8), toon("#3a1220"))
+          degrau.position.set(0, fila.y / 2, fila.z - 0.5)
+          cena.add(degrau)
+        }
+        const off = (fila.n - 1) / 2
+        for (let k = 0; k < fila.n; k++) {
+          const g = new THREE.Group()
+          const x = (k - off) * LARG_POLTRONA
+          g.position.set(x, fila.y, fila.z)
+          cena.add(g)
+          peca(g, caixa(LARG_POLTRONA - 0.5, ENCOSTO_TOPO - 1.0, 0.8, 0.38), matVeludo, { p: [0, (ENCOSTO_TOPO + 1.0) / 2, 1.0] })
+          peca(g, caixa(LARG_POLTRONA - 1.1, ENCOSTO_TOPO - 2.0, 0.1, 0.2), matVeludoEsc, { p: [0, (ENCOSTO_TOPO + 1.4) / 2, 1.42], linha: 0 })
+          peca(g, caixa(LARG_POLTRONA - 0.6, 0.7, 2.4, 0.25), matVeludo, { p: [0, ASSENTO_Y - 0.45, -0.3] })
+          for (const s of k === 0 ? [-1, 1] : [1]) {
+            const bx = (s * LARG_POLTRONA) / 2
+            peca(g, caixa(0.45, 0.35, 2.6, 0.12), matBraco, { p: [bx, ASSENTO_Y + 1.25, -0.1] })
+            peca(g, caixa(0.35, 1.5, 0.35, 0.1), matBraco, { p: [bx, ASSENTO_Y + 0.4, 0.4] })
+          }
+          lugares.push({ fila: f, x, y: fila.y, z: fila.z })
+        }
+      })
+      // the order seats fill: the middle of the row nearest the stage first, out to the sides, then the rows behind
+      const meio = (n, base) => Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b).map((i) => i + base)
+      const ORDEM = [...meio(FILAS[2].n, FILAS[0].n + FILAS[1].n), ...meio(FILAS[1].n, FILAS[0].n), ...meio(FILAS[0].n, 0)]
+      const ocupado = Array(lugares.length).fill(null)
+
+      // ---------- the people ----------
+      const looks = new Map()
+      const nomes = new Map()
+      const naSala = new Map() // login → seated fan
+      const rotulos = $("rotulos")
+      async function lerLooks(logins) {
+        const faltam = logins.filter((l) => !looks.has(l))
+        if (!faltam.length) return
+        try {
+          const r = await fetch(`${API}/torcedores?logins=${faltam.slice(0, 100).join(",")}`, { signal: AbortSignal.timeout(4000) })
+          if (!r.ok) return
+          const todos = await r.json()
+          for (const l of faltam) looks.set(l, todos[l] ?? null)
+        } catch {}
+      }
+      const caixaTmp = new THREE.Box3()
+      function materiaisDe(f) {
+        const lista = []
+        f.boneco.raiz.traverse((o) => {
+          if (!o.isMesh) return
+          const u = o.material?.uniforms
+          if (u?.uFator) lista.push({ u, base: u.uFator.value.clone() })
+          if (u?.uRim && !f.rim) f.rim = { cor: u.uRim.value, forca: u.uRimForca, dir: u.uRimDir }
+        })
+        return lista
+      }
+      function boneco(login, primeira) {
+        const aparencia = looks.get(login) ?? null
+        const visto = vestir(torcedorDe(aparencia, login), { natal: false })
+        const cor = ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor
+        const b = criarVivo(exibido(aparencia, login), { escala: ESCALA, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.05 })
+        b.acao(primeira)
+        return b
+      }
+      function medir(f) {
+        const b = f.boneco
+        b.acao("parado", { transicao: 0 })
+        b.atualizar(0)
+        b.raiz.updateMatrixWorld(true)
+        caixaTmp.setFromObject(b.raiz, true)
+        f.quadrilEmPe = b.raiz.getWorldPosition(new V3()).y - caixaTmp.min.y
+        f.altura = caixaTmp.max.y - caixaTmp.min.y
+      }
+      const clipeSentado = (b) => (b.tem("sentado_quieto") ? "sentado_quieto" : "sentado")
+      function sentarNaPoltrona(f) {
+        const b = f.boneco
+        const ossos = []
+        b.raiz.traverse((n) => {
+          if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos.push(n)
+        })
+        f.assentoY = ASSENTO_Y
+        if (!ossos.length) return
+        b.raiz.updateWorldMatrix(true, true)
+        const baixo = Math.min(...ossos.map((n) => n.getWorldPosition(new V3()).y - b.raiz.position.y))
+        f.assentoY = Math.max(ASSENTO_Y - 1.5, Math.min(ASSENTO_Y + 1.5, ASSENTO_Y - 0.1 + 0.06 * ESCALA - baixo))
+      }
+      async function acomodar(login) {
+        if (naSala.has(login)) return naSala.get(login)
+        const i = ORDEM.find((k) => !ocupado[k])
+        if (i === undefined) return null
+        ocupado[i] = login
+        await lerLooks([login])
+        const l = lugares[i]
+        const b = boneco(login, "sentado")
+        const f = { login, boneco: b, lugar: i, base: new V3(l.x, l.y, l.z), chegou: performance.now(), fase: Math.random() * 6, pe: 0, pula: 0, giro: Math.PI, proxPisca: 0, piscaAte: 0, riuAte: 0, jogouEm: 0, olha: 0 }
+        b.raiz.position.set(l.x, l.y + ASSENTO_Y, l.z - 0.1)
+        b.raiz.rotation.y = Math.PI
+        cena.add(b.raiz)
+        naSala.set(login, f)
+        b.pronto.then((ok) => {
+          if (!ok) return
+          medir(f)
+          b.acao(clipeSentado(b), { transicao: 0 })
+          b.atualizar(0)
+          f.mats = materiaisDe(f)
+          f.carregado = true
+        })
+        return f
+      }
+
+      // ---------- the act ----------
+      // fases: vazio → entra → fala → voto → veredito → sai → (next) ; the performer is a character of their own (not the
+      // seated one, who stays: the seat is empty while they're up)
+      const fila = [] // { login, nome, texto, emotes }
+      let ato = null // { login, nome, texto, emotes, fase, desde, b, votos: Map(login → "riu" | "tomate"), ... }
+      let vazioDesde = performance.now()
+      const ENTRADA = new V3(-BOCA - 1, PALCO_Y, -14)
+      const SAIDA = new V3(BOCA + 1, PALCO_Y, -14)
+
+      function mostrarFila() {
+        const lista = $("fila-lista")
+        lista.replaceChildren(...fila.slice(0, 5).map((x) => Object.assign(document.createElement("li"), { textContent: x.nome })))
+        $("fila").classList.toggle("vazia", !fila.length)
+      }
+      function entrarNaFila(item) {
+        if (ato?.login === item.login || fila.some((x) => x.login === item.login)) return
+        fila.push(item)
+        mostrarFila()
+      }
+      async function comecar(item) {
+        await lerLooks([item.login])
+        const b = boneco(item.login, "andar")
+        b.raiz.position.copy(ENTRADA)
+        b.raiz.rotation.y = Math.PI / 2
+        cena.add(b.raiz)
+        const nome = document.createElement("div")
+        nome.className = "nome-palco"
+        nome.textContent = item.nome
+        nome.style.opacity = 0
+        rotulos.append(nome)
+        ato = { ...item, fase: "entra", desde: performance.now(), b, boneco: b, nomeEl: nome, votos: new Map(), manchas: [], pos: ENTRADA.clone(), carregado: false }
+        b.pronto.then((ok) => {
+          if (!ok || !ato || ato.b !== b) return
+          medir(ato)
+          b.acao("andar", { transicao: 0 })
+          ato.passo = (b.passada("andar") || 0.35) * (b.raiz.scale.x || 1)
+          ato.mats = materiaisDe(ato)
+          ato.carregado = true
+          ato.desde = performance.now()
+        })
+        // the seated one's chair empties while they're up
+        const sentado = naSala.get(item.login)
+        if (sentado) sentado.noPalco = true
+      }
+      function fase(nome) {
+        ato.fase = nome
+        ato.desde = performance.now()
+        if (nome === "fala") {
+          $("fala-quem").textContent = `${ato.nome} conta:`
+          $("fala-texto").replaceChildren()
+          $("fala").classList.remove("fora")
+          ato.digitado = 0
+          som.rufar(1.4)
+        } else if (nome === "voto") {
+          $("n-riu").textContent = "0"
+          $("n-tomate").textContent = "0"
+          $("barra-riu").style.width = "50%"
+          $("voto").classList.remove("fora")
+          if (DEMO) simularVotos()
+        } else if (nome === "veredito") {
+          $("voto").classList.add("fora")
+          const c = contar()
+          ato.resultado = c.riu >= c.tomate && c.riu > 0 ? "riu" : c.tomate > 0 ? "tomate" : "silencio"
+          const v = $("veredito")
+          v.className = ""
+          void v.offsetWidth
+          v.textContent = ato.resultado === "riu" ? "A plateia riu!" : ato.resultado === "tomate" ? "Tomatada!" : "Silêncio na plateia…"
+          v.classList.add(ato.resultado === "silencio" ? "tomate" : ato.resultado, "mostra")
+          if (ato.resultado === "riu") {
+            confete(260)
+            som.aplausos(4)
+            for (const f of naSala.values()) f.festaAte = performance.now() + 4200 + Math.random() * 600
+          } else if (ato.resultado === "tomate") {
+            som.vaia(2.2)
+            // the last barrage, from everyone who voted tomato and a few from the dark
+            const jogadores = [...ato.votos].filter(([, v]) => v === "tomate").map(([l]) => l)
+            for (let k = 0; k < Math.min(14, 4 + jogadores.length * 2); k++) setTimeout(() => jogar(jogadores[k % Math.max(1, jogadores.length)] ?? null), k * 140 + Math.random() * 100)
+          } else som.grilo(2.5)
+        } else if (nome === "sai") {
+          $("veredito").classList.replace("mostra", "some")
+          $("fala").classList.add("fora")
+          ato.b.acao("andar", { transicao: 0.3 })
+        }
+      }
+      function contar() {
+        let riu = 0
+        let tomate = 0
+        for (const v of ato.votos.values()) v === "riu" ? riu++ : tomate++
+        return { riu, tomate }
+      }
+      function votar(login, nome, voto) {
+        if (!ato || ato.fase !== "voto" || login === ato.login) return
+        if (ato.votos.get(login) === voto) return
+        ato.votos.set(login, voto)
+        const c = contar()
+        $("n-riu").textContent = c.riu
+        $("n-tomate").textContent = c.tomate
+        $("barra-riu").style.width = `${c.riu + c.tomate ? (100 * c.riu) / (c.riu + c.tomate) : 50}%`
+        const f = naSala.get(login)
+        if (voto === "riu") {
+          if (f) f.riuAte = performance.now() + 2600
+          reacao(f, nome, "riu")
+          som.risada()
+        } else {
+          reacao(f, nome, "tomate")
+          jogar(login)
+        }
+      }
+      // a fan's reaction over their head (or, for one not seated, along the bottom of the stage)
+      function reacao(f, nome, tipo) {
+        const el = document.createElement("div")
+        el.className = `reacao ${tipo}`
+        el.innerHTML = tipo === "riu" ? `KKKKK <small></small>` : `🍅 <small></small>`
+        el.querySelector("small").textContent = nome
+        let x, y
+        if (f?.carregado) {
+          const c = naTela(cabecaDe(f, new V3()))
+          x = c.x
+          y = c.y - 20
+        } else {
+          x = 300 + Math.random() * (W - 600)
+          y = H - 160 - Math.random() * 80
+        }
+        el.style.left = `${x}px`
+        el.style.top = `${y}px`
+        rotulos.append(el)
+        el.addEventListener("animationend", () => el.remove(), { once: true })
+      }
+      const proj = new V3()
+      function naTela(p) {
+        proj.copy(p).project(cam)
+        return { x: (proj.x * 0.5 + 0.5) * W, y: (-proj.y * 0.5 + 0.5) * H }
+      }
+      function cabecaDe(f, alvo) {
+        if (!f.boneco.osso("cabeca", alvo)) alvo.copy(f.boneco.raiz.position).add(new V3(0, 5, 0))
+        return alvo
+      }
+
+      // ---------- tomatoes ----------
+      const matTomate = toon("#e0262f")
+      const matFolha = toon("#3aa655")
+      const geoTomate = new THREE.SphereGeometry(0.5, 16, 12).scale(1, 0.86, 1)
+      const geoFolha = new THREE.ConeGeometry(0.32, 0.22, 5).translate(0, 0.48, 0)
+      const MANCHA_TEX = textura(256, 256, (g, w, h) => {
+        g.fillStyle = "#c81e2a"
+        g.beginPath()
+        const n = 18
+        for (let i = 0; i <= n; i++) {
+          const a = (i / n) * Math.PI * 2
+          const r = w * (0.26 + (i % 2 ? 0.2 : 0.06) * (0.6 + 0.4 * Math.sin(i * 7.3)))
+          const x = w / 2 + Math.cos(a) * r
+          const y = h / 2 + Math.sin(a) * r
+          i ? g.lineTo(x, y) : g.moveTo(x, y)
+        }
+        g.closePath()
+        g.fill()
+        for (let k = 0; k < 9; k++) {
+          const a = k * 2.4
+          g.beginPath()
+          g.arc(w / 2 + Math.cos(a) * w * 0.42, h / 2 + Math.sin(a) * h * 0.42, 6 + (k % 3) * 5, 0, Math.PI * 2)
+          g.fill()
+        }
+        // seeds and a shine
+        g.fillStyle = "#ffd07a"
+        for (let k = 0; k < 10; k++) {
+          g.beginPath()
+          g.ellipse(w / 2 + Math.cos(k * 1.9) * w * 0.15, h / 2 + Math.sin(k * 1.9) * h * 0.13, 5, 3, k, 0, Math.PI * 2)
+          g.fill()
+        }
+        g.fillStyle = "rgba(255,255,255,0.35)"
+        g.beginPath()
+        g.ellipse(w * 0.4, h * 0.38, 26, 12, -0.5, 0, Math.PI * 2)
+        g.fill()
+      })
+      const voando = []
+      const manchasChao = []
+      const pedacos = []
+      function jogar(login) {
+        if (!ato?.carregado) return
+        const f = login ? naSala.get(login) : null
+        const de = f?.carregado ? cabecaDe(f, new V3()).add(new V3(0.6, 0.8, -0.8)) : new V3((Math.random() - 0.5) * 40, 4 + Math.random() * 4, 44)
+        // at the head or the body, a few go wide onto the boards
+        const acerta = Math.random() < 0.8
+        const alvo = cabecaDe(ato, new V3())
+        if (acerta) alvo.add(new V3((Math.random() - 0.5) * 2.4, -Math.random() * 3.4, 0.8))
+        else alvo.set(ato.pos.x + (Math.random() - 0.5) * 12, PALCO_Y + 0.05, ato.pos.z + 1 + Math.random() * 5)
+        const m = new THREE.Mesh(geoTomate, matTomate)
+        m.add(new THREE.Mesh(geoFolha, matFolha))
+        m.position.copy(de)
+        cena.add(m)
+        const dur = 0.75 + de.distanceTo(alvo) / 120
+        voando.push({ m, de, alvo, acerta, t0: performance.now(), dur, gira: new V3(Math.random(), Math.random(), Math.random()).multiplyScalar(14) })
+        som.zuni()
+        if (f) f.jogouEm = performance.now()
+      }
+      function esborrachar(v) {
+        cena.remove(v.m)
+        som.splat()
+        const cor = new THREE.Color("#d6283a")
+        // the bits
+        for (let k = 0; k < 9; k++) {
+          const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12 + Math.random() * 0.12, 0), toon(k % 3 ? cor : "#ffd07a"))
+          p.position.copy(v.alvo)
+          cena.add(p)
+          pedacos.push({ m: p, vel: new V3((Math.random() - 0.5) * 9, 3 + Math.random() * 6, 2 + Math.random() * 5), ate: performance.now() + 900 })
+        }
+        const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: MANCHA_TEX, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+        if (v.acerta && ato) {
+          // on the performer: stuck on them, facing us, rides along when they walk off
+          s.scale.setScalar(1.2 + Math.random() * 0.8)
+          s.rotation.z = Math.random() * 6
+          s.renderOrder = 5
+          s.material.depthTest = false
+          const local = ato.b.raiz.worldToLocal(v.alvo.clone())
+          s.position.copy(local)
+          ato.b.raiz.add(s)
+          ato.manchas.push(s)
+          ato.levouEm = performance.now()
+        } else {
+          s.scale.setScalar(1.6 + Math.random() * 1.4)
+          s.rotation.set(-Math.PI / 2, 0, Math.random() * 6)
+          s.position.copy(v.alvo)
+          cena.add(s)
+          manchasChao.push({ m: s, em: performance.now() })
+        }
+      }
+
+      // ---------- confetti ----------
+      const N_CONF = 420
+      const confMat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, vertexColors: false })
+      const conf = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.42, 0.24), confMat, N_CONF)
+      conf.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
+      conf.count = 0
+      cena.add(conf)
+      const PALETA = ["#ffd166", "#e03131", "#002fa7", "#f4f5f7", "#85a7ff", "#3aa655"].map((c) => new THREE.Color(c))
+      const papeis = []
+      for (let i = 0; i < N_CONF; i++) conf.setColorAt(i, PALETA[i % PALETA.length])
+      function confete(n) {
+        for (let i = 0; i < n; i++) {
+          papeis.push({
+            p: new V3((Math.random() - 0.5) * 2 * BOCA, BOCA_TOPO + Math.random() * 10, -20 + Math.random() * 30),
+            v: new V3((Math.random() - 0.5) * 3, -3 - Math.random() * 3, (Math.random() - 0.5) * 2),
+            r: new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6),
+            w: new V3(Math.random() * 8, Math.random() * 8, Math.random() * 8),
+            fase: Math.random() * 6,
+          })
+        }
+        while (papeis.length > N_CONF) papeis.shift()
+      }
+      const mtx = new THREE.Matrix4()
+      const qtmp = new THREE.Quaternion()
+      const um = new V3(1, 1, 1)
+
+      // ---------- sounds (synthesized, so nothing to load; OBS plays the page's audio) ----------
+      const som = (() => {
+        let ac = null
+        const ctx = () => {
+          if (!ac) {
+            try {
+              ac = new AudioContext()
+            } catch {
+              return null
+            }
+          }
+          if (ac.state === "suspended") ac.resume().catch(() => {})
+          return ac
+        }
+        const ruido = (a, dur) => {
+          const b = a.createBuffer(1, Math.ceil(a.sampleRate * dur), a.sampleRate)
+          const d = b.getChannelData(0)
+          for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+          const s = a.createBufferSource()
+          s.buffer = b
+          return s
+        }
+        const VOL = Number(params.get("volume") ?? 0.5)
+        function rajada(a, t, { dur = 0.1, f = 1000, q = 1, ganho = 0.4, tipo = "bandpass" } = {}) {
+          const s = ruido(a, dur + 0.05)
+          const filtro = a.createBiquadFilter()
+          filtro.type = tipo
+          filtro.frequency.value = f
+          filtro.Q.value = q
+          const g = a.createGain()
+          g.gain.setValueAtTime(ganho * VOL, t)
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+          s.connect(filtro).connect(g).connect(a.destination)
+          s.start(t)
+          s.stop(t + dur + 0.05)
+        }
+        return {
+          rufar(dur) {
+            const a = ctx()
+            if (!a) return
+            const t0 = a.currentTime + 0.02
+            for (let t = 0; t < dur; t += 1 / 22) rajada(a, t0 + t + Math.random() * 0.01, { dur: 0.06, f: 1800, q: 0.7, ganho: 0.12 + 0.25 * (t / dur) })
+            // the cymbal
+            rajada(a, t0 + dur, { dur: 1.4, f: 7000, q: 0.4, ganho: 0.35, tipo: "highpass" })
+            rajada(a, t0 + dur, { dur: 0.25, f: 150, q: 1, ganho: 0.6, tipo: "lowpass" })
+          },
+          aplausos(dur) {
+            const a = ctx()
+            if (!a) return
+            const t0 = a.currentTime + 0.02
+            for (let i = 0; i < dur * 90; i++) {
+              const t = Math.random() * dur
+              rajada(a, t0 + t, { dur: 0.03 + Math.random() * 0.03, f: 900 + Math.random() * 1800, q: 1.5, ganho: 0.22 * (1 - t / dur) ** 0.6 })
+            }
+          },
+          risada() {
+            const a = ctx()
+            if (!a) return
+            // "ha-ha-ha": a voiced vowel pulsing
+            const t0 = a.currentTime + 0.01
+            const o = a.createOscillator()
+            o.type = "sawtooth"
+            const base = 180 + Math.random() * 160
+            o.frequency.setValueAtTime(base * 1.2, t0)
+            o.frequency.linearRampToValueAtTime(base, t0 + 0.7)
+            const formante = a.createBiquadFilter()
+            formante.type = "bandpass"
+            formante.frequency.value = 900
+            formante.Q.value = 3
+            const g = a.createGain()
+            g.gain.value = 0
+            for (let k = 0; k < 4; k++) {
+              const t = t0 + k * 0.16
+              g.gain.setValueAtTime(0, t)
+              g.gain.linearRampToValueAtTime(0.16 * VOL * (1 - k * 0.18), t + 0.03)
+              g.gain.linearRampToValueAtTime(0, t + 0.12)
+            }
+            o.connect(formante).connect(g).connect(a.destination)
+            o.start(t0)
+            o.stop(t0 + 0.75)
+          },
+          zuni() {
+            const a = ctx()
+            if (!a) return
+            const t = a.currentTime + 0.01
+            const s = ruido(a, 0.5)
+            const filtro = a.createBiquadFilter()
+            filtro.type = "bandpass"
+            filtro.Q.value = 6
+            filtro.frequency.setValueAtTime(600, t)
+            filtro.frequency.exponentialRampToValueAtTime(2400, t + 0.4)
+            const g = a.createGain()
+            g.gain.setValueAtTime(0.0001, t)
+            g.gain.exponentialRampToValueAtTime(0.12 * VOL, t + 0.2)
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45)
+            s.connect(filtro).connect(g).connect(a.destination)
+            s.start(t)
+          },
+          splat() {
+            const a = ctx()
+            if (!a) return
+            const t = a.currentTime + 0.01
+            rajada(a, t, { dur: 0.22, f: 500, q: 0.6, ganho: 0.7, tipo: "lowpass" })
+            const o = a.createOscillator()
+            o.frequency.setValueAtTime(220, t)
+            o.frequency.exponentialRampToValueAtTime(60, t + 0.15)
+            const g = a.createGain()
+            g.gain.setValueAtTime(0.4 * VOL, t)
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18)
+            o.connect(g).connect(a.destination)
+            o.start(t)
+            o.stop(t + 0.2)
+          },
+          vaia(dur) {
+            const a = ctx()
+            if (!a) return
+            const t0 = a.currentTime + 0.02
+            for (let k = 0; k < 6; k++) {
+              const o = a.createOscillator()
+              o.type = "sawtooth"
+              const f0 = 110 + Math.random() * 70
+              o.frequency.setValueAtTime(f0, t0)
+              o.frequency.linearRampToValueAtTime(f0 * 0.8, t0 + dur)
+              const formante = a.createBiquadFilter()
+              formante.type = "lowpass"
+              formante.frequency.value = 500
+              const g = a.createGain()
+              const d0 = Math.random() * 0.3
+              g.gain.setValueAtTime(0, t0 + d0)
+              g.gain.linearRampToValueAtTime(0.05 * VOL, t0 + d0 + 0.25)
+              g.gain.linearRampToValueAtTime(0, t0 + dur)
+              o.connect(formante).connect(g).connect(a.destination)
+              o.start(t0 + d0)
+              o.stop(t0 + dur + 0.1)
+            }
+          },
+          grilo(dur) {
+            const a = ctx()
+            if (!a) return
+            const t0 = a.currentTime + 0.3
+            for (let t = 0; t < dur; t += 0.5)
+              for (let k = 0; k < 3; k++) {
+                const o = a.createOscillator()
+                o.frequency.value = 4400
+                const g = a.createGain()
+                const ti = t0 + t + k * 0.05
+                g.gain.setValueAtTime(0, ti)
+                g.gain.linearRampToValueAtTime(0.05 * VOL, ti + 0.01)
+                g.gain.linearRampToValueAtTime(0, ti + 0.035)
+                o.connect(g).connect(a.destination)
+                o.start(ti)
+                o.stop(ti + 0.04)
+              }
+          },
+        }
+      })()
+
+      // ---------- the chat ----------
+      const COMANDO = /^!(fofoca|piada|palco)\s+(.+)$/i
+      const RIU = /^!(riu|kkk+|rir|risada|haha)\b/i
+      const TOMATE = /^!tomate\b/i
+      function falou({ user, name, text, emotes, quando }) {
+        const login = String(user).toLowerCase()
+        if (login.startsWith("justinfan") || BOTS.has(login)) return
+        if (Date.now() - quando > 60000) return
+        if (name) nomes.set(login, name)
+        const t = text.trim()
+        const m = COMANDO.exec(t)
+        if (m) {
+          // the emotes' ranges are in the whole line: shift them to the story's start
+          const corte = t.length - m[2].length
+          const emo = (emotes || "")
+            .split("/")
+            .filter(Boolean)
+            .map((g) => {
+              const [id, faixas = ""] = g.split(":")
+              return `${id}:${faixas
+                .split(",")
+                .map((f) => f.split("-").map((n) => Number(n) - corte).join("-"))
+                .filter((f) => !f.startsWith("-"))
+                .join(",")}`
+            })
+            .join("/")
+          entrarNaFila({ login, nome: name || login, texto: m[2].slice(0, 200), emotes: emo })
+          acomodar(login)
+          return
+        }
+        if (RIU.test(t)) return acomodar(login).then(() => votar(login, name || login, "riu"))
+        if (TOMATE.test(t)) return acomodar(login).then(() => votar(login, name || login, "tomate"))
+        if (login !== CHANNEL && !t.startsWith("!")) acomodar(login)
+      }
+      irc((line) => {
+        const { tags, prefix, command, trailing } = parseIrc(line)
+        if (command !== "PRIVMSG") return
+        falou({ quando: Number(tags["tmi-sent-ts"]) || Date.now(), user: prefix.split("!")[0], name: tags["display-name"] || prefix.split("!")[0], text: trailing, emotes: tags.emotes })
+      })
+      if (!DEMO)
+        setTimeout(() => {
+          for (const l of naLive().slice(0, 24)) acomodar(l)
+        }, 800)
+
+      // ---------- the preview's sample acts ----------
+      const PLATEIA_DEMO = ["leila_m_30", "exp0nja", "neilahm", "mukkinhas", "duolinggoo", "m4th3uzinnn", "hartz_ws", "phantonzxy", "mukkal", "teste_teatro1", "teste_teatro2", "teste_teatro3", "teste_teatro4", "teste_teatro5", "teste_teatro6", "teste_teatro7"]
+      const FOFOCAS_DEMO = [
+        { login: "leila_m_30", nome: "leila_m_30", texto: "Fiquei sabendo que a Lumi derrubou um copo d'água no teclado e botou a culpa na Zosia 👀", vies: 0.85 },
+        { login: "exp0nja", nome: "Exp0nja", texto: "Dizem por aí que o Luan treina speedflip escondido às 3 da manhã… e ainda erra o primeiro", vies: 0.3 },
+        { login: "duolinggoo", nome: "Duolingo", texto: "Por que o carro do Rocket League não vai ao médico? Porque ele já tem boost de cura!", vies: 0.15 },
+      ]
+      let demoI = 0
+      if (DEMO) {
+        lerLooks(PLATEIA_DEMO).then(() => PLATEIA_DEMO.forEach((l, i) => setTimeout(() => acomodar(l), i * 120)))
+        setInterval(() => {
+          if (!ato && !fila.length && performance.now() - vazioDesde > 2500) {
+            const d = FOFOCAS_DEMO[demoI++ % FOFOCAS_DEMO.length]
+            nomes.set(d.login, d.nome)
+            entrarNaFila({ ...d, emotes: "" })
+          }
+        }, 1000)
+      }
+      function simularVotos() {
+        const meu = ato
+        const vies = FOFOCAS_DEMO.find((d) => d.login === meu.login)?.vies ?? 0.5
+        const quem = [...naSala.keys()].filter((l) => l !== meu.login).sort(() => Math.random() - 0.5)
+        const n = Math.min(quem.length, 7 + Math.floor(Math.random() * 5))
+        for (let i = 0; i < n; i++) {
+          setTimeout(() => {
+            if (ato !== meu || ato.fase !== "voto") return
+            votar(quem[i], nomes.get(quem[i]) ?? quem[i], Math.random() < vies ? "riu" : "tomate")
+          }, 900 + (i / n) * (VOTO_S - 2.5) * 1000 + Math.random() * 500)
+        }
+      }
+
+      // ---------- the frame ----------
+      let antes = performance.now()
+      let ultimo = 0
+      let placaFase = 0
+      let placaEm = 0
+      const cabV = new V3()
+      const RIM_PALCO = new THREE.Color("#ffe2a8")
+      const RIM_SALA = new THREE.Color("#85a7ff")
+      let holofote = 0
+      function quadro(agora) {
+        requestAnimationFrame(quadro)
+        if (!noAr || agora - ultimo < 1000 / 30 - 2) return
+        ultimo = agora
+        const dt = Math.min(0.1, (agora - antes) / 1000)
+        antes = agora
+        const t = agora / 1000
+
+        // the next act
+        if (!ato && fila.length && agora - vazioDesde > 1200) {
+          comecar(fila.shift())
+          mostrarFila()
+        }
+        if (agora - placaEm > 260) {
+          placaEm = agora
+          desenharPlaca(++placaFase)
+        }
+
+        // the act's phases
+        let holofoteAlvo = 0
+        if (ato) {
+          const b = ato.b
+          const desde = (agora - ato.desde) / 1000
+          if (ato.fase === "entra" && ato.carregado) {
+            // walk to the mark at the clip's own pace
+            const falta = MARCA.clone().sub(ato.pos).setY(0)
+            const d = falta.length()
+            const passo = Math.max(2.4, ato.passo * 1.1) * dt
+            if (d <= passo) {
+              ato.pos.copy(MARCA)
+              b.acao("parado", { transicao: 0.3 })
+              fase("fala")
+            } else {
+              ato.pos.add(falta.multiplyScalar(passo / d))
+              ato.giro = Math.atan2(falta.x, falta.z)
+            }
+          } else if (ato.fase === "fala") {
+            // turn to the house, then the line typed out while they talk
+            ato.giro = 0
+            if (desde > 1.4) {
+              if (b.tem("conversar")) b.acao("conversar", { transicao: 0.3 })
+              const chars = Array.from(ato.texto)
+              const n = Math.min(chars.length, Math.floor((desde - 1.4) * 32))
+              if (n !== ato.digitado) {
+                ato.digitado = n
+                const el = $("fala-texto")
+                encherBalao(el, chars.slice(0, n).join(""), "", { max: 200 })
+                if (n < chars.length) el.append(document.createElement("i"))
+              }
+              if (n >= chars.length && !ato.lidoEm) ato.lidoEm = agora
+              // the full text once typed, with its emotes
+              if (ato.lidoEm && !ato.emotesPostos) {
+                ato.emotesPostos = true
+                encherBalao($("fala-texto"), ato.texto, ato.emotes, { max: 200 })
+              }
+              if (ato.lidoEm && agora - ato.lidoEm > Math.max(2500, ato.texto.length * 25)) {
+                b.acao("parado", { transicao: 0.3 })
+                fase("voto")
+              }
+            }
+          } else if (ato.fase === "voto") {
+            const resta = Math.max(0, VOTO_S - desde)
+            $("relogio").textContent = Math.ceil(resta)
+            // a flinch when hit, a little sway otherwise
+            if (agora - (ato.levouEm ?? 0) < 400) b.acao(b.tem("nao") ? "nao" : "parado", { transicao: 0.1 })
+            else if (agora - (ato.levouEm ?? 0) > 1200) b.acao("parado", { transicao: 0.4 })
+            if (resta <= 0) fase("veredito")
+          } else if (ato.fase === "veredito") {
+            if (ato.resultado === "riu") b.acao(b.tem("passinho") ? "passinho" : "comemora", { transicao: 0.3 })
+            else b.acao(b.tem("emburrado") ? "emburrado" : "parado", { transicao: 0.3 })
+            if (desde > 4.6) fase("sai")
+          } else if (ato.fase === "sai") {
+            const falta = SAIDA.clone().sub(ato.pos).setY(0)
+            const d = falta.length()
+            const passo = Math.max(2.4, (ato.passo || 0.35) * 1.1) * dt
+            ato.giro = Math.atan2(falta.x, falta.z)
+            if (d <= passo || desde > 12) {
+              cena.remove(b.raiz)
+              b.descartar()
+              ato.nomeEl.remove()
+              const sentado = naSala.get(ato.login)
+              if (sentado) sentado.noPalco = false
+              ato = null
+              vazioDesde = agora
+            } else ato.pos.add(falta.multiplyScalar(passo / d))
+          }
+          if (ato) {
+            holofoteAlvo = ato.fase === "entra" ? 0.25 : ato.fase === "sai" ? 0.2 : 1
+            b.raiz.position.copy(ato.pos)
+            ato.giroAtual = ato.giroAtual ?? b.raiz.rotation.y
+            let dg = (ato.giro ?? ato.giroAtual) - ato.giroAtual
+            dg = Math.atan2(Math.sin(dg), Math.cos(dg))
+            ato.giroAtual += dg * Math.min(1, dt * 6)
+            b.raiz.rotation.y = ato.giroAtual
+            if (ato.carregado) {
+              const falando = ato.fase === "fala" && !ato.lidoEm && desde > 1.4
+              if (falando) b.boca(0.25 + 0.4 * Math.abs(Math.sin(t * 12)), Math.sin(t * 5) > 0 ? "A" : "O")
+              else b.boca(0)
+              b.emocao(ato.fase === "veredito" ? (ato.resultado === "riu" ? "alegre" : "triste") : agora - (ato.levouEm ?? 0) < 600 ? "triste" : falando ? "alegre" : "normal")
+              b.olhar(0, ato.fase === "veredito" && ato.resultado !== "riu" ? 0.3 : 0)
+              b.atualizar(t)
+              if (ato.mats) for (const m of ato.mats) m.u.uFator.value.copy(m.base).multiplyScalar(0.9 + 0.3 * holofote)
+              if (ato.rim) {
+                ato.rim.cor.copy(RIM_PALCO)
+                ato.rim.forca.value = 0.6 + 0.6 * holofote
+              }
+              // the name over their head
+              const c = naTela(cabecaDe(ato, cabV).add(new V3(0, 2.6, 0)))
+              ato.nomeEl.style.left = `${c.x}px`
+              ato.nomeEl.style.top = `${c.y}px`
+              ato.nomeEl.style.opacity = ato.fase === "sai" ? 0 : 1
+            }
+          }
+        }
+        holofote += (holofoteAlvo - holofote) * Math.min(1, dt * (holofoteAlvo > holofote ? 5 : 2))
+        // the spots follow the performer
+        const alvoSpot = ato ? alvoRaio.set(ato.pos.x, PALCO_Y, ato.pos.z + 0.5) : alvoRaio.copy(MARCA)
+        if (holofote > 0.01) apontarRaios(alvoSpot, 4.2)
+        for (const r of raios) r.material.uniforms.uForca.value = holofote * (0.92 + 0.08 * Math.sin(t * 9.1))
+        poca.position.set(alvoSpot.x, PALCO_Y + 0.03, alvoSpot.z)
+        poca.material.opacity = holofote * 0.55
+        luzPalco.intensity = holofote * 900
+        luzPalco.target.position.copy(alvoSpot)
+        // the house dims while someone's on
+        luzAmb.intensity = 1.1 - 0.55 * holofote
+        luzSala.intensity = 1.1 - 0.75 * holofote
+        for (const s of ribalta) s.material.opacity = 0.55 + 0.35 * holofote
+
+        // the seated: they watch the stage; a laugh bounces them; the verdict's laughs stand them up
+        for (const f of naSala.values()) {
+          const b = f.boneco
+          if (!f.carregado) continue
+          const visivel = !f.noPalco
+          b.raiz.visible = visivel
+          if (!visivel) continue
+          const festa = agora < (f.festaAte ?? 0)
+          const ri = agora < f.riuAte
+          const peAlvo = festa ? 1 : 0
+          f.pe += (peAlvo - f.pe) * Math.min(1, dt * 5)
+          if (festa && f.pe > 0.3) b.acao(b.tem("comemora") ? "comemora" : "parado", { transicao: 0.3 })
+          else if (!festa && f.pe < 0.6) b.acao(clipeSentado(b), { transicao: 0.4 })
+          if (f.assentoY === undefined && agora - f.chegou > 900) sentarNaPoltrona(f)
+          const sentadoY = f.assentoY ?? ASSENTO_Y
+          const emPe = f.quadrilEmPe ?? ASSENTO_Y * 1.3
+          const quica = ri ? Math.abs(Math.sin(t * 13 + f.fase)) * 0.35 : 0
+          const joga = clamp01(1 - (agora - f.jogouEm) / 500)
+          b.raiz.position.y = f.base.y + sentadoY + (emPe - sentadoY) * f.pe + quica + joga * 0.8 + Math.sin(t * 1.6 + f.fase) * 0.03 + (festa ? Math.max(0, Math.sin(t * 7 + f.fase)) * 0.3 : 0)
+          b.raiz.position.z = f.base.z - 0.1 - f.pe * 0.9
+          // the head at the performer
+          const olha = ato ? Math.atan2(ato.pos.x - f.base.x, -(ato.pos.z - f.base.z)) : 0
+          f.olha += (olha - f.olha) * Math.min(1, dt * 3)
+          b.olhar(-f.olha, ri ? -0.25 : -0.05)
+          if (ri || festa) b.emocao(festa ? "grito" : "alegre")
+          else if (agora > f.proxPisca) {
+            b.emocao("pisca")
+            f.piscaAte = agora + 130
+            f.proxPisca = agora + 2500 + Math.random() * 4500
+          } else if (agora > f.piscaAte) b.emocao("normal")
+          if (ri) b.boca(0.4 + 0.4 * Math.abs(Math.sin(t * 13 + f.fase)), "A")
+          else b.boca(0)
+          b.atualizar(t + f.fase)
+          if (f.mats) for (const m of f.mats) m.u.uFator.value.copy(m.base).multiplyScalar(1 - 0.35 * holofote + (ri ? 0.2 : 0))
+          if (f.rim) {
+            f.rim.cor.copy(RIM_SALA).lerp(RIM_PALCO, holofote)
+            f.rim.forca.value = 0.7 + 0.5 * holofote
+          }
+        }
+
+        // tomatoes in the air
+        for (let i = voando.length - 1; i >= 0; i--) {
+          const v = voando[i]
+          const k = (agora - v.t0) / 1000 / v.dur
+          if (k >= 1) {
+            voando.splice(i, 1)
+            esborrachar(v)
+            continue
+          }
+          v.m.position.lerpVectors(v.de, v.alvo, k)
+          v.m.position.y += Math.sin(k * Math.PI) * (5 + v.de.distanceTo(v.alvo) * 0.08)
+          v.m.rotation.x += v.gira.x * dt
+          v.m.rotation.y += v.gira.y * dt
+        }
+        for (let i = pedacos.length - 1; i >= 0; i--) {
+          const p = pedacos[i]
+          p.vel.y -= 30 * dt
+          p.m.position.addScaledVector(p.vel, dt)
+          if (agora > p.ate || p.m.position.y < PALCO_Y - 1) {
+            cena.remove(p.m)
+            p.m.geometry.dispose()
+            pedacos.splice(i, 1)
+          }
+        }
+        // the boards' splats fade once the stage is empty
+        for (let i = manchasChao.length - 1; i >= 0; i--) {
+          const s = manchasChao[i]
+          if (!ato && agora - vazioDesde > 300) {
+            s.m.material.opacity -= dt * 0.8
+            if (s.m.material.opacity <= 0) {
+              cena.remove(s.m)
+              s.m.material.dispose()
+              manchasChao.splice(i, 1)
+            }
+          }
+        }
+        // confetti: falling, fluttering
+        conf.count = papeis.length
+        for (let i = papeis.length - 1; i >= 0; i--) {
+          const p = papeis[i]
+          p.v.y = Math.max(p.v.y - 4 * dt, -5)
+          p.p.addScaledVector(p.v, dt)
+          p.p.x += Math.sin(t * 3 + p.fase) * dt * 1.5
+          p.r.x += p.w.x * dt
+          p.r.y += p.w.y * dt
+          p.r.z += p.w.z * dt
+          if (p.p.y < 0.1) p.p.y = 0.1
+        }
+        papeis.forEach((p, i) => {
+          qtmp.setFromEuler(p.r)
+          mtx.compose(p.p, qtmp, um)
+          conf.setMatrixAt(i, mtx)
+          conf.setColorAt(i, PALETA[i % PALETA.length])
+        })
+        conf.instanceMatrix.needsUpdate = true
+        if (conf.instanceColor) conf.instanceColor.needsUpdate = true
+        // old confetti on the floor clears with the next act
+        if (ato?.fase === "entra" && papeis.length) papeis.length = 0
+
+        // the camera: the wide on the house, closing in on the performer while they talk and while the house votes
+        const fecharAlvo = !ato ? 0 : ato.fase === "fala" ? 1 : ato.fase === "voto" ? 0.6 : ato.fase === "veredito" ? 0.4 : 0
+        camFechar += (fecharAlvo - camFechar) * Math.min(1, dt * (fecharAlvo > camFechar ? 0.9 : 1.4))
+        if (!FIXA) {
+          const k = camFechar * camFechar * (3 - 2 * camFechar)
+          const p = ato?.pos ?? MARCA
+          cam.position.set(CAM_ABERTA.pos.x + p.x * 0.4 * k, CAM_ABERTA.pos.y + 2 * k, CAM_ABERTA.pos.z - 14 * k)
+          olhoCam.set(CAM_ABERTA.olho.x + (p.x - CAM_ABERTA.olho.x) * k, CAM_ABERTA.olho.y - 0.6 * k, CAM_ABERTA.olho.z + (p.z - CAM_ABERTA.olho.z) * k)
+          cam.lookAt(olhoCam)
+          cam.fov = CAM_ABERTA.fov - 7 * k
+          cam.updateProjectionMatrix()
+        }
+        render.render(cena, cam)
+      }
+      requestAnimationFrame(quadro)
+      window.__teatro = { cena, cam, render, naSala, get ato() { return ato }, fila, entrarNaFila, votar }
+    </script>
+  </body>
+</html>
