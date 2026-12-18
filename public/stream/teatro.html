@@ -203,7 +203,7 @@
       #veredito {
         position: absolute;
         left: 50%;
-        top: 300px;
+        top: 232px;
         translate: -50% 0;
         padding: 14px 40px 18px;
         font-size: 84px;
@@ -389,14 +389,26 @@
       const NATALINO = params.has("natal") || dezembro()
       const W = 1920
       const H = 1080
-      const VOTO_S = Number(params.get("voto")) || (DEMO ? 12 : 20)
+      // the preview's copy the Sala dock draws small in its Vitrine list: silent, and never the one the panel drives
+      const NO_PAINEL = window.top !== window && /sala-painel/.test(document.referrer)
+      const PONTE = params.has("ponte") && !NO_PAINEL
+      // the dock's rules (teatro/painel.js): the next in line on by themselves, the vote's seconds
+      const regras = { sozinho: true, voto: Number(params.get("voto")) || (DEMO ? 12 : 20) }
+      try {
+        Object.assign(regras, JSON.parse(localStorage.getItem("teatro:config") ?? "{}") ?? {})
+      } catch {}
+      const VOTO_S = () => regras.voto
       const ease = (x) => 1 - (1 - x) ** 3
       const clamp01 = (x) => Math.max(0, Math.min(1, x))
       const V3 = THREE.Vector3
       // on the air: in a browser (and the preview, ?demo) always; in OBS only while a scene named Teatro is
       let noAr = true
       if (!DEMO) {
-        const ar = noArDa(/teatro/i, (sim) => (noAr = sim))
+        const ar = noArDa(/teatro/i, (sim) => {
+          noAr = sim
+          // the Sala dock turns to its tab (as the Cinema's)
+          if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "teatro", em: Date.now() }))
+        })
         noAr = ar.sim
       }
       if (DEMO) $("previa").hidden = false
@@ -803,9 +815,10 @@
           lugares.push({ fila: f, x, y: fila.y, z: fila.z })
         }
       })
-      // the order seats fill: the middle of the row nearest the stage first, out to the sides, then the rows behind
+      // the order seats fill: the row nearest us first, from the middle out, then the rows towards the stage (as the
+      // Cinema's: the 12-18 preview filled the stage's row first, and the empty seats' backs in front cut everyone)
       const meio = (n, base) => Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.abs(a - (n - 1) / 2) - Math.abs(b - (n - 1) / 2) || a - b).map((i) => i + base)
-      const ORDEM = [...meio(FILAS[2].n, FILAS[0].n + FILAS[1].n), ...meio(FILAS[1].n, FILAS[0].n), ...meio(FILAS[0].n, 0)]
+      const ORDEM = [...meio(FILAS[0].n, 0), ...meio(FILAS[1].n, FILAS[0].n), ...meio(FILAS[2].n, FILAS[0].n + FILAS[1].n)]
       const ocupado = Array(lugares.length).fill(null)
 
       // ---------- the people ----------
@@ -950,21 +963,31 @@
         } else if (nome === "veredito") {
           $("voto").classList.add("fora")
           const c = contar()
-          ato.resultado = c.riu >= c.tomate && c.riu > 0 ? "riu" : c.tomate > 0 ? "tomate" : "silencio"
+          ato.resultado = ato.forcado ?? (c.riu >= c.tomate && c.riu > 0 ? "riu" : c.tomate > 0 ? "tomate" : "silencio")
           const v = $("veredito")
           v.className = ""
           void v.offsetWidth
           v.textContent = ato.resultado === "riu" ? "A plateia riu!" : ato.resultado === "tomate" ? "Tomatada!" : "Silêncio na plateia…"
           v.classList.add(ato.resultado === "silencio" ? "tomate" : ato.resultado, "mostra")
           if (ato.resultado === "riu") {
-            confete(260)
-            som.aplausos(4)
-            for (const f of naSala.values()) f.festaAte = performance.now() + 4200 + Math.random() * 600
+            // the house in stitches: everyone laughing on their feet, two bursts of confetti, the laugh track and applause
+            confete(420)
+            setTimeout(() => confete(320), 1300)
+            som.gargalhada(5)
+            som.aplausos(5.5)
+            tremer(0.35)
+            const agora = performance.now()
+            for (const f of naSala.values()) {
+              f.festaAte = agora + 5000 + Math.random() * 700
+              f.riuAte = agora + 5600
+            }
           } else if (ato.resultado === "tomate") {
-            som.vaia(2.2)
-            // the last barrage, from everyone who voted tomato and a few from the dark
+            som.vaia(3.2)
+            // the last barrage, from everyone who voted tomato and the dark: the performer comes out red all over
             const jogadores = [...ato.votos].filter(([, v]) => v === "tomate").map(([l]) => l)
-            for (let k = 0; k < Math.min(14, 4 + jogadores.length * 2); k++) setTimeout(() => jogar(jogadores[k % Math.max(1, jogadores.length)] ?? null), k * 140 + Math.random() * 100)
+            const n = Math.min(34, 18 + jogadores.length * 2)
+            for (let k = 0; k < n; k++) setTimeout(() => jogar(jogadores.length && Math.random() < 0.7 ? jogadores[k % jogadores.length] : null, { certeiro: true }), k * 95 + Math.random() * 80)
+            ato.tomatadaEm = performance.now()
           } else som.grilo(2.5)
         } else if (nome === "sai") {
           $("veredito").classList.replace("mostra", "some")
@@ -988,19 +1011,28 @@
         $("barra-riu").style.width = `${c.riu + c.tomate ? (100 * c.riu) / (c.riu + c.tomate) : 50}%`
         const f = naSala.get(login)
         if (voto === "riu") {
-          if (f) f.riuAte = performance.now() + 2600
+          // a real laugh: they rock with it, and it catches on with the ones beside them
+          const agora = performance.now()
+          if (f) {
+            f.riuAte = agora + 3800
+            for (const o of naSala.values())
+              if (o !== f && lugares[o.lugar].fila === lugares[f.lugar].fila && Math.abs(o.base.x - f.base.x) < LARG_POLTRONA * 1.6 && Math.random() < 0.75) o.riuAte = Math.max(o.riuAte, agora + 900 + Math.random() * 1800)
+          }
           reacao(f, nome, "riu")
           som.risada()
+          setTimeout(() => som.risada(), 180 + Math.random() * 200)
         } else {
+          // three in a row
           reacao(f, nome, "tomate")
-          jogar(login)
+          for (let k = 0; k < 3; k++) setTimeout(() => jogar(login), k * 170)
         }
       }
       // a fan's reaction over their head (or, for one not seated, along the bottom of the stage)
       function reacao(f, nome, tipo) {
         const el = document.createElement("div")
         el.className = `reacao ${tipo}`
-        el.innerHTML = tipo === "riu" ? `KKKKK <small></small>` : `🍅 <small></small>`
+        el.innerHTML = tipo === "riu" ? `${"K".repeat(5 + Math.floor(Math.random() * 6))} <small></small>` : `🍅🍅🍅 <small></small>`
+        el.style.fontSize = `${22 + Math.random() * 10}px`
         el.querySelector("small").textContent = nome
         let x, y
         if (f?.carregado) {
@@ -1065,14 +1097,14 @@
       const voando = []
       const manchasChao = []
       const pedacos = []
-      function jogar(login) {
-        if (!ato?.carregado) return
+      function jogar(login, { certeiro = false } = {}) {
+        if (!ato?.carregado || ato.fase === "sai") return
         const f = login ? naSala.get(login) : null
         const de = f?.carregado ? cabecaDe(f, new V3()).add(new V3(0.6, 0.8, -0.8)) : new V3((Math.random() - 0.5) * 40, 4 + Math.random() * 4, 44)
         // at the head or the body, a few go wide onto the boards
-        const acerta = Math.random() < 0.8
+        const acerta = certeiro || Math.random() < 0.85
         const alvo = cabecaDe(ato, new V3())
-        if (acerta) alvo.add(new V3((Math.random() - 0.5) * 2.4, -Math.random() * 3.4, 0.8))
+        if (acerta) alvo.add(new V3((Math.random() - 0.5) * 2.6, 0.8 - Math.random() * 4.6, 0.8))
         else alvo.set(ato.pos.x + (Math.random() - 0.5) * 12, PALCO_Y + 0.05, ato.pos.z + 1 + Math.random() * 5)
         const m = new THREE.Mesh(geoTomate, matTomate)
         m.add(new THREE.Mesh(geoFolha, matFolha))
@@ -1088,8 +1120,8 @@
         som.splat()
         const cor = new THREE.Color("#d6283a")
         // the bits
-        for (let k = 0; k < 9; k++) {
-          const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12 + Math.random() * 0.12, 0), toon(k % 3 ? cor : "#ffd07a"))
+        for (let k = 0; k < 16; k++) {
+          const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.12 + Math.random() * 0.16, 0), toon(k % 3 ? cor : "#ffd07a"))
           p.position.copy(v.alvo)
           cena.add(p)
           pedacos.push({ m: p, vel: new V3((Math.random() - 0.5) * 9, 3 + Math.random() * 6, 2 + Math.random() * 5), ate: performance.now() + 900 })
@@ -1097,7 +1129,7 @@
         const s = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: MANCHA_TEX, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
         if (v.acerta && ato) {
           // on the performer: stuck on them, facing us, rides along when they walk off
-          s.scale.setScalar(1.2 + Math.random() * 0.8)
+          s.scale.setScalar(1.2 + Math.random() * 0.9)
           s.rotation.z = Math.random() * 6
           s.renderOrder = 5
           s.material.depthTest = false
@@ -1105,9 +1137,26 @@
           s.position.copy(local)
           ato.b.raiz.add(s)
           ato.manchas.push(s)
+          // a dozen at most: past that the red is their own (the tint), and their face stays in sight
+          while (ato.manchas.length > 12) {
+            const velha = ato.manchas.shift()
+            velha.parent?.remove(velha)
+            velha.material.dispose()
+          }
           ato.levouEm = performance.now()
+          // red all over, a little more with each one (Luan, 12-18: "bem tomatado, vermelho"), and the drips pooling
+          ato.vermelho = Math.min(1, (ato.vermelho ?? 0) + 0.075)
+          tremer(0.12)
+          if (!ato.poca) {
+            ato.poca = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: MANCHA_TEX, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }))
+            ato.poca.rotation.set(-Math.PI / 2, 0, Math.random() * 6)
+            cena.add(ato.poca)
+            manchasChao.push({ m: ato.poca, em: performance.now() })
+          }
+          ato.poca.position.set(ato.pos.x, PALCO_Y + 0.04, ato.pos.z + 0.4)
+          ato.poca.scale.setScalar(1.5 + 4.5 * ato.vermelho)
         } else {
-          s.scale.setScalar(1.6 + Math.random() * 1.4)
+          s.scale.setScalar(2.2 + Math.random() * 1.8)
           s.rotation.set(-Math.PI / 2, 0, Math.random() * 6)
           s.position.copy(v.alvo)
           cena.add(s)
@@ -1163,7 +1212,7 @@
           s.buffer = b
           return s
         }
-        const VOL = Number(params.get("volume") ?? 0.5)
+        const VOL = NO_PAINEL ? 0 : Number(params.get("volume") ?? 0.5)
         function rajada(a, t, { dur = 0.1, f = 1000, q = 1, ganho = 0.4, tipo = "bandpass" } = {}) {
           const s = ruido(a, dur + 0.05)
           const filtro = a.createBiquadFilter()
@@ -1196,7 +1245,11 @@
               rajada(a, t0 + t, { dur: 0.03 + Math.random() * 0.03, f: 900 + Math.random() * 1800, q: 1.5, ganho: 0.22 * (1 - t / dur) ** 0.6 })
             }
           },
-          risada() {
+          gargalhada(dur) {
+            // the whole house: laughs overlapping, voices high and low
+            for (let i = 0; i < dur * 7; i++) setTimeout(() => this.risada(1.4), Math.random() * dur * 1000)
+          },
+          risada(forca = 1) {
             const a = ctx()
             if (!a) return
             // "ha-ha-ha": a voiced vowel pulsing
@@ -1212,15 +1265,15 @@
             formante.Q.value = 3
             const g = a.createGain()
             g.gain.value = 0
-            for (let k = 0; k < 4; k++) {
-              const t = t0 + k * 0.16
+            for (let k = 0; k < 5; k++) {
+              const t = t0 + k * 0.15
               g.gain.setValueAtTime(0, t)
-              g.gain.linearRampToValueAtTime(0.16 * VOL * (1 - k * 0.18), t + 0.03)
+              g.gain.linearRampToValueAtTime(0.22 * forca * VOL * (1 - k * 0.15), t + 0.03)
               g.gain.linearRampToValueAtTime(0, t + 0.12)
             }
             o.connect(formante).connect(g).connect(a.destination)
             o.start(t0)
-            o.stop(t0 + 0.75)
+            o.stop(t0 + 0.85)
           },
           zuni() {
             const a = ctx()
@@ -1258,10 +1311,10 @@
             const a = ctx()
             if (!a) return
             const t0 = a.currentTime + 0.02
-            for (let k = 0; k < 6; k++) {
+            for (let k = 0; k < 10; k++) {
               const o = a.createOscillator()
               o.type = "sawtooth"
-              const f0 = 110 + Math.random() * 70
+              const f0 = 100 + Math.random() * 90
               o.frequency.setValueAtTime(f0, t0)
               o.frequency.linearRampToValueAtTime(f0 * 0.8, t0 + dur)
               const formante = a.createBiquadFilter()
@@ -1270,7 +1323,7 @@
               const g = a.createGain()
               const d0 = Math.random() * 0.3
               g.gain.setValueAtTime(0, t0 + d0)
-              g.gain.linearRampToValueAtTime(0.05 * VOL, t0 + d0 + 0.25)
+              g.gain.linearRampToValueAtTime(0.07 * VOL, t0 + d0 + 0.25)
               g.gain.linearRampToValueAtTime(0, t0 + dur)
               o.connect(formante).connect(g).connect(a.destination)
               o.start(t0 + d0)
@@ -1353,7 +1406,7 @@
       if (DEMO) {
         lerLooks(PLATEIA_DEMO).then(() => PLATEIA_DEMO.forEach((l, i) => setTimeout(() => acomodar(l), i * 120)))
         setInterval(() => {
-          if (!ato && !fila.length && performance.now() - vazioDesde > 2500) {
+          if (regras.sozinho && !ato && !fila.length && performance.now() - vazioDesde > 2500) {
             const d = FOFOCAS_DEMO[demoI++ % FOFOCAS_DEMO.length]
             nomes.set(d.login, d.nome)
             entrarNaFila({ ...d, emotes: "" })
@@ -1369,9 +1422,128 @@
           setTimeout(() => {
             if (ato !== meu || ato.fase !== "voto") return
             votar(quem[i], nomes.get(quem[i]) ?? quem[i], Math.random() < vies ? "riu" : "tomate")
-          }, 900 + (i / n) * (VOTO_S - 2.5) * 1000 + Math.random() * 500)
+          }, 900 + (i / n) * (VOTO_S() - 2.5) * 1000 + Math.random() * 500)
         }
       }
+
+      // ---------- the dock (teatro/painel.js): its commands in, the scene's state out ----------
+      let chamarJa = false
+      const vistos = new Set()
+      function executar(c) {
+        if (!c?.id || vistos.has(c.id) || Date.now() - (c.em ?? 0) > 30000) return
+        vistos.add(c.id)
+        const a = c.acao
+        if (a === "config") {
+          if (typeof c.sozinho === "boolean") regras.sozinho = c.sozinho
+          if (Number(c.voto) >= 5) regras.voto = Number(c.voto)
+        } else if (a === "chamar") {
+          if (ato) return
+          if (c.login) {
+            const i = fila.findIndex((x) => x.login === c.login)
+            if (i > 0) fila.unshift(...fila.splice(i, 1))
+          }
+          chamarJa = true
+          vazioDesde = 0
+        } else if (a === "palco") {
+          const login = String(c.login ?? "").toLowerCase()
+          if (!login || !c.texto) return
+          const i = fila.findIndex((x) => x.login === login)
+          if (i >= 0) fila.splice(i, 1)
+          fila.unshift({ login, nome: nomes.get(login) ?? c.nome ?? login, texto: String(c.texto).slice(0, 200), emotes: "" })
+          acomodar(login)
+          if (c.agora && !ato) {
+            chamarJa = true
+            vazioDesde = 0
+          }
+          mostrarFila()
+        } else if (a === "remover") {
+          const i = fila.findIndex((x) => x.login === c.login)
+          if (i >= 0) fila.splice(i, 1)
+          mostrarFila()
+        } else if (a === "limpar") {
+          fila.length = 0
+          mostrarFila()
+        } else if (a === "votacao") {
+          if (ato?.fase === "fala" || ato?.fase === "entra") {
+            if (ato.fase === "entra" && ato.carregado) ato.pos.copy(MARCA)
+            $("fala").classList.remove("fora")
+            $("fala-quem").textContent = `${ato.nome} conta:`
+            encherBalao($("fala-texto"), ato.texto, ato.emotes, { max: 200 })
+            ato.b.acao("parado", { transicao: 0.3 })
+            fase("voto")
+          }
+        } else if (a === "encerrar") {
+          if (ato?.fase === "voto") fase("veredito")
+        } else if (a === "veredito") {
+          if (ato && (ato.fase === "fala" || ato.fase === "voto") && (c.resultado === "riu" || c.resultado === "tomate")) {
+            ato.forcado = c.resultado
+            if (ato.fase === "fala") {
+              encherBalao($("fala-texto"), ato.texto, ato.emotes, { max: 200 })
+              ato.b.acao("parado", { transicao: 0.3 })
+            }
+            fase("veredito")
+          }
+        } else if (a === "tirar") {
+          if (ato && ato.fase !== "sai") {
+            $("voto").classList.add("fora")
+            fase("sai")
+          }
+        } else if (a === "risada") {
+          const agora = performance.now()
+          for (const f of naSala.values()) f.riuAte = agora + 2200 + Math.random() * 1800
+          som.gargalhada(3)
+        } else if (a === "aplausos") {
+          const agora = performance.now()
+          for (const f of naSala.values()) f.festaAte = agora + 3000 + Math.random() * 600
+          som.aplausos(4)
+        } else if (a === "tomate") jogar(null)
+        else if (a === "chuva") for (let k = 0; k < 16; k++) setTimeout(() => jogar(null), k * 110 + Math.random() * 80)
+      }
+      addEventListener("storage", (ev) => {
+        if (ev.key === "teatro:comando") {
+          try {
+            executar(JSON.parse(ev.newValue))
+          } catch {}
+        } else if (ev.key === "teatro:config") {
+          try {
+            executar({ id: `cfg-${Date.now()}`, acao: "config", em: Date.now(), ...JSON.parse(ev.newValue) })
+          } catch {}
+        }
+      })
+      if (PONTE) {
+        let desde = 0
+        setInterval(async () => {
+          try {
+            const r = await fetch(`/teatro/comando?desde=${desde}`, { cache: "no-store" })
+            if (!r.ok) return
+            const { seq, comandos } = await r.json()
+            if (!desde) {
+              // only what comes after the page opened
+              desde = seq
+              return
+            }
+            desde = seq
+            comandos.forEach(executar)
+          } catch {}
+        }, 400)
+      }
+      setInterval(() => {
+        const c = ato ? contar() : null
+        const e = {
+          noAr,
+          fase: ato?.fase ?? "vazio",
+          ato: ato ? { login: ato.login, nome: ato.nome, texto: ato.texto, riu: c.riu, tomate: c.tomate, resta: ato.fase === "voto" ? Math.max(0, Math.ceil(VOTO_S() - (performance.now() - ato.desde) / 1000)) : null } : null,
+          fila: fila.map(({ login, nome, texto }) => ({ login, nome, texto })),
+          plateia: naSala.size,
+          sozinho: regras.sozinho,
+          voto: regras.voto,
+          em: Date.now(),
+        }
+        try {
+          localStorage.setItem("teatro:cena", JSON.stringify(e))
+        } catch {}
+        if (PONTE) fetch("/teatro/cena", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(e) }).catch(() => {})
+      }, 1000)
 
       // ---------- the frame ----------
       let antes = performance.now()
@@ -1381,6 +1553,12 @@
       const cabV = new V3()
       const RIM_PALCO = new THREE.Color("#ffe2a8")
       const RIM_SALA = new THREE.Color("#85a7ff")
+      const RIM_TOMATE = new THREE.Color("#ff3b30")
+      // a little shake of the picture (a hit, the house roaring)
+      let tremor = 0
+      function tremer(k) {
+        tremor = Math.min(0.6, tremor + k)
+      }
       let holofote = 0
       function quadro(agora) {
         requestAnimationFrame(quadro)
@@ -1391,7 +1569,8 @@
         const t = agora / 1000
 
         // the next act
-        if (!ato && fila.length && agora - vazioDesde > 1200) {
+        if (!ato && fila.length && (regras.sozinho || chamarJa) && agora - vazioDesde > 1200) {
+          chamarJa = false
           comecar(fila.shift())
           mostrarFila()
         }
@@ -1443,7 +1622,7 @@
               }
             }
           } else if (ato.fase === "voto") {
-            const resta = Math.max(0, VOTO_S - desde)
+            const resta = Math.max(0, VOTO_S() - desde)
             $("relogio").textContent = Math.ceil(resta)
             // a flinch when hit, a little sway otherwise
             if (agora - (ato.levouEm ?? 0) < 400) b.acao(b.tem("nao") ? "nao" : "parado", { transicao: 0.1 })
@@ -1451,7 +1630,7 @@
             if (resta <= 0) fase("veredito")
           } else if (ato.fase === "veredito") {
             if (ato.resultado === "riu") b.acao(b.tem("passinho") ? "passinho" : "comemora", { transicao: 0.3 })
-            else b.acao(b.tem("emburrado") ? "emburrado" : "parado", { transicao: 0.3 })
+            else b.acao(b.tem("nao") ? "nao" : "parado", { transicao: 0.3 })
             if (desde > 4.6) fase("sai")
           } else if (ato.fase === "sai") {
             const falta = SAIDA.clone().sub(ato.pos).setY(0)
@@ -1470,7 +1649,9 @@
           }
           if (ato) {
             holofoteAlvo = ato.fase === "entra" ? 0.25 : ato.fase === "sai" ? 0.2 : 1
+            // raiz is at the hips: the feet on the boards (the 12-18 preview had them sunk into the stage)
             b.raiz.position.copy(ato.pos)
+            b.raiz.position.y += ato.quadrilEmPe ?? 0
             ato.giroAtual = ato.giroAtual ?? b.raiz.rotation.y
             let dg = (ato.giro ?? ato.giroAtual) - ato.giroAtual
             dg = Math.atan2(Math.sin(dg), Math.cos(dg))
@@ -1483,9 +1664,25 @@
               b.emocao(ato.fase === "veredito" ? (ato.resultado === "riu" ? "alegre" : "triste") : agora - (ato.levouEm ?? 0) < 600 ? "triste" : falando ? "alegre" : "normal")
               b.olhar(0, ato.fase === "veredito" && ato.resultado !== "riu" ? 0.3 : 0)
               b.atualizar(t)
-              if (ato.mats) for (const m of ato.mats) m.u.uFator.value.copy(m.base).multiplyScalar(0.9 + 0.3 * holofote)
+              // the tomato's red over them, growing hit by hit
+              const v = ato.vermelho ?? 0
+              const kr = 1, kg = 1 - 0.8 * v, kb = 1 - 0.82 * v
+              if (ato.mats)
+                for (const m of ato.mats) {
+                  const u = m.u.uFator.value
+                  u.copy(m.base).multiplyScalar(0.9 + 0.3 * holofote)
+                  if ("r" in u) {
+                    u.r *= kr
+                    u.g *= kg
+                    u.b *= kb
+                  } else {
+                    u.x *= kr
+                    u.y *= kg
+                    u.z *= kb
+                  }
+                }
               if (ato.rim) {
-                ato.rim.cor.copy(RIM_PALCO)
+                ato.rim.cor.copy(RIM_PALCO).lerp(RIM_TOMATE, ato.vermelho ?? 0)
                 ato.rim.forca.value = 0.6 + 0.6 * holofote
               }
               // the name over their head
@@ -1526,21 +1723,22 @@
           if (f.assentoY === undefined && agora - f.chegou > 900) sentarNaPoltrona(f)
           const sentadoY = f.assentoY ?? ASSENTO_Y
           const emPe = f.quadrilEmPe ?? ASSENTO_Y * 1.3
-          const quica = ri ? Math.abs(Math.sin(t * 13 + f.fase)) * 0.35 : 0
+          const quica = ri ? Math.abs(Math.sin(t * 14 + f.fase)) * 0.75 : 0
           const joga = clamp01(1 - (agora - f.jogouEm) / 500)
           b.raiz.position.y = f.base.y + sentadoY + (emPe - sentadoY) * f.pe + quica + joga * 0.8 + Math.sin(t * 1.6 + f.fase) * 0.03 + (festa ? Math.max(0, Math.sin(t * 7 + f.fase)) * 0.3 : 0)
           b.raiz.position.z = f.base.z - 0.1 - f.pe * 0.9
           // the head at the performer
           const olha = ato ? Math.atan2(ato.pos.x - f.base.x, -(ato.pos.z - f.base.z)) : 0
           f.olha += (olha - f.olha) * Math.min(1, dt * 3)
-          b.olhar(-f.olha, ri ? -0.25 : -0.05)
+          b.olhar(-f.olha + (ri ? Math.sin(t * 9 + f.fase) * 0.25 : 0), ri ? -0.45 + Math.sin(t * 14 + f.fase) * 0.15 : -0.05)
+          b.raiz.rotation.z = ri ? Math.sin(t * 7 + f.fase) * 0.12 : 0
           if (ri || festa) b.emocao(festa ? "grito" : "alegre")
           else if (agora > f.proxPisca) {
             b.emocao("pisca")
             f.piscaAte = agora + 130
             f.proxPisca = agora + 2500 + Math.random() * 4500
           } else if (agora > f.piscaAte) b.emocao("normal")
-          if (ri) b.boca(0.4 + 0.4 * Math.abs(Math.sin(t * 13 + f.fase)), "A")
+          if (ri) b.boca(0.55 + 0.45 * Math.abs(Math.sin(t * 14 + f.fase)), "A")
           else b.boca(0)
           b.atualizar(t + f.fase)
           if (f.mats) for (const m of f.mats) m.u.uFator.value.copy(m.base).multiplyScalar(1 - 0.35 * holofote + (ri ? 0.2 : 0))
@@ -1617,6 +1815,8 @@
           const p = ato?.pos ?? MARCA
           cam.position.set(CAM_ABERTA.pos.x + p.x * 0.4 * k, CAM_ABERTA.pos.y + 2 * k, CAM_ABERTA.pos.z - 14 * k)
           olhoCam.set(CAM_ABERTA.olho.x + (p.x - CAM_ABERTA.olho.x) * k, CAM_ABERTA.olho.y - 0.6 * k, CAM_ABERTA.olho.z + (p.z - CAM_ABERTA.olho.z) * k)
+          tremor = Math.max(0, tremor - dt * 1.4)
+          if (tremor > 0.001) cam.position.add(new V3(Math.sin(t * 61) * tremor, Math.sin(t * 47 + 1) * tremor * 0.7, 0))
           cam.lookAt(olhoCam)
           cam.fov = CAM_ABERTA.fov - 7 * k
           cam.updateProjectionMatrix()
