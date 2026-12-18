@@ -7,7 +7,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js"
 import { famosos } from "../../public/stream/torcedor3d/famosos.js"
 import { montarPreparada } from "../../public/stream/torcedor3d/kit.js"
-import { normalizar, receitaDoCodigo } from "../../public/stream/torcedor3d/receita.js"
+import { normalizar, receitaDoCodigo, slotsDaMascara } from "../../public/stream/torcedor3d/receita.js"
 
 const pasta = process.argv[2]
 assert(pasta, "Informe a pasta do kit")
@@ -42,11 +42,24 @@ function articulacoes(raiz) {
 }
 
 const padrao = articulacoes(kit.base.scene)
-for (const { nome, ref } of lista) {
-  const r = normalizar(receitaDoCodigo(ref), catalogo)
+function conferirRosto(c, nome) {
+  for (const [expressao, alvo] of [["piscar", "Fcl_EYE_Close"], ["grito", "Fcl_MTH_A"]]) {
+    c.expressao(expressao)
+    let ativo = false
+    c.corpo.traverseVisible(o => {
+      const i = o.morphTargetDictionary?.[alvo]
+      if (i !== undefined && o.morphTargetInfluences[i] > .5) ativo = true
+    })
+    assert(ativo, nome + " sem " + expressao)
+  }
+  c.expressao("neutro")
+}
+
+async function conferir(nome, r) {
   const gltfs = new Map()
   for (const { id } of Object.values(r.pecas)) gltfs.set(id, await ler(porId.get(id).arquivo))
   const c = montarPreparada(kit, { r, gltfs })
+  conferirRosto(c, nome)
   const ossos = articulacoes(c.corpo)
   for (const nomeOsso of padrao.keys()) assert(ossos.has(nomeOsso), nome + " sem " + nomeOsso)
   for (const gesto of gestos) {
@@ -74,4 +87,24 @@ for (const { nome, ref } of lista) {
   }
   c.descartar()
 }
+const mascaras = new Map(Object.values(catalogo.mascaras).map(m => [m.base, m]))
+for (const { id, nome, ref } of lista) {
+  const r = normalizar(receitaDoCodigo(ref), catalogo)
+  await conferir(nome, r)
+  const slots = Object.keys(r.pecas).flatMap(s => slotsDaMascara(r.pecas, catalogo, s))
+  const m = mascaras.get(id)
+  if (!m) {
+    assert.equal(slots.length, 0, nome + " com máscara imprevista")
+    continue
+  }
+  assert.deepEqual(slots, [m.slot, ...Object.keys(m.detalhes)], nome)
+  for (const s of slots) {
+    const def = porId.get(r.pecas[s].id)
+    assert(["topo", "rosto"].includes(def.encaixe?.ponto), nome + " " + s)
+    delete r.pecas[s]
+  }
+  await conferir(nome + " sem máscara", r)
+  mascaras.delete(id)
+}
+assert.equal(mascaras.size, 0, "Máscaras sem personagem")
 console.log(lista.length, "personagens conferidos em", gestos.join(", "))

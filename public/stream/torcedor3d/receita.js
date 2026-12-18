@@ -72,11 +72,13 @@ function atualizarVisual(r, catalogo) {
   if (!catalogo?.anteriores || !r.pecas) return r
   const cima = r.pecas.cima?.id
   for (const [id, antiga] of Object.entries(catalogo.anteriores)) {
-    if (cima !== antiga.pecas.cima.id) continue
+    if (cima !== antiga.pecas.cima?.id) continue
+    if (!cima?.startsWith("traje-de-") && (r.pele !== antiga.pele ||
+      r.pecas.chapeu?.id !== antiga.pecas.chapeu?.id)) continue
     const nova = catalogo.bases.find(b => b.id === id)?.receita
     if (!nova) continue
     if (codigoDe(r) === codigoDe(antiga)) return nova
-    if (!cima.startsWith("traje-de-")) continue
+    if (!cima?.startsWith("traje-de-")) continue
     const pecas = { ...nova.pecas, ...r.pecas, cima: nova.pecas.cima }
     if (pecas.chapeu?.id === antiga.pecas.chapeu.id) delete pecas.chapeu
     return { ...r, pecas }
@@ -125,6 +127,18 @@ export function normalizar(r, catalogo = null) {
 }
 
 // --- props that take another slot too ---------------------------------------------------------------------------------
+// A shell can be split between hat, eyes and beak. Match by part id so
+// recolouring keeps the group, and replacing a detail makes it independent.
+export function slotsDaMascara(pecas, catalogo, slot) {
+  const mascara = catalogo?.mascaras?.[pecas[slot]?.id]
+  if (!mascara || mascara.slot !== slot) return []
+  const slots = [slot]
+  for (const [s, id] of Object.entries(mascara.detalhes)) {
+    if (pecas[s]?.id === id) slots.push(s)
+  }
+  return slots
+}
+
 /**
  * The slots a part takes: its own and its `encaixe.ocupa` (slot ids, never points: a helmet takes `oculos`).
  * `porId` (in the functions below) maps an id to its catalogue entry.

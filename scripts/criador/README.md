@@ -278,6 +278,18 @@ centimetres of the face (`base.json`'s `uv.cm`):
 Write the sizes as on a normal head; `rosto.py` scales them by the chibi head (`ESCALA`). `padrao: false` keeps an
 option out of the plain defaults (the strong ones: no nose, a pout, anime blush, dark circles).
 
+### Máscaras removíveis
+
+O Luan aprovou esta divisão dos 110 personagens da galeria em 18/12/2026.
+
+- **93 com o rosto da casa**, incluindo Hector Salamanca em pé, Bulbasaur, Charmander, Squirtle e Rayquaza. Acessórios parciais como vendas e óculos podem esconder alguns traços.
+- **14 com máscara de personagem** — Kevin, Stuart, Bob, Otto, Capitão, Kowalski, Rico, Recruta, Groot, Rocket, Sr. Su, Perry, Plankton e Torrada coroada.
+- **3 com máscara de figurino** — Darth Vader, Inosuke Hashibira e Senhor das Estrelas.
+
+A máscara pode esconder a expressão. O rosto por baixo continua editável e o corpo inteiro acompanha os gestos. Em **Rosto → Tirar máscara**, saem a cobertura e os detalhes que pertencem a ela. O gorro do Sr. Su, o chapéu do Perry e os acessórios que o torcedor trocou ficam. Trocar a cobertura na aba de adereços também solta os detalhes originais.
+
+`MASCARAS` em `estilos.py` indica primeiro o encaixe da cobertura e depois os dos detalhes. O catálogo registra os IDs das peças para reconhecer também os códigos K1 já salvos. Ao conferir uma máscara, teste com e sem as peças, compare o rosto neutro, a piscada e o grito e rode a prova de corpo. Para novos personagens, prefira o rosto da casa. Reserve novas máscaras para releituras muito diferentes aprovadas pelo Luan.
+
 ## Adding things
 
 **Regra do Luan para todo o elenco, desde 18/12/2026.** Faça uma releitura no corpo Klein Toon Chibi. Mantenha o rosto expressivo e as mãos, o quadril e as pernas articulados. Não substitua o corpo nem a cabeça com fantasias integrais. Não fixe uma pose na receita. Teste as ações comuns no kit gerado com `node scripts/criador/conferir-corpos.mjs <kit>` e confira os encaixes nas provas visuais.
@@ -429,7 +441,7 @@ As cápsulas, os óculos e as íris ocupam encaixes separados. O macacão tem um
 
 As nadadeiras acompanham ombro, cotovelo e pulso. As membranas dos pés acompanham tornozelo e dedos. As mãos continuam disponíveis para segurar peças do catálogo. [Os Pinguins de Madagascar na DreamWorks](https://www.dreamworks.com/movies/penguins-of-madagascar)
 
-Os oito presets usam o manequim e o esqueleto compartilhados. Cada receita escolhe proporções, cores e peças do catálogo. A cápsula ou a plumagem define o desenho principal do rosto. O olhar animado vem do movimento da cabeça. O ukulele, o urso e a prancheta têm pontos de contato no próprio adereço para que a outra mão acompanhe o objeto em corpos de alturas diferentes.
+Os oito presets usam o manequim e o esqueleto compartilhados. Cada receita escolhe proporções, cores e peças do catálogo. A cápsula ou a plumagem define o desenho principal do rosto. O olhar da máscara acompanha a cabeça. O cabelo fica guardado no código K1 e reaparece ao tirar a máscara, junto com os olhos e a boca do criador. O ukulele, o urso e a prancheta têm pontos de contato no próprio adereço para que a outra mão acompanhe o objeto em corpos de alturas diferentes.
 
 Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macacão de costas. No vídeo, pause quando o Bob apertar o urso, quando o Kowalski seguir o traçado e quando o Recruta erguer o peixe. Observe também o peito claro do Rico e do Recruta com as nadadeiras levantadas, quando a roupa sob a plumagem mais se desloca.
 
@@ -483,7 +495,7 @@ Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorr
 
 Os quatro Pokémon são torcedores de rosto visível. O Bulbasaur usa um broto no cabelo e `bulbo-de-folhas` nas costas. O Charmander usa cabelo de fogo e `cauda-de-fogo`. O Squirtle usa óculos na testa e `casco-com-cauda`. O Rayquaza usa chifres, aro dourado e `cauda-de-dragao`. Exporte os quatro adereços de costas com `adereco.py` e a `jaqueta-ajustada` com `pecas.py`. Os detalhes da cabeça são peças do modo Livre.
 
-Rode `estilos.py` e confira as oito bases com `receitas.py`, inclusive de costas. Confira o aceno, as palmas, a salsa e o passinho. Gere as miniaturas com `miniaturas.py`. O arquivo `receitas-anteriores.json` guarda as cinco versões antigas só para ler códigos salvos. Preserve esse histórico ao ajustar as receitas novas.
+Rode `estilos.py` e confira as oito bases com `receitas.py`, inclusive de costas. Confira o aceno, as palmas, a salsa e o passinho. Gere as miniaturas com `miniaturas.py`. O arquivo `receitas-anteriores.json` guarda as antigas versões desses cinco personagens, dos Minions, dos pinguins, do Groot, do Rocket e do Inosuke para ler códigos salvos. Preserve esse histórico ao ajustar as receitas novas.
 
 ### Gotham
 

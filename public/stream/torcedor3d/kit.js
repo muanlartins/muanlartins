@@ -1256,10 +1256,19 @@ function moldar(raiz, ossos, med) {
   return { cena, pontos: Object.fromEntries(Object.entries(pontos).map(([k, m]) => [k, m.toArray()])) }
 }
 
+// A closed shell fits the scalp. Keep the wearer's hair in K1 without
+// downloading it or letting it change the fit of the shell.
+function pecasVisiveis(kit, r) {
+  const partes = Object.entries(semConflitos(r.pecas, kit.porId).pecas)
+  return partes.some(([, p]) => kit.catalogo.mascaras?.[p.id]?.cobreCabelo)
+    ? partes.filter(([slot]) => slot !== "cabelo")
+    : partes
+}
+
 /** A recipe's parts loaded (and the recipe made whole), so `montarPreparada` builds it at once, as often as asked. */
 export async function prepararReceita(kit, receitaCrua) {
   const r = normalizar(receitaCrua, kit.catalogo)
-  const ids = Object.values(r.pecas).map((p) => p.id)
+  const ids = pecasVisiveis(kit, r).map(([, p]) => p.id)
   for (const [acao, usos] of Object.entries(instrumentosDe))
     if (kit.acoesPublicas[acao]) ids.push(...Object.values(usos))
   if (kit.acoesPublicas.erguer_taca) ids.push("taca")
@@ -1317,7 +1326,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   const raiz = clonarEsqueleto(kit.base.scene)
   const ossos = new Map()
   raiz.traverse((o) => { if (o.isBone) ossos.set(o.name, o) })
-  const escolhidas = Object.entries(semConflitos(r.pecas, kit.porId).pecas)
+  const escolhidas = pecasVisiveis(kit, r)
     .map(([slot, p]) => ({ slot, ...p, def: slot === "mao2" ? naOutraMao(kit.porId.get(p.id)) : kit.porId.get(p.id) })).filter((p) => p.def)
   if (/^#[0-9a-f]{6}$/i.test(cor ?? "")) {
     const cima = escolhidas.find((p) => p.slot === "cima")

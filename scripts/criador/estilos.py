@@ -52,6 +52,48 @@ ESTILOS = {
 }
 
 
+# Approved face overlays. The first slot carries the shell. Only its matching
+# details come off with it, even if the wearer has customised other slots.
+MASCARAS = {
+    "personagem": {
+        "kevin": ("chapeu", "oculos", "face"),
+        "stuart": ("chapeu", "oculos", "face"),
+        "bob-minion": ("chapeu", "oculos", "face"),
+        "otto": ("chapeu", "oculos", "face"),
+        "capitao-pinguim": ("chapeu", "face"),
+        "kowalski": ("chapeu", "face"),
+        "rico-pinguim": ("chapeu", "face"),
+        "recruta": ("chapeu", "face"),
+        "groot": ("chapeu", "oculos"),
+        "rocket": ("chapeu", "oculos"),
+        "30f93a09eb": ("face", "oculos"),  # Sr. Su keeps his hat.
+        "perry": ("orelhas", "face"),
+        "plankton": ("chapeu",),
+        "torrada-coroada": ("face", "oculos"),
+    },
+    "figurino": {
+        "vader": ("chapeu",),
+        "inosuke": ("chapeu",),
+        "senhor-das-estrelas": ("face",),
+    },
+}
+
+
+def mascaras(bases):
+    por_id = {b["id"]: b["receita"]["pecas"] for b in bases}
+    grupos = {}
+    for tipo, membros in MASCARAS.items():
+        for personagem, (slot, *detalhes) in membros.items():
+            pecas = por_id[personagem]
+            principal = pecas[slot]["id"]
+            if principal in grupos:
+                sys.exit(f"{principal}: máscara repetida")
+            grupos[principal] = dict(tipo=tipo, base=personagem, slot=slot,
+                                     cobreCabelo=tipo == "personagem" or personagem == "inosuke",
+                                     detalhes={s: pecas[s]["id"] for s in detalhes})
+    return grupos
+
+
 def main():
     caminho = KIT / "catalogo.json"
     cat = json.loads(caminho.read_text())
@@ -60,7 +102,8 @@ def main():
     anteriores = json.loads(pathlib.Path(__file__).with_name("receitas-anteriores.json").read_text())
     retiradas = {"cadeira-de-rodas"} | {
         p["id"] for r in anteriores.values() for p in r["pecas"].values()
-        if p["id"].startswith(("mascara-de-", "traje-de-"))
+        if r["pecas"].get("cima", {}).get("id", "").startswith("traje-de-")
+        and p["id"].startswith(("mascara-de-", "traje-de-"))
     }
     cat["pecas"] = [p for p in cat["pecas"] if p["id"] not in retiradas]
     for p in cat["pecas"]:
@@ -91,6 +134,7 @@ def main():
             for id_ in escolha if isinstance(escolha, list) else [escolha]:
                 if id_ not in ids:
                     sys.exit(f"{base['nome']}: {id_} indisponível em {camada}")
+    cat["mascaras"] = mascaras(bases)
     cat["bases"] = bases
     cat["estilos"] = estilos
     caminho.write_text(json.dumps(cat, ensure_ascii=False, indent=1))
