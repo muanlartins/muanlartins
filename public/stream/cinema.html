@@ -1238,13 +1238,16 @@
         if (sentando) return
         sentando = setTimeout(async () => {
           try {
-            const esperando = [...presentes.keys()].filter(podeSentar)
+            // who is in the chat, and who the stand has at the live (naLive: since 12-18 this page loads on each
+            // visit, and Twitch's list of names brings nobody now)
+            const daLive = new Set(DEMO ? [] : naLive())
+            const esperando = [...new Set([...presentes.keys(), ...daLive])].filter(podeSentar)
             if (!esperando.length || !temLugar()) return
             await lerSigmas(esperando)
-            esperando.sort((a, b) => (ultimas.get(b) ?? 0) - (ultimas.get(a) ?? 0) || (sigmas.get(b) ?? 0) - (sigmas.get(a) ?? 0) || presentes.get(a) - presentes.get(b))
+            esperando.sort((a, b) => (ultimas.get(b) ?? 0) - (ultimas.get(a) ?? 0) || (sigmas.get(b) ?? 0) - (sigmas.get(a) ?? 0) || (presentes.get(a) ?? Infinity) - (presentes.get(b) ?? Infinity) || 0)
             for (const login of esperando) {
               if (!temLugar()) break
-              if (presentes.has(login) && podeSentar(login)) await acomodar(login)
+              if ((presentes.has(login) || daLive.has(login)) && podeSentar(login)) await acomodar(login)
             }
           } finally {
             sentando = null

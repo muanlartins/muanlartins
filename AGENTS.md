@@ -270,7 +270,11 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   scene's heavy pages, and `cortina.html`, the "Cortina" source on top of every scene, closes unseen under the stinger
   (its panels and mark are the stinger's own) and holds; if the load outlasts the stinger it shows what's coming (the
   scene's name, the page's own step on a bar, whoever is arriving by name, the chat's last lines), and it opens when
-  every one of those pages says it's ready, 60 s at most. A page says so through `stream.js`: `noArDa(cena, fn)`
+  every one of those pages says it's ready, 60 s at most. Since the 12-18 live the Cortina closes on OBS's own
+  `obsSceneChanged` with the scene map the dock keeps in `cortina:cenas` (the dock's request came 1.6 s late while a
+  scene loaded, and the Cinema showed half-loaded), and a page's load counts once it began after that page last left
+  the air (the old bar, 1.5 s before the dock's request, threw out every new load: each heavy scene held 60 s). The
+  rooms' crowds come from the stand's `presenca:*` too (stream.js `naLive`): Twitch's list of names brings nobody now. A page says so through `stream.js`: `noArDa(cena, fn)`
   (whether it's on the air: OBS's event caught before any page code, else `getCurrentScene` with page permission 2,
   else `obs:programa`, which the dock writes on every switch; a page that opens already on the air gets no event) and
   `carga(ar)` (`passo`, `chegou`, `pronta` into `cena:carga:<page>`; ready once it has drawn on the air 8 smooth

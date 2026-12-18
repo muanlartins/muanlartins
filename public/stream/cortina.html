@@ -26,8 +26,11 @@
       card in the new scene. Idle, the stage is hidden: nothing is painted.
 
       Talks through the storage OBS's sources and docks share:
-        cortina:pedido  (dock → here) { id, cena, paginas: [page], desde, em }; `desde`: loads that began before it
-                        are an earlier visit's. A new id while closed only changes what it waits for.
+        cortina:cenas   (dock → here) { cenas: { [scene]: { paginas: [page], cortina } }, em }: each scene's heavy
+                        pages; with it this page closes on OBS's own obsSceneChanged, at once (since 12-18)
+        cortina:pedido  (dock → here, the fallback) { id, cena, paginas: [page], desdes: { [page]: ms }, em }; a
+                        page's load from before its `desdes` (when it last left the air) is an earlier visit's.
+                        A new id while closed only changes what it waits for.
         cortina:estado  (here → anyone) { id, fase: "fechando" | "fechada" | "abrindo" | "aberta", em }
       ?demo closes over a sample load now and then.
     -->
@@ -182,6 +185,15 @@
         color: var(--klein-claro);
         font-weight: 600;
       }
+      /* the chat's emoji and Twitch emotes (12-18: they came as their names, or not at all) */
+      .fala {
+        font-family: "Space Grotesk", "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+      }
+      .fala .emote {
+        height: 1.3em;
+        vertical-align: -0.3em;
+        margin: 0 0.1em;
+      }
     </style>
   </head>
   <body>
@@ -267,6 +279,7 @@
       // s with the bar full before it opens, once every page is ready
       const FINAL = 0.65
       let prontasEm = 0
+      let pedidoEm = 0 // when what it waits for last changed: the limit counts from there
       const LIMITE = 60 // s closed at most: a page that never says it's ready (a broken load) opens it anyway
 
       function avisar() {
@@ -276,7 +289,9 @@
       }
 
       function quadro(agora) {
-        const dt = ultimo ? Math.min(0.05, (agora - ultimo) / 1000) : 0
+        // real time, so a slow frame rate (the new scene loading beside it) doesn't stretch the close: it has to be
+        // covered before OBS's stinger opens (12-18 live: 2.2 s to cover, the Cinema seen half-loaded first)
+        const dt = ultimo ? Math.min(0.25, (agora - ultimo) / 1000) : 0
         ultimo = agora
         if (fase === "fechando") {
           t = Math.min(FECHADA, t + dt)
@@ -306,6 +321,7 @@
       function fechar(p) {
         const antes = pedido
         pedido = p
+        pedidoEm = performance.now()
         cargas.clear()
         $("cena").textContent = p.cena ?? ""
         if (fase === "fechada" || fase === "fechando") {
@@ -348,8 +364,11 @@
       function lerCarga(pagina) {
         try {
           const c = JSON.parse(localStorage.getItem(`cena:carga:${pagina}`) || "null")
-          // a load from before this switch is an earlier visit's, already shut down
-          return c && c.inicio >= (pedido?.desde ?? 0) ? c : null
+          // a load from before the page last left the air is an earlier visit's, already shut down. (Until 12-18 the
+          // bar was 1.5 s before the dock's request, which came 1.6 s after the switch while a scene loaded, so every
+          // new load counted as old and each heavy scene held the full 60 s.)
+          const desde = pedido?.desdes?.[pagina] ?? pedido?.desde ?? 0
+          return c && c.inicio >= desde ? c : null
         } catch {
           return null
         }
@@ -363,7 +382,7 @@
         const prontas = lista.every((c) => c?.fase === "pronta")
         const agora = performance.now()
         const fechadaHa = (agora - fechouEm) / 1000
-        if (fechadaHa > LIMITE) return abrir()
+        if ((agora - pedidoEm) / 1000 > LIMITE) return abrir()
         mostrarEspera(lista, prontas)
         // all in: the bar fills, holds a beat, and the panels part
         if (prontas) prontasEm ||= agora
@@ -400,13 +419,16 @@
 
       // ---------- the chat: its latest lines while it waits ----------
       const FALAS = 2
-      function falou(nome, texto) {
+      function falou(nome, texto, emotes = "") {
+        // a /me comes wrapped as "\x01ACTION …\x01"; its emote positions count from inside
+        const acao = /^\x01ACTION (.*)\x01$/.exec(texto ?? "")
+        if (acao) texto = acao[1]
         if (!texto || texto.startsWith("!")) return
         const el = document.createElement("div")
         el.className = "fala cortado"
         const quem = document.createElement("b")
         quem.textContent = nome
-        el.append(quem, `: ${texto}`)
+        el.append(quem, ": ", ...comEmotes(texto, emotes))
         $("falas").append(el)
         while ($("falas").children.length > FALAS) $("falas").firstElementChild.remove()
       }
@@ -416,24 +438,82 @@
           if (m.command !== "PRIVMSG") return
           const login = m.prefix.split("!")[0]
           if (BOTS.has(login)) return
-          falou(m.tags["display-name"] || login, m.trailing)
+          falou(m.tags["display-name"] || login, m.trailing, m.tags.emotes)
         })
       }
 
-      // ---------- the dock's requests ----------
+      // ---------- the switches ----------
+      // This page hears OBS's own scene change (obsSceneChanged, the moment the switch starts) and closes at once; the
+      // Efeitos dock's request (cortina:pedido) is the fallback, as it came 1.6 s late on the 12-18 live while the new
+      // scene loaded. The dock keeps `cortina:cenas`: each scene's heavy pages and whether it has the Cortina.
+      // A page's load counts once it began after the page last left the air (`desdes`): it shuts down as it leaves, so
+      // a later one is this visit's. A page back within a few seconds may never have shut down, so any load counts.
+      let mapa = {}
+      const lerMapa = (texto) => {
+        try {
+          mapa = JSON.parse(texto || "null")?.cenas ?? mapa
+        } catch {}
+      }
+      lerMapa(localStorage.getItem("cortina:cenas"))
+      const INICIO = Math.round(performance.timeOrigin)
+      const saiu = new Map() // page → when it last left the air
+      let cenaAtual = null
+      let trocaLocal = null // { cena, em }: the last switch this page heard itself
+      function trocou(cena, em) {
+        if (!cena || cena === cenaAtual) return
+        const agora = mapa[cena]?.paginas ?? []
+        for (const p of mapa[cenaAtual]?.paginas ?? []) if (!agora.includes(p)) saiu.set(p, em)
+        cenaAtual = cena
+      }
+      function desdes(paginas, em) {
+        return Object.fromEntries(
+          paginas.map((p) => {
+            const s = saiu.get(p) ?? INICIO
+            return [p, em - s < 4000 ? 0 : s]
+          }),
+        )
+      }
       function pedir(texto) {
         let p = null
         try {
-          p = JSON.parse(texto || "null")
+          p = typeof texto === "string" ? JSON.parse(texto || "null") : texto
         } catch {}
         // a request older than a few seconds is one this page missed while it was closed: never act on it late
         if (!p?.id || p.id === pedido?.id || Date.now() - p.em > 5000) return
+        // the dock's request for a switch this page already heard: nothing new
+        if (!p.local && trocaLocal?.cena === p.cena && Math.abs(p.em - trocaLocal.em) < 8000) return
+        if (!p.local) {
+          // a dock from before 12-18 (not reloaded): no map and no `desdes`, only its late `desde`. The scene's pages
+          // are learnt from it, the switch counted here too, and the bars worked out the same way
+          if (p.paginas) mapa[p.cena] ??= { paginas: p.paginas, cortina: true }
+          trocou(p.cena, p.em)
+          p.desdes ??= desdes(p.paginas ?? [], p.em)
+        }
         // a scene with nothing to wait for only matters while it's closed (a switch away mid-load opens it)
         if (!p.paginas?.length && (fase === "aberta" || fase === "abrindo")) return
         fechar(p)
       }
+      addEventListener("obsSceneChanged", ({ detail }) => {
+        const cena = detail?.name
+        const em = Date.now()
+        trocou(cena, em)
+        const info = mapa[cena]
+        // a scene the dock hasn't described (the dock never opened): its request, if any, decides
+        if (!info?.cortina) return
+        trocaLocal = { cena, em }
+        const paginas = info.paginas ?? []
+        pedir({ id: `${em}-${cena}`, cena, paginas, desdes: desdes(paginas, em), em, local: true })
+      })
+      // the scene on the air when this page opens, so the first switch knows which pages it took off
+      try {
+        window.obsstudio?.getCurrentScene?.((c) => cenaAtual ??= c?.name ?? null)
+      } catch {}
+      try {
+        cenaAtual ??= JSON.parse(localStorage.getItem("obs:programa") || "null")?.cena ?? null
+      } catch {}
       addEventListener("storage", (e) => {
         if (e.key === "cortina:pedido") pedir(e.newValue)
+        else if (e.key === "cortina:cenas") lerMapa(e.newValue)
         else if (e.key?.startsWith("cena:carga:") && fase === "fechada") conferir()
       })
 
