@@ -10,7 +10,7 @@
  * A character published later goes in one of the two, never both.
  */
 export const PADROES = ["ktac3b14c1a3", "ktf126ffb1d4", "kt70067a9a18", "kt23d88bf6a5"]
-export const ESPECIAIS = { muanlartins: "9pthekbh", duoiinggoo: "ktb04b0c17c9", lufe_0407: "kt6ee6456003", woody_fdp: "7uekvjjb", exp0nja: "ue7ramqy", leila_m_30: "3e17f421", neilahm: "334a09c0", o_jkxss: "r503eghf", hartzws: "4a7697d9fd", srsu_: "30f93a09eb" }
+export const ESPECIAIS = { muanlartins: "9pthekbh", duolinggoo: "ktb04b0c17c9", lufe_0407: "kt6ee6456003", woody_fdp: "7uekvjjb", exp0nja: "ue7ramqy", leila_m_30: "3e17f421", neilahm: "334a09c0", o_jkxss: "r503eghf", hartzws: "4a7697d9fd", srsu_: "30f93a09eb" }
 
 /**
  * The ready-made characters as the creator's recipes (Luan, 2026-12-10: the four were the old models): each id stays
