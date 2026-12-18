@@ -2015,6 +2015,66 @@
       "fonte": "ual2",
       "clipe": "LayToIdle",
       "ate": 0.15
+    },
+    "boxe_jab": {
+      "fonte": "ual1",
+      "clipe": "Punch_Jab",
+      "no_lugar": true,
+      "olhar": "frente"
+    },
+    "boxe_direto": {
+      "fonte": "ual1",
+      "clipe": "Punch_Cross",
+      "no_lugar": true,
+      "olhar": "frente"
+    },
+    "boxe_gancho": {
+      "fonte": "ual2",
+      "clipe": "Melee_Hook",
+      "no_lugar": true,
+      "olhar": "frente"
+    },
+    "boxe_bloqueio": {
+      "fonte": "ual2",
+      "clipe": "Sword_Block",
+      "no_lugar": true,
+      "olhar": "frente"
+    },
+    "boxe_esquiva": {
+      "fonte": "ual1",
+      "clipe": "Crouch_Idle_Loop",
+      "no_lugar": true,
+      "olhar": "frente"
+    },
+    "apanhar_cabeca": {
+      "fonte": "ual1",
+      "clipe": "Hit_Head",
+      "no_lugar": true
+    },
+    "apanhar_peito": {
+      "fonte": "ual1",
+      "clipe": "Hit_Chest",
+      "no_lugar": true
+    },
+    "apanhar_forte": {
+      "fonte": "ual2",
+      "clipe": "Hit_Knockback",
+      "no_lugar": true
+    },
+    "nocaute": {
+      "fonte": "ual1",
+      "clipe": "Death01",
+      "no_lugar": true
+    },
+    "levantar_do_chao": {
+      "fonte": "ual2",
+      "clipe": "LayToIdle",
+      "no_lugar": true
+    },
+    "comemorar_sim": {
+      "fonte": "ual2",
+      "clipe": "Yes",
+      "olhar": "frente"
     }
   }
 }

@@ -30,7 +30,9 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mir
   "chuva_de_migalhas", "broto_na_palma", "mix_galactico", "equilibrio_de_zen", "diagnostico_orbital",
   "escudo_digital", "chama_do_dragao", "disco_solar", "jardim_de_alfea", "pulso_sonoro", "mare_de_morphix",
   "ora_veja_so", "sem_querer_querendo", "bola_quadrada", "choro_da_chiquinha",
-  "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator"])
+  "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator",
+  "boxe_jab", "boxe_direto", "boxe_gancho", "boxe_bloqueio", "boxe_esquiva", "apanhar_cabeca", "apanhar_peito", "apanhar_forte",
+  "nocaute", "levantar_do_chao", "comemorar_sim"])
 // and the seated ones (Quaternius's sitting idle and talk): placed by their hips, as Codex's `sentado`, on the seat
 // a scene gives them (scripts/criador.test.mjs keeps DE_PE and this together equal to the file)
 export const SENTADOS = new Set(["sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_pegando", "sentado_jogando", "deitado"])
