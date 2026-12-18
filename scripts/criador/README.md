@@ -472,3 +472,11 @@ Entre com a Twitch do canal e abra a página do torcedor em `/torcedor/<login>`.
 ### Miniaturas de carros
 
 Para exportar os chapéus `carro-octane` e `carro-fennec`, prepare as carrocerias com `garagem/mini.py <kit>`. O [guia da garagem](garagem/README.md) mostra como testar o encaixe e as cores numa cópia do kit.
+
+### Breaking Bad e Pokémon
+
+As quatro bases públicas estão em `prontos/` e entram na galeria por `bases.json`. Para refazer o lote, use `pecas.py` para `camisa-social` e `jaqueta-ampla`. A camisa traz gravata, gola e crachá no próprio tecido. A jaqueta deixa espaço para a calça na cintura e afunila nos pulsos.
+
+Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorro-de-dobra`, `capuz-abaixado`, `elmo-de-dragao`, `mandibula-com-presas`, `peitoral-de-dragao` e `cauda-de-dragao`. O [Rayquaza da Pokédex](https://www.pokemon.com/us/pokedex/0384) orientou as quatro barbatanas e os anéis. O elmo inclui os olhos. A mandíbula usa o mesmo ponto de referência do elmo e ocupa o espaço de rosto. O peitoral e a cauda seguem o tronco.
+
+Atualize o catálogo com `estilos.py`, confira `base:walter-white base:gus-fring base:jesse-pinkman base:rayquaza` com `receitas.py` e gere as miniaturas das peças e das quatro bases com `miniaturas.py`. Na vista de perfil, confira a aba sobre os óculos, o capuz atrás dos ombros e os anéis da cauda. Os quatro usam as ações comuns e deixam o gorro automático desligado na receita.

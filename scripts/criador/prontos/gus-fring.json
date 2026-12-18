@@ -1,0 +1,66 @@
+{
+  "v": 1,
+  "pele": "#a5684c",
+  "corpo": {
+    "forte": 0.27,
+    "cheinho": 0.12,
+    "altura": 1.05,
+    "compacto": 0.98
+  },
+  "rosto": {
+    "olhos": "fino",
+    "iris": "pequena",
+    "sobrancelha": "reta",
+    "nariz": "narinas",
+    "boca": "pequena",
+    "marcas": [
+      "rugas-de-mestre"
+    ],
+    "corOlhos": "#42291f",
+    "corSobrancelha": "#231f29",
+    "olhosTam": -0.23,
+    "narizTam": 0.54,
+    "queixo": -0.57,
+    "bochecha": -0.34
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-raspado",
+      "cores": [
+        "#292631",
+        "#4c444a"
+      ]
+    },
+    "cima": {
+      "id": "camisa-social",
+      "cores": [
+        "#ffd970",
+        "#613328",
+        "#e7af55"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#353540",
+        "#1e1c2d"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#272430",
+        "#161a23"
+      ]
+    },
+    "oculos": {
+      "id": "oculos-retangulares",
+      "cores": [
+        "#bca47d",
+        "#725749"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

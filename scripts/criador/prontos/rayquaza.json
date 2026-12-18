@@ -1,0 +1,76 @@
+{
+  "v": 1,
+  "pele": "#23986d",
+  "corpo": {
+    "forte": 0.78,
+    "altura": 0.93,
+    "compacto": 1.85,
+    "pernas": 0.24
+  },
+  "rosto": {
+    "olhos": "felino",
+    "iris": "pequena",
+    "sobrancelha": "brava",
+    "nariz": "nenhum",
+    "boca": "presinha",
+    "corOlhos": "#ffda42",
+    "corSobrancelha": "#16443c"
+  },
+  "pecas": {
+    "cima": {
+      "id": "manga-longa",
+      "cores": [
+        "#219365",
+        "#f4ce48"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#19825c",
+        "#164739"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#239968",
+        "#eed35d"
+      ]
+    },
+    "chapeu": {
+      "id": "elmo-de-dragao",
+      "cores": [
+        "#22976c",
+        "#151528",
+        "#ffda4a"
+      ]
+    },
+    "face": {
+      "id": "mandibula-com-presas",
+      "cores": [
+        "#22976c",
+        "#e4535a",
+        "#fffeed"
+      ]
+    },
+    "costas": {
+      "id": "cauda-de-dragao",
+      "cores": [
+        "#208962",
+        "#ed5660",
+        "#ffda48"
+      ]
+    },
+    "peito": {
+      "id": "peitoral-de-dragao",
+      "cores": [
+        "#279868",
+        "#104539",
+        "#ffd848"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

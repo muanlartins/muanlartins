@@ -5645,5 +5645,29 @@
     "nome": "Hatsune Miku",
     "universo": "Vocaloid",
     "pronto": "miku"
+  },
+  {
+    "id": "walter-white",
+    "nome": "Walter White",
+    "universo": "Breaking Bad",
+    "pronto": "walter-white"
+  },
+  {
+    "id": "gus-fring",
+    "nome": "Gus Fring",
+    "universo": "Breaking Bad",
+    "pronto": "gus-fring"
+  },
+  {
+    "id": "jesse-pinkman",
+    "nome": "Jesse Pinkman",
+    "universo": "Breaking Bad",
+    "pronto": "jesse-pinkman"
+  },
+  {
+    "id": "rayquaza",
+    "nome": "Rayquaza",
+    "universo": "Pokémon",
+    "pronto": "rayquaza"
   }
 ]

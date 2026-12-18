@@ -175,6 +175,12 @@ PECAS = {
 
 
 # --- building ----------------------------------------------------------------------------------------------------------------
+PECAS["jaqueta-ampla"] = dict(PECAS["jaqueta-de-gola"], nome="Jaqueta ampla", folga=.015,
+    cortes=[gola(-.014, .23), barra(.85), *manga(.96)],
+    solta=.007, camada=2, cintura_reta=True, cores=["#c4352f", "#89272c", "#f1cb9a"])
+PECAS["camisa-social"] = dict(PECAS["manga-longa"], nome="Camisa social com gravata", tipo="gravata",
+    cores=["#ffda77", "#593b32", "#e4ac56"], cortes=[gola(-.011, .23), barra(.75, faixa=0), *manga(.965)],
+    padrao=False, estampa=False, cintura_reta=True, cracha=True, folga=.011, solta=.003, cobre={"tronco":[.05,.73], "braco":[0,.94]})
 PECAS["camisa-com-gravata"] = dict(PECAS["regata"], nome="Camisa sem manga com gravata", tipo="gravata",
     cores=["#c8d1db", "#16c6bc", "#35324d"], cortes=[gola(.010, .33), barra(.636, faixa=0), *cava(.012, recuo=.005)],
     estampa=False, folga=.011, solta=.003, cobre={"tronco":[.35,.62]})
@@ -362,10 +368,15 @@ def vestir(ob, d, cadeia_da_face):
             if soltura[w] > soltura[v] + 1:
                 soltura[w] = soltura[v] + 1; fila.append(w)
     folga = d["folga"] + d["solta"] * np.clip(1 - soltura / 6.0, 0, 1) ** 2 + 0.004 * d.get("camada", 0)
-    if d.get("tipo") == "competicao":
-        # Let the jersey hang straight from the rib cage instead of hugging the waist.
+    if d.get("tipo") == "competicao" or d.get("cintura_reta"):
+        # Let the fabric hang straight from the rib cage instead of hugging the waist.
         cintura = (co0[:, 2] - z_tronco(.56)) / .089
         folga += .027 * np.exp(-cintura ** 2) * np.abs(normais[:, 0])
+    if d.get("cintura_reta"):
+        # Keep the cuffs close and give the waistband clearance over trousers.
+        braco = np.clip((np.abs(co0[:, 0]) - .15) / .10, 0, 1)
+        folga += (1 - braco) * .010 * np.exp(-((co0[:, 2] - z_tronco(.69)) / .077) ** 2)
+        folga = folga * (1 - braco) + braco * .014
     if d.get("tipo") == "bufante":
         # Full through the thigh and calf, gathered back to the body at the ankle.
         joelho, tornozelo = O["L_LowerLeg"].z, O["L_Foot"].z
@@ -432,11 +443,18 @@ def paineis_da_roupa(ob, d):
         costura(.116, -1.52)
         costura(.287, -.98)
         costura(-.053, 10)
+        if d.get("cracha"):
+            for x in (.05, .109):
+                dividir((x, 0, 0), (1, 0, 0))
+            for h in (.115, .142):
+                dividir((0, 0, TOPO-h), vertical)
         for face in bm.faces:
             c = face.calc_center_median()
             x, h = abs(c.x), TOPO-c.z
             if c.y < 0:
                 if h < .287-.98*x and (h > 10*x-.053 or (.055+.67*x < h < .09-.78*x)):
+                    face.material_index = 1
+                elif d.get("cracha") and .05 < c.x < .109 and .115 < h < .142:
                     face.material_index = 1
                 elif h < .116-1.52*x:
                     face.material_index = 2
