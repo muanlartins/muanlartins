@@ -277,7 +277,10 @@ export function criarArquibancada(tela, opcoes = {}) {
     const frente = 26
     const passoX = Math.min(UMA, (W - 48) / n)
     const escalonado = !SEM_NOMES && CURTOS && n > 1 && passoX < ESCALONA
-    const faixas = [SEM_NOMES ? 8 : escalonado ? 44 : 24]
+    // Without names (chest badges) the riser is 8 px while the busts fill the height; when the width holds them small
+    // (a crowded stand), it takes the room left so the heads still reach the top (2026-12-18: Campeonato's peeking
+    // stand, 30 fans, showed half a head once the names' riser went).
+    const faixas = [SEM_NOMES ? Math.max(8, Math.round(altura - 4 - frente - 4.6 * (passoX / PASSO))) : escalonado ? 44 : 24]
     const banda = altura - 4 - frente - faixas[0]
     const cimaDoFundo = frente + faixas[0]
     const livre = altura - cimaDoFundo
