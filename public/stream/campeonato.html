@@ -2405,6 +2405,14 @@
       .po-escuro.on {
         opacity: 1;
       }
+      /* the champions' flash, in front of everything */
+      .po-flash {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse 60% 70% at 63% 45%, rgb(255 244 214), rgb(255 214 120 / 0.5));
+        opacity: 0;
+      }
       .po-rotulos {
         position: absolute;
         inset: 0;
@@ -3694,8 +3702,12 @@
         // a preview's capture (?captura) keeps them to mix offline
         if (params.has("captura")) (window.__sons ??= []).push({ nome, n, t: performance.now() })
         if (!SOM) return
-        if (nome === "hino") return torcidaSom()?.tocar("hino", { take: "torcida/hino-muanlartins" })
-        if (nome === "subida") return tocar("transicao", { volume: 0.55 })
+        // the anthem under the narrator's voice
+        if (nome === "hino") return torcidaSom()?.tocar("hino", { take: "torcida/hino-muanlartins", volume: 0.6 })
+        if (nome === "palmas") return torcidaSom()?.tocar("palmas", { take: "torcida/palmas-ovacao", volume: 0.7 })
+        if (nome === "festa") return torcidaSom()?.tocar("buzina", { take: "torcida/buzina-festa", volume: 0.55 })
+        // the gate opening: a drum's hit and the whoosh
+        if (nome === "portao") return tocar("bumbo", { volume: 0.6 }), tocar("transicao", { volume: 0.45 })
         if (nome === "impacto") return tocar("impacto", { volume: 0.7 })
         if (nome === "coracao") return tocar("coracao", { volume: 0.9 })
         if (nome === "torcida-campeao") return tocar("torcida-campeao", { volume: 0.6 })
@@ -3750,6 +3762,47 @@
           f.connect(bp).connect(g).connect(mestre)
           f.start(t + Math.random() * 0.05)
         }
+      }
+
+      // The podium's narrator: Galvão's voice (scripts/narrador.py, on this PC, as the stand's goals; ?narrador= its
+      // address, 0 for none). Each line is asked for once, one at a time (it renders on the GPU the live uses too), as
+      // soon as the tournament is over, so the champions' 40 s on screen have them ready for the podium.
+      const NARRADOR = params.get("narrador") ?? "http://127.0.0.1:8788"
+      const vozes = new Map() // line → Promise<AudioBuffer | null>
+      let filaDeVozes = Promise.resolve()
+      let decodificador = null
+      function vozDoPodio(texto) {
+        if (NARRADOR === "0" || !texto) return Promise.resolve(null)
+        if (!vozes.has(texto)) {
+          filaDeVozes = filaDeVozes.then(() =>
+            fetch(`${NARRADOR}/falar`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto }), signal: AbortSignal.timeout(30000) })
+              .then((r) => (r.ok ? r.arrayBuffer() : null))
+              .then((d) => d && (SOM ? audio() : (decodificador ??= new OfflineAudioContext(1, 1, 48000))).decodeAudioData(d))
+              .catch(() => null),
+          )
+          vozes.set(texto, filaDeVozes)
+        }
+        return vozes.get(texto)
+      }
+      if (params.has("captura")) window.__vozes = vozes // a preview's capture waits for them
+      const falaDoPodio = {
+        preparar: (textos) => textos.forEach(vozDoPodio),
+        /** Says the line once it's ready (waiting up to 2.5 s for it): its length in seconds, 0 without it. */
+        async falar(texto) {
+          const b = await Promise.race([vozDoPodio(texto), new Promise((r) => setTimeout(() => r(null), 2500))])
+          if (!b) return 0
+          if (params.has("captura")) (window.__sons ??= []).push({ nome: "galvao", texto, t: performance.now() })
+          if (SOM) {
+            const c = audio()
+            const f = c.createBufferSource()
+            f.buffer = b
+            const g = c.createGain()
+            g.gain.value = 1.15
+            f.connect(g).connect(mestre)
+            f.start()
+          }
+          return b.duration
+        },
       }
 
       /** The sound under a screen's stinger: the whoosh and hit, and what the series is going into. */
@@ -4584,8 +4637,7 @@
           if (torneioAcabou(pareamento?.sorteio)) {
             podioTimer = setTimeout(atualizarTela, CAMPEAO_ANTES_DO_PODIO + 200)
             // the podium's people (and Luan, who gives the medals) loaded while the champions celebrate
-            const s = pareamento.sorteio
-            aquecer([...podioDe(s).flat().flatMap((t) => s.times[t]?.logins ?? []), "muanlartins"])
+            prepararPodio(pareamento.sorteio)
           }
         } else campeaoDesde = 0
         modoDaPausa()
@@ -5203,33 +5255,71 @@
         return [...por.values()]
       }
       let podioTimer = 0
+      // The ceremony's helpers: the medals' bearer and, when Luan is on the podium himself, who gives them (each
+      // the plain default character of a login of their own)
+      const AJUDANTES = ["cerimonial", "mestre-de-cerimonia"]
+      /** Who stands on the podium: [{ n, times: [{ nome, pessoas: [{ login, nome }] }] }], and their logins. */
+      function lugaresDoPodio(s) {
+        const nomeDo = (l) => (l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l))
+        // Who stands for each team: whoever played the most games for it, then the team as drawn, up to its size.
+        const somados = somarTorneio(s)
+        const quemJogou = (t) => {
+          const deles = somados.filter((j) => j.time === t && j.login).sort((a, b) => b.jogos - a.jogos)
+          return [...new Set([...deles.map((j) => j.login), ...s.times[t].logins])].slice(0, s.formato.tam)
+        }
+        const lugares = podioDe(s).map((times, i) => ({ n: i + 1, times: times.map((t) => ({ nome: s.times[t].nome, pessoas: quemJogou(t).map((login) => ({ login, nome: nomeDo(login) })) })) }))
+        return { lugares, todos: lugares.flatMap((l) => l.times.flatMap((t) => t.pessoas.map((p) => p.login))) }
+      }
+      /**
+       * The stands: whoever played the tournament and isn't on the podium, then whoever spoke in the chat in the last
+       * minutes and whoever is in it (the stand's copies leave them in the sources' shared storage, presenca:*), up to
+       * the stands' seats (?plateia=).
+       */
+      function plateiaDoPodio(s, todos) {
+        const fora = new Set([...todos, "muanlartins"])
+        const falaram = []
+        const estao = []
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i)
+          if (!k?.startsWith("presenca:") || k === "presenca:enviada") continue
+          try {
+            const v = JSON.parse(localStorage.getItem(k))
+            if (Date.now() - v.em > 5 * 60000) continue
+            falaram.push(...(v.falaram ?? []))
+            estao.push(...(v.logins ?? []))
+          } catch {}
+        }
+        const amostra = DEMO ? ["leila_m_30", "neilahm", "mukkal13", "lucca_3098", "o_jkxss", "erikmd01", "exp0nja", "phantonzxy", "kevinxz270", "m4th3uzinnn", "srsu_", "hartzws"] : []
+        const max = Number(params.get("plateia") ?? 16)
+        return [...new Set([...s.times.flatMap((t) => t.logins), ...falaram, ...estao, ...amostra])].filter((l) => l && !fora.has(l)).slice(0, max)
+      }
+      /** Ahead of the podium, while the champions celebrate: everyone's characters and the narrator's lines. */
+      function prepararPodio(s) {
+        const { lugares, todos } = lugaresDoPodio(s)
+        const entrega = !todos.includes("muanlartins")
+        aquecer([...todos, "muanlartins", ...AJUDANTES, ...plateiaDoPodio(s, todos)])
+        import("./podio3d.js")
+          .then((m) => falaDoPodio.preparar(Object.values(m.falasDoPodio(lugares, { tam: s.formato.tam, entregaLuan: entrega }))))
+          .catch(() => {})
+      }
       function podio() {
         const s = pareamento?.sorteio
         if (!torneioAcabou(s)) return
         const t0 = novaTela("podio")
         $("po-eyebrow").textContent = `Pódio · torneio de ${s.formato.tam}v${s.formato.tam}`
-        const nomeDo = (l) => (l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l))
-        const podioTimes = podioDe(s)
-        // Who stands for each team: whoever played the most games for it, else the team as drawn.
         const somados = somarTorneio(s)
-        const quemJogou = (t) => {
-          const deles = somados.filter((j) => j.time === t && j.login).sort((a, b) => b.jogos - a.jogos)
-          // whoever played most first, then the team as drawn, up to the team's size
-          return [...new Set([...deles.map((j) => j.login), ...s.times[t].logins])].slice(0, s.formato.tam)
-        }
-        const todos = podioTimes.flat().flatMap(quemJogou)
-        // Luan gives the medals, unless he's on the podium himself (then they come down from above)
+        const { lugares: semLooks, todos } = lugaresDoPodio(s)
+        // Luan gives the medals, unless he's on the podium himself (then the master of ceremonies does)
         const entrega = !todos.includes("muanlartins")
-        aquecer([...todos, ...(entrega ? ["muanlartins"] : [])])
+        const naPlateia = plateiaDoPodio(s, todos)
+        prepararPodio(s)
         const sec = $("tela-podio")
         sec.classList.remove("final")
         $("po-cerimonia").replaceChildren()
-        carregar([...todos, "muanlartins"]).then(async () => {
+        carregar([...todos, "muanlartins", ...AJUDANTES, ...naPlateia]).then(async () => {
           if (!t0.vivo) return
-          const lugares = podioTimes.map((times, i) => ({
-            n: i + 1,
-            times: times.map((t) => ({ nome: s.times[t].nome, pessoas: quemJogou(t).map((login) => ({ login, nome: nomeDo(login), look: lookDe(aparencias.get(login) ?? null, login) })) })),
-          }))
+          const look = (l) => lookDe(aparencias.get(l) ?? null, l)
+          const lugares = semLooks.map((l) => ({ ...l, times: l.times.map((t) => ({ ...t, pessoas: t.pessoas.map((p) => ({ ...p, look: look(p.login) })) })) }))
           let mods
           try {
             mods = await tresDoPalco()
@@ -5241,10 +5331,14 @@
           if (!t0.vivo) return
           const cerimonia = await mods.podio.cerimoniaDoPodio($("po-cerimonia"), {
             lugares,
-            apresentador: entrega ? lookDe(aparencias.get("muanlartins") ?? null, "muanlartins") : null,
+            apresentador: entrega ? look("muanlartins") : null,
+            ajudantes: AJUDANTES.map(look),
+            plateia: naPlateia.map((l) => ({ login: l, nome: s.nomes?.[l] ?? l, look: look(l) })),
             mods,
+            tam: s.formato.tam,
             titulo: `Torneio ${s.formato.tam}v${s.formato.tam}`,
             som: somDoPodio,
+            voz: falaDoPodio,
             noAr: () => campeonatoNoAr,
             confete,
             aoMarco: (m) => m === "final" && t0.vivo && sec.classList.add("final"),
