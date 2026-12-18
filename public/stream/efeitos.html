@@ -424,7 +424,7 @@
       // stinger opens on it holding while the new scene's pages load; it opens once they say they're ready. A switch
       // to a scene with nothing to load asks too, which only matters if it's still closed (a switch away mid-load).
       // `obs:programa` tells the pages which scene is on, for one that opened already on the air.
-      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "oficina.html", "aula.html", "consultorio.html", "podcast.html"])
+      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "oficina.html", "aula.html", "consultorio.html", "podcast.html", "teatro.html"])
       const CORTINA = "Cortina"
       const doCena = new Map() // scene → { paginas, cortina }: its heavy pages that shut down off the air, and whether it has the Cortina
       async function lerCena(scene) {

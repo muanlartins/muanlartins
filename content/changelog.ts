@@ -147,6 +147,14 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "teatro",
+    date: "2026-12-18",
+    tag: "live",
+    title: "Palco da Fofoca",
+    text: "Um teatrinho em 3D com palco de madeira e holofotes: quem manda !fofoca sobe no palco e conta a novidade ou a piada em destaque, e a plateia vota com !riu, que vira gargalhada e confete, ou !tomate, que deixa a pessoa vermelha da cabeça aos pés.",
+    media: [media("teatro", "O Palco da Fofoca: a pessoa no palco, sob os holofotes, coberta de tomate depois da \"Tomatada!\", e a plateia sentada de costas")],
+  },
+  {
     id: "arquibancada-viva",
     date: "2026-12-18",
     tag: "live",

@@ -87,6 +87,19 @@
           opacity 0.4s var(--ease),
           translate 0.4s var(--ease);
       }
+      .com-camera #fala {
+        left: 470px;
+        width: 980px;
+        translate: 0 0;
+      }
+      .com-camera #fala.fora {
+        translate: 0 -24px;
+      }
+      .com-camera #fila {
+        top: 290px;
+        width: 416px;
+        right: 32px;
+      }
       #fala.fora {
         opacity: 0;
         translate: -50% -24px;
@@ -328,6 +341,14 @@
           translate: -50% -170%;
         }
       }
+      /* his camera's frame, where the Cinema's is (OBS's camera sits over it) */
+      #camera {
+        position: absolute;
+        left: 1472px;
+        top: 32px;
+        width: 416px;
+        height: 234px;
+      }
       #previa {
         position: absolute;
         left: 40px;
@@ -372,6 +393,7 @@
       </section>
       <div id="veredito"></div>
       <p id="previa" hidden>Prévia · fofocas de exemplo</p>
+      <div id="camera" hidden></div>
     </main>
     <script src="stream.js"></script>
     <script type="module">
@@ -402,16 +424,24 @@
       const clamp01 = (x) => Math.max(0, Math.min(1, x))
       const V3 = THREE.Vector3
       // on the air: in a browser (and the preview, ?demo) always; in OBS only while a scene named Teatro is
+      // OBS loads it only when the Teatro comes on, under the Cortina (stream.js's noArDa and carga, as the Cinema's)
       let noAr = true
-      if (!DEMO) {
-        const ar = noArDa(/teatro/i, (sim) => {
-          noAr = sim
-          // the Sala dock turns to its tab (as the Cinema's)
-          if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "teatro", em: Date.now() }))
-        })
-        noAr = ar.sim
-      }
+      const ar = DEMO
+        ? { sim: true }
+        : noArDa(/teatro/i, (sim) => {
+            noAr = sim
+            // the Sala dock turns to its tab (as the Cinema's)
+            if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "teatro", em: Date.now() }))
+          })
+      noAr = ar.sim
+      const carregando = DEMO ? null : carga(ar).passo("Montando o teatro", 0.05)
       if (DEMO) $("previa").hidden = false
+      else {
+        $("camera").hidden = false
+        frame($("camera"), { band: 12, fill: "#001447" })
+        // the line's card and the queue make room for it
+        document.body.classList.add("com-camera")
+      }
 
       // ---------- the renderer ----------
       const render = new THREE.WebGLRenderer({ canvas: $("teatro"), antialias: true })
@@ -890,8 +920,10 @@
         b.raiz.rotation.y = Math.PI
         cena.add(b.raiz)
         naSala.set(login, f)
+        b.pronto.catch(() => (f.falhou = true))
         b.pronto.then((ok) => {
-          if (!ok) return
+          if (!ok) return (f.falhou = true)
+          carregando?.chegou(nomes.get(login) ?? login)
           medir(f)
           b.acao(clipeSentado(b), { transicao: 0 })
           b.atualizar(0)
@@ -910,7 +942,16 @@
       const ENTRADA = new V3(-BOCA - 1, PALCO_Y, -14)
       const SAIDA = new V3(BOCA + 1, PALCO_Y, -14)
 
+      // the line survives the page (it shuts down off the air): kept in the sources' shared storage for two hours
+      try {
+        const f = JSON.parse(localStorage.getItem("teatro:fila") ?? "null")
+        if (!DEMO && f && Date.now() - f.em < 2 * 3600e3) fila.push(...f.fila)
+      } catch {}
       function mostrarFila() {
+        if (!DEMO)
+          try {
+            localStorage.setItem("teatro:fila", JSON.stringify({ fila, em: Date.now() }))
+          } catch {}
         const lista = $("fila-lista")
         lista.replaceChildren(...fila.slice(0, 5).map((x) => Object.assign(document.createElement("li"), { textContent: x.nome })))
         $("fila").classList.toggle("vazia", !fila.length)
@@ -1358,10 +1399,13 @@
       function falou({ user, name, text, emotes, quando }) {
         const login = String(user).toLowerCase()
         if (login.startsWith("justinfan") || BOTS.has(login)) return
-        if (Date.now() - quando > 60000) return
+        const idade = Date.now() - quando
+        if (idade > 10 * 60000) return
         if (name) nomes.set(login, name)
         const t = text.trim()
         const m = COMANDO.exec(t)
+        // the history before the page opened: only its !fofoca count (typed while another scene was on)
+        if (idade > 60000 && !m) return
         if (m) {
           // the emotes' ranges are in the whole line: shift them to the story's start
           const corte = t.length - m[2].length
@@ -1385,15 +1429,25 @@
         if (TOMATE.test(t)) return acomodar(login).then(() => votar(login, name || login, "tomate"))
         if (login !== CHANNEL && !t.startsWith("!")) acomodar(login)
       }
-      irc((line) => {
+      const linha = (line) => {
         const { tags, prefix, command, trailing } = parseIrc(line)
         if (command !== "PRIVMSG") return
         falou({ quando: Number(tags["tmi-sent-ts"]) || Date.now(), user: prefix.split("!")[0], name: tags["display-name"] || prefix.split("!")[0], text: trailing, emotes: tags.emotes })
-      })
+      }
       if (!DEMO)
-        setTimeout(() => {
-          for (const l of naLive().slice(0, 24)) acomodar(l)
-        }, 800)
+        fetch(`https://recent-messages.robotty.de/api/v2/recent-messages/${CHANNEL}?limit=60&hide_moderation_messages=true&hide_moderated_messages=true`, { signal: AbortSignal.timeout(5000) })
+          .then((r) => r.json())
+          .then(({ messages = [] }) => messages.forEach(linha))
+          .catch(() => {})
+      irc(linha)
+      // whoever is at the live sits (the stand's presenca, as the Cinema's), newcomers every half minute
+      const sentarDaLive = () => {
+        for (const l of naLive().slice(0, 24)) if (!naSala.has(l)) acomodar(l)
+      }
+      if (!DEMO) {
+        setTimeout(sentarDaLive, 300)
+        setInterval(sentarDaLive, 30000)
+      }
 
       // ---------- the preview's sample acts ----------
       const PLATEIA_DEMO = ["leila_m_30", "exp0nja", "neilahm", "mukkinhas", "duolinggoo", "m4th3uzinnn", "hartz_ws", "phantonzxy", "mukkal", "teste_teatro1", "teste_teatro2", "teste_teatro3", "teste_teatro4", "teste_teatro5", "teste_teatro6", "teste_teatro7"]
@@ -1425,6 +1479,27 @@
           }, 900 + (i / n) * (VOTO_S() - 2.5) * 1000 + Math.random() * 500)
         }
       }
+
+      // ---------- the load, for the Cortina: the house seated (or 20 s), the shaders compiled, then ready ----------
+      if (carregando)
+        (async () => {
+          const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+          carregando.passo("Chamando a plateia", 0.3)
+          let parado = 0
+          while (performance.now() < 20000) {
+            const todos = [...naSala.values()]
+            const faltam = todos.filter((f) => !f.carregado && !f.falhou).length
+            if (todos.length) carregando.passo(faltam ? "Chegando a plateia" : "Todo mundo sentado", 0.3 + (0.5 * (todos.length - faltam)) / todos.length)
+            parado = faltam ? 0 : parado + 1
+            if (performance.now() > 3000 && parado >= 3) break
+            await espera(200)
+          }
+          carregando.passo("Acendendo os holofotes", 0.9)
+          try {
+            render.compile(cena, cam)
+          } catch {}
+          carregando.pronta()
+        })()
 
       // ---------- the dock (teatro/painel.js): its commands in, the scene's state out ----------
       let chamarJa = false
@@ -1824,7 +1899,7 @@
         render.render(cena, cam)
       }
       requestAnimationFrame(quadro)
-      window.__teatro = { cena, cam, render, naSala, get ato() { return ato }, fila, entrarNaFila, votar }
+      window.__teatro = { cena, cam, render, naSala, get ato() { return ato }, fila, entrarNaFila, votar, falou }
     </script>
   </body>
 </html>
