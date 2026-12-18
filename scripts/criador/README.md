@@ -499,11 +499,12 @@ Após rodar `estilos.py`, confira `base:hector-salamanca base:bulbasaur base:cha
 
 ### Gotham
 
-As quatro bases do universo Batman ficam em `prontos/` e em `bases.json`. Cada peça também funciona separadamente. Use as referências da DC para revisar as silhuetas e cores.
+As cinco bases do universo Batman ficam em `prontos/` e em `bases.json`. Cada peça também funciona separadamente. Use as referências da DC para revisar as silhuetas e cores.
 
 - [Coringa](https://www.dc.com/characters/the-joker) usa `cabelo-penteado-em-v`, `sorriso-de-palhaco`, `sombra-dramatica`, `paleto-com-colete` e `laco-com-flor`. Verifique de perfil se o nó toca o paletó.
 - [Pinguim](https://www.dc.com/characters/the-penguin) combina o mesmo paletó com `cartola-de-cetim`, `monoculo-com-corrente` e `guarda-chuva-fechado`. Confira o encaixe da armação ao lado do nariz adunco.
 - [Batman](https://www.dc.com/characters/batman) usa `capuz-de-morcego`, `broche-de-morcego` e `cinto-de-utilidades`. As lentes fazem parte do capuz. Confira a testa, as orelhas e a nuca nas vistas laterais.
 - [Arlequina](https://www.dc.com/characters/harley-quinn) usa `capuz-de-arlequim`, `gola-de-pontas`, `mascara-de-baile`, `batom`, `blusa-de-losangos`, `calca-bicolor` e `marreta-de-circo`. As duas cores se invertem entre a blusa e a calça. A máscara é pintura na pele.
+- [Mulher-Gato](https://www.dc.com/characters/catwoman) usa `capuz-felino` com os óculos levantados, `mascara-de-baile`, `jaqueta-ajustada` e `chicote-enrolado`. Confira o recorte do capuz junto às bochechas, a gola sobre os ombros e as voltas do chicote ao lado da mão.
 
-Exporte cabelo, rosto e roupas com `cabelos.py`, `rosto.py` e `pecas.py`. Exporte cada adereço com `adereco.py`. Os dois capuzes compartilham a superfície de `aderecos/_capuzes.py`. Ao alterar esse arquivo, refaça ambos. Rode `estilos.py` e confira `base:coringa base:pinguim-de-gotham base:batman base:arlequina` com `receitas.py`. Inclua as duas mãos da marreta e do guarda-chuva nas miniaturas.
+Exporte cabelo, rosto e roupas com `cabelos.py`, `rosto.py` e `pecas.py`. Exporte cada adereço com `adereco.py`. Os três capuzes compartilham a superfície de `aderecos/_capuzes.py`. Ao alterar esse arquivo, refaça os três. Rode `estilos.py` e confira `base:coringa base:pinguim-de-gotham base:batman base:arlequina base:mulher-gato` com `receitas.py`. Inclua as duas mãos da marreta, do guarda-chuva e do chicote nas miniaturas.

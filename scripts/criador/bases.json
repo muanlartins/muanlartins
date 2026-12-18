@@ -5717,5 +5717,11 @@
     "nome": "Arlequina",
     "universo": "Batman",
     "pronto": "arlequina"
+  },
+  {
+    "id": "mulher-gato",
+    "nome": "Mulher-Gato",
+    "universo": "Batman",
+    "pronto": "mulher-gato"
   }
 ]
