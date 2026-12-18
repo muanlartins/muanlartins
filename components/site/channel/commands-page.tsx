@@ -1,22 +1,37 @@
-import { ArrowRight, Sigma } from "lucide-react"
+import { ArrowRight, Clapperboard, GraduationCap, Hand, Link2, PartyPopper, Popcorn, Sigma, Trophy, type LucideIcon } from "lucide-react"
+import { CommandCards } from "@/components/site/channel/command-cards"
+import { CommandMap } from "@/components/site/channel/command-map"
 import { CommandName } from "@/components/site/channel/command-name"
 import { StandDemo } from "@/components/site/channel/stand-demo"
 import { Callout, DefList, DocPage, DocSection, docsLinks } from "@/components/site/docs"
 import { ButtonLink } from "@/components/site/ui"
 import { channel } from "@/content/channel"
 import { channelPath } from "@/lib/channel"
-import { commands } from "@/lib/commands"
+import { commands, type CommandGroup } from "@/lib/commands"
 import { localize, profileSlug } from "@/lib/site"
 
 const T = localize(channel)
 const C = T.comandos
 const TERM = "14rem"
 
+/** Each place or moment's sign, on the map and nowhere else. */
+const ICONS: Record<CommandGroup["id"], LucideIcon> = {
+  arquibancada: PartyPopper,
+  lanches: Popcorn,
+  partidas: Trophy,
+  aula: GraduationCap,
+  cinema: Clapperboard,
+  fim: Hand,
+  numeros: Sigma,
+  links: Link2,
+}
+
 /**
  * /canal/comandos, a documentation page: every way to take part in the live from the chat, from
- * public/stream/comandos.json (the same list the stand's tips, the chat bot and the Twitch panel come from): the
- * stand's commands, tried on sample fans; the chat bot's; the rewards for Twitch's channel points;
- * and the way to Σ's own page.
+ * public/stream/comandos.json (the same list the stand's tips, the chat bot and the Twitch panel come from), grouped
+ * by where and when each works. A map of them first (each place with its commands as chips), then a section per
+ * group: the stand's moves tried on sample fans, its snacks and walks as cards with pictures, the rest as ruled
+ * lists; then the rewards for Twitch's channel points and the way to Σ's own page.
  */
 export function CommandsPage() {
   const { grupos, recompensas } = commands()
@@ -35,10 +50,14 @@ export function CommandsPage() {
       toc={toc}
       more={docsLinks(channelPath("comandos"))}
     >
+      <CommandMap groups={grupos} icons={ICONS} label={C.map} />
+
       {grupos.map((grupo, i) => (
         <DocSection key={grupo.id} id={grupo.id} n={i + 1} title={grupo.titulo} description={grupo.texto}>
           {grupo.id === "arquibancada" ? (
             <StandDemo commands={grupo.comandos} you={C.you} hint={C.tryIt} shout={C.shout} also={C.also} term={TERM} />
+          ) : grupo.id === "lanches" ? (
+            <CommandCards commands={grupo.comandos} also={C.also} />
           ) : (
             <DefList
               termWidth={TERM}

@@ -147,6 +147,15 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "arquibancada-viva",
+    date: "2026-12-18",
+    tag: "live",
+    title: "Arquibancada viva",
+    text: "A torcida vive entre os lances: conversa, cochila, vai ao banheiro e compra pipoca, hambúrguer, refri e pizza dos vendedores, e pede pelo chat com !pipoca, !banheiro e !soneca.",
+    credits: [{ by: "leila_m_30" }],
+    media: [media("arquibancada-viva", "A arquibancada da live: o pipoqueiro passa pela grade gritando \"Pipoca quentinha!\", um torcedor come do balde e cada um tem o nome num crachá no peito")],
+  },
+  {
     id: "cortina",
     date: "2026-12-18",
     tag: "live",

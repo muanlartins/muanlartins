@@ -5236,7 +5236,11 @@
           gol(e)
           paraTorcida({ torcida: "gol", autor: e.autor ? loginDe(ladosDoJogo(ultimo?.jogadores ?? []), e.autor) : null })
         }
-        else if (e.tipo === "replay") $("hud").classList.toggle("em-replay", e.ligado)
+        else if (e.tipo === "replay") {
+          $("hud").classList.toggle("em-replay", e.ligado)
+          // The stand's copy claps along to a goal's replay (arquibancada3d.js's clima).
+          paraTorcida({ torcida: "clima", replay: !!e.ligado })
+        }
         else if (e.tipo === "pausa") {
           pausaDoJogo = e.ligado ? (pausaDoJogo ?? Date.now()) : null
           atualizarPausa()

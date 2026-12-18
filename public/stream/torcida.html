@@ -63,7 +63,8 @@
       plays moments on its own (?demo=parado: only the keys; ?pessoas= how many, 13 by default); keys: g gol, c gol
       deles, d defesa, e defesaça, r round nosso, t round deles,
       w vitória, x derrota,
-      p pula, n dança, k comemora, b bananeira, h grito, o ola, i uma dica, m mensagem, u mensagem de quem está fora
+      p pula, n dança, k comemora, b bananeira, h grito, o ola, i uma dica, m mensagem, u mensagem de quem está fora,
+      f um lanche (o vendedor vem), y banheiro, a soneca, 1 liga/desliga o fim de jogo apertado, 2 o replay de um gol nosso
       (com a arquibancada cheia), j chega alguém, s sai alguém, q 8/18/36/56 pessoas, l uma legenda de exemplo, v liga/desliga as
       legendas de verdade (scripts/legenda.py), z um Pix de Natal (R$ 5, 12 e 35 por vez).
 
@@ -276,7 +277,7 @@
       document.documentElement.style.setProperty("--meio", `${X + LARGURA / 2}px`)
       document.documentElement.style.setProperty("--esquerda", `${X}px`)
       Object.assign(torcida.style, { left: `${X}px`, width: `${LARGURA}px` })
-      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, trilho: "#001447" })
+      const stand = criarArquibancada(document.getElementById("arquibancada"), { largura: LARGURA, altura: ALTURA, lugares: LUGARES, umaFila: true, doCentro: true, nomesCurtos: true, nomes: "peito", trilho: "#001447" })
       // Twitch sends who was already there as JOINs over the first seconds; they all arrive at once, unanimated.
       const ASSENTANDO_MS = 15000
 
@@ -669,6 +670,11 @@
           stand.evento("defesa", { ms: 800 })
           if (epica) faixa("DEFESAÇA!")
         },
+        // The match's mood (the Partidas dock, on every change): a tight end or overtime has some biting their nails,
+        // a goal's replay some clapping (ours) or folding their arms (theirs). arquibancada3d.js's clima.
+        clima({ tenso, replay, nosso }) {
+          stand.clima({ tenso, replay, nosso })
+        },
         // Valorant, from scripts/valorant.py through the dock. `placar` is ours–theirs, "7–5".
         rodada({ nosso, placar }) {
           if (!nosso) {
@@ -693,7 +699,7 @@
       }
       // Any other game (?jogo=diversos) has none of these moments: the docks still send Rocket League's and Valorant's
       // to every stand, so this one lets them pass.
-      if (JOGO === "diversos" || CENA) for (const tipo of ["gol", "defesa", "rodada", "partida"]) jogo[tipo] = () => {}
+      if (JOGO === "diversos" || CENA) for (const tipo of ["gol", "defesa", "rodada", "partida", "clima"]) jogo[tipo] = () => {}
       addEventListener("muanlartins-torcida", ({ detail }) => jogo[detail?.tipo]?.(detail))
       // A copy in another scene: its moments, from the page that holds it (same origin). Campeonato's goals are a
       // viewers' match, so the whole stand cheers, whichever side scored (no dedication, no banner: the overlay has
@@ -715,6 +721,8 @@
             stand.confete()
           } else if (tipo === "defesa") stand.evento("defesa", { ms: 800 })
           else if (tipo === "defesaca") stand.evento("defesa", { ms: 1600 })
+          // The match's mood (campeonato.html: a tight end, a replay); in a viewers' match every goal is cheered.
+          else if (tipo === "clima") stand.clima({ tenso: !!data.tenso, replay: !!data.replay, nosso: data.replay ? true : null })
         })
       // A Christmas gift sub drawn on the Pix overlay (pix.html writes it to this site's storage, which OBS's sources
       // share): its winner steps forward like a goal's dedication, if they're in this stand.
@@ -773,6 +781,7 @@
         frase: (p) => fa(p.login).frase,
         mover: (p, move) => stand.mover(p.login, move),
         ola: (p) => stand.evento("ola", { de: p.login }),
+        vida: (p, o) => stand.vida(p.login, o),
       })
 
       // Tips: every ?dicas= minutes (6; 0 for none) the channel's own fan says one of the chat's commands at the rail,
@@ -943,6 +952,7 @@
         const FRASES = ["boa noite!!", "que jogada", "GG", "essa foi limpa demais",
           "qual a tua sensibilidade?", "bora subir hoje", "kkkkkkk", "salvou demais", "essa defesa foi de outro planeta, não acredito que entrou"]
         const placar = [0, 0]
+        let tenso = false
         let demoCaos = 0
         const say = (login, text) => apply(`@display-name=${login} :${login}!${login}@x PRIVMSG #${CHANNEL} :${text}`)
         const random = () => [...naArquibancada].filter((l) => l !== CHANNEL)[Math.floor(Math.random() * Math.max(1, naArquibancada.size - 1))] ?? CHANNEL
@@ -989,6 +999,18 @@
             natalCaos({ id: `demo${n}`, em: Date.now(), centavos: [500, 1200, 3500][(n - 1) % 3], lista, progresso: 0.45,
               novo: { id: new Date().toISOString(), centavos: 500, presente: { formato: "estrela", cor: "#ffd23f", detalhe: "#e03131", padrao: "bolinhas" } },
               rect: { x: 228, y: 140, width: 64, height: 80 } })
+          },
+          // The stand's life: a snack (its vendor comes), the bathroom, a nap; a tight end on and off; a replay of ours.
+          f: () => say(random(), pick(["!pipoca", "!hamburguer", "!refri", "!pizza"])),
+          y: () => say(random(), "!banheiro"),
+          a: () => say(random(), "!soneca"),
+          1: () => {
+            tenso = !tenso
+            jogo.clima({ tenso, replay: false })
+          },
+          2: () => {
+            jogo.clima({ tenso: false, replay: true, nosso: true })
+            setTimeout(() => jogo.clima({ tenso: false, replay: false }), 5000)
           },
           // The real captions, without OBS or the dock: to try legenda.py from a browser.
           v: () => Legenda.ligar(!Legenda.ligada),

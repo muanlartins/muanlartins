@@ -240,6 +240,27 @@ export const POSES = {
   palmas: ["palmas", 4 / 24, "grito", 0.12],
   triste: ["triste", 12 / 24, "triste", 0.3],
   pisca: ["parado", 0, "piscar", 0.22],
+  // The stand's own life (arquibancada-vida.js, leila_m_30's idea, 2026-12-18): looking at a neighbour (olha, the
+  // whole bust turned to the screen's right, D, or left, E) and talking to them (conversa); a snack held at the chest
+  // with both hands (segura, the rail's lean's arms) and brought to the mouth (morde, the phone's raised hand, eyes
+  // shut); on the phone (telefone, talking and listening); biting a nail (nervoso: a tight match's end); arms folded
+  // (emburrado: their goal); dozing (dorme), a stretch with a yawn (espreguica); and the walk along the row, turned to
+  // the screen's left (the stand mirrors it going right): to the bathroom and back, and the vendors
+  olhaD: ["parado", 0, "sorriso", 0.8],
+  olhaE: ["parado", 0, "sorriso", -0.8],
+  conversaD: ["conversar", 0.5, "sorriso+fala", 0.8],
+  conversaE: ["conversar", 0.5, "sorriso+fala", -0.8],
+  riD: ["conversar", 1.2, "riso", 0.8],
+  riE: ["conversar", 1.2, "riso", -0.8],
+  segura: ["parado", 0, "sorriso", 0.22, ["debrucado", 0.5]],
+  morde: ["parado", 0, "gole", 0.22, ["no_telefone", 0]],
+  telefone: ["no_telefone", 0, "sorriso+fala", 0.22],
+  telefone2: ["no_telefone", 1.5, "neutro", 0.22],
+  nervoso: ["parado", 0, "triste", 0.22, ["no_telefone", 0]],
+  emburrado: ["emburrado", 0.5, "triste", 0.22],
+  dorme: ["triste", 0.5, "piscar", 0.22],
+  espreguica: ["comemora", 4 / 24, "gole", 0.22],
+  ...Object.fromEntries([0, 1, 2, 3].map((i) => [`anda${i}`, ["andar", (i * 4) / 12, "sorriso", -1.1]])),
   // The Christmas Pix's elves (caos-natal.js), in the whole body (`corpo`, Luan 2026-12-11: the drawn legs under the
   // bust read as broken): standing; cheering with both arms up, a V then straight up (the wave's one raised arm read as
   // a salute; also in the air); and four frames of the kit's walk turned to the screen's left (the stand mirrors them going
@@ -736,6 +757,17 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
       u.set(0, 1, 0).applyQuaternion(cabeca.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(copia.alturaDaCabeca).add(v)
       u.project(camera)
       out[p].ancoras = { cabeca: [((u.x + 1) / 2) * W, ((1 - u.y) / 2) * H] }
+    }
+    // the hands, as a sheet's maoL and maoR (the middle of the palm: halfway from the wrist to the middle finger's
+    // first joint), for what the stand puts in them (arquibancada-vida.js: popcorn, a cup, a phone)
+    for (const [chave, lado] of [["maoL", "L"], ["maoR", "R"]]) {
+      const pulso = copia.corpo.getObjectByName(`J_Bip_${lado}_Hand`)
+      if (!pulso) continue
+      pulso.getWorldPosition(v)
+      const dedo = copia.corpo.getObjectByName(`J_Bip_${lado}_Middle1`)
+      if (dedo) v.lerp(dedo.getWorldPosition(u), 0.6)
+      v.project(camera)
+      out[p].ancoras = { ...out[p].ancoras, [chave]: [((v.x + 1) / 2) * W, ((1 - v.y) / 2) * H] }
     }
     // the whole body's: where the floor under it is, how many pixels a metre is there and how high the higher hand is
     // (the elves stand on a rail, carrying presents over their heads)

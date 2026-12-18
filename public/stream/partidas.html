@@ -779,6 +779,7 @@
           }
           if (match.started) mostrarPartida()
           if (privada()) campeonato("estado", estadoDoCampeonato(game))
+          climaDaTorcida(game)
         } else if (event === "RoundStarted" || event === "CountdownBegin") {
           if (match) {
             match.started = true
@@ -791,6 +792,7 @@
             if (privada()) campeonato(event === "CountdownBegin" ? "contagem" : "rodada")
           }
         } else if (event === "MatchEnded" && match) {
+          climaDaTorcida(null)
           if (privada()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
           paraOSorteio()
           note("end")
@@ -1027,6 +1029,7 @@
           // `prorrogacao` and `privada` for the goal's song (tocador.html: overtime's version, and none in a private match,
           // where the Campeonato scene plays its own)
           emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed), prorrogacao: !!match.overtime, privada: match.playlist === 6 })
+          match.golNosso = data.Scorer?.TeamNum === team
           const assistencia = match.playlist === 6 ? data.Assister?.Name || null : null
           if (data.Scorer?.TeamNum === team) lance("gol", { meu: ehEu(data.Scorer), kmh: kmh(data.GoalSpeed), ...de(data.Scorer), assistencia })
           // A viewers' match Luan plays: the other side's goals too (2026-12-05), so the one that wins a series is
@@ -1036,6 +1039,27 @@
           emit("muanlartins-torcida", { tipo: "defesa", epica: data.EventName === "EpicSave" })
           lance("defesa", { meu: ehEu(data.MainTarget), epica: data.EventName === "EpicSave", ...de(data.MainTarget) })
         }
+      }
+
+      // The match's mood for the stand's life (arquibancada3d.js's clima), on each change only: `tenso` in a tight end
+      // (the last 30 s with one goal or none between the teams) and in overtime, `replay` while a goal's replay runs,
+      // with whose goal it was (`nosso`). Only a match he plays against someone, as the cheers; `null` ends it.
+      let climaVisto = ""
+      function climaDaTorcida(game) {
+        const team = game && match?.players.length ? me()?.TeamNum : undefined
+        const contra = team != null && Object.values(match.roster).some((p) => p.TeamNum !== team)
+        let tenso = false
+        let replay = false
+        if (contra && match.started && !game.bHasWinner) {
+          const placar = (n) => match.teams.find((t) => t.TeamNum === n)?.Score ?? 0
+          const diferenca = Math.abs(placar(team) - placar(1 - team))
+          replay = !!game.bReplay
+          tenso = !replay && (!!game.bOvertime || (Number.isFinite(game.TimeSeconds) && game.TimeSeconds <= 30 && diferenca <= 1))
+        }
+        const chave = `${tenso}|${replay}`
+        if (chave === climaVisto) return
+        climaVisto = chave
+        emit("muanlartins-torcida", { tipo: "clima", tenso, replay, nosso: replay ? !!match?.golNosso : null })
       }
 
       // --- The day's plays, for the end of the live (encerramento.html) ----------------------------------
