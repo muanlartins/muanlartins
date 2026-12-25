@@ -30,7 +30,7 @@ import time
 import uuid
 from pathlib import Path
 
-from obs_shorts import camera_framing
+from obs_shorts import CAMERA_CROP, camera_framing
 
 ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
 SITE = "https://muanlartins.com.br/stream"
@@ -254,7 +254,7 @@ crowd = stand("Torcida", "torcida.html")
 # On with the Partidas dock's "Legendas ao vivo", and by themselves while a Twitch ad break runs (the Anúncios dock).
 captions = browser("Legendas", "legendas.html")
 captions["settings"]["fps"] = 30
-CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Respiração", "Já volto", "Fim"}
+CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Festa", "Respiração", "Já volto", "Fim"}
 valorant_crowd = stand("Torcida · Valorant", "torcida.html?jogo=valorant")
 various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Celeste's overlay (Luan, 2026-11-22, made during its first live), the first framed one: Celeste's 320×180 five
@@ -396,6 +396,8 @@ RETIRED_TRANSITIONS = {"VAR"}
 FILTER_SETTINGS = {(name, "Gravar jogo"): {**SOURCE_RECORD_AV1, **ENCODER_LEVE, **(LANCES if name == "Rocket League" else SEM_REPLAY)}
                    for name in ("Rocket League", "Captura · Valorant", "Captura · Diversos")}
 FILTER_SETTINGS[("Câmera", "Gravar câmera")] = ENCODER_LEVE
+# The camera's framing follows the camera's resolution (obs_shorts.py's CAMERA_CROP says which).
+FILTER_SETTINGS[("Câmera", "Enquadramento")] = CAMERA_CROP
 # The voice up 8 dB (2026-12-11, Luan: "pode aumentar meu microfone"), on the Compressor OBS already has.
 FILTER_SETTINGS[("Microfone", "Compressor")] = {"output_gain": 8.0}
 # And on sources it already has: the game overlays' URLs (no key in them): the keyboard and the mouse since 2026-11-20
@@ -519,6 +521,15 @@ workshop.update(monitoring_type=MONITOR_AND_OUTPUT)
 workshop_front = browser("Tela · Oficina frente", "oficina.html?frente")
 workshop_front["settings"]["reroute_audio"] = True
 workshop_front.update(monitoring_type=MONITOR_AND_OUTPUT)
+# A video on the vitrine plays in OBS's own media source (2026-12-15: inside the page it froze on one second in OBS's
+# browser, as the Campeonato's plays had), over the room and him, under the page's front. The Sala dock's Oficina tab
+# points it at the file, shows it and drives it (oficina/painel.js's VIDEO_OBS): hidden and empty until then. It holds
+# its last frame, so the player can go back from the end.
+workshop_video = source("ffmpeg_source", "Oficina · Vídeo", {"is_local_file": True, "local_file": "", "looping": False,
+                                                             "restart_on_activate": False, "close_when_inactive": False,
+                                                             "clear_on_media_end": False, "hw_decode": True,
+                                                             "buffering_mb": 8},
+                        monitoring_type=MONITOR_AND_OUTPUT)
 # "Tribunal" (tribunal.html, 2026-12-15; o_JKXSS's idea, Luan the judge, everything from the Sala dock's Tribunal tab):
 # a courtroom in 3D with him cut out behind the judge's bench, in three layers: the room still under him (the chair
 # and the wall, "Tela · Tribunal fundo", ?fundo: no people, sound or chat, twice a second), the Filtros source cut out
@@ -629,7 +640,8 @@ scenes = [
           pix_in_therapy, (rain, {})),
     scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
-    scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["workshop"]), (workshop_front, {}), *alerts_in_class, pix_in_class,
+    scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["workshop"]),
+          (workshop_video, {"bounds": CANVAS, "visible": False}), (workshop_front, {}), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Tribunal", (camera, in_therapy), (court_back, {}), (filters, filters_at["court"]), (court, {}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
@@ -670,10 +682,10 @@ for each in scenes:
         continue
     each["settings"]["id_counter"] += 1
     each["settings"]["items"].append(item(curtain, each["settings"]["id_counter"]))
-# The games fill their box keeping their aspect ratio rather than cropping.
+# The games and the vitrine's video fill their box keeping their aspect ratio rather than cropping.
 for captured in scenes:
     for each in captured["settings"]["items"]:
-        if each["name"] in (game["name"], valorant["name"], various["name"]):
+        if each["name"] in (game["name"], valorant["name"], various["name"], workshop_video["name"]):
             each["bounds_type"] = BOUNDS_SCALE_INNER
             each["bounds_crop"] = False
 
@@ -692,7 +704,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_front, court_back, court, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, workshop_front, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window, theatre, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
@@ -764,9 +776,10 @@ PLACED = {"Filtros", ("Respiração", "Câmera"), ("Respiração", "Pix"), ("Res
     ("Jogo", item_name) for item_name in (game["name"], various["name"], "Câmera", crowd["name"], "Pix", "Alertas")} | {
     ("Lance ruim", "Câmera")} | {("Terapia", "Pix")} | {("Fim", "Câmera")}
 # Scene items `--apply` keeps right under another one (an item it adds goes on top): the plays' player under the
-# camera (2026-12-12).
+# camera (2026-12-12), the vitrine's video under the Oficina's front.
 UNDER = {("Fim", "Tela · Jogadas"): "Jogadas · Vídeo", ("Campeonato", "Tela · Jogadas"): "Jogadas · Vídeo",
-         ("Fim", "Jogadas · Vídeo"): "Câmera", ("Campeonato", "Jogadas · Vídeo"): "Câmera"}
+         ("Fim", "Jogadas · Vídeo"): "Câmera", ("Campeonato", "Jogadas · Vídeo"): "Câmera",
+         ("Oficina", "Oficina · Vídeo"): "Tela · Oficina frente"}
 # Browser sources given obs-websocket's password in their URL (`#obs=`), like the docks: jogadas.html steers
 # "Jogadas · Vídeo".
 WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas"]
@@ -1173,8 +1186,10 @@ def apply(dry=False):
     print(f"cópias de antes: {LIVE.name}.antes-{stamp}, user.ini.antes-{stamp}")
 
 
-if "--apply" in sys.argv:
-    apply(dry="--dry-run" in sys.argv)
-else:
-    json.dump(collection, sys.stdout, ensure_ascii=False, indent=2)
-    print()
+# Only as a script: imported (to compare the collection with OBS's), it must never write (2026-12-25: it did).
+if __name__ == "__main__":
+    if "--apply" in sys.argv:
+        apply(dry="--dry-run" in sys.argv)
+    else:
+        json.dump(collection, sys.stdout, ensure_ascii=False, indent=2)
+        print()
