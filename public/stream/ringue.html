@@ -2154,12 +2154,17 @@
         const luz = new THREE.DirectionalLight("#ffffff", 2.4)
         luz.position.set(0.5, -18, 3)
         cena.add(luz)
-        const rt = new THREE.WebGLRenderTarget(256, 256)
+        const rt = new THREE.WebGLRenderTarget(256, 256, { samples: 4 })
+        // alone: the other one stands on this very spot, just photographed or about to be
+        const outroRaiz = lutadores[outro(k)].p.boneco?.raiz
+        const via = outroRaiz?.visible
+        if (outroRaiz) outroRaiz.visible = false
         const fundo = cena.background
         cena.background = new THREE.Color(k === "a" ? VERMELHO : AZUL)
         render.setRenderTarget(rt)
         render.render(cena, cam)
         render.setRenderTarget(null)
+        if (outroRaiz) outroRaiz.visible = via
         cena.background = fundo
         cena.remove(luz)
         const px = new Uint8Array(256 * 256 * 4)
