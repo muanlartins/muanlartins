@@ -872,11 +872,12 @@ export const SHIPPED: Shipped[] = [
     date: "2026-10-09",
     tag: "rlr",
     title: "RLR, o player de replays",
-    text: "Replays do Rocket League em 3D no navegador, com câmera de diretor como a do espectador do jogo e prancheta tática.",
+    text: "Replays do Rocket League em 3D no navegador, num estádio cheio, com câmera de diretor, o hitbox de cada carro e prancheta tática.",
     href: "/rlr/",
     media: [
-      media("rlr-diretor", "A câmera Diretor do RLR atrás do carro no kickoff, com a treliça no chão e nas paredes curvas da arena"),
-      media("rlr-arena", "A arena do RLR vista de cima, com os cantos arredondados e as rampas entre o chão e as paredes"),
+      media("rlr-hitbox", "Um Octane azul no ar acertando a bola com o hitbox de verdade aceso em volta, o estádio cheio e os holofotes ao fundo"),
+      media("rlr-estadio", "O estádio do RLR de cima: o gramado listrado com as áreas pintadas nas cores dos times, os gols e dois anéis de arquibancada cheia"),
+      media("rlr-free-play", "O free play no RLR: o carro atrás da bola no kickoff, sobre o gramado, com o gol laranja e a torcida ao fundo"),
     ],
   },
   {
