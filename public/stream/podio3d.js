@@ -1544,6 +1544,8 @@ export async function cerimoniaDoPodio(
     const colo = (a) => juntoDe(a, 0, 0.5, 0.33)
     if (mestre?.v) {
       // a look at the crowd while the cup is fetched
+      plateiaFaz("festa", 1)
+      await pausa(0.45) // the first of them are already up when the camera gets there
       corte(plano.torcida(1))
       if (bandeja?.v) {
         // out of the picture, the bearer's already in their place for the end
