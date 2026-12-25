@@ -19,7 +19,7 @@ export const VERSAO = 1
 export const urlDoKit = (pasta, arquivo) => {
   const mudou = arquivo === "catalogo.json" || arquivo.startsWith("miniaturas/base-") ||
     arquivo === "pecas/cabelo-penteado-em-v.glb" || arquivo === "miniaturas/cabelo-cabelo-penteado-em-v.webp"
-  return `${pasta}/${arquivo}?kit=${mudou ? "20261218-chibi" : arquivo === "movimentos.glb" ? "20261217-festa" : "20261213-rlcs"}`
+  return `${pasta}/${arquivo}?kit=${mudou ? "20261218-chibi" : arquivo === "movimentos.glb" ? "20261225-podio" : "20261213-rlcs"}`
 }
 /** The mannequin's chains (scripts/criador/comum.py), in its order: a part covers stretches of them. */
 export const CADEIAS = ["cabeca", "pescoco", "tronco", "braco", "perna"]
