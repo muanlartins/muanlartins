@@ -6,6 +6,9 @@
 //   const plateia = criarPlateia({ cena })
 //   plateia.adicionar(pessoa, { x, y, z, giro, sentado, lado, fila })   pessoa: { boneco: criarVivo, quadril, pronto }
 //   plateia.assarLonge(render, distantes)   the far seats: pictures of the ones already here, one draw for them all
+//   plateia.mudar(f, lugar)               f (what adicionar returned) goes to another place at once
+//   plateia.fotografar(render)            the near ones' own pictures taken again, after people came or moved
+//   plateia.esvaziar(i)                   the far seat `i` of assarLonge's list left empty (somebody whole takes it)
 //   plateia.olharPara(ponto)                what they watch; every head follows in its own time
 //   plateia.evento(lado, forca, tipo)       something happened for `lado` ("a", "b", null: everyone); tipo: "bom"
 //                                           (theirs did well: the others wince), "festa" (as "bom", nobody winces),
@@ -374,7 +377,17 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
       cena.add(malha)
       return malha
     }
-    longe = lugares.length ? cartoes(lugares) : null
+    if (lugares) longe = lugares.length ? cartoes(lugares) : null
+    if (fotos) {
+      cena.remove(fotos)
+      fotos.geometry.dispose()
+      fotos.material.uniforms.uMapa.value !== longe?.material.uniforms.uMapa.value && fotos.material.uniforms.uMapa.value.dispose()
+      fotos.material.dispose()
+      for (const f of gente) {
+        f.foto = undefined
+        f.comoFoto = false
+      }
+    }
     // the ones near, each with their own pictures for when they're small on screen
     const comFoto = gente.filter((f) => quem.includes(f))
     fotos = cartoes(comFoto.map((f) => ({ ...f.lugar, y: f.sentado ? f.lugar.y - assento : f.lugar.y, quem: quem.indexOf(f) })))
@@ -476,6 +489,25 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
     },
     assarLonge,
     enquadrar,
+    fotografar: (render, o) => assarLonge(render, null, o),
+    esvaziar(i) {
+      if (!longe) return
+      longe.setMatrixAt(i, NADA)
+      longe.instanceMatrix.needsUpdate = true
+    },
+    /** f's own picture gone (they're leaving). */
+    tirarFoto(f) {
+      if (f.foto === undefined) return
+      fotos.setMatrixAt(f.foto, NADA)
+      fotos.instanceMatrix.needsUpdate = true
+    },
+    mudar(f, lugar) {
+      this.tirarFoto(f)
+      Object.assign(f, { lugar, sentado: Boolean(lugar.sentado), empe: false, pe: lugar.sentado ? 0 : 1, foto: undefined, comoFoto: false, corpo: 0, reacao: null })
+      f.p.boneco.raiz.rotation.y = lugar.giro
+      if (f.sentado) f.curva ??= { levantar: medirAssento(f.p.boneco, "levantar"), sentar: medirAssento(f.p.boneco, "sentar") }
+      sossegar(f)
+    },
     atualizar(t, dt, animo = { a: 0, b: 0 }) {
       quadro++
       animoAgora = animo

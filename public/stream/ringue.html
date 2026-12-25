@@ -22,6 +22,13 @@
       (scripts/criador/movimentos.json, boxe_*), the gloves on the hands by IK at the moment of contact, the hit's
       reaction, slow motion and a close cut on the big ones, a director between the wide, the side and the low shots.
 
+      LIVE (no ?demo nor ?a): the Sala dock's Ringue tab (ringue/painel.js) says who fights, in `ringue:luta`. The two
+      wait in their corners while the chat cheers (`!vermelho`, `!azul`, `!torco <nome>`: ringue/apoio.js has what each
+      cheer weighs; no Σ is spent), whoever cheers taking a chair on their side with their name over them; the dock's
+      bell closes the support, draws the winner and plays the fight. Cheers during it only stir the crowd. One page load
+      is one fight: another one (or none: "Ringue livre") reloads the page. The support is kept in `ringue:apoio` and the
+      result in `ringue:resultado`, so a scene left mid-fight plays it again from the walk-on with the same winner.
+
       ?a=<login>&b=<login> the fighters (red, blue); ?apoioA=&apoioB= the support (any numbers); ?semente= the draw;
       ?rounds=3&duracao=90 the rounds. ?demo a sample fight with sample people; ?captura moves the clock by
       window.__captura.avancar(t) (the preview's video, sound logged for renderizarSom); ?mudo no sound.
@@ -198,6 +205,9 @@
         transition: opacity 0.6s, transform 0.6s;
         filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.6));
       }
+      .ao-vivo #apoio {
+        left: 930px; /* clear of his camera */
+      }
       #apoio.fora {
         opacity: 0;
         transform: translate(-50%, 30px);
@@ -241,6 +251,116 @@
       }
       #apoio .chances b {
         font-size: 26px;
+      }
+      #apoio .como {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 14px;
+        font: 700 24px/1 "Space Grotesk", sans-serif;
+      }
+      #apoio .como span {
+        padding: 10px 18px;
+        background: #071029;
+        border-left: 6px solid #ff7a83;
+      }
+      #apoio .como span + span {
+        border-left: 0;
+        border-right: 6px solid #8fb0ff;
+      }
+      /* the live's wait: who, over what, and who's cheering */
+      #espera {
+        position: absolute;
+        top: 34px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 1500px;
+        padding: 20px 44px 22px;
+        text-align: center;
+        color: #fff;
+        background: linear-gradient(180deg, #0d1736, #071029);
+        border-bottom: 8px solid #ffd166;
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+        transition: opacity 0.5s;
+      }
+      #espera.fora {
+        opacity: 0;
+      }
+      #espera h1 {
+        margin: 0;
+        font: 700 56px/1.1 "Space Grotesk", sans-serif;
+        white-space: nowrap;
+      }
+      #espera h1 .a {
+        color: #ff9a9f;
+      }
+      #espera h1 .b {
+        color: #9db9ff;
+      }
+      #espera p {
+        margin: 8px 0 0;
+        font: 600 28px/1.25 "Space Grotesk", sans-serif;
+      }
+      #chegadas {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        bottom: 306px; /* over his camera */
+        height: 0;
+      }
+      #chegadas div {
+        position: absolute;
+        bottom: 0;
+        padding: 10px 18px;
+        color: #fff;
+        background: #071029;
+        font: 700 26px/1 "Space Grotesk", sans-serif;
+        white-space: nowrap;
+        transition: bottom 0.3s, opacity 0.4s;
+        animation: chegada 0.35s ease-out;
+      }
+      #chegadas .a {
+        left: 0;
+        border-left: 8px solid #e23744;
+      }
+      #chegadas .b {
+        right: 0;
+        border-right: 8px solid #2f6bff;
+      }
+      @keyframes chegada {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+      }
+      /* while another fight loads */
+      #subindo {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        place-content: center;
+        gap: 14px;
+        text-align: center;
+        color: #fff;
+        background: #001447;
+        transition: opacity 0.5s;
+      }
+      #subindo b {
+        font: 700 96px/1 "Space Grotesk", sans-serif;
+      }
+      #subindo span {
+        font: 600 32px/1 "Space Grotesk", sans-serif;
+        color: #ffd166;
+      }
+      #subindo.fora {
+        opacity: 0;
+      }
+      #camera {
+        position: absolute;
+        left: 1472px;
+        top: 814px;
+        width: 416px;
+        height: 234px;
       }
       /* ---------- the calls ---------- */
       #chamada {
@@ -536,7 +656,12 @@
         <div class="titulo">Apoio da torcida</div>
         <div class="cabo"><div class="ca" id="apoio-a"></div><div class="cb" id="apoio-b"></div></div>
         <div class="chances"><span>Chance de vitória <b id="chance-a"></b></span><span><b id="chance-b"></b> chance de vitória</span></div>
+        <div class="como" id="apoio-como" hidden><span>!vermelho no chat</span><span>!azul no chat</span></div>
       </section>
+      <section id="espera" class="fora"><h1 id="espera-quem"></h1><p id="espera-motivo"></p></section>
+      <div id="chegadas"></div>
+      <div id="camera" hidden></div>
+      <div id="subindo" hidden><b>Ringue</b><span id="subindo-quem"></span></div>
       <section id="intervalo" class="cartao">
         <div class="eyebrow" id="intervalo-eyebrow">Fim do round 1</div>
         <h2 id="intervalo-titulo">10 – 9</h2>
@@ -559,9 +684,10 @@
       import { codigoDe } from "./torcedor3d/receita.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
-      import { escolherLuta, GOLPES } from "./ringue/luta.js"
+      import { chances, escolherLuta, GOLPES } from "./ringue/luta.js"
       import { angulo, apice, contornar, criarAndar, criarCorpo } from "./ringue/corpo.js"
       import { baixarSons, montarSom } from "./ringue/som.js"
+      import { criarApoio, ladoDaMensagem } from "./ringue/apoio.js"
       import { criarPlateia } from "./plateia3d.js"
       import { medirAssento } from "./torcedor3d/assento.js"
       import { montarArena } from "./ringue/arena.js"
@@ -584,7 +710,36 @@
       const suave = (k) => k * k * (3 - 2 * k)
 
       // ---------- who ----------
-      const LUTADOR = { a: (params.get("a") || "duolinggoo").toLowerCase(), b: (params.get("b") || "exp0nja").toLowerCase() }
+      // live: the dock's fight (ringue/painel.js); already over, or none, and the ring is free
+      const AO_VIVO = !DEMO && !params.has("a")
+      const guardado = (k) => {
+        try {
+          return JSON.parse(localStorage.getItem(k) ?? "null")
+        } catch {
+          return null
+        }
+      }
+      const PEDIDO = AO_VIVO ? guardado("ringue:luta") : null
+      const passado = AO_VIVO ? guardado("ringue:resultado") : null
+      const RESULTADO = PEDIDO && passado?.id === PEDIDO.id ? passado : null
+      const LIVRE = AO_VIVO && (!PEDIDO || Boolean(RESULTADO))
+      const LUTADOR = { a: (PEDIDO?.a || params.get("a") || "duolinggoo").toLowerCase(), b: (PEDIDO?.b || params.get("b") || "exp0nja").toLowerCase() }
+      let noAr = true
+      if (AO_VIVO) {
+        $("subindo").hidden = false
+        $("subindo-quem").textContent = LIVRE ? "Abrindo a arena" : `${LUTADOR.a} × ${LUTADOR.b}`
+        $("camera").hidden = false
+        document.body.classList.add("ao-vivo")
+        frame($("camera"), { band: 12, fill: "#001447" })
+      }
+      const ar = AO_VIVO
+        ? noArDa(/ringue/i, (sim) => {
+            noAr = sim
+            if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "ringue", em: Date.now() }))
+          })
+        : { sim: true }
+      noAr = ar.sim
+      const carregando = AO_VIVO ? carga(ar).passo("Montando o ringue", 0.05) : null
       const ARBITRO = "arbitro_do_ringue"
       // his clothes: the pale shirt and black tie, black trousers and shoes, hair parted
       const JUIZ = codigoDe({
@@ -610,13 +765,30 @@
         LADO_B.splice(6)
         NEUTROS.splice(10)
       }
-      const APOIO = { a: Number(params.get("apoioA") ?? 340), b: Number(params.get("apoioB") ?? 220) }
-      const ROUNDS = Number(params.get("rounds")) || (DEMO ? 3 : 3)
-      const DURACAO = Number(params.get("duracao")) || (DEMO ? 32 : 90)
+      const apoio = AO_VIVO && PEDIDO ? criarApoio({ lutadores: LUTADOR, gente: guardado("ringue:apoio")?.id === PEDIDO.id ? guardado("ringue:apoio").gente : {} }) : null
+      if (AO_VIVO) {
+        // the live's people, each supporter on their side; plain ones hold the other near chairs until somebody comes
+        const la = naLive().filter((l) => l !== LUTADOR.a && l !== LUTADOR.b)
+        const dele = (k) => (apoio ? [...apoio.todos].filter(([, p]) => p.lado === k).map(([l]) => l) : [])
+        LADO_A.splice(0, 99, ...[...dele("a").slice(0, 12), ...amostra("torce_vermelho_", 6)].slice(0, 12))
+        LADO_B.splice(0, 99, ...[...dele("b").slice(0, 12), ...amostra("torce_azul_", 6)].slice(0, 12))
+        NEUTROS.splice(0, 99, ...[...la.filter((l) => !apoio?.todos.has(l)).slice(0, 16), ...amostra("arquibancada_", 10)].slice(0, 18))
+      }
+      const APOIO = apoio ? apoio.total() : { a: Number(params.get("apoioA") ?? 340), b: Number(params.get("apoioB") ?? 220) }
+      const ROUNDS = PEDIDO?.rounds || Number(params.get("rounds")) || 3
+      const DURACAO = PEDIDO?.duracao || Number(params.get("duracao")) || (DEMO ? 32 : 90)
       const INTERVALO = DEMO ? 6 : 12
       const SEMENTE = Number(params.get("semente")) || (DEMO ? 2026_12_18 : Date.now())
-      const luta = escolherLuta({ semente: SEMENTE, apoio: APOIO, rounds: ROUNDS, duracao: DURACAO, intervalo: INTERVALO, quer: params.get("quer") || (DEMO ? "nocaute" : null) })
-      window.__luta = luta
+      // the fight, drawn as the bell rings: here when the address says who fights, on the dock's word when live
+      let luta = null
+      let fila = [] // its events, in order
+      function sortearLuta(semente) {
+        luta = escolherLuta({ semente, apoio: APOIO, rounds: ROUNDS, duracao: DURACAO, intervalo: INTERVALO, quer: params.get("quer") || (DEMO ? "nocaute" : null) })
+        fila = [...luta.eventos].sort((x, y) => x.t - y.t)
+        window.__luta = luta
+      }
+      if (!AO_VIVO) sortearLuta(SEMENTE)
+      let esperando = AO_VIVO // the walk-on waits for the dock's bell
       const INTRO = DEMO ? 10.4 : 14 // seconds of the presentation before the first bell
 
       // ---------- the room ----------
@@ -777,7 +949,8 @@
       let ts = 0
       let ritmo = 1
       const lentos = [] // [inicio, fim, fator] in fight time
-      const tf = () => ts - INTRO
+      let comeco = 0 // when the walk-on began
+      const tf = () => ts - comeco - INTRO
 
       // ---------- the sound (ringue/som.js: the crowd, the gloves, the bell) ----------
       let audio = null
@@ -822,16 +995,17 @@
       $("nome-a").textContent = $("ficha-a").textContent = nomeDe("a")
       $("nome-b").textContent = $("ficha-b").textContent = nomeDe("b")
       {
-        const total = APOIO.a + APOIO.b || 1
-        $("apoio-a").textContent = `Σ ${APOIO.a}`
-        $("apoio-b").textContent = `Σ ${APOIO.b}`
         $("apoio-a").style.flexGrow = 0.0001
         $("apoio-b").style.flexGrow = 0.0001
-        $("chance-a").textContent = `${Math.round(luta.chances.a * 100)}%`
-        $("chance-b").textContent = `${Math.round(luta.chances.b * 100)}%`
-        window.__mostrarApoio = () => {
-          $("apoio-a").style.flexGrow = Math.max(0.15, APOIO.a / total)
-          $("apoio-b").style.flexGrow = Math.max(0.15, APOIO.b / total)
+      }
+      /** The tug of war as it stands: how many cheer (the demo: its numbers), and the odds that makes. */
+      function mostrarApoio() {
+        const c = chances(APOIO)
+        for (const k of ["a", "b"]) {
+          const n = APOIO.gente?.[k]
+          $(`apoio-${k}`).textContent = n == null ? String(APOIO[k]) : `${n} torcendo`
+          $(`apoio-${k}`).style.flexGrow = Math.max(0.15, APOIO.a + APOIO.b ? APOIO[k] / (APOIO.a + APOIO.b) : 0.5)
+          $(`chance-${k}`).textContent = `${Math.round(c[k] * 100)}%`
         }
       }
       $("tempo").textContent = `${Math.floor(DURACAO / 60)}:${String(DURACAO % 60).padStart(2, "0")}`
@@ -998,10 +1172,9 @@
       }
 
       // what the events turn into, at their moment
-      const fila = [...luta.eventos].sort((x, y) => x.t - y.t)
       let proximo = 0
-      const agendados = [] // { em (fight time), fn }
-      const depois = (seg, fn) => agendados.push({ em: tf() + seg, fn })
+      const agendados = [] // { em (ts), fn }
+      const depois = (seg, fn) => agendados.push({ em: ts + seg, fn })
       let round = 0
       let fimDoRound = DURACAO
       let relogioParado = true
@@ -1279,6 +1452,7 @@
 
       function terminar(e) {
         terminou = { ...e, t0: ts }
+        if (AO_VIVO) localStorage.setItem("ringue:resultado", JSON.stringify({ id: PEDIDO.id, vencedor: e.vencedor ?? null, como: e.como, round: luta.round, em: Date.now() }))
         relogioParado = true
         const v = e.vencedor
         tocar("sino", 4)
@@ -1651,7 +1825,7 @@
       // the fight; far (a knockdown across the ring), he walks. He never crosses between the two.
       function atualizarArbitro(dt) {
         const p = arbitro.p
-        if (!p?.corpo) return
+        if (!p?.corpo || !lutadores.a) return
         const b = p.boneco
         const c = p.corpo
         arbitro.pos ??= new V3(0, ALTO, -0.9)
@@ -1776,8 +1950,17 @@
             const deLado = new V3(para.z, 0, -para.x)
             pos = c.clone().addScaledVector(para, 1.9 - t * 0.1).add(new V3(0, 0.3, 0))
             // the fighter on the right third (red: its card on the left) or the left third (blue)
-            alvo = c.clone().add(new V3(0, 0.36, 0)).addScaledVector(deLado, k === "a" ? -0.42 : 0.42)
+            // (live, the right bottom is his camera's, and the wait's bar runs along the bottom)
+            alvo = c.clone().add(new V3(0, esperando ? 0.27 : 0.36, 0)).addScaledVector(deLado, k === "b" ? 0.42 : AO_VIVO ? -0.12 : -0.42)
             fov = 30
+            break
+          }
+          case "torcida": {
+            // one side's chairs, from over the ropes
+            const x = diretor.foco === "a" ? -1 : 1
+            pos = new V3(x * (MEIO + 0.05), ALTO + 1.35, -0.5 + t * 0.12)
+            alvo = new V3(x * (MEIO + 1.75), 0.22, -0.1)
+            fov = 50
             break
           }
           case "frente_a_frente": {
@@ -1913,6 +2096,215 @@
         camera.lookAt(diretor.alvo)
       }
 
+      // ---------- live: the chat's cheering (ringue/apoio.js) and the dock's bell ----------
+      const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      const naPlateia = new Map() // login → their place in the crowd (plateia.adicionar)
+      const vagas = { a: [], b: [], n: [] } // the near places nobody whole holds: { lugar, longe: its far picture, i }
+      /** Somebody's name over their head, in their side's colour. */
+      function etiqueta(p, lado) {
+        p.nome?.material.map.dispose()
+        p.nome?.removeFromParent()
+        const c = document.createElement("canvas")
+        const g = c.getContext("2d")
+        const letra = '700 40px "Space Grotesk", sans-serif'
+        g.font = letra
+        c.width = Math.ceil(g.measureText(p.login).width) + 40
+        c.height = 60
+        g.font = letra
+        g.fillStyle = lado === "a" ? "#b51d2b" : "#1d4fd8"
+        g.fillRect(0, 0, c.width, c.height)
+        g.fillStyle = "#fff"
+        g.textBaseline = "middle"
+        g.fillText(p.login, 20, 32)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        p.nome = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false }))
+        p.nome.userData.largo = c.width / c.height
+        cena.add(p.nome)
+      }
+      /** A place on side `k` ("n": the neutral stand): a plain one's, who gives it up (the front ones), or an empty one. */
+      function vaga(k) {
+        const extra = [...naPlateia].find(([l, f]) => /^(torce_|arquibancada_)/.test(l) && (f.lugar.lado ?? "n") === k)
+        if (extra) {
+          const [login, f] = extra
+          naPlateia.delete(login)
+          plateia.gente.splice(plateia.gente.indexOf(f), 1)
+          plateia.tirarFoto(f)
+          cena.remove(f.p.boneco.raiz)
+          f.p.boneco.descartar?.()
+          return f.lugar
+        }
+        const v = vagas[k].shift()
+        if (v?.i !== undefined) plateia.esvaziar(v.i)
+        return v?.lugar ?? null
+      }
+      const chegando = new Set()
+      /** Whoever cheers, on their side's chairs; whoever only came, in the stand. */
+      async function sentar(login, lado) {
+        const f = naPlateia.get(login)
+        if (f) {
+          if ((f.lugar.lado ?? null) === lado || !lado) return
+          const lugar = vaga(lado)
+          if (!lugar) return
+          vagas[f.lugar.lado ?? "n"].push({ lugar: f.lugar })
+          plateia.mudar(f, lugar)
+          etiqueta(f.p, lado)
+          return plateia.evento(lado, 0.5, "bom")
+        }
+        if (chegando.has(login) || login === LUTADOR.a || login === LUTADOR.b) return
+        chegando.add(login)
+        await lerLooks([login])
+        const p = criar(login, { cor: lado === "a" ? VERMELHO : lado === "b" ? AZUL : null })
+        await p.boneco.pronto.catch(() => false)
+        chegando.delete(login)
+        const agora = apoio?.todos.get(login)?.lado ?? lado
+        const lugar = p.pronto && vaga(agora ?? "n")
+        if (!lugar) {
+          cena.remove(p.boneco.raiz)
+          return p.boneco.descartar?.()
+        }
+        naPlateia.set(login, plateia.adicionar(p, lugar))
+        if (agora) etiqueta(p, agora)
+      }
+      /** A line in the corner of their side: who came to cheer. */
+      function anunciar(nome, lado, texto) {
+        const d = document.createElement("div")
+        d.className = lado
+        d.textContent = `${nome} ${texto}`
+        const la = [...$("chegadas").querySelectorAll(`.${lado}`)]
+        la.forEach((x, i) => (x.style.bottom = `${(la.length - i) * 56}px`))
+        if (la.length >= 4) la[0].remove()
+        $("chegadas").append(d)
+        setTimeout(() => (d.style.opacity = 0), 4200)
+        setTimeout(() => d.remove(), 4700)
+      }
+      const sigmasDe = new Set()
+      let pedindoSigmas = null
+      function pesar(login) {
+        sigmasDe.add(login)
+        pedindoSigmas ??= setTimeout(async () => {
+          const lote = [...sigmasDe].slice(0, 100)
+          pedindoSigmas = null
+          for (const l of lote) sigmasDe.delete(l)
+          try {
+            const r = await fetch(`${SIGMA_API}/sigmas?logins=${lote.join(",")}`, { signal: AbortSignal.timeout(4000) })
+            const j = r.ok ? await r.json() : {}
+            for (const l of lote) apoio.sigma(l, Number(j[l]?.sigma ?? j[l]?.sigmas ?? j[l]) || 0)
+          } catch {}
+          if (esperando) contarApoio()
+        }, 700)
+      }
+      function contarApoio() {
+        Object.assign(APOIO, apoio.total())
+        localStorage.setItem("ringue:apoio", JSON.stringify({ id: PEDIDO.id, gente: apoio.guardar() }))
+        mostrarApoio()
+      }
+      const lidas = new Set()
+      let ultimaNota = 0
+      function torceu({ id, user, name, text, quando }) {
+        if (!apoio || terminou || quando < PEDIDO.em || (id && lidas.has(id))) return
+        if (id) lidas.add(id)
+        const lado = ladoDaMensagem(text, LUTADOR)
+        if (!lado) return
+        if (esperando) {
+          // before the bell: it counts
+          const r = apoio.torcer(user, lado, { nome: name, em: quando })
+          if (!r.conta) return
+          contarApoio()
+          if (r.novo) pesar(user)
+          if (r.novo || r.mudou) {
+            anunciar(name, lado, r.mudou ? `mudou pro ${lado === "a" ? "vermelho" : "azul"}` : `torce pro ${nomeDe(lado)}`)
+            sentar(user, lado).catch(() => {})
+          }
+          for (let i = 0; i < 3; i++) depois(i * 0.12, () => jogarNota(lado))
+        } else {
+          // during the fight it's only noise, a note at a time
+          if (user === LUTADOR.a || user === LUTADOR.b || ts - ultimaNota < 0.4) return
+          ultimaNota = ts
+          jogarNota(lado)
+        }
+        animar(lado, esperando ? 0.6 : 0.35)
+        esquentar(esperando ? 0.18 : 0.06)
+      }
+      let trocaDePlano = 0
+      let voltaDePlano = 0
+      /** While the two wait: the hall, each corner, and the chairs of whoever is cheering, in turns. */
+      function rodarEspera() {
+        if (ts < trocaDePlano) return
+        const g = APOIO.gente
+        const voltas = LIVRE ? [["abertura", null, 11]] : [["abertura", null, 9], ["apresenta", "a", 5.5], ...(g?.a ? [["torcida", "a", 5.5]] : []), ["apresenta", "b", 5.5], ...(g?.b ? [["torcida", "b", 5.5]] : [])]
+        const [nome, foco, dura] = voltas[voltaDePlano++ % voltas.length]
+        plano(nome, { foco })
+        trocaDePlano = ts + dura
+      }
+      /** The dock's bell: the support closes, the winner is drawn, and the walk-on begins. */
+      function gongo(semente) {
+        if (!esperando || LIVRE) return
+        sortearLuta(semente)
+        // whoever came since the hall was filled gets a picture for the far shots, as everybody has
+        plateia.fotografar(render)
+        esperando = false
+        comeco = ts
+        $("espera").classList.add("fora")
+        $("apoio-como").hidden = true
+        $("chegadas").replaceChildren()
+      }
+      function abrirTorcida() {
+        $("subindo").classList.add("fora")
+        setTimeout(() => ($("subindo").hidden = true), 600)
+        const quem = $("espera-quem")
+        if (LIVRE) {
+          quem.textContent = RESULTADO ? (RESULTADO.vencedor ? `${LUTADOR[RESULTADO.vencedor]} tem a razão` : "Ninguém tem razão") : "Ringue livre"
+          $("espera-motivo").textContent = RESULTADO ? `${LUTADOR.a} × ${LUTADOR.b}` : "Discussão no chat se resolve aqui"
+        } else {
+          for (const [k, meio] of [["a", " × "], ["b", ""]]) {
+            const s = document.createElement("span")
+            s.className = k
+            s.textContent = LUTADOR[k]
+            quem.append(s, meio)
+          }
+          $("espera-motivo").textContent = PEDIDO.motivo || "Quem tem razão?"
+          $("apoio-como").hidden = false
+          $("apoio").classList.remove("fora")
+          mostrarApoio()
+          for (const [l, p] of apoio.todos) if (!p.sigma) pesar(l)
+        }
+        $("espera").classList.remove("fora")
+        const linha = (texto) => {
+          const { tags, prefix, command, trailing } = parseIrc(texto)
+          if (command !== "PRIVMSG") return
+          const user = prefix.split("!")[0].toLowerCase()
+          if (BOTS.has(user)) return
+          torceu({ id: tags.id, user, name: tags["display-name"] || user, text: trailing, quando: Number(tags["tmi-sent-ts"]) || Date.now() })
+          if (user !== CHANNEL && !naPlateia.has(user) && Date.now() - (Number(tags["tmi-sent-ts"]) || Date.now()) < 10 * 60e3) sentar(user, null).catch(() => {})
+        }
+        // what was typed while the page loaded
+        fetch(`https://recent-messages.robotty.de/api/v2/recent-messages/${CHANNEL}?limit=60&hide_moderation_messages=true&hide_moderated_messages=true`, { signal: AbortSignal.timeout(5000) })
+          .then((r) => r.json())
+          .then(({ messages = [] }) => messages.forEach(linha))
+          .catch(() => {})
+        irc(linha)
+        // the dock: another fight is another page; the bell
+        const doDock = () => {
+          const l = guardado("ringue:luta")
+          if ((l?.id ?? null) !== (PEDIDO?.id ?? null)) return location.reload()
+          if (l?.inicio && esperando) gongo(l.inicio.semente)
+        }
+        addEventListener("storage", (ev) => ev.key === "ringue:luta" && doDock())
+        const dizer = () =>
+          localStorage.setItem(
+            "ringue:cena",
+            JSON.stringify({ id: PEDIDO?.id ?? null, fase: LIVRE ? (RESULTADO ? "fim" : "vazio") : esperando ? "apoio" : terminou ? "fim" : round ? "luta" : "intro", noAr, apoio: { a: APOIO.a, b: APOIO.b, gente: APOIO.gente ?? { a: 0, b: 0 } }, chances: chances(APOIO), round, resultado: RESULTADO ?? (terminou ? { vencedor: terminou.vencedor ?? null, como: terminou.como } : null), em: Date.now() }),
+          )
+        setInterval(() => {
+          doDock()
+          dizer()
+        }, 1000)
+        doDock()
+        dizer()
+      }
+      window.__torceu = (user, text) => torceu({ id: null, user: user.toLowerCase(), name: user, text, quando: Date.now() })
+
       // ---------- the show's script (the intro) ----------
       const roteiro = [
         [0, () => {
@@ -1921,12 +2313,12 @@
           tocar("murmurio")
         }],
         [0.8, () => $("apoio").classList.remove("fora")],
-        [1.4, () => window.__mostrarApoio()],
+        [1.4, () => mostrarApoio()],
         [1.5, () => {
-          for (let i = 0; i < Math.round(30 * (APOIO.a / (APOIO.a + APOIO.b || 1))) + 6; i++) depois(Math.random() * 2.4 - INTRO + ts, () => jogarNota("a"))
+          for (let i = 0; i < Math.round(30 * (APOIO.a / (APOIO.a + APOIO.b || 1))) + 6; i++) depois(Math.random() * 2.4, () => jogarNota("a"))
         }],
         [1.5, () => {
-          for (let i = 0; i < Math.round(30 * (APOIO.b / (APOIO.a + APOIO.b || 1))) + 6; i++) depois(Math.random() * 2.4 - INTRO + ts, () => jogarNota("b"))
+          for (let i = 0; i < Math.round(30 * (APOIO.b / (APOIO.a + APOIO.b || 1))) + 6; i++) depois(Math.random() * 2.4, () => jogarNota("b"))
           esquentar(0.35)
           tocar("aplauso", 4, 0.7)
           animar("a", 0.7)
@@ -1986,9 +2378,10 @@
         ritmo = lerp(ritmo, lento ? lento[2] : 1, lento ? 0.5 : 0.15)
         const dt = dtReal * ritmo
         ts += dt
-        while (passoRoteiro < roteiro.length && ts >= roteiro[passoRoteiro][0]) roteiro[passoRoteiro++][1]()
+        while (!esperando && passoRoteiro < roteiro.length && ts - comeco >= roteiro[passoRoteiro][0]) roteiro[passoRoteiro++][1]()
+        if (esperando) rodarEspera()
         // the fight's events
-        while (proximo < fila.length && fila[proximo].t <= tf()) {
+        while (!esperando && proximo < fila.length && fila[proximo].t <= tf()) {
           const e = fila[proximo++]
           aplicar(e)
           if (e.vida) {
@@ -1999,7 +2392,7 @@
           }
         }
         for (let i = agendados.length - 1; i >= 0; i--)
-          if (agendados[i].em <= tf()) {
+          if (agendados[i].em <= ts) {
             const a = agendados.splice(i, 1)[0]
             a.fn()
           }
@@ -2027,6 +2420,15 @@
         for (const k of ["a", "b"]) animo[k] *= Math.exp(-dt * 0.55)
         if (lutadores.a && lutadores.b) plateia.olharPara(tmp2.copy(lutadores.a.pos).add(lutadores.b.pos).multiplyScalar(0.5).setY(ALTO + 0.6))
         plateia.atualizar(ts, dt, animo)
+        for (const f of naPlateia.values()) {
+          if (!f.p.nome) continue
+          f.p.nome.position.set(f.lugar.x, f.lugar.y + (f.lugar.sentado ? 0.68 : 1.15) + (f.empe ? 0.35 : 0), f.lugar.z)
+          // over whoever is near enough to read; never across the lens
+          const longe = f.p.nome.position.distanceTo(camera.position)
+          const alt = limitar(longe * 0.034, 0.055, 0.13)
+          f.p.nome.scale.set(alt * f.p.nome.userData.largo, alt, 1)
+          f.p.nome.visible = longe > 1.3 && longe < 7
+        }
         arena.atualizar(ts, dt, animo)
         for (let i = impactos.length - 1; i >= 0; i--) {
           const x = impactos[i]
@@ -2078,8 +2480,11 @@
       async function comecar() {
         const todos = [LUTADOR.a, LUTADOR.b, ...LADO_A, ...LADO_B, ...NEUTROS]
         await lerLooks(todos)
-        lutadores.a = novoLutador("a", criar(LUTADOR.a, { cor: VERMELHO }))
-        lutadores.b = novoLutador("b", criar(LUTADOR.b, { cor: AZUL }))
+        carregando?.passo("Chamando os lutadores", 0.3)
+        if (!LIVRE) {
+          lutadores.a = novoLutador("a", criar(LUTADOR.a, { cor: VERMELHO }))
+          lutadores.b = novoLutador("b", criar(LUTADOR.b, { cor: AZUL }))
+        }
         arbitro.p = criar(ARBITRO, { cor: "#dfe9f7" })
         // the people in their places, each side in its chairs
         const vieram = []
@@ -2090,22 +2495,34 @@
           const p = criar(login, { cor: lugar.lado === "a" ? VERMELHO : lugar.lado === "b" ? AZUL : null })
           vieram.push([p, lugar])
         }
-        await Promise.all(pessoas.map((p) => p.boneco.pronto.catch(() => false)))
+        let feitas = 0
+        await Promise.all(
+          pessoas.map(async (p) => {
+            await p.boneco.pronto.catch(() => false)
+            carregando?.passo("A torcida está chegando", 0.35 + (0.55 * ++feitas) / pessoas.length)
+            if (!/^(torce_|arquibancada_|arbitro_)/.test(p.login)) carregando?.chegou(p.login)
+          }),
+        )
         await new Promise((r) => setTimeout(r, 50))
-        for (const [p, lugar] of vieram) plateia.adicionar(p, lugar)
+        for (const [p, lugar] of vieram) {
+          naPlateia.set(p.login, plateia.adicionar(p, lugar))
+          if (AO_VIVO && lugar.lado && apoio?.todos.has(p.login)) etiqueta(p, lugar.lado)
+        }
+        const vazios = lugares.filter((l) => !vieram.some(([, v]) => v === l))
+        vazios.forEach((lugar, i) => vagas[lugar.lado ?? "n"].push({ lugar, i: arena.distantes.length + i }))
         // the seats nobody near took, and the whole hall behind
-        plateia.assarLonge(render, [...arena.distantes, ...lugares.filter((l) => !vieram.some(([, v]) => v === l)).map((l) => ({ ...l, y: l.sentado ? l.y - 0.405 : l.y }))])
+        plateia.assarLonge(render, [...arena.distantes, ...vazios.map((l) => ({ ...l, y: l.sentado ? l.y - 0.405 : l.y }))])
         // the fighters in their corners, the referee in the middle
-        for (const k of ["a", "b"]) {
+        for (const k of LIVRE ? [] : ["a", "b"]) {
           const f = lutadores[k]
           const [cx, cz] = CANTOS[k]
           f.pos.set(cx * 0.7, ALTO, cz * 0.7)
           f.modo = "apresentado"
           tocarClipe(f, "em_pe", { dur: 1e9, transicao: 0 })
         }
-        for (const k of ["a", "b"]) retrato(k)
-        for (const p of [lutadores.a.p, lutadores.b.p, arbitro.p]) {
-          if (!p.pronto) continue
+        for (const k of LIVRE ? [] : ["a", "b"]) retrato(k)
+        for (const p of [lutadores.a?.p, lutadores.b?.p, arbitro.p]) {
+          if (!p?.pronto) continue
           const b = p.boneco
           b.acao("em_pe", { transicao: 0 })
           b.raiz.position.set(0, ALTO + p.quadril, 0)
@@ -2119,13 +2536,18 @@
           b.acao("em_pe", { transicao: 0 })
           b.atualizar(0, { pronta: true })
           p.corpo = criarCorpo(b, { chao: ALTO, raioLuva: p === arbitro.p ? 0.03 : RAIO_LUVA })
-          if (p !== arbitro.p) luva(p, p === lutadores.a.p ? VERMELHO : AZUL)
+          if (p !== arbitro.p) luva(p, p === lutadores.a?.p ? VERMELHO : AZUL)
           else p.corpo.postura("quadro")
         }
         if (arbitro.p.pronto) arbitro.p.boneco.raiz.position.set(0, ALTO + arbitro.p.quadril, 0.6)
         arbitro.modo = "seguir"
         arena.desenharTelao(telaoLinha1, telaoLinha2)
         window.__pronto = true
+        if (AO_VIVO) {
+          plano("abertura")
+          abrirTorcida()
+          carregando.pronta()
+        }
         if (!CAPTURA) {
           abrirAudio()
           const laco = (t) => {
@@ -2217,7 +2639,7 @@
           return btoa(bin)
         },
       }
-      window.__ringue = { render, luta, lutadores, palco, arbitro, plateia, camera, plano, diretor, THREE, cena }
+      window.__ringue = { render, get luta() { return luta }, apoio, naPlateia, vagas, lutadores, palco, arbitro, plateia, camera, plano, diretor, THREE, cena }
       comecar()
     </script>
   </body>

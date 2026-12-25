@@ -611,6 +611,9 @@
       <button type="button" role="tab" class="aba cortado" data-cena="teatro" id="aba-teatro" aria-controls="painel-teatro">
         <span class="ponto" aria-hidden="true"></span><b>Teatro</b><small>palco, fila e votação</small>
       </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="ringue" id="aba-ringue" aria-controls="painel-ringue">
+        <span class="ponto" aria-hidden="true"></span><b>Ringue</b><small>luta, torcida e gongo</small>
+      </button>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
 
@@ -635,6 +638,8 @@
     <section id="painel-festa" role="tabpanel" aria-labelledby="aba-festa" hidden></section>
 
     <section id="painel-teatro" role="tabpanel" aria-labelledby="aba-teatro" hidden></section>
+
+    <section id="painel-ringue" role="tabpanel" aria-labelledby="aba-ringue" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
       <div class="colunas">
@@ -724,6 +729,7 @@
       import { montarPainelTribunal, estadoDoTribunal, nomeDoAto } from "./tribunal/painel.js"
       import { montarPainelFesta, estadoDaFesta } from "./festa/painel.js"
       import { montarPainelTeatro, estadoDoTeatro } from "./teatro/painel.js"
+      import { montarPainelRingue, estadoDoRingue, FASES as FASES_DO_RINGUE } from "./ringue/painel.js"
 
       const $ = (id) => document.getElementById(id)
       const el = (tag, props = {}, ...filhos) => {
@@ -772,8 +778,8 @@
       const params = new URLSearchParams(location.search)
       const noAr = () => lerJson("sala:cena")?.cena ?? null
       // the tabs: the two rooms with seats, the Cinema, the Oficina, the Tribunal and the Festa (their own controls,
-      // cinema/, oficina/, tribunal/, festa/ and teatro/painel.js)
-      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa", "teatro"]
+      // cinema/, oficina/, tribunal/, festa/, teatro/ and ringue/painel.js)
+      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa", "teatro", "ringue"]
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
@@ -1234,6 +1240,13 @@
             : "A cena Tribunal não respondeu (recarregue a fonte “Tela · Tribunal” no OBS)"
           return
         }
+        if (aba === "ringue") {
+          const est = estadoDoRingue()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est ? `Cena Ringue conectada · ${FASES_DO_RINGUE[est.fase] ?? est.fase}${est.noAr ? " · no ar" : ""}` : "A cena Ringue está fechada (ela carrega quando entra no ar)"
+          return
+        }
         if (aba === "teatro") {
           const est = estadoDoTeatro()
           const s = $("status")
@@ -1604,6 +1617,9 @@
       })
       montarPainelFesta($("painel-festa"))
       montarPainelTeatro($("painel-teatro"))
+      montarPainelRingue($("painel-ringue"))
+      addEventListener("storage", (ev) => ev.key === "ringue:cena" && aba === "ringue" && mostrarStatus())
+      setInterval(() => aba === "ringue" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "teatro:cena" && aba === "teatro" && mostrarStatus())
       setInterval(() => aba === "teatro" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "festa:estado" && aba === "festa" && mostrarStatus())
