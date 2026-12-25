@@ -142,17 +142,22 @@ export const UPCOMING: Upcoming[] = [
     title: "Filtro de Terraria",
     text: "Eu no visual do Terraria na câmera, como nos filtros do Celeste.",
   },
-  {
-    id: "arbitro",
-    status: "proximo",
-    tag: "live",
-    title: "Árbitro no campeonato da torcida",
-    text: "Eu dou o cartão na demolição de propósito: apito, amarelo ou expulsão num campo de futebol em 3D, enfermeiros com maca, o VAR com a jogada em câmera lenta e eu de árbitro na câmera.",
-  },
 ]
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "arbitro",
+    date: "2026-12-25",
+    tag: "live",
+    title: "Árbitro no campeonato da torcida",
+    text: "Demoliu de propósito? Eu dou o cartão num campo de futebol em 3D, com enfermeiros de maca e o VAR em câmera lenta.",
+    media: [
+      media("arbitro", "O árbitro apita, corre até quem demoliu e ergue o cartão amarelo num estádio lotado", { video: true }),
+      media("arbitro-var", "O árbitro desenha no ar, com a ponta dos dedos, a tela do VAR"),
+      media("arbitro-enfermeiros", "Dois enfermeiros de boné vermelho põem na maca quem foi demolido, que está vendo estrelas"),
+    ],
+  },
   {
     id: "teatro",
     date: "2026-12-18",

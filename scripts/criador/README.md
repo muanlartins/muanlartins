@@ -278,7 +278,21 @@ centimetres of the face (`base.json`'s `uv.cm`):
 Write the sizes as on a normal head; `rosto.py` scales them by the chibi head (`ESCALA`). `padrao: false` keeps an
 option out of the plain defaults (the strong ones: no nose, a pout, anime blush, dark circles).
 
+### Máscaras removíveis
+
+O Luan aprovou esta divisão dos 110 personagens da galeria em 18/12/2026.
+
+- **93 com o rosto da casa**, incluindo Hector Salamanca em pé, Bulbasaur, Charmander, Squirtle e Rayquaza. Acessórios parciais como vendas e óculos podem esconder alguns traços.
+- **14 com máscara de personagem** — Kevin, Stuart, Bob, Otto, Capitão, Kowalski, Rico, Recruta, Groot, Rocket, Sr. Su, Perry, Plankton e Torrada coroada.
+- **3 com máscara de figurino** — Darth Vader, Inosuke Hashibira e Senhor das Estrelas.
+
+A máscara pode esconder a expressão. O rosto por baixo continua editável e o corpo inteiro acompanha os gestos. Em **Rosto → Tirar máscara**, saem a cobertura e os detalhes que pertencem a ela. O gorro do Sr. Su, o chapéu do Perry e os acessórios que o torcedor trocou ficam. Trocar a cobertura na aba de adereços também solta os detalhes originais.
+
+`MASCARAS` em `estilos.py` indica primeiro o encaixe da cobertura e depois os dos detalhes. O catálogo registra os IDs das peças para reconhecer também os códigos K1 já salvos. Ao conferir uma máscara, teste com e sem as peças, compare o rosto neutro, a piscada e o grito e rode a prova de corpo. Para novos personagens, prefira o rosto da casa. Reserve novas máscaras para releituras muito diferentes aprovadas pelo Luan.
+
 ## Adding things
+
+**Regra do Luan para todo o elenco, desde 18/12/2026.** Faça uma releitura no corpo Klein Toon Chibi. Mantenha o rosto expressivo e as mãos, o quadril e as pernas articulados. Não substitua o corpo nem a cabeça com fantasias integrais. Não fixe uma pose na receita. Teste as ações comuns no kit gerado com `node scripts/criador/conferir-corpos.mjs <kit>` e confira os encaixes nas provas visuais.
 
 Everything is made by script and checked on renders: nothing by hand in Blender.
 
@@ -333,7 +347,7 @@ Publish the assets first, verify the public catalogue and parts, then deploy the
 The kit is out of git like the characters: locally `public/personagens/kit` links to
 `~/.local/share/muanlartins/criador/kit/`; `scripts/torcedor/publicar_personagens.py` zips it to a prerelease and
 `.github/workflows/personagens.yml` copies it to the bucket's `personagens/kit/`. A part's id, once published, is in
-someone's profile: never rename or remove one (hide it with `padrao: false` instead).
+someone's profile: preserve existing ids. Retiring a part that violates the body standard requires a migration for saved codes, tested on the new catalogue before publication.
 
 ## Tests
 
@@ -427,7 +441,7 @@ As cápsulas, os óculos e as íris ocupam encaixes separados. O macacão tem um
 
 As nadadeiras acompanham ombro, cotovelo e pulso. As membranas dos pés acompanham tornozelo e dedos. As mãos continuam disponíveis para segurar peças do catálogo. [Os Pinguins de Madagascar na DreamWorks](https://www.dreamworks.com/movies/penguins-of-madagascar)
 
-Os oito presets usam o manequim e o esqueleto compartilhados. Cada receita escolhe proporções, cores e peças do catálogo. A cápsula ou a plumagem define o desenho principal do rosto. O olhar animado vem do movimento da cabeça. O ukulele, o urso e a prancheta têm pontos de contato no próprio adereço para que a outra mão acompanhe o objeto em corpos de alturas diferentes.
+Os oito presets usam o manequim e o esqueleto compartilhados. Cada receita escolhe proporções, cores e peças do catálogo. A cápsula ou a plumagem define o desenho principal do rosto. O olhar da máscara acompanha a cabeça. O cabelo fica guardado no código K1 e reaparece ao tirar a máscara, junto com os olhos e a boca do criador. O ukulele, o urso e a prancheta têm pontos de contato no próprio adereço para que a outra mão acompanhe o objeto em corpos de alturas diferentes.
 
 Na revisão, confira a faixa dos óculos do Otto de perfil e as alças do macacão de costas. No vídeo, pause quando o Bob apertar o urso, quando o Kowalski seguir o traçado e quando o Recruta erguer o peixe. Observe também o peito claro do Rico e do Recruta com as nadadeiras levantadas, quando a roupa sob a plumagem mais se desloca.
 
@@ -477,33 +491,20 @@ Para exportar os chapéus `carro-octane` e `carro-fennec`, prepare as carroceria
 
 As oito bases públicas estão em `prontos/` e entram na galeria por `bases.json`. Para refazer o lote, use `pecas.py` para `camisa-social` e `jaqueta-ampla`. A camisa traz gravata, gola e crachá no próprio tecido. A jaqueta deixa espaço para a calça na cintura e afunila nos pulsos.
 
-Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorro-de-dobra`, `capuz-abaixado`, `elmo-de-dragao`, `mandibula-com-presas`, `peitoral-de-dragao` e `cauda-de-dragao`. O [Rayquaza da Pokédex](https://www.pokemon.com/us/pokedex/0384) orientou as quatro barbatanas e os anéis. O elmo inclui os olhos. A mandíbula usa o mesmo ponto de referência do elmo e ocupa o espaço de rosto. O peitoral e a cauda seguem o tronco.
+Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorro-de-dobra` e `capuz-abaixado`. Para o Hector, exporte `cardiga-xadrez` com `pecas.py`, `cabelo-de-temporas` com `cabelos.py`, `cerrada` com `rosto.py` e os adereços `campainha-de-balcao` e `canula-nasal`. Confira a cânula na base do nariz e a campainha na mão. A receita deixa o quadril e as pernas livres.
 
-Atualize o catálogo com `estilos.py`, confira `base:walter-white base:gus-fring base:jesse-pinkman base:rayquaza` com `receitas.py` e gere as miniaturas das peças e das quatro bases com `miniaturas.py`. Na vista de perfil, confira a aba sobre os óculos, o capuz atrás dos ombros e os anéis da cauda. Os quatro usam as ações comuns e deixam o gorro automático desligado na receita.
+Os quatro Pokémon são torcedores de rosto visível. O Bulbasaur usa um broto no cabelo e `bulbo-de-folhas` nas costas. O Charmander usa cabelo de fogo e `cauda-de-fogo`. O Squirtle usa óculos na testa e `casco-com-cauda`. O Rayquaza usa chifres, aro dourado e `cauda-de-dragao`. Exporte os quatro adereços de costas com `adereco.py` e a `jaqueta-ajustada` com `pecas.py`. Os detalhes da cabeça são peças do modo Livre.
 
-Para o segundo lote, exporte `cardiga-xadrez` com `pecas.py`, `cabelo-de-temporas` com `cabelos.py` e a boca `cerrada` com `rosto.py`. O Hector segura a campainha com a mão esquerda e usa a cadeira de rodas. Exporte `campainha-de-balcao`, `canula-nasal` e `cadeira-de-rodas` com `adereco.py`. Confira a cânula na base do nariz e os tubos atrás das orelhas.
-
-A cadeira ocupa a cintura e as costas. A etiqueta `assento` centraliza a peça no quadril e mantém a postura das pernas do clipe `sentado`. Confira os pneus no chão, os sapatos sobre os pedais e as mãos acima do colo. O banco tem medidas fixas. Teste o encaixe ao mudar a largura do corpo.
-
-Os três iniciais têm silhuetas próprias. Execute `blender -b base.blend --python <repo>/scripts/criador/fantasias.py -- <kit>` para exportar as máscaras e os trajes com o mesmo esqueleto. As primeiras peças de mascote continuam no catálogo para quem salvou a versão anterior.
-
-| Referência | Cabeça | Corpo |
-| --- | --- | --- |
-| [Bulbasaur](https://www.pokemon.com/us/pokedex/0001) | `mascara-de-broto` | `traje-de-broto` com quatro patas e bulbo |
-| [Charmander](https://www.pokemon.com/us/pokedex/0004) | `mascara-de-brasa` | `traje-de-brasa` com cauda acesa |
-| [Squirtle](https://www.pokemon.com/us/pokedex/0007) | `mascara-de-casco` | `traje-de-casco` com placas e cauda em espiral |
-
-A etiqueta `mascara-integral` oculta o rosto humano. A etiqueta `traje-integral` cobre o corpo e mantém a forma das patas com as proporções da malha. O campo `ocupa` lista as peças incompatíveis. As cores da cabeça e do traje são independentes. A largura do enquadramento considera o alcance da cauda. Confira os recortes de corpo inteiro, arquibancada e cabeça e o mapa da bolinha. As feições esculpidas são fixas.
-
-Após rodar `estilos.py`, confira `base:hector-salamanca base:bulbasaur base:charmander base:squirtle` com `receitas.py`. Gere com `miniaturas.py` as quatro bases, as peças, a boca e as duas opções de mão da campainha.
+Rode `estilos.py` e confira as oito bases com `receitas.py`, inclusive de costas. Confira o aceno, as palmas, a salsa e o passinho. Gere as miniaturas com `miniaturas.py`. O arquivo `receitas-anteriores.json` guarda as antigas versões desses cinco personagens, dos Minions, dos pinguins, do Groot, do Rocket e do Inosuke para ler códigos salvos. Preserve esse histórico ao ajustar as receitas novas.
 
 ### Gotham
 
-As quatro bases do universo Batman ficam em `prontos/` e em `bases.json`. Cada peça também funciona separadamente. Use as referências da DC para revisar as silhuetas e cores.
+As cinco bases do universo Batman ficam em `prontos/` e em `bases.json`. Cada peça também funciona separadamente. Use as referências da DC para revisar as silhuetas e cores.
 
 - [Coringa](https://www.dc.com/characters/the-joker) usa `cabelo-penteado-em-v`, `sorriso-de-palhaco`, `sombra-dramatica`, `paleto-com-colete` e `laco-com-flor`. Verifique de perfil se o nó toca o paletó.
 - [Pinguim](https://www.dc.com/characters/the-penguin) combina o mesmo paletó com `cartola-de-cetim`, `monoculo-com-corrente` e `guarda-chuva-fechado`. Confira o encaixe da armação ao lado do nariz adunco.
 - [Batman](https://www.dc.com/characters/batman) usa `capuz-de-morcego`, `broche-de-morcego` e `cinto-de-utilidades`. As lentes fazem parte do capuz. Confira a testa, as orelhas e a nuca nas vistas laterais.
 - [Arlequina](https://www.dc.com/characters/harley-quinn) usa `capuz-de-arlequim`, `gola-de-pontas`, `mascara-de-baile`, `batom`, `blusa-de-losangos`, `calca-bicolor` e `marreta-de-circo`. As duas cores se invertem entre a blusa e a calça. A máscara é pintura na pele.
+- [Mulher-Gato](https://www.dc.com/characters/catwoman) usa `capuz-felino` com os óculos levantados, `mascara-de-baile`, `jaqueta-ajustada` e `chicote-enrolado`. Confira o recorte do capuz junto às bochechas, a gola sobre os ombros e as voltas do chicote ao lado da mão.
 
-Exporte cabelo, rosto e roupas com `cabelos.py`, `rosto.py` e `pecas.py`. Exporte cada adereço com `adereco.py`. Os dois capuzes compartilham a superfície de `aderecos/_capuzes.py`. Ao alterar esse arquivo, refaça ambos. Rode `estilos.py` e confira `base:coringa base:pinguim-de-gotham base:batman base:arlequina` com `receitas.py`. Inclua as duas mãos da marreta e do guarda-chuva nas miniaturas.
+Exporte cabelo, rosto e roupas com `cabelos.py`, `rosto.py` e `pecas.py`. Exporte cada adereço com `adereco.py`. Os três capuzes compartilham a superfície de `aderecos/_capuzes.py`. Ao alterar esse arquivo, refaça os três. Rode `estilos.py` e confira `base:coringa base:pinguim-de-gotham base:batman base:arlequina base:mulher-gato` com `receitas.py`. Inclua as duas mãos da marreta, do guarda-chuva e do chicote nas miniaturas.

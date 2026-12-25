@@ -175,6 +175,10 @@ PECAS = {
 
 
 # --- building ----------------------------------------------------------------------------------------------------------------
+PECAS["jaqueta-ajustada"] = dict(PECAS["jaqueta-de-gola"], nome="Jaqueta ajustada", folga=.010,
+    cortes=[gola(-.018, .18), barra(.825, faixa=0), *manga(.988)],
+    solta=.003, camada=2, cores=["#252238", "#151425", "#bcc1d2"],
+    cobre={"tronco": [0, .81], "braco": [0, .962]})
 PECAS["jaqueta-ampla"] = dict(PECAS["jaqueta-de-gola"], nome="Jaqueta ampla", folga=.015,
     cortes=[gola(-.014, .23), barra(.85), *manga(.96)],
     solta=.007, camada=2, cintura_reta=True, cores=["#c4352f", "#89272c", "#f1cb9a"])

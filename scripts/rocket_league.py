@@ -24,6 +24,21 @@ always gains, and the minus often doesn't read). The scoreboard is up for about 
 often queues again sooner: a match whose scoreboard wasn't read gets its points from the next one's (its total minus
 the gain), and the dock is told then.
 
+A second source, exact and with nothing to read off the screen: the game's own log says his points each time he queues
+(scripts/rl_log.py). A match the scoreboard didn't give gets its points from the next queue, on the dock too, and
+whatever is still missing is filled from the log when its session is published.
+
+**Replays** (Luan, 2026-12-25: "O aviso de replays faltando é bom também pra eu me tocar"): the game only saves the
+ones he asks for, so each ranked match of the last day whose replay isn't in the game's folder (by its MatchGUID) is
+listed on the dock and the panel, and a Windows notification says it when the game closes off the air.
+
+**Everything publishes itself** (Luan, 2026-12-25: "publicar as sessões automaticamente pra eu não ter que tomar mais
+conta disso"; six lives had waited in the dock's storage for its button). The dock hands each session it hasn't
+published to POST /sessoes as it changes, kept in ~/.cache/muanlartins/partidas-dock/, so OBS can close right after the
+live; this publishes it, with its log, once it's off the air and untouched for five minutes, with the game closed or 45
+minutes since its last match. A match is published once: the ones that ended on the stream are the dock's session's, the
+rest are this one's.
+
 On the stream the Partidas dock keeps the session as it always did and fills each match's points from here (server-
 sent events on 127.0.0.1:8795), so nothing is typed. Off the stream (OBS not streaming, asked through scripts/obs.mjs)
 the ranked matches go into a session of its own, published to content/matches/ like the dock's (with no outputs, so
@@ -38,6 +53,9 @@ State in ~/.cache/muanlartins/rocket-league.json (the last rank in each mode, th
     GET /eventos   server-sent events: {"tipo": "pontos", "partida": <the match's guid>, "modo": "2v2", "mmr": 1033,
                    "pontos": 9 (or null), "tier": "diamond-3", "divisao": 2}; {"tipo": "statsapi", "corrigida": <when
                    an update's PacketSendRate=0 was set back, or null once the game opened with it>}
+    POST /sessoes  the dock's sessions to publish, {"sessoes": [{"versao", "sessao", "eventos"}]}; the answer has the
+                   versions already on the site, {"publicadas": {<session id>: <version>}}, and the matches of the last
+                   day without a replay, "faltam"
     GET /          the panel (scripts/rocket_league_painel.html; Luan, 2026-11-20: to see the matches as the OBS dock
                    shows them): the game open or not, the rank in each mode, the session not yet published, the last
                    one published and the log's latest lines, read from
@@ -63,6 +81,10 @@ os.environ.setdefault("OMP_NUM_THREADS", "2")  # the OCR stays light while the g
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import publicar  # noqa: E402
+import rl_log  # noqa: E402
+
+REPLAYS = rl_log.LOGS.parent / "DemosEpic"  # the replays Luan saved
+REPLAYS_FOR = 24 * 3600  # how long a match without its replay is reminded
 
 ROOT = Path(__file__).resolve().parent.parent
 # By its full path: started by Windows at login, WSL's PATH has no Windows folders.
@@ -94,6 +116,10 @@ STATSAPI_INI = Path(os.environ.get("RL_DIR", "/mnt/c/Program Files/Epic Games/ro
 PACKET_SEND_RATE = 10
 IDLE_PUBLISH = 45 * 60
 CLOSED_PUBLISH = 120
+QUIET = 5 * 60  # a session of the dock untouched this long is done being corrected
+DOCK = Path.home() / ".cache" / "muanlartins" / "partidas-dock"
+SESSION_ID = re.compile(r"\d{4}-\d{2}-\d{2}-\d{4}")
+BODY_MAX = 20_000_000
 
 listeners: set[queue.Queue] = set()
 listeners_lock = threading.Lock()
@@ -357,6 +383,8 @@ def tier_after(got: dict, old: str | None, result: str | None = None, estimado: 
     estimate (`estimado`) that the next full reading replaces whatever it says (12-18: after a season's reset the tier
     word rarely reads with its number, and "unranked" was kept for days)."""
     tier = got.get("tier")
+    if tier and ladder(tier) is not None and ladder(old) is not None and abs(ladder(tier) - ladder(old)) > 3:
+        return old  # families apart, guess or not: a misreading
     if tier and result and not estimado and ladder(tier) is not None and ladder(old) is not None:
         step = ladder(tier) - ladder(old)
         if abs(step) > 1 or (step < 0 and result == "win") or (step > 0 and result == "loss"):
@@ -370,13 +398,17 @@ def tier_after(got: dict, old: str | None, result: str | None = None, estimado: 
     if not family or not old or old == "unranked":
         return old or "unranked"
     old_family = old.rsplit("-", 1)[0] if old != "supersonic-legend" else old
+    # No match crosses a whole family: PLATINA read as PRATA on 12-18 kept every 1v1 after it a tier low.
+    if abs(FAMILIES.index(family) - FAMILIES.index(old_family)) > 1:
+        return old
     if family == old_family:
         return old
     return f"{family}-1" if FAMILIES.index(family) > FAMILIES.index(old_family) else f"{family}-3"
 
 
-def settle(reading: dict | None, result: str, before: int | None) -> dict:
-    """The match's points and total from a reading and the last total in its mode, or nothing when it doesn't add up."""
+def settle(reading: dict | None, result: str, before: int | None, missed: bool = False) -> dict:
+    """The match's points and total from a reading and the last total in its mode, or nothing when it doesn't add up.
+    `missed`: the match before wasn't read, so the difference to the last total alone may be both matches'."""
     if not reading:
         return {}
     total, gain = reading["mmr"], reading.get("ganho")
@@ -392,7 +424,7 @@ def settle(reading: dict | None, result: str, before: int | None) -> dict:
         points = diff  # the totals agree with the gain read, give or take the OCR's 9 for 6
     elif gain is not None and gain not in (6, 9):
         points = sign * gain  # the last total may be from before a match not read
-    elif gain is None and plausible and abs(diff) <= GAIN_MAX:
+    elif gain is None and not missed and plausible and abs(diff) <= GAIN_MAX:
         points = diff
     else:
         points = None  # a 6 or a 9 that the totals can't confirm: no number rather than a wrong one
@@ -413,6 +445,10 @@ class Game:
         self.open = False  # statsapi.ps1 has the game's socket (for the panel)
         self.statsapi_fixed: float | None = None  # when an update's PacketSendRate=0 was set back (game not seen open since)
         self.unread: dict[str, dict | None] = {}  # each mode's last match, while its points are unknown
+        self.guids: dict[str, str | None] = {}  # each saved replay's file → its match
+        self.missing: list[dict] = []  # the last day's matches without their replay
+        self.unsure: set[str] = set()  # matches whose total going in isn't known: the one before wasn't read either
+        self.log = rl_log.Log(known=self.state.get("filas"))
 
     def player_key(self, p):
         return p.get("PrimaryId") or p.get("Name")
@@ -495,6 +531,7 @@ class Game:
         stats = lambda p: {"score": p.get("Score"), "goals": p.get("Goals"), "assists": p.get("Assists"),  # noqa: E731
                            "saves": p.get("Saves"), "shots": p.get("Shots"), "touches": p.get("Touches"), "demos": p.get("Demos")}
         named = allies()
+        self.follow_log()  # the queue for this match may have told the points of the one before
         mates = []
         for p in everyone:
             if p.get("TeamNum") == team and self.player_key(p) != self.player_key(me):
@@ -519,6 +556,10 @@ class Game:
             "mates": mates,
             "rank": dict(before) if before else None,
         }
+        if not left:
+            with state_lock:
+                self.state["jogadas"] = [*self.state.get("jogadas", []), {k: entry[k] for k in ("id", "at", "mode", "result", "score")}][-60:]
+                save_state(self.state)
         live = publicar.ao_vivo()
         log("partida", mode, entry["result"], "-".join(map(str, entry["score"])), "(na live)" if live else "(fora da live)")
         threading.Thread(target=self.settle_points, args=(entry, me.get("Name") or "", live), daemon=True).start()
@@ -527,11 +568,14 @@ class Game:
         mode = entry["mode"]
         before = (entry["rank"] or {}).get("mmr")
         # A match left early shows no scoreboard.
-        got = {} if entry["left"] else settle(read_scoreboard(name, result=entry["result"], before=before), entry["result"], before)
+        got = {} if entry["left"] else settle(read_scoreboard(name, result=entry["result"], before=before), entry["result"], before,
+                                                 missed=self.unread.get(mode) is not None)
         entry["points"], entry["mmr"] = got.get("points"), got.get("mmr")
         log("pontos", mode, got.get("points"), got.get("mmr"), got.get("tier") or "", got.get("division") or "")
         # A match left early (no scoreboard) still moved the total: the next one tells by how much.
         missed, self.unread[mode] = self.unread.get(mode), None if got.get("mmr") is not None else entry
+        if missed:
+            self.unsure.add(entry["id"])
         with state_lock:
             session = self.state.get("sessao")
             if not live and not session:
@@ -549,6 +593,7 @@ class Game:
                 if tier != "unranked" and not got.get("tier") and (old.get("estimado") or old.get("tier") == "unranked"):
                     rank["estimado"] = True
                 self.state["ranks"][mode] = rank
+                self.state.setdefault("lidas", {})[mode] = entry["at"]
                 send({"tipo": "pontos", "partida": entry["id"], "modo": mode, "mmr": rank["mmr"], "pontos": got.get("points"),
                       "tier": rank["tier"], "divisao": rank["division"]})
             if not live:
@@ -556,6 +601,50 @@ class Game:
                 if got.get("mmr") is not None:
                     session["ranks"].append({"at": iso(), "mode": mode, **self.state["ranks"][mode]})
             save_state(self.state)
+        self.follow_log()
+
+    def follow_log(self):
+        """The queues new in the game's log: a mode's last match still without points gets them from the first one after
+        it, here and on the dock."""
+        with state_lock:
+            try:
+                new = self.log.update()
+            except OSError as error:
+                log("log do jogo:", type(error).__name__, error)
+                return
+            for mode, entry in list(self.unread.items()):
+                before = entry and (entry["rank"] or {}).get("mmr")
+                total = rl_log.after(entry, [entry], self.log.queues) if entry else None
+                if total is None or before is None or entry["id"] in self.unsure or not rl_log.step(entry["result"], total - before):
+                    continue
+                self.unread[mode] = None
+                rank = self.state["ranks"].setdefault(mode, {"tier": "unranked", "division": 1})
+                rank["mmr"] = total
+                log("pontos (pelo log do jogo)", mode, total - before, total)
+                send({"tipo": "pontos", "partida": entry["id"], "modo": mode, "mmr": total, "pontos": total - before,
+                      "tier": rank.get("tier"), "divisao": rank.get("division")})
+                for m in (self.state.get("sessao") or {}).get("matches", []):
+                    if m["id"] == entry["id"]:
+                        m["points"], m["mmr"] = total - before, total
+            # Points that moved with no match on record (played elsewhere, a correction of the game's): the next match
+            # counts from the right total. Only alone in the queue, when the number is surely his.
+            for i, q in enumerate(self.log.queues):
+                mode = PLAYLISTS.get(q[1])
+                rank = self.state["ranks"].get(mode)
+                if q not in new or q[1] not in RANKED or len(q) < 4 or q[3] != 1 or not rank or self.unread.get(mode):
+                    continue
+                before = next((p for p in reversed(self.log.queues[:i]) if p[1] == q[1]), None)
+                later = [p for p in self.log.queues[i + 1:] if p[1] == q[1]]
+                # Until a match's been read here, nothing says which came last, the total kept or this queue.
+                read = self.state.get("lidas", {}).get(mode, "~")
+                total = rl_log.points(q[2])
+                if later or q[0] <= read or (before and before[2] == q[2]) or rank.get("mmr") in (None, total):
+                    continue
+                log("os pontos mudaram sem partida registrada:", mode, rank["mmr"], "→", total)
+                rank["mmr"] = total
+            if new:
+                self.state["filas"] = self.log.queues
+                save_state(self.state)
 
     def fill_missed(self, entry: dict, total: int, live: bool):
         """A match whose scoreboard wasn't read, from the next one's: its total is the next one's before that match's
@@ -594,13 +683,21 @@ class Game:
                 self.state["sessao"] = None
                 save_state(self.state)
                 return
-            body = {"id": session["id"], "start": session["start"], "end": session["matches"][-1]["at"],
-                    "startRanks": session["startRanks"], "outputs": [], "matches": session["matches"], "ranks": session["ranks"]}
+            body = json.loads(json.dumps({"id": session["id"], "start": session["start"], "end": session["matches"][-1]["at"],
+                    "startRanks": session["startRanks"], "outputs": [], "matches": session["matches"], "ranks": session["ranks"]}))
+        filled = rl_log.fill(body["matches"], self.log.queues)
+        if filled:
+            log("pontos pelo log do jogo:", len(filled))
+        # The dock's session keeps the matches that ended on its stream (12-17: OBS didn't answer once, and one came here too).
+        for each in dock_sessions():
+            leave_out(body, {m["id"] for m in body["matches"] if on_stream(m, each["sessao"])})
         if not self.publish_on:
             log("publicaria", body["id"], len(body["matches"]), "partidas (--ver)")
             return
         try:
-            publicar.por(f"content/matches/{body['id']}.json", body, f"Record the ranked session of {body['id'][:10]} (off stream)")
+            leave_out(body, published_ids(body))
+            if body["matches"]:
+                publicar.por(f"content/matches/{body['id']}.json", body, f"Record the ranked session of {body['id'][:10]} (off stream)")
         except OSError as error:
             log("não deu para publicar:", error)
             return
@@ -611,8 +708,110 @@ class Game:
             self.state["publicada"] = {"id": body["id"], "partidas": len(body["matches"]), "em": iso(), "por": why}
             save_state(self.state)
 
+    def check_replays(self):
+        """The last day's ranked matches whose replay isn't saved, oldest first."""
+        recent = [m for m in self.state.get("jogadas", []) if time.time() - seconds(m["at"]) < REPLAYS_FOR]
+        if recent:
+            from aliados import properties
+            since = min(seconds(m["at"]) for m in recent) - 600
+            for path in REPLAYS.glob("*.replay"):
+                if path.name in self.guids or path.stat().st_mtime < since:
+                    continue
+                try:
+                    self.guids[path.name] = properties(path).get("MatchGUID")
+                except Exception:  # still being written, or a format this doesn't know: looked at again next time
+                    continue
+        saved = set(self.guids.values())
+        self.missing = [m for m in recent if m["id"] not in saved]
+
+    def remind(self):
+        """The game closed: a Windows notification when replays are missing (never on the live's screen)."""
+        time.sleep(15)  # a replay saved on the way out
+        try:
+            self.check_replays()
+            if self.open or not self.missing or publicar.ao_vivo():
+                return
+            n = len(self.missing)
+            title = "Falta 1 replay" if n == 1 else f"Faltam {n} replays"
+            notify(title, "Salva no Histórico de partidas do jogo: " + ", ".join(map(short, self.missing[:4])) + (" e mais" if n > 4 else ""))
+            log("aviso:", title.lower())
+        except Exception as error:
+            log("aviso dos replays:", type(error).__name__, error)
+
+    def take(self, sessions: list) -> dict:
+        """The dock's sessions as they are now; answers with the version of each that's already on the site."""
+        done = {}
+        for each in sessions:
+            body, version = each["sessao"], str(each["versao"])
+            path = DOCK / f"{body['id']}.json"
+            with state_lock:
+                old = load_json(path) or {}
+                if old.get("versao") != version:
+                    DOCK.mkdir(parents=True, exist_ok=True)
+                    tmp = path.with_suffix(".tmp")
+                    tmp.write_text(json.dumps({"versao": version, "sessao": body, "eventos": each.get("eventos"), "publicada": None,
+                                               "mudou": time.time()}, ensure_ascii=False))
+                    tmp.replace(path)
+                elif old.get("publicada"):
+                    done[body["id"]] = version
+        return done
+
+    def publish_dock(self):
+        """Publishes each of the dock's sessions that's done: off the air, untouched for a while, the game closed or long
+        without a match."""
+        waiting = [d for d in dock_sessions() if not d.get("publicada") and time.time() - d["mudou"] > QUIET]
+        waiting = [d for d in waiting if done_playing(d["sessao"], self.open)]
+        if not waiting or publicar.ao_vivo():
+            return
+        for d in waiting:
+            body = json.loads(json.dumps(d["sessao"]))
+            with state_lock:
+                mine = {m["id"] for m in (self.state.get("sessao") or {}).get("matches", [])}
+            filled = rl_log.fill(body["matches"], self.log.queues)
+            files = {}
+            try:
+                out = {m["id"] for m in body["matches"] if not on_stream(m, body)} & (mine | published_ids(body))
+                leave_out(body, out)
+                if body["matches"]:
+                    files[f"content/matches/{body['id']}.json"] = json.dumps(body, ensure_ascii=False, indent=2) + "\n"
+                    events = json.loads(d["eventos"]) if d.get("eventos") else {"matches": []}
+                    events["matches"] = [m for m in events["matches"] if m["id"] not in out]
+                    if events["matches"]:
+                        # One event per line, as the dock writes it.
+                        text = json.dumps(events, ensure_ascii=False, separators=(",", ":")).replace('},{"t"', '},\n{"t"')
+                        files[f"content/matches/{body['id']}.events.json"] = text + "\n"
+                if not self.publish_on:
+                    log("publicaria a do dock", body["id"], len(body["matches"]), "partidas (--ver)")
+                    return
+                if files:
+                    publicar.por_varios(files, f"Record the ranked session of {body['id'][:10]}")
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                log("não deu para publicar a do dock:", type(error).__name__, error)
+                return
+            with state_lock:
+                now = load_json(DOCK / f"{body['id']}.json") or {}
+                if now.get("versao") == d["versao"]:  # changed meanwhile: it goes again
+                    now["publicada"] = iso()
+                    (DOCK / f"{body['id']}.json").write_text(json.dumps(now, ensure_ascii=False))
+                if files:
+                    self.state["publicada"] = {"id": body["id"], "partidas": len(body["matches"]), "em": iso(), "por": "a live acabou"}
+                    save_state(self.state)
+            log("publicada a do dock", body["id"], len(body["matches"]), "partidas," if files else "partidas (já no site),",
+                len(filled), "com pontos pelo log do jogo")
+
     def tick(self):
-        """Publishes the session once the game has been closed a while, or long after its last match."""
+        """Publishes the session once the game has been closed a while, or long after its last match; then the dock's."""
+        self.follow_log()
+        try:
+            self.check_replays()
+        except OSError as error:
+            log("pasta dos replays:", type(error).__name__, error)
+        try:
+            self.tick_mine()
+        finally:
+            self.publish_dock()
+
+    def tick_mine(self):
         session = self.state.get("sessao")
         if not session or not session["matches"]:
             return
@@ -621,6 +820,97 @@ class Game:
             self.publish("o jogo fechou")
         elif time.time() - last > IDLE_PUBLISH:
             self.publish("45 minutos sem partida")
+
+
+def short(match: dict) -> str:
+    """"1v1 4–5 (15:50)"."""
+    score = match.get("score") or ["?", "?"]
+    return f"{match['mode']} {score[0]}–{score[1]} ({datetime.fromtimestamp(seconds(match['at']), TZ):%H:%M})"
+
+
+def notify(title: str, text: str):
+    """A Windows notification, by PowerShell; the words go as base64, never as code."""
+    b64 = lambda t: base64.b64encode(t.encode("utf-16-le")).decode()  # noqa: E731
+    script = f"""Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+$t = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{b64(title)}'))
+$m = [Text.Encoding]::Unicode.GetString([Convert]::FromBase64String('{b64(text)}'))
+$n = New-Object System.Windows.Forms.NotifyIcon
+$n.Icon = [System.Drawing.SystemIcons]::Information
+$n.Visible = $true
+$n.ShowBalloonTip(15000, $t, $m, 'Info')
+Start-Sleep -Seconds 16
+$n.Dispose()"""
+    subprocess.run([POWERSHELL, "-NoProfile", "-NonInteractive", "-EncodedCommand", b64(script)], stdout=subprocess.DEVNULL,
+                   stderr=subprocess.DEVNULL, cwd="/mnt/c", timeout=60, check=True)
+
+
+# --- The dock's sessions ------------------------------------------------------------------------------------------
+
+def load_json(path: Path):
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+def dock_sessions() -> list[dict]:
+    """The dock's sessions kept here, oldest first; the ones published over a month ago go."""
+    out = []
+    for path in sorted(DOCK.glob("*.json")):
+        found = load_json(path)
+        if not found:
+            continue
+        if found.get("publicada") and time.time() - path.stat().st_mtime > 30 * 86400:
+            path.unlink()
+            continue
+        out.append(found)
+    return out
+
+
+def seconds(at: str) -> float:
+    return datetime.fromisoformat(at.replace("Z", "+00:00")).timestamp()
+
+
+def on_stream(match: dict, session: dict) -> bool:
+    """Whether a match ended while a session's stream was on."""
+    return any(o["kind"] == "stream" and o["start"] <= match["at"] <= (o.get("end") or "~") for o in session.get("outputs") or [])
+
+
+def done_playing(session: dict, game_open: bool) -> bool:
+    """Off the air, and the game closed or 45 minutes past the last match. A stop OBS never told (it closed, or fell)
+    counts as one after 45 quiet minutes too; publish_dock asks OBS itself before publishing."""
+    moments = [m["at"] for m in session["matches"]] + [o.get("end") or o["start"] for o in session.get("outputs") or []]
+    idle = time.time() - max(map(seconds, moments), default=0)
+    if any(not o.get("end") for o in session.get("outputs") or []):
+        return idle > IDLE_PUBLISH and not game_open
+    return idle > IDLE_PUBLISH or not game_open
+
+
+def published_ids(body: dict) -> set[str]:
+    """The matches other sessions on the site already have, from the files of this one's days."""
+    days = {body["id"][:10]} | {datetime.fromtimestamp(seconds(m["at"]), TZ).strftime("%Y-%m-%d") for m in body["matches"]}
+    names = [n for n in publicar.listar("content/matches") if n[:10] in days and n.endswith(".json") and not n.endswith(".events.json")]
+    return {m["id"] for n in names if n != f"{body['id']}.json" for m in json.loads(publicar.ler(f"content/matches/{n}") or "{}").get("matches", [])}
+
+
+def leave_out(body: dict, ids: set[str]):
+    """Takes matches off a session, with the rank read right after each."""
+    gone = [m for m in body["matches"] if m["id"] in ids]
+    if not gone:
+        return
+    body["matches"] = [m for m in body["matches"] if m["id"] not in ids]
+    body["ranks"] = [r for r in body["ranks"] if not any(m["mode"] == r["mode"] and 0 <= seconds(r["at"]) - seconds(m["at"]) < 120 for m in gone)]
+    if body["matches"]:
+        body["end"] = body["matches"][-1]["at"]
+
+
+def valid(each) -> bool:
+    """A session as the dock sends it: its id makes a file's name, so nothing else gets through."""
+    body = each.get("sessao") if isinstance(each, dict) else None
+    return (isinstance(body, dict) and bool(SESSION_ID.fullmatch(str(body.get("id")))) and "versao" in each
+            and all(isinstance(body.get(k), list) for k in ("matches", "ranks", "outputs"))
+            and all(isinstance(m, dict) and "id" in m and "at" in m and "mode" in m and "result" in m for m in body["matches"])
+            and isinstance(each.get("eventos"), (str, type(None))))
 
 
 def split_messages(buffer: str):
@@ -687,6 +977,7 @@ def relay(game: Game, show=False):
                     game.match = None
                     buffer = ""
                     log("Rocket League fechado")
+                    threading.Thread(target=game.remind, daemon=True).start()
                 elif isinstance(message, dict):
                     if show:
                         log("evento", message.get("Event"))
@@ -747,7 +1038,7 @@ def estado() -> dict:
         pass
     fixed = game and game.statsapi_fixed
     return {"aberto": bool(game and game.open), "statsapi": {"corrigida": iso(fixed) if fixed else None}, "partida": on, "ranks": state.get("ranks"), "sessao": state.get("sessao"),
-            "publicada": state.get("publicada"), "log": lines}
+            "publicada": state.get("publicada"), "faltam": game.missing if game else [], "log": lines}
 
 
 class Request(BaseHTTPRequestHandler):
@@ -762,7 +1053,28 @@ class Request(BaseHTTPRequestHandler):
 
     def do_OPTIONS(self):
         self.headers_for(204)
+        self.send_header("access-control-allow-headers", "content-type")
         self.end_headers()
+
+    def do_POST(self):
+        """Only the dock's own pages may hand sessions in: what comes here goes to the site."""
+        length = int(self.headers.get("content-length") or 0)
+        if self.path != "/sessoes" or self.headers.get("origin") not in ORIGINS or not GAME or not 0 < length <= BODY_MAX:
+            self.headers_for(403)
+            self.end_headers()
+            return
+        try:
+            sessions = json.loads(self.rfile.read(length))["sessoes"]
+            if not isinstance(sessions, list) or not all(map(valid, sessions)):
+                raise ValueError("sessão fora do formato")
+            answer, code = {"publicadas": GAME.take(sessions), "faltam": GAME.missing}, 200
+        except (ValueError, KeyError, TypeError) as error:
+            answer, code = {"erro": str(error)}, 400
+        body = json.dumps(answer).encode()
+        self.headers_for(code, "application/json")
+        self.send_header("content-length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_GET(self):
         path = self.path.split("?")[0]

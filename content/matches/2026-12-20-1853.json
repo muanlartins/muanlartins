@@ -4,7 +4,7 @@
   "end": "2026-12-20T22:32:28.854Z",
   "startRanks": {
     "1v1": {
-      "tier": "silver-3",
+      "tier": "platinum-2",
       "division": 1,
       "mmr": 710
     },
@@ -46,11 +46,11 @@
       },
       "mates": [],
       "rank": {
-        "tier": "silver-3",
+        "tier": "platinum-2",
         "division": 1,
         "mmr": 710
       },
-      "points": 1,
+      "points": null,
       "mmr": 711
     },
     {
@@ -78,7 +78,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "silver-3",
+        "tier": "platinum-2",
         "division": 1,
         "mmr": 711
       },
@@ -152,7 +152,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "silver-3",
+        "tier": "platinum-2",
         "division": 1,
         "mmr": 723
       },
@@ -206,21 +206,21 @@
     {
       "at": "2026-12-20T21:53:36.136Z",
       "mode": "1v1",
-      "tier": "silver-3",
+      "tier": "platinum-2",
       "division": 1,
       "mmr": 711
     },
     {
       "at": "2026-12-20T22:03:36.583Z",
       "mode": "1v1",
-      "tier": "silver-3",
+      "tier": "platinum-2",
       "division": 1,
       "mmr": 723
     },
     {
       "at": "2026-12-20T22:23:53.385Z",
       "mode": "1v1",
-      "tier": "platinum-1",
+      "tier": "platinum-2",
       "division": 3,
       "mmr": 734
     },

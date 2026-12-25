@@ -866,6 +866,13 @@
             "#87664e",
             "#aa8463"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-franja-em-camadas",
+          "cores": [
+            "#222c42",
+            "#456499"
+          ]
         }
       }
     }
@@ -3540,7 +3547,7 @@
     "universo": "Minions",
     "assinatura": "banana_no_alto",
     "receita": {
-      "pele": "#353538",
+      "pele": "#d59a6a",
       "corpo": {
         "altura": 1.08,
         "compacto": 1.79,
@@ -3549,6 +3556,11 @@
         "barriga": 0.11
       },
       "rosto": {
+        "olhos": "redondo",
+        "iris": "simples",
+        "sobrancelha": "grossa",
+        "corOlhos": "#945c28",
+        "corSobrancelha": "#382320",
         "boca": "sorriso"
       },
       "pecas": {
@@ -3612,6 +3624,13 @@
             "#987746",
             "#fff1ac"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-topete-varrido",
+          "cores": [
+            "#513328",
+            "#382320"
+          ]
         }
       }
     }
@@ -3622,7 +3641,7 @@
     "universo": "Minions",
     "assinatura": "solo_de_ukulele",
     "receita": {
-      "pele": "#353538",
+      "pele": "#b77e55",
       "corpo": {
         "altura": 0.98,
         "compacto": 2.08,
@@ -3631,7 +3650,12 @@
         "barriga": 0.16
       },
       "rosto": {
-        "boca": "sorriso"
+        "olhos": "caido",
+        "iris": "pequena",
+        "sobrancelha": "reta",
+        "corOlhos": "#835330",
+        "corSobrancelha": "#2a1d1c",
+        "boca": "pequena"
       },
       "pecas": {
         "chapeu": {
@@ -3694,6 +3718,13 @@
             "#482d29",
             "#f3d998"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-franja-sobre-um-olho",
+          "cores": [
+            "#51352c",
+            "#2a1d1c"
+          ]
         }
       }
     }
@@ -3704,7 +3735,7 @@
     "universo": "Minions",
     "assinatura": "abraco_no_tim",
     "receita": {
-      "pele": "#353538",
+      "pele": "#f2c495",
       "corpo": {
         "altura": 0.9,
         "compacto": 2.39,
@@ -3713,7 +3744,16 @@
         "barriga": 0.41
       },
       "rosto": {
-        "boca": "sorriso"
+        "olhos": "grande",
+        "iris": "grande",
+        "sobrancelha": "alta",
+        "corOlhos": "#518260",
+        "corSobrancelha": "#814927",
+        "boca": "sorriso",
+        "bochecha": 0.43,
+        "marcas": [
+          "sardas"
+        ]
       },
       "pecas": {
         "chapeu": {
@@ -3776,6 +3816,13 @@
             "#d6b390",
             "#3a302b"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-raspado",
+          "cores": [
+            "#b87a39",
+            "#814927"
+          ]
         }
       }
     }
@@ -3786,7 +3833,7 @@
     "universo": "Minions",
     "assinatura": "pedra_de_estimacao",
     "receita": {
-      "pele": "#353538",
+      "pele": "#ac6945",
       "corpo": {
         "altura": 1.04,
         "compacto": 2.26,
@@ -3795,7 +3842,13 @@
         "barriga": 0.59
       },
       "rosto": {
-        "boca": "sorriso"
+        "olhos": "sereno",
+        "iris": "simples",
+        "sobrancelha": "arqueada",
+        "corOlhos": "#794329",
+        "corSobrancelha": "#281c19",
+        "boca": "larga",
+        "bochecha": 0.58
       },
       "pecas": {
         "chapeu": {
@@ -3858,6 +3911,13 @@
             "#f6ebcb",
             "#343234"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-curto-com-risca",
+          "cores": [
+            "#42291e",
+            "#281c19"
+          ]
         }
       }
     }
@@ -3868,7 +3928,7 @@
     "universo": "Os Pinguins de Madagascar",
     "assinatura": "comando_do_capitao",
     "receita": {
-      "pele": "#262b35",
+      "pele": "#bf855e",
       "corpo": {
         "altura": 1.02,
         "compacto": 2.04,
@@ -3877,7 +3937,13 @@
         "quadril": 0.58
       },
       "rosto": {
-        "boca": "sorriso"
+        "olhos": "fino",
+        "iris": "pequena",
+        "sobrancelha": "brava",
+        "corOlhos": "#6198be",
+        "corSobrancelha": "#161923",
+        "boca": "cerrada",
+        "queixo": -0.6
       },
       "pecas": {
         "chapeu": {
@@ -3923,6 +3989,13 @@
             "#e5a052",
             "#bf7640"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-para-tras",
+          "cores": [
+            "#282e3b",
+            "#161923"
+          ]
         }
       }
     }
@@ -3933,7 +4006,7 @@
     "universo": "Os Pinguins de Madagascar",
     "assinatura": "analise_tatica",
     "receita": {
-      "pele": "#262b35",
+      "pele": "#e6b088",
       "corpo": {
         "altura": 1.1,
         "compacto": 1.57,
@@ -3942,7 +4015,13 @@
         "quadril": 0.16
       },
       "rosto": {
-        "boca": "sorriso"
+        "olhos": "puxado",
+        "iris": "simples",
+        "sobrancelha": "arqueada",
+        "corOlhos": "#6086a2",
+        "corSobrancelha": "#151624",
+        "boca": "pequena",
+        "queixo": 0.45
       },
       "pecas": {
         "chapeu": {
@@ -3996,6 +4075,13 @@
             "#ece1b9",
             "#384d57"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-repartido-liso",
+          "cores": [
+            "#25283c",
+            "#151624"
+          ]
         }
       }
     }
@@ -4006,7 +4092,7 @@
     "universo": "Os Pinguins de Madagascar",
     "assinatura": "truque_do_rico",
     "receita": {
-      "pele": "#262b35",
+      "pele": "#945a3b",
       "corpo": {
         "altura": 1.04,
         "compacto": 2.04,
@@ -4015,7 +4101,15 @@
         "quadril": 0.73
       },
       "rosto": {
-        "boca": "sorriso"
+        "olhos": "felino",
+        "iris": "pequena",
+        "sobrancelha": "grossa",
+        "corOlhos": "#7f9d91",
+        "corSobrancelha": "#161d29",
+        "boca": "presinha",
+        "marcas": [
+          "cicatriz-costurada"
+        ]
       },
       "pecas": {
         "chapeu": {
@@ -4069,6 +4163,13 @@
             "#c39962",
             "#723b33"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-espetado",
+          "cores": [
+            "#2d3344",
+            "#161d29"
+          ]
         }
       }
     }
@@ -4079,7 +4180,7 @@
     "universo": "Os Pinguins de Madagascar",
     "assinatura": "peixe_de_presente",
     "receita": {
-      "pele": "#262b35",
+      "pele": "#f2c9a8",
       "corpo": {
         "altura": 0.9,
         "compacto": 2.4,
@@ -4088,7 +4189,16 @@
         "quadril": 0.61
       },
       "rosto": {
-        "boca": "sorriso"
+        "olhos": "grande",
+        "iris": "grande",
+        "sobrancelha": "preocupada",
+        "corOlhos": "#60a8ca",
+        "corSobrancelha": "#252a39",
+        "boca": "sorriso",
+        "bochecha": 0.5,
+        "marcas": [
+          "blush"
+        ]
       },
       "pecas": {
         "chapeu": {
@@ -4141,6 +4251,13 @@
             "#88b3b9",
             "#d1ddc8",
             "#354e5e"
+          ]
+        },
+        "cabelo": {
+          "id": "cabelo-curto",
+          "cores": [
+            "#3d4250",
+            "#252a39"
           ]
         }
       }
@@ -5150,6 +5267,13 @@
             "#fff0d9",
             "#815535"
           ]
+        },
+        "cabelo": {
+          "id": "cabelo-pontas-altas",
+          "cores": [
+            "#815932",
+            "#5b391e"
+          ]
         }
       },
       "gorroAutomatico": false
@@ -5356,6 +5480,13 @@
             "#515e69",
             "#dba052",
             "#68cfd8"
+          ]
+        },
+        "cabelo": {
+          "id": "cabelo-mechas-desfiadas",
+          "cores": [
+            "#68605c",
+            "#352f2d"
           ]
         }
       },
@@ -5717,5 +5848,11 @@
     "nome": "Arlequina",
     "universo": "Batman",
     "pronto": "arlequina"
+  },
+  {
+    "id": "mulher-gato",
+    "nome": "Mulher-Gato",
+    "universo": "Batman",
+    "pronto": "mulher-gato"
   }
 ]

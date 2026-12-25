@@ -162,6 +162,9 @@
     </table>
     <p class="vazio" id="publica"></p>
 
+    <h2>Replays para salvar</h2>
+    <p id="faltam" class="vazio"></p>
+
     <h2>Última publicada</h2>
     <p id="publicada" class="vazio">Nenhuma desde que o serviço guardou isso.</p>
 
@@ -220,6 +223,10 @@
             ? "Publica sozinha 2 minutos depois de fechar o jogo, ou 45 minutos depois da última partida."
             : "O jogo fechou: publica em até 2 minutos."
           : ""
+
+        el("faltam").textContent = e.faltam?.length
+          ? `${e.faltam.map((m) => `${m.mode} ${m.score.join("–")} (${hora(m.at)})`).join(" · ")}. Salva no Histórico de partidas do jogo.`
+          : "Nenhum: todas as ranqueadas das últimas 24 h têm replay."
 
         const p = e.publicada
         el("publicada").innerHTML = p
