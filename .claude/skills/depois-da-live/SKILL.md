@@ -150,7 +150,8 @@ What the first one taught, on top of the list above:
 
 - `node scripts/obs.mjs` says `live: no` (or OBS is closed). Until then, nothing heavy (see `antes-da-live`).
 - The session is published: `git pull` and look for `content/matches/<date>-*.json` and `.events.json`. If
-  it's missing, ask Luan to press "Publicar sessões" in the Partidas dock (he forgot once).
+  it's missing, see `~/.cache/muanlartins/rocket-league.log` (it publishes by itself about five minutes after the game
+  closes); the sessions wait in `~/.cache/muanlartins/partidas-dock/`, and the dock's "Publicar sessões" still works.
 - One session per live. Since 11-17 a stream back on within 15 min of its end (OBS or the PC down mid-live)
   continues the dock's session, as `videos.py` joins its recordings; before that each restart opened a new one
   (11-09 Valorant, 11-17 Rocket League: the cat at the PC). Two sessions of one live, published: join them into the
