@@ -1535,6 +1535,7 @@
         video.removeAttribute("src")
         video.load()
         tela.classList.remove("on", "entra", "lento")
+        v.classList.remove("on") // its own `visibility` would outlive the monitor's
       }
 
       // --- What happens: only what Luan calls (2026-12-25: "deixar de ser automatizado em toda demolição") -----------
