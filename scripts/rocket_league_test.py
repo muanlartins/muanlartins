@@ -14,9 +14,10 @@ import rl_log  # noqa: E402
 import rocket_league as rl  # noqa: E402
 
 
-def queue_lines(at, playlist, rating):
+def queue_lines(at, playlist, rating, party=1):
     return (f"[0001.00] Matchmaking: Pre-divide PartyLeaderMMR: {rating}\n[0001.00] Matchmaking: PartyLeaderTier=(16)\n"
-            f"[0001.00] Matchmaking: StartMatchmaking at {at} in SAM1 for playlists {playlist} on game server \n")
+            f"[0001.00] Matchmaking: StartMatchmaking at {at} in SAM1 for playlists {playlist} on game server \n"
+            f"[0001.00] Matchmaking: PreferredPlaylists.Length=(1) Party.GetOrderedPartyMemberIDs().Length=({party})\n")
 
 
 def match(i, at, result, playlist=11, **k):
@@ -26,7 +27,7 @@ def match(i, at, result, playlist=11, **k):
 class Points(unittest.TestCase):
     def test_reads_only_single_playlists(self):
         text = queue_lines("2026-12-23 12:06:46", "11", "51.1652") + queue_lines("2026-12-22 12:31:44", "4,3", "122.4")
-        self.assertEqual(rl_log.queues(text), [["2026-12-23T12:06:46Z", 11, 51.1652]])
+        self.assertEqual(rl_log.queues(text), [["2026-12-23T12:06:46Z", 11, 51.1652, 1]])
         self.assertEqual(rl_log.points(51.1652), 1123)
 
     def test_fills_12_23(self):
@@ -141,6 +142,33 @@ class Publishing(unittest.TestCase):
                                      "matches": [match("on", "2026-12-21T10:18:00.000Z", "win"), match("off", "2026-12-21T13:20:00.000Z", "loss")]}
         self.game.publish("teste")
         self.assertEqual([m["id"] for m in json.loads(self.site["content/matches/2026-12-21-1000.json"])["matches"]], ["off"])
+
+    def test_points_moved_off_the_record(self):
+        log = Path(self.dir.name) / "Launch.log"
+        rank = self.game.state["ranks"]["2v2"] = {"tier": "diamond-3", "division": 3, "mmr": 1054}
+        log.write_text(queue_lines("2026-12-22 11:18:30", "11", "48.0", party=2))
+        self.game.follow_log()
+        self.assertEqual(rank["mmr"], 1054)  # in a party it may be someone else's
+        with log.open("a") as f:
+            f.write(queue_lines("2026-12-22 11:20:30", "11", "48.05"))
+        self.game.follow_log()
+        self.assertEqual(rank["mmr"], 1061)
+        # A late line, from before the last match read, doesn't undo it.
+        rank["mmr"], self.game.state["lidas"] = 1047, {"2v2": "2026-12-22T11:25:07.000Z"}
+        with log.open("a") as f:
+            f.write(queue_lines("2026-12-22 11:21:30", "11", "48.1"))
+        self.game.follow_log()
+        self.assertEqual(rank["mmr"], 1047)
+
+    def test_missing_replays(self):
+        rl.REPLAYS = Path(self.dir.name)
+        (rl.REPLAYS / "x.replay").write_bytes(b"")
+        self.game.state["jogadas"] = [{**match(i, rl.iso(time.time() - ago), "win"), "score": [1, 0]} for i, ago in (("old", 90000), ("saved", 900), ("lost", 60))]
+        import aliados
+        real, aliados.properties = aliados.properties, lambda path: {"MatchGUID": "saved"}
+        self.addCleanup(setattr, aliados, "properties", real)
+        self.game.check_replays()
+        self.assertEqual([m["id"] for m in self.game.missing], ["lost"])
 
     def test_refuses_others(self):
         for body, origin in [(self.body(), "https://evil.example"), ({**self.body(), "id": "../../x"}, "https://muanlartins.com.br")]:

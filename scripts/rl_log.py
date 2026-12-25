@@ -4,12 +4,14 @@ Each time he queues, the game logs his rating in the first playlist asked for an
 
     Matchmaking: Pre-divide PartyLeaderMMR: 51.1652
     Matchmaking: StartMatchmaking at 2026-12-23 12:06:46 in SAM1 for playlists 11 on game server
+    Matchmaking: PreferredRegions.Length=(1) … Party.GetOrderedPartyMemberIDs().Length=(2)
 
 The points the game shows are that ×20 + 100 (51.1652 → 1123). Checked on 2026-12-25 against the 59 queues of 12-21 to
 12-23 with a match before them: 55 the same as the scoreboard's total, 2 where the scoreboard hadn't been read, 1 queued
 before the server had counted the match (the rating comes the same as the queue's before, to the last digit: no news),
 1 that moved between two days. Queueing for several playlists sums them, so those are left out; in a party the number is
-the leader's, so a total is only believed when it moves the last one the way the match's result says. The rank in the
+the leader's, so a total is only believed when it moves the last one the way the match's result says, or when he
+queued alone. The rank in the
 log (PartyLeaderTier) is one for every playlist, so it's no use here.
 
 Only reads files: no client on the game's ports, nothing in the game. The logs hold sign-in tokens, so nothing but the
@@ -26,21 +28,25 @@ SOON = timedelta(hours=12)  # a queue later than this after a match doesn't spea
 MMR = re.compile(r"Pre-divide PartyLeaderMMR: (-?[\d.]+)")
 QUEUE = re.compile(r"StartMatchmaking at (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) in .*? for playlists ([\d,]+)")
 
+PARTY = re.compile(r"GetOrderedPartyMemberIDs\(\)\.Length=\((\d+)\)")
+
 
 def when(at: str) -> datetime:
     return datetime.fromisoformat(at.replace("Z", "+00:00"))
 
 
 def queues(text: str) -> list[list]:
-    """[[at, playlist, rating]] of a log's text, for the queues of one playlist."""
-    out, rating = [], None
+    """[[at, playlist, rating, party size]] of a log's text, for the queues of one playlist."""
+    out, rating, queue = [], None, None
     for line in text.splitlines():
         if m := MMR.search(line):
             rating = float(m[1])
         elif m := QUEUE.search(line):
-            if rating is not None and "," not in m[3]:
-                out.append([f"{m[1]}T{m[2]}Z", int(m[3]), rating])
+            queue = [f"{m[1]}T{m[2]}Z", int(m[3]), rating] if rating is not None and "," not in m[3] else None
             rating = None
+        elif queue and (m := PARTY.search(line)):
+            out.append([*queue, int(m[1])])
+            queue = None
     return out
 
 
@@ -76,8 +82,8 @@ class Log:
             with path.open("rb") as f:
                 f.seek(start)
                 raw = f.read()
-            # Up to the last queue's line: a rating whose queue isn't written yet is read again next time.
-            end = raw.rfind(b"StartMatchmaking at ")
+            # Up to the last queue written whole: one still being written is read again next time.
+            end = raw.rfind(b"GetOrderedPartyMemberIDs().Length=")
             end = raw.find(b"\n", end) + 1 if end >= 0 else 0
             new += [q for q in queues(raw[:end].decode("utf-8", "replace")) if (q[0], q[1]) not in have]
             self.read[path.name] = start + end

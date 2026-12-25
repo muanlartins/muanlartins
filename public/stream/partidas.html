@@ -354,6 +354,11 @@
     <p class="note" id="empty">Nenhuma partida ainda. Elas entram sozinhas quando cada uma termina.</p>
     </section>
 
+    <div id="replays" hidden>
+      <h2>Replays <span id="replays-count"></span></h2>
+      <p class="note" id="replays-list"></p>
+    </div>
+
     <h2>Site</h2>
     <button class="primary" id="publish">Publicar sessões</button>
     <p class="note" id="publish-note"></p>
@@ -1544,7 +1549,12 @@
         try {
           const response = await fetch(`${RL}/sessoes`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessoes: sent }) })
           if (!response.ok) throw new Error(response.status)
-          const { publicadas } = await response.json()
+          const { publicadas, faltam = [] } = await response.json()
+          // The last day's ranked matches whose replay he hasn't saved in the game.
+          const at = (m) => new Date(m.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+          $("replays").hidden = !faltam.length
+          $("replays-count").textContent = faltam.length === 1 ? "falta 1" : `faltam ${faltam.length}`
+          $("replays-list").textContent = `${faltam.map((m) => `${m.mode} ${m.score.join("–")} (${at(m)})`).join(" · ")}. Salva no Histórico de partidas do jogo.`
           sozinho = true
           for (const { versao, sessao } of sent) {
             const session = state.sessions.find((s) => s.id === sessao.id)
