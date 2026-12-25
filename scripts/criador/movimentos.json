@@ -2180,6 +2180,121 @@
         "J_Bip_C_UpperChest": 0.5
       },
       "olhar": "frente"
+    },
+    "chegar_correndo": {
+      "fonte": "cmu",
+      "clipe": "104_09",
+      "de": 0.9,
+      "ate": 2.9,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "mostrar_cartao": {
+      "fonte": "cmu",
+      "clipe": "13_27",
+      "de": 16.9,
+      "ate": 19.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "apontar_saida": {
+      "fonte": "cmu",
+      "clipe": "13_26",
+      "de": 19.4,
+      "ate": 22.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "sinal_var": {
+      "fonte": "cmu",
+      "clipe": "28_01",
+      "de": 17.0,
+      "ate": 19.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "reclamar": {
+      "fonte": "cmu",
+      "clipe": "80_48",
+      "de": 3.2,
+      "ate": 8.3,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "bracos_abertos": {
+      "fonte": "cmu",
+      "clipe": "18_10",
+      "de": 3.4,
+      "ate": 5.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "inconformado": {
+      "fonte": "cmu",
+      "clipe": "79_72",
+      "de": 0.5,
+      "ate": 5.2,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "andar_triste": {
+      "fonte": "cmu",
+      "clipe": "82_10",
+      "de": 1.45,
+      "ate": 2.55,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "no_lugar": true
+    },
+    "desmaiado": {
+      "fonte": "ual1",
+      "clipe": "Death01",
+      "no_lugar": true
+    },
+    "agachar_levantar": {
+      "fonte": "cmu",
+      "clipe": "115_07",
+      "de": 0.35,
+      "ate": 1.75,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "agachar_levantar_b": {
+      "fonte": "cmu",
+      "clipe": "115_08",
+      "de": 0.45,
+      "ate": 2.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "trote_carregando": {
+      "fonte": "ual1",
+      "clipe": "Jog_Fwd_Loop",
+      "tronco": {
+        "fonte": "ual2",
+        "clipe": "Walk_Carry_Loop"
+      },
+      "olhar": "frente"
     }
   }
 }

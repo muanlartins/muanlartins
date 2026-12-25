@@ -865,13 +865,14 @@
         <span class="dica" id="pausa-dica"></span>
       </div>
       <!-- The referee (2026-12-18; arbitro.html over the Campeonato): any card by hand, the nurses and the VAR, through
-           `arbitro:comando`. The demolitions' cards come by themselves; these are for everything else. -->
+           `arbitro:comando`. A demolition shows nothing by itself: the Efeitos dock's keys card whoever made
+           the latest, these are for anyone else. -->
       <div class="arbitro" aria-label="Árbitro">
         <select id="arb-quem" title="Quem leva o cartão ou o atendimento"></select>
         <button type="button" class="pequeno amarelo" id="arb-amarelo" title="Cartão amarelo por cima do jogo, com o apito; o filtro de árbitro vem na câmera">Amarelo</button>
         <button type="button" class="pequeno vermelho" id="arb-vermelho" title="Cartão vermelho: o jogador é expulso por cima do jogo">Vermelho</button>
         <button type="button" class="pequeno" id="arb-enfermeiros" title="Os enfermeiros entram com a maca e levam o jogador">Enfermeiros</button>
-        <button type="button" class="pequeno" id="arb-var" title="Congela o jogo e abre o VAR">VAR</button>
+        <button type="button" class="pequeno" id="arb-var" title="Abre o VAR com o replay da última demolição">VAR</button>
         <select id="arb-veredito" title="A decisão do VAR (fecha a revisão)" hidden>
           <option value="">Decisão do VAR…</option>
           <option value="mantido">Lance mantido</option>

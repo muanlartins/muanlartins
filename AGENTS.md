@@ -304,6 +304,16 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   The Campeonato stays alive (its post-game is in memory, and it's mostly HTML), and so do the stand, Pix, Sons,
   Alertas and the filters. Without the Efeitos dock open the switches still happen, showing the load as before. A new
   heavy page: `carga`/`noArDa` in it, its file in the dock's `PESADAS`, its source in `LOAD_ON_AIR`.
+- **The referee** (Luan, 2026-12-18 and 12-25): `public/stream/arbitro.html`, over the Campeonato scene, a corner between
+  the players' list and his camera: football's cards, medics and VAR in Rocket League, on a football pitch in 3D
+  (`arbitro/campo.js`; the set modelled and baked by `scripts/arbitro/blender/campo.py --assar 96 --tamanho 4096`, graded by
+  `tratar.py`; its `campo.glb` and webp are out of git and go to the bucket's `personagens/arbitro/`, where the page
+  looks when the checkout lacks them). **Only he calls it**, never a demolition by itself: the Efeitos dock's Árbitro
+  buttons, F9 yellow, F11 red, F12 the VAR (again: closed as it was; a card's key while it's open: its decision), for
+  whoever made the latest demolition (the dock says who and lights the buttons 20 s), the Pareamento dock's strip for
+  anyone else. In other scenes F9 and F11 are only the Árbitro camera filter raising the card. The VAR replays the
+  demolition's clip (`tipo: "demolicao"` in `scripts/lances.py`, `depois` how long after the hit it was saved), in slow
+  motion through the hit. Its header has the messages; `?demo` plays it.
 - **The Tribunal** (o_JKXSS's idea, 2026-12-15; Luan: "eu sou o juiz", with the culprit, who accuses, the defence and
   the prosecution and the chat watching, "tudo controlado pelo painel", "bem documentada e explícita pra quem tá na
   live"): `public/stream/tribunal.html`, a courtroom in 3D: the judge's bench high at the back under the Σ crest (Luan

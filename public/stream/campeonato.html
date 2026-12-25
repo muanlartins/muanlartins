@@ -4334,8 +4334,8 @@
       }
 
       // The referee (arbitro.html, its own source over this one, 2026-12-18): each demolition with who did it to whom,
-      // their logins and chat names as this page knows them; it counts the cards (a yellow at the first, a red at the
-      // second) and calls the nurses.
+      // their logins and chat names as this page knows them, so his card's key knows whose it is (and the Efeitos dock
+      // lights the buttons).
       function paraOArbitro(e) {
         const lados = ladosDoJogo(ultimo?.jogadores ?? [])
         const pessoa = (p) => p?.nome && { nome: p.nome, time: p.time ?? null, login: loginDe(lados, p), nomeChat: chatDe(lados, p) }

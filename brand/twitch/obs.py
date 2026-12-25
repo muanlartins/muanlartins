@@ -437,7 +437,10 @@ player.update(monitoring_type=MONITOR_AND_OUTPUT, volume=0.7)
 sounds = [player] + [trigger(f"Som · {label}", key) for label, key in (
     ("Palmas", "OBS_KEY_F5"), ("Uuuh", "OBS_KEY_F6"), ("Tambor", "OBS_KEY_F7"))] + [
     trigger("Gatilho · Lance ruim", "OBS_KEY_F2"), trigger("Gatilho · Voltar ao jogo", "OBS_KEY_F4"),
-    trigger("Gatilho · Cinema", "OBS_KEY_F8")]
+    trigger("Gatilho · Cinema", "OBS_KEY_F8"),
+    # the referee (2026-12-25), on whoever made the latest demolition; F10 is Rocket League's
+    trigger("Gatilho · Cartão amarelo", "OBS_KEY_F9"), trigger("Gatilho · Cartão vermelho", "OBS_KEY_F11"),
+    trigger("Gatilho · VAR", "OBS_KEY_F12")]
 # "Lance ruim": a layer hidden at the top of Jogo (below), the camera and its filters in their frame with lance.html's
 # bars over them; the dock shows it, zooms that camera to the whole screen while the filters make Luan Sigma, and hides
 # it. The bars play each time it comes on, and the dock has "Sons" play the sting.
@@ -494,8 +497,8 @@ therapy.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[DUCK])
 championship["settings"]["reroute_audio"] = True
 championship.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # The referee (arbitro.html, 2026-12-18; Luan: a referee for the viewers' tournament, football's cards in Rocket
-# League): its own clear page over the Campeonato's, its moments (a demolition's yellow then red with the whistle, the
-# sending-off and the nurses over the game, the light VAR) drawn only while they play. Its sounds go through OBS and
+# League): its own clear page over the Campeonato's, its moments (the yellow, the red with the sending-off, the medics
+# and the VAR, in a corner on a football pitch) drawn only when he calls them (F9, F11, F12 or the docks). Its sounds go through OBS and
 # into Luan's headphones. The VAR's frozen frame is a screenshot of the game's source asked of OBS (`#obs=`).
 referee = browser("Overlay · Árbitro", "arbitro.html")
 referee["settings"]["reroute_audio"] = True

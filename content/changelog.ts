@@ -147,7 +147,7 @@ export const UPCOMING: Upcoming[] = [
     status: "proximo",
     tag: "live",
     title: "Árbitro no campeonato da torcida",
-    text: "Primeira demolição é amarelo, a segunda é vermelho: apito, expulsão por cima do jogo, enfermeiros com maca, o VAR com a imagem congelada e eu de árbitro na câmera.",
+    text: "Eu dou o cartão na demolição de propósito: apito, amarelo ou expulsão num campo de futebol em 3D, enfermeiros com maca, o VAR com a jogada em câmera lenta e eu de árbitro na câmera.",
   },
 ]
 

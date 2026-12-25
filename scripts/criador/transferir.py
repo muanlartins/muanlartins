@@ -190,6 +190,17 @@ class Fonte:
             soma += Vector((f.x, f.y, 0)).normalized()
             meio += p / 9
         self.giro = Quaternion(CIMA, math.atan2(-1, 0) - math.atan2(soma.y, soma.x))
+        # and plumb: an actor's markers often put the hips behind the feet (the whole body leaning back)
+        P = self.arm.pose.bones
+        desvio, altura = 0.0, 0.0
+        for i in range(9):
+            _, p = self.amostra(acao, a + (b - a) * i / 8)
+            mw = self.arm.matrix_world
+            pes = [self.giro @ (mw @ P[n].head) for n in ("LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase")]
+            desvio += p.y - sum(x.y for x in pes) / 4
+            altura += p.z - sum(x.z for x in pes) / 4
+        self.giro = Quaternion(Vector((1, 0, 0)), math.atan2(desvio, altura)) @ self.giro
+        print("  prumo", round(math.degrees(math.atan2(desvio, altura)), 1))
         meio = self.giro @ meio
         self.origem = Vector((meio.x, meio.y, -piso / self.escala))
 

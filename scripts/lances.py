@@ -70,6 +70,8 @@ CAMPOS = {"tipo": str, "epica": bool, "meu": bool, "kmh": int, "partida": int, "
           # A viewers' match Luan narrates (the Campeonato scene's post-game): the game's match id, the player's
           # in-game name and side, the assist's name.
           "campeonato": str, "autor": str, "lado": int, "assistencia": str, "vitima": str,
+          # How long after the play its clip ends, in ms (the referee's VAR finds the hit in it).
+          "depois": int,
           # A viewers' match Luan plays: a goal of the other side (kept for the Museu's titles, not the post-credits).
           "deles": bool}
 ORIGENS = {"https://muanlartins.com.br", "https://muanlartins.com", "http://localhost:3000", "http://localhost:8126",
