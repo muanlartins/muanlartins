@@ -384,7 +384,7 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
         malha.userData.cor = malha.material
         malha.userData.g = new THREE.ShaderMaterial({
           uniforms: malha.material.uniforms,
-          vertexShader: malha.material.vertexShader.replace("void main(){", "varying float vId; void main(){ vId = (600.0 + float(gl_InstanceID)) * 16.0;"),
+          vertexShader: malha.material.vertexShader.replace("void main(){", "varying float vId; void main(){ vId = (600.0 + float(gl_InstanceID)) * 16.0 + 1.0;"),
           fragmentShader: "uniform sampler2D uMapa; varying vec2 vUv; varying float vD; varying float vId; void main(){ if (texture2D(uMapa, vUv).a < 0.45) discard; gl_FragColor = vec4(0.0, 0.0, vId, vD); }",
         })
       }
