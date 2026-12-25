@@ -106,7 +106,8 @@ Next.js 16, static export (`output: "export"`), Tailwind v4 with the brand token
 with yellow irises, snow and a string of stolen lights round his neck; `scripts/grinch_retrato.py` makes its points
 and the bulbs' masks) puts out the stand's lights (`arquibancada-natal.js`'s `apagar`) and the camera frames'
 (`html.grinch` in `stream.js`/`stream.css`) while it's on, from the Filtros dock's `muanlartins-filtro`, and keeps the
-hat off (`gorro: false`), the Torcedor filter (Luan's idea, 2026-12-05, from his viewers' fans; `filtros/torcedor/`:
+hat off (`gorro: false`), the Pisco filter (2026-12-25, `filtros/pisco/`: an original plush mascot, a speech balloon with a blinking text cursor on
+top, following his eyes, mouth and smile; modelled by `scripts/pisco/modelar.py` in Blender), the Torcedor filter (Luan's idea, 2026-12-05, from his viewers' fans; `filtros/torcedor/`:
 any viewer's 3D character (since 2026-12-10 whatever `elenco.js`'s `exibido` draws for them, as the keyboard's; until
 then the editor's fan) as a mascot's head over his, cut under its neck (`vivo.js`'s `cortar` with `bracos: false`),
 its mouth, eyes and smile following his face, a creator's character's shirt colour painted on his torso; whose is

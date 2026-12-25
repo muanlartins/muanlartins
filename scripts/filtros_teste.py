@@ -31,6 +31,9 @@ A filter that follows a game (Celeste's, from the MuanlartinsLink mod) is tried 
 (?celeste-jogo=…); an argument starting with @ is then one of its steps (public/stream/celeste-sequencia.json's names)
 with the seconds to take screenshots at, sent instead of a one-off (`@entra:1 @dash:0.1,0.3 @morte:0.3,1.2,2.5`).
 
+--gpu draws on the graphics card (WSL's D3D12) instead of the CPU: seconds instead of minutes, for a filter heavy to
+draw (Pisco's fuzz).
+
 The page is served from this checkout's public/ on a free port, with stream/privado/ (the game's files, never
 committed) from the shared checkout when this one is a worktree without it. Out: the screenshots and a contact sheet
 (folha.png) in a new folder under ~/.cache/muanlartins/filtros-teste/, printed at the end. Heavy on the CPU: it
@@ -64,6 +67,7 @@ DEFAULT_TIMES = [0.5, 1, 2, 4, 7]
 JOGOS = {"celeste": (ROOT / "scripts/celeste-mod/simular.py", "celeste-jogo")}
 # The headless shell and the libraries it needs that WSL lacks (unpacked there without sudo).
 DEPS = Path.home() / ".local/lib/chromium-deps/root/usr/lib/x86_64-linux-gnu"
+GPU_ARGS = ["--use-angle=gl-egl", "--ignore-gpu-blocklist", "--enable-gpu"]
 CLOCK = """(() => {
   let vt = performance.now()
   const v0 = vt, d0 = Date.now()
@@ -171,7 +175,7 @@ def step(base, name):
 
 
 async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha=None, tela=(960, 540), limpo=False,
-              opcoes=None):
+              opcoes=None, gpu=False):
     port = serve()
     sim = None
     if jogo:
@@ -179,11 +183,15 @@ async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha
         params = f"{params}&{sim_param}" if params else sim_param
     folder = OUT / f"{filtro}-{time.strftime('%Y%m%d-%H%M%S')}"
     folder.mkdir(parents=True)
-    args = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
+    args = ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", *GPU_ARGS] if gpu else ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]
     if video:
         args.append(f"--use-file-for-fake-video-capture={Path(video).resolve()}")
     if DEPS.exists():
         os.environ["LD_LIBRARY_PATH"] = f"{DEPS}:{os.environ.get('LD_LIBRARY_PATH', '')}"
+    if gpu:
+        # Without these Mesa falls back to the CPU without a word.
+        os.environ["GALLIUM_DRIVER"] = "d3d12"
+        os.environ["LD_LIBRARY_PATH"] = f"/usr/lib/wsl/lib:{os.environ.get('LD_LIBRARY_PATH', '')}"
     shots = []
     async with async_playwright() as p:
         # The headless shell already downloaded, if any (a newer Playwright would want its own).
@@ -197,7 +205,7 @@ async def run(filtro, plan, video, params, seed, jogo=None, visita=None, escolha
         # (MediaPipe logs its own notes as errors: "INFO: …", "W1112 …".)
         page.on("console", lambda m: m.type == "error" and not re.match(r"(INFO|W\d{4})[: ]", m.text) and errors.append(m.text[:300]))
         await page.goto(f"http://127.0.0.1:{port}/stream/filtros.html?debug&cam=fake&modo={filtro}" + (f"&{params}" if params else ""))
-        print("loading the page and its models (a few minutes on the CPU)…", flush=True)
+        print("loading the page and its models…" if gpu else "loading the page and its models (a few minutes on the CPU)…", flush=True)
         # The page, then its trackers (hands, body, face, shoulders: they load from MediaPipe's CDN).
         await page.wait_for_function("window.filtros && window.filtros.vfx && window.filtros.trackers", timeout=900000, polling=1000)
         await page.wait_for_timeout(5000)
@@ -271,7 +279,7 @@ def main():
     opcoes = next((a.split("=", 1)[1] for a in sys.argv[1:] if a.startswith("--opcoes=")), None)
     if opcoes:
         json.loads(opcoes)
-    asyncio.run(run(filtro, plan, video, params, seed, jogo, visita, escolha, tela, "--limpo" in sys.argv, opcoes))
+    asyncio.run(run(filtro, plan, video, params, seed, jogo, visita, escolha, tela, "--limpo" in sys.argv, opcoes, gpu="--gpu" in sys.argv))
 
 
 if __name__ == "__main__":

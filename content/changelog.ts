@@ -611,7 +611,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada, e a minha voz muda junto.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz, o Pisco ou o seu torcedor da arquibancada, e a minha voz muda junto.",
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },
@@ -619,6 +619,7 @@ export const SHIPPED: Shipped[] = [
       { by: "leila_m_30", about: "Filtro do Grinch" },
     ],
     media: [
+      media("filtros-pisco", "Luan de Pisco na câmera: a cabeça é um balão de conversa de pelúcia creme, com um cursor de texto no alto e três bolinhas pulando na testa enquanto pensa, e um suéter azul com três pontos no peito"),
       media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
       media("filtros-torcedor", "Luan com a cabeça e a camisa de três torcedores da arquibancada, de gorro de Natal: o do canal de óculos escuros, um rindo de olhos fechados e outra de fone com a camisa 30", { video: true }),
       media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),
