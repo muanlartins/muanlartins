@@ -750,19 +750,66 @@ def mecha_curta(m, raiz, ponta, largura, volume, desvio=0, mat=0):
 
 
 def penteado_em_v(m):
-    base = linha_padrao(51, 94, 127)
+    base = linha_padrao(56, 95, 130)
+
     def linha(az):
-        return base(az) + 19 * max(0, 1 - abs(az)/26)
-    calota(m, linha, folga=.009)
-    # A continuous V at the hairline, then curved locks swept past the crown.
+        return base(az) + 20 * max(0, 1 - abs(az) / 28)
+
+    calota(m, linha, folga=.005, n_az=48, n_el=14)
+
+    def onda(guia, largura, volume, ponta, mat=0):
+        # Cubic through scalp directions. Sweep the entire section around the head so
+        # its edges tuck under the cap even at the temples and the point of the V.
+        a, b, c, d = (direcao(*p) for p in guia)
+        verts, faces = [], []
+        passos, lados = (13, 8) if volume >= .015 else (10, 6)
+        for i in range(passos + 1):
+            t = i / passos
+            u = 1 - t
+            normal = (u**3 * a + 3 * u * u * t * b + 3 * u * t * t * c + t**3 * d).normalized()
+            rumo = u * u * (b - a) + 2 * u * t * (c - b) + t * t * (d - c)
+            lado = rumo.cross(normal).normalized()
+            arco = math.sin(math.pi * t)
+            raio = (.22 + .87 * arco**.80) * (1 - t**3) + .005
+            altura = .001 * u + volume * arco + ponta * t
+            for j in range(lados):
+                ang = math.tau * j / lados
+                v = (normal + lado * (largura / .09 * raio * math.cos(ang))).normalized()
+                p, _ = superficie(v)
+                verts.append(p + v * U * (altura + .011 * raio * math.sin(ang)))
+                if i:
+                    x = (i - 1) * lados + j
+                    y = (i - 1) * lados + (j + 1) % lados
+                    faces.append((x, y, y + lados, x + lados))
+        faces.extend([tuple(reversed(range(lados))), tuple(range(passos * lados, len(verts)))])
+        m.add(verts, faces, mat)
+
+    mecha_curta(m, (-5, 56), (1, 82), .014, .010, desvio=10, mat=1)
+
+    # Fill below the crest so the cut also reads from behind.
+    onda([(0, 44), (25, 20), (168, 31), (177, 79)], .039, .036, .012)
+    onda([(0, 16), (177, 37), (179, 70), (180, 106)], .041, .025, .010)
     for s in (-1, 1):
-        for j,az in enumerate((8, 19, 32, 46, 58, 73, 88)):
-            mecha_curta(m, (s*az,linha(az)-5), (s*(166-j*8),40+j*10),
-                        .031,.039-j*.004,desvio=-s*14,mat=int(j in (1,5)))
-        mecha_curta(m,(s*72,63),(s*60,107),.016,.005)
-        for j in range(4):
-            mecha_curta(m,(s*(88+j*24),59),(s*(128+j*14),115+j*4),.026,.009,mat=int(j==1))
-    mecha_curta(m,(-3,50),(1,79),.018,.009,desvio=8,mat=1)
+        onda([(s * 58, 31), (s * 133, 46), (s * 154, 74), (s * 167, 106)], .028, .014, .014)
+
+    # The crest sweeps back off centre, above two shorter wings.
+    onda([(1, 75), (-34, 45), (-65, 17), (155, 38)], .025, .025, .040)
+    onda([(-8, 64), (-44, 44), (-110, 26), (177, 41)], .020, .025, .037, 1)
+    onda([(-21, 57), (-61, 41), (-149, 39), (-153, 52)], .025, .019, .029)
+    onda([(14, 62), (18, 34), (111, 28), (131, 42)], .024, .018, .030)
+    onda([(23, 58), (50, 45), (108, 32), (123, 46)], .017, .016, .030, 1)
+    for s in (-1, 1):
+        for guia, largura, volume, ponta, mat in [
+            ([(35, 60), (59, 40), (127, 60), (149, 65)], .024, .014, .027, 0),
+            ([(47, 70), (72, 51), (123, 79), (143, 75)], .015, .009, .020, 1),
+            ([(54, 79), (75, 65), (123, 80), (155, 95)], .024, .012, .017, 0),
+            ([(63, 89), (87, 79), (130, 81), (152, 115)], .017, .008, .012, 0),
+            ([(69, 76), (61, 85), (60, 97), (65, 108)], .012, .004, .006, 0),
+            ([(107, 82), (117, 107), (133, 112), (143, 126)], .022, .006, .008, 0),
+            ([(125, 76), (138, 98), (152, 122), (167, 132)], .022, .008, .009, 0),
+            ([(160, 66), (169, 96), (164, 119), (178, 136)], .028, .007, .009, 0),
+        ]:
+            onda([(s * az, el) for az,el in guia], largura, volume, ponta, mat)
 
 
 def corte_baixo(m, frente, altura, volume):

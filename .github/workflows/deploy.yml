@@ -34,6 +34,8 @@ jobs:
       # against DynamoDB, S3 and Lambda in memory (infra/pix/local) and a fake Google.
       - run: node --test infra/perfil/index.test.mjs infra/perfil/discord.test.mjs infra/comum/agenda.test.mjs infra/sigma/texto.test.mjs infra/sigma/duelo.test.mjs infra/sigma/dedicatorias.test.mjs infra/sigma/corrida.test.mjs infra/sigma/pareamento.test.mjs infra/sigma/lives.test.mjs infra/sigma/renomear.test.mjs scripts/duelo-motor.test.mjs scripts/corrida-motor.test.mjs scripts/torcedor3d.test.mjs scripts/torcedor/torcedor.test.mjs scripts/criador.test.mjs scripts/prejogo-estatisticas.test.mjs scripts/cinema-gesto.test.mjs infra/instagram/index.test.mjs
       - run: node --import ./infra/pix/local/registrar.mjs --test infra/pix/index.test.mjs
+      # Rocket League's points from the game's log, and the sessions publishing themselves (standard library only).
+      - run: python3 scripts/rocket_league_test.py
 
       # Each build gets an id from its own JS (scripts/build_id.py), not Next.js's random one, so a release that
       # changed no code keeps every page byte for byte and Publish sends only the pages that changed.

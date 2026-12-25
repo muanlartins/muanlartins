@@ -215,9 +215,8 @@
 
       // The scene on air: a page in another scene isn't obeyed, and a change of scene (or this source off the air)
       // empties the screen, so a play never shows where nobody asked for it.
-      const obs = window.obsstudio
       try {
-        obs?.getCurrentScene?.((s) => s?.name && (cenaNoAr = s.name))
+        window.obsstudio?.getCurrentScene?.((s) => s?.name && (cenaNoAr = s.name))
       } catch {}
       addEventListener("obsSceneChanged", ({ detail }) => {
         if (detail?.name) cenaNoAr = detail.name

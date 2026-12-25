@@ -1,7 +1,7 @@
 // node --test scripts/criador.test.mjs: the character creator's recipe (receita.js) and who is drawn as what (elenco.js).
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { normalizar, codigoDe, receitaDoCodigo, receitaPadrao, mesmaForma, soAjustes, PADRAO, SLOTS, CAMADAS_DO_ROSTO } from "../public/stream/torcedor3d/receita.js"
+import { slotsDaMascara, normalizar, codigoDe, receitaDoCodigo, receitaPadrao, mesmaForma, soAjustes, PADRAO, SLOTS, CAMADAS_DO_ROSTO } from "../public/stream/torcedor3d/receita.js"
 import { exibido, ehReceita, receitaPadraoDe, receitaDoPronto, prontoDaReceita, PADROES, PRONTOS, ESPECIAIS, ANONIMO } from "../public/stream/torcedor3d/elenco.js"
 import { famosos, idDoPersonagem, refDoPersonagem, PREFIXO } from "../public/stream/torcedor3d/famosos.js"
 
@@ -336,19 +336,57 @@ test("a assinatura conserva as três katanas do Zoro e devolve os acessórios do
   assert.equal(fonte.parent, null)
 })
 
-test("trajes inteiros e máscaras combinam entre si e cedem lugar às peças escolhidas", async () => {
-  const { semConflitos, tiradosPor } = await import("../public/stream/torcedor3d/receita.js")
-  const pecas = [
-    { id: "traje", slot: "cima", ocupa: ["baixo", "pes", "costas", "cintura"] },
-    { id: "mascara", slot: "chapeu", ocupa: ["cabelo", "oculos", "face"] },
-    { id: "cadeira", slot: "cintura", encaixe: { ocupa: ["costas"] } },
-    { id: "campainha", slot: "mao" },
-    { id: "lentes", slot: "oculos" },
-  ]
-  const porId = new Map(pecas.map(p => [p.id, p]))
-  const traje = { cima: { id: "traje" }, chapeu: { id: "mascara" } }
-  assert.deepEqual(semConflitos(traje, porId), { pecas: traje, fora: [] })
-  assert.deepEqual(tiradosPor(traje, "cintura", porId.get("cadeira"), porId), ["cima"])
-  assert.deepEqual(tiradosPor(traje, "oculos", porId.get("lentes"), porId), ["chapeu"])
-  assert.deepEqual(semConflitos({ cintura: { id: "cadeira" }, mao: { id: "campainha" } }, porId).fora, [])
+test("códigos antigos recebem as releituras do catálogo sem apagar as escolhas do torcedor", async () => {
+  const { readFile } = await import("node:fs/promises")
+  const ler = async nome => JSON.parse(await readFile(new URL("./criador/" + nome + ".json", import.meta.url), "utf8"))
+  const anteriores = await ler("receitas-anteriores")
+  const lista = await ler("bases")
+  const bases = await Promise.all(Object.keys(anteriores).map(async id => {
+    const base = lista.find(b => b.id === id)
+    return { id, receita: base.receita ?? await ler("prontos/" + base.pronto) }
+  }))
+  const pecas = bases.flatMap(b => Object.entries(b.receita.pecas).map(([slot, p]) => ({ ...p, slot: slot === "mao2" ? "mao" : slot })))
+  const kit = { anteriores, bases, pecas, rosto: {
+    ...Object.fromEntries(CAMADAS_DO_ROSTO.map(k => [k, bases.map(b => ({ id: b.receita.rosto[k] ?? PADRAO.rosto[k] }))])),
+    marcas: bases.flatMap(b => (b.receita.rosto.marcas ?? []).map(id => ({ id }))),
+  } }
+  for (const { id, receita } of bases) {
+    const codigo = codigoDe(anteriores[id])
+    const salva = receitaDoCodigo(codigo)
+    const nova = normalizar(salva, kit)
+    assert.deepEqual(nova, normalizar(receita), id)
+    assert.deepEqual(normalizar(nova, kit), nova)
+    assert.equal(codigoDe(salva), codigo)
+    if (anteriores[id].pecas.cima?.id.startsWith("traje-de-")) {
+      for (const slot of ["cima", "baixo", "pes"]) assert(nova.pecas[slot], id)
+    }
+  }
+  const personalizada = structuredClone(anteriores.kevin)
+  personalizada.rosto.corOlhos = "#453819"
+  assert.equal(normalizar(personalizada, kit).rosto.corOlhos, "#453819")
+  const mix = structuredClone(anteriores.bulbasaur)
+  mix.pecas.mao = anteriores["hector-salamanca"].pecas.mao
+  mix.pele = "#c45132"
+  const vestido = normalizar(mix, kit)
+  assert.equal(vestido.pele, mix.pele)
+  assert.deepEqual(vestido.pecas.mao, mix.pecas.mao)
+  assert.equal(vestido.pecas.cima.id, "camiseta")
+  assert(!vestido.pecas.chapeu)
+})
+
+test("a máscara sai com os detalhes originais e preserva os acessórios trocados", () => {
+  const catalogo = { mascaras: {
+    casca: { slot: "chapeu", detalhes: { oculos: "olhar", face: "bico" } },
+    visor: { slot: "face", detalhes: {} },
+  } }
+  const pecas = { chapeu: { id: "casca" }, oculos: { id: "olhar", cores: ["#330099"] },
+    face: { id: "bico" }, mao: { id: "banana" } }
+  assert.deepEqual(slotsDaMascara(pecas, catalogo, "chapeu"), ["chapeu", "oculos", "face"])
+  assert.deepEqual(slotsDaMascara(pecas, catalogo, "oculos"), [])
+  assert.deepEqual(slotsDaMascara(pecas, {}, "chapeu"), [])
+  pecas.oculos.id = "aviador"
+  for (const s of slotsDaMascara(pecas, catalogo, "chapeu")) delete pecas[s]
+  assert.deepEqual(Object.keys(pecas), ["oculos", "mao"])
+  pecas.face = { id: "visor" }
+  assert.deepEqual(slotsDaMascara(pecas, catalogo, "face"), ["face"])
 })

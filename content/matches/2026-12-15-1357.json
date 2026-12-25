@@ -16,7 +16,7 @@
     "1v1": {
       "tier": "unranked",
       "division": 1,
-      "mmr": 662
+      "mmr": 678
     }
   },
   "outputs": [
@@ -334,7 +334,7 @@
     {
       "at": "2026-12-15T17:30:29.279Z",
       "mode": "2v2",
-      "tier": "unranked",
+      "tier": "diamond-3",
       "division": 4,
       "mmr": 1071
     },

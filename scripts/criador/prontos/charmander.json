@@ -1,30 +1,69 @@
 {
   "v": 1,
-  "pele": "#fa9643",
+  "pele": "#e99f6f",
   "corpo": {
-    "altura": 0.97,
-    "compacto": 2.2
+    "altura": 0.95,
+    "compacto": 0.88,
+    "forte": 0.24
   },
   "rosto": {
-    "olhos": "grande",
-    "nariz": "nenhum",
-    "boca": "sorriso"
+    "olhos": "puxado",
+    "iris": "grande",
+    "sobrancelha": "brava",
+    "nariz": "traco",
+    "boca": "larga",
+    "marcas": [
+      "riscos-nas-bochechas"
+    ],
+    "corOlhos": "#127da9",
+    "corSobrancelha": "#873020",
+    "olhosTam": 0.2,
+    "bochecha": 0.18
   },
   "pecas": {
-    "chapeu": {
-      "id": "mascara-de-brasa",
+    "cabelo": {
+      "id": "cabelo-topete-varrido",
       "cores": [
-        "#ff9949",
-        "#338fb6",
-        "#182039"
+        "#f04c1c",
+        "#ffa719"
       ]
     },
     "cima": {
-      "id": "traje-de-brasa",
+      "id": "jaqueta-ajustada",
       "cores": [
-        "#fa9643",
-        "#ffe2a1",
-        "#f34527"
+        "#f57723",
+        "#ffb73e",
+        "#ffffda"
+      ]
+    },
+    "pescoco": {
+      "id": "capuz-abaixado",
+      "cores": [
+        "#f57923",
+        "#ffd48b",
+        "#fff1c2"
+      ]
+    },
+    "baixo": {
+      "id": "bermuda",
+      "cores": [
+        "#432a33",
+        "#f37a22"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#ed4a20",
+        "#fff2ce"
+      ]
+    },
+    "costas": {
+      "id": "cauda-de-fogo",
+      "cores": [
+        "#fa8121",
+        "#f03815",
+        "#ffe65a"
       ]
     }
   },
