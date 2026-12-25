@@ -292,6 +292,20 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `teatro:cena`. `?demo` plays sample acts; `?ponte` relays the dock's messages through a local server's
   `/teatro/comando` and `/teatro/cena` (the Oficina's vitrine and a browser share no storage; `teatro-painel.html` is
   the tab on a page of its own), and the copy the Sala dock draws in its Vitrine list stays silent.
+- **The Ringue** (Luan, 2026-12-18: the chat's disputes settled in a boxing match, him narrating): the "Ringue" scene
+  is `public/stream/ringue.html`, a boxing hall in 3D (built in Blender: `ringue/arena/`, `ringue/arena.js`) with two
+  viewers as the fighters on motion-captured boxing (`ringue/corpo.js` over `criarVivo`), a referee, the crowd by side
+  (`plateia3d.js`) and its sound (`ringue/som.js`, CC0 recordings). The fight is `ringue/luta.js`, pure and seeded: who
+  wins is **one draw** whose odds the chat's support tilts, from 50/50 to 70/30 at most, and the fight shown is the
+  most dramatic of the simulated ones that end so. The Sala dock's Ringue tab (`ringue/painel.js`) runs it: who fights
+  (two logins), over what, how long; the two wait in their corners while the chat cheers (`!vermelho`, `!azul`,
+  `!torco <nome>`; `ringue/apoio.js`: one side each, changeable, weighing by the log of their Σ, repeats up to double),
+  whoever cheers taking a front chair on their side with their name; "Tocar o gongo" closes the support and plays the
+  walk-on and the fight. **Support, never a bet** (Luan): nothing is spent, staked or won, and nobody picks a punch;
+  what comes after the bell is only noise. The winner "tem a razão". Storage: `ringue:luta` (the dock's: the fight and
+  its seed), `ringue:apoio`, `ringue:resultado` and `ringue:cena` (the scene's). One page load is one fight: another
+  fight reloads the page, and a scene left mid-fight plays it again from the walk-on with the same winner. `?demo`
+  plays a sample fight; `scripts/ringue-luta.test.mjs` and `scripts/ringue-apoio.test.mjs` pin the rules.
 - **Heavy scenes load when they come on, under the Cortina** (2026-12-18, Luan: their entrances looked broken, and
   "a gente realmente quer evitar carregamentos ou que páginas consumam nossos recursos quando não estão sendo usadas";
   no preloading, unloaded after use): the 3D rooms' sources (Festa, Tribunal's two, Cinema, Oficina's two, Aula,

@@ -179,9 +179,10 @@ class Fonte:
 
     origem = Vector((0, 0, 0))
 
-    def aprumar(self, acao, a, b, piso=0.0):
+    def aprumar(self, acao, a, b, piso=0.0, prumo=True):
         """A capture's take starts anywhere on the studio's floor, facing anywhere: turned so the stretch's mean
-        front is ours, and brought to the origin (`piso` lifts or lowers it, in our metres)."""
+        front is ours, and brought to the origin (`piso` lifts or lowers it, in our metres; `prumo` False
+        leaves the lean, for a boxer's guard or somebody on the floor)."""
         self.giro, self.origem = Quaternion(), Vector((0, 0, 0))
         soma, meio = Vector((0, 0, 0)), Vector((0, 0, 0))
         for i in range(9):
@@ -199,8 +200,9 @@ class Fonte:
             pes = [self.giro @ (mw @ P[n].head) for n in ("LeftFoot", "RightFoot", "LeftToeBase", "RightToeBase")]
             desvio += p.y - sum(x.y for x in pes) / 4
             altura += p.z - sum(x.z for x in pes) / 4
-        self.giro = Quaternion(Vector((1, 0, 0)), math.atan2(desvio, altura)) @ self.giro
-        print("  prumo", round(math.degrees(math.atan2(desvio, altura)), 1))
+        if prumo:
+            self.giro = Quaternion(Vector((1, 0, 0)), math.atan2(desvio, altura)) @ self.giro
+            print("  prumo", round(math.degrees(math.atan2(desvio, altura)), 1))
         meio = self.giro @ meio
         self.origem = Vector((meio.x, meio.y, -piso / self.escala))
 
@@ -323,7 +325,7 @@ def fazer_clipe(fonte, nome, spec, fontes=None):
     vel = spec.get("velocidade", 1.0)
     n = max(1, round((b - a) / vel))
     if fonte.bvh:
-        fonte.aprumar(acao, a, b, spec.get("piso", 0))
+        fonte.aprumar(acao, a, b, spec.get("piso", 0), spec.get("prumo", True))
     # a loop out of a capture (`laco`: seconds): its end melts into what came before its start, so it wraps
     laco = spec.get("laco", 0) * fps_fonte
     if laco:

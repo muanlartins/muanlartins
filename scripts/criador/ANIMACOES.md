@@ -57,6 +57,7 @@ fontes/*.glb ──transferir.py (Blender)──▶ movimentos.glb ──kit─�
      + Consume, `sentado_pegando` = + PickUp_Table; 2026-12-12).
    - `laco`: seconds of a capture's end melted into what came before its start, so a real take loops without a jump;
    - `piso`: metres to lift (or lower) a take whose feet don't land on the floor.
+   - `prumo`: false keeps a take's lean (a boxer's guard, somebody lying down); the rest are stood up plumb.
    A CMU take has no clip names: its source has a `pasta` and a `mapa` (`cmu`), `clipe` is the take's file (`05_01`),
    and `de`/`ate` cut it. The take is turned to face our front and brought to the origin by itself.
 3. **Build it:**

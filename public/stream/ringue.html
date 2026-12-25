@@ -1,0 +1,2647 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Ringue · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source, 1920×1080. The "Ringue" (Luan, 2026-12-18, from the Oficina: "resolução de conflitos… uma
+      cena caricata de briga de ringue de boxe, com dois viewers lutando", a full ring, each side's people in the chairs
+      backing their fighter, the crowd on the four sides, Luan narrating, "cinco minutinhos de porrada, em tom de
+      brincadeira"; then: the chat cheers and throws money as support, never as a bet, "quem tiver mais apoio pode ter
+      mais chance de ganhar", and the fight itself random but well thought out, "com uma animação de luta muito boa e
+      um algoritmo bom pra decidir a luta").
+
+      A boxing arena in 3D, the Tribunal's and the Festa's family (three.js, the kit's characters, toon and navy
+      outlines): the ring with its four posts (red and blue corners), ropes and the Σ on the canvas, ringside chairs on
+      the red side and on the blue side with each fighter's people in their colour, bleachers behind on the four sides,
+      the hanging scoreboard and the light rig. The fight is ringue/luta.js: who wins is ONE draw whose odds the support
+      moves (50/50 at most 70/30), then the story is the best of hundreds of simulated fights with that winner (stamina,
+      guard, momentum, desperation, combos of jab, direto, gancho and uppercut, blocks, dodges, counters, knockdowns
+      with the referee's count). The page plays it: the punches are Quaternius's clips retargeted
+      (scripts/criador/movimentos.json, boxe_*), the gloves on the hands by IK at the moment of contact, the hit's
+      reaction, slow motion and a close cut on the big ones, a director between the wide, the side and the low shots.
+
+      LIVE (no ?demo nor ?a): the Sala dock's Ringue tab (ringue/painel.js) says who fights, in `ringue:luta`. The two
+      wait in their corners while the chat cheers (`!vermelho`, `!azul`, `!torco <nome>`: ringue/apoio.js has what each
+      cheer weighs; no Σ is spent), whoever cheers taking a chair on their side with their name over them; the dock's
+      bell closes the support, draws the winner and plays the fight. Cheers during it only stir the crowd. One page load
+      is one fight: another one (or none: "Ringue livre") reloads the page. The support is kept in `ringue:apoio` and the
+      result in `ringue:resultado`, so a scene left mid-fight plays it again from the walk-on with the same winner.
+
+      ?a=<login>&b=<login> the fighters (red, blue); ?apoioA=&apoioB= the support (any numbers); ?semente= the draw;
+      ?rounds=3&duracao=90 the rounds. ?demo a sample fight with sample people; ?captura moves the clock by
+      window.__captura.avancar(t) (the preview's video, sound logged for renderizarSom); ?mudo no sound.
+    -->
+    <script>
+      // ?captura: the page's clock is the capture's, so the blends and everything else take their real time on video
+      if (new URLSearchParams(location.search).has("captura")) {
+        let agora = 0
+        performance.now = () => agora
+        window.__relogioCaptura = (ms) => (agora = ms)
+      }
+    </script>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+    <style>
+      body {
+        background: #05070f;
+      }
+      .stage {
+        position: relative;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        background: #05070f;
+      }
+      #arena {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      /* ---------- the scorebug ---------- */
+      #placar {
+        position: absolute;
+        top: 34px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: grid;
+        grid-template-columns: 560px 190px 560px;
+        align-items: stretch;
+        filter: drop-shadow(0 8px 22px rgba(0, 0, 0, 0.55));
+        transition: opacity 0.5s, transform 0.5s;
+      }
+      #placar.fora {
+        opacity: 0;
+        transform: translate(-50%, -30px);
+      }
+      .lado {
+        display: grid;
+        grid-template-columns: 84px 1fr;
+        gap: 14px;
+        padding: 12px 18px;
+        background: linear-gradient(180deg, #0d1736, #071029);
+        border: 3px solid var(--cor);
+        color: #fff;
+        position: relative;
+      }
+      .lado.b {
+        grid-template-columns: 1fr 84px;
+        text-align: right;
+      }
+      .lado.b .rosto {
+        order: 2;
+      }
+      .rosto {
+        width: 84px;
+        height: 84px;
+        border-radius: 50%;
+        background: var(--cor);
+        border: 3px solid #fff;
+        overflow: hidden;
+      }
+      .rosto canvas {
+        width: 100%;
+        height: 100%;
+      }
+      .canto {
+        font: 700 15px/1 "Space Grotesk", sans-serif;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--cor-clara);
+      }
+      .nome {
+        font: 700 34px/1.05 "Space Grotesk", sans-serif;
+        margin: 4px 0 8px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .barra {
+        height: 16px;
+        background: #1c2547;
+        border: 2px solid #000;
+        position: relative;
+        overflow: hidden;
+      }
+      .barra i {
+        position: absolute;
+        inset: 0;
+        transform-origin: left;
+        background: linear-gradient(90deg, var(--cor), var(--cor-clara));
+        transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      .barra i.rastro {
+        background: #fff;
+        transition: transform 1.1s 0.35s ease-in;
+      }
+      .lado.b .barra i {
+        transform-origin: right;
+      }
+      .folego {
+        height: 7px;
+        margin-top: 5px;
+        background: #1c2547;
+        position: relative;
+        overflow: hidden;
+      }
+      .folego i {
+        position: absolute;
+        inset: 0;
+        transform-origin: left;
+        background: #ffd166;
+        transition: transform 0.5s;
+      }
+      .lado.b .folego i {
+        transform-origin: right;
+      }
+      .quedas {
+        position: absolute;
+        bottom: -26px;
+        font: 700 14px/1 "Space Grotesk", sans-serif;
+        letter-spacing: 0.12em;
+        color: #ffd166;
+      }
+      .lado.a .quedas {
+        left: 20px;
+      }
+      .lado.b .quedas {
+        right: 20px;
+      }
+      #relogio {
+        background: #fff;
+        color: #001447;
+        display: grid;
+        place-items: center;
+        align-content: center;
+        gap: 4px;
+        border-top: 3px solid #fff;
+        border-bottom: 3px solid #fff;
+      }
+      #round {
+        font: 700 16px/1 "Space Grotesk", sans-serif;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+      }
+      #tempo {
+        font: 700 52px/1 "Space Grotesk", sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      /* ---------- the support ---------- */
+      #apoio {
+        position: absolute;
+        left: 50%;
+        bottom: 44px;
+        width: 1000px;
+        transform: translateX(-50%);
+        color: #fff;
+        transition: opacity 0.6s, transform 0.6s;
+        filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.6));
+      }
+      .ao-vivo #apoio {
+        left: 930px; /* clear of his camera */
+        bottom: 176px; /* and over the captions */
+      }
+      #apoio.fora {
+        opacity: 0;
+        transform: translate(-50%, 30px);
+      }
+      #apoio .titulo {
+        text-align: center;
+        font: 700 16px/1 "Space Grotesk", sans-serif;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        margin-bottom: 10px;
+        text-shadow: 0 2px 8px #000;
+      }
+      #apoio .cabo {
+        display: flex;
+        height: 40px;
+        border: 3px solid #fff;
+        background: #0d1736;
+        overflow: hidden;
+      }
+      #apoio .cabo div {
+        display: flex;
+        align-items: center;
+        padding: 0 16px;
+        font: 700 21px/1 "Space Grotesk", sans-serif;
+        white-space: nowrap;
+        transition: flex-grow 1.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      #apoio .ca {
+        background: linear-gradient(90deg, #8f1521, #e23744);
+      }
+      #apoio .cb {
+        background: linear-gradient(90deg, #2554d8, #123088);
+        justify-content: flex-end;
+      }
+      #apoio .chances {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 8px;
+        font: 600 18px/1 "Space Grotesk", sans-serif;
+        text-shadow: 0 2px 8px #000;
+      }
+      #apoio .chances b {
+        font-size: 26px;
+      }
+      #apoio .como {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 14px;
+        font: 700 24px/1 "Space Grotesk", sans-serif;
+      }
+      #apoio .como span {
+        padding: 10px 18px;
+        background: #071029;
+        border-left: 6px solid #ff7a83;
+      }
+      #apoio .como span + span {
+        border-left: 0;
+        border-right: 6px solid #8fb0ff;
+      }
+      /* the live's wait: who, over what, and who's cheering */
+      #espera {
+        position: absolute;
+        top: 34px;
+        left: 50%;
+        transform: translateX(-50%);
+        max-width: 1500px;
+        padding: 20px 44px 22px;
+        text-align: center;
+        color: #fff;
+        background: linear-gradient(180deg, #0d1736, #071029);
+        border-bottom: 8px solid #ffd166;
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+        transition: opacity 0.5s;
+      }
+      #espera.fora {
+        opacity: 0;
+      }
+      #espera h1 {
+        margin: 0;
+        font: 700 56px/1.1 "Space Grotesk", sans-serif;
+        white-space: nowrap;
+      }
+      #espera h1 .a {
+        color: #ff9a9f;
+      }
+      #espera h1 .b {
+        color: #9db9ff;
+      }
+      #espera p {
+        margin: 8px 0 0;
+        font: 600 28px/1.25 "Space Grotesk", sans-serif;
+      }
+      #chegadas {
+        position: absolute;
+        left: 40px;
+        right: 40px;
+        bottom: 306px; /* over his camera */
+        height: 0;
+      }
+      #chegadas div {
+        position: absolute;
+        bottom: 0;
+        padding: 10px 18px;
+        color: #fff;
+        background: #071029;
+        font: 700 26px/1 "Space Grotesk", sans-serif;
+        white-space: nowrap;
+        transition: bottom 0.3s, opacity 0.4s;
+        animation: chegada 0.35s ease-out;
+      }
+      #chegadas .a {
+        left: 0;
+        border-left: 8px solid #e23744;
+      }
+      #chegadas .b {
+        right: 0;
+        border-right: 8px solid #2f6bff;
+      }
+      @keyframes chegada {
+        from {
+          opacity: 0;
+          transform: translateY(24px);
+        }
+      }
+      /* while another fight loads */
+      #subindo {
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        display: grid;
+        place-content: center;
+        gap: 14px;
+        text-align: center;
+        color: #fff;
+        background: #001447;
+        transition: opacity 0.5s;
+      }
+      #subindo b {
+        font: 700 96px/1 "Space Grotesk", sans-serif;
+      }
+      #subindo span {
+        font: 600 32px/1 "Space Grotesk", sans-serif;
+        color: #ffd166;
+      }
+      #subindo.fora {
+        opacity: 0;
+      }
+      #camera {
+        position: absolute;
+        left: 1472px;
+        top: 814px;
+        width: 416px;
+        height: 234px;
+      }
+      /* ---------- the calls ---------- */
+      #chamada {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 40%;
+        text-align: center;
+        pointer-events: none;
+      }
+      #chamada span {
+        display: inline-block;
+        font: 700 150px/1 "Space Grotesk", sans-serif;
+        letter-spacing: -0.02em;
+        color: #fff;
+        -webkit-text-stroke: 6px #001447;
+        paint-order: stroke fill;
+        text-shadow: 0 10px 0 #001447, 0 0 60px rgba(255, 209, 102, 0.6);
+        transform: scale(0);
+        opacity: 0;
+      }
+      #chamada span.on {
+        animation: chamada 1.6s cubic-bezier(0.2, 1.4, 0.3, 1) forwards;
+      }
+      /* the count beside the referee, never over his face; a fall's word under the faces */
+      #chamada span.contagem {
+        position: absolute;
+        left: 68%;
+        top: -60px;
+        font-size: 260px;
+      }
+      #chamada span.baixa {
+        position: relative;
+        top: 330px;
+      }
+      #chamada span.alta {
+        position: relative;
+        top: -270px;
+      }
+      #chamada span.pequena {
+        font-size: 84px;
+      }
+      #chamada span.ouro {
+        color: #ffd166;
+      }
+      #chamada span.vermelha {
+        color: #ff5a64;
+      }
+      #chamada span.azul {
+        color: #6f9bff;
+      }
+      @keyframes chamada {
+        0% {
+          transform: scale(2.4) rotate(-4deg);
+          opacity: 0;
+        }
+        14% {
+          transform: scale(1) rotate(-2deg);
+          opacity: 1;
+        }
+        80% {
+          transform: scale(1.06) rotate(-2deg);
+          opacity: 1;
+        }
+        100% {
+          transform: scale(1.12) rotate(-2deg);
+          opacity: 0;
+        }
+      }
+      #golpe {
+        position: absolute;
+        pointer-events: none;
+        font: 700 46px/1 "Space Grotesk", sans-serif;
+        color: #ffd166;
+        -webkit-text-stroke: 4px #001447;
+        paint-order: stroke fill;
+        text-transform: uppercase;
+        opacity: 0;
+        transform: translate(-50%, -50%);
+      }
+      #golpe.on {
+        animation: golpe 0.9s ease-out forwards;
+      }
+      @keyframes golpe {
+        0% {
+          opacity: 0;
+          transform: translate(-50%, -50%) scale(0.4);
+        }
+        20% {
+          opacity: 1;
+          transform: translate(-50%, -70%) scale(1.15);
+        }
+        100% {
+          opacity: 0;
+          transform: translate(-50%, -140%) scale(1);
+        }
+      }
+      /* ---------- the cards ---------- */
+      .cartao {
+        position: absolute;
+        left: 50%;
+        transform: translate(-50%, 20px);
+        opacity: 0;
+        transition: opacity 0.5s, transform 0.5s;
+        background: #fff;
+        color: #001447;
+        border: 4px solid #001447;
+        box-shadow: 10px 10px 0 #001447;
+        padding: 22px 40px;
+        text-align: center;
+      }
+      .cartao.on {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .cartao .eyebrow {
+        font: 700 16px/1 "Space Grotesk", sans-serif;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: #002fa7;
+      }
+      .cartao h2 {
+        font: 700 54px/1.05 "Space Grotesk", sans-serif;
+        margin: 10px 0 6px;
+      }
+      .cartao p {
+        font: 600 22px/1.3 "Space Grotesk", sans-serif;
+        margin: 0;
+      }
+      #intervalo {
+        top: 640px;
+        left: 340px;
+      }
+      #veredito {
+        top: 700px;
+        padding: 26px 56px;
+      }
+      #veredito h2 {
+        font-size: 72px;
+      }
+      #veredito .razao {
+        display: inline-block;
+        margin-top: 12px;
+        background: #ffd166;
+        border: 3px solid #001447;
+        padding: 8px 22px;
+        font: 700 30px/1 "Space Grotesk", sans-serif;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+      }
+      /* ---------- the intro ---------- */
+      #apresentacao {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-columns: 1fr 200px 1fr;
+        align-items: center;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.6s;
+      }
+      #apresentacao.on {
+        opacity: 1;
+      }
+      #apresentacao .ficha,
+      #vs {
+        transition: opacity 0.4s;
+        opacity: 0;
+      }
+      #apresentacao[data-foco="a"] .ficha.a,
+      #apresentacao[data-foco="b"] .ficha.b,
+      #apresentacao[data-foco="vs"] .ficha,
+      #apresentacao[data-foco="vs"] #vs {
+        opacity: 1;
+      }
+      .ficha {
+        justify-self: center;
+        text-align: center;
+        color: #fff;
+        transform: translateY(300px);
+        /* a plate of their corner's: the hall's lit signs pass right behind the names */
+        padding: 18px 44px 16px;
+        background: linear-gradient(180deg, #0d1736, #071029);
+        border-bottom: 8px solid var(--cor-clara);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+      }
+      #apresentacao[data-foco="a"] .ficha.a,
+      #apresentacao[data-foco="b"] .ficha.b {
+        transform: translateY(-40px) scale(1.25);
+      }
+      .ficha .canto {
+        font-size: 20px;
+      }
+      .ficha .nome {
+        font-size: 66px;
+        text-shadow: 0 6px 0 #001447;
+        -webkit-text-stroke: 3px #001447;
+        paint-order: stroke fill;
+      }
+      .ficha.a {
+        --cor-clara: #ff7a83;
+      }
+      .ficha.b {
+        --cor-clara: #8fb0ff;
+      }
+      #apresentacao[data-foco="vs"] .ficha {
+        transform: translateY(-360px);
+      }
+      #vs {
+        justify-self: center;
+        transform: translateY(-360px);
+        font: 700 120px/1 "Space Grotesk", sans-serif;
+        color: #ffd166;
+        -webkit-text-stroke: 6px #001447;
+        paint-order: stroke fill;
+        text-shadow: 0 8px 0 #001447;
+      }
+      #faixa-topo {
+        position: absolute;
+        top: 34px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: #ffd166;
+        color: #001447;
+        border: 4px solid #001447;
+        box-shadow: 8px 8px 0 #001447;
+        padding: 12px 30px;
+        font: 700 28px/1 "Space Grotesk", sans-serif;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        opacity: 0;
+        transition: opacity 0.5s;
+      }
+      #faixa-topo.on {
+        opacity: 1;
+      }
+      #som-aviso {
+        position: absolute;
+        right: 32px;
+        bottom: 32px;
+        padding: 14px 22px;
+        background: #001447;
+        color: #fff;
+        border: 2px solid #ffd166;
+        font-size: 24px;
+        font-weight: 700;
+        z-index: 30;
+      }
+      #flash {
+        position: absolute;
+        inset: 0;
+        background: #fff;
+        opacity: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage" data-sem-neve>
+      <canvas id="arena" width="1920" height="1080"></canvas>
+      <div id="apresentacao">
+        <div class="ficha a"><div class="canto">Canto vermelho</div><div class="nome" id="ficha-a"></div></div>
+        <div id="vs">VS</div>
+        <div class="ficha b"><div class="canto">Canto azul</div><div class="nome" id="ficha-b"></div></div>
+      </div>
+      <div id="faixa-topo">Resolução de conflitos</div>
+      <section id="placar" class="fora">
+        <div class="lado a" style="--cor: #e23744; --cor-clara: #ff7a83">
+          <div class="rosto" id="rosto-a"></div>
+          <div>
+            <div class="canto">Canto vermelho</div>
+            <div class="nome" id="nome-a"></div>
+            <div class="barra"><i class="rastro" id="rastro-a"></i><i id="vida-a"></i></div>
+            <div class="folego"><i id="folego-a"></i></div>
+          </div>
+          <div class="quedas" id="quedas-a"></div>
+        </div>
+        <div id="relogio"><div id="round">Round 1</div><div id="tempo"></div></div>
+        <div class="lado b" style="--cor: #2f6bff; --cor-clara: #8fb0ff">
+          <div class="rosto" id="rosto-b"></div>
+          <div>
+            <div class="canto">Canto azul</div>
+            <div class="nome" id="nome-b"></div>
+            <div class="barra"><i class="rastro" id="rastro-b"></i><i id="vida-b"></i></div>
+            <div class="folego"><i id="folego-b"></i></div>
+          </div>
+          <div class="quedas" id="quedas-b"></div>
+        </div>
+      </section>
+      <div id="golpe"></div>
+      <div id="chamada"><span id="chamada-texto"></span></div>
+      <section id="apoio" class="fora">
+        <div class="titulo">Apoio da torcida</div>
+        <div class="cabo"><div class="ca" id="apoio-a"></div><div class="cb" id="apoio-b"></div></div>
+        <div class="chances"><span>Chance de vitória <b id="chance-a"></b></span><span><b id="chance-b"></b> chance de vitória</span></div>
+        <div class="como" id="apoio-como" hidden><span>!vermelho no chat</span><span>!azul no chat</span></div>
+      </section>
+      <section id="espera" class="fora"><h1 id="espera-quem"></h1><p id="espera-motivo"></p></section>
+      <div id="chegadas"></div>
+      <div id="camera" hidden></div>
+      <div id="subindo" hidden><b>Ringue</b><span id="subindo-quem"></span></div>
+      <section id="intervalo" class="cartao">
+        <div class="eyebrow" id="intervalo-eyebrow">Fim do round 1</div>
+        <h2 id="intervalo-titulo">10 – 9</h2>
+        <p id="intervalo-texto"></p>
+      </section>
+      <section id="veredito" class="cartao">
+        <div class="eyebrow" id="veredito-como">Venceu por nocaute</div>
+        <h2 id="veredito-nome"></h2>
+        <div class="razao">Tem a razão</div>
+      </section>
+      <div id="flash"></div>
+      <div id="som-aviso" hidden>Clique para ligar o som</div>
+    </main>
+    <script src="stream.js"></script>
+    <script type="module">
+      import * as THREE from "three"
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { ehReceita, exibido } from "./torcedor3d/elenco.js"
+      import { codigoDe } from "./torcedor3d/receita.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+      import { chances, escolherLuta, GOLPES } from "./ringue/luta.js"
+      import { angulo, apice, contornar, criarAndar, criarCorpo } from "./ringue/corpo.js"
+      import { baixarSons, montarSom } from "./ringue/som.js"
+      import { criarApoio, ladoDaMensagem } from "./ringue/apoio.js"
+      import { criarPlateia } from "./plateia3d.js"
+      import { medirAssento } from "./torcedor3d/assento.js"
+      import { montarArena } from "./ringue/arena.js"
+
+      const $ = (id) => document.getElementById(id)
+      const CAPTURA = params.has("captura")
+      const OLHO = params.get("olho")
+      const DEMO = params.has("demo") || CAPTURA
+      const MUDO = params.has("mudo")
+      const NATALINO = params.has("natal") ? params.get("natal") !== "0" : dezembro()
+      const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+      const W = 1920
+      const H = 1080
+      const V3 = THREE.Vector3
+      const NAVY = "#001447"
+      const VERMELHO = "#e23744"
+      const AZUL = "#2f6bff"
+      const lerp = (a, b, k) => a + (b - a) * k
+      const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
+      const suave = (k) => k * k * (3 - 2 * k)
+
+      // ---------- who ----------
+      // live: the dock's fight (ringue/painel.js); already over, or none, and the ring is free
+      const AO_VIVO = !DEMO && !params.has("a")
+      const guardado = (k) => {
+        try {
+          return JSON.parse(localStorage.getItem(k) ?? "null")
+        } catch {
+          return null
+        }
+      }
+      const PEDIDO = AO_VIVO ? guardado("ringue:luta") : null
+      const passado = AO_VIVO ? guardado("ringue:resultado") : null
+      const RESULTADO = PEDIDO && passado?.id === PEDIDO.id ? passado : null
+      const LIVRE = AO_VIVO && (!PEDIDO || Boolean(RESULTADO))
+      const LUTADOR = { a: (PEDIDO?.a || params.get("a") || "duolinggoo").toLowerCase(), b: (PEDIDO?.b || params.get("b") || "exp0nja").toLowerCase() }
+      let noAr = true
+      if (AO_VIVO) {
+        $("subindo").hidden = false
+        $("subindo-quem").textContent = LIVRE ? "Abrindo a arena" : `${LUTADOR.a} × ${LUTADOR.b}`
+        $("camera").hidden = false
+        document.body.classList.add("ao-vivo")
+        frame($("camera"), { band: 12, fill: "#001447" })
+      }
+      const ar = AO_VIVO
+        ? noArDa(/ringue/i, (sim) => {
+            noAr = sim
+            if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "ringue", em: Date.now() }))
+          })
+        : { sim: true }
+      noAr = ar.sim
+      const carregando = AO_VIVO ? carga(ar).passo("Montando o ringue", 0.05) : null
+      const ARBITRO = "arbitro_do_ringue"
+      // his clothes: the pale shirt and black tie, black trousers and shoes, hair parted
+      const JUIZ = codigoDe({
+        pele: "#c68a5e",
+        corpo: { forte: 0.25, altura: 1.04 },
+        rosto: { sobrancelha: "reta", boca: "neutra", corOlhos: "#2b211d", corSobrancelha: "#17181d" },
+        pecas: {
+          cabelo: { id: "cabelo-curto-com-risca", cores: ["#17181d", "#101116"] },
+          cima: { id: "camisa-social", cores: ["#dfe9f7", "#14161d"] },
+          baixo: { id: "calca", cores: ["#171a22", "#101218"] },
+          pes: { id: "tenis", cores: ["#14161d", "#2a2d38", "#0d0e12"] },
+        },
+      })
+      // the sample crowd: some of the channel's regulars and made-up logins (plain defaults drawn from the login)
+      const REGULARES = ["leila_m_30", "neilahm", "o_jkxss", "lufe_0407", "woody_fdp", "hartzws", "srsu_", "mukkal13", "erikmd01", "luccasz"]
+      const amostra = (pre, n) => Array.from({ length: n }, (_, i) => `${pre}${String(i + 1).padStart(2, "0")}`)
+      const LADO_A = params.get("torcidaA")?.split(",") ?? [...REGULARES.slice(0, 4), ...amostra("torce_vermelho_", 8)]
+      const LADO_B = params.get("torcidaB")?.split(",") ?? [...REGULARES.slice(4, 8), ...amostra("torce_azul_", 8)]
+      const NEUTROS = params.get("neutros")?.split(",") ?? [...REGULARES.slice(8), ...amostra("arquibancada_", 18)]
+      // ?leve: a smaller crowd (6 a side, 10 behind), for a preview inside another scene
+      if (params.has("leve")) {
+        LADO_A.splice(6)
+        LADO_B.splice(6)
+        NEUTROS.splice(10)
+      }
+      const apoio = AO_VIVO && PEDIDO ? criarApoio({ lutadores: LUTADOR, gente: guardado("ringue:apoio")?.id === PEDIDO.id ? guardado("ringue:apoio").gente : {} }) : null
+      if (AO_VIVO) {
+        // the live's people, each supporter on their side; plain ones hold the other near chairs until somebody comes
+        const la = naLive().filter((l) => l !== LUTADOR.a && l !== LUTADOR.b)
+        const dele = (k) => (apoio ? [...apoio.todos].filter(([, p]) => p.lado === k).map(([l]) => l) : [])
+        LADO_A.splice(0, 99, ...[...dele("a").slice(0, 12), ...amostra("torce_vermelho_", 6)].slice(0, 12))
+        LADO_B.splice(0, 99, ...[...dele("b").slice(0, 12), ...amostra("torce_azul_", 6)].slice(0, 12))
+        NEUTROS.splice(0, 99, ...[...la.filter((l) => !apoio?.todos.has(l)).slice(0, 16), ...amostra("arquibancada_", 10)].slice(0, 18))
+      }
+      const APOIO = apoio ? apoio.total() : { a: Number(params.get("apoioA") ?? 340), b: Number(params.get("apoioB") ?? 220) }
+      const ROUNDS = PEDIDO?.rounds || Number(params.get("rounds")) || 3
+      const DURACAO = PEDIDO?.duracao || Number(params.get("duracao")) || (DEMO ? 32 : 90)
+      const INTERVALO = DEMO ? 6 : 12
+      const SEMENTE = Number(params.get("semente")) || (DEMO ? 2026_12_18 : Date.now())
+      // the fight, drawn as the bell rings: here when the address says who fights, on the dock's word when live
+      let luta = null
+      let fila = [] // its events, in order
+      function sortearLuta(semente) {
+        luta = escolherLuta({ semente, apoio: APOIO, rounds: ROUNDS, duracao: DURACAO, intervalo: INTERVALO, quer: params.get("quer") || (DEMO ? "nocaute" : null) })
+        fila = [...luta.eventos].sort((x, y) => x.t - y.t)
+        window.__luta = luta
+      }
+      if (!AO_VIVO) sortearLuta(SEMENTE)
+      let esperando = AO_VIVO // the walk-on waits for the dock's bell
+      const INTRO = DEMO ? 10.4 : 14 // seconds of the presentation before the first bell
+
+      // ---------- the room ----------
+      const render = new THREE.WebGLRenderer({ canvas: $("arena"), antialias: true, preserveDrawingBuffer: CAPTURA })
+      render.setPixelRatio(1)
+      render.setSize(W, H, false)
+      render.shadowMap.enabled = true
+      render.shadowMap.type = THREE.PCFSoftShadowMap
+      const cena = new THREE.Scene()
+      const camera = new THREE.PerspectiveCamera(34, W / H, 0.05, 80)
+      // the hall, its lights, seats, jumbotron and ropes: modelled and baked in Blender (scripts/ringue/, ringue/arena.js)
+      const arena = await montarArena({ THREE, cena, render, leve: params.has("leve") })
+      const { MEIO, ALTO, CANTOS, lugares, banquinhos } = arena
+
+      const DEGRAUS = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 160, 160, 160, 255, 230, 230, 230, 255, 255, 255, 255, 255]), 4, 1)
+      DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
+      DEGRAUS.needsUpdate = true
+      const mats = new Map()
+      const toon = (c, extra) => {
+        if (extra) return new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS, ...extra })
+        if (!mats.has(c)) mats.set(c, new THREE.MeshToonMaterial({ color: c, gradientMap: DEGRAUS }))
+        return mats.get(c)
+      }
+      const contornoMat = new THREE.MeshBasicMaterial({ color: NAVY, side: THREE.BackSide })
+      function peca(pai, geo, cor, { p = [0, 0, 0], r = [0, 0, 0], linha = 0.012, sombra = true, mat } = {}) {
+        const m = new THREE.Mesh(geo, mat ?? toon(cor))
+        m.position.set(...p)
+        m.rotation.set(...r)
+        m.castShadow = sombra
+        m.receiveShadow = true
+        if (linha) {
+          const casco = geo.clone()
+          const pos = casco.attributes.position
+          const nor = casco.attributes.normal
+          for (let i = 0; i < pos.count; i++) pos.setXYZ(i, pos.getX(i) + nor.getX(i) * linha, pos.getY(i) + nor.getY(i) * linha, pos.getZ(i) + nor.getZ(i) * linha)
+          const c = new THREE.Mesh(casco, contornoMat)
+          c.raycast = () => {}
+          m.add(c)
+        }
+        pai.add(m)
+        return m
+      }
+      const caixa = (w, h, d, r = 0.03) => new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.01, h / 2.01, d / 2.01))
+      function textura(w, h, desenhar) {
+        const c = document.createElement("canvas")
+        c.width = w
+        c.height = h
+        desenhar(c.getContext("2d"), w, h)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        t.anisotropy = 8
+        return t
+      }
+      const sigma = (g, x, y, s, cor) => {
+        g.save()
+        g.fillStyle = cor
+        g.font = `700 ${s}px "Space Grotesk", sans-serif`
+        g.textAlign = "center"
+        g.textBaseline = "middle"
+        g.fillText("Σ", x, y)
+        g.restore()
+      }
+
+      let telaoLinha1 = "RESOLUÇÃO DE CONFLITOS"
+      let telaoLinha2 = "Σ"
+      let telaoUltimo = ""
+
+      // ---------- the people ----------
+      const looks = new Map()
+      async function lerLooks(logins) {
+        const faltam = logins.filter((l) => l && !looks.has(l) && !/^(torce_|arquibancada_|arbitro_)/.test(l))
+        for (const l of logins) if (/^(torce_|arquibancada_|arbitro_)/.test(l)) looks.set(l, null)
+        if (!faltam.length) return
+        try {
+          const r = await fetch(`${API}/torcedores?logins=${faltam.slice(0, 100).join(",")}`, { signal: AbortSignal.timeout(4000) })
+          if (r.ok) {
+            const todos = await r.json()
+            for (const l of faltam) looks.set(l, todos[l] ?? null)
+            return
+          }
+        } catch {}
+        for (const l of faltam) if (!looks.has(l)) looks.set(l, null)
+      }
+      const pessoas = []
+      function criar(login, { cor = null } = {}) {
+        const aparencia = looks.get(login) ?? null
+        const visto = vestir(torcedorDe(aparencia, login), { natal: false })
+        const corRoupa = cor ?? (ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor)
+        const b = criarVivo(login === ARBITRO ? JUIZ : exibido(aparencia, login), { escala: 1, cor: corRoupa, chapeu: NATALINO && !cor ? "gorro" : null, contorno: 0.0065 })
+        const p = { login, boneco: b, pronto: false, quadril: 0.45 }
+        b.pronto.then((ok) => {
+          if (!ok) return
+          b.acao(b.tem("em_pe") ? "em_pe" : "parado", { transicao: 0 })
+          b.atualizar(0)
+          b.raiz.updateMatrixWorld(true)
+          const cx = new THREE.Box3().setFromObject(b.raiz, true)
+          p.quadril = b.raiz.getWorldPosition(new V3()).y - cx.min.y
+          p.altura = cx.max.y - cx.min.y
+          // the hand bones, for the gloves and the towels
+          b.raiz.traverse((o) => {
+            if (o.name === "J_Bip_L_Hand") p.maoL = o
+            if (o.name === "J_Bip_R_Hand") p.maoR = o
+          })
+          p.pronto = true
+        })
+        cena.add(b.raiz)
+        pessoas.push(p)
+        return p
+      }
+
+      // the fighters: gloves on the hands, their corner's colour on the shirt
+      const lutadores = {}
+      const arbitro = { p: null }
+      const plateia = criarPlateia({ cena })
+      const RAIO_LUVA = 0.068
+      const luvaModelo = await new GLTFLoader().loadAsync(new URL("./ringue/luva.glb", location.href).href).then((g) => g.scene)
+      /** The gloves on (scripts/ringue/luva.py): the fingers go inside, the mitt along the forearm, the thumbs in. */
+      function luva(p, cor) {
+        const b = p.boneco
+        b.raiz.updateMatrixWorld(true)
+        for (const lado of ["L", "R"]) {
+          const osso = p[`mao${lado}`]
+          if (!osso) continue
+          osso.traverse((o) => { if (o !== osso && /(Index|Middle|Ring|Little|Thumb)1$/.test(o.name)) o.scale.setScalar(0.01) })
+          const s = osso.getWorldScale(new V3()).x
+          const g = new THREE.Group()
+          const m = luvaModelo.clone(true)
+          const malhas = []
+          m.traverse((o) => { if (o.isMesh) malhas.push(o) })
+          for (const o of malhas) {
+            o.material = o.material.clone()
+            if (o.material.name === "couro") o.material.color.set(cor)
+            if (o.material.name === "costura") o.material.color.set(cor).multiplyScalar(0.3)
+            o.castShadow = true
+            const c = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: "#141a3a", side: THREE.BackSide }))
+            c.material.onBeforeCompile = (sh) => (sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position + normal * 0.085;"))
+            if (o.material.name === "couro" || o.material.name === "faixa") o.add(c)
+          }
+          if (lado === "R") m.scale.x = -1
+          g.add(m)
+          g.scale.setScalar(RAIO_LUVA / s)
+          // along the forearm, the back of the hand where the arm's own is (up, at rest)
+          const cotovelo = osso.parent.getWorldPosition(new V3())
+          const mao = osso.getWorldPosition(new V3())
+          const eixoY = mao.clone().sub(cotovelo).normalize()
+          const cima = new V3(0, 0, 1).applyAxisAngle(new V3(0, 1, 0), b.raiz.rotation.y)
+          const eixoX = new V3().crossVectors(eixoY, cima).normalize()
+          const eixoZ = new V3().crossVectors(eixoX, eixoY)
+          const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(eixoX, eixoY, eixoZ))
+          g.quaternion.copy(osso.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q))
+          g.position.copy(osso.worldToLocal(mao.addScaledVector(eixoY, RAIO_LUVA * 0.75)))
+          osso.add(g)
+        }
+      }
+
+      // ---------- the clock ----------
+      // the scene's time `ts` runs at `ritmo` (slow motion on the big hits); the fight's time is ts − INTRO
+      let ts = 0
+      let ritmo = 1
+      const lentos = [] // [inicio, fim, fator] in fight time
+      let comeco = 0 // when the walk-on began
+      const tf = () => ts - comeco - INTRO
+
+      // ---------- the sound (ringue/som.js: the crowd, the gloves, the bell) ----------
+      let audio = null
+      let bytesDoSom = null
+      const sonsTocados = []
+      const VOLUME = Number(params.get("volume") ?? 1)
+      async function abrirAudio() {
+        if (audio || MUDO) return
+        const ctx = new AudioContext()
+        audio = { ctx, pronto: false }
+        // a browser tab stays mute until it's touched (OBS doesn't): say so, and open the hall on the first touch
+        const aviso = $("som-aviso")
+        const acordar = () => ctx.resume().catch(() => {})
+        for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, acordar)
+        const ver = () => {
+          aviso.hidden = ctx.state === "running"
+          if (ctx.state === "running" && audio.som && !audio.pronto) {
+            audio.pronto = true
+            audio.som.tocar("murmurio", ctx.currentTime + 0.02)
+          }
+        }
+        ctx.onstatechange = ver
+        bytesDoSom ??= await baixarSons("./")
+        audio.som = await montarSom(ctx, bytesDoSom, { volume: VOLUME })
+        acordar()
+        setTimeout(ver, 300)
+      }
+      function tocar(nome, ...args) {
+        if (MUDO) return
+        if (CAPTURA) sonsTocados.push({ nome, args, t: performance.now() })
+        if (audio?.pronto && audio.ctx.state === "running") audio.som.tocar(nome, audio.ctx.currentTime + 0.015, ...args)
+      }
+      // how hot the fight is, 0..1: what the crowd's noise follows
+      let calor = 0
+      let calorBase = 0.1
+      let calorDito = -1
+      const esquentar = (v) => (calor = Math.min(1, calor + v))
+      const daEsquerda = (ponto) => limitar(ponto.clone().project(camera).x, -1, 1)
+
+      // ---------- the HUD ----------
+      const nomeDe = (k) => LUTADOR[k]
+      $("nome-a").textContent = $("ficha-a").textContent = nomeDe("a")
+      $("nome-b").textContent = $("ficha-b").textContent = nomeDe("b")
+      {
+        $("apoio-a").style.flexGrow = 0.0001
+        $("apoio-b").style.flexGrow = 0.0001
+      }
+      /** The tug of war as it stands: how many cheer (the demo: its numbers), and the odds that makes. */
+      function mostrarApoio() {
+        const c = chances(APOIO)
+        for (const k of ["a", "b"]) {
+          const n = APOIO.gente?.[k]
+          $(`apoio-${k}`).textContent = n == null ? String(APOIO[k]) : `${n} torcendo`
+          $(`apoio-${k}`).style.flexGrow = Math.max(0.15, APOIO.a + APOIO.b ? APOIO[k] / (APOIO.a + APOIO.b) : 0.5)
+          $(`chance-${k}`).textContent = `${Math.round(c[k] * 100)}%`
+        }
+      }
+      $("tempo").textContent = `${Math.floor(DURACAO / 60)}:${String(DURACAO % 60).padStart(2, "0")}`
+      const vidaVista = { a: 100, b: 100 }
+      function barras(vida, folego) {
+        for (const k of ["a", "b"]) {
+          const v = limitar(vida[k] / 100, 0, 1)
+          $(`vida-${k}`).style.transform = `scaleX(${v})`
+          if (v < vidaVista[k] - 0.001 || v > vidaVista[k]) $(`rastro-${k}`).style.transform = `scaleX(${v})`
+          vidaVista[k] = v
+          $(`folego-${k}`).style.transform = `scaleX(${limitar(folego[k] / 100, 0, 1)})`
+        }
+      }
+      let chamadaAte = 0
+      function chamar(texto, { classe = "", dur = 1.6 } = {}) {
+        const s = $("chamada-texto")
+        s.className = ""
+        void s.offsetWidth
+        s.textContent = texto
+        s.className = `on ${classe}`
+        s.style.animationDuration = `${dur}s`
+        chamadaAte = ts + dur
+      }
+      const golpeEl = $("golpe")
+      function rotuloGolpe(texto, ponto) {
+        const v = ponto.clone().project(camera)
+        golpeEl.style.left = `${(v.x * 0.5 + 0.5) * W}px`
+        golpeEl.style.top = `${(-v.y * 0.5 + 0.5) * H - 40}px`
+        golpeEl.className = ""
+        void golpeEl.offsetWidth
+        golpeEl.textContent = texto
+        golpeEl.className = "on"
+      }
+      let flashAte = 0
+      const flashEl = $("flash")
+
+      // ---------- the effects ----------
+      const estrela = textura(256, 256, (g, w, h) => {
+        g.translate(w / 2, h / 2)
+        g.fillStyle = "#fff6d0"
+        g.beginPath()
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * Math.PI * 2
+          const r = i % 2 ? 46 : 118
+          g.lineTo(Math.cos(a) * r, Math.sin(a) * r)
+        }
+        g.closePath()
+        g.fill()
+        g.fillStyle = "#ffd166"
+        g.beginPath()
+        g.arc(0, 0, 40, 0, Math.PI * 2)
+        g.fill()
+      })
+      const impactos = []
+      function impacto(ponto, forca = 1, cor = "#ffd166") {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: estrela, color: cor, transparent: true, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending }))
+        s.position.copy(ponto)
+        s.renderOrder = 10
+        cena.add(s)
+        impactos.push({ s, t0: ts, real: 0, dur: 0.1 + forca * 0.05, tam: 0.14 + forca * 0.12 })
+        // sweat and spit
+        for (let i = 0; i < 6 + forca * 8; i++) {
+          const m = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), new THREE.MeshBasicMaterial({ color: "#e8f3ff", transparent: true }))
+          m.position.copy(ponto)
+          cena.add(m)
+          const a = Math.random() * Math.PI * 2
+          particulas.push({ m, v: new V3(Math.cos(a) * (0.5 + Math.random()) * forca, 0.6 + Math.random() * 1.4, Math.sin(a) * (0.5 + Math.random()) * forca), t0: ts, vida: 0.7 })
+        }
+      }
+      const particulas = []
+      // the support's bills, thrown into the ring from each side before the fight
+      const notaTex = textura(128, 64, (g, w, h) => {
+        g.fillStyle = "#3ddc97"
+        g.fillRect(0, 0, w, h)
+        g.strokeStyle = "#1a7a50"
+        g.lineWidth = 6
+        g.strokeRect(5, 5, w - 10, h - 10)
+        sigma(g, w / 2, h / 2 + 2, 44, "#0e4d33")
+      })
+      const notas = []
+      function jogarNota(lado) {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.08), new THREE.MeshToonMaterial({ map: notaTex, gradientMap: DEGRAUS, side: THREE.DoubleSide }))
+        const x0 = lado === "a" ? -3.4 - Math.random() * 0.6 : 3.4 + Math.random() * 0.6
+        m.position.set(x0, 1.1, -1.6 + Math.random() * 3.4)
+        cena.add(m)
+        const alvoX = lado === "a" ? -MEIO - 0.15 - Math.random() * 0.15 : MEIO + 0.15 + Math.random() * 0.15
+        const alvo = new V3(alvoX, ALTO + 0.005, limitar(m.position.z + (Math.random() - 0.5), -MEIO, MEIO))
+        notas.push({ m, de: m.position.clone(), alvo, t0: ts, dur: 0.9 + Math.random() * 0.4, giro: new V3(Math.random() * 9, Math.random() * 9, Math.random() * 9) })
+      }
+
+      // ---------- the fight's staging ----------
+      // the fighters stand on an axis through `centro` at angle `ang`, `dist` apart, each facing the other
+      // `dist` breathes: out of reach while they measure each other, in each other's face to trade
+      const palco = { centro: new V3(0, ALTO, 0), alvoCentro: new V3(0, ALTO, 0), ang: 0, alvoAng: 0, dist: 0.8, colado: 0.56, coladoAte: 0 }
+      const LONGE_DE_LUTA = 0.8
+      const outro = (k) => (k === "a" ? "b" : "a")
+      const sinal = (k) => (k === "a" ? -1 : 1)
+      function eixo() {
+        return new V3(Math.cos(palco.ang), 0, Math.sin(palco.ang))
+      }
+      function posicaoDeLuta(k) {
+        return palco.centro.clone().addScaledVector(eixo(), (sinal(k) * palco.dist) / 2)
+      }
+      // each punch's clips (CMU's boxing takes), the hand, and when in the clip the glove lands (s)
+      const CLIPES_DE = {
+        jab: [{ clipe: "boxe_jab", mao: "L", em: 0.35 }],
+        direto: [{ clipe: "boxe_direto", mao: "R", em: 0.3 }, { clipe: "boxe_direto_2", mao: "R", em: 0.4 }],
+        gancho: [{ clipe: "boxe_gancho", mao: "L", em: 0.31 }, { clipe: "boxe_gancho_d", mao: "R", em: 0.39 }],
+        upper: [{ clipe: "boxe_upper", mao: "R", em: 0.68 }, { clipe: "boxe_upper_2", mao: "R", em: 0.45 }],
+        corpo: [{ clipe: "boxe_corpo", mao: "R", em: 0.4 }],
+      }
+      // whole combinations captured in one go (luta.js, COMBOS): each punch's hand and moment
+      const SEQUENCIAS = {
+        boxe_um_dois: [["L", 0.31], ["R", 0.56]],
+        boxe_tres: [["R", 0.32], ["L", 0.61], ["R", 0.94]],
+        boxe_tres_2: [["R", 0.32], ["L", 0.57], ["R", 0.9]],
+        boxe_gancho_direto: [["L", 0.35], ["R", 0.56]],
+        boxe_corpo_upper: [["R", 0.32], ["L", 0.48], ["R", 0.94]],
+      }
+      const ANTES = 0.2 // from a punch's event to its glove landing, whatever the clip
+      // each fighter: { p (the person), modo, clipe, t0 (ts), vel, ate (ts), recuo (knockback along the axis), pos, giro }
+      function novoLutador(k, p) {
+        return { k, p, golpes: {}, soltos: {}, torce: 0, cai: 0, fase: Math.random() * 6, ritmo: 2.1 + Math.random() * 0.35, folego: 100, soltoAte: 0, cordaEm: -9, modo: "fora", clipe: "em_pe", t0: 0, vel: 1, ate: 0, avanco: 0, pos: new V3(), giro: 0, caido: false, sentado: false, andar: criarAndar({ passada: p.boneco.passada("andar") || 0.6, passoMax: 1.7 }) }
+      }
+      function tocarClipe(f, nome, { vel = 1, dur = null, transicao = 0.12, modo = null } = {}) {
+        if (!f.p.boneco.tem(nome)) nome = f.p.boneco.tem("em_pe") ? "em_pe" : "parado"
+        f.p.boneco.acao(nome, { transicao, denovo: true })
+        f.clipe = nome
+        f.t0 = ts
+        f.t0Quer = null
+        f.vel = vel
+        const d = f.p.boneco.duracao(nome) || 1
+        f.ate = dur != null ? ts + dur : ts + d / vel
+        if (modo) f.modo = modo
+      }
+      function guarda(f, transicao = 0.2) {
+        tocarClipe(f, Math.random() < 0.7 ? "boxe_guarda" : "boxe_guarda_2", { vel: 1.15 + Math.random() * 0.3, dur: 1e9, transicao, modo: "guarda" })
+        f.t0 -= Math.random() * 3
+      }
+      /** Hand `mao` lets go of its punch: from where it was held, back to the clip's in a moment, never at once. */
+      function soltar(f, mao) {
+        const g = f.golpes[mao]
+        const w = g?.alvo ? alcanceDoGolpe(g) : 0
+        if (w > 0.02) f.soltos[mao] = { desvio: g.alvo.clone().sub(f.pos), w, em: ts }
+        delete f.golpes[mao]
+      }
+      function largar(f) {
+        for (const mao of ["L", "R"]) soltar(f, mao)
+      }
+      /** Thrown back along the fight's axis: the feet have to catch it. */
+      function recuar(f, v) {
+        f.andar.vel.addScaledVector(eixo(), sinal(f.k) * v)
+        f.soltoAte = ts + 0.12 + v * 0.22
+      }
+
+      // the director's shots
+      const diretor = { plano: "abertura", desde: 0, pos: new V3(0, 3, 9), alvo: new V3(0, 1, 0), corte: true, treme: 0, soco: 0, foco: null, lado: 1 }
+      function plano(nome, { foco = null, corte = true } = {}) {
+        diretor.plano = nome
+        diretor.desde = ts
+        diretor.foco = foco
+        diretor.corte = corte
+        if (nome === "lateral") diretor.lado = -diretor.lado
+      }
+
+      // what the events turn into, at their moment
+      let proximo = 0
+      const agendados = [] // { em (ts), fn }
+      const depois = (seg, fn) => agendados.push({ em: ts + seg, fn })
+      let round = 0
+      let fimDoRound = DURACAO
+      let relogioParado = true
+      let terminou = null
+      const quedas = { a: 0, b: 0 }
+      const animo = { a: 0, b: 0 } // each side's excitement, 0..1, decaying
+      function animar(k, v) {
+        animo[k] = Math.max(animo[k], v)
+        if (v >= 0.4) plateia.evento(k, v)
+      }
+      const ponto = new V3()
+      function cabecaDe(f, alvo) {
+        return f.p.boneco.osso("cabeca", alvo) ?? alvo.copy(f.pos).setY(f.pos.y + 0.6)
+      }
+
+      function aplicar(e) {
+        switch (e.tipo) {
+          case "sino": {
+            round = e.round
+            fimDoRound = e.t + DURACAO
+            relogioParado = false
+            $("round").textContent = `Round ${round}`
+            $("intervalo").classList.remove("on")
+            tocar("sino", 1)
+            calorBase = 0.24 + round * 0.06
+            esquentar(0.55)
+            tocar("rugido", 0.9, 4)
+            chamar(`ROUND ${round}`, { classe: round === ROUNDS ? "ouro" : "", dur: 1.1 })
+            telaoLinha1 = `ROUND ${round}`
+            for (const k of ["a", "b"]) {
+              const f = lutadores[k]
+              banquinhos[k].visible = false
+              if (f.sentado) {
+                f.sentado = false
+                tocarClipe(f, "levantar", { vel: 1.6, modo: "levantando" })
+              }
+              f.modo = f.modo === "levantando" ? "levantando" : "indo"
+            }
+            palco.alvoCentro.set((Math.random() - 0.5) * 0.4, ALTO, (Math.random() - 0.5) * 0.4)
+            plano(round === 1 ? "larga" : "lateral")
+            break
+          }
+          case "passo": {
+            // they circle, but never end up one behind the other to the camera
+            palco.alvoAng = limitar(palco.alvoAng + (Math.random() < 0.5 + palco.alvoAng * 0.6 ? -1 : 1) * (0.35 + Math.random() * 0.5), -0.85, 0.85)
+            const c = palco.alvoCentro
+            c.x = limitar(c.x * 0.7 + (Math.random() - 0.5) * 0.6, -0.8, 0.8)
+            c.z = limitar(c.z * 0.7 + (Math.random() - 0.5) * 0.5, -0.55, 0.2)
+            if (ts - diretor.desde > 2.8) novoPlano()
+            break
+          }
+          case "trocacao":
+            palco.colado = 0.58
+            palco.coladoAte = ts + e.n * 0.25 + 0.3
+            esquentar(0.45)
+            if (ts - diretor.desde > 1.6) novoPlano(["lateral", "rasante"])
+            break
+          case "golpe":
+            golpe(e)
+            break
+          case "contra":
+            if (ts - ultimoContra > 9) {
+              ultimoContra = ts
+              depois(0.2, () => rotuloGolpe("Contra-ataque!", cabecaDe(lutadores[e.de], ponto).clone().add(new V3(0, 0.16, 0))))
+            }
+            break
+          case "queda": {
+            const f = lutadores[e.quem]
+            f.caido = true
+            quedas[e.quem]++
+            $(`quedas-${e.quem}`).textContent = "▼ ".repeat(quedas[e.quem]).trim() + "  KNOCKDOWN"
+            tocarClipe(f, quedas[e.quem] % 2 ? "apanhar_forte" : "nocaute", { vel: quedas[e.quem] % 2 ? 1.15 : 1.7, modo: "caido", dur: 1e9 })
+            recuar(f, 0.5)
+            const o = lutadores[outro(e.quem)]
+            o.modo = "neutro"
+            o.canto = null
+            tocarClipe(o, "andar", { dur: 1e9, transicao: 0.25 })
+            tocar("queda")
+            tocar("susto")
+            tocar("rugido", 1.5, 7)
+            calor = 1
+            f.golpes = {}
+            plateia.evento(e.quem, 1, "susto")
+            animar(outro(e.quem), 1)
+            chamar("KNOCKDOWN!", { classe: `${e.quem === "a" ? "azul" : "vermelha"} alta`, dur: 1.8 })
+            plano("baixo", { foco: e.quem })
+            arbitro.modo = "contar"
+            arbitro.quem = e.quem
+            break
+          }
+          case "contagem":
+            chamar(String(e.n), { classe: e.n >= 8 ? "vermelha contagem" : "contagem", dur: 0.72 })
+            tocar("contagem")
+            calor = Math.max(calor, 0.45 + e.n * 0.05)
+            arbitro.batida = ts
+            if (e.n === 5) plateia.evento(e.quem, 0.8, "suspense")
+            telaoLinha2 = String(e.n)
+            break
+          case "levanta": {
+            const f = lutadores[e.quem]
+            f.caido = false
+            tocarClipe(f, "levantar_do_chao", { vel: 1.5, modo: "levantando" })
+            chamar("LEVANTOU!", { classe: "pequena ouro", dur: 1.2 })
+            tocar("rugido", 1.2, 6)
+            calor = 1
+            animar(e.quem, 1)
+            arbitro.modo = "seguir"
+            depois(1.15, () => diretor.plano === "baixo" && plano("lateral")) // the count's shot, until he's on his feet
+            const o = lutadores[outro(e.quem)]
+            guarda(o, 0.3)
+            break
+          }
+          case "nocaute":
+            chamar("NOCAUTE!", { classe: "vermelha alta", dur: 1.9 })
+            tocar("rugido", 2, 14)
+            calor = 1
+            calorBase = 0.75
+            telaoLinha2 = "K.O."
+            flashAte = ts + 0.18
+            break
+          case "fimRound": {
+            relogioParado = true
+            tocar("sino", 3)
+            tocar("aplauso", 6, 0.8)
+            calorBase = 0.1
+            $("intervalo-eyebrow").textContent = `Fim do round ${e.round}`
+            $("intervalo-titulo").textContent = `${e.cartao.a} – ${e.cartao.b}`
+            $("intervalo-texto").textContent =
+              e.cartao.a === e.cartao.b ? "Round equilibrado" : `Round de ${e.cartao.a > e.cartao.b ? nomeDe("a") : nomeDe("b")} · no total ${e.pontos.a} – ${e.pontos.b}`
+            if (e.round < ROUNDS) depois(0.6, () => $("intervalo").classList.add("on"))
+            for (const k of ["a", "b"]) {
+              const f = lutadores[k]
+              f.modo = "ao_canto"
+              tocarClipe(f, "andar", { dur: 1e9, transicao: 0.25 })
+              banquinhos[k].visible = e.round < ROUNDS
+              // under where the hips land
+              const [cx, cz] = CANTOS[k]
+              const longe = 0.8 + lutadores[k].p.assento.sentar.recuo / Math.hypot(cx, cz)
+              banquinhos[k].position.x = cx * longe
+              banquinhos[k].position.z = cz * longe
+            }
+            arbitro.modo = "seguir"
+            plano("intervalo")
+            if (e.round < ROUNDS) {
+              depois(INTERVALO * 0.6, () => plano("canto", { foco: "a" }))
+              depois(INTERVALO * 0.8, () => plano("canto", { foco: "b" }))
+            }
+            break
+          }
+          case "fim":
+            terminar(e)
+            break
+        }
+      }
+
+      /** Another angle on the exchange, never the one on. */
+      function novoPlano(entre = ["lateral", "lateral", "rasante", "ombro", "larga"]) {
+        const o = entre.filter((x) => x !== diretor.plano)
+        const nome = o[Math.floor(Math.random() * o.length)] ?? "lateral"
+        plano(nome, { foco: Math.random() < 0.5 ? "a" : "b" })
+      }
+
+      let ultimoContra = -9
+      const aoPosar = [] // what waits for this frame's pose
+      function golpe(e) {
+        const at = lutadores[e.de]
+        const df = lutadores[outro(e.de)]
+        if (at.caido || df.caido) return
+        const g = GOLPES[e.golpe]
+        const s = e.seq && SEQUENCIAS[e.seq]
+        const nome = e.corpo || (!s && e.golpe === "direto" && !e.critico && e.resultado !== "esquiva" && Math.random() < 0.22) ? "corpo" : e.golpe
+        let mao
+        if (s) {
+          // the captured combination runs on; each punch only nudges its clock so the glove lands on its event
+          mao = s[e.i][0]
+          const t0 = ts + ANTES - s[e.i][1]
+          if (at.clipe !== e.seq || e.i === 0) {
+            tocarClipe(at, e.seq, { modo: "golpe", transicao: 0.1 })
+            at.t0 = t0
+          }
+          at.t0Quer = t0
+          at.ate = t0 + at.p.boneco.duracao(e.seq) - 0.12
+        } else {
+          const v = CLIPES_DE[nome]
+          const c = v[Math.floor(Math.random() * v.length)]
+          mao = c.mao
+          const vel = e.troca ? 1.35 : 1.2
+          tocarClipe(at, c.clipe, { vel, modo: "golpe", transicao: 0.08 })
+          at.t0 = ts + ANTES - c.em / vel
+          at.t0Quer = null
+          at.ate = Math.min(at.t0 + at.p.boneco.duracao(c.clipe) / vel - 0.05, ts + ANTES + 0.42)
+        }
+        const forca = e.critico ? 2 : { jab: 0.6, direto: 0.95, gancho: 1.15, upper: 1.35 }[e.golpe] * (e.contra ? 1.2 : 1)
+        soltar(at, mao)
+        at.golpes[mao] = { nome, mao, resultado: e.resultado, em: ts + ANTES, forca, ponto: null, falta: at.golpes[mao]?.falta ?? 0 }
+        // in reach for as long as it lasts, and he's the one who comes in
+        palco.colado = { jab: 0.68, direto: 0.65, gancho: 0.55, upper: 0.53, corpo: 0.58 }[nome] - (e.troca ? 0.04 : 0)
+        palco.coladoAte = Math.max(palco.coladoAte, ts + ANTES + 0.38)
+        // the big ones in slow motion, from just before the contact, with a close cut
+        const caiu = fila.some((x) => x.tipo === "queda" && x.quem === df.k && x.t >= e.t && x.t - e.t < 0.3)
+        const grande = e.resultado === "acerto" && (e.critico || caiu)
+        const naFrente = arbitro.p.boneco.raiz.position.z > Math.max(at.pos.z, df.pos.z) - 0.1
+        if (grande) {
+          lentos.push([e.t + ANTES - 0.05, e.t + ANTES + (caiu ? 0.3 : 0.2), 0.22])
+          depois(ANTES - 0.05, () => tocar("lento", caiu ? 1.6 : 1.15))
+          if (!naFrente && ts - diretor.desde > 0.5) plano("close", { foco: e.de })
+        } else if (e.resultado === "acerto" && forca > 0.9) lentos.push([e.t + ANTES, e.t + ANTES + 0.014 * forca, 0.12]) // the hit holds for a blink
+        else if (e.i === 0 && ts - diretor.desde > (diretor.plano === "larga" ? 1.8 : 4.2)) novoPlano(["lateral", "lateral", "rasante", "ombro"])
+        depois(ANTES - 0.1, () => tocar("vento", forca))
+        // the defence is seen coming: the guard closes, or the body goes under, as the glove gets there. Who is throwing
+        // his own punches keeps throwing them.
+        const ocupado = df.modo === "golpe" && ts < df.ate - 0.1
+        if (e.resultado === "bloqueio" && !ocupado) {
+          if (df.clipe === "boxe_bloqueio" && df.modo === "reacao") df.ate = ts + 0.5
+          else tocarClipe(df, "boxe_bloqueio", { vel: 1.6, modo: "reacao", dur: 0.5, transicao: 0.1 })
+        }
+        if (e.resultado === "esquiva") {
+          const c = Math.random() < 0.5 ? "boxe_esquiva" : "boxe_pendulo"
+          const vel = 1.7
+          tocarClipe(df, c, { vel, modo: "reacao", transicao: 0.09 })
+          df.t0 = ts + ANTES + 0.02 - df.p.apices[c] / vel // its deepest as the glove goes by
+          df.ate = ts + ANTES + 0.3
+          largar(df)
+        }
+        // once the bodies are posed at the moment it lands: the star and the sound where the glove is, not where it was
+        depois(ANTES, () => aoPosar.push(() => {
+          if (df.caido) return
+          at.p.corpo.luvaEm(mao, ponto)
+          const alvoDele = at.golpes[mao]?.alvo
+          if (alvoDele && e.resultado !== "esquiva") (window.__toques ??= []).push({ t: +ts.toFixed(2), nome, mao, res: e.resultado, longe: +ponto.distanceTo(alvoDele).toFixed(3) })
+          ponto.addScaledVector(tmp.copy(df.pos).sub(at.pos).setY(0).normalize(), RAIO_LUVA * 0.7)
+          const lado = daEsquerda(ponto)
+          if (e.resultado === "acerto") {
+            const dir = eixo().multiplyScalar(sinal(df.k))
+            const deLado = mao === "L" ? -0.9 : 0.9
+            if (nome === "gancho") dir.add(new V3(dir.z, 0, -dir.x).multiplyScalar(deLado)).normalize()
+            df.p.corpo?.empurrao(dir, 0.55 + forca * 0.5, { corpo: nome === "corpo", sobe: e.golpe === "upper" ? 1 : 0 })
+            if (nome === "gancho") df.p.corpo?.torcer((mao === "L" ? -8 : 8) * forca)
+            else if (nome !== "corpo") df.p.corpo?.torcer((mao === "L" ? -2.5 : 2.5) * forca)
+            // the light ones only shake him; the heavy ones break his guard, and his own punch
+            if (forca > 1.6 || (forca >= 0.95 && !ocupado)) {
+              tocarClipe(df, nome === "corpo" ? "apanhar_peito" : "apanhar_cabeca", { vel: forca > 1.6 ? 1.05 : 1.6, modo: "reacao", transicao: 0.07, dur: forca > 1.6 ? 0.75 : 0.36 })
+              largar(df)
+            }
+            recuar(df, 0.2 + forca * (forca > 1.6 ? 0.75 : 0.35))
+            empurrarLuta(df, 0.05 + forca * 0.07)
+            impacto(ponto, forca)
+            tocar("soco", forca, lado)
+            if (forca > 0.9) tocar("oh", forca, lado)
+            esquentar(0.05 + forca * 0.12)
+            animar(e.de, forca > 1.2 ? 0.9 : forca > 0.8 ? 0.45 : 0.2)
+            if (forca >= 1.3) rotuloGolpe((nome === "corpo" ? "No corpo" : g.nome) + (e.critico ? "!" : ""), ponto)
+            diretor.treme = Math.max(diretor.treme, 0.009 * forca)
+            diretor.soco = Math.max(diretor.soco, forca)
+            if (e.critico) flashAte = ts + 0.008
+          } else if (e.resultado === "bloqueio") {
+            df.p.corpo?.empurrao(eixo().multiplyScalar(sinal(df.k)), 0.2 + forca * 0.25, { corpo: true })
+            recuar(df, 0.12 + forca * 0.15)
+            empurrarLuta(df, 0.03 + forca * 0.03)
+            tocar("bloqueio", lado)
+            esquentar(0.035)
+          } else {
+            esquentar(0.08)
+            if (forca > 1) tocar("oh", 0.7, lado)
+          }
+        }))
+      }
+      /** The fight goes where the punches push it; on the ropes, he turns out of them. */
+      function empurrarLuta(df, v) {
+        const c = palco.alvoCentro.addScaledVector(eixo(), sinal(df.k) * v)
+        if (Math.abs(c.x) > 1.05) palco.alvoAng = limitar(palco.alvoAng + (palco.alvoAng > 0 ? -1 : 1) * 0.5, -0.85, 0.85)
+        c.x = limitar(c.x, -1.15, 1.15)
+        c.z = limitar(c.z, -0.6, 0.25)
+      }
+
+      function terminar(e) {
+        terminou = { ...e, t0: ts }
+        if (AO_VIVO) localStorage.setItem("ringue:resultado", JSON.stringify({ id: PEDIDO.id, vencedor: e.vencedor ?? null, como: e.como, round: luta.round, em: Date.now() }))
+        relogioParado = true
+        const v = e.vencedor
+        tocar("sino", 4)
+        if (!v) {
+          $("veredito-como").textContent = "Empate nos cartões"
+          $("veredito-nome").textContent = "Ninguém tem razão"
+        } else {
+          const como = e.como === "nocaute" ? `Venceu por nocaute no ${luta.round}º round` : `Venceu por pontos · ${e.pontos.a} – ${e.pontos.b}`
+          $("veredito-como").textContent = como
+          $("veredito-nome").textContent = nomeDe(v)
+          tocar("fanfarra")
+          calor = 1
+          calorBase = 0.7
+          if (e.como !== "nocaute") tocar("rugido", 1.8, 14)
+          depois(5, () => tocar("aplauso", 10, 0.9))
+          telaoLinha1 = "VENCEDOR"
+          telaoLinha2 = nomeDe(v).slice(0, 12).toUpperCase()
+          const f = lutadores[v]
+          f.modo = "comemora"
+          tocarClipe(f, "vibrar", { dur: 1e9, transicao: 0.3 })
+          animar(v, 1)
+          arbitro.modo = "erguer"
+          arbitro.quem = v
+          plano("heroi", { foco: v })
+          confete()
+        }
+        depois(1.2, () => {
+          $("chamada-texto").className = "" // the knockout's word gives its place to the verdict
+          $("veredito").classList.add("on")
+        })
+        $("placar").classList.add("fora")
+      }
+      const confetes = []
+      function confete() {
+        const cores = ["#ffd166", "#ffffff", "#e23744", "#2f6bff", "#3ddc97"]
+        for (let i = 0; i < 220; i++) {
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshBasicMaterial({ color: cores[i % cores.length], side: THREE.DoubleSide }))
+          m.position.set((Math.random() - 0.5) * 6, 4 + Math.random() * 2, (Math.random() - 0.5) * 6)
+          cena.add(m)
+          confetes.push({ m, v: new V3((Math.random() - 0.5) * 0.4, -0.5 - Math.random() * 0.6, (Math.random() - 0.5) * 0.4), giro: Math.random() * 8 })
+        }
+      }
+
+      // ---------- each frame ----------
+      const tmp = new V3()
+      const tmp2 = new V3()
+      const Y = new V3(0, 1, 0)
+      function olharPara(raiz, alvo) {
+        raiz.rotation.y = Math.atan2(alvo.x - raiz.position.x, alvo.z - raiz.position.z)
+      }
+      /** A camera's place this side of the ropes: they'd cross the lens. */
+      function doLadoDeDentro(v) {
+        const lim = MEIO - 0.14
+        v.x = limitar(v.x, -lim, lim)
+        v.z = limitar(v.z, -lim, lim)
+        return v
+      }
+      function giroPara(de, alvo) {
+        return Math.atan2(alvo.x - de.x, alvo.z - de.z)
+      }
+      function aproximarAngulo(a, b, k) {
+        let d = b - a
+        while (d > Math.PI) d -= Math.PI * 2
+        while (d < -Math.PI) d += Math.PI * 2
+        return a + d * k
+      }
+
+      const LACOS = new Set(["andar", "sentado_quieto", "em_pe", "vibrar", "passinho", "boxe_guarda", "boxe_guarda_2", "trocar_peso", "musculos"])
+      const LUTANDO = new Set(["guarda", "golpe", "reacao", "encarando"])
+      const DENTRO = () => MEIO - 0.32
+      function atualizarLutadores(dt) {
+        const [A, B] = [lutadores.a, lutadores.b]
+        // in and out: a beat out of reach, in to trade
+        const perto = ts < palco.coladoAte
+        const quer = perto ? palco.colado : LONGE_DE_LUTA + Math.sin(ts * 1.7) * 0.05
+        palco.dist += (quer - palco.dist) * (1 - Math.exp(-dt * (perto ? 13 : 4.5)))
+        for (const f of [A, B]) mover(f, dt)
+        // two bodies can't share a place
+        if (!A.caido && !B.caido) {
+          const d = tmp.copy(B.pos).sub(A.pos).setY(0)
+          const falta = 0.46 - d.length()
+          if (falta > 0 && d.length() > 1e-3) {
+            d.normalize()
+            A.pos.addScaledVector(d, -falta / 2)
+            B.pos.addScaledVector(d, falta / 2)
+          }
+        }
+        for (const f of [A, B]) posar(f, dt)
+        // leaning in, a head can meet the other's head or chest before the feet are close: they give way at once
+        if (!A.caido && !B.caido && (LUTANDO.has(A.modo) || LUTANDO.has(B.modo))) {
+          const d = tmp.copy(B.pos).sub(A.pos).setY(0).normalize().clone()
+          let falta = 0
+          for (const [x, y] of [["cabeca", "cabeca"], ["cabeca", "tronco"], ["tronco", "cabeca"]]) {
+            const [sa, sb] = [A.p.corpo[x], B.p.corpo[y]]
+            if (!sa || !sb) continue
+            const v = B.p.corpo.centroDe(sb).sub(A.p.corpo.centroDe(sa))
+            const soma = (raioDe(A, sa) + raioDe(B, sb)) * 0.97
+            const ao = v.dot(d)
+            const outroEixo = v.lengthSq() - ao * ao
+            if (outroEixo < soma * soma) falta = Math.max(falta, Math.sqrt(soma * soma - outroEixo) - ao)
+          }
+          if (falta > 0) {
+            A.pos.addScaledVector(d, -falta / 2)
+            B.pos.addScaledVector(d, falta / 2)
+          }
+        }
+        // the arms once both bodies are where they are: who defends first, so the punch meets the guard as it is
+        // (a punch that gets in goes first: it's the guard that gives way)
+        const entrando = (f) => Object.values(f.golpes).reduce((m, g) => Math.max(m, (g.resultado === "bloqueio" ? -1 : 1) * alcanceDoGolpe(g)), 0)
+        const barrado = (f) => Object.values(f.golpes).some((g) => g.resultado === "bloqueio" && ts < g.em + 0.1)
+        const [ea, eb] = [entrando(A), entrando(B)]
+        const ordem = ea || eb ? (ea >= eb ? [A, B] : [B, A]) : barrado(A) ? [B, A] : [A, B]
+        for (const f of ordem) bracos(f, f === A ? B : A, f === ordem[1], dt)
+        for (const f of ordem) rastros(f)
+      }
+      /** A solid's mean radius in the scene's metres. */
+      const raioDe = (f, s) => ((s.raios.x + s.raios.y + s.raios.z) / 3) * f.p.corpo.mundo
+      function mover(f, dt) {
+        const b = f.p.boneco
+        const o = lutadores[outro(f.k)]
+        let destino = null
+        let olhar = o.pos
+        const soPassos = LUTANDO.has(f.modo)
+        const canto = (k) => new V3(CANTOS[f.k][0] * k, ALTO, CANTOS[f.k][1] * k)
+        switch (f.modo) {
+          case "guarda":
+          case "golpe":
+          case "reacao":
+            destino = posicaoDeLuta(f.k)
+            if (f.modo !== "guarda" && ts >= f.ate) guarda(f)
+            break
+          case "indo":
+            destino = posicaoDeLuta(f.k)
+            if (f.pos.distanceTo(destino) < 0.5) guarda(f, 0.3)
+            break
+          case "levantando":
+            if (ts >= f.ate) f.modo = "indo"
+            break
+          case "ao_canto":
+            destino = canto(0.8)
+            if (f.pos.distanceTo(destino) < 0.09) {
+              olhar = palco.centro
+              f.andar.parar()
+              if (Math.abs(angulo(giroPara(f.pos, palco.centro) - f.giro)) < 0.25 && round < ROUNDS) {
+                f.sentado = true
+                tocarClipe(f, "sentar", { vel: 1.4, modo: "sentando", transicao: 0.25 })
+              }
+              destino = null
+            }
+            break
+          case "sentando":
+            olhar = palco.centro
+            if (ts >= f.ate) tocarClipe(f, "sentado_quieto", { dur: 1e9, transicao: 0.3, modo: "sentado" })
+            break
+          case "neutro":
+            // the standing one goes to a neutral corner during the count, watching over the shoulder
+            f.canto ??= [[1, -1], [-1, 1]].map(([x, z]) => new V3(x * MEIO * 0.68, ALTO, z * MEIO * 0.68)).sort((p, q) => q.distanceTo(o.pos) - p.distanceTo(o.pos))[0]
+            destino = f.canto
+            break
+          case "ao_canto_inicio":
+            destino = canto(0.68)
+            olhar = palco.centro
+            if (f.pos.distanceTo(destino) < 0.08) {
+              guarda(f, 0.3)
+              f.modo = "esperando"
+            }
+            break
+          case "sentado":
+          case "esperando":
+          case "apresentado":
+          case "comemora":
+            olhar = f.modo === "comemora" ? camera.position : palco.centro
+            break
+        }
+        const parado = ["caido", "sentando", "sentado", "levantando"].includes(f.modo)
+        if (destino && !soPassos) {
+          const outros = [{ pos: o.pos, raio: o.caido ? 0.62 : 0.5 }]
+          if (arbitro.pos) outros.push({ pos: arbitro.pos, raio: 0.48 })
+          destino = contornar(f.pos, destino, outros)
+        }
+        const r = f.andar.ir(f.pos, destino ?? f.pos.clone(), olhar, f.giro, dt, { soPassos: soPassos || !destino, correr: f.modo === "indo" ? 2.1 : 1.35, acel: soPassos ? (ts < f.soltoAte ? 2.2 : 12) : 4.5 })
+        if (parado) f.andar.vel.multiplyScalar(Math.exp(-dt * 6))
+        f.andando = r.andando && !parado
+        if (["indo", "neutro", "ao_canto", "ao_canto_inicio"].includes(f.modo)) {
+          const quer = f.andando ? "andar" : f.modo === "indo" || f.modo === "neutro" ? "boxe_guarda" : "em_pe"
+          if (f.clipe !== quer) tocarClipe(f, quer, { dur: 1e9, transicao: 0.28 })
+          if (f.andando) f.relogio = (f.relogio ?? 0) + dt * r.ritmo
+        }
+        if (!parado) f.giro = aproximarAngulo(f.giro, r.giro, 1 - Math.exp(-dt * (f.andando ? 7 : 9)))
+        const lim = DENTRO()
+        // thrown onto the ropes: they give, and give back
+        if (LUTANDO.has(f.modo) && Math.max(Math.abs(f.pos.x), Math.abs(f.pos.z)) >= lim && f.andar.vel.length() > 0.35 && ts - f.cordaEm > 1.2) {
+          f.cordaEm = ts
+          arena.corda?.(f.pos, 1)
+          tocar("corda")
+          f.andar.vel.multiplyScalar(-0.5)
+        }
+        f.pos.x = limitar(f.pos.x, -lim, lim)
+        f.pos.z = limitar(f.pos.z, -lim, lim)
+        f.pos.y = ALTO
+      }
+      /** A punch's hold on its target, 0..1: coming in faster and faster, landing, and let go. */
+      function alcanceDoGolpe(g) {
+        const d = ts - g.em
+        return d < 0 ? limitar(1 + d / 0.15, 0, 1) ** 1.8 : suave(limitar(1 - (d - 0.035) / 0.17, 0, 1))
+      }
+      function posar(f, dt) {
+        const b = f.p.boneco
+        const c = f.p.corpo
+        const o = lutadores[outro(f.k)]
+        const raiz = b.raiz
+        const sentado = f.modo === "sentado" || f.modo === "sentando"
+        // the lunge: only what the arm lacks to get there, and back
+        let quer = 0
+        let torce = 0
+        let cai = 0
+        for (const g of Object.values(f.golpes)) {
+          const d = ts - g.em
+          if (d > 0.4) {
+            delete f.golpes[g.mao]
+            continue
+          }
+          quer = Math.max(quer, g.falta * suave(limitar(1 + d / 0.2, 0, 1)) * (d > 0.05 ? 0 : 1))
+          // the hips and the shoulder behind it: loaded the other way, thrown through, back
+          const e = g.mao === "R" ? 1 : -1
+          const k = d < -0.1 ? -0.35 * suave(limitar((d + 0.2) / 0.1, 0, 1)) : d < 0.03 ? lerp(-0.35, 1, suave((d + 0.1) / 0.13)) : 1 - suave(limitar((d - 0.03) / 0.26, 0, 1))
+          torce += e * k * (g.nome === "jab" ? 0.2 : g.nome === "gancho" ? 0.5 : 0.36)
+          cai += Math.max(0, k) * (g.nome === "corpo" ? 0.3 : g.nome === "upper" ? -0.12 : 0.1)
+        }
+        f.avanco += (quer - f.avanco) * (1 - Math.exp(-dt * (quer > f.avanco ? 40 : 10)))
+        f.torce += (torce - f.torce) * (1 - Math.exp(-dt * 38))
+        f.cai += (cai - f.cai) * (1 - Math.exp(-dt * 38))
+        // light on his feet: the bounce and the sway of someone who's never still, heavier as he tires
+        const vivo = f.modo === "guarda" ? 1 : f.modo === "golpe" || f.modo === "reacao" ? 0.35 : f.modo === "encarando" || f.modo === "esperando" ? 0.6 : 0
+        f.vivo = lerp(f.vivo ?? 0, vivo, 1 - Math.exp(-dt * 8))
+        const cansaco = 1 - limitar(f.folego / 100, 0, 1)
+        f.fase += dt * Math.PI * 2 * f.ritmo * (1 - cansaco * 0.4)
+        const pulo = -(0.5 - 0.5 * Math.cos(f.fase)) * 0.026 * f.vivo - cansaco * 0.012 * f.vivo
+        const balanco = Math.sin(f.fase * 0.5) * f.vivo
+        const finta = Math.sin(ts * 1.31 + f.fase * 0.11) * Math.sin(ts * 0.73 + (f.k === "a" ? 0 : 2)) * f.vivo
+        c.tronquear(f.torce + balanco * 0.05, f.cai + 0.03 * f.vivo + cansaco * 0.08 * f.vivo, balanco * 0.045 + finta * 0.16)
+        raiz.position.copy(f.pos).add(tmp.set(Math.sin(f.giro), 0, Math.cos(f.giro)).multiplyScalar(f.avanco))
+        // on the stool the clip is placed by the hips, on the feet by the floor: from one to the other as they blend
+        f.banco = limitar((f.banco ?? 0) + (f.modo === "sentado" ? dt : -dt) / 0.3, 0, 1)
+        const noBanco = (banquinhos.altura ?? 0.3) + 0.06
+        const curva = f.p.assento[f.clipe]
+        const tCurva = curva ? limitar((ts - f.t0) * f.vel, 0, curva.dur) : 0
+        const emPe = curva ? lerp(noBanco - curva.baixo, f.p.quadril, curva.subida(tCurva)) : f.p.quadril
+        const nele = suave(f.banco)
+        raiz.position.y = ALTO + lerp(emPe, noBanco, nele) + pulo
+        raiz.position.add(tmp.set(-Math.sin(f.giro), 0, -Math.cos(f.giro)).multiplyScalar(f.p.assento.sentar.recuo * nele))
+        raiz.rotation.y = f.giro
+        if (f.t0Quer != null) f.t0 += (f.t0Quer - f.t0) * (1 - Math.exp(-dt * 14))
+        const d = b.duracao(f.clipe) || 1
+        let tc = f.clipe === "andar" ? (f.relogio ?? 0) : (ts - f.t0) * f.vel
+        tc = LACOS.has(f.clipe) ? ((tc % d) + d) % d : limitar(tc, 0, d - 0.001)
+        b.alcancar({})
+        // the eyes on the other: the chin stays down, the head never turns away
+        const rel = angulo(giroPara(f.pos, o.pos) - f.giro)
+        if (f.modo === "neutro") b.olhar(limitar(rel, -1, 1))
+        else b.olhar(0, 0)
+        b.atualizar(tc)
+        raiz.updateMatrixWorld(true)
+        c.velocidade.copy(f.andar.vel)
+        if (f.caido || f.modo === "levantando") {
+          // on the canvas, not in it
+          f.sobe = Math.max(c.afundado(), 0)
+          raiz.position.y += f.sobe
+          raiz.updateMatrixWorld(true)
+        }
+        c.pernasEm(dt, !f.andando && !f.caido && !sentado && !["levantando", "comemora", "apresentado"].includes(f.modo))
+        b.emocao(f.caido ? "triste" : f.modo === "comemora" ? "feliz" : "bravo")
+      }
+      function bracos(f, o, segundo, dt) {
+        const c = f.p.corpo
+        const oc = o.p.corpo
+        c.mirar("L", null, 0)
+        c.mirar("R", null, 0)
+        for (const mao of ["L", "R"]) {
+          const s = f.soltos[mao]
+          if (!s) continue
+          const k = 1 - (ts - s.em) / 0.14
+          if (k <= 0 || !LUTANDO.has(f.modo)) delete f.soltos[mao]
+          else c.mirar(mao, f.pos.clone().add(s.desvio), s.w * suave(k))
+        }
+        if (LUTANDO.has(f.modo))
+          for (const g of Object.values(f.golpes)) {
+            const w = alcanceDoGolpe(g)
+            const paraMim = tmp.copy(f.pos).sub(o.pos).setY(0).normalize().clone()
+            const lado = new V3(paraMim.z, 0, -paraMim.x).multiplyScalar(g.mao === "L" ? 1 : -1) // the hand's own side, as he sees it
+            let alvo
+            if (g.resultado === "esquiva" && g.ponto) alvo = g.ponto
+            else if (g.resultado === "bloqueio") {
+              const l = oc.luvaEm("L").add(oc.luvaEm("R")).multiplyScalar(0.5)
+              alvo = l.addScaledVector(paraMim, RAIO_LUVA * 1.7)
+              if (g.nome === "gancho") alvo.addScaledVector(lado, -RAIO_LUVA)
+            } else if (g.nome === "corpo") alvo = oc.pele(oc.tronco, paraMim.clone().addScaledVector(lado, -0.5).add(new V3(0, -0.15, 0)), RAIO_LUVA * 0.92)
+            else {
+              const dir = paraMim.clone()
+              if (g.nome === "gancho") dir.addScaledVector(lado, -1.1).add(new V3(0, -0.2, 0))
+              else if (g.nome === "upper") dir.add(new V3(0, -0.85, 0))
+              else dir.add(new V3(0, -0.28, 0))
+              alvo = oc.pele(oc.cabeca, dir, RAIO_LUVA * 0.92)
+            }
+            // a dodged punch goes where the head was when it left
+            if (g.resultado === "esquiva" && !g.ponto) g.ponto = alvo.clone()
+            g.alvo = alvo.clone()
+            const h = alvo.clone().sub(c.ombro(g.mao))
+            const falta = h.length() - (c.alcance + RAIO_LUVA * 0.6)
+            if (ts <= g.em) g.falta = limitar(g.falta + falta, 0, 0.36)
+            if (w <= (c.bracos[g.mao].peso ?? 0)) continue
+            // a hook comes round, an uppercut from under: the way in bends
+            const volta = (1 - w) * w * 4
+            if (ts < g.em) {
+              if (g.nome === "gancho") alvo.addScaledVector(lado, -0.09 * volta)
+              if (g.nome === "upper") alvo.y -= 0.1 * volta
+            }
+            c.mirar(g.mao, alvo, w)
+          }
+        if (f.maoAlta) c.mirar("R", f.maoAlta, 1)
+        const entrou = c.bracosEm(f.caido || o.caido ? [c] : [c, oc], { dt, alto: Boolean(f.maoAlta) || f.modo === "comemora", bolas: segundo && !o.caido ? [oc.bracos.L.centro, oc.bracos.R.centro] : [] })
+        if (entrou > (window.__entrou ?? 0)) Object.assign(window, { __entrou: entrou, __onde: `${f.k} ${f.modo} ${f.clipe} ${ts.toFixed(1)}` })
+      }
+
+      // the swoosh behind a glove that's being thrown: a tapering ribbon through where it's been, facing the lens
+      const N_RASTRO = 14
+      const fitas = {}
+      function rastros(f) {
+        for (const S of ["L", "R"]) {
+          const x = (fitas[f.k + S] ??= novaFita(f.k === "a" ? VERMELHO : AZUL))
+          const g = f.golpes[S]
+          const d = g ? ts - g.em : 9
+          if (d > -0.18 && d < 0.04 && LUTANDO.has(f.modo)) x.pontos.push({ p: f.p.corpo.bracos[S].centro.clone(), t: ts })
+          while (x.pontos.length && ts - x.pontos[0].t > 0.14) x.pontos.shift()
+          const n = x.pontos.length
+          const corrido = n > 2 ? x.pontos.reduce((l, q, i) => (i ? l + q.p.distanceTo(x.pontos[i - 1].p) : 0), 0) : 0
+          x.m.visible = corrido > 0.12 // a shuffle leaves none
+          if (!x.m.visible) continue
+          const pos = x.m.geometry.attributes.position
+          const cor = x.m.geometry.attributes.color
+          const curva = new THREE.CatmullRomCurve3(x.pontos.map((q) => q.p), false, "centripetal")
+          for (let i = 0; i < N_RASTRO; i++) {
+            const k = i / (N_RASTRO - 1)
+            curva.getPoint(k, tmp)
+            const largo = curva.getTangent(k, new V3()).cross(tmp2.subVectors(camera.position, tmp))
+            if (largo.lengthSq() < 1e-12) largo.set(0, 1, 0)
+            largo.setLength(RAIO_LUVA * 0.7 * k + 0.001)
+            pos.setXYZ(i * 2, tmp.x + largo.x, tmp.y + largo.y, tmp.z + largo.z)
+            pos.setXYZ(i * 2 + 1, tmp.x - largo.x, tmp.y - largo.y, tmp.z - largo.z)
+            for (const q of [0, 1]) cor.setW(i * 2 + q, k * k * 0.55)
+          }
+          pos.needsUpdate = cor.needsUpdate = true
+        }
+      }
+      function novaFita(cor) {
+        const g = new THREE.BufferGeometry()
+        const c = new THREE.Color(cor).lerp(new THREE.Color("#ffffff"), 0.55)
+        g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_RASTRO * 6), 3))
+        g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(N_RASTRO * 8).map((_, i) => [c.r, c.g, c.b, 0][i % 4]), 4))
+        g.setIndex(Array.from({ length: N_RASTRO - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat())
+        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }))
+        m.frustumCulled = false
+        m.visible = false
+        cena.add(m)
+        return { m, pontos: [] }
+      }
+
+      // The referee: on the far side of the fight from the camera, where he sees both. He has a place to be, and slack
+      // round it: he only moves when the fight has gone away from him, then goes all the way, in side steps that face
+      // the fight; far (a knockdown across the ring), he walks. He never crosses between the two.
+      function atualizarArbitro(dt) {
+        const p = arbitro.p
+        if (!p?.corpo || !lutadores.a) return
+        const b = p.boneco
+        const c = p.corpo
+        arbitro.pos ??= new V3(0, ALTO, -0.9)
+        arbitro.andar ??= criarAndar({ passada: b.passada("andar") || 0.6, longe: 1.1, perto: 0.35, passoMax: 0.75 })
+        arbitro.alvo ??= arbitro.pos.clone()
+        const eu = arbitro.pos
+        // the line across the fight as it is, not as it's planned
+        const [pa, pb] = [lutadores.a.pos, lutadores.b.pos]
+        const tras = new V3(-(pb.z - pa.z), 0, pb.x - pa.x).normalize()
+        if (tras.z > 0) tras.negate()
+        const meioDaLuta = pa.clone().add(pb).multiplyScalar(0.5)
+        let quer
+        let folga = 0.3
+        let olhar = meioDaLuta
+        c.mirar("L", null, 0)
+        c.mirar("R", null, 0)
+        let curva = 0
+        const quem = arbitro.quem && lutadores[arbitro.quem]
+        if (arbitro.modo === "contar" && quem) {
+          const cab = quem.p.boneco.osso("quadril", new V3()) ?? quem.pos
+          quer = cab.clone().setY(ALTO).add(new V3(0, 0, -0.62))
+          folga = 0.12
+          olhar = cab
+          if (eu.distanceTo(quer) < 0.45) {
+            // the count: bent over him, the arm coming down once a second
+            const k = limitar((ts - (arbitro.batida ?? -9)) / 0.4, 0, 1)
+            const f = new V3(Math.sin(arbitro.giro ?? 0), 0, Math.cos(arbitro.giro ?? 0))
+            const o = c.ombro("R")
+            const sobe = k < 1 ? lerp(0.24, -0.1, suave(k)) : lerp(-0.1, 0.24, suave(limitar((ts - arbitro.batida - 0.5) / 0.4, 0, 1)))
+            c.mirar("R", o.addScaledVector(f, 0.15).addScaledVector(new V3(-f.z, 0, f.x), 0.1).add(new V3(0, sobe, 0)), 1)
+            curva = 0.28
+          }
+        } else if (arbitro.modo === "erguer" && quem) {
+          const lado = new V3(Math.cos(quem.giro), 0, -Math.sin(quem.giro)) // the winner's left
+          quer = quem.pos.clone().addScaledVector(lado, -0.37)
+          folga = 0.03
+          olhar = eu.clone().add(new V3(Math.sin(quem.giro), 0, Math.cos(quem.giro)))
+          if (eu.distanceTo(quer) < 0.12) {
+            arbitro.ergueu ??= ts
+            const k = suave(limitar((ts - arbitro.ergueu) / 0.7, 0, 1))
+            const meio = c.ombro("L").add(quem.p.corpo.ombro("R")).multiplyScalar(0.5)
+            meio.y += lerp(-0.1, 0.34, k)
+            quem.maoAlta = meio.clone()
+            // by the wrist, just under the glove; his other hand down by the side
+            c.mirar("L", quem.p.corpo.bracos.R.centro.clone().addScaledVector(lado, -0.03).add(new V3(0, -0.07, 0)), k)
+            c.mirar("R", c.ombro("R").addScaledVector(new V3(Math.cos(arbitro.giro), 0, -Math.sin(arbitro.giro)), -0.1).add(new V3(0, -0.36, 0)), k)
+          }
+        } else {
+          quer = meioDaLuta.clone().addScaledVector(tras, 0.95)
+        }
+        const lim = MEIO - 0.36
+        quer.x = limitar(quer.x, -lim, lim)
+        quer.z = limitar(quer.z, -lim, lim)
+        // the slack: a new place only when the old one is too far off
+        if (arbitro.alvo.distanceTo(quer) > folga) arbitro.alvo.copy(quer)
+        // hands ready at the waist, open, while he watches
+        if (arbitro.modo === "seguir") {
+          const f = new V3(Math.sin(arbitro.giro ?? 0), 0, Math.cos(arbitro.giro ?? 0))
+          for (const S of ["L", "R"]) {
+            const e = S === "L" ? 1 : -1
+            c.mirar(S, c.ombro(S).addScaledVector(f, 0.13 + Math.sin(ts * 0.9 + e) * 0.012).add(new V3(f.z * e * 0.05, -0.17 + Math.sin(ts * 1.3 + e * 2) * 0.012, -f.x * e * 0.05)), 0.85)
+          }
+        }
+        const corpos = Object.values(lutadores).map((f) => ({ pos: f.pos, raio: f.caido ? 0.4 : 0.5 }))
+        const caminho = arbitro.modo === "erguer" ? arbitro.alvo : contornar(eu, arbitro.alvo, corpos)
+        const r = arbitro.andar.ir(eu, caminho, olhar, arbitro.giro ?? 0, dt)
+        // out of the fighters' way
+        for (const f of Object.values(lutadores)) {
+          const min = arbitro.modo === "erguer" ? 0.34 : f.caido ? 0.3 : 0.46
+          const d = tmp.copy(eu).sub(f.pos).setY(0)
+          const l = d.length()
+          if (l < min && l > 1e-3) eu.addScaledVector(d.divideScalar(l), Math.min(min - l, 1.8 * dt))
+        }
+        arbitro.giro = aproximarAngulo(arbitro.giro ?? 0, r.giro, 1 - Math.exp(-dt * 6))
+        b.raiz.position.set(eu.x, ALTO + p.quadril, eu.z)
+        b.raiz.rotation.y = arbitro.giro
+        const clipe = r.andando ? "andar" : b.tem("trocar_peso") ? "trocar_peso" : "em_pe"
+        if (clipe !== arbitro.clipe) {
+          b.acao(clipe, { transicao: 0.3 })
+          arbitro.clipe = clipe
+        }
+        arbitro.relogio = (arbitro.relogio ?? 0) + dt * (r.andando ? r.ritmo : 1)
+        arbitro.curva = lerp(arbitro.curva ?? 0, curva, 1 - Math.exp(-dt * 6))
+        b.curvar(arbitro.curva)
+        b.alcancar({})
+        b.atualizar(arbitro.relogio % (b.duracao(clipe) || 1))
+        b.raiz.updateMatrixWorld(true)
+        c.velocidade.copy(arbitro.andar.vel)
+        c.pernasEm(dt, !r.andando)
+        c.bracosEm([c], { alto: true })
+      }
+
+      // the director: where the camera is, every frame
+      function atualizarCamera(dt) {
+        const A = lutadores.a?.p.boneco.raiz.position ?? new V3(-0.4, ALTO, 0)
+        const B = lutadores.b?.p.boneco.raiz.position ?? new V3(0.4, ALTO, 0)
+        const meio = A.clone().add(B).multiplyScalar(0.5)
+        const lado = new V3(-Math.sin(palco.ang), 0, Math.cos(palco.ang))
+        // the side shot always from the south half, so the logo reads
+        const ladoSul = lado.z < 0 ? lado.clone().negate() : lado.clone()
+        let pos
+        let alvo
+        let fov = 34
+        // the angle that shows `meia` metres above and below the target, from wherever the ropes let the camera be
+        // (or as much as both fighters take across, when they're apart)
+        const largura = (A.distanceTo(B) / 2 + 0.36) * (H / W)
+        const enquadrarEm = (meia, de, para) => limitar(2 * Math.atan(Math.max(meia, diretor.plano === "ombro" ? 0 : largura) / de.distanceTo(para)) * 57.3, 24, 58)
+        const t = ts - diretor.desde
+        switch (diretor.plano) {
+          case "abertura": {
+            const a = -0.9 + t * 0.12
+            pos = new V3(Math.sin(a) * 7.5, 3.4 - t * 0.08, Math.cos(a) * 7.5)
+            alvo = new V3(0, 0.9, 0)
+            fov = 38
+            break
+          }
+          case "apresenta": {
+            const k = diretor.foco
+            const f = lutadores[k]
+            const c = f.p.boneco.raiz.position
+            const para = new V3(-c.x, 0, -c.z).normalize()
+            const deLado = new V3(para.z, 0, -para.x)
+            pos = c.clone().addScaledVector(para, 1.9 - t * 0.1).add(new V3(0, 0.3, 0))
+            // the fighter on the right third (red: its card on the left) or the left third (blue)
+            // (live, the right bottom is his camera's, and the wait's bar runs along the bottom)
+            alvo = c.clone().add(new V3(0, esperando ? 0.27 : 0.36, 0)).addScaledVector(deLado, k === "b" ? 0.42 : AO_VIVO ? -0.12 : -0.42)
+            fov = 30
+            break
+          }
+          case "torcida": {
+            // one side's chairs, from over the ropes
+            const x = diretor.foco === "a" ? -1 : 1
+            pos = new V3(x * (MEIO + 0.05), ALTO + 1.35, -0.5 + t * 0.12)
+            alvo = new V3(x * (MEIO + 1.75), 0.22, -0.1)
+            fov = 50
+            break
+          }
+          case "frente_a_frente": {
+            const A0 = lutadores.a.p.boneco.raiz.position
+            const B0 = lutadores.b.p.boneco.raiz.position
+            const m = A0.clone().add(B0).multiplyScalar(0.5)
+            pos = m.clone().add(new V3(0.15, 0.22, 1.65 - t * 0.08))
+            alvo = m.clone().add(new V3(0, 0.3, 0))
+            fov = 32
+            break
+          }
+          case "larga":
+            pos = doLadoDeDentro(meio.clone().add(new V3(0.5 + Math.sin(ts * 0.2) * 0.4, 0.72, 2.7)))
+            alvo = meio.clone().add(new V3(0, 0.14, 0))
+            fov = enquadrarEm(0.8, pos, alvo)
+            break
+          case "lateral":
+            // side on, close, drifting round them
+            pos = doLadoDeDentro(meio.clone().addScaledVector(ladoSul, 2.3).add(new V3(0, 0.42, 0)).addScaledVector(eixo(), Math.sin(ts * 0.35) * 0.7))
+            alvo = meio.clone().add(new V3(0, 0.13, 0))
+            fov = enquadrarEm(0.7 + Math.max(0, palco.dist - 0.6) * 0.35, pos, alvo)
+            break
+          case "rasante":
+            // from the canvas, looking up at them against the hall
+            pos = doLadoDeDentro(meio.clone().addScaledVector(ladoSul, 1.75).addScaledVector(eixo(), -0.35 + t * 0.1)).setY(ALTO + 0.2)
+            alvo = meio.clone().add(new V3(0, 0.17, 0))
+            fov = enquadrarEm(0.68, pos, alvo)
+            break
+          case "ombro": {
+            // over one's shoulder, the other coming at him
+            const df = lutadores[diretor.foco].p.boneco.raiz.position
+            const at = lutadores[outro(diretor.foco)].p.boneco.raiz.position
+            const dir = at.clone().sub(df).setY(0).normalize()
+            const perp = new V3(-dir.z, 0, dir.x)
+            if (perp.z < 0) perp.negate()
+            pos = doLadoDeDentro(df.clone().addScaledVector(dir, -0.6).addScaledVector(perp, 0.98).add(new V3(0, 0.4, 0)))
+            alvo = at.clone().addScaledVector(dir, -0.24).add(new V3(0, 0.17, 0))
+            fov = enquadrarEm(0.64, pos, alvo)
+            if (t > 2.6) novoPlano(["lateral", "rasante"])
+            break
+          }
+          case "close": {
+            const at = lutadores[diretor.foco]
+            const df = lutadores[outro(diretor.foco)]
+            const ca = at.p.boneco.raiz.position
+            const cd = df.p.boneco.raiz.position
+            const dir = cd.clone().sub(ca).setY(0).normalize()
+            const perp = new V3(-dir.z, 0, dir.x)
+            if (perp.z < 0) perp.negate()
+            pos = ca.clone().addScaledVector(dir, -0.35).addScaledVector(perp, 1.25).add(new V3(0, 0.36, 0))
+            alvo = cd.clone().addScaledVector(dir, -0.24).add(new V3(0, 0.27, 0))
+            fov = 36
+            if (t > 0.85) plano("lateral")
+            break
+          }
+          case "intervalo":
+            pos = new V3(0.4 - t * 0.06, 2.5, 5.6)
+            alvo = new V3(0, 0.75, 0.2)
+            fov = 38
+            break
+          case "canto": {
+            // each one on the stool, from inside the ring
+            const c = lutadores[diretor.foco].p.boneco.raiz.position
+            const para = new V3(-c.x, 0, -c.z).normalize()
+            pos = c.clone().addScaledVector(para, 1.95 - t * 0.05).add(new V3(para.z * 0.45, 0.36, -para.x * 0.45))
+            alvo = c.clone().add(new V3(0, 0.2, 0)) // the round's card is at the left
+            fov = 32
+            break
+          }
+          case "baixo": {
+            const f = lutadores[diretor.foco]
+            const c = f.p.boneco.raiz.position
+            // low, over the canvas, the fallen one near and the referee's count behind
+            const q = f.p.boneco.osso("quadril", new V3()) ?? c
+            pos = doLadoDeDentro(new V3(q.x + 0.35, ALTO + 0.5, q.z + 2.5 - Math.min(0.4, t * 0.07)))
+            alvo = new V3(q.x, ALTO + 0.52, q.z - 0.2)
+            // the referee's head and the fallen one, from however far the ropes let it be
+            fov = limitar(2 * Math.atan(0.8 / Math.max(0.6, pos.z - q.z)) * 57.3, 34, 56)
+            break
+          }
+          case "heroi": {
+            const f = lutadores[diretor.foco]
+            const c = f.p.boneco.raiz.position
+            // from the ring's middle side, where there's room before the ropes; the two of them over the verdict's card
+            const a = f.giro + 0.25 - t * 0.05
+            pos = doLadoDeDentro(c.clone().add(new V3(Math.sin(a) * 2.5, 0.12 + t * 0.02, Math.cos(a) * 2.5)))
+            const lado = new V3(Math.cos(f.giro), 0, -Math.sin(f.giro))
+            alvo = c.clone().addScaledVector(lado, -0.22).add(new V3(0, -0.05, 0))
+            fov = limitar(2 * Math.atan(0.76 / pos.distanceTo(alvo)) * 57.3, 30, 52)
+            break
+          }
+          default:
+            pos = new V3(0, 3, 7)
+            alvo = new V3(0, 1, 0)
+        }
+        if (diretor.corte) {
+          camera.fov = diretor.fov = fov
+          diretor.pos.copy(pos)
+          diretor.alvo.copy(alvo)
+          diretor.corte = false
+        } else {
+          const k = 1 - Math.exp(-dt * (diretor.plano === "close" ? 9 : LUTANDO.has(lutadores.a?.modo) ? 4.5 : 2.6))
+          diretor.pos.lerp(pos, k)
+          diretor.alvo.lerp(alvo, k)
+        }
+        camera.position.copy(diretor.pos)
+        // held by someone, not by a tripod
+        if (["lateral", "rasante", "ombro", "close"].includes(diretor.plano)) camera.position.add(tmp.set(Math.sin(ts * 1.9) + Math.sin(ts * 3.7) * 0.5, Math.sin(ts * 2.3 + 1) + Math.sin(ts * 4.1) * 0.4, 0).multiplyScalar(0.006))
+        // ?olho=lado|cima|tras: a fixed eye on the fight, to check the moves
+        if (OLHO) {
+          const de = { lado: [0, 0.45, 2.1], cima: [0.01, 3, 0.6], tras: [-1.4, 0.7, -1.4], perto: [0.5, 0.4, 1.15] }[OLHO] ?? [0, 0.45, 2.1]
+          const fixo = { torcidaA: [-1.9, 1.35, 0.3, -3.6, 0.75, -0.1], torcidaN: [0.3, 1.5, -2.2, 0.4, 1.35, -4.6], torcidaB: [1.9, 1.35, 0.3, 3.6, 0.75, -0.1] }[OLHO]
+          if (fixo) {
+            camera.position.set(...fixo.slice(0, 3))
+            camera.fov = 42
+            camera.updateProjectionMatrix()
+            return camera.lookAt(...fixo.slice(3))
+          }
+          camera.position.copy(meio).add(new V3(...de))
+          camera.fov = 34
+          camera.updateProjectionMatrix()
+          return camera.lookAt(meio.x, ALTO + 0.45, meio.z)
+        }
+        if (diretor.treme > 0.0005) {
+          camera.position.add(new V3((Math.random() - 0.5) * diretor.treme * 2, (Math.random() - 0.5) * diretor.treme * 2, 0))
+          diretor.treme *= Math.exp(-dt * 9)
+        }
+        diretor.fov = lerp(diretor.fov ?? fov, fov, 1 - Math.exp(-dt * 4))
+        // a heavy one pulls the lens in for a blink
+        diretor.soco *= Math.exp(-dt * 8)
+        camera.fov = diretor.fov * (1 - 0.035 * Math.min(2, diretor.soco))
+        camera.updateProjectionMatrix()
+        camera.lookAt(diretor.alvo)
+      }
+
+      // ---------- live: the chat's cheering (ringue/apoio.js) and the dock's bell ----------
+      const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      const naPlateia = new Map() // login → their place in the crowd (plateia.adicionar)
+      const vagas = { a: [], b: [], n: [] } // the near places nobody whole holds: { lugar, longe: its far picture, i }
+      /** Somebody's name over their head, in their side's colour. */
+      function etiqueta(p, lado) {
+        p.nome?.material.map.dispose()
+        p.nome?.removeFromParent()
+        const c = document.createElement("canvas")
+        const g = c.getContext("2d")
+        const letra = '700 40px "Space Grotesk", sans-serif'
+        g.font = letra
+        c.width = Math.ceil(g.measureText(p.login).width) + 40
+        c.height = 60
+        g.font = letra
+        g.fillStyle = lado === "a" ? "#b51d2b" : "#1d4fd8"
+        g.fillRect(0, 0, c.width, c.height)
+        g.fillStyle = "#fff"
+        g.textBaseline = "middle"
+        g.fillText(p.login, 20, 32)
+        const t = new THREE.CanvasTexture(c)
+        t.colorSpace = THREE.SRGBColorSpace
+        p.nome = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, fog: false }))
+        p.nome.userData.largo = c.width / c.height
+        cena.add(p.nome)
+      }
+      /** A place on side `k` ("n": the neutral stand): a plain one's, who gives it up (the front ones), or an empty one. */
+      function vaga(k) {
+        const extra = [...naPlateia].find(([l, f]) => /^(torce_|arquibancada_)/.test(l) && (f.lugar.lado ?? "n") === k)
+        if (extra) {
+          const [login, f] = extra
+          naPlateia.delete(login)
+          plateia.gente.splice(plateia.gente.indexOf(f), 1)
+          plateia.tirarFoto(f)
+          cena.remove(f.p.boneco.raiz)
+          f.p.boneco.descartar?.()
+          return f.lugar
+        }
+        const v = vagas[k].shift()
+        if (v?.i !== undefined) plateia.esvaziar(v.i)
+        return v?.lugar ?? null
+      }
+      const chegando = new Set()
+      /** Whoever cheers, on their side's chairs; whoever only came, in the stand. */
+      async function sentar(login, lado) {
+        const f = naPlateia.get(login)
+        if (f) {
+          if ((f.lugar.lado ?? null) === lado || !lado) return
+          const lugar = vaga(lado)
+          if (!lugar) return
+          vagas[f.lugar.lado ?? "n"].push({ lugar: f.lugar })
+          plateia.mudar(f, lugar)
+          etiqueta(f.p, lado)
+          return plateia.evento(lado, 0.5, "bom")
+        }
+        if (chegando.has(login) || login === LUTADOR.a || login === LUTADOR.b) return
+        chegando.add(login)
+        await lerLooks([login])
+        const p = criar(login, { cor: lado === "a" ? VERMELHO : lado === "b" ? AZUL : null })
+        await p.boneco.pronto.catch(() => false)
+        chegando.delete(login)
+        const agora = apoio?.todos.get(login)?.lado ?? lado
+        const lugar = p.pronto && vaga(agora ?? "n")
+        if (!lugar) {
+          cena.remove(p.boneco.raiz)
+          return p.boneco.descartar?.()
+        }
+        naPlateia.set(login, plateia.adicionar(p, lugar))
+        if (agora) etiqueta(p, agora)
+      }
+      /** A line in the corner of their side: who came to cheer. */
+      function anunciar(nome, lado, texto) {
+        const d = document.createElement("div")
+        d.className = lado
+        d.textContent = `${nome} ${texto}`
+        const la = [...$("chegadas").querySelectorAll(`.${lado}`)]
+        la.forEach((x, i) => (x.style.bottom = `${(la.length - i) * 56}px`))
+        if (la.length >= 4) la[0].remove()
+        $("chegadas").append(d)
+        setTimeout(() => (d.style.opacity = 0), 4200)
+        setTimeout(() => d.remove(), 4700)
+      }
+      const sigmasDe = new Set()
+      let pedindoSigmas = null
+      function pesar(login) {
+        sigmasDe.add(login)
+        pedindoSigmas ??= setTimeout(async () => {
+          const lote = [...sigmasDe].slice(0, 100)
+          pedindoSigmas = null
+          for (const l of lote) sigmasDe.delete(l)
+          try {
+            const r = await fetch(`${SIGMA_API}/sigmas?logins=${lote.join(",")}`, { signal: AbortSignal.timeout(4000) })
+            const j = r.ok ? await r.json() : {}
+            for (const l of lote) apoio.sigma(l, Number(j[l]?.sigma ?? j[l]?.sigmas ?? j[l]) || 0)
+          } catch {}
+          if (esperando) contarApoio()
+        }, 700)
+      }
+      function contarApoio() {
+        Object.assign(APOIO, apoio.total())
+        localStorage.setItem("ringue:apoio", JSON.stringify({ id: PEDIDO.id, gente: apoio.guardar() }))
+        mostrarApoio()
+      }
+      const lidas = new Set()
+      let ultimaNota = 0
+      function torceu({ id, user, name, text, quando }) {
+        if (!apoio || terminou || quando < PEDIDO.em || (id && lidas.has(id))) return
+        if (id) lidas.add(id)
+        const lado = ladoDaMensagem(text, LUTADOR)
+        if (!lado) return
+        if (esperando) {
+          // before the bell: it counts
+          const r = apoio.torcer(user, lado, { nome: name, em: quando })
+          if (!r.conta) return
+          contarApoio()
+          if (r.novo) pesar(user)
+          if (r.novo || r.mudou) {
+            anunciar(name, lado, r.mudou ? `mudou pro ${lado === "a" ? "vermelho" : "azul"}` : `torce pro ${nomeDe(lado)}`)
+            sentar(user, lado).catch(() => {})
+          }
+          for (let i = 0; i < 3; i++) depois(i * 0.12, () => jogarNota(lado))
+        } else {
+          // during the fight it's only noise, a note at a time
+          if (user === LUTADOR.a || user === LUTADOR.b || ts - ultimaNota < 0.4) return
+          ultimaNota = ts
+          jogarNota(lado)
+        }
+        animar(lado, esperando ? 0.6 : 0.35)
+        esquentar(esperando ? 0.18 : 0.06)
+      }
+      let trocaDePlano = 0
+      let voltaDePlano = 0
+      /** While the two wait: the hall, each corner, and the chairs of whoever is cheering, in turns. */
+      function rodarEspera() {
+        if (ts < trocaDePlano) return
+        const g = APOIO.gente
+        const voltas = LIVRE ? [["abertura", null, 11]] : [["abertura", null, 9], ["apresenta", "a", 5.5], ...(g?.a ? [["torcida", "a", 5.5]] : []), ["apresenta", "b", 5.5], ...(g?.b ? [["torcida", "b", 5.5]] : [])]
+        const [nome, foco, dura] = voltas[voltaDePlano++ % voltas.length]
+        plano(nome, { foco })
+        trocaDePlano = ts + dura
+      }
+      /** The dock's bell: the support closes, the winner is drawn, and the walk-on begins. */
+      function gongo(semente) {
+        if (!esperando || LIVRE) return
+        sortearLuta(semente)
+        // whoever came since the hall was filled gets a picture for the far shots, as everybody has
+        plateia.fotografar(render)
+        esperando = false
+        comeco = ts
+        $("espera").classList.add("fora")
+        $("apoio-como").hidden = true
+        $("chegadas").replaceChildren()
+      }
+      function abrirTorcida() {
+        $("subindo").classList.add("fora")
+        setTimeout(() => ($("subindo").hidden = true), 600)
+        const quem = $("espera-quem")
+        if (LIVRE) {
+          quem.textContent = RESULTADO ? (RESULTADO.vencedor ? `${LUTADOR[RESULTADO.vencedor]} tem a razão` : "Ninguém tem razão") : "Ringue livre"
+          $("espera-motivo").textContent = RESULTADO ? `${LUTADOR.a} × ${LUTADOR.b}` : "Discussão no chat se resolve aqui"
+        } else {
+          for (const [k, meio] of [["a", " × "], ["b", ""]]) {
+            const s = document.createElement("span")
+            s.className = k
+            s.textContent = LUTADOR[k]
+            quem.append(s, meio)
+          }
+          $("espera-motivo").textContent = PEDIDO.motivo || "Quem tem razão?"
+          $("apoio-como").hidden = false
+          $("apoio").classList.remove("fora")
+          mostrarApoio()
+          for (const [l, p] of apoio.todos) if (!p.sigma) pesar(l)
+        }
+        $("espera").classList.remove("fora")
+        const linha = (texto) => {
+          const { tags, prefix, command, trailing } = parseIrc(texto)
+          if (command !== "PRIVMSG") return
+          const user = prefix.split("!")[0].toLowerCase()
+          if (BOTS.has(user)) return
+          torceu({ id: tags.id, user, name: tags["display-name"] || user, text: trailing, quando: Number(tags["tmi-sent-ts"]) || Date.now() })
+          if (user !== CHANNEL && !naPlateia.has(user) && Date.now() - (Number(tags["tmi-sent-ts"]) || Date.now()) < 10 * 60e3) sentar(user, null).catch(() => {})
+        }
+        // what was typed while the page loaded
+        fetch(`https://recent-messages.robotty.de/api/v2/recent-messages/${CHANNEL}?limit=60&hide_moderation_messages=true&hide_moderated_messages=true`, { signal: AbortSignal.timeout(5000) })
+          .then((r) => r.json())
+          .then(({ messages = [] }) => messages.forEach(linha))
+          .catch(() => {})
+        irc(linha)
+        // the dock: another fight is another page; the bell
+        const doDock = () => {
+          const l = guardado("ringue:luta")
+          if ((l?.id ?? null) !== (PEDIDO?.id ?? null)) return location.reload()
+          if (l?.inicio && esperando) gongo(l.inicio.semente)
+        }
+        addEventListener("storage", (ev) => ev.key === "ringue:luta" && doDock())
+        const dizer = () =>
+          localStorage.setItem(
+            "ringue:cena",
+            JSON.stringify({ id: PEDIDO?.id ?? null, fase: LIVRE ? (RESULTADO ? "fim" : "vazio") : esperando ? "apoio" : terminou ? "fim" : round ? "luta" : "intro", noAr, apoio: { a: APOIO.a, b: APOIO.b, gente: APOIO.gente ?? { a: 0, b: 0 } }, chances: chances(APOIO), round, resultado: RESULTADO ?? (terminou ? { vencedor: terminou.vencedor ?? null, como: terminou.como } : null), em: Date.now() }),
+          )
+        setInterval(() => {
+          doDock()
+          dizer()
+        }, 1000)
+        doDock()
+        dizer()
+      }
+      window.__torceu = (user, text) => torceu({ id: null, user: user.toLowerCase(), name: user, text, quando: Date.now() })
+
+      // ---------- the show's script (the intro) ----------
+      const roteiro = [
+        [0, () => {
+          plano("abertura")
+          $("faixa-topo").classList.add("on")
+          tocar("murmurio")
+        }],
+        [0.8, () => $("apoio").classList.remove("fora")],
+        [1.4, () => mostrarApoio()],
+        [1.5, () => {
+          for (let i = 0; i < Math.round(30 * (APOIO.a / (APOIO.a + APOIO.b || 1))) + 6; i++) depois(Math.random() * 2.4, () => jogarNota("a"))
+        }],
+        [1.5, () => {
+          for (let i = 0; i < Math.round(30 * (APOIO.b / (APOIO.a + APOIO.b || 1))) + 6; i++) depois(Math.random() * 2.4, () => jogarNota("b"))
+          esquentar(0.35)
+          tocar("aplauso", 4, 0.7)
+          animar("a", 0.7)
+          animar("b", 0.7)
+        }],
+        [3.6, () => {
+          $("faixa-topo").classList.remove("on")
+          $("apresentacao").classList.add("on")
+          $("apresentacao").dataset.foco = "a"
+          plano("apresenta", { foco: "a" })
+          esquentar(0.5)
+          tocar("oh", 1, -0.6)
+          animar("a", 0.9)
+          tocarClipe(lutadores.a, "passinho", { dur: 1e9, transicao: 0.3 })
+        }],
+        [5.4, () => {
+          $("apresentacao").dataset.foco = "b"
+          plano("apresenta", { foco: "b" })
+          esquentar(0.5)
+          tocar("oh", 1, 0.6)
+          animar("b", 0.9)
+          tocarClipe(lutadores.b, "passinho", { dur: 1e9, transicao: 0.3 })
+        }],
+        [7.0, () => {
+          $("apresentacao").dataset.foco = "vs"
+          $("apoio").classList.add("fora")
+          for (const k of ["a", "b"]) {
+            lutadores[k].pos.set(sinal(k) * 0.55, ALTO, 0.15)
+            guarda(lutadores[k], 0)
+            lutadores[k].modo = "encarando"
+          }
+          plano("frente_a_frente")
+          esquentar(0.6)
+          tocar("rugido", 1, 4)
+        }],
+        [8.6, () => {
+          $("apresentacao").classList.remove("on")
+          for (const k of ["a", "b"]) {
+            lutadores[k].modo = "ao_canto_inicio"
+            tocarClipe(lutadores[k], "andar", { dur: 1e9, transicao: 0.2 })
+          }
+          $("apoio").classList.add("fora")
+          $("placar").classList.remove("fora")
+          plano("larga")
+        }],
+      ]
+      let passoRoteiro = 0
+
+      // ---------- the loop ----------
+      let ultimo = 0
+      function quadro(agora) {
+        const dtReal = Math.min(0.1, Math.max(0, agora - ultimo))
+        ultimo = agora
+        // slow motion windows, in fight time
+        const f = tf()
+        const lento = lentos.find(([a, b]) => f >= a && f < b)
+        ritmo = lerp(ritmo, lento ? lento[2] : 1, lento ? 0.5 : 0.15)
+        const dt = dtReal * ritmo
+        ts += dt
+        while (!esperando && passoRoteiro < roteiro.length && ts - comeco >= roteiro[passoRoteiro][0]) roteiro[passoRoteiro++][1]()
+        if (esperando) rodarEspera()
+        // the fight's events
+        while (!esperando && proximo < fila.length && fila[proximo].t <= tf()) {
+          const e = fila[proximo++]
+          aplicar(e)
+          if (e.vida) {
+            // the bar falls when the glove lands
+            if (e.tipo === "golpe") depois(ANTES, () => barras(e.vida, e.folego))
+            else barras(e.vida, e.folego)
+            for (const k of ["a", "b"]) if (lutadores[k]) lutadores[k].folego = e.folego[k]
+          }
+        }
+        for (let i = agendados.length - 1; i >= 0; i--)
+          if (agendados[i].em <= ts) {
+            const a = agendados.splice(i, 1)[0]
+            a.fn()
+          }
+        // the ring's clock
+        if (round) {
+          const resta = relogioParado && !terminou ? 0 : Math.max(0, fimDoRound - tf())
+          const r = terminou ? 0 : Math.ceil(relogioParado ? 0 : resta)
+          $("tempo").textContent = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`
+          if (!relogioParado && !terminou) telaoLinha2 = `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}`
+        }
+        const chaveTelao = telaoLinha1 + telaoLinha2
+        if (chaveTelao !== telaoUltimo) {
+          arena.desenharTelao(telaoLinha1, telaoLinha2)
+          telaoUltimo = chaveTelao
+        }
+        // the noise: up at once, down as the crowd calms, louder in the round's last seconds
+        const fervendo = round && !relogioParado && !terminou && fimDoRound - f < 9 ? 0.2 : 0
+        calor = Math.max(calorBase + fervendo, calor - dtReal * 0.16)
+        if (Math.abs(calor - calorDito) > 0.03) tocar("calor", (calorDito = calor))
+        palco.ang = aproximarAngulo(palco.ang, palco.alvoAng, 1 - Math.exp(-dt * 1.9))
+        palco.centro.lerp(palco.alvoCentro, 1 - Math.exp(-dt * 2.4))
+        if (lutadores.a?.p.corpo && lutadores.b?.p.corpo) atualizarLutadores(dt)
+        while (aoPosar.length) aoPosar.shift()()
+        atualizarArbitro(dt)
+        for (const k of ["a", "b"]) animo[k] *= Math.exp(-dt * 0.55)
+        if (lutadores.a && lutadores.b) plateia.olharPara(tmp2.copy(lutadores.a.pos).add(lutadores.b.pos).multiplyScalar(0.5).setY(ALTO + 0.6))
+        plateia.atualizar(ts, dt, animo)
+        for (const f of naPlateia.values()) {
+          if (!f.p.nome) continue
+          f.p.nome.position.set(f.lugar.x, f.lugar.y + (f.lugar.sentado ? 0.68 : 1.15) + (f.empe ? 0.35 : 0), f.lugar.z)
+          // over whoever is near enough to read; never across the lens
+          const longe = f.p.nome.position.distanceTo(camera.position)
+          const alt = limitar(longe * 0.034, 0.055, 0.13)
+          f.p.nome.scale.set(alt * f.p.nome.userData.largo, alt, 1)
+          f.p.nome.visible = longe > 1.3 && longe < 7
+        }
+        arena.atualizar(ts, dt, animo)
+        for (let i = impactos.length - 1; i >= 0; i--) {
+          const x = impactos[i]
+          // its own clock: a star doesn't hang in the air through a slow motion
+          x.real += dtReal * Math.max(0.5, ritmo)
+          const k = x.real / x.dur
+          if (k >= 1) {
+            cena.remove(x.s)
+            impactos.splice(i, 1)
+            continue
+          }
+          x.s.scale.setScalar(x.tam * (0.4 + suave(Math.min(1, k * 3)) * 0.8))
+          x.s.material.opacity = 1 - k * k
+          x.s.material.rotation = k * 0.6
+        }
+        for (let i = particulas.length - 1; i >= 0; i--) {
+          const x = particulas[i]
+          const k = (ts - x.t0) / x.vida
+          if (k >= 1) {
+            cena.remove(x.m)
+            particulas.splice(i, 1)
+            continue
+          }
+          x.v.y -= 6 * dt
+          x.m.position.addScaledVector(x.v, dt)
+          x.m.material.opacity = 1 - k
+        }
+        for (const n of notas) {
+          const k = Math.min(1, (ts - n.t0) / n.dur)
+          n.m.position.lerpVectors(n.de, n.alvo, k)
+          n.m.position.y += Math.sin(k * Math.PI) * 1.2
+          if (k < 1) n.m.rotation.set(n.giro.x * k, n.giro.y * k, n.giro.z * k)
+          else n.m.rotation.set(-Math.PI / 2, 0, n.giro.z)
+        }
+        for (const c of confetes) {
+          c.m.position.addScaledVector(c.v, dt)
+          c.m.rotation.x += c.giro * dt
+          c.m.rotation.y += c.giro * 0.7 * dt
+          if (c.m.position.y < 0.02) c.v.set(0, 0, 0)
+        }
+        flashEl.style.opacity = ts < flashAte ? 0.3 : 0
+        atualizarCamera(dt)
+        plateia.enquadrar(camera, H)
+        if (!window.__semDesenho) render.render(cena, camera)
+        if (terminou && ts - terminou.t0 > 9) window.__acabou = true
+      }
+
+      // ---------- start ----------
+      async function comecar() {
+        const todos = [LUTADOR.a, LUTADOR.b, ...LADO_A, ...LADO_B, ...NEUTROS]
+        await lerLooks(todos)
+        carregando?.passo("Chamando os lutadores", 0.3)
+        if (!LIVRE) {
+          lutadores.a = novoLutador("a", criar(LUTADOR.a, { cor: VERMELHO }))
+          lutadores.b = novoLutador("b", criar(LUTADOR.b, { cor: AZUL }))
+        }
+        arbitro.p = criar(ARBITRO, { cor: "#dfe9f7" })
+        // the people in their places, each side in its chairs
+        const vieram = []
+        const filas = { a: [...LADO_A], b: [...LADO_B], n: [...NEUTROS] }
+        for (const lugar of lugares) {
+          const login = (lugar.lado === "a" ? filas.a : lugar.lado === "b" ? filas.b : filas.n).shift()
+          if (!login) continue
+          const p = criar(login, { cor: lugar.lado === "a" ? VERMELHO : lugar.lado === "b" ? AZUL : null })
+          vieram.push([p, lugar])
+        }
+        let feitas = 0
+        await Promise.all(
+          pessoas.map(async (p) => {
+            await p.boneco.pronto.catch(() => false)
+            carregando?.passo("A torcida está chegando", 0.35 + (0.55 * ++feitas) / pessoas.length)
+            if (!/^(torce_|arquibancada_|arbitro_)/.test(p.login)) carregando?.chegou(p.login)
+          }),
+        )
+        await new Promise((r) => setTimeout(r, 50))
+        for (const [p, lugar] of vieram) {
+          naPlateia.set(p.login, plateia.adicionar(p, lugar))
+          if (AO_VIVO && lugar.lado && apoio?.todos.has(p.login)) etiqueta(p, lugar.lado)
+        }
+        const vazios = lugares.filter((l) => !vieram.some(([, v]) => v === l))
+        vazios.forEach((lugar, i) => vagas[lugar.lado ?? "n"].push({ lugar, i: arena.distantes.length + i }))
+        // the seats nobody near took, and the whole hall behind
+        plateia.assarLonge(render, [...arena.distantes, ...vazios.map((l) => ({ ...l, y: l.sentado ? l.y - 0.405 : l.y }))])
+        // the fighters in their corners, the referee in the middle
+        for (const k of LIVRE ? [] : ["a", "b"]) {
+          const f = lutadores[k]
+          const [cx, cz] = CANTOS[k]
+          f.pos.set(cx * 0.7, ALTO, cz * 0.7)
+          f.modo = "apresentado"
+          tocarClipe(f, "em_pe", { dur: 1e9, transicao: 0 })
+        }
+        for (const k of LIVRE ? [] : ["a", "b"]) retrato(k)
+        for (const p of [lutadores.a?.p, lutadores.b?.p, arbitro.p]) {
+          if (!p?.pronto) continue
+          const b = p.boneco
+          b.acao("em_pe", { transicao: 0 })
+          b.raiz.position.set(0, ALTO + p.quadril, 0)
+          b.raiz.rotation.y = 0
+          b.atualizar(0, { pronta: true })
+          b.quadrilAlto = p.quadril
+          p.assento = { levantar: medirAssento(b, "levantar"), sentar: medirAssento(b, "sentar") }
+          b.acao("em_pe", { transicao: 0 })
+          b.atualizar(0, { pronta: true })
+          p.apices = { boxe_esquiva: apice(b, "boxe_esquiva"), boxe_pendulo: apice(b, "boxe_pendulo") }
+          b.acao("em_pe", { transicao: 0 })
+          b.atualizar(0, { pronta: true })
+          p.corpo = criarCorpo(b, { chao: ALTO, raioLuva: p === arbitro.p ? 0.03 : RAIO_LUVA })
+          if (p !== arbitro.p) luva(p, p === lutadores.a?.p ? VERMELHO : AZUL)
+          else p.corpo.postura("quadro")
+        }
+        if (arbitro.p.pronto) arbitro.p.boneco.raiz.position.set(0, ALTO + arbitro.p.quadril, 0.6)
+        arbitro.modo = "seguir"
+        arena.desenharTelao(telaoLinha1, telaoLinha2)
+        window.__pronto = true
+        if (AO_VIVO) {
+          plano("abertura")
+          abrirTorcida()
+          carregando.pronta()
+        }
+        if (!CAPTURA) {
+          abrirAudio()
+          const laco = (t) => {
+            quadro(t / 1000)
+            requestAnimationFrame(laco)
+          }
+          ultimo = performance.now() / 1000
+          requestAnimationFrame(laco)
+        }
+      }
+      // each fighter's face for the scorebug: drawn once off screen, facing the lens
+      function retrato(k) {
+        const f = lutadores[k]
+        const b = f.p.boneco
+        if (!f.p.pronto) return
+        const raiz = b.raiz
+        raiz.position.set(0, -20 + f.p.quadril, 0)
+        raiz.rotation.y = 0
+        b.acao("em_pe", { transicao: 0 })
+        b.atualizar(0, { pronta: true })
+        raiz.updateMatrixWorld(true)
+        const cab = b.osso("cabeca", new V3())
+        const cam = new THREE.PerspectiveCamera(26, 1, 0.05, 10)
+        cam.position.copy(cab).add(new V3(0, 0.03, 0.95))
+        cam.lookAt(cab.clone().add(new V3(0, 0.01, 0)))
+        const luz = new THREE.DirectionalLight("#ffffff", 2.4)
+        luz.position.set(0.5, -18, 3)
+        cena.add(luz)
+        const rt = new THREE.WebGLRenderTarget(256, 256, { samples: 4 })
+        // alone: the other one stands on this very spot, just photographed or about to be
+        const outroRaiz = lutadores[outro(k)].p.boneco?.raiz
+        const via = outroRaiz?.visible
+        if (outroRaiz) outroRaiz.visible = false
+        const fundo = cena.background
+        cena.background = new THREE.Color(k === "a" ? VERMELHO : AZUL)
+        render.setRenderTarget(rt)
+        render.render(cena, cam)
+        render.setRenderTarget(null)
+        if (outroRaiz) outroRaiz.visible = via
+        cena.background = fundo
+        cena.remove(luz)
+        const px = new Uint8Array(256 * 256 * 4)
+        render.readRenderTargetPixels(rt, 0, 0, 256, 256, px)
+        rt.dispose()
+        const c = document.createElement("canvas")
+        c.width = c.height = 256
+        const img = c.getContext("2d").createImageData(256, 256)
+        for (let y = 0; y < 256; y++) img.data.set(px.subarray((255 - y) * 1024, (256 - y) * 1024), y * 1024)
+        c.getContext("2d").putImageData(img, 0, 0)
+        $(`rosto-${k}`).replaceChildren(c)
+      }
+      // the capture's clock: the scene advanced to `t` seconds, a frame drawn
+      window.__captura = {
+        avancar(t) {
+          window.__relogioCaptura?.(t * 1000)
+          quadro(t)
+          return Boolean(window.__acabou)
+        },
+        async renderizarSom(dur) {
+          const sr = 48000
+          const off = new OfflineAudioContext(2, Math.ceil(sr * dur), sr)
+          const a = await montarSom(off, await baixarSons("./"), { volume: VOLUME })
+          for (const { nome, args, t } of sonsTocados) if (t / 1000 < dur) a.tocar(nome, t / 1000 + 0.015, ...args)
+          const buf = await off.startRendering()
+          const n = buf.length
+          const wav = new DataView(new ArrayBuffer(44 + n * 4))
+          const escrever = (o, txt) => [...txt].forEach((c, i) => wav.setUint8(o + i, c.charCodeAt(0)))
+          escrever(0, "RIFF")
+          wav.setUint32(4, 36 + n * 4, true)
+          escrever(8, "WAVEfmt ")
+          wav.setUint32(16, 16, true)
+          wav.setUint16(20, 1, true)
+          wav.setUint16(22, 2, true)
+          wav.setUint32(24, sr, true)
+          wav.setUint32(28, sr * 4, true)
+          wav.setUint16(32, 4, true)
+          wav.setUint16(34, 16, true)
+          escrever(36, "data")
+          wav.setUint32(40, n * 4, true)
+          const L = buf.getChannelData(0)
+          const R = buf.getChannelData(1)
+          for (let i = 0; i < n; i++) {
+            wav.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true)
+            wav.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true)
+          }
+          const u8 = new Uint8Array(wav.buffer)
+          let bin = ""
+          for (let i = 0; i < u8.length; i += 32768) bin += String.fromCharCode(...u8.subarray(i, i + 32768))
+          return btoa(bin)
+        },
+      }
+      window.__ringue = { render, get luta() { return luta }, apoio, naPlateia, vagas, lutadores, palco, arbitro, plateia, camera, plano, diretor, THREE, cena }
+      comecar()
+    </script>
+  </body>
+</html>
