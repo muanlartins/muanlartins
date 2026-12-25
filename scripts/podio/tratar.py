@@ -38,7 +38,7 @@ def uma(args):
         salvar(tonalizar(cor, luz, brilho=brilho * (1 if estado == "acesa" else 0.5), med=med, **k), f"{nome}-{estado}", t if estado == "acesa" else t // 2)
 
 if __name__ == "__main__":
-    nomes = sys.argv[1:] or [f[:-4] for f in sorted(os.listdir(CRU)) if f.endswith(".npz")]
+    nomes = [n for n in sys.argv[1:] if n != "ambiente"] or [f[:-4] for f in sorted(os.listdir(CRU)) if f.endswith(".npz")]
     amb = os.path.join(SAIDA, "ambiente.png")
     if os.path.exists(amb): Image.open(amb).convert("RGB").save(amb[:-3] + "webp", quality=88)
     med = mediana_luz(np.load(os.path.join(CRU, "arena.npz"))["acesa"].astype(np.float32)[::4, ::4])
