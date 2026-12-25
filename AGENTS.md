@@ -47,6 +47,12 @@ Luan's rule for every character (2026-12-18), including community requests and n
   `brand/interface.md` (tokens, type, layout, components, states), and check the change against their last section.
   When Luan settles something new about copy or UI, it goes into them in the same commit.
 - Small changes go straight to `main`; bigger features go through a branch and PR. A push to `main` is a release (below), so run `pnpm lint` first.
+- **Worktrees live in `.claude/worktrees/<task>`**, never beside the repository as `../muanlartins-<task>` (Luan,
+  2026-12-25: 127 of those had piled up in `~/repos` and filled his `@` completion):
+  `git worktree add .claude/worktrees/<task> -b <branch> origin/main`. Whoever merges a branch, or finds it merged,
+  removes its worktree and keeps the branch. First look at what git ignores there (`git status --ignored`): `git
+  worktree remove` deletes those files without a warning, so save what exists nowhere else. Never `--force` over
+  uncommitted work, nor remove one that another session is using.
 - Commit messages are imperative and short, with no names.
 - **Every new feature goes on the roadmap page** (`/canal/roadmap`, `content/changelog.ts`), once: one entry per
   feature, never one per improvement. When Luan decides on a new feature that won't be released the same day, add it
