@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "pele": "#ffffff",
+  "corpo": {
+    "forte": 0.15,
+    "cheinho": 0.06,
+    "altura": 1.08,
+    "compacto": 0.98
+  },
+  "rosto": {
+    "olhos": "puxado",
+    "iris": "pequena",
+    "sobrancelha": "marcada",
+    "nariz": "traco",
+    "boca": "sorriso-de-palhaco",
+    "marcas": [
+      "sombra-dramatica"
+    ],
+    "corOlhos": "#319448",
+    "corSobrancelha": "#23312e",
+    "olhosTam": -0.05,
+    "narizTam": 0.74,
+    "queixo": 0.9,
+    "bochecha": -0.65
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-penteado-em-v",
+      "cores": [
+        "#176340",
+        "#3da443"
+      ]
+    },
+    "cima": {
+      "id": "paleto-com-colete",
+      "cores": [
+        "#633891",
+        "#f8ad36",
+        "#23885b"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#4e2a78",
+        "#402151"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#32213e",
+        "#171725"
+      ]
+    },
+    "peito": {
+      "id": "laco-com-flor",
+      "cores": [
+        "#114435",
+        "#ffee73",
+        "#db7221"
+      ]
+    },
+    "mao": {
+      "id": "cartas-em-leque",
+      "cores": [
+        "#fff9e2",
+        "#b21d4b",
+        "#211836"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

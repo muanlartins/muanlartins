@@ -118,7 +118,10 @@ window.pronto = (async () => {
     const largo = t.zona === "olhos" ? 2 : ["estilo", "personagem"].includes(t.zona) ? 2 / 3 : 1
     // what's on the back, seen from behind; the right hand's, from its side
     const giro = doRosto ? 0 : t.zona === "costas" ? Math.PI - 0.6 : t.zona === "mao2" ? -0.42 : 0.42
-    c.corpo.rotation.y = giro
+    // A wide bulb projects past the edge of the portrait when seen at the usual angle.
+    const traje = c.marcos.largura
+    c.corpo.rotation.y = t.zona === "personagem" && t.r.pecas.costas?.id === "bulbo-de-folhas" ? 0.13 : giro
+    if (t.zona === "personagem" && traje && t.r.pecas.cima?.id !== "traje-de-broto") c.corpo.rotation.y = -0.31
     c.corpo.updateMatrixWorld(true)
     const topo = new THREE.Box3().setFromObject(c.corpo, true).max.y
     const pescoco = y(c, "J_Bip_C_Neck"), quadril = y(c, "J_Bip_C_Hips"), joelho = y(c, "J_Bip_L_LowerLeg"), pe = y(c, "J_Bip_L_Foot")
@@ -157,10 +160,26 @@ window.pronto = (async () => {
       faixa = [meio.y + h / 2, meio.y - h / 2]
       zx = meio.x
     }
+    // Wide suits have their own silhouette. A wheelchair portrait includes the footrests.
+    const especial = new THREE.Box3()
+    if (traje && t.zona !== "personagem") c.corpo.traverse(o => {
+      if (o.isMesh && o.userData.slot !== t.zona) o.visible = false
+    })
+    if (traje || (t.zona === "personagem" && t.r.pecas.cintura?.id === "cadeira-de-rodas")) {
+      c.corpo.traverseVisible(o => {
+        if (o.isMesh && (t.zona === "personagem" || o.userData.slot === t.zona)) especial.expandByObject(o, true)
+      })
+      if (!especial.isEmpty()) {
+        const tam = especial.getSize(new THREE.Vector3()), meio = especial.getCenter(new THREE.Vector3())
+        const h = Math.max(tam.x / largo, tam.y)
+        faixa = [meio.y + h/2, meio.y - h/2]
+        zx = meio.x
+      }
+    }
     const zh = (faixa[0] - faixa[1]) * 1.08, zy = (faixa[0] + faixa[1]) / 2
     const dist = zh / 2 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
     // the distance counts from the face's front (from the body's centre, a close-up put the camera inside the head)
-    const frente = doRosto ? new THREE.Box3().setFromObject(c.corpo, true).max.z : 0
+    const frente = !especial.isEmpty() ? Math.max(0, especial.max.z * .68) : doRosto ? new THREE.Box3().setFromObject(c.corpo, true).max.z : 0
     camera.position.set(zx, zy, frente + dist)
     camera.lookAt(zx, zy, 0)
     camera.aspect = largo

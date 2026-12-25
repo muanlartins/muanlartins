@@ -1,0 +1,82 @@
+{
+  "v": 1,
+  "pele": "#edb996",
+  "corpo": {
+    "forte": 1,
+    "cheinho": 0.2,
+    "altura": 1.09,
+    "compacto": 1.09
+  },
+  "rosto": {
+    "olhos": "fino",
+    "iris": "pequena",
+    "sobrancelha": "marcada",
+    "nariz": "nenhum",
+    "boca": "pequena",
+    "olhosTam": -0.66,
+    "queixo": -0.75,
+    "bochecha": 0.6
+  },
+  "pecas": {
+    "chapeu": {
+      "id": "capuz-de-morcego",
+      "cores": [
+        "#191d2f",
+        "#f4ffff",
+        "#354563"
+      ]
+    },
+    "cima": {
+      "id": "manga-longa",
+      "cores": [
+        "#666d81",
+        "#17182b"
+      ]
+    },
+    "pescoco": {
+      "id": "gola-alta-ninja",
+      "cores": [
+        "#1b1e35",
+        "#272b41"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#565e75",
+        "#242532"
+      ]
+    },
+    "pes": {
+      "id": "botas-altas",
+      "cores": [
+        "#171b31",
+        "#252738"
+      ]
+    },
+    "costas": {
+      "id": "capa-longa",
+      "cores": [
+        "#1e2035",
+        "#313651"
+      ]
+    },
+    "peito": {
+      "id": "broche-de-morcego",
+      "cores": [
+        "#141323",
+        "#ffd143"
+      ]
+    },
+    "cintura": {
+      "id": "cinto-de-utilidades",
+      "cores": [
+        "#c88421",
+        "#f6b423",
+        "#ffd35a"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

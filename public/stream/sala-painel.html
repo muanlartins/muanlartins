@@ -22,7 +22,7 @@
       "Deixar tudo automático" (twice) forgets all of it. The rules fill whatever he left free, as before.
       - Terapia (consultorio.html): the divan and the couch's three seats. Writes `consultorio:manual`, reads
         `consultorio:sala`.
-      - Aula (aula.html): the nine desks, plus the board (drawn with the mouse, lousa.js; Giz and Texto, Desfazer, and
+      - Aula (aula.html): the nine desks, plus the board (drawn with the mouse, lousa.js; Caneta (Giz before the whiteboard) and Texto, Desfazer, and
         Limpar, which the live does with the sponge: no Apagador since 2026-12-06) and the questions raised with
         !pergunta. Writes `aula:manual`, `aula:lousa`, `aula:traco`, `aula:chamada`, `aula:sino`; reads `aula:sala`
         and `aula:perguntas`. Someone taken out still has their question here, and Chamar seats them for it.
@@ -65,7 +65,8 @@
 
       /* ---------- the shared button and field ---------- */
       button,
-      input {
+      input,
+      select {
         font: inherit;
         font-size: 14px;
         color: var(--paper);
@@ -143,6 +144,58 @@
         height: 9px;
         border-radius: 50%;
         background: rgb(244 245 247 / 0.25);
+      }
+      /* the Oficina's sessions waiting for him (oficina/painel.js's oficina-chamando): the tab and a bar on top of
+         every tab, pulsing, until they're answered */
+      .aba.chamando {
+        background: var(--amarelo);
+        border-color: var(--amarelo);
+        color: var(--navy);
+        animation: aba-chama 0.9s ease-in-out infinite alternate;
+      }
+      .aba.chamando small {
+        color: var(--navy);
+        font-weight: 600;
+      }
+      .chamada {
+        --cut: 12px;
+        display: block;
+        width: 100%;
+        margin: 0 0 8px;
+        padding: 12px 14px;
+        font: inherit;
+        font-size: 17px;
+        font-weight: 700;
+        text-align: left;
+        color: var(--navy);
+        background: var(--amarelo);
+        border: 0;
+        cursor: pointer;
+        animation: aba-chama 0.9s ease-in-out infinite alternate;
+      }
+      .chamada[hidden] {
+        display: none;
+      }
+      .chamada small {
+        display: block;
+        font-size: 13px;
+        font-weight: 500;
+      }
+      @keyframes aba-chama {
+        from {
+          filter: brightness(1);
+          box-shadow: 0 0 0 0 rgb(255 209 102 / 0.85);
+        }
+        to {
+          filter: brightness(1.15);
+          box-shadow: 0 0 0 5px rgb(255 209 102 / 0);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .aba.chamando,
+        .chamada {
+          animation: none;
+        }
       }
       .aba.no-ar .ponto {
         background: var(--loss);
@@ -318,6 +371,17 @@
         font-size: 12px;
       }
 
+      /* ---------- the projector and the air conditioner ---------- */
+      .projetor button[aria-pressed="true"],
+      .ar button[aria-pressed="true"] {
+        border-color: var(--klein-claro);
+        background: rgb(133 167 255 / 0.2);
+      }
+      .ar b {
+        min-width: 3ch;
+        text-align: center;
+        font-variant-numeric: tabular-nums;
+      }
       /* ---------- the snack break ---------- */
       .merenda button[aria-pressed="true"] {
         border-color: #ffcf4a;
@@ -443,9 +507,9 @@
         width: 100%;
         aspect-ratio: 2 / 1;
         box-sizing: border-box;
-        border: 6px solid #6b4126;
+        border: 6px solid #b9c1cc;
         border-bottom-width: 10px;
-        background: #1e3b30;
+        background: #eef1f5;
         touch-action: none;
         user-select: none;
       }
@@ -524,6 +588,7 @@
     </style>
   </head>
   <body>
+    <button type="button" class="chamada cortado" id="chamada" role="alert" hidden></button>
     <div class="abas" role="tablist" aria-label="Cena">
       <button type="button" role="tab" class="aba cortado" data-cena="terapia" id="aba-terapia" aria-controls="painel-terapia">
         <span class="ponto" aria-hidden="true"></span><b>Terapia</b><small>divã e sofá</small>
@@ -542,6 +607,9 @@
       </button>
       <button type="button" role="tab" class="aba cortado" data-cena="festa" id="aba-festa" aria-controls="painel-festa">
         <span class="ponto" aria-hidden="true"></span><b>Festa</b><small>andar pela casa</small>
+      </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="teatro" id="aba-teatro" aria-controls="painel-teatro">
+        <span class="ponto" aria-hidden="true"></span><b>Teatro</b><small>palco, fila e votação</small>
       </button>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
@@ -566,16 +634,18 @@
 
     <section id="painel-festa" role="tabpanel" aria-labelledby="aba-festa" hidden></section>
 
+    <section id="painel-teatro" role="tabpanel" aria-labelledby="aba-teatro" hidden></section>
+
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
       <div class="colunas">
         <div>
-          <h2>Lousa <small>G giz · T texto · 1–4 cores</small></h2>
+          <h2>Quadro <small>G caneta · T texto · 1–4 cores</small></h2>
           <div class="barra">
             <div class="grupo" role="group" aria-label="Ferramenta">
-              <button type="button" data-ferramenta="g" aria-pressed="true" title="Giz (G)">Giz</button>
+              <button type="button" data-ferramenta="g" aria-pressed="true" title="Caneta (G)">Caneta</button>
               <button type="button" data-ferramenta="x" aria-pressed="false" title="Texto (T)">Texto</button>
             </div>
-            <div class="grupo" role="group" aria-label="Cor do giz" id="cores"></div>
+            <div class="grupo" role="group" aria-label="Cor da caneta" id="cores"></div>
             <div class="grupo" role="group" aria-label="Espessura" id="tamanhos"></div>
             <div class="grupo">
               <button type="button" id="desfazer" title="Ctrl+Z">Desfazer</button>
@@ -592,6 +662,29 @@
           <p class="mudo">Segura o botão e desenha. Com Shift, uma linha reta. No Texto, clica onde começa.</p>
         </div>
         <div>
+          <h2>Projetor <small>no quadro</small></h2>
+          <div class="linha projetor">
+            <button type="button" id="projetor" aria-pressed="false">Ligar o projetor</button>
+            <button type="button" id="proj-navegador">Meu navegador</button>
+          </div>
+          <div class="linha projetor">
+            <select id="proj-tipo" aria-label="O que projetar">
+              <option value="youtube">YouTube</option>
+              <option value="twitch">Twitch</option>
+              <option value="pagina">Página</option>
+              <option value="video">Vídeo</option>
+            </select>
+            <input id="proj-valor" placeholder="Link ou canal" autocomplete="off" />
+            <button type="button" id="proj-por">Projetar</button>
+          </div>
+          <p class="mudo" id="proj-info"></p>
+          <h2>Ar-condicionado</h2>
+          <div class="linha ar">
+            <button type="button" id="ar" aria-pressed="true">Desligar</button>
+            <button type="button" id="ar-menos" aria-label="Mais frio">−</button>
+            <b id="ar-temp">23°</b>
+            <button type="button" id="ar-mais" aria-label="Menos frio">+</button>
+          </div>
           <h2>Hora da merenda <small>3 minutos</small></h2>
           <div class="linha merenda">
             <button type="button" id="merenda">Começar a merenda</button>
@@ -624,11 +717,13 @@
 
     <script type="module">
       import { LARG, ALT, CORES, ESPESSURAS, TEXTO, CHAVES, MAX_JSON, criarLousa, lerLousa, lerJson, carregarFonte } from "./lousa.js"
+      import { conectarObs } from "./obs-ws.js"
       import { LANCHE, RARIDADES, sortearLanche } from "./merenda.js"
       import { montarPainelCinema, estadoDaCena, nomeDaEtapa } from "./cinema/painel.js"
       import { montarPainelOficina, estadoDaOficina } from "./oficina/painel.js"
       import { montarPainelTribunal, estadoDoTribunal, nomeDoAto } from "./tribunal/painel.js"
       import { montarPainelFesta, estadoDaFesta } from "./festa/painel.js"
+      import { montarPainelTeatro, estadoDoTeatro } from "./teatro/painel.js"
 
       const $ = (id) => document.getElementById(id)
       const el = (tag, props = {}, ...filhos) => {
@@ -677,8 +772,8 @@
       const params = new URLSearchParams(location.search)
       const noAr = () => lerJson("sala:cena")?.cena ?? null
       // the tabs: the two rooms with seats, the Cinema, the Oficina, the Tribunal and the Festa (their own controls,
-      // cinema/, oficina/, tribunal/ and festa/painel.js)
-      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa"]
+      // cinema/, oficina/, tribunal/, festa/ and teatro/painel.js)
+      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa", "teatro"]
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
@@ -708,6 +803,127 @@
         return login
       }
       const quemEsta = (cena, id) => estado[cena].manual.fixos[id] ?? CENAS[cena].agora(estado[cena].sala, id)?.login ?? null
+
+      // ---------- the Aula's projector and air conditioner (aula.html draws them; Luan, 2026-12-18) ----------
+      // `aula:projetor` { ligado, conteudo: { tipo, valor }, em }: cinema/tela.js's kinds, "obs" his browser (Brave's
+      // window, OBS's "Cinema · Janela", which this tab shows in the Aula under the page at the box the scene says,
+      // `aula:projetor:cena`, putting it there the first time). `aula:ar` { ligado, temp, em }, on at 23° by default.
+      const PROJETOR = "aula:projetor"
+      const AR = "aula:ar"
+      const TIPOS_PROJ = { obs: "Meu navegador", youtube: "YouTube", twitch: "Twitch", pagina: "Página", video: "Vídeo" }
+      const lerProjetor = () => {
+        const p = lerJson(PROJETOR)
+        return { ligado: Boolean(p?.ligado), conteudo: p?.conteudo ?? { tipo: "obs", valor: "" } }
+      }
+      const gravarProjetor = (p) => {
+        localStorage.setItem(PROJETOR, JSON.stringify({ ...p, em: Date.now() }))
+        mostrarProjetor()
+        janelaNoProjetor()
+      }
+      $("projetor").addEventListener("click", () => {
+        const p = lerProjetor()
+        gravarProjetor({ ...p, ligado: !p.ligado })
+      })
+      $("proj-navegador").addEventListener("click", () => gravarProjetor({ ligado: true, conteudo: { tipo: "obs", valor: "" } }))
+      function projetar() {
+        const valor = $("proj-valor").value.trim()
+        if (!valor) return $("proj-valor").focus()
+        gravarProjetor({ ligado: true, conteudo: { tipo: $("proj-tipo").value, valor } })
+      }
+      $("proj-por").addEventListener("click", projetar)
+      $("proj-valor").addEventListener("keydown", (e) => e.key === "Enter" && projetar())
+      function mostrarProjetor() {
+        const p = lerProjetor()
+        $("projetor").setAttribute("aria-pressed", String(p.ligado))
+        $("projetor").textContent = p.ligado ? "Desligar o projetor" : "Ligar o projetor"
+        const c = p.conteudo
+        const navegador = c.tipo === "obs" || !c.valor
+        $("proj-navegador").setAttribute("aria-pressed", String(p.ligado && navegador))
+        $("proj-info").textContent = !p.ligado
+          ? `Desligado. Ao ligar: ${TIPOS_PROJ[c.tipo] ?? c.tipo}${c.valor ? ` · ${c.valor}` : ""}`
+          : `No quadro: ${TIPOS_PROJ[c.tipo] ?? c.tipo}${c.valor ? ` · ${c.valor}` : ""}${navegador ? (obsAula.pronto ? " · o Brave aparece no quadro" : " · OBS desconectado: ligue “Cinema · Janela” na Aula na mão") : ""}`
+      }
+      // His browser in the projector: "Cinema · Janela" in the Aula, under "Tela · Aula", at the picture's box.
+      const obsAula = conectarObs(new URLSearchParams(location.hash.slice(1)).get("obs"), {
+        aoMudar: (pronto) => {
+          janelaAplicada = null
+          mostrarProjetor()
+          if (pronto) janelaNoProjetor()
+        },
+      })
+      let janelaAplicada = null
+      let aplicandoJanela = false
+      async function janelaNoProjetor() {
+        const p = lerProjetor()
+        const ligada = p.ligado && (p.conteudo.tipo === "obs" || !p.conteudo.valor)
+        if (!obsAula.pronto || aplicandoJanela || janelaAplicada === ligada) return
+        aplicandoJanela = true
+        try {
+          const cena = "Aula"
+          let item = await obsAula.pedir("GetSceneItemId", { sceneName: cena, sourceName: "Cinema · Janela" })
+          if (!item && ligada) {
+            // the first time: put it in the Aula, under the page, where the scene says the picture is
+            const pagina = await obsAula.pedir("GetSceneItemId", { sceneName: cena, sourceName: "Tela · Aula" })
+            if (!pagina) return
+            item = await obsAula.pedir("CreateSceneItem", { sceneName: cena, sourceName: "Cinema · Janela", sceneItemEnabled: false })
+            if (!item) return
+            const indice = await obsAula.pedir("GetSceneItemIndex", { sceneName: cena, sceneItemId: pagina.sceneItemId })
+            if (indice) await obsAula.pedir("SetSceneItemIndex", { sceneName: cena, sceneItemId: item.sceneItemId, sceneItemIndex: indice.sceneItemIndex })
+          }
+          if (!item) {
+            janelaAplicada = ligada
+            return
+          }
+          const tela = lerJson("aula:projetor:cena")?.tela
+          if (ligada && tela?.w > 0)
+            await obsAula.pedir("SetSceneItemTransform", {
+              sceneName: cena,
+              sceneItemId: item.sceneItemId,
+              sceneItemTransform: { positionX: tela.x, positionY: tela.y, boundsType: "OBS_BOUNDS_STRETCH", boundsWidth: tela.w, boundsHeight: tela.h, alignment: 5, boundsAlignment: 0 },
+            })
+          if (await obsAula.pedir("SetSceneItemEnabled", { sceneName: cena, sceneItemId: item.sceneItemId, sceneItemEnabled: ligada })) janelaAplicada = ligada
+        } finally {
+          aplicandoJanela = false
+          mostrarProjetor()
+        }
+      }
+      const lerAr = () => {
+        const a = lerJson(AR)
+        const temp = Math.round(Number(a?.temp))
+        return { ligado: a ? Boolean(a.ligado) : true, temp: temp >= 16 && temp <= 30 ? temp : 23 }
+      }
+      const gravarAr = (a) => {
+        localStorage.setItem(AR, JSON.stringify({ ...a, em: Date.now() }))
+        mostrarAr()
+      }
+      $("ar").addEventListener("click", () => {
+        const a = lerAr()
+        gravarAr({ ...a, ligado: !a.ligado })
+      })
+      $("ar-menos").addEventListener("click", () => {
+        const a = lerAr()
+        gravarAr({ ligado: true, temp: Math.max(16, a.temp - 1) })
+      })
+      $("ar-mais").addEventListener("click", () => {
+        const a = lerAr()
+        gravarAr({ ligado: true, temp: Math.min(30, a.temp + 1) })
+      })
+      function mostrarAr() {
+        const a = lerAr()
+        $("ar").setAttribute("aria-pressed", String(a.ligado))
+        $("ar").textContent = a.ligado ? "Desligar" : "Ligar"
+        $("ar-temp").textContent = `${a.temp}°`
+      }
+      mostrarProjetor()
+      mostrarAr()
+      addEventListener("storage", (ev) => {
+        if (ev.key === PROJETOR || ev.key === "aula:projetor:cena") {
+          mostrarProjetor()
+          if (ev.key === "aula:projetor:cena") janelaAplicada = null
+          janelaNoProjetor()
+        }
+        if (ev.key === AR) mostrarAr()
+      })
 
       // ---------- the Aula's snack break (aula.html runs it) ----------
       const MERENDA = "aula:merenda"
@@ -1016,6 +1232,13 @@
           s.textContent = est
             ? `Cena Tribunal conectada · ${nomeDoAto(est.ato)}${est.preso ? " · réu preso" : ""}${est.fugiu ? " · réu fugiu" : ""}${est.noAr ? " · no ar" : ""}`
             : "A cena Tribunal não respondeu (recarregue a fonte “Tela · Tribunal” no OBS)"
+          return
+        }
+        if (aba === "teatro") {
+          const est = estadoDoTeatro()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est ? `Cena Teatro conectada · ${est.fila?.length ?? 0} na coxia${est.noAr ? " · no ar" : ""}` : "A cena Teatro não respondeu (recarregue a fonte “Tela · Teatro” no OBS)"
           return
         }
         if (aba === "festa") {
@@ -1353,6 +1576,23 @@
 
       montarPainelCinema($("painel-cinema"))
       montarPainelOficina($("painel-oficina"))
+      // a session waiting for him: the Oficina's tab turns yellow and a bar on top of whatever tab is open calls him
+      // (its own tab has the full list); a click opens the Oficina
+      const SMALL_OFICINA = $("aba-oficina").querySelector("small").textContent
+      const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+      addEventListener("oficina-chamando", (ev) => {
+        const lista = ev.detail ?? []
+        const aba = $("aba-oficina")
+        aba.classList.toggle("chamando", lista.length > 0)
+        aba.querySelector("small").textContent = lista.length ? (lista.length === 1 ? "1 sessão esperando você" : `${lista.length} sessões esperando você`) : SMALL_OFICINA
+        const barra = $("chamada")
+        barra.hidden = !lista.length
+        if (lista.length) {
+          const nomes = lista.map((c) => c.rotulo || c.nome)
+          barra.innerHTML = `${lista.length === 1 ? `${esc(nomes[0])} está esperando você` : `${lista.length} sessões esperando você`}<small>${lista.length > 1 ? `${nomes.map(esc).join(" · ")} · ` : ""}abrir a Oficina</small>`
+        }
+      })
+      $("chamada").addEventListener("click", () => abrir("oficina"))
       montarPainelTribunal($("painel-tribunal"))
       addEventListener("storage", (ev) => ev.key === "tribunal:cena" && aba === "tribunal" && mostrarStatus())
       setInterval(() => aba === "tribunal" && mostrarStatus(), 3000)
@@ -1363,6 +1603,9 @@
         s.textContent = `Oficina: ${ev.detail}`
       })
       montarPainelFesta($("painel-festa"))
+      montarPainelTeatro($("painel-teatro"))
+      addEventListener("storage", (ev) => ev.key === "teatro:cena" && aba === "teatro" && mostrarStatus())
+      setInterval(() => aba === "teatro" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "festa:estado" && aba === "festa" && mostrarStatus())
       addEventListener("storage", (ev) => ev.key === "cinema:estado" && aba === "cinema" && mostrarStatus())
       setInterval(() => aba === "cinema" && mostrarStatus(), 3000)

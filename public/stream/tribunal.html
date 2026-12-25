@@ -1510,6 +1510,24 @@
             if (Date.now() - quando < 20000) falar(login, text, emotes)
           },
         })
+        // Whoever is in the chat sits too, not only who spoke: Twitch's list of names on joining (353) and its JOINs,
+        // as the Cinema and the Aula do. Since 12-18 the page loads on each visit, and on the live the chat's last 20
+        // lines seated one person in a full chat. One at a time, so a long list doesn't fetch every look at once.
+        let fila = Promise.resolve()
+        // first who the stand has at the live (stream.js naLive): Twitch's list of names brings nobody now
+        for (const login of naLive()) fila = fila.then(() => sentarNaPlateia(login)).catch(() => {})
+        irc(
+          (linha) => {
+            const { prefix, command, trailing } = parseIrc(linha)
+            if (command !== "353" && command !== "JOIN") return
+            const logins = command === "353" ? trailing.split(" ") : [prefix.split("!")[0]]
+            for (const login of logins.map((x) => x.toLowerCase()).filter(Boolean)) {
+              if (login === CHANNEL || login.startsWith("justinfan") || BOTS.has(login)) continue
+              fila = fila.then(() => sentarNaPlateia(login)).catch(() => {})
+            }
+          },
+          { membership: true },
+        )
       }
 
       // ---------- on the air ----------

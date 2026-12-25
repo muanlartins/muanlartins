@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "pele": "#fa9643",
+  "corpo": {
+    "altura": 0.97,
+    "compacto": 2.2
+  },
+  "rosto": {
+    "olhos": "grande",
+    "nariz": "nenhum",
+    "boca": "sorriso"
+  },
+  "pecas": {
+    "chapeu": {
+      "id": "mascara-de-brasa",
+      "cores": [
+        "#ff9949",
+        "#338fb6",
+        "#182039"
+      ]
+    },
+    "cima": {
+      "id": "traje-de-brasa",
+      "cores": [
+        "#fa9643",
+        "#ffe2a1",
+        "#f34527"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

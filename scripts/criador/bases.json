@@ -5669,5 +5669,53 @@
     "nome": "Rayquaza",
     "universo": "Pokémon",
     "pronto": "rayquaza"
+  },
+  {
+    "id": "hector-salamanca",
+    "nome": "Hector Salamanca",
+    "universo": "Breaking Bad",
+    "pronto": "hector-salamanca"
+  },
+  {
+    "id": "bulbasaur",
+    "nome": "Bulbasaur",
+    "universo": "Pokémon",
+    "pronto": "bulbasaur"
+  },
+  {
+    "id": "charmander",
+    "nome": "Charmander",
+    "universo": "Pokémon",
+    "pronto": "charmander"
+  },
+  {
+    "id": "squirtle",
+    "nome": "Squirtle",
+    "universo": "Pokémon",
+    "pronto": "squirtle"
+  },
+  {
+    "id": "coringa",
+    "nome": "Coringa",
+    "universo": "Batman",
+    "pronto": "coringa"
+  },
+  {
+    "id": "pinguim-de-gotham",
+    "nome": "Pinguim",
+    "universo": "Batman",
+    "pronto": "pinguim-de-gotham"
+  },
+  {
+    "id": "batman",
+    "nome": "Batman",
+    "universo": "Batman",
+    "pronto": "batman"
+  },
+  {
+    "id": "arlequina",
+    "nome": "Arlequina",
+    "universo": "Batman",
+    "pronto": "arlequina"
   }
 ]

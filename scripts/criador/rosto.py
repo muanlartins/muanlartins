@@ -91,6 +91,26 @@ ROSTO = {
              "cor": "#ffffff", "alfa": 0.95, "modo": "source-over", "borrar": 0.01},
             {"forma": "linha", "em": "boca", "pts": [[0.2, 0.04], [0.34, 0.34], [0.46, 0.04]], "largura": 0.04,
              "cor": TRACO, "alfa": 0.8}]},
+        {"id": "cerrada", "nome": "Cerrada", "padrao": False,
+         "morfos": {"Fcl_MTH_Angry": .86, "Fcl_MTH_Down": .4, "boca_larga": .51},
+         "desenho": [{"forma":"linha", "em":"boca", "espelho":True, "largura":.071,
+                      "pts":[[.71,-.46],[.94,-.12],[1.09,.38]], "cor":"#975e50", "alfa":.75}]},
+        {"id": "sorriso-de-palhaco", "nome": "Sorriso de palhaço", "padrao": False,
+         "morfos": {"boca_larga": .86, "Fcl_MTH_Fun": .78},
+         "desenho": [
+             {"forma":"linha", "em":"boca", "espelho":True, "fechado":True, "cor":cor, "modo":"source-over", "pts":[[1.41*x,1.59*y] for x,y in pts]}
+             for cor,pts in [
+                 ("#b21539", [[-.02,-.15],[.53,-.15],[1.06,-.24],[1.44,-.49],[1.62,-.85],
+                              [1.49,-.19],[1.14,.25],[.65,.55],[-.02,.6]]),
+                 ("#471327", [[-.02,-.06],[.59,-.09],[1.03,-.16],[1.37,-.36],[1.07,.15],[.54,.42],[-.02,.47]]),
+                 ("#fff5d6", [[-.02,-.03],[.59,-.04],[1,-.11],[1.28,-.25],[.95,.15],[.51,.34],[-.02,.38]])
+             ]] + [
+                 {"forma":"linha","em":"boca","espelho":True,"pts":[[1.41*x,1.59*y] for x,y in pts],"cor":"#86354a","largura":.045}
+                 for pts in [[[.29,0],[.27,.39]],[[.59,-.03],[.55,.31]],[[.89,-.10],[.83,.20]]]
+             ]},
+        {"id": "batom", "nome": "Batom rubi", "padrao": False, "desenho": [
+             {"forma":"linha","em":"boca","espelho":True,"fechado":True,"cor":"#c62449",
+              "pts":[[-.01,-.09],[.19,-.17],[.54,-.06],[.83,-.14],[.49,.17],[.24,.26],[-.01,.26]]}]},
     ],
     "marcas": [
         {"id": "bigode-curto", "nome": "Bigode curto", "padrao": False, "desenho": [
@@ -141,6 +161,17 @@ ROSTO = {
         {"id": "olheiras", "nome": "Olheiras", "padrao": False, "desenho": [
             {"forma": "elipse", "em": "olhoBaixoL", "dy": 0.05, "rx": 0.55, "ry": 0.13, "cor": "#8a6a9a", "alfa": 0.3,
              "borrar": 0.12, "espelho": True}]},
+        {"id": "mascara-de-baile", "nome": "Máscara de baile", "padrao": False, "desenho": [
+            {"forma":"linha","em":"olhoL","espelho":True,"fechado":True,"cor":"#231e32",
+             "pts":[[-2.76,-.23],[-1.58,-.71],[-.57,-1.18],[.26,-1.19],[1.49,-.83],[1.93,-1.25],
+                    [1.51,.05],[.78,.73],[.26,.91],[-.47,.83],[-1.1,.28],[-2.76,.34]]}]},
+        {"id": "sombra-dramatica", "nome": "Sombra dramática", "padrao": False, "desenho": [
+            {"forma":"linha","em":"olhoL","espelho":True,"fechado":True,"cor":"#271327",
+             "pts":[[-1.86,-.57],[-.32,-1.84],[.72,-2.02],[1.47,-1.81],[.28,-1.53],[-.96,-.6]]},
+            {"forma":"elipse","em":"olhoL","espelho":True,"rx":1.31,"ry":1.07,"rot":-14,
+             "cor":"#562049","alfa":.89,"borrar":.19},
+            {"forma":"linha","em":"olhoBaixoL","espelho":True,"pts":[[-.57,-.04],[.11,.22],[.62,.15],[.97,-.11]],
+             "largura":.078,"cor":"#5e1b43"}]},
     ],
 }
 

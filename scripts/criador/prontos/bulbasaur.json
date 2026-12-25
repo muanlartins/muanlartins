@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "pele": "#70ceae",
+  "corpo": {
+    "altura": 0.97,
+    "compacto": 2.2
+  },
+  "rosto": {
+    "olhos": "grande",
+    "nariz": "nenhum",
+    "boca": "sorriso"
+  },
+  "pecas": {
+    "chapeu": {
+      "id": "mascara-de-broto",
+      "cores": [
+        "#70ceae",
+        "#277768",
+        "#b52e49"
+      ]
+    },
+    "cima": {
+      "id": "traje-de-broto",
+      "cores": [
+        "#70ceae",
+        "#277768",
+        "#5fa761"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

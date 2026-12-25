@@ -837,6 +837,34 @@ function drawCopy(paths, progress) {
   }
 }
 
+/** A chat line's text with its Twitch emotes as images (the `emotes` tag), as nodes to append. Twitch gives emote
+ * positions in code points: "25:0-4,12-16/1902:6-10". */
+function comEmotes(text, emotes) {
+  const chars = Array.from(text)
+  const spans = []
+  for (const group of emotes ? emotes.split("/") : []) {
+    const [id, ranges] = group.split(":")
+    for (const range of ranges.split(",")) {
+      const [start, end] = range.split("-").map(Number)
+      spans.push({ id, start, end })
+    }
+  }
+  spans.sort((a, b) => a.start - b.start)
+  const nodes = []
+  let at = 0
+  for (const { id, start, end } of spans) {
+    if (start > at) nodes.push(chars.slice(at, start).join(""))
+    const img = document.createElement("img")
+    img.className = "emote"
+    img.src = `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/2.0`
+    img.alt = chars.slice(start, end + 1).join("")
+    nodes.push(img)
+    at = end + 1
+  }
+  if (at < chars.length) nodes.push(chars.slice(at).join(""))
+  return nodes
+}
+
 /**
  * Twitch chat, read anonymously over IRC (no login, read-only), opening with
  * the last 20 messages (history() below). New messages come in at the bottom; with `keep`, each fades out after that many seconds.
@@ -865,7 +893,7 @@ function chat(box, { keep = 0, max = 40, aoFalar = null } = {}) {
     who.append(name)
     const body = document.createElement("span")
     body.className = "text"
-    body.append(...withEmotes(text, emotes))
+    body.append(...comEmotes(text, emotes))
     el.append(who, body)
     box.append(el)
     while (box.children.length > max) box.firstElementChild.remove()
@@ -877,32 +905,6 @@ function chat(box, { keep = 0, max = 40, aoFalar = null } = {}) {
     el.addEventListener("animationend", () => el.remove(), { once: true })
   }
 
-  // Twitch gives emote positions in code points: "25:0-4,12-16/1902:6-10".
-  function withEmotes(text, emotes) {
-    const chars = Array.from(text)
-    const spans = []
-    for (const group of emotes ? emotes.split("/") : []) {
-      const [id, ranges] = group.split(":")
-      for (const range of ranges.split(",")) {
-        const [start, end] = range.split("-").map(Number)
-        spans.push({ id, start, end })
-      }
-    }
-    spans.sort((a, b) => a.start - b.start)
-    const nodes = []
-    let at = 0
-    for (const { id, start, end } of spans) {
-      if (start > at) nodes.push(chars.slice(at, start).join(""))
-      const img = document.createElement("img")
-      img.className = "emote"
-      img.src = `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/2.0`
-      img.alt = chars.slice(start, end + 1).join("")
-      nodes.push(img)
-      at = end + 1
-    }
-    if (at < chars.length) nodes.push(chars.slice(at).join(""))
-    return nodes
-  }
 
   if (params.has("demo")) return demo(show)
 
@@ -964,6 +966,25 @@ const BOTS = new Set([
  * batches about 10 s late) and, on connecting, who is already there (353). `onStatus(connected)` follows
  * the connection.
  */
+/**
+ * Who is at the live, as the stand sees them: torcida.html, alive the whole live, leaves its people in
+ * `presenca:<copy>` each minute it's on the air. The logins of the copies written in the last `ms`, without the
+ * channel and the bots. The 3D rooms load on each visit since 2026-12-18, and Twitch's list of names (353) brings
+ * only the page itself now, so this is what seats their crowd as they open.
+ */
+function naLive(ms = 30 * 60000) {
+  const logins = new Set()
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const chave = localStorage.key(i)
+      if (!chave?.startsWith("presenca:") || chave === "presenca:enviada") continue
+      const copia = JSON.parse(localStorage.getItem(chave) ?? "null")
+      if (copia?.em && Date.now() - copia.em < ms) for (const l of copia.logins ?? []) logins.add(String(l).toLowerCase())
+    }
+  } catch {}
+  return [...logins].filter((l) => l !== CHANNEL && !l.startsWith("justinfan") && !BOTS.has(l))
+}
+
 function irc(apply, { membership = false, onStatus = () => {} } = {}) {
   let delay = 1000
   function connect() {

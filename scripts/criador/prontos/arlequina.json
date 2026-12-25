@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "pele": "#fff9f5",
+  "corpo": {
+    "forte": 0.16,
+    "cheinho": 0.11,
+    "altura": 0.97,
+    "compacto": 1.28
+  },
+  "rosto": {
+    "olhos": "puxado",
+    "iris": "grande",
+    "sobrancelha": "arqueada",
+    "nariz": "ponto",
+    "boca": "batom",
+    "cilios": "longos",
+    "marcas": [
+      "mascara-de-baile",
+      "blush"
+    ],
+    "corOlhos": "#51bde5",
+    "corSobrancelha": "#242136",
+    "olhosTam": 0.17,
+    "queixo": 0.24,
+    "bochecha": 0.22
+  },
+  "pecas": {
+    "chapeu": {
+      "id": "capuz-de-arlequim",
+      "cores": [
+        "#221f32",
+        "#d9243e",
+        "#fff8ec"
+      ]
+    },
+    "pescoco": {
+      "id": "gola-de-pontas",
+      "cores": [
+        "#fff7e9",
+        "#fffaf1"
+      ]
+    },
+    "cima": {
+      "id": "blusa-de-losangos",
+      "cores": [
+        "#d11c37",
+        "#211d2c"
+      ]
+    },
+    "baixo": {
+      "id": "calca-bicolor",
+      "cores": [
+        "#201a2c",
+        "#c91e39"
+      ]
+    },
+    "pes": {
+      "id": "botas-ajustadas",
+      "cores": [
+        "#261e31",
+        "#d72a3f"
+      ]
+    },
+    "mao": {
+      "id": "marreta-de-circo",
+      "cores": [
+        "#231e31",
+        "#d8263e",
+        "#f5ce9a"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

@@ -1012,6 +1012,11 @@ function porPonto(raiz, ossos, def, gltf, med, cabelo, naCabeca = []) {
     const pai = ossos.get(PONTOS[nome])
     if (!mundo || !pai) continue
     const quadro = mundo.clone()
+    // A seat is centred on the hips rather than the front of a belt.
+    if (def.tags?.includes("assento")) {
+      const t = new THREE.Vector3().setFromMatrixColumn(mundo, 1).length()
+      quadro.makeScale(t, t, t).setPosition(pai.getWorldPosition(new THREE.Vector3()))
+    }
     if (nome === "topo" && e.cabelo === "pousa") {
       const m = medirCabeca(raiz, ossos)
       const alto = new THREE.Vector3().setFromMatrixColumn(mundo, 1).length()
@@ -1287,7 +1292,7 @@ function naOutraMao(def) {
  * Offsets are in body space at rest, then expressed in each bone parent's frame.
  * Only the hips translate in our clips, so the stance survives every animation.
  */
-function proporcoesDoCorpo(raiz, ossos) {
+function proporcoesDoCorpo(raiz, ossos, sentado, traje) {
   raiz.updateMatrixWorld(true)
   const ajustes = []
   const raizDoRig = ossos.get("J_Bip_C_Hips").parent
@@ -1302,11 +1307,13 @@ function proporcoesDoCorpo(raiz, ossos) {
     }
   }
   return (corpo) => {
-    const reducao = 0.30 * corpo.compacto
-    raizDoRig.position.y = repouso - alturaPerna * reducao
+    // Wheelchair tyres touch the floor .63 m below the hips. Suits are
+    // authored from a sole height of .615 m on the original armature.
+    const reducao = sentado || traje ? 0 : 0.30 * corpo.compacto
+    raizDoRig.position.y = repouso - (sentado ? .28 : traje ? .615 : alturaPerna * reducao)
     for (const { osso, membro, lateral, origem, escala } of ajustes) {
       const braco = membro === "UpperArm"
-      const largura = braco ? 0.029 * corpo.forte + 0.054 * corpo.barriga : 0.023 * corpo.quadril + 0.028 * corpo.pernas
+      const largura = traje ? 0 : braco ? 0.029 * corpo.forte + 0.054 * corpo.barriga : 0.023 * corpo.quadril + 0.028 * corpo.pernas
       osso.position.copy(origem).addScaledVector(lateral, largura)
       if (!braco) osso.scale.y = escala * (1 - reducao)
     }
@@ -1324,6 +1331,12 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
     if (cima) cima.cores = [cor, ...cima.cores.slice(1)]
   }
   const malhasDe = new Map()
+  // A full suit and a mask are separate parts. Keep the original skin if a GLB failed.
+  const usa = tag => escolhidas.some(p => p.def.tags?.includes(tag) && gltfs.get(p.id))
+  const traje = usa("traje-integral"), mascara = usa("mascara-integral")
+  if (traje || mascara) raiz.traverse(o => {
+    if (o.isMesh && (doCorpo(o) ? traje : mascara)) o.visible = false
+  })
   // the garments first, then the props: those on the head measure it with its hair
   for (const p of escolhidas) {
     const g = gltfs.get(p.id)
@@ -1360,6 +1373,7 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   if (chapeu && !r.pecas.chapeu && r.gorroAutomatico !== false) porChapeu(raiz, ossos, chapeu, base)
   // skin under the clothes
   const esconde = { value: esconderPor(escolhidas.map((p) => p.def)) }
+  if (mascara) esconde.value[0].set(-1, 9, -1, 9)
   raiz.traverse((o) => { if (o.isMesh && o.geometry.attributes._regiao) o.userData.esconde = esconde })
   const cfg = { pele: r.pele, pele_base: PELE_DO_MANEQUIM, olhos: r.rosto.corOlhos, sobrancelha: r.rosto.corSobrancelha, altura: r.corpo.altura * MARCADO.geral }
   const coresDe = new Map()
@@ -1387,9 +1401,51 @@ export function montarPreparada(kit, { r, gltfs }, { cor, chapeu = null, molde =
   // proportions: the head around the mannequin's chibi one, the whole body's height (finalizar)
   const cabeca = ossos.get("J_Bip_C_Head")
   if (cabeca) cabeca.scale.setScalar(r.corpo.cabeca * MARCADO.cabeca)
-  const proporcoes = proporcoesDoCorpo(raiz, ossos)
+  const assento = usa("assento")
+  const sentado = assento && kit.acoes.some(c => c.name === "sentado")
+  const proporcoes = proporcoesDoCorpo(raiz, ossos, sentado, traje)
   proporcoes(r.corpo)
   const copia = finalizar(raiz, cfg, kit.acoes, pintado, { base })
+  if (traje || mascara) {
+    // Fit a full suit and its portrait from the visible skins, including a
+    // forward muzzle and a tail that sweeps out of the usual human frame.
+    copia.tocar("parado", 0, 0)
+    copia.corpo.updateMatrixWorld(true)
+    const cab = new THREE.Box3(), v = new THREE.Vector3()
+    let raio = 0
+    for (const [p, malhas] of malhasDe) {
+      const rosto = p.def.tags?.includes("mascara-integral")
+      if (!rosto && !p.def.tags?.includes("traje-integral")) continue
+      for (const o of malhas) for (let i = 0; i < o.geometry.attributes.position.count; i++) {
+        o.getVertexPosition(i, v).applyMatrix4(o.matrixWorld)
+        raio = Math.max(raio, v.x * v.x + v.z * v.z)
+        if (rosto) cab.expandByPoint(v)
+      }
+    }
+    copia.marcos.largura = 2.14 * Math.sqrt(raio)
+    if (!cab.isEmpty()) {
+      copia.marcos.pescoco = cab.min.y
+      copia.marcos.larguraRosto = (cab.max.x - cab.min.x) * 1.12
+      copia.marcos.frente = cab.max.z
+      copia.marcos.topoRosto = cab.max.y
+    }
+  }
+  if (sentado) {
+    // Keep the lower body on the seat through upper-body gestures. Sample the
+    // existing sitting pose once, without modifying the shared clips.
+    const tocar = copia.tocar
+    const quadril = ossos.get("J_Bip_C_Hips")
+    const origem = quadril.position.clone()
+    tocar("sentado", 0, 0)
+    const fixos = [...ossos].filter(([n]) => /^J_Bip_(C_Hips|[LR]_(UpperLeg|LowerLeg|Foot|ToeBase))$/.test(n))
+      .map(([, b]) => [b, b.quaternion.clone()])
+    copia.tocar = (nome, ...args) => {
+      tocar(nome === "parado" ? "sentado" : nome, ...args)
+      quadril.position.copy(origem)
+      for (const [b, q] of fixos) b.quaternion.copy(q)
+    }
+    copia.tocar("parado", 0, 0)
+  }
   // a hand that holds a prop closes round it, over whatever move plays (an open grip, `aberta`, doesn't)
   const maos = new Map()
   for (const p of escolhidas) {

@@ -486,6 +486,28 @@ def raspado(m):
     calota(m, linha_padrao(72, 98, 124), folga=0.0025, n_el=14)
 
 
+def temporas(m):
+    """Short horseshoe fringe with a bare crown and thinner wisps above the ears."""
+    vertices, faces = [], []
+    for j in range(9):
+        for i in range(41):
+            a = 65 + i * 5.75
+            k = math.sin(math.pi*i/40)
+            topo = 89 - 29*k + 1.3*math.cos(i*1.8)
+            base = 99 + 32*k**1.6
+            p, n = superficie(direcao(a, topo + (base-topo)*j/8))
+            vertices.append(p+n*(.003+.002*math.sin(math.pi*j/8))*U)
+            if j and i:
+                f = len(vertices)-1
+                faces.append((f-42, f-41, f, f-1))
+    m.add(vertices, faces)
+    for lado in (-1,1):
+        for i in range(11):
+            az = 71 + 10*i
+            el = 90 - 23*math.sin(math.radians(az-67))
+            mecha_curta(m, (lado*az,el), (lado*(az+15),el+12), .005,.001,mat=int(i%4==0))
+
+
 def entradas(m):
     # A receding hairline with a bare crown, swept locks at the temples and a knot at the nape.
     p, n = superficie(direcao(180, 96))
@@ -727,6 +749,22 @@ def mecha_curta(m, raiz, ponta, largura, volume, desvio=0, mat=0):
     m.add(vertices, faces, mat)
 
 
+def penteado_em_v(m):
+    base = linha_padrao(51, 94, 127)
+    def linha(az):
+        return base(az) + 19 * max(0, 1 - abs(az)/26)
+    calota(m, linha, folga=.009)
+    # A continuous V at the hairline, then curved locks swept past the crown.
+    for s in (-1, 1):
+        for j,az in enumerate((8, 19, 32, 46, 58, 73, 88)):
+            mecha_curta(m, (s*az,linha(az)-5), (s*(166-j*8),40+j*10),
+                        .031,.039-j*.004,desvio=-s*14,mat=int(j in (1,5)))
+        mecha_curta(m,(s*72,63),(s*60,107),.016,.005)
+        for j in range(4):
+            mecha_curta(m,(s*(88+j*24),59),(s*(128+j*14),115+j*4),.026,.009,mat=int(j==1))
+    mecha_curta(m,(-3,50),(1,79),.018,.009,desvio=8,mat=1)
+
+
 def corte_baixo(m, frente, altura, volume):
     # Expose the ears. Keep the nape continuous beneath the shorter upper layer.
     def linha(az):
@@ -845,6 +883,7 @@ ESTILOS = {
     "cabelo-franja-em-camadas": dict(nome="Franja em camadas", f=franja_em_camadas),
     "cabelo-nuca-em-leque": dict(nome="Nuca em leque", f=nuca_em_leque),
     "cabelo-mechas-desfiadas": dict(nome="Mechas desfiadas", f=mechas_desfiadas),
+    "cabelo-penteado-em-v": dict(nome="Penteado em V", f=penteado_em_v),
     "cabelo-para-tras": dict(nome="Mechas para trás", f=penteado_para_tras),
     "cabelo-franja-partida": dict(nome="Franja partida", f=franja_de_heroi),
     "cabelo-pontas-altas": dict(nome="Pontas altas", f=pontas_altas),
@@ -852,6 +891,7 @@ ESTILOS = {
     "cachos-em-cascata": dict(nome="Cachos em cascata", f=lambda m: ondas_longas(m,.33,cachos=True,risca=True)),
     "cabelo-ondas-longas": dict(nome="Ondas longas", f=ondas_longas),
     "cabelo-trancas-contas": dict(nome="Tranças com contas", f=trancas_com_contas, padrao=False),
+    "cabelo-de-temporas": dict(nome="Curtinho nas têmporas", f=temporas, padrao=False),
     "cabelo-entradas": dict(nome="Entradas e coque baixo", f=entradas, padrao=False),
     "chiquinhas-desencontradas": dict(nome="Chiquinhas desencontradas", f=lambda m: marias_chiquinhas(m, True), padrao=False),
     "cabelo-duplo": dict(nome="Marias-chiquinhas", f=marias_chiquinhas, padrao=False),

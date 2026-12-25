@@ -1,0 +1,33 @@
+{
+  "v": 1,
+  "pele": "#71c6dc",
+  "corpo": {
+    "altura": 0.97,
+    "compacto": 2.2
+  },
+  "rosto": {
+    "olhos": "grande",
+    "nariz": "nenhum",
+    "boca": "sorriso"
+  },
+  "pecas": {
+    "chapeu": {
+      "id": "mascara-de-casco",
+      "cores": [
+        "#71c6dc",
+        "#a75b64",
+        "#251e30"
+      ]
+    },
+    "cima": {
+      "id": "traje-de-casco",
+      "cores": [
+        "#71c6dc",
+        "#ffe0a3",
+        "#a15938"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

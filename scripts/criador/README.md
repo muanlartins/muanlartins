@@ -475,8 +475,35 @@ Para exportar os chapéus `carro-octane` e `carro-fennec`, prepare as carroceria
 
 ### Breaking Bad e Pokémon
 
-As quatro bases públicas estão em `prontos/` e entram na galeria por `bases.json`. Para refazer o lote, use `pecas.py` para `camisa-social` e `jaqueta-ampla`. A camisa traz gravata, gola e crachá no próprio tecido. A jaqueta deixa espaço para a calça na cintura e afunila nos pulsos.
+As oito bases públicas estão em `prontos/` e entram na galeria por `bases.json`. Para refazer o lote, use `pecas.py` para `camisa-social` e `jaqueta-ampla`. A camisa traz gravata, gola e crachá no próprio tecido. A jaqueta deixa espaço para a calça na cintura e afunila nos pulsos.
 
 Exporte com `adereco.py` os itens `chapeu-de-aba-curta`, `barba-circular`, `gorro-de-dobra`, `capuz-abaixado`, `elmo-de-dragao`, `mandibula-com-presas`, `peitoral-de-dragao` e `cauda-de-dragao`. O [Rayquaza da Pokédex](https://www.pokemon.com/us/pokedex/0384) orientou as quatro barbatanas e os anéis. O elmo inclui os olhos. A mandíbula usa o mesmo ponto de referência do elmo e ocupa o espaço de rosto. O peitoral e a cauda seguem o tronco.
 
 Atualize o catálogo com `estilos.py`, confira `base:walter-white base:gus-fring base:jesse-pinkman base:rayquaza` com `receitas.py` e gere as miniaturas das peças e das quatro bases com `miniaturas.py`. Na vista de perfil, confira a aba sobre os óculos, o capuz atrás dos ombros e os anéis da cauda. Os quatro usam as ações comuns e deixam o gorro automático desligado na receita.
+
+Para o segundo lote, exporte `cardiga-xadrez` com `pecas.py`, `cabelo-de-temporas` com `cabelos.py` e a boca `cerrada` com `rosto.py`. O Hector segura a campainha com a mão esquerda e usa a cadeira de rodas. Exporte `campainha-de-balcao`, `canula-nasal` e `cadeira-de-rodas` com `adereco.py`. Confira a cânula na base do nariz e os tubos atrás das orelhas.
+
+A cadeira ocupa a cintura e as costas. A etiqueta `assento` centraliza a peça no quadril e mantém a postura das pernas do clipe `sentado`. Confira os pneus no chão, os sapatos sobre os pedais e as mãos acima do colo. O banco tem medidas fixas. Teste o encaixe ao mudar a largura do corpo.
+
+Os três iniciais têm silhuetas próprias. Execute `blender -b base.blend --python <repo>/scripts/criador/fantasias.py -- <kit>` para exportar as máscaras e os trajes com o mesmo esqueleto. As primeiras peças de mascote continuam no catálogo para quem salvou a versão anterior.
+
+| Referência | Cabeça | Corpo |
+| --- | --- | --- |
+| [Bulbasaur](https://www.pokemon.com/us/pokedex/0001) | `mascara-de-broto` | `traje-de-broto` com quatro patas e bulbo |
+| [Charmander](https://www.pokemon.com/us/pokedex/0004) | `mascara-de-brasa` | `traje-de-brasa` com cauda acesa |
+| [Squirtle](https://www.pokemon.com/us/pokedex/0007) | `mascara-de-casco` | `traje-de-casco` com placas e cauda em espiral |
+
+A etiqueta `mascara-integral` oculta o rosto humano. A etiqueta `traje-integral` cobre o corpo e mantém a forma das patas com as proporções da malha. O campo `ocupa` lista as peças incompatíveis. As cores da cabeça e do traje são independentes. A largura do enquadramento considera o alcance da cauda. Confira os recortes de corpo inteiro, arquibancada e cabeça e o mapa da bolinha. As feições esculpidas são fixas.
+
+Após rodar `estilos.py`, confira `base:hector-salamanca base:bulbasaur base:charmander base:squirtle` com `receitas.py`. Gere com `miniaturas.py` as quatro bases, as peças, a boca e as duas opções de mão da campainha.
+
+### Gotham
+
+As quatro bases do universo Batman ficam em `prontos/` e em `bases.json`. Cada peça também funciona separadamente. Use as referências da DC para revisar as silhuetas e cores.
+
+- [Coringa](https://www.dc.com/characters/the-joker) usa `cabelo-penteado-em-v`, `sorriso-de-palhaco`, `sombra-dramatica`, `paleto-com-colete` e `laco-com-flor`. Verifique de perfil se o nó toca o paletó.
+- [Pinguim](https://www.dc.com/characters/the-penguin) combina o mesmo paletó com `cartola-de-cetim`, `monoculo-com-corrente` e `guarda-chuva-fechado`. Confira o encaixe da armação ao lado do nariz adunco.
+- [Batman](https://www.dc.com/characters/batman) usa `capuz-de-morcego`, `broche-de-morcego` e `cinto-de-utilidades`. As lentes fazem parte do capuz. Confira a testa, as orelhas e a nuca nas vistas laterais.
+- [Arlequina](https://www.dc.com/characters/harley-quinn) usa `capuz-de-arlequim`, `gola-de-pontas`, `mascara-de-baile`, `batom`, `blusa-de-losangos`, `calca-bicolor` e `marreta-de-circo`. As duas cores se invertem entre a blusa e a calça. A máscara é pintura na pele.
+
+Exporte cabelo, rosto e roupas com `cabelos.py`, `rosto.py` e `pecas.py`. Exporte cada adereço com `adereco.py`. Os dois capuzes compartilham a superfície de `aderecos/_capuzes.py`. Ao alterar esse arquivo, refaça ambos. Rode `estilos.py` e confira `base:coringa base:pinguim-de-gotham base:batman base:arlequina` com `receitas.py`. Inclua as duas mãos da marreta e do guarda-chuva nas miniaturas.

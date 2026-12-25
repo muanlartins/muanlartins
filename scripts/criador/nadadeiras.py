@@ -5,7 +5,7 @@ import bpy
 from mathutils import Vector
 
 
-def extremidades(arm, ossos, asas):
+def extremidades(arm, ossos, asas, patas=False):
     vertices, faces, pesos = [], [], []
     lados = 14
     for lado in "LR":
@@ -36,6 +36,11 @@ def extremidades(arm, ossos, asas):
                 (1.86, 0.094, 0.012),
                 (2, 0.095, 0.009),
             ]
+        if patas:
+            medidas = ([(0,.043,.04), (.27,.058,.062), (.8,.061,.059), (1,.056,.055),
+                        (1.38,.058,.055), (1.84,.062,.057), (2,.059,.053), (2.22,.045,.043), (2.34,.013,.012)]
+                       if asas else [(0,.062,.05), (.38,.075,.06), (.9,.083,.05), (1.32,.086,.045),
+                                     (1.65,.078,.04), (1.86,.057,.031), (1.94,.04,.021)])
         inicio = len(vertices)
         for nivel, (t, largura, espessura) in enumerate(medidas):
             j = min(int(t), len(apoios) - 2)
@@ -46,10 +51,12 @@ def extremidades(arm, ossos, asas):
                 # The broad plane faces the viewer; the narrow edge is visible from the side.
                 transversal = eixo.cross(Vector((0, -1, 0))).normalized()
                 frente = eixo.cross(transversal)
+                if patas:
+                    centro += .038*min(t, 1)*(-1 if lado == "L" else 1)*transversal
             else:
                 transversal = Vector((1, 0, 0))
                 frente = Vector((0, 0, 1))
-                centro.z = max(0.016, centro.z - 0.018)
+                centro.z = max(.048, centro.z) if patas else max(0.016, centro.z - 0.018)
             for k in range(lados):
                 a = 2 * pi * k / lados
                 pt = (
@@ -57,7 +64,7 @@ def extremidades(arm, ossos, asas):
                     + largura * cos(a) * transversal
                     + espessura * sin(a) * frente
                 )
-                if not asas:
+                if not asas and not patas:
                     # Three rounded toes with two scoops in the membrane.
                     pt.y -= max(0, t - 1) * (0.040 + 0.035 * cos(2 * pi * cos(a)))
                     pt.z = max(0.005, pt.z)
@@ -78,7 +85,33 @@ def extremidades(arm, ossos, asas):
                 tuple(range(len(vertices) - lados, len(vertices))),
             ]
         )
+    garras = len(faces)
+    if patas:
+        for lado in "LR":
+            osso = "Hand" if asas else "ToeBase"
+            ponta = ossos[f"{lado}_{osso}"]
+            direcao = ((ponta-ossos[f"{lado}_LowerArm"]).normalized() if asas else Vector((0,-1,0)))
+            horizontal = direcao.cross(Vector((0,1,0))).normalized() if asas else Vector((1,0,0))
+            normal = direcao.cross(horizontal)
+            for dedo in (-1,0,1):
+                centro = ponta + direcao*(.024 if asas else .022) + dedo*(.036 if asas else .047)*horizontal
+                if asas:
+                    centro += .038*(1 if lado == "L" else -1)*horizontal
+                else:
+                    centro.z = .036
+                inicio = len(vertices)
+                for j,(t,r) in enumerate([(0,.021),(.022,.022),(.065 if dedo==0 else .056,.002)]):
+                    for k in range(8):
+                        a = pi*k/4
+                        vertices.append(centro+t*(direcao+dedo*.24*horizontal)+r*(cos(a)*normal+sin(a)*horizontal))
+                        pesos.append((lado,osso,osso,0))
+                        if j:
+                            i = inicio+j*8+k
+                            prox = inicio+j*8+(k+1)%8
+                            faces.append((i-8,i,prox,prox-8))
+                faces.append(tuple(range(inicio,inicio+8)))
     nome = "Asas nadadeiras" if asas else "Pés palmados"
+    if patas: nome = "Patas"
     mesh = bpy.data.meshes.new(nome)
     mesh.from_pydata(vertices, [], faces)
     ob = bpy.data.objects.new(nome, mesh)
@@ -88,7 +121,7 @@ def extremidades(arm, ossos, asas):
         mesh.materials.append(bpy.data.materials.new(n))
     for face in mesh.polygons:
         face.use_smooth = True
-        face.material_index = int(not asas and face.normal.z < -0.65)
+        face.material_index = int(face.index >= garras) if patas else int(not asas and face.normal.z < -0.65)
     for i, (lado, osso, seguinte, peso) in enumerate(pesos):
         for nome, valor in [(osso, 1 - peso), (seguinte, peso)]:
             if valor:

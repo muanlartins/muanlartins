@@ -147,6 +147,14 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "teatro",
+    date: "2026-12-18",
+    tag: "live",
+    title: "Palco da Fofoca",
+    text: "Um teatrinho em 3D com palco de madeira e holofotes: quem manda !fofoca sobe no palco e conta a novidade ou a piada em destaque, e a plateia vota com !riu, que vira gargalhada e confete, ou !tomate, que deixa a pessoa vermelha da cabeça aos pés.",
+    media: [media("teatro", "O Palco da Fofoca: a pessoa no palco, sob os holofotes, coberta de tomate depois da \"Tomatada!\", e a plateia sentada de costas")],
+  },
+  {
     id: "arquibancada-viva",
     date: "2026-12-18",
     tag: "live",
@@ -293,7 +301,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-06",
     tag: "live",
     title: "Aula na lousa",
-    text: "Eu de professor desenhando na lousa, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
+    text: "Eu de professor no quadro branco, com projetor e ar-condicionado, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
     media: [media("aula", "A sala de aula: o kickoff desenhado a giz na lousa e a torcida de gorro de Natal nas carteiras, duas mãos levantadas com pergunta")],
   },
   {
@@ -864,11 +872,12 @@ export const SHIPPED: Shipped[] = [
     date: "2026-10-09",
     tag: "rlr",
     title: "RLR, o player de replays",
-    text: "Replays do Rocket League em 3D no navegador, com câmera de diretor como a do espectador do jogo e prancheta tática.",
+    text: "Replays do Rocket League em 3D no navegador, num estádio cheio, com câmera de diretor, o hitbox de cada carro e prancheta tática.",
     href: "/rlr/",
     media: [
-      media("rlr-diretor", "A câmera Diretor do RLR atrás do carro no kickoff, com a treliça no chão e nas paredes curvas da arena"),
-      media("rlr-arena", "A arena do RLR vista de cima, com os cantos arredondados e as rampas entre o chão e as paredes"),
+      media("rlr-hitbox", "Um Octane azul no ar acertando a bola com o hitbox de verdade aceso em volta, o estádio cheio e os holofotes ao fundo"),
+      media("rlr-estadio", "O estádio do RLR de cima: o gramado listrado com as áreas pintadas nas cores dos times, os gols e dois anéis de arquibancada cheia"),
+      media("rlr-free-play", "O free play no RLR: o carro atrás da bola no kickoff, sobre o gramado, com o gol laranja e a torcida ao fundo"),
     ],
   },
   {

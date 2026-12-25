@@ -335,3 +335,20 @@ test("a assinatura conserva as três katanas do Zoro e devolve os acessórios do
   }
   assert.equal(fonte.parent, null)
 })
+
+test("trajes inteiros e máscaras combinam entre si e cedem lugar às peças escolhidas", async () => {
+  const { semConflitos, tiradosPor } = await import("../public/stream/torcedor3d/receita.js")
+  const pecas = [
+    { id: "traje", slot: "cima", ocupa: ["baixo", "pes", "costas", "cintura"] },
+    { id: "mascara", slot: "chapeu", ocupa: ["cabelo", "oculos", "face"] },
+    { id: "cadeira", slot: "cintura", encaixe: { ocupa: ["costas"] } },
+    { id: "campainha", slot: "mao" },
+    { id: "lentes", slot: "oculos" },
+  ]
+  const porId = new Map(pecas.map(p => [p.id, p]))
+  const traje = { cima: { id: "traje" }, chapeu: { id: "mascara" } }
+  assert.deepEqual(semConflitos(traje, porId), { pecas: traje, fora: [] })
+  assert.deepEqual(tiradosPor(traje, "cintura", porId.get("cadeira"), porId), ["cima"])
+  assert.deepEqual(tiradosPor(traje, "oculos", porId.get("lentes"), porId), ["chapeu"])
+  assert.deepEqual(semConflitos({ cintura: { id: "cadeira" }, mao: { id: "campainha" } }, porId).fora, [])
+})
