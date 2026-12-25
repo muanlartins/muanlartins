@@ -29,7 +29,7 @@ export interface Command {
  * the links. The id is the group's anchor on the page.
  */
 export interface CommandGroup {
-  id: "arquibancada" | "lanches" | "partidas" | "aula" | "cinema" | "teatro" | "fim" | "numeros" | "links"
+  id: "arquibancada" | "lanches" | "partidas" | "aula" | "cinema" | "teatro" | "ringue" | "fim" | "numeros" | "links"
   titulo: string
   /** A line under the title: where it works. */
   texto: string
