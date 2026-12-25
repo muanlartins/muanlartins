@@ -1,33 +1,156 @@
 {
   "v": 1,
-  "pele": "#70ceae",
+  "pele": "#f7bf93",
   "corpo": {
-    "altura": 0.97,
-    "compacto": 2.2
+    "altura": 0.92,
+    "compacto": 1.29,
+    "cheinho": 0.57,
+    "pernas": 0.46
   },
   "rosto": {
     "olhos": "grande",
-    "nariz": "nenhum",
-    "boca": "sorriso"
+    "iris": "grande",
+    "sobrancelha": "grossa",
+    "nariz": "ponto",
+    "boca": "presinha",
+    "marcas": [
+      "sardas",
+      "blush"
+    ],
+    "corOlhos": "#c83955",
+    "corSobrancelha": "#184d46",
+    "olhosTam": 0.25,
+    "bochecha": 0.68
   },
   "pecas": {
-    "chapeu": {
-      "id": "mascara-de-broto",
+    "cabelo": {
+      "id": "cabelo-franja-ondulada",
       "cores": [
-        "#70ceae",
-        "#277768",
-        "#b52e49"
+        "#249981",
+        "#62d3a1"
+      ]
+    },
+    "pescoco": {
+      "id": "lenco-pescoco",
+      "cores": [
+        "#c23b4e"
       ]
     },
     "cima": {
-      "id": "traje-de-broto",
+      "id": "camiseta",
       "cores": [
-        "#70ceae",
-        "#277768",
-        "#5fa761"
+        "#71d8b7",
+        "#167a69"
+      ]
+    },
+    "baixo": {
+      "id": "bermuda",
+      "cores": [
+        "#246e5b",
+        "#1a4b40"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#fffad8",
+        "#3ba77d"
+      ]
+    },
+    "costas": {
+      "id": "bulbo-de-folhas",
+      "cores": [
+        "#67ad41",
+        "#9fda51",
+        "#39824a"
       ]
     }
   },
-  "livre": [],
+  "livre": [
+    {
+      "forma": "orelha",
+      "osso": "cabeca",
+      "pos": [
+        0.136,
+        0.358,
+        0.002
+      ],
+      "rot": [
+        -14,
+        0,
+        -18
+      ],
+      "esc": [
+        0.066,
+        0.108,
+        0.05
+      ],
+      "cor": "#259779",
+      "espelho": true
+    },
+    {
+      "forma": "orelha",
+      "osso": "cabeca",
+      "pos": [
+        0.136,
+        0.359,
+        0.026
+      ],
+      "rot": [
+        -10,
+        0,
+        -18
+      ],
+      "esc": [
+        0.046,
+        0.076,
+        0.042
+      ],
+      "cor": "#65d7ac",
+      "espelho": true
+    },
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        -0.039,
+        0.434,
+        0.04
+      ],
+      "rot": [
+        0,
+        -11,
+        40
+      ],
+      "esc": [
+        0.039,
+        0.092,
+        0.021
+      ],
+      "cor": "#8cce38",
+      "espelho": false
+    },
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        0.043,
+        0.432,
+        0.042
+      ],
+      "rot": [
+        3,
+        15,
+        -50
+      ],
+      "esc": [
+        0.041,
+        0.086,
+        0.025
+      ],
+      "cor": "#659e29",
+      "espelho": false
+    }
+  ],
   "gorroAutomatico": false
 }

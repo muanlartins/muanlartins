@@ -75,7 +75,7 @@ bool escondido(){
   if (abs(vRegiao - floor(vRegiao + 0.5)) > 0.01) return false;
   int r = int(vRegiao + 0.5);
   vec4 e = uEsconde[0];
-  if (r == 1) e = uEsconde[1]; else if (r == 2) e = uEsconde[2]; else if (r == 3) e = uEsconde[3]; else if (r == 4) e = uEsconde[4]; else if (r != 0) return false;
+  if (r == 1) e = uEsconde[1]; else if (r == 2) e = uEsconde[2]; else if (r == 3) e = uEsconde[3]; else if (r == 4) e = uEsconde[4]; else return false;
   return (vAoLongo > e.x && vAoLongo < e.y) || (vAoLongo > e.z && vAoLongo < e.w);
 }
 #endif
@@ -156,7 +156,7 @@ bool escondido(){
   if (abs(vRegiao - floor(vRegiao + 0.5)) > 0.01) return false;
   int r = int(vRegiao + 0.5);
   vec4 e = uEsconde[0];
-  if (r == 1) e = uEsconde[1]; else if (r == 2) e = uEsconde[2]; else if (r == 3) e = uEsconde[3]; else if (r == 4) e = uEsconde[4]; else if (r != 0) return false;
+  if (r == 1) e = uEsconde[1]; else if (r == 2) e = uEsconde[2]; else if (r == 3) e = uEsconde[3]; else if (r == 4) e = uEsconde[4]; else return false;
   return (vAoLongo > e.x && vAoLongo < e.y) || (vAoLongo > e.z && vAoLongo < e.w);
 }
 #endif
@@ -644,9 +644,8 @@ export function enquadrar(camera, q, dy, aspecto, topo = 0, marcos = null) {
   if (ate != null && marcos.topo > ate) {
     // `inteiro` keeps a fifth of the frame over the head, as the classic fan's: <Torcedor3D> and the stand spill it
     // over their box (escala 1.25)
-    const topoDoQuadro = q === "cabeca" ? marcos.topoRosto ?? marcos.topo : marcos.topo
-    const cima = topoDoQuadro + (topoDoQuadro - ate) * (q === "inteiro" ? 0.26 : 0.06)
-    const baixo = q === "cabeca" ? ate - (topoDoQuadro - ate) * 0.12 : ate
+    const cima = marcos.topo + (marcos.topo - ate) * (q === "inteiro" ? 0.26 : 0.06)
+    const baixo = q === "cabeca" ? ate - (marcos.topo - ate) * 0.12 : ate
     f = { ...f, h: cima - baixo }
     y = (cima + baixo) / 2
   }
@@ -659,9 +658,7 @@ export function enquadrar(camera, q, dy, aspecto, topo = 0, marcos = null) {
     f = { ...f, h }
     y = chao + h / 2
   }
-  if (q === "corpo" && marcos?.largura) f = { ...f, h: Math.max(f.h * 1.10, marcos.largura / aspecto) }
-  if (ate != null && marcos?.larguraRosto) f = { ...f, h: Math.max(f.h, marcos.larguraRosto / aspecto) }
-  const d = f.h / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2)) + (ate != null ? marcos.frente ?? 0 : 0)
+  const d = f.h / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2))
   camera.fov = FOV
   camera.aspect = aspecto
   camera.near = 0.05; camera.far = 50
@@ -746,8 +743,7 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
     const retrato = quadro === "cabeca" && H <= 256
     const guardar = []
     if (quadro === "cabeca") copia.corpo.traverse(o => {
-      const corpoDaFantasia = copia.marcos?.topoRosto != null && o.userData.slot === "cima"
-      if (o.visible && (o.userData.naMao || corpoDaFantasia)) { guardar.push(o); o.visible = false }
+      if (o.visible && o.userData.naMao) { guardar.push(o); o.visible = false }
     })
     try { estudio.desenho.desenhar(copia.cena, camera, ss, dist, null, retrato) }
     finally { for (const o of guardar) o.visible = true }
@@ -836,20 +832,13 @@ export async function mapaDaBola(id, altura, chapeu = null, cor = "") {
   const medida = centro.distanceTo(cabeca.getWorldPosition(new THREE.Vector3()))
   centro.z -= .34 * medida
   centro.y += .08 * medida
-  if (c.marcos?.topoRosto != null) {
-    const mascara = new THREE.Box3()
-    c.corpo.traverseVisible(o => {
-      if (o.isMesh && o.userData.slot === "chapeu") mascara.expandByObject(o, true)
-    })
-    if (!mascara.isEmpty()) mascara.getCenter(centro)
-  }
   b.camera.position.copy(centro)
   const cranio = new Set()
   cabeca.traverse(o => cranio.add(o))
   const esconder = [], restaurar = []
   c.corpo.traverseVisible(o => {
     if (!o.isMesh) return
-    if (!(cranio.has(o) || o.userData.slot === "chapeu" || o.userData.slot === "cabelo" || o.parent?.name === "Face")) {
+    if (!(cranio.has(o) || o.userData.slot === "cabelo" || o.parent?.name === "Face")) {
       esconder.push(o)
       return
     }
