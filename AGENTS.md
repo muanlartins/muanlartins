@@ -263,6 +263,25 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   numbers after each batch (else the release's `fitas/rlcs/numeros.json`). `scripts/rlcs/apresentacao_video.py`
   renders a fita's preview video with its sound (`?captura`). No reels or other content come from an official
   broadcast watched in the Cinema: it's the organizers'.
+- **The Teatro** (Luan, 2026-12-18, through the Oficina: "um momento da fofoca… alguém do chat entra em destaque pra
+  contar uma novidade", then "como um teatro mesmo, parecido com a cena do cinema, com um palco de madeira e
+  holofotes"): the "Teatro" scene is `public/stream/teatro.html`, the "Palco da Fofoca": a small theatre in 3D, a
+  wooden stage under a proscenium with red drapes, footlights and two follow spots, the house's sign in bulbs, and
+  whoever is at the live seated in three rows with their backs to us (the row nearest us first, as the Cinema's).
+  `!fofoca <texto>` (`!piada`, `!palco`; also typed while another scene was on, its last 10 minutes read on load)
+  queues a viewer (`teatro:fila`, kept two hours): one at a time, their character walks in from the wing to the mark
+  (raiz is at the hips: stand it at `quadrilEmPe`), a drum roll and the spots, the line typed out on a card while the
+  camera closes in, then the vote (20 s by default): `!riu` (`!kkk`, `!rir`) makes that fan rock with laughter, which
+  catches on beside them; `!tomate` throws three tomatoes from their seat that splat on the performer (stuck to them,
+  a dozen at most, and their colours turning red hit by hit, a puddle at their feet) or the boards. The verdict:
+  laughs, the house on its feet in stitches, confetti, laugh track and applause; tomatoes, a barrage that leaves them
+  red all over and boos; nobody, crickets. Then they walk off. The sounds are made by the page. The Sala dock's
+  Teatro tab (`teatro/painel.js`) runs it through `teatro:comando` (call the next or anyone in line, put someone in
+  line by hand, open or close the vote, force the verdict, take them off, the house's laugh, applause, a tomato or a
+  shower of them, empty the line), `teatro:config` (the next one up by themselves, the vote's seconds) and the scene's
+  `teatro:cena`. `?demo` plays sample acts; `?ponte` relays the dock's messages through a local server's
+  `/teatro/comando` and `/teatro/cena` (the Oficina's vitrine and a browser share no storage; `teatro-painel.html` is
+  the tab on a page of its own), and the copy the Sala dock draws in its Vitrine list stays silent.
 - **Heavy scenes load when they come on, under the Cortina** (2026-12-18, Luan: their entrances looked broken, and
   "a gente realmente quer evitar carregamentos ou que páginas consumam nossos recursos quando não estão sendo usadas";
   no preloading, unloaded after use): the 3D rooms' sources (Festa, Tribunal's two, Cinema, Oficina's two, Aula,

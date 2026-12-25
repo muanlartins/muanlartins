@@ -25,11 +25,11 @@ export interface Command {
 
 /**
  * The list is grouped by where and when a command works, so a viewer finds what to type right there: always on the
- * stand, its snacks and walks, the viewers' matches, the Aula, the Cinema, the end of the live, their own numbers and
+ * stand, its snacks and walks, the viewers' matches, the Aula, the Cinema, the Teatro, the end of the live, their own numbers and
  * the links. The id is the group's anchor on the page.
  */
 export interface CommandGroup {
-  id: "arquibancada" | "lanches" | "partidas" | "aula" | "cinema" | "fim" | "numeros" | "links"
+  id: "arquibancada" | "lanches" | "partidas" | "aula" | "cinema" | "teatro" | "fim" | "numeros" | "links"
   titulo: string
   /** A line under the title: where it works. */
   texto: string

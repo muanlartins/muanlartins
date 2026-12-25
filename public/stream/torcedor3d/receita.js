@@ -16,7 +16,7 @@
  */
 export const VERSAO = 1
 // The files of a published kit keep their names and are cached for a day.
-export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=${arquivo === "catalogo.json" ? "20261218-gotham" : arquivo === "movimentos.glb" ? "20261217-festa" : "20261213-rlcs"}`
+export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=${arquivo === "catalogo.json" || arquivo.startsWith("miniaturas/base-") ? "20261218-formas" : arquivo === "movimentos.glb" ? "20261217-festa" : "20261213-rlcs"}`
 /** The mannequin's chains (scripts/criador/comum.py), in its order: a part covers stretches of them. */
 export const CADEIAS = ["cabeca", "pescoco", "tronco", "braco", "perna"]
 /**
@@ -106,7 +106,10 @@ export function normalizar(r, catalogo = null) {
  * The slots a part takes: its own and its `encaixe.ocupa` (slot ids, never points: a helmet takes `oculos`).
  * `porId` (in the functions below) maps an id to its catalogue entry.
  */
-const ocupados = (def, slot) => new Set([slot, ...(Array.isArray(def?.encaixe?.ocupa) ? def.encaixe.ocupa : [])])
+function ocupados(def, slot) {
+  const extras = def?.encaixe?.ocupa ?? def?.ocupa
+  return new Set([slot, ...(Array.isArray(extras) ? extras : [])])
+}
 
 /**
  * What of a recipe's parts is drawn when two take the same slot: a fixed order, the same everywhere (the site, the
