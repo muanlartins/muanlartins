@@ -320,7 +320,7 @@ export async function cerimoniaDoPodio(
     const a = {
       login, nome, daPlateia, v: null, x: 0, y: 0, z: 0, giro: 0, giroQuer: null, visivel: false,
       clipe: null, tc: 0, vel: 1, depois: null, rota: null, curva: 0, curvaQuer: 0, inclina: 0, inclinaQuer: 0,
-      olha: 0, maos: {}, mao: { L: null, R: null }, passo: entre(0.94, 1.06), fase: Math.random() * 10,
+      olha: 0, chao: 0, maos: {}, mao: { L: null, R: null }, passo: entre(0.94, 1.06), fase: Math.random() * 10,
       livre: false, proxima: 0, humor: "sorriso", fatores: [],
     }
     if (!look?.personagem) {
@@ -348,6 +348,8 @@ export async function cerimoniaDoPodio(
       a.festas = ["vibrar", "alegria", "pular_de_alegria", "musculos", "comemora"].filter((c) => v.tem(c))
       a.titulo = primeira(v, look.reacaoTitulo, "vibrar", "comemora")
       // the walk's own speed, so no foot slides (vivo.js's passada)
+      // where each clip leaves this body's feet, measured now: later it would jolt a change of clip
+      if (!daPlateia) for (const c of new Set([a.parado, a.andar, a.correr, a.titulo, ...a.festas, "acenar", "sim", "em_pe"])) v.chao(c)
       a.velAndar = limitar((v.passada?.(a.andar) || 0) * E || 1.2, 0.85, 1.5)
       a.velCorrer = limitar((v.passada?.(a.correr) || 0) * E || 2.4, 1.8, 3.2)
       v.raiz.traverse((o) => {
@@ -530,7 +532,9 @@ export async function cerimoniaDoPodio(
       a.giro += a.vGiro * dt
     }
     const v = a.v
-    v.raiz.position.set(a.x, a.y + a.pe, a.z)
+    // this body's feet on the floor in every clip, eased across the change of clip
+    a.chao += ((v.chao?.(a.clipe) ?? 0) * E - a.chao) * (1 - Math.exp(-dt * 9))
+    v.raiz.position.set(a.x, a.y + a.pe - a.chao, a.z)
     v.raiz.rotation.y = a.giro
     let olha = a.espia ?? 0
     if (a.aceno) olha = a.aceno.S === "R" ? -0.65 : 0.65

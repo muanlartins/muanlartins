@@ -185,6 +185,11 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
     let yEmPe = (f.sentado ? L.y - assento : L.y) + f.p.quadril
     const curva = f.sentado && f.curva[f.clipe]
     if (curva) yEmPe = ySentado - curva.baixo + (yEmPe - ySentado + curva.baixo) * curva.subida(t)
+    // whoever never sits: this body's feet on the floor in every clip (vivo.js's chao)
+    if (!f.sentado) {
+      f.chao += ((b.chao?.(f.clipe) ?? 0) * E - f.chao) * (1 - Math.exp(-dt * 9))
+      yEmPe -= f.chao
+    }
     r.position.set(L.x + Math.sin(L.giro) * adiante, f.sentado ? ySentado + (yEmPe - ySentado) * k : yEmPe, L.z + Math.cos(L.giro) * adiante)
     // the head: late, a little off, and sometimes to the neighbour
     tmp.copy(foco)
@@ -441,9 +446,10 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
         calor: 0.35 + calor * 0.65, frieza: Math.random() * 0.3, atraso: sorte(0.08, 0.35) + (1 - calor) * sorte(0.1, 0.7),
         ritmo: sorte(0.88, 1.14), preferido: um(FESTAS), gritou: Math.random() < 0.4,
         atencao: sorte(1.4, 5), desvio: sorte(-0.09, 0.09), olhar: 0, corpo: 0, agora: Math.random() * 20,
-        estado: "quieto", ate: 0, festa: 0, triste: 0, preso: 0, inclina: 0, conversa: 0, vizinho: 1, reacao: null, maos: null, t: 0, vel: 1, dur: 1, troca: 0.3, clipe: "", sobra: 0,
+        estado: "quieto", ate: 0, festa: 0, triste: 0, preso: 0, inclina: 0, conversa: 0, vizinho: 1, reacao: null, maos: null, t: 0, vel: 1, dur: 1, troca: 0.3, clipe: "", sobra: 0, chao: 0,
         turno: gente.length, viva: true, comoFoto: false, traco: true, cascas: [],
       }
+      if (p.pronto && !f.sentado) for (const c of new Set([...FESTAS, ...PARADOS])) p.boneco.chao?.(c) // measured now, or it'd jolt its first change of clip
       gente.push(f)
       if (p.pronto) {
         p.boneco.raiz.traverse((o) => {

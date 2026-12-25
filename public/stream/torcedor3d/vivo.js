@@ -185,6 +185,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   let mistura = null // { de: that pose, quadril: Vector3, desde, dur }
   const quadrilAlinhado = new THREE.Vector3()
   const passadas = new Map()
+  const chaos = new Map() // chao()'s, by clip
 
   function alinhar() {
     // where the hips are at the clip's start, in raiz's space: the scene places that point (a move of the mannequin's
@@ -315,6 +316,35 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         }
       }
       return passadas.get(nome)
+    },
+    /**
+     * How far off the floor a clip leaves this body's feet, over how it stands in em_pe (raiz's units, times raiz's
+     * scale for the world's): a retargeted clip's hips are its actor's, so each body floats by its own amount. The
+     * scene takes it off raiz's height. Once per clip, as passada; a jump counts by its time on the floor.
+     */
+    chao(nome) {
+      if (!m?.tem?.(nome) || !m.tem("em_pe")) return 0
+      if (!chaos.has(nome)) {
+        const pes = ["J_Bip_L_Foot", "J_Bip_R_Foot", "J_Bip_L_ToeBase", "J_Bip_R_ToeBase"].map((n) => m.corpo.getObjectByName(n)).filter(Boolean)
+        const p = new THREE.Vector3()
+        const alturas = (qual, t) => {
+          m.tocar(qual, t, 0)
+          return pes.map((o) => {
+            o.updateWorldMatrix(true, false)
+            return raiz.worldToLocal(o.getWorldPosition(p)).y
+          })
+        }
+        const emPe = alturas("em_pe", 0)
+        const dur = m.duracao?.(nome) || 1
+        const N = 24
+        const baixo = Array.from({ length: N }, (_, i) => Math.min(...alturas(nome, (dur * i) / N).map((y, k) => y - emPe[k]))).sort((a, b) => a - b)
+        chaos.set(nome, baixo[Math.floor(N * 0.2)])
+        if (alinhada) {
+          m.tocar(acaoAtual, 0, 0)
+          lembrar()
+        }
+      }
+      return chaos.get(nome)
     },
     /**
      * The head turned by `rad` about the vertical, over the clip (most of it in the neck, the rest in the head), and
