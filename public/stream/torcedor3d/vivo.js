@@ -31,7 +31,6 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mir
   "escudo_digital", "chama_do_dragao", "disco_solar", "jardim_de_alfea", "pulso_sonoro", "mare_de_morphix",
   "ora_veja_so", "sem_querer_querendo", "bola_quadrada", "choro_da_chiquinha",
   "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator",
-  // the podium's (podio3d.js, 2026-12-25): formal walks, and the CMU captures' cheers, waves, bow and handshake
   "andar_solene", "trote", "sim", "chamar_da_grade", "arremessar", "vibrar", "alegria", "rir",
   "musculos", "pular_de_alegria", "acenar", "acenar_alto", "aperto_a", "aperto_b", "trocar_peso"])
 // and the seated ones (Quaternius's sitting idle and talk): placed by their hips, as Codex's `sentado`, on the seat

@@ -123,10 +123,10 @@ export function criarMesa(c, saida, { buscar }) {
     if (ate && ate < b.duration) {
       g.gain.setValueAtTime(v, em + ate)
       g.gain.exponentialRampToValueAtTime(0.0001, em + ate + some)
-      f.stop(em + ate + some + 0.05)
     }
     f.connect(g).connect(destino)
     f.start(em)
+    if (ate && ate < b.duration) f.stop(em + ate + some + 0.05)
     return g
   }
   /** The other buses down from `em` for `dur` seconds: ahead of the first word, back slowly after the last. */
