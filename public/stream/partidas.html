@@ -528,7 +528,7 @@
         $("empty").hidden = session.matches.length > 0
         $("matches").replaceChildren(...[...session.matches].reverse().map((m) => matchItem(session, m)))
         const pending = state.sessions.filter((s) => s.dirty).length + state.val.sessions.filter((s) => s.dirty && s.matches.some((m) => m.counted)).length
-        $("site").textContent = pending ? `${pending} sessão(ões) a publicar` : "Site em dia"
+        $("site").textContent = pending ? (sozinho ? `${pending} sessão(ões): publica sozinho depois da live` : `${pending} sessão(ões) a publicar`) : "Site em dia"
         $("site").className = pending ? "" : "on"
         $("obs-password").value = state.obsPassword
         $("token").value = state.token
@@ -1493,7 +1493,11 @@
         render()
       }
 
-      async function publish(session) {
+      // A session as it goes to the site: the matches that count, their logs apart.
+      const pretty = (value) => JSON.stringify(value, null, 2) + "\n"
+      // The log is one event per line: readable, and a tenth of the size of indenting it.
+      const lines = (value) => JSON.stringify(value).replace(/\},\{"t"/g, '},\n{"t"') + "\n"
+      function toPublish(session) {
         const counted = session.matches.filter((m) => m.counted)
         const matches = counted.map(({ counted, log, ...m }) => m)
         const body = {
@@ -1505,30 +1509,72 @@
           matches,
           ranks: session.ranks,
         }
-        await put(`${FOLDER}/${session.id}.json`, body, `Record the ranked session of ${session.id.slice(0, 10)}`)
         // Logs dropped from storage stay as they were published.
         const logged = counted.filter((m) => m.log?.length)
-        if (logged.length) {
-          const events = { id: session.id, matches: logged.map((m) => ({ id: m.id, start: m.start, log: m.log })) }
-          await put(`${FOLDER}/${session.id}.events.json`, events, `Record the match events of ${session.id.slice(0, 10)}`, false)
-        }
+        const events = logged.length ? { id: session.id, matches: logged.map((m) => ({ id: m.id, start: m.start, log: m.log })) } : null
+        return { body, events }
       }
+
+      async function publish(session) {
+        const { body, events } = toPublish(session)
+        await put(`${FOLDER}/${session.id}.json`, pretty(body), `Record the ranked session of ${session.id.slice(0, 10)}`)
+        if (events) await put(`${FOLDER}/${session.id}.events.json`, lines(events), `Record the match events of ${session.id.slice(0, 10)}`)
+      }
+
+      // On its own (since 2026-12-25): each session not yet on the site goes to rocket_league.py on this PC, which
+      // publishes it once the live is over, OBS open or not, and answers with the versions already out. The button stays
+      // for when that isn't running.
+      let sozinho = false
+      const version = (text) => {
+        let h = 5381
+        for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0
+        return `${text.length}-${h.toString(36)}`
+      }
+      async function handOver() {
+        if (params.has("demo")) return
+        const pending = () => `${sozinho} ${state.sessions.filter((s) => s.dirty).length}`
+        const before = pending()
+        const sent = state.sessions
+          .filter((s) => s.dirty && s.matches.some((m) => m.counted))
+          .map((s) => {
+            const { body, events } = toPublish(s)
+            const eventos = events && lines(events)
+            return { versao: version(JSON.stringify(body) + (eventos ?? "")), sessao: body, eventos }
+          })
+        try {
+          const response = await fetch(`${RL}/sessoes`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessoes: sent }) })
+          if (!response.ok) throw new Error(response.status)
+          const { publicadas } = await response.json()
+          sozinho = true
+          for (const { versao, sessao } of sent) {
+            const session = state.sessions.find((s) => s.id === sessao.id)
+            // Changed while this was on its way: the next round sends it again.
+            if (!session || publicadas[sessao.id] !== versao) continue
+            const { body, events } = toPublish(session)
+            if (version(JSON.stringify(body) + (events ? lines(events) : "")) === versao) session.dirty = false
+          }
+          save()
+        } catch {
+          sozinho = false
+        }
+        // Only when something changed: a render rewrites the fields, one being typed in too.
+        if (pending() !== before) render()
+      }
+      setInterval(handOver, 20000)
 
       // A Valorant session: content/valorant/<id>.json, the counted matches only.
       async function publishValorant(session) {
         const matches = session.matches.filter((m) => m.counted).map(({ counted, ...m }) => m)
         const body = { id: session.id, game: "valorant", start: session.start, end: matches[matches.length - 1].at, outputs: session.outputs, matches }
-        await put(`content/valorant/${session.id}.json`, body, `Record the Valorant session of ${session.id.slice(0, 10)}`)
+        await put(`content/valorant/${session.id}.json`, pretty(body), `Record the Valorant session of ${session.id.slice(0, 10)}`)
       }
 
-      async function put(path, value, message, pretty = true) {
+      async function put(path, text, message) {
         const api = `https://api.github.com/repos/${REPO}/contents/${path}`
         const headers = { Authorization: `Bearer ${state.token}`, Accept: "application/vnd.github+json" }
         const found = await fetch(api, { headers })
         const sha = found.ok ? (await found.json()).sha : undefined
-        // The log is one event per line: readable, and a tenth of the size of indenting it.
-        const text = pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value).replace(/\},\{"t"/g, '},\n{"t"')
-        const bytes = new TextEncoder().encode(text + "\n")
+        const bytes = new TextEncoder().encode(text)
         let binary = ""
         for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
         const response = await fetch(api, { method: "PUT", headers, body: JSON.stringify({ message, content: btoa(binary), sha }) })

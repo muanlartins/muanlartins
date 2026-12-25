@@ -363,7 +363,9 @@
         "tier": "champion-1",
         "division": 4,
         "mmr": 1183
-      }
+      },
+      "mmr": 1191,
+      "points": 8
     },
     {
       "id": "82EE254211F1FED05E0A3A85C907051E",
@@ -405,7 +407,8 @@
         "division": 4,
         "mmr": 1183
       },
-      "mmr": 1182
+      "mmr": 1182,
+      "points": -9
     },
     {
       "id": "B93EBE9411F1FED13FBD21B63AC558AA",

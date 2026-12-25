@@ -103,8 +103,10 @@ sound (`gatilho.webm`, see the `obs` skill). It only ever goes up within a sessi
 - Rocket League's streamer-safe music on (or the game's music at 0): Content ID claimed the licensed soundtrack
   on early VODs.
 - The "Partidas" dock (OBS custom dock, `public/stream/partidas.html` from the site) open: it logs each match and
-  its events. At the end, **"Publicar sessões"**: that writes `content/matches/<id>.json` and `.events.json`,
-  which the after-live routine and RLR's studio need. Rocket League's points fill themselves in from
+  its events. After the live they publish themselves (since 2026-12-25: `scripts/rocket_league.py`, about five minutes
+  after the game closes, OBS open or not): `content/matches/<id>.json` and `.events.json`, which the after-live
+  routine and RLR's studio need. The dock says "publica sozinho depois da live"; if it says only "a publicar", the
+  script isn't running: start it, or press "Publicar sessões". Rocket League's points fill themselves in from
   `scripts/rocket_league.py` (started at login, log `~/.cache/muanlartins/rocket-league.log`), which reads them off
   the end-of-match scoreboard; a match left without points can still be typed. Off the stream nothing is opened:
   that script and `valorant.py` publish the ranked matches by themselves.
