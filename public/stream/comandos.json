@@ -90,6 +90,17 @@
       ]
     },
     {
+      "id": "teatro",
+      "titulo": "No teatro",
+      "texto": "No Palco da Fofoca, quem quiser sobe no palco e conta uma novidade ou uma piada pra plateia.",
+      "nota": "Uma pessoa no palco por vez; quem manda !fofoca entra na fila. Um voto por pessoa em cada apresentação.",
+      "comandos": [
+        { "comando": "!fofoca", "apelidos": ["!piada", "!palco"], "uso": "!fofoca e o que você quer contar", "texto": "Seu personagem entra na fila do palco. Na sua vez, ele sobe, os holofotes acendem e o que você escreveu aparece em destaque pra todo mundo." },
+        { "comando": "!riu", "apelidos": ["!kkk", "!rir"], "texto": "Na votação depois de cada apresentação: você riu. Seu personagem cai na gargalhada e, se a risada ganhar, chove confete." },
+        { "comando": "!tomate", "texto": "Na votação: você joga tomates em quem está no palco. Se os tomates ganharem, a pessoa sai de lá vermelha da cabeça aos pés." }
+      ]
+    },
+    {
       "id": "fim",
       "titulo": "No fim da live",
       "texto": "No último minuto, antes de a live fechar.",

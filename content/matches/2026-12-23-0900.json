@@ -1,0 +1,58 @@
+{
+  "id": "2026-12-23-0900",
+  "start": "2026-12-23T11:50:16.323Z",
+  "end": "2026-12-23T11:58:56.272Z",
+  "startRanks": {
+    "1v1": {
+      "tier": "platinum-2",
+      "division": 4,
+      "mmr": 746
+    },
+    "2v2": {
+      "tier": "champion-1",
+      "division": 1,
+      "mmr": 1123
+    },
+    "3v3": {
+      "tier": "champion-1",
+      "division": 2,
+      "mmr": 1102
+    }
+  },
+  "outputs": [],
+  "matches": [
+    {
+      "id": "FE76357411F1FEC6CCE05BA6B78C084D",
+      "start": "2026-12-23T11:50:16.323Z",
+      "at": "2026-12-23T11:58:56.272Z",
+      "mode": "1v1",
+      "playlist": 10,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        2,
+        10
+      ],
+      "overtime": false,
+      "me": {
+        "score": 702,
+        "goals": 2,
+        "assists": 0,
+        "saves": 3,
+        "shots": 10,
+        "touches": 67,
+        "demos": 0
+      },
+      "mates": [],
+      "rank": {
+        "tier": "platinum-2",
+        "division": 4,
+        "mmr": 746
+      },
+      "points": -10,
+      "mmr": 736
+    }
+  ],
+  "ranks": []
+}
