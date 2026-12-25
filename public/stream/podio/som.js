@@ -8,10 +8,10 @@
 // where each one sits, in LUFS, before the scene's own volume
 const NIVEL_VOZ = -15
 // how far each bus steps back under the voice, in dB
-const ABAIXA = { musica: -11, torcida: -9, efeitos: -5 }
+const ABAIXA = { musica: -9, torcida: -8, efeitos: -5 }
 // file: measured loudness; nivel: the one it plays at; ate/some: cut after so many seconds, fading over
 const SONS = {
-  hino: [{ arquivo: "torcida/hino-muanlartins", mede: -14.9, nivel: -21, via: "musica", entra: 0.4 }],
+  hino: [{ arquivo: "torcida/hino-muanlartins", mede: -14.9, nivel: -19.5, via: "musica", entra: 0.4 }],
   palmas: [
     { arquivo: "torcida/palmas-ovacao", mede: -19.6, nivel: -23, via: "torcida", ate: 6, some: 2.5 },
     { arquivo: "torcida/palmas-arena", mede: -17.7, nivel: -23, via: "torcida", ate: 6, some: 2.5 },
@@ -71,7 +71,10 @@ export function criarMesa(c, saida, { buscar }) {
   teto.ratio.value = 14
   teto.attack.value = 0.002
   teto.release.value = 0.12
-  geral.connect(teto).connect(saida)
+  // Web Audio's compressor adds a makeup gain of its own (its full reduction to the power 0.6): taken back here
+  const tetoSai = c.createGain()
+  tetoSai.gain.value = db(-1.3)
+  geral.connect(teto).connect(tetoSai).connect(saida)
   const via = {}
   for (const nome of ["musica", "torcida", "efeitos"]) {
     via[nome] = c.createGain()
@@ -92,7 +95,7 @@ export function criarMesa(c, saida, { buscar }) {
   vozEntra.attack.value = 0.008
   vozEntra.release.value = 0.18
   const vozSai = c.createGain()
-  vozSai.gain.value = db(2.5) // what the compressor takes
+  vozSai.gain.value = db(-3.1) // the compressor's own makeup, less what it takes
   vozEntra.connect(vozSai).connect(geral)
   const sala = c.createConvolver()
   const eco = c.createBuffer(2, Math.floor(c.sampleRate * 1.1), c.sampleRate)
