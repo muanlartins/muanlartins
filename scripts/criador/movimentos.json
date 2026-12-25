@@ -2031,15 +2031,6 @@
       },
       "olhar": "frente"
     },
-    "andar_carregando": {
-      "fonte": "ual2",
-      "clipe": "Walk_Carry_Loop",
-      "no_lugar": true,
-      "endireitar": {
-        "J_Bip_C_UpperChest": 0.5
-      },
-      "olhar": "frente"
-    },
     "trote": {
       "fonte": "ual1",
       "clipe": "Jog_Fwd_Loop",
@@ -2143,12 +2134,6 @@
         "J_Bip_C_UpperChest": 0.5
       },
       "olhar": "frente"
-    },
-    "reverencia": {
-      "fonte": "cmu",
-      "clipe": "113_02",
-      "de": 0.2,
-      "ate": 3.2
     },
     "aperto_a": {
       "fonte": "cmu",
