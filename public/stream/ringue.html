@@ -265,6 +265,17 @@
       #chamada span.on {
         animation: chamada 1.6s cubic-bezier(0.2, 1.4, 0.3, 1) forwards;
       }
+      /* the count beside the referee, never over his face; a fall's word under the faces */
+      #chamada span.contagem {
+        position: absolute;
+        left: 68%;
+        top: -60px;
+        font-size: 260px;
+      }
+      #chamada span.baixa {
+        position: relative;
+        top: 330px;
+      }
       #chamada span.pequena {
         font-size: 84px;
       }
@@ -357,6 +368,7 @@
       }
       #intervalo {
         top: 640px;
+        left: 340px;
       }
       #veredito {
         top: 700px;
@@ -405,6 +417,11 @@
         text-align: center;
         color: #fff;
         transform: translateY(300px);
+        /* a plate of their corner's: the hall's lit signs pass right behind the names */
+        padding: 18px 44px 16px;
+        background: linear-gradient(180deg, #0d1736, #071029);
+        border-bottom: 8px solid var(--cor-clara);
+        box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
       }
       #apresentacao[data-foco="a"] .ficha.a,
       #apresentacao[data-foco="b"] .ficha.b {
@@ -519,15 +536,21 @@
     <script src="stream.js"></script>
     <script type="module">
       import * as THREE from "three"
-      import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
+      import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
       import { criarVivo } from "./torcedor3d/vivo.js"
       import { ehReceita, exibido } from "./torcedor3d/elenco.js"
+      import { codigoDe } from "./torcedor3d/receita.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
       import { escolherLuta, GOLPES } from "./ringue/luta.js"
+      import { angulo, contornar, criarAndar, criarCorpo } from "./ringue/corpo.js"
+      import { criarPlateia } from "./plateia3d.js"
+      import { medirAssento } from "./torcedor3d/assento.js"
+      import { montarArena } from "./ringue/arena.js"
 
       const $ = (id) => document.getElementById(id)
       const CAPTURA = params.has("captura")
+      const OLHO = params.get("olho")
       const DEMO = params.has("demo") || CAPTURA
       const MUDO = params.has("mudo")
       const NATALINO = params.has("natal") ? params.get("natal") !== "0" : dezembro()
@@ -545,6 +568,18 @@
       // ---------- who ----------
       const LUTADOR = { a: (params.get("a") || "duolinggoo").toLowerCase(), b: (params.get("b") || "exp0nja").toLowerCase() }
       const ARBITRO = "arbitro_do_ringue"
+      // his clothes: the pale shirt and black tie, black trousers and shoes, hair parted
+      const JUIZ = codigoDe({
+        pele: "#c68a5e",
+        corpo: { forte: 0.25, altura: 1.04 },
+        rosto: { sobrancelha: "reta", boca: "neutra", corOlhos: "#2b211d", corSobrancelha: "#17181d" },
+        pecas: {
+          cabelo: { id: "cabelo-curto-com-risca", cores: ["#17181d", "#101116"] },
+          cima: { id: "camisa-social", cores: ["#dfe9f7", "#14161d"] },
+          baixo: { id: "calca", cores: ["#171a22", "#101218"] },
+          pes: { id: "tenis", cores: ["#14161d", "#2a2d38", "#0d0e12"] },
+        },
+      })
       // the sample crowd: some of the channel's regulars and made-up logins (plain defaults drawn from the login)
       const REGULARES = ["leila_m_30", "neilahm", "o_jkxss", "lufe_0407", "woody_fdp", "hartzws", "srsu_", "mukkal13", "erikmd01", "luccasz"]
       const amostra = (pre, n) => Array.from({ length: n }, (_, i) => `${pre}${String(i + 1).padStart(2, "0")}`)
@@ -572,37 +607,11 @@
       render.setSize(W, H, false)
       render.shadowMap.enabled = true
       render.shadowMap.type = THREE.PCFSoftShadowMap
-      render.toneMapping = THREE.ACESFilmicToneMapping
-      render.toneMappingExposure = 1.05
       const cena = new THREE.Scene()
-      cena.background = new THREE.Color("#06091a")
-      cena.fog = new THREE.Fog("#06091a", 14, 30)
       const camera = new THREE.PerspectiveCamera(34, W / H, 0.05, 80)
-
-      cena.add(new THREE.HemisphereLight("#8fa6ff", "#1a0d14", 0.55))
-      // the ring's lights: one hard key straight over it (the shadows), four warm spots from the rig's corners
-      const chave = new THREE.DirectionalLight("#fff3dc", 2.1)
-      chave.position.set(0.6, 9, 1.2)
-      chave.castShadow = true
-      chave.shadow.mapSize.setScalar(params.has("leve") ? 1024 : 2048)
-      Object.assign(chave.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 16 })
-      chave.shadow.bias = -0.0006
-      chave.shadow.radius = 4
-      cena.add(chave)
-      const spots = []
-      for (const [x, z] of [[-3.2, -3.2], [3.2, -3.2], [-3.2, 3.2], [3.2, 3.2]]) {
-        const s = new THREE.SpotLight("#ffe3b8", 26, 16, 0.42, 0.55, 1.5)
-        s.position.set(x, 5.2, z)
-        s.target.position.set(0, 0.5, 0)
-        cena.add(s, s.target)
-        spots.push(s)
-      }
-      // each corner's colour washing its side
-      const corVermelha = new THREE.PointLight("#ff3344", 8, 9, 1.6)
-      corVermelha.position.set(-4.5, 2.2, -1)
-      const corAzul = new THREE.PointLight("#3d6bff", 8, 9, 1.6)
-      corAzul.position.set(4.5, 2.2, 1)
-      cena.add(corVermelha, corAzul)
+      // the hall, its lights, seats, jumbotron and ropes: modelled and baked in Blender (scripts/ringue/, ringue/arena.js)
+      const arena = await montarArena({ THREE, cena, render, leve: params.has("leve") })
+      const { MEIO, ALTO, CANTOS, lugares, banquinhos } = arena
 
       const DEGRAUS = new THREE.DataTexture(new Uint8Array([70, 70, 70, 255, 160, 160, 160, 255, 230, 230, 230, 255, 255, 255, 255, 255]), 4, 1)
       DEGRAUS.minFilter = DEGRAUS.magFilter = THREE.NearestFilter
@@ -653,284 +662,9 @@
         g.restore()
       }
 
-      // the floor of the hall
-      peca(cena, new THREE.PlaneGeometry(40, 40), "#0b0f22", { r: [-Math.PI / 2, 0, 0], linha: 0, sombra: false })
-
-      // the ring: platform 0.5 high, ropes 4.1 wide, posts at the corners
-      const ALTO = 0.5 // the canvas' height
-      const MEIO = 2.05 // half the ring, post to post
-      const ringue = new THREE.Group()
-      cena.add(ringue)
-      peca(ringue, caixa(MEIO * 2 + 0.7, ALTO - 0.04, MEIO * 2 + 0.7, 0.02), NAVY, { p: [0, (ALTO - 0.04) / 2, 0], linha: 0.01 })
-      // the skirt: navy with the channel's name and the Σ, on the four sides
-      const saia = textura(2048, 256, (g, w, h) => {
-        g.fillStyle = "#001447"
-        g.fillRect(0, 0, w, h)
-        g.fillStyle = "#002fa7"
-        g.fillRect(0, h - 26, w, 26)
-        g.fillRect(0, 0, w, 14)
-        g.fillStyle = "#fff"
-        g.font = '700 120px "Space Grotesk", sans-serif'
-        g.textAlign = "center"
-        g.textBaseline = "middle"
-        g.fillText("muanlartins", w * 0.3, h / 2 + 4)
-        sigma(g, w * 0.62, h / 2 + 4, 160, "#ffd166")
-        g.fillText("RINGUE", w * 0.82, h / 2 + 4)
-      })
-      for (let i = 0; i < 4; i++) {
-        const lado = new THREE.Mesh(new THREE.PlaneGeometry(MEIO * 2 + 0.72, ALTO - 0.06), new THREE.MeshToonMaterial({ map: saia, gradientMap: DEGRAUS }))
-        const a = (i * Math.PI) / 2
-        lado.position.set(Math.sin(a) * (MEIO + 0.361), (ALTO - 0.06) / 2, Math.cos(a) * (MEIO + 0.361))
-        lado.rotation.y = a
-        ringue.add(lado)
-      }
-      // the canvas: pale blue-grey with the Σ in the middle and each corner's colour in a triangle
-      const lona = textura(2048, 2048, (g, w, h) => {
-        g.fillStyle = "#d9deea"
-        g.fillRect(0, 0, w, h)
-        // the apron's darker band outside the ropes
-        const borda = (0.35 / (MEIO * 2 + 0.7)) * w
-        g.fillStyle = "#b9c1d6"
-        g.fillRect(0, 0, w, borda)
-        g.fillRect(0, h - borda, w, borda)
-        g.fillRect(0, 0, borda, h)
-        g.fillRect(w - borda, 0, borda, h)
-        // the logo
-        g.globalAlpha = 0.9
-        g.beginPath()
-        g.arc(w / 2, h / 2, w * 0.2, 0, Math.PI * 2)
-        g.fillStyle = "#002fa7"
-        g.fill()
-        g.lineWidth = 18
-        g.strokeStyle = "#001447"
-        g.stroke()
-        sigma(g, w / 2, h / 2 + 20, w * 0.26, "#fff")
-        g.globalAlpha = 1
-        g.fillStyle = "#001447"
-        g.font = '700 74px "Space Grotesk", sans-serif'
-        g.textAlign = "center"
-        g.fillText("RESOLUÇÃO DE CONFLITOS", w / 2, h / 2 + w * 0.2 + 110)
-        g.save()
-        g.translate(w / 2, h / 2 - w * 0.2 - 60)
-        g.rotate(Math.PI)
-        g.fillText("RESOLUÇÃO DE CONFLITOS", 0, 0)
-        g.restore()
-        // corner triangles
-        const tri = (cx, cy, sx, sy, cor) => {
-          g.fillStyle = cor
-          g.beginPath()
-          g.moveTo(cx, cy)
-          g.lineTo(cx + sx * 220, cy)
-          g.lineTo(cx, cy + sy * 220)
-          g.closePath()
-          g.fill()
-        }
-        tri(borda, borda, 1, 1, VERMELHO)
-        tri(w - borda, h - borda, -1, -1, AZUL)
-      })
-      const topo = new THREE.Mesh(new THREE.PlaneGeometry(MEIO * 2 + 0.7, MEIO * 2 + 0.7), new THREE.MeshToonMaterial({ map: lona, gradientMap: DEGRAUS }))
-      topo.rotation.x = -Math.PI / 2
-      topo.position.y = ALTO
-      topo.receiveShadow = true
-      ringue.add(topo)
-      // the posts: red and blue corners on one diagonal, white on the other
-      const CANTOS = { a: [-MEIO, -MEIO], b: [MEIO, MEIO] }
-      const postes = [
-        [-MEIO, -MEIO, VERMELHO],
-        [MEIO, MEIO, AZUL],
-        [MEIO, -MEIO, "#f4f5f7"],
-        [-MEIO, MEIO, "#f4f5f7"],
-      ]
-      const ALTURA_POSTE = 1.05
-      for (const [x, z, cor] of postes) {
-        peca(ringue, new THREE.CylinderGeometry(0.05, 0.05, ALTURA_POSTE + 0.05, 16), "#c7ccd8", { p: [x, ALTO + ALTURA_POSTE / 2, z] })
-        // the pad over the turnbuckles, in the corner's colour
-        const pad = peca(ringue, caixa(0.2, 0.86, 0.2, 0.05), cor, { p: [x - Math.sign(x) * 0.07, ALTO + 0.5, z - Math.sign(z) * 0.07], linha: 0.01 })
-        pad.rotation.y = Math.PI / 4
-      }
-      // the ropes: three, red-white-blue from the top
-      const CORDAS = [0.32, 0.6, 0.88]
-      const corCorda = ["#f4f5f7", VERMELHO, "#f4f5f7"]
-      const cordas = []
-      for (let i = 0; i < 4; i++) {
-        const [x1, z1] = [postes[[0, 2, 1, 3][i]][0], postes[[0, 2, 1, 3][i]][1]]
-        const [x2, z2] = [postes[[2, 1, 3, 0][i]][0], postes[[2, 1, 3, 0][i]][1]]
-        CORDAS.forEach((h, k) => {
-          const comp = Math.hypot(x2 - x1, z2 - z1)
-          const c = peca(ringue, new THREE.CylinderGeometry(0.022, 0.022, comp, 10), corCorda[k], { p: [(x1 + x2) / 2, ALTO + h, (z1 + z2) / 2], linha: 0.006 })
-          c.rotation.z = Math.PI / 2
-          c.rotation.y = -Math.atan2(z2 - z1, x2 - x1)
-          cordas.push({ m: c, base: ALTO + h, fase: Math.random() * 6 })
-        })
-      }
-      // the corner stools and buckets (only between rounds)
-      const banquinhos = {}
-      for (const k of ["a", "b"]) {
-        const g = new THREE.Group()
-        const [x, z] = CANTOS[k]
-        g.position.set(x * 0.86, ALTO, z * 0.86)
-        peca(g, new THREE.CylinderGeometry(0.17, 0.15, 0.04, 20), k === "a" ? VERMELHO : AZUL, { p: [0, 0.3, 0] })
-        for (let i = 0; i < 3; i++) {
-          const a = (i / 3) * Math.PI * 2
-          const perna = peca(g, new THREE.CylinderGeometry(0.014, 0.014, 0.32, 8), "#c7ccd8", { p: [Math.cos(a) * 0.11, 0.15, Math.sin(a) * 0.11] })
-          perna.rotation.set(Math.sin(a) * 0.2, 0, -Math.cos(a) * 0.2)
-        }
-        peca(g, new THREE.CylinderGeometry(0.08, 0.07, 0.16, 16), "#ffd166", { p: [0.28 * -Math.sign(x), 0.08, 0.02] })
-        g.visible = false
-        cena.add(g)
-        banquinhos[k] = g
-      }
-      // the steps up to the red and blue corners
-      for (const k of ["a", "b"]) {
-        const [x, z] = CANTOS[k]
-        for (let i = 0; i < 3; i++) peca(cena, caixa(0.55, 0.15 * (i + 1), 0.3), "#24304f", { p: [x * 1.28 - Math.sign(x) * i * 0.0, 0.075 * (i + 1), z + Math.sign(z) * (0.82 - i * 0.26)] })
-      }
-
-      // the rig over the ring: a square truss and the four-sided scoreboard hanging under it
-      const rig = new THREE.Group()
-      rig.position.y = 4.4
-      cena.add(rig)
-      for (let i = 0; i < 4; i++) {
-        const a = (i * Math.PI) / 2
-        const barra = peca(rig, caixa(6.8, 0.16, 0.16, 0.02), "#2a3352", { p: [Math.sin(a) * 3.3, 0, Math.cos(a) * 3.3], linha: 0.008 })
-        barra.rotation.y = a + Math.PI / 2
-        for (let j = -2; j <= 2; j++) {
-          const lata = peca(rig, new THREE.CylinderGeometry(0.11, 0.14, 0.26, 14), "#11162a", { p: [Math.sin(a) * 3.3 + Math.cos(a) * j * 1.3, -0.2, Math.cos(a) * 3.3 - Math.sin(a) * j * 1.3], linha: 0.006 })
-          lata.lookAt(0, -3, 0)
-          lata.rotateX(Math.PI / 2)
-          const luz = new THREE.Mesh(new THREE.CircleGeometry(0.1, 16), new THREE.MeshBasicMaterial({ color: "#fff4d6" }))
-          luz.position.set(0, -0.135, 0)
-          luz.rotation.x = Math.PI / 2
-          lata.add(luz)
-        }
-      }
-      const telao = new THREE.Group()
-      telao.position.y = 3.35
-      cena.add(telao)
-      const telaoTex = document.createElement("canvas")
-      telaoTex.width = 1024
-      telaoTex.height = 512
-      const telaoMapa = new THREE.CanvasTexture(telaoTex)
-      telaoMapa.colorSpace = THREE.SRGBColorSpace
-      for (let i = 0; i < 4; i++) {
-        const tela = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.75), new THREE.MeshBasicMaterial({ map: telaoMapa, toneMapped: false }))
-        const a = (i * Math.PI) / 2
-        tela.position.set(Math.sin(a) * 0.761, 0, Math.cos(a) * 0.761)
-        tela.rotation.y = a
-        telao.add(tela)
-      }
-      peca(telao, caixa(1.56, 0.82, 1.56, 0.04), "#0b1024", { linha: 0.01 })
-      for (const [x, z] of [[-0.6, -0.6], [0.6, 0.6], [0.6, -0.6], [-0.6, 0.6]]) peca(telao, new THREE.CylinderGeometry(0.008, 0.008, 1.2, 6), "#2a3352", { p: [x, 1, z], linha: 0 })
-      function desenharTelao(t) {
-        const g = telaoTex.getContext("2d")
-        const w = telaoTex.width
-        const h = telaoTex.height
-        g.fillStyle = "#06091a"
-        g.fillRect(0, 0, w, h)
-        g.fillStyle = "#002fa7"
-        g.fillRect(0, 0, w, 96)
-        g.fillStyle = "#fff"
-        g.font = '700 54px "Space Grotesk", sans-serif'
-        g.textAlign = "center"
-        g.textBaseline = "middle"
-        g.fillText(telaoLinha1, w / 2, 50)
-        g.font = '700 150px "Space Grotesk", sans-serif'
-        g.fillStyle = "#ffd166"
-        g.fillText(telaoLinha2, w / 2, 290)
-        g.fillStyle = VERMELHO
-        g.fillRect(0, h - 40, w / 2, 40)
-        g.fillStyle = AZUL
-        g.fillRect(w / 2, h - 40, w / 2, 40)
-        telaoMapa.needsUpdate = true
-      }
       let telaoLinha1 = "RESOLUÇÃO DE CONFLITOS"
       let telaoLinha2 = "Σ"
       let telaoUltimo = ""
-
-      // ringside: folding chairs, red side on the west, blue on the east; bleachers behind on the four sides
-      const cadeiras = []
-      function cadeira(x, z, giro, cor) {
-        const g = new THREE.Group()
-        g.position.set(x, 0, z)
-        g.rotation.y = giro
-        peca(g, caixa(0.36, 0.04, 0.34, 0.01), cor, { p: [0, 0.4, 0], linha: 0.008 })
-        peca(g, caixa(0.36, 0.34, 0.035, 0.01), cor, { p: [0, 0.62, -0.17], linha: 0.008 })
-        for (const [px, pz] of [[-0.15, -0.14], [0.15, -0.14], [-0.15, 0.14], [0.15, 0.14]]) peca(g, new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), "#8a93ad", { p: [px, 0.2, pz], linha: 0 })
-        cena.add(g)
-        return g
-      }
-      // the barrier round the ringside
-      for (const [x, z, w, d] of [[0, -4.2, 9.2, 0.08], [0, 4.2, 9.2, 0.08]]) peca(cena, caixa(w, 0.55, d, 0.02), "#002fa7", { p: [x, 0.275, z], linha: 0.01 })
-      // a tier of the bleachers: a step of seats
-      function arquibancada(cx, cz, giro, degraus, largura) {
-        const g = new THREE.Group()
-        g.position.set(cx, 0, cz)
-        g.rotation.y = giro
-        for (let i = 0; i < degraus; i++) peca(g, caixa(largura, 0.42 * (i + 1), 0.7, 0.02), i % 2 ? "#151c38" : "#1b2446", { p: [0, 0.21 * (i + 1), -i * 0.7], linha: 0.01 })
-        cena.add(g)
-        return g
-      }
-
-      // the people's places: { x, y, z, giro (facing), sentado, lado }
-      const lugares = []
-      // red side (west): two rows of chairs facing +x
-      for (let fila = 0; fila < 2; fila++)
-        for (let i = 0; i < 6; i++) {
-          const x = -3.35 - fila * 0.62
-          const z = -1.75 + i * 0.7
-          cadeira(x, z, Math.PI / 2, VERMELHO)
-          lugares.push({ x, y: 0.42, z, giro: Math.PI / 2, sentado: true, lado: "a", fila })
-        }
-      for (let fila = 0; fila < 2; fila++)
-        for (let i = 0; i < 6; i++) {
-          const x = 3.35 + fila * 0.62
-          const z = -1.75 + i * 0.7
-          cadeira(x, z, -Math.PI / 2, AZUL)
-          lugares.push({ x, y: 0.42, z, giro: -Math.PI / 2, sentado: true, lado: "b", fila })
-        }
-      // the bleachers behind (north), the neutral crowd standing on the steps
-      arquibancada(0, -5.0, 0, 3, 9)
-      for (let fila = 0; fila < 3; fila++)
-        for (let i = 0; i < 9; i++) {
-          if ((fila + i) % 2 && fila === 2) continue
-          lugares.push({ x: -3.6 + i * 0.9 + (fila % 2) * 0.45, y: 0.42 * (fila + 1), z: -5.0 - fila * 0.7, giro: 0, sentado: false, lado: null, fila })
-        }
-      // and the far sides' bleachers beyond the chairs (the crowd on all four sides)
-      arquibancada(-6.2, 0, Math.PI / 2, 3, 7)
-      arquibancada(6.2, 0, -Math.PI / 2, 3, 7)
-
-      // the crowd beyond, in the dark: figures and phone flashes, instanced, cheap
-      const silhuetas = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.16, 0.36, 4, 8), new THREE.MeshBasicMaterial({ color: "#0d1430" }), 520)
-      const cabecas = new THREE.InstancedMesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: "#121a3a" }), 520)
-      const silBase = []
-      {
-        let n = 0
-        const m = new THREE.Matrix4()
-        for (let lado = 0; lado < 4; lado++)
-          for (let fila = 0; fila < 5; fila++)
-            for (let i = 0; i < 26; i++) {
-              if (n >= 520) break
-              const a = (lado * Math.PI) / 2
-              const d = 7.4 + fila * 0.75
-              const s = -9 + i * 0.72 + (fila % 2) * 0.36
-              const x = Math.sin(a) * d + Math.cos(a) * s
-              const z = Math.cos(a) * d - Math.sin(a) * s
-              const y = 1.3 + fila * 0.42
-              silBase.push({ x, y, z, f: Math.random() * 6, lado: x < -3 ? "a" : x > 3 ? "b" : null })
-              m.makeTranslation(x, y, z)
-              silhuetas.setMatrixAt(n, m)
-              m.makeTranslation(x, y + 0.42, z)
-              cabecas.setMatrixAt(n, m)
-              n++
-            }
-        silhuetas.count = cabecas.count = n
-      }
-      cena.add(silhuetas, cabecas)
-      const flashes = new THREE.Points(
-        new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(new Float32Array(60 * 3), 3)),
-        new THREE.PointsMaterial({ color: "#ffffff", size: 0.2, sizeAttenuation: true, transparent: true, opacity: 0.95, depthWrite: false }),
-      )
-      cena.add(flashes)
 
       // ---------- the people ----------
       const looks = new Map()
@@ -953,7 +687,7 @@
         const aparencia = looks.get(login) ?? null
         const visto = vestir(torcedorDe(aparencia, login), { natal: false })
         const corRoupa = cor ?? (ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor)
-        const b = criarVivo(exibido(aparencia, login), { escala: 1, cor: corRoupa, chapeu: NATALINO && !cor ? "gorro" : null, contorno: 0.0065 })
+        const b = criarVivo(login === ARBITRO ? JUIZ : exibido(aparencia, login), { escala: 1, cor: corRoupa, chapeu: NATALINO && !cor ? "gorro" : null, contorno: 0.0065 })
         const p = { login, boneco: b, pronto: false, quadril: 0.45 }
         b.pronto.then((ok) => {
           if (!ok) return
@@ -978,21 +712,44 @@
       // the fighters: gloves on the hands, their corner's colour on the shirt
       const lutadores = {}
       const arbitro = { p: null }
-      const torcedores = []
+      const plateia = criarPlateia({ cena })
+      const RAIO_LUVA = 0.068
+      const luvaModelo = await new GLTFLoader().loadAsync(new URL("./ringue/luva.glb", location.href).href).then((g) => g.scene)
+      /** The gloves on (scripts/ringue/luva.py): the fingers go inside, the mitt along the forearm, the thumbs in. */
       function luva(p, cor) {
+        const b = p.boneco
+        b.raiz.updateMatrixWorld(true)
         for (const lado of ["L", "R"]) {
           const osso = p[`mao${lado}`]
           if (!osso) continue
-          // the bone's world scale (the model's), so the glove is the size it should be in the world
-          osso.updateMatrixWorld(true)
-          const s = new V3()
-          osso.getWorldScale(s)
+          osso.traverse((o) => { if (o !== osso && /(Index|Middle|Ring|Little|Thumb)1$/.test(o.name)) o.scale.setScalar(0.01) })
+          const s = osso.getWorldScale(new V3()).x
           const g = new THREE.Group()
-          g.scale.setScalar(1 / s.x)
-          const bola = peca(g, new THREE.SphereGeometry(0.075, 20, 14), cor, { linha: 0.008 })
-          bola.scale.set(1.05, 0.95, 1.25)
-          bola.position.set(lado === "L" ? 0.035 : -0.035, 0, 0.01)
-          peca(g, new THREE.CylinderGeometry(0.05, 0.055, 0.06, 16), "#f4f5f7", { p: [lado === "L" ? -0.02 : 0.02, 0, 0], r: [0, 0, Math.PI / 2], linha: 0.006 })
+          const m = luvaModelo.clone(true)
+          const malhas = []
+          m.traverse((o) => { if (o.isMesh) malhas.push(o) })
+          for (const o of malhas) {
+            o.material = o.material.clone()
+            if (o.material.name === "couro") o.material.color.set(cor)
+            if (o.material.name === "costura") o.material.color.set(cor).multiplyScalar(0.3)
+            o.castShadow = true
+            const c = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ color: "#141a3a", side: THREE.BackSide }))
+            c.material.onBeforeCompile = (sh) => (sh.vertexShader = sh.vertexShader.replace("#include <begin_vertex>", "vec3 transformed = position + normal * 0.085;"))
+            if (o.material.name === "couro" || o.material.name === "faixa") o.add(c)
+          }
+          if (lado === "R") m.scale.x = -1
+          g.add(m)
+          g.scale.setScalar(RAIO_LUVA / s)
+          // along the forearm, the back of the hand where the arm's own is (up, at rest)
+          const cotovelo = osso.parent.getWorldPosition(new V3())
+          const mao = osso.getWorldPosition(new V3())
+          const eixoY = mao.clone().sub(cotovelo).normalize()
+          const cima = new V3(0, 0, 1).applyAxisAngle(new V3(0, 1, 0), b.raiz.rotation.y)
+          const eixoX = new V3().crossVectors(eixoY, cima).normalize()
+          const eixoZ = new V3().crossVectors(eixoX, eixoY)
+          const q = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(eixoX, eixoY, eixoZ))
+          g.quaternion.copy(osso.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(q))
+          g.position.copy(osso.worldToLocal(mao.addScaledVector(eixoY, RAIO_LUVA * 0.75)))
           osso.add(g)
         }
       }
@@ -1176,7 +933,7 @@
         s.position.copy(ponto)
         s.renderOrder = 10
         cena.add(s)
-        impactos.push({ s, t0: ts, dur: 0.32 + forca * 0.12, tam: 0.14 + forca * 0.13 })
+        impactos.push({ s, t0: ts, dur: 0.16 + forca * 0.07, tam: 0.14 + forca * 0.12 })
         // sweat and spit
         for (let i = 0; i < 6 + forca * 8; i++) {
           const m = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), new THREE.MeshBasicMaterial({ color: "#e8f3ff", transparent: true }))
@@ -1209,7 +966,7 @@
 
       // ---------- the fight's staging ----------
       // the fighters stand on an axis through `centro` at angle `ang`, `dist` apart, each facing the other
-      const palco = { centro: new V3(0, ALTO, 0), alvoCentro: new V3(0, ALTO, 0), ang: 0, alvoAng: 0, dist: 0.74 }
+      const palco = { centro: new V3(0, ALTO, 0), alvoCentro: new V3(0, ALTO, 0), ang: 0, alvoAng: 0, dist: 0.8 }
       const outro = (k) => (k === "a" ? "b" : "a")
       const sinal = (k) => (k === "a" ? -1 : 1)
       function eixo() {
@@ -1218,10 +975,17 @@
       function posicaoDeLuta(k) {
         return palco.centro.clone().addScaledVector(eixo(), (sinal(k) * palco.dist) / 2)
       }
-      const CLIPE_DE = { jab: "boxe_jab", direto: "boxe_direto", gancho: "boxe_gancho", upper: "boxe_gancho" }
+      // each punch: its clip (CMU's boxing takes), the hand, and when in the clip the glove lands (0..1)
+      const GOLPE_DE = {
+        jab: { clipe: "boxe_jab", mao: "L", contato: 0.5 },
+        direto: { clipe: "boxe_direto", mao: "R", contato: 0.4 },
+        gancho: { clipe: "boxe_gancho", mao: "L", contato: 0.42 },
+        upper: { clipe: "boxe_upper", mao: "R", contato: 0.59 },
+        corpo: { clipe: "boxe_corpo", mao: "R", contato: 0.45 },
+      }
       // each fighter: { p (the person), modo, clipe, t0 (ts), vel, ate (ts), recuo (knockback along the axis), pos, giro }
       function novoLutador(k, p) {
-        return { k, p, modo: "fora", clipe: "em_pe", t0: 0, vel: 1, ate: 0, recuo: 0, recuoV: 0, avanco: 0, pos: new V3(), giro: 0, ik: null, caido: false, sentado: false }
+        return { k, p, modo: "fora", clipe: "em_pe", t0: 0, vel: 1, ate: 0, avanco: 0, pos: new V3(), giro: 0, caido: false, sentado: false, andar: criarAndar({ passada: p.boneco.passada("andar") || 0.6 }) }
       }
       function tocarClipe(f, nome, { vel = 1, dur = null, transicao = 0.12, modo = null } = {}) {
         if (!f.p.boneco.tem(nome)) nome = f.p.boneco.tem("em_pe") ? "em_pe" : "parado"
@@ -1233,10 +997,14 @@
         f.ate = dur != null ? ts + dur : ts + d / vel
         if (modo) f.modo = modo
       }
-      function guarda(f, transicao = 0.18) {
-        f.modo = "guarda"
-        tocarClipe(f, "boxe_jab", { vel: 0, dur: 1e9, transicao })
-        f.t0 = ts
+      function guarda(f, transicao = 0.2) {
+        f.golpe = null
+        tocarClipe(f, Math.random() < 0.7 ? "boxe_guarda" : "boxe_guarda_2", { vel: 0.9 + Math.random() * 0.25, dur: 1e9, transicao, modo: "guarda" })
+        f.t0 -= Math.random() * 3
+      }
+      /** Thrown back along the fight's axis: the feet have to catch it. */
+      function recuar(f, v) {
+        f.andar.vel.addScaledVector(eixo(), sinal(f.k) * v)
       }
 
       // the director's shots
@@ -1262,6 +1030,7 @@
       const animo = { a: 0, b: 0 } // each side's excitement, 0..1, decaying
       function animar(k, v) {
         animo[k] = Math.max(animo[k], v)
+        if (v >= 0.4) plateia.evento(k, v)
       }
       const ponto = new V3()
       function cabecaDe(f, alvo) {
@@ -1294,7 +1063,8 @@
             break
           }
           case "passo": {
-            palco.alvoAng += (Math.random() < 0.5 ? -1 : 1) * (0.35 + Math.random() * 0.45)
+            // they circle, but never end up one behind the other to the camera
+            palco.alvoAng = limitar(palco.alvoAng + (Math.random() < 0.5 + palco.alvoAng * 0.6 ? -1 : 1) * (0.3 + Math.random() * 0.4), -0.8, 0.8)
             const c = palco.alvoCentro
             c.x = limitar(c.x + (Math.random() - 0.5) * 0.7, -0.75, 0.75)
             c.z = limitar(c.z + (Math.random() - 0.5) * 0.7, -0.75, 0.75)
@@ -1312,24 +1082,27 @@
             f.caido = true
             quedas[e.quem]++
             $(`quedas-${e.quem}`).textContent = "▼ ".repeat(quedas[e.quem]).trim() + "  KNOCKDOWN"
-            tocarClipe(f, "nocaute", { vel: 1.1, modo: "caido", dur: 1e9 })
-            f.recuoV += 0.9
+            tocarClipe(f, quedas[e.quem] % 2 ? "apanhar_forte" : "nocaute", { vel: 1.1, modo: "caido", dur: 1e9 })
+            recuar(f, 0.5)
             const o = lutadores[outro(e.quem)]
             o.modo = "neutro"
+            o.canto = null
             tocarClipe(o, "andar", { dur: 1e9, transicao: 0.25 })
             tocar("queda")
             tocar("torcida", 2.2, 3.5)
+            plateia.evento(e.quem, 1, "susto")
             animar(outro(e.quem), 1)
-            chamar("KNOCKDOWN!", { classe: e.quem === "a" ? "azul" : "vermelha", dur: 1.8 })
+            chamar("KNOCKDOWN!", { classe: `${e.quem === "a" ? "azul" : "vermelha"} baixa`, dur: 1.8 })
             plano("baixo", { foco: e.quem })
             arbitro.modo = "contar"
             arbitro.quem = e.quem
             break
           }
           case "contagem":
-            chamar(String(e.n), { classe: e.n >= 8 ? "vermelha" : "", dur: 0.72 })
+            chamar(String(e.n), { classe: e.n >= 8 ? "vermelha contagem" : "contagem", dur: 0.72 })
             tocar("contagem")
             arbitro.batida = ts
+            if (e.n === 5) plateia.evento(e.quem, 0.8, "suspense")
             telaoLinha2 = String(e.n)
             break
           case "levanta": {
@@ -1346,7 +1119,7 @@
             break
           }
           case "nocaute":
-            chamar("NOCAUTE!", { classe: "vermelha", dur: 2.4 })
+            chamar("NOCAUTE!", { classe: "vermelha baixa", dur: 1.9 })
             tocar("queda")
             tocar("torcida", 2.6, 5)
             telaoLinha2 = "K.O."
@@ -1366,9 +1139,18 @@
               f.modo = "ao_canto"
               tocarClipe(f, "andar", { dur: 1e9, transicao: 0.25 })
               banquinhos[k].visible = e.round < ROUNDS
+              // under where the hips land
+              const [cx, cz] = CANTOS[k]
+              const longe = 0.8 + lutadores[k].p.assento.sentar.recuo / Math.hypot(cx, cz)
+              banquinhos[k].position.x = cx * longe
+              banquinhos[k].position.z = cz * longe
             }
             arbitro.modo = "seguir"
-            plano("larga")
+            plano("intervalo")
+            if (e.round < ROUNDS) {
+              depois(INTERVALO * 0.6, () => plano("canto", { foco: "a" }))
+              depois(INTERVALO * 0.8, () => plano("canto", { foco: "b" }))
+            }
             break
           }
           case "fim":
@@ -1382,43 +1164,53 @@
         const df = lutadores[outro(e.de)]
         if (at.caido || df.caido) return
         const g = GOLPES[e.golpe]
-        const nome = CLIPE_DE[e.golpe]
-        const dClip = at.p.boneco.duracao(nome) || 0.8
-        // the clip spread over the punch's time, its contact at `contato` of it
-        const vel = limitar(dClip / (g.dur * 0.95), 0.75, 2.2)
-        tocarClipe(at, nome, { vel, modo: "golpe", transicao: 0.08 })
-        at.golpe = { nome: e.golpe, resultado: e.resultado, contato: at.p.contato?.[nome] ?? 0.42, mao: at.p.maoDoGolpe?.[nome] ?? (e.golpe === "jab" ? "L" : "R") }
-        const tContato = (dClip * at.golpe.contato) / vel
+        const noCorpo = !e.critico && e.resultado !== "esquiva" && e.golpe === "direto" && Math.random() < 0.3
+        const tipo = noCorpo ? "corpo" : e.golpe
+        const d = GOLPE_DE[tipo]
+        const dClip = at.p.boneco.duracao(d.clipe) || 0.8
+        const vel = limitar(dClip / (g.dur * 1.05), 0.8, 1.7)
+        tocarClipe(at, d.clipe, { vel, modo: "golpe", transicao: 0.09 })
+        const tContato = (dClip * d.contato) / vel
+        at.golpe = { nome: tipo, resultado: e.resultado, mao: d.mao, em: ts + tContato, ponto: null }
         const forca = e.critico ? 2 : e.dano > 9 ? 1.3 : e.dano > 5 ? 1 : 0.7
         // the big ones in slow motion, from just before the contact, with a close cut
         const grande = e.resultado === "acerto" && (e.critico || fila.some((x) => x.tipo === "queda" && Math.abs(x.t - e.t) < g.dur + 0.05))
+        const naFrente = arbitro.p.boneco.raiz.position.z > Math.max(at.pos.z, df.pos.z) - 0.1
         if (grande) {
           lentos.push([e.t + tContato - 0.22, e.t + tContato + 0.55, 0.22])
-          plano("close", { foco: e.de })
+          if (!naFrente) plano("close", { foco: e.de })
         }
         tocar("vento")
+        // the defence is seen coming: the guard closes, or the body goes under, before the glove gets there
+        if (e.resultado === "bloqueio") depois(Math.max(0, tContato - 0.2), () => !df.caido && tocarClipe(df, "boxe_bloqueio", { vel: 1.5, modo: "reacao", dur: 0.55, transicao: 0.1 }))
+        if (e.resultado === "esquiva") {
+          const c = Math.random() < 0.5 ? ["boxe_esquiva", 1.9] : ["boxe_pendulo", 1.7]
+          depois(Math.max(0, tContato - 0.3), () => !df.caido && tocarClipe(df, c[0], { vel: c[1], modo: "reacao", transicao: 0.1 }))
+        }
         depois(tContato, () => {
           if (df.caido) return
+          if (at.p.corpo) at.p.corpo.luvaEm(d.mao, ponto)
+          else cabecaDe(df, ponto)
           if (e.resultado === "acerto") {
-            const alvoCorpo = e.golpe === "gancho" && Math.random() < 0.4
-            tocarClipe(df, e.critico || forca > 1.5 ? "apanhar_forte" : alvoCorpo ? "apanhar_peito" : "apanhar_cabeca", { vel: e.critico ? 0.9 : 1.25, modo: "reacao", transicao: 0.05 })
-            df.recuoV += 0.25 + forca * 0.35
-            cabecaDe(df, ponto)
-            ponto.addScaledVector(eixo(), sinal(df.k) * -0.12)
+            const dir = eixo().multiplyScalar(sinal(df.k))
+            if (e.golpe === "gancho") dir.add(new V3(dir.z, 0, -dir.x).multiplyScalar(-0.9)).normalize()
+            df.p.corpo?.empurrao(dir, 0.55 + forca * 0.5, { corpo: noCorpo, sobe: e.golpe === "upper" ? 1 : 0 })
+            if (e.golpe === "gancho") df.p.corpo?.torcer(-7 * forca)
+            // a light one only shakes him; the heavy ones break his guard
+            if (forca >= 1.3) tocarClipe(df, noCorpo ? "apanhar_peito" : "apanhar_cabeca", { vel: forca > 1.5 ? 0.85 : 1.2, modo: "reacao", transicao: 0.1 })
+            recuar(df, 0.18 + forca * 0.3)
+            arena.corda?.(df.pos, forca * 0.5)
             impacto(ponto, forca)
             tocar("soco", forca)
             if (forca > 1) tocar("torcida", forca, 1.8)
             animar(e.de, forca > 1 ? 0.9 : 0.45)
-            if (forca >= 1.3) rotuloGolpe(g.nome + (e.critico ? "!" : ""), ponto)
+            if (forca >= 1.3) rotuloGolpe((noCorpo ? "No corpo" : g.nome) + (e.critico ? "!" : ""), ponto)
             diretor.treme = Math.max(diretor.treme, 0.012 * forca)
             if (e.critico) flashAte = ts + 0.06
           } else if (e.resultado === "bloqueio") {
-            tocarClipe(df, "boxe_bloqueio", { vel: 1.8, modo: "reacao", dur: 0.45, transicao: 0.06 })
-            df.recuoV += 0.12
+            df.p.corpo?.empurrao(eixo().multiplyScalar(sinal(df.k)), 0.25, { corpo: true })
+            recuar(df, 0.16)
             tocar("bloqueio")
-          } else {
-            tocarClipe(df, "boxe_esquiva", { vel: 1, modo: "reacao", dur: 0.55, transicao: 0.06 })
-            df.esquiva = { t0: ts, lado: Math.random() < 0.5 ? -1 : 1 }
           }
         })
       }
@@ -1441,7 +1233,7 @@
           telaoLinha2 = nomeDe(v).slice(0, 12).toUpperCase()
           const f = lutadores[v]
           f.modo = "comemora"
-          tocarClipe(f, "comemorar_sim", { dur: 1e9, transicao: 0.3 })
+          tocarClipe(f, "vibrar", { dur: 1e9, transicao: 0.3 })
           animar(v, 1)
           arbitro.modo = "erguer"
           arbitro.quem = v
@@ -1469,6 +1261,13 @@
       function olharPara(raiz, alvo) {
         raiz.rotation.y = Math.atan2(alvo.x - raiz.position.x, alvo.z - raiz.position.z)
       }
+      /** A camera's place this side of the ropes: they'd cross the lens. */
+      function doLadoDeDentro(v) {
+        const lim = MEIO - 0.14
+        v.x = limitar(v.x, -lim, lim)
+        v.z = limitar(v.z, -lim, lim)
+        return v
+      }
       function giroPara(de, alvo) {
         return Math.atan2(alvo.x - de.x, alvo.z - de.z)
       }
@@ -1479,281 +1278,283 @@
         return a + d * k
       }
 
-      function atualizarLutador(f, dt) {
+      const LACOS = new Set(["andar", "sentado_quieto", "em_pe", "vibrar", "passinho", "boxe_guarda", "boxe_guarda_2", "trocar_peso", "musculos"])
+      const LUTANDO = new Set(["guarda", "golpe", "reacao", "encarando"])
+      const DENTRO = () => MEIO - 0.32
+      function atualizarLutadores(dt) {
+        const [A, B] = [lutadores.a, lutadores.b]
+        for (const f of [A, B]) mover(f, dt)
+        // two bodies can't share a place
+        if (!A.caido && !B.caido) {
+          const d = tmp.copy(B.pos).sub(A.pos).setY(0)
+          const falta = 0.52 - d.length()
+          if (falta > 0 && d.length() > 1e-3) {
+            d.normalize()
+            A.pos.addScaledVector(d, -falta / 2)
+            B.pos.addScaledVector(d, falta / 2)
+          }
+        }
+        for (const f of [A, B]) posar(f, dt)
+        // the arms once both bodies are where they are: who defends first, so the punch meets the guard as it is
+        const ordem = A.modo === "golpe" ? [B, A] : [A, B]
+        for (const f of ordem) bracos(f, f === A ? B : A)
+      }
+      function mover(f, dt) {
         const b = f.p.boneco
         const o = lutadores[outro(f.k)]
-        const alvoLuta = posicaoDeLuta(f.k)
         let destino = null
         let olhar = o.pos
+        const soPassos = LUTANDO.has(f.modo)
+        const canto = (k) => new V3(CANTOS[f.k][0] * k, ALTO, CANTOS[f.k][1] * k)
         switch (f.modo) {
-          case "indo":
-            destino = alvoLuta
-            if (f.clipe !== "andar") tocarClipe(f, "andar", { dur: 1e9, transicao: 0.2 })
-            if (f.pos.distanceTo(alvoLuta) < 0.08) guarda(f)
-            break
-          case "levantando":
-            destino = null
-            if (ts >= f.ate) {
-              f.modo = "indo"
-            }
-            break
-          case "ao_canto": {
-            const [cx, cz] = CANTOS[f.k]
-            const canto = tmp2.set(cx * 0.86, ALTO, cz * 0.86)
-            destino = canto.clone().add(new V3(-Math.sign(cx) * 0.0, 0, 0))
-            olhar = palco.centro
-            if (f.pos.distanceTo(canto) < 0.1 && round < ROUNDS) {
-              f.modo = "sentando"
-              f.sentado = true
-              tocarClipe(f, "sentar", { vel: 1.5 })
-            }
-            break
-          }
-          case "sentando":
-            olhar = palco.centro
-            if (ts >= f.ate) {
-              f.modo = "sentado"
-              tocarClipe(f, "sentado_quieto", { dur: 1e9, transicao: 0.2 })
-            }
-            break
-          case "sentado":
-            olhar = palco.centro
-            break
-          case "neutro": {
-            // the standing one goes to a neutral corner during the count
-            const neutro = tmp2.set(f.k === "a" ? MEIO * 0.72 : -MEIO * 0.72, ALTO, f.k === "a" ? -MEIO * 0.72 : MEIO * 0.72)
-            destino = neutro.clone()
-            olhar = o.pos
-            if (f.pos.distanceTo(neutro) < 0.1 && f.clipe === "andar") tocarClipe(f, "em_pe", { dur: 1e9, transicao: 0.3 })
-            break
-          }
+          case "guarda":
           case "golpe":
           case "reacao":
-            if (ts >= f.ate) guarda(f)
+            destino = posicaoDeLuta(f.k)
+            if (f.modo !== "guarda" && ts >= f.ate) guarda(f)
             break
-          case "encarando":
-            olhar = o.pos
+          case "indo":
+            destino = posicaoDeLuta(f.k)
+            if (f.pos.distanceTo(destino) < 0.5) guarda(f, 0.3)
             break
-          case "apresentado":
+          case "levantando":
+            if (ts >= f.ate) f.modo = "indo"
+            break
+          case "ao_canto":
+            destino = canto(0.8)
+            if (f.pos.distanceTo(destino) < 0.09) {
+              olhar = palco.centro
+              f.andar.parar()
+              if (Math.abs(angulo(giroPara(f.pos, palco.centro) - f.giro)) < 0.25 && round < ROUNDS) {
+                f.sentado = true
+                tocarClipe(f, "sentar", { vel: 1.4, modo: "sentando", transicao: 0.25 })
+              }
+              destino = null
+            }
+            break
+          case "sentando":
             olhar = palco.centro
+            if (ts >= f.ate) tocarClipe(f, "sentado_quieto", { dur: 1e9, transicao: 0.3, modo: "sentado" })
             break
-          case "ao_canto_inicio": {
-            const [cx, cz] = CANTOS[f.k]
-            destino = new V3(cx * 0.72, ALTO, cz * 0.72)
+          case "neutro":
+            // the standing one goes to a neutral corner during the count, watching over the shoulder
+            f.canto ??= [[1, -1], [-1, 1]].map(([x, z]) => new V3(x * MEIO * 0.68, ALTO, z * MEIO * 0.68)).sort((p, q) => q.distanceTo(o.pos) - p.distanceTo(o.pos))[0]
+            destino = f.canto
+            break
+          case "ao_canto_inicio":
+            destino = canto(0.68)
+            olhar = palco.centro
             if (f.pos.distanceTo(destino) < 0.08) {
               guarda(f, 0.3)
               f.modo = "esperando"
             }
             break
-          }
+          case "sentado":
           case "esperando":
-            olhar = palco.centro
+          case "apresentado":
+          case "comemora":
+            olhar = f.modo === "comemora" ? camera.position : palco.centro
             break
         }
-        // the base position: on the axis while fighting
-        if (["guarda", "golpe", "reacao"].includes(f.modo)) {
-          tmp.copy(alvoLuta)
-          f.pos.lerp(tmp, 1 - Math.exp(-dt * 8))
-        } else if (destino) {
-          const passo = (b.passada("andar") || 0.6) * 1.25 * dt
-          const d = tmp.copy(destino).sub(f.pos).setY(0)
-          const n = d.length()
-          if (n > 0.02) f.pos.addScaledVector(d.normalize(), Math.min(n, passo))
-          if (n > 0.05) olhar = destino.clone().add(d.clone().multiplyScalar(2))
-          f.pos.y = ALTO
+        const parado = ["caido", "sentando", "sentado", "levantando"].includes(f.modo)
+        if (destino && !soPassos) {
+          const outros = [{ pos: o.pos, raio: o.caido ? 0.62 : 0.5 }]
+          if (arbitro.pos) outros.push({ pos: arbitro.pos, raio: 0.48 })
+          destino = contornar(f.pos, destino, outros)
         }
-        // knockback: pushed back along the axis, then the fight pulls them in again
-        f.recuo += f.recuoV * dt
-        f.recuoV *= Math.exp(-dt * 7)
-        f.recuo *= Math.exp(-dt * (f.caido ? 0.4 : 2.2))
-        const fora = eixo().multiplyScalar(sinal(f.k) * f.recuo)
-        // the punch's lunge, peaking at the contact
-        let avanco = 0
-        if (f.modo === "golpe" && f.golpe) {
-          const k = limitar(((ts - f.t0) * f.vel) / (b.duracao(f.clipe) || 1) / f.golpe.contato, 0, 2)
-          avanco = Math.sin(Math.min(k, 1) * Math.PI * 0.5) * (1 - Math.max(0, k - 1)) * 0.1
+        const r = f.andar.ir(f.pos, destino ?? f.pos.clone(), olhar, f.giro, dt, { soPassos: soPassos || !destino, correr: 1.15 })
+        if (parado) f.andar.vel.multiplyScalar(Math.exp(-dt * 6))
+        f.andando = r.andando && !parado
+        if (["indo", "neutro", "ao_canto", "ao_canto_inicio"].includes(f.modo)) {
+          const quer = f.andando ? "andar" : f.modo === "indo" || f.modo === "neutro" ? "boxe_guarda" : "em_pe"
+          if (f.clipe !== quer) tocarClipe(f, quer, { dur: 1e9, transicao: 0.28 })
+          if (f.andando) f.relogio = (f.relogio ?? 0) + dt * r.ritmo
         }
-        const frente = eixo().multiplyScalar(-sinal(f.k) * avanco)
-        // a dodge: a duck and a lean to a side
-        let lado = new V3()
-        if (f.esquiva) {
-          const k = (ts - f.esquiva.t0) / 0.55
-          if (k > 1) f.esquiva = null
-          else lado = new V3(-Math.sin(palco.ang), 0, Math.cos(palco.ang)).multiplyScalar(Math.sin(k * Math.PI) * 0.12 * f.esquiva.lado)
-        }
+        if (!parado) f.giro = aproximarAngulo(f.giro, r.giro, 1 - Math.exp(-dt * (f.andando ? 7 : 9)))
+        const lim = DENTRO()
+        f.pos.x = limitar(f.pos.x, -lim, lim)
+        f.pos.z = limitar(f.pos.z, -lim, lim)
+        f.pos.y = ALTO
+      }
+      /** The punch's hold on its target, 0..1: coming in, landing, and let go. */
+      function alcanceDoGolpe(f) {
+        const d = ts - f.golpe.em
+        return d < 0 ? suave(limitar(1 + d / 0.17, 0, 1)) : suave(limitar(1 - (d - 0.05) / 0.2, 0, 1))
+      }
+      function posar(f, dt) {
+        const b = f.p.boneco
+        const c = f.p.corpo
+        const o = lutadores[outro(f.k)]
         const raiz = b.raiz
-        raiz.position.copy(f.pos).add(fora).add(frente).add(lado)
-        // inside the ropes, always
-        raiz.position.x = limitar(raiz.position.x, -MEIO + 0.25, MEIO - 0.25)
-        raiz.position.z = limitar(raiz.position.z, -MEIO + 0.25, MEIO - 0.25)
-        // standing: the hips at their height over the canvas; the guard bounces on the toes
-        let pulo = 0
-        if (f.modo === "guarda" || f.modo === "encarando" || f.modo === "esperando") pulo = Math.abs(Math.sin((ts + (f.k === "a" ? 0 : 0.37)) * 4.6)) * 0.025
-        const sentadoY = f.modo === "sentado" ? 0.3 + 0.04 : null
-        raiz.position.y = sentadoY != null ? ALTO + sentadoY + 0.02 : ALTO + f.p.quadril + pulo
-        if (f.modo === "sentado" || f.modo === "sentando") {
-          const [cx, cz] = CANTOS[f.k]
-          raiz.position.x = cx * 0.86
-          raiz.position.z = cz * 0.86
-        }
-        f.giro = aproximarAngulo(f.giro, giroPara(raiz.position, olhar), 1 - Math.exp(-dt * 10))
+        const sentado = f.modo === "sentado" || f.modo === "sentando"
+        // the lunge: only what the arm lacks to get there, and back
+        let quer = 0
+        if (f.modo === "golpe" && f.golpe) quer = (f.golpe.falta ?? 0) * suave(limitar(1 + (ts - f.golpe.em) / 0.24, 0, 1)) * (ts > f.golpe.em + 0.06 ? 0 : 1)
+        f.avanco += (quer - f.avanco) * (1 - Math.exp(-dt * (quer > f.avanco ? 22 : 9)))
+        raiz.position.copy(f.pos).add(tmp.set(Math.sin(f.giro), 0, Math.cos(f.giro)).multiplyScalar(f.avanco))
+        // on the stool the clip is placed by the hips, on the feet by the floor: from one to the other as they blend
+        f.banco = limitar((f.banco ?? 0) + (f.modo === "sentado" ? dt : -dt) / 0.3, 0, 1)
+        const noBanco = (banquinhos.altura ?? 0.3) + 0.06
+        const curva = f.p.assento[f.clipe]
+        const tCurva = curva ? limitar((ts - f.t0) * f.vel, 0, curva.dur) : 0
+        const emPe = curva ? lerp(noBanco - curva.baixo, f.p.quadril, curva.subida(tCurva)) : f.p.quadril
+        const nele = suave(f.banco)
+        raiz.position.y = ALTO + lerp(emPe, noBanco, nele)
+        raiz.position.add(tmp.set(-Math.sin(f.giro), 0, -Math.cos(f.giro)).multiplyScalar(f.p.assento.sentar.recuo * nele))
         raiz.rotation.y = f.giro
-        // the clip's time: the guard holds the jab's first frame (a boxer's guard) and breathes
-        let tc
-        if (["guarda", "encarando", "esperando"].includes(f.modo)) tc = 0.02 + Math.abs(Math.sin(ts * 2.3 + (f.k === "a" ? 0 : 1))) * 0.03
-        else {
-          const d = b.duracao(f.clipe) || 1
-          tc = (ts - f.t0) * f.vel
-          const loop = ["andar", "sentado_quieto", "em_pe", "comemorar_sim", "passinho"].includes(f.clipe)
-          tc = loop ? tc % d : Math.min(tc, d - 0.001)
-        }
-        // the glove meets what it hits: by IK on the punching arm around the contact
+        const d = b.duracao(f.clipe) || 1
+        let tc = f.clipe === "andar" ? (f.relogio ?? 0) : (ts - f.t0) * f.vel
+        tc = LACOS.has(f.clipe) ? ((tc % d) + d) % d : limitar(tc, 0, d - 0.001)
         b.alcancar({})
-        if (f.modo === "golpe" && f.golpe && o.p.pronto) {
-          const d = b.duracao(f.clipe) || 1
-          const k = (tc / d - f.golpe.contato) / 0.16
-          if (Math.abs(k) < 1) {
-            const alvo = cabecaDe(o, new V3())
-            if (f.golpe.nome === "upper") alvo.y -= 0.05
-            if (f.golpe.resultado === "bloqueio") alvo.addScaledVector(eixo(), sinal(o.k) * -0.12).y -= 0.08
-            if (f.golpe.resultado === "esquiva") alvo.addScaledVector(eixo(), sinal(o.k) * -0.05).y += 0.06
-            else alvo.addScaledVector(eixo(), sinal(o.k) * -0.1)
-            b.alcancar({ [f.golpe.mao]: alvo })
-          }
-        }
-        b.atualizar(tc)
-        // the head on the other's
-        if (f.modo === "guarda") b.olhar(0, 0.12)
+        // the eyes on the other: the chin stays down, the head never turns away
+        const rel = angulo(giroPara(f.pos, o.pos) - f.giro)
+        if (f.modo === "neutro") b.olhar(limitar(rel, -1, 1))
         else b.olhar(0, 0)
-        // a fighter's face: angry while fighting, dazed on the floor, happy winning
+        b.atualizar(tc)
+        raiz.updateMatrixWorld(true)
+        c.velocidade.copy(f.andar.vel)
+        if (f.caido || f.modo === "levantando") {
+          // on the canvas, not in it
+          f.sobe = Math.max(c.afundado(), 0)
+          raiz.position.y += f.sobe
+          raiz.updateMatrixWorld(true)
+        }
+        c.pernasEm(dt, !f.andando && !f.caido && !sentado && !["levantando", "comemora", "apresentado"].includes(f.modo))
         b.emocao(f.caido ? "triste" : f.modo === "comemora" ? "feliz" : "bravo")
       }
-
-      function atualizarArbitro(dt) {
-        const p = arbitro.p
-        if (!p?.pronto) return
-        const b = p.boneco
-        const lado = new V3(-Math.sin(palco.ang), 0, Math.cos(palco.ang))
-        let alvo
-        let olhar = palco.centro
-        let clipe = "em_pe"
-        let maos = {}
-        if (arbitro.modo === "contar" && arbitro.quem) {
-          const caido = lutadores[arbitro.quem]
-          alvo = caido.p.boneco.raiz.position.clone().setY(ALTO).add(lado.clone().multiplyScalar(0.55))
-          olhar = caido.p.boneco.raiz.position
-          // the count: the arm up and down, once a second
-          const k = limitar((ts - (arbitro.batida ?? -9)) / 0.45, 0, 1)
-          const cab = b.osso("cabeca", new V3())
-          if (cab) {
-            const frente = new V3().subVectors(olhar, b.raiz.position).setY(0).normalize()
-            maos.R = cab.clone().addScaledVector(frente, 0.25).add(new V3(0, lerp(0.25, -0.35, suave(k)), 0))
+      function bracos(f, o) {
+        const c = f.p.corpo
+        const oc = o.p.corpo
+        c.mirar("L", null, 0)
+        c.mirar("R", null, 0)
+        if (f.modo === "golpe" && f.golpe) {
+          const g = f.golpe
+          const w = alcanceDoGolpe(f)
+          if (w > 0) {
+            const paraMim = tmp.copy(f.pos).sub(o.pos).setY(0).normalize().clone()
+            const lado = new V3(paraMim.z, 0, -paraMim.x) // the hitter's left, seen from him
+            let alvo
+            if (g.resultado === "esquiva" && g.ponto) alvo = g.ponto
+            else if (g.resultado === "bloqueio") {
+              const l = oc.luvaEm("L").add(oc.luvaEm("R")).multiplyScalar(0.5)
+              alvo = l.addScaledVector(paraMim, RAIO_LUVA * 1.7)
+            } else if (g.nome === "corpo") alvo = oc.pele(oc.tronco, paraMim.clone().add(new V3(0, -0.15, 0)), RAIO_LUVA * 0.92)
+            else {
+              const dir = paraMim.clone()
+              if (g.nome === "gancho") dir.addScaledVector(lado, -1.1).add(new V3(0, -0.2, 0))
+              else if (g.nome === "upper") dir.add(new V3(0, -0.85, 0))
+              else dir.add(new V3(0, -0.28, 0))
+              alvo = oc.pele(oc.cabeca, dir, RAIO_LUVA * 0.92)
+            }
+            // a dodged punch goes where the head was when it left
+            if (g.resultado === "esquiva" && !g.ponto) g.ponto = alvo.clone()
+            const h = alvo.clone().sub(c.ombro(g.mao))
+            const falta = h.length() - (c.alcance + RAIO_LUVA * 0.6)
+            if (ts <= g.em) g.falta = limitar((g.falta ?? 0) + falta, 0, 0.34)
+            c.mirar(g.mao, alvo, w)
           }
-        } else if (arbitro.modo === "erguer" && arbitro.quem) {
-          const v = lutadores[arbitro.quem]
-          alvo = v.p.boneco.raiz.position.clone().setY(ALTO).add(new V3(0.42, 0, 0.12))
-          olhar = camera.position
-          const cab = v.p.boneco.osso("cabeca", new V3())
-          if (cab && b.raiz.position.distanceTo(alvo) < 0.15) {
-            const alto = cab.clone().add(new V3(0.18, 0.42, 0.05))
-            maos.L = alto
-            v.p.boneco.alcancar({ R: alto.clone().add(new V3(-0.04, 0.02, 0)) })
-            v.p.boneco.atualizar((ts - v.t0) % (v.p.boneco.duracao(v.clipe) || 1))
-          }
-        } else {
-          // beside the fight, a step off the axis, on the camera's side when it can
-          const praCamera = camera.position.clone().sub(palco.centro).setY(0)
-          if (lado.dot(praCamera) > 0) lado.negate()
-          alvo = palco.centro.clone().add(lado.multiplyScalar(0.95)).addScaledVector(eixo(), 0.15)
-          alvo.x = limitar(alvo.x, -MEIO + 0.35, MEIO - 0.35)
-          alvo.z = limitar(alvo.z, -MEIO + 0.35, MEIO - 0.35)
         }
-        const d = alvo.clone().sub(b.raiz.position).setY(0)
-        const n = d.length()
-        if (n > 0.08) {
-          clipe = "andar"
-          b.raiz.position.addScaledVector(d.normalize(), Math.min(n, (b.passada("andar") || 0.6) * 1.3 * dt))
-          arbitro.giro = aproximarAngulo(arbitro.giro ?? 0, giroPara(b.raiz.position, alvo), 1 - Math.exp(-dt * 8))
-        } else arbitro.giro = aproximarAngulo(arbitro.giro ?? 0, giroPara(b.raiz.position, olhar), 1 - Math.exp(-dt * 6))
-        b.raiz.rotation.y = arbitro.giro
-        b.raiz.position.y = ALTO + p.quadril
-        if (clipe !== arbitro.clipe) {
-          b.acao(clipe, { transicao: 0.25 })
-          arbitro.clipe = clipe
-        }
-        b.alcancar(maos)
-        b.atualizar(ts)
+        if (f.maoAlta) c.mirar("R", f.maoAlta, 1)
+        const entrou = c.bracosEm(f.caido || o.caido ? [c] : [c, oc], { alto: Boolean(f.maoAlta) || f.modo === "comemora" })
+        if (entrou > (window.__entrou ?? 0)) Object.assign(window, { __entrou: entrou, __onde: `${f.k} ${f.modo} ${f.clipe} ${ts.toFixed(1)}` })
       }
 
-      // the crowd: each side's excitement raises their arms, the standing ones jump; towels wave
-      function atualizarTorcida(dt) {
-        for (const k of ["a", "b"]) animo[k] *= Math.exp(-dt * 0.9)
-        const neutro = Math.max(animo.a, animo.b) * 0.7
-        for (const t of torcedores) {
-          const p = t.p
-          if (!p.pronto) continue
-          const b = p.boneco
-          const a = t.lugar.lado ? animo[t.lugar.lado] : neutro
-          const contra = t.lugar.lado ? animo[outro(t.lugar.lado)] : 0
-          const fase = ts * (5 + t.ritmo) + t.fase
-          const base = t.lugar.sentado ? "sentado_quieto" : "em_pe"
-          // standing up in the big moments (the chairs' people too)
-          const empe = !t.lugar.sentado || a > 0.55 || (terminou && terminou.vencedor === t.lugar.lado)
-          const clipe = empe ? "em_pe" : base
-          if (clipe !== t.clipe) {
-            b.acao(clipe, { transicao: 0.35 })
-            t.clipe = clipe
+      // The referee: on the far side of the fight from the camera, where he sees both. He has a place to be, and slack
+      // round it: he only moves when the fight has gone away from him, then goes all the way, in side steps that face
+      // the fight; far (a knockdown across the ring), he walks. He never crosses between the two.
+      function atualizarArbitro(dt) {
+        const p = arbitro.p
+        if (!p?.corpo) return
+        const b = p.boneco
+        const c = p.corpo
+        arbitro.pos ??= new V3(0, ALTO, -0.9)
+        arbitro.andar ??= criarAndar({ passada: b.passada("andar") || 0.6, longe: 1.1, perto: 0.35, passoMax: 0.75 })
+        arbitro.alvo ??= arbitro.pos.clone()
+        const eu = arbitro.pos
+        // the line across the fight as it is, not as it's planned
+        const [pa, pb] = [lutadores.a.pos, lutadores.b.pos]
+        const tras = new V3(-(pb.z - pa.z), 0, pb.x - pa.x).normalize()
+        if (tras.z > 0) tras.negate()
+        const meioDaLuta = pa.clone().add(pb).multiplyScalar(0.5)
+        let quer
+        let folga = 0.3
+        let olhar = meioDaLuta
+        c.mirar("L", null, 0)
+        c.mirar("R", null, 0)
+        let curva = 0
+        const quem = arbitro.quem && lutadores[arbitro.quem]
+        if (arbitro.modo === "contar" && quem) {
+          const cab = quem.p.boneco.osso("quadril", new V3()) ?? quem.pos
+          quer = cab.clone().setY(ALTO).add(new V3(0, 0, -0.62))
+          folga = 0.12
+          olhar = cab
+          if (eu.distanceTo(quer) < 0.45) {
+            // the count: bent over him, the arm coming down once a second
+            const k = limitar((ts - (arbitro.batida ?? -9)) / 0.4, 0, 1)
+            const f = new V3(Math.sin(arbitro.giro ?? 0), 0, Math.cos(arbitro.giro ?? 0))
+            const o = c.ombro("R")
+            const sobe = k < 1 ? lerp(0.24, -0.1, suave(k)) : lerp(-0.1, 0.24, suave(limitar((ts - arbitro.batida - 0.5) / 0.4, 0, 1)))
+            c.mirar("R", o.addScaledVector(f, 0.15).addScaledVector(new V3(-f.z, 0, f.x), 0.1).add(new V3(0, sobe, 0)), 1)
+            curva = 0.28
           }
-          const r = b.raiz
-          r.position.set(t.lugar.x, 0, t.lugar.z)
-          r.rotation.y = t.lugar.giro + Math.sin(ts * 0.3 + t.fase) * 0.15
-          const pulo = empe ? Math.max(0, Math.sin(fase)) * 0.12 * Math.max(0, a - 0.3) : 0
-          r.position.y = (empe ? t.lugar.y + p.quadril - (t.lugar.sentado ? 0.42 : 0) : t.lugar.y + 0.05) + pulo
-          // look at the fight
-          tmp.copy(palco.centro).setY(ALTO + 0.6)
-          const giroAlvo = giroPara(r.position, tmp)
-          let rel = giroAlvo - r.rotation.y
-          while (rel > Math.PI) rel -= Math.PI * 2
-          while (rel < -Math.PI) rel += Math.PI * 2
-          b.olhar(limitar(rel, -1.1, 1.1), -0.05)
-          // arms: up and pumping when their side shines, hands on the head when it suffers
-          const cab = p.pronto ? b.osso("cabeca", tmp2) : null
-          if (cab && (a > 0.25 || contra > 0.5 || t.toalha)) {
-            const s = new V3(Math.cos(r.rotation.y), 0, -Math.sin(r.rotation.y)) // the body's side (its local x)
-            if (a > 0.25 || (t.toalha && a > 0.1)) {
-              const sobe = 0.22 + Math.max(0, Math.sin(fase * 0.5)) * 0.12
-              b.alcancar({ L: cab.clone().addScaledVector(s, 0.2).add(new V3(0, sobe, 0)), R: cab.clone().addScaledVector(s, -0.2).add(new V3(0, sobe + (t.toalha ? Math.sin(fase) * 0.08 : 0), 0)) })
-            } else if (contra > 0.5) b.alcancar({ L: cab.clone().addScaledVector(s, 0.12).add(new V3(0, 0.12, 0)), R: cab.clone().addScaledVector(s, -0.12).add(new V3(0, 0.12, 0)) })
-            else b.alcancar({})
-          } else b.alcancar({})
-          b.atualizar(ts * (0.9 + t.ritmo * 0.05) + t.fase)
-          b.emocao(a > 0.4 ? "feliz" : contra > 0.5 ? "triste" : "neutro")
-          if (t.toalha && p.maoR) {
-            p.boneco.pegada("R", tmp)
-            t.toalha.position.copy(tmp).add(new V3(0, 0.12, 0))
-            t.toalha.rotation.set(Math.sin(fase * 1.3) * 0.5, r.rotation.y + Math.sin(fase) * 0.8, 0)
+        } else if (arbitro.modo === "erguer" && quem) {
+          const lado = new V3(Math.cos(quem.giro), 0, -Math.sin(quem.giro)) // the winner's left
+          quer = quem.pos.clone().addScaledVector(lado, -0.37)
+          folga = 0.03
+          olhar = eu.clone().add(new V3(Math.sin(quem.giro), 0, Math.cos(quem.giro)))
+          if (eu.distanceTo(quer) < 0.12) {
+            arbitro.ergueu ??= ts
+            const k = suave(limitar((ts - arbitro.ergueu) / 0.7, 0, 1))
+            const meio = c.ombro("L").add(quem.p.corpo.ombro("R")).multiplyScalar(0.5)
+            meio.y += lerp(-0.1, 0.34, k)
+            quem.maoAlta = meio.clone()
+            // by the wrist, just under the glove; his other hand down by the side
+            c.mirar("L", quem.p.corpo.bracos.R.centro.clone().addScaledVector(lado, -0.03).add(new V3(0, -0.07, 0)), k)
+            c.mirar("R", c.ombro("R").addScaledVector(new V3(Math.cos(arbitro.giro), 0, -Math.sin(arbitro.giro)), -0.1).add(new V3(0, -0.36, 0)), k)
+          }
+        } else {
+          quer = meioDaLuta.clone().addScaledVector(tras, 0.95)
+        }
+        const lim = MEIO - 0.36
+        quer.x = limitar(quer.x, -lim, lim)
+        quer.z = limitar(quer.z, -lim, lim)
+        // the slack: a new place only when the old one is too far off
+        if (arbitro.alvo.distanceTo(quer) > folga) arbitro.alvo.copy(quer)
+        // hands ready at the waist, open, while he watches
+        if (arbitro.modo === "seguir") {
+          const f = new V3(Math.sin(arbitro.giro ?? 0), 0, Math.cos(arbitro.giro ?? 0))
+          for (const S of ["L", "R"]) {
+            const e = S === "L" ? 1 : -1
+            c.mirar(S, c.ombro(S).addScaledVector(f, 0.13 + Math.sin(ts * 0.9 + e) * 0.012).add(new V3(f.z * e * 0.05, -0.17 + Math.sin(ts * 1.3 + e * 2) * 0.012, -f.x * e * 0.05)), 0.85)
           }
         }
-        // the dark crowd bobs with the noise, its phones flash
-        const m = new THREE.Matrix4()
-        const geral = Math.max(animo.a, animo.b)
-        silBase.forEach((s, i) => {
-          const a = s.lado ? animo[s.lado] : geral * 0.6
-          const y = s.y + Math.max(0, Math.sin(ts * 7 + s.f)) * 0.1 * a
-          m.makeTranslation(s.x, y, s.z)
-          silhuetas.setMatrixAt(i, m)
-          m.makeTranslation(s.x, y + 0.42, s.z)
-          cabecas.setMatrixAt(i, m)
-        })
-        silhuetas.instanceMatrix.needsUpdate = cabecas.instanceMatrix.needsUpdate = true
-        const pos = flashes.geometry.attributes.position
-        for (let i = 0; i < pos.count; i++) {
-          if (Math.random() < 0.04 + geral * 0.25) {
-            const s = silBase[Math.floor(Math.random() * silBase.length)]
-            pos.setXYZ(i, s.x, s.y + 0.55, s.z)
-          } else pos.setXYZ(i, 0, -50, 0)
+        const corpos = Object.values(lutadores).map((f) => ({ pos: f.pos, raio: f.caido ? 0.4 : 0.5 }))
+        const caminho = arbitro.modo === "erguer" ? arbitro.alvo : contornar(eu, arbitro.alvo, corpos)
+        const r = arbitro.andar.ir(eu, caminho, olhar, arbitro.giro ?? 0, dt)
+        // out of the fighters' way
+        for (const f of Object.values(lutadores)) {
+          const min = arbitro.modo === "erguer" ? 0.34 : f.caido ? 0.3 : 0.46
+          const d = tmp.copy(eu).sub(f.pos).setY(0)
+          const l = d.length()
+          if (l < min && l > 1e-3) eu.addScaledVector(d.divideScalar(l), Math.min(min - l, 1.8 * dt))
         }
-        pos.needsUpdate = true
+        arbitro.giro = aproximarAngulo(arbitro.giro ?? 0, r.giro, 1 - Math.exp(-dt * 6))
+        b.raiz.position.set(eu.x, ALTO + p.quadril, eu.z)
+        b.raiz.rotation.y = arbitro.giro
+        const clipe = r.andando ? "andar" : b.tem("trocar_peso") ? "trocar_peso" : "em_pe"
+        if (clipe !== arbitro.clipe) {
+          b.acao(clipe, { transicao: 0.3 })
+          arbitro.clipe = clipe
+        }
+        arbitro.relogio = (arbitro.relogio ?? 0) + dt * (r.andando ? r.ritmo : 1)
+        arbitro.curva = lerp(arbitro.curva ?? 0, curva, 1 - Math.exp(-dt * 6))
+        b.curvar(arbitro.curva)
+        b.alcancar({})
+        b.atualizar(arbitro.relogio % (b.duracao(clipe) || 1))
+        b.raiz.updateMatrixWorld(true)
+        c.velocidade.copy(arbitro.andar.vel)
+        c.pernasEm(dt, !r.andando)
+        c.bracosEm([c], { alto: true })
       }
 
       // the director: where the camera is, every frame
@@ -1798,9 +1599,9 @@
             break
           }
           case "larga":
-            pos = meio.clone().add(new V3(0.9 + Math.sin(ts * 0.1) * 0.5, 1.75, 4.3))
-            alvo = meio.clone().add(new V3(0, 0.42, 0))
-            fov = 30
+            pos = meio.clone().add(new V3(0.7 + Math.sin(ts * 0.1) * 0.5, 1.2, 3.0))
+            alvo = meio.clone().add(new V3(0, 0.36, 0))
+            fov = 32
             break
           case "lateral":
             pos = meio.clone().addScaledVector(ladoSul, 2.7).add(new V3(0, 0.95, 0)).addScaledVector(eixo(), Math.sin(ts * 0.25) * 0.4)
@@ -1815,27 +1616,46 @@
             const dir = cd.clone().sub(ca).setY(0).normalize()
             const perp = new V3(-dir.z, 0, dir.x)
             if (perp.z < 0) perp.negate()
-            pos = ca.clone().addScaledVector(dir, -0.8).addScaledVector(perp, 0.75).add(new V3(0, 0.4, 0))
-            alvo = cd.clone().addScaledVector(dir, -0.15).add(new V3(0, 0.34, 0))
-            fov = 34
+            pos = ca.clone().addScaledVector(dir, -0.35).addScaledVector(perp, 1.25).add(new V3(0, 0.36, 0))
+            alvo = cd.clone().addScaledVector(dir, -0.24).add(new V3(0, 0.27, 0))
+            fov = 36
             if (t > 1.6) plano("lateral")
+            break
+          }
+          case "intervalo":
+            pos = new V3(0.4 - t * 0.06, 2.5, 5.6)
+            alvo = new V3(0, 0.75, 0.2)
+            fov = 38
+            break
+          case "canto": {
+            // each one on the stool, from inside the ring
+            const c = lutadores[diretor.foco].p.boneco.raiz.position
+            const para = new V3(-c.x, 0, -c.z).normalize()
+            pos = c.clone().addScaledVector(para, 1.95 - t * 0.05).add(new V3(para.z * 0.45, 0.36, -para.x * 0.45))
+            alvo = c.clone().add(new V3(0, 0.2, 0)) // the round's card is at the left
+            fov = 32
             break
           }
           case "baixo": {
             const f = lutadores[diretor.foco]
             const c = f.p.boneco.raiz.position
-            pos = c.clone().addScaledVector(ladoSul, 1.6).add(new V3(0.3, 0.12, 0))
-            alvo = c.clone().add(new V3(0, 0.05, 0))
-            fov = 36
+            // low, over the canvas, the fallen one near and the referee's count behind
+            const q = f.p.boneco.osso("quadril", new V3()) ?? c
+            pos = doLadoDeDentro(new V3(q.x + 0.35, ALTO + 0.5, q.z + 2.5 - Math.min(0.4, t * 0.07)))
+            alvo = new V3(q.x, ALTO + 0.52, q.z - 0.2)
+            // the referee's head and the fallen one, from however far the ropes let it be
+            fov = limitar(2 * Math.atan(0.8 / Math.max(0.6, pos.z - q.z)) * 57.3, 34, 56)
             break
           }
           case "heroi": {
             const f = lutadores[diretor.foco]
             const c = f.p.boneco.raiz.position
-            const a = 0.3 + t * 0.07
-            pos = c.clone().add(new V3(Math.sin(a) * 2.2, 0.15 + t * 0.02, Math.cos(a) * 2.2))
-            alvo = c.clone().add(new V3(0, 0.4, 0))
-            fov = 34
+            // from the ring's middle side, where there's room before the ropes; the two of them over the verdict's card
+            const a = f.giro + 0.25 - t * 0.05
+            pos = doLadoDeDentro(c.clone().add(new V3(Math.sin(a) * 2.5, 0.12 + t * 0.02, Math.cos(a) * 2.5)))
+            const lado = new V3(Math.cos(f.giro), 0, -Math.sin(f.giro))
+            alvo = c.clone().addScaledVector(lado, -0.22).add(new V3(0, -0.05, 0))
+            fov = limitar(2 * Math.atan(0.76 / pos.distanceTo(alvo)) * 57.3, 30, 52)
             break
           }
           default:
@@ -1843,6 +1663,7 @@
             alvo = new V3(0, 1, 0)
         }
         if (diretor.corte) {
+          camera.fov = fov
           diretor.pos.copy(pos)
           diretor.alvo.copy(alvo)
           diretor.corte = false
@@ -1852,6 +1673,21 @@
           diretor.alvo.lerp(alvo, k)
         }
         camera.position.copy(diretor.pos)
+        // ?olho=lado|cima|tras: a fixed eye on the fight, to check the moves
+        if (OLHO) {
+          const de = { lado: [0, 0.45, 2.1], cima: [0.01, 3, 0.6], tras: [-1.4, 0.7, -1.4], perto: [0.5, 0.4, 1.15] }[OLHO] ?? [0, 0.45, 2.1]
+          const fixo = { torcidaA: [-1.9, 1.35, 0.3, -3.6, 0.75, -0.1], torcidaN: [0.3, 1.5, -2.2, 0.4, 1.35, -4.6], torcidaB: [1.9, 1.35, 0.3, 3.6, 0.75, -0.1] }[OLHO]
+          if (fixo) {
+            camera.position.set(...fixo.slice(0, 3))
+            camera.fov = 42
+            camera.updateProjectionMatrix()
+            return camera.lookAt(...fixo.slice(3))
+          }
+          camera.position.copy(meio).add(new V3(...de))
+          camera.fov = 34
+          camera.updateProjectionMatrix()
+          return camera.lookAt(meio.x, ALTO + 0.45, meio.z)
+        }
         if (diretor.treme > 0.0005) {
           camera.position.add(new V3((Math.random() - 0.5) * diretor.treme * 2, (Math.random() - 0.5) * diretor.treme * 2, 0))
           diretor.treme *= Math.exp(-dt * 9)
@@ -1951,17 +1787,17 @@
         }
         const chaveTelao = telaoLinha1 + telaoLinha2
         if (chaveTelao !== telaoUltimo) {
-          desenharTelao()
+          arena.desenharTelao(telaoLinha1, telaoLinha2)
           telaoUltimo = chaveTelao
         }
-        telao.rotation.y += dt * 0.15
         palco.ang = aproximarAngulo(palco.ang, palco.alvoAng, 1 - Math.exp(-dt * 1.2))
         palco.centro.lerp(palco.alvoCentro, 1 - Math.exp(-dt * 0.8))
-        if (lutadores.a?.p.pronto && lutadores.b?.p.pronto) for (const k of ["a", "b"]) atualizarLutador(lutadores[k], dt)
+        if (lutadores.a?.p.corpo && lutadores.b?.p.corpo) atualizarLutadores(dt)
         atualizarArbitro(dt)
-        atualizarTorcida(dt)
-        // the ropes shake when someone's thrown near them
-        for (const c of cordas) c.m.position.y = c.base + Math.sin(ts * 14 + c.fase) * 0.004 * Math.max(lutadores.a?.recuoV ?? 0, lutadores.b?.recuoV ?? 0)
+        for (const k of ["a", "b"]) animo[k] *= Math.exp(-dt * 0.55)
+        if (lutadores.a && lutadores.b) plateia.olharPara(tmp2.copy(lutadores.a.pos).add(lutadores.b.pos).multiplyScalar(0.5).setY(ALTO + 0.6))
+        plateia.atualizar(ts, dt, animo)
+        arena.atualizar(ts, dt, animo)
         for (let i = impactos.length - 1; i >= 0; i--) {
           const x = impactos[i]
           const k = (ts - x.t0) / x.dur
@@ -2001,7 +1837,8 @@
         }
         flashEl.style.opacity = ts < flashAte ? 0.55 : 0
         atualizarCamera(dt)
-        render.render(cena, camera)
+        plateia.enquadrar(camera, H)
+        if (!window.__semDesenho) render.render(cena, camera)
         if (terminou && ts - terminou.t0 > 9) window.__acabou = true
       }
 
@@ -2011,23 +1848,21 @@
         await lerLooks(todos)
         lutadores.a = novoLutador("a", criar(LUTADOR.a, { cor: VERMELHO }))
         lutadores.b = novoLutador("b", criar(LUTADOR.b, { cor: AZUL }))
-        arbitro.p = criar(ARBITRO, { cor: "#f4f5f7" })
+        arbitro.p = criar(ARBITRO, { cor: "#dfe9f7" })
         // the people in their places, each side in its chairs
+        const vieram = []
         const filas = { a: [...LADO_A], b: [...LADO_B], n: [...NEUTROS] }
         for (const lugar of lugares) {
           const login = (lugar.lado === "a" ? filas.a : lugar.lado === "b" ? filas.b : filas.n).shift()
           if (!login) continue
           const p = criar(login, { cor: lugar.lado === "a" ? VERMELHO : lugar.lado === "b" ? AZUL : null })
-          const t = { p, lugar, fase: Math.random() * 6, ritmo: Math.random(), clipe: null, toalha: null }
-          if (lugar.lado && Math.random() < 0.4) {
-            const toalha = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.28), toon(lugar.lado === "a" ? VERMELHO : AZUL, { side: THREE.DoubleSide }))
-            cena.add(toalha)
-            t.toalha = toalha
-          }
-          torcedores.push(t)
+          vieram.push([p, lugar])
         }
         await Promise.all(pessoas.map((p) => p.boneco.pronto.catch(() => false)))
         await new Promise((r) => setTimeout(r, 50))
+        for (const [p, lugar] of vieram) plateia.adicionar(p, lugar)
+        // the seats nobody near took, and the whole hall behind
+        plateia.assarLonge(render, [...arena.distantes, ...lugares.filter((l) => !vieram.some(([, v]) => v === l)).map((l) => ({ ...l, y: l.sentado ? l.y - 0.405 : l.y }))])
         // the fighters in their corners, the referee in the middle
         for (const k of ["a", "b"]) {
           const f = lutadores[k]
@@ -2035,13 +1870,26 @@
           f.pos.set(cx * 0.7, ALTO, cz * 0.7)
           f.modo = "apresentado"
           tocarClipe(f, "em_pe", { dur: 1e9, transicao: 0 })
-          if (f.p.pronto) luva(f.p, k === "a" ? VERMELHO : AZUL)
-          medirGolpes(f.p)
         }
         for (const k of ["a", "b"]) retrato(k)
+        for (const p of [lutadores.a.p, lutadores.b.p, arbitro.p]) {
+          if (!p.pronto) continue
+          const b = p.boneco
+          b.acao("em_pe", { transicao: 0 })
+          b.raiz.position.set(0, ALTO + p.quadril, 0)
+          b.raiz.rotation.y = 0
+          b.atualizar(0, { pronta: true })
+          b.quadrilAlto = p.quadril
+          p.assento = { levantar: medirAssento(b, "levantar"), sentar: medirAssento(b, "sentar") }
+          b.acao("em_pe", { transicao: 0 })
+          b.atualizar(0, { pronta: true })
+          p.corpo = criarCorpo(b, { chao: ALTO, raioLuva: p === arbitro.p ? 0.03 : RAIO_LUVA })
+          if (p !== arbitro.p) luva(p, p === lutadores.a.p ? VERMELHO : AZUL)
+          else p.corpo.postura("quadro")
+        }
         if (arbitro.p.pronto) arbitro.p.boneco.raiz.position.set(0, ALTO + arbitro.p.quadril, 0.6)
         arbitro.modo = "seguir"
-        desenharTelao()
+        arena.desenharTelao(telaoLinha1, telaoLinha2)
         window.__pronto = true
         if (!CAPTURA) {
           addEventListener("pointerdown", abrirAudio, { once: true })
@@ -2090,34 +1938,6 @@
         c.getContext("2d").putImageData(img, 0, 0)
         $(`rosto-${k}`).replaceChildren(c)
       }
-      // which hand throws each punch and when its glove is furthest out (the contact), measured on the clip itself
-      function medirGolpes(p) {
-        p.contato = {}
-        p.maoDoGolpe = {}
-        const b = p.boneco
-        for (const nome of ["boxe_jab", "boxe_direto", "boxe_gancho"]) {
-          if (!b.tem(nome)) continue
-          b.acao(nome, { transicao: 0 })
-          const d = b.duracao(nome)
-          const raiz = b.raiz
-          let melhor = { k: 0.4, mao: "R", alcance: -1 }
-          for (let i = 0; i <= 30; i++) {
-            const t = (d * i) / 30
-            b.atualizar(t, { pronta: true })
-            raiz.updateMatrixWorld(true)
-            for (const L of ["L", "R"]) {
-              const m = b.pegada(L, new V3())
-              if (!m) continue
-              const local = raiz.worldToLocal(m)
-              if (local.z > melhor.alcance) melhor = { k: i / 30, mao: L, alcance: local.z }
-            }
-          }
-          p.contato[nome] = limitar(melhor.k, 0.2, 0.75)
-          p.maoDoGolpe[nome] = melhor.mao
-        }
-        b.acao("em_pe", { transicao: 0 })
-      }
-
       // the capture's clock: the scene advanced to `t` seconds, a frame drawn
       window.__captura = {
         avancar(t) {
@@ -2158,7 +1978,7 @@
           return btoa(bin)
         },
       }
-      window.__ringue = { luta, lutadores, torcedores, camera, plano, diretor, THREE, cena }
+      window.__ringue = { render, luta, lutadores, plateia, camera, plano, diretor, THREE, cena }
       comecar()
     </script>
   </body>

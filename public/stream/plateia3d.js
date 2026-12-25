@@ -13,6 +13,10 @@
 //   criarPlateia({ aoReagir(pessoa, tipo) })  told when somebody starts to cheer ("festa", "palmas", "punho")
 //   plateia.longe.material.uniforms.uTinta  the far ones' brightness and tint (a dimmed hall)
 //   plateia.atualizar(t, dt, { a, b })      the scene's clock (slow motion and frame-by-frame capture work)
+//   plateia.enquadrar(camera, altura)       optional, each frame, once the camera is where it'll draw from (altura: the
+//                                           page's height in pixels): only who shows is drawn, and who is small on
+//                                           screen (after assarLonge) is their own picture. 44 whole characters were
+//                                           2400 of the ring's 2650 draws
 import * as THREE from "three"
 import { medirAssento } from "./torcedor3d/assento.js"
 
@@ -36,6 +40,8 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
   const foco = V().set(0, 0.9, 0)
   const tmp = V()
   let longe = null
+  let fotos = null
+  const NADA = new THREE.Matrix4().makeScale(0, 0, 0)
   let quadro = 0
 
   function tocar(f, nome, { transicao = 0.35, de = 0, ritmo = f.ritmo } = {}) {
@@ -166,6 +172,7 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
     f.t += dt * f.vel
     const umaVez = UMA_VEZ.has(f.clipe) || f.clipe === "levantar" || f.clipe === "sentar"
     const t = umaVez ? Math.min(f.t, f.dur - 0.002) : f.t % f.dur
+    if (!f.viva) return
     // where the hips are asked to be: on the seat, or on the feet in front of it; from one to the other as
     // the clips blend (a seated clip is placed by its hips, one on the feet, getting up and sitting down included, by
     // the floor)
@@ -229,13 +236,13 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
   // card that turns to the camera and picks its own picture and moment in the shader.
   const POSES = [["sentado_quieto", 0.6], ["sentado_falando", 1.3], ["vibrar", 0.9], ["alegria", 1.4], ["vibrar", 2.1]]
   const GIROS = [-0.8, 0, 0.8]
-  const CW = 112
-  const CH = 160
-  function assarLonge(render, lugares, { luz = { a: "#ff9a94", b: "#94a8ff", n: "#a9b4e6" }, brilho = 0.62 } = {}) {
+  const CW = 144
+  const CH = 208
+  function assarLonge(render, lugares, { luz = { a: "#ff9a94", b: "#94a8ff", n: "#a9b4e6" }, brilho = 0.62, luzPerto = 0.8 } = {}) {
     const prontos = gente.filter((f) => f.p.pronto && f.p.boneco.tem("vibrar"))
     if (!prontos.length || !lugares.length) return null
     const por = { a: prontos.filter((f) => f.lugar.lado === "a"), b: prontos.filter((f) => f.lugar.lado === "b"), n: prontos.filter((f) => !f.lugar.lado) }
-    const quem = [...por.a.slice(0, 8), ...por.b.slice(0, 8), ...por.n.slice(0, 8)]
+    const quem = prontos.slice(0, 48)
     const estudio = new THREE.Scene()
     estudio.add(new THREE.HemisphereLight("#ffffff", "#6a6480", 1.7))
     const sol = new THREE.DirectionalLight("#fff3e0", 1.4)
@@ -246,18 +253,26 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
     cam.position.set(0, 0, 10)
     const cols = quem.length
     const rows = POSES.length * GIROS.length
-    const rt = new THREE.WebGLRenderTarget(cols * CW, rows * CH, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace })
+    // each person on a smooth little sheet of their own, copied into the big one: the big one with samples of its own
+    // would hold half a gigabyte of the GPU
+    const folha = new THREE.WebGLRenderTarget(CW, rows * CH, { samples: 4, colorSpace: THREE.NoColorSpace })
+    const copia = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { t: { value: folha.texture } }, vertexShader: "varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }", fragmentShader: "uniform sampler2D t; varying vec2 u; void main(){ gl_FragColor = texture2D(t, u); }", depthTest: false, depthWrite: false, blending: THREE.NoBlending }))
+    copia.frustumCulled = false
+    const rt = new THREE.WebGLRenderTarget(cols * CW, rows * CH, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.NoColorSpace })
     const antes = { alvo: render.getRenderTarget(), limpa: render.autoClear, cor: render.getClearColor(new THREE.Color()), alfa: render.getClearAlpha(), sombra: render.shadowMap.enabled, tom: render.toneMapping }
     render.shadowMap.enabled = false
     render.toneMapping = THREE.NoToneMapping
-    render.setRenderTarget(rt)
     render.setClearColor("#000000", 0)
-    render.clear()
     render.autoClear = false
+    folha.scissorTest = true
     rt.scissorTest = true
     quem.forEach((f, c) => {
       const b = f.p.boneco
       estudio.add(b.raiz)
+      folha.viewport.set(0, 0, CW, rows * CH)
+      folha.scissor.copy(folha.viewport)
+      render.setRenderTarget(folha)
+      render.clear()
       POSES.forEach(([clipe, t], i) => {
         const senta = clipe.startsWith("sentado")
         b.alcancar({})
@@ -268,90 +283,146 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
           b.raiz.position.set(0, senta ? assento + 0.05 * E : f.p.quadril, 0)
           b.raiz.rotation.y = g
           b.atualizar(t, { pronta: true })
-          rt.viewport.set(c * CW, (i * GIROS.length + j) * CH, CW, CH)
-          rt.scissor.copy(rt.viewport)
-          render.setRenderTarget(rt)
+          folha.viewport.set(0, (i * GIROS.length + j) * CH, CW, CH)
+          folha.scissor.copy(folha.viewport)
+          render.setRenderTarget(folha)
           render.render(estudio, cam)
         })
       })
+      rt.viewport.set(c * CW, 0, CW, rows * CH)
+      rt.scissor.copy(rt.viewport)
+      render.setRenderTarget(rt)
+      render.render(copia, cam)
       cena.add(b.raiz)
       sossegar(f)
     })
+    folha.dispose()
     render.setRenderTarget(antes.alvo)
     render.autoClear = antes.limpa
     render.setClearColor(antes.cor, antes.alfa)
     render.shadowMap.enabled = antes.sombra
     render.toneMapping = antes.tom
-    const geo = new THREE.PlaneGeometry((alto * CW) / CH, alto).translate(0, alto / 2, 0)
-    const n = lugares.length
-    const at = { aQuem: new Float32Array(n), aFase: new Float32Array(n), aGiro: new Float32Array(n), aLado: new Float32Array(n), aCalor: new Float32Array(n), aLuz: new Float32Array(n * 3) }
-    const malha = new THREE.InstancedMesh(geo, null, n)
-    const cor = new THREE.Color()
-    const ultimo = {}
-    lugares.forEach((l, i) => {
-      const s = l.lado ?? "n"
-      const lista = por[s].length ? por[s] : prontos
-      let q = quem.indexOf(um(lista))
-      // never the same person twice in a row
-      for (let r = 0; r < 6 && (q < 0 || q === ultimo[s]); r++) q = quem.indexOf(um(lista))
-      if (q < 0) q = Math.floor(Math.random() * quem.length)
-      ultimo[s] = q
-      at.aQuem[i] = q
-      at.aFase[i] = Math.random() * 100
-      at.aGiro[i] = l.giro
-      at.aLado[i] = s === "a" ? 0 : s === "b" ? 1 : 2
-      at.aCalor[i] = Math.random()
-      cor.set(luz[s]).multiplyScalar(brilho * sorte(0.75, 1.1))
-      cor.toArray(at.aLuz, i * 3)
-      const e = sorte(0.94, 1.08)
-      malha.setMatrixAt(i, new THREE.Matrix4().makeScale(e, e, e).setPosition(l.x, l.y, l.z))
+    const cartoes = (lugares) => {
+      const geo = new THREE.PlaneGeometry((alto * CW) / CH, alto).translate(0, alto / 2, 0)
+      const n = lugares.length
+      const at = { aQuem: new Float32Array(n), aFase: new Float32Array(n), aGiro: new Float32Array(n), aLado: new Float32Array(n), aCalor: new Float32Array(n), aLuz: new Float32Array(n * 3) }
+      const malha = new THREE.InstancedMesh(geo, null, n)
+      const cor = new THREE.Color()
+      const ultimo = {}
+      lugares.forEach((l, i) => {
+        const s = l.lado ?? "n"
+        const lista = por[s].length ? por[s] : prontos
+        let q = l.quem ?? quem.indexOf(um(lista))
+        // never the same person twice in a row
+        for (let r = 0; r < 6 && l.quem === undefined && (q < 0 || q === ultimo[s]); r++) q = quem.indexOf(um(lista))
+        if (q < 0) q = Math.floor(Math.random() * quem.length)
+        ultimo[s] = q
+        at.aQuem[i] = q
+        at.aFase[i] = Math.random() * 100
+        at.aGiro[i] = l.giro
+        at.aLado[i] = s === "a" ? 0 : s === "b" ? 1 : 2
+        at.aCalor[i] = Math.random()
+        if (l.quem === undefined) cor.set(luz[s]).multiplyScalar(brilho * sorte(0.75, 1.1))
+        else cor.set("#ffffff").multiplyScalar(luzPerto)
+        cor.toArray(at.aLuz, i * 3)
+        const e = sorte(0.94, 1.08)
+        malha.setMatrixAt(i, new THREE.Matrix4().makeScale(e, e, e).setPosition(l.x, l.y, l.z))
+      })
+      for (const [k, v] of Object.entries(at)) geo.setAttribute(k, new THREE.InstancedBufferAttribute(v, k === "aLuz" ? 3 : 1))
+      malha.material = new THREE.ShaderMaterial({
+        uniforms: { uMapa: { value: rt.texture }, uT: { value: 0 }, uTinta: { value: new THREE.Color(1, 1, 1) }, uAnimo: { value: V() }, uCols: { value: cols }, uRows: { value: rows }, uNevoa: { value: cena.fog?.color ?? new THREE.Color(0) }, uDe: { value: cena.fog?.near ?? 1e3 }, uAte: { value: cena.fog?.far ?? 1e4 } },
+        vertexShader: /* glsl */ `
+          attribute float aQuem, aFase, aGiro, aLado, aCalor; attribute vec3 aLuz;
+          uniform float uT, uCols, uRows; uniform vec3 uAnimo;
+          varying vec2 vUv; varying vec3 vLuz; varying float vD;
+          float h(float x){ return fract(sin(x * 91.7) * 43758.5); }
+          void main(){
+            vec3 c = instanceMatrix[3].xyz; float e = length(instanceMatrix[0].xyz);
+            vec3 p = cameraPosition - c; float g = atan(p.x, p.z);
+            // which side of them the camera sees: the picture turned the other way
+            float r = aGiro - g; r = atan(sin(r), cos(r));
+            float j = r < -0.4 ? 0.0 : r > 0.4 ? 2.0 : 1.0;
+            float animo = aLado < 0.5 ? uAnimo.x : aLado < 1.5 ? uAnimo.y : uAnimo.z;
+            // each their own beat, and their own share of the noise that gets them up
+            float passo = 0.55 + aCalor * 0.7;
+            float tic = floor(uT / passo + aFase);
+            float limite = 0.25 + 0.75 * h(aFase + floor(uT / (2.5 + aCalor * 3.0) + aFase) * 0.37);
+            float de_pe = step(limite, animo);
+            float pose = de_pe > 0.5 ? 2.0 + floor(h(tic + aFase) * 2.999) : step(0.72, h(floor(tic / 5.0) + aFase));
+            float pulo = de_pe * max(0.0, sin(uT * (5.0 + aCalor * 3.0) + aFase * 7.0)) * ${(0.07 * E).toFixed(3)};
+            vec2 q = position.xy * e;
+            vec3 w = c + vec3(cos(g) * q.x, q.y + pulo, -sin(g) * q.x);
+            w += vec3(sin(aGiro), 0.0, cos(aGiro)) * ${(0.12 * E).toFixed(3)} * de_pe;
+            vUv = vec2((aQuem + clamp(uv.x, 0.01, 0.99)) / uCols, (pose * 3.0 + j + clamp(uv.y, 0.005, 0.995)) / uRows);
+            vLuz = aLuz * (0.85 + 0.5 * animo);
+            vec4 mv = viewMatrix * vec4(w, 1.0); vD = -mv.z;
+            gl_Position = projectionMatrix * mv;
+          }`,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D uMapa; uniform vec3 uNevoa, uTinta; uniform float uDe, uAte;
+          varying vec2 vUv; varying vec3 vLuz; varying float vD;
+          void main(){
+            vec4 t = texture2D(uMapa, vUv);
+            if (t.a < 0.45) discard;
+            vec3 c = (t.rgb / t.a) * vLuz * uTinta;
+            c = mix(c, uNevoa, smoothstep(uDe, uAte, vD));
+            gl_FragColor = vec4(c, 1.0);
+            #include <colorspace_fragment>
+          }`,
+      })
+      malha.frustumCulled = false
+      cena.add(malha)
+      return malha
+    }
+    longe = cartoes(lugares)
+    // the ones near, each with their own pictures for when they're small on screen
+    const comFoto = gente.filter((f) => quem.includes(f))
+    fotos = cartoes(comFoto.map((f) => ({ ...f.lugar, y: f.sentado ? f.lugar.y - assento : f.lugar.y, quem: quem.indexOf(f) })))
+    comFoto.forEach((f, i) => {
+      f.foto = i
+      f.fotoM = new THREE.Matrix4()
+      fotos.getMatrixAt(i, f.fotoM)
+      fotos.setMatrixAt(i, NADA)
     })
-    for (const [k, v] of Object.entries(at)) geo.setAttribute(k, new THREE.InstancedBufferAttribute(v, k === "aLuz" ? 3 : 1))
-    malha.material = new THREE.ShaderMaterial({
-      uniforms: { uMapa: { value: rt.texture }, uT: { value: 0 }, uTinta: { value: new THREE.Color(1, 1, 1) }, uAnimo: { value: V() }, uCols: { value: cols }, uRows: { value: rows }, uNevoa: { value: cena.fog?.color ?? new THREE.Color(0) }, uDe: { value: cena.fog?.near ?? 1e3 }, uAte: { value: cena.fog?.far ?? 1e4 } },
-      vertexShader: /* glsl */ `
-        attribute float aQuem, aFase, aGiro, aLado, aCalor; attribute vec3 aLuz;
-        uniform float uT, uCols, uRows; uniform vec3 uAnimo;
-        varying vec2 vUv; varying vec3 vLuz; varying float vD;
-        float h(float x){ return fract(sin(x * 91.7) * 43758.5); }
-        void main(){
-          vec3 c = instanceMatrix[3].xyz; float e = length(instanceMatrix[0].xyz);
-          vec3 p = cameraPosition - c; float g = atan(p.x, p.z);
-          // which side of them the camera sees: the picture turned the other way
-          float r = aGiro - g; r = atan(sin(r), cos(r));
-          float j = r < -0.4 ? 0.0 : r > 0.4 ? 2.0 : 1.0;
-          float animo = aLado < 0.5 ? uAnimo.x : aLado < 1.5 ? uAnimo.y : uAnimo.z;
-          // each their own beat, and their own share of the noise that gets them up
-          float passo = 0.55 + aCalor * 0.7;
-          float tic = floor(uT / passo + aFase);
-          float limite = 0.25 + 0.75 * h(aFase + floor(uT / (2.5 + aCalor * 3.0) + aFase) * 0.37);
-          float de_pe = step(limite, animo);
-          float pose = de_pe > 0.5 ? 2.0 + floor(h(tic + aFase) * 2.999) : step(0.72, h(floor(tic / 5.0) + aFase));
-          float pulo = de_pe * max(0.0, sin(uT * (5.0 + aCalor * 3.0) + aFase * 7.0)) * ${(0.07 * E).toFixed(3)};
-          vec2 q = position.xy * e;
-          vec3 w = c + vec3(cos(g) * q.x, q.y + pulo, -sin(g) * q.x);
-          w += vec3(sin(aGiro), 0.0, cos(aGiro)) * ${(0.12 * E).toFixed(3)} * de_pe;
-          vUv = vec2((aQuem + clamp(uv.x, 0.01, 0.99)) / uCols, (pose * 3.0 + j + clamp(uv.y, 0.005, 0.995)) / uRows);
-          vLuz = aLuz * (0.85 + 0.5 * animo);
-          vec4 mv = viewMatrix * vec4(w, 1.0); vD = -mv.z;
-          gl_Position = projectionMatrix * mv;
-        }`,
-      fragmentShader: /* glsl */ `
-        uniform sampler2D uMapa; uniform vec3 uNevoa, uTinta; uniform float uDe, uAte;
-        varying vec2 vUv; varying vec3 vLuz; varying float vD;
-        void main(){
-          vec4 t = texture2D(uMapa, vUv);
-          if (t.a < 0.45) discard;
-          vec3 c = (t.rgb / t.a) * vLuz * uTinta;
-          c = mix(c, uNevoa, smoothstep(uDe, uAte, vD));
-          gl_FragColor = vec4(c, 1.0);
-          #include <colorspace_fragment>
-        }`,
-    })
-    malha.frustumCulled = false
-    cena.add(malha)
-    longe = malha
-    return malha
+    return longe
+  }
+
+  // ---------- who is drawn, and how ----------
+  const tronco = new THREE.Frustum()
+  const pv = new THREE.Matrix4()
+  const bola = new THREE.Sphere(V(), 0.75 * E)
+  let animoAgora = { a: 0, b: 0 }
+  function enquadrar(camera, altura) {
+    camera.updateMatrixWorld()
+    tronco.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    const escalaPx = altura / (2 * Math.tan((camera.fov * Math.PI) / 360))
+    for (const f of gente) {
+      const L = f.lugar
+      bola.center.set(L.x, L.y + (f.sentado ? 0.2 : 0.55) * E, L.z)
+      const px = (E * escalaPx) / Math.max(0.1, bola.center.distanceTo(camera.position))
+      const dentro = tronco.intersectsSphere(bola)
+      // some slack, so nobody flickers between the two at the line
+      const foto = dentro && f.foto !== undefined && px < (f.comoFoto ? 225 : 200)
+      const viva = dentro && !foto
+      if (foto !== f.comoFoto) {
+        f.comoFoto = foto
+        if (f.foto !== undefined) {
+          fotos.setMatrixAt(f.foto, foto ? f.fotoM : NADA)
+          fotos.instanceMatrix.needsUpdate = true
+        }
+      }
+      if (viva !== f.viva) {
+        f.viva = viva
+        f.p.boneco.raiz.visible = viva
+        f.p.boneco.raiz.matrixWorldAutoUpdate = viva
+        if (viva) mexer(f, 0, animoAgora) // in place and in pose from this very frame
+      }
+      const traco = px > 300
+      if (viva && traco !== f.traco) {
+        f.traco = traco
+        for (const c of f.cascas) c.visible = traco
+      }
+    }
   }
 
   return {
@@ -359,7 +430,11 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
     get longe() {
       return longe
     },
-    adicionar(p, lugar) {
+    /** The near ones' own pictures (their uTinta, like the far ones'). */
+    get fotos() {
+      return fotos
+    },
+    adicionar(p, lugar, { sombra = false } = {}) {
       const calor = Math.random()
       const f = {
         p, lugar, sentado: Boolean(lugar.sentado), empe: false, pe: lugar.sentado ? 0 : 1,
@@ -367,10 +442,15 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
         ritmo: sorte(0.88, 1.14), preferido: um(FESTAS), gritou: Math.random() < 0.4,
         atencao: sorte(1.4, 5), desvio: sorte(-0.09, 0.09), olhar: 0, corpo: 0, agora: Math.random() * 20,
         estado: "quieto", ate: 0, festa: 0, triste: 0, preso: 0, inclina: 0, conversa: 0, vizinho: 1, reacao: null, maos: null, t: 0, vel: 1, dur: 1, troca: 0.3, clipe: "", sobra: 0,
-        turno: gente.length,
+        turno: gente.length, viva: true, comoFoto: false, traco: true, cascas: [],
       }
       gente.push(f)
       if (p.pronto) {
+        p.boneco.raiz.traverse((o) => {
+          if (!o.isMesh) return
+          if (o.material.side === THREE.BackSide && o.renderOrder === -1 && o.visible) f.cascas.push(o)
+          if (!sombra) o.castShadow = false
+        })
         p.boneco.raiz.rotation.y = lugar.giro
         if (f.sentado) f.curva = { levantar: medirAssento(p.boneco, "levantar"), sentar: medirAssento(p.boneco, "sentar") }
         sossegar(f)
@@ -395,19 +475,23 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
       }
     },
     assarLonge,
+    enquadrar,
     atualizar(t, dt, animo = { a: 0, b: 0 }) {
       quadro++
+      animoAgora = animo
       for (const f of gente) {
         if (!f.p.pronto) continue
         // the back rows at a third of the frames, in turns: nobody sees it, and it's most of the cost
         const passo = (f.lugar.fila ?? 0) === 0 ? 1 : 2
         f.sobra += dt
-        if ((quadro + f.turno) % passo) continue
+        // out of the picture they go on living, unposed, now and then
+        if ((quadro + f.turno) % (f.viva ? passo : 6)) continue
         mexer(f, f.sobra, animo)
         f.sobra = 0
       }
-      if (longe) {
-        const u = longe.material.uniforms
+      for (const m of [longe, fotos]) {
+        if (!m) continue
+        const u = m.material.uniforms
         u.uT.value = t
         u.uAnimo.value.set(animo.a, animo.b, Math.max(animo.a, animo.b) * 0.75)
       }
