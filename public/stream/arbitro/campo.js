@@ -150,7 +150,7 @@ function placas(malhas) {
   t.wrapS = THREE.RepeatWrapping
   t.anisotropy = 8
   let escrito = null
-  /** `textos`: what the boards say, one after the other all along; `fundo`, `cor`: two of each, taking turns. */
+  /** `textos`: what the boards say, one whole on each board, moving on to the next every few seconds (`passar`); `fundo`, `cor`: two of each, taking turns. */
   function escrever(textos, fundos, cores) {
     const chave = JSON.stringify([textos, fundos, cores])
     if (chave === escrito) return
@@ -160,12 +160,12 @@ function placas(malhas) {
       const fundo = fundos[i % fundos.length]
       g.fillStyle = fundo
       g.fillRect(i * w, 0, w + 1, c.height)
-      // the house's 45° cut between one and the next
+      // the house's 45° cut at each one's left
       g.beginPath()
-      g.moveTo(i * w - 60, c.height)
-      g.lineTo(i * w + 60, 0)
-      g.lineTo(i * w + 200, 0)
-      g.lineTo(i * w + 80, c.height)
+      g.moveTo(i * w + 6, c.height)
+      g.lineTo(i * w + 66, 0)
+      g.lineTo(i * w + 104, 0)
+      g.lineTo(i * w + 44, c.height)
       g.fillStyle = "rgba(255,255,255,0.10)"
       g.fill()
       g.fillStyle = cores[i % cores.length]
@@ -173,9 +173,9 @@ function placas(malhas) {
       g.textAlign = "center"
       g.textBaseline = "middle"
       const texto = textos[i % textos.length]
-      const k = Math.min(1, (w - 150) / g.measureText(texto).width)
+      const k = Math.min(1, (w - 200) / g.measureText(texto).width)
       g.save()
-      g.translate(i * w + w / 2 + 30, c.height / 2 + 5)
+      g.translate(i * w + w / 2, c.height / 2 + 6)
       g.scale(k, 1)
       g.fillText(texto, 0, 0)
       g.restore()
@@ -193,7 +193,16 @@ function placas(malhas) {
         gl_FragColor = vec4(min(c * (1.05 + uPisca * 0.5), 1.0), 1.0); }`,
   })
   for (const m of malhas) m.material = m.userData.cor = material
-  return { escrever, u }
+  // each board holds its text whole, then all of them slide on by one board: text drifting across the gaps between
+  // boards read as broken letters
+  const FICA = 2.4, DESLIZA = 0.55
+  let relogio = 0
+  function passar(dt) {
+    relogio += dt
+    const n = Math.floor(relogio / (FICA + DESLIZA)), k = Math.min(1, Math.max(0, (relogio - n * (FICA + DESLIZA) - FICA) / DESLIZA))
+    u.uDes.value = ((n + k * k * (3 - 2 * k)) / 6) % 1
+  }
+  return { escrever, u, passar, voltar: () => (relogio = 0) }
 }
 
 const ladrilho = async (url) => {
@@ -338,7 +347,7 @@ export async function montarCampo() {
   grupo.add(sombras)
   const qS = new THREE.Quaternion(), pS = new THREE.Vector3(), eS = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0)
 
-  const alvo = { animo: 0.12, fundo: 1, flashes: 0, corre: 0.004 }
+  const alvo = { animo: 0.12, fundo: 1, flashes: 0 }
   const claraoCor = new THREE.Color()
   let claraoK = 0
   return {
@@ -350,7 +359,10 @@ export async function montarCampo() {
     /** What the stand feels: `animo` 0–1, `fundo` the stands' light 0–1, `flashes` 0–1, `placas` [texts, grounds, colours]. */
     clima({ placas: p, ...x }) {
       Object.assign(alvo, x)
-      if (p) led.escrever(...p)
+      if (p) {
+        led.escrever(...p)
+        led.voltar()
+      }
     },
     clarao(cor, k) {
       claraoCor.copy(cruda(cor))
@@ -371,7 +383,7 @@ export async function montarCampo() {
       LUZ.uFundo.value += (alvo.fundo - LUZ.uFundo.value) * (1 - Math.exp(-dt * 4))
       claraoK *= Math.exp(-dt * 5)
       LUZ.uClarao.value.copy(claraoCor).multiplyScalar(claraoK)
-      led.u.uDes.value = (led.u.uDes.value + dt * alvo.corre) % 1
+      led.passar(dt)
       led.u.uPisca.value = Math.min(1, claraoK * 1.5)
       const f = flashes.geometry.attributes.forca
       fl.forEach((x, i) => {

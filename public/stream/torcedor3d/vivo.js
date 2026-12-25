@@ -166,6 +166,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   }
   let giro = 0
   let aceno = 0
+  let tombo = 0 // and tipped towards its left shoulder
   let alinhada = null
   let descartado = false
   let ossos = {}
@@ -173,6 +174,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   let joelhos = [] // [bone, its rest] of the knees and feet: straight legs, as the model stands at rest
   const bracos = {} // L, R: { ossos: [upper arm, forearm, hand], repouso } for alcancar
   const alvos = { L: null, R: null } // where each hand reaches (world), or null: the clip's
+  const polos = { L: null, R: null } // where each elbow points, or null for alcancar's own
   let esticadas = false
   let curva = 0 // the trunk bent forward over the clip (radians), shared out along the spine
   const v = new THREE.Vector3()
@@ -321,11 +323,12 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     },
     /**
      * The head turned by `rad` about the vertical, over the clip (most of it in the neck, the rest in the head), and
-     * nodded down by `inclina` (radians).
+     * nodded down by `inclina` and tipped towards its left shoulder by `tomba` (radians).
      */
-    olhar(rad, inclina = 0) {
+    olhar(rad, inclina = 0, tomba = 0) {
       giro = rad
       aceno = inclina
+      tombo = tomba
     },
     /**
      * Legs out straight from the hips over the clip's (a short-legged character deep in a couch, its feet off the
@@ -370,10 +373,13 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     /**
      * Each hand to a point of the world over the clip (`L`, `R`: a Vector3, or null for the clip's own arm), by the
      * upper arm and the forearm (two bones, the elbow out and back); a point out of reach is reached towards.
+     * `poloL`, `poloR`: where that elbow points instead, [out to its side, up, forward].
      */
-    alcancar({ L = null, R = null } = {}) {
+    alcancar({ L = null, R = null, poloL = null, poloR = null } = {}) {
       alvos.L = L
       alvos.R = R
+      polos.L = poloL
+      polos.R = poloR
     },
     /**
      * The arms `k` times their size, from the shoulder out (thicker and longer alike, so nothing shears; the hands
@@ -501,7 +507,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
           osso.updateMatrixWorld(true)
         }
       }
-      if ((giro || aceno) && ossos.pescoco && ossos.cabeca) {
+      if ((giro || aceno || tombo) && ossos.pescoco && ossos.cabeca) {
         raiz.updateMatrixWorld(true)
         // the body's side (its local x) in the world, for the nod
         const lado = new THREE.Vector3(1, 0, 0).transformDirection(raiz.matrixWorld)
@@ -512,6 +518,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
           const vertical = v.copy(Y).applyQuaternion(q).normalize()
           const r = new THREE.Quaternion().setFromAxisAngle(vertical, giro * parte)
           if (aceno) r.multiply(new THREE.Quaternion().setFromAxisAngle(lado.clone().applyQuaternion(q).normalize(), aceno * parte))
+          if (tombo) r.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1).transformDirection(raiz.matrixWorld).applyQuaternion(q).normalize(), -tombo * parte))
           osso.quaternion.premultiply(r)
           osso.updateMatrixWorld(true)
         }
@@ -523,7 +530,8 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         for (const L of ["L", "R"]) {
           if (!alvos[L] || !bracos[L]) continue
           // the elbow out to its side, down and a little back (the model's left, L, is its +x)
-          const polo = new THREE.Vector3().addScaledVector(lado, L === "L" ? 0.6 : -0.6).addScaledVector(Y, -1).addScaledVector(frente, -0.35)
+          const [fora, acima, adiante] = polos[L] ?? [0.6, -1, -0.35]
+          const polo = new THREE.Vector3().addScaledVector(lado, L === "L" ? fora : -fora).addScaledVector(Y, acima).addScaledVector(frente, adiante)
           doisOssos(...bracos[L].ossos, alvos[L], polo)
         }
       }

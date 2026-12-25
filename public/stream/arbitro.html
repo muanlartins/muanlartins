@@ -35,12 +35,13 @@
         and walks off, head down, while the referee points the way (red).
       - **The medics**, in three shots: whoever was knocked out lies seeing stars, the two run in with the stretcher, lift
         them onto it, one at the head and one at the feet, and carry them off.
-      - **The VAR**: the referee, a hand to the ear, listens to the booth, draws the screen in the air and the camera goes
-        in through it: the corner becomes a monitor replaying the newest
-        demolition's play (the clip the Partidas dock has OBS save at each demolition, served light by
-        scripts/lances.py: no render, so it's there at once), up to it and through it at a quarter of its speed, over
-        and over until the dock's verdict (or 25 s); without a clip, the match frozen (one screenshot of the game's
-        source from OBS, `#obs=`).
+      - **The VAR**: the referee, two fingers to the ear, listens to the booth and asks them to wait, draws the screen in
+        the air with his index fingers (the light starts and ends at their tips, so it's as big as his arms reach), the
+        replay comes on in it and he pushes it at the camera until it's the whole corner: the newest demolition's play
+        (the clip the Partidas dock has OBS save at each demolition, served light by scripts/lances.py: no render, so
+        it's there at once), up to it and through it at a quarter of its speed, closing in, over and over until the
+        dock's verdict (or 25 s), stamped on the hit held still; no card, and he waves play on. Without a clip, the
+        match frozen (one screenshot of the game's source from OBS, `#obs=`).
       - **The panel**: the Pareamento dock's strip (`arbitro:comando`: { id, acao: "amarelo" | "vermelho" |
         "enfermeiros" | "var" | "veredito", quem, veredito }) raises any card on anyone, without the match's count or the
         filter (Luan: "sem precisar estar ligado ao filtro"), calls the nurses and opens and closes the VAR.
@@ -176,6 +177,24 @@
           opacity: 0;
         }
       }
+      /* the house's 45° wipe from one moment to the next */
+      #faixa {
+        inset: 0 -45%;
+        background: linear-gradient(90deg, var(--paper) 0 1.5%, var(--klein) 1.5% 98.5%, var(--paper) 98.5%);
+        clip-path: polygon(22% 0, 100% 0, 78% 100%, 0 100%);
+        transform: translateX(-105%);
+        visibility: hidden;
+      }
+      #faixa.cobre {
+        visibility: visible;
+        transform: none;
+        transition: transform 0.2s cubic-bezier(0.5, 0, 0.8, 0.6);
+      }
+      #faixa.sai {
+        visibility: visible;
+        transform: translateX(105%);
+        transition: transform 0.26s cubic-bezier(0.2, 0.5, 0.4, 1);
+      }
       /* "EXPULSO", stamped at a red */
       .carimbo {
         inset: auto;
@@ -210,13 +229,29 @@
       #var.on {
         visibility: visible;
       }
-      #var.entra {
-        animation: varEntra 0.22s var(--ease) both;
+      /* in the referee's hands, until it fills the corner: `--k` its size there, its edge a line of light */
+      #var {
+        overflow: hidden;
+        transform-origin: 0 0;
       }
-      @keyframes varEntra {
+      #var.solta {
+        box-shadow:
+          0 0 0 calc(2.5px / var(--k, 1)) #eef3ff,
+          0 0 calc(16px / var(--k, 1)) calc(5px / var(--k, 1)) rgb(92 140 255 / 0.75);
+      }
+      #var .liga {
+        position: absolute;
+        inset: 0;
+        background: #dfe8ff;
+        opacity: 0;
+      }
+      /* the picture coming on, and the cut back to the replay's start */
+      #var .liga.on {
+        animation: liga 0.34s ease-out both;
+      }
+      @keyframes liga {
         from {
-          clip-path: inset(3% 2%);
-          opacity: 0;
+          opacity: 1;
         }
       }
       #var video,
@@ -347,6 +382,7 @@
             <div class="congelado"></div>
             <video id="replay" muted playsinline preload="auto"></video>
             <div class="linhas"></div>
+            <div class="liga"></div>
             <div class="moldura"><i></i><i></i><i></i><i></i></div>
             <div class="rec">00:00</div>
             <div class="lento">CÂMERA LENTA</div>
@@ -354,6 +390,7 @@
           </div>
           <div id="clarao"></div>
           <div class="carimbo">EXPULSO</div>
+          <div id="faixa"></div>
         </div>
       </section>
     </main>
@@ -571,12 +608,29 @@
           envelope(ctx, g, t, 0.08, 1.35, 0.055, 0.2)
           o.start(t)
           o.stop(t + 1.45)
-          sopro(ctx, out, t + 1.55, 0.35, 0.16, 500, 5200)
         },
         /** "Expulso" stamped: a thud. */
         carimbo(ctx, out, t) {
           tom(ctx, out, 70, t, 0.25, 0.5)
           sopro(ctx, out, t, 0.12, 0.25, 300, 120)
+        },
+        /** The wipe between two moments. */
+        passagem(ctx, out, t) {
+          sopro(ctx, out, t, 0.42, 0.13, 500, 3600)
+        },
+        /** The screen pushed at the camera: a breath in, a whoosh out and a low landing. */
+        empurra(ctx, out, t) {
+          sopro(ctx, out, t, 0.2, 0.07, 2400, 700)
+          sopro(ctx, out, t + 0.2, 0.34, 0.2, 400, 4800)
+          tom(ctx, out, 74, t + 0.46, 0.4, 0.2)
+        },
+        /** The referee's booth in the ear: two short radio clicks. */
+        radio(ctx, out, t) {
+          for (const q of [0, 0.62]) sopro(ctx, out, t + q, 0.07, 0.1, 2600, 1900)
+        },
+        /** Play on: one short blast. */
+        segue(ctx, out, t) {
+          apito(ctx, out, t, 0.34)
         },
         sirene(ctx, out, t) {
           sirene(ctx, out, t, 7.2)
@@ -639,7 +693,7 @@
         if (a === undefined && ESPECIAIS[login]) return ESPECIAIS[login]
         return exibido(a ?? null, login)
       }
-      /** A paramedic: a white lab coat, white trousers and trainers, the red cross on the chest and on a white cap. */
+      /** A paramedic: a white lab coat, white trousers and trainers, the red cross on the chest, a red cap. */
       function socorrista(pele, cabelo, corCabelo, feminino) {
         const branco = "#f3f6fa", sombra = "#d6dee9", cruz = "#e3262b"
         return codigoDe({
@@ -653,23 +707,16 @@
             cima: { id: "jaleco-de-laboratorio", cores: [branco, sombra] },
             baixo: { id: "calca", cores: [branco, branco] },
             pes: { id: "tenis", cores: ["#ffffff", "#c9d2de"] },
+            chapeu: { id: "bone", cores: [cruz, branco] },
           },
           livre: [
-            // the cap
-            { forma: "cubo", osso: "cabeca", pos: [0, 0.205, 0.02], rot: [-8, 0, 0], esc: [0.2, 0.06, 0.17], cor: branco, espelho: false },
-            { forma: "cubo", osso: "cabeca", pos: [0, 0.205, 0.192], rot: [-8, 0, 0], esc: [0.07, 0.022, 0.008], cor: cruz, espelho: false },
-            { forma: "cubo", osso: "cabeca", pos: [0, 0.205, 0.193], rot: [-8, 0, 0], esc: [0.022, 0.07, 0.008], cor: cruz, espelho: false },
             // the chest
             { forma: "cubo", osso: "peito", pos: [0.07, 0.03, 0.115], rot: [0, 0, 0], esc: [0.07, 0.022, 0.01], cor: cruz, espelho: false },
             { forma: "cubo", osso: "peito", pos: [0.07, 0.03, 0.116], rot: [0, 0, 0], esc: [0.022, 0.07, 0.01], cor: cruz, espelho: false },
-            // an armband on each arm, seen from the side as they run
-            { forma: "cubo", osso: "bracoE", pos: [0, 0.08, 0], rot: [0, 0, 0], esc: [0.075, 0.05, 0.075], cor: branco, espelho: true },
-            { forma: "cubo", osso: "bracoE", pos: [0, 0.08, 0.04], rot: [0, 0, 0], esc: [0.04, 0.014, 0.004], cor: cruz, espelho: true },
-            { forma: "cubo", osso: "bracoE", pos: [0, 0.08, 0.041], rot: [0, 0, 0], esc: [0.014, 0.04, 0.004], cor: cruz, espelho: true },
           ],
         })
       }
-      const SOCORRISTAS = [socorrista("#c68a5e", "cabelo-curto", "#2a1d16", 0.2), socorrista("#f0c8a4", "cabelo-rabo", "#6b4226", 0.8)]
+      const SOCORRISTAS = [socorrista("#c68a5e", "cabelo-curto", "#2a1d16", 0.2), socorrista("#f0c8a4", "cabelo-medio", "#6b4226", 0.8)]
 
       /** The channel's character in the referee's kit: the black shirt with the white trim, black shorts, long socks. */
       function deArbitro(ref) {
@@ -694,6 +741,44 @@
         for (const slot of ["costas", "cintura", "mao", "mao2"]) delete r.pecas[slot]
         return codigoDe(r)
       }
+      // --- Hands: which way each points, and what its fingers do -------------------------------------------------
+      // The clips leave the wrist and the fingers as they are, so a hand sent somewhere arrives with the wrong side:
+      // a.R.mao = { dir, palma, pose, peso } turns it (world vectors: the fingers' way, the palm's) with the fingers in
+      // one of these poses (each finger's curl, index to little), and a.R.ponta puts the index's tip on the target
+      // instead of the wrist.
+      const POSES = { aponta: [0.05, 1.45, 1.5, 1.5], dois: [0.12, 0.16, 1.35, 1.45], aberta: [0.06, 0.02, 0.04, 0.1], concha: [0.42, 0.45, 0.5, 0.55], pega: [0.5, 0.55, 0.6, 0.65] }
+      function maosDe(raiz) {
+        const inversa = new Map() // the bind pose's, bone by bone: the fingers straight
+        raiz.traverse((o) => o.isSkinnedMesh && o.skeleton.bones.forEach((b, i) => inversa.set(b, o.skeleton.boneInverses[i])))
+        const maos = {}
+        for (const l of ["L", "R"]) {
+          const mao = raiz.getObjectByName(`J_Bip_${l}_Hand`)
+          if (!mao) continue
+          const dedos = ["Index", "Middle", "Ring", "Little"].map((d) => [1, 2, 3].map((i) => raiz.getObjectByName(`J_Bip_${l}_${d}${i}`)).filter((o) => o && inversa.has(o)).map((osso) => {
+            const m = inversa.get(osso).clone().invert()
+            if (inversa.has(osso.parent)) m.premultiply(inversa.get(osso.parent))
+            return { osso, reto: new THREE.Quaternion().setFromRotationMatrix(m) }
+          }))
+          maos[l] = { mao, dedos, ponta: raiz.getObjectByName(`J_Bip_${l}_Index3_end`) ?? dedos[0].at(-1)?.osso ?? mao }
+        }
+        return maos
+      }
+      const eX = V(0, 0, 0), eY = V(0, 0, 0), eZ = V(0, 0, 0), base = new THREE.Matrix4(), qMao = new THREE.Quaternion(), qPai = new THREE.Quaternion(), qCurva = new THREE.Quaternion(), EIXO_X = V(1, 0, 0)
+      function virarMao(a, l) {
+        const cfg = a[l].mao, m = a.maos[l]
+        if (!cfg || !m || !(cfg.peso > 0.001)) return
+        const { mao, dedos } = m
+        mao.parent.updateWorldMatrix(true, false)
+        eY.copy(cfg.dir).normalize()
+        eX.crossVectors(eY, cfg.palma).normalize()
+        eZ.crossVectors(eX, eY)
+        qMao.setFromRotationMatrix(base.makeBasis(eX, eY, eZ))
+        mao.quaternion.slerp(qMao.premultiply(mao.parent.getWorldQuaternion(qPai).invert()), cfg.peso)
+        const curvas = POSES[cfg.pose] ?? POSES.aberta
+        dedos.forEach((ossos, i) => ossos.forEach(({ osso, reto }) => osso.quaternion.slerp(qMao.copy(reto).multiply(qCurva.setFromAxisAngle(EIXO_X, curvas[i])), cfg.peso)))
+        mao.updateMatrixWorld(true)
+      }
+
       /** A character on the pitch: loaded, its feet on the grass. Resolves null if it won't. */
       async function ator(ref, { prazo = 8000 } = {}) {
         const v = criarVivo(ref, { escala: 1, contorno: 0 })
@@ -713,7 +798,7 @@
           R: { alvo: V(0, 0, 0), peso: 0 }, L: { alvo: V(0, 0, 0), peso: 0 }, // each hand's reach over the clip
           pes: ["J_Bip_L_Foot", "J_Bip_R_Foot"].map((n) => v.raiz.getObjectByName(n)).filter(Boolean),
           apoios: [], // each heel and toe with its height when the sole is flat on the grass
-          deitado: false,
+          deitado: false, maos: maosDe(v.raiz),
         }
         v.raiz.position.set(0, a.y, 0)
         v.raiz.updateMatrixWorld(true)
@@ -744,7 +829,7 @@
         if (a) Object.assign(a, { x, z, rot, y: a.chao, deitado: false })
       }
       const soltar = (a) => {
-        if (a) a.R.peso = a.L.peso = 0
+        for (const m of a ? [a.R, a.L] : []) Object.assign(m, { peso: 0, mao: null, ponta: false, polo: null })
       }
       /** How far `clipe` carries the hips by its second `t`, in the pitch's metres turned by `rot`: [x, z]. */
       function percurso(a, clipe, t, rot) {
@@ -813,8 +898,21 @@
             a.v.osso(`mao${l}`, maoClipe)
             al[l] = aponta[l].lerpVectors(maoClipe, a[l].alvo, a[l].peso)
           }
-          a.v.alcancar({ R: al.R?.clone(), L: al.L?.clone() })
-          a.v.atualizar(ct)
+          const estender = () => {
+            a.v.alcancar({ R: al.R?.clone(), L: al.L?.clone(), poloR: a.R.polo, poloL: a.L.polo })
+            a.v.atualizar(ct)
+            for (const l of ["R", "L"]) if (a[l].peso > 0.001) virarMao(a, l)
+          }
+          estender()
+          // the fingertip on the point, not the wrist: twice, since bringing the arm back turns it a little
+          for (let i = 0; i < 2 && ((al.R && a.R.ponta) || (al.L && a.L.ponta)); i++) {
+            for (const l of ["R", "L"]) {
+              if (!al[l] || !a[l].ponta) continue
+              a.maos[l].ponta.getWorldPosition(pT)
+              al[l].addScaledVector(pT.sub(a[l].alvo), -(a[l].peso ** 3))
+            }
+            estender()
+          }
         }
       }
       function sombrear(a) {
@@ -930,7 +1028,10 @@
       // closed once nothing else is queued (a card then its nurses stay in one opening)
       function fecharPainel() {
         clearTimeout(fechando)
-        fechando = setTimeout(() => painel.classList.remove("on"), 60)
+        fechando = setTimeout(() => {
+          painel.classList.remove("on")
+          descobrir()
+        }, 60)
       }
       function clarao(cor) {
         const c = $("#clarao")
@@ -939,6 +1040,27 @@
         void c.offsetWidth
         c.classList.add("on")
         campo?.clarao(cor, 0.5)
+      }
+
+      /** The wipe over the corner, held there; `descobrir` lets the next picture in from under it. */
+      const faixa = $("#faixa")
+      let coberto = false
+      async function cobrir() {
+        if (coberto) return
+        coberto = true
+        faixa.className = ""
+        void faixa.offsetWidth
+        faixa.className = "cobre"
+        tocarSom("passagem")
+        await sleep(210)
+      }
+      async function descobrir() {
+        if (!coberto) return
+        coberto = false
+        await sleep(50) // the new shot's first frame drawn under it
+        faixa.className = "sai"
+        await sleep(280)
+        if (!coberto) faixa.className = ""
       }
 
       // --- The moments -----------------------------------------------------------------------------------------------
@@ -1009,11 +1131,11 @@
       const frenteDe = (a, alvo) => {
         const osso = a.v.cabeca()
         a.v.osso("cabeca", alvo)
-        const d = V(0, 0, 1).transformDirection(a.v.raiz.matrixWorld)
+        const d = osso ? V(0, 0, -1).transformDirection(osso.matrixWorld) : V(0, 0, 1).transformDirection(a.v.raiz.matrixWorld)
         const c = osso ? V(0, 1, 0).transformDirection(osso.matrixWorld) : V(0, 1, 0)
-        return alvo.addScaledVector(d, 0.335).addScaledVector(c, 0.085)
+        return alvo.addScaledVector(d, 0.275).addScaledVector(c, 0.03)
       }
-      const bocaP = V(0, 0, 0)
+      const bocaP = V(0, 0, 0), eixoZ = [0, 0, 1]
       function comApito(a) {
         const apito = campo.prop("apito")
         const f = () => {
@@ -1021,7 +1143,9 @@
           apito.visible = true
           apito.scale.setScalar(0.8)
           apito.position.copy(bocaP)
-          apito.rotation.set(0.1, a.rot + Math.PI, 0)
+          const osso = a.v.cabeca()
+          if (osso) V(0, 0, 0).setFromMatrixColumn(osso.matrixWorld, 2).toArray(eixoZ)
+          apito.rotation.set(0.1, Math.atan2(eixoZ[0], eixoZ[2]), 0)
         }
         depois.add(f)
         return () => {
@@ -1041,7 +1165,7 @@
         const [j, p] = await Promise.all([juiz(), jogador(quem?.login)])
         if (!j || !p) return sair(p, true)
         cabeca(cor, COR, vermelho ? "Cartão vermelho" : "Cartão amarelo", nomeDe(quem), porque)
-        campo.clima({ animo: 0.35, fundo: 1, flashes: 0.1, corre: 0.006, placas: LEDS[cor](semLetraFora(nomeDe(quem))) })
+        campo.clima({ animo: 0.35, fundo: 1, flashes: 0.1, placas: LEDS[cor](semLetraFora(nomeDe(quem))) })
         abrirPainel()
 
         // 1. he comes at a run, whistling; the player already has their arms open
@@ -1060,8 +1184,10 @@
         plano({ olho: V(-0.25, 0.72, 3.7), alvo: V(0.1, 0.82, -0.1), fov: 30 }, { olho: V(-0.05, 0.86, 3.3), alvo: V(0.02, 0.8, 0) }, T_CHEGA)
         tocarSom("estadio")
         tocarSom(cor, 0.3)
+        descobrir()
         await durante(T_CHEGA, (t) => {
           // the whistle held to his lips while he blows it
+          j.R.mao = { dir: V(-0.35, 0.75, 0.2), palma: V(-0.6, -0.1, 0.2), pose: "pega", peso: j.R.peso }
           j.R.peso = 0.92 * suave(t, 0, 0.12)
           frenteDe(j, j.R.alvo)
           j.R.alvo.y -= 0.03
@@ -1070,40 +1196,48 @@
         soltar(j)
 
         // 2. the card: a hand to the pocket, and up
-        por(j, JX, 0, -0.5)
+        por(j, JX, 0, -0.22)
         por(p, PX - 0.15, 0.55, 1.75)
         tocar(j, "mostrar_cartao", { transicao: 0, inicio: 0.25, ritmo: 0.8 })
         tocar(p, "nao", { transicao: 0, laco: true })
         j.v.emocao("confiante")
         const cartao = campo.prop("cartao")
         campo.tingir("cartao", COR)
-        const alto = V(0, 0, 0), bolso = V(0, 0, 0), mao = V(0, 0, 0), q1 = new THREE.Quaternion()
-        let giroC = 0
+        const alto = V(0, 0, 0), bolso = V(0, 0, 0), mao = V(0, 0, 0), dirC = V(0, 1, 0), palmaC = V(0, 0, 1), base3 = new THREE.Matrix4(), ladoC = V(1, 0, 0)
+        // between the fingers and the thumb, its foot in the palm: it turns as the hand does
         const cartaNaMao = () => {
           if (!j.v.pegada("R", mao)) return
-          cartao.position.set(mao.x, mao.y - 0.045, mao.z + 0.06)
-          q1.setFromEuler(new THREE.Euler(-0.12, 0.18 + giroC, 0.10 + giroC * 0.4))
-          cartao.quaternion.copy(q1)
+          ladoC.crossVectors(dirC, palmaC).normalize()
+          cartao.quaternion.setFromRotationMatrix(base3.makeBasis(ladoC, dirC, V(0, 0, 0).crossVectors(ladoC, dirC)))
+          cartao.position.copy(mao).addScaledVector(dirC, 0.01).addScaledVector(palmaC, 0.05)
         }
         depois.add(cartaNaMao)
-        plano({ olho: V(-0.05, 0.92, 2.4), alvo: V(0.66, 1.08, 0), fov: 31 }, { olho: V(0.12, 0.84, 2.1), alvo: V(0.6, 1.22, 0), fov: 31 }, 2.3)
+        plano({ olho: V(0.10, 0.86, 2.1), alvo: V(0.66, 0.86, 0), fov: 31 }, { olho: V(0.22, 0.84, 1.78), alvo: V(0.62, 1.0, 0), fov: 31 }, 1.1)
         let subiu = false
         const T_CARTAO = 2.35
         await durante(T_CARTAO, (t) => {
           j.v.osso("cabeca", alto)
-          bolso.set(j.x - 0.02, j.y + 0.05, 0.3)
-          const k = suave(t, 0.42, 0.78)
-          const bate = Math.sin(Math.min(1, Math.max(0, (t - 1.35) / 0.35)) * Math.PI) * 0.09 // a second shake of it
-          j.R.peso = suave(t, 0, 0.28)
-          j.R.alvo.set(bolso.x + (j.x - 0.40 - bolso.x) * k, bolso.y + (alto.y + 0.42 - bate - bolso.y) * k, bolso.z + (0.16 - bolso.z) * Math.sin(k * Math.PI * 0.5))
-          j.v.olhar(-0.25 * k, -0.06 * k)
-          giroC = Math.sin(t * 5) * 0.07 * k
-          cartao.visible = t > 0.4
-          cartao.scale.setScalar(0.3 + 0.48 * suave(t, 0.42, 0.7))
-          if (!subiu && t > 0.74) {
+          const k = suave(t, 0.42, 0.74), passa = Math.sin(k * Math.PI)
+          // up past its place and back to it, then a second shake of it at the player
+          const mola = k >= 1 ? Math.exp(-(t - 0.74) * 9) * Math.sin((t - 0.74) * 20) * 0.035 : 0
+          const bate = Math.sin(Math.min(1, Math.max(0, (t - 1.35) / 0.34)) * Math.PI)
+          bolso.set(j.x - 0.01, 0.55, 0.13)
+          const topo = V(j.x - 0.17 - bate * 0.05, alto.y + 0.20 + mola - bate * 0.05, 0.10 + bate * 0.05)
+          j.R.peso = suave(t, 0, 0.26)
+          j.R.alvo.lerpVectors(bolso, topo, k)
+          j.R.alvo.x -= passa * 0.08 // round the face, not across it
+          j.R.alvo.z += passa * 0.10
+          j.R.polo = [1, -0.3 + 0.3 * k, 0.1]
+          dirC.set(-0.75 + 0.62 * k - bate * 0.22, 0.25 + 0.75 * k, 0.15 * (1 - k) + bate * 0.1).normalize()
+          palmaC.set(-0.12, 0, 1).addScaledVector(dirC, -V(-0.12, 0, 1).dot(dirC)).normalize()
+          j.R.mao = { dir: dirC, palma: palmaC, pose: "pega", peso: j.R.peso }
+          j.v.olhar(-0.22 * k, -0.04 * k)
+          cartao.visible = t > 0.36
+          cartao.scale.setScalar(0.2 + 0.52 * suave(t, 0.36, 0.62))
+          if (!subiu && t > 0.7) {
             subiu = true
             clarao(COR)
-            campo.clima({ animo: vermelho ? 1 : 0.7, flashes: vermelho ? 0.9 : 0.45, corre: 0.02 })
+            campo.clima({ animo: vermelho ? 1 : 0.7, flashes: vermelho ? 0.9 : 0.45 })
             tocarSom(vermelho ? "ergueVermelho" : "ergue")
           }
         })
@@ -1123,7 +1257,10 @@
           por(p, PX, 0.1, 0.35)
           tocar(p, "inconformado", { transicao: 0, inicio: 0.2, ritmo: 0.9 })
           p.v.emocao("triste")
-          por(j, JX + 0.2, -0.6, -0.9)
+          por(j, 6, -0.6, -0.9) // out of this shot
+          depois.delete(cartaNaMao)
+          cartao.visible = false
+          soltar(j)
           plano({ olho: V(-0.35, 1.0, 2.6), alvo: V(-0.62, 0.92, 0), fov: 32 }, { olho: V(-0.55, 0.96, 2.25), alvo: V(-0.7, 0.9, 0) }, 1.7)
           let carimbou = false
           await durante(1.75, (t) => {
@@ -1133,28 +1270,33 @@
               tocarSom("carimbo")
             }
           })
-          depois.delete(cartaNaMao)
-          cartao.visible = false
-          soltar(j)
+          $(".carimbo").classList.remove("on")
           // off the pitch, past the camera; the referee behind, pointing to the tunnel
-          const v = (p.v.passada("andar_triste") || 0.6) * ESCALA
-          por(p, -0.05, 0.95, -0.95)
-          tocar(p, "andar_triste", { transicao: 0, laco: true })
+          const RITMO = 1.2, v = (p.v.passada("andar_triste") || 0.6) * ESCALA * RITMO
+          por(p, 0.12, 0.75, -1.15)
+          tocar(p, "andar_triste", { transicao: 0, laco: true, ritmo: RITMO })
           p.v.olhar(0, 0.12)
-          por(j, 1.0, -0.7, -0.75)
-          tocar(j, "apontar_saida", { transicao: 0, inicio: 1.05, ritmo: 0.7 })
+          por(j, 0.96, -0.12, -0.3)
+          tocar(j, "conversar", { transicao: 0, inicio: 1.0, ritmo: 0.5, laco: true })
           j.v.emocao("bravo")
           campo.clima({ animo: 0.8, fundo: 0.72, flashes: 0.5 })
-          plano({ olho: V(-0.75, 0.62, 4.15), alvo: V(0.12, 0.84, 0.2), fov: 31 }, { olho: V(-1.0, 0.66, 4.3), alvo: V(-0.28, 0.84, 0.2) }, 2.6)
+          plano({ olho: V(0.30, 0.70, 3.05), alvo: V(0.42, 0.63, 0.2), fov: 31 }, { olho: V(0.05, 0.72, 3.15), alvo: V(0.18, 0.63, 0.2) }, 2.6)
           await durante(2.6, (t, dt) => {
             p.x += Math.sin(p.rot) * v * dt
             p.z += Math.cos(p.rot) * v * dt * 0.35
+            // the way out, pointed all along, insisted on once
+            const k = suave(t, 0.05, 0.4), insiste = Math.sin(Math.min(1, Math.max(0, (t - 1.2) / 0.4)) * Math.PI)
+            j.R.peso = k
+            j.R.alvo.set(j.x - 0.40, 0.74 + insiste * 0.08, j.z + 0.06)
+            j.R.polo = [0.4, -1, -0.2]
+            j.R.mao = { dir: V(-1, 0.12 + insiste * 0.2, 0.25), palma: V(0, -0.5, 0.8), pose: "aponta", peso: k }
+            j.v.olhar(-0.5, 0.05)
           })
-          $(".carimbo").classList.remove("on")
         }
         depois.delete(cartaNaMao)
         cartao.visible = false
-        if (!fila.length) {
+        if (fila.length) await cobrir()
+        else {
           painel.classList.remove("on")
           await sleep(340)
         }
@@ -1191,7 +1333,7 @@
         const maca = campo.prop("maca"), bolsa = campo.prop("bolsa")
         const CHAO_MACA = 0.145, ALTO_MACA = 0.52, PUNHO = 1.08
         cabeca("medico", "#ffffff", "Atendimento médico", nomeDe(quem))
-        campo.clima({ animo: 0.15, fundo: 0.9, flashes: 0.05, corre: 0.005, placas: LEDS.medico() })
+        campo.clima({ animo: 0.15, fundo: 0.9, flashes: 0.05, placas: LEDS.medico() })
         abrirPainel()
         const cab = V(0, 0, 0)
         const orbita = (t) => {
@@ -1199,7 +1341,7 @@
           estrelas.visible = true
           estrelas.children.forEach((e, i) => {
             const a = t * 3.1 + (i * Math.PI) / 2
-            e.position.set(cab.x - 0.10 + Math.cos(a) * 0.27, cab.y + 0.36 + Math.sin(a * 2) * 0.02, cab.z + Math.sin(a) * 0.20)
+            e.position.set(cab.x - 0.13 + Math.cos(a) * 0.2, cab.y + 0.25 + Math.sin(a * 2) * 0.02, cab.z + Math.sin(a) * 0.17)
             e.rotation.set(0.2, t * 4 + i, 0)
           })
         }
@@ -1233,6 +1375,7 @@
         entrar(vitima, frente, tras)
         tocarSom("sirene")
         plano({ olho: V(-0.95, 0.42, 3.35), alvo: V(0.15, 0.62, -0.2), fov: 36 }, { olho: V(-0.7, 0.5, 3.6), alvo: V(0.05, 0.6, -0.2) }, T1)
+        descobrir()
         await durante(T1, (t, dt) => {
           maca.position.set(ini - vel * t, ALTO_MACA + Math.sin(t * 15) * 0.012, -0.85)
           frente.x = maca.position.x - 1.04
@@ -1257,7 +1400,7 @@
         vitima.v.raiz.position.set(vitima.x, vitima.y, VZ)
         vitima.v.raiz.updateMatrixWorld(true)
         vitima.v.osso("cabeca", cab)
-        const ombros = cab.x + 0.05
+        const ombros = cab.x + 0.02
         vitima.pes[0].getWorldPosition(cab)
         const pesX = cab.x - 0.05
         for (const [a, s] of [[frente, -1], [tras, 1]]) {
@@ -1284,6 +1427,10 @@
           else if (baixando) for (const a of [frente, tras]) a.tempo = 0.1 + 0.6 * desce
           for (const [a, s] of [[frente, -1], [tras, 1]]) {
             a.z = z
+            // up close to the load as they stand, and turned the way they step
+            const perto = sobe * (1 - desce)
+            a.x = s < 0 ? ombros - 0.5 + 0.13 * perto : pesX + 0.42 - 0.27 * perto
+            a.rot = -s * (Math.PI / 2 + 0.55 * suave(t, 0.8, 1.05) * (1 - suave(t, 1.35, 1.6)))
             // under the shoulders, and under the ankles
             const x = s < 0 ? ombros : pesX, y = 0.13 + h
             a.R.alvo.set(x, y, z + (s < 0 ? 0.17 : -0.12))
@@ -1321,7 +1468,8 @@
           vitima.y = vitima.yDeitado + maca.position.y
           naMaca()
         })
-        if (!fila.length) {
+        if (fila.length) await cobrir()
+        else {
           painel.classList.remove("on")
           await sleep(340)
         }
@@ -1333,9 +1481,10 @@
         campo.clima({ animo: 0.2, fundo: 1 })
       }
 
-      // --- The screen he draws in the air: a line of light following his two hands ---------------------------------
-      const TELA_X = 0.40, TELA_A = 1.17, TELA_B = 0.66, TELA_Z = 0.40
+      // --- The screen he draws in the air: a line of light from his two fingertips, small enough for his arms ------
+      const TELA_X = 0.21, TELA_A = 0.772, TELA_B = 0.536, TELA_Z = 0.20
       const risco = new THREE.Group()
+      const faiscas = [] // the light at each fingertip
       {
         const m = new THREE.MeshBasicMaterial({ color: cruda("#eef3ff"), side: THREE.DoubleSide })
         const halo = new THREE.ShaderMaterial({
@@ -1343,70 +1492,138 @@
           vertexShader: `varying float vY; void main(){ vY = uv.y * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
           fragmentShader: `varying float vY; void main(){ gl_FragColor = vec4(0.36, 0.55, 1.0, 0.7 * pow(1.0 - abs(vY), 2.2)); }`,
         })
+        const brilho = new THREE.ShaderMaterial({
+          transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+          vertexShader: `varying vec2 vP; void main(){ vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+          fragmentShader: `varying vec2 vP; void main(){ float d = length(vP); gl_FragColor = vec4(mix(vec3(0.45, 0.62, 1.0), vec3(1.0), smoothstep(0.45, 0.1, d)), pow(max(0.0, 1.0 - d), 1.6)); }`,
+        })
         // each half: out along the bottom, up the side, in along the top
-        for (const s of [-1, 1])
-          for (const [a, b, de, ate] of [[[0, TELA_B], [s * TELA_X, TELA_B], 0, 0.4], [[s * TELA_X, TELA_B], [s * TELA_X, TELA_A], 0.4, 0.78], [[s * TELA_X, TELA_A], [0, TELA_A], 0.78, 1]]) {
+        for (const s of [-1, 1]) {
+          for (const [a, b, de, ate] of [[[0, TELA_B], [s * TELA_X, TELA_B], 0, 0.36], [[s * TELA_X, TELA_B], [s * TELA_X, TELA_A], 0.36, 0.72], [[s * TELA_X, TELA_A], [0, TELA_A], 0.72, 1]]) {
             const g = new THREE.Group()
-            for (const [mat, e] of [[m, 0.016], [halo, 0.12]]) g.add(new THREE.Mesh(new THREE.PlaneGeometry(1, e).translate(0.5, 0, 0), mat))
+            for (const [mat, e] of [[m, 0.008], [halo, 0.06]]) g.add(new THREE.Mesh(new THREE.PlaneGeometry(1, e).translate(0.5, 0, 0), mat))
             g.position.set(a[0], a[1], TELA_Z)
             g.rotation.z = Math.atan2(b[1] - a[1], b[0] - a[0])
-            g.userData = { l: Math.hypot(b[0] - a[0], b[1] - a[1]), de, ate }
+            g.userData = { l: Math.hypot(b[0] - a[0], b[1] - a[1]), de, ate, a, b }
             risco.add(g)
           }
+          const f = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.13), brilho)
+          faiscas.push(f)
+          risco.add(f)
+        }
         risco.visible = false
         cena.add(risco)
       }
+      /** The line drawn up to `k` (0–1), a glow at each end of it. */
       function riscar(k) {
-        risco.visible = k > 0.01
-        for (const g of risco.children) {
-          const p = Math.min(1, Math.max(0, (k - g.userData.de) / (g.userData.ate - g.userData.de)))
+        risco.visible = k > 0.001
+        risco.children.forEach((g) => {
+          if (!g.userData.l) return
+          const { a, b, de, ate, l } = g.userData
+          const p = Math.min(1, Math.max(0, (k - de) / (ate - de)))
           g.visible = p > 0
-          g.scale.x = Math.max(0.001, p * g.userData.l)
-        }
-      }
-      /** The referee's call: a hand to the ear, listening to the booth, the other asking them to wait; then the screen. */
-      async function chamarVar(j) {
-        campo.clima({ animo: 0.25, fundo: 0.8, flashes: 0.1, corre: 0.008, placas: LEDS.var() })
-        por(j, 0, 0, 0.12)
-        j.v.emocao("neutro")
-        tocar(j, "conversar", { transicao: 0, inicio: 0.4, ritmo: 0.55, laco: true })
-        entrar(j)
-        const c = V(0, 0, 0)
-        plano({ olho: V(0.45, 1.05, 2.45), alvo: V(0.03, 1.02, 0), fov: 32 }, { olho: V(0.25, 1.06, 2.2), alvo: V(0.02, 1.04, 0) }, 1.7)
-        await durante(1.7, (t) => {
-          j.v.osso("cabeca", c)
-          const k = suave(t, 0.05, 0.4)
-          j.L.alvo.set(c.x + 0.205, c.y + 0.03, c.z + 0.05)
-          j.L.peso = k
-          j.R.alvo.set(j.x - 0.24, 0.80 + Math.sin(t * 5) * 0.015, 0.42)
-          j.R.peso = 0.85 * suave(t, 0.35, 0.75)
-          j.v.olhar(0.10 + 0.22 * k, 0.10 * k + (t > 1.1 ? Math.sin((t - 1.1) * 11) * 0.07 : 0)) // he nods to the booth
+          g.scale.x = Math.max(0.001, p * l)
+          if (p > 0 && b[0] !== 0) faiscas[b[0] < 0 || a[0] < 0 ? 0 : 1].position.set(a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, TELA_Z + 0.012)
         })
-        tocar(j, "sinal_var", { transicao: 0.3, inicio: 0.25, ritmo: 0.62 })
-        j.rot = 0
-        plano({ olho: V(-0.12, 0.98, 2.9), alvo: V(0, 0.94, 0), fov: 33 }, { olho: V(0, 1.0, 2.6), alvo: V(0, 0.98, 0) }, 2.0)
-        tocarSom("risco", 0.35)
-        await durante(2.05, (t) => {
-          const k = Math.min(1, Math.max(0, (t - 0.4) / 1.25))
-          const e = k < 0.5 ? 2 * k * k : 1 - 2 * (1 - k) * (1 - k)
-          let dx, y
-          if (e < 0.4) (dx = TELA_X * (e / 0.4)), (y = TELA_B)
-          else (dx = TELA_X), (y = TELA_B + (TELA_A - TELA_B) * Math.min(1, (e - 0.4) / 0.38))
-          // from the chest out and up, his right hand the screen's left half, his left the right: they never cross nor
-          // pass before his face, and he ends holding it open while the light closes its top
-          const vem = suave(t, 0, 0.36)
-          j.R.alvo.set(-Math.max(0.045, dx), y - 0.03, TELA_Z - 0.06)
-          j.L.alvo.set(Math.max(0.045, dx), y - 0.03, TELA_Z - 0.06)
-          j.R.peso = Math.max(j.R.peso, vem)
-          j.L.peso = Math.max(j.L.peso * (1 - vem) + vem, vem)
-          j.v.olhar(0.3 * (1 - vem), 0.10 * Math.sin(Math.min(1, e / 0.6) * Math.PI))
-          j.v.curvar(0.05 + 0.10 * Math.sin(e * Math.PI))
+      }
+      const canto = V(0, 0, 0)
+      /** The monitor in his hands: `#var` over the screen he drew (its corners as the camera sees them), grown by `k` to the whole corner. */
+      function telaNasMaos(k, z = TELA_Z) {
+        const px = (x, y) => (canto.set(x, y, z).project(camera), [(canto.x + 1) * W / 2, (1 - canto.y) * H / 2])
+        camera.updateMatrixWorld()
+        const [x0, y0] = px(-TELA_X, TELA_A), [x1] = px(TELA_X, TELA_A)
+        const e0 = (x1 - x0) / W, e = e0 + (1 - e0) * k
+        const v = $("#var")
+        v.style.setProperty("--k", e.toFixed(4))
+        v.style.transform = k >= 1 ? "" : `translate(${(x0 * (1 - k)).toFixed(2)}px, ${(y0 * (1 - k)).toFixed(2)}px) scale(${e.toFixed(4)})`
+        v.classList.toggle("solta", k < 1)
+      }
+      /**
+       * The referee's call: two fingers to the ear, listening to the booth, the other hand asking them to wait; then
+       * the screen drawn with both index fingers. `ligar()` turns the replay on in it, and he pushes it at the camera.
+       */
+      async function chamarVar(j, ligar) {
+        campo.clima({ animo: 0.25, fundo: 0.8, flashes: 0.1, placas: LEDS.var() })
+        por(j, 0, 0, 0.42)
+        j.v.emocao("neutro")
+        tocar(j, "conversar", { transicao: 0, inicio: 0.4, ritmo: 0.5, laco: true })
+        entrar(j)
+        const c = V(0, 0, 0), lado = V(0, 0, 0), frente = V(0, 0, 0)
+        const T_OUVE = 2.0
+        plano({ olho: V(0.62, 0.92, 1.95), alvo: V(0.05, 0.84, 0), fov: 31 }, { olho: V(0.48, 0.92, 1.68), alvo: V(0.04, 0.86, 0) }, T_OUVE)
+        tocarSom("radio", 0.5)
+        descobrir()
+        await durante(T_OUVE, (t) => {
+          const ouve = suave(t, 0.06, 0.42), espera = suave(t, 0.5, 0.85) * (1 - suave(t, 1.75, 2.0))
+          const sim = t > 1.05 ? Math.sin((t - 1.05) * 10.5) * 0.09 * (1 - suave(t, 1.65, 1.95)) : 0 // he nods to the booth
+          j.v.olhar(-0.12 * ouve, 0.05 * ouve + sim, 0.2 * ouve)
+          // the ear from the head bone's own frame, so the fingers go with the nod
+          const cab = j.v.cabeca()
+          j.v.osso("cabeca", c)
+          lado.set(1, 0, 0).transformDirection(j.v.raiz.matrixWorld)
+          frente.set(0, 0, 1).transformDirection(j.v.raiz.matrixWorld)
+          const cima = V(0, 1, 0).transformDirection(cab.matrixWorld)
+          j.L.alvo.copy(c).addScaledVector(lado, ORELHA[0]).addScaledVector(cima, ORELHA[1]).addScaledVector(frente, ORELHA[2])
+          j.L.peso = ouve
+          j.L.ponta = true
+          j.L.polo = [1, -0.35, 0.25]
+          j.L.mao = { dir: V(0, 0, 0).addScaledVector(lado, -0.75).addScaledVector(cima, 0.65).addScaledVector(frente, -0.1), palma: V(0, 0, 0).addScaledVector(lado, -0.6).addScaledVector(cima, -0.7).addScaledVector(frente, -0.2), pose: "dois", peso: ouve }
+          // and the open palm at whoever is coming to complain
+          j.R.alvo.copy(c).addScaledVector(lado, -0.13).addScaledVector(frente, 0.24)
+          j.R.alvo.y = 0.70 + Math.sin(t * 4.2) * 0.012
+          j.R.peso = espera
+          j.R.polo = [0.7, -1, 0]
+          j.R.mao = { dir: V(0, 1, 0.12).addScaledVector(lado, -0.1), palma: frente, pose: "aberta", peso: espera }
+        })
+        // the screen: the fingers together at the chest, out, up the sides; the light closes the top by itself
+        soltar(j)
+        tocar(j, "sinal_var", { transicao: 0, inicio: 0.25, ritmo: 0.45 })
+        por(j, 0, 0, 0)
+        const T_RISCO = 1.8
+        plano({ olho: V(0, 0.84, 2.0), alvo: V(0, 0.80, 0), fov: 31 }, { olho: V(0, 0.84, 1.78), alvo: V(0, 0.80, 0) }, T_RISCO + 0.3)
+        tocarSom("risco", 0.42)
+        const maosDaTela = (dx, y, z, k, pose) => {
+          for (const [l, s] of [["R", -1], ["L", 1]]) {
+            const m = j[l]
+            m.alvo.set(s * dx, y, z)
+            m.peso = k
+            m.polo = [0.9, -0.8, -0.1]
+            m.ponta = pose === "aponta"
+            m.mao = pose === "aponta"
+              ? { dir: V(s * 0.12, 0.5, 0.85), palma: V(-s * 0.5, -0.8, 0.45), pose, peso: k }
+              : { dir: V(s * 0.12, 1, 0.1), palma: V(-s * 0.35, 0, 1), pose, peso: k }
+          }
+        }
+        await durante(T_RISCO, (t) => {
+          const u = Math.min(1, Math.max(0, (t - 0.42) / 1.35))
+          const e = u < 0.5 ? 2 * u * u : 1 - 2 * (1 - u) * (1 - u)
+          const dx = Math.max(0.022, TELA_X * Math.min(1, e / 0.36)), y = TELA_B + (TELA_A - TELA_B) * Math.min(1, Math.max(0, (e - 0.36) / 0.36))
+          maosDaTela(dx, y, TELA_Z, suave(t, 0, 0.36), "aponta")
+          j.v.olhar(0, 0.13 * (1 - suave(e, 0.36, 0.72)))
+          j.v.curvar(0.14 * suave(t, 0.1, 0.5) * (1 - suave(e, 0.4, 0.72)))
           riscar(e)
         })
-        // and the camera goes in through it
-        plano({ olho: V(0, 1.0, 2.6), alvo: V(0, 0.98, 0), fov: 33 }, { olho: V(0, 1.02, 1.32), alvo: V(0, 1.02, 0), fov: 28 }, 0.34)
-        await durante(0.32)
+        // the replay is on in it; he takes it by the sides, draws it in and throws it at the camera
+        ligar()
+        telaNasMaos(0)
+        riscar(0)
+        let empurrou = false
+        await durante(0.95, (t) => {
+          const pega = suave(t, 0, 0.2), puxa = suave(t, 0.22, 0.46), joga = suave(t, 0.46, 0.62), cresce = Math.min(1, Math.max(0, (t - 0.5) / 0.4))
+          if (!empurrou && t > 0.26) {
+            empurrou = true
+            tocarSom("empurra")
+          }
+          const z = TELA_Z - 0.07 * puxa * (1 - joga) + 0.05 * joga
+          maosDaTela(TELA_X + 0.045, TELA_A - (TELA_A - TELA_B) * (0.62 * pega), z - 0.05, 1, "aberta")
+          j.v.curvar(-0.05 * puxa * (1 - joga) + 0.2 * joga)
+          j.v.olhar(0, -0.02)
+          telaNasMaos(cresce * cresce * (3 - 2 * cresce), z)
+        })
+        telaNasMaos(1)
       }
+      // where his ear is from the head bone: to his left, up, forward (measured on the channel's character)
+      const ORELHA = [0.118, 0.10, 0.03]
 
       // --- The VAR ---------------------------------------------------------------------------------------------------
       // The play replayed (Luan, 2026-12-18: "tem que mostrar a jogada até a demolição, com a demolição acontecendo em
@@ -1452,15 +1669,16 @@
         const r = await obs.pedir("GetSourceScreenshot", { sourceName: params.get("jogo") || "Rocket League", imageFormat: "jpg", imageWidth: 960, imageHeight: 540, imageCompressionQuality: 85 })
         return r?.imageData ?? null
       }
-      /** Where the replay is at `t` seconds into it: [clip seconds, slowed]. Up to the demolition, a quarter through it, held. */
+      /** Where the replay is at `t` seconds into it: [clip seconds, slowed, its rate, how far closed in, which time round]. Up to the demolition, a quarter through it, held. */
       function repeticao(demo) {
         const s0 = Math.max(0, demo - 3), lentoDe = Math.max(s0, demo - 0.45), lentoAte = demo + 1.1, LENTO = 0.25, SEGURA = 0.9
         const normal = lentoDe - s0, lento = (lentoAte - lentoDe) / LENTO, ciclo = normal + lento + SEGURA
         return (t) => {
           const c = t % ciclo
-          if (c < normal) return [s0 + c, false, 1]
-          if (c < normal + lento) return [lentoDe + (c - normal) * LENTO, true, LENTO]
-          return [lentoAte, true, 0]
+          const volta = Math.floor(t / ciclo)
+          if (c < normal) return [s0 + c, false, 1, 0, volta]
+          if (c < normal + lento) return [lentoDe + (c - normal) * LENTO, true, LENTO, suave(c - normal, 0, 1.6), volta]
+          return [lentoAte, true, 0, 1, volta]
         }
       }
       const CAPTURA = params.has("captura") // a preview frame by frame: the replay seeks to each frame's time
@@ -1475,6 +1693,35 @@
         semgol: ["Gol anulado", VERMELHO],
       }
       let varAberto = null // { decidir(veredito) } while the review is on
+      /** No card: back on the pitch, both arms swept forward, play on. */
+      async function mandarSeguir(j, texto) {
+        campo.clima({ animo: 0.6, fundo: 1, flashes: 0.2, placas: [["SEGUE O JOGO", texto.toUpperCase()], ["#0b1a4a", "#002fa7"], ["#ffffff"]] })
+        por(j, 0, 0, -0.35)
+        j.v.emocao("confiante")
+        tocar(j, "conversar", { transicao: 0, inicio: 0.4, ritmo: 0.6, laco: true })
+        entrar(j)
+        plano({ olho: V(-0.5, 0.82, 2.2), alvo: V(-0.02, 0.76, 0), fov: 31 }, { olho: V(-0.36, 0.82, 1.98), alvo: V(-0.02, 0.78, 0) }, 1.7)
+        descobrir()
+        tocarSom("segue", 0.25)
+        const lado = V(0, 0, 0), frente = V(0, 0, 0)
+        await durante(1.75, (t) => {
+          lado.set(1, 0, 0).transformDirection(j.v.raiz.matrixWorld)
+          frente.set(0, 0, 1).transformDirection(j.v.raiz.matrixWorld)
+          const k = suave(t, 0.05, 0.3), vai = suave(t, 0.3, 0.6) + 0.25 * Math.sin(Math.min(1, Math.max(0, (t - 0.85) / 0.4)) * Math.PI)
+          for (const [l, s] of [["R", -1], ["L", 1]]) {
+            j[l].alvo.set(j.x, 0.52 + 0.24 * vai, j.z).addScaledVector(lado, s * (0.13 + 0.05 * vai)).addScaledVector(frente, 0.10 + 0.17 * vai)
+            j[l].peso = k * (1 - suave(t, 1.45, 1.75))
+            j[l].polo = [0.6, -1, -0.3]
+            j[l].mao = { dir: V(0, 0.25 + 0.2 * vai, 0).addScaledVector(frente, 1).addScaledVector(lado, s * 0.1), palma: V(0, 1, 0).addScaledVector(lado, -s * 0.5), pose: "aberta", peso: j[l].peso }
+          }
+          j.v.curvar(0.08 * vai)
+          j.v.olhar(0.1, -0.05 * vai)
+        })
+        painel.classList.remove("on")
+        await sleep(340)
+        sair(j)
+        campo.clima({ animo: 0.2, fundo: 1, flashes: 0 })
+      }
       /** The review: the referee draws the screen in the air, the play replays in it until `veredito` (the dock's), or 25 s. */
       async function momentoVar({ motivo, veredito: decidido } = {}) {
         const tela = $("#var")
@@ -1485,54 +1732,87 @@
         cabeca("var", "#f4f5f7", "Revisão", motivo || "Checando o lance")
         tocarSom("var")
         abrirPainel()
-        if (j) await chamarVar(j)
-        const { clipe, foto } = await buscando
-        monitor = true
-        // the monitor opens where he drew it
-        tela.querySelector(".congelado").style.backgroundImage = foto ? `url("${foto}")` : ""
+        const rec = tela.querySelector(".rec"), liga = tela.querySelector(".liga")
+        const piscar = () => {
+          liga.classList.remove("on")
+          void liga.offsetWidth
+          liga.classList.add("on")
+        }
+        let seg = -1, onde = null, desde = 0, vez = 0, parada = null
+        tela.querySelector(".congelado").style.backgroundImage = ""
         tela.querySelector(".veredito").classList.remove("on")
-        tela.classList.add("on", "entra")
-        if (j) sair(j)
-        riscar(0)
-        const desde = agora()
-        const rec = tela.querySelector(".rec")
-        let seg = -1
-        let onde = null
-        if (clipe) {
-          video.hidden = false
+        video.hidden = true
+        video.style.transform = ""
+        // the replay goes on in his hands if the clip is here by then, and as it comes if it isn't
+        const ligar = () => {
+          rec.textContent = "00:00"
+          tela.classList.add("on")
+          piscar()
+          desde = agora()
+          passos.add(relogio)
+        }
+        const pronto = buscando.then(({ clipe, foto }) => {
+          if (foto) tela.querySelector(".congelado").style.backgroundImage = `url("${foto}")`
+          if (!clipe) return
           video.src = clipe.url
-          onde = repeticao(clipe.demo)
-          if (!CAPTURA) video.play().catch(() => {})
-        } else video.hidden = true
+          const f = repeticao(clipe.demo)
+          f.batida = clipe.demo + 0.2
+          return new Promise((ok) => {
+            const vai = () => {
+              if (onde) return
+              video.hidden = false
+              onde = f
+              if (desde) {
+                desde = agora()
+                piscar()
+              }
+              ok()
+            }
+            video.addEventListener("loadeddata", vai, { once: true })
+            setTimeout(vai, 4000)
+          })
+        })
         const relogio = () => {
           const t = agora() - desde
           const s = Math.floor(t)
-          if (s !== seg) {
+          if (s !== seg && parada == null) {
             seg = s
             rec.textContent = `00:${String(s).padStart(2, "0")}`
             if (s > 0) tocarSom("tique")
           }
-          if (onde) {
-            const [alvo, lento, ritmo] = onde(t)
-            tela.classList.toggle("lento", lento)
-            if (CAPTURA) {
-              video.currentTime = alvo
-              window.__quadroPronto = new Promise((ok) => {
-                video.addEventListener("seeked", ok, { once: true })
-                setTimeout(ok, 1500)
-              })
-            } else {
-              if (ritmo === 0) video.pause()
-              else {
-                if (video.playbackRate !== ritmo) video.playbackRate = ritmo
-                if (video.paused) video.play().catch(() => {})
-              }
-              if (Math.abs(video.currentTime - alvo) > 0.25) video.currentTime = alvo
-            }
+          if (!onde) return
+          // the verdict is stamped on the hit itself, held
+          let [alvo, lento, ritmo, perto, volta] = parada == null ? onde(t) : [onde.batida, false, 0, 1, vez]
+          if (volta !== vez) {
+            vez = volta
+            piscar()
           }
-          return false
+          tela.classList.toggle("lento", lento)
+          const zoom = 1 + 0.16 * perto + (parada == null ? 0 : 0.05 * suave(agora() - parada, 0, 2.4))
+          video.style.transform = zoom > 1.001 ? `scale(${zoom.toFixed(4)})` : ""
+          if (CAPTURA) {
+            video.currentTime = alvo
+            window.__quadroPronto = new Promise((ok) => {
+              video.addEventListener("seeked", ok, { once: true })
+              setTimeout(ok, 1500)
+            })
+          } else {
+            if (ritmo === 0) video.pause()
+            else {
+              if (video.playbackRate !== ritmo) video.playbackRate = ritmo
+              if (video.paused) video.play().catch(() => {})
+            }
+            if (Math.abs(video.currentTime - alvo) > (ritmo === 0 ? 0.06 : 0.25)) video.currentTime = alvo
+          }
         }
-        passos.add(relogio)
+        if (j) await chamarVar(j, ligar)
+        else {
+          ligar()
+          descobrir()
+        }
+        monitor = true
+        if (j) sair(j)
+        await pronto
         const veredito = await new Promise((resolve) => {
           varAberto = { decidir: resolve }
           if (decisao) setTimeout(() => resolve(decisao), 1200)
@@ -1547,19 +1827,24 @@
         v.classList.add("on")
         cabeca("var", cor, "Revisão concluída", texto)
         tocarSom("veredito")
-        await sleep(2400)
-        passos.delete(relogio)
-        window.__quadroPronto = null
-        if (!fila.length) {
+        parada = agora()
+        piscar()
+        await sleep(2300)
+        const segue = j && !fila.length && veredito !== "amarelo" && veredito !== "vermelho"
+        if (segue || fila.length) await cobrir()
+        else {
           painel.classList.remove("on")
           await sleep(340)
         }
+        passos.delete(relogio)
+        window.__quadroPronto = null
         monitor = false
         video.pause()
         video.removeAttribute("src")
         video.load()
-        tela.classList.remove("on", "entra", "lento")
+        tela.classList.remove("on", "lento")
         v.classList.remove("on") // its own `visibility` would outlive the monitor's
+        if (segue) await mandarSeguir(j, texto)
       }
 
       // --- What happens: only what Luan calls (2026-12-25: "deixar de ser automatizado em toda demolição") -----------
