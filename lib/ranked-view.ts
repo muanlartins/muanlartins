@@ -81,6 +81,8 @@ export interface Point {
   text: string
   /** None on the starting point. */
   match?: ViewMatch
+  /** On a season's first slot, in the chart of every season: "Temporada 25", and "T25" where that doesn't fit. */
+  season?: { name: string; short: string }
 }
 
 export interface Day {
@@ -358,6 +360,46 @@ export function rocketLeagueView(
     breakdowns: [],
     listHint: solo ? T.rlListSolo : T.rlList,
     empty: T.rlEmpty.replace("{mode}", mode),
+  }
+}
+
+/**
+ * Every season in one view, `seasons` oldest first, each cut by `inSeason`. The ranks reset between them, so each
+ * season's points, estimates and unranked matches are worked out on their own and only then put end to end; the wins,
+ * the runs, the averages and the viewers count everything. The rank is the latest, without the points gained since the
+ * first match: the reset is in between.
+ */
+export function everySeasonView(
+  seasons: { name: string; short: string; sessions: Session[]; current: boolean }[],
+  mode: Mode,
+  ranks: RankInfo[],
+  moments: Record<string, { date: string; at: number }>,
+): RecordView {
+  const whole = rocketLeagueView(seasons.flatMap((season) => season.sessions), mode, ranks, moments)
+  const each = seasons
+    .map(({ name, short, sessions, current }) => ({ season: { name, short }, view: rocketLeagueView(sessions, mode, ranks, moments, current) }))
+    .filter(({ view }) => view.matches.length)
+  const standing = each.at(-1)?.view.standing
+  const days: Day[] = []
+  for (const day of each.flatMap(({ view }) => view.days)) {
+    const same = days.at(-1)
+    // the day of a reset has matches on both sides
+    if (same?.date === day.date)
+      days[days.length - 1] = {
+        ...day,
+        results: [...same.results, ...day.results],
+        wins: same.wins + day.wins,
+        losses: same.losses + day.losses,
+        change: same.change + day.change,
+      }
+    else days.push(day)
+  }
+  return {
+    ...whole,
+    standing: standing && { ...standing, since: undefined },
+    matches: each.flatMap(({ view }) => view.matches),
+    series: each.flatMap(({ season, view }) => view.series.map((point, i) => (i ? point : { ...point, season }))),
+    days,
   }
 }
 
