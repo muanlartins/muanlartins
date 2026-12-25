@@ -339,6 +339,22 @@ and the characters' files too, `/personagens/…`, passed through from the site 
 - `infra/site.yml` and `.github/workflows/deploy.yml`: hosting and release. The APIs' code is `infra/perfil/`, `infra/sigma/` and `infra/pix/`, one Lambda each, with `infra/comum/` (the Twitch sign-in check, which a warm function remembers for five minutes, the HTTP helpers and the stream's key) linked into each as `./comum`, a symlink CI turns into files when it zips them. `node --test infra/perfil/index.test.mjs` runs the profile API's routes against a table in memory (`infra/perfil/discord.test.mjs` the Discord server's automations, `infra/comum/agenda.test.mjs` the agenda's rules, `infra/sigma/texto.test.mjs` the `!sigma` line, `infra/sigma/duelo.test.mjs` the duel's records, `infra/sigma/dedicatorias.test.mjs` the stand's dedications, `infra/sigma/corrida.test.mjs` the race's records, `infra/sigma/pareamento.test.mjs` the viewers' matches, `infra/sigma/lives.test.mjs` each live kept (through the real `POST /presenca`, over `infra/sigma/local/dynamo.mjs`, DynamoDB in memory), `scripts/corrida-motor.test.mjs` the race's engine, `scripts/duelo-motor.test.mjs` the ball duel's engine, `scripts/torcedor3d.test.mjs` the 3D fan's modules, `scripts/torcedor/torcedor.test.mjs` its agents' kit, `scripts/cinema-gesto.test.mjs` Absolute Cinema's gesture, `scripts/criador.test.mjs` the creator's recipes), and `node --import ./infra/pix/local/registrar.mjs --test infra/pix/index.test.mjs` the Pix API (songs above all) against DynamoDB, S3 and Lambda in memory (`infra/pix/local/aws.mjs`) and a fake Google; CI runs both before building. `node infra/pix/local/servidor.mjs` serves the real Pix API on http://localhost:8130 over the same stand-ins (`--google` for the real one, which costs), for trying `/pix`, `/mural`, the overlay and the dock with `NEXT_PUBLIC_PIX_API` / `?api=` (its header has the commands); `local/` stays out of the Lambda's zip.
 - `handoff/`: the plan and the Mac pilot (Pix alerts, voices, crowd, captions) handed to the Windows session that runs the stream. Start there.
 
+## The bar for 3D: the Festa
+
+Luan, 2026-12-25, on the podium's second version: "queremos algo bem feito. Volume, iluminação, textura etc, feito como a
+gente fez a sala, com modelos customizados de Blender". Any 3D scene of the channel starts from the Festa's standard, in
+its first version:
+
+- **The set is modelled in Blender** from code (`scripts/festa/blender/`: real measures, bevels, mouldings, cloth), never
+  boxes and cylinders put together in three.js with flat colours.
+- **The light is baked** in Cycles and graded into the toon's look (`base.py`, `graduar.py`); what must change on the
+  air (the lights going down) is another baked state to blend with, and metals reflect the room.
+- **People move as people:** clips retargeted from animators or captures (`scripts/criador/ANIMACOES.md`), feet planted,
+  weight and pauses; a crowd's members each react on their own, at their own moment, never in step.
+- **Text on props has room** and reads from the shot it's seen in.
+- **Voice, music and crowd are balanced by measurement** (LUFS), the music and the crowd ducking under the voice.
+- **Look at stills hunting for defects** (front, profile, close) and fix them before showing it.
+
 ## The 3D fan
 
 The viewers' fan in 3D (a toon head on a profile-picture bust, all from code) is **one set of ES modules,

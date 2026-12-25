@@ -52,7 +52,19 @@ for s, S in (("l", "L"), ("r", "R")):
     for ue, vr in (("thumb", "Thumb"), ("index", "Index"), ("middle", "Middle"), ("ring", "Ring"), ("pinky", "Little")):
         for i in (1, 2, 3):
             MAPA_UE[f"{ue}_0{i}_{s}"] = f"J_Bip_{S}_{vr}{i}"
-MAPAS = {"ue": MAPA_UE}
+# The CMU motion capture's skeleton, as its BVH files name it (cgspeed's conversion).
+MAPA_CMU = {
+    "Hips": "J_Bip_C_Hips", "LowerBack": "J_Bip_C_Spine", "Spine": "J_Bip_C_Chest", "Spine1": "J_Bip_C_UpperChest",
+    "Neck1": "J_Bip_C_Neck", "Head": "J_Bip_C_Head",
+}
+for lado, S in (("Left", "L"), ("Right", "R")):
+    MAPA_CMU.update({
+        f"{lado}Shoulder": f"J_Bip_{S}_Shoulder", f"{lado}Arm": f"J_Bip_{S}_UpperArm",
+        f"{lado}ForeArm": f"J_Bip_{S}_LowerArm", f"{lado}Hand": f"J_Bip_{S}_Hand",
+        f"{lado}UpLeg": f"J_Bip_{S}_UpperLeg", f"{lado}Leg": f"J_Bip_{S}_LowerLeg", f"{lado}Foot": f"J_Bip_{S}_Foot",
+        f"{lado}ToeBase": f"J_Bip_{S}_ToeBase",
+    })
+MAPAS = {"ue": MAPA_UE, "cmu": MAPA_CMU}
 # Which joint a bone points at (its direction in both rests). A bone not here keeps its rest's lie (the head).
 # Only the limbs: the spine and the head keep our posture and take only the source's motion (the source's rest spine
 # leans another way, and laid like it our chibi hunched over).
@@ -89,7 +101,11 @@ def importar(arquivo):
     """A source's armature (and its actions), imported once."""
     antes = set(bpy.data.objects)
     acoes_antes = set(bpy.data.actions)
-    bpy.ops.import_scene.gltf(filepath=arquivo)
+    if arquivo.endswith(".bvh"):
+        # a capture's take: y up, facing +z as a glTF; its seconds laid on our frames
+        bpy.ops.import_anim.bvh(filepath=arquivo, axis_forward="-Z", axis_up="Y", use_fps_scale=True, rotate_mode="QUATERNION")
+    else:
+        bpy.ops.import_scene.gltf(filepath=arquivo)
     novos = [o for o in bpy.data.objects if o not in antes]
     arm = next(o for o in novos if o.type == "ARMATURE")
     for o in novos:
@@ -128,6 +144,13 @@ class Fonte:
         pelvis = next(s for s, t in self.mapa.items() if t == QUADRIL)
         self.pelvis = pelvis
         self.pelvis_rest = mw @ SB[pelvis].head_local
+        self.giro = Quaternion()
+        self.bvh = arquivo.endswith(".bvh")
+        if self.bvh:
+            # a capture's rest has its hips at the origin: their height is what the legs measure under them (its
+            # sole a little under the toes' joint)
+            pes = min((mw @ b.tail_local).z for b in SB)
+            self.pelvis_rest = Vector((0, 0, (self.pelvis_rest.z - pes) * 1.02))
         self.escala = TB[QUADRIL].head_local.z / self.pelvis_rest.z
         # our bones laid like the source's rest: each turned the shortest way from our direction to theirs
         self.deitado = {}
@@ -151,8 +174,24 @@ class Fonte:
         cena.frame_set(f, subframe=quadro - f)
         mw = self.arm.matrix_world
         P = self.arm.pose.bones
-        r = {s: rot(mw @ P[s].matrix) for s in self.mapa}
-        return r, mw @ P[self.pelvis].head
+        r = {s: self.giro @ rot(mw @ P[s].matrix) for s in self.mapa}
+        return r, self.giro @ (mw @ P[self.pelvis].head) - self.origem
+
+    origem = Vector((0, 0, 0))
+
+    def aprumar(self, acao, a, b, piso=0.0):
+        """A capture's take starts anywhere on the studio's floor, facing anywhere: turned so the stretch's mean
+        front is ours, and brought to the origin (`piso` lifts or lowers it, in our metres)."""
+        self.giro, self.origem = Quaternion(), Vector((0, 0, 0))
+        soma, meio = Vector((0, 0, 0)), Vector((0, 0, 0))
+        for i in range(9):
+            g, p = self.amostra(acao, a + (b - a) * i / 8)
+            f = frente(g[self.pelvis] @ self.rest[self.pelvis].inverted())
+            soma += Vector((f.x, f.y, 0)).normalized()
+            meio += p / 9
+        self.giro = Quaternion(CIMA, math.atan2(-1, 0) - math.atan2(soma.y, soma.x))
+        meio = self.giro @ meio
+        self.origem = Vector((meio.x, meio.y, -piso / self.escala))
 
 
 def frente(q):
@@ -265,13 +304,30 @@ def do_tronco(fonte):
 def fazer_clipe(fonte, nome, spec, fontes=None):
     if spec.get("tronco"):
         return fazer_misturado(fonte, nome, spec, fontes)
-    acao = fonte.acoes[spec["clipe"]]
+    acao = next(iter(fonte.acoes.values())) if fonte.bvh else fonte.acoes[spec["clipe"]]
     ini, fim = acao.frame_range
     fps_fonte = FPS  # the importer laid the source's seconds on our frames (scene fps set before importing)
     a = ini + spec.get("de", 0) * fps_fonte
     b = fim if spec.get("ate") is None else ini + spec["ate"] * fps_fonte
     vel = spec.get("velocidade", 1.0)
     n = max(1, round((b - a) / vel))
+    if fonte.bvh:
+        fonte.aprumar(acao, a, b, spec.get("piso", 0))
+    # a loop out of a capture (`laco`: seconds): its end melts into what came before its start, so it wraps
+    laco = spec.get("laco", 0) * fps_fonte
+    if laco:
+        cru = fonte.amostra
+
+        def amostra(ac, q):
+            r, pv = cru(ac, q)
+            k = (q - (b - laco)) / laco
+            if k <= 0:
+                return r, pv
+            k = min(1, k)
+            k = k * k * (3 - 2 * k)
+            r0, p0_ = cru(ac, q - (b - a))
+            return {s: r[s].slerp(r0[s] if r[s].dot(r0[s]) >= 0 else -r0[s], k) for s in r}, pv.lerp(p0_, k)
+        fonte.amostra = amostra
     # in place: the travel along the floor taken out (a walk the scene moves itself), the height kept
     tirar = None
     if spec.get("no_lugar"):
@@ -362,10 +418,17 @@ nomes = [n for n in LISTA["clipes"] if not SO or n in SO]
 for nome in nomes:
     spec = LISTA["clipes"][nome]
     for chave in {spec["fonte"], (spec.get("tronco") or {}).get("fonte", spec["fonte"])}:
-        if chave not in fontes:
-            f = LISTA["fontes"][chave]
+        f = LISTA["fontes"][chave]
+        if chave not in fontes and "arquivo" in f:
             fontes[chave] = Fonte(os.path.join(FONTES, f["arquivo"]), f["mapa"])
-    fazer_clipe(fontes[spec["fonte"]], nome, spec, fontes)
+    f = LISTA["fontes"][spec["fonte"]]
+    if "pasta" in f:
+        # a capture's library: a file a take, each with its own actor's skeleton
+        fonte = Fonte(os.path.join(FONTES, f["pasta"], spec["clipe"] + ".bvh"), f["mapa"])
+        fazer_clipe(fonte, nome, spec, fontes)
+        bpy.data.objects.remove(fonte.arm)
+    else:
+        fazer_clipe(fontes[spec["fonte"]], nome, spec, fontes)
 
 for o in cena.objects:
     o.select_set(o == alvo)
