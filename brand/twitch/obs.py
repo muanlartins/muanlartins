@@ -15,7 +15,7 @@ the overlays' keys) only what's missing here — sources, scenes, items in exist
 not yet bound — and never changes or removes anything, but for the hotkeys in RETIRED, which it unbinds, the items in
 RETIRED_ITEMS, the scenes in RETIRED_SCENES, the sources in RETIRED_SOURCES and the transitions in RETIRED_TRANSITIONS,
 which it takes out, the settings in FILTER_SETTINGS, SOURCE_SETTINGS and SYNC, which it makes sure of, the place of the
-items in PLACED in each scene, "Lance ruim", which it makes a layer once (`layer`), and Terapia's room, which it puts
+items in PLACED in each scene, the order of each scene's items (`em_ordem`), "Lance ruim", which it makes a layer once (`layer`), and Terapia's room, which it puts
 under the camera filters once (`na_sala`). It also turns the profiles'
 Replay Buffer off, copies the sound effects (brand/twitch/sons/) next to the stinger and adds the "Efeitos", "Filtros" and "Anúncios" docks (and takes out the ones in RETIRED_DOCKS). OBS must
 be closed: it rewrites these files when it exits.
@@ -418,6 +418,13 @@ for page in OFF_AIR_SHUTDOWN:
     SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0]["shutdown"] = True
 
 
+# Their tracks (2026-12-25, Luan's OK): OBS had these on all six, so the filters', the Terapia's and the sounds' audio
+# was in the microphone's own track, which the cuts and captions are made from.
+for name, tracks in (("Sons", EVERYWHERE | TRACK_DISCORD), ("Filtros", EVERYWHERE), ("Tela · Terapia", EVERYWHERE),
+                     ("Legendas", EVERYWHERE), ("Overlay · Celeste + chat", EVERYWHERE)):
+    SOURCE_SETTINGS.setdefault(name, ({}, {}))[1]["mixers"] = tracks
+
+
 def trigger(name, key):
     """A hotkey the Efeitos dock answers: a media source playing gatilho.webm, which `key` restarts. The dock hears the
     restart and plays the sound (the "Sons" browser source) or picks the scene. OBS plays every media source once when it
@@ -435,7 +442,8 @@ def trigger(name, key):
 # tocador.html plays the sounds (public/stream/sons/), on every track and in Luan's headphones.
 player = browser("Sons", "tocador.html")
 player["settings"].update(width=64, height=64, fps=30, reroute_audio=True)
-player.update(monitoring_type=MONITOR_AND_OUTPUT, volume=0.7)
+# On Discord's track too: its always-on low tone, alone there, tells when the pages' sound failed (their dropouts).
+player.update(monitoring_type=MONITOR_AND_OUTPUT, volume=0.7, mixers=EVERYWHERE | TRACK_DISCORD)
 sounds = [player] + [trigger(f"Som · {label}", key) for label, key in (
     ("Palmas", "OBS_KEY_F5"), ("Uuuh", "OBS_KEY_F6"), ("Tambor", "OBS_KEY_F7"))] + [
     trigger("Gatilho · Lance ruim", "OBS_KEY_F2"), trigger("Gatilho · Voltar ao jogo", "OBS_KEY_F4"),
@@ -941,6 +949,7 @@ def merge(live, new):
             items.append({**it, "id": mine["settings"]["id_counter"]})
             added.append(f"{it['name']} na cena {s['name']}")
     added += por_baixo(by_name)
+    added += em_ordem(by_name, new)
     for s in new["sources"]:
         for action, binding in (s.get("hotkeys") or {}).items():
             mine = by_name[s["name"]].setdefault("hotkeys", {})
@@ -979,6 +988,27 @@ def por_baixo(by_name):
         items.insert([i["name"] for i in items].index(above), it)
         moved.append(f"{name} embaixo de {above} na cena {scene_name}")
     return moved
+
+
+def em_ordem(by_name, new):
+    """Every scene's items in the order they have here (2026-12-25, Luan's OK: `merge` adds on top, so each scene had its
+    own, with the call over the Pix's rain). An item only OBS has (the "Browser" capture) stays right over the one it was
+    over. Returns the scenes it changed."""
+    changed = []
+    for s in new["sources"]:
+        if s["id"] != "scene":
+            continue
+        rank = {i["name"]: n for n, i in enumerate(s["settings"]["items"])}
+        settings = by_name[s["name"]]["settings"]
+        keyed_items, last = [], -1
+        for n, it in enumerate(settings.get("items", [])):
+            last = rank.get(it["name"], last)
+            keyed_items.append(((last, it["name"] not in rank, n), it))
+        items = [it for _, it in sorted(keyed_items, key=lambda k: k[0])]
+        if items != settings.get("items", []):
+            settings["items"] = items
+            changed.append(f"cena {s['name']} na ordem do obs.py")
+    return changed
 
 
 def layer(live, by_name):
