@@ -44,7 +44,7 @@ import { DIVERSOS, diversos, lineOf, otherGame, playedOf, type OtherGame } from 
 import { fundamentals, GAME_PAGES, type GamePage } from "@/lib/game"
 import { matchMoments } from "@/lib/lives"
 import { CURRENT_SEASON, inSeason, MODES, seasonsIn } from "@/lib/ranked"
-import { rocketLeagueView, valorantView } from "@/lib/ranked-view"
+import { everySeasonView, rocketLeagueView, valorantView } from "@/lib/ranked-view"
 import { lengthOf, lives, transcript } from "@/lib/lives-files"
 import { miraDays, miraRankedDays, sessions, valorantSessions, voltaicDays } from "@/lib/matches"
 import { sectionMetadata } from "@/lib/metadata"
@@ -55,6 +55,7 @@ import { agente, REFERENCIAS as UNIVERSO_REFS, type Agente } from "@/lib/valoran
 
 /** A Rocket League season's tab on the ranked page: "Temporada 25". */
 const SEASON_LABEL = { pt: "Temporada", en: "Season" }
+const EVERY_SEASON = { pt: "Todas", en: "All" }
 
 /**
  * Pages under a section. In the content section, a game at
@@ -325,6 +326,14 @@ export default async function SectionSubpage({ params }: Props) {
           label: `${localize(SEASON_LABEL)} ${season}`,
           modes: MODES.map((mode) => ({ id: mode, label: mode, view: rocketLeagueView(inSeason(rocketLeague, season), mode, ranks, moments, season === CURRENT_SEASON) })),
         }))
+    // And every season together, the resets marked on the chart, once there's more than one.
+    if (seasons && seasons.length > 1) {
+      const name = localize(SEASON_LABEL)
+      const each = seasonsIn(rocketLeague)
+        .reverse()
+        .map((season) => ({ name: `${name} ${season}`, short: `${name[0]}${season}`, sessions: inSeason(rocketLeague, season), current: season === CURRENT_SEASON }))
+      seasons.push({ id: "todas", label: localize(EVERY_SEASON), modes: MODES.map((mode) => ({ id: mode, label: mode, view: everySeasonView(each, mode, ranks, moments) })) })
+    }
     return (
       <RankedPage
         game={game.id}

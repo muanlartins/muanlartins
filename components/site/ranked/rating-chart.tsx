@@ -49,7 +49,8 @@ function runs(length: number, test: (i: number) => boolean) {
  * squeezed against a day of few. Under the plot, a strip with every match's result (hollow when it has no value),
  * so a match nobody wrote the points for still counts; the line runs where the values are, dashed across the ones
  * without. Matches played while unranked are shaded. With `bands` (Valorant's ranks), the ranks it crossed stripe the
- * background, each with its emblem in the margin; otherwise round numbers. Dashed lines split the days. Hovering, a
+ * background, each with its emblem in the margin; otherwise round numbers. Dashed lines split the days. With every season in one
+ * chart, a line and its name open each, and the points don't join across the reset. Hovering, a
  * tap or the arrow keys read a match: its value, result, score, map, the change.
  */
 export function RatingChart({ series, bands, unit, label, missing }: { series: Point[]; bands?: Band[]; unit: string; label: string; missing: string }) {
@@ -68,7 +69,10 @@ export function RatingChart({ series, bands, unit, label, missing }: { series: P
   const narrow = width < 480
   const n = series.length
   const shaded = runs(n, (i) => !!series[i].match?.unranked)
-  const PAD = { left: banded ? (narrow ? 34 : 112) : 48, right: 64, top: shaded.length ? 30 : 16, bottom: 46 }
+  // Each season's slots: [first, last]. Without seasons, the whole chart is one stretch.
+  const seasons = series.flatMap((point, i) => (point.season ? [{ i, ...point.season }] : []))
+  const stretches = (seasons.length ? seasons.map(({ i }) => i) : [0]).map((from, k): [number, number] => [from, (seasons[k + 1]?.i ?? n) - 1])
+  const PAD = { left: banded ? (narrow ? 34 : 112) : 48, right: 64, top: (shaded.length ? 30 : 16) + (seasons.length ? 18 : 0), bottom: 46 }
   const valued = series.flatMap((point, i) => (point.value != null ? [i] : []))
   const values = valued.map((i) => series[i].value!)
   const axis = banded ? [] : ticks(Math.min(...values), Math.max(...values))
@@ -106,15 +110,19 @@ export function RatingChart({ series, bands, unit, label, missing }: { series: P
   const point = active !== undefined ? series[active] : undefined
   const match = point?.match
   // estimated values (lib/ranked.ts, estimatePoints) are on the dashed line, not the solid one
-  const solid = runs(n, (i) => series[i].value != null && !series[i].match?.estimated)
+  const solid = stretches.flatMap(([a, b]) => runs(b - a + 1, (i) => series[a + i].value != null && !series[a + i].match?.estimated).map(([from, to]): [number, number] => [a + from, a + to]))
   // the dashed stretches: before the first solid run, between runs and after the last, wherever there's a value
-  const dashed: [number, number][] = solid.length
-    ? [
-        ...(valued[0] < solid[0][0] ? [[valued[0], solid[0][0]] as [number, number]] : []),
-        ...solid.slice(1).map(([from], index) => [solid[index][1], from] as [number, number]),
-        ...(valued.at(-1)! > solid.at(-1)![1] ? [[solid.at(-1)![1], valued.at(-1)!] as [number, number]] : []),
-      ]
-    : [[valued[0], valued.at(-1)!]]
+  const dashed = stretches.flatMap(([a, b]): [number, number][] => {
+    const mine = valued.filter((i) => i >= a && i <= b)
+    if (!mine.length) return []
+    const drawn = solid.filter(([from]) => from >= a && from <= b)
+    if (!drawn.length) return [[mine[0], mine.at(-1)!]]
+    return [
+      ...(mine[0] < drawn[0][0] ? [[mine[0], drawn[0][0]] as [number, number]] : []),
+      ...drawn.slice(1).map(([from], index) => [drawn[index][1], from] as [number, number]),
+      ...(mine.at(-1)! > drawn.at(-1)![1] ? [[drawn.at(-1)![1], mine.at(-1)!] as [number, number]] : []),
+    ]
+  })
   const line = (from: number, to: number) => valued.filter((i) => i >= from && i <= to).map((i) => `${x(i)},${y(series[i].value!)}`).join(" ")
   const last = valued.at(-1)!
   const lastValue = series[last].value!
@@ -203,7 +211,23 @@ export function RatingChart({ series, bands, unit, label, missing }: { series: P
             </g>
           ))}
 
-          <polygon points={`${x(valued[0])},${bottom} ${line(0, n - 1)} ${x(last)},${bottom}`} fill={`url(#${gradient})`} />
+          {seasons.map(({ i, name, short }, k) => {
+            const left = i ? x(i) - gap / 2 : PAD.left
+            const room = (seasons[k + 1] ? x(seasons[k + 1].i) : width) - left
+            return (
+              <g key={i}>
+                {i > 0 && <line x1={left} x2={left} y1={8} y2={strip.y + strip.size} className="stroke-klein" strokeWidth={1.5} />}
+                <text x={left + (i ? 6 : 0)} y={18} className="fill-ink text-[12px] font-medium">
+                  {room >= 96 ? name : short}
+                </text>
+              </g>
+            )
+          })}
+
+          {stretches.map(([a, b]) => {
+            const mine = valued.filter((i) => i >= a && i <= b)
+            return mine.length > 0 && <polygon key={a} points={`${x(mine[0])},${bottom} ${line(a, b)} ${x(mine.at(-1)!)},${bottom}`} fill={`url(#${gradient})`} />
+          })}
           {/* Across matches without a value, or with an estimated one, the line goes on dashed through the estimates:
               what happened between wasn't written down. */}
           {dashed.map(([from, to]) => (
