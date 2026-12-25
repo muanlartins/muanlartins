@@ -19,7 +19,9 @@
 // Everything runs on the ceremony's own clock (`t`, seconds on the air): off the air it holds, and a capture frame by
 // frame gets the same scene. 30 frames a second, nothing drawn off the air.
 import { LUZ, G_SOLIDO, G_DOIS, cruda, metal, montarCenario } from "./podio/cenario.js"
+import { criarClima } from "./podio/clima.js"
 import { criarPlateia } from "./plateia3d.js"
+import { criarPes } from "./torcedor3d/pes.js"
 
 const L = 1920
 const A = 1080
@@ -103,7 +105,7 @@ export async function cerimoniaDoPodio(
   const corteEl = el("div", "po-corte")
   let desenho
   try {
-    desenho = criarDesenho(tela)
+    desenho = criarDesenho(tela, { hdr: true })
   } catch (e) {
     console.warn("pódio: sem WebGL", e)
     return null
@@ -179,11 +181,22 @@ export async function cerimoniaDoPodio(
   }
   const todosNoPodio = Object.values(degraus).flatMap((d) => d.pessoas)
   const direita = degraus[3].x + degraus[3].w / 2
+  const esquerda = degraus[2].x - degraus[2].w / 2
   const metade = Math.max(direita, -(degraus[2].x - degraus[2].w / 2))
   /** The podium's top (or the floor) under (x, z). */
   const chaoEm = (x, z) => {
     if (Math.abs(z) > FRENTE) return 0
     for (const d of Object.values(degraus)) if (Math.abs(x - d.x) < d.w / 2) return d.h
+    return 0
+  }
+  /** The same under a foot: the top's edge and the tread at the back too (scripts/podio/blender/pecas.py's bloco). */
+  const chaoDoPe = (x, z) => {
+    if (z > FRENTE + 0.05 || z < -FRENTE - 0.42) return 0
+    for (const d of Object.values(degraus)) {
+      if (Math.abs(x - d.x) > d.w / 2) continue
+      if (z > -FRENTE - 0.045) return d.h
+      return Math.abs(x - d.x) < Math.min(d.w - 0.3, 2.4) / 2 ? d.h / 2 : 0
+    }
     return 0
   }
 
@@ -341,6 +354,12 @@ export async function cerimoniaDoPodio(
       const osso = (n) => v.raiz.getObjectByName(n)
       a.ossos = { pescoco: osso("J_Bip_C_Neck"), peL: osso("J_Bip_L_Foot"), peR: osso("J_Bip_R_Foot") }
       a.esqueletos = unirEsqueletos(v.raiz)
+      v.raiz.rotation.order = "YXZ"
+      if (!daPlateia && !params.has("sempes")) {
+        a.pes = criarPes(v.raiz, { tam: H })
+        a.pes?.assentar(-a.pe)
+        if (a.pes) v.sobreAPose(() => a.pes.pisar(a.dt ?? 0, { solo: a.y, chao: chaoDoPe }))
+      }
       if (!daPlateia) a.peito = medirPeito(v, a)
       a.parado = primeira(v, "trocar_peso", "parado", "em_pe")
       a.andar = Math.random() < 0.65 ? primeira(v, "andar", "andar_solene") : primeira(v, "andar_solene", "andar") // each their own walk
@@ -350,8 +369,11 @@ export async function cerimoniaDoPodio(
       // the walk's own speed, so no foot slides (vivo.js's passada)
       // where each clip leaves this body's feet, measured now: later it would jolt a change of clip
       if (!daPlateia) for (const c of new Set([a.parado, a.andar, a.correr, a.titulo, ...a.festas, "acenar", "sim", "em_pe"])) v.chao(c)
-      a.velAndar = limitar((v.passada?.(a.andar) || 0) * E || 1.2, 0.85, 1.5)
-      a.velCorrer = limitar((v.passada?.(a.correr) || 0) * E || 2.4, 1.8, 3.2)
+      // (nominal: the clip's own on these legs; a short-legged one takes quicker steps, up to a point, to keep up)
+      a.nomAndar = (v.passada?.(a.andar) || 0) * E || 1.2
+      a.nomCorrer = (v.passada?.(a.correr, { noChao: true }) || 0) * E || 2.4
+      a.velAndar = Math.min(limitar(a.nomAndar, 0.95, 1.5), a.nomAndar * 1.45)
+      a.velCorrer = Math.min(limitar(a.nomCorrer, 2.3, 3.8), a.nomCorrer * 1.3)
       v.raiz.traverse((o) => {
         const u = o.material?.uniforms
         if (u?.uFator && !a.fatores.some((f) => f.u === u)) a.fatores.push({ u, base: u.uFator.value.clone() })
@@ -408,7 +430,8 @@ export async function cerimoniaDoPodio(
     .filter((m) => m.tipo === "plateia")
     .map((m) => ({ ...m, ala: m.bloco.startsWith("ala"), peso: (m.bloco.startsWith("ala") ? 30 : 0) + m.fila * 2.2 + (m.bloco.startsWith("ala") ? 0 : Math.abs(m.x) * 0.7) }))
     .sort((a, b) => a.peso - b.peso)
-  const torcida = plateia.slice(0, assentos.length).map((p, i) => {
+  // ?captura&semtorcida: only the ceremony's people (scripts/podio/auditoria.mjs)
+  const torcida = plateia.slice(0, params.has("semtorcida") ? 0 : assentos.length).map((p, i) => {
     const a = novoAtor(p.look, { login: p.login, nome: p.nome, daPlateia: true })
     const l = assentos[i]
     Object.assign(a, { x: l.x + entre(-0.07, 0.07), y: l.piso, z: l.z + entre(-0.05, 0.05), visivel: true })
@@ -428,12 +451,20 @@ export async function cerimoniaDoPodio(
     escuroAntes = -1
   })
   const foco = V(0, 1, 0) // where the crowd looks
+  const clima = params.has("semclima") ? null : criarClima({ desenho, w: L * ss, h: A * ss, cena, lugares: assentos.map((l) => ({ x: l.x, y: l.piso, z: l.z, giro: l.giro })), altura: H })
+  const sombreiam = new Set()
   const plateiaFaz = (tipo, forca = 0.7) => publico.evento(null, forca, tipo)
 
   /** What `a` plays from now: a clip once (then `depois`), or looping. */
   function tocar(a, nome, { depois = null, transicao = 0.35, de = 0, vel = 1 } = {}) {
     if (!a?.v || !nome) return
-    if (a.clipe !== nome) a.v.acao(nome, { transicao })
+    // the same one again: at rest it just goes on; a gesture starts over, blended from where it is
+    if (a.clipe === nome && nome === a.parado) {
+      a.vel = vel
+      a.depois = depois
+      return
+    }
+    a.v.acao(nome, { transicao, denovo: a.clipe === nome })
     a.clipe = nome
     a.tc = de
     a.vel = vel
@@ -443,6 +474,39 @@ export async function cerimoniaDoPodio(
   }
   const largar = (a) => tocar(a, a.parado, { de: entre(0, 3), vel: entre(0.85, 1.05), transicao: 0.45 })
 
+  /** Where a straight line from `p` to `q` would go through the podium (`folga` metres round it). */
+  function atravessa(p, q, folga) {
+    const [x0, x1, z1] = [esquerda - folga, direita + folga, FRENTE + folga]
+    let [de, ate] = [0, 1]
+    for (const [o, d, min, max] of [[p.x, q.x - p.x, x0, x1], [p.z, q.z - p.z, -z1 - 0.4, z1]]) {
+      if (Math.abs(d) < 1e-6) {
+        if (o < min || o > max) return false
+        continue
+      }
+      const [a, b] = [(min - o) / d, (max - o) / d].sort((m, n) => m - n)
+      de = Math.max(de, a)
+      ate = Math.min(ate, b)
+    }
+    return ate - de > 0.001
+  }
+  /** The way round the podium's corners, wherever the straight one goes through it. */
+  function contornar(ps) {
+    const f = 0.5
+    const cantos = [V(esquerda - f, 0, -FRENTE - 0.4 - f), V(esquerda - f, 0, FRENTE + f), V(direita + f, 0, FRENTE + f), V(direita + f, 0, -FRENTE - 0.4 - f)]
+    const novo = [ps[0]]
+    for (let i = 1; i < ps.length; i++) {
+      const [p, q] = [ps[i - 1], ps[i]]
+      if (atravessa(p, q, 0.3)) {
+        const voltas = []
+        for (let c = 0; c < 4; c++) for (const s of [0, 1, -1]) voltas.push(s ? [cantos[c], cantos[(c + s + 4) % 4]] : [cantos[c]])
+        const comp = (v) => [p, ...v, q].reduce((t, x, k, l) => (k ? t + x.distanceTo(l[k - 1]) : 0), 0)
+        const boa = voltas.filter((v) => [p, ...v, q].every((x, k, l) => !k || !atravessa(l[k - 1], x, 0.3))).sort((x, y) => comp(x) - comp(y))[0]
+        if (boa) novo.push(...boa.map((x) => x.clone()))
+      }
+      novo.push(q)
+    }
+    return novo
+  }
   /**
    * `a` goes through `pontos` ({ x, z }) along a smooth curve, easing in and out, the legs at the pace of the floor.
    * `subir`: [[metres along from the end, height]…], the steps up at the end of it.
@@ -450,7 +514,8 @@ export async function cerimoniaDoPodio(
   function irPor(a, pontos, { correndo = false, subir = null, chega = null } = {}) {
     if (!a?.v) return Promise.resolve()
     a.livre = false
-    const ps = [V(a.x, 0, a.z), ...pontos.map((p) => V(p.x, 0, p.z))].filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > 0.04)
+    const caminho = [V(a.x, 0, a.z), ...pontos.map((p) => V(p.x, 0, p.z))]
+    const ps = (subir || a.y > 0.05 ? caminho : contornar(caminho)).filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > 0.04)
     if (ps.length < 2) return Promise.resolve()
     const curva = ps.length > 2 ? new THREE.CatmullRomCurve3(ps, false, "centripetal", 0.5) : new THREE.LineCurve3(ps[0], ps[1])
     curva.arcLengthDivisions = 160
@@ -458,15 +523,32 @@ export async function cerimoniaDoPodio(
     const max = (correndo ? a.velCorrer : a.velAndar) * a.passo
     const vai = correndo ? a.correr : a.andar
     return new Promise((ok) => {
-      a.rota = { curva, comp, s: 0, v: Math.min(max, a.rota?.v ?? 0), max, ac: correndo ? 3.4 : 2.0, y0: a.y, subir, ok, chega, nominal: correndo ? a.velCorrer : a.velAndar }
-      if (a.clipe !== vai) tocar(a, vai, { transicao: 0.4, de: entre(0, 0.5) })
+      a.rota = { curva, comp, s: 0, v: Math.min(max, a.rota?.v ?? 0), max, ac: correndo ? 3.4 : 2.0, y0: a.y, subir, ok, chega, nominal: correndo ? a.nomCorrer : a.nomAndar }
+      if (a.clipe !== vai) tocar(a, vai, { transicao: 0.4, de: entre(0, a.v.duracao(vai) || 1) }) // nobody in step with anybody
     })
+  }
+  /** Whoever walks ahead, close and slower: 1 the way is clear … 0 wait. */
+  function ceder(a, r, dt) {
+    let k = 1
+    const fx = Math.sin(a.giro)
+    const fz = Math.cos(a.giro)
+    for (const b of atores) {
+      if (b === a || b.daPlateia || !b.rota || !b.visivel || Math.abs(b.y - a.y) > 0.3) continue
+      const d = Math.hypot(b.x - a.x, b.z - a.z)
+      if (d > 1.05 || d < 0.01) continue
+      const nele = ((b.x - a.x) * fx + (b.z - a.z) * fz) / d
+      // side by side is company; face to face, the one who came later waits
+      if (nele < 0.55 || (Math.cos(a.giro - b.giro) < 0 && atores.indexOf(a) < atores.indexOf(b))) continue
+      k = Math.min(k, limitar((d - 0.6) / 0.4, 0, 1))
+    }
+    r.espera = k < 0.5 ? (r.espera ?? 0) + dt : 0
+    return r.espera > 1.6 ? 1 : k
   }
   function andarNaRota(a, dt) {
     const r = a.rota
     const falta = r.comp - r.s
     // no faster than what still stops at the end
-    const alvo = Math.min(r.max, Math.sqrt(2 * r.ac * 0.8 * Math.max(0, falta)) + 0.12)
+    const alvo = Math.min(r.max, Math.sqrt(2 * r.ac * 0.8 * Math.max(0, falta)) + 0.12) * ceder(a, r, dt)
     r.v += limitar(alvo - r.v, -r.ac * 2 * dt, r.ac * dt)
     r.s = Math.min(r.comp, r.s + r.v * dt)
     const k = r.s / r.comp
@@ -475,7 +557,7 @@ export async function cerimoniaDoPodio(
     if (falta > 0.12) a.giroQuer = Math.atan2(adiante.x - p.x, adiante.z - p.z)
     a.x = p.x
     a.z = p.z
-    a.vel = limitar(r.v / r.nominal, 0.45, 1.25)
+    a.vel = limitar(r.v / r.nominal, 0.35, 1.6)
     if (r.subir) {
       let y = r.y0
       for (const [antes, h] of r.subir) y += (h - y) * suave((r.s - (r.comp - antes) + 0.17) / 0.34)
@@ -535,7 +617,8 @@ export async function cerimoniaDoPodio(
     }
     if (a.giroQuer != null) {
       const d = angDif(a.giro, a.giroQuer)
-      const quer = limitar(d * 6, -4.2, 4.2)
+      const rapido = a.rota ? 4.2 : 3.1 // where they stand, no faster than their feet can follow
+      const quer = limitar(d * 6, -rapido, rapido)
       a.vGiro = (a.vGiro ?? 0) + (quer - (a.vGiro ?? 0)) * (1 - Math.exp(-dt * 12))
       a.giro += a.vGiro * dt
     }
@@ -543,7 +626,22 @@ export async function cerimoniaDoPodio(
     // this body's feet on the floor in every clip, eased across the change of clip
     a.chao += ((v.chao?.(a.clipe) ?? 0) * E - a.chao) * (1 - Math.exp(-dt * 9))
     v.raiz.position.set(a.x, a.y + a.pe - a.chao, a.z)
-    v.raiz.rotation.y = a.giro
+    // the weight goes where the speed does: into the start, back at the stop, into the bend
+    a.dt = dt
+    const anda = Math.hypot(a.x - (a.x0 ?? a.x), a.z - (a.z0 ?? a.z))
+    if (anda > 0.5) {
+      a.pes?.soltar()
+      a.va = 0
+    }
+    const va = anda > 0.5 ? 0 : anda / dt
+    const ace = limitar((va - (a.va ?? va)) / dt, -6, 6)
+    a.va = va
+    a.x0 = a.x
+    a.z0 = a.z
+    const solta = 1 - Math.exp(-dt * 5)
+    a.pende = (a.pende ?? 0) + (limitar(ace * 0.035 + (a.clipe === a.correr ? 0.07 : 0.012) * Math.min(1, va), -0.09, 0.16) - (a.pende ?? 0)) * solta
+    a.tomba = (a.tomba ?? 0) + (limitar(-va * (a.vGiro ?? 0) * 0.045, -0.13, 0.13) - (a.tomba ?? 0)) * solta
+    v.raiz.rotation.set(a.pende, a.giro, a.tomba)
     let olha = a.espia ?? 0
     if (a.aceno) olha = a.aceno.S === "R" ? -0.65 : 0.65
     else if (a.olharPara) olha = limitar(angDif(a.giro, Math.atan2(a.olharPara.x - a.x, a.olharPara.z - a.z)), -0.95, 0.95)
@@ -565,17 +663,22 @@ export async function cerimoniaDoPodio(
     if (a.palmas) {
       const p = a.palmas
       if (estado.t > p.ate) a.palmas = null
-      const abre = 0.03 + p.amp * Math.pow(Math.abs(Math.sin((estado.t - p.desde) * p.freq * Math.PI)), 0.7)
+      const bate = 0.5 - 0.5 * Math.cos((estado.t - p.desde) * p.freq * Math.PI * 2)
+      const abre = 0.028 + p.amp * 1.25 * bate * (0.85 + 0.15 * Math.sin((estado.t - p.desde) * 1.7))
       a.maos = a.palmas ? { L: juntoDe(a, -abre, p.alto, 0.32), R: juntoDe(a, abre, p.alto, 0.32) } : {}
     }
-    const vaiPara = {}
+    const vaiPara = { peso: {}, atras: true }
     for (const S of ["L", "R"]) {
       const alvo = a.maos?.[S] ?? null
-      const casa = juntoDe(a, S === "R" ? 0.3 : -0.3, 0.6, 0.06)
-      const m = (a.mao[S] ??= { k: 0, p: casa.clone() })
-      m.k = limitar(m.k + (alvo ? dt : -dt) / 0.28, 0, 1)
-      if (alvo) m.p.copy(alvo)
-      if (m.k > 0.01) vaiPara[S] = casa.lerp(m.p, suave(m.k))
+      const m = (a.mao[S] ??= { k: 0, p: V() })
+      // where it was held goes along with the body while the arm lets go of it
+      if (alvo) m.junto = a.v.raiz.worldToLocal(m.p.copy(alvo).clone())
+      else if (m.k > 0.01 && m.junto) m.p.copy(a.v.raiz.localToWorld(m.junto.clone()))
+      m.k = limitar(m.k + (alvo ? dt : -dt) / 0.34, 0, 1)
+      if (m.k > 0.01) {
+        vaiPara[S] = m.p
+        vaiPara.peso[S] = suave(m.k)
+      }
     }
     v.alcancar(vaiPara)
     v.emocao(a.humor)
@@ -583,7 +686,7 @@ export async function cerimoniaDoPodio(
   }
   function sombraDe(a) {
     const o = a.ossos
-    cenario.sombra(a.x, a.y, a.z, 0.42, 0.42)
+    cenario.sombra(a.x, a.y, a.z, 0.42, a.daPlateia || !clima ? 0.42 : 0.2)
     if (a.daPlateia || !o?.peL || !o.peR) return
     for (const p of [o.peL, o.peR]) {
       p.getWorldPosition(vA)
@@ -1031,7 +1134,7 @@ export async function cerimoniaDoPodio(
         fragmentShader: `uniform vec3 uCor; uniform vec3 uCor2; varying float vA; varying float vS; varying float vQ;
           void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(1.0 - r, 0.0), 1.6) * vA; if (a < 0.004) discard;
             vec3 c = mix(mix(uCor, uCor2, step(0.75, vS)), vec3(1.0, 0.97, 0.9), max(vQ, smoothstep(0.6, 0.0, r) * 0.55));
-            gl_FragColor = vec4(c * a * 2.2, a); }`,
+            gl_FragColor = vec4(c * a * 3.4, a); }`,
       }),
     )
     m.frustumCulled = false
@@ -1058,7 +1161,7 @@ export async function cerimoniaDoPodio(
   // --- Smoke out of the gate ----------------------------------------------------------------------------------------------
   const fumacaTex = pintura(128, 128, (g, w) => {
     const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
-    r.addColorStop(0, "rgba(255,255,255,0.42)")
+    r.addColorStop(0, "rgba(255,255,255,0.26)")
     r.addColorStop(0.5, "rgba(255,255,255,0.16)")
     r.addColorStop(1, "rgba(255,255,255,0)")
     g.fillStyle = r
@@ -1114,21 +1217,23 @@ export async function cerimoniaDoPodio(
       return { pos: [d.x * 0.8 + 0.9 - t * 0.12, d.h + 1.25, FRENTE + dist], alvo: [d.x, d.h + 0.62, 0], fov: Math.max(21, campo(largura, dist) - Math.min(2, t * 0.3)) }
     },
     suspense: (t) => ({ pos: [0, 1.75, 6.6 - t * 0.45], alvo: [0, 3.55, PORTAO_Z], fov: 39 }),
+    // both of them, the bearer ahead on the left and whoever gives the medals clear beside them
     chegada: (t) => {
       const [x, z] = media([mestre])
-      return { pos: [x * 0.75 + 0.9, 1.45, Math.min(z + 3.3, 5.6)], alvo: [x - 0.1, 0.98, z], fov: 27 - Math.min(2, t * 0.4) }
+      return { pos: [x + 1.75, 1.7, Math.min(z + 4.3, 6.2)], alvo: [x - 0.12, 0.95, z + 0.35], fov: 29 - Math.min(2, t * 0.35) }
     },
     // round the podium's corner, from its right
     esquina: () => {
       const { x, z } = mestre
       // a wide step full of people would hide them: from over their heads
-      const pos = degraus[3].pessoas.length > 2 ? [2.4, 4.3, 4.4] : [direita + 1.9, 1.5, 3.7]
-      return { pos, alvo: [x - 0.15, 0.95, z], fov: limitar(campo(2.9, Math.hypot(pos[0] - x, pos[2] - z)), 24, 40) }
+      const pos = degraus[3].pessoas.length > 2 ? [2.4, 4.3, 4.4] : [direita + 2.9, 2.35, 4.6]
+      return { pos, alvo: [x - 0.15, 0.95, z], fov: limitar(campo(3.5, Math.hypot(pos[0] - x, pos[2] - z)), 24, 40) }
     },
-    // the two of them in profile, so both faces show, the bearer beyond
+    // the two of them from three quarters, in front of the others on the podium: both faces, and nobody between
     entrega: (r) => (t) => {
       const h = r.degrau.h
-      return { pos: [r.x + 3.5, 1.3 + h * 0.75, Z_ENTREGA + (r.degrau.n === 3 ? 0.6 : 0.28) + t * 0.04], alvo: [r.x - 0.1, 0.92 + h * 0.95, r.z * 0.55 + Z_ENTREGA * 0.45], fov: 31 - Math.min(1.5, t * 0.3) }
+      const meio = (r.z + Z_ENTREGA) / 2
+      return { pos: [r.x + 2.75 - t * 0.05, 1.5 + h * 0.9, Z_ENTREGA + 2.35 + t * 0.03], alvo: [r.x - 0.12, 0.84 + h * 0.8, meio], fov: 34 - Math.min(2, t * 0.35) }
     },
     // on the medal, over the shoulder of whoever gave it
     peito: (r) => (t) => ({ pos: [r.x + 0.95 - t * 0.05, r.degrau.h + 1.0, r.z + 3.0], alvo: [r.x, r.degrau.h + 0.78, r.z], fov: 25 - Math.min(2, t * 0.6) }),
@@ -1148,6 +1253,10 @@ export async function cerimoniaDoPodio(
     cam.de = dur ? { pos: cam.pos.clone(), alvo: cam.alvo.clone(), fov: cam.fov } : null
     cam.dur = dur
     cam.plano = p
+    const q = p(0)
+    const perto = Math.hypot(...q.pos.map((x, i) => x - q.alvo[i]))
+    // a long lens on someone close throws what's behind them out of focus; the wides keep it all
+    clima?.desfocar(limitar((9.5 - perto) / 4.5, 0, 1) * limitar((44 - q.fov) / 12, 0, 1), !dur)
     if (!dur) for (const q of todosNoPodio) q.rotulo.classList.remove("on")
     cam.desde = estado.t
   }
@@ -1240,6 +1349,7 @@ export async function cerimoniaDoPodio(
       }
       if (a.visivel) sombraDe(a)
     }
+    clima?.seguir(foco, estado.segue ?? 0)
     ondas(dt)
     publico.olharPara(foco)
     publico.atualizar(s, dt, { a: estado.animo, b: estado.animo })
@@ -1276,8 +1386,17 @@ export async function cerimoniaDoPodio(
       f.s.material.opacity = Math.sin(Math.PI * Math.min(1, k * 1.25)) * 0.5
     }
     mover(dt)
+    clima?.atualizar(dt, s)
     publico.enquadrar(camera, A)
-    if (!estado.cego) desenho.desenhar(cena, camera, ss, Math.max(2.5, cam.pos.distanceTo(cam.alvo)))
+    if (!estado.cego) {
+      const dist = Math.max(2.5, cam.pos.distanceTo(cam.alvo))
+      if (clima) {
+        sombreiam.clear()
+        for (const a of atores) if (!a.daPlateia && a.v && a.visivel) sombreiam.add(a.v.raiz)
+        for (const o of [taca, almofada]) sombreiam.add(o)
+        clima.desenhar(cena, camera, ss, dist, sombreiam)
+      } else desenho.desenhar(cena, camera, ss, dist)
+    }
     custo += (performance.now() - inicio - custo) * 0.05
     flash *= Math.exp(-dt * 3.4)
     clarao.style.opacity = flash > 0.01 ? (flash * 0.55).toFixed(3) : "0"
@@ -1367,11 +1486,12 @@ export async function cerimoniaDoPodio(
         acenarAndando(a, entre(5, 6.2), entre(1.2, 2), k % 2 ? "L" : "R")
       }
       const atras = -FRENTE - 0.95
-      const meioX = p.pista + (p.x - p.pista) * 0.45
-      const perto = Math.abs(p.x - p.pista) < 0.6
+      // down the carpet to past the last rope (its posts at x ±1.22, z −2.85), then along behind the podium to their place
+      const lateral = p.x - p.pista
+      const perto = Math.abs(lateral) < 0.7
       await irPor(
         a,
-        [{ x: p.pista, z: PORTAO_Z + 1.2 }, { x: p.pista, z: -3.9 }, ...(perto ? [] : [{ x: meioX, z: -2.6 }]), { x: p.x, z: atras }, { x: p.x, z: -FRENTE + 0.1 }, { x: p.x, z: p.z }],
+        [{ x: p.pista, z: PORTAO_Z + 1.2 }, { x: p.pista, z: perto ? -3 : -3.3 }, ...(perto ? [] : [{ x: p.pista + Math.sign(lateral) * 0.35, z: -2.42 }, { x: p.x - Math.sign(lateral) * 0.5, z: -1.98 }]), { x: p.x, z: atras }, { x: p.x, z: -FRENTE + 0.1 }, { x: p.x, z: p.z }],
         { correndo, subir: [[p.z + FRENTE + 0.36, d.h / 2], [p.z + FRENTE - 0.06, d.h]] },
       )
       if (!vivo()) return
@@ -1390,7 +1510,8 @@ export async function cerimoniaDoPodio(
     })
     await ateQue(() => gente.every((a) => !a.v) || gente.some((a) => a.v && a.z > -6.9))
     corte(plano.tapete(gente))
-    // the crowd follows them all the way
+    // the crowd follows them all the way, and the follow spot
+    estado.segue = 1
     const segue = (dt) => {
       const [x, z] = media(gente)
       foco.set(x, 1.3, z)
@@ -1600,6 +1721,9 @@ export async function cerimoniaDoPodio(
   async function suspense() {
     // the suspense
     estado.fase = "suspense"
+    clima?.noite(1)
+    clima?.celulares(1)
+    estado.segue = 0
     cenario.escurecer(1)
     modoFachos = "busca"
     corte(plano.suspense)
@@ -1615,6 +1739,10 @@ export async function cerimoniaDoPodio(
   async function campeoes() {
     // the champions run out to the roar
     estado.fase = "1º"
+    clima?.noite(0)
+    clima?.celulares(0)
+    clima?.flashes(1)
+    depois(9, () => clima?.flashes(0.25))
     flash = 1
     cenario.escurecer(0)
     cenario.clarao(cruda(METAIS[1]), 0.6)
@@ -1638,6 +1766,7 @@ export async function cerimoniaDoPodio(
   async function medalhasTodas() {
     // the medals
     estado.fase = "medalhas"
+    estado.segue = 1
     await esperarTodos([mestre, bandeja], 3)
     if (mestre?.v) {
       corte(plano.portaoCheio)
@@ -1645,12 +1774,13 @@ export async function cerimoniaDoPodio(
       abrirPortao("#ffe3b0", 0.5)
       const dMedalhas = falar("medalhas")
       Object.assign(mestre, { passo: 1.14, x: 0.36, z: PORTAO_Z - 0.7, y: 0, giro: 0, giroQuer: 0, visivel: true, humor: "alegre" })
-      if (bandeja?.v) Object.assign(bandeja, { passo: 1.14, x: -0.36, z: PORTAO_Z - 1.6, y: 0, giro: 0, giroQuer: 0, visivel: true })
+      if (bandeja?.v) Object.assign(bandeja, { passo: 1.14, x: -0.36, z: PORTAO_Z - 0.35, y: 0, giro: 0, giroQuer: 0, visivel: true })
       levaAlmofada = true
       await pausa(0.5)
       const volta = direita + 0.95
-      const rota = (dx, dz) => [{ x: 0.36 * Math.sign(dx || 1), z: PORTAO_Z + 1.4 }, { x: 0.6 + dx, z: -3.7 }, { x: volta * 0.72 + dx * 0.6, z: -2.35 }, { x: volta + dx, z: -0.7 }, { x: volta - 0.15 + dx, z: Z_ENTREGA + dz }]
-      void [irPor(mestre, rota(0, 0)), bandeja?.v ? pausa(0.35).then(() => irPor(bandeja, rota(-0.05, 0.6))) : null]
+      const rota = (dx, dz) => [{ x: dx > 0.1 ? -0.36 : 0.36, z: PORTAO_Z + 1.4 }, { x: dx > 0.1 ? -0.1 : 0.4, z: -3.4 }, { x: 1.15 + dx * 0.4, z: -2.3 - dx * 0.2 }, { x: volta * 0.66 + dx * 0.5, z: -2.05 - dx * 0.6 }, { x: volta + dx, z: -0.7 }, { x: volta - 0.15 + dx, z: Z_ENTREGA + dz }]
+      // the bearer half a step ahead, on the outside of the bend: at the podium they're already past the first medal
+      void [bandeja?.v ? irPor(bandeja, rota(0.42, 0.62)) : null, pausa(0.55).then(() => irPor(mestre, rota(-0.02, 0)))]
       plateiaFaz("palmas", 0.8)
       som("palmas-longas")
       acenarAndando(mestre, 1.3, 2.4, "R")
@@ -1743,6 +1873,7 @@ export async function cerimoniaDoPodio(
     if (!vivo()) return
     // the end: the cup up, whoever gave the medals to the front of it all, the fireworks
     estado.fase = "final"
+    clima?.flashes(1)
     foco.set(0, 1.5, 0)
     estado.animo = 0.6
     plateiaFaz("palmas", 0.9)
@@ -1815,6 +1946,7 @@ export async function cerimoniaDoPodio(
       for (const a of atores) a.v?.descartar()
       for (const t of texturas) t.dispose()
       cenario.descartar()
+      clima?.descartar()
       desenho.descartar(true)
       for (const e of [tela, rotulos, letreiro, clarao, corteEl]) e.remove()
     },

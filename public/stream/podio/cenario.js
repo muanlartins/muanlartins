@@ -55,7 +55,7 @@ const assado = (t) =>
         vec3 a = texture2D(tA, vUv).rgb; vec3 c = mix(a, texture2D(tB, vUv).rgb, uPenumbra);
         vec3 p = texture2D(tP, vUv).rgb * uPortao;
         c = 1.0 - (1.0 - c) * (1.0 - min(p, 0.98)); // light over light, never burnt flat
-        c += a * uClarao;
+        c += a * uClarao + p * p * 0.12;
         gl_FragColor = vec4(c, 1.0);
       }`,
   })
@@ -162,7 +162,7 @@ export async function montarCenario({ tam, n3 }) {
           vertexShader: VERT,
           fragmentShader: /* glsl */ `uniform float uPenumbra; varying vec3 vN; varying vec3 vW;
             void main(){ float f = max(dot(normalize(vN), normalize(cameraPosition - vW)), 0.0);
-              gl_FragColor = vec4(mix(vec3(1.0, 0.74, 0.38), vec3(1.0, 0.96, 0.84), f * f) * mix(1.0, 0.8, uPenumbra), 1.0); }`,
+              gl_FragColor = vec4(mix(vec3(1.0, 0.74, 0.38), vec3(1.0, 0.96, 0.84), f * f) * mix(2.6, 2.2, uPenumbra), 1.0); }`, // over white: they glow (clima.js)
         })
       else if (nome.startsWith("fio")) o.material = new THREE.MeshBasicMaterial({ color: cruda("#1c1e2a") })
       else o.material = mat
