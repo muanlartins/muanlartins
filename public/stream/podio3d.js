@@ -304,6 +304,18 @@ export async function cerimoniaDoPodio(
   // --- The people ------------------------------------------------------------------------------------------------------
   const atores = []
   const primeira = (v, ...nomes) => nomes.find((x) => x && v?.tem(x)) ?? null
+  /** The kit's pieces come each with a copy of the same skeleton (some 17 a person, each sent to the GPU every pass). */
+  function unirEsqueletos(raiz) {
+    const vistos = []
+    raiz.traverse((o) => {
+      if (!o.isSkinnedMesh) return
+      const e = o.skeleton
+      const igual = vistos.find((v) => v.bones.length === e.bones.length && v.bones.every((b, i) => b === e.bones[i]) && v.boneInverses.every((m, i) => m.elements.every((x, k) => Math.abs(x - e.boneInverses[i].elements[k]) < 1e-5)))
+      if (igual) o.skeleton = igual
+      else vistos.push(e)
+    })
+    return vistos.length
+  }
   function novoAtor(look, { login, nome, daPlateia = false } = {}) {
     const a = {
       login, nome, daPlateia, v: null, x: 0, y: 0, z: 0, giro: 0, giroQuer: null, visivel: false,
@@ -328,6 +340,7 @@ export async function cerimoniaDoPodio(
       a.pe = -new THREE.Box3().setFromObject(v.raiz, true).min.y
       const osso = (n) => v.raiz.getObjectByName(n)
       a.ossos = { pescoco: osso("J_Bip_C_Neck"), peL: osso("J_Bip_L_Foot"), peR: osso("J_Bip_R_Foot") }
+      a.esqueletos = unirEsqueletos(v.raiz)
       if (!daPlateia) a.peito = medirPeito(v, a)
       a.parado = primeira(v, "trocar_peso", "parado", "em_pe")
       a.andar = primeira(v, "andar_solene", "andar")
@@ -730,7 +743,7 @@ export async function cerimoniaDoPodio(
       const x = p.getX(i) / 0.4
       const z = p.getZ(i) / 0.33
       const cheio = (1 - x ** 4) * (1 - z ** 4)
-      p.setY(i, p.getY(i) * (0.28 + 0.85 * cheio ** 0.5))
+      p.setY(i, p.getY(i) * (0.28 + 0.85 * Math.sqrt(Math.max(0, cheio))))
       const puxa = 1 - 0.05 * (1 - Math.abs(x * z))
       p.setX(i, p.getX(i) * puxa)
       p.setZ(i, p.getZ(i) * puxa)
@@ -1050,7 +1063,7 @@ export async function cerimoniaDoPodio(
     },
     // on the medal, over the shoulder of whoever gave it
     peito: (r) => (t) => ({ pos: [r.x + 0.95 - t * 0.05, r.degrau.h + 1.0, r.z + 3.0], alvo: [r.x, r.degrau.h + 0.78, r.z], fov: 25 - Math.min(2, t * 0.6) }),
-    torcida: (lado) => (t) => ({ pos: [lado * (2.0 + t * 0.12), 1.85, 0.4], alvo: [lado * 4.7, 1.35, -5], fov: 33 }),
+    torcida: (lado) => (t) => ({ pos: [lado * (0.9 + t * 0.12), 1.75, -1.25], alvo: [lado * 4.5, 1.55, -5], fov: 40 }),
     ala: (lado) => (t) => ({ pos: [lado * 3.4, 1.7, 3.4 - t * 0.1], alvo: [lado * 9.4, 1.0, 0.3], fov: 32 }),
     taca: (r) => (t) => ({ pos: [r.x - 0.9 + t * 0.12, r.degrau.h + 0.75, r.z + 4.6], alvo: [r.x, r.degrau.h + 1.05, r.z], fov: 30 }),
   }
@@ -1093,6 +1106,7 @@ export async function cerimoniaDoPodio(
   let ultimo = 0
   let antes = performance.now()
   let flash = 0
+  let custo = 0 // ms a frame takes on the CPU
   let escuroAntes = -1
   const mostraNomes = { quais: () => false }
   const PENUMBRA = new THREE.Color(0.4, 0.45, 0.74)
@@ -1115,6 +1129,7 @@ export async function cerimoniaDoPodio(
     const dt = Math.min(0.1, (agora - antes) / 1000)
     antes = agora
     if (!noAr() || dt <= 0) return
+    const inicio = performance.now()
     estado.t += dt
     estado.dt = dt
     estado.quadros++
@@ -1133,10 +1148,11 @@ export async function cerimoniaDoPodio(
     prepararMaos()
     for (const a of atores) {
       if (!a.v) continue
-      a.v.raiz.visible = a.visivel
-      if (!a.visivel) continue
-      if (!a.daPlateia) animar(a, dt)
-      sombraDe(a)
+      if (!a.daPlateia) {
+        a.v.raiz.visible = a.visivel
+        if (a.visivel) animar(a, dt)
+      }
+      if (a.visivel) sombraDe(a)
     }
     estado.animo += (0.08 - estado.animo) * (1 - Math.exp(-dt * 0.25))
     publico.olharPara(foco)
@@ -1168,7 +1184,9 @@ export async function cerimoniaDoPodio(
       f.s.material.opacity = Math.sin(Math.PI * Math.min(1, k * 1.25)) * 0.5
     }
     mover(dt)
-    desenho.desenhar(cena, camera, ss, Math.max(2.5, cam.pos.distanceTo(cam.alvo)))
+    publico.enquadrar(camera, A)
+    if (!estado.cego) desenho.desenhar(cena, camera, ss, Math.max(2.5, cam.pos.distanceTo(cam.alvo)))
+    custo += (performance.now() - inicio - custo) * 0.05
     flash *= Math.exp(-dt * 3.4)
     clarao.style.opacity = flash > 0.01 ? (flash * 0.55).toFixed(3) : "0"
     // the names over the heads
@@ -1178,7 +1196,7 @@ export async function cerimoniaDoPodio(
       p.rotulo.classList.toggle("on", !!mostra)
       if (!mostra) continue
       const c = a.v.cabeca()
-      vA.set(a.x, c ? c.getWorldPosition(vA).y + 0.62 : a.y + H, a.z).project(camera)
+      vA.set(a.x, c ? c.getWorldPosition(vA).y + 0.5 : a.y + H, a.z).project(camera)
       p.rotulo.style.transform = `translate(${(((vA.x + 1) / 2) * L).toFixed(1)}px, ${(((1 - vA.y) / 2) * A).toFixed(1)}px)`
     }
   }
@@ -1209,7 +1227,7 @@ export async function cerimoniaDoPodio(
     const ate = estado.t + seg
     return ateQue(() => prontos || estado.t > ate)
   }
-  function abrirPortao(cor, luz = 1.15) {
+  function abrirPortao(cor, luz = 0.6) {
     const c = cruda(cor).lerp(cruda("#ffffff"), 0.3)
     cenario.portao(1, luz, c)
     soltarFumaca(c)
@@ -1235,7 +1253,7 @@ export async function cerimoniaDoPodio(
     noTelao(`${n}º lugar`, "", { cor: METAIS[n] })
     await Promise.all([esperarTodos(gente, 5), pausa(correndo ? 0.25 : 1.1)])
     if (!vivo()) return
-    abrirPortao(METAIS[n], n === 1 ? 1.45 : 1.1)
+    abrirPortao(METAIS[n], n === 1 ? 0.8 : 0.55)
     plateiaFaz(n === 1 ? "festa" : "palmas", n === 1 ? 1 : 0.6)
     // in twos inside the passage, the captain ahead
     const fila = [...d.pessoas].sort((a, b) => (b === d.pessoas[0]) - (a === d.pessoas[0]))
@@ -1515,7 +1533,7 @@ export async function cerimoniaDoPodio(
     if (mestre?.v) {
       corte(plano.portao)
       foco.set(0, 1.2, PORTAO_Z + 1)
-      abrirPortao("#ffe3b0", 0.95)
+      abrirPortao("#ffe3b0", 0.5)
       const dMedalhas = falar("medalhas")
       Object.assign(mestre, { x: 0.36, z: PORTAO_Z - 1.3, y: 0, giro: 0, giroQuer: 0, visivel: true, humor: "alegre" })
       if (bandeja?.v) Object.assign(bandeja, { x: -0.36, z: PORTAO_Z - 2.3, y: 0, giro: 0, giroQuer: 0, visivel: true })
@@ -1617,7 +1635,7 @@ export async function cerimoniaDoPodio(
       return estado.quadros
     },
     // for trying a shot out: scripts/podio/foto.mjs
-    ...(params.has("captura") ? { cena, camera, plano, corte, estado, degraus, cenario, desenho, mestre, bandeja, publico } : {}),
+    ...(params.has("captura") ? { cena, camera, plano, corte, estado, degraus, cenario, desenho, mestre, bandeja, publico, THREE, atores, custo: () => `${custo.toFixed(1)} ms, ${desenho.renderer.info.render.triangles} tri` } : {}),
     descartar() {
       estado.vivo = false
       agenda.length = 0

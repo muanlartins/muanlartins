@@ -8,6 +8,7 @@ let antes = 0
 for (const s of quando.split(",").map(Number)) {
   await p.avancar(s - antes)
   antes = s
+  console.log(s, await p.pg.evaluate(() => window.__podio?.fase))
   await p.pg.screenshot({ path: `${saida}-${String(s).padStart(5, "0")}.jpg`, type: "jpeg", quality: 88 })
 }
 console.log("fase", await p.pg.evaluate(() => window.__podio?.fase), `${antes} s em ${((Date.now() - t0) / 1000).toFixed(0)} s`)

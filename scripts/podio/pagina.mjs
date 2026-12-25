@@ -43,8 +43,16 @@ export async function abrir(b, extra = "", { escala = 1, relogio = true } = {}) 
     get t() {
       return t
     },
+    /** On by `seg` seconds, only the last frames drawn. */
     async avancar(seg) {
-      for (let i = 0; i < seg * FPS; i++) await quadro()
+      const n = Math.round(seg * FPS)
+      const cego = (c) => pg.evaluate((x) => window.__podio && (window.__podio.estado.cego = x), c)
+      await cego(true)
+      for (let i = 0; i < n; i++) {
+        if (i === n - 2) await cego(false)
+        await quadro()
+      }
+      await cego(false)
     },
   }
 }

@@ -11,6 +11,17 @@ SITE, API, NARRADOR = "https://muanlartins.com.br", "https://wtpv8afsak.execute-
 os.makedirs(FALAS, exist_ok=True)
 cache, trava = {}, threading.Lock()
 
+MEDIR = """<script>
+let antes = null
+setInterval(() => {
+  const p = window.__podio
+  if (!p) return
+  const q = { q: p.quadros, t: performance.now() }
+  if (antes) fetch("/relatorio", { method: "POST", body: `${p.fase.padEnd(10)} ${((q.q - antes.q) / ((q.t - antes.t) / 1000)).toFixed(1)} fps  ${p.custo()}` })
+  antes = q
+}, 3000)
+</script>"""
+
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=RAIZ, **k)
     def log_message(s, *a): pass
@@ -43,10 +54,17 @@ class H(http.server.SimpleHTTPRequestHandler):
             return s.enviar(200, open(MOVIMENTOS, "rb").read(), "model/gltf-binary")
         if caminho.startswith("/api/"): return s.passar(API + s.path[4:], "application/json")
         if caminho.startswith("/personagens/"): return s.passar(SITE + s.path, "application/octet-stream")
+        if "medir" in s.path and caminho.endswith("campeonato.html"):
+            # fps.sh: the page tells its frames a second as it goes
+            pagina = open(os.path.join(RAIZ, caminho[1:]), encoding="utf-8").read()
+            return s.enviar(200, pagina.replace("</body>", MEDIR + "</body>").encode(), "text/html; charset=utf-8")
         return super().do_GET()
     def do_OPTIONS(s): s.enviar(204, b"", "text/plain")
     def do_POST(s):
         corpo = s.rfile.read(int(s.headers.get("Content-Length") or 0))
+        if s.path == "/relatorio":
+            with open(os.path.join(CASA, "fps.log"), "a") as f: f.write(corpo.decode() + "\n")
+            return s.enviar(204, b"", "text/plain")
         if s.path != "/narrador/falar": return s.enviar(404, b"", "text/plain")
         arq = os.path.join(FALAS, hashlib.sha1(corpo).hexdigest()[:16] + ".wav")
         if not os.path.exists(arq):
