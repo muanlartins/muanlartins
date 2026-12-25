@@ -32,8 +32,8 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mir
   "ora_veja_so", "sem_querer_querendo", "bola_quadrada", "choro_da_chiquinha",
   "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator",
   // the podium's (podio3d.js, 2026-12-25): formal walks, and the CMU captures' cheers, waves, bow and handshake
-  "andar_solene", "andar_carregando", "trote", "sim", "chamar_da_grade", "arremessar", "vibrar", "alegria", "rir",
-  "musculos", "pular_de_alegria", "acenar", "acenar_alto", "reverencia", "aperto_a", "aperto_b", "trocar_peso"])
+  "andar_solene", "trote", "sim", "chamar_da_grade", "arremessar", "vibrar", "alegria", "rir",
+  "musculos", "pular_de_alegria", "acenar", "acenar_alto", "aperto_a", "aperto_b", "trocar_peso"])
 // and the seated ones (Quaternius's sitting idle and talk): placed by their hips, as Codex's `sentado`, on the seat
 // a scene gives them (scripts/criador.test.mjs keeps DE_PE and this together equal to the file)
 export const SENTADOS = new Set(["sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_pegando", "sentado_jogando", "deitado"])

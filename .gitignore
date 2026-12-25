@@ -74,3 +74,5 @@ public/valorant/falas/
 # a personagens-festa-casa prerelease, never git. Its review pages (_projeto/) stay local.
 /public/stream/festa/casa/
 /public/stream/festa/_projeto/
+# The podium's baked square (scripts/podio/): served from /personagens/podio/, never git.
+/public/stream/podio/
