@@ -6,7 +6,7 @@
     "1v1": {
       "tier": "platinum-2",
       "division": 3,
-      "mmr": 736
+      "mmr": 724
     },
     "2v2": {
       "tier": "diamond-3",
@@ -48,7 +48,7 @@
       "rank": {
         "tier": "platinum-2",
         "division": 3,
-        "mmr": 736
+        "mmr": 724
       },
       "points": null,
       "mmr": null

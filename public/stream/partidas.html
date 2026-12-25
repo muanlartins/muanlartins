@@ -435,6 +435,11 @@
               { kind: "stream", start: "2026-11-18T22:53:18.700Z", end: "2026-11-19T00:39:57.035Z" }],
           })
       state.sessions = state.sessions.filter((s) => !(s.id === "2026-11-18-1950" && !s.matches.length && !s.ranks.length))
+      // The six sessions of 12-17 to 12-23 the dock never published went to content/matches/ by hand on 12-25, with their
+      // ranks corrected and the matches the Stats API missed: published, so "Publicar sessões" doesn't write the dock's
+      // own copies over them. One with a match more than it had then stays to publish. Remove once the dock has loaded this.
+      const PUBLISHED_BY_HAND = { "2026-12-17-1436": 5, "2026-12-18-1353": 12, "2026-12-21-0708": 20, "2026-12-22-0802": 16, "2026-12-23-0859": 19, "2026-12-23-1601": 5 }
+      for (const s of state.sessions) if (s.dirty && s.matches.length === PUBLISHED_BY_HAND[s.id]) s.dirty = false
       save()
 
       const pad = (n) => String(n).padStart(2, "0")

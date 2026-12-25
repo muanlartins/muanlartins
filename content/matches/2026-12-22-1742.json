@@ -4,7 +4,7 @@
   "end": "2026-12-22T21:43:30.608Z",
   "startRanks": {
     "1v1": {
-      "tier": "platinum-1",
+      "tier": "platinum-2",
       "division": 2,
       "mmr": 713
     },
@@ -46,7 +46,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "platinum-1",
+        "tier": "platinum-2",
         "division": 2,
         "mmr": 713
       },
@@ -78,7 +78,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "platinum-1",
+        "tier": "platinum-2",
         "division": 2,
         "mmr": 713
       },
@@ -110,7 +110,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "platinum-1",
+        "tier": "platinum-2",
         "division": 2,
         "mmr": 735
       },
@@ -142,7 +142,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "platinum-1",
+        "tier": "platinum-2",
         "division": 2,
         "mmr": 725
       },
@@ -174,7 +174,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "platinum-1",
+        "tier": "platinum-2",
         "division": 2,
         "mmr": 713
       },
@@ -206,7 +206,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "platinum-1",
+        "tier": "platinum-2",
         "division": 2,
         "mmr": 724
       },
@@ -238,7 +238,7 @@
       },
       "mates": [],
       "rank": {
-        "tier": "platinum-1",
+        "tier": "platinum-2",
         "division": 2,
         "mmr": 714
       },
@@ -346,35 +346,35 @@
     {
       "at": "2026-12-22T20:45:32.084Z",
       "mode": "1v1",
-      "tier": "platinum-1",
+      "tier": "platinum-2",
       "division": 2,
       "mmr": 735
     },
     {
       "at": "2026-12-22T20:54:29.239Z",
       "mode": "1v1",
-      "tier": "platinum-1",
+      "tier": "platinum-2",
       "division": 2,
       "mmr": 725
     },
     {
       "at": "2026-12-22T21:02:34.267Z",
       "mode": "1v1",
-      "tier": "platinum-1",
+      "tier": "platinum-2",
       "division": 2,
       "mmr": 713
     },
     {
       "at": "2026-12-22T21:09:33.546Z",
       "mode": "1v1",
-      "tier": "platinum-1",
+      "tier": "platinum-2",
       "division": 2,
       "mmr": 724
     },
     {
       "at": "2026-12-22T21:17:18.690Z",
       "mode": "1v1",
-      "tier": "platinum-1",
+      "tier": "platinum-2",
       "division": 2,
       "mmr": 714
     },
