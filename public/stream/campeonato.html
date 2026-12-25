@@ -3721,28 +3721,29 @@
       const vozes = new Map() // line → Promise<AudioBuffer | null>
       let filaDeVozes = Promise.resolve()
       let decodificador = null
-      function vozDoPodio(texto) {
+      function vozDoPodio(texto, tom) {
         if (NARRADOR === "0" || !texto) return Promise.resolve(null)
-        if (!vozes.has(texto)) {
+        const chave = `${tom ?? ""}|${texto}` // the same words performed another way are another line
+        if (!vozes.has(chave)) {
           filaDeVozes = filaDeVozes.then(() =>
-            fetch(`${NARRADOR}/falar`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto }), signal: AbortSignal.timeout(30000) })
+            fetch(`${NARRADOR}/falar`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, tom }), signal: AbortSignal.timeout(30000) })
               .then((r) => (r.ok ? r.arrayBuffer() : null))
               .then((d) => d && (SOM ? audio() : (decodificador ??= new OfflineAudioContext(1, 1, 48000))).decodeAudioData(d))
               .catch(() => null),
           )
-          vozes.set(texto, filaDeVozes)
+          vozes.set(chave, filaDeVozes)
         }
-        return vozes.get(texto)
+        return vozes.get(chave)
       }
       if (params.has("captura")) window.__vozes = vozes // a preview's capture waits for them
       const falaDoPodio = {
-        preparar: (textos) => textos.forEach(vozDoPodio),
+        preparar: (falas) => falas.forEach(([texto, tom]) => vozDoPodio(texto, tom)),
         /** Says the line once it's ready (waiting up to 2.5 s for it): its length in seconds, 0 without it. */
-        async falar(texto) {
-          const b = await Promise.race([vozDoPodio(texto), new Promise((r) => setTimeout(() => r(null), 2500))])
+        async falar(texto, tom) {
+          const b = await Promise.race([vozDoPodio(texto, tom), new Promise((r) => setTimeout(() => r(null), 2500))])
           if (!b) return 0
-          if (params.has("captura")) (window.__sons ??= []).push({ nome: "galvao", texto, t: performance.now() })
-          ;(await mesaDoPodio)?.voz(b)
+          if (params.has("captura")) (window.__sons ??= []).push({ nome: "galvao", texto, tom, t: performance.now() })
+          ;(await mesaDoPodio)?.voz(b, { tom })
           return b.duration
         },
       }
@@ -5243,7 +5244,7 @@
         abrirMesaDoPodio()
         aquecer([...todos, "muanlartins", ...AJUDANTES, ...plateiaDoPodio(s, todos)])
         import("./podio3d.js")
-          .then((m) => falaDoPodio.preparar(Object.values(m.falasDoPodio(lugares, { tam: s.formato.tam, entregaLuan: entrega }))))
+          .then((m) => falaDoPodio.preparar(Object.entries(m.falasDoPodio(lugares, { tam: s.formato.tam, entregaLuan: entrega })).map(([qual, texto]) => [texto, m.tomDaFala(qual)])))
           .catch(() => {})
       }
       function podio() {

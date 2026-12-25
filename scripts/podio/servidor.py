@@ -7,7 +7,7 @@ RAIZ = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "pub
 CASA = os.path.expanduser("~/.local/share/muanlartins/podio")
 MOVIMENTOS = os.environ.get("MOVIMENTOS", os.path.join(CASA, "movimentos.glb"))
 FALAS = os.path.join(CASA, "falas")
-SITE, API, NARRADOR = "https://muanlartins.com.br", "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com", "http://127.0.0.1:8788"
+SITE, API, NARRADOR = "https://muanlartins.com.br", "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com", os.environ.get("NARRADOR", "http://127.0.0.1:8788")
 os.makedirs(FALAS, exist_ok=True)
 cache, trava = {}, threading.Lock()
 

@@ -77,12 +77,15 @@ export function falasDoPodio(lugares, { tam = 2, entregaLuan = true } = {}) {
   }
 }
 
+/** How each line is performed (scripts/interpretacao.py's tones). */
+export const tomDaFala = (qual) => ({ 1: "campeao", 2: "anuncio", 3: "anuncio" })[qual] ?? qual
+
 /**
  * Plays the ceremony in `caixa` (#tela-podio). `lugares`: [{ n: 1 | 2 | 3, times: [{ nome, pessoas: [{ login, nome,
  * look }] }] }] (3rd may hold two teams: both semifinals' losers); `apresentador`: Luan's look, or null when he's on
  * the podium; `ajudantes`: two looks, the medals' bearer and, without Luan, who gives them; `plateia`: [{ login,
  * look }] for the stands (`figurante` ones fill what's left); `mods`: { THREE, criarVivo, criarDesenho };
- * `som(nome, { n })`: the scene's sounds (podio/som.js's); `voz.falar(texto)`: the narrator says it, resolving with
+ * `som(nome, { n })`: the scene's sounds (podio/som.js's); `voz.falar(texto, tom)`: the narrator says it, resolving with
  * its length in seconds (0 when it isn't ready); `noAr()`: whether to go on (it holds while false); `aoMarco("final")`
  * when the tournament's best may come in. Returns { descartar() } or null without WebGL.
  */
@@ -1352,7 +1355,7 @@ export async function cerimoniaDoPodio(
     clima?.seguir(foco, estado.segue ?? 0)
     ondas(dt)
     publico.olharPara(foco)
-    publico.atualizar(s, dt, { a: estado.animo, b: estado.animo })
+    publico.atualizar(s, dt, { a: estado.animo, b: estado.animo }, { calma: clima?.desfocado() ? 2 : 1 })
     luzNosPersonagens()
     porObjetos(dt)
     passoConfete(dt)
@@ -1425,7 +1428,7 @@ export async function cerimoniaDoPodio(
   const falas = falasDoPodio(lugares, { tam, entregaLuan: !!luan })
   const falar = async (qual) => {
     try {
-      return (await voz?.falar(falas[qual])) || 0
+      return (await voz?.falar(falas[qual], tomDaFala(qual))) || 0
     } catch {
       return 0
     }

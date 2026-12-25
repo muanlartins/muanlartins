@@ -496,13 +496,14 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
     },
     assarLonge,
     enquadrar,
-    atualizar(t, dt, animo = { a: 0, b: 0 }) {
+    /** `calma`: how many times rarer they are posed, for a stand out of focus. */
+    atualizar(t, dt, animo = { a: 0, b: 0 }, { calma = 1 } = {}) {
       quadro++
       animoAgora = animo
       for (const f of gente) {
         if (!f.p.pronto) continue
         // the back rows at a third of the frames, in turns: nobody sees it, and it's most of the cost
-        const passo = (f.lugar.fila ?? 0) === 0 ? 1 : 2
+        const passo = ((f.lugar.fila ?? 0) === 0 ? 1 : 2) * calma
         f.sobra += dt
         // out of the picture they go on living, unposed, now and then
         if ((quadro + f.turno) % (f.viva ? passo : 6)) continue

@@ -26,7 +26,7 @@ const wav = async (so) =>
           if (s.t < 0 || s.t > dur) continue
           if (s.nome === "galvao") {
             if (so === "resto") continue
-            mesa.voz(await fetch("/narrador/falar", { method: "POST", body: JSON.stringify({ texto: s.texto }) }).then(ler), { em: s.t })
+            mesa.voz(await fetch("/narrador/falar", { method: "POST", body: JSON.stringify({ texto: s.texto, tom: s.tom }) }).then(ler), { em: s.t, tom: s.tom })
           } else if (so === "voz") continue
           else if (s.nome === "fundo") mesa.fundo({ em: s.t })
           else mesa.tocar(s.nome, { n: s.n, em: s.t })

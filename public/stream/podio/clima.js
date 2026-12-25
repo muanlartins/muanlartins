@@ -64,7 +64,8 @@ export function criarClima({ desenho, w, h, cena, lugares = [], altura = 1.6 }) 
       return n / 16.0;
     }
     void main(){
-      vec4 c = texture2D(tCor, vUv); vec4 g = texture2D(tG, vUv);
+      vec4 c = texture2D(tCor, vUv); if (!(c.r + c.g + c.b < 200.0)) c = vec4(4.0); // an infinite pixel would spread as a black square
+      c.rgb = max(c.rgb, 0.0); vec4 g = texture2D(tG, vUv);
       if (g.a <= 0.0) { gl_FragColor = vec4(c.rgb, uDesfoca * 0.35); return; }
       vec4 p = uProjInv * vec4(vUv * 2.0 - 1.0, 1.0, 1.0); vec3 v = p.xyz / p.w; v *= g.a / -v.z;
       vec3 w = (uMundo * vec4(v, 1.0)).xyz;
@@ -86,7 +87,9 @@ export function criarClima({ desenho, w, h, cena, lugares = [], altura = 1.6 }) 
       // people keep their own colours, however many lamps are on them
       if (gente) { float k = max(l.r, max(l.g, l.b)); l *= min(1.0, 1.06 / k); }
       l *= mix(0.60, 1.0, s);
-      vec3 o = c.rgb * l;
+      // gold catches the lamps wherever it is (its hue, off the floor: wood is redder)
+      float ouro = gente ? 0.0 : smoothstep(0.35, 0.6, (c.r - c.b) / max(c.r, 0.02)) * smoothstep(0.60, 0.70, c.g / max(c.r, 0.02)) * step(0.1, w.y);
+      vec3 o = c.rgb * l * (1.0 + ouro * mix(0.75, 0.3, uNoite));
       // haze: the far side in the night's blue, thicker near the floor
       float nevoa = (1.0 - exp(-max(g.a - 5.0, 0.0) * 0.021)) * mix(1.0, 0.45, smoothstep(0.0, 6.0, w.y));
       o = mix(o, vec3(0.20, 0.23, 0.50) * mix(1.0, 0.42, uNoite), nevoa * 0.62);
@@ -224,8 +227,7 @@ export function criarClima({ desenho, w, h, cena, lugares = [], altura = 1.6 }) 
       quer.desfoca = k
       if (ja) agora.desfoca = k
     },
-    /** The baked blob under a body has a real shadow now. */
-    lampadas,
+    desfocado: () => agora.desfoca > 0.5,
     atualizar(dt, s) {
       for (const [k, vel] of [["noite", 1.7], ["cel", 0.8], ["flash", 2.5], ["segue", 2.2], ["desfoca", 3]]) agora[k] += (quer[k] - agora[k]) * (1 - Math.exp(-dt * vel))
       pontoSegue.lerp(onde, 1 - Math.exp(-dt * 3.2))

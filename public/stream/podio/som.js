@@ -7,6 +7,8 @@
 
 // where each one sits, in LUFS, before the scene's own volume
 const NIVEL_VOZ = -15
+// and how far a performed line sits from it: the hush before the champions, the shout
+const TOM_VOZ = { suspense: -3, campeao: 1.5 }
 // how far each bus steps back under the voice, in dB
 const ABAIXA = { musica: -9, torcida: -8, efeitos: -5 }
 // file: measured loudness; nivel: the one it plays at; ate/some: cut after so many seconds, fading over
@@ -53,7 +55,7 @@ export function sonoridade(buffer) {
 
 /**
  * The desk on `c` into `saida`. `buscar(arquivo)`: a file of sons/ as an AudioBuffer (or null). `preparar()` loads
- * everything; `tocar(nome, { n, em })` and `voz(buffer, { em })` at `em` on the context's clock (now by default);
+ * everything; `tocar(nome, { n, em })` and `voz(buffer, { em, tom })` at `em` on the context's clock (now by default);
  * `fundo({ em })` starts the murmur; `parar()` fades it all out.
  */
 export function criarMesa(c, saida, { buscar }) {
@@ -218,9 +220,9 @@ export function criarMesa(c, saida, { buscar }) {
       }
     },
     /** A narrator's line, brought to the voice's level; everything else steps back under it. */
-    voz(b, { em } = {}) {
+    voz(b, { em, tom } = {}) {
       const t = agora(em)
-      fonte(b, { nivel: NIVEL_VOZ, mede: sonoridade(b), destino: vozEntra, em: t })
+      fonte(b, { nivel: NIVEL_VOZ + (TOM_VOZ[tom] ?? 0), mede: sonoridade(b), destino: vozEntra, em: t })
       abaixar(t, b.duration)
     },
     parar(seg = 1.5) {
