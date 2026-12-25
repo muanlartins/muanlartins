@@ -174,6 +174,9 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   let joelhos = [] // [bone, its rest] of the knees and feet: straight legs, as the model stands at rest
   const bracos = {} // L, R: { ossos: [upper arm, forearm, hand], repouso } for alcancar
   const alvos = { L: null, R: null } // where each hand reaches (world), or null: the clip's
+  const pesos = { L: 1, R: 1 } // how much of the reach over the clip's own arm
+  let poloDaCena = false // the elbow's side: down and back, for hands that come up from the hips
+  let sobreAPose = null
   const polos = { L: null, R: null } // where each elbow points, or null for alcancar's own
   let esticadas = false
   let curva = 0 // the trunk bent forward over the clip (radians), shared out along the spine
@@ -190,6 +193,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   let mistura = null // { de: that pose, quadril: Vector3, desde, dur }
   const quadrilAlinhado = new THREE.Vector3()
   const passadas = new Map()
+  const chaos = new Map() // chao()'s, by clip
 
   function alinhar() {
     // where the hips are at the clip's start, in raiz's space: the scene places that point (a move of the mannequin's
@@ -269,9 +273,10 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     /**
      * The clip that plays: `sentado`, `mao_levantada`, `deitado`, the mannequin's `andar`, `pulo`… (a missing one
      * falls back to `parado`), blended in from the pose before over `transicao` seconds (0: at once).
+     * `denovo`: also when it's the one already playing (the scene starts it over).
      */
-    acao(nome, { transicao = 0.3 } = {}) {
-      if (nome === acaoAtual) return
+    acao(nome, { transicao = 0.3, denovo = false } = {}) {
+      if (nome === acaoAtual && !denovo) return
       if (ultimo && transicao > 0)
         mistura = { de: { q: ultimo.q.map((x) => x.clone()), p: ultimo.p.map((x) => x.clone()) }, quadril: quadril.position.clone(), desde: performance.now(), dur: transicao * 1000 }
       else mistura = null
@@ -292,9 +297,9 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
      * How fast a walk's foot on the floor slides back, in raiz's units a second (times raiz's scale for the world's):
      * the scene moves the character forward at it and nothing slides. Measured over the whole clip: at each moment
      * the lower foot is the one on the floor, and its median speed along the floor is the walk's. Once per clip; 0
-     * without it.
+     * without it. `noChao`: for a run, only while a foot is down (its flight would count as slow steps).
      */
-    passada(nome = "andar") {
+    passada(nome = "andar", { noChao = false } = {}) {
       if (!m?.tem?.(nome)) return 0
       if (!passadas.has(nome)) {
         const pes = ["J_Bip_L_Foot", "J_Bip_R_Foot"].map((n) => m.corpo.getObjectByName(n))
@@ -310,16 +315,49 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         for (let i = 0; i < N; i++) {
           const a = amostras[i], b = amostras[i + 1]
           const k = a[0].y + b[0].y < a[1].y + b[1].y ? 0 : 1
-          vel.push(Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z) / (dur / N))
+          vel.push({ v: Math.hypot(b[k].x - a[k].x, b[k].z - a[k].z) / (dur / N), h: a[k].y + b[k].y })
         }
-        vel.sort((x, y) => x - y)
-        passadas.set(nome, vel[Math.floor(N / 2)])
+        // in the air (a run) nothing pushes: only the lower half of the lower foot counts there
+        const alturas = vel.map((x) => x.h).sort((x, y) => x - y)
+        const voa = alturas[N - 1] - alturas[0] > 0.12
+        const doChao = vel.filter((x) => !noChao || !voa || x.h <= alturas[Math.floor(N * 0.35)]).map((x) => x.v)
+        doChao.sort((x, y) => x - y)
+        passadas.set(nome, doChao[Math.floor(doChao.length / 2)])
         if (alinhada) {
           m.tocar(acaoAtual, 0, 0)
           lembrar()
         }
       }
       return passadas.get(nome)
+    },
+    /**
+     * How far off the floor a clip leaves this body's feet, over how it stands in em_pe (raiz's units, times raiz's
+     * scale for the world's): a retargeted clip's hips are its actor's, so each body floats by its own amount. The
+     * scene takes it off raiz's height. Once per clip, as passada; a jump counts by its time on the floor.
+     */
+    chao(nome) {
+      if (!m?.tem?.(nome) || !m.tem("em_pe")) return 0
+      if (!chaos.has(nome)) {
+        const pes = ["J_Bip_L_Foot", "J_Bip_R_Foot", "J_Bip_L_ToeBase", "J_Bip_R_ToeBase"].map((n) => m.corpo.getObjectByName(n)).filter(Boolean)
+        const p = new THREE.Vector3()
+        const alturas = (qual, t) => {
+          m.tocar(qual, t, 0)
+          return pes.map((o) => {
+            o.updateWorldMatrix(true, false)
+            return raiz.worldToLocal(o.getWorldPosition(p)).y
+          })
+        }
+        const emPe = alturas("em_pe", 0)
+        const dur = m.duracao?.(nome) || 1
+        const N = 24
+        const baixo = Array.from({ length: N }, (_, i) => Math.min(...alturas(nome, (dur * i) / N).map((y, k) => y - emPe[k]))).sort((a, b) => a - b)
+        chaos.set(nome, baixo[Math.floor(N * 0.2)])
+        if (alinhada) {
+          m.tocar(acaoAtual, 0, 0)
+          lembrar()
+        }
+      }
+      return chaos.get(nome)
     },
     /**
      * The head turned by `rad` about the vertical, over the clip (most of it in the neck, the rest in the head), and
@@ -372,14 +410,23 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     },
     /**
      * Each hand to a point of the world over the clip (`L`, `R`: a Vector3, or null for the clip's own arm), by the
-     * upper arm and the forearm (two bones, the elbow out and back); a point out of reach is reached towards.
-     * `poloL`, `poloR`: where that elbow points instead, [out to its side, up, forward].
+     * upper arm and the forearm (two bones, the elbow out and back); a point out of reach is reached towards. `peso`
+     * ({ L, R }, 0…1): the arm turned only that much from the clip's to the reach, so it comes in and out without the
+     * target having to travel; `atras`: the elbow falls back rather than down (a hand that comes up from the hip
+     * doesn't flip it over); `poloL`, `poloR`: where that elbow points instead, [out to its side, up, forward].
      */
-    alcancar({ L = null, R = null, poloL = null, poloR = null } = {}) {
+    alcancar({ L = null, R = null, peso = null, atras = false, poloL = null, poloR = null } = {}) {
       alvos.L = L
       alvos.R = R
+      pesos.L = peso?.L ?? 1
+      pesos.R = peso?.R ?? 1
+      poloDaCena = atras
       polos.L = poloL
       polos.R = poloR
+    },
+    /** `fn()` each frame over the clip's blended pose, before the trunk, the head and the hands (pes.js's feet). */
+    sobreAPose(fn) {
+      sobreAPose = fn
     },
     /**
      * The arms `k` times their size, from the shoulder out (thicker and longer alike, so nothing shears; the hands
@@ -497,6 +544,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         ultimo.q[i].copy(o.quaternion)
         ultimo.p[i].copy(o.position)
       })
+      sobreAPose?.()
       if (curva && ossos.coluna?.length) {
         raiz.updateMatrixWorld(true)
         const lado = new THREE.Vector3(1, 0, 0).transformDirection(raiz.matrixWorld)
@@ -530,9 +578,15 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         for (const L of ["L", "R"]) {
           if (!alvos[L] || !bracos[L]) continue
           // the elbow out to its side, down and a little back (the model's left, L, is its +x)
-          const [fora, acima, adiante] = polos[L] ?? [0.6, -1, -0.35]
+          const [fora, acima, adiante] = polos[L] ?? (poloDaCena ? [0.55, -0.45, -1] : [0.6, -1, -0.35])
           const polo = new THREE.Vector3().addScaledVector(lado, L === "L" ? fora : -fora).addScaledVector(Y, acima).addScaledVector(frente, adiante)
+          const [a, b] = bracos[L].ossos
+          const de = pesos[L] < 0.999 ? [a.quaternion.clone(), b.quaternion.clone()] : null
           doisOssos(...bracos[L].ossos, alvos[L], polo)
+          if (de) {
+            a.quaternion.copy(de[0].slerp(q.copy(a.quaternion), pesos[L]))
+            b.quaternion.copy(de[1].slerp(q.copy(b.quaternion), pesos[L]))
+          }
         }
       }
     },

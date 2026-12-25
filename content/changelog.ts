@@ -399,7 +399,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     href: "/conteudo/rocket-league/museu#titulos",
-    media: [media("partidas-da-torcida", "O pódio do campeonato da torcida: os campeões no degrau de cima, os vice e o terceiro lugar ao lado, e os destaques do torneio embaixo")],
+    media: [media("podio-cerimonia", "A cerimônia do pódio: o campeão ergue a taça ao lado do parceiro, com o segundo lugar de medalha no degrau e a torcida cheia atrás", { video: true })],
   },
   {
     id: "torcedor-3d",

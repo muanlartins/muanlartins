@@ -74,6 +74,8 @@ public/valorant/falas/
 # a personagens-festa-casa prerelease, never git. Its review pages (_projeto/) stay local.
 /public/stream/festa/casa/
 /public/stream/festa/_projeto/
+# The podium's baked square (scripts/podio/): served from /personagens/podio/, never git.
+/public/stream/podio/assado/
 # the referee's pitch (public/stream/arbitro/campo.js): made by scripts/arbitro/blender, released as the characters are
 /public/stream/arbitro/*.glb
 /public/stream/arbitro/*.webp

@@ -2082,7 +2082,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.055
     },
     "alegria": {
       "fonte": "cmu",
@@ -2092,7 +2093,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.042
     },
     "rir": {
       "fonte": "cmu",
@@ -2102,7 +2104,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.036
     },
     "musculos": {
       "fonte": "cmu",
@@ -2112,7 +2115,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.022
     },
     "pular_de_alegria": {
       "fonte": "cmu",
@@ -2132,7 +2136,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.054
     },
     "acenar_alto": {
       "fonte": "cmu",
@@ -2142,7 +2147,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.036
     },
     "reverencia": {
       "fonte": "cmu",
@@ -2179,7 +2185,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.048
     },
     "chegar_correndo": {
       "fonte": "cmu",
