@@ -6,7 +6,7 @@
     "3v3": {
       "tier": "champion-1",
       "division": 1,
-      "mmr": 1092
+      "mmr": null
     },
     "2v2": {
       "tier": "champion-1",
@@ -15,8 +15,8 @@
     },
     "1v1": {
       "tier": "platinum-1",
-      "division": 1,
-      "mmr": 627
+      "division": 2,
+      "mmr": 650
     }
   },
   "outputs": [

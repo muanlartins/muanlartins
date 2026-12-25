@@ -190,9 +190,10 @@ export const seasonsIn = (sessions: Session[]): Season[] =>
  * them, by id: the points after the match before (or a rank read since) and before the match after (its points
  * after, less what it moved), the gap between them split over the matches missing in between, each won or lost by the
  * mode's usual step for that result (the median of the 10 nearest, in time, with points), nudged so they add up to the
- * gap; a gap that a win would have to lose, or a loss win (a season's reset, a stale reading), and an end that isn't
- * known, take the usual steps alone from the end that is. With neither end known, nothing. `matches` are one mode's,
- * oldest first; `standings` its ranks on record (summarize's).
+ * gap; a match whose total was read ends its stretch there, only its points estimated. A gap no such matches make (a win
+ * losing, or moving a third of the usual step or less: a season's reset, a stale reading, points moved off the record
+ * before it), and an end that isn't known, take the usual steps alone, from a total read if there's one. With neither
+ * end known, nothing. `matches` are one mode's, oldest first; `standings` its ranks on record (summarize's).
  */
 export function estimatePoints(matches: Match[], standings: { at: string; mmr?: number | null }[]) {
   const known = (match?: Match): match is Match & { points: number; mmr: number } => match?.points != null && match.mmr != null
@@ -211,19 +212,22 @@ export function estimatePoints(matches: Match[], standings: { at: string; mmr?: 
   for (let i = 0; i < matches.length; i++) {
     if (known(matches[i])) continue
     let k = i
-    while (k + 1 < matches.length && !known(matches[k + 1])) k++
+    while (matches[k].mmr == null && k + 1 < matches.length && !known(matches[k + 1])) k++
     const run = matches.slice(i, k + 1)
     // the points going in: the latest on record before the first of them
-    const before = standings.filter((s) => s.at < run[0].at && s.mmr != null).at(-1)?.mmr ?? undefined
+    let before = standings.filter((s) => s.at < run[0].at && s.mmr != null).at(-1)?.mmr ?? undefined
     // and coming out: what the next match started from, or a rank read after the last of them
     const next = matches[k + 1]
-    const after = known(next) ? next.mmr - next.points : standings.find((s) => s.at > run.at(-1)!.at && s.mmr != null)?.mmr ?? undefined
+    const read = matches[k].mmr
+    const after = read != null ? read : known(next) ? next.mmr - next.points : standings.find((s) => s.at > run.at(-1)!.at && s.mmr != null)?.mmr ?? undefined
     let steps = run.map((match) => usual(match.at, match.result))
     if (before != null && after != null) {
       const spread = (after - before - steps.reduce((sum, step) => sum + step, 0)) / run.length
       const nudged = steps.map((step) => Math.round(step + spread))
       nudged[nudged.length - 1] += after - before - nudged.reduce((sum, step) => sum + step, 0)
-      if (nudged.every((step, j) => fits(run[j].result, step))) steps = nudged
+      const fair = nudged.every((step, j) => fits(run[j].result, step) && Math.abs(step) > Math.abs(steps[j]) / 3)
+      if (fair) steps = nudged
+      else if (read != null) before = undefined
     }
     if (before != null) {
       let mmr = before
