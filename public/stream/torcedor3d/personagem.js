@@ -192,7 +192,8 @@ varying vec2 vUv;
 void main(){
   vec4 cor = texture2D(tCor, vUv);
   vec4 g = texture2D(tG, vUv);
-  if (g.a <= 0.0) { gl_FragColor = cor; return; }
+  // nothing there, or a set that hides what's behind it but takes no ink of its own (an id under 0: the podium's)
+  if (g.a <= 0.0 || g.b < 0.0) { gl_FragColor = cor; return; }
   vec2 n = g.xy; float nz = sqrt(max(1.0 - dot(n, n), 0.0));
   float mpp = uMpp * g.a;
   float linha = 0.0;
@@ -588,13 +589,14 @@ BRANCO.needsUpdate = true
 
 /**
  * A renderer with the line pass: draws a scene into a colour target and the G buffer, then composes both on its canvas.
- * `ss` is how many times larger than shown it draws.
+ * `ss` is how many times larger than shown it draws. `hdr`: colours over white are kept, for a scene that lights the
+ * picture again and lets it glow (podio/clima.js, with `g`: normals, ids and depth as drawn).
  */
-export function criarDesenho(canvas) {
+export function criarDesenho(canvas, { hdr = false } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
   renderer.outputColorSpace = LIN
   renderer.setClearColor(0x000000, 0)
-  const alvoCor = new THREE.WebGLRenderTarget(4, 4, { samples: 4 })
+  const alvoCor = new THREE.WebGLRenderTarget(4, 4, { samples: 4, ...(hdr ? { type: THREE.HalfFloatType } : {}) })
   const alvoG = new THREE.WebGLRenderTarget(4, 4, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })
   const tela = new THREE.ShaderMaterial({
     uniforms: { tCor: { value: alvoCor.texture }, tG: { value: alvoG.texture }, uTam: { value: new THREE.Vector2() },
@@ -606,6 +608,7 @@ export function criarDesenho(canvas) {
   const t = new THREE.Vector2()
   return {
     renderer,
+    g: alvoG.texture,
     /** `ss`: drawn pixels per shown pixel; `dist`: the camera's distance to the subject, for the lines' width. */
     desenhar(cena, camera, ss, dist, alvo = null, retrato = false) {
       renderer.getDrawingBufferSize(t)
@@ -613,7 +616,7 @@ export function criarDesenho(canvas) {
       renderer.setClearColor(0x000000, 0)
       renderer.setRenderTarget(alvoCor); renderer.clear(); renderer.render(cena, camera)
       const escondidos = []
-      cena.traverse((o) => { if (o.visible && (o.isMesh || o.isSprite) && !o.userData.g) { escondidos.push(o); o.visible = false } })
+      cena.traverse((o) => { if (o.visible && (o.isMesh || o.isSprite || o.isPoints || o.isLine) && !o.userData.g) { escondidos.push(o); o.visible = false } })
       cena.traverse((o) => { if (o.userData.g) o.material = o.userData.g })
       renderer.setRenderTarget(alvoG); renderer.clear(); renderer.render(cena, camera)
       cena.traverse((o) => { if (o.userData.g) o.material = o.userData.cor })

@@ -38,6 +38,9 @@
       - Respiração (F3): the calm scene (respiracao.html; "Terapia" until 2026-12-01, when that name went to the
         therapist's scene, consultorio.html, a scene like Conversa), on its own stinger, "Água" (transicao-terapia.webm; a fade until
         2026-11-14, and still if OBS lacks it).
+      - Árbitro (2026-12-25): yellow (F9), red (F11) and the VAR (F12), only when he calls. In the Campeonato they play in
+        arbitro.html's corner on the latest demolition's player (F12 again closes the VAR as it was; a card's key
+        while it's open is its decision); in any other scene a card is the Árbitro camera filter's alone.
       - Voltar (F4): back to the scene before, faded (from Respiração, on "Água"): from Respiração the scene it came from;
         from Conversa, Já volto and the like the last scene before it, skipping Respiração and the breaks (Começando, Já
         volto, Fim); in a game scene already, nothing. Never a fixed scene (Luan, 2026-11-10). The dock shows where it
@@ -209,6 +212,15 @@
       <div class="segmentos" id="jogos"></div>
     </div>
 
+    <h2>Árbitro</h2>
+    <p class="note" id="arbitro-lance" style="margin: 0 0 8px">Sem demolição ainda.</p>
+    <div class="grid" id="arbitro">
+      <button id="arbitro-amarelo">Cartão amarelo <kbd>F9</kbd></button>
+      <button id="arbitro-vermelho">Cartão vermelho <kbd>F11</kbd></button>
+      <button id="arbitro-var">VAR <kbd>F12</kbd></button>
+    </div>
+    <p class="note" id="arbitro-dica"></p>
+
     <h2>Sons</h2>
     <div class="grid" id="sons"></div>
     <p class="note">Os atalhos são do próprio OBS: funcionam com o jogo em foco. O volume de cada som fica no mixer.</p>
@@ -270,7 +282,8 @@
             (/valorant/i.test(scene ?? "") ? "val" : /^RL\b|rocket league/i.test(scene ?? "") ? "rl" : /diversos/i.test(scene ?? "") ? "div" : undefined))
       const isGameScene = (scene) => !!gameOf(scene) && !EFFECTS.includes(scene)
       // F2 and F4: silent media sources, like the sounds', so the dock decides what they do.
-      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Cinema": () => cinema(), "Gatilho · Voltar ao jogo": () => voltar() }
+      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Cinema": () => cinema(), "Gatilho · Voltar ao jogo": () => voltar(),
+        "Gatilho · Cartão amarelo": () => arbitro("amarelo"), "Gatilho · Cartão vermelho": () => arbitro("vermelho"), "Gatilho · Revisão do VAR": () => arbitro("var") }
       // The Lance ruim layer: a nested scene hidden at the top of Jogo, holding the camera again to zoom it.
       const LANCE = "Lance ruim"
       const CAMERA = "Câmera"
@@ -424,7 +437,7 @@
       // stinger opens on it holding while the new scene's pages load; it opens once they say they're ready. A switch
       // to a scene with nothing to load asks too, which only matters if it's still closed (a switch away mid-load).
       // `obs:programa` tells the pages which scene is on, for one that opened already on the air.
-      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "oficina.html", "aula.html", "consultorio.html", "podcast.html", "teatro.html"])
+      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "oficina.html", "aula.html", "consultorio.html", "podcast.html", "teatro.html", "ringue.html"])
       const CORTINA = "Cortina"
       const doCena = new Map() // scene → { paginas, cortina }: its heavy pages that shut down off the air, and whether it has the Cortina
       async function lerCena(scene) {
@@ -760,6 +773,7 @@
 
       $("lance").onclick = lance
       $("cinema").onclick = cinema
+      for (const acao of ["amarelo", "vermelho", "var"]) $(`arbitro-${acao}`).onclick = () => arbitro(acao)
       $("respiracao").onclick = () => whenFree(() => current !== RESPIRACAO && request("SetCurrentProgramScene", { sceneName: RESPIRACAO }))
       $("voltar").onclick = voltar
 
@@ -1332,6 +1346,54 @@
       emitirMerenda.ativo = true
       setInterval(emitirMerenda, 5000)
       addEventListener("storage", (ev) => ev.key === "aula:merenda" && emitirMerenda())
+      // The referee, called by Luan (2026-12-25: "chamar pelo painel… ligada à uma tecla… deixar de ser automatizado em
+      // toda demolição"): in the Campeonato the moment plays in arbitro.html's corner, for the latest demolition (its
+      // `arbitro:lance` lights the buttons for a while, saying who and whom); anywhere else a card is his camera's
+      // alone, the Árbitro filter raising it.
+      const CAMPEONATO = "Campeonato"
+      const BRILHA = 20000 // ms the buttons stay lit after a demolition
+      function arbitro(acao) {
+        if (current === CAMPEONATO)
+          return localStorage.setItem("arbitro:comando", JSON.stringify({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, em_ms: Date.now(), acao }))
+        if (acao === "var") {
+          $("arbitro-dica").textContent = "O VAR só abre na cena Campeonato."
+          return
+        }
+        if (ready) emitirFiltro({ visita: { filtro: "arbitro", acao } })
+      }
+      let apagar = null
+      function mostrarDemolicao(texto) {
+        let l = null
+        try {
+          l = JSON.parse(texto || "null")
+        } catch {}
+        const idade = Date.now() - Number(l?.em_ms)
+        if (!l?.de || !(idade < 180000)) return
+        const nome = (p) => p?.nomeChat || p?.nome || "alguém"
+        $("arbitro-lance").textContent = `Última demolição: ${nome(l.de)} em ${nome(l.em)}`
+        const acesos = idade < BRILHA
+        for (const cor of ["amarelo", "vermelho"]) $(`arbitro-${cor}`).classList.toggle("primary", acesos)
+        clearTimeout(apagar)
+        if (acesos) apagar = setTimeout(() => mostrarDemolicao(texto), BRILHA - idade + 50)
+      }
+      mostrarDemolicao(localStorage.getItem("arbitro:lance"))
+      addEventListener("storage", (ev) => ev.key === "arbitro:lance" && mostrarDemolicao(ev.newValue))
+      // The referee's card (arbitro.html, over the Campeonato: his keys', or the Pareamento dock's) brings the
+      // Árbitro camera filter on as a visit with the card raised by his face, yellow or red; the filters' page is
+      // another origin, so this dock passes it on. Each card once, fresh (under 15 s) only.
+      let cartaoVisto = null
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "arbitro:cartao" || !ready) return
+        let c = null
+        try {
+          c = JSON.parse(ev.newValue || "null")
+        } catch {
+          return
+        }
+        if (!c?.id || c.id === cartaoVisto || !["amarelo", "vermelho"].includes(c.cor) || Date.now() - Number(c.em_ms) > 15000) return
+        cartaoVisto = c.id
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: { visita: { filtro: "arbitro", acao: c.cor } } } })
+      })
       function fimNoAr(scene) {
         if (scene !== "Fim") return
         for (const ms of [0, 800, 2000, 3500]) setTimeout(emitirCreditos, ms)

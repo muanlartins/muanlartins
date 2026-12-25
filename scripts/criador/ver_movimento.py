@@ -78,24 +78,9 @@ window.pronto = b.pronto.then((ok) => {
 </script></body></html>""" % {"L": L, "A": A}
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("clipe")
-    ap.add_argument("--glb")
-    ap.add_argument("--quem", default="KP:rafa")
-    ap.add_argument("--segundos", type=float, default=2.0)
-    ap.add_argument("--fps", type=float, default=24)
-    ap.add_argument("--de", type=float, default=0.0)
-    ap.add_argument("--anda", action="store_true")
-    ap.add_argument("--passo", type=int, default=3)
-    ap.add_argument("--saida")
-    o = ap.parse_args()
-    if ao_vivo():
-        print("O OBS está ao vivo ou gravando: não desenho agora.")
-        sys.exit(3)
-    saida = pathlib.Path(o.saida or tempfile.mkdtemp(prefix=f"movimento-{o.clipe}-"))
-    saida.mkdir(parents=True, exist_ok=True)
-    glb = pathlib.Path(o.glb).resolve() if o.glb else None
+def servidor(glb=None):
+    """The route handler: /stream/ from this checkout, the kit from the local one (`glb` over its movimentos.glb)."""
+    glb = pathlib.Path(glb).resolve() if glb else None
     cache = {}
 
     def servir(route):
@@ -120,6 +105,28 @@ def main():
         if not arq.is_file():
             return route.fulfill(status=404, body="")
         route.fulfill(body=arq.read_bytes(), content_type=mimetypes.guess_type(arq.name)[0] or "application/octet-stream")
+
+    return servir
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("clipe")
+    ap.add_argument("--glb")
+    ap.add_argument("--quem", default="KP:rafa")
+    ap.add_argument("--segundos", type=float, default=2.0)
+    ap.add_argument("--fps", type=float, default=24)
+    ap.add_argument("--de", type=float, default=0.0)
+    ap.add_argument("--anda", action="store_true")
+    ap.add_argument("--passo", type=int, default=3)
+    ap.add_argument("--saida")
+    o = ap.parse_args()
+    if ao_vivo():
+        print("O OBS está ao vivo ou gravando: não desenho agora.")
+        sys.exit(3)
+    saida = pathlib.Path(o.saida or tempfile.mkdtemp(prefix=f"movimento-{o.clipe}-"))
+    saida.mkdir(parents=True, exist_ok=True)
+    servir = servidor(o.glb)
 
     with sync_playwright() as p:
         exe, args, env = navegador()

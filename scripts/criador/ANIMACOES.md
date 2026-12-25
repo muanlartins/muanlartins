@@ -19,7 +19,7 @@ corner were redone this way in minutes and looked like people. Keying by hand is
 |---|---|---|---|
 | Quaternius, **Universal Animation Library** (Standard) | 43 clips: idle, walk, jog, sprint, crouch, jump (start, loop, land), sit (enter, idle, talk, exit), talk, interact, push, roll, dance, swim, punches, sword, pistol, spell | CC0 1.0 | `~/.local/share/muanlartins/criador/fontes/quaternius/UAL1_Standard.glb` |
 | Quaternius, **Universal Animation Library 2** (Standard) | 43 clips: folded arms, no, yes, phone, lantern, climb 1 m, ninja jump, slide, carry walk, farming, chest open, throw, zombie, shield and sword | CC0 1.0 | `…/quaternius/UAL2_Standard.glb` |
-| CMU Graphics Lab Motion Capture Database | thousands of real takes (dance, sports, daily life) | free for any use, no redistributing the raw files | fetched per take (Codex's `extrair-salsa.py` read the salsa from one) |
+| CMU Graphics Lab Motion Capture Database | thousands of real takes (walks, dances, sports, greetings, daily life): the way to a move that must look like a person and not an animator's | free for any use, no redistributing the raw files | BVH in `~/.local/share/muanlartins/criador/fontes/cmu/<take>.bvh`, from the mirror in `movimentos.json`'s `fontes.cmu.url` |
 
 Both Quaternius packs are on itch.io for free ("name your price", 0): `quaternius.itch.io/universal-animation-library`
 and `…-library-2`. Their pages answer a script's download only through the page's own button, so fetch them with a
@@ -55,6 +55,11 @@ fontes/*.glb ──transferir.py (Blender)──▶ movimentos.glb ──kit─�
      first's legs and hips (looped by their own length); the move lasts the trunk's clip. A seated gesture no library
      has: the Aula's snack break eats and reaches into the bag sitting (`sentado_comendo` = Sitting_Idle_Loop's legs
      + Consume, `sentado_pegando` = + PickUp_Table; 2026-12-12).
+   - `laco`: seconds of a capture's end melted into what came before its start, so a real take loops without a jump;
+   - `piso`: metres to lift (or lower) a take whose feet don't land on the floor.
+   - `prumo`: false keeps a take's lean (a boxer's guard, somebody lying down); the rest are stood up plumb.
+   A CMU take has no clip names: its source has a `pasta` and a `mapa` (`cmu`), `clipe` is the take's file (`05_01`),
+   and `de`/`ate` cut it. The take is turned to face our front and brought to the origin by itself.
 3. **Build it:**
    `blender -b ~/.local/share/muanlartins/criador/base.blend --python scripts/criador/transferir.py -- <out>/movimentos.glb`
    (about 10 s for ten clips; names after the path make only those, to try one). It prints each clip's frames and
@@ -95,6 +100,9 @@ on a chibi:
 - hands through the head or the body (its arms are short and its head wide: a hand to the face goes into it);
 - feet sliding on the floor in a walk, or sunk in it;
 - a pop where a loop wraps or where two clips blend.
+
+Many at once (picking takes, or a last look at a batch): `scripts/criador/folha_movimentos.py <out.jpg> <clip> …`
+draws one sheet, a row per clip.
 
 The viewer draws a clip from three sides on any recipe, frame by frame, and a sheet of them: a page with three
 cameras (front ¾, side, back) on `criarVivo`, served with the kit beside a test copy of `movimentos.glb`, stepped by

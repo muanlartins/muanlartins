@@ -2031,6 +2031,15 @@
       },
       "olhar": "frente"
     },
+    "andar_carregando": {
+      "fonte": "ual2",
+      "clipe": "Walk_Carry_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
     "trote": {
       "fonte": "ual1",
       "clipe": "Jog_Fwd_Loop",
@@ -2073,7 +2082,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.055
     },
     "alegria": {
       "fonte": "cmu",
@@ -2083,7 +2093,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.042
     },
     "rir": {
       "fonte": "cmu",
@@ -2093,7 +2104,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.036
     },
     "musculos": {
       "fonte": "cmu",
@@ -2103,7 +2115,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.022
     },
     "pular_de_alegria": {
       "fonte": "cmu",
@@ -2123,7 +2136,8 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.054
     },
     "acenar_alto": {
       "fonte": "cmu",
@@ -2133,7 +2147,14 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
-      "olhar": "frente"
+      "olhar": "frente",
+      "piso": -0.036
+    },
+    "reverencia": {
+      "fonte": "cmu",
+      "clipe": "113_02",
+      "de": 0.2,
+      "ate": 3.2
     },
     "aperto_a": {
       "fonte": "cmu",
@@ -2164,6 +2185,122 @@
       "endireitar": {
         "J_Bip_C_UpperChest": 0.5
       },
+      "olhar": "frente",
+      "piso": -0.048
+    },
+    "chegar_correndo": {
+      "fonte": "cmu",
+      "clipe": "104_09",
+      "de": 0.9,
+      "ate": 2.9,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "mostrar_cartao": {
+      "fonte": "cmu",
+      "clipe": "13_27",
+      "de": 16.9,
+      "ate": 19.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "apontar_saida": {
+      "fonte": "cmu",
+      "clipe": "13_26",
+      "de": 19.4,
+      "ate": 22.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "sinal_var": {
+      "fonte": "cmu",
+      "clipe": "28_01",
+      "de": 17.0,
+      "ate": 19.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "reclamar": {
+      "fonte": "cmu",
+      "clipe": "80_48",
+      "de": 3.2,
+      "ate": 8.3,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "bracos_abertos": {
+      "fonte": "cmu",
+      "clipe": "18_10",
+      "de": 3.4,
+      "ate": 5.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "inconformado": {
+      "fonte": "cmu",
+      "clipe": "79_72",
+      "de": 0.5,
+      "ate": 5.2,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "andar_triste": {
+      "fonte": "cmu",
+      "clipe": "82_10",
+      "de": 1.45,
+      "ate": 2.55,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "no_lugar": true
+    },
+    "desmaiado": {
+      "fonte": "ual1",
+      "clipe": "Death01",
+      "no_lugar": true
+    },
+    "agachar_levantar": {
+      "fonte": "cmu",
+      "clipe": "115_07",
+      "de": 0.35,
+      "ate": 1.75,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "agachar_levantar_b": {
+      "fonte": "cmu",
+      "clipe": "115_08",
+      "de": 0.45,
+      "ate": 2.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "trote_carregando": {
+      "fonte": "ual1",
+      "clipe": "Jog_Fwd_Loop",
+      "tronco": {
+        "fonte": "ual2",
+        "clipe": "Walk_Carry_Loop"
+      },
       "olhar": "frente"
     },
     "boxe_guarda": {
@@ -2172,7 +2309,8 @@
       "de": 23.6,
       "ate": 27.2,
       "laco": 0.5,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_guarda_2": {
       "fonte": "cmu",
@@ -2180,144 +2318,166 @@
       "de": 9.6,
       "ate": 13.6,
       "laco": 0.5,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_jab": {
       "fonte": "cmu",
       "clipe": "14_01",
       "de": 14.95,
       "ate": 15.65,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_direto": {
       "fonte": "cmu",
       "clipe": "14_01",
       "de": 21.5,
       "ate": 22.25,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_gancho": {
       "fonte": "cmu",
       "clipe": "14_01",
       "de": 24.05,
       "ate": 24.8,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_upper": {
       "fonte": "cmu",
       "clipe": "17_10",
       "de": 17.4,
       "ate": 18.55,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_corpo": {
       "fonte": "cmu",
       "clipe": "13_17",
       "de": 18.0,
       "ate": 18.9,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_um_dois": {
       "fonte": "cmu",
       "clipe": "14_02",
       "de": 28.9,
       "ate": 29.95,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_tres": {
       "fonte": "cmu",
       "clipe": "14_02",
       "de": 30.85,
       "ate": 32.2,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_tres_2": {
       "fonte": "cmu",
       "clipe": "14_02",
       "de": 42.85,
       "ate": 44.15,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_gancho_direto": {
       "fonte": "cmu",
       "clipe": "14_03",
       "de": 16.65,
       "ate": 17.65,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_corpo_upper": {
       "fonte": "cmu",
       "clipe": "14_03",
       "de": 28.85,
       "ate": 30.2,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_gancho_d": {
       "fonte": "cmu",
       "clipe": "14_02",
       "de": 40.9,
       "ate": 41.75,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_upper_2": {
       "fonte": "cmu",
       "clipe": "14_03",
       "de": 20.3,
       "ate": 21.2,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_direto_2": {
       "fonte": "cmu",
       "clipe": "14_03",
       "de": 33.6,
       "ate": 34.5,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_bloqueio": {
       "fonte": "cmu",
       "clipe": "13_17",
       "de": 26.2,
       "ate": 27.1,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_esquiva": {
       "fonte": "cmu",
       "clipe": "14_03",
       "de": 8.0,
       "ate": 9.35,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "boxe_pendulo": {
       "fonte": "cmu",
       "clipe": "13_17",
       "de": 19.85,
       "ate": 20.95,
-      "olhar": "frente"
+      "olhar": "frente",
+      "prumo": false
     },
     "apanhar_cabeca": {
       "fonte": "ual1",
       "clipe": "Hit_Head",
-      "no_lugar": true
+      "no_lugar": true,
+      "prumo": false
     },
     "apanhar_peito": {
       "fonte": "ual1",
       "clipe": "Hit_Chest",
-      "no_lugar": true
+      "no_lugar": true,
+      "prumo": false
     },
     "apanhar_forte": {
       "fonte": "ual2",
       "clipe": "Hit_Knockback",
-      "no_lugar": true
+      "no_lugar": true,
+      "prumo": false
     },
     "nocaute": {
       "fonte": "ual1",
       "clipe": "Death01",
-      "no_lugar": true
+      "no_lugar": true,
+      "prumo": false
     },
     "levantar_do_chao": {
       "fonte": "ual2",
       "clipe": "LayToIdle",
-      "no_lugar": true
+      "no_lugar": true,
+      "prumo": false
     }
   }
 }

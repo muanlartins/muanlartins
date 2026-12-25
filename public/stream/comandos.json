@@ -101,6 +101,17 @@
       ]
     },
     {
+      "id": "ringue",
+      "titulo": "No ringue",
+      "texto": "Quando dois do chat não se entendem, a discussão se resolve no boxe. Quem ganha tem a razão.",
+      "nota": "A torcida vale até o gongo, uma pessoa de um lado só, e dá pra trocar. Não é aposta: você não gasta Σ nem dinheiro.",
+      "comandos": [
+        { "comando": "!vermelho", "texto": "Você torce pro canto vermelho: seu personagem senta na primeira fila e a chance dele sobe." },
+        { "comando": "!azul", "texto": "A mesma coisa, pro canto azul." },
+        { "comando": "!torco", "apelidos": ["!torcida", "!apoio"], "uso": "!torco e o nome de quem luta", "texto": "Torce pelo nome, sem precisar lembrar a cor." }
+      ]
+    },
+    {
       "id": "fim",
       "titulo": "No fim da live",
       "texto": "No último minuto, antes de a live fechar.",

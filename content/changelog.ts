@@ -115,6 +115,13 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "ringue",
+    status: "agora",
+    tag: "live",
+    title: "Ringue",
+    text: "Uma arena de boxe em 3D pra resolver as discussões do chat: dois viewers sobem no ringue, a torcida apoia um lado com !vermelho ou !azul, e quem ganha tem a razão.",
+  },
+  {
     id: "retrospectiva",
     status: "proximo",
     tag: "site",
@@ -146,6 +153,18 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "arbitro",
+    date: "2026-12-25",
+    tag: "live",
+    title: "Árbitro no campeonato da torcida",
+    text: "Demoliu de propósito? Eu dou o cartão num campo de futebol em 3D, com enfermeiros de maca e o VAR em câmera lenta.",
+    media: [
+      media("arbitro", "O árbitro apita, corre até quem demoliu e ergue o cartão amarelo num estádio lotado", { video: true }),
+      media("arbitro-var", "O árbitro desenha no ar, com a ponta dos dedos, a tela do VAR"),
+      media("arbitro-enfermeiros", "Dois enfermeiros de boné vermelho põem na maca quem foi demolido, que está vendo estrelas"),
+    ],
+  },
   {
     id: "teatro",
     date: "2026-12-18",
@@ -387,7 +406,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     href: "/conteudo/rocket-league/museu#titulos",
-    media: [media("partidas-da-torcida", "O pódio do campeonato da torcida: os campeões no degrau de cima, os vice e o terceiro lugar ao lado, e os destaques do torneio embaixo")],
+    media: [media("podio-cerimonia", "A cerimônia do pódio: o campeão ergue a taça ao lado do parceiro, com o segundo lugar de medalha no degrau e a torcida cheia atrás", { video: true })],
   },
   {
     id: "torcedor-3d",

@@ -1024,6 +1024,9 @@
         else if (event === "StatfeedEvent") {
           campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
           if (data.EventName === "EpicSave" && data.MainTarget?.Name && espectador()) lance("defesa", { campeonato: match.guid, epica: true, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, partida: null, modo: null })
+          // The referee's VAR (arbitro.html, 2026-12-18): each demolition's play, replayed in slow motion when Luan
+          // opens a review. Marked with the match, so neither post-game nor the post-credits take it for a play.
+          if (data.EventName === "Demolish" && data.MainTarget?.Name) lance("demolicao", { campeonato: match.guid, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, vitima: data.SecondaryTarget?.Name || null, partida: null, modo: null })
         } else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
       }
 
@@ -1086,29 +1089,45 @@
       // every goal and epic save, marked with the match (`campeonato`) and whose it was, for the Campeonato scene's
       // post-game. One clip at a time: a goal right after a
       // save takes the save's place (its clip has the save too), a save right after anything is in that clip already.
+      // A demolition's (the referee's VAR's) is apart: it neither takes a play's place nor gives its own up, and two
+      // saves never go to OBS at once (`depois` tells the VAR how long after the hit its clip ends).
       const LANCES = "http://127.0.0.1:8126/lances"
-      const DEPOIS_MS = { gol: 2500, defesa: 2000 }
+      const DEPOIS_MS = { gol: 2500, defesa: 2000, demolicao: 1500 }
       let lancePendente = null
+      let demolicaoPendente = null
+      let salvando = Promise.resolve()
+      const ENTRE_CLIPES = 1200 // ms from one save to the next
       function lance(tipo, dados) {
         if (params.has("demo") || !obsReady) return
-        if (lancePendente && !(tipo === "gol" && lancePendente.tipo === "defesa")) return
-        clearTimeout(lancePendente?.timer)
+        if (tipo === "demolicao") clearTimeout(demolicaoPendente)
+        else {
+          if (lancePendente && !(tipo === "gol" && lancePendente.tipo !== "gol")) return
+          clearTimeout(lancePendente?.timer)
+        }
         const sessao = current()
         const n = sessao.matches.findIndex((m) => m.id === match.guid)
         const marca = { tipo, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode, ...dados }
-        lancePendente = { tipo, timer: setTimeout(() => salvarLance(marca), DEPOIS_MS[tipo]) }
+        const houve = Date.now()
+        const timer = setTimeout(() => {
+          if (tipo === "demolicao") demolicaoPendente = null
+          else lancePendente = null
+          salvando = salvando.then(() => salvarLance({ ...marca, houve })).then(() => new Promise((r) => setTimeout(r, ENTRE_CLIPES)))
+        }, DEPOIS_MS[tipo])
+        if (tipo === "demolicao") demolicaoPendente = timer
+        else lancePendente = { tipo, timer }
       }
-      async function salvarLance(marca) {
+      async function salvarLance({ houve, ...marca }) {
         try {
           if (!(await request("GetStreamStatus"))?.outputActive) return
+          const depois = Date.now() - houve
           const salvou = await request("CallVendorRequest", {
             vendorName: "source-record", requestType: "replay_buffer_save", requestData: { source: "Rocket League" },
           })
           if (!salvou?.responseData?.success) return
           // text/plain, so the browser sends it without asking first.
-          fetch(`${LANCES}/marcar`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ ...marca, em: Date.now() }) }).catch(() => {})
-        } finally {
-          lancePendente = null
+          fetch(`${LANCES}/marcar`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ ...marca, depois, em: Date.now() }) }).catch(() => {})
+        } catch (e) {
+          console.warn("lances:", e)
         }
       }
 

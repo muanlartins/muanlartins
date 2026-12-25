@@ -207,6 +207,7 @@
       }
       .ao-vivo #apoio {
         left: 930px; /* clear of his camera */
+        bottom: 176px; /* and over the captions */
       }
       #apoio.fora {
         opacity: 0;
@@ -1132,7 +1133,7 @@
       }
       function tocarClipe(f, nome, { vel = 1, dur = null, transicao = 0.12, modo = null } = {}) {
         if (!f.p.boneco.tem(nome)) nome = f.p.boneco.tem("em_pe") ? "em_pe" : "parado"
-        f.p.boneco.acao(nome, { transicao, deNovo: true })
+        f.p.boneco.acao(nome, { transicao, denovo: true })
         f.clipe = nome
         f.t0 = ts
         f.t0Quer = null

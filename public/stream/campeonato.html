@@ -720,8 +720,7 @@
       body.com-call #tela-prejogo iframe {
         transform: translate(560px, 40px) scale(0.7);
       }
-      body.com-call .ap-corpo,
-      body.com-call .po-degraus {
+      body.com-call .ap-corpo {
         left: 560px;
       }
       body.com-call .ap-corpo {
@@ -755,7 +754,6 @@
         display: none;
       }
       .ap-corpo,
-      .po-degraus,
       .pj-mvp {
         transition:
           left 0.6s var(--ease),
@@ -2380,122 +2378,140 @@
         }
       }
 
-      /* The podium (2026-12-11; Luan: "no caso de um campeonato, precisamos de um pódio pros times / jogadores"): at
-         a tournament's end, the champions on the top step, the runners-up on their left and the 3rd on their right,
-         each team's 3D fans standing on its step; under it, the tournament's best players. Gold, silver, bronze. */
-      .po-degraus {
+      /* The podium (2026-12-11; Luan: "no caso de um campeonato, precisamos de um pódio pros times / jogadores"),
+         since 2026-12-18 a ceremony in 3D (podio3d.js; Luan: "as equipes subindo no pódio aos poucos… eu colocando a
+         medalha no pescoço"): the steps rising with each team, his character giving the medals, the anthem; the
+         tournament's best come in under it at its end. Gold, silver, bronze. */
+      .po-cerimonia {
         position: absolute;
-        left: 40px;
-        right: 40px;
-        top: 90px;
-        /* Ends over the camera's name plate (y 705). */
-        height: 606px;
-        display: grid;
-        grid-template-columns: 1fr 1.15fr 1fr;
-        align-items: end;
-        gap: 18px;
-      }
-      .po-lugar {
-        --metal: var(--ouro);
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        height: 100%;
-        justify-content: flex-end;
-      }
-      .po-lugar.l2 {
-        --metal: var(--prata);
-      }
-      .po-lugar.l3 {
-        --metal: var(--bronze);
-      }
-      /* The same fans' height on every step, so the steps alone set who stands highest; the champions a bit bigger. */
-      .po-fas {
-        display: flex;
-        justify-content: center;
-        gap: 6px;
-        flex: none;
-        width: 100%;
-        height: 290px;
-      }
-      .po-lugar.l1 .po-fas {
-        height: 330px;
-      }
-      .po-lugar.l1::before {
-        content: "";
-        position: absolute;
-        inset: -40px -60px 120px;
-        z-index: -1;
-        background: radial-gradient(closest-side, rgb(255 209 102 / 0.28), transparent);
-      }
-      .po-fa {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: flex-end;
-        width: 210px;
-        min-width: 0;
-      }
-      .po-fa .pose {
-        position: relative;
-        width: 100%;
-        flex: 1;
-      }
-      .po-fa span {
-        max-width: 100%;
+        inset: 0;
         overflow: hidden;
+      }
+      .po-cerimonia canvas {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1920px;
+        height: 1080px;
+      }
+      /* dark until the square is there, and lifting off it */
+      .po-corte {
+        position: absolute;
+        inset: 0;
+        background: #050d33;
+        opacity: 0;
+        transition: opacity 1.4s var(--ease);
+      }
+      .po-corte.on {
+        opacity: 1;
+        transition: none;
+      }
+      /* the champions' flash, in front of everything */
+      .po-flash {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: radial-gradient(ellipse 60% 70% at 63% 45%, rgb(255 244 214), rgb(255 214 120 / 0.5));
+        opacity: 0;
+      }
+      .po-rotulos {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+      }
+      .po-nome {
+        position: absolute;
+        left: 0;
+        top: 0;
+        opacity: 0;
+        will-change: transform;
+      }
+      .po-nome.on {
+        opacity: 1;
+        transition: opacity 0.5s var(--ease); /* gone at once: they'd hang over the next shot */
+      }
+      .po-nome b {
+        position: absolute;
+        transform: translate(-50%, -100%);
+        padding: 4px 12px 5px;
         font-size: 24px;
         font-weight: 700;
-        text-overflow: ellipsis;
         white-space: nowrap;
+        color: var(--branco, #f4f5f7);
+        background: rgb(0 20 71 / 0.82);
+        border-bottom: 3px solid var(--metal);
+        clip-path: var(--cut-12, none);
       }
-      .po-time {
-        max-width: 96%;
-        margin: 8px 0 10px;
+      /* what's happening, as a broadcast's lower third: on a plate of its own (Luan, 2026-12-25: the names over the 3D
+         were hard to read), right of the camera's corner */
+      .po-letreiro {
+        position: absolute;
+        left: 600px;
+        bottom: 56px;
+        display: grid;
+        grid-template-columns: auto auto;
+        max-width: 1240px;
+        opacity: 0;
+        transform: translateX(-36px);
+        clip-path: inset(0 100% 0 0);
+        transition:
+          opacity 0.3s var(--ease),
+          transform 0.6s var(--ease),
+          clip-path 0.7s var(--ease);
+      }
+      .po-letreiro.on {
+        opacity: 1;
+        transform: none;
+        clip-path: inset(0 0 0 0);
+      }
+      .po-letreiro small {
+        grid-column: 1;
+        justify-self: start;
+        padding: 7px 22px 6px;
+        font-size: 24px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #001447;
+        background: var(--cor);
+      }
+      .po-letreiro b {
+        grid-column: 1 / -1;
+        max-width: 1240px;
         overflow: hidden;
-        font-size: 40px;
-        font-weight: 800;
-        letter-spacing: -0.02em;
+        padding: 10px 46px 12px 26px;
+        font-size: 60px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        line-height: 1.12;
         text-overflow: ellipsis;
         white-space: nowrap;
+        color: #f4f5f7;
+        background: #001d6b;
+        clip-path: polygon(0 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%);
       }
-      .po-lugar.l1 .po-time {
-        font-size: 52px;
+      .po-letreiro span {
+        grid-column: 1 / -1;
+        justify-self: start;
+        max-width: 1200px;
+        overflow: hidden;
+        margin-top: 6px;
+        padding: 6px 24px 7px 26px;
+        font-size: 26px;
+        font-weight: 500;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #f4f5f7;
+        background: rgb(0 20 71 / 0.88);
+      }
+      .po-letreiro :is(b, span):empty {
+        display: none;
+      }
+      .po-letreiro.campeao b {
+        font-size: 78px;
         color: var(--ouro);
       }
-      .po-degrau {
-        display: flex;
-        align-items: flex-start;
-        justify-content: center;
-        width: 100%;
-        height: var(--altura);
-        padding-top: 10px;
-        background: linear-gradient(180deg, color-mix(in srgb, var(--metal) 46%, var(--navy)), color-mix(in srgb, var(--metal) 12%, var(--navy)));
-        border-top: 8px solid var(--metal);
-        clip-path: var(--cut-24);
-      }
-      .po-degrau b {
-        font-size: 84px;
-        font-weight: 800;
-        line-height: 1;
-        color: var(--metal);
-      }
-      .po-degrau b small {
-        font-size: 0.5em;
-        vertical-align: super;
-      }
-      .po-lugar.l1 .po-degrau {
-        --altura: 190px;
-      }
-      .po-lugar.l2 .po-degrau {
-        --altura: 130px;
-      }
-      .po-lugar.l3 .po-degrau {
-        --altura: 90px;
-      }
-      .po-lugar.l3.dois .po-fa {
-        width: 150px;
+      #tela-podio #po-eyebrow {
+        display: none;
       }
       .po-destaques {
         position: absolute;
@@ -2560,23 +2576,12 @@
         font-size: 20px;
         color: rgb(244 245 247 / 0.8);
       }
-      #tela-podio.entra .po-lugar.l3 {
-        animation: po-sobe 0.9s var(--ease) 0.3s both;
+      #tela-podio .po-destaques {
+        opacity: 0;
       }
-      #tela-podio.entra .po-lugar.l2 {
-        animation: po-sobe 0.9s var(--ease) 1.1s both;
-      }
-      #tela-podio.entra .po-lugar.l1 {
-        animation: po-sobe 1s var(--ease) 2s both;
-      }
-      #tela-podio.entra .po-destaques {
-        animation: pj-entra 0.8s var(--ease) 3.2s both;
-      }
-      @keyframes po-sobe {
-        from {
-          opacity: 0;
-          transform: translateY(220px);
-        }
+      #tela-podio.final .po-destaques {
+        animation: pj-entra 0.8s var(--ease) both;
+        opacity: 1;
       }
 
       /* Between games: how the series stands, the banner (match point, decisive), each game, the best so far. */
@@ -3015,8 +3020,8 @@
       </section>
       <section class="tela" id="tela-podio" data-sem-neve>
         <div class="pj-fundo"><div class="ground"></div></div>
+        <div class="po-cerimonia" id="po-cerimonia"></div>
         <p class="ap-eyebrow" id="po-eyebrow"></p>
-        <div class="po-degraus" id="po-degraus"></div>
         <div class="po-destaques" id="po-destaques"></div>
       </section>
       <section class="pausa" id="pausa" data-sem-neve aria-hidden="true">
@@ -3663,7 +3668,8 @@
         if (telaDoClima.tela !== tela) telaDoClima = { tela, desde: Date.now() }
         const c = lerTorcida()
         t.intensidade(c.intensidade)
-        const entre = CLIMA_TELAS.includes(tela) && Date.now() - telaDoClima.desde > CLIMA_DEPOIS * 1000
+        // the podium has its own murmur, anthem and crowd (podio/som.js): the bed only after the ceremony
+        const entre = CLIMA_TELAS.includes(tela) && Date.now() - telaDoClima.desde > (tela === "podio" ? 150 : CLIMA_DEPOIS) * 1000
         t.clima(campeonatoNoAr && (!c.entreJogos || entre) ? c.clima : null)
       }
       // A command older than the page (or than 5 s) never plays: a reload doesn't replay the last press.
@@ -3684,7 +3690,63 @@
         publicar()
       })
       if (SOM) setInterval(climaDaCena, 1000)
-      const somDoPodio = () => musica("podio", { atraso: 0.4 })
+      // The podium's ceremony (podio3d.js) asks for its sounds by name, from a desk of its own (podio/som.js): each
+      // at a measured level, the music and the crowd stepping back while the narrator speaks; into the same master, so
+      // OBS's monitoring takes it as the rest.
+      let mesaDoPodio = null // Promise<desk>
+      function abrirMesaDoPodio() {
+        if (!SOM) return Promise.resolve(null)
+        return (mesaDoPodio ??= import("./podio/som.js").then(async (m) => {
+          const c = audio()
+          const mesa = m.criarMesa(c, mestre, { buscar: (n) => fetch(`sons/${n}.mp3`).then((r) => (r.ok ? r.arrayBuffer() : null)).then((d) => d && c.decodeAudioData(d)) })
+          await mesa.preparar()
+          return mesa
+        }).catch((e) => (console.warn("campeonato: som do pódio", e), null)))
+      }
+      /** The desk let go with the ceremony: the next one opens its own. */
+      function fecharMesaDoPodio() {
+        mesaDoPodio?.then((m) => m?.parar())
+        mesaDoPodio = null
+      }
+      function somDoPodio(nome, { n = 3 } = {}) {
+        // a preview's capture (?captura) keeps them to mix offline, on the same desk (scripts/podio/)
+        if (params.has("captura")) (window.__sons ??= []).push({ nome, n, t: performance.now() })
+        mesaDoPodio?.then((m) => (nome === "fundo" ? m?.fundo() : m?.tocar(nome, { n })))
+      }
+
+      // The podium's narrator: Galvão's voice (scripts/narrador.py, on this PC, as the stand's goals; ?narrador= its
+      // address, 0 for none). Each line is asked for once, one at a time (it renders on the GPU the live uses too), as
+      // soon as the tournament is over, so the champions' 40 s on screen have them ready for the podium.
+      const NARRADOR = params.get("narrador") ?? "http://127.0.0.1:8788"
+      const vozes = new Map() // line → Promise<AudioBuffer | null>
+      let filaDeVozes = Promise.resolve()
+      let decodificador = null
+      function vozDoPodio(texto, tom) {
+        if (NARRADOR === "0" || !texto) return Promise.resolve(null)
+        const chave = `${tom ?? ""}|${texto}` // the same words performed another way are another line
+        if (!vozes.has(chave)) {
+          filaDeVozes = filaDeVozes.then(() =>
+            fetch(`${NARRADOR}/falar`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, tom }), signal: AbortSignal.timeout(30000) })
+              .then((r) => (r.ok ? r.arrayBuffer() : null))
+              .then((d) => d && (SOM ? audio() : (decodificador ??= new OfflineAudioContext(1, 1, 48000))).decodeAudioData(d))
+              .catch(() => null),
+          )
+          vozes.set(chave, filaDeVozes)
+        }
+        return vozes.get(chave)
+      }
+      if (params.has("captura")) window.__vozes = vozes // a preview's capture waits for them
+      const falaDoPodio = {
+        preparar: (falas) => falas.forEach(([texto, tom]) => vozDoPodio(texto, tom)),
+        /** Says the line once it's ready (waiting up to 2.5 s for it): its length in seconds, 0 without it. */
+        async falar(texto, tom) {
+          const b = await Promise.race([vozDoPodio(texto, tom), new Promise((r) => setTimeout(() => r(null), 2500))])
+          if (!b) return 0
+          if (params.has("captura")) (window.__sons ??= []).push({ nome: "galvao", texto, tom, t: performance.now() })
+          ;(await mesaDoPodio)?.voz(b, { tom })
+          return b.duration
+        },
+      }
 
       /** The sound under a screen's stinger: the whoosh and hit, and what the series is going into. */
       function somDaTransicao(id) {
@@ -4255,7 +4317,8 @@
         try {
           const r = await fetch(`${LANCES}/lances`, { cache: "no-store" })
           if (!r.ok) return []
-          const lista = (await r.json()).filter((l) => daPartida(l) && l.url).sort((a, b) => a.em - b.em)
+          // a demolition's clip is the referee's VAR's (arbitro.html), not a play
+          const lista = (await r.json()).filter((l) => daPartida(l) && l.url && l.tipo !== "demolicao").sort((a, b) => a.em - b.em)
           while (lista.length > MAX) lista.splice(Math.max(0, lista.findIndex((l) => l.tipo !== "gol")), 1)
           return lista
         } catch {
@@ -4330,6 +4393,17 @@
         await Promise.race([tocando.fim, new Promise((r) => p.timers.push(setTimeout(r, 16000)))])
         tocando.acabou = true
         return 0
+      }
+
+      // The referee (arbitro.html, its own source over this one, 2026-12-18): each demolition with who did it to whom,
+      // their logins and chat names as this page knows them, so his card's key knows whose it is (and the Efeitos dock
+      // lights the buttons).
+      function paraOArbitro(e) {
+        const lados = ladosDoJogo(ultimo?.jogadores ?? [])
+        const pessoa = (p) => p?.nome && { nome: p.nome, time: p.time ?? null, login: loginDe(lados, p), nomeChat: chatDe(lados, p) }
+        try {
+          localStorage.setItem("arbitro:lance", JSON.stringify({ id: `${partidaAtual}:${Date.now()}`, partida: partidaAtual, de: pessoa(e.de), em: pessoa(e.em), em_ms: Date.now() }))
+        } catch {}
       }
 
       // The feed: saves, demolitions, shots, the crossbar. A few at a time on the right, each for a few seconds.
@@ -4515,7 +4589,11 @@
         clearTimeout(podioTimer)
         if (id === "campeao") {
           campeaoDesde = Date.now()
-          if (torneioAcabou(pareamento?.sorteio)) podioTimer = setTimeout(atualizarTela, CAMPEAO_ANTES_DO_PODIO + 200)
+          if (torneioAcabou(pareamento?.sorteio)) {
+            podioTimer = setTimeout(atualizarTela, CAMPEAO_ANTES_DO_PODIO + 200)
+            // the podium's people (and Luan, who gives the medals) loaded while the champions celebrate
+            prepararPodio(pareamento.sorteio)
+          }
         } else campeaoDesde = 0
         modoDaPausa()
         const pjCerto = (id === "posjogo" && pj?.tipo === "jogo" && pj.guid === fimAtual?.guid) || (id === "campeao" && pj?.tipo === "serie" && pj.chave === chaveAberta)
@@ -5132,45 +5210,104 @@
         return [...por.values()]
       }
       let podioTimer = 0
+      // The ceremony's helpers: the medals' bearer and, when Luan is on the podium himself, who gives them (each
+      // the plain default character of a login of their own)
+      const LUGARES_DO_PODIO = 40 // in the stands, drawn live
+      const AJUDANTES = ["cerimonial", "mestre-de-cerimonia"]
+      /** Who stands on the podium: [{ n, times: [{ nome, pessoas: [{ login, nome }] }] }], and their logins. */
+      function lugaresDoPodio(s) {
+        const nomeDo = (l) => (l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l))
+        // Who stands for each team: whoever played the most games for it, then the team as drawn, up to its size.
+        const somados = somarTorneio(s)
+        const quemJogou = (t) => {
+          const deles = somados.filter((j) => j.time === t && j.login).sort((a, b) => b.jogos - a.jogos)
+          return [...new Set([...deles.map((j) => j.login), ...s.times[t].logins])].slice(0, s.formato.tam)
+        }
+        const lugares = podioDe(s).map((times, i) => ({ n: i + 1, times: times.map((t) => ({ nome: s.times[t].nome, pessoas: quemJogou(t).map((login) => ({ login, nome: nomeDo(login) })) })) }))
+        return { lugares, todos: lugares.flatMap((l) => l.times.flatMap((t) => t.pessoas.map((p) => p.login))) }
+      }
+      /**
+       * The stands: whoever played the tournament and isn't on the podium, then whoever spoke in the chat in the last
+       * minutes and whoever is in it (the stand's copies leave them in the sources' shared storage, presenca:*), up to
+       * the stands' seats (?plateia=).
+       */
+      function plateiaDoPodio(s, todos) {
+        const fora = new Set([...todos, "muanlartins"])
+        const falaram = []
+        const estao = []
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i)
+          if (!k?.startsWith("presenca:") || k === "presenca:enviada") continue
+          try {
+            const v = JSON.parse(localStorage.getItem(k))
+            if (Date.now() - v.em > 5 * 60000) continue
+            falaram.push(...(v.falaram ?? []))
+            estao.push(...(v.logins ?? []))
+          } catch {}
+        }
+        const amostra = DEMO ? ["leila_m_30", "neilahm", "mukkal13", "lucca_3098", "o_jkxss", "erikmd01", "exp0nja", "phantonzxy", "kevinxz270", "m4th3uzinnn", "srsu_", "hartzws"] : []
+        const max = Number(params.get("plateia") ?? LUGARES_DO_PODIO)
+        return [...new Set([...s.times.flatMap((t) => t.logins), ...falaram, ...estao, ...amostra])].filter((l) => l && !fora.has(l)).slice(0, max)
+      }
+      /** Ahead of the podium, while the champions celebrate: everyone's characters and the narrator's lines. */
+      function prepararPodio(s) {
+        const { lugares, todos } = lugaresDoPodio(s)
+        const entrega = !todos.includes("muanlartins")
+        abrirMesaDoPodio()
+        aquecer([...todos, "muanlartins", ...AJUDANTES, ...plateiaDoPodio(s, todos)])
+        import("./podio3d.js")
+          .then((m) => falaDoPodio.preparar(Object.entries(m.falasDoPodio(lugares, { tam: s.formato.tam, entregaLuan: entrega })).map(([qual, texto]) => [texto, m.tomDaFala(qual)])))
+          .catch(() => {})
+      }
       function podio() {
         const s = pareamento?.sorteio
         if (!torneioAcabou(s)) return
         const t0 = novaTela("podio")
         $("po-eyebrow").textContent = `Pódio · torneio de ${s.formato.tam}v${s.formato.tam}`
-        const nomeDo = (l) => (l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l))
-        const [primeiro, segundo, terceiro] = podioDe(s)
-        // Who stands for each team: whoever played the most games for it, else the team as drawn.
         const somados = somarTorneio(s)
-        const quemJogou = (t) => {
-          const deles = somados.filter((j) => j.time === t && j.login).sort((a, b) => b.jogos - a.jogos)
-          const logins = deles.length ? deles.map((j) => j.login) : s.times[t].logins
-          return logins.slice(0, s.formato.tam)
-        }
-        const lugar = (n, times) => {
-          const caixa = el("div", { className: `po-lugar l${n}${times.length > 1 ? " dois" : ""}` })
-          const fas = el("div", { className: "po-fas" })
-          const nomes = []
-          times.forEach((t, k) => {
-            nomes.push(s.times[t].nome)
-            for (const [i, login] of quemJogou(t).entries()) {
-              const pose = el("div", { className: "pose" })
-              fas.append(el("div", { className: "po-fa" }, pose, el("span", { textContent: nomeDo(login) })))
-              carregar([login]).then(() => {
-                if (!t0.vivo) return
-                const look = lookDe(aparencias.get(login) ?? null, login)
-                const altura = n === 1 ? 380 : times.length > 1 ? 250 : 320
-                const r = retrato(pose, look, { poses: ["parado", poseDaFesta(look.fes), "cima", "palmas"], altura })
-                t0.retratos.push(r)
-                // Each step starts cheering as it rises (the CSS's delays), and keeps at it.
-                const quando = { 3: 900, 2: 1700, 1: 2700 }[n] + (k * 2 + i) * 200
-                setTimeout(() => t0.vivo && r.festa(Infinity), quando)
-              })
-            }
+        const { lugares: semLooks, todos } = lugaresDoPodio(s)
+        // Luan gives the medals, unless he's on the podium himself (then the master of ceremonies does)
+        const entrega = !todos.includes("muanlartins")
+        const naPlateia = plateiaDoPodio(s, todos)
+        prepararPodio(s)
+        const sec = $("tela-podio")
+        sec.classList.remove("final")
+        $("po-cerimonia").replaceChildren()
+        carregar([...todos, "muanlartins", ...AJUDANTES, ...naPlateia]).then(async () => {
+          if (!t0.vivo) return
+          const look = (l) => lookDe(aparencias.get(l) ?? null, l)
+          const lugares = semLooks.map((l) => ({ ...l, times: l.times.map((t) => ({ ...t, pessoas: t.pessoas.map((p) => ({ ...p, look: look(p.login) })) })) }))
+          let mods
+          try {
+            mods = await tresDoPalco()
+            mods.podio ??= await import("./podio3d.js")
+            mods.elenco ??= await import("./torcedor3d/elenco.js")
+          } catch (e) {
+            console.warn("campeonato: pódio", e)
+            return sec.classList.add("final")
+          }
+          if (!t0.vivo) return
+          const cerimonia = await mods.podio.cerimoniaDoPodio($("po-cerimonia"), {
+            lugares,
+            apresentador: entrega ? look("muanlartins") : null,
+            ajudantes: AJUDANTES.map(look),
+            // whoever is here, then extras (the kit's plain characters, one per made-up name) up to the stands' seats
+            plateia: [
+              ...naPlateia.map((l) => ({ login: l, nome: s.nomes?.[l] ?? l, look: look(l) })),
+              ...Array.from({ length: Math.max(0, LUGARES_DO_PODIO - naPlateia.length) }, (_, i) => ({ login: null, figurante: true, look: { personagem: mods.elenco.receitaPadraoDe(`figurante${i * 7 + 3}`) } })),
+            ],
+            mods,
+            tam: s.formato.tam,
+            titulo: `Torneio ${s.formato.tam}v${s.formato.tam}`,
+            som: somDoPodio,
+            voz: falaDoPodio,
+            noAr: () => campeonatoNoAr,
+            aoMarco: (m) => m === "final" && t0.vivo && sec.classList.add("final"),
           })
-          caixa.append(fas, el("p", { className: "po-time", textContent: nomes.join(" · ") }), el("div", { className: "po-degrau" }, el("b", {}, String(n), el("small", { textContent: "º" }))))
-          return caixa
-        }
-        $("po-degraus").replaceChildren(lugar(2, segundo), lugar(1, primeiro), lugar(3, terceiro))
+          if (!cerimonia) return sec.classList.add("final")
+          if (!t0.vivo) return cerimonia.descartar()
+          t0.retratos.push({ largar: () => (cerimonia.descartar(), fecharMesaDoPodio()) })
+        })
         // The tournament's best: the most points (MVP), the most goals, the most saves; nobody twice if it can help.
         const usados = new Set()
         const melhor = (k) => {
@@ -5197,14 +5334,7 @@
           el("p", { className: "po-rotulo", innerHTML: destaques.length > 3 ? "Destaques do torneio" : "Destaques<br>do torneio" }),
           ...destaques.map(([rotulo, j, linha]) => el("div", { className: "po-destaque" }, bolaDo(j.login, j.nome, destaques.length > 3 ? 64 : 72, "var(--ouro)"), el("div", {}, el("small", { textContent: rotulo }), el("b", { textContent: j.nome }), el("span", { textContent: linha(j) })))),
         )
-        $("tela-podio").style.setProperty("--vence", "var(--ouro)")
-        const sec = $("tela-podio")
-        sec.classList.remove("entra")
-        void sec.offsetWidth
-        sec.classList.add("entra")
-        somDoPodio()
-        // Paper in the podium's metals as the champions' step comes up.
-        setTimeout(() => t0.vivo && confete(["#ffd166", "#d7dde8", "#e0975a", "#f4f5f7"], 9000), 2600)
+        sec.style.setProperty("--vence", "var(--ouro)")
       }
 
       // --- From the dock ------------------------------------------------------------------------------------------
@@ -5247,6 +5377,7 @@
           atualizarPausa()
         } else if (e.tipo === "lance" || e.tipo === "trave") {
           lance(e)
+          if (e.nome === "Demolish") paraOArbitro(e)
           if (e.nome === "Save" || e.nome === "EpicSave") paraTorcida({ torcida: e.nome === "Save" ? "defesa" : "defesaca" })
           if (e.nome === "MVP") atualizarMvp()
         } else if (e.tipo === "fim") {
@@ -5587,6 +5718,19 @@
                 ],
               },
             },
+          }
+          // &tam=1|3 the same tournament in 1v1 or 3v3, &semterceiro without its 3rd place match (two 3rds)
+          const tam = Number(params.get("tam"))
+          if (tam === 1 || tam === 3) {
+            const extra = ["leila_m_30", "neilahm", "mukkal13", "lucca_3098"]
+            pareamento.sorteio.formato.tam = tam
+            pareamento.sorteio.times.forEach((t, i) => (t.logins = tam === 1 ? t.logins.slice(0, 1) : [...t.logins, extra[i]]))
+            for (const l of extra) pareamento.sorteio.nomes[l] = l
+            if (tam === 1) for (const p of pareamento.sorteio.partidas) for (const j of p.jogos) j.jogadores = j.jogadores.filter((x) => pareamento.sorteio.times.some((t) => t.logins.includes(x.login)))
+          }
+          if (params.has("semterceiro")) {
+            pareamento.sorteio.partidas = pareamento.sorteio.partidas.filter((p) => !p.terceiro)
+            pareamento.sorteio.agora = null
           }
           // &tela= holds another of its screens (apresentacao, entrejogos, campeao: its 3rd place match's)
           const tela = TELAS.includes(params.get("tela")) ? params.get("tela") : "podio"

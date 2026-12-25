@@ -639,7 +639,7 @@
       /** His own plays (the team's on a day he has none), never a viewers' match's nor the other side's. */
       function escolher(todos) {
         if (!Array.isArray(todos)) return []
-        const doTime = todos.filter((l) => !l.campeonato && !l.deles && l.url)
+        const doTime = todos.filter((l) => !l.campeonato && !l.deles && l.url && l.tipo !== "demolicao")
         const meus = doTime.filter((l) => l.meu)
         return meus.length ? meus : doTime
       }

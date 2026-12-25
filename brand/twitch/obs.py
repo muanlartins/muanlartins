@@ -228,6 +228,7 @@ SCREEN_AT = {"pos": (32, 32), "bounds": (1408, 792), "scale_filter": "bicubic", 
 # projector shows "Meu navegador" (and puts it there itself in an OBS without it).
 PROJECTION_AT = {"pos": (639, 79), "bounds": (782, 449), "scale_filter": "bicubic", "visible": False}
 in_cinema = {"pos": (1472, 32), "bounds": (416, 234)}
+in_ring = {"pos": (1472, 814), "bounds": (416, 234)}  # the Ringue's, under the scorebug's reach
 # The Teatro (2026-12-18; Luan, through the Oficina: "um momento da fofoca… alguém do chat entra em destaque pra contar
 # uma novidade", then "como um teatro mesmo, parecido com a cena do cinema, com um palco de madeira e holofotes"): a
 # small theatre in 3D (teatro.html), the chat seated with their backs to us; "!fofoca <texto>" queues a viewer, who
@@ -254,7 +255,7 @@ crowd = stand("Torcida", "torcida.html")
 # On with the Partidas dock's "Legendas ao vivo", and by themselves while a Twitch ad break runs (the Anúncios dock).
 captions = browser("Legendas", "legendas.html")
 captions["settings"]["fps"] = 30
-CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Festa", "Respiração", "Já volto", "Fim"}
+CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Ringue", "Festa", "Respiração", "Já volto", "Fim"}
 valorant_crowd = stand("Torcida · Valorant", "torcida.html?jogo=valorant")
 various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Celeste's overlay (Luan, 2026-11-22, made during its first live), the first framed one: Celeste's 320×180 five
@@ -447,7 +448,10 @@ player.update(monitoring_type=MONITOR_AND_OUTPUT, volume=0.7, mixers=EVERYWHERE 
 sounds = [player] + [trigger(f"Som · {label}", key) for label, key in (
     ("Palmas", "OBS_KEY_F5"), ("Uuuh", "OBS_KEY_F6"), ("Tambor", "OBS_KEY_F7"))] + [
     trigger("Gatilho · Lance ruim", "OBS_KEY_F2"), trigger("Gatilho · Voltar ao jogo", "OBS_KEY_F4"),
-    trigger("Gatilho · Cinema", "OBS_KEY_F8")]
+    trigger("Gatilho · Cinema", "OBS_KEY_F8"),
+    # the referee (2026-12-25), on whoever made the latest demolition; F10 is Rocket League's
+    trigger("Gatilho · Cartão amarelo", "OBS_KEY_F9"), trigger("Gatilho · Cartão vermelho", "OBS_KEY_F11"),
+    trigger("Gatilho · Revisão do VAR", "OBS_KEY_F12")]
 # "Lance ruim": a layer hidden at the top of Jogo (below), the camera and its filters in their frame with lance.html's
 # bars over them; the dock shows it, zooms that camera to the whole screen while the filters make Luan Sigma, and hides
 # it. The bars play each time it comes on, and the dock has "Sons" play the sting.
@@ -503,6 +507,13 @@ therapy.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[DUCK])
 # crowd and drums, the stingers' hits, made by the page, so through OBS, ducking under his narration the same way.
 championship["settings"]["reroute_audio"] = True
 championship.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# The referee (arbitro.html, 2026-12-18; Luan: a referee for the viewers' tournament, football's cards in Rocket
+# League): its own clear page over the Campeonato's, its moments (the yellow, the red with the sending-off, the medics
+# and the VAR, in a corner on a football pitch) drawn only when he calls them (F9, F11, F12 or the docks). Its sounds go through OBS and
+# into Luan's headphones. The VAR's frozen frame is a screenshot of the game's source asked of OBS (`#obs=`).
+referee = browser("Overlay · Árbitro", "arbitro.html")
+referee["settings"]["reroute_audio"] = True
+referee.update(monitoring_type=MONITOR_AND_OUTPUT)
 in_therapy = {"pos": (48, 64), "bounds": (960, 540)}
 alerts_in_therapy = [(alerts, {"pos": (48, 70), "bounds": (960, 175)})] if alerts else []
 pix_in_therapy = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
@@ -514,6 +525,12 @@ classroom = browser("Tela · Aula", "aula.html")
 classroom["settings"]["reroute_audio"] = True
 # Ducking under his voice like Terapia's and Campeonato's (2026-12-11): he explains while he draws.
 classroom.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# The Ringue (2026-12-25; Luan's, where the chat's disputes are settled): a boxing hall in 3D (ringue.html), two viewers
+# in the corners, the chat cheering with !vermelho and !azul, and the Sala dock's Ringue tab ringing the bell. The
+# camera at the bottom right, clear of the scorebug; the crowd and the gloves through OBS, ducking under his narration.
+ring = browser("Tela · Ringue", "ringue.html?leve")
+ring["settings"]["reroute_audio"] = True
+ring.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # "Oficina" (oficina.html, 2026-12-14; Luan: "o estúdio de criação / programação do canal"): the workshop where the
 # Claudinhos work on the benches and the host Claudinho talks with him, in a podcast with him cut out beside it like
 # Terapia's and Aula's (the Filtros dock's `recorte` there). The host's voice and the planes are the page's, through
@@ -556,7 +573,7 @@ court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # the Efeitos dock asking it to hold. Permission 2 lets a page that opened already on the air ask which scene is on
 # (getCurrentScene). What a page kept only in memory went to the sources' shared storage with it (the Tribunal's cell,
 # the Terapia's patient); the Campeonato stays alive (its post-game lives in memory, and it's mostly HTML).
-LOAD_ON_AIR = (party, court_back, court, cinema, theatre, workshop, workshop_front, classroom, therapy, podcast)
+LOAD_ON_AIR = (party, court_back, court, cinema, theatre, ring, workshop, workshop_front, classroom, therapy, podcast)
 for page in LOAD_ON_AIR:
     page["settings"].update(shutdown=True, webpage_control_level=2)
     SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0].update(shutdown=True, webpage_control_level=2)
@@ -642,7 +659,7 @@ scenes = [
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
     scene("Campeonato", (game, GAME_FULL), (plays, {}), (plays_video, {"bounds": CANVAS}), (camera, in_championship), (filters, filters_at["championship"]),
-          (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
+          (championship, {}), (referee, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
@@ -659,6 +676,8 @@ scenes = [
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Teatro", (theatre, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
           *alerts_in_podcast, pix_in_podcast, (rain, {})),
+    scene("Ringue", (ring, {}), (camera, in_ring), (filters, {**in_ring, "scale_filter": "area"}),
+          *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
@@ -668,7 +687,7 @@ scenes = [
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
 # shows one (Brave's sound with "Cinema · Janela", Discord's for a call watching along).
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Oficina": {"Discord"}, "Tribunal": {"Discord"}, "Respiração": {"Discord"},
-          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}}
+          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}, "Ringue": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
     if each["name"] in CAPTIONS_IN:
@@ -712,8 +731,8 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, workshop_front, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
-                         cinema, cinema_window, theatre, captions, curtain] + apps + sounds
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, workshop_front, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
+                         cinema, cinema_window, theatre, ring, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
@@ -790,7 +809,7 @@ UNDER = {("Fim", "Tela · Jogadas"): "Jogadas · Vídeo", ("Campeonato", "Tela �
          ("Oficina", "Oficina · Vídeo"): "Tela · Oficina frente"}
 # Browser sources given obs-websocket's password in their URL (`#obs=`), like the docks: jogadas.html steers
 # "Jogadas · Vídeo".
-WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas"]
+WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas", "Overlay · Árbitro"]
 PLACE_FIELDS = ["pos", "pos_rel", "scale", "scale_rel", "scale_ref", "align", "bounds_type", "bounds_align",
                 "bounds_crop", "bounds", "bounds_rel", "crop_left", "crop_top", "crop_right", "crop_bottom", "rot",
                 "scale_filter"]
