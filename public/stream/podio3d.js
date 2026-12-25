@@ -1135,7 +1135,11 @@ export async function cerimoniaDoPodio(
     torcida: (lado) => (t) => ({ pos: [lado * (0.9 + t * 0.12), 1.75, -1.25], alvo: [lado * 4.5, 1.55, -5], fov: 40 }),
     ala: (lado) => (t) => ({ pos: [lado * 3.4, 1.7, 3.4 - t * 0.1], alvo: [lado * 9.4, 1.0, 0.3], fov: 32 }),
     // the sky's: from low in front of the podium, the screen with the champions' name and the fireworks round it
-    ceu: (t) => ({ pos: [1.7 - t * 0.1, 0.95, 8.6], alvo: [0, 4.35 - t * 0.05, -4], fov: 47 }),
+    // (further back the wider the podium is, so nobody falls behind OBS's camera or out of the picture)
+    ceu: (t) => {
+      const k = Math.max(0, metade - 3.2)
+      return { pos: [1.7 - t * 0.1 - k * 0.35, 0.95 + k * 0.1, 8.6 + Math.min(3.4, k * 1.5)], alvo: [-Math.min(0.8, k * 0.55) + Math.max(0, k - 1.5) * 0.7, 4.35 - t * 0.05, -4], fov: 47 + Math.min(8, k * 3) }
+    },
     taca: (r) => (t) => ({ pos: [r.x - 0.9 + t * 0.12, r.degrau.h + 0.75, r.z + 4.6], alvo: [r.x, r.degrau.h + 1.05, r.z], fov: 30 }),
   }
   const cam = { plano: plano.abertura, desde: 0, de: null, dur: 0, pos: V(), alvo: V(), fov: 30 }
