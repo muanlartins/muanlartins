@@ -283,7 +283,7 @@
       const isGameScene = (scene) => !!gameOf(scene) && !EFFECTS.includes(scene)
       // F2 and F4: silent media sources, like the sounds', so the dock decides what they do.
       const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Cinema": () => cinema(), "Gatilho · Voltar ao jogo": () => voltar(),
-        "Gatilho · Cartão amarelo": () => arbitro("amarelo"), "Gatilho · Cartão vermelho": () => arbitro("vermelho"), "Gatilho · VAR": () => arbitro("var") }
+        "Gatilho · Cartão amarelo": () => arbitro("amarelo"), "Gatilho · Cartão vermelho": () => arbitro("vermelho"), "Gatilho · Revisão do VAR": () => arbitro("var") }
       // The Lance ruim layer: a nested scene hidden at the top of Jogo, holding the camera again to zoom it.
       const LANCE = "Lance ruim"
       const CAMERA = "Câmera"

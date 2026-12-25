@@ -450,7 +450,7 @@ sounds = [player] + [trigger(f"Som · {label}", key) for label, key in (
     trigger("Gatilho · Cinema", "OBS_KEY_F8"),
     # the referee (2026-12-25), on whoever made the latest demolition; F10 is Rocket League's
     trigger("Gatilho · Cartão amarelo", "OBS_KEY_F9"), trigger("Gatilho · Cartão vermelho", "OBS_KEY_F11"),
-    trigger("Gatilho · VAR", "OBS_KEY_F12")]
+    trigger("Gatilho · Revisão do VAR", "OBS_KEY_F12")]
 # "Lance ruim": a layer hidden at the top of Jogo (below), the camera and its filters in their frame with lance.html's
 # bars over them; the dock shows it, zooms that camera to the whole screen while the filters make Luan Sigma, and hides
 # it. The bars play each time it comes on, and the dock has "Sons" play the sting.
@@ -722,7 +722,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, workshop_front, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, workshop_front, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window, theatre, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
