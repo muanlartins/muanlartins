@@ -3,8 +3,8 @@
 # Builds the podium's square (arena.py) or a podium (pecas.podio: TAM a team's size, N3 how many stand on the third
 # step) on the Festa's pipeline (scripts/festa/blender/base.py). --previa: Workbench pictures of the modelling;
 # --render: Cycles pictures (the light, before baking); --assar: bakes the light's three states (arena.luzes) and
-# exports public/stream/podio/<nome>.glb (its texture the lit state) with <nome>-penumbra.webp and <nome>-portao.webp;
-# --ambiente: the arena's reflections for the page's metals, ambiente.webp, seen from over the podium.
+# exports public/stream/podio/assado/<nome>.glb; tratar.py then grades each state into its pictures;
+# --ambiente: the arena's reflections for the page's metals, ambiente.png (tratar.py: .webp), seen from over the podium.
 import sys, os, math
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [AQUI, os.path.join(AQUI, "..", "..", "festa", "blender")]
@@ -17,7 +17,7 @@ args = sys.argv[sys.argv.index("--") + 1:]
 nome = args[0]
 opt = lambda n, d=None: args[args.index(n) + 1] if n in args else d
 RAIZ = os.path.abspath(os.path.join(AQUI, "..", "..", ".."))
-SAIDA = opt("--saida", os.path.join(RAIZ, "public", "stream", "podio"))
+SAIDA = opt("--saida", os.path.join(RAIZ, "public", "stream", "podio", "assado"))
 CRU = os.path.expanduser("~/.cache/muanlartins/podio")
 os.makedirs(SAIDA, exist_ok=True); os.makedirs(CRU, exist_ok=True)
 
@@ -34,7 +34,9 @@ else:
     # the floor and the wall it stands before, for their bounce only
     base.em("so_assar")
     arena.piso()
-    base.caixa("fundo", 24, 0.5, 4.5, (0, arena.FUNDO - 0.25, 0), pecas.m()["cal"])
+    for s in (-1, 1):
+        base.caixa("fundo", 11, 0.5, 4.5, (s * (arena.PORTAL_L / 2 + 5.5), arena.FUNDO - 0.25, 0), pecas.m()["cal"])
+    base.caixa("fundo", 3, 0.5, 1.5, (0, arena.FUNDO - 0.25, arena.PORTAL_A), pecas.m()["cal"])
 
 # what's metal apart: drawn by the page with the arena's reflections
 metais = base.colecao("metais")
@@ -80,6 +82,8 @@ def acender(estado):
     ligadas, cor, forca = estados[estado]
     for l in {l for v in estados.values() for l in v[0]}:
         l.hide_render = l not in ligadas
+    # the gate's light comes with its doors open: they aren't there
+    for o in bpy.data.collections["animados"].objects: o.hide_render = estado == "portao"
     bg = bpy.context.scene.world.node_tree.nodes["Background"]
     bg.inputs[0].default_value = (*cor, 1); bg.inputs[1].default_value = forca
 
@@ -113,8 +117,8 @@ if "--ambiente" in args:
     sc.camera = o
     sc.render.resolution_x, sc.render.resolution_y = px, px // 2
     sc.view_settings.view_transform = "Standard"
-    sc.render.image_settings.file_format = "HDR"
-    sc.render.filepath = os.path.join(SAIDA, "ambiente.hdr")
+    sc.render.image_settings.file_format = "PNG"
+    sc.render.filepath = os.path.join(SAIDA, "ambiente.png")
     bpy.ops.render.render(write_still=True)
     sys.exit(0)
 
@@ -176,7 +180,8 @@ def passe(tipo, filtro=None, amostras=None):
     for x in mats:
         nt = x.node_tree; n = nt.nodes.get("alvo") or nt.nodes.new("ShaderNodeTexImage"); n.name = "alvo"; n.image = img; nt.nodes.active = n
     bpy.ops.object.select_all(action="DESELECT")
-    for o in obs: o.select_set(True)
+    for o in obs:
+        if not o.hide_render: o.select_set(True)
     bpy.context.view_layer.objects.active = obs[0]
     if amostras: sc.cycles.samples = amostras
     k = dict(margin=8, use_clear=True, uv_layer="assado")

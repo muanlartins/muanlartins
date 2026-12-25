@@ -12,7 +12,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(AQUI, "..", "festa", "blender"))
 from graduar import tonalizar, mediana_luz
 CRU = os.path.expanduser("~/.cache/muanlartins/podio")
-SAIDA = os.path.join(AQUI, "..", "..", "public", "stream", "podio")
+SAIDA = os.path.join(AQUI, "..", "..", "public", "stream", "podio", "assado")
 
 ACESA = dict(sombra="0.40,0.46,0.70", sol="1.10,1.00,0.86", escuro=0.03, claro=1.5, ganho=0.16, cor_luz=0.42, mediana=0.45, gama=0.85)
 PENUMBRA = dict(ACESA, sombra="0.075,0.105,0.26", escuro=0.0, claro=1.7, cor_luz=0.75, gama=0.8)
@@ -39,6 +39,8 @@ def uma(args):
 
 if __name__ == "__main__":
     nomes = sys.argv[1:] or [f[:-4] for f in sorted(os.listdir(CRU)) if f.endswith(".npz")]
+    amb = os.path.join(SAIDA, "ambiente.png")
+    if os.path.exists(amb): Image.open(amb).convert("RGB").save(amb[:-3] + "webp", quality=88)
     med = mediana_luz(np.load(os.path.join(CRU, "arena.npz"))["acesa"].astype(np.float32)[::4, ::4])
     with ProcessPoolExecutor(3) as ex:
         list(ex.map(uma, [(n, e, med) for n in nomes for e in ("acesa", "penumbra", "portao")]))

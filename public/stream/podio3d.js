@@ -1,53 +1,53 @@
 // The podium's ceremony (2026-12-18; Luan, through the Oficina: "a cena final, depois que o campeão for declarado,
-// com o hino do canal tocando e o pódio aparecendo… as equipes subindo no pódio aos poucos… um momento de receber a
-// grande recompensa… eu colocando a medalha no pescoço dos personagens de primeiro, segundo e terceiro lugar… para
-// torneio de 1v1, 2v2 ou 3v3"). Reworked the same day after his first look: the teams walk in from a gate at the back
-// as they're announced, as in a real ceremony; the narrator (Galvão, scripts/narrador.py) announces them; a crowd
-// in the stands watches, cheers and throws paper; a lower, finer podium; better medals; and the one giving them walks
-// along the front of the podium while each one bends down to receive theirs ("como em qualquer lugar").
+// com o hino do canal tocando e o pódio aparecendo… as equipes subindo no pódio aos poucos… eu colocando a medalha no
+// pescoço dos personagens… para torneio de 1v1, 2v2 ou 3v3"). Its third version, 2026-12-25 ("ainda está extremamente
+// artificial… aquele padrão de 3D de qualidade", the Festa's): a square at night modelled and baked in Blender
+// (scripts/podio/, podio/cenario.js), people who walk as people do (captured walks along curves, easing in and out,
+// each at their own pace), a crowd where nobody follows a common order (plateia3d.js), a director who cuts, and a sound
+// desk of its own (podio/som.js) where everything steps back for the narrator.
 //
-//   abertura   the arena lit, the anthem, the camera coming down over the crowd to the podium
-//   3º, 2º     the narrator calls the team, the gate opens in light and smoke, they walk out down the carpet, round to
-//              the back of their step and up onto it, and wave; the crowd claps
-//   suspense   the lights dim, two beams search, a heartbeat, the gate glowing gold
-//   1º         the champions run out, a flash, fireworks, paper from the sky and the stands, the stadium's roar
+//   abertura   the night over the square, the screen, down over the crowd to the podium; the anthem
+//   3º, 2º     the narrator calls the team; the gate opens in their colour, they walk out down the carpet, round to
+//              the back of their step and up onto it, and wave
+//   suspense   the lights go down, the beams search, a heartbeat, the gate glowing gold
+//   1º         the champions run out: fireworks, paper, the roar
 //   medalhas   Luan's character (or, when he's on the podium, the master of ceremonies) comes out with the medals'
-//              bearer and her cushion; at each one: takes the medal, lifts the ribbon over their head as they bend
-//              down, a handshake, and they cheer
-//   final      the whole podium, the champions' cup, fireworks; the tournament's best come in (campeonato.html)
+//              bearer: at each one, the medal over their head as they bend down; the captains get a handshake, the
+//              champions' captain the cup
+//   final      the whole podium, the cup up, fireworks; the tournament's best come in (campeonato.html)
 //
-// Four layers in `caixa`: the sky (a 2D canvas behind: the fireworks), the 3D, the names (HTML over each head) and
-// a flash in front. 30 frames a second while on the air, nothing drawn off it. The page passes the sounds (`som`) and
-// the narrator's voice (`voz`), so OBS's monitoring takes them as the rest of the scene's.
+// Everything runs on the ceremony's own clock (`t`, seconds on the air): off the air it holds, and a capture frame by
+// frame gets the same scene. 30 frames a second, nothing drawn off the air.
+import { LUZ, G_SOLIDO, G_DOIS, cruda, metal, montarCenario } from "./podio/cenario.js"
+import { criarPlateia } from "./plateia3d.js"
 
 const L = 1920
 const A = 1080
 // The composition's centre on screen: right of OBS's camera (bottom left, x 40–520 from y 705)
 const CENTRO_X = 1215
-const LARGURA_UTIL = 1280
+const LARGURA_UTIL = 1240
 const H = 1.6 // a character's height standing, in the scene's units
-const ALTURAS = { 1: 0.5, 2: 0.34, 3: 0.22 }
-const PROF = 1.3
+const E = H / 0.9 // the model's scale for it
+const PROF = 1.35 // the podium's depth (scripts/podio/blender/pecas.py)
 const FRENTE = PROF / 2
-const Z_DEGRAU = FRENTE - 0.34 // where they stand on their step, near its front edge
-const Z_ENTREGA = FRENTE + 0.42 // where the medals are given from, on the floor
+const Z_DEGRAU = FRENTE - 0.36 // where they stand on their step, near its front edge
+const Z_ENTREGA = FRENTE + 0.44 // where the medals are given from, on the rug
 const VAO = 0.95 // between two people on a step
-const PAREDE_Z = -6.2
-const PORTAO_Z = -5.95
-const PORTAO_L = 2.6
-const PORTAO_A = 3.0
-const METAIS = { 1: "#ffc93c", 2: "#dfe5ee", 3: "#d98a4e" }
-const KLEIN = "#002fa7"
-const CLARO = "#85a7ff"
+const PORTAO_Z = -7.8
+const METAIS = { 1: "#ffc93c", 2: "#dfe5ee", 3: "#e2965a" }
+const KLEIN = "#1f46bd"
 const PAPEL = "#f4f5f7"
 const ORDEM = [3, 2, 1] // the entrances' and the medals' order
-const CONFETE = ["#ffd166", "#f4f5f7", "#e0975a", "#d7dde8", "#85a7ff", "#002fa7"]
-const ss = Number(new URLSearchParams(globalThis.location?.search ?? "").get("podioss")) || 1 // drawn pixels per shown pixel
+const CONFETE = ["#ffd166", "#f4f5f7", "#e0975a", "#d7dde8", "#85a7ff", "#2f5ad6"]
+const params = new URLSearchParams(globalThis.location?.search ?? "")
+const ss = Number(params.get("podioss")) || 1 // drawn pixels per shown pixel
 
-const espera = (ms) => new Promise((r) => setTimeout(r, ms))
+const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
 const suave = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k))
-const saida = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3
+const macio = (k) => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * k * (k * (k * 6 - 15) + 10))
 const angDif = (de, para) => Math.atan2(Math.sin(para - de), Math.cos(para - de))
+const entre = (a, b) => a + Math.random() * (b - a)
+const um = (v) => v[Math.floor(Math.random() * v.length)]
 
 /**
  * The narrator's lines, by moment: `abertura`, 3, 2, `suspense`, 1, `medalhas`, `ouro`, `final`. Also what the page
@@ -79,32 +79,28 @@ export function falasDoPodio(lugares, { tam = 2, entregaLuan = true } = {}) {
  * Plays the ceremony in `caixa` (#tela-podio). `lugares`: [{ n: 1 | 2 | 3, times: [{ nome, pessoas: [{ login, nome,
  * look }] }] }] (3rd may hold two teams: both semifinals' losers); `apresentador`: Luan's look, or null when he's on
  * the podium; `ajudantes`: two looks, the medals' bearer and, without Luan, who gives them; `plateia`: [{ login,
- * look }] for the stands; `mods`: { THREE, criarVivo, criarDesenho }; `som(nome, { n })`: the scene's sounds ("hino",
- * "portao", "impacto", "coracao", "torcida-campeao", "palmas", "festa", "medalha", "fogos"); `voz.falar(texto)`: the
- * narrator says it, resolving with its length in seconds (0 when it isn't ready); `noAr()`: whether to go on (it
- * waits while false); `aoMarco("final")` when the tournament's best may come in; `confete(cores, ms)`. Returns
- * { descartar() } or null without WebGL.
+ * look }] for the stands (`figurante` ones fill what's left); `mods`: { THREE, criarVivo, criarDesenho };
+ * `som(nome, { n })`: the scene's sounds (podio/som.js's); `voz.falar(texto)`: the narrator says it, resolving with
+ * its length in seconds (0 when it isn't ready); `noAr()`: whether to go on (it holds while false); `aoMarco("final")`
+ * when the tournament's best may come in. Returns { descartar() } or null without WebGL.
  */
 export async function cerimoniaDoPodio(
   caixa,
-  { lugares, apresentador, ajudantes = [], plateia = [], mods, som = () => {}, voz = null, noAr = () => true, aoMarco = () => {}, confete = () => {}, titulo = "Pódio", tam = 2 },
+  { lugares, apresentador, ajudantes = [], plateia = [], mods, som = () => {}, voz = null, noAr = () => true, aoMarco = () => {}, titulo = "Pódio", tam = 2 },
 ) {
   const { THREE, criarVivo, criarDesenho } = mods
-  const cor = (h) => new THREE.Color().setHex(parseInt(h.slice(1), 16), THREE.LinearSRGBColorSpace)
+  const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
   const el = (tag, cls, txt) => {
     const e = document.createElement(tag)
     if (cls) e.className = cls
     if (txt != null) e.textContent = txt
     return e
   }
-  const ceu = el("canvas", "po-ceu")
-  ceu.width = L
-  ceu.height = A
   const tela = el("canvas", "po-3d")
   const rotulos = el("div", "po-rotulos")
   const letreiro = el("div", "po-letreiro")
-  const escuro = el("div", "po-escuro")
   const clarao = el("div", "po-flash")
+  const corteEl = el("div", "po-corte")
   let desenho
   try {
     desenho = criarDesenho(tela)
@@ -114,541 +110,207 @@ export async function cerimoniaDoPodio(
   }
   desenho.renderer.setPixelRatio(ss)
   desenho.renderer.setSize(L, A, false)
-  caixa.append(escuro, ceu, tela, rotulos, letreiro, clarao)
-  const g2 = ceu.getContext("2d")
-  // the arena's finer pieces: rounded boxes and a room's reflections on the metals (else plain boxes, flat metals)
-  const [extras, ambiente] = await Promise.all([
-    import("three/addons/geometries/RoundedBoxGeometry.js").catch(() => ({})),
-    import("three/addons/environments/RoomEnvironment.js").catch(() => ({})),
-  ])
-  const Caixa = (w, h, d, r = 0.03) => (extras.RoundedBoxGeometry ? new extras.RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d))
+  corteEl.classList.add("on") // dark until the square is there
+  caixa.append(tela, rotulos, letreiro, clarao, corteEl)
 
-  const estado = { vivo: true, fase: "abertura", acabou: false, quadros: 0 }
+  const estado = { vivo: true, fase: "abertura", acabou: false, quadros: 0, t: 0, papel: 0, animo: 0.1 }
+  const vivo = () => estado.vivo
   const cena = new THREE.Scene()
-  cena.add(new THREE.AmbientLight(0xffffff, 0.7))
-  const sol = new THREE.DirectionalLight(0xffffff, 1.9)
-  sol.position.set(3, 7, 8)
-  cena.add(sol)
-  const contra = new THREE.DirectionalLight(0xb8c8ff, 1.0)
-  contra.position.set(-4, 5, -6)
-  cena.add(contra)
-  if (ambiente.RoomEnvironment) {
-    const pm = new THREE.PMREMGenerator(desenho.renderer)
-    cena.environment = pm.fromScene(new ambiente.RoomEnvironment(), 0.04).texture
-    cena.environmentIntensity = 0.55
-    pm.dispose()
-  }
-
-  // --- Materials and the outline pass ------------------------------------------------------------------------------
-  // criarDesenho draws its lines from a G buffer only the characters write; a prop without one would let a
-  // character's lines show through it (someone walking behind a step). Every solid prop writes it too (id 0), so
-  // it hides what's behind it and gets the same ink line round it.
-  const materialG = (lados = THREE.FrontSide) =>
-    new THREE.ShaderMaterial({
-      uniforms: { uId: { value: 0 } },
-      vertexShader: `varying vec3 vN; varying vec3 vW;
-        void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
-      fragmentShader: `uniform float uId; varying vec3 vN; varying vec3 vW;
-        void main(){ vec3 n = normalize((viewMatrix * vec4(normalize(vN), 0.0)).xyz); if (!gl_FrontFacing) n = -n;
-          gl_FragColor = vec4(n.xy, uId, -(viewMatrix * vec4(vW, 1.0)).z); }`,
-      side: lados,
-    })
-  const G_FRENTE = materialG()
-  const G_DOIS = materialG(THREE.DoubleSide)
-  const solido = (m, dois = false) => {
-    m.userData.g = dois ? G_DOIS : G_FRENTE
-    m.userData.cor = m.material
-    return m
-  }
-  const malha = (geo, mat, dois = false) => solido(new THREE.Mesh(geo, mat), dois)
-  const basico = (h, extra = {}) => new THREE.MeshBasicMaterial({ color: cor(h), ...extra })
-  const padrao = (h, extra = {}) => new THREE.MeshStandardMaterial({ color: cor(h), roughness: 0.55, metalness: 0, ...extra })
-  const metal = (h, extra = {}) => new THREE.MeshStandardMaterial({ color: cor(h), roughness: 0.28, metalness: 0.9, ...extra })
   const texturas = []
-  const gradiente = (w, h, desenhar) => {
+  const pintura = (w, h, desenhar) => {
     const c = document.createElement("canvas")
     c.width = w
     c.height = h
     desenhar(c.getContext("2d"), w, h)
     const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.NoColorSpace
     t.anisotropy = 8
     texturas.push(t)
     return t
   }
   const fonte = (peso, px) => `${peso} ${px}px "Space Grotesk", sans-serif`
 
-  // --- The steps: where they stand ---------------------------------------------------------------------------------
-  const largura = (n) => Math.max(1.7, n * VAO + 0.5)
+  // --- The clock and the script's tools ----------------------------------------------------------------------------
+  const agenda = [] // [{ em, fn }]
+  const tarefas = new Set() // running every frame: fn(dt) → true when done
+  const depois = (seg, fn) => void agenda.push({ em: estado.t + seg, fn })
+  const pausa = (seg) => new Promise((ok) => (seg <= 0 ? ok() : depois(seg, ok)))
+  /** `fn(k)` every frame, k 0 → 1 over `seg` seconds; resolves at the end. */
+  const durante = (seg, fn) =>
+    new Promise((ok) => {
+      let s = 0
+      tarefas.add((dt) => {
+        s += dt
+        const k = Math.min(1, s / seg)
+        fn(k)
+        if (k < 1) return false
+        ok()
+        return true
+      })
+    })
+  const ateQue = (cond) => new Promise((ok) => tarefas.add(() => (cond() ? (ok(), true) : false)))
+
+  // --- The square and the podium ------------------------------------------------------------------------------------
+  const pessoasDe = (n) => (lugares.find((l) => l.n === n)?.times ?? []).flatMap((t, k) => t.pessoas.map((p) => ({ ...p, time: k })))
+  const n3 = pessoasDe(3).length > tam ? tam * 2 : tam
+  let cenario
+  try {
+    cenario = await montarCenario({ tam, n3 })
+  } catch (e) {
+    console.warn("pódio: cenário", e)
+    desenho.descartar(true)
+    caixa.replaceChildren()
+    return null
+  }
+  if (!estado.vivo) return null
+  cena.add(cenario.grupo)
   const degraus = {}
-  for (const n of [2, 1, 3]) {
-    const lugar = lugares.find((l) => l.n === n) ?? { n, times: [] }
-    const pessoas = lugar.times.flatMap((t, k) => t.pessoas.map((p) => ({ ...p, time: k })))
-    degraus[n] = { n, lugar, pessoas, w: largura(pessoas.length), h: ALTURAS[n], x: 0 }
+  for (const n of [1, 2, 3]) {
+    const d = { n, lugar: lugares.find((l) => l.n === n) ?? { n, times: [] }, pessoas: pessoasDe(n), ...cenario.degraus[n] }
+    degraus[n] = d
+    // in a row across the step, the first drawn (the captain) in the middle; nobody quite on the line
+    const q = d.pessoas.length
+    const meioI = Math.floor((q - 1) / 2)
+    const fila = [...d.pessoas.keys()]
+    ;[...fila.slice(1, meioI + 1), 0, ...fila.slice(meioI + 1)].slice(0, q).forEach((i, k) => {
+      d.pessoas[i].x = d.x + (k - (q - 1) / 2) * VAO + entre(-0.04, 0.04)
+      d.pessoas[i].z = Z_DEGRAU + entre(-0.06, 0.05)
+    })
   }
-  degraus[2].x = -(degraus[1].w / 2 + degraus[2].w / 2 + 0.04)
-  degraus[3].x = degraus[1].w / 2 + degraus[3].w / 2 + 0.04
-  const esquerda = degraus[2].x - degraus[2].w / 2
+  const todosNoPodio = Object.values(degraus).flatMap((d) => d.pessoas)
   const direita = degraus[3].x + degraus[3].w / 2
-  const meio = (esquerda + direita) / 2
-  for (const d of Object.values(degraus)) d.x -= meio
-  const metadeLargura = (direita - esquerda) / 2
-
-  // --- The arena ---------------------------------------------------------------------------------------------------
-  const chao = malha(
-    new THREE.CircleGeometry(16, 96),
-    new THREE.MeshStandardMaterial({
-      roughness: 0.42,
-      metalness: 0.2,
-      color: cor("#ffffff"),
-      map: gradiente(2048, 2048, (g, w, h) => {
-        const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2)
-        r.addColorStop(0, "#0c2470")
-        r.addColorStop(0.45, "#061a52")
-        r.addColorStop(1, "#010822")
-        g.fillStyle = r
-        g.fillRect(0, 0, w, h)
-        // the brand's lattice, faint, and rings round the podium
-        g.strokeStyle = "rgba(133,167,255,0.07)"
-        g.lineWidth = 3
-        for (let i = -w; i < w * 2; i += 64) {
-          g.beginPath()
-          g.moveTo(i, 0)
-          g.lineTo(i + h, h)
-          g.moveTo(i, h)
-          g.lineTo(i + h, 0)
-          g.stroke()
-        }
-        g.strokeStyle = "rgba(133,167,255,0.16)"
-        for (const k of [0.3, 0.31, 0.62]) {
-          g.beginPath()
-          g.arc(w / 2, h / 2, (w / 2) * k, 0, Math.PI * 2)
-          g.stroke()
-        }
-      }),
-    }),
-  )
-  chao.rotation.x = -Math.PI / 2
-  cena.add(chao)
-
-  // The carpet: from the gate to behind the podium, and across behind it
-  const tapeteTex = gradiente(256, 1024, (g, w, h) => {
-    g.fillStyle = "#0a2a8a"
-    g.fillRect(0, 0, w, h)
-    for (let y = 0; y < h; y += 3) {
-      g.fillStyle = `rgba(255,255,255,${0.02 + Math.random() * 0.025})`
-      g.fillRect(0, y, w, 1)
-    }
-    g.fillStyle = "#ffc93c"
-    g.fillRect(0, 0, 18, h)
-    g.fillRect(w - 18, 0, 18, h)
-    g.fillStyle = "#001447"
-    g.fillRect(18, 0, 8, h)
-    g.fillRect(w - 26, 0, 8, h)
-  })
-  tapeteTex.wrapT = THREE.RepeatWrapping
-  const tapete = (x, z, w, comp, giro = 0) => {
-    const t = tapeteTex.clone()
-    t.needsUpdate = true
-    t.repeat.set(1, comp / 4)
-    texturas.push(t)
-    const m = malha(new THREE.PlaneGeometry(w, comp), padrao("#ffffff", { map: t, roughness: 0.9 }))
-    m.rotation.set(-Math.PI / 2, 0, giro)
-    m.position.set(x, 0.006, z)
-    cena.add(m)
+  const metade = Math.max(direita, -(degraus[2].x - degraus[2].w / 2))
+  /** The podium's top (or the floor) under (x, z). */
+  const chaoEm = (x, z) => {
+    if (Math.abs(z) > FRENTE) return 0
+    for (const d of Object.values(degraus)) if (Math.abs(x - d.x) < d.w / 2) return d.h
+    return 0
   }
-  const atras = -FRENTE - 0.55
-  tapete(0, (PORTAO_Z + atras) / 2, 1.7, atras - PORTAO_Z + 0.4)
-  tapete(0, atras, 1.0, metadeLargura * 2 + 1.2, Math.PI / 2)
 
-  // The LED wall at the back, the gate in its middle
-  const paredeL = Math.max(20, metadeLargura * 2 + 12)
-  const paredeA = 4.6
-  const parede = malha(
-    new THREE.PlaneGeometry(paredeL, paredeA),
-    new THREE.MeshBasicMaterial({
-      map: gradiente(4096, Math.round((4096 * paredeA) / paredeL), (g, w, h) => {
-        const r = g.createLinearGradient(0, 0, 0, h)
-        r.addColorStop(0, "#000e33")
-        r.addColorStop(0.7, "#082273")
-        r.addColorStop(1, "#04124a")
-        g.fillStyle = r
-        g.fillRect(0, 0, w, h)
-        // its pixels' grid
-        g.fillStyle = "rgba(0,0,0,0.18)"
-        for (let x = 0; x < w; x += 6) g.fillRect(x, 0, 1, h)
-        for (let y = 0; y < h; y += 6) g.fillRect(0, y, w, 1)
-        const px = w / paredeL // per unit
-        // the marks either side of the gate, and the tournament's name
-        g.textAlign = "center"
-        g.textBaseline = "middle"
-        for (const lado of [-1, 1]) {
-          const cx = w / 2 + lado * px * 3.4
-          g.font = fonte(800, h * 0.42)
-          g.fillStyle = "rgba(133,167,255,0.9)"
-          g.shadowColor = "#85a7ff"
-          g.shadowBlur = 40
-          g.fillText("Σ", cx, h * 0.47)
-          g.shadowBlur = 0
-          for (let k = 2; k < 5; k++) {
-            g.font = fonte(800, h * 0.2)
-            g.fillStyle = `rgba(133,167,255,${0.3 / k})`
-            g.fillText("Σ", w / 2 + lado * px * (3.4 + k * 2.4), h * 0.47)
-          }
-        }
-        g.fillStyle = "rgba(244,245,247,0.85)"
-        g.font = fonte(700, h * 0.06)
-        g.fillText("CERIMÔNIA DO PÓDIO", w / 2 + px * 3.4, h * 0.86)
-        g.fillText("MUANLARTINS", w / 2 - px * 3.4, h * 0.86)
-        // a light line along its foot
-        g.fillStyle = "#85a7ff"
-        g.fillRect(0, h - 10, w, 10)
-      }),
-    }),
-  )
-  parede.position.set(0, paredeA / 2, PAREDE_Z)
-  cena.add(parede)
-
-  // The gate: two gold pillars and a lintel with the crest, two doors that swing open, light behind
-  const ouroMetal = metal(METAIS[1], { roughness: 0.22 })
-  for (const lado of [-1, 1]) {
-    const pilar = malha(Caixa(0.36, PORTAO_A + 0.4, 0.36, 0.04), ouroMetal)
-    pilar.position.set(lado * (PORTAO_L / 2 + 0.18), (PORTAO_A + 0.4) / 2, PORTAO_Z)
-    cena.add(pilar)
+  // --- The screen over the portal --------------------------------------------------------------------------------------
+  const TW = 1152
+  const TH = 538
+  const painel = { sobre: "", grande: "", cor: "#ffc93c", modo: "titulo", desde: 0 }
+  const cTelao = document.createElement("canvas")
+  cTelao.width = TW
+  cTelao.height = TH
+  const gt = cTelao.getContext("2d")
+  const texTelao = new THREE.CanvasTexture(cTelao)
+  texTelao.colorSpace = THREE.NoColorSpace
+  texTelao.flipY = false
+  texTelao.anisotropy = 8
+  texturas.push(texTelao)
+  if (cenario.telao) cenario.telao.material.map = texTelao
+  function noTelao(sobre, grande, { cor = "#ffc93c", modo = "titulo" } = {}) {
+    Object.assign(painel, { sobre, grande, cor, modo, desde: estado.t })
   }
-  const verga = malha(Caixa(PORTAO_L + 0.9, 0.42, 0.42, 0.05), ouroMetal)
-  verga.position.set(0, PORTAO_A + 0.21, PORTAO_Z)
-  cena.add(verga)
-  const brasao = malha(
-    new THREE.CylinderGeometry(0.42, 0.42, 0.08, 48),
-    [
-      ouroMetal,
-      new THREE.MeshStandardMaterial({
-        metalness: 0.9,
-        roughness: 0.3,
-        color: cor(METAIS[1]),
-        map: gradiente(256, 256, (g, w) => {
-          g.fillStyle = "#ffffff"
-          g.fillRect(0, 0, w, w)
-          g.fillStyle = "#6a5a30"
-          g.font = fonte(800, 170)
-          g.textAlign = "center"
-          g.textBaseline = "middle"
-          g.save()
-          g.translate(w / 2, w / 2)
-          g.rotate(-Math.PI / 2)
-          g.fillText("Σ", 0, 10)
-          g.restore()
-        }),
-      }),
-      ouroMetal,
-    ],
-  )
-  brasao.rotation.x = Math.PI / 2
-  brasao.position.set(0, PORTAO_A + 0.5, PORTAO_Z + 0.28)
-  cena.add(brasao)
-  const portaTex = gradiente(256, 600, (g, w, h) => {
-    const r = g.createLinearGradient(0, 0, w, 0)
-    r.addColorStop(0, "#0b2470")
-    r.addColorStop(1, "#05164d")
+  function pintarTelao() {
+    const t = estado.t - painel.desde
+    const g = gt
+    const r = g.createLinearGradient(0, 0, 0, TH)
+    r.addColorStop(0, "#0c2a86")
+    r.addColorStop(1, "#061546")
     g.fillStyle = r
-    g.fillRect(0, 0, w, h)
-    g.strokeStyle = "#ffc93c"
-    g.lineWidth = 6
-    g.strokeRect(18, 18, w - 36, h * 0.45 - 18)
-    g.strokeRect(18, h * 0.45 + 12, w - 36, h * 0.55 - 30)
-  })
-  const portas = [-1, 1].map((lado) => {
-    const pivo = new THREE.Group()
-    pivo.position.set(lado * (PORTAO_L / 2), 0, PORTAO_Z + 0.02)
-    const porta = malha(Caixa(PORTAO_L / 2 - 0.02, PORTAO_A, 0.08, 0.02), padrao("#ffffff", { map: portaTex, roughness: 0.4, metalness: 0.3 }))
-    porta.position.set(-lado * (PORTAO_L / 4), PORTAO_A / 2, 0)
-    pivo.add(porta)
-    const puxador = malha(new THREE.CylinderGeometry(0.025, 0.025, 0.5, 12), ouroMetal)
-    puxador.position.set(-lado * (PORTAO_L / 2 - 0.16), PORTAO_A * 0.48, 0.08)
-    pivo.add(puxador)
-    cena.add(pivo)
-    return { pivo, lado, aberta: 0, quer: 0 }
-  })
-  // the light behind the doors, the colour of who's coming
-  const luzPortao = new THREE.Mesh(
-    new THREE.PlaneGeometry(PORTAO_L * 1.6, PORTAO_A * 1.5),
-    new THREE.MeshBasicMaterial({
-      map: gradiente(256, 256, (g, w) => {
-        const r = g.createRadialGradient(w / 2, w * 0.62, 0, w / 2, w * 0.62, w * 0.6)
-        r.addColorStop(0, "rgba(255,255,255,1)")
-        r.addColorStop(0.35, "rgba(255,255,255,0.75)")
-        r.addColorStop(1, "rgba(255,255,255,0)")
-        g.fillStyle = r
-        g.fillRect(0, 0, w, w)
-      }),
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      opacity: 0,
-    }),
-  )
-  luzPortao.position.set(0, PORTAO_A * 0.55, PAREDE_Z + 0.04)
-  cena.add(luzPortao)
-  // and its spill on the floor out of the gate
-  const poçaPortao = new THREE.Mesh(
-    new THREE.PlaneGeometry(PORTAO_L * 1.8, 4.5),
-    new THREE.MeshBasicMaterial({
-      map: gradiente(128, 256, (g, w, h) => {
-        const r = g.createLinearGradient(0, 0, 0, h)
-        r.addColorStop(0, "rgba(255,255,255,0.8)")
-        r.addColorStop(1, "rgba(255,255,255,0)")
-        g.fillStyle = r
-        g.beginPath()
-        g.moveTo(w * 0.3, 0)
-        g.lineTo(w * 0.7, 0)
-        g.lineTo(w, h)
-        g.lineTo(0, h)
-        g.fill()
-      }),
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.AdditiveBlending,
-      opacity: 0,
-    }),
-  )
-  poçaPortao.rotation.x = -Math.PI / 2
-  poçaPortao.position.set(0, 0.012, PORTAO_Z + 2.25)
-  cena.add(poçaPortao)
-  const portao = { luz: 0, quer: 0, cor: new THREE.Color(1, 1, 1) }
-
-  // Smoke out of the gate as it opens
-  const fumacaTex = gradiente(128, 128, (g, w) => {
-    const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
-    r.addColorStop(0, "rgba(230,236,255,0.55)")
-    r.addColorStop(1, "rgba(230,236,255,0)")
-    g.fillStyle = r
-    g.fillRect(0, 0, w, w)
-  })
-  const fumacas = []
-  function soltarFumaca(n = 16) {
-    for (let i = 0; i < n; i++) {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fumacaTex, transparent: true, depthWrite: false, opacity: 0 }))
-      s.position.set((Math.random() - 0.5) * PORTAO_L, 0.2 + Math.random() * 0.6, PORTAO_Z + 0.1)
-      cena.add(s)
-      fumacas.push({ s, vx: (Math.random() - 0.5) * 0.6, vz: 0.5 + Math.random() * 0.8, vida: 0, dur: 3.5 + Math.random() * 2, tam: 0.8 + Math.random() * 0.8 })
+    g.fillRect(0, 0, TW, TH)
+    // the brand's 45° stripes sliding behind
+    g.save()
+    g.globalAlpha = painel.modo === "suspense" ? 0.05 : 0.1
+    g.strokeStyle = "#85a7ff"
+    g.lineWidth = 26
+    const passo = 92
+    const vai = (estado.t * 26) % passo
+    for (let x = -TH - passo; x < TW + passo; x += passo) {
+      g.beginPath()
+      g.moveTo(x + vai, TH + 20)
+      g.lineTo(x + vai + TH, -20)
+      g.stroke()
     }
-  }
-
-  // Banners on poles either side of the gate, waving
-  const bandeiraTex = gradiente(256, 640, (g, w, h) => {
-    g.fillStyle = KLEIN
-    g.fillRect(0, 0, w, h)
-    g.fillStyle = "#ffc93c"
-    g.fillRect(0, 0, w, 14)
-    g.beginPath()
-    g.moveTo(0, h * 0.86)
-    g.lineTo(w / 2, h)
-    g.lineTo(w, h * 0.86)
-    g.lineTo(w, h * 0.83)
-    g.lineTo(w / 2, h * 0.97)
-    g.lineTo(0, h * 0.83)
-    g.fill()
-    g.fillStyle = PAPEL
-    g.font = fonte(800, w * 0.7)
+    g.restore()
+    const k = macio(t / 0.7)
     g.textAlign = "center"
     g.textBaseline = "middle"
-    g.fillText("Σ", w / 2, h * 0.42)
-  })
-  const bandeiras = []
-  for (const x of [-(PORTAO_L / 2 + 1.25), PORTAO_L / 2 + 1.25, -(PORTAO_L / 2 + 3.7), PORTAO_L / 2 + 3.7]) {
-    const mastro = malha(new THREE.CylinderGeometry(0.03, 0.03, 4.4, 10), ouroMetal)
-    mastro.position.set(x, 2.2, PAREDE_Z + 0.5)
-    cena.add(mastro)
-    const geo = new THREE.PlaneGeometry(0.85, 2.1, 8, 14)
-    const m = malha(geo, padrao("#ffffff", { map: bandeiraTex, side: THREE.DoubleSide, roughness: 0.8 }), true)
-    m.position.set(x + 0.45, 3.1, PAREDE_Z + 0.5)
-    cena.add(m)
-    bandeiras.push({ geo, base: Float32Array.from(geo.attributes.position.array), fase: Math.random() * 6 })
+    if (painel.modo === "suspense") {
+      const bate = Math.pow(Math.max(0, Math.sin(estado.t * Math.PI * 1.75)), 6)
+      g.fillStyle = painel.cor
+      g.globalAlpha = 0.65 + 0.35 * bate
+      g.font = fonte(700, 330 * (1 + 0.05 * bate))
+      g.fillText("?", TW / 2, TH / 2 + 14)
+      g.globalAlpha = 1
+    } else {
+      g.fillStyle = painel.cor
+      g.font = fonte(700, 62)
+      g.globalAlpha = k
+      g.fillText(painel.sobre.toUpperCase(), TW / 2, TH * 0.3 - (1 - k) * 30)
+      let px = 170
+      g.font = fonte(700, px)
+      while (g.measureText(painel.grande).width > TW - 110 && px > 40) g.font = fonte(700, (px -= 6))
+      g.fillStyle = PAPEL
+      g.fillText(painel.grande, TW / 2, TH * 0.6 + (1 - k) * 40)
+      g.globalAlpha = 1
+      g.fillStyle = painel.cor
+      g.fillRect(TW / 2 - 210 * k, TH * 0.84, 420 * k, 10)
+    }
+    texTelao.needsUpdate = true
   }
 
-  // The truss over the podium, its lamps, and a beam from each onto its step
-  const trussY = 5.2
-  const truss = malha(Caixa(metadeLargura * 2 + 2.4, 0.22, 0.22, 0.02), metal("#3a4256", { roughness: 0.5 }))
-  truss.position.set(0, trussY, -0.4)
-  cena.add(truss)
-  const fachoMat = (h) =>
+  // --- The beams of the rig --------------------------------------------------------------------------------------------
+  const materialFacho = () =>
     new THREE.ShaderMaterial({
-      uniforms: { uCor: { value: cor(h) }, uForca: { value: 0 } },
+      uniforms: { uCor: { value: cruda("#ffe6b8") }, uForca: { value: 0 } },
       vertexShader: `varying float vY; varying vec3 vN; varying vec3 vV;
         void main(){ vY = uv.y; vec4 w = modelMatrix * vec4(position, 1.0); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz);
           gl_Position = projectionMatrix * viewMatrix * w; }`,
       fragmentShader: `uniform vec3 uCor; uniform float uForca; varying float vY; varying vec3 vN; varying vec3 vV;
-        void main(){ float f = pow(abs(dot(normalize(vN), normalize(vV))), 1.6); float a = uForca * f * (0.05 + 0.2 * vY);
+        void main(){ float f = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); float a = uForca * f * (0.02 + 0.34 * pow(vY, 2.4)) * smoothstep(0.0, 0.25, vY);
           gl_FragColor = vec4(uCor * a, a); }`,
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
       side: THREE.DoubleSide,
     })
-  const poolTex = gradiente(128, 128, (g, w) => {
-    const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
-    r.addColorStop(0, "rgba(255,255,255,0.9)")
-    r.addColorStop(1, "rgba(255,255,255,0)")
-    g.fillStyle = r
-    g.fillRect(0, 0, w, w)
-  })
-  function novoFacho(h, raio) {
-    const pivo = new THREE.Group()
-    const altura = 6
-    const geo = new THREE.CylinderGeometry(0.1, raio, altura, 40, 1, true)
-    geo.translate(0, -altura / 2, 0)
-    const cone = new THREE.Mesh(geo, fachoMat(h))
-    pivo.add(cone)
-    const lampada = malha(new THREE.CylinderGeometry(0.13, 0.17, 0.3, 16), metal("#2b3142", { roughness: 0.5 }))
-    pivo.add(lampada)
-    cena.add(pivo)
-    return { pivo, cone, forca: 0, quer: 0 }
-  }
-  const fachos = []
-  for (const d of Object.values(degraus)) {
-    const f = novoFacho(METAIS[d.n], d.w * 0.48)
-    f.d = d
-    f.pivo.position.set(d.x, trussY - 0.25, -0.1)
-    const alvo = new THREE.Vector3(d.x, d.h, 0)
-    const dir = alvo.clone().sub(f.pivo.position)
-    f.cone.scale.y = dir.length() / 6
-    f.pivo.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.normalize())
-    // its pool of light on the step
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(d.w * 1.2, PROF * 1.1), new THREE.MeshBasicMaterial({ map: poolTex, color: cor(METAIS[d.n]), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }))
-    pool.rotation.x = -Math.PI / 2
-    pool.position.set(d.x, d.h + 0.075, 0)
-    cena.add(pool)
-    f.pool = pool
-    fachos.push(f)
-  }
-  // the suspense's two white beams, searching
-  const buscas = [-1, 1].map((lado) => {
-    const f = novoFacho("#e8eeff", 1.1)
-    f.pivo.position.set(lado * (metadeLargura + 1.0), trussY - 0.25, -0.4)
-    f.lado = lado
-    return f
-  })
-
-  // --- The podium ---------------------------------------------------------------------------------------------------
-  function frente(d) {
-    const pxu = 420
-    return gradiente(Math.round(d.w * pxu), Math.round(d.h * pxu), (g, w, h) => {
-      const r = g.createLinearGradient(0, 0, 0, h)
-      r.addColorStop(0, "#102c80")
-      r.addColorStop(1, "#04134a")
-      g.fillStyle = r
-      g.fillRect(0, 0, w, h)
-      // a fine metal frame inside the edge
-      g.strokeStyle = METAIS[d.n]
-      g.lineWidth = Math.max(3, h * 0.02)
-      const m = h * 0.1
-      g.strokeRect(m, m, w - 2 * m, h - 2 * m)
-      const nomes = d.lugar.times.map((t) => t.nome).join(" · ")
-      g.textBaseline = "middle"
-      // the numeral in a laurel, the names beside it
-      const tam = h * 0.62
-      g.font = fonte(800, tam)
-      const numero = String(d.n)
-      const nw = g.measureText(numero).width + tam * 0.34
-      let nt = h * 0.2
-      g.font = fonte(700, nt)
-      while (g.measureText(nomes).width > w - nw - w * 0.18 && nt > 12) g.font = fonte(700, (nt -= 2))
-      const total = nw + w * 0.05 + g.measureText(nomes).width
-      const x0 = (w - total) / 2
-      const cx = x0 + nw / 2
-      louro(g, cx, h * 0.52, h * 0.36, METAIS[d.n])
-      g.font = fonte(800, tam)
-      g.fillStyle = METAIS[d.n]
-      g.textAlign = "center"
-      g.fillText(numero, cx - tam * 0.06, h * 0.54)
-      g.font = fonte(800, tam * 0.36)
-      g.fillText("º", cx + tam * 0.26, h * 0.38)
-      g.textAlign = "left"
-      g.font = fonte(700, nt)
-      g.fillStyle = PAPEL
-      g.fillText(nomes, x0 + nw + w * 0.05, h * 0.54)
+  const fachos = cenario.marcas
+    .filter((m) => m.tipo === "refletor")
+    .map((m, i) => {
+      const geo = new THREE.CylinderGeometry(0.09, 1.25, 15, 40, 1, true).translate(0, -7.5, 0)
+      const cone = new THREE.Mesh(geo, materialFacho())
+      cone.position.set(m.x, m.y, m.z)
+      cone.renderOrder = 5
+      cena.add(cone)
+      return { cone, i, lado: Math.sign(m.x), dir: V(0, -1, 0.4).normalize(), forca: 0 }
     })
-  }
-  for (const d of Object.values(degraus)) {
-    const grupo = new THREE.Group()
-    grupo.position.set(d.x, 0, 0)
-    const laca = padrao("#e8ecf4", { roughness: 0.35, metalness: 0.05 })
-    const corpo = malha(Caixa(d.w, d.h - 0.04, PROF, 0.03), laca)
-    corpo.position.y = (d.h - 0.04) / 2
-    grupo.add(corpo)
-    // the metal slab on top, a velvet inset in it
-    const tampa = malha(Caixa(d.w + 0.05, 0.06, PROF + 0.05, 0.025), metal(METAIS[d.n], { roughness: 0.25 }))
-    tampa.position.y = d.h - 0.02
-    grupo.add(tampa)
-    const veludo = malha(new THREE.PlaneGeometry(d.w - 0.18, PROF - 0.18), padrao(d.n === 1 ? "#0a2a8a" : "#082060", { roughness: 0.95 }))
-    veludo.rotation.x = -Math.PI / 2
-    veludo.position.y = d.h + 0.012
-    grupo.add(veludo)
-    // the front: the numeral in its laurel and the team
-    const painel = malha(new THREE.PlaneGeometry(d.w - 0.12, d.h - 0.09), new THREE.MeshBasicMaterial({ map: frente(d) }))
-    painel.position.set(0, (d.h - 0.04) / 2, FRENTE + 0.004)
-    grupo.add(painel)
-    // a light along the foot, in its metal
-    const pe = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.06, 0.025, PROF + 0.06), basico(METAIS[d.n]))
-    pe.position.y = 0.0125
-    grupo.add(pe)
-    cena.add(grupo)
-    d.grupo = grupo
-    d.topo = () => d.h
-    // where each one stands, in a row across the step, the first drawn (the captain) in the middle
-    const n = d.pessoas.length
-    const meioI = Math.floor((n - 1) / 2)
-    const ordem = [...d.pessoas.keys()]
-    const fila = [...ordem.slice(1, meioI + 1), 0, ...ordem.slice(meioI + 1)]
-    fila.forEach((i, k) => {
-      d.pessoas[i].x = d.x + (k - (n - 1) / 2) * VAO
-      d.pessoas[i].z = Z_DEGRAU
-    })
+  let modoFachos = "show"
+  const BAIXO = V(0, -1, 0)
+  function moverFachos(dt, s) {
+    for (const f of fachos) {
+      const fase = f.i * 1.7
+      const alvo = V()
+      let quer = 0.55
+      if (modoFachos === "show") alvo.set(f.lado * (0.32 + 0.16 * Math.sin(s * 0.22 + fase)), -0.6 + 0.1 * Math.sin(s * 0.17 + fase), 1)
+      else if (modoFachos === "busca") {
+        alvo.set(-f.lado * 0.25 + 0.75 * Math.sin(s * 0.85 + fase), -0.85 + 0.25 * Math.sin(s * 0.63 + fase * 2), 1)
+        quer = 1.25
+      } else if (modoFachos === "festa") {
+        alvo.set(f.lado * 0.2 + 0.6 * Math.sin(s * 1.5 + fase), 0.55 + 0.5 * Math.sin(s * 1.1 + fase * 1.3), 1)
+        quer = 1.1
+      } else quer = 0
+      f.dir.lerp(alvo.normalize(), 1 - Math.exp(-dt * 3)).normalize()
+      f.cone.quaternion.setFromUnitVectors(BAIXO, f.dir)
+      f.forca += (quer - f.forca) * (1 - Math.exp(-dt * 2.2))
+      f.cone.material.uniforms.uForca.value = f.forca
+      f.cone.visible = f.forca > 0.01
+    }
   }
 
-  // --- The stands, either side, facing the podium -------------------------------------------------------------------
-  const lugaresPlateia = []
-  const POR_FILA = 5
-  for (const lado of [-1, 1]) {
-    const c = new THREE.Vector3(lado * (metadeLargura + 2.5), 0, 1.3)
-    const olha = new THREE.Vector3(0, 0, 0.4).sub(c).setY(0).normalize()
-    const lateral = new THREE.Vector3(olha.z, 0, -olha.x)
-    const grupo = new THREE.Group()
-    grupo.position.copy(c)
-    grupo.rotation.y = Math.atan2(olha.x, olha.z)
-    for (let k = 0; k < 3; k++) {
-      const alt = 0.22 + k * 0.36
-      const deg = malha(Caixa(POR_FILA * 0.95 + 0.7, alt, 0.9, 0.02), padrao("#0a1d55", { roughness: 0.6 }))
-      deg.position.set(0, alt / 2, -k * 0.9)
-      grupo.add(deg)
-      const led = new THREE.Mesh(new THREE.BoxGeometry(POR_FILA * 0.95 + 0.7, 0.03, 0.02), basico(CLARO))
-      led.position.set(0, alt - 0.03, -k * 0.9 + 0.46)
-      grupo.add(led)
-      for (let i = 0; i < POR_FILA - (k === 2 ? 1 : 0); i++) {
-        const desloc = (i - (POR_FILA - (k === 2 ? 1 : 0) - 1) / 2) * 0.95
-        const p = c.clone().addScaledVector(lateral, desloc).addScaledVector(olha, -k * 0.9 - 0.05)
-        lugaresPlateia.push({ x: p.x, z: p.z, y: alt, giro: Math.atan2(olha.x, olha.z), fila: k, desvio: Math.abs(desloc), lado })
-      }
-    }
-    // a rail in front, its top lit
-    const grade = malha(Caixa(POR_FILA * 0.95 + 0.7, 0.05, 0.05, 0.01), metal("#9aa6c4", { roughness: 0.4 }))
-    grade.position.set(0, 0.95, 0.55)
-    grupo.add(grade)
-    for (const x of [-1, 0, 1]) {
-      const poste = malha(new THREE.CylinderGeometry(0.02, 0.02, 0.95, 8), metal("#9aa6c4", { roughness: 0.4 }))
-      poste.position.set((x * (POR_FILA * 0.95 + 0.6)) / 2, 0.475, 0.55)
-      grupo.add(poste)
-    }
-    cena.add(grupo)
-  }
-  // fill from the front row's middle out, both sides in turn
-  lugaresPlateia.sort((a, b) => a.fila - b.fila || a.desvio - b.desvio || a.lado - b.lado)
-
-  // --- The people ----------------------------------------------------------------------------------------------------
+  // --- The people ------------------------------------------------------------------------------------------------------
   const atores = []
   const primeira = (v, ...nomes) => nomes.find((x) => x && v?.tem(x)) ?? null
-  function novoAtor(look, { login, nome, plateia: daPlateia = false } = {}) {
-    const a = { login, nome, v: null, acao: null, desde: 0, x: 0, y: 0, z: 0, giro: 0, giroQuer: null, visivel: false, pedido: null, rota: null, curva: 0, curvaQuer: 0, plateia: daPlateia }
+  function novoAtor(look, { login, nome, daPlateia = false } = {}) {
+    const a = {
+      login, nome, daPlateia, v: null, x: 0, y: 0, z: 0, giro: 0, giroQuer: null, visivel: false,
+      clipe: null, tc: 0, vel: 1, depois: null, rota: null, curva: 0, curvaQuer: 0, inclina: 0, inclinaQuer: 0,
+      olha: 0, maos: {}, mao: { L: null, R: null }, passo: entre(0.94, 1.06), fase: Math.random() * 10,
+      livre: false, proxima: 0, humor: "sorriso", fatores: [],
+    }
     if (!look?.personagem) {
       a.carregou = Promise.resolve(false)
       return a
@@ -660,34 +322,51 @@ export async function cerimoniaDoPodio(
         return false
       }
       v.acao("em_pe", { transicao: 0 })
-      v.atualizar(0)
+      v.raiz.scale.setScalar(E)
+      v.atualizar(0, { pronta: true })
       v.raiz.updateMatrixWorld(true)
-      const medida = new THREE.Box3().setFromObject(v.raiz, true)
-      a.escala = H / 0.9
-      v.raiz.scale.setScalar(a.escala)
-      a.pe = -medida.min.y * a.escala
-      v.emocao("sorriso")
-      a.parado = primeira(v, "parado", "em_pe")
-      a.festa = primeira(v, daPlateia ? "comemora" : "passinho", "comemora")
-      a.titulo = primeira(v, look.reacaoTitulo, "champanhe", "comemora")
-      a.taca = primeira(v, "erguer_taca", "comemora")
-      a.andar = primeira(v, "andar")
-      a.correr = primeira(v, "correr", "andar")
-      // the walk's own speed, so no foot slides (vivo.js's passada), within a person's
-      a.velAndar = Math.min(1.7, Math.max(0.9, (v.passada?.("andar") || 0) * a.escala || 1.25))
-      a.velCorrer = a.correr === "correr" ? Math.min(3.6, Math.max(1.9, (v.passada?.("correr") || 0) * a.escala || 2.6)) : a.velAndar * 1.25
-      a.v = v
+      a.pe = -new THREE.Box3().setFromObject(v.raiz, true).min.y
+      const osso = (n) => v.raiz.getObjectByName(n)
+      a.ossos = { pescoco: osso("J_Bip_C_Neck"), peL: osso("J_Bip_L_Foot"), peR: osso("J_Bip_R_Foot") }
+      if (!daPlateia) a.peito = medirPeito(v, a)
+      a.parado = primeira(v, "trocar_peso", "parado", "em_pe")
+      a.andar = primeira(v, "andar_solene", "andar")
+      a.correr = primeira(v, "trote", "correr", a.andar)
+      a.festas = ["vibrar", "alegria", "pular_de_alegria", "musculos", "comemora"].filter((c) => v.tem(c))
+      a.titulo = primeira(v, look.reacaoTitulo, "vibrar", "comemora")
+      // the walk's own speed, so no foot slides (vivo.js's passada)
+      a.velAndar = limitar((v.passada?.(a.andar) || 0) * E || 1.2, 0.85, 1.5)
+      a.velCorrer = limitar((v.passada?.(a.correr) || 0) * E || 2.4, 1.8, 3.2)
+      v.raiz.traverse((o) => {
+        const u = o.material?.uniforms
+        if (u?.uFator && !a.fatores.some((f) => f.u === u)) a.fatores.push({ u, base: u.uFator.value.clone() })
+      })
       v.raiz.visible = a.visivel
       cena.add(v.raiz)
+      a.v = v
+      tocar(a, a.parado, { transicao: 0, de: entre(0, 3) })
       return true
     })
     atores.push(a)
     return a
   }
+  /** How far their chest stands out from the neck where a medal rests, whatever they wear. */
+  function medirPeito(v, a) {
+    const p = V()
+    a.ossos.pescoco?.getWorldPosition(p)
+    const raio = new THREE.Raycaster(V(p.x, p.y - CAI, p.z + 2), V(0, 0, -1), 0, 3)
+    const toca = raio.intersectObject(v.raiz, true).find((h) => {
+      for (let o = h.object; o; o = o.parent) if (!o.visible) return false
+      return true
+    })
+    return limitar(toca ? toca.point.z - p.z : 0.15, 0.06, 0.3) + 0.012
+  }
+  const CAI = 0.2 // from the neck down to the medal's middle
   for (const d of Object.values(degraus))
     for (const p of d.pessoas) {
       p.ator = novoAtor(p.look, p)
       p.degrau = d
+      p.capitao = p === d.pessoas.find((q) => q.time === p.time)
       const r = el("div", "po-nome")
       r.append(el("b", null, p.nome))
       r.style.setProperty("--metal", METAIS[d.n])
@@ -697,99 +376,270 @@ export async function cerimoniaDoPodio(
   const luan = apresentador ? novoAtor(apresentador, { login: "muanlartins", nome: "Luan" }) : null
   const bandeja = ajudantes[0] ? novoAtor(ajudantes[0], { login: "cerimonial", nome: "Cerimonial" }) : null
   const mestre = luan ?? (ajudantes[1] ? novoAtor(ajudantes[1], { login: "mestre", nome: "Mestre de cerimônia" }) : null)
-  // the crowd: a seat each, in order, as many as there are seats
-  const torcida = plateia.slice(0, lugaresPlateia.length).map((p, i) => {
-    const a = novoAtor(p.look, { login: p.login, nome: p.nome, plateia: true })
-    const l = lugaresPlateia[i]
-    Object.assign(a, { x: l.x, y: l.y, z: l.z, giro: l.giro, visivel: true, fase: Math.random() * 10 })
-    a.carregou.then((ok) => ok && (a.desde = -Math.random() * 6))
+
+  // The crowd: the front rows' middle first, both blocks behind the podium, then the wings; each one a life of their own
+  const publico = criarPlateia({
+    cena,
+    escala: E,
+    aoReagir(p, tipo) {
+      if (estado.papel > 0 && tipo !== "palmas" && Math.random() < estado.papel) {
+        const r = p.boneco.raiz.position
+        soltarConfete(V(r.x, r.y + H * 0.75, r.z), 9, { para: V(0, 1, 0), forca: 4.4 })
+      }
+    },
+  })
+  const assentos = cenario.marcas
+    .filter((m) => m.tipo === "plateia")
+    .map((m) => ({ ...m, ala: m.bloco.startsWith("ala"), peso: (m.bloco.startsWith("ala") ? 30 : 0) + m.fila * 2.2 + (m.bloco.startsWith("ala") ? 0 : Math.abs(m.x) * 0.7) }))
+    .sort((a, b) => a.peso - b.peso)
+  const torcida = plateia.slice(0, assentos.length).map((p, i) => {
+    const a = novoAtor(p.look, { login: p.login, nome: p.nome, daPlateia: true })
+    const l = assentos[i]
+    Object.assign(a, { x: l.x + entre(-0.07, 0.07), y: l.piso, z: l.z + entre(-0.05, 0.05), visivel: true })
+    a.carregou.then((ok) => {
+      if (!ok || !vivo()) return
+      a.v.raiz.visible = true
+      a.v.raiz.position.set(a.x, a.y + a.pe, a.z)
+      publico.adicionar({ boneco: a.v, quadril: a.pe, pronto: true, login: a.login }, { x: a.x, y: a.y, z: a.z, giro: l.giro + entre(-0.12, 0.12), sentado: false, lado: null, fila: l.fila })
+    })
     return a
   })
-  const foco = new THREE.Vector3(0, 1, 0) // where the crowd looks
+  const foco = V(0, 1, 0) // where the crowd looks
+  const plateiaFaz = (tipo, forca = 0.7) => publico.evento(null, forca, tipo)
 
   /** What `a` plays from now: a clip once (then `depois`), or looping. */
-  function tocar(a, nome, { depois = null, transicao = 0.3 } = {}) {
+  function tocar(a, nome, { depois = null, transicao = 0.35, de = 0, vel = 1 } = {}) {
     if (!a?.v || !nome) return
-    a.pedido = { nome, depois, ate: depois ? performance.now() / 1000 + (a.v.duracao(nome) || 2) - transicao : Infinity, transicao }
+    if (a.clipe !== nome) a.v.acao(nome, { transicao })
+    a.clipe = nome
+    a.tc = de
+    a.vel = vel
+    a.dur = a.v.duracao(nome) || 2
+    a.depois = depois
+    a.troca = transicao
   }
-  /** `a` walks (or runs) through `pontos` ({ x, z, y? }: y eases in over that stretch, a step up), turning as it goes. */
-  function irPor(a, pontos, { correndo = false } = {}) {
+  const largar = (a) => tocar(a, a.parado, { de: entre(0, 3), vel: entre(0.85, 1.05), transicao: 0.45 })
+
+  /**
+   * `a` goes through `pontos` ({ x, z }) along a smooth curve, easing in and out, the legs at the pace of the floor.
+   * `subir`: [[metres along from the end, height]…], the steps up at the end of it.
+   */
+  function irPor(a, pontos, { correndo = false, subir = null, chega = null } = {}) {
     if (!a?.v) return Promise.resolve()
+    a.livre = false
+    const ps = [V(a.x, 0, a.z), ...pontos.map((p) => V(p.x, 0, p.z))].filter((p, i, l) => !i || p.distanceTo(l[i - 1]) > 0.04)
+    if (ps.length < 2) return Promise.resolve()
+    const curva = ps.length > 2 ? new THREE.CatmullRomCurve3(ps, false, "centripetal", 0.5) : new THREE.LineCurve3(ps[0], ps[1])
+    curva.arcLengthDivisions = 160
+    const comp = curva.getLength()
+    const max = (correndo ? a.velCorrer : a.velAndar) * a.passo
+    const vai = correndo ? a.correr : a.andar
     return new Promise((ok) => {
-      a.rota = pontos.map((p) => ({ ...p }))
-      a.trecho = null
-      a.vel = correndo ? a.velCorrer : a.velAndar
-      a.aoChegar = ok
-      a.vel *= a.ritmo ?? 1
-      tocar(a, correndo ? a.correr : a.andar, { transicao: 0.25 })
+      a.rota = { curva, comp, s: 0, v: 0, max, ac: correndo ? 3.4 : 2.0, y0: a.y, subir, ok, chega, nominal: correndo ? a.velCorrer : a.velAndar }
+      tocar(a, vai, { transicao: 0.4, de: entre(0, 0.5) })
     })
   }
-  /** `a` turns to `giro` in place; resolves once it faces it. */
-  async function virar(a, giro) {
-    if (!a?.v) return
+  function andarNaRota(a, dt) {
+    const r = a.rota
+    const falta = r.comp - r.s
+    // no faster than what still stops at the end
+    const alvo = Math.min(r.max, Math.sqrt(2 * r.ac * 0.8 * Math.max(0, falta)) + 0.12)
+    r.v += limitar(alvo - r.v, -r.ac * 2 * dt, r.ac * dt)
+    r.s = Math.min(r.comp, r.s + r.v * dt)
+    const k = r.s / r.comp
+    const p = r.curva.getPointAt(k)
+    const adiante = r.curva.getPointAt(Math.min(1, (r.s + 0.35) / r.comp))
+    if (falta > 0.12) a.giroQuer = Math.atan2(adiante.x - p.x, adiante.z - p.z)
+    a.x = p.x
+    a.z = p.z
+    a.vel = limitar(r.v / r.nominal, 0.45, 1.25)
+    if (r.subir) {
+      let y = r.y0
+      for (const [antes, h] of r.subir) y += (h - y) * suave((r.s - (r.comp - antes) + 0.17) / 0.34)
+      a.y = y
+    }
+    if (falta < 0.012) {
+      a.rota = null
+      largar(a)
+      r.ok()
+    }
+  }
+  const virar = (a, giro) => {
+    if (!a?.v) return Promise.resolve()
     a.giroQuer = giro
-    while (estado.vivo && Math.abs(angDif(a.giro, giro)) > 0.06) await espera(30)
+    return ateQue(() => Math.abs(angDif(a.giro, giro)) < 0.08)
   }
   const rumoA = (a, b) => Math.atan2(b.x - a.x, b.z - a.z)
-  const direita3 = (giro, alvo) => alvo.set(-Math.cos(giro), 0, Math.sin(giro)) // the character's right
-  const frente3 = (giro, alvo) => alvo.set(Math.sin(giro), 0, Math.cos(giro))
+  const direitaDe = (a, alvo = V()) => alvo.set(-Math.cos(a.giro), 0, Math.sin(a.giro)) // the character's right
+  const frenteDe = (a, alvo = V()) => alvo.set(Math.sin(a.giro), 0, Math.cos(a.giro))
+  /** A point by `a`: metres to their right, up from their feet, ahead. */
+  const juntoDe = (a, dir, alto, diante) => V(a.x, a.y + alto, a.z).addScaledVector(direitaDe(a), dir).addScaledVector(frenteDe(a), diante)
+  const aplaudir = (a, seg) => a?.v && (a.palmas = { ate: estado.t + seg, desde: estado.t, freq: entre(2.2, 3.2), amp: entre(0.05, 0.09), alto: entre(0.74, 0.86) })
 
-  // --- Medals and their cushion --------------------------------------------------------------------------------------
-  // Origin: the ribbon's top, at the neck; the medal hangs under it facing +z. On the cushion it lies face up.
-  const rostoTex = gradiente(512, 512, (g, w) => {
-    g.fillStyle = "#cfcfcf"
-    g.fillRect(0, 0, w, w)
+  /** Whoever stands with nothing to do: weight from leg to leg, a look around, a wave, a clap for the others. */
+  function viver(a) {
+    if (!a.livre || a.rota || a.depois || estado.t < a.proxima) return
+    a.proxima = estado.t + entre(2.2, 6.5)
+    const d = Math.random()
+    if (a.olharPara && d < 0.7) return
+    if (d < 0.35) {
+      a.espia = entre(-0.75, 0.75)
+      depois(entre(1, 2.4), () => (a.espia = 0))
+    } else if (d < 0.5 && a.v.tem("acenar")) {
+      a.humor = "alegre"
+      tocar(a, "acenar", { depois: a.parado, vel: entre(0.9, 1.1) })
+    } else if (d < 0.62) aplaudir(a, entre(1.4, 3))
+    else if (d < 0.68 && a.v.tem("sim")) tocar(a, "sim", { depois: a.parado })
+    else largar(a)
+  }
+  const vA = V()
+  const vB = V()
+  function animar(a, dt) {
+    if (a.rota) andarNaRota(a, dt)
+    viver(a)
+    a.tc += dt * a.vel
+    if (a.depois && a.tc >= a.dur - a.troca * a.vel) {
+      const d = a.depois
+      tocar(a, d, { transicao: 0.45, de: d === a.parado ? entre(0, 3) : 0 })
+    }
+    if (a.giroQuer != null) {
+      const d = angDif(a.giro, a.giroQuer)
+      const quer = limitar(d * 6, -4.2, 4.2)
+      a.vGiro = (a.vGiro ?? 0) + (quer - (a.vGiro ?? 0)) * (1 - Math.exp(-dt * 12))
+      a.giro += a.vGiro * dt
+    }
+    const v = a.v
+    v.raiz.position.set(a.x, a.y + a.pe, a.z)
+    v.raiz.rotation.y = a.giro
+    let olha = a.espia ?? 0
+    if (a.olharPara) olha = limitar(angDif(a.giro, Math.atan2(a.olharPara.x - a.x, a.olharPara.z - a.z)), -0.95, 0.95)
+    else if (a.rota && a.giroQuer != null) olha = limitar(angDif(a.giro, a.giroQuer) * 0.6, -0.5, 0.5)
+    a.olha += (olha - a.olha) * (1 - Math.exp(-dt * 4.5))
+    a.inclina += (a.inclinaQuer - a.inclina) * (1 - Math.exp(-dt * 5))
+    a.curva += (a.curvaQuer - a.curva) * (1 - Math.exp(-dt * 5))
+    v.olhar(a.olha, a.inclina)
+    v.curvar(a.curva)
+    // hands: a clap, or a target the script set; in and out of the clip's own arms without a jump
+    if (a.palmas) {
+      const p = a.palmas
+      if (estado.t > p.ate) a.palmas = null
+      const abre = 0.03 + p.amp * Math.pow(Math.abs(Math.sin((estado.t - p.desde) * p.freq * Math.PI)), 0.7)
+      a.maos = a.palmas ? { L: juntoDe(a, -abre, p.alto, 0.32), R: juntoDe(a, abre, p.alto, 0.32) } : {}
+    }
+    const vaiPara = {}
+    for (const S of ["L", "R"]) {
+      const alvo = a.maos?.[S] ?? null
+      const casa = juntoDe(a, S === "R" ? 0.3 : -0.3, 0.6, 0.06)
+      const m = (a.mao[S] ??= { k: 0, p: casa.clone() })
+      m.k = limitar(m.k + (alvo ? dt : -dt) / 0.28, 0, 1)
+      if (alvo) m.p.copy(alvo)
+      if (m.k > 0.01) vaiPara[S] = casa.lerp(m.p, suave(m.k))
+    }
+    v.alcancar(vaiPara)
+    v.emocao(a.humor)
+    v.atualizar(a.depois || a.clipe !== a.parado ? a.tc : a.tc % a.dur)
+  }
+  function sombraDe(a) {
+    const o = a.ossos
+    cenario.sombra(a.x, a.y, a.z, 0.42, 0.42)
+    if (a.daPlateia || !o?.peL || !o.peR) return
+    for (const p of [o.peL, o.peR]) {
+      p.getWorldPosition(vA)
+      const alto = Math.max(0, vA.y - a.y - 0.08)
+      cenario.sombra(vA.x + Math.sin(a.giro) * 0.05, a.y, vA.z + Math.cos(a.giro) * 0.05, 0.17 + alto * 0.2, 0.62 * Math.max(0, 1 - alto * 3))
+    }
+  }
+
+  // --- Medals, the cushion, the cup ----------------------------------------------------------------------------------------
+  const rostoTex = pintura(512, 512, (g, w) => {
     const c = w / 2
-    // the raised field, the laurel round it, the Σ in the middle (white is raised: the map also lights it)
-    g.fillStyle = "#e9e9e9"
+    g.fillStyle = "#8f8f8f"
+    g.fillRect(0, 0, w, w)
+    const r = g.createRadialGradient(c, c, 0, c, c, w * 0.43)
+    r.addColorStop(0, "#dedede")
+    r.addColorStop(0.9, "#cfcfcf")
+    r.addColorStop(1, "#b0b0b0")
+    g.fillStyle = r
     g.beginPath()
-    g.arc(c, c, w * 0.42, 0, Math.PI * 2)
+    g.arc(c, c, w * 0.425, 0, 7)
     g.fill()
-    louro(g, c, c * 1.02, w * 0.36, "#ffffff", "#8c8c8c")
+    louro(g, c, c * 1.02, w * 0.34, "#ffffff", "#7c7c7c")
     g.fillStyle = "#ffffff"
-    g.strokeStyle = "#7a7a7a"
-    g.lineWidth = 6
-    g.font = fonte(800, w * 0.42)
+    g.strokeStyle = "#6c6c6c"
+    g.lineWidth = 9
+    g.font = fonte(700, w * 0.42)
     g.textAlign = "center"
     g.textBaseline = "middle"
-    g.strokeText("Σ", c, c + 6)
-    g.fillText("Σ", c, c + 6)
-    // its ring of dots
-    g.fillStyle = "#9a9a9a"
-    for (let i = 0; i < 48; i++) {
-      const a = (i / 48) * Math.PI * 2
+    g.strokeText("∑", c, c + 4)
+    g.fillText("∑", c, c + 4)
+    g.fillStyle = "#ffffff"
+    for (let i = 0; i < 56; i++) {
+      const a = (i / 56) * Math.PI * 2
       g.beginPath()
-      g.arc(c + Math.cos(a) * w * 0.46, c + Math.sin(a) * w * 0.46, 4, 0, Math.PI * 2)
+      g.arc(c + Math.cos(a) * w * 0.46, c + Math.sin(a) * w * 0.46, 5, 0, 7)
       g.fill()
     }
   })
-  const costasTex = {}
-  const costas = (n) =>
-    (costasTex[n] ??= gradiente(512, 512, (g, w) => {
-      g.fillStyle = "#e4e4e4"
+  const costasTex = (n) =>
+    pintura(512, 512, (g, w) => {
+      g.fillStyle = "#d8d8d8"
       g.fillRect(0, 0, w, w)
-      g.fillStyle = "#8a8a8a"
+      g.fillStyle = "#6a6a6a"
       g.textAlign = "center"
       g.textBaseline = "middle"
-      g.font = fonte(800, w * 0.3)
+      g.font = fonte(700, w * 0.3)
       g.fillText(`${n}º`, w / 2, w * 0.44)
       g.font = fonte(700, w * 0.075)
       g.fillText(titulo.toUpperCase(), w / 2, w * 0.68)
-    }))
-  const fitaTex = gradiente(64, 256, (g, w, h) => {
+    })
+  // satin: the light along the fold, the weave's threads
+  const fitaTex = pintura(128, 512, (g, w, h) => {
     g.fillStyle = KLEIN
     g.fillRect(0, 0, w, h)
     g.fillStyle = PAPEL
-    g.fillRect(w * 0.14, 0, w * 0.08, h)
-    g.fillRect(w * 0.78, 0, w * 0.08, h)
+    g.fillRect(w * 0.13, 0, w * 0.09, h)
+    g.fillRect(w * 0.78, 0, w * 0.09, h)
     g.fillStyle = "#ffc93c"
     g.fillRect(w * 0.44, 0, w * 0.12, h)
+    const r = g.createLinearGradient(0, 0, w, 0)
+    r.addColorStop(0, "rgba(0,8,50,0.35)")
+    r.addColorStop(0.35, "rgba(255,255,255,0.22)")
+    r.addColorStop(1, "rgba(0,8,50,0.35)")
+    g.fillStyle = r
+    g.fillRect(0, 0, w, h)
+    for (let y = 0; y < h; y += 4) {
+      g.fillStyle = "rgba(0,10,60,0.10)"
+      g.fillRect(0, y, w, 1)
+    }
   })
-  const fitaMat = new THREE.MeshStandardMaterial({ map: fitaTex, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.1 })
-  const brilhoTex = gradiente(128, 128, (g, w) => {
+  /** Cloth and paint in the scene's light: the picture (or colour) shaded by a key from the front, dimmed with it. */
+  const pano = (cor, { mapa = null, dois = false } = {}) =>
+    new THREE.ShaderMaterial({
+      uniforms: { ...LUZ, uCor: { value: cruda(cor) }, uMapa: { value: mapa } },
+      defines: mapa ? { MAPA: "" } : {},
+      side: dois ? THREE.DoubleSide : THREE.FrontSide,
+      vertexShader: `varying vec2 vUv; varying vec3 vN; void main(){ vUv = uv; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform vec3 uCor; uniform sampler2D uMapa; uniform float uPenumbra; varying vec2 vUv; varying vec3 vN;
+        void main(){ vec3 c = uCor;
+          #ifdef MAPA
+          c *= texture2D(uMapa, vUv).rgb;
+          #endif
+          vec3 n = normalize(vN); if (!gl_FrontFacing) n = -n;
+          float l = 0.5 + 0.5 * dot(n, normalize(vec3(0.35, 0.75, 0.6)));
+          c *= mix(vec3(0.42, 0.46, 0.72), vec3(1.06, 1.03, 0.98), l * l);
+          gl_FragColor = vec4(c * mix(1.0, 0.42, uPenumbra), 1.0); }`,
+    })
+  const solido = (geo, mat, dois = false) => {
+    const m = new THREE.Mesh(geo, mat)
+    m.userData.g = dois ? G_DOIS : G_SOLIDO
+    m.userData.cor = mat
+    return m
+  }
+  const fitaMat = pano("#ffffff", { mapa: fitaTex, dois: true })
+  const brilhoTex = pintura(128, 128, (g, w) => {
     const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
     r.addColorStop(0, "rgba(255,255,255,1)")
-    r.addColorStop(0.2, "rgba(255,240,200,0.6)")
+    r.addColorStop(0.18, "rgba(255,240,200,0.55)")
     r.addColorStop(1, "rgba(255,240,200,0)")
     g.fillStyle = r
     g.fillRect(0, 0, w, w)
@@ -797,399 +647,509 @@ export async function cerimoniaDoPodio(
     g.fillRect(w / 2 - 1, 2, 2, w - 4)
     g.fillRect(2, w / 2 - 1, w - 4, 2)
   })
-  const RAIO = 0.085
-  const PENDE = 0.23 // from the ribbon's top to the medal's centre
+  const RAIO = 0.105
+  // the disc turned on a lathe: a rounded rim, a step down to the face
+  const perfilMedalha = [[0, 0.007], [RAIO * 0.86, 0.007], [RAIO * 0.9, 0.013], [RAIO * 0.96, 0.0145], [RAIO, 0.009], [RAIO, -0.009], [RAIO * 0.96, -0.0145], [RAIO * 0.9, -0.013], [RAIO * 0.86, -0.007], [0, -0.007]]
+  const geoDisco = new THREE.LatheGeometry(perfilMedalha.map(([r, h]) => new THREE.Vector2(r, h)).reverse(), 56).rotateX(Math.PI / 2)
+  const geoRosto = new THREE.CircleGeometry(RAIO * 0.875, 48)
+  const costasMat = {}
+  const rostoMat = {}
   const medalhas = []
-  const UP = new THREE.Vector3(0, 1, 0)
+  const SEG = 10
   function novaMedalha(n) {
     const grupo = new THREE.Group()
     const corpo = new THREE.Group()
-    corpo.position.y = -PENDE
     grupo.add(corpo)
-    const mat = metal(METAIS[n], { roughness: 0.3 })
-    const borda = malha(new THREE.CylinderGeometry(RAIO, RAIO, 0.02, 48, 1, true), mat, true)
-    borda.rotation.x = Math.PI / 2
-    corpo.add(borda)
-    for (const lado of [1, -1]) {
-      const rosto = malha(
-        new THREE.CircleGeometry(RAIO, 48),
-        new THREE.MeshStandardMaterial({ color: cor(METAIS[n]), metalness: 0.92, roughness: 0.3, map: lado > 0 ? rostoTex : costas(n), bumpMap: lado > 0 ? rostoTex : costas(n), bumpScale: 3 }),
-      )
-      rosto.position.z = lado * 0.0101
-      if (lado < 0) rosto.rotation.y = Math.PI
-      corpo.add(rosto)
-      const aro = malha(new THREE.TorusGeometry(RAIO - 0.004, 0.0065, 8, 48), mat)
-      aro.position.z = lado * 0.01
-      corpo.add(aro)
-    }
-    const argola = malha(new THREE.TorusGeometry(0.016, 0.0045, 8, 20), mat)
+    const mat = metal(METAIS[n], { rugoso: 0.25 })
+    corpo.add(solido(geoDisco, mat))
+    rostoMat[n] ??= metal(METAIS[n], { rugoso: 0.32, mapa: rostoTex, relevo: 0.012 })
+    costasMat[n] ??= metal(METAIS[n], { rugoso: 0.32, mapa: costasTex(n), relevo: 0.008 })
+    const frente = solido(geoRosto, rostoMat[n])
+    frente.position.z = 0.0076
+    const verso = solido(geoRosto, costasMat[n])
+    verso.position.z = -0.0076
+    verso.rotation.y = Math.PI
+    const argola = solido(new THREE.TorusGeometry(0.02, 0.0055, 10, 24), mat)
     argola.rotation.y = Math.PI / 2
-    argola.position.y = RAIO + 0.012
-    corpo.add(argola)
-    // the ribbon: two strips from the neck's sides down to the ring
-    const fitas = [-1, 1].map(() => {
-      const f = malha(new THREE.PlaneGeometry(1, 1), fitaMat, true)
+    argola.position.y = RAIO + 0.014
+    corpo.add(frente, verso, argola)
+    const fitas = [-1, 1].map((lado) => {
+      const g = new THREE.PlaneGeometry(1, 1, 1, SEG)
+      const f = solido(g, fitaMat, true)
+      f.frustumCulled = false
+      f.userData.lado = lado
       grupo.add(f)
       return f
     })
     const brilho = new THREE.Sprite(new THREE.SpriteMaterial({ map: brilhoTex, transparent: true, depthTest: false, blending: THREE.AdditiveBlending }))
-    brilho.position.set(0.035, -PENDE + 0.03, 0.03)
     brilho.scale.setScalar(0.0001)
-    grupo.add(brilho)
-    grupo.scale.setScalar(1.45 * (H / 1.6))
+    corpo.add(brilho)
+    brilho.position.set(0.045, 0.045, 0.04)
     cena.add(grupo)
-    const m = { grupo, corpo, fitas, brilho, n, modo: "almofada", abre: 0.085, flare: 0, balanco: 0, desde: 0, onde: new THREE.Vector3(), giro: 0, a: null }
+    grupo.visible = false
+    const m = { grupo, corpo, fitas, brilho, n, modo: "almofada", abre: 0.1, veste: 0, balanco: 0, flare: 0, desde: 0, onde: V(), giro: 0, a: null }
     medalhas.push(m)
     return m
   }
-  const t1 = new THREE.Vector3()
-  const t2 = new THREE.Vector3()
-  const t3 = new THREE.Vector3()
-  function formarFita(m, mostrar) {
-    m.fitas.forEach((f, i) => {
-      f.visible = mostrar
-      if (!mostrar) return
-      const lado = i ? 1 : -1
-      t1.set(lado * m.abre, 0, -0.025) // at the neck
-      t2.set(lado * 0.012, -PENDE + RAIO + 0.012, 0.004) // at the ring
-      t3.subVectors(t1, t2)
-      f.scale.set(0.05, t3.length(), 1)
-      f.position.addVectors(t1, t2).multiplyScalar(0.5)
-      f.quaternion.setFromUnitVectors(UP, t3.normalize())
-    })
+  const FITA_L = 0.052
+  /** The ribbon from the neck (or the hands: `veste` 0) to the medal's ring: a satin strip each side, over the chest. */
+  function moldarFita(m, peito) {
+    const w = m.veste
+    const anel = V(0, -CAI + RAIO + 0.03, peito * w)
+    m.corpo.position.set(0, -CAI, peito * w)
+    for (const f of m.fitas) {
+      const s = f.userData.lado
+      const c = new THREE.CatmullRomCurve3([
+        V(s * (m.abre * (1 - w) + 0.045 * w), 0.055 * w, -0.075 * w),
+        V(s * (m.abre * 0.72 * (1 - w) + 0.095 * w), (-CAI + RAIO) * 0.3 * (1 - w) + 0.03 * w, 0.02 * w),
+        V(s * (m.abre * 0.4 * (1 - w) + 0.07 * w), (-CAI + RAIO) * 0.66 * (1 - w) - 0.035 * w, peito * 0.86 * w),
+        V(s * 0.008, anel.y, anel.z),
+      ])
+      const pos = f.geometry.attributes.position
+      for (let i = 0; i <= SEG; i++) {
+        const k = i / SEG
+        const p = c.getPoint(k)
+        const t = c.getTangent(k)
+        // across the strip: level with the body, turning edge-in towards the ring
+        const lado = V(t.y, -t.x, 0).normalize().multiplyScalar((FITA_L / 2) * (1 - 0.45 * Math.max(0, k - 0.75) * 4))
+        pos.setXYZ(i * 2, p.x - lado.x, p.y - lado.y, p.z)
+        pos.setXYZ(i * 2 + 1, p.x + lado.x, p.y + lado.y, p.z + 0.002)
+      }
+      pos.needsUpdate = true
+      f.geometry.computeVertexNormals()
+      f.visible = true
+    }
   }
-  // The cushion the bearer carries: Klein velvet, gold piping and tassels; the medals in rows by place
+  const ouro = metal(METAIS[1], { rugoso: 0.24 })
+  // The cushion: a plump pillow (a box swollen in the middle, dimpled under the rows), gold cord, tassels
   const almofada = new THREE.Group()
   {
-    const veludo = malha(Caixa(0.74, 0.07, 0.62, 0.03), padrao(KLEIN, { roughness: 0.95 }))
-    almofada.add(veludo)
-    for (const [x, z] of [[-0.37, -0.31], [0.37, -0.31], [-0.37, 0.31], [0.37, 0.31]]) {
-      const borla = malha(new THREE.SphereGeometry(0.025, 10, 8), ouroMetal)
-      borla.position.set(x, -0.02, z)
-      almofada.add(borla)
+    const g = new THREE.BoxGeometry(0.8, 0.11, 0.66, 28, 4, 24)
+    const p = g.attributes.position
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i) / 0.4
+      const z = p.getZ(i) / 0.33
+      const cheio = (1 - x ** 4) * (1 - z ** 4)
+      p.setY(i, p.getY(i) * (0.28 + 0.85 * cheio ** 0.5))
+      const puxa = 1 - 0.05 * (1 - Math.abs(x * z))
+      p.setX(i, p.getX(i) * puxa)
+      p.setZ(i, p.getZ(i) * puxa)
     }
-    const debrum = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.012, 0.64), metal(METAIS[1]))
-    almofada.add(debrum)
+    g.computeVertexNormals()
+    almofada.add(solido(g, pano(KLEIN)))
+    const borda = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]].map(([x, z]) => V(x * 0.39 * (x && z ? 1 : 0.955), 0, z * 0.32 * (x && z ? 1 : 0.955)))
+    almofada.add(solido(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(borda, true, "centripetal"), 90, 0.011, 8, true), ouro))
+    const perfil = [[0, 0], [0.012, -0.004], [0.017, -0.016], [0.01, -0.028], [0.022, -0.04], [0.027, -0.085], [0, -0.088]].map(([r, y]) => new THREE.Vector2(r, y))
+    const geoBorla = new THREE.LatheGeometry(perfil.reverse(), 16)
+    for (const [x, z] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const b = solido(geoBorla, ouro, true)
+      b.position.set(x * 0.395, -0.004, z * 0.325)
+      almofada.add(b)
+    }
   }
   almofada.visible = false
-  let mostrarAlmofada = false
+  let levaAlmofada = false
   cena.add(almofada)
-  // every medal of the ceremony on it from the start: gold at the back, bronze at the front, overlapping as coins
   const naAlmofada = { 1: [], 2: [], 3: [] }
   for (const n of [1, 2, 3]) {
-    const quantas = degraus[n].pessoas.length
-    for (let i = 0; i < quantas; i++) {
+    const q = degraus[n].pessoas.length
+    for (let i = 0; i < q; i++) {
       const m = novaMedalha(n)
-      const passo = Math.min(0.2, 0.46 / Math.max(1, quantas))
-      m.slot = new THREE.Vector3((i - (quantas - 1) / 2) * passo, 0.05 + i * 0.004, { 1: -0.17, 2: 0, 3: 0.17 }[n])
-      m.grupo.visible = false
+      const passo = Math.min(0.225, 0.5 / Math.max(1, q))
+      m.lugar = V((i - (q - 1) / 2) * passo, 0.072 + i * 0.006, { 1: -0.2, 2: 0.0, 3: 0.2 }[n])
       naAlmofada[n].push(m)
     }
   }
-  const vAux = new THREE.Vector3()
-  const vAux2 = new THREE.Vector3()
-  const DEITADA = new THREE.Euler(-Math.PI / 2, 0, 0)
-  /** Where a medal hangs on `a`: under the neck, a little forward, turned with the body. */
-  function noPescoco(a, alvo) {
-    const pescoco = a.v?.cabeca()?.parent
-    if (!pescoco) return alvo.set(a.x, a.y + H * 0.82, a.z)
-    pescoco.getWorldPosition(alvo)
-    return alvo.addScaledVector(frente3(a.giro, vAux2), 0.1 * (H / 1.6))
+  // The champions' cup, turned, with its handles
+  const taca = new THREE.Group()
+  {
+    const p = [[0.0, 0.0], [0.105, 0.0], [0.105, 0.05], [0.09, 0.062], [0.05, 0.075], [0.026, 0.1], [0.02, 0.14], [0.036, 0.165], [0.022, 0.19], [0.045, 0.215], [0.1, 0.255], [0.137, 0.32], [0.15, 0.4], [0.165, 0.425], [0.16, 0.432], [0.14, 0.4], [0.12, 0.33], [0.0, 0.25]]
+    taca.add(solido(new THREE.LatheGeometry(p.map(([r, y]) => new THREE.Vector2(r, y)), 48), metal(METAIS[1], { rugoso: 0.14 }), true))
+    for (const s of [-1, 1]) {
+      const c = new THREE.CatmullRomCurve3([V(s * 0.145, 0.385, 0), V(s * 0.215, 0.4, 0), V(s * 0.235, 0.32, 0), V(s * 0.175, 0.25, 0), V(s * 0.09, 0.245, 0)])
+      taca.add(solido(new THREE.TubeGeometry(c, 28, 0.0125, 10), ouro))
+    }
+    taca.visible = false
+    cena.add(taca)
+  }
+  let comTaca = null // { a, modo: "chega" | "alto" | "peito", desde }
+  const UP = V(0, 1, 0)
+  const qA = new THREE.Quaternion()
+  const DEITADA = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0))
+  const noPescoco = (a, alvo) => {
+    if (!a.ossos?.pescoco) return alvo.set(a.x, a.y + H * 0.5, a.z)
+    return a.ossos.pescoco.getWorldPosition(alvo)
+  }
+  function segurar(a, meio, abre, cai = 0) {
+    const d = direitaDe(a)
+    a.maos = { L: meio.clone().addScaledVector(d, -abre).add(V(0, cai, 0)), R: meio.clone().addScaledVector(d, abre).add(V(0, cai, 0)) }
+  }
+  function prepararMaos() {
+    if (levaAlmofada && bandeja?.v) {
+      almofada.position.copy(juntoDe(bandeja, 0, 0.86, 0.46))
+      almofada.position.y += Math.abs(Math.sin(bandeja.tc * 5)) * 0.008 * (bandeja.rota ? 1 : 0)
+      almofada.rotation.y = bandeja.giro
+      segurar(bandeja, almofada.position.clone().addScaledVector(frenteDe(bandeja), -0.08), 0.33, -0.045)
+    }
+    for (const m of medalhas)
+      if (m.modo === "maos" && m.com?.v) {
+        m.onde.copy(juntoDe(m.com, 0, 0.98, 0.36))
+        m.giro = m.com.giro
+        segurar(m.com, m.onde, m.abre, -0.01)
+      }
+    if (comTaca?.modo === "peito") {
+      const p = juntoDe(comTaca.a, 0, 0.62, 0.34)
+      taca.position.copy(p)
+      taca.rotation.set(0, comTaca.a.giro, 0)
+      segurar(comTaca.a, p.clone().add(V(0, 0.27, 0)), 0.2)
+    }
+  }
+  function porObjetos(dt) {
+    almofada.visible = levaAlmofada && !!bandeja?.v && bandeja.visivel
+    for (const m of medalhas) {
+      const g = m.grupo
+      if (m.modo === "almofada") {
+        g.visible = almofada.visible
+        if (!g.visible) continue
+        qA.setFromAxisAngle(UP, almofada.rotation.y)
+        g.position.copy(m.lugar).applyQuaternion(qA).add(almofada.position)
+        g.quaternion.copy(qA).multiply(DEITADA)
+        m.corpo.position.set(0, 0, 0)
+        for (const f of m.fitas) f.visible = false
+      } else if (m.modo === "maos" || m.modo === "ar") {
+        g.visible = true
+        g.position.copy(m.onde)
+        g.quaternion.setFromAxisAngle(UP, m.giro)
+        moldarFita(m, m.a?.peito ?? 0.15)
+      } else {
+        g.visible = m.a.visivel
+        noPescoco(m.a, g.position)
+        // hanging: it swings a little after it's put on, and with whoever moves
+        const t = estado.t - m.desde
+        const mexe = V().subVectors(g.position, (m.antes ??= g.position.clone()))
+        m.antes.copy(g.position)
+        m.vb = (m.vb ?? 0) + (-(m.b ?? 0) * 46 - (m.vb ?? 0) * 3.2 + limitar(mexe.y / Math.max(dt, 0.01), -2, 2) * 9) * dt
+        m.b = limitar((m.b ?? 0) + m.vb * dt, 0, 0.5)
+        g.quaternion.setFromAxisAngle(UP, m.a.giro)
+        g.rotateX(-m.b)
+        moldarFita(m, m.a.peito + Math.sin(m.a.curva) * 0.05)
+        if (t > 1 && Math.random() < dt * 0.12) m.flare = 0.7
+      }
+      m.flare = Math.max(0, m.flare - dt * 1.3)
+      m.brilho.scale.setScalar(0.34 * suave(m.flare) + 0.0001)
+      m.brilho.material.rotation += dt * 1.1
+    }
+    if (comTaca?.modo === "alto" && comTaca.a.v.pegada("L", vA) && comTaca.a.v.pegada("R", vB)) {
+      taca.position.addVectors(vA, vB).multiplyScalar(0.5)
+      taca.position.y -= 0.27
+      taca.rotation.set(0, comTaca.a.giro, 0)
+    } else if (comTaca?.modo === "almofada") {
+      taca.position.copy(almofada.position).add(V(0, 0.05, 0))
+      taca.rotation.set(0, almofada.rotation.y, 0)
+    }
+    taca.visible = !!comTaca
   }
 
-  // --- Paper in the air (3D): thrown from the stands, raining over the podium ---------------------------------------
-  const CONF_N = 1400
-  const confetes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.05, 0.03), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), CONF_N)
+  // --- Paper in the air -------------------------------------------------------------------------------------------------
+  const CONF_N = 1500
+  const confetes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.055, 0.034), pano("#ffffff", { dois: true }), CONF_N)
+  confetes.material.vertexShader = `varying vec2 vUv; varying vec3 vN; varying vec3 vC; void main(){ vUv = uv; vC = instanceColor; vN = normalize(mat3(instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.0); }`
+  confetes.material.fragmentShader = confetes.material.fragmentShader.replace("varying vec2 vUv;", "varying vec2 vUv; varying vec3 vC;").replace("vec3 c = uCor;", "vec3 c = vC;")
   confetes.instanceMatrix.setUsage(THREE.DynamicDrawUsage)
   confetes.frustumCulled = false
-  const confCor = new THREE.Color()
   const conf = Array.from({ length: CONF_N }, (_, i) => {
-    confetes.setColorAt(i, confCor.copy(cor(CONFETE[i % CONFETE.length])))
-    return { vivo: false, p: new THREE.Vector3(), v: new THREE.Vector3(), r: new THREE.Euler(), w: new THREE.Vector3(), vida: 0, chao: false }
+    confetes.setColorAt(i, cruda(CONFETE[i % CONFETE.length]))
+    confetes.setMatrixAt(i, new THREE.Matrix4().makeScale(0, 0, 0))
+    return { vivo: false, p: V(), v: V(), r: new THREE.Euler(), w: V(), vida: 0, chao: false }
   })
-  confetes.instanceColor.needsUpdate = true
   cena.add(confetes)
   let proximoConf = 0
-  function soltarConfete(origem, n, { para = null, forca = 4, espalha = 1 } = {}) {
+  function papel(p, v) {
+    const c = conf[proximoConf]
+    proximoConf = (proximoConf + 1) % CONF_N
+    c.vivo = true
+    c.chao = false
+    c.vida = entre(12, 22)
+    c.p.copy(p)
+    c.v.copy(v)
+    c.r.set(entre(0, 6), entre(0, 6), entre(0, 6))
+    c.w.set(entre(-7, 7), entre(-7, 7), entre(-7, 7))
+  }
+  function soltarConfete(origem, n, { para, forca = 4 }) {
     for (let i = 0; i < n; i++) {
-      const c = conf[proximoConf]
-      proximoConf = (proximoConf + 1) % CONF_N
-      c.vivo = true
-      c.chao = false
-      c.vida = 9 + Math.random() * 4
-      c.p.copy(origem).add(vAux.set((Math.random() - 0.5) * 0.3 * espalha, Math.random() * 0.2, (Math.random() - 0.5) * 0.3 * espalha))
-      if (para) c.v.subVectors(para, origem).setY(0).normalize().multiplyScalar(forca * (0.25 + Math.random() * 0.35))
-      else c.v.set((Math.random() - 0.5) * forca * 0.5, 0, (Math.random() - 0.5) * forca * 0.5)
-      c.v.y = forca * (0.55 + Math.random() * 0.6)
-      c.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6)
-      c.w.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14)
+      const v = V().subVectors(para, origem).setY(0).normalize().multiplyScalar(forca * entre(0.2, 0.62))
+      v.x += entre(-0.6, 0.6)
+      v.y = forca * entre(0.5, 1.1)
+      papel(vA.copy(origem).add(vB.set(entre(-0.15, 0.15), entre(0, 0.2), entre(-0.15, 0.15))), v)
     }
   }
-  function chuvaDeConfete(n) {
-    for (let i = 0; i < n; i++) {
-      const c = conf[proximoConf]
-      proximoConf = (proximoConf + 1) % CONF_N
-      c.vivo = true
-      c.chao = false
-      c.vida = 10 + Math.random() * 5
-      c.p.set((Math.random() - 0.5) * (metadeLargura * 2 + 3), 4.2 + Math.random() * 2.5, (Math.random() - 0.4) * 3)
-      c.v.set((Math.random() - 0.5) * 0.4, -0.2, (Math.random() - 0.5) * 0.4)
-      c.r.set(Math.random() * 6, Math.random() * 6, Math.random() * 6)
-      c.w.set((Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14, (Math.random() - 0.5) * 14)
-    }
+  /** Paper falling from the sky for `seg` seconds. */
+  const chuva = (n, seg) => {
+    let deve = 0
+    durante(seg, () => {
+      deve += (n / seg) * estado.dt
+      for (; deve >= 1; deve--) papel(vA.set(entre(-1, 1) * (metade + 3), entre(6, 7.5), entre(-4, 4.5)), vB.set(entre(-0.3, 0.3), -0.4, entre(-0.3, 0.3)))
+    })
   }
-  const mConf = new THREE.Matrix4()
-  const qConf = new THREE.Quaternion()
-  const sConf = new THREE.Vector3(1, 1, 1)
-  function passoConfete(dt, s) {
+  const mC = new THREE.Matrix4()
+  const sC = V(1, 1, 1)
+  function passoConfete(dt) {
+    let algum = false
     for (let i = 0; i < CONF_N; i++) {
       const c = conf[i]
-      if (!c.vivo) {
-        mConf.makeScale(0, 0, 0)
-        confetes.setMatrixAt(i, mConf)
-        continue
-      }
+      if (!c.vivo) continue
+      algum = true
       c.vida -= dt
       if (c.vida <= 0) c.vivo = false
       if (!c.chao) {
         c.v.y -= 6 * dt
-        // paper: the air holds it, it flutters down
-        const arrasto = Math.exp(-dt * (c.v.y < 0 ? 3.2 : 1.2))
-        c.v.multiplyScalar(arrasto)
-        if (c.v.y < -0.9) c.v.y = -0.9
+        c.v.multiplyScalar(Math.exp(-dt * (c.v.y < 0 ? 3.2 : 1.2)))
+        c.v.y = Math.max(c.v.y, -0.95)
         c.p.addScaledVector(c.v, dt)
-        c.p.x += Math.sin(s * 3 + i) * 0.25 * dt
+        c.p.x += Math.sin(estado.t * 3 + i) * 0.28 * dt
         c.r.x += c.w.x * dt
         c.r.y += c.w.y * dt
         c.r.z += c.w.z * dt
-        if (c.p.y <= 0.008) {
-          c.p.y = 0.008 + (i % 7) * 0.0006
+        const chao = chaoEm(c.p.x, c.p.z) + 0.022
+        if (c.p.y <= chao && c.v.y < 0) {
+          c.p.y = chao + (i % 7) * 0.0009
           c.chao = true
-          c.r.set(-Math.PI / 2, 0, c.r.z)
-          c.vida = Math.min(c.vida, 30)
+          c.r.set(-Math.PI / 2 + entre(-0.12, 0.12), 0, c.r.z)
         }
-      }
-      qConf.setFromEuler(c.r)
-      mConf.compose(c.p, qConf, c.vida < 1 ? sConf.setScalar(c.vida) : sConf.setScalar(1))
-      confetes.setMatrixAt(i, mConf)
+      } else if (c.vida > 1) continue
+      sC.setScalar(c.vivo ? Math.min(1, c.vida) : 0)
+      confetes.setMatrixAt(i, mC.compose(c.p, qA.setFromEuler(c.r), sC))
     }
-    confetes.instanceMatrix.needsUpdate = true
+    if (algum) confetes.instanceMatrix.needsUpdate = true
   }
 
-  // --- Camera, the director ----------------------------------------------------------------------------------------
-  const camera = new THREE.PerspectiveCamera(30, L / A, 0.1, 200)
-  camera.setViewOffset(L, A, -(CENTRO_X - L / 2), 0, L, A)
-  const tanMeia = Math.tan(THREE.MathUtils.degToRad(15))
-  const geral = () => {
-    const metade = metadeLargura + 1.1
-    const dist = (metade * (L / 1400)) / (tanMeia * (L / A)) + FRENTE
-    return { pos: [0, 1.4 + dist * 0.2, dist + 0.6], alvo: [0, 0.95, -0.4] }
+  // --- Fireworks over the wall: each spark a streak worked out in the shader --------------------------------------------
+  const FOGOS = 14
+  const FAISCAS = 150
+  const fogos = Array.from({ length: FOGOS }, () => {
+    const g = new THREE.BufferGeometry()
+    const dir = new Float32Array(FAISCAS * 6)
+    const ponta = new Float32Array(FAISCAS * 2)
+    const sorte = new Float32Array(FAISCAS * 2)
+    for (let i = 0; i < FAISCAS; i++) {
+      const y = 1 - (2 * (i + 0.5)) / FAISCAS
+      const r = Math.sqrt(1 - y * y)
+      const f = i * 2.39996
+      const s = Math.random()
+      for (const k of [0, 1]) {
+        dir.set([Math.cos(f) * r, y, Math.sin(f) * r], (i * 2 + k) * 3)
+        ponta[i * 2 + k] = k
+        sorte[i * 2 + k] = s
+      }
+    }
+    g.setAttribute("position", new THREE.BufferAttribute(dir, 3))
+    g.setAttribute("ponta", new THREE.BufferAttribute(ponta, 1))
+    g.setAttribute("sorte", new THREE.BufferAttribute(sorte, 1))
+    const m = new THREE.LineSegments(
+      g,
+      new THREE.ShaderMaterial({
+        uniforms: { uT: { value: -1 }, uDe: { value: V() }, uRaio: { value: 6 }, uCor: { value: cruda("#ffd166") }, uCor2: { value: cruda("#ffffff") } },
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        vertexShader: `attribute float ponta; attribute float sorte; uniform float uT; uniform vec3 uDe; uniform float uRaio; varying float vA; varying float vS;
+          void main(){ float t = max(0.0, uT - ponta * 0.16); float v = uRaio * (0.72 + 0.4 * sorte);
+            vec3 p = uDe + position * v * (1.0 - exp(-2.3 * t)); p.y -= 0.9 * t * t;
+            float vida = 1.0 - uT / (1.7 + sorte * 0.9);
+            vA = clamp(vida, 0.0, 1.0) * (1.0 - ponta * 0.85) * (uT > 1.1 ? 0.55 + 0.45 * sin(uT * 40.0 + sorte * 50.0) : 1.0); vS = sorte;
+            gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+        fragmentShader: `uniform vec3 uCor; uniform vec3 uCor2; varying float vA; varying float vS; void main(){ gl_FragColor = vec4(mix(uCor, uCor2, step(0.72, vS)) * vA, vA); }`,
+      }),
+    )
+    m.frustumCulled = false
+    m.visible = false
+    cena.add(m)
+    return { m, t: 99, luz: false }
+  })
+  function foguete() {
+    const f = fogos.find((x) => !x.m.visible)
+    if (!f) return
+    const u = f.m.material.uniforms
+    u.uDe.value.set(entre(-15, 15), entre(12.5, 20), entre(-34, -26))
+    u.uRaio.value = entre(3.8, 7)
+    u.uCor.value.copy(cruda(um(["#ffd166", "#ffb347", "#85a7ff", "#f4f5f7", "#ff9d7a", "#a9c4ff"])))
+    f.t = 0
+    f.m.visible = true
+    cenario.clarao(u.uCor.value, 0.2)
+    som("fogos")
   }
+  const salva = (n, passo) => {
+    for (let i = 0; i < n; i++) depois(0.2 + i * passo * entre(0.75, 1.25), foguete)
+  }
+
+  // --- Smoke out of the gate ----------------------------------------------------------------------------------------------
+  const fumacaTex = pintura(128, 128, (g, w) => {
+    const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2)
+    r.addColorStop(0, "rgba(255,255,255,0.42)")
+    r.addColorStop(0.5, "rgba(255,255,255,0.16)")
+    r.addColorStop(1, "rgba(255,255,255,0)")
+    g.fillStyle = r
+    g.fillRect(0, 0, w, w)
+  })
+  const fumacas = []
+  function soltarFumaca(cor, n = 18) {
+    for (let i = 0; i < n; i++) {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fumacaTex, transparent: true, depthWrite: false, opacity: 0, color: cor.clone().lerp(cruda("#ffffff"), 0.55) }))
+      s.position.set(entre(-1.1, 1.1), entre(0.1, 0.5), PORTAO_Z + entre(-0.6, 0.2))
+      cena.add(s)
+      fumacas.push({ s, vx: entre(-0.35, 0.35), vz: entre(0.4, 1.3), vida: -entre(0, 0.6), dur: entre(3, 5.5), tam: entre(1.0, 2.1) })
+    }
+  }
+
+  // --- The camera, the director ---------------------------------------------------------------------------------------------
+  const camera = new THREE.PerspectiveCamera(30, L / A, 0.1, 220)
+  camera.setViewOffset(L, A, -(CENTRO_X - L / 2), 0, L, A)
   const media = (lista) => {
-    const ok = lista.filter((a) => a?.v)
-    if (!ok.length) return [0, -2]
+    const ok = lista.filter((a) => a?.v && a.visivel)
+    if (!ok.length) return [0, -6]
     return [ok.reduce((s, a) => s + a.x, 0) / ok.length, ok.reduce((s, a) => s + a.z, 0) / ok.length]
   }
+  /** The vertical field that shows `largura` metres of the useful width from `dist`. */
+  const campo = (largura, dist) => THREE.MathUtils.radToDeg(2 * Math.atan((largura * (L / LARGURA_UTIL)) / 2 / dist / (L / A)))
+  // each: seconds since the cut → { pos, alvo, fov }
   const plano = {
-    abertura: () => ({ pos: [0, 9, 20], alvo: [0, 0.6, -2.5] }),
-    geral,
-    portao: () => ({ pos: [0.3, 2.7, 4.8], alvo: [0, 1.35, PORTAO_Z] }),
-    chegada: () => ({ pos: [1.6, 4.4, 6.4], alvo: [0.6, 0.7, -2.4] }),
-    suspense: () => ({ pos: [0, 2.3, 7.5], alvo: [0, 1.15, -2.6] }),
-    seguir: (lista) => () => {
+    geral: (t) => {
+      const dist = 12
+      const f = campo(metade * 2 + 1.6, dist)
+      const x = Math.sin(t * 0.09 + 0.4) * 1.5
+      return { pos: [x, 3.1 - Math.min(0.5, t * 0.03), dist], alvo: [x * 0.12, 1.05, -0.3], fov: Math.max(27, f - Math.min(1.6, t * 0.12)) }
+    },
+    // the night and the screen, then down over the crowd to the podium
+    abertura: (t) => {
+      const g = plano.geral(0)
+      const k = macio((t - 2.2) / 6.2)
+      const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * k)
+      return { pos: mix([2.6 - t * 0.12, 3.2, 3.4], g.pos), alvo: mix([0, 6.3, -8], g.alvo), fov: 34 + (g.fov - 34) * k }
+    },
+    portao: (t) => ({ pos: [0.75 - t * 0.05, 1.75, 0.5 - Math.min(1.4, t * 0.22)], alvo: [0, 1.62, PORTAO_Z], fov: 31 }),
+    // ahead of them down the carpet, going back as they come
+    tapete: (lista) => (t) => {
       const [x, z] = media(lista)
-      return { pos: [x * 0.7 + 1.8, 2.0, z + 5.2], alvo: [x, 1.05, z - 0.4] }
+      return { pos: [x * 0.6 + 1.05, 1.55, Math.min(z + 4.1, 3.6)], alvo: [x, 0.98, z], fov: 30 - Math.min(3, t * 0.6) }
     },
-    degrau: (n) => {
+    degrau: (n) => (t) => {
       const d = degraus[n]
-      const dist = Math.max(4.6, ((d.w / 2 + 0.7) * (L / LARGURA_UTIL)) / (tanMeia * (L / A)))
-      return { pos: [d.x * 0.85 + 0.5, d.h + 1.55, FRENTE + dist], alvo: [d.x, d.h + 0.95, 0] }
+      const largura = Math.max(3.2, d.pessoas.length * VAO + 1.5)
+      const dist = 6.4
+      return { pos: [d.x * 0.8 + 0.9 - t * 0.12, d.h + 1.25, FRENTE + dist], alvo: [d.x, d.h + 0.62, 0], fov: Math.max(21, campo(largura, dist) - Math.min(2, t * 0.3)) }
     },
-    entrega: (r) => () => {
-      const x = (mestre.x + r.x) / 2
-      const z = (mestre.z + r.z) / 2
-      return { pos: [x + 2.1, 1.85, z + 3.3], alvo: [x - 0.15, 1.3, z - 0.1] }
+    suspense: (t) => ({ pos: [0, 2.0 + t * 0.03, 6.4 - t * 0.3], alvo: [0, 1.75, PORTAO_Z], fov: 30 }),
+    chegada: (t) => {
+      const [x, z] = media([mestre])
+      return { pos: [x * 0.75 + 0.9, 1.45, Math.min(z + 3.3, 5.6)], alvo: [x - 0.1, 0.98, z], fov: 27 - Math.min(2, t * 0.4) }
     },
-    plateia: (lado) => () => ({ pos: [lado * 0.6, 1.6, 0.9], alvo: [lado * (metadeLargura + 2.5), 1.2, 1.1] }),
+    // the two of them in profile, so both faces show, the bearer beyond
+    entrega: (r) => (t) => {
+      const y = r.degrau.h * 0.5
+      return { pos: [r.x + 3.7, 1.25 + y, Z_ENTREGA + 0.55 + t * 0.05], alvo: [r.x - 0.1, 0.86 + y, (r.z + Z_ENTREGA) / 2 + 0.05], fov: 27 - Math.min(1.5, t * 0.3) }
+    },
+    // on the medal, over the shoulder of whoever gave it
+    peito: (r) => (t) => ({ pos: [r.x + 0.95 - t * 0.05, r.degrau.h + 1.0, r.z + 3.0], alvo: [r.x, r.degrau.h + 0.78, r.z], fov: 25 - Math.min(2, t * 0.6) }),
+    torcida: (lado) => (t) => ({ pos: [lado * (2.0 + t * 0.12), 1.85, 0.4], alvo: [lado * 4.7, 1.35, -5], fov: 33 }),
+    ala: (lado) => (t) => ({ pos: [lado * 3.4, 1.7, 3.4 - t * 0.1], alvo: [lado * 9.4, 1.0, 0.3], fov: 32 }),
+    taca: (r) => (t) => ({ pos: [r.x - 0.9 + t * 0.12, r.degrau.h + 0.75, r.z + 4.6], alvo: [r.x, r.degrau.h + 1.05, r.z], fov: 30 }),
   }
-  const cam = { pos: new THREE.Vector3(...plano.abertura().pos), alvo: new THREE.Vector3(...plano.abertura().alvo), quer: plano.abertura, rigidez: 1.2, deriva: 0 }
-  const corte = (qual, rigidez = 1.6, seco = false) => {
-    cam.quer = qual
-    cam.rigidez = rigidez
-    if (seco) {
-      const q = qual()
-      cam.pos.set(...q.pos)
-      cam.alvo.set(...q.alvo)
+  const cam = { plano: plano.abertura, desde: 0, de: null, dur: 0, pos: V(), alvo: V(), fov: 30 }
+  /** To another shot: a cut, or over `dur` seconds a glide. */
+  function corte(p, dur = 0) {
+    cam.de = dur ? { pos: cam.pos.clone(), alvo: cam.alvo.clone(), fov: cam.fov } : null
+    cam.dur = dur
+    cam.plano = p
+    cam.desde = estado.t
+  }
+  function mover(dt) {
+    const t = estado.t - cam.desde
+    const q = cam.plano(t)
+    const novo = !cam.de && t < 0.05
+    vA.set(...q.pos)
+    vB.set(...q.alvo)
+    // a following shot glides after whoever it follows instead of shaking with their every step
+    const segue = novo ? 1 : 1 - Math.exp(-dt * 7)
+    if (cam.de && t < cam.dur) {
+      const k = macio(t / cam.dur)
+      cam.pos.lerpVectors(cam.de.pos, vA, k)
+      cam.alvo.lerpVectors(cam.de.alvo, vB, k)
+      cam.fov = cam.de.fov + (q.fov - cam.de.fov) * k
+    } else {
+      cam.pos.lerp(vA, segue)
+      cam.alvo.lerp(vB, segue)
+      cam.fov += (q.fov - cam.fov) * segue
     }
+    // a person holds it: a slow breath, barely there
+    const s = estado.t
+    camera.position.set(cam.pos.x + 0.018 * Math.sin(s * 0.9), cam.pos.y + 0.014 * Math.sin(s * 1.3 + 1), cam.pos.z)
+    camera.fov = cam.fov
+    camera.updateProjectionMatrix()
+    camera.lookAt(cam.alvo.x + 0.012 * Math.sin(s * 0.7 + 2), cam.alvo.y + 0.01 * Math.sin(s * 1.1), cam.alvo.z)
+    camera.updateMatrixWorld()
   }
 
-  // --- The sky: fireworks (2D, behind the 3D, above the wall) ----------------------------------------------------------
-  const fogos = []
-  function foguete(cores = ["#ffd166", "#f4f5f7", "#85a7ff"]) {
-    const x = CENTRO_X - LARGURA_UTIL / 2 + Math.random() * LARGURA_UTIL
-    const y = 70 + Math.random() * 220
-    const c = cores[(Math.random() * cores.length) | 0]
-    const n = 70 + ((Math.random() * 40) | 0)
-    const v = 4 + Math.random() * 3
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * Math.PI * 2
-      const r = v * (0.7 + Math.random() * 0.3)
-      fogos.push({ x, y, vx: Math.cos(a) * r, vy: Math.sin(a) * r, vida: 1, cor: Math.random() < 0.2 ? "#ffffff" : c, px: x, py: y })
-    }
-  }
-  const vProj = new THREE.Vector3()
-  function projetar(x, y, z) {
-    vProj.set(x, y, z).project(camera)
-    return [((vProj.x + 1) / 2) * L, ((1 - vProj.y) / 2) * A, vProj.z]
-  }
-  let flash = 0
-  function desenharCeu(dt) {
-    g2.clearRect(0, 0, L, A)
-    g2.globalCompositeOperation = "lighter"
-    for (let i = fogos.length - 1; i >= 0; i--) {
-      const p = fogos[i]
-      p.px = p.x
-      p.py = p.y
-      p.vx *= 0.965
-      p.vy = p.vy * 0.965 + 0.07
-      p.x += p.vx * dt * 60
-      p.y += p.vy * dt * 60
-      p.vida -= dt * 0.55
-      if (p.vida <= 0) {
-        fogos.splice(i, 1)
-        continue
-      }
-      g2.strokeStyle = hexA(p.cor, Math.min(1, p.vida * 1.3))
-      g2.lineWidth = 3
-      g2.beginPath()
-      g2.moveTo(p.px - p.vx * 2, p.py - p.vy * 2)
-      g2.lineTo(p.x, p.y)
-      g2.stroke()
-    }
-    g2.globalCompositeOperation = "source-over"
-    flash *= Math.exp(-dt * 3.2)
-    clarao.style.opacity = flash > 0.01 ? (flash * 0.6).toFixed(3) : "0"
-  }
-
-  // --- The frame loop ---------------------------------------------------------------------------------------------
+  // --- The frame loop -------------------------------------------------------------------------------------------------------
   let ultimo = 0
-  let antes = performance.now() / 1000
-  const vDir = new THREE.Vector3()
-  const vLado = new THREE.Vector3()
-  function animarAtor(a, s, dt) {
-    if (a.pedido) {
-      const p = a.pedido
-      a.pedido = null
-      if (p.nome !== a.acao) {
-        a.v.acao(p.nome, { transicao: a.acao ? p.transicao : 0 })
-        a.acao = p.nome
-        a.desde = s
-      }
-      a.ate = p.ate
-      a.depois = p.depois
-    }
-    if (a.depois && s >= a.ate) {
-      const d = a.depois
-      a.depois = null
-      a.v.acao(d, { transicao: 0.35 })
-      a.acao = d
-      a.desde = s
-    }
-    if (!a.acao) {
-      a.v.acao(a.parado, { transicao: 0 })
-      a.acao = a.parado
-      a.desde = a.desde || s
-    }
-    // along its route
-    if (a.rota?.length) {
-      const p = a.rota[0]
-      if (!a.trecho) a.trecho = { y0: a.y, len: Math.hypot(p.x - a.x, p.z - a.z) || 1e-4 }
-      const dx = p.x - a.x
-      const dz = p.z - a.z
-      const dist = Math.hypot(dx, dz)
-      const rumo = Math.atan2(dx, dz)
-      if (dist > 0.02) a.giroQuer = rumo
-      const desvio = Math.abs(angDif(a.giro, rumo))
-      const vel = a.vel * (dist < 0.02 ? 1 : desvio > 1.3 ? 0.2 : desvio > 0.6 ? 0.6 : 1)
-      const passo = Math.min(dist, vel * dt)
-      if (dist > 1e-5) {
-        a.x += (dx / dist) * passo
-        a.z += (dz / dist) * passo
-      }
-      if (p.y != null) a.y = a.trecho.y0 + (p.y - a.trecho.y0) * suave(1 - Math.max(0, dist - passo) / a.trecho.len)
-      if (dist - passo < 0.004) {
-        a.x = p.x
-        a.z = p.z
-        if (p.y != null) a.y = p.y
-        a.rota.shift()
-        a.trecho = null
-        if (!a.rota.length) {
-          a.rota = null
-          tocar(a, a.parado, { transicao: 0.3 })
-          const f = a.aoChegar
-          a.aoChegar = null
-          f?.()
-        }
-      }
-    }
-    if (a.giroQuer != null) {
-      const d = angDif(a.giro, a.giroQuer)
-      a.giro += Math.sign(d) * Math.min(Math.abs(d), dt * 6.5)
-    }
-    a.v.raiz.position.set(a.x, a.y + a.pe, a.z)
-    a.v.raiz.rotation.y = a.giro
-    if (a.olharPara) {
-      const ang = angDif(a.giro, Math.atan2(a.olharPara.x - a.x, a.olharPara.z - a.z))
-      a.v.olhar(Math.max(-0.9, Math.min(0.9, ang)), a.inclina ?? 0)
-    } else a.v.olhar(0, a.inclina ?? 0)
-    a.curva += (a.curvaQuer - a.curva) * Math.min(1, dt * 5)
-    a.v.curvar?.(a.curva)
-    // hands: a wave, a clap, or a target the script set
-    const k = H / 1.6
-    if (a.aceno) {
-      direita3(a.giro, vLado)
-      frente3(a.giro, vDir)
-      const ida = Math.sin((s - a.aceno) * 8)
-      a.v.alcancar({ R: vAux.set(a.x, a.y + 1.42 * k, a.z).addScaledVector(vLado, 0.3 + ida * 0.08).addScaledVector(vDir, 0.12) })
-    } else if (a.palmas) {
-      direita3(a.giro, vLado)
-      frente3(a.giro, vDir)
-      const abre = 0.025 + 0.085 * Math.abs(Math.sin((s - a.palmas) * 7.5 + (a.fase ?? 0)))
-      const c = vAux.set(a.x, a.y + 1.02 * k, a.z).addScaledVector(vDir, 0.3)
-      a.v.alcancar({ L: c.clone().addScaledVector(vLado, -abre), R: c.clone().addScaledVector(vLado, abre) })
-    } else a.v.alcancar(a.maos ?? {})
-    a.v.atualizar((s - a.desde) * (a.ritmo ?? 1))
+  let antes = performance.now()
+  let flash = 0
+  let escuroAntes = -1
+  const mostraNomes = { quais: () => false }
+  const PENUMBRA = new THREE.Color(0.4, 0.45, 0.74)
+  const CLARA = new THREE.Color(1, 1, 1)
+  const tinta = new THREE.Color()
+  function luzNosPersonagens() {
+    // the suspense's dark falls on everyone too
+    const k = cenario.penumbra
+    if (Math.abs(k - escuroAntes) < 0.004) return
+    escuroAntes = k
+    tinta.copy(CLARA).lerp(PENUMBRA, k)
+    for (const a of atores) for (const f of a.fatores) f.u.uFator.value.copy(f.base).multiply(tinta)
+    publico.longe?.material.uniforms.uTinta?.value.copy(tinta)
   }
   function quadro(agora) {
     if (!estado.vivo) return
     requestAnimationFrame(quadro)
-    const fps = estado.acabou ? 24 : 30
-    if (agora - ultimo < 1000 / (fps + 1)) return
+    if (agora - ultimo < 1000 / 31) return
     ultimo = agora
-    const s = agora / 1000
-    const dt = Math.min(0.25, s - antes)
-    antes = s
-    if (!noAr()) return
+    const dt = Math.min(0.1, (agora - antes) / 1000)
+    antes = agora
+    if (!noAr() || dt <= 0) return
+    estado.t += dt
+    estado.dt = dt
     estado.quadros++
-    // the camera glides to its shot (or drifts slowly in the wide)
-    const q = cam.quer()
-    const kc = 1 - Math.exp(-dt * cam.rigidez)
-    cam.deriva += dt
-    const balanco = cam.quer === geral ? Math.sin(cam.deriva * 0.25) * 0.6 : 0
-    cam.pos.lerp(vAux.set(q.pos[0] + balanco, q.pos[1], q.pos[2]), kc)
-    cam.alvo.lerp(vAux.set(...q.alvo), kc)
-    camera.position.copy(cam.pos)
-    camera.lookAt(cam.alvo)
-    // the gate
-    for (const p of portas) {
-      p.aberta += (p.quer - p.aberta) * Math.min(1, dt * 2.6)
-      p.pivo.rotation.y = -p.lado * 1.75 * suave(p.aberta)
+    const s = estado.t
+    for (let i = 0; i < agenda.length; i++)
+      if (agenda[i].em <= s) {
+        const [x] = agenda.splice(i--, 1)
+        x.fn()
+      }
+    for (const f of [...tarefas]) if (f(dt)) tarefas.delete(f)
+    cenario.atualizar(dt, s)
+    pintarTelao()
+    moverFachos(dt, s)
+    cenario.sombrasNovas()
+    // people: where the hands go first (the cushion, a medal), then everyone, then what they hold
+    prepararMaos()
+    for (const a of atores) {
+      if (!a.v) continue
+      a.v.raiz.visible = a.visivel
+      if (!a.visivel) continue
+      if (!a.daPlateia) animar(a, dt)
+      sombraDe(a)
     }
-    portao.luz += (portao.quer - portao.luz) * Math.min(1, dt * 2.5)
-    luzPortao.material.opacity = portao.luz
-    luzPortao.material.color.copy(portao.cor)
-    poçaPortao.material.opacity = portao.luz * 0.5
-    poçaPortao.material.color.copy(portao.cor)
+    estado.animo += (0.08 - estado.animo) * (1 - Math.exp(-dt * 0.25))
+    publico.olharPara(foco)
+    publico.atualizar(s, dt, { a: estado.animo, b: estado.animo })
+    luzNosPersonagens()
+    porObjetos(dt)
+    passoConfete(dt)
+    for (const f of fogos) {
+      if (!f.m.visible) continue
+      f.t += dt
+      f.m.material.uniforms.uT.value = f.t
+      if (f.t > 2.7) f.m.visible = false
+    }
     for (let i = fumacas.length - 1; i >= 0; i--) {
       const f = fumacas[i]
       f.vida += dt
@@ -1200,141 +1160,39 @@ export async function cerimoniaDoPodio(
         fumacas.splice(i, 1)
         continue
       }
+      if (k < 0) continue
       f.s.position.x += f.vx * dt
       f.s.position.z += f.vz * dt * (1 - k)
-      f.s.position.y += 0.05 * dt
-      f.s.scale.setScalar(f.tam * (0.6 + k * 1.6))
-      f.s.material.opacity = Math.sin(Math.PI * Math.min(1, k * 1.3)) * 0.75
+      f.s.position.y += 0.09 * dt
+      f.s.scale.setScalar(f.tam * (0.6 + k * 1.5))
+      f.s.material.opacity = Math.sin(Math.PI * Math.min(1, k * 1.25)) * 0.5
     }
-    // banners
-    for (const b of bandeiras) {
-      const pos = b.geo.attributes.position
-      for (let i = 0; i < pos.count; i++) {
-        const x = b.base[i * 3] + 0.425
-        pos.array[i * 3 + 2] = Math.sin(s * 2.2 + b.fase + x * 4.5 + b.base[i * 3 + 1] * 1.2) * 0.07 * x
-      }
-      pos.needsUpdate = true
-    }
-    // the beams
-    for (const f of [...fachos, ...buscas]) {
-      f.forca += (f.quer - f.forca) * Math.min(1, dt * 3)
-      f.cone.material.uniforms.uForca.value = f.forca * (0.9 + 0.1 * Math.sin(s * 2.3 + (f.d?.n ?? f.lado)))
-      f.cone.visible = f.forca > 0.01
-      if (f.pool) f.pool.material.opacity = Math.min(1, f.forca) * 0.55
-    }
-    for (const f of buscas) {
-      const ax = Math.sin(s * 0.9 * f.lado + f.lado) * 0.55 - f.lado * 0.25
-      const az = 0.25 + Math.sin(s * 0.7 + f.lado * 2) * 0.25
-      f.pivo.rotation.set(-az, 0, ax)
-    }
-    // people
-    let i = 0
-    for (const a of atores) {
-      if (!a.v) continue
-      a.v.raiz.visible = a.visivel
-      if (!a.visivel) continue
-      // the crowd at every other frame, in two halves (their looks are their whole cost)
-      if (a.plateia) {
-        a.olharPara = foco
-        if ((estado.quadros + i++) % 2) continue
-        animarAtor(a, s, dt * 2)
-      } else animarAtor(a, s, dt)
-    }
-    // the cushion in the bearer's hands, its medals on it
-    almofada.visible = mostrarAlmofada && !!bandeja?.v && bandeja.visivel
-    if (almofada.visible) {
-      frente3(bandeja.giro, vDir)
-      direita3(bandeja.giro, vLado)
-      almofada.position.set(bandeja.x, bandeja.y + 1.0 * (H / 1.6), bandeja.z).addScaledVector(vDir, 0.42)
-      almofada.rotation.y = bandeja.giro
-      bandeja.maos = { L: almofada.position.clone().addScaledVector(vLado, -0.33).add(vAux.set(0, -0.03, 0)), R: almofada.position.clone().addScaledVector(vLado, 0.33).add(vAux.set(0, -0.03, 0)) }
-    }
-    for (const m of medalhas) {
-      const g = m.grupo
-      if (m.modo === "almofada") {
-        g.visible = almofada.visible
-        if (!g.visible) continue
-        // lying on its back (its centre on the slot), its ribbon tucked under
-        g.position.copy(m.slot).applyEuler(almofada.rotation).add(almofada.position)
-        g.position.add(vAux.set(0, 0, -PENDE).applyAxisAngle(UP, almofada.rotation.y))
-        g.quaternion.setFromEuler(DEITADA).premultiply(qConf.setFromAxisAngle(UP, almofada.rotation.y))
-        formarFita(m, false)
-      } else if (m.modo === "maos" || m.modo === "ar") {
-        // in the hands: held out at the chest by the ribbon's ends, both hands on them
-        if (m.modo === "maos" && m.com?.v) {
-          const a = m.com
-          frente3(a.giro, vDir)
-          direita3(a.giro, vLado)
-          m.onde.set(a.x, a.y + 1.15 * (H / 1.6), a.z).addScaledVector(vDir, 0.3)
-          a.maos = {
-            L: m.onde.clone().addScaledVector(vLado, -m.abre - 0.02).add(vAux.set(0, -0.02, 0)),
-            R: m.onde.clone().addScaledVector(vLado, m.abre + 0.02).add(vAux.set(0, -0.02, 0)),
-          }
-        }
-        g.visible = true
-        g.position.copy(m.onde)
-        g.quaternion.setFromAxisAngle(UP, m.giro)
-        formarFita(m, true)
-      } else if (m.modo === "pescoco") {
-        g.visible = m.a.visivel
-        noPescoco(m.a, g.position)
-        // hanging: it swings a little after it's put on, then now and then as they move
-        const t = s - m.desde
-        const ba = m.balanco * Math.exp(-t * 1.4) * Math.sin(t * 6.5)
-        g.quaternion.setFromAxisAngle(UP, m.a.giro)
-        g.rotateX(ba + 0.12 * Math.sin(m.a.curva))
-        formarFita(m, true)
-      }
-      m.flare = Math.max(0, m.flare - dt * 1.4)
-      if (m.modo === "pescoco" && Math.random() < dt * 0.2) m.flare = 0.6
-      m.brilho.scale.setScalar(0.32 * m.flare + 0.0001)
-      m.brilho.material.rotation += dt * 1.2
-    }
-    passoConfete(dt, s)
-    desenho.desenhar(cena, camera, ss, cam.pos.distanceTo(cam.alvo))
-    desenharCeu(dt)
+    mover(dt)
+    desenho.desenhar(cena, camera, ss, Math.max(2.5, cam.pos.distanceTo(cam.alvo)))
+    flash *= Math.exp(-dt * 3.4)
+    clarao.style.opacity = flash > 0.01 ? (flash * 0.55).toFixed(3) : "0"
     // the names over the heads
-    for (const d of Object.values(degraus))
-      for (const p of d.pessoas) {
-        const a = p.ator
-        const mostra = a.v && a.visivel && p.nomeVisivel
-        p.rotulo.classList.toggle("on", !!mostra)
-        if (!mostra) continue
-        const cabeca = a.v?.cabeca()
-        const topo = cabeca ? cabeca.getWorldPosition(vAux).y + 0.42 * (H / 1.6) : a.y + H * 1.05
-        const [x, y] = projetar(a.x, topo, a.z)
-        p.rotulo.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`
-      }
-  }
-  requestAnimationFrame(quadro)
-
-  // --- The script ----------------------------------------------------------------------------------------------------
-  const vivo = () => estado.vivo
-  async function aguardarNoAr() {
-    while (estado.vivo && !noAr()) await espera(250)
-  }
-  /** `ms` of the ceremony's own time (a pause while off the air holds it). */
-  async function pausa(ms) {
-    const fim = performance.now() + ms
-    while (estado.vivo && performance.now() < fim) {
-      await espera(Math.min(100, fim - performance.now()))
-      if (!noAr()) {
-        const parou = performance.now()
-        await aguardarNoAr()
-        return pausa(fim - parou)
-      }
+    for (const p of todosNoPodio) {
+      const a = p.ator
+      const mostra = a.v && a.visivel && !a.rota && a.y > 0.1 && mostraNomes.quais(p)
+      p.rotulo.classList.toggle("on", !!mostra)
+      if (!mostra) continue
+      const c = a.v.cabeca()
+      vA.set(a.x, c ? c.getWorldPosition(vA).y + 0.62 : a.y + H, a.z).project(camera)
+      p.rotulo.style.transform = `translate(${(((vA.x + 1) / 2) * L).toFixed(1)}px, ${(((1 - vA.y) / 2) * A).toFixed(1)}px)`
     }
   }
-  function letreiroDe(sobre, grande, { cor: c = PAPEL, classe = "" } = {}) {
-    letreiro.replaceChildren(el("small", null, sobre), el("b", null, grande))
-    letreiro.style.setProperty("--cor", c)
+
+  // --- The script --------------------------------------------------------------------------------------------------------------
+  function letreiroDe(sobre, grande, { cor = "#ffc93c", linha = "", classe = "" } = {}) {
+    letreiro.replaceChildren(el("small", null, sobre), el("b", null, grande), el("span", null, linha))
+    letreiro.style.setProperty("--cor", cor)
     letreiro.className = `po-letreiro ${classe}`
     void letreiro.offsetWidth
     letreiro.classList.add("on")
   }
   const apagarLetreiro = () => letreiro.classList.remove("on")
   const falas = falasDoPodio(lugares, { tam, entregaLuan: !!luan })
-  /** The narrator says moment `qual`'s line: its length in seconds (0 without it). */
   const falar = async (qual) => {
     try {
       return (await voz?.falar(falas[qual])) || 0
@@ -1342,364 +1200,413 @@ export async function cerimoniaDoPodio(
       return 0
     }
   }
-  const esperarTodos = (lista, ms) => Promise.race([Promise.all(lista.map((a) => a?.carregou ?? null)), espera(ms)])
-  const plateiaFaz = (o_que, { parte = 1, ms = 0 } = {}) => {
-    const s = performance.now() / 1000
-    for (const a of torcida) {
-      if (!a.v || Math.random() > parte) continue
-      if (o_que === "palmas") {
-        a.palmas = s
-        setTimeout(() => (a.palmas = null), ms || 4000 + Math.random() * 1500)
-      } else if (o_que === "festa") {
-        a.palmas = null
-        setTimeout(() => vivo() && tocar(a, Math.random() < 0.5 ? a.festa : primeira(a.v, "passinho", "comemora"), { depois: a.parado }), Math.random() * 500)
-      }
-    }
+  const nomesDe = (d) => d.lugar.times.map((t) => t.nome).join(" e ")
+  const gentesDe = (d) => (tam === 1 ? "" : d.pessoas.map((p) => p.nome).join(" · "))
+  // characters still coming get a while; whoever doesn't make it goes on without a body
+  const esperarTodos = (lista, seg) => {
+    let prontos = false
+    Promise.all(lista.map((a) => a?.carregou ?? null)).then(() => (prontos = true))
+    const ate = estado.t + seg
+    return ateQue(() => prontos || estado.t > ate)
   }
-  /** Some of the crowd throw paper at the podium. */
-  function plateiaJoga(parte = 0.6, n = 14) {
-    const alvo = new THREE.Vector3(0, 1.2, 0)
-    for (const a of torcida) {
-      if (!a.v || Math.random() > parte) continue
-      setTimeout(() => {
-        if (!vivo()) return
-        tocar(a, a.festa, { depois: a.parado })
-        setTimeout(() => vivo() && soltarConfete(new THREE.Vector3(a.x, a.y + 1.5, a.z), n, { para: alvo, forca: 4.2 }), 350)
-      }, Math.random() * 900)
-    }
-  }
-  function abrirPortao(h) {
-    portao.cor.copy(cor(h)).lerp(new THREE.Color(1, 1, 1), 0.45)
-    portao.quer = 1
-    for (const p of portas) p.quer = 1
-    soltarFumaca()
+  function abrirPortao(cor, luz = 1.15) {
+    const c = cruda(cor).lerp(cruda("#ffffff"), 0.3)
+    cenario.portao(1, luz, c)
+    soltarFumaca(c)
     som("portao")
   }
-  function fecharPortao() {
-    portao.quer = 0
-    for (const p of portas) p.quer = 0
+  const fecharPortao = () => cenario.portao(0, 0)
+  const festejar = (a, vezes = 1) => {
+    if (!a?.v || !a.festas.length) return
+    a.humor = um(["grito", "alegre", "feliz"])
+    const clipe = um(a.festas)
+    tocar(a, clipe, { depois: a.parado, vel: entre(0.92, 1.12), transicao: 0.3 })
+    if (vezes > 1) depois(Math.min(3.2, a.dur) + entre(0.1, 0.8), () => vivo() && !a.rota && festejar(a, vezes - 1))
+    else depois(a.dur, () => (a.humor = "sorriso"))
   }
 
   /** A team's entrance: out of the gate, down the carpet, round to the back of their step and up onto it. */
   async function entrada(n, { correndo = false } = {}) {
     const d = degraus[n]
     const gente = d.pessoas.map((p) => p.ator)
-    foco.set(0, 1.4, PORTAO_Z + 1)
-    corte(plano.portao, 2.2)
+    foco.set(0, 1.2, PORTAO_Z + 1)
+    corte(plano.portao)
     const fala = falar(n)
-    await Promise.all([esperarTodos(gente, 4500), pausa(n === 1 ? 300 : 1300)])
+    noTelao(`${n}º lugar`, "", { cor: METAIS[n] })
+    await Promise.all([esperarTodos(gente, 5), pausa(correndo ? 0.25 : 1.1)])
     if (!vivo()) return
-    abrirPortao(METAIS[n])
-    // in a line inside the gate, the captain first
-    const fila = [...d.pessoas].sort((a, b) => (a === d.pessoas[0] ? -1 : b === d.pessoas[0] ? 1 : 0))
+    abrirPortao(METAIS[n], n === 1 ? 1.45 : 1.1)
+    plateiaFaz(n === 1 ? "festa" : "palmas", n === 1 ? 1 : 0.6)
+    // in twos inside the passage, the captain ahead
+    const fila = [...d.pessoas].sort((a, b) => (b === d.pessoas[0]) - (a === d.pessoas[0]))
     fila.forEach((p, k) => {
-      const a = p.ator
-      Object.assign(a, { x: (k % 2 ? 0.35 : -0.35) * Math.min(1, k), z: PAREDE_Z - 0.4 - k * 0.6, y: 0, giro: 0, giroQuer: 0, visivel: true })
+      const lado = k === 0 && fila.length % 2 ? 0 : (k + (fila.length % 2)) % 2 ? 0.38 : -0.38
+      Object.assign(p.ator, { x: lado, z: PORTAO_Z - 1.5 - Math.floor((k + (fila.length % 2)) / 2) * 1.0 - entre(0, 0.25), y: 0, giro: 0, giroQuer: 0, visivel: true, humor: n === 1 ? "alegre" : "sorriso" })
+      p.pista = lado
     })
-    await pausa(500)
+    await pausa(0.55)
+    let chegou = 0
     const voltas = fila.map(async (p, k) => {
-      await pausa(k * (correndo ? 380 : 650))
-      if (!vivo()) return
       const a = p.ator
-      const atrasZ = -FRENTE - 0.42
-      const corredor = p.x > 0 ? 0.35 : p.x < 0 ? -0.35 : 0
-      const rota = [
-        { x: corredor * 0.5, z: PORTAO_Z + 1.0 },
-        { x: corredor, z: -2.3 },
-        { x: p.x, z: atrasZ - 0.4 },
-        { x: p.x, z: atrasZ },
-        { x: p.x, z: -FRENTE + 0.14, y: d.h }, // the step up
-        { x: p.x, z: p.z },
-      ]
-      await irPor(a, rota, { correndo })
+      await pausa(k * (correndo ? 0.22 : 0.4))
       if (!vivo()) return
-      a.giroQuer = -p.x * 0.05
-      p.nomeVisivel = true
-      a.aceno = performance.now() / 1000
-      setTimeout(() => (a.aceno = null), 2200)
+      const atras = -FRENTE - 0.95
+      const meioX = p.pista + (p.x - p.pista) * 0.45
+      const perto = Math.abs(p.x - p.pista) < 0.6
+      await irPor(
+        a,
+        [{ x: p.pista, z: PORTAO_Z + 1.2 }, { x: p.pista, z: -3.9 }, ...(perto ? [] : [{ x: meioX, z: -2.6 }]), { x: p.x, z: atras }, { x: p.x, z: -FRENTE + 0.1 }, { x: p.x, z: p.z }],
+        { correndo, subir: [[p.z + FRENTE + 0.36, d.h / 2], [p.z + FRENTE - 0.06, d.h]] },
+      )
+      if (!vivo()) return
+      chegou++
+      a.giroQuer = -p.x * 0.04 + entre(-0.05, 0.05)
+      a.livre = true
+      a.proxima = estado.t + entre(3, 6)
+      const aceno = primeira(a.v, "acenar_alto", "acenar")
+      if (n === 1) festejar(a, 2)
+      else if (aceno) tocar(a, aceno, { depois: a.parado, vel: entre(0.9, 1.1), transicao: 0.4 })
     })
-    // the camera goes with them down the carpet, then to their step
-    await pausa(1500)
-    corte(plano.seguir(gente), 1.6)
-    foco.set(0, 1.2, -2)
-    const durFala = await fala
-    await Promise.race([Promise.all(voltas.slice(0, 1)), pausa(9000)])
-    corte(() => plano.degrau(n), 1.5)
-    await Promise.race([Promise.all(voltas), pausa(9000)])
-    if (n !== 1) fecharPortao()
-    foco.set(d.x, d.h + 1.2, 0)
-    for (const f of fachos) if (f.d === d) f.quer = 1
+    // the team's name as they come into the light
+    depois(correndo ? 0.7 : 1.6, () => {
+      if (!vivo()) return
+      noTelao(`${n}º lugar`, nomesDe(d), { cor: METAIS[n] })
+    })
+    await ateQue(() => gente.every((a) => !a.v) || gente.some((a) => a.v && a.z > -6.9))
+    corte(plano.tapete(gente))
+    // the crowd follows them all the way
+    const segue = (dt) => {
+      const [x, z] = media(gente)
+      foco.set(x, 1.3, z)
+      return chegou >= gente.length || !vivo()
+    }
+    tarefas.add(segue)
+    await fala
+    await ateQue(() => gente.every((a) => !a.v) || gente.some((a) => a.v && a.z > -1.75))
+    corte(plano.degrau(n))
+    letreiroDe(`${n}º lugar`, nomesDe(d), { cor: METAIS[n], linha: gentesDe(d), classe: n === 1 ? "campeao" : "" })
     som("impacto")
-    letreiroDe(`${n}º lugar`, d.lugar.times.map((t) => t.nome).join(" e "), { cor: METAIS[n], classe: n === 1 ? "campeao" : "" })
+    await Promise.race([Promise.all(voltas), pausa(9)])
+    fecharPortao()
+    mostraNomes.quais = (p) => p.degrau === d
     som(n === 1 ? "festa" : "palmas")
-    plateiaFaz("palmas", { parte: 0.8 })
-    await pausa(900)
-    for (const [i, p] of d.pessoas.entries())
-      setTimeout(() => vivo() && tocar(p.ator, n === 1 && i === 0 ? p.ator.taca ?? p.ator.festa : p.ator.festa, { depois: p.ator.parado }), i * 200)
-    return durFala
+    plateiaFaz(n === 1 ? "festa" : "palmas", n === 1 ? 1 : 0.8)
+    // the ones already up there applaud, those who can bear to
+    for (const q of todosNoPodio) if (q.degrau.n > n && q.ator.v && Math.random() < 0.75) depois(entre(0.1, 0.9), () => aplaudir(q.ator, entre(1.8, 3.5)))
   }
 
-  /** The medals of step n: the one giving them goes along its front, a medal from the cushion to each. */
+  const semMaos = (a) => a && (a.maos = {})
+  /** The medals of step n. */
   async function entregar(n) {
     const d = degraus[n]
-    // the nearest first, then along the step
-    const lista = [...d.pessoas].sort((a, b) => Math.abs(a.x - mestre.x) - Math.abs(b.x - mestre.x))
-    for (const p of lista) {
+    const lista = [...d.pessoas].sort((a, b) => b.x - a.x)
+    const muitos = todosNoPodio.length > 7
+    for (const [i, p] of lista.entries()) {
       if (!vivo()) return
       const r = p.ator
       const m = naAlmofada[n].shift()
       if (!m) continue
+      if (!r.v) {
+        m.grupo.visible = false
+        m.modo = "ar"
+        m.onde.set(0, -9, 0)
+        continue
+      }
+      r.degrau = d
+      r.livre = false
       if (!mestre?.v) {
         await descer(r, m, n)
         continue
       }
-      corte(plano.entrega(r), 1.8)
-      foco.set(r.x, r.y + 1.2, r.z)
-      // to the front of them; the bearer a step back at their side, the cushion held out
+      foco.set(p.x, d.h + 1.1, p.z)
+      if (i === 0) corte(plano.entrega(r), n === 3 ? 0 : 1.2)
+      else corte(plano.entrega(r), 1.1)
       const lado = -1
-      await Promise.all([
-        irPor(mestre, [{ x: r.x, z: Z_ENTREGA }]),
-        bandeja?.v ? irPor(bandeja, [{ x: r.x + lado * 0.78, z: Z_ENTREGA + 0.42 }]) : null,
-      ])
+      const dela = bandeja?.v ? irPor(bandeja, [{ x: p.x + lado * 0.95, z: Z_ENTREGA + 0.5 }]).then(() => (bandeja.giroQuer = rumoA(bandeja, { x: p.x, z: Z_ENTREGA }))) : null
+      await irPor(mestre, [{ x: p.x, z: Z_ENTREGA }])
       if (!vivo()) return
-      if (bandeja?.v) bandeja.giroQuer = rumoA(bandeja, mestre) - 0.5 * lado
-      await virar(mestre, bandeja?.v ? rumoA(mestre, bandeja) : Math.PI)
-      // takes it: a hand to the cushion, and it's in both hands
-      if (bandeja?.v) {
-        const pega = m.grupo.position.clone().add(vAux.set(0, 0.03, 0))
-        mestre.maos = { R: pega }
-        await pausa(420)
-      }
-      // its face away from whoever will wear it, as it will hang
-      m.modo = "maos"
-      m.com = mestre
-      m.giro = r.giro
-      m.abre = 0.13
-      await virar(mestre, Math.PI)
-      await pausa(150)
-      mestre.olharPara = r
       r.olharPara = mestre
-      // they bend down to it; the ribbon goes up over their head and down onto the neck
-      r.curvaQuer = 0.62
-      r.inclina = 0.3
-      const inicio = m.onde.clone()
-      m.modo = "ar"
-      const pescoco = new THREE.Vector3()
-      const dur = 1.5
-      const desde = performance.now()
-      while (vivo()) {
-        const k = Math.min(1, (performance.now() - desde) / 1000 / dur)
-        noPescoco(r, pescoco)
-        const sobe = suave(Math.min(1, k / 0.55))
-        const desce = suave(Math.max(0, (k - 0.55) / 0.45))
-        const topo = pescoco.clone().add(vAux.set(0, 0.62 * (H / 1.6), 0.12))
-        m.onde.lerpVectors(inicio, topo, sobe).lerp(pescoco, desce)
-        m.giro = r.giro
-        m.abre = 0.13 - 0.045 * desce
-        // both hands on the ribbon's ends
-        direita3(mestre.giro, vLado)
-        mestre.maos = {
-          L: m.onde.clone().addScaledVector(vLado, -m.abre - 0.02).add(vAux.set(0, -0.02, 0)),
-          R: m.onde.clone().addScaledVector(vLado, m.abre + 0.02).add(vAux.set(0, -0.02, 0)),
-        }
-        if (k >= 1) break
-        await espera(16)
+      r.humor = "sorriso"
+      if (dela) {
+        // turns to the cushion and takes it
+        mestre.olharPara = bandeja
+        mestre.giroQuer = rumoA(mestre, bandeja) + 0.35
+        await Promise.race([dela, pausa(1.2)])
+        mestre.maos = { L: m.grupo.position.clone().add(V(0, 0.03, 0)), R: m.grupo.position.clone().add(V(0, 0.03, 0.05)) }
+        await pausa(0.32)
       }
-      m.modo = "pescoco"
+      const daqui = m.grupo.position.clone()
       m.a = r
-      m.desde = performance.now() / 1000
-      m.balanco = 0.5
-      m.flare = 1.3
+      m.modo = "ar"
+      m.abre = 0.13
+      m.giro = mestre.giro
+      mestre.olharPara = r
+      mestre.giroQuer = Math.PI
+      await durante(0.42, (k) => {
+        m.onde.lerpVectors(daqui.clone().add(V(0, CAI * suave(k), 0)), juntoDe(mestre, 0, 0.98, 0.36), suave(k))
+        m.giro = mestre.giro + (Math.PI - 0) * suave(k)
+        segurar(mestre, m.onde, m.abre, -0.01)
+      })
+      // they bend down to it; the ribbon goes over the head and down onto the neck
+      r.curvaQuer = 0.5 + d.h * 0.25
+      r.inclinaQuer = 0.28
+      const inicio = m.onde.clone()
+      const pesc = V()
+      await durante(1.05, (k) => {
+        noPescoco(r, pesc)
+        const topo = pesc.clone().add(V(0, 0.66, 0.14))
+        m.onde.lerpVectors(inicio, topo, suave(k / 0.55)).lerp(pesc, suave((k - 0.55) / 0.45))
+        m.giro = r.giro
+        m.veste = suave((k - 0.6) / 0.4)
+        m.abre = 0.13 + 0.07 * suave(k / 0.5)
+        segurar(mestre, m.onde, m.abre * (1 - 0.35 * m.veste), -0.01)
+      })
+      Object.assign(m, { modo: "pescoco", a: r, veste: 1, desde: estado.t, b: 0.25, flare: 1 })
       som("medalha", { n })
-      mestre.maos = null
+      semMaos(mestre)
       r.curvaQuer = 0
-      r.inclina = 0
-      await pausa(350)
-      // a handshake
-      direita3(mestre.giro, vLado)
-      const aperto = new THREE.Vector3((mestre.x + r.x) / 2, 0.92 * (H / 1.6) + r.y * 0.5, (mestre.z + r.z) / 2).addScaledVector(vLado, 0.14)
-      const desdeA = performance.now()
-      while (vivo()) {
-        const t = (performance.now() - desdeA) / 1000
-        if (t > 0.95) break
-        const p2 = aperto.clone().add(vAux.set(0, Math.sin(t * 16) * 0.025 * Math.min(1, t * 3), 0))
-        mestre.maos = { R: p2 }
-        r.maos = { R: p2 }
-        await espera(16)
-      }
-      mestre.maos = null
-      r.maos = null
+      r.inclinaQuer = 0
+      r.humor = "alegre"
+      if (p.capitao && !muitos) {
+        // a handshake, looking each other in the eye
+        await pausa(0.3)
+        const mao = V((mestre.x + r.x) / 2, 0.62 + d.h * 0.55, (mestre.z + r.z) / 2).addScaledVector(direitaDe(mestre), 0.1)
+        await durante(0.95, (k) => {
+          const q = mao.clone().add(V(0, Math.sin(k * 15) * 0.028 * suave(k * 4) * suave((1 - k) * 4), 0))
+          mestre.maos = { R: q }
+          r.maos = { R: q.clone().add(V(0, 0.015, 0)) }
+        })
+        semMaos(mestre)
+        semMaos(r)
+      } else if (mestre.v.tem("sim")) await pausa(0.25)
       r.olharPara = null
-      mestre.olharPara = null
-      tocar(r, r.titulo ?? r.festa, { depois: r.parado })
-      plateiaFaz("palmas", { parte: 0.5, ms: 2500 })
-      await pausa(500)
+      if (n === 1 && p === d.pessoas[0]) corte(plano.peito(r))
+      depois(0.15, () => {
+        festejar(r)
+        r.livre = true
+        r.proxima = estado.t + entre(3, 6)
+      })
+      if (p.capitao) plateiaFaz("palmas", 0.55)
     }
+    if (!vivo()) return
+    // the team with their medals
+    corte(plano.degrau(n))
+    mostraNomes.quais = () => false
+    som("palmas")
+    plateiaFaz(n === 1 ? "festa" : "palmas", 0.7)
+    for (const p of d.pessoas) depois(entre(0, 0.6), () => vivo() && festejar(p.ator))
+    await pausa(n === 1 ? 1.6 : 2.0)
   }
-  /** Without anyone to give it: the medal comes down from above onto their neck, spinning. */
+  /** Without anyone to give it: the medal comes down from above onto their neck. */
   async function descer(r, m, n) {
     m.modo = "ar"
-    m.abre = 0.085
-    const pescoco = new THREE.Vector3()
-    noPescoco(r, pescoco)
-    const inicio = pescoco.clone().add(vAux.set(0, 3.2, 0))
-    const dur = 1.1
-    const desde = performance.now()
-    r.curvaQuer = 0.3
-    while (vivo()) {
-      const k = Math.min(1, (performance.now() - desde) / 1000 / dur)
-      noPescoco(r, pescoco)
-      m.onde.lerpVectors(inicio, pescoco, saida(k))
-      m.giro = r.giro + (1 - saida(k)) * Math.PI * 4
-      if (k >= 1) break
-      await espera(16)
-    }
-    m.modo = "pescoco"
     m.a = r
-    m.desde = performance.now() / 1000
-    m.balanco = 0.4
-    m.flare = 1.3
+    m.veste = 1
+    const pesc = V()
+    r.curvaQuer = 0.3
+    await durante(1.2, (k) => {
+      noPescoco(r, pesc)
+      const e = 1 - (1 - k) ** 3
+      m.onde.copy(pesc).add(V(0, 3 * (1 - e), 0))
+      m.giro = r.giro + (1 - e) * Math.PI * 4
+    })
+    Object.assign(m, { modo: "pescoco", desde: estado.t, b: 0.3, flare: 1 })
     som("medalha", { n })
     r.curvaQuer = 0
-    tocar(r, r.titulo ?? r.festa, { depois: r.parado })
-    await pausa(650)
+    r.livre = true
+    festejar(r)
+    await pausa(0.5)
+  }
+  /** The cup, from the cushion to the champions' captain, and up. */
+  async function entregarTaca() {
+    const p = degraus[1].pessoas[0]
+    const r = p?.ator
+    if (!r?.v) return
+    r.degrau = degraus[1]
+    r.livre = false
+    comTaca = { a: r, modo: "peito", desde: estado.t }
+    r.humor = "grito"
+    cenario.clarao(cruda(METAIS[1]), 0.35)
+    corte(plano.taca(r))
+    await pausa(0.9)
+    semMaos(r)
+    const ergue = primeira(r.v, "erguer_taca")
+    if (ergue) {
+      tocar(r, ergue, { transicao: 0.4 })
+      depois(0.12, () => (comTaca.modo = "alto"))
+      depois(r.dur * 2 - 0.4, () => {
+        comTaca.modo = "peito"
+        largar(r)
+        r.humor = "alegre"
+      })
+    }
   }
 
   async function roteiro() {
-    await aguardarNoAr()
-    if (!vivo()) return
     estado.fase = "abertura"
-    escuro.classList.add("on")
+    noTelao(titulo, "Pódio")
+    corte(plano.abertura)
+    modoFachos = "show"
+    // the first frames compile everything, behind the dark
+    await esperarTodos([...torcida.slice(0, 24), luan].filter(Boolean), 7)
+    await pausa(0.3)
+    if (!vivo()) return
+    estado.t += 0
+    cam.desde = estado.t
+    corteEl.classList.remove("on")
+    som("fundo")
     som("hino")
-    letreiroDe("Fim do torneio", titulo, { classe: "abertura" })
-    corte(plano.abertura, 1, true)
-    corte(plano.geral, 0.45)
-    foco.set(0, 1, 0)
-    for (const f of fachos) f.quer = 0.35
-    await esperarTodos(torcida, 2500)
-    plateiaFaz("palmas", { parte: 0.6, ms: 5000 })
+    foco.set(0, 1.3, 1)
+    depois(2.4, () => plateiaFaz("palmas", 0.55))
+    depois(3.1, () => letreiroDe("Fim do torneio", "Cerimônia do pódio", { classe: "abertura", linha: titulo }))
+    await pausa(1.2)
     const dAbertura = await falar("abertura")
-    await pausa(Math.max(4200, dAbertura * 1000 + 300))
+    await pausa(Math.max(7.6, dAbertura + 0.4))
     apagarLetreiro()
-    for (const f of fachos) f.quer = 0
     for (const n of [3, 2]) {
+      if (!degraus[n].pessoas.length) continue
       estado.fase = `${n}º`
       await entrada(n)
-      await pausa(2600)
+      if (!vivo()) return
+      await pausa(3.2)
       apagarLetreiro()
+      mostraNomes.quais = () => false
+      // a look at the stands between one team and the next
+      corte(plano.torcida(n === 3 ? 1 : -1))
+      await pausa(1.9)
     }
-    // the suspense: everything dims, the beams search, a heartbeat, the gate glowing gold
+    // the suspense
     estado.fase = "suspense"
-    for (const f of fachos) f.quer = 0.15
-    for (const f of buscas) f.quer = 1.1
-    corte(plano.suspense, 0.9)
+    cenario.escurecer(1)
+    modoFachos = "busca"
+    corte(plano.suspense)
     foco.set(0, 1.4, PORTAO_Z)
-    portao.cor.copy(cor(METAIS[1]))
-    portao.quer = 0.35
+    cenario.portao(0.06, 1.5, cruda(METAIS[1]))
+    plateiaFaz("suspense", 1)
+    noTelao("", "", { modo: "suspense" })
     som("coracao")
-    letreiroDe("E o campeão é…", "", { cor: METAIS[1], classe: "suspense" })
+    depois(2.9, () => som("coracao"))
     const dSuspense = await falar("suspense")
-    await pausa(Math.max(3400, dSuspense * 1000 + 200))
-    for (const f of buscas) f.quer = 0
-    flash = 1
-    estado.fase = "1º"
-    apagarLetreiro()
+    await pausa(Math.max(3.8, dSuspense + 0.25))
     // the champions run out to the roar
+    estado.fase = "1º"
+    flash = 1
+    cenario.escurecer(0)
+    cenario.clarao(cruda(METAIS[1]), 0.6)
+    modoFachos = "festa"
+    estado.papel = 0.5
+    estado.animo = 1
     som("torcida-campeao")
-    confete(["#ffd166", "#f4f5f7", "#e0975a", "#d7dde8"], 7000)
-    for (let i = 0; i < 6; i++) setTimeout(() => vivo() && (foguete(), som("fogos")), 300 + i * 650)
-    plateiaFaz("festa", { parte: 0.8 })
-    setTimeout(() => vivo() && plateiaJoga(0.7, 16), 1200)
+    salva(8, 0.62)
+    plateiaFaz("festa", 1)
+    chuva(420, 7)
     await entrada(1, { correndo: true })
-    for (const f of fachos) f.quer = f.d.n === 1 ? 1.2 : 0.7
-    chuvaDeConfete(500)
-    plateiaJoga(0.5, 12)
-    await pausa(3000)
+    estado.animo = 0.9
+    chuva(260, 5)
+    salva(3, 0.9)
+    await pausa(3.6)
     apagarLetreiro()
-    fecharPortao()
+    mostraNomes.quais = () => false
+    estado.papel = 0
+    modoFachos = "show"
     // the medals
     estado.fase = "medalhas"
-    await esperarTodos([mestre, bandeja], 3000)
+    await esperarTodos([mestre, bandeja], 3)
     if (mestre?.v) {
-      abrirPortao("#ffffff")
-      corte(plano.chegada, 1.4)
+      corte(plano.portao)
+      foco.set(0, 1.2, PORTAO_Z + 1)
+      abrirPortao("#ffe3b0", 0.95)
       const dMedalhas = falar("medalhas")
-      const sai = (a, atraso, lado) => {
-        if (!a?.v) return Promise.resolve()
-        // a brisk walk: the clip faster with it, so nothing slides
-        a.ritmo = 1.3
-        Object.assign(a, { x: lado * 0.3, z: PAREDE_Z - 0.4 - atraso * 0.6, y: 0, giro: 0, giroQuer: 0, visivel: true })
-        return pausa(atraso * 800).then(() =>
-          irPor(a, [
-            { x: lado * 0.3, z: PORTAO_Z + 1.0 },
-            { x: direita - meio + 0.7 + (lado < 0 ? 0.6 : 0), z: -1.1 },
-            { x: direita - meio + 0.5 + (lado < 0 ? 0.6 : 0), z: Z_ENTREGA + (lado < 0 ? 0.5 : 0) },
-          ]),
-        )
-      }
-      mostrarAlmofada = true
-      await pausa(500)
-      const chegadas = [sai(mestre, 0, 1), sai(bandeja, 0.7, -1)]
-      letreiroDe("Entrega das medalhas", "", { classe: "medalhas" })
-      plateiaFaz("palmas", { parte: 0.7, ms: 5000 })
-      som("palmas")
+      Object.assign(mestre, { x: 0.36, z: PORTAO_Z - 1.3, y: 0, giro: 0, giroQuer: 0, visivel: true, humor: "alegre" })
+      if (bandeja?.v) Object.assign(bandeja, { x: -0.36, z: PORTAO_Z - 2.3, y: 0, giro: 0, giroQuer: 0, visivel: true })
+      levaAlmofada = true
+      await pausa(0.5)
+      const volta = direita + 0.95
+      const rota = (dx, dz) => [{ x: 0.36 * Math.sign(dx || 1), z: PORTAO_Z + 1.4 }, { x: 0.6 + dx, z: -3.7 }, { x: volta * 0.72 + dx * 0.6, z: -2.35 }, { x: volta + dx, z: -0.7 }, { x: volta - 0.15 + dx, z: Z_ENTREGA + dz }]
+      const chegadas = [irPor(mestre, rota(0, 0)), bandeja?.v ? pausa(0.35).then(() => irPor(bandeja, rota(-0.05, 0.6))) : null]
+      plateiaFaz("palmas", 0.8)
+      som("palmas-longas")
+      await ateQue(() => mestre.z > -6.4)
+      corte(plano.chegada)
+      tarefas.add(() => (foco.set(mestre.x, 1.2, mestre.z), estado.fase !== "medalhas" || naAlmofada[3].length < degraus[3].pessoas.length))
+      letreiroDe("Entrega das medalhas", luan ? "Luan" : "Mestre de cerimônia", { classe: "medalhas" })
+      depois(2.6, () => mestre.v && (mestre.espia = 0.5))
+      depois(3.8, () => (mestre.espia = 0))
+      for (const p of todosNoPodio) if (p.ator.v && Math.random() < 0.6) depois(entre(0.5, 2.5), () => aplaudir(p.ator, entre(2, 4)))
       await dMedalhas
-      await Promise.race([Promise.all(chegadas), pausa(14000)])
+      await Promise.race([Promise.all(chegadas), pausa(12)])
       fecharPortao()
       apagarLetreiro()
-    } else corte(plano.geral, 0.8)
+    }
     for (const n of ORDEM) {
-      if (!mestre?.v) corte(() => plano.degrau(n), 1.2)
+      if (!degraus[n].pessoas.length) continue
+      if (!mestre?.v) corte(plano.degrau(n), 1)
       if (n === 1) {
-        const dOuro = await falar("ouro")
-        if (dOuro) await pausa(Math.min(1800, dOuro * 1000))
+        foco.set(0, 1.4, 0)
+        const dOuro = falar("ouro")
+        plateiaFaz("suspense", 0.7)
+        await Promise.race([dOuro, pausa(1.4)])
       }
       await entregar(n)
       if (!vivo()) return
-      som("palmas")
     }
-    // the end: the one who gave them to the front, the whole podium in view, the champions' cup, the fireworks
+    // the end: the cup up, whoever gave the medals to the front of it all, the fireworks
     estado.fase = "final"
+    foco.set(0, 1.5, 0)
     if (mestre?.v) {
-      irPor(mestre, [{ x: 0, z: FRENTE + 1.6 }]).then(() => {
-        if (!vivo()) return
-        mestre.giroQuer = 0
-        tocar(mestre, mestre.festa ?? mestre.parado, { depois: mestre.parado })
+      irPor(mestre, [{ x: -metade - 0.5, z: FRENTE + 1.0 }]).then(() => {
+        mestre.giroQuer = 0.55
+        mestre.livre = true
+        aplaudir(mestre, 6)
       })
       if (bandeja?.v)
-        irPor(bandeja, [{ x: direita - meio + 1.1, z: FRENTE + 1.0 }]).then(() => {
-          bandeja.giroQuer = -0.9
+        irPor(bandeja, [{ x: direita + 0.7, z: FRENTE + 0.9 }]).then(() => {
+          bandeja.giroQuer = -0.5
         })
     }
-    corte(plano.geral, 0.7)
-    foco.set(0, 1.2, 0)
-    flash = 0.5
+    estado.papel = 0.6
+    estado.animo = 1
+    modoFachos = "festa"
     som("torcida-campeao")
-    som("festa")
-    confete(["#ffd166", "#f4f5f7", "#e0975a", "#d7dde8"], 9000)
-    chuvaDeConfete(700)
-    plateiaJoga(0.9, 16)
-    for (const f of fachos) f.quer = 1
-    for (const p of degraus[1].pessoas) tocar(p.ator, p === degraus[1].pessoas[0] ? p.ator.taca : p.ator.titulo, { depois: p.ator.parado })
-    for (const n of [2, 3]) for (const p of degraus[n].pessoas) tocar(p.ator, p.ator.festa, { depois: p.ator.parado })
-    for (let i = 0; i < 10; i++) setTimeout(() => vivo() && (foguete(), som("fogos")), i * 520)
-    letreiroDe(titulo, degraus[1].lugar.times.map((t) => t.nome).join(" e "), { cor: METAIS[1], classe: "final" })
-    falar("final")
-    await pausa(3500)
+    plateiaFaz("festa", 1)
+    await entregarTaca()
+    if (!vivo()) return
+    chuva(700, 8)
+    salva(12, 0.55)
+    for (const p of todosNoPodio) if (p !== degraus[1].pessoas[0]) depois(entre(0, 1.2), () => festejar(p.ator, p.degrau.n === 1 ? 3 : 1))
+    noTelao(tam === 1 ? "Campeão" : "Campeões", nomesDe(degraus[1]), { cor: METAIS[1] })
+    letreiroDe(tam === 1 ? "Campeão" : "Campeões", nomesDe(degraus[1]), { cor: METAIS[1], classe: "campeao", linha: gentesDe(degraus[1]) })
+    const dFinal = falar("final")
+    await pausa(2.6)
+    corte(plano.geralFinal, 3.2)
+    await pausa(2.4)
+    apagarLetreiro()
+    await dFinal
+    await pausa(0.8)
     aoMarco("final")
+    mostraNomes.quais = () => true
     estado.acabou = true
-    // and it lives on: someone cheers, the crowd claps or throws paper, a firework
+    estado.papel = 0.12
+    modoFachos = "show"
+    // and it lives on: a cheer here and there, the crowd clapping, a firework
     while (vivo()) {
-      await pausa(3500 + Math.random() * 3500)
-      const todos = Object.values(degraus).flatMap((d) => d.pessoas)
-      const p = todos[(Math.random() * todos.length) | 0]
-      if (p?.ator.v) tocar(p.ator, p.ator.festa, { depois: p.ator.parado })
-      const sorte = Math.random()
-      if (sorte < 0.3) plateiaJoga(0.25, 10)
-      else if (sorte < 0.6) plateiaFaz("palmas", { parte: 0.4, ms: 3000 })
-      if (Math.random() < 0.4) foguete()
+      await pausa(entre(3, 7))
+      const p = um(todosNoPodio)
+      if (p?.ator.livre) festejar(p.ator)
+      const d = Math.random()
+      if (d < 0.35) plateiaFaz("festa", entre(0.4, 0.8))
+      else if (d < 0.7) plateiaFaz("palmas", entre(0.4, 0.8))
+      if (Math.random() < 0.45) salva(1 + Math.floor(Math.random() * 3), 0.5)
     }
   }
+  // the end's wide: the podium in the picture's upper two thirds (the tournament's best come in under it)
+  plano.geralFinal = (t) => {
+    const g = plano.geral(t)
+    const k = Math.tan(THREE.MathUtils.degToRad(g.fov / 2))
+    return { ...g, alvo: [g.alvo[0], g.alvo[1] - 0.36 * k * 12, g.alvo[2]], fov: g.fov + 1.5 }
+  }
+
+  requestAnimationFrame(quadro)
   roteiro().catch((e) => console.warn("pódio", e))
 
   const api = {
@@ -1709,12 +1616,17 @@ export async function cerimoniaDoPodio(
     get quadros() {
       return estado.quadros
     },
+    // for trying a shot out: scripts/podio/foto.mjs
+    ...(params.has("captura") ? { cena, camera, plano, corte, estado, degraus, cenario, desenho, mestre, bandeja, publico } : {}),
     descartar() {
       estado.vivo = false
+      agenda.length = 0
+      tarefas.clear()
       for (const a of atores) a.v?.descartar()
       for (const t of texturas) t.dispose()
+      cenario.descartar()
       desenho.descartar(true)
-      for (const e of [ceu, tela, rotulos, letreiro, escuro, clarao]) e.remove()
+      for (const e of [tela, rotulos, letreiro, clarao, corteEl]) e.remove()
     },
   }
   window.__podio = api
@@ -1745,9 +1657,4 @@ function louro(g, cx, cy, r, cor, traco = null) {
     }
   }
   g.restore()
-}
-
-function hexA(h, a) {
-  const n = parseInt(h.slice(1, 7), 16)
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`
 }

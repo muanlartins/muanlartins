@@ -172,9 +172,9 @@ def adornos():
         p.cordao([(s * 1.22, -6.6), (s * 1.22, -5.35), (s * 1.22, -4.1), (s * 1.22, -2.85)])
     for i, (x, z) in enumerate(((-2.1, -6.9), (2.1, -6.9))):
         p.urna(x, z, 0, 1.05, True, 3 + i)
-    for i, (x, z) in enumerate(((-6.9, -1.6), (6.9, -1.6), (-7.3, 4.6), (7.3, 4.6))):
-        caixa("pedestal_urna", 0.6, 0.6, 0.5, (x, z, 0), g["cal2"], bevel=0.03)
-        caixa("pedestal_urna", 0.7, 0.7, 0.08, (x, z, 0.5), g["cal"], bevel=0.025)
+    for i, (x, z) in enumerate(((-7.85, -2.85), (7.85, -2.85), (-7.6, 4.8), (7.6, 4.8))):
+        caixa("pedestal_urna", 0.52, 0.52, 0.5, (x, z, 0), g["cal2"], bevel=0.03)
+        caixa("pedestal_urna", 0.6, 0.6, 0.08, (x, z, 0.5), g["cal"], bevel=0.025)
         p.urna(x, z, 0.58, 1.1, True, 9 + i)
     # the lighting rig: two towers behind the wall, a truss across with its heads, the big screen hung under it
     em("metais_obj")
