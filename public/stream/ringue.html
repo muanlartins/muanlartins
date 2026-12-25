@@ -1240,7 +1240,10 @@
           plano("heroi", { foco: v })
           confete()
         }
-        depois(1.2, () => $("veredito").classList.add("on"))
+        depois(1.2, () => {
+          $("chamada-texto").className = "" // the knockout's word gives its place to the verdict
+          $("veredito").classList.add("on")
+        })
         $("placar").classList.add("fora")
       }
       const confetes = []

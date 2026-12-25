@@ -240,7 +240,7 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
   const CH = 208
   function assarLonge(render, lugares, { luz = { a: "#ff9a94", b: "#94a8ff", n: "#a9b4e6" }, brilho = 0.62, luzPerto = 0.8 } = {}) {
     const prontos = gente.filter((f) => f.p.pronto && f.p.boneco.tem("vibrar"))
-    if (!prontos.length || !lugares.length) return null
+    if (!prontos.length) return null
     const por = { a: prontos.filter((f) => f.lugar.lado === "a"), b: prontos.filter((f) => f.lugar.lado === "b"), n: prontos.filter((f) => !f.lugar.lado) }
     const quem = prontos.slice(0, 48)
     const estudio = new THREE.Scene()
@@ -374,7 +374,7 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
       cena.add(malha)
       return malha
     }
-    longe = cartoes(lugares)
+    longe = lugares.length ? cartoes(lugares) : null
     // the ones near, each with their own pictures for when they're small on screen
     const comFoto = gente.filter((f) => quem.includes(f))
     fotos = cartoes(comFoto.map((f) => ({ ...f.lugar, y: f.sentado ? f.lugar.y - assento : f.lugar.y, quem: quem.indexOf(f) })))
@@ -402,7 +402,7 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
       const px = (E * escalaPx) / Math.max(0.1, bola.center.distanceTo(camera.position))
       const dentro = tronco.intersectsSphere(bola)
       // some slack, so nobody flickers between the two at the line
-      const foto = dentro && f.foto !== undefined && px < (f.comoFoto ? 225 : 200)
+      const foto = dentro && f.foto !== undefined && px < (f.comoFoto ? 275 : 250)
       const viva = dentro && !foto
       if (foto !== f.comoFoto) {
         f.comoFoto = foto
