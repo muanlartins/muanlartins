@@ -81,10 +81,11 @@ export function criarCorpo(boneco, { chao = 0, raioLuva = 0 } = {}) {
   // the stance, in the body's space (x its left, z ahead)
   const base = { L: [0.075, 0.095], R: [-0.095, -0.1] }
   let firmeza = 0 // 0: the clip's legs; 1: the planted feet
+  const giroTronco = { y: 0, x: 0, z: 0 } // what the scene adds to the trunk: a punch's twist, a sway
   const molas = { cab: { a: V(), v: V() }, tr: { a: V(), v: V() } } // turns about world axes, radians
 
   const corpo = {
-    boneco, raiz, cabeca, tronco, solidos, pernas, bracos, chao,
+    boneco, raiz, cabeca, tronco, solidos, pernas, bracos, chao, mundo: escalaMundo,
     velocidade: V(),
     alcance: bracos.L.comprido,
     /** Which stance the feet keep: "luta" (left foot ahead), "quadro" (square: the referee). */
@@ -105,11 +106,15 @@ export function criarCorpo(boneco, { chao = 0, raioLuva = 0 } = {}) {
     empurrao(dir, forca, { corpo: noCorpo = false, sobe = 0 } = {}) {
       const eixo = V().crossVectors(Y, dir).normalize() // tips the head along dir
       const m = noCorpo ? molas.tr : molas.cab
-      m.v.addScaledVector(eixo, (noCorpo ? 3.2 : 6.5) * forca)
+      m.v.addScaledVector(eixo, (noCorpo ? 4.6 : 8.5) * forca)
       if (!noCorpo) {
         m.v.addScaledVector(eixo, sobe * 5 * forca)
-        molas.tr.v.addScaledVector(eixo, 2 * forca)
+        molas.tr.v.addScaledVector(eixo, 3 * forca)
       }
+    },
+    /** The trunk turned over the clip: `y` to its left, `x` forward, `z` to its right side (radians). */
+    tronquear(y = 0, x = 0, z = 0) {
+      Object.assign(giroTronco, { y, x, z })
     },
     /** A turn of the head about the vertical from a hook. */
     torcer(k) {
@@ -128,6 +133,14 @@ export function criarCorpo(boneco, { chao = 0, raioLuva = 0 } = {}) {
           m.a.addScaledVector(m.v, h)
         }
         m.a.clampLength(0, 0.75)
+      }
+      if (giroTronco.y || giroTronco.x || giroTronco.z) {
+        const g = raiz.rotation.y
+        const t = V().set(Math.cos(g) * giroTronco.x + Math.sin(g) * giroTronco.z, giroTronco.y, -Math.sin(g) * giroTronco.x + Math.cos(g) * giroTronco.z)
+        girarNoMundo(osso("C_Spine"), t, 0.5)
+        girarNoMundo(osso("C_Chest"), t, 0.5)
+        // the eyes stay on him while the shoulders turn
+        girarNoMundo(osso("C_Neck"), V().set(0, -giroTronco.y, 0), 0.7)
       }
       girarNoMundo(osso("C_Chest"), molas.tr.a, 1)
       girarNoMundo(osso("C_Neck"), molas.cab.a, 0.45)
@@ -182,7 +195,7 @@ export function criarCorpo(boneco, { chao = 0, raioLuva = 0 } = {}) {
       bracos[S].peso = alvo ? peso : 0
     },
     /** The arms, last: the target blended over the clip, then out of every solid of `corpos`. Returns the deepest entry left (m). */
-    bracosEm(corpos, { alto = false } = {}) {
+    bracosEm(corpos, { alto = false, bolas = [], dt = 0 } = {}) {
       let pior = 0
       for (const S of ["L", "R"]) {
         const b = bracos[S]
@@ -193,7 +206,21 @@ export function criarCorpo(boneco, { chao = 0, raioLuva = 0 } = {}) {
           const teto = corpo.centroDe(cabeca).y - 0.01
           if (quer.y > teto) quer.y = teto
         }
-        for (let n = 0; n < 3; n++) for (const x of corpos) for (const s of x.solidos) empurrarPraFora(s, quer, raioLuva)
+        // a glove pushed aside eases back to its guard once nothing pushes it
+        const livre = quer.clone()
+        if (dt && b.desvio) quer.addScaledVector(b.desvio, Math.exp(-dt * 16) * (1 - b.peso))
+        for (let n = 0; n < 6; n++) {
+          // two gloves can't share a place either
+          for (const o of [...bolas, S === "R" ? bracos.L.centro : null]) {
+            if (!o) continue
+            const v = quer.clone().sub(o)
+            const l = v.length()
+            if (l < raioLuva * 1.9 && l > 1e-4) quer.addScaledVector(v, (raioLuva * 1.9 - l) / l)
+          }
+          // the bodies last: they win
+          for (const x of corpos) for (const s of x.solidos) empurrarPraFora(s, quer, raioLuva)
+        }
+        if (dt) (b.desvio ??= V()).subVectors(quer, livre).clampLength(0, 0.2)
         if (quer.distanceToSquared(c) > 1e-7) {
           // the elbow bends where the clip has it, never into the trunk
           const A = pos(b.braco)
@@ -280,7 +307,7 @@ export function criarCorpo(boneco, { chao = 0, raioLuva = 0 } = {}) {
     }
     if (quem) {
       const p = pernas[quem]
-      p.passo = { k: 0, de: p.em.clone(), giro: p.giro, dur: 0.24 - 0.09 * rapido, arco: 0.018 + Math.min(0.03, maior * 0.16) }
+      p.passo = { k: 0, de: p.em.clone(), giro: p.giro, dur: 0.2 - 0.09 * rapido, arco: 0.018 + Math.min(0.03, maior * 0.16) }
     }
   }
   function girarNoMundo(x, v, k) {
@@ -330,14 +357,14 @@ export function criarAndar({ passada, longe = 0.75, perto = 0.3, passoMax = 0.62
       andando = false
     },
     /** Moves `pos` to `destino`; returns { giro: the turn it asks for, andando, chegou, ritmo: the walk clip's speed }. */
-    ir(pos, destino, olhar, giro, dt, { correr = 1, soPassos = false } = {}) {
+    ir(pos, destino, olhar, giro, dt, { correr = 1, soPassos = false, acel: a = acel } = {}) {
       const d = destino.clone().sub(pos).setY(0)
       const n = d.length()
       if (!andando && n > longe && !soPassos) andando = true
       else if (andando && (n < perto || soPassos)) andando = false
       const max = andando ? passada * correr : passoMax
       // braking in time: v² = 2·a·d
-      const quer = Math.min(max, Math.sqrt(2 * acel * 0.55 * Math.max(0, n - 0.015)))
+      const quer = Math.min(max, Math.sqrt(2 * a * 0.55 * Math.max(0, n - 0.015)))
       const alvo = n > 0.015 ? d.normalize().multiplyScalar(quer) : d.set(0, 0, 0)
       let giroQuer = Math.atan2(olhar.x - pos.x, olhar.z - pos.z)
       if (andando) {
@@ -346,13 +373,34 @@ export function criarAndar({ passada, longe = 0.75, perto = 0.3, passoMax = 0.62
         alvo.multiplyScalar(limitar(Math.cos(angulo(giroQuer - giro)), 0.1, 1))
       }
       const dv = alvo.sub(vel)
-      const m = acel * dt
+      const m = a * dt
       if (dv.length() > m) dv.setLength(m)
       vel.add(dv)
       pos.addScaledVector(vel, dt)
       return { giro: giroQuer, andando, chegou: n < 0.05, ritmo: andando ? limitar(vel.length() / passada, 0.25, 1.6) : 1 }
     },
   }
+}
+
+/** When in `clipe` the head is furthest from where it began (s): a dodge's deepest moment. */
+export function apice(b, clipe) {
+  if (!b.tem(clipe)) return 0
+  const dur = b.duracao(clipe)
+  b.acao(clipe, { transicao: 0 })
+  let melhor = 0
+  let longe = 0
+  const de = V()
+  const v = V()
+  for (let i = 0; i <= 20; i++) {
+    b.atualizar((dur * 0.998 * i) / 20, { pronta: true })
+    b.osso("cabeca", v)
+    if (!i) de.copy(v)
+    else if (v.distanceTo(de) > longe) {
+      longe = v.distanceTo(de)
+      melhor = (dur * i) / 20
+    }
+  }
+  return melhor
 }
 
 /** The next point on the way from `de` to `ate` going round whoever stands between: [{ pos, raio }]. */

@@ -28,24 +28,28 @@ export function aleatorio(semente) {
 
 const limitar = (x, a, b) => Math.min(b, Math.max(a, x))
 
-/** The punches: reach of the drawing, cost in stamina, damage, how often they land, how long they take (s). */
+/** The punches: cost in stamina, damage, how often they land, and how long until the next one can follow (s). */
 export const GOLPES = {
-  jab: { nome: "Jab", dano: 5, acerto: 0.72, folego: 2.5, dur: 0.55, clipe: "boxe_jab" },
-  direto: { nome: "Direto", dano: 9, acerto: 0.58, folego: 4.5, dur: 0.75, clipe: "boxe_direto" },
-  gancho: { nome: "Gancho", dano: 13, acerto: 0.46, folego: 6, dur: 0.9, clipe: "boxe_gancho" },
-  upper: { nome: "Uppercut", dano: 17, acerto: 0.36, folego: 8, dur: 0.95, clipe: "boxe_upper" },
+  jab: { nome: "Jab", dano: 5, acerto: 0.66, folego: 1.2, dur: 0.32 },
+  direto: { nome: "Direto", dano: 9, acerto: 0.54, folego: 2.1, dur: 0.38 },
+  gancho: { nome: "Gancho", dano: 13, acerto: 0.44, folego: 2.8, dur: 0.44 },
+  upper: { nome: "Uppercut", dano: 17, acerto: 0.36, folego: 3.6, dur: 0.5 },
 }
-// the combos: what a fighter throws in one exchange
+// What a fighter throws in one go. `clipe`: a whole combination captured in one take (movimentos.json), its punches
+// `ritmo` seconds apart, as the boxer threw them; without it, one clip a punch. `corpo`: which ones go to the body.
 const COMBOS = [
-  { golpes: ["jab"], peso: 3 },
-  { golpes: ["direto"], peso: 2 },
-  { golpes: ["gancho"], peso: 1.4 },
-  { golpes: ["upper"], peso: 0.9 },
-  { golpes: ["jab", "jab"], peso: 1.6 },
-  { golpes: ["jab", "direto"], peso: 2 },
-  { golpes: ["jab", "jab", "direto"], peso: 1.1 },
-  { golpes: ["jab", "direto", "gancho"], peso: 0.9 },
-  { golpes: ["direto", "upper"], peso: 0.7 },
+  { golpes: ["jab"], peso: 1.5 },
+  { golpes: ["direto"], peso: 0.7 },
+  { golpes: ["gancho"], peso: 0.8 },
+  { golpes: ["upper"], peso: 0.8 },
+  { golpes: ["jab", "jab"], peso: 1.3 },
+  { golpes: ["jab", "direto"], peso: 2.6, clipe: "boxe_um_dois", ritmo: [0.27] },
+  { golpes: ["direto", "jab", "direto"], peso: 1.6, clipe: "boxe_tres", ritmo: [0.29, 0.33] },
+  { golpes: ["direto", "gancho", "direto"], peso: 1.6, clipe: "boxe_tres_2", ritmo: [0.26, 0.33] },
+  { golpes: ["gancho", "direto"], peso: 1.5, clipe: "boxe_gancho_direto", ritmo: [0.25] },
+  { golpes: ["direto", "gancho", "upper"], peso: 1.6, clipe: "boxe_corpo_upper", ritmo: [0.21, 0.46], corpo: [1, 1, 0] },
+  { golpes: ["jab", "jab", "direto"], peso: 1.2 },
+  { golpes: ["jab", "gancho", "upper"], peso: 1 },
 ]
 
 /** Each side's chance to win, from the support (any numbers: cheers counted, Σ thrown): { a, b } summing 1. */
@@ -56,6 +60,9 @@ export function chances(apoio = { a: 0, b: 0 }, { teto = 0.2 } = {}) {
   return { a, b: 1 - a }
 }
 
+// how much of a punch's damage counts, for rounds of a second (fitted by the share of knockouts and knockdowns)
+const ESCALA = 10.2
+
 const NOVO = () => ({ vida: 100, folego: 100, guarda: 0.55, embalo: 0, quedas: 0, quedasNoRound: 0, pontos: 0, golpes: 0, acertos: 0 })
 
 /**
@@ -63,15 +70,16 @@ const NOVO = () => ({ vida: 100, folego: 100, guarda: 0.55, embalo: 0, quedas: 0
  * (0..1) and its weight on each exchange. Returns { eventos, vencedor: "a" | "b" | null (draw), como: "nocaute" |
  * "pontos" | "empate", round, placar }. Events have `t`, seconds from the first bell (the breaks between rounds are in
  * it: `intervalo` seconds each), and `tipo`:
- *   sino { round }, golpe { de, golpe, resultado: "acerto" | "bloqueio" | "esquiva", dano, critico, combo, i },
- *   contra { de } (a counter after a dodge, followed by its golpe), queda { quem }, contagem { quem, n },
+ *   sino { round }, golpe { de, golpe, resultado: "acerto" | "bloqueio" | "esquiva", dano, critico, combo, i, seq?
+ *   (the captured clip the whole combination plays), corpo?, troca?, contra? }, trocacao { de, n } (toe to toe: the
+ *   next n punches come from both), contra { de } (a counter after a dodge, followed by its golpe), queda { quem }, contagem { quem, n },
  *   levanta { quem }, nocaute { quem }, fimRound { round, cartoes }, fim { vencedor, como }, passo { de } (circling).
  * Each event carries the state after it: `vida`, `folego` per side.
  */
 export function simular(semente, { rounds = 3, duracao = 90, intervalo = 6, apoio = 0.5, pesoApoio = 0.12, dureza = 1 } = {}) {
   const r = aleatorio(semente)
   // the damage fitted to the round's length, so a fight of short rounds tells the same story as one of long ones
-  const escalaDano = (34 / duracao) / dureza
+  const escalaDano = (ESCALA / duracao) / dureza
   const F = { a: NOVO(), b: NOVO() }
   // each fighter's style, drawn: aggression, power, agility (only shapes the story)
   for (const k of ["a", "b"]) {
@@ -89,96 +97,53 @@ export function simular(semente, { rounds = 3, duracao = 90, intervalo = 6, apoi
   const desespero = (k) => limitar((F[outro(k)].vida - F[k].vida) / 60, 0, 1)
   let inicio = 0
   let fim = null
-  const danoRound = []
+  let dano = null // dealt by each in the round
   for (let round = 1; round <= rounds && !fim; round++) {
     let t = inicio
     const final = inicio + duracao
     ev(t, "sino", { round })
     F.a.quedasNoRound = F.b.quedasNoRound = 0
-    const dano = { a: 0, b: 0 } // dealt by each this round
-    t += 1.2 + r() * 0.8
+    dano = { a: 0, b: 0 }
+    t += (round === 1 ? 1.7 : 2.7) + r() * 0.4 // they come out and meet
     while (t < final - 0.8 && !fim) {
       // who attacks: aggression, stamina, momentum, support, desperation
       const peso = (k) => F[k].agressao * (0.45 + F[k].folego / 180) * (1 + F[k].embalo * 0.35) * (1 + bonus(k)) * (1 + desespero(k) * 0.5)
       const pa = peso("a")
       const at = r() < pa / (pa + peso("b")) ? "a" : "b"
       const de = outro(at)
-      // a combo, the tired throw shorter ones
-      const cansado = F[at].folego < 35
-      const lista = COMBOS.map((c) => ({ ...c, peso: c.peso * (cansado && c.golpes.length > 1 ? 0.4 : 1) * (c.golpes.includes("upper") ? 0.7 + desespero(at) : 1) }))
-      let x = r() * lista.reduce((s, c) => s + c.peso, 0)
-      const combo = lista.find((c) => (x -= c.peso) < 0) ?? lista[0]
-      let quebrou = false
-      for (let i = 0; i < combo.golpes.length && !quebrou && !fim; i++) {
-        const g = GOLPES[combo.golpes[i]]
-        F[at].folego = limitar(F[at].folego - g.folego, 0, 100)
-        F[at].golpes++
-        // defence: block by guard, dodge by agility and stamina; desperation drops the guard
-        const guarda = limitar(F[de].guarda * (0.55 + F[de].folego / 220) * (1 - desespero(de) * 0.35) - bonus(de) * 0.3, 0.05, 0.75)
-        const esquiva = limitar(0.16 * F[de].agilidade * (0.5 + F[de].folego / 200) - bonus(de) * 0.2, 0.03, 0.3)
-        const acerto = limitar(g.acerto * (0.75 + F[at].folego / 400) * (1 + F[at].embalo * 0.15) * (1 + bonus(at)), 0.1, 0.92)
-        const sorte = r()
-        let resultado
-        if (sorte < esquiva) resultado = "esquiva"
-        else if (r() > acerto) resultado = r() < guarda / (guarda + 0.25) ? "bloqueio" : "esquiva"
-        else resultado = r() < guarda * 0.45 ? "bloqueio" : "acerto"
-        let d = 0
-        let critico = false
-        if (resultado === "acerto") {
-          critico = r() < 0.06 + (g === GOLPES.upper || g === GOLPES.gancho ? 0.07 : 0) + desespero(at) * 0.06
-          d = g.dano * F[at].forca * (0.8 + r() * 0.4) * (1 + desespero(at) * 0.45) * (critico ? 1.8 : 1) * (0.7 + F[at].folego / 330) * escalaDano
-          F[de].vida -= d
-          F[de].folego = limitar(F[de].folego - d * 0.35, 0, 100)
-          F[at].acertos++
-          F[at].embalo = limitar(F[at].embalo + 0.18 + (critico ? 0.25 : 0), -1, 1)
-          F[de].embalo = limitar(F[de].embalo - 0.15, -1, 1)
-          F[de].guarda = limitar(F[de].guarda - 0.04, 0.15, 0.8)
-          dano[at] += d
-        } else if (resultado === "bloqueio") {
-          d = g.dano * 0.12 * escalaDano
-          F[de].vida -= d
-          F[de].guarda = limitar(F[de].guarda + 0.02, 0.15, 0.8)
-          dano[at] += d * 0.5
-        } else {
-          F[at].embalo = limitar(F[at].embalo - 0.08, -1, 1)
-        }
-        ev(t, "golpe", { de: at, golpe: combo.golpes[i], resultado, dano: Math.round(d * 10) / 10, critico, combo: combo.golpes.length, i })
-        t += g.dur * (resultado === "acerto" && critico ? 1.6 : 1)
-        // a dodge breaks the combo, and may be punished
-        if (resultado === "esquiva") {
-          quebrou = true
-          if (r() < 0.32 * F[de].agilidade) {
-            t += 0.15
-            ev(t, "contra", { de })
-            const cg = r() < 0.55 ? "direto" : r() < 0.6 ? "gancho" : "upper"
-            const G = GOLPES[cg]
-            const entra = r() < limitar(G.acerto + 0.18 + bonus(de) * 0.5, 0.2, 0.9)
-            const dc = entra ? G.dano * F[de].forca * (1.15 + r() * 0.3) * (1 + desespero(de) * 0.4) * escalaDano : G.dano * 0.12 * escalaDano
-            F[at].vida -= dc
-            F[de].folego = limitar(F[de].folego - G.folego, 0, 100)
-            F[de].golpes++
-            if (entra) {
-              F[de].acertos++
-              F[de].embalo = limitar(F[de].embalo + 0.3, -1, 1)
-              F[at].embalo = limitar(F[at].embalo - 0.2, -1, 1)
-            }
-            dano[de] += entra ? dc : dc * 0.5
-            ev(t, "golpe", { de, golpe: cg, resultado: entra ? "acerto" : "bloqueio", dano: Math.round(dc * 10) / 10, critico: entra && dc > 18, combo: 1, i: 0, contra: true })
-            t += G.dur
-            if (F[at].vida <= 0) t = queda(at, t)
+      // toe to toe: both throw at once, nobody steps back; more often when both are hurt or the round is ending
+      const quente = limitar((160 - F.a.vida - F.b.vida) / 200, 0, 0.3) + (t > final - 9 ? 0.18 : 0)
+      if (r() < 0.12 + quente && F[at].folego > 25 && F[de].folego > 25) {
+        const n = 5 + Math.floor(r() * 4)
+        ev(t, "trocacao", { de: at, n })
+        let vez = at
+        for (let i = 0; i < n && !fim; i++) {
+          const g = sortear([["direto", 3], ["gancho", 3], ["jab", 1.5], ["upper", 1.2]])
+          const res = soco(vez, g, t, { combo: n, i, troca: true })
+          if (F[outro(vez)].vida <= 0) {
+            t = queda(outro(vez), t + 0.25)
+            break
           }
+          t += res.critico ? 0.5 : 0.2 + r() * 0.08
+          vez = outro(vez)
         }
-        if (F[de].vida <= 0) {
-          quebrou = true
-          t = queda(de, t)
+        t += 0.25
+      } else {
+        // a combination, and another on its heels while it's working
+        for (let emenda = 0; emenda < 3 && !fim; emenda++) {
+          const [seguiu, ate] = sequencia(at, t)
+          t = ate
+          if (!seguiu || r() > 0.3 + F[at].embalo * 0.35 + desespero(at) * 0.2 || F[at].folego < 20) break
+          t += 0.06 + r() * 0.12
         }
       }
       if (fim) break
-      // the breath between exchanges: circling, stamina back
-      const pausa = 0.6 + r() * 1.6
-      for (const k of ["a", "b"]) F[k].folego = limitar(F[k].folego + pausa * (2.2 + (F[k].vida / 100) * 1.4), 0, 100)
-      for (const k of ["a", "b"]) F[k].embalo *= 0.9
-      if (pausa > 1.2) ev(t + 0.1, "passo", { de: r() < 0.5 ? "a" : "b" })
+      // the breath between: mostly a beat, sometimes they circle and measure each other
+      const x = r()
+      const pausa = x < 0.6 ? 0.12 + r() * 0.35 : x < 0.88 ? 0.5 + r() * 0.5 : 1.1 + r() * 0.7
+      for (const k of ["a", "b"]) F[k].folego = limitar(F[k].folego + (pausa + 0.5) * (2.6 + (F[k].vida / 100) * 1.6), 0, 100)
+      for (const k of ["a", "b"]) F[k].embalo *= 0.92
+      if (pausa > 0.5) ev(t + 0.05, "passo", { de: r() < 0.5 ? "a" : "b" })
       t += pausa
     }
     if (fim) break
@@ -190,7 +155,6 @@ export function simular(semente, { rounds = 3, duracao = 90, intervalo = 6, apoi
     cartao.b -= F.b.quedasNoRound
     F.a.pontos += cartao.a
     F.b.pontos += cartao.b
-    danoRound.push(dano)
     // an exchange or a count that runs past the bell ends first
     const fimReal = Math.max(final, t + 0.3)
     ev(fimReal, "fimRound", { round, cartao, pontos: { a: F.a.pontos, b: F.b.pontos } })
@@ -207,6 +171,72 @@ export function simular(semente, { rounds = 3, duracao = 90, intervalo = 6, apoi
     }
   }
   return { eventos, ...fim, placar: { a: F.a.pontos, b: F.b.pontos }, estilo: { a: pick(F.a), b: pick(F.b) }, duracao: fim.t }
+
+  function sortear(pares) {
+    let x = r() * pares.reduce((s, [, p]) => s + p, 0)
+    return (pares.find(([, p]) => (x -= p) < 0) ?? pares[0])[0]
+  }
+
+  // one combination of `at`'s: [did it work (may go on), when it's over]
+  function sequencia(at, t) {
+    const de = outro(at)
+    const cansado = F[at].folego < 35
+    const lista = COMBOS.map((c) => [c, c.peso * (cansado && c.golpes.length > 1 ? 0.45 : 1) * (c.golpes.includes("upper") ? 0.7 + desespero(at) : 1)])
+    const combo = sortear(lista)
+    let entrou = 0
+    for (let i = 0; i < combo.golpes.length; i++) {
+      const res = soco(at, combo.golpes[i], t, { combo: combo.golpes.length, i, ...(combo.clipe ? { seq: combo.clipe } : {}), ...(combo.corpo?.[i] ? { corpo: true } : {}) })
+      if (res.resultado === "acerto") entrou++
+      if (F[de].vida <= 0) return [false, queda(de, t + 0.25)]
+      // a dodge may be punished, which ends the combination
+      if (res.resultado === "esquiva" && r() < 0.34 * F[de].agilidade) {
+        t += 0.3
+        ev(t, "contra", { de })
+        const cg = sortear([["direto", 5], ["gancho", 3], ["upper", 2]])
+        const c = soco(de, cg, t, { combo: 1, i: 0, contra: true })
+        if (F[at].vida <= 0) return [false, queda(at, t + 0.25)]
+        return [false, t + GOLPES[cg].dur * (c.critico ? 1.5 : 1)]
+      }
+      t += (combo.ritmo?.[i] ?? GOLPES[combo.golpes[i]].dur) + (res.critico ? 0.2 : 0)
+    }
+    return [entrou > 0, t]
+  }
+
+  // one punch: who it costs, whether it lands, what it does; its event
+  function soco(at, golpe, t, { troca = false, contra = false, ...info }) {
+    const de = outro(at)
+    const g = GOLPES[golpe]
+    F[at].folego = limitar(F[at].folego - g.folego, 0, 100)
+    F[at].golpes++
+    // defence: block by guard, dodge by agility and stamina; desperation drops the guard, and so does trading
+    const guarda = limitar(F[de].guarda * (0.55 + F[de].folego / 220) * (1 - desespero(de) * 0.35) * (troca ? 0.6 : 1) - bonus(de) * 0.3, 0.05, 0.75)
+    const esquiva = troca || contra ? 0 : limitar(0.17 * F[de].agilidade * (0.5 + F[de].folego / 200) - bonus(de) * 0.2, 0.03, 0.3)
+    const acerto = limitar((g.acerto + (contra ? 0.18 : 0)) * (0.75 + F[at].folego / 400) * (1 + F[at].embalo * 0.15) * (1 + bonus(at)), 0.1, 0.92)
+    let resultado
+    if (r() < esquiva) resultado = "esquiva"
+    else if (r() > acerto) resultado = troca || contra || r() < guarda / (guarda + 0.2) ? "bloqueio" : "esquiva"
+    else resultado = r() < guarda * 0.4 ? "bloqueio" : "acerto"
+    let d = 0
+    let critico = false
+    if (resultado === "acerto") {
+      critico = r() < 0.025 + (golpe === "upper" || golpe === "gancho" ? 0.04 : 0) + desespero(at) * 0.04 + (contra ? 0.08 : 0)
+      d = g.dano * F[at].forca * (0.8 + r() * 0.4) * (contra ? 1.25 : 1) * (1 + desespero(at) * 0.45) * (critico ? 2.4 : 1) * (0.7 + F[at].folego / 330) * escalaDano
+      F[de].vida -= d
+      F[de].folego = limitar(F[de].folego - d * 0.35, 0, 100)
+      F[at].acertos++
+      F[at].embalo = limitar(F[at].embalo + 0.12 + (critico ? 0.25 : 0) + (contra ? 0.12 : 0), -1, 1)
+      F[de].embalo = limitar(F[de].embalo - 0.1, -1, 1)
+      F[de].guarda = limitar(F[de].guarda - 0.015, 0.2, 0.8)
+      dano[at] += d
+    } else if (resultado === "bloqueio") {
+      d = g.dano * 0.1 * escalaDano
+      F[de].vida -= d
+      F[de].guarda = limitar(F[de].guarda + 0.008, 0.2, 0.8)
+      dano[at] += d * 0.5
+    } else F[at].embalo = limitar(F[at].embalo - 0.06, -1, 1)
+    ev(t, "golpe", { de: at, golpe, resultado, dano: Math.round(d * 10) / 10, critico, ...info, ...(troca ? { troca } : {}), ...(contra ? { contra } : {}) })
+    return { resultado, critico }
+  }
 
   // a knockdown: the count, and up (health back a little) or out
   function queda(k, t) {

@@ -276,6 +276,10 @@
         position: relative;
         top: 330px;
       }
+      #chamada span.alta {
+        position: relative;
+        top: -270px;
+      }
       #chamada span.pequena {
         font-size: 84px;
       }
@@ -473,6 +477,18 @@
       #faixa-topo.on {
         opacity: 1;
       }
+      #som-aviso {
+        position: absolute;
+        right: 32px;
+        bottom: 32px;
+        padding: 14px 22px;
+        background: #001447;
+        color: #fff;
+        border: 2px solid #ffd166;
+        font-size: 24px;
+        font-weight: 700;
+        z-index: 30;
+      }
       #flash {
         position: absolute;
         inset: 0;
@@ -532,6 +548,7 @@
         <div class="razao">Tem a razão</div>
       </section>
       <div id="flash"></div>
+      <div id="som-aviso" hidden>Clique para ligar o som</div>
     </main>
     <script src="stream.js"></script>
     <script type="module">
@@ -543,7 +560,8 @@
       import { torcedorDe } from "./torcedor3d/antigo.js"
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
       import { escolherLuta, GOLPES } from "./ringue/luta.js"
-      import { angulo, contornar, criarAndar, criarCorpo } from "./ringue/corpo.js"
+      import { angulo, apice, contornar, criarAndar, criarCorpo } from "./ringue/corpo.js"
+      import { baixarSons, montarSom } from "./ringue/som.js"
       import { criarPlateia } from "./plateia3d.js"
       import { medirAssento } from "./torcedor3d/assento.js"
       import { montarArena } from "./ringue/arena.js"
@@ -761,103 +779,43 @@
       const lentos = [] // [inicio, fim, fator] in fight time
       const tf = () => ts - INTRO
 
-      // ---------- the sound (made by the page) ----------
+      // ---------- the sound (ringue/som.js: the crowd, the gloves, the bell) ----------
       let audio = null
+      let bytesDoSom = null
       const sonsTocados = []
-      function abrirAudio() {
+      const VOLUME = Number(params.get("volume") ?? 1)
+      async function abrirAudio() {
         if (audio || MUDO) return
-        try {
-          const ctx = new AudioContext()
-          audio = montarAudio(ctx)
-        } catch {}
-      }
-      function montarAudio(ctx) {
-        const mestre = ctx.createGain()
-        mestre.gain.value = 0.8
-        mestre.connect(ctx.destination)
-        const ruido = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
-        const d = ruido.getChannelData(0)
-        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
-        return { ctx, mestre, ruido }
-      }
-      function tom(a, f, t, dur, { tipo = "sine", ganho = 0.3, freqFim = null, ataque = 0.005 } = {}) {
-        const o = a.ctx.createOscillator()
-        o.type = tipo
-        o.frequency.setValueAtTime(f, t)
-        if (freqFim) o.frequency.exponentialRampToValueAtTime(freqFim, t + dur)
-        const g = a.ctx.createGain()
-        g.gain.setValueAtTime(0, t)
-        g.gain.linearRampToValueAtTime(ganho, t + ataque)
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-        o.connect(g).connect(a.mestre)
-        o.start(t)
-        o.stop(t + dur + 0.05)
-      }
-      function chiado(a, t, dur, { freq = 800, q = 1, tipo = "lowpass", ganho = 0.3, ataque = 0.005, freqFim = null } = {}) {
-        const s = a.ctx.createBufferSource()
-        s.buffer = a.ruido
-        s.loop = true
-        const f = a.ctx.createBiquadFilter()
-        f.type = tipo
-        f.frequency.setValueAtTime(freq, t)
-        if (freqFim) f.frequency.exponentialRampToValueAtTime(freqFim, t + dur)
-        f.Q.value = q
-        const g = a.ctx.createGain()
-        g.gain.setValueAtTime(0, t)
-        g.gain.linearRampToValueAtTime(ganho, t + ataque)
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-        s.connect(f).connect(g).connect(a.mestre)
-        s.start(t, Math.random())
-        s.stop(t + dur + 0.05)
-      }
-      const SONS = {
-        sino(a, t, vezes = 1) {
-          for (let i = 0; i < vezes; i++) {
-            const u = t + i * 0.42
-            for (const [f, g, d] of [[830, 0.22, 2.4], [1660, 0.08, 1.4], [2490, 0.05, 0.9], [1245, 0.06, 1.8]]) tom(a, f, u, d, { ganho: g })
+        const ctx = new AudioContext()
+        audio = { ctx, pronto: false }
+        // a browser tab stays mute until it's touched (OBS doesn't): say so, and open the hall on the first touch
+        const aviso = $("som-aviso")
+        const acordar = () => ctx.resume().catch(() => {})
+        for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, acordar)
+        const ver = () => {
+          aviso.hidden = ctx.state === "running"
+          if (ctx.state === "running" && audio.som && !audio.pronto) {
+            audio.pronto = true
+            audio.som.tocar("murmurio", ctx.currentTime + 0.02)
           }
-        },
-        soco(a, t, forca = 1) {
-          tom(a, 110, t, 0.22 + forca * 0.1, { ganho: 0.35 + forca * 0.25, freqFim: 45 })
-          chiado(a, t, 0.09, { freq: 1800, ganho: 0.25 + forca * 0.2, freqFim: 300 })
-          if (forca > 1.2) chiado(a, t, 0.5, { freq: 400, ganho: 0.25, freqFim: 80 })
-        },
-        bloqueio(a, t) {
-          tom(a, 190, t, 0.12, { ganho: 0.22, freqFim: 120 })
-          chiado(a, t, 0.06, { freq: 2600, tipo: "bandpass", q: 2, ganho: 0.18 })
-        },
-        vento(a, t) {
-          chiado(a, t, 0.28, { freq: 600, tipo: "bandpass", q: 3, ganho: 0.16, ataque: 0.08, freqFim: 2400 })
-        },
-        torcida(a, t, forca = 1, dur = 2.4) {
-          chiado(a, t, dur, { freq: 900, tipo: "bandpass", q: 0.5, ganho: 0.12 * forca, ataque: 0.25 })
-          chiado(a, t, dur * 0.9, { freq: 2200, tipo: "bandpass", q: 0.8, ganho: 0.05 * forca, ataque: 0.3 })
-        },
-        murmurio(a, t, dur) {
-          for (let i = 0; i < dur; i += 3) chiado(a, t + i, 4, { freq: 700, tipo: "bandpass", q: 0.6, ganho: 0.035, ataque: 1 })
-        },
-        contagem(a, t) {
-          tom(a, 920, t, 0.08, { tipo: "square", ganho: 0.05 })
-          tom(a, 460, t, 0.18, { ganho: 0.18, freqFim: 300 })
-        },
-        queda(a, t) {
-          tom(a, 70, t, 0.6, { ganho: 0.6, freqFim: 30 })
-          chiado(a, t, 0.4, { freq: 300, ganho: 0.4, freqFim: 60 })
-        },
-        fanfarra(a, t) {
-          const notas = [523, 659, 784, 1047, 784, 1047]
-          notas.forEach((f, i) => {
-            tom(a, f, t + i * 0.14, 0.5, { tipo: "triangle", ganho: 0.14 })
-            tom(a, f / 2, t + i * 0.14, 0.5, { tipo: "sawtooth", ganho: 0.03 })
-          })
-        },
+        }
+        ctx.onstatechange = ver
+        bytesDoSom ??= await baixarSons("./")
+        audio.som = await montarSom(ctx, bytesDoSom, { volume: VOLUME })
+        acordar()
+        setTimeout(ver, 300)
       }
       function tocar(nome, ...args) {
         if (MUDO) return
         if (CAPTURA) sonsTocados.push({ nome, args, t: performance.now() })
-        if (!audio) return
-        SONS[nome]?.(audio, audio.ctx.currentTime + 0.02, ...args)
+        if (audio?.pronto && audio.ctx.state === "running") audio.som.tocar(nome, audio.ctx.currentTime + 0.015, ...args)
       }
+      // how hot the fight is, 0..1: what the crowd's noise follows
+      let calor = 0
+      let calorBase = 0.1
+      let calorDito = -1
+      const esquentar = (v) => (calor = Math.min(1, calor + v))
+      const daEsquerda = (ponto) => limitar(ponto.clone().project(camera).x, -1, 1)
 
       // ---------- the HUD ----------
       const nomeDe = (k) => LUTADOR[k]
@@ -933,7 +891,7 @@
         s.position.copy(ponto)
         s.renderOrder = 10
         cena.add(s)
-        impactos.push({ s, t0: ts, dur: 0.16 + forca * 0.07, tam: 0.14 + forca * 0.12 })
+        impactos.push({ s, t0: ts, real: 0, dur: 0.1 + forca * 0.05, tam: 0.14 + forca * 0.12 })
         // sweat and spit
         for (let i = 0; i < 6 + forca * 8; i++) {
           const m = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), new THREE.MeshBasicMaterial({ color: "#e8f3ff", transparent: true }))
@@ -966,7 +924,9 @@
 
       // ---------- the fight's staging ----------
       // the fighters stand on an axis through `centro` at angle `ang`, `dist` apart, each facing the other
-      const palco = { centro: new V3(0, ALTO, 0), alvoCentro: new V3(0, ALTO, 0), ang: 0, alvoAng: 0, dist: 0.8 }
+      // `dist` breathes: out of reach while they measure each other, in each other's face to trade
+      const palco = { centro: new V3(0, ALTO, 0), alvoCentro: new V3(0, ALTO, 0), ang: 0, alvoAng: 0, dist: 0.8, colado: 0.56, coladoAte: 0 }
+      const LONGE_DE_LUTA = 0.8
       const outro = (k) => (k === "a" ? "b" : "a")
       const sinal = (k) => (k === "a" ? -1 : 1)
       function eixo() {
@@ -975,40 +935,60 @@
       function posicaoDeLuta(k) {
         return palco.centro.clone().addScaledVector(eixo(), (sinal(k) * palco.dist) / 2)
       }
-      // each punch: its clip (CMU's boxing takes), the hand, and when in the clip the glove lands (0..1)
-      const GOLPE_DE = {
-        jab: { clipe: "boxe_jab", mao: "L", contato: 0.5 },
-        direto: { clipe: "boxe_direto", mao: "R", contato: 0.4 },
-        gancho: { clipe: "boxe_gancho", mao: "L", contato: 0.42 },
-        upper: { clipe: "boxe_upper", mao: "R", contato: 0.59 },
-        corpo: { clipe: "boxe_corpo", mao: "R", contato: 0.45 },
+      // each punch's clips (CMU's boxing takes), the hand, and when in the clip the glove lands (s)
+      const CLIPES_DE = {
+        jab: [{ clipe: "boxe_jab", mao: "L", em: 0.35 }],
+        direto: [{ clipe: "boxe_direto", mao: "R", em: 0.3 }, { clipe: "boxe_direto_2", mao: "R", em: 0.4 }],
+        gancho: [{ clipe: "boxe_gancho", mao: "L", em: 0.31 }, { clipe: "boxe_gancho_d", mao: "R", em: 0.39 }],
+        upper: [{ clipe: "boxe_upper", mao: "R", em: 0.68 }, { clipe: "boxe_upper_2", mao: "R", em: 0.45 }],
+        corpo: [{ clipe: "boxe_corpo", mao: "R", em: 0.4 }],
       }
+      // whole combinations captured in one go (luta.js, COMBOS): each punch's hand and moment
+      const SEQUENCIAS = {
+        boxe_um_dois: [["L", 0.31], ["R", 0.56]],
+        boxe_tres: [["R", 0.32], ["L", 0.61], ["R", 0.94]],
+        boxe_tres_2: [["R", 0.32], ["L", 0.57], ["R", 0.9]],
+        boxe_gancho_direto: [["L", 0.35], ["R", 0.56]],
+        boxe_corpo_upper: [["R", 0.32], ["L", 0.48], ["R", 0.94]],
+      }
+      const ANTES = 0.2 // from a punch's event to its glove landing, whatever the clip
       // each fighter: { p (the person), modo, clipe, t0 (ts), vel, ate (ts), recuo (knockback along the axis), pos, giro }
       function novoLutador(k, p) {
-        return { k, p, modo: "fora", clipe: "em_pe", t0: 0, vel: 1, ate: 0, avanco: 0, pos: new V3(), giro: 0, caido: false, sentado: false, andar: criarAndar({ passada: p.boneco.passada("andar") || 0.6 }) }
+        return { k, p, golpes: {}, soltos: {}, torce: 0, cai: 0, fase: Math.random() * 6, ritmo: 2.1 + Math.random() * 0.35, folego: 100, soltoAte: 0, cordaEm: -9, modo: "fora", clipe: "em_pe", t0: 0, vel: 1, ate: 0, avanco: 0, pos: new V3(), giro: 0, caido: false, sentado: false, andar: criarAndar({ passada: p.boneco.passada("andar") || 0.6, passoMax: 1.7 }) }
       }
       function tocarClipe(f, nome, { vel = 1, dur = null, transicao = 0.12, modo = null } = {}) {
         if (!f.p.boneco.tem(nome)) nome = f.p.boneco.tem("em_pe") ? "em_pe" : "parado"
-        f.p.boneco.acao(nome, { transicao })
+        f.p.boneco.acao(nome, { transicao, deNovo: true })
         f.clipe = nome
         f.t0 = ts
+        f.t0Quer = null
         f.vel = vel
         const d = f.p.boneco.duracao(nome) || 1
         f.ate = dur != null ? ts + dur : ts + d / vel
         if (modo) f.modo = modo
       }
       function guarda(f, transicao = 0.2) {
-        f.golpe = null
-        tocarClipe(f, Math.random() < 0.7 ? "boxe_guarda" : "boxe_guarda_2", { vel: 0.9 + Math.random() * 0.25, dur: 1e9, transicao, modo: "guarda" })
+        tocarClipe(f, Math.random() < 0.7 ? "boxe_guarda" : "boxe_guarda_2", { vel: 1.15 + Math.random() * 0.3, dur: 1e9, transicao, modo: "guarda" })
         f.t0 -= Math.random() * 3
+      }
+      /** Hand `mao` lets go of its punch: from where it was held, back to the clip's in a moment, never at once. */
+      function soltar(f, mao) {
+        const g = f.golpes[mao]
+        const w = g?.alvo ? alcanceDoGolpe(g) : 0
+        if (w > 0.02) f.soltos[mao] = { desvio: g.alvo.clone().sub(f.pos), w, em: ts }
+        delete f.golpes[mao]
+      }
+      function largar(f) {
+        for (const mao of ["L", "R"]) soltar(f, mao)
       }
       /** Thrown back along the fight's axis: the feet have to catch it. */
       function recuar(f, v) {
         f.andar.vel.addScaledVector(eixo(), sinal(f.k) * v)
+        f.soltoAte = ts + 0.12 + v * 0.22
       }
 
       // the director's shots
-      const diretor = { plano: "abertura", desde: 0, pos: new V3(0, 3, 9), alvo: new V3(0, 1, 0), corte: true, treme: 0, foco: null, lado: 1 }
+      const diretor = { plano: "abertura", desde: 0, pos: new V3(0, 3, 9), alvo: new V3(0, 1, 0), corte: true, treme: 0, soco: 0, foco: null, lado: 1 }
       function plano(nome, { foco = null, corte = true } = {}) {
         diretor.plano = nome
         diretor.desde = ts
@@ -1046,8 +1026,10 @@
             $("round").textContent = `Round ${round}`
             $("intervalo").classList.remove("on")
             tocar("sino", 1)
-            tocar("torcida", 1.1, 2.2)
-            chamar(`ROUND ${round}`, { classe: round === ROUNDS ? "ouro" : "", dur: 1.4 })
+            calorBase = 0.24 + round * 0.06
+            esquentar(0.55)
+            tocar("rugido", 0.9, 4)
+            chamar(`ROUND ${round}`, { classe: round === ROUNDS ? "ouro" : "", dur: 1.1 })
             telaoLinha1 = `ROUND ${round}`
             for (const k of ["a", "b"]) {
               const f = lutadores[k]
@@ -1064,35 +1046,47 @@
           }
           case "passo": {
             // they circle, but never end up one behind the other to the camera
-            palco.alvoAng = limitar(palco.alvoAng + (Math.random() < 0.5 + palco.alvoAng * 0.6 ? -1 : 1) * (0.3 + Math.random() * 0.4), -0.8, 0.8)
+            palco.alvoAng = limitar(palco.alvoAng + (Math.random() < 0.5 + palco.alvoAng * 0.6 ? -1 : 1) * (0.35 + Math.random() * 0.5), -0.85, 0.85)
             const c = palco.alvoCentro
-            c.x = limitar(c.x + (Math.random() - 0.5) * 0.7, -0.75, 0.75)
-            c.z = limitar(c.z + (Math.random() - 0.5) * 0.7, -0.75, 0.75)
-            if (ts - diretor.desde > 4 && !["close", "baixo"].includes(diretor.plano)) plano(Math.random() < 0.5 ? "lateral" : "larga")
+            c.x = limitar(c.x * 0.7 + (Math.random() - 0.5) * 0.6, -0.8, 0.8)
+            c.z = limitar(c.z * 0.7 + (Math.random() - 0.5) * 0.5, -0.55, 0.2)
+            if (ts - diretor.desde > 2.8) novoPlano()
             break
           }
+          case "trocacao":
+            palco.colado = 0.58
+            palco.coladoAte = ts + e.n * 0.25 + 0.3
+            esquentar(0.45)
+            if (ts - diretor.desde > 1.6) novoPlano(["lateral", "rasante"])
+            break
           case "golpe":
             golpe(e)
             break
           case "contra":
-            depois(0.1, () => chamar("CONTRA-ATAQUE!", { classe: "pequena ouro", dur: 1.1 }))
+            if (ts - ultimoContra > 9) {
+              ultimoContra = ts
+              depois(0.2, () => rotuloGolpe("Contra-ataque!", cabecaDe(lutadores[e.de], ponto).clone().add(new V3(0, 0.16, 0))))
+            }
             break
           case "queda": {
             const f = lutadores[e.quem]
             f.caido = true
             quedas[e.quem]++
             $(`quedas-${e.quem}`).textContent = "▼ ".repeat(quedas[e.quem]).trim() + "  KNOCKDOWN"
-            tocarClipe(f, quedas[e.quem] % 2 ? "apanhar_forte" : "nocaute", { vel: 1.1, modo: "caido", dur: 1e9 })
+            tocarClipe(f, quedas[e.quem] % 2 ? "apanhar_forte" : "nocaute", { vel: quedas[e.quem] % 2 ? 1.15 : 1.7, modo: "caido", dur: 1e9 })
             recuar(f, 0.5)
             const o = lutadores[outro(e.quem)]
             o.modo = "neutro"
             o.canto = null
             tocarClipe(o, "andar", { dur: 1e9, transicao: 0.25 })
             tocar("queda")
-            tocar("torcida", 2.2, 3.5)
+            tocar("susto")
+            tocar("rugido", 1.5, 7)
+            calor = 1
+            f.golpes = {}
             plateia.evento(e.quem, 1, "susto")
             animar(outro(e.quem), 1)
-            chamar("KNOCKDOWN!", { classe: `${e.quem === "a" ? "azul" : "vermelha"} baixa`, dur: 1.8 })
+            chamar("KNOCKDOWN!", { classe: `${e.quem === "a" ? "azul" : "vermelha"} alta`, dur: 1.8 })
             plano("baixo", { foco: e.quem })
             arbitro.modo = "contar"
             arbitro.quem = e.quem
@@ -1101,6 +1095,7 @@
           case "contagem":
             chamar(String(e.n), { classe: e.n >= 8 ? "vermelha contagem" : "contagem", dur: 0.72 })
             tocar("contagem")
+            calor = Math.max(calor, 0.45 + e.n * 0.05)
             arbitro.batida = ts
             if (e.n === 5) plateia.evento(e.quem, 0.8, "suspense")
             telaoLinha2 = String(e.n)
@@ -1110,25 +1105,28 @@
             f.caido = false
             tocarClipe(f, "levantar_do_chao", { vel: 1.5, modo: "levantando" })
             chamar("LEVANTOU!", { classe: "pequena ouro", dur: 1.2 })
-            tocar("torcida", 1.6, 2.5)
+            tocar("rugido", 1.2, 6)
+            calor = 1
             animar(e.quem, 1)
             arbitro.modo = "seguir"
-            plano("lateral")
+            depois(1.15, () => diretor.plano === "baixo" && plano("lateral")) // the count's shot, until he's on his feet
             const o = lutadores[outro(e.quem)]
             guarda(o, 0.3)
             break
           }
           case "nocaute":
-            chamar("NOCAUTE!", { classe: "vermelha baixa", dur: 1.9 })
-            tocar("queda")
-            tocar("torcida", 2.6, 5)
+            chamar("NOCAUTE!", { classe: "vermelha alta", dur: 1.9 })
+            tocar("rugido", 2, 14)
+            calor = 1
+            calorBase = 0.75
             telaoLinha2 = "K.O."
             flashAte = ts + 0.18
             break
           case "fimRound": {
             relogioParado = true
             tocar("sino", 3)
-            tocar("torcida", 0.9, 2.5)
+            tocar("aplauso", 6, 0.8)
+            calorBase = 0.1
             $("intervalo-eyebrow").textContent = `Fim do round ${e.round}`
             $("intervalo-titulo").textContent = `${e.cartao.a} – ${e.cartao.b}`
             $("intervalo-texto").textContent =
@@ -1159,60 +1157,124 @@
         }
       }
 
+      /** Another angle on the exchange, never the one on. */
+      function novoPlano(entre = ["lateral", "lateral", "rasante", "ombro", "larga"]) {
+        const o = entre.filter((x) => x !== diretor.plano)
+        const nome = o[Math.floor(Math.random() * o.length)] ?? "lateral"
+        plano(nome, { foco: Math.random() < 0.5 ? "a" : "b" })
+      }
+
+      let ultimoContra = -9
+      const aoPosar = [] // what waits for this frame's pose
       function golpe(e) {
         const at = lutadores[e.de]
         const df = lutadores[outro(e.de)]
         if (at.caido || df.caido) return
         const g = GOLPES[e.golpe]
-        const noCorpo = !e.critico && e.resultado !== "esquiva" && e.golpe === "direto" && Math.random() < 0.3
-        const tipo = noCorpo ? "corpo" : e.golpe
-        const d = GOLPE_DE[tipo]
-        const dClip = at.p.boneco.duracao(d.clipe) || 0.8
-        const vel = limitar(dClip / (g.dur * 1.05), 0.8, 1.7)
-        tocarClipe(at, d.clipe, { vel, modo: "golpe", transicao: 0.09 })
-        const tContato = (dClip * d.contato) / vel
-        at.golpe = { nome: tipo, resultado: e.resultado, mao: d.mao, em: ts + tContato, ponto: null }
-        const forca = e.critico ? 2 : e.dano > 9 ? 1.3 : e.dano > 5 ? 1 : 0.7
+        const s = e.seq && SEQUENCIAS[e.seq]
+        const nome = e.corpo || (!s && e.golpe === "direto" && !e.critico && e.resultado !== "esquiva" && Math.random() < 0.22) ? "corpo" : e.golpe
+        let mao
+        if (s) {
+          // the captured combination runs on; each punch only nudges its clock so the glove lands on its event
+          mao = s[e.i][0]
+          const t0 = ts + ANTES - s[e.i][1]
+          if (at.clipe !== e.seq || e.i === 0) {
+            tocarClipe(at, e.seq, { modo: "golpe", transicao: 0.1 })
+            at.t0 = t0
+          }
+          at.t0Quer = t0
+          at.ate = t0 + at.p.boneco.duracao(e.seq) - 0.12
+        } else {
+          const v = CLIPES_DE[nome]
+          const c = v[Math.floor(Math.random() * v.length)]
+          mao = c.mao
+          const vel = e.troca ? 1.35 : 1.2
+          tocarClipe(at, c.clipe, { vel, modo: "golpe", transicao: 0.08 })
+          at.t0 = ts + ANTES - c.em / vel
+          at.t0Quer = null
+          at.ate = Math.min(at.t0 + at.p.boneco.duracao(c.clipe) / vel - 0.05, ts + ANTES + 0.42)
+        }
+        const forca = e.critico ? 2 : { jab: 0.6, direto: 0.95, gancho: 1.15, upper: 1.35 }[e.golpe] * (e.contra ? 1.2 : 1)
+        soltar(at, mao)
+        at.golpes[mao] = { nome, mao, resultado: e.resultado, em: ts + ANTES, forca, ponto: null, falta: at.golpes[mao]?.falta ?? 0 }
+        // in reach for as long as it lasts, and he's the one who comes in
+        palco.colado = { jab: 0.68, direto: 0.65, gancho: 0.55, upper: 0.53, corpo: 0.58 }[nome] - (e.troca ? 0.04 : 0)
+        palco.coladoAte = Math.max(palco.coladoAte, ts + ANTES + 0.38)
         // the big ones in slow motion, from just before the contact, with a close cut
-        const grande = e.resultado === "acerto" && (e.critico || fila.some((x) => x.tipo === "queda" && Math.abs(x.t - e.t) < g.dur + 0.05))
+        const caiu = fila.some((x) => x.tipo === "queda" && x.quem === df.k && x.t >= e.t && x.t - e.t < 0.3)
+        const grande = e.resultado === "acerto" && (e.critico || caiu)
         const naFrente = arbitro.p.boneco.raiz.position.z > Math.max(at.pos.z, df.pos.z) - 0.1
         if (grande) {
-          lentos.push([e.t + tContato - 0.22, e.t + tContato + 0.55, 0.22])
-          if (!naFrente) plano("close", { foco: e.de })
+          lentos.push([e.t + ANTES - 0.05, e.t + ANTES + (caiu ? 0.3 : 0.2), 0.22])
+          depois(ANTES - 0.05, () => tocar("lento", caiu ? 1.6 : 1.15))
+          if (!naFrente && ts - diretor.desde > 0.5) plano("close", { foco: e.de })
+        } else if (e.resultado === "acerto" && forca > 0.9) lentos.push([e.t + ANTES, e.t + ANTES + 0.014 * forca, 0.12]) // the hit holds for a blink
+        else if (e.i === 0 && ts - diretor.desde > (diretor.plano === "larga" ? 1.8 : 4.2)) novoPlano(["lateral", "lateral", "rasante", "ombro"])
+        depois(ANTES - 0.1, () => tocar("vento", forca))
+        // the defence is seen coming: the guard closes, or the body goes under, as the glove gets there. Who is throwing
+        // his own punches keeps throwing them.
+        const ocupado = df.modo === "golpe" && ts < df.ate - 0.1
+        if (e.resultado === "bloqueio" && !ocupado) {
+          if (df.clipe === "boxe_bloqueio" && df.modo === "reacao") df.ate = ts + 0.5
+          else tocarClipe(df, "boxe_bloqueio", { vel: 1.6, modo: "reacao", dur: 0.5, transicao: 0.1 })
         }
-        tocar("vento")
-        // the defence is seen coming: the guard closes, or the body goes under, before the glove gets there
-        if (e.resultado === "bloqueio") depois(Math.max(0, tContato - 0.2), () => !df.caido && tocarClipe(df, "boxe_bloqueio", { vel: 1.5, modo: "reacao", dur: 0.55, transicao: 0.1 }))
         if (e.resultado === "esquiva") {
-          const c = Math.random() < 0.5 ? ["boxe_esquiva", 1.9] : ["boxe_pendulo", 1.7]
-          depois(Math.max(0, tContato - 0.3), () => !df.caido && tocarClipe(df, c[0], { vel: c[1], modo: "reacao", transicao: 0.1 }))
+          const c = Math.random() < 0.5 ? "boxe_esquiva" : "boxe_pendulo"
+          const vel = 1.7
+          tocarClipe(df, c, { vel, modo: "reacao", transicao: 0.09 })
+          df.t0 = ts + ANTES + 0.02 - df.p.apices[c] / vel // its deepest as the glove goes by
+          df.ate = ts + ANTES + 0.3
+          largar(df)
         }
-        depois(tContato, () => {
+        // once the bodies are posed at the moment it lands: the star and the sound where the glove is, not where it was
+        depois(ANTES, () => aoPosar.push(() => {
           if (df.caido) return
-          if (at.p.corpo) at.p.corpo.luvaEm(d.mao, ponto)
-          else cabecaDe(df, ponto)
+          at.p.corpo.luvaEm(mao, ponto)
+          const alvoDele = at.golpes[mao]?.alvo
+          if (alvoDele && e.resultado !== "esquiva") (window.__toques ??= []).push({ t: +ts.toFixed(2), nome, mao, res: e.resultado, longe: +ponto.distanceTo(alvoDele).toFixed(3) })
+          ponto.addScaledVector(tmp.copy(df.pos).sub(at.pos).setY(0).normalize(), RAIO_LUVA * 0.7)
+          const lado = daEsquerda(ponto)
           if (e.resultado === "acerto") {
             const dir = eixo().multiplyScalar(sinal(df.k))
-            if (e.golpe === "gancho") dir.add(new V3(dir.z, 0, -dir.x).multiplyScalar(-0.9)).normalize()
-            df.p.corpo?.empurrao(dir, 0.55 + forca * 0.5, { corpo: noCorpo, sobe: e.golpe === "upper" ? 1 : 0 })
-            if (e.golpe === "gancho") df.p.corpo?.torcer(-7 * forca)
-            // a light one only shakes him; the heavy ones break his guard
-            if (forca >= 1.3) tocarClipe(df, noCorpo ? "apanhar_peito" : "apanhar_cabeca", { vel: forca > 1.5 ? 0.85 : 1.2, modo: "reacao", transicao: 0.1 })
-            recuar(df, 0.18 + forca * 0.3)
-            arena.corda?.(df.pos, forca * 0.5)
+            const deLado = mao === "L" ? -0.9 : 0.9
+            if (nome === "gancho") dir.add(new V3(dir.z, 0, -dir.x).multiplyScalar(deLado)).normalize()
+            df.p.corpo?.empurrao(dir, 0.55 + forca * 0.5, { corpo: nome === "corpo", sobe: e.golpe === "upper" ? 1 : 0 })
+            if (nome === "gancho") df.p.corpo?.torcer((mao === "L" ? -8 : 8) * forca)
+            else if (nome !== "corpo") df.p.corpo?.torcer((mao === "L" ? -2.5 : 2.5) * forca)
+            // the light ones only shake him; the heavy ones break his guard, and his own punch
+            if (forca > 1.6 || (forca >= 0.95 && !ocupado)) {
+              tocarClipe(df, nome === "corpo" ? "apanhar_peito" : "apanhar_cabeca", { vel: forca > 1.6 ? 1.05 : 1.6, modo: "reacao", transicao: 0.07, dur: forca > 1.6 ? 0.75 : 0.36 })
+              largar(df)
+            }
+            recuar(df, 0.2 + forca * (forca > 1.6 ? 0.75 : 0.35))
+            empurrarLuta(df, 0.05 + forca * 0.07)
             impacto(ponto, forca)
-            tocar("soco", forca)
-            if (forca > 1) tocar("torcida", forca, 1.8)
-            animar(e.de, forca > 1 ? 0.9 : 0.45)
-            if (forca >= 1.3) rotuloGolpe((noCorpo ? "No corpo" : g.nome) + (e.critico ? "!" : ""), ponto)
-            diretor.treme = Math.max(diretor.treme, 0.012 * forca)
-            if (e.critico) flashAte = ts + 0.06
+            tocar("soco", forca, lado)
+            if (forca > 0.9) tocar("oh", forca, lado)
+            esquentar(0.05 + forca * 0.12)
+            animar(e.de, forca > 1.2 ? 0.9 : forca > 0.8 ? 0.45 : 0.2)
+            if (forca >= 1.3) rotuloGolpe((nome === "corpo" ? "No corpo" : g.nome) + (e.critico ? "!" : ""), ponto)
+            diretor.treme = Math.max(diretor.treme, 0.009 * forca)
+            diretor.soco = Math.max(diretor.soco, forca)
+            if (e.critico) flashAte = ts + 0.008
           } else if (e.resultado === "bloqueio") {
-            df.p.corpo?.empurrao(eixo().multiplyScalar(sinal(df.k)), 0.25, { corpo: true })
-            recuar(df, 0.16)
-            tocar("bloqueio")
+            df.p.corpo?.empurrao(eixo().multiplyScalar(sinal(df.k)), 0.2 + forca * 0.25, { corpo: true })
+            recuar(df, 0.12 + forca * 0.15)
+            empurrarLuta(df, 0.03 + forca * 0.03)
+            tocar("bloqueio", lado)
+            esquentar(0.035)
+          } else {
+            esquentar(0.08)
+            if (forca > 1) tocar("oh", 0.7, lado)
           }
-        })
+        }))
+      }
+      /** The fight goes where the punches push it; on the ropes, he turns out of them. */
+      function empurrarLuta(df, v) {
+        const c = palco.alvoCentro.addScaledVector(eixo(), sinal(df.k) * v)
+        if (Math.abs(c.x) > 1.05) palco.alvoAng = limitar(palco.alvoAng + (palco.alvoAng > 0 ? -1 : 1) * 0.5, -0.85, 0.85)
+        c.x = limitar(c.x, -1.15, 1.15)
+        c.z = limitar(c.z, -0.6, 0.25)
       }
 
       function terminar(e) {
@@ -1228,7 +1290,10 @@
           $("veredito-como").textContent = como
           $("veredito-nome").textContent = nomeDe(v)
           tocar("fanfarra")
-          tocar("torcida", 2.4, 6)
+          calor = 1
+          calorBase = 0.7
+          if (e.como !== "nocaute") tocar("rugido", 1.8, 14)
+          depois(5, () => tocar("aplauso", 10, 0.9))
           telaoLinha1 = "VENCEDOR"
           telaoLinha2 = nomeDe(v).slice(0, 12).toUpperCase()
           const f = lutadores[v]
@@ -1286,11 +1351,15 @@
       const DENTRO = () => MEIO - 0.32
       function atualizarLutadores(dt) {
         const [A, B] = [lutadores.a, lutadores.b]
+        // in and out: a beat out of reach, in to trade
+        const perto = ts < palco.coladoAte
+        const quer = perto ? palco.colado : LONGE_DE_LUTA + Math.sin(ts * 1.7) * 0.05
+        palco.dist += (quer - palco.dist) * (1 - Math.exp(-dt * (perto ? 13 : 4.5)))
         for (const f of [A, B]) mover(f, dt)
         // two bodies can't share a place
         if (!A.caido && !B.caido) {
           const d = tmp.copy(B.pos).sub(A.pos).setY(0)
-          const falta = 0.52 - d.length()
+          const falta = 0.46 - d.length()
           if (falta > 0 && d.length() > 1e-3) {
             d.normalize()
             A.pos.addScaledVector(d, -falta / 2)
@@ -1298,10 +1367,35 @@
           }
         }
         for (const f of [A, B]) posar(f, dt)
+        // leaning in, a head can meet the other's head or chest before the feet are close: they give way at once
+        if (!A.caido && !B.caido && (LUTANDO.has(A.modo) || LUTANDO.has(B.modo))) {
+          const d = tmp.copy(B.pos).sub(A.pos).setY(0).normalize().clone()
+          let falta = 0
+          for (const [x, y] of [["cabeca", "cabeca"], ["cabeca", "tronco"], ["tronco", "cabeca"]]) {
+            const [sa, sb] = [A.p.corpo[x], B.p.corpo[y]]
+            if (!sa || !sb) continue
+            const v = B.p.corpo.centroDe(sb).sub(A.p.corpo.centroDe(sa))
+            const soma = (raioDe(A, sa) + raioDe(B, sb)) * 0.97
+            const ao = v.dot(d)
+            const outroEixo = v.lengthSq() - ao * ao
+            if (outroEixo < soma * soma) falta = Math.max(falta, Math.sqrt(soma * soma - outroEixo) - ao)
+          }
+          if (falta > 0) {
+            A.pos.addScaledVector(d, -falta / 2)
+            B.pos.addScaledVector(d, falta / 2)
+          }
+        }
         // the arms once both bodies are where they are: who defends first, so the punch meets the guard as it is
-        const ordem = A.modo === "golpe" ? [B, A] : [A, B]
-        for (const f of ordem) bracos(f, f === A ? B : A)
+        // (a punch that gets in goes first: it's the guard that gives way)
+        const entrando = (f) => Object.values(f.golpes).reduce((m, g) => Math.max(m, (g.resultado === "bloqueio" ? -1 : 1) * alcanceDoGolpe(g)), 0)
+        const barrado = (f) => Object.values(f.golpes).some((g) => g.resultado === "bloqueio" && ts < g.em + 0.1)
+        const [ea, eb] = [entrando(A), entrando(B)]
+        const ordem = ea || eb ? (ea >= eb ? [A, B] : [B, A]) : barrado(A) ? [B, A] : [A, B]
+        for (const f of ordem) bracos(f, f === A ? B : A, f === ordem[1], dt)
+        for (const f of ordem) rastros(f)
       }
+      /** A solid's mean radius in the scene's metres. */
+      const raioDe = (f, s) => ((s.raios.x + s.raios.y + s.raios.z) / 3) * f.p.corpo.mundo
       function mover(f, dt) {
         const b = f.p.boneco
         const o = lutadores[outro(f.k)]
@@ -1365,7 +1459,7 @@
           if (arbitro.pos) outros.push({ pos: arbitro.pos, raio: 0.48 })
           destino = contornar(f.pos, destino, outros)
         }
-        const r = f.andar.ir(f.pos, destino ?? f.pos.clone(), olhar, f.giro, dt, { soPassos: soPassos || !destino, correr: 1.15 })
+        const r = f.andar.ir(f.pos, destino ?? f.pos.clone(), olhar, f.giro, dt, { soPassos: soPassos || !destino, correr: f.modo === "indo" ? 2.1 : 1.35, acel: soPassos ? (ts < f.soltoAte ? 2.2 : 12) : 4.5 })
         if (parado) f.andar.vel.multiplyScalar(Math.exp(-dt * 6))
         f.andando = r.andando && !parado
         if (["indo", "neutro", "ao_canto", "ao_canto_inicio"].includes(f.modo)) {
@@ -1375,14 +1469,21 @@
         }
         if (!parado) f.giro = aproximarAngulo(f.giro, r.giro, 1 - Math.exp(-dt * (f.andando ? 7 : 9)))
         const lim = DENTRO()
+        // thrown onto the ropes: they give, and give back
+        if (LUTANDO.has(f.modo) && Math.max(Math.abs(f.pos.x), Math.abs(f.pos.z)) >= lim && f.andar.vel.length() > 0.35 && ts - f.cordaEm > 1.2) {
+          f.cordaEm = ts
+          arena.corda?.(f.pos, 1)
+          tocar("corda")
+          f.andar.vel.multiplyScalar(-0.5)
+        }
         f.pos.x = limitar(f.pos.x, -lim, lim)
         f.pos.z = limitar(f.pos.z, -lim, lim)
         f.pos.y = ALTO
       }
-      /** The punch's hold on its target, 0..1: coming in, landing, and let go. */
-      function alcanceDoGolpe(f) {
-        const d = ts - f.golpe.em
-        return d < 0 ? suave(limitar(1 + d / 0.17, 0, 1)) : suave(limitar(1 - (d - 0.05) / 0.2, 0, 1))
+      /** A punch's hold on its target, 0..1: coming in faster and faster, landing, and let go. */
+      function alcanceDoGolpe(g) {
+        const d = ts - g.em
+        return d < 0 ? limitar(1 + d / 0.15, 0, 1) ** 1.8 : suave(limitar(1 - (d - 0.035) / 0.17, 0, 1))
       }
       function posar(f, dt) {
         const b = f.p.boneco
@@ -1392,8 +1493,33 @@
         const sentado = f.modo === "sentado" || f.modo === "sentando"
         // the lunge: only what the arm lacks to get there, and back
         let quer = 0
-        if (f.modo === "golpe" && f.golpe) quer = (f.golpe.falta ?? 0) * suave(limitar(1 + (ts - f.golpe.em) / 0.24, 0, 1)) * (ts > f.golpe.em + 0.06 ? 0 : 1)
-        f.avanco += (quer - f.avanco) * (1 - Math.exp(-dt * (quer > f.avanco ? 22 : 9)))
+        let torce = 0
+        let cai = 0
+        for (const g of Object.values(f.golpes)) {
+          const d = ts - g.em
+          if (d > 0.4) {
+            delete f.golpes[g.mao]
+            continue
+          }
+          quer = Math.max(quer, g.falta * suave(limitar(1 + d / 0.2, 0, 1)) * (d > 0.05 ? 0 : 1))
+          // the hips and the shoulder behind it: loaded the other way, thrown through, back
+          const e = g.mao === "R" ? 1 : -1
+          const k = d < -0.1 ? -0.35 * suave(limitar((d + 0.2) / 0.1, 0, 1)) : d < 0.03 ? lerp(-0.35, 1, suave((d + 0.1) / 0.13)) : 1 - suave(limitar((d - 0.03) / 0.26, 0, 1))
+          torce += e * k * (g.nome === "jab" ? 0.2 : g.nome === "gancho" ? 0.5 : 0.36)
+          cai += Math.max(0, k) * (g.nome === "corpo" ? 0.3 : g.nome === "upper" ? -0.12 : 0.1)
+        }
+        f.avanco += (quer - f.avanco) * (1 - Math.exp(-dt * (quer > f.avanco ? 40 : 10)))
+        f.torce += (torce - f.torce) * (1 - Math.exp(-dt * 38))
+        f.cai += (cai - f.cai) * (1 - Math.exp(-dt * 38))
+        // light on his feet: the bounce and the sway of someone who's never still, heavier as he tires
+        const vivo = f.modo === "guarda" ? 1 : f.modo === "golpe" || f.modo === "reacao" ? 0.35 : f.modo === "encarando" || f.modo === "esperando" ? 0.6 : 0
+        f.vivo = lerp(f.vivo ?? 0, vivo, 1 - Math.exp(-dt * 8))
+        const cansaco = 1 - limitar(f.folego / 100, 0, 1)
+        f.fase += dt * Math.PI * 2 * f.ritmo * (1 - cansaco * 0.4)
+        const pulo = -(0.5 - 0.5 * Math.cos(f.fase)) * 0.026 * f.vivo - cansaco * 0.012 * f.vivo
+        const balanco = Math.sin(f.fase * 0.5) * f.vivo
+        const finta = Math.sin(ts * 1.31 + f.fase * 0.11) * Math.sin(ts * 0.73 + (f.k === "a" ? 0 : 2)) * f.vivo
+        c.tronquear(f.torce + balanco * 0.05, f.cai + 0.03 * f.vivo + cansaco * 0.08 * f.vivo, balanco * 0.045 + finta * 0.16)
         raiz.position.copy(f.pos).add(tmp.set(Math.sin(f.giro), 0, Math.cos(f.giro)).multiplyScalar(f.avanco))
         // on the stool the clip is placed by the hips, on the feet by the floor: from one to the other as they blend
         f.banco = limitar((f.banco ?? 0) + (f.modo === "sentado" ? dt : -dt) / 0.3, 0, 1)
@@ -1402,9 +1528,10 @@
         const tCurva = curva ? limitar((ts - f.t0) * f.vel, 0, curva.dur) : 0
         const emPe = curva ? lerp(noBanco - curva.baixo, f.p.quadril, curva.subida(tCurva)) : f.p.quadril
         const nele = suave(f.banco)
-        raiz.position.y = ALTO + lerp(emPe, noBanco, nele)
+        raiz.position.y = ALTO + lerp(emPe, noBanco, nele) + pulo
         raiz.position.add(tmp.set(-Math.sin(f.giro), 0, -Math.cos(f.giro)).multiplyScalar(f.p.assento.sentar.recuo * nele))
         raiz.rotation.y = f.giro
+        if (f.t0Quer != null) f.t0 += (f.t0Quer - f.t0) * (1 - Math.exp(-dt * 14))
         const d = b.duracao(f.clipe) || 1
         let tc = f.clipe === "andar" ? (f.relogio ?? 0) : (ts - f.t0) * f.vel
         tc = LACOS.has(f.clipe) ? ((tc % d) + d) % d : limitar(tc, 0, d - 0.001)
@@ -1425,23 +1552,30 @@
         c.pernasEm(dt, !f.andando && !f.caido && !sentado && !["levantando", "comemora", "apresentado"].includes(f.modo))
         b.emocao(f.caido ? "triste" : f.modo === "comemora" ? "feliz" : "bravo")
       }
-      function bracos(f, o) {
+      function bracos(f, o, segundo, dt) {
         const c = f.p.corpo
         const oc = o.p.corpo
         c.mirar("L", null, 0)
         c.mirar("R", null, 0)
-        if (f.modo === "golpe" && f.golpe) {
-          const g = f.golpe
-          const w = alcanceDoGolpe(f)
-          if (w > 0) {
+        for (const mao of ["L", "R"]) {
+          const s = f.soltos[mao]
+          if (!s) continue
+          const k = 1 - (ts - s.em) / 0.14
+          if (k <= 0 || !LUTANDO.has(f.modo)) delete f.soltos[mao]
+          else c.mirar(mao, f.pos.clone().add(s.desvio), s.w * suave(k))
+        }
+        if (LUTANDO.has(f.modo))
+          for (const g of Object.values(f.golpes)) {
+            const w = alcanceDoGolpe(g)
             const paraMim = tmp.copy(f.pos).sub(o.pos).setY(0).normalize().clone()
-            const lado = new V3(paraMim.z, 0, -paraMim.x) // the hitter's left, seen from him
+            const lado = new V3(paraMim.z, 0, -paraMim.x).multiplyScalar(g.mao === "L" ? 1 : -1) // the hand's own side, as he sees it
             let alvo
             if (g.resultado === "esquiva" && g.ponto) alvo = g.ponto
             else if (g.resultado === "bloqueio") {
               const l = oc.luvaEm("L").add(oc.luvaEm("R")).multiplyScalar(0.5)
               alvo = l.addScaledVector(paraMim, RAIO_LUVA * 1.7)
-            } else if (g.nome === "corpo") alvo = oc.pele(oc.tronco, paraMim.clone().add(new V3(0, -0.15, 0)), RAIO_LUVA * 0.92)
+              if (g.nome === "gancho") alvo.addScaledVector(lado, -RAIO_LUVA)
+            } else if (g.nome === "corpo") alvo = oc.pele(oc.tronco, paraMim.clone().addScaledVector(lado, -0.5).add(new V3(0, -0.15, 0)), RAIO_LUVA * 0.92)
             else {
               const dir = paraMim.clone()
               if (g.nome === "gancho") dir.addScaledVector(lado, -1.1).add(new V3(0, -0.2, 0))
@@ -1451,15 +1585,65 @@
             }
             // a dodged punch goes where the head was when it left
             if (g.resultado === "esquiva" && !g.ponto) g.ponto = alvo.clone()
+            g.alvo = alvo.clone()
             const h = alvo.clone().sub(c.ombro(g.mao))
             const falta = h.length() - (c.alcance + RAIO_LUVA * 0.6)
-            if (ts <= g.em) g.falta = limitar((g.falta ?? 0) + falta, 0, 0.34)
+            if (ts <= g.em) g.falta = limitar(g.falta + falta, 0, 0.36)
+            if (w <= (c.bracos[g.mao].peso ?? 0)) continue
+            // a hook comes round, an uppercut from under: the way in bends
+            const volta = (1 - w) * w * 4
+            if (ts < g.em) {
+              if (g.nome === "gancho") alvo.addScaledVector(lado, -0.09 * volta)
+              if (g.nome === "upper") alvo.y -= 0.1 * volta
+            }
             c.mirar(g.mao, alvo, w)
           }
-        }
         if (f.maoAlta) c.mirar("R", f.maoAlta, 1)
-        const entrou = c.bracosEm(f.caido || o.caido ? [c] : [c, oc], { alto: Boolean(f.maoAlta) || f.modo === "comemora" })
+        const entrou = c.bracosEm(f.caido || o.caido ? [c] : [c, oc], { dt, alto: Boolean(f.maoAlta) || f.modo === "comemora", bolas: segundo && !o.caido ? [oc.bracos.L.centro, oc.bracos.R.centro] : [] })
         if (entrou > (window.__entrou ?? 0)) Object.assign(window, { __entrou: entrou, __onde: `${f.k} ${f.modo} ${f.clipe} ${ts.toFixed(1)}` })
+      }
+
+      // the swoosh behind a glove that's being thrown: a tapering ribbon through where it's been, facing the lens
+      const N_RASTRO = 14
+      const fitas = {}
+      function rastros(f) {
+        for (const S of ["L", "R"]) {
+          const x = (fitas[f.k + S] ??= novaFita(f.k === "a" ? VERMELHO : AZUL))
+          const g = f.golpes[S]
+          const d = g ? ts - g.em : 9
+          if (d > -0.18 && d < 0.04 && LUTANDO.has(f.modo)) x.pontos.push({ p: f.p.corpo.bracos[S].centro.clone(), t: ts })
+          while (x.pontos.length && ts - x.pontos[0].t > 0.14) x.pontos.shift()
+          const n = x.pontos.length
+          const corrido = n > 2 ? x.pontos.reduce((l, q, i) => (i ? l + q.p.distanceTo(x.pontos[i - 1].p) : 0), 0) : 0
+          x.m.visible = corrido > 0.12 // a shuffle leaves none
+          if (!x.m.visible) continue
+          const pos = x.m.geometry.attributes.position
+          const cor = x.m.geometry.attributes.color
+          const curva = new THREE.CatmullRomCurve3(x.pontos.map((q) => q.p), false, "centripetal")
+          for (let i = 0; i < N_RASTRO; i++) {
+            const k = i / (N_RASTRO - 1)
+            curva.getPoint(k, tmp)
+            const largo = curva.getTangent(k, new V3()).cross(tmp2.subVectors(camera.position, tmp))
+            if (largo.lengthSq() < 1e-12) largo.set(0, 1, 0)
+            largo.setLength(RAIO_LUVA * 0.7 * k + 0.001)
+            pos.setXYZ(i * 2, tmp.x + largo.x, tmp.y + largo.y, tmp.z + largo.z)
+            pos.setXYZ(i * 2 + 1, tmp.x - largo.x, tmp.y - largo.y, tmp.z - largo.z)
+            for (const q of [0, 1]) cor.setW(i * 2 + q, k * k * 0.55)
+          }
+          pos.needsUpdate = cor.needsUpdate = true
+        }
+      }
+      function novaFita(cor) {
+        const g = new THREE.BufferGeometry()
+        const c = new THREE.Color(cor).lerp(new THREE.Color("#ffffff"), 0.55)
+        g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(N_RASTRO * 6), 3))
+        g.setAttribute("color", new THREE.BufferAttribute(new Float32Array(N_RASTRO * 8).map((_, i) => [c.r, c.g, c.b, 0][i % 4]), 4))
+        g.setIndex(Array.from({ length: N_RASTRO - 1 }, (_, i) => [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat())
+        const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false }))
+        m.frustumCulled = false
+        m.visible = false
+        cena.add(m)
+        return { m, pontos: [] }
       }
 
       // The referee: on the far side of the fight from the camera, where he sees both. He has a place to be, and slack
@@ -1571,6 +1755,10 @@
         let pos
         let alvo
         let fov = 34
+        // the angle that shows `meia` metres above and below the target, from wherever the ropes let the camera be
+        // (or as much as both fighters take across, when they're apart)
+        const largura = (A.distanceTo(B) / 2 + 0.36) * (H / W)
+        const enquadrarEm = (meia, de, para) => limitar(2 * Math.atan(Math.max(meia, diretor.plano === "ombro" ? 0 : largura) / de.distanceTo(para)) * 57.3, 24, 58)
         const t = ts - diretor.desde
         switch (diretor.plano) {
           case "abertura": {
@@ -1602,15 +1790,35 @@
             break
           }
           case "larga":
-            pos = meio.clone().add(new V3(0.7 + Math.sin(ts * 0.1) * 0.5, 1.2, 3.0))
-            alvo = meio.clone().add(new V3(0, 0.36, 0))
-            fov = 32
+            pos = doLadoDeDentro(meio.clone().add(new V3(0.5 + Math.sin(ts * 0.2) * 0.4, 0.72, 2.7)))
+            alvo = meio.clone().add(new V3(0, 0.14, 0))
+            fov = enquadrarEm(0.8, pos, alvo)
             break
           case "lateral":
-            pos = meio.clone().addScaledVector(ladoSul, 2.7).add(new V3(0, 0.95, 0)).addScaledVector(eixo(), Math.sin(ts * 0.25) * 0.4)
-            alvo = meio.clone().add(new V3(0, 0.3, 0))
-            fov = 32
+            // side on, close, drifting round them
+            pos = doLadoDeDentro(meio.clone().addScaledVector(ladoSul, 2.3).add(new V3(0, 0.42, 0)).addScaledVector(eixo(), Math.sin(ts * 0.35) * 0.7))
+            alvo = meio.clone().add(new V3(0, 0.13, 0))
+            fov = enquadrarEm(0.7 + Math.max(0, palco.dist - 0.6) * 0.35, pos, alvo)
             break
+          case "rasante":
+            // from the canvas, looking up at them against the hall
+            pos = doLadoDeDentro(meio.clone().addScaledVector(ladoSul, 1.75).addScaledVector(eixo(), -0.35 + t * 0.1)).setY(ALTO + 0.2)
+            alvo = meio.clone().add(new V3(0, 0.17, 0))
+            fov = enquadrarEm(0.68, pos, alvo)
+            break
+          case "ombro": {
+            // over one's shoulder, the other coming at him
+            const df = lutadores[diretor.foco].p.boneco.raiz.position
+            const at = lutadores[outro(diretor.foco)].p.boneco.raiz.position
+            const dir = at.clone().sub(df).setY(0).normalize()
+            const perp = new V3(-dir.z, 0, dir.x)
+            if (perp.z < 0) perp.negate()
+            pos = doLadoDeDentro(df.clone().addScaledVector(dir, -0.6).addScaledVector(perp, 0.98).add(new V3(0, 0.4, 0)))
+            alvo = at.clone().addScaledVector(dir, -0.24).add(new V3(0, 0.17, 0))
+            fov = enquadrarEm(0.64, pos, alvo)
+            if (t > 2.6) novoPlano(["lateral", "rasante"])
+            break
+          }
           case "close": {
             const at = lutadores[diretor.foco]
             const df = lutadores[outro(diretor.foco)]
@@ -1622,7 +1830,7 @@
             pos = ca.clone().addScaledVector(dir, -0.35).addScaledVector(perp, 1.25).add(new V3(0, 0.36, 0))
             alvo = cd.clone().addScaledVector(dir, -0.24).add(new V3(0, 0.27, 0))
             fov = 36
-            if (t > 1.6) plano("lateral")
+            if (t > 0.85) plano("lateral")
             break
           }
           case "intervalo":
@@ -1666,16 +1874,18 @@
             alvo = new V3(0, 1, 0)
         }
         if (diretor.corte) {
-          camera.fov = fov
+          camera.fov = diretor.fov = fov
           diretor.pos.copy(pos)
           diretor.alvo.copy(alvo)
           diretor.corte = false
         } else {
-          const k = 1 - Math.exp(-dt * (diretor.plano === "close" ? 9 : 2.6))
+          const k = 1 - Math.exp(-dt * (diretor.plano === "close" ? 9 : LUTANDO.has(lutadores.a?.modo) ? 4.5 : 2.6))
           diretor.pos.lerp(pos, k)
           diretor.alvo.lerp(alvo, k)
         }
         camera.position.copy(diretor.pos)
+        // held by someone, not by a tripod
+        if (["lateral", "rasante", "ombro", "close"].includes(diretor.plano)) camera.position.add(tmp.set(Math.sin(ts * 1.9) + Math.sin(ts * 3.7) * 0.5, Math.sin(ts * 2.3 + 1) + Math.sin(ts * 4.1) * 0.4, 0).multiplyScalar(0.006))
         // ?olho=lado|cima|tras: a fixed eye on the fight, to check the moves
         if (OLHO) {
           const de = { lado: [0, 0.45, 2.1], cima: [0.01, 3, 0.6], tras: [-1.4, 0.7, -1.4], perto: [0.5, 0.4, 1.15] }[OLHO] ?? [0, 0.45, 2.1]
@@ -1695,7 +1905,10 @@
           camera.position.add(new V3((Math.random() - 0.5) * diretor.treme * 2, (Math.random() - 0.5) * diretor.treme * 2, 0))
           diretor.treme *= Math.exp(-dt * 9)
         }
-        camera.fov = lerp(camera.fov, fov, 1 - Math.exp(-dt * 4))
+        diretor.fov = lerp(diretor.fov ?? fov, fov, 1 - Math.exp(-dt * 4))
+        // a heavy one pulls the lens in for a blink
+        diretor.soco *= Math.exp(-dt * 8)
+        camera.fov = diretor.fov * (1 - 0.035 * Math.min(2, diretor.soco))
         camera.updateProjectionMatrix()
         camera.lookAt(diretor.alvo)
       }
@@ -1705,7 +1918,7 @@
         [0, () => {
           plano("abertura")
           $("faixa-topo").classList.add("on")
-          tocar("murmurio", 60 * 8)
+          tocar("murmurio")
         }],
         [0.8, () => $("apoio").classList.remove("fora")],
         [1.4, () => window.__mostrarApoio()],
@@ -1714,7 +1927,8 @@
         }],
         [1.5, () => {
           for (let i = 0; i < Math.round(30 * (APOIO.b / (APOIO.a + APOIO.b || 1))) + 6; i++) depois(Math.random() * 2.4 - INTRO + ts, () => jogarNota("b"))
-          tocar("torcida", 1.2, 3)
+          esquentar(0.35)
+          tocar("aplauso", 4, 0.7)
           animar("a", 0.7)
           animar("b", 0.7)
         }],
@@ -1723,14 +1937,16 @@
           $("apresentacao").classList.add("on")
           $("apresentacao").dataset.foco = "a"
           plano("apresenta", { foco: "a" })
-          tocar("torcida", 1.4, 1.8)
+          esquentar(0.5)
+          tocar("oh", 1, -0.6)
           animar("a", 0.9)
           tocarClipe(lutadores.a, "passinho", { dur: 1e9, transicao: 0.3 })
         }],
         [5.4, () => {
           $("apresentacao").dataset.foco = "b"
           plano("apresenta", { foco: "b" })
-          tocar("torcida", 1.4, 1.8)
+          esquentar(0.5)
+          tocar("oh", 1, 0.6)
           animar("b", 0.9)
           tocarClipe(lutadores.b, "passinho", { dur: 1e9, transicao: 0.3 })
         }],
@@ -1743,7 +1959,8 @@
             lutadores[k].modo = "encarando"
           }
           plano("frente_a_frente")
-          tocar("torcida", 1.8, 2.4)
+          esquentar(0.6)
+          tocar("rugido", 1, 4)
         }],
         [8.6, () => {
           $("apresentacao").classList.remove("on")
@@ -1774,7 +1991,12 @@
         while (proximo < fila.length && fila[proximo].t <= tf()) {
           const e = fila[proximo++]
           aplicar(e)
-          if (e.vida) barras(e.vida, e.folego)
+          if (e.vida) {
+            // the bar falls when the glove lands
+            if (e.tipo === "golpe") depois(ANTES, () => barras(e.vida, e.folego))
+            else barras(e.vida, e.folego)
+            for (const k of ["a", "b"]) if (lutadores[k]) lutadores[k].folego = e.folego[k]
+          }
         }
         for (let i = agendados.length - 1; i >= 0; i--)
           if (agendados[i].em <= tf()) {
@@ -1793,9 +2015,14 @@
           arena.desenharTelao(telaoLinha1, telaoLinha2)
           telaoUltimo = chaveTelao
         }
-        palco.ang = aproximarAngulo(palco.ang, palco.alvoAng, 1 - Math.exp(-dt * 1.2))
-        palco.centro.lerp(palco.alvoCentro, 1 - Math.exp(-dt * 0.8))
+        // the noise: up at once, down as the crowd calms, louder in the round's last seconds
+        const fervendo = round && !relogioParado && !terminou && fimDoRound - f < 9 ? 0.2 : 0
+        calor = Math.max(calorBase + fervendo, calor - dtReal * 0.16)
+        if (Math.abs(calor - calorDito) > 0.03) tocar("calor", (calorDito = calor))
+        palco.ang = aproximarAngulo(palco.ang, palco.alvoAng, 1 - Math.exp(-dt * 1.9))
+        palco.centro.lerp(palco.alvoCentro, 1 - Math.exp(-dt * 2.4))
         if (lutadores.a?.p.corpo && lutadores.b?.p.corpo) atualizarLutadores(dt)
+        while (aoPosar.length) aoPosar.shift()()
         atualizarArbitro(dt)
         for (const k of ["a", "b"]) animo[k] *= Math.exp(-dt * 0.55)
         if (lutadores.a && lutadores.b) plateia.olharPara(tmp2.copy(lutadores.a.pos).add(lutadores.b.pos).multiplyScalar(0.5).setY(ALTO + 0.6))
@@ -1803,7 +2030,9 @@
         arena.atualizar(ts, dt, animo)
         for (let i = impactos.length - 1; i >= 0; i--) {
           const x = impactos[i]
-          const k = (ts - x.t0) / x.dur
+          // its own clock: a star doesn't hang in the air through a slow motion
+          x.real += dtReal * Math.max(0.5, ritmo)
+          const k = x.real / x.dur
           if (k >= 1) {
             cena.remove(x.s)
             impactos.splice(i, 1)
@@ -1838,7 +2067,7 @@
           c.m.rotation.y += c.giro * 0.7 * dt
           if (c.m.position.y < 0.02) c.v.set(0, 0, 0)
         }
-        flashEl.style.opacity = ts < flashAte ? 0.55 : 0
+        flashEl.style.opacity = ts < flashAte ? 0.3 : 0
         atualizarCamera(dt)
         plateia.enquadrar(camera, H)
         if (!window.__semDesenho) render.render(cena, camera)
@@ -1886,6 +2115,9 @@
           p.assento = { levantar: medirAssento(b, "levantar"), sentar: medirAssento(b, "sentar") }
           b.acao("em_pe", { transicao: 0 })
           b.atualizar(0, { pronta: true })
+          p.apices = { boxe_esquiva: apice(b, "boxe_esquiva"), boxe_pendulo: apice(b, "boxe_pendulo") }
+          b.acao("em_pe", { transicao: 0 })
+          b.atualizar(0, { pronta: true })
           p.corpo = criarCorpo(b, { chao: ALTO, raioLuva: p === arbitro.p ? 0.03 : RAIO_LUVA })
           if (p !== arbitro.p) luva(p, p === lutadores.a.p ? VERMELHO : AZUL)
           else p.corpo.postura("quadro")
@@ -1895,7 +2127,6 @@
         arena.desenharTelao(telaoLinha1, telaoLinha2)
         window.__pronto = true
         if (!CAPTURA) {
-          addEventListener("pointerdown", abrirAudio, { once: true })
           abrirAudio()
           const laco = (t) => {
             quadro(t / 1000)
@@ -1951,8 +2182,8 @@
         async renderizarSom(dur) {
           const sr = 48000
           const off = new OfflineAudioContext(2, Math.ceil(sr * dur), sr)
-          const a = montarAudio(off)
-          for (const { nome, args, t } of sonsTocados) if (t / 1000 < dur) SONS[nome]?.(a, t / 1000 + 0.02, ...args)
+          const a = await montarSom(off, await baixarSons("./"), { volume: VOLUME })
+          for (const { nome, args, t } of sonsTocados) if (t / 1000 < dur) a.tocar(nome, t / 1000 + 0.015, ...args)
           const buf = await off.startRendering()
           const n = buf.length
           const wav = new DataView(new ArrayBuffer(44 + n * 4))
@@ -1981,7 +2212,7 @@
           return btoa(bin)
         },
       }
-      window.__ringue = { render, luta, lutadores, plateia, camera, plano, diretor, THREE, cena }
+      window.__ringue = { render, luta, lutadores, palco, arbitro, plateia, camera, plano, diretor, THREE, cena }
       comecar()
     </script>
   </body>

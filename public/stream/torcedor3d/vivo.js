@@ -33,7 +33,7 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mir
   "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator",
   "andar_solene", "trote", "sim", "chamar_da_grade", "arremessar", "vibrar", "alegria", "rir",
   "musculos", "pular_de_alegria", "acenar", "acenar_alto", "aperto_a", "aperto_b", "trocar_peso",
-  "boxe_guarda", "boxe_guarda_2", "boxe_jab", "boxe_direto", "boxe_gancho", "boxe_upper", "boxe_corpo", "boxe_bloqueio", "boxe_esquiva", "boxe_pendulo",
+  "boxe_guarda", "boxe_guarda_2", "boxe_jab", "boxe_direto", "boxe_gancho", "boxe_upper", "boxe_corpo", "boxe_um_dois", "boxe_tres", "boxe_tres_2", "boxe_gancho_direto", "boxe_corpo_upper", "boxe_gancho_d", "boxe_upper_2", "boxe_direto_2", "boxe_bloqueio", "boxe_esquiva", "boxe_pendulo",
   "apanhar_cabeca", "apanhar_peito", "apanhar_forte", "nocaute", "levantar_do_chao"])
 // and the seated ones (Quaternius's sitting idle and talk): placed by their hips, as Codex's `sentado`, on the seat
 // a scene gives them (scripts/criador.test.mjs keeps DE_PE and this together equal to the file)
@@ -265,10 +265,11 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     pronto,
     /**
      * The clip that plays: `sentado`, `mao_levantada`, `deitado`, the mannequin's `andar`, `pulo`… (a missing one
-     * falls back to `parado`), blended in from the pose before over `transicao` seconds (0: at once).
+     * falls back to `parado`), blended in from the pose before over `transicao` seconds (0: at once). `deNovo`: blended
+     * even into the clip already on, for a scene that starts it over.
      */
-    acao(nome, { transicao = 0.3 } = {}) {
-      if (nome === acaoAtual) return
+    acao(nome, { transicao = 0.3, deNovo = false } = {}) {
+      if (nome === acaoAtual && !deNovo) return
       if (ultimo && transicao > 0)
         mistura = { de: { q: ultimo.q.map((x) => x.clone()), p: ultimo.p.map((x) => x.clone()) }, quadril: quadril.position.clone(), desde: performance.now(), dur: transicao * 1000 }
       else mistura = null
