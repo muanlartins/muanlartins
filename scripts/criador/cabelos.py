@@ -749,6 +749,22 @@ def mecha_curta(m, raiz, ponta, largura, volume, desvio=0, mat=0):
     m.add(vertices, faces, mat)
 
 
+def penteado_em_v(m):
+    base = linha_padrao(51, 94, 127)
+    def linha(az):
+        return base(az) + 19 * max(0, 1 - abs(az)/26)
+    calota(m, linha, folga=.009)
+    # A continuous V at the hairline, then curved locks swept past the crown.
+    for s in (-1, 1):
+        for j,az in enumerate((8, 19, 32, 46, 58, 73, 88)):
+            mecha_curta(m, (s*az,linha(az)-5), (s*(166-j*8),40+j*10),
+                        .031,.039-j*.004,desvio=-s*14,mat=int(j in (1,5)))
+        mecha_curta(m,(s*72,63),(s*60,107),.016,.005)
+        for j in range(4):
+            mecha_curta(m,(s*(88+j*24),59),(s*(128+j*14),115+j*4),.026,.009,mat=int(j==1))
+    mecha_curta(m,(-3,50),(1,79),.018,.009,desvio=8,mat=1)
+
+
 def corte_baixo(m, frente, altura, volume):
     # Expose the ears. Keep the nape continuous beneath the shorter upper layer.
     def linha(az):
@@ -867,6 +883,7 @@ ESTILOS = {
     "cabelo-franja-em-camadas": dict(nome="Franja em camadas", f=franja_em_camadas),
     "cabelo-nuca-em-leque": dict(nome="Nuca em leque", f=nuca_em_leque),
     "cabelo-mechas-desfiadas": dict(nome="Mechas desfiadas", f=mechas_desfiadas),
+    "cabelo-penteado-em-v": dict(nome="Penteado em V", f=penteado_em_v),
     "cabelo-para-tras": dict(nome="Mechas para trás", f=penteado_para_tras),
     "cabelo-franja-partida": dict(nome="Franja partida", f=franja_de_heroi),
     "cabelo-pontas-altas": dict(nome="Pontas altas", f=pontas_altas),

@@ -1,13 +1,9 @@
 {
   "v": 1,
-  "pele": "#74c7e6",
+  "pele": "#71c6dc",
   "corpo": {
-    "forte": 0.87,
-    "cheinho": 0.11,
-    "pernas": 0.76,
-    "quadril": 0.24,
-    "altura": 0.92,
-    "compacto": 2.25
+    "altura": 0.97,
+    "compacto": 2.2
   },
   "rosto": {
     "olhos": "grande",
@@ -15,48 +11,20 @@
     "boca": "sorriso"
   },
   "pecas": {
-    "cima": {
-      "id": "bracos-de-mascote",
-      "cores": [
-        "#74c7e6",
-        "#fff6d9"
-      ]
-    },
-    "baixo": {
-      "id": "short",
-      "cores": [
-        "#74c7e6",
-        "#74c7e6"
-      ]
-    },
-    "pes": {
-      "id": "pes-de-mascote",
-      "cores": [
-        "#74c7e6",
-        "#fff6d9"
-      ]
-    },
-    "peito": {
-      "id": "barriga-de-mascote",
-      "cores": [
-        "#74c7e6",
-        "#ffdc92"
-      ]
-    },
     "chapeu": {
-      "id": "capuz-de-tartaruga",
+      "id": "mascara-de-casco",
       "cores": [
-        "#74c7e6",
-        "#422334",
-        "#ffffff"
+        "#71c6dc",
+        "#a75b64",
+        "#251e30"
       ]
     },
-    "costas": {
-      "id": "casco-com-cauda",
+    "cima": {
+      "id": "traje-de-casco",
       "cores": [
-        "#a95e37",
-        "#fff8dd",
-        "#74c7e6"
+        "#71c6dc",
+        "#ffe0a3",
+        "#a15938"
       ]
     }
   },

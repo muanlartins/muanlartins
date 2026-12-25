@@ -1,13 +1,9 @@
 {
   "v": 1,
-  "pele": "#79d4b8",
+  "pele": "#70ceae",
   "corpo": {
-    "forte": 0.87,
-    "cheinho": 0.11,
-    "pernas": 0.76,
-    "quadril": 0.24,
-    "altura": 0.92,
-    "compacto": 2.38
+    "altura": 0.97,
+    "compacto": 2.2
   },
   "rosto": {
     "olhos": "grande",
@@ -15,115 +11,23 @@
     "boca": "sorriso"
   },
   "pecas": {
-    "cima": {
-      "id": "bracos-de-mascote",
-      "cores": [
-        "#79d4b8",
-        "#fff6d9"
-      ]
-    },
-    "baixo": {
-      "id": "short",
-      "cores": [
-        "#79d4b8",
-        "#79d4b8"
-      ]
-    },
-    "pes": {
-      "id": "pes-de-mascote",
-      "cores": [
-        "#79d4b8",
-        "#fff6d9"
-      ]
-    },
-    "peito": {
-      "id": "barriga-de-mascote",
-      "cores": [
-        "#79d4b8",
-        "#93e1c5"
-      ]
-    },
     "chapeu": {
-      "id": "capuz-de-broto",
+      "id": "mascara-de-broto",
       "cores": [
-        "#79d4b8",
-        "#9b284d",
-        "#fffdf7"
+        "#70ceae",
+        "#277768",
+        "#b52e49"
       ]
     },
-    "costas": {
-      "id": "bulbo-de-folhas",
+    "cima": {
+      "id": "traje-de-broto",
       "cores": [
-        "#70b35a",
-        "#95d16c",
-        "#3e844e"
+        "#70ceae",
+        "#277768",
+        "#5fa761"
       ]
     }
   },
-  "livre": [
-    {
-      "forma": "esfera",
-      "osso": "cabeca",
-      "pos": [
-        0.022,
-        0.266,
-        0.172
-      ],
-      "rot": [
-        -25,
-        4,
-        14
-      ],
-      "esc": [
-        0.048,
-        0.028,
-        0.011
-      ],
-      "cor": "#257969",
-      "espelho": false
-    },
-    {
-      "forma": "esfera",
-      "osso": "cabeca",
-      "pos": [
-        -0.058,
-        0.242,
-        0.181
-      ],
-      "rot": [
-        -22,
-        -13,
-        -23
-      ],
-      "esc": [
-        0.027,
-        0.019,
-        0.012
-      ],
-      "cor": "#257969",
-      "espelho": false
-    },
-    {
-      "forma": "esfera",
-      "osso": "cabeca",
-      "pos": [
-        -0.014,
-        0.205,
-        0.197
-      ],
-      "rot": [
-        -17,
-        -9,
-        23
-      ],
-      "esc": [
-        0.018,
-        0.012,
-        0.01
-      ],
-      "cor": "#257969",
-      "espelho": false
-    }
-  ],
+  "livre": [],
   "gorroAutomatico": false
 }

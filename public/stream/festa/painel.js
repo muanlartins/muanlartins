@@ -12,6 +12,9 @@
 //   banho, vagas: [{ login, pedido, painel, desde }], fila }], pessoas, online, em }. The Atividades section (Luan,
 //   2026-12-15: "As interatividades de cada pessoa com cada atividade precisam ser controladas pelo painel") shows who
 //   plays what and who waits, and sends { atividade: { id, acao: "colocar"|"tirar"|"desenfileirar", vaga, login } }.
+//   Its `banheiro` ([{ login, tipo, dentro, fase, painel }], the one in the lavabo first, then the line) is the
+//   Banheiro section's (Luan, 2026-12-18: he picks who goes), which sends { banheiro: { acao: "levar"|"tirar", login,
+//   tipo: 1|2 } }.
 //
 // montarPainelFesta(raiz) draws it into raiz; estadoDaFesta() is the scene's latest word (the dock's status line).
 // the baked house's rooms, in the order he walks them (the lavabo is no outing)
@@ -152,6 +155,20 @@ const CSS = `
   padding: 0 6px;
   font-size: 12px;
 }
+.painel-festa .banheiro {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  gap: 6px;
+}
+.painel-festa .no-banheiro {
+  display: grid;
+  gap: 4px;
+  margin-top: 6px;
+}
+.painel-festa .no-banheiro .vaga span.n {
+  font-weight: 700;
+  color: var(--amarelo);
+}
 .painel-festa .vazia {
   padding: 10px;
   border: 1px dashed rgb(133 167 255 / 0.45);
@@ -194,6 +211,13 @@ export function montarPainelFesta(raiz) {
     <h2>Atividades <small>quem joga o quê; o chat entra na fila com o comando</small></h2>
     <datalist id="festa-pessoas"></datalist>
     <div class="atividades" id="festa-atividades"><p class="vazia">As atividades começam quando a festa enche (ou 30 s depois de abrir a cena).</p></div>
+    <h2>Banheiro <small>leva alguém ao lavabo; o chat vai com !banheiro, !xixi ou !cocô</small></h2>
+    <div class="banheiro">
+      <input id="festa-banheiro-login" type="text" list="festa-pessoas" placeholder="nick de quem vai" aria-label="Nick de quem vai ao banheiro" />
+      <button type="button" data-banheiro="1" class="primario">Nº 1</button>
+      <button type="button" data-banheiro="2" class="primario">Nº 2</button>
+    </div>
+    <div class="no-banheiro" id="festa-banheiro"><p class="vazia">Ninguém no banheiro.</p></div>
     <h2>Parabéns <small>todo mundo em volta do bolo</small></h2>
     <div class="parabens">
       <input id="festa-parabens-nome" type="text" maxlength="32" placeholder="Pra quem (um login, ou &quot;100 seguidores&quot;)" />
@@ -280,6 +304,40 @@ export function montarPainelFesta(raiz) {
     enviar({ parabens: { nome, motivo: raiz.querySelector("#festa-parabens-motivo").value.trim() } })
   })
 
+  // ---------- the lavabo ----------
+  const campoBanheiro = raiz.querySelector("#festa-banheiro-login")
+  for (const b of raiz.querySelectorAll("[data-banheiro]"))
+    b.addEventListener("click", () => {
+      const login = campoBanheiro.value.trim()
+      if (!login) return campoBanheiro.focus()
+      enviar({ banheiro: { acao: "levar", login, tipo: Number(b.dataset.banheiro) } })
+      campoBanheiro.value = ""
+    })
+  campoBanheiro.addEventListener("keydown", (ev) => ev.key === "Enter" && raiz.querySelector('[data-banheiro="1"]').click())
+  const noBanheiro = raiz.querySelector("#festa-banheiro")
+  let ultimoBanheiro = ""
+  function mostrarBanheiro() {
+    const a = ler("festa:atividades")
+    const lista = a?.banheiro ?? []
+    const json = JSON.stringify(lista)
+    if (json === ultimoBanheiro) return
+    ultimoBanheiro = json
+    const FASE = { andando: "indo", fila: "na fila", virando: "entrando", sentando: "sentando", sentado: "no vaso", levantando: "descarga", lavando: "lavando as mãos" }
+    noBanheiro.innerHTML = lista.length
+      ? lista
+          .map(
+            (e, i) => `<div class="vaga"><span class="quem"><span class="n">Nº ${e.tipo}</span> ${esc(e.login)}<span class="selo">${e.dentro ? FASE[e.fase] ?? "" : `${i}º na fila`}${e.painel ? " · posto pelo painel" : ""}</span></span><span></span><button type="button" data-tirar-banheiro="${esc(e.login)}">Tirar</button></div>`,
+          )
+          .join("")
+      : `<p class="vazia">Ninguém no banheiro.</p>`
+  }
+  noBanheiro.addEventListener("click", (ev) => {
+    const b = ev.target.closest("[data-tirar-banheiro]")
+    if (b) enviar({ banheiro: { acao: "tirar", login: b.dataset.tirarBanheiro } })
+  })
+  addEventListener("storage", (ev) => ev.key === "festa:atividades" && mostrarBanheiro())
+  setInterval(mostrarBanheiro, 2000)
+
   // ---------- the activities ----------
   const lista = raiz.querySelector("#festa-atividades")
   let editando = null // "id|vaga" whose login box is open
@@ -354,6 +412,7 @@ export function montarPainelFesta(raiz) {
   addEventListener("storage", (ev) => ev.key === "festa:atividades" && mostrarAtividades())
   setInterval(mostrarAtividades, 3000)
   mostrarAtividades()
+  mostrarBanheiro()
 
   function mostrar() {
     const e = estadoDaFesta()

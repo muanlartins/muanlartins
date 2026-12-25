@@ -223,7 +223,20 @@ cinema.update(monitoring_type=MONITOR_AND_OUTPUT)
 cinema_window = source("window_capture", "Cinema · Janela", {"window": "Brave:Chrome_WidgetWin_1:brave.exe", "method": 2,
                                                              "cursor": False, "client_area": True})
 SCREEN_AT = {"pos": (32, 32), "bounds": (1408, 792), "scale_filter": "bicubic", "visible": False}
+# The same window in the Aula's projector (2026-12-18), under "Tela · Aula" at the picture's box on the whiteboard
+# (aula.html's PROJECAO_NA_TELA, also written to `aula:projetor:cena`); the Sala dock's Aula tab shows it while the
+# projector shows "Meu navegador" (and puts it there itself in an OBS without it).
+PROJECTION_AT = {"pos": (639, 79), "bounds": (782, 449), "scale_filter": "bicubic", "visible": False}
 in_cinema = {"pos": (1472, 32), "bounds": (416, 234)}
+# The Teatro (2026-12-18; Luan, through the Oficina: "um momento da fofoca… alguém do chat entra em destaque pra contar
+# uma novidade", then "como um teatro mesmo, parecido com a cena do cinema, com um palco de madeira e holofotes"): a
+# small theatre in 3D (teatro.html), the chat seated with their backs to us; "!fofoca <texto>" queues a viewer, who
+# walks on stage under the spots with the line on a card, and the house votes "!riu" or "!tomate" (confetti, or the
+# performer red all over). The Sala dock's Teatro tab (teatro/painel.js) runs it. The camera where the Cinema's is,
+# its frame drawn by the page; the page's sounds (drum roll, laughs, splats, boos) to the stream and his headphones.
+theatre = browser("Tela · Teatro", "teatro.html")
+theatre["settings"]["reroute_audio"] = True
+theatre.update(monitoring_type=MONITOR_AND_OUTPUT)
 
 
 def stand(name, page):
@@ -241,7 +254,7 @@ crowd = stand("Torcida", "torcida.html")
 # On with the Partidas dock's "Legendas ao vivo", and by themselves while a Twitch ad break runs (the Anúncios dock).
 captions = browser("Legendas", "legendas.html")
 captions["settings"]["fps"] = 30
-CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Respiração", "Já volto", "Fim"}
+CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Respiração", "Já volto", "Fim"}
 valorant_crowd = stand("Torcida · Valorant", "torcida.html?jogo=valorant")
 various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Celeste's overlay (Luan, 2026-11-22, made during its first live), the first framed one: Celeste's 320×180 five
@@ -531,7 +544,7 @@ court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # the Efeitos dock asking it to hold. Permission 2 lets a page that opened already on the air ask which scene is on
 # (getCurrentScene). What a page kept only in memory went to the sources' shared storage with it (the Tribunal's cell,
 # the Terapia's patient); the Campeonato stays alive (its post-game lives in memory, and it's mostly HTML).
-LOAD_ON_AIR = (party, court_back, court, cinema, workshop, workshop_front, classroom, therapy, podcast)
+LOAD_ON_AIR = (party, court_back, court, cinema, theatre, workshop, workshop_front, classroom, therapy, podcast)
 for page in LOAD_ON_AIR:
     page["settings"].update(shutdown=True, webpage_control_level=2)
     SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0].update(shutdown=True, webpage_control_level=2)
@@ -621,7 +634,7 @@ scenes = [
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
-    scene("Aula", (camera, in_therapy), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+    scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["workshop"]), (workshop_front, {}), *alerts_in_class, pix_in_class,
           (rain, {})),
@@ -631,6 +644,8 @@ scenes = [
     scene("Festa", (party, {}), *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Cinema", (cinema_window, SCREEN_AT), (cinema, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
+    scene("Teatro", (theatre, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
+          *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
@@ -640,7 +655,7 @@ scenes = [
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
 # shows one (Brave's sound with "Cinema · Janela", Discord's for a call watching along).
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Oficina": {"Discord"}, "Tribunal": {"Discord"}, "Respiração": {"Discord"},
-          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}}
+          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
     if each["name"] in CAPTIONS_IN:
@@ -685,7 +700,7 @@ collection = {
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
                          various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_front, court_back, court, calm, call_in_game, call_in_talk, podcast,
-                         cinema, cinema_window, captions, curtain] + apps + sounds
+                         cinema, cinema_window, theatre, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,

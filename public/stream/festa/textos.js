@@ -57,6 +57,26 @@ export const ATIVIDADES = {
   balanco: { nome: "Balanço", cmd: ["!balanco", "!balanço"] },
 }
 
+// The lavabo (festa/banheiro.js): the chat's !banheiro (random), !xixi and !cocô, or the dock's Banheiro. A cartoon:
+// the words over the scene, never anything shown.
+export const BANHEIRO = {
+  cmd: { "!banheiro": 0, "!xixi": 1, "!cocô": 2, "!coco": 2 }, // the command → its number (0: the house picks)
+  n1: "Nº 1", // the badge over whoever goes for number 1
+  n2: "Nº 2",
+  ocupado: "OCUPADO", // the sign over the door while someone is in
+  naFila: (n) => (n === 1 ? "1 na fila" : `${n} na fila`),
+  alivio: "Aaaah…", // number 1's end
+  forca: "HN", // number 2's strain: HNNNG
+  ploft: "PLOFT!",
+  descarga: "FLUSH!",
+  jornal: "JORNAL DA FESTA", // the newspaper read on the toilet
+  manchete: "Festa bomba no canal",
+  foi: "{nome} foi ao banheiro ({numero})",
+  fila: "{nome} na fila do banheiro ({vez}º)",
+  ja: "{nome} já está no banheiro",
+  lotado: "Banheiro lotado, {nome}! Tenta daqui a pouco",
+}
+
 // What the screen says back to the chat's commands (a line by the person's name, bottom left)
 export const RESPOSTAS = {
   entrou: "{nome} foi pra {atividade}",
@@ -71,10 +91,11 @@ export const COMANDOS = [
   { cmd: "!ir cozinha", diz: "anda até um lugar: sala, cozinha, jogos, varanda, piscina, pista, quintal" },
   { cmd: "!sinuca", diz: "entra na vez de uma atividade: !pingpong, !pebolim, !dj, !danca, !churrasco, !comer, !nadar, !sol, !rede, !balanco" },
   { cmd: "!banho", diz: "põe roupa de banho e vai pra piscina (!roupa volta)" },
+  { cmd: "!banheiro", diz: "vai ao banheiro (!xixi ou !cocô pra escolher)" },
   { cmd: "Pix", diz: "chega pizza pra todo mundo, com o seu nome" },
 ]
 export const CARTAO = "Como participar" // the card's title
-export const CARTAO_CURTO = "!ir · !sinuca · !danca · !nadar · !banho" // folded, after the title
+export const CARTAO_CURTO = "!ir · !sinuca · !danca · !nadar · !banho · !banheiro" // folded, after the title
 // over each activity on the screen, under its command
 export const NA_FILA = (n) => (n === 1 ? "1 na fila" : `${n} na fila`)
 

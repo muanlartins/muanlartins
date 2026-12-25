@@ -337,6 +337,7 @@
             const scene = await request("GetCurrentProgramScene")
             if (scene) {
               changed(scene.sceneName)
+              cenaNoAr = scene.sceneName
               localStorage.setItem("obs:programa", JSON.stringify({ cena: scene.sceneName, em: Date.now() }))
             }
             // the scenes' heavy pages, read ahead so a switch asks the Cortina at once
@@ -423,7 +424,7 @@
       // stinger opens on it holding while the new scene's pages load; it opens once they say they're ready. A switch
       // to a scene with nothing to load asks too, which only matters if it's still closed (a switch away mid-load).
       // `obs:programa` tells the pages which scene is on, for one that opened already on the air.
-      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "oficina.html", "aula.html", "consultorio.html", "podcast.html"])
+      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "oficina.html", "aula.html", "consultorio.html", "podcast.html", "teatro.html"])
       const CORTINA = "Cortina"
       const doCena = new Map() // scene → { paginas, cortina }: its heavy pages that shut down off the air, and whether it has the Cortina
       async function lerCena(scene) {
@@ -443,8 +444,23 @@
         }
         const info = { paginas, cortina: itens.some((i) => i.sourceName === CORTINA && i.sceneItemEnabled) }
         doCena.set(scene, info)
+        publicarCenas()
         return info
       }
+      // the map for the Cortina, which closes on OBS's own scene event with it (this dock's came 1.6 s late, 12-18)
+      let publicando = 0
+      function publicarCenas() {
+        clearTimeout(publicando)
+        publicando = setTimeout(() => {
+          try {
+            localStorage.setItem("cortina:cenas", JSON.stringify({ cenas: Object.fromEntries(doCena), em: Date.now() }))
+          } catch {}
+        }, 300)
+      }
+      // when each heavy page last left the air: a load of it from before then is an earlier visit's
+      const saiuDoAr = new Map()
+      const DOCK_DESDE = Date.now()
+      let cenaNoAr = null
       async function cortinaNaTroca(scene) {
         const em = Date.now()
         try {
@@ -452,11 +468,22 @@
         } catch {}
         // the scene as last read, at once (the Cortina has ~0.35 s to start closing under the stinger), then read again for the next time
         const cache = doCena.get(scene)
+        const anterior = cenaNoAr
+        cenaNoAr = scene
         const info = cache ?? (await lerCena(scene))
         if (cache) lerCena(scene)
+        for (const p of doCena.get(anterior)?.paginas ?? []) if (!info?.paginas?.includes(p)) saiuDoAr.set(p, em)
         if (!info?.cortina) return
-        // `desde`: a load that began before this switch is an earlier visit's (the page shows from the transition's start, a moment before this event)
-        const pedido = { id: `${em}-${Math.random().toString(36).slice(2, 8)}`, cena: scene, paginas: info.paginas, desde: em - 1500, em }
+        // `desdes`: a page's load that began before it last left the air is an earlier visit's (it shuts down as it
+        // leaves). Until 12-18 the bar was 1.5 s before this event, which came 1.6 s after the switch while a scene
+        // loaded, so every new load counted as old and each heavy scene held the Cortina's full 60 s.
+        const desdes = Object.fromEntries(
+          info.paginas.map((p) => {
+            const s = saiuDoAr.get(p) ?? DOCK_DESDE
+            return [p, em - s < 4000 ? 0 : s]
+          }),
+        )
+        const pedido = { id: `${em}-${Math.random().toString(36).slice(2, 8)}`, cena: scene, paginas: info.paginas, desdes, em }
         try {
           localStorage.setItem("cortina:pedido", JSON.stringify(pedido))
         } catch {}

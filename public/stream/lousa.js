@@ -19,12 +19,24 @@
 
 export const LARG = 2048
 export const ALT = 1024
-export const CORES = [
+// Which board: the whiteboard and its markers (Luan, 2026-12-18: "modernizar a sala de aula… um quadro de caneta"),
+// or the chalkboard it was until then (`QUADRO = "giz"` brings it back whole: slate, chalk, dust).
+export const QUADRO = "branco"
+export const BRANCO = QUADRO === "branco"
+// A stroke keeps its colour's place in the list, so a drawing from the chalkboard comes out in the markers' colours.
+const CORES_GIZ = [
   ["Branco", "#f3f0e6"],
   ["Amarelo", "#ffe17d"],
   ["Rosa", "#ffa3c6"],
   ["Azul", "#a6d3ff"],
 ]
+const CORES_CANETA = [
+  ["Preto", "#1c2333"],
+  ["Azul", "#1d4fd8"],
+  ["Vermelho", "#d7322b"],
+  ["Verde", "#178a4a"],
+]
+export const CORES = BRANCO ? CORES_CANETA : CORES_GIZ
 // The chalk's width, the eraser's (× 3.4) and the text's size, per size picked.
 export const ESPESSURAS = [8, 15, 28]
 export const TEXTO = [64, 96, 150]
@@ -119,10 +131,31 @@ function graoDaLousa() {
   return c
 }
 
-/** The slate itself: a deep green, darker at the edges, old wipes' clouds and a few long scratches. */
+/** The board itself: the whiteboard's glossy white, or the slate's deep green, darker at the edges. */
 export function desenharArdosia(c) {
   const g = c.getContext("2d")
   const { width: w, height: h } = c
+  if (BRANCO) {
+    // Off-white, a touch cooler at the bottom, and the room's light as a soft diagonal sheen across it.
+    const fundo = g.createLinearGradient(0, 0, 0, h)
+    fundo.addColorStop(0, "#fbfcfd")
+    fundo.addColorStop(1, "#eef1f5")
+    g.fillStyle = fundo
+    g.fillRect(0, 0, w, h)
+    g.save()
+    g.translate(w * 0.62, h * 0.5)
+    g.rotate(-0.5)
+    const brilho = g.createLinearGradient(-w * 0.12, 0, w * 0.12, 0)
+    brilho.addColorStop(0, "rgba(255,255,255,0)")
+    brilho.addColorStop(0.5, "rgba(255,255,255,0.9)")
+    brilho.addColorStop(1, "rgba(255,255,255,0)")
+    g.fillStyle = brilho
+    g.fillRect(-w * 0.12, -h, w * 0.24, h * 2)
+    g.fillStyle = "rgba(205,213,224,0.35)"
+    g.fillRect(-w * 0.2, -h, w * 0.02, h * 2)
+    g.restore()
+    return
+  }
   g.fillStyle = "#1e3b30"
   g.fillRect(0, 0, w, h)
   const v = g.createRadialGradient(w / 2, h / 2, h * 0.2, w / 2, h / 2, w * 0.62)
@@ -202,9 +235,16 @@ export function desenharTraco(g, t, k = 1) {
     g.globalAlpha = 0.9
     g.lineWidth = w
     g.stroke()
-    // The smudge a sponge leaves: a faint pale veil, streaked.
+    // The smudge a sponge leaves: a faint pale veil, streaked (a marker's: a grey ghost).
     g.globalCompositeOperation = "source-over"
     g.globalAlpha = 1
+    if (BRANCO) {
+      g.strokeStyle = "rgba(120,130,150,0.035)"
+      g.lineWidth = w * 1.1
+      g.stroke()
+      g.restore()
+      return
+    }
     g.strokeStyle = "rgba(225,235,228,0.045)"
     g.lineWidth = w * 1.1
     g.stroke()
@@ -212,6 +252,11 @@ export function desenharTraco(g, t, k = 1) {
     g.lineWidth = w * 0.35
     g.setLineDash([w * 0.6, w * 0.4])
     g.stroke()
+    g.restore()
+    return
+  }
+  if (BRANCO) {
+    desenharCaneta(g, t, cor)
     g.restore()
     return
   }
@@ -281,6 +326,33 @@ export function desenharTraco(g, t, k = 1) {
   g.restore()
 }
 
+/** A marker's stroke: solid ink, a little thinner where it ran fast, a darker drop where it starts and ends. */
+function desenharCaneta(g, t, cor) {
+  g.lineCap = g.lineJoin = "round"
+  g.fillStyle = g.strokeStyle = cor
+  if (t.t === "x") {
+    if (!t.s) return
+    g.font = fonte(TEXTO[t.w] ?? TEXTO[1])
+    g.textBaseline = "alphabetic"
+    g.globalAlpha = 0.96
+    g.fillText(t.s, t.p[0], t.p[1])
+    return
+  }
+  const lw = (ESPESSURAS[t.w] ?? ESPESSURAS[1]) * 0.78
+  g.globalAlpha = 0.94
+  g.lineWidth = lw
+  caminho(g, t.p, 0, 0)
+  g.stroke()
+  // the ink pooled where the tip rested
+  g.globalAlpha = 0.35
+  const n = t.p.length
+  for (const [x, y] of [[t.p[0], t.p[1]], [t.p[n - 2], t.p[n - 1]]]) {
+    g.beginPath()
+    g.arc(x, y, lw * 0.52, 0, Math.PI * 2)
+    g.fill()
+  }
+}
+
 /**
  * A board: the slate, the chalk layer and the picture of both with the stroke being drawn (`saida`), at `escala` of
  * board space (the dock's is smaller). `refazer(lista)` draws a whole drawing again; `somar(traco)` adds one;
@@ -339,6 +411,38 @@ export function criarLousa(escala = 1) {
     } else gSaida.drawImage(giz, 0, 0)
     sobre?.(gSaida)
   }
+  // The same picture as two layers, for the Aula's projector (2026-12-18), which shows its picture between them: the
+  // board (`fundo`: the white or the slate, with the smudge) and what's written on it (`tinta`, see-through elsewhere).
+  let fundo = null, gFundo = null, tinta = null, gTinta = null
+  function camadas() {
+    if (!fundo) {
+      fundo = tela(w, h)
+      gFundo = fundo.getContext("2d")
+      tinta = tela(w, h)
+      gTinta = tinta.getContext("2d")
+    }
+    return { fundo, tinta }
+  }
+  function comporCamadas(atual, sobre = null) {
+    camadas()
+    gFundo.globalAlpha = 1
+    gFundo.drawImage(ardosia, 0, 0)
+    if (manchaAlfa > 0) {
+      gFundo.globalAlpha = manchaAlfa * MANCHA
+      gFundo.drawImage(mancha, 0, 0)
+      gFundo.globalAlpha = 1
+    }
+    gTinta.globalCompositeOperation = "copy"
+    if (atual?.p?.length) {
+      gVivo.globalCompositeOperation = "copy"
+      gVivo.drawImage(giz, 0, 0)
+      gVivo.globalCompositeOperation = "source-over"
+      desenharTraco(gVivo, atual, escala)
+      gTinta.drawImage(vivo, 0, 0)
+    } else gTinta.drawImage(giz, 0, 0)
+    gTinta.globalCompositeOperation = "source-over"
+    sobre?.(gTinta)
+  }
   /** The scene's sponge along a path: it takes all the chalk under it (`largura` wide) and leaves a pale smudge, on
    * its own layer; the list stays as it is. */
   function esfregar(p, largura) {
@@ -356,7 +460,7 @@ export function criarLousa(escala = 1) {
     gMancha.setTransform(escala, 0, 0, escala, 0, 0)
     gMancha.lineCap = gMancha.lineJoin = "round"
     caminho(gMancha, p, 0, 0)
-    gMancha.strokeStyle = "#e1ebe4"
+    gMancha.strokeStyle = BRANCO ? "#8f9bb0" : "#e1ebe4"
     gMancha.lineWidth = largura * 0.92
     gMancha.stroke()
     gMancha.globalCompositeOperation = "destination-out"
@@ -379,7 +483,7 @@ export function criarLousa(escala = 1) {
     gMancha.clearRect(0, 0, w, h)
     manchaAlfa = 1
   }
-  return { saida, ardosia, giz, refazer, somar, seguir, compor, esfregar, secar, zerar, zerarLista, tracos: () => tracos, escala }
+  return { saida, ardosia, giz, camadas, refazer, somar, seguir, compor, comporCamadas, esfregar, secar, zerar, zerarLista, tracos: () => tracos, escala }
 }
 
 /** The stored drawing (`aula:lousa`), or an empty one. */

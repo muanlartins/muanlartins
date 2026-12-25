@@ -86,8 +86,9 @@
       import { deBanho, ehBanhista, temBanho } from "./festa/banho.js"
       import { criarEntrega, caixasDe, VAN_DE } from "./festa/entrega.js"
       import { criarConversas } from "./festa/conversas.js"
-      import { PIZZA, COMANDOS, CARTAO, CARTAO_CURTO, ATIVIDADES, RESPOSTAS, NA_FILA } from "./festa/textos.js"
+      import { PIZZA, COMANDOS, CARTAO, CARTAO_CURTO, ATIVIDADES, RESPOSTAS, NA_FILA, BANHEIRO } from "./festa/textos.js"
       import { criarAtividades } from "./festa/atividades.js"
+      import { criarBanheiro } from "./festa/banheiro.js"
       import { criarAneis } from "./festa/destaque.js"
       import { criarParabens } from "./festa/parabens.js"
       import { criarTv } from "./festa/tv.js"
@@ -232,6 +233,8 @@
       const torcida = new Set()
       // the activities' queue and the dock's hand on them (festa/atividades.js, made with the rooms' life below)
       let atividades = null
+      // the lavabo (festa/banheiro.js), made with the activities below
+      let banheiro = null
       // The first batch, for the Cortina: the Festa is ready to be seen once the house, Luan and the first LEVA people
       // to come in (the chat online first, then the torcida, as they enter) have their characters, never the whole
       // torcida (up to 150), and 25 s after the page opened whatever is in (`ficarPronta`). The rest keep coming under
@@ -349,6 +352,7 @@
         if (remoto.pizza) entrega.pedir({ nome: remoto.nome || "teste", centavos: remoto.pizza })
         if (remoto.parabens) cantarParabens(remoto.parabens)
         if (remoto.atividade) mexerNaAtividade(remoto.atividade)
+        if (remoto.banheiro) mexerNoBanheiro(remoto.banheiro)
         if ("seguir" in remoto) seguirAlguem(remoto.seguir)
         if (remoto.x || remoto.y || remoto.girar || remoto.zoom) tocou()
       })
@@ -490,6 +494,10 @@
       async function comando(login, texto) {
         const [cmd, arg = ""] = texto.trim().toLowerCase().split(/\s+/)
         if (!gente.pessoas.has(login)) return false
+        // the lavabo (festa/banheiro.js): !banheiro, !xixi, !cocô
+        if (cmd in BANHEIRO.cmd) return levarAoBanheiro(login, BANHEIRO.cmd[cmd])
+        // in the lavabo or its line: nothing else until they're back
+        if (banheiro?.ocupado(login)) return false
         // an activity: its queue (festa/atividades.js); a pool's in swimwear first
         if (ATIVIDADE_DE[cmd] && atividades) {
           const id = ATIVIDADE_DE[cmd]
@@ -534,7 +542,34 @@
         }
         return false
       }
-      const COMANDOS_DA_FESTA = new Set(["!ir", "!danca", "!dança", "!banho", "!roupa", ...Object.keys(ATIVIDADE_DE)])
+      const COMANDOS_DA_FESTA = new Set(["!ir", "!danca", "!dança", "!banho", "!roupa", ...Object.keys(ATIVIDADE_DE), ...Object.keys(BANHEIRO.cmd)])
+      // to the lavabo (the chat's command, the dock's pick): `tipo` 1, 2 or 0 (the house picks); one in swimwear dresses first
+      async function levarAoBanheiro(login, tipo, { painel = false } = {}) {
+        if (!banheiro) return false
+        const p = gente.pessoas.get(login)
+        if (p?.banho && !banheiro.ocupado(login) && roupas.get(login)) {
+          atividades?.liberar(login)
+          await vestirRoupa(login)
+        }
+        const r = banheiro.levar(login, tipo, { painel })
+        if (!r) return false
+        const numero = r.tipo === 1 ? BANHEIRO.n1 : BANHEIRO.n2
+        avisar(r.ja ? BANHEIRO.ja : r.lotado ? BANHEIRO.lotado : r.entrou ? BANHEIRO.foi : BANHEIRO.fila, { nome: login, vez: r.vez, numero })
+        publicarAtividades(true)
+        return !r.lotado
+      }
+      // out of swimwear (into the lavabo dressed): resolves once they wear their clothes
+      async function vestirRoupa(login) {
+        const r = roupas.get(login)
+        const p = gente.pessoas.get(login)
+        if (!r || !p?.banho) return
+        if (!temBanho(await catalogo)) {
+          p.banho = false
+          return
+        }
+        gente.trocar(login, { cor: r.cor, banho: false }, r.ref)
+        for (let i = 0; i < 40 && gente.pessoas.get(login)?.banho; i++) await new Promise((ok) => setTimeout(ok, 250))
+      }
       // into swimwear (the chat's !nadar/!sol, the dock's pick for the pool): resolves once they wear it
       async function vestirBanho(login) {
         const r = roupas.get(login)
@@ -666,6 +701,16 @@
           raioNome.far = dist
           if (raioNome.intersectObjects(casa.paredes, false).some((h) => h.object.userData.opacidade > 0.5)) ocultos.add(p.login)
         }
+      }
+      // whether a point of the world shows on screen: near enough and no wall standing in front of it (the lavabo's
+      // cartoon, festa/banheiro.js)
+      function visivel(ponto, longe = 18) {
+        const d = ponto.clone().sub(camera.position)
+        const dist = d.length()
+        if (dist > longe) return false
+        raioNome.set(camera.position, d.normalize())
+        raioNome.far = dist
+        return !raioNome.intersectObjects(casa.paredes, false).some((h) => h.object.userData.opacidade > 0.5)
       }
       // `aoVivo`: whoever is in the chat now, a red dot before their name (pulsing, a white ring round it)
       const VERMELHO_AO_VIVO = "#b53031" // stream.css's --loss
@@ -1050,6 +1095,7 @@
           placa(p.login, x, y, { tam, aoVivo: online.has(p.login) })
           if (fala) balao(p.fala.texto, x, y - tam * 1.6)
         }
+        banheiro?.desenhar(hud, naTela, t, visivel)
         // the room he's in, top left (the plate)
         const c = cam.modo === "drone" ? null : comodoEm(eu.x, eu.z)
         const nomeComodo = cam.modo === "drone" ? "Passeio pela festa" : (c?.nome ?? "Rua")
@@ -1170,6 +1216,22 @@
       let vida = null
       atividades = ASSADA ? criarAtividades({ vida: () => vida, gente, online, extra, textos: ATIVIDADES }) : null
       const pedirConvidados = (n, o) => atividades.pedirConvidados(n, o)
+      // the lavabo (festa/banheiro.js): the baked house's only
+      banheiro = ASSADA ? criarBanheiro({ cena, nav, gente, atividades, cam, textos: BANHEIRO }) : null
+      // the dock's Banheiro: { acao: "levar"|"tirar", login, tipo }; someone not at the party yet comes in first
+      async function mexerNoBanheiro({ acao, login, tipo }) {
+        if (!banheiro || !login) return
+        login = String(login).trim().toLowerCase().replace(/^@/, "")
+        if (acao === "tirar") banheiro.tirar(login)
+        else if (acao === "levar") {
+          if (!gente.pessoas.has(login)) {
+            await entrar(login, { ja: true })
+            for (let i = 0; i < 40 && !gente.pessoas.get(login)?.carregado; i++) await new Promise((ok) => setTimeout(ok, 250))
+          }
+          await levarAoBanheiro(login, Number(tipo) || 0, { painel: true })
+        }
+        publicarAtividades(true)
+      }
       // the dock's hand on them: { id, acao: "colocar"|"tirar"|"desenfileirar", vaga, login }
       // the dock's "Seguir": the drone on one guest, by their login (typed with or without @), until "Parar"; someone not
       // at the party yet comes in first
@@ -1209,7 +1271,7 @@
         const agora = performance.now()
         if (!ja && agora - ultimaPublicacao < 1500) return
         ultimaPublicacao = agora
-        const estado = { atividades: atividades.estado(), pessoas: [...gente.pessoas.keys()].sort(), online: [...online].filter((l) => gente.pessoas.has(l)) }
+        const estado = { atividades: atividades.estado(), banheiro: banheiro?.estado() ?? [], pessoas: [...gente.pessoas.keys()].sort(), online: [...online].filter((l) => gente.pessoas.has(l)) }
         const json = JSON.stringify(estado)
         if (json === publicado && !ja) return
         publicado = json
@@ -1327,6 +1389,7 @@
           atividades.atualizar(t)
           publicarAtividades()
         }
+        banheiro?.atualizar(t, dt)
         const m2 = performance.now()
         casa.animar(t)
         if (t - ultimaTv > 0.06) {
@@ -1411,7 +1474,7 @@
           }).catch(() => {})
         }, 5000)
       }
-      window.__festa = { gente, cam, eu, casa, nav, render, camera, cena, entrega, conversas, falou, parabens, cantarParabens, atividades, online, mexerNaAtividade, piores, get vida() { return vida } }
+      window.__festa = { gente, cam, eu, casa, nav, render, camera, cena, entrega, conversas, falou, parabens, cantarParabens, atividades, online, mexerNaAtividade, piores, get banheiro() { return banheiro }, mexerNoBanheiro, get vida() { return vida } }
     </script>
   </body>
 </html>
