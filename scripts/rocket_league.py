@@ -635,7 +635,8 @@ class Game:
                     continue
                 before = next((p for p in reversed(self.log.queues[:i]) if p[1] == q[1]), None)
                 later = [p for p in self.log.queues[i + 1:] if p[1] == q[1]]
-                read = self.state.get("lidas", {}).get(mode, "")
+                # Until a match's been read here, nothing says which came last, the total kept or this queue.
+                read = self.state.get("lidas", {}).get(mode, "~")
                 total = rl_log.points(q[2])
                 if later or q[0] <= read or (before and before[2] == q[2]) or rank.get("mmr") in (None, total):
                     continue

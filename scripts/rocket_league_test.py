@@ -146,7 +146,12 @@ class Publishing(unittest.TestCase):
     def test_points_moved_off_the_record(self):
         log = Path(self.dir.name) / "Launch.log"
         rank = self.game.state["ranks"]["2v2"] = {"tier": "diamond-3", "division": 3, "mmr": 1054}
-        log.write_text(queue_lines("2026-12-22 11:18:30", "11", "48.0", party=2))
+        log.write_text(queue_lines("2026-12-22 11:10:30", "11", "47.5"))
+        self.game.follow_log()
+        self.assertEqual(rank["mmr"], 1054)  # first run: the queue may be older than the total kept
+        self.game.state["lidas"] = {"2v2": "2026-12-22T11:15:00.000Z"}
+        with log.open("a") as f:
+            f.write(queue_lines("2026-12-22 11:18:30", "11", "48.0", party=2))
         self.game.follow_log()
         self.assertEqual(rank["mmr"], 1054)  # in a party it may be someone else's
         with log.open("a") as f:
