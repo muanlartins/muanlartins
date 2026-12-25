@@ -447,7 +447,10 @@ player.update(monitoring_type=MONITOR_AND_OUTPUT, volume=0.7, mixers=EVERYWHERE 
 sounds = [player] + [trigger(f"Som · {label}", key) for label, key in (
     ("Palmas", "OBS_KEY_F5"), ("Uuuh", "OBS_KEY_F6"), ("Tambor", "OBS_KEY_F7"))] + [
     trigger("Gatilho · Lance ruim", "OBS_KEY_F2"), trigger("Gatilho · Voltar ao jogo", "OBS_KEY_F4"),
-    trigger("Gatilho · Cinema", "OBS_KEY_F8")]
+    trigger("Gatilho · Cinema", "OBS_KEY_F8"),
+    # the referee (2026-12-25), on whoever made the latest demolition; F10 is Rocket League's
+    trigger("Gatilho · Cartão amarelo", "OBS_KEY_F9"), trigger("Gatilho · Cartão vermelho", "OBS_KEY_F11"),
+    trigger("Gatilho · Revisão do VAR", "OBS_KEY_F12")]
 # "Lance ruim": a layer hidden at the top of Jogo (below), the camera and its filters in their frame with lance.html's
 # bars over them; the dock shows it, zooms that camera to the whole screen while the filters make Luan Sigma, and hides
 # it. The bars play each time it comes on, and the dock has "Sons" play the sting.
@@ -503,6 +506,13 @@ therapy.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[DUCK])
 # crowd and drums, the stingers' hits, made by the page, so through OBS, ducking under his narration the same way.
 championship["settings"]["reroute_audio"] = True
 championship.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# The referee (arbitro.html, 2026-12-18; Luan: a referee for the viewers' tournament, football's cards in Rocket
+# League): its own clear page over the Campeonato's, its moments (the yellow, the red with the sending-off, the medics
+# and the VAR, in a corner on a football pitch) drawn only when he calls them (F9, F11, F12 or the docks). Its sounds go through OBS and
+# into Luan's headphones. The VAR's frozen frame is a screenshot of the game's source asked of OBS (`#obs=`).
+referee = browser("Overlay · Árbitro", "arbitro.html")
+referee["settings"]["reroute_audio"] = True
+referee.update(monitoring_type=MONITOR_AND_OUTPUT)
 in_therapy = {"pos": (48, 64), "bounds": (960, 540)}
 alerts_in_therapy = [(alerts, {"pos": (48, 70), "bounds": (960, 175)})] if alerts else []
 pix_in_therapy = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
@@ -642,7 +652,7 @@ scenes = [
     scene("Sorteio", (camera, in_draw), (filters, filters_at["draw"]), (draw, {}), *alerts_in_draw, pix_in_draw, (rain, {})),
     jogo,
     scene("Campeonato", (game, GAME_FULL), (plays, {}), (plays_video, {"bounds": CANVAS}), (camera, in_championship), (filters, filters_at["championship"]),
-          (championship, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
+          (championship, {}), (referee, {}), *alerts_in_championship, pix_in_championship, (rain, {})),
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
@@ -712,7 +722,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, workshop_front, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, workshop_front, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window, theatre, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
@@ -790,7 +800,7 @@ UNDER = {("Fim", "Tela · Jogadas"): "Jogadas · Vídeo", ("Campeonato", "Tela �
          ("Oficina", "Oficina · Vídeo"): "Tela · Oficina frente"}
 # Browser sources given obs-websocket's password in their URL (`#obs=`), like the docks: jogadas.html steers
 # "Jogadas · Vídeo".
-WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas"]
+WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas", "Overlay · Árbitro"]
 PLACE_FIELDS = ["pos", "pos_rel", "scale", "scale_rel", "scale_ref", "align", "bounds_type", "bounds_align",
                 "bounds_crop", "bounds", "bounds_rel", "crop_left", "crop_top", "crop_right", "crop_bottom", "rot",
                 "scale_filter"]

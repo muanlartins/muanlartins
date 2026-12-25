@@ -192,7 +192,8 @@ varying vec2 vUv;
 void main(){
   vec4 cor = texture2D(tCor, vUv);
   vec4 g = texture2D(tG, vUv);
-  if (g.a <= 0.0) { gl_FragColor = cor; return; }
+  // nothing there, or a set that hides what's behind it but takes no ink of its own (an id under 0: the podium's)
+  if (g.a <= 0.0 || g.b < 0.0) { gl_FragColor = cor; return; }
   vec2 n = g.xy; float nz = sqrt(max(1.0 - dot(n, n), 0.0));
   float mpp = uMpp * g.a;
   float linha = 0.0;

@@ -4255,7 +4255,8 @@
         try {
           const r = await fetch(`${LANCES}/lances`, { cache: "no-store" })
           if (!r.ok) return []
-          const lista = (await r.json()).filter((l) => daPartida(l) && l.url).sort((a, b) => a.em - b.em)
+          // a demolition's clip is the referee's VAR's (arbitro.html), not a play
+          const lista = (await r.json()).filter((l) => daPartida(l) && l.url && l.tipo !== "demolicao").sort((a, b) => a.em - b.em)
           while (lista.length > MAX) lista.splice(Math.max(0, lista.findIndex((l) => l.tipo !== "gol")), 1)
           return lista
         } catch {
@@ -4330,6 +4331,17 @@
         await Promise.race([tocando.fim, new Promise((r) => p.timers.push(setTimeout(r, 16000)))])
         tocando.acabou = true
         return 0
+      }
+
+      // The referee (arbitro.html, its own source over this one, 2026-12-18): each demolition with who did it to whom,
+      // their logins and chat names as this page knows them, so his card's key knows whose it is (and the Efeitos dock
+      // lights the buttons).
+      function paraOArbitro(e) {
+        const lados = ladosDoJogo(ultimo?.jogadores ?? [])
+        const pessoa = (p) => p?.nome && { nome: p.nome, time: p.time ?? null, login: loginDe(lados, p), nomeChat: chatDe(lados, p) }
+        try {
+          localStorage.setItem("arbitro:lance", JSON.stringify({ id: `${partidaAtual}:${Date.now()}`, partida: partidaAtual, de: pessoa(e.de), em: pessoa(e.em), em_ms: Date.now() }))
+        } catch {}
       }
 
       // The feed: saves, demolitions, shots, the crossbar. A few at a time on the right, each for a few seconds.
@@ -5247,6 +5259,7 @@
           atualizarPausa()
         } else if (e.tipo === "lance" || e.tipo === "trave") {
           lance(e)
+          if (e.nome === "Demolish") paraOArbitro(e)
           if (e.nome === "Save" || e.nome === "EpicSave") paraTorcida({ torcida: e.nome === "Save" ? "defesa" : "defesaca" })
           if (e.nome === "MVP") atualizarMvp()
         } else if (e.tipo === "fim") {
