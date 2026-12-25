@@ -196,7 +196,7 @@ def moldura_arco(nome, larg, alto, esp, prof, pos, material, rot=0.0):
     for i in range(n - 1):
         for j in range(k - 1):
             a = i * k + j
-            fs.append((a, a + 1, a + k + 1, a + k))
+            fs.append((a, a + k, a + k + 1, a + 1))  # facing out: the other way round it baked as the inside, grey
     o = malha(nome, vs, fs, material, liso=True)
     o.data.set_sharp_from_angle(angle=math.radians(30))
     base._transformar(o, pos, rot)

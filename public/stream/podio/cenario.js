@@ -94,7 +94,7 @@ export function metal(tinta, { rugoso = 0.3, mapa = null, relevo = 0, cor = null
         float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
         // a key light of its own, so a medal turning always catches it
         float chave = pow(max(dot(R, normalize(vec3(0.4, 0.75, 0.55))), 0.0), mix(90.0, 14.0, uRugoso));
-        vec3 c = uTinta * (0.30 + 1.05 * e) * mix(0.62, 1.0, h) + uTinta * brilho * 0.35 + vec3(1.0, 0.95, 0.85) * (chave * 0.75 + fres * 0.18);
+        vec3 c = uTinta * (0.20 + 0.88 * e) * mix(0.42, 1.0, h) + uTinta * brilho * 0.22 + vec3(1.0, 0.95, 0.85) * (chave * 0.55 + fres * 0.14);
         c *= mix(1.0, 0.36, uPenumbra);
         c += uTinta * uPortao * 0.4 * max(dot(N, normalize(vec3(0.0, 0.2, -1.0))), 0.0);
         c += uTinta * uClarao * 0.6;
@@ -205,6 +205,18 @@ export async function montarCenario({ tam, n3 }) {
   )
   ceu.renderOrder = -10
   grupo.add(ceu)
+
+  // The floor past the square's edge, for the wide shots: the boards' tone, going down into the night
+  const fora = new THREE.Mesh(
+    new THREE.PlaneGeometry(60, 14).rotateX(-Math.PI / 2),
+    new THREE.ShaderMaterial({
+      uniforms: LUZ,
+      vertexShader: VERT,
+      fragmentShader: `uniform float uPenumbra; varying vec3 vW; void main(){ vec3 c = mix(vec3(0.60, 0.36, 0.22), vec3(0.10, 0.09, 0.20), smoothstep(6.9, 10.5, vW.z)); gl_FragColor = vec4(c * mix(1.0, 0.4, uPenumbra), 1.0); }`,
+    }),
+  )
+  fora.position.set(0, -0.012, 13.8)
+  grupo.add(fora)
 
   // --- Soft shadows: under each foot and a wider one under the body
   const MAX = 260

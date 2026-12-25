@@ -343,7 +343,7 @@ export async function cerimoniaDoPodio(
       a.esqueletos = unirEsqueletos(v.raiz)
       if (!daPlateia) a.peito = medirPeito(v, a)
       a.parado = primeira(v, "trocar_peso", "parado", "em_pe")
-      a.andar = primeira(v, "andar_solene", "andar")
+      a.andar = Math.random() < 0.65 ? primeira(v, "andar", "andar_solene") : primeira(v, "andar_solene", "andar") // each their own walk
       a.correr = primeira(v, "trote", "correr", a.andar)
       a.festas = ["vibrar", "alegria", "pular_de_alegria", "musculos", "comemora"].filter((c) => v.tem(c))
       a.titulo = primeira(v, look.reacaoTitulo, "vibrar", "comemora")
@@ -448,8 +448,8 @@ export async function cerimoniaDoPodio(
     const max = (correndo ? a.velCorrer : a.velAndar) * a.passo
     const vai = correndo ? a.correr : a.andar
     return new Promise((ok) => {
-      a.rota = { curva, comp, s: 0, v: 0, max, ac: correndo ? 3.4 : 2.0, y0: a.y, subir, ok, chega, nominal: correndo ? a.velCorrer : a.velAndar }
-      tocar(a, vai, { transicao: 0.4, de: entre(0, 0.5) })
+      a.rota = { curva, comp, s: 0, v: Math.min(max, a.rota?.v ?? 0), max, ac: correndo ? 3.4 : 2.0, y0: a.y, subir, ok, chega, nominal: correndo ? a.velCorrer : a.velAndar }
+      if (a.clipe !== vai) tocar(a, vai, { transicao: 0.4, de: entre(0, 0.5) })
     })
   }
   function andarNaRota(a, dt) {
@@ -489,6 +489,14 @@ export async function cerimoniaDoPodio(
   const juntoDe = (a, dir, alto, diante) => V(a.x, a.y + alto, a.z).addScaledVector(direitaDe(a), dir).addScaledVector(frenteDe(a), diante)
   const aplaudir = (a, seg) => a?.v && (a.palmas = { ate: estado.t + seg, desde: estado.t, freq: entre(2.2, 3.2), amp: entre(0.05, 0.09), alto: entre(0.74, 0.86) })
 
+  /** On the way in: a wave at one side of the stands, eyes on them, `em` seconds from now. */
+  const acenarAndando = (a, em, seg, S = um(["L", "R"])) =>
+    depois(em, () => {
+      if (!vivo() || !a?.v || !a.rota) return
+      a.aceno = { S, desde: estado.t, ate: estado.t + seg, freq: entre(8, 11), alto: entre(1.26, 1.36) }
+      a.humor = "alegre"
+    })
+
   /** Whoever stands with nothing to do: weight from leg to leg, a look around, a wave, a clap for the others. */
   function viver(a) {
     if (!a.livre || a.rota || a.depois || estado.t < a.proxima) return
@@ -525,7 +533,8 @@ export async function cerimoniaDoPodio(
     v.raiz.position.set(a.x, a.y + a.pe, a.z)
     v.raiz.rotation.y = a.giro
     let olha = a.espia ?? 0
-    if (a.olharPara) olha = limitar(angDif(a.giro, Math.atan2(a.olharPara.x - a.x, a.olharPara.z - a.z)), -0.95, 0.95)
+    if (a.aceno) olha = a.aceno.S === "R" ? -0.65 : 0.65
+    else if (a.olharPara) olha = limitar(angDif(a.giro, Math.atan2(a.olharPara.x - a.x, a.olharPara.z - a.z)), -0.95, 0.95)
     else if (a.rota && a.giroQuer != null) olha = limitar(angDif(a.giro, a.giroQuer) * 0.6, -0.5, 0.5)
     a.olha += (olha - a.olha) * (1 - Math.exp(-dt * 4.5))
     a.inclina += (a.inclinaQuer - a.inclina) * (1 - Math.exp(-dt * 5))
@@ -533,6 +542,14 @@ export async function cerimoniaDoPodio(
     v.olhar(a.olha, a.inclina)
     v.curvar(a.curva)
     // hands: a clap, or a target the script set; in and out of the clip's own arms without a jump
+    if (a.aceno) {
+      const w = a.aceno
+      const d = w.S === "R" ? 1 : -1
+      if (estado.t > w.ate || !a.rota) {
+        a.aceno = null
+        a.maos = {}
+      } else a.maos = { [w.S]: juntoDe(a, d * (0.27 + 0.07 * Math.sin((estado.t - w.desde) * w.freq)), w.alto, 0.1) }
+    }
     if (a.palmas) {
       const p = a.palmas
       if (estado.t > p.ate) a.palmas = null
@@ -660,7 +677,7 @@ export async function cerimoniaDoPodio(
     g.fillRect(w / 2 - 1, 2, 2, w - 4)
     g.fillRect(2, w / 2 - 1, w - 4, 2)
   })
-  const RAIO = 0.105
+  const RAIO = 0.09
   // the disc turned on a lathe: a rounded rim, a step down to the face
   const perfilMedalha = [[0, 0.007], [RAIO * 0.86, 0.007], [RAIO * 0.9, 0.013], [RAIO * 0.96, 0.0145], [RAIO, 0.009], [RAIO, -0.009], [RAIO * 0.96, -0.0145], [RAIO * 0.9, -0.013], [RAIO * 0.86, -0.007], [0, -0.007]]
   const geoDisco = new THREE.LatheGeometry(perfilMedalha.map(([r, h]) => new THREE.Vector2(r, h)).reverse(), 56).rotateX(Math.PI / 2)
@@ -769,7 +786,7 @@ export async function cerimoniaDoPodio(
     for (let i = 0; i < q; i++) {
       const m = novaMedalha(n)
       const passo = Math.min(0.225, 0.5 / Math.max(1, q))
-      m.lugar = V((i - (q - 1) / 2) * passo, 0.072 + i * 0.006, { 1: -0.2, 2: 0.0, 3: 0.2 }[n])
+      m.lugar = V((i - (q - 1) / 2) * passo, 0.085 + i * 0.006, { 1: -0.2, 2: 0.0, 3: 0.2 }[n])
       naAlmofada[n].push(m)
     }
   }
@@ -785,6 +802,7 @@ export async function cerimoniaDoPodio(
     taca.visible = false
     cena.add(taca)
   }
+  const ERGUIDA = 6 // seconds the cup stays up
   let comTaca = null // { a, modo: "chega" | "alto" | "peito", desde }
   const UP = V(0, 1, 0)
   const qA = new THREE.Quaternion()
@@ -810,8 +828,26 @@ export async function cerimoniaDoPodio(
         m.giro = m.com.giro
         segurar(m.com, m.onde, m.abre, -0.01)
       }
+    if (comTaca?.modo === "alto") {
+      // up over the head, held by its foot (these arms are short), shaken at the crowd, then back to the chest
+      const a = comTaca.a
+      const s = estado.t - comTaca.desde
+      const k = suave(s / 0.6) * suave((ERGUIDA - s) / 0.6)
+      const topo = a.v.cabeca()?.getWorldPosition(V()).y ?? a.y + H * 0.7
+      const alto = V(a.x, topo + 0.25 + 0.035 * Math.sin(s * 7) * suave(s - 0.6), a.z).addScaledVector(frenteDe(a), 0.17)
+      const p = juntoDe(a, 0, 0.5, 0.33).lerp(alto, k)
+      taca.position.copy(p)
+      taca.rotation.set(0, a.giro + 0.25 * Math.sin(s * 2.1) * k, 0)
+      segurar(a, p.clone().add(V(0, 0.27 - 0.25 * k, 0)), 0.2 - 0.11 * k)
+      a.inclinaQuer = -0.22 * k
+      if (s > ERGUIDA) {
+        comTaca.modo = "peito"
+        a.inclinaQuer = 0
+        a.humor = "alegre"
+      }
+    }
     if (comTaca?.modo === "peito") {
-      const p = juntoDe(comTaca.a, 0, 0.62, 0.34)
+      const p = juntoDe(comTaca.a, 0, 0.5, 0.33)
       taca.position.copy(p)
       taca.rotation.set(0, comTaca.a.giro, 0)
       segurar(comTaca.a, p.clone().add(V(0, 0.27, 0)), 0.2)
@@ -851,14 +887,6 @@ export async function cerimoniaDoPodio(
       m.flare = Math.max(0, m.flare - dt * 1.3)
       m.brilho.scale.setScalar(0.34 * suave(m.flare) + 0.0001)
       m.brilho.material.rotation += dt * 1.1
-    }
-    if (comTaca?.modo === "alto" && comTaca.a.v.pegada("L", vA) && comTaca.a.v.pegada("R", vB)) {
-      taca.position.addVectors(vA, vB).multiplyScalar(0.5)
-      taca.position.y -= 0.27
-      taca.rotation.set(0, comTaca.a.giro, 0)
-    } else if (comTaca?.modo === "almofada") {
-      taca.position.copy(almofada.position).add(V(0, 0.05, 0))
-      taca.rotation.set(0, almofada.rotation.y, 0)
     }
     taca.visible = !!comTaca
   }
@@ -936,63 +964,81 @@ export async function cerimoniaDoPodio(
     if (algum) confetes.instanceMatrix.needsUpdate = true
   }
 
-  // --- Fireworks over the wall: each spark a streak worked out in the shader --------------------------------------------
-  const FOGOS = 14
-  const FAISCAS = 150
+  // --- Fireworks over the wall: a rocket climbing, then sparks with their tails, all worked out in the shader --------------------------------------------
+  const FOGOS = 12
+  const FAISCAS = 120
+  const CAUDA = 8 // points along each spark's tail
+  const SOBE = 0.75 // seconds the rocket climbs before it opens
   const fogos = Array.from({ length: FOGOS }, () => {
     const g = new THREE.BufferGeometry()
-    const dir = new Float32Array(FAISCAS * 6)
-    const ponta = new Float32Array(FAISCAS * 2)
-    const sorte = new Float32Array(FAISCAS * 2)
+    const total = FAISCAS * CAUDA + 14
+    const dir = new Float32Array(total * 3)
+    const dado = new Float32Array(total * 3) // along the tail 0…1, its luck, whether it's the rocket's own trail
+    let k = 0
     for (let i = 0; i < FAISCAS; i++) {
       const y = 1 - (2 * (i + 0.5)) / FAISCAS
       const r = Math.sqrt(1 - y * y)
-      const f = i * 2.39996
+      const f = i * 2.39996 + entre(-0.1, 0.1)
       const s = Math.random()
-      for (const k of [0, 1]) {
-        dir.set([Math.cos(f) * r, y, Math.sin(f) * r], (i * 2 + k) * 3)
-        ponta[i * 2 + k] = k
-        sorte[i * 2 + k] = s
+      for (let c = 0; c < CAUDA; c++, k++) {
+        dir.set([Math.cos(f) * r, y, Math.sin(f) * r], k * 3)
+        dado.set([c / (CAUDA - 1), s, 0], k * 3)
       }
     }
+    for (let c = 0; c < 14; c++, k++) dado.set([c / 13, Math.random(), 1], k * 3)
     g.setAttribute("position", new THREE.BufferAttribute(dir, 3))
-    g.setAttribute("ponta", new THREE.BufferAttribute(ponta, 1))
-    g.setAttribute("sorte", new THREE.BufferAttribute(sorte, 1))
-    const m = new THREE.LineSegments(
+    g.setAttribute("dado", new THREE.BufferAttribute(dado, 3))
+    const m = new THREE.Points(
       g,
       new THREE.ShaderMaterial({
         uniforms: { uT: { value: -1 }, uDe: { value: V() }, uRaio: { value: 6 }, uCor: { value: cruda("#ffd166") }, uCor2: { value: cruda("#ffffff") } },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        vertexShader: `attribute float ponta; attribute float sorte; uniform float uT; uniform vec3 uDe; uniform float uRaio; varying float vA; varying float vS;
-          void main(){ float t = max(0.0, uT - ponta * 0.16); float v = uRaio * (0.72 + 0.4 * sorte);
-            vec3 p = uDe + position * v * (1.0 - exp(-2.3 * t)); p.y -= 0.9 * t * t;
-            float vida = 1.0 - uT / (1.7 + sorte * 0.9);
-            vA = clamp(vida, 0.0, 1.0) * (1.0 - ponta * 0.85) * (uT > 1.1 ? 0.55 + 0.45 * sin(uT * 40.0 + sorte * 50.0) : 1.0); vS = sorte;
-            gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-        fragmentShader: `uniform vec3 uCor; uniform vec3 uCor2; varying float vA; varying float vS; void main(){ gl_FragColor = vec4(mix(uCor, uCor2, step(0.72, vS)) * vA, vA); }`,
+        vertexShader: `attribute vec3 dado; uniform float uT; uniform vec3 uDe; uniform float uRaio; varying float vA; varying float vS; varying float vQ;
+          void main(){ float c = dado.x; float s = dado.y; vS = s; vec3 p; float tam;
+            if (dado.z > 0.5) {
+              // the rocket on its way up, slowing, its trail wavering behind
+              float k = clamp(uT / ${SOBE.toFixed(2)} - c * 0.16, 0.0, 1.0); k = 1.0 - (1.0 - k) * (1.0 - k);
+              p = uDe - vec3(sin(c * 20.0 + uT * 30.0) * 0.12 * c, (1.0 - k) * 11.0, 0.0);
+              vA = uT < ${SOBE.toFixed(2)} ? (1.0 - c) * 0.9 : 0.0; tam = 0.30 * (1.0 - c * 0.6); vQ = 1.0;
+            } else {
+              float a = uT - ${SOBE.toFixed(2)}; float t = max(0.0, a - c * 0.3);
+              float v = uRaio * (0.78 + 0.3 * s);
+              p = uDe + position * v * (1.0 - exp(-2.6 * t)); p.y -= 0.85 * t * t;
+              float vida = clamp(1.0 - a / (1.75 + s * 0.8), 0.0, 1.0);
+              float pisca = a > 1.0 ? 0.45 + 0.55 * step(0.35, fract(a * 9.0 + s * 17.0)) : 1.0;
+              vA = a < 0.0 ? 0.0 : pow(vida, 0.7) * pow(1.0 - c, 1.6) * mix(1.0, pisca, 1.0 - c);
+              tam = (0.62 - 0.36 * c) * (0.75 + 0.5 * s) * (0.6 + 0.4 * vida); vQ = smoothstep(0.35, 0.0, a);
+            }
+            vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+            gl_PointSize = max(1.5, tam * projectionMatrix[1][1] * ${(A * 0.5 * ss).toFixed(1)} / -mv.z); }`,
+        // a hot heart, its colour round it; white as it opens
+        fragmentShader: `uniform vec3 uCor; uniform vec3 uCor2; varying float vA; varying float vS; varying float vQ;
+          void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(1.0 - r, 0.0), 1.6) * vA; if (a < 0.004) discard;
+            vec3 c = mix(mix(uCor, uCor2, step(0.75, vS)), vec3(1.0, 0.97, 0.9), max(vQ, smoothstep(0.6, 0.0, r) * 0.55));
+            gl_FragColor = vec4(c * a * 2.2, a); }`,
       }),
     )
     m.frustumCulled = false
     m.visible = false
     cena.add(m)
-    return { m, t: 99, luz: false }
+    return { m, t: 99, abriu: false }
   })
   function foguete() {
     const f = fogos.find((x) => !x.m.visible)
     if (!f) return
     const u = f.m.material.uniforms
-    u.uDe.value.set(entre(-15, 15), entre(12.5, 20), entre(-34, -26))
-    u.uRaio.value = entre(3.8, 7)
-    u.uCor.value.copy(cruda(um(["#ffd166", "#ffb347", "#85a7ff", "#f4f5f7", "#ff9d7a", "#a9c4ff"])))
+    u.uDe.value.set(entre(-17, 17), entre(16, 26), entre(-36, -28))
+    u.uRaio.value = entre(6.5, 11)
+    u.uCor.value.copy(cruda(um(["#ffb83d", "#ff9a3d", "#5f8bff", "#dfe8ff", "#ff7a5c", "#8fb0ff"])))
+    u.uCor2.value.copy(cruda(um(["#ffffff", "#ffe08a", "#a9c4ff"])))
     f.t = 0
+    f.abriu = false
     f.m.visible = true
-    cenario.clarao(u.uCor.value, 0.2)
-    som("fogos")
   }
   const salva = (n, passo) => {
-    for (let i = 0; i < n; i++) depois(0.2 + i * passo * entre(0.75, 1.25), foguete)
+    for (let i = 0; i < n; i++) depois(i * passo * entre(0.75, 1.25), foguete)
   }
 
   // --- Smoke out of the gate ----------------------------------------------------------------------------------------------
@@ -1039,6 +1085,8 @@ export async function cerimoniaDoPodio(
       const mix = (a, b) => a.map((v, i) => v + (b[i] - v) * k)
       return { pos: mix([2.6 - t * 0.12, 3.2, 3.4], g.pos), alvo: mix([0, 6.3, -8], g.alvo), fov: 34 + (g.fov - 34) * k }
     },
+    // the same with the podium already full: from behind it
+    portaoCheio: (t) => ({ pos: [0.95 - t * 0.06, 1.7, -1.15 - t * 0.12], alvo: [0, 1.55, PORTAO_Z], fov: 41 }),
     portao: (t) => ({ pos: [0.75 - t * 0.05, 1.75, 0.5 - Math.min(1.4, t * 0.22)], alvo: [0, 1.62, PORTAO_Z], fov: 31 }),
     // ahead of them down the carpet, going back as they come
     tapete: (lista) => (t) => {
@@ -1051,20 +1099,29 @@ export async function cerimoniaDoPodio(
       const dist = 6.4
       return { pos: [d.x * 0.8 + 0.9 - t * 0.12, d.h + 1.25, FRENTE + dist], alvo: [d.x, d.h + 0.62, 0], fov: Math.max(21, campo(largura, dist) - Math.min(2, t * 0.3)) }
     },
-    suspense: (t) => ({ pos: [0, 2.0 + t * 0.03, 6.4 - t * 0.3], alvo: [0, 1.75, PORTAO_Z], fov: 30 }),
+    suspense: (t) => ({ pos: [0, 1.75, 6.6 - t * 0.45], alvo: [0, 3.55, PORTAO_Z], fov: 39 }),
     chegada: (t) => {
       const [x, z] = media([mestre])
       return { pos: [x * 0.75 + 0.9, 1.45, Math.min(z + 3.3, 5.6)], alvo: [x - 0.1, 0.98, z], fov: 27 - Math.min(2, t * 0.4) }
     },
+    // round the podium's corner, from its right
+    esquina: () => {
+      const { x, z } = mestre
+      // a wide step full of people would hide them: from over their heads
+      const pos = degraus[3].pessoas.length > 2 ? [2.4, 4.3, 4.4] : [direita + 1.9, 1.5, 3.7]
+      return { pos, alvo: [x - 0.15, 0.95, z], fov: limitar(campo(2.9, Math.hypot(pos[0] - x, pos[2] - z)), 24, 40) }
+    },
     // the two of them in profile, so both faces show, the bearer beyond
     entrega: (r) => (t) => {
-      const y = r.degrau.h * 0.5
-      return { pos: [r.x + 3.7, 1.25 + y, Z_ENTREGA + 0.55 + t * 0.05], alvo: [r.x - 0.1, 0.86 + y, (r.z + Z_ENTREGA) / 2 + 0.05], fov: 27 - Math.min(1.5, t * 0.3) }
+      const h = r.degrau.h
+      return { pos: [r.x + 3.5, 1.3 + h * 0.75, Z_ENTREGA + (r.degrau.n === 3 ? 0.6 : 0.28) + t * 0.04], alvo: [r.x - 0.1, 0.92 + h * 0.95, r.z * 0.55 + Z_ENTREGA * 0.45], fov: 31 - Math.min(1.5, t * 0.3) }
     },
     // on the medal, over the shoulder of whoever gave it
     peito: (r) => (t) => ({ pos: [r.x + 0.95 - t * 0.05, r.degrau.h + 1.0, r.z + 3.0], alvo: [r.x, r.degrau.h + 0.78, r.z], fov: 25 - Math.min(2, t * 0.6) }),
     torcida: (lado) => (t) => ({ pos: [lado * (0.9 + t * 0.12), 1.75, -1.25], alvo: [lado * 4.5, 1.55, -5], fov: 40 }),
     ala: (lado) => (t) => ({ pos: [lado * 3.4, 1.7, 3.4 - t * 0.1], alvo: [lado * 9.4, 1.0, 0.3], fov: 32 }),
+    // the sky's: from low in front of the podium, the screen with the champions' name and the fireworks round it
+    ceu: (t) => ({ pos: [1.7 - t * 0.1, 0.95, 8.6], alvo: [0, 4.35 - t * 0.05, -4], fov: 47 }),
     taca: (r) => (t) => ({ pos: [r.x - 0.9 + t * 0.12, r.degrau.h + 0.75, r.z + 4.6], alvo: [r.x, r.degrau.h + 1.05, r.z], fov: 30 }),
   }
   const cam = { plano: plano.abertura, desde: 0, de: null, dur: 0, pos: V(), alvo: V(), fov: 30 }
@@ -1073,6 +1130,7 @@ export async function cerimoniaDoPodio(
     cam.de = dur ? { pos: cam.pos.clone(), alvo: cam.alvo.clone(), fov: cam.fov } : null
     cam.dur = dur
     cam.plano = p
+    if (!dur) for (const q of todosNoPodio) q.rotulo.classList.remove("on")
     cam.desde = estado.t
   }
   function mover(dt) {
@@ -1164,7 +1222,13 @@ export async function cerimoniaDoPodio(
       if (!f.m.visible) continue
       f.t += dt
       f.m.material.uniforms.uT.value = f.t
-      if (f.t > 2.7) f.m.visible = false
+      if (!f.abriu && f.t >= SOBE) {
+        // it opens: the bang, and its colour on the square
+        f.abriu = true
+        cenario.clarao(f.m.material.uniforms.uCor.value, 0.2)
+        som("fogos")
+      }
+      if (f.t > SOBE + 2.6) f.m.visible = false
     }
     for (let i = fumacas.length - 1; i >= 0; i--) {
       const f = fumacas[i]
@@ -1197,7 +1261,8 @@ export async function cerimoniaDoPodio(
       if (!mostra) continue
       const c = a.v.cabeca()
       vA.set(a.x, c ? c.getWorldPosition(vA).y + 0.5 : a.y + H, a.z).project(camera)
-      p.rotulo.style.transform = `translate(${(((vA.x + 1) / 2) * L).toFixed(1)}px, ${(((1 - vA.y) / 2) * A).toFixed(1)}px)`
+      const sobe = (p.degrau.pessoas.indexOf(p) % 2) * 34
+      p.rotulo.style.transform = `translate(${(((vA.x + 1) / 2) * L).toFixed(1)}px, ${(((1 - vA.y) / 2) * A - sobe).toFixed(1)}px)`
     }
   }
 
@@ -1268,6 +1333,11 @@ export async function cerimoniaDoPodio(
       const a = p.ator
       await pausa(k * (correndo ? 0.22 : 0.4))
       if (!vivo()) return
+      if (correndo) acenarAndando(a, entre(0.5, 1.2), entre(1.2, 2))
+      else {
+        acenarAndando(a, entre(1.4, 3.2), entre(1.5, 2.4), k % 2 ? "L" : "R")
+        acenarAndando(a, entre(5, 6.2), entre(1.2, 2), k % 2 ? "L" : "R")
+      }
       const atras = -FRENTE - 0.95
       const meioX = p.pista + (p.x - p.pista) * 0.45
       const perto = Math.abs(p.x - p.pista) < 0.6
@@ -1337,8 +1407,7 @@ export async function cerimoniaDoPodio(
         continue
       }
       foco.set(p.x, d.h + 1.1, p.z)
-      if (i === 0) corte(plano.entrega(r), n === 3 ? 0 : 1.2)
-      else corte(plano.entrega(r), 1.1)
+      corte(plano.entrega(r), i === 0 ? 0 : 1.1)
       const lado = -1
       const dela = bandeja?.v ? irPor(bandeja, [{ x: p.x + lado * 0.95, z: Z_ENTREGA + 0.5 }]).then(() => (bandeja.giroQuer = rumoA(bandeja, { x: p.x, z: Z_ENTREGA }))) : null
       await irPor(mestre, [{ x: p.x, z: Z_ENTREGA }])
@@ -1349,9 +1418,9 @@ export async function cerimoniaDoPodio(
         // turns to the cushion and takes it
         mestre.olharPara = bandeja
         mestre.giroQuer = rumoA(mestre, bandeja) + 0.35
-        await Promise.race([dela, pausa(1.2)])
+        await Promise.race([dela, pausa(0.5)])
         mestre.maos = { L: m.grupo.position.clone().add(V(0, 0.03, 0)), R: m.grupo.position.clone().add(V(0, 0.03, 0.05)) }
-        await pausa(0.32)
+        await pausa(0.28)
       }
       const daqui = m.grupo.position.clone()
       m.a = r
@@ -1360,7 +1429,7 @@ export async function cerimoniaDoPodio(
       m.giro = mestre.giro
       mestre.olharPara = r
       mestre.giroQuer = Math.PI
-      await durante(0.42, (k) => {
+      await durante(0.38, (k) => {
         m.onde.lerpVectors(daqui.clone().add(V(0, CAI * suave(k), 0)), juntoDe(mestre, 0, 0.98, 0.36), suave(k))
         m.giro = mestre.giro + (Math.PI - 0) * suave(k)
         segurar(mestre, m.onde, m.abre, -0.01)
@@ -1370,7 +1439,7 @@ export async function cerimoniaDoPodio(
       r.inclinaQuer = 0.28
       const inicio = m.onde.clone()
       const pesc = V()
-      await durante(1.05, (k) => {
+      await durante(0.95, (k) => {
         noPescoco(r, pesc)
         const topo = pesc.clone().add(V(0, 0.66, 0.14))
         m.onde.lerpVectors(inicio, topo, suave(k / 0.55)).lerp(pesc, suave((k - 0.55) / 0.45))
@@ -1387,9 +1456,9 @@ export async function cerimoniaDoPodio(
       r.humor = "alegre"
       if (p.capitao && !muitos) {
         // a handshake, looking each other in the eye
-        await pausa(0.3)
+        await pausa(0.12)
         const mao = V((mestre.x + r.x) / 2, 0.62 + d.h * 0.55, (mestre.z + r.z) / 2).addScaledVector(direitaDe(mestre), 0.1)
-        await durante(0.95, (k) => {
+        await durante(0.85, (k) => {
           const q = mao.clone().add(V(0, Math.sin(k * 15) * 0.028 * suave(k * 4) * suave((1 - k) * 4), 0))
           mestre.maos = { R: q }
           r.maos = { R: q.clone().add(V(0, 0.015, 0)) }
@@ -1413,7 +1482,13 @@ export async function cerimoniaDoPodio(
     som("palmas")
     plateiaFaz(n === 1 ? "festa" : "palmas", 0.7)
     for (const p of d.pessoas) depois(entre(0, 0.6), () => vivo() && festejar(p.ator))
-    await pausa(n === 1 ? 1.6 : 2.0)
+    // off to the next step meanwhile, so nobody stands with their back to the picture
+    const prox = [...(degraus[n - 1]?.pessoas ?? [])].sort((a, b) => b.x - a.x)[0]
+    if (prox && mestre?.v) {
+      irPor(mestre, [{ x: prox.x, z: Z_ENTREGA + 0.1 }])
+      if (bandeja?.v) irPor(bandeja, [{ x: prox.x - 0.95, z: Z_ENTREGA + 0.5 }])
+    }
+    await pausa(1.9)
   }
   /** Without anyone to give it: the medal comes down from above onto their neck. */
   async function descer(r, m, n) {
@@ -1435,64 +1510,64 @@ export async function cerimoniaDoPodio(
     festejar(r)
     await pausa(0.5)
   }
-  /** The cup, from the cushion to the champions' captain, and up. */
+  /** The cup, from the master's hands to the champions' captain's, and up. */
   async function entregarTaca() {
     const p = degraus[1].pessoas[0]
     const r = p?.ator
     if (!r?.v) return
     r.degrau = degraus[1]
     r.livre = false
-    comTaca = { a: r, modo: "peito", desde: estado.t }
-    r.humor = "grito"
-    cenario.clarao(cruda(METAIS[1]), 0.35)
-    corte(plano.taca(r))
-    await pausa(0.9)
-    semMaos(r)
-    const ergue = primeira(r.v, "erguer_taca")
-    if (ergue) {
-      tocar(r, ergue, { transicao: 0.4 })
-      depois(0.12, () => (comTaca.modo = "alto"))
-      depois(r.dur * 2 - 0.4, () => {
-        comTaca.modo = "peito"
-        largar(r)
-        r.humor = "alegre"
+    const colo = (a) => juntoDe(a, 0, 0.5, 0.33)
+    if (mestre?.v) {
+      // a look at the crowd while the cup is fetched
+      corte(plano.torcida(1))
+      if (bandeja?.v) {
+        // out of the picture, the bearer's already in their place for the end
+        bandeja.rota = null
+        Object.assign(bandeja, { x: direita + 0.75, z: FRENTE + 0.8, giro: -0.45, giroQuer: -0.45 })
+        largar(bandeja)
+      }
+      comTaca = { a: mestre, modo: "peito" }
+      const chega = irPor(mestre, [{ x: p.x, z: Z_ENTREGA }])
+      await Promise.all([pausa(1.8), Promise.race([chega, pausa(3)])])
+      mestre.giroQuer = Math.PI
+      mestre.giro = Math.PI
+      mestre.olharPara = r
+      r.olharPara = mestre
+      largar(r)
+      corte(plano.entrega(r))
+      await pausa(0.45)
+      comTaca.modo = "passa"
+      r.curvaQuer = 0.3
+      await durante(0.95, (k) => {
+        const de = colo(mestre)
+        const q = de.lerp(colo(r), suave(k)).add(V(0, 0.1 * Math.sin(Math.PI * k), 0))
+        taca.position.copy(q)
+        taca.rotation.y = r.giro
+        const alca = q.clone().add(V(0, 0.27, 0))
+        if (k < 0.7) segurar(mestre, alca, 0.2)
+        else semMaos(mestre)
+        if (k > 0.35) segurar(r, alca, 0.2)
+      })
+      r.curvaQuer = 0
+      r.olharPara = null
+      mestre.olharPara = null
+      irPor(mestre, [{ x: -metade - 0.45, z: FRENTE + 0.9 }]).then(() => {
+        mestre.giroQuer = 0.55
+        mestre.livre = true
+        aplaudir(mestre, 6)
       })
     }
+    comTaca = { a: r, modo: "peito" }
+    r.humor = "grito"
+    await pausa(0.35)
+    cenario.clarao(cruda(METAIS[1]), 0.35)
+    corte(plano.taca(r))
+    await pausa(0.4)
+    Object.assign(comTaca, { modo: "alto", desde: estado.t })
   }
 
-  async function roteiro() {
-    estado.fase = "abertura"
-    noTelao(titulo, "Pódio")
-    corte(plano.abertura)
-    modoFachos = "show"
-    // the first frames compile everything, behind the dark
-    await esperarTodos([...torcida.slice(0, 24), luan].filter(Boolean), 7)
-    await pausa(0.3)
-    if (!vivo()) return
-    estado.t += 0
-    cam.desde = estado.t
-    corteEl.classList.remove("on")
-    som("fundo")
-    som("hino")
-    foco.set(0, 1.3, 1)
-    depois(2.4, () => plateiaFaz("palmas", 0.55))
-    depois(3.1, () => letreiroDe("Fim do torneio", "Cerimônia do pódio", { classe: "abertura", linha: titulo }))
-    await pausa(1.2)
-    const dAbertura = await falar("abertura")
-    await pausa(Math.max(7.6, dAbertura + 0.4))
-    apagarLetreiro()
-    for (const n of [3, 2]) {
-      if (!degraus[n].pessoas.length) continue
-      estado.fase = `${n}º`
-      await entrada(n)
-      if (!vivo()) return
-      await pausa(3.2)
-      apagarLetreiro()
-      mostraNomes.quais = () => false
-      // a look at the stands between one team and the next
-      corte(plano.torcida(n === 3 ? 1 : -1))
-      await pausa(1.9)
-    }
+  async function suspense() {
     // the suspense
     estado.fase = "suspense"
     cenario.escurecer(1)
@@ -1506,6 +1581,8 @@ export async function cerimoniaDoPodio(
     depois(2.9, () => som("coracao"))
     const dSuspense = await falar("suspense")
     await pausa(Math.max(3.8, dSuspense + 0.25))
+  }
+  async function campeoes() {
     // the champions run out to the roar
     estado.fase = "1º"
     flash = 1
@@ -1527,23 +1604,27 @@ export async function cerimoniaDoPodio(
     mostraNomes.quais = () => false
     estado.papel = 0
     modoFachos = "show"
+  }
+  async function medalhasTodas() {
     // the medals
     estado.fase = "medalhas"
     await esperarTodos([mestre, bandeja], 3)
     if (mestre?.v) {
-      corte(plano.portao)
+      corte(plano.portaoCheio)
       foco.set(0, 1.2, PORTAO_Z + 1)
       abrirPortao("#ffe3b0", 0.5)
       const dMedalhas = falar("medalhas")
-      Object.assign(mestre, { x: 0.36, z: PORTAO_Z - 1.3, y: 0, giro: 0, giroQuer: 0, visivel: true, humor: "alegre" })
-      if (bandeja?.v) Object.assign(bandeja, { x: -0.36, z: PORTAO_Z - 2.3, y: 0, giro: 0, giroQuer: 0, visivel: true })
+      Object.assign(mestre, { passo: 1.14, x: 0.36, z: PORTAO_Z - 0.7, y: 0, giro: 0, giroQuer: 0, visivel: true, humor: "alegre" })
+      if (bandeja?.v) Object.assign(bandeja, { passo: 1.14, x: -0.36, z: PORTAO_Z - 1.6, y: 0, giro: 0, giroQuer: 0, visivel: true })
       levaAlmofada = true
       await pausa(0.5)
       const volta = direita + 0.95
       const rota = (dx, dz) => [{ x: 0.36 * Math.sign(dx || 1), z: PORTAO_Z + 1.4 }, { x: 0.6 + dx, z: -3.7 }, { x: volta * 0.72 + dx * 0.6, z: -2.35 }, { x: volta + dx, z: -0.7 }, { x: volta - 0.15 + dx, z: Z_ENTREGA + dz }]
-      const chegadas = [irPor(mestre, rota(0, 0)), bandeja?.v ? pausa(0.35).then(() => irPor(bandeja, rota(-0.05, 0.6))) : null]
+      void [irPor(mestre, rota(0, 0)), bandeja?.v ? pausa(0.35).then(() => irPor(bandeja, rota(-0.05, 0.6))) : null]
       plateiaFaz("palmas", 0.8)
       som("palmas-longas")
+      acenarAndando(mestre, 1.3, 2.4, "R")
+      acenarAndando(mestre, 5.2, 1.8, "L")
       await ateQue(() => mestre.z > -6.4)
       corte(plano.chegada)
       tarefas.add(() => (foco.set(mestre.x, 1.2, mestre.z), estado.fase !== "medalhas" || naAlmofada[3].length < degraus[3].pessoas.length))
@@ -1552,7 +1633,9 @@ export async function cerimoniaDoPodio(
       depois(3.8, () => (mestre.espia = 0))
       for (const p of todosNoPodio) if (p.ator.v && Math.random() < 0.6) depois(entre(0.5, 2.5), () => aplaudir(p.ator, entre(2, 4)))
       await dMedalhas
-      await Promise.race([Promise.all(chegadas), pausa(12)])
+      await ateQue(() => mestre.z > -4.3)
+      corte(plano.esquina)
+      await Promise.race([ateQue(() => mestre.z > Z_ENTREGA - 0.55), pausa(12)])
       fecharPortao()
       apagarLetreiro()
     }
@@ -1568,37 +1651,91 @@ export async function cerimoniaDoPodio(
       await entregar(n)
       if (!vivo()) return
     }
+  }
+  // ?captura&fase=1º: straight to that part, everything before it as if it had been (trying things out)
+  const FASES = ["abertura", "3º", "2º", "suspense", "1º", "medalhas", "final"]
+  const primeiraFase = params.has("captura") ? Math.max(0, FASES.indexOf(params.get("fase"))) : 0
+  const passou = (fase) => FASES.indexOf(fase) < primeiraFase
+  function noDegrau(n) {
+    for (const p of degraus[n].pessoas) Object.assign(p.ator, { x: p.x, y: degraus[n].h, z: p.z, giro: 0, giroQuer: 0, visivel: true, livre: true, humor: "sorriso" })
+  }
+  async function roteiro() {
+    estado.fase = "abertura"
+    noTelao(titulo, "Pódio")
+    corte(plano.abertura)
+    modoFachos = "show"
+    // the first frames compile everything, behind the dark
+    await esperarTodos([...torcida.slice(0, 24), luan].filter(Boolean), 7)
+    await pausa(0.3)
+    if (!vivo()) return
+    estado.t += 0
+    cam.desde = estado.t
+    corteEl.classList.remove("on")
+    som("fundo")
+    som("hino")
+    if (primeiraFase) await esperarTodos(todosNoPodio.map((p) => p.ator).concat(mestre, bandeja), 9)
+    foco.set(0, 1.3, 1)
+    if (!passou("abertura")) {
+    depois(2.4, () => plateiaFaz("palmas", 0.55))
+    depois(3.1, () => letreiroDe("Fim do torneio", "Cerimônia do pódio", { classe: "abertura", linha: titulo }))
+    await pausa(1.2)
+    const dAbertura = await falar("abertura")
+    await pausa(Math.max(7.6, dAbertura + 0.4))
+    apagarLetreiro()
+    }
+    for (const n of [3, 2]) {
+      if (!degraus[n].pessoas.length) continue
+      if (passou(`${n}º`)) {
+        noDegrau(n)
+        continue
+      }
+      estado.fase = `${n}º`
+      await entrada(n)
+      if (!vivo()) return
+      await pausa(3.2)
+      apagarLetreiro()
+      mostraNomes.quais = () => false
+      // a look at the stands between one team and the next
+      corte(plano.torcida(n === 3 ? 1 : -1))
+      await pausa(1.9)
+    }
+    if (!passou("suspense")) await suspense()
+    if (!vivo()) return
+    if (passou("1º")) noDegrau(1)
+    else await campeoes()
+    if (!vivo()) return
+    if (passou("medalhas")) {
+      for (const p of todosNoPodio) Object.assign(naAlmofada[p.degrau.n].shift(), { modo: "pescoco", a: p.ator, veste: 1, desde: estado.t })
+      for (const a of [mestre, bandeja]) if (a) Object.assign(a, { x: a === mestre ? 0.6 : -0.6, z: Z_ENTREGA + 0.4, visivel: true, giro: Math.PI })
+      levaAlmofada = true
+    } else await medalhasTodas()
+    if (!vivo()) return
     // the end: the cup up, whoever gave the medals to the front of it all, the fireworks
     estado.fase = "final"
     foco.set(0, 1.5, 0)
-    if (mestre?.v) {
-      irPor(mestre, [{ x: -metade - 0.5, z: FRENTE + 1.0 }]).then(() => {
-        mestre.giroQuer = 0.55
-        mestre.livre = true
-        aplaudir(mestre, 6)
-      })
-      if (bandeja?.v)
-        irPor(bandeja, [{ x: direita + 0.7, z: FRENTE + 0.9 }]).then(() => {
-          bandeja.giroQuer = -0.5
-        })
-    }
+    estado.animo = 0.6
+    plateiaFaz("palmas", 0.9)
+    await entregarTaca()
+    if (!vivo()) return
     estado.papel = 0.6
     estado.animo = 1
     modoFachos = "festa"
     som("torcida-campeao")
     plateiaFaz("festa", 1)
-    await entregarTaca()
-    if (!vivo()) return
     chuva(700, 8)
-    salva(12, 0.55)
+    salva(6, 0.55)
     for (const p of todosNoPodio) if (p !== degraus[1].pessoas[0]) depois(entre(0, 1.2), () => festejar(p.ator, p.degrau.n === 1 ? 3 : 1))
     noTelao(tam === 1 ? "Campeão" : "Campeões", nomesDe(degraus[1]), { cor: METAIS[1] })
     letreiroDe(tam === 1 ? "Campeão" : "Campeões", nomesDe(degraus[1]), { cor: METAIS[1], classe: "campeao", linha: gentesDe(degraus[1]) })
     const dFinal = falar("final")
-    await pausa(2.6)
-    corte(plano.geralFinal, 3.2)
-    await pausa(2.4)
+    await pausa(3.4)
     apagarLetreiro()
+    salva(9, 0.36)
+    await pausa(0.3)
+    corte(plano.ceu)
+    await pausa(3.4)
+    corte(plano.geralFinal, 3.4)
+    await pausa(2.6)
     await dFinal
     await pausa(0.8)
     aoMarco("final")
@@ -1618,10 +1755,14 @@ export async function cerimoniaDoPodio(
     }
   }
   // the end's wide: the podium in the picture's upper two thirds (the tournament's best come in under it)
+  // and centred on the picture, the camera's corner being under it by then
   plano.geralFinal = (t) => {
-    const g = plano.geral(t)
-    const k = Math.tan(THREE.MathUtils.degToRad(g.fov / 2))
-    return { ...g, alvo: [g.alvo[0], g.alvo[1] - 0.36 * k * 12, g.alvo[2]], fov: g.fov + 1.5 }
+    const dist = 11.4
+    const largura = metade * 2 + 2.6 - Math.min(0.7, t * 0.05)
+    const fov = Math.max(26, THREE.MathUtils.radToDeg(2 * Math.atan(((largura * L) / 1640 / 2 / dist) * (A / L))))
+    const k = Math.tan(THREE.MathUtils.degToRad(fov / 2)) * dist
+    const x = Math.sin(t * 0.09) * 0.9
+    return { pos: [x, 2.7, dist], alvo: [((CENTRO_X - 1010) / A) * 2 * k + x * 0.1, 1.15 - 0.3 * k, -0.3], fov }
   }
 
   requestAnimationFrame(quadro)

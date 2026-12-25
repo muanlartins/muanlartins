@@ -2424,11 +2424,11 @@
         left: 0;
         top: 0;
         opacity: 0;
-        transition: opacity 0.5s var(--ease);
         will-change: transform;
       }
       .po-nome.on {
         opacity: 1;
+        transition: opacity 0.5s var(--ease); /* gone at once: they'd hang over the next shot */
       }
       .po-nome b {
         position: absolute;

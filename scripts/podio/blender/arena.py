@@ -74,7 +74,8 @@ def portal():
     # its moulded rim, along the curve
     for e, prof, k in ((0.16, 0.2, "cal2"), (0.06, 0.26, "fio_ouro")):
         tubo("frontao_borda", [(x * (1.0 + 0.02), frente - 0.02 + prof * 0.2, y + h * 1.02 + 0.02) for x, h in pts], e / 2, g[k], 12)
-    p.torno("brasao", [(0.0, 0), (0.6, 0), (0.62, 0.03), (0.6, 0.07), (0.54, 0.08), (0.52, 0.05), (0.0, 0.05)], (0, frente, y + 0.62), g["ouro"], 56, rx=math.pi / 2)
+    p.torno("brasao", [(0.5, 0), (0.6, 0), (0.62, 0.03), (0.6, 0.07), (0.54, 0.08), (0.52, 0.05), (0.5, 0.05)], (0, frente, y + 0.62), g["ouro"], 56, rx=math.pi / 2)
+    p.torno("brasao_esmalte", [(0.0, 0), (0.53, 0), (0.53, 0.048), (0.0, 0.056)], (0, frente, y + 0.62), g["klein_fundo"], 56, rx=math.pi / 2)
     p.texto("brasao_sigma", "∑", 0.56, 0.07, (0, frente + 0.075, y + 0.62), g["ouro"], chanfro=0.012)
     p.louros(0, frente + 0.03, y + 0.62, 0.78, g["ouro"], folhas=11)
     # velvet either side, on a brass rail

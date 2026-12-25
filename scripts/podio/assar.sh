@@ -9,7 +9,7 @@ B="flock $HOME/.cache/muanlartins/gpu.lock nice -n 10 blender -b --factory-start
 for n in "$@"; do
   case $n in
     ambiente) args="arena --podio --ambiente 1024" ;;
-    arena) args="arena --assar 160 --tamanho 4096" ;;
+    arena) args="arena --assar 256 --tamanho 4096" ;;
     *) args="$n --assar 160 --tamanho 2048" ;;
   esac
   for vez in 1 2 3; do

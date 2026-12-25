@@ -1,4 +1,4 @@
-# uv run --no-project --with numpy --with pillow python3 scripts/podio/tratar.py [arena podio-2-2 …]
+# uv run --no-project --with numpy --with pillow --with opencv-python-headless python3 scripts/podio/tratar.py [arena podio-2-2 …]
 # The bakes' raw passes (~/.cache/muanlartins/podio/<nome>.npz, construir.py --assar) graded into the page's pictures,
 # with the Festa's curve (graduar.py) and one reference light for every piece and state (the arena's lit median), so the
 # podium sits in the arena and the suspense is really darker:
@@ -6,6 +6,7 @@
 #   times the colour: the page ADDS it, in linear).
 import os, sys
 from concurrent.futures import ProcessPoolExecutor
+import cv2
 import numpy as np
 from PIL import Image
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -14,7 +15,7 @@ from graduar import tonalizar, mediana_luz
 CRU = os.path.expanduser("~/.cache/muanlartins/podio")
 SAIDA = os.path.join(AQUI, "..", "..", "public", "stream", "podio", "assado")
 
-ACESA = dict(sombra="0.40,0.46,0.70", sol="1.10,1.00,0.86", escuro=0.03, claro=1.5, ganho=0.16, cor_luz=0.42, mediana=0.45, gama=0.85)
+ACESA = dict(sombra="0.40,0.46,0.70", sol="1.10,1.00,0.86", escuro=0.03, claro=1.5, ganho=0.125, cor_luz=0.42, mediana=0.45, gama=0.85)
 PENUMBRA = dict(ACESA, sombra="0.075,0.105,0.26", escuro=0.0, claro=1.7, cor_luz=0.75, gama=0.8)
 
 def srgb(lin):
@@ -30,6 +31,7 @@ def uma(args):
     nome, estado, med = args
     z = np.load(os.path.join(CRU, nome + ".npz"))
     cor, brilho, luz = (z[k].astype(np.float32) for k in ("cor", "brilho", estado))
+    luz = cv2.medianBlur(np.ascontiguousarray(luz), 5)  # the bake's speckle, where little light gets in
     t = cor.shape[0]
     if estado == "portao":
         salvar(srgb(cor * luz / med * 0.16), f"{nome}-portao", t // 2)
