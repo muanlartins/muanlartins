@@ -74,3 +74,6 @@ public/valorant/falas/
 # a personagens-festa-casa prerelease, never git. Its review pages (_projeto/) stay local.
 /public/stream/festa/casa/
 /public/stream/festa/_projeto/
+
+# Each task's worktree (AGENTS.md, Ground rules)
+/.claude/worktrees/

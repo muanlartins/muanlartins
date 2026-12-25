@@ -20,6 +20,8 @@ const eslintConfig = defineConfig([
     "handoff/**",
     // Vendored from Melvynx/video-agent-skills (the shorts' editing skills and engine); linted upstream.
     ".claude/skills/**",
+    // Other tasks' checkouts, each linted from inside itself.
+    ".claude/worktrees/**",
     "video-agent/**",
   ]),
 ]);
