@@ -25,7 +25,7 @@ export interface RankedSeason {
   modes: RankedMode[]
 }
 
-// The selected mode lives in the URL's hash (#3v3, or #temporada-24/3v3 for an earlier season), so a link can open a tab.
+// The selected mode lives in the URL's hash (#3v3, or #temporada-24/3v3 for an earlier season, #temporada-todas/3v3 for all), so a link can open a tab.
 function subscribe(onChange: () => void) {
   window.addEventListener("hashchange", onChange)
   return () => window.removeEventListener("hashchange", onChange)
@@ -52,7 +52,7 @@ export function RankedPage({
   credits: string
   /** The season being played's modes (the game's only ones when its ranks never reset). */
   modes: RankedMode[]
-  /** Every season with a match, newest first, when the game has seasons. */
+  /** Every season with a match, newest first, then all of them together, when the game has seasons. */
   seasons?: RankedSeason[]
   before?: ReactNode
 }) {
