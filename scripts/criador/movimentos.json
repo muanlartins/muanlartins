@@ -11,6 +11,12 @@
       "mapa": "ue",
       "licenca": "CC0 1.0, Quaternius (Universal Animation Library 2, Standard)",
       "url": "https://quaternius.itch.io/universal-animation-library-2"
+    },
+    "cmu": {
+      "pasta": "cmu",
+      "mapa": "cmu",
+      "licenca": "CMU Graphics Lab Motion Capture Database (NSF EIA-0196217): free for any use, the raw files aren't to be sold; BVH by B. Hahne (cgspeed)",
+      "url": "https://github.com/una-dinosauria/cmu-mocap"
     }
   },
   "clipes": {
@@ -2015,6 +2021,165 @@
       "fonte": "ual2",
       "clipe": "LayToIdle",
       "ate": 0.15
+    },
+    "andar_solene": {
+      "fonte": "ual1",
+      "clipe": "Walk_Formal_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "andar_carregando": {
+      "fonte": "ual2",
+      "clipe": "Walk_Carry_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "trote": {
+      "fonte": "ual1",
+      "clipe": "Jog_Fwd_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "sim": {
+      "fonte": "ual2",
+      "clipe": "Yes",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "chamar_da_grade": {
+      "fonte": "ual2",
+      "clipe": "Idle_Rail_Call",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "arremessar": {
+      "fonte": "ual2",
+      "clipe": "OverhandThrow",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "vibrar": {
+      "fonte": "cmu",
+      "clipe": "79_69",
+      "de": 0.9,
+      "ate": 6.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "alegria": {
+      "fonte": "cmu",
+      "clipe": "80_43",
+      "de": 0.6,
+      "ate": 7.4,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "rir": {
+      "fonte": "cmu",
+      "clipe": "79_70",
+      "de": 0.9,
+      "ate": 5.9,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "musculos": {
+      "fonte": "cmu",
+      "clipe": "79_94",
+      "de": 1.6,
+      "ate": 7.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "pular_de_alegria": {
+      "fonte": "cmu",
+      "clipe": "13_39",
+      "de": 0.4,
+      "ate": 2.4,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "acenar": {
+      "fonte": "cmu",
+      "clipe": "141_16",
+      "de": 0.05,
+      "ate": 2.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "acenar_alto": {
+      "fonte": "cmu",
+      "clipe": "143_25",
+      "de": 0.4,
+      "ate": 4.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "reverencia": {
+      "fonte": "cmu",
+      "clipe": "113_02",
+      "de": 0.2,
+      "ate": 3.2
+    },
+    "aperto_a": {
+      "fonte": "cmu",
+      "clipe": "18_01",
+      "de": 0.05,
+      "ate": 1.75,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "aperto_b": {
+      "fonte": "cmu",
+      "clipe": "19_01",
+      "de": 0.05,
+      "ate": 1.75,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "trocar_peso": {
+      "fonte": "cmu",
+      "clipe": "77_02",
+      "de": 1.4,
+      "ate": 7.4,
+      "laco": 1.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
     }
   }
 }
