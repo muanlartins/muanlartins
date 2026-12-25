@@ -354,6 +354,11 @@
     <p class="note" id="empty">Nenhuma partida ainda. Elas entram sozinhas quando cada uma termina.</p>
     </section>
 
+    <div id="replays" hidden>
+      <h2>Replays <span id="replays-count"></span></h2>
+      <p class="note" id="replays-list"></p>
+    </div>
+
     <h2>Site</h2>
     <button class="primary" id="publish">Publicar sessões</button>
     <p class="note" id="publish-note"></p>
@@ -435,6 +440,11 @@
               { kind: "stream", start: "2026-11-18T22:53:18.700Z", end: "2026-11-19T00:39:57.035Z" }],
           })
       state.sessions = state.sessions.filter((s) => !(s.id === "2026-11-18-1950" && !s.matches.length && !s.ranks.length))
+      // The six sessions of 12-17 to 12-23 the dock never published went to content/matches/ by hand on 12-25, with their
+      // ranks corrected and the matches the Stats API missed: published, so "Publicar sessões" doesn't write the dock's
+      // own copies over them. One with a match more than it had then stays to publish. Remove once the dock has loaded this.
+      const PUBLISHED_BY_HAND = { "2026-12-17-1436": 5, "2026-12-18-1353": 12, "2026-12-21-0708": 20, "2026-12-22-0802": 16, "2026-12-23-0859": 19, "2026-12-23-1601": 5 }
+      for (const s of state.sessions) if (s.dirty && s.matches.length === PUBLISHED_BY_HAND[s.id]) s.dirty = false
       save()
 
       const pad = (n) => String(n).padStart(2, "0")
@@ -523,7 +533,7 @@
         $("empty").hidden = session.matches.length > 0
         $("matches").replaceChildren(...[...session.matches].reverse().map((m) => matchItem(session, m)))
         const pending = state.sessions.filter((s) => s.dirty).length + state.val.sessions.filter((s) => s.dirty && s.matches.some((m) => m.counted)).length
-        $("site").textContent = pending ? `${pending} sessão(ões) a publicar` : "Site em dia"
+        $("site").textContent = pending ? (sozinho ? `${pending} sessão(ões): publica sozinho depois da live` : `${pending} sessão(ões) a publicar`) : "Site em dia"
         $("site").className = pending ? "" : "on"
         $("obs-password").value = state.obsPassword
         $("token").value = state.token
@@ -1014,6 +1024,9 @@
         else if (event === "StatfeedEvent") {
           campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
           if (data.EventName === "EpicSave" && data.MainTarget?.Name && espectador()) lance("defesa", { campeonato: match.guid, epica: true, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, partida: null, modo: null })
+          // The referee's VAR (arbitro.html, 2026-12-18): each demolition's play, replayed in slow motion when Luan
+          // opens a review. Marked with the match, so neither post-game nor the post-credits take it for a play.
+          if (data.EventName === "Demolish" && data.MainTarget?.Name) lance("demolicao", { campeonato: match.guid, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, vitima: data.SecondaryTarget?.Name || null, partida: null, modo: null })
         } else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
       }
 
@@ -1076,29 +1089,45 @@
       // every goal and epic save, marked with the match (`campeonato`) and whose it was, for the Campeonato scene's
       // post-game. One clip at a time: a goal right after a
       // save takes the save's place (its clip has the save too), a save right after anything is in that clip already.
+      // A demolition's (the referee's VAR's) is apart: it neither takes a play's place nor gives its own up, and two
+      // saves never go to OBS at once (`depois` tells the VAR how long after the hit its clip ends).
       const LANCES = "http://127.0.0.1:8126/lances"
-      const DEPOIS_MS = { gol: 2500, defesa: 2000 }
+      const DEPOIS_MS = { gol: 2500, defesa: 2000, demolicao: 1500 }
       let lancePendente = null
+      let demolicaoPendente = null
+      let salvando = Promise.resolve()
+      const ENTRE_CLIPES = 1200 // ms from one save to the next
       function lance(tipo, dados) {
         if (params.has("demo") || !obsReady) return
-        if (lancePendente && !(tipo === "gol" && lancePendente.tipo === "defesa")) return
-        clearTimeout(lancePendente?.timer)
+        if (tipo === "demolicao") clearTimeout(demolicaoPendente)
+        else {
+          if (lancePendente && !(tipo === "gol" && lancePendente.tipo !== "gol")) return
+          clearTimeout(lancePendente?.timer)
+        }
         const sessao = current()
         const n = sessao.matches.findIndex((m) => m.id === match.guid)
         const marca = { tipo, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode, ...dados }
-        lancePendente = { tipo, timer: setTimeout(() => salvarLance(marca), DEPOIS_MS[tipo]) }
+        const houve = Date.now()
+        const timer = setTimeout(() => {
+          if (tipo === "demolicao") demolicaoPendente = null
+          else lancePendente = null
+          salvando = salvando.then(() => salvarLance({ ...marca, houve })).then(() => new Promise((r) => setTimeout(r, ENTRE_CLIPES)))
+        }, DEPOIS_MS[tipo])
+        if (tipo === "demolicao") demolicaoPendente = timer
+        else lancePendente = { tipo, timer }
       }
-      async function salvarLance(marca) {
+      async function salvarLance({ houve, ...marca }) {
         try {
           if (!(await request("GetStreamStatus"))?.outputActive) return
+          const depois = Date.now() - houve
           const salvou = await request("CallVendorRequest", {
             vendorName: "source-record", requestType: "replay_buffer_save", requestData: { source: "Rocket League" },
           })
           if (!salvou?.responseData?.success) return
           // text/plain, so the browser sends it without asking first.
-          fetch(`${LANCES}/marcar`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ ...marca, em: Date.now() }) }).catch(() => {})
-        } finally {
-          lancePendente = null
+          fetch(`${LANCES}/marcar`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ ...marca, depois, em: Date.now() }) }).catch(() => {})
+        } catch (e) {
+          console.warn("lances:", e)
         }
       }
 
@@ -1488,7 +1517,11 @@
         render()
       }
 
-      async function publish(session) {
+      // A session as it goes to the site: the matches that count, their logs apart.
+      const pretty = (value) => JSON.stringify(value, null, 2) + "\n"
+      // The log is one event per line: readable, and a tenth of the size of indenting it.
+      const lines = (value) => JSON.stringify(value).replace(/\},\{"t"/g, '},\n{"t"') + "\n"
+      function toPublish(session) {
         const counted = session.matches.filter((m) => m.counted)
         const matches = counted.map(({ counted, log, ...m }) => m)
         const body = {
@@ -1500,30 +1533,77 @@
           matches,
           ranks: session.ranks,
         }
-        await put(`${FOLDER}/${session.id}.json`, body, `Record the ranked session of ${session.id.slice(0, 10)}`)
         // Logs dropped from storage stay as they were published.
         const logged = counted.filter((m) => m.log?.length)
-        if (logged.length) {
-          const events = { id: session.id, matches: logged.map((m) => ({ id: m.id, start: m.start, log: m.log })) }
-          await put(`${FOLDER}/${session.id}.events.json`, events, `Record the match events of ${session.id.slice(0, 10)}`, false)
-        }
+        const events = logged.length ? { id: session.id, matches: logged.map((m) => ({ id: m.id, start: m.start, log: m.log })) } : null
+        return { body, events }
       }
+
+      async function publish(session) {
+        const { body, events } = toPublish(session)
+        await put(`${FOLDER}/${session.id}.json`, pretty(body), `Record the ranked session of ${session.id.slice(0, 10)}`)
+        if (events) await put(`${FOLDER}/${session.id}.events.json`, lines(events), `Record the match events of ${session.id.slice(0, 10)}`)
+      }
+
+      // On its own (since 2026-12-25): each session not yet on the site goes to rocket_league.py on this PC, which
+      // publishes it once the live is over, OBS open or not, and answers with the versions already out. The button stays
+      // for when that isn't running.
+      let sozinho = false
+      const version = (text) => {
+        let h = 5381
+        for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0
+        return `${text.length}-${h.toString(36)}`
+      }
+      async function handOver() {
+        if (params.has("demo")) return
+        const pending = () => `${sozinho} ${state.sessions.filter((s) => s.dirty).length}`
+        const before = pending()
+        const sent = state.sessions
+          .filter((s) => s.dirty && s.matches.some((m) => m.counted))
+          .map((s) => {
+            const { body, events } = toPublish(s)
+            const eventos = events && lines(events)
+            return { versao: version(JSON.stringify(body) + (eventos ?? "")), sessao: body, eventos }
+          })
+        try {
+          const response = await fetch(`${RL}/sessoes`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessoes: sent }) })
+          if (!response.ok) throw new Error(response.status)
+          const { publicadas, faltam = [] } = await response.json()
+          // The last day's ranked matches whose replay he hasn't saved in the game.
+          const at = (m) => new Date(m.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+          $("replays").hidden = !faltam.length
+          $("replays-count").textContent = faltam.length === 1 ? "falta 1" : `faltam ${faltam.length}`
+          $("replays-list").textContent = `${faltam.map((m) => `${m.mode} ${m.score.join("–")} (${at(m)})`).join(" · ")}. Salva no Histórico de partidas do jogo.`
+          sozinho = true
+          for (const { versao, sessao } of sent) {
+            const session = state.sessions.find((s) => s.id === sessao.id)
+            // Changed while this was on its way: the next round sends it again.
+            if (!session || publicadas[sessao.id] !== versao) continue
+            const { body, events } = toPublish(session)
+            if (version(JSON.stringify(body) + (events ? lines(events) : "")) === versao) session.dirty = false
+          }
+          save()
+        } catch {
+          sozinho = false
+        }
+        // Only when something changed: a render rewrites the fields, one being typed in too.
+        if (pending() !== before) render()
+      }
+      setInterval(handOver, 20000)
 
       // A Valorant session: content/valorant/<id>.json, the counted matches only.
       async function publishValorant(session) {
         const matches = session.matches.filter((m) => m.counted).map(({ counted, ...m }) => m)
         const body = { id: session.id, game: "valorant", start: session.start, end: matches[matches.length - 1].at, outputs: session.outputs, matches }
-        await put(`content/valorant/${session.id}.json`, body, `Record the Valorant session of ${session.id.slice(0, 10)}`)
+        await put(`content/valorant/${session.id}.json`, pretty(body), `Record the Valorant session of ${session.id.slice(0, 10)}`)
       }
 
-      async function put(path, value, message, pretty = true) {
+      async function put(path, text, message) {
         const api = `https://api.github.com/repos/${REPO}/contents/${path}`
         const headers = { Authorization: `Bearer ${state.token}`, Accept: "application/vnd.github+json" }
         const found = await fetch(api, { headers })
         const sha = found.ok ? (await found.json()).sha : undefined
-        // The log is one event per line: readable, and a tenth of the size of indenting it.
-        const text = pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value).replace(/\},\{"t"/g, '},\n{"t"')
-        const bytes = new TextEncoder().encode(text + "\n")
+        const bytes = new TextEncoder().encode(text)
         let binary = ""
         for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
         const response = await fetch(api, { method: "PUT", headers, body: JSON.stringify({ message, content: btoa(binary), sha }) })

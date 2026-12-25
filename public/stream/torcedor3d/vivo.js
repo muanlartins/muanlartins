@@ -14,6 +14,7 @@ import { PASTA, acoesDe, listaDeAcoes, carregar, chapeuDeNatal, montar } from ".
 
 // the moves made on the mannequin (scripts/criador/movimentos.json, retargeted by transferir.py): their feet stand on
 // the idle's floor, so they're placed where the idle is (scripts/criador.test.mjs keeps this list equal to the file)
+// (the last ones: the podium's walks, cheers and handshake, and the referee's pitch, arbitro.html, 2026-12-25)
 const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mirar_taco", "pronto", "raquetada", "pegar_mesa", "pulo_sobe", "pulo_ar",
   "pulo_pousa", "emburrado", "nao", "passinho", "erguer_taca", "champanhe",
   "rasengan", "chidori", "impacto_flor", "invocar_pakkun", "respiracao_agua", "chamas_rosadas",
@@ -31,8 +32,10 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mir
   "escudo_digital", "chama_do_dragao", "disco_solar", "jardim_de_alfea", "pulso_sonoro", "mare_de_morphix",
   "ora_veja_so", "sem_querer_querendo", "bola_quadrada", "choro_da_chiquinha",
   "tocar_ocarina", "luz_da_sabedoria", "agente_a_postos", "ideia_de_verao", "ajuste_de_precisao", "acionar_inator",
-  "andar_solene", "trote", "sim", "chamar_da_grade", "arremessar", "vibrar", "alegria", "rir",
-  "musculos", "pular_de_alegria", "acenar", "acenar_alto", "aperto_a", "aperto_b", "trocar_peso"])
+  "andar_solene", "andar_carregando", "trote", "sim", "chamar_da_grade", "arremessar", "vibrar", "alegria", "rir",
+  "musculos", "pular_de_alegria", "acenar", "acenar_alto", "reverencia", "aperto_a", "aperto_b", "trocar_peso",
+  "chegar_correndo", "mostrar_cartao", "apontar_saida", "sinal_var", "reclamar", "bracos_abertos", "inconformado",
+  "andar_triste", "desmaiado", "agachar_levantar", "agachar_levantar_b", "trote_carregando"])
 // and the seated ones (Quaternius's sitting idle and talk): placed by their hips, as Codex's `sentado`, on the seat
 // a scene gives them (scripts/criador.test.mjs keeps DE_PE and this together equal to the file)
 export const SENTADOS = new Set(["sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_pegando", "sentado_jogando", "deitado"])
@@ -163,6 +166,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   }
   let giro = 0
   let aceno = 0
+  let tombo = 0 // and tipped towards its left shoulder
   let alinhada = null
   let descartado = false
   let ossos = {}
@@ -173,6 +177,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
   const pesos = { L: 1, R: 1 } // how much of the reach over the clip's own arm
   let poloDaCena = false // the elbow's side: down and back, for hands that come up from the hips
   let sobreAPose = null
+  const polos = { L: null, R: null } // where each elbow points, or null for alcancar's own
   let esticadas = false
   let curva = 0 // the trunk bent forward over the clip (radians), shared out along the spine
   const v = new THREE.Vector3()
@@ -356,11 +361,12 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
     },
     /**
      * The head turned by `rad` about the vertical, over the clip (most of it in the neck, the rest in the head), and
-     * nodded down by `inclina` (radians).
+     * nodded down by `inclina` and tipped towards its left shoulder by `tomba` (radians).
      */
-    olhar(rad, inclina = 0) {
+    olhar(rad, inclina = 0, tomba = 0) {
       giro = rad
       aceno = inclina
+      tombo = tomba
     },
     /**
      * Legs out straight from the hips over the clip's (a short-legged character deep in a couch, its feet off the
@@ -407,14 +413,16 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
      * upper arm and the forearm (two bones, the elbow out and back); a point out of reach is reached towards. `peso`
      * ({ L, R }, 0…1): the arm turned only that much from the clip's to the reach, so it comes in and out without the
      * target having to travel; `atras`: the elbow falls back rather than down (a hand that comes up from the hip
-     * doesn't flip it over).
+     * doesn't flip it over); `poloL`, `poloR`: where that elbow points instead, [out to its side, up, forward].
      */
-    alcancar({ L = null, R = null, peso = null, atras = false } = {}) {
+    alcancar({ L = null, R = null, peso = null, atras = false, poloL = null, poloR = null } = {}) {
       alvos.L = L
       alvos.R = R
       pesos.L = peso?.L ?? 1
       pesos.R = peso?.R ?? 1
       poloDaCena = atras
+      polos.L = poloL
+      polos.R = poloR
     },
     /** `fn()` each frame over the clip's blended pose, before the trunk, the head and the hands (pes.js's feet). */
     sobreAPose(fn) {
@@ -547,7 +555,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
           osso.updateMatrixWorld(true)
         }
       }
-      if ((giro || aceno) && ossos.pescoco && ossos.cabeca) {
+      if ((giro || aceno || tombo) && ossos.pescoco && ossos.cabeca) {
         raiz.updateMatrixWorld(true)
         // the body's side (its local x) in the world, for the nod
         const lado = new THREE.Vector3(1, 0, 0).transformDirection(raiz.matrixWorld)
@@ -558,6 +566,7 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
           const vertical = v.copy(Y).applyQuaternion(q).normalize()
           const r = new THREE.Quaternion().setFromAxisAngle(vertical, giro * parte)
           if (aceno) r.multiply(new THREE.Quaternion().setFromAxisAngle(lado.clone().applyQuaternion(q).normalize(), aceno * parte))
+          if (tombo) r.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1).transformDirection(raiz.matrixWorld).applyQuaternion(q).normalize(), -tombo * parte))
           osso.quaternion.premultiply(r)
           osso.updateMatrixWorld(true)
         }
@@ -569,9 +578,8 @@ export function criarVivo(id, { escala = 12, cor = "", chapeu: qual = null, cont
         for (const L of ["L", "R"]) {
           if (!alvos[L] || !bracos[L]) continue
           // the elbow out to its side, down and a little back (the model's left, L, is its +x)
-          const polo = poloDaCena
-            ? new THREE.Vector3().addScaledVector(lado, L === "L" ? 0.55 : -0.55).addScaledVector(Y, -0.45).addScaledVector(frente, -1)
-            : new THREE.Vector3().addScaledVector(lado, L === "L" ? 0.6 : -0.6).addScaledVector(Y, -1).addScaledVector(frente, -0.35)
+          const [fora, acima, adiante] = polos[L] ?? (poloDaCena ? [0.55, -0.45, -1] : [0.6, -1, -0.35])
+          const polo = new THREE.Vector3().addScaledVector(lado, L === "L" ? fora : -fora).addScaledVector(Y, acima).addScaledVector(frente, adiante)
           const [a, b] = bracos[L].ossos
           const de = pesos[L] < 0.999 ? [a.quaternion.clone(), b.quaternion.clone()] : null
           doisOssos(...bracos[L].ossos, alvos[L], polo)
