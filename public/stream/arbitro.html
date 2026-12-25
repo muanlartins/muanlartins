@@ -887,6 +887,30 @@
         })
       }
 
+      /**
+       * Everything on the pitch and `quem` drawn once with the corner closed: the first draw compiles the shaders and
+       * sends the textures (3 s frozen on the first card, 2026-12-25). With the corner open it's left for its own shot.
+       */
+      function aquecer(...quem) {
+        if (!campo || ocupado || atores.size) return
+        const novos = quem.filter((a) => a && !a.v.raiz.parent)
+        const eram = []
+        for (const a of novos) cena.add(a.v.raiz)
+        cena.traverse((o) => {
+          eram.push([o, o.visible, o.frustumCulled])
+          o.visible = true
+          o.frustumCulled = false
+        })
+        camera.position.set(0, 1.4, 6)
+        camera.lookAt(0, 1, 0)
+        desenho.desenhar(cena, camera, SS, 6)
+        const gl = desenho.renderer.getContext()
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)) // waits for the GPU
+        for (const [o, visivel, corta] of eram) Object.assign(o, { visible: visivel, frustumCulled: corta })
+        for (const a of novos) cena.remove(a.v.raiz)
+        desenho.renderer.clear()
+      }
+
       // --- The corner -----------------------------------------------------------------------------------------------
       const painel = $("#painel")
       /** The header: `tipo` "amarelo" | "vermelho" | "medico" | "var", its colour, what, who and why. */
@@ -957,7 +981,7 @@
       const chaveDe = (login, maca) => `${login ?? ""}${maca ? "|maca" : ""}`
       function preparar(login, maca = false) {
         const k = chaveDe(login, maca)
-        if (!prontos.has(k)) prontos.set(k, personagemDe(login).then((r) => ator(maca ? paraMaca(r) : r)).catch(() => null))
+        if (!prontos.has(k)) prontos.set(k, personagemDe(login).then((r) => ator(maca ? paraMaca(r) : r)).then((a) => (aquecer(a), a)).catch(() => null))
         while (prontos.size > 4) {
           const [velho, p] = prontos.entries().next().value
           prontos.delete(velho)
@@ -1613,11 +1637,10 @@
         return out
       }
       // the referee loaded now, so the first card comes at once
-      juiz()
-      medicos()
+      const equipe = Promise.all([juiz(), medicos(), campoPronto]).then(([j, m]) => aquecer(j, ...m)).catch((e) => console.error("arbitro: sem aquecer", e))
       await document.fonts.load("700 40px 'Space Grotesk'").catch(() => {})
 
-      Object.assign(window, { arbitro: { demolicao, comando, ocupado: () => ocupado, fila: () => fila.length, pronto: () => Promise.all([campoPronto, juiz(), medicos()]), preparar, medir, deitar, jogador, THREE } })
+      Object.assign(window, { arbitro: { demolicao, comando, ocupado: () => ocupado, fila: () => fila.length, pronto: () => equipe, preparar, medir, deitar, jogador, THREE } })
       if (params.has("demo")) {
         const quem = { nome: "Exp0nja", nomeChat: "exp0nja", login: "exp0nja", time: 0 }
         const vitima = { nome: "Lufe", nomeChat: "lufe_0407", login: "lufe_0407", time: 1 }
