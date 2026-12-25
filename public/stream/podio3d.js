@@ -71,8 +71,8 @@ export function falasDoPodio(lugares, { tam = 2, entregaLuan = true } = {}) {
     2: `Com a medalha de prata... ${deTimes(2)}!${gente(2)}`,
     suspense: `E agora, amigo... chegou a hora. Os campeões do torneio ${modo} são...`,
     1: `${deTimes(1)}! É campeão! É campeão!${tam === 1 ? "" : ` ${lista(times(1).flatMap((t) => t.pessoas.map((p) => fala(p.nome))))},`} ${donos}!`,
-    medalhas: entregaLuan ? "E pra entregar as medalhas, ele, o dono da casa: Luan!" : "Agora, a entrega das medalhas!",
-    ouro: "E agora... o ouro!",
+    medalhas: entregaLuan ? "E pra entregar as medalhas, o dono da casa: Luan Martins!" : "Agora, a entrega das medalhas!",
+    ouro: "E agora, o ouro!",
     final: "Haja coração, amigo! Parabéns aos campeões!",
   }
 }
@@ -216,7 +216,10 @@ export async function cerimoniaDoPodio(
   texTelao.flipY = false
   texTelao.anisotropy = 8
   texturas.push(texTelao)
-  if (cenario.telao) cenario.telao.material.map = texTelao
+  if (cenario.telao) {
+    cenario.telao.material.map = texTelao
+    cenario.telao.material.color.setScalar(2.1) // a screen: it shines over the night's light
+  }
   function noTelao(sobre, grande, { cor = "#ffc93c", modo = "titulo" } = {}) {
     Object.assign(painel, { sobre, grande, cor, modo, desde: estado.t })
   }
@@ -1136,8 +1139,8 @@ export async function cerimoniaDoPodio(
         // a hot heart, its colour round it; white as it opens
         fragmentShader: `uniform vec3 uCor; uniform vec3 uCor2; varying float vA; varying float vS; varying float vQ;
           void main(){ float r = length(gl_PointCoord - 0.5) * 2.0; float a = pow(max(1.0 - r, 0.0), 1.6) * vA; if (a < 0.004) discard;
-            vec3 c = mix(mix(uCor, uCor2, step(0.75, vS)), vec3(1.0, 0.97, 0.9), max(vQ, smoothstep(0.6, 0.0, r) * 0.55));
-            gl_FragColor = vec4(c * a * 3.4, a); }`,
+            vec3 c = mix(mix(uCor, uCor2, step(0.75, vS)), vec3(1.0, 0.97, 0.9), max(vQ, smoothstep(0.5, 0.0, r) * 0.3));
+            gl_FragColor = vec4(c * a * 2.5, a); }`,
       }),
     )
     m.frustumCulled = false
@@ -1174,7 +1177,7 @@ export async function cerimoniaDoPodio(
   function soltarFumaca(cor, n = 18) {
     for (let i = 0; i < n; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: fumacaTex, transparent: true, depthWrite: false, opacity: 0, color: cor.clone().lerp(cruda("#ffffff"), 0.55) }))
-      s.position.set(entre(-1.1, 1.1), entre(0.1, 0.5), PORTAO_Z + entre(-0.6, 0.2))
+      s.position.set(entre(-1.1, 1.1), entre(-0.05, 0.15), PORTAO_Z + entre(-0.6, 0.2))
       cena.add(s)
       fumacas.push({ s, vx: entre(-0.35, 0.35), vz: entre(0.4, 1.3), vida: -entre(0, 0.6), dur: entre(3, 5.5), tam: entre(1.0, 2.1) })
     }
@@ -1209,9 +1212,9 @@ export async function cerimoniaDoPodio(
     portaoCheio: (t) => ({ pos: [0.95 - t * 0.06, 1.7, -1.15 - t * 0.12], alvo: [0, 1.55, PORTAO_Z], fov: 41 }),
     portao: (t) => ({ pos: [0.75 - t * 0.05, 1.75, 0.5 - Math.min(1.4, t * 0.22)], alvo: [0, 1.62, PORTAO_Z], fov: 31 }),
     // ahead of them down the carpet, going back as they come
-    tapete: (lista) => (t) => {
+    tapete: (lista, lado = 1) => (t) => {
       const [x, z] = media(lista)
-      return { pos: [x * 0.6 + 1.05, 1.55, Math.min(z + 4.1, 3.6)], alvo: [x, 0.98, z], fov: 30 - Math.min(3, t * 0.6) }
+      return { pos: [x * 0.6 + 1.05 * lado, 1.55, Math.min(z + 4.1, 3.6)], alvo: [x, 0.98, z], fov: 30 - Math.min(3, t * 0.6) }
     },
     degrau: (n) => (t) => {
       const d = degraus[n]
@@ -1236,7 +1239,7 @@ export async function cerimoniaDoPodio(
     entrega: (r) => (t) => {
       const h = r.degrau.h
       const meio = (r.z + Z_ENTREGA) / 2
-      return { pos: [r.x + 2.75 - t * 0.05, 1.5 + h * 0.9, Z_ENTREGA + 2.35 + t * 0.03], alvo: [r.x - 0.12, 0.84 + h * 0.8, meio], fov: 34 - Math.min(2, t * 0.35) }
+      return { pos: [r.x + 2.75 - t * 0.05, 1.5 + h * 0.9, Z_ENTREGA + 2.35 + t * 0.03], alvo: [r.x - 0.12, 0.98 + h * 0.8, meio], fov: 36.5 - Math.min(2, t * 0.35) }
     },
     // on the medal, over the shoulder of whoever gave it
     peito: (r) => (t) => ({ pos: [r.x + 0.95 - t * 0.05, r.degrau.h + 1.0, r.z + 3.0], alvo: [r.x, r.degrau.h + 0.78, r.z], fov: 25 - Math.min(2, t * 0.6) }),
@@ -1384,8 +1387,9 @@ export async function cerimoniaDoPodio(
       if (k < 0) continue
       f.s.position.x += f.vx * dt
       f.s.position.z += f.vz * dt * (1 - k)
-      f.s.position.y += 0.09 * dt
-      f.s.scale.setScalar(f.tam * (0.6 + k * 1.5))
+      f.s.position.y += 0.03 * dt
+      const tam = f.tam * (0.6 + k * 1.5)
+      f.s.scale.set(tam, tam * 0.36, 1) // it hugs the floor: higher, it washed out whoever came through it
       f.s.material.opacity = Math.sin(Math.PI * Math.min(1, k * 1.25)) * 0.5
     }
     mover(dt)
@@ -1512,7 +1516,7 @@ export async function cerimoniaDoPodio(
       noTelao(`${n}º lugar`, nomesDe(d), { cor: METAIS[n] })
     })
     await ateQue(() => gente.every((a) => !a.v) || gente.some((a) => a.v && a.z > -6.9))
-    corte(plano.tapete(gente))
+    corte(plano.tapete(gente, n === 2 ? -1 : 1))
     // the crowd follows them all the way, and the follow spot
     estado.segue = 1
     const segue = (dt) => {
