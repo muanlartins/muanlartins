@@ -32,7 +32,8 @@ const FESTAS = ["vibrar", "alegria", "pular_de_alegria", "acenar_alto", "musculo
 const PARADOS = ["trocar_peso", "em_pe", "trocar_peso", "chamar_da_grade"]
 const UMA_VEZ = new Set(["levantar", "sentar", "pular_de_alegria", "acenar_alto", "acenar", "alegria", "rir", "sentado_pegando"])
 
-export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 1 }) {
+// `festas`: how this crowd celebrates on its feet, when not FESTAS
+export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 1, festas = FESTAS }) {
   // `escala`: the characters' raiz.scale in the scene; the measures here are for 1 (about a metre tall)
   const E = escala
   assento *= E
@@ -103,7 +104,7 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
   function pularDe(f, forca) {
     f.estado = "festa"
     f.maos = null
-    const nome = Math.random() < 0.55 ? f.preferido : um(FESTAS)
+    const nome = Math.random() < 0.55 ? f.preferido : um(festas)
     tocar(f, nome, { de: UMA_VEZ.has(nome) ? 0 : sorte(0, 1.5), ritmo: f.ritmo * sorte(0.95, 1.2), transicao: 0.3 })
     f.ate = f.agora + (UMA_VEZ.has(nome) ? Math.min(f.dur / f.vel, 2 + forca * 2) : sorte(1.4, 2.4) + forca * 1.5)
     aoReagir?.(f.p, "festa")
@@ -243,11 +244,14 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
   const GIROS = [-0.8, 0, 0.8]
   const CW = 144
   const CH = 208
-  function assarLonge(render, lugares, { luz = { a: "#ff9a94", b: "#94a8ff", n: "#a9b4e6" }, brilho = 0.62, luzPerto = 0.8 } = {}) {
+  function assarLonge(render, lugares, { luz = { a: "#ff9a94", b: "#94a8ff", n: "#a9b4e6" }, brilho = 0.62, luzPerto = 0.8, quantos = 48, emPe = false, perto = true, traco = false } = {}) {
+    // `quantos` different people in the pictures; `emPe`: a stand where nobody sits; `perto`: pictures of the near ones
+    // too, for when they're small; `traco`: for a page that draws with personagem.js's criarDesenho, the ink round them
     const prontos = gente.filter((f) => f.p.pronto && f.p.boneco.tem("vibrar"))
     if (!prontos.length || !lugares.length) return null
     const por = { a: prontos.filter((f) => f.lugar.lado === "a"), b: prontos.filter((f) => f.lugar.lado === "b"), n: prontos.filter((f) => !f.lugar.lado) }
-    const quem = prontos.slice(0, 48)
+    const poses = emPe ? [["trocar_peso", 0.6], ["trocar_peso", 2.6], ...POSES.slice(2)] : POSES
+    const quem = prontos.slice(0, quantos)
     const estudio = new THREE.Scene()
     estudio.add(new THREE.HemisphereLight("#ffffff", "#6a6480", 1.7))
     const sol = new THREE.DirectionalLight("#fff3e0", 1.4)
@@ -257,7 +261,7 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
     const cam = new THREE.OrthographicCamera((-alto * CW) / CH / 2, (alto * CW) / CH / 2, alto, 0, 0.1, 20)
     cam.position.set(0, 0, 10)
     const cols = quem.length
-    const rows = POSES.length * GIROS.length
+    const rows = poses.length * GIROS.length
     // each person on a smooth little sheet of their own, copied into the big one: the big one with samples of its own
     // would hold half a gigabyte of the GPU
     const folha = new THREE.WebGLRenderTarget(CW, rows * CH, { samples: 4, colorSpace: THREE.NoColorSpace })
@@ -278,14 +282,15 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
       folha.scissor.copy(folha.viewport)
       render.setRenderTarget(folha)
       render.clear()
-      POSES.forEach(([clipe, t], i) => {
+      poses.forEach(([clipe, t], i) => {
         const senta = clipe.startsWith("sentado")
         b.alcancar({})
         b.olhar(0, 0)
         b.emocao(senta ? "neutro" : "feliz")
+        if (emPe) b.chao?.(clipe)
         b.acao(b.tem(clipe) ? clipe : "em_pe", { transicao: 0 })
         GIROS.forEach((g, j) => {
-          b.raiz.position.set(0, senta ? assento + 0.05 * E : f.p.quadril, 0)
+          b.raiz.position.set(0, senta ? assento + 0.05 * E : f.p.quadril - (emPe ? (b.chao?.(clipe) ?? 0) * E : 0), 0)
           b.raiz.rotation.y = g
           b.atualizar(t, { pronta: true })
           folha.viewport.set(0, (i * GIROS.length + j) * CH, CW, CH)
@@ -375,12 +380,21 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
             #include <colorspace_fragment>
           }`,
       })
+      if (traco) {
+        malha.userData.cor = malha.material
+        malha.userData.g = new THREE.ShaderMaterial({
+          uniforms: malha.material.uniforms,
+          vertexShader: malha.material.vertexShader.replace("void main(){", "varying float vId; void main(){ vId = (600.0 + float(gl_InstanceID)) * 16.0;"),
+          fragmentShader: "uniform sampler2D uMapa; varying vec2 vUv; varying float vD; varying float vId; void main(){ if (texture2D(uMapa, vUv).a < 0.45) discard; gl_FragColor = vec4(0.0, 0.0, vId, vD); }",
+        })
+      }
       malha.frustumCulled = false
       cena.add(malha)
       return malha
     }
     longe = cartoes(lugares)
     // the ones near, each with their own pictures for when they're small on screen
+    if (!perto) return longe
     const comFoto = gente.filter((f) => quem.includes(f))
     fotos = cartoes(comFoto.map((f) => ({ ...f.lugar, y: f.sentado ? f.lugar.y - assento : f.lugar.y, quem: quem.indexOf(f) })))
     comFoto.forEach((f, i) => {
@@ -444,12 +458,12 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
       const f = {
         p, lugar, sentado: Boolean(lugar.sentado), empe: false, pe: lugar.sentado ? 0 : 1,
         calor: 0.35 + calor * 0.65, frieza: Math.random() * 0.3, atraso: sorte(0.08, 0.35) + (1 - calor) * sorte(0.1, 0.7),
-        ritmo: sorte(0.88, 1.14), preferido: um(FESTAS), gritou: Math.random() < 0.4,
+        ritmo: sorte(0.88, 1.14), preferido: um(festas), gritou: Math.random() < 0.4,
         atencao: sorte(1.4, 5), desvio: sorte(-0.09, 0.09), olhar: 0, corpo: 0, agora: Math.random() * 20,
         estado: "quieto", ate: 0, festa: 0, triste: 0, preso: 0, inclina: 0, conversa: 0, vizinho: 1, reacao: null, maos: null, t: 0, vel: 1, dur: 1, troca: 0.3, clipe: "", sobra: 0, chao: 0,
         turno: gente.length, viva: true, comoFoto: false, traco: true, cascas: [],
       }
-      if (p.pronto && !f.sentado) for (const c of new Set([...FESTAS, ...PARADOS])) p.boneco.chao?.(c) // measured now, or it'd jolt its first change of clip
+      if (p.pronto && !f.sentado) for (const c of new Set([...festas, ...PARADOS])) p.boneco.chao?.(c) // measured now, or it'd jolt its first change of clip
       gente.push(f)
       if (p.pronto) {
         p.boneco.raiz.traverse((o) => {

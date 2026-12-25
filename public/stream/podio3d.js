@@ -396,6 +396,7 @@ export async function cerimoniaDoPodio(
   const publico = criarPlateia({
     cena,
     escala: E,
+    festas: ["vibrar", "alegria", "pular_de_alegria", "acenar_alto", "musculos", "rir", "acenar", "comemora", "passinho"],
     aoReagir(p, tipo) {
       if (estado.papel > 0 && tipo !== "palmas" && Math.random() < estado.papel) {
         const r = p.boneco.raiz.position
@@ -418,6 +419,13 @@ export async function cerimoniaDoPodio(
       publico.adicionar({ boneco: a.v, quadril: a.pe, pronto: true, login: a.login }, { x: a.x, y: a.y, z: a.z, giro: l.giro + entre(-0.12, 0.12), sentado: false, lado: null, fila: l.fila })
     })
     return a
+  })
+  // the seats left: the same people in pictures, one draw for them all, so no block is ever empty behind the medals
+  Promise.all(torcida.map((a) => a.carregou)).then(() => {
+    if (!vivo()) return
+    const vazios = assentos.slice(torcida.length).map((l) => ({ x: l.x + entre(-0.07, 0.07), y: l.piso, z: l.z + entre(-0.05, 0.05), giro: l.giro + entre(-0.12, 0.12), lado: null }))
+    publico.assarLonge(desenho.renderer, vazios, { luz: { a: "#ffffff", b: "#ffffff", n: "#fff6ea" }, brilho: 0.95, quantos: 18, emPe: true, perto: false, traco: true })
+    escuroAntes = -1
   })
   const foco = V(0, 1, 0) // where the crowd looks
   const plateiaFaz = (tipo, forca = 0.7) => publico.evento(null, forca, tipo)
@@ -1012,8 +1020,10 @@ export async function cerimoniaDoPodio(
               p = uDe + position * v * (1.0 - exp(-2.6 * t)); p.y -= 0.85 * t * t;
               float vida = clamp(1.0 - a / (1.75 + s * 0.8), 0.0, 1.0);
               float pisca = a > 1.0 ? 0.45 + 0.55 * step(0.35, fract(a * 9.0 + s * 17.0)) : 1.0;
-              vA = a < 0.0 ? 0.0 : pow(vida, 0.7) * pow(1.0 - c, 1.6) * mix(1.0, pisca, 1.0 - c);
-              tam = (0.62 - 0.36 * c) * (0.75 + 0.5 * s) * (0.6 + 0.4 * vida); vQ = smoothstep(0.35, 0.0, a);
+              // small and dim as it opens, or 120 sparks on one spot are a white ball
+              float abre = smoothstep(0.0, 0.3, a);
+              vA = a < 0.0 ? 0.0 : (0.12 + 0.88 * abre) * pow(vida, 0.7) * pow(1.0 - c, 1.6) * mix(1.0, pisca, 1.0 - c);
+              tam = (0.62 - 0.36 * c) * (0.75 + 0.5 * s) * (0.6 + 0.4 * vida) * (0.45 + 0.55 * abre); vQ = smoothstep(0.35, 0.0, a);
             }
             vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
             gl_PointSize = max(1.5, tam * projectionMatrix[1][1] * ${(A * 0.5 * ss).toFixed(1)} / -mv.z); }`,
@@ -1183,6 +1193,16 @@ export async function cerimoniaDoPodio(
     for (const a of atores) for (const f of a.fatores) f.u.uFator.value.copy(f.base).multiply(tinta)
     publico.longe?.material.uniforms.uTinta?.value.copy(tinta)
   }
+  // The crowd is never still: how warm each part of it has them, and little waves at no regular beat, each reaching some
+  const CALOR = { abertura: 0.45, "3º": 0.75, "2º": 0.8, suspense: 0, "1º": 1, medalhas: 0.6, final: 0.9 }
+  let proximaOnda = 2.5
+  function ondas(dt) {
+    const c = CALOR[estado.fase] ?? 0.4
+    estado.animo += (c * 0.62 - estado.animo) * (1 - Math.exp(-dt * 0.8))
+    if (estado.t < proximaOnda || !c) return
+    proximaOnda = estado.t + entre(0.35, 1.1)
+    publico.evento(null, 0.1 + 0.26 * c * entre(0.7, 1.3), Math.random() < 0.3 + c * 0.45 ? "festa" : "palmas")
+  }
   function quadro(agora) {
     if (!estado.vivo) return
     requestAnimationFrame(quadro)
@@ -1216,7 +1236,7 @@ export async function cerimoniaDoPodio(
       }
       if (a.visivel) sombraDe(a)
     }
-    estado.animo += (0.08 - estado.animo) * (1 - Math.exp(-dt * 0.25))
+    ondas(dt)
     publico.olharPara(foco)
     publico.atualizar(s, dt, { a: estado.animo, b: estado.animo })
     luzNosPersonagens()
@@ -1700,6 +1720,7 @@ export async function cerimoniaDoPodio(
       apagarLetreiro()
       mostraNomes.quais = () => false
       // a look at the stands between one team and the next
+      plateiaFaz("festa", 0.95)
       corte(plano.torcida(n === 3 ? 1 : -1))
       await pausa(1.9)
     }
