@@ -233,6 +233,12 @@
       #var {
         overflow: hidden;
         transform-origin: 0 0;
+        will-change: transform;
+      }
+      /* painted unseen while he listens to the booth, so its first frame doesn't stall as he turns it on */
+      #var.aquece {
+        visibility: visible;
+        opacity: 0.004;
       }
       #var.solta {
         box-shadow:
@@ -1746,6 +1752,7 @@
         // the replay goes on in his hands if the clip is here by then, and as it comes if it isn't
         const ligar = () => {
           rec.textContent = "00:00"
+          tela.classList.remove("aquece")
           tela.classList.add("on")
           piscar()
           desde = agora()
@@ -1762,7 +1769,10 @@
               if (onde) return
               video.hidden = false
               onde = f
-              if (desde) {
+              if (!desde) {
+                tela.classList.add("aquece", "solta")
+                if (!CAPTURA) video.play().then(() => desde || video.pause()).catch(() => {})
+              } else {
                 desde = agora()
                 piscar()
               }
@@ -1842,7 +1852,7 @@
         video.pause()
         video.removeAttribute("src")
         video.load()
-        tela.classList.remove("on", "lento")
+        tela.classList.remove("on", "lento", "aquece")
         v.classList.remove("on") // its own `visibility` would outlive the monitor's
         if (segue) await mandarSeguir(j, texto)
       }
