@@ -27,7 +27,7 @@ type Peca = { id: string; slot: string; nome?: string; cores?: string[]; estilo?
 type Opcao = { id: string; nome?: string; padrao?: boolean }
 /** A ready-made look (scripts/criador/estilos.py): its clothes and props, in their colours. */
 type Estilo = { id: string; nome: string; manter?: string[]; pecas: Record<string, Usada> }
-type Catalogo = { pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[]; bases?: { id: string; nome: string; universo?: string; receita: Partial<Receita> }[] }
+type Catalogo = { mascaras?: Record<string, { cobreCabelo: boolean }>; pecas: Peca[]; rosto: Record<string, Opcao[]>; estilos?: Estilo[]; bases?: { id: string; nome: string; universo?: string; receita: Partial<Receita> }[] }
 // receita.js is plain JS: its functions typed once here
 const normalizar = R.normalizar as unknown as (r: unknown, catalogo?: Catalogo | null) => Receita
 const receitaPadrao = R.receitaPadrao as unknown as (login: string, catalogo: Catalogo) => Receita
@@ -104,7 +104,8 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
   // the recipe on screen: theirs, or their default (only once the catalogue says which parts are plain)
   const receita: Receita | null = useMemo(() => {
     if (!catalogo) return null
-    return (codigo && receitaDoCodigo(codigo)) || receitaPadrao(login, catalogo)
+    const salva = codigo && receitaDoCodigo(codigo)
+    return salva ? normalizar(salva, catalogo) : receitaPadrao(login, catalogo)
   }, [catalogo, codigo, login])
   const bases = useMemo(() => [
     ...(catalogo?.bases ?? []).map(b => ({ id: b.id, nome: b.nome, universo: b.universo ?? "Outros", codigo: codigoDe(normalizar(b.receita, catalogo)) })),
@@ -158,6 +159,7 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
   // a slot's parts: its own, and the right hand the left one's (receita.js's cabeNoSlot)
   const pecasDo = (slot: string) => (catalogo?.pecas ?? []).filter((p) => cabeNoSlot(p, slot))
 
+  const mascara = receita ? SLOTS_DE_ADERECO.flatMap(s => R.slotsDaMascara(receita.pecas, catalogo, s)) : []
   const indice = Math.min(indiceLivre, Math.max(0, (receita?.livre.length ?? 0) - 1))
   const livre = receita?.livre[indice]
   const editarLivre = (editar: (p: PecaLivre) => void) => mudar((r) => editar(r.livre[indice]))
@@ -225,6 +227,12 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
             </TabPanel>}
 
             {aba === "rosto" && <TabPanel id="rosto" idPrefix="criador" className="space-y-6">
+              {mascara.length > 0 && <div className="space-y-2">
+                <p className="text-sm text-muted">A máscara cobre as expressões do rosto.</p>
+                <Button size="sm" onClick={() => mudar(r => {
+                  for (const s of mascara) delete r.pecas[s]
+                })}>Tirar máscara</Button>
+              </div>}
               {CAMADAS_DO_ROSTO.map((k: string) => (
                 <Opcoes key={k} titulo={CAMADA_NOME[k] ?? k} grupo={k} opcoes={catalogo.rosto[k] ?? []} valor={receita.rosto[k] as string}
                   mudar={(id) => mudar((r) => void (r.rosto[k] = id))} />
@@ -253,6 +261,8 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
             </TabPanel>}
 
             {aba === "cabelo" && <TabPanel id="cabelo" idPrefix="criador" className="space-y-6">
+              {mascara.some(s => catalogo.mascaras?.[receita.pecas[s]?.id ?? ""]?.cobreCabelo) &&
+                <p className="text-sm text-muted">Pra ver o cabelo, tire a máscara na aba Rosto.</p>}
               <Opcoes titulo="Corte" grupo="cabelo" opcoes={[{ id: "", nome: "Sem cabelo" }, ...pecasDo("cabelo")]} valor={receita.pecas.cabelo?.id ?? ""}
                 mudar={(id) => mudar((r) => {
                   if (!id) return void delete r.pecas.cabelo
@@ -321,8 +331,13 @@ export function Criador({ login, codigo, cor, aoMudar, torcida, reacoes, aoEscol
                         const nomes = tirados.map((s) => porId.get(receita.pecas[s]?.id ?? "")?.nome).filter(Boolean)
                         setRecado(nomes.length ? `Saiu: ${nomes.join(", ")}` : "") // TODO(Luan): o texto
                         mudar((r) => {
-                          if (!id) return void delete r.pecas[slot]
-                          for (const s of tirados) delete r.pecas[s]
+                          // Changing the shell also removes its sculpted eyes or beak.
+                          const remover = id === atual?.id ? tirados : [...tirados, slot]
+                          for (const s of remover) {
+                            for (const parte of R.slotsDaMascara(r.pecas, catalogo, s)) delete r.pecas[parte]
+                            delete r.pecas[s]
+                          }
+                          if (!id) return
                           r.pecas[slot] = { id, cores: [...(d?.cores ?? [])] }
                         })
                       }} />

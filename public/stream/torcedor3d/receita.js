@@ -16,7 +16,11 @@
  */
 export const VERSAO = 1
 // The files of a published kit keep their names and are cached for a day.
-export const urlDoKit = (pasta, arquivo) => `${pasta}/${arquivo}?kit=${arquivo === "catalogo.json" || arquivo.startsWith("miniaturas/base-") ? "20261218-formas" : arquivo === "movimentos.glb" ? "20261217-festa" : "20261213-rlcs"}`
+export const urlDoKit = (pasta, arquivo) => {
+  const mudou = arquivo === "catalogo.json" || arquivo.startsWith("miniaturas/base-") ||
+    arquivo === "pecas/cabelo-penteado-em-v.glb" || arquivo === "miniaturas/cabelo-cabelo-penteado-em-v.webp"
+  return `${pasta}/${arquivo}?kit=${mudou ? "20261218-chibi" : arquivo === "movimentos.glb" ? "20261217-festa" : "20261213-rlcs"}`
+}
 /** The mannequin's chains (scripts/criador/comum.py), in its order: a part covers stretches of them. */
 export const CADEIAS = ["cabeca", "pescoco", "tronco", "braco", "perna"]
 /**
@@ -61,13 +65,34 @@ const num = (x, [a, b], padrao) => (typeof x === "number" && Number.isFinite(x) 
 const hex = (x, padrao) => (typeof x === "string" && HEX.test(x) ? x.toLowerCase() : padrao)
 const r3 = (x) => Math.round(x * 1000) / 1000
 
+// Existing K1 codes carry a snapshot, not a preset id. Upgrade a matching snapshot
+// only with the catalogue in hand. A mix keeps the person's choices and fills the
+// empty clothing slots left by an obsolete suit. Never change the saved object.
+function atualizarVisual(r, catalogo) {
+  if (!catalogo?.anteriores || !r.pecas) return r
+  const cima = r.pecas.cima?.id
+  for (const [id, antiga] of Object.entries(catalogo.anteriores)) {
+    if (cima !== antiga.pecas.cima?.id) continue
+    if (!cima?.startsWith("traje-de-") && (r.pele !== antiga.pele ||
+      r.pecas.chapeu?.id !== antiga.pecas.chapeu?.id)) continue
+    const nova = catalogo.bases.find(b => b.id === id)?.receita
+    if (!nova) continue
+    if (codigoDe(r) === codigoDe(antiga)) return nova
+    if (!cima?.startsWith("traje-de-")) continue
+    const pecas = { ...nova.pecas, ...r.pecas, cima: nova.pecas.cima }
+    if (pecas.chapeu?.id === antiga.pecas.chapeu.id) delete pecas.chapeu
+    return { ...r, pecas }
+  }
+  return r
+}
+
 /**
  * Any recipe made whole and safe: every field in range, unknown keys dropped. With a catalogue (the kit's
  * catalogo.json), parts and face layers it doesn't have are dropped too (their slot left empty, the layer the
  * default's), a part in a slot it can't go in as well (cabeNoSlot).
  */
 export function normalizar(r, catalogo = null) {
-  const e = r && typeof r === "object" ? r : {}
+  const e = r && typeof r === "object" ? atualizarVisual(r, catalogo) : {}
   const pecasDe = catalogo ? new Map((catalogo.pecas ?? []).map((p) => [p.id, p])) : null
   const rostoDe = catalogo?.rosto ?? null
   const corpo = {}
@@ -102,14 +127,23 @@ export function normalizar(r, catalogo = null) {
 }
 
 // --- props that take another slot too ---------------------------------------------------------------------------------
+// A shell can be split between hat, eyes and beak. Match by part id so
+// recolouring keeps the group, and replacing a detail makes it independent.
+export function slotsDaMascara(pecas, catalogo, slot) {
+  const mascara = catalogo?.mascaras?.[pecas[slot]?.id]
+  if (!mascara || mascara.slot !== slot) return []
+  const slots = [slot]
+  for (const [s, id] of Object.entries(mascara.detalhes)) {
+    if (pecas[s]?.id === id) slots.push(s)
+  }
+  return slots
+}
+
 /**
  * The slots a part takes: its own and its `encaixe.ocupa` (slot ids, never points: a helmet takes `oculos`).
  * `porId` (in the functions below) maps an id to its catalogue entry.
  */
-function ocupados(def, slot) {
-  const extras = def?.encaixe?.ocupa ?? def?.ocupa
-  return new Set([slot, ...(Array.isArray(extras) ? extras : [])])
-}
+const ocupados = (def, slot) => new Set([slot, ...(Array.isArray(def?.encaixe?.ocupa) ? def.encaixe.ocupa : [])])
 
 /**
  * What of a recipe's parts is drawn when two take the same slot: a fixed order, the same everywhere (the site, the

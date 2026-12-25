@@ -1,57 +1,57 @@
 {
   "v": 1,
-  "pele": "#23986d",
+  "pele": "#c68859",
   "corpo": {
-    "forte": 0.78,
-    "altura": 0.93,
-    "compacto": 1.85,
-    "pernas": 0.24
+    "altura": 1.06,
+    "compacto": 0.78,
+    "forte": 0.55
   },
   "rosto": {
     "olhos": "felino",
     "iris": "pequena",
     "sobrancelha": "brava",
-    "nariz": "nenhum",
+    "nariz": "traco",
     "boca": "presinha",
-    "corOlhos": "#ffda42",
-    "corSobrancelha": "#16443c"
+    "corOlhos": "#ffcc29",
+    "corSobrancelha": "#15382d",
+    "marcas": [
+      "riscos-nas-bochechas"
+    ]
   },
   "pecas": {
-    "cima": {
-      "id": "manga-longa",
+    "cabelo": {
+      "id": "cabelo-mechas-desfiadas",
       "cores": [
-        "#219365",
-        "#f4ce48"
+        "#057354",
+        "#28c584"
+      ]
+    },
+    "cima": {
+      "id": "jaqueta-ajustada",
+      "cores": [
+        "#12885a",
+        "#124138",
+        "#ffcc2b"
       ]
     },
     "baixo": {
       "id": "calca",
       "cores": [
-        "#19825c",
-        "#164739"
+        "#18353c",
+        "#26aa72"
       ]
     },
     "pes": {
-      "id": "tenis",
+      "id": "botas-altas",
       "cores": [
-        "#239968",
-        "#eed35d"
+        "#166347",
+        "#ffcb35"
       ]
     },
-    "chapeu": {
-      "id": "elmo-de-dragao",
+    "pescoco": {
+      "id": "lenco-pescoco",
       "cores": [
-        "#22976c",
-        "#151528",
-        "#ffda4a"
-      ]
-    },
-    "face": {
-      "id": "mandibula-com-presas",
-      "cores": [
-        "#22976c",
-        "#e4535a",
-        "#fffeed"
+        "#db3743"
       ]
     },
     "costas": {
@@ -61,16 +61,72 @@
         "#ed5660",
         "#ffda48"
       ]
-    },
-    "peito": {
-      "id": "peitoral-de-dragao",
-      "cores": [
-        "#279868",
-        "#104539",
-        "#ffd848"
-      ]
     }
   },
-  "livre": [],
+  "livre": [
+    {
+      "forma": "chifre",
+      "osso": "cabeca",
+      "pos": [
+        0.17,
+        0.27,
+        0.014
+      ],
+      "rot": [
+        -30,
+        0,
+        -56
+      ],
+      "esc": [
+        0.042,
+        0.156,
+        0.037
+      ],
+      "cor": "#198e65",
+      "espelho": true
+    },
+    {
+      "forma": "toro",
+      "osso": "cabeca",
+      "pos": [
+        0,
+        0.261,
+        0.187
+      ],
+      "rot": [
+        -15,
+        0,
+        0
+      ],
+      "esc": [
+        0.067,
+        0.054,
+        0.039
+      ],
+      "cor": "#ffda39",
+      "espelho": false
+    },
+    {
+      "forma": "capsula",
+      "osso": "cabeca",
+      "pos": [
+        0.1,
+        0.26,
+        0.166
+      ],
+      "rot": [
+        -22,
+        20,
+        80
+      ],
+      "esc": [
+        0.014,
+        0.063,
+        0.019
+      ],
+      "cor": "#ffdc44",
+      "espelho": true
+    }
+  ],
   "gorroAutomatico": false
 }
