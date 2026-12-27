@@ -2,13 +2,14 @@
 
 import { ArrowUpRight, Play } from "lucide-react"
 import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { Name } from "@/components/site/minigames/shared"
 import { Dialog } from "@/components/site/ui"
 import type { Obra } from "@/content/museu"
 import { cn } from "@/lib/utils"
 
-type Hung = Obra & { href?: string }
+export type Hung = Obra & { href?: string }
 
-const dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`
+export const dayMonth = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`
 
 /**
  * The wall: a navy island (brand/interface.md, "dark islands"), each work under its own light, hung on one line.
@@ -19,7 +20,7 @@ export function MuseuWall({ obras }: { obras: Hung[] }) {
   const [open, setOpen] = useState<Hung>()
   return (
     <>
-      <section aria-label="Obras" className="cut relative -mx-6 mt-12 overflow-hidden bg-navy px-6 pb-16 pt-14 sm:px-10">
+      <section aria-label="Obras" className="cut relative -mx-6 overflow-hidden bg-navy px-6 pb-16 pt-14 sm:px-10">
         {/* the floor, under the wall's baseboard */}
         <span aria-hidden className="absolute inset-x-0 bottom-0 h-10 border-t border-klein-claro/25 bg-[color-mix(in_oklab,var(--color-navy)_70%,var(--color-klein))]" />
         <ul className="relative flex flex-wrap items-center justify-center gap-x-10 gap-y-14">
@@ -130,7 +131,7 @@ function Painting({ obra, paused, onOpen }: { obra: Hung; paused: boolean; onOpe
       <figcaption className="cut-sm relative mx-auto mt-7 w-fit max-w-[19rem] bg-paper px-4 py-3 text-center">
         <h2 className="text-xl font-medium tracking-[-0.02em] text-klein">{obra.title}</h2>
         <p className="mt-1 text-[15px] text-ink">
-          {obra.artist} · {dayMonth(obra.live)}
+          <Artist obra={obra} /> · {dayMonth(obra.live)}
         </p>
         <p className="text-[13px] text-muted">{obra.technique}</p>
         {/* the frame is the button for the keyboard; this one is for whoever looks for words to click */}
@@ -142,14 +143,23 @@ function Painting({ obra, paused, onOpen }: { obra: Hung; paused: boolean; onOpe
   )
 }
 
+/** Who made it: a link to their page when the work names their login. */
+function Artist({ obra }: { obra: Hung }) {
+  const login = obra.autores?.[0]
+  return login ? <Name login={login}>{obra.artist}</Name> : <>{obra.artist}</>
+}
+
 /** The moment as it happened, with the live's sound: opened by a click, so it may play at once. */
-function Moment({ obra }: { obra: Hung }) {
+export function Moment({ obra }: { obra: Hung }) {
   return (
     <div className="flex min-h-0 flex-col overflow-y-auto">
       <video src={`/museu/${obra.id}-momento.mp4`} poster={`/museu/${obra.id}.webp`} controls autoPlay playsInline className="aspect-video w-full bg-navy" />
       <div className="space-y-3 px-5 py-4">
         <p className="text-[15px] text-ink">
-          <span className="font-medium">{obra.artist}</span> · {obra.technique} · live de {dayMonth(obra.live)}
+          <span className="font-medium">
+            <Artist obra={obra} />
+          </span>{" "}
+          · {obra.technique} · live de {dayMonth(obra.live)}
         </p>
         <blockquote className="max-w-[38rem] border-l-2 border-klein pl-3 text-[15px] leading-[1.6] text-ink">
           “{obra.quote}”

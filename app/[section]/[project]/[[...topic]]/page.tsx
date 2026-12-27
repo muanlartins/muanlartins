@@ -8,6 +8,12 @@ import { CelesteReferencesPage, REFERENCES_INTRO } from "@/components/site/celes
 import { CelesteTopicPage } from "@/components/site/celeste/topic-page"
 import { findStory, storyPages, type StoryPage } from "@/components/site/celeste/historia"
 import { StoryPageView } from "@/components/site/celeste/story-page"
+import { GuidePageView } from "@/components/site/terraria/guide-page"
+import { findGuide, GUIDE_PAGES } from "@/components/site/terraria/guia"
+import type { GuidePage } from "@/components/site/terraria/guia/guide"
+import { TERRARIA_GLOSSARIO_INTRO, TerrariaGlossarioPage } from "@/components/site/terraria/glossario-page"
+import { REFERENCES as TERRARIA_REFS, TERRARIA_REFERENCES_INTRO, TerrariaReferencesPage } from "@/components/site/terraria/references-page"
+import { TERRARIA_INTRO, TerrariaPage } from "@/components/site/terraria/terraria-page"
 import { ChangelogPage } from "@/components/site/channel/changelog-page"
 import { CommandsPage } from "@/components/site/channel/commands-page"
 import { GameHome } from "@/components/site/game/game-home"
@@ -30,13 +36,15 @@ import { FUNDAMENTALS, type Fundamental } from "@/content/celeste"
 import { channel } from "@/content/channel"
 import { games } from "@/content/projects"
 import { CELESTE, findFundamental } from "@/lib/celeste"
+import { TERRARIA } from "@/lib/terraria"
+import { GLOSSARIO } from "@/lib/terraria-glossario"
 import { REFERENCES } from "@/lib/celeste-fontes"
 import { type ChannelPage } from "@/lib/channel"
 import { DIVERSOS, diversos, lineOf, otherGame, playedOf, type OtherGame } from "@/lib/diversos"
 import { fundamentals, GAME_PAGES, type GamePage } from "@/lib/game"
 import { matchMoments } from "@/lib/lives"
-import { MODES } from "@/lib/ranked"
-import { rocketLeagueView, valorantView } from "@/lib/ranked-view"
+import { CURRENT_SEASON, inSeason, MODES, seasonsIn } from "@/lib/ranked"
+import { everySeasonView, rocketLeagueView, valorantView } from "@/lib/ranked-view"
 import { lengthOf, lives, transcript } from "@/lib/lives-files"
 import { miraDays, miraRankedDays, sessions, valorantSessions, voltaicDays } from "@/lib/matches"
 import { sectionMetadata } from "@/lib/metadata"
@@ -44,6 +52,10 @@ import { editionSlug, entries, findTopic, type Roadmap } from "@/lib/roadmap"
 import { hasSection, localize, sectionFromSlug, sectionPath } from "@/lib/site"
 import { falasDe } from "@/lib/valorant-falas-files"
 import { agente, REFERENCIAS as UNIVERSO_REFS, type Agente } from "@/lib/valorant-universo"
+
+/** A Rocket League season's tab on the ranked page: "Temporada 25". */
+const SEASON_LABEL = { pt: "Temporada", en: "Season" }
+const EVERY_SEASON = { pt: "Todas", en: "All" }
 
 /**
  * Pages under a section. In the content section, a game at
@@ -91,9 +103,14 @@ export function generateStaticParams() {
     { section: content, project: DIVERSOS, topic: [CELESTE, REFERENCES] },
     ...FUNDAMENTALS.map((each) => ({ section: content, project: DIVERSOS, topic: [CELESTE, each.id] })),
     ...storyPages().map((page) => ({ section: content, project: DIVERSOS, topic: [CELESTE, page.slug] })),
+    { section: content, project: DIVERSOS, topic: [TERRARIA, TERRARIA_REFS] },
+    { section: content, project: DIVERSOS, topic: [TERRARIA, GLOSSARIO] },
+    ...GUIDE_PAGES.map((page) => ({ section: content, project: DIVERSOS, topic: [TERRARIA, page.slug] })),
   ]
   const clash = storyPages().find((page) => page.slug === REFERENCES || FUNDAMENTALS.some((each) => each.id === page.slug))
   if (clash) throw new Error(`Celeste's story page "${clash.slug}" has the address of another Celeste page; give it another slug.`)
+  const twice = GUIDE_PAGES.find((page, index) => page.slug === TERRARIA_REFS || page.slug === GLOSSARIO || GUIDE_PAGES.findIndex((each) => each.slug === page.slug) !== index)
+  if (twice) throw new Error(`Terraria's guide page "${twice.slug}" has the address of another Terraria page; give it another slug.`)
   const section = sectionPath("channel").slice(1)
   const inChannel = [
     { section, project: "lives", topic: [] },
@@ -112,7 +129,7 @@ type Props = PageProps<"/[section]/[project]/[[...topic]]">
 
 type Found =
   | { channel: ChannelPage; live?: ReturnType<typeof lives>[number] }
-  | { diversos: true; other?: OtherGame; fundamental?: Fundamental; references?: true; story?: StoryPage }
+  | { diversos: true; other?: OtherGame; fundamental?: Fundamental; references?: true; glossario?: true; story?: StoryPage; guide?: GuidePage }
   | { game: (typeof games)[number]; page?: GamePage; roadmap?: Roadmap; entry?: NonNullable<ReturnType<typeof findTopic>>; universo?: { agente?: Agente; referencias?: true } }
 
 async function find(params: Props["params"]): Promise<Found | undefined> {
@@ -129,6 +146,13 @@ async function find(params: Props["params"]): Promise<Found | undefined> {
     const other = otherGame(id)
     if (!other || rest.length === 0) return other && { diversos: true, other }
     if (other.id === CELESTE && rest.length === 1 && rest[0] === REFERENCES) return { diversos: true, other, references: true }
+    if (other.id === TERRARIA) {
+      if (rest.length !== 1) return undefined
+      if (rest[0] === TERRARIA_REFS) return { diversos: true, other, references: true }
+      if (rest[0] === GLOSSARIO) return { diversos: true, other, glossario: true }
+      const guide = findGuide(rest[0])
+      return guide && { diversos: true, other, guide }
+    }
     const story = other.id === CELESTE && rest.length === 1 ? findStory(rest[0]) : undefined
     if (story) return { diversos: true, other, story }
     const fundamental = other.id === CELESTE && rest.length === 1 ? findFundamental(rest[0]) : undefined
@@ -173,7 +197,17 @@ export async function generateMetadata({ params }: Props) {
     return sectionMetadata("channel", channel[found.channel], `/${found.channel}`)
   }
   if ("diversos" in found) {
-    const { other, fundamental, story } = found
+    const { other, fundamental, story, guide } = found
+    if (guide) {
+      const about = { title: `${guide.title} · ${TERRARIA_INTRO.title}`, description: guide.guide().lede }
+      return sectionMetadata("content", about, `/${DIVERSOS}/${TERRARIA}/${guide.slug}`)
+    }
+    if (found.glossario) {
+      return sectionMetadata("content", { ...TERRARIA_GLOSSARIO_INTRO, title: `${TERRARIA_GLOSSARIO_INTRO.title} · ${TERRARIA_INTRO.title}` }, `/${DIVERSOS}/${TERRARIA}/${GLOSSARIO}`)
+    }
+    if (found.references && other?.id === TERRARIA) {
+      return sectionMetadata("content", { ...TERRARIA_REFERENCES_INTRO, title: `${TERRARIA_REFERENCES_INTRO.title} · ${TERRARIA_INTRO.title}` }, `/${DIVERSOS}/${TERRARIA}/${TERRARIA_REFS}`)
+    }
     if (story) {
       const about = { title: `${story.title} · ${CELESTE_INTRO.title}`, description: story.story().lede }
       return sectionMetadata("content", about, `/${DIVERSOS}/${CELESTE}/${story.slug}`)
@@ -184,6 +218,7 @@ export async function generateMetadata({ params }: Props) {
       return sectionMetadata("content", about, `/${DIVERSOS}/${CELESTE}/${fundamental.id}`)
     }
     if (other?.id === CELESTE) return sectionMetadata("content", CELESTE_INTRO, `/${DIVERSOS}/${CELESTE}`)
+    if (other?.id === TERRARIA) return sectionMetadata("content", TERRARIA_INTRO, `/${DIVERSOS}/${TERRARIA}`)
     if (!other) return sectionMetadata("content", diversos.page, `/${DIVERSOS}`)
     const goal = other.goal ? ` Meta: ${other.goal.title}.` : ""
     return sectionMetadata("content", { title: `${other.name} · ${diversos.page.title}`, description: lineOf(other) ?? `Minhas lives de ${other.name}.${goal}` }, `/${DIVERSOS}/${other.id}`)
@@ -243,9 +278,13 @@ export default async function SectionSubpage({ params }: Props) {
   }
   if ("diversos" in found) {
     const all = lives()
+    if (found.guide) return <GuidePageView page={found.guide} />
+    if (found.glossario) return <TerrariaGlossarioPage />
+    if (found.references && found.other?.id === TERRARIA) return <TerrariaReferencesPage />
     if (found.references) return <CelesteReferencesPage />
     if (found.story) return <StoryPageView page={found.story} lives={all} />
     if (found.fundamental) return <CelesteTopicPage topic={found.fundamental} lives={all} />
+    if (found.other?.id === TERRARIA) return <TerrariaPage game={found.other} played={playedOf(found.other, all, lengthOf)} />
     if (found.other?.id === CELESTE) return <CelestePage game={found.other} played={playedOf(found.other, all, lengthOf)} lives={all} />
     if (found.other) return <DiversosGamePage game={found.other} played={playedOf(found.other, all, lengthOf)} />
     return <DiversosPage played={new Map(diversos.games.map((other) => [other.id, playedOf(other, all, lengthOf)]))} />
@@ -263,7 +302,7 @@ export default async function SectionSubpage({ params }: Props) {
     return <UniversoPage />
   }
   if (page === "museu" && game.museu) {
-    return <MuseuPage title={localize(game.museu.title)} description={localize(game.museu.description)} credits={localize(game.credits)} lives={lives().map((live) => live.date)} />
+    return <MuseuPage title={localize(game.museu.title)} description={localize(game.museu.description)} credits={localize(game.credits)} lives={lives().map((live) => live.date)} edicoes={Object.fromEntries(lives().flatMap((live) => (live.edicao ? [[live.date, live.edicao]] : [])))} />
   }
   if (page === "inventory" && game.inventory) {
     return <InventoryPage title={localize(game.inventory.title)} description={localize(game.inventory.description)} credits={localize(game.credits)} />
@@ -277,7 +316,24 @@ export default async function SectionSubpage({ params }: Props) {
     const moments = valorant ? {} : matchMoments(lives().filter((live) => live.game === game.id))
     const modes = valorant
       ? [{ id: "competitivo", label: localize(game.ranked.title), view: valorantView(valorantSessions(), fundamentals(game).ranks) }]
-      : MODES.map((mode) => ({ id: mode, label: mode, view: rocketLeagueView(rocketLeague, mode, ranks, moments) }))
+      : MODES.map((mode) => ({ id: mode, label: mode, view: rocketLeagueView(inSeason(rocketLeague, CURRENT_SEASON), mode, ranks, moments, true) }))
+    // Rocket League's record by season, the one being played first: a new season resets the ranks, so each keeps its own
+    // chart, numbers and matches.
+    const seasons = valorant
+      ? undefined
+      : seasonsIn(rocketLeague).map((season) => ({
+          id: String(season),
+          label: `${localize(SEASON_LABEL)} ${season}`,
+          modes: MODES.map((mode) => ({ id: mode, label: mode, view: rocketLeagueView(inSeason(rocketLeague, season), mode, ranks, moments, season === CURRENT_SEASON) })),
+        }))
+    // And every season together, the resets marked on the chart, once there's more than one.
+    if (seasons && seasons.length > 1) {
+      const name = localize(SEASON_LABEL)
+      const each = seasonsIn(rocketLeague)
+        .reverse()
+        .map((season) => ({ name: `${name} ${season}`, short: `${name[0]}${season}`, sessions: inSeason(rocketLeague, season), current: season === CURRENT_SEASON }))
+      seasons.push({ id: "todas", label: localize(EVERY_SEASON), modes: MODES.map((mode) => ({ id: mode, label: mode, view: everySeasonView(each, mode, ranks, moments) })) })
+    }
     return (
       <RankedPage
         game={game.id}
@@ -285,6 +341,7 @@ export default async function SectionSubpage({ params }: Props) {
         description={localize(game.ranked.description)}
         credits={localize(game.credits)}
         modes={modes}
+        seasons={seasons}
         before={valorant ? <Ladder ranks={fundamentals(game).ranks} current={game.rank} /> : undefined}
       />
     )

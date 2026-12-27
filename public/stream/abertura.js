@@ -2,8 +2,10 @@
 // Abertura.iniciar). It reads the agenda (the profile API's GET /agenda, which Luan edits at /canal/agenda):
 //
 // - Title and category: from 90 minutes before a scheduled live until it ends, the channel's Twitch title and
-//   category become the live's (its own title, or its game's), once per live, so the "went live" notification already
-//   says it; a change Luan makes by hand afterwards stays. Needs the scope channel:manage:broadcast.
+//   category become the live's (its own title, or its game's), so the "went live" notification already says it; then
+//   at each step of its plan with a time, the title with that step ("RLCS AO VIVO · FURIA × Gentle Mates": the
+//   agenda's `titulos`, agenda.mjs's titulosDaLive). Once per step: a change Luan makes by hand stays until the next
+//   one. Needs the scope channel:manage:broadcast.
 // - The Discord server's ping: once the stream of a scheduled live has been on for 30 s, the profile API is told
 //   (PUT /canal/discord/live, with the channel's Twitch token and the channel's title and game as Twitch has them
 //   then) and its bot posts "Ao vivo agora" in #lives, pinging "Avisos de live" (infra/perfil/discord.mjs). Once per
@@ -61,7 +63,12 @@
     const o = agenda.find((o) => Date.parse(o.fim) > agora)
     return o && Date.parse(o.inicio) - ANTES <= agora ? o : null
   }
-  const chaveDe = (o) => `${o.inicio}|${o.categoria}|${o.titulo}`
+  /** The title for now: the last of the live's titles that has begun (the first before the live). */
+  function tituloAgora(o, agora = Date.now()) {
+    const t = (o.titulos || []).filter((x) => Date.parse(x.desde) <= agora).pop()
+    return t?.titulo || o.titulos?.[0]?.titulo || o.titulo
+  }
+  const chaveDe = (o) => `${o.inicio}|${o.categoria}|${tituloAgora(o)}`
 
   // --- title and category -------------------------------------------------------------------------------------------
   async function aplicarTitulo() {
@@ -73,8 +80,9 @@
     if (cfg.aplicado === chaveDe(o)) return
     const atual = (await host.helix("GET", `/channels?broadcaster_id=${tw.user.id}`)).body?.data?.[0]
     if (!atual) return (tituloEstado = "Não deu para ler o canal")
-    if (atual.title !== o.titulo || (o.categoria && atual.game_id !== o.categoria)) {
-      const r = await host.helix("PATCH", `/channels?broadcaster_id=${tw.user.id}`, { title: o.titulo, ...(o.categoria ? { game_id: o.categoria } : {}) })
+    const titulo = tituloAgora(o)
+    if (atual.title !== titulo || (o.categoria && atual.game_id !== o.categoria)) {
+      const r = await host.helix("PATCH", `/channels?broadcaster_id=${tw.user.id}`, { title: titulo, ...(o.categoria ? { game_id: o.categoria } : {}) })
       if (!r.ok) return (tituloEstado = `A Twitch recusou (${r.status})`)
     }
     cfg.aplicado = chaveDe(o)
@@ -110,8 +118,9 @@
     if (!host) return
     const o = daVez()
     const prox = agenda.find((x) => Date.parse(x.fim) > Date.now())
+    const seguinte = o && (o.titulos || []).find((x) => Date.parse(x.desde) > Date.now())
     $("ab-live").textContent = o
-      ? `${o.nome} · ${o.titulo}`
+      ? `${o.nome} · ${tituloAgora(o)}${seguinte ? ` (muda às ${hora(Date.parse(seguinte.desde))})` : ""}`
       : prox
         ? `Próxima: ${new Date(prox.inicio).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" })} ${hora(Date.parse(prox.inicio))}, ${prox.nome}`
         : agendaErro || "—"

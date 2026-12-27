@@ -1,0 +1,138 @@
+{
+  "pele": "#f2c9a8",
+  "corpo": {
+    "feminino": 1,
+    "forte": 0,
+    "cheinho": 0.1,
+    "altura": 0.97,
+    "cabeca": 1
+  },
+  "rosto": {
+    "olhos": "grande",
+    "iris": "simples",
+    "sobrancelha": "fina",
+    "cilios": "longos",
+    "nariz": "ponto",
+    "boca": "sorriso",
+    "marcas": [],
+    "corOlhos": "#5b3a24",
+    "corSobrancelha": "#17181d",
+    "olhosTam": 0.2,
+    "narizTam": 0,
+    "queixo": 0.2,
+    "bochecha": 0
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-longo",
+      "cores": [
+        "#17181d",
+        "#17181d"
+      ]
+    },
+    "cima": {
+      "id": "manga-longa",
+      "cores": [
+        "#c94b4b",
+        "#f2f2ee"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#1f2430",
+        "#1f2430"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#2f3442",
+        "#e8e6df"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "toro",
+      "osso": "cabeca",
+      "pos": [
+        0,
+        0.19,
+        -0.01
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "esc": [
+        0.215,
+        0.215,
+        0.1
+      ],
+      "cor": "#c94b4b"
+    },
+    {
+      "forma": "cilindro",
+      "osso": "cabeca",
+      "pos": [
+        0.19,
+        0.13,
+        -0.01
+      ],
+      "rot": [
+        0,
+        0,
+        90
+      ],
+      "esc": [
+        0.065,
+        0.03,
+        0.065
+      ],
+      "cor": "#c94b4b",
+      "espelho": true
+    },
+    {
+      "forma": "capsula",
+      "osso": "cabeca",
+      "pos": [
+        -0.158,
+        0.07,
+        0.077
+      ],
+      "rot": [
+        104.5,
+        -30.7,
+        -23.9
+      ],
+      "esc": [
+        0.011,
+        0.093,
+        0.011
+      ],
+      "cor": "#2f3442"
+    },
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        -0.125,
+        0.03,
+        0.155
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "esc": [
+        0.019,
+        0.019,
+        0.019
+      ],
+      "cor": "#2f3442"
+    }
+  ]
+}

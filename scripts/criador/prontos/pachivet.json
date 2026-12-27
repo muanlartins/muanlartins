@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "pele": "#efb698",
+  "corpo": {"feminino": 0.41, "altura": 0.99, "compacto": 1.66, "quadril": 0.23},
+  "rosto": {
+    "olhos": "redondo", "iris": "grande", "sobrancelha": "arqueada",
+    "nariz": "traco", "boca": "sorriso", "cilios": "longos",
+    "marcas": ["sardas", "blush"], "corOlhos": "#518c79",
+    "corSobrancelha": "#5c342b", "bochecha": 0.22
+  },
+  "pecas": {
+    "cabelo": {"id": "coque-com-risca", "cores": ["#63372f", "#49252a"]},
+    "cima": {"id": "jaleco-clinico", "cores": ["#faf9ff", "#26acaa", "#b8dee6"]},
+    "baixo": {"id": "calca", "cores": ["#21616a", "#194752"]},
+    "pes": {"id": "tenis", "cores": ["#f6fbff", "#36b6ab"]},
+    "ombro": {"id": "gatinho-de-ombro", "cores": ["#f49536", "#ffedcb", "#562b26"]},
+    "pescoco": {"id": "estetoscopio", "cores": ["#184258", "#a2c1cf", "#29bab3"]},
+    "peito": {"id": "broche-de-patinha", "cores": ["#147b80", "#fff8e9", "#f8b147"]}
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

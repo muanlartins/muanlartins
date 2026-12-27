@@ -401,6 +401,10 @@
     <label class="check"><input type="checkbox" id="auto" /> <span>No intervalo entre partidas</span></label>
     <p class="note" id="auto-nota"></p>
 
+    <h2>Durante o anúncio <small id="se-status">—</small></h2>
+    <label class="check"><input type="checkbox" id="aviso-chat" /> <span>Avisar no chat (StreamElements)</span></label>
+    <p class="note">As legendas ao vivo ligam sozinhas em todas as cenas enquanto o anúncio roda, mesmo com elas desligadas no Partidas.</p>
+
     <details id="tw-det">
       <summary>Conexão com a Twitch</summary>
       <p class="note" id="tw-passo">Entre com a conta do canal: o painel lê o horário dos anúncios, adia e roda.</p>
@@ -412,6 +416,10 @@
     <details>
       <summary>Conexão com o OBS</summary>
       <input id="password" type="password" placeholder="Senha do obs-websocket" autocomplete="off" />
+    </details>
+    <details id="se-det">
+      <summary>Conexão com o StreamElements</summary>
+      <input id="se-jwt" type="password" placeholder="JWT do canal (Show secrets)" autocomplete="off" />
     </details>
     <details>
       <summary>Sons</summary>
@@ -453,7 +461,8 @@
         } catch {}
       }
       // reinicia: whether a break run by hand restarts Twitch's timer (null until seen once).
-      const cfg = { obsPassword: "", som: true, intervalo: true, reinicia: null, inicio: 0, ...ler("anuncios") }
+      // avisoChat: the chat's notice through StreamElements when a break starts; seJwt its channel token.
+      const cfg = { obsPassword: "", som: true, intervalo: true, reinicia: null, inicio: 0, avisoChat: true, seJwt: "", ...ler("anuncios") }
       const salvar = () => DEMO || gravar("anuncios", cfg)
       const tw = { token: null, refresh: null, user: null, ...ler("anuncios-twitch") }
       const salvarTw = () => gravar("anuncios-twitch", { token: tw.token, refresh: tw.refresh })
@@ -534,6 +543,63 @@
         historico.push({ em, s, como })
         historico.sort((a, b) => a.em - b.em)
         salvarHist()
+        // A break that just started, on the live: tell the chat (once, as registrar logs each break once).
+        if (aoVivo && Date.now() - em < 2 * MIN) avisarChat()
+        // and the captions everywhere at once, not at the next 5 s beat
+        emitir()
+      }
+
+      // --- the chat's notice (StreamElements' bot) ------------------------------------------------------------
+      // Luan, 2026-12-15: when a break starts, one simple line in the chat that it's mandatory and out of our hands.
+      const SE = "https://api.streamelements.com/kappa/v2"
+      const AVISO_CHAT = "Tá rolando um anúncio obrigatório da Twitch, e a gente não tem controle sobre ele. As legendas ao vivo ficam ligadas até ele acabar."
+      let seCanal = ""
+      let seErro = ""
+      let ultimoAviso = 0
+      async function se(method, path, body) {
+        const r = await fetch(SE + path, {
+          method,
+          headers: { Authorization: `Bearer ${cfg.seJwt}`, Accept: "application/json", ...(body ? { "Content-Type": "application/json" } : {}) },
+          body: body ? JSON.stringify(body) : undefined,
+        }).catch(() => null)
+        return r ? { ok: r.ok, status: r.status, body: await r.json().catch(() => null) } : { ok: false, status: 0, body: null }
+      }
+      async function canalSe() {
+        if (DEMO || seCanal || !cfg.seJwt) return seCanal
+        const r = await se("GET", "/channels/me")
+        seCanal = r.ok ? r.body?._id || "" : ""
+        seErro = seCanal ? "" : r.status === 401 ? "token recusado" : "sem resposta"
+        statusSe()
+        return seCanal
+      }
+      async function avisarChat() {
+        if (DEMO || !cfg.avisoChat || !cfg.seJwt || Date.now() - ultimoAviso < 5 * MIN) return
+        ultimoAviso = Date.now()
+        const canal = await canalSe()
+        if (!canal) return
+        const r = await se("POST", `/bot/${canal}/say`, { message: AVISO_CHAT })
+        seErro = r.ok ? "" : r.status === 401 ? "token recusado" : `não enviou (${r.status || "sem resposta"})`
+        statusSe()
+      }
+      function statusSe() {
+        const ok = cfg.seJwt && !seErro
+        $("se-status").textContent = !cfg.seJwt ? "falta o token" : seErro || (ultimoAviso ? `avisou às ${hora(ultimoAviso)}` : "pronto")
+        $("se-det").open = !cfg.seJwt || Boolean(seErro)
+        $("se-jwt").value = cfg.seJwt
+        return ok
+      }
+      $("aviso-chat").checked = cfg.avisoChat
+      $("aviso-chat").onchange = (e) => {
+        cfg.avisoChat = e.target.checked
+        salvar()
+      }
+      $("se-jwt").onchange = (e) => {
+        cfg.seJwt = e.target.value.trim()
+        seCanal = ""
+        seErro = ""
+        salvar()
+        statusSe()
+        canalSe()
       }
 
       // --- sounds (Windows' default output: Luan's headset) ---------------------------------------------------
@@ -895,8 +961,8 @@
         ws.onmessage = async ({ data }) => {
           const { op, d } = JSON.parse(data)
           if (op === 0) {
-            // Events: Scenes (1 << 2) and Outputs (1 << 6).
-            const identify = { rpcVersion: 1, eventSubscriptions: (1 << 2) | (1 << 6) }
+            // Events: General (1 << 0, the custom events), Scenes (1 << 2) and Outputs (1 << 6).
+            const identify = { rpcVersion: 1, eventSubscriptions: (1 << 0) | (1 << 2) | (1 << 6) }
             if (d.authentication) {
               const { challenge, salt } = d.authentication
               identify.authentication = await sha256((await sha256(cfg.obsPassword + salt)) + challenge)
@@ -913,6 +979,14 @@
             if (d.eventType === "CurrentProgramSceneChanged") {
               cena = d.eventData.sceneName
               decidir()
+            } else if (d.eventType === "CustomEvent" && typeof d.eventData?.anuncios?.seJwt === "string") {
+              // StreamElements' token from this PC (scripts/anuncios_se.sh), so Luan never pastes it mid-live.
+              cfg.seJwt = d.eventData.anuncios.seJwt.trim()
+              seCanal = ""
+              seErro = ""
+              salvar()
+              statusSe()
+              canalSe()
             } else if (d.eventType === "StreamStateChanged") {
               const { outputActive, outputState } = d.eventData
               if (outputState === "OBS_WEBSOCKET_OUTPUT_STARTED" || outputState === "OBS_WEBSOCKET_OUTPUT_STOPPED") mudarLive(outputActive, Date.now())
@@ -1190,6 +1264,8 @@
 
       statusObs()
       statusTwitch()
+      statusSe()
+      canalSe()
       setInterval(() => {
         const now = Date.now()
         alertas(now)

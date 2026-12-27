@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react"
 import { bola, type Quem } from "@/components/site/fan/estudio"
+import { useDecember } from "@/components/site/december"
 import { cn } from "@/lib/utils"
 
 /** The minigames' ball (public/stream/bolinha.js), once the page has loaded it. */
@@ -18,7 +19,8 @@ export const marbleKit = () => (window as unknown as { Bolinha?: MarbleKit }).Bo
  * map; null until it's baked, or with nobody to draw (then the shirt, kit.textura, stands in).
  */
 export function useMarbleMap(who: Quem | null | undefined, altura = 128): HTMLCanvasElement | null {
-  const key = who ? JSON.stringify(who) : ""
+  const dezembro = useDecember()
+  const key = who ? JSON.stringify({ ...who, natal: who.natal ?? dezembro }) : ""
   const [map, setMap] = useState<{ key: string; canvas: HTMLCanvasElement | null } | null>(null)
   useEffect(() => {
     if (!key) return

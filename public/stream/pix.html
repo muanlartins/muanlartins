@@ -39,11 +39,15 @@
       (PIX_BAND in brand/twitch/obs.py: x 410–1510, y 110–420). The dock's
       "Pular música" fades it out (or, before it starts, leaves only the
       announcement). A song that couldn't be made plays as a plain alert,
-      name and amount.
+      name and amount. The dock's "Ouvir" (2026-12-15) plays a song again,
+      only its part: the band already shrunk, the song and its lyrics, no
+      chime, voice or rain (`pix:ouvir` in the storage the docks share).
 
       "Entre partidas" holds a Pix until the match ends, as the Partidas dock
       says (partidas.html, through obs-browser's emit_event); an alert never
-      plays twice, and the dock can ask for one again.
+      plays twice, and the dock can ask for one again. The page tells that
+      dock when a Pix is on (`pix:tocando` in the storage they share), so its
+      automatic scene switch waits for the band to go.
 
       A Christmas goal (tema "natal", from the dock): the goal's box gets its
       tree (presente.js), its lights lit as far as the goal has come and its
@@ -57,6 +61,11 @@
       the goal's Pix (since 2026-12-03, natal:caos): Santa's sleigh throws its presents onto the stand, the fans carry
       them as elves to the tree, which jumps out of the column for it (this one hides), and the ornament drops on it
       there; with no stand answering, it drops in here as the band goes. ?caos=0 leaves the stand out.
+
+      Every Pix also rains (since 2026-12-11): as its band comes in, this page writes `pix:chuva` (who, how much, the
+      band's seconds) in the storage OBS's sources share, and chuva.html, a full-screen source over every scene, rains the
+      channel's notes with the sender's 3D character making it rain (the ninja for one sent without Twitch). ?chuva=0
+      leaves it out.
 
       ?demo: a made-up Pix every 12 s, without the API, to place the source;
       ?demo=letra: the lyrics alone, frozen on a line, to place them;
@@ -465,6 +474,8 @@
       const CHAVE = new URLSearchParams(location.hash.slice(1)).get("chave")
       const NARRADOR = params.get("narrador") ?? "http://127.0.0.1:8788"
       const DEMO = params.has("demo")
+      // ?chuva=0 leaves the Pix's rain (chuva.html) out.
+      const CHUVA = params.get("chuva") !== "0"
       const $ = (s) => document.querySelector(s)
       if (params.get("chamada") !== "0") chamada($("#chamada"))
       // In Conversa this source is cropped to its band, over the camera's lower third, and conversa.html has its own
@@ -496,8 +507,9 @@
       const MUSICA_FADE = 3
       const MUSICA_GANHO = 0.6
       const ESTILOS = { funk: "Funk", sertanejo: "Sertanejo", pagode: "Pagode", forro: "Forró", rock: "Rock", rap: "Rap", eletronica: "Eletrônica", pop: "Pop" }
-      // Ready to play: a plain Pix, a song made, or one that couldn't be (it plays as a plain alert).
-      const pronto = (p) => !p.musica || p.musica.estado === "pronta" || p.musica.estado === "falhou"
+      // Ready to play: a plain Pix, a song made, or one that couldn't be (it plays as a plain alert), or one the dock
+      // asked to play now without its song ("Tocar só o anúncio": a refused song waited up to 10 min, 2026-12-15).
+      const pronto = (p) => !p.musica || p.pular || p.musica.estado === "pronta" || p.musica.estado === "falhou"
 
       // Chrome only plays after a click (OBS needs none): the page says so while it's muted.
       const som = new AudioContext()
@@ -698,6 +710,16 @@
       })
       // Without word from the dock for a while, no match is holding anyone.
       const segurando = () => emPartida && Date.now() - partidaVista < 20000
+      // To the Partidas dock, through the storage OBS's docks and sources share (`pix:tocando`, every second and on each
+      // change): whether a Pix is on (from its preparing to its band leaving) and how many wait ready in the queue, so
+      // its automatic scene switch waits for them (Luan, 2026-12-11: the cut to Conversa 6 s after a match cut the
+      // "entre partidas" Pix that had just started).
+      function contarAoDock() {
+        try {
+          localStorage.setItem("pix:tocando", JSON.stringify({ tocando, fila: fila.filter(pronto).length, em: Date.now() }))
+        } catch {}
+      }
+      setInterval(contarAoDock, 1000)
 
       async function proximo() {
         if (tocando) return
@@ -706,12 +728,14 @@
         const [pix] = fila.splice(i, 1)
         tocando = true
         atual = pix.sk
+        contarAoDock()
         try {
           if (pix.sorteio) {
             await mostrarSorteio(pix.sorteio)
             vistos.set(pix.sk, Date.now())
             return
           }
+          if (pix.ouvir) return await soAMusica(pix.ouvir)
           // A Pix of the Christmas goal shows its present in the band, and hangs it on the tree when the band goes.
           const em = pix.sk.slice(0, 24)
           const comPresente = !!natalDesde && pix.sk >= natalDesde
@@ -738,7 +762,16 @@
           void alerta.offsetWidth
           alerta.classList.add("tocando")
           chime()
-          if (comPresente) caosDeNatal(pix, em)
+          // The cats in the game scenes (gatas.js) bat at it.
+          try {
+            localStorage.setItem("gatas:pix", String(Date.now()))
+          } catch {}
+          const caos = comPresente && caosDeNatal(pix, em)
+          // The rain over the whole screen (chuva.html, 2026-12-11), with whoever sent it making it rain, as long as the band.
+          if (CHUVA)
+            try {
+              localStorage.setItem("pix:chuva", JSON.stringify({ id: pix.sk, login: pix.login || null, nome: pix.nome || "Anônimo", centavos: pix.centavos, segundos, em: Date.now(), caos }))
+            } catch {}
           await new Promise((r) => setTimeout(r, 1200))
           for (const [i, b] of falas.entries()) {
             if (i === falas.length - 1 && !musica) rolar($(".mensagem"), b.duration)
@@ -757,7 +790,60 @@
         } finally {
           tocando = false
           atual = null
+          contarAoDock()
           setTimeout(proximo, 800)
+        }
+      }
+
+      // --- "Ouvir" in the Pix dock (2026-12-15, Luan): a song again, on the live, only its part ---------------------
+      // The dock writes `pix:ouvir` ({ sk, nome, centavos, musica, em }) in the storage OBS's docks and sources share;
+      // the song goes into the queue (after the alert on screen, if any) and plays as it does in its Pix once the
+      // announcement is over: the band already shrunk with the name, the amount and the theme, the song and its lyrics.
+      // No chime, no voice, no rain, no present, and the API isn't told (the Pix stays shown). Clicking again stops
+      // it (or takes it out of the queue). While it plays, `pix:ouvindo` is its sk, so the dock's button says Parar.
+      function ouvindo(sk) {
+        try {
+          localStorage.setItem("pix:ouvindo", JSON.stringify(sk ? { sk, em: Date.now() } : null))
+        } catch {}
+      }
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "pix:ouvir" || !newValue) return
+        let pedido = null
+        try {
+          pedido = JSON.parse(newValue)
+        } catch {}
+        if (!pedido?.sk || !pedido.musica?.url || Date.now() - pedido.em > 30000) return
+        const id = `ouvir:${pedido.sk}`
+        if (atual === id) return pararMusica?.()
+        const i = fila.findIndex((f) => f.sk === id)
+        if (i >= 0) return void fila.splice(i, 1)
+        fila.push({ sk: id, quando: "agora", ouvir: pedido })
+        proximo()
+      })
+      async function soAMusica(o) {
+        const m = o.musica
+        const buffer = await fetch(m.url)
+          .then((x) => (x.ok ? x.arrayBuffer() : null))
+          .then((b) => b && decodificar(b))
+          .catch(() => null)
+        if (!buffer) return
+        mostrarPresente(null, null)
+        $(".rotulo").textContent = `Música · R$ ${reais(o.centavos)}`
+        $(".nome").textContent = o.nome || "Anônimo"
+        $(".mensagem").textContent = `♪ ${ESTILOS[m.estilo] ?? "Música"}${m.sobre ? ` · ${m.sobre}` : ""}`
+        $(".mensagem").scrollTop = 0
+        $(".mensagem").classList.remove("rolando")
+        const alerta = $(".alerta")
+        alerta.style.setProperty("--dura", `${Math.min(buffer.duration, MUSICA_MAX) + 1}s`)
+        alerta.classList.remove("tocando", "mini")
+        void alerta.offsetWidth
+        alerta.classList.add("tocando", "mini")
+        ouvindo(o.sk)
+        try {
+          await tocarMusica(buffer, m)
+        } finally {
+          ouvindo(null)
+          alerta.classList.remove("tocando", "mini")
         }
       }
 
@@ -805,9 +891,9 @@
       const noPalco = new Map() // the Pix's em → { ok, desde }
       const listaDaArvore = () => arvoreItens.filter((p) => !escondidos.has(p.em)).map((p) => ({ id: p.em, presente: p.presente, centavos: p.centavos }))
       function caosDeNatal(pix, em) {
-        if (!CAOS || !$(".stage").classList.contains("coluna") || !window.Presente) return
+        if (!CAOS || !$(".stage").classList.contains("coluna") || !window.Presente) return false
         const r = $(".meta .arvore").getBoundingClientRect()
-        if (!r.width || $(".meta").hidden) return
+        if (!r.width || $(".meta").hidden) return false
         const item = arvoreItens.find((p) => p.em === em) ?? { presente: pix.presente, centavos: pix.centavos }
         noPalco.set(em, { ok: false, desde: Date.now() })
         try {
@@ -816,6 +902,7 @@
             novo: { id: em, presente: item.presente, centavos: item.centavos }, rect: { x: r.x, y: r.y, width: r.width, height: r.height },
           }))
         } catch {}
+        return true
       }
       const arvoreNoPalco = () => ($(".meta .arvore").style.visibility = [...noPalco.values()].some((c) => c.ok) ? "hidden" : "")
       function voltouDoPalco(em) {

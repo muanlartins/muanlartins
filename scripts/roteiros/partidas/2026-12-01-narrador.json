@@ -1,0 +1,17 @@
+{
+  "data": "2026-12-01",
+  "nome": "narrador",
+  "partidas": [11, 12],
+  "trechos": {
+    "11": ["2:54:09", "2:59:52", "2-1"],
+    "12": ["3:01:05", "3:10:13", "Derrota 2-3 na prorrogação"]
+  },
+  "modo": "1v1 privada",
+  "capitulos": {
+    "11": "X1 narrado: Pão contra Leandro",
+    "12": "2v2 com o Champion de Portugal"
+  },
+  "titulo": "Narrei o X1 do Pão contra um Champion de Portugal",
+  "descricao": "Narrei o X1 do Pão contra o Leandro, Champion 3 de Portugal jogando com 250 de ping, e depois entrei pra jogar com eles.",
+  "publicar": "2026-12-09T12:00:00-03:00"
+}

@@ -1,6 +1,6 @@
 "use client"
 
-import { ArrowRight, ArrowUpRight, CalendarCheck, Sparkles, Flag, Gift, Lightbulb, Pencil, Play, QrCode, Shuffle, Sigma as SigmaIcon, Swords, Trash2, UsersRound, Volleyball } from "lucide-react"
+import { ArrowRight, ArrowUpRight, CalendarCheck, Flag, Gift, Landmark, Lightbulb, Pencil, Play, QrCode, Shuffle, Sparkles, Sigma as SigmaIcon, Swords, Trash2, Trophy, Volleyball } from "lucide-react"
 import Link from "next/link"
 import Script from "next/script"
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -9,6 +9,7 @@ import { ClassArt, duelKit, type DuelKit } from "@/components/site/minigames/cla
 import type { Quem } from "@/components/site/fan/estudio"
 import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/marble"
 import { MedalGrid } from "@/components/site/profile/badges"
+import { SigmaOrigins } from "@/components/site/profile/sigma-origins"
 import { loadShowcase, LoadoutTiles, type Showcase as Loadout } from "@/components/site/viewer/loadout-showcase"
 import { rowClass, Showcase, ShowcaseList, ShowcasesSkeleton } from "@/components/site/viewer/showcase"
 import { longDate, shortDate } from "@/components/site/ranked/format"
@@ -18,10 +19,12 @@ import { ViewerName } from "@/components/site/viewer/viewer-name"
 import { Badge, Button, Dialog, EmptyState, ErrorLine, Skeleton } from "@/components/site/ui"
 import { channel } from "@/content/channel"
 import { ABERTA, retrospectiva } from "@/content/retrospectiva"
+import { OBRAS } from "@/content/museu"
+import { campanha, loadDisputas, type Campanha, type Disputa } from "@/lib/disputas"
 import { channelPath, livePath } from "@/lib/channel"
 import { loadRacer, loadRaces, RACE_ASPECT, raceUrl, type Race, type Racer } from "@/lib/corrida"
 import { loadDuelist, PLAYER_ASPECT, replayUrl, type Duelist, type Fight } from "@/lib/duelo"
-import { isArchived } from "@/lib/game"
+import { gamePath, isArchived } from "@/lib/game"
 import { loadMural, type Mural, type MuralPix } from "@/lib/pix"
 import { retroPath } from "@/lib/retrospectiva"
 import { keptMe, keptMeRaw, keptToken, loadMine, onMeChange, type Fan, type Sigma } from "@/lib/profile"
@@ -29,7 +32,10 @@ import { LOCALE, localize, PIX_SLUG, profileSlug, sectionPath } from "@/lib/site
 import { normalizar2D } from "@/lib/torcedor2d"
 import { CHANNEL } from "@/lib/twitch"
 import { cn } from "@/lib/utils"
-import { attendance, forgetLook, isLogin, loadKeptLives, loadLook, loadPerson, loadViewerData, takeDownImage, type ImageKind, type KeptLive, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
+import { catalogoDoKit, famosos } from "@/public/stream/torcedor3d/famosos.js"
+import { receitaDoCodigo } from "@/public/stream/torcedor3d/receita.js"
+import { doElenco } from "@/public/stream/torcedor3d/elenco.js"
+import { attendance, forgetLook, giveCharacter, isLogin, loadKeptLives, loadLook, loadPerson, loadViewerData, takeDownImage, undoCharacter, type ImageKind, type KeptLive, type Look, type Person, type ViewerData, type WatchedLive } from "@/lib/viewer"
 
 const text = localize(channel.viewer)
 const minigames = localize(channel.minijogos)
@@ -60,7 +66,7 @@ const SHOWCASES = [
   { id: "corridas", wide: false },
   { id: "pix", wide: false },
   { id: "ideias", wide: false },
-  { id: "partidas", wide: false },
+  { id: "partidas", wide: true },
   { id: "loadout", wide: true },
 ] as const
 type ShowcaseId = (typeof SHOWCASES)[number]["id"]
@@ -138,6 +144,7 @@ export function ViewerPage({ login: given }: { login: string }) {
   const [races, setRaces] = useState<Slot<Racer>>(loading)
   const [mural, setMural] = useState<Slot<Mural>>(loading)
   const [loadout, setLoadout] = useState<Slot<Loadout | null>>(loading)
+  const [disputas, setDisputas] = useState<Disputa[] | null>(null)
   const [data, setData] = useState<ViewerData | null>(null)
   // The latest races in full (their seeds), to replay the ones they ran.
   const [recent, setRecent] = useState<Record<string, Race>>({})
@@ -149,9 +156,29 @@ export function ViewerPage({ login: given }: { login: string }) {
   const mine = me === login
   const [moderator, setModerator] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<ImageKind | null>(null)
+  // The channel giving them a character: the code being typed (null: closed), and what went wrong.
+  const [giving, setGiving] = useState<string | null>(null)
+  const [modelos, setModelos] = useState<ReturnType<typeof famosos>>([])
+  const escolhendo = giving !== null
+  useEffect(() => {
+    if (!moderator || !escolhendo) return
+    let ativo = true
+    catalogoDoKit().then(cat => { if (ativo) setModelos(famosos(cat)) })
+    return () => { ativo = false }
+  }, [moderator, escolhendo])
+  const [giveError, setGiveError] = useState<string | null>(null)
+  const [undoing, setUndoing] = useState(false)
 
   // Each source's load, and its retry (which shows the loading state again first).
-  const fetchPerson = useCallback(() => loadPerson(login).then((p) => setPerson(p ? ok(p) : failed)), [login])
+  const fetchPerson = useCallback(
+    () =>
+      loadPerson(login).then((p) => {
+        // A login that changed on Twitch: their page is the new one's (infra/sigma/renomear.mjs).
+        if (p?.renomeado) return window.location.replace(`/torcedor/${p.renomeado}${window.location.hash}`)
+        setPerson(p ? ok(p) : failed)
+      }),
+    [login],
+  )
   const fetchDuels = useCallback(() => loadDuelist(login).then((d) => setDuels(ok(d)), () => setDuels(failed)), [login])
   const fetchRaces = useCallback(() => loadRacer(login).then((r) => setRaces(ok(r)), () => setRaces(failed)), [login])
   const fetchMural = useCallback(() => loadMural().then((m) => setMural(ok(m)), () => setMural(failed)), [])
@@ -176,6 +203,8 @@ export function ViewerPage({ login: given }: { login: string }) {
     fetchMural()
     fetchLoadout()
     loadViewerData().then(setData)
+    // The viewers' matches (lib/disputas.ts): without them the showcase keeps the ranked matches.
+    loadDisputas().then(setDisputas, () => setDisputas([]))
     loadRaces()
       .then((r) => setRecent(Object.fromEntries(r.ultimas.filter((x) => x.versao === 2).map((x) => [x.id, x]))))
       .catch(() => {})
@@ -204,12 +233,43 @@ export function ViewerPage({ login: given }: { login: string }) {
     setLook((l) => (l ? { ...l, imagens } : l))
   }
 
+  // Their look as the gift left it: from the API's own answer, since the browser keeps /cartoes for 30 s.
+  const afterGift = (r: Awaited<ReturnType<typeof giveCharacter>>) => {
+    forgetLook(login)
+    const presente = r.presente?.origem === "presente" ? { por: r.presente.por, em: r.presente.em } : null
+    setLook((l) => ({ cartao: null, duelo: null, ...l, aparencia: r.aparencia, presente }))
+  }
+
+  async function give() {
+    if (!moderator || giving === null) return
+    const codigo = giving.trim().split(/#t=|\/t\//).pop() ?? ""
+    const receita = codigo.startsWith("K1:") && receitaDoCodigo(codigo)
+    const id = receita ? codigo : /^(?:P1:)?([a-z0-9]{4,16})$/i.exec(codigo)?.[1]?.toLowerCase()
+    if (!id) return setGiveError(text.giveBad)
+    if (!receita && !doElenco(id)) return setGiveError(text.giveUnpublished)
+    setGiveError(null)
+    const r = await giveCharacter(moderator, login, id).catch(() => null)
+    if (!r) return setGiveError(text.giveFailed)
+    setGiving(null)
+    afterGift(r)
+  }
+
+  async function undo() {
+    if (!moderator) return
+    if (!undoing) return setUndoing(true)
+    setUndoing(false)
+    const r = await undoCharacter(moderator, login).catch(() => null)
+    if (r) afterGift(r)
+  }
+
   const stats = person.state === "ok" ? person.value.stats : null
   const ideas = data?.ideias[login] ?? []
   const matches = data?.partidas[login] ?? []
+  const torcida = disputas ? campanha(disputas, login) : null
+  const obras = OBRAS.filter((o) => o.autores?.includes(login))
   // Their ball and marble wear their fan's colours and shirt, as the live draws them (the 2D fan's fields).
   const fan = look === undefined ? null : normalizar2D(look?.aparencia ?? null, login)
-  const settled = [person, duels, races, mural, loadout].every((s) => s.state !== "loading") && data !== null && look !== undefined
+  const settled = [person, duels, races, mural, loadout].every((s) => s.state !== "loading") && data !== null && look !== undefined && disputas !== null
 
   // What each showcase has: "error" and content show to everyone; "empty" only on your own page.
   const what: Record<ShowcaseId, "error" | "empty" | "full"> = {
@@ -220,7 +280,7 @@ export function ViewerPage({ login: given }: { login: string }) {
     corridas: races.state === "error" ? "error" : races.state === "ok" && races.value.corridas > 0 ? "full" : "empty",
     pix: mural.state === "error" ? "error" : theirs.pix.length ? "full" : "empty",
     ideias: ideas.length ? "full" : "empty",
-    partidas: matches.length ? "full" : "empty",
+    partidas: matches.length || torcida?.participacoes || obras.length ? "full" : "empty",
     loadout: loadout.state === "error" ? "error" : loadout.state === "ok" && loadout.value ? "full" : "empty",
   }
   // The channel's own page has no Σ of its own, nor dedications to itself.
@@ -258,6 +318,51 @@ export function ViewerPage({ login: given }: { login: string }) {
               {confirming === kind ? text.takeDownConfirm : text.takeDown.replace("{what}", kind === "banner" ? text.banner : text.photo)}
             </button>
           ))}
+      {moderator && giving === null && (
+        <button type="button" onClick={() => (setGiving(""), setGiveError(null))} className={cn(action, "bg-paper text-navy hover:bg-paper/85")}>
+          <Gift aria-hidden className="h-4 w-4" />
+          {text.give}
+        </button>
+      )}
+      {moderator && look?.presente && (
+        <button type="button" onClick={undo} className={cn(action, "bg-paper/10 text-paper ring-1 ring-paper/20 ring-inset hover:bg-paper/20")}>
+          {undoing ? text.giveUndoConfirm : text.giveUndo}
+        </button>
+      )}
+      {moderator && giving !== null && (
+        <form
+          className="flex w-full flex-wrap items-center justify-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            give()
+          }}
+        >
+          <select autoFocus aria-label={text.givePreset} value={modelos.some(m => m.ref === giving) ? giving : ""}
+            onChange={e => { setGiving(e.target.value); setGiveError(null) }}
+            className="min-w-0 flex-1 basis-56 bg-paper px-3 py-1.5 text-[14px] text-navy">
+            <option value="">{text.givePreset}</option>
+            {[...new Set(modelos.map(m => m.universo))].map(u => (
+              <optgroup key={u} label={u}>
+                {modelos.filter(m => m.universo === u).map(m => <option key={m.id} value={m.ref}>{m.nome}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <input
+            value={modelos.some(m => m.ref === giving) ? "" : giving}
+            onChange={(e) => setGiving(e.target.value)}
+            placeholder={text.giveCode}
+            aria-label={text.giveCode}
+            className="min-w-0 flex-1 basis-56 bg-paper px-3 py-1.5 text-[14px] text-navy outline-none"
+          />
+          <button type="submit" className={cn(action, "bg-paper text-navy hover:bg-paper/85")}>
+            {text.giveSend}
+          </button>
+          <button type="button" onClick={() => (setGiving(null), setGiveError(null))} className={cn(action, "text-paper/80 hover:text-paper")}>
+            {text.giveCancel}
+          </button>
+          {giveError && <p className="w-full text-right text-[13px] text-ouro">{giveError}</p>}
+        </form>
+      )}
     </>
   )
 
@@ -276,7 +381,18 @@ export function ViewerPage({ login: given }: { login: string }) {
             icon={<SigmaIcon />}
             meta={rank && stats ? (rank.ate === null ? text.stats.top : text.stats.toNext.replace("{n}", number(rank.ate - stats.sigma)).replace("{rank}", rank.proximo ?? "")) : undefined}
           >
-            {state === "error" ? errorLine(retry.person) : !stats ? <EmptyState>{text.stats.none}</EmptyState> : S && <MedalGrid badges={S.medalhas(stats, LOCALE).filter((b) => b.id !== "doado")} />}
+            {state === "error" ? errorLine(retry.person) : !stats ? <EmptyState>{text.stats.none}</EmptyState> : S && (
+              <>
+                <h3 className="text-[15px] font-medium text-ink">{text.stats.origins}</h3>
+                {/* With the mural's Pix, so the parts don't change once it's here; each gives its Σ rounded down (infra/pix, `doar`). */}
+                {mural.state === "loading" ? (
+                  <Skeleton className="h-28 w-full" />
+                ) : (
+                  <SigmaOrigins S={S} stats={stats} pix={theirs.pix.reduce((sum, p) => sum + Math.floor(p.centavos / 10), 0)} />
+                )}
+                <MedalGrid badges={S.medalhas(stats, LOCALE).filter((b) => b.id !== "doado")} />
+              </>
+            )}
           </Showcase>
         )
       }
@@ -356,7 +472,7 @@ export function ViewerPage({ login: given }: { login: string }) {
           </Showcase>
         )
       case "partidas":
-        return <MatchesShowcase key={id} wide={wide} matches={matches} />
+        return <MatchesShowcase key={id} wide={wide} matches={matches} torcida={torcida} obras={obras} />
       case "loadout": {
         const value = loadout.state === "ok" ? loadout.value : null
         return (
@@ -754,38 +870,128 @@ function PixShowcase({ wide, pix, error, send }: { wide: boolean; pix: (MuralPix
   )
 }
 
-/** The matches they played with me, each linked to its moment in the live when it was on one. */
-function MatchesShowcase({ wide, matches }: { wide: boolean; matches: ViewerData["partidas"][string] }) {
+const museu = gamePath({ id: "rocket-league" }, "museu")
+
+/**
+ * Their matches (since 2026-12-05 one showcase for all of them, Luan: no page of its own): the titles they won in the
+ * viewers' matches, their record there (series, games, goals, saves, MVPs, draws taken part in), whom they played
+ * against and with, their works in the Museu, then the matches they played with me in ranked, each linked to its
+ * moment in the live when it was on one.
+ */
+function MatchesShowcase({ wide, matches, torcida, obras }: { wide: boolean; matches: ViewerData["partidas"][string]; torcida: Campanha | null; obras: typeof OBRAS }) {
   const wins = matches.filter((m) => m.result === "win").length
   const { shown, toggle } = useMore(matches.length)
+  const M = text.matches
+  const played = !!torcida && (torcida.jogos > 0 || torcida.series > 0)
+  const tiles = torcida
+    ? [
+        { label: M.games, value: number(torcida.jogos) },
+        { label: M.wins, value: number(torcida.vitorias) },
+        { label: M.goals, value: number(torcida.gols) },
+        { label: M.saves, value: number(torcida.defesas) },
+        { label: M.mvps, value: number(torcida.mvps) },
+        { label: M.draws, value: number(torcida.participacoes) },
+      ]
+    : []
+  const people = (title: string, list: Campanha["rivais"]) =>
+    list.length ? (
+      <div className="min-w-0 space-y-2">
+        <h3 className="text-[13px] font-medium tracking-[0.06em] text-muted uppercase">{title}</h3>
+        <ul className="space-y-1.5">
+          {list.slice(0, 3).map((x) => (
+            <li key={x.login} className="flex flex-wrap items-baseline gap-x-2 text-[15px]">
+              {x.login === CHANNEL ? <span className="font-medium text-ink">Luan</span> : <ViewerName login={x.login} className="font-medium">{x.nome}</ViewerName>}
+              <span className="text-[13px] text-muted tabular-nums">{one(M.against.replace("{w}", number(x.vitorias)).replace("{n}", number(x.jogos)))}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ) : null
   return (
     <Showcase
       id="partidas"
       wide={wide}
-      title={text.matches.title}
-      icon={matches[0] ? <GameIcon game={matches[0].game} size={20} /> : <UsersRound />}
-      meta={matches.length ? one(text.matches.summary.replace("{n}", number(matches.length)).replace("{w}", number(wins))) : undefined}
+      title={M.title}
+      icon={<GameIcon game={matches[0]?.game ?? "rocket-league"} size={20} />}
+      meta={torcida?.titulos.length ? `${torcida.titulos.length} ${torcida.titulos.length === 1 ? "título" : "títulos"}` : matches.length ? one(M.summary.replace("{n}", number(matches.length)).replace("{w}", number(wins))) : undefined}
     >
-      {matches.length ? (
-        <ShowcaseList>
-          {matches.slice(0, shown).map((m) => (
-            <li key={`${m.game}-${m.id}`} className={rowClass}>
-              <GameIcon game={m.game} size={16} />
-              <Badge tone={m.result === "win" ? "win" : m.result === "loss" ? "loss" : "soft"}>
-                {m.result === "win" ? text.matches.win : m.result === "loss" ? text.matches.loss : text.matches.draw}
-              </Badge>
-              {m.score && <span className="text-ink tabular-nums">{m.score.join("–")}</span>}
-              <span className="text-[13px] text-muted">
-                {m.label} · {dateBR(m.date)}
-              </span>
-              {m.live && <PlayButton label={`${text.matches.watch}: ${m.label} · ${dateBR(m.date)}`} href={`${livePath(m.live.date)}#t=${m.live.at}`} />}
+      {torcida?.titulos.length ? (
+        <ul className="flex flex-wrap gap-2">
+          {torcida.titulos.map((t) => (
+            <li key={t.disputa.id}>
+              <Link href={`${museu}#titulos`} className="cut-sm inline-flex items-center gap-2 bg-navy px-3 py-2 text-[14px] text-paper hover:bg-navy/90">
+                <Trophy aria-hidden className="h-4 w-4 text-ouro" />
+                <span className="font-medium">{M.champion}</span>
+                <span className="text-paper/80">
+                  {t.time.nome} · {t.partida.melhorDe > 1 ? `MD${t.partida.melhorDe} ` : ""}
+                  {t.placar.join("–")} · {dateBR(t.disputa.dia)}
+                </span>
+              </Link>
             </li>
           ))}
-        </ShowcaseList>
-      ) : (
-        <EmptyState>{text.matches.none}</EmptyState>
+        </ul>
+      ) : null}
+      {torcida && torcida.participacoes > 0 && (
+        <div className="space-y-4">
+          <h3 className="text-[15px] font-medium text-ink">{M.torcida}</h3>
+          {played ? (
+            <dl className="grid grid-cols-3 gap-px border border-line bg-line sm:grid-cols-6">
+              {tiles.map((x) => (
+                <div key={x.label} className="bg-paper px-3 py-2.5">
+                  <dt className="text-[12px] text-muted">{x.label}</dt>
+                  <dd className="text-[20px] font-medium tracking-[-0.02em] text-klein tabular-nums">{x.value}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="text-[15px] text-muted">{one(`${number(torcida.participacoes)} sorteios`)}</p>
+          )}
+          {(torcida.rivais.length > 0 || torcida.parceiros.length > 0) && (
+            <div className="grid gap-5 sm:grid-cols-2">
+              {people(M.rivals, torcida.rivais)}
+              {people(M.partners, torcida.parceiros)}
+            </div>
+          )}
+        </div>
       )}
-      {toggle}
+      {obras.length > 0 && (
+        <div className="space-y-2">
+          <h3 className="text-[13px] font-medium tracking-[0.06em] text-muted uppercase">{M.museum}</h3>
+          <ul className="flex flex-wrap gap-2">
+            {obras.map((o) => (
+              <li key={o.id}>
+                <Link href={`${museu}#${o.id}`} className="cut-sm inline-flex items-center gap-2 border border-line px-3 py-1.5 text-[14px] font-medium text-klein hover:bg-klein/[0.05]">
+                  <Landmark aria-hidden className="h-4 w-4" />
+                  {o.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {matches.length ? (
+        <div className="space-y-2">
+          {(torcida?.participacoes || obras.length) ? <h3 className="text-[15px] font-medium text-ink">{M.ranked}</h3> : null}
+          <ShowcaseList>
+            {matches.slice(0, shown).map((m) => (
+              <li key={`${m.game}-${m.id}`} className={rowClass}>
+                <GameIcon game={m.game} size={16} />
+                <Badge tone={m.result === "win" ? "win" : m.result === "loss" ? "loss" : "soft"}>
+                  {m.result === "win" ? M.win : m.result === "loss" ? M.loss : M.draw}
+                </Badge>
+                {m.score && <span className="text-ink tabular-nums">{m.score.join("–")}</span>}
+                <span className="text-[13px] text-muted">
+                  {m.label} · {dateBR(m.date)}
+                </span>
+                {m.live && <PlayButton label={`${M.watch}: ${m.label} · ${dateBR(m.date)}`} href={`${livePath(m.live.date)}#t=${m.live.at}`} />}
+              </li>
+            ))}
+          </ShowcaseList>
+          {toggle}
+        </div>
+      ) : !torcida?.participacoes && !obras.length ? (
+        <EmptyState>{M.none}</EmptyState>
+      ) : null}
     </Showcase>
   )
 }

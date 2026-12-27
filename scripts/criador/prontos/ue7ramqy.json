@@ -1,0 +1,53 @@
+{
+  "pele": "#f4d44c",
+  "corpo": {
+    "cheinho": 0.55,
+    "forte": 0.22,
+    "quadril": 0.5,
+    "altura": 0.91,
+    "compacto": 0.9
+  },
+  "rosto": {
+    "olhos": "grande",
+    "iris": "grande",
+    "nariz": "ponto",
+    "sobrancelha": "arqueada",
+    "marcas": [
+      "sardas"
+    ],
+    "corOlhos": "#304b3f",
+    "corSobrancelha": "#88752d"
+  },
+  "pecas": {
+    "cima": {
+      "id": "camiseta",
+      "cores": [
+        "#f2cf45",
+        "#23744e"
+      ]
+    },
+    "baixo": {
+      "id": "short",
+      "cores": [
+        "#32764e",
+        "#25543a"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#f1d76a",
+        "#38664c"
+      ]
+    },
+    "chapeu": {
+      "id": "boina-esponja",
+      "cores": [
+        "#f1cc44",
+        "#33794f",
+        "#c99832"
+      ]
+    }
+  },
+  "livre": []
+}

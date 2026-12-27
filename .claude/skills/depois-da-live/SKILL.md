@@ -23,15 +23,17 @@ fim!"). It isn't over until the end's list is done, or each item left says why a
   once). **The candidates reel is made before the disk is freed** (End, 4): it's cut from `Live.mp4`, and the reels
   from `Live.mp4`, `Câmera` and `Jogo`.
 - **End:**
-  1. **YouTube:** every file Luan uploaded set and scheduled with `youtube.py` (the videos, the reels, the VOD after
-     the last of them, 3), checked through the API (each `publishAt`).
-  2. **Instagram:** the reels' tabs ready in one run, times set (the `estudio` skill, "Publishing shorts").
+  1. **YouTube:** every file uploaded, set and scheduled by `youtube.py` (the videos, the reels, the VOD after
+     the last of them, 3), checked through the API (each `publishAt`). Not while he's live: the uploads take the
+     connection.
+  2. **Instagram and the Facebook Page:** the reels scheduled with `instagram.py agendar` (the `estudio` skill,
+     "Publishing shorts"), before the reels leave the disk.
   3. **Release** (5), with the VOD's id in the live's page. A VOD held back by `youtube.publish_at` keeps the
      live's page off the site until a build after that moment (no build runs by itself): say so in the report, and
      link the reels and videos to `/canal/lives`, not to that page.
   4. **The disk freed** (4), **only after the reels' candidates** (Middle): the cut videos once YouTube has them
-     whole, the candidates reel, the 3D frame folders, and the day's recordings (`--done`; on a Celeste day only the
-     part that isn't Celeste, "A Celeste day", 7). Never `--done` a Rocket League day whose candidates reel wasn't
+     whole, the candidates reel, the 3D frame folders, and the day's recordings (`--done`, Celeste's days included since
+     2026-12-09). Never `--done` a Rocket League day whose candidates reel wasn't
      made, nor offer Luan the cleanup while it's missing: say it's still to do. 11-27 was freed before it and the
      live went without reels (Luan, 2026-11-28: "antes da limpeza, precisamos gerar os candidatos de reels").
   5. **The report:** what's scheduled when, what was freed and the space left, and what waits on whom.
@@ -83,7 +85,7 @@ Luan, 2026-11-21: "a ideia é deixar tudo que eu for jogar registrado". What cha
   unless Luan asks for cuts. Celeste has its own: a video per chapter, the VOD after them ("A Celeste day", 10).
 - **Step 3:** `youtube.py` dresses any game of the list like the two (`game_of`): "<Jogo> ao vivo" as the title and
   the playlist (made the first time), its page on the site among the links, its tags and hashtags.
-- **Step 4:** mark the day `--done` after the thumbnail (Celeste's days excepted: below).
+- **Step 4:** mark the day `--done` after the thumbnail (a Celeste day once its chapter videos are up too: below).
 
 ### A Celeste day, in order (first run 2026-11-22)
 
@@ -123,22 +125,18 @@ What the first one taught, on top of the list above:
    The boxes, inside their frames: Conversa `80,82,994,540` (sharp: the best source), Celeste + chat · Diversos
    `26,786,268,244` (small: only a close face). For the sheet give that scene's stretch:
    `--da-live 26,786,268,244 --trecho 25:20-1:57:20`. Look at each draft's cutout.
-7. **Don't free it.** Luan keeps the Celeste days' recordings (Live, Jogo, Câmera) for the produced videos of his
-   trajectory (his call, 2026-11-22). So no `--done` for a Celeste day and none of its files in a `--clean`, which
-   doesn't know this: read its list before `--apply` (on 11-27 it listed 11-22's and 11-24's Celeste files "to keep
-   200 GB free"). **A day that was something else before Celeste** (11-24: Rocket League, then chapter 4) keeps only
-   the Celeste part: once that part's thumbnails are made (Jogo, Câmera) and the VOD is processed whole (Live), cut
-   each file from a keyframe a little before Celeste with `ffmpeg -ss <s> -i <file> -map 0 -c copy` (find the
-   keyframe with `ffprobe -skip_frame nokey`; Jogo's piece starts at its `partes.json` `em`), name the copy for its new
-   wall-clock start (`19-00-06 Câmera.mkv`: the tools place frames by the name's clock), rewrite `partes.json` for
-   the one piece left, check the copy's length and its last frames, then `rm` the original by its exact path.
+7. **Free it like any day.** Once the chapter videos and the VOD are on YouTube and processed whole, the day is
+   `--done` and its recordings go with `--clean`, Celeste's part too. Until 2026-12-09 the Celeste days' recordings
+   were kept for produced videos of his trajectory (his call, 2026-11-22); that day Luan dropped it ("Apaga essa
+   regra!"): the VOD on YouTube is what's kept, and a video of the trajectory would come from it.
 8. **Release only with the video's id** in the live's page (`live.py <date> --video <id>`): without it the page
    embeds an empty player. Push only the day's commits: check `git log origin/main..main` for others waiting his OK.
 9. **What he said on the air about the channel's things** (the filter, the overlay, the site, ideas) goes in the
    report to him with its time, and so does what the frames show broken. It's his to decide what becomes work.
 10. **A video per chapter, then the live** (Luan, 2026-11-22: "quebrar por capítulo pro youtube", "só depois a live
    vem publicada"). `scripts/capitulos.py scripts/roteiros/capitulos/<date>-capitulo-<n>.json` plans, `--apply`
-   renders: the intro, the chapter whole, the outro, as 2c. The Prologue goes with chapter 1. Edges: in a pause of
+   renders: the intro, the chapter whole, the outro, joined as 2c's (Celeste's videos still open on the intro; the
+   2c hook hasn't been tried on them). The Prologue goes with chapter 1. Edges: in a pause of
    his microphone, from after the file select (its names stay out), each video up to where he moves on to the next
    chapter, the ad break left to the VOD. Marks: the chapter's story moments, checked on frames. Titles: his line as
    the hook. Thumbnails as 2c's, with the filter (`--folha capitulo-<n> --da-live 26,786,268,244`), one each, Claude's pick.
@@ -152,7 +150,8 @@ What the first one taught, on top of the list above:
 
 - `node scripts/obs.mjs` says `live: no` (or OBS is closed). Until then, nothing heavy (see `antes-da-live`).
 - The session is published: `git pull` and look for `content/matches/<date>-*.json` and `.events.json`. If
-  it's missing, ask Luan to press "Publicar sessões" in the Partidas dock (he forgot once).
+  it's missing, see `~/.cache/muanlartins/rocket-league.log` (it publishes by itself about five minutes after the game
+  closes); the sessions wait in `~/.cache/muanlartins/partidas-dock/`, and the dock's "Publicar sessões" still works.
 - One session per live. Since 11-17 a stream back on within 15 min of its end (OBS or the PC down mid-live)
   continues the dock's session, as `videos.py` joins its recordings; before that each restart opened a new one
   (11-09 Valorant, 11-17 Rocket League: the cat at the PC). Two sessions of one live, published: join them into the
@@ -188,7 +187,12 @@ files only that day. Each match's replay is **copied**
 matched to the dock's matches by score and save time. The VAR's clips of the lives until 2026-11-24, when it was
 retired (loose as `Replay 2026-11-05 14-32-10.mp4`, the stream from OBS's Replay Buffer, and `Replay 2026-11-05
 14-32-10 jogo.mkv`, the game alone from Source Record's, since 11-12), go to `Videos\Lives\<date>\VAR\14-32-10 VAR.mp4`
-and `14-32-10 VAR jogo.mkv`: shots for a short (the game one is clean, without overlays). If Luan has a recording open in a browser (RLR's
+and `14-32-10 VAR jogo.mkv`: shots for a short (the game one is clean, without overlays). The post-credits' clips
+(since 2026-12-03: `Lance 2026-12-03 15-47-01 jogo.mkv`, the last 12 s of the game alone, saved by the Partidas dock a
+moment after each of our goals and our team's saves) are deleted by the plays' server (`scripts/lances.py`) as soon as it has made
+the pages' copies (Luan, 2026-12-13: "apagá-los após o uso"); only one it never got to (the server was down) goes to
+`Videos\Lives\<date>\Lances\15-47-01 Lance.mkv`. The reels take the game from `Jogo.mp4`; the plays' times stay
+two days in `~/.cache/muanlartins/lances/<date>.json`. If Luan has a recording open in a browser (RLR's
 studio), moving it breaks that page's copy: tell him to add it again from the new place.
 
 ## 1b. Who played with him (Rocket League days)
@@ -261,6 +265,42 @@ pessoas… vamos ter que jogar o jogo"). Until then they were unlisted with a pl
 got 0 to 3 views each, while the public shorts got hundreds: unlisted videos never show in search or
 recommendations, so nothing else mattered.
 
+**The template is "rosto" since 2026-12-13** (Luan, after three rounds of experiments: "rosto bem aproximado,
+fundo da identidade do canal, efeitos esporádicos, corte natural da foto em detrimento de fazer um corte reto seco
+tirando meu braço"). It needs no recording, so it doesn't hold the disk:
+
+```sh
+scripts/.venv/bin/python scripts/thumb.py <date> --modelo rosto --reacao risada --texto "VALENDO O|CHAMPION" \
+    [--folha <nome>] [--prova "diamond-3>champion-1"] [--placar "4 × 3 · PRORROGAÇÃO"] [--efeito bola]
+```
+
+1. **The photo** comes from the reaction library, `D:\Videos\Partes\Reacoes\` (his HD photos, retouched and cut
+   out; `indice.jpg` shows them all, `LEIAME.md` how it's made). **Pick the reaction that matches the story**: a laugh
+   for a climb or a win, a grimace or hands over the mouth for a loss, shock for a play nobody expected, pointing
+   for a call-out. One photo per reaction (the repeats are in `Reacoes\descartadas\`): don't give two of the day's
+   thumbnails the same one when another tells the story as well. `Reacoes\modelo-rosto.jpg` (`thumb_rosto.py --biblioteca`) shows
+   each photo in the template and the ones that can't be used.
+2. **What the tool keeps fixed** (don't work around it): his face very close on the right (round 2's C: the head 82%
+   of the height), the channel's Klein ground with its lattice and nothing else (no game, no glow round him), the
+   hook in our type, and the tag (CORTE DA LIVE · dd/mm with `--folha`, else AO VIVO · dd/mm). **The photo leaves the
+   frame through the canvas's edges, as a photo would**: where an arm meets the photo's own edge the framing grows or
+   moves down until that edge is off the canvas, and a photo that can't (both elbows cut: maos-na-cabeca)
+   is refused. Never fade an edge or cut an arm straight to make one fit: pick another reaction.
+3. **The proof is small and optional**: `--prova` the rank emblems (`a>b` a climb, `a x b` a match-up) and
+   `--placar` a score. Leave it out when the hook says it all. On a live's own thumbnail `--emblema` still puts the
+   day's rank (build.py's LIVES) there.
+4. **Effects now and then, off by default**: `--efeito bola` (the ball flying at his face: a shock or a grimace;
+   the ball is Jako's model, so the video's description gets "Modelos 3D do Octane e da bola: Jako (CC BY 4.0).");
+   `--efeito narrador` (the live's real Narrador headset on him, without its booth, which shows the UEFA Champions
+   League's marks and never goes in a thumbnail). The other camera filters (john, professor, terapeuta, elfo,
+   grinch, papai-noel, torcedor) only make drafts (`--saida`) until they hold on a still: `thumb_rosto.py --help`
+   says why for each. A filter runs the page headless for minutes: never while he's live (it refuses).
+5. **Test & Compare** with the old template is optional: when the camera template (below) has a better moment, make
+   both and upload them to YouTube Studio's Test & Compare.
+
+The camera template, below, stays for what the library has no photo for (a moment that only the camera caught: the
+cat in his lap, a filter's look):
+
 ```sh
 scripts/.venv/bin/python scripts/thumb.py <date>        # the candidates sheet: Videos\Lives\<date>\Thumb\candidatos.jpg
 ```
@@ -317,17 +357,41 @@ for him to approve when the day has a better story.
 ## 2c. The videos of the matches (since 11-17)
 
 Luan's plan from 11-17 (he'd said it on stream that day too: "só vídeos normais de 20 minutos"): the full VOD is held
-back and three videos of about 20 minutes go out first, each with three **whole** matches of the live, the intro and
-the outro, and the live's own transition between them. `scripts/partidas.py` does the edit; what takes judgment is a
-small roteiro per video in `scripts/roteiros/partidas/<date>-<nome>.json` (its docstring has the format).
+back and three videos of about 20 minutes go out first, each with three **whole** matches of the live, opened by a
+hook of about 20 seconds (since 2026-12-13; the intro until then), closed by the outro, and the live's own transition
+between them. `scripts/partidas.py` does the edit and `scripts/gancho.py` the hook; what takes judgment is a small
+roteiro per video in `scripts/roteiros/partidas/<date>-<nome>.json` (their docstrings have the format).
 
-**No editing beyond that.** The first version (11-17) had a cold open of three best moments, only the intro's first
-sentence, hard cuts and a card where the PC went down. Luan, 11-18: "os cortes ficaram HORRÍVEIS hahaha é
-impressionante como você não é bom nisso. Até a intro sofreu e ficou cortada coitada." What he asked for instead:
-the matches, the whole intro and the outro, "uma transição como a da live entre as partidas". He pointed to
-ApparentlyJack and Retals on YouTube as styles to learn from someday; until he says otherwise, don't add montages,
-zooms, cards or effects. The research of 11-17 (`pesquisa-videos-longos.md` beside this file) still holds for titles,
-schedule and policy; its editing advice was overruled by him.
+**Inside the matches, no editing.** The first version (11-17) had a cold open of three best moments from all over
+the video, only the intro's first sentence, hard cuts and a card where the PC went down. Luan, 11-18: "os cortes
+ficaram HORRÍVEIS hahaha é impressionante como você não é bom nisso. Até a intro sofreu e ficou cortada coitada."
+What he asked for instead: the matches whole, the outro, "uma transição como a da live entre as partidas"; don't add
+montages, zooms, cards or effects to the matches. He pointed to ApparentlyJack and Retals on YouTube as styles to
+learn from someday. The research of 11-17 (`pesquisa-videos-longos.md` beside this file) still holds for titles,
+schedule and policy.
+
+**The hook** (2026-12-13). A month of YouTube Analytics showed the cuts keeping almost everyone through the intro
+(~12 s) and only ~60% at ~24 s; the intro went for good and the first hook took its place. Luan, on it: "O gancho do
+vídeo ficou EXCELENTE! Acho que é assim que tem que ser mesmo." It's the reels' edit on the video's own story, and
+what keeps it from being the 11-18 montage:
+
+- **One story, the video's**: beats from its own matches that set up its title (2026-12-10's champion: "3 a 3, quem
+  ganha sobe pro Champion", the shot at 0:00 that didn't go in, overtime, the golden-goal attack), **in the order they
+  happened**, never reordered.
+- **Never the payoff.** It ends on the open question over the last frame held ("Quem faz o gol de ouro?"); the video
+  answers it. A beat may show an earlier result that sets the question up (the series at 1 a 1), never the end.
+- **Each beat on a pause of his microphone**, nothing cut mid-sentence: the plan prints `!` for an edge where his mic
+  is above -45 dB (between two sentences with no silence, a word gap of about -40 dB is the best there is; say so).
+- His camera big in the brand's frame when he talks, **as it went out on the stream**, filter and all (cut from
+  Live.mp4's camera box of the scene on air by OBS's log, not the raw Câmera.mkv: Luan, 12-13, on the first hooks, "não era pra eu
+  tar com filtro de narrador? Achei um pouco esquisito"; the render prints `!` for a beat where it fell back to the
+  raw camera); a slowed, pushed-in replay only for the play that deserves it
+  (half speed, a whoosh in, an impact on the touch), never over his narration (it slurs); a title per beat that
+  delivers on the video's title, placed under (`"titulo_lugar": "baixo"`) when the game's own scoreboard is up;
+  captions written by hand, proofread, names by nick (Exponja, Pão, JK), never blaming a teammate. A slow beat's
+  caption claims only what the picture shows (12-10's "no travessão" became "Não entrou!": the crossbar isn't
+  readable at that angle).
+- About 20 s in all, the question held 1.5 s.
 
 1. **Pick (Claude), approve (Luan).** `partidas.py <date>` lists the matches (where in Live.mp4, score, goals).
    Read the transcript with the matches and goals marked in (it's what tells the story: on 11-17 the cats turning
@@ -336,23 +400,34 @@ schedule and policy; its editing advice was overruled by him.
    (never "Parte 1"), the roteiro's `titulo`; partidas.py adds the game, the mode and the rank going into the first
    match, which Luan wants in every title (11-18), and "(corte da live)" (11-19: what's cut from a live says so in the
    title, the thumbnail's plate and the playlist, so the videos made for YouTube stand apart from the lives' replays):
-   `Minha gata desligou o PC no meio da ranqueada | Rocket League 3v3 Diamante 3 (corte da live)`. So the hook doesn't
-   say the rank again.
+   `Minha gata desligou o PC no meio da ranqueada | Rocket League 3v3 Diamante 3 (corte da live)`. So the title's hook
+   doesn't say the rank again. **The video's hook, too**: Claude picks its beats from the transcript and the events
+   (the dock's goals, the plays' marks in `~/.cache/muanlartins/lances/<date>.json`, the Campeonato overlay's score in Live.mp4 for the private matches),
+   times the words (whisper with `-ml 1` on the mic track, `0:a:1`, of each stretch) and writes the roteiro's
+   `"gancho"`; `partidas.py <roteiro> --gancho` renders it alone (~3 min, into the live's `Cortes\Ganchos` on the
+   recordings HD, never C:) and Claude looks at its frames. **No approval before the video** (Luan, 2026-12-14: "eu
+   confio nos seus ganchos… pode só fazer o vídeo, eu abro os cortes, vejo o início… e aí te digo se melhoraria
+   alguma coisa"): render the videos and list each hook's beats in the report, for him to judge on the cut itself.
 2. **Plan, then render**: `partidas.py <roteiro>` prints each match's edges (with his mic's level there: all should be
-   pauses, ≤ -60 dB; `!` lines say where none was found) and the chapters; then `--apply`: ~5 min per video (NVENC),
+   pauses, ≤ -60 dB; `!` lines say where none was found, and any hook edge that cuts a word) and the chapters (the
+   first is the hook's, "Abertura"); then `--apply` (it renders the hook first): ~8 min per video (NVENC),
    ~4 GB, `Videos\Lives\<date>\Cortes\<date> <nome>.mp4`, and `content/videos/<date>-<nome>.json` for YouTube (id empty,
    description with the chapters, Epic's disclaimer and links, `publish_at` from the roteiro's `publicar`), and its
-   captions beside the video (`<date> <nome>.srt`: the live's transcript in each match's piece, the intro's and
-   outro's words; `--legendas` writes only them for a video already made, `--registro` only the YouTube record). Each match
+   captions beside the video (`<date> <nome>.srt`: the hook's captions as written, the live's transcript in each
+   match's piece, the outro's words; `--legendas` writes only them for a video already made, `--registro` only the
+   YouTube record; `--saida <folder>` writes a preview there and no record). Each match
    starts just after the recording's own stinger into the game and ends at his first pause after the cut to Conversa;
    the stinger (transicao.webm) covers every join, as on the stream. Check a frame on each side of each join and the
    loudness (-14 to -16 LUFS).
-3. **Thumbnails**, as in 2b but per video: `thumb.py <date> --folha <nome> --trecho <first match start>-<last
+3. **Thumbnails**, as in 2b but per video: the "rosto" template first (`thumb.py <date> --modelo rosto --folha
+   <nome> --reacao … --texto "…"`, one reaction per video, each telling that video's story); the camera template when
+   a moment of those matches tells it better: `thumb.py <date> --folha <nome> --trecho <first match start>-<last
    match end>` makes a sheet of that stretch; drafts with `--folha <nome> --quadro 7b --texto "…" --saida
    "Videos\Lives\<date>\Thumb\rascunho <nome> A.jpg"` (the plate says CORTE DA LIVE · dd/mm by itself with
    `--folha`; a Live.mp4 second works as `--quadro` too, and a frame from elsewhere in the live is fine when it
    tells the story better: 11-17's cat video uses the cat in his lap from match 12); it goes straight to `brand/youtube/thumbnails/<date>-<nome>.jpg` (one per video, Claude's pick, as 2b).
-4. **Publish**: Luan uploads the three files in Studio (private) and the ids go into the records; since 11-20 two or
+4. **Publish**: `youtube.py video` uploads each file itself (a record with no id: since 12-13, see 3) and writes the id
+   into the record; since 11-20 two or
    three a day at different hours, from the day after the live (Luan: "dado o ritmo de produção… 2 ou 3 vídeos por
    dia dos cortes, em horários diferentes", with more shorts too and his produced videos, the analyses, starting;
    11-20's: Sat 15:00 and 19:00, Sun 12:00; before that one a day at 12:00), the VOD at least a day after the last
@@ -361,7 +436,7 @@ schedule and policy; its editing advice was overruled by him.
    `.github/workflows/lives-agendadas.yml` runs that build once the moment passes). Then
    `youtube.py video content/videos/<date>-<nome>.json --dry-run`, show him, apply (it makes the playlist "Rocket
    League: cortes da live" the first time, and uploads the captions as the lives' are). **No end screens**, on any
-   video (Luan, 2026-11-28: he won't set them up): don't list them as a step or a pending item. A slot that passes before he uploads (11-18: the noon
+   video (Luan, 2026-11-28: he won't set them up): don't list them as a step or a pending item. A slot that passes before the upload (11-18: the noon
    slot went by; he picked 21:00 the same day) is his call: change `publicar` and `publish_at`. Once a video is out,
    running `youtube.py` again leaves its status alone (a `publish_at` already past is skipped, since setting it
    would make the video private).
@@ -382,12 +457,24 @@ plus 0.6 s); Luan picked that over leaving it or starting the match late.
 
 ## 3. YouTube
 
-1. Luan uploads `Videos\Lives\<date>\<hh-mm-ss> Live.mp4` in YouTube Studio (the API can't: unverified apps'
-   uploads are locked private). He may not give the id: it's the newest upload titled like the file (`14 39 04 Live`),
-   private and processing; the uploads playlist through the API finds it.
-2. `scripts/.venv/bin/python scripts/live.py <date> --video <id>`
-3. Wait until YouTube has processed it (a 50 GB upload takes a while after the upload ends), then
-   `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
+1. **The uploads are the script's** (since 2026-12-13; until then Luan uploaded in Studio, because Google locked an
+   unverified project's uploads as private, a rule lifted on 2026-11-02, the API's revision history). A record in
+   `content/videos/` with no id, or a live's page with no `video`, is uploaded first by `youtube.py` (videos.insert,
+   resumable, 64 MB at a time, already private and scheduled; the id written back, the live's through `live.py
+   --video`), then set as below in the same run. The VOD is `Videos\Lives\<date>\<hh-mm-ss> Live.mp4` (~33 GB): a
+   dropped HD or connection only stops it; running it again resumes where YouTube stopped
+   (`~/.cache/muanlartins/youtube-envios/`). One file at a time, never while he's live (check `obs.mjs status`).
+   **A co-stream day** (2026-12-12, the RLCS Club Kick-Off; Luan: "Só as partidas"): nothing of the official
+   broadcast goes on YouTube, it's the organizers'. `scripts/vod.py scripts/roteiros/vod/<date>.json` edits the VOD
+   down to his own stretches (his matches, the viewers' matches, the talk; each edge on a pause of his mic where the
+   broadcast leaves or comes back, checked on the frames), `--apply` renders `Lives\<date>\<date> VOD.mp4`, which
+   `youtube.py live` uploads in the place of Live.mp4, and `--pagina`, **last** (after the cuts, hooks, thumbnails
+   and reels, which read the transcript on Live.mp4's clock), puts the live's chapters and transcript on the edit's
+   clock (the originals kept in `Lives\<date>\vod-original.json`) and keeps the stretches as the page's `edicao`,
+   through which the Museu's "Ver na live" puts that day's viewers' games on the edit (a game the edit left out gets
+   no link). `--pagina` plans the stretches from Live.mp4's microphone: run it before the day is `--done`.
+2. (A file he uploaded in Studio himself still works: `live.py <date> --video <id>`, or the id in the record.)
+3. `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
    title, description (his summary, the game's line, Twitch first among the links and the Discord right after, chapters, the date, three
    hashtags), tags (the game's, plus mode, rank, agents and maps played), thumbnail (thumb.py's `.jpg` over
    build.py's `.png`), **public** (`PRIVACY`; scheduled instead when `youtube.publish_at` holds it back, 2c), the game's playlist ("Rocket League ao vivo", "Valorant ao vivo":
@@ -419,7 +506,7 @@ python3 scripts/videos.py --done <date>                        # after that day'
   cut from `Live.mp4`, `Câmera` and `Jogo`, and nothing comes back: on 11-27 the day was freed first and that live
   had no reels. If the candidates are missing when the rest is done, the report says so; the cleanup waits.
 
-- A day's `Live.mp4`, `Jogo`, `Câmera` and `VAR` clips go together when the day is marked `--done`; otherwise they
+- A day's `Live.mp4`, `Jogo`, `Câmera`, `VAR` and `Lances` clips go together when the day is marked `--done`; otherwise they
   stay as long as there's room, and only when the disk would have less than 200 GB free (`FREE_GB`, what a live
   needs) the oldest days go first.
 - `Live.mp4` waits for the day too (Luan, 2026-11-12: "vamos esperar os shorts"): thumb.py reads his microphone off
@@ -427,8 +514,8 @@ python3 scripts/videos.py --done <date>                        # after that day'
   skill), and before 11-06 it's the studio's only copy of the matches. It never goes before its YouTube video is
   processed and as long as the file (checked through the API), not even for space.
 - Replays stay (a few MB). Show Luan the list before `--apply`: nothing comes back.
-- Free space under ~420 GB before a live (Luan's rule since 2026-11-27: 300 GB plus what the live writes, ~115 GB
-  in AV1; the `faxina` skill has why): tell him. The rest of the Videos folder (shorts' candidates, OBS's
+- Free space under 150 GB on D: (the recordings HD, since 2026-12-11) or under 100 GB on C: before a live (the
+  `antes-da-live` skill): tell him. The rest of the Videos folder (shorts' candidates, OBS's
   stubs, the match videos) is in the `faxina` skill.
 
 ## 4b. Valorant's skins (Valorant days)

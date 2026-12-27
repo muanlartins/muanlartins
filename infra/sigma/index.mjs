@@ -11,8 +11,9 @@
 // GET /audiencia is public too: everyone who has watched a live, the same fields plus their first live, for the
 // mural's audience (its milestones and the stand of whoever was there when one was reached).
 // GET /live is public: who watched the channel's latest live (today's, while it's on), with their minutes in it, for
-// the credits that roll at the end of the stream (public/stream/creditos.html), and its numbers (`numeros`).
+// the credits that roll at the end of the stream (public/stream/encerramento.html), and its numbers (`numeros`).
 // GET /live?dia=2026-12-01 is any kept live's, the same way, and GET /lives every kept live's numbers, newest first.
+// GET /mes?mes=2026-12 is a month's crowd: everyone in one of its lives, with how many and their minutes (lives.mjs).
 // Kept since 2026-12-01 (lives.mjs): who was in each live and for how long, on their item (`assistidas`, which GET
 // /pessoa sends) and in the live's own item.
 // GET /eu with the viewer's Twitch token: their own, with what they sent. POST /presenca comes from the crowd
@@ -24,6 +25,9 @@
 // GET /sigma.txt?login=a&nome=A is public, plain text: someone's Σ, rank and lives in a line of chat (texto.mjs), the
 // chat bot's !sigma, which StreamElements asks with the login and display name of whoever typed it (or of who they
 // named: !sigma @fulano) and shows as it comes, so every answer, even a wrong login, is a 200 with a line to say.
+// GET /origem.txt, the same way, is !origem: where their Σ came from (public/stream/sigma.js, `origens`).
+// Part of a total is also kept by where it came from, for that: `deVitorias` (the viewers' matches) and `deBolao` (the
+// bolão and the prizes by hand), since 2026-12-27.
 // The ball duel's records (duelo.mjs keeps the score): POST /duelo comes from the duel overlay with the key, once per
 // fight shown while the stream is on; GET /duelos is public, the ranking and the latest fights, and GET
 // /duelos?login=a someone's record and their latest fights; GET /duelo.txt?login=a&nome=A is the chat bot's !duelo,
@@ -35,33 +39,57 @@
 // in Valorant) the stand dedicates to someone (dedicatorias.mjs), and GET /pessoa?login=a is public: their Σ and
 // streak as /sigmas has them, their first live and the dedications.
 // The viewers' matches (pareamento.mjs keeps the list, the ranks and the draw, in the item "#pareamento"): GET /jogar.txt,
-// /sair.txt, /time.txt, /cor.txt and /rank.txt (?login=&nome=&texto=) are the chat bot's !jogar, !sair, !time, !cor and !rank, like
+// /sair.txt, /time.txt and /rank.txt (?login=&nome=&texto=) are the chat bot's !jogar, !sair, !time and !rank, like
 // !sigma; GET /pareamento is public, the list, the formats it allows and the draw, for the "Sorteio" scene and the dock;
 // POST /pareamento comes from the "Pareamento" dock with the key: draw, redraw, mark a match's winner (5 Σ to each of
-// its viewers), name a team, end the draw, add or take someone off the list. Each change to the draw (and the chat's
-// !time and !cor) is told to the profile API with the key (POST /canal/discord/pareamento), whose bot posts it in the
+// its viewers), name a team, end the draw, add or take someone off the list, tie an in-game nick to a login. Each change to the draw (and the chat's
+// !time) is told to the profile API with the key (POST /canal/discord/pareamento), whose bot posts it in the
 // Discord server's #rocket-league and keeps that message in step; its /jogar, /sair, /time and /cor come back here as
 // the chat bot's routes with &de=discord.
+// Who a viewer is, is their Twitch id, not their login (renomear.mjs): POST /presenca and GET /eu learn each one's id
+// (`twitchId`, and "#id/<id>" for the login it has now) and, when a login comes with an id another login had, move
+// everything of the old one to it, here and in the profile and Pix APIs; the old item keeps `renomeado`, which GET
+// /pessoa sends. POST /renomear, with the key, does it by hand ({ de, para }).
+// Every draw is also kept for good as it changes (disputas.mjs, items "#disputa/<id>" and "#disputas"): GET /disputas,
+// public, sends every one that has a game or a result, newest first, for the Museu's titles and ranking and each
+// viewer's page.
+// POST /palpite, with the key: { login, nome, texto }, the chat's !palpite on the viewers' matches (the bolão,
+// pareamento.mjs's `palpitar`), sent by the stand (torcida.html), which reads the chat; { ok, texto } or { ok: false,
+// erro }, a line for the screen. The bolão's prize (10 Σ to its leaders when a tournament ends) comes with the dock's
+// actions, like a win's.
+// POST /premio, with the key: { login, sigma (1–50), motivo }, a prize credited by hand from the stream PC (the RLCS
+// co-stream's bolão, scripts/rlcs/rlcs.mjs).
 
 import { DynamoDBClient } from "@aws-sdk/client-dynamodb"
-import { BatchGetCommand, DynamoDBDocumentClient, ScanCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb"
+import { BatchGetCommand, DynamoDBDocumentClient, ScanCommand, TransactWriteCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb"
 import { daLive, json, LOGIN, out } from "./comum/http.mjs"
-import { quem } from "./comum/twitch.mjs"
+import { quem, usuario } from "./comum/twitch.mjs"
 import * as Corridas from "./corrida.mjs"
 import { anotarDedicatoria, dedicatoria } from "./dedicatorias.mjs"
 import { anotar, cedo, deViewer, doViewer, Duelo, GERAL, luta, repetida, resumo, textoDuelo } from "./duelo.mjs"
+import * as Disputas from "./disputas.mjs"
 import * as Pareamento from "./pareamento.mjs"
-import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu } from "./lives.mjs"
-import { textoSigma } from "./texto.mjs"
+import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, MES, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu, torcidaDoMes } from "./lives.mjs"
+import { marcar, real, SINAIS, temSinal } from "./reais.mjs"
+import { chaveDoId, ID, planoDeRenomear } from "./renomear.mjs"
+import { textoOrigem, textoSigma } from "./texto.mjs"
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
 const T = process.env.TABLE
 const CANAL = "#canal"
 const DONO = "muanlartins" // the channel itself: in its own stand, but it neither earns Σ nor shows any
 const PERFIL_API = process.env.PERFIL_API || "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+const PIX_API = process.env.PIX_API || "https://g2x6kdnhr0.execute-api.us-east-1.amazonaws.com"
+// The Twitch ids asked of DecAPI in one minute's call at most (the chat's tags bring most of them for free).
+const BUSCAS = 8
 // The crowd overlay credits the chat once a minute: whoever got one of the last few is still there.
 const PRESENTE = 2
 const MINIJOGOS = "muanlartins.com.br/canal/minijogos"
+// Where Σ that aren't a live's came from, kept beside the total: added in the same write as them. Minutes and lives have
+// their own counts already, and a Pix's is `doado`.
+const ORIGEM = { vitorias: "deVitorias", bolao: "deBolao" }
+const darSigma = (login, n, origem) =>
+  db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: `ADD sigma :n, ${ORIGEM[origem]} :n`, ExpressionAttributeValues: { ":n": n } }))
 const lista = (l) => [...new Set(l.map((x) => String(x).toLowerCase()))].filter((x) => LOGIN.test(x)).slice(0, 100)
 const diaDe = (t) => new Date(t).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
 
@@ -89,17 +117,25 @@ async function todos() {
   } while (ExclusiveStartKey)
   return itens.filter((i) => i.login !== CANAL && i.login !== DONO && i.lives)
 }
+// Everyone who has watched and shows a sign of a person (reais.mjs): the public lists'.
+const torcida = async () => (await todos()).filter(real)
 
-async function audiencia(canal, hoje) {
-  const pessoas = (await todos()).map((i) => ({ login: i.login, ...publico(i, canal, hoje), ...(i.primeira ? { primeira: i.primeira } : {}) }))
+// The audience. With the key, everyone who watched, each with their signs (for scripts/torcedores_reais.py).
+async function audiencia(canal, hoje, tudo = false) {
+  const pessoas = (tudo ? await todos() : await torcida()).map((i) => ({
+    login: i.login,
+    ...publico(i, canal, hoje),
+    ...(i.primeira ? { primeira: i.primeira } : {}),
+    ...(tudo ? { sinais: SINAIS.filter((s) => temSinal(i, s)), real: real(i) } : {}),
+  }))
   return pessoas.sort((a, b) => b.minutos - a.minutos || b.lives - a.lives || (a.login < b.login ? -1 : 1))
 }
 
-// Who was in the channel's latest live, most minutes in it first. minutosLive started on 2026-11-10: whoever watched
-// that day before it was deployed counts from then.
-async function live(canal, hoje) {
+// Who was in the channel's latest live, most minutes in it first, from the fans' items (`reais`). minutosLive started
+// on 2026-11-10: whoever watched that day before it was deployed counts from then.
+function live(canal, hoje, reais) {
   const dia = canal.ultima ?? null
-  const pessoas = (await todos())
+  const pessoas = reais
     .filter((i) => dia && i.ultimaLive === dia)
     .map((i) => ({ login: i.login, ...publico(i, canal, hoje), minutosLive: i.minutosLive ?? 0, ...(i.primeira ? { primeira: i.primeira } : {}) }))
   return { dia, pessoas: pessoas.sort((a, b) => b.minutosLive - a.minutosLive || b.sigma - a.sigma || (a.login < b.login ? -1 : 1)) }
@@ -111,6 +147,9 @@ const publico = (i, canal, hoje) => ({
   lives: i.lives ?? 0,
   sequencia: sequenciaAgora(i, canal, hoje),
   recorde: Math.max(i.recorde ?? 0, i.sequencia ?? 0),
+  // Where part of them came from, for sigma.js's `origens`; never a Pix (GET /eu's `doado`, theirs alone).
+  vitorias: i.deVitorias ?? 0,
+  bolao: i.deBolao ?? 0,
 })
 
 // Who is calling, with their Twitch token issued to this site's app.
@@ -118,9 +157,14 @@ async function presenca(event) {
   if (!daLive(event)) return out(401, {})
   let corpo = event.body || "{}"
   if (event.isBase64Encoded) corpo = Buffer.from(corpo, "base64").toString()
-  let logins
+  let logins, falaram, idsDoChat
   try {
-    logins = lista(JSON.parse(corpo).logins || []).filter((l) => l !== DONO)
+    const c = JSON.parse(corpo)
+    // Each speaker's Twitch user id, from the chat's tags (renomear.mjs).
+    idsDoChat = Object.fromEntries(Object.entries(c.ids && typeof c.ids === "object" ? c.ids : {}).filter(([l, id]) => LOGIN.test(l) && ID.test(String(id))).map(([l, id]) => [l, String(id)]))
+    logins = lista(c.logins || []).filter((l) => l !== DONO)
+    // Who spoke in the chat lately: a sign of a person (reais.mjs).
+    falaram = lista(c.falaram || []).filter((l) => l !== DONO)
   } catch {
     return out(400, {})
   }
@@ -133,7 +177,16 @@ async function presenca(event) {
     )
   }
   const anterior = canal.ultima !== hoje ? canal.ultima : canal.anterior
-  const itens = logins.length ? await ler(logins) : {}
+  let itens = logins.length || falaram.length ? await lerTodos([...new Set([...logins, ...falaram])]) : {}
+  // Who each one is (their Twitch id), for whoever's item doesn't say yet: a login changed moves everything first.
+  let ids = {}
+  try {
+    const r = await identificar(logins, itens, idsDoChat)
+    ids = r.ids
+    if (r.mudou) itens = await lerTodos([...new Set([...logins, ...falaram])])
+  } catch (e) {
+    console.error("identificar", e.name, e.message)
+  }
   const creditados = []
   await Promise.all(
     logins.map(async (login) => {
@@ -146,7 +199,7 @@ async function presenca(event) {
         Key: { login },
         ConditionExpression: "attribute_not_exists(minuto) OR minuto < :m",
         // minutosLive starts over on their first minute of a live.
-        UpdateExpression: `SET minuto = :m, ultimaLive = :h, sequencia = :s, recorde = :r${nova ? ", minutosLive = :um" : ""}${itens[login]?.lives ? "" : ", primeira = if_not_exists(primeira, :h)"} ADD sigma :g, minutos :um, lives :l${nova ? "" : ", minutosLive :um"}`,
+        UpdateExpression: `SET minuto = :m, ultimaLive = :h, sequencia = :s, recorde = :r${ids[login] ? ", twitchId = :tid" : ""}${nova ? ", minutosLive = :um" : ""}${itens[login]?.lives ? "" : ", primeira = if_not_exists(primeira, :h)"} ADD sigma :g, minutos :um, lives :l${nova ? "" : ", minutosLive :um"}`,
         ExpressionAttributeValues: {
           ":m": minuto,
           ":h": hoje,
@@ -155,6 +208,7 @@ async function presenca(event) {
           ":g": ganho,
           ":um": 1,
           ":l": nova ? 1 : 0,
+          ...(ids[login] ? { ":tid": ids[login] } : {}),
         },
       }
       // The same minute in their history of lives (lives.mjs), in the same write, so it counts exactly as their Σ does.
@@ -180,9 +234,23 @@ async function presenca(event) {
       }
     }),
   )
+  // Whoever spoke gets their sign once, now that this minute made sure they have an item; trouble here is only logged.
+  const falou = new Set(falaram)
+  await Promise.all(
+    falaram
+      .filter((l) => !temSinal(itens[l], "chat"))
+      .map((l) =>
+        db.send(new UpdateCommand({ TableName: T, ...marcar(l, "chat") })).catch((e) => {
+          if (e.name !== "ConditionalCheckFailedException") console.error("sinal", l, e.name, e.message)
+        }),
+      ),
+  )
+  // Each live's first minute counts the wins again from the draws kept: the ones from before `deVitorias` was.
+  if (canal.ultima !== hoje) await contarVitorias().catch((e) => console.error("vitorias", e.name, e.message))
+  const reais = logins.filter((l) => real(itens[l]) || falou.has(l)).length
   // The live's own numbers (lives.mjs), apart: whatever goes wrong there is only logged.
   try {
-    for (const a of minutoDaLive(hoje, minuto, Date.now(), creditados, logins.length)) {
+    for (const a of minutoDaLive(hoje, minuto, Date.now(), creditados, logins.length, reais)) {
       try {
         await db.send(new UpdateCommand({ TableName: T, ...a }))
       } catch (e) {
@@ -197,6 +265,149 @@ async function presenca(event) {
   return out(200, { creditados: creditados.length })
 }
 
+/** Sets each viewer's `deVitorias` to what the draws kept for good say they won; their Σ don't change. */
+async function contarVitorias() {
+  const ids = [...((await ler([Disputas.INDICE]))[Disputas.INDICE]?.ids ?? [])]
+  const disputas = Object.values(await lerTodos(ids.map(Disputas.chave))).map((i) => i.disputa)
+  const vitorias = Object.entries(Disputas.vitoriasPorLogin(disputas)).filter(([l]) => l !== DONO)
+  const itens = await lerTodos(vitorias.map(([l]) => l))
+  await Promise.all(
+    vitorias
+      .map(([login, v]) => [login, v * Pareamento.SIGMA_VITORIA])
+      .filter(([login, n]) => itens[login]?.sigma >= n && itens[login].deVitorias !== n)
+      .map(([login, n]) => db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: "SET deVitorias = :n", ExpressionAttributeValues: { ":n": n } }))),
+  )
+}
+
+// --- Who each viewer is: their Twitch id (renomear.mjs) ------------------------------------------------------------
+
+const decapi = async (caminho) => {
+  try {
+    const r = await fetch(`https://decapi.me/twitch/${caminho}`, { headers: { "user-agent": "muanlartins" }, signal: AbortSignal.timeout(2500) })
+    return r.ok ? (await r.text()).trim() : null
+  } catch {
+    return null
+  }
+}
+const idPorLogin = async (login) => {
+  const t = await decapi(`id/${login}`)
+  return t && ID.test(t) ? t : null
+}
+const loginPorId = async (id) => {
+  const t = (await decapi(`username/${id}?id=true`))?.toLowerCase()
+  return t && LOGIN.test(t) ? t : null
+}
+
+// Every item of the table, viewers' and the rest.
+async function tudo() {
+  const itens = []
+  let ExclusiveStartKey
+  do {
+    const r = await db.send(new ScanCommand({ TableName: T, ExclusiveStartKey }))
+    itens.push(...(r.Items || []))
+    ExclusiveStartKey = r.LastEvaluatedKey
+  } while (ExclusiveStartKey)
+  return itens
+}
+
+/** Tells the profile and Pix APIs that `de` is now `para` (their own items). Trouble there is only logged. */
+async function avisarRenomeado(de, para) {
+  for (const api of [PERFIL_API, PIX_API]) {
+    try {
+      const r = await fetch(`${api}/canal/renomear`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-chave": process.env.CHAVE },
+        body: JSON.stringify({ de, para }),
+        signal: AbortSignal.timeout(4000),
+      })
+      if (!r.ok) console.error("renomear", api, r.status, (await r.text()).slice(0, 200))
+    } catch (e) {
+      console.error("renomear", api, e.message)
+    }
+  }
+}
+
+/** Moves the login `de` to `para`, the same Twitch id: this table (planoDeRenomear), then the other APIs'. */
+async function renomear(de, para, id) {
+  let pessoa = false
+  let outros = 0
+  // A write refused because its item changed since the scan is planned again from a new one.
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    const plano = planoDeRenomear(await tudo(), de, para, id)
+    if (plano.pessoa) {
+      await db.send(new TransactWriteCommand({ TransactItems: plano.pessoa.map((u) => ({ Update: { TableName: T, ...u } })) }))
+      pessoa = true
+    }
+    let recusados = 0
+    for (const u of plano.outros)
+      await db
+        .send(new UpdateCommand({ TableName: T, ...u }))
+        .then(() => outros++)
+        .catch((e) => {
+          if (e.name !== "ConditionalCheckFailedException") throw e
+          recusados++
+        })
+    if (!recusados) break
+  }
+  await db.send(new UpdateCommand({ TableName: T, Key: { login: chaveDoId(id) }, UpdateExpression: "SET de = :l, em = :em", ExpressionAttributeValues: { ":l": para, ":em": new Date().toISOString() } }))
+  await avisarRenomeado(de, para)
+  console.log("renomeado", de, "→", para, { pessoa, outros })
+  return { de, para, id, pessoa, outros }
+}
+
+// A login whose note says it moved, or whose id is someone else's: Twitch gave it to a new person. The note goes; what
+// stays is theirs from here on.
+const limparNota = (login) =>
+  db
+    .send(new UpdateCommand({ TableName: T, Key: { login }, ConditionExpression: "attribute_exists(renomeado)", UpdateExpression: "REMOVE renomeado, renomeadoEm, twitchId" }))
+    .catch((e) => {
+      if (e.name !== "ConditionalCheckFailedException") throw e
+    })
+
+/**
+ * Learns the Twitch id of each of `logins` whose item (in `itens`) doesn't have it, from the chat's tags (`doChat`) or
+ * DecAPI, and moves a viewer who changed their login before anything is credited. Returns the ids to write on the
+ * items (`ids`) and whether any item changed (`mudou`, to read them again).
+ */
+async function identificar(logins, itens, doChat = {}) {
+  const ids = {}
+  let mudou = false
+  const pares = []
+  const buscar = []
+  for (const login of logins) {
+    const i = itens[login]
+    const doChatId = doChat[login]
+    if (i?.twitchId && !i.renomeado) {
+      // The chat says this login is someone else now: its owner changed their login and a new person took it. The
+      // owner's things go to whatever their id is called now.
+      if (doChatId && doChatId !== i.twitchId) {
+        const atual = await loginPorId(i.twitchId)
+        if (atual && atual !== login) await renomear(login, atual, i.twitchId)
+        await limparNota(login)
+        pares.push([login, doChatId])
+        mudou = true
+      }
+      continue
+    }
+    if (doChatId) pares.push([login, doChatId])
+    else if (buscar.length < BUSCAS) buscar.push(login)
+  }
+  for (const [login, id] of await Promise.all(buscar.map(async (l) => [l, await idPorLogin(l)]))) if (id) pares.push([login, id])
+  if (!pares.length) return { ids, mudou }
+  const donos = await lerTodos(pares.map(([, id]) => chaveDoId(id)))
+  for (const [login, id] of pares) {
+    if (itens[login]?.renomeado && itens[login].twitchId !== id) (await limparNota(login), (mudou = true))
+    const antes = donos[chaveDoId(id)]?.de
+    if (antes && antes !== login) {
+      await renomear(antes, login, id)
+      mudou = true
+    } else if (antes !== login)
+      await db.send(new UpdateCommand({ TableName: T, Key: { login: chaveDoId(id) }, UpdateExpression: "SET de = :l, em = :em", ExpressionAttributeValues: { ":l": login, ":em": new Date().toISOString() } }))
+    ids[login] = id
+  }
+  return { ids, mudou }
+}
+
 // Items by key, a hundred at a time (BatchGet's most).
 async function lerTodos(chaves) {
   const itens = {}
@@ -208,8 +419,8 @@ async function lerTodos(chaves) {
 async function liveDoDia(dia, canal, hoje) {
   const item = (await ler([chaveDaLive(dia)]))[chaveDaLive(dia)]
   if (!item) return null
-  const itens = await lerTodos([...(item.pessoas ?? [])])
-  return { dia, pessoas: quemAssistiu(dia, Object.values(itens), (i) => publico(i, canal, hoje)), numeros: numerosDaLive(dia, item) }
+  const reais = Object.values(await lerTodos([...(item.pessoas ?? [])])).filter(real)
+  return { dia, pessoas: quemAssistiu(dia, reais, (i) => publico(i, canal, hoje)), numeros: numerosDaLive(dia, item, reais) }
 }
 
 // A race the overlay showed: run again here (corrida.mjs), counted in "#corridas" and on each viewer's item. Like the
@@ -273,7 +484,8 @@ async function presentes(event) {
     itens.push(...(r.Items || []))
     ExclusiveStartKey = r.LastEvaluatedKey
   } while (ExclusiveStartKey)
-  return out(200, { pessoas: itens.filter((i) => i.login !== CANAL && i.login !== DONO).map((i) => ({ login: i.login, sigma: i.sigma ?? 0 })) })
+  // Only people (reais.mjs): a sub never goes to a viewbot.
+  return out(200, { pessoas: itens.filter((i) => i.login !== CANAL && i.login !== DONO && real(i)).map((i) => ({ login: i.login, sigma: i.sigma ?? 0 })) })
 }
 
 // A fight the duel overlay showed: played again here (duelo.mjs), counted in "#duelos" and on both viewers' items.
@@ -316,6 +528,32 @@ async function duelo(event) {
   return out(200, { id: l.id, vencedor: l.vencedor, motivo: l.motivo, segundos: l.segundos })
 }
 
+// Signs of a person (reais.mjs) for up to 100 logins: with the key (scripts/torcedores_reais.py), or with the channel's
+// own Twitch token (the Efeitos dock: followers and supporters). Each is written once, only on someone who has watched.
+async function sinais(event) {
+  if (!daLive(event) && (await quem(event.headers || {})) !== DONO) return out(401, {})
+  const corpo = json(event)
+  const sinal = corpo?.sinal
+  if (!SINAIS.includes(sinal) || !Array.isArray(corpo.logins)) return out(400, {})
+  const logins = lista(corpo.logins).filter((l) => l !== DONO)
+  if (!logins.length) return out(200, { marcados: 0 })
+  const itens = await ler(logins)
+  let marcados = 0
+  await Promise.all(
+    logins
+      .filter((l) => itens[l]?.lives && !temSinal(itens[l], sinal))
+      .map(async (l) => {
+        try {
+          await db.send(new UpdateCommand({ TableName: T, ...marcar(l, sinal) }))
+          marcados++
+        } catch (e) {
+          if (e.name !== "ConditionalCheckFailedException") throw e
+        }
+      }),
+  )
+  return out(200, { marcados })
+}
+
 // The viewers' matches' item, for pareamento.mjs: written only on the version read; Σ added to (or taken from) logins.
 const pareamento = {
   ler: async () => (await ler([Pareamento.ITEM]))[Pareamento.ITEM] ?? null,
@@ -327,7 +565,7 @@ const pareamento = {
           TableName: T,
           Key: { login: Pareamento.ITEM },
           ConditionExpression: antes === null ? "attribute_not_exists(versao)" : "versao = :antes",
-          UpdateExpression: "SET versao = :v, dia = :d, inscritos = :i, sorteio = :s, anteriores = :a, ranks = :r",
+          UpdateExpression: "SET versao = :v, dia = :d, inscritos = :i, sorteio = :s, anteriores = :a, ranks = :r, nicks = :n, historico = :h",
           ExpressionAttributeValues: {
             ":v": estado.versao,
             ":d": estado.dia,
@@ -335,6 +573,8 @@ const pareamento = {
             ":s": estado.sorteio,
             ":a": estado.anteriores,
             ":r": estado.ranks ?? {},
+            ":n": estado.nicks ?? {},
+            ":h": estado.historico ?? [],
             ...(antes === null ? {} : { ":antes": antes }),
           },
         }),
@@ -345,10 +585,19 @@ const pareamento = {
       throw e
     }
   },
-  somar: (logins, n) =>
-    Promise.all(logins.map((login) => db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: "ADD sigma :n", ExpressionAttributeValues: { ":n": n } })))),
+  somar: (logins, n, origem) => Promise.all(logins.map((login) => darSigma(login, n, origem))),
+  // A draw kept for good (disputas.mjs): its item, and its id in "#disputas". Trouble here never fails the dock.
+  async arquivar(sorteio, extra) {
+    try {
+      const d = Disputas.registro(sorteio, extra)
+      await db.send(new UpdateCommand({ TableName: T, Key: { login: Disputas.chave(d.id) }, UpdateExpression: "SET disputa = :d", ExpressionAttributeValues: { ":d": d } }))
+      await db.send(new UpdateCommand({ TableName: T, Key: { login: Disputas.INDICE }, UpdateExpression: "ADD ids :i", ExpressionAttributeValues: { ":i": new Set([d.id]) } }))
+    } catch (e) {
+      console.error("disputa:", e.message)
+    }
+  },
 }
-const PAREAMENTO_TXT = { "/jogar.txt": "jogar", "/sair.txt": "sair", "/time.txt": "time", "/cor.txt": "cor", "/rank.txt": "rank" }
+const PAREAMENTO_TXT = { "/jogar.txt": "jogar", "/sair.txt": "sair", "/time.txt": "time", "/rank.txt": "rank" }
 
 // The draw to the Discord server (pareamento.mjs's paraODiscord); trouble there never fails the dock or the chat.
 async function avisarDiscord(acao, estado) {
@@ -380,15 +629,18 @@ export async function handler(event) {
     const canal = itens[CANAL] || {}
     return out(200, Object.fromEntries(logins.filter((l) => itens[l]).map((l) => [l, publico(itens[l], canal, hoje)])))
   }
-  if (metodo === "GET" && caminho === "/sigma.txt") {
+  if (metodo === "GET" && (caminho === "/sigma.txt" || caminho === "/origem.txt")) {
     const q = event.queryStringParameters || {}
     const login = String(q.login || "").trim().replace(/^@/, "").toLowerCase()
     const exibido = String(q.nome || "").trim().replace(/^@/, "")
     const texto = (body) => ({ statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body })
-    if (!LOGIN.test(login)) return texto("Pra ver os seus Σ: !sigma. Os de alguém: !sigma @fulano.")
+    const origem = caminho === "/origem.txt"
+    if (!LOGIN.test(login)) return texto(origem ? "Pra ver de onde vieram os seus Σ: !origem. Os de alguém: !origem @fulano." : "Pra ver os seus Σ: !sigma. Os de alguém: !sigma @fulano.")
     if (login === DONO) return texto("O muanlartins não junta Σ: eles são de quem assiste.")
     const itens = await ler([login, CANAL])
-    return texto(textoSigma(exibido.toLowerCase() === login ? exibido : login, itens[login] && publico(itens[login], itens[CANAL] || {}, hoje)))
+    const nome = exibido.toLowerCase() === login ? exibido : login
+    const dados = itens[login] && publico(itens[login], itens[CANAL] || {}, hoje)
+    return texto(origem ? textoOrigem(nome, login, dados) : textoSigma(nome, dados))
   }
   if (metodo === "GET" && caminho === "/pessoa") {
     const login = String(event.queryStringParameters?.login || "").trim().replace(/^@/, "").toLowerCase()
@@ -396,6 +648,8 @@ export async function handler(event) {
     if (login === DONO) return out(200, { login, stats: null, primeira: null, dedicatorias: [] })
     const itens = await ler([login, CANAL])
     const i = itens[login]
+    // A login that moved (renomear.mjs): the site sends its page to the new one.
+    if (i?.renomeado) return out(200, { login, renomeado: i.renomeado, stats: null, primeira: null, dedicatorias: [], assistidas: [] })
     const r = out(200, {
       login,
       stats: i ? publico(i, itens[CANAL] || {}, hoje) : null,
@@ -408,7 +662,7 @@ export async function handler(event) {
   }
   if (metodo === "GET" && caminho === "/audiencia") {
     const canal = (await ler([CANAL]))[CANAL] || {}
-    return out(200, { pessoas: await audiencia(canal, hoje) })
+    return out(200, { pessoas: await audiencia(canal, hoje, daLive(event)) })
   }
   if (metodo === "GET" && caminho === "/live") {
     const canal = (await ler([CANAL]))[CANAL] || {}
@@ -420,22 +674,44 @@ export async function handler(event) {
       const resposta = out(200, r)
       return { ...resposta, headers: { ...resposta.headers, "cache-control": "public, max-age=60" } }
     }
-    const r = await live(canal, hoje)
+    const reais = await torcida()
+    const r = live(canal, hoje, reais)
     const item = r.dia ? (await ler([chaveDaLive(r.dia)]))[chaveDaLive(r.dia)] : null
-    return out(200, { ...r, numeros: numerosDaLive(r.dia, item) })
+    return out(200, { ...r, numeros: numerosDaLive(r.dia, item, reais) })
   }
   if (metodo === "GET" && caminho === "/lives") {
     const canal = (await ler([CANAL]))[CANAL] || {}
     const dias = diasGuardados(canal)
-    const itens = await lerTodos(dias.map(chaveDaLive))
-    const r = out(200, { lives: dias.map((d) => numerosDaLive(d, itens[chaveDaLive(d)])).filter(Boolean) })
+    const [itens, reais] = await Promise.all([lerTodos(dias.map(chaveDaLive)), torcida()])
+    const r = out(200, { lives: dias.map((d) => numerosDaLive(d, itens[chaveDaLive(d)], reais)).filter(Boolean) })
+    return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
+  }
+  if (metodo === "GET" && caminho === "/mes") {
+    const mes = event.queryStringParameters?.mes ?? ""
+    if (!MES.test(mes)) return out(400, {})
+    const canal = (await ler([CANAL]))[CANAL] || {}
+    const lives = diasGuardados(canal).filter((d) => d.startsWith(`${mes}-`)).length
+    const r = out(200, { mes, lives, pessoas: torcidaDoMes(mes, await torcida()) })
     return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
   }
   if (metodo === "GET" && caminho === "/eu") {
-    const login = await quem(event.headers || {})
+    const u = await usuario(event.headers || {})
+    const login = u?.login
     if (!login) return out(401, { erro: "Entre com a Twitch de novo." })
-    const itens = await ler([login, CANAL])
+    let itens = await ler([login, CANAL])
+    // Signed in, Twitch says who they are: a login changed since the last live moves everything now.
+    if (login !== DONO && ID.test(String(u.id ?? "")) && (!itens[login]?.twitchId || itens[login]?.renomeado))
+      try {
+        const r = await identificar([login], itens, { [login]: String(u.id) })
+        if (r.mudou) itens = await ler([login, CANAL])
+        if (r.ids[login] && itens[login]?.lives && !itens[login].twitchId)
+          await db.send(new UpdateCommand({ TableName: T, Key: { login }, ConditionExpression: "attribute_exists(lives)", UpdateExpression: "SET twitchId = :t", ExpressionAttributeValues: { ":t": r.ids[login] } }))
+      } catch (e) {
+        console.error("identificar", login, e.name, e.message)
+      }
     const i = login === DONO ? null : itens[login]
+    // Signed in on the site: a person (reais.mjs).
+    if (i && !temSinal(i, "site")) await db.send(new UpdateCommand({ TableName: T, ...marcar(login, "site") })).catch((e) => console.error("sinal", login, e.name))
     return out(200, { login, stats: i ? { ...publico(i, itens[CANAL] || {}, hoje), doado: i.doado ?? 0 } : null })
   }
   if (metodo === "GET" && (caminho === "/duelos" || caminho === "/duelo.txt")) {
@@ -464,12 +740,20 @@ export async function handler(event) {
   if (metodo === "GET" && PAREAMENTO_TXT[caminho]) {
     const comando = PAREAMENTO_TXT[caminho]
     const linha = await Pareamento.comandoDoChat(pareamento, comando, event.queryStringParameters || {}, DONO)
-    if (comando === "time" || comando === "cor") await avisarDiscord(comando, await pareamento.ler())
+    if (comando === "time") await avisarDiscord(comando, await pareamento.ler())
     return { statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body: linha }
   }
   if (metodo === "GET" && caminho === "/pareamento") {
     const r = out(200, Pareamento.publico(await pareamento.ler()))
     return { ...r, headers: { ...r.headers, "cache-control": "no-store" } }
+  }
+  // Every viewers' draw kept for good that has something to show (disputas.mjs): the Museu's titles and ranking, and
+  // each viewer's page.
+  if (metodo === "GET" && caminho === "/disputas") {
+    const ids = [...((await ler([Disputas.INDICE]))[Disputas.INDICE]?.ids ?? [])]
+    const itens = await lerTodos(ids.map(Disputas.chave))
+    const r = out(200, { disputas: Disputas.publicas(ids.map((id) => itens[Disputas.chave(id)]?.disputa)) })
+    return { ...r, headers: { ...r.headers, "cache-control": "public, max-age=60" } }
   }
   if (metodo === "POST" && caminho === "/pareamento") {
     if (!daLive(event)) return out(401, {})
@@ -479,10 +763,41 @@ export async function handler(event) {
     if (status === 200) await avisarDiscord(corpo.acao, r)
     return out(status, r)
   }
+  if (metodo === "POST" && caminho === "/palpite") {
+    if (!daLive(event)) return out(401, {})
+    const corpo = json(event)
+    if (!corpo) return out(400, {})
+    const [status, r] = await Pareamento.palpitar(pareamento, corpo, DONO)
+    return out(status, r)
+  }
   if (metodo === "POST" && caminho === "/corrida") return correu(event)
   if (metodo === "POST" && caminho === "/duelo") return duelo(event)
   if (metodo === "POST" && caminho === "/presenca") return presenca(event)
+  // A prize, with the key: { login, sigma (1–50), motivo }, from the stream PC (scripts/rlcs/rlcs.mjs pays the RLCS
+  // bolão's winners). Never the channel itself.
+  if (metodo === "POST" && caminho === "/premio") {
+    if (!daLive(event)) return out(401, {})
+    const c = json(event)
+    const login = String(c?.login ?? "").toLowerCase()
+    const n = Math.round(Number(c?.sigma))
+    if (!LOGIN.test(login) || login === DONO || login === CANAL || !(n >= 1 && n <= 50)) return out(400, {})
+    await darSigma(login, n, "bolao")
+    console.log("premio", login, n, String(c?.motivo ?? "").slice(0, 80))
+    return out(200, { login, sigma: n })
+  }
+  // By hand, with the key: { de, para[, id] }, a login change nobody's minute found yet (the id from DecAPI otherwise).
+  if (metodo === "POST" && caminho === "/renomear") {
+    if (!daLive(event)) return out(401, {})
+    const c = json(event)
+    const de = String(c?.de ?? "").toLowerCase()
+    const para = String(c?.para ?? "").toLowerCase()
+    if (!LOGIN.test(de) || !LOGIN.test(para) || de === para || de === DONO || para === DONO) return out(400, {})
+    const id = ID.test(String(c.id ?? "")) ? String(c.id) : await idPorLogin(para)
+    if (!id) return out(409, { erro: `A Twitch não diz quem é ${para}.` })
+    return out(200, await renomear(de, para, id))
+  }
   if (metodo === "GET" && caminho === "/presentes") return presentes(event)
   if (metodo === "POST" && caminho === "/dedicatoria") return dedicada(event)
+  if (metodo === "POST" && caminho === "/sinais") return sinais(event)
   return out(404, {})
 }

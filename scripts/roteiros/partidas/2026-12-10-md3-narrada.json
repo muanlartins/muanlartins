@@ -1,0 +1,40 @@
+{
+  "data": "2026-12-10",
+  "nome": "md3-narrada",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "1:28:35",
+      "1:36:57",
+      "Time arthurfeli_ 4-3"
+    ],
+    "2": [
+      "1:38:14",
+      "1:46:57",
+      "Time o_jkxss 3-2"
+    ],
+    "3": [
+      "1:48:28",
+      "1:54:28",
+      "Time arthurfeli_ 2-0"
+    ]
+  },
+  "fim": {
+    "1": "1:37:43",
+    "2": "1:47:22",
+    "3": "1:55:25"
+  },
+  "modo": "2v2 privada",
+  "capitulos": {
+    "1": "Jogo 1: prorrogação e uma aula de Arsenal reset",
+    "2": "Jogo 2: o flip reset do JK empata a série",
+    "3": "Jogo 3: Arthur e Duolingo campeões"
+  },
+  "titulo": "Nenhum Grand Champion supera um Platina 3 no auge",
+  "descricao": "A farra da torcida com uma MD3 2v2 narrada: o Arthur e o Duolingo contra o JK e o Exponja, Platina 3. O jogo 1 foi pra prorrogação, o JK empatou a série com um flip reset e o Arthur, na primeira live dele, fechou com o Duolingo por 2 a 0.",
+  "publicar": "2026-12-23T15:00:00-03:00"
+}

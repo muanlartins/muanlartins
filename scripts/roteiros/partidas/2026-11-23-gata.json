@@ -1,0 +1,17 @@
+{
+  "data": "2026-11-23",
+  "nome": "gata",
+  "titulo": "Minha gata arrebentou tudo no meio da ranqueada",
+  "descricao": "As últimas partidas da live, com o Naevvo: uma vitória por 3 a 0 e, na seguinte, a minha gata entrou na frente da tela e arrebentou tudo.",
+  "partidas": [
+    13,
+    14,
+    15
+  ],
+  "capitulos": {
+    "13": "Obrigado pela valorização",
+    "14": "A gata arrebentou tudo",
+    "15": "Vamos pegar esse Grand Champion"
+  },
+  "publicar": "2026-11-28T12:00:00-03:00"
+}

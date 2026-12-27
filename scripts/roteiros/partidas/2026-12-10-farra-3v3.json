@@ -1,0 +1,42 @@
+{
+  "data": "2026-12-10",
+  "nome": "farra-3v3",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "1:15:36",
+      "1:24:05",
+      "Time o_jkxss 4-3"
+    ],
+    "2": [
+      "2:02:00",
+      "2:08:06",
+      "Time exp0nja 1-0"
+    ],
+    "3": [
+      "2:08:54",
+      "2:15:38",
+      "Time exp0nja 3-0"
+    ]
+  },
+  "fim": {
+    "1": "1:24:38",
+    "3": "2:16:38"
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "1": "3v3: eu, Arthur e Hartz contra JK, Duolingo e Pão",
+    "2": "MD3, jogo 1: o gol do Duolingo",
+    "3": "MD3, jogo 2: o hat-trick do Hartz"
+  },
+  "titulo": "Minha torcida me derrotou duas vezes",
+  "descricao": "Recém-chegado no Champion 1, entrei nos 3v3 da farra da torcida: o primeiro perdido por 4 a 3 pro time do JK, com o Duolingo e o Pão, e no fim a MD3 que o time do Exponja ganhou de 2 a 0, com hat-trick do Hartz.",
+  "publicar": "2026-12-23T21:00:00-03:00",
+  "inicio": {
+    "1": "1:15:57.5"
+  }
+}

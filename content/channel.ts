@@ -155,9 +155,11 @@ export const channel = {
   comandos: {
     title: { pt: "Comandos", en: "Commands" },
     description: {
-      pt: "Tudo o que dá pra fazer na live pelo chat: mexer o seu torcedor, perguntar pro bot e trocar os pontos do canal da Twitch.",
-      en: "Everything you can do on the stream from the chat: move your fan, ask the bot and spend Twitch's channel points.",
+      pt: "Tudo o que dá pra mandar no chat da live, separado por onde e quando vale.",
+      en: "Everything you can type in the stream's chat, sorted by where and when it works.",
     },
+    /** Over the map of places and moments, each with its commands. */
+    map: { pt: "Onde vale cada um", en: "Where each one works" },
     /** The facts under the title. */
     meta: {
       commands: { pt: "Comandos", en: "Commands" },
@@ -220,6 +222,13 @@ export const channel = {
         en: "Twitch's channel points are something else: they become sounds and effects on the stream and give no Σ.",
       },
       rewards: { pt: "Ver as recompensas", en: "See the rewards" },
+    },
+    origins: {
+      title: { pt: "De onde vêm os Σ do canal", en: "Where the channel's Σ come from" },
+      yours: {
+        pt: "Os de cada pessoa aparecem na página dela, e no chat com !origem ou !origem @alguém.",
+        en: "Each person's show on their page, and in the chat with !origem or !origem @someone.",
+      },
     },
     ranks: {
       title: { pt: "Os ranks", en: "The ranks" },
@@ -576,6 +585,19 @@ export const channel = {
     takeDownConfirm: { pt: "Tirar mesmo? Clica de novo", en: "Take it down? Click again" },
     banner: { pt: "banner", en: "banner" },
     photo: { pt: "foto", en: "photo" },
+    /** The card's badge on a character Luan made for them. TODO(Luan): the wording. */
+    madeByLuan: { pt: "Feito pelo Luan", en: "Made by Luan" },
+    // The channel, on someone's page: give them a made-to-measure character.
+    give: { pt: "Dar personagem", en: "Give a character" },
+    givePreset: { pt: "Escolher um personagem", en: "Choose a character" },
+    giveCode: { pt: "Ou cole o código P1 ou K1", en: "Or paste a P1 or K1 code" },
+    giveSend: { pt: "Dar", en: "Give" },
+    giveCancel: { pt: "Cancelar", en: "Cancel" },
+    giveBad: { pt: "Esse código não abriu.", en: "That code didn't open." },
+    giveUnpublished: { pt: "Esse personagem ainda não foi publicado.", en: "That character isn't published yet." },
+    giveFailed: { pt: "Não deu pra salvar. Tenta de novo.", en: "Couldn't save. Try again." },
+    giveUndo: { pt: "Desfazer personagem", en: "Undo character" },
+    giveUndoConfirm: { pt: "Desfazer mesmo? Clica de novo", en: "Undo it? Click again" },
     twitch: { pt: "Na Twitch", en: "On Twitch" },
     /** Someone else's page with nothing in any showcase. */
     empty: { pt: "Nada nas vitrines ainda. Elas enchem com as lives, os duelos e os Pix.", en: "Nothing in the showcases yet. They fill with the lives, the duels and the Pix." },
@@ -587,6 +609,7 @@ export const channel = {
       /** "{n}" Σ to "{rank}". */
       toNext: { pt: "{n} Σ pro {rank}", en: "{n} Σ to {rank}" },
       top: { pt: "Rank mais alto", en: "Top rank" },
+      origins: { pt: "De onde vieram os Σ", en: "Where the Σ came from" },
       none: { pt: "Os seus Σ, os pontos do site, começam na próxima live em que você estiver no chat.", en: "Your Σ, the site's points, start in the next live you're in the chat for." },
     },
     watched: {
@@ -674,13 +697,28 @@ export const channel = {
       none: { pt: "Uma ideia sua que vira coisa no canal aparece aqui, com o seu nome. Manda no chat ou no Discord.", en: "An idea of yours that becomes part of the channel shows here, with your name. Send it in the chat or on Discord." },
     },
     matches: {
-      title: { pt: "Partidas comigo", en: "Matches with me" },
+      // Since 2026-12-05 the viewers' matches too (lib/disputas.ts): their titles, record, rivals, partners and works.
+      title: { pt: "Partidas", en: "Matches" },
       summary: { pt: "{n} partidas · {w} vitórias", en: "{n} matches · {w} wins" },
+      torcida: { pt: "Partidas da torcida", en: "The crowd's matches" },
+      ranked: { pt: "Comigo nas ranqueadas", en: "Ranked with me" },
+      champion: { pt: "Campeão", en: "Champion" },
+      games: { pt: "Jogos", en: "Games" },
+      wins: { pt: "Vitórias", en: "Wins" },
+      goals: { pt: "Gols", en: "Goals" },
+      saves: { pt: "Defesas", en: "Saves" },
+      mvps: { pt: "MVP", en: "MVP" },
+      draws: { pt: "Sorteios", en: "Draws" },
+      rivals: { pt: "Rivais", en: "Rivals" },
+      partners: { pt: "Parceiros", en: "Partners" },
+      against: { pt: "{w} vitórias em {n} jogos", en: "{w} wins in {n} games" },
+      museum: { pt: "No museu", en: "In the museum" },
+      titles: { pt: "Ver no museu", en: "See in the museum" },
       win: { pt: "Vitória", en: "Win" },
       loss: { pt: "Derrota", en: "Loss" },
       draw: { pt: "Empate", en: "Draw" },
       watch: { pt: "Assistir", en: "Watch" },
-      none: { pt: "Joga comigo nas ranqueadas e a partida aparece aqui.", en: "Play ranked with me and the match shows here." },
+      none: { pt: "Entra no sorteio com !jogar na live, ou joga comigo nas ranqueadas, e as partidas aparecem aqui.", en: "Join the draw with !jogar on the stream, or play ranked with me, and the matches show here." },
     },
     notFound: { pt: "Esse nome não parece um login da Twitch.", en: "That doesn't look like a Twitch login." },
   },
@@ -745,7 +783,7 @@ export const channel = {
       en: "How the brand, the stream and the site are made.",
     },
     /** The day this page last changed: update it with the page. */
-    updated: "2026-11-21",
+    updated: "2026-12-15",
     meta: {
       updated: { pt: "Atualizado em", en: "Updated" },
       code: { pt: "Código", en: "Code" },
@@ -850,15 +888,15 @@ export const channel = {
     stream: {
       title: { pt: "A live por dentro", en: "The live from the inside" },
       text: {
-        pt: "Os overlays são páginas deste site, que o OBS abre como fontes de navegador: a moldura da câmera, o chat, a arquibancada, os minijogos.\n\nNo Rocket League, um painel lê as estatísticas pela API do próprio jogo, conta vitórias e derrotas, avisa a arquibancada dos gols e das defesas e corta pra conversa quando a partida acaba.",
-        en: "The overlays are pages of this site that OBS opens as browser sources: the camera frame, the chat, the stand, the minigames.\n\nIn Rocket League, a panel reads the stats from the game's own API, counts wins and losses, tells the stand about goals and saves and cuts to the talk when the match ends.",
+        pt: "Os overlays são páginas deste site, que o OBS abre como fontes de navegador: a moldura da câmera, a arquibancada, os minijogos e as cenas em 3D, como a aula, o consultório e o cinema, cada um da torcida com o seu personagem.\n\nNo Rocket League, um painel lê as estatísticas pela API do próprio jogo, conta vitórias e derrotas, avisa a arquibancada dos gols e das defesas e corta pra conversa quando a partida acaba.",
+        en: "The overlays are pages of this site that OBS opens as browser sources: the camera frame, the stand, the minigames and the 3D scenes, like the classroom, the therapist's office and the cinema, everyone in the crowd as their own character.\n\nIn Rocket League, a panel reads the stats from the game's own API, counts wins and losses, tells the stand about goals and saves and cuts to the talk when the match ends.",
       },
     },
     after: {
       title: { pt: "Depois da live", en: "After the live" },
       text: {
-        pt: "A live inteira vai pro YouTube e ganha uma página aqui, com um capítulo por partida, um resumo e a transcrição do que eu falei, feita pelo Whisper. E partidas da live viram vídeos próprios no YouTube.",
-        en: "The whole live goes to YouTube and gets a page here, with a chapter per match, a summary and a transcript of what I said, made by Whisper. And matches from the live become videos of their own on YouTube.",
+        pt: "A live inteira vai pro YouTube e ganha uma página aqui, com um capítulo por partida, um resumo e a transcrição do que eu falei, feita pelo Whisper. E partidas da live viram vídeos próprios, e os melhores momentos, shorts e reels.",
+        en: "The whole live goes to YouTube and gets a page here, with a chapter per match, a summary and a transcript of what I said, made by Whisper. And matches from the live become videos of their own, and the best moments, shorts and reels.",
       },
     },
     site: {

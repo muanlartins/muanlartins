@@ -73,6 +73,11 @@ function frame(hole, { band = 12, fill = "#002fa7" } = {}) {
   const el = document.createElement("div")
   el.className = "frame"
   el.style.cssText = `left:${hole.offsetLeft}px;top:${hole.offsetTop}px;width:${w}px;height:${h}px`
+  // The frame stacks where its page put the hole: a page that lifts the hole over its screens (Campeonato's pause and
+  // post-game, the post-credits' wipe) means the frame, the hole itself being an empty box. Without it the frame sat
+  // under those screens, whose square holes left the camera's corners showing (2026-12-11).
+  const z = getComputedStyle(hole).zIndex
+  if (z !== "auto") el.style.zIndex = z
   el.innerHTML = `<svg xmlns="${SVG}" width="${w}" height="${h}">
     <defs>
       <pattern id="${uid}l" width="12" height="12" patternUnits="userSpaceOnUse">
@@ -233,6 +238,137 @@ function aCada(fn, ms, { foraMs = 30000, cena } = {}) {
 }
 
 /**
+ * Heavy scenes load only when they come on (2026-12-18, Luan: "evitar carregamentos ou que páginas consumam nossos
+ * recursos quando não estão sendo usadas"). OBS shuts their page down while no scene shows it ("Shutdown source when
+ * not visible", OFF_AIR_SHUTDOWN in brand/twitch/obs.py) and opens it again when one does. The switch to such a scene
+ * closes the Cortina (cortina.html, over every scene) at once, cuts to the scene under it, and the page loads there;
+ * the Cortina opens once every heavy page of the scene says it's ready (`carga` below). The Efeitos dock runs the switch.
+ *
+ * OBS tells a page it came on the air (obsSourceActiveChanged), but says nothing to one that opened already on the
+ * air, as these now do, and a page that listens only after its first `await` misses even that. So the event is
+ * caught here, before any page code, and `noArDa` also asks OBS which scene is on (getCurrentScene: the source needs
+ * page permissions of at least "Read access to user information", level 2) and reads `obs:programa`, the scene on
+ * the air as the Efeitos dock writes it on every switch.
+ */
+const obsAtivo = { sim: null, ouvintes: new Set() }
+addEventListener("obsSourceActiveChanged", ({ detail }) => {
+  obsAtivo.sim = !!detail?.active
+  for (const f of obsAtivo.ouvintes) f()
+})
+
+/**
+ * Whether this source is on the air: `.sim` now, and `fn(sim)` on every change. `cena` is the scene's name or a
+ * RegExp for it, for the reload case above; OBS's own event decides once it has come. Outside OBS, always on the air.
+ */
+function noArDa(cena, fn = () => {}) {
+  const casa = (nome) => (typeof cena === "string" ? nome === cena : cena.test(nome ?? ""))
+  const fora = !window.obsstudio
+  let programa = null
+  const estado = { sim: fora }
+  const ver = () => {
+    const sim = fora || (obsAtivo.sim ?? (programa != null && casa(programa)))
+    if (sim === estado.sim) return
+    estado.sim = sim
+    fn(sim)
+  }
+  obsAtivo.ouvintes.add(ver)
+  if (!fora) {
+    const doDock = (texto) => {
+      try {
+        const v = JSON.parse(texto || "null")
+        // a day-old one is a dock that isn't running: no use
+        if (v?.cena && Date.now() - v.em < 12 * 3600e3) programa = v.cena
+      } catch {}
+    }
+    doDock(localStorage.getItem("obs:programa"))
+    addEventListener("storage", (e) => e.key === "obs:programa" && (doDock(e.newValue), ver()))
+    addEventListener("obsSceneChanged", ({ detail }) => {
+      if (detail?.name) programa = detail.name
+      ver()
+    })
+    try {
+      window.obsstudio.getCurrentScene?.((c) => {
+        if (c?.name) programa = c.name
+        ver()
+      })
+    } catch {}
+    ver()
+  }
+  return estado
+}
+
+/** The page as the dock and the Cortina name it: its file and query, as in its OBS source's URL ("tribunal.html?fundo"). */
+const paginaDaCena = () => location.pathname.split("/").pop() + location.search
+
+/**
+ * This page's loading, for the Cortina, which shows it while the page loads under it: `passo(texto, fracao)` as it
+ * goes (fracao 0 → 1), `chegou(nome)` for each person who comes in, `pronta()` once all is there. `ar` is the page's
+ * `noArDa`. Ready isn't the moment the files are in: the first frames on the air compile the shaders and send the
+ * textures, so after `pronta()` the page is ready once it has drawn on the air 8 frames in a row under 40 ms (5 s at most).
+ * Written to `cena:carga:<page>`, with `inicio`, when this load began, so the Cortina never takes an older load's.
+ */
+function carga(ar) {
+  const chave = `cena:carga:${paginaDaCena()}`
+  const estado = { inicio: Math.round(performance.timeOrigin), fase: "carregando", fracao: 0, passo: "", nomes: [], em: 0 }
+  let marcado = false
+  const salvar = () => {
+    if (marcado) return
+    marcado = true
+    setTimeout(() => {
+      marcado = false
+      estado.em = Date.now()
+      try {
+        localStorage.setItem(chave, JSON.stringify(estado))
+      } catch {}
+    }, 120)
+  }
+  salvar()
+  const api = {
+    passo(texto, fracao) {
+      if (estado.fase === "pronta") return api
+      estado.passo = texto
+      if (fracao != null) estado.fracao = Math.max(estado.fracao, Math.min(1, fracao))
+      salvar()
+      return api
+    },
+    chegou(nome) {
+      if (estado.fase === "pronta" || !nome) return api
+      estado.nomes = [...estado.nomes.filter((n) => n !== nome), nome].slice(-12)
+      salvar()
+      return api
+    },
+    pronta() {
+      if (estado.fase !== "carregando") return api
+      estado.fase = "aquecendo"
+      estado.fracao = Math.max(estado.fracao, 0.95)
+      salvar()
+      let antes = 0
+      let seguidos = 0
+      let desde = 0
+      const quadro = (agora) => {
+        if (!ar.sim) {
+          antes = 0
+          seguidos = 0
+          return requestAnimationFrame(quadro)
+        }
+        desde ||= agora
+        if (antes) seguidos = agora - antes < 40 ? seguidos + 1 : 0
+        antes = agora
+        if (seguidos >= 8 || agora - desde > 5000) {
+          estado.fase = "pronta"
+          estado.fracao = 1
+          return salvar()
+        }
+        requestAnimationFrame(quadro)
+      }
+      requestAnimationFrame(quadro)
+      return api
+    },
+  }
+  return api
+}
+
+/**
  * Snow falling on `el` (a Klein ground, inside its clip): flakes near and far, swaying as they fall, at 30 a
  * second, only while the page is shown. They settle along the bottom into a bank, as on the site
  * (components/site/december.tsx), which grows with the Christmas goal (2026-12-01): a dusting with the goal empty,
@@ -335,7 +471,8 @@ const TOUCA = `<svg xmlns="${SVG}" viewBox="3.6 -9.2 21 13.2" aria-hidden="true"
 /**
  * December: the hat on a name plate's mark, as the site's header wears it (its corner over the mark's, tilted back).
  * Beside the plate rather than in it, since the plate's clip would cut its top off; it drops on once the plate has
- * wiped in.
+ * wiped in. It follows the plate when a page moves it afterwards (Respiração centres its plate once it knows its width:
+ * until 2026-12-04 the hat stayed where the plate had started, alone in the bottom-left corner).
  */
 function toucaNaPlaca(el) {
   if (el.nextElementSibling?.classList.contains("touca-placa")) return
@@ -343,7 +480,7 @@ function toucaNaPlaca(el) {
   touca.className = "touca-placa"
   touca.innerHTML = TOUCA
   el.after(touca)
-  requestAnimationFrame(() => {
+  const pôr = () => {
     const img = el.querySelector("img")
     const s = img.offsetWidth || 40
     Object.assign(touca.style, {
@@ -351,7 +488,9 @@ function toucaNaPlaca(el) {
       top: `${el.offsetTop + img.offsetTop - (13 / 32) * s}px`,
       width: `${(34 / 32) * s}px`,
     })
-  })
+  }
+  requestAnimationFrame(pôr)
+  new MutationObserver(pôr).observe(el, { attributes: true, attributeFilter: ["style"] })
 }
 
 /**
@@ -563,6 +702,103 @@ function chamada(el) {
   setInterval(brilhar, 180000)
 }
 
+/**
+ * The sound of the day's plays (the post-credits, Campeonato's post-game), apart from their picture since 2026-12-09
+ * (scripts/lances.py serves each clip as <clip>.leve.mp4 and <clip>.som.m4a). In the same file the <video> keeps
+ * time by its sound, and at the end of the 2026-12-08 live, with OBS's browser short of breath, the sound starved and
+ * the picture slowed down with it, down to 0.65×. Through Web Audio, decoded ahead, the picture keeps the clock's time.
+ *
+ * carregar(url) decodes a play's sound ahead (the next one while one plays); tocar(url, video, volume) starts it where
+ * the video is, once it plays; parar() stops it. A clip without sound (no url) plays silent.
+ */
+function somDeLances() {
+  let ctx = null
+  const prontos = new Map()
+  let tocando = null
+  const contexto = () => (ctx ??= new AudioContext())
+  function carregar(url) {
+    if (!url) return Promise.resolve(null)
+    if (!prontos.has(url)) {
+      // Only this one and the one before stay decoded (a play's sound is about 4 MB).
+      while (prontos.size >= 2) prontos.delete(prontos.keys().next().value)
+      prontos.set(
+        url,
+        fetch(url, { cache: "no-store" })
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((b) => b && contexto().decodeAudioData(b))
+          .catch(() => null),
+      )
+    }
+    return prontos.get(url)
+  }
+  let vigia = null
+  /**
+   * Opens the sound's way out ahead of the first play. On 2026-12-10 the post-credits' first play was heard 0.56 s
+   * behind its picture (the next ones within 0.1 s): opening the output took that long while the picture ran on. A
+   * silent source keeps it open from the page's start.
+   */
+  function aquecer() {
+    const c = contexto()
+    if (c.state !== "running") c.resume().catch(() => {})
+    if (c.aquecido) return
+    c.aquecido = true
+    const mudo = c.createConstantSource()
+    mudo.offset.value = 0
+    mudo.connect(c.destination)
+    mudo.start()
+  }
+  function parar() {
+    clearInterval(vigia)
+    vigia = null
+    try {
+      tocando?.stop()
+    } catch {}
+    tocando = null
+  }
+  /** Where in the clip the sound being heard now is, from when it started (`inicio`) at `rate`. */
+  function ouvindo(c, inicio) {
+    const saida = c.getOutputTimestamp?.()
+    const agora = saida?.contextTime > 0 ? saida.contextTime : c.currentTime
+    return inicio.pos + (agora - inicio.em) * inicio.rate
+  }
+  /** Plays the sound from where `video` is, at its speed, and keeps it there (a slip over 0.12 s starts it again). */
+  async function tocar(url, video, volume = 1) {
+    parar()
+    const buffer = await carregar(url)
+    if (!buffer || video.paused || video.ended) return
+    const c = contexto()
+    if (c.state !== "running") await c.resume().catch(() => {})
+    const ganho = c.createGain()
+    ganho.gain.value = volume
+    ganho.connect(c.destination)
+    let inicio = null
+    const comecar = () => {
+      try {
+        tocando?.stop()
+      } catch {}
+      const rate = video.playbackRate || 1
+      // What's already on its way out is heard late by that much: start that much further on.
+      const saida = c.getOutputTimestamp?.()
+      const atraso = saida?.contextTime > 0 ? Math.max(0, Math.min(0.5, c.currentTime - saida.contextTime)) : 0
+      const pos = Math.min(video.currentTime + atraso * rate, buffer.duration)
+      const fonte = c.createBufferSource()
+      fonte.buffer = buffer
+      fonte.playbackRate.value = rate
+      fonte.connect(ganho)
+      fonte.start(0, pos)
+      tocando = fonte
+      inicio = { pos: pos - atraso * rate, em: c.currentTime, rate, desde: performance.now() }
+    }
+    comecar()
+    vigia = setInterval(() => {
+      if (!tocando || video.paused || video.ended) return
+      if (performance.now() - inicio.desde < 400) return
+      if (Math.abs(ouvindo(c, inicio) - video.currentTime) > 0.12) comecar()
+    }, 500)
+  }
+  return { carregar, tocar, parar, aquecer }
+}
+
 /** Runs `actions` in turn, one every `seconds`: the overlays' now-and-then movement. */
 function alternate(seconds, ...actions) {
   let i = 0
@@ -601,6 +837,34 @@ function drawCopy(paths, progress) {
   }
 }
 
+/** A chat line's text with its Twitch emotes as images (the `emotes` tag), as nodes to append. Twitch gives emote
+ * positions in code points: "25:0-4,12-16/1902:6-10". */
+function comEmotes(text, emotes) {
+  const chars = Array.from(text)
+  const spans = []
+  for (const group of emotes ? emotes.split("/") : []) {
+    const [id, ranges] = group.split(":")
+    for (const range of ranges.split(",")) {
+      const [start, end] = range.split("-").map(Number)
+      spans.push({ id, start, end })
+    }
+  }
+  spans.sort((a, b) => a.start - b.start)
+  const nodes = []
+  let at = 0
+  for (const { id, start, end } of spans) {
+    if (start > at) nodes.push(chars.slice(at, start).join(""))
+    const img = document.createElement("img")
+    img.className = "emote"
+    img.src = `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/2.0`
+    img.alt = chars.slice(start, end + 1).join("")
+    nodes.push(img)
+    at = end + 1
+  }
+  if (at < chars.length) nodes.push(chars.slice(at).join(""))
+  return nodes
+}
+
 /**
  * Twitch chat, read anonymously over IRC (no login, read-only), opening with
  * the last 20 messages (history() below). New messages come in at the bottom; with `keep`, each fades out after that many seconds.
@@ -614,7 +878,7 @@ function chat(box, { keep = 0, max = 40, aoFalar = null } = {}) {
     if (BOTS.has(user) || text.startsWith("!")) return
     // Who said it, for a page that does more with it (December's stand on Começando and Já volto); `quando`, when it was
     // said, since the history brings lines from before the page opened.
-    aoFalar?.({ user, name, text, broadcaster, quando })
+    aoFalar?.({ user, name, text, emotes, broadcaster, quando })
     // The history and the live connection can both bring the same message.
     if (id && box.querySelector(`[data-id="${CSS.escape(id)}"]`)) return
     const el = document.createElement("div")
@@ -629,7 +893,7 @@ function chat(box, { keep = 0, max = 40, aoFalar = null } = {}) {
     who.append(name)
     const body = document.createElement("span")
     body.className = "text"
-    body.append(...withEmotes(text, emotes))
+    body.append(...comEmotes(text, emotes))
     el.append(who, body)
     box.append(el)
     while (box.children.length > max) box.firstElementChild.remove()
@@ -641,32 +905,6 @@ function chat(box, { keep = 0, max = 40, aoFalar = null } = {}) {
     el.addEventListener("animationend", () => el.remove(), { once: true })
   }
 
-  // Twitch gives emote positions in code points: "25:0-4,12-16/1902:6-10".
-  function withEmotes(text, emotes) {
-    const chars = Array.from(text)
-    const spans = []
-    for (const group of emotes ? emotes.split("/") : []) {
-      const [id, ranges] = group.split(":")
-      for (const range of ranges.split(",")) {
-        const [start, end] = range.split("-").map(Number)
-        spans.push({ id, start, end })
-      }
-    }
-    spans.sort((a, b) => a.start - b.start)
-    const nodes = []
-    let at = 0
-    for (const { id, start, end } of spans) {
-      if (start > at) nodes.push(chars.slice(at, start).join(""))
-      const img = document.createElement("img")
-      img.className = "emote"
-      img.src = `https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/2.0`
-      img.alt = chars.slice(start, end + 1).join("")
-      nodes.push(img)
-      at = end + 1
-    }
-    if (at < chars.length) nodes.push(chars.slice(at).join(""))
-    return nodes
-  }
 
   if (params.has("demo")) return demo(show)
 
@@ -728,6 +966,25 @@ const BOTS = new Set([
  * batches about 10 s late) and, on connecting, who is already there (353). `onStatus(connected)` follows
  * the connection.
  */
+/**
+ * Who is at the live, as the stand sees them: torcida.html, alive the whole live, leaves its people in
+ * `presenca:<copy>` each minute it's on the air. The logins of the copies written in the last `ms`, without the
+ * channel and the bots. The 3D rooms load on each visit since 2026-12-18, and Twitch's list of names (353) brings
+ * only the page itself now, so this is what seats their crowd as they open.
+ */
+function naLive(ms = 30 * 60000) {
+  const logins = new Set()
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const chave = localStorage.key(i)
+      if (!chave?.startsWith("presenca:") || chave === "presenca:enviada") continue
+      const copia = JSON.parse(localStorage.getItem(chave) ?? "null")
+      if (copia?.em && Date.now() - copia.em < ms) for (const l of copia.logins ?? []) logins.add(String(l).toLowerCase())
+    }
+  } catch {}
+  return [...logins].filter((l) => l !== CHANNEL && !l.startsWith("justinfan") && !BOTS.has(l))
+}
+
 function irc(apply, { membership = false, onStatus = () => {} } = {}) {
   let delay = 1000
   function connect() {

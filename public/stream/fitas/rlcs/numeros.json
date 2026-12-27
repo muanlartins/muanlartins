@@ -1,0 +1,4941 @@
+{
+ "geradoEm": "2026-12-12T20:59:20+00:00",
+ "torneio": "rlcs-club-championship-kick-off-2027",
+ "jogos": 166,
+ "jogosComReplay": 166,
+ "jogosSemReplay": 0,
+ "gols": 590,
+ "prorrogacoes": 50,
+ "series": [
+  {
+   "id": "f707cc45-d3d3-48bd-9626-9a6d18e9d45f",
+   "fase": "Rodada 1 da chave superior",
+   "quando": "2026-12-09T15:00:00.000Z",
+   "tipo": "BO5",
+   "a": "Wolves Esports",
+   "b": "Pioneers",
+   "placarA": 2,
+   "placarB": 3,
+   "jogos": [
+    [
+     1,
+     3
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     4,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "b3182c07-06be-46d5-904e-27e6c9760029",
+   "fase": "Rodada 1 da chave superior",
+   "quando": "2026-12-09T15:00:00.000Z",
+   "tipo": "BO5",
+   "a": "FaZe Esports",
+   "b": "Team Vision",
+   "placarA": 1,
+   "placarB": 3,
+   "jogos": [
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "ce0727a9-b359-4a4c-9bab-ce4740aefe35",
+   "fase": "Rodada 1 da chave superior",
+   "quando": "2026-12-09T16:00:00.000Z",
+   "tipo": "BO5",
+   "a": "PWR",
+   "b": "Team Heretics",
+   "placarA": 3,
+   "placarB": 1,
+   "jogos": [
+    [
+     4,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "4086eb57-f9b6-4fbe-8e78-d447a5ca41e1",
+   "fase": "Rodada 1 da chave superior",
+   "quando": "2026-12-09T16:10:00.000Z",
+   "tipo": "BO5",
+   "a": "Furia",
+   "b": "Wildcard",
+   "placarA": 3,
+   "placarB": 1,
+   "jogos": [
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "6bfcd369-9e1e-4a2c-981e-0d0db502ad0f",
+   "fase": "Rodada 1 da chave superior",
+   "quando": "2026-12-09T17:00:00.000Z",
+   "tipo": "BO5",
+   "a": "NRG",
+   "b": "PCS Stride",
+   "placarA": 3,
+   "placarB": 1,
+   "jogos": [
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "b44f483c-aa95-4ca0-ba57-32b13d0448ed",
+   "fase": "Rodada 1 da chave superior",
+   "quando": "2026-12-09T17:20:00.000Z",
+   "tipo": "BO5",
+   "a": "Manchester City",
+   "b": "Karmine Corp",
+   "placarA": 1,
+   "placarB": 3,
+   "jogos": [
+    [
+     0,
+     2
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "6f931aa3-5722-4c06-8645-c9009e325cb0",
+   "fase": "Rodada 1 da chave superior",
+   "quando": "2026-12-09T17:55:00.000Z",
+   "tipo": "BO5",
+   "a": "Spacestation",
+   "b": "Geekay Esports",
+   "placarA": 3,
+   "placarB": 1,
+   "jogos": [
+    [
+     4,
+     3
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "641f0324-87c7-42d8-b8b1-2af5ec5ce6e8",
+   "fase": "Rodada 1 da chave superior",
+   "quando": "2026-12-09T18:15:00.000Z",
+   "tipo": "BO5",
+   "a": "Twisted Minds",
+   "b": "M80",
+   "placarA": 3,
+   "placarB": 1,
+   "jogos": [
+    [
+     2,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "428483eb-4d26-419e-b6fb-dbf4cecdae99",
+   "fase": "Rodada 2 da chave superior",
+   "quando": "2026-12-09T19:10:00.000Z",
+   "tipo": "BO5",
+   "a": "All Gamers Global",
+   "b": "Furia",
+   "placarA": 1,
+   "placarB": 3,
+   "jogos": [
+    [
+     3,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "1bee9413-4ac0-43a6-ad13-81454e5293d9",
+   "fase": "Rodada 2 da chave superior",
+   "quando": "2026-12-09T19:20:00.000Z",
+   "tipo": "BO5",
+   "a": "Team Falcons",
+   "b": "Pioneers",
+   "placarA": 3,
+   "placarB": 0,
+   "jogos": [
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "8c699f3e-c4a9-4326-895f-2c8eeeb6b409",
+   "fase": "Rodada 2 da chave superior",
+   "quando": "2026-12-09T20:00:00.000Z",
+   "tipo": "BO5",
+   "a": "Gen.G Mobil1 Racing",
+   "b": "Team Vision",
+   "placarA": 3,
+   "placarB": 0,
+   "jogos": [
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "0bb03a23-4451-4d9b-b80b-2cc5a0a6417d",
+   "fase": "Rodada 2 da chave superior",
+   "quando": "2026-12-09T20:05:00.000Z",
+   "tipo": "BO5",
+   "a": "Gentle Mates",
+   "b": "PWR",
+   "placarA": 3,
+   "placarB": 0,
+   "jogos": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     5,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "7b1ba8dd-6795-42a8-b57b-ca1d6b7774a6",
+   "fase": "Rodada 2 da chave superior",
+   "quando": "2026-12-09T20:55:00.000Z",
+   "tipo": "BO5",
+   "a": "Vitality",
+   "b": "Karmine Corp",
+   "placarA": 3,
+   "placarB": 0,
+   "jogos": [
+    [
+     1,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "6c787e0d-9091-4d34-a7a1-faea49c29c39",
+   "fase": "Rodada 2 da chave superior",
+   "quando": "2026-12-09T20:55:00.000Z",
+   "tipo": "BO5",
+   "a": "FUT Esports",
+   "b": "NRG",
+   "placarA": 2,
+   "placarB": 3,
+   "jogos": [
+    [
+     6,
+     1
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "78e85b04-6a0a-4a20-804b-1d11b91bc75d",
+   "fase": "Rodada 2 da chave superior",
+   "quando": "2026-12-09T21:50:00.000Z",
+   "tipo": "BO5",
+   "a": "Shopify Rebellion",
+   "b": "Twisted Minds",
+   "placarA": 0,
+   "placarB": 3,
+   "jogos": [
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "dabd8bb6-a1e4-4545-a21d-c20e807b8a65",
+   "fase": "Rodada 2 da chave superior",
+   "quando": "2026-12-09T21:55:00.000Z",
+   "tipo": "BO5",
+   "a": "Ninjas in Pyjamas",
+   "b": "Spacestation",
+   "placarA": 3,
+   "placarB": 1,
+   "jogos": [
+    [
+     1,
+     2
+    ],
+    [
+     4,
+     3
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "7a16eb8b-3987-45b3-a56d-b217dbb7d321",
+   "fase": "Quartas da chave superior",
+   "quando": "2026-12-10T15:00:00.000Z",
+   "tipo": "BO5",
+   "a": "Team Falcons",
+   "b": "Ninjas in Pyjamas",
+   "placarA": 3,
+   "placarB": 1,
+   "jogos": [
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     4,
+     1
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "96290a3e-858a-4cea-86d2-57253d8a3ee9",
+   "fase": "Quartas da chave superior",
+   "quando": "2026-12-10T15:10:00.000Z",
+   "tipo": "BO5",
+   "a": "Gentle Mates",
+   "b": "Twisted Minds",
+   "placarA": 3,
+   "placarB": 2,
+   "jogos": [
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "38bdc328-7b1d-47f2-a87f-5b7c79800ef6",
+   "fase": "Quartas da chave superior",
+   "quando": "2026-12-10T16:15:00.000Z",
+   "tipo": "BO5",
+   "a": "Gen.G Mobil1 Racing",
+   "b": "Vitality",
+   "placarA": 3,
+   "placarB": 2,
+   "jogos": [
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "e9be9fbe-ff1c-4c99-bcd3-bd06a53182bf",
+   "fase": "Quartas da chave superior",
+   "quando": "2026-12-10T16:15:00.000Z",
+   "tipo": "BO5",
+   "a": "NRG",
+   "b": "Furia",
+   "placarA": 0,
+   "placarB": 3,
+   "jogos": [
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "0ddf0bcf-7fd5-4b7a-9142-bdd2274f035a",
+   "fase": "Rodada 1 da chave inferior",
+   "quando": "2026-12-10T17:10:00.000Z",
+   "tipo": "BO5",
+   "a": "PWR",
+   "b": "Geekay Esports",
+   "placarA": 1,
+   "placarB": 3,
+   "jogos": [
+    [
+     2,
+     4
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     3,
+     4
+    ],
+    [
+     1,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "dd9c779d-7dd1-4567-a596-e71e9aff67be",
+   "fase": "Rodada 1 da chave inferior",
+   "quando": "2026-12-10T17:30:00.000Z",
+   "tipo": "BO5",
+   "a": "Pioneers",
+   "b": "M80",
+   "placarA": 1,
+   "placarB": 3,
+   "jogos": [
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     5
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "2a94557d-7e98-4864-8d6c-592a353a3669",
+   "fase": "Rodada 1 da chave inferior",
+   "quando": "2026-12-10T18:05:00.000Z",
+   "tipo": "BO5",
+   "a": "Karmine Corp",
+   "b": "PCS Stride",
+   "placarA": 1,
+   "placarB": 3,
+   "jogos": [
+    [
+     2,
+     4
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "6d416096-5ba2-4e36-b7b5-f2bce2f2b5e4",
+   "fase": "Rodada 1 da chave inferior",
+   "quando": "2026-12-10T18:30:00.000Z",
+   "tipo": "BO5",
+   "a": "Spacestation",
+   "b": "Team Heretics",
+   "placarA": 0,
+   "placarB": 3,
+   "jogos": [
+    [
+     0,
+     2
+    ],
+    [
+     0,
+     5
+    ],
+    [
+     1,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "f59a5c14-3c0f-4e93-b0ff-1e21afd82e0b",
+   "fase": "Rodada 1 da chave inferior",
+   "quando": "2026-12-10T19:05:00.000Z",
+   "tipo": "BO5",
+   "a": "All Gamers Global",
+   "b": "FaZe Esports",
+   "placarA": 3,
+   "placarB": 1,
+   "jogos": [
+    [
+     0,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "8ff115c2-63c9-493f-8e4d-dd0d3430a97a",
+   "fase": "Rodada 1 da chave inferior",
+   "quando": "2026-12-10T19:15:00.000Z",
+   "tipo": "BO5",
+   "a": "Team Vision",
+   "b": "Wildcard",
+   "placarA": 3,
+   "placarB": 2,
+   "jogos": [
+    [
+     2,
+     0
+    ],
+    [
+     4,
+     0
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "75c49fc5-3800-481a-8ca8-63ca5f14ddf4",
+   "fase": "Rodada 1 da chave inferior",
+   "quando": "2026-12-10T20:00:00.000Z",
+   "tipo": "BO5",
+   "a": "Shopify Rebellion",
+   "b": "Wolves Esports",
+   "placarA": 3,
+   "placarB": 0,
+   "jogos": [
+    [
+     4,
+     0
+    ],
+    [
+     5,
+     0
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "82fb6da1-3d6d-4453-9c93-3167d37ceddf",
+   "fase": "Rodada 1 da chave inferior",
+   "quando": "2026-12-10T20:30:00.000Z",
+   "tipo": "BO5",
+   "a": "FUT Esports",
+   "b": "Manchester City",
+   "placarA": 3,
+   "placarB": 2,
+   "jogos": [
+    [
+     4,
+     1
+    ],
+    [
+     1,
+     5
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     4,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "a82eee1f-6743-4e5f-b40a-a443576d9ebb",
+   "fase": "Rodada 2 da chave inferior",
+   "quando": "2026-12-10T20:50:00.000Z",
+   "tipo": "BO5",
+   "a": "PCS Stride",
+   "b": "Team Vision",
+   "placarA": 1,
+   "placarB": 3,
+   "jogos": [
+    [
+     3,
+     4
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "6ecbc5ff-9f5a-4f6c-9f55-b8937f0de6c2",
+   "fase": "Rodada 2 da chave inferior",
+   "quando": "2026-12-10T21:40:00.000Z",
+   "tipo": "BO5",
+   "a": "Team Heretics",
+   "b": "M80",
+   "placarA": 3,
+   "placarB": 2,
+   "jogos": [
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "13bd4ead-9281-4c56-b201-350babd6f08f",
+   "fase": "Rodada 2 da chave inferior",
+   "quando": "2026-12-10T22:00:00.000Z",
+   "tipo": "BO5",
+   "a": "All Gamers Global",
+   "b": "FUT Esports",
+   "placarA": 0,
+   "placarB": 3,
+   "jogos": [
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     0,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "224b52ab-90e8-4abc-911d-64dc4b432c3d",
+   "fase": "Rodada 2 da chave inferior",
+   "quando": "2026-12-10T22:50:00.000Z",
+   "tipo": "BO5",
+   "a": "Shopify Rebellion",
+   "b": "Geekay Esports",
+   "placarA": 3,
+   "placarB": 0,
+   "jogos": [
+    [
+     4,
+     2
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "5ffb385e-2ce5-4b85-9f6c-2dad18c20f50",
+   "fase": "Rodada 3 da chave inferior",
+   "quando": "2026-12-11T15:00:00.000Z",
+   "tipo": "BO7",
+   "a": "NRG",
+   "b": "Team Heretics",
+   "placarA": 0,
+   "placarB": 4,
+   "jogos": [
+    [
+     0,
+     3
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "6455a65e-ddff-4218-b614-2a541c305a33",
+   "fase": "Rodada 3 da chave inferior",
+   "quando": "2026-12-11T16:00:00.000Z",
+   "tipo": "BO7",
+   "a": "Twisted Minds",
+   "b": "Team Vision",
+   "placarA": 4,
+   "placarB": 1,
+   "jogos": [
+    [
+     3,
+     2
+    ],
+    [
+     3,
+     1
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     1,
+     4
+    ],
+    [
+     4,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "5c36fc34-aac2-463a-906e-ea5475cccd2d",
+   "fase": "Rodada 3 da chave inferior",
+   "quando": "2026-12-11T17:20:00.000Z",
+   "tipo": "BO7",
+   "a": "Ninjas in Pyjamas",
+   "b": "FUT Esports",
+   "placarA": 4,
+   "placarB": 2,
+   "jogos": [
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "8938b198-7337-41b9-9461-7cf2c98c1ae7",
+   "fase": "Rodada 3 da chave inferior",
+   "quando": "2026-12-11T18:50:00.000Z",
+   "tipo": "BO7",
+   "a": "Vitality",
+   "b": "Shopify Rebellion",
+   "placarA": 4,
+   "placarB": 2,
+   "jogos": [
+    [
+     2,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     3,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "f1f4f986-c111-4909-b419-765d62ad1746",
+   "fase": "Semifinal da chave superior",
+   "quando": "2026-12-12T15:00:00.000Z",
+   "tipo": "BO7",
+   "a": "Furia",
+   "b": "Gentle Mates",
+   "placarA": 0,
+   "placarB": 4,
+   "jogos": [
+    [
+     0,
+     5
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ],
+    [
+     0,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "6505fc7f-11db-47c8-8268-f4d41ba3f2b6",
+   "fase": "Semifinal da chave superior",
+   "quando": "2026-12-12T16:05:00.000Z",
+   "tipo": "BO7",
+   "a": "Team Falcons",
+   "b": "Gen.G Mobil1 Racing",
+   "placarA": 1,
+   "placarB": 4,
+   "jogos": [
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     3
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     3
+    ]
+   ]
+  },
+  {
+   "id": "aaa76643-6969-470f-8f15-bf049a10e967",
+   "fase": "Rodada 4 da chave inferior",
+   "quando": "2026-12-12T18:10:00.000Z",
+   "tipo": "BO7",
+   "a": "Twisted Minds",
+   "b": "Team Heretics",
+   "placarA": 4,
+   "placarB": 0,
+   "jogos": [
+    [
+     4,
+     0
+    ],
+    [
+     3,
+     2
+    ],
+    [
+     5,
+     1
+    ],
+    [
+     1,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "f5cdb025-ad98-40f5-b73d-39ad40f6976f",
+   "fase": "Rodada 4 da chave inferior",
+   "quando": "2026-12-12T19:20:00.000Z",
+   "tipo": "BO7",
+   "a": "Vitality",
+   "b": "Ninjas in Pyjamas",
+   "placarA": 4,
+   "placarB": 0,
+   "jogos": [
+    [
+     5,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     4,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "f5ecbf68-6d06-4f2b-88bc-9a5adcc66061",
+   "fase": "Final da chave superior",
+   "quando": "2026-12-12T20:25:00.000Z",
+   "tipo": "BO7",
+   "a": "Gen.G Mobil1 Racing",
+   "b": "Gentle Mates",
+   "placarA": 0,
+   "placarB": 4,
+   "jogos": [
+    [
+     0,
+     4
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     1,
+     4
+    ]
+   ]
+  },
+  {
+   "id": "501c3475-451b-44f9-830f-e6b1943e16a9",
+   "fase": "Quartas da chave inferior",
+   "quando": "2026-12-13T15:00:00.000Z",
+   "tipo": "BO7",
+   "a": "Furia",
+   "b": "Vitality",
+   "placarA": 0,
+   "placarB": 0,
+   "jogos": []
+  },
+  {
+   "id": "52b6b26f-a607-4712-895b-4a3c7134c0c3",
+   "fase": "Quartas da chave inferior",
+   "quando": "2026-12-13T16:15:00.000Z",
+   "tipo": "BO7",
+   "a": "Team Falcons",
+   "b": "Twisted Minds",
+   "placarA": 0,
+   "placarB": 0,
+   "jogos": []
+  }
+ ],
+ "times": [
+  {
+   "nome": "All Gamers Global",
+   "id": "cc7f92b8-a171-46e1-802e-51e2600cfa5d",
+   "curto": "ALL ",
+   "pais": "CN",
+   "cor": "#7c3aed",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T19:10:00.000Z",
+     "contra": "Furia",
+     "contraCurto": "FURIA",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T19:05:00.000Z",
+     "contra": "FaZe Esports",
+     "contraCurto": "FAZE",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave inferior",
+     "quando": "2026-12-10T22:00:00.000Z",
+     "contra": "FUT Esports",
+     "contraCurto": "FUT",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    1,
+    2
+   ],
+   "jogos": [
+    4,
+    7
+   ],
+   "golsPro": 15,
+   "golsContra": 19,
+   "prorrogacoes": [
+    0,
+    1
+   ],
+   "comReplay": 11,
+   "vitoriasPct": 36,
+   "golsPorJogo": 1.36,
+   "sofridosPorJogo": 1.73,
+   "chutesPorJogo": 7.9,
+   "chutesContraPorJogo": 7.0,
+   "defesasPorJogo": 4.4,
+   "demosPorJogo": 4.1,
+   "possePct": 49.5,
+   "vivo": false
+  },
+  {
+   "nome": "FUT Esports",
+   "id": "46fab2f6-fb01-4483-ab11-92a5c23feadb",
+   "curto": "FUT",
+   "pais": "US",
+   "cor": "#d7261e",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T20:55:00.000Z",
+     "contra": "NRG",
+     "contraCurto": "NRG",
+     "pro": 2,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T20:30:00.000Z",
+     "contra": "Manchester City",
+     "contraCurto": "MANC",
+     "pro": 3,
+     "contra_": 2,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave inferior",
+     "quando": "2026-12-10T22:00:00.000Z",
+     "contra": "All Gamers Global",
+     "contraCurto": "ALL ",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 3 da chave inferior",
+     "quando": "2026-12-11T17:20:00.000Z",
+     "contra": "Ninjas in Pyjamas",
+     "contraCurto": "NIP",
+     "pro": 2,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    2,
+    2
+   ],
+   "jogos": [
+    10,
+    9
+   ],
+   "golsPro": 37,
+   "golsContra": 29,
+   "prorrogacoes": [
+    3,
+    1
+   ],
+   "comReplay": 19,
+   "vitoriasPct": 53,
+   "golsPorJogo": 1.95,
+   "sofridosPorJogo": 1.53,
+   "chutesPorJogo": 9.6,
+   "chutesContraPorJogo": 7.2,
+   "defesasPorJogo": 4.9,
+   "demosPorJogo": 4.6,
+   "possePct": 53.0,
+   "vivo": false
+  },
+  {
+   "nome": "FaZe Esports",
+   "id": "bbe0590d-1ca0-4714-9901-5a7e0382288b",
+   "curto": "FAZE",
+   "pais": "US",
+   "cor": "#2bb673",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T15:00:00.000Z",
+     "contra": "Team Vision",
+     "contraCurto": "VSN",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T19:05:00.000Z",
+     "contra": "All Gamers Global",
+     "contraCurto": "ALL ",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    0,
+    2
+   ],
+   "jogos": [
+    2,
+    6
+   ],
+   "golsPro": 7,
+   "golsContra": 14,
+   "prorrogacoes": [
+    0,
+    0
+   ],
+   "comReplay": 8,
+   "vitoriasPct": 25,
+   "golsPorJogo": 0.88,
+   "sofridosPorJogo": 1.75,
+   "chutesPorJogo": 7.1,
+   "chutesContraPorJogo": 7.6,
+   "defesasPorJogo": 5.0,
+   "demosPorJogo": 3.9,
+   "possePct": 49.6,
+   "vivo": false
+  },
+  {
+   "nome": "Furia",
+   "id": "e771063c-347a-4fc0-b44b-8f3f4dd00495",
+   "curto": "FURIA",
+   "pais": "BR",
+   "cor": "#1b1b1f",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T16:10:00.000Z",
+     "contra": "Wildcard",
+     "contraCurto": "WILD",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T19:10:00.000Z",
+     "contra": "All Gamers Global",
+     "contraCurto": "ALL ",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave superior",
+     "quando": "2026-12-10T16:15:00.000Z",
+     "contra": "NRG",
+     "contraCurto": "NRG",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Semifinal da chave superior",
+     "quando": "2026-12-12T15:00:00.000Z",
+     "contra": "Gentle Mates",
+     "contraCurto": "M8",
+     "pro": 0,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Quartas da chave inferior",
+     "quando": "2026-12-13T15:00:00.000Z",
+     "contra": "Vitality",
+     "contraCurto": "VIT",
+     "pro": 0,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": false,
+     "venceu": false
+    }
+   ],
+   "series": [
+    3,
+    1
+   ],
+   "jogos": [
+    9,
+    6
+   ],
+   "golsPro": 25,
+   "golsContra": 26,
+   "prorrogacoes": [
+    4,
+    1
+   ],
+   "comReplay": 15,
+   "vitoriasPct": 60,
+   "golsPorJogo": 1.67,
+   "sofridosPorJogo": 1.73,
+   "chutesPorJogo": 9.1,
+   "chutesContraPorJogo": 9.2,
+   "defesasPorJogo": 6.1,
+   "demosPorJogo": 5.6,
+   "possePct": 50.2,
+   "vivo": true
+  },
+  {
+   "nome": "Geekay Esports",
+   "id": "cd014633-e465-42ba-a184-224dfd58ea08",
+   "curto": "GEEK",
+   "pais": "EU",
+   "cor": "#e8742a",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T17:55:00.000Z",
+     "contra": "Spacestation",
+     "contraCurto": "SSG",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T17:10:00.000Z",
+     "contra": "PWR",
+     "contraCurto": "PWR",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave inferior",
+     "quando": "2026-12-10T22:50:00.000Z",
+     "contra": "Shopify Rebellion",
+     "contraCurto": "SR",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    1,
+    2
+   ],
+   "jogos": [
+    4,
+    7
+   ],
+   "golsPro": 23,
+   "golsContra": 26,
+   "prorrogacoes": [
+    0,
+    3
+   ],
+   "comReplay": 11,
+   "vitoriasPct": 36,
+   "golsPorJogo": 2.09,
+   "sofridosPorJogo": 2.36,
+   "chutesPorJogo": 10.5,
+   "chutesContraPorJogo": 8.5,
+   "defesasPorJogo": 5.5,
+   "demosPorJogo": 5.9,
+   "possePct": 49.6,
+   "vivo": false
+  },
+  {
+   "nome": "Gen.G Mobil1 Racing",
+   "id": "be883d0f-c9b3-4d86-a245-d15b77c5b6e8",
+   "curto": "GEN.G",
+   "pais": "US",
+   "cor": "#b8902b",
+   "detalhe": "#111111",
+   "caminho": [
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T20:00:00.000Z",
+     "contra": "Team Vision",
+     "contraCurto": "VSN",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave superior",
+     "quando": "2026-12-10T16:15:00.000Z",
+     "contra": "Vitality",
+     "contraCurto": "VIT",
+     "pro": 3,
+     "contra_": 2,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Semifinal da chave superior",
+     "quando": "2026-12-12T16:05:00.000Z",
+     "contra": "Team Falcons",
+     "contraCurto": "FLCN",
+     "pro": 4,
+     "contra_": 1,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Final da chave superior",
+     "quando": "2026-12-12T20:25:00.000Z",
+     "contra": "Gentle Mates",
+     "contraCurto": "M8",
+     "pro": 0,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    3,
+    1
+   ],
+   "jogos": [
+    10,
+    6
+   ],
+   "golsPro": 24,
+   "golsContra": 22,
+   "prorrogacoes": [
+    6,
+    2
+   ],
+   "comReplay": 16,
+   "vitoriasPct": 62,
+   "golsPorJogo": 1.5,
+   "sofridosPorJogo": 1.38,
+   "chutesPorJogo": 9.2,
+   "chutesContraPorJogo": 9.4,
+   "defesasPorJogo": 6.6,
+   "demosPorJogo": 3.5,
+   "possePct": 52.7,
+   "vivo": true
+  },
+  {
+   "nome": "Gentle Mates",
+   "id": "6a36b8f9-ce39-4e69-b8d6-97b1e645df3d",
+   "curto": "M8",
+   "pais": "FR",
+   "cor": "#3d2bd6",
+   "detalhe": "#ff4f9a",
+   "caminho": [
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T20:05:00.000Z",
+     "contra": "PWR",
+     "contraCurto": "PWR",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave superior",
+     "quando": "2026-12-10T15:10:00.000Z",
+     "contra": "Twisted Minds",
+     "contraCurto": "TM",
+     "pro": 3,
+     "contra_": 2,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Semifinal da chave superior",
+     "quando": "2026-12-12T15:00:00.000Z",
+     "contra": "Furia",
+     "contraCurto": "FURIA",
+     "pro": 4,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Final da chave superior",
+     "quando": "2026-12-12T20:25:00.000Z",
+     "contra": "Gen.G Mobil1 Racing",
+     "contraCurto": "GEN.G",
+     "pro": 4,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    }
+   ],
+   "series": [
+    4,
+    0
+   ],
+   "jogos": [
+    13,
+    2
+   ],
+   "golsPro": 45,
+   "golsContra": 19,
+   "prorrogacoes": [
+    2,
+    0
+   ],
+   "comReplay": 15,
+   "vitoriasPct": 87,
+   "golsPorJogo": 3.0,
+   "sofridosPorJogo": 1.27,
+   "chutesPorJogo": 10.6,
+   "chutesContraPorJogo": 7.2,
+   "defesasPorJogo": 4.7,
+   "demosPorJogo": 5.5,
+   "possePct": 50.6,
+   "vivo": true
+  },
+  {
+   "nome": "Karmine Corp",
+   "id": "5210d5ff-8eb6-416e-830b-9b6c253d54d2",
+   "curto": "KC",
+   "pais": "FR",
+   "cor": "#0ea5e9",
+   "detalhe": "#0b1640",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T17:20:00.000Z",
+     "contra": "Manchester City",
+     "contraCurto": "MANC",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T20:55:00.000Z",
+     "contra": "Vitality",
+     "contraCurto": "VIT",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T18:05:00.000Z",
+     "contra": "PCS Stride",
+     "contraCurto": "PCS ",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    1,
+    2
+   ],
+   "jogos": [
+    4,
+    7
+   ],
+   "golsPro": 16,
+   "golsContra": 23,
+   "prorrogacoes": [
+    1,
+    3
+   ],
+   "comReplay": 11,
+   "vitoriasPct": 36,
+   "golsPorJogo": 1.45,
+   "sofridosPorJogo": 2.09,
+   "chutesPorJogo": 7.0,
+   "chutesContraPorJogo": 9.2,
+   "defesasPorJogo": 5.4,
+   "demosPorJogo": 5.4,
+   "possePct": 51.5,
+   "vivo": false
+  },
+  {
+   "nome": "M80",
+   "id": "e979dd2e-4e18-4afd-bdae-25399ed866fb",
+   "curto": "M80",
+   "pais": "US",
+   "cor": "#e11d48",
+   "detalhe": "#111111",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T18:15:00.000Z",
+     "contra": "Twisted Minds",
+     "contraCurto": "TM",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T17:30:00.000Z",
+     "contra": "Pioneers",
+     "contraCurto": "PION",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave inferior",
+     "quando": "2026-12-10T21:40:00.000Z",
+     "contra": "Team Heretics",
+     "contraCurto": "TH",
+     "pro": 2,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    1,
+    2
+   ],
+   "jogos": [
+    6,
+    7
+   ],
+   "golsPro": 23,
+   "golsContra": 22,
+   "prorrogacoes": [
+    1,
+    2
+   ],
+   "comReplay": 13,
+   "vitoriasPct": 46,
+   "golsPorJogo": 1.77,
+   "sofridosPorJogo": 1.69,
+   "chutesPorJogo": 9.8,
+   "chutesContraPorJogo": 7.8,
+   "defesasPorJogo": 5.1,
+   "demosPorJogo": 4.7,
+   "possePct": 49.9,
+   "vivo": false
+  },
+  {
+   "nome": "Manchester City",
+   "id": "84933f16-bc7c-4890-bb89-f40e05be939b",
+   "curto": "MANC",
+   "pais": "GB",
+   "cor": "#7c3aed",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T17:20:00.000Z",
+     "contra": "Karmine Corp",
+     "contraCurto": "KC",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T20:30:00.000Z",
+     "contra": "FUT Esports",
+     "contraCurto": "FUT",
+     "pro": 2,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    0,
+    2
+   ],
+   "jogos": [
+    3,
+    6
+   ],
+   "golsPro": 16,
+   "golsContra": 20,
+   "prorrogacoes": [
+    0,
+    2
+   ],
+   "comReplay": 9,
+   "vitoriasPct": 33,
+   "golsPorJogo": 1.78,
+   "sofridosPorJogo": 2.22,
+   "chutesPorJogo": 7.7,
+   "chutesContraPorJogo": 9.8,
+   "defesasPorJogo": 6.4,
+   "demosPorJogo": 5.6,
+   "possePct": 46.9,
+   "vivo": false
+  },
+  {
+   "nome": "NRG",
+   "id": "34636d6d-2d8a-4001-a000-0427f67c5463",
+   "curto": "NRG",
+   "pais": "US",
+   "cor": "#f15a24",
+   "detalhe": "#111111",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T17:00:00.000Z",
+     "contra": "PCS Stride",
+     "contraCurto": "PCS ",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T20:55:00.000Z",
+     "contra": "FUT Esports",
+     "contraCurto": "FUT",
+     "pro": 3,
+     "contra_": 2,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave superior",
+     "quando": "2026-12-10T16:15:00.000Z",
+     "contra": "Furia",
+     "contraCurto": "FURIA",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 3 da chave inferior",
+     "quando": "2026-12-11T15:00:00.000Z",
+     "contra": "Team Heretics",
+     "contraCurto": "TH",
+     "pro": 0,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    2,
+    2
+   ],
+   "jogos": [
+    6,
+    10
+   ],
+   "golsPro": 21,
+   "golsContra": 31,
+   "prorrogacoes": [
+    1,
+    4
+   ],
+   "comReplay": 16,
+   "vitoriasPct": 38,
+   "golsPorJogo": 1.31,
+   "sofridosPorJogo": 1.94,
+   "chutesPorJogo": 7.6,
+   "chutesContraPorJogo": 9.4,
+   "defesasPorJogo": 6.2,
+   "demosPorJogo": 4.6,
+   "possePct": 51.6,
+   "vivo": false
+  },
+  {
+   "nome": "Ninjas in Pyjamas",
+   "id": "66510de7-c546-4695-bda2-300afc4a7d5f",
+   "curto": "NIP",
+   "pais": "EU",
+   "cor": "#141414",
+   "detalhe": "#f2d000",
+   "caminho": [
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T21:55:00.000Z",
+     "contra": "Spacestation",
+     "contraCurto": "SSG",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave superior",
+     "quando": "2026-12-10T15:00:00.000Z",
+     "contra": "Team Falcons",
+     "contraCurto": "FLCN",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 3 da chave inferior",
+     "quando": "2026-12-11T17:20:00.000Z",
+     "contra": "FUT Esports",
+     "contraCurto": "FUT",
+     "pro": 4,
+     "contra_": 2,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 4 da chave inferior",
+     "quando": "2026-12-12T19:20:00.000Z",
+     "contra": "Vitality",
+     "contraCurto": "VIT",
+     "pro": 0,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    2,
+    2
+   ],
+   "jogos": [
+    8,
+    10
+   ],
+   "golsPro": 27,
+   "golsContra": 36,
+   "prorrogacoes": [
+    3,
+    4
+   ],
+   "comReplay": 18,
+   "vitoriasPct": 44,
+   "golsPorJogo": 1.5,
+   "sofridosPorJogo": 2.0,
+   "chutesPorJogo": 8.7,
+   "chutesContraPorJogo": 10.0,
+   "defesasPorJogo": 5.8,
+   "demosPorJogo": 4.7,
+   "possePct": 48.7,
+   "vivo": false
+  },
+  {
+   "nome": "PCS Stride",
+   "id": "a86848fe-794a-4c12-aafb-c330b7d82ce8",
+   "curto": "PCS ",
+   "pais": "EU",
+   "cor": "#c2410c",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T17:00:00.000Z",
+     "contra": "NRG",
+     "contraCurto": "NRG",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T18:05:00.000Z",
+     "contra": "Karmine Corp",
+     "contraCurto": "KC",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave inferior",
+     "quando": "2026-12-10T20:50:00.000Z",
+     "contra": "Team Vision",
+     "contraCurto": "VSN",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    1,
+    2
+   ],
+   "jogos": [
+    5,
+    7
+   ],
+   "golsPro": 25,
+   "golsContra": 28,
+   "prorrogacoes": [
+    2,
+    3
+   ],
+   "comReplay": 12,
+   "vitoriasPct": 42,
+   "golsPorJogo": 2.08,
+   "sofridosPorJogo": 2.33,
+   "chutesPorJogo": 7.6,
+   "chutesContraPorJogo": 9.2,
+   "defesasPorJogo": 5.9,
+   "demosPorJogo": 4.9,
+   "possePct": 48.2,
+   "vivo": false
+  },
+  {
+   "nome": "PWR",
+   "id": "6070bcea-f840-4813-aeb6-c2a06f025341",
+   "curto": "PWR",
+   "pais": "AU",
+   "cor": "#7c3aed",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T16:00:00.000Z",
+     "contra": "Team Heretics",
+     "contraCurto": "TH",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T20:05:00.000Z",
+     "contra": "Gentle Mates",
+     "contraCurto": "M8",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T17:10:00.000Z",
+     "contra": "Geekay Esports",
+     "contraCurto": "GEEK",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    1,
+    2
+   ],
+   "jogos": [
+    4,
+    7
+   ],
+   "golsPro": 15,
+   "golsContra": 25,
+   "prorrogacoes": [
+    1,
+    0
+   ],
+   "comReplay": 11,
+   "vitoriasPct": 36,
+   "golsPorJogo": 1.36,
+   "sofridosPorJogo": 2.27,
+   "chutesPorJogo": 8.2,
+   "chutesContraPorJogo": 8.4,
+   "defesasPorJogo": 4.6,
+   "demosPorJogo": 3.7,
+   "possePct": 52.2,
+   "vivo": false
+  },
+  {
+   "nome": "Pioneers",
+   "id": "0f3ef234-7ded-4465-8357-22d7333ecd1e",
+   "curto": "PION",
+   "pais": "US",
+   "cor": "#e8742a",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T15:00:00.000Z",
+     "contra": "Wolves Esports",
+     "contraCurto": "WOLV",
+     "pro": 3,
+     "contra_": 2,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T19:20:00.000Z",
+     "contra": "Team Falcons",
+     "contraCurto": "FLCN",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T17:30:00.000Z",
+     "contra": "M80",
+     "contraCurto": "M80",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    1,
+    2
+   ],
+   "jogos": [
+    4,
+    8
+   ],
+   "golsPro": 18,
+   "golsContra": 26,
+   "prorrogacoes": [
+    2,
+    1
+   ],
+   "comReplay": 12,
+   "vitoriasPct": 33,
+   "golsPorJogo": 1.5,
+   "sofridosPorJogo": 2.17,
+   "chutesPorJogo": 6.5,
+   "chutesContraPorJogo": 10.2,
+   "defesasPorJogo": 5.7,
+   "demosPorJogo": 4.2,
+   "possePct": 49.9,
+   "vivo": false
+  },
+  {
+   "nome": "Shopify Rebellion",
+   "id": "eef8faf8-7af2-4d58-bf97-1dc6aeed7425",
+   "curto": "SR",
+   "pais": "US",
+   "cor": "#5e8e3e",
+   "detalhe": "#f2c94c",
+   "caminho": [
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T21:50:00.000Z",
+     "contra": "Twisted Minds",
+     "contraCurto": "TM",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T20:00:00.000Z",
+     "contra": "Wolves Esports",
+     "contraCurto": "WOLV",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave inferior",
+     "quando": "2026-12-10T22:50:00.000Z",
+     "contra": "Geekay Esports",
+     "contraCurto": "GEEK",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 3 da chave inferior",
+     "quando": "2026-12-11T18:50:00.000Z",
+     "contra": "Vitality",
+     "contraCurto": "VIT",
+     "pro": 2,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    2,
+    2
+   ],
+   "jogos": [
+    8,
+    7
+   ],
+   "golsPro": 31,
+   "golsContra": 23,
+   "prorrogacoes": [
+    4,
+    4
+   ],
+   "comReplay": 15,
+   "vitoriasPct": 53,
+   "golsPorJogo": 2.07,
+   "sofridosPorJogo": 1.53,
+   "chutesPorJogo": 9.2,
+   "chutesContraPorJogo": 7.3,
+   "defesasPorJogo": 4.9,
+   "demosPorJogo": 4.7,
+   "possePct": 49.8,
+   "vivo": false
+  },
+  {
+   "nome": "Spacestation",
+   "id": "16f9868c-8c2f-44e5-a3df-768b0121cec0",
+   "curto": "SSG",
+   "pais": "US",
+   "cor": "#f7b500",
+   "detalhe": "#1b1b1f",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T17:55:00.000Z",
+     "contra": "Geekay Esports",
+     "contraCurto": "GEEK",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T21:55:00.000Z",
+     "contra": "Ninjas in Pyjamas",
+     "contraCurto": "NIP",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T18:30:00.000Z",
+     "contra": "Team Heretics",
+     "contraCurto": "TH",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    1,
+    2
+   ],
+   "jogos": [
+    4,
+    7
+   ],
+   "golsPro": 17,
+   "golsContra": 25,
+   "prorrogacoes": [
+    1,
+    1
+   ],
+   "comReplay": 11,
+   "vitoriasPct": 36,
+   "golsPorJogo": 1.55,
+   "sofridosPorJogo": 2.27,
+   "chutesPorJogo": 8.3,
+   "chutesContraPorJogo": 11.2,
+   "defesasPorJogo": 7.8,
+   "demosPorJogo": 5.4,
+   "possePct": 50.3,
+   "vivo": false
+  },
+  {
+   "nome": "Team Falcons",
+   "id": "e3d78c60-6d93-4575-86a4-108350818128",
+   "curto": "FLCN",
+   "pais": "SA",
+   "cor": "#0f9d58",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T19:20:00.000Z",
+     "contra": "Pioneers",
+     "contraCurto": "PION",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave superior",
+     "quando": "2026-12-10T15:00:00.000Z",
+     "contra": "Ninjas in Pyjamas",
+     "contraCurto": "NIP",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Semifinal da chave superior",
+     "quando": "2026-12-12T16:05:00.000Z",
+     "contra": "Gen.G Mobil1 Racing",
+     "contraCurto": "GEN.G",
+     "pro": 1,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Quartas da chave inferior",
+     "quando": "2026-12-13T16:15:00.000Z",
+     "contra": "Twisted Minds",
+     "contraCurto": "TM",
+     "pro": 0,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": false,
+     "venceu": false
+    }
+   ],
+   "series": [
+    2,
+    1
+   ],
+   "jogos": [
+    7,
+    5
+   ],
+   "golsPro": 24,
+   "golsContra": 20,
+   "prorrogacoes": [
+    3,
+    3
+   ],
+   "comReplay": 12,
+   "vitoriasPct": 58,
+   "golsPorJogo": 2.0,
+   "sofridosPorJogo": 1.67,
+   "chutesPorJogo": 8.7,
+   "chutesContraPorJogo": 9.2,
+   "defesasPorJogo": 6.2,
+   "demosPorJogo": 4.6,
+   "possePct": 47.9,
+   "vivo": true
+  },
+  {
+   "nome": "Team Heretics",
+   "id": "9e90d148-f1e1-4a26-b6ad-04b29bc24c24",
+   "curto": "TH",
+   "pais": "ES",
+   "cor": "#d4a017",
+   "detalhe": "#111111",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T16:00:00.000Z",
+     "contra": "PWR",
+     "contraCurto": "PWR",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T18:30:00.000Z",
+     "contra": "Spacestation",
+     "contraCurto": "SSG",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave inferior",
+     "quando": "2026-12-10T21:40:00.000Z",
+     "contra": "M80",
+     "contraCurto": "M80",
+     "pro": 3,
+     "contra_": 2,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 3 da chave inferior",
+     "quando": "2026-12-11T15:00:00.000Z",
+     "contra": "NRG",
+     "contraCurto": "NRG",
+     "pro": 4,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 4 da chave inferior",
+     "quando": "2026-12-12T18:10:00.000Z",
+     "contra": "Twisted Minds",
+     "contraCurto": "TM",
+     "pro": 0,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    3,
+    2
+   ],
+   "jogos": [
+    11,
+    9
+   ],
+   "golsPro": 32,
+   "golsContra": 30,
+   "prorrogacoes": [
+    2,
+    3
+   ],
+   "comReplay": 20,
+   "vitoriasPct": 55,
+   "golsPorJogo": 1.6,
+   "sofridosPorJogo": 1.5,
+   "chutesPorJogo": 7.4,
+   "chutesContraPorJogo": 9.1,
+   "defesasPorJogo": 6.0,
+   "demosPorJogo": 3.9,
+   "possePct": 48.2,
+   "vivo": false
+  },
+  {
+   "nome": "Team Vision",
+   "id": "48655fe3-5549-483e-8e0b-da6411cfde5a",
+   "curto": "VSN",
+   "pais": "SA",
+   "cor": "#e8562a",
+   "detalhe": "#1b1b1f",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T15:00:00.000Z",
+     "contra": "FaZe Esports",
+     "contraCurto": "FAZE",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T20:00:00.000Z",
+     "contra": "Gen.G Mobil1 Racing",
+     "contraCurto": "GEN.G",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T19:15:00.000Z",
+     "contra": "Wildcard",
+     "contraCurto": "WILD",
+     "pro": 3,
+     "contra_": 2,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave inferior",
+     "quando": "2026-12-10T20:50:00.000Z",
+     "contra": "PCS Stride",
+     "contraCurto": "PCS ",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 3 da chave inferior",
+     "quando": "2026-12-11T16:00:00.000Z",
+     "contra": "Twisted Minds",
+     "contraCurto": "TM",
+     "pro": 1,
+     "contra_": 4,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    3,
+    2
+   ],
+   "jogos": [
+    10,
+    11
+   ],
+   "golsPro": 36,
+   "golsContra": 37,
+   "prorrogacoes": [
+    3,
+    4
+   ],
+   "comReplay": 21,
+   "vitoriasPct": 48,
+   "golsPorJogo": 1.71,
+   "sofridosPorJogo": 1.76,
+   "chutesPorJogo": 7.5,
+   "chutesContraPorJogo": 10.2,
+   "defesasPorJogo": 6.8,
+   "demosPorJogo": 5.0,
+   "possePct": 47.5,
+   "vivo": false
+  },
+  {
+   "nome": "Twisted Minds",
+   "id": "4e7c647a-c0ca-48a1-a8b4-54b1fde0b5f8",
+   "curto": "TM",
+   "pais": "SA",
+   "cor": "#7b2fbe",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T18:15:00.000Z",
+     "contra": "M80",
+     "contraCurto": "M80",
+     "pro": 3,
+     "contra_": 1,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T21:50:00.000Z",
+     "contra": "Shopify Rebellion",
+     "contraCurto": "SR",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave superior",
+     "quando": "2026-12-10T15:10:00.000Z",
+     "contra": "Gentle Mates",
+     "contraCurto": "M8",
+     "pro": 2,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 3 da chave inferior",
+     "quando": "2026-12-11T16:00:00.000Z",
+     "contra": "Team Vision",
+     "contraCurto": "VSN",
+     "pro": 4,
+     "contra_": 1,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 4 da chave inferior",
+     "quando": "2026-12-12T18:10:00.000Z",
+     "contra": "Team Heretics",
+     "contraCurto": "TH",
+     "pro": 4,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave inferior",
+     "quando": "2026-12-13T16:15:00.000Z",
+     "contra": "Team Falcons",
+     "contraCurto": "FLCN",
+     "pro": 0,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": false,
+     "venceu": false
+    }
+   ],
+   "series": [
+    4,
+    1
+   ],
+   "jogos": [
+    16,
+    5
+   ],
+   "golsPro": 57,
+   "golsContra": 32,
+   "prorrogacoes": [
+    4,
+    1
+   ],
+   "comReplay": 21,
+   "vitoriasPct": 76,
+   "golsPorJogo": 2.71,
+   "sofridosPorJogo": 1.52,
+   "chutesPorJogo": 11.3,
+   "chutesContraPorJogo": 7.4,
+   "defesasPorJogo": 4.8,
+   "demosPorJogo": 3.9,
+   "possePct": 51.8,
+   "vivo": true
+  },
+  {
+   "nome": "Vitality",
+   "id": "d0beb0e4-fa3f-4efa-ac89-ce06c3ca58e6",
+   "curto": "VIT",
+   "pais": "FR",
+   "cor": "#ffe500",
+   "detalhe": "#111111",
+   "caminho": [
+    {
+     "fase": "Rodada 2 da chave superior",
+     "quando": "2026-12-09T20:55:00.000Z",
+     "contra": "Karmine Corp",
+     "contraCurto": "KC",
+     "pro": 3,
+     "contra_": 0,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave superior",
+     "quando": "2026-12-10T16:15:00.000Z",
+     "contra": "Gen.G Mobil1 Racing",
+     "contraCurto": "GEN.G",
+     "pro": 2,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 3 da chave inferior",
+     "quando": "2026-12-11T18:50:00.000Z",
+     "contra": "Shopify Rebellion",
+     "contraCurto": "SR",
+     "pro": 4,
+     "contra_": 2,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Rodada 4 da chave inferior",
+     "quando": "2026-12-12T19:20:00.000Z",
+     "contra": "Ninjas in Pyjamas",
+     "contraCurto": "NIP",
+     "pro": 4,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": true,
+     "venceu": true
+    },
+    {
+     "fase": "Quartas da chave inferior",
+     "quando": "2026-12-13T15:00:00.000Z",
+     "contra": "Furia",
+     "contraCurto": "FURIA",
+     "pro": 0,
+     "contra_": 0,
+     "tipo": "BO7",
+     "terminou": false,
+     "venceu": false
+    }
+   ],
+   "series": [
+    3,
+    1
+   ],
+   "jogos": [
+    13,
+    5
+   ],
+   "golsPro": 34,
+   "golsContra": 17,
+   "prorrogacoes": [
+    5,
+    2
+   ],
+   "comReplay": 18,
+   "vitoriasPct": 72,
+   "golsPorJogo": 1.89,
+   "sofridosPorJogo": 0.94,
+   "chutesPorJogo": 9.7,
+   "chutesContraPorJogo": 6.9,
+   "defesasPorJogo": 4.9,
+   "demosPorJogo": 4.8,
+   "possePct": 48.5,
+   "vivo": true
+  },
+  {
+   "nome": "Wildcard",
+   "id": "1aca052a-c2af-47d9-83ef-813ce9d2e42d",
+   "curto": "WILD",
+   "pais": "AU",
+   "cor": "#e8742a",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T16:10:00.000Z",
+     "contra": "Furia",
+     "contraCurto": "FURIA",
+     "pro": 1,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T19:15:00.000Z",
+     "contra": "Team Vision",
+     "contraCurto": "VSN",
+     "pro": 2,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    0,
+    2
+   ],
+   "jogos": [
+    3,
+    6
+   ],
+   "golsPro": 10,
+   "golsContra": 18,
+   "prorrogacoes": [
+    2,
+    2
+   ],
+   "comReplay": 9,
+   "vitoriasPct": 33,
+   "golsPorJogo": 1.11,
+   "sofridosPorJogo": 2.0,
+   "chutesPorJogo": 9.2,
+   "chutesContraPorJogo": 9.3,
+   "defesasPorJogo": 6.1,
+   "demosPorJogo": 4.9,
+   "possePct": 50.8,
+   "vivo": false
+  },
+  {
+   "nome": "Wolves Esports",
+   "id": "2aed6ad8-aae1-49cd-91b3-d77b23c024ae",
+   "curto": "WOLV",
+   "pais": "GB",
+   "cor": "#2f6fe4",
+   "detalhe": "#f4f5f7",
+   "caminho": [
+    {
+     "fase": "Rodada 1 da chave superior",
+     "quando": "2026-12-09T15:00:00.000Z",
+     "contra": "Pioneers",
+     "contraCurto": "PION",
+     "pro": 2,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    },
+    {
+     "fase": "Rodada 1 da chave inferior",
+     "quando": "2026-12-10T20:00:00.000Z",
+     "contra": "Shopify Rebellion",
+     "contraCurto": "SR",
+     "pro": 0,
+     "contra_": 3,
+     "tipo": "BO5",
+     "terminou": true,
+     "venceu": false
+    }
+   ],
+   "series": [
+    0,
+    2
+   ],
+   "jogos": [
+    2,
+    6
+   ],
+   "golsPro": 12,
+   "golsContra": 22,
+   "prorrogacoes": [
+    0,
+    3
+   ],
+   "comReplay": 8,
+   "vitoriasPct": 25,
+   "golsPorJogo": 1.5,
+   "sofridosPorJogo": 2.75,
+   "chutesPorJogo": 6.4,
+   "chutesContraPorJogo": 8.6,
+   "defesasPorJogo": 4.4,
+   "demosPorJogo": 4.6,
+   "possePct": 51.3,
+   "vivo": false
+  }
+ ],
+ "jogadores": [
+  {
+   "nome": "Archie",
+   "time": "All Gamers Global",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 6,
+   "assistencias": 4,
+   "defesas": 17,
+   "defesasEpicas": 1,
+   "chutes": 34,
+   "pontos": 3540,
+   "mvps": 2,
+   "demos": 19,
+   "demosSofridas": 11,
+   "aereos": 106,
+   "pontosPorJogo": 321.8,
+   "golsPorJogo": 0.55,
+   "defesasPorJogo": 1.55,
+   "chutesPorJogo": 3.09,
+   "aproveitamento": 17.6,
+   "kmh": 55.2,
+   "supersonicoPct": 17.1,
+   "boostRoubadoPorJogo": 584
+  },
+  {
+   "nome": "Joyo",
+   "time": "All Gamers Global",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 5,
+   "assistencias": 3,
+   "defesas": 17,
+   "defesasEpicas": 9,
+   "chutes": 20,
+   "pontos": 3268,
+   "mvps": 1,
+   "demos": 7,
+   "demosSofridas": 23,
+   "aereos": 115,
+   "pontosPorJogo": 297.1,
+   "golsPorJogo": 0.45,
+   "defesasPorJogo": 1.55,
+   "chutesPorJogo": 1.82,
+   "aproveitamento": 25.0,
+   "kmh": 50.9,
+   "supersonicoPct": 9.7,
+   "boostRoubadoPorJogo": 442
+  },
+  {
+   "nome": "oaly",
+   "time": "All Gamers Global",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 4,
+   "assistencias": 5,
+   "defesas": 14,
+   "defesasEpicas": 4,
+   "chutes": 33,
+   "pontos": 3219,
+   "mvps": 1,
+   "demos": 19,
+   "demosSofridas": 15,
+   "aereos": 133,
+   "pontosPorJogo": 292.6,
+   "golsPorJogo": 0.36,
+   "defesasPorJogo": 1.27,
+   "chutesPorJogo": 3.0,
+   "aproveitamento": 12.1,
+   "kmh": 55.9,
+   "supersonicoPct": 15.7,
+   "boostRoubadoPorJogo": 539
+  },
+  {
+   "nome": "justin.",
+   "time": "FUT Esports",
+   "jogos": 19,
+   "vitorias": 10,
+   "gols": 11,
+   "assistencias": 10,
+   "defesas": 36,
+   "defesasEpicas": 9,
+   "chutes": 74,
+   "pontos": 7750,
+   "mvps": 6,
+   "demos": 25,
+   "demosSofridas": 23,
+   "aereos": 287,
+   "pontosPorJogo": 407.9,
+   "golsPorJogo": 0.58,
+   "defesasPorJogo": 1.89,
+   "chutesPorJogo": 3.89,
+   "aproveitamento": 14.9,
+   "kmh": 56.9,
+   "supersonicoPct": 18.4,
+   "boostRoubadoPorJogo": 635
+  },
+  {
+   "nome": "CHEESE.",
+   "time": "FUT Esports",
+   "jogos": 19,
+   "vitorias": 10,
+   "gols": 15,
+   "assistencias": 8,
+   "defesas": 24,
+   "defesasEpicas": 9,
+   "chutes": 52,
+   "pontos": 6675,
+   "mvps": 1,
+   "demos": 40,
+   "demosSofridas": 36,
+   "aereos": 248,
+   "pontosPorJogo": 351.3,
+   "golsPorJogo": 0.79,
+   "defesasPorJogo": 1.26,
+   "chutesPorJogo": 2.74,
+   "aproveitamento": 28.8,
+   "kmh": 59.0,
+   "supersonicoPct": 19.3,
+   "boostRoubadoPorJogo": 716
+  },
+  {
+   "nome": "Lj",
+   "time": "FUT Esports",
+   "jogos": 19,
+   "vitorias": 10,
+   "gols": 11,
+   "assistencias": 6,
+   "defesas": 33,
+   "defesasEpicas": 14,
+   "chutes": 57,
+   "pontos": 6630,
+   "mvps": 3,
+   "demos": 23,
+   "demosSofridas": 29,
+   "aereos": 226,
+   "pontosPorJogo": 348.9,
+   "golsPorJogo": 0.58,
+   "defesasPorJogo": 1.74,
+   "chutesPorJogo": 3.0,
+   "aproveitamento": 19.3,
+   "kmh": 57.3,
+   "supersonicoPct": 17.3,
+   "boostRoubadoPorJogo": 827
+  },
+  {
+   "nome": "Bemmz",
+   "time": "FaZe Esports",
+   "jogos": 8,
+   "vitorias": 2,
+   "gols": 5,
+   "assistencias": 1,
+   "defesas": 16,
+   "defesasEpicas": 1,
+   "chutes": 21,
+   "pontos": 2614,
+   "mvps": 0,
+   "demos": 6,
+   "demosSofridas": 12,
+   "aereos": 93,
+   "pontosPorJogo": 326.8,
+   "golsPorJogo": 0.62,
+   "defesasPorJogo": 2.0,
+   "chutesPorJogo": 2.62,
+   "aproveitamento": 23.8,
+   "kmh": 54.5,
+   "supersonicoPct": 14.0,
+   "boostRoubadoPorJogo": 583
+  },
+  {
+   "nome": "Lostt.",
+   "time": "FaZe Esports",
+   "jogos": 8,
+   "vitorias": 2,
+   "gols": 1,
+   "assistencias": 3,
+   "defesas": 13,
+   "defesasEpicas": 6,
+   "chutes": 27,
+   "pontos": 2441,
+   "mvps": 1,
+   "demos": 12,
+   "demosSofridas": 15,
+   "aereos": 97,
+   "pontosPorJogo": 305.1,
+   "golsPorJogo": 0.12,
+   "defesasPorJogo": 1.62,
+   "chutesPorJogo": 3.38,
+   "aproveitamento": 3.7,
+   "kmh": 58.7,
+   "supersonicoPct": 21.1,
+   "boostRoubadoPorJogo": 754
+  },
+  {
+   "nome": "crN .",
+   "time": "FaZe Esports",
+   "jogos": 8,
+   "vitorias": 2,
+   "gols": 1,
+   "assistencias": 3,
+   "defesas": 11,
+   "defesasEpicas": 4,
+   "chutes": 9,
+   "pontos": 2110,
+   "mvps": 1,
+   "demos": 13,
+   "demosSofridas": 9,
+   "aereos": 85,
+   "pontosPorJogo": 263.8,
+   "golsPorJogo": 0.12,
+   "defesasPorJogo": 1.38,
+   "chutesPorJogo": 1.12,
+   "aproveitamento": 11.1,
+   "kmh": 56.3,
+   "supersonicoPct": 14.3,
+   "boostRoubadoPorJogo": 637
+  },
+  {
+   "nome": "yANXNZ^^",
+   "time": "Furia",
+   "jogos": 15,
+   "vitorias": 9,
+   "gols": 6,
+   "assistencias": 10,
+   "defesas": 29,
+   "defesasEpicas": 10,
+   "chutes": 63,
+   "pontos": 6460,
+   "mvps": 4,
+   "demos": 30,
+   "demosSofridas": 30,
+   "aereos": 271,
+   "pontosPorJogo": 430.7,
+   "golsPorJogo": 0.4,
+   "defesasPorJogo": 1.93,
+   "chutesPorJogo": 4.2,
+   "aproveitamento": 9.5,
+   "kmh": 56.8,
+   "supersonicoPct": 19.2,
+   "boostRoubadoPorJogo": 698
+  },
+  {
+   "nome": "swiftt./",
+   "time": "Furia",
+   "jogos": 15,
+   "vitorias": 9,
+   "gols": 12,
+   "assistencias": 5,
+   "defesas": 32,
+   "defesasEpicas": 12,
+   "chutes": 37,
+   "pontos": 6016,
+   "mvps": 3,
+   "demos": 26,
+   "demosSofridas": 27,
+   "aereos": 181,
+   "pontosPorJogo": 401.1,
+   "golsPorJogo": 0.8,
+   "defesasPorJogo": 2.13,
+   "chutesPorJogo": 2.47,
+   "aproveitamento": 32.4,
+   "kmh": 55.9,
+   "supersonicoPct": 16.9,
+   "boostRoubadoPorJogo": 656
+  },
+  {
+   "nome": "kv1",
+   "time": "Furia",
+   "jogos": 15,
+   "vitorias": 9,
+   "gols": 7,
+   "assistencias": 6,
+   "defesas": 31,
+   "defesasEpicas": 14,
+   "chutes": 37,
+   "pontos": 5691,
+   "mvps": 2,
+   "demos": 28,
+   "demosSofridas": 32,
+   "aereos": 226,
+   "pontosPorJogo": 379.4,
+   "golsPorJogo": 0.47,
+   "defesasPorJogo": 2.07,
+   "chutesPorJogo": 2.47,
+   "aproveitamento": 18.9,
+   "kmh": 52.8,
+   "supersonicoPct": 12.8,
+   "boostRoubadoPorJogo": 600
+  },
+  {
+   "nome": "juicy",
+   "time": "Geekay Esports",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 6,
+   "assistencias": 5,
+   "defesas": 24,
+   "defesasEpicas": 8,
+   "chutes": 35,
+   "pontos": 4664,
+   "mvps": 2,
+   "demos": 27,
+   "demosSofridas": 17,
+   "aereos": 164,
+   "pontosPorJogo": 424.0,
+   "golsPorJogo": 0.55,
+   "defesasPorJogo": 2.18,
+   "chutesPorJogo": 3.18,
+   "aproveitamento": 17.1,
+   "kmh": 57.2,
+   "supersonicoPct": 14.8,
+   "boostRoubadoPorJogo": 795
+  },
+  {
+   "nome": "Seikoo",
+   "time": "Geekay Esports",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 13,
+   "assistencias": 1,
+   "defesas": 16,
+   "defesasEpicas": 5,
+   "chutes": 45,
+   "pontos": 4524,
+   "mvps": 1,
+   "demos": 19,
+   "demosSofridas": 18,
+   "aereos": 130,
+   "pontosPorJogo": 411.3,
+   "golsPorJogo": 1.18,
+   "defesasPorJogo": 1.45,
+   "chutesPorJogo": 4.09,
+   "aproveitamento": 28.9,
+   "kmh": 57.3,
+   "supersonicoPct": 16.5,
+   "boostRoubadoPorJogo": 678
+  },
+  {
+   "nome": "mtzr_.",
+   "time": "Geekay Esports",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 4,
+   "assistencias": 10,
+   "defesas": 20,
+   "defesasEpicas": 8,
+   "chutes": 36,
+   "pontos": 4249,
+   "mvps": 1,
+   "demos": 19,
+   "demosSofridas": 22,
+   "aereos": 143,
+   "pontosPorJogo": 386.3,
+   "golsPorJogo": 0.36,
+   "defesasPorJogo": 1.82,
+   "chutesPorJogo": 3.27,
+   "aproveitamento": 11.1,
+   "kmh": 55.6,
+   "supersonicoPct": 16.0,
+   "boostRoubadoPorJogo": 626
+  },
+  {
+   "nome": "BeastMode",
+   "time": "Gen.G Mobil1 Racing",
+   "jogos": 16,
+   "vitorias": 10,
+   "gols": 13,
+   "assistencias": 4,
+   "defesas": 40,
+   "defesasEpicas": 14,
+   "chutes": 50,
+   "pontos": 7448,
+   "mvps": 5,
+   "demos": 18,
+   "demosSofridas": 30,
+   "aereos": 283,
+   "pontosPorJogo": 465.5,
+   "golsPorJogo": 0.81,
+   "defesasPorJogo": 2.5,
+   "chutesPorJogo": 3.12,
+   "aproveitamento": 26.0,
+   "kmh": 56.8,
+   "supersonicoPct": 19.5,
+   "boostRoubadoPorJogo": 828
+  },
+  {
+   "nome": "Chronic",
+   "time": "Gen.G Mobil1 Racing",
+   "jogos": 16,
+   "vitorias": 10,
+   "gols": 5,
+   "assistencias": 7,
+   "defesas": 34,
+   "defesasEpicas": 15,
+   "chutes": 47,
+   "pontos": 6536,
+   "mvps": 5,
+   "demos": 14,
+   "demosSofridas": 25,
+   "aereos": 246,
+   "pontosPorJogo": 408.5,
+   "golsPorJogo": 0.31,
+   "defesasPorJogo": 2.12,
+   "chutesPorJogo": 2.94,
+   "aproveitamento": 10.6,
+   "kmh": 53.9,
+   "supersonicoPct": 14.0,
+   "boostRoubadoPorJogo": 720
+  },
+  {
+   "nome": "tawk",
+   "time": "Gen.G Mobil1 Racing",
+   "jogos": 16,
+   "vitorias": 10,
+   "gols": 6,
+   "assistencias": 8,
+   "defesas": 32,
+   "defesasEpicas": 16,
+   "chutes": 51,
+   "pontos": 6456,
+   "mvps": 0,
+   "demos": 24,
+   "demosSofridas": 32,
+   "aereos": 291,
+   "pontosPorJogo": 403.5,
+   "golsPorJogo": 0.38,
+   "defesasPorJogo": 2.0,
+   "chutesPorJogo": 3.19,
+   "aproveitamento": 11.8,
+   "kmh": 58.6,
+   "supersonicoPct": 19.6,
+   "boostRoubadoPorJogo": 556
+  },
+  {
+   "nome": "zen",
+   "time": "Gentle Mates",
+   "jogos": 15,
+   "vitorias": 13,
+   "gols": 13,
+   "assistencias": 15,
+   "defesas": 30,
+   "defesasEpicas": 14,
+   "chutes": 59,
+   "pontos": 6829,
+   "mvps": 6,
+   "demos": 22,
+   "demosSofridas": 13,
+   "aereos": 219,
+   "pontosPorJogo": 455.3,
+   "golsPorJogo": 0.87,
+   "defesasPorJogo": 2.0,
+   "chutesPorJogo": 3.93,
+   "aproveitamento": 22.0,
+   "kmh": 58.1,
+   "supersonicoPct": 17.0,
+   "boostRoubadoPorJogo": 629
+  },
+  {
+   "nome": "Vatira",
+   "time": "Gentle Mates",
+   "jogos": 15,
+   "vitorias": 13,
+   "gols": 18,
+   "assistencias": 10,
+   "defesas": 20,
+   "defesasEpicas": 8,
+   "chutes": 57,
+   "pontos": 6353,
+   "mvps": 4,
+   "demos": 20,
+   "demosSofridas": 13,
+   "aereos": 158,
+   "pontosPorJogo": 423.5,
+   "golsPorJogo": 1.2,
+   "defesasPorJogo": 1.33,
+   "chutesPorJogo": 3.8,
+   "aproveitamento": 31.6,
+   "kmh": 57.4,
+   "supersonicoPct": 16.6,
+   "boostRoubadoPorJogo": 609
+  },
+  {
+   "nome": "Atow",
+   "time": "Gentle Mates",
+   "jogos": 15,
+   "vitorias": 13,
+   "gols": 14,
+   "assistencias": 8,
+   "defesas": 21,
+   "defesasEpicas": 9,
+   "chutes": 43,
+   "pontos": 5743,
+   "mvps": 3,
+   "demos": 40,
+   "demosSofridas": 22,
+   "aereos": 187,
+   "pontosPorJogo": 382.9,
+   "golsPorJogo": 0.93,
+   "defesasPorJogo": 1.4,
+   "chutesPorJogo": 2.87,
+   "aproveitamento": 32.6,
+   "kmh": 58.1,
+   "supersonicoPct": 17.7,
+   "boostRoubadoPorJogo": 788
+  },
+  {
+   "nome": "M0nkey M00n",
+   "time": "Karmine Corp",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 6,
+   "assistencias": 7,
+   "defesas": 21,
+   "defesasEpicas": 6,
+   "chutes": 36,
+   "pontos": 4391,
+   "mvps": 3,
+   "demos": 30,
+   "demosSofridas": 19,
+   "aereos": 146,
+   "pontosPorJogo": 399.2,
+   "golsPorJogo": 0.55,
+   "defesasPorJogo": 1.91,
+   "chutesPorJogo": 3.27,
+   "aproveitamento": 16.7,
+   "kmh": 57.6,
+   "supersonicoPct": 18.2,
+   "boostRoubadoPorJogo": 683
+  },
+  {
+   "nome": "bibbaba",
+   "time": "Karmine Corp",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 7,
+   "assistencias": 4,
+   "defesas": 22,
+   "defesasEpicas": 10,
+   "chutes": 20,
+   "pontos": 4248,
+   "mvps": 0,
+   "demos": 13,
+   "demosSofridas": 15,
+   "aereos": 137,
+   "pontosPorJogo": 386.2,
+   "golsPorJogo": 0.64,
+   "defesasPorJogo": 2.0,
+   "chutesPorJogo": 1.82,
+   "aproveitamento": 35.0,
+   "kmh": 56.2,
+   "supersonicoPct": 15.1,
+   "boostRoubadoPorJogo": 757
+  },
+  {
+   "nome": "reyyn",
+   "time": "Karmine Corp",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 3,
+   "assistencias": 2,
+   "defesas": 16,
+   "defesasEpicas": 3,
+   "chutes": 21,
+   "pontos": 3281,
+   "mvps": 1,
+   "demos": 16,
+   "demosSofridas": 33,
+   "aereos": 136,
+   "pontosPorJogo": 298.3,
+   "golsPorJogo": 0.27,
+   "defesasPorJogo": 1.45,
+   "chutesPorJogo": 1.91,
+   "aproveitamento": 14.3,
+   "kmh": 56.3,
+   "supersonicoPct": 17.9,
+   "boostRoubadoPorJogo": 508
+  },
+  {
+   "nome": "Motta",
+   "time": "M80",
+   "jogos": 13,
+   "vitorias": 6,
+   "gols": 13,
+   "assistencias": 5,
+   "defesas": 22,
+   "defesasEpicas": 6,
+   "chutes": 46,
+   "pontos": 5342,
+   "mvps": 3,
+   "demos": 14,
+   "demosSofridas": 15,
+   "aereos": 175,
+   "pontosPorJogo": 410.9,
+   "golsPorJogo": 1.0,
+   "defesasPorJogo": 1.69,
+   "chutesPorJogo": 3.54,
+   "aproveitamento": 28.3,
+   "kmh": 53.9,
+   "supersonicoPct": 13.8,
+   "boostRoubadoPorJogo": 483
+  },
+  {
+   "nome": "Joreuz",
+   "time": "M80",
+   "jogos": 13,
+   "vitorias": 6,
+   "gols": 6,
+   "assistencias": 7,
+   "defesas": 21,
+   "defesasEpicas": 8,
+   "chutes": 42,
+   "pontos": 4452,
+   "mvps": 2,
+   "demos": 21,
+   "demosSofridas": 17,
+   "aereos": 165,
+   "pontosPorJogo": 342.5,
+   "golsPorJogo": 0.46,
+   "defesasPorJogo": 1.62,
+   "chutesPorJogo": 3.23,
+   "aproveitamento": 14.3,
+   "kmh": 55.2,
+   "supersonicoPct": 15.3,
+   "boostRoubadoPorJogo": 559
+  },
+  {
+   "nome": "DRUFINHO",
+   "time": "M80",
+   "jogos": 13,
+   "vitorias": 6,
+   "gols": 4,
+   "assistencias": 7,
+   "defesas": 23,
+   "defesasEpicas": 12,
+   "chutes": 39,
+   "pontos": 4442,
+   "mvps": 1,
+   "demos": 26,
+   "demosSofridas": 15,
+   "aereos": 139,
+   "pontosPorJogo": 341.7,
+   "golsPorJogo": 0.31,
+   "defesasPorJogo": 1.77,
+   "chutesPorJogo": 3.0,
+   "aproveitamento": 10.3,
+   "kmh": 56.6,
+   "supersonicoPct": 17.0,
+   "boostRoubadoPorJogo": 685
+  },
+  {
+   "nome": "TempoH",
+   "time": "Manchester City",
+   "jogos": 9,
+   "vitorias": 3,
+   "gols": 9,
+   "assistencias": 0,
+   "defesas": 21,
+   "defesasEpicas": 8,
+   "chutes": 33,
+   "pontos": 3870,
+   "mvps": 1,
+   "demos": 11,
+   "demosSofridas": 16,
+   "aereos": 106,
+   "pontosPorJogo": 430.0,
+   "golsPorJogo": 1.0,
+   "defesasPorJogo": 2.33,
+   "chutesPorJogo": 3.67,
+   "aproveitamento": 27.3,
+   "kmh": 55.0,
+   "supersonicoPct": 14.0,
+   "boostRoubadoPorJogo": 363
+  },
+  {
+   "nome": "rise",
+   "time": "Manchester City",
+   "jogos": 9,
+   "vitorias": 3,
+   "gols": 2,
+   "assistencias": 11,
+   "defesas": 20,
+   "defesasEpicas": 6,
+   "chutes": 16,
+   "pontos": 3563,
+   "mvps": 1,
+   "demos": 20,
+   "demosSofridas": 11,
+   "aereos": 98,
+   "pontosPorJogo": 395.9,
+   "golsPorJogo": 0.22,
+   "defesasPorJogo": 2.22,
+   "chutesPorJogo": 1.78,
+   "aproveitamento": 12.5,
+   "kmh": 57.6,
+   "supersonicoPct": 19.7,
+   "boostRoubadoPorJogo": 592
+  },
+  {
+   "nome": "accro",
+   "time": "Manchester City",
+   "jogos": 9,
+   "vitorias": 3,
+   "gols": 5,
+   "assistencias": 2,
+   "defesas": 17,
+   "defesasEpicas": 8,
+   "chutes": 20,
+   "pontos": 3073,
+   "mvps": 1,
+   "demos": 19,
+   "demosSofridas": 16,
+   "aereos": 87,
+   "pontosPorJogo": 341.4,
+   "golsPorJogo": 0.56,
+   "defesasPorJogo": 1.89,
+   "chutesPorJogo": 2.22,
+   "aproveitamento": 25.0,
+   "kmh": 54.9,
+   "supersonicoPct": 15.8,
+   "boostRoubadoPorJogo": 512
+  },
+  {
+   "nome": "frosty   ",
+   "time": "NRG",
+   "jogos": 16,
+   "vitorias": 6,
+   "gols": 4,
+   "assistencias": 10,
+   "defesas": 34,
+   "defesasEpicas": 17,
+   "chutes": 41,
+   "pontos": 6331,
+   "mvps": 2,
+   "demos": 12,
+   "demosSofridas": 26,
+   "aereos": 225,
+   "pontosPorJogo": 395.7,
+   "golsPorJogo": 0.25,
+   "defesasPorJogo": 2.12,
+   "chutesPorJogo": 2.56,
+   "aproveitamento": 9.8,
+   "kmh": 55.4,
+   "supersonicoPct": 17.1,
+   "boostRoubadoPorJogo": 680
+  },
+  {
+   "nome": "2Piece",
+   "time": "NRG",
+   "jogos": 16,
+   "vitorias": 6,
+   "gols": 4,
+   "assistencias": 6,
+   "defesas": 41,
+   "defesasEpicas": 13,
+   "chutes": 42,
+   "pontos": 6140,
+   "mvps": 2,
+   "demos": 14,
+   "demosSofridas": 23,
+   "aereos": 233,
+   "pontosPorJogo": 383.8,
+   "golsPorJogo": 0.25,
+   "defesasPorJogo": 2.56,
+   "chutesPorJogo": 2.62,
+   "aproveitamento": 9.5,
+   "kmh": 56.1,
+   "supersonicoPct": 19.4,
+   "boostRoubadoPorJogo": 629
+  },
+  {
+   "nome": "Wahvey",
+   "time": "NRG",
+   "jogos": 16,
+   "vitorias": 6,
+   "gols": 13,
+   "assistencias": 3,
+   "defesas": 24,
+   "defesasEpicas": 8,
+   "chutes": 39,
+   "pontos": 5726,
+   "mvps": 2,
+   "demos": 48,
+   "demosSofridas": 19,
+   "aereos": 164,
+   "pontosPorJogo": 357.9,
+   "golsPorJogo": 0.81,
+   "defesasPorJogo": 1.5,
+   "chutesPorJogo": 2.44,
+   "aproveitamento": 33.3,
+   "kmh": 57.7,
+   "supersonicoPct": 19.0,
+   "boostRoubadoPorJogo": 824
+  },
+  {
+   "nome": "stizzy",
+   "time": "Ninjas in Pyjamas",
+   "jogos": 18,
+   "vitorias": 8,
+   "gols": 8,
+   "assistencias": 5,
+   "defesas": 41,
+   "defesasEpicas": 16,
+   "chutes": 54,
+   "pontos": 7487,
+   "mvps": 3,
+   "demos": 21,
+   "demosSofridas": 27,
+   "aereos": 292,
+   "pontosPorJogo": 415.9,
+   "golsPorJogo": 0.44,
+   "defesasPorJogo": 2.28,
+   "chutesPorJogo": 3.0,
+   "aproveitamento": 14.8,
+   "kmh": 55.2,
+   "supersonicoPct": 14.0,
+   "boostRoubadoPorJogo": 601
+  },
+  {
+   "nome": "prozy",
+   "time": "Ninjas in Pyjamas",
+   "jogos": 18,
+   "vitorias": 8,
+   "gols": 9,
+   "assistencias": 9,
+   "defesas": 34,
+   "defesasEpicas": 14,
+   "chutes": 59,
+   "pontos": 6823,
+   "mvps": 1,
+   "demos": 31,
+   "demosSofridas": 38,
+   "aereos": 207,
+   "pontosPorJogo": 379.1,
+   "golsPorJogo": 0.5,
+   "defesasPorJogo": 1.89,
+   "chutesPorJogo": 3.28,
+   "aproveitamento": 15.3,
+   "kmh": 57.3,
+   "supersonicoPct": 19.0,
+   "boostRoubadoPorJogo": 584
+  },
+  {
+   "nome": "cRR",
+   "time": "Ninjas in Pyjamas",
+   "jogos": 18,
+   "vitorias": 8,
+   "gols": 10,
+   "assistencias": 4,
+   "defesas": 30,
+   "defesasEpicas": 14,
+   "chutes": 44,
+   "pontos": 6539,
+   "mvps": 4,
+   "demos": 32,
+   "demosSofridas": 35,
+   "aereos": 215,
+   "pontosPorJogo": 363.3,
+   "golsPorJogo": 0.56,
+   "defesasPorJogo": 1.67,
+   "chutesPorJogo": 2.44,
+   "aproveitamento": 22.7,
+   "kmh": 57.3,
+   "supersonicoPct": 18.4,
+   "boostRoubadoPorJogo": 688
+  },
+  {
+   "nome": "droppz",
+   "time": "PCS Stride",
+   "jogos": 12,
+   "vitorias": 5,
+   "gols": 9,
+   "assistencias": 6,
+   "defesas": 27,
+   "defesasEpicas": 12,
+   "chutes": 32,
+   "pontos": 5237,
+   "mvps": 0,
+   "demos": 21,
+   "demosSofridas": 22,
+   "aereos": 149,
+   "pontosPorJogo": 436.4,
+   "golsPorJogo": 0.75,
+   "defesasPorJogo": 2.25,
+   "chutesPorJogo": 2.67,
+   "aproveitamento": 28.1,
+   "kmh": 54.9,
+   "supersonicoPct": 14.1,
+   "boostRoubadoPorJogo": 622
+  },
+  {
+   "nome": "wisty",
+   "time": "PCS Stride",
+   "jogos": 12,
+   "vitorias": 5,
+   "gols": 9,
+   "assistencias": 6,
+   "defesas": 23,
+   "defesasEpicas": 11,
+   "chutes": 27,
+   "pontos": 4867,
+   "mvps": 1,
+   "demos": 32,
+   "demosSofridas": 20,
+   "aereos": 127,
+   "pontosPorJogo": 405.6,
+   "golsPorJogo": 0.75,
+   "defesasPorJogo": 1.92,
+   "chutesPorJogo": 2.25,
+   "aproveitamento": 33.3,
+   "kmh": 53.2,
+   "supersonicoPct": 13.1,
+   "boostRoubadoPorJogo": 554
+  },
+  {
+   "nome": "suco",
+   "time": "PCS Stride",
+   "jogos": 12,
+   "vitorias": 5,
+   "gols": 7,
+   "assistencias": 9,
+   "defesas": 21,
+   "defesasEpicas": 12,
+   "chutes": 32,
+   "pontos": 4730,
+   "mvps": 4,
+   "demos": 6,
+   "demosSofridas": 21,
+   "aereos": 147,
+   "pontosPorJogo": 394.2,
+   "golsPorJogo": 0.58,
+   "defesasPorJogo": 1.75,
+   "chutesPorJogo": 2.67,
+   "aproveitamento": 21.9,
+   "kmh": 54.5,
+   "supersonicoPct": 15.9,
+   "boostRoubadoPorJogo": 521
+  },
+  {
+   "nome": "Fiberr",
+   "time": "PWR",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 9,
+   "assistencias": 3,
+   "defesas": 22,
+   "defesasEpicas": 10,
+   "chutes": 39,
+   "pontos": 4577,
+   "mvps": 4,
+   "demos": 12,
+   "demosSofridas": 17,
+   "aereos": 128,
+   "pontosPorJogo": 416.1,
+   "golsPorJogo": 0.82,
+   "defesasPorJogo": 2.0,
+   "chutesPorJogo": 3.55,
+   "aproveitamento": 23.1,
+   "kmh": 54.6,
+   "supersonicoPct": 15.3,
+   "boostRoubadoPorJogo": 684
+  },
+  {
+   "nome": "gus",
+   "time": "PWR",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 3,
+   "assistencias": 2,
+   "defesas": 17,
+   "defesasEpicas": 7,
+   "chutes": 30,
+   "pontos": 3350,
+   "mvps": 0,
+   "demos": 16,
+   "demosSofridas": 16,
+   "aereos": 152,
+   "pontosPorJogo": 304.5,
+   "golsPorJogo": 0.27,
+   "defesasPorJogo": 1.55,
+   "chutesPorJogo": 2.73,
+   "aproveitamento": 10.0,
+   "kmh": 55.3,
+   "supersonicoPct": 15.3,
+   "boostRoubadoPorJogo": 638
+  },
+  {
+   "nome": "Fever",
+   "time": "PWR",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 3,
+   "assistencias": 8,
+   "defesas": 12,
+   "defesasEpicas": 6,
+   "chutes": 21,
+   "pontos": 3051,
+   "mvps": 0,
+   "demos": 13,
+   "demosSofridas": 14,
+   "aereos": 146,
+   "pontosPorJogo": 277.4,
+   "golsPorJogo": 0.27,
+   "defesasPorJogo": 1.09,
+   "chutesPorJogo": 1.91,
+   "aproveitamento": 14.3,
+   "kmh": 54.6,
+   "supersonicoPct": 13.7,
+   "boostRoubadoPorJogo": 436
+  },
+  {
+   "nome": "tehqoz",
+   "time": "Pioneers",
+   "jogos": 12,
+   "vitorias": 4,
+   "gols": 7,
+   "assistencias": 7,
+   "defesas": 30,
+   "defesasEpicas": 14,
+   "chutes": 22,
+   "pontos": 4994,
+   "mvps": 4,
+   "demos": 23,
+   "demosSofridas": 13,
+   "aereos": 135,
+   "pontosPorJogo": 416.2,
+   "golsPorJogo": 0.58,
+   "defesasPorJogo": 2.5,
+   "chutesPorJogo": 1.83,
+   "aproveitamento": 31.8,
+   "kmh": 57.8,
+   "supersonicoPct": 20.7,
+   "boostRoubadoPorJogo": 540
+  },
+  {
+   "nome": "Sweaty",
+   "time": "Pioneers",
+   "jogos": 12,
+   "vitorias": 4,
+   "gols": 5,
+   "assistencias": 3,
+   "defesas": 20,
+   "defesasEpicas": 10,
+   "chutes": 26,
+   "pontos": 3894,
+   "mvps": 0,
+   "demos": 17,
+   "demosSofridas": 18,
+   "aereos": 143,
+   "pontosPorJogo": 324.5,
+   "golsPorJogo": 0.42,
+   "defesasPorJogo": 1.67,
+   "chutesPorJogo": 2.17,
+   "aproveitamento": 19.2,
+   "kmh": 57.0,
+   "supersonicoPct": 17.1,
+   "boostRoubadoPorJogo": 454
+  },
+  {
+   "nome": "gunz",
+   "time": "Pioneers",
+   "jogos": 12,
+   "vitorias": 4,
+   "gols": 6,
+   "assistencias": 5,
+   "defesas": 18,
+   "defesasEpicas": 6,
+   "chutes": 30,
+   "pontos": 3863,
+   "mvps": 0,
+   "demos": 11,
+   "demosSofridas": 17,
+   "aereos": 124,
+   "pontosPorJogo": 321.9,
+   "golsPorJogo": 0.5,
+   "defesasPorJogo": 1.5,
+   "chutesPorJogo": 2.5,
+   "aproveitamento": 20.0,
+   "kmh": 54.8,
+   "supersonicoPct": 14.8,
+   "boostRoubadoPorJogo": 524
+  },
+  {
+   "nome": "Firstkiller",
+   "time": "Shopify Rebellion",
+   "jogos": 15,
+   "vitorias": 8,
+   "gols": 13,
+   "assistencias": 10,
+   "defesas": 24,
+   "defesasEpicas": 9,
+   "chutes": 52,
+   "pontos": 6438,
+   "mvps": 4,
+   "demos": 25,
+   "demosSofridas": 26,
+   "aereos": 223,
+   "pontosPorJogo": 429.2,
+   "golsPorJogo": 0.87,
+   "defesasPorJogo": 1.6,
+   "chutesPorJogo": 3.47,
+   "aproveitamento": 25.0,
+   "kmh": 58.2,
+   "supersonicoPct": 18.7,
+   "boostRoubadoPorJogo": 655
+  },
+  {
+   "nome": "Atomic",
+   "time": "Shopify Rebellion",
+   "jogos": 15,
+   "vitorias": 8,
+   "gols": 7,
+   "assistencias": 11,
+   "defesas": 28,
+   "defesasEpicas": 14,
+   "chutes": 42,
+   "pontos": 5844,
+   "mvps": 4,
+   "demos": 18,
+   "demosSofridas": 19,
+   "aereos": 209,
+   "pontosPorJogo": 389.6,
+   "golsPorJogo": 0.47,
+   "defesasPorJogo": 1.87,
+   "chutesPorJogo": 2.8,
+   "aproveitamento": 16.7,
+   "kmh": 58.0,
+   "supersonicoPct": 17.9,
+   "boostRoubadoPorJogo": 834
+  },
+  {
+   "nome": "Daniel",
+   "time": "Shopify Rebellion",
+   "jogos": 15,
+   "vitorias": 8,
+   "gols": 11,
+   "assistencias": 4,
+   "defesas": 22,
+   "defesasEpicas": 9,
+   "chutes": 44,
+   "pontos": 5423,
+   "mvps": 0,
+   "demos": 27,
+   "demosSofridas": 24,
+   "aereos": 209,
+   "pontosPorJogo": 361.5,
+   "golsPorJogo": 0.73,
+   "defesasPorJogo": 1.47,
+   "chutesPorJogo": 2.93,
+   "aproveitamento": 25.0,
+   "kmh": 59.9,
+   "supersonicoPct": 23.3,
+   "boostRoubadoPorJogo": 702
+  },
+  {
+   "nome": "zach",
+   "time": "Spacestation",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 6,
+   "assistencias": 3,
+   "defesas": 35,
+   "defesasEpicas": 13,
+   "chutes": 37,
+   "pontos": 5414,
+   "mvps": 3,
+   "demos": 21,
+   "demosSofridas": 19,
+   "aereos": 141,
+   "pontosPorJogo": 492.2,
+   "golsPorJogo": 0.55,
+   "defesasPorJogo": 3.18,
+   "chutesPorJogo": 3.36,
+   "aproveitamento": 16.2,
+   "kmh": 55.0,
+   "supersonicoPct": 12.5,
+   "boostRoubadoPorJogo": 827
+  },
+  {
+   "nome": "sqlar",
+   "time": "Spacestation",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 7,
+   "assistencias": 6,
+   "defesas": 23,
+   "defesasEpicas": 9,
+   "chutes": 26,
+   "pontos": 4474,
+   "mvps": 1,
+   "demos": 20,
+   "demosSofridas": 20,
+   "aereos": 134,
+   "pontosPorJogo": 406.7,
+   "golsPorJogo": 0.64,
+   "defesasPorJogo": 2.09,
+   "chutesPorJogo": 2.36,
+   "aproveitamento": 26.9,
+   "kmh": 54.9,
+   "supersonicoPct": 12.9,
+   "boostRoubadoPorJogo": 754
+  },
+  {
+   "nome": "reveal",
+   "time": "Spacestation",
+   "jogos": 11,
+   "vitorias": 4,
+   "gols": 4,
+   "assistencias": 5,
+   "defesas": 28,
+   "defesasEpicas": 5,
+   "chutes": 28,
+   "pontos": 4340,
+   "mvps": 0,
+   "demos": 18,
+   "demosSofridas": 23,
+   "aereos": 145,
+   "pontosPorJogo": 394.5,
+   "golsPorJogo": 0.36,
+   "defesasPorJogo": 2.55,
+   "chutesPorJogo": 2.55,
+   "aproveitamento": 14.3,
+   "kmh": 57.8,
+   "supersonicoPct": 18.6,
+   "boostRoubadoPorJogo": 731
+  },
+  {
+   "nome": "Rw9",
+   "time": "Team Falcons",
+   "jogos": 12,
+   "vitorias": 7,
+   "gols": 6,
+   "assistencias": 9,
+   "defesas": 28,
+   "defesasEpicas": 10,
+   "chutes": 35,
+   "pontos": 5541,
+   "mvps": 2,
+   "demos": 23,
+   "demosSofridas": 11,
+   "aereos": 145,
+   "pontosPorJogo": 461.8,
+   "golsPorJogo": 0.5,
+   "defesasPorJogo": 2.33,
+   "chutesPorJogo": 2.92,
+   "aproveitamento": 17.1,
+   "kmh": 57.1,
+   "supersonicoPct": 19.9,
+   "boostRoubadoPorJogo": 488
+  },
+  {
+   "nome": "Kiileerrz",
+   "time": "Team Falcons",
+   "jogos": 12,
+   "vitorias": 7,
+   "gols": 10,
+   "assistencias": 5,
+   "defesas": 28,
+   "defesasEpicas": 14,
+   "chutes": 34,
+   "pontos": 5499,
+   "mvps": 3,
+   "demos": 12,
+   "demosSofridas": 23,
+   "aereos": 141,
+   "pontosPorJogo": 458.2,
+   "golsPorJogo": 0.83,
+   "defesasPorJogo": 2.33,
+   "chutesPorJogo": 2.83,
+   "aproveitamento": 29.4,
+   "kmh": 52.4,
+   "supersonicoPct": 12.5,
+   "boostRoubadoPorJogo": 544
+  },
+  {
+   "nome": "dralii",
+   "time": "Team Falcons",
+   "jogos": 12,
+   "vitorias": 7,
+   "gols": 8,
+   "assistencias": 6,
+   "defesas": 18,
+   "defesasEpicas": 6,
+   "chutes": 35,
+   "pontos": 4489,
+   "mvps": 2,
+   "demos": 20,
+   "demosSofridas": 15,
+   "aereos": 154,
+   "pontosPorJogo": 374.1,
+   "golsPorJogo": 0.67,
+   "defesasPorJogo": 1.5,
+   "chutesPorJogo": 2.92,
+   "aproveitamento": 22.9,
+   "kmh": 54.6,
+   "supersonicoPct": 15.7,
+   "boostRoubadoPorJogo": 622
+  },
+  {
+   "nome": "AtomiK",
+   "time": "Team Heretics",
+   "jogos": 20,
+   "vitorias": 11,
+   "gols": 15,
+   "assistencias": 11,
+   "defesas": 52,
+   "defesasEpicas": 21,
+   "chutes": 65,
+   "pontos": 9802,
+   "mvps": 8,
+   "demos": 29,
+   "demosSofridas": 26,
+   "aereos": 276,
+   "pontosPorJogo": 490.1,
+   "golsPorJogo": 0.75,
+   "defesasPorJogo": 2.6,
+   "chutesPorJogo": 3.25,
+   "aproveitamento": 23.1,
+   "kmh": 58.0,
+   "supersonicoPct": 19.9,
+   "boostRoubadoPorJogo": 666
+  },
+  {
+   "nome": "ajg",
+   "time": "Team Heretics",
+   "jogos": 20,
+   "vitorias": 11,
+   "gols": 11,
+   "assistencias": 7,
+   "defesas": 40,
+   "defesasEpicas": 19,
+   "chutes": 39,
+   "pontos": 7535,
+   "mvps": 3,
+   "demos": 32,
+   "demosSofridas": 27,
+   "aereos": 224,
+   "pontosPorJogo": 376.8,
+   "golsPorJogo": 0.55,
+   "defesasPorJogo": 2.0,
+   "chutesPorJogo": 1.95,
+   "aproveitamento": 28.2,
+   "kmh": 54.6,
+   "supersonicoPct": 14.7,
+   "boostRoubadoPorJogo": 543
+  },
+  {
+   "nome": "Dorito",
+   "time": "Team Heretics",
+   "jogos": 20,
+   "vitorias": 11,
+   "gols": 6,
+   "assistencias": 10,
+   "defesas": 29,
+   "defesasEpicas": 13,
+   "chutes": 44,
+   "pontos": 6167,
+   "mvps": 0,
+   "demos": 17,
+   "demosSofridas": 34,
+   "aereos": 205,
+   "pontosPorJogo": 308.4,
+   "golsPorJogo": 0.3,
+   "defesasPorJogo": 1.45,
+   "chutesPorJogo": 2.2,
+   "aproveitamento": 13.6,
+   "kmh": 56.7,
+   "supersonicoPct": 19.5,
+   "boostRoubadoPorJogo": 664
+  },
+  {
+   "nome": "Nush",
+   "time": "Team Vision",
+   "jogos": 21,
+   "vitorias": 10,
+   "gols": 11,
+   "assistencias": 13,
+   "defesas": 58,
+   "defesasEpicas": 30,
+   "chutes": 51,
+   "pontos": 9791,
+   "mvps": 6,
+   "demos": 33,
+   "demosSofridas": 16,
+   "aereos": 285,
+   "pontosPorJogo": 466.2,
+   "golsPorJogo": 0.52,
+   "defesasPorJogo": 2.76,
+   "chutesPorJogo": 2.43,
+   "aproveitamento": 21.6,
+   "kmh": 51.3,
+   "supersonicoPct": 11.3,
+   "boostRoubadoPorJogo": 461
+  },
+  {
+   "nome": "Trook",
+   "time": "Team Vision",
+   "jogos": 21,
+   "vitorias": 10,
+   "gols": 14,
+   "assistencias": 9,
+   "defesas": 46,
+   "defesasEpicas": 18,
+   "chutes": 56,
+   "pontos": 8732,
+   "mvps": 3,
+   "demos": 36,
+   "demosSofridas": 37,
+   "aereos": 311,
+   "pontosPorJogo": 415.8,
+   "golsPorJogo": 0.67,
+   "defesasPorJogo": 2.19,
+   "chutesPorJogo": 2.67,
+   "aproveitamento": 25.0,
+   "kmh": 55.7,
+   "supersonicoPct": 17.4,
+   "boostRoubadoPorJogo": 542
+  },
+  {
+   "nome": "ops",
+   "time": "Team Vision",
+   "jogos": 21,
+   "vitorias": 10,
+   "gols": 11,
+   "assistencias": 5,
+   "defesas": 39,
+   "defesasEpicas": 10,
+   "chutes": 50,
+   "pontos": 7515,
+   "mvps": 1,
+   "demos": 36,
+   "demosSofridas": 24,
+   "aereos": 269,
+   "pontosPorJogo": 357.9,
+   "golsPorJogo": 0.52,
+   "defesasPorJogo": 1.86,
+   "chutesPorJogo": 2.38,
+   "aproveitamento": 22.0,
+   "kmh": 53.6,
+   "supersonicoPct": 12.1,
+   "boostRoubadoPorJogo": 479
+  },
+  {
+   "nome": "Nwpo",
+   "time": "Twisted Minds",
+   "jogos": 21,
+   "vitorias": 16,
+   "gols": 21,
+   "assistencias": 18,
+   "defesas": 35,
+   "defesasEpicas": 15,
+   "chutes": 91,
+   "pontos": 9950,
+   "mvps": 7,
+   "demos": 30,
+   "demosSofridas": 26,
+   "aereos": 308,
+   "pontosPorJogo": 473.8,
+   "golsPorJogo": 1.0,
+   "defesasPorJogo": 1.67,
+   "chutesPorJogo": 4.33,
+   "aproveitamento": 23.1,
+   "kmh": 61.4,
+   "supersonicoPct": 25.1,
+   "boostRoubadoPorJogo": 839
+  },
+  {
+   "nome": "Ghaazi511",
+   "time": "Twisted Minds",
+   "jogos": 21,
+   "vitorias": 16,
+   "gols": 18,
+   "assistencias": 19,
+   "defesas": 30,
+   "defesasEpicas": 10,
+   "chutes": 74,
+   "pontos": 8967,
+   "mvps": 4,
+   "demos": 26,
+   "demosSofridas": 29,
+   "aereos": 295,
+   "pontosPorJogo": 427.0,
+   "golsPorJogo": 0.86,
+   "defesasPorJogo": 1.43,
+   "chutesPorJogo": 3.52,
+   "aproveitamento": 24.3,
+   "kmh": 57.6,
+   "supersonicoPct": 17.9,
+   "boostRoubadoPorJogo": 719
+  },
+  {
+   "nome": "trk511",
+   "time": "Twisted Minds",
+   "jogos": 21,
+   "vitorias": 16,
+   "gols": 18,
+   "assistencias": 13,
+   "defesas": 36,
+   "defesasEpicas": 15,
+   "chutes": 72,
+   "pontos": 8763,
+   "mvps": 5,
+   "demos": 26,
+   "demosSofridas": 39,
+   "aereos": 259,
+   "pontosPorJogo": 417.3,
+   "golsPorJogo": 0.86,
+   "defesasPorJogo": 1.71,
+   "chutesPorJogo": 3.43,
+   "aproveitamento": 25.0,
+   "kmh": 57.6,
+   "supersonicoPct": 20.6,
+   "boostRoubadoPorJogo": 794
+  },
+  {
+   "nome": "Oski",
+   "time": "Vitality",
+   "jogos": 18,
+   "vitorias": 13,
+   "gols": 10,
+   "assistencias": 13,
+   "defesas": 37,
+   "defesasEpicas": 12,
+   "chutes": 58,
+   "pontos": 7900,
+   "mvps": 7,
+   "demos": 18,
+   "demosSofridas": 23,
+   "aereos": 284,
+   "pontosPorJogo": 438.9,
+   "golsPorJogo": 0.56,
+   "defesasPorJogo": 2.06,
+   "chutesPorJogo": 3.22,
+   "aproveitamento": 17.2,
+   "kmh": 55.6,
+   "supersonicoPct": 16.4,
+   "boostRoubadoPorJogo": 716
+  },
+  {
+   "nome": "diaz",
+   "time": "Vitality",
+   "jogos": 18,
+   "vitorias": 13,
+   "gols": 10,
+   "assistencias": 6,
+   "defesas": 35,
+   "defesasEpicas": 12,
+   "chutes": 52,
+   "pontos": 6883,
+   "mvps": 4,
+   "demos": 33,
+   "demosSofridas": 24,
+   "aereos": 278,
+   "pontosPorJogo": 382.4,
+   "golsPorJogo": 0.56,
+   "defesasPorJogo": 1.94,
+   "chutesPorJogo": 2.89,
+   "aproveitamento": 19.2,
+   "kmh": 56.2,
+   "supersonicoPct": 16.6,
+   "boostRoubadoPorJogo": 610
+  },
+  {
+   "nome": "nass",
+   "time": "Vitality",
+   "jogos": 18,
+   "vitorias": 13,
+   "gols": 14,
+   "assistencias": 7,
+   "defesas": 17,
+   "defesasEpicas": 6,
+   "chutes": 65,
+   "pontos": 6467,
+   "mvps": 2,
+   "demos": 36,
+   "demosSofridas": 34,
+   "aereos": 204,
+   "pontosPorJogo": 359.3,
+   "golsPorJogo": 0.78,
+   "defesasPorJogo": 0.94,
+   "chutesPorJogo": 3.61,
+   "aproveitamento": 21.5,
+   "kmh": 56.7,
+   "supersonicoPct": 15.7,
+   "boostRoubadoPorJogo": 692
+  },
+  {
+   "nome": "bananahead",
+   "time": "Wildcard",
+   "jogos": 9,
+   "vitorias": 3,
+   "gols": 5,
+   "assistencias": 3,
+   "defesas": 18,
+   "defesasEpicas": 9,
+   "chutes": 31,
+   "pontos": 3930,
+   "mvps": 1,
+   "demos": 18,
+   "demosSofridas": 18,
+   "aereos": 159,
+   "pontosPorJogo": 436.7,
+   "golsPorJogo": 0.56,
+   "defesasPorJogo": 2.0,
+   "chutesPorJogo": 3.44,
+   "aproveitamento": 16.1,
+   "kmh": 57.1,
+   "supersonicoPct": 18.6,
+   "boostRoubadoPorJogo": 901
+  },
+  {
+   "nome": "hntr",
+   "time": "Wildcard",
+   "jogos": 9,
+   "vitorias": 3,
+   "gols": 1,
+   "assistencias": 4,
+   "defesas": 24,
+   "defesasEpicas": 6,
+   "chutes": 21,
+   "pontos": 3575,
+   "mvps": 2,
+   "demos": 8,
+   "demosSofridas": 16,
+   "aereos": 125,
+   "pontosPorJogo": 397.2,
+   "golsPorJogo": 0.11,
+   "defesasPorJogo": 2.67,
+   "chutesPorJogo": 2.33,
+   "aproveitamento": 4.8,
+   "kmh": 53.3,
+   "supersonicoPct": 11.8,
+   "boostRoubadoPorJogo": 608
+  },
+  {
+   "nome": "Caleb",
+   "time": "Wildcard",
+   "jogos": 9,
+   "vitorias": 3,
+   "gols": 4,
+   "assistencias": 2,
+   "defesas": 13,
+   "defesasEpicas": 4,
+   "chutes": 31,
+   "pontos": 3088,
+   "mvps": 0,
+   "demos": 18,
+   "demosSofridas": 18,
+   "aereos": 137,
+   "pontosPorJogo": 343.1,
+   "golsPorJogo": 0.44,
+   "defesasPorJogo": 1.44,
+   "chutesPorJogo": 3.44,
+   "aproveitamento": 12.9,
+   "kmh": 56.1,
+   "supersonicoPct": 16.1,
+   "boostRoubadoPorJogo": 790
+  },
+  {
+   "nome": "Cata",
+   "time": "Wolves Esports",
+   "jogos": 8,
+   "vitorias": 2,
+   "gols": 6,
+   "assistencias": 3,
+   "defesas": 15,
+   "defesasEpicas": 9,
+   "chutes": 15,
+   "pontos": 3241,
+   "mvps": 2,
+   "demos": 5,
+   "demosSofridas": 13,
+   "aereos": 99,
+   "pontosPorJogo": 405.1,
+   "golsPorJogo": 0.75,
+   "defesasPorJogo": 1.88,
+   "chutesPorJogo": 1.88,
+   "aproveitamento": 40.0,
+   "kmh": 55.4,
+   "supersonicoPct": 14.4,
+   "boostRoubadoPorJogo": 434
+  },
+  {
+   "nome": "Sphinx",
+   "time": "Wolves Esports",
+   "jogos": 8,
+   "vitorias": 2,
+   "gols": 6,
+   "assistencias": 5,
+   "defesas": 9,
+   "defesasEpicas": 2,
+   "chutes": 26,
+   "pontos": 2902,
+   "mvps": 0,
+   "demos": 15,
+   "demosSofridas": 8,
+   "aereos": 126,
+   "pontosPorJogo": 362.8,
+   "golsPorJogo": 0.75,
+   "defesasPorJogo": 1.12,
+   "chutesPorJogo": 3.25,
+   "aproveitamento": 23.1,
+   "kmh": 59.0,
+   "supersonicoPct": 19.4,
+   "boostRoubadoPorJogo": 724
+  },
+  {
+   "nome": "Kevin",
+   "time": "Wolves Esports",
+   "jogos": 8,
+   "vitorias": 2,
+   "gols": 0,
+   "assistencias": 2,
+   "defesas": 11,
+   "defesasEpicas": 3,
+   "chutes": 10,
+   "pontos": 1862,
+   "mvps": 0,
+   "demos": 17,
+   "demosSofridas": 18,
+   "aereos": 75,
+   "pontosPorJogo": 232.8,
+   "golsPorJogo": 0.0,
+   "defesasPorJogo": 1.38,
+   "chutesPorJogo": 1.25,
+   "aproveitamento": 0.0,
+   "kmh": 58.1,
+   "supersonicoPct": 18.4,
+   "boostRoubadoPorJogo": 652
+  }
+ ],
+ "lideres": {
+  "gols": [
+   {
+    "nome": "Nwpo",
+    "time": "Twisted Minds",
+    "valor": 21,
+    "jogos": 21
+   },
+   {
+    "nome": "Vatira",
+    "time": "Gentle Mates",
+    "valor": 18,
+    "jogos": 15
+   },
+   {
+    "nome": "Ghaazi511",
+    "time": "Twisted Minds",
+    "valor": 18,
+    "jogos": 21
+   },
+   {
+    "nome": "trk511",
+    "time": "Twisted Minds",
+    "valor": 18,
+    "jogos": 21
+   },
+   {
+    "nome": "CHEESE.",
+    "time": "FUT Esports",
+    "valor": 15,
+    "jogos": 19
+   }
+  ],
+  "assistencias": [
+   {
+    "nome": "Ghaazi511",
+    "time": "Twisted Minds",
+    "valor": 19,
+    "jogos": 21
+   },
+   {
+    "nome": "Nwpo",
+    "time": "Twisted Minds",
+    "valor": 18,
+    "jogos": 21
+   },
+   {
+    "nome": "zen",
+    "time": "Gentle Mates",
+    "valor": 15,
+    "jogos": 15
+   },
+   {
+    "nome": "Nush",
+    "time": "Team Vision",
+    "valor": 13,
+    "jogos": 21
+   },
+   {
+    "nome": "trk511",
+    "time": "Twisted Minds",
+    "valor": 13,
+    "jogos": 21
+   }
+  ],
+  "defesas": [
+   {
+    "nome": "Nush",
+    "time": "Team Vision",
+    "valor": 58,
+    "jogos": 21
+   },
+   {
+    "nome": "AtomiK",
+    "time": "Team Heretics",
+    "valor": 52,
+    "jogos": 20
+   },
+   {
+    "nome": "Trook",
+    "time": "Team Vision",
+    "valor": 46,
+    "jogos": 21
+   },
+   {
+    "nome": "2Piece",
+    "time": "NRG",
+    "valor": 41,
+    "jogos": 16
+   },
+   {
+    "nome": "stizzy",
+    "time": "Ninjas in Pyjamas",
+    "valor": 41,
+    "jogos": 18
+   }
+  ],
+  "demos": [
+   {
+    "nome": "Wahvey",
+    "time": "NRG",
+    "valor": 48,
+    "jogos": 16
+   },
+   {
+    "nome": "CHEESE.",
+    "time": "FUT Esports",
+    "valor": 40,
+    "jogos": 19
+   },
+   {
+    "nome": "Atow",
+    "time": "Gentle Mates",
+    "valor": 40,
+    "jogos": 15
+   },
+   {
+    "nome": "Trook",
+    "time": "Team Vision",
+    "valor": 36,
+    "jogos": 21
+   },
+   {
+    "nome": "ops",
+    "time": "Team Vision",
+    "valor": 36,
+    "jogos": 21
+   }
+  ],
+  "mvps": [
+   {
+    "nome": "AtomiK",
+    "time": "Team Heretics",
+    "valor": 8,
+    "jogos": 20
+   },
+   {
+    "nome": "Nwpo",
+    "time": "Twisted Minds",
+    "valor": 7,
+    "jogos": 21
+   },
+   {
+    "nome": "Oski",
+    "time": "Vitality",
+    "valor": 7,
+    "jogos": 18
+   },
+   {
+    "nome": "justin.",
+    "time": "FUT Esports",
+    "valor": 6,
+    "jogos": 19
+   },
+   {
+    "nome": "zen",
+    "time": "Gentle Mates",
+    "valor": 6,
+    "jogos": 15
+   }
+  ],
+  "pontosPorJogo": [
+   {
+    "nome": "zach",
+    "time": "Spacestation",
+    "valor": 492.2,
+    "jogos": 11
+   },
+   {
+    "nome": "AtomiK",
+    "time": "Team Heretics",
+    "valor": 490.1,
+    "jogos": 20
+   },
+   {
+    "nome": "Nwpo",
+    "time": "Twisted Minds",
+    "valor": 473.8,
+    "jogos": 21
+   },
+   {
+    "nome": "Nush",
+    "time": "Team Vision",
+    "valor": 466.2,
+    "jogos": 21
+   },
+   {
+    "nome": "BeastMode",
+    "time": "Gen.G Mobil1 Racing",
+    "valor": 465.5,
+    "jogos": 16
+   }
+  ],
+  "defesasEpicas": [
+   {
+    "nome": "Nush",
+    "time": "Team Vision",
+    "valor": 30,
+    "jogos": 21
+   },
+   {
+    "nome": "AtomiK",
+    "time": "Team Heretics",
+    "valor": 21,
+    "jogos": 20
+   },
+   {
+    "nome": "ajg",
+    "time": "Team Heretics",
+    "valor": 19,
+    "jogos": 20
+   },
+   {
+    "nome": "Trook",
+    "time": "Team Vision",
+    "valor": 18,
+    "jogos": 21
+   },
+   {
+    "nome": "frosty   ",
+    "time": "NRG",
+    "valor": 17,
+    "jogos": 16
+   }
+  ],
+  "kmh": [
+   {
+    "nome": "Nwpo",
+    "time": "Twisted Minds",
+    "valor": 61.4,
+    "jogos": 21
+   },
+   {
+    "nome": "Daniel",
+    "time": "Shopify Rebellion",
+    "valor": 59.9,
+    "jogos": 15
+   },
+   {
+    "nome": "CHEESE.",
+    "time": "FUT Esports",
+    "valor": 59.0,
+    "jogos": 19
+   },
+   {
+    "nome": "Sphinx",
+    "time": "Wolves Esports",
+    "valor": 59.0,
+    "jogos": 8
+   },
+   {
+    "nome": "Lostt.",
+    "time": "FaZe Esports",
+    "valor": 58.7,
+    "jogos": 8
+   }
+  ]
+ }
+}

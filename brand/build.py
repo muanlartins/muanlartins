@@ -455,12 +455,21 @@ LIVES = {
     "2026-11-17": (None, None),
     "2026-11-20": ("champion", 1),
     "2026-11-22": (None, None),
+    "2026-11-23": (None, None),
     "2026-11-24": (None, None),
     "2026-11-25": (None, None),
     "2026-11-26": (None, None),
     "2026-11-27": (None, None),
     "2026-11-28": (None, None),
     "2026-11-30": (None, None),
+    "2026-12-01": (None, None),
+    "2026-12-03": (None, None),
+    "2026-12-04": (None, None),
+    "2026-12-05": (None, None),
+    "2026-12-06": (None, None),
+    "2026-12-08": (None, None),
+    "2026-12-10": ("champion", 1),
+    "2026-12-11": (None, None),
 }
 # The lives of another game than Rocket League, by date: the game named on the thumbnail.
 LIVE_GAMES = {

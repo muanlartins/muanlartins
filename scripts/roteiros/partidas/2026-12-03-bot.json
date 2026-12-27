@@ -1,0 +1,21 @@
+{
+  "data": "2026-12-03",
+  "nome": "bot",
+  "partidas": [1, 2, 3],
+  "trechos": {
+    "1": ["0:33:30", "0:39:23", "0-3"],
+    "2": ["0:40:35", "0:48:54", "3-6"],
+    "3": ["0:50:06", "0:56:20", "1-2"]
+  },
+  "inicio": {"1": "0:30:50"},
+  "fim": {"3": "0:58:10"},
+  "modo": "3v3 privada",
+  "capitulos": {
+    "1": "Sorteio 3v3: que isso, Luiza?",
+    "2": "Os microajustes no nariz do carro",
+    "3": "O tribunal e a confissão"
+  },
+  "titulo": "Tinha um bot na partida da torcida",
+  "descricao": "Sorteio de partidas com a torcida, uma jogadora fazendo jogadas perfeitas demais, um tribunal ao vivo e, no fim, a confissão: era bot.",
+  "publicar": "2026-12-10T12:00:00-03:00"
+}

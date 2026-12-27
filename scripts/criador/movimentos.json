@@ -1,0 +1,2483 @@
+{
+  "fontes": {
+    "ual1": {
+      "arquivo": "quaternius/UAL1_Standard.glb",
+      "mapa": "ue",
+      "licenca": "CC0 1.0, Quaternius (Universal Animation Library, Standard)",
+      "url": "https://quaternius.itch.io/universal-animation-library"
+    },
+    "ual2": {
+      "arquivo": "quaternius/UAL2_Standard.glb",
+      "mapa": "ue",
+      "licenca": "CC0 1.0, Quaternius (Universal Animation Library 2, Standard)",
+      "url": "https://quaternius.itch.io/universal-animation-library-2"
+    },
+    "cmu": {
+      "pasta": "cmu",
+      "mapa": "cmu",
+      "licenca": "CMU Graphics Lab Motion Capture Database (NSF EIA-0196217): free for any use, the raw files aren't to be sold; BVH by B. Hahne (cgspeed)",
+      "url": "https://github.com/una-dinosauria/cmu-mocap"
+    }
+  },
+  "clipes": {
+    "andar": {
+      "fonte": "ual1",
+      "clipe": "Walk_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "em_pe": {
+      "fonte": "ual1",
+      "clipe": "Idle_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "levantar": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Exit"
+    },
+    "sentar": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Enter"
+    },
+    "sentado_quieto": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Idle_Loop"
+    },
+    "sentado_falando": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Talking_Loop"
+    },
+    "pulo_sobe": {
+      "fonte": "ual1",
+      "clipe": "Jump_Start"
+    },
+    "pulo_ar": {
+      "fonte": "ual1",
+      "clipe": "Jump_Loop"
+    },
+    "pulo_pousa": {
+      "fonte": "ual1",
+      "clipe": "Jump_Land"
+    },
+    "emburrado": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "nao": {
+      "fonte": "ual2",
+      "clipe": "Idle_No_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "passinho": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mandar o passinho",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ],
+        "voltas": 4
+      }
+    },
+    "erguer_taca": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.31,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Erguer a taça",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "champanhe": {
+      "fonte": "ual2",
+      "clipe": "Chest_Open",
+      "velocidade": 0.46,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Estourar o champanhe",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.6,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "rasengan": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Shoot",
+      "velocidade": 0.204,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Rasengan",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "chidori": {
+      "fonte": "ual2",
+      "clipe": "Sword_Dash",
+      "velocidade": 0.764,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chidori",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "impacto_flor": {
+      "fonte": "ual1",
+      "clipe": "Fixing_Kneeling",
+      "velocidade": 2.167,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Impacto da Sakura",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "invocar_pakkun": {
+      "fonte": "ual2",
+      "clipe": "Farm_PlantSeed",
+      "velocidade": 0.988,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Invocar Pakkun",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "respiracao_agua": {
+      "fonte": "ual1",
+      "clipe": "Sword_Attack",
+      "velocidade": 0.626,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Respiração da Água",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "chamas_rosadas": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Enter",
+      "velocidade": 0.25,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chamas de sangue",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "trovao_dourado": {
+      "fonte": "ual2",
+      "clipe": "Sword_Dash",
+      "velocidade": 1.45,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Clarão do trovão",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "presas_duplas": {
+      "fonte": "ual1",
+      "clipe": "Punch_Cross",
+      "velocidade": 0.51,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Presas da fera",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "grito"
+          ]
+        ]
+      }
+    },
+    "chamar_sabre": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 0.487,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chamar o sabre",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "mensagem_holografica": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.727,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mensagem holográfica",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "levitar_destrocos": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Idle_Loop",
+      "velocidade": 0.75,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Levitar destroços",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "salto_do_mestre": {
+      "fonte": "ual2",
+      "clipe": "NinjaJump_Land",
+      "velocidade": 0.539,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Salto do mestre",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.8,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "jajanken": {
+      "fonte": "ual1",
+      "clipe": "Punch_Cross",
+      "velocidade": 0.49,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Jajanken · Pedra",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.91,
+            "grito2"
+          ],
+          [
+            1.66,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "corrente_escarlate": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Idle_Loop",
+      "velocidade": 0.87,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Corrente escarlate",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.8,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "leque_de_cartas": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.74,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Leque de cartas",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.86,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "chuva": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "patrono_cervo": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Shoot",
+      "velocidade": 0.27,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Patrono de cervo",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "pena_levitando": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Wingardium Leviosa",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "xadrez_de_bruxo": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Idle_Loop",
+      "velocidade": 0.94,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Xadrez de bruxo",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "passaro_de_papel": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Pássaro de papel",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "braco_elastico": {
+      "fonte": "ual1",
+      "clipe": "Punch_Jab",
+      "velocidade": 0.4,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Gomu Gomu",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "tres_espadas": {
+      "fonte": "ual2",
+      "clipe": "Sword_Regular_Combo",
+      "velocidade": 1.09,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Estilo das três espadas",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "nuvem_de_chuva": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 1.02,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Tempo de chuva",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "perna_em_chamas": {
+      "fonte": "ual2",
+      "clipe": "Sword_Dash",
+      "velocidade": 0.85,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Diable Jambe",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "batuta_dos_ventos": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 1.1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Batuta dos Ventos",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "mapa_pirata": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.52,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Rota no mapa",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "harpa_das_asas": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Harpa da Terra",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "laminas_do_deserto": {
+      "fonte": "ual2",
+      "clipe": "Sword_Heavy_Combo",
+      "velocidade": 1.05,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Lâminas do deserto",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "campo_de_flores": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Enter",
+      "velocidade": 0.34,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Campo de flores",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "zoltraak": {
+      "fonte": "ual1",
+      "clipe": "Pistol_Aim_Neutral",
+      "velocidade": 0.82,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Zoltraak em sequência",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "machado_de_stark": {
+      "fonte": "ual2",
+      "clipe": "Farm_Harvest",
+      "velocidade": 0.65,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Impacto do machado",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "estatua_do_heroi": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 1.1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Pose do herói",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "espuma_do_barril": {
+      "fonte": "ual2",
+      "clipe": "Consume",
+      "velocidade": 0.75,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Banho de espuma",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "orbe_da_raposa": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Orbe da raposa",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "foguete_de_festa": {
+      "fonte": "ual2",
+      "clipe": "OverhandThrow",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Foguete de festa",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "centelha_final": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Shoot",
+      "velocidade": 0.28,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Centelha final",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "rumo_da_bussola": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "velocidade": 1.1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Rumo da bússola",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "cores_piratas": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 0.9,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Içar as cores",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "saudacao_da_lamina": {
+      "fonte": "ual2",
+      "clipe": "Sword_Regular_A_Rec",
+      "velocidade": 0.47,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Saudação da lâmina",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "orgao_fantasma": {
+      "fonte": "ual1",
+      "clipe": "Driving_Loop",
+      "velocidade": 0.93,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Órgão fantasma",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "marola_do_joao": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "velocidade": 1.2,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Marola do João",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "aereo_do_cody": {
+      "fonte": "ual2",
+      "clipe": "NinjaJump_Start",
+      "velocidade": 0.55,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Aéreo do Cody",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "resgate_na_onda": {
+      "fonte": "ual2",
+      "clipe": "Slide_Exit",
+      "velocidade": 0.55,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Resgate na onda",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "tubo_do_big_z": {
+      "fonte": "ual2",
+      "clipe": "Slide_Loop",
+      "velocidade": 0.73,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Tubo do Big Z",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "banho_de_lama": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.53,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Banho de lama",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "flor_do_pantano": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Enter",
+      "velocidade": 0.38,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Flor do pântano",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "coice_festeiro": {
+      "fonte": "ual1",
+      "clipe": "Jump_Start",
+      "velocidade": 0.62,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Coice festeiro",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "floreio_do_gato": {
+      "fonte": "ual2",
+      "clipe": "Sword_Regular_C",
+      "velocidade": 0.55,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Floreio do Gato",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "fulgor_negro": {
+      "fonte": "ual1",
+      "clipe": "Punch_Cross",
+      "velocidade": 0.55,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Fulgor negro",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "cao_divino": {
+      "fonte": "ual1",
+      "clipe": "Crouch_Idle_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Cão divino",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "ressonancia": {
+      "fonte": "ual2",
+      "clipe": "TreeChopping_Loop",
+      "velocidade": 1.05,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Ressonância",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "vazio_roxo": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Exit",
+      "velocidade": 0.39,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Vazio roxo",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "festa_do_su": {
+      "fonte": "ual1",
+      "clipe": "Jump_Start",
+      "velocidade": 0.55,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Festa do Sr. Su",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "bolhas_de_sabao": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.73,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Bolhas de sabão",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            1.12,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "solo_de_clarinete": {
+      "fonte": "ual2",
+      "clipe": "Idle_Lantern_Loop",
+      "velocidade": 1.16,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Solo de clarinete",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "plano_genial": {
+      "fonte": "ual2",
+      "clipe": "Idle_TalkingPhone_Loop",
+      "velocidade": 1.2,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Plano genial",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "estrela_do_mar": {
+      "fonte": "ual2",
+      "clipe": "NinjaJump_Land",
+      "velocidade": 0.51,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Estrela do mar",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.85,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "banana_no_alto": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 0.73,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Banana no alto",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "solo_de_ukulele": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 0.51,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Solo de ukulele",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "abraco_no_tim": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Abraço no Tim",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "pedra_de_estimacao": {
+      "fonte": "ual2",
+      "clipe": "Chest_Open",
+      "velocidade": 0.82,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Pedra de estimação",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "comando_do_capitao": {
+      "fonte": "ual1",
+      "clipe": "Walk_Formal_Loop",
+      "velocidade": 0.7,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Sinal do capitão",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "analise_tatica": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "velocidade": 0.78,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Análise tática",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "truque_do_rico": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.71,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Truque do Rico",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "peixe_de_presente": {
+      "fonte": "ual2",
+      "clipe": "Yes",
+      "velocidade": 0.66,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Peixe de presente",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.68,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "agente_a_postos": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Disfarce de agente",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.36,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "ideia_de_verao": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.74,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Já sei o que vamos fazer!",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.36,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "ajuste_de_precisao": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table",
+      "velocidade": 0.71,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Ajuste de precisão",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.36,
+            "confiante"
+          ]
+        ]
+      }
+    },
+    "acionar_inator": {
+      "fonte": "ual2",
+      "clipe": "OverhandThrow",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Ativar o inator",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.36,
+            "grito2"
+          ]
+        ]
+      }
+    },
+    "tocar_ocarina": {
+      "fonte": "ual2",
+      "clipe": "Idle_Lantern_Loop",
+      "velocidade": 1.16,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Tocar a Ocarina do Tempo",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.22,
+            "gole"
+          ],
+          [
+            0.9,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "luz_da_sabedoria": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.74,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Luz da Sabedoria",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.38,
+            "confiante"
+          ],
+          [
+            0.83,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "ora_veja_so": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Ora, veja só!",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "grito"
+          ],
+          [
+            0.76,
+            "neutro"
+          ]
+        ]
+      }
+    },
+    "sem_querer_querendo": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.74,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Foi sem querer querendo",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.33,
+            "triste"
+          ],
+          [
+            0.76,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "bola_quadrada": {
+      "fonte": "ual2",
+      "clipe": "Chest_Open",
+      "velocidade": 0.82,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mostrar a bola quadrada",
+        "expressoes": [
+          [
+            0,
+            "confiante"
+          ],
+          [
+            0.42,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "choro_da_chiquinha": {
+      "fonte": "ual2",
+      "clipe": "Idle_FoldArms_Loop",
+      "velocidade": 0.8,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Choro da Chiquinha",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.18,
+            "triste"
+          ],
+          [
+            0.44,
+            "grito"
+          ],
+          [
+            0.8,
+            "triste"
+          ]
+        ]
+      }
+    },
+    "escudo_digital": {
+      "fonte": "ual1",
+      "clipe": "Interact",
+      "velocidade": 0.727,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Escudo digital",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "confiante"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "chama_do_dragao": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Shoot",
+      "velocidade": 0.204,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chama do dragão",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "grito"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "disco_solar": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 0.487,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Disco solar",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "jardim_de_alfea": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Enter",
+      "velocidade": 0.34,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Jardim de Alfea",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "pulso_sonoro": {
+      "fonte": "ual1",
+      "clipe": "Idle_Torch_Loop",
+      "velocidade": 1.1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Pulso sonoro",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "mare_de_morphix": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 0.72,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Maré de Morphix",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.3,
+            "confiante"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "broto_na_palma": {
+      "fonte": "ual1",
+      "clipe": "Spell_Simple_Enter",
+      "velocidade": 0.34,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Broto na palma",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "mix_galactico": {
+      "fonte": "ual1",
+      "clipe": "Dance_Loop",
+      "velocidade": 1,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Mix galáctico",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "equilibrio_de_zen": {
+      "fonte": "ual2",
+      "clipe": "Sword_Regular_A_Rec",
+      "velocidade": 0.47,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Equilíbrio de Zen",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "confiante"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "diagnostico_orbital": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "velocidade": 0.78,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Diagnóstico orbital",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "confiante"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "chuva_de_migalhas": {
+      "fonte": "ual1",
+      "clipe": "Jump_Start",
+      "velocidade": 0.55,
+      "no_lugar": true,
+      "olhar": "frente",
+      "acao": {
+        "rotulo": "Chuva de migalhas",
+        "expressoes": [
+          [
+            0,
+            "neutro"
+          ],
+          [
+            0.32,
+            "sorriso"
+          ],
+          [
+            0.91,
+            "sorriso"
+          ]
+        ]
+      }
+    },
+    "sentado_comendo": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Idle_Loop",
+      "tronco": {
+        "fonte": "ual2",
+        "clipe": "Consume"
+      }
+    },
+    "sentado_pegando": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Idle_Loop",
+      "tronco": {
+        "fonte": "ual1",
+        "clipe": "PickUp_Table"
+      }
+    },
+    "correr": {
+      "fonte": "ual1",
+      "clipe": "Jog_Fwd_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "conversar": {
+      "fonte": "ual1",
+      "clipe": "Idle_Talking_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "beber": {
+      "fonte": "ual1",
+      "clipe": "Idle_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "tronco": {
+        "fonte": "ual2",
+        "clipe": "Consume"
+      }
+    },
+    "no_telefone": {
+      "fonte": "ual2",
+      "clipe": "Idle_TalkingPhone_Loop",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "nadar": {
+      "fonte": "ual1",
+      "clipe": "Swim_Fwd_Loop",
+      "no_lugar": true
+    },
+    "boiar": {
+      "fonte": "ual1",
+      "clipe": "Swim_Idle_Loop"
+    },
+    "sentado_jogando": {
+      "fonte": "ual1",
+      "clipe": "Sitting_Idle_Loop",
+      "tronco": {
+        "fonte": "ual1",
+        "clipe": "Driving_Loop"
+      }
+    },
+    "debrucado": {
+      "fonte": "ual2",
+      "clipe": "Idle_Rail_Loop"
+    },
+    "pronto": {
+      "fonte": "ual1",
+      "clipe": "Sword_Idle"
+    },
+    "raquetada": {
+      "fonte": "ual2",
+      "clipe": "Sword_Regular_A"
+    },
+    "mirar_taco": {
+      "fonte": "ual2",
+      "clipe": "Idle_Rail_Loop",
+      "tronco": {
+        "fonte": "ual1",
+        "clipe": "Push_Loop"
+      }
+    },
+    "pegar_mesa": {
+      "fonte": "ual1",
+      "clipe": "PickUp_Table"
+    },
+    "deitado": {
+      "fonte": "ual2",
+      "clipe": "LayToIdle",
+      "ate": 0.15
+    },
+    "andar_solene": {
+      "fonte": "ual1",
+      "clipe": "Walk_Formal_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "andar_carregando": {
+      "fonte": "ual2",
+      "clipe": "Walk_Carry_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "trote": {
+      "fonte": "ual1",
+      "clipe": "Jog_Fwd_Loop",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "sim": {
+      "fonte": "ual2",
+      "clipe": "Yes",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "chamar_da_grade": {
+      "fonte": "ual2",
+      "clipe": "Idle_Rail_Call",
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "arremessar": {
+      "fonte": "ual2",
+      "clipe": "OverhandThrow",
+      "no_lugar": true,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "vibrar": {
+      "fonte": "cmu",
+      "clipe": "79_69",
+      "de": 0.9,
+      "ate": 6.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "piso": -0.055
+    },
+    "alegria": {
+      "fonte": "cmu",
+      "clipe": "80_43",
+      "de": 0.6,
+      "ate": 7.4,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "piso": -0.042
+    },
+    "rir": {
+      "fonte": "cmu",
+      "clipe": "79_70",
+      "de": 0.9,
+      "ate": 5.9,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "piso": -0.036
+    },
+    "musculos": {
+      "fonte": "cmu",
+      "clipe": "79_94",
+      "de": 1.6,
+      "ate": 7.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "piso": -0.022
+    },
+    "pular_de_alegria": {
+      "fonte": "cmu",
+      "clipe": "13_39",
+      "de": 0.4,
+      "ate": 2.4,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "acenar": {
+      "fonte": "cmu",
+      "clipe": "141_16",
+      "de": 0.05,
+      "ate": 2.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "piso": -0.054
+    },
+    "acenar_alto": {
+      "fonte": "cmu",
+      "clipe": "143_25",
+      "de": 0.4,
+      "ate": 4.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "piso": -0.036
+    },
+    "reverencia": {
+      "fonte": "cmu",
+      "clipe": "113_02",
+      "de": 0.2,
+      "ate": 3.2
+    },
+    "aperto_a": {
+      "fonte": "cmu",
+      "clipe": "18_01",
+      "de": 0.05,
+      "ate": 1.75,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "aperto_b": {
+      "fonte": "cmu",
+      "clipe": "19_01",
+      "de": 0.05,
+      "ate": 1.75,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "trocar_peso": {
+      "fonte": "cmu",
+      "clipe": "77_02",
+      "de": 1.4,
+      "ate": 7.4,
+      "laco": 1.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "piso": -0.048
+    },
+    "chegar_correndo": {
+      "fonte": "cmu",
+      "clipe": "104_09",
+      "de": 0.9,
+      "ate": 2.9,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "mostrar_cartao": {
+      "fonte": "cmu",
+      "clipe": "13_27",
+      "de": 16.9,
+      "ate": 19.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "apontar_saida": {
+      "fonte": "cmu",
+      "clipe": "13_26",
+      "de": 19.4,
+      "ate": 22.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "sinal_var": {
+      "fonte": "cmu",
+      "clipe": "28_01",
+      "de": 17.0,
+      "ate": 19.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "reclamar": {
+      "fonte": "cmu",
+      "clipe": "80_48",
+      "de": 3.2,
+      "ate": 8.3,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "bracos_abertos": {
+      "fonte": "cmu",
+      "clipe": "18_10",
+      "de": 3.4,
+      "ate": 5.6,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "inconformado": {
+      "fonte": "cmu",
+      "clipe": "79_72",
+      "de": 0.5,
+      "ate": 5.2,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "andar_triste": {
+      "fonte": "cmu",
+      "clipe": "82_10",
+      "de": 1.45,
+      "ate": 2.55,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente",
+      "no_lugar": true
+    },
+    "desmaiado": {
+      "fonte": "ual1",
+      "clipe": "Death01",
+      "no_lugar": true
+    },
+    "agachar_levantar": {
+      "fonte": "cmu",
+      "clipe": "115_07",
+      "de": 0.35,
+      "ate": 1.75,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "agachar_levantar_b": {
+      "fonte": "cmu",
+      "clipe": "115_08",
+      "de": 0.45,
+      "ate": 2.0,
+      "endireitar": {
+        "J_Bip_C_UpperChest": 0.5
+      },
+      "olhar": "frente"
+    },
+    "trote_carregando": {
+      "fonte": "ual1",
+      "clipe": "Jog_Fwd_Loop",
+      "tronco": {
+        "fonte": "ual2",
+        "clipe": "Walk_Carry_Loop"
+      },
+      "olhar": "frente"
+    },
+    "boxe_guarda": {
+      "fonte": "cmu",
+      "clipe": "13_17",
+      "de": 23.6,
+      "ate": 27.2,
+      "laco": 0.5,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_guarda_2": {
+      "fonte": "cmu",
+      "clipe": "14_02",
+      "de": 9.6,
+      "ate": 13.6,
+      "laco": 0.5,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_jab": {
+      "fonte": "cmu",
+      "clipe": "14_01",
+      "de": 14.95,
+      "ate": 15.65,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_direto": {
+      "fonte": "cmu",
+      "clipe": "14_01",
+      "de": 21.5,
+      "ate": 22.25,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_gancho": {
+      "fonte": "cmu",
+      "clipe": "14_01",
+      "de": 24.05,
+      "ate": 24.8,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_upper": {
+      "fonte": "cmu",
+      "clipe": "17_10",
+      "de": 17.4,
+      "ate": 18.55,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_corpo": {
+      "fonte": "cmu",
+      "clipe": "13_17",
+      "de": 18.0,
+      "ate": 18.9,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_um_dois": {
+      "fonte": "cmu",
+      "clipe": "14_02",
+      "de": 28.9,
+      "ate": 29.95,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_tres": {
+      "fonte": "cmu",
+      "clipe": "14_02",
+      "de": 30.85,
+      "ate": 32.2,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_tres_2": {
+      "fonte": "cmu",
+      "clipe": "14_02",
+      "de": 42.85,
+      "ate": 44.15,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_gancho_direto": {
+      "fonte": "cmu",
+      "clipe": "14_03",
+      "de": 16.65,
+      "ate": 17.65,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_corpo_upper": {
+      "fonte": "cmu",
+      "clipe": "14_03",
+      "de": 28.85,
+      "ate": 30.2,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_gancho_d": {
+      "fonte": "cmu",
+      "clipe": "14_02",
+      "de": 40.9,
+      "ate": 41.75,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_upper_2": {
+      "fonte": "cmu",
+      "clipe": "14_03",
+      "de": 20.3,
+      "ate": 21.2,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_direto_2": {
+      "fonte": "cmu",
+      "clipe": "14_03",
+      "de": 33.6,
+      "ate": 34.5,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_bloqueio": {
+      "fonte": "cmu",
+      "clipe": "13_17",
+      "de": 26.2,
+      "ate": 27.1,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_esquiva": {
+      "fonte": "cmu",
+      "clipe": "14_03",
+      "de": 8.0,
+      "ate": 9.35,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "boxe_pendulo": {
+      "fonte": "cmu",
+      "clipe": "13_17",
+      "de": 19.85,
+      "ate": 20.95,
+      "olhar": "frente",
+      "prumo": false
+    },
+    "apanhar_cabeca": {
+      "fonte": "ual1",
+      "clipe": "Hit_Head",
+      "no_lugar": true,
+      "prumo": false
+    },
+    "apanhar_peito": {
+      "fonte": "ual1",
+      "clipe": "Hit_Chest",
+      "no_lugar": true,
+      "prumo": false
+    },
+    "apanhar_forte": {
+      "fonte": "ual2",
+      "clipe": "Hit_Knockback",
+      "no_lugar": true,
+      "prumo": false
+    },
+    "nocaute": {
+      "fonte": "ual1",
+      "clipe": "Death01",
+      "no_lugar": true,
+      "prumo": false
+    },
+    "levantar_do_chao": {
+      "fonte": "ual2",
+      "clipe": "LayToIdle",
+      "no_lugar": true,
+      "prumo": false
+    }
+  }
+}

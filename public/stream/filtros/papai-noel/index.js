@@ -391,7 +391,10 @@ export async function criar(m) {
     acao(id, now) {
       if (id === "hoho") hoho(now)
     },
-    quer: () => ({ rosto: true, maos: true, ombros: "sempre", corpo: st.opts.casaco, tronco: st.opts.casaco }),
+    // The shoulders at the engine's ~15 a second (they ride his head between answers): every frame ("sempre") kept
+    // the body's tracker running flat out beside the face's and the hands', and the camera stuttered on the live
+    // (2026-12-10).
+    quer: () => ({ rosto: true, maos: true, ombros: true, corpo: st.opts.casaco, tronco: st.opts.casaco }),
     // Ho ho ho: a hand low under his chin, near the middle (his belly), held 0.5 s; then not again for 5 s.
     maos(r, now) {
       const fl = m.faceLm

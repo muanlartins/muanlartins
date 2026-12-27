@@ -34,7 +34,7 @@ const T = {
   unread: "Comecei do zero. Os números entram depois da primeira live.",
   helped: "O save está com modo assistência ou variantes ligados.",
   references: "Referências e como a gente montou o roteiro",
-  story: "Como Celeste foi feito, e a história de cada capítulo que eu terminei",
+  story: "Como Celeste foi feito, e a história de cada capítulo",
   deaths: "Onde eu mais morri",
   days: "Mortes por dia",
   lives: "Lives",

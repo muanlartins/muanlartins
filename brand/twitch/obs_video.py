@@ -21,7 +21,7 @@ from obs_shorts import CAMERA, MIC, MONITOR, OBS, TRACK_ALL, TRACK_MIC, TRACK_ST
 
 W, H = 1920, 1080
 CANVAS = (W, H)
-FOLDER = "C:\\\\Users\\\\muanl\\\\Videos\\\\Comentados"
+FOLDER = "D:\\\\Videos\\\\Comentados"  # the recordings HD since 2026-12-11
 # The live's camera hole (obs.py, jogo.html), so the videos look like the lives.
 CAMERA_AT, CAMERA_SIZE = (44, 740), (480, 270)
 
@@ -109,5 +109,5 @@ if __name__ == "__main__":
     (profile / "basic.ini").write_text(PROFILE, encoding="utf-8")
     (profile / "recordEncoder.json").write_text(json.dumps(ENCODER), encoding="utf-8")
     (OBS / "scenes" / "Video.json").write_text(json.dumps(collection, ensure_ascii=False, indent=2), encoding="utf-8")
-    Path("/mnt/c/Users/muanl/Videos/Comentados").mkdir(exist_ok=True)
+    Path("/mnt/d/Videos/Comentados").mkdir(exist_ok=True)
     print(f"Perfil e cenas Vídeo escritos em {OBS}; gravações em Videos\\Comentados.")

@@ -10,8 +10,10 @@ Windows starts it at login ("Narrador muanlartins.vbs" in the Startup folder run
 ~/.cache/muanlartins/narrador.log). Runs in WSL on the GPU, from anywhere (it moves into Applio's folder to
 import it), and keeps the models loaded.
 
-    POST /falar {"texto", "voz"?}             the WAV; Galvão when no voice is given. Each line is kept, so
+    POST /falar {"texto", "voz"?, "tom"?}     the WAV; Galvão when no voice is given. Each line is kept, so
                                               the openers the overlay asks for when it loads come back at once.
+                                              `tom` (the podium's: abertura, anuncio, suspense, campeao, medalhas,
+                                              ouro, final): performed instead of read (interpretacao.py).
     POST /gravacao {"id", "dados", "voz"?}    a recording (base64, any format ffmpeg reads): {"texto", "audio"},
                                               the transcript and the WAV (base64), loudness-normalized.
     GET /                                     says it's up.
@@ -36,6 +38,7 @@ from pathlib import Path
 from threading import Lock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import interpretacao  # noqa: E402
 from windows import PROGRAMS, TEMP, run, to_windows  # noqa: E402
 
 APPLIO = Path.home() / ".local" / "share" / "applio"
@@ -64,7 +67,7 @@ PICO = 0.7
 # A recording can be anything from a whisper to a shout: EBU R128 brings it to the lines' loudness.
 LOUDNORM = "loudnorm=I=-16:TP=-2:LRA=11"
 CACHE = Path.home() / ".cache" / "muanlartins" / "narrador"
-PORT = 8788
+PORT = int(os.environ.get("NARRADOR_PORTA", 8788))
 # The overlay is served by the site; Chrome asks before a public page reaches a local address.
 ORIGINS = {"https://muanlartins.com.br", "https://muanlartins.com", "http://localhost:3000", "http://localhost:8130"}
 
@@ -107,6 +110,28 @@ def falar(texto: str, voz: str = "galvao") -> Path:
         sf.write(Path(tmp) / "pronta.wav", audio * (PICO / max(float(np.abs(audio).max()), 1e-6)), taxa, subtype="PCM_16")
         (Path(tmp) / "pronta.wav").replace(saida)
     return saida
+
+
+def interpretar(texto: str, tom: str) -> Path:
+    """Galvão's line performed in `tom` (interpretacao.py), as a WAV, rendered once; read as ever if that fails."""
+    chave = f"tom {tom} {interpretacao.VERSAO}\n{texto}"
+    saida = CACHE / f"{hashlib.sha256(chave.encode()).hexdigest()[:20]}.wav"
+    if saida.exists():
+        return saida
+    try:
+        with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
+            tmp = Path(tmp)
+            subprocess.run([str(interpretacao.PYTHON), interpretacao.__file__, tom, str(tmp / "base.wav"), str(tmp / "plano.json")],
+                           input=texto, text=True, check=True, timeout=25)
+            converter(tmp / "base.wav", tmp / "voz.wav", "galvao")
+            audio, taxa = sf.read(tmp / "voz.wav", dtype="float32")
+            audio = interpretacao.finalizar(audio, taxa, json.loads((tmp / "plano.json").read_text()))
+            sf.write(tmp / "pronta.wav", audio * (PICO / max(float(np.abs(audio).max()), 1e-6)), taxa, subtype="PCM_16")
+            (tmp / "pronta.wav").replace(saida)
+        return saida
+    except Exception as erro:
+        print(f"interpretação falhou ({tom}): {erro}", flush=True)
+        return falar(texto)
 
 
 def transcrever(wav: Path) -> str:
@@ -169,8 +194,9 @@ class Pedido(BaseHTTPRequestHandler):
                 corpo = json.dumps({"texto": palavras, "audio": base64.b64encode(wav.read_bytes()).decode()})
                 return self.responder(200, corpo.encode(), "application/json")
             texto = str(pedido["texto"]).strip()[:400]
-            audio = falar(texto, pedido.get("voz") or "galvao").read_bytes()
-            print(f"{time.time() - inicio:4.1f}s  {pedido.get('voz') or 'galvao'}: {texto}", flush=True)
+            voz, tom = pedido.get("voz") or "galvao", pedido.get("tom")
+            audio = (interpretar(texto, tom) if voz == "galvao" and tom in interpretacao.TONS else falar(texto, voz)).read_bytes()
+            print(f"{time.time() - inicio:4.1f}s  {voz}{f' ({tom})' if tom else ''}: {texto}", flush=True)
             self.responder(200, audio, "audio/wav")
         except Exception as erro:  # a bad line mustn't take the narrator down mid-live
             print(f"erro: {erro}", flush=True)

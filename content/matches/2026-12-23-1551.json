@@ -1,0 +1,105 @@
+{
+  "id": "2026-12-23-1551",
+  "start": "2026-12-23T18:44:15.733Z",
+  "end": "2026-12-23T19:00:57.856Z",
+  "startRanks": {
+    "1v1": {
+      "tier": "platinum-2",
+      "division": 4,
+      "mmr": 746
+    },
+    "2v2": {
+      "tier": "champion-1",
+      "division": 4,
+      "mmr": 1163
+    },
+    "3v3": {
+      "tier": "champion-1",
+      "division": 2,
+      "mmr": 1099
+    }
+  },
+  "outputs": [],
+  "matches": [
+    {
+      "id": "D1678B5211F1FF00DE5E27978C50DEBA",
+      "start": "2026-12-23T18:44:15.733Z",
+      "at": "2026-12-23T18:50:53.520Z",
+      "mode": "1v1",
+      "playlist": 10,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        4,
+        5
+      ],
+      "overtime": false,
+      "me": {
+        "score": 994,
+        "goals": 4,
+        "assists": 0,
+        "saves": 4,
+        "shots": 8,
+        "touches": 66,
+        "demos": 1
+      },
+      "mates": [],
+      "rank": {
+        "tier": "platinum-2",
+        "division": 4,
+        "mmr": 746
+      },
+      "points": -10,
+      "mmr": 736
+    },
+    {
+      "id": "E49461AE11F1FF011F44DAA7CE788AEF",
+      "start": "2026-12-23T18:51:54.726Z",
+      "at": "2026-12-23T19:00:57.856Z",
+      "mode": "1v1",
+      "playlist": 10,
+      "ranked": true,
+      "result": "loss",
+      "left": false,
+      "score": [
+        7,
+        8
+      ],
+      "overtime": true,
+      "me": {
+        "score": 1165,
+        "goals": 7,
+        "assists": 0,
+        "saves": 1,
+        "shots": 13,
+        "touches": 98,
+        "demos": 0
+      },
+      "mates": [],
+      "rank": {
+        "tier": "platinum-2",
+        "division": 3,
+        "mmr": 736
+      },
+      "points": -10,
+      "mmr": 726
+    }
+  ],
+  "ranks": [
+    {
+      "at": "2026-12-23T18:51:08.887Z",
+      "mode": "1v1",
+      "tier": "platinum-2",
+      "division": 3,
+      "mmr": 736
+    },
+    {
+      "at": "2026-12-23T19:01:25.966Z",
+      "mode": "1v1",
+      "tier": "platinum-2",
+      "division": 3,
+      "mmr": 726
+    }
+  ]
+}

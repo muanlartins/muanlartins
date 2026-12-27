@@ -107,7 +107,9 @@ function fimDePartida(el, { aoMostrar = () => {} } = {}) {
   let mostrando = false
   let atual = null
   let ouvido = 0
-  const tile = (valor, nome) => `<div class="tile"><span class="valor">${valor}</span><span class="rotulo">${nome}</span></div>`
+  // a short name too, for Conversa's card squeezed beside the Discord call (stream.css, .com-call)
+  const tile = (valor, nome, curto = nome) =>
+    `<div class="tile"><span class="valor">${valor}</span><span class="rotulo"><span class="longo">${nome}</span><span class="curto">${curto}</span></span></div>`
   const pct = (a, b) => (b ? `${Math.round((100 * a) / b)}%` : "–")
   function desenhar(d) {
     const { result, score } = d.fim
@@ -120,14 +122,14 @@ function fimDePartida(el, { aoMostrar = () => {} } = {}) {
       const rodadas = d.rodadas || 0
       titulo = ["Fim de partida", d.modo, d.mapa, d.agente].filter(Boolean).join(" · ")
       tiles =
-        tile(`${m.kills ?? 0}<span class="accent">/</span>${m.deaths ?? 0}<span class="accent">/</span>${m.assists ?? 0}`, "Abates / mortes / assist.") +
+        tile(`${m.kills ?? 0}<span class="accent">/</span>${m.deaths ?? 0}<span class="accent">/</span>${m.assists ?? 0}`, "Abates / mortes / assist.", "K / D / A") +
         tile(rodadas ? Math.round((m.score ?? 0) / rodadas) : "–", "ACS") +
         tile(pct(m.headshots ?? 0, tiros), "Na cabeça") +
-        tile(m.firstKills ?? 0, "Primeiros abates") +
-        tile(rodadas ? Math.round((m.damage ?? 0) / rodadas) : "–", "Dano por rodada")
+        tile(m.firstKills ?? 0, "Primeiros abates", "1º abate") +
+        tile(rodadas ? Math.round((m.damage ?? 0) / rodadas) : "–", "Dano por rodada", "Dano/rodada")
     } else {
       titulo = ["Fim de partida", d.modo && (d.modo.includes(" ") || d.modo === "Hoops" ? d.modo : `Ranqueada ${d.modo}`)].filter(Boolean).join(" · ")
-      tiles = NUMEROS_RL.map(([k, nome]) => tile(d.me?.[k] ?? 0, nome)).join("")
+      tiles = NUMEROS_RL.map(([k, nome]) => tile(d.me?.[k] ?? 0, nome, CURTO[k])).join("")
     }
     el.classList.toggle("valorant", d.jogo === "valorant")
     el.innerHTML = `<p class="eyebrow">${titulo}</p>

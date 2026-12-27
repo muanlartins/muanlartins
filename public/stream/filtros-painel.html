@@ -25,10 +25,35 @@
       (until 2026-11-18 it came on by itself through December, which kept the camera and the face tracker running
       every live of the month). "Trenó no fundo" (opcoes.treno, off until he turns it on) has Santa's sleigh fly behind
       him now and then (treno.js), opening the camera only for its pass; "Passar o trenó" sends one now ({ treno:
-      "agora" }). The dock is where the choice
+      "agora" }). "Cinema no gesto" (opcoes.cinemaGesto, off until he turns it on) has the page watch for Absolute
+      Cinema's gesture with any filter or none (filtros/cinema/gesto.js), the camera kept open for it. The page's signals
+      for the Efeitos dock (its moment's filter ready, the gesture seen) come through the storage this dock shares with
+      it ("filtros:sinal") and go on over obs-websocket as a CustomEvent ({ filtros: { tipo, em, … } }). The dock is where the choice
       lives and the filter isn't kept on: opening OBS always starts with none, with the last one picked ready in
       the dropdown (the switches are kept too). The OBS websocket password is kept in the dock's storage;
       #obs=<password> in the URL fills it.
+
+      Scenes with a filter of their own (Luan, 2026-12-04; CENAS below): "Terapia" puts on the Terapeuta (Freud),
+      "Campeonato" the Narrador, "Aula" the Professor and "Tribunal" the Juiz (2026-12-18) as OBS goes to them (obs-websocket's CurrentProgramSceneChanged), with his switches;
+      leaving for a scene without one puts back what was on before (none included), unless he changed the filter
+      meanwhile, which then stays. In Terapia the Terapeuta comes without its consultório behind him (CENA_OPCOES:
+      the scene is the consultório already); elsewhere its switch is his. In Terapia and Aula the page cuts him out
+      of the camera (`recorte`, 2026-12-06), so he stands inside the scene's room instead of in a camera box.
+      The Torcedor (filtros/torcedor/) asks whom he wears (opcoes.torcedor), only from what he types (Luan,
+      2026-12-11: no names picked beforehand): a box suggesting, as he types, the viewers who ever watched a live (the
+      Σ API's audience through the filters' server, /sigma/audiencia) and the ready-made characters of every universe
+      (torcedor3d/famosos.js, as the creator lists them: `p:<id>`), or any login typed; and those characters under it
+      as a gallery by universe.
+
+      "Voz no microfone" (2026-12-11, Luan: "filtros de voz que sejam engraçados"): the voices of vozes.js, sent to
+      the Microfone's "Voz" filter in OBS (brand/twitch/obs.py, VOICE: our own VST effect, scripts/vozes/) as its
+      settings, then turned on. A dropdown like the filter's since 2026-12-11 (Luan: "deveria ser um dropdown tal qual
+      os filtros da câmera"; a grid of buttons until then): picking a voice turns it on, its power button turns it off
+      (his own voice) and the last one picked back on. A voice picked here wins; without one, the camera filter on
+      brings its own when it has one (vozes.js's `filtro`: the John's Gigante, the Elfo's, Papai Noel's, the Grinch's)
+      while "Voz do filtro" is on (opcoes.vozFiltro, on by default), and the dropdown shows it. Only the last pick is
+      kept, ready in the dropdown (state.vozUltima): OBS opens with his own voice.
+      Sent only when it changes (a new voice clears the effect's echo and delay), and again after a reconnect.
     -->
     <style>
       html,
@@ -90,13 +115,13 @@
         box-shadow: 0 0 0 2px rgb(244 245 247 / 0.35);
       }
 
-      /* The filter: the dropdown and the power button beside it. */
+      /* The filter and the voice: each a dropdown with its power button beside it. */
       .escolha {
         position: relative;
         display: flex;
         gap: 6px;
       }
-      #filtro {
+      .seletor {
         flex: 1;
         min-width: 0;
         display: flex;
@@ -104,11 +129,11 @@
         gap: 10px;
         padding: 8px 10px;
       }
-      #filtro .nome {
+      .seletor .nome {
         flex: 1;
         min-width: 0;
       }
-      #filtro .nome b {
+      .seletor .nome b {
         display: block;
         font-size: 17px;
         font-weight: 500;
@@ -116,12 +141,12 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      #filtro .nome small {
+      .seletor .nome small {
         display: block;
         color: rgb(244 245 247 / 0.6);
         font-size: 12px;
       }
-      #filtro::after {
+      .seletor::after {
         content: "";
         flex: none;
         width: 8px;
@@ -132,17 +157,17 @@
         transform: rotate(45deg);
         transition: transform 0.15s;
       }
-      #filtro[aria-expanded="true"]::after {
+      .seletor[aria-expanded="true"]::after {
         transform: translateY(4px) rotate(225deg);
       }
-      .escolha.desligado #filtro {
+      .escolha.desligado .seletor {
         background: rgb(0 47 167 / 0.2);
       }
-      .escolha.desligado #filtro .icone {
+      .escolha.desligado .seletor .icone {
         filter: grayscale(1);
         opacity: 0.55;
       }
-      #ligar {
+      .liga {
         flex: none;
         width: 64px;
         display: grid;
@@ -154,7 +179,7 @@
         text-transform: uppercase;
         text-align: center;
       }
-      #ligar svg {
+      .liga svg {
         width: 22px;
         height: 22px;
       }
@@ -275,6 +300,83 @@
       .opcoes button.active::before {
         background: var(--klein-claro) radial-gradient(circle at 19px 50%, var(--paper) 5px, transparent 5.5px);
       }
+      /* The Torcedor's person: a login box, then the latest picked. */
+      .quem input {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.4);
+        padding: 9px 10px;
+        width: 100%;
+      }
+      .quem input:focus-visible {
+        outline: 2px solid var(--paper);
+      }
+      .quem-agora {
+        margin: 0 0 8px;
+        color: rgb(244 245 247 / 0.75);
+        font-size: 13px;
+      }
+      .quem-agora b {
+        color: var(--paper);
+      }
+      /* the suggestions open under the box, as the filters' list does under its button */
+      .quem-caixa {
+        position: relative;
+      }
+      .quem .lista [role="option"] small {
+        margin-left: auto;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+        text-align: right;
+      }
+      .quem details {
+        margin-top: 12px;
+      }
+      .quem summary {
+        color: rgb(244 245 247 / 0.75);
+        font-size: 13px;
+        cursor: pointer;
+      }
+      .universos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+        margin: 8px 0;
+      }
+      .universos button {
+        font-size: 12px;
+        padding: 4px 8px;
+      }
+      .prontos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+        gap: 6px;
+      }
+      .prontos button {
+        display: grid;
+        justify-items: center;
+        align-content: start;
+        gap: 4px;
+        padding: 6px 4px;
+        font-size: 12px;
+        line-height: 1.2;
+        text-align: center;
+      }
+      .prontos .icone {
+        width: 64px;
+        height: 64px;
+      }
+      .prontos small {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 11px;
+      }
+      .quem .vazio {
+        margin: 6px 0 0;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
       /* The cars' paint: colour swatches, then the decals. */
       .pintura {
         margin-top: 12px;
@@ -351,8 +453,8 @@
 
     <h2 id="rotulo">Filtro da câmera</h2>
     <div class="escolha" id="escolha">
-      <button id="filtro" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rotulo filtro"></button>
-      <button id="ligar" aria-pressed="false" title="Ligar ou desligar o filtro escolhido">
+      <button id="filtro" class="seletor" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rotulo filtro"></button>
+      <button id="ligar" class="liga" aria-pressed="false" title="Ligar ou desligar o filtro escolhido">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
           <path d="M12 3v8" />
           <path d="M6.3 6.8a8 8 0 1 0 11.4 0" />
@@ -372,17 +474,56 @@
         <h3>Decalque animado</h3>
         <div class="decalques" id="decalques"></div>
       </div>
+      <div class="pintura quem" id="quem" hidden>
+        <h3><label for="quem-busca">Quem eu viro</label></h3>
+        <p class="quem-agora" id="quem-agora" aria-live="polite"></p>
+        <div class="quem-caixa">
+          <input id="quem-busca" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="quem-sugestoes" placeholder="Login ou personagem" autocomplete="off" spellcheck="false" />
+          <ul class="lista" id="quem-sugestoes" role="listbox" aria-label="Sugestões" hidden></ul>
+        </div>
+        <details id="quem-prontos">
+          <summary>Personagens prontos</summary>
+          <div class="universos" id="quem-universos" role="group" aria-label="Universo"></div>
+          <div class="prontos" id="quem-grade"></div>
+        </details>
+      </div>
       <div id="dicas"></div>
     </section>
 
+    <h2 id="rotulo-voz">Voz no microfone</h2>
+    <div class="escolha" id="escolha-voz">
+      <button id="voz" class="seletor" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="rotulo-voz voz"></button>
+      <button id="ligar-voz" class="liga" aria-pressed="false" title="Ligar ou desligar a voz escolhida">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M12 3v8" />
+          <path d="M6.3 6.8a8 8 0 1 0 11.4 0" />
+        </svg>
+        <span id="ligar-voz-texto">Ligar</span>
+      </button>
+      <ul class="lista" id="lista-voz" role="listbox" aria-labelledby="rotulo-voz" tabindex="-1" hidden></ul>
+    </div>
+    <div class="opcoes"><button id="vozFiltro">Voz do filtro</button></div>
+    <p class="note" id="voz-nota"></p>
+
     <div class="geral">
-      <div class="opcoes"><button id="sons">Sons dos filtros</button><button id="gorro">Gorro de Natal</button><button id="treno">Trenó no fundo</button><button id="trenoAgora">Passar o trenó</button></div>
+      <div class="opcoes"><button id="sons">Sons dos filtros</button><button id="gorro">Gorro de Natal</button><button id="treno">Trenó no fundo</button><button id="trenoAgora">Passar o trenó</button><button id="cinemaGesto">Cinema no gesto</button></div>
       <details>
         <summary>Conexão com o OBS</summary>
         <input id="password" type="password" placeholder="Senha do obs-websocket" autocomplete="off" />
       </details>
     </div>
 
+    <!-- The filters' modules are read here too (their `filtros` entries), and some import "three" at the top (the
+         Torcedor's, 2026-12-05): without filtros.html's import map that import failed, the list never came and the
+         dock never reached OBS. -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
     <script type="module">
       // Every filter, in the dropdown's order, grouped by `jogo`, from the filters' own folders (filtros/index.js; a
       // look on its own comes from filtros/visuais.js): filtros.html's id, its picture (`rosto`, an agent's face from
@@ -390,6 +531,10 @@
       // game, or none), its switches (`opcoes`, [id, name]) and its gestures (`gestos`, [ability, how]). Those marked
       // `fora` stay off the dock (Pop and the lens).
       const FILTROS = (await (await import("./filtros/index.js")).lista()).filter((f) => !f.fora)
+      // The Torcedor's ready-made characters (famosos.js) and where the kit's pictures are (receita.js).
+      const { catalogoDoKit, famosos: listaDeFamosos, idDoPersonagem, PREFIXO } = await import("./torcedor3d/famosos.js")
+      const { urlDoKit } = await import("./torcedor3d/receita.js")
+      const { VOZES, vozDe, vozDoFiltro, chunk } = await import("./vozes.js")
       // The cars' paints ([id, name, swatch]; the page has the colours it draws) and decals ([id, name]).
       const CORES = [
         ["laranja", "Laranja", "#ff4205"],
@@ -415,11 +560,20 @@
         montanha:
           '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M13 7l2.75 5-1.45-.8-1.3 1.4-1.4-1.4-1.35.8Z"/><path d="M9.54 13.3l2.06-.8 1.4 1.4 1.3-1.4 2.17.8L24 27H2Z"/><path d="M21.5 12.5l1.82 3.1-1-.5-.82.9-.9-.9-.92.5Z"/><path d="M19.87 16.8l.73-.5.9.9.8-.9 1.7.5L30 27H16Z"/></svg>',
         fone: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 18v-3a10 10 0 0 1 20 0v3"/><rect x="3.5" y="16" width="6" height="9" rx="2.5" fill="currentColor"/><rect x="22.5" y="16" width="6" height="9" rx="2.5" fill="currentColor"/><path d="M25.5 25c0 2.6-2.6 4-6.5 4h-3"/><circle cx="14.5" cy="29" r="1.6" fill="currentColor"/></svg>',
+        // The mime: a face under a tilted beret, arched brows, a line through each eye, small lips.
+        mimico: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5c2-4.2 6.4-6 11.3-5.3 3.6.5 6.5 2.3 7.7 4.6-6.2-1.7-12.8-1.4-19 .7Z" fill="currentColor" stroke="none"/><path d="M20 3.6l.6-1.6"/><path d="M8 12.5v5.5c0 5.6 3.6 10 8 10s8-4.4 8-10v-5.5"/><path d="M10.6 14.2q1.6-1.6 3.2 0M18.2 14.2q1.6-1.6 3.2 0"/><path d="M12.2 15.5v6M19.8 15.5v6" stroke-width="1.2"/><path d="M14 24q2 1.4 4 0q-2-1.2-4 0Z" fill="currentColor"/></svg>',
+        // The Professor: half-moon glasses low on a face, a stick of chalk held up beside it.
+        juiz: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 15V11a7.5 7.5 0 0 1 15 0v4"/><path d="M12 13.5q4-2.5 8 0"/><circle cx="7.5" cy="16" r="2"/><circle cx="7" cy="20.5" r="2"/><circle cx="7.5" cy="25" r="2"/><circle cx="24.5" cy="16" r="2"/><circle cx="25" cy="20.5" r="2"/><circle cx="24.5" cy="25" r="2"/><path d="M13 27l3-3 3 3"/></svg>',
+        professor: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="13" r="8.5"/><path d="M6.8 15.5h4.6a2.4 2.4 0 0 1-4.6 0ZM14.6 15.5h4.6a2.4 2.4 0 0 1-4.6 0ZM11.4 15.6q1.6-1 3.2 0"/><path d="M8.5 25.5q4.5 3 9 0" /><path d="M24.5 10.5l3.6-6.2" stroke-width="3.2"/><path d="M28.6 3.4l.6-1" stroke-width="2.2"/></svg>',
         // Freud: round glasses over a full beard.
         freud: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10.5" cy="11" r="4.2"/><circle cx="21.5" cy="11" r="4.2"/><path d="M14.7 10.4q1.3-1.4 2.6 0M6.3 10.5H3.5M25.7 10.5h2.8"/><path d="M6 17c0 7 4.5 12 10 12s10-5 10-12c-2 1.6-5.5 1.8-10 1.8S8 18.6 6 17Z" fill="currentColor" stroke="none"/><path d="M11 20.5q5-2.6 10 0" stroke="var(--navy)" stroke-width="1.6"/></svg>',
         elfo: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 15c0-6 4.6-10 10.5-10 4.3 0 7.3 2.6 9 6.2l-3 .6c-1.3-2-3.3-3.2-5.6-3.2-3.8 0-6.6 2.6-7.2 6.4Z" fill="currentColor" stroke="none"/><circle cx="26.6" cy="14.4" r="2.4"/><path d="M6 15.5h15l-1.6 2.6-1.8-2-1.8 2-1.8-2-1.8 2-1.8-2-1.8 2-1.6-2.6"/><path d="M8.5 21.5 3 17.5l1.4 7.5c.8 2 2.6 2.8 4.4 2.2"/><path d="M12 22c1.2 4 3.3 6.5 6.5 6.5"/><circle cx="14" cy="24.5" r=".6" fill="currentColor" stroke="none"/><circle cx="16.5" cy="25.6" r=".6" fill="currentColor" stroke="none"/></svg>',
         noel: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 13.5c1-6.2 6-9.2 12-8.3l5.6 4.6-2.6 1.2-3-2c-3.2 0-6.2 2-7.4 4.5Z" fill="currentColor" stroke="none"/><circle cx="25.6" cy="11.4" r="2.2" fill="currentColor" stroke="none"/><path d="M5.5 15h18"/><path d="M6 18.5c0 6.3 4.5 10.5 10 10.5s10-4.2 10-10.5c-2.5 1.3-6 1.7-10 1.7S8.5 19.8 6 18.5Z" fill="currentColor" stroke="none"/><path d="M11 21.8q5-2.6 10 0" stroke="var(--navy)" stroke-width="1.6"/></svg>',
+        // A voice of its own (no camera filter brings it): a sound wave.
+        voz: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M4 14v4M9 10v12M14 5v22M19 9v14M24 12v8M28.5 15v2"/></svg>',
         pessoa: '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><circle cx="16" cy="11.5" r="6"/><path d="M5 28c0-6.1 4.9-10 11-10s11 3.9 11 10Z"/></svg>',
+        // The Torcedor: a big round fan's head in a cap, on a small body.
+        torcedor: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 13.5a10 10 0 0 1 20 0Z" fill="currentColor" stroke="none"/><path d="M24 12.5h5" stroke-linecap="round"/><circle cx="16" cy="15" r="9.5"/><circle cx="12.5" cy="16.5" r="1.3" fill="currentColor" stroke="none"/><circle cx="19.5" cy="16.5" r="1.3" fill="currentColor" stroke="none"/><path d="M12.5 20q3.5 2.6 7 0" stroke-linecap="round"/><path d="M9 30c1-3.2 3.6-5 7-5s6 1.8 7 5" stroke-linecap="round"/></svg>',
         carro:
           '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M4 21v-4.5l4-1.5 4.5-4.5h7.5l5 5 3 .8V21h-2.2a3.3 3.3 0 0 0-6.6 0h-7.4a3.3 3.3 0 0 0-6.6 0Z"/><circle cx="9" cy="21.5" r="2.4"/><circle cx="22.4" cy="21.5" r="2.4"/></svg>',
         bola: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="16" cy="16" r="11"/><path d="M16 9.5l5 3.6-1.9 5.9h-6.2L11 13.1Z" fill="currentColor"/><path d="M16 9.5V5M21 13.1l4.6-1.5M19.1 19l2.8 3.9M12.9 19l-2.8 3.9M11 13.1l-4.6-1.5"/></svg>',
@@ -427,9 +581,11 @@
 
       const $ = (id) => document.getElementById(id)
       const KEY = "filtros"
-      // Kept: the password, the last filter picked (what the power button turns on) and the switches.
-      const state = { obsPassword: "", ultimo: FILTROS[0].id, opcoes: {}, ...JSON.parse(localStorage.getItem(KEY) || "{}") }
+      // Kept: the password, the last filter picked (what the power button turns on), the switches and the last voice
+      // picked (what the voice's power button turns on; the voice itself starts off).
+      const state = { obsPassword: "", ultimo: FILTROS[0].id, opcoes: {}, vozUltima: VOZES[0].id, ...JSON.parse(localStorage.getItem(KEY) || "{}") }
       if (!FILTROS.some((f) => f.id === state.ultimo)) state.ultimo = FILTROS[0].id
+      if (!vozDe(state.vozUltima)) state.vozUltima = VOZES[0].id
       const save = () => localStorage.setItem(KEY, JSON.stringify(state))
       // The Santa hat: off unless Luan turns it on, and kept as he left it (2026-11-18: on by itself through December,
       // it kept the camera and the face tracker running every live of the month, ~1 CPU core and GPU besides).
@@ -437,8 +593,13 @@
       // A switch Luan hasn't touched is as its entry says (`opcoes`' third item: Celeste's hair on; off without one).
       const PADROES = Object.fromEntries(FILTROS.flatMap((f) => (f.opcoes || []).filter((o) => o.length > 2).map(([id, , padrao]) => [id, !!padrao])))
       const ligada = (id) => state.opcoes[id] ?? !!PADROES[id]
-      // What the page gets: the switches, with the hat as it is now.
-      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado() })
+      // What the page gets: the switches, with the hat as it is now, and what the scene on the air asks over them
+      // (CENA_OPCOES: in Terapia the room is on the scene already, so not behind him too; Luan, 2026-12-04). Since
+      // 2026-12-06 Terapia and Aula put him inside their room, cut out of the camera (`recorte`: the page keeps only
+      // him, and OBS has no camera under it there); every other scene has the camera as it is.
+      const CENA_OPCOES = { Terapia: { consultorio: false, recorte: true }, Aula: { recorte: true }, Oficina: { recorte: true }, Tribunal: { recorte: true } }
+      let cenaAtual = null
+      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), cinemaGesto: !!state.opcoes.cinemaGesto, recorte: false, ...CENA_OPCOES[cenaAtual] })
       const fromHash = new URLSearchParams(location.hash.slice(1)).get("obs")
       if (fromHash) {
         state.obsPassword = fromHash
@@ -463,7 +624,8 @@
         ws.onmessage = async ({ data }) => {
           const { op, d } = JSON.parse(data)
           if (op === 0) {
-            const identify = { rpcVersion: 1, eventSubscriptions: 0 }
+            // Scenes' events (1 << 2): the program scene changing.
+            const identify = { rpcVersion: 1, eventSubscriptions: 1 << 2 }
             if (d.authentication) {
               const { challenge, salt } = d.authentication
               identify.authentication = await sha256((await sha256(state.obsPassword + salt)) + challenge)
@@ -473,12 +635,19 @@
             ready = true
             status()
             send({ filtro: atual, opcoes: opcoes() })
+            obs.send(JSON.stringify({ op: 6, d: { requestType: "GetCurrentProgramScene", requestId: "cena" } }))
+          } else if (op === 5 && d.eventType === "CurrentProgramSceneChanged") {
+            naCena(d.eventData.sceneName)
+          } else if (op === 7 && d.requestId === "cena") {
+            naCena(d.responseData?.currentProgramSceneName)
           }
         }
         ws.onerror = () => ws.close()
         ws.onclose = () => {
           ready = false
           vozLigada = null
+          silencioLigado = null
+          vozAplicada = undefined
           status()
           setTimeout(connect, 3000)
         }
@@ -487,7 +656,11 @@
         if (!ready) return
         const requestData = { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: data } }
         obs.send(JSON.stringify({ op: 6, d: { requestType: "CallVendorRequest", requestId: String(++requests), requestData } }))
-        if (data.filtro !== undefined) vozDoNarrador()
+        if (data.filtro !== undefined) {
+          vozDoNarrador()
+          silencioDoMimico()
+          aplicarVoz()
+        }
       }
       // The narrator's mic (2026-12-01): OBS's own filters on the Microfone (brand/twitch/obs.py, NARRATOR_VOICE), on
       // while the narrator is the filter on with its "Voz de microfone", off otherwise. Sent only when it changes.
@@ -500,18 +673,138 @@
         for (const filterName of NARRADOR_VOZ)
           obs.send(JSON.stringify({ op: 6, d: { requestType: "SetSourceFilterEnabled", requestId: String(++requests), requestData: { sourceName: "Microfone", filterName, filterEnabled: quer } } }))
       }
+      // The mime's silence (2026-12-03): OBS's Microfone muted while the Mímico is the filter on with its "Silêncio",
+      // and unmuted when it goes, only if this dock muted it (`state.mimicoMutou`, kept across reloads: a mic he muted
+      // himself stays muted). Sent only when it changes, so unmuting by hand mid-mime holds; again after a reconnect.
+      let silencioLigado = null
+      function mutar(inputMuted) {
+        obs.send(JSON.stringify({ op: 6, d: { requestType: "SetInputMute", requestId: String(++requests), requestData: { inputName: "Microfone", inputMuted } } }))
+      }
+      function silencioDoMimico() {
+        const quer = atual === "mimico" && ligada("silencio")
+        if (quer === silencioLigado) return
+        silencioLigado = quer
+        if (quer) {
+          mutar(true)
+          state.mimicoMutou = true
+          save()
+        } else if (state.mimicoMutou) {
+          mutar(false)
+          state.mimicoMutou = false
+          save()
+        }
+      }
+      // The voice on the mic (2026-12-11): the one picked here ("normal" for his own), else the filter's own, else his
+      // (the filter off). A filter he picks himself drops the pick, so it comes with its voice; a scene's doesn't.
+      let vozManual = null
+      let vozAplicada // what OBS has: undefined until told after connecting, null for his own voice
+      const vozDoFiltroLigada = () => state.opcoes.vozFiltro ?? true
+      const vozQuerida = () =>
+        vozManual ? (vozDe(vozManual) ?? null) : atual !== "nenhum" && vozDoFiltroLigada() ? vozDoFiltro(atual) : null
+      function aplicarVoz() {
+        if (!ready) return
+        const voz = vozQuerida()
+        if ((voz?.id ?? null) === vozAplicada) return
+        vozAplicada = voz?.id ?? null
+        const pedir = (requestType, requestData) =>
+          obs.send(JSON.stringify({ op: 6, d: { requestType, requestId: String(++requests), requestData: { sourceName: "Microfone", filterName: "Voz", ...requestData } } }))
+        if (voz) pedir("SetSourceFilterSettings", { filterSettings: { chunk_data: chunk(voz), chunk_hash: "" }, overlay: true })
+        pedir("SetSourceFilterEnabled", { filterEnabled: !!voz })
+        desenharVozes()
+      }
+      // The voice's dropdown, like the filter's: the voice on (or the last one picked, greyed while it's off) and its
+      // list, the voices of their own and then the filters'. Picking one turns it on; the power button turns it off
+      // (his own voice, even over the filter's) and the last one picked back on.
+      const filtroDaVoz = (v) => (v.filtro ? filtroDe(v.filtro[0]) : null)
+      const iconeDaVoz = (v) => (filtroDaVoz(v) ? icone(filtroDaVoz(v)) : `<span class="icone">${DESENHOS.voz}</span>`)
+      seletor({
+        caixa: $("escolha-voz"),
+        botao: $("voz"),
+        lista: $("lista-voz"),
+        itens: () =>
+          VOZES.map((v) => ({
+            grupo: filtroDaVoz(v) ? "Dos filtros" : "Vozes",
+            id: v.id,
+            html: `${iconeDaVoz(v)}<span>${texto(v.nome)}</span>${v.id === vozQuerida()?.id ? '<span class="no-ar">no ar</span>' : ""}`,
+          })).sort((a, b) => (a.grupo === b.grupo ? 0 : a.grupo === "Vozes" ? -1 : 1)),
+        selecionado: () => vozQuerida()?.id ?? state.vozUltima,
+        escolher: (id) => {
+          vozManual = id
+          state.vozUltima = id
+          save()
+          aplicarVoz()
+          desenharVozes()
+        },
+      })
+      $("ligar-voz").onclick = () => {
+        vozManual = vozQuerida() ? "normal" : state.vozUltima
+        aplicarVoz()
+        desenharVozes()
+      }
+      function desenharVozes() {
+        const voz = vozQuerida()
+        const v = voz ?? vozDe(state.vozUltima)
+        const doFiltro = !vozManual && voz
+        const sub = doFiltro ? `A voz de ${filtroDe(atual)?.nome ?? "filtro"}` : voz ? "Só quem assiste ouve" : "Sua voz normal"
+        $("voz").innerHTML = `${iconeDaVoz(v)}<span class="nome"><b>${texto(v.nome)}</b><small>${texto(sub)}</small></span>`
+        $("escolha-voz").classList.toggle("desligado", !voz)
+        $("ligar-voz").classList.toggle("active", !!voz)
+        $("ligar-voz").setAttribute("aria-pressed", String(!!voz))
+        $("ligar-voz-texto").textContent = voz ? "Ligada" : "Ligar"
+        $("vozFiltro").classList.toggle("active", vozDoFiltroLigada())
+        $("voz-nota").textContent = ready ? "" : "Sem o OBS, a voz não muda."
+      }
+      $("vozFiltro").onclick = () => {
+        state.opcoes.vozFiltro = !vozDoFiltroLigada()
+        save()
+        aplicarVoz()
+        desenharVozes()
+      }
+
       function status() {
         $("obs").className = ready ? "status on" : "status"
         $("obs").textContent = ready ? "OBS conectado" : state.obsPassword ? "OBS desconectado" : "OBS desconectado: falta a senha (abaixo)"
+        desenharVozes()
       }
 
       // --- the filters ----------------------------------------------------------------------------------------
       let atual = "nenhum"
+
+      // The scenes that bring their filter (2026-12-04). `auto`: the one a scene put on, with what was on before it
+      // and the dropdown's pick then, to put back when OBS leaves for a scene without one.
+      const CENAS = { Terapia: "terapeuta", Campeonato: "narrador", Aula: "professor", Tribunal: "juiz" }
+      let auto = null
+      function naCena(cena) {
+        const mudouOpcoes = JSON.stringify(CENA_OPCOES[cena] ?? null) !== JSON.stringify(CENA_OPCOES[cenaAtual] ?? null)
+        cenaAtual = cena
+        const quer = CENAS[cena]
+        if (quer && filtroDe(quer)) {
+          if (!auto) auto = { antes: atual, ultimo: state.ultimo }
+          auto.filtro = quer
+          if (atual !== quer) return ligar(quer, true)
+        } else if (auto) {
+          const { antes, ultimo, filtro } = auto
+          auto = null
+          // He picked another filter while in the scene: that one stays.
+          if (atual === filtro) {
+            state.ultimo = ultimo
+            save()
+            return ligar(antes, true)
+          }
+        }
+        // Same filter, new scene: only what the scene asks of it changed.
+        if (mudouOpcoes && atual !== "nenhum") send({ filtro: atual, opcoes: opcoes() })
+      }
       const filtroDe = (id) => FILTROS.find((f) => f.id === id)
       const texto = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
       const icone = (f) =>
         `<span class="icone">${f.desenho ? DESENHOS[f.desenho] : f.rosto ? `<img src="${texto(f.rosto)}" alt="" />` : DESENHOS.pessoa}</span>`
-      function ligar(id) {
+      function ligar(id, daCena = false) {
+        // A pick of his own while a scene's filter is on: it's his now, nothing to put back. It comes with its voice.
+        if (!daCena) {
+          auto = null
+          vozManual = null
+        }
         atual = id
         if (id !== "nenhum") {
           state.ultimo = id
@@ -527,80 +820,99 @@
         return b
       }
 
-      // The dropdown: a button showing the picked filter, and its list by game. Arrows move, Enter or a click
-      // picks (and turns it on), Esc or a click outside closes.
-      let foco = -1
-      const opcoesDaLista = () => [...$("lista").querySelectorAll('[role="option"]')]
-      function abrir() {
-        const jogos = [...new Set(FILTROS.map((f) => f.jogo))]
-        $("lista").replaceChildren(
-          ...jogos.flatMap((jogo) => {
-            const titulo = document.createElement("li")
-            titulo.className = "jogo"
-            titulo.setAttribute("role", "presentation")
-            titulo.textContent = jogo
-            return [
-              titulo,
-              ...FILTROS.filter((f) => f.jogo === jogo).map((f) => {
-                const li = document.createElement("li")
-                li.setAttribute("role", "option")
-                li.id = `op-${f.id}`
-                li.dataset.id = f.id
-                li.setAttribute("aria-selected", String(f.id === state.ultimo))
-                li.innerHTML = `${icone(f)}<span>${texto(f.nome)}</span>${f.id === atual ? '<span class="no-ar">no ar</span>' : ""}`
-                li.onclick = () => escolher(f.id)
-                return li
-              }),
-            ]
-          }),
-        )
-        $("lista").hidden = false
-        $("filtro").setAttribute("aria-expanded", "true")
-        const ops = opcoesDaLista()
-        mover(ops.findIndex((o) => o.dataset.id === state.ultimo))
-        $("lista").focus()
-      }
-      function fechar(voltar = true) {
-        if ($("lista").hidden) return
-        $("lista").hidden = true
-        $("filtro").setAttribute("aria-expanded", "false")
-        if (voltar) $("filtro").focus()
-      }
-      function mover(i) {
-        const ops = opcoesDaLista()
-        foco = (i + ops.length) % ops.length
-        ops.forEach((o, k) => o.classList.toggle("foco", k === foco))
-        $("lista").setAttribute("aria-activedescendant", ops[foco].id)
-        ops[foco].scrollIntoView({ block: "nearest" })
-      }
-      function escolher(id) {
-        fechar()
-        ligar(id)
-      }
-      $("filtro").onclick = () => ($("lista").hidden ? abrir() : fechar())
-      $("filtro").onkeydown = (e) => {
-        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-          e.preventDefault()
-          abrir()
+      // A dropdown (the filter's and the voice's): a button showing the pick, and its list by group. Arrows move,
+      // Enter or a click picks, Esc or a click outside closes. `itens`: { grupo, id, html } in the list's order.
+      function seletor({ caixa, botao, lista, itens, selecionado, escolher }) {
+        let foco = -1
+        const opcoesDaLista = () => [...lista.querySelectorAll('[role="option"]')]
+        function abrir() {
+          const todos = itens()
+          const grupos = [...new Set(todos.map((i) => i.grupo))]
+          lista.replaceChildren(
+            ...grupos.flatMap((grupo) => {
+              const titulo = document.createElement("li")
+              titulo.className = "jogo"
+              titulo.setAttribute("role", "presentation")
+              titulo.textContent = grupo
+              return [
+                titulo,
+                ...todos
+                  .filter((i) => i.grupo === grupo)
+                  .map((i) => {
+                    const li = document.createElement("li")
+                    li.setAttribute("role", "option")
+                    li.id = `${lista.id}-${i.id}`
+                    li.dataset.id = i.id
+                    li.setAttribute("aria-selected", String(i.id === selecionado()))
+                    li.innerHTML = i.html
+                    li.onclick = () => pegar(i.id)
+                    return li
+                  }),
+              ]
+            }),
+          )
+          lista.hidden = false
+          botao.setAttribute("aria-expanded", "true")
+          mover(opcoesDaLista().findIndex((o) => o.dataset.id === selecionado()))
+          lista.focus()
         }
+        function fechar(voltar = true) {
+          if (lista.hidden) return
+          lista.hidden = true
+          botao.setAttribute("aria-expanded", "false")
+          if (voltar) botao.focus()
+        }
+        function mover(i) {
+          const ops = opcoesDaLista()
+          foco = (i + ops.length) % ops.length
+          ops.forEach((o, k) => o.classList.toggle("foco", k === foco))
+          lista.setAttribute("aria-activedescendant", ops[foco].id)
+          ops[foco].scrollIntoView({ block: "nearest" })
+        }
+        function pegar(id) {
+          fechar()
+          escolher(id)
+        }
+        botao.onclick = () => (lista.hidden ? abrir() : fechar())
+        botao.onkeydown = (e) => {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+            e.preventDefault()
+            abrir()
+          }
+        }
+        lista.onkeydown = (e) => {
+          if (e.key === "ArrowDown") mover(foco + 1)
+          else if (e.key === "ArrowUp") mover(foco - 1)
+          else if (e.key === "Home") mover(0)
+          else if (e.key === "End") mover(-1)
+          else if (e.key === "Enter" || e.key === " ") pegar(opcoesDaLista()[foco].dataset.id)
+          else if (e.key === "Escape" || e.key === "Tab") fechar(e.key === "Escape")
+          else return
+          e.preventDefault()
+        }
+        addEventListener("pointerdown", (e) => {
+          if (!caixa.contains(e.target)) fechar(false)
+        })
       }
-      $("lista").onkeydown = (e) => {
-        if (e.key === "ArrowDown") mover(foco + 1)
-        else if (e.key === "ArrowUp") mover(foco - 1)
-        else if (e.key === "Home") mover(0)
-        else if (e.key === "End") mover(-1)
-        else if (e.key === "Enter" || e.key === " ") escolher(opcoesDaLista()[foco].dataset.id)
-        else if (e.key === "Escape" || e.key === "Tab") fechar(e.key === "Escape")
-        else return
-        e.preventDefault()
-      }
-      addEventListener("pointerdown", (e) => {
-        if (!$("escolha").contains(e.target)) fechar(false)
+      // The filter's: every filter by game; picking one turns it on.
+      seletor({
+        caixa: $("escolha"),
+        botao: $("filtro"),
+        lista: $("lista"),
+        itens: () =>
+          FILTROS.map((f) => ({
+            grupo: f.jogo,
+            id: f.id,
+            html: `${icone(f)}<span>${texto(f.nome)}</span>${f.id === atual ? '<span class="no-ar">no ar</span>' : ""}`,
+          })),
+        selecionado: () => state.ultimo,
+        escolher: (id) => ligar(id),
       })
       // The power button: off, or the last one picked back on.
       $("ligar").onclick = () => ligar(atual === "nenhum" ? state.ultimo : "nenhum")
 
       function desenhar() {
+        desenharVozes()
         const f = filtroDe(state.ultimo)
         const on = atual !== "nenhum"
         $("filtro").innerHTML = `${icone(f)}<span class="nome"><b>${texto(f.nome)}</b><small>${texto(f.jogo)}</small></span>`
@@ -663,6 +975,9 @@
             }),
           )
         }
+        // The Torcedor: whom he wears (opcoes.torcedor).
+        $("quem").hidden = !ativo.torcedor
+        if (ativo.torcedor) desenharQuem()
         $("dicas").replaceChildren(
           ...(ativo.gestos || []).map(([nome, como]) => {
             const p = document.createElement("p")
@@ -671,6 +986,190 @@
             return p
           }),
         )
+      }
+      // --- the Torcedor's person ---------------------------------------------------------------------------
+      // A Twitch login, as the page takes it.
+      const loginDe = (t) => t.trim().replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25)
+      // Accents and case don't count when matching what he types.
+      const chave = (t) => String(t).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim()
+      // The ready-made characters (famosos.js: the kit's bases, the old specials, the channel's four) and everyone who
+      // ever watched a live, read again every 10 minutes; either may be empty (no kit, no server route yet).
+      let famosos = []
+      let torcida = [] // { login, lives }
+      let universo = ""
+      // The picks kept before 2026-12-11 (the latest 8 under the box) are gone: only what he types.
+      if (state.recentes) {
+        delete state.recentes
+        save()
+      }
+      const famosoDe = (valor) => {
+        const id = idDoPersonagem(valor)
+        return id ? famosos.find((f) => f.id === id) : null
+      }
+      const nomeDe = (valor) => {
+        const f = famosoDe(valor)
+        return f ? (f.nome === f.universo ? f.nome : `${f.nome} · ${f.universo}`) : valor
+      }
+      // A character's picture from the kit (miniaturas.py), or the plain head when the kit has none for it.
+      const miniatura = (f) => `<span class="icone"><img data-miniatura src="${texto(urlDoKit("/personagens/kit", f.miniatura))}" alt="" /></span>`
+      function semMiniatura(el) {
+        for (const img of el.querySelectorAll("img[data-miniatura]"))
+          img.onerror = () => {
+            img.parentElement.innerHTML = DESENHOS.pessoa
+          }
+      }
+      async function carregarQuem() {
+        const [cat, aud] = await Promise.all([
+          catalogoDoKit("/personagens/kit"),
+          fetch("/sigma/audiencia", { signal: AbortSignal.timeout(8000) })
+            .then((r) => (r.ok ? r.json() : { pessoas: [] }))
+            .catch(() => ({ pessoas: [] })),
+        ])
+        famosos = listaDeFamosos(cat)
+        const pessoas = (aud.pessoas || []).filter((p) => typeof p?.login === "string" && p.login !== "muanlartins")
+        // the channel itself first, then whoever came to the most lives
+        torcida = [{ login: "muanlartins", lives: Infinity }, ...pessoas.map((p) => ({ login: p.login, lives: p.lives ?? 0 }))].sort((a, b) => b.lives - a.lives)
+        if (!$("quem").hidden) desenharQuem()
+      }
+      carregarQuem()
+      setInterval(carregarQuem, 10 * 60 * 1000)
+
+      // What he typed against both lists: those starting with it first, then a word of it, then containing it; and,
+      // when it can be a login nobody listed, that login itself, last.
+      function sugestoes(q) {
+        const k = chave(q)
+        if (!k) return []
+        const nota = (t) => {
+          t = chave(t)
+          return t.startsWith(k) ? 0 : t.split(/[\s·_.-]+/).some((p) => p.startsWith(k)) ? 1 : t.includes(k) ? 2 : 9
+        }
+        const pessoas = torcida
+          .map((p) => ({ p, n: nota(p.login) }))
+          .filter((x) => x.n < 9)
+          .sort((a, b) => a.n - b.n)
+          .slice(0, 6)
+          .map(({ p }) => ({ valor: p.login, nome: p.login, info: p.lives === Infinity ? "o canal" : `${p.lives} ${p.lives === 1 ? "live" : "lives"}`, grupo: "Torcida" }))
+        const personagens = famosos
+          .map((f) => ({ f, n: Math.min(nota(f.nome), nota(f.universo)) }))
+          .filter((x) => x.n < 9)
+          .sort((a, b) => a.n - b.n)
+          .slice(0, 6)
+          .map(({ f }) => ({ valor: `${PREFIXO}${f.id}`, nome: f.nome, info: f.universo, grupo: "Personagens", famoso: f }))
+        const login = loginDe(q)
+        const outro = login && !torcida.some((p) => p.login === login) ? [{ valor: login, nome: `Usar o login ${login}`, grupo: "Outro login" }] : []
+        return [...pessoas, ...personagens, ...outro]
+      }
+
+      let focoQuem = -1
+      let listaQuem = []
+      function abrirSugestoes() {
+        listaQuem = sugestoes($("quem-busca").value)
+        if (!listaQuem.length) return fecharSugestoes()
+        const ul = $("quem-sugestoes")
+        let grupo = null
+        const itens = []
+        listaQuem.forEach((s, i) => {
+          if (s.grupo !== grupo) {
+            grupo = s.grupo
+            const t = document.createElement("li")
+            t.className = "jogo"
+            t.setAttribute("role", "presentation")
+            t.textContent = grupo
+            itens.push(t)
+          }
+          const li = document.createElement("li")
+          li.setAttribute("role", "option")
+          li.id = `quem-op-${i}`
+          li.innerHTML = `${s.famoso ? miniatura(s.famoso) : `<span class="icone">${DESENHOS.pessoa}</span>`}<span>${texto(s.nome)}</span>${s.info ? `<small>${texto(s.info)}</small>` : ""}`
+          // on pointerdown, so the box keeps its focus and the pick lands before its blur closes the list
+          li.onpointerdown = (e) => {
+            e.preventDefault()
+            escolherTorcedor(s.valor)
+          }
+          itens.push(li)
+        })
+        ul.replaceChildren(...itens)
+        semMiniatura(ul)
+        ul.hidden = false
+        $("quem-busca").setAttribute("aria-expanded", "true")
+        moverQuem(0)
+      }
+      function fecharSugestoes() {
+        $("quem-sugestoes").hidden = true
+        $("quem-busca").setAttribute("aria-expanded", "false")
+        $("quem-busca").removeAttribute("aria-activedescendant")
+        focoQuem = -1
+      }
+      function moverQuem(i) {
+        const ops = [...$("quem-sugestoes").querySelectorAll('[role="option"]')]
+        if (!ops.length) return
+        focoQuem = (i + ops.length) % ops.length
+        ops.forEach((o, k) => o.classList.toggle("foco", k === focoQuem))
+        $("quem-busca").setAttribute("aria-activedescendant", ops[focoQuem].id)
+        ops[focoQuem].scrollIntoView({ block: "nearest" })
+      }
+      $("quem-busca").addEventListener("input", abrirSugestoes)
+      $("quem-busca").addEventListener("blur", fecharSugestoes)
+      $("quem-busca").addEventListener("keydown", (e) => {
+        const aberta = !$("quem-sugestoes").hidden
+        if (e.key === "ArrowDown") aberta ? moverQuem(focoQuem + 1) : abrirSugestoes()
+        else if (e.key === "ArrowUp") aberta && moverQuem(focoQuem - 1)
+        else if (e.key === "Enter") {
+          const s = aberta && listaQuem[focoQuem]
+          if (s) escolherTorcedor(s.valor)
+          else escolherTorcedor($("quem-busca").value)
+        } else if (e.key === "Escape") {
+          $("quem-busca").value = ""
+          fecharSugestoes()
+        } else return
+        e.preventDefault()
+      })
+
+      // Who's on, and the gallery of ready-made characters by universe.
+      function desenharQuem() {
+        const agora = state.opcoes.torcedor || ""
+        $("quem-agora").innerHTML = agora ? `Agora: <b>${texto(nomeDe(agora))}</b>` : "Ninguém ainda: digite um login ou um personagem."
+        const universos = [...new Set(famosos.map((f) => f.universo))]
+        if (universo && !universos.includes(universo)) universo = ""
+        $("quem-universos").replaceChildren(
+          ...["", ...universos].map((u) => {
+            const b = botao(texto(u || "Todos"), () => {
+              universo = u
+              desenharQuem()
+            })
+            b.classList.toggle("active", u === universo)
+            b.setAttribute("aria-pressed", String(u === universo))
+            return b
+          }),
+        )
+        const lista = famosos.filter((f) => !universo || f.universo === universo)
+        if (!lista.length) {
+          const p = document.createElement("p")
+          p.className = "vazio"
+          p.textContent = "Nenhum personagem pronto no kit ainda."
+          $("quem-grade").replaceChildren(p)
+          return
+        }
+        $("quem-grade").replaceChildren(
+          ...lista.map((f) => {
+            const valor = `${PREFIXO}${f.id}`
+            const b = botao(`${miniatura(f)}<span>${texto(f.nome)}</span>${universo ? "" : `<small>${texto(f.universo)}</small>`}`, () => escolherTorcedor(valor))
+            b.classList.toggle("active", valor === agora)
+            b.setAttribute("aria-pressed", String(valor === agora))
+            return b
+          }),
+        )
+        semMiniatura($("quem-grade"))
+      }
+      function escolherTorcedor(valor) {
+        const v = idDoPersonagem(valor) ? valor : loginDe(valor)
+        if (!v) return
+        state.opcoes.torcedor = v
+        save()
+        send({ filtro: atual, opcoes: opcoes() })
+        $("quem-busca").value = ""
+        fecharSugestoes()
+        desenhar()
       }
       // The filters' sounds, for all of them: on unless muted.
       const sons = () => $("sons").classList.toggle("active", !state.opcoes.mudo)
@@ -699,10 +1198,33 @@
       }
       $("trenoAgora").onclick = () => send({ filtro: atual, treno: "agora" })
       treno()
+      // Absolute Cinema's gesture: off until he turns it on, like the hat (it keeps the camera open all the while).
+      const cinemaGesto = () => $("cinemaGesto").classList.toggle("active", !!state.opcoes.cinemaGesto)
+      $("cinemaGesto").onclick = () => {
+        state.opcoes.cinemaGesto = !state.opcoes.cinemaGesto
+        save()
+        send({ filtro: atual, opcoes: opcoes() })
+        cinemaGesto()
+      }
+      cinemaGesto()
+      // The page's signals for the Efeitos dock (filtros.html's `sinal`: a moment's filter ready, the gesture seen),
+      // through the storage this dock shares with it, passed on over obs-websocket, which the Efeitos dock hears.
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "filtros:sinal" || !newValue || !ready) return
+        let sinal
+        try {
+          sinal = JSON.parse(newValue)
+        } catch {
+          return
+        }
+        if (Date.now() - sinal.em > 5000) return
+        obs.send(JSON.stringify({ op: 6, d: { requestType: "BroadcastCustomEvent", requestId: String(++requests), requestData: { eventData: { filtros: sinal } } } }))
+      })
       setInterval(() => {
         send({ filtro: atual, opcoes: opcoes() })
         gorro()
         treno()
+        cinemaGesto()
       }, 4000)
       desenhar()
       status()

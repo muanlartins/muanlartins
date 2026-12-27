@@ -2,7 +2,8 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { CANAL, rotas, T3_MAX } from "./rotas.mjs"
+import { CANAL, rotas, T3_MAX, RECEITA_MAX } from "./rotas.mjs"
+import { codigoDe, receitaDoCodigo } from "./receita.mjs"
 import { CAMPOS, DESENHO, enxugar, MECHA, normalizar, PALETAS, PECA } from "./torcedor3d.mjs"
 
 const VANDAL = "18609205-4edb-5966-cff8-0fba0230ba1e"
@@ -15,6 +16,16 @@ function montar() {
     ler: async (login) => (itens.has(login) ? structuredClone(itens.get(login)) : null),
     varios: async (logins) => logins.filter((l) => itens.has(l)).map((l) => structuredClone(itens.get(l))),
     definir: async (login, campos) => itens.set(login, { ...(itens.get(login) || { login }), ...structuredClone(campos) }),
+    gravarPresente: async (login, antes, aparencia, presente) => {
+    const salvo = itens.get(login) ?? { login }
+    for (const campo of ["aparencia", "presente"])
+      if (JSON.stringify(salvo[campo]) !== JSON.stringify(antes[campo])) return false
+    const item = { ...salvo, aparencia, presente }
+    if (!aparencia) delete item.aparencia
+    if (!presente) delete item.presente
+    itens.set(login, item)
+    return true
+  },
     remover: async (login, nomes) => {
       const i = itens.get(login)
       if (i) for (const n of nomes) delete i[n]
@@ -183,7 +194,7 @@ test("the card: its theme, free colours, a filtered text, pronouns and the game;
   const eu = await chamar("GET", "/eu", { token: "bom" })
   assert.deepEqual(eu.body.cartao, { tema: "livre", cores: ["#ff0000", "#00ff00"], sobre: "sou ••• mesmo", pronomes: "ele / dele" })
   const pub = await chamar("GET", "/cartoes", { query: { logins: "FULANO,ninguem,Bad Login" } })
-  assert.deepEqual(pub.body, { fulano: { aparencia: { cor: "#00ff00" }, cartao: eu.body.cartao, duelo: null, imagens: null } })
+  assert.deepEqual(pub.body, { fulano: { aparencia: { cor: "#00ff00" }, cartao: eu.body.cartao, duelo: null, imagens: null, presente: null } })
   await chamar("DELETE", "/eu/cartao", { token: "bom" })
   assert.equal((await chamar("GET", "/eu", { token: "bom" })).body.cartao, null)
   assert.equal((await chamar("PUT", "/eu/cartao", { corpo: {} })).status, 401)
@@ -262,11 +273,11 @@ test("the 3D fan (t3): normalized by the schema itself, public with the fan, kep
   const { itens, chamar } = montar()
   // As DynamoDB keeps it (no undefined values).
   const guardado = () => JSON.parse(JSON.stringify(itens.get("fulano").aparencia))
-  const look = { topo: "afro", cabC: "#FF5C9A", larg: 9, lixo: true, pecas: [{ f: "cone", x: 0.5, y: 1.2, nada: 1 }, 3], frase: "  bora   luan  " }
+  const look = { topo: "afro", cabC: "#FF5C9A", larg: 9, lixo: true, pecas: [{ f: "cone", x: 0.5, y: 1.2, nada: 1 }, 3], frase: "  bora   luan  ", reacaoGol: "descarga", reacaoTitulo: "passinho" }
   const salvo = await chamar("PUT", "/eu", { token: "bom", corpo: { cor: "#00ff00", t3: look } })
   assert.equal(salvo.status, 200)
   // Only what differs from the default, colours in lower case, numbers inside their range, junk gone.
-  const esperado = { larg: 1.25, topo: "afro", cabC: "#ff5c9a", pecas: [{ f: "cone", x: 0.5, y: 1.2 }, {}], frase: "bora luan" }
+  const esperado = { larg: 1.25, topo: "afro", cabC: "#ff5c9a", pecas: [{ f: "cone", x: 0.5, y: 1.2 }, {}], frase: "bora luan", reacaoGol: "descarga", reacaoTitulo: "passinho" }
   assert.deepEqual(salvo.body.aparencia, { cor: "#00ff00", t3: esperado })
   assert.deepEqual(guardado().t3, enxugar(normalizar(look)))
   assert.deepEqual((await chamar("GET", "/eu", { token: "bom" })).body.aparencia.t3, esperado)
@@ -302,4 +313,138 @@ test("the 3D fan (t3): anything but an object is refused, and so is more than T3
   assert.deepEqual(r.body.aparencia.t3, tudo)
   assert.equal(r.body.aparencia.t3.pecas.length, 12)
   assert.equal((await chamar("PUT", "/eu", { corpo: { t3: {} } })).status, 401)
+})
+
+test("a character Luan gives: only the channel (or the stream's key), everything else kept, a badge and a note, undone to their own", async () => {
+  const { itens, chamar } = montar()
+  await chamar("PUT", "/eu", { token: "bom", corpo: { cor: "#00ff00", frase: "bora", t3: { topo: "afro" }, personagem: "ktf126ffb1d4" } })
+  // Nobody else gives, and junk is refused.
+  assert.equal((await chamar("PUT", "/canal/torcedor/fulano", { token: "bom", corpo: { personagem: "kt70067a9a18" } })).status, 403)
+  assert.equal((await chamar("PUT", "/canal/torcedor/fulano", { corpo: { personagem: "kt70067a9a18" } })).status, 403)
+  for (const corpo of [{}, { personagem: "P1:kt70067a9a18" }, { personagem: "AB" }, { personagem: "kt70067a9a18", origem: "outra" }])
+    assert.equal((await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo })).status, 400, JSON.stringify(corpo))
+  assert.equal(itens.get("fulano").presente, undefined)
+
+  const dado = await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo: { personagem: "kt70067a9a18" } })
+  assert.equal(dado.status, 200)
+  const salvo = JSON.parse(JSON.stringify(itens.get("fulano")))
+  assert.deepEqual(salvo.aparencia, { cor: "#00ff00", frase: "bora", t3: { topo: "afro" }, personagem: "kt70067a9a18" })
+  assert.equal(salvo.presente.antes, "ktf126ffb1d4")
+  assert.equal(salvo.presente.visto, false)
+  // The card shows the badge; their profile, the note, until they've seen it.
+  assert.equal((await chamar("GET", "/cartoes", { query: { logins: "fulano" } })).body.fulano.presente.por, CANAL)
+  assert.equal((await chamar("GET", "/eu", { token: "bom" })).body.presente.visto, false)
+  assert.equal((await chamar("PUT", "/eu/presente", { token: "bom", corpo: { visto: true } })).status, 200)
+  assert.equal((await chamar("GET", "/eu", { token: "bom" })).body.presente.visto, true)
+  // A second gift still undoes to their own choice.
+  await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo: { personagem: "kt23d88bf6a5" } })
+  assert.equal(itens.get("fulano").presente.antes, "ktf126ffb1d4")
+  assert.equal((await chamar("DELETE", "/canal/torcedor/fulano", { token: "canal" })).body.aparencia.personagem, "ktf126ffb1d4")
+  assert.equal(itens.get("fulano").presente, undefined)
+  assert.equal((await chamar("DELETE", "/canal/torcedor/fulano", { token: "canal" })).status, 404)
+
+  // Someone who changes it keeps theirs: no badge, and undoing doesn't take it from them.
+  await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo: { personagem: "kt70067a9a18" } })
+  await chamar("PUT", "/eu", { token: "bom", corpo: { cor: "#00ff00", personagem: "ktac3b14c1a3" } })
+  assert.equal((await chamar("GET", "/cartoes", { query: { logins: "fulano" } })).body.fulano.presente, null)
+  await chamar("DELETE", "/canal/torcedor/fulano", { token: "canal" })
+  assert.equal(itens.get("fulano").aparencia.personagem, "ktac3b14c1a3")
+
+  // Someone who never saved a fan: the stream's key gives it (the pipeline), the migration shows no badge, and undoing
+  // leaves them with no fan at all (the default again).
+  const chave = { "x-chave": "segredo-da-live" }
+  assert.equal((await chamar("PUT", "/canal/torcedor/ciclano", { headers: chave, corpo: { personagem: "kt70067a9a18", origem: "migracao" } })).status, 200)
+  assert.equal((await chamar("GET", "/cartoes", { query: { logins: "ciclano" } })).body.ciclano.presente, null)
+  assert.deepEqual((await chamar("GET", "/canal/torcedor/ciclano", { token: "canal" })).body.aparencia, { personagem: "kt70067a9a18" })
+  await chamar("DELETE", "/canal/torcedor/ciclano", { headers: chave })
+  assert.equal(itens.get("ciclano").aparencia, undefined)
+})
+
+test("a special character is its owner's alone: nobody else saves it, not even the channel gives it to someone else", async () => {
+  const { chamar, itens } = montar()
+  const chave = { "x-chave": "segredo-da-live" }
+  // Someone else's special, or one not published: refused on /eu, the fan untouched.
+  await chamar("PUT", "/eu", { token: "bom", corpo: { frase: "bora", personagem: "ktac3b14c1a3" } })
+  for (const personagem of ["7uekvjjb", "zzzz9999"]) {
+    const r = await chamar("PUT", "/eu", { token: "bom", corpo: { frase: "outra", personagem } })
+    assert.equal(r.status, 403)
+  }
+  const fica = itens.get("fulano").aparencia
+  assert.deepEqual([fica.frase, fica.personagem], ["bora", "ktac3b14c1a3"])
+  // The channel can't hand it to someone else either; to its owner it can.
+  assert.equal((await chamar("PUT", "/canal/torcedor/fulano", { token: "canal", corpo: { personagem: "7uekvjjb" } })).status, 403)
+  assert.equal((await chamar("PUT", "/canal/torcedor/woody_fdp", { headers: chave, corpo: { personagem: "7uekvjjb", origem: "migracao" } })).status, 200)
+  assert.equal(itens.get("woody_fdp").aparencia.personagem, "7uekvjjb")
+  // The channel saves its own special for itself like anyone.
+  assert.equal((await chamar("PUT", "/eu", { token: "canal", corpo: { personagem: "9pthekbh" } })).status, 200)
+})
+
+test("the creator's character (receita): kept as a canonical code, public with the fan, kept when other fields save", async () => {
+  const { chamar, itens } = montar()
+  const guardado = () => itens.get("fulano").aparencia
+  // a code with junk in it: out of range, unknown keys
+  const bruto = `K1:${Buffer.from(JSON.stringify({ pele: "#AA8866", corpo: { forte: 7 }, lixo: 1, pecas: { cabelo: { id: "cabelo-curto", cores: ["#112233"] } } })).toString("base64url")}`
+  const salvo = await chamar("PUT", "/eu", { token: "bom", corpo: { receita: bruto } })
+  assert.equal(salvo.status, 200)
+  const r = receitaDoCodigo(guardado().receita)
+  assert.equal(guardado().receita, codigoDe(r))
+  assert.deepEqual([r.pele, r.corpo.forte, r.pecas.cabelo.id, "lixo" in r], ["#aa8866", 1, "cabelo-curto", false])
+  assert.equal((await chamar("GET", "/torcedores", { query: { logins: "fulano" } })).body.fulano.receita, guardado().receita)
+  // left out: kept; null: dropped
+  await chamar("PUT", "/eu", { token: "bom", corpo: { cor: "#ff0000" } })
+  assert.equal(guardado().receita, codigoDe(r))
+  await chamar("PUT", "/eu", { token: "bom", corpo: { receita: null } })
+  assert.equal(guardado().receita, undefined)
+})
+
+test("the creator's character (receita): anything but a code that reads is refused, and so is more than RECEITA_MAX", async () => {
+  const { chamar } = montar()
+  for (const receita of ["T1:eyJ0b3BvIjoiYWZybyJ9", "K1:!!!", 42, { pele: "#ffffff" }, `K1:${"A".repeat(RECEITA_MAX)}`]) {
+    const r = await chamar("PUT", "/eu", { token: "bom", corpo: { receita } })
+    assert.equal(r.status, 400, JSON.stringify(receita).slice(0, 40))
+  }
+})
+
+test("a changed login: the old one's fan, pictures and Discord link go to the new one, which keeps its own", async () => {
+  const { itens, chamar } = montar()
+  itens.set("velho_", { login: "velho_", id: "77", cartao: { tema: "klein" }, aparencia: { personagem: "abcd" }, imagens: { foto: "f1.webp" }, discord: { id: "999", nome: "v" } })
+  itens.set("velho_#foto", { login: "velho_#foto", imagem: "bytes", ext: "webp", id: "f1", em: "2026-12-01" })
+  itens.set("novo", { login: "novo", aparencia: { personagem: "zzzz" } })
+  itens.set("#discord", { login: "#discord", vinculos: { 999: "velho_", 5: "outro" } })
+  const chave = { "x-chave": "segredo-da-live" }
+  assert.equal((await chamar("POST", "/canal/renomear", { corpo: { de: "velho_", para: "novo" } })).status, 401)
+  const r = await chamar("POST", "/canal/renomear", { headers: chave, corpo: { de: "velho_", para: "novo" } })
+  assert.equal(r.status, 200)
+  const novo = itens.get("novo")
+  assert.equal(novo.aparencia.personagem, "zzzz")
+  assert.deepEqual(novo.cartao, { tema: "klein" })
+  assert.deepEqual(novo.imagens, { foto: "f1.webp" })
+  assert.equal(novo.discord.id, "999")
+  assert.equal(itens.get("novo#foto").imagem, "bytes")
+  assert.deepEqual(itens.get("#discord").vinculos, { 999: "novo", 5: "outro" })
+  assert.deepEqual(itens.get("velho_"), { login: "velho_", renomeado: "novo" })
+  assert.equal(itens.get("velho_#foto").imagem, undefined)
+  // Again: nothing left to move.
+  assert.deepEqual((await chamar("POST", "/canal/renomear", { headers: chave, corpo: { de: "velho_", para: "novo" } })).body, { movidos: [] })
+})
+
+test("the channel can give a creator preset before someone's first login and undo mixed gifts", async () => {
+  const { chamar } = montar()
+  const rota = "/canal/torcedor/fulano"
+  const original = codigoDe({ pele: "#aa7733" }), escolhido = codigoDe({ pele: "#ffcc77" })
+  const dar = personagem => chamar("PUT", rota, { token: "canal", corpo: { personagem } })
+  const desfazer = () => chamar("DELETE", rota, { token: "canal" })
+  assert.equal((await chamar("PUT", rota, { token: "bom", corpo: { personagem: escolhido } })).status, 403)
+  assert.equal((await dar("K1:invalido")).status, 400)
+  assert.equal((await dar(escolhido)).body.aparencia.receita, escolhido)
+  assert.ok((await chamar("GET", "/cartoes", { query: { logins: "fulano" } })).body.fulano.presente)
+  assert.equal((await desfazer()).body.aparencia, null)
+  await chamar("PUT", "/eu", { token: "bom", corpo: { receita: original, frase: "bora" } })
+  await dar("kt70067a9a18")
+  await dar(escolhido)
+  await dar("ktf126ffb1d4")
+  assert.deepEqual((await desfazer()).body.aparencia, { receita: original, frase: "bora" })
+  await dar(escolhido)
+  await chamar("PUT", "/eu", { token: "bom", corpo: { receita: original } })
+  assert.equal((await desfazer()).body.aparencia.receita, original)
 })

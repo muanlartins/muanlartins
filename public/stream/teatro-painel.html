@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Teatro · painel · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      The Teatro's controls on a page of their own: the preview's (?ponte, through the preview's server, while the scene
+      plays in the Oficina's vitrine) or any browser. On the live they're the Sala dock's Teatro tab (sala-painel.html);
+      both are teatro/painel.js.
+    -->
+    <style>
+      html,
+      body {
+        overflow: auto;
+        background: var(--navy);
+      }
+      body {
+        max-width: 560px;
+        padding: 12px 14px 20px;
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      p {
+        margin: 0;
+      }
+      ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      .mudo {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 13px;
+      }
+      button,
+      input {
+        font: inherit;
+        font-size: 14px;
+        color: var(--paper);
+        background: rgb(0 47 167 / 0.45);
+        border: 1px solid rgb(133 167 255 / 0.45);
+        padding: 6px 10px;
+      }
+      button {
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        border-color: var(--klein-claro);
+      }
+      button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      button.primario {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      input::placeholder {
+        color: rgb(244 245 247 / 0.5);
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+      }
+      h2 {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin: 20px 0 8px;
+        color: var(--klein-claro);
+        font-size: 12px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      h2 small {
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+        letter-spacing: 0;
+        text-transform: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Teatro · Palco da Fofoca</h1>
+    <section id="painel"></section>
+    <script src="stream.js"></script>
+    <script type="module">
+      import { montarPainelTeatro } from "./teatro/painel.js"
+      montarPainelTeatro(document.getElementById("painel"), { ponte: params.has("ponte") })
+    </script>
+  </body>
+</html>

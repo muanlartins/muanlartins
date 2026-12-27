@@ -89,6 +89,8 @@ Banner words (GOOOL!, FIM DE JOGO) are uppercase and heavy (700); everything els
 - Every page: the header, `PageIntro` (an h1 and one line; viewer pages too), the first block **48 px** below it,
   sections **64 px** apart (`mt-16` / `space-y-16`), the footer. Inside a card, 20 px of padding (`p-5`), rows
   `px-4 py-3`, gaps of 8, 12 or 16 px.
+- In the character creator, the model stays vertically centred beside the controls as they scroll. On a phone, a
+  compact preview stays below the fixed header with room for the controls underneath.
 - Paragraphs at most 38 rem wide.
 - Grids fill their rows: no orphan tile (seven tiles go 4+3 or into two columns, not 3+3+1).
 - **The channel's and games' menu.** From 1280 px, in the left margin as today. Below it, one line that scrolls
@@ -100,6 +102,15 @@ Games are framed instead of covered (Celeste's scene, 2026-11-22; every game's s
 game at 1600×900 (Celeste's pixels whole), the overlay's pieces on the Klein ground around it (a column on the left with
 the game's plate and numbers and the camera at its foot, a band under the game that is all the stand's, in one row), and only the moments (alerts,
 banners, balloons) over it. A new piece for the game scenes finds its place on the ground, never over the game.
+**The viewers' faces as big as the place allows** (Luan, 2026-12-11: "aproximar o rosto dos personagens da tela, dando
+o máximo de destaque possível"): a character on the live fills the room it has, never a small figure in a big box.
+In a band, what holds a fan back is its height with few people and its width with many, so the stand hides the waist
+and the chest behind its riser while the height is short, and shows the whole bust once the row is full; a screen's
+3D fan lets the frame's empty room above the head go up behind the titles; a ball is as big as its row takes.
+**Names on the chest, not on a riser** (Luan, 2026-12-18: the names' riser "cobra muito espaço da arquibancada"): the
+live's band gives that room to the busts and puts each name on a small navy badge on its fan's chest, the rank's
+emblem before it, every other badge a step higher so a long name has two seats' width; lit (paper, Klein letters)
+while the fan does something.
 
 ## Shape
 
@@ -156,6 +167,12 @@ Jogos diversos takes the card (each game's official wide art, `art` in `content/
 Celeste earned one (2026-11-22, its roadmap): its sign and marker are a strawberry, its moment is the mountain with his
 climb lit on it (still: the save moves it), its backdrop the same mountain (`components/site/celeste/`), all drawn in
 the brand's tokens, none of the game's art.
+Terraria earned one (2026-12-06, its trail): its marker is the game's copper pickaxe, and the game's own sprites
+fill it (Luan, 2026-12-07: the pictures "do jogo instalado"): on the rail, before every name, on each boss's sheet,
+and atop each stage's summary, the stage as a trunk of numbered branches in the brand's tokens. Its moment is the
+world cut through, the layers in the brand's tokens, each stage pinned with its sprite and a number, listed in order
+under it. Its scenes (arenas, houses, fights) are the game's own frames, built and filmed in it. Pixel art at whole
+pixels, never smoothed.
 A game's moment is the one thing on the site that may play on its own (see Motion); it stops off screen and under
 reduced motion.
 
@@ -244,6 +261,10 @@ Every piece of data the browser fetches has all four states designed:
 - **Touch:** targets at least 24 px, 40 px for the main actions.
 - **Text:** nothing under 12 px on the site (11 px uppercase badges excepted), under 18 px on the live for what
   viewers should read.
+
+On the fan profile, character recipes live together in Estilos → Personagens famosos, filterable by universe.
+Show a tall portrait on the left of each card and the name and universe on the right.
+Team, arrival shout and visual event animations belong in Na live beside the preview. Changing a character keeps the viewer’s live choices.
 
 ## Before shipping a screen
 

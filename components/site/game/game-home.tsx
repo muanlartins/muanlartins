@@ -16,7 +16,7 @@ import { buildAgenda } from "@/lib/agenda-build"
 import { channelPath } from "@/lib/channel"
 import { fundamentals, gamePath, type Game } from "@/lib/game"
 import type { Live } from "@/lib/lives"
-import { MODES, summarize, type Mode, type Session } from "@/lib/ranked"
+import { CURRENT_SEASON, inSeason, MODES, PLACEMENTS, SEASONS, summarize, type Mode, type Session } from "@/lib/ranked"
 import type { Rank } from "@/lib/roadmap"
 import { entries } from "@/lib/roadmap"
 import { localize } from "@/lib/site"
@@ -41,6 +41,9 @@ const T = localize({
   of: { pt: "de", en: "of" },
   collected: { pt: "skins na coleção", en: "skins collected" },
   unranked: { pt: "Sem rank", en: "Unranked" },
+  season: { pt: "Temporada", en: "Season" },
+  placed: { pt: "Em classificação · {n} de {total} partidas", en: "Placements · {n} of {total} matches" },
+  ended: { pt: "terminei a temporada {season} em {rank}", en: "ended season {season} at {rank}" },
   trained: { pt: "dias de treino", en: "days trained" },
   noAim: { pt: "O primeiro treino entra aqui.", en: "The first training shows up here." },
 })
@@ -58,22 +61,49 @@ interface Standing {
   note?: string
 }
 
-/** Rocket League's, one per mode, from the ranked sessions, and the mode played last, which the home opens on. */
+/**
+ * Rocket League's, one per mode, in the season being played (a new season resets the ranks), and the mode played last,
+ * which the home opens on. A mode still in its placements says so, with where the season before ended, which the
+ * ladder marks meanwhile.
+ */
 function rocketLeagueStandings(sessions: Session[], ranks: Rank[]) {
   const latest = sessions
     .flatMap((session) => session.matches)
     .filter((match) => (MODES as readonly string[]).includes(match.mode))
     .sort((a, b) => b.at.localeCompare(a.at))[0]
-  const modes = MODES.map((id: Mode) => {
-    const standing = summarize(sessions, id).standing
-    if (!standing) return { id, standing: undefined }
-    const [, tier, level] = /^(.*?)(?:-(\d))?$/.exec(standing.tier)!
+  const season = inSeason(sessions, CURRENT_SEASON)
+  const previous = SEASONS.at(-2)?.id
+  const before = previous ? inSeason(sessions, previous) : []
+  const named = (tierId: string) => {
+    const [, tier, level] = /^(.*?)(?:-(\d))?$/.exec(tierId)!
     const rank = ranks.find((each) => each.id === tier)
+    return { tier, name: tier === "unranked" ? T.unranked : [rank ? localize(rank.name) : tier, level].filter(Boolean).join(" ") }
+  }
+  const modes = MODES.map((id: Mode) => {
+    const summary = summarize(season, id)
+    const standing = summary.standing
+    if (!standing) return { id, standing: undefined }
+    const { tier, name } = named(standing.tier)
+    const points = standing.mmr != null && `${decimal(standing.mmr, 0)} ${T.points}`
+    if (tier === "unranked") {
+      // the placements: how many played, and the last season's rank as where it stood
+      const ended = summarize(before, id).standing
+      const was = ended && ended.tier !== "unranked" ? named(ended.tier) : undefined
+      const played = Math.min(PLACEMENTS, summary.matches.length)
+      const mine: Standing = {
+        rank: was?.tier ?? tier,
+        icon: `/ranks/${standing.tier}.webp`,
+        name,
+        detail: [T.placed.replace("{n}", String(played)).replace("{total}", String(PLACEMENTS)), points].filter(Boolean).join(" · "),
+        note: was && T.ended.replace("{season}", String(previous)).replace("{rank}", [was.name, divisionOf(ended!)].filter(Boolean).join(" · ")),
+      }
+      return { id, standing: mine }
+    }
     const mine: Standing = {
       rank: tier,
       icon: `/ranks/${standing.tier}.webp`,
-      name: tier === "unranked" ? T.unranked : [rank ? localize(rank.name) : tier, level].filter(Boolean).join(" "),
-      detail: [divisionOf(standing), standing.mmr != null && `${decimal(standing.mmr, 0)} ${T.points}`].filter(Boolean).join(" · "),
+      name,
+      detail: [divisionOf(standing), points].filter(Boolean).join(" · "),
     }
     return { id, standing: mine }
   })
@@ -166,7 +196,7 @@ export async function GameHome({
       )}
 
       {byMode && rankedModes.length > 0 && (
-        <Section title={T.rank} className="mt-16">
+        <Section title={`${T.rank} · ${T.season} ${CURRENT_SEASON}`} className="mt-16">
           <RankSwitch
             label={T.mode}
             initial={byMode.latest}
@@ -174,7 +204,7 @@ export async function GameHome({
               id,
               content: mine ? (
                 <>
-                  <p className="mb-6 text-[15px] tabular-nums text-muted">{[mine.name, mine.detail].filter(Boolean).join(" · ")}</p>
+                  <p className="mb-6 text-[15px] tabular-nums text-muted">{[mine.name, mine.detail, mine.note].filter(Boolean).join(" · ")}</p>
                   <Ladder game={game.id} ranks={roadmap.ranks} current={mine.rank} />
                 </>
               ) : (

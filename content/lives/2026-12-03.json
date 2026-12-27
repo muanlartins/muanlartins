@@ -1,0 +1,39 @@
+{
+  "date": "2026-12-03",
+  "game": "rocket-league",
+  "video": "r5ZdHQOaR2U",
+  "length": "2:55:37",
+  "summary": {
+    "pt": "Partidas da torcida com um bot desmascarado ao vivo, o primeiro Pix de Natal com a arquibancada levando os presentes pra árvore, o air roll direcional no RLR e, no fim, 2v2 ranqueado: 2 vitórias e 6 derrotas no Diamante 3, as últimas em dupla com o Duolingo.",
+    "en": "Viewers' matches with a bot unmasked live, the first Christmas Pix with the stand carrying the presents to the tree, directional air roll in RLR and, at the end, ranked 2v2: 2 wins and 6 losses in Diamond 3, the last ones duoing with Duolingo."
+  },
+  "youtube": {
+    "title": "Hoje eu só perdi… | Rocket League ao vivo",
+    "thumb": {
+      "quadro": "11b",
+      "segundo": 9216.75,
+      "texto": "HOJE EU|SÓ PERDI",
+      "emblema": false
+    },
+    "publish_at": "2026-12-12T19:00:00-03:00"
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "4:20", "title": { "pt": "Aquecimento: casual 3v3 com a torcida", "en": "Warm-up: casual 3v3 with the viewers" } },
+    { "at": "16:20", "title": { "pt": "Pix de Natal: o trenó e a arquibancada levando os presentes pra árvore", "en": "Christmas Pix: the sleigh and the stand carrying the presents to the tree" } },
+    { "at": "22:00", "title": { "pt": "No RLR: o air roll direcional não é cosmético", "en": "In RLR: directional air roll isn't cosmetic" } },
+    { "at": "29:00", "title": { "pt": "Partidas da torcida: sorteio 3v3", "en": "Viewers' matches: 3v3 draw" } },
+    { "at": "46:30", "title": { "pt": "Investigação ao vivo: era bot?", "en": "Live investigation: was it a bot?" } },
+    { "at": "59:00", "title": { "pt": "Mais partidas da torcida", "en": "More viewers' matches" } },
+    { "at": "1:39:20", "title": { "pt": "Hora das ranqueadas 2v2", "en": "Ranked 2v2 time" } },
+    { "at": "1:42:17", "match": "880E336411F1EF49F6B22180705CB0BC" },
+    { "at": "1:51:04", "match": "BE2DEFEC11F1EF4A8ACD6D9A7597FDD4" },
+    { "at": "1:59:29", "match": "EF7C827E11F1EF4B31AFAAB99357E8F3" },
+    { "at": "2:09:15", "match": "4964E71211F1EF4D573AFEA4682D8D8B" },
+    { "at": "2:17:24", "match": "6E4293E411F1EF4E15AB4FA97925C4DE" },
+    { "at": "2:25:55", "match": "9D1DC26411F1EF4F29BD5D874E4801B1" },
+    { "at": "2:34:27", "match": "D20C14CA11F1EF50EDE9E298429A32CD" },
+    { "at": "2:41:30", "match": "CCAE718411F1EF5107E521AEEC8E432E" },
+    { "at": "2:49:03", "title": { "pt": "Fim: o filtro do Freud e as gatas", "en": "The end: the Freud filter and the cats" } }
+  ]
+}

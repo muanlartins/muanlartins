@@ -67,3 +67,18 @@ public/celeste/terceiros/
 
 # The Universo Valorant voice lines (scripts/valorant_falas.py): the release copies them to the bucket, never git.
 public/valorant/falas/
+
+# made-to-measure 3D characters (public/stream/torcedor3d/personagem.js): local until they are released
+/public/personagens/
+# The Festa's baked rooms (scripts/festa/blender/ → ~70 MB of GLB): the site serves them from /personagens/festa/casa/,
+# a personagens-festa-casa prerelease, never git. Its review pages (_projeto/) stay local.
+/public/stream/festa/casa/
+/public/stream/festa/_projeto/
+# The podium's baked square (scripts/podio/): served from /personagens/podio/, never git.
+/public/stream/podio/assado/
+# the referee's pitch (public/stream/arbitro/campo.js): made by scripts/arbitro/blender, released as the characters are
+/public/stream/arbitro/*.glb
+/public/stream/arbitro/*.webp
+
+# Each task's worktree (AGENTS.md, Ground rules)
+/.claude/worktrees/

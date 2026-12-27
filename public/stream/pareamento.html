@@ -15,18 +15,73 @@
       bracket. Luan makes the private match in the game himself, then marks each match's winner here (5 Σ to each of
       its viewers; Desfazer takes a wrong click back). Before any match, "Sortear de novo" draws again from the same
       list, without whoever is ticked as gone. Encerrar takes the draw off the scene; the list is whoever typed !jogar
-      since. Each team's first drawn names it (!time) and picks its colour (!cor) from the chat; here Luan can too.
+      since. Each team's first drawn names it (!time) from the chat; here Luan can too. No picked colours (2026-12-11).
       "Mostrar a roleta de novo" replays the draw on the scene (through the browser's storage, which OBS's docks and
       sources share). "Trocar azul e laranja" turns the "Campeonato" scene's sides round (campeonato.html, Luan narrating
       the match as a spectator), for when the players' names don't tell it which team is blue: the same storage,
       `campeonato:lados`, for the match being played.
 
+      The format (Luan, 2026-12-04): the team size, how many teams (two are one match, more a tournament, every match
+      of which Luan watches, so he plays only in a single match) and whether he plays; it starts on the API's
+      suggestion and can take fewer than the list (whoever doesn't fit is drawn out and stays on it). Once drawn, the
+      teams are set and his to change: name, colour, and Substituir (someone off the list, any login, Luan himself, or
+      a player of another team, who swap). "Agora" says who plays the match in play, to invite to the private match.
+      Once it's over, "Jogar de novo com os mesmos times" starts its matches over.
+
       Ranks (Luan, 2026-12-01): each one on the list says their 2v2 rank in the chat (!rank ouro 2) or Luan sets it
       here, by their name; "Meu rank" is his, for when he plays. With "Equilibrar pelo rank" ticked (the default) the
       draw still picks who plays at random, then makes the most even teams it finds (whoever has no rank counts as the
       middle of the known ones); unticked, the teams are as drawn.
+
+      Who is who in the game (Luan, 2026-12-05, in an MD3: "o DirectLion5518 é o paulinhogc8, e eu não consegui
+      adaptar o nome dele" and "o viewer caiu no meio da partida, o mukkinhas, por isso que eu tive que entrar"): the
+      "Fim de jogo" box lists each player of the game with who they are, a picker that starts on what
+      lados-do-jogo.js found (the team on their side, Luan, anyone else in the draw or on the list, or "outra pessoa…").
+      A pick counts for that Confirmar and is kept in the Σ API as the nick's (the "nick" action, pareamento.mjs's
+      `nicks`), so the next games and the Campeonato scene know it; Luan's own line needs none, his side is known. When
+      someone played for a team they weren't drawn in (Luan in the place of whoever dropped, or someone new), the box
+      offers "X entrou no lugar de Y", ticked: "Confirmar e trocar" makes the substitution first, so this game counts
+      them and the team is right from then on (the games noted before keep who played them). The Nicks tab
+      fixes any nick at any time: the latest game's names and the saved ones, each with a ✕.
+
+      A queue that notes by itself (2026-12-11, after two games were lost while Luan narrated and didn't confirm in
+      time): the Partidas dock appends each end to `pareamento:jogos`, and the box takes them oldest first. A game
+      with nothing to ask (every player's login known, the sides sure, no substitution, not a draw) is noted by
+      itself once the scene's post-game has had its time, as a line "Anotado automaticamente" with Desfazer (which
+      brings it back to the box for Confirmar); otherwise the box asks only what it doesn't know ("X é quem?",
+      "X entrou no lugar de quem?", the sides) and notes it as soon as that's answered. Someone of the other team on
+      a side that's sure (Luan's, or the names') changed teams: a swap, asked like a substitution.
+
+      Everything by hand (2026-12-12, Luan after the 12-11 tournament: "Tive bastante dificuldade de alterar as coisas
+      manualmente, que é um recurso que eu tenho que ter no caso do automático não funcionar bem"): under the status,
+      the last action with Voltar (the Σ API's history: it takes the step back with the Σ it moved; the ones before it
+      folded under "Histórico"); each player's line, Trocar (picked from the list, another team, "Eu entro" or "outra
+      pessoa…") and ⋯ (Mover pro outro time, Tirar do time with nobody in); each team, "+ Pôr jogador" and, in a
+      tournament, "Trocar de lugar na chave com…" (two teams that haven't played); each game, ⇄ (the goals to the
+      other team) and ✕; each match, "Corrigir": a missing game put in its place (even in a series over), a game moved
+      to the match it belonged to, and W.O. mid-series (its games kept), turned or taken back.
+
+      One dock for the whole farra (2026-12-06, Luan: "tem um painel de campeonato e um painel do sorteio… organizar
+      e colocar um painel só"). On top, always, what's on the air: the Campeonato scene's screens as buttons
+      (Apresentação, Ao vivo, Pós-jogo, Entre jogos, Campeão, Nada; campeonato-painel.html until then, the same
+      storage: it writes `campeonato:comando` and reads `campeonato:estado`), "Automático", "Pausa técnica" (2026-12-08:
+      the scene's pause card over any screen, with what it says: "Esperando" a player of the match, a technical
+      problem or "Já voltamos"; `campeonato:pausa`), and the two scene buttons
+      (Trocar azul e laranja, Roleta de novo). Then three tabs: Partida (the draw being played: "Fim de jogo" first,
+      then the matches, each its series with a line per game edited in place, then the teams, each player with their
+      rank, login and "Trocar"; Sortear de novo, the rematch and Encerrar at the end), Lista (the !jogar list, ranks,
+      the format and Sortear; "Trazer os que jogaram o último sorteio" puts the latest draw's players back on it,
+      substitutes in, so a new draw needs no !jogar again: Luan, 2026-12-06, the API's "trazer") and Nicks.
+      The bolão (2026-12-11): each match in Partida says how many palpites the chat made on it, with "Fechar
+      palpites" or "Reabrir" (the API's "palpites"); the first game noted closes it, and so does this dock by itself,
+      once, when the Campeonato scene says that match is live (`campeonato:estado`'s screen "aovivo" with that match's
+      teams, or its `partida` if the scene sends it). A new draw, or a game's end waiting to be confirmed (a gold dot on the tab),
+      opens Partida.
     -->
     <style>
+      :root {
+        --ouro: #ffd166;
+      }
       html,
       body {
         overflow: auto;
@@ -132,6 +187,21 @@
         padding: 3px 4px;
         font-size: 13px;
       }
+      /* A player of a team without a rank: the picker stands out in their line. */
+      select.rank.sem-rank-time {
+        max-width: 92px;
+        border-color: var(--ouro);
+        color: var(--ouro);
+      }
+      .emblema-botao {
+        display: inline-grid;
+        padding: 0;
+        background: none;
+        border: 0;
+      }
+      .emblema-botao:hover {
+        outline: 1px solid var(--klein-claro);
+      }
       .lista li:last-child {
         border-bottom: 0;
       }
@@ -152,29 +222,9 @@
         border-left: 4px solid var(--cor, var(--klein-claro));
         margin-bottom: 8px;
       }
-      .time .quem {
-        margin-top: 4px;
-        font-size: 13px;
-        color: rgb(244 245 247 / 0.8);
-      }
-      .time .quem label {
-        margin-right: 10px;
-        white-space: nowrap;
-      }
       .partida {
         padding: 6px 0;
         border-bottom: 1px solid rgb(133 167 255 / 0.18);
-      }
-      .partida .lados {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin-top: 4px;
-      }
-      .partida button.ganhou {
-        border-color: var(--klein-claro);
-        background: var(--klein);
-        font-weight: 600;
       }
       .campeao {
         margin: 8px 0;
@@ -221,54 +271,755 @@
       input.nome-time {
         width: 150px;
       }
+      .tamanhos button.on {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+        font-weight: 600;
+      }
+      .resumo-formato {
+        margin-top: 8px;
+        color: rgb(244 245 247 / 0.85);
+        font-size: 14px;
+      }
+      .partida.em-jogo {
+        margin: 2px -6px;
+        padding: 6px;
+        border: 1px solid var(--klein-claro);
+        background: rgb(0 47 167 / 0.25);
+      }
+      .partida .cabeca {
+        justify-content: space-between;
+      }
+      .selo-agora {
+        padding: 2px 6px;
+        background: #e5484d;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+      .partida .jogo {
+        margin-top: 4px;
+        gap: 4px;
+      }
+      input.gol {
+        width: 44px;
+        padding: 3px 4px;
+        text-align: center;
+      }
+      select.md {
+        padding: 3px 4px;
+        font-size: 13px;
+      }
+      button.pequeno {
+        padding: 3px 6px;
+        font-size: 12px;
+      }
+      /* --- The screen on the air (the Campeonato scene) ------------------------------------------------------- */
+      .na-tela {
+        margin-top: 8px;
+        padding: 8px 10px 10px;
+        border-left: 4px solid var(--klein-claro);
+        background: rgb(0 47 167 / 0.25);
+      }
+      .na-tela-topo {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 6px;
+      }
+      .rotulo {
+        color: var(--klein-claro);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .telas {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+      }
+      .prejogo-ritmo .dica {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .telas button {
+        padding: 6px 4px;
+        font-size: 13px;
+        text-align: center;
+      }
+      .telas button.atual {
+        background: var(--klein);
+        border-color: var(--paper);
+        font-weight: 600;
+      }
+      .telas button.escolhida::after {
+        content: " ·";
+        color: var(--ouro);
+      }
+      .na-tela-pe {
+        margin: 6px 0;
+      }
+      /* The crowd's sounds: a button per kind (lit while one of its takes plays), the anthems, the bed. */
+      .som-torcida {
+        margin-top: 8px;
+        padding: 8px 10px 10px;
+        border-left: 4px solid var(--ouro);
+        background: rgb(0 47 167 / 0.25);
+      }
+      .sons-grade {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 4px;
+        margin-bottom: 4px;
+      }
+      .sons-grade button {
+        padding: 6px 4px;
+        font-size: 13px;
+        text-align: center;
+      }
+      .sons-grade button kbd {
+        margin-left: 4px;
+        font-size: 11px;
+        opacity: 0.7;
+      }
+      .sons-grade button.tocando {
+        background: var(--ouro);
+        border-color: var(--ouro);
+        color: var(--navy);
+        font-weight: 700;
+      }
+      .sons-clima {
+        align-items: center;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .sons-clima input[type="range"] {
+        flex: 1;
+        min-width: 0;
+      }
+      .sons-clima output {
+        width: 3.5em;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      /* The technical pause: one button, gold while it's on, and what the screen says. */
+      .pausa-tecnica {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 6px 0;
+      }
+      .arbitro {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 6px 0;
+      }
+      .arbitro select {
+        max-width: 140px;
+      }
+      .arbitro .amarelo {
+        background: #ffd23f;
+        border-color: #ffd23f;
+        color: #1a1400;
+      }
+      .arbitro .vermelho {
+        background: #ff3b30;
+        border-color: #ff3b30;
+        color: #fff;
+      }
+      .pausa-tecnica #pausa {
+        flex: none;
+      }
+      .pausa-tecnica #pausa.ligada {
+        background: var(--ouro);
+        border-color: var(--ouro);
+        color: var(--navy);
+        font-weight: 700;
+      }
+      .pausa-tecnica select {
+        min-width: 0;
+        flex: 1;
+        padding: 4px;
+        font-size: 13px;
+      }
+      .na-tela .auto {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+      }
+
+      /* --- Tabs ------------------------------------------------------------------------------------------------ */
+      .abas {
+        position: sticky;
+        top: -14px;
+        z-index: 3;
+        display: flex;
+        margin: 12px -14px 0;
+        padding: 0 14px;
+        background: var(--navy);
+        border-bottom: 1px solid rgb(133 167 255 / 0.3);
+      }
+      .abas button {
+        position: relative;
+        flex: 1;
+        padding: 10px 4px 8px;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        background: none;
+        color: rgb(244 245 247 / 0.65);
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .abas button[aria-selected="true"] {
+        color: var(--paper);
+        border-bottom-color: var(--klein-claro);
+      }
+      .abas button small {
+        color: rgb(244 245 247 / 0.5);
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .abas .ponto {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        margin-left: 6px;
+        vertical-align: 2px;
+        border-radius: 50%;
+        background: var(--ouro);
+      }
+      .trazer {
+        margin-top: 10px;
+        padding: 8px 10px;
+        border: 1px dashed rgb(133 167 255 / 0.5);
+      }
+      .trazer .dica {
+        margin-top: 4px;
+      }
+      .caixa-vazia {
+        margin-top: 14px;
+        padding: 14px;
+        border: 1px dashed rgb(133 167 255 / 0.4);
+        color: rgb(244 245 247 / 0.6);
+        font-size: 13px;
+      }
+      .formato-linha {
+        margin: 10px 0 8px;
+        color: rgb(244 245 247 / 0.6);
+        font-size: 12px;
+      }
+      .acoes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 14px;
+        padding-top: 10px;
+        border-top: 1px solid rgb(133 167 255 / 0.18);
+      }
+
+      /* --- A team: its name (typed in place), colours, average rank and players ---------------------------- */
+      .time-topo {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      input.nome-time {
+        flex: 1;
+        min-width: 0;
+        width: auto;
+        padding: 4px 6px;
+        border-color: transparent;
+        background: transparent;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      input.nome-time:hover,
+      input.nome-time:focus {
+        border-color: rgb(133 167 255 / 0.5);
+        background: rgb(0 47 167 / 0.45);
+      }
+      .jogadores-time li {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-height: 30px;
+        font-size: 14px;
+      }
+      .jogadores-time .quem-jog {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .jogadores-time .quem-jog small {
+        color: rgb(244 245 247 / 0.5);
+        font-size: 12px;
+      }
+      .selo {
+        flex: none;
+        padding: 1px 5px;
+        border: 1px solid rgb(133 167 255 / 0.4);
+        color: rgb(244 245 247 / 0.7);
+        font-size: 11px;
+      }
+      .trocar-por {
+        display: flex;
+        gap: 4px;
+        margin: 2px 0 6px 28px;
+      }
+      .trocar-por input {
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* --- A match: the teams and the series on one line, a line per game ---------------------------------- */
+      .placar-partida {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 0 2px;
+      }
+      .placar-partida .t {
+        min-width: 0;
+        overflow: hidden;
+        padding-left: 6px;
+        border-left: 4px solid var(--cor, var(--klein-claro));
+        font-weight: 500;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .placar-partida .t.b {
+        padding: 0 6px 0 0;
+        border-left: 0;
+        border-right: 4px solid var(--cor, var(--klein-claro));
+        text-align: right;
+      }
+      .placar-partida .t.venceu {
+        color: var(--ouro);
+        font-weight: 700;
+      }
+      .placar-partida .serie-n {
+        font-size: 18px;
+        font-weight: 700;
+      }
+      .partida .jogo {
+        display: grid;
+        grid-template-columns: 56px 1fr 72px;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+      }
+      .partida .jogo > button,
+      .partida .jogo > .botoes {
+        justify-self: end;
+      }
+      .partida .jogo > .botoes {
+        display: flex;
+        gap: 4px;
+      }
+      .partida .jogo .gols {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .partida .extra {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .partida .palpites {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .pendente {
+        margin: 0 0 10px;
+        padding: 8px 10px;
+        border: 1px solid #ffd166;
+        background: rgb(255 209 102 / 0.08);
+      }
+      .pendente .rotulo {
+        color: #ffd166;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+      .pendente p {
+        margin: 4px 0 6px;
+        font-size: 16px;
+      }
+      /* Each player of a game: their in-game name by their side's colour, their numbers, who they are. */
+      .jogador {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 3px 0;
+        padding: 2px 0 2px 8px;
+        border-left: 4px solid var(--cor, var(--klein-claro));
+      }
+      .jogador .nick {
+        flex: 1;
+        min-width: 64px;
+        overflow: hidden;
+        font-size: 14px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .jogador small {
+        flex: none;
+        color: rgb(244 245 247 / 0.55);
+        font-size: 12px;
+      }
+      select.quem-e {
+        max-width: 140px;
+        padding: 3px 4px;
+        font-size: 13px;
+      }
+      input.outra {
+        width: 120px;
+        padding: 3px 4px;
+        font-size: 13px;
+      }
+      .troca {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        margin: 6px 0;
+        font-size: 13px;
+      }
+      .pendente .dica {
+        margin: 4px 0;
+      }
+      /* What only Luan can answer (2026-12-11): the rest is noted by itself. */
+      .pendente .pergunta {
+        background: rgb(255 209 102 / 0.12);
+      }
+      .pendente .falta {
+        color: var(--ouro);
+      }
+      /* A game noted by itself, with its Desfazer. */
+      .sozinho {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 10px;
+        padding: 6px 10px;
+        border-left: 4px solid #5ad19a;
+        background: rgb(90 209 154 / 0.08);
+        font-size: 13px;
+      }
+      .sozinho span {
+        flex: 1;
+      }
+      /* --- Voltar and the history (2026-12-12): the last action, always in view, and the ones before ---------- */
+      .historico {
+        margin-top: 8px;
+        padding: 6px 10px;
+        border-left: 4px solid rgb(133 167 255 / 0.5);
+        background: rgb(0 47 167 / 0.18);
+        font-size: 13px;
+      }
+      .historico .ultima {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .historico .ultima span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .historico details summary {
+        margin-top: 4px;
+        color: var(--klein-claro);
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .historico ol {
+        margin: 4px 0 0;
+        padding-left: 18px;
+        color: rgb(244 245 247 / 0.7);
+      }
+      .historico ol li {
+        padding: 1px 0;
+      }
+      /* Each match's and team's corrections, folded until needed. */
+      details.corrigir {
+        margin-top: 6px;
+      }
+      details.corrigir > summary {
+        color: var(--klein-claro);
+        font-size: 12px;
+        cursor: pointer;
+      }
+      details.corrigir[open] {
+        padding: 4px 0 6px 8px;
+        border-left: 2px dashed rgb(133 167 255 / 0.4);
+      }
+      details.corrigir .row {
+        margin-top: 6px;
+      }
+      details.corrigir select {
+        padding: 3px 4px;
+        font-size: 13px;
+      }
+      .selo-wo {
+        padding: 1px 5px;
+        border: 1px solid var(--ouro);
+        color: var(--ouro);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      select.menu-jogador {
+        flex: none;
+        width: 42px;
+        padding: 2px 0;
+        font-size: 13px;
+        text-align: center;
+      }
+      details.nicks {
+        margin-top: 10px;
+      }
+      details.nicks summary {
+        color: var(--klein-claro);
+        font-size: 12px;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+      }
+      details.nicks summary small {
+        color: rgb(244 245 247 / 0.55);
+        letter-spacing: 0;
+        text-transform: none;
+      }
+      .nicks .lista li {
+        font-size: 13px;
+      }
+      .nicks .lista li span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .nicks form input {
+        width: 120px;
+      }
     </style>
   </head>
   <body>
     <p class="status" id="status">Conectando…</p>
     <p class="erro" id="erro" hidden></p>
-
-    <section id="sec-sorteio" hidden>
-      <h2>Sorteio na tela <small id="s-formato"></small></h2>
-      <div id="campeao"></div>
-      <div id="times"></div>
-      <h3 id="t-partidas">Partidas</h3>
-      <div id="partidas"></div>
-      <div class="row" style="margin-top: 10px">
-        <button type="button" id="roleta">Mostrar a roleta de novo</button>
-        <button type="button" id="lados" title="Na cena Campeonato, quando os nicks não mostram qual time está de azul">Trocar azul e laranja</button>
-        <button type="button" id="refazer">Sortear de novo</button>
-        <button type="button" id="encerrar">Encerrar sorteio</button>
+    <!-- Voltar (2026-12-12): the last action of this dock, taken back with its Σ; the ones before it folded. -->
+    <section class="historico" id="historico" aria-label="Histórico" hidden>
+      <div class="ultima">
+        <span id="h-ultima"></span>
+        <button type="button" class="pequeno" id="voltar" title="Desfaz a última ação, com os Σ que ela deu ou tirou">Voltar</button>
       </div>
-      <p class="dica" id="refazer-dica" style="margin-top: 6px">Marca quem saiu antes de sortear de novo. Só antes da primeira partida.</p>
+      <details id="h-mais">
+        <summary>Histórico</summary>
+        <ol id="h-lista"></ol>
+      </details>
     </section>
 
-    <h2>Na lista <small id="n-lista"></small></h2>
-    <ul class="lista" id="lista"></ul>
-    <form class="row" id="adicionar" style="margin-top: 8px">
-      <input id="a-login" maxlength="25" placeholder="login da Twitch" required />
-      <button>Adicionar</button>
-      <button type="button" id="limpar">Limpar lista</button>
-    </form>
+    <!-- What's on the air: the Campeonato scene's screen (campeonato-painel.html until 2026-12-06), and the two scene
+         buttons that aren't about the draw's data. -->
+    <section class="na-tela" aria-label="Na tela">
+      <div class="na-tela-topo">
+        <span class="rotulo">Cena Campeonato</span>
+        <span class="status" id="cena">sem sinal</span>
+      </div>
+      <div class="telas" id="telas"></div>
+      <div class="row prejogo-ritmo" id="prejogo-ritmo" hidden>
+        <button type="button" class="pequeno" data-acao="anterior" title="Volta um slide do pré-jogo">◀</button>
+        <button type="button" class="pequeno" data-acao="pausar" title="Segura o slide do pré-jogo na tela">⏸</button>
+        <button type="button" class="pequeno" data-acao="mais" title="Mais 5 segundos neste slide">+5 s</button>
+        <button type="button" class="pequeno" data-acao="proximo" title="Próximo slide do pré-jogo">▶</button>
+        <span class="dica" id="prejogo-dica"></span>
+      </div>
+      <div class="row na-tela-pe">
+        <label class="auto" title="A cena troca sozinha: fim de jogo → pós-jogo; placar confirmado → entre jogos ou campeão; jogo começando → ao vivo. Uma tela escolhida fica até a próxima dessas.">
+          <input type="checkbox" id="auto" checked />
+          Automático
+        </label>
+        <span class="dica" id="auto-dica"></span>
+      </div>
+      <div class="pausa-tecnica">
+        <button type="button" id="pausa" title="A cena Campeonato mostra a pausa técnica por cima de qualquer tela, até você voltar. Uma pausa feita no jogo aparece sozinha.">Pausa técnica</button>
+        <select id="pausa-motivo" title="O que a tela da pausa diz"></select>
+        <span class="dica" id="pausa-dica"></span>
+      </div>
+      <!-- The referee (2026-12-18; arbitro.html over the Campeonato): any card by hand, the nurses and the VAR, through
+           `arbitro:comando`. A demolition shows nothing by itself: the Efeitos dock's keys card whoever made
+           the latest, these are for anyone else. -->
+      <div class="arbitro" aria-label="Árbitro">
+        <select id="arb-quem" title="Quem leva o cartão ou o atendimento"></select>
+        <button type="button" class="pequeno amarelo" id="arb-amarelo" title="Cartão amarelo por cima do jogo, com o apito; o filtro de árbitro vem na câmera">Amarelo</button>
+        <button type="button" class="pequeno vermelho" id="arb-vermelho" title="Cartão vermelho: o jogador é expulso por cima do jogo">Vermelho</button>
+        <button type="button" class="pequeno" id="arb-enfermeiros" title="Os enfermeiros entram com a maca e levam o jogador">Enfermeiros</button>
+        <button type="button" class="pequeno" id="arb-var" title="Abre o VAR com o replay da última demolição">VAR</button>
+        <select id="arb-veredito" title="A decisão do VAR (fecha a revisão)" hidden>
+          <option value="">Decisão do VAR…</option>
+          <option value="mantido">Lance mantido</option>
+          <option value="anulado">Anulado</option>
+          <option value="legal">Lance legal</option>
+          <option value="gol">Gol validado</option>
+          <option value="semgol">Gol anulado</option>
+          <option value="amarelo">Amarelo</option>
+          <option value="vermelho">Vermelho</option>
+        </select>
+      </div>
+      <div class="row">
+        <button type="button" class="pequeno" id="lados" title="Na cena Campeonato, quando os nicks não mostram qual time está de azul">Trocar azul e laranja</button>
+        <button type="button" class="pequeno" id="roleta" title="Na cena Sorteio">Roleta de novo</button>
+      </div>
+    </section>
 
-    <div class="row" style="margin-top: 10px">
-      <span class="dica">Meu rank (quando eu jogo)</span>
-      <span id="meu-rank"></span>
+    <!-- The crowd's sounds in the Campeonato scene (2026-12-15): torcida-sons.js's kinds, the anthems, the bed between
+         the games and how loud, through the docks' shared storage (campeonato:som, campeonato:torcida). -->
+    <section class="som-torcida" aria-label="Som da torcida">
+      <div class="na-tela-topo">
+        <span class="rotulo">Som da torcida</span>
+        <span class="dica" id="som-dica"></span>
+      </div>
+      <div class="sons-grade" id="sons-tipos"></div>
+      <div class="sons-grade hinos" id="sons-hinos"></div>
+      <div class="row sons-clima">
+        <label for="som-clima">Fundo</label>
+        <select id="som-clima" title="Um fundo de torcida em loop na cena Campeonato"></select>
+        <label class="auto" title="O fundo toca só nas telas entre os jogos (espera, apresentação, entre jogos, campeão, pódio), nunca por cima da partida, do pós-jogo ou do pré-jogo">
+          <input type="checkbox" id="som-entre" checked />
+          só entre jogos
+        </label>
+      </div>
+      <div class="row sons-clima">
+        <label for="som-intensidade">Intensidade</label>
+        <input type="range" id="som-intensidade" min="0" max="150" step="5" value="100" />
+        <output id="som-intensidade-valor" for="som-intensidade">100%</output>
+        <button type="button" class="pequeno" id="som-parar" title="Corta os sons que estão tocando (o fundo continua)">Parar</button>
+      </div>
+    </section>
+
+    <div class="abas" role="tablist">
+      <button type="button" role="tab" id="aba-partida" aria-controls="painel-partida">Partida<i class="ponto" id="ponto-partida" hidden></i></button>
+      <button type="button" role="tab" id="aba-lista" aria-controls="painel-lista">Lista <small id="n-lista"></small></button>
+      <button type="button" role="tab" id="aba-nicks" aria-controls="painel-nicks">Nicks <small id="n-nicks"></small></button>
     </div>
-    <p class="dica" id="sem-rank" style="margin-top: 6px"></p>
 
-    <h2>Formato</h2>
-    <div class="formatos" id="formatos"></div>
-    <label style="display: flex; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer">
-      <input type="checkbox" id="equilibrar" checked />
-      Equilibrar pelo rank
-    </label>
-    <p class="dica" style="margin-top: 2px">Quem joga é sorteado; com quem, sai equilibrado pelo rank.</p>
-    <div class="row" style="margin-top: 8px">
-      <button type="button" class="principal" id="sortear">Sortear</button>
+    <div role="tabpanel" id="painel-partida" aria-labelledby="aba-partida">
+      <p class="caixa-vazia" id="sem-sorteio">Nenhum sorteio aberto. A lista e o formato ficam na aba Lista.</p>
+      <section id="sec-sorteio" hidden>
+        <p class="formato-linha" id="s-formato"></p>
+        <div id="campeao"></div>
+        <div id="pendente"></div>
+        <h2>
+          <span id="t-partidas">Partidas</span>
+          <select id="md-todas" title="Série de todas as partidas que faltam">
+            <option value="1">MD1 em todas</option>
+            <option value="3">MD3 em todas</option>
+            <option value="5">MD5 em todas</option>
+            <option value="7">MD7 em todas</option>
+          </select>
+        </h2>
+        <div id="partidas"></div>
+        <h2>Times</h2>
+        <div id="times"></div>
+        <div class="acoes">
+          <button type="button" id="revanche" class="principal" hidden>Jogar de novo com os mesmos times</button>
+          <button type="button" id="mesmos-jogadores" hidden>Sortear de novo com os mesmos jogadores</button>
+          <button type="button" id="refazer">Sortear de novo</button>
+          <button type="button" id="encerrar">Encerrar sorteio</button>
+        </div>
+        <p class="dica" id="refazer-dica" style="margin-top: 6px">Para sortear de novo, marca quem saiu nos times. Só antes da primeira partida.</p>
+      </section>
     </div>
 
+    <div role="tabpanel" id="painel-lista" aria-labelledby="aba-lista" hidden>
+      <h2>Quem digitou !jogar</h2>
+      <ul class="lista" id="lista"></ul>
+      <form class="row" id="adicionar" style="margin-top: 8px">
+        <input id="a-login" maxlength="25" placeholder="login da Twitch" required />
+        <button>Adicionar</button>
+        <button type="button" id="limpar">Limpar lista</button>
+      </form>
+      <div class="trazer" id="trazer-caixa" hidden>
+        <button type="button" id="trazer"></button>
+        <p class="dica" id="trazer-quem"></p>
+      </div>
+      <div class="row" style="margin-top: 10px">
+        <span class="dica">Meu rank (quando eu jogo)</span>
+        <span id="meu-rank"></span>
+      </div>
+      <p class="dica" id="sem-rank" style="margin-top: 6px"></p>
+
+      <h2>Formato</h2>
+      <div class="formatos" id="formatos"></div>
+      <div id="montar" hidden>
+        <div class="row tamanhos" id="tamanhos"></div>
+        <div class="row" style="margin-top: 8px">
+          <select id="n-times"></select>
+          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer" id="eu-jogo-rotulo">
+            <input type="checkbox" id="eu-jogo" />
+            Eu jogo
+          </label>
+        </div>
+        <div class="row" style="margin-top: 8px">
+          <span class="dica">Cada partida</span>
+          <select id="md">
+            <option value="1">MD1 (um jogo)</option>
+            <option value="3">MD3 (melhor de 3)</option>
+            <option value="5">MD5 (melhor de 5)</option>
+            <option value="7">MD7 (melhor de 7)</option>
+          </select>
+        </div>
+        <p class="resumo-formato" id="resumo-formato"></p>
+      </div>
+      <label style="display: flex; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer">
+        <input type="checkbox" id="equilibrar" checked />
+        Equilibrar pelo rank
+      </label>
+      <label id="terceiro-rotulo" style="display: flex; align-items: center; gap: 8px; margin-top: 4px; cursor: pointer" title="Os perdedores das semifinais jogam pelo 3º lugar, antes da final" hidden>
+        <input type="checkbox" id="terceiro" checked />
+        Disputa de 3º lugar
+      </label>
+      <p class="dica" style="margin-top: 2px">Quem joga é sorteado (quem sobra fica na lista); com quem, sai equilibrado pelo rank.</p>
+      <div class="row" style="margin-top: 8px">
+        <button type="button" class="principal" id="sortear">Sortear</button>
+      </div>
+    </div>
+
+    <div role="tabpanel" id="painel-nicks" aria-labelledby="aba-nicks" hidden>
+      <p class="dica" style="margin-top: 10px">Quem é quem no jogo: vale pros próximos jogos e pra cena Campeonato.</p>
+      <div id="nicks-corpo"></div>
+      <h2>Ligar um nick</h2>
+      <form class="row" id="nick-form">
+        <input id="nick-nome" maxlength="32" placeholder="nick no jogo" required />
+        <input id="nick-login" maxlength="25" placeholder="login da Twitch" required />
+        <button>Guardar</button>
+      </form>
+    </div>
+
+    <script src="torcida-sons.js"></script>
     <script type="module">
       import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
+      import { carregarAliados, definirNicks, ehDele, ladosClaros, quemE, virado } from "./lados-do-jogo.js"
+      // Once aliados.json is in, the game's names may tell more: the pending game and the nicks redraw.
+      carregarAliados().then(() => redesenhar())
       const params = new URLSearchParams(location.search)
       // The stack's SigmaApiUrl; ?sigma= points it elsewhere.
       const API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
@@ -283,7 +1034,7 @@
       const botao = (texto, acao, props = {}) => el("button", { type: "button", textContent: texto, onclick: acao, ...props })
 
       let estado = null
-      let escolhido = null // the format picked: its tam
+      let escolhido = null // the format picked: { tam, times, luan }
       const saiu = new Set() // drawn players ticked as gone, for a redraw
 
       async function pedir(corpo) {
@@ -307,10 +1058,14 @@
         try {
           mostrar(await pedir(corpo))
           erro("")
+          return true
         } catch (e) {
           erro(`Não deu: ${e.message}`)
+          return false
         } finally {
           if (b) b.disabled = false
+          // The buttons that stay on the page keep what the state says of them (Sortear while a draw is open…).
+          if (estado) travar(estado)
         }
       }
       // Destructive buttons: "… mesmo? Clica de novo".
@@ -349,21 +1104,75 @@
       let ultimo = ""
       function mostrar(e) {
         estado = e
-        const chave = JSON.stringify([e.inscritos, e.formatos, e.sorteio, e.ranks])
-        if (chave === ultimo) return
+        mostrarHistorico(e)
+        montarMotivos()
+        // The draw's nicks (in-game name → login) for lados-do-jogo.js, each read; their panel and the pending game's
+        // box redraw on their own when what they show changed.
+        definirNicks(e.nicks)
+        mostrarNicks()
+        // The chat's palpites change the draw at every one: only their counts change in place (contarPalpites).
+        const semPalpites = e.sorteio && { ...e.sorteio, palpites: undefined, palpitesFechados: undefined }
+        const abertos = Object.entries(e.bolao?.partidas ?? {}).map(([id, x]) => [id, x.aberto])
+        const chave = JSON.stringify([e.inscritos, e.formatos, e.escolhas, semPalpites, abertos, e.ranks])
+        fecharNoInicio()
+        // The stands send !palpite only while a match of the draw takes them (on an RLCS weekend the chat's palpites
+        // are the relay's, never a refused call to the Σ API): the match's id, or "".
+        try {
+          const vez = e.bolao?.vez ?? ""
+          if ((localStorage.getItem("pareamento:bolao-vez") ?? "") !== vez) localStorage.setItem("pareamento:bolao-vez", vez)
+        } catch {}
+        if (chave === ultimo) {
+          contarPalpites(e)
+          return mostrarPendente()
+        }
         ultimo = chave
         lista(e)
         formatos(e)
         sorteio(e)
+        contarPalpites(e)
+      }
+      function contarPalpites(e) {
+        for (const x of document.querySelectorAll("[data-palpites]")) {
+          const b = e.bolao?.partidas?.[x.dataset.palpites]
+          const n = b?.total ?? 0
+          x.textContent = `${n} ${n === 1 ? "palpite" : "palpites"}${b?.aberto ? "" : " · fechado"}`
+        }
+      }
+
+      // --- Voltar (2026-12-12; Luan, after the 12-11 tournament: "Tive bastante dificuldade de alterar as coisas
+      // manualmente"): every action that changes the draw is a step the Σ API keeps (pareamento.mjs's `historico`),
+      // the newest on top with Voltar, which takes it back with the Σ it moved; the ones before it folded under it.
+      // Voltar on a game that came from the game brings it back to "Fim de jogo" for Confirmar, never by itself.
+      function haQuanto(iso) {
+        const seg = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 1000))
+        if (seg < 60) return `há ${seg} s`
+        if (seg < 3600) return `há ${Math.round(seg / 60)} min`
+        return `às ${new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+      }
+      function mostrarHistorico(e) {
+        const h = e.historico ?? []
+        $("historico").hidden = !h.length
+        if (!h.length) return
+        $("h-ultima").textContent = `Última: ${h[0].rotulo} · ${haQuanto(h[0].em)}`
+        $("h-ultima").title = h[0].rotulo
+        $("voltar").title = `Desfaz: ${h[0].rotulo} (com os Σ que deu ou tirou)`
+        $("h-lista").replaceChildren(...h.map((x) => el("li", { textContent: `${x.rotulo} · ${haQuanto(x.em)}` })))
       }
 
       // A rank's emblem, faint when there's none.
       const insignia = (id) => el("img", { className: `emblema${rankDe(id) ? "" : " vazio-rank"}`, src: emblema(id), alt: rankDe(id)?.nome ?? "sem rank", title: rankDe(id)?.nome ?? "Sem rank informado" })
       // Someone's rank: a picker, saved as it changes.
-      function seletorDeRank(login, atual) {
+      function seletorDeRank(login, atual, classe = "") {
         return el(
           "select",
-          { className: "rank", title: "Rank de 2v2", onchange: (ev) => agir({ acao: "rank", login, rank: ev.target.value || null }, ev.target) },
+          {
+            className: `rank ${classe}`.trim(),
+            title: "Rank de 2v2",
+            onchange: (ev) => {
+              rankeando = null
+              agir({ acao: "rank", login, rank: ev.target.value || null }, ev.target)
+            },
+          },
           el("option", { value: "", textContent: "rank?" }),
           ...RANKS.map((r) => el("option", { value: r.id, textContent: r.nome, selected: r.id === atual })),
         )
@@ -371,7 +1180,7 @@
 
       function lista(e) {
         const ranks = e.ranks ?? {}
-        $("n-lista").textContent = e.inscritos.length ? `${e.inscritos.length} ${e.inscritos.length === 1 ? "pessoa" : "pessoas"}` : ""
+        $("n-lista").textContent = e.inscritos.length ? String(e.inscritos.length) : ""
         const ul = $("lista")
         ul.replaceChildren(
           ...(e.inscritos.length
@@ -386,26 +1195,71 @@
               )
             : [el("li", { className: "vazio", textContent: "Ninguém na lista. No chat: !jogar" })]),
         )
+        // The latest draw's players who aren't on the list: one click puts them back, for a new draw.
+        const faltam = (e.ultimos ?? []).filter((x) => !e.inscritos.some((i) => i.login === x.login))
+        $("trazer-caixa").hidden = !faltam.length
+        $("trazer").textContent = `Trazer ${faltam.length === 1 ? "quem jogou" : `os ${faltam.length} que jogaram`} o último sorteio`
+        $("trazer-quem").textContent = faltam.map((x) => x.nome).join(", ")
         $("meu-rank").replaceChildren(insignia(ranks[DONO]), seletorDeRank(DONO, ranks[DONO]))
         const sem = e.inscritos.filter((i) => valorDe(ranks[i.login]) === null).length
         $("sem-rank").textContent = !e.inscritos.length || !sem ? "" : `${sem} sem rank: ${sem === e.inscritos.length ? "os times ficam aleatórios até ter pelo menos 2 ranks" : sem === 1 ? "conta como o meio de quem tem" : "contam como o meio de quem tem"}. No chat: !rank ouro 2`
       }
 
+      // The format: team size, how many teams, Luan in or not, among the ones the list fits (the API's `escolhas`;
+      // a Σ API from before 2026-12-04 sends only its suggestions, `formatos`). It starts on the suggestion.
+      const igual = (a, b) => a && b && a.tam === b.tam && a.times === b.times && !!a.luan === !!b.luan
       function formatos(e) {
-        const caixa = $("formatos")
-        if (!e.formatos.some((f) => f.tam === escolhido)) escolhido = e.formatos[0]?.tam ?? null
-        caixa.replaceChildren(
-          ...(e.formatos.length
-            ? e.formatos.map((f, n) => {
-                const [linha, extra] = descreve(f)
-                const radio = el("input", { type: "radio", name: "formato", checked: f.tam === escolhido, onchange: () => (escolhido = f.tam) })
-                return el("label", {}, radio, el("span", {}, linha + (n === 0 ? " (sugerido)" : ""), el("small", { textContent: extra })))
-              })
-            : [el("p", { className: "vazio", textContent: e.inscritos.length ? `${e.inscritos.length} na lista: é casual, chama no grupo. O sorteio começa com ${e.minimo ?? 3}.` : `O sorteio começa com ${e.minimo ?? 3} na lista.` })]),
-        )
+        const todas = e.escolhas ?? e.formatos
+        const sugerido = e.formatos[0]
+        if (!todas.some((f) => igual(f, escolhido))) escolhido = sugerido ? { tam: sugerido.tam, times: sugerido.times, luan: sugerido.luan } : null
+        const vazio = !todas.length
+        $("montar").hidden = vazio
+        $("formatos").replaceChildren(...(vazio ? [el("p", { className: "vazio", textContent: e.inscritos.length ? `${e.inscritos.length} na lista: é casual, chama no grupo. O sorteio começa com ${e.minimo ?? 3}.` : `O sorteio começa com ${e.minimo ?? 3} na lista.` })] : []))
+        if (!vazio) montar(e)
+        travar(e)
+      }
+      function travar(e) {
         const aberto = e.sorteio && e.sorteio.campeao === null
-        $("sortear").disabled = !e.formatos.length || !!aberto
+        $("sortear").disabled = !(e.escolhas ?? e.formatos).length || !!aberto
         $("sortear").title = aberto ? "Encerra o sorteio na tela antes" : ""
+        $("refazer").disabled = !!e.sorteio?.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
+      }
+      function montar(e) {
+        const todas = e.escolhas ?? e.formatos
+        const escolher = (f) => {
+          escolhido = { tam: f.tam, times: f.times, luan: f.luan }
+          montar(e)
+        }
+        // For a size or a team count, the format to land on: the suggestion when it has that, else the fewest left out.
+        const melhor = (filtro) => e.formatos.find(filtro) ?? todas.filter(filtro).sort((a, b) => a.sobram - b.sobram || a.luan - b.luan)[0]
+        $("tamanhos").replaceChildren(
+          ...[1, 2, 3].map((tam) => {
+            const f = melhor((x) => x.tam === tam)
+            return botao(`${tam}v${tam}`, () => escolher(f), { className: escolhido?.tam === tam ? "on" : "", disabled: !f, title: f ? "" : "A lista não dá pra isso" })
+          }),
+        )
+        const doTam = todas.filter((f) => f.tam === escolhido.tam)
+        const quantos = [...new Set(doTam.map((f) => f.times))]
+        $("n-times").replaceChildren(...quantos.map((n) => el("option", { value: n, textContent: n === 2 ? "2 times · uma partida" : `${n} times · torneio, ${n - 1} partidas`, selected: n === escolhido.times })))
+        $("n-times").onchange = (ev) => escolher(melhor((x) => x.tam === escolhido.tam && x.times === Number(ev.target.value) && x.luan === escolhido.luan) ?? melhor((x) => x.tam === escolhido.tam && x.times === Number(ev.target.value)))
+        const comLuan = doTam.find((f) => f.times === escolhido.times && f.luan)
+        $("eu-jogo").checked = escolhido.luan
+        $("eu-jogo").disabled = !comLuan
+        $("eu-jogo-rotulo").title = escolhido.times > 2 ? "Num torneio eu assisto todas as partidas" : comLuan ? "" : "A lista não dá pra isso"
+        $("eu-jogo").onchange = (ev) => {
+          const f = doTam.find((x) => x.times === escolhido.times && x.luan === ev.target.checked)
+          if (f) escolher(f)
+        }
+        const f = todas.find((x) => igual(x, escolhido))
+        const sugestao = igual(f, e.formatos[0]) ? " (sugerido)" : ""
+        const jogam = `${f.jogadores} de ${e.inscritos.length} jogam${f.luan ? " + eu" : ""}`
+        const sobra = f.sobram ? ` · ${f.sobram} ${f.sobram === 1 ? "fica" : "ficam"} de fora, sorteado${f.sobram === 1 ? "" : "s"}` : " · todo mundo joga"
+        const nb = 2 ** Math.ceil(Math.log2(f.times)) - f.times
+        const byes = nb ? ` · ${nb} ${nb === 1 ? "time passa" : "times passam"} direto da 1ª rodada` : ""
+        $("resumo-formato").textContent = `${descreve(f)[0]} · ${f.luan ? "eu jogo" : "eu narro"}${sugestao}. ${jogam}${sobra}${byes}.`
+        // A 3rd place match (2026-12-11, part of the format since: added mid-tournament it was improvised) needs two
+        // real semifinals: a bracket of 4 teams or more.
+        $("terceiro-rotulo").hidden = f.times < 4
       }
 
       // A team's average rank, over whoever has one.
@@ -414,85 +1268,797 @@
         return v.length ? rankDoValor(v.reduce((a, b) => a + b, 0) / v.length) : null
       }
 
+      // Blue and orange, the game's sides (Luan, 2026-12-11: no picked colours, "esquece esse lance de color pick, no
+      // layout e no painel"): a match's team a is blue and b orange, as on every screen.
+      const AZUL = "#3d7bff"
+      const LARANJA = "#ff8a1f"
+
       function sorteio(e) {
         const s = e.sorteio
         $("sec-sorteio").hidden = !s
+        $("sem-sorteio").hidden = !!s
+        // A new draw opens on its tab, and so does the dock when one is being played.
+        if (s && s.id !== sorteioVisto && (sorteioVisto !== undefined || s.campeao === null)) abrirAba("partida")
+        sorteioVisto = s?.id ?? null
         if (!s) return
         const [linha, extra] = descreve({ ...s.formato, partidas: s.formato.times - 1, sobram: 0 })
         $("s-formato").textContent = `${linha} · ${extra}${s.equilibrado ? " · equilibrado pelo rank" : ""}`
         const nomeTime = (t) => s.times[t]?.nome ?? "–"
         $("campeao").replaceChildren(...(s.campeao !== null ? [el("p", { className: "campeao", textContent: `${s.formato.tipo === "torneio" ? "Campeão" : "Venceu"}: ${nomeTime(s.campeao)}` })] : []))
-        // The teams: name, colour, players (a box to tick whoever left, for a redraw).
-        const comecou = s.partidas.some((p) => !p.bye && p.vencedor !== null)
-        $("times").replaceChildren(
-          ...s.times.map((t, i) => {
-            const cor = e.cores.find((c) => c.id === t.cor)
-            const nome = el("input", { className: "nome-time", value: t.nome, maxLength: 24 })
-            const salvar = botao("Salvar", (ev) => agir({ acao: "nomear", time: i, nome: nome.value }, ev.target))
-            const cores = el("select", { onchange: (ev) => agir({ acao: "colorir", time: i, cor: ev.target.value }) }, ...e.cores.map((c) => el("option", { value: c.id, textContent: c.nome, selected: c.id === t.cor })))
-            const quem = el(
-              "p",
-              { className: "quem" },
-              ...t.logins.map((l) => {
-                const rank = rankDe(s.ranks?.[l])
-                const nomeDele = (s.nomes[l] ?? l) + (rank ? ` · ${rank.nome}` : "") + (l === t.capitao && s.formato.tam > 1 ? " (escolhe nome e cor)" : "")
-                if (l === DONO || comecou) return el("label", { textContent: nomeDele })
-                const caixa = el("input", { type: "checkbox", checked: saiu.has(l), onchange: (ev) => (ev.target.checked ? saiu.add(l) : saiu.delete(l)) })
-                return el("label", { title: "Saiu: fica fora se sortear de novo" }, caixa, " " + nomeDele)
-              }),
-            )
-            const media = mediaDoTime(s, t)
-            const div = el("div", { className: "time" }, el("div", { className: "row" }, nome, salvar, cores, ...(media ? [insignia(media.id), el("small", { className: "dica", textContent: `média ${media.nome}` })] : [])), quem)
-            div.style.setProperty("--cor", cor?.hex ?? "")
-            return div
-          }),
-        )
-        // The matches, by round; byes left out.
+        // The teams: the name typed in place, the colours, the average rank, and each player with their rank, whose
+        // login it is (for the private match's invites), "Trocar" (substitute them) and, before any game, a box to
+        // tick whoever left, for a redraw.
+        const comecou = s.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
+        const acabou = s.campeao !== null
+        $("times").replaceChildren(...s.times.map((t, i) => cartaoDoTime(e, s, t, i, comecou, acabou)))
+        // The matches, by round; byes left out. Each: its series and games (each game's goals, editable), the games
+        // to note, "Jogar esta" to make it the one played now, a win without a score, and Desfazer.
         const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
         $("t-partidas").textContent = s.formato.tipo === "partida" ? "Partida" : "Partidas"
+        $("md-todas").value = String(s.formato.melhorDe ?? 1)
+        $("md-todas").disabled = !s.partidas.some((p) => !p.bye && p.vencedor === null)
+        // One match has its own series picker.
+        $("md-todas").hidden = s.formato.tipo === "partida"
         const caixa = $("partidas")
         caixa.replaceChildren()
         for (let r = 0; r < rodadas; r++) {
-          const desta = s.partidas.filter((p) => p.rodada === r && !p.bye)
+          const desta = s.partidas.filter((p) => p.rodada === r && !p.bye && !p.terceiro)
           if (!desta.length) continue
           if (rodadas > 1) caixa.append(el("h3", { textContent: rodada(r, rodadas) }))
-          for (const p of desta) {
-            const div = el("div", { className: "partida" })
-            if (p.a === null || p.b === null) {
-              div.append(el("p", { className: "vazio", textContent: `${p.a !== null ? nomeTime(p.a) : "a definir"} × ${p.b !== null ? nomeTime(p.b) : "a definir"}` }))
-            } else {
-              const lado = (l) => {
-                const b = botao(`${nomeTime(p[l])} venceu`, (ev) => agir({ acao: "vencer", partida: p.id, lado: l }, ev.target), { className: p.vencedor === p[l] ? "ganhou" : "" })
-                b.disabled = p.vencedor !== null
-                return b
-              }
-              div.append(el("p", { textContent: `${nomeTime(p.a)} × ${nomeTime(p.b)}` }))
-              const lados = el("div", { className: "lados" }, lado("a"), lado("b"))
-              if (p.vencedor !== null) {
-                const d = botao("Desfazer", () => agir({ acao: "desfazer", partida: p.id }))
-                confirmar(d, "Desfazer mesmo? Clica de novo", () => agir({ acao: "desfazer", partida: p.id }))
-                lados.append(d)
-              }
-              div.append(lados)
-            }
-            caixa.append(div)
-          }
+          for (const p of desta) caixa.append(cartaoDaPartida(e, s, p))
+        }
+        // The 3rd place match, the semifinals' losers (2026-12-11): added or taken out here, before any game of it.
+        const terceiro = s.partidas.find((p) => p.terceiro)
+        const semis = rodadas > 1 ? s.partidas.filter((p) => p.rodada === rodadas - 2 && !p.terceiro) : []
+        if (terceiro) {
+          caixa.append(el("h3", { textContent: "Disputa de 3º lugar" }), cartaoDaPartida(e, s, terceiro))
+          if (terceiro.vencedor === null && !terceiro.jogos?.length) caixa.append(botao("Tirar a disputa de 3º lugar", (ev) => agir({ acao: "terceiro", ligado: false }, ev.target), { className: "pequeno" }))
+        } else if (s.formato.tipo === "torneio" && semis.length === 2 && semis.every((p) => !p.bye)) {
+          caixa.append(botao("Adicionar disputa de 3º lugar", (ev) => agir({ acao: "terceiro" }, ev.target), { className: "pequeno", title: "Os perdedores das semifinais, antes da final (ou depois, se a final já foi)" }))
         }
         $("refazer").disabled = comecou
+        $("refazer").hidden = comecou
         $("refazer-dica").hidden = comecou
+        $("revanche").hidden = !acabou
+        $("mesmos-jogadores").hidden = !acabou
+        mostrarPendente()
         for (const l of [...saiu]) if (!s.ordem.includes(l)) saiu.delete(l)
       }
+
+      // Whose substitution is open ("Trocar" on a player): their login. Whose rank picker is open (their emblem).
+      let trocando = null
+      let rankeando = null
+      let colocando = null // the team whose "Pôr jogador" is open (its index)
+      const corrigindo = new Set() // the matches whose "Corrigir" is open, kept across redraws
+
+      /**
+       * Who comes into a team, picked rather than typed (2026-12-12): the list, the other teams' players (`troca`: they
+       * swap), Luan when he isn't playing, or "outra pessoa…", which opens a login box. `ir(login)` does it.
+       */
+      function seletorDeEntrada(e, s, time, troca, ir) {
+        const jogando = s.times.flatMap((t) => t.logins)
+        const lista = e.inscritos.filter((i) => !jogando.includes(i.login))
+        const outros = troca ? s.times.flatMap((t, j) => (j === time ? [] : t.logins.map((l) => [l, `${l === DONO ? "eu" : (s.nomes[l] ?? l)} · ${t.nome}`]))) : []
+        const sel = el(
+          "select",
+          { className: "quem-e", title: "Quem entra" },
+          el("option", { value: "", textContent: "quem entra?" }),
+          ...(lista.length ? [el("optgroup", { label: "Na lista" }, ...lista.map((i) => el("option", { value: i.login, textContent: i.nome })))] : []),
+          ...(outros.length ? [el("optgroup", { label: "De outro time (trocam)" }, ...outros.map(([l, t]) => el("option", { value: l, textContent: t })))] : []),
+          ...(jogando.includes(DONO) ? [] : [el("option", { value: DONO, textContent: "Eu entro" })]),
+          el("option", { value: "__outra", textContent: "outra pessoa…" }),
+        )
+        const caixa = el("input", { className: "outra", maxLength: 25, placeholder: "login da Twitch", hidden: true, autocomplete: "off" })
+        const digitado = () => {
+          const l = caixa.value.trim().replace(/^@/, "").toLowerCase()
+          if (!LOGIN.test(l)) return erro("Esse login não vale.")
+          ir(l, caixa)
+        }
+        caixa.onkeydown = (ev) => {
+          if (ev.key === "Enter") digitado()
+        }
+        sel.onchange = () => {
+          if (sel.value === "__outra") {
+            caixa.hidden = false
+            return caixa.focus()
+          }
+          if (sel.value) ir(sel.value, sel)
+        }
+        setTimeout(() => sel.focus())
+        return [sel, caixa]
+      }
+      function cartaoDoTime(e, s, t, i, comecou, acabou) {
+        // The name saves as it's left (Enter or a click elsewhere).
+        const nome = el("input", { className: "nome-time", value: t.nome, maxLength: 24, title: "Nome do time: digita e dá Enter" })
+        nome.onchange = () => {
+          const novo = nome.value.trim()
+          if (novo && novo !== t.nome) agir({ acao: "nomear", time: i, nome: novo }, nome)
+          else nome.value = t.nome
+        }
+        nome.onkeydown = (ev) => {
+          if (ev.key === "Enter") nome.blur()
+          if (ev.key === "Escape") (nome.value = t.nome), nome.blur()
+        }
+        const media = mediaDoTime(s, t)
+        const topo = el("div", { className: "time-topo" }, nome, ...(media ? [el("span", { title: `Média do time: ${media.nome}` }, insignia(media.id))] : []))
+        const jogadores = el(
+          "ul",
+          { className: "jogadores-time" },
+          ...t.logins.flatMap((l) => {
+            const chat = l === DONO ? "eu" : (s.nomes[l] ?? l)
+            const quem = el("span", { className: "quem-jog", title: rankDe(s.ranks?.[l])?.nome ?? "Sem rank" }, chat, ...(String(chat).toLowerCase() === l || l === DONO ? [] : [el("small", { textContent: ` ${l}` })]))
+            const saiuCaixa = !comecou && l !== DONO ? [el("input", { type: "checkbox", title: "Saiu: fica fora se sortear de novo", checked: saiu.has(l), onchange: (ev) => (ev.target.checked ? saiu.add(l) : saiu.delete(l)) })] : []
+            const capitao = l === t.capitao && s.formato.tam > 1 ? [el("span", { className: "selo", title: "Escolhe o nome do time no chat (!time)", textContent: "capitão" })] : []
+            const trocar = acabou ? [] : [botao(trocando === l ? "Cancelar" : "Trocar", () => ((trocando = trocando === l ? null : l), sorteio(e)), { className: "pequeno", title: "Substituir" })]
+            // The rest (2026-12-12): to another team without anyone coming back, or out with nobody in their place.
+            const outrosTimes = s.times.map((x, j) => [j, x.nome]).filter(([j]) => j !== i)
+            const menu = acabou
+              ? []
+              : [
+                  el(
+                    "select",
+                    {
+                      className: "menu-jogador",
+                      title: "Mover ou tirar",
+                      onchange: (ev) => {
+                        const v = ev.target.value
+                        ev.target.value = ""
+                        if (v === "tirar") agir({ acao: "tirar-do-time", login: l }, ev.target)
+                        else if (v.startsWith("mover:")) agir({ acao: "mover-jogador", login: l, time: Number(v.slice(6)) }, ev.target)
+                      },
+                    },
+                    el("option", { value: "", textContent: "⋯" }),
+                    ...outrosTimes.map(([j, n]) => el("option", { value: `mover:${j}`, textContent: `Mover pro ${n}` })),
+                    ...(t.logins.length > 1 ? [el("option", { value: "tirar", textContent: "Tirar do time (ninguém entra)" })] : []),
+                  ),
+                ]
+            // Their rank, set here too (2026-12-08, Luan couldn't find where for someone just substituted in): without
+            // one, a picker in the line; with one, the emblem opens it under them.
+            const rank = s.ranks?.[l]
+            const comRank = !!rankDe(rank)
+            const abrirRank = () => ((rankeando = rankeando === l ? null : l), sorteio(e))
+            const marca = comRank ? [el("button", { type: "button", className: "emblema-botao", title: `${rankDe(rank).nome}: clica pra mudar`, onclick: abrirRank }, insignia(rank))] : [insignia(rank)]
+            const semRank = comRank ? [] : [seletorDeRank(l, null, "sem-rank-time")]
+            const linha = el("li", {}, ...saiuCaixa, ...marca, quem, ...semRank, ...capitao, ...trocar, ...menu)
+            const rankAberto = comRank && rankeando === l ? [el("li", { className: "trocar-por" }, el("span", { className: "dica", textContent: "Rank de 2v2" }), seletorDeRank(l, rank), botao("Fechar", abrirRank, { className: "pequeno" }))] : []
+            if (trocando !== l) return [linha, ...rankAberto]
+            // Who comes in: anyone on the list, a player of another team (they swap), Luan, or any login.
+            const entra = seletorDeEntrada(e, s, i, true, async (login, b) => {
+              trocando = null
+              if (!(await agir({ acao: "substituir", sai: l, entra: login, nome: login }, b))) trocando = l
+            })
+            return [linha, el("li", { className: "trocar-por" }, el("span", { className: "dica", textContent: "Entra:" }), ...entra)]
+          }),
+        )
+        const div = el("div", { className: "time" }, topo, jogadores)
+        if (acabou) return div
+        // One more in the team (2026-12-12), and a bracket's places: this team swaps with another, before either plays.
+        const pe = el("div", { className: "row", style: "margin-top: 4px" })
+        if (colocando === i) {
+          const entra = seletorDeEntrada(e, s, i, false, async (login, b) => {
+            colocando = null
+            if (!(await agir({ acao: "colocar", time: i, login, nome: login }, b))) colocando = i
+          })
+          pe.append(el("span", { className: "dica", textContent: "Pôr:" }), ...entra, botao("Cancelar", () => ((colocando = null), sorteio(e)), { className: "pequeno" }))
+        } else pe.append(botao("+ Pôr jogador", () => ((colocando = i), sorteio(e)), { className: "pequeno", title: "Mais alguém neste time, sem tirar ninguém" }))
+        // Only a team that hasn't played (a bye aside) can change places, and only with another that hasn't.
+        const jogou = (j) => s.partidas.some((p) => !p.bye && (p.a === j || p.b === j) && (p.vencedor !== null || p.jogos?.length))
+        const livres = s.times.map((x, j) => [j, x.nome]).filter(([j]) => j !== i && !jogou(j))
+        if (s.formato.tipo === "torneio" && !jogou(i) && livres.length) {
+          const lugar = el(
+            "select",
+            {
+              className: "md",
+              title: "Troca este time de lugar na chave com outro (antes de eles jogarem)",
+              onchange: (ev) => {
+                const v = ev.target.value
+                ev.target.value = ""
+                if (v !== "") agir({ acao: "trocar-lugares", x: i, y: Number(v) }, ev.target)
+              },
+            },
+            el("option", { value: "", textContent: "Trocar de lugar na chave com…" }),
+            ...livres.map(([j, n]) => el("option", { value: j, textContent: n })),
+          )
+          pe.append(lugar)
+        }
+        div.append(pe)
+        return div
+      }
+      $("revanche").onclick = (ev) => agir({ acao: "revanche" }, ev.target)
+      $("trazer").onclick = (ev) => agir({ acao: "trazer" }, ev.target)
+      // The draw over: its players back on the list (whoever already is stays), then the Lista tab to pick the format.
+      $("mesmos-jogadores").onclick = async (ev) => {
+        const faltam = (estado?.ultimos ?? []).some((x) => !estado.inscritos.some((i) => i.login === x.login))
+        if (!faltam || (await agir({ acao: "trazer" }, ev.target))) abrirAba("lista")
+      }
+      $("md-todas").onchange = (ev) => agir({ acao: "serie", partida: null, melhorDe: Number(ev.target.value) }, ev.target)
+
+      // A series as it stands: games won by a and by b.
+      const vitorias = (p) => (p.jogos ?? []).reduce((v, j) => (j.a > j.b ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]), [0, 0])
+      const gol = (valor = "") => el("input", { type: "number", className: "gol", min: 0, max: 99, value: valor, inputMode: "numeric" })
+      /**
+       * A game's two goal boxes. A noted game (`enviar` with no button) saves as a box is left with another number; the
+       * next game to note has its button, `rotulo`. Enter in a box does the same.
+       */
+      function placarEditavel(a, b, enviar, rotulo) {
+        const ga = gol(a)
+        const gb = gol(b)
+        const ir = rotulo ? botao(rotulo, (ev) => enviar(ga.value, gb.value, ev.target)) : null
+        const mudou = () => ga.value !== "" && gb.value !== "" && (String(a) !== ga.value || String(b) !== gb.value)
+        for (const g of [ga, gb]) {
+          // A block body: an on… handler that returns false cancels the key, so a bare `ev.key === "Enter" && …`
+          // ate every other one and nothing could be typed.
+          g.onkeydown = (ev) => {
+            if (ev.key !== "Enter") return
+            if (ir) ir.click()
+            else if (mudou()) enviar(ga.value, gb.value, g)
+          }
+          if (!ir) g.onchange = () => mudou() && enviar(ga.value, gb.value, g)
+        }
+        return [el("span", { className: "gols" }, ga, el("span", { textContent: "×" }), gb), ...(ir ? [ir] : [])]
+      }
+      function cartaoDaPartida(e, s, p) {
+        const nomeTime = (t) => s.times[t]?.nome ?? "–"
+        const corTime = (t) => (t === p.a ? AZUL : LARANJA)
+        const div = el("div", { className: `partida${p.id === s.agora ? " em-jogo" : ""}` })
+        if (p.a === null || p.b === null) {
+          div.append(el("p", { className: "vazio", textContent: `${p.a !== null ? nomeTime(p.a) : "a definir"} × ${p.b !== null ? nomeTime(p.b) : "a definir"}` }))
+          return div
+        }
+        const md = p.melhorDe ?? 1
+        const [va, vb] = vitorias(p)
+        const decidida = p.vencedor !== null
+        // The head: AGORA (or "Jogar esta") and the series; then the teams with the series' score (or the game's).
+        const cabeca = el("div", { className: "row cabeca" })
+        if (p.wo) cabeca.append(el("span", { className: "selo-wo", title: "Vitória por W.O.", textContent: "W.O." }))
+        if (p.id === s.agora) cabeca.append(el("span", { className: "selo-agora", textContent: "AGORA" }))
+        else if (!decidida) cabeca.append(botao("Jogar esta", (ev) => agir({ acao: "jogar", partida: p.id }, ev.target), { className: "pequeno" }))
+        else cabeca.append(el("span", { className: "dica", textContent: "Acabou" }))
+        if (!decidida) cabeca.append(el("select", { className: "md", title: "Série desta partida", onchange: (ev) => agir({ acao: "serie", partida: p.id, melhorDe: Number(ev.target.value) }, ev.target) }, ...[1, 3, 5, 7].map((n) => el("option", { value: n, textContent: `MD${n}`, selected: n === md }))))
+        else if (md > 1) cabeca.append(el("span", { className: "dica", textContent: `MD${md}` }))
+        const lado = (t, qual) => {
+          const x = el("span", { className: `t ${qual}${p.vencedor === t ? " venceu" : ""}`, textContent: nomeTime(t), title: nomeTime(t) })
+          x.style.setProperty("--cor", corTime(t))
+          return x
+        }
+        const numero = md > 1 ? `${va}–${vb}` : p.jogos?.length ? `${p.jogos[0].a}–${p.jogos[0].b}` : "×"
+        div.append(cabeca, el("div", { className: "placar-partida" }, lado(p.a, "a"), el("span", { className: "serie-n num", textContent: numero }), lado(p.b, "b")))
+        // Each game, its goals editable in place; ✕ takes it out.
+        ;(p.jogos ?? []).forEach((j, n) => {
+          const apagar = botao("✕", () => {}, { className: "pequeno", title: "Tirar este jogo" })
+          confirmar(apagar, "Tirar?", () => agir({ acao: "editar-jogo", partida: p.id, jogo: n, a: null }))
+          // ⇄: the goals went to the wrong team (each player's side turns too).
+          const inverter = botao("⇄", (ev) => agir({ acao: "inverter-jogo", partida: p.id, jogo: n }, ev.target), { className: "pequeno", title: "Inverter o placar: os gols foram pro time errado" })
+          div.append(el("div", { className: "jogo" }, el("span", { className: "dica", textContent: md > 1 ? `Jogo ${n + 1}` : "Placar" }), ...placarEditavel(j.a, j.b, (a, b, bt) => agir({ acao: "editar-jogo", partida: p.id, jogo: n, a, b }, bt)), el("span", { className: "botoes" }, inverter, apagar)))
+        })
+        // The next game to note by hand, while the series is open (the game's own end comes in "Fim de jogo").
+        if (!decidida) {
+          const n = (p.jogos?.length ?? 0) + 1
+          div.append(el("div", { className: "jogo" }, el("span", { className: "dica", textContent: md > 1 ? `Jogo ${n}` : "Placar" }), ...placarEditavel("", "", (a, b, bt) => agir({ acao: "jogo", partida: p.id, a, b }, bt), "Anotar")))
+        }
+        const extra = el("div", { className: "extra" })
+        if (!decidida && !p.jogos?.length) for (const l of ["a", "b"]) extra.append(botao(`${nomeTime(p[l])} venceu sem placar`, (ev) => agir({ acao: "vencer", partida: p.id, lado: l }, ev.target), { className: "pequeno" }))
+        if (decidida || p.jogos?.length) {
+          const d = botao("Desfazer", () => {}, { className: "pequeno" })
+          const depois = s.partidas.some((x) => x.rodada > p.rodada && (x.vencedor !== null || x.jogos?.length) && (x.terceiro || [x.a, x.b].includes(p.vencedor)))
+          confirmar(d, depois ? "Desfaz também as seguintes. Clica de novo" : "Desfazer mesmo? Clica de novo", () => agir({ acao: "desfazer", partida: p.id }))
+          extra.append(d)
+        }
+        if (extra.children.length) div.append(extra)
+        div.append(corrigirPartida(s, p))
+        // The bolão: how many palpites, and closing or reopening them (only before the first game).
+        const bp = e.bolao?.partidas?.[p.id]
+        if (bp) {
+          const conta = el("span", { className: "dica" })
+          conta.dataset.palpites = p.id
+          const linha = el("div", { className: "palpites" }, conta)
+          if (bp.aberto) linha.append(botao("Fechar palpites", (ev) => agir({ acao: "palpites", partida: p.id, aberto: false }, ev.target), { className: "pequeno", title: "Ninguém mais palpita nesta partida" }))
+          else if (!decidida && !p.jogos?.length) linha.append(botao("Reabrir palpites", (ev) => agir({ acao: "palpites", partida: p.id, aberto: true }, ev.target), { className: "pequeno" }))
+          div.append(linha)
+        }
+        return div
+      }
+
+      /**
+       * A match's corrections, folded (2026-12-12; on 12-11 a semifinal's game 2 went missing and another's landed on
+       * the wrong match): a game that's missing, put in its place even in a series already over; a game moved to the
+       * match it belonged to; a walkover with the games kept (a team that can't go on), turned or taken back.
+       */
+      function corrigirPartida(s, p) {
+        const nomeTime = (t) => s.times[t]?.nome ?? "–"
+        const jogos = p.jogos ?? []
+        const md = p.melhorDe ?? 1
+        const caixa = el("details", { className: "corrigir", open: corrigindo.has(p.id) })
+        caixa.ontoggle = () => (caixa.open ? corrigindo.add(p.id) : corrigindo.delete(p.id))
+        caixa.append(el("summary", { textContent: "Corrigir" }))
+        // A missing game: its goals and where it goes.
+        const ga = gol()
+        const gb = gol()
+        const onde = el(
+          "select",
+          { title: "Onde entra" },
+          ...jogos.map((_, n) => el("option", { value: n, textContent: `antes do jogo ${n + 1}` })),
+          el("option", { value: jogos.length, textContent: jogos.length ? "depois do último" : "primeiro jogo", selected: true }),
+        )
+        const por = botao("Pôr jogo", (ev) => agir({ acao: "inserir-jogo", partida: p.id, antesDe: Number(onde.value), a: ga.value, b: gb.value }, ev.target), { className: "pequeno" })
+        caixa.append(el("p", { className: "dica", style: "margin-top: 6px", textContent: `Faltou um jogo? ${nomeTime(p.a)} à esquerda (azul).` }), el("div", { className: "row" }, ga, el("span", { textContent: "×" }), gb, onde, por))
+        // A game on the wrong match: to another with both teams that's still open.
+        const destinos = s.partidas.filter((q) => q.id !== p.id && !q.bye && q.a !== null && q.b !== null && (q.vencedor === null || q.wo))
+        if (jogos.length && destinos.length) {
+          const qual = el("select", { title: "Qual jogo" }, ...jogos.map((j, n) => el("option", { value: n, textContent: `${md > 1 ? `Jogo ${n + 1}` : "O jogo"} (${j.a}×${j.b})` })))
+          const para = el("select", { title: "Pra qual partida" }, ...destinos.map((q) => el("option", { value: q.id, textContent: `${nomeTime(q.a)} × ${nomeTime(q.b)}` })))
+          const mover = botao("Mover", (ev) => agir({ acao: "mover-jogo", partida: p.id, jogo: Number(qual.value), para: para.value }, ev.target), { className: "pequeno", title: "Leva o jogo pra outra partida (azul continua azul; ⇄ lá se precisar)" })
+          caixa.append(el("div", { className: "row" }, qual, el("span", { className: "dica", textContent: "pra" }), para, mover))
+        }
+        // A walkover with games: the series ends now for one side; one without games has "venceu sem placar" above.
+        const [va, vb] = vitorias(p)
+        const precisa = Math.ceil(md / 2)
+        const pelosJogos = va >= precisa || vb >= precisa
+        if (jogos.length && !pelosJogos) {
+          const wo = el("div", { className: "row" })
+          for (const l of ["a", "b"]) if (p.wo !== l) wo.append(botao(`W.O. pro ${nomeTime(p[l])}`, (ev) => agir({ acao: "vencer", partida: p.id, lado: l }, ev.target), { className: "pequeno", title: "O outro time não tem como continuar: a série acaba aqui, os jogos ficam" }))
+          if (p.wo) wo.append(botao("Tirar W.O.", (ev) => agir({ acao: "vencer", partida: p.id, lado: null }, ev.target), { className: "pequeno" }))
+          caixa.append(wo)
+        }
+        return caixa
+      }
+
+      // --- Each game's score from the game -------------------------------------------------------------------------
+      // The Partidas dock leaves each private match's end in the storage the docks share (`pareamento:jogo`): its
+      // sides' goals, who played and Luan's side when he played. Here it's put on the draw's match being played,
+      // blue and orange found by the players' names (lados-do-jogo.js, as the Campeonato scene does, with its
+      // "Trocar azul e laranja"), and waits for Luan: Confirmar notes it (with each player's numbers, their login found
+      // by name or picked in the box, for the draws the site keeps), Inverter swaps the sides, Ignorar drops it. A pick
+      // is kept as the nick's (2026-12-05), and someone who played for a team they weren't drawn in is a substitution
+      // "Confirmar e trocar" makes first.
+      //
+      // A queue that notes by itself (2026-12-11; two games of a live were lost while Luan narrated: the next end
+      // overwrote the one he hadn't confirmed, and the Campeonato scene sat on "Jogo 1". Luan: "uma fila é bom… mas
+      // confirmar automaticamente também funciona, e só deixar pendências do tipo 'jogador tal é qual viewer?' ou
+      // 'jogador tal substitui tal jogador?'"): the Partidas dock appends each end to `pareamento:jogos`, and the
+      // oldest one after the draw not yet noted nor ignored is the one here; once noted, the next comes up. When
+      // nothing needs Luan (everyone's login known, the sides sure, no substitution or each one answered, not a draw)
+      // it's noted by itself, after the scene's post-game has had its time (ESPERA_POSJOGO: a confirm moves the scene
+      // to Entre jogos or Campeão), with a line and Desfazer; else the box asks only what it doesn't know and notes it
+      // as soon as that's answered (Confirmar stays, for doing it now).
+      const ESPERA_POSJOGO = 50_000 // from the game's end, while the scene shows its post-game
+      const IDADE_MAX = 6 * 3_600_000 // a game older than this (or from before the draw) never comes up
+      const lerLista = (chave) => {
+        try {
+          const v = JSON.parse(localStorage.getItem(chave) || "[]")
+          return Array.isArray(v) ? v : []
+        } catch {
+          return []
+        }
+      }
+      const ignorados = new Set(lerLista("pareamento:jogos-ignorados"))
+      // Every game seen noted in the draw (by its match id): one taken out after (✕, the match's Desfazer, a rematch
+      // starting the matches over) doesn't come back.
+      const anotados = new Set(lerLista("pareamento:jogos-anotados"))
+      const guardarAnotados = () => localStorage.setItem("pareamento:jogos-anotados", JSON.stringify([...anotados].slice(-100)))
+      const invertidos = new Set() // games whose sides Luan turned round (Inverter)
+      const ladosVistos = new Set() // games whose sides Luan said are right
+      const semAuto = new Set() // games Luan took back from an automatic note: noted only by his Confirmar
+      const enviando = new Set() // games being noted right now: one post each
+      const falhas = new Map() // a game's automatic note that failed: { n, depois } (tried again in a while, 3 times)
+      let anotadoSozinho = null // the last game noted by itself: { origem, partida, texto }
+      /** The ends the Partidas dock left, oldest first (`pareamento:jogos`, and `pareamento:jogo`, the latest). */
+      function jogosDoJogo() {
+        const fila = lerLista("pareamento:jogos")
+        try {
+          const um = JSON.parse(localStorage.getItem("pareamento:jogo") || "null")
+          if (um?.partida && !fila.some((x) => x?.partida === um.partida)) fila.push(um)
+        } catch {}
+        return fila.filter((x) => x?.partida && Number.isFinite(x.em)).sort((x, y) => x.em - y.em)
+      }
+      const jogoDoJogo = () => jogosDoJogo().at(-1) ?? null
+      // Who each player is, as Luan picked in the box (`${game}|${in-game name}` → login, "" for "não sei"): over what
+      // the names tell, for this game, while the Σ API keeps the pick as the nick's for the next ones.
+      const escolhas = new Map()
+      // The substitutions the box offers, as Luan left them (same key): { marcado, sai }.
+      const trocas = new Map()
+      // The pickers on "outra pessoa…", showing a login box (by the picker's key).
+      const outraAberta = new Set()
+      const LOGIN = /^[a-z0-9_]{1,25}$/
+      // A login's name as the dock shows it: Luan, the draw's chat name, the list's, or the login.
+      const nomeDe = (l) => (l === DONO ? "Luan" : (estado?.sorteio?.nomes?.[l] ?? estado?.inscritos?.find((i) => i.login === l)?.nome ?? l))
+
+      function pendente() {
+        const s = estado?.sorteio
+        if (!s) return null
+        let novos = false
+        for (const p of s.partidas) for (const x of p.jogos ?? []) if (x.origem && !anotados.has(x.origem)) anotados.add(x.origem), (novos = true)
+        if (novos) guardarAnotados()
+        // The oldest game that ended after the draw, within the last hours, not noted nor ignored.
+        const fila = jogosDoJogo().filter((x) => !ignorados.has(x.partida) && !anotados.has(x.partida) && x.em >= Date.parse(s.em) && Date.now() - x.em <= IDADE_MAX)
+        const j = fila[0]
+        if (!j) return null
+        const p = s.partidas.find((x) => x.id === s.agora)
+        if (!p || p.vencedor !== null) return null
+        const times = [p.a, p.b].map((t) => ({ logins: s.times[t].logins, nomes: Object.fromEntries(s.times[t].logins.map((l) => [l, s.nomes[l] ?? l])) }))
+        let virar = virado(times, j.jogadores ?? [], DONO, j.ladoDoDono)
+        let manual = null
+        try {
+          manual = JSON.parse(localStorage.getItem("campeonato:lados") || "null")
+        } catch {}
+        const virouNaCena = j.ladoDoDono === null && manual?.id === `${s.id}/${p.id}` && !!manual.trocado
+        if (virouNaCena) virar = !virar
+        if (invertidos.has(j.partida)) virar = !virar
+        // Sure of the sides: by Luan's side or the names, or Luan said so (Inverter, the scene's swap, "Lados certos").
+        const claros = ladosClaros(times, j.jogadores ?? [], DONO, j.ladoDoDono) || virouNaCena || invertidos.has(j.partida) || ladosVistos.has(j.partida)
+        const [a, b] = virar ? [j.placar[1], j.placar[0]] : [j.placar[0], j.placar[1]]
+        // Each player on the match's side a or b, and whose login it is: Luan's line is his, any other the box's pick,
+        // else the nick's (the dock's nicks or aliados.json, even someone not in the team), else their team's login the
+        // name tells.
+        const ladoDe = (time) => ((time === 0) !== virar ? "a" : "b")
+        const jogadores = (j.jogadores ?? []).map((x) => {
+          const lado = ladoDe(x.time)
+          const t = times[lado === "a" ? 0 : 1]
+          const chave = `${j.partida}|${x.nome}`
+          const achado = x.eu ? DONO : (quemE(x.nome) ?? t.logins.find((l) => l !== DONO && ehDele(x.nome, l, t.nomes[l])) ?? null)
+          const login = !x.eu && escolhas.has(chave) ? escolhas.get(chave) || null : achado
+          return { login, nome: x.nome, lado, time: x.time, eu: !!x.eu, gols: x.gols, assistencias: x.assistencias, defesas: x.defesas, chutes: x.chutes, pontos: x.pontos }
+        })
+        // Who played for a team they weren't drawn in (Luan where someone dropped, or someone new): the substitution
+        // to make, in the place of a team member who didn't play (the first one by default, until Luan answers).
+        // Someone of the match's other team: when the sides are sure, they changed teams (2026-12-11: hartzws played
+        // on Luan's side, lufe absent, and o_jkxss in hartzws's place), a swap that comes first; when they aren't, the
+        // sides may be wrong (Inverter). Each substitution is played over the two teams in turn, so the next one
+        // offers the teams as they'll be (o_jkxss in the place of lufe, who went to the other team in the swap).
+        const elenco = { a: [...s.times[p.a].logins], b: [...s.times[p.b].logins] }
+        const jogam = new Set(jogadores.map((x) => x.login).filter(Boolean))
+        const outroLado = (lado) => (lado === "a" ? "b" : "a")
+        const subs = []
+        const noOutro = []
+        for (const troca of [true, false])
+          for (const lado of ["a", "b"])
+            for (const x of jogadores.filter((y) => y.lado === lado && y.login)) {
+              if (elenco[lado].includes(x.login) || elenco[outroLado(lado)].includes(x.login) !== troca) continue
+              if (troca && !claros) {
+                noOutro.push(x)
+                continue
+              }
+              const chave = `${j.partida}|${x.nome}`
+              const salvo = trocas.get(chave)
+              const livre = elenco[lado].find((l) => !jogam.has(l)) ?? ""
+              const sai = salvo ? (elenco[lado].includes(salvo.sai) ? salvo.sai : "") : livre
+              const marcado = salvo ? !!salvo.marcado && !!sai : !!sai
+              subs.push({ chave, lado, entra: x.login, sai, marcado, respondido: !!salvo, troca, opcoes: [...elenco[lado]], time: p[lado] })
+              if (!marcado) continue
+              const de = outroLado(lado)
+              if (troca) elenco[de] = elenco[de].map((l) => (l === x.login ? sai : l))
+              elenco[lado] = elenco[lado].map((l) => (l === sai ? x.login : l))
+            }
+        // What only Luan can answer; with nothing left (and no draw), the game is noted by itself.
+        const perguntas = [
+          ...jogadores.filter((y) => !y.login).map((y) => `${y.nome} é quem?`),
+          ...(claros ? [] : ["os times jogaram de que lado?"]),
+          ...subs.filter((t) => !t.respondido).map((t) => `${nomeDe(t.entra)} entrou no lugar de quem?`),
+        ]
+        const auto = !!CHAVE && a !== b && !perguntas.length && !noOutro.length && !semAuto.has(j.partida)
+        return { j, p, a, b, jogadores, subs, noOutro, claros, perguntas, auto, depois: fila.length - 1 }
+      }
+
+      /**
+       * A picker of who an in-game name is, by chat name: the team `time` (its index, or null for none), Luan, the
+       * draw's other players, the list, whoever `atual` is when it's none of them, and "outra pessoa…", which opens a
+       * login box next to it. `escolher(login)` gets "" for "não sei". `chave` keeps the box open across redraws.
+       */
+      function seletorDeQuem(time, atual, chave, escolher) {
+        const s = estado?.sorteio
+        const opcao = (l, texto = nomeDe(l)) => el("option", { value: l, textContent: texto, selected: l === (atual ?? "") })
+        const doTime = s && time !== null ? s.times[time].logins : []
+        const outros = s ? s.times.flatMap((t, i) => (i === time ? [] : t.logins.filter((l) => l !== DONO).map((l) => [l, `${nomeDe(l)} · ${t.nome}`]))) : []
+        const lista = (estado?.inscritos ?? []).filter((i) => !s?.ordem.includes(i.login)).map((i) => [i.login, `${i.nome} · na lista`])
+        const conhecidos = new Set(["", DONO, ...doTime, ...outros.map(([l]) => l), ...lista.map(([l]) => l)])
+        const sel = el(
+          "select",
+          { className: "quem-e", title: "Quem é" },
+          opcao("", "quem é?"),
+          ...(doTime.length ? [el("optgroup", { label: s.times[time].nome }, ...doTime.map((l) => opcao(l)))] : []),
+          ...(doTime.includes(DONO) ? [] : [opcao(DONO, "Luan")]),
+          ...(outros.length || lista.length ? [el("optgroup", { label: "Outros" }, ...outros.map(([l, t]) => opcao(l, t)), ...lista.map(([l, t]) => opcao(l, t)))] : []),
+          ...(atual && !conhecidos.has(atual) ? [opcao(atual, atual)] : []),
+          el("option", { value: "__outra", textContent: "outra pessoa…", selected: outraAberta.has(chave) }),
+        )
+        sel.onchange = () => {
+          if (sel.value === "__outra") {
+            outraAberta.add(chave)
+            return redesenhar()
+          }
+          outraAberta.delete(chave)
+          escolher(sel.value)
+        }
+        if (!outraAberta.has(chave)) return [sel]
+        const caixa = el("input", { className: "outra", maxLength: 25, placeholder: "login" })
+        let feito = false
+        const ir = () => {
+          const l = caixa.value.trim().replace(/^@/, "").toLowerCase()
+          if (!l || feito) return
+          if (!LOGIN.test(l)) return erro("Esse login não vale.")
+          feito = true
+          outraAberta.delete(chave)
+          escolher(l)
+        }
+        caixa.onkeydown = (ev) => {
+          if (ev.key === "Enter") ir()
+        }
+        caixa.onchange = ir
+        setTimeout(() => caixa.focus())
+        return [sel, caixa]
+      }
+      const redesenhar = () => {
+        ultimoPendente = ultimoNicks = ""
+        mostrarPendente()
+        mostrarNicks()
+      }
+
+      /** Ties an in-game name to `login` in the Σ API ("" unties it, if it was tied), for the next games and the scene. */
+      function guardarNick(nick, login, b) {
+        if (!login && !estado?.nicks?.[nick]) return Promise.resolve(true)
+        return agir({ acao: "nick", nick, login: login || null }, b)
+      }
+
+      // The game's sides as the game paints them, blue and orange.
+      const corDoLado = (time) => (time === 0 ? AZUL : LARANJA)
+      // A player's goals by their name (their points in the line's tooltip: the dock is narrow, the name comes first).
+      const numeros = (x) => (x.gols ? `${x.gols} ${x.gols === 1 ? "gol" : "gols"}` : "")
+
+      let ultimoPendente = ""
+      let pendenteVisto = null // the game whose end was last shown: a new one opens the Partida tab
+      let contagem = null // the box's "anota sozinho em…" line, updated each second without redrawing the box
+
+      /** How long a game ready to note by itself still waits (ms): the scene's post-game, while it shows. */
+      function esperaDe(x) {
+        if (x.depois) return 0 // the next game already ended: this one is late
+        const passou = Date.now() - x.j.em
+        if (passou < 5000) return 5000 - passou // the scene's post-game comes in first
+        let cena = null
+        try {
+          cena = JSON.parse(localStorage.getItem("campeonato:estado") || "null")
+        } catch {}
+        const naTela = cena && Date.now() - cena.em < 15000 && cena.tela === "posjogo"
+        return naTela ? Math.max(0, ESPERA_POSJOGO - passou) : 0
+      }
+
+      /**
+       * Notes game `x` (Confirmar, or by itself with `sozinho`): the ticked substitutions first, so this game already
+       * counts whoever came in (the API keeps only the match's logins), then the game. Another dock having noted it
+       * already ("Esse jogo já foi anotado.") is fine.
+       */
+      async function anotar(x, b, sozinho = false) {
+        const origem = x.j.partida
+        if (enviando.has(origem)) return false
+        enviando.add(origem)
+        if (b) b.disabled = true
+        try {
+          for (const t of x.subs.filter((t) => t.marcado && t.sai)) mostrar(await pedir({ acao: "substituir", sai: t.sai, entra: t.entra, nome: nomeDe(t.entra) }))
+          const jogadores = x.jogadores.map(({ login, nome, lado, gols, assistencias, defesas, chutes, pontos }) => ({ login, nome, lado, gols, assistencias, defesas, chutes, pontos }))
+          try {
+            mostrar(await pedir({ acao: "jogo", partida: x.p.id, a: x.a, b: x.b, origem, em: x.j.em, jogadores }))
+          } catch (e) {
+            if (!/já foi anotado/.test(e.message)) throw e
+            await ler()
+          }
+          anotados.add(origem)
+          guardarAnotados()
+          falhas.delete(origem)
+          const nome = (t) => estado?.sorteio?.times[t]?.nome ?? ""
+          anotadoSozinho = sozinho ? { origem, partida: x.p.id, texto: `${nome(x.p.a)} ${x.a} × ${x.b} ${nome(x.p.b)}` } : null
+          erro("")
+          return true
+        } catch (e) {
+          if (sozinho) {
+            const n = (falhas.get(origem)?.n ?? 0) + 1
+            falhas.set(origem, { n, depois: Date.now() + 20_000 })
+            if (n >= 3) semAuto.add(origem)
+          }
+          erro(`Não deu${sozinho ? " anotar sozinho" : ""}: ${e.message}`)
+          return false
+        } finally {
+          enviando.delete(origem)
+          if (b) b.disabled = false
+          if (estado) travar(estado)
+          mostrarPendente()
+        }
+      }
+      /** Desfazer on the line of a game noted by itself: takes it out and brings it back to the box, for Luan's Confirmar. */
+      async function desfazerSozinho(b) {
+        const d = anotadoSozinho
+        const p = d && estado?.sorteio?.partidas.find((y) => y.id === d.partida)
+        const n = p?.jogos?.findIndex((j) => j.origem === d.origem) ?? -1
+        if (n < 0) {
+          anotadoSozinho = null
+          return mostrarPendente()
+        }
+        semAuto.add(d.origem)
+        if (await agir({ acao: "editar-jogo", partida: p.id, jogo: n, a: null }, b)) {
+          anotados.delete(d.origem)
+          guardarAnotados()
+          anotadoSozinho = null
+        }
+        mostrarPendente()
+      }
+
+      function mostrarPendente() {
+        const x = pendente()
+        const caixa = $("pendente")
+        $("ponto-partida").hidden = !x
+        if (x && x.j.partida !== pendenteVisto) abrirAba("partida")
+        pendenteVisto = x?.j.partida ?? pendenteVisto
+        // Nothing to ask: noted by itself once the post-game has had its time (one try at a time, again after a failure).
+        const espera = x?.auto ? esperaDe(x) : null
+        const falha = x && falhas.get(x.j.partida)
+        if (x?.auto && espera === 0 && !enviando.has(x.j.partida) && !(falha && Date.now() < falha.depois)) anotar(x, null, true)
+        if (contagem) contagem.textContent = x?.auto ? textoDaEspera(x, espera) : ""
+        const s = estado?.sorteio
+        const sozinho = anotadoSozinho && s?.partidas.some((p) => p.jogos?.some((j) => j.origem === anotadoSozinho.origem)) ? anotadoSozinho : null
+        if (!x && !sozinho) {
+          ultimoPendente = ""
+          contagem = null
+          return caixa.replaceChildren()
+        }
+        // Redrawn only when what it shows changed, so an open picker or a login being typed survives the poll.
+        const chave = JSON.stringify([
+          sozinho,
+          x && [x.j.partida, x.a, x.b, x.jogadores, x.subs, x.noOutro.map((y) => y.nome), x.perguntas, x.auto, x.depois, [x.p.a, x.p.b].map((t) => s.times[t]), estado.inscritos, s.ordem, [...outraAberta]],
+        ])
+        if (chave === ultimoPendente) return
+        ultimoPendente = chave
+        const linhaSozinho = sozinho
+          ? [el("div", { className: "sozinho" }, el("span", { textContent: `Anotado automaticamente: ${sozinho.texto}` }), botao("Desfazer", (ev) => desfazerSozinho(ev.target), { className: "pequeno", title: "Tira este jogo e volta ele pra confirmar à mão" }))]
+          : []
+        contagem = null
+        if (!x) return caixa.replaceChildren(...linhaSozinho)
+        const nome = (t) => s.times[t].nome
+        const empate = x.a === x.b
+        const marcadas = x.subs.filter((t) => t.marcado && t.sai)
+        const confirmar_ = botao(marcadas.length ? "Confirmar e trocar" : "Confirmar", (ev) => anotar(x, ev.target), { className: "principal", disabled: empate })
+        const inverter = botao(
+          "Inverter",
+          () => {
+            if (invertidos.has(x.j.partida)) invertidos.delete(x.j.partida)
+            else invertidos.add(x.j.partida)
+            mostrarPendente()
+          },
+          { title: "Os gols foram pro time errado" },
+        )
+        const ignorar = botao("Ignorar", () => {
+          ignorados.add(x.j.partida)
+          localStorage.setItem("pareamento:jogos-ignorados", JSON.stringify([...ignorados].slice(-30)))
+          mostrarPendente()
+        })
+        // Each player, side a's then b's, by their team's colour: Luan's line is his; anyone else's picker.
+        const linhas = ["a", "b"].flatMap((lado) =>
+          x.jogadores
+            .filter((y) => y.lado === lado)
+            .map((y) => {
+              const chaveJ = `${x.j.partida}|${y.nome}`
+              const quem = y.eu
+                ? [el("small", { textContent: "eu" })]
+                : seletorDeQuem(x.p[lado], y.login, chaveJ, (login) => {
+                    escolhas.set(chaveJ, login)
+                    mostrarPendente()
+                    guardarNick(y.nome, login)
+                  })
+              const linha = el("div", { className: `jogador${y.login ? "" : " pergunta"}`, title: `${y.time === 0 ? "Azul" : "Laranja"} no jogo · ${nome(x.p[lado])}${Number.isFinite(y.pontos) ? ` · ${y.pontos} pontos` : ""}` }, el("span", { className: "nick", textContent: y.nome }), el("small", { textContent: numeros(y) }), ...quem)
+              linha.style.setProperty("--cor", y.time === 0 ? AZUL : LARANJA)
+              return linha
+            }),
+        )
+        // "X entrou no lugar de Y", ticked: Confirmar makes it first. Any change here is Luan's answer.
+        const subs = x.subs.map((t) => {
+          const salvar = (mudou) => {
+            trocas.set(t.chave, { marcado: t.marcado, sai: t.sai, ...mudou })
+            mostrarPendente()
+          }
+          const caixa_ = el("input", { type: "checkbox", checked: t.marcado && !!t.sai, disabled: !t.sai, onchange: (ev) => salvar({ marcado: ev.target.checked }) })
+          const sai = el("select", { className: "quem-e", onchange: (ev) => salvar({ sai: ev.target.value, marcado: !!ev.target.value }) }, el("option", { value: "", textContent: "ninguém" }), ...t.opcoes.map((l) => el("option", { value: l, textContent: nomeDe(l), selected: l === t.sai })))
+          const texto = t.troca ? `${nomeDe(t.entra)} trocou de time: entrou no lugar de` : `${nomeDe(t.entra)} entrou no lugar de`
+          return el("label", { className: `troca${t.respondido ? "" : " pergunta"}` }, caixa_, texto, sai)
+        })
+        const avisos = x.noOutro.map((y) => el("p", { className: "dica", textContent: `${y.nome} (${nomeDe(y.login)}) está no outro time: os lados estão certos? Inverter troca.` }))
+        // Sides the names don't tell: Inverter or "Lados certos" answers it.
+        const lados = x.claros ? [] : [botao("Lados certos", () => (ladosVistos.add(x.j.partida), mostrarPendente()), { title: "Os times jogaram dos lados que estão aqui" })]
+        contagem = el("p", { className: "dica", textContent: x.auto ? textoDaEspera(x, espera) : "" })
+        const situacao = empate
+          ? [el("p", { className: "dica", textContent: "Saiu empatado? Anota o placar à mão." })]
+          : x.perguntas.length || x.noOutro.length
+            ? [el("p", { className: "dica falta", textContent: `Falta: ${[...x.perguntas, ...x.noOutro.map((y) => `${y.nome} no outro time?`)].join(" · ")}${semAuto.has(x.j.partida) ? "" : " Anota sozinho quando responder."}` })]
+            : x.auto
+              ? [contagem]
+              : semAuto.has(x.j.partida)
+                ? [el("p", { className: "dica", textContent: "Voltou pra você: confere e Confirmar (ou Ignorar)." })]
+                : []
+        caixa.replaceChildren(
+          ...linhaSozinho,
+          el(
+            "div",
+            { className: "pendente" },
+            el("span", { className: "rotulo", textContent: x.depois ? `Fim de jogo · mais ${x.depois} na fila` : "Fim de jogo" }),
+            el("p", {}, el("b", { textContent: nome(x.p.a) }), ` ${x.a} × ${x.b} `, el("b", { textContent: nome(x.p.b) })),
+            ...linhas,
+            ...subs,
+            ...avisos,
+            ...situacao,
+            el("div", { className: "row", style: "margin-top: 6px" }, confirmar_, inverter, ...lados, ignorar),
+          ),
+        )
+      }
+      /** "Anota sozinho em 32 s" while the post-game shows, then "Anotando…". */
+      function textoDaEspera(x, espera) {
+        if (enviando.has(x.j.partida) || espera === 0) return "Anotando sozinho…"
+        return espera > 6000 ? `Anota sozinho em ${Math.ceil(espera / 1000)} s, depois do pós-jogo (Confirmar anota já).` : "Anota sozinho já já."
+      }
+      // Each second: the wait above runs out, and the line says so.
+      setInterval(mostrarPendente, 1000)
+
+      // "Nicks do jogo": the latest game's names (from the Partidas dock) with who each is, and every nick saved, to
+      // fix one any time; the form ties any nick by hand. All of it goes to the Σ API at once.
+      let ultimoNicks = ""
+      function mostrarNicks() {
+        const j = jogoDoJogo()
+        const s = estado?.sorteio
+        const nicks = estado?.nicks ?? {}
+        // The latest game, if it was today's (the last 12 hours): its names, Luan's line aside.
+        const recente = j?.jogadores && Date.now() - j.em < 12 * 3_600_000 ? j.jogadores.filter((x) => !x.eu && x.nome) : []
+        const quemDe = (n) => quemE(n) ?? (s?.times.flatMap((t) => t.logins).find((l) => l !== DONO && ehDele(n, l, s.nomes[l])) ?? "")
+        const chave = JSON.stringify([recente.map((x) => [x.nome, x.time, quemDe(x.nome)]), nicks, s?.times, estado?.inscritos, [...outraAberta]])
+        if (chave === ultimoNicks) return
+        ultimoNicks = chave
+        const n = Object.keys(nicks).length
+        $("n-nicks").textContent = n ? String(n) : ""
+        const ultimo = recente.map((x) => {
+          const linha = el("div", { className: "jogador", title: x.time === 0 ? "Azul no jogo" : "Laranja no jogo" }, el("span", { className: "nick", textContent: x.nome }), ...seletorDeQuem(null, quemDe(x.nome), `nicks|${x.nome}`, (login) => guardarNick(x.nome, login)))
+          linha.style.setProperty("--cor", corDoLado(x.time))
+          return linha
+        })
+        const guardados = Object.entries(nicks)
+          .reverse()
+          .map(([nick, login]) => el("li", {}, el("span", { textContent: `${nick} → ${nomeDe(login)}${nomeDe(login) === login ? "" : ` (${login})`}` }), botao("✕", (ev) => guardarNick(nick, "", ev.target), { className: "pequeno", title: "Esquecer este nick" })))
+        $("nicks-corpo").replaceChildren(
+          ...(ultimo.length ? [el("h3", { textContent: "Último jogo" }), ...ultimo] : [el("p", { className: "dica", style: "margin-top: 6px", textContent: "Os nicks do último jogo aparecem aqui quando ele acaba." })]),
+          ...(guardados.length ? [el("h3", { textContent: "Guardados" }), el("ul", { className: "lista" }, ...guardados)] : []),
+        )
+      }
+      $("nick-form").onsubmit = (ev) => {
+        ev.preventDefault()
+        const login = $("nick-login").value.trim().replace(/^@/, "").toLowerCase()
+        if (!LOGIN.test(login)) return erro("Esse login não vale.")
+        guardarNick($("nick-nome").value.trim(), login, ev.submitter).then((ok) => ok && ($("nick-nome").value = $("nick-login").value = ""))
+      }
+      addEventListener("storage", (ev) => {
+        if (ev.key === "pareamento:jogo" || ev.key === "pareamento:jogos") mostrarPendente(), mostrarNicks()
+        if (ev.key === "campeonato:lados") mostrarPendente()
+      })
 
       // "Equilibrar pelo rank" stays as Luan left it.
       $("equilibrar").checked = localStorage.getItem("pareamento:equilibrar") !== "0"
       $("equilibrar").onchange = (ev) => localStorage.setItem("pareamento:equilibrar", ev.target.checked ? "1" : "0")
-      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: { tam: escolhido }, equilibrar: $("equilibrar").checked }, ev.target)
-      // A redraw keeps the team size if the shorter list still allows it (else the API takes its suggestion).
+      // The series stays as Luan left it, like "Equilibrar pelo rank".
+      $("md").value = localStorage.getItem("pareamento:md") || "1"
+      $("md").onchange = (ev) => localStorage.setItem("pareamento:md", ev.target.value)
+      $("terceiro").checked = localStorage.getItem("pareamento:terceiro") !== "0"
+      $("terceiro").onchange = (ev) => localStorage.setItem("pareamento:terceiro", ev.target.checked ? "1" : "0")
+      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: { ...escolhido, melhorDe: Number($("md").value) }, equilibrar: $("equilibrar").checked, terceiro: (escolhido?.times ?? 0) >= 4 && $("terceiro").checked }, ev.target)
+      // A redraw keeps the format if the shorter list still allows it (else its team size's suggestion, else the first).
       $("refazer").onclick = (ev) => {
         const s = estado?.sorteio
-        if (s) agir({ acao: "refazer", tirar: [...saiu], formato: { tam: s.formato.tam }, equilibrar: $("equilibrar").checked }, ev.target)
+        if (s) agir({ acao: "refazer", tirar: [...saiu], formato: { tam: s.formato.tam, times: s.formato.times, luan: s.formato.luan }, equilibrar: $("equilibrar").checked }, ev.target)
       }
       confirmar($("encerrar"), "Encerrar mesmo? Clica de novo", () => agir({ acao: "encerrar" }))
+      confirmar($("voltar"), "Voltar mesmo? Clica de novo", async () => {
+        const passo = estado?.historico?.[0]
+        if (!passo) return
+        // A game from the game taken back comes back to "Fim de jogo", for Confirmar only.
+        if (passo.origem) semAuto.add(passo.origem)
+        if ((await agir({ acao: "voltar", id: passo.id }, $("voltar"))) && passo.origem) {
+          anotados.delete(passo.origem)
+          guardarAnotados()
+          if (anotadoSozinho?.origem === passo.origem) anotadoSozinho = null
+          mostrarPendente()
+        }
+      })
       confirmar($("limpar"), "Limpar mesmo? Clica de novo", () => agir({ acao: "limpar" }))
       $("roleta").onclick = () => {
         if (estado?.sorteio) localStorage.setItem("pareamento:roleta", JSON.stringify({ id: estado.sorteio.id, em: Date.now() }))
@@ -500,8 +2066,8 @@
       // The match the Campeonato scene shows (campeonato.html, partidaDoSorteio): the first undecided one with both teams.
       function partidaEmJogo(s) {
         const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
-        const ordem = (p, q) => p.rodada - q.rodada || p.id.localeCompare(q.id, "pt", { numeric: true })
-        return reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
+        const ordem = (p, q) => p.rodada - q.rodada || !!q.terceiro - !!p.terceiro || p.id.localeCompare(q.id, "pt", { numeric: true })
+        return reais.find((x) => x.id === s.agora) ?? reais.filter((x) => x.vencedor === null).sort(ordem)[0] ?? reais.filter((x) => x.vencedor !== null).sort(ordem).at(-1)
       }
       $("lados").onclick = () => {
         const s = estado?.sorteio
@@ -519,6 +2085,256 @@
         const login = $("a-login").value.trim()
         agir({ acao: "adicionar", login, nome: login }).then(() => ($("a-login").value = ""))
       }
+
+      // --- Tabs: Partida (the draw open), Lista (the !jogar list, the format, Sortear), Nicks ---------------------
+      const ABAS = ["partida", "lista", "nicks"]
+      let sorteioVisto // the draw last drawn here (undefined before the first read): a new one opens Partida
+      function abrirAba(aba) {
+        for (const a of ABAS) {
+          $(`aba-${a}`).setAttribute("aria-selected", String(a === aba))
+          $(`aba-${a}`).tabIndex = a === aba ? 0 : -1
+          $(`painel-${a}`).hidden = a !== aba
+        }
+        localStorage.setItem("pareamento:aba", aba)
+      }
+      for (const [i, a] of ABAS.entries()) {
+        $(`aba-${a}`).onclick = () => abrirAba(a)
+        $(`aba-${a}`).onkeydown = (ev) => {
+          const passo = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0
+          if (!passo) return
+          const outra = ABAS[(i + passo + ABAS.length) % ABAS.length]
+          abrirAba(outra)
+          $(`aba-${outra}`).focus()
+        }
+      }
+      // Until the first read: the tab left last.
+      abrirAba(ABAS.includes(localStorage.getItem("pareamento:aba")) ? localStorage.getItem("pareamento:aba") : "lista")
+
+      // --- On the air: the Campeonato scene's screen ----------------------------------------------------------
+      // (campeonato-painel.html until 2026-12-06, Luan: "um painel só".) No API: the scene and this dock talk through
+      // the storage OBS's docks and sources share. This writes `campeonato:comando` ({ auto, tela, em }) and reads
+      // `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie, em }), which the scene writes on every change
+      // and every 5 s. With Automático on, a button holds its screen until the scene's next moment (a game ends, a
+      // score is confirmed, a game starts); off, until another is picked.
+      const TELAS = [
+        ["prejogo", "Pré-jogo", "As fichas dos jogadores, uma vez antes de cada partida"],
+        ["apresentacao", "Apresentação", "Os times antes da série"],
+        ["aovivo", "Ao vivo", "A partida"],
+        ["posjogo", "Pós-jogo", "Os números do jogo que acabou e as jogadas"],
+        ["entrejogos", "Entre jogos", "Como está a série"],
+        ["campeao", "Campeão", "O fim da série"],
+        ["podio", "Pódio", "O fim do torneio: os três primeiros e os destaques"],
+        ["espera", "Nada", "Só a espera"],
+      ]
+      const lerGuardado = (chave, padrao) => {
+        try {
+          return { ...padrao, ...JSON.parse(localStorage.getItem(chave) || "null") }
+        } catch {
+          return padrao
+        }
+      }
+      const lerComandoDaCena = () => lerGuardado("campeonato:comando", { auto: true, tela: null })
+      function mandarParaCena(mudar) {
+        localStorage.setItem("campeonato:comando", JSON.stringify({ ...lerComandoDaCena(), ...mudar, em: Date.now() }))
+        mostrarTela()
+      }
+      $("auto").onchange = (ev) => mandarParaCena({ auto: ev.target.checked, tela: null })
+      const botoesDeTela = TELAS.map(([id, nome, oQue]) => {
+        const b = botao(nome, () => mandarParaCena({ tela: id }), { title: oQue })
+        $("telas").append(b)
+        return [id, b]
+      })
+      function mostrarTela() {
+        const e = lerGuardado("campeonato:estado", null)
+        const c = lerComandoDaCena()
+        const viva = !!e && Date.now() - e.em < 15000
+        $("cena").className = viva ? "status on" : "status"
+        $("cena").textContent = viva ? (e.serie ?? "conectada") : "sem sinal"
+        $("cena").title = viva ? "" : "A cena Campeonato não respondeu: o OBS está aberto?"
+        $("auto").checked = c.auto
+        $("auto-dica").textContent = c.auto ? "troca sozinha" : "fica a que você escolher"
+        for (const [id, b] of botoesDeTela) {
+          b.classList.toggle("atual", viva && e.tela === id)
+          b.classList.toggle("escolhida", viva && e.escolhida === id)
+          b.disabled = viva && !(e.disponiveis ?? []).includes(id)
+          b.setAttribute("aria-pressed", String(viva && e.tela === id))
+        }
+      }
+      // The pre-show's pace (prejogo.html): its slide and seconds left, ◀ ⏸ +5 s ▶, while it's the scene's screen.
+      for (const b of $("prejogo-ritmo").querySelectorAll("button"))
+        b.onclick = () => localStorage.setItem("campeonato:prejogo", JSON.stringify({ acao: b.dataset.acao, em: Date.now() }))
+      function mostrarPrejogo() {
+        const e = lerGuardado("campeonato:estado", null)
+        const p = lerGuardado("campeonato:prejogo:estado", null)
+        const no = !!e && Date.now() - e.em < 15000 && e.tela === "prejogo"
+        $("prejogo-ritmo").hidden = !no
+        if (!no || !p || Date.now() - p.em > 15000) return ($("prejogo-dica").textContent = no ? "carregando…" : "")
+        $("prejogo-dica").textContent = p.terminou ? "acabou" : !p.noAr ? "esperando a cena ir pro ar" : `${p.posicao} · ${p.cena}${p.pausado ? " · parado" : p.restante != null ? ` · ${p.restante} s` : ""}`
+        $("prejogo-ritmo").querySelector('[data-acao="pausar"]').textContent = p.pausado ? "▶ Seguir" : "⏸"
+      }
+      setInterval(mostrarPrejogo, 1000)
+      addEventListener("storage", (ev) => {
+        if (ev.key === "campeonato:prejogo:estado" || ev.key === "campeonato:estado") mostrarPrejogo()
+        if (ev.key === "campeonato:estado" || ev.key === "campeonato:comando") mostrarTela()
+        if (ev.key === "campeonato:estado") fecharNoInicio()
+      })
+      setInterval(mostrarTela, 2000)
+      mostrarTela()
+
+      // --- The crowd's sounds (2026-12-15): Luan's buttons for the Campeonato scene ------------------------------
+      // A press writes `campeonato:som` and the scene draws one of that kind's takes (another one each press); the
+      // bed, "só entre jogos" and the intensity are `campeonato:torcida`, kept, which the scene reads every second.
+      // A kind's button is gold while the scene says one of its takes plays (`campeonato:estado`'s `som`).
+      const { TIPOS: SOM_TIPOS, HINOS, CLIMAS } = window.TorcidaSons
+      const mandarSom = (c) => localStorage.setItem("campeonato:som", JSON.stringify({ ...c, em: Date.now() }))
+      const lerTorcidaCfg = () => lerGuardado("campeonato:torcida", { clima: "arquibancada", entreJogos: true, intensidade: 1 })
+      const gravarTorcida = (mudar) => {
+        localStorage.setItem("campeonato:torcida", JSON.stringify({ ...lerTorcidaCfg(), ...mudar }))
+        mostrarSom()
+      }
+      const botoesDeSom = []
+      for (const [tipo, t] of Object.entries(SOM_TIPOS)) {
+        if (tipo === "hino") continue
+        const b = botao(t.nome, () => mandarSom({ acao: "tocar", tipo }), { title: t.dica })
+        if (t.tecla) b.append(el("kbd", { textContent: t.tecla }))
+        $("sons-tipos").append(b)
+        botoesDeSom.push([tipo, null, b])
+      }
+      for (const [id, nome] of Object.entries(HINOS)) {
+        const b = botao(nome, () => mandarSom({ acao: "tocar", tipo: "hino", take: `torcida/${id}` }), { title: SOM_TIPOS.hino.dica })
+        $("sons-hinos").append(b)
+        botoesDeSom.push(["hino", id, b])
+      }
+      $("som-clima").replaceChildren(el("option", { value: "", textContent: "Desligado" }), ...Object.entries(CLIMAS).map(([value, c]) => el("option", { value, textContent: c.nome })))
+      $("som-clima").onchange = (ev) => gravarTorcida({ clima: ev.target.value || null })
+      $("som-entre").onchange = (ev) => gravarTorcida({ entreJogos: ev.target.checked })
+      $("som-intensidade").oninput = (ev) => gravarTorcida({ intensidade: Number(ev.target.value) / 100 })
+      $("som-parar").onclick = () => mandarSom({ acao: "parar" })
+      function mostrarSom() {
+        const c = lerTorcidaCfg()
+        if (document.activeElement !== $("som-clima")) $("som-clima").value = c.clima ?? ""
+        $("som-entre").checked = c.entreJogos
+        const pct = Math.round(c.intensidade * 100)
+        if (document.activeElement !== $("som-intensidade")) $("som-intensidade").value = pct
+        $("som-intensidade-valor").textContent = `${pct}%`
+        const e = lerGuardado("campeonato:estado", null)
+        const viva = !!e && Date.now() - e.em < 15000
+        const agora = Date.now()
+        const tocando = viva ? (e.som?.tocando ?? []).filter((x) => x.ate > agora) : []
+        for (const [tipo, hino, b] of botoesDeSom) {
+          const sim = tocando.some((x) => x.tipo === tipo && (!hino || x.take === hino))
+          b.classList.toggle("tocando", sim)
+          b.disabled = !viva
+        }
+        $("som-dica").textContent = !viva ? "cena sem sinal" : e.som?.clima ? `fundo: ${CLIMAS[e.som.clima]?.nome.toLowerCase()}` : c.clima ? "fundo espera as telas entre jogos" : ""
+      }
+      addEventListener("storage", (ev) => (ev.key === "campeonato:estado" || ev.key === "campeonato:torcida") && mostrarSom())
+      setInterval(mostrarSom, 1000)
+      mostrarSom()
+
+      // --- The bolão closes as its match goes live (2026-12-11) ---------------------------------------------------
+      // When the Campeonato scene says it's on "Ao vivo" (the game's numbers coming in) for the match being played,
+      // its palpites close, once per match (Luan's "Reabrir" then holds; kept across reloads). The scene's `partida`
+      // names the match when it sends one; else its `serie` line must have that match's two teams.
+      const fechadosSozinho = new Set(lerLista("pareamento:palpites-fechados"))
+      function fecharNoInicio() {
+        const s = estado?.sorteio
+        const e = lerGuardado("campeonato:estado", null)
+        if (!CHAVE || !s || !e || Date.now() - e.em > 15000 || e.tela !== "aovivo") return
+        const p = e.partida ? s.partidas.find((x) => x.id === e.partida || `${s.id}/${x.id}` === e.partida) : partidaEmJogo(s)
+        if (!p || p.a === null || p.b === null || !estado.bolao?.partidas?.[p.id]?.aberto) return
+        if (!e.partida && ![s.times[p.a].nome, s.times[p.b].nome].every((n) => String(e.serie ?? "").includes(n))) return
+        const chave = `${s.id}#${s.revanches ?? 0}/${p.id}`
+        if (fechadosSozinho.has(chave)) return
+        fechadosSozinho.add(chave)
+        localStorage.setItem("pareamento:palpites-fechados", JSON.stringify([...fechadosSozinho].slice(-50)))
+        agir({ acao: "palpites", partida: p.id, aberto: false })
+      }
+
+      // --- The technical pause (2026-12-08): the Campeonato scene's card over any screen ------------------------
+      // This writes `campeonato:pausa` ({ ligada, motivo, desde }); a pause made in the game shows by itself (the
+      // Partidas dock passes it on), and the scene says so in `campeonato:estado`'s `pausa`. `motivo` is a login of
+      // the match being played ("Esperando fulano"), "tecnico" or "" ("Já voltamos"); it can change mid-pause.
+      const lerPausa = () => lerGuardado("campeonato:pausa", { ligada: false, motivo: "", desde: null })
+      const gravarPausa = (p) => {
+        localStorage.setItem("campeonato:pausa", JSON.stringify(p))
+        mostrarPausa()
+      }
+      $("pausa").onclick = () => {
+        const p = lerPausa()
+        gravarPausa(p.ligada ? { ligada: false, motivo: "", desde: null } : { ligada: true, motivo: $("pausa-motivo").value, desde: Date.now() })
+      }
+      $("pausa-motivo").onchange = (ev) => gravarPausa({ ...lerPausa(), motivo: ev.target.value })
+      let motivosMontados = ""
+      function montarMotivos() {
+        const s = estado?.sorteio
+        const p = s && partidaEmJogo(s)
+        const logins = p ? [p.a, p.b].flatMap((t) => s.times[t].logins).filter((l) => l !== DONO) : []
+        const opcoes = [["", "Já voltamos"], ...logins.map((l) => [l, `Esperando ${nomeDe(l)}`]), ["tecnico", "Problema técnico"]]
+        const chave = JSON.stringify(opcoes)
+        if (chave === motivosMontados) return
+        motivosMontados = chave
+        $("pausa-motivo").replaceChildren(...opcoes.map(([value, textContent]) => el("option", { value, textContent })))
+        mostrarPausa()
+      }
+      const relogio = (desde) => {
+        const seg = Math.max(0, Math.floor((Date.now() - desde) / 1000))
+        return `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, "0")}`
+      }
+      function mostrarPausa() {
+        const p = lerPausa()
+        const e = lerGuardado("campeonato:estado", null)
+        const viva = !!e && Date.now() - e.em < 15000
+        const doJogo = viva && !!e.pausa?.jogo
+        $("pausa").classList.toggle("ligada", !!p.ligada)
+        $("pausa").textContent = p.ligada ? "Voltar da pausa" : "Pausa técnica"
+        $("pausa").setAttribute("aria-pressed", String(!!p.ligada))
+        const v = $("pausa-motivo")
+        if ([...v.options].some((o) => o.value === (p.motivo ?? ""))) v.value = p.motivo ?? ""
+        const desde = viva && e.pausa?.desde ? e.pausa.desde : p.ligada ? p.desde : null
+        $("pausa-dica").textContent = doJogo && !p.ligada ? `pausado no jogo · ${relogio(desde)}` : p.ligada && desde ? relogio(desde) : ""
+      }
+      addEventListener("storage", (ev) => ev.key === "campeonato:pausa" && mostrarPausa())
+
+      // The referee's buttons: `arbitro:comando` { id, em_ms, acao, quem: { nome, login }, veredito } for arbitro.html.
+      // The picker lists the match being played's players (else everyone drawn); the VAR's verdict shows while it's open.
+      const comandoArbitro = (c) => localStorage.setItem("arbitro:comando", JSON.stringify({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, em_ms: Date.now(), ...c }))
+      let quemMontado = ""
+      function montarQuemArbitro() {
+        const s = estado?.sorteio
+        const p = s && partidaEmJogo(s)
+        const logins = s ? (p ? [p.a, p.b] : s.times.map((_, i) => i)).flatMap((t) => s.times[t]?.logins ?? []) : []
+        const chave = JSON.stringify(logins)
+        if (chave === quemMontado) return
+        quemMontado = chave
+        const atual = $("arb-quem").value
+        $("arb-quem").replaceChildren(el("option", { value: "", textContent: "Quem?" }), ...logins.map((l) => el("option", { value: l, textContent: nomeDe(l) })))
+        if (logins.includes(atual)) $("arb-quem").value = atual
+      }
+      const quemArbitro = () => {
+        const l = $("arb-quem").value
+        return l ? { login: l, nome: nomeDe(l) } : null
+      }
+      for (const acao of ["amarelo", "vermelho", "enfermeiros"])
+        $(`arb-${acao}`).onclick = () => {
+          const quem = quemArbitro()
+          if (!quem) return $("arb-quem").focus()
+          comandoArbitro({ acao, quem })
+        }
+      $("arb-var").onclick = () => {
+        comandoArbitro({ acao: "var" })
+        $("arb-veredito").hidden = false
+        $("arb-veredito").value = ""
+      }
+      $("arb-veredito").onchange = (ev) => {
+        if (!ev.target.value) return
+        comandoArbitro({ acao: "veredito", veredito: ev.target.value, quem: quemArbitro() })
+        ev.target.hidden = true
+      }
+      setInterval(montarQuemArbitro, 2000)
+      montarQuemArbitro()
+      setInterval(mostrarPausa, 1000)
+      montarMotivos()
 
       // A draw goes to the Discord server's #rocket-league once the scene's roulette is over (its `revela`), so the
       // live keeps the suspense: the dock asks the Σ API then (the "discord" action, which changes nothing).

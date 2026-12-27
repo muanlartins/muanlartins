@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jogadas · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source, 1920×1080, "Tela · Jogadas", UNDER the camera in the scenes that show the day's plays: "Fim"
+      (encerramento.html's best plays) and "Campeonato" (the post-game's), its sound through OBS (reroute audio, Luan's
+      headphones too). Page permission 2, to know the scene on air. Clear while nothing plays.
+
+      It only plays: the page over the camera says what and when, and draws the rest (jogadas.js has the why and the
+      messages). Each play is loaded in the hidden of two videos, from where its last `segundos` start, at
+      `velocidade`, and swapped in on "mostrar", behind that page's wipe. Its sound apart from its picture, through Web
+      Audio (stream.js's somDeLances, scripts/lances.py serves them apart since 2026-12-09), so a short-of-breath
+      browser skips frames instead of slowing the play down. It obeys only the scene on air, and empties when the
+      scene changes or the source leaves the air.
+
+      **OBS plays them itself** since 2026-12-13 (Luan's OK, after the Campeonato post-game's plays froze again, ~10 s
+      on one frame, while the post-credits' played smoothly through this same page): with the websocket's password in
+      its URL (`#obs=`, put there by brand/twitch/obs.py), this page only steers "Jogadas · Vídeo", a media source
+      right under it in both scenes, through obs-websocket (obs-ws.js): the plays' server makes each clip's last
+      seconds into one file with its sound (`/lances/obs/…`, scripts/lances.py), which OBS's own decoder plays at the
+      speed asked, with its sound on OBS's tracks and in Luan's headphones. Without OBS's answer, the videos below.
+      The clip's address goes in as a "local file" (since 2026-12-27): as a network input, OBS took each clip's end for
+      a dropped stream and reconnected every 10 s, so on the 2026-12-26 live the first play showed, the others stayed
+      black and the last one came back over and over under the goodbye. The source is left empty when the plays stop.
+
+      ?demo plays the day's plays itself, one after another (?lances= the server, default http://127.0.0.1:8126).
+    -->
+    <style>
+      html,
+      body,
+      .stage {
+        background: transparent;
+      }
+      video {
+        position: absolute;
+        inset: 0;
+        width: 1920px;
+        height: 1080px;
+        object-fit: cover;
+        opacity: 0;
+      }
+      video.agora {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage">
+      <video id="v0" playsinline preload="auto" muted></video>
+      <video id="v1" playsinline preload="auto" muted></video>
+    </main>
+    <script src="stream.js"></script>
+    <script>
+      const videos = [document.getElementById("v0"), document.getElementById("v1")]
+      const som = somDeLances()
+      som.aquecer()
+      let atual = 0 // the video on screen
+      let carregado = null // { id, v, lance, volume, velocidade, desde, cena }
+      let tocando = null // { id, v }
+      let cenaNoAr = null // OBS's scene on air (null outside OBS, or without the permission: then any)
+
+      // OBS's media source, when the URL brings the websocket's password.
+      const FONTE = "Jogadas · Vídeo"
+      const senha = new URLSearchParams(location.hash.slice(1)).get("obs")
+      let obs = null
+      if (senha) import("./obs-ws.js").then(({ conectarObs }) => (obs = conectarObs(senha, { aoMudar: (pronto) => pronto && !tocando && esvaziar() }))).catch(() => {})
+      let usouObs = false // whether OBS's source has a clip in it
+      let vez = 0 // each play shown on OBS's source, so an old one's watch stops
+      const midia = (acao) => obs?.pedir("TriggerMediaInputAction", { inputName: FONTE, mediaAction: `OBS_WEBSOCKET_MEDIA_INPUT_ACTION_${acao}` })
+      /** Nothing left in OBS's source: a clip still in it could play again (OBS keeps it between lives too). */
+      const esvaziar = () => obs?.pedir("SetInputSettings", { inputName: FONTE, inputSettings: { is_local_file: true, local_file: "", input: "" } })
+      /** The clip ready for OBS's source from its last `segundos` (lances.py's /lances/obs), or null. */
+      async function paraObs(lance, segundos) {
+        if (!obs?.pronto) return null
+        try {
+          const u = new URL(lance.url)
+          const [, dia, arquivo] = u.pathname.match(/^\/lances\/video\/([^/]+)\/(.+)$/) ?? []
+          if (!dia) return null
+          const r = await fetch(`${u.origin}/lances/obs/${dia}/${arquivo}?ultimos=${Math.round(segundos)}`)
+          const j = r.ok ? await r.json() : null
+          return j?.url && j.duracao > 0 ? j : null
+        } catch {
+          return null
+        }
+      }
+
+      let responder = (id, estado, extra = {}) => {
+        try {
+          localStorage.setItem("jogadas:estado", JSON.stringify({ id, estado, t: Date.now(), ...extra }))
+        } catch {}
+      }
+
+      function parar() {
+        if (usouObs) (usouObs = false), vez++, midia("STOP"), esvaziar()
+        for (const v of videos) v.pause(), v.classList.remove("agora"), (v.onended = null)
+        som.parar()
+        if (tocando) responder(tocando.id, "fim")
+        tocando = null
+        carregado = null
+      }
+
+      /** Gets the play ready: for OBS's source, else in the hidden video, sought to where it starts; answers "pronto" or "erro". */
+      async function carregar(p) {
+        const segundos = Math.max(0, Number(p.segundos) || 0)
+        const velocidade = Math.min(2, Math.max(0.5, Number(p.velocidade) || 1))
+        const pronto = await paraObs(p.lance, segundos)
+        if (pronto) {
+          carregado = { id: p.id, obs: pronto, lance: p.lance, volume: Math.min(1, Math.max(0, Number(p.volume) || 0)), velocidade, cena: p.cena }
+          return responder(p.id, "pronto", { duracao: pronto.duracao / velocidade })
+        }
+        carregarVideo(p)
+      }
+      function carregarVideo(p) {
+        const v = videos[1 - atual]
+        v.pause()
+        v.onended = null
+        const segundos = Math.max(0, Number(p.segundos) || 0)
+        const velocidade = Math.min(2, Math.max(0.5, Number(p.velocidade) || 1))
+        let feito = false
+        let buscou = false
+        const limpar = () => (v.removeEventListener("canplay", pronto), v.removeEventListener("seeked", pronto), v.removeEventListener("error", falhou), clearTimeout(t))
+        const falhou = () => {
+          if (feito) return
+          feito = true
+          limpar()
+          responder(p.id, "erro")
+        }
+        function pronto() {
+          if (feito || v.seeking) return
+          const desde = segundos && Number.isFinite(v.duration) && v.duration > segundos ? v.duration - segundos : 0
+          // Sought once: a file that lands a little off (no index to seek by) is taken where it landed.
+          if (desde && !buscou && Math.abs(v.currentTime - desde) > 0.05) return void ((buscou = true), (v.currentTime = desde))
+          feito = true
+          limpar()
+          const inicio = v.currentTime
+          carregado = { id: p.id, v, lance: p.lance, volume: Math.min(1, Math.max(0, Number(p.volume) || 0)), velocidade, desde: inicio, cena: p.cena }
+          responder(p.id, "pronto", { duracao: (v.duration - inicio) / velocidade })
+        }
+        const t = setTimeout(falhou, 7000)
+        v.addEventListener("canplay", pronto)
+        v.addEventListener("seeked", pronto)
+        v.addEventListener("error", falhou)
+        v.src = p.lance.url
+        v.load()
+        if (p.lance.som && Number(p.volume) > 0) som.carregar(p.lance.som)
+      }
+
+      async function mostrar(id) {
+        const c = carregado
+        if (!c || c.id !== id) return responder(id, "erro")
+        carregado = null
+        if (c.obs) return mostrarNoObs(c)
+        for (const v of videos) if (v !== c.v) v.pause(), v.classList.remove("agora"), (v.onended = null)
+        som.parar()
+        if (tocando && tocando.id !== id) responder(tocando.id, "fim")
+        atual = videos.indexOf(c.v)
+        tocando = { id, v: c.v }
+        const v = c.v
+        v.muted = !!c.lance.som || c.volume === 0
+        v.volume = c.volume
+        v.currentTime = c.desde
+        v.playbackRate = c.velocidade
+        v.classList.add("agora")
+        v.onended = () => {
+          if (tocando?.id !== id) return
+          responder(id, "fim")
+          tocando = null
+        }
+        await v.play().catch(() => ((v.muted = true), v.play().catch(() => {})))
+        if (c.lance.som && c.volume > 0) som.tocar(c.lance.som, v, c.volume)
+        responder(id, "tocando")
+      }
+
+      /** The play on OBS's media source: its file and speed, its volume, from the start; "tocando" once OBS plays it,
+       *  "fim" once it has ended (or its length and a little more, whatever OBS says). */
+      async function mostrarNoObs(c) {
+        const id = c.id
+        for (const v of videos) v.pause(), v.classList.remove("agora"), (v.onended = null)
+        som.parar()
+        if (tocando && tocando.id !== id) responder(tocando.id, "fim")
+        const minha = ++vez
+        tocando = { id, obs: true }
+        usouObs = true
+        await obs.pedir("SetInputVolume", { inputName: FONTE, inputVolumeMul: c.volume })
+        const ok = await obs.pedir("SetInputSettings", { inputName: FONTE, inputSettings: { is_local_file: true, local_file: c.obs.url, input: "", speed_percent: Math.round(c.velocidade * 100) } })
+        if (!ok) {
+          tocando = null
+          return responder(id, "erro")
+        }
+        if (minha !== vez) return
+        await midia("RESTART")
+        const inicio = performance.now()
+        const ate = inicio + ((c.obs.duracao / c.velocidade) + 2) * 1000
+        let comecou = false
+        let denovo = false
+        while (minha === vez && performance.now() < ate) {
+          const st = (await obs.pedir("GetMediaInputStatus", { inputName: FONTE }))?.mediaState
+          if (minha !== vez) return
+          if (!comecou && st === "OBS_MEDIA_STATE_PLAYING") (comecou = true), responder(id, "tocando")
+          if (comecou && st !== "OBS_MEDIA_STATE_PLAYING" && st !== "OBS_MEDIA_STATE_OPENING" && st !== "OBS_MEDIA_STATE_BUFFERING") break
+          // Not playing yet: asked once more, then given up on (the next play, instead of a black screen).
+          const parado = comecou ? 0 : performance.now() - inicio
+          if (parado > 3000) break
+          if (parado > 1200 && !denovo) (denovo = true), await midia("RESTART")
+          await new Promise((r) => setTimeout(r, 200))
+        }
+        if (minha !== vez) return
+        if (!comecou) responder(id, "tocando")
+        tocando = null
+        responder(id, "fim")
+      }
+
+      function ouvir(p) {
+        if (!p?.id) return
+        if (cenaNoAr && p.cena && p.cena !== cenaNoAr) return p.acao === "carregar" && responder(p.id, "erro")
+        if (p.acao === "carregar" && p.lance?.url) carregar(p)
+        else if (p.acao === "mostrar") mostrar(p.id)
+        else if (p.acao === "parar") parar()
+      }
+      addEventListener("storage", ({ key, newValue }) => {
+        if (key !== "jogadas:pedido" || !newValue) return
+        try {
+          ouvir(JSON.parse(newValue))
+        } catch {}
+      })
+
+      // The scene on air: a page in another scene isn't obeyed, and a change of scene (or this source off the air)
+      // empties the screen, so a play never shows where nobody asked for it.
+      try {
+        window.obsstudio?.getCurrentScene?.((s) => s?.name && (cenaNoAr = s.name))
+      } catch {}
+      addEventListener("obsSceneChanged", ({ detail }) => {
+        if (detail?.name) cenaNoAr = detail.name
+        // What plays goes; a play the new scene's page already loaded stays ready (the event may come late).
+        const pronto = carregado?.cena === cenaNoAr ? carregado : null
+        parar()
+        carregado = pronto
+      })
+      addEventListener("obsSourceActiveChanged", ({ detail }) => detail?.active === false && parar())
+
+      // ?demo: the day's plays, one after another, as a page over the camera would ask for them.
+      if (params.has("demo")) {
+        const SERVIDOR = params.get("lances") ?? "http://127.0.0.1:8126"
+        const j = { lista: [], i: 0 }
+        const proximo = async () => {
+          if (!j.lista.length) j.lista = await fetch(`${SERVIDOR}/lances`).then((r) => r.json()).catch(() => [])
+          const l = j.lista[j.i++ % Math.max(1, j.lista.length)]
+          if (!l) return setTimeout(proximo, 5000)
+          const id = `demo-${j.i}`
+          const ok = await new Promise((r) => {
+            const ouvirEstado = ({ detail }) => detail.id === id && (removeEventListener("jogadas-demo", ouvirEstado), r(detail.estado === "pronto"))
+            addEventListener("jogadas-demo", ouvirEstado)
+            carregar({ id, lance: l, volume: 0.8, velocidade: 1.25, segundos: 9 })
+          })
+          if (!ok) return proximo()
+          await mostrar(id)
+          videos[atual].addEventListener("ended", proximo, { once: true })
+        }
+        const responderOriginal = responder
+        // In the demo the answers go to this page itself (storage never tells the page that wrote).
+        responder = (id, estado, extra) => (dispatchEvent(new CustomEvent("jogadas-demo", { detail: { id, estado, ...extra } })), responderOriginal(id, estado, extra))
+        proximo()
+      }
+    </script>
+  </body>
+</html>

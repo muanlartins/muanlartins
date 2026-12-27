@@ -1,0 +1,83 @@
+{
+  "v": 1,
+  "pele": "#edb398",
+  "corpo": {
+    "forte": 0.17,
+    "feminino": 0.28,
+    "altura": 1.01,
+    "compacto": 1.19
+  },
+  "rosto": {
+    "olhos": "puxado",
+    "iris": "grande",
+    "sobrancelha": "arqueada",
+    "nariz": "traco",
+    "boca": "batom",
+    "cilios": "longos",
+    "marcas": [
+      "mascara-de-baile"
+    ],
+    "corOlhos": "#1cd893",
+    "corSobrancelha": "#30233c",
+    "olhosTam": 0.01,
+    "queixo": 0.33,
+    "bochecha": -0.16
+  },
+  "pecas": {
+    "chapeu": {
+      "id": "capuz-felino",
+      "cores": [
+        "#211f33",
+        "#b4b9d1",
+        "#d81841"
+      ]
+    },
+    "cima": {
+      "id": "jaqueta-ajustada",
+      "cores": [
+        "#252238",
+        "#151425",
+        "#bcc1d2"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#272238",
+        "#201d32"
+      ]
+    },
+    "pes": {
+      "id": "botas-altas",
+      "cores": [
+        "#151424",
+        "#454060"
+      ]
+    },
+    "cintura": {
+      "id": "cinto-de-utilidades",
+      "cores": [
+        "#141422",
+        "#35334c",
+        "#b8bdd9"
+      ]
+    },
+    "mao": {
+      "id": "chicote-enrolado",
+      "cores": [
+        "#211931",
+        "#594576",
+        "#f7bd55"
+      ]
+    },
+    "pescoco": {
+      "id": "gola-alta-ninja",
+      "cores": [
+        "#26233b",
+        "#171526"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

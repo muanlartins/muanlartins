@@ -1,0 +1,23 @@
+{
+  "data": "2026-12-05",
+  "nome": "internet",
+  "partidas": [
+    4,
+    5,
+    6
+  ],
+  "fim": {
+    "5": "59:40"
+  },
+  "inicio": {
+    "6": "1:15:38"
+  },
+  "capitulos": {
+    "4": "Preso no Diamante",
+    "5": "A internet caiu",
+    "6": "Tentaram nos derrubar"
+  },
+  "titulo": "A internet caiu no meio da ranqueada",
+  "descricao": "Ranqueada 2v2 solo: uma derrota por 3 a 0, a internet caindo no meio da partida seguinte, e a volta, com a moral abalada, numa derrota por 5 a 4.",
+  "publicar": "2026-12-16T12:00:00-03:00"
+}

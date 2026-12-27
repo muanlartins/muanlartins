@@ -54,7 +54,7 @@ and returns an object; every part is optional, and the engine calls each only wh
 | `acao(id, now, extra)` | a one-off from the dock, a key or a visit (`visita`: a viewer's channel points, the Lance ruim); a visit's other fields come in `extra`: `ate`, when its moment ends (Date.now()'s epoch ms; Sigma's Lance ruim is back to his plain picture by then, a late one still ends then, one after it does nothing), and `desde`, when it began (Sigma keeps its transformation to the sting's time from it) |
 | `opcoes(o)` | the dock's switches, every few seconds, whether it's on or not (so they're there when it comes on) |
 | `tecla(k)` | a key the entry doesn't map |
-| `quer(now)` | what it needs tracked this frame: `{ maos, rosto, ombros, corpo, tronco }` (`ombros: "sempre"` every frame, else ~15/s; `corpo` the body mask, only while an effect on his body needs it; a look on him has his face, hands and shoulders tracked anyway; `tronco` with `corpo`: also the mask without the chair behind him, in `uniforms.uTronco`, for what's painted on his clothes) |
+| `quer(now)` | what it needs tracked this frame: `{ maos, rosto, ombros, corpo, tronco }` (`ombros: "sempre"` every frame, else ~15/s: ask "sempre" only for a gesture made with the arms, since it keeps the body's tracker running flat out (the Papai Noel's coat had it, and with the face's and the hands' trackers also flat out the camera stuttered on the 2026-12-10 live); the hands every frame while one has been in the picture in the last second, else ten times a second; `corpo` the body mask, only while an effect on his body needs it; a look on him has his face, hands and shoulders tracked anyway; `tronco` with `corpo`: also the mask without the chair behind him, in `uniforms.uTronco`, for what's painted on his clothes) |
 | `maos(r, now)` | the hand tracker's answer (its gesture); a string it returns goes on `?debug`'s hands line |
 | `pose(lm, now)` | the body tracker's landmarks (a gesture made with the arms) |
 | `seguir(dt)` | every frame after the engine carries the trackers' answers (something held in moving hands: Sova's bow drawn by hand) |
@@ -64,6 +64,9 @@ and returns an object; every part is optional, and the engine calls each only wh
 | `ocupado()` | an ability is still playing (a visit waits for it before leaving; with `ate`, until then) |
 | `pronto()` | it can take an ability (its meshes loaded) |
 | `hud()` | its line in `?debug`'s panel |
+| `porCima` | it paints on his body: his face and hands are kept to be drawn back over it (`R.rostoPorCima()`, `R.maosPorCima()`) |
+| `apagaCabelo` | 0..1, his own hair round his head painted over with what's behind him, as under a look (the Torcedor's head over his) |
+| `gorro` | `false` keeps the Santa hat off while it's on (the Grinch; the Torcedor, whose fan wears its own in December), or the hat's look (`"elfo"`) |
 | `estado` | what `?debug` puts in `window.filtros` for tests |
 
 Each ability is a `start…(now)` that refuses while it's already on and an `update…(now)` driven by the clock (stages
@@ -112,6 +115,11 @@ by elapsed seconds, so a slow frame can't skip a stage or a sound).
 - **A visit**: `deVisita`, the filter on came only for a visit, not as the Filtros dock's choice, and goes when it's
   over (Sigma stays plain until its Lance ruim then; as the dock's choice it stays on after `ate`).
 - `q` (the page's URL parameters), `fail(where, error)` (the `?debug` panel's errors).
+- **Cut out** (`recorte`, 2026-12-06): in the scenes that put him inside their own room (Terapia, Aula; the Filtros
+  dock's `CENA_OPCOES`, or `?recorte`) the engine keeps only him: at the end of the frame everything drawn is
+  multiplied by how much of each pixel is him (the Klein background keyed, the plate, the body mask), so whatever a
+  filter draws on him stays and what it draws off him (a room behind him, particles away from him) goes with the
+  background. A filter for those scenes puts nothing of its own behind him.
 
 ### Drawing (`desenhar(fase, r)`)
 
@@ -129,6 +137,9 @@ The frame is drawn in a fixed order; a module draws its own things at its phase,
 7. `"frente"`: in front of him (Sage's orb and wall, arrows, a drone)
 8. `"antesFx"` (Phoenix's fire between his palms), the particles (tone mapped, bloom), `"depoisFx"` (a glare over
    everything: Phoenix's flash)
+9. the cut-out (`recorte`), in the scenes that put him in their room, then `"depoisRecorte"`: what sticks out past
+   his body and must stay there (the Juiz's wig: drawn before it, its curls beyond his own hair went with the
+   background)
 
 ## A Valorant agent
 

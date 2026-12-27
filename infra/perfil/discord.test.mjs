@@ -252,8 +252,7 @@ test("/jogar from a linked member goes to the Σ API as their Twitch login, and 
   assert.deepEqual(r.body.data.allowed_mentions, { parse: [] })
   assert.deepEqual(chamadas, [{ comando: "jogar", login: "ana_twitch", nome: "Ana", texto: "" }])
   await interagir(comando("time", { options: [{ type: 3, name: "nome", value: "Os Brabos" }] }))
-  await interagir(comando("cor", { options: [{ type: 3, name: "cor", value: "roxo" }] }))
-  assert.deepEqual(chamadas.slice(1).map((c) => [c.comando, c.texto]), [["time", "Os Brabos"], ["cor", "roxo"]])
+  assert.deepEqual(chamadas.slice(1).map((c) => [c.comando, c.texto]), [["time", "Os Brabos"]])
 })
 
 test("/jogar without a link says how to link, only to them; other servers and the Σ API down too", async () => {
@@ -341,4 +340,12 @@ test("the Σ API's draw: posted once in #rocket-league pinging the linked drawn,
   await chamar("POST", "/canal/discord/pareamento", { corpo: { sorteio: { ...SORTEIO, id: "outro#1" }, sigmaVitoria: 5 }, headers: { "x-chave": "k" } })
   assert.equal(d.rl.size, 2)
   assert.deepEqual((await chamar("POST", "/canal/discord/pareamento", { corpo: { sorteio: null }, headers: { "x-chave": "k" } })).body, { mudou: false })
+})
+
+test("the voice call's who-is-who: the links, only with the stream's key", async () => {
+  const { chamar } = montar({ vinculos: { "u-ana": "ana_twitch", "u-luan": CANAL } })
+  assert.equal((await chamar("GET", "/canal/discord/vinculos")).status, 401)
+  assert.equal((await chamar("GET", "/canal/discord/vinculos", { headers: { "x-chave": "errada" } })).status, 401)
+  const r = await chamar("GET", "/canal/discord/vinculos", { headers: { "x-chave": "k" } })
+  assert.deepEqual(r.body, { vinculos: { "u-ana": "ana_twitch", "u-luan": CANAL } })
 })

@@ -5,6 +5,9 @@
 // line keeps its end. The dock also picks the language he speaks and the captions' (pt, en); when they differ,
 // legenda.py translates. ?legenda= the service's address, ?legenda=0 for none; ?fala= and ?em= the languages for
 // the demo's v.
+// During a Twitch ad break they're on whatever the dock says (Luan, 2026-12-15: the viewers watch the ad with the live
+// small and muted beside it): the Anúncios dock's "muanlartins-anuncios" event, every 5 s and at a break's start,
+// carries `rodandoAte`, the end of the break running (ms on this PC's clock, 0 for none), in the last languages picked.
 const Legenda = (() => {
   const params = new URLSearchParams(location.search)
   const SERVICO = params.get("legenda") ?? "http://127.0.0.1:8790"
@@ -40,32 +43,49 @@ const Legenda = (() => {
     some = setTimeout(() => el.classList.remove("visivel"), final ? SOME_MS : SOME_MS * 2)
   }
 
+  // What the dock asked for, and the end of the ad break running: on while either says so.
+  let pedido = { ligado: false, fala: FALA, em: EM }
+  let anuncioAte = 0
+  let fimDoAnuncio = 0
+  const aplicar = () => abrir(pedido.ligado || anuncioAte > Date.now(), pedido.fala, pedido.em)
+  addEventListener("muanlartins-anuncios", ({ detail }) => {
+    anuncioAte = Number(detail?.rodandoAte) || 0
+    clearTimeout(fimDoAnuncio)
+    if (anuncioAte > Date.now()) fimDoAnuncio = setTimeout(aplicar, anuncioAte - Date.now() + 500)
+    aplicar()
+  })
+
+  function abrir(ligado, fala, em) {
+    if (SERVICO === "0") return
+    if (!ligado) {
+      if (!fonte) return
+      fonte.close()
+      fonte = null
+      el.classList.remove("visivel")
+      return
+    }
+    const novo = `${SERVICO}/legendas?fala=${encodeURIComponent(fala)}&em=${encodeURIComponent(em)}`
+    if (novo === endereco && fonte) return
+    // Other languages: the new stream opens before the old one closes, since legenda.py stops (and lets the GPU
+    // go) the moment nobody listens.
+    const antiga = fonte
+    if (antiga) antiga.onmessage = null
+    endereco = novo
+    el.lang = em
+    // EventSource reconnects by itself while legenda.py is down or starting.
+    fonte = new EventSource(novo)
+    fonte.onopen = () => antiga?.close()
+    fonte.onerror = () => antiga?.close()
+    fonte.onmessage = ({ data }) => {
+      const { texto, final } = JSON.parse(data)
+      if (texto) mostrar(texto, final)
+    }
+  }
+
   return {
     ligar(ligado, fala = FALA, em = EM) {
-      if (SERVICO === "0") return
-      if (!ligado) {
-        if (!fonte) return
-        fonte.close()
-        fonte = null
-        el.classList.remove("visivel")
-        return
-      }
-      const novo = `${SERVICO}/legendas?fala=${encodeURIComponent(fala)}&em=${encodeURIComponent(em)}`
-      if (novo === endereco && fonte) return
-      // Other languages: the new stream opens before the old one closes, since legenda.py stops (and lets the GPU
-      // go) the moment nobody listens.
-      const antiga = fonte
-      if (antiga) antiga.onmessage = null
-      endereco = novo
-      el.lang = em
-      // EventSource reconnects by itself while legenda.py is down or starting.
-      fonte = new EventSource(novo)
-      fonte.onopen = () => antiga?.close()
-      fonte.onerror = () => antiga?.close()
-      fonte.onmessage = ({ data }) => {
-        const { texto, final } = JSON.parse(data)
-        if (texto) mostrar(texto, final)
-      }
+      pedido = { ligado, fala, em }
+      aplicar()
     },
     /** Out of the way for a while: the stand's banners use the same place. */
     esconder(ms) {

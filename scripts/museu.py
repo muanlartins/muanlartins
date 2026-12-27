@@ -23,9 +23,10 @@ Live.mp4, measured by picture):
      "momento": {"de": s, "ate": s},
      "capa": s,                                              # the poster's frame, from the painting
      "cobrir": [[x, y, w, h, de?, ate?], ...],               # always blurred (the chat, a feed), in the game's pixels
-     "trilhas": [[[t, x, y, w, h], ...], ...]}               # a tag the finder misses, keyframed by hand
+     "trilhas": [[[t, x, y, w, h], ...], ...],               # a tag the finder misses, keyframed by hand
+     "torcida": true}                                        # a viewers' match: no names blurred (below)
 
-**Never other players' names** (AGENTS.md): every piece of text in the game's picture is read with RapidOCR (as
+**Never other players' names** (AGENTS.md), but in a viewers' match (`torcida`: they're all the chat): every piece of text in the game's picture is read with RapidOCR (as
 `rocket_league.py` reads the scoreboard), 12 times a second, and blurred unless it's the HUD's own words or a name
 that may show (`MAY_SHOW`: Luan's, and a viewer's who agreed, Mukkal13's): the tags over the cars near and far, the
 feeds. Between readings each box follows its tag; and since a car flying past the camera shows its tag for only a
@@ -233,6 +234,13 @@ def clean(path, de, ate, game, roteiro, reader, sheet=None, grab=None):
         if grab is not None and i in grab:
             grab[i] = g.copy()
         return g
+
+    if roteiro.get("torcida"):
+        # A viewers' match: everyone in it is from the chat, playing on the live with their name on the overlay, so
+        # nothing is blurred but `cobrir` (Luan, 2026-12-05: blurring them "não faz sentido").
+        for i, f in enumerate(frames(path, de, ate, game)):
+            yield finish(i, f, [])
+        return
 
     readings = []  # (frame index, names), the latest few
     pending = []  # frames not yet finished: each waits for LOOK readings after it

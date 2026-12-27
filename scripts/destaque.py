@@ -12,12 +12,17 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   2026-11-22).
 - "trechos": [{"de", "ate", "camera", "baixo", "entrada", "seco", "som"}] ("som": "jogo" plays the recording's game
   track alone there, uncaptioned: a play with unrelated talk over it; "mudo" nothing, for an "extra" module's own
-  picture and sound: a montage retimed from other seconds), played in order, each edge moved onto a pause of
+  picture and sound: a montage retimed from other seconds; "eu" his mic and the game's tracks, without Discord's and
+  the browser's, also the roteiro's own "som" for every stretch; "mic" his voice alone), played in order, each edge moved onto a pause of
   his mic first (`bordas`: "seco" keeps one as written) and each after the first coming in with its "entrada"
   (`transitions`: "whip", the default, "zoom", "flash" or "seco"). "camera" says which scene the live showed, so
   where his camera was: "jogo" (the game scenes' small box), "conversa" (Conversa or Fim: big), "terapia" (the
-  breathing scene's box: "Terapia" until 2026-12-01, "Respiração" since; the therapist's "Terapia" since then has
-  its camera at (48, 64, 960, 540), not mapped yet), "var" (the VAR scene's box, top right) or "lance" (Lance ruim: the live's zoomed camera,
+  breathing scene's box: "Terapia" until 2026-12-01, "Respiração" since), "consultorio" (the therapist's "Terapia"
+  since 2026-12-01: its left side taken as it is, the camera's box at (48, 64, 960, 540) with the Freud filter and the
+  patient's head under it, `CONSULTORIO`; below it by default the scene's right side, `CONSULTORIO_BAIXO`: the
+  diploma, the clock and the couch), "campeonato" (the narrated Campeonato scene since 2026-12-01: the game whole,
+  his camera with the Narrador filter in a box at the bottom left, `CAMPEONATO_BOX`; a "camera_recorte" below row 72
+  keeps the box's booth all over the top), "var" (the VAR scene's box, top right) or "lance" (Lance ruim: the live's zoomed camera,
   taken as it is). All but "lance" are his sharp camera (Câmera.mkv) with the filter's costume laid over it from the
   live (clipe.hd_camera): the live's own camera is the filter page's copy, ~22 new frames a second against
   Câmera.mkv's ~27, choppier (the Phoenix destaque's start, 11-12). "baixo" is the lower half: "jogo" (the game's
@@ -25,8 +30,20 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   "terapia"), "palco" (the live's Klein with its lattice: for moments with no game, where "rotulos" say what's
   happening) or [x, y, w, h] (that part of the live's screen, fitted in on the dark blue: the VAR's monitor, the
   credits).
+- A stretch's "caixa": [x, y, w, h] is where its scene had his camera, when not where "camera" says (2026-12-04's
+  Conversa: (64, 64, 1026, 577), the camera at ×0.8, not the whole camera at ×1).
+- A stretch's "quadro": "camera" fills the whole frame with Câmera.mkv (its "recorte", default the middle 640×720)
+  on the live's Klein, no lower half (the cats, 12-03); "legenda_y" moves its captions (default the seam, 840).
+- "sons" also take a WAV's path (from the repo, or ~/…: a Pix's voice, kept by scripts/narrador.py, which plays only
+  on the stream's track 5 and so is missing from the recording) and "pix" (pix.html's chime).
 - "camera_lag": Câmera.mkv's picture ahead of its sound, used where his face can't be matched in the live (a car or a
   costume over it): 0.017 s measured on 11-11 in the VAR scene; Source Record is in step since OBS's buffering fix.
+- A stretch's "ganho": dB on its sound before the mix is levelled (2026-12-13: goals with the game alone sat
+  ~9 LU under his voice).
+- "linear": true levels the short by one gain alone (no loudnorm, no limiter), so his voice is never squashed; it may
+  end under -14 LUFS (2026-12-13, oito-a-nove: "não faz nada no áudio da minha voz").
+- "legenda_manual": true takes the captions from "palavras" alone ([[from, to, word]], live seconds), whisper's
+  words for each stretch left out: a stretch heard on its own mishears more than a wider window does.
 - "trocas" (whisper's words fixed), "destaques" (key words: fire-coloured, bigger), "sem_legenda" ([[a, b]]).
 - "titulo": {"linhas": [...], "de", "ate", "y", "tamanho"}: the hook's title, slammed in over the game's half (or
   centred on "y": 770 sits it on the camera's foot, above the game's top bar; 11-18), 118 px unless "tamanho".
@@ -45,15 +62,18 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   falling), "bonk" (a cartoon knock), "coro" (a choir's "aaah") and "laser" (laser eyes), all synthesised.
 - "impactos" take "choque": s (11-20): the half ("onde") flickers between its negative in electric blue and a cold
   glare, two frames each, for that long (an electrocution; with "tremor" and the "zap").
-- "borrar": [{"de", "ate", "x", "y", "w", "h"}] (the short's pixels): blurred past reading, for other players' names
-  (the scoreboard in the game's square after a match).
+- "borrar": [{"de", "ate", "x", "y", "w", "h"}] (the short's pixels): blurred past reading. **Never for players'
+  names in a live's reel** (Luan, 2026-12-04 and again 2026-12-14: "por que caralhos você tapou o nome das
+  pessoas"): the game's names, the scoreboard's included, stay as the live showed them. Only for something that must
+  not show at all (a private message, a password on screen).
 - "capa": the cover's second (a frame of the short), or the cover drawn in the lives' thumbnail style, as
   capa.py takes it ({"quadro", "origem", "fundo", "texto", "emblema"}).
 
 - "arquivos": {"live", "jogo", "camera"} (paths under Videos) for a live not filed yet; "filtro": false for a live
   without the camera filters (the top is Câmera.mkv alone); "camera_recorte": [x, y, w, h], the camera's part (in
   1280×720, 1080:840 in shape) that fills the top (default clipe.CAM_CROP; in a framed live's game scene, from
-  2026-11-23, clipe.PALCO_RECORTE, inside the columns its camera box shows).
+  2026-11-23, clipe.PALCO_RECORTE, inside the columns its camera box shows). A stretch's own "camera_recorte" overrides it there
+  (2026-12-04's tecnologia: his head centred in each scene).
 - "trecho": k on an impact, zoom, title, label, sticker or blur ({"trecho": k} at the end of a sound): its seconds
   placed in stretch k (0-based). Without it a time goes to the first stretch holding it, so a teaser that replays a
   later stretch's seconds takes everything there (11-20: the laser sticker meant for the end stayed on the whole short).
@@ -111,10 +131,14 @@ TERAPIA_PAGE = (286, 20, 890, 890)  # centred on "Respira." and the breathing ci
 TERAPIA_HIDE = (0, 0, 360, 400)  # in that crop: his camera's box and the site's bar, covered
 TERAPIA_FILL = 1000  # …with the live's background from x 1000 (between the text and the chat)
 LANCE = (476, 0, 1389, 1080)  # Lance ruim's zoomed camera on the live, around his face
+CONSULTORIO = (0, 140, 1030, 802)  # the therapist's Terapia (2026-12-01 on): his camera's box and the patient below it
+CONSULTORIO_BAIXO = [1030, 0, 890, 1080]  # …and the rest of the scene: the diploma, the clock, the couch
 CONVERSA_BOX = (*CONVERSA, 1280, 720)  # Conversa and Fim
+CAMPEONATO_BOX = (40, 770, 480, 270)  # the Campeonato scene's camera, the whole camera at ×0.375 (2026-12-04's final)
 VAR_BOX = (1344, 136, 512, 288)  # the VAR scenes
 ESCURO = "0x001447"  # the live's dark blue (the booths' fill): behind a part of the live's screen
 CAMERA_LAG = 0.017
+QUADRO_MARGEM = 300  # "quadro": "camera" leaves this much Klein above and below, for the title and the captions
 PAUSA = 0.25  # the shortest pause of his mic a stretch may start or end in
 FOLGA = (0.2, 0.3)  # the quiet kept before his first word and after his last (editors: 150-250 ms in, 250-400 out)
 LONGE = 0.1  # and an edge never closer than this to the speech on its other side
@@ -171,7 +195,8 @@ class Clock:
 
 
 def lower(t):
-    return t.get("baixo", "terapia" if t["camera"] == "terapia" else "jogo")
+    default = {"terapia": "terapia", "consultorio": CONSULTORIO_BAIXO}.get(t["camera"], "jogo")
+    return t.get("baixo", default)
 
 
 def bordas(live, trechos):
@@ -232,7 +257,7 @@ def synced(live, game, camera, table, trechos, work, fallback=CAMERA_LAG):
     known = json.loads(cache.read_text()) if cache.exists() else {}
     measured = {}
     for t in trechos:
-        if t["camera"] != "jogo" or lower(t) != "jogo":  # the game scene with the game closed (a browser, the menu)
+        if t["camera"] not in ("jogo", "campeonato") or lower(t) != "jogo":  # the game scene with the game closed (a browser, the menu)
             continue
         a, part = t["de"], part_of(table, t["de"])
         key = f"{a:.2f}-jogo"
@@ -249,7 +274,7 @@ def synced(live, game, camera, table, trechos, work, fallback=CAMERA_LAG):
     sync = {part: tuple(np.median(np.array(v), axis=0)) for part, v in measured.items()}
     cams = {}
     for t in trechos:
-        if t["camera"] == "lance" and lower(t) != "palco":
+        if t["camera"] == "consultorio" or (t["camera"] == "lance" and lower(t) != "palco"):
             continue
         a = t["de"]
         key = f"{a:.2f}-camera"
@@ -313,11 +338,12 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
     cam_in = "1:v" if cam_at is not None else None
     game_in = f"{inputs.count('-i') - 1}:v" if below == "jogo" else None
     graph = []
-    if kind == "lance":
-        lx, ly, lw, lh = LANCE
+    if kind in ("lance", "consultorio"):
+        lx, ly, lw, lh = LANCE if kind == "lance" else CONSULTORIO
         uses["live"].append(f"crop={lw}:{lh}:{lx}:{ly},scale={W}:{CAM_H}:flags=lanczos[cam]")
     else:
-        boxes = {"jogo": box, "conversa": CONVERSA_BOX, "terapia": TERAPIA_BOX, "var": VAR_BOX}
+        boxes = {"jogo": box, "conversa": CONVERSA_BOX, "terapia": TERAPIA_BOX, "var": VAR_BOX,
+                 "campeonato": CAMPEONATO_BOX}
         if kind not in boxes:
             sys.exit(f"câmera desconhecida: {kind}")
         uses["live"].append(None)  # hd_camera's own input
@@ -351,12 +377,25 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
         for label, use in zip(labels, uses[name]):
             if use is not None:
                 graph.append(f"[{label}]{use}")
-    if kind != "lance":
+    if kind not in ("lance", "consultorio"):
         # in a framed live's game scene the box shows only the camera's middle: the short keeps to it (clipe.py)
         if kind == "jogo" and box == PALCO and recorte == CAM_CROP:
             recorte = PALCO_RECORTE
-        graph.append(hd_camera(boxes[kind], live="live0", camera="cam0", start=t.get("filtro_de", 0.0),
+        graph.append(hd_camera(tuple(t.get("caixa", boxes[kind])), live="live0", camera="cam0", start=t.get("filtro_de", 0.0),
                                 filtro=filtro, recorte=recorte).rstrip(";"))
+    if t.get("quadro") == "camera":
+        # the whole frame his sharp camera (Câmera.mkv, its "recorte" of the 1280×720, default its middle 640×720)
+        # on the live's Klein: no lower half (2026-12-04, Luan: the cats' camera doubled below "ficou PODRE")
+        x, y, w, h = t.get("recorte", (320, 0, 640, 720))
+        k = min(W / w, (H - 2 * QUADRO_MARGEM) / h)
+        sw, sh = int(w * k) // 2 * 2, int(h * k) // 2 * 2
+        inputs += ["-loop", "1", "-framerate", str(FPS), "-t", f"{n:.3f}", "-i", str(palco())]
+        graph[:] = [f"[1:v]crop={w}:{h}:{x}:{y},scale={sw}:{sh}:flags=lanczos,setsar=1[c]",
+                    f"[{inputs.count('-i') - 1}:v]scale={W}:{H},setsar=1[bg]",
+                    f"[bg][c]overlay={(W - sw) // 2}:{t.get('quadro_y', (H - sh) // 2)}:shortest=1,fps=60,"
+                    f"format=yuv420p[v]"]
+        return [*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-frames:v", str(frames(t)), "-an",
+                "-c:v", "libx264", "-preset", "medium", "-crf", "16"]
     graph.append("[cam][game]vstack,fps=60,format=yuv420p[v]")
     return [*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-frames:v", str(frames(t)), "-an",
             "-c:v", "libx264", "-preset", "medium", "-crf", "16"]
@@ -378,14 +417,18 @@ def transcribe(live, trechos, work, roteiro):
     for t in trechos:
         a, b = t["de"] - 0.6, t["ate"] + 0.6
         cache = work / f"palavras-{a:.2f}-{b:.2f}.json"
-        if cache.exists():
+        if roteiro.get("legenda_manual"):
+            said = []
+        elif cache.exists():
             said = json.loads(cache.read_text(encoding="utf-8"))
         else:
             said = [(x + a, y + a, w) for x, y, w in words(live, a, b)]
             cache.write_text(json.dumps(said, ensure_ascii=False), encoding="utf-8")
         quiet = [(p + a, q + a) for p, q in pauses(pcm(live, a, b - a, stream="0:a:1", channels=1)[:, 0])]
         fixed = []
-        for x, y, w in snap(said, quiet):
+        # "legenda_manual": the captions are the roteiro's "palavras" alone, written from a wider window's
+        # transcription and checked by ear (12-04: whisper on a stretch alone heard "Casey", "Lisa", "Era você")
+        for x, y, w in snap(said, quiet) if said else []:
             hit = next((text for at, text in fix_at if abs(at - x) < 0.015), None)
             if hit is not None:
                 w = hit
@@ -449,7 +492,8 @@ class Legendas:
     (Space Grotesk is a variable font, which libass can't set to Bold)."""
     SIZE, PAD_X, PAD_Y, GAP = 76, 30, 16, 20
 
-    def __init__(self, said, keys, clock):
+    def __init__(self, said, keys, clock, ys=None):
+        self.clock, self.ys = clock, ys or []
         groups, group = [], []
         for w in said:
             if group and (len(group) >= 3 or len(" ".join(x[2] for x in group + [w])) > 15
@@ -508,7 +552,9 @@ class Legendas:
             x += w + self.GAP
         out = np.array(img)
         pop = min(1.0, (o - g["start"]) / 0.08)
-        place(frame, out, W / 2, CAM_H, 0.92 + 0.08 * pop, pop)
+        k = next((i for i, s in reversed(list(enumerate(self.clock.starts[:-1]))) if s <= g["start"] + 1e-6), 0)
+        y = self.ys[k] if k < len(self.ys) and self.ys[k] is not None else CAM_H
+        place(frame, out, W / 2, y, 0.92 + 0.08 * pop, pop)
 
 
 def captions(said, keys, clock):
@@ -795,6 +841,16 @@ def peak1(x):
 def sound(name):
     if isinstance(name, np.ndarray):  # an "extra" module's own sound
         return name.astype(np.float32)
+    if name.endswith(".wav"):  # a file, from the home folder (~/…) or the repo: a voice the recording lacks
+        x = pcm(Path(name).expanduser() if name.startswith("~") else ROOT / name, stream="0:a:0", channels=1)[:, 0]
+        return x / (np.abs(x).max() + 1e-9)
+    if name == "pix":  # pix.html's chime (two sines, G5 then D6), heard only on the stream's track 5
+        out = np.zeros(int(0.7 * SR), np.float32)
+        for i, f in enumerate((784, 1175)):
+            t = np.arange(int(0.5 * SR)) / SR
+            env = np.where(t < 0.02, t / 0.02, np.exp(-(t - 0.02) / 0.07))
+            out[int(i * 0.14 * SR):][:len(t)] += (np.sin(2 * np.pi * f * t) * env).astype(np.float32)
+        return peak1(out)
     if name == "bloop":  # a bubble: a short sine gliding up, for a fish's mouth (11-19)
         t = np.arange(int(0.11 * SR)) / SR
         x = np.sin(2 * np.pi * np.cumsum(260 * (1100 / 260) ** np.minimum(1, t / 0.07)) / SR)
@@ -843,7 +899,7 @@ def sound(name):
     return synth(name)
 
 
-def mixdown(live, trechos, clock, sons, extra=()):
+def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None):
     """The live's mix per stretch (15 ms fades at the cuts), its loud parts at -20 dBFS, the effects over it ("sons"
     by live second, `extra` by the short's: the transitions')."""
     chunks = []
@@ -852,9 +908,22 @@ def mixdown(live, trechos, clock, sons, extra=()):
         # "som": "jogo" takes the recording's game track (3) alone: a play whose talk over it is about something
         # else (2026-11-30: a goal while he told a story from school); "mudo" none: an "extra" module's own picture
         # and sound there (a montage retimed from other seconds)
-        x = (np.zeros((n, 2), np.float32) if t.get("som") == "mudo"
-             else pcm(live, a, b - a, stream="0:a:2" if t.get("som") == "jogo" else "0:a:0")[:n])
+        # "eu" his mic and the game's tracks (2 and 3), without Discord's and the browser's (2026-12-04, Luan: the
+        # friends' voices out of a reel, "focar só na minha track de áudio")
+        som = t.get("som", som_padrao)
+        if som == "mudo":
+            x = np.zeros((n, 2), np.float32)
+        elif som == "eu":
+            mic, jogo = pcm(live, a, b - a, stream="0:a:1"), pcm(live, a, b - a, stream="0:a:2")
+            k = min(len(mic), len(jogo))
+            x = mic[:k] + jogo[:k]
+        elif som == "mic":  # his voice alone (under a slowed replay of the game: its sound would be out of step)
+            x = pcm(live, a, b - a, stream="0:a:1")
+        else:
+            x = pcm(live, a, b - a, stream="0:a:2" if som == "jogo" else "0:a:0")
+        x = x[:n]
         x = np.pad(x, ((0, n - len(x)), (0, 0)))
+        x *= 10 ** (t.get("ganho", 0) / 20)  # "ganho": dB on this stretch's sound (the game alone is quieter than his voice)
         f = int(0.015 * SR)
         ramp = np.linspace(0, 1, f, dtype=np.float32)[:, None]
         x[:f] *= ramp
@@ -908,7 +977,7 @@ def main():
     pieces = []
     for t, (j, c) in zip(trechos, at):
         args = piece(live, game, camera, t, j, c, box, t.get("filtro", roteiro.get("filtro", True)),
-                     tuple(roteiro.get("camera_recorte", CAM_CROP)))
+                     tuple(t.get("camera_recorte", roteiro.get("camera_recorte", CAM_CROP))))
         # named by its recipe: a changed stretch, sync or filter is a new file, so nothing needs deleting
         out = work / f"{t['camera']}-{t['de']:.2f}-{hashlib.sha1(repr(args).encode()).hexdigest()[:8]}.mp4"
         if not out.exists():  # written aside and renamed, so a failed render never leaves a broken piece
@@ -924,7 +993,8 @@ def main():
             for x, y, w in s for o in [start + x - a]]
     (work / "legendas.ass").write_text(captions([], set(), clock), encoding="utf-8")  # the captions are drawn below
     fx = Effects(roteiro, clock, trechos)
-    fx.legendas = Legendas(said, {plain(k) for k in roteiro.get("destaques", [])}, clock)
+    fx.legendas = Legendas(said, {plain(k) for k in roteiro.get("destaques", [])}, clock,
+                           [t.get("legenda_y") for t in trechos])
     extra_sounds = []
     if roteiro.get("extra"):
         path = ROOT / roteiro["extra"]
@@ -957,7 +1027,8 @@ def main():
     dec.kill()
     print(f"  {n} quadros, {n / FPS:.2f} s")
 
-    mix = mixdown(live, trechos, clock, roteiro.get("sons", []), transition_sounds(fx.cuts) + extra_sounds)
+    mix = mixdown(live, trechos, clock, roteiro.get("sons", []), transition_sounds(fx.cuts) + extra_sounds,
+                  roteiro.get("som"))
     (work / "som-cru.f32").write_bytes(mix.astype(np.float32).tobytes())
     raw = ["-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "som-cru.f32"]
     probe = subprocess.run(["ffmpeg", "-hide_banner", *raw, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",
@@ -966,6 +1037,17 @@ def main():
     norm = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={m['input_i']}:measured_TP={m['input_tp']}:"
             f"measured_LRA={m['input_lra']}:measured_thresh={m['input_thresh']}:offset={m['target_offset']}:"
             f"linear=true,aresample=192000,alimiter=limit=0.7:attack=1:release=80:level=false,aresample=48000")
+    if roteiro.get("linear"):
+        # "linear": true raises the whole by one gain, toward -14 LUFS as far as the true peak allows (-1 dBTP), and
+        # nothing else: no limiter, no compression. loudnorm with peaks too high for one gain falls back to its dynamic
+        # mode and pumps the quiet parts up, and a limiter in front of it squashed his shouts (2026-12-13, oito-a-nove:
+        # "COMPLETAMENTE ESTOURADO", then "não faz nada no áudio da minha voz")
+        probe = subprocess.run(["ffmpeg", "-hide_banner", *raw, "-af", "ebur128=peak=true", "-f", "null", "-"],
+                               capture_output=True, text=True, cwd=work).stderr
+        tail = probe[probe.rindex("Summary:"):]
+        i_in = float(re.search(r"I:\s+(-?[\d.]+) LUFS", tail).group(1))
+        tp_in = float(re.search(r"Peak:\s+(-?[\d.]+) dBFS", tail).group(1))
+        norm = f"volume={min(-14 - i_in, -1 - tp_in):.2f}dB"
     out = shorts_dir(roteiro["live"]) / f"{roteiro['live']} destaque - {roteiro['nome']}.mp4"
     out.parent.mkdir(parents=True, exist_ok=True)
     if roteiro.get("outro", False):  # the site's call after it (11-12 to 11-20 by default; Luan dropped it 11-20)

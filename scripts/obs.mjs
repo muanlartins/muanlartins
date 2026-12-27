@@ -3,6 +3,7 @@
 //
 //   node scripts/obs.mjs status                                   # live? recording? fps, skipped frames, CPU
 //   node scripts/obs.mjs '[["GetSceneList", {}], ["GetStats", {}]]'   # any requests, in order
+//   … | node scripts/obs.mjs -                                    # the same, read from stdin
 //
 // The address is Windows as WSL sees it (the default route); OBS_HOST overrides it. The password is read
 // from OBS's own config on Windows and never printed; overlay URLs' keys (#chave=, #obs=) are masked in the
@@ -25,7 +26,8 @@ const STATUS = [
   ["GetProfileList", {}],
 ]
 const arg = process.argv[2] ?? "status"
-const requests = arg === "status" ? STATUS : JSON.parse(arg)
+// "-" reads the requests from stdin, for ones carrying a secret that shouldn't sit in the process list.
+const requests = arg === "status" ? STATUS : JSON.parse(arg === "-" ? readFileSync(0, "utf8") : arg)
 
 const sha = (text) => createHash("sha256").update(text).digest("base64")
 const socket = new WebSocket(`ws://${host}:4455`)

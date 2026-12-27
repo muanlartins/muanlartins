@@ -7,10 +7,10 @@
 export const ANO = 2026
 
 /**
- * Whether it's out (Luan, 2026-12-03: built now, released on a December live). Until then the pages say "em breve",
+ * Whether it's out: yes since 2026-12-27 (Luan). While false the pages say "em breve",
  * nothing links them and search engines are kept off; `?previa` on the address, or signing in as the channel, shows it.
  */
-export const ABERTA = false
+export const ABERTA = true
 
 export const retrospectiva = {
   title: `Retrospectiva ${ANO}`,

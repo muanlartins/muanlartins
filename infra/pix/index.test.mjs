@@ -243,6 +243,33 @@ test("Google refuses: the viewer changes the text, twice at most, then it plays 
   assert.equal(c.pix[0].musica.estado, "falhou")
 })
 
+test("the dock sees what Google was sent and why it refused, and makes it again with Luan's own text", async () => {
+  google.lyria = ["recusa"]
+  const { body: r } = await chamar("POST", "/reservar", { corpo: pedido({ estilo: "eletronica", sobre: "É Natal! Natal legal é na live do Luan" }) })
+  await pagar(r.centavos)
+  let p = (await canal()).body.pix[0]
+  assert.equal(p.musica.estado, "recusada")
+  assert.match(p.musica.prompt, /Sobre o que a letra fala: É Natal! Natal legal é na live do Luan\./)
+  assert.match(p.musica.prompt, /house animado/)
+  assert.match(p.musica.erroGoogle, /HTTP 400 prohibited_content: Input blocked/)
+
+  assert.equal((await canal({ acao: "musica", pix: p.sk, pedido: { estilo: "eletronica", sobre: "" } })).status, 400)
+  google.revisor = { ok: false, motivo: "não devia ser chamado" }
+  assert.equal((await canal({ acao: "musica", pix: p.sk, pedido: { estilo: "pop", letra: "Natal na live\nTodo mundo junto" } })).status, 200)
+  google.revisor = { ok: true, motivo: "" }
+  await esperar()
+  p = (await canal()).body.pix[0]
+  assert.deepEqual([p.musica.estado, p.musica.estilo, p.musica.letra, p.musica.sobre, p.musica.erroGoogle, p.exibido], ["pronta", "pop", "Natal na live\nTodo mundo junto", undefined, undefined, false])
+  assert.deepEqual(p.musica.original, { estilo: "eletronica", sobre: "É Natal! Natal legal é na live do Luan" })
+  assert.match(google.ultimoPedido, /Cante exatamente esta letra:\n\nNatal na live/)
+
+  // A second change keeps the viewer's first text as the original.
+  await canal({ acao: "musica", pix: p.sk, pedido: { estilo: "funk", sobre: "a ceia da live" } })
+  await esperar()
+  p = (await canal()).body.pix[0]
+  assert.deepEqual([p.musica.sobre, p.musica.letra, p.musica.original.sobre], ["a ceia da live", undefined, "É Natal! Natal legal é na live do Luan"])
+})
+
 test("a refusal nobody fixes in ten minutes gives up", async () => {
   google.lyria = ["recusa"]
   const { body: r } = await chamar("POST", "/reservar", { corpo: pedido({ estilo: "funk", sobre: "Luan" }) })
@@ -557,4 +584,17 @@ test("the draw's odds: 1 + ln(1 + Σ), so a top rank has about twice a newcomer'
   for (const g of gente) assert.ok(Math.abs(vezes[g.login] / N - peso(g.sigma) / total) < 0.001, g.login)
   assert.ok(vezes.ssl / vezes.novo > 2.5 && vezes.ssl / vezes.novo < 3.5)
   assert.ok(vezes.zero > 0)
+})
+
+test("a changed login: the Pix name the new one", async () => {
+  const { body: r } = await chamar("POST", "/reservar", { corpo: { centavos: 500, nome: "Ana", mensagem: "Oi!", voz: "antonio", quando: "agora" } })
+  await pagar(r.centavos)
+  const sk = (await canal()).body.pix[0].sk
+  await canal({ acao: "atribuir", pix: sk, nome: "Ana", login: "velho_" })
+  const renomear = (corpo, headers = { "x-chave": "chave-da-live" }) => chamar("POST", "/canal/renomear", { corpo, headers })
+  assert.equal((await renomear({ de: "velho_", para: "novo" }, {})).status, 404)
+  assert.equal((await renomear({ de: "velho_", para: "velho_" })).status, 400)
+  assert.deepEqual((await renomear({ de: "velho_", para: "novo" })).body, { movidos: 1 })
+  assert.equal((await chamar("GET", "/mural")).body.pix[0].login, "novo")
+  assert.deepEqual((await renomear({ de: "velho_", para: "novo" })).body, { movidos: 0 })
 })

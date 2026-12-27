@@ -1,0 +1,100 @@
+{
+  "data": "2026-12-12",
+  "nome": "virada",
+  "partidas": [
+    3,
+    4,
+    5
+  ],
+  "capitulos": {
+    "3": "Partida 1: de 0 a 3 até a prorrogação",
+    "4": "Partida 2: quedas dos dois lados",
+    "5": "Partida 3: 2v2 com o Duolingo"
+  },
+  "titulo": "Perdendo de 3 a 0, a gente foi pra prorrogação",
+  "descricao": "De volta às ranqueadas no intervalo da RLCS, com o Duolingo e o Exponja no 3v3: começamos perdendo de 3 a 0 e fomos buscar a prorrogação. Depois, uma partida de quedas dos dois lados e um 2v2 com o Duolingo decidido no fim.",
+  "publicar": "2026-12-26T12:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "5:32:08.50",
+        "ate": "5:32:19.50",
+        "titulo": [
+          "0 A 2"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "5:32:08.75",
+            "5:32:11.20",
+            "Me pergunta qualquer conta aí."
+          ],
+          [
+            "5:32:11.30",
+            "5:32:14.80",
+            "324 vezes 123: 924.144."
+          ],
+          [
+            "5:32:14.90",
+            "5:32:15.80",
+            "Ah, mas você errou."
+          ],
+          [
+            "5:32:15.85",
+            "5:32:17.40",
+            "Mas eu fiz rápido."
+          ],
+          [
+            "5:32:17.50",
+            "5:32:19.30",
+            "É isso que importa, entendeu?"
+          ]
+        ]
+      },
+      {
+        "de": "5:32:35.00",
+        "ate": "5:32:43.50",
+        "titulo": [
+          "0 A 3"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "5:32:36.80",
+            "5:32:38.70",
+            "Cuidado que a bola tá em…"
+          ],
+          [
+            "5:32:38.80",
+            "5:32:40.00",
+            "Ai, deu um backflip."
+          ]
+        ]
+      },
+      {
+        "de": "5:36:03.50",
+        "ate": "5:36:10.75",
+        "titulo": [
+          "UM DELES CAIU"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "5:36:03.80",
+            "5:36:06.40",
+            "Olha aí, um dos caras desconectou."
+          ],
+          [
+            "5:36:08.00",
+            "5:36:10.20",
+            "E a gente conseguiu empatar."
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "QUEM FAZ",
+      "O GOL DE OURO?"
+    ]
+  }
+}

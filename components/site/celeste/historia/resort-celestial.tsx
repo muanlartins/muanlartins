@@ -237,7 +237,6 @@ export function resortCelestial(): Story {
       {
         id: "coracao",
         title: "O coração",
-        needs: "3/heart",
         description: "Acima da lavanderia, atrás de um teto falso.",
         body: (
           <div className="space-y-6">
@@ -251,7 +250,6 @@ export function resortCelestial(): Story {
       {
         id: "fita",
         title: "A fita",
-        needs: "3/cassette",
         description: "Num andar de cima, perto da entrada do hotel.",
         body: (
           <Text>
@@ -262,7 +260,6 @@ export function resortCelestial(): Story {
       {
         id: "celeste-classic",
         title: "O Celeste original",
-        needs: "steam/PICO8",
         description: "O jogo de quatro dias que deu origem a tudo, jogável dentro do hotel.",
         body: (
           <Text>

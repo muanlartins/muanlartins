@@ -18,14 +18,29 @@
         first where Jogo has them, and lance.html's speed lines. It zooms that camera from its frame to the whole
         screen, shakes it a little, holds 6 s, shrinks it back and turns the layer off: the game goes on under it and no
         scene changes. Meanwhile the camera filters turn him into John Rocket League, his alter ego (filtros/john/: his
-        face on the art of himself huge with the Champion emblem burning, which powers up Saiyan-style: eyes on fire,
-        the emblem bursting, lightning), as a visit (filtros.html's visita) that ends as the camera shrinks (`ate`,
+        own body made huge and shirtless, which powers up Saiyan-style: the body pumping up, the Champion emblem in
+        purple fire, eyes on fire, the emblem bursting, lightning), as a visit (filtros.html's visita) that ends as the camera shrinks (`ate`,
         epoch ms), and tocador.html plays its sting (sons/john.wav, the art's video's own sound). Only by hand (Luan's
         choice, 2026-11-08): nothing fires it on its own. Until 2026-11-24 it was a scene the dock cut to and back from,
         one per game; until 2026-11-26 it turned him into Sigma (filtros/sigma/, still on the Filtros dock's list).
+        Since 2026-12-08 the filter comes first: the dock asks for it as a visit that waits, and the layer, the zoom
+        and the sting start once the camera filters say it's ready (the camera opened, his face found; PREPARO at most),
+        so the zoom never shows his plain picture before John comes (Luan: "precisa de um pré-load"). Outside a game
+        scene (Sorteio, Conversa…; since 2026-12-18, it was game scenes only) it plays in the camera's own box, as F8:
+        the filter and the sting, no zoom, no speed lines.
+      - Absolute Cinema (F8; Luan, 2026-12-08, the meme): the same moment with the camera filters' Absolute Cinema
+        (filtros/cinema/: his picture as a black and white film still, "ABSOLUTE" small over a big "CINEMA" under
+        his face) and its sound (sons/cinema.wav, a trailer's brass hit and a projector), 5 s, without the speed lines; in
+        a game scene zoomed like John's, elsewhere (Conversa) in the camera's own box. It also comes from his gesture,
+        both hands open and raised beside his head, far apart, when the Filtros dock's "Cinema no gesto" is on (off
+        by default: watching for it keeps the camera open): the page tells this dock through the Filtros dock (a
+        CustomEvent { filtros: { tipo: "cinema" } }).
       - Respiração (F3): the calm scene (respiracao.html; "Terapia" until 2026-12-01, when that name went to the
         therapist's scene, consultorio.html, a scene like Conversa), on its own stinger, "Água" (transicao-terapia.webm; a fade until
         2026-11-14, and still if OBS lacks it).
+      - Árbitro (2026-12-25): yellow (F9), red (F11) and the VAR (F12), only when he calls. In the Campeonato they play in
+        arbitro.html's corner on the latest demolition's player (F12 again closes the VAR as it was; a card's key
+        while it's open is its decision); in any other scene a card is the Árbitro camera filter's alone.
       - Voltar (F4): back to the scene before, faded (from Respiração, on "Água"): from Respiração the scene it came from;
         from Conversa, Já volto and the like the last scene before it, skipping Respiração and the breaks (Começando, Já
         volto, Fim); in a game scene already, nothing. Never a fixed scene (Luan, 2026-11-10). The dock shows where it
@@ -39,6 +54,10 @@
         "Som · …" playing a silent file (OBS plays every media source once when it loads, so real sounds there all
         went off at once); this dock hears the restart and has tocador.html, the "Sons" browser source, play the
         sound. John's sting plays the same way. Without the dock open, they're silent.
+      - The Cortina (2026-12-18): as any switch starts, the dock asks cortina.html (the "Cortina" source on top of
+        every scene) to close under the stinger and hold while the new scene's heavy pages load (they're shut down
+        off the air), and writes the scene on the air to `obs:programa` for the pages. Without the dock open, the
+        switches still happen, only showing the load as before.
       The VAR (F8: an instant replay of the play, voted by the chat, from replay buffers OBS kept) was retired on
       2026-11-24 (Luan: "não acho que ele esteja funcionando bem"), with its scenes, var.html and scripts/replay.py.
 
@@ -64,7 +83,7 @@
       bits:read; a token from before them asks to connect again), the dock hears the day's follows, subs (new, resubs,
       gifted), gifts, bits and raids over the same EventSub socket, and asks Twitch for the day's follows when it
       opens, so a follow while it was closed still counts. The day (Brasília's) is kept in the dock's storage and goes
-      to creditos.html, the "Fim" scene's rolling credits, as the event "muanlartins-creditos": every 5 s, like
+      to encerramento.html, the "Fim" scene's board of who watched, as the event "muanlartins-creditos": every 5 s, like
       Partidas, and right as Fim goes on air.
     -->
     <style>
@@ -185,12 +204,22 @@
       <button class="primary" id="lance">John Rocket League <kbd>F2</kbd></button>
       <button id="respiracao">Respiração <kbd>F3</kbd></button>
       <button id="voltar">Voltar <kbd>F4</kbd></button>
+      <button id="cinema">Absolute Cinema <kbd>F8</kbd></button>
     </div>
     <p class="note" id="volta"></p>
     <div id="jogo-na-cena" style="display: none; margin-top: 8px">
       <p class="note" style="margin: 0 0 4px">Jogo na cena</p>
       <div class="segmentos" id="jogos"></div>
     </div>
+
+    <h2>Árbitro</h2>
+    <p class="note" id="arbitro-lance" style="margin: 0 0 8px">Sem demolição ainda.</p>
+    <div class="grid" id="arbitro">
+      <button id="arbitro-amarelo">Cartão amarelo <kbd>F9</kbd></button>
+      <button id="arbitro-vermelho">Cartão vermelho <kbd>F11</kbd></button>
+      <button id="arbitro-var">VAR <kbd>F12</kbd></button>
+    </div>
+    <p class="note" id="arbitro-dica"></p>
 
     <h2>Sons</h2>
     <div class="grid" id="sons"></div>
@@ -242,6 +271,7 @@
       }
       const ITENS_DO_JOGO = [...new Set(Object.values(JOGOS).flatMap((j) => j.itens))]
       let noJogo = null // the choice whose overlay is on in Jogo, as OBS last said
+      let capturaNoJogo // the game capture on in Jogo (CAPTURAS' key, null for none), as OBS last said: what's recorded
       const BREAKS = ["Começando", "Já volto", "Fim"] // the scenes without the sounds (brand/twitch/obs.py)
       const EFFECTS = [RESPIRACAO]
       // A scene's game, by the table above, else by its name (a scene renamed in OBS still finds its game).
@@ -252,12 +282,17 @@
             (/valorant/i.test(scene ?? "") ? "val" : /^RL\b|rocket league/i.test(scene ?? "") ? "rl" : /diversos/i.test(scene ?? "") ? "div" : undefined))
       const isGameScene = (scene) => !!gameOf(scene) && !EFFECTS.includes(scene)
       // F2 and F4: silent media sources, like the sounds', so the dock decides what they do.
-      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Voltar ao jogo": () => voltar() }
+      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Cinema": () => cinema(), "Gatilho · Voltar ao jogo": () => voltar(),
+        "Gatilho · Cartão amarelo": () => arbitro("amarelo"), "Gatilho · Cartão vermelho": () => arbitro("vermelho"), "Gatilho · Revisão do VAR": () => arbitro("var") }
       // The Lance ruim layer: a nested scene hidden at the top of Jogo, holding the camera again to zoom it.
       const LANCE = "Lance ruim"
       const CAMERA = "Câmera"
       const FILTROS = "Filtros"
       const HOLD = 6000
+      // Absolute Cinema's moment (its sound, sons/cinema.wav, is 5.2 s), and lance.html's source in the layer, whose
+      // speed lines are John's only.
+      const HOLD_CINEMA = 5000
+      const EFEITO_LANCE = "Efeito · Lance ruim"
       // Name on the button, OBS's trigger (a silent media source, brand/twitch/obs.py), its hotkey and the sound
       // tocador.html plays.
       const SONS = [
@@ -313,7 +348,13 @@
             await setup()
             await lerJogo()
             const scene = await request("GetCurrentProgramScene")
-            if (scene) changed(scene.sceneName)
+            if (scene) {
+              changed(scene.sceneName)
+              cenaNoAr = scene.sceneName
+              localStorage.setItem("obs:programa", JSON.stringify({ cena: scene.sceneName, em: Date.now() }))
+            }
+            // the scenes' heavy pages, read ahead so a switch asks the Cortina at once
+            request("GetSceneList").then((l) => l?.scenes?.forEach((c) => lerCena(c.sceneName)))
             const stream = await request("GetStreamStatus")
             if (stream) onAir(stream.outputActive)
             const recording = await request("GetRecordStatus")
@@ -324,7 +365,11 @@
             // A Lance ruim cut short (the dock reloaded, OBS reconnected) mustn't leave the camera huge on screen.
             lanceDesligado()
           } else if (op === 5) {
-            if (d.eventType === "CurrentProgramSceneChanged") changed(d.eventData.sceneName)
+            if (d.eventType === "CurrentProgramSceneChanged") {
+              changed(d.eventData.sceneName)
+              cortinaNaTroca(d.eventData.sceneName)
+            }
+            if (d.eventType === "CustomEvent" && d.eventData?.filtros) sinalDosFiltros(d.eventData.filtros)
             if (d.eventType === "SceneItemEnableStateChanged" && d.eventData.sceneName === JOGO) lerJogo()
             if (d.eventType === "SceneTransitionStarted") transitionStarted()
             if (d.eventType === "SceneTransitionEnded") transitionEnded()
@@ -385,6 +430,78 @@
           return to ? `F4 volta para ${to}` : isGameScene(current) ? "F4: já no jogo" : "F4: sem cena anterior"
         })()
       }
+      // --- The Cortina (cortina.html; stream.js, "Heavy scenes load only when they come on") -----------------------
+      // OBS shuts the heavy scenes' pages down off the air (obs.py's OFF_AIR_SHUTDOWN), so they load as their scene
+      // comes on. As OBS starts any switch (a button, a hotkey, a dock: this event comes at the transition's start), the
+      // dock asks the Cortina, a source on top of every scene, to close: under the stinger it doesn't show, and the
+      // stinger opens on it holding while the new scene's pages load; it opens once they say they're ready. A switch
+      // to a scene with nothing to load asks too, which only matters if it's still closed (a switch away mid-load).
+      // `obs:programa` tells the pages which scene is on, for one that opened already on the air.
+      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "oficina.html", "aula.html", "consultorio.html", "podcast.html", "teatro.html", "ringue.html"])
+      const CORTINA = "Cortina"
+      const doCena = new Map() // scene → { paginas, cortina }: its heavy pages that shut down off the air, and whether it has the Cortina
+      async function lerCena(scene) {
+        const lista = await request("GetSceneItemList", { sceneName: scene })
+        if (!lista) return null
+        const itens = lista.sceneItems ?? []
+        const paginas = []
+        for (const item of itens) {
+          if (item.inputKind !== "browser_source" || !item.sceneItemEnabled) continue
+          const ajustes = (await request("GetInputSettings", { inputName: item.sourceName }))?.inputSettings ?? {}
+          if (!ajustes.shutdown || !ajustes.url) continue
+          try {
+            const url = new URL(ajustes.url)
+            const pagina = url.pathname.split("/").pop()
+            if (PESADAS.has(pagina)) paginas.push(pagina + url.search)
+          } catch {}
+        }
+        const info = { paginas, cortina: itens.some((i) => i.sourceName === CORTINA && i.sceneItemEnabled) }
+        doCena.set(scene, info)
+        publicarCenas()
+        return info
+      }
+      // the map for the Cortina, which closes on OBS's own scene event with it (this dock's came 1.6 s late, 12-18)
+      let publicando = 0
+      function publicarCenas() {
+        clearTimeout(publicando)
+        publicando = setTimeout(() => {
+          try {
+            localStorage.setItem("cortina:cenas", JSON.stringify({ cenas: Object.fromEntries(doCena), em: Date.now() }))
+          } catch {}
+        }, 300)
+      }
+      // when each heavy page last left the air: a load of it from before then is an earlier visit's
+      const saiuDoAr = new Map()
+      const DOCK_DESDE = Date.now()
+      let cenaNoAr = null
+      async function cortinaNaTroca(scene) {
+        const em = Date.now()
+        try {
+          localStorage.setItem("obs:programa", JSON.stringify({ cena: scene, em }))
+        } catch {}
+        // the scene as last read, at once (the Cortina has ~0.35 s to start closing under the stinger), then read again for the next time
+        const cache = doCena.get(scene)
+        const anterior = cenaNoAr
+        cenaNoAr = scene
+        const info = cache ?? (await lerCena(scene))
+        if (cache) lerCena(scene)
+        for (const p of doCena.get(anterior)?.paginas ?? []) if (!info?.paginas?.includes(p)) saiuDoAr.set(p, em)
+        if (!info?.cortina) return
+        // `desdes`: a page's load that began before it last left the air is an earlier visit's (it shuts down as it
+        // leaves). Until 12-18 the bar was 1.5 s before this event, which came 1.6 s after the switch while a scene
+        // loaded, so every new load counted as old and each heavy scene held the Cortina's full 60 s.
+        const desdes = Object.fromEntries(
+          info.paginas.map((p) => {
+            const s = saiuDoAr.get(p) ?? DOCK_DESDE
+            return [p, em - s < 4000 ? 0 : s]
+          }),
+        )
+        const pedido = { id: `${em}-${Math.random().toString(36).slice(2, 8)}`, cena: scene, paginas: info.paginas, desdes, em }
+        try {
+          localStorage.setItem("cortina:pedido", JSON.stringify(pedido))
+        } catch {}
+      }
+
       /** The game on screen: the scene's, else the one before it, else the last game scene seen. */
       function jogoAgora() {
         return gameOf(current) ?? gameOf(before) ?? gameOf(cenas.findLast(isGameScene))
@@ -522,28 +639,64 @@
       }
 
       /**
-       * John on the camera while it's big: a visit (filtros.html) that ends as the camera shrinks back, `ate` in
-       * epoch ms, with `desde` the moment's start (the page's camera may take a moment to open, and its transformation
-       * keeps to the sting's time). The page takes one visit at a time, so a viewer's ability on the camera waits for
-       * the next one.
+       * The camera filters' signals (filtros.html's `sinal`, which the Filtros dock passes on as obs-websocket's
+       * CustomEvent { filtros: { tipo, em, … } }): "pronto", the moment's filter ready on the camera (`filtro`), and
+       * "cinema", Absolute Cinema's gesture seen.
        */
-      function john(ate) {
-        cameraLivre = Math.max(cameraLivre, ate + 2000)
-        const visita = { filtro: "john", acao: "lance", ate, desde: Date.now() }
-        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: { visita } } })
+      let aoProntoDosFiltros = null
+      function sinalDosFiltros(s) {
+        if (!s || Date.now() - s.em > 5000) return
+        if (s.tipo === "pronto") aoProntoDosFiltros?.(s.filtro)
+        if (s.tipo === "cinema") cinema()
       }
+      const emitirFiltro = (event_data) =>
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data } })
+      // The preload (Luan, 2026-12-08: the Lance ruim "precisa de um pré-load pra funcionar bem com o filtro do John"):
+      // the camera filters usually have the camera closed, and opening it and finding his face took long enough that
+      // the zoom showed his plain picture before John came. Now the filter is asked first, as a visit that waits
+      // (`espera`), and the zoom and the sound start once the page says it's ready, or after PREPARO ms without word
+      // (the Filtros dock closed, the source off).
+      const PREPARO = 2500
 
-      // John (see the header): in a game scene, the layer on with the camera from its frame to the whole screen, a
-      // little past it, John on him, and back; none outside a game.
-      async function lance() {
-        if (zooming || !isGameScene(current)) return
+      /**
+       * A moment on the camera (John's Lance ruim, Absolute Cinema): its filter on him as a visit (filtros.html's),
+       * then, once it's ready, its sound and, in a game scene, the Lance ruim layer with the camera zoomed from its
+       * frame to the whole screen, a little past it, held `hold` ms and back; `linhas` the layer's speed lines
+       * (lance.html) with it. Outside a game scene (`soNoJogo` false) it plays in the camera's own box. The visit ends
+       * (`ate`, epoch ms) as the camera shrinks back; it starts at `desde`, the sound's start, so its beats keep to the
+       * sound's. The page takes one visit at a time, so a viewer's ability on the camera waits for the next one.
+       */
+      async function momento({ filtro, acao, som, hold, linhas, soNoJogo, botao }) {
+        if (zooming || !ready || BREAKS.includes(current)) return
+        const jogo = isGameScene(current)
+        if (soNoJogo && !jogo) return
         zooming = true
-        $("lance").classList.add("active")
+        $(botao).classList.add("active")
         try {
-          const video = await request("GetVideoSettings")
-          const p = await lancePecas()
-          if (!video || !p) return
-          await nosQuadros(p)
+          const pronto = new Promise((resolve) => {
+            aoProntoDosFiltros = (f) => f === filtro && resolve(true)
+            setTimeout(() => resolve(false), PREPARO)
+          })
+          emitirFiltro({ visita: { filtro, acao, espera: true } })
+          const video = jogo ? await request("GetVideoSettings") : null
+          const p = jogo ? await lancePecas() : null
+          if (p) {
+            await nosQuadros(p)
+            const efeito = await request("GetSceneItemId", { sceneName: LANCE, sourceName: EFEITO_LANCE })
+            if (efeito) await request("SetSceneItemEnabled", { sceneName: LANCE, sceneItemId: efeito.sceneItemId, sceneItemEnabled: linhas })
+          }
+          await pronto
+          aoProntoDosFiltros = null
+          // It shrinks back from hold - 300 ms for 280 ms: the filter goes with it.
+          const ate = Date.now() + hold - 20
+          cameraLivre = Math.max(cameraLivre, ate + 2000)
+          const started = performance.now()
+          emitirFiltro({ vai: { ate, desde: Date.now() } })
+          if (!video || !p) {
+            play(som)
+            await wait(hold)
+            return
+          }
           const ids = p.pecas.map((x) => x.id)
           const f = p.pecas[0].frame
           const from = { positionX: f.positionX, positionY: f.positionY, boundsWidth: f.boundsWidth, boundsHeight: f.boundsHeight }
@@ -553,21 +706,24 @@
           // emblem stay on screen (and Sigma's jaw did) (at 1.3, the face's zoom until 2026-11-24, the chin sat on the bottom edge).
           const Z = 1.12
           const to = { boundsWidth: W * Z, boundsHeight: H * Z, positionX: (W - W * Z) / 2, positionY: -(H * Z - H) * 0.25 }
-          const started = performance.now()
-          // It shrinks back from HOLD - 300 ms for 280 ms: John goes with it.
-          john(Date.now() + HOLD - 20)
           await camadaLigada(p, true)
-          play("john")
+          play(som)
           await animate(ids, from, to, 300, easeOutBack)
           await animate(ids, to, to, 450, (x) => x, 26 * (W / 1920))
-          await wait(Math.max(0, HOLD - 300 - (performance.now() - started)))
+          await wait(Math.max(0, hold - 300 - (performance.now() - started)))
           await animate(ids, to, from, 280, easeInCubic)
           await camadaLigada(p, false)
         } finally {
+          aoProntoDosFiltros = null
           zooming = false
-          $("lance").classList.remove("active")
+          $(botao).classList.remove("active")
         }
       }
+      // John (see the header): zoomed in a game scene, in the camera's box elsewhere (Sorteio; Luan, 2026-12-18: F2
+      // did nothing there, it was game scenes only).
+      const lance = () => momento({ filtro: "john", acao: "lance", som: "john", hold: HOLD, linhas: true, soNoJogo: false, botao: "lance" })
+      // Absolute Cinema (see the header): zoomed in a game scene, in the camera's box elsewhere (Conversa).
+      const cinema = () => momento({ filtro: "cinema", acao: "cinema", som: "cinema", hold: HOLD_CINEMA, linhas: false, soNoJogo: false, botao: "cinema" })
       // Decided once free: pressed during the fade into Respiração, it leaves Respiração for the scene before.
       function voltar() {
         whenFree(() => {
@@ -585,6 +741,14 @@
         const itens = lista?.sceneItems ?? []
         const ligado = (nome) => itens.some((i) => i.sourceName === nome && i.sceneItemEnabled)
         noJogo = Object.keys(JOGOS).find((k) => ligado(JOGOS[k].itens.at(-1))) ?? null
+        // What "Gravar jogo" records follows the capture that's on, not the overlay: on 2026-12-06 Luan put Celeste in
+        // by hand in OBS (Captura · Diversos on, Rocket League off, the overlay left as it was), so the dock went on
+        // recording Rocket League's capture, black for the whole of Celeste, and never started Diversos'.
+        if (lista) {
+          const capturas = Object.keys(CAPTURAS).filter((j) => ligado(CAPTURAS[j]))
+          const doOverlay = JOGOS[noJogo ?? "rl"].jogo
+          capturaNoJogo = capturas.includes(doOverlay) ? doOverlay : (capturas[0] ?? null)
+        }
         $("jogo-na-cena").style.display = lista ? "" : "none"
         for (const b of $("jogos").children) b.classList.toggle("active", b.dataset.valor === noJogo)
         gravarSoOJogo()
@@ -608,6 +772,8 @@
       }
 
       $("lance").onclick = lance
+      $("cinema").onclick = cinema
+      for (const acao of ["amarelo", "vermelho", "var"]) $(`arbitro-${acao}`).onclick = () => arbitro(acao)
       $("respiracao").onclick = () => whenFree(() => current !== RESPIRACAO && request("SetCurrentProgramScene", { sceneName: RESPIRACAO }))
       $("voltar").onclick = voltar
 
@@ -629,7 +795,8 @@
           if (!ready || !conhecido) return
           const noAr = stateOnAir || gravando
           if (noAr && !isGameScene(current)) return
-          const quer = noAr ? gameOf(current) : null
+          // In Jogo, the capture that's on (none on, say only the browser's window: none recorded); elsewhere the scene's.
+          const quer = !noAr ? null : current === JOGO && capturaNoJogo !== undefined ? capturaNoJogo : gameOf(current)
           // The ones going off first, so two never encode at once.
           const ordem = Object.keys(CAPTURAS).sort((a, b) => (a === quer) - (b === quer))
           for (const jogo of ordem) {
@@ -644,6 +811,18 @@
       // --- Sounds ---------------------------------------------------------------------------------------------
       /** Has tocador.html play a sound (obs-browser hands the event to every browser source). */
       function play(som) {
+        // In the Campeonato scene, the crowd's palmas and tambor are the stadium's (2026-12-15: real recordings, drawn
+        // and layered each time, campeonato.html's torcida-sons.js), through the docks' shared storage, when the
+        // scene's page answers (its `campeonato:estado` is fresh); else tocador.html's as everywhere (the uuuh too).
+        if (current === "Campeonato" && ["palmas", "tambor"].includes(som)) {
+          try {
+            const e = JSON.parse(localStorage.getItem("campeonato:estado") || "null")
+            if (e && Date.now() - e.em < 15000) {
+              localStorage.setItem("campeonato:som", JSON.stringify({ acao: "tocar", tipo: som, em: Date.now() }))
+              return
+            }
+          } catch {}
+        }
         request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-som", event_data: { som } } })
       }
       function triggered(input) {
@@ -784,6 +963,7 @@
         if (!tw.user) return twStatus("Twitch desconectada: conecte abaixo")
         await checarEscopos()
         seguidoresDeHoje()
+        seguidoresAoSite()
         if (tw.user.broadcaster_type !== "affiliate" && tw.user.broadcaster_type !== "partner") return twStatus("Twitch: o canal ainda não tem pontos")
         await ensureRewards()
         await refundLeftovers()
@@ -853,6 +1033,13 @@
       // (dshow's "activate"), which OBS remembers, so it opens off next time too. Opening takes a second or two, under
       // Começando. That button in the source's properties turns it on by hand (to frame it before a live) until the
       // next start or stop; the camera filters open the camera on their own only while a filter is on.
+      //
+      // The camera's own file ("Gravar câmera", Source Record) is on only while the camera is: off before the camera
+      // goes off, on once it's open at its real size. Left on, it opened NVENC the moment the recording started, with the
+      // camera still off at 2×2 ("Frame Dimension less than the minimum"), and retried every 200 ms until the camera
+      // came up; one of those retries crashed OBS as the stream started (2026-12-03 and 12-04, source-record.dll →
+      // obs_encoder_video_tex_active). Its file starts a second or two late, under Começando.
+      const GRAVAR_CAMERA = "Gravar câmera"
       let cameraQuer = null
       let cameraFila = Promise.resolve()
       function cameraSoNoAr() {
@@ -861,17 +1048,50 @@
         if (quer === cameraQuer) return
         cameraQuer = quer
         cameraFila = cameraFila.then(async () => {
+          if (quer !== cameraQuer) return // a later change is queued behind this one
           const lista = await request("GetInputList", { inputKind: "dshow_input" })
-          for (const { inputName } of lista?.inputs ?? []) {
+          const cameras = (lista?.inputs ?? []).map(({ inputName }) => inputName)
+          if (!quer) for (const inputName of cameras) await gravarCamera(inputName, false)
+          for (const inputName of cameras) {
             const s = await request("GetInputSettings", { inputName })
             if (!s) continue
             // "active" is only there once the button has been pressed: until then it's on.
             const ativa = s.inputSettings?.active !== false
-            if (ativa === cameraQuer) continue
+            if (ativa === quer) continue
             await request("PressInputPropertiesButton", { inputName, propertyName: "activate" })
-            logLine(`${inputName}: ${cameraQuer ? "ligada (no ar)" : "desligada (fora do ar)"}`)
+            logLine(`${inputName}: ${quer ? "ligada (no ar)" : "desligada (fora do ar)"}`)
+          }
+          if (!quer) return
+          for (const inputName of cameras) {
+            if (!(await cameraAberta(inputName))) {
+              logLine(`${inputName}: não abriu em 15 s; o arquivo da câmera fica desligado`, true)
+              continue
+            }
+            if (quer === cameraQuer) await gravarCamera(inputName, true)
           }
         })
+      }
+      async function gravarCamera(sourceName, ligar) {
+        const filtro = await request("GetSourceFilter", { sourceName, filterName: GRAVAR_CAMERA })
+        if (!filtro || filtro.filterEnabled === ligar) return
+        await request("SetSourceFilterEnabled", { sourceName, filterName: GRAVAR_CAMERA, filterEnabled: ligar })
+      }
+      /** Waits for a camera to have its real size, read off any scene it's in; true if it does within 15 s. */
+      async function cameraAberta(sourceName) {
+        const cenas = (await request("GetSceneList"))?.scenes ?? []
+        let onde = null
+        for (const { sceneName } of cenas) {
+          const item = await request("GetSceneItemId", { sceneName, sourceName })
+          if (item) { onde = { sceneName, sceneItemId: item.sceneItemId }; break }
+        }
+        if (!onde) return true // in no scene: nothing to read its size from, and nothing shows it
+        for (let i = 0; i < 60; i++) {
+          const t = await request("GetSceneItemTransform", onde)
+          if (!t) return false
+          if (t.sceneItemTransform.sourceWidth >= 160) return true
+          await new Promise((r) => setTimeout(r, 250))
+        }
+        return false
       }
 
       // Paused off the air, so nobody spends points on an effect nobody sees.
@@ -951,7 +1171,7 @@
         }
       }
 
-      // --- Credits: the day on Twitch, for creditos.html -------------------------------------------------
+      // --- Credits: the day on Twitch, for encerramento.html -------------------------------------------------
       // Who followed, subscribed, gifted, cheered and raided today (Brasília's day), kept here so a reload or OBS
       // restarting mid-live loses nothing; a new day starts empty.
       const diaDe = (t) => new Date(t).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
@@ -1032,8 +1252,39 @@
       }
       setInterval(seguidoresDeHoje, 5 * 60000)
 
+      // The site shows only people (infra/sigma/reais.mjs): whoever follows the channel ("segue") or subscribed, gifted
+      // or cheered ("apoio") is one. The Σ API takes them with the channel's own token, 100 at a time, and keeps each
+      // sign once, only on someone who has watched; so every follower goes once a day (a follower who watches for the
+      // first time gets theirs the next day, or at once by following again), and each new follow or support as it comes.
+      const SIGMA_API = new URLSearchParams(location.search).get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      async function sinaisAoSite(sinal, logins, retried = false) {
+        if (!tw.token || !logins.length) return
+        const r = await fetch(`${SIGMA_API}/sinais`, {
+          method: "POST",
+          headers: { "content-type": "application/json", Authorization: `Bearer ${tw.token}` },
+          body: JSON.stringify({ sinal, logins }),
+        }).catch(() => null)
+        if (r?.status === 401 && !retried && (await refreshToken())) return sinaisAoSite(sinal, logins, true)
+        if (!r?.ok) console.warn("Σ sinais", sinal, r?.status)
+      }
+      async function seguidoresAoSite() {
+        const hoje = diaDe(Date.now())
+        if (!tw.user || !escoposOk || localStorage.getItem("sinais:seguidores") === hoje) return
+        let cursor = ""
+        do {
+          const r = await helix("GET", `/channels/followers?broadcaster_id=${tw.user.id}&first=100${cursor ? `&after=${cursor}` : ""}`)
+          if (!r) return
+          await sinaisAoSite("segue", (r.data ?? []).map((f) => f.user_login))
+          cursor = r.pagination?.cursor ?? ""
+        } while (cursor)
+        localStorage.setItem("sinais:seguidores", hoje)
+      }
+      setInterval(seguidoresAoSite, 60 * 60000)
+
       /** One EventSub notification for the credits. */
       function creditar(tipo, e) {
+        // A gift's receiver was drawn by Twitch, not a sign of anything; its giver is (channel.subscription.gift).
+        if (e.user_login && !(tipo === "channel.subscribe" && e.is_gift)) sinaisAoSite(tipo === "channel.follow" ? "segue" : "apoio", [e.user_login])
         hojeEmDia()
         const c = creditos
         const agora = new Date().toISOString()
@@ -1074,6 +1325,75 @@
       }
       // Pages that load later get it within 5 s; the Fim scene's, which starts over each time it goes on air, sooner.
       setInterval(emitirCreditos, 5000)
+
+      // --- The Aula's snack break (2026-12-12) ---------------------------------------------------------------------
+      // The Sala dock starts it in the docks' storage (`aula:merenda`); the camera filters live on another origin
+      // (localhost:8126) and can't read it, so this dock passes it on as "muanlartins-merenda" { ativo, desde, ate },
+      // when it changes and every 5 s while it's on: Luan's own snack in his hand (lanche-na-mao.js).
+      function emitirMerenda() {
+        if (!ready) return
+        let m = null
+        try {
+          m = JSON.parse(localStorage.getItem("aula:merenda") || "null")
+        } catch {
+          // a broken entry: no break
+        }
+        const merenda = m?.ativo && Number(m.ate) > Date.now() ? { ativo: true, desde: m.desde, ate: m.ate } : { ativo: false }
+        if (!merenda.ativo && !emitirMerenda.ativo) return
+        emitirMerenda.ativo = merenda.ativo
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-merenda", event_data: merenda } })
+      }
+      emitirMerenda.ativo = true
+      setInterval(emitirMerenda, 5000)
+      addEventListener("storage", (ev) => ev.key === "aula:merenda" && emitirMerenda())
+      // The referee, called by Luan (2026-12-25: "chamar pelo painel… ligada à uma tecla… deixar de ser automatizado em
+      // toda demolição"): in the Campeonato the moment plays in arbitro.html's corner, for the latest demolition (its
+      // `arbitro:lance` lights the buttons for a while, saying who and whom); anywhere else a card is his camera's
+      // alone, the Árbitro filter raising it.
+      const CAMPEONATO = "Campeonato"
+      const BRILHA = 20000 // ms the buttons stay lit after a demolition
+      function arbitro(acao) {
+        if (current === CAMPEONATO)
+          return localStorage.setItem("arbitro:comando", JSON.stringify({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, em_ms: Date.now(), acao }))
+        if (acao === "var") {
+          $("arbitro-dica").textContent = "O VAR só abre na cena Campeonato."
+          return
+        }
+        if (ready) emitirFiltro({ visita: { filtro: "arbitro", acao } })
+      }
+      let apagar = null
+      function mostrarDemolicao(texto) {
+        let l = null
+        try {
+          l = JSON.parse(texto || "null")
+        } catch {}
+        const idade = Date.now() - Number(l?.em_ms)
+        if (!l?.de || !(idade < 180000)) return
+        const nome = (p) => p?.nomeChat || p?.nome || "alguém"
+        $("arbitro-lance").textContent = `Última demolição: ${nome(l.de)} em ${nome(l.em)}`
+        const acesos = idade < BRILHA
+        for (const cor of ["amarelo", "vermelho"]) $(`arbitro-${cor}`).classList.toggle("primary", acesos)
+        clearTimeout(apagar)
+        if (acesos) apagar = setTimeout(() => mostrarDemolicao(texto), BRILHA - idade + 50)
+      }
+      mostrarDemolicao(localStorage.getItem("arbitro:lance"))
+      addEventListener("storage", (ev) => ev.key === "arbitro:lance" && mostrarDemolicao(ev.newValue))
+      // The referee's card (arbitro.html, over the Campeonato: his keys', or the Pareamento dock's) brings the
+      // Árbitro camera filter on as a visit with the card raised by his face, yellow or red; the filters' page is
+      // another origin, so this dock passes it on. Each card once, fresh (under 15 s) only.
+      let cartaoVisto = null
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "arbitro:cartao" || !ready) return
+        let c = null
+        try {
+          c = JSON.parse(ev.newValue || "null")
+        } catch {
+          return
+        }
+        if (!c?.id || c.id === cartaoVisto || !["amarelo", "vermelho"].includes(c.cor) || Date.now() - Number(c.em_ms) > 15000) return
+        cartaoVisto = c.id
+        request("CallVendorRequest", { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: { visita: { filtro: "arbitro", acao: c.cor } } } })
+      })
       function fimNoAr(scene) {
         if (scene !== "Fim") return
         for (const ms of [0, 800, 2000, 3500]) setTimeout(emitirCreditos, ms)

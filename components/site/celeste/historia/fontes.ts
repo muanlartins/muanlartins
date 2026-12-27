@@ -37,3 +37,7 @@ export const lenaBandcamp: Source = { label: "Lena Raine ao Bandcamp Daily (2018
 export const inMusic: Source = { label: "No próprio jogo: o mapa do capítulo e os bancos de som" }
 /** "Road to the IGF: Matt Makes Games' Celeste", Game Developer (2018-03-07): Noel Berry and Lena Raine. */
 export const GAME_DEVELOPER = "https://www.gamedeveloper.com/game-platforms/road-to-the-igf-matt-makes-games-i-celeste-i-"
+
+/** "Celeste Taught Fans And Its Own Creator To Take Better Care Of Themselves", Nathan Grayson, Kotaku (2018-04-16). */
+export const KOTAKU = "https://kotaku.com/celeste-taught-fans-and-its-own-creator-to-take-better-1825305692"
+export const kotaku: Source = { label: "Maddy Thorson à Kotaku (2018)", href: KOTAKU }

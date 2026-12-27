@@ -253,11 +253,14 @@ export const PADRAO_STICKERS = { gol: ["🎉"], contra: ["😭"] }
 const EMOJI = /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\p{Emoji_Modifier}\u200d\ufe0f]*$/u
 export const umEmoji = (e) => typeof e === "string" && e.length <= 16 && EMOJI.test(e)
 const linha = (s, max) => Array.from(s.replace(/\s+/g, " ").trim()).slice(0, max).join("").trim()
+const acaoDaLive = (nome, padrao) => typeof nome === "string" && /^[a-z][a-z0-9_]{0,31}$/.test(nome) ? nome : padrao
 function torcida(de) {
   const st = de.stickers && typeof de.stickers === "object" ? de.stickers : {}
   const lista = (quando) => (Array.isArray(st[quando]) ? st[quando].filter(umEmoji).slice(0, STICKERS_MAX) : [...PADRAO_STICKERS[quando]])
   return {
     time: typeof de.time === "string" ? linha(de.time, TIME_MAX) : "",
+    reacaoGol: acaoDaLive(de.reacaoGol, "comemora"),
+    reacaoTitulo: acaoDaLive(de.reacaoTitulo, "champanhe"),
     frase: typeof de.frase === "string" ? linha(de.frase, FRASE_MAX) : "",
     stickers: { gol: lista("gol"), contra: lista("contra") },
   }
@@ -298,6 +301,8 @@ export function enxugar(a) {
   if (a.desenhos.length) o.desenhos = a.desenhos.map((p) => so(DESENHO, p))
   if (a.mechas.length) o.mechas = a.mechas.map((p) => so(MECHA, p))
   if (a.time) o.time = a.time
+  if (a.reacaoGol && a.reacaoGol !== "comemora") o.reacaoGol = a.reacaoGol
+  if (a.reacaoTitulo && a.reacaoTitulo !== "champanhe") o.reacaoTitulo = a.reacaoTitulo
   if (a.frase) o.frase = a.frase
   if (!mesmos(a.stickers.gol, PADRAO_STICKERS.gol) || !mesmos(a.stickers.contra, PADRAO_STICKERS.contra)) o.stickers = a.stickers
   return o

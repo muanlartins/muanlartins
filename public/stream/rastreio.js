@@ -58,6 +58,38 @@ async function load({ cpu, which, gestos }) {
     console.warn("GPU failed, trying CPU", e)
     tasks = await all("CPU")
   }
+  await aquecer()
+}
+
+// Each model's first call builds its GPU programs, which took the face tracker ~9 s on the 4070 (measured
+// 2026-12-08): the first John of a live, with the camera closed until then, played on his plain picture before his
+// face was found. So each tracker is called twice on a face as it loads, off the air: Sigma's portrait
+// (filtros/sigma/retrato.webp, a face MediaPipe finds whole) at the camera's size, at timestamps 1 and 2 ms, before any real frame's.
+async function aquecer() {
+  let img = null
+  try {
+    // At the camera's size (1280×720), the portrait in its middle: a frame of another size builds its programs again.
+    const retrato = await createImageBitmap(await (await fetch(new URL("filtros/sigma/retrato.webp", import.meta.url))).blob())
+    const quadro = new OffscreenCanvas(1280, 720)
+    const k = 720 / retrato.height
+    quadro.getContext("2d").drawImage(retrato, (1280 - retrato.width * k) / 2, 0, retrato.width * k, 720)
+    retrato.close()
+    img = quadro.transferToImageBitmap()
+    for (const t of [1, 2]) {
+      tasks.maos?.recognizeForVideo ? tasks.maos.recognizeForVideo(img, t) : tasks.maos?.detectForVideo(img, t)
+      tasks.rosto?.detectForVideo(img, t)
+      tasks.ombros?.detectForVideo(img, t)
+      if (tasks.corpo) {
+        const c = new OffscreenCanvas(MW, Math.round((MW * img.height) / img.width))
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height)
+        tasks.corpo.segmentForVideo(c, t).close()
+      }
+    }
+  } catch (e) {
+    console.warn("aquecer", e)
+  } finally {
+    img?.close()
+  }
 }
 
 function track({ bitmap, t, quer }) {

@@ -1,0 +1,6 @@
+displayName = Diretor
+author = muanlartins
+version = 0.1
+side = Client
+hideCode = false
+hideResources = false

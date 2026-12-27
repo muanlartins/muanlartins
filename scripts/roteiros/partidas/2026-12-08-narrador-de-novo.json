@@ -1,0 +1,38 @@
+{
+  "data": "2026-12-08",
+  "nome": "narrador-de-novo",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "1:04:56",
+      "1:11:24",
+      "Time lufe_0407 3-2"
+    ],
+    "2": [
+      "1:15:04",
+      "1:24:22",
+      "Time mukkinha 3-2"
+    ],
+    "3": [
+      "1:26:00",
+      "1:31:58",
+      "Time lufe_0407 2-1"
+    ]
+  },
+  "inicio": {
+    "1": "1:04:25"
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "1": "Jogo 1: o narrador entra em campo",
+    "2": "Jogo 2: o time mukkinha empata",
+    "3": "Jogo 3: a decisão"
+  },
+  "titulo": "O narrador entrou em campo de novo",
+  "descricao": "A farra da torcida: uma MD3 3v3 narrada, time lufe_0407 contra time mukkinha. Faltou o Kaká no primeiro jogo e o narrador teve que entrar em campo de novo, até o jogo 3 decidir a série.",
+  "publicar": "2026-12-22T12:00:00-03:00"
+}

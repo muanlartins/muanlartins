@@ -1,6 +1,6 @@
 import assets from "@/content/valorant-assets.json"
 import { decimal, divisionOf, number, shortDate, signed, tierOf, type RankInfo } from "@/components/site/ranked/format"
-import { dayOf, summarize, viewersIn, type Match, type Mode, type Session } from "@/lib/ranked"
+import { dayOf, estimatePoints, PLACEMENTS, summarize, viewersIn, type Match, type Mode, type Session } from "@/lib/ranked"
 import type { Rank } from "@/lib/roadmap"
 import { localize } from "@/lib/site"
 import { headshotRate, summarizeValorant, tierId, type ValorantSession } from "@/lib/valorant"
@@ -37,6 +37,8 @@ export interface ViewMatch {
   value?: number | null
   /** That value in words: "812 pts", "Prata 2 · 45 RR". */
   valueText?: string
+  /** Its change and value estimated from the matches around it, nobody having written them down (`estimatePoints`). */
+  estimated?: boolean
   /** Played while no rank was recorded yet (not always placements: 1v1 had 11 of these, and placements are 10). */
   unranked?: boolean
   map?: Art
@@ -79,6 +81,8 @@ export interface Point {
   text: string
   /** None on the starting point. */
   match?: ViewMatch
+  /** On a season's first slot, in the chart of every season: "Temporada 25", and "T25" where that doesn't fit. */
+  season?: { name: string; short: string }
 }
 
 export interface Day {
@@ -113,6 +117,8 @@ export interface RecordView {
   title: string
   /** A match without a value, on the chart: "sem pontos anotados". */
   missing: string
+  /** A match whose value is estimated, on the chart: "pontos estimados". */
+  estimated?: string
   standing?: Standing
   wins: number
   losses: number
@@ -145,8 +151,10 @@ const T = localize({
   points: { pt: "pts", en: "pts" },
   pointsTitle: { pt: "Pontos", en: "Points" },
   noPoints: { pt: "sem pontos anotados", en: "no points written down" },
+  estimated: { pt: "pontos estimados", en: "estimated points" },
   noRR: { pt: "sem RR", en: "no RR" },
   division: { pt: "Divisão", en: "Division" },
+  placements: { pt: "Em classificação · {n} de {total} partidas", en: "Placements · {n} of {total} matches" },
   since: { pt: "desde", en: "since" },
   overtime: { pt: "prorrogação", en: "overtime" },
   left: { pt: "saí antes", en: "left early" },
@@ -235,7 +243,7 @@ function streaks(matches: ViewMatch[]) {
 
 const mean = (values: number[]) => (values.length ? values.reduce((a, b) => a + b, 0) / values.length : undefined)
 const changeOf = (matches: ViewMatch[], result: Result) =>
-  mean(matches.filter((m) => m.result === result && m.change != null).map((m) => m.change!))
+  mean(matches.filter((m) => m.result === result && m.change != null && !m.estimated).map((m) => m.change!))
 
 // --- Rocket League ---------------------------------------------------------------------------------------------
 
@@ -244,6 +252,8 @@ export function rocketLeagueView(
   mode: Mode,
   ranks: RankInfo[],
   moments: Record<string, { date: string; at: number }>,
+  /** The season being played: a mode still without a rank there is in its placements, not "Sem rank". */
+  current = false,
 ): RecordView {
   const summary = summarize(sessions, mode)
   // 1v1 has no teammates, so no assists.
@@ -261,24 +271,37 @@ export function rocketLeagueView(
     const known = summary.standings.filter((s) => s.at < match.at).at(-1) ?? summary.standings.find((s) => s.at >= match.at)
     return known?.tier === "unranked"
   }
-  const matches: ViewMatch[] = summary.matches.map((match) => ({
+  // the points the dock missed, estimated from the matches around them
+  const estimates = estimatePoints(summary.matches, summary.standings)
+  const matches: ViewMatch[] = summary.matches.map((match) => {
+    const estimate = estimates.get(match.id)
+    const mmr = match.mmr ?? estimate?.mmr
+    return {
     id: match.id,
     at: match.at,
     result: match.result,
     score: match.score,
-    change: match.points,
-    value: match.mmr,
-    valueText: match.mmr != null ? points(match.mmr) : undefined,
+    change: match.points ?? estimate?.points,
+    value: mmr,
+    valueText: mmr != null ? `${estimate ? "≈ " : ""}${points(mmr)}` : undefined,
+    estimated: !!estimate,
     unranked: unranked(match),
     stats: match.me ? statsOf(match.me) : [],
     extra: [match.overtime && T.overtime, match.left && T.left].filter(Boolean) as string[],
     viewers: viewersIn(match),
     moment: moments[match.id],
     replay: match.replay,
-  }))
+    }
+  })
   const standing = summary.standing && tierOf(summary.standing.tier, ranks)
   const division = summary.standing?.division && summary.standing.tier !== "unranked" ? summary.standing.division : undefined
-  const gained = summary.standing?.mmr != null && summary.first ? summary.standing.mmr - summary.first.mmr : undefined
+  const placing = current && summary.standing?.tier === "unranked"
+  const placed = Math.min(PLACEMENTS, matches.filter((match) => match.unranked).length)
+  // ending on an estimated match, the points now are its estimate: a reading after it that a loss couldn't leave (or a
+  // win) was the dock's memory, which the estimate already set aside
+  const last = matches.at(-1)
+  const mmrNow = last?.estimated && last.value != null ? last.value : summary.standing?.mmr
+  const gained = mmrNow != null && summary.first ? mmrNow - summary.first.mmr : undefined
   const first = summary.matches[0]
   const averages = summary.averages?.me
 
@@ -286,12 +309,13 @@ export function rocketLeagueView(
     unit: T.points,
     title: T.pointsTitle,
     missing: T.noPoints,
+    estimated: T.estimated,
     standing: standing && {
       icon: standing.icon,
       name: standing.name,
       color: standing.color,
-      detail: division ? `${T.division} ${division}` : undefined,
-      value: summary.standing?.mmr != null ? points(summary.standing.mmr) : undefined,
+      detail: placing ? T.placements.replace("{n}", String(placed)).replace("{total}", String(PLACEMENTS)) : division ? `${T.division} ${division}` : undefined,
+      value: mmrNow != null ? `${mmrNow !== summary.standing?.mmr ? "≈ " : ""}${points(mmrNow)}` : undefined,
       since: gained !== undefined && summary.first ? `${signed(gained)} ${T.points} ${T.since} ${shortDate(summary.first.at)}` : undefined,
     },
     wins: summary.wins,
@@ -336,6 +360,46 @@ export function rocketLeagueView(
     breakdowns: [],
     listHint: solo ? T.rlListSolo : T.rlList,
     empty: T.rlEmpty.replace("{mode}", mode),
+  }
+}
+
+/**
+ * Every season in one view, `seasons` oldest first, each cut by `inSeason`. The ranks reset between them, so each
+ * season's points, estimates and unranked matches are worked out on their own and only then put end to end; the wins,
+ * the runs, the averages and the viewers count everything. The rank is the latest, without the points gained since the
+ * first match: the reset is in between.
+ */
+export function everySeasonView(
+  seasons: { name: string; short: string; sessions: Session[]; current: boolean }[],
+  mode: Mode,
+  ranks: RankInfo[],
+  moments: Record<string, { date: string; at: number }>,
+): RecordView {
+  const whole = rocketLeagueView(seasons.flatMap((season) => season.sessions), mode, ranks, moments)
+  const each = seasons
+    .map(({ name, short, sessions, current }) => ({ season: { name, short }, view: rocketLeagueView(sessions, mode, ranks, moments, current) }))
+    .filter(({ view }) => view.matches.length)
+  const standing = each.at(-1)?.view.standing
+  const days: Day[] = []
+  for (const day of each.flatMap(({ view }) => view.days)) {
+    const same = days.at(-1)
+    // the day of a reset has matches on both sides
+    if (same?.date === day.date)
+      days[days.length - 1] = {
+        ...day,
+        results: [...same.results, ...day.results],
+        wins: same.wins + day.wins,
+        losses: same.losses + day.losses,
+        change: same.change + day.change,
+      }
+    else days.push(day)
+  }
+  return {
+    ...whole,
+    standing: standing && { ...standing, since: undefined },
+    matches: each.flatMap(({ view }) => view.matches),
+    series: each.flatMap(({ season, view }) => view.series.map((point, i) => (i ? point : { ...point, season }))),
+    days,
   }
 }
 

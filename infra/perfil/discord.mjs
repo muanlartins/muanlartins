@@ -13,7 +13,7 @@
 // - The live's ping: when the stream opens, the Anúncios dock (abertura.js) says so (PUT /canal/discord/live) and the
 //   bot posts it in #lives, pinging "Avisos de live". Once per stream start ("#discord".live).
 // - The viewers' matches (infra/sigma/pareamento.mjs has the story): the server's /jogar, /sair, /time, /cor and /rank are the
-//   chat's !jogar, !sair, !time, !cor and !rank, on the same list. Discord sends each use to POST /discord/interacoes (the
+//   chat's !jogar, !sair, !time and !rank, on the same list. Discord sends each use to POST /discord/interacoes (the
 //   app's Interactions Endpoint URL, signed with the app's public key, `chavePublica` in comum/discord.json); a linked
 //   member is their Twitch login, and the Σ API's chat routes answer (&de=discord). Whoever hasn't linked is told to.
 //   Each draw, once its roulette is over on the live, is a message in #rocket-league, mentioning the drawn who linked,
@@ -39,8 +39,7 @@ const CANAL = "muanlartins"
 const PERFIL = "https://muanlartins.com.br/perfil"
 
 // The server's commands for the viewers' matches (scripts/discord.mjs registers them): name, description, options.
-// /cor's choices are pareamento.mjs's CORES.
-const CORES = ["azul", "laranja", "verde", "roxo", "amarelo", "rosa", "vermelho", "ciano"]
+// (/cor, the team's colour, went on 2026-12-11: every screen is blue and orange.)
 export const COMANDOS = [
   { name: "jogar", description: "Entra no sorteio das partidas da live (o mesmo do !jogar no chat)" },
   { name: "sair", description: "Sai do sorteio das partidas da live" },
@@ -50,18 +49,21 @@ export const COMANDOS = [
     options: [{ type: 3, name: "nome", description: "O nome do time", required: true, max_length: 24 }],
   },
   {
-    name: "cor",
-    description: "Escolhe a cor do seu time, se você foi o primeiro sorteado dele",
-    options: [{ type: 3, name: "cor", description: "A cor do time", required: true, choices: CORES.map((c) => ({ name: c, value: c })) }],
-  },
-  {
     name: "rank",
     description: "Diz o seu rank de 2v2, pro sorteio equilibrar os times",
     // Rocket League's 23 (Bronze 1 … Lenda Supersônica, Sem rank): under Discord's 25 choices.
     options: [{ type: 3, name: "rank", description: "O seu rank de 2v2", required: true, choices: RANKS_RL.map((r) => ({ name: r.nome, value: r.id })) }],
   },
 ]
+// A team's heart by its colour: the grid's column (pareamento.mjs's PALETA, "J4"), the greys by their row; the
+// named colours of the draws from before by their name.
 const CORACAO = { azul: "💙", laranja: "🧡", verde: "💚", roxo: "💜", amarelo: "💛", rosa: "🩷", vermelho: "❤️", ciano: "🩵" }
+const POR_COLUNA = { B: "❤️", C: "🧡", D: "🧡", E: "💛", F: "💚", G: "💚", H: "💚", I: "🩵", J: "💙", K: "💙", L: "💜", M: "💜", N: "🩷", O: "❤️" }
+const coracao = (cor) => {
+  const c = String(cor ?? "")
+  if (/^A[1-7]$/.test(c)) return Number(c[1]) <= 2 ? "🤍" : Number(c[1]) <= 4 ? "🩶" : "🖤"
+  return POR_COLUNA[c.match(/^([B-O])[1-7]$/)?.[1]] ?? CORACAO[c] ?? "⚪"
+}
 
 // An Ed25519 public key as Discord gives it (64 hex digits), in the DER that node:crypto reads.
 const SPKI = Buffer.from("302a300506032b6570032100", "hex")
@@ -132,16 +134,26 @@ export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
   const linhas = [`🎲 **Sorteio da live: ${partida ? `${tam}v${tam}` : `torneio de ${tam}v${tam}, ${s.times.length} times`}**`, ""]
   s.times.forEach((t, i) => {
     const gente = tam > 1 || mencoes[t.logins[0]] ? `: ${t.logins.map(quem).join(", ")}` : ""
-    linhas.push(`${CORACAO[t.cor] ?? "⚪"} ${time(i)}${gente}`)
+    linhas.push(`${coracao(t.cor)} ${time(i)}${gente}`)
   })
   const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
   const etapa = (r) => ["Final", "Semifinal", "Quartas"][rodadas - 1 - r] ?? `Rodada ${r + 1}`
   const jogos = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
-  if (!partida && jogos.length) {
-    linhas.push("", "**Partidas**")
+  // The score (2026-12-04): a game's goals, or a series' games won, the winner's first once there's one.
+  const placar = (p) => {
+    const g = p.jogos ?? []
+    if (!g.length) return ""
+    const serie = (p.melhorDe ?? 1) > 1
+    const [x, y] = serie ? g.reduce((v, j) => (j.a > j.b ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]), [0, 0]) : [g.at(-1).a, g.at(-1).b]
+    const [m, n] = p.vencedor === p.b ? [y, x] : [x, y]
+    return ` ${p.vencedor === null ? "·" : "por"} ${m}–${n}${serie ? ` (MD${p.melhorDe})` : ""}`
+  }
+  if (jogos.length && (!partida || jogos[0].jogos?.length)) {
+    linhas.push("", partida ? "**Placar**" : "**Partidas**")
     for (const p of jogos) {
       const perdeu = p.vencedor === p.a ? p.b : p.a
-      linhas.push(`${etapa(p.rodada)}: ${p.vencedor === null ? `${time(p.a)} × ${time(p.b)}` : `${time(p.vencedor)} ✅ venceu ${simples(s.times[perdeu].nome)}`}`)
+      const linha = p.vencedor === null ? `${time(p.a)} × ${time(p.b)}` : `${time(p.vencedor)} ✅ venceu ${simples(s.times[perdeu].nome)}`
+      linhas.push(`${partida ? "" : `${p.terceiro ? "3º lugar" : etapa(p.rodada)}: `}${linha}${placar(p)}`)
     }
   }
   if (s.campeao !== null && s.campeao !== undefined) linhas.push("", `🏆 ${time(s.campeao)} ${partida ? "venceu!" : "é campeão!"}`)
@@ -310,7 +322,7 @@ export function automacoes({ pedir, ids, banco, sigmas, chat = null, quem = quem
     if (i.guild_id !== G) return responder("Esse comando é do servidor do muanlartins.", true)
     const login = (await lerVinculos())[usuario.id]
     if (!login) return responder(`Pra entrar no sorteio pelo Discord, conecta o seu Discord no site: ${PERFIL}. Ou manda !jogar no chat da live.`, true)
-    const texto = i.data.options?.find((o) => o.name === "nome" || o.name === "cor" || o.name === "rank")?.value ?? ""
+    const texto = i.data.options?.find((o) => o.name === "nome" || o.name === "rank")?.value ?? ""
     try {
       return responder(await chat(nome, { login, nome: usuario.global_name || usuario.username || login, texto: String(texto) }), false)
     } catch (e) {
@@ -348,5 +360,5 @@ export function automacoes({ pedir, ids, banco, sigmas, chat = null, quem = quem
     return { mudou: true, nova: true }
   }
 
-  return { vincular, desvincular, ranks, eventos, aoVivo, deDiscord, interacao, pareamento }
+  return { vincular, desvincular, ranks, eventos, aoVivo, deDiscord, interacao, pareamento, vinculos: lerVinculos }
 }

@@ -162,6 +162,9 @@
     </table>
     <p class="vazio" id="publica"></p>
 
+    <h2>Replays para salvar</h2>
+    <p id="faltam" class="vazio"></p>
+
     <h2>Última publicada</h2>
     <p id="publicada" class="vazio">Nenhuma desde que o serviço guardou isso.</p>
 
@@ -186,6 +189,7 @@
       function desenhar(e) {
         el("erro").hidden = true
         const partes = [`<span><span class="ponto${e.aberto ? " on" : ""}"></span><b>${e.aberto ? "Jogo aberto" : "Jogo fechado"}</b></span>`]
+        if (!e.aberto && e.statsapi?.corrigida) partes.push(`<span>uma atualização desligou a Stats API às ${hora(e.statsapi.corrigida)}: já religuei, reinicia o jogo</span>`)
         if (e.partida) partes.push(`<span>partida de <b>${esc(e.partida.modo)}</b> rolando${e.partida.ranqueada ? "" : " (não ranqueada)"}${e.partida.desde ? ` desde ${hora(e.partida.desde)}` : ""}</span>`)
         partes.push(`<span>atualizado às ${new Date().toLocaleTimeString("pt-BR")}</span>`)
         el("estado").innerHTML = partes.join("")
@@ -219,6 +223,10 @@
             ? "Publica sozinha 2 minutos depois de fechar o jogo, ou 45 minutos depois da última partida."
             : "O jogo fechou: publica em até 2 minutos."
           : ""
+
+        el("faltam").textContent = e.faltam?.length
+          ? `${e.faltam.map((m) => `${m.mode} ${m.score.join("–")} (${hora(m.at)})`).join(" · ")}. Salva no Histórico de partidas do jogo.`
+          : "Nenhum: todas as ranqueadas das últimas 24 h têm replay."
 
         const p = e.publicada
         el("publicada").innerHTML = p

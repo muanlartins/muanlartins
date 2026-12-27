@@ -1,0 +1,74 @@
+{
+  "pele": "#70aa3d",
+  "corpo": {
+    "forte": 1,
+    "cheinho": 0.16,
+    "quadril": 0.15,
+    "pernas": 0.56,
+    "altura": 1.06,
+    "compacto": 0.52
+  },
+  "rosto": {
+    "olhos": "fino",
+    "iris": "pequena",
+    "sobrancelha": "brava",
+    "nariz": "nenhum",
+    "boca": "larga",
+    "queixo": -0.8,
+    "corSobrancelha": "#426329",
+    "corOlhos": "#292a1f"
+  },
+  "pecas": {
+    "cima": {
+      "id": "regata",
+      "cores": [
+        "#65a536",
+        "#446e29"
+      ]
+    },
+    "baixo": {
+      "id": "bermuda",
+      "cores": [
+        "#476b32",
+        "#588339"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#b98c39",
+        "#7d642e"
+      ]
+    },
+    "face": {
+      "id": "bico-curvo",
+      "cores": [
+        "#4a4938",
+        "#353326"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "capsula",
+      "osso": "cabeca",
+      "pos": [
+        0.073,
+        0.147,
+        0.151
+      ],
+      "rot": [
+        0,
+        0,
+        -64
+      ],
+      "esc": [
+        0.034,
+        0.072,
+        0.032
+      ],
+      "cor": "#527c30",
+      "espelho": true
+    }
+  ]
+}

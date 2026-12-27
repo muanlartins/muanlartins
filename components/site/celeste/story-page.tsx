@@ -26,12 +26,12 @@ export const storyPath = (page: StoryPage) => `${celestePath()}/${page.slug}`
 
 /**
  * A page of Celeste's story (components/site/celeste/historia): the game's, or a chapter's with his numbers there from
- * the save (the day he finished it, linked to that live, its deaths, time and strawberries). Each section the save
- * doesn't allow yet (`needs`) is left out, so the page grows as he finds the chapter's secrets.
+ * the save (the day he finished it, linked to that live, its deaths, time and strawberries). Every section shows,
+ * its secrets included (Luan, 2026-12-06: an open guide).
  */
 export function StoryPageView({ page, lives }: { page: StoryPage; lives: Live[] }) {
   const { lede, meta, sections } = page.story()
-  const shown = sections.filter((section) => !section.needs || save.done[section.needs])
+  const shown = sections
   const pages = storyPages()
   const index = pages.findIndex((each) => each.slug === page.slug)
   const [previous, next] = [pages[index - 1], pages[index + 1]]

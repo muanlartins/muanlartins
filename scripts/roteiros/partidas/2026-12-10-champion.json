@@ -1,0 +1,14 @@
+{
+  "data": "2026-12-10",
+  "nome": "champion",
+  "partidas": [4, 5, 6],
+  "fim": { "6": "58:20" },
+  "capitulos": {
+    "4": "Partida 1: o Pão entra no duo",
+    "5": "Partida 2: 5 a 0",
+    "6": "Partida 3: prorrogação valendo o Champion"
+  },
+  "titulo": "Subi pro Champion num gol de ouro",
+  "descricao": "Duo ranqueado com o Pão atrás do Champion 1 no 2v2: três vitórias seguidas, a última um 4 a 3 na prorrogação que me botou no Champion.",
+  "publicar": "2026-12-23T12:00:00-03:00"
+}

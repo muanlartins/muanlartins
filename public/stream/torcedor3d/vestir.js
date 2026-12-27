@@ -54,6 +54,11 @@ export function camisa2D({ roupa, cor, detalhe, terceira }) {
 
 /** The club of TIMES whose name this is, or null (any other team is just a name). */
 export const clube = (nome) => TIMES.find((t) => t.nome === nome) ?? null
+/**
+ * Their team's colour, or "" without a club of TIMES: what a creator's character takes on its shirt (personagem.js's
+ * `cor`). A look's own `cor` is no team's when they have none (the 2D fan's shirt, drawn from the login).
+ */
+export const corDoTime = (look) => (clube(look?.time) ? look.cor : "")
 /** Their team picked: a club of TIMES dresses the shirt in its colours and pattern (they may change it after). */
 export function comTime(look, nome) {
   const time = clube(nome)

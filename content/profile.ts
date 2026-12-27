@@ -52,6 +52,12 @@ export const profile = {
   unsaved: { pt: "Alterações não salvas", en: "Unsaved changes" },
   error: { pt: "Não deu pra salvar. Tenta de novo.", en: "Couldn't save. Try again." },
   expired: { pt: "A Twitch pediu pra você entrar de novo.", en: "Twitch asked you to sign in again." },
+  /** The note on a character Luan made for them, once. TODO(Luan): the wording. */
+  gift: {
+    pt: "Surpresa! O Luan fez um personagem sob medida pra você. Ele já tá no seu cartão e na arquibancada da live. Se preferir o de antes, é só voltar ao padrão aqui embaixo.",
+    en: "Surprise! Luan made a character just for you. It's already on your card and in the stream's stand. If you'd rather keep the old one, go back to the default below.",
+  },
+  giftOk: { pt: "Valeu, Luan!", en: "Thanks, Luan!" },
   reset: { pt: "Voltar ao padrão", en: "Back to default" },
   erase: { pt: "Apagar meu torcedor", en: "Delete my fan" },
   confirmErase: { pt: "Apagar mesmo? Clica de novo", en: "Delete for real? Click again" },
@@ -164,8 +170,25 @@ export const profile = {
     how: { pt: "Como funciona", en: "How it works" },
     /** Σ lock nothing (Luan, 2026-11-23); what may come later stays unnamed. */
     howText: {
-      pt: "1 Σ por minuto no chat com a live no ar, mais 10 por live e 5 por live seguida (até 50). Mandar Pix também dá Σ. Eles viram o seu rank, com o emblema do lado do seu nome, e a sua ordem na arquibancada e no ranking da torcida: quem tem mais fica mais na frente e, com mais de 20 pessoas no chat, garante lugar. Montar o torcedor e o cartão, com qualquer cor, é pra todo mundo, sem precisar de Σ. Mais pra frente, eles podem liberar umas coisas exclusivas.",
-      en: "1 Σ a minute in the chat while the live is on, plus 10 per live and 5 per live in a row (up to 50). Sending a Pix gives Σ too. They become your rank, with its emblem by your name, and your order in the stand and in the crowd's ranking: whoever has more stands further in front and, with more than 20 people in the chat, gets a place. Building your fan and card, in any colour, is for everyone, no Σ needed. Later on, they may unlock a few exclusive things.",
+      pt: "1 Σ por minuto no chat com a live no ar, mais 10 por live e 5 por live seguida (até 50). Ganhar uma partida da torcida dá 5, o bolão dá 10 e cada real no Pix dá 10. Eles viram o seu rank, com o emblema do lado do seu nome, e a sua ordem na arquibancada e no ranking da torcida: quem tem mais fica mais na frente e, com mais de 20 pessoas no chat, garante lugar. Montar o torcedor e o cartão, com qualquer cor, é pra todo mundo, sem precisar de Σ. Mais pra frente, eles podem liberar umas coisas exclusivas.",
+      en: "1 Σ a minute in the chat while the live is on, plus 10 per live and 5 per live in a row (up to 50). Winning a viewers' match gives 5, the predictions 10 and each real sent by Pix 10. They become your rank, with its emblem by your name, and your order in the stand and in the crowd's ranking: whoever has more stands further in front and, with more than 20 people in the chat, gets a place. Building your fan and card, in any colour, is for everyone, no Σ needed. Later on, they may unlock a few exclusive things.",
+    },
+    /** Where a total came from (sigma-origins.tsx). Copy is a draft for Luan. */
+    origins: {
+      title: { pt: "De onde vieram", en: "Where they came from" },
+      /** Under the public bars, about "Lives seguidas e outros". */
+      rest: {
+        pt: "“Lives seguidas e outros” junta o bônus por lives seguidas com os Σ de Pix que não aparecem aqui separados e os de antes de o site guardar cada origem.",
+        en: "“Lives in a row and others” joins the bonus for lives in a row with the Σ from Pix that aren't shown apart here and those from before the site kept each source.",
+      },
+      /** On your own, on /perfil. */
+      own: {
+        pt: "O bônus de lives seguidas é calculado pelo que sobra do total, e pode incluir uma vitória ou um bolão de antes de o site guardar cada origem. O valor total dos seus Pix só você vê.",
+        en: "The bonus for lives in a row is worked out from what's left of the total, and may include a win or a prediction prize from before the site kept each source. Only you see the total of your Pix.",
+      },
+      /** The whole channel's: "{n}" Σ, "{p}" people. */
+      channel: { pt: "A torcida já juntou {n} Σ, somando {p} pessoas.", en: "The crowd has earned {n} Σ, across {p} people." },
+      error: { pt: "Não deu pra carregar os Σ do canal.", en: "Couldn't load the channel's Σ." },
     },
     signIn: { pt: "Pra ver os seus Σ, o seu rank e as suas medalhas.", en: "To see your Σ, your rank and your medals." },
     none: { pt: "Ainda nada: os seus Σ começam na próxima live em que você estiver no chat.", en: "Nothing yet: your Σ start in the next live you're in the chat for." },

@@ -194,8 +194,13 @@ function textura(tela) {
   return t
 }
 
-/** The face, drawn on a map wrapped round the head: 1 unit is a radian from the middle of the face. */
+/**
+ * The face, drawn on a map wrapped round the head: 1 unit is a radian from the middle of the face. `emocao` is one of
+ * EMOCOES, and "+fala" after it opens the mouth as in speech (the camera filter's fan, talking as Luan talks).
+ */
 function pintarRosto(a, emocao, escala) {
+  const fala = emocao.endsWith("+fala")
+  if (fala) emocao = emocao.slice(0, -5)
   const tela = document.createElement("canvas")
   tela.width = 1024 * escala
   tela.height = 512 * escala
@@ -387,7 +392,9 @@ function pintarRosto(a, emocao, escala) {
   g.translate(0, -a.bocaY)
   g.rotate(a.bocaR)
   g.scale(a.bocaT, a.bocaT * a.bocaA)
-  const boca = emocao === "alegre" ? (["presas", "berro"].includes(a.boca) ? a.boca : "aberta") : emocao === "triste" ? "triste" : a.boca
+  let boca = emocao === "alegre" ? (["presas", "berro"].includes(a.boca) ? a.boca : "aberta") : emocao === "triste" ? "triste" : a.boca
+  // Talking: the mouths that are open already stay; the rest open (a small "oh" for the puckered ones).
+  if (fala && !["aberta", "dentes", "lingua", "berro", "oh"].includes(boca)) boca = ["bico", "assobio", "tres"].includes(boca) ? "oh" : boca === "presas" ? "berro" : "aberta"
   if (boca === "sorriso") curva(-0.22, -0.04, 0, 0.17, 0.22, -0.04, 0.07, a.bocaC)
   else if (boca === "triste") curva(-0.19, 0.09, 0, -0.12, 0.19, 0.09, 0.07, a.bocaC)
   else if (boca === "lado") curva(-0.17, 0.02, 0.1, 0.1, 0.22, -0.07, 0.07, a.bocaC)
@@ -448,8 +455,8 @@ function pintarRosto(a, emocao, escala) {
   return textura(tela)
 }
 
-/** The shirt: the front is the middle half of the map. */
-function pintarCamisa(a, escala) {
+/** The shirt: the front is the middle half of the map. (The camera filter paints it on Luan's own torso.) */
+export function pintarCamisa(a, escala) {
   const W = 1024
   const H = 512
   const tela = document.createElement("canvas")

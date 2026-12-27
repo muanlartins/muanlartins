@@ -1,0 +1,13 @@
+{
+  "data": "2026-12-04",
+  "nome": "parceiro",
+  "partidas": [2, 3, 4],
+  "capitulos": {
+    "2": "O parceiro saiu e eu fiquei sozinho",
+    "3": "3 a 0 sem tomar gol",
+    "4": "O meu gol na prorrogação"
+  },
+  "titulo": "Meu parceiro saiu e eles acharam que eu ia desistir",
+  "descricao": "Ranqueada 2v2 sozinho, com aleatórios: o parceiro saiu no meio da partida e eu segui jogando sozinho, depois um 3 a 0 sem tomar gol e a virada com o meu gol na prorrogação.",
+  "publicar": "2026-12-12T15:00:00-03:00"
+}

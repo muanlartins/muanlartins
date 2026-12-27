@@ -123,12 +123,14 @@ export function RankedRecord({ view }: { view: RecordView }) {
 function ChartKey({ view }: { view: RecordView }) {
   const matches = view.series.flatMap((point) => (point.match ? [point] : []))
   const missing = matches.filter((point) => point.value == null).length
+  const estimated = matches.filter((point) => point.match!.estimated).length
   const unranked = matches.filter((point) => point.match!.unranked).length
   return (
     <p className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-muted">
       <Key mark={<span className="h-2.5 w-2.5 bg-win" />}>{T.chartWin}</Key>
       <Key mark={<span className="h-2.5 w-2.5 bg-loss" />}>{T.chartLoss}</Key>
       {missing > 0 && <Key mark={<span className="h-2.5 w-2.5 border-[1.5px] border-muted" />}>{`${view.missing} (${missing})`}</Key>}
+      {estimated > 0 && <Key mark={<span className="h-2.5 w-2.5 rounded-full border-[1.5px] border-muted" />}>{`${view.estimated} (${estimated})`}</Key>}
       {unranked > 0 && <Key mark={<span className="h-2.5 w-4 bg-klein/15" />}>{`${T.unranked} (${unranked})`}</Key>}
     </p>
   )
@@ -146,9 +148,10 @@ function Key({ mark, children }: { mark: ReactNode; children: ReactNode }) {
 }
 
 /** A change, coloured by its sign: +20 RR in green, −17 in red. */
-function Change({ value, unit, className }: { value: number; unit?: string; className?: string }) {
+function Change({ value, unit, approximate, className }: { value: number; unit?: string; approximate?: boolean; className?: string }) {
   return (
     <span className={cn("tabular-nums", value > 0 ? "text-win" : value < 0 ? "text-loss" : "text-muted", className)}>
+      {approximate && "≈ "}
       {signed(value)}
       {unit && ` ${unit}`}
     </span>
@@ -488,7 +491,7 @@ function MatchRow({ match, unit }: { match: ViewMatch; unit: string }) {
         </span>
       </span>
       <span className="ml-auto shrink-0 text-right leading-tight">
-        {match.change != null && <Change value={match.change} unit={unit} className="block text-[15px] font-semibold" />}
+        {match.change != null && <Change value={match.change} unit={unit} approximate={match.estimated} className="block text-[15px] font-semibold" />}
         <span className="block text-[13px] tabular-nums text-muted">
           {match.valueText && <span className="hidden sm:inline">{match.valueText} · </span>}
           {time(match.at)}

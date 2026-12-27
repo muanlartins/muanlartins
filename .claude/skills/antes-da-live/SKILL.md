@@ -14,21 +14,21 @@ Discord server's bot post "Ao vivo agora" in #lives, pinging "Avisos de live" (o
 stream, like an OBS test, pings nobody). Its section "Abertura" says what it did ("Aviso no Discord"). The Instagram
 story Luan posts by hand (the automatic one was dropped on 2026-11-19).
 
-## While he's live, Claude stays light
+## While he's live, Claude keeps working, lightly
 
-WSL shares the CPU with the game and OBS. On 2026-11-05 headless WebGL (swiftshader) tests plus dev servers
-made his stream stutter: OBS skipped hundreds of frames and he felt it in the game and "even the network".
-
-The render scripts check by themselves since 2026-11-26 (`fora_do_ar()` in `scripts/publicar.py`, called at the
-start of destaque, clipe, cortes, edicao, candidatos, and of partidas, capitulos, comentado, montagem and shorts with
-`--apply`): with OBS streaming they exit before rendering. On 2026-11-26 a reel agent read `live: yes` and rendered
-anyway, twice, into his live (OBS: 14% of frames skipped to encoding lag). A new script that renders calls it too.
+Since 2026-12-11 (Luan: "você pode continuar trabalhando durante a live sem problemas… deixa que eu te interrompo se
+eu achar que teve travamentos") Claude doesn't stop or queue work for after the live. WSL still shares the CPU with
+the game and OBS (on 2026-11-05 swiftshader tests plus dev servers made OBS skip hundreds of frames; on 2026-11-26 a
+reel render during the live cost 14% of frames), so heavy work runs gently:
 
 - First check: `node scripts/obs.mjs` (prints live/recording, fps, skipped frames, CPU, and the profile: it
-  warns when OBS stayed on the studio's Shorts or Vídeo profile, which would stream the wrong thing). If `live: yes`:
-  - only code edits, `tsc`, lint and light reads;
-  - no swiftshader/Playwright, no ffmpeg over recordings, no `pnpm build`, no dev servers, no whisper;
-  - queue those for after the stream and say so.
+  warns when OBS stayed on the studio's Shorts or Vídeo profile, which would stream the wrong thing).
+- If `live: yes`: heavy commands (headless Chrome/swiftshader, Playwright, `pnpm build`, ffmpeg, whisper) under
+  `nice -n 19`, one at a time, no dev server left running; `obs.mjs` before and after each, and if the skipped or
+  lagged frames grow, stop the heavy work and tell him. Luan interrupts when he feels a freeze: stop at once then.
+- The render scripts still refuse while OBS streams (`fora_do_ar()` in `scripts/publicar.py`, called by destaque,
+  clipe, cortes, edicao, candidatos, partidas, capitulos, comentado, montagem and shorts with `--apply`): a reel's
+  render is long and heavy on the encoder, so those wait for the end of the live unless Luan asks.
 - Never stop `scripts/narrador.py`: it's part of the live (the goal narrator and the Pix voices).
 - Live captions (`scripts/legenda.py`, started at login like the narrator, log `~/.cache/muanlartins/legenda.log`):
   on only while the dock's "Legendas ao vivo" is ticked, then they hear the mic and run whisper on the GPU every
@@ -53,8 +53,9 @@ anyway, twice, into his live (OBS: 14% of frames skipped to encoding lag). A new
   An OBS that opened meanwhile has the "Filtros" source and dock on an error page: refresh the source
   (`PressInputPropertiesButton` `refreshnocache` on "Filtros") and have Luan reload the dock (or reopen OBS).
 - The camera is off while OBS is neither streaming nor recording (the Efeitos dock turns it on when the stream starts,
-  in a second or two, under Começando). A black camera on the air means the dock isn't connected: check it says "OBS
-  conectado", or press "Ativar" in the Câmera source's properties.
+  in a second or two, under Começando, and then its own file, "Gravar câmera"). A black camera on the air means the
+  dock isn't connected: check it says "OBS conectado", or press "Ativar" in the Câmera source's properties (and turn
+  "Gravar câmera" on in its filters, or there's no Câmera.mkv).
 - Never restart or close OBS, or change scenes/inputs, while he's live unless he asks for that change.
 - The same goes, more mildly, whenever OBS is open: a 9-minute ffmpeg encode on 11-05 left OBS with 35% of its
   render frames skipped while it sat idle.
@@ -65,16 +66,28 @@ anyway, twice, into his live (OBS: 14% of frames skipped to encoding lag). A new
    Claude's own jobs first: `ps aux --sort=-%cpu | head`); growing "encode skipped" = the encoder can't keep up;
    "stream skipped"/congestion = the network.
 2. Stop Claude's heavy jobs (not the narrator), check again, and tell Luan what it was with the numbers.
-3. The game freezing and the camera dropping late in a live (2026-11-27's diagnosis, not the GPU) is C: filling: the
-   Kingston NV2 falls to ~20 MB/s at 100% busy. Read it on Windows:
+3. The game freezing and the camera dropping late in a live (2026-11-27's diagnosis, not the GPU) was C: filling: the
+   Kingston NV2 falls to ~20 MB/s at 100% busy. Since 2026-12-11 the recordings go to the HD (D:), so C: shouldn't
+   fill during a live any more; D: is a USB HD (~110 MB/s, a live needs ~6). Read either on Windows:
    `Get-CimInstance Win32_PerfFormattedData_PerfDisk_PhysicalDisk -Filter "Name='_Total'"` (`PercentIdleTime`,
-   `DiskWriteBytesPersec`) and `df -h /mnt/c`. Suspend (never kill) Claude's ffmpeg/remux jobs with ntdll's
+   `DiskWriteBytesPersec`; `Name='1 D:'` for the HD) and `df -h /mnt/c /mnt/d`. Suspend (never kill) Claude's ffmpeg/remux jobs with ntdll's
    `NtSuspendProcess` on the Windows PID, and resume them with `NtResumeProcess` after the live.
 
 ## Before he goes live: free space
 
-At least 300 GB free plus what the live will write (Luan, 2026-11-27): ~420 GB with the AV1 recordings. Less: tell
-him before he starts, and run the faxina skill. No remux, render or copy on C: while he's live.
+OBS records on the recordings HD, `D:\Videos` (since 2026-12-11: an external 1 TB WD by USB; `scripts/windows.py`
+has `VIDEOS`). Check:
+
+- **The HD is plugged in and seen:** `powershell.exe -c "Get-Volume D"` shows it, and in WSL
+  `python3 -c "import sys; sys.path.insert(0,'scripts'); import windows; print(windows.VIDEOS.exists())"` says True (it
+  mounts `/mnt/d` if the HD was plugged in after WSL started). Unplugged, OBS can't record (the stream still goes):
+  tell him before he starts.
+- **D: has at least 150 GB free** (`df -h /mnt/d`): a 2h20 live wrote ~50 GB on 12-10 (Live 22, Jogo 26, Câmera 3),
+  so ~70 GB for 3h, plus room for the after-live's cuts. Less: tell him, and run the faxina skill.
+- **C: has at least 100 GB free** (`df -h /mnt/c`): no recordings go there now, but its pagefile and Temp (the
+  renders) do, and the SSD slows as it fills. Until 12-11 Luan's rule was 300 GB plus the live on C: (2026-11-27).
+
+No remux, render or copy on either disk while he's live.
 
 ## Before he goes live: OBS's audio buffering
 
@@ -90,8 +103,10 @@ sound (`gatilho.webm`, see the `obs` skill). It only ever goes up within a sessi
 - Rocket League's streamer-safe music on (or the game's music at 0): Content ID claimed the licensed soundtrack
   on early VODs.
 - The "Partidas" dock (OBS custom dock, `public/stream/partidas.html` from the site) open: it logs each match and
-  its events. At the end, **"Publicar sessões"**: that writes `content/matches/<id>.json` and `.events.json`,
-  which the after-live routine and RLR's studio need. Rocket League's points fill themselves in from
+  its events. After the live they publish themselves (since 2026-12-25: `scripts/rocket_league.py`, about five minutes
+  after the game closes, OBS open or not): `content/matches/<id>.json` and `.events.json`, which the after-live
+  routine and RLR's studio need. The dock says "publica sozinho depois da live"; if it says only "a publicar", the
+  script isn't running: start it, or press "Publicar sessões". Rocket League's points fill themselves in from
   `scripts/rocket_league.py` (started at login, log `~/.cache/muanlartins/rocket-league.log`), which reads them off
   the end-of-match scoreboard; a match left without points can still be typed. Off the stream nothing is opened:
   that script and `valorant.py` publish the ranked matches by themselves.
@@ -100,7 +115,8 @@ sound (`gatilho.webm`, see the `obs` skill). It only ever goes up within a sessi
   (11-05), and then the dock sees no match. `node scripts/obs.mjs` warns when it's off; fix it, then restart the
   game (it reads the file at start).
 - The "Efeitos" dock open: without it F2 (Lance ruim), F4 and the sounds do nothing. Lance ruim's Sigma comes from
-  the "Filtros" source (localhost:8126, `scripts/servidor_filtros.py`), so that server must be up too. The VAR (F8)
+  the "Filtros" source (localhost:8126, `scripts/servidor_filtros.py`), so that server must be up too (it also takes
+  the day's plays for the post-credits, `/lances`). The VAR (F8)
   and OBS's replay buffers were retired on 2026-11-24: nothing to check for them.
 - **Open in "Começando"** and stay until its clock ends (about 4 min): Twitch runs the live's opening ad break a
   minute in, and the "Anúncios" dock warns (and beeps) if the stream starts in another scene. That dock open and
@@ -111,19 +127,19 @@ sound (`gatilho.webm`, see the `obs` skill). It only ever goes up within a sessi
   2026-11-10 lacks the scopes), Luan clicks Conectar there and types the code at twitch.tv/activate. To end the live,
   "Fim" and let the credits roll to the closing card (about a minute, longer with a bigger audience).
 - **Save the replay after each match** (they land in `Documents\My Games\Rocket League\TAGame\DemosEpic`).
-- Music for the stream (StreamBeats) plays through the "Spotify" source, which goes to **track 5 only**: the
-  stream hears it, the recording (tracks 1–4) doesn't, so YouTube stays free of claims.
+- There's no Spotify in OBS any more (Luan retired it on 2026-12-04): the scenes with music make it themselves
+  (Respiração's, Terapia's bossa), so it may go into the recording.
 
 ## OBS facts
 
 - OBS 33, profile "Live" ("Untitled" until 11-06), Advanced output. Recording: Hybrid MP4 (survives a crash, takes chapter marks),
   NVENC, tracks 1–4 (1 Tudo, 2 Microfone, 3 Jogo, 4 Discord); track 5 "Live" is the stream's. The camera also
   records to its own `… câmera.mkv` (Source Record filter "Gravar câmera").
-- Scenes (since 2026-11-24): Começando, Conversa, Jogo, Lance ruim, VAR, Terapia, Já volto, Fim (since 2026-12-01 also
-  Campeonato, and Respiração, the breathing one that was "Terapia" until then; Terapia is now the therapist's). Jogo is every game:
+- Scenes (since 2026-11-24): Começando, Conversa, Jogo, Lance ruim, VAR, Terapia, Já volto, Fim (the end of the live in one scene since 2026-12-12: the day's best
+  plays, then the goodbye; Pós-créditos and Tchau were retired); since 2026-12-01 also Campeonato, and Respiração, the breathing one that was "Terapia" until then; Terapia is now the therapist's). Jogo is every game:
   pick the day's under "Jogo na cena" in the Efeitos dock (Rocket League, Celeste, Outro jogo; Outro's capture takes
   whatever game is fullscreen or borderless in front) before going live. Valorant is archived (the `obs` skill). `brand/twitch/obs.py` generates the scene
-  collection; anything added by hand in OBS (like the Spotify source) should also go there.
+  collection; anything added by hand in OBS should also go there.
 - The sources Luan must hear (Alertas, Sons, Pix, Filtros) are on "Monitorar e enviar" (`monitoring_type` 2):
   Alertas was found off on 11-10, 11-19 and 11-24 (every OBS log from 11-18 to 11-24 loads it without
   monitoring), so he missed the follows' and subs' sounds while the live had them. Check it

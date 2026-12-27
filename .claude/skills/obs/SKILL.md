@@ -20,12 +20,13 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   starting/stopping the recording or stream) is Luan's call: ask first, and while he's live only make the change
   he asked for. Never restart or close OBS while he's live.
 - Audio tracks are a bitmask per input (`SetInputAudioTracks` with `{"1": true, …, "6": false}`): 1 Tudo,
-  2 Microfone, 3 Jogo, 4 Discord go to the recording; 5 "Live" is the stream's only. Music (the "Spotify" source)
-  is on 5 alone.
+  2 Microfone, 3 Jogo, 4 Discord go to the recording; 5 "Live" is the stream's only (the "Spotify" source played
+  music there until 2026-12-04, when Luan retired it: `RETIRED_SOURCES`).
 - The main recording and "Gravar jogo" are **AV1** since 2026-11-27 (profile's `RecEncoder=obs_nvenc_av1_tex`,
   `"profile": "main"` in `recordEncoder.json`; the filter's `"encoder": "nvenc_av1"`, `SOURCE_RECORD_AV1` in `obs.py`):
   a 3h live wrote ~200 GB in H.264 and the Kingston NV2 (C:) slowed to ~20 MB/s as it filled, freezing the game in the
-  second half of the lives. Measured on a live's Rocket League, AV1 at the same CQP (OBS multiplies AV1's by 4) is 56% of
+  second half of the lives (since 2026-12-11 everything records on the HD, `D:\Videos`: the profiles' RecFilePath,
+  set by `replay_buffer_off()`, and the Source Record filters' `"path"`, `VIDEOS` in `obs.py`). Measured on a live's Rocket League, AV1 at the same CQP (OBS multiplies AV1's by 4) is 56% of
   H.264's size, at the same encoder load (~17% at p4). Câmera's stays H.264 CQP 18. Never switch codec in the middle
   of a day: `videos.py`'s join stream-copies a day's pieces. Before, the main recording: Hybrid MP4, NVENC CQP 22
   (`recordEncoder.json` in the profile; 18 until 11-06, measured under 1 VMAF point apart and ~40% smaller), preset p4, single pass, no look-ahead, no AQ since 2026-11-18. Change it
@@ -40,8 +41,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   p5 with its passes (what viewers see), without look-ahead since 2026-11-23 (`"lookahead": false` in the profile's
   `streamEncoder.json`; NVENC's default had it on, 8 frames: that live lost 1.0% of the main pipeline's frames to
   encoding lag against 0.1–0.2% on the Source Record files, which have none); everything that records goes p4
-  (`ENCODER_LEVE` in `obs.py`). No replay buffer runs since 2026-11-24 (the VAR's, OBS's own and Source Record's on
-  "Gravar jogo", went with it).
+  (`ENCODER_LEVE` in `obs.py`). The VAR's replay buffers (OBS's own and Source Record's on "Gravar jogo") went with it on
+  2026-11-24; since 2026-12-03 Rocket League's "Gravar jogo" keeps one again, 12 s (`LANCES` in `obs.py`), for the
+  post-credits: the Partidas dock saves it on our goals and saves (vendor request `source-record`
+  `replay_buffer_save`), through the encoder already recording the game, so it costs only memory.
 - **The narrator** (Filtros dock's "Narrador", 2026-12-01; `filtros/narrador/`): a broadcast headset in 3D on his
   head, the stadium booth behind him (`privado/narrador/cabine.jpg`, the narrator short's picture: off the site), the
   game's crowd murmuring and roaring on every goal, and his voice through a narrator's mic: two OBS filters on the
@@ -49,6 +52,17 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   Compressor and Limitador, off by default (`obs.py`'s `NARRATOR_VOICE`, added by `--apply`). The dock turns them on
   only while the narrator is the filter on with "Voz de microfone" (`SetSourceFilterEnabled`). OBS filters only: no
   delay, no AI. If his voice is ever stuck sounding like a radio, those two filters are on: turn them off in OBS.
+- **The voice filters** (Filtros dock's "Voz no microfone", 2026-12-11; `public/stream/vozes.js`): one OBS filter
+  on the Microfone, `Voz` (`obs.py`'s `VOICE`, between Compressor and the narrator's two), the "VST 2.x Plug-in"
+  filter loading our own effect, `scripts/vozes/vozes.c` (pitch and formants by a phase vocoder, robot, ring, band,
+  saturation, echo, room, a level match to his dry voice), built by `scripts/vozes/build.sh` (zig cc from PyPI, no
+  install) and copied by `--apply` to `muanlartins-obs\vozes\vozes.dll` (OBS holds the file while open: update it
+  with OBS closed). Off by default. The dock sends a voice as the filter's settings, `chunk_data` = the 16
+  parameters as float32 base64 with `chunk_hash` empty (obs-vst applies them on every update), then turns it on;
+  the camera filter on brings its own (`filtro` in `vozes.js`) unless "Voz do filtro" is off. Off, OBS skips it;
+  on, 43 ms of delay with a pitch voice. `node scripts/vozes/amostras.mjs "<Live.mp4>" <s> <dur> <folder>` renders
+  every voice over a stretch of a live's mic track to hear them. If his voice is ever stuck strange, the `Voz` filter
+  is on: turn it off in OBS.
 - **Campeonato** (2026-12-01, `campeonato.html`; `obs.py`'s `championship`): the scene for when he narrates a viewers'
   match as a spectator: Rocket League's capture on the whole screen, the overlay over it and the camera with its
   filters at (40, 770), 480×270. He hides the game's spectator HUD with H. It reads the game only through the
@@ -58,6 +72,17 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   points (so it opens with his mouth), and the consultório behind him (`consultorio.jpg`, drawn from code); the dock's
   "Óculos", "Barba" and "Consultório" turn each off. `?oculos=` and `?barba=` fit them. Both the therapist's and the
   narrator's backgrounds take the Klein wall's blue out of the body mask's edge (it showed as a halo round him).
+  The consultório plays its own music (`consultorio-musica.js`: bossa, the clock, the pen; a harp for a new patient)
+  through OBS; its source's "Abaixa na voz" (a compressor keyed by the Microfone) ducks it ~8 dB while he talks.
+  The chat isn't on screen there (2026-12-04), only the balloons of those in the room. The "Sala" dock
+  (`sala-painel.html`, the Consultório dock until 2026-12-06; one tab per room, Terapia and Aula, turning to the scene
+  on the air, which each room page writes to `sala:cena`) shows the divan and the three seats, or the Aula's nine desks: he puts anyone there by Twitch login, pins or lets
+  go of whoever is there, or takes them out; the automatic rules fill the rest. Dock and scene talk through the
+  site's storage (`consultorio:manual`, `consultorio:sala`; `aula:manual`, `aula:sala`), no password.
+- **Scenes that bring their filter** (2026-12-04, the Filtros dock's `CENAS`): going to "Terapia" puts the Terapeuta
+  on, to "Campeonato" the Narrador (with Luan's switches, so the narrator's mic too if "Voz de microfone" is on);
+  leaving for another scene puts back what was on before, unless he picked another filter meanwhile. The dock hears
+  it through obs-websocket's Scenes events, so it must be open and connected.
 - Camera filters (`public/stream/filtros.html`): switched from the "Filtros" dock
   (`filtros-painel.html`, served from localhost:8126 too; `obs.py --apply` adds it with OBS closed), never by
   gestures (Luan, 2026-11-10). The dock (2026-11-12) has a dropdown with every filter by game (from the filters' folders, `filtros/index.js`, since
@@ -116,10 +141,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   a crop worked out for 1280×720 made the live smaller than the camera filters from 11-12 to 12-01, so check that line
   before retuning, and keep `filtros.html`'s default `?zoom`/`?foco` the same framing). If he moves the camera, retune
   it there and on the three sources (SetSourceFilterSettings, switching collections while he's not live).
-- The end of the live, "Fim" (2026-11-10): the credits (`public/stream/creditos.html`, source "Tela · Créditos",
-  restart when active) over Câmera at (64, 64) 1280×720, as in Conversa, with Filtros between them (its box for Fim is
-  Conversa's). The old "Tela · Fim" (`intervalo.html?tela=fim`) left the collection through `RETIRED_ITEMS` in
-  `obs.py`. Follows, subs, gifts, bits and raids reach the credits only from the Efeitos dock signed in to Twitch with
+- The end of the live, "Fim" (2026-11-10; one scene since 2026-12-12): `public/stream/encerramento.html` (source
+  "Tela · Encerramento", restart when active, permission 5) over Câmera at (64, 64) 704×396, with Filtros between
+  them, and "Tela · Jogadas" (`jogadas.html`, the plays' picture, sound monitored) at the bottom, under Câmera. The old "Tela · Fim" (`intervalo.html?tela=fim`) left the collection through `RETIRED_ITEMS` in
+  `obs.py`. Follows, subs, gifts, bits and raids reach the end of the live only from the Efeitos dock signed in to Twitch with
   the credits' scopes (its "Créditos de hoje" line says when it needs Conectar again) and open during the live: it
   keeps the day and sends it as `muanlartins-creditos`. Viewers, Pix, the score and the next live come without it.
 - Ad breaks (2026-11-11): the "Anúncios" dock (`public/stream/anuncios.html`, from the site; `obs.py --apply` adds it
@@ -131,7 +156,10 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   beeps in Luan's headset only, and sends `muanlartins-anuncios` to the sources: Começando's clock
   (`intervalo.html?tela=comecando` without `?minutos`) counts down to the end of the opening break. Its header has the
   rules. The first break it runs by hand checks whether Twitch restarts its timer; if not, the dock turns the
-  between-matches break off for good (its storage, `reinicia`).
+  between-matches break off for good (its storage, `reinicia`). When a break starts (2026-12-15) it has StreamElements' bot say in chat
+  that the ad is mandatory and out of our hands (the JWT reaches the dock once through `scripts/anuncios_se.sh`, an
+  obs-websocket custom event), and its `muanlartins-anuncios` turns the live captions on in every scene until it ends
+  (`legenda.js`; the "Legendas" source, `legendas.html`, in the scenes without a stand).
 - When F2/F4 or the sounds do nothing, check the docks first: OBS's log should show 4 websocket clients from
   127.0.0.1 within seconds of "Startup complete" (Partidas, Efeitos, Filtros, Anúncios). A dock that never connects
   died loading: open its URL with `#obs=x` in headless Chrome and look for a page error (on 11-10/11 Efeitos' top-level
@@ -163,10 +191,17 @@ node scripts/obs.mjs '[["GetSceneList", {}], ["GetInputList", {}]]'
   `video_output_disconnect2`), so the live came out in pieces.
 - **One "Gravar jogo" at a time** (2026-11-18): once a capture has been on screen its Source Record encodes until OBS
   closes, the replay buffer even with nothing recording and the game gone (black frames). So the Efeitos dock
-  (`gravarSoOJogo` in `efeitos.html`) keeps on only the "Gravar jogo" of the game scene on screen, turning the others
+  (`gravarSoOJogo` in `efeitos.html`) keeps on only the "Gravar jogo" of the game on screen (in Jogo, the game capture that's on there, whatever
+  the overlay: on 2026-12-06 Celeste was put in by hand and Rocket League's went on recording black), turning the others
   off first (other scenes leave them as they are, so the Jogo file goes on between matches), and turns all
   off once neither the stream nor the recording runs. Turning the filter off and on is the plugin's own stop/start (a
   file ends, a new one starts); changing its settings while it records is not (the 11-09 crash).
+- **"Gravar câmera" only while the camera is open** (2026-12-04): on with the camera off (2×2, the dock keeps it off
+  the air), it opened NVENC the moment the recording started, failed ("Frame Dimension less than the minimum") and
+  retried until the dock had the camera up, and one retry crashed OBS as the stream started (`Crash 2026-12-03 14-01-42`,
+  `Crash 2026-12-04 13-00-21`: source-record.dll → `obs_encoder_video_tex_active`). So the Efeitos dock
+  (`cameraSoNoAr`) turns the filter off before it turns the camera off, and on once the camera has its real size; the
+  camera's file starts a second or two after the recording. Seen on and the camera off with OBS closed? Turn it off.
 - Source Record filters write files of their own while OBS records: "Gravar câmera" on Câmera (`… câmera.mkv`)
   and "Gravar jogo" on Rocket League (`… jogo.mkv`, the game without camera or overlays, AV1 CQP 22 since 2026-11-27, its own sound;
   added 2026-11-05). `videos.py` files both.

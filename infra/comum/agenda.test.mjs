@@ -2,7 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { dia, dias, daVez, duracao, ics, instante, limpar, noChat, ocorrencias, planoTwitch, proxima } from "./agenda.mjs"
+import { dia, dias, daVez, titulosDaLive, duracao, ics, instante, limpar, noChat, ocorrencias, planoTwitch, proxima } from "./agenda.mjs"
 
 const GAMES = {
   "rocket-league": { name: "Rocket League", category: "30921", title: "Ranqueadas de Rocket League" },
@@ -85,6 +85,27 @@ test("the days: what's planned, and nothing where nothing is", () => {
   assert.equal(domingo.titulo, "Inhouse com os viewers")
   assert.deepEqual(domingo.roteiro, [{ at: "15:00", text: "Montar os times" }, { text: "Jogar" }])
   assert.equal(ocorrencias(AGENDA, SEXTA, 7)[0].titulo, "Ranqueadas de Rocket League")
+})
+
+test("the Twitch title follows the plan's timed steps", () => {
+  const domingo = ocorrencias(AGENDA, SEXTA, 7).find((o) => o.data === "2026-11-15" && o.start === "15:00")
+  // 15:00 in Brasília is 18:00Z; the untimed step changes nothing.
+  assert.deepEqual(domingo.titulos, [
+    { desde: "2026-11-15T18:00:00.000Z", titulo: "Inhouse com os viewers" },
+    { desde: "2026-11-15T18:00:00.000Z", titulo: "Inhouse com os viewers · Montar os times" },
+  ])
+  // Past midnight: a step before the start is the next day's; too long for Twitch, the step alone.
+  const longo = "x".repeat(130)
+  const t = titulosDaLive("2026-11-15", { start: "23:00", end: "02:00", plan: [{ at: "00:30", text: "Madrugada" }, { at: "23:30", text: "Ranqueadas" }] }, longo)
+  assert.deepEqual(
+    t.map((x) => [x.desde, x.titulo]),
+    [
+      ["2026-11-16T02:00:00.000Z", longo],
+      ["2026-11-16T02:30:00.000Z", "Ranqueadas"],
+      ["2026-11-16T03:30:00.000Z", "Madrugada"],
+    ],
+  )
+  assert.deepEqual(ocorrencias(AGENDA, SEXTA, 7)[0].titulos, [{ desde: ocorrencias(AGENDA, SEXTA, 7)[0].inicio, titulo: "Ranqueadas de Rocket League" }])
 })
 
 test("the next live skips days off and the one already over", () => {

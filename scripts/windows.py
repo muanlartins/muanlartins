@@ -1,5 +1,6 @@
 """The stream PC's Windows side, seen from WSL: the user's folder and the tools installed there."""
 
+import os
 import subprocess
 from functools import cache
 from pathlib import Path
@@ -33,7 +34,23 @@ def run(exe: Path, *args: str, **kwargs):
 
 CONFIG = home() / ".config" / "muanlartins"
 PROGRAMS = home() / "AppData" / "Local" / "Programs"
-VIDEOS = home() / "Videos"
+
+
+def recordings_drive() -> Path:
+    """The recordings HD (D:), mounted in WSL if it was plugged in after WSL started (WSL mounts drives at boot only)."""
+    mount = Path("/mnt/d")
+    if not os.path.ismount(mount):
+        wsl = "/mnt/c/Windows/System32/wsl.exe"
+        subprocess.run([wsl, "-u", "root", "-e", "sh", "-c", "mkdir -p /mnt/d && mount -t drvfs D: /mnt/d "
+                        "-o uid=1000,gid=1000,noatime"], capture_output=True, cwd="/mnt/c", check=False)
+    return mount
+
+
+# The Videos folder is on the recordings HD since 2026-12-11 (D:\Videos, an external 1 TB WD by USB, ~110 MB/s): a live
+# writes ~50 GB there instead of on C:, whose DRAM-less SSD froze the lives as it filled (2026-11-27). OBS records there
+# too (obs.py, the profiles' RecFilePath). C:\Users\muanl\Videos keeps only Windows' own (Captures, NVIDIA) and Previas (previews shown to Luan).
+# Outside WSL (no C:), the home's Videos.
+VIDEOS = recordings_drive() / "Videos" if Path("/mnt/c/Windows").exists() else home() / "Videos"
 
 # The Videos folder, by live since 2026-11-26 (Luan: "a gente se perde"; the `faxina` skill has the whole map):
 #   Lives\<date>\            the live: its recordings (Live, Jogo, Câmera, partes.json), Replays, VAR, Legendas, Thumb,

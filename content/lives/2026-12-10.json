@@ -1,0 +1,45 @@
+{
+  "date": "2026-12-10",
+  "game": "rocket-league",
+  "video": "Qavaij_Gg_s",
+  "length": "2:21:34",
+  "summary": {
+    "pt": "2v2 ranqueado: 5 vitórias e 2 derrotas, de Diamante 3 a Champion 1, a subida num 4 a 3 na prorrogação com o Pão. Antes, a primeira aula na lousa. Depois, a farra da torcida: um 3v3 com o Arthur, que chegou pelos shorts, uma MD3 2v2 narrada que o Arthur e o Duolingo levaram por 2 a 1, e no fim o time do Exponja campeão contra mim por 2 a 0, com hat-trick do Hartz.",
+    "en": "Ranked 2v2: 5 wins and 2 losses, from Diamond 3 to Champion 1, the climb on a 4-3 overtime win with Pão. Before it, the first chalkboard class. Then the viewers' matches: a 3v3 with Arthur, who found the channel through the shorts, a narrated 2v2 best of 3 that Arthur and Duolingo won 2-1, and to end it team Exponja beating mine 2-0, with a hat trick by Hartz."
+  },
+  "youtube": {
+    "thumb": {
+      "quadro": "9a",
+      "segundo": 3469.15,
+      "texto": "SUBI PRO|CHAMPION 1",
+      "emblema": true
+    },
+    "title": "Subi pro Champion 1 no 2v2 e a torcida me derrotou na farra | Rocket League ao vivo",
+    "publish_at": "2026-12-23T19:00:00-03:00"
+  },
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Começo", "en": "Start" } },
+    { "at": "1:05", "title": { "pt": "Os personagens novos da torcida", "en": "The viewers' new characters" } },
+    { "at": "11:57", "title": { "pt": "Aula na lousa: o seno de 45", "en": "Chalkboard class: the sine of 45" } },
+    { "at": "15:15", "title": { "pt": "Em busca do Champion 1 no 2v2", "en": "Chasing Champion 1 in 2v2" } },
+    { "at": "16:04", "match": "8B3D933611F1F4C16614359A0729A5D6" },
+    { "at": "22:49", "match": "7E31877811F1F4C230F82AA7613B6737" },
+    { "at": "31:23", "match": "AE587EB011F1F4C32CC8FD9F2D90E774" },
+    { "at": "35:56", "match": "526299E611F1F4C4578FBAA5DD3FA561" },
+    { "at": "43:57", "match": "6F711A3E11F1F4C535C3BEA451CD5D38" },
+    { "at": "50:09", "match": "4CB91EA011F1F4C6E639BBA6DD4705C1" },
+    { "at": "58:17", "title": { "pt": "Subi pro Champion 1; mais uma pro Pão", "en": "Up to Champion 1; one more for Pão" } },
+    { "at": "1:01:22", "match": "DE26BA6811F1F4C7035A42B3B9C3C4DE" },
+    { "at": "1:09:05", "title": { "pt": "A farra: sorteio", "en": "The fun part: the draw" } },
+    { "at": "1:15:36", "title": { "pt": "3v3: eu, Arthur e Hartz x JK, Duolingo e Pão", "en": "3v3: Arthur, Hartz and me vs JK, Duolingo and Pão" } },
+    { "at": "1:25:04", "title": { "pt": "Sorteio de novo: 2v2", "en": "Another draw: 2v2" } },
+    { "at": "1:28:35", "title": { "pt": "MD3 2v2 narrada: Arthur e Duolingo x JK e Exponja", "en": "2v2 best of 3, narrated: Arthur and Duolingo vs JK and Exponja" } },
+    { "at": "1:35:51", "title": { "pt": "Aula no meio do jogo: Arsenal reset x flip reset", "en": "Class mid-game: Arsenal reset vs flip reset" } },
+    { "at": "1:38:14", "title": { "pt": "Jogo 2: JK e Exponja empatam a série", "en": "Game 2: JK and Exponja tie the series" } },
+    { "at": "1:48:28", "title": { "pt": "Jogo 3: Arthur e Duolingo campeões", "en": "Game 3: Arthur and Duolingo win it" } },
+    { "at": "1:57:37", "title": { "pt": "Último sorteio: MD3 3v3", "en": "Last draw: 3v3 best of 3" } },
+    { "at": "2:02:00", "title": { "pt": "Jogo 1: Arthur, JK e eu x Exponja, Duolingo e Hartz", "en": "Game 1: Arthur, JK and me vs Exponja, Duolingo and Hartz" } },
+    { "at": "2:08:54", "title": { "pt": "Jogo 2: o hat-trick do Hartz", "en": "Game 2: Hartz's hat trick" } },
+    { "at": "2:15:58", "title": { "pt": "Despedida, pós-créditos e tchau", "en": "Goodbye, post-credits and bye" } }
+  ]
+}

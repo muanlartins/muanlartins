@@ -1,0 +1,55 @@
+{
+  "pele": "#f8dcca",
+  "corpo": {
+    "altura": 0.95,
+    "compacto": 0.42
+  },
+  "rosto": {
+    "olhos": "redondo",
+    "iris": "simples",
+    "sobrancelha": "fina",
+    "corOlhos": "#5b83b0",
+    "corSobrancelha": "#8d8aa6",
+    "boca": "sorriso"
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-mechas-desfiadas",
+      "cores": [
+        "#efedf8",
+        "#b9c3e3"
+      ]
+    },
+    "cima": {
+      "id": "blusa-de-zenith",
+      "cores": [
+        "#1c2540",
+        "#2383ff",
+        "#fff0b2"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#1c2540",
+        "#2383ff"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#2383ff",
+        "#fff0b2"
+      ]
+    },
+    "chapeu": {
+      "id": "carro-octane",
+      "cores": [
+        "#2383ff",
+        "#1c2540",
+        "#fff0b2"
+      ]
+    }
+  },
+  "livre": []
+}

@@ -98,6 +98,8 @@ export interface Look {
   cartao: Card | null
   duelo: { classe?: string; material?: string } | null
   imagens?: Images | null
+  /** A character Luan made for them, while it's still the one on their fan: the card's "made by Luan" badge. */
+  presente?: { por: string; em: string } | null
 }
 
 /** A goal (in Valorant, a win) the stand dedicated to them. */
@@ -118,6 +120,8 @@ export interface Person {
   dedicatorias: Dedication[]
   /** The lives they were in and their minutes in each, oldest first: kept since 2026-12-01 (infra/sigma/lives.mjs). */
   assistidas?: WatchedLive[]
+  /** Their login now, when this one changed on Twitch (infra/sigma/renomear.mjs). */
+  renomeado?: string
 }
 
 /** A live someone was in (a day, in Brasília's time) and how many minutes they were credited in it. */
@@ -336,5 +340,32 @@ export async function eraseMyImage(token: string, kind: ImageKind): Promise<Imag
   if (login) rememberMe({ login, imagens })
   return imagens
 }
+/** What the channel gave someone, and what they had: the profile API's /canal/torcedor/<login>. */
+export interface Gift {
+  personagem: string
+  origem: "presente" | "migracao"
+  por: string
+  em: string
+  visto: boolean
+  antes: string | null
+}
+async function gift(method: "PUT" | "DELETE", token: string, login: string, personagem?: string) {
+  const response = await fetch(`${PROFILE_API}/canal/torcedor/${login.toLowerCase()}`, {
+    method,
+    headers: { authorization: `Bearer ${token}`, ...(personagem ? { "content-type": "application/json" } : {}) },
+    body: personagem ? JSON.stringify({ personagem }) : undefined,
+  })
+  if (response.status === 401) {
+    signOut()
+    throw new SignedOut()
+  }
+  if (!response.ok) throw new Error(String(response.status))
+  return (await response.json()) as { login: string; aparencia: SavedFan | null; presente: Gift | null }
+}
+/** The channel gives someone a roster character or a K1 recipe: their fan's other choices stay. */
+export const giveCharacter = (token: string, login: string, personagem: string) => gift("PUT", token, login, personagem)
+/** The channel undoes it: back to the character they had, unless they've changed it since. */
+export const undoCharacter = (token: string, login: string) => gift("DELETE", token, login)
+
 /** The channel takes anyone's picture down (a picture that shouldn't be on the site). */
 export const takeDownImage = async (token: string, login: string, kind: ImageKind) => (await erase(`/canal/imagem/${login.toLowerCase()}/${kind}`, token)).imagens

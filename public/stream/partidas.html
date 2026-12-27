@@ -31,6 +31,10 @@
       Teammates are kept as their numbers, but for the viewers in aliados.json
       (who agreed to it), who get their Twitch login, so the site can show who
       played with Luan.
+      Our goals and our team's saves are also kept as clips for the
+      end of the live (encerramento.html): OBS saves the game capture's replay
+      buffer a moment after each, and the camera filters' server on
+      localhost:8126 (scripts/lances.py) hears what the play was.
       Goals and our saves go to the crowd (torcida.html) as they happen, and
       whether the narrator speaks on goals (off until switched on: it tires).
       When a match ends it cuts to Conversa, and back to the game scene when the
@@ -40,10 +44,23 @@
       viewers' matches, infra/sigma/pareamento.mjs): he's in neither team, so
       the match isn't his. Nothing of it is recorded, cheered or counted, and
       everything the game sends of it (the clock, the score, every player's
-      boost, whom the camera follows, the goals, the replays) goes to the
+      boost, whom the camera follows, the goals, the replays, a pause) goes to the
       "Campeonato" scene (campeonato.html) as "muanlartins-campeonato", as it
       comes: that scene reads the game through this dock, never on a socket of
-      its own (a second reader on the Stats API closed the game twice).
+      its own (a second reader on the Stats API closed the game twice). Each
+      private match's score, with Luan in it or not, also goes to the
+      Pareamento dock (`pareamento:jogo` in the storage the docks share,
+      2026-12-04), for the viewers' draw's series; since 2026-12-11 also
+      appended to `pareamento:jogos`, the recent ends in order, so a game
+      nobody confirmed in time is never lost to the next one's end.
+
+      A viewers' match Luan plays himself (2026-12-05: he subbed into an MD3
+      and the Campeonato scene had nothing from game 2 on): any private match
+      goes to that scene, his or not; his own is still recorded and cheered as
+      his. Only a match he watches marks its clips with the match
+      (`campeonato`); in one he plays, the clips the stand's goals and saves
+      already make carry the scorer's name and side for the scene's post-game,
+      which finds them by the match's time.
 
       The match's numbers on screen (Luan, 2026-11-20; "Estatísticas da partida
       na live"): Luan's score, goals, assists, saves, shots, touches, aerials
@@ -300,7 +317,7 @@
     </style>
   </head>
   <body>
-    <p class="status"><span id="game">Rocket League</span><span id="val">Valorant</span><span id="obs">OBS</span><span id="air" hidden></span><span id="site"></span></p>
+    <p class="status"><span id="game">Rocket League</span><span id="val">Valorant</span><span id="obs">OBS</span><span id="air" hidden></span><span id="hold" class="on" hidden>Troca de cena esperando o Pix</span><span id="site"></span></p>
     <p class="twin" id="twin" hidden>Outra cópia deste painel está aberta (no navegador?). Feche uma: as duas mandam placar e gols para a live.</p>
     <label class="check"><input type="checkbox" id="narrador" /> Galvão narrando os gols</label>
     <label class="check"><input type="checkbox" id="legenda" /> Legendas ao vivo</label>
@@ -337,6 +354,11 @@
     <p class="note" id="empty">Nenhuma partida ainda. Elas entram sozinhas quando cada uma termina.</p>
     </section>
 
+    <div id="replays" hidden>
+      <h2>Replays <span id="replays-count"></span></h2>
+      <p class="note" id="replays-list"></p>
+    </div>
+
     <h2>Site</h2>
     <button class="primary" id="publish">Publicar sessões</button>
     <p class="note" id="publish-note"></p>
@@ -351,7 +373,7 @@
       <p class="note">Para uma partida que o jogo não mandou, no modo selecionado.</p>
       <label class="check"><input type="checkbox" id="show" /> Mostrar ranque e placar na live</label>
       <label class="check"><input type="checkbox" id="estatisticas" /> Estatísticas da partida na live (ao lado da câmera e na Conversa no fim)</label>
-      <label class="check"><input type="checkbox" id="auto-scene" /> Trocar de cena sozinho (Conversa no fim da partida, o jogo na próxima; no Valorant, na seleção de agentes)</label>
+      <label class="check"><input type="checkbox" id="auto-scene" /> Trocar de cena sozinho (Conversa no fim da partida, o jogo na próxima; no Valorant, na seleção de agentes; espera o Pix que estiver tocando acabar)</label>
       <label for="obs-password">Senha do servidor WebSocket do OBS</label>
       <input type="password" id="obs-password" autocomplete="off" />
       <label for="token">Token do GitHub (só Contents deste repositório)</label>
@@ -391,6 +413,9 @@
       const TALK_SCENE = "Conversa"
       // Seconds of the end screen the stream sees before cutting to the talk.
       const CUT_AFTER_S = 6
+      // The longest a Pix on air holds a scene switch: a song is at most 60 s after its call, a voice 75 s; a queue of
+      // them after a match can take a few minutes.
+      const PIX_HOLD_S = 300
       // Logs of published sessions older than this leave the dock's storage (they're in the repository).
       const LOG_DAYS = 3
 
@@ -415,6 +440,11 @@
               { kind: "stream", start: "2026-11-18T22:53:18.700Z", end: "2026-11-19T00:39:57.035Z" }],
           })
       state.sessions = state.sessions.filter((s) => !(s.id === "2026-11-18-1950" && !s.matches.length && !s.ranks.length))
+      // The six sessions of 12-17 to 12-23 the dock never published went to content/matches/ by hand on 12-25, with their
+      // ranks corrected and the matches the Stats API missed: published, so "Publicar sessões" doesn't write the dock's
+      // own copies over them. One with a match more than it had then stays to publish. Remove once the dock has loaded this.
+      const PUBLISHED_BY_HAND = { "2026-12-17-1436": 5, "2026-12-18-1353": 12, "2026-12-21-0708": 20, "2026-12-22-0802": 16, "2026-12-23-0859": 19, "2026-12-23-1601": 5 }
+      for (const s of state.sessions) if (s.dirty && s.matches.length === PUBLISHED_BY_HAND[s.id]) s.dirty = false
       save()
 
       const pad = (n) => String(n).padStart(2, "0")
@@ -503,7 +533,7 @@
         $("empty").hidden = session.matches.length > 0
         $("matches").replaceChildren(...[...session.matches].reverse().map((m) => matchItem(session, m)))
         const pending = state.sessions.filter((s) => s.dirty).length + state.val.sessions.filter((s) => s.dirty && s.matches.some((m) => m.counted)).length
-        $("site").textContent = pending ? `${pending} sessão(ões) a publicar` : "Site em dia"
+        $("site").textContent = pending ? (sozinho ? `${pending} sessão(ões): publica sozinho depois da live` : `${pending} sessão(ões) a publicar`) : "Site em dia"
         $("site").className = pending ? "" : "on"
         $("obs-password").value = state.obsPassword
         $("token").value = state.token
@@ -607,10 +637,16 @@
       // Rocket League's points, read off the end-of-match scoreboard by scripts/rocket_league.py (on this PC, ?rl= its
       // address): each ranked match's total, gain, rank and division, as if typed, unless they were typed first.
       const RL = params.get("rl") ?? "http://127.0.0.1:8795"
+      // An update of the game turns its Stats API off (PacketSendRate=0); rocket_league.py sets it back and says so
+      // here, so "fechado" can say the game needs a restart.
+      let statsApiFixed = null
       function connectPoints() {
         const source = new EventSource(`${RL}/eventos`)
+        source.onopen = () =>
+          fetch(`${RL}/estado`).then((r) => r.json()).then((e) => ((statsApiFixed = e.statsapi?.corrigida ?? null), status())).catch(() => {})
         source.onmessage = ({ data }) => {
           const event = JSON.parse(data)
+          if (event.tipo === "statsapi") return (statsApiFixed = event.corrigida), status()
           if (event.tipo !== "pontos") return
           const session = state.sessions.find((s) => s.matches.some((m) => m.id === event.partida))
           const m = session?.matches.find((m) => m.id === event.partida)
@@ -758,7 +794,8 @@
             render()
           }
           if (match.started) mostrarPartida()
-          if (espectador()) campeonato("estado", estadoDoCampeonato(game))
+          if (privada()) campeonato("estado", estadoDoCampeonato(game))
+          climaDaTorcida(game)
         } else if (event === "RoundStarted" || event === "CountdownBegin") {
           if (match) {
             match.started = true
@@ -768,15 +805,20 @@
               note("kickoff")
               match.inPlay = true
             }
-            if (espectador()) campeonato(event === "CountdownBegin" ? "contagem" : "rodada")
+            if (privada()) campeonato(event === "CountdownBegin" ? "contagem" : "rodada")
           }
         } else if (event === "MatchEnded" && match) {
-          if (espectador()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
+          climaDaTorcida(null)
+          if (privada()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
+          paraOSorteio()
           note("end")
           finish(data.WinnerTeamNum)
           fimDaPartida()
           cutToTalk()
           broadcast()
+        } else if ((event === "MatchPaused" || event === "MatchUnpaused") && match) {
+          // The technical pause on the Campeonato scene (2026-12-08): a pause in the game shows there.
+          if (privada()) campeonato("pausa", { ligado: event === "MatchPaused" })
         } else if (event === "MatchDestroyed" && match) {
           // Leaving a ranked match before it ends counts as a loss in the game, so it does here too.
           if (match.started && RANKED.has(match.playlist)) finish(null)
@@ -785,9 +827,10 @@
           match = null
         } else if (match?.start) {
           logEvent(event, data)
+          // Before cheer(), which takes the goal's "ball in play" for a match he plays.
+          if (privada()) lanceDoCampeonato(event, data)
           cheer(event, data)
           if (event === "BallHit") aereo(data)
-          if (espectador()) lanceDoCampeonato(event, data)
           if (event === "StatfeedEvent" && data.EventName === "MVP" && ehEu(data.MainTarget)) (match.mvp = true), mostrarPartida()
         }
       }
@@ -889,6 +932,49 @@
       function espectador() {
         return Boolean(match && match.playlist === 6 && state.me && match.players.length && !match.players.some((p) => playerKey(p) === state.me.key))
       }
+      /** A private match, watched or played: the Campeonato scene's (2026-12-05). */
+      function privada() {
+        return Boolean(match && match.playlist === 6 && match.players.length)
+      }
+      /**
+       * A private match's score to the Pareamento dock (pareamento.html, 2026-12-04: the viewers' draw takes each
+       * game's score, Luan confirms it), through the storage the docks share: the game's sides' goals (blue, orange),
+       * who played on each with their numbers and Luan's side when he played. The match's id keeps a game from
+       * counting twice. `pareamento:jogo` is the latest end (the Nicks tab's "último jogo"); `pareamento:jogos` keeps
+       * the last 20 in order (2026-12-11: two games of a live were lost when the next end overwrote the one Luan
+       * hadn't confirmed while narrating), the Pareamento dock taking them oldest first.
+       */
+      function paraOSorteio() {
+        if (match.playlist !== 6 || !match.players.length) return
+        const eu = state.me && match.players.find((p) => playerKey(p) === state.me.key)
+        const jogo = {
+          partida: match.guid,
+          placar: [0, 1].map((n) => match.teams.find((t) => t.TeamNum === n)?.Score ?? 0),
+          // Each one's numbers too, for the draws the site keeps (the Museu, each viewer's page; 2026-12-05).
+          jogadores: match.players.map((p) => ({
+            nome: p.Name,
+            time: p.TeamNum,
+            eu: !!eu && p === eu,
+            gols: p.Goals ?? 0,
+            assistencias: p.Assists ?? 0,
+            defesas: p.Saves ?? 0,
+            chutes: p.Shots ?? 0,
+            pontos: p.Score ?? 0,
+          })),
+          ladoDoDono: eu ? eu.TeamNum : null,
+          em: Date.now(),
+        }
+        try {
+          localStorage.setItem("pareamento:jogo", JSON.stringify(jogo))
+        } catch {}
+        try {
+          let fila = JSON.parse(localStorage.getItem("pareamento:jogos") || "[]")
+          if (!Array.isArray(fila)) fila = []
+          fila = fila.filter((x) => x && x.partida !== jogo.partida)
+          fila.push(jogo)
+          localStorage.setItem("pareamento:jogos", JSON.stringify(fila.slice(-20)))
+        } catch {}
+      }
       /** To campeonato.html, as JSON text in `dados` (obs-websocket keeps arrays of numbers only that way). */
       function campeonato(tipo, dados = {}) {
         emit("muanlartins-campeonato", { dados: JSON.stringify({ tipo, partida: match?.guid ?? null, ...dados }) })
@@ -918,6 +1004,7 @@
             assistencias: p.Assists ?? 0,
             defesas: p.Saves ?? 0,
             chutes: p.Shots ?? 0,
+            toques: p.Touches ?? 0,
             demos: p.Demos ?? 0,
           })),
         }
@@ -926,26 +1013,122 @@
       function lanceDoCampeonato(event, data) {
         if (event === "GoalScored") {
           if (!match.inPlay || !data.Scorer?.Name) return
-          match.inPlay = false
           campeonato("gol", { autor: quem(data.Scorer), assistencia: quem(data.Assister), kmh: kmh(data.GoalSpeed) })
+          // One he plays: cheer() takes the ball out of play and saves the clip.
+          if (!espectador()) return
+          match.inPlay = false
+          // The match's best plays for the scene's post-game: every goal, both teams'.
+          lance("gol", { campeonato: match.guid, autor: data.Scorer.Name, lado: data.Scorer.TeamNum, assistencia: data.Assister?.Name || null, kmh: kmh(data.GoalSpeed), partida: null, modo: null })
         } else if (event === "GoalReplayStart") campeonato("replay", { ligado: true })
         else if (event === "GoalReplayEnd") campeonato("replay", { ligado: false })
-        else if (event === "StatfeedEvent") campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
-        else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
+        else if (event === "StatfeedEvent") {
+          campeonato("lance", { nome: data.EventName, de: quem(data.MainTarget), em: quem(data.SecondaryTarget) })
+          if (data.EventName === "EpicSave" && data.MainTarget?.Name && espectador()) lance("defesa", { campeonato: match.guid, epica: true, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, partida: null, modo: null })
+          // The referee's VAR (arbitro.html, 2026-12-18): each demolition's play, replayed in slow motion when Luan
+          // opens a review. Marked with the match, so neither post-game nor the post-credits take it for a play.
+          if (data.EventName === "Demolish" && data.MainTarget?.Name) lance("demolicao", { campeonato: match.guid, autor: data.MainTarget.Name, lado: data.MainTarget.TeamNum, vitima: data.SecondaryTarget?.Name || null, partida: null, modo: null })
+        } else if (event === "CrossbarHit") campeonato("trave", { kmh: kmh(data.BallSpeed) })
       }
 
       // --- The crowd (torcida.html): our goals, theirs and our saves, as they happen -----------------
       function cheer(event, data) {
         const team = match.players.length ? me()?.TeamNum : undefined
         if (team == null) return
+        // Only a match with someone on the other side (bots too; the roster keeps who quit): in training (free play,
+        // a training pack) the game sends GoalScored each time the ball vanishes, and the stand cheered every one
+        // (Luan, 2026-12-15).
+        if (!Object.values(match.roster).some((p) => p.TeamNum !== team)) return
         // One goal a round, while the ball is in play: the goal's replay sends GoalScored again, which
         // the stand took for a goal of theirs at the next kickoff.
         if (event === "GoalScored" && !match.inPlay) return
         if (event === "GoalScored") match.inPlay = false
+        // A private match: whose play it was, for the Campeonato scene's post-game (the post-credits don't read it).
+        const de = (p) => (match.playlist === 6 && p?.Name ? { autor: p.Name, lado: p.TeamNum } : {})
         if (event === "GoalScored") {
-          emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed) })
-        } else if (event === "StatfeedEvent" && (data.EventName === "Save" || data.EventName === "EpicSave") && data.MainTarget?.TeamNum === team)
+          // `prorrogacao` and `privada` for the goal's song (tocador.html: overtime's version, and none in a private match,
+          // where the Campeonato scene plays its own)
+          emit("muanlartins-torcida", { tipo: "gol", nosso: data.Scorer?.TeamNum === team, kmh: kmh(data.GoalSpeed), prorrogacao: !!match.overtime, privada: match.playlist === 6 })
+          match.golNosso = data.Scorer?.TeamNum === team
+          const assistencia = match.playlist === 6 ? data.Assister?.Name || null : null
+          if (data.Scorer?.TeamNum === team) lance("gol", { meu: ehEu(data.Scorer), kmh: kmh(data.GoalSpeed), ...de(data.Scorer), assistencia })
+          // A viewers' match Luan plays: the other side's goals too (2026-12-05), so the one that wins a series is
+          // there to keep (the Museu's titles); the post-credits leave them out (`deles`).
+          else if (match.playlist === 6) lance("gol", { meu: false, deles: true, autor: data.Scorer?.Name ?? null, lado: data.Scorer?.TeamNum, assistencia, kmh: kmh(data.GoalSpeed) })
+        } else if (event === "StatfeedEvent" && (data.EventName === "Save" || data.EventName === "EpicSave") && data.MainTarget?.TeamNum === team) {
           emit("muanlartins-torcida", { tipo: "defesa", epica: data.EventName === "EpicSave" })
+          lance("defesa", { meu: ehEu(data.MainTarget), epica: data.EventName === "EpicSave", ...de(data.MainTarget) })
+        }
+      }
+
+      // The match's mood for the stand's life (arquibancada3d.js's clima), on each change only: `tenso` in a tight end
+      // (the last 30 s with one goal or none between the teams) and in overtime, `replay` while a goal's replay runs,
+      // with whose goal it was (`nosso`). Only a match he plays against someone, as the cheers; `null` ends it.
+      let climaVisto = ""
+      function climaDaTorcida(game) {
+        const team = game && match?.players.length ? me()?.TeamNum : undefined
+        const contra = team != null && Object.values(match.roster).some((p) => p.TeamNum !== team)
+        let tenso = false
+        let replay = false
+        if (contra && match.started && !game.bHasWinner) {
+          const placar = (n) => match.teams.find((t) => t.TeamNum === n)?.Score ?? 0
+          const diferenca = Math.abs(placar(team) - placar(1 - team))
+          replay = !!game.bReplay
+          tenso = !replay && (!!game.bOvertime || (Number.isFinite(game.TimeSeconds) && game.TimeSeconds <= 30 && diferenca <= 1))
+        }
+        const chave = `${tenso}|${replay}`
+        if (chave === climaVisto) return
+        climaVisto = chave
+        emit("muanlartins-torcida", { tipo: "clima", tenso, replay, nosso: replay ? !!match?.golNosso : null })
+      }
+
+      // --- The day's plays, for the end of the live (encerramento.html) ----------------------------------
+      // Our goals and our team's saves (and, in a private match, theirs too): a moment after each (the ball in the net, the save's clear), OBS saves the
+      // replay buffer of the game capture's "Gravar jogo" (Source Record's: the game alone, the last seconds, through
+      // the encoder already recording it), and the camera filters' server (scripts/lances.py) is told what the play
+      // was, to pair it with the clip by time. Only while the stream is on. Watching the viewers' match (espectador),
+      // every goal and epic save, marked with the match (`campeonato`) and whose it was, for the Campeonato scene's
+      // post-game. One clip at a time: a goal right after a
+      // save takes the save's place (its clip has the save too), a save right after anything is in that clip already.
+      // A demolition's (the referee's VAR's) is apart: it neither takes a play's place nor gives its own up, and two
+      // saves never go to OBS at once (`depois` tells the VAR how long after the hit its clip ends).
+      const LANCES = "http://127.0.0.1:8126/lances"
+      const DEPOIS_MS = { gol: 2500, defesa: 2000, demolicao: 1500 }
+      let lancePendente = null
+      let demolicaoPendente = null
+      let salvando = Promise.resolve()
+      const ENTRE_CLIPES = 1200 // ms from one save to the next
+      function lance(tipo, dados) {
+        if (params.has("demo") || !obsReady) return
+        if (tipo === "demolicao") clearTimeout(demolicaoPendente)
+        else {
+          if (lancePendente && !(tipo === "gol" && lancePendente.tipo !== "gol")) return
+          clearTimeout(lancePendente?.timer)
+        }
+        const sessao = current()
+        const n = sessao.matches.findIndex((m) => m.id === match.guid)
+        const marca = { tipo, partida: n >= 0 ? n + 1 : sessao.matches.length + 1, modo: PLAYLISTS[match.playlist] ?? state.mode, ...dados }
+        const houve = Date.now()
+        const timer = setTimeout(() => {
+          if (tipo === "demolicao") demolicaoPendente = null
+          else lancePendente = null
+          salvando = salvando.then(() => salvarLance({ ...marca, houve })).then(() => new Promise((r) => setTimeout(r, ENTRE_CLIPES)))
+        }, DEPOIS_MS[tipo])
+        if (tipo === "demolicao") demolicaoPendente = timer
+        else lancePendente = { tipo, timer }
+      }
+      async function salvarLance({ houve, ...marca }) {
+        try {
+          if (!(await request("GetStreamStatus"))?.outputActive) return
+          const depois = Date.now() - houve
+          const salvou = await request("CallVendorRequest", {
+            vendorName: "source-record", requestType: "replay_buffer_save", requestData: { source: "Rocket League" },
+          })
+          if (!salvou?.responseData?.success) return
+          // text/plain, so the browser sends it without asking first.
+          fetch(`${LANCES}/marcar`, { method: "POST", headers: { "content-type": "text/plain" }, body: JSON.stringify({ ...marca, depois, em: Date.now() }) }).catch(() => {})
+        } catch (e) {
+          console.warn("lances:", e)
+        }
       }
 
       // --- The match's log: what happened, when, by whom -------------------------------------------
@@ -1104,6 +1287,7 @@
             status()
             broadcast()
             catchUp()
+            monitorar()
           } else if (op === 5) {
             if (d.eventType === "CustomEvent" && d.eventData?.partidas && d.eventData.partidas !== DOCK) {
               otherDock = Date.now()
@@ -1125,6 +1309,18 @@
           pending.clear()
           status()
           setTimeout(connectObs, 3000)
+        }
+      }
+      // The pages whose sound Luan must hear in his headphones as well as the stream: OBS loaded the Campeonato's and
+      // Terapia's without it on 12-08, 12-10 and 12-11, each time after obs.py had set it (cause unknown), and he
+      // didn't hear the champions' moment. On every connection this puts it back where it's missing.
+      const MONITORADAS = ["Overlay · Campeonato", "Overlay · Sorteio", "Tela · Terapia", "Tela · Aula"]
+      async function monitorar() {
+        for (const inputName of MONITORADAS) {
+          const r = await request("GetInputAudioMonitorType", { inputName })
+          if (!r || r.monitorType === "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT") continue
+          await request("SetInputAudioMonitorType", { inputName, monitorType: "OBS_MONITORING_TYPE_MONITOR_AND_OUTPUT" })
+          console.warn(`monitoramento ligado em ${inputName} (estava ${r.monitorType})`)
         }
       }
       /** An obs-websocket request; resolves with its response data, or null if it failed. */
@@ -1219,17 +1415,57 @@
       }
 
       // Scenes: the end of a match cuts to the talk; the next match brings back the scene it left.
+      // A Pix on air holds either switch until its band has gone (Luan, 2026-12-11: the cut 6 s after a match cut the
+      // "entre partidas" Pix, which starts right as the match ends). pix.html says what it's playing every second in the
+      // storage OBS's docks and sources share (`pix:tocando`); the cut to the talk also waits for the Pix ready in its
+      // queue (the "entre partidas" ones come one after another), the way back only for the one on. Each switch asked
+      // for undoes the one still waiting: a match that starts while the cut waits stays in the game.
       let leftScene = null
+      let sceneTurn = 0
+      let holdingForPix = false
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+      function pixOnAir(withQueue) {
+        try {
+          const pix = JSON.parse(localStorage.getItem("pix:tocando") || "null")
+          // No word for a while: the Pix source isn't running, so nothing is playing.
+          if (!pix || Date.now() - pix.em > 5000) return false
+          return pix.tocando || (withQueue && pix.fila > 0)
+        } catch {
+          return false
+        }
+      }
+      /** Waits while a Pix is on, until it's been clear for 2 s (the next one in the queue starts 0.8 s after a band
+       *  goes); at most PIX_HOLD_S, in case something sticks. False if another switch was asked for meanwhile. */
+      async function waitForPix(turn, withQueue) {
+        const until = Date.now() + PIX_HOLD_S * 1000
+        let clear = 0
+        while (clear < 2 && Date.now() < until) {
+          if (turn !== sceneTurn) return false
+          clear = pixOnAir(withQueue) ? 0 : clear + 1
+          if (clear < 2) {
+            holdingForPix = !clear
+            status()
+            await sleep(1000)
+          }
+        }
+        holdingForPix = false
+        status()
+        return turn === sceneTurn
+      }
       async function cutToTalk() {
         if (!state.autoScene || params.has("demo")) return
-        await new Promise((resolve) => setTimeout(resolve, CUT_AFTER_S * 1000))
+        const turn = ++sceneTurn
+        await sleep(CUT_AFTER_S * 1000)
+        if (turn !== sceneTurn || !(await waitForPix(turn, true)) || !state.autoScene) return
         const scene = (await request("GetCurrentProgramScene"))?.sceneName
         if (!GAME_SCENES.includes(scene)) return
         leftScene = scene
         request("SetCurrentProgramScene", { sceneName: TALK_SCENE })
       }
       async function backToGame() {
+        const turn = ++sceneTurn
         if (!leftScene || !state.autoScene) return
+        if (!(await waitForPix(turn, false)) || !state.autoScene) return
         const scene = (await request("GetCurrentProgramScene"))?.sceneName
         // Only if it's still where the dock left it: a scene picked by hand stays.
         if (scene === TALK_SCENE) request("SetCurrentProgramScene", { sceneName: leftScene })
@@ -1238,7 +1474,9 @@
 
       function status() {
         $("game").className = gameConnected ? "on" : ""
-        $("game").textContent = gameConnected ? "Rocket League conectado" : "Rocket League fechado"
+        $("game").textContent = gameConnected
+          ? "Rocket League conectado"
+          : statsApiFixed ? "Rocket League: atualizou e desligou a Stats API. Já religuei, reinicia o jogo" : "Rocket League fechado"
         $("obs").className = obsReady ? "on" : ""
         $("obs").textContent = obsReady ? "OBS conectado" : "OBS sem conexão"
         const open = (current().outputs ?? []).filter((o) => !o.end).map((o) => o.kind)
@@ -1246,6 +1484,7 @@
         $("air").className = open.includes("stream") ? "live" : "on"
         $("air").textContent = open.includes("stream") ? (open.includes("record") ? "Ao vivo e gravando" : "Ao vivo, sem gravar") : "Gravando"
         $("twin").hidden = Date.now() - otherDock > 15000
+        $("hold").hidden = !holdingForPix
       }
       setInterval(status, 5000)
 
@@ -1278,7 +1517,11 @@
         render()
       }
 
-      async function publish(session) {
+      // A session as it goes to the site: the matches that count, their logs apart.
+      const pretty = (value) => JSON.stringify(value, null, 2) + "\n"
+      // The log is one event per line: readable, and a tenth of the size of indenting it.
+      const lines = (value) => JSON.stringify(value).replace(/\},\{"t"/g, '},\n{"t"') + "\n"
+      function toPublish(session) {
         const counted = session.matches.filter((m) => m.counted)
         const matches = counted.map(({ counted, log, ...m }) => m)
         const body = {
@@ -1290,30 +1533,77 @@
           matches,
           ranks: session.ranks,
         }
-        await put(`${FOLDER}/${session.id}.json`, body, `Record the ranked session of ${session.id.slice(0, 10)}`)
         // Logs dropped from storage stay as they were published.
         const logged = counted.filter((m) => m.log?.length)
-        if (logged.length) {
-          const events = { id: session.id, matches: logged.map((m) => ({ id: m.id, start: m.start, log: m.log })) }
-          await put(`${FOLDER}/${session.id}.events.json`, events, `Record the match events of ${session.id.slice(0, 10)}`, false)
-        }
+        const events = logged.length ? { id: session.id, matches: logged.map((m) => ({ id: m.id, start: m.start, log: m.log })) } : null
+        return { body, events }
       }
+
+      async function publish(session) {
+        const { body, events } = toPublish(session)
+        await put(`${FOLDER}/${session.id}.json`, pretty(body), `Record the ranked session of ${session.id.slice(0, 10)}`)
+        if (events) await put(`${FOLDER}/${session.id}.events.json`, lines(events), `Record the match events of ${session.id.slice(0, 10)}`)
+      }
+
+      // On its own (since 2026-12-25): each session not yet on the site goes to rocket_league.py on this PC, which
+      // publishes it once the live is over, OBS open or not, and answers with the versions already out. The button stays
+      // for when that isn't running.
+      let sozinho = false
+      const version = (text) => {
+        let h = 5381
+        for (let i = 0; i < text.length; i++) h = ((h * 33) ^ text.charCodeAt(i)) >>> 0
+        return `${text.length}-${h.toString(36)}`
+      }
+      async function handOver() {
+        if (params.has("demo")) return
+        const pending = () => `${sozinho} ${state.sessions.filter((s) => s.dirty).length}`
+        const before = pending()
+        const sent = state.sessions
+          .filter((s) => s.dirty && s.matches.some((m) => m.counted))
+          .map((s) => {
+            const { body, events } = toPublish(s)
+            const eventos = events && lines(events)
+            return { versao: version(JSON.stringify(body) + (eventos ?? "")), sessao: body, eventos }
+          })
+        try {
+          const response = await fetch(`${RL}/sessoes`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ sessoes: sent }) })
+          if (!response.ok) throw new Error(response.status)
+          const { publicadas, faltam = [] } = await response.json()
+          // The last day's ranked matches whose replay he hasn't saved in the game.
+          const at = (m) => new Date(m.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+          $("replays").hidden = !faltam.length
+          $("replays-count").textContent = faltam.length === 1 ? "falta 1" : `faltam ${faltam.length}`
+          $("replays-list").textContent = `${faltam.map((m) => `${m.mode} ${m.score.join("–")} (${at(m)})`).join(" · ")}. Salva no Histórico de partidas do jogo.`
+          sozinho = true
+          for (const { versao, sessao } of sent) {
+            const session = state.sessions.find((s) => s.id === sessao.id)
+            // Changed while this was on its way: the next round sends it again.
+            if (!session || publicadas[sessao.id] !== versao) continue
+            const { body, events } = toPublish(session)
+            if (version(JSON.stringify(body) + (events ? lines(events) : "")) === versao) session.dirty = false
+          }
+          save()
+        } catch {
+          sozinho = false
+        }
+        // Only when something changed: a render rewrites the fields, one being typed in too.
+        if (pending() !== before) render()
+      }
+      setInterval(handOver, 20000)
 
       // A Valorant session: content/valorant/<id>.json, the counted matches only.
       async function publishValorant(session) {
         const matches = session.matches.filter((m) => m.counted).map(({ counted, ...m }) => m)
         const body = { id: session.id, game: "valorant", start: session.start, end: matches[matches.length - 1].at, outputs: session.outputs, matches }
-        await put(`content/valorant/${session.id}.json`, body, `Record the Valorant session of ${session.id.slice(0, 10)}`)
+        await put(`content/valorant/${session.id}.json`, pretty(body), `Record the Valorant session of ${session.id.slice(0, 10)}`)
       }
 
-      async function put(path, value, message, pretty = true) {
+      async function put(path, text, message) {
         const api = `https://api.github.com/repos/${REPO}/contents/${path}`
         const headers = { Authorization: `Bearer ${state.token}`, Accept: "application/vnd.github+json" }
         const found = await fetch(api, { headers })
         const sha = found.ok ? (await found.json()).sha : undefined
-        // The log is one event per line: readable, and a tenth of the size of indenting it.
-        const text = pretty ? JSON.stringify(value, null, 2) : JSON.stringify(value).replace(/\},\{"t"/g, '},\n{"t"')
-        const bytes = new TextEncoder().encode(text + "\n")
+        const bytes = new TextEncoder().encode(text)
         let binary = ""
         for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
         const response = await fetch(api, { method: "PUT", headers, body: JSON.stringify({ message, content: btoa(binary), sha }) })

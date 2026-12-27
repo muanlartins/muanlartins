@@ -12,18 +12,31 @@
 
       A therapist's office in 3D (three.js, the fans' own toon look and navy outlines): walls in the channel's navy,
       a bookshelf, the doctor's diploma, a clock on the real time, a lamp, a plant, a rug, a side table with the
-      tissues. The camera is the hole on the left, 1056×594 at (48, 64) (brand/twitch/obs.py); the camera filters make
-      Luan the doctor (filtros/terapeuta/: Freud's round glasses and grey beard, the office behind him).
+      tissues. Since 2026-12-06 Luan is inside the room, not in a camera box (Luan: "um green screen pro fundo do
+      Terapia ... como se me integrasse ao ambiente"): this page is the whole screen, UNDER the Filtros source, which
+      cuts him out of the camera (filtros.html's `recorte`, which the Filtros dock turns on in this scene) and sits at
+      (-400, 288), 1408×792, so he's in the bottom left, in front of the bookshelf, his shirt running off the screen's
+      bottom (brand/twitch/obs.py; no camera under it). Until then the camera was a hole on the left, 960×540 at (48,
+      64), framed. The camera filters make him the doctor (filtros/terapeuta/: Freud's round glasses and grey beard).
 
       The stand listens from the couch on the right, turned to him: whoever talks in the chat sits down (their fan from
-      /perfil, the profile API's /torcedores, as a bust sunk into the cushions), four seats, the one who spoke longest
+      /perfil, the profile API's /torcedores, as a bust sunk into the cushions), three seats, the one who spoke longest
       ago giving their seat to the newcomer. Who talks the most (the last 10 minutes, two lines at least) lies on the
       divan in front as the patient, under a blanket, and keeps it at least a minute. Each line comes up in a balloon
-      over its fan; the others turn to whoever spoke, then back to the doctor. Only lines from the last 30 minutes seat
-      anyone (the chat's history can be the last live's); Luan's own lines are the chat's only.
+      over its fan (the patient's in a thread of their own beside the head, the newest big and the two before it
+      under it, since 2026-12-14); the others turn to whoever spoke, then back to the doctor. Only lines from the last 30 minutes seat
+      anyone (the chat's history can be the last live's); Luan's own lines aren't shown. The chat itself isn't on
+      screen since 2026-12-04 (Luan: its box was too cramped), only the balloons of those in the room.
+      Luan steers it from the Sala dock's Terapia tab (sala-painel.html; the Consultório dock from 2026-12-04): he puts anyone on the divan or a
+      seat by their Twitch login and they stay until he lets them go, or takes someone out; the rules fill the rest.
+
+      The music (2026-12-04, consultorio-musica.js): a waiting room's bossa made as it plays, the clock ticking the real
+      seconds, a record's crackle, the doctor's pen and pages, and a dream harp when a new patient lies on the divan;
+      through OBS ("Control audio via OBS"), ducked under Luan's voice by the source's "Abaixa na voz" (obs.py).
 
       ?topico= the session's line (default below, a draft for Luan); ?canal= the chat's channel; ?api= the profile
-      API; ?demo fills the chat and the couch with sample people. It draws only while the source is on the air.
+      API; ?demo fills the chat and the couch with sample people; ?mudo silences the music. It draws and plays only
+      while the source is on the air.
     -->
     <script type="importmap">
       {
@@ -39,24 +52,16 @@
         inset: 0;
         width: 1920px;
         height: 1080px;
-        /* Everything but the camera's hole. */
-        clip-path: path(evenodd, "M0 0H1920V1080H0Z M48 64H1008V604H48Z");
       }
-      .hole {
-        position: absolute;
-        left: 48px;
-        top: 64px;
-        width: 960px;
-        height: 540px;
-      }
+      /* Over the wall, above where he is (the Filtros source covers the bottom left). */
       #plate {
         left: 32px;
-        top: 594px;
+        top: 40px;
       }
       .sessao {
         position: absolute;
         left: 48px;
-        top: 676px;
+        top: 122px;
         width: 460px;
         box-sizing: border-box;
         padding: 16px 20px 18px;
@@ -70,23 +75,10 @@
         letter-spacing: -0.02em;
         line-height: 1.12;
       }
-      .notas {
-        position: absolute;
-        left: 48px;
-        top: 812px;
-        width: 460px;
-        height: 228px;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-        padding: 16px 20px 0;
-        background: rgb(0 20 71 / 0.82);
-        clip-path: polygon(0 0, calc(100% - 26px) 0, 100% 26px, 100% 100%, 0 100%);
-      }
+      /* The chat is read but not shown (Luan, 2026-12-04: its box under the session was too cramped): each line comes
+         up only as its fan's balloon. */
       #chat {
-        position: relative;
-        flex: 1;
+        display: none;
       }
       /* Who sits where: a plate on the cushion under each fan, the patient's on the divan. */
       .nome {
@@ -124,23 +116,73 @@
         filter: drop-shadow(0 6px 14px rgb(0 20 71 / 0.4));
         animation: balao 0.35s var(--ease) both;
       }
-      /* The patient's, beside the head (above it is the camera's hole). */
-      .balao.ao-lado {
-        transform: none;
-        animation-name: balao-lado;
-      }
-      @keyframes balao-lado {
-        from {
-          opacity: 0;
-          transform: translate(-12px, 0) scale(0.9);
-        }
-      }
       .balao.sai {
         animation: balao-sai 0.4s var(--ease) both;
       }
       .balao .emote {
         height: 28px;
         vertical-align: -6px;
+      }
+      /* The patient's lines (Luan, 2026-12-14: "a mensagem do paciente no divã fique em maior destaque na tela e não
+         suma tão fácil… como um histórico"): their own thread beside the head, out of the balloons' count of three.
+         The newest big at the top, staying while they're the patient; the ones before it smaller under it, over the
+         blanket, three minutes each. A new patient starts a new thread. */
+      #paciente {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+        width: 640px;
+        transition: opacity 0.4s var(--ease);
+      }
+      #paciente .fala {
+        max-width: 540px;
+        padding: 10px 16px 12px;
+        background: var(--paper);
+        color: var(--navy);
+        font-size: 22px;
+        font-weight: 500;
+        line-height: 1.2;
+        overflow-wrap: anywhere;
+        opacity: 0.8;
+        clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+        filter: drop-shadow(0 6px 14px rgb(0 20 71 / 0.4));
+        transition: opacity 0.5s var(--ease);
+        animation: fala-desce 0.5s var(--ease) both;
+      }
+      #paciente .fala.agora {
+        max-width: 640px;
+        padding: 14px 22px 16px 18px;
+        border-left: 6px solid var(--klein);
+        font-size: 32px;
+        opacity: 1;
+        clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+        animation: fala-entra 0.45s var(--ease) both;
+      }
+      #paciente .fala .emote {
+        height: 1.2em;
+        vertical-align: -0.25em;
+      }
+      #paciente .fala.sai {
+        animation: fala-sai 0.5s var(--ease) both;
+      }
+      @keyframes fala-entra {
+        from {
+          opacity: 0;
+          transform: translate(-12px, 0) scale(0.9);
+        }
+      }
+      @keyframes fala-desce {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+      }
+      @keyframes fala-sai {
+        to {
+          opacity: 0;
+        }
       }
       @keyframes balao {
         from {
@@ -171,38 +213,69 @@
   <body>
     <main class="stage" data-sem-neve>
       <canvas id="sala" width="1920" height="1080"></canvas>
-      <div class="hole"></div>
       <div id="plate"></div>
       <div class="sessao">
         <p class="eyebrow">Sessão de hoje</p>
         <p class="topic" id="topic">Como você está se sentindo?</p>
       </div>
-      <div class="notas">
-        <p class="eyebrow">Chat</p>
-        <div id="chat"></div>
-      </div>
+      <div id="chat"></div>
       <div id="rotulos"></div>
+      <div id="paciente"></div>
       <p class="livre" id="livre">O sofá está livre: fale no chat pra sentar.</p>
     </main>
     <script src="stream.js"></script>
+    <script src="consultorio-musica.js"></script>
     <script>
-      const border = frame(document.querySelector(".hole"), { band: 16, fill: "#001447" })
+      // OBS loads this page only while Terapia is on the air, under the Cortina (stream.js, "Heavy scenes load only
+      // when they come on"): whether it's on the air now, and this load's steps for the Cortina. Here, before the
+      // module waits for three.js, so the Cortina follows this load from its first moment (and the music hears it).
+      const aoMudarAr = new Set() // the listeners: the music's, below, and the module's
+      const ar = noArDa(/^terapia$/i, (sim) => aoMudarAr.forEach((f) => f(sim)))
+      const carregamento = carga(ar).passo("Abrindo o consultório", 0.05)
+      // The music: scheduled a little ahead, paused with the context while the scene is off the air.
+      window.musica = null
+      if (!params.has("mudo")) {
+        const ctx = new AudioContext()
+        const master = ctx.createGain()
+        master.gain.value = 0.45
+        const comp = ctx.createDynamicsCompressor()
+        master.connect(comp).connect(ctx.destination)
+        const m = MusicaConsultorio.criar(ctx, master)
+        const agendar = () => {
+          if (ctx.state !== "running") return
+          m.relogio(ctx.currentTime - Date.now() / 1000)
+          m.agendar(ctx.currentTime + 1.2)
+        }
+        setInterval(agendar, 300)
+        aoMudarAr.add((sim) => (sim ? ctx.resume() : ctx.suspend()))
+        if (!ar.sim) ctx.suspend()
+        // A browser outside OBS starts sound only after a click.
+        addEventListener("click", () => ctx.resume())
+        window.musica = { harpa: () => ctx.state === "running" && m.harpa() }
+      }
       const attention = plate(document.getElementById("plate"), `Dr. muanlartins<span class="accent"> · consultório</span>`)
-      alternate(5, attention, border.glint)
+      alternate(10, attention)
       if (params.get("topico")) document.getElementById("topic").textContent = params.get("topico")
-      // ?demo: the page's own sample people (below) take the couch; the chat shows stream.js's samples.
-      chat(document.getElementById("chat"), { max: 8, aoFalar: (m) => !params.has("demo") && window.noConsultorio?.(m) })
+      // The chat's lines only seat their fans and fill their balloons (the box is hidden); ?demo: the page's own sample
+      // people (below) take the couch. Lines that come before the module is up (the history can beat three.js's
+      // download) wait for it in `falasAntes`: until 2026-12-18 they were dropped, and with them who was already talking.
+      const falasAntes = []
+      const aoFalar = (m) => !params.has("demo") && (window.noConsultorio ? window.noConsultorio(m) : falasAntes.push(m))
+      chat(document.getElementById("chat"), { max: 8, aoFalar })
     </script>
     <script type="module">
       import * as THREE from "three"
       import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
-      import { criarBoneco } from "./torcedor3d/boneco.js"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { MAX_BALOES, encherBalao, separarBaloes } from "./baloes.js"
+      import { ehReceita, exibido } from "./torcedor3d/elenco.js"
       import { torcedorDe } from "./torcedor3d/antigo.js"
-      import { natal as dezembro, vestir } from "./torcedor3d/vestir.js"
+      import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
 
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const NATALINO = params.has("natal") || dezembro()
       const NAVY = "#001447"
+      carregamento.passo("Montando o consultório", 0.15)
       const W = 1920
       const H = 1080
 
@@ -471,13 +544,14 @@
       const LARG = 4.6
       const ASSENTO = 3.4 // the cushions' top
       const largura = LUGARES * LARG
-      peca(sofa, caixa(largura + 0.4, 2.2, 5.6, 0.5), COURO, { p: [0, 1.6, 0] })
-      for (let i = 0; i < LUGARES; i++) peca(sofa, caixa(LARG - 0.15, 1.2, 5, 0.5), COURO_CLARO, { p: [(i - (LUGARES - 1) / 2) * LARG, ASSENTO - 0.6, 0.3] })
+      const FRENTE = 1.9 // the seat's front edge
+      peca(sofa, caixa(largura + 0.4, 2.2, FRENTE + 2.8, 0.5), COURO, { p: [0, 1.6, (FRENTE - 2.8) / 2] })
+      for (let i = 0; i < LUGARES; i++) peca(sofa, caixa(LARG - 0.15, 1.2, FRENTE + 0.85, 0.5), COURO_CLARO, { p: [(i - (LUGARES - 1) / 2) * LARG, ASSENTO - 0.6, (FRENTE - 0.85) / 2 + 0.05] })
       peca(sofa, caixa(largura + 0.4, 5.2, 1.6, 0.6), COURO, { p: [0, 5.2, -2.4] })
       for (let i = 0; i < LUGARES; i++) peca(sofa, caixa(LARG - 0.25, 3.4, 1.1, 0.5), COURO_CLARO, { p: [(i - (LUGARES - 1) / 2) * LARG, 5.6, -1.3], r: [-0.12, 0, 0] })
       for (const l of [-1, 1]) {
-        peca(sofa, caixa(1.6, 4.4, 5.8, 0.6), COURO, { p: [l * (largura / 2 + 0.6), 2.9, 0] })
-        for (const z of [-2.3, 2.3]) peca(sofa, new THREE.CylinderGeometry(0.25, 0.18, 0.6, 12), "#2b190d", { p: [l * (largura / 2 + 0.6), 0.3, z] })
+        peca(sofa, caixa(1.6, 4.4, FRENTE + 2.9, 0.6), COURO, { p: [l * (largura / 2 + 0.6), 2.9, (FRENTE - 2.9) / 2] })
+        for (const z of [-2.3, FRENTE - 0.5]) peca(sofa, new THREE.CylinderGeometry(0.25, 0.18, 0.6, 12), "#2b190d", { p: [l * (largura / 2 + 0.6), 0.3, z] })
       }
       const lugar = (i) => new THREE.Vector3((i - (LUGARES - 1) / 2) * LARG, ASSENTO, 0.2)
 
@@ -541,6 +615,17 @@
       }
       cobrir(false)
       const CABECEIRA = new THREE.Vector3(-DIVA_L / 2 + 3.1, 7.5, 0.9)
+      // The characters (vivo.js): scene units per metre of the model; hips on the cushion; the patient's head on the
+      // pillow (where CABECEIRA was the old bust's), the body lying along the divan under the blanket, as steep as
+      // the headrest; where the name and the balloon go, over the hips or the head (world units).
+      const MODELO_FA = 8.5
+      const NO_SOFA = 1.3 // the couch's fans bigger than the patient: far from the camera, they read at the live's size
+      const NO_ASSENTO = 0.9 // hips over the cushion until the model is measured (sentarNoSofa)
+      const ENCOSTO = -0.2 // the hips' place against the backrest
+      const TRAVESSEIRO = new THREE.Vector3(-DIVA_L / 2 + 2.6, 6.1, 0)
+      const INCLINA_DIVA = 0.5
+      const ROLA_DIVA = 0.7
+      const ROTULO_SOFA = -3.6, BALAO_SOFA = 7.2, ROTULO_DIVA = -1.4, BALAO_DIVA = 0.9
 
       // The side table between the couch and the divan: the tissues and a glass of water.
       const mesa = new THREE.Group()
@@ -556,10 +641,47 @@
       // ---------- the people ----------
       const looks = new Map() // login → appearance from /perfil (null: the one their login gives)
       const nomes = new Map()
-      const falas = [] // { login, quando } of the last 30 minutes
+      const falas = [] // { login, quando } of the last 30 minutes, oldest first
       const naSala = new Map() // login → { boneco, onde: "sofa"|"diva", lugar, chegou, falouEm, balao, rotulo, piscaAte }
       let paciente = null
       let pacienteDesde = 0
+      // Kept in the storage (2026-12-18): OBS shuts this page down off the air now, and a fresh load had only the
+      // history's last 20 lines to pick the patient from, so the divan could change hands on every return to Terapia.
+      // The last 30 minutes' lines (who and when, never what), their names, and the patient with since when.
+      const CONVERSA = params.has("demo") ? "consultorio:conversa:demo" : "consultorio:conversa"
+      {
+        try {
+          const g = JSON.parse(localStorage.getItem(CONVERSA) || "null")
+          // a patient from over 3 hours ago is another live's
+          if (g && Date.now() - g.em < 3 * 3600000) {
+            for (const [login, quando] of g.falas ?? []) if (Date.now() - quando < 30 * 60000) falas.push({ login, quando })
+            for (const [login, nome] of Object.entries(g.nomes ?? {})) nomes.set(login, nome)
+            if (g.paciente) [paciente, pacienteDesde] = [g.paciente, g.pacienteDesde ?? 0]
+          }
+        } catch {
+          // A broken entry: from the chat's history alone, as before.
+        }
+      }
+      let guardando = 0
+      function guardarConversa() {
+        if (guardando) return
+        guardando = setTimeout(() => {
+          guardando = 0
+          const quem = new Set(falas.map((x) => x.login))
+          const conversa = {
+            em: Date.now(),
+            falas: falas.filter((x) => Date.now() - x.quando < 30 * 60000).map((x) => [x.login, x.quando]),
+            nomes: Object.fromEntries([...nomes].filter(([l]) => quem.has(l) || l === paciente)),
+            paciente,
+            pacienteDesde,
+          }
+          try {
+            localStorage.setItem(CONVERSA, JSON.stringify(conversa))
+          } catch {
+            // Storage full or off: the next load starts from the history.
+          }
+        }, 500)
+      }
       const rotulos = document.getElementById("rotulos")
       const livre = document.getElementById("livre")
 
@@ -577,16 +699,28 @@
       }
 
       function criar(login) {
-        const b = criarBoneco(vestir(torcedorDe(looks.get(login) ?? null, login), { natal: NATALINO }), { qualidade: 1, traco: 0.05 })
-        b.raiz.traverse((o) => {
-          if (o.isMesh && !(o.material?.isMeshBasicMaterial && o.material.side === THREE.BackSide)) o.castShadow = true
-        })
-        const base = { x: b.cabeca.rotation.x, y: b.cabeca.rotation.y, z: b.cabeca.rotation.z }
+        // their character (or the default their login gives), their team's colour on a default's clothes
+        const aparencia = looks.get(login) ?? null
+        // a creator's character takes only their team's colour on its shirt
+        const visto = vestir(torcedorDe(aparencia, login), { natal: false })
+        const cor = ehReceita(exibido(aparencia, login)) ? corDoTime(visto) : visto.cor
+        const b = criarVivo(exibido(aparencia, login), { escala: MODELO_FA, cor, chapeu: NATALINO ? "gorro" : null, contorno: 0.05 })
+        b.acao("sentado")
         const rotulo = document.createElement("div")
         rotulo.className = "nome"
         rotulo.textContent = nomes.get(login) ?? login
         rotulos.append(rotulo)
-        return { login, boneco: b, base, rotulo, chegou: performance.now(), sai: 0, falouEm: 0, balao: null, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
+        const f = { login, boneco: b, rotulo, chegou: performance.now(), sai: 0, falouEm: 0, balao: null, piscaAte: 0, proxPisca: performance.now() + 2000 + Math.random() * 4000, fase: Math.random() * 6 }
+        // the legs are measured once it's fully in (its hat too): before that the pose isn't the clip's
+        b.pronto
+          .catch(() => false)
+          .then((ok) => {
+            f.veio = true // in or not, the load's wait is over (prepararConsultorio)
+            if (!ok) return
+            f.carregado = true
+            if (!f.sai) carregamento.chegou(nomes.get(login) ?? login)
+          })
+        return f
       }
 
       function sentar(f, onde, i) {
@@ -596,86 +730,223 @@
         if (b.raiz.parent) b.raiz.parent.remove(b.raiz)
         if (onde === "sofa") {
           sofa.add(b.raiz)
-          b.raiz.position.copy(lugar(i)).add(new THREE.Vector3(0, 2.55, 0))
+          b.raiz.position.copy(lugar(i)).add(new THREE.Vector3(0, NO_ASSENTO, ENCOSTO - lugar(i).z))
+          f.assento = null
           b.raiz.rotation.set(0, 0, 0)
-          // Back from the divan: what was hidden there shows again (the pose then sets its arms).
-          for (const o of f.escondidos || []) o.visible = true
-          f.escondidos = null
-          b.pose("parado")
+          b.acao("sentado")
           f.rotulo.classList.remove("paciente")
         } else {
           diva.add(b.raiz)
-          b.raiz.position.copy(CABECEIRA)
-          // Lying back on the raised end, the face to the room.
-          b.raiz.rotation.set(0, -0.5, 1.0)
-          b.pose("triste")
-          // Only the head on the pillow: the bust is upright, and its chest came through the blanket.
-          f.escondidos = b.raiz.children.filter((o) => o !== b.cabeca && o.visible)
-          for (const o of f.escondidos) o.visible = false
+          b.raiz.position.copy(TRAVESSEIRO)
+          b.acao("deitado")
+          f.deitou = false // laid along the divan once the model is in (deitar)
           f.rotulo.classList.add("paciente")
         }
-        f.base = { x: b.cabeca.rotation.x, y: b.cabeca.rotation.y, z: b.cabeca.rotation.z }
         f.chegou = performance.now()
       }
+
+      // On the couch, by the model's own legs: the back against the backrest, the thighs resting on the cushion; legs
+      // long enough bend over its front edge (the hips forward a little if the knees fall just short), and short ones
+      // (the chibis') stretch out over the cushion, as a child sits deep in a couch. Once, when in.
+      function sentarNoSofa(f) {
+        const b = f.boneco
+        const ossos = {}
+        b.raiz.traverse((n) => {
+          if (/^J_Bip_[LR]_(UpperLeg|LowerLeg)$/.test(n.name)) ossos[n.name] = n
+        })
+        if (!ossos.J_Bip_L_LowerLeg) return
+        b.raiz.updateWorldMatrix(true, true)
+        const s = b.raiz.scale.x
+        // in the couch's units at full size (it's measured while it may still be growing in)
+        const em = (n) => sofa.worldToLocal(n.getWorldPosition(new THREE.Vector3())).sub(b.raiz.position).multiplyScalar(NO_SOFA / s)
+        // both knees, as the body sits turned (to the doctor): the one less forward is the one to bring over the edge
+        const joelhos = ["L", "R"].map((l) => ossos[`J_Bip_${l}_LowerLeg`]).filter(Boolean).map(em)
+        const coxas = ["L", "R"].map((l) => ossos[`J_Bip_${l}_UpperLeg`]).filter(Boolean).map(em)
+        const longe = Math.min(...joelhos.map((j) => j.z)) // hips to knee, toward the seat's front
+        const baixo = Math.min(...joelhos.map((j) => j.y), ...coxas.map((c) => c.y))
+        const grossura = 0.06 * MODELO_FA * NO_SOFA // a thigh's half thickness
+        const falta = FRENTE + 0.25 - longe - ENCOSTO // how far the knees stop short of past the edge, back on the backrest
+        const curtas = falta > 0.9
+        b.esticar(curtas)
+        const z = curtas ? ENCOSTO : ENCOSTO + Math.max(0, falta)
+        f.assento = { y: ASSENTO + grossura - baixo, z }
+        b.raiz.position.z = z
+      }
+
+      // The patient along the divan: the clip's body (hips to head) turned to the divan's length, the head to the
+      // headrest, tilted up as it is. Once, when the model is in.
+      function deitar(f) {
+        const d = f.boneco.eixo()
+        if (!d) return
+        // along the divan: a turn about the vertical takes a heading atan2(x, z) to heading + turn, and the headrest is
+        // at −x (heading −π/2); then rolled toward the room, so the face (up, in the clip) turns to the live; then the
+        // upper body raised as the headrest is
+        const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2 - Math.atan2(d.x, d.z))
+        q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), ROLA_DIVA))
+        q.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -INCLINA_DIVA))
+        f.boneco.raiz.quaternion.copy(q)
+        f.deitou = true
+      }
+      const cabecaAgora = new THREE.Vector3()
 
       function sair(f) {
         f.sai = performance.now()
         f.rotulo.style.opacity = 0
         f.balao?.remove()
+        // Off the air nothing draws, so the sinking would wait for the scene: gone at once instead.
+        if (!noAr) sumir(f)
+      }
+      /** Takes a fan out of the room for good. (Until 2026-12-04 a fan still sinking away when they came back, as
+       * happens all through the game scene, where the sinking never runs, was replaced in `naSala` and left on the
+       * couch, whole, under the new one: two fans on one seat on the live, until the page was reloaded.) */
+      function sumir(f) {
+        f.boneco.raiz.parent?.remove(f.boneco.raiz)
+        f.boneco.descartar()
+        f.rotulo.remove()
+        f.balao?.remove()
+        if (naSala.get(f.login) === f) naSala.delete(f.login)
       }
 
-      /** Who should be where: the patient (who talks the most in 10 min, 2 lines at least, kept a minute), then the
-       * four latest others on the couch, keeping everyone's seat. */
+      /** A fan in the room by login: a new one, or the one there; one still sinking away is cleared at once. */
+      function pegar(login) {
+        let f = naSala.get(login)
+        if (f?.sai) {
+          sumir(f)
+          f = null
+        }
+        if (!f) naSala.set(login, (f = criar(login)))
+        return f
+      }
+
+      // ---------- Luan's say (the "Sala" dock's Terapia tab, sala-painel.html; 2026-12-04) ----------
+      // Through the storage OBS's docks and sources share. The dock writes MANUAL: who he put on the divan and on each
+      // couch seat (kept there until he lets them go) and who he took out (`fora`: not seated again by themselves);
+      // the rules below fill the rest as before. This page writes SALA: who is where now and who spoke lately, for the
+      // dock to show. Twelve hours after his last change, his say lapses (a new live starts automatic).
+      const MANUAL = "consultorio:manual"
+      const SALA = "consultorio:sala"
+      function lerManual() {
+        try {
+          const m = JSON.parse(localStorage.getItem(MANUAL) || "null")
+          if (m && Date.now() - m.em < 12 * 3600000) return { diva: m.diva ?? null, sofa: m.sofa ?? [], fora: m.fora ?? {}, nomes: m.nomes ?? {} }
+        } catch {
+          // A broken entry: automatic.
+        }
+        return { diva: null, sofa: [], fora: {}, nomes: {} }
+      }
+      let manual = lerManual()
+      addEventListener("storage", (ev) => {
+        if (ev.key !== MANUAL) return
+        manual = lerManual()
+        fila = fila.then(arrumar)
+      })
+      function publicar() {
+        const quem = (f) => ({ login: f.login, nome: nomes.get(f.login) ?? f.login })
+        const sala = { em: Date.now(), lugares: LUGARES, diva: null, sofa: Array(LUGARES).fill(null), recentes: [] }
+        for (const f of naSala.values()) {
+          if (f.sai) continue
+          if (f.onde === "diva") sala.diva = quem(f)
+          else if (f.onde === "sofa") sala.sofa[f.lugar] = quem(f)
+        }
+        const vistos = new Set()
+        for (let k = falas.length - 1; k >= 0 && sala.recentes.length < 30; k--) {
+          const { login } = falas[k]
+          if (vistos.has(login)) continue
+          vistos.add(login)
+          sala.recentes.push({ login, nome: nomes.get(login) ?? login })
+        }
+        try {
+          localStorage.setItem(SALA, JSON.stringify(sala))
+        } catch {
+          // Storage full or off: the dock just doesn't see the room.
+        }
+      }
+      setInterval(publicar, 4000)
+
+      /** Who should be where. Luan's picks first (the divan, each couch seat); then the patient, who talks the most in
+       * 10 min (2 lines at least, kept a minute); then the latest others on the free seats, keeping everyone's seat.
+       * Whoever he took out sits nowhere. */
       async function arrumar() {
         const agora = Date.now()
         while (falas.length && agora - falas[0].quando > 30 * 60000) falas.shift()
+        for (const [l, n] of Object.entries(manual.nomes)) if (!nomes.has(l)) nomes.set(l, n)
+        const fora = new Set(Object.keys(manual.fora))
+        const fixosSofa = Array.from({ length: LUGARES }, (_, i) => manual.sofa[i] ?? null).map((l) => (l && l !== manual.diva ? l : null))
+        const fixos = new Set([manual.diva, ...fixosSofa].filter(Boolean))
         const ultimas = new Map()
         for (const { login, quando } of falas) ultimas.set(login, quando)
         const conta = new Map()
         for (const { login, quando } of falas) if (agora - quando < 10 * 60000) conta.set(login, (conta.get(login) ?? 0) + 1)
-        const topo = [...conta].sort((a, b) => b[1] - a[1] || ultimas.get(b[0]) - ultimas.get(a[0]))[0]
-        if (topo && topo[1] >= 2 && topo[0] !== paciente && (!paciente || agora - pacienteDesde > 60000 || !conta.has(paciente))) {
-          paciente = topo[0]
-          pacienteDesde = agora
+        const antes = paciente
+        if (manual.diva) paciente = manual.diva
+        else {
+          if (paciente && (fora.has(paciente) || fixos.has(paciente))) paciente = null
+          const topo = [...conta].filter(([l]) => !fora.has(l) && !fixos.has(l)).sort((a, b) => b[1] - a[1] || ultimas.get(b[0]) - ultimas.get(a[0]))[0]
+          if (topo && topo[1] >= 2 && topo[0] !== paciente && (!paciente || agora - pacienteDesde > 60000 || !conta.has(paciente))) paciente = topo[0]
         }
-        const recentes = [...ultimas].sort((a, b) => b[1] - a[1]).map(([l]) => l).filter((l) => l !== paciente)
-        const noSofa = recentes.slice(0, LUGARES)
-        const querem = new Set([...noSofa, ...(paciente ? [paciente] : [])])
+        if (paciente !== antes) {
+          if (fioDe && fioDe !== paciente) limparFio()
+          pacienteDesde = agora
+          if (paciente) window.musica?.harpa()
+          guardarConversa()
+        }
+        const livres = fixosSofa.filter((l) => !l).length
+        const noSofa = [...ultimas]
+          .sort((a, b) => b[1] - a[1])
+          .map(([l]) => l)
+          .filter((l) => l !== paciente && !fora.has(l) && !fixos.has(l))
+          .slice(0, livres)
+        const querem = new Set([...fixos, ...noSofa, ...(paciente ? [paciente] : [])])
         await lerLooks([...querem])
         for (const [login, f] of naSala) if (!querem.has(login) && !f.sai) sair(f)
-        // The patient first, then the couch: a seat stays its sitter's; newcomers take the free ones, left first.
+        // The patient first, then the seats he pinned, then the couch: a seat stays its sitter's (unless he pinned
+        // someone else to it); newcomers take the free ones, left first.
         if (paciente) {
-          let f = naSala.get(paciente)
-          if (f?.sai) f = null
-          if (!f) naSala.set(paciente, (f = criar(paciente)))
-          if (f.onde !== "diva") {
-            for (const [l, o] of naSala) if (o !== f && o.onde === "diva" && !o.sai) sair(o)
-            sentar(f, "diva", 0)
-          }
+          const f = pegar(paciente)
+          if (f.onde !== "diva") sentar(f, "diva", 0)
         }
-        const ocupados = new Set([...naSala.values()].filter((f) => f.onde === "sofa" && !f.sai).map((f) => f.lugar))
+        const ocupados = new Map()
+        fixosSofa.forEach((login, i) => {
+          if (!login) return
+          const f = pegar(login)
+          if (f.onde !== "sofa" || f.lugar !== i) sentar(f, "sofa", i)
+          ocupados.set(i, login)
+        })
         for (const login of noSofa) {
-          let f = naSala.get(login)
-          if (f?.sai) f = null
-          if (f?.onde === "sofa") continue
+          const f = naSala.get(login)
+          if (f && !f.sai && f.onde === "sofa" && !ocupados.has(f.lugar)) ocupados.set(f.lugar, login)
+        }
+        for (const login of noSofa) {
+          if ([...ocupados.values()].includes(login)) continue
           const i = [...Array(LUGARES).keys()].find((k) => !ocupados.has(k))
           if (i === undefined) break
-          if (!f) naSala.set(login, (f = criar(login)))
-          sentar(f, "sofa", i)
-          ocupados.add(i)
+          sentar(pegar(login), "sofa", i)
+          ocupados.set(i, login)
+        }
+        // Whoever is left over where they no longer belong (an old patient, a seat taken by a pin) goes.
+        for (const f of naSala.values()) {
+          if (f.sai) continue
+          if (f.onde === "diva" ? f.login !== paciente : ocupados.get(f.lugar) !== f.login) sair(f)
         }
         livre.style.opacity = [...naSala.values()].some((f) => !f.sai) ? 0 : 1
+        publicar()
       }
 
-      // One balloon at a time: a session has one voice at a time (the chat keeps the rest).
-      function balao(f, texto) {
-        for (const o of naSala.values()) {
-          o.balao?.remove()
+      // Up to MAX_BALOES lines at once, apart (baloes.js; until 2026-12-13 one at a time, and a new line wiped the one
+      // being read); past it the oldest goes.
+      function balao(f, texto, emotes = "") {
+        // Gone in the moment before it came up: no balloon (one was left unplaced in the top-left corner).
+        if (f.sai || naSala.get(f.login) !== f) return
+        if (f.onde === "diva") return falaDoPaciente(f, texto, emotes)
+        const outros = [...naSala.values()].filter((o) => o !== f && o.balao).sort((a, b) => a.falouEm - b.falouEm)
+        for (const o of outros.slice(0, Math.max(0, outros.length - (MAX_BALOES - 1)))) {
+          o.balao.remove()
           o.balao = null
         }
+        f.balao?.remove()
         const el = document.createElement("div")
         el.className = "balao"
-        el.textContent = texto.length > 140 ? `${texto.slice(0, 137)}…` : texto
+        encherBalao(el, texto, emotes)
         rotulos.append(el)
         f.balao = el
         f.falouEm = performance.now()
@@ -687,27 +958,90 @@
         }, Math.min(9000, 3500 + texto.length * 60))
       }
 
+      // The patient's thread (#paciente): the newest line big, up to two before it under it.
+      const fio = document.getElementById("paciente")
+      let fioDe = null // whose lines the thread holds
+      const FIO_ANTERIORES = 2
+      const FIO_DURA = 3 * 60000
+      const FIO_ALTURA = 300
+      function tirarFala(el) {
+        if (el.classList.contains("sai")) return
+        el.classList.add("sai")
+        el.addEventListener("animationend", () => el.remove(), { once: true })
+      }
+      function limparFio() {
+        for (const el of fio.children) tirarFala(el)
+        fioDe = null
+      }
+      function falaDoPaciente(f, texto, emotes = "") {
+        if (fioDe !== f.login) limparFio()
+        fioDe = f.login
+        const el = document.createElement("div")
+        el.className = "fala agora"
+        el.dataset.quando = Date.now()
+        encherBalao(el, texto, emotes)
+        // the one before shrinks to a shorter line ("…"), so the thread stays beside the divan
+        for (const velha of fio.children) {
+          if (!velha.classList.contains("agora")) continue
+          velha.classList.remove("agora")
+          encherBalao(velha, velha.fala.texto, velha.fala.emotes, { max: 60 })
+        }
+        el.fala = { texto, emotes }
+        fio.prepend(el)
+        const vivas = [...fio.children].filter((e) => !e.classList.contains("sai"))
+        for (const velha of vivas.slice(1 + FIO_ANTERIORES)) tirarFala(velha)
+        // and never taller than the blanket's room: the oldest go first
+        let altura = 0
+        for (const [i, e] of vivas.slice(0, 1 + FIO_ANTERIORES).entries()) {
+          altura += e.offsetHeight + 10
+          if (i > 0 && altura > FIO_ALTURA) tirarFala(e)
+        }
+        f.falouEm = performance.now()
+        f.falandoAte = f.falouEm + Math.min(9000, 3500 + texto.length * 60)
+      }
+      // The older lines go after three minutes; the newest stays while its patient is on the divan.
+      setInterval(() => {
+        const vivas = [...fio.children].filter((e) => !e.classList.contains("sai"))
+        for (const el of vivas.slice(1)) if (Date.now() - el.dataset.quando > FIO_DURA) tirarFala(el)
+      }, 5000)
+
       let falante = null
       let falanteAte = 0
       let fila = Promise.resolve()
-      window.noConsultorio = ({ user, name, text, broadcaster, quando }) => {
+      window.noConsultorio = ({ user, name, text, emotes, broadcaster, quando }) => {
         const login = String(user).toLowerCase()
         if (broadcaster || login.startsWith("justinfan") || Date.now() - quando > 30 * 60000) return
+        // a line kept from before this load, which the history brings again: counted and shown then
+        if (falas.some((x) => x.login === login && x.quando === quando)) return
         if (name) nomes.set(login, name)
-        falas.push({ login, quando })
+        // in order (the history's lines may come after live ones)
+        let k = falas.length
+        while (k && falas[k - 1].quando > quando) k--
+        falas.splice(k, 0, { login, quando })
+        guardarConversa()
         fila = fila.then(arrumar).then(() => {
           const f = naSala.get(login)
           if (!f || f.sai) return
           f.rotulo.textContent = nomes.get(login) ?? login
           // A moment to sit down first, if they just came.
-          setTimeout(() => balao(f, text), Math.max(0, 700 - (performance.now() - f.chegou)))
+          setTimeout(() => balao(f, text, emotes), Math.max(0, 700 - (performance.now() - f.chegou)))
           falante = f
           falanteAte = performance.now() + 2600
         })
       }
+      for (const m of falasAntes.splice(0)) window.noConsultorio(m)
 
       // ---------- each frame ----------
       const v = new THREE.Vector3()
+      // The same, for a point given in `obj`'s own space.
+      const naTelaDe = (obj, local, dy = 0, out = {}) => {
+        obj.localToWorld(v.copy(local))
+        v.y += dy
+        v.project(camera)
+        out.x = ((v.x + 1) / 2) * W
+        out.y = ((1 - v.y) / 2) * H
+        return out
+      }
       const naTela = (obj, dy = 0, out = {}) => {
         obj.getWorldPosition(v)
         v.y += dy
@@ -716,11 +1050,25 @@
         out.y = ((1 - v.y) / 2) * H
         return out
       }
-      const DOUTOR = new THREE.Vector3(-14, 9, 6) // where the camera's hole is, in the room
+      // Where he is, in the room: his head's place on the screen (the Filtros source's, obs.py), as far from the
+      // camera as the chair's back where the camera's hole was until 2026-12-06.
+      const DOUTOR = (() => {
+        const longe = new THREE.Vector3(-14, 9, 6).distanceTo(camera.position)
+        const raio = new THREE.Vector3((360 / W) * 2 - 1, 1 - (600 / H) * 2, 0.5).unproject(camera).sub(camera.position).normalize()
+        return camera.position.clone().addScaledVector(raio, longe)
+      })()
       const ease = (x) => 1 - (1 - x) ** 3
-      let noAr = true
-      addEventListener("obsSourceActiveChanged", ({ detail }) => (noAr = !!detail?.active))
+      // On the air (`ar`, in the script before): only then it draws, and a fan leaving sinks away instead of vanishing.
+      let noAr = ar.sim
+      // The Sala dock opens on the scene on the air (sala-painel.html).
+      const entrouNoAr = () => localStorage.setItem("sala:cena", JSON.stringify({ cena: "terapia", em: Date.now() }))
+      aoMudarAr.add((sim) => {
+        noAr = sim
+        if (sim) entrouNoAr()
+      })
+      if (noAr) entrouNoAr()
       let ultimo = 0
+      const baloes = []
       function quadro_(agora) {
         requestAnimationFrame(quadro_)
         if (!noAr || agora - ultimo < 1000 / 30 - 2) return
@@ -732,21 +1080,20 @@
         abajur.intensity = 90 + Math.sin(t * 0.7) * 3
 
         cobrir([...naSala.values()].some((f) => f.onde === "diva" && !f.sai))
+        let fioVisto = false
         for (const [login, f] of naSala) {
           const b = f.boneco
           // Coming in: a little drop onto the cushion; going: sinking away.
           const k = ease(Math.min(1, (agora - f.chegou) / 500))
           const s = f.sai ? 1 - ease(Math.min(1, (agora - f.sai) / 450)) : 1
           if (f.sai && s <= 0) {
-            b.raiz.parent?.remove(b.raiz)
-            b.descartar()
-            f.rotulo.remove()
-            naSala.delete(login)
+            sumir(f)
             continue
           }
-          b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k)))
+          b.raiz.scale.setScalar(Math.max(0.001, s * (0.85 + 0.15 * k) * (f.onde === "sofa" ? NO_SOFA : 1)))
           if (f.onde === "sofa") {
-            b.raiz.position.y = lugar(f.lugar).y + 2.55 + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
+            if (!f.assento && f.carregado) sentarNoSofa(f)
+            b.raiz.position.y = (f.assento?.y ?? lugar(f.lugar).y + NO_ASSENTO) + (1 - k) * 2 + Math.sin(t * 1.6 + f.fase) * 0.05
             // Turned to the doctor, or to whoever just spoke; a nod now and then while listening.
             const alvo = falante && falante !== f && agora < falanteAte ? falante.boneco.raiz : null
             let gira = -0.55
@@ -757,34 +1104,104 @@
             }
             f.gira = (f.gira ?? gira) + (gira - (f.gira ?? gira)) * 0.12
             const aceno = Math.max(0, Math.sin(t * 0.9 + f.fase * 3)) ** 12 * 0.18
-            b.cabeca.rotation.set(f.base.x + aceno, f.base.y + f.gira * 0.6, f.base.z)
+            b.olhar(f.gira * 0.6, aceno)
             b.raiz.rotation.y = f.gira * 0.4
+            b.atualizar(t + f.fase)
           } else {
-            b.raiz.position.y = CABECEIRA.y + (1 - k) * 2 + Math.sin(t * 0.8) * 0.06
-            // The body lies back; the head lifted off the pillow, more upright, so the face reads.
-            b.cabeca.rotation.set(f.base.x, f.base.y + Math.sin(t * 0.3) * 0.08, f.base.z - 0.7)
+            if (!f.deitou) deitar(f)
+            // the head kept on the pillow whatever the clip does (it breathes), turning a little to the room
+            b.olhar(Math.sin(t * 0.3) * 0.08)
+            b.atualizar(t)
+            if (b.osso("cabeca", cabecaAgora)) {
+              diva.worldToLocal(cabecaAgora)
+              b.raiz.position.add(v.copy(TRAVESSEIRO).sub(cabecaAgora))
+            }
+            b.raiz.position.y += (1 - k) * 2
           }
           // Speaking: a happy face while the balloon is up; blinking otherwise.
-          if (f.balao) b.emocao("alegre")
+          if (f.balao || agora < (f.falandoAte ?? 0)) b.emocao("alegre")
           else if (agora > f.proxPisca) {
             b.emocao("pisca")
             f.piscaAte = agora + 130
             f.proxPisca = agora + 2500 + Math.random() * 4500
           } else if (agora > f.piscaAte) b.emocao(f.onde === "diva" ? "triste" : "normal")
 
-          const pe = naTela(b.raiz, f.onde === "diva" ? -2.6 : -2.1)
+          const pe = f.onde === "diva" ? naTelaDe(diva, TRAVESSEIRO, ROTULO_DIVA) : naTela(b.raiz, ROTULO_SOFA)
           f.rotulo.style.left = `${pe.x}px`
           f.rotulo.style.top = `${pe.y}px`
+          if (f.onde === "diva" && !f.sai && fioDe === f.login) {
+            // the patient's thread hangs from beside the head, the couch's balloons kept off it
+            const topo = naTelaDe(diva, TRAVESSEIRO, BALAO_DIVA)
+            // clear of the patient's plate under the head, however long their name
+            const x = Math.max(topo.x + 110, f.rotulo.offsetLeft + f.rotulo.offsetWidth / 2 + 16)
+            const y = Math.min(topo.y, H - 16 - fio.offsetHeight)
+            fio.style.left = `${x}px`
+            fio.style.top = `${y}px`
+            fioVisto = true
+            baloes.unshift({ fixo: true, x, y, w: fio.offsetWidth, h: fio.offsetHeight })
+          }
           if (f.balao) {
-            const topo = naTela(b.raiz, f.onde === "diva" ? 0.3 : 3.2)
-            f.balao.classList.toggle("ao-lado", f.onde === "diva")
-            f.balao.style.left = `${f.onde === "diva" ? topo.x + 110 : Math.min(1720, Math.max(1240, topo.x))}px`
-            f.balao.style.top = `${topo.y}px`
+            const topo = naTela(b.raiz, BALAO_SOFA)
+            const w = f.balao.offsetWidth || 300
+            const h = f.balao.offsetHeight || 60
+            // its box from its bottom centre, over the fan
+            baloes.push({ f, x: Math.min(1720, Math.max(1240, topo.x)) - w / 2, y: topo.y - h, w, h })
           }
         }
+        fio.style.opacity = fioVisto ? 1 : 0
+        // the balloons apart, the patient's thread first and the oldest keeping its place
+        baloes.sort((a, b) => (b.fixo ? 1 : 0) - (a.fixo ? 1 : 0) || a.f.falouEm - b.f.falouEm)
+        separarBaloes(baloes, { topo: 16, base: H - 16 })
+        for (const { f, fixo, x, y, w, h } of baloes) {
+          if (fixo) continue
+          f.balao.style.left = `${x + w / 2}px`
+          f.balao.style.top = `${y + h}px`
+        }
+        baloes.length = 0
         render.render(cena, camera)
       }
       requestAnimationFrame(quadro_)
+
+      // Luan's picks from before the page opened seat their people at once (after `noAr`, which `sair` reads).
+      fila = fila.then(arrumar)
+
+      // ---------- the load, for the Cortina ----------
+      // Ready once the room is up and whoever is there as it opens is seated with their character in: the patient and
+      // the couch from the lines kept and the chat's history (recent-messages, its request seen in the page's resource
+      // timing), and Luan's pins. 25 s from the page's start at most: whoever comes later sits on the air.
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+      async function prepararConsultorio() {
+        const LIMITE = 25000 // performance.now() counts from the page's start
+        carregamento.passo("Chamando os pacientes", 0.3)
+        const historicoVeio = () => performance.getEntriesByType("resource").some((e) => e.name.includes("recent-messages.robotty.de"))
+        // (?demo's sample people come within 2 s)
+        const ate = Math.min(LIMITE, params.has("demo") ? 2000 : 6000)
+        while (performance.now() < ate && (params.has("demo") || !historicoVeio())) await espera(100)
+        // its lines applied (a moment after the response) and their seating queued
+        await espera(100)
+        let quieta = null
+        while (performance.now() < LIMITE) {
+          const agora = fila
+          agora.then(
+            () => (quieta = agora),
+            () => (quieta = agora),
+          )
+          await espera(120)
+          const vistos = [...naSala.values()].filter((f) => !f.sai)
+          const vieram = vistos.filter((f) => f.veio).length
+          if (vistos.length) carregamento.passo("Sentando os pacientes", 0.3 + (0.6 * vieram) / vistos.length)
+          if (quieta === fila && vieram === vistos.length) break
+        }
+        carregamento.passo("Acendendo as luzes", 0.92)
+        // Every material and shadow compiled now, not on the first frames on the air.
+        try {
+          render.compile(cena, camera)
+        } catch {
+          // A lost context: the first frames compile it.
+        }
+        carregamento.pronta()
+      }
+      prepararConsultorio()
 
       // ?demo: sample people talking, some more than others.
       if (params.has("demo")) {

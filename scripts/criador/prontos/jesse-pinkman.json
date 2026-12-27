@@ -1,0 +1,75 @@
+{
+  "v": 1,
+  "pele": "#f2c19c",
+  "corpo": {
+    "forte": 0.22,
+    "altura": 0.96,
+    "compacto": 1.38,
+    "pernas": 0.28
+  },
+  "rosto": {
+    "olhos": "puxado",
+    "iris": "simples",
+    "sobrancelha": "marcada",
+    "nariz": "traco",
+    "boca": "larga",
+    "marcas": [
+      "bigode-curto",
+      "cavanhaque-curto",
+      "olheiras"
+    ],
+    "corOlhos": "#5488a1",
+    "corSobrancelha": "#7d543b",
+    "olhosTam": 0.04,
+    "queixo": -0.32,
+    "bochecha": -0.28
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-raspado",
+      "cores": [
+        "#8c593c",
+        "#643e30"
+      ]
+    },
+    "chapeu": {
+      "id": "gorro-de-dobra",
+      "cores": [
+        "#282631",
+        "#3b3843"
+      ]
+    },
+    "pescoco": {
+      "id": "capuz-abaixado",
+      "cores": [
+        "#b32428",
+        "#761725",
+        "#ffe5b3"
+      ]
+    },
+    "cima": {
+      "id": "jaqueta-ampla",
+      "cores": [
+        "#d33428",
+        "#811a24",
+        "#f7d7ac"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#3d536e",
+        "#2a3349"
+      ]
+    },
+    "pes": {
+      "id": "tenis",
+      "cores": [
+        "#ece6d8",
+        "#d13d28"
+      ]
+    }
+  },
+  "livre": [],
+  "gorroAutomatico": false
+}

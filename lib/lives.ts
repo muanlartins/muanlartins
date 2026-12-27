@@ -28,6 +28,10 @@ export interface Live {
   length?: string
   summary: L10n
   chapters: Chapter[]
+  /** A co-stream day's VOD is an edit of the recording (scripts/vod.py): its stretches, [from, to] seconds of the
+   * recording, in order. The chapters and transcript are already on the edit's clock; this maps what's kept by wall
+   * clock (a viewers' game in the Museu: lib/disputas.ts, naLive). */
+  edicao?: [number, number][]
   /** Only for YouTube (scripts/youtube.py, scripts/thumb.py); the site doesn't show it: the video's title when
    * Luan wrote one, the frame and hook picked for its thumbnail, and when it goes public when held back (ISO with
    * offset; the live stays off the site until then: lib/lives-files.ts). */
@@ -74,4 +78,15 @@ export function stretches(live: Live, length: number) {
   const switches = live.chapters.flatMap((chapter) => (chapter.game ? [{ game: chapter.game, at: seconds(chapter.at) }] : []))
   const starts = [...(live.game && switches[0]?.at !== 0 ? [{ game: live.game, at: 0 }] : []), ...switches]
   return starts.map((start, index) => ({ game: start.game, from: start.at, to: Math.max(start.at, starts[index + 1]?.at ?? length) }))
+}
+
+/** A second of the recording → the same moment in an edited VOD (`Live.edicao`), or null outside its stretches. A
+ * moment just before a stretch (up to `folga` s) starts with it. */
+export function naEdicao(edicao: [number, number][], t: number, folga = 60) {
+  let at = 0
+  for (const [from, to] of edicao) {
+    if (t >= from - folga && t < to) return Math.round(at + Math.max(0, t - from))
+    at += to - from
+  }
+  return null
 }

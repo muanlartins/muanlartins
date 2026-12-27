@@ -1,14 +1,14 @@
 "use client"
 
-import { CassetteTape, Check, Crown, Eye, EyeOff, Flag, Flame, Heart, Mountain as Peak, Search, Star, type LucideIcon } from "lucide-react"
+import { CassetteTape, Check, Crown, Flag, Flame, Heart, Mountain as Peak, Search, Star, type LucideIcon } from "lucide-react"
 import Link from "next/link"
-import { useState, type ReactNode } from "react"
+import type { ReactNode } from "react"
 import { Strawberry } from "@/components/site/celeste/glyphs"
 import { LearningAccount, HandMark, LearningByHand, LearningState } from "@/components/site/celeste/learning-hand"
 import { Mountain } from "@/components/site/celeste/mountain"
 import { RankHeader } from "@/components/site/roadmap/rank-header"
 import { shortDate } from "@/components/site/ranked/format"
-import { Badge, Choice, Lattice, Section, cardClass } from "@/components/site/ui"
+import { Badge, Lattice, Section, cardClass } from "@/components/site/ui"
 import { Timeline } from "@/components/ui/timeline"
 import { ACHIEVEMENTS, EXTRAS, STAGES, type Need, type Stage, type StageIcon, type Step } from "@/content/celeste"
 import { needLabel } from "@/components/site/celeste/learning"
@@ -22,20 +22,15 @@ const T = {
   finished: "Tudo feito. Valeu, galera!",
   steps: (done: number) => `${done} de ${TOTAL_STEPS} passos`,
   stage: (n: number) => `Etapa ${n}`,
-  spoilers: "Mostrar spoilers",
-  hide: "Esconder spoilers",
-  hidden: "Os segredos ficam escondidos até eu achar.",
   fundamentals: "O que eu quero aprender aqui",
   cuts: (n: number) => (n === 1 ? "1 recorte" : `${n} recortes`),
   deaths: (n: number) => `${n.toLocaleString("pt-BR")} ${n === 1 ? "morte" : "mortes"}`,
   hearts: (has: number, need: number, what: string) => `${Math.min(has, need)} de ${need} corações ${what}`,
   platinum: "Platina",
   platinumLine: "As 32 conquistas do jogo, contadas de novo nesta run, do zero.",
-  secret: "Conquista secreta",
   extras: "O que mais tem de Celeste",
   extrasLine: "O save não conta esses, então eu marco na mão. Ficam fora dos passos e da platina.",
   others: "Os outros jogos",
-  extraSecret: "Segredo",
   done: "Feito: ",
   missing: "Falta: ",
 }
@@ -65,8 +60,8 @@ export interface TopicRow {
 /**
  * The climb: the mountain with where he is, his numbers (`stats`), then the stages on the fundamentals' rail, each
  * with its steps by chapter and what he's learning in it, and the platinum. His save fills all of it, so unlike the
- * fundamentals' nothing here is the visitor's to mark; theirs is only whether spoilers show. A chapter he finished links
- * its page of the story (story-page.tsx). What he's learning is the
+ * fundamentals' nothing here is the visitor's to mark. Everything shows, secrets included (Luan, 2026-12-06: an open
+ * guide, no spoilers hidden). A chapter with a page of the story links it (story-page.tsx). What he's learning is the
  * one thing he can also set by hand (learning-hand.tsx).
  */
 export function Climb({
@@ -80,12 +75,11 @@ export function Climb({
   save: Save
   topics: TopicRow[]
   lives: Record<string, string>
-  /** Each finished chapter's page of the story, by its id in the save. */
+  /** Each chapter's page of the story, by its id in the save. */
   chapters: Record<number, string>
   stats: ReactNode
   path: string
 }) {
-  const [spoilers, setSpoilers] = useState(false)
   const fills = fillsOf(save)
   const current = currentRank(fills)
   const next = nextStep(save)
@@ -102,7 +96,7 @@ export function Climb({
               <>
                 <p className="eyebrow text-klein-claro">{T.now}</p>
                 <p className="text-2xl font-medium tracking-[-0.02em]">{chapterName(next.step.area)}</p>
-                <p className="text-[15px]">{stepName(next.step, save, spoilers)}</p>
+                <p className="text-[15px]">{stepName(next.step, save)}</p>
                 <a href={`#${next.stage.id}`} className="inline-block text-[13px] text-klein-claro underline-offset-4 hover:underline focus-visible:outline-paper">
                   {T.stage(current + 1)} · {titles[current].title}
                 </a>
@@ -119,18 +113,6 @@ export function Climb({
       {stats}
 
       <section className="mt-16">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <p className="max-w-[24rem] text-[15px] leading-[1.6] text-muted">{T.hidden}</p>
-          <Choice
-            size="sm"
-            on={spoilers}
-            onClick={() => setSpoilers(!spoilers)}
-            icon={spoilers ? <EyeOff aria-hidden className="h-4 w-4" /> : <Eye aria-hidden className="h-4 w-4" />}
-          >
-            {spoilers ? T.hide : T.spoilers}
-          </Choice>
-        </div>
-
         <Timeline
           fills={fills}
           current={current}
@@ -143,7 +125,6 @@ export function Climb({
               <StageBody
                 stage={stage}
                 save={save}
-                spoilers={spoilers}
                 lives={lives}
                 chapters={chapters}
                 next={next?.step.key}
@@ -162,7 +143,7 @@ export function Climb({
               <li key={achievement.id} className={cn("flex items-center gap-2 px-2.5 py-2 text-[13px] leading-snug", earned ? "bg-klein text-paper" : "bg-klein/[0.06] text-ink")}>
                 <Box on={earned} />
                 <span className="sr-only">{earned ? T.done : T.missing}</span>
-                {achievement.secret && !earned && !spoilers ? T.secret : achievement.name}
+                {achievement.name}
               </li>
             )
           })}
@@ -176,7 +157,7 @@ export function Climb({
             <ul className="grid gap-1.5 sm:grid-cols-2">
               {EXTRAS.filter((extra) => !!extra.other === other).map((extra) => (
                 <li key={extra.id}>
-                  <HandMark id={extra.id}>{extra.secret && !spoilers ? T.extraSecret : extra.text}</HandMark>
+                  <HandMark id={extra.id}>{extra.text}</HandMark>
                 </li>
               ))}
             </ul>
@@ -189,8 +170,8 @@ export function Climb({
 }
 
 /** The next step by itself, away from its row: "Morango dourado do lado B". */
-function stepName(step: Step, save: Save, spoilers: boolean) {
-  return (!(step.secret && !spoilers) && step.next) || stepText(step, save, spoilers)
+function stepName(step: Step, save: Save) {
+  return step.next || stepText(step, save)
 }
 
 function StageDot({ reached }: { reached: boolean }) {
@@ -216,7 +197,6 @@ function StageHeader({ stage, n, title, save, ahead }: { stage: Stage; n: number
 function StageBody({
   stage,
   save,
-  spoilers,
   lives,
   chapters,
   next,
@@ -224,7 +204,6 @@ function StageBody({
 }: {
   stage: Stage
   save: Save
-  spoilers: boolean
   lives: Record<string, string>
   chapters: Record<number, string>
   next?: string
@@ -264,7 +243,7 @@ function StageBody({
               <ul className="flex flex-wrap gap-1.5">
                 {steps.map((step) => (
                   <li key={step.key}>
-                    <StepChip step={step} save={save} spoilers={spoilers} lives={lives} next={step.key === next} />
+                    <StepChip step={step} save={save} lives={lives} next={step.key === next} />
                   </li>
                 ))}
               </ul>
@@ -312,7 +291,7 @@ function Box({ on }: { on: boolean }) {
 }
 
 /** A step: Klein once the save has it (a link to the live it was done in), ringed when it's the next. */
-function StepChip({ step, save, spoilers, lives, next }: { step: Step; save: Save; spoilers: boolean; lives: Record<string, string>; next: boolean }) {
+function StepChip({ step, save, lives, next }: { step: Step; save: Save; lives: Record<string, string>; next: boolean }) {
   const fact = save.done[step.key]
   const href = fact?.live ? lives[fact.live] : undefined
   const title = fact?.date ? `Feito ${href ? "na live de" : "em"} ${shortDate(fact.date)}` : undefined
@@ -325,7 +304,7 @@ function StepChip({ step, save, spoilers, lives, next }: { step: Step; save: Sav
     <>
       <Box on={!!fact} />
       <span className="sr-only">{fact ? T.done : T.missing}</span>
-      {stepText(step, save, spoilers)}
+      {stepText(step, save)}
       {title && <span className="sr-only">, {title}</span>}
     </>
   )

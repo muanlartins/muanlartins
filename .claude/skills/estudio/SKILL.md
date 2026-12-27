@@ -53,7 +53,7 @@ Luan points at reels he likes, measure them (cuts per second, layout, captions, 
   your assets there, never in a shared folder), its long cuts in `Cortes\`. What every short reuses (the outro,
   `figurinhas`, `clipes`) is in `Videos\Partes\Shorts\`; `Videos\Shorts\` holds only the studio's takes and their
   edits (`prontos`).
-- The live's folder (after `depois-da-live`): `C:\Users\muanl\Videos\Lives\<date>\` with
+- The live's folder (after `depois-da-live`): `D:\Videos\Lives\<date>\` (the recordings HD since 2026-12-11) with
   `<hh-mm-ss> Live.mp4` (1080p60, webcam and overlays baked in at the bottom-left, tracks 1 Tudo, 2 Microfone,
   3 Jogo, 4 Discord), `<hh-mm-ss> Câmera.mkv` (the webcam alone), `<hh-mm-ss> Jogo.mp4` (the game alone, from
   11-06 on: what the studio plays for shorts and commented videos, so Luan's camera goes on top only once) and `Replays\Partida NN - ….replay`.
@@ -73,7 +73,7 @@ Luan points at reels he likes, measure them (cuts per second, layout, captions, 
 ## RLR's studio (`~/repos/rlr`, `src/studio/`)
 
 Published at muanlartins.com.br/rlr (also locally: `./run.sh` in `~/repos/rlr`, port 5180). Luan's way in:
-**"Open a lives folder…"** on RLR's first page, pointed once at `Videos\Lives` (the browser remembers it; each visit is
+**"Open a lives folder…"** on RLR's first page, pointed once at `Videos\Lives` (`D:\Videos\Lives` since 2026-12-11: picked again then; the browser remembers it; each visit is
 one click, "Open Lives", to allow reading it). It lists each day's matches from the `Replays` names; a click
 opens that match's replay, the day's recording and the studio, already in step, and ‹ › go to the day's other
 matches. So `depois-da-live` filing the folder is what makes a live show up there. (Opening a replay and adding
@@ -298,6 +298,32 @@ square below, Live.mp4 the clock) with the edit turned up. First one: "a bang do
 `scripts/roteiros/2026-11-09-phoenix.json` (the template; its docstring-like keys are in `destaque.py`'s header):
 Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Shorts\2026-11-09 destaque - a bang do Phoenix.mp4`.
 
+### Every live reel's hook and story (Luan, 2026-12-13; the content analysis)
+
+Luan, 12-14: "A gente precisa de bons ganchos especialmente lá" — the post-live makes the reels, so these rules
+are checked on every reel before it's rendered, and the roteiro's `titulo` (the hook) is written against them.
+Analysis behind them: the dashboard https://claude.ai/artifact/P7YMBvmoW32Nv3CDxJxa6B (12-13) plus Instagram's
+numbers on 12-14 — redo it now and then (memory `analise-conteudos`) and update this list with what changed.
+
+- **Length 25-40 s** (~30 s). Never a part 1 / part 2.
+- **The hook is a question or a promise, never a label.** "Essa partida vai ter 17 gols", "Tinha um bot na partida
+  da torcida", "Ele é bronze. Ninguém acredita" — not "Campeonato dos viewers" or "A live agora vira podcast".
+  Two to four words a line, readable with the sound off, over a picture already in motion at frame 0.
+- **The proof is on screen in the first second**: the counter ("GOL 1 DE 17"), the score, the rank emblem, the
+  chat line with its author — the thing that makes the promise believable.
+- **A person is the protagonist, with something at stake.** On Instagram (11-07 → 12-14), stories with a person
+  (the ex-SSL 11.2k views / 30 s watched, the bronze nobody believed 3.0k / 29 s, the bot in the viewers' match
+  2.9k / 34 s, boquinha gamer 4.6k / 21 s) beat showing the live's features (Natal na live 407 / 14 s, psicólogo
+  253 / 11 s, "Eu fiz isso pra minha live" 323 / 13 s, palhaçadas 294 / 11 s). A viewer is a character in the
+  story (who lost, who doubted, who won), never decoration for a new feature. Feature-tour reels only when the
+  feature itself is the story's punchline.
+- **Average watch time is the number that follows views**: reels watched under ~15 s stayed under ~1k views. The
+  hook has to hold past the first 3 s, the payoff lands at the end, no outro.
+- **Before rendering**, look at a 3-frame sheet of the first 3 s of each reel (frames 10, 60, 150) and check the
+  rules above; say in the report which reels break one and why.
+- Variance is huge (near-identical reels differ 10-17× in the @robertmckeaveney study): judge the format over
+  several reels, never one.
+
 - **Shape:** the hook first (the IRL bang, "Quer que faça a bang? Puf!", under the title "BANGANDO DE PHOENIX IRL"
   slammed in on the game's half), then the moments in the live's order, each whole enough to read (2-5 s, a
   stretch never chopped into beats): the bang in the game and on the camera at once and the kill, "olha o bang" and
@@ -450,7 +476,9 @@ Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Sh
     flickering the camera's half and a `zap`.
   - **Names on screen:** I blurred the opponents' rows, the goal cards and the notices; Luan, 11-20: "não precisa
     omitir os jogadores do outro time igual você fez não! Esquece isso." The game's own screens stay as they are in
-    shorts (`borrar` is still there for something that really must go).
+    shorts (`borrar` is still there for something that really must go). **Never blur a player's name in a reel**:
+    on 12-14 I did it again (the TAB scoreboard, from `destaque.py`'s old doc), Luan: "por que caralhos você tapou
+    o nome das pessoas"; that reel was discarded.
   - **His verdict (11-20):** the drawn stickers of him ("esses diagramas meus cabeludos… ficou horrível", "odiei o meu
     desenho") are out; the ideas around them were right (the shock's sound, flicker and swapping picture:
     "excelente"). He wants current memes, the stickers and formats people use on Reels/TikTok (deal-with-it glasses,
@@ -565,7 +593,53 @@ Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Sh
     the last goal) over a synthesized beat, a 1/2/3 meter. A skill with no ending of its own goes into another reel
     as its climax.
   - **A gag can run longer** when it's good (the sub "de presente" with his fake surprise: the whole bit).
-- **Still open:** music (none yet); the outro's effect on retention once a few shorts have their numbers.
+- **The 12-01 reels (mukkinhas; Natal na live; the swimming lesson, `2026-12-01-*`), one agent each on a shared brief
+  (`~/.cache/muanlartins/ferramentas/brief-shorts-<date>.md`):** Luan on the swimming one, a story he told with the
+  speed flip as its proof, drawn as a pool animation: "ficou perfeito. Sério mesmo, surpreendente". What else:
+  - **Who said a line is checked on the audio before it's credited.** The Diamante 1 "veredito" was Duolingo's
+    (Grand Champion); I moved it to Luan after reading only Duolingo's question in the chat, and Luan: "Quem
+    profetizou foi o Duolingo, não eu". Don't move a credit the agent got right on a partial read.
+  - **The Santa hat over the Klein wall comes out purple** through `hd_camera` (red and the Klein are equally
+    bright, and the box's top 72 rows are left out for a rank plate): take the hat's region from the live's box by
+    colour (the red cone with the white fur and pompom touching it), opaque, from every row of the box, as the
+    modules `2026-12-01-natal.py`/`-natacao.py` do. Check the hat on a frame beside the live's box.
+  - **A title's hat sits on its first letter's corner,** the brim on the letter's top bar, at the same tilt and size
+    on every title of the reel (Luan: on "FELIZ NATAL" it was "mal posicionado").
+  - **The box and Câmera.mkv:** the box runs ~0.05 s behind, wobbling; match each frame for the mask, composite the
+    frame synced to the sound, and drop small mask blobs (a mouth, an eyelid) so his face never shows twice. Câmera.mkv
+    already has the "muanlartins" plate. Conversa's camera box that day was 1024×576 at (64,64); Sorteio's 640×360.
+  - **Whisper on a reel:** it drops whole phrases and its word timings drift on long windows: write the captions
+    (`palavras`), blank whisper's (`corrigir`), split long lines into back-to-back `seco` stretches at the mic's pauses.
+  - **Craft:** Space Grotesk has no ✓ (draw it); the captions sit at y 840, so lower-half art starts below ~900; cut
+    each drawn layer to its own size before blending (whole-frame layers made a module 4× slower); preview one frame
+    through the module before a ~30 min render; the live's demolitions have no explosion sound, so add booms.
+- **The 12-11 reels (oito-a-nove, qualidade, podcast-pix, sala-de-aula, campeonato; reviewed 12-13), short: under
+  45 s, ~30 s preferred.** Luan on podcast-pix: "PERFEITO… Viu como você consegue fazer um bom reels sem usar minha
+  câmera?!" What they settled:
+  - **A feature reel is his audio with the feature rendered over it**, with the real characters (the current pages
+    captured headless, not the live's old picture): podcast-pix and sala-de-aula ("capturou a ideia bem de usar minha
+    voz e sobrepor uma demonstração inteligente"). The window 4:5, 1080×1350, crops at 1.25× of 1920×1080 captures.
+  - **Headless page captures run on a paused clock** (`page.clock.pause_at`, then `run_for` one frame per shot, every
+    iframe on it too): with the wall clock, each screenshot's ~100 ms leaked into the page and animations ran 6–24×
+    fast, the board's lines reset between batches. Accelerated 2D canvas off (Mesa's d3d12 crashed).
+  - **No stamps, ever** (Luan: "odeio esse efeito de texto… como se fosse um carimbo"): the brand's plates (white with
+    Klein letters) for words on screen.
+  - **His camera only while his voice plays** ("mostrar minha cara enquanto eu estou falando mas não colocar minha
+    voz é esquisito"); goal-only stretches get the game full with a big scoreboard instead.
+  - **A goal montage's rhythm:** 3–4 goals back to back at ~1 s each, then one play in focus (~5 s, his line), then
+    another burst, the score rolling up top; soft transitions (a 45° light band with a soft whoosh), a short intro
+    line ("Essa partida vai ter 17 gols…"), music, and tension built into the decisive one.
+  - **No sped-up or spliced walks** (sala-de-aula: Leila's sped-up walk and neilahm's back-and-forth): cut straight to
+    the action at normal speed, framed wide.
+  - **A cut stretch that says nothing goes** (campeonato: JK's silent play, a bracket talk with his camera covered).
+  - **Sound (oito-a-nove, three rounds):** check the live's game track before using it: 12-11's is harsh all live
+    (saturated before OBS) and sounded "ridículo, estourado, esquisito", under his voice too, so that reel has his
+    mic alone (`"som": "mic"`) with music and our hits; quick goal cuts of the game's own sound chop every explosion
+    (let it ring under the next cut, or leave it out); our booms, thuds and music stay above ~110 Hz; **never
+    process his voice** (no limiter, no compression: `"linear": true` raises the whole by one gain even if the reel
+    ends quieter); and before showing a reel compare its band balance (<150 Hz, >4 kHz) with an approved one, not
+    only its LUFS and peak.
+- **Still open:** the outro's effect on retention once a few shorts have their numbers.
 
 **The effects-heavy edit (`scripts/cortes.py`, rejected 11-11):** five picks chopped into 14 stretches in 34 s,
 freezes, stamps, title cards, a sound effect on most beats, all ~1 s out of sync from the mistake above (its sync
@@ -582,8 +656,8 @@ shears frames when the crop width is odd.
   late afternoon/evening for Brazil, and a game's short on the day of that game's live, a few hours before
   (11-09: Valorant's aim short Mon 18:00, before the 21:00 Valorant live; affiliate Tue 18:00; 11-12: RLR's "Jogar o
   replay" Thu 12:00, before the 14:30 Rocket League live, at lunch). Times in Brasília.
-- **YouTube:** the upload is Luan's, in Studio, as private (an unverified app's uploads stay locked private). He
-  gives the ids; each short has `content/videos/<date>-<slug>.json` (id, title ending in the game's hashtag,
+- **YouTube:** `youtube.py` uploads it (since 2026-12-13; until then Luan did, in Studio). Each short has
+  `content/videos/<date>-<slug>.json` (`"id": ""` until the upload writes it, title ending in the game's hashtag,
   description with the site page of the subject, Twitch, the Discord (`https://discord.gg/q5qxT7Pw2E`, as "A comunidade
   no Discord") and the site, tags, `publish_at` ISO with -03:00), then
   `scripts/.venv/bin/python scripts/youtube.py video content/videos/<file>.json --dry-run`, then without
@@ -591,22 +665,20 @@ shears frames when the crop width is odd.
   him gets `"synthetic": true` (YouTube's altered-content label; 11-24's, Luan's call). Titles: 100 characters at most.
   Link `/canal/lives`, not the live's own page: a live whose VOD is scheduled stays off the site until a build after
   its `publish_at` (`lib/lives-files.ts`), so the page is a 404 while the reels go out (11-24's, fixed after the fact).
-- **Instagram:** scheduled in Meta Business Suite in Luan's own browser (Brave, signed in). Since 11-12 that needs
-  no handoff: from WSL, run the Windows Claude Code headless with only the Claude in Chrome tools,
-  `cd /mnt/c/Users/muanl && ./.local/bin/claude.exe -p --chrome --permission-mode bypassPermissions --tools ""
-  --output-format text "<task>"` (from a Windows folder; the permission mode lets it answer the extension's site
-  prompts as his interactive sessions do, and `--tools ""` leaves it nothing but the browser). Tell it to close the
-  tabs it opens and to **stop before the final button** (Agendar, Compartilhar, Publicar) and report; the click is
-  Luan's OK. Caption with "link na bio" instead of URLs, same times as YouTube. Several reels at once (11-26,
-  Luan: no back and forth per reel): one run opens a Reel composer tab per reel with its caption pasted (the field is
-  there before any video) and leaves the tabs open; Luan attaches each video and cover and schedules. The date and
-  time can't be set ahead: the composer's Share step, where scheduling is, opens only once a video is attached (11-28),
-  so the run's report gives each tab's date and time for him (or a run waits in the tab while he attaches, then sets it). Do it all in that one run: a later run can't reach the tabs (each run sees only its own
-  tab group; on 11-26 a second run to set the times found none, and Luan set them by hand).
-  The composer ticks the Facebook Page too: tell him, it's his call. A run that lands on the Meta login page stops:
-  he signs in, then run it again. The same route reads YouTube Studio
-  (checked 11-12: the scheduled short, signed in). The old handoff files (`Downloads\handoff-instagram-<…>.md`,
-  `Videos\Shorts\prontos\para-postar.md`) hold the steps if a session in Windows does it instead.
+- **Instagram and the Facebook Page** (since 2026-12-06, Luan: "eu cansei" of attaching by hand): no browser.
+  `scripts/.venv/bin/python scripts/instagram.py agendar content/videos/<date>-<slug>.json … --dry-run`, then without:
+  the same records as YouTube's, the same `publish_at`, the caption from the title and the description's first
+  paragraph with "link na bio" (its docstring). The Page's reel is scheduled natively (it shows in Business Suite's
+  planner); Instagram's API can't schedule, so the reel and its cover go to the stack `muanlartins-instagram`'s bucket
+  (`infra/instagram.yml`) and an EventBridge Scheduler one-off runs its function at the time (`infra/instagram/`),
+  which publishes and keeps `feitos/<slug>.json`; `"synthetic": true` puts Instagram's AI label on. `listar` shows
+  both sides, `cancelar <slug>` undoes one, `ensaiar <record>` has Meta take a reel without posting it. The file is
+  found by its slug in `Videos\Lives\<date>\Shorts\`, so the reels must still be on disk (don't `--clean` them
+  before). Needs the AWS login (`aws login --profile muanlartins --remote`: the link without `--remote` gave 400 from
+  WSL) and the Meta system user's token (`%USERPROFILE%\.config\muanlartins\meta-token.txt`, app "muanlartins
+  publicador" in the portfolio Luan Martins, never expires; `instagram.py configurar` and `implantar` after a new
+  one). The old route (the headless Windows Claude in Brave) failed on 12-05: each run sees only its own tab group,
+  and the extension uploads at most ~10 MB.
 - If something here is missing, the long-running Claude session named `muanlartins` (see `ListAgents`) has the
   history of these routines: ask it with `SendMessage`, then write the answer here.
 
@@ -622,7 +694,7 @@ become chapters. "Back to the live's OBS" afterwards. Recordings land in `Videos
 (`<date> <time> comentado.mp4`, CQP 20). The edit: `python3 scripts/comentado.py "<take>" --gancho 17:14.6-17:22.2
 [--bip a-b] [--capitulo "17:15 O gol"]` (dry run first, then `--apply`) puts Luan's hook, the intro, the take trimmed
 to his speech and the outro together in `Videos\Comentados\prontos`, at -14 LUFS, and prints the chapters for the
-description. Luan picks the hook; the upload is his, in Studio.
+description. Luan picks the hook; `youtube.py video` uploads it (a record with no id).
 
 Luan runs the studio in **Brave** (OBS's "Estúdio" sound source captures brave.exe since 11-06; before that it
 pointed at Edge and the first takes came out without the game). If a take's track 3 is silent anyway,

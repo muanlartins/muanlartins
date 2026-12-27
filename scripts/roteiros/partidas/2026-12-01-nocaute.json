@@ -1,0 +1,21 @@
+{
+  "data": "2026-12-01",
+  "nome": "nocaute",
+  "partidas": [1, 2, 3, 4],
+  "trechos": {
+    "1": ["0:30:13", "0:34:12", "Vitória 4-1"],
+    "2": ["0:35:19", "0:36:09", "Vitória 1-0"],
+    "3": ["0:40:19", "0:45:39", "Derrota 0-1"],
+    "4": ["0:48:00", "0:52:50", "Eliminados"]
+  },
+  "modo": "4v4 casual",
+  "capitulos": {
+    "1": "O Duolingo dando porrada em todo mundo",
+    "2": "Os mesmos caras de novo",
+    "3": "Jogando fora de casa",
+    "4": "Vale tudo: isso não é Rocket League"
+  },
+  "titulo": "Isso não é Rocket League: testei o modo vale tudo",
+  "descricao": "Casual 4v4 com a torcida, os adversários desistindo, e no fim o modo vale tudo, onde o objetivo é derrubar todo mundo da arena.",
+  "publicar": "2026-12-09T15:00:00-03:00"
+}

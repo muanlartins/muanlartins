@@ -1,0 +1,127 @@
+{
+  "v": 1,
+  "pele": "#e2b48c",
+  "corpo": {
+    "feminino": 0.35,
+    "forte": 0.3,
+    "cheinho": 0,
+    "altura": 1,
+    "cabeca": 1
+  },
+  "rosto": {
+    "olhos": "fino",
+    "iris": "simples",
+    "sobrancelha": "brava",
+    "cilios": "nenhum",
+    "nariz": "nenhum",
+    "boca": "presinha",
+    "marcas": [],
+    "corOlhos": "#3b2a20",
+    "corSobrancelha": "#1c1c24"
+  },
+  "pecas": {
+    "cabelo": {
+      "id": "cabelo-raspado",
+      "cores": [
+        "#1c1c24",
+        "#1c1c24"
+      ]
+    },
+    "cima": {
+      "id": "manga-longa",
+      "cores": [
+        "#252a3a",
+        "#1b1f2c"
+      ]
+    },
+    "baixo": {
+      "id": "calca",
+      "cores": [
+        "#1b1f2c",
+        "#1b1f2c"
+      ]
+    },
+    "pes": {
+      "id": "bota-dobrada",
+      "cores": [
+        "#14161e",
+        "#252a3a"
+      ]
+    },
+    "chapeu": {
+      "id": "capuz",
+      "cores": [
+        "#252a3a",
+        "#1b1f2c"
+      ]
+    },
+    "pescoco": {
+      "id": "lenco-pescoco",
+      "cores": [
+        "#c8302b"
+      ]
+    }
+  },
+  "livre": [
+    {
+      "forma": "esfera",
+      "osso": "cabeca",
+      "pos": [
+        0,
+        0.02,
+        0.075
+      ],
+      "rot": [
+        0,
+        0,
+        0
+      ],
+      "esc": [
+        0.175,
+        0.105,
+        0.11
+      ],
+      "cor": "#1b1f2c"
+    },
+    {
+      "forma": "toro",
+      "osso": "cabeca",
+      "pos": [
+        0,
+        0.215,
+        0.0
+      ],
+      "rot": [
+        90,
+        0,
+        0
+      ],
+      "esc": [
+        0.19,
+        0.19,
+        0.03
+      ],
+      "cor": "#c8302b"
+    },
+    {
+      "forma": "cubo",
+      "osso": "cabeca",
+      "pos": [
+        0,
+        0.215,
+        0.175
+      ],
+      "rot": [
+        -14,
+        0,
+        0
+      ],
+      "esc": [
+        0.07,
+        0.03,
+        0.01
+      ],
+      "cor": "#b9c0cc"
+    }
+  ]
+}

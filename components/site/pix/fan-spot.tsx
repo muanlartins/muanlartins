@@ -30,7 +30,7 @@ export function FanSpot({
       <div className="absolute bottom-2 left-1/2 -translate-x-1/2">
         {login ? (
           // Whoever has no fan saved gets the one their login gives them; until the profiles answer, a silhouette.
-          <Torcedor3D aparencia={fans?.[login] ?? null} login={login} aguardando={!fans} className={s.fan} />
+          <Torcedor3D quadro="cabeca" aparencia={fans?.[login] ?? null} login={login} aguardando={!fans} className={s.fan} />
         ) : (
           <span className={cn("mb-1 grid place-items-center rounded-full bg-klein/15 font-medium text-klein", s.initial)}>
             {(name || "?").trim().charAt(0).toUpperCase()}

@@ -1,0 +1,14 @@
+{
+  "data": "2026-12-11",
+  "nome": "sete-gols",
+  "partidas": [1, 2, 3],
+  "fim": { "2": "33:28" },
+  "capitulos": {
+    "1": "Partida 1: começo frio",
+    "2": "Partida 2: 7 gols meus, e o 5 a 1 virou 8 a 9",
+    "3": "Partida 3: o Duolingo entra no duo, vitória na prorrogação"
+  },
+  "titulo": "Fiz 7 gols e mesmo assim perdi",
+  "descricao": "2v2 ranqueado no Champion 1. Na segunda partida eu fiz 7 gols e 5 defesas, abrimos 5 a 1 e eles viraram pra 9 a 8 na prorrogação. Na terceira o Duolingo entrou no duo e a primeira vitória veio na prorrogação.",
+  "publicar": "2026-12-24T12:00:00-03:00"
+}

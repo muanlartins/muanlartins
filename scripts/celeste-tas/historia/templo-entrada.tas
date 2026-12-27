@@ -1,0 +1,9 @@
+# História: templo-entrada (still for its story page): the temple's door, Theo's first box of CH5_ENTRANCE
+# Picture: update 300 of the take (TAS frame 421), entrada.webp.
+console load 5 -150 84
+   1
+
+#Start
+ 120
+  10,R
+ 420

@@ -1,6 +1,7 @@
 import { ArrowRight, Medal } from "lucide-react"
 import Link from "next/link"
 import { CodeChip, Callout, DefList, DocPage, DocSection, docsLinks } from "@/components/site/docs"
+import { ChannelOrigins } from "@/components/site/profile/sigma-origins"
 import { cardClass } from "@/components/site/ui"
 import { channel } from "@/content/channel"
 import { channelPath } from "@/lib/channel"
@@ -35,6 +36,7 @@ export function SigmaPage() {
   const { tiers, valorantGold } = sigmaRules()
   const toc = [
     { id: "como-ganhar", title: S.earn.title },
+    { id: "de-onde-vem", title: S.origins.title },
     { id: "ranks", title: S.ranks.title },
     { id: "pra-que-servem", title: S.uses.title },
     { id: "onde-ver", title: S.where.title },
@@ -68,7 +70,11 @@ export function SigmaPage() {
         </Callout>
       </DocSection>
 
-      <DocSection id="ranks" n={2} title={S.ranks.title} description={S.ranks.text}>
+      <DocSection id="de-onde-vem" n={2} title={S.origins.title} description={S.origins.yours}>
+        <ChannelOrigins />
+      </DocSection>
+
+      <DocSection id="ranks" n={3} title={S.ranks.title} description={S.ranks.text}>
         <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {tiers.map((tier) => (
             <li key={tier.id} className={cn(cardClass, "flex flex-col items-start gap-3 p-5")}>
@@ -87,7 +93,7 @@ export function SigmaPage() {
         {valorantGold != null && !isArchived("valorant") && <p className="mt-4 max-w-[38rem] text-[13px] leading-[1.5] text-muted">{S.ranks.valorant.replace("{n}", number.format(valorantGold)).replace(" Σ", "\u00a0Σ")}</p>}
       </DocSection>
 
-      <DocSection id="pra-que-servem" n={3} title={S.uses.title}>
+      <DocSection id="pra-que-servem" n={4} title={S.uses.title}>
         <DefList
           items={[
             { key: "rank", term: term(S.uses.rank.term), detail: S.uses.rank.text },
@@ -119,7 +125,7 @@ export function SigmaPage() {
         </Callout>
       </DocSection>
 
-      <DocSection id="onde-ver" n={4} title={S.where.title}>
+      <DocSection id="onde-ver" n={5} title={S.where.title}>
         <DefList
           items={[
             {

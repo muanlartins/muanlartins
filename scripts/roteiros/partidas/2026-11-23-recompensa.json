@@ -1,0 +1,17 @@
+{
+  "data": "2026-11-23",
+  "nome": "recompensa",
+  "titulo": "Só saio daqui com a recompensa de Champion",
+  "descricao": "Uma derrota por 4 a 0, a resposta por 4 a 0 e uma vitória na prorrogação, com o Naevvo no time.",
+  "partidas": [
+    6,
+    7,
+    8
+  ],
+  "capitulos": {
+    "6": "Esses caras já são melhores",
+    "7": "Jogando xadrez com os caras",
+    "8": "Vitória na prorrogação"
+  },
+  "publicar": "2026-11-26T12:00:00-03:00"
+}

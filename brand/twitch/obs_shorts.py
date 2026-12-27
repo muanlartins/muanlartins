@@ -25,10 +25,12 @@ CAMERA = "Camera (NVIDIA Broadcast):"
 # frame's bottom edge (he sits low in it). A filter on the source, first, so the scenes, the effects' zoom and the
 # camera's own recording all get the framed picture. public/stream/filtros.html takes the same as ?zoom/?foco.
 # 1.5× (from 1.75×, 2026-11-08) leaves room for the background's lockup over his head. In pixels of the camera as
-# OBS opens it: "Câmera" keeps the device's default, which is 1920×1080 at 30 fps (OBS's log, "[DShow Device:
-# 'Câmera'] settings updated"). From 2026-11-12 to 12-01 Live's crop was 207, 240, 220, 0, worked out for a 1280×720
-# camera OBS never had: the live showed him at about 1.29× while the camera filters (and the Santa hat) drew the
-# 1.5×, so he grew whenever the page drew the camera. Change the camera's resolution and these change with it.
+# OBS opens it: "Câmera" keeps the device's default (OBS's log, "[DShow Device: 'Câmera'] settings updated"), which
+# NVIDIA Broadcast sets: 1920×1080 at 30 fps again since 2026-12-15 (1280×720 at 60 from 2026-12-09 until then, with
+# these times 2/3: 207, 240, 220, which stayed in Live until 2026-12-25 and showed him at about 1.29×). From 2026-11-12 to 12-01 Live's crop was these same numbers while
+# OBS's camera was 1080p: the live showed him at about 1.29× while the camera filters (and the Santa hat) drew the
+# 1.5×, so he grew whenever the page drew the camera. Change the camera's resolution and these change with it (a
+# 720p camera: 207, 240, 220), with OBS closed: a camera that changes size while "Gravar câmera" records crashes OBS.
 CAMERA_CROP = {"relative": True, "left": 310, "top": 360, "right": 330, "bottom": 0}
 
 
@@ -45,7 +47,7 @@ STAGE = 1056  # the studio's picture (RLR's STAGE in src/app.tsx)
 LINE = 6
 TRACK_ALL, TRACK_MIC, TRACK_STUDIO = 1, 2, 4
 OBS = Path("/mnt/c/Users/muanl/AppData/Roaming/obs-studio/basic")
-FOLDER = "C:\\\\Users\\\\muanl\\\\Videos\\\\Shorts"
+FOLDER = "D:\\\\Videos\\\\Shorts"  # the recordings HD since 2026-12-11
 BOUNDS_NONE, BOUNDS_SCALE_OUTER = 0, 3
 TOP_LEFT = 5
 
@@ -174,5 +176,5 @@ if __name__ == "__main__":
     (profile / "basic.ini").write_text(PROFILE, encoding="utf-8")
     (profile / "recordEncoder.json").write_text(json.dumps(ENCODER), encoding="utf-8")
     (OBS / "scenes" / "Shorts.json").write_text(json.dumps(collection, ensure_ascii=False, indent=2), encoding="utf-8")
-    Path("/mnt/c/Users/muanl/Videos/Shorts").mkdir(exist_ok=True)
+    Path("/mnt/d/Videos/Shorts").mkdir(exist_ok=True)
     print(f"Perfil e cenas Shorts escritos em {OBS}; gravações em Videos\\Shorts.")

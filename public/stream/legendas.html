@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Legendas · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: source "Legendas", one browser source on top of every scene without a stand (Começando, Sorteio, Terapia,
+      Aula, Oficina, Podcast, Cinema, Respiração, Já volto, Fim; brand/twitch/obs.py). Luan, 2026-12-15: "as legendas
+      ao vivo devem aparecer em todo lugar possível". Jogo's stand (torcida.html) and the copies of it in Conversa and
+      Campeonato draw their own over the stand. The same captions (legenda.js, from scripts/legenda.py), the same
+      switch (the Partidas dock's "Legendas ao vivo", its "muanlartins-torcida" event) and the same ad breaks (on
+      while one runs, from the Anúncios dock). A band low in the middle of the screen; nothing else, transparent.
+
+      ?demo shows a made-up line every few seconds; l one line, v the real captions on and off.
+    -->
+    <style>
+      html,
+      body {
+        background: transparent;
+      }
+      .legenda {
+        position: absolute;
+        left: 50%;
+        bottom: 56px;
+        z-index: 5;
+        translate: -50% 0;
+        width: fit-content;
+        max-width: 1100px;
+        max-height: calc(2 * 1.25em + 20px);
+        overflow: hidden;
+        margin: 0;
+        padding: 8px 20px 12px;
+        background: rgb(0 20 71 / 0.82);
+        color: var(--klein-claro);
+        font-size: 36px;
+        font-weight: 600;
+        line-height: 1.25;
+        text-align: center;
+        opacity: 0;
+        transition:
+          opacity 0.4s var(--ease),
+          color 0.3s;
+      }
+      .legenda.final {
+        color: var(--paper);
+      }
+      .legenda.visivel {
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="stage"></main>
+    <script src="stream.js"></script>
+    <script src="legenda.js"></script>
+    <script>
+      // The dock's switch, for the stand and this page alike.
+      addEventListener("muanlartins-torcida", ({ detail }) => {
+        if (detail?.tipo === "legenda") Legenda.ligar(!!detail.ligado, detail.fala, detail.em)
+      })
+
+      if (params.has("demo")) {
+        const FRASES = [
+          "Olha essa jogada, eu achei que não ia dar",
+          "Que lance, meu Deus do céu, que lance!",
+          "Calma, gente, é só um anúncio, já já a gente volta pro jogo",
+        ]
+        let i = 0
+        const uma = () => Legenda.mostrar(FRASES[i++ % FRASES.length], true)
+        uma()
+        setInterval(uma, 5000)
+        addEventListener("keydown", (e) => {
+          if (e.key === "l") uma()
+          if (e.key === "v") Legenda.ligar(!Legenda.ligada)
+        })
+      }
+    </script>
+  </body>
+</html>

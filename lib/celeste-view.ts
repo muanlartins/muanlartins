@@ -17,7 +17,7 @@ export function nextStep(save: Save): { stage: Stage; step: Step } | undefined {
   }
 }
 
-/** "7 · O Cume": a chapter by its number and name, which always shows (it's no spoiler). */
+/** "7 · O Cume": a chapter by its number and name. */
 export function chapterName(area: number) {
   const chapter = CHAPTERS.find((each) => each.id === area)!
   return chapter.number ? `${chapter.number} · ${chapter.name}` : chapter.name
@@ -29,8 +29,7 @@ export function placeOf(area: number, side: Side) {
   return !chapter.number || area === 10 ? chapterName(area) : `${chapterName(area)}, lado ${side}`
 }
 
-export function stepText(step: Step, save: Save, spoilers: boolean) {
-  if (step.secret && !spoilers && !save.done[step.key]) return step.secret
+export function stepText(step: Step, save: Save) {
   if (!step.red || save.done[step.key]) return step.text
   const got = save.sides[`${step.area}/A`]?.red ?? 0
   return got ? `${got}/${step.red} morangos` : step.text

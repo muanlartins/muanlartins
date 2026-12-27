@@ -153,7 +153,7 @@ export function Snowfall() {
 }
 
 /** The live's Christmas bulbs (public/stream/stream.js, `acender`): the same five colours. */
-const BULBS = ["#ff4d4d", "#ffd23f", "#3ddc97", "#85a7ff", "#ff9f43"]
+export const BULBS = ["#ff4d4d", "#ffd23f", "#3ddc97", "#85a7ff", "#ff9f43"]
 
 /**
  * A string of Christmas lights hanging under the header, as the live hangs them round the camera: a wire in loops
