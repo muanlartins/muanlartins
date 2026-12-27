@@ -1,0 +1,115 @@
+{
+  "data": "2026-12-13",
+  "nome": "md3-narrada",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "1:50:58",
+      "1:58:17",
+      "Time Duolingo 5-2"
+    ],
+    "2": [
+      "2:00:13",
+      "2:08:37",
+      "Time Paulinho 4-3 na prorrogação"
+    ],
+    "3": [
+      "2:09:44",
+      "2:17:14",
+      "Time Duolingo 6-1"
+    ]
+  },
+  "fim": {
+    "1": "1:58:33.5",
+    "2": "2:09:35.5",
+    "3": "2:18:27"
+  },
+  "modo": "2v2 privada",
+  "capitulos": {
+    "1": "Jogo 1: o time Duolingo sai na frente",
+    "2": "Jogo 2: o gol contra e a prorrogação",
+    "3": "Jogo 3: o jogo decisivo"
+  },
+  "titulo": "Empate com gol contra",
+  "descricao": "narrei a MD3 da torcida",
+  "publicar": "2026-12-29T19:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "fonte": "live",
+        "de": "2:04:04.90",
+        "ate": "2:04:17.50",
+        "titulo": [
+          "JOGO 2: 1 A 3"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "2:04:05.30",
+            "2:04:08.05",
+            "Um chute do Paulinho,"
+          ],
+          [
+            "2:04:08.10",
+            "2:04:10.55",
+            "em um momento inoportuno,"
+          ],
+          [
+            "2:04:10.60",
+            "2:04:14.35",
+            "mukkinhas estava ajeitando as calças lá dentro do gol."
+          ],
+          [
+            "2:04:14.40",
+            "2:04:17.35",
+            "Quando ele viu, a bola já tinha entrado."
+          ]
+        ]
+      },
+      {
+        "fonte": "live",
+        "de": "2:06:05.30",
+        "ate": "2:06:12.20",
+        "titulo": [
+          "3 A 3"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "2:06:05.50",
+            "2:06:12.10",
+            "Cartão vermelho, senhoras e senhores! Gol contra!"
+          ]
+        ]
+      },
+      {
+        "fonte": "live",
+        "de": "2:07:23.10",
+        "ate": "2:07:28.00",
+        "titulo": [
+          "PRORROGAÇÃO"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "2:07:23.30",
+            "2:07:27.90",
+            "Respira, narrador, é overtime!"
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "QUEM LEVA",
+      "A SÉRIE?"
+    ]
+  },
+  "inicio": {
+    "1": "1:50:49.5",
+    "3": "2:09:36.5"
+  }
+}

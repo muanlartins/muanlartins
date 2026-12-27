@@ -222,6 +222,105 @@ Shorts (threadreaderapp.com/thread/1646898356419981315.html), YouTube's −14 LU
 (productionadvice.co.uk/stats-for-nerds). Most editing advice (cut rate, SFX, caption style) is practitioners'
 folklore with no data behind it: treat it as defaults to test, not facts.
 
+## The live's reels: the format (Luan, 2026-12-27)
+
+**This section wins over everything below it about a live's reels.** The older sections ("Highlights da live",
+"Destaque da live") stay for the tools, the sync and the history of what he rejected; where they disagree (effect
+modules per reel, opening on the payoff, outros, 40-60 s, 18:00), they're old.
+
+Luan: "a gente quer reduzir consideravelmente as edições… Aquelas imagens customizadas, estampas, etc, vamos reduzir
+tudo isso", "hooks simples bem trabalhados e o conteúdo do rocket league em si (+ jogadas e menos floreio)".
+
+**Two kinds**, said in each candidate's label:
+
+- **Gameplay pura** (JOGADA, TORCIDA): the play is the reel. A comeback, an overtime, a mechanic, a goal with its
+  build-up and what he said about it. No gags. Most of a day's reels.
+- **Palhaçada**: the gag is the reel, with a play sprinkled between ("salpicar"), never a feature tour.
+
+**The shape:**
+
+1. **The title is the hook** (Luan, 2026-12-27, on the first seven: "talvez o nosso hook seja o próprio título do vídeo,
+   e a gente apenas ignore esses hooks de 2 segundos"). No taste of the ending first: two seconds of something else,
+   then the video, read as unrelated. The title goes over the first seconds: a question or the stakes, two short lines
+   ("4 A 3 PRA ELES / DÁ PRA VIRAR?"), and **it must be about what's on screen and what he says there** ("Meu parceiro é
+   de que rank?" over his own play was about nothing in it).
+2. **Straight into the action**, in the live's order, always. No introduction, no going back.
+3. **The ending whole**, with his reaction, and the **CTA** over its last 1.8 s: "lives na ttv/muanlartins". Nothing
+   after it; "acessa meu site" is gone.
+
+**The cuts are cohesive** ("tomar muito cuidado com os cortes, pra que eles sejam coesos. Isso vale para todos"):
+
+- **The fewest cuts, none if it fits.** "ouro" and "dribles" of 12-13 are one stretch each: the play and what he says of
+  it are already in order. A cut only drops dead time, where the game itself changes (a replay's end, a kickoff).
+- **A play from its start.** If he comments on it ("acabei com esses caras na moral"), the whole play he's talking about
+  is there first, and his whole comment after it. Better one play whole than three pieces of three.
+- **A sentence to its end, and the thought too:** listen past the cut for the rest of it ("…ele tem esse benefício, né?
+  Nesse tipo de jogada eu não vou dar um double commit, e aí eu acabo sobrando no meio"). If the live's scene changes
+  while he's still talking, `"filtro": false` keeps his camera (Câmera.mkv) on top through it.
+- **What he announces is shown.** "Preciso de um momento de respiração" is followed by the Respiração scene: camera
+  `"respiracao"` puts its circle on top and the game going on below (the mate tied it meanwhile).
+
+**25 to 40 s, nearer 25.** Never a part 1 and part 2. A lone goal without a story isn't a reel.
+
+**The edit is simple:** `"estilo": "simples"` in the roteiro (destaque.py) gives plain cuts, the light touch, the fading
+title and the CTA, and refuses an "extra" module. On top of it: at most one or two sound effects, a soft warm flash on
+a goal. No custom pictures, stamps, stickers, confetti, tracking circles, shaking, speed ramps.
+
+**The rules that hold in every reel** (each one he had to say at least once):
+
+- `"som": "eu"` (his mic and the game). His voice is never processed: `"linear": true`. The game is raised under it by
+  "jogo_ganho" (it ducks while he talks). A stretch where the live was silent (the Respiração scene) takes the game's
+  sound with `"jogo_arquivo": true`. Listen to the game's track before using it: 12-11's is harsh all live.
+  The sounds of the Sons source (John's) are on his mic's track and the game's: such a stretch is `"som": "jogo"`, or it
+  comes out doubled.
+- Captions by hand (`"palavras"` + `"legenda_manual"`): heard on each stretch, timed against the mic's pauses,
+  proofread, never cut mid-sentence. A word whisper gives isn't corrected into a guess. Names by nick; he's Luan Martins.
+- Never blur players' names. Never pin a loss on a teammate. A chat line he reads is credited to who wrote it.
+- The title never touches the captions (y 840) nor hides the score once the action starts: y 1070 is clear of both.
+- Look at frames 0, 10, 60 and 150, at a frame per second of the whole, and measure the sound (LUFS, and the bands under
+  150 Hz and over 4 kHz against an approved reel) on the file that was just written: check its time.
+
+**The cover** follows the YouTube thumbnails: `"capa": {"modelo": "rosto", "reacao", "texto": "LINHA|PLACA",
+"variante"}`. The edit over the photo is where the variety goes ("aqui a gente pode abusar das edições em cima das
+fotos"): klein, bola, pb, john, noite, gol, ouro (`thumb_rosto.VARIANTES`). Within a day, no photo or variant twice. A photo is
+picked for the feeling of the reel. Everything fits Instagram's 3:4 grid crop.
+
+**The copy is his, not an ad's** (Luan, 2026-12-27: "algo simples, sem cara de IA, bem humano, uma frase no máximo"):
+
+- **Title:** the one on the video and on the cover, the same words ("Próximo gol ganha", "Cadê o goleiro?"). One thought:
+  no second half that comments on the first ("Tô com coragem / Até quando?").
+- **Description:** one sentence at most, in lowercase, best his own from the reel ("bumpei o que dava", "respiração
+  ajuda"). It never explains the joke or tells the ending.
+- **Tags:** #rocketleague in the description, nothing else; no emoji, links, "link na bio" or invitation (the CTA is in the
+  video). `tags` in the record: "rocket league", "muanlartins". `instagram.py` adds nothing to it.
+- **On YouTube the title also says the game** (Luan, the same day: "aquela segunda parte é importante"): a reel's ends in
+  " #RocketLeague" (instagram.py takes it off), a long cut's in "| Rocket League 2v2 Campeão 1 (corte da live)", a live's in
+  "| Rocket League ao vivo". The long videos follow the rest of this too: the thumbnail's words as the title's first
+  part, one sentence of description, then only Twitch, the chapters (without their results), Epic's notice on the
+  cuts and #rocketleague. A live's sentence is `youtube.description` in its page's JSON.
+- Claude drafts them in a table with the hours, Luan cuts what he wants, and only then are the titles rendered for good.
+
+**Each live is its own day of content** ("cada dia de live vai ser um dia de conteúdo, sem precisar de gordura. Sem
+live, sem conteúdo"): as many reels as that live really gives, no filler, no stock kept to cover days without a live.
+**Hours: 12:00, 15:00 and 21:00** (Brasília), never 18:00 (the weakest on YouTube and Instagram). They go out in the
+order things happened in the live, three a day at most: seven reels are two days and one more. Luan approves the table before
+anything is scheduled. No TikTok (Luan, 2026-12-27): its API only posts in public for audited apps.
+
+**The run** (since 2026-12-27; Luan, on the first one, "virada": "é essa simplicidade do reels da virada, ficou
+perfeito… dá pra colocar você pra fazer vários reels desses, com diferentes candidatos, e eu vou só aprovando?"):
+**Claude picks the stories and makes the reels; Luan approves or drops the finished ones.** No candidates reel, unless
+he asks for one.
+
+1. **Find the stories:** `momentos.py <date>` (goals, scores, who did what), the transcript, and sheets of frames with
+   the live's second on them. A story has a person, something at stake and an end; what it says must be what happened:
+   check the decisive second at 4 frames a second and in the day's events (12-13: "vai tomar bump" turned out to be him
+   being demolished as he said it, which was the joke).
+2. **As many as the live has, five to seven** on a good one, mostly plays, the gags between them.
+3. **A roteiro each** (`scripts/roteiros/2026-12-13-virada.json` is the template; the narrated scenes use `"camera":
+   "campeonato"`, as `2026-12-13-dribles.json`), words by hand, `destaque.py`, one after the other, never while he's live.
+4. **Check each** (the rules above), fix what's off, then hand them all over with one line each. Only the approved ones
+   get their record in `content/videos/` and a place in the schedule, which he approves too.
+
 ## Highlights da live: `scripts/clipe.py` (since 2026-11-11)
 
 The style is fcyacr's (`video-agent/styles/fcyacr/STYLE.md`, measured from the three reels Luan sent): one situation
@@ -299,6 +398,8 @@ square below, Live.mp4 the clock) with the edit turned up. First one: "a bang do
 Luan's picks 7, 12, 13, 15 and 21 in ten stretches, 33.5 s, `Lives\2026-11-09\Shorts\2026-11-09 destaque - a bang do Phoenix.mp4`.
 
 ### Every live reel's hook and story (Luan, 2026-12-13; the content analysis)
+
+(The evidence behind the format above, which wins where they differ.)
 
 Luan, 12-14: "A gente precisa de bons ganchos especialmente lá" — the post-live makes the reels, so these rules
 are checked on every reel before it's rendered, and the roteiro's `titulo` (the hook) is written against them.
@@ -651,15 +752,11 @@ shears frames when the crop width is odd.
 
 ## Publishing shorts (YouTube and Instagram)
 
-- **Schedule:** two or three a day since 11-20 (Luan wants more shorts, with produced videos starting), spread out and
-  apart from the long videos' hours; Luan approves the table first. No audience data behind it yet:
-  late afternoon/evening for Brazil, and a game's short on the day of that game's live, a few hours before
-  (11-09: Valorant's aim short Mon 18:00, before the 21:00 Valorant live; affiliate Tue 18:00; 11-12: RLR's "Jogar o
-  replay" Thu 12:00, before the 14:30 Rocket League live, at lunch). Times in Brasília.
+- **Schedule:** a live's reels go by "The live's reels: the format" (12:00, 15:00, 21:00, in the live's order, never
+  18:00), apart from the long videos', which go at 12:00 and 19:00, two a day at most. Luan approves the table first.
 - **YouTube:** `youtube.py` uploads it (since 2026-12-13; until then Luan did, in Studio). Each short has
-  `content/videos/<date>-<slug>.json` (`"id": ""` until the upload writes it, title ending in the game's hashtag,
-  description with the site page of the subject, Twitch, the Discord (`https://discord.gg/q5qxT7Pw2E`, as "A comunidade
-  no Discord") and the site, tags, `publish_at` ISO with -03:00), then
+  `content/videos/<date>-<slug>.json` (`"id": ""` until the upload writes it, title, description and tags as "The copy is
+  his" says for a live's reel, `publish_at` ISO with -03:00), then
   `scripts/.venv/bin/python scripts/youtube.py video content/videos/<file>.json --dry-run`, then without
   `--dry-run`: it sets the metadata and schedules; YouTube publishes by itself. A reel with photoreal AI edits of
   him gets `"synthetic": true` (YouTube's altered-content label; 11-24's, Luan's call). Titles: 100 characters at most.
@@ -668,7 +765,7 @@ shears frames when the crop width is odd.
 - **Instagram and the Facebook Page** (since 2026-12-06, Luan: "eu cansei" of attaching by hand): no browser.
   `scripts/.venv/bin/python scripts/instagram.py agendar content/videos/<date>-<slug>.json … --dry-run`, then without:
   the same records as YouTube's, the same `publish_at`, the caption from the title and the description's first
-  paragraph with "link na bio" (its docstring). The Page's reel is scheduled natively (it shows in Business Suite's
+  paragraph with #rocketleague (its docstring). The Page's reel is scheduled natively (it shows in Business Suite's
   planner); Instagram's API can't schedule, so the reel and its cover go to the stack `muanlartins-instagram`'s bucket
   (`infra/instagram.yml`) and an EventBridge Scheduler one-off runs its function at the time (`infra/instagram/`),
   which publishes and keeps `feitos/<slug>.json`; `"synthetic": true` puts Instagram's AI label on. `listar` shows

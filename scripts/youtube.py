@@ -328,6 +328,11 @@ def describe(date):
     if marks:
         lines += ["", "Capítulos", *marks]
     lines += ["", f"Live de {day}/{month}/{year}.", game["hashtags"]]
+    # "youtube.description": one sentence of his (Luan, 2026-12-27: the copy "simples, sem cara de IA, uma frase no
+    # máximo", the VOD's too), then only what works: Twitch, the chapters and one hashtag. Older lives keep theirs.
+    if short := live.get("youtube", {}).get("description"):
+        lines = [short, "", f"{TWITCH[0]}: {TWITCH[1]}", *(["", *marks] if marks else []),
+                 "", f"#{re.sub(r'[^0-9a-z]', '', game['name'].lower())}"]
 
     # Rocket League's modes played: the matches', and any the summary names (a live without match chapters).
     modes = {m.get("mode") for m in played} - {None}

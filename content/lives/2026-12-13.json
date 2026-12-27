@@ -1,0 +1,83 @@
+{
+  "date": "2026-12-13",
+  "game": "rocket-league",
+  "video": "C0ktZauOElc",
+  "length": "3:30:38",
+  "summary": {
+    "pt": "Domingo da final da RLCS Club Kick-Off, assistida junto no Cinema (fora deste vídeo). Nos intervalos, 2v2 ranqueado com o Duolingo: 3 vitórias e 2 derrotas, de 1087 a 1108 pontos. Na farra, a MD3 2v2 ficou com o Duolingo e o mukkinhas, e o 3v3 com o time do JK. No fim, o Mercado chegou e ganhou um tour pela live. Recorde: 23 pessoas.",
+    "en": "Sunday of the RLCS Club Kick-Off grand final, watched together in the Cinema (not in this video). In the breaks, ranked 2v2 with Duolingo: 3 wins and 2 losses, from 1087 to 1108 points. In the viewers' games, Duolingo and mukkinhas won the 2v2 best of 3, and JK's team the 3v3. At the end, Mercado dropped by and got a tour of the live. A record: 23 people."
+  },
+  "youtube": {
+    "thumb": {
+      "modelo": "rosto",
+      "reacao": "risada",
+      "texto": "UM TOUR|PELA LIVE",
+      "emblema": false
+    },
+    "title": "Um tour pela live | Rocket League ao vivo",
+    "description": "ranqueada, farra da torcida e a visita do Mercado",
+    "publish_at": "2027-01-01T19:00:00-03:00"
+  },
+  "edicao": [
+    [
+      4.0,
+      959.2
+    ],
+    [
+      1308.0,
+      1795.0
+    ],
+    [
+      1804.2,
+      2367.0
+    ],
+    [
+      2393.5,
+      2747.3
+    ],
+    [
+      2778.0,
+      3228.1
+    ],
+    [
+      3242.0,
+      3716.1
+    ],
+    [
+      6223.2,
+      8307.0
+    ],
+    [
+      8365.8,
+      9394.3
+    ],
+    [
+      11343.5,
+      11517.5
+    ],
+    [
+      11706.5,
+      12634.0
+    ]
+  ],
+  "chapters": [
+    { "at": "0:00", "title": { "pt": "Conversa: o algoritmo, os personagens e a ideia de uma vila da torcida", "en": "Talk: the algorithm, the characters and the idea of a village for the viewers" } },
+    { "at": "15:55", "title": { "pt": "2v2 ranqueado com o Duolingo", "en": "Ranked 2v2 with Duolingo" } },
+    { "at": "16:46", "match": "6BDE4F5011F1F726AC13CCADCBF30AF2" },
+    { "at": "25:18", "match": "A1A6B31A11F1F7276E05D1A163E6D63F" },
+    { "at": "34:12", "match": "ED7A09DA11F1F72890452B8AB6E28E5A" },
+    { "at": "39:47", "match": "CA92E08011F1F729C11EC38C5E677929" },
+    { "at": "47:13", "match": "DCEBC83611F1F72A3EF342AE7C977244" },
+    { "at": "54:43", "title": { "pt": "Farra: o sorteio da MD3 2v2", "en": "Viewers' games: drawing a best of 3 2v2" } },
+    { "at": "1:00:07", "title": { "pt": "MD3: Duolingo e mukkinhas x Paulinho e JK", "en": "Best of 3: Duolingo and mukkinhas vs Paulinho and JK" } },
+    { "at": "1:29:00", "title": { "pt": "Campeões: Duolingo e mukkinhas", "en": "Champions: Duolingo and mukkinhas" } },
+    { "at": "1:29:27", "title": { "pt": "3v3: srsu, Woody e mukkinhas x Duolingo, JK e Paulinho", "en": "3v3: srsu, Woody and mukkinhas vs Duolingo, JK and Paulinho" } },
+    { "at": "1:46:01", "title": { "pt": "Campeões: o time do JK", "en": "Champions: JK's team" } },
+    { "at": "1:46:35", "title": { "pt": "Fim da RLCS e a visita do Mercado", "en": "The RLCS is over, and Mercado drops by" } },
+    { "at": "1:49:29", "title": { "pt": "Dá pra passar filme no Cinema?", "en": "Can we show films in the Cinema?" } },
+    { "at": "1:52:56", "title": { "pt": "Um tour pela live: farra, Respiração, Terapia e Aula", "en": "A tour of the live: viewers' games, Breathing, Therapy and Class" } },
+    { "at": "1:59:10", "title": { "pt": "Hora da merenda e o cantinho do castigo", "en": "Snack time and the naughty corner" } },
+    { "at": "2:00:51", "title": { "pt": "O site e os personagens", "en": "The site and the characters" } },
+    { "at": "2:03:03", "title": { "pt": "Créditos e os lances do dia", "en": "Credits and the day's plays" } }
+  ]
+}

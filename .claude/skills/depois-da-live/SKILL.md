@@ -17,10 +17,10 @@ An after-live session has a beginning, a middle and an end (Luan, 2026-11-27: "E
 fim!"). It isn't over until the end's list is done, or each item left says why and who has it:
 
 - **Start:** it's over (0), the material filed (1, 1b, 1c), the live's page and transcript (2).
-- **Middle:** the videos cut (2c, or a Celeste day's chapters), the reels (the `estudio` skill, "Highlights da
-  live": `momentos.py`, then the candidates reel with `candidatos.py`, and Luan's picks; a Celeste day has none, "A
+- **Middle:** the videos cut (2c, or a Celeste day's chapters), the reels (the `estudio` skill, "The live's reels:
+  the format": Claude picks the stories and makes them, Luan approves the finished ones; a Celeste day has none, "A
   Celeste day", 11), every thumbnail (2b), the records in `content/videos/`, the schedule (Luan approves the table
-  once). **The candidates reel is made before the disk is freed** (End, 4): it's cut from `Live.mp4`, and the reels
+  once). **The reels are made before the disk is freed** (End, 4): they're cut
   from `Live.mp4`, `Câmera` and `Jogo`.
 - **End:**
   1. **YouTube:** every file uploaded, set and scheduled by `youtube.py` (the videos, the reels, the VOD after
@@ -31,9 +31,9 @@ fim!"). It isn't over until the end's list is done, or each item left says why a
   3. **Release** (5), with the VOD's id in the live's page. A VOD held back by `youtube.publish_at` keeps the
      live's page off the site until a build after that moment (no build runs by itself): say so in the report, and
      link the reels and videos to `/canal/lives`, not to that page.
-  4. **The disk freed** (4), **only after the reels' candidates** (Middle): the cut videos once YouTube has them
+  4. **The disk freed** (4), **only after the reels** (Middle): the cut videos once YouTube has them
      whole, the candidates reel, the 3D frame folders, and the day's recordings (`--done`, Celeste's days included since
-     2026-12-09). Never `--done` a Rocket League day whose candidates reel wasn't
+     2026-12-09). Never `--done` a Rocket League day whose reels weren't
      made, nor offer Luan the cleanup while it's missing: say it's still to do. 11-27 was freed before it and the
      live went without reels (Luan, 2026-11-28: "antes da limpeza, precisamos gerar os candidatos de reels").
   5. **The report:** what's scheduled when, what was freed and the space left, and what waits on whom.
@@ -412,7 +412,7 @@ what keeps it from being the 11-18 montage:
    pauses, ≤ -60 dB; `!` lines say where none was found, and any hook edge that cuts a word) and the chapters (the
    first is the hook's, "Abertura"); then `--apply` (it renders the hook first): ~8 min per video (NVENC),
    ~4 GB, `Videos\Lives\<date>\Cortes\<date> <nome>.mp4`, and `content/videos/<date>-<nome>.json` for YouTube (id empty,
-   description with the chapters, Epic's disclaimer and links, `publish_at` from the roteiro's `publicar`), and its
+   one sentence of description, Twitch, the chapters, Epic's disclaimer, `publish_at` from the roteiro's `publicar`), and its
    captions beside the video (`<date> <nome>.srt`: the hook's captions as written, the live's transcript in each
    match's piece, the outro's words; `--legendas` writes only them for a video already made, `--registro` only the
    YouTube record; `--saida <folder>` writes a preview there and no record). Each match
@@ -427,10 +427,10 @@ what keeps it from being the 11-18 montage:
    `--folha`; a Live.mp4 second works as `--quadro` too, and a frame from elsewhere in the live is fine when it
    tells the story better: 11-17's cat video uses the cat in his lap from match 12); it goes straight to `brand/youtube/thumbnails/<date>-<nome>.jpg` (one per video, Claude's pick, as 2b).
 4. **Publish**: `youtube.py video` uploads each file itself (a record with no id: since 12-13, see 3) and writes the id
-   into the record; since 11-20 two or
-   three a day at different hours, from the day after the live (Luan: "dado o ritmo de produção… 2 ou 3 vídeos por
-   dia dos cortes, em horários diferentes", with more shorts too and his produced videos, the analyses, starting;
-   11-20's: Sat 15:00 and 19:00, Sun 12:00; before that one a day at 12:00), the VOD at least a day after the last
+   into the record; **the long videos have
+   a schedule of their own, apart from the reels'** (Luan, 2026-12-27): at most two a day, at 12:00 and 19:00, from the
+   first free day after the live, in the live's order, never used to fill a day of reels up to three (the reels go at
+   12:00, 15:00 and 21:00: the `estudio` skill); the VOD takes one of those hours too (19:00), at least a day after the last
    (`youtube.publish_at` in `content/lives/<date>.json`: `youtube.py live` schedules it, and the site keeps that live
    off its pages until a build after that moment, so its page never embeds a private video; the hourly
    `.github/workflows/lives-agendadas.yml` runs that build once the moment passes). Then
@@ -475,8 +475,9 @@ plus 0.6 s); Luan picked that over leaving it or starting the match late.
    no link). `--pagina` plans the stretches from Live.mp4's microphone: run it before the day is `--done`.
 2. (A file he uploaded in Studio himself still works: `live.py <date> --video <id>`, or the id in the record.)
 3. `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
-   title, description (his summary, the game's line, Twitch first among the links and the Discord right after, chapters, the date, three
-   hashtags), tags (the game's, plus mode, rank, agents and maps played), thumbnail (thumb.py's `.jpg` over
+   title (`youtube.title`: the thumbnail's words, then "| Rocket League ao vivo"), description (`youtube.description`, one
+   short sentence of his, then Twitch, the chapters and #rocketleague: Luan, 2026-12-27, "The copy is his" in the
+   `estudio` skill; without it, the old long one), tags (the game's, plus mode, rank, agents and maps played), thumbnail (thumb.py's `.jpg` over
    build.py's `.png`), **public** (`PRIVACY`; scheduled instead when `youtube.publish_at` holds it back, 2c), the game's playlist ("Rocket League ao vivo", "Valorant ao vivo":
    made the first time it's missing, kept as public as the videos), captions. Per game in `GAMES` in `youtube.py`
    (any other game: `game_of`, from `content/diversos.json`).
@@ -500,11 +501,11 @@ scripts/.venv/bin/python scripts/videos.py --clean --apply    # deletes it, for 
 python3 scripts/videos.py --done <date>                        # after that day's thumbnail, match videos and shorts
 ```
 
-- **Before any of it, the reels' candidates** (Luan, 2026-11-28): on a Rocket League day, `--done` and a `--clean`
-  that would take the day's recordings wait until `candidatos.py` has made the candidates reel and Luan has picked
-  (the `estudio` skill, "Highlights da live"), and the picked reels are rendered. The candidates and the reels are
+- **Before any of it, the reels** (Luan, 2026-11-28): on a Rocket League day, `--done` and a `--clean`
+  that would take the day's recordings wait until the reels are rendered and Luan has approved them
+  (the `estudio` skill, "The live's reels: the format"), since one may need another render. They are
   cut from `Live.mp4`, `Câmera` and `Jogo`, and nothing comes back: on 11-27 the day was freed first and that live
-  had no reels. If the candidates are missing when the rest is done, the report says so; the cleanup waits.
+  had no reels. If the reels are missing when the rest is done, the report says so; the cleanup waits.
 
 - A day's `Live.mp4`, `Jogo`, `Câmera`, `VAR` and `Lances` clips go together when the day is marked `--done`; otherwise they
   stay as long as there's room, and only when the disk would have less than 200 GB free (`FREE_GB`, what a live

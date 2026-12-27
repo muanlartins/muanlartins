@@ -1,0 +1,53 @@
+{
+ "live": "2026-12-13",
+ "jogo": "rocket-league",
+ "estilo": "simples",
+ "nome": "coragem",
+ "post": "Tô com coragem faltou coragem #rocketleague",
+ "som": "eu",
+ "linear": true,
+ "legenda_manual": true,
+ "titulo": {"linhas": ["Tô com", "coragem"], "de": 3409.9, "ate": 3413.6, "y": 1070, "tamanho": 104},
+ "trechos": [
+  {"de": 3409.9, "ate": 3421.95, "camera": "jogo", "seco": true},
+  {"de": 3431.05, "ate": 3445.55, "camera": "jogo", "seco": true}
+ ],
+ "palavras": [
+  [3414.66, 3415.04, "Agora"],
+  [3415.04, 3415.36, "sim!"],
+  [3416.9, 3417.22, "Essa"],
+  [3417.22, 3417.71, "partida"],
+  [3417.71, 3417.91, "eu"],
+  [3417.91, 3418.12, "tô"],
+  [3418.12, 3418.9, "acreditando,"],
+  [3418.94, 3419.05, "tô"],
+  [3419.05, 3419.21, "indo"],
+  [3419.21, 3419.35, "pra"],
+  [3419.35, 3419.55, "cima,"],
+  [3419.55, 3419.87, "entendeu?"],
+  [3420.05, 3420.23, "Tô"],
+  [3420.23, 3420.47, "com"],
+  [3420.47, 3420.96, "coragem!"],
+  [3434.35, 3434.5, "Aqui"],
+  [3434.5, 3434.6, "eu"],
+  [3434.6, 3434.73, "vou"],
+  [3434.73, 3434.94, "deixar"],
+  [3434.94, 3435.09, "ele…"],
+  [3438.75, 3439.95, "Ai!"],
+  [3440.79, 3441.04, "Cadê"],
+  [3441.04, 3441.16, "a"],
+  [3441.16, 3441.6, "coragem?"],
+  [3442.44, 3442.78, "Faltou"],
+  [3442.78, 3443.16, "coragem"],
+  [3443.16, 3443.5, "agora."],
+  [3444.36, 3444.75, "Pesquisa"],
+  [3444.75, 3444.89, "aí"],
+  [3444.89, 3445.08, "pra"],
+  [3445.08, 3445.3, "ver."]
+ ],
+ "impactos": [
+  {"em": 3414.35, "trecho": 0, "flash": "quente", "forca": 0.22, "onde": "jogo"}
+ ],
+ "sons": [],
+ "capa": {"modelo": "rosto", "reacao": "roendo-unha", "texto": "TÔ COM|CORAGEM", "variante": "pb"}
+}

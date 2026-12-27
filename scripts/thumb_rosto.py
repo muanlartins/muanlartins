@@ -401,6 +401,134 @@ def compor(reacao, texto, tag, ranks=None, placar=None, efeito=None, rascunho=Tr
     return c
 
 
+# ---------- the reels' cover, standing up ----------
+
+CAPA_W, CAPA_H = 1080, 1920
+# Instagram's grid crops the cover to 3:4 (y 240–1680): the hook and the face stay inside it.
+CAPA_ROSTO, CAPA_TEXTO = 1170, 352
+VARIANTES = {
+    "klein": "o modelo das thumbs: Klein com a treliça",
+    "bola": "a bola passando rente ao rosto",
+    "pb": "a foto em preto e branco sobre o Klein vivo",
+    "john": "a luz roxa do John, com a aura em volta dele",
+    "noite": "fundo escuro, luz de recorte clara nas bordas",
+    "ouro": "luz dourada em volta dele, pro gol que decide",
+    "gol": "luz laranja de um lado e azul do outro, as cores do placar",
+}
+
+
+def _chao_capa(centro, borda, lattice=True):
+    y, x = np.mgrid[0:CAPA_H, 0:CAPA_W].astype(np.float32)
+    k = np.clip(np.hypot((x - 540) / 900, (y - CAPA_ROSTO) / 1250), 0, 1)[..., None]
+    img = Image.fromarray((np.array(centro) * (1 - k) + np.array(borda) * k).astype(np.uint8)).convert("RGBA")
+    if lattice:
+        lay = Image.new("RGBA", img.size)
+        d = ImageDraw.Draw(lay)
+        for v in range(-CAPA_H, CAPA_W + CAPA_H, LATTICE):
+            d.line([(v, 0), (v + CAPA_H, CAPA_H)], fill=LATTICE_LINE, width=1)
+            d.line([(v, CAPA_H), (v + CAPA_H, 0)], fill=LATTICE_LINE, width=1)
+        img.alpha_composite(lay)
+    return img
+
+
+def _luz_lados(rgb, x, esquerda, direita, forca):
+    """Coloured light from each side of the face (screen), none along its middle."""
+    k = np.clip((np.arange(rgb.shape[1]) - x) / 330, -1, 1)[None, :, None]
+    lum = rgb.mean(2, keepdims=True) ** 0.7
+    luz = (np.clip(-k, 0, 1) * np.array(esquerda) + np.clip(k, 0, 1) * np.array(direita)) / 255 * lum * forca
+    return 1 - (1 - rgb) * (1 - luz)
+
+
+def capa(reacao, texto, tag, variante="klein", ranks=None, placar=None):
+    """A reel's cover in the YouTube thumbnails' scheme (Luan, 2026-12-27: "seguir o mesmo esquema das do youtube…
+    abusar das edições em cima das fotos"): his face close from the reaction library, the hook above it, the tag;
+    `variante` is the edit over the photo (VARIANTES), picked so a day's covers don't repeat."""
+    if variante not in VARIANTES:
+        raise SystemExit(f"variante: {', '.join(VARIANTES)}")
+    m = marcos()[reacao]
+    if not m.get("rosto"):
+        raise SystemExit(f"{reacao}: a biblioteca não achou o rosto nessa foto")
+    x0, y0, x1, y1 = m["rosto"]
+    foto = Image.open(REACOES / f"{reacao}.png")
+    alpha = np.asarray(foto.getchannel("A")) > 128
+    # as close as the template's, and at least enough for the photo's own edges to fall outside the canvas
+    s = max(1.12, 690 / (y1 - y0))
+    for _ in range(12):
+        px, py = round(CAPA_W / 2 - (x0 + x1) / 2 * s), round(CAPA_ROSTO - (y0 + y1) / 2 * s)
+        solta = ((alpha[:, :3].any() and px > 0) or (alpha[:, -3:].any() and px + foto.width * s < CAPA_W)
+                 or py + foto.height * s < CAPA_H)
+        if not solta:
+            break
+        s *= 1.03
+    else:
+        raise SystemExit(f"{reacao} não serve pra capa: a borda da foto aparece")
+    im = foto.resize((round(foto.width * s), round(foto.height * s)), Image.LANCZOS)
+    a = np.asarray(im, np.float32) / 255
+    rgb = retocar.grade(limpar_borda(a[..., :3], a[..., 3]), a[..., 3], rim2=(0, 0, 0), strength=DRAMA)
+    meio = (x0 + x1) / 2 * s
+    aura = None
+    ground = _chao_capa(KLEIN, KLEIN)
+    if variante == "pb":
+        lum = np.clip((rgb @ np.array([0.299, 0.587, 0.114], np.float32) - 0.5) * 1.18 + 0.52, 0, 1)
+        rgb = np.repeat(lum[..., None], 3, 2)
+    elif variante == "john":
+        ground, aura = _chao_capa((58, 24, 120), (14, 6, 40), False), (170, 70, 255)
+        lum = rgb.mean(2, keepdims=True)
+        rgb = rgb * 0.5 + (lum * np.array([0.80, 0.52, 1.15], np.float32) + lum ** 3 * 0.25) * 0.5
+        rgb = _luz_lados(rgb, meio, (190, 80, 255), (190, 80, 255), 0.75)
+    elif variante == "noite":
+        ground, aura = _chao_capa((0, 40, 140), (0, 8, 34)), (90, 135, 255)
+        rgb = _luz_lados(rgb * 0.86, meio, (120, 165, 255), (120, 165, 255), 0.6)
+    elif variante == "ouro":
+        ground, aura = _chao_capa((168, 108, 10), (44, 24, 0), False), (255, 190, 60)
+        rgb = _luz_lados(rgb * 0.88, meio, (255, 190, 70), (255, 190, 70), 0.7)
+    elif variante == "gol":
+        ground = _chao_capa((0, 30, 110), (0, 12, 50))
+        rgb = _luz_lados(rgb * 0.9, meio, (40, 120, 255), (255, 130, 30), 0.85)
+    im = Image.fromarray(np.clip(np.dstack([np.clip(rgb, 0, 1), a[..., 3]]) * 255, 0, 255).astype(np.uint8))
+    c = ground
+    if aura:
+        for raio, forca in ((70, 0.75), (22, 0.8)):
+            halo = Image.new("RGBA", c.size)
+            halo.paste(Image.new("RGBA", im.size, aura + (255,)), (px, py), im)
+            halo = halo.filter(ImageFilter.GaussianBlur(raio))
+            halo.putalpha(halo.getchannel("A").point(lambda v, k=forca: int(v * k)))
+            c.alpha_composite(halo)
+    sombra = Image.new("RGBA", c.size)
+    sombra.paste(Image.new("RGBA", im.size, (0, 8, 40, 150)), (px + 14, py + 20), im)
+    c.alpha_composite(sombra.filter(ImageFilter.GaussianBlur(26)))
+    layer = Image.new("RGBA", c.size)
+    layer.paste(im, (px, py))
+    c.alpha_composite(layer)
+    if variante == "bola":
+        from types import SimpleNamespace
+        fw, fh = (x1 - x0) * s * 0.62, (y1 - y0) * s
+        # by his cheek, low on the left: it covers the shoulder, never the eyes or the mouth
+        bola(c, SimpleNamespace(face=[215, CAPA_ROSTO + 120], fw=fw, fh=fh * 0.5))
+    # the hook over the hair, centred
+    linhas = [t.strip().upper() for t in texto.split("|") if t.strip()]
+    f1 = _fit(linhas[0], CAPA_W - 140, 150)
+    b1 = f1.getbbox(linhas[0])
+    y = CAPA_TEXTO
+    _shadow_text(c, ((CAPA_W - f1.getlength(linhas[0])) / 2, y - b1[1]), linhas[0], f1, stroke=12)
+    y += b1[3] - b1[1] + 30
+    d = ImageDraw.Draw(c)
+    if len(linhas) > 1:
+        f2 = _fit(linhas[1], CAPA_W - 220, 112)
+        b2 = f2.getbbox(linhas[1])
+        lw, ph = f2.getlength(linhas[1]) + 60, b2[3] - b2[1] + 44
+        plate(d, (CAPA_W - lw) / 2, y, lw, ph, PAPER)
+        d.text(((CAPA_W - lw) / 2 + 30, y + 22 - b2[1]), linhas[1], font=f2, fill=KLEIN)
+    if ranks or placar:
+        largura = font(36).getlength(placar) + 40 if placar else 84 * (len(re.split(r">| x ", ranks))) + 64
+        prova(c, (CAPA_W - largura) / 2, 1560, ranks, placar)
+    f = font(34)
+    lw = f.getlength(tag) + 44
+    plate(d, (CAPA_W - lw) / 2, CAPA_TEXTO - 96, lw, 60, KLEIN_DARK)
+    d.text(((CAPA_W - lw) / 2 + 22, CAPA_TEXTO - 88), tag, font=f, fill=PAPER)
+    return c
+
+
 def biblioteca(out):
     """Every photo of the library in the template (a sample hook), each marked with its framing or why it can't."""
     cols, cw, chh = 4, 480, 270

@@ -1,0 +1,71 @@
+{
+ "live": "2026-12-13",
+ "jogo": "rocket-league",
+ "estilo": "simples",
+ "nome": "virada",
+ "post": "Dá pra virar? respiração ajuda #rocketleague",
+ "som": "eu",
+ "linear": true,
+ "legenda_manual": true,
+ "titulo": {"linhas": ["4 a 3 pra eles", "Dá pra virar?"], "de": 2139.0, "ate": 2142.1, "y": 1070, "tamanho": 104},
+ "trechos": [
+  {"de": 2139.0, "ate": 2142.25, "camera": "jogo", "seco": true},
+  {"de": 2148.7, "ate": 2150.1, "camera": "jogo", "seco": true, "filtro": false},
+  {"de": 2150.1, "ate": 2153.4, "camera": "respiracao", "seco": true, "jogo_arquivo": true},
+  {"de": 2166.2, "ate": 2171.2, "camera": "respiracao", "seco": true, "jogo_arquivo": true},
+  {"de": 2194.6, "ate": 2201.4, "camera": "jogo", "seco": true},
+  {"de": 2288.4, "ate": 2298.15, "camera": "jogo", "seco": true},
+  {"de": 2310.0, "ate": 2311.85, "camera": "jogo", "seco": true, "jogo_ganho": 0},
+  {"de": 2311.85, "ate": 2315.6, "camera": "lance", "seco": true, "baixo": "jogo", "som": "jogo", "jogo_ganho": 0},
+  {"de": 2318.0, "ate": 2320.9, "camera": "jogo", "seco": true}
+ ],
+ "palavras": [
+  [2139.86, 2140.12, "Eu"],
+  [2140.12, 2140.45, "não"],
+  [2140.45, 2141.15, "acredito"],
+  [2141.15, 2141.7, "nisso."],
+  [2148.86, 2149.25, "Preciso"],
+  [2149.25, 2149.41, "de"],
+  [2149.41, 2149.57, "um"],
+  [2149.57, 2149.96, "momento"],
+  [2149.96, 2150.13, "de"],
+  [2150.13, 2150.7, "respiração."],
+  [2200.41, 2200.92, "Respiração"],
+  [2200.92, 2201.25, "ajuda."],
+  [2290.5, 2290.76, "Você"],
+  [2290.76, 2290.98, "vai"],
+  [2290.98, 2291.2, "dar"],
+  [2291.2, 2291.32, "o"],
+  [2291.32, 2291.68, "passe."],
+  [2293.32, 2293.88, "É!"],
+  [2294.45, 2294.86, "Agora"],
+  [2294.86, 2295.09, "eu"],
+  [2295.09, 2295.37, "fui"],
+  [2295.37, 2296.23, "inteligente."],
+  [2296.65, 2297.01, "Agora"],
+  [2297.01, 2297.21, "eu"],
+  [2297.21, 2297.4, "vi"],
+  [2297.4, 2297.54, "a"],
+  [2297.54, 2298.02, "jogada."],
+  [2318.2, 2318.5, "John"],
+  [2318.5, 2318.9, "Rocket"],
+  [2318.9, 2319.36, "League,"],
+  [2319.38, 2319.51, "o"],
+  [2319.51, 2319.8, "Todo"],
+  [2319.8, 2320.35, "Poderoso."]
+ ],
+ "impactos": [
+  {"em": 2198.9, "trecho": 4, "flash": "quente", "forca": 0.22, "onde": "jogo"},
+  {"em": 2293.2, "trecho": 5, "flash": "quente", "forca": 0.22, "onde": "jogo"},
+  {"em": 2313.2, "trecho": 7, "flash": "quente", "forca": 0.22, "onde": "jogo"}
+ ],
+ "sons": [
+  [
+   2313.2,
+   "hit",
+   -22,
+   {"trecho": 7}
+  ]
+ ],
+ "capa": {"modelo": "rosto", "reacao": "raca", "texto": "4 A 3 PRA ELES|DÁ PRA VIRAR?", "variante": "john"}
+}
