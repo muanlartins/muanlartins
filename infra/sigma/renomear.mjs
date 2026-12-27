@@ -64,6 +64,11 @@ export function juntarPessoa(velho, novo, para, dias = []) {
     recorde: Math.max(num(a.recorde), num(b.recorde), num(a.sequencia), num(b.sequencia), sequencia),
   }
   if (!r.doado) delete r.doado
+  // Where part of their Σ came from (index.mjs, ORIGEM).
+  for (const c of ["deVitorias", "deBolao"]) {
+    if (a[c] || b[c]) r[c] = num(a[c]) + num(b[c])
+    else delete r[c]
+  }
   if (Object.keys(assistidas).length) r.assistidas = assistidas
   // Whoever lacks `primeira` was there before 2026-11-07: the earlier of the two, or none.
   r.primeira = a.lives && !a.primeira ? undefined : b.lives && !b.primeira ? undefined : [a.primeira, b.primeira].filter(Boolean).sort()[0]

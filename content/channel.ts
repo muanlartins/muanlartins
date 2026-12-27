@@ -223,6 +223,13 @@ export const channel = {
       },
       rewards: { pt: "Ver as recompensas", en: "See the rewards" },
     },
+    origins: {
+      title: { pt: "De onde vêm os Σ do canal", en: "Where the channel's Σ come from" },
+      yours: {
+        pt: "Os de cada pessoa aparecem na página dela, e no chat com !origem ou !origem @alguém.",
+        en: "Each person's show on their page, and in the chat with !origem or !origem @someone.",
+      },
+    },
     ranks: {
       title: { pt: "Os ranks", en: "The ranks" },
       text: {
@@ -602,6 +609,7 @@ export const channel = {
       /** "{n}" Σ to "{rank}". */
       toNext: { pt: "{n} Σ pro {rank}", en: "{n} Σ to {rank}" },
       top: { pt: "Rank mais alto", en: "Top rank" },
+      origins: { pt: "De onde vieram os Σ", en: "Where the Σ came from" },
       none: { pt: "Os seus Σ, os pontos do site, começam na próxima live em que você estiver no chat.", en: "Your Σ, the site's points, start in the next live you're in the chat for." },
     },
     watched: {

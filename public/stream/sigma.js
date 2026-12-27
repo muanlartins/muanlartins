@@ -100,5 +100,48 @@
     })
   }
 
-  window.Sigma = { RL, VALORANT, ranque, peso, MEDALHAS, medalhas }
+  // Where a total came from (Exp0nja's idea, 2026-12-27). A viewer's Σ are one number; what earned them is worked out
+  // from the rest of what the Σ API sends: a Σ a minute, 10 a live, what the viewers' matches gave (`vitorias`) and the
+  // bolão and prizes (`bolao`), kept apart since 2026-12-27. The runs of lives in a row were never kept, so they're
+  // what's left, up to the most that many lives can give.
+  // What someone sent by Pix is theirs alone (`doado`, only in GET /eu). In the public stats the Pix on the mural may
+  // come as `pix` (their Σ), and everything else that's left stays one part, "resto", never split: a leftover beside
+  // the runs would say how much they sent off the mural.
+  const POR_LIVE = 10
+  const POR_REAL = 10
+  const SEGUIDA = 5
+  const SEGUIDAS_MAX = 10
+  const ORIGENS = {
+    pt: { minutos: "Minutos no chat", lives: "Lives assistidas", seguidas: "Lives seguidas", vitorias: "Partidas da torcida", bolao: "Bolão e prêmios", pix: "Pix", outros: "Outros", resto: "Lives seguidas e outros" },
+    en: { minutos: "Minutes in the chat", lives: "Lives watched", seguidas: "Lives in a row", vitorias: "Viewers' matches", bolao: "Predictions and prizes", pix: "Pix", outros: "Others", resto: "Lives in a row and others" },
+  }
+  /** The most Σ that `n` lives in a row give for being in a row: 0, 5, 10… up to 50 each. */
+  const maximoSeguidas = (n) => {
+    const subida = Math.min(n, SEGUIDAS_MAX + 1)
+    return (SEGUIDA * subida * (subida - 1)) / 2 + SEGUIDA * SEGUIDAS_MAX * Math.max(0, n - subida)
+  }
+
+  /**
+   * The parts of these stats' total: [{ id, nome, sigma, parte }], only those with any, always adding up to it
+   * (`parte` is the share, 0 to 1). None when they don't add up (numbers read halfway through a change).
+   */
+  function origens(stats = {}, { pix = 0 } = {}, lingua = "pt") {
+    const total = stats.sigma ?? 0
+    const partes = { minutos: stats.minutos ?? 0, lives: POR_LIVE * (stats.lives ?? 0), vitorias: stats.vitorias ?? 0, bolao: stats.bolao ?? 0 }
+    let resta = total - partes.minutos - partes.lives - partes.vitorias - partes.bolao
+    if (total <= 0 || resta < 0) return []
+    const dono = stats.doado !== undefined
+    // Each Pix is rounded down on its own, so their sum may be a few Σ short of this: never more than what's left.
+    partes.pix = Math.min(resta, dono ? Math.max(0, Math.floor((stats.doado * POR_REAL) / 100)) : pix)
+    resta -= partes.pix
+    if (dono) {
+      partes.seguidas = Math.min(resta, maximoSeguidas(stats.lives ?? 0))
+      partes.outros = resta - partes.seguidas
+    } else partes.resto = resta
+    return ["minutos", "lives", "seguidas", "resto", "vitorias", "bolao", "pix", "outros"]
+      .filter((id) => partes[id] > 0)
+      .map((id) => ({ id, nome: ORIGENS[lingua][id], sigma: partes[id], parte: partes[id] / total }))
+  }
+
+  window.Sigma = { RL, VALORANT, ranque, peso, MEDALHAS, medalhas, origens }
 })()

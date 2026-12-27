@@ -9,6 +9,7 @@ import { ClassArt, duelKit, type DuelKit } from "@/components/site/minigames/cla
 import type { Quem } from "@/components/site/fan/estudio"
 import { Marble, marbleKit, type MarbleKit } from "@/components/site/minigames/marble"
 import { MedalGrid } from "@/components/site/profile/badges"
+import { SigmaOrigins } from "@/components/site/profile/sigma-origins"
 import { loadShowcase, LoadoutTiles, type Showcase as Loadout } from "@/components/site/viewer/loadout-showcase"
 import { rowClass, Showcase, ShowcaseList, ShowcasesSkeleton } from "@/components/site/viewer/showcase"
 import { longDate, shortDate } from "@/components/site/ranked/format"
@@ -372,7 +373,18 @@ export function ViewerPage({ login: given }: { login: string }) {
             icon={<SigmaIcon />}
             meta={rank && stats ? (rank.ate === null ? text.stats.top : text.stats.toNext.replace("{n}", number(rank.ate - stats.sigma)).replace("{rank}", rank.proximo ?? "")) : undefined}
           >
-            {state === "error" ? errorLine(retry.person) : !stats ? <EmptyState>{text.stats.none}</EmptyState> : S && <MedalGrid badges={S.medalhas(stats, LOCALE).filter((b) => b.id !== "doado")} />}
+            {state === "error" ? errorLine(retry.person) : !stats ? <EmptyState>{text.stats.none}</EmptyState> : S && (
+              <>
+                <h3 className="text-[15px] font-medium text-ink">{text.stats.origins}</h3>
+                {/* With the mural's Pix, so the parts don't change once it's here; each gives its Σ rounded down (infra/pix, `doar`). */}
+                {mural.state === "loading" ? (
+                  <Skeleton className="h-28 w-full" />
+                ) : (
+                  <SigmaOrigins S={S} stats={stats} pix={theirs.pix.reduce((sum, p) => sum + Math.floor(p.centavos / 10), 0)} />
+                )}
+                <MedalGrid badges={S.medalhas(stats, LOCALE).filter((b) => b.id !== "doado")} />
+              </>
+            )}
           </Showcase>
         )
       }

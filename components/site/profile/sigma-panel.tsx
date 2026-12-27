@@ -1,6 +1,7 @@
 import { ChevronDown, Flame } from "lucide-react"
 import type { ReactNode } from "react"
 import { MedalGrid } from "@/components/site/profile/badges"
+import { SigmaOrigins } from "@/components/site/profile/sigma-origins"
 import { Card, EmptyState, Skeleton } from "@/components/site/ui"
 import { profile } from "@/content/profile"
 import type { Sigma, SigmaStats } from "@/lib/profile"
@@ -83,6 +84,10 @@ function Ranked({ S, stats }: { S: Sigma; stats: SigmaStats }) {
             <p className="text-[13px] text-paper/70">{stats.sequencia ? text.streakKeep : text.streakStart}</p>
           </div>
         </div>
+      </div>
+      <div className="space-y-3">
+        <p className="eyebrow text-muted">{text.origins.title}</p>
+        <SigmaOrigins S={S} stats={stats} />
       </div>
       <div className="space-y-3">
         <p className="eyebrow text-muted">{text.medals}</p>

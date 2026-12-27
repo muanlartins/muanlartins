@@ -110,7 +110,7 @@ def panel():
     data = json.loads(LIST.read_text())
     lines = []
     for group in data["grupos"]:
-        shown = " · ".join(c.get("uso", c["comando"]) for c in group["comandos"] if c["comando"] != "!comandos")
+        shown = " · ".join(c.get("uso", c["comando"]) for c in group["comandos"] if c["comando"] != "!comandos" and c.get("painel", True))
         lines.append(f"**{group['titulo']}**\n{shown}")
     reward = data["recompensas"]
     lines.append(f"**{reward['titulo']}**\n" + " · ".join(r["nome"] for r in reward["itens"]))

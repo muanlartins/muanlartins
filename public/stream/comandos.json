@@ -2,7 +2,7 @@
   "_sobre": [
     "Every way to take part in the live from the chat, in one place, grouped by where and when each works (`grupos`: always on the stand, its snacks and walks, the viewers' matches, the Aula, the Cinema, the end of the live, your numbers, links; each group's `id` is its anchor on the page and a union in lib/commands.ts). Read by: the site's /canal/comandos (lib/commands.ts), the stand's tips, said by the channel's own fan (torcida.html, `dica`), scripts/comandos.py (StreamElements' commands, from `resposta`, and the Twitch panel's text).",
     "Each group: `titulo`, `texto` (a line under it), `nota` (optional, small: cooldowns, a credit) and `comandos`.",
-    "Each command: `comando` (how to type it), `apelidos` (other ways that work), `uso` (how to show it, when it takes something after it), `texto` (what it does, for the site and the panel), `dica` (a tip for the stand's balloon), `resposta` (the chat bot's answer: only these go to StreamElements; ${...} are its variables, customapi answers in plain text; who typed it is ${sender.name} and ${sender}, since ${user.name} and ${user} become whoever the first word names when it is a Twitch account: `!rank ouro 2` went to the account \"ouro\" until 2026-12-08, so ${user} only where `@alguém` is meant) and `espera` (the bot's cooldown in seconds, per person and for everyone; 15 and 5 when not given).",
+    "Each command: `comando` (how to type it), `apelidos` (other ways that work), `uso` (how to show it, when it takes something after it), `texto` (what it does, for the site and the panel), `dica` (a tip for the stand's balloon), `resposta` (the chat bot's answer: only these go to StreamElements; ${...} are its variables, customapi answers in plain text; who typed it is ${sender.name} and ${sender}, since ${user.name} and ${user} become whoever the first word names when it is a Twitch account: `!rank ouro 2` went to the account \"ouro\" until 2026-12-08, so ${user} only where `@alguém` is meant) `painel` (false: left out of the Twitch panel, whose text has a limit) and `espera` (the bot's cooldown in seconds, per person and for everyone; 15 and 5 when not given).",
     "The stand's commands are comandos.js; the channel points' rewards, REWARDS in efeitos.html (keep `recompensas` the same: the dock copies a changed text to Twitch's reward by its title). `sigma` is how Σ come, for the site's /canal/sigma."
   ],
   "pagina": "https://muanlartins.com.br/canal/comandos",
@@ -134,6 +134,16 @@
           "espera": [30, 3]
         },
         {
+          "comando": "!origem",
+          "apelidos": ["!origens"],
+          "uso": "!origem ou !origem @alguém",
+          "texto": "De onde vieram os seus Σ (ou os de alguém): minutos no chat, lives, partidas da torcida, bolão e o resto.",
+          "dica": "!origem: de onde vieram os seus Σ",
+          "painel": false,
+          "resposta": "${customapi.https://p1rblei1o9.execute-api.us-east-1.amazonaws.com/origem.txt?login=${user.name}&nome=${user}}",
+          "espera": [30, 3]
+        },
+        {
           "comando": "!duelo",
           "apelidos": ["!duelos"],
           "uso": "!duelo ou !duelo @alguém",
@@ -224,6 +234,8 @@
       { "quanto": "1 Σ", "como": "por minuto no chat com a live no ar" },
       { "quanto": "10 Σ", "como": "por live que você assiste" },
       { "quanto": "+5 Σ", "como": "por live seguida, até 50 a mais por live" },
+      { "quanto": "5 Σ", "como": "por partida da torcida que o seu time ganha" },
+      { "quanto": "10 Σ", "como": "pra quem ganha o bolão do torneio, divididos se empatar" },
       { "quanto": "10 Σ", "como": "por real mandado no Pix, entrando com a Twitch" }
     ]
   }

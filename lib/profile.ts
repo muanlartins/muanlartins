@@ -64,6 +64,9 @@ export interface SigmaStats {
   sequencia: number
   /** Their longest run. */
   recorde: number
+  /** Σ from winning the viewers' matches, and from the bolão and prizes (kept apart since 2026-12-27). */
+  vitorias?: number
+  bolao?: number
   /** Cents sent by Pix: only in their own (GET /eu). */
   doado?: number
 }
@@ -90,6 +93,14 @@ export interface Rank {
   proximo: string | null
 }
 
+/** A part of a Σ total, by where it came from (sigma.js): `parte` is its share, 0 to 1. */
+export interface Origin {
+  id: "minutos" | "lives" | "seguidas" | "resto" | "vitorias" | "bolao" | "pix" | "outros"
+  nome: string
+  sigma: number
+  parte: number
+}
+
 /** window.Sigma, from /stream/sigma.js. */
 export interface Sigma {
   /** In Rocket League's ranks, or Valorant's with `jogo` "valorant". */
@@ -98,6 +109,8 @@ export interface Sigma {
   /** Rocket League's ranks: [the Σ each starts at, its emblem's id], lowest first. */
   RL: [number, string][]
   medalhas(stats: Partial<SigmaStats>, lingua?: "pt" | "en"): Badge[]
+  /** The parts add up to the total; `pix` is the Σ of their Pix on the mural, for the public stats. */
+  origens(stats: Partial<SigmaStats>, options?: { pix?: number }, lingua?: "pt" | "en"): Origin[]
 }
 
 // A viewer whose first Σ came from a Pix has no minutes, lives or streak yet.

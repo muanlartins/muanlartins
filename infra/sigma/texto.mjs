@@ -13,6 +13,15 @@ export const Sigma = contexto.window.Sigma
 
 const numero = (n) => n.toLocaleString("pt-BR")
 
+const CHAT = { minutos: "de minutos no chat", lives: "de lives assistidas", resto: "de lives seguidas e outros", vitorias: "de vitórias nas partidas", bolao: "de bolão e prêmios" }
+
+/** The chat bot's !origem: where `nome`'s Σ came from, from the same public numbers, and where the site shows it. */
+export function textoOrigem(nome, login, dados) {
+  const partes = dados?.sigma ? Sigma.origens(dados) : []
+  if (!partes.length) return dados?.lives ? textoSigma(nome, dados) : textoSigma(nome)
+  return `${nome}: ${numero(dados.sigma)} Σ = ${partes.map((p) => `${numero(p.sigma)} ${CHAT[p.id]}`).join(" + ")} · muanlartins.com.br/torcedor/${login}`
+}
+
 /**
  * The line for `nome`, with their public numbers from the Σ API (sigma, lives, sequencia: the run of lives in a row
  * now), or none for someone who has never watched a live.
