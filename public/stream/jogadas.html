@@ -22,6 +22,9 @@
       right under it in both scenes, through obs-websocket (obs-ws.js): the plays' server makes each clip's last
       seconds into one file with its sound (`/lances/obs/…`, scripts/lances.py), which OBS's own decoder plays at the
       speed asked, with its sound on OBS's tracks and in Luan's headphones. Without OBS's answer, the videos below.
+      The clip's address goes in as a "local file" (since 2026-12-27): as a network input, OBS took each clip's end for
+      a dropped stream and reconnected every 10 s, so on the 2026-12-26 live the first play showed, the others stayed
+      black and the last one came back over and over under the goodbye. The source is left empty when the plays stop.
 
       ?demo plays the day's plays itself, one after another (?lances= the server, default http://127.0.0.1:8126).
     -->
@@ -63,9 +66,12 @@
       const FONTE = "Jogadas · Vídeo"
       const senha = new URLSearchParams(location.hash.slice(1)).get("obs")
       let obs = null
-      if (senha) import("./obs-ws.js").then(({ conectarObs }) => (obs = conectarObs(senha))).catch(() => {})
+      if (senha) import("./obs-ws.js").then(({ conectarObs }) => (obs = conectarObs(senha, { aoMudar: (pronto) => pronto && !tocando && esvaziar() }))).catch(() => {})
+      let usouObs = false // whether OBS's source has a clip in it
       let vez = 0 // each play shown on OBS's source, so an old one's watch stops
       const midia = (acao) => obs?.pedir("TriggerMediaInputAction", { inputName: FONTE, mediaAction: `OBS_WEBSOCKET_MEDIA_INPUT_ACTION_${acao}` })
+      /** Nothing left in OBS's source: a clip still in it could play again (OBS keeps it between lives too). */
+      const esvaziar = () => obs?.pedir("SetInputSettings", { inputName: FONTE, inputSettings: { is_local_file: true, local_file: "", input: "" } })
       /** The clip ready for OBS's source from its last `segundos` (lances.py's /lances/obs), or null. */
       async function paraObs(lance, segundos) {
         if (!obs?.pronto) return null
@@ -88,7 +94,7 @@
       }
 
       function parar() {
-        if (tocando?.obs) vez++, midia("STOP")
+        if (usouObs) (usouObs = false), vez++, midia("STOP"), esvaziar()
         for (const v of videos) v.pause(), v.classList.remove("agora"), (v.onended = null)
         som.parar()
         if (tocando) responder(tocando.id, "fim")
@@ -177,20 +183,28 @@
         if (tocando && tocando.id !== id) responder(tocando.id, "fim")
         const minha = ++vez
         tocando = { id, obs: true }
+        usouObs = true
         await obs.pedir("SetInputVolume", { inputName: FONTE, inputVolumeMul: c.volume })
-        const ok = await obs.pedir("SetInputSettings", { inputName: FONTE, inputSettings: { is_local_file: false, input: c.obs.url, speed_percent: Math.round(c.velocidade * 100) } })
+        const ok = await obs.pedir("SetInputSettings", { inputName: FONTE, inputSettings: { is_local_file: true, local_file: c.obs.url, input: "", speed_percent: Math.round(c.velocidade * 100) } })
         if (!ok) {
           tocando = null
           return responder(id, "erro")
         }
+        if (minha !== vez) return
         await midia("RESTART")
-        const ate = performance.now() + ((c.obs.duracao / c.velocidade) + 2) * 1000
+        const inicio = performance.now()
+        const ate = inicio + ((c.obs.duracao / c.velocidade) + 2) * 1000
         let comecou = false
+        let denovo = false
         while (minha === vez && performance.now() < ate) {
           const st = (await obs.pedir("GetMediaInputStatus", { inputName: FONTE }))?.mediaState
           if (minha !== vez) return
           if (!comecou && st === "OBS_MEDIA_STATE_PLAYING") (comecou = true), responder(id, "tocando")
           if (comecou && st !== "OBS_MEDIA_STATE_PLAYING" && st !== "OBS_MEDIA_STATE_OPENING" && st !== "OBS_MEDIA_STATE_BUFFERING") break
+          // Not playing yet: asked once more, then given up on (the next play, instead of a black screen).
+          const parado = comecou ? 0 : performance.now() - inicio
+          if (parado > 3000) break
+          if (parado > 1200 && !denovo) (denovo = true), await midia("RESTART")
           await new Promise((r) => setTimeout(r, 200))
         }
         if (minha !== vez) return
