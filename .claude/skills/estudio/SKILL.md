@@ -753,7 +753,7 @@ shears frames when the crop width is odd.
 ## Publishing shorts (YouTube and Instagram)
 
 - **Schedule:** a live's reels go by "The live's reels: the format" (12:00, 15:00, 21:00, in the live's order, never
-  18:00), apart from the long videos' hours. Luan approves the table first.
+  18:00), apart from the long videos', which go at 12:00 and 19:00, two a day at most. Luan approves the table first.
 - **YouTube:** `youtube.py` uploads it (since 2026-12-13; until then Luan did, in Studio). Each short has
   `content/videos/<date>-<slug>.json` (`"id": ""` until the upload writes it, title, description and tags as "The copy is
   his" says for a live's reel, `publish_at` ISO with -03:00), then

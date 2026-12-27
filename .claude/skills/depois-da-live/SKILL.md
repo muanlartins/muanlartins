@@ -427,10 +427,10 @@ what keeps it from being the 11-18 montage:
    `--folha`; a Live.mp4 second works as `--quadro` too, and a frame from elsewhere in the live is fine when it
    tells the story better: 11-17's cat video uses the cat in his lap from match 12); it goes straight to `brand/youtube/thumbnails/<date>-<nome>.jpg` (one per video, Claude's pick, as 2b).
 4. **Publish**: `youtube.py video` uploads each file itself (a record with no id: since 12-13, see 3) and writes the id
-   into the record; since 11-20 two or
-   three a day at different hours, from the day after the live (Luan: "dado o ritmo de produção… 2 ou 3 vídeos por
-   dia dos cortes, em horários diferentes", with more shorts too and his produced videos, the analyses, starting;
-   11-20's: Sat 15:00 and 19:00, Sun 12:00; before that one a day at 12:00), the VOD at least a day after the last
+   into the record; **the long videos have
+   a schedule of their own, apart from the reels'** (Luan, 2026-12-27): at most two a day, at 12:00 and 19:00, from the
+   first free day after the live, in the live's order, never used to fill a day of reels up to three (the reels go at
+   12:00, 15:00 and 21:00: the `estudio` skill); the VOD takes one of those hours too (19:00), at least a day after the last
    (`youtube.publish_at` in `content/lives/<date>.json`: `youtube.py live` schedules it, and the site keeps that live
    off its pages until a build after that moment, so its page never embeds a private video; the hourly
    `.github/workflows/lives-agendadas.yml` runs that build once the moment passes). Then
