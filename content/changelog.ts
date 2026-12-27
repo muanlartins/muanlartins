@@ -161,6 +161,15 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "destaque-conversa",
+    date: "2026-12-27",
+    tag: "live",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Personagem em destaque",
+    text: "Na Conversa, o personagem de alguém salta da arquibancada e aparece grandão em 3D do lado da minha câmera.",
+    media: [media("destaque-conversa", "Um personagem em 3D, quase do tamanho da câmera, de pé ao lado do Luan sobre uma placa com o nome", { video: true })],
+  },
+  {
     id: "retrospectiva",
     date: "2026-12-27",
     front: "comunidade",

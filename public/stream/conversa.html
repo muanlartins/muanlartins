@@ -46,7 +46,24 @@
       ?demo plays one of each. While the Discord call's row is on (voz.html,
       `voz:conversa`), the card takes only the room left of it, the result
       over the numbers and their short names.
+
+      The spotlight (Luan, 2026-12-27): someone's character, 600 px tall in 3D,
+      jumps off the stand to the camera's bottom right corner (or left), in
+      front of its frame, when he calls it in the Sala dock's Destaque tab
+      (destaque/destaque.js, loaded with the page; the 3D only with a call).
+      While it's there the match's card is hidden (and the topic, with it on
+      the left), and the stand passes over its feet, so the chat's balloons
+      stay readable. ?destaque=0 leaves it out; with ?demo, ?destaque=<login
+      or p:id> calls it by itself (&lado=esquerdo, &perto).
     -->
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
     <style>
       .ground {
         /* Everything but the camera's hole. */
@@ -70,8 +87,19 @@
         width: 640px;
         transition: opacity 0.6s var(--ease);
       }
-      .below.fora {
+      .below.fora,
+      .destaque-na-esquerda .below {
         opacity: 0;
+      }
+      /* The spotlight's character stands where the match's card is. */
+      .com-destaque .fim-de-partida.visivel {
+        opacity: 0;
+      }
+      .com-destaque:not(.destaque-na-esquerda) .below.fora {
+        opacity: 1;
+      }
+      .com-destaque .torcida {
+        z-index: 20;
       }
       .topic {
         margin: 8px 0 0;
@@ -239,7 +267,8 @@
           .map((p) => `&${p}=${encodeURIComponent(params.get(p))}`)
           .join("")
       // Whether this scene is on the air (OBS's events reach only this page): the stand and the minigames' turn hear it.
-      const aoVivo = []
+      let noArAgora = !window.obsstudio
+      const aoVivo = [(sim) => (noArAgora = sim)]
       if (params.get("torcida") !== "0") arquibancada()
       if (params.get("minijogos") !== "0") minijogos()
       addEventListener("obsSourceActiveChanged", ({ detail }) => aoVivo.forEach((f) => f(!!detail?.active)))
@@ -333,6 +362,47 @@
           }
         })
       }
+
+      // Someone's character in the spotlight (destaque/destaque.js), called from the Sala dock.
+      if (params.get("destaque") !== "0")
+        import("./destaque/destaque.js").then(({ criarDestaque }) => {
+          const stage = document.querySelector(".stage")
+          const torcida = document.querySelector("iframe.torcida")
+          let resposta = null
+          const d = criarDestaque({
+            palco: stage,
+            api: params.get("api") ?? undefined,
+            aoMudar(lado) {
+              stage.classList.toggle("com-destaque", Boolean(lado))
+              stage.classList.toggle("destaque-na-esquerda", lado === "esquerdo")
+            },
+            // the stand gives them up and says where they were; without an answer, they come up from behind it
+            torcida: (login) =>
+              new Promise((ok) => {
+                if (!torcida) return ok(null)
+                resposta = ok
+                setTimeout(() => ok(null), 400)
+                torcida.contentWindow?.postMessage({ torcida: "destaque", login }, location.origin)
+              }),
+          })
+          addEventListener("message", ({ origin, source, data }) => {
+            if (origin !== location.origin || !torcida || source !== torcida.contentWindow) return
+            if (data?.falou) d.falou(data.falou, data.nome)
+            else if (data && "destaque" in data) resposta?.(data.onde)
+          })
+          d.noAr(noArAgora)
+          aoVivo.push((sim) => {
+            d.noAr(sim)
+            // the Sala dock turns to its Destaque tab
+            if (sim) localStorage.setItem("sala:cena", JSON.stringify({ cena: "conversa", em: Date.now() }))
+          })
+          if (params.has("demo") && params.get("destaque"))
+            setTimeout(() => {
+              const p = { id: `demo-${Date.now()}`, valor: params.get("destaque"), dura: 0, lado: params.get("lado") ?? "direito", perto: params.has("perto"), giro: "leve", em: Date.now() }
+              localStorage.setItem("conversa:destaque", JSON.stringify(p))
+              dispatchEvent(new StorageEvent("storage", { key: "conversa:destaque" }))
+            }, 4000)
+        }).catch((e) => console.warn("Conversa: destaque", e))
 
       // The live captions, switched on and off in the Partidas dock (its "Legendas ao vivo", sent to every source).
       addEventListener("muanlartins-torcida", ({ detail }) => {

@@ -293,6 +293,16 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `teatro:cena`. `?demo` plays sample acts; `?ponte` relays the dock's messages through a local server's
   `/teatro/comando` and `/teatro/cena` (the Oficina's vitrine and a browser share no storage; `teatro-painel.html` is
   the tab on a page of its own), and the copy the Sala dock draws in its Vitrine list stays silent.
+- **The Conversa's spotlight** (Luan, 2026-12-27: "colocar um personagem em destaque na tela… bem alto e grandão", "no
+  canto da minha câmera"): `public/stream/destaque/destaque.js`, held by `conversa.html`, brings someone's character
+  (or a ready-made one, `p:<id>`) off the stand to the camera's bottom corner, 600 px tall in 3D, on a plate with their
+  name: a jump, a turn all around, their goal celebration, then breathing until its time is up. The Sala dock's Destaque
+  tab (`destaque/painel.js`) runs it: who, dragging to turn it, whole body or up close, the side, how long, the moves.
+  It's personagem.js's `palco` with its `folga`, `suave`, `tamanho` and `mover`. The WebGL context exists only while
+  someone is up, and a lost one takes the character off (a lost canvas is a white box on the live). It enters only on
+  the air, which this page learns from `obsSourceActiveChanged` (at its permission level `getCurrentScene` doesn't
+  answer): reloaded while on the air, the scene has to leave and come back. Recording this page in WSL's headless
+  Chromium crashes Mesa's driver (so does the goal's highlight): film it in a portable OBS.
 - **The Ringue** (Luan, 2026-12-18: the chat's disputes settled in a boxing match, him narrating): the "Ringue" scene
   is `public/stream/ringue.html`, a boxing hall in 3D (built in Blender: `ringue/arena/`, `ringue/arena.js`) with two
   viewers as the fighters on motion-captured boxing (`ringue/corpo.js` over `criarVivo`), a referee, the crowd by side

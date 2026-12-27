@@ -4,6 +4,14 @@
     <meta charset="utf-8" />
     <title>Sala · painel · muanlartins</title>
     <link rel="stylesheet" href="stream.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
     <!--
       OBS: a custom browser dock (Docks → Custom Browser Docks), for Luan only; brand/twitch/obs.py adds it. Wide or
       floating is best: the Aula's board is drawn here.
@@ -12,7 +20,8 @@
       adaptativos baseado na cena que está aberta"), in place of the Consultório (2026-12-04) and Aula (2026-12-06)
       docks, whose pages now open this one. Four tabs, Terapia, Aula, Cinema (since 2026-12-13, Luan: "o painel do
       Cinema não poderia ser integrado com o do Terapia e o do Aula?"; cinema/painel.js has its controls) and Festa
-      (2026-12-14, the party's house: festa/painel.js walks his character); the dock turns to the one whose scene went on
+      (2026-12-14, the party's house: festa/painel.js walks his character), and later Oficina, Tribunal, Teatro, Ringue
+      and Destaque (2026-12-27, someone's character beside the camera in Conversa: destaque/painel.js); the dock turns to the one whose scene went on
       the air (each room page writes `sala:cena` when OBS shows it), and a click on a tab turns it by hand until the
       next scene change.
 
@@ -614,6 +623,9 @@
       <button type="button" role="tab" class="aba cortado" data-cena="ringue" id="aba-ringue" aria-controls="painel-ringue">
         <span class="ponto" aria-hidden="true"></span><b>Ringue</b><small>luta, torcida e gongo</small>
       </button>
+      <button type="button" role="tab" class="aba cortado" data-cena="conversa" id="aba-conversa" aria-controls="painel-conversa">
+        <span class="ponto" aria-hidden="true"></span><b>Destaque</b><small>personagem na Conversa</small>
+      </button>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
 
@@ -640,6 +652,7 @@
     <section id="painel-teatro" role="tabpanel" aria-labelledby="aba-teatro" hidden></section>
 
     <section id="painel-ringue" role="tabpanel" aria-labelledby="aba-ringue" hidden></section>
+    <section id="painel-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
       <div class="colunas">
@@ -730,6 +743,7 @@
       import { montarPainelFesta, estadoDaFesta } from "./festa/painel.js"
       import { montarPainelTeatro, estadoDoTeatro } from "./teatro/painel.js"
       import { montarPainelRingue, estadoDoRingue, FASES as FASES_DO_RINGUE } from "./ringue/painel.js"
+      import { montarPainelDestaque, estadoDoDestaque, FASES as FASES_DO_DESTAQUE } from "./destaque/painel.js"
 
       const $ = (id) => document.getElementById(id)
       const el = (tag, props = {}, ...filhos) => {
@@ -779,7 +793,7 @@
       const noAr = () => lerJson("sala:cena")?.cena ?? null
       // the tabs: the two rooms with seats, the Cinema, the Oficina, the Tribunal and the Festa (their own controls,
       // cinema/, oficina/, tribunal/, festa/, teatro/ and ringue/painel.js)
-      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa", "teatro", "ringue"]
+      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa", "teatro", "ringue", "conversa"]
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
@@ -1247,6 +1261,13 @@
           s.textContent = est ? `Cena Ringue conectada · ${FASES_DO_RINGUE[est.fase] ?? est.fase}${est.noAr ? " · no ar" : ""}` : "A cena Ringue está fechada (ela carrega quando entra no ar)"
           return
         }
+        if (aba === "conversa") {
+          const est = estadoDoDestaque()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est ? `Cena Conversa conectada · ${FASES_DO_DESTAQUE[est.fase] ?? est.fase}${est.noAr ? " · no ar" : ""}` : "A cena Conversa não respondeu (recarregue a fonte “Overlay · Conversa” no OBS)"
+          return
+        }
         if (aba === "teatro") {
           const est = estadoDoTeatro()
           const s = $("status")
@@ -1618,6 +1639,9 @@
       montarPainelFesta($("painel-festa"))
       montarPainelTeatro($("painel-teatro"))
       montarPainelRingue($("painel-ringue"))
+      montarPainelDestaque($("painel-conversa"))
+      addEventListener("storage", (ev) => ev.key === "conversa:destaque:cena" && aba === "conversa" && mostrarStatus())
+      setInterval(() => aba === "conversa" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "ringue:cena" && aba === "ringue" && mostrarStatus())
       setInterval(() => aba === "ringue" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "teatro:cena" && aba === "teatro" && mostrarStatus())
