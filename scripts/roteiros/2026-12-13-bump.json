@@ -3,11 +3,11 @@
  "jogo": "rocket-league",
  "estilo": "simples",
  "nome": "bump",
- "post": "O primeiro que passar na minha frente vai tomar bump. Pronto. #rocketleague",
+ "post": "O primeiro que passar vai tomar bump bumpei o que dava #rocketleague",
  "som": "eu",
  "linear": true,
  "legenda_manual": true,
- "titulo": {"linhas": ["Vai tomar bump", "Mas quem?"], "de": 2994.9, "ate": 2998.6, "y": 1070, "tamanho": 104},
+ "titulo": {"linhas": ["O primeiro que passar", "vai tomar bump"], "de": 2994.9, "ate": 2998.6, "y": 1070, "tamanho": 104},
  "trechos": [
   {"de": 2994.9, "ate": 3011.1, "camera": "jogo", "seco": true},
   {"de": 3301.05, "ate": 3315.0, "camera": "jogo", "seco": true}
@@ -74,5 +74,5 @@
   {"em": 3312.9, "trecho": 1, "flash": "quente", "forca": 0.22, "onde": "jogo"}
  ],
  "sons": [],
- "capa": {"modelo": "rosto", "reacao": "desconfiado", "texto": "VAI TOMAR BUMP|MAS QUEM?", "variante": "noite"}
+ "capa": {"modelo": "rosto", "reacao": "desconfiado", "texto": "O PRIMEIRO QUE PASSAR|VAI TOMAR BUMP", "variante": "noite"}
 }

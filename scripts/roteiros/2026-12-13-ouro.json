@@ -3,11 +3,11 @@
  "jogo": "rocket-league",
  "estilo": "simples",
  "nome": "ouro",
- "post": "2 a 2 na prorrogação. Quem faz, ganha. #rocketleague",
+ "post": "Próximo gol ganha respeitar a bola tem seus benefícios #rocketleague",
  "som": "eu",
  "linear": true,
  "legenda_manual": true,
- "titulo": {"linhas": ["Prorrogação", "Próximo gol ganha"], "de": 1734.7, "ate": 1738.6, "y": 1070, "tamanho": 104},
+ "titulo": {"linhas": ["Próximo gol", "ganha"], "de": 1734.7, "ate": 1738.6, "y": 1070, "tamanho": 104},
  "trechos": [
   {"de": 1734.7, "ate": 1768.98, "camera": "jogo", "seco": true, "filtro": false}
  ],
@@ -75,5 +75,5 @@
  "sons": [
   [1747.95, "hit", -24]
  ],
- "capa": {"modelo": "rosto", "reacao": "rezando", "texto": "PRORROGAÇÃO|PRÓXIMO GOL GANHA", "variante": "ouro"}
+ "capa": {"modelo": "rosto", "reacao": "rezando", "texto": "PRÓXIMO GOL|GANHA", "variante": "ouro"}
 }

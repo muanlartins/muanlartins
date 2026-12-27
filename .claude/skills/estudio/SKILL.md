@@ -285,10 +285,26 @@ a goal. No custom pictures, stamps, stickers, confetti, tracking circles, shakin
 fotos"): klein, bola, pb, john, noite, gol, ouro (`thumb_rosto.VARIANTES`). Within a day, no photo or variant twice. A photo is
 picked for the feeling of the reel. Everything fits Instagram's 3:4 grid crop.
 
+**The copy is his, not an ad's** (Luan, 2026-12-27: "algo simples, sem cara de IA, bem humano, uma frase no máximo"):
+
+- **Title:** the one on the video and on the cover, the same words ("Próximo gol ganha", "Cadê o goleiro?"). One thought:
+  no second half that comments on the first ("Tô com coragem / Até quando?").
+- **Description:** one sentence at most, in lowercase, best his own from the reel ("bumpei o que dava", "respiração
+  ajuda"). It never explains the joke or tells the ending.
+- **Tags:** #rocketleague in the description, nothing else; no emoji, links, "link na bio" or invitation (the CTA is in the
+  video). `tags` in the record: "rocket league", "muanlartins". `instagram.py` adds nothing to it.
+- **On YouTube the title also says the game** (Luan, the same day: "aquela segunda parte é importante"): a reel's ends in
+  " #RocketLeague" (instagram.py takes it off), a long cut's in "| Rocket League 2v2 Campeão 1 (corte da live)", a live's in
+  "| Rocket League ao vivo". The long videos follow the rest of this too: the thumbnail's words as the title's first
+  part, one sentence of description, then only Twitch, the chapters (without their results), Epic's notice on the
+  cuts and #rocketleague. A live's sentence is `youtube.description` in its page's JSON.
+- Claude drafts them in a table with the hours, Luan cuts what he wants, and only then are the titles rendered for good.
+
 **Each live is its own day of content** ("cada dia de live vai ser um dia de conteúdo, sem precisar de gordura. Sem
 live, sem conteúdo"): as many reels as that live really gives, no filler, no stock kept to cover days without a live.
 **Hours: 12:00, 15:00 and 21:00** (Brasília), never 18:00 (the weakest on YouTube and Instagram). They go out in the
-order things happened in the live. Luan approves the table before anything is scheduled.
+order things happened in the live, three a day at most: seven reels are two days and one more. Luan approves the table before
+anything is scheduled. No TikTok (Luan, 2026-12-27): its API only posts in public for audited apps.
 
 **The run** (since 2026-12-27; Luan, on the first one, "virada": "é essa simplicidade do reels da virada, ficou
 perfeito… dá pra colocar você pra fazer vários reels desses, com diferentes candidatos, e eu vou só aprovando?"):
@@ -739,9 +755,8 @@ shears frames when the crop width is odd.
 - **Schedule:** a live's reels go by "The live's reels: the format" (12:00, 15:00, 21:00, in the live's order, never
   18:00), apart from the long videos' hours. Luan approves the table first.
 - **YouTube:** `youtube.py` uploads it (since 2026-12-13; until then Luan did, in Studio). Each short has
-  `content/videos/<date>-<slug>.json` (`"id": ""` until the upload writes it, title ending in the game's hashtag,
-  description with the site page of the subject, Twitch, the Discord (`https://discord.gg/q5qxT7Pw2E`, as "A comunidade
-  no Discord") and the site, tags, `publish_at` ISO with -03:00), then
+  `content/videos/<date>-<slug>.json` (`"id": ""` until the upload writes it, title, description and tags as "The copy is
+  his" says for a live's reel, `publish_at` ISO with -03:00), then
   `scripts/.venv/bin/python scripts/youtube.py video content/videos/<file>.json --dry-run`, then without
   `--dry-run`: it sets the metadata and schedules; YouTube publishes by itself. A reel with photoreal AI edits of
   him gets `"synthetic": true` (YouTube's altered-content label; 11-24's, Luan's call). Titles: 100 characters at most.
@@ -750,7 +765,7 @@ shears frames when the crop width is odd.
 - **Instagram and the Facebook Page** (since 2026-12-06, Luan: "eu cansei" of attaching by hand): no browser.
   `scripts/.venv/bin/python scripts/instagram.py agendar content/videos/<date>-<slug>.json … --dry-run`, then without:
   the same records as YouTube's, the same `publish_at`, the caption from the title and the description's first
-  paragraph with "link na bio" (its docstring). The Page's reel is scheduled natively (it shows in Business Suite's
+  paragraph with #rocketleague (its docstring). The Page's reel is scheduled natively (it shows in Business Suite's
   planner); Instagram's API can't schedule, so the reel and its cover go to the stack `muanlartins-instagram`'s bucket
   (`infra/instagram.yml`) and an EventBridge Scheduler one-off runs its function at the time (`infra/instagram/`),
   which publishes and keeps `feitos/<slug>.json`; `"synthetic": true` puts Instagram's AI label on. `listar` shows

@@ -3,11 +3,11 @@
  "jogo": "rocket-league",
  "estilo": "simples",
  "nome": "coragem",
- "post": "A coragem durou uma jogada. #rocketleague",
+ "post": "Tô com coragem faltou coragem #rocketleague",
  "som": "eu",
  "linear": true,
  "legenda_manual": true,
- "titulo": {"linhas": ["Tô com coragem", "Até quando?"], "de": 3409.9, "ate": 3413.6, "y": 1070, "tamanho": 104},
+ "titulo": {"linhas": ["Tô com", "coragem"], "de": 3409.9, "ate": 3413.6, "y": 1070, "tamanho": 104},
  "trechos": [
   {"de": 3409.9, "ate": 3421.95, "camera": "jogo", "seco": true},
   {"de": 3431.05, "ate": 3445.55, "camera": "jogo", "seco": true}
@@ -49,5 +49,5 @@
   {"em": 3414.35, "trecho": 0, "flash": "quente", "forca": 0.22, "onde": "jogo"}
  ],
  "sons": [],
- "capa": {"modelo": "rosto", "reacao": "roendo-unha", "texto": "TÔ COM CORAGEM|ATÉ QUANDO?", "variante": "pb"}
+ "capa": {"modelo": "rosto", "reacao": "roendo-unha", "texto": "TÔ COM|CORAGEM", "variante": "pb"}
 }

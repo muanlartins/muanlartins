@@ -482,16 +482,12 @@ def title(roteiro):
 def youtube_record(roteiro, marks, path):
     """A first YouTube record for youtube.py video (the id comes after Luan uploads it)."""
     date = roteiro["data"]
-    day = f"{date[8:10]}/{date[5:7]}"
     # a day without the dock's session (11-30: private matches only) says its mode in "modo" ("1v1 privada")
     named = re.match(r"\dv\d", roteiro.get("modo", ""))
     mode = named.group() if named else session(date)[0]["matches"][roteiro["partidas"][0] - 1].get("mode", "3v3")
-    lines = [roteiro.get("descricao", ""), "",
-             f"Corte da live de {day}, com as partidas inteiras. Todas as lives: https://muanlartins.com.br/canal/lives",
-             "Minhas ranqueadas: https://muanlartins.com.br/conteudo/rocket-league/ranked",
-             "Ao vivo na Twitch: https://www.twitch.tv/muanlartins", "A comunidade no Discord: https://discord.gg/q5qxT7Pw2E",
-             "", *[f"{clock(t)} {name}" for t, name in marks],
-             "", EPIC, "", f"#RocketLeague #RocketLeagueBrasil #{mode}"]
+    # One sentence of his, then only what works: Twitch, the chapters, Epic's notice and one hashtag (Luan, 2026-12-27)
+    lines = [roteiro.get("descricao", ""), "", "Ao vivo na Twitch: https://www.twitch.tv/muanlartins",
+             "", *[f"{clock(t)} {name}" for t, name in marks], "", EPIC, "", "#rocketleague"]
     record = {"id": "", "title": title(roteiro), "description": "\n".join(lines).strip(), "tags": tags(mode, roteiro.get("modo", "").removeprefix(named.group() if named else "").strip()),
               "thumbnail": f"brand/youtube/thumbnails/{date}-{roteiro['nome']}.jpg", "playlist": PLAYLIST,
               "captions": f"Lives/{date}/Cortes/{date} {roteiro['nome']}.srt",

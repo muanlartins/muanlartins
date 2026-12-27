@@ -3,7 +3,7 @@
 Each reel's record is the one YouTube has, content/videos/<date>-<slug>.json (title, description, publish_at,
 synthetic); the file is the reel in Videos\\Lives\\<date>\\Shorts\\ whose name after " - " is the slug ("…destaque -
 sem defensor, não tem defesa.mp4"), its cover the "(capa).jpg" beside it. The caption is the title without its
-hashtag, the description's first paragraph and "link na bio" in place of URLs. Both go out at the record's publish_at,
+hashtag, the description's first paragraph and #rocketleague, nothing else. Both go out at the record's publish_at,
 the same time as YouTube. A record with `"instagram_teste"` goes out as a trial reel (non-followers first; since
 2026-12-13, to compare two hooks of one reel).
 
@@ -111,13 +111,11 @@ def reel(caminho):
     if not video:
         sys.exit(f"{slug}: nenhum .mp4 em {pasta} com esse nome")
     capa = video.with_name(f"{video.stem} (capa).jpg")
-    titulo = r["title"].strip()
-    hashtag = re.search(r"#(\w+)\s*$", titulo)
-    jogo = hashtag.group(1) if hashtag else "RocketLeague"
-    titulo = re.sub(r"\s*#\w+\s*$", "", titulo)
+    # Nothing is added to what the record says (Luan, 2026-12-27: "simples, sem cara de IA, uma frase no máximo"):
+    # the title, one sentence and one hashtag. Until then every reel ended in the same line of links and four hashtags.
+    titulo = re.sub(r"\s*#\w+\s*$", "", r["title"].strip())
     corpo = r["description"].split("\n\n")[0].strip()
-    legenda = (f"{titulo}\n\n{corpo}\n\nTodas as lives, com a transcrição: link na bio. Ao vivo na Twitch: muanlartins"
-               f"\n\n#{jogo} #{jogo}Brasil #Twitch #Gaming")
+    legenda = f"{titulo}\n\n{corpo}\n\n#rocketleague"
     quando = datetime.fromisoformat(r["publish_at"])
     # "instagram_teste": a trial reel (shown to non-followers first): "SS_PERFORMANCE" (true) shares it with the
     # followers by itself if it does well, "MANUAL" waits for the app's button.
