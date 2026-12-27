@@ -635,7 +635,7 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo. Em Asgard, chamo um raio na palma da mão.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo e ganho um poder diferente em cada mundo.",
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },
@@ -644,7 +644,7 @@ export const SHIPPED: Shipped[] = [
       { by: "nerixis", about: "Portais na câmera" },
     ],
     media: [
-      media("filtros-trovao", "Um portal dourado se abre pra Asgard. A armadura aparece no peito do Luan e raios azuis percorrem os ombros.", { video: true }),
+      media("filtros-herois", "Luan atravessa o portal e experimenta seis poderes na câmera. Trovão, Teia, Escudo, Reator, Fúria e Arcano.", { video: true }),
       media("filtros-portais", "Dois portais dourados com uma galáxia no meio. Um buraco negro engole a cena do jogo e outro portal traz a live de volta.", { video: true }),
       media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
       media("filtros-torcedor", "Luan com a cabeça e a camisa de três torcedores da arquibancada, de gorro de Natal: o do canal de óculos escuros, um rindo de olhos fechados e outra de fone com a camisa 30", { video: true }),

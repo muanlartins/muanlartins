@@ -1,5 +1,7 @@
 // node --test scripts/portais.test.mjs
 import test from "node:test"
+import { destinos as mundos } from "../public/stream/filtros/portais/destinos.js"
+import { existsSync } from "node:fs"
 import { criar as criarDestino, filtros as destinos } from "../public/stream/filtros/trovao/index.js"
 import { criarViagem } from "../public/stream/filtros/portais/trovao.js"
 import assert from "node:assert/strict"
@@ -282,7 +284,7 @@ function motorTrovao() {
   const THREE = {
     Vector2: Vetor, Vector3: Vetor, Vector4: Vetor,
     ShaderMaterial: class { constructor({ uniforms }) { this.u = uniforms } },
-    TextureLoader: class { load(url, pronto) { pronto({ url }) } },
+    TextureLoader: class { load(url, pronto) { pronto({ url, dispose() {} }) } },
     WebGLRenderTarget: class {
       texture = {}
       dispose() { this.texture.solta = true }
@@ -369,4 +371,75 @@ test("only OBS requests a full scene and the overlay clears when Trovão stops",
   assert.equal(mensagens.at(-1).id, id)
   f.desligar()
   assert.equal(canais.length, 0)
+})
+
+test("each portal has a dock button, a matching world, suit, power and emergency exit", t => {
+  globalThis.window = {}
+  globalThis.window.parent = globalThis.window
+  t.after(() => { delete globalThis.window })
+  const f = criarDestino(motorTrovao())
+  t.after(() => f.desligar())
+  let u
+  const r = { renderer: { render(m) { u = m.u } } }
+  assert.deepEqual(destinos.map(d => d.id), ["trovao", "teia", "escudo", "reator", "furia", "arcano"])
+  for (const d of mundos) {
+    const botao = destinos.find(x => x.id === d.id)
+    assert.ok(existsSync(new URL("../public/stream/"+botao.rosto, import.meta.url)))
+    assert.equal(botao.acoes.find(([a]) => a === "raio")[2], d.acao)
+    f.ligar(d.id)
+    assert.equal(f.hud(), d.nome)
+    f.acao("par", 0)
+    f.atualizar(3000)
+    f.ligar(d.id)
+    assert.equal(f.hud(), d.mundo)
+    f.acao("raio", 3100)
+    f.atualizar(3620)
+    f.desenhar("frente", r)
+    assert.equal(u.descarga.value, .52)
+    assert.equal(u.estilo.value, d.estilo)
+    for (const [tex, nome] of [[u.armadura, d.traje ?? d.id], [u.reino,d.fundo]]) {
+      assert.ok(tex.value.url.endsWith("/"+nome+".webp"))
+      assert.ok(existsSync(new URL(tex.value.url)))
+    }
+    f.acao("voltar", 3700)
+    f.atualizar(3750)
+    assert.equal(f.estado.trovao.descarga, -1)
+    f.atualizar(5000)
+    f.acao("par", 5100)
+    f.atualizar(8000)
+    f.acao("colapso", 8100)
+    f.atualizar(15000)
+    assert.equal(f.estado.trovao.som, "vazio")
+    f.acao("fechar", 15500)
+    assert.equal(f.estado.trovao.queda, -1)
+  }
+})
+
+test("switching destinations clears a collapse and drops texture requests that finish late", t => {
+  globalThis.window = {}
+  globalThis.window.parent = globalThis.window
+  t.after(() => { delete globalThis.window })
+  const pedidos = [], descartes = []
+  const motor = motorTrovao()
+  motor.THREE.TextureLoader = class {
+    load(url, pronto) {
+      const id = url.split("/").pop()
+      pedidos.push(() => pronto({ id, dispose() { descartes.push(id) } }))
+    }
+  }
+  const f = criarDestino(motor)
+  f.ligar("teia")
+  f.acao("colapso", 0)
+  f.atualizar(7000)
+  f.ligar("escudo")
+  assert.equal(f.estado.trovao.queda, -1)
+  assert.equal(f.estado.trovao.som, null)
+  pedidos.reverse().forEach(pronto => pronto())
+  assert.deepEqual(descartes, ["cidade.webp","teia.webp"])
+  f.desenhar("frente", { renderer: { render({ u }) {
+    assert.equal(u.armadura.value.id, "escudo.webp")
+    assert.equal(u.reino.value.id, "forte.webp")
+  } } })
+  f.desligar()
+  assert.deepEqual(descartes.slice(-2), ["forte.webp","escudo.webp"])
 })

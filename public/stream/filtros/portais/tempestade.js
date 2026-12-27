@@ -1,4 +1,5 @@
 // Same coordinates as the portal gesture, in picture heights, y down.
+import { poderes } from "./poderes.js"
 import { universo } from "./universo.js"
 
 export const tempestade = /* glsl */ `
@@ -15,6 +16,7 @@ uniform float giroCorpo;
 uniform vec4 olhoE, olhoD;
 uniform vec2 alvo, ombroE, ombroD;
 const vec3 gelo = vec3(.22,.64,1.);
+` + poderes + /* glsl */ `
 vec2 videoUV(vec2 p) { return vec2(p.x/tamanho.x,1.-p.y); }
 
 // Multiscale displacement along a discharge. Pinned at both electrodes.
@@ -86,6 +88,7 @@ float chuva(vec2 p, float z) {
 }
 float forca() {
   if (descarga<0.) return 0.;
+  if (estilo!=TROVAO) return faseP(descarga);
   return smoothstep(0.,.07,descarga)*(1.-smoothstep(.42,1.26,descarga));
 }
 // The lens and each flying fragment sample one pre-rendered frame.
@@ -106,7 +109,9 @@ vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float see
   if (q.y<-.39 || abs(q.x)>.92) return cor;
   float curva = max(0.,1.-q.x*q.x*2.);
   q.x -= giroCorpo*.19*curva;
-  vec2 cristal = vec2(.0,.053);
+  // Calibrated centre of each brooch in shoulder widths.
+  float y = estilo==ESCUDO ? .142 : estilo==REATOR ? .19 : estilo==FURIA ? .11 : estilo==ARCANO ? .126 : .053;
+  vec2 cristal = vec2(0.,y);
   vec2 joia = meio+base*(cristal+vec2(giroCorpo*.19,0.));
   vec2 d = q-cristal;
   float pulso = .5+.5*sin(tempo*4.6);
@@ -119,7 +124,8 @@ vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float see
   float mao = cobrir ? smoothstep(.15,.75,texture2D(uKeep,v).b) : 0.;
   float visivel = livre*(1.-mao);
   if (vestir) {
-    vec2 uv = vec2(.5,.0)+(q+vec2(0.,.255))/vec2(1.54,.77);
+    float altura = estilo==REATOR || estilo==ESCUDO ? .70 : .77;
+    vec2 uv = vec2(.5,.0)+(q+vec2(0.,.255))/vec2(1.54,altura);
     vec4 placa = texture2D(armadura,vec2(uv.x,1.-uv.y));
     float dentro = step(max(abs(uv.x-.5),abs(uv.y-.5)),.5);
     float frente = length(d*vec2(.94,1.25))+.05*poeira(q*28.)-poder*1.14;
@@ -134,11 +140,15 @@ vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float see
     vec3 luz = normalize(vec3(.65*sin(tempo*1.9),-.56,1.));
     float reflexo = pow(max(0.,dot(normal,luz)),22.);
     float metal = smoothstep(.08,.72,placa.b);
-    vec3 aco = placa.rgb*vec3(.85,.93,1.07)+gelo*metal*(reflexo*.71+impacto*.57);
+    vec3 aco = placa.rgb*mix(vec3(.9),vec3(.85,.93,1.07),float(estilo==TROVAO))+matiz()*metal*(reflexo*.71+impacto*.57);
     cor = mix(cor,aco,m);
-    cor += gelo*exp(-abs(frente+.05)*72.)*placa.a*dentro*visivel*poder;
-    cor += visivel*energia*poder*(vec3(.78,.98,1.)*exp(-length(d)*68.)*2.
-           + gelo*(exp(-length(d)*13.)+.76*exp(-abs(d.y)*228.-abs(d.x)*8.)));
+    cor += matiz()*exp(-abs(frente+.05)*72.)*placa.a*dentro*visivel*poder;
+    cor += visivel*energia*poder*(mix(vec3(1.),matiz(),.27)*exp(-length(d)*68.)*2.
+           + matiz()*(exp(-length(d)*13.)+.76*exp(-abs(d.y)*228.-abs(d.x)*8.)));
+  }
+  if (estilo!=TROVAO) {
+    float reflexo = brilho(length(d)-.86*fract(tempo*.44),21.);
+    return cor + matiz()*poder*visivel*pessoa*.18*reflexo*smoothstep(-.21,.05,q.y);
   }
   vec3 arcos = vec3(0.);
   for(int i=0;i<2;i++) {
@@ -160,7 +170,7 @@ vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float see
   }
   return cor+arcos*poder*livre*(1.-.8*mao);
 }
-vec3 asgard(vec2 uv) {
+vec3 viagem(vec2 uv) {
   vec2 p = uv*tamanho;
   vec2 v = videoUV(p);
   vec3 cam = texture2D(uCam,camUv(v)).rgb;
@@ -178,13 +188,27 @@ vec3 asgard(vec2 uv) {
   // panorama opens. Keep the building's proportions as the field widens.
   vec2 enquadrado = vec2(.232,.35)+q/tamanho*.77;
   vec2 mundo = mix(enquadrado,uv,expandir);
+  if (estilo==FURIA && carga>.0) mundo += .009*carga*vec2(sin(tempo*57.),cos(tempo*74.));
+  if (estilo==ARCANO && carga>.0) {
+    vec2 dd = p-alvo;
+    mundo += dd*.019*sin(length(dd)*37.-descarga*11.)*carga*(1.-smoothstep(.5,1.35,length(dd)));
+  }
   vec3 fundo = texture2D(reino,clamp(vec2(mundo.x,1.-mundo.y),.001,.999)).rgb;
-  float luzCeu = .16*pow(max(0.,sin(tempo*1.28)),9.) + carga*.45;
-  float nevoa = poeira(p*4.2+vec2(tempo*.16,0.)) * poeira(p*10.+vec2(tempo*.09,0.));
-  fundo += gelo*(luzCeu*(1.-uv.y)*(.25+nevoa) + nevoa*.31*smoothstep(.63,1.,uv.y));
-  fundo += vec3(.57,.8,1.)*(chuva(p,.54)+chuva(p,.92))*.48;
-  float eco = .64*pow(max(0.,cos(tempo*1.62-.04)),48.);
-  if (eco>.01) fundo += eco*raio(p,vec2(1.38,-.04),vec2(1.49,.40),floor(tempo*.258+.5)+11.,.53);
+  if (estilo==TROVAO) {
+    float luzCeu = .16*pow(max(0.,sin(tempo*1.28)),9.) + carga*.45;
+    float nevoa = poeira(p*4.2+vec2(tempo*.16,0.)) * poeira(p*10.+vec2(tempo*.09,0.));
+    fundo += gelo*(luzCeu*(1.-uv.y)*(.25+nevoa) + nevoa*.31*smoothstep(.63,1.,uv.y));
+    fundo += vec3(.57,.8,1.)*(chuva(p,.54)+chuva(p,.92))*.48;
+    float eco = .64*pow(max(0.,cos(tempo*1.62-.04)),48.);
+    if (eco>.01) fundo += eco*raio(p,vec2(1.38,-.04),vec2(1.49,.40),floor(tempo*.258+.5)+11.,.53);
+  } else {
+    vec2 vento = vec2(.07,-.075)*tempo;
+    if (estilo==TEIA) fundo += vec3(.66,.52,1.)*(chuva(p,.62)+chuva(p,1.14))*.66;
+    else if (estilo==ARCANO) fundo += estrelas(giro(.04*tempo)*(p-vec2(.23,.37))*32.,.17,.044)*1.4;
+    else if (estilo==ESCUDO) fundo += estrelas((p+vento*.22)*37.,.105,.048)*vec3(1.,.85,.47)*1.25;
+    else fundo += matiz()*(estrelas((p-vento)*29.,.16,.058)+estrelas((p-vento*.49)*56.,.09,.045));
+    fundo += matiz()*carga*.28*brilho(length(p-alvo),2.);
+  }
   float pessoa = recorte(v,cam);
   vec3 cor = mix(cam,fundo,janelaAberta);
   float halo = exp(-borda*14.)*abrir;
@@ -193,19 +217,38 @@ vec3 asgard(vec2 uv) {
   float bordaCorpo = mascara ? 1.-smoothstep(.17,.93,maskAt(v,4.)) : 0.;
   vec3 pele = cam;
   pele.b -= janelaAberta*max(0.,pele.b-max(pele.r,pele.g)-.055);
-  pele *= mix(vec3(1.),vec3(.77,.89,1.11),poder);
-  pele += ouro*halo*.41 + gelo*(.21*energia + .54*poder*bordaCorpo + carga*.24*exp(-length(p-alvo)*2.));
+  vec3 tom = estilo==TROVAO ? vec3(.77,.89,1.11) : vec3(.81)+matiz()*.19;
+  pele *= mix(vec3(1.),tom,poder);
+  pele += ouro*halo*.41 + matiz()*(estilo==TROVAO ? 1. : .61)*(.21*energia + .54*poder*bordaCorpo + carga*.24*exp(-length(p-alvo)*2.));
   cor = mix(cor,pele,pessoa);
   if (poder>.01) {
     vec2 eixo = olhoD.xy-olhoE.xy;
     if(length(eixo)>.025) {
       eixo = normalize(eixo);
-      cor += (olhar(p,olhoE,eixo)+olhar(p,olhoD,eixo))*poder*(.80+.1*sin(tempo*4.)+carga*.33);
+      vec3 olhos = olhar(p,olhoE,eixo)+olhar(p,olhoD,eixo);
+      if (estilo==TROVAO) cor += olhos*poder*(.80+.1*sin(tempo*4.)+carga*.33);
+      else {
+        float luz = estilo==FURIA ? .82 : .19;
+        cor += matiz()*olhos.g*poder*(luz+carga*.56);
+        if (estilo==REATOR) {
+          vec2 d = p-olhoD.xy;
+          float anel = brilho(length(d)-olhoD.z*1.91,720.);
+          cor += matiz()*poder*anel*step(.0,cos(atan(d.y,d.x+.00001)*8.+tempo*4.));
+        }
+      }
     }
     float seed = floor(tempo*7.);
     cor = couraca(cor,p,pessoa,poder,carga,seed);
-    if(carga>.001) {
-      float lado = alvo.x<tamanho.x*.5 ? -1. : 1.;
+    float lado = alvo.x<tamanho.x*.5 ? -1. : 1.;
+    if (carga>.001 && estilo==TEIA) cor += tecer(p,lado);
+    if (carga>.001 && estilo==ESCUDO) cor = lancar(cor,p,lado);
+    if (carga>.001 && estilo==REATOR) cor += plasma(p,lado);
+    if (carga>.001 && estilo==FURIA) {
+      float proteger = olhoE.z>.001 ? smoothstep(3.,6.,length(p-.5*(olhoD.xy+olhoE.xy))/olhoE.z) : 1.;
+      cor = mix(cor,abalo(cor,p),.08+.92*proteger);
+    }
+    if (carga>.001 && estilo==ARCANO) cor += selo(p-alvo);
+    if (carga>.001 && estilo==TROVAO) {
       vec2 origem = vec2(alvo.x+.14*lado,-.09);
       cor += raio(p,origem,alvo,seed+2.,1.45)*carga;
       vec2 d = p-alvo;
@@ -216,7 +259,7 @@ vec3 asgard(vec2 uv) {
         cor += arco(p,alvo,ponta,seed+float(i),.62)*carga;
       }
     }
-    cor += gelo*chuva(p,1.54)*.21*poder;
+    if (estilo==TROVAO || estilo==TEIA) cor += matiz()*chuva(p,1.54)*.21*poder;
   }
   return cor;
 }
@@ -226,7 +269,7 @@ void main() {
     vec4 c = colapso(uv*tamanho);
     gl_FragColor = vec4(mix(cena(uv),c.rgb,c.a),1.);
   } else {
-    vec3 cor = asgard(uv);
+    vec3 cor = viagem(uv);
     // A dark outer edge keeps the line readable across the bright sky.
     vec3 traco = riscar(uv*tamanho);
     float forcaTraco = smoothstep(.02,.35,traco.r);

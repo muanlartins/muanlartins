@@ -1,3 +1,4 @@
+import { destinos } from "./destinos.js"
 import { criarTransmissao } from "./transmissao.js"
 import { criarGesto, dedos, W } from "./gesto.js"
 import { criarUniformes, traco } from "./desenho.js"
@@ -46,6 +47,7 @@ export function criarViagem() {
     } else if (nome === "voltar" && inicio !== null && fim === null) {
       fim = now
       raio = null
+      e.descarga = -1
     } else if (nome === "par" && inicio === null) {
       inicio = now
       e.portal = p === centro ? { x: .35, y: .39, r: .223 } : p
@@ -129,7 +131,7 @@ export function criarTrovao(motor) {
   }
   const u = {
     ...uniforms, ...criarUniformes(THREE),
-    reino: { value: null }, quadroAsgard: { value: null }, mascara: { value: false },
+    estilo: { value: 0 }, reino: { value: null }, quadroAsgard: { value: null }, mascara: { value: false },
     armadura: { value: null }, vestir: { value: false }, cobrir: { value: false }, giroCorpo: { value: 0 },
     idade: { value: -1 }, descarga: { value: -1 },
     olhoE: { value: new THREE.Vector4() }, olhoD: { value: new THREE.Vector4() },
@@ -140,6 +142,7 @@ export function criarTrovao(motor) {
     vertexShader: VERT, fragmentShader: GLSL_COMMON+tempestade, uniforms: u, depthTest: false, depthWrite: false,
   }))
   let espelho = motor.q.has("webcam-espelhada")
+  let destino = destinos[0], geracao = 0
   let vestir = true, cenaAtual, ligado = false
   let ultimoAviso = -Infinity
   function olho(v, i, j, k, l) {
@@ -215,19 +218,39 @@ export function criarTrovao(motor) {
   return {
     estado: { trovao: e },
     get porCima() { return cobrir() },
-    ligar() {
-      if (ligado) return
+    ligar(id) {
+      const proximo = destinos.find(d => d.id === id) ?? destinos[0]
+      if (ligado && proximo === destino) return
+      if (ligado) limpar()
       ligado = true
       tela.ligar()
-      if (!u.armadura.value) new THREE.TextureLoader().load(new URL("./armadura.webp", import.meta.url).href,
-        t => { u.armadura.value = t }, undefined, err => motor.fail("Armadura",err))
-      if (!u.reino.value) new THREE.TextureLoader().load(new URL("./asgard.webp", import.meta.url).href,
-        t => { u.reino.value = t }, undefined, err => motor.fail("Asgard",err))
+      destino = proximo
+      u.estilo.value = destino.estilo
+      const pedido = ++geracao
+      // Keep at most one world and one suit on the GPU. Late requests may
+      // finish after a different destination was already selected.
+      function textura(uniforme, arquivo) {
+        uniforme.value?.dispose()
+        uniforme.value = null
+        new THREE.TextureLoader().load(new URL("./"+arquivo+".webp", import.meta.url).href, t => {
+          if (pedido !== geracao) return t.dispose()
+          uniforme.value = t
+        }, undefined, err => {
+          if (pedido === geracao) motor.fail(arquivo,err)
+        })
+      }
+      textura(u.armadura, destino.traje ?? destino.id)
+      textura(u.reino, destino.fundo)
     },
     desligar() {
       ligado = false
+      geracao++
       limpar()
       tela.desligar()
+      for (const textura of [u.reino,u.armadura]) {
+        textura.value?.dispose()
+        textura.value = null
+      }
     },
     opcoes(o) {
       if (ligado && cenaAtual && cenaAtual !== o.cenaPortais) limpar()
@@ -251,17 +274,20 @@ export function criarTrovao(motor) {
       if (sfx.ctx.state === "suspended") sfx.ctx.resume()
     },
     atualizar(now) {
+      const anterior = e.descarga
       viagem.atualizar(now,espelho)
+      // A second cast can start while the first sound is still decaying.
+      if (e.descarga >= 0 && e.descarga < anterior) som.parar()
       tela.atualizar(e, now)
       if (quadro && (e.queda < 0 || e.volta >= 0)) soltarQuadro()
-      som.soar(e.som)
+      som.soar(e.som === "trovao" ? destino.id : e.som)
       if (window.parent !== window && now - ultimoAviso > 130) {
         ultimoAviso = now
         const { idade, queda } = e
-        window.parent.postMessage({ trovao: { idade, queda, espelho, vestir } }, location.origin)
+        window.parent.postMessage({ trovao: { idade, queda, espelho, vestir, destino: destino.id } }, location.origin)
       }
     },
     desenhar,
-    hud: () => e.idade >= 0 ? "Asgard" : "Trovão",
+    hud: () => e.idade >= 0 ? destino.mundo : destino.nome,
   }
 }

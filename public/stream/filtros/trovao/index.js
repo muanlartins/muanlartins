@@ -1,15 +1,16 @@
-// Portais, ideia do nerixis. This destination has its own dock controls.
+// Portais, ideia do nerixis. All destinations share one camera and gesture tracker.
+import { destinos } from "../portais/destinos.js"
 export { criarTrovao as criar } from "../portais/trovao.js"
 
-export const filtros = [{
-  id: "trovao", nome: "Trovão", jogo: "Efeitos", rosto: "filtros/trovao/icone.svg",
-  acoes: [["par", "", "Abrir portal"], ["raio", "", "Invocar raio"], ["colapso", "", "Engolir a cena"],
+export const filtros = destinos.map(({ id, nome, mundo, acao }) => ({
+  id, nome, jogo: "Efeitos", rosto: "filtros/trovao/" + (id === "trovao" ? "icone" : id) + ".svg",
+  acoes: [["par", "", "Abrir portal"], ["raio", "", acao], ["colapso", "", "Engolir a cena"],
     ["voltar", "", "Voltar"], ["fechar", "", "Fechar tudo"]],
   teclas: { p: "par", b: "colapso", v: "voltar", escape: "fechar" },
   opcoes: [["trovaoArmadura", "Armadura", true], ["portalEspelho", "Webcam espelhada"]],
   gestos: [
-    ["Asgard", "Desenha um círculo com o indicador, do alto pra sua direita. Repete pra voltar."],
-    ["Raio", "Em Asgard, ergue a mão aberta. Baixa a mão antes de chamar outro."],
+    [mundo, "Desenha um círculo com o indicador, do alto pra sua direita. Repete pra voltar."],
+    [acao, "Depois da transformação, ergue a mão aberta. Baixa a mão antes de repetir."],
     ["Buraco negro", "Gira do alto pra sua esquerda. Quando só sobrar a galáxia, gira pra sua direita."],
   ],
-}]
+}))

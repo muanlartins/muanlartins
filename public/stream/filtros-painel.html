@@ -620,7 +620,7 @@
       const sha256 = async (text) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))))
       // Only a manual activation can request a frame, and only of one of
       // these two programme scenes. No screenshot goes to disk or storage.
-      const usaPortais = () => atual === "portais" || atual === "trovao"
+      const usaPortais = () => atual === "portais" || filtroDe(atual)?.modulo === "trovao"
       const portais = new BroadcastChannel("filtros:portais")
       let captura = null
       portais.onmessage = ({ data }) => {
