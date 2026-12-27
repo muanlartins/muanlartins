@@ -18,12 +18,14 @@ Na pasta do projeto, confere a coleção com `python3 brand/twitch/obs.py --appl
 
 Testes sem câmera com `node --test scripts/portais.test.mjs`.
 
-## Demo do Trovão
+## Trovão
 
-Abre [Trovão](http://127.0.0.1:8126/stream/trovao.html) no navegador e permite o acesso à câmera. Pra usar a câmera sem os controles, abre [o filtro com o destino Trovão](http://127.0.0.1:8126/stream/filtros.html?modo=portais&destino=trovao). O endereço sem destino mantém os portais conectados. A demo roda só no navegador, sem enviar sinais ao OBS.
+No painel Filtros, em Efeitos, liga **Trovão**. A armadura vem ligada. Enquadra os dois ombros pra vestir o peitoral. Pra ficar só com os poderes, desliga **Armadura**. O buraco negro usa a mesma fonte **Portais** em Conversa e Jogo. **Fechar tudo** interrompe a viagem mesmo no vazio. Trocar de cena ou de filtro também encerra o efeito.
+
+Abre [Trovão](http://127.0.0.1:8126/stream/trovao.html) no navegador e permite o acesso à câmera. Pra usar a câmera sem os controles, abre [o filtro com o destino Trovão](http://127.0.0.1:8126/stream/filtros.html?modo=trovao). O modo `portais` continua com os portais conectados. A demo roda só no navegador, sem enviar sinais ao OBS.
 
 - Desenha com o indicador. Pode manter o médio levantado ou dobrado. O traço tolera uma perda breve da mão.
-- **P** ou um círculo horário abre a passagem. Depois de dois segundos e meio, o cenário toma a tela e os olhos acendem.
+- **P** ou um círculo horário abre a passagem. Depois de dois segundos e meio, o cenário toma a tela e o cristal acende junto com os olhos. **A** alterna a armadura.
 - **R** chama o raio. Pra direcionar a descarga, ergue uma mão aberta acima do meio da imagem. Baixa a mão antes de chamar de novo.
 - **B** ou um círculo anti-horário começa o colapso, inclusive em Asgard. Começa no alto e vai pra sua esquerda. Quando sobrar só a galáxia, faz o círculo horário pra voltar.
 - **V** volta à câmera. **Esc** interrompe tudo. **I** troca a leitura do giro se a câmera estiver espelhada. O som depende de uma interação com a página.

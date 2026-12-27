@@ -1,5 +1,6 @@
 // node --test scripts/portais.test.mjs
 import test from "node:test"
+import { criar as criarDestino, filtros as destinos } from "../public/stream/filtros/trovao/index.js"
 import { criarViagem } from "../public/stream/filtros/portais/trovao.js"
 import assert from "node:assert/strict"
 import { criar, filtros } from "../public/stream/filtros/portais/index.js"
@@ -272,4 +273,100 @@ test("a long interruption still cancels the circle inside Asgard", () => {
   f.atualizar(t + 700)
   assert.equal(f.estado.queda, -1)
   assert.equal(f.estado.pontos.length, 0)
+})
+
+function motorTrovao() {
+  class Vetor {
+    set(...v) { this.v = v }
+  }
+  const THREE = {
+    Vector2: Vetor, Vector3: Vetor, Vector4: Vetor,
+    ShaderMaterial: class { constructor({ uniforms }) { this.u = uniforms } },
+    TextureLoader: class { load(url, pronto) { pronto({ url }) } },
+    WebGLRenderTarget: class {
+      texture = {}
+      dispose() { this.texture.solta = true }
+    },
+  }
+  return {
+    THREE, lastHands: [], q: new URLSearchParams(), quad: m => m, sfx: { on: false },
+    pose: { seen: true, em: performance.now(), left: { x: .7, y: .25 }, right: { x: .3, y: .25 }, dz: 8 },
+  }
+}
+
+test("Trovão uses the dock's armour setting, fits both shoulders and releases the frozen frame", t => {
+  globalThis.window = {}
+  globalThis.window.parent = globalThis.window
+  t.after(() => { delete globalThis.window })
+  const motor = motorTrovao(), f = criarDestino(motor)
+  let u, destino = null
+  const r = { renderer: {
+    render(m) { u = m.u },
+    getRenderTarget: () => destino,
+    setRenderTarget: d => { destino = d },
+  } }
+  assert.equal(destinos[0].id, "trovao")
+  f.ligar()
+  t.after(() => f.desligar())
+  f.opcoes({ cenaPortais: "Conversa" })
+  f.acao("par", 0)
+  f.atualizar(3000)
+  f.desenhar("frente", r)
+  assert.equal(f.porCima, false)
+  motor.lastHands.push(mao({ x: .6, y: .8 }))
+  assert.equal(f.porCima, true)
+  f.desenhar("frente", r)
+  assert.equal(u.cobrir.value, true)
+  assert.equal(u.vestir.value, true)
+  assert.match(u.armadura.value.url, /armadura.webp$/)
+  assert.deepEqual(u.ombroE.value.v, [.3*W,.75])
+  assert.equal(u.giroCorpo.value, .2)
+  f.opcoes({ cenaPortais: "Conversa", trovaoArmadura: false })
+  f.desenhar("frente", r)
+  assert.equal(u.vestir.value, false)
+  f.acao("colapso", 3100)
+  f.atualizar(3110)
+  f.desenhar("frente", r)
+  const quadro = u.quadroAsgard.value
+  assert.ok(quadro)
+  assert.equal(destino, null)
+  f.opcoes({ cenaPortais: "Jogo" })
+  assert.equal(quadro.solta, true)
+  assert.equal(f.estado.trovao.queda, -1)
+  assert.equal(f.estado.trovao.idade, -1)
+})
+
+test("only OBS requests a full scene and the overlay clears when Trovão stops", t => {
+  const mensagens = []
+  const canais = []
+  globalThis.window = {}
+  globalThis.window.parent = globalThis.window
+  t.after(() => { delete globalThis.window })
+  t.mock.property(globalThis, "BroadcastChannel", class {
+    constructor(nome) { assert.equal(nome, "filtros:portais"); canais.push(this) }
+    postMessage(m) { mensagens.push(m) }
+    close() { canais.pop() }
+  })
+  const f = criarDestino(motorTrovao())
+  f.ligar()
+  f.acao("colapso", 0)
+  f.atualizar(20)
+  assert.equal(canais.length, 0)
+  f.desligar()
+  globalThis.obsstudio = {}
+  t.after(() => { delete globalThis.obsstudio })
+  f.ligar()
+  f.opcoes({ cenaPortais: "Conversa" })
+  f.acao("colapso", 0)
+  f.atualizar(20)
+  f.atualizar(80)
+  assert.deepEqual(mensagens.map(m => m.tipo), ["inicio", "pulso"])
+  const id = mensagens[0].id
+  canais[0].onmessage({ data: { tipo: "exibindo", id } })
+  f.desenhar("frente", { renderer: { render: () => assert.fail("double collapse") } })
+  f.acao("fechar", 120)
+  assert.equal(mensagens.at(-1).tipo, "fim")
+  assert.equal(mensagens.at(-1).id, id)
+  f.desligar()
+  assert.equal(canais.length, 0)
 })

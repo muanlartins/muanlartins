@@ -1,4 +1,4 @@
-// ?modo=portais&destino=trovao. Keep the experiment local to this browser.
+import { criarTransmissao } from "./transmissao.js"
 import { criarGesto, dedos, W } from "./gesto.js"
 import { criarUniformes, traco } from "./desenho.js"
 import { criarSom } from "./som.js"
@@ -122,7 +122,7 @@ export function criarViagem() {
 export function criarTrovao(motor) {
   const { THREE, uniforms, quad, VERT, GLSL_COMMON, toScreen, sfx } = motor
   const viagem = criarViagem(), e = viagem.estado
-  const som = criarSom(sfx)
+  const som = criarSom(sfx), tela = criarTransmissao()
   const mapa = p => {
     const [x, y] = toScreen(p.x, p.y)
     return { x: x*W, y: 1-y }
@@ -130,6 +130,7 @@ export function criarTrovao(motor) {
   const u = {
     ...uniforms, ...criarUniformes(THREE),
     reino: { value: null }, quadroAsgard: { value: null }, mascara: { value: false },
+    armadura: { value: null }, vestir: { value: false }, cobrir: { value: false }, giroCorpo: { value: 0 },
     idade: { value: -1 }, descarga: { value: -1 },
     olhoE: { value: new THREE.Vector4() }, olhoD: { value: new THREE.Vector4() },
     ombroE: { value: new THREE.Vector2() }, ombroD: { value: new THREE.Vector2() },
@@ -139,6 +140,7 @@ export function criarTrovao(motor) {
     vertexShader: VERT, fragmentShader: GLSL_COMMON+tempestade, uniforms: u, depthTest: false, depthWrite: false,
   }))
   let espelho = motor.q.has("webcam-espelhada")
+  let vestir = true, cenaAtual, ligado = false
   let ultimoAviso = -Infinity
   function olho(v, i, j, k, l) {
     const lm = motor.faceLm
@@ -156,10 +158,23 @@ export function criarTrovao(motor) {
     quadro?.dispose()
     quadro = null
   }
+  function limpar() {
+    tela.fim()
+    viagem.limpar()
+    soltarQuadro()
+    som.parar()
+  }
+  // The engine's hand mask costs a blurred canvas pass. Only ask for it
+  // when a hand can actually cover the chest or one of its arcs.
+  const cobrir = () => e.idade > 1.3 && !quadro && motor.lastHands.length > 0
   function desenhar(fase, r) {
     if (fase !== "frente") return
-    u.tempo.value = performance.now()/1000
-    u.mascara.value = performance.now()-motor.mascaraEm < 420
+    const now = performance.now()
+    if (e.queda >= 0 && tela.exibindo(now)) return
+    u.tempo.value = now/1000
+    u.vestir.value = vestir && !!u.armadura.value
+    u.cobrir.value = cobrir()
+    u.mascara.value = now-motor.mascaraEm < 420
     u.idade.value = u.reino.value ? e.idade : -1
     u.descarga.value = e.descarga
     u.queda.value = e.queda
@@ -169,9 +184,12 @@ export function criarTrovao(motor) {
     traco(u,e.pontos,e.sentido)
     olho(u.olhoE.value,33,133,159,145)
     olho(u.olhoD.value,362,263,386,374)
-    const { left, right, seen } = motor.pose
-    if (seen) {
+    const { left, right, seen, dz, em } = motor.pose
+    // The tracker is paused while drawing. It still carries the last
+    // shoulder offset with the head, but discard it if he leaves the frame.
+    if (seen && (now-em < 520 || (motor.headSeen && (e.pontos.length || e.queda >= 0)))) {
       const [l,d] = left.x < right.x ? [left,right] : [right,left]
+      u.giroCorpo.value = Math.max(-.85, Math.min(.85, (l === left ? -dz : dz)/40))
       u.ombroE.value.set(l.x*W,1-l.y)
       u.ombroD.value.set(d.x*W,1-d.y)
     } else {
@@ -196,11 +214,28 @@ export function criarTrovao(motor) {
   }
   return {
     estado: { trovao: e },
+    get porCima() { return cobrir() },
     ligar() {
+      if (ligado) return
+      ligado = true
+      tela.ligar()
+      if (!u.armadura.value) new THREE.TextureLoader().load(new URL("./armadura.webp", import.meta.url).href,
+        t => { u.armadura.value = t }, undefined, err => motor.fail("Armadura",err))
       if (!u.reino.value) new THREE.TextureLoader().load(new URL("./asgard.webp", import.meta.url).href,
         t => { u.reino.value = t }, undefined, err => motor.fail("Asgard",err))
     },
-    desligar() { viagem.limpar(); soltarQuadro(); som.parar() },
+    desligar() {
+      ligado = false
+      limpar()
+      tela.desligar()
+    },
+    opcoes(o) {
+      if (ligado && cenaAtual && cenaAtual !== o.cenaPortais) limpar()
+      cenaAtual = o.cenaPortais
+      espelho = !!o.portalEspelho
+      vestir = o.trovaoArmadura !== false
+      if (o.mudo) som.parar()
+    },
     quer: () => {
       if (e.queda >= 0) return { maos: e.queda >= 6.4 }
       return { maos: true, corpo: true, fundo: true, rosto: true, ombros: e.idade > 0 && !e.pontos.length }
@@ -208,20 +243,22 @@ export function criarTrovao(motor) {
     // Worker timestamps are camera capture times. Use arrival time for the
     // drawing timeout and effects, on the same clock as atualizar().
     maos: ({ landmarks = [] }) => viagem.ler(landmarks.map(h => h.map(mapa)),performance.now(),espelho),
-    acao: (nome, now) => viagem.acao(nome,now),
+    acao: (nome, now) => nome === "fechar" ? limpar() : viagem.acao(nome,now),
     tecla(k) {
       if (k === "r") viagem.acao("raio",performance.now())
+      if (k === "a") vestir = !vestir
       if (k === "i") espelho = !espelho
       if (sfx.ctx.state === "suspended") sfx.ctx.resume()
     },
     atualizar(now) {
       viagem.atualizar(now,espelho)
+      tela.atualizar(e, now)
       if (quadro && (e.queda < 0 || e.volta >= 0)) soltarQuadro()
       som.soar(e.som)
       if (window.parent !== window && now - ultimoAviso > 130) {
         ultimoAviso = now
         const { idade, queda } = e
-        window.parent.postMessage({ trovao: { idade, queda, espelho } }, location.origin)
+        window.parent.postMessage({ trovao: { idade, queda, espelho, vestir } }, location.origin)
       }
     },
     desenhar,

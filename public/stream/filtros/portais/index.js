@@ -1,6 +1,7 @@
 // Portais, ideia do nerixis. Only armed by the Filtros dock.
 import { criarGesto, passagem, W } from "./gesto.js"
 import { criarDesenho } from "./desenho.js"
+import { criarTransmissao } from "./transmissao.js"
 import { criarSom } from "./som.js"
 
 export const filtros = [{
@@ -28,15 +29,16 @@ export async function criar(motor) {
     portais: [], pontos: gesto.pontos, sentido: 1, passagem: null,
     centro: meio, queda: -1, volta: -1,
   }
-  let desenhar, canal, inicio, retorno, cena, espelhada, id, pulso, resposta, aberto, liberado, abertura
+  const tela = criarTransmissao()
+  let desenhar, ligado, inicio, retorno, cena, espelhada, aberto, liberado, abertura
   const mapa = h => h.map(p => {
     const [u, v] = motor.toScreen(p.x, p.y)
     return { x: u * W, y: 1 - v }
   })
   function limpar() {
-    if (id) canal?.postMessage({ tipo: "fim", id })
-    inicio = retorno = id = null
-    aberto = resposta = pulso = -Infinity
+    tela.fim()
+    inicio = retorno = null
+    aberto = -Infinity
     liberado = false
     gesto.limpar()
     som.parar()
@@ -56,8 +58,6 @@ export async function criar(motor) {
       limpar()
       inicio = now
       estado.centro = p
-      id = Date.now()
-      canal?.postMessage({ tipo: "inicio", id })
       return
     }
     const par = estado.portais
@@ -80,21 +80,19 @@ export async function criar(motor) {
   return {
     estado: { filtroPortais: estado }, acao,
     ligar() {
-      if (canal) return
+      if (ligado) return
+      ligado = true
       limpar()
-      canal = new BroadcastChannel("filtros:portais")
-      canal.onmessage = ({ data }) => {
-        if (data.tipo === "exibindo" && data.id === id) resposta = performance.now()
-      }
+      tela.ligar()
     },
     desligar() {
+      ligado = false
       limpar()
-      canal?.close()
-      canal = null
+      tela.desligar()
     },
     opcoes(o) {
       espelhada = !!o.portalEspelho
-      if (canal && cena && cena !== o.cenaPortais) limpar()
+      if (ligado && cena && cena !== o.cenaPortais) limpar()
       cena = o.cenaPortais
       if (o.mudo) som.parar()
     },
@@ -135,12 +133,7 @@ export async function criar(motor) {
           }
           if (estado.volta > 2.2) return limpar()
         }
-        // Pulses let the overlay clear itself if the camera page disappears.
-        if (now-pulso >= (pts.length || retorno != null ? 32 : 180)) {
-          pulso = now
-          canal?.postMessage({ tipo: "pulso", id, centro: estado.centro, queda: estado.queda, volta: estado.volta,
-            pontos: pts.map(({ x, y }) => ({ x, y })), sentido: estado.sentido })
-        }
+        tela.atualizar(estado, now)
         som.soar(retorno != null ? "abrir" : estado.queda < vazio ? "colapso" : pts.length ? "traco" : "vazio")
       } else {
         if (!pts.length && now-aberto > 370) liberado = true
@@ -152,7 +145,7 @@ export async function criar(motor) {
     desenhar(fase, r) {
       if (fase !== "frente") return
       const now = performance.now()
-      if (inicio != null ? now-resposta < 1200 : !gesto.pontos.length && !estado.portais.length) return
+      if (inicio != null ? tela.exibindo(now) : !gesto.pontos.length && !estado.portais.length) return
       desenhar ??= criarDesenho(motor)
       desenhar(r, estado, now)
     },

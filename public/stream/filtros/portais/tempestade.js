@@ -7,7 +7,11 @@ vec3 cena(vec2 uv);
 uniform sampler2D reino, uPlate, quadroAsgard;
 uniform vec3 uPlateFix;
 uniform float idade, descarga, uPlateOk;
-uniform bool mascara;
+uniform bool mascara, vestir, cobrir;
+uniform sampler2D armadura, uKeep;
+uniform vec4 uFace;
+uniform vec2 uFaceUp;
+uniform float giroCorpo;
 uniform vec4 olhoE, olhoD;
 uniform vec2 alvo, ombroE, ombroD;
 const vec3 gelo = vec3(.22,.64,1.);
@@ -31,14 +35,18 @@ vec3 arco(vec2 p, vec2 de, vec2 ate, float seed, float esp) {
   if (t<-.025 || t>1.025 || segmento(p,de,ate)>.29*length(v)+.036) return vec3(0.);
   float x = clamp(floor(t*92.),0.,91.)/92.;
   vec2 l = percurso(de,ate,x,seed), r = percurso(de,ate,x+1./92.,seed);
-  float d = segmento(p,l,r)/esp;
+  float d = segmento(p,l,r);
+  // Neighbouring segments share a tip. Use the closer one around a kink.
+  if (d<.022 && x>0.) d=min(d,segmento(p,percurso(de,ate,x-1./92.,seed),l));
+  if (d<.022 && x<.989) d=min(d,segmento(p,r,percurso(de,ate,x+2./92.,seed)));
+  d /= esp;
   return vec3(.76,.93,1.)*exp(-d*710.)*1.85 + gelo*exp(-d*169.) + vec3(.07,.28,1.)*exp(-d*46.)*.42;
 }
 vec3 raio(vec2 p, vec2 de, vec2 ate, float seed, float esp) {
   vec3 rgb = arco(p,de,ate,seed,esp);
   for(int i=0;i<5;i++) {
     float n = float(i);
-    float t = .13+n*.156;
+    float t = (12.+n*14.)/92.;
     vec2 origem = percurso(de,ate,t,seed);
     float lado = mod(n,2.)*2.-1.;
     vec2 destino = origem + vec2(lado*(.068+.16*alea(vec2(n,seed))),.05+.15*alea(vec2(seed,n)));
@@ -86,6 +94,72 @@ vec3 cena(vec2 uv) {
   if (idade>=0. && volta<0.) return texture2D(quadroAsgard,v).rgb;
   return texture2D(uCam,camUv(v)).rgb;
 }
+// Shoulder frame, with the chest and each pauldron lit as separate curved
+// surfaces. The chest projects ahead of the shoulders as he turns.
+vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float seed) {
+  vec2 dx = ombroD-ombroE;
+  float w = length(dx);
+  if (dx.x<.08 || w<.12) return cor;
+  mat2 base = mat2(dx,vec2(-dx.y,dx.x));
+  vec2 meio = (ombroD+ombroE)*.5;
+  vec2 q = (p-meio)*base/(w*w);
+  if (q.y<-.39 || abs(q.x)>.92) return cor;
+  float curva = max(0.,1.-q.x*q.x*2.);
+  q.x -= giroCorpo*.19*curva;
+  vec2 cristal = vec2(.0,.053);
+  vec2 joia = meio+base*(cristal+vec2(giroCorpo*.19,0.));
+  vec2 d = q-cristal;
+  float pulso = .5+.5*sin(tempo*4.6);
+  float impacto = carga+.72*exp(-abs(idade-2.23)*5.);
+  float energia = .63+.24*pulso+impacto*.69;
+  vec2 v = videoUV(p);
+  vec2 f = (v-uFace.xy)*tamanho;
+  vec2 rosto = vec2(dot(f,vec2(uFaceUp.y,-uFaceUp.x)),dot(f,uFaceUp));
+  float livre = olhoE.z<.001 ? 1. : smoothstep(.98,1.045,length(rosto/max(uFace.zw,vec2(.001))));
+  float mao = cobrir ? smoothstep(.15,.75,texture2D(uKeep,v).b) : 0.;
+  float visivel = livre*(1.-mao);
+  if (vestir) {
+    vec2 uv = vec2(.5,.0)+(q+vec2(0.,.255))/vec2(1.54,.77);
+    vec4 placa = texture2D(armadura,vec2(uv.x,1.-uv.y));
+    float dentro = step(max(abs(uv.x-.5),abs(uv.y-.5)),.5);
+    float frente = length(d*vec2(.94,1.25))+.05*poeira(q*28.)-poder*1.14;
+    float pronto = visivel*(1.-smoothstep(-.09,.0,frente));
+    // Keep the folds of his shirt below and between the plates as a lining.
+    float forro = smoothstep(-.08,.08,q.y+.31*abs(q.x))*(1.-smoothstep(.73,.91,abs(q.x)));
+    cor = mix(cor,vec3(.14,.19,.32)*length(cor),forro*pessoa*pronto*.93);
+    float m = placa.a*dentro*pronto*(1.-smoothstep(.79,1.,uv.y));
+    float lateral = smoothstep(.31,.42,abs(q.x));
+    vec2 n = mix(vec2(q.x*1.9,d.y*1.9),vec2((abs(q.x)-.54)*sign(q.x)*4.,q.y*3.),lateral);
+    vec3 normal = normalize(vec3(n.x+giroCorpo,n.y,sqrt(max(.04,1.-dot(n,n)))));
+    vec3 luz = normalize(vec3(.65*sin(tempo*1.9),-.56,1.));
+    float reflexo = pow(max(0.,dot(normal,luz)),22.);
+    float metal = smoothstep(.08,.72,placa.b);
+    vec3 aco = placa.rgb*vec3(.85,.93,1.07)+gelo*metal*(reflexo*.71+impacto*.57);
+    cor = mix(cor,aco,m);
+    cor += gelo*exp(-abs(frente+.05)*72.)*placa.a*dentro*visivel*poder;
+    cor += visivel*energia*poder*(vec3(.78,.98,1.)*exp(-length(d)*68.)*2.
+           + gelo*(exp(-length(d)*13.)+.76*exp(-abs(d.y)*228.-abs(d.x)*8.)));
+  }
+  vec3 arcos = vec3(0.);
+  for(int i=0;i<2;i++) {
+    float s = i==0 ? -1. : 1.;
+    vec2 ombro = meio+base*vec2(s*.53,-.113);
+    vec2 ponta = meio+base*vec2(s*.695,.40);
+    float faisca = seed+13.*s;
+    float estalo = smoothstep(.0,.17,fract(tempo*2.2+s*.22))*(1.-smoothstep(.23,.89,fract(tempo*2.2+s*.22)));
+    float intensidade = energia*(.55+.65*estalo);
+    vec2 inicio = vestir ? joia : meio+base*vec2(s*.25,-.12);
+    vec2 ramo = percurso(inicio,ombro,52./92.,faisca);
+    arcos += intensidade*(arco(p,inicio,ombro,faisca,.95)
+      + arco(p,ramo,meio+base*vec2(s*.32,.27),faisca+4.,.56)*.77
+      + arco(p,ombro,ponta,faisca+1.,1.09)
+      + arco(p,ombro,meio+base*vec2(s*.74,.07),faisca+7.,.53)*.82);
+    arcos += gelo*exp(-length(p-ombro)/w*8.)*(.13+.22*intensidade);
+    if(carga>.001 && (alvo.x-meio.x)*s>=0.)
+      arcos += carga*arco(p,ombro,alvo,faisca+9.,1.16);
+  }
+  return cor+arcos*poder*livre*(1.-.8*mao);
+}
 vec3 asgard(vec2 uv) {
   vec2 p = uv*tamanho;
   vec2 v = videoUV(p);
@@ -129,18 +203,7 @@ vec3 asgard(vec2 uv) {
       cor += (olhar(p,olhoE,eixo)+olhar(p,olhoD,eixo))*poder*(.80+.1*sin(tempo*4.)+carga*.33);
     }
     float seed = floor(tempo*7.);
-    if (ombroD.x>ombroE.x+.08) {
-      float w = ombroD.x-ombroE.x;
-      for (int i=0;i<2;i++) {
-        float s = i==0 ? -1. : 1.;
-        vec2 ombro = i==0 ? ombroE : ombroD;
-        vec2 de = ombro+vec2(-s*.22,-.095)*w;
-        vec2 ate = ombro+vec2(s*.14,.33)*w;
-        float potencia = .44+.26*sin(tempo*4.1+s)+carga*.35;
-        cor += arco(p,de,ombro,seed+s,.66)*potencia*poder;
-        cor += arco(p,ombro,ate,seed+21.+s,.84)*potencia*poder;
-      }
-    }
+    cor = couraca(cor,p,pessoa,poder,carga,seed);
     if(carga>.001) {
       float lado = alvo.x<tamanho.x*.5 ? -1. : 1.;
       vec2 origem = vec2(alvo.x+.14*lado,-.09);
