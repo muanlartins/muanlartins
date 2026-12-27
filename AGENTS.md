@@ -459,10 +459,10 @@ import map), the site bundles them with npm's three.js (`lib/torcedor3d.ts`, the
 `/canal/roadmap` (`components/site/channel/changelog-page.tsx`, entries in `content/changelog.ts`, the page's copy in
 `content/channel.ts` under `roadmap`; Luan's brother lucca_3098 suggested it) is the channel's roadmap and changelog:
 who suggested what, standing on a strip of the stream's stand as their fans; what comes next (`UPCOMING`, by `status`:
-`agora` = being made, `proximo` = decided, `ideia` = may change); and everything released (`SHIPPED`) as a timeline like
-the personal page's, filtered by tag or by "Comunidade" (every entry with credits) (`components/lifeline/`): the day since the site went up (`FIRST_DAY`), the date, each release with
-its tag, a line, its links and its pictures and clips as tilted cards (`LifelinePhotoCard`: cut at 45°; drag, click or Enter to open; a
-clip plays on hover or focus, never by itself). The channel exists only on the Portuguese site, so the entries are Portuguese only.
+`agora` = being made, `proximo` = decided, `ideia` = may change); and everything released (`SHIPPED`) by front (`FRONTS`, ten of
+them, since 2026-12-27: Luan found the flat list messy): each front with its latest releases by date, features and
+improvements together, and all its entries a click away, with their pictures as tilted cards (`LifelinePhotoCard`: cut
+at 45°; drag, click or Enter to open; a clip plays on hover or focus, never by itself). A link to an entry opens its front. The channel exists only on the Portuguese site, so the entries are Portuguese only.
 
 **Planned features go in `UPCOMING` as soon as Luan decides on them**: only what he asked for or decided, in his
 order, never ideas taken from elsewhere (the handoff's backlog included) unless he says so. A feature he'll make and
@@ -480,14 +480,14 @@ its first entry, and the fixes and tooling taken out. Keep it that way. Before a
    metadata.
 2. **Is there already an entry for it?** Search `SHIPPED` first. A new version, a new class or agent, a new mode, a
    redesign or a feature's site page are the same feature: update its entry (a newer picture or clip, a word in its
-   line, whoever suggested the part added to `credits` with `about`) and keep its date. Changing nothing is fine too.
+   line, whoever suggested the part added to `credits` with `about`), keep its date and, when a viewer or visitor would
+   notice it, add a dated line to its `news` (newest first), which is what keeps the front looking alive. Changing nothing is fine too.
    Only a thing that stands on its own is a new entry (a second game, a second minigame, a new page of its own).
 3. **Can it be shown?** Every entry has a picture or a clip of it working. Something with nothing to show is rarely
    an entry.
 
 - **The entry:** a unique kebab-case `id` (the anchor, `/canal/roadmap#<id>`; keep it when the entry grows), the
-  `date` the feature first came out (the push to `main`, or the day it went into Luan's OBS), a `tag` (`live`,
-  `site`, `videos`, `rlr`, `marca`), a `title` that names the feature in a few words, one short line of `text` (about
+  `date` the feature first came out (the push to `main`, or the day it went into Luan's OBS), its `front` (one of `FRONTS`), a `title` that names the feature in a few words, one short line of `text` (about
   20 words at most: what it is for whoever watches or visits, never how it's built or a list of everything it does;
   the pictures show the rest), `href` to where it is on the site (or `/rlr/`), and `video` when a YouTube video or
   short is about it. Newest first, at the top of `SHIPPED`. Draft the copy in Luan's terms and tell him it's a draft;
@@ -512,6 +512,8 @@ its first entry, and the fixes and tooling taken out. Keep it that way. Before a
   `colorkey=black`), a stream page screenshot with headless Chrome (`?demo` where a page has one), or the site
   itself (headless Chrome on the live site at 1440×810, scrolled to the feature, scaled to 960×540). **Never show other players' names** (lobby lists, the kill feed, RLR's name tags, the top-right feed in
   Rocket League): crop, blur or pick another frame. Viewers' names in the stand are fine; the chat's messages, keep out.
+- A feature that left the live, or that the site stopped following, keeps its entry with `retired` (the day).
+- **A surprise stays out of this file**, `UPCOMING` included: the repo and the page are public.
 - When a feature from `UPCOMING` ships, delete it there and write its `SHIPPED` entry (keep the credits).
 
 ## Fundamentals: "Como estou aprendendo"
