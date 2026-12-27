@@ -18,16 +18,35 @@ export function dedos(h, indicador = false) {
 // between hands. Count signed turns about the centre of the bounding box.
 export function volta(path, espelhada = false) {
   if (path.length < 10) return null
-  const xs = path.map(p => p.x), ys = path.map(p => p.y)
-  const l = Math.min(...xs), r = Math.max(...xs), t = Math.min(...ys), b = Math.max(...ys)
+  return procurarVolta(path, espelhada, 0)
+}
+
+// Extend the bounding box once, from the fingertip backwards. A run-up
+// before the lap is common. Avoid copying the trail for each possible start.
+function procurarVolta(path, espelhada, ultimoInicio, ate = Infinity) {
+  let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity
+  for (let i = path.length - 1; i >= 0; i--) {
+    const p = path[i]
+    l = Math.min(l, p.x)
+    r = Math.max(r, p.x)
+    t = Math.min(t, p.y)
+    b = Math.max(b, p.y)
+    if (i > ultimoInicio || p.t > ate) continue
+    const circulo = validarVolta(path, i, espelhada, l, r, t, b)
+    if (circulo) return circulo
+  }
+  return null
+}
+
+function validarVolta(path, inicio, espelhada, l, r, t, b) {
   const x = (l + r) / 2, y = (t + b) / 2, raio = (r - l + b - t) / 4
   if (raio < .075 || raio > .49 || Math.min(r - l, b - t) < 1.27 * raio ||
-      dist(path[0], path.at(-1)) > .69 * raio) return null
+      dist(path[inicio], path.at(-1)) > .69 * raio) return null
   let giro = 0, total = 0
-  for (let i = 0; i < path.length; i++) {
+  for (let i = inicio; i < path.length; i++) {
     const p = path[i], a = path[i - 1]
-    if (Math.abs(dist(p, { x, y }) - raio) > raio * .52) return null
-    if (!a) continue
+    if (Math.abs(Math.hypot(p.x-x, p.y-y) - raio) > raio * .52) return null
+    if (i === inicio) continue
     const ang = Math.atan2((a.x-x)*(p.y-y) - (a.y-y)*(p.x-x), (a.x-x)*(p.x-x) + (a.y-y)*(p.y-y))
     if (Math.abs(ang) > 1.25) return null
     giro += ang
@@ -55,17 +74,21 @@ export function criarGesto({ indicador = false, tolerancia = 205, margem = 0 } =
     const p = fim ? ps.sort((a, b) => dist(a, fim) - dist(b, fim))[0] : ps[0]
     if (!p || p.x < -margem || p.x > W + margem || p.y < -margem || p.y > 1 + margem) return
     visto = now
-    if (fim && dist(fim, p) < .009) return
-    if (fim && dist(fim, p) > .24) limpar()
+    if (fim) {
+      const passo = dist(fim, p)
+      if (passo < .009) return
+      if (passo > (indicador && now-fim.t >= 80 ? .31 : .24)) limpar()
+    }
     pontos.push({ ...p, t: now })
     while (pontos.length > 150 || now - pontos[0].t > 3600) pontos.shift()
-    // A short run-up while raising the hand is fine.
-    for (let i = 0; i <= pontos.length - 10 && now - pontos[i].t >= 350; i += 2) {
-      const circulo = volta(pontos.slice(i), espelhada)
-      if (circulo) {
-        limpar(now + 430)
-        return circulo
-      }
+    // At a low tracker rate eight samples still have to pass all the
+    // coverage, direction and continuity checks, including the closing gap.
+    const minimo = indicador ? 8 : 10
+    if (pontos.length < minimo || now-pontos[0].t < 350) return
+    const circulo = procurarVolta(pontos, espelhada, pontos.length-minimo, now-350)
+    if (circulo) {
+      limpar(now + 430)
+      return circulo
     }
   }
   return { pontos, ler, limpar, expirar }

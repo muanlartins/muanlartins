@@ -1,8 +1,8 @@
 // Portais, ideia do nerixis. All destinations share one camera and gesture tracker.
-import { destinos } from "../portais/destinos.js"
+import { escolhas } from "../portais/destinos.js"
 export { criarTrovao as criar } from "../portais/trovao.js"
 
-export const filtros = destinos.map(({ id, nome, mundo, acao }) => ({
+export const filtros = escolhas.map(({ id, nome, mundo, acao, gesto }) => ({
   id, nome, jogo: "Efeitos", rosto: "filtros/trovao/" + (id === "trovao" ? "icone" : id) + ".svg",
   acoes: [["par", "", "Abrir portal"], ["raio", "", acao], ["colapso", "", "Engolir a cena"],
     ["voltar", "", "Voltar"], ["fechar", "", "Fechar tudo"]],
@@ -10,7 +10,7 @@ export const filtros = destinos.map(({ id, nome, mundo, acao }) => ({
   opcoes: [["trovaoArmadura", "Armadura", true], ["portalEspelho", "Webcam espelhada"]],
   gestos: [
     [mundo, "Desenha um círculo com o indicador, do alto pra sua direita. Repete pra voltar."],
-    [acao, "Depois da transformação, ergue a mão aberta. Baixa a mão antes de repetir."],
+    [acao, gesto ?? "Depois da transformação, ergue a mão aberta. Baixa a mão antes de repetir."],
     ["Buraco negro", "Gira do alto pra sua esquerda. Quando só sobrar a galáxia, gira pra sua direita."],
   ],
 }))

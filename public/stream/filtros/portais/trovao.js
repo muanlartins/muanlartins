@@ -1,4 +1,4 @@
-import { destinos } from "./destinos.js"
+import { destinos, escolhas, sortear, surpresa } from "./destinos.js"
 import { criarTransmissao } from "./transmissao.js"
 import { criarGesto, dedos, W } from "./gesto.js"
 import { criarUniformes, traco } from "./desenho.js"
@@ -15,6 +15,19 @@ function erguida(h) {
   const p = palma(h)
   return p.y < .49 && p.y > 0 && p.x > 0 && p.x < W &&
     [8,12,16,20].every(i => h[i].y < h[i-2].y && h[i].y < p.y-.035)
+}
+
+// The web gesture has the pinky extended, unlike the index used to
+// draw. Check fingertip reach relative to the palm, not screen vertical.
+function especial(h, id) {
+  if (h.length !== 21 || (id !== "teia" && id !== "furia")) return false
+  const dist = i => Math.hypot(h[i].x-h[0].x,h[i].y-h[0].y)
+  const tamanho = dist(9)
+  const curta = i => dist(i) < tamanho*1.24 && dist(i) < dist(i-2)
+  const longa = i => dist(i) > tamanho*1.32 && dist(i) > dist(i-2)*1.10
+  if (tamanho < .032 || !curta(12) || !curta(16)) return false
+  if (id === "teia") return longa(8) && longa(20) && h[0].y < .88
+  return curta(8) && curta(20) && palma(h).y < .50
 }
 
 export function criarViagem() {
@@ -59,7 +72,7 @@ export function criarViagem() {
       desde = baixo = null
     }
   }
-  function ler(maos, now, espelho) {
+  function ler(maos, now, espelho, id) {
     if (fim !== null || retorno !== null || (queda !== null && now-queda < 6400)) return
     const c = gesto.ler(maos, now, espelho)
     if (c) {
@@ -77,7 +90,7 @@ export function criarViagem() {
       return
     }
     if (queda !== null || inicio === null || now-inicio < 2280) return
-    const h = maos.find(erguida)
+    const h = maos.find(h => especial(h,id)) ?? maos.find(erguida)
     if (!h) {
       desde = null
       baixo ??= now
@@ -86,8 +99,9 @@ export function criarViagem() {
     }
     baixo = null
     desde ??= now
-    if (armado && now-desde > 180) acao("raio", now, palma(h))
-    if (raio !== null && now-raio < 1200) e.alvo = palma(h)
+    const mira = id === "teia" ? { x: h[0].x, y: h[0].y } : palma(h)
+    if (armado && now-desde > 180) acao("raio", now, mira)
+    if (raio !== null && now-raio < 1200) e.alvo = mira
   }
   function atualizar(now, espelho = false) {
     gesto.expirar(now)
@@ -142,7 +156,8 @@ export function criarTrovao(motor) {
     vertexShader: VERT, fragmentShader: GLSL_COMMON+tempestade, uniforms: u, depthTest: false, depthWrite: false,
   }))
   let espelho = motor.q.has("webcam-espelhada")
-  let destino = destinos[0], geracao = 0
+  let modo = destinos[0], destino = modo, geracao = 0, revelado = false
+  let ultimoSorteio
   let vestir = true, cenaAtual, ligado = false
   let ultimoAviso = -Infinity
   function olho(v, i, j, k, l) {
@@ -160,6 +175,28 @@ export function criarTrovao(motor) {
     u.quadroAsgard.value = null
     quadro?.dispose()
     quadro = null
+  }
+  function preparar() {
+    // Preload the next draw while idle. A missed gesture or a collapse
+    // before opening a portal must not consume the hidden choice.
+    destino = modo === surpresa ? sortear(ultimoSorteio) : modo
+    revelado = false
+    u.estilo.value = destino.estilo
+    const pedido = ++geracao
+    // Keep at most one world and one suit on the GPU. Late requests may
+    // finish after a different destination was already selected.
+    function textura(uniforme, arquivo) {
+      uniforme.value?.dispose()
+      uniforme.value = null
+      new THREE.TextureLoader().load(new URL("./"+arquivo+".webp", import.meta.url).href, t => {
+        if (pedido !== geracao) return t.dispose()
+        uniforme.value = t
+      }, undefined, err => {
+        if (pedido === geracao) motor.fail(arquivo,err)
+      })
+    }
+    textura(u.armadura, destino.traje ?? destino.id)
+    textura(u.reino, destino.fundo)
   }
   function limpar() {
     tela.fim()
@@ -219,28 +256,13 @@ export function criarTrovao(motor) {
     estado: { trovao: e },
     get porCima() { return cobrir() },
     ligar(id) {
-      const proximo = destinos.find(d => d.id === id) ?? destinos[0]
-      if (ligado && proximo === destino) return
+      const proximo = escolhas.find(d => d.id === id) ?? destinos[0]
+      if (ligado && proximo === modo) return
       if (ligado) limpar()
       ligado = true
       tela.ligar()
-      destino = proximo
-      u.estilo.value = destino.estilo
-      const pedido = ++geracao
-      // Keep at most one world and one suit on the GPU. Late requests may
-      // finish after a different destination was already selected.
-      function textura(uniforme, arquivo) {
-        uniforme.value?.dispose()
-        uniforme.value = null
-        new THREE.TextureLoader().load(new URL("./"+arquivo+".webp", import.meta.url).href, t => {
-          if (pedido !== geracao) return t.dispose()
-          uniforme.value = t
-        }, undefined, err => {
-          if (pedido === geracao) motor.fail(arquivo,err)
-        })
-      }
-      textura(u.armadura, destino.traje ?? destino.id)
-      textura(u.reino, destino.fundo)
+      modo = proximo
+      preparar()
     },
     desligar() {
       ligado = false
@@ -259,13 +281,18 @@ export function criarTrovao(motor) {
       vestir = o.trovaoArmadura !== false
       if (o.mudo) som.parar()
     },
-    quer: () => {
+    quer: (now = performance.now()) => {
       if (e.queda >= 0) return { maos: e.queda >= 6.4 }
-      return { maos: true, corpo: true, fundo: true, rosto: true, ombros: e.idade > 0 && !e.pontos.length }
+      // The first lap only uses the index finger. Stagger the other
+      // trackers during expansion, before the armour starts appearing.
+      if (e.idade < 0) return { maos: true }
+      const desenhando = e.pontos.length > 0
+      return { maos: true, corpo: !desenhando || now-motor.mascaraEm > 135,
+        fundo: !desenhando, rosto: e.idade > .35, ombros: e.idade > .78 && !desenhando }
     },
     // Worker timestamps are camera capture times. Use arrival time for the
     // drawing timeout and effects, on the same clock as atualizar().
-    maos: ({ landmarks = [] }) => viagem.ler(landmarks.map(h => h.map(mapa)),performance.now(),espelho),
+    maos: ({ landmarks = [] }) => viagem.ler(landmarks.map(h => h.map(mapa)),performance.now(),espelho,destino.id),
     acao: (nome, now) => nome === "fechar" ? limpar() : viagem.acao(nome,now),
     tecla(k) {
       if (k === "r") viagem.acao("raio",performance.now())
@@ -276,6 +303,12 @@ export function criarTrovao(motor) {
     atualizar(now) {
       const anterior = e.descarga
       viagem.atualizar(now,espelho)
+      if (modo === surpresa) {
+        if (e.idade >= 0 && !revelado) {
+          revelado = true
+          ultimoSorteio = destino
+        } else if (revelado && e.idade < 0 && e.queda < 0) preparar()
+      }
       // A second cast can start while the first sound is still decaying.
       if (e.descarga >= 0 && e.descarga < anterior) som.parar()
       tela.atualizar(e, now)
@@ -284,10 +317,11 @@ export function criarTrovao(motor) {
       if (window.parent !== window && now - ultimoAviso > 130) {
         ultimoAviso = now
         const { idade, queda } = e
-        window.parent.postMessage({ trovao: { idade, queda, espelho, vestir, destino: destino.id } }, location.origin)
+        window.parent.postMessage({ trovao: { idade, queda, espelho, vestir, modo: modo.id,
+          destino: idade >= 0 ? destino.id : modo.id } }, location.origin)
       }
     },
     desenhar,
-    hud: () => e.idade >= 0 ? destino.mundo : destino.nome,
+    hud: () => e.idade >= 0 ? destino.mundo : modo.nome,
   }
 }

@@ -23,11 +23,11 @@
       button:focus-visible, a:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; }
       kbd { font: inherit; opacity: .78; margin-right: 8px; }
       p { margin: 0; line-height: 1.5; }
-      #destinos { display: grid; grid-template-columns: repeat(6,1fr); gap: 8px; margin-bottom: 12px; }
+      #destinos { display: grid; grid-template-columns: repeat(7,1fr); gap: 8px; margin-bottom: 12px; }
       #destinos button { text-align: left; padding: 18px 10px 9px; background: linear-gradient(0deg,#08092d 0%,#08092d22), var(--fundo) center 37%/cover; border-bottom: 3px solid transparent; }
       #destinos button[aria-pressed=true], #destinos button:hover { border-color: var(--cor); color: var(--cor); }
       #destinos span { display: block; color: var(--paper); font-size: 12px; margin-top: 3px; font-weight: 400; }
-      @media(max-width:850px) { #destinos { grid-template-columns: repeat(3,1fr); } }
+      @media(max-width:980px) { #destinos { grid-template-columns: repeat(3,1fr); } }
       @media(max-width:640px) { main { padding: 12px; } button, a { font-size: 14px; padding: 9px; } }
     </style>
   </head>
@@ -39,32 +39,33 @@
       </header>
       <div id="destinos" role="group" aria-label="Destino do portal"></div>
       <section class="cortado">
-        <iframe title="Câmera com o portal selecionado" allow="camera; autoplay" src="./filtros.html?modo=trovao"></iframe>
+        <iframe title="Câmera com o portal selecionado" allow="camera; autoplay" src="./filtros.html?modo=surpresa"></iframe>
         <div role="status" id="aguarde">Abrindo a câmera…</div>
       </section>
       <nav aria-label="Controles da demo">
         <button data-k="p"><kbd>P</kbd>Abrir portal</button>
-        <button data-k="r"><kbd>R</kbd><span>Invocar raio</span></button>
+        <button data-k="r"><kbd>R</kbd><span>Usar poder</span></button>
         <button data-k="b"><kbd>B</kbd>Buraco negro</button>
         <button data-k="v"><kbd>V</kbd>Voltar</button>
         <button data-k="Escape"><kbd>Esc</kbd>Recomeçar</button>
         <button data-k="a" aria-pressed="true"><kbd>A</kbd>Armadura</button>
         <button data-k="i" aria-pressed="false"><kbd>I</kbd>Inverter giro</button>
       </nav>
-      <p>Escolhe o destino e desenha um círculo com o indicador. Do alto pra sua direita, você atravessa o portal. Pra sua esquerda, abre o buraco negro. Ergue a mão aberta pra usar o poder. Trocar de destino encerra a viagem.</p>
+      <p id="gesto" aria-live="polite"></p>
+      <p>No aleatório, cada viagem sorteia um poder diferente do anterior. Gira o indicador do alto pra sua direita pra abrir o portal ou voltar. Pra sua esquerda, abre o buraco negro. Ergue a mão aberta pra usar o poder.</p>
     </main>
     <script type="module">
-      import { destinos } from "./filtros/portais/destinos.js"
+      import { escolhas } from "./filtros/portais/destinos.js"
 
       const frame = document.querySelector("iframe")
       const status = document.querySelector("#aguarde")
       const botoes = [...document.querySelectorAll("nav button")]
       const lista = document.querySelector("#destinos")
-      for (const d of destinos) {
+      for (const d of escolhas) {
         const b = document.createElement("button")
         b.type = "button"
         b.dataset.destino = d.id
-        b.style.setProperty("--fundo", "url(./filtros/portais/"+d.fundo+".webp)")
+        b.style.setProperty("--fundo", d.fundo ? "url(./filtros/portais/"+d.fundo+".webp)" : "linear-gradient(120deg,#542699,#a45423)")
         b.style.setProperty("--cor", d.cor)
         const mundo = document.createElement("span")
         mundo.textContent = d.mundo
@@ -75,16 +76,21 @@
         }
         lista.append(b)
       }
-      let destino
+      let destino, modo
 
       function atualizar(e) {
-        if (e?.destino !== destino || !e) {
+        if (e?.destino !== destino || e?.modo !== modo || !e) {
+          modo = e?.modo
           destino = e?.destino
           for (const b of lista.children) {
             b.disabled = !e
-            b.setAttribute("aria-pressed", String(b.dataset.destino === destino))
+            b.setAttribute("aria-pressed", String(b.dataset.destino === modo))
           }
-          if (e) document.querySelector('[data-k="r"] span').textContent = destinos.find(d => d.id === destino).acao
+          const atual = escolhas.find(d => d.id === destino)
+          if (atual) document.querySelector('[data-k="r"] span').textContent = atual.acao
+          document.querySelector("#gesto").textContent = atual?.gesto ?? ""
+          lista.firstElementChild.querySelector("span").textContent =
+            modo === "surpresa" && e.idade >= 0 ? atual.nome : "Portal surpresa"
         }
         const ativo = e?.idade >= 0
         const vazio = e?.queda >= 0

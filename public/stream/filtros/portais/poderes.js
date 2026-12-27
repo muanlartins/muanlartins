@@ -5,11 +5,11 @@ uniform int estilo;
 const int TROVAO=0, TEIA=1, ESCUDO=2, REATOR=3, FURIA=4, ARCANO=5;
 const float tauP = 6.2831853;
 vec3 matiz() {
-  if (estilo==TEIA) return vec3(.64,.39,1.);
-  if (estilo==ESCUDO) return vec3(.09,.98,.86);
-  if (estilo==REATOR) return vec3(1.,.38,.045);
+  if (estilo==TEIA) return vec3(.66,.81,1.);
+  if (estilo==ESCUDO) return vec3(.32,.61,.96);
+  if (estilo==REATOR) return vec3(.22,.75,1.);
   if (estilo==FURIA) return vec3(.42,1.,.04);
-  if (estilo==ARCANO) return vec3(1.,.18,.57);
+  if (estilo==ARCANO) return vec3(1.,.32,.035);
   return gelo;
 }
 float brilho(float d, float k) { return exp(-abs(d)*k); }
@@ -31,12 +31,12 @@ vec3 seda(vec2 p, float t) {
   float r = length(p), ang = atan(p.y,p.x+.00001);
   float a = setor(ang+.06*sin(4.*ang)+.025*sin(7.*ang+r*7.),15.);
   float arco = r*(1.-a*a*2.6)+.006*sin(r*45.-t*18.)*exp(-t*2.);
-  float espiral = abs(fract(sqrt(arco+.001)*9.+.016*sin(ang*5.))-.5)*.15;
+  float espiral = abs(fract(sqrt(max(.0001,arco+.001))*9.+.016*sin(ang*5.))-.5)*.15;
   float d = min(abs(sin(a))*r,espiral);
   float gota = exp(-abs(sin(a))*r*150.-espiral*165.);
   float avanco = 1.-smoothstep(t*1.43-.06,t*1.43+.01,r);
   float limite = 1.-smoothstep(.33,.53,r+.07*sin(ang*8.));
-  return avanco*limite*(vec3(.84,.81,1.)*(brilho(d,790.)*1.8+.78*gota)
+  return avanco*limite*(vec3(.94,.97,1.)*(brilho(d,790.)*1.8+.78*gota)
     + matiz()*(brilho(d,165.)*.58+brilho(r-t,44.)+.38*brilho(r,8.)));
 }
 vec3 tecer(vec2 p, float lado) {
@@ -48,40 +48,54 @@ vec3 tecer(vec2 p, float lado) {
   vec2 onda = vec2(-eixo.y,eixo.x)*sin(k*3.14159)*exp(-t*4.);
   float d = segmento(p+onda*(.12*sin(33.*k-t*41.)),alvo,ate);
   float f = segmento(p-onda*(.09*cos(38.*k-t*34.)),alvo,ate);
-  vec3 sedaFina = vec3(.78,.72,1.)*(brilho(d,460.)*2.+brilho(f,590.)+brilho(d,76.)*.48);
-  if (t>.15) sedaFina += seda(p-fim,t-.15);
+  vec3 sedaFina = vec3(.78,.83,.91)*(brilho(d,460.)*2.+brilho(f,590.)+brilho(d,76.)*.48);
+  if (t>.15) {
+    float livre = olhoE.z>.001 ? smoothstep(3.,5.,length(p-.5*(olhoD.xy+olhoE.xy))/olhoE.z) : 1.;
+    sedaFina += seda(p-fim,t-.15)*(.08+.71*livre);
+  }
   return faseP(t)*sedaFina;
 }
 
-// A convex bronze buckler with a scalloped enamel inlay. Tilt varies
-// through the outward and return arcs, with light fixed in world space.
+// The spinning disc banks against the edge, sweeps up and returns to
+// the hand. Keep the metal highlights in world space as the inlays rotate.
 vec3 lancar(vec3 cor, vec2 p, float lado) {
   float t = descarga;
-  float voo = pow(max(0.,sin(3.14159*clamp((t-.08)/1.02,.0,1.))),1.35);
-  vec2 ponto = mix(alvo,vec2(lado>0. ? 1.44 : .34,.36),voo);
-  ponto.x += .111*lado*sin((t-.08)*tauP)*voo;
-  float raio = .12+.138*voo;
+  vec2 parede = vec2(lado>0. ? tamanho.x-.108 : .108,.51);
+  vec2 alto = vec2(lado>0. ? 1.35 : .43,.205);
+  float ida = clamp((t-.08)/.29,0.,1.);
+  float voltaDisco = clamp((t-.37)/.81,0.,1.);
+  vec2 ponto = mix(alvo,parede,ida);
+  ponto = mix(ponto,alto,smoothstep(.0,.54,voltaDisco));
+  ponto = mix(ponto,alvo,smoothstep(.54,1.,voltaDisco));
+  float voo = sin(3.14159*voltaDisco);
+  ponto.y += .041*sin(tauP*voltaDisco);
+  float raio = .131+.075*voo;
   vec2 q = (p-ponto)/raio;
-  q.x /= .66+.34*abs(cos(5.3*t));
+  q.x /= .68+.32*abs(cos(6.2*t));
   float r = length(q);
-  if (r>1.55) return cor;
-  float a = atan(q.y,q.x+.00001)+8.*t;
-  float onda = .48+.115*cos(a*8.);
-  float aro = min(min(abs(r-.98),abs(r-.78)),min(abs(r-onda),abs(r-.235)));
-  float rebite = length(vec2(r-.87,setor(a,24.)*.87));
-  float z = sqrt(max(0.,1.-r*r));
-  vec3 normal = normalize(vec3(q,z+.01));
-  float dif = dot(normal,normalize(vec3(-.48,-.7,.82)));
-  float espec = pow(max(0.,dot(normal,normalize(vec3(-.28,-.45,1.)))),26.);
-  float reflexo = pow(abs(sin(a-6.*t+.32*r)),9.);
-  vec3 metal = vec3(.83,.52,.23)*(.57+.4*dif+.28*reflexo+.16*sin(r*88.));
-  vec3 esmalte = vec3(.015,.25,.29)*(.75+.49*dif+.28*cos(a*16.));
-  vec3 disco = mix(esmalte,metal,step(.78,r));
-  if (r<.78) disco = mix(disco,metal,step(r,onda));
-  disco += vec3(.97,.84,.62)*(brilho(aro,84.)+.67*espec+brilho(rebite,100.));
-  disco += matiz()*(brilho(r-.69,90.)+.75*brilho(r-.20,57.)+2.*brilho(r,6.));
   float op = faseP(t);
-  return mix(cor,disco,op*(1.-smoothstep(.99,1.01,r))) + op*matiz()*(brilho(r-1.,11.)*.68+brilho(r-1.,78.));
+  float choque = brilho(t-.37,15.);
+  cor += choque*(vec3(1.,.67,.25)*brilho(length(p-parede),12.)+faiscas(p-parede,t-.37,ouro));
+  if (r>1.25) return cor;
+  float a = atan(q.y,q.x+.00001)+tauP*smoothstep(.07,1.2,t)*2.;
+  float z = sqrt(max(0.,1.-r*r));
+  vec3 n = normalize(vec3(q,z+.01));
+  float dif = dot(n,normalize(vec3(-.48,-.7,.82)));
+  float espec = pow(max(0.,dot(n,normalize(vec3(-.28,-.45,1.)))),26.);
+  float reflexo = pow(abs(sin(a-10.*t+.32*r)),9.);
+  float luz = .68+.33*dif+.23*reflexo+.047*sin(r*310.);
+  vec3 aco = vec3(.8,.86,.93);
+  vec3 disco = vec3(.042,.14,.27);
+  if (r>.69 && r<.95) disco = vec3(.89,.065,.11);
+  if (r>.955 || abs(r-.659)<.033) disco = aco;
+  // The two brushed chevrons echo the ones on the vest.
+  vec2 marca = vec2(cos(a),sin(a))*r;
+  float faixa = marca.y+.46*abs(marca.x);
+  if (r<.565 && (abs(faixa-.043)<.103 || abs(faixa-.348)<.099)) disco = aco;
+  if (r>.76 && r<.88 && abs(setor(a,3.))<.175) disco=aco;
+  float sulco = min(abs(r-.93),min(abs(r-.712),abs(r-.59)));
+  disco = disco*luz+aco*(.77*espec+brilho(sulco,168.)*.49+brilho(r-.986,82.));
+  return mix(cor,disco,op*(1.-smoothstep(.99,1.01,r))) + op*matiz()*brilho(r-1.,25.)*.53;
 }
 
 // Focus the plasma between two moving optical rings and launch it from
@@ -98,7 +112,7 @@ vec3 plasma(vec2 p, float lado) {
   float jato = max(.0,x);
   float k = y/(.016+.066*jato);
   float coluna = smoothstep(-.03,.03,x)*(1.-smoothstep((t-.18)*5.,(t-.18)*5.+.12,x));
-  vec3 feixe = (vec3(1.,.91,.66)*brilho(k,1.8)*3.5 + matiz()*brilho(k,.56)*1.28)*coluna;
+  vec3 feixe = (vec3(.94,.99,1.)*brilho(k,1.8)*3.5 + matiz()*brilho(k,.56)*1.28)*coluna;
   feixe += matiz()*(.5*brilho(y,8.)*coluna+brilho(d.y,250.)*brilho(d.x,3.)+brilho(r,11.)*2.4);
   return fogo*(feixe+faiscas(d,t-.16,matiz()))+faseP(t)*(matiz()*mira+vec3(1.,.83,.51)*brilho(r,34.)*3.);
 }

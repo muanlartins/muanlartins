@@ -7,6 +7,7 @@ const vec3 brasa = vec3(1., .145, .018);
 uniform float tempo;
 uniform vec4 a, b; // centre, radius, opening progress
 uniform vec2 rastro[48];
+uniform vec4 limites, faixas[6];
 uniform int pontos;
 uniform float sentido;
 uniform vec3 centro;
@@ -90,15 +91,25 @@ vec3 aro(vec2 p, float raio, float s) {
   float f = fagulhas(ang,r,74.,s,tempo)+fagulhas(ang,r,113.,s,tempo*.83)+fagulhas(ang,r,155.,s,tempo*1.22);
   return c + (cor+vec3(.3,.14,.035))*f;
 }
+bool foraDaFaixa(vec2 p, vec4 caixa) {
+  return any(lessThan(p,caixa.xy)) || any(greaterThan(p,caixa.zw));
+}
 vec3 riscar(vec2 p) {
-  if (pontos == 0) return vec3(0.);
+  if (pontos == 0 || foraDaFaixa(p,limites)) return vec3(0.);
   float d = 2., forca = .2;
-  for (int i=1; i<48; i++) {
-    if (i>=pontos) break;
-    float di = segmento(p,rastro[i-1],rastro[i]);
-    if (di<d) { d=di; forca=.26+.74*float(i)/float(pontos); }
+  for (int j=0; j<6; j++) {
+    int base = j*8;
+    if (base+1>=pontos) break;
+    if (foraDaFaixa(p,faixas[j])) continue;
+    for (int k=1; k<=8; k++) {
+      int i = base+k;
+      if (i>=pontos) break;
+      float di = segmento(p,rastro[i-1],rastro[i]);
+      if (di<d) { d=di; forca=.26+.74*float(i)/float(pontos); }
+    }
   }
   vec2 f = p-rastro[pontos-1];
+  if (d>.07 && dot(f,f)>.14*.14) return vec3(0.);
   float luz = exp(-length(f)*56.);
   vec3 cor = sentido<0. ? brasa : ouro;
   float raios = fagulhas(atan(f.y,f.x+.00001),length(f)*13.+.66,37.,1.,tempo*1.5);

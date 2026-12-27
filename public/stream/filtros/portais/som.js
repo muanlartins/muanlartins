@@ -56,6 +56,7 @@ export function criarSom(sfx) {
       for (let i = 0; i < 7; i++) sopro(5800, 1200, .11, .105, .22+i*.045, .003)
     } else if (tipo === "escudo") {
       sopro(2600, 110, .7, .54)
+      sopro(6400, 900, .27, .46, .37, .004)
       sopro(450, 3400, .57, .49, .54)
       sopro(1400, 260, .46, .66, 1.04, .008)
     } else if (tipo === "reator") {

@@ -307,7 +307,7 @@ test("Trovão uses the dock's armour setting, fits both shoulders and releases t
     getRenderTarget: () => destino,
     setRenderTarget: d => { destino = d },
   } }
-  assert.equal(destinos[0].id, "trovao")
+  assert.ok(destinos.some(d => d.id === "trovao"))
   f.ligar()
   t.after(() => f.desligar())
   f.opcoes({ cenaPortais: "Conversa" })
@@ -381,7 +381,7 @@ test("each portal has a dock button, a matching world, suit, power and emergency
   t.after(() => f.desligar())
   let u
   const r = { renderer: { render(m) { u = m.u } } }
-  assert.deepEqual(destinos.map(d => d.id), ["trovao", "teia", "escudo", "reator", "furia", "arcano"])
+  assert.deepEqual(destinos.map(d => d.id), ["surpresa", "trovao", "teia", "escudo", "reator", "furia", "arcano"])
   for (const d of mundos) {
     const botao = destinos.find(x => x.id === d.id)
     assert.ok(existsSync(new URL("../public/stream/"+botao.rosto, import.meta.url)))
@@ -435,11 +435,106 @@ test("switching destinations clears a collapse and drops texture requests that f
   assert.equal(f.estado.trovao.queda, -1)
   assert.equal(f.estado.trovao.som, null)
   pedidos.reverse().forEach(pronto => pronto())
-  assert.deepEqual(descartes, ["cidade.webp","teia.webp"])
+  assert.deepEqual(descartes, ["cidade.webp","fibra.webp"])
   f.desenhar("frente", { renderer: { render({ u }) {
-    assert.equal(u.armadura.value.id, "escudo.webp")
-    assert.equal(u.reino.value.id, "forte.webp")
+    assert.equal(u.armadura.value.id, "vigia.webp")
+    assert.equal(u.reino.value.id, "hangar.webp")
   } } })
   f.desligar()
-  assert.deepEqual(descartes.slice(-2), ["forte.webp","escudo.webp"])
+  assert.deepEqual(descartes.slice(-2), ["hangar.webp","vigia.webp"])
+})
+
+test("the surprise stays hidden until a real opening and never repeats on a return", t => {
+  const mensagens = []
+  globalThis.window = { parent: { postMessage(m) { mensagens.push(m.trovao) } } }
+  globalThis.location = { origin: "http://localhost" }
+  t.after(() => { delete globalThis.window; delete globalThis.location })
+  const sorteios = t.mock.method(Math, "random", () => 0)
+  const motor = motorTrovao(), f = criarDestino(motor)
+  t.after(() => f.desligar())
+  f.ligar("surpresa")
+  f.atualizar(0)
+  assert.deepEqual(f.quer(), { maos: true })
+  assert.equal(mensagens.at(-1).destino, "surpresa")
+  assert.equal(f.hud(), "Aleatório")
+  // Wrong-way opening and return from the void before the first journey.
+  f.acao("colapso", 100)
+  f.atualizar(6750)
+  f.acao("voltar", 6800)
+  f.atualizar(9300)
+  assert.equal(sorteios.mock.callCount(), 1)
+  for (const [i,id] of ["trovao","teia","trovao"].entries()) {
+    const agora = 10000+i*13000
+    f.acao("par", agora)
+    f.atualizar(agora+2400)
+    f.ligar("surpresa")
+    assert.equal(mensagens.at(-1).modo, "surpresa")
+    assert.equal(mensagens.at(-1).destino, id)
+    assert.equal(f.quer().ombros, true)
+    f.acao("raio", agora+2600)
+    f.atualizar(agora+2650)
+    assert.equal(sorteios.mock.callCount(), i+1)
+    if (i===1) {
+      f.acao("colapso", agora+2700)
+      f.atualizar(agora+9200)
+    }
+    f.acao(i===2 ? "fechar" : "voltar", agora+9300)
+    f.atualizar(agora+12000)
+    assert.equal(mensagens.at(-1).destino, "surpresa")
+    assert.equal(sorteios.mock.callCount(), i+2)
+  }
+})
+
+test("sparse samples still require a full lap and leave the hand free for aiming", () => {
+  for (const sinal of [1,-1]) {
+    const f = criarViagem()
+    for (let i=0; i<=7; i++) {
+      const a = sinal*i*Math.PI*2/7
+      const h = mao({ x: .48+.30*Math.sin(a), y: .46-.30*Math.cos(a) })
+      f.ler([h], i*119)
+      f.atualizar(i*119)
+      if (i<7) assert.equal(f.estado.idade+f.estado.queda, -2)
+    }
+    assert.equal(f.estado.queda>=0, sinal>0)
+    assert.equal(f.estado.idade>=0, sinal<0)
+  }
+})
+
+test("the web starts at the wrist and a fist only fires the shock wave", () => {
+  const h = mao({ x: .35, y: .11 })
+  h[12].y = h[16].y
+  h[20].y = h[8].y
+  h[18].y = h[6].y
+  function disparar(id) {
+    const f = criarViagem()
+    f.acao("par",0)
+    for (let t=3000;t<=3400;t+=40) {
+      f.ler([h],t,false,id)
+      f.atualizar(t)
+    }
+    return f.estado.alvo
+  }
+  assert.deepEqual(disparar("teia"), h[0])
+  assert.equal(disparar("escudo"), null)
+  h[20].y = h[8].y = h[16].y
+  assert.equal(disparar("teia"), null)
+  assert.ok(disparar("furia"))
+})
+
+test("trail boxes overlap across all eight-segment seams, including the resampled tip", async () => {
+  const { criarUniformes, traco } = await import("../public/stream/filtros/portais/desenho.js")
+  const u = criarUniformes(motorTrovao().THREE)
+  for (const n of [1,8,9,10,17,48,110]) {
+    const ps = Array.from({ length: n }, (_, i) => ({ x: .01*i, y: .5+Math.sin(i)*.16 }))
+    traco(u,ps,1)
+    const m = u.pontos.value
+    assert.deepEqual(u.rastro.value[m-1].v,[ps[n-1].x,ps[n-1].y])
+    for (let i=1;i<m;i++) {
+      const [l,t,r,b] = u.faixas.value[Math.floor((i-1)/8)].v
+      for (const k of [i-1,i]) {
+        const [x,y] = u.rastro.value[k].v
+        assert.ok(x>=l && x<=r && y>=t && y<=b)
+      }
+    }
+  }
 })

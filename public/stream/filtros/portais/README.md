@@ -20,26 +20,26 @@ Testes sem câmera com `node --test scripts/portais.test.mjs`.
 
 ## Portais dos heróis
 
-No painel Filtros, em Efeitos, escolhe o destino pelo poder. Trocar de poder encerra a viagem e deixa a câmera pronta pra desenhar o próximo portal.
+No painel Filtros, em Efeitos, liga **Aleatório**. Cada viagem revela um dos seis poderes, sem repetir o último. O destino fica preparado em segredo antes do gesto. Um desenho interrompido ou um giro pro vazio não gasta o sorteio. Pra ensaiar um poder específico, escolhe o nome dele no painel. Trocar de filtro encerra a viagem.
 
-| Filtro | Destino | Com a palma aberta |
+| Filtro | Destino | Poder |
 | --- | --- | --- |
 | Trovão | Asgard | Um raio desce do céu até a mão. |
-| Teia | Metrópole | Os fios se prendem no alto da imagem e formam uma teia. |
-| Escudo | Cidadela | Um disco de bronze gira no ar e volta pra mão. |
+| Teia | Nova York | Estende o indicador e o mindinho, dobra o médio e o anelar. Os fios saem do pulso. |
+| Escudo | Porta-aviões | O escudo bate na borda da tela e volta pra mão. |
 | Reator | Estação orbital | Um feixe de plasma sai da mão. |
-| Fúria | Cratera | Uma onda de choque lança pedaços de pedra pelo ar. |
-| Arcano | Observatório | Um selo luminoso gira e distorce o cenário. |
+| Fúria | Laboratório gama | Ergue o punho fechado pra lançar uma onda de choque. |
+| Arcano | Dimensão espelhada | Um selo luminoso gira e distorce o cenário. |
 
 
 A armadura vem ligada. Enquadra os dois ombros pra vestir o peitoral. Pra ficar só com os poderes, desliga **Armadura**. O buraco negro usa a mesma fonte **Portais** em Conversa e Jogo. **Fechar tudo** interrompe a viagem mesmo no vazio. Trocar de cena ou de filtro também encerra o efeito.
 
-Abre [a demo dos seis destinos](http://127.0.0.1:8126/stream/trovao.html) no navegador e permite o acesso à câmera. Pra usar a câmera sem os controles, abre [o filtro com o destino Trovão](http://127.0.0.1:8126/stream/filtros.html?modo=trovao). O modo `portais` continua com os portais conectados. A demo roda só no navegador, sem enviar sinais ao OBS.
+Abre [a demo dos seis destinos](http://127.0.0.1:8126/stream/trovao.html) no navegador e permite o acesso à câmera. Pra usar a câmera sem os controles, abre [o filtro aleatório](http://127.0.0.1:8126/stream/filtros.html?modo=surpresa). O modo `portais` continua com os portais conectados. A demo roda só no navegador, sem enviar sinais ao OBS.
 
 - Desenha com o indicador. Pode manter o médio levantado ou dobrado. O traço tolera uma perda breve da mão.
 - **P** ou um círculo horário abre a passagem. Depois de dois segundos e meio, o cenário toma a tela e o cristal acende junto com os olhos. **A** alterna a armadura.
-- **R** usa o poder. Pra escolher de onde ele sai, ergue uma mão aberta acima do meio da imagem. Baixa a mão antes de chamar de novo.
+- **R** usa o poder. A palma aberta acima do meio da imagem funciona nos seis destinos, inclusive Teia e Fúria. Baixa a mão antes de chamar de novo.
 - **B** ou um círculo anti-horário começa o colapso, inclusive depois da transformação. Começa no alto e vai pra sua esquerda. Quando sobrar só a galáxia, faz o círculo horário pra voltar.
 - **V** volta à câmera. **Esc** interrompe tudo. **I** troca a leitura do giro se a câmera estiver espelhada. O som depende de uma interação com a página.
 
-A prévia local usa um trecho de câmera gravado, com o traço e os poderes acionados por tempo. O botão da prévia lê `privado/trovao-previa.mp4`. O vídeo fica fora do repositório.
+A prévia local usa um trecho de câmera gravado, com o traço e os poderes acionados por tempo. O botão da prévia lê `privado/trovao-previa.mp4`. O vídeo completo fica fora do repositório.

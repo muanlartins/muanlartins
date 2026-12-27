@@ -7,6 +7,8 @@ export function criarUniformes(THREE) {
     centro: { value: new THREE.Vector3() }, tempo: { value: 0 },
     queda: { value: -1 }, volta: { value: -1 }, jogo: { value: false },
     sentido: { value: 1 }, pontos: { value: 0 },
+    limites: { value: new THREE.Vector4() },
+    faixas: { value: Array.from({ length: 6 }, () => new THREE.Vector4()) },
     rastro: { value: Array.from({ length: 48 }, () => new THREE.Vector2()) },
   }
 }
@@ -15,10 +17,32 @@ export function traco(u, pontos, sentido) {
   const n = Math.min(pontos.length, 48)
   u.pontos.value = n
   u.sentido.value = sentido
+  if (!n) return
+  // Eight segments per box. The shared endpoint must be in both boxes.
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
+  let l, r, t, b
   for (let i = 0; i < n; i++) {
-    const p = pontos[Math.round(i * (pontos.length - 1) / Math.max(n - 1, 1))]
-    u.rastro.value[i].set(p.x, p.y)
+    const { x, y } = pontos[Math.round(i * (pontos.length - 1) / Math.max(n - 1, 1))]
+    u.rastro.value[i].set(x, y)
+    if (i) {
+      l = Math.min(l, x)
+      r = Math.max(r, x)
+      t = Math.min(t, y)
+      b = Math.max(b, y)
+      if (i % 8 === 0 || i === n - 1)
+        u.faixas.value[Math.floor((i-1)/8)].set(l-.07, t-.07, r+.07, b+.07)
+    }
+    if (i % 8 === 0) {
+      l = r = x
+      t = b = y
+    }
+    x0 = Math.min(x0, x)
+    x1 = Math.max(x1, x)
+    y0 = Math.min(y0, y)
+    y1 = Math.max(y1, y)
   }
+  // Includes the sparks around the fingertip even for a single point.
+  u.limites.value.set(x0-.14, y0-.14, x1+.14, y1+.14)
 }
 
 export const camera = /* glsl */ `

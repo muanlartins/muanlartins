@@ -46,7 +46,7 @@ copy.
   stand-in (`filtros_teste.py celeste --jogo=celeste @entra:1 @dash:0.2 …`). The address goes in `?<game>-jogo=`,
   never `?<id>=` (the look's model: the look then never loads). In a test's HUD, "modelo ok" says the look loaded.
 - Portals: the linked pair (`portais`) and the six destinations (`portais/destinos.js`, module `trovao`) share the full-scene collapse. Check both turns
-  with `node --test scripts/portais.test.mjs`, then `trovao.html` for the shoulder fit and palm strike. The demo
+  with `node --test scripts/portais.test.mjs`, then `trovao.html` for the random reveal, shoulder fit and powers. Pick a fixed destination there for repeated takes. The demo
   stays in the camera. Full-scene needs the Portais source and Filtros dock in OBS on the same local origin.
 - Release: the filter goes into the roadmap's `filtros-na-camera` entry (README.md, "Release"), then a pull in the
   shared checkout, which serves OBS's pages.

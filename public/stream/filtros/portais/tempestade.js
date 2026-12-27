@@ -110,7 +110,7 @@ vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float see
   float curva = max(0.,1.-q.x*q.x*2.);
   q.x -= giroCorpo*.19*curva;
   // Calibrated centre of each brooch in shoulder widths.
-  float y = estilo==ESCUDO ? .142 : estilo==REATOR ? .19 : estilo==FURIA ? .11 : estilo==ARCANO ? .126 : .053;
+  float y = estilo==ESCUDO ? .142 : estilo==REATOR ? .15 : estilo==FURIA ? .218 : estilo==ARCANO ? .126 : .053;
   vec2 cristal = vec2(0.,y);
   vec2 joia = meio+base*(cristal+vec2(giroCorpo*.19,0.));
   vec2 d = q-cristal;
@@ -124,7 +124,7 @@ vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float see
   float mao = cobrir ? smoothstep(.15,.75,texture2D(uKeep,v).b) : 0.;
   float visivel = livre*(1.-mao);
   if (vestir) {
-    float altura = estilo==REATOR || estilo==ESCUDO ? .70 : .77;
+    float altura = estilo==REATOR || estilo==ESCUDO || estilo==FURIA ? .70 : .77;
     vec2 uv = vec2(.5,.0)+(q+vec2(0.,.255))/vec2(1.54,altura);
     vec4 placa = texture2D(armadura,vec2(uv.x,1.-uv.y));
     float dentro = step(max(abs(uv.x-.5),abs(uv.y-.5)),.5);
@@ -143,9 +143,11 @@ vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float see
     vec3 aco = placa.rgb*mix(vec3(.9),vec3(.85,.93,1.07),float(estilo==TROVAO))+matiz()*metal*(reflexo*.71+impacto*.57);
     cor = mix(cor,aco,m);
     cor += matiz()*exp(-abs(frente+.05)*72.)*placa.a*dentro*visivel*poder;
-    cor += visivel*energia*poder*(mix(vec3(1.),matiz(),.27)*exp(-length(d)*68.)*2.
+    if (estilo==TROVAO || estilo==ARCANO || estilo==REATOR)
+      cor += visivel*energia*poder*(mix(vec3(1.),matiz(),.27)*exp(-length(d)*68.)*2.
            + matiz()*(exp(-length(d)*13.)+.76*exp(-abs(d.y)*228.-abs(d.x)*8.)));
   }
+  if (estilo==TEIA || estilo==ESCUDO) return cor;
   if (estilo!=TROVAO) {
     float reflexo = brilho(length(d)-.86*fract(tempo*.44),21.);
     return cor + matiz()*poder*visivel*pessoa*.18*reflexo*smoothstep(-.21,.05,q.y);
@@ -227,12 +229,29 @@ vec3 viagem(vec2 uv) {
       eixo = normalize(eixo);
       vec3 olhos = olhar(p,olhoE,eixo)+olhar(p,olhoD,eixo);
       if (estilo==TROVAO) cor += olhos*poder*(.80+.1*sin(tempo*4.)+carga*.33);
-      else {
+      else if (estilo==TEIA) {
+        // A burst of short comic ink strokes around the temples.
+        vec2 centroOlhos = .5*(olhoE.xy+olhoD.xy);
+        vec2 v = (p-centroOlhos)/max(.08,length(olhoD.xy-olhoE.xy));
+        v = vec2(dot(v,eixo),dot(v,vec2(-eixo.y,eixo.x)));
+        float r = length(v);
+        float aviso = carga+exp(-abs(idade-2.44)*4.);
+        if (aviso>.005 && r>1.67 && r<2.64 && v.y<.1) {
+          float a = atan(v.y,v.x);
+          float dist = abs(setor(a+.022*sin(r*25.-tempo*13.),22.))*r;
+          float risca = smoothstep(1.68,1.86,r)*(1.-smoothstep(2.06+.31*abs(sin(a*5.)),2.6,r));
+          cor = mix(cor,vec3(.06,.04,.11),aviso*risca*brilho(dist,17.));
+          cor += vec3(1.,.94,.84)*aviso*risca*brilho(dist,42.)*2.;
+        }
+      } else if (estilo!=ESCUDO) {
         float luz = estilo==FURIA ? .82 : .19;
         cor += matiz()*olhos.g*poder*(luz+carga*.56);
         if (estilo==REATOR) {
           vec2 d = p-olhoD.xy;
           float anel = brilho(length(d)-olhoD.z*1.91,720.);
+          vec2 lateral = abs(d)/max(.001,olhoD.z);
+          float linha = step(2.2,lateral.x)*step(lateral.x,3.8)*step(lateral.y,1.1);
+          cor += matiz()*poder*linha*brilho(fract(lateral.y*3.)-.5,12.)*.7;
           cor += matiz()*poder*anel*step(.0,cos(atan(d.y,d.x+.00001)*8.+tempo*4.));
         }
       }
