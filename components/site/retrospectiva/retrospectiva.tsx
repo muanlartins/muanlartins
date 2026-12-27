@@ -13,10 +13,10 @@ import { Story, type Slide, type Tom } from "@/components/site/retrospectiva/sto
 import { dateBR, number } from "@/components/site/viewer/viewer-card"
 import { Button, EmptyState, ErrorLine, Lattice, Skeleton, StandStrip } from "@/components/site/ui"
 import { channel } from "@/content/channel"
-import { ABERTA, ANO, retrospectiva as T } from "@/content/retrospectiva"
+import { ABERTA, ANO, CONGELADA, retrospectiva as T } from "@/content/retrospectiva"
 import { loadDuelist, loadDuels, type Duelist } from "@/lib/duelo"
 import { loadRacer, loadRaces, type Racer } from "@/lib/corrida"
-import { keptMe, keptMeRaw, loadAudience, onMeChange, type Sigma, type Viewer } from "@/lib/profile"
+import { keptMe, keptMeRaw, loadAudience, onMeChange, viewersOf, type RawViewer, type Sigma, type Viewer } from "@/lib/profile"
 import { hoursOf, placeBy, RETRO_CANAL, topShare, type CanalAno } from "@/lib/retrospectiva"
 import { localize } from "@/lib/site"
 import { CHANNEL } from "@/lib/twitch"
@@ -44,6 +44,8 @@ interface Dados {
   racesTotal: number | null
   data: ViewerData
   look: Look | null
+  /** The channel's year as it was kept, once the numbers are frozen. */
+  canal?: CanalAno
 }
 
 /** How many dedications the Σ API keeps per viewer (infra/sigma/dedicatorias.mjs). */
@@ -51,7 +53,43 @@ const DEDICATORIAS_MAX = 60
 
 const settled = <T,>(r: PromiseSettledResult<T>) => (r.status === "fulfilled" ? r.value : null)
 
+/** What scripts/congelar_retrospectiva.mjs kept: everyone's in geral.json, one viewer's in <login>.json. */
+interface Geral {
+  pessoas: RawViewer[]
+  duelos: { total: number; duelistas: number }
+  corridas: { total: number; corredores: number }
+  dados: ViewerData
+  canal: CanalAno
+}
+async function carregarCongelada(login: string): Promise<Dados | null> {
+  const ler = async <V,>(nome: string): Promise<V | null> => {
+    const r = await fetch(`/retrospectiva-${ANO}/${nome}.json`)
+    if (r.status === 404 || r.status === 403) return null
+    if (!r.ok) throw new Error(String(r.status))
+    return r.json()
+  }
+  const [geral, dela, look] = await Promise.all([
+    ler<Geral>("geral").catch(() => null),
+    ler<Pick<Dados, "person" | "duels" | "races">>(login).catch(() => undefined),
+    loadLook(login).catch(() => null),
+  ])
+  if (!geral || dela === undefined) return null
+  return {
+    // Whoever has no file never watched that year.
+    ...(dela ?? { person: { login, stats: null, primeira: null, dedicatorias: [] }, duels: null, races: null }),
+    audience: viewersOf(geral.pessoas),
+    duelsTotal: geral.duelos.total,
+    racesTotal: geral.corridas.total,
+    duelistas: geral.duelos.duelistas,
+    corredores: geral.corridas.corredores,
+    data: geral.dados,
+    look,
+    canal: geral.canal,
+  }
+}
+
 async function carregar(login: string): Promise<Dados | null> {
+  if (CONGELADA) return carregarCongelada(login)
   const [person, duels, races, audience, duelsAll, racesAll, data, look] = await Promise.allSettled([
     loadPerson(login),
     loadDuelist(login),
@@ -130,7 +168,7 @@ export function Retrospectiva({ login: given, canal: dado }: { login: string; ca
       ) : dados === null ? (
         <ErrorLine onRetry={buscar}>{T.loadError}</ErrorLine>
       ) : (
-        <Telas login={login} canal={canal} dados={dados} Sig={Sig} />
+        <Telas login={login} canal={dados.canal ?? canal} dados={dados} Sig={Sig} />
       )}
     </>
   )

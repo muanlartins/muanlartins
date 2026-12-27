@@ -1,32 +1,31 @@
 "use client"
 
-import { ArrowUpRight, Car, Clapperboard, Globe, Lightbulb, Play, Radio, Sigma, Users, type LucideIcon } from "lucide-react"
+import { ArrowUpRight, Car, ChevronDown, Clapperboard, Gamepad2, Gift, Globe, Lightbulb, Play, Sigma, Sparkles, Trophy, UsersRound, Volleyball, type LucideIcon } from "lucide-react"
 import Link from "next/link"
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { LifelinePhotoCard } from "@/components/lifeline/lifeline-photos"
 import { TwitchIcon, YouTubeIcon } from "@/components/site/brand-icons"
 import { DocPage, DocSection, docsLinks } from "@/components/site/docs"
 import { Badge, buttonClass, cardClass, EmptyState } from "@/components/site/ui"
 import { Torcedor3D } from "@/components/site/fan/torcedor-3d"
 import {
-  FIRST_DAY,
+  FRONTS,
   PEOPLE,
   SHIPPED,
   STATUSES,
-  TAGS,
   UPCOMING,
   type Credit,
+  type Front,
   type Person,
   type PersonId,
   type Shipped,
   type Status,
-  type Tag,
   type Upcoming,
 } from "@/content/changelog"
 import { channel } from "@/content/channel"
 import { channelPath } from "@/lib/channel"
 import { loadFans, type SavedFan } from "@/lib/profile"
-import { HTML_LANG, LOCALE, localize } from "@/lib/site"
+import { localize } from "@/lib/site"
 import { cn } from "@/lib/utils"
 import { ViewerName } from "@/components/site/viewer/viewer-name"
 import { viewerPath } from "@/lib/viewer"
@@ -34,20 +33,51 @@ import { viewerPath } from "@/lib/viewer"
 const T = localize(channel)
 const R = T.roadmap
 
-const TAG_ICONS: Record<Tag, LucideIcon> = { live: Radio, site: Globe, videos: Clapperboard, rlr: Car, marca: Sigma }
-const TAG_ORDER = Object.keys(TAGS) as Tag[]
+const FRONT_ICONS: Record<Front, LucideIcon> = {
+  cenas: Clapperboard,
+  campeonato: Trophy,
+  camera: Sparkles,
+  torcida: UsersRound,
+  comunidade: Sigma,
+  pix: Gift,
+  "rocket-league": Volleyball,
+  rlr: Car,
+  jogos: Gamepad2,
+  canal: Globe,
+}
+const FRONT_ORDER = Object.keys(FRONTS) as Front[]
 const STATUS_ORDER = Object.keys(STATUSES) as Status[]
 
 const person = (id: PersonId): Person => PEOPLE[id]
-
-/** What's out, filtered: everything, a category, or what the crowd suggested or told about. */
-type Filter = Tag | "comunidade" | null
-const shows = (filter: Filter, entry: Shipped) => !filter || (filter === "comunidade" ? Boolean(entry.credits?.length) : entry.tag === filter)
 
 /** Newest first; within a day, as written. */
 const ENTRIES = SHIPPED.map((entry, index) => ({ entry, index }))
   .sort((a, b) => b.entry.date.localeCompare(a.entry.date) || a.index - b.index)
   .map(({ entry }) => entry)
+/** The latest day anything of an entry came out: itself or its last improvement. */
+const latestOf = (entry: Shipped) => [entry.date, ...(entry.news ?? []).map((item) => item.date)].sort().at(-1)!
+
+/** What came out in a front, newest first: each feature the day it was released, and each improvement the day it was. */
+interface Release {
+  key: string
+  entry: Shipped
+  date: string
+  /** The improvement's line; the feature's own release has none. */
+  text?: string
+}
+const FRONT_LIST = FRONT_ORDER.map((front) => {
+  const entries = ENTRIES.filter((entry) => entry.front === front)
+  const releases = entries
+    .flatMap((entry): Release[] => [
+      { key: entry.id, entry, date: entry.date },
+      ...(entry.news ?? []).map((item, index) => ({ key: `${entry.id}-${index}`, entry, date: item.date, text: item.text })),
+    ])
+    .sort((a, b) => b.date.localeCompare(a.date))
+  return { front, entries, releases }
+}).filter(({ entries }) => entries.length > 0)
+const LATEST = FRONT_LIST.map(({ releases }) => releases[0].date).sort().at(-1)!
+const frontOf = (id: string) => ENTRIES.find((entry) => entry.id === id)?.front
+
 const ENTRY_IDS = new Set<string>(ENTRIES.map((entry) => entry.id))
 
 /** Who suggested (or told about) what, in the order of PEOPLE, with everything of theirs (released or coming) and
@@ -64,19 +94,10 @@ const LOGINS = SUGGESTIONS.flatMap(({ id }) => {
   return login ? [login] : []
 })
 
-const noon = (day: string) => new Date(`${day}T12:00:00Z`).getTime()
-const dayNumber = (day: string) => Math.round((noon(day) - noon(FIRST_DAY)) / 86_400_000) + 1
-const WEEKDAY = new Intl.DateTimeFormat(HTML_LANG[LOCALE], { weekday: "short", timeZone: "UTC" })
 /** The year shows only once the list spans more than one (brand/voz.md, "Formats"). */
-const YEARS = new Set(ENTRIES.map((entry) => entry.date.slice(0, 4))).size > 1
-/** "sáb., 21/11" (brand/voz.md, "Formats"), with the year when the list spans years. */
-function dateLabel(day: string) {
-  const [y, m, d] = day.split("-")
-  const weekday = WEEKDAY.format(noon(day)).replace(/\.$/, "")
-  return `${weekday}., ${d}/${m}${YEARS ? `/${y}` : ""}`
-}
+const YEARS = new Set(ENTRIES.map((entry) => latestOf(entry).slice(0, 4))).size > 1
 /** "21/11". */
-const shortDate = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}`
+const shortDate = (day: string) => `${day.slice(8, 10)}/${day.slice(5, 7)}${YEARS ? `/${day.slice(2, 4)}` : ""}`
 
 /** Seeded by the entry, so the server's tilt matches the browser's; neighbours lean apart. */
 function tilt(seed: string, index: number) {
@@ -87,20 +108,18 @@ function tilt(seed: string, index: number) {
   return Math.round((index % 2 === 0 ? -1 : 1) * (h % 2 === 0 ? 1 : -1) * (2 + ((r * 1000) % 1) * 4) * 100) / 100
 }
 
-const GRID = "grid grid-cols-[2.5rem_1rem_1fr] gap-x-3"
-const RAIL_LEFT = "calc(2.5rem + 0.75rem + 0.5rem)"
-
 interface Fans {
   fans: Record<string, SavedFan> | null
 }
 
 /**
  * /canal/roadmap: who had the ideas (their fans on a strip of the stand), what comes next by how sure it is, and the
- * changelog as a timeline like the personal page's, a day at a time, with pictures and clips that tilt, drag and open.
+ * what's out by front: each with its latest news, and everything in it a click away, with pictures and clips that open.
  */
 export function ChangelogPage() {
   const [look, setLook] = useState<Fans>({ fans: null })
-  const [filter, setFilter] = useState<Filter>(null)
+  // The fronts showing everything they have.
+  const [open, setOpen] = useState<ReadonlySet<Front>>(new Set())
 
   useEffect(() => {
     if (!LOGINS.length) return
@@ -110,13 +129,15 @@ export function ChangelogPage() {
     )
   }, [])
 
-  // A link to an entry shows it even when another category is picked (a link to a section doesn't touch the filter).
+  // A link to an entry opens its front.
   useEffect(() => {
     const show = () => {
       const id = decodeURIComponent(location.hash.slice(1))
       if (!ENTRY_IDS.has(id)) return
-      setFilter(null)
-      // It may only exist once the filter is off: go to it after that render.
+      const front = frontOf(id)
+      if (!front) return
+      setOpen((now) => new Set(now).add(front))
+      // It only exists once its front is open: go to it after that render.
       requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView()))
     }
     show()
@@ -132,7 +153,7 @@ export function ChangelogPage() {
         description={R.description}
         meta={[
           { label: R.meta.shipped, value: R.meta.count.replace("{n}", `${ENTRIES.length}`) },
-          { label: R.meta.latest, value: shortDate(ENTRIES[0].date) },
+          { label: R.meta.latest, value: shortDate(LATEST) },
           { label: R.meta.ideas, value: CREDITED },
         ]}
         toc={TOC}
@@ -140,7 +161,17 @@ export function ChangelogPage() {
       >
         <Community look={look} />
         <Next look={look} />
-        <Changelog look={look} filter={filter} setFilter={setFilter} />
+        <Fronts
+          look={look}
+          open={open}
+          toggle={(front) =>
+            setOpen((now) => {
+              const next = new Set(now)
+              if (!next.delete(front)) next.add(front)
+              return next
+            })
+          }
+        />
       </DocPage>
     </>
   )
@@ -348,7 +379,7 @@ function UpcomingCard({ item, look }: { item: Upcoming; look: Fans }) {
         item.status === "ideia" && "border border-dashed border-line-strong",
       )}
     >
-      <TagChip tag={item.tag} inverted={now} />
+      <FrontChip front={item.front} inverted={now} />
       <p className={cn("mt-2 font-medium tracking-[-0.01em]", now ? "text-[20px]" : "text-[16px] text-ink")}>{item.title}</p>
       <p className={cn("mt-1 text-[14px] leading-[1.55]", now ? "text-paper/80" : "text-muted")}>{item.text}</p>
       <Credits credits={item.credits} look={look} inverted={now} />
@@ -356,13 +387,13 @@ function UpcomingCard({ item, look }: { item: Upcoming; look: Fans }) {
   )
 }
 
-/** An entry's category, as a square badge with its icon. */
-function TagChip({ tag, inverted }: { tag: Tag; inverted?: boolean }) {
-  const Icon = TAG_ICONS[tag]
+/** An upcoming item's front, as a square badge with its icon. */
+function FrontChip({ front, inverted }: { front: Front; inverted?: boolean }) {
+  const Icon = FRONT_ICONS[front]
   return (
     <Badge tone="soft" className={cn(inverted && "bg-paper/15 text-paper")}>
       <Icon aria-hidden className="h-3 w-3" />
-      {TAGS[tag]}
+      {FRONTS[front].title}
     </Badge>
   )
 }
@@ -423,124 +454,94 @@ function CreditLine({ credit, look, inverted }: { credit: Credit; look: Fans; in
   )
 }
 
-/** Everything released, a day at a time on a dashed rail: the day since the site went up, the date, then each release. */
-function Changelog({ look, filter, setFilter }: { look: Fans; filter: Filter; setFilter: (filter: Filter) => void }) {
-  const days = useMemo(() => {
-    const shown = ENTRIES.filter((entry) => shows(filter, entry))
-    const byDay: { date: string; entries: Shipped[] }[] = []
-    for (const entry of shown) {
-      const last = byDay.at(-1)
-      if (last?.date === entry.date) last.entries.push(entry)
-      else byDay.push({ date: entry.date, entries: [entry] })
-    }
-    return byDay
-  }, [filter])
+/** How many of a front's latest releases show before it's opened. */
+const RECENT = 4
 
-  const span = dayNumber(ENTRIES[0].date)
-  const summary = R.shipped.summary.replace("{n}", `${ENTRIES.length}`).replace("{d}", `${span}`)
-  const count = (filter: Filter) => ENTRIES.filter((entry) => shows(filter, entry)).length
-
+/** What's out, a front at a time: what it is, its latest releases by date, and all of it once opened. */
+function Fronts({ look, open, toggle }: { look: Fans; open: ReadonlySet<Front>; toggle: (front: Front) => void }) {
   return (
-    <DocSection id="ja-saiu" n={n("ja-saiu")} title={R.shipped.title} description={summary}>
-      <p id="ja-saiu-filtro" className="eyebrow mb-3 text-muted">
-        {R.shipped.filter}
-      </p>
-      <div className="flex flex-wrap items-center gap-2" role="group" aria-labelledby="ja-saiu-filtro">
-        <FilterButton active={filter === null} onClick={() => setFilter(null)} label={R.shipped.all} count={ENTRIES.length} />
-        {count("comunidade") > 0 && (
-          <FilterButton active={filter === "comunidade"} onClick={() => setFilter("comunidade")} label={R.shipped.community} count={count("comunidade")} icon={Users} />
-        )}
-        {TAG_ORDER.filter((tag) => count(tag) > 0).map((tag) => (
-          <FilterButton key={tag} active={filter === tag} onClick={() => setFilter(tag)} label={TAGS[tag]} count={count(tag)} icon={TAG_ICONS[tag]} />
-        ))}
-      </div>
-
-      {/* The personal page's rail: Klein tints, a dashed line, the count on the left. */}
-      <div className="-mx-6 mt-10 px-6">
-        <div className={`${GRID} mb-6 items-end`}>
-          <p className="eyebrow text-right leading-5 text-muted">{R.shipped.day}</p>
-          <div aria-hidden />
-          <p className="eyebrow leading-5 text-muted">{R.shipped.date}</p>
-        </div>
-
-        {days.length === 0 ? (
-          <EmptyState>{R.shipped.none}</EmptyState>
-        ) : (
-          <div className="relative">
-            <div aria-hidden className="pointer-events-none absolute bottom-0 top-0 -translate-x-1/2" style={{ left: RAIL_LEFT, width: 1 }}>
-              <div className="h-full w-px border-l border-dashed border-line-strong" />
-            </div>
-            <ol className="relative">
-              {days.map(({ date, entries }) => (
-                <li key={date} className="pb-12">
-                  <div className={`${GRID} items-center`}>
-                    <p className="text-right text-[12px] font-medium leading-4 tabular-nums text-muted">{dayNumber(date)}</p>
-                    <div className="flex items-center justify-center">
-                      <span aria-hidden className="block h-px w-[10px] bg-line-strong" />
-                    </div>
-                    <p className="whitespace-nowrap text-[15px] font-medium leading-5 tabular-nums text-muted">{dateLabel(date)}</p>
-                  </div>
-                  <ul className="mt-6 space-y-8">
-                    {entries.map((entry) => (
-                      <ShippedEntry key={entry.id} entry={entry} look={look} />
+    <DocSection id="ja-saiu" n={n("ja-saiu")} title={R.shipped.title} description={R.shipped.summary.replace("{n}", `${ENTRIES.length}`).replace("{f}", `${FRONT_LIST.length}`)}>
+      <div className="space-y-4">
+        {FRONT_LIST.map(({ front, entries, releases }) => {
+          const Icon = FRONT_ICONS[front]
+          const aberta = open.has(front)
+          const cover = releases.find(({ entry }) => entry.media?.length && !entry.retired)?.entry.media?.[0]
+          return (
+            <section key={front} aria-labelledby={`frente-${front}`} className={cn(cardClass, "p-5")}>
+              <div className="flex flex-col gap-5 sm:flex-row">
+                <div className="min-w-0 flex-1">
+                  <h3 id={`frente-${front}`} className="flex items-center gap-2 text-[19px] font-medium tracking-[-0.02em] text-ink">
+                    <Icon aria-hidden className="h-4 w-4 shrink-0 text-klein" />
+                    {FRONTS[front].title}
+                  </h3>
+                  <p className="mt-1 text-[15px] leading-[1.6] text-muted">{FRONTS[front].text}</p>
+                  <ul className="mt-4 space-y-2">
+                    {releases.slice(0, RECENT).map(({ key, entry, date, text }) => (
+                      <li key={key} className="grid grid-cols-[3rem_1fr] gap-x-2 text-[14px] leading-[1.5]">
+                        <time dateTime={date} className="tabular-nums text-muted">
+                          {shortDate(date)}
+                        </time>
+                        <span className="text-muted">
+                          <a href={`#${entry.id}`} className="font-medium text-ink underline decoration-line underline-offset-4 hover:text-klein hover:decoration-klein">
+                            {entry.title}
+                          </a>
+                          {text && <> · {text}</>}
+                        </span>
+                      </li>
                     ))}
                   </ul>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
+                </div>
+                {cover && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={cover.src} alt={cover.alt} loading="lazy" className="cut aspect-video w-full self-start object-cover sm:w-[44%]" />
+                )}
+              </div>
+              <button
+                type="button"
+                aria-expanded={aberta}
+                aria-controls={`frente-${front}-tudo`}
+                onClick={() => toggle(front)}
+                className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-medium text-klein hover:underline"
+              >
+                {aberta ? R.shipped.less : R.shipped.more.replace("{n}", `${entries.length}`)}
+                <ChevronDown aria-hidden className={cn("h-4 w-4 transition-transform motion-reduce:transition-none", aberta && "rotate-180")} />
+              </button>
+              <ul id={`frente-${front}-tudo`} hidden={!aberta} className="mt-4 space-y-8 border-t border-line pt-6">
+                {aberta && entries.map((entry) => <ShippedEntry key={entry.id} entry={entry} look={look} />)}
+              </ul>
+            </section>
+          )
+        })}
       </div>
     </DocSection>
-  )
-}
-
-/** A filter chip (brand/interface.md, "Tabs and filters"): square, filled Klein when on. */
-function FilterButton({ active, onClick, label, count, icon: Icon }: { active: boolean; onClick: () => void; label: string; count: number; icon?: LucideIcon }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={active}
-      onClick={onClick}
-      className={cn(
-        "inline-flex items-center gap-1.5 border px-3 py-1.5 text-[14px] transition-colors",
-        active ? "border-klein bg-klein text-paper" : "border-line-strong text-ink hover:border-klein hover:text-klein",
-      )}
-    >
-      {Icon && <Icon aria-hidden className="h-3.5 w-3.5 opacity-75" />}
-      {label}
-      <span className={cn("tabular-nums text-[12px]", active ? "text-paper/70" : "text-muted")}>{count}</span>
-    </button>
   )
 }
 
 function ShippedEntry({ entry, look }: { entry: Shipped; look: Fans }) {
   const away = entry.href?.startsWith("/rlr")
   return (
-    <li className={GRID}>
-      <div aria-hidden />
-      <div className="flex justify-center pt-[26px]">
-        <span
-          aria-hidden
-          className={cn(
-            "relative z-10 block rounded-full ring-4 ring-ground",
-            entry.credits?.length ? "h-2.5 w-2.5 bg-klein" : "h-1.5 w-1.5 bg-line-strong",
-          )}
-        />
-      </div>
-      <article id={entry.id} className={cn("group relative isolate min-w-0 scroll-mt-32", entry.credits?.length ? "p-5" : "py-1")}>
-        {/* The entry's panel (credited ones) and the highlight when it's linked to, behind it so the tilted pictures
-            aren't clipped by the cut. */}
-        <span
-          aria-hidden
-          className={cn(
-            "cut absolute -z-10 transition-colors duration-700 group-target:bg-klein/[0.08]",
-            entry.credits?.length ? "cut-edge inset-0 border border-klein/25 bg-klein/[0.04]" : "-inset-x-4 -inset-y-3",
-          )}
-        />
-        <TagChip tag={entry.tag} />
-        <h3 className="mt-2 text-[17px] font-medium leading-snug tracking-[-0.02em] text-ink">{entry.title}</h3>
+    <li>
+      <article id={entry.id} className="group relative isolate min-w-0 scroll-mt-32 py-1">
+        {/* The highlight when it's linked to, behind the entry so the tilted pictures aren't clipped by the cut. */}
+        <span aria-hidden className="cut absolute -inset-x-3 -inset-y-3 -z-10 transition-colors duration-700 group-target:bg-klein/[0.08]" />
+        <p className="flex flex-wrap items-center gap-2 text-[13px] tabular-nums text-muted">
+          <time dateTime={entry.date}>{shortDate(entry.date)}</time>
+          {entry.retired && <Badge>{R.shipped.retired.replace("{d}", shortDate(entry.retired))}</Badge>}
+        </p>
+        <h4 className="mt-1 text-[17px] font-medium leading-snug tracking-[-0.02em] text-ink">{entry.title}</h4>
         <p className="mt-1 max-w-[38rem] text-[15px] leading-[1.6] text-muted">{entry.text}</p>
+        {entry.news && (
+          <ul className="mt-3 space-y-1">
+            {entry.news.map((item) => (
+              <li key={item.date + item.text} className="grid grid-cols-[3rem_1fr] gap-x-2 text-[14px] leading-[1.5]">
+                <time dateTime={item.date} className="tabular-nums text-muted">
+                  {shortDate(item.date)}
+                </time>
+                <span className="text-ink">{item.text}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <Credits credits={entry.credits} look={look} />
 
         {(entry.href || entry.video) && (

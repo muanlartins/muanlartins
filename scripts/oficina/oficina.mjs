@@ -1,61 +1,50 @@
-// A oficina do Claudinho: o estúdio de criação ao vivo (Luan, 2026-12-14). Cada Claudinho é uma sessão de verdade do
-// Claude Code (as que ele abre no terminal, ou em segundo plano), e a cena "Oficina" mostra cada um trabalhando na sua
-// bancada e andando pelas estações da oficina conforme o que a sessão faz de fato.
+// The Oficina's server: the live's page where the channel's work being made shows (Luan, 2026-12-14), a mosaic since
+// 2026-12-27 ("algo mais simples onde a gente só visualiza na tela o que está sendo feito… cada agente teria acesso à
+// uma parte dessa página"; until then a 3D workshop with a talking host). Each bench is a real session of Claude Code
+// or Codex.
 //
-// O que chega aqui é só a CATEGORIA do que cada sessão faz (hook.py, nos hooks do Claude Code: "lendo", "construindo",
-// "testando"…), nunca um caminho, um comando, um arquivo ou uma fala. E a cena só vê as sessões que o Luan pôs numa
-// bancada pelo painel (a aba Oficina do dock Sala), com o nome que ele escreveu pra ela; as outras (a do mestrado, por
-// exemplo) ficam só no painel, que não vai pro ar.
+// What comes in is only the KIND of thing each session does (hook.py, in their hooks: reading, building, testing…),
+// never a path, a command, a file or a line. And the scene sees only the benches Luan put up in the Sala dock's Oficina
+// tab: the roadmap item he picked for it (or the name he typed), its stage and the preview he approved. The other
+// sessions stay in the dock, which never goes on the air.
 //
-//     node scripts/oficina/oficina.mjs [--porta 8807]
+//     node scripts/oficina/oficina.mjs [--porta 8807] [--config <file>] [--roadmap <file or URL>]
 //
-// Rotas (127.0.0.1 só):
-//   POST /evento            o hook de cada sessão (hook.py)
-//   GET  /cena              SSE: as bancadas, o que cada Claudinho faz, a cortina (oficina.html, vai pro ar)
-//   GET  /painel            SSE: tudo isso e mais as sessões abertas com seus nomes (só o dock)
-//   POST /painel            ações do dock: { acao: "bancada", chave, rotulo, cor } · { acao: "tirar", chave }
-//                           · { acao: "cortina", fechada } · { acao: "ordem", chaves: [...] }
-//   POST /anfitriao         { texto, anexos, voz } o Luan escreveu (ou falou e confirmou) ao anfitrião · { acao: "reiniciar" }
-//   GET  /anfitriao/pode    ?para=<sessão>: a guarda do anfitrião (guarda.py) pergunta se é de uma bancada
-//   POST /voz               { acao: "ligar" | "comecar" | "parar" | "desligar" }: o aperte-pra-falar (voz.py); a fala
-//                           transcrita volta como rascunho (voz.rascunho no /painel), que o painel manda ou descarta
-//   GET  /voz/<id>.mp3      a fala do anfitrião
-//   POST /vitrine           { caminho | url, titulo, sessao }: uma bancada propõe uma prévia (vitrine.mjs)
-//   POST /anexo?nome=       o corpo é um arquivo que o Luan colou ou arrastou no painel → { id, nome, tipo }
-//   GET  /anexo/<id>        esse arquivo (só o painel o mostra; a cena nunca)
-//   GET  /vitrine/<id>      o arquivo de uma prévia (o painel a vê antes; a cena só a que está no ar)
-//   POST /vitrine/posicao   a cena diz onde está o som ou vídeo da vitrine (pro tocador do painel)
-// O que o Luan escolhe (bancadas, cortina) fica em ~/.cache/muanlartins/oficina.json.
+// Routes (127.0.0.1 only):
+//   POST /evento            each session's hook (hook.py)
+//   GET  /cena              SSE: what oficina.html draws, below
+//   GET  /painel            SSE: that, the benches as set, the open sessions by name, the previews and the roadmap (dock only)
+//   POST /painel            the dock's actions, acaoDoPainel()
+//   POST /vitrine           { caminho | url, titulo, sessao }: a bench proposes a preview (vitrine.mjs)
+//   GET  /vitrine/<id>[/capa]  a preview's file, or a video's still
+//   POST /vitrine/posicao   the scene says where its sound is (the dock's player)
+//   POST /janela            { id, x, y, w, h } or {}: the scene says where the highlighted video goes, for the dock to put
+//                           OBS's media source under the page there (a video inside OBS's browser froze, 2026-12-15)
 //
-// Sessões do Codex também (2026-12-15, Luan: "é por lá que eu gero os personagens 3D"): o mesmo hook nos hooks do Codex
-// (cerebro "codex"), os nomes do índice dele (~/.codex/session_index.jsonl), e os recados do anfitrião a uma bancada do
-// Codex entregues aqui mesmo, como um turno da sessão (`codex exec resume`, com o acesso que a sessão já usa), com a
-// resposta final de volta ao anfitrião.
+// The scene's view: { cortina, mosaico: { layout, destaque }, bancadas: [{ i, rotulo, cor, estado, estacao, ha, item:
+// { titulo, frente } | null, previa: { id, tipo, src | url, capa? } | null }], saiu, proximos, video, controle }.
+// `destaque` is a place in `bancadas`; `video` the id whose hole the page may open.
+// What Luan picks stays in ~/.cache/muanlartins/oficina.json. The roadmap comes from the site (/canal/roadmap.json).
 import http from "node:http"
-import { execFile, spawn } from "node:child_process"
-import { fileURLToPath } from "node:url"
+import { execFile } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { Anfitriao, NOME as NOME_DO_ANFITRIAO } from "./anfitriao.mjs"
 import { criarVitrine } from "./vitrine.mjs"
-import crypto from "node:crypto"
 
 const args = process.argv.slice(2)
 const PORTA = Number(args[args.indexOf("--porta") + 1]) || 8807
 // --config <file> for a test server, so a try never touches Luan's benches
 const ARQUIVO = args.includes("--config") ? path.resolve(args[args.indexOf("--config") + 1]) : path.join(os.homedir(), ".cache/muanlartins/oficina.json")
 export const MAX_BANCADAS = 6
-const AQUI = path.dirname(fileURLToPath(import.meta.url))
-// the narrator's venv has edge-tts
-const PYTHON_DA_VOZ = path.join(os.homedir(), ".local/share/applio/.venv/bin/python")
-const AUDIOS = path.join(os.homedir(), ".cache/muanlartins/oficina-voz")
 // the vitrine's copies; a test server (--config) keeps its own beside its config
 const VITRINE = args.includes("--config") ? `${ARQUIVO}.vitrine` : path.join(os.homedir(), ".cache/muanlartins/oficina-vitrine")
-// what Luan pastes or drops in the dock, for the benches to open; a week
-const ANEXOS = args.includes("--config") ? `${ARQUIVO}.anexos` : path.join(os.homedir(), ".cache/muanlartins/oficina-anexos")
 const CODEX = process.env.CODEX_HOME || path.join(os.homedir(), ".codex")
-const COMANDO_VITRINE = path.join(AQUI, "vitrine.mjs")
+const ROADMAP = args.includes("--roadmap") ? args[args.indexOf("--roadmap") + 1] : "https://muanlartins.com.br/canal/roadmap.json"
+const ROADMAP_GUARDADO = `${ARQUIVO.replace(/\.json$/, "")}-roadmap.json`
+export const LAYOUTS = ["grade", "destaque", "cheia"]
+// a freed bench goes back to one by one by itself: "por uma live"
+const LIBERADA_POR = 8 * 3600_000
 
 // What the scene may draw. The hook only ever sends one of these words.
 export const ESTACOES = ["estante", "bancada", "maquina", "ilha", "prancheta", "telao", "expedicao"]
@@ -65,22 +54,20 @@ export const CORES = ["#d97757", "#85a7ff", "#ffd166", "#7bd389", "#f28fb1", "#b
 // ---------- state ----------
 /** chave → { chave, pid, sessao, nome, estado, estacao, desde, visto, acoes, falhas, ajudantes: Map } */
 const sessoes = new Map()
-// plano: what the scene's camera shows, the studio's podcast ("estudio") or only the workshop ("oficina", Luan's "Só a
-// oficina"), following one bench's Claudinho (seguir, its key) or the panorama (null)
-let config = { bancadas: [], cortina: false, plano: { modo: "estudio", seguir: null } }
+// a bench: { chave, sessao, rotulo, cor, cerebro?, item?: a roadmap entry's id, oculta?, liberada?: when it was freed }
+let config = { bancadas: [], cortina: false, mosaico: { layout: "grade", destaque: null } }
 try {
   const c = JSON.parse(fs.readFileSync(ARQUIVO, "utf8"))
   config = {
     bancadas: Array.isArray(c.bancadas) ? c.bancadas.slice(0, MAX_BANCADAS) : [],
     cortina: !!c.cortina,
-    plano: { modo: c.plano?.modo === "oficina" ? "oficina" : "estudio", seguir: typeof c.plano?.seguir === "string" ? c.plano.seguir : null },
+    mosaico: { layout: LAYOUTS.includes(c.mosaico?.layout) ? c.mosaico.layout : "grade", destaque: typeof c.mosaico?.destaque === "string" ? c.mosaico.destaque : null },
   }
 } catch {
   // first run
 }
 // Delivered (Luan, 2026-12-15: "quando uma sessão acabar… dar ela como entregue e tirar ela da bancada
-// automaticamente"): a bench whose session really ended (SessionEnd, never a /clear) shows its Claudinho taking the
-// work to the shipping hatch, "Entregue!", for ENTREGA ms, and then the bench is freed by itself. chave → { em }
+// automaticamente"): a bench whose session really ended (SessionEnd, never a /clear) says "Entregue!" for ENTREGA ms, and then the bench is freed by itself. chave → { em }
 const entregas = new Map()
 const ENTREGA = 25_000
 const vitrine = criarVitrine({ pasta: VITRINE, aoMudar: () => avisar() })
@@ -98,8 +85,19 @@ function controleDe(id) {
   }
   return controle
 }
+/** The highlighted bench's preview, the only one that plays: a sound's player is the page's, a video's OBS's. */
+function previaGrande() {
+  const visiveis = config.bancadas.filter((b) => !b.oculta)
+  if (!visiveis.length || (config.mosaico.layout === "grade" && visiveis.length > 1)) return null
+  const b = visiveis.find((x) => x.chave === config.mosaico.destaque) ?? visiveis[0]
+  return vitrine.daBancada(b.chave)
+}
+/** Where the scene put the highlighted video (POST /janela), and whether the dock has it playing there. */
+let janela = null // { id, x, y, w, h, n, pronta }
+let janelas = 0
+const janelaAgora = () => (janela && !config.cortina && previaGrande()?.id === janela.id ? janela : null)
 /** The dock's player command; returns null or the error. */
-export function comandarVitrine({ comando, valor } = {}, noAr = vitrine.vistaDaCena(config.bancadas)) {
+export function comandarVitrine({ comando, valor } = {}, noAr = previaGrande()) {
   if (!noAr || (noAr.tipo !== "som" && noAr.tipo !== "video")) return "nada tocando na vitrine"
   const c = controleDe(noAr.id)
   if (comando === "volume") {
@@ -213,10 +211,9 @@ export function passarTempo(agora = Date.now()) {
     const b = config.bancadas.find((x) => x.chave === chave)
     if (!b) continue
     config.bancadas = config.bancadas.filter((x) => x.chave !== chave)
-    if (config.plano.seguir === chave) config.plano.seguir = null
+    if (config.mosaico.destaque === chave) config.mosaico.destaque = null
     vitrine.bancadaSaiu(chave)
     salvar()
-    anotar({ quem: "aviso", texto: `Bancada ${b.rotulo || "sem nome"} entregue: a sessão acabou e a bancada ficou livre.` })
     mudou = true
   }
   for (const s of sessoes.values()) {
@@ -238,59 +235,58 @@ export function passarTempo(agora = Date.now()) {
 }
 
 // ---------- what goes out ----------
-/** The scene's view: the benches only, by the name Luan gave them; nothing else of the sessions. */
+let roadmap = { frentes: {}, proximos: [], lancados: [], novidades: [] }
+function usarRoadmap(r) {
+  if (!r || typeof r !== "object" || !Array.isArray(r.proximos) || !Array.isArray(r.lancados)) return false
+  roadmap = { frentes: r.frentes ?? {}, proximos: r.proximos, lancados: r.lancados, novidades: r.novidades ?? [] }
+  return true
+}
+/** The roadmap as the site has it; the last one read stays for when there's no internet. */
+async function lerRoadmap() {
+  try {
+    const texto = /^https?:/.test(ROADMAP) ? await fetch(ROADMAP, { signal: AbortSignal.timeout(10_000) }).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`HTTP ${r.status}`)))) : fs.readFileSync(ROADMAP, "utf8")
+    const antes = JSON.stringify(roadmap)
+    if (!usarRoadmap(JSON.parse(texto)) || JSON.stringify(roadmap) === antes) return
+    fs.writeFileSync(ROADMAP_GUARDADO, texto)
+    avisar()
+  } catch (erro) {
+    console.error(`roadmap: ${erro.message}`)
+  }
+}
+const itemDe = (id) => (id && [...roadmap.proximos, ...roadmap.lancados].find((x) => x.id === id)) || null
+/** What came out today (Brasília's day) and what's next, by title: the page's left column. */
+export function colunaDoRoadmap(r, naBancada, agora = Date.now()) {
+  const hoje = new Date(agora).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
+  return {
+    saiu: [...new Set([...r.lancados, ...r.novidades].filter((x) => x.data === hoje).map((x) => x.titulo))].slice(0, 4),
+    proximos: r.proximos.filter((x) => x.status === "proximo" && !naBancada.has(x.id)).map((x) => x.titulo).slice(0, 4),
+  }
+}
+
+/** The scene's view: the benches Luan shows, by their roadmap item or the name he gave; nothing else of the sessions. */
 export function vistaDaCena(agora = Date.now()) {
-  // the host's latest line, spoken by the scene (so OBS puts it on the air and in Luan's headphones)
-  // (or one Luan asked again from the dock's ▶: said again on the air, as a new line, `vez` telling the two apart)
-  const repetida = falaRepetida && conversa.find((l) => l.id === falaRepetida.id)
-  const fala = repetida ? { ...repetida, em: falaRepetida.em, vez: falaRepetida.vez } : [...conversa].reverse().find((l) => l.quem === "anfitriao" && l.audio)
-  const noAr = vitrine.vistaDaCena(config.bancadas)
-  const seguir = config.plano.seguir ? config.bancadas.findIndex((b) => b.chave === config.plano.seguir) : -1
+  const visiveis = config.bancadas.filter((b) => !b.oculta)
+  const grande = previaGrande()
   return {
     cortina: config.cortina,
-    // the camera: the bench followed by its place; semLuan while only the workshop is on screen (a preview on the
-    // vitrine brings the studio back, Luan with it)
-    plano: { modo: config.plano.modo, seguir, semLuan: config.plano.modo === "oficina" && !noAr },
-    fase: faseDaConversa(),
-    // the one preview on the air, which Luan approved in the dock (vitrine.mjs), or null; a sound or a video with
-    // the dock's player: its latest command and its volume
-    vitrine: noAr && (noAr.tipo === "som" || noAr.tipo === "video") ? { ...noAr, controle: { comando: controleDe(noAr.id).comando, volume: controle.volume } } : noAr,
-    // the paper planes: each message to a bench and each answer back, by the bench's place, for a minute
-    voos: conversa
-      .filter((l) => agora - l.em < 60_000 && ((l.quem === "recado" && !l.recusado && l.chave) || (l.quem === "anfitriao" && l.de)))
-      .map((l) => ({ id: l.id, volta: l.quem === "anfitriao", bancada: config.bancadas.findIndex((b) => b.chave === (l.chave ?? l.de)), idade: Math.round((agora - l.em) / 1000) }))
-      .filter((v) => v.bancada >= 0),
-    fala: fala && agora - fala.em < 90_000 ? { id: fala.id, vez: fala.vez ?? 0, texto: fala.texto, audio: fala.audio, idade: Math.round((agora - fala.em) / 1000) } : null,
-    bancadas: config.bancadas.map((b, i) => {
+    mosaico: { layout: config.mosaico.layout, destaque: Math.max(0, visiveis.findIndex((b) => b.chave === config.mosaico.destaque)) },
+    ...colunaDoRoadmap(roadmap, new Set(visiveis.map((b) => b.item).filter(Boolean)), agora),
+    video: janelaAgora()?.pronta ? janela.id : null,
+    // the dock's player for the highlighted sound: its latest command and its volume
+    controle: grande?.tipo === "som" ? { id: grande.id, comando: controleDe(grande.id).comando, volume: controle.volume } : null,
+    bancadas: visiveis.map((b, i) => {
       const s = sessoes.get(b.chave)
       const ent = entregas.get(b.chave)
-      if (ent)
-        return {
-          i,
-          rotulo: b.rotulo || `Claudinho ${i + 1}`,
-          cor: CORES.includes(b.cor) ? b.cor : CORES[i % CORES.length],
-          presente: true,
-          cerebro: "claude",
-          estado: "entregue",
-          estacao: "expedicao",
-          ha: Math.round((agora - ent.em) / 1000),
-          acoes: 0,
-          falhou: null,
-          ajudantes: [],
-        }
+      const x = itemDe(b.item)
       return {
         i,
-        rotulo: b.rotulo || `Claudinho ${i + 1}`,
+        rotulo: b.rotulo || `Bancada ${i + 1}`,
         cor: CORES.includes(b.cor) ? b.cor : CORES[i % CORES.length],
-        presente: !!s,
-        // which program the bench runs on, for its card (Codex's benches are marked as such)
-        cerebro: (s?.cerebro ?? b.cerebro) === "codex" ? "codex" : "claude",
-        estado: s?.estado ?? "ausente",
-        estacao: s?.estacao ?? "bancada",
-        ha: s ? Math.round((agora - s.desde) / 1000) : 0,
-        acoes: s?.acoes ?? 0,
-        falhou: s?.falhouEm ? Math.round((agora - s.falhouEm) / 1000) : null,
-        ajudantes: s ? [...s.ajudantes.values()].map((a) => ({ estacao: a.estacao, acoes: a.acoes })).slice(0, 3) : [],
+        estado: ent ? "entregue" : s?.estado ?? "ausente",
+        estacao: ent ? "expedicao" : s?.estacao ?? "bancada",
+        ha: ent ? Math.round((agora - ent.em) / 1000) : s ? Math.round((agora - s.desde) / 1000) : 0,
+        item: x ? { titulo: x.titulo, frente: roadmap.frentes[x.frente] ?? "" } : null,
+        previa: vitrine.daBancada(b.chave),
       }
     }),
   }
@@ -299,237 +295,23 @@ function vistaDoPainel(agora = Date.now()) {
   return {
     ...vistaDaCena(agora),
     vitrine: { ...vitrine.vistaDoPainel(), tocador: tocadorDoPainel() },
-    configBancadas: config.bancadas,
+    // the highlighted preview (the dock drives a video's in OBS) and where its video goes
+    grande: previaGrande(),
+    janela: janelaAgora(),
+    configBancadas: config.bancadas.map((b) => ({ ...b, liberada: estaLiberada(b, agora), estado: entregas.has(b.chave) ? "entregue" : sessoes.get(b.chave)?.estado ?? "ausente" })),
+    destacada: config.mosaico.destaque,
     cores: CORES,
-    conversa,
-    fase: faseDaConversa(),
-    // only the scenes that can play the host's voice (OBS, or a browser tab after its click): until then the dock speaks
-    cenas: [...ouvintes.cena].filter((r) => r.comSom).length,
-    anfitriao: anfitriao?.estado ?? "parado",
-    voz: { ...voz },
+    roadmap: { frentes: roadmap.frentes, proximos: roadmap.proximos, lancados: roadmap.lancados.slice(0, 60) },
+    cenas: ouvintes.cena.size,
     sessoes: [...sessoes.values()]
-      .filter((s) => !ehAnfitriao(s))
       .filter((s) => agora - s.visto < (s.cerebro === "codex" ? 7 * 86400_000 : 6 * 3600_000) || config.bancadas.some((b) => b.chave === s.chave))
       .sort((a, b) => b.visto - a.visto)
       .map((s) => ({ chave: s.chave, nome: s.nome || (s.cerebro === "codex" ? "Codex sem nome" : "sem nome"), cerebro: s.cerebro ?? "claude", estado: s.estado, estacao: s.estacao, visto: Math.round((agora - s.visto) / 1000), bancada: config.bancadas.findIndex((b) => b.chave === s.chave) })),
   }
 }
+const estaLiberada = (b, agora = Date.now()) => !!b.liberada && agora - b.liberada < LIBERADA_POR
 
-// ---------- the host Claudinho and the voice ----------
-/** { id, quem: "luan" | "anfitriao" | "recado" | "aviso", texto, para?, voz?, audio?, em } */
-const conversa = []
-let seq = 0
-/** { id, em, vez }: a host's line Luan asked to hear again (POST /anfitriao { acao: "repetir", id }), until a new one */
-let falaRepetida = null
-function anotar(linha) {
-  const l = { id: ++seq, em: Date.now(), ...linha }
-  if (l.quem === "anfitriao") falaRepetida = null
-  conversa.push(l)
-  while (conversa.length > 80) conversa.shift()
-  avisar()
-  return l
-}
-const semRef = (nome) => String(nome ?? "").replace(/\s*\[[^\]]*\]\s*$/, "").trim()
-const ehAnfitriao = (s) => (anfitriao?.pid && s.pid === anfitriao.pid) || semRef(s.nome) === NOME_DO_ANFITRIAO
-/** The bench whose session goes by that name (as ListAgents writes it, with or without its [ref]). */
-function bancadaDaSessao(nome) {
-  // a Codex bench isn't in ListAgents: the host writes to it as "codex:<its label>"
-  const codex = /^codex:\s*(.+)$/i.exec(String(nome ?? "").trim())
-  if (codex) {
-    const r = codex[1].trim().toLowerCase()
-    return config.bancadas.find((b) => ehCodex(b) && (b.rotulo || "").trim().toLowerCase() === r) ?? null
-  }
-  const alvo = semRef(nome)
-  return alvo ? config.bancadas.find((b) => semRef(sessoes.get(b.chave)?.nome) === alvo) ?? null : null
-}
-// The host moves the scene's camera by writing to "câmera" (the guard refuses it as delivered, as a Codex bench's):
-// "oficina" or "panorama" for the workshop alone, "seguir <bench's label>" to follow one, "estúdio" back to the podcast.
-const ehCamera = (para) => /^c[aâ]mera$/i.test(String(para ?? "").trim())
-const semAcento = (t) => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-export function planoDoRecado(texto, bancadas) {
-  const t = semAcento(texto)
-  if (/\b(estudio|podcast|volta|voltar|normal)\b/.test(t)) return { modo: "estudio", seguir: null }
-  // the longest label named, so "Placar" never wins over "Placar do Campeonato"
-  const nomeada = bancadas
-    .filter((b) => (b.rotulo || "").trim() && t.includes(semAcento(b.rotulo).trim()))
-    .sort((a, b) => b.rotulo.length - a.rotulo.length)[0]
-  if (nomeada && /\b(segu|acompanh|foc|mostr)/.test(t)) return { modo: "oficina", seguir: nomeada.chave }
-  if (/\b(oficina|panorama|bancadas|todos|geral)\b/.test(t)) return { modo: "oficina", seguir: null }
-  return null
-}
-function cameraDoAnfitriao(mensagem) {
-  const plano = planoDoRecado(mensagem, config.bancadas)
-  if (!plano) return anotar({ quem: "aviso", texto: "O anfitrião pediu à câmera algo que ela não entendeu." })
-  config.plano = plano
-  salvar()
-  const b = plano.seguir && config.bancadas.find((x) => x.chave === plano.seguir)
-  anotar({ quem: "aviso", texto: plano.modo === "estudio" ? "Câmera: de volta ao estúdio." : b ? `Câmera: seguindo ${b.rotulo || "a bancada"}.` : "Câmera: só a oficina." })
-}
-function textoDoPlano() {
-  if (config.plano.modo !== "oficina") return "no estúdio (você e o Luan)"
-  const b = config.plano.seguir && config.bancadas.find((x) => x.chave === config.plano.seguir)
-  return b ? `só na oficina, seguindo "${b.rotulo}"` : "só na oficina, em panorama"
-}
-const FAZENDO = { estante: "lendo", bancada: "construindo", maquina: "testando", ilha: "editando vídeo", prancheta: "modelando em 3D", telao: "no navegador", expedicao: "publicando" }
-function contexto() {
-  const vista = vistaDaCena()
-  const linhas = config.bancadas.map((b, i) => {
-    const s = sessoes.get(b.chave)
-    const v = vista.bancadas[i]
-    if (ehCodex(b)) {
-      const fila = recadosDoCodex.get(b.chave)
-      const situacao = fila?.rodando ? "trabalhando num recado seu" : s && v.estado !== "parado" ? { pensando: "pensando", trabalhando: FAZENDO[v.estacao], esperando: "esperando o Luan", pronto: "acabou de terminar" }[v.estado] ?? "parada" : "parada"
-      return `- "${v.rotulo}": sessão do Codex, ${situacao}. Recado: SendMessage com to "codex:${v.rotulo}"`
-    }
-    if (!s) return `- "${v.rotulo}": a sessão dela está fechada`
-    const agora = v.estado === "trabalhando" ? FAZENDO[v.estacao] : { pensando: "pensando", esperando: "esperando o Luan", pronto: "acabou de terminar", parado: "parada" }[v.estado] ?? v.estado
-    return `- "${v.rotulo}": sessão "${semRef(s.nome)}", ${agora}`
-  })
-  return `[Bancadas agora]\n${linhas.join("\n") || "- nenhuma (diga ao Luan que ele põe uma sessão numa bancada pelo painel)"}\n[Câmera agora] ${textoDoPlano()}`
-}
-
-/**
- * What the host says goes on the air: a safety net under its prompt. Each session's name becomes its bench's label, or
- * "uma sessão particular" when it isn't on one; paths, e-mails, URLs and markdown go.
- * nomes: [{ nome, rotulo|null }]
- */
-export function limparFala(texto, nomes) {
-  // the benches' labels are what may be said: kept aside first, so a session's name inside one (or one inside a name)
-  // isn't taken for the other
-  const rotulos = [...new Set(nomes.map((n) => n.rotulo).filter(Boolean))].sort((a, b) => b.length - a.length)
-  let t = String(texto)
-  rotulos.forEach((r, i) => {
-    t = t.split(r).join(`\u0000${i}\u0000`)
-  })
-  for (const { nome, rotulo } of [...nomes].sort((a, b) => b.nome.length - a.nome.length)) {
-    if (!nome || nome.length < 3) continue
-    const escapado = nome.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
-    t = t.replace(new RegExp(`(?:a |da |na |pra |para a |sessão |bancada )?["“«]?${escapado}["”»]?(?:\\s*\\[[^\\]]*\\])?["”»]?`, "gi"), (achado) => {
-      const artigo = /^(a |da |na |pra |para a )/i.exec(achado)?.[0] ?? ""
-      return rotulo ? `${artigo}${rotulo}` : `${artigo}uma sessão particular`
-    })
-  }
-  return t
-    .replace(/\u0000(\d+)\u0000/g, (_, i) => `\u0001${i}\u0001`)
-    .replace(/\S+@\S+\.\w+/g, "um e-mail")
-    .replace(/https?:\/\/\S+/g, "um link")
-    .replace(/(?:~|\.{1,2})?\/(?:[\w.-]+\/)+[\w.-]*/g, "um arquivo")
-    .replace(/[*_`#]+/g, "")
-    .replace(/\s+/g, " ")
-    .replace(/\u0001(\d+)\u0001/g, (_, i) => rotulos[i])
-    .trim()
-}
-// every name a session ever had stays known to the filter, the closed ones too (the host may still name them)
-const nomesVistos = new Map() // name → session key
-function nomesDasSessoes() {
-  for (const x of sessoes.values()) if (!ehAnfitriao(x) && semRef(x.nome)) nomesVistos.set(semRef(x.nome), x.chave)
-  return [...nomesVistos].map(([nome, chave]) => ({ nome, rotulo: config.bancadas.find((b) => b.chave === chave)?.rotulo || null }))
-}
-
-let anfitriao = null
-function oAnfitriao() {
-  if (!anfitriao && !args.includes("--sem-anfitriao")) {
-    const i = args.indexOf("--modelo")
-    anfitriao = new Anfitriao({
-      modelo: i >= 0 ? args[i + 1] : "haiku",
-      guarda: `python3 -I ${JSON.stringify(path.join(AQUI, "guarda.py"))} ${PORTA}`,
-      aoFalar: (texto, { resposta } = {}) => {
-        const limpo = limparFala(texto, nomesDasSessoes())
-        falar(anotar({ quem: "anfitriao", texto: limpo, ...(resposta ? { de: quemRespondeu(limpo) } : {}) }))
-      },
-      aoRecado: ({ para, mensagem }) => {
-        if (ehCamera(para)) return cameraDoAnfitriao(mensagem)
-        const b = bancadaDaSessao(para)
-        anotar({ quem: "recado", para: b ? b.rotulo || "sem nome" : semRef(para), chave: b?.chave, recusado: !b, texto: mensagem, ...(b && ehCodex(b) ? { codex: true } : {}) })
-        if (b && ehCodex(b)) recadoAoCodex(b, mensagem)
-      },
-      aoMudar: () => avisar(),
-    })
-    anfitriao.iniciar()
-  }
-  return anfitriao
-}
-/**
- * Which bench a reply the host passes on came from: the open message to a bench named in the line, else the oldest
- * still open (within 15 minutes). Its key, for the scene's paper plane back.
- */
-function quemRespondeu(texto) {
-  const abertos = conversa.filter((l) => l.quem === "recado" && !l.recusado && !l.respondido && l.chave && Date.now() - l.em < 15 * 60_000)
-  const r = abertos.find((l) => l.para && texto.includes(l.para)) ?? abertos[0]
-  if (!r) return undefined
-  r.respondido = true
-  return r.chave
-}
-function luanDisse(texto, porVoz = false, ids = []) {
-  const anexos = [...new Set(ids)].map(anexo).filter(Boolean)
-  anotar({ quem: "luan", texto, voz: porVoz, ...(anexos.length ? { anexos: anexos.map(({ id, nome, tipo }) => ({ id, nome, tipo })) } : {}) })
-  const a = oAnfitriao()
-  if (!a) return anotar({ quem: "aviso", texto: "O anfitrião está desligado neste servidor." })
-  const lista = anexos.length
-    ? `\n\n[Anexos do Luan: arquivos neste PC. Se forem pra uma bancada, passe o caminho de cada um no recado, pra ela abrir]\n${anexos.map((x) => `- ${x.nome} (${x.tipo}): ${x.caminho}`).join("\n")}`
-    : ""
-  a.dizer(`${contexto()}\n\n[O Luan disse${porVoz ? ", por voz (transcrito, pode ter erro)" : ""}]\n${texto || "(só os anexos)"}${lista}`)
-}
-
-// ---------- what Luan pastes or drops in the dock ----------
-const MAX_ANEXO = 50 * 1024 * 1024
-/** { id, nome, tipo, caminho } of an attachment, or null. */
-function anexo(id) {
-  if (typeof id !== "string" || !/^[0-9a-f]{12}$/.test(id) || !fs.existsSync(ANEXOS)) return null
-  const f = fs.readdirSync(ANEXOS).find((x) => x.startsWith(`${id}-`))
-  if (!f) return null
-  const nome = f.slice(id.length + 1)
-  const ext = path.extname(nome).slice(1).toLowerCase()
-  const tipo = /^(png|jpe?g|webp|gif)$/.test(ext) ? "imagem" : /^(mp4|webm|mov)$/.test(ext) ? "vídeo" : /^(txt|md|json|csv)$/.test(ext) ? "texto" : ext || "arquivo"
-  return { id, nome, tipo, caminho: path.join(ANEXOS, f) }
-}
-const MIME = { png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime", txt: "text/plain; charset=utf-8", md: "text/plain; charset=utf-8", json: "application/json", pdf: "application/pdf" }
-/** The pasted file's own name, safe for a file name (the clipboard's picture is "image.png"). */
-export function nomeDoAnexo(nome) {
-  const limpo = String(nome ?? "")
-    .normalize("NFC")
-    .replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-")
-    .replace(/^\.+/, "")
-    .trim()
-    .slice(-80)
-  return limpo || "colado.bin"
-}
-function guardarAnexo(req, nome) {
-  return new Promise((ok) => {
-    fs.mkdirSync(ANEXOS, { recursive: true })
-    for (const f of fs.readdirSync(ANEXOS)) {
-      const c = path.join(ANEXOS, f)
-      if (Date.now() - fs.statSync(c).mtimeMs > 7 * 24 * 3600_000) fs.rmSync(c, { force: true })
-    }
-    const id = crypto.randomBytes(6).toString("hex")
-    const caminho = path.join(ANEXOS, `${id}-${nomeDoAnexo(nome)}`)
-    const saida = fs.createWriteStream(caminho)
-    let tamanho = 0
-    let grande = false
-    req.on("data", (d) => {
-      tamanho += d.length
-      if (tamanho > MAX_ANEXO && !grande) {
-        grande = true
-        saida.destroy()
-        fs.rmSync(caminho, { force: true })
-        ok({ erro: "arquivo grande demais (até 50 MB)" })
-      } else if (!grande) saida.write(d)
-    })
-    req.on("end", () => {
-      if (grande) return
-      saida.end(() => {
-        if (!tamanho) {
-          fs.rmSync(caminho, { force: true })
-          return ok({ erro: "arquivo vazio" })
-        }
-        const { nome: n, tipo } = anexo(id)
-        ok({ id, nome: n, tipo })
-      })
-    })
-  })
-}
-
-// ---------- Codex: its sessions' names, and the host's messages to a Codex bench ----------
+// ---------- Codex: its sessions' names ----------
 const ehCodex = (b) => (sessoes.get(b.chave)?.cerebro ?? b.cerebro) === "codex"
 let indiceDoCodex = { mtime: 0, nomes: new Map() }
 /** Codex's thread names (its own index: the latest name of each), for the dock. */
@@ -553,19 +335,6 @@ function nomesDoCodex() {
   }
   return indiceDoCodex.nomes
 }
-/** A Codex thread's rollout file (its first line has the cwd; its turn_context lines the access it runs with). */
-function rolloutDoCodex(id) {
-  const raiz = path.join(CODEX, "sessions")
-  if (!fs.existsSync(raiz)) return null
-  const anos = fs.readdirSync(raiz).sort().reverse()
-  for (const a of anos)
-    for (const m of fs.readdirSync(path.join(raiz, a)).sort().reverse())
-      for (const d of fs.readdirSync(path.join(raiz, a, m)).sort().reverse()) {
-        const f = fs.readdirSync(path.join(raiz, a, m, d)).find((x) => x.endsWith(`${id}.jsonl`))
-        if (f) return path.join(raiz, a, m, d, f)
-      }
-  return null
-}
 /** The named Codex threads touched in the last week, for the dock to offer (even before its hook is trusted): Luan
  * keeps a thread per kind of work (his characters' one goes on for days). */
 function lerCodex() {
@@ -582,7 +351,7 @@ function lerCodex() {
       if (!id) continue
       const mtime = fs.statSync(path.join(dir, f)).mtimeMs
       if (Date.now() - mtime > 7 * 86400_000 || [...sessoes.values()].some((s) => s.sessao === id)) continue
-      // the Oficina's own throwaway tries and the host's runs have no name: only named threads (Luan's) show
+      // only named threads (Luan's) show
       if (!nomes.get(id)) continue
       const s = sessaoDe({ sessao: id, cerebro: "codex", nome: nomes.get(id) })
       s.visto = mtime
@@ -596,250 +365,6 @@ function lerCodex() {
     }
   return mudou
 }
-/** How the thread runs now (its latest turn_context): the Oficina's turn runs the same way, never with more. */
-export function acessoDoCodex(contexto) {
-  const sandbox = contexto?.sandbox_policy?.type ?? contexto?.sandbox_policy ?? "workspace-write"
-  if (sandbox === "danger-full-access" && contexto?.approval_policy === "never") return ["--dangerously-bypass-approvals-and-sandbox"]
-  const modo = ["read-only", "workspace-write", "danger-full-access"].includes(sandbox) ? sandbox : "workspace-write"
-  const rede = contexto?.sandbox_policy?.network_access ? ["-c", "sandbox_workspace_write.network_access=true"] : []
-  return ["-c", `sandbox_mode="${modo}"`, "-c", 'approval_policy="never"', ...rede]
-}
-/** bench key → { fila: [mensagem], rodando } */
-const recadosDoCodex = new Map()
-function recadoAoCodex(b, mensagem) {
-  const r = recadosDoCodex.get(b.chave) ?? { fila: [], rodando: false }
-  recadosDoCodex.set(b.chave, r)
-  r.fila.push(mensagem)
-  andarCodex(b.chave)
-}
-const OCUPADO = new Set(["pensando", "trabalhando", "esperando"])
-/** The next message of a Codex bench, when it isn't busy: Luan's own turn in VS Code or the terminal goes first. */
-function andarCodex(chave) {
-  try {
-    entregarAoCodex(chave)
-  } catch (erro) {
-    // never silent again (a throw here went down with the host's output parsing, 2026-12-15)
-    const r = recadosDoCodex.get(chave)
-    if (r) r.rodando = false
-    const b = config.bancadas.find((x) => x.chave === chave)
-    console.error(`codex (${b?.rotulo}): ${erro.stack ?? erro}`)
-    anotar({ quem: "aviso", texto: `O recado pra ${b?.rotulo || "bancada do Codex"} não saiu: ${String(erro.message ?? erro).slice(0, 160)}` })
-  }
-}
-function entregarAoCodex(chave) {
-  const r = recadosDoCodex.get(chave)
-  const b = config.bancadas.find((x) => x.chave === chave)
-  if (!r || r.rodando || !r.fila.length) return
-  if (!b) return recadosDoCodex.delete(chave)
-  const s = sessoes.get(chave)
-  if (s && OCUPADO.has(s.estado) && Date.now() - s.visto < 3 * 60_000) {
-    if (!r.avisado) anotar({ quem: "aviso", texto: `${b.rotulo || "A bancada"} está no meio de um trabalho: o recado entra assim que ela terminar.` })
-    r.avisado = true
-    return
-  }
-  r.avisado = false
-  const mensagem = r.fila.shift()
-  const id = s?.sessao ?? b.sessao
-  const rollout = id && rolloutDoCodex(id)
-  if (!rollout) return anotar({ quem: "aviso", texto: `Não achei a sessão do Codex da ${b.rotulo || "bancada"}.` })
-  // a long thread's file runs to hundreds of MB (his characters' one: 870 MB, past what a string holds): only its
-  // first line (the cwd) and its tail (the latest turn_context) are read
-  const { cwd, turno } = lerRollout(rollout)
-  const saida = path.join(os.tmpdir(), `oficina-codex-${crypto.randomBytes(4).toString("hex")}.txt`)
-  const pedido = `${mensagem}\n\n(Isso veio do Luan pela Oficina, a cena da live onde as bancadas trabalham. Sua última mensagem vai ser resumida e falada na live: termine com uma ou duas frases do que fez, sem caminhos nem comandos. Pra ele ver algo na live (uma imagem, um vídeo, uma página local), mande pra vitrine: node ${COMANDO_VITRINE} <arquivo ou http://localhost…> --titulo "o que é". Só vai pro ar quando ele aprovar.)`
-  r.rodando = true
-  if (s) aplicar({ evento: "pensando", sessao: s.sessao, cerebro: "codex", t: Date.now() / 1000 })
-  avisar()
-  // Codex open on this PC (the terminal or VS Code, through its app server): the turn runs in there, so it shows where
-  // Luan is looking, with the settings the thread has there; else a turn of its own, with the access the thread uses
-  const remoto = fs.existsSync(SOCKET_DO_CODEX) ? ["--remote", `unix://${SOCKET_DO_CODEX}`] : null
-  const args = ["exec", "resume", id, "-", "-o", saida, ...(remoto ?? ["--skip-git-repo-check", ...acessoDoCodex(turno)])]
-  const p = spawn(CODEX_BIN, args, { cwd: fs.existsSync(cwd) ? cwd : os.homedir(), stdio: ["pipe", "ignore", "pipe"] })
-  p.stdin.end(pedido)
-  let erros = ""
-  p.stderr.on("data", (d) => (erros = (erros + d).slice(-4000)))
-  p.on("error", () => {})
-  p.on("close", (codigo) => {
-    r.rodando = false
-    let resposta = ""
-    try {
-      resposta = fs.readFileSync(saida, "utf8").trim()
-      fs.rmSync(saida, { force: true })
-    } catch {
-      // no answer written
-    }
-    const s2 = sessoes.get(chave)
-    if (s2) aplicar({ evento: "pronto", sessao: s2.sessao, cerebro: "codex", t: Date.now() / 1000 })
-    const rotulo = b.rotulo || "sem nome"
-    if (codigo === 0 && resposta) oAnfitriao()?.resposta(`[Resposta da bancada "${rotulo}" (Codex)]\n${resposta.slice(0, 6000)}`)
-    else {
-      const motivo = erros.trim().split("\n").filter(Boolean).at(-1) ?? `saiu com ${codigo}`
-      console.error(`codex (${rotulo}): ${motivo}`)
-      oAnfitriao()?.resposta(`[A bancada "${rotulo}" (Codex) não conseguiu responder: ${motivo.slice(0, 300)}]`)
-    }
-    avisar()
-    andarCodex(chave)
-  })
-}
-const SOCKET_DO_CODEX = path.join(CODEX, "app-server-control/app-server-control.sock")
-/** The cwd (the first line) and the latest turn_context (searched from the end) of a thread's file. */
-export function lerRollout(arquivo) {
-  let cwd = os.homedir()
-  let turno = null
-  const fd = fs.openSync(arquivo, "r")
-  try {
-    const tamanho = fs.fstatSync(fd).size
-    const inicio = Buffer.alloc(Math.min(tamanho, 256 * 1024))
-    fs.readSync(fd, inicio, 0, inicio.length, 0)
-    try {
-      cwd = JSON.parse(inicio.toString("utf8").split("\n")[0]).payload?.cwd || cwd
-    } catch {
-      // a first line longer than that: keep the home folder
-    }
-    for (let janela = 1 << 20; !turno && janela <= 64 << 20; janela *= 4) {
-      const n = Math.min(tamanho, janela)
-      const fim = Buffer.alloc(n)
-      fs.readSync(fd, fim, 0, n, tamanho - n)
-      const linhas = fim.toString("utf8").split("\n")
-      for (let i = linhas.length - 1; i >= 0 && !turno; i--) {
-        if (!linhas[i].includes('"turn_context"')) continue
-        try {
-          turno = JSON.parse(linhas[i]).payload
-        } catch {
-          // cut by the window, or being written
-        }
-      }
-      if (n === tamanho) break
-    }
-  } finally {
-    fs.closeSync(fd)
-  }
-  return { cwd, turno }
-}
-const CODEX_BIN = fs.existsSync(path.join(os.homedir(), ".local/bin/codex")) ? path.join(os.homedir(), ".local/bin/codex") : "codex"
-
-/**
- * The host's line as speech, streamed: the line gets its audio as soon as the first bytes come (~1.5 s, where the
- * whole MP3 took 3–6 s), and GET /voz/<name> sends what came and then the rest as it comes. Kept as a file for an
- * hour afterwards, for a replay.
- */
-const falando = new Map() // name → { partes: Buffer[], fim: boolean, ouvintes: Set<res> }
-function falar(linha) {
-  fs.mkdirSync(AUDIOS, { recursive: true })
-  const nome = `${linha.id}-${Date.now()}.mp3`
-  const fluxo = { partes: [], fim: false, ouvintes: new Set() }
-  falando.set(nome, fluxo)
-  const p = spawn(PYTHON_DA_VOZ, [path.join(AQUI, "voz.py"), "falar"], { stdio: ["pipe", "pipe", "pipe"] })
-  p.stdin.end(linha.texto)
-  p.stderr.on("data", (d) => process.stderr.write(d))
-  p.stdout.on("data", (d) => {
-    fluxo.partes.push(d)
-    for (const res of fluxo.ouvintes) res.write(d)
-    if (!linha.audio) {
-      linha.audio = nome
-      avisar()
-    }
-  })
-  p.on("close", (codigo) => {
-    fluxo.fim = true
-    for (const res of fluxo.ouvintes) res.end()
-    fluxo.ouvintes.clear()
-    if (codigo === 0 && fluxo.partes.length) fs.writeFileSync(path.join(AUDIOS, nome), Buffer.concat(fluxo.partes))
-    falando.delete(nome)
-  })
-  // an hour of speech is plenty
-  for (const f of fs.readdirSync(AUDIOS)) {
-    const c = path.join(AUDIOS, f)
-    if (Date.now() - fs.statSync(c).mtimeMs > 3600_000) fs.rmSync(c, { force: true })
-  }
-}
-
-// push-to-talk: voz.py servico keeps the mic open while the voice is on (ffmpeg takes seconds to open it)
-const voz = { ligada: false, pronta: false, gravando: false, transcrevendo: false, erro: null }
-/**
- * Where the conversation is, for the dock and the scene to show the wait: "ouvindo" (he holds the button),
- * "transcrevendo", "pensando" (the host's turn), "preparando" (a line of his still without its speech), or null.
- */
-function faseDaConversa() {
-  if (voz.gravando) return "ouvindo"
-  if (voz.transcrevendo) return "transcrevendo"
-  const ultima = conversa.at(-1)
-  if (ultima?.quem === "anfitriao" && !ultima.audio && Date.now() - ultima.em < 15_000) return "preparando"
-  if (anfitriao?.estado === "pensando") return "pensando"
-  return null
-}
-let ouvido = null
-function servicoDeVoz() {
-  if (ouvido) return ouvido
-  const p = spawn("python3", [path.join(AQUI, "voz.py"), "servico"], { stdio: ["pipe", "pipe", "pipe"] })
-  ouvido = p
-  let resto = ""
-  p.stdout.on("data", (d) => {
-    resto += d
-    let i
-    while ((i = resto.indexOf("\n")) >= 0) {
-      const linha = resto.slice(0, i)
-      resto = resto.slice(i + 1)
-      let r
-      try {
-        r = JSON.parse(linha)
-      } catch {
-        continue
-      }
-      if (r.pronto) Object.assign(voz, { pronta: true, erro: null })
-      if (r.erro) voz.erro = r.erro
-      if ("texto" in r) {
-        voz.transcrevendo = false
-        // a draft in the dock's box, never straight to the host (Luan, 2026-12-15: confirm with Enter or drop it with
-        // Esc); the box sends it with whatever is attached
-        if (r.texto) voz.rascunho = { id: (voz.rascunho?.id ?? 0) + 1, texto: r.texto }
-        else anotar({ quem: "aviso", texto: r.segundos < 0.6 ? "Foi curtinho demais: segure enquanto fala." : "Não entendi nada nessa fala." })
-      }
-      if (r.desligado) Object.assign(voz, { ligada: false, pronta: false })
-      avisar()
-    }
-  })
-  p.stderr.on("data", (d) => process.stderr.write(d))
-  p.stdin.on("error", () => {})
-  p.on("exit", () => {
-    ouvido = null
-    Object.assign(voz, { ligada: false, pronta: false, gravando: false })
-    avisar()
-  })
-  return p
-}
-function acaoDeVoz(acao) {
-  const mandar = (c) => servicoDeVoz().stdin.write(`${c}\n`)
-  switch (acao) {
-    case "ligar":
-      voz.ligada = true
-      mandar("ligar")
-      break
-    case "comecar":
-      if (!voz.ligada) {
-        voz.ligada = true
-        mandar("ligar")
-      }
-      voz.gravando = true
-      mandar("comecar")
-      break
-    case "parar":
-      if (!voz.gravando) return null
-      voz.gravando = false
-      voz.transcrevendo = true
-      mandar("parar")
-      break
-    case "desligar":
-      if (ouvido) mandar("desligar")
-      Object.assign(voz, { ligada: false, pronta: false, gravando: false })
-      break
-    default:
-      return "ação desconhecida"
-  }
-  avisar()
-  return null
-}
-
 // ---------- the open sessions' names (claude agents --json) ----------
 function lerAgentes() {
   execFile("claude", ["agents", "--json"], { timeout: 15000, maxBuffer: 1 << 20 }, (erro, saida) => {
@@ -890,6 +415,8 @@ function religar() {
     }
     const outra = b.sessao && [...sessoes.values()].find((x) => x.sessao === b.sessao)
     if (outra && !config.bancadas.some((x) => x.chave === outra.chave)) {
+      vitrine.trocarChave(b.chave, outra.chave)
+      if (config.mosaico.destaque === b.chave) config.mosaico.destaque = outra.chave
       b.chave = outra.chave
       mudou = true
     }
@@ -898,8 +425,8 @@ function religar() {
 }
 /** The dock's player: what's on the air and where the scene says it is (the time run on since it said it). */
 function tocadorDoPainel(agora = Date.now()) {
-  const noAr = vitrine.vistaDaCena(config.bancadas)
-  if (!noAr || (noAr.tipo !== "som" && noAr.tipo !== "video")) return null
+  const noAr = previaGrande()
+  if (noAr?.tipo !== "som") return null
   const p = posicao?.id === noAr.id ? posicao : null
   const tempo = p ? Math.min(p.duracao || Infinity, p.tempo + (p.tocando ? (agora - p.em) / 1000 : 0)) : 0
   return { id: noAr.id, tipo: noAr.tipo, volume: controleDe(noAr.id).volume, ouvindo: !!p, tempo, duracao: p?.duracao ?? 0, tocando: !!p?.tocando, acabou: !!p?.acabou }
@@ -923,7 +450,7 @@ function avisar() {
 // Only the channel's own pages may talk to it: the site (OBS loads the scene and the Sala dock from it) and pages
 // served on this PC. A browser always says where a page came from (Origin) on what a page sends and on what it reads
 // from another address, so any other site open in Luan's browser is refused here, before it could read the sessions'
-// names or reach the host, which passes messages on to the benches. Without an Origin it's no page: the hook, the
+// names or put anything on the air. Without an Origin it's no page: the hook, the
 // vitrine's command, curl.
 export function origemPermitida(origem) {
   if (!origem) return true
@@ -954,13 +481,13 @@ function corpo(req, limite = 8192) {
   })
 }
 
-/** A bench's preview for the vitrine: from a session on a bench only, its title cleaned as the host's lines are. */
+/** A bench's preview for the vitrine: from a session on a bench only: in the dock for Luan, or straight to its tile when he freed the bench. */
 function proporNaVitrine({ caminho, url, titulo, sessao }) {
   const viva = typeof sessao === "string" && [...sessoes.values()].find((s) => s.sessao === sessao)
   const b = config.bancadas.find((x) => (viva && x.chave === viva.chave) || (sessao && x.sessao === sessao))
-  const r = vitrine.propor({ caminho: typeof caminho === "string" ? caminho : undefined, url: typeof url === "string" ? url : undefined, titulo: limparFala(String(titulo ?? ""), nomesDasSessoes()) }, b)
-  if (!r.erro) anotar({ quem: "aviso", texto: `${b.rotulo || "Uma bancada"} mandou uma prévia pra vitrine: veja e aprove aqui embaixo.` })
-  return r
+  // a page is live (it can change after he looks), so it always waits for him
+  const livre = b && estaLiberada(b) && !url
+  return vitrine.propor({ caminho: typeof caminho === "string" ? caminho : undefined, url: typeof url === "string" ? url : undefined, titulo }, b, { aprovada: livre })
 }
 /** A preview's file, with ranges (a video seeks and loops on them). */
 function servirPrevia(req, res, f) {
@@ -986,36 +513,56 @@ function acaoDoPainel(a) {
       if (typeof a.chave !== "string" || !sessoes.has(a.chave) && !config.bancadas.some((b) => b.chave === a.chave)) return "sessão desconhecida"
       const b = config.bancadas.find((x) => x.chave === a.chave)
       const cor = CORES.includes(a.cor) ? a.cor : undefined
-      if (b) Object.assign(b, rotulo !== undefined ? { rotulo } : {}, cor ? { cor } : {})
-      else {
+      if (a.item != null && !itemDe(a.item)) return "esse item não está no roadmap"
+      if (b) {
+        Object.assign(b, rotulo !== undefined ? { rotulo } : {}, cor ? { cor } : {})
+        if ("item" in a) b.item = a.item
+        if ("oculta" in a) b.oculta = !!a.oculta
+        if ("liberada" in a) b.liberada = a.liberada ? Date.now() : null
+      } else {
         if (config.bancadas.length >= MAX_BANCADAS) return `a oficina tem ${MAX_BANCADAS} bancadas`
         const livre = CORES.find((c) => !config.bancadas.some((x) => x.cor === c)) ?? CORES[0]
         const nova = sessoes.get(a.chave)
-        config.bancadas.push({ chave: a.chave, sessao: nova?.sessao ?? null, rotulo: rotulo ?? "", cor: cor ?? livre, ...(nova?.cerebro === "codex" ? { cerebro: "codex" } : {}) })
+        config.bancadas.push({ chave: a.chave, sessao: nova?.sessao ?? null, rotulo: rotulo ?? "", cor: cor ?? livre, item: a.item ?? null, ...(nova?.cerebro === "codex" ? { cerebro: "codex" } : {}) })
       }
       break
     }
-    case "vitrine":
-      return vitrine.acao({ acao: a.vitrine, id: a.id })
+    case "vitrine": {
+      const erro = vitrine.acao({ acao: a.vitrine === "destacar" ? "mostrar" : a.vitrine, id: a.id })
+      if (erro || a.vitrine !== "destacar") return erro
+      const chave = vitrine.chaveDaPrevia(a.id)
+      const b = config.bancadas.find((x) => x.chave === chave)
+      if (!b) return "essa bancada não está mais na oficina"
+      b.oculta = false
+      config.mosaico = { layout: config.mosaico.layout === "cheia" ? "cheia" : "destaque", destaque: chave }
+      break
+    }
     case "tocador":
       return comandarVitrine(a)
     case "tirar":
       config.bancadas = config.bancadas.filter((b) => b.chave !== a.chave)
-      if (config.plano.seguir === a.chave) config.plano.seguir = null
+      if (config.mosaico.destaque === a.chave) config.mosaico.destaque = null
       vitrine.bancadaSaiu(a.chave)
-      recadosDoCodex.delete(a.chave)
       break
     case "ordem":
-      if (Array.isArray(a.chaves)) config.bancadas = a.chaves.map((c) => config.bancadas.find((b) => b.chave === c)).filter(Boolean)
+      if (Array.isArray(a.chaves)) {
+        const pedidas = [...new Set(a.chaves)].map((c) => config.bancadas.find((b) => b.chave === c)).filter(Boolean)
+        // one put up meanwhile isn't in his list: it stays, last
+        config.bancadas = [...pedidas, ...config.bancadas.filter((b) => !pedidas.includes(b))]
+      }
       break
     case "cortina":
       config.cortina = !!a.fechada
       break
-    case "plano":
-      if (a.modo !== "oficina" && a.modo !== "estudio") return "plano desconhecido"
-      if (a.seguir != null && !config.bancadas.some((b) => b.chave === a.seguir)) return "bancada desconhecida"
-      config.plano = { modo: a.modo, seguir: a.modo === "oficina" ? a.seguir ?? null : null }
+    case "mosaico":
+      if (a.layout !== undefined && !LAYOUTS.includes(a.layout)) return "modo desconhecido"
+      if (a.destaque != null && !config.bancadas.some((b) => b.chave === a.destaque)) return "bancada desconhecida"
+      config.mosaico = { layout: a.layout ?? config.mosaico.layout, destaque: a.destaque ?? config.mosaico.destaque }
       break
+    // the dock has the highlighted video playing in OBS at the scene's window `n`: the page may open its hole
+    case "janela":
+      if (janela && janela.n === a.n) janela.pronta = true
+      return null
     default:
       return "ação desconhecida"
   }
@@ -1041,53 +588,27 @@ function servir() {
       const qual = url.pathname.slice(1)
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache", Connection: "keep-alive" })
       res.write(`data: ${JSON.stringify(qual === "cena" ? vistaDaCena() : vistaDoPainel())}\n\n`)
-      res.comSom = url.searchParams.get("som") !== "0"
       ouvintes[qual].add(res)
       req.on("close", () => {
         ouvintes[qual].delete(res)
+        if (qual === "cena" && !ouvintes.cena.size) janela = null
         if (qual === "cena") avisar()
       })
       if (qual === "cena") avisar()
       return
     }
-    if (req.method === "GET" && url.pathname === "/anfitriao/pode") {
-      res.writeHead(200, { "Content-Type": "application/json" })
-      if (ehCamera(url.searchParams.get("para")))
-        return res.end(JSON.stringify({ pode: false, motivo: "A câmera da Oficina recebeu o pedido (não mande de novo). Diga ao Luan numa frase curta o que ela mostra agora." }))
-      const b = bancadaDaSessao(url.searchParams.get("para"))
-      // a Codex bench's message is delivered by this server (aoRecado), not by SendMessage
-      if (b && ehCodex(b))
-        return res.end(JSON.stringify({ pode: false, motivo: `Recado entregue à bancada ${b.rotulo || ""} (Codex) pela Oficina. Não mande de novo: a resposta dela chega sozinha. Diga ao Luan que repassou.` }))
-      return res.end(JSON.stringify(b ? { pode: true } : { pode: false, motivo: "Essa sessão não está numa bancada da Oficina: só as das bancadas recebem recados. Diga ao Luan." }))
+    if (req.method === "POST" && url.pathname === "/janela") {
+      const p = await corpo(req)
+      const n = [p?.x, p?.y, p?.w, p?.h].map(Number)
+      const vale = typeof p?.id === "string" && n.every(Number.isFinite) && n[2] > 0 && n[3] > 0
+      janela = vale ? { id: p.id, x: n[0], y: n[1], w: n[2], h: n[3], n: ++janelas, pronta: false } : null
+      avisar()
+      return res.writeHead(204).end()
     }
-    if (req.method === "POST" && url.pathname === "/anfitriao") {
-      const a = await corpo(req, 128 * 1024)
-      let erro = null
-      const ids = Array.isArray(a?.anexos) ? a.anexos.slice(0, 10) : []
-      if (a?.acao === "repetir") {
-        const l = conversa.find((x) => x.id === a.id && x.quem === "anfitriao" && x.audio)
-        if (l) {
-          falaRepetida = { id: l.id, em: Date.now(), vez: (falaRepetida?.vez ?? 0) + 1 }
-          avisar()
-        } else erro = "essa fala não está mais aqui"
-      } else if (a?.acao === "reiniciar") {
-        oAnfitriao()?.reiniciar()
-        anotar({ quem: "aviso", texto: "Anfitrião reiniciado: a conversa começa do zero." })
-      } else if ((typeof a?.texto === "string" && a.texto.trim()) || ids.some(anexo)) luanDisse(String(a.texto ?? "").trim().slice(0, 40000), !!a.voz, ids)
-      else erro = "nada pra dizer"
-      res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
-      return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
-    }
-    if (req.method === "POST" && url.pathname === "/voz") {
-      const pedido = await corpo(req)
-      const erro = acaoDeVoz(pedido?.acao)
-      res.writeHead(erro ? 400 : 200, { "Content-Type": "application/json" })
-      return res.end(JSON.stringify(erro ? { erro } : { ok: true }))
-    }
-    // the scene, from OBS: where the vitrine's sound or video is ({ id, tempo, duracao, tocando, acabou })
+    // the scene, from OBS: where the highlighted sound is ({ id, tempo, duracao, tocando, acabou })
     if (req.method === "POST" && url.pathname === "/vitrine/posicao") {
       const p = await corpo(req)
-      const noAr = vitrine.vistaDaCena(config.bancadas)
+      const noAr = previaGrande()
       if (p && noAr && p.id === noAr.id) {
         const n = (x) => (Number.isFinite(Number(x)) ? Math.max(0, Number(x)) : 0)
         posicao = { id: p.id, tempo: n(p.tempo), duracao: n(p.duracao), tocando: !!p.tocando, acabou: !!p.acabou, em: Date.now() }
@@ -1101,35 +622,8 @@ function servir() {
       res.writeHead(r.erro ? 400 : 200, { "Content-Type": "application/json" })
       return res.end(JSON.stringify(r))
     }
-    if (req.method === "POST" && url.pathname === "/anexo") {
-      const r = await guardarAnexo(req, url.searchParams.get("nome"))
-      res.writeHead(r.erro ? 400 : 200, { "Content-Type": "application/json" })
-      return res.end(JSON.stringify(r))
-    }
-    const pedidoDeAnexo = req.method === "GET" && url.pathname.match(/^\/anexo\/([0-9a-f]{12})$/)
-    if (pedidoDeAnexo) {
-      const x = anexo(pedidoDeAnexo[1])
-      if (!x) return res.writeHead(404).end()
-      const mime = MIME[path.extname(x.nome).slice(1).toLowerCase()] ?? "application/octet-stream"
-      return servirPrevia(req, res, { caminho: x.caminho, tipo: mime })
-    }
-    const previa = req.method === "GET" && url.pathname.match(/^\/vitrine\/([0-9a-f]+)$/)
-    if (previa) return servirPrevia(req, res, vitrine.arquivo(previa[1]))
-    const audio = req.method === "GET" && url.pathname.match(/^\/voz\/([\w-]+\.mp3)$/)
-    if (audio) {
-      const fluxo = falando.get(audio[1])
-      if (fluxo) {
-        res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" })
-        for (const parte of fluxo.partes) res.write(parte)
-        fluxo.ouvintes.add(res)
-        req.on("close", () => fluxo.ouvintes.delete(res))
-        return
-      }
-      const arquivo = path.join(AUDIOS, audio[1])
-      if (!fs.existsSync(arquivo)) return res.writeHead(404).end()
-      res.writeHead(200, { "Content-Type": "audio/mpeg", "Cache-Control": "max-age=3600" })
-      return fs.createReadStream(arquivo).pipe(res)
-    }
+    const previa = req.method === "GET" && url.pathname.match(/^\/vitrine\/([0-9a-f]+)(\/capa)?$/)
+    if (previa) return servirPrevia(req, res, previa[2] ? vitrine.capa(previa[1]) : vitrine.arquivo(previa[1]))
     if (req.method === "POST" && url.pathname === "/painel") {
       const erro = acaoDoPainel(await corpo(req))
       if (!erro) avisar()
@@ -1140,9 +634,7 @@ function servir() {
   })
   servidor.listen(PORTA, "127.0.0.1", () => console.log(`oficina em http://127.0.0.1:${PORTA}`))
   setInterval(() => {
-    const mudou = passarTempo()
-    for (const chave of recadosDoCodex.keys()) andarCodex(chave)
-    if (mudou) avisar()
+    if (passarTempo()) avisar()
   }, 5000)
   // the "há N s" the scene shows moves on its own, and SSE needs a word now and then
   setInterval(avisar, 15000)
@@ -1150,15 +642,13 @@ function servir() {
   setInterval(lerAgentes, 20000)
   lerCodex() && avisar()
   setInterval(() => lerCodex() && avisar(), 20000)
-  // the host starts with the server, so his first answer is quick
-  oAnfitriao()
-  const sair = () => {
-    anfitriao?.desligar()
-    ouvido?.kill()
-    process.exit(0)
+  try {
+    usarRoadmap(JSON.parse(fs.readFileSync(ROADMAP_GUARDADO, "utf8")))
+  } catch {
+    // first run
   }
-  process.on("SIGTERM", sair)
-  process.on("SIGINT", sair)
+  lerRoadmap()
+  setInterval(lerRoadmap, 5 * 60_000)
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) servir()

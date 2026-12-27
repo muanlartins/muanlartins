@@ -5,7 +5,7 @@ import { execFileSync } from "node:child_process"
 import fs from "node:fs"
 import os from "node:os"
 import path from "node:path"
-import { acessoDoCodex, comandarVitrine, aplicar, lerRollout, nomeDoAnexo, origemPermitida, passarTempo, planoDoRecado, vistaDaCena } from "./oficina.mjs"
+import { aplicar, colunaDoRoadmap, comandarVitrine, origemPermitida, passarTempo, vistaDaCena } from "./oficina.mjs"
 import { criarVitrine, paginaLocal } from "./vitrine.mjs"
 
 const hook = (evento) =>
@@ -45,28 +45,6 @@ test("um evento de ferramenta atrasado não tira o Claudinho do descanso", () =>
   passarTempo(t0 + 100_000)
 })
 
-test("the host's line never says a session's name, a path or an e-mail", async () => {
-  const { limparFala } = await import("./oficina.mjs")
-  const nomes = [
-    { nome: "Bancada teste", rotulo: "Teste de recado" },
-    { nome: "Mestrado", rotulo: null },
-  ]
-  assert.equal(limparFala("Repassei a pergunta para a Bancada teste.", nomes), "Repassei a pergunta para a Teste de recado.")
-  assert.equal(limparFala('A sessão "Mestrado [08d1a6]" não está na oficina.', nomes), "A uma sessão particular não está na oficina.")
-  assert.equal(limparFala("Mexi em ~/repos/site/app/page.tsx e mandei pra luan@exemplo.com", nomes), "Mexi em um arquivo e mandei pra um e-mail")
-  assert.equal(limparFala("**Pronto**, tá no `main`.", nomes), "Pronto, tá no main.")
-})
-
-test("a bench's label is said as it is, even when a session's name is inside it", async () => {
-  const { limparFala } = await import("./oficina.mjs")
-  const nomes = [
-    { nome: "Bancada teste", rotulo: "Teste de recado" },
-    { nome: "Mestrado", rotulo: null },
-  ]
-  assert.equal(limparFala("A bancada Teste de recado está fechada agora.", nomes), "A bancada Teste de recado está fechada agora.")
-  assert.equal(limparFala("A Bancada teste respondeu 56.", nomes), "A Teste de recado respondeu 56.")
-})
-
 test("a vitrine só aceita prévias de uma bancada, e a cena só vê a que o Luan pôs no ar", () => {
   const pasta = fs.mkdtempSync(path.join(os.tmpdir(), "vitrine-"))
   const origem = path.join(pasta, "origem.png")
@@ -81,20 +59,30 @@ test("a vitrine só aceita prévias de uma bancada, e a cena só vê a que o Lua
   // a copy: the session changing its file later changes nothing on the air
   fs.writeFileSync(origem, "outra coisa")
   assert.equal(fs.readFileSync(v.arquivo(id).caminho, "utf8"), "png de mentira")
-  assert.equal(v.vistaDaCena([bancada]), null, "nada no ar antes do Luan aprovar")
+  assert.equal(v.daBancada("p1"), null, "nada no ar antes do Luan aprovar")
   assert.equal(v.acao({ acao: "mostrar", id }), null)
-  assert.deepEqual(v.vistaDaCena([bancada]), { id, tipo: "imagem", titulo: "Placar novo", rotulo: "Placar", bancada: 0, src: `/vitrine/${id}` })
-  v.bancadaSaiu("p1")
-  assert.equal(v.vistaDaCena([]), null, "a bancada saiu: a prévia sai do ar")
-  assert.equal(v.acao({ acao: "descartar", id }), null)
-  assert.equal(v.arquivo(id), null)
-  // a sound goes too (2026-12-15), served as audio
+  // the scene never gets the title, which a session wrote
+  assert.deepEqual(v.daBancada("p1"), { id, tipo: "imagem", src: `/vitrine/${id}` })
+  // each bench has its own on the air
+  const outra = { chave: "p2", rotulo: "Sons" }
   const som = path.join(pasta, "hino.mp3")
   fs.writeFileSync(som, "mp3 de mentira")
-  const s = v.propor({ caminho: som, titulo: "Hino da torcida" }, bancada)
+  const s = v.propor({ caminho: som, titulo: "Hino da torcida" }, outra)
   assert.equal(v.acao({ acao: "mostrar", id: s.id }), null)
-  assert.equal(v.vistaDaCena([bancada]).tipo, "som")
+  assert.equal(v.daBancada("p2").tipo, "som")
   assert.equal(v.arquivo(s.id).tipo, "audio/mpeg")
+  assert.equal(v.daBancada("p1").id, id)
+  // the session under another key keeps its preview
+  v.trocarChave("p1", "p9")
+  assert.equal(v.daBancada("p1"), null)
+  assert.equal(v.daBancada("p9").id, id)
+  v.bancadaSaiu("p9")
+  assert.equal(v.daBancada("p9"), null, "a bancada saiu: a prévia sai do ar")
+  assert.equal(v.acao({ acao: "descartar", id }), null)
+  assert.equal(v.arquivo(id), null)
+  // freed by Luan: on the air as it comes
+  const livre = v.propor({ caminho: origem, titulo: "Direto" }, bancada, { aprovada: true })
+  assert.equal(v.daBancada("p1").id, livre.id)
   assert.equal(paginaLocal("http://localhost:8808/stream/podcast.html?demo"), "http://localhost:8808/stream/podcast.html?demo")
   assert.equal(paginaLocal("http://user:x@localhost/"), null)
   assert.equal(paginaLocal("file:///etc/passwd"), null)
@@ -120,50 +108,6 @@ test("no Codex o hook manda o mesmo pouco, marcado como Codex", () => {
   assert.ok(!JSON.stringify(e).includes("segredo"))
 })
 
-test("o recado ao Codex roda com o acesso que a sessão já usa, nunca mais", () => {
-  assert.deepEqual(acessoDoCodex({ sandbox_policy: { type: "danger-full-access" }, approval_policy: "never" }), ["--dangerously-bypass-approvals-and-sandbox"])
-  assert.deepEqual(acessoDoCodex({ sandbox_policy: { type: "workspace-write", network_access: false }, approval_policy: { granular: {} } }), ["-c", 'sandbox_mode="workspace-write"', "-c", 'approval_policy="never"'])
-  assert.deepEqual(acessoDoCodex({ sandbox_policy: { type: "danger-full-access" }, approval_policy: "on-request" }).slice(0, 2), ["-c", 'sandbox_mode="danger-full-access"'])
-  assert.deepEqual(acessoDoCodex(null).slice(0, 2), ["-c", 'sandbox_mode="workspace-write"'])
-})
-
-test("um anexo guarda o nome do arquivo sem caminho", () => {
-  assert.equal(nomeDoAnexo("../../etc/passwd"), "-..-etc-passwd")
-  assert.equal(nomeDoAnexo("referência 1.png"), "referência 1.png")
-  assert.equal(nomeDoAnexo(""), "colado.bin")
-  assert.ok(!nomeDoAnexo("a/b\\c:d").includes("/"))
-})
-
-test("a conversa do Codex é lida pelo começo e pelo fim, por maior que seja", () => {
-  const f = path.join(fs.mkdtempSync(path.join(os.tmpdir(), "rollout-")), "r.jsonl")
-  const meio = `${JSON.stringify({ type: "response_item", payload: { texto: "x".repeat(4000) } })}\n`.repeat(2000)
-  fs.writeFileSync(
-    f,
-    `${JSON.stringify({ type: "session_meta", payload: { cwd: "/tmp" } })}\n${JSON.stringify({ type: "turn_context", payload: { sandbox_policy: { type: "read-only" } } })}\n${meio}${JSON.stringify({ type: "turn_context", payload: { sandbox_policy: { type: "danger-full-access" }, approval_policy: "never" } })}\n${meio}`,
-  )
-  const { cwd, turno } = lerRollout(f)
-  assert.equal(cwd, "/tmp")
-  assert.equal(turno.sandbox_policy.type, "danger-full-access", "o último, não o primeiro")
-  fs.rmSync(path.dirname(f), { recursive: true, force: true })
-})
-
-test("o anfitrião move a câmera: só a oficina, seguir uma bancada, voltar ao estúdio", () => {
-  const bancadas = [
-    { chave: "p1", rotulo: "Placar" },
-    { chave: "p2", rotulo: "Placar do Campeonato" },
-    { chave: "p3", rotulo: "Personagens 3D" },
-  ]
-  assert.deepEqual(planoDoRecado("oficina", bancadas), { modo: "oficina", seguir: null })
-  assert.deepEqual(planoDoRecado("panorama", bancadas), { modo: "oficina", seguir: null })
-  assert.deepEqual(planoDoRecado("seguir Personagens 3D", bancadas), { modo: "oficina", seguir: "p3" })
-  assert.deepEqual(planoDoRecado("Seguir placar do campeonato", bancadas), { modo: "oficina", seguir: "p2" })
-  assert.deepEqual(planoDoRecado("estúdio", bancadas), { modo: "estudio", seguir: null })
-  assert.equal(planoDoRecado("bom dia", bancadas), null)
-  // the scene gets the followed bench by its place, never its key
-  const v = vistaDaCena()
-  assert.deepEqual(Object.keys(v.plano).sort(), ["modo", "seguir", "semLuan"])
-})
-
 test("o tocador do painel manda na mídia da vitrine que está no ar", () => {
   assert.equal(comandarVitrine({ comando: "pausar" }, null), "nada tocando na vitrine")
   assert.equal(comandarVitrine({ comando: "pausar" }, { id: "a", tipo: "imagem" }), "nada tocando na vitrine")
@@ -174,4 +118,24 @@ test("o tocador do painel manda na mídia da vitrine que está no ar", () => {
   assert.equal(comandarVitrine({ comando: "volume", valor: 2 }, som), null)
   assert.ok(comandarVitrine({ comando: "volume", valor: "x" }, som))
   assert.ok(comandarVitrine({ comando: "apagar" }, som))
+})
+
+test("a coluna diz o que saiu hoje e o que vem, sem repetir o que está numa bancada", () => {
+  const r = {
+    proximos: [
+      { id: "a", titulo: "A", status: "proximo" },
+      { id: "b", titulo: "B", status: "proximo" },
+      { id: "c", titulo: "C", status: "agora" },
+    ],
+    lancados: [
+      { id: "x", titulo: "X", data: "2026-12-27" },
+      { id: "y", titulo: "Y", data: "2026-12-26" },
+    ],
+    novidades: [
+      { titulo: "Y", data: "2026-12-27" },
+      { titulo: "X", data: "2026-12-27" },
+    ],
+  }
+  // 1 h UTC on the 28th is still the 27th in Brasília
+  assert.deepEqual(colunaDoRoadmap(r, new Set(["a"]), Date.UTC(2026, 11, 28, 1)), { saiu: ["X", "Y"], proximos: ["B"] })
 })

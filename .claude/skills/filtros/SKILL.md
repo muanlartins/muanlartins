@@ -15,6 +15,8 @@ its abilities do, through the engine's pieces), its particle systems (`efeitos.j
 cues (`sons.json`). `filtros/index.js` lists the folders in the dock's order. Sage (`filtros/sage/`) is the one to
 copy.
 
+- For a character replacing the camera, see `filtros/torcedor/` and the engine's `substituiCamera`. Keep drawing
+  even without tracking and request `expressoes` with `rosto` for the face's blendshapes.
 - **The look comes with the filter** (`filtros/visuais.js`: a model's hair and clothes on him). A Valorant agent's
   is the game's own model, extracted read-only like its abilities; another game's, its official model (Celeste's
   Madeline and Badeline: Celeste 64's public `Content/Models`), placed by numbers (`modo: "fixo"`) and fitted on a
@@ -45,5 +47,8 @@ copy.
   Celeste's is the MuanlartinsLink mod (`scripts/celeste-mod/`, 127.0.0.1:8797), tried without the game through its
   stand-in (`filtros_teste.py celeste --jogo=celeste @entra:1 @dash:0.2 …`). The address goes in `?<game>-jogo=`,
   never `?<id>=` (the look's model: the look then never loads). In a test's HUD, "modelo ok" says the look loaded.
+- Portals: the linked pair (`portais`) and the six destinations (`portais/destinos.js`, module `trovao`) share the full-scene collapse. Check both turns
+  with `node --test scripts/portais.test.mjs`, then `trovao.html` for the random reveal, shoulder fit and powers. Pick a fixed destination there for repeated takes. The demo
+  stays in the camera. Full-scene needs the Portais source and Filtros dock in OBS on the same local origin.
 - Release: the filter goes into the roadmap's `filtros-na-camera` entry (README.md, "Release"), then a pull in the
   shared checkout, which serves OBS's pages.

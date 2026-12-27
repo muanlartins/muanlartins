@@ -1,27 +1,21 @@
 // The Oficina's controls, as the Sala dock's tab (sala-painel.html). It talks to the oficina's server
 // (scripts/oficina/oficina.mjs, 127.0.0.1:8807; `?oficina=` in the dock's URL points elsewhere), never to the scene:
+// GET /painel (server-sent events) is all it draws, POST /painel every action (acaoDoPainel() there).
 //
-// - GET /painel (server-sent events): the benches as the scene draws them, the benches as Luan set them
-//   (configBancadas) and every Claude session open on this PC, with its own name, which only this tab ever shows.
-// - POST /painel: { acao: "bancada", chave, rotulo, cor } puts a session on a bench or changes its label or colour;
-//   { acao: "tirar", chave }, { acao: "ordem", chaves }, { acao: "cortina", fechada }.
-// - The conversation with the host Claudinho (anfitriao.mjs): POST /anfitriao { texto } or push-to-talk, POST /voz
-//   { acao: "comecar" | "parar" } (the button held, or Space held while the tab has the focus and no field does);
-//   his lines come back in the panel's view with their speech (GET /voz/<id>.mp3), played here while "Ouvir aqui" is on.
-// - The vitrine (scripts/oficina/vitrine.mjs): the previews the benches sent, seen here first (GET /vitrine/<id>, or
-//   the page itself); POST /painel { acao: "vitrine", vitrine: "mostrar" | "tirar" | "descartar", id } puts one on the
-//   air, takes it off or drops it. The scene shows only the one on the air.
-// - The camera (Luan, 2026-12-15, "Só a oficina"): POST /painel { acao: "plano", modo: "estudio" | "oficina", seguir }
-//   shows the studio's podcast or only the workshop, as a panorama or following one bench (its key); the host can do
-//   the same. While only the workshop is on screen this tab turns the Filtros source (his cut-out camera) off in the
-//   Oficina scene, through obs-websocket (the password in the dock's URL, `#obs=`), and back on after.
-//
-// A session goes on the air only once Luan puts it on a bench, under the label he types here: the session's own name
-// (it can say anything: "Mestrado") never leaves this tab.
+// - The screen: the mosaic's layout (grade, destaque, cheia), which bench is highlighted, and the curtain.
+// - The benches: a session goes on the air only once Luan puts it on one, by the roadmap item he picks for it or the
+//   name he types; its own name (it can say anything: "Mestrado") never leaves this tab. A bench can be hidden, and
+//   freed: the files it sends go on its tile without asking, for 8 hours (a page still asks: it can change later).
+// - The previews (scripts/oficina/vitrine.mjs): seen here first; "Pôr no ar" shows one in its bench's tile, "Destacar"
+//   there and big.
+// - The highlighted video plays in OBS's own media source, "Oficina · Vídeo", under the page (OBS's browser froze videos,
+//   2026-12-15): the page says where its window is (`janela`), this dock puts the source there through obs-websocket
+//   (the password in the dock's URL, `#obs=`) and says so, and the page opens its hole. The player drives it; a sound's
+//   is the page's.
 //
 // A session waiting for Luan (a question, a permission, its turn over and idle for input) is hard to miss (Luan,
 // 2026-12-18: "às vezes eu perco que a sessão está esperando e nem sei"): a pulsing yellow block on top of this tab
-// with each one by its bench's label and its own name and how long it's been, and an `oficina-chamando` event on the
+// with each one by its bench's name and its own and how long it's been, and an `oficina-chamando` event on the
 // window ({ detail: [{ chave, rotulo, nome, desde }] }) for the Sala dock to call him from any tab.
 //
 // montarPainelOficina(raiz) draws it into raiz; estadoDaOficina() is the server's latest word (the dock's status line).
@@ -67,10 +61,14 @@ const ESTACOES = {
   telao: "no navegador",
   expedicao: "publicando",
 }
-// the two wide shots as thumbnails of themselves (16:9): the studio's desk with the host before the glass, and the
-// workshop's benches through it
-const MINI_ESTUDIO = `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" style="fill: var(--navy)"/><rect x="0" y="0" width="160" height="44" style="fill: var(--klein)"/><g style="stroke: var(--klein-claro)" stroke-width="2"><line x1="40" y1="0" x2="40" y2="44"/><line x1="80" y1="0" x2="80" y2="44"/><line x1="120" y1="0" x2="120" y2="44"/></g><rect x="0" y="42" width="160" height="4" style="fill: var(--klein-claro)"/><g style="fill: var(--klein-claro)" opacity=".55"><rect x="18" y="26" width="16" height="5"/><rect x="62" y="26" width="16" height="5"/><rect x="104" y="26" width="16" height="5"/></g><circle cx="112" cy="54" r="9" style="fill: var(--amarelo)"/><rect x="102" y="62" width="20" height="12" style="fill: var(--amarelo)"/><path d="M44 72 L150 72 L156 84 L38 84 Z" style="fill: color-mix(in srgb, var(--paper) 55%, var(--klein))"/><rect x="4" y="66" width="30" height="20" style="fill: var(--paper)" opacity=".9"/></svg>`
-const MINI_PANORAMA = `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" style="fill: color-mix(in srgb, var(--navy) 85%, black)"/><path d="M0 0 H160 V34 H0 Z" style="fill: var(--klein)"/><path d="M14 34 L146 34 L160 90 L0 90 Z" style="fill: color-mix(in srgb, var(--navy) 70%, var(--klein))"/><g style="fill: color-mix(in srgb, var(--paper) 55%, var(--klein))"><rect x="22" y="44" width="30" height="8"/><rect x="66" y="44" width="30" height="8"/><rect x="110" y="44" width="30" height="8"/><rect x="38" y="64" width="34" height="9"/><rect x="90" y="64" width="34" height="9"/></g><g><circle cx="37" cy="39" r="4" style="fill: var(--amarelo)"/><circle cx="81" cy="39" r="4" style="fill: var(--klein-claro)"/><circle cx="125" cy="39" r="4" style="fill: var(--ouro)"/><circle cx="55" cy="58" r="4.5" style="fill: var(--paper)"/><circle cx="107" cy="58" r="4.5" style="fill: var(--klein-claro)"/></g><g style="stroke: var(--amarelo)" stroke-width="1.5" stroke-dasharray="4 3" fill="none"><path d="M12 82 L20 40 L140 40 L148 82"/></g></svg>`
+// the layouts as thumbnails of themselves
+const mini = (blocos) => `<svg viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" style="fill: var(--navy)"/>${blocos.map(([x, y, w, h, c]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" style="fill: var(--${c ?? "klein-claro"})"/>`).join("")}</svg>`
+const CAMERA = [4, 66, 34, 20, "paper"]
+const MODOS = [
+  ["grade", "Grade", "todas iguais", mini([CAMERA, [43, 4, 55, 39], [101, 4, 55, 39], [43, 47, 55, 39], [101, 47, 55, 39]])],
+  ["destaque", "Destaque", "uma grande", mini([CAMERA, [43, 4, 113, 64], [43, 72, 35, 14], [82, 72, 35, 14], [121, 72, 35, 14]])],
+  ["cheia", "Tela cheia", "cobre a câmera", mini([[4, 4, 152, 82]])],
+]
 const haQuanto = (s) => (s < 60 ? "agora" : s < 3600 ? `há ${Math.round(s / 60)} min` : `há ${Math.round(s / 3600)} h`)
 
 let ultimo = null
@@ -130,158 +128,6 @@ const ESTILO = `
     animation: none;
   }
 }
-
-/* The composer: one cut box (its edge an outer layer 1 px wider, so the diagonals have it too) holding the
-   attachments, the text and a bar with Anexar, the hint and Enviar. Its edge lights on focus, turns yellow for a
-   draft from his voice and dashed while a file is dragged over it. */
-.painel-oficina .compositor {
-  --cut: 12px;
-  margin-top: 8px;
-  padding: 1px;
-  background: rgb(133 167 255 / 0.45);
-  transition: background 150ms var(--ease);
-}
-.painel-oficina .compositor:focus-within {
-  background: var(--klein-claro);
-}
-.painel-oficina .compositor.rascunho {
-  background: var(--amarelo);
-}
-.painel-oficina .compositor.arrastando {
-  background: var(--paper);
-}
-.painel-oficina .compositor > .corpo {
-  --cut: 11.6px;
-  background: color-mix(in srgb, var(--navy) 72%, var(--klein));
-}
-.painel-oficina .compositor.arrastando > .corpo {
-  background: var(--klein);
-}
-.painel-oficina .compositor textarea {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 46px;
-  max-height: 220px;
-  padding: 10px 12px 4px;
-  font: inherit;
-  font-size: 15px;
-  line-height: 1.4;
-  color: var(--paper);
-  background: transparent;
-  border: 0;
-  resize: none;
-}
-/* the box's edge is the focus ring */
-.painel-oficina .compositor textarea:focus-visible {
-  outline: none;
-}
-.painel-oficina .compositor textarea::placeholder {
-  color: rgb(244 245 247 / 0.5);
-}
-.painel-oficina .compositor .barra {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 2px 6px 6px;
-}
-.painel-oficina .compositor .barra .dica {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-  color: rgb(244 245 247 / 0.55);
-}
-.painel-oficina .compositor.rascunho .barra .dica {
-  color: var(--amarelo);
-}
-.painel-oficina .compositor .icone {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  color: var(--klein-claro);
-  background: transparent;
-  border: 0;
-}
-.painel-oficina .compositor .icone:hover {
-  color: var(--paper);
-  background: rgb(133 167 255 / 0.15);
-}
-.painel-oficina .compositor .icone svg {
-  width: 18px;
-  height: 18px;
-}
-.painel-oficina .compositor .barra button:not(.icone) {
-  padding: 5px 12px;
-}
-.painel-oficina kbd {
-  margin-left: 8px;
-  padding: 1px 6px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  color: rgb(244 245 247 / 0.75);
-  border: 1px solid rgb(133 167 255 / 0.45);
-}
-.painel-oficina .estado-voz {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
-  align-items: center;
-  margin-top: 6px;
-}
-.painel-oficina .estado-voz:not(:has(> :not([hidden]):not(:empty))) {
-  display: none;
-}
-.painel-oficina .anexos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 8px 8px 0;
-  list-style: none;
-}
-.painel-oficina .anexos:empty {
-  display: none;
-}
-.painel-oficina .anexo {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 4px 4px 4px 4px;
-  font-size: 12px;
-  background: rgb(133 167 255 / 0.14);
-  border: 1px solid rgb(133 167 255 / 0.3);
-}
-.painel-oficina .anexo img {
-  width: 56px;
-  height: 42px;
-  object-fit: cover;
-}
-.painel-oficina .anexo span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 160px;
-}
-.painel-oficina .anexo button {
-  padding: 0 6px;
-  background: transparent;
-  border: 0;
-  color: rgb(244 245 247 / 0.7);
-}
-.painel-oficina .anexo button:hover {
-  color: var(--paper);
-}
-.painel-oficina .anexo.subindo {
-  opacity: 0.55;
-}
 .painel-oficina .cerebro {
   display: inline-block;
   margin-left: 6px;
@@ -292,13 +138,6 @@ const ESTILO = `
   color: #0b1026;
   background: #f4f5f7;
   vertical-align: 1px;
-}
-.painel-oficina .luan .texto-luan {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 9em;
-  overflow: auto;
-  display: block;
 }
 .painel-oficina .linha {
   display: flex;
@@ -383,44 +222,6 @@ const ESTILO = `
 .painel-oficina .sessao .por input {
   flex: 1;
 }
-.painel-oficina .conversa {
-  list-style: none;
-  margin: 0;
-  padding: 8px 10px;
-  display: grid;
-  gap: 8px;
-  max-height: 300px;
-  overflow-y: auto;
-  background: rgb(0 20 71 / 0.6);
-  border: 1px solid rgb(133 167 255 / 0.25);
-}
-.painel-oficina .conversa li {
-  font-size: 14px;
-  line-height: 1.4;
-}
-.painel-oficina .conversa .quem {
-  display: block;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--klein-claro);
-}
-.painel-oficina .conversa .luan .quem {
-  color: var(--amarelo);
-}
-.painel-oficina .conversa .recado,
-.painel-oficina .conversa .aviso {
-  font-size: 13px;
-  color: rgb(244 245 247 / 0.6);
-}
-.painel-oficina .conversa .recado.recusado .quem {
-  color: var(--amarelo);
-}
-.painel-oficina .conversa details summary {
-  cursor: pointer;
-}
-.painel-oficina .conversa details summary .quem {
-  display: inline;
-}
 .painel-oficina label.mudo {
   display: inline-flex;
   align-items: center;
@@ -430,39 +231,6 @@ const ESTILO = `
   width: 16px;
   height: 16px;
   padding: 0;
-}
-.painel-oficina .conversa button {
-  padding: 0 6px;
-  margin-left: 4px;
-  font-size: 12px;
-}
-.painel-oficina .fase {
-  margin: 0;
-  padding: 6px 10px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--navy);
-  background: var(--amarelo);
-  animation: fase 1s ease-in-out infinite alternate;
-}
-@keyframes fase {
-  to {
-    opacity: 0.6;
-  }
-}
-.painel-oficina .falar {
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 14px;
-  font-size: 16px;
-  font-weight: 600;
-  user-select: none;
-  touch-action: none;
-}
-.painel-oficina .falar.gravando {
-  background: var(--loss);
-  border-color: var(--amarelo);
 }
 .painel-oficina .linha > input[type="text"] {
   flex: 1 1 160px;
@@ -525,18 +293,10 @@ const ESTILO = `
   color: var(--navy);
   background: var(--amarelo);
 }
-/* The camera: what the scene shows, picked as pictures (Luan, 2026-12-15: the select was "feio e padrão demais"): the
-   two wide shots as thumbnails of themselves, then a card per bench to follow, in its colour, with what it's doing.
-   The one on the air is lit Klein with "na tela". Each a 45° cut tile, its edge an outer layer 1 px wider. */
 .painel-oficina .planos {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
-}
-.painel-oficina .seguir {
-  display: grid;
-  gap: 6px;
-  margin-top: 6px;
 }
 .painel-oficina .tile {
   --cut: 12px;
@@ -601,52 +361,6 @@ const ESTILO = `
 .painel-oficina .tile:not([aria-checked="true"]) .na-tela {
   display: none;
 }
-/* a bench: its colour as a band on the left and a head that bobs while it's followed */
-.painel-oficina .alvo > .dentro {
-  display: grid;
-  grid-template-columns: 22px 1fr auto;
-  gap: 0 8px;
-  align-items: center;
-  padding-left: 8px;
-  border-left: 5px solid var(--c);
-}
-.painel-oficina .alvo .cabeca {
-  grid-row: span 2;
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  background: var(--c);
-  box-shadow: inset -3px -3px 0 rgb(0 20 71 / 0.25);
-}
-.painel-oficina .alvo[aria-checked="true"] .cabeca {
-  animation: oficina-seguindo 1.2s var(--ease) infinite;
-}
-.painel-oficina .alvo .na-tela {
-  position: static;
-  grid-column: 3;
-  grid-row: 1 / span 2;
-}
-.painel-oficina .alvo small {
-  grid-column: 2;
-}
-@keyframes oficina-seguindo {
-  50% {
-    transform: translateY(-3px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .painel-oficina .alvo[aria-checked="true"] .cabeca {
-    animation: none;
-  }
-}
-.painel-oficina .rotulo-seguir {
-  margin: 12px 0 0;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgb(244 245 247 / 0.65);
-}
 /* a sound in the vitrine's list: its player on the window's navy, a note over it */
 .painel-oficina .som-previa {
   display: grid;
@@ -709,6 +423,44 @@ const ESTILO = `
   background: var(--loss);
   border-color: var(--amarelo);
 }
+/* The layouts, as pictures of themselves; the one on the air lit Klein. */
+.painel-oficina .planos {
+  grid-template-columns: repeat(3, 1fr);
+}
+.painel-oficina .tile > .dentro {
+  padding: 8px;
+}
+.painel-oficina .cortina {
+  width: 100%;
+  margin-top: 8px;
+}
+.painel-oficina .bancada .faixa {
+  grid-row: 1 / span 6;
+}
+.painel-oficina .bancada .cores {
+  grid-column: 2 / 4;
+}
+.painel-oficina .bancada.fora-da-tela {
+  opacity: 0.65;
+}
+.painel-oficina .bancada :is(select, .campo-nome) {
+  grid-column: 2 / 4;
+  width: 100%;
+  min-width: 0;
+}
+.painel-oficina .bancada .acoes {
+  grid-column: 2 / 4;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.painel-oficina .bancada .acoes button {
+  padding: 4px 9px;
+}
+.painel-oficina .bancada .acoes button[aria-pressed="true"] {
+  color: var(--navy);
+  background: var(--amarelo);
+}
 `
 
 export function montarPainelOficina(raiz) {
@@ -716,54 +468,23 @@ export function montarPainelOficina(raiz) {
   raiz.classList.add("painel-oficina")
   raiz.innerHTML = `
     <div class="chamando" data-c="chamando" role="alert" hidden></div>
-    <h2>Conversa com o anfitrião <small data-c="anfitriao"></small></h2>
-    <ul class="conversa" data-c="conversa" aria-live="polite"></ul>
-    <p class="fase" data-c="fase" hidden></p>
-    <button type="button" class="falar" data-c="falar" title="Segure enquanto fala (ou segure Espaço com o painel em foco)"></button>
-    <div class="compositor cortado" data-c="caixa">
-      <div class="corpo cortado">
-        <ul class="anexos" data-c="anexos" aria-label="Anexos que vão com a mensagem"></ul>
-        <textarea data-c="texto" rows="1" maxlength="40000" placeholder="Escreva, cole um texto ou uma imagem…" aria-label="Mensagem pro anfitrião"></textarea>
-        <div class="barra">
-          <button type="button" class="icone" data-c="anexar" title="Anexar arquivos (ou cole com Ctrl+V, ou arraste aqui)" aria-label="Anexar arquivos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg></button>
-          <span class="dica" data-c="dica"></span>
-          <button type="button" data-c="descartar" hidden>Descartar</button>
-          <button type="button" class="primario" data-c="enviar">Enviar</button>
-        </div>
-      </div>
-      <input type="file" data-c="arquivos" multiple hidden />
+    <h2>Na tela <small data-c="obs"></small></h2>
+    <div class="planos" role="radiogroup" aria-label="Como a oficina aparece">
+      ${MODOS.map(([id, nome, dica, desenho]) => `<button type="button" role="radio" class="tile cortado" data-layout="${id}" aria-checked="false"><span class="dentro cortado">${desenho}<b>${nome}</b><small>${dica}</small></span></button>`).join("")}
     </div>
-    <p class="mudo estado-voz">
-      <span data-c="voz"></span>
-      <span data-c="som" hidden></span>
-      <button type="button" data-c="ativar-som" hidden>Ativar o som do anfitrião</button>
-    </p>
+    <button type="button" class="cortina" data-c="cortina" aria-pressed="false" title="Fecha a oficina na tela: ninguém vê as bancadas"></button>
 
-    <h2>Vitrine <small data-c="vitrine-conta">só vai pro ar o que você puser</small></h2>
-    <ul class="vitrine" data-c="vitrine"></ul>
-
-    <h2>Câmera <small data-c="camera-obs"></small></h2>
-    <div class="planos" role="radiogroup" aria-label="O que a câmera mostra">
-      <button type="button" role="radio" class="tile cortado" data-plano="estudio" aria-checked="true"><span class="dentro cortado">${MINI_ESTUDIO}<b>Estúdio</b><small>você e o anfitrião</small></span><span class="na-tela">na tela</span></button>
-      <button type="button" role="radio" class="tile cortado" data-plano="panorama" aria-checked="false"><span class="dentro cortado">${MINI_PANORAMA}<b>Panorama</b><small>a oficina pelo vidro, sem você</small></span><span class="na-tela">na tela</span></button>
-    </div>
-    <p class="rotulo-seguir" data-c="rotulo-seguir">Seguir uma bancada</p>
-    <div class="seguir" role="radiogroup" aria-label="Seguir uma bancada" data-c="seguir"></div>
-
-    <h2>Na oficina <small data-c="contagem"></small></h2>
+    <h2>Bancadas <small data-c="contagem"></small></h2>
     <ul class="bancadas" data-c="bancadas"></ul>
-    <p class="mudo" data-c="vazia">Nenhuma bancada. Põe uma sessão aqui embaixo: só o nome que você escrever vai pro ar.</p>
+    <p class="mudo" data-c="vazia">Nenhuma bancada. Ponha uma sessão aqui embaixo: só o item do roadmap ou o nome que você escrever vai pro ar.</p>
+
+    <h2>Prévias <small data-c="vitrine-conta"></small></h2>
+    <ul class="vitrine" data-c="vitrine"></ul>
 
     <h2>Sessões abertas <small>só você vê os nomes</small></h2>
     <ul class="sessoes" data-c="sessoes"></ul>
 
-    <div class="rodape">
-      <div class="linha">
-        <button type="button" class="cortina" data-c="cortina" aria-pressed="false" title="Fecha a oficina na tela: ninguém vê as bancadas">Fechar a oficina</button>
-      </div>
-      <p class="mudo">Cada Claudinho anda pela oficina conforme a sessão dele trabalha. Na tela vão só o nome da bancada e o que ele está fazendo, nunca o que está escrito na sessão. O anfitrião só manda recado pras sessões das bancadas.</p>
-      <div class="linha" style="margin-top: 8px"><button type="button" data-c="reiniciar" title="Uma conversa nova com o anfitrião">Reiniciar o anfitrião</button></div>
-    </div>`
+    <p class="mudo">Na tela vão só o item, a etapa e a prévia que você pôs no ar, nunca o que está escrito na sessão.</p>`
   const $ = (c) => raiz.querySelector(`[data-c="${c}"]`)
   let vista = null
   let abrindo = null // the session whose "Pôr na bancada" field is open
@@ -780,365 +501,49 @@ export function montarPainelOficina(raiz) {
     }
   }
 
-  // ---------- the conversation ----------
-  const FASES = {
-    ouvindo: "Ouvindo você…",
-    transcrevendo: "Entendendo o que você disse…",
-    pensando: "Claudinho pensando…",
-    preparando: "Claudinho vai falar…",
-    falando: "Claudinho falando",
-  }
-  const ESTADO_DO_ANFITRIAO = { parado: "desligado", iniciando: "acordando…", pronto: "ouvindo", pensando: "pensando…" }
-  const tocadas = new Set()
-  let primeiraVista = true
-  let conversaVista = ""
-  // the draft his last spoken line left in the box (the server's voz.rascunho), once each
-  let rascunhoVisto = null
-  let deVoz = false
-  // one line after the other; `tocando` is ours (an element's `paused` lies while it waits for a source)
-  const tocador = new Audio()
-  const fila = []
-  let tocando = false
-  function tocar(audio) {
-    fila.push(audio)
-    if (!tocando) proxima()
-  }
-  let progresso = 0 // when the line last moved: a stream that stops without ending must not hold the queue forever
-  function proxima() {
-    const a = fila.shift()
-    tocando = !!a
-    if (!a) return
-    progresso = Date.now()
-    tocador.src = `${API}/voz/${a}`
-    tocador.play().then(
-      () => mostrarBloqueio(false),
-      (erro) => {
-        // the browser wants a click on the page first (Brave and Chrome, before any): keep the line for that click
-        if (erro.name === "NotAllowedError") {
-          fila.unshift(a)
-          tocando = false
-          mostrarBloqueio(true)
-        } else proxima()
-      },
-    )
-  }
-  function mostrarBloqueio(on) {
-    $("ativar-som").hidden = !on
-  }
-  $("ativar-som").onclick = () => {
-    mostrarBloqueio(false)
-    if (!tocando) proxima()
-  }
-  tocador.ontimeupdate = () => (progresso = Date.now())
-  tocador.onended = tocador.onerror = () => {
-    proxima()
-    if (vista) desenharConversa()
-  }
-  setInterval(() => {
-    if (!tocando || Date.now() - progresso < 10_000) return
-    tocador.pause()
-    tocador.removeAttribute("src")
-    proxima()
-    if (vista) desenharConversa()
-  }, 1000)
-  tocador.onplaying = () => vista && desenharConversa()
-  window.__oficinaPainel = { tocador, fila }
-  function desenharConversa() {
-    const linhas = vista.conversa ?? []
-    // a line plays only while it's still the answer: not once he has said something after it, nor a stale one
-    const ultimaDoLuan = linhas.findLast((l) => l.quem === "luan")?.id ?? 0
-    for (const l of linhas)
-      if (l.quem === "anfitriao" && l.audio && !tocadas.has(l.id)) {
-        tocadas.add(l.id)
-        if (l.id < ultimaDoLuan || Date.now() - l.em > 30_000) continue
-        // the scene speaks when it's open (OBS, or a browser tab): here only without one, never twice
-        if (!primeiraVista && !vista.cenas) tocar(l.audio)
-      }
-    // why the panel is quiet: the scene speaks while it's open (in OBS, or a forgotten browser tab)
-    $("som").hidden = !vista.cenas
-    $("som").textContent = vista.cenas ? `a fala toca na cena aberta (${vista.cenas})` : ""
-    $("anfitriao").textContent = ESTADO_DO_ANFITRIAO[vista.anfitriao] ?? vista.anfitriao
-    const v = vista.voz ?? {}
-    $("voz").textContent = v.erro ? `Voz: ${v.erro}` : v.transcrevendo ? "Transcrevendo sua fala…" : v.ligada && !v.pronta ? "Abrindo o microfone…" : ""
-    // a spoken line comes back as a draft in the box: Enter sends it, Esc drops it (one from before this panel opened
-    // is old news)
-    if (v.rascunho && v.rascunho.id !== rascunhoVisto) {
-      rascunhoVisto = v.rascunho.id
-      if (!primeiraVista) receberRascunho(v.rascunho.texto)
-    }
-    primeiraVista = false
-    // the wait, step by step, where the next line will come
-    const fase = tocando ? "falando" : vista.fase
-    $("fase").textContent = FASES[fase] ?? ""
-    $("fase").hidden = !FASES[fase]
-    $("falar").classList.toggle("gravando", !!v.gravando)
-    const rotulo = v.gravando ? "Gravando · solte pra ver o texto" : "Segure para falar"
-    if ($("falar").dataset.rotulo !== rotulo) {
-      $("falar").dataset.rotulo = rotulo
-      $("falar").innerHTML = v.gravando ? esc(rotulo) : `${esc(rotulo)}<kbd>Espaço</kbd>`
-    }
-    const chave = linhas.map((l) => `${l.id}${l.audio ? "a" : ""}`).join(",")
-    if (chave === conversaVista) return
-    conversaVista = chave
-    const lista = $("conversa")
-    const noFim = lista.scrollHeight - lista.scrollTop - lista.clientHeight < 40
-    lista.innerHTML =
-      linhas
-        .map((l) => {
-          if (l.quem === "luan")
-            return `<li class="luan"><span class="quem">Você${l.voz ? " · por voz" : ""}</span><span class="texto-luan">${esc(l.texto)}</span>${
-              l.anexos?.length
-                ? `<ul class="anexos">${l.anexos.map((x) => `<li class="anexo">${x.tipo === "imagem" ? `<img src="${esc(`${API}/anexo/${x.id}`)}" alt="" loading="lazy" />` : ""}<span>${esc(x.nome)}</span></li>`).join("")}</ul>`
-                : ""
-            }</li>`
-          if (l.quem === "anfitriao")
-            return `<li class="anfitriao"><span class="quem">Claudinho${l.audio ? `<button type="button" data-audio="${esc(l.audio)}" data-id="${l.id}" title="Ouvir de novo (na live, com a cena aberta)">▶</button>` : ""}</span>${esc(l.texto)}</li>`
-          if (l.quem === "recado")
-            return `<li class="recado ${l.recusado ? "recusado" : ""}"><details><summary><span class="quem">${l.recusado ? `Recado recusado: ${esc(l.para)} não está numa bancada` : `Recado para ${esc(l.para)}${l.codex ? " (Codex)" : ""}`}</span></summary>${esc(l.texto)}</details></li>`
-          return `<li class="aviso">${esc(l.texto)}</li>`
-        })
-        .join("") || `<li class="aviso">Fale ou escreva: o anfitrião conversa com você e leva recados pras bancadas.</li>`
-    if (noFim) lista.scrollTop = lista.scrollHeight
-  }
-  $("conversa").addEventListener("click", (ev) => {
-    const b = ev.target.closest("button[data-audio]")
-    if (!b) return
-    // with the scene open, again on the air (its balloon and its sound to the stream); here only without one
-    if (vista?.cenas && b.dataset.id)
-      fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "repetir", id: Number(b.dataset.id) }) }).catch(() => tocar(b.dataset.audio))
-    else tocar(b.dataset.audio)
-  })
-  // the attachments waiting to go with the next message: pasted (Ctrl+V), dropped or picked, sent to the server at once
-  // (they stay on this PC: the server keeps them for the benches, the scene never sees them)
-  const anexos = [] // { chave, nome, tipo, id?, erro?, url? }
-  let chaveDeAnexo = 0
-  function desenharAnexos() {
-    $("anexos").innerHTML = anexos
-      .map(
-        (a) => `<li class="anexo ${a.id ? "" : "subindo"}" data-chave="${a.chave}">${a.url ? `<img src="${esc(a.url)}" alt="" />` : ""}<span title="${esc(a.nome)}">${esc(a.erro ? `${a.nome}: ${a.erro}` : a.nome)}</span><button type="button" data-f="tirar-anexo" aria-label="Tirar ${esc(a.nome)}">✕</button></li>`,
-      )
-      .join("")
-  }
-  async function anexar(arquivos) {
-    for (const f of arquivos) {
-      const a = { chave: ++chaveDeAnexo, nome: f.name || "colado", url: f.type.startsWith("image/") ? URL.createObjectURL(f) : null }
-      anexos.push(a)
-      desenharAnexos()
-      try {
-        const r = await fetch(`${API}/anexo?nome=${encodeURIComponent(f.name || `colado.${(f.type.split("/")[1] || "bin").replace("jpeg", "jpg")}`)}`, { method: "POST", body: f })
-        const j = await r.json()
-        if (j.erro) a.erro = j.erro
-        else Object.assign(a, { id: j.id, nome: j.nome, tipo: j.tipo })
-      } catch {
-        a.erro = "o servidor da oficina não respondeu"
-      }
-      desenharAnexos()
-    }
-  }
-  $("anexos").addEventListener("click", (ev) => {
-    const li = ev.target.closest("[data-f='tirar-anexo']")?.closest(".anexo")
-    const i = anexos.findIndex((a) => String(a.chave) === li?.dataset.chave)
-    if (i < 0) return
-    if (anexos[i].url) URL.revokeObjectURL(anexos[i].url)
-    anexos.splice(i, 1)
-    desenharAnexos()
-  })
-  $("anexar").onclick = () => $("arquivos").click()
-  $("arquivos").onchange = () => {
-    anexar([...$("arquivos").files])
-    $("arquivos").value = ""
-  }
-  // Ctrl+V: a copied picture or file becomes an attachment; text pastes into the box as usual
-  $("texto").addEventListener("paste", (ev) => {
-    const arquivos = [...(ev.clipboardData?.files ?? [])]
-    if (!arquivos.length) return
-    ev.preventDefault()
-    anexar(arquivos)
-  })
-  const caixa = $("caixa")
-  caixa.addEventListener("dragover", (ev) => {
-    if (![...(ev.dataTransfer?.types ?? [])].includes("Files")) return
-    ev.preventDefault()
-    caixa.classList.add("arrastando")
-  })
-  caixa.addEventListener("dragleave", () => caixa.classList.remove("arrastando"))
-  caixa.addEventListener("drop", (ev) => {
-    caixa.classList.remove("arrastando")
-    const arquivos = [...(ev.dataTransfer?.files ?? [])]
-    if (!arquivos.length) return
-    ev.preventDefault()
-    anexar(arquivos)
-  })
-  /** Takes the uploaded attachments out of the box, for the message going now; returns their ids. */
-  function levarAnexos() {
-    const prontos = anexos.filter((a) => a.id)
-    for (const a of prontos) {
-      if (a.url) URL.revokeObjectURL(a.url)
-      anexos.splice(anexos.indexOf(a), 1)
-    }
-    desenharAnexos()
-    return prontos.map((a) => a.id)
-  }
-  async function enviar() {
-    const texto = $("texto").value.trim()
-    if (anexos.some((a) => !a.id && !a.erro)) return // still uploading: Enviar again in a moment
-    if (!texto && !anexos.some((a) => a.id)) return
-    const porVoz = deVoz
-    limparTexto()
-    const ids = levarAnexos()
-    try {
-      await fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, anexos: ids, voz: porVoz }) })
-    } catch {
-      raiz.dispatchEvent(new CustomEvent("oficina-erro", { bubbles: true, detail: "o servidor da oficina não respondeu" }))
-    }
-  }
-  $("enviar").onclick = enviar
-  // the box's hint and edge: what Enter does now
-  const DICA = "Enter envia · Shift+Enter quebra a linha"
-  function marcar() {
-    $("caixa").classList.toggle("rascunho", deVoz)
-    $("descartar").hidden = !deVoz
-    $("dica").textContent = deVoz ? "Sua fala · Enter envia · Esc descarta" : DICA
-  }
-  function limparTexto() {
-    $("texto").value = ""
-    deVoz = false
-    crescer()
-    marcar()
-  }
-  /** His spoken line, into the box to send or drop (after what's typed there, if anything). */
-  function receberRascunho(texto) {
-    const t = $("texto")
-    t.value = t.value.trim() ? `${t.value.trimEnd()} ${texto}` : texto
-    deVoz = true
-    crescer()
-    marcar()
-  }
-  /** Esc: the draft goes (the attachments stay, each has its ✕). */
-  function descartar() {
-    if (!$("texto").value && !deVoz) return false
-    limparTexto()
-    return true
-  }
-  $("descartar").onclick = descartar
-  // the box grows with what's in it (a pasted text), up to its max-height
-  const crescer = () => {
-    const t = $("texto")
-    t.style.height = "auto"
-    t.style.height = `${t.scrollHeight + 2}px`
-  }
-  $("texto").addEventListener("input", () => {
-    crescer()
-    if (deVoz && !$("texto").value.trim()) {
-      deVoz = false
-      marcar()
-    }
-  })
-  // Enter sends, Shift+Enter breaks the line, Esc drops what's written
-  $("texto").addEventListener("keydown", (ev) => {
-    if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
-      ev.preventDefault()
-      enviar()
-    }
-    if (ev.key === "Escape" && descartar()) ev.preventDefault()
-  })
-  // a draft from his voice waits with the focus anywhere in the tab but in another field: Enter, Esc
-  addEventListener("keydown", (ev) => {
-    if (!deVoz || ev.repeat || raiz.hidden || raiz.closest("[hidden]") || ev.target.closest?.("input, textarea, select")) return
-    // (the talk button keeps the focus after it's held: Enter there sends too, never "clicks" it)
-    if (ev.key === "Enter") {
-      ev.preventDefault()
-      enviar()
-    }
-    if (ev.key === "Escape" && descartar()) ev.preventDefault()
-  })
-  marcar()
-  const voz = (acao, extra = {}) =>
-    fetch(`${API}/voz`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao, ...extra }) }).catch(() => {})
-  let segurando = false
-  const comecar = () => {
-    if (segurando) return
-    segurando = true
-    fila.length = 0
-    tocador.pause()
-    tocando = false
-    voz("comecar")
-  }
-  // the line comes back as a draft in the box (receberRascunho), sent with whatever is attached there
-  const soltar = () => {
-    if (!segurando) return
-    segurando = false
-    voz("parar")
-  }
-  // the mic opens as he comes to the panel, so the first word isn't lost while it opens (no switch: Luan, 2026-12-15,
-  // "controle, não barreira"); it stays open while the server runs, only ever listened to while he holds
-  raiz.addEventListener("pointerenter", () => {
-    const v = vista?.voz
-    if (vista && !v?.ligada && !v?.erro) voz("ligar")
-  })
-  const falar = $("falar")
-  falar.addEventListener("pointerdown", (ev) => {
-    falar.setPointerCapture(ev.pointerId)
-    comecar()
-  })
-  falar.addEventListener("pointerup", soltar)
-  falar.addEventListener("pointercancel", soltar)
-  // Space held anywhere in the tab but in a field
-  // (held, the key repeats: every repeat is kept from scrolling the panel too, as Luan saw on 2026-12-15, and the
-  // keyup from "clicking" whatever button has the focus)
-  const espacoNoPainel = (ev) => ev.code === "Space" && !raiz.hidden && !raiz.closest("[hidden]") && !ev.target.closest?.("input, textarea, select")
-  addEventListener("keydown", (ev) => {
-    if (!espacoNoPainel(ev)) return
-    ev.preventDefault()
-    if (!ev.repeat) comecar()
-  })
-  addEventListener("keyup", (ev) => {
-    if (ev.code !== "Space") return
-    if (espacoNoPainel(ev)) ev.preventDefault()
-    soltar()
-  })
-  addEventListener("blur", soltar)
-  $("reiniciar").onclick = () =>
-    fetch(`${API}/anfitriao`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ acao: "reiniciar" }) }).catch(() => {})
-
   // ---------- the vitrine ----------
   let vitrineVista = ""
   function desenharVitrine() {
-    const v = vista.vitrine ?? { itens: [], noAr: null }
+    const itens = vista.vitrine?.itens ?? []
     const config = vista.configBancadas ?? []
-    const novas = v.itens.filter((i) => !i.aprovada).length
-    $("vitrine-conta").textContent = v.noAr ? "uma no ar" : novas ? `${novas} esperando você` : "só vai pro ar o que você puser"
+    const novas = itens.filter((i) => !i.aprovada).length
+    $("vitrine-conta").textContent = novas ? `${novas} esperando você` : "só vai pro ar o que você puser"
     // drawn again only when it changes: a video playing here keeps playing
-    const chave = `${v.noAr}|${v.itens.map((i) => i.id).join(",")}|${config.map((b) => b.chave + b.cor).join(",")}`
+    const grande = vista.grande?.id
+    const chave = `${grande}|${itens.map((i) => i.id + i.noAr).join(",")}|${config.map((b) => b.chave + b.cor + nomeDa(b)).join(",")}`
     if (chave === vitrineVista) return desenharTocador()
     vitrineVista = chave
     const lista = $("vitrine")
     lista.innerHTML =
-      v.itens
+      itens
         .map((i) => {
-          const cor = config.find((b) => b.chave === i.chave)?.cor ?? "#85a7ff"
-          const noAr = v.noAr === i.id
+          const b = config.find((x) => x.chave === i.chave)
+          const cor = b?.cor ?? "#85a7ff"
+          const noAr = i.noAr
+          const tocando = noAr && grande === i.id
           const janela =
             i.tipo === "imagem"
               ? `<img src="${API}/vitrine/${esc(i.id)}" alt="" />`
               : i.tipo === "video"
-                ? `<video src="${API}/vitrine/${esc(i.id)}" muted loop playsinline ${noAr ? "autoplay" : "controls"} preload="metadata"></video>`
+                ? `<video src="${API}/vitrine/${esc(i.id)}" muted loop playsinline controls preload="metadata"></video>`
                 : i.tipo === "som"
-                  ? `<div class="som-previa"><span aria-hidden="true">♪</span>${noAr ? `<small>tocando na live: use o tocador abaixo</small>` : `<audio src="${API}/vitrine/${esc(i.id)}" controls preload="metadata"></audio><small>esse player toca só no seu fone</small>`}</div>`
+                  ? `<div class="som-previa"><span aria-hidden="true">♪</span>${tocando ? `<small>tocando na live: use o tocador abaixo</small>` : `<audio src="${API}/vitrine/${esc(i.id)}" controls preload="metadata"></audio><small>esse player toca só no seu fone</small>`}</div>`
                 : `<iframe src="${esc(i.url)}" loading="lazy" tabindex="-1" title="Prévia"></iframe>`
           return `
         <li class="previa ${noAr ? "no-ar" : ""}" data-id="${esc(i.id)}" style="--c: ${esc(cor)}">
           <div class="janela">${janela}</div>
           <span class="titulo">${noAr ? '<span class="selo">NO AR</span>' : ""}${esc(i.titulo)}</span>
-          ${noAr && (i.tipo === "som" || i.tipo === "video") ? TOCADOR : ""}
-          <span class="de">${esc(i.rotulo || "Bancada")} · ${{ imagem: "imagem", video: "vídeo", som: "som", pagina: "página" }[i.tipo]} · ${haQuanto((Date.now() - i.em) / 1000)}${i.tipo === "pagina" ? " · ao vivo: mostra o que a página mostrar" : ""}</span>
+          ${tocando && (i.tipo === "som" || i.tipo === "video") ? TOCADOR : ""}
+          <span class="de">${esc(b ? nomeDa(b) : `${i.rotulo || "Bancada"} (fora da oficina)`)} · ${{ imagem: "imagem", video: "vídeo", som: "som", pagina: "página" }[i.tipo]} · ${haQuanto((Date.now() - i.em) / 1000)}${i.tipo === "pagina" ? " · ao vivo: mostra o que a página mostrar" : ""}</span>
           <span class="linha">
-            ${noAr ? `<button type="button" data-f="tirar">Tirar do ar</button>` : `<button type="button" class="primario" data-f="mostrar">Pôr no ar</button>`}
+            ${noAr ? "" : `<button type="button" class="primario" data-f="mostrar" ${b ? "" : "disabled"} title="No bloco da bancada dela">Pôr no ar</button>`}
+            ${tocando ? "" : `<button type="button" data-f="destacar" ${b ? "" : "disabled"} title="Grande na tela; som e vídeo tocam">Destacar</button>`}
+            ${noAr ? `<button type="button" data-f="tirar">Tirar do ar</button>` : ""}
             <button type="button" data-f="descartar">Descartar</button>
           </span>
         </li>`
         })
-        .join("") || `<li class="mudo">Nenhuma prévia. Peça pro anfitrião: "Placar, manda uma prévia pra vitrine".</li>`
+        .join("") || `<li class="mudo">Nenhuma prévia. Peça na própria sessão: "manda uma prévia pra vitrine da Oficina".</li>`
     desenharTocador()
     // a page drawn at 1920×1080, shrunk to the window
     for (const f of lista.querySelectorAll("iframe")) f.style.setProperty("--k", String(f.parentElement.clientWidth / 1920 || 0.2))
@@ -1206,40 +611,62 @@ export function montarPainelOficina(raiz) {
     mandar({ acao: "vitrine", vitrine: f, id })
   })
 
+  // ---------- the benches' names and roadmap items ----------
+  const itemDe = (id) => (id && [...(vista.roadmap?.proximos ?? []), ...(vista.roadmap?.lancados ?? [])].find((x) => x.id === id)) || null
+  /** As it shows on the live. */
+  const nomeDa = (b) => (b ? itemDe(b.item)?.titulo ?? (b.rotulo || "Bancada") : "")
+  function opcoesDeItem(atual) {
+    const { proximos = [], lancados = [] } = vista.roadmap ?? {}
+    const grupo = (nome, itens) => (itens.length ? `<optgroup label="${nome}">${itens.map((x) => `<option value="${esc(x.id)}" ${x.id === atual ? "selected" : ""}>${esc(x.titulo)}</option>`).join("")}</optgroup>` : "")
+    const em = (st) => proximos.filter((x) => x.status === st)
+    return `<option value="">Fora do roadmap (só o nome)</option>${grupo("Fazendo agora", em("agora"))}${grupo("Em seguida", em("proximo"))}${grupo("Ideias", em("ideia"))}${grupo("Melhorando o que já saiu", lancados)}`
+  }
+  /** The one that's big: the picked one or, none picked or it hidden, the first shown. */
+  function destacada(b, config) {
+    const vistas = config.filter((x) => !x.oculta)
+    return vista.mosaico?.layout !== "grade" && b === (vistas.find((x) => x.chave === vista.destacada) ?? vistas[0])
+  }
+
   function desenhar() {
     if (!vista) return
-    desenharConversa()
     desenharVitrine()
     const config = vista.configBancadas ?? []
-    const naCena = vista.bancadas ?? []
     const sessoes = vista.sessoes ?? []
-    $("contagem").textContent = `${config.length} de 6 bancadas`
+    $("contagem").textContent = `${config.length} de 6`
     $("vazia").hidden = config.length > 0
     $("cortina").setAttribute("aria-pressed", String(!!vista.cortina))
     $("cortina").textContent = vista.cortina ? "Abrir a oficina" : "Fechar a oficina"
-    desenharCamera(config)
-    desenharChamados(config, naCena, sessoes)
+    for (const t of raiz.querySelectorAll(".planos .tile")) t.setAttribute("aria-checked", String(t.dataset.layout === vista.mosaico?.layout))
+    $("obs").textContent = !vista.cenas ? "a cena não está aberta" : !obs ? "sem a senha do OBS: vídeo toca na página" : !obs.pronto ? "OBS desconectado" : ""
+    videoNoObs()
+    desenharChamados(config, sessoes)
 
     // the benches: an input being typed in keeps its text and focus
     const foco = document.activeElement?.closest?.(".bancada")?.dataset.chave
     const lista = $("bancadas")
-    if (foco && lista.querySelector(`[data-chave="${CSS.escape(foco)}"] input:focus`)) {
+    if (foco && lista.querySelector(`[data-chave="${CSS.escape(foco)}"] :is(input[type=text], select):focus`)) {
       // only the lines under it change
       for (const li of lista.children) li.querySelector(".quem").innerHTML = quem(li.dataset.chave)
     } else {
       lista.innerHTML = config
         .map(
           (b, i) => `
-        <li class="bancada" data-chave="${esc(b.chave)}" style="--c: ${esc(b.cor)}">
+        <li class="bancada ${b.oculta ? "fora-da-tela" : ""}" data-chave="${esc(b.chave)}" style="--c: ${esc(b.cor)}">
           <span class="faixa"></span>
-          <input type="text" value="${esc(b.rotulo)}" maxlength="40" placeholder="Nome na tela" aria-label="Nome da bancada na tela" />
+          <span class="quem">${quem(b.chave)}</span>
           <span class="botoes">
-            <button type="button" data-f="subir" title="Mais para a esquerda" ${i === 0 ? "disabled" : ""}>↑</button>
-            <button type="button" data-f="descer" title="Mais para a direita" ${i === config.length - 1 ? "disabled" : ""}>↓</button>
+            <button type="button" data-f="subir" title="Mais pro começo" aria-label="Mais pro começo" ${i === 0 ? "disabled" : ""}>↑</button>
+            <button type="button" data-f="descer" title="Mais pro fim" aria-label="Mais pro fim" ${i === config.length - 1 ? "disabled" : ""}>↓</button>
             <button type="button" data-f="tirar" title="Tira da oficina (a sessão continua aberta)">Tirar</button>
           </span>
+          <select data-f="item" aria-label="Item do roadmap nesta bancada">${opcoesDeItem(b.item)}</select>
+          ${itemDe(b.item) ? "" : `<input type="text" class="campo-nome" value="${esc(b.rotulo)}" maxlength="40" placeholder="Nome na tela" aria-label="Nome da bancada na tela" />`}
+          <span class="acoes">
+            <button type="button" data-f="destacar" aria-pressed="${destacada(b, config)}" title="Esta fica grande">Destacar</button>
+            <button type="button" data-f="ocultar" aria-pressed="${!!b.oculta}" title="Some da tela, sem sair da oficina">${b.oculta ? "Escondida" : "Esconder"}</button>
+            <button type="button" data-f="liberar" aria-pressed="${!!b.liberada}" title="As prévias dela (imagem, vídeo e som) vão pro ar sem te perguntar, por 8 horas. Página continua pedindo.">${b.liberada ? "Prévias liberadas" : "Liberar prévias"}</button>
+          </span>
           <span class="cores">${(vista.cores ?? []).map((c) => `<button type="button" data-cor="${esc(c)}" style="--c: ${esc(c)}" aria-pressed="${c === b.cor}" aria-label="Cor ${esc(c)}"></button>`).join("")}</span>
-          <span class="quem">${quem(b.chave)}</span>
         </li>`,
         )
         .join("")
@@ -1247,10 +674,9 @@ export function montarPainelOficina(raiz) {
 
     function quem(chave) {
       const s = sessoes.find((x) => x.chave === chave)
-      // the scene's view carries no session keys: its benches are in the same order as Luan's
-      const c = naCena[config.findIndex((b) => b.chave === chave)]
-      if (!s) return `sessão fechada · <b>a bancada fica vazia</b>`
-      const fazendo = c?.estado === "trabalhando" ? ESTACOES[c.estacao] ?? c.estacao : ESTADOS[c?.estado ?? s.estado] ?? s.estado
+      const estado = config.find((b) => b.chave === chave)?.estado
+      if (!s) return `sessão fechada · <b>aparece como pausada</b>`
+      const fazendo = estado === "trabalhando" ? ESTACOES[s.estacao] ?? s.estacao : ESTADOS[estado] ?? s.estado
       return `<b>${esc(s.nome)}</b>${s.cerebro === "codex" ? `<span class="cerebro">CODEX</span>` : ""} · ${esc(fazendo)} · ${haQuanto(s.visto)}`
     }
 
@@ -1283,10 +709,10 @@ export function montarPainelOficina(raiz) {
 
   // ---------- sessions waiting for him ----------
   let chamadosAntes = ""
-  function desenharChamados(config, naCena, sessoes) {
+  function desenharChamados(config, sessoes) {
     const lista = sessoes
-      .filter((s) => s.estado === "esperando" || (s.bancada >= 0 && naCena[s.bancada]?.estado === "esperando"))
-      .map((s) => ({ chave: s.chave, rotulo: s.bancada >= 0 ? config[s.bancada]?.rotulo ?? "" : "", nome: s.nome, desde: s.visto }))
+      .filter((s) => s.estado === "esperando")
+      .map((s) => ({ chave: s.chave, rotulo: s.bancada >= 0 ? nomeDa(config[s.bancada]) : "", nome: s.nome, desde: s.visto }))
     const json = JSON.stringify(lista.map((c) => [c.chave, c.rotulo, c.nome, Math.floor(c.desde / 60)]))
     if (json === chamadosAntes) return
     chamadosAntes = json
@@ -1309,7 +735,12 @@ export function montarPainelOficina(raiz) {
     const cor = ev.target.closest("button[data-cor]")?.dataset.cor
     if (cor) return mandar({ acao: "bancada", chave, cor })
     const f = ev.target.closest("button[data-f]")?.dataset.f
+    const b = (vista.configBancadas ?? []).find((x) => x.chave === chave)
     if (f === "tirar") return mandar({ acao: "tirar", chave })
+    // highlighted again goes back to the grid
+    if (f === "destacar") return mandar(destacada(b, vista.configBancadas) ? { acao: "mosaico", layout: "grade" } : { acao: "mosaico", destaque: chave, ...(vista.mosaico?.layout === "grade" ? { layout: "destaque" } : {}) })
+    if (f === "ocultar") return mandar({ acao: "bancada", chave, oculta: !b?.oculta })
+    if (f === "liberar") return mandar({ acao: "bancada", chave, liberada: !b?.liberada })
     if (f === "subir" || f === "descer") {
       const chaves = (vista.configBancadas ?? []).map((b) => b.chave)
       const i = chaves.indexOf(chave)
@@ -1322,6 +753,11 @@ export function montarPainelOficina(raiz) {
   // a label goes out when the field is left or on Enter
   $("bancadas").addEventListener("change", (ev) => {
     const li = ev.target.closest(".bancada")
+    if (li && ev.target.matches("select")) {
+      const item = ev.target.value || null
+      ev.target.blur()
+      return mandar({ acao: "bancada", chave: li.dataset.chave, item })
+    }
     if (li && ev.target.matches('input[type="text"]')) mandar({ acao: "bancada", chave: li.dataset.chave, rotulo: ev.target.value })
   })
   $("bancadas").addEventListener("keydown", (ev) => ev.key === "Enter" && ev.target.matches("input") && ev.target.blur())
@@ -1363,85 +799,33 @@ export function montarPainelOficina(raiz) {
 
   $("cortina").onclick = () => mandar({ acao: "cortina", fechada: !vista?.cortina })
 
-  // ---------- the camera: the studio, or only the workshop (a panorama or one bench followed) ----------
-  const seguidaAgora = () => {
-    const i = vista?.plano?.seguir ?? -1
-    return i >= 0 ? (vista.configBancadas ?? [])[i]?.chave ?? null : null
-  }
-  function desenharCamera(config) {
-    const oficina = vista.plano?.modo === "oficina"
-    const seguida = seguidaAgora()
-    const no = { estudio: !oficina, panorama: oficina && !seguida }
-    for (const t of raiz.querySelectorAll(".planos .tile")) t.setAttribute("aria-checked", String(no[t.dataset.plano]))
-    // the benches' cards: redrawn only when the benches change, their state lines and the pick updated in place
-    const lista = $("seguir")
-    const chave = config.map((b) => `${b.chave}|${b.rotulo}|${b.cor}`).join(",")
-    if (lista.dataset.chave !== chave) {
-      lista.dataset.chave = chave
-      lista.innerHTML = config
-        .map(
-          (b, i) =>
-            `<button type="button" role="radio" class="tile alvo cortado" data-chave="${esc(b.chave)}" style="--c: ${esc(b.cor)}"><span class="dentro cortado"><span class="cabeca"></span><b>${esc(b.rotulo || `Claudinho ${i + 1}`)}</b><span class="na-tela">seguindo</span><small></small></span></button>`,
-        )
-        .join("")
-    }
-    $("rotulo-seguir").hidden = !config.length
-    for (const [i, t] of [...lista.children].entries()) {
-      t.setAttribute("aria-checked", String(oficina && t.dataset.chave === seguida))
-      const b = vista.bancadas?.[i]
-      t.querySelector("small").textContent = !b || b.estado === "ausente" ? "sessão fechada" : b.estado === "trabalhando" ? ESTACOES[b.estacao] ?? "trabalhando" : ESTADOS[b.estado] ?? b.estado
-    }
-    aplicarNoObs()
-    videoNoObs()
-  }
   raiz.querySelector(".planos").addEventListener("click", (ev) => {
-    const t = ev.target.closest(".tile")
-    if (t) mandar(t.dataset.plano === "estudio" ? { acao: "plano", modo: "estudio" } : { acao: "plano", modo: "oficina", seguir: null })
-  })
-  $("seguir").addEventListener("click", (ev) => {
-    const t = ev.target.closest(".tile")
-    if (!t) return
-    // the followed one again goes back to the panorama
-    mandar({ acao: "plano", modo: "oficina", seguir: t.getAttribute("aria-checked") === "true" ? null : t.dataset.chave })
+    const layout = ev.target.closest(".tile")?.dataset.layout
+    if (layout) mandar({ acao: "mosaico", layout })
   })
 
-  // his cut-out camera off in OBS while only the workshop shows (the scene and ?frente hide the rest themselves)
   const senhaObs = new URLSearchParams(location.hash.slice(1)).get("obs")
-  const obs = senhaObs ? conectarObs(senhaObs, { aoMudar: () => ((aplicado = null), (videoAplicado = undefined), aplicarNoObs(), videoNoObs()) }) : null
-  let aplicado = null
-  let aplicando = false
-  async function aplicarNoObs() {
-    const comLuan = !vista?.plano?.semLuan
-    $("camera-obs").textContent = !obs ? "sem a senha do OBS: ligue e desligue o Filtros na mão" : !obs.pronto ? "OBS desconectado" : comLuan ? "" : "sua câmera fora da tela"
-    if (!obs?.pronto || aplicando || aplicado === comLuan) return
-    aplicando = true
-    try {
-      const item = await obs.pedir("GetSceneItemId", { sceneName: "Oficina", sourceName: "Filtros" })
-      if (item && (await obs.pedir("SetSceneItemEnabled", { sceneName: "Oficina", sceneItemId: item.sceneItemId, sceneItemEnabled: comLuan }))) aplicado = comLuan
-    } finally {
-      aplicando = false
-    }
-    if (obs.pronto && aplicado !== !vista?.plano?.semLuan) setTimeout(aplicarNoObs, 5000)
-  }
+  const obs = senhaObs ? conectarObs(senhaObs, { aoMudar: () => ((videoAplicado = undefined), (lugarAplicado = 0), videoNoObs()) }) : null
 
-  // A video on the vitrine plays in OBS's own media source, "Oficina · Vídeo", over the vitrine's screen (2026-12-15:
-  // on the air, a video inside the page froze on one second in OBS's browser, as the Campeonato's plays had; the same
-  // file played anywhere else). This dock points it at the preview, shows or hides it, and the player drives it.
+  // The highlighted video, in OBS's own media source under the page: this dock points it at the preview, places it in the
+  // page's window and tells the server, which has the page open its hole; the player drives it. Over, it starts again
+  // without its sound, unless he paused it.
   const VIDEO_OBS = "Oficina · Vídeo"
   let videoAplicado // the address put in it ("" none), undefined until known
   let videoAplicando = false
+  let lugarAplicado = 0 // the window (`janela.n`) it was put in
   let videoItem = null
   let videoEstado = null // the player's view, from OBS's GetMediaInputStatus
   let videoVolume = 1
   function videoNoAr() {
-    const v = vista?.vitrine
-    const i = v?.itens?.find((x) => x.id === v.noAr)
-    return i?.tipo === "video" ? i : null
+    const j = vista?.janela
+    return (j && vista.vitrine?.itens?.find((x) => x.id === j.id && x.tipo === "video")) || null
   }
   async function videoNoObs() {
     const i = videoNoAr()
     const url = i?.windows ?? ""
-    if (!obs?.pronto || videoAplicando || videoAplicado === url) return
+    const j = i ? vista.janela : null
+    if (!obs?.pronto || videoAplicando || (videoAplicado === url && lugarAplicado === (j?.n ?? 0))) return
     videoAplicando = true
     try {
       videoItem ??= (await obs.pedir("GetSceneItemId", { sceneName: "Oficina", sourceName: VIDEO_OBS }))?.sceneItemId ?? null
@@ -1455,13 +839,23 @@ export function montarPainelOficina(raiz) {
         await obs.pedir("SetInputVolume", { inputName: VIDEO_OBS, inputVolumeMul: 1 })
       }
       if (!url && atual) await obs.pedir("SetInputSettings", { inputName: VIDEO_OBS, inputSettings: { local_file: "" } })
+      if (j)
+        await obs.pedir("SetSceneItemTransform", {
+          sceneName: "Oficina",
+          sceneItemId: videoItem,
+          sceneItemTransform: { positionX: j.x, positionY: j.y, alignment: 5, boundsType: "OBS_BOUNDS_SCALE_INNER", boundsAlignment: 0, boundsWidth: j.w, boundsHeight: j.h },
+        })
       await obs.pedir("SetSceneItemEnabled", { sceneName: "Oficina", sceneItemId: videoItem, sceneItemEnabled: !!url })
       if (url && atual !== url) await obs.pedir("TriggerMediaInputAction", { inputName: VIDEO_OBS, mediaAction: "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART" })
       videoAplicado = url
+      lugarAplicado = j?.n ?? 0
+      if (j) setTimeout(() => mandar({ acao: "janela", n: j.n }), 250)
     } finally {
       videoAplicando = false
     }
-    if (obs.pronto && videoAplicado !== url) setTimeout(videoNoObs, 3000)
+    // it moved or changed meanwhile, or OBS refused
+    const agora = videoNoAr()
+    if (obs.pronto && (videoAplicado !== (agora?.windows ?? "") || lugarAplicado !== (agora ? vista.janela.n : 0))) setTimeout(videoNoObs, videoAplicado === url ? 0 : 3000)
   }
   // where it is, for the player's bar
   setInterval(async () => {
@@ -1470,6 +864,11 @@ export function montarPainelOficina(raiz) {
     const st = await obs.pedir("GetMediaInputStatus", { inputName: VIDEO_OBS })
     if (!st) return
     videoEstado = { id: i.id, tipo: "video", volume: videoVolume, ouvindo: true, tempo: (st.mediaCursor ?? 0) / 1000, duracao: (st.mediaDuration ?? 0) / 1000, tocando: st.mediaState === "OBS_MEDIA_STATE_PLAYING", acabou: st.mediaState === "OBS_MEDIA_STATE_ENDED" || st.mediaState === "OBS_MEDIA_STATE_STOPPED" }
+    if (st.mediaState === "OBS_MEDIA_STATE_ENDED") {
+      videoVolume = 0
+      await obs.pedir("SetInputVolume", { inputName: VIDEO_OBS, inputVolumeMul: 0 })
+      await obs.pedir("TriggerMediaInputAction", { inputName: VIDEO_OBS, mediaAction: "OBS_WEBSOCKET_MEDIA_INPUT_ACTION_RESTART" })
+    }
     desenharTocador()
   }, 500)
   /** The player's command: to OBS for a video, else to the scene through the server. */

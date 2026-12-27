@@ -432,12 +432,14 @@
       // order goes by each one's Σ as of a checkpoint (when they come in, when the Σ API first answers for them, and every
       // REORDENA_MS), so Σ ticking up minute by minute never reshuffles the stand; whoever loses their seat sinks away.
       const ATIVO_MS = 90000
+      let emDestaque = null // their login (?cena=conversa: destaque/destaque.js)
       const REORDENA_MS = 10 * 60000
       const ordem = (a, b) => (b.login === CHANNEL) - (a.login === CHANNEL) || b.sigmaOrdem - a.sigmaOrdem || a.desde - b.desde
       const agindo = (p, agora) => agora - (p.agiu ?? 0) < ATIVO_MS
       function arrumar() {
         const agora = Date.now()
-        const todos = [...pessoas.values()].sort(ordem)
+        // Whoever is in the Conversa's spotlight is off the stand meanwhile.
+        const todos = [...pessoas.values()].filter((p) => p.login !== emDestaque).sort(ordem)
         const sentados = todos.slice(0, stand.capacidade)
         // Who talked or acted without a seat, the most recent first, each in the seat of the lowest-Σ quiet one.
         for (const c of todos.slice(stand.capacidade).filter((p) => agindo(p, agora)).sort((a, b) => b.agiu - a.agiu)) {
@@ -713,6 +715,16 @@
           if (origin !== location.origin || !data?.torcida) return
           const { torcida: tipo, autor, sim, placa } = data
           if (tipo === "ativo") return stand.pausar(!sim)
+          // The Conversa's spotlight takes someone off their seat (null gives them back): where their head was goes back,
+          // on this page, or null when they weren't on the stand.
+          if (tipo === "destaque") {
+            const login = data.login ?? null
+            const onde = login && naArquibancada.has(login) ? stand.onde(login) : null
+            const r = document.getElementById("arquibancada").getBoundingClientRect()
+            emDestaque = login
+            arrumar()
+            return parent.postMessage({ destaque: login, onde: onde && { x: r.left + onde.x, y: r.top + onde.y } }, location.origin)
+          }
           if (tipo === "gol") {
             stand.evento("gol", { placa: "GOOOL!" })
             const p = autor && pessoas.get(autor)
@@ -888,6 +900,8 @@
           }
           chegar(login, tags["display-name"] || login)
           ativar(login)
+          // The Conversa's spotlight offers the latest to talk first (the Sala dock).
+          if (CENA === "conversa" && !BOTS.has(login)) parent.postMessage({ falou: login, nome: tags["display-name"] || login }, location.origin)
           if (trailing.startsWith("!")) {
             if (PALPITE.test(trailing)) palpitar(login, tags["display-name"] || login, tags.id, trailing)
             comando(login, trailing)
