@@ -25,6 +25,9 @@
 // GET /sigma.txt?login=a&nome=A is public, plain text: someone's Σ, rank and lives in a line of chat (texto.mjs), the
 // chat bot's !sigma, which StreamElements asks with the login and display name of whoever typed it (or of who they
 // named: !sigma @fulano) and shows as it comes, so every answer, even a wrong login, is a 200 with a line to say.
+// GET /origem.txt, the same way, is !origem: where their Σ came from (public/stream/sigma.js, `origens`).
+// Part of a total is also kept by where it came from, for that: `deVitorias` (the viewers' matches) and `deBolao` (the
+// bolão and the prizes by hand), since 2026-12-27.
 // The ball duel's records (duelo.mjs keeps the score): POST /duelo comes from the duel overlay with the key, once per
 // fight shown while the stream is on; GET /duelos is public, the ranking and the latest fights, and GET
 // /duelos?login=a someone's record and their latest fights; GET /duelo.txt?login=a&nome=A is the chat bot's !duelo,
@@ -69,7 +72,7 @@ import * as Pareamento from "./pareamento.mjs"
 import { chaveDaLive, DIA, diasGuardados, livesDaPessoa, MES, minutoDaLive, minutoNaHistoria, numerosDaLive, quemAssistiu, torcidaDoMes } from "./lives.mjs"
 import { marcar, real, SINAIS, temSinal } from "./reais.mjs"
 import { chaveDoId, ID, planoDeRenomear } from "./renomear.mjs"
-import { textoSigma } from "./texto.mjs"
+import { textoOrigem, textoSigma } from "./texto.mjs"
 
 const db = DynamoDBDocumentClient.from(new DynamoDBClient({}))
 const T = process.env.TABLE
@@ -82,6 +85,11 @@ const BUSCAS = 8
 // The crowd overlay credits the chat once a minute: whoever got one of the last few is still there.
 const PRESENTE = 2
 const MINIJOGOS = "muanlartins.com.br/canal/minijogos"
+// Where Σ that aren't a live's came from, kept beside the total: added in the same write as them. Minutes and lives have
+// their own counts already, and a Pix's is `doado`.
+const ORIGEM = { vitorias: "deVitorias", bolao: "deBolao" }
+const darSigma = (login, n, origem) =>
+  db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: `ADD sigma :n, ${ORIGEM[origem]} :n`, ExpressionAttributeValues: { ":n": n } }))
 const lista = (l) => [...new Set(l.map((x) => String(x).toLowerCase()))].filter((x) => LOGIN.test(x)).slice(0, 100)
 const diaDe = (t) => new Date(t).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
 
@@ -139,6 +147,9 @@ const publico = (i, canal, hoje) => ({
   lives: i.lives ?? 0,
   sequencia: sequenciaAgora(i, canal, hoje),
   recorde: Math.max(i.recorde ?? 0, i.sequencia ?? 0),
+  // Where part of them came from, for sigma.js's `origens`; never a Pix (GET /eu's `doado`, theirs alone).
+  vitorias: i.deVitorias ?? 0,
+  bolao: i.deBolao ?? 0,
 })
 
 // Who is calling, with their Twitch token issued to this site's app.
@@ -234,6 +245,8 @@ async function presenca(event) {
         }),
       ),
   )
+  // Each live's first minute counts the wins again from the draws kept: the ones from before `deVitorias` was.
+  if (canal.ultima !== hoje) await contarVitorias().catch((e) => console.error("vitorias", e.name, e.message))
   const reais = logins.filter((l) => real(itens[l]) || falou.has(l)).length
   // The live's own numbers (lives.mjs), apart: whatever goes wrong there is only logged.
   try {
@@ -250,6 +263,20 @@ async function presenca(event) {
     console.error("live", hoje, e.name, e.message)
   }
   return out(200, { creditados: creditados.length })
+}
+
+/** Sets each viewer's `deVitorias` to what the draws kept for good say they won; their Σ don't change. */
+async function contarVitorias() {
+  const ids = [...((await ler([Disputas.INDICE]))[Disputas.INDICE]?.ids ?? [])]
+  const disputas = Object.values(await lerTodos(ids.map(Disputas.chave))).map((i) => i.disputa)
+  const vitorias = Object.entries(Disputas.vitoriasPorLogin(disputas)).filter(([l]) => l !== DONO)
+  const itens = await lerTodos(vitorias.map(([l]) => l))
+  await Promise.all(
+    vitorias
+      .map(([login, v]) => [login, v * Pareamento.SIGMA_VITORIA])
+      .filter(([login, n]) => itens[login]?.sigma >= n && itens[login].deVitorias !== n)
+      .map(([login, n]) => db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: "SET deVitorias = :n", ExpressionAttributeValues: { ":n": n } }))),
+  )
 }
 
 // --- Who each viewer is: their Twitch id (renomear.mjs) ------------------------------------------------------------
@@ -558,8 +585,7 @@ const pareamento = {
       throw e
     }
   },
-  somar: (logins, n) =>
-    Promise.all(logins.map((login) => db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: "ADD sigma :n", ExpressionAttributeValues: { ":n": n } })))),
+  somar: (logins, n, origem) => Promise.all(logins.map((login) => darSigma(login, n, origem))),
   // A draw kept for good (disputas.mjs): its item, and its id in "#disputas". Trouble here never fails the dock.
   async arquivar(sorteio, extra) {
     try {
@@ -603,15 +629,18 @@ export async function handler(event) {
     const canal = itens[CANAL] || {}
     return out(200, Object.fromEntries(logins.filter((l) => itens[l]).map((l) => [l, publico(itens[l], canal, hoje)])))
   }
-  if (metodo === "GET" && caminho === "/sigma.txt") {
+  if (metodo === "GET" && (caminho === "/sigma.txt" || caminho === "/origem.txt")) {
     const q = event.queryStringParameters || {}
     const login = String(q.login || "").trim().replace(/^@/, "").toLowerCase()
     const exibido = String(q.nome || "").trim().replace(/^@/, "")
     const texto = (body) => ({ statusCode: 200, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }, body })
-    if (!LOGIN.test(login)) return texto("Pra ver os seus Σ: !sigma. Os de alguém: !sigma @fulano.")
+    const origem = caminho === "/origem.txt"
+    if (!LOGIN.test(login)) return texto(origem ? "Pra ver de onde vieram os seus Σ: !origem. Os de alguém: !origem @fulano." : "Pra ver os seus Σ: !sigma. Os de alguém: !sigma @fulano.")
     if (login === DONO) return texto("O muanlartins não junta Σ: eles são de quem assiste.")
     const itens = await ler([login, CANAL])
-    return texto(textoSigma(exibido.toLowerCase() === login ? exibido : login, itens[login] && publico(itens[login], itens[CANAL] || {}, hoje)))
+    const nome = exibido.toLowerCase() === login ? exibido : login
+    const dados = itens[login] && publico(itens[login], itens[CANAL] || {}, hoje)
+    return texto(origem ? textoOrigem(nome, login, dados) : textoSigma(nome, dados))
   }
   if (metodo === "GET" && caminho === "/pessoa") {
     const login = String(event.queryStringParameters?.login || "").trim().replace(/^@/, "").toLowerCase()
@@ -752,7 +781,7 @@ export async function handler(event) {
     const login = String(c?.login ?? "").toLowerCase()
     const n = Math.round(Number(c?.sigma))
     if (!LOGIN.test(login) || login === DONO || login === CANAL || !(n >= 1 && n <= 50)) return out(400, {})
-    await db.send(new UpdateCommand({ TableName: T, Key: { login }, UpdateExpression: "ADD sigma :n", ExpressionAttributeValues: { ":n": n } }))
+    await darSigma(login, n, "bolao")
     console.log("premio", login, n, String(c?.motivo ?? "").slice(0, 80))
     return out(200, { login, sigma: n })
   }

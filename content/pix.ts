@@ -221,6 +221,7 @@ export const mural = {
   you: { pt: "você", en: "you" },
   livesUnit: { pt: "live|lives", en: "live|lives" },
   /** The audience's numbers, computed from everyone who has watched. */
+  originsTitle: { pt: "De onde vêm os Σ", en: "Where the Σ come from" },
   statsTitle: { pt: "Quem vem às lives", en: "Who comes to the lives" },
   avgLive: { pt: "Tempo médio por live", en: "Average time per live" },
   avgLiveHint: { pt: "de cada pessoa, nas lives que veio", en: "per person, in the lives they came to" },

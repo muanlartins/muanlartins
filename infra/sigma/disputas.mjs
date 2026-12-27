@@ -42,6 +42,17 @@ export const conta = (d) => !!d && !d.refeito && d.partidas.some((p) => p.venced
 /** The kept draws that show, newest first. */
 export const publicas = (lista) => lista.filter(conta).sort((x, y) => String(y.em).localeCompare(String(x.em)))
 
+/**
+ * The matches each viewer won in the kept draws (`lista`), by login: what their wins' Σ come from. The draws taken back
+ * (`refeito`) gave none, and a match someone went through alone (a bye) isn't kept.
+ */
+export function vitoriasPorLogin(lista) {
+  const r = {}
+  for (const d of lista)
+    if (d && !d.refeito) for (const p of d.partidas) if (p.vencedor !== null) for (const l of d.times[p.vencedor]?.logins ?? []) r[l] = (r[l] ?? 0) + 1
+  return r
+}
+
 const inteiro = (x, max) => (Number.isInteger(Number(x)) && Number(x) >= 0 && Number(x) <= max ? Number(x) : 0)
 
 /**

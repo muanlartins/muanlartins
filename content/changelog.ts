@@ -838,6 +838,7 @@ export const SHIPPED: Shipped[] = [
     text: "Cada minuto de live vale Σ, que nunca se gasta e vira ranque na arquibancada e medalhas no perfil.",
     href: "/perfil",
     media: [media("sigma", "Os Σ e as medalhas na página da leila_m_30: 598 Σ, 6 horas, 6 lives, 5 seguidas e as medalhas com o próximo nível")],
+    credits: [{ by: "exp0nja", about: "Ver de onde vieram os Σ de cada um" }],
   },
   {
     id: "lives",

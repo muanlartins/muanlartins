@@ -1175,7 +1175,7 @@ export function sigmaDoBolao(antes, depois) {
     const n = (d.get(l) ?? 0) - (a.get(l) ?? 0)
     if (n) por.set(n, [...(por.get(n) ?? []), l])
   }
-  return [...por].map(([n, logins]) => ({ logins, n }))
+  return [...por].map(([n, logins]) => ({ logins, n, de: "bolao" }))
 }
 
 /**
@@ -1311,7 +1311,7 @@ export function voltar(estado, id) {
   const entrou = new Set(depois.filter((l) => !lista.some((i) => i.login === l)))
   const saiu = lista.filter((i) => !depois.includes(i.login) && !estado.inscritos.some((x) => x.login === i.login))
   const inscritos = [...estado.inscritos.filter((i) => !entrou.has(i.login)), ...saiu].slice(0, MAX_INSCRITOS)
-  const sigma = (passo.sigma ?? []).map((x) => ({ logins: x.logins, n: -x.n }))
+  const sigma = (passo.sigma ?? []).map((x) => ({ ...x, n: -x.n }))
   return { estado: { ...estado, sorteio, inscritos, anteriores: anteriores ?? estado.anteriores, historico: resto }, sigma, passo }
 }
 
@@ -1435,7 +1435,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
     if (acao === "voltar") {
       const r = voltar(e, corpo.id ? String(corpo.id) : null)
       if (r.erro) return r
-      mexer = r.sigma.map((x) => ({ logins: x.logins.filter((l) => l !== dono), n: x.n }))
+      mexer = r.sigma.map((x) => ({ ...x, logins: x.logins.filter((l) => l !== dono) }))
       desfeito = r.passo
       return r
     }
@@ -1605,7 +1605,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
   }
   const r = await mudar(tabela, fn, agora)
   if (r.erro) return [400, { erro: r.erro }]
-  for (const m of mexer) if (m.logins.length) await tabela.somar(m.logins, m.n)
+  for (const m of mexer) if (m.logins.length) await tabela.somar(m.logins, m.n, m.de ?? "vitorias")
   // Every draw kept for good as it changes (disputas.mjs): the one on screen, the one a redraw replaced (marked), and
   // the one a rematch or Encerrar put away.
   if (tabela.arquivar && acao !== "palpites") {

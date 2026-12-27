@@ -5,6 +5,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import { Torcedor3D } from "@/components/site/fan/torcedor-3d"
 import { FansTree } from "@/components/site/pix/fans-tree"
 import { BadgeChips } from "@/components/site/profile/badges"
+import { channelStats, SigmaOrigins } from "@/components/site/profile/sigma-origins"
 import { shortDate } from "@/components/site/ranked/format"
 import { BarList, cardClass, EmptyState, ErrorLine, Ranking, Section, Skeleton } from "@/components/site/ui"
 import { ViewerName } from "@/components/site/viewer/viewer-name"
@@ -392,6 +393,12 @@ export function Audience({ S }: { S: Sigma | null }) {
           }))}
         />
       </Section>
+
+      {S && (
+        <Section title={text.originsTitle}>
+          <SigmaOrigins S={S} stats={channelStats(people)} />
+        </Section>
+      )}
 
       <Section title={text.statsTitle}>
         <div className="space-y-8">
