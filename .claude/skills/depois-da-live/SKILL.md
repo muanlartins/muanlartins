@@ -412,7 +412,7 @@ what keeps it from being the 11-18 montage:
    pauses, ≤ -60 dB; `!` lines say where none was found, and any hook edge that cuts a word) and the chapters (the
    first is the hook's, "Abertura"); then `--apply` (it renders the hook first): ~8 min per video (NVENC),
    ~4 GB, `Videos\Lives\<date>\Cortes\<date> <nome>.mp4`, and `content/videos/<date>-<nome>.json` for YouTube (id empty,
-   description with the chapters, Epic's disclaimer and links, `publish_at` from the roteiro's `publicar`), and its
+   one sentence of description, Twitch, the chapters, Epic's disclaimer, `publish_at` from the roteiro's `publicar`), and its
    captions beside the video (`<date> <nome>.srt`: the hook's captions as written, the live's transcript in each
    match's piece, the outro's words; `--legendas` writes only them for a video already made, `--registro` only the
    YouTube record; `--saida <folder>` writes a preview there and no record). Each match
@@ -475,8 +475,9 @@ plus 0.6 s); Luan picked that over leaving it or starting the match late.
    no link). `--pagina` plans the stretches from Live.mp4's microphone: run it before the day is `--done`.
 2. (A file he uploaded in Studio himself still works: `live.py <date> --video <id>`, or the id in the record.)
 3. `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
-   title, description (his summary, the game's line, Twitch first among the links and the Discord right after, chapters, the date, three
-   hashtags), tags (the game's, plus mode, rank, agents and maps played), thumbnail (thumb.py's `.jpg` over
+   title (`youtube.title`: the thumbnail's words, then "| Rocket League ao vivo"), description (`youtube.description`, one
+   short sentence of his, then Twitch, the chapters and #rocketleague: Luan, 2026-12-27, "The copy is his" in the
+   `estudio` skill; without it, the old long one), tags (the game's, plus mode, rank, agents and maps played), thumbnail (thumb.py's `.jpg` over
    build.py's `.png`), **public** (`PRIVACY`; scheduled instead when `youtube.publish_at` holds it back, 2c), the game's playlist ("Rocket League ao vivo", "Valorant ao vivo":
    made the first time it's missing, kept as public as the videos), captions. Per game in `GAMES` in `youtube.py`
    (any other game: `game_of`, from `content/diversos.json`).
