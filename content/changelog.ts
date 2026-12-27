@@ -115,13 +115,6 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "retrospectiva",
-    status: "proximo",
-    tag: "site",
-    title: "Retrospectiva 2026",
-    text: "O seu ano na torcida, no estilo Wrapped: suas lives, horas, Σ, duelos e corridas.",
-  },
-  {
     id: "celeste-videos",
     status: "ideia",
     tag: "videos",
@@ -146,6 +139,16 @@ export const UPCOMING: Upcoming[] = [
 
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
+  {
+    id: "retrospectiva",
+    date: "2026-12-27",
+    tag: "site",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Retrospectiva 2026",
+    text: "O seu ano na torcida em telas pra passar e uma imagem pra compartilhar: lives, horas, Σ, duelos e corridas.",
+    href: "/retrospectiva",
+    media: [media("retrospectiva", "Três telas da Retrospectiva: desde quando a pessoa está na torcida, a imagem do ano pra compartilhar e as horas de live")],
+  },
   {
     id: "ringue",
     date: "2026-12-25",
@@ -193,6 +196,19 @@ export const SHIPPED: Shipped[] = [
     title: "Cortina entre as cenas",
     text: "As cenas em 3D só carregam quando entram, atrás de uma cortina que mostra o que vem aí e quem está chegando.",
     media: [media("cortina", "A cortina entre as cenas: \"A seguir: Festa\", o passo do carregamento numa barra e os nomes de quem está chegando")],
+  },
+  {
+    id: "festa",
+    date: "2026-12-17",
+    tag: "live",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Festa da torcida",
+    text: "Uma casa em 3D com a torcida inteira dentro: piscina, sinuca, pista de dança, churrasco, e você escolhe pelo chat aonde ir.",
+    credits: [{ by: "leila_m_30" }],
+    media: [
+      media("festa", "Dois torcedores conversando dentro da piscina, com a varanda e a rede da casa atrás", { video: true }),
+      media("festa-sala", "A sala da casa vista de cima, com o sofá, a TV e gente em volta"),
+    ],
   },
   {
     id: "tribunal",
