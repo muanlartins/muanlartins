@@ -15,6 +15,8 @@ its abilities do, through the engine's pieces), its particle systems (`efeitos.j
 cues (`sons.json`). `filtros/index.js` lists the folders in the dock's order. Sage (`filtros/sage/`) is the one to
 copy.
 
+- For a character replacing the camera, see `filtros/torcedor/` and the engine's `substituiCamera`. Keep drawing
+  even without tracking and request `expressoes` with `rosto` for the face's blendshapes.
 - **The look comes with the filter** (`filtros/visuais.js`: a model's hair and clothes on him). A Valorant agent's
   is the game's own model, extracted read-only like its abilities; another game's, its official model (Celeste's
   Madeline and Badeline: Celeste 64's public `Content/Models`), placed by numbers (`modo: "fixo"`) and fitted on a

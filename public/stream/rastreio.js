@@ -45,8 +45,10 @@ async function load({ cpu, which, gestos }) {
       )
     if (which.includes("corpo"))
       jobs.push(make(ImageSegmenter, "image_segmenter/selfie_segmenter_landscape/float16/latest/selfie_segmenter_landscape.tflite", { outputConfidenceMasks: true, outputCategoryMask: false }, d).then((t) => (out.corpo = t)))
+    // The blendshapes stay on from the start: they cost nothing measurable, and turning them on or off with setOptions
+    // rebuilds the whole graph, which stopped the tracking for 2 to 4 s on each change of filter (2026-12-27).
     if (which.includes("rosto"))
-      jobs.push(make(FaceLandmarker, "face_landmarker/face_landmarker/float16/1/face_landmarker.task", { numFaces: 1, outputFacialTransformationMatrixes: true }, d).then((t) => (out.rosto = t)))
+      jobs.push(make(FaceLandmarker, "face_landmarker/face_landmarker/float16/1/face_landmarker.task", { numFaces: 1, outputFacialTransformationMatrixes: true, outputFaceBlendshapes: true }, d).then((t) => (out.rosto = t)))
     if (which.includes("ombros"))
       jobs.push(make(PoseLandmarker, "pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", { numPoses: 1 }, d).then((t) => (out.ombros = t)))
     await Promise.all(jobs)
@@ -111,7 +113,10 @@ function track({ bitmap, t, quer }) {
       time("rosto", () => {
         const r = tasks.rosto.detectForVideo(bitmap, t)
         const mat = r.facialTransformationMatrixes?.[0]
-        return mat ? { matrix: Array.from(mat.data), landmarks: r.faceLandmarks?.[0] || null } : null
+        if (!mat) return null
+        const face = { matrix: Array.from(mat.data), landmarks: r.faceLandmarks?.[0] || null }
+        if (quer.expressoes) face.expressoes = Object.fromEntries((r.faceBlendshapes?.[0]?.categories ?? []).map(c => [c.categoryName, c.score]))
+        return face
       })
     }
     if (quer.ombros && tasks.ombros) {
