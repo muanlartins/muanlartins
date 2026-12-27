@@ -7,12 +7,9 @@
  "som": "eu",
  "linear": true,
  "legenda_manual": true,
- "titulo": {"linhas": ["Vai tomar bump", "Mas quem?"], "de": 3307.9, "ate": 2997.9, "y": 1070, "tamanho": 104},
+ "titulo": {"linhas": ["Vai tomar bump", "Mas quem?"], "de": 2994.9, "ate": 2998.6, "y": 1070, "tamanho": 104},
  "trechos": [
-  {"de": 3307.9, "ate": 3308.85, "camera": "jogo", "seco": true, "som": "jogo"},
-  {"de": 2994.9, "ate": 3003.0, "camera": "jogo", "seco": true},
-  {"de": 3004.4, "ate": 3005.6, "camera": "jogo", "seco": true},
-  {"de": 3007.45, "ate": 3009.85, "camera": "jogo", "seco": true},
+  {"de": 2994.9, "ate": 3011.1, "camera": "jogo", "seco": true},
   {"de": 3301.05, "ate": 3315.0, "camera": "jogo", "seco": true}
  ],
  "palavras": [
@@ -26,7 +23,11 @@
   [3000.93, 3001.29, "É"],
   [3001.29, 3001.66, "o"],
   [3001.66, 3002.6, "fake!"],
+  [3003.2, 3003.36, "É"],
+  [3003.36, 3003.51, "o"],
+  [3003.51, 3003.92, "fake!"],
   [3004.47, 3005.15, "Fake!"],
+  [3006.0, 3006.74, "Fake!"],
   [3007.5, 3007.8, "Bumpei"],
   [3007.8, 3007.9, "o"],
   [3007.9, 3008.12, "cara"],
@@ -38,6 +39,11 @@
   [3008.97, 3009.07, "o"],
   [3009.07, 3009.49, "challenge"],
   [3009.49, 3009.75, "aqui."],
+  [3009.8, 3009.92, "O"],
+  [3009.92, 3010.22, "outro"],
+  [3010.22, 3010.43, "foi"],
+  [3010.43, 3010.64, "pra"],
+  [3010.64, 3010.95, "cima."],
   [3301.17, 3301.39, "Não"],
   [3301.39, 3301.85, "consegui"],
   [3301.85, 3302.16, "pegar"],
@@ -64,14 +70,8 @@
   [3311.93, 3312.16, "dava."]
  ],
  "impactos": [
-  {
-   "em": 3307.9,
-   "trecho": 0,
-   "onde": "jogo",
-   "soco": {"z": 1.12, "entra": 0, "segura": 1.3, "sai": 1, "centro": [540, 1080]}
-  },
-  {"em": 3000.7, "trecho": 1, "flash": "quente", "forca": 0.22, "onde": "jogo"},
-  {"em": 3312.9, "trecho": 4, "flash": "quente", "forca": 0.22, "onde": "jogo"}
+  {"em": 3000.7, "trecho": 0, "flash": "quente", "forca": 0.22, "onde": "jogo"},
+  {"em": 3312.9, "trecho": 1, "flash": "quente", "forca": 0.22, "onde": "jogo"}
  ],
  "sons": [],
  "capa": {"modelo": "rosto", "reacao": "desconfiado", "texto": "VAI TOMAR BUMP|MAS QUEM?", "variante": "noite"}

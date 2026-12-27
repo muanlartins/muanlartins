@@ -239,12 +239,26 @@ tudo isso", "hooks simples bem trabalhados e o conteúdo do rocket league em si 
 
 **The shape:**
 
-1. **A taste, 2 s at most.** A sliver of the ending that raises the question and gives nothing away: cut before the
-   ball goes in, and with the scoreboard out of the picture (an `impactos` "soco" of 1.12 centred on [540, 1080] pushes
-   it off the top). The title is over it: a question or the stakes, two short lines ("4 A 3 PRA ELES / DÁ PRA VIRAR?").
-2. **Straight into the action**, from there on in the live's order, always. No introduction, no going back.
+1. **The title is the hook** (Luan, 2026-12-27, on the first seven: "talvez o nosso hook seja o próprio título do vídeo,
+   e a gente apenas ignore esses hooks de 2 segundos"). No taste of the ending first: two seconds of something else,
+   then the video, read as unrelated. The title goes over the first seconds: a question or the stakes, two short lines
+   ("4 A 3 PRA ELES / DÁ PRA VIRAR?"), and **it must be about what's on screen and what he says there** ("Meu parceiro é
+   de que rank?" over his own play was about nothing in it).
+2. **Straight into the action**, in the live's order, always. No introduction, no going back.
 3. **The ending whole**, with his reaction, and the **CTA** over its last 1.8 s: "lives na ttv/muanlartins". Nothing
    after it; "acessa meu site" is gone.
+
+**The cuts are cohesive** ("tomar muito cuidado com os cortes, pra que eles sejam coesos. Isso vale para todos"):
+
+- **The fewest cuts, none if it fits.** "ouro" and "dribles" of 12-13 are one stretch each: the play and what he says of
+  it are already in order. A cut only drops dead time, where the game itself changes (a replay's end, a kickoff).
+- **A play from its start.** If he comments on it ("acabei com esses caras na moral"), the whole play he's talking about
+  is there first, and his whole comment after it. Better one play whole than three pieces of three.
+- **A sentence to its end, and the thought too:** listen past the cut for the rest of it ("…ele tem esse benefício, né?
+  Nesse tipo de jogada eu não vou dar um double commit, e aí eu acabo sobrando no meio"). If the live's scene changes
+  while he's still talking, `"filtro": false` keeps his camera (Câmera.mkv) on top through it.
+- **What he announces is shown.** "Preciso de um momento de respiração" is followed by the Respiração scene: camera
+  `"respiracao"` puts its circle on top and the game going on below (the mate tied it meanwhile).
 
 **25 to 40 s, nearer 25.** Never a part 1 and part 2. A lone goal without a story isn't a reel.
 

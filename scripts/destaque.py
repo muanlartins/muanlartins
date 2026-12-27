@@ -17,7 +17,8 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   his mic first (`bordas`: "seco" keeps one as written) and each after the first coming in with its "entrada"
   (`transitions`: "whip", the default, "zoom", "flash" or "seco"). "camera" says which scene the live showed, so
   where his camera was: "jogo" (the game scenes' small box), "conversa" (Conversa or Fim: big), "terapia" (the
-  breathing scene's box: "Terapia" until 2026-12-01, "Respiração" since), "consultorio" (the therapist's "Terapia"
+  breathing scene's box: "Terapia" until 2026-12-01, "Respiração" since), "respiracao" (the same scene since
+  December, his circle and "Inspira…" on top and the game going on below), "consultorio" (the therapist's "Terapia"
   since 2026-12-01: its left side taken as it is, the camera's box at (48, 64, 960, 540) with the Freud filter and the
   patient's head under it, `CONSULTORIO`; below it by default the scene's right side, `CONSULTORIO_BAIXO`: the
   diploma, the clock and the couch), "campeonato" (the narrated Campeonato scene since 2026-12-01: the game whole,
@@ -143,6 +144,9 @@ TERAPIA_HIDE = (0, 0, 360, 400)  # in that crop: his camera's box and the site's
 TERAPIA_FILL = 1000  # …with the live's background from x 1000 (between the text and the chat)
 LANCE = (476, 0, 1389, 1080)  # Lance ruim's zoomed camera on the live, around his face
 CONSULTORIO = (0, 140, 1030, 802)  # the therapist's Terapia (2026-12-01 on): his camera's box and the patient below it
+# the Respiração scene since 2026-12: the circle with his camera and "Inspira…" under it, taken as the live showed them
+RESPIRACAO = (465, 175, 990, 770)
+DA_LIVE = {"lance": None, "consultorio": CONSULTORIO, "respiracao": RESPIRACAO}  # tops cropped from the live itself
 CONSULTORIO_BAIXO = [1030, 0, 890, 1080]  # …and the rest of the scene: the diploma, the clock, the couch
 CONVERSA_BOX = (*CONVERSA, 1280, 720)  # Conversa and Fim
 CAMPEONATO_BOX = (40, 770, 480, 270)  # the Campeonato scene's camera, the whole camera at ×0.375 (2026-12-04's final)
@@ -285,7 +289,7 @@ def synced(live, game, camera, table, trechos, work, fallback=CAMERA_LAG):
     sync = {part: tuple(np.median(np.array(v), axis=0)) for part, v in measured.items()}
     cams = {}
     for t in trechos:
-        if t["camera"] == "consultorio" or (t["camera"] == "lance" and lower(t) != "palco"):
+        if t["camera"] in ("consultorio", "respiracao") or (t["camera"] == "lance" and lower(t) != "palco"):
             continue
         a = t["de"]
         key = f"{a:.2f}-camera"
@@ -349,8 +353,8 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
     cam_in = "1:v" if cam_at is not None else None
     game_in = f"{inputs.count('-i') - 1}:v" if below == "jogo" else None
     graph = []
-    if kind in ("lance", "consultorio"):
-        lx, ly, lw, lh = LANCE if kind == "lance" else CONSULTORIO
+    if kind in DA_LIVE:
+        lx, ly, lw, lh = DA_LIVE[kind] or LANCE
         uses["live"].append(f"crop={lw}:{lh}:{lx}:{ly},scale={W}:{CAM_H}:flags=lanczos[cam]")
     else:
         boxes = {"jogo": box, "conversa": CONVERSA_BOX, "terapia": TERAPIA_BOX, "var": VAR_BOX,
@@ -388,7 +392,7 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
         for label, use in zip(labels, uses[name]):
             if use is not None:
                 graph.append(f"[{label}]{use}")
-    if kind not in ("lance", "consultorio"):
+    if kind not in DA_LIVE:
         # in a framed live's game scene the box shows only the camera's middle: the short keeps to it (clipe.py)
         if kind == "jogo" and box == PALCO and recorte == CAM_CROP:
             recorte = PALCO_RECORTE

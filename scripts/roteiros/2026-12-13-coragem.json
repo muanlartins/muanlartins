@@ -7,11 +7,10 @@
  "som": "eu",
  "linear": true,
  "legenda_manual": true,
- "titulo": {"linhas": ["Tô com coragem", "Até quando?"], "de": 3436.4, "ate": 3413.6, "y": 1070, "tamanho": 104},
+ "titulo": {"linhas": ["Tô com coragem", "Até quando?"], "de": 3409.9, "ate": 3413.6, "y": 1070, "tamanho": 104},
  "trechos": [
-  {"de": 3436.4, "ate": 3437.5, "camera": "jogo", "seco": true, "som": "jogo"},
-  {"de": 3410.9, "ate": 3421.05, "camera": "jogo", "seco": true},
-  {"de": 3430.95, "ate": 3445.55, "camera": "jogo", "seco": true}
+  {"de": 3409.9, "ate": 3421.95, "camera": "jogo", "seco": true},
+  {"de": 3431.05, "ate": 3445.55, "camera": "jogo", "seco": true}
  ],
  "palavras": [
   [3414.66, 3415.04, "Agora"],
@@ -47,13 +46,7 @@
   [3445.08, 3445.3, "ver."]
  ],
  "impactos": [
-  {
-   "em": 3436.4,
-   "trecho": 0,
-   "onde": "jogo",
-   "soco": {"z": 1.12, "entra": 0, "segura": 1.3, "sai": 1, "centro": [540, 1080]}
-  },
-  {"em": 3414.35, "trecho": 1, "flash": "quente", "forca": 0.22, "onde": "jogo"}
+  {"em": 3414.35, "trecho": 0, "flash": "quente", "forca": 0.22, "onde": "jogo"}
  ],
  "sons": [],
  "capa": {"modelo": "rosto", "reacao": "roendo-unha", "texto": "TÔ COM CORAGEM|ATÉ QUANDO?", "variante": "pb"}
