@@ -757,20 +757,17 @@ export const channel = {
     },
     shipped: {
       title: { pt: "Já saiu", en: "Out" },
-      /** "{n} novidades em {d} dias". */
-      summary: { pt: "{n} novidades em {d} dias.", en: "{n} releases in {d} days." },
-      /** The filters' label. */
-      filter: { pt: "Categoria", en: "Category" },
-      all: { pt: "Tudo", en: "All" },
-      /** The filter for what the crowd suggested or told about. */
-      community: { pt: "Da torcida", en: "From the crowd" },
-      day: { pt: "Dia", en: "Day" },
-      date: { pt: "Data", en: "Date" },
+      /** "{n} novidades em {f} frentes". */
+      summary: { pt: "{n} novidades em {f} frentes, com o que melhorou em cada uma.", en: "{n} releases on {f} fronts, with what got better in each." },
+      /** A front's button: everything in it, or only the latest again. */
+      more: { pt: "Ver tudo ({n})", en: "See all ({n})" },
+      less: { pt: "Mostrar menos", en: "Show less" },
+      /** An entry that left the live or the site stopped following. */
+      retired: { pt: "Aposentado em {d}", en: "Retired on {d}" },
       idea: { pt: "Ideia de", en: "Idea by" },
       reported: { pt: "Avisou", en: "Reported by" },
       see: { pt: "Ver", en: "See" },
       watch: { pt: "Assistir", en: "Watch" },
-      none: { pt: "Nada nessa categoria ainda.", en: "Nothing in this category yet." },
     },
   },
 

@@ -1,0 +1,33 @@
+name: Congelar a Retrospectiva
+
+# The Retrospectiva 2026 reads its numbers live. Once, after the year's last live (2027-01-01, 3h in Brasília), this
+# keeps them in the repo (scripts/congelar_retrospectiva.mjs) and publishes the site with them. A push made with the
+# workflow's own token doesn't start Deploy, so it's started here. Cron has no year: later years find it frozen.
+on:
+  schedule:
+    - cron: "0 6 1 1 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  congelar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/congelar_retrospectiva.mjs
+      - name: Commit and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add public/retrospectiva-2026 content/retrospectiva.ts
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Freeze the Retrospectiva 2026's numbers"
+          git pull --rebase origin main
+          git push origin HEAD:main
+          gh workflow run deploy.yml --ref main
