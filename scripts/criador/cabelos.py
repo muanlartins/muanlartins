@@ -471,6 +471,25 @@ def coque_alto(m):
     coque(m, p + n * 0.032 * U, 0.042)
 
 
+def coque_com_risca(m):
+    """Coque alto com mechas recolhidas, risca à esquerda e duas pontas soltas."""
+    calota(m, linha_padrao(69, 106, 135), folga=.008)
+    p, n = superficie(direcao(180, 23))
+    coque(m, p + n * .032 * U, .055, lobos=9)
+    for lado in (-1, 1):
+        for j, (az, el) in enumerate(((85, 104), (69, 99), (50, 89), (37, 84), (21, 81))):
+            mecha_curta(m,(-15 + lado*4, 10+j*7), (lado*az-7,el),.023,
+                        .014+.002*j, desvio=lado*(12-j*4))
+        mecha_curta(m, (-14, 37), (lado*16-9, 87), .008, .016, desvio=-lado*4)
+        for j, az in enumerate((61, 69)):
+            mecha(m,lado*az,72,.105-j*.018,.014-j*.005,.007,
+                  rumo=Vector((lado*.18,-.08,-1)),rigidez=.38,curva=.34*lado,
+                  margem=.014,afasta=.006)
+        for j in range(5):
+            mecha_curta(m, (lado*(87+j*18), 104+j*4), (lado*(148+7*j), 27),
+                        .022,.008,desvio=lado*12,mat=int(j in (1,4)))
+
+
 def black(m):
     nuvem(m, 0.045, linha_padrao(76, 102, 126), bolhas=8, amp=0.014)
 
@@ -948,6 +967,7 @@ ESTILOS = {
     "cabelo-medio": dict(nome="Chanel", f=medio, padrao=True),
     "cabelo-longo": dict(nome="Longo", f=longo, padrao=True, estilo="feminino"),
     "cabelo-rabo": dict(nome="Rabo de cavalo", f=rabo, padrao=True, estilo="feminino"),
+    "coque-com-risca": dict(nome="Coque com risca", f=coque_com_risca),
     "cabelo-coque": dict(nome="Coque", f=coque_alto, padrao=True, estilo="feminino"),
     "cabelo-black": dict(nome="Black power", f=black, padrao=True),
     "cabelo-cachos": dict(nome="Cachos", f=cachos, padrao=True),
