@@ -163,7 +163,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "destaque-conversa",
     date: "2026-12-27",
-    tag: "live",
+    front: "torcida",
     // TODO(Luan): rascunho da linha, revisar
     title: "Personagem em destaque",
     text: "Na Conversa, o personagem de alguém salta da arquibancada e aparece grandão em 3D do lado da minha câmera.",
