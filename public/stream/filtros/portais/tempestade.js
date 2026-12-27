@@ -1,0 +1,161 @@
+// Same coordinates as the portal gesture, in picture heights, y down.
+import { universo } from "./universo.js"
+
+export const tempestade = /* glsl */ `
+vec3 cena(vec2 uv);
+` + universo + /* glsl */ `
+uniform sampler2D reino, uPlate;
+uniform vec3 uPlateFix;
+uniform float idade, descarga, uPlateOk;
+uniform bool mascara;
+uniform vec4 olhoE, olhoD;
+uniform vec2 alvo, ombroE, ombroD;
+const vec3 gelo = vec3(.22,.64,1.);
+vec2 videoUV(vec2 p) { return vec2(p.x/tamanho.x,1.-p.y); }
+
+// Multiscale displacement along a discharge. Pinned at both electrodes.
+// Distance is measured to each short piece, including nearly horizontal ones.
+float desvio(float h, float seed) {
+  return (poeira(vec2(h*5.,seed))-.5)*.31 +
+         (poeira(vec2(h*17.,seed+9.))-.5)*.13 +
+         (poeira(vec2(h*47.,seed+6.))-.5)*.061 +
+         (poeira(vec2(h*117.,seed-3.))-.5)*.024;
+}
+vec2 percurso(vec2 de, vec2 ate, float h, float seed) {
+  vec2 eixo = ate-de;
+  return de+eixo*h+vec2(-eixo.y,eixo.x)*desvio(h,seed)*min(1.,min(h,1.-h)*10.);
+}
+vec3 arco(vec2 p, vec2 de, vec2 ate, float seed, float esp) {
+  vec2 v = ate-de;
+  float t = dot(p-de,v)/max(.00001,dot(v,v));
+  if (t<-.025 || t>1.025 || segmento(p,de,ate)>.29*length(v)+.036) return vec3(0.);
+  float x = clamp(floor(t*92.),0.,91.)/92.;
+  vec2 l = percurso(de,ate,x,seed), r = percurso(de,ate,x+1./92.,seed);
+  float d = segmento(p,l,r)/esp;
+  return vec3(.76,.93,1.)*exp(-d*710.)*1.85 + gelo*exp(-d*169.) + vec3(.07,.28,1.)*exp(-d*46.)*.42;
+}
+vec3 raio(vec2 p, vec2 de, vec2 ate, float seed, float esp) {
+  vec3 rgb = arco(p,de,ate,seed,esp);
+  for(int i=0;i<5;i++) {
+    float n = float(i);
+    float t = .13+n*.156;
+    vec2 origem = percurso(de,ate,t,seed);
+    float lado = mod(n,2.)*2.-1.;
+    vec2 destino = origem + vec2(lado*(.068+.16*alea(vec2(n,seed))),.05+.15*alea(vec2(seed,n)));
+    rgb += arco(p,origem,destino,seed+n+3.,esp*.38)*.78;
+  }
+  return rgb;
+}
+vec3 olhar(vec2 p, vec4 olho, vec2 eixo) {
+  if (olho.z<.001 || olho.w<.001) return vec3(0.);
+  vec2 q = p-olho.xy;
+  vec2 d = abs(vec2(dot(q,eixo),dot(q,vec2(-eixo.y,eixo.x))))/olho.z;
+  float luz = clamp(olho.w/olho.z*3.5,0.,1.);
+  float lente = length(vec2(d.x,d.y*olho.z/olho.w));
+  float nucleo = 1.-smoothstep(.56,1.12,lente);
+  float r = length(d);
+  return luz*(nucleo*vec3(.95,1.,1.) + gelo*(1.22*exp(-r*.87)+.72*exp(-d.y*22.-d.x*.39))
+              + vec3(.05,.25,1.)*.55*exp(-r*.48));
+}
+// NVIDIA Broadcast replaces the room with the blue plate. Its current edge
+// follows hair and moving fingers more closely than the slower body mask.
+float recorte(vec2 uv, vec3 cor) {
+  float chave = 1.-smoothstep(.045,.20,cor.b-max(cor.r,cor.g));
+  float fundo = smoothstep(.072,.19,distance(cor,texture2D(uPlate,camUv(uv)).rgb+uPlateFix));
+  if (!mascara) return chave*mix(1.,fundo,uPlateOk);
+  float m = smoothstep(.13,.85,maskAt(uv,1.));
+  if (uPlateOk<.5) return m;
+  float perto = smoothstep(.012,.16,maskAt(uv,4.));
+  return max(chave*perto,m)*fundo;
+}
+float chuva(vec2 p, float z) {
+  // Lines projected from successive planes. The nearer drops fall faster.
+  vec2 grid = vec2((p.x+p.y*.24)*78.,p.y*9.5-tempo*11.)/z;
+  vec2 cel = floor(grid);
+  float n = alea(cel+z*5.);
+  vec2 d = fract(grid)-vec2(.16+.68*alea(cel),.5);
+  return step(.78,n)*exp(-abs(d.x)*33.-abs(d.y)*8.)*n;
+}
+float forca() {
+  if (descarga<0.) return 0.;
+  return smoothstep(0.,.07,descarga)*(1.-smoothstep(.42,1.26,descarga));
+}
+vec3 cena(vec2 uv) {
+  vec2 p = uv*tamanho;
+  vec2 v = videoUV(p);
+  vec3 cam = texture2D(uCam,camUv(v)).rgb;
+  if (idade<0.) return cam;
+  float abrir = smoothstep(.0,.38,idade);
+  float expandir = smoothstep(.82,2.64,idade);
+  float poder = smoothstep(1.38,2.45,idade);
+  float carga = forca();
+  vec2 foco = mix(a.xy,tamanho*.5,expandir);
+  vec2 q = p-foco;
+  float r = a.z*abrir + 1.27*expandir;
+  float borda = abs(length(q)-r);
+  float janelaAberta = 1.-smoothstep(r-.008,r+.008,length(q));
+  // The palace is visible through the small aperture before the whole
+  // panorama opens. Keep the building's proportions as the field widens.
+  vec2 enquadrado = vec2(.232,.35)+q/tamanho*.77;
+  vec2 mundo = mix(enquadrado,uv,expandir);
+  vec3 fundo = texture2D(reino,clamp(vec2(mundo.x,1.-mundo.y),.001,.999)).rgb;
+  float luzCeu = .16*pow(max(0.,sin(tempo*1.28)),9.) + carga*.45;
+  float nevoa = poeira(p*4.2+vec2(tempo*.16,0.)) * poeira(p*10.+vec2(tempo*.09,0.));
+  fundo += gelo*(luzCeu*(1.-uv.y)*(.25+nevoa) + nevoa*.31*smoothstep(.63,1.,uv.y));
+  fundo += vec3(.57,.8,1.)*(chuva(p,.54)+chuva(p,.92))*.48;
+  float eco = .64*pow(max(0.,cos(tempo*1.62-.04)),48.);
+  if (eco>.01) fundo += eco*raio(p,vec2(1.38,-.04),vec2(1.49,.40),floor(tempo*.258+.5)+11.,.53);
+  float pessoa = recorte(v,cam);
+  vec3 cor = mix(cam,fundo,janelaAberta);
+  float halo = exp(-borda*14.)*abrir;
+  if (abrir>.01 && r<1.23) cor += aro(q,r,1.)*abrir;
+  float energia = poder*(.36+.16*sin(tempo*3.)+carga*.47);
+  float bordaCorpo = mascara ? 1.-smoothstep(.17,.93,maskAt(v,4.)) : 0.;
+  vec3 pele = cam;
+  pele.b -= janelaAberta*max(0.,pele.b-max(pele.r,pele.g)-.055);
+  pele *= mix(vec3(1.),vec3(.77,.89,1.11),poder);
+  pele += ouro*halo*.41 + gelo*(.21*energia + .54*poder*bordaCorpo + carga*.24*exp(-length(p-alvo)*2.));
+  cor = mix(cor,pele,pessoa);
+  if (poder>.01) {
+    vec2 eixo = olhoD.xy-olhoE.xy;
+    if(length(eixo)>.025) {
+      eixo = normalize(eixo);
+      cor += (olhar(p,olhoE,eixo)+olhar(p,olhoD,eixo))*poder*(.80+.1*sin(tempo*4.)+carga*.33);
+    }
+    float seed = floor(tempo*7.);
+    if (ombroD.x>ombroE.x+.08) {
+      float w = ombroD.x-ombroE.x;
+      for (int i=0;i<2;i++) {
+        float s = i==0 ? -1. : 1.;
+        vec2 ombro = i==0 ? ombroE : ombroD;
+        vec2 de = ombro+vec2(-s*.22,-.095)*w;
+        vec2 ate = ombro+vec2(s*.14,.33)*w;
+        float potencia = .44+.26*sin(tempo*4.1+s)+carga*.35;
+        cor += arco(p,de,ombro,seed+s,.66)*potencia*poder;
+        cor += arco(p,ombro,ate,seed+21.+s,.84)*potencia*poder;
+      }
+    }
+    if(carga>.001) {
+      float lado = alvo.x<tamanho.x*.5 ? -1. : 1.;
+      vec2 origem = vec2(alvo.x+.14*lado,-.09);
+      cor += raio(p,origem,alvo,seed+2.,1.45)*carga;
+      vec2 d = p-alvo;
+      cor += (vec3(.75,.94,1.)*exp(-length(d)*54.)*3. + gelo*exp(-length(d)*11.)
+              + gelo*exp(-abs(d.y)*290.-abs(d.x)*8.))*carga;
+      for (int i=0;i<6;i++) {
+        vec2 ponta = alvo+giro(float(i)*1.047+tempo*2.2)*vec2(.09+.03*sin(seed),0.);
+        cor += arco(p,alvo,ponta,seed+float(i),.62)*carga;
+      }
+    }
+    cor += gelo*chuva(p,1.54)*.21*poder;
+  }
+  return cor;
+}
+void main() {
+  vec2 uv = vec2(vUv.x,1.-vUv.y);
+  if (queda>=0.) {
+    vec4 c = colapso(uv*tamanho);
+    gl_FragColor = vec4(mix(cena(uv),c.rgb,c.a),1.);
+  } else gl_FragColor = vec4(cena(uv)+riscar(uv*tamanho),1.);
+}
+`

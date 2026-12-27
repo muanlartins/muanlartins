@@ -1,5 +1,6 @@
 // node --test scripts/portais.test.mjs
 import test from "node:test"
+import { criarViagem } from "../public/stream/filtros/portais/trovao.js"
 import assert from "node:assert/strict"
 import { criar, filtros } from "../public/stream/filtros/portais/index.js"
 import { criarGesto, dedos, passagem, volta, W } from "../public/stream/filtros/portais/gesto.js"
@@ -139,4 +140,75 @@ test("a pair can collapse, but an open palm alone cannot trigger it", async (t) 
   f.atualizar(1100)
   assert.equal(f.estado.filtroPortais.portais.length, 0)
   assert.ok(f.estado.filtroPortais.queda > 0)
+})
+
+
+test("Trovão opens once, calls a bolt with a raised palm and requires release", () => {
+  const f = criarViagem(), e = f.estado
+  let t = 0
+  for (const p of circulo(-1)) f.ler([mao(p)], t += 35, false)
+  f.atualizar(t)
+  assert.ok(e.idade >= 0 && e.idade < .4)
+  assert.equal(e.queda, -1)
+  f.acao("raio", t)
+  assert.equal(e.alvo, null)
+  t += 2600
+  const h = mao({ x: 1.4, y: .1 })
+  h[16].y = h[20].y = h[8].y
+  for (let i = 0; i < 10; i++) f.ler([h], t += 32, false)
+  f.atualizar(t)
+  assert.ok(e.descarga >= 0 && e.descarga < .3)
+  assert.ok(Math.abs(e.alvo.x - 1.4) < .05)
+  assert.equal(e.som, "trovao")
+  f.ler([h], t += 2400, false)
+  f.atualizar(t)
+  assert.ok(e.descarga > 2)
+  f.ler([], t += 35)
+  f.ler([], t += 400)
+  f.ler([h], t += 35)
+  f.ler([h], t += 215)
+  f.atualizar(t)
+  assert.equal(e.descarga, 0)
+  f.acao("voltar", t)
+  f.atualizar(t += 1200)
+  assert.equal(e.idade, -1)
+  assert.equal(e.alvo, null)
+})
+
+test("Trovão keeps the wrong direction and the clockwise escape from the void", () => {
+  for (const espelho of [true, false]) {
+    const f = criarViagem(), e = f.estado
+    let t = 0
+    const sentido = espelho ? -1 : 1
+    for (const p of circulo(sentido)) f.ler([mao(p)], t += 35, espelho)
+    f.atualizar(t)
+    assert.ok(e.queda >= 0)
+    assert.equal(e.idade, -1)
+    assert.equal(e.som, "colapso")
+    f.atualizar(t += 6800)
+    assert.equal(e.som, "vazio")
+    for (const p of circulo(-sentido)) f.ler([mao(p)], t += 35, espelho)
+    f.atualizar(t)
+    assert.ok(e.volta >= 0)
+    f.atualizar(t += 2300)
+    assert.equal(e.queda, -1)
+    assert.equal(e.idade, -1)
+  }
+})
+
+test("Trovão buttons and emergency exit also work without landmarks", () => {
+  const f = criarViagem(), e = f.estado
+  f.acao("par", 0)
+  f.atualizar(2700)
+  assert.equal(e.idade, 2.7)
+  f.acao("raio", 2700)
+  f.atualizar(2900)
+  assert.equal(e.descarga, .2)
+  f.acao("colapso", 3000)
+  f.atualizar(4200)
+  assert.equal(e.som,"colapso")
+  f.acao("fechar", 4200)
+  assert.equal(e.queda, -1)
+  assert.equal(e.idade, -1)
+  assert.equal(e.som, null)
 })

@@ -1,0 +1,192 @@
+// ?modo=portais&destino=trovao. Keep the experiment local to this browser.
+import { criarGesto, dedos, W } from "./gesto.js"
+import { criarUniformes, traco } from "./desenho.js"
+import { criarSom } from "./som.js"
+import { tempestade } from "./tempestade.js"
+
+const centro = { x: W / 2, y: .5, r: .19 }
+const palma = h => ({ x: (h[0].x+h[9].x)/2, y: (h[0].y+h[9].y)/2 })
+
+// High open hand, wrist below fingertips. The sign used to draw must
+// never immediately fire a bolt when its circle closes.
+function erguida(h) {
+  if (h.length !== 21 || dedos(h)) return false
+  const p = palma(h)
+  return p.y < .49 && p.y > 0 && p.x > 0 && p.x < W &&
+    [8,12,16,20].filter(i => h[i].y < h[i-2].y && h[i].y < p.y-.035).length >= 3
+}
+
+export function criarViagem() {
+  const gesto = criarGesto()
+  const e = { pontos: gesto.pontos }
+  let inicio, fim, queda, retorno, raio, desde, baixo, armado
+  function limpar() {
+    gesto.limpar()
+    inicio = fim = queda = retorno = raio = desde = baixo = null
+    armado = true
+    Object.assign(e, { idade: -1, queda: -1, volta: -1, descarga: -1, sentido: 1,
+      portal: centro, centro, alvo: null, som: null })
+  }
+  limpar()
+  function acao(nome, now, p = centro) {
+    if (nome === "fechar") return limpar()
+    if (queda !== null) {
+      if (nome === "voltar" && retorno === null && now-queda >= 6400) {
+        retorno = now
+        e.centro = p
+        gesto.limpar()
+      }
+      return
+    }
+    if (nome === "colapso") {
+      queda = now
+      e.centro = p
+      gesto.limpar()
+    } else if (nome === "voltar" && inicio !== null && fim === null) {
+      fim = now
+      raio = null
+    } else if (nome === "par" && inicio === null) {
+      inicio = now
+      e.portal = p === centro ? { x: .35, y: .39, r: .223 } : p
+    } else if (nome === "raio" && inicio !== null && now-inicio >= 2280 && fim === null) {
+      if (raio !== null && now-raio < 1500) return
+      e.alvo = p === centro ? { x: 1.39, y: .605 } : p
+      raio = now
+      armado = false
+      desde = baixo = null
+    }
+  }
+  function ler(maos, now, espelho) {
+    if (fim !== null || retorno !== null || (queda !== null && now-queda < 6400)) return
+    const c = gesto.ler(maos, now, espelho)
+    if (c) {
+      if (!c.horario) acao("colapso", now, c)
+      else acao(inicio === null && queda === null ? "par" : "voltar", now, c)
+    }
+    if (queda !== null || inicio === null || now-inicio < 2280) return
+    const h = maos.find(erguida)
+    if (!h || e.pontos.length) {
+      desde = null
+      baixo ??= now
+      if (now-baixo > 320) armado = true
+      return
+    }
+    baixo = null
+    desde ??= now
+    if (armado && now-desde > 180) acao("raio", now, palma(h))
+    if (raio !== null && now-raio < 1200) e.alvo = palma(h)
+  }
+  function atualizar(now, espelho = false) {
+    gesto.expirar(now)
+    const pts = e.pontos
+    let area = 0
+    for (let i = 2; i < pts.length; i++) {
+      const a = pts[0], b = pts[i-1], c = pts[i]
+      area += (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x)
+    }
+    e.sentido = area*(espelho ? 1 : -1) < -.003 ? -1 : 1
+    if (inicio !== null) e.idade = (now-inicio)/1000
+    if (fim !== null) {
+      e.idade = Math.min((fim-inicio)/1000, 2.64)*(1-(now-fim)/1150)
+      if (now-fim >= 1150) return limpar()
+    }
+    if (raio !== null) e.descarga = (now-raio)/1000
+    if (queda !== null) {
+      e.queda = (now-queda)/1000
+      if (retorno !== null) {
+        e.volta = (now-retorno)/1000
+        e.idade = -1
+        if (e.volta > 2.2) return limpar()
+      }
+    }
+    if (queda !== null) e.som = retorno !== null ? "abrir" : e.queda < 6.4 ? "colapso" : pts.length ? "traco" : "vazio"
+    else if (fim !== null) e.som = "abrir"
+    else if (raio !== null && e.descarga < 2.6) e.som = "trovao"
+    else if (pts.length) e.som = "traco"
+    else e.som = inicio !== null && e.idade < 4 && raio === null ? "tempestade" : null
+  }
+  return { estado: e, ler, atualizar, acao, limpar }
+}
+
+export function criarTrovao(motor) {
+  const { THREE, uniforms, quad, VERT, GLSL_COMMON, toScreen, sfx } = motor
+  const viagem = criarViagem(), e = viagem.estado
+  const som = criarSom(sfx)
+  const mapa = p => {
+    const [x, y] = toScreen(p.x, p.y)
+    return { x: x*W, y: 1-y }
+  }
+  const u = {
+    ...uniforms, ...criarUniformes(THREE),
+    reino: { value: null }, mascara: { value: false },
+    idade: { value: -1 }, descarga: { value: -1 },
+    olhoE: { value: new THREE.Vector4() }, olhoD: { value: new THREE.Vector4() },
+    ombroE: { value: new THREE.Vector2() }, ombroD: { value: new THREE.Vector2() },
+    alvo: { value: new THREE.Vector2() },
+  }
+  const cena = quad(new THREE.ShaderMaterial({
+    vertexShader: VERT, fragmentShader: GLSL_COMMON+tempestade, uniforms: u, depthTest: false, depthWrite: false,
+  }))
+  let espelho = motor.q.has("webcam-espelhada")
+  let ultimoAviso = -Infinity
+  function olho(v, i, j, k, l) {
+    const lm = motor.faceLm
+    if (!motor.headSeen || !lm?.[l]) return v.set(0,0,0,0)
+    const [a,b,c,d] = [i,j,k,l].map(n => mapa(lm[n]))
+    const largura = Math.hypot(a.x-b.x,a.y-b.y)
+    const altura = Math.hypot(c.x-d.x,c.y-d.y)
+    v.set((a.x+b.x)/2,(c.y+d.y)/2,largura*.53,altura < largura*.105 ? 0 : altura*.66)
+  }
+  function desenhar(fase, r) {
+    if (fase !== "frente") return
+    u.tempo.value = performance.now()/1000
+    u.mascara.value = performance.now()-motor.mascaraEm < 420
+    u.idade.value = u.reino.value ? e.idade : -1
+    u.descarga.value = e.descarga
+    u.queda.value = e.queda
+    u.volta.value = e.volta
+    u.centro.value.set(e.centro.x,e.centro.y,e.centro.r)
+    u.a.value.set(e.portal.x,e.portal.y,e.portal.r,1)
+    traco(u,e.pontos,e.sentido)
+    olho(u.olhoE.value,33,133,159,145)
+    olho(u.olhoD.value,362,263,386,374)
+    const { left, right, seen } = motor.pose
+    if (seen) {
+      const [l,d] = left.x < right.x ? [left,right] : [right,left]
+      u.ombroE.value.set(l.x*W,1-l.y)
+      u.ombroD.value.set(d.x*W,1-d.y)
+    } else {
+      u.ombroE.value.set(0,0)
+      u.ombroD.value.set(0,0)
+    }
+    if (e.alvo) u.alvo.value.set(e.alvo.x,e.alvo.y)
+    r.renderer.render(cena,r.ortho)
+  }
+  return {
+    estado: { trovao: e },
+    ligar() {
+      if (!u.reino.value) new THREE.TextureLoader().load(new URL("./asgard.webp", import.meta.url).href,
+        t => { u.reino.value = t }, undefined, err => motor.fail("Asgard",err))
+    },
+    desligar() { viagem.limpar(); som.parar() },
+    quer: () => ({ maos: true, corpo: true, fundo: true, rosto: true, ombros: e.idade > 0 }),
+    maos: ({ landmarks = [] }, now) => viagem.ler(landmarks.map(h => h.map(mapa)),now,espelho),
+    acao: (nome, now) => viagem.acao(nome,now),
+    tecla(k) {
+      if (k === "r") viagem.acao("raio",performance.now())
+      if (k === "i") espelho = !espelho
+      if (sfx.ctx.state === "suspended") sfx.ctx.resume()
+    },
+    atualizar(now) {
+      viagem.atualizar(now,espelho)
+      som.soar(e.som)
+      if (window.parent !== window && now - ultimoAviso > 130) {
+        ultimoAviso = now
+        const { idade, queda } = e
+        window.parent.postMessage({ trovao: { idade, queda, espelho } }, location.origin)
+      }
+    },
+    desenhar,
+    hud: () => e.idade >= 0 ? "Asgard" : "Trovão",
+  }
+}

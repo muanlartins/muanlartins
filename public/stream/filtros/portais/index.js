@@ -18,6 +18,11 @@ export const filtros = [{
 const meio = { x: W / 2, y: .5, r: .19 }
 const vazio = 6.4
 export async function criar(motor) {
+  // Opt-in browser trial. No BroadcastChannel, scene changes or OBS events.
+  if (motor.q?.get("destino") === "trovao") {
+    const { criarTrovao } = await import("./trovao.js")
+    return criarTrovao(motor)
+  }
   const gesto = criarGesto(), som = criarSom(motor.sfx)
   const estado = {
     portais: [], pontos: gesto.pontos, sentido: 1, passagem: null,

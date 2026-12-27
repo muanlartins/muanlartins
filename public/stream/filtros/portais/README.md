@@ -17,3 +17,14 @@ A fonte **Portais** fica logo abaixo da Cortina nas cenas Conversa e Jogo. O pai
 Na pasta do projeto, confere a coleção com `python3 brand/twitch/obs.py --apply --dry-run`. Com OBS fechado, `python3 brand/twitch/obs.py --apply` atualiza a coleção. Ao reabrir, mantém o painel Filtros conectado. Testa nas duas cenas antes da live.
 
 Testes sem câmera com `node --test scripts/portais.test.mjs`.
+
+## Demo do Trovão
+
+Abre [Trovão](http://127.0.0.1:8126/stream/trovao.html) no navegador e permite o acesso à câmera. Pra usar a câmera sem os controles, abre [o filtro com o destino Trovão](http://127.0.0.1:8126/stream/filtros.html?modo=portais&destino=trovao). O endereço sem destino mantém os portais conectados. A demo roda só no navegador, sem enviar sinais ao OBS.
+
+- **P** ou um círculo horário abre a passagem. Depois de dois segundos e meio, o cenário toma a tela e os olhos acendem.
+- **R** chama o raio. Pra direcionar a descarga, ergue uma mão aberta acima do meio da imagem. Baixa a mão antes de chamar de novo.
+- **B** ou um círculo anti-horário começa o colapso. Quando sobrar só a galáxia, faz o círculo horário pra voltar.
+- **V** volta à câmera. **Esc** interrompe tudo. **I** troca a leitura do giro se a câmera estiver espelhada. O som depende de uma interação com a página.
+
+A prévia local usa um trecho de câmera gravado, com o traço e a descarga acionados por tempo. O botão da prévia lê `privado/trovao-previa.mp4`. O vídeo fica fora do repositório.

@@ -46,6 +46,13 @@ export function criarSom(sfx) {
     if (tipo === "colapso") {
       sopro(1400, 70, 6, .68, 0, 4.5)
       sopro(180, 55, 1.45, 1.7, 4.52)
+    } else if (tipo === "trovao") {
+      sopro(5900, 600, .24, .36, 0, .006)
+      sopro(310, 56, 1.9, 1.18, .045, .055)
+      sopro(140, 72, 2.28, .66, .28, .13)
+    } else if (tipo === "tempestade") {
+      sopro(3100, 310, 2.36, .38, 0, .21)
+      sopro(126, 62, 3.85, .8, 1.27, .39)
     } else if (tipo === "vazio") sopro(180, 110, 120, .075, 0, 5)
     else if (tipo === "traco") {
       sopro(3900, 1100, 3, .09)
