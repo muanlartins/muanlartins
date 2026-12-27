@@ -138,7 +138,11 @@ export interface Viewer extends SigmaStats {
 export async function loadAudience(): Promise<Viewer[]> {
   const response = await fetch(`${SIGMA_API}/audiencia`)
   if (!response.ok) throw new Error(String(response.status))
-  const { pessoas } = (await response.json()) as { pessoas: (Partial<SigmaStats> & { login: string; primeira?: string })[] }
+  return viewersOf(((await response.json()) as { pessoas: RawViewer[] }).pessoas)
+}
+/** Someone as /audiencia answers them. */
+export type RawViewer = Partial<SigmaStats> & { login: string; primeira?: string }
+export function viewersOf(pessoas: RawViewer[]): Viewer[] {
   return pessoas.map((p) => ({ ...complete(p), login: p.login, ...(p.primeira ? { primeira: p.primeira } : {}) }))
 }
 
