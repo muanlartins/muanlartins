@@ -917,9 +917,12 @@ export const ACOES = {
 /**
  * The character alive on `canvas` (the editor's stage, the short link's page): at rest, breathing, turned by
  * dragging; `tocar(acao)` plays one of ACOES (`festa()` is the goal). Smooth at the screen's rate up to 60 a
- * second, drawing less finely when a frame takes too long; draws only while on screen.
+ * second (`fps`), drawing less finely when a frame takes too long; draws only while on screen. `folga`: how much wider
+ * and taller than the frame the canvas is, from the feet up and to both sides, so a jump or raised arms aren't cut (1).
+ * `suave`: seconds a move takes to blend into the next (0: a cut). `tamanho`: [width, height] in CSS pixels when the page
+ * scales the canvas by a transform, which would otherwise resize the drawing on every frame; `fino`: the supersampling.
  */
-export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "", chapeu = null } = {}) {
+export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "", chapeu = null, folga = 1, fps = 61, suave = 0, tamanho = null, fino: finura = 2 } = {}) {
   let dados = await carregar(id)
   if (!dados) return null
   const touca = chapeu ? await chapeuDeNatal(chapeu) : null
@@ -933,9 +936,26 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
   const camera = new THREE.PerspectiveCamera()
   let angulo = giro, arrastando = null, vivo = true, ultimo = -1, quadroAtual = quadro
   let tocando = null   // { nome, desde }
+  let clipe = null     // { nome, desde, exp }: any clip of its GLB, held on its last frame (mover)
   let fino = 1         // 1: supersampled; drops to 0 when the machine can't keep up
   const tempos = []
   const inicio = performance.now()
+  // The blend between two moves (`suave`): the bones as last drawn, slid into the new clip's. What the mixer wrote goes
+  // back after the drawing, since it only writes the values that changed.
+  const ossosDe = (c) => { const l = []; c.corpo.traverse((o) => o.isBone && l.push({ o, q: o.quaternion.clone(), p: o.position.clone(), dq: o.quaternion.clone(), dp: o.position.clone(), mq: new THREE.Quaternion(), mp: new THREE.Vector3() })); return l }
+  let ossos = suave ? ossosDe(copia) : null
+  let movimento = null, trocouEm = -1
+  const misturar = (nome, s) => {
+    if (movimento && movimento !== nome) { trocouEm = s; for (const b of ossos) { b.q.copy(b.dq); b.p.copy(b.dp) } }
+    movimento = nome
+    const x = trocouEm < 0 ? 1 : Math.min(1, (s - trocouEm) / suave)
+    const k = x * x * (3 - 2 * x)
+    for (const b of ossos) {
+      b.mq.copy(b.o.quaternion); b.mp.copy(b.o.position)
+      if (k < 1) { b.o.quaternion.copy(b.q).slerp(b.mq, k); b.o.position.copy(b.p).lerp(b.mp, k) }
+      b.dq.copy(b.o.quaternion); b.dp.copy(b.o.position)
+    }
+  }
   const apertar = (e) => { arrastando = { x: e.clientX, a: angulo }; canvas.setPointerCapture?.(e.pointerId) }
   const mover = (e) => { if (arrastando) angulo = arrastando.a + (e.clientX - arrastando.x) * 0.012 }
   const soltarArrasto = () => { arrastando = null }
@@ -950,30 +970,43 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
   const quadroAnim = (agora) => {
     if (!vivo) return
     requestAnimationFrame(quadroAnim)
-    if (!visivel || agora - ultimo < 1000 / 61) return   // 60 a second at most, on faster screens too
+    if (!visivel || agora - ultimo < 1000 / fps - 1) return   // 60 a second at most, on faster screens too
     ultimo = agora
-    const r = canvas.getBoundingClientRect()
+    const r = tamanho ? { width: tamanho[0], height: tamanho[1] } : canvas.getBoundingClientRect()
     if (!r.width || !r.height) return
     const t0 = performance.now()
     const s = (agora - inicio) / 1000
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const ss = fino ? (r.height * dpr > 900 ? 1.5 : 2) : 1
+    const ss = fino ? Math.min(finura, r.height * dpr > 900 ? 1.5 : 2) : 1
     desenho.renderer.setPixelRatio(dpr * ss)
     desenho.renderer.setSize(r.width, r.height, false)
-    const dist = enquadrar(camera, quadroAtual, copia.dy, r.width / r.height, copia.topo, copia.porMarcos ? copia.marcos : null)
+    let dist = enquadrar(camera, quadroAtual, copia.dy, r.width / r.height, copia.topo, copia.porMarcos ? copia.marcos : null)
+    if (folga !== 1) {
+      // the camera further back, the frame's bottom edge staying where it was
+      const meia = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))
+      const y = camera.position.y + dist * meia * (folga - 1)
+      dist *= folga
+      camera.position.set(0, y, dist)
+      camera.lookAt(0, y, 0)
+    }
     const a = tocando && acoes[tocando.nome]
     const f = a ? s - tocando.desde : -1
     if (a && f < a.dur) {
       copia.tocar(tocando.nome, f, 0)
       copia.expressao(a.exp(f))
+    } else if (clipe) {
+      copia.tocar(clipe.nome, Math.min(s - clipe.desde, Math.max(0, copia.duracao(clipe.nome) - 1e-3)), 0)
+      copia.expressao(clipe.exp)
     } else {
       tocando = null
       copia.tocar("parado", s, 0)
       copia.expressao(Math.floor(s * 2.2) % 9 === 8 ? "piscar" : "sorriso")
     }
+    if (ossos) misturar(tocando?.nome ?? clipe?.nome ?? "parado", s)
     copia.corpo.rotation.y = angulo
     copia.corpo.updateMatrixWorld(true)
     desenho.desenhar(cena, camera, dpr * ss, dist)
+    if (ossos) for (const b of ossos) { b.o.quaternion.copy(b.mq); b.o.position.copy(b.mp) }
     // a slow machine: the lines a little coarser rather than a jerky character
     tempos.push(performance.now() - t0)
     if (tempos.length >= 30) {
@@ -989,6 +1022,15 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
     acoes: listaDeAcoes(acoes),
     tocar(nome) { if (acoes[nome]) tocando = { nome, desde: (performance.now() - inicio) / 1000 } },
     festa() { this.tocar("comemora") },
+    /** Any clip of its GLB once, held on its last frame until mover(null), or null when it lacks it; its seconds back. */
+    mover(nome, exp = "sorriso") {
+      clipe = nome && copia.tem(nome) ? { nome, exp, desde: (performance.now() - inicio) / 1000 } : null
+      return clipe ? copia.duracao(nome) : 0
+    },
+    /** How it's turned, in radians: read (after a drag) and set. */
+    get angulo() { return angulo },
+    set angulo(a) { angulo = a },
+    get arrastando() { return Boolean(arrastando) },
     enquadrar(q) { quadroAtual = q },
     /**
      * Another character (or creator's reference) on the same stage, turned as it was: the creator's editor shows each
@@ -1026,6 +1068,7 @@ export async function palco(canvas, id, { quadro = "corpo", giro = 0.35, cor = "
       copia = nova
       acoes = acoesDe(dados.cfg, copia.tem)
       cena.add(copia.corpo)
+      if (ossos) { ossos = ossosDe(copia); movimento = null; trocouEm = -1 }
       ultimaMontagem = { fim: performance.now(), dur: performance.now() - t0 }
       this.ficha = dados.cfg
       this.acoes = listaDeAcoes(acoes)
