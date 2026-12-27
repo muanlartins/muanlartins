@@ -231,6 +231,10 @@ PECAS["camisa-de-cintura-alta"] = dict(PECAS["camiseta"], nome="Camisa de cintur
     tipo="cintura-alta", padrao=False, cores=["#f3e4ad", "#6b4894"], estampa=False)
 PECAS["jaleco-de-laboratorio"] = dict(PECAS["beca-escolar"], nome="Jaleco de laboratório",
     padrao=False, cores=["#e8ecdf", "#2b3034", "#2b3034"], saia=.64)
+PECAS["jaleco-clinico"] = dict(PECAS["jaleco-de-laboratorio"], nome="Jaleco clínico",
+    cortes=[gola(-.008, .29), barra(.67), *manga(.94)], clinico=True,
+    folga=.016, solta=.009, saia=.735, folga_da_saia=.006, folga_da_anca=.012,
+    cores=["#faf9ff", "#26acaa", "#b8dee6"], cobre={"tronco":[0,.64],"braco":[0,.92]})
 PECAS["blusa-de-macacao"] = dict(PECAS["manga-longa"], nome="Blusa com macacão", padrao=False,
     tipo="jardineira", cores=["#f3ce4c","#507598"], estampa=False)
 PECAS["asas-nadadeiras"] = dict(PECAS["regata"], nome="Asas nadadeiras", padrao=False,
@@ -602,7 +606,11 @@ def paineis_da_roupa(ob, d):
         abertura = {"aberto": .042, "beca": .046, "jaqueta": .005, "xadrez": .036, "triangulos": .036}[tipo]
         for x in (-abertura, abertura):
             dividir((x,0,0), eixo)
-        if tipo == "beca":
+        if d.get("clinico"):
+            for lado in (-1, 1):
+                for h, k in ((.131, 2.92), (.27, 2.76), (.239, 2.76)):
+                    dividir((0, 0, TOPO-h), Vector((lado*k,0,-1)).normalized())
+        elif tipo == "beca":
             for x in (-.010,.010):
                 dividir((x,0,0), eixo)
             dividir((0,0,z_tronco(.38)), vertical)
@@ -636,6 +644,13 @@ def paineis_da_roupa(ob, d):
             frente = c.y < O["J_Bip_C_Neck"].y and abs(c.x) < abertura
             if tipo == "aberto" and frente:
                 remover.append(f)
+            elif d.get("clinico"):
+                h, x = TOPO-c.z, abs(c.x)
+                f.material_index = int(frente or f.material_index == 1)
+                if c.y < 0 and h < .131-2.92*x:
+                    f.material_index = 2
+                elif c.y < 0 and .239 < h+2.76*x < .27:
+                    f.material_index = 2
             elif tipo == "beca":
                 f.material_index = 2 if frente and abs(c.x)<.010 and c.z>z_tronco(.38) else int(frente)
             elif tipo == "jaqueta" and d.get("xadrez_interno"):
