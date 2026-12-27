@@ -47,6 +47,7 @@ export const PEOPLE = {
   exp0nja: { name: "Exp0nja", where: "twitch", login: "exp0nja", url: "https://www.twitch.tv/exp0nja" },
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
   o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
+  nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -125,6 +126,15 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  * here as soon as he decides it, and moves to SHIPPED when it's released (AGENTS.md, "The roadmap and the changelog").
  */
 export const UPCOMING: Upcoming[] = [
+  {
+    id: "portais",
+    status: "agora",
+    front: "camera",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Portais na câmera",
+    text: "Eu desenho um círculo no ar com o dedo e abro um portal: a mão entra por um e sai pelo outro.",
+    credits: [{ by: "nerixis" }],
+  },
   {
     id: "celeste-videos",
     status: "ideia",
