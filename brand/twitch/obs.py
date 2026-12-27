@@ -296,7 +296,7 @@ starting = browser("Tela · Começando", "intervalo.html?tela=comecando", restar
 back = browser("Tela · Já volto", "intervalo.html?tela=volto")
 # The end of the live, "Fim" (encerramento.html, 2026-12-12; Luan: the credits, the post-credits and the goodbye
 # "deveriam virar uma coisa só"): the camera at the top left (704×396 at 64, 64) through both acts, the day's best
-# plays and then the goodbye (who was here with their numbers as viewers, a minute's countdown, !tchau, the lights
+# plays and then the goodbye (who was here with their numbers as viewers, a two-minute countdown, !tchau, the lights
 # out). Until then three scenes, each switching to the next: Fim's credits (creditos.html, 2026-11-10), Pós-créditos
 # (poscreditos.html, 2026-12-03) and Tchau (tchau.html, 2026-12-05), RETIRED_SCENES and RETIRED_SOURCES below. Page
 # permission 5 (all): at the end it stops the stream and the recording, only while Fim is still on air. Starts over
@@ -313,8 +313,9 @@ plays.update(mixers=EVERYWHERE, monitoring_type=MONITOR_AND_OUTPUT)
 # Since 2026-12-13 OBS plays them itself (Luan's OK, after the Campeonato post-game's plays froze again in the browser
 # while the post-credits' played smoothly): jogadas.html, given the websocket's password (WEBSOCKET_PASSWORD_IN), steers
 # this media source, right under it, with each clip's last seconds made one file with its sound by scripts/lances.py
-# (`/lances/obs/…`, over HTTP from localhost:8126). Its sound on every track and in Luan's headphones, as the page's.
-plays_video = source("ffmpeg_source", "Jogadas · Vídeo", {"is_local_file": False, "input": "", "looping": False,
+# (`/lances/obs/…`, over HTTP from localhost:8126, given as a local file: as a network input OBS "reconnects" at each
+# clip's end and plays it again). Its sound on every track and in Luan's headphones, as the page's.
+plays_video = source("ffmpeg_source", "Jogadas · Vídeo", {"is_local_file": True, "local_file": "", "looping": False,
                                                          "restart_on_activate": False, "close_when_inactive": False,
                                                          "clear_on_media_end": True, "hw_decode": True,
                                                          "speed_percent": 125, "buffering_mb": 4},

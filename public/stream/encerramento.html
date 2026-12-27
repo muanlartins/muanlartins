@@ -28,7 +28,7 @@
          lives with us, since when (or "1ª vez" on their first), today's time with a bar of how much of the live it
          was, and tags for what they did today: their !tchau line, followed, subscribed or gifted, cheered, raided, sent
          a Pix (the Efeitos dock's Twitch day, "muanlartins-creditos", and the mural's Pix), a run of lives. Beside the
-         camera a minute's countdown with the !tchau call, and the live's numbers (length, people, peak, hours watched;
+         camera a two-minute countdown with the !tchau call, and the live's numbers (length, people, peak, hours watched;
          "recorde" over every other kept live, GET /lives). The chat's !tchau: their face waves, their row lights up
          with "tchau!" or what they wrote after it, counted in the heading; whoever talks and isn't there gets a row.
          The last ten seconds big, the faces cheering; at zero everyone waves, the rows go dark from the last, the
@@ -39,7 +39,7 @@
       The game's numbers of the day (score, goals, the farra's series) are left out on purpose (Luan, 2026-12-12:
       "pode esquecer as estatísticas de partida… foca nas estatísticas dos viewers").
 
-      ?segundos-tchau= the countdown (default 60); ?lances= the plays' server (default http://127.0.0.1:8126); ?dia=
+      ?segundos-tchau= the countdown (default 120); ?lances= the plays' server (default http://127.0.0.1:8126); ?dia=
       another day's plays; ?volume= their sound (default 0.8); ?api=, ?sigma=, ?perfil=, ?pix= stand-ins for the APIs;
       ?canal= as in the overlays; ?cena= the scene it's in (default Fim); ?demo fills the board with sample people and
       sends !tchau now and then (nothing is stopped; ?pessoas= how many). Copy is a draft for Luan.
@@ -563,7 +563,7 @@
       <div class="tchau">
         <section class="relogio-bloco" aria-live="off">
           <p class="eyebrow">A live fecha em</p>
-          <p class="relogio" id="relogio">1:00</p>
+          <p class="relogio" id="relogio">2:00</p>
           <p class="dica">Manda <b>!tchau</b> no chat</p>
         </section>
         <section class="resumo" id="numeros" hidden>
@@ -608,7 +608,7 @@
       const VOLUME = Math.min(1, Math.max(0, Number(params.get("volume") ?? 0.8)))
       const VELOCIDADE = Math.min(2, Math.max(0.5, Number(params.get("velocidade") ?? 1.25) || 1))
       const SEGUNDOS_LANCE = Math.max(0, Number(params.get("segundos") ?? 9) || 0)
-      const SEGUNDOS = Number(params.get("segundos-tchau")) || 60
+      const SEGUNDOS = Number(params.get("segundos-tchau")) || 120
       const PARAR = params.get("parar") !== "0" && !DEMO
       const TZ = "America/Sao_Paulo"
       const espera = (ms) => new Promise((r) => setTimeout(r, ms))
