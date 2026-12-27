@@ -10,10 +10,12 @@
 // server (oficina.mjs) takes it only from a session that is on a bench (by CLAUDE_CODE_SESSION_ID or
 // CODEX_THREAD_ID, which Claude Code and Codex give every shell they run) and keeps a COPY of the file, so what Luan approves is what goes on the air even if the
 // session goes on changing the file. Luan sees it in the dock's Oficina tab and only there: "Pôr no ar" shows it in
-// the scene, "Tirar do ar" takes it off, "Descartar" drops it. The scene's view carries only the one on the air.
+// its bench's tile (one a bench), "Tirar do ar" takes it off, "Descartar" drops it; on a bench he freed for the live a
+// file goes straight to the tile (2026-12-27). A video's still (`capa`) is what a small tile shows.
 // A page is the exception to the copy: it's live, so it shows whatever it serves when it's on.
 //
 // criarVitrine({ pasta, aoMudar }) is the server's side; run as a script, this file is the session's command.
+import { execFile } from "node:child_process"
 import crypto from "node:crypto"
 import fs from "node:fs"
 import path from "node:path"
@@ -52,16 +54,18 @@ export function paginaLocal(texto) {
 
 /**
  * The server's vitrine. `pasta` holds the copies and vitrine.json; `aoMudar()` is called on every change.
- * Items: { id, tipo: "imagem" | "video" | "som" | "pagina", titulo, ext?, url?, chave, rotulo, em, aprovada }.
+ * Items: { id, tipo: "imagem" | "video" | "som" | "pagina", titulo, ext?, capa?, url?, chave, rotulo, em, aprovada }.
  */
 export function criarVitrine({ pasta, aoMudar = () => {} }) {
   const arquivo = path.join(pasta, "vitrine.json")
   let itens = []
-  let noAr = null
+  /** bench key → the id of its preview on the air */
+  let noAr = {}
   try {
     const d = JSON.parse(fs.readFileSync(arquivo, "utf8"))
     itens = Array.isArray(d.itens) ? d.itens : []
-    noAr = itens.some((i) => i.id === d.noAr) ? d.noAr : null
+    // (a string until 2026-12-27, the one on the air: not carried over)
+    if (d.noAr && typeof d.noAr === "object") noAr = Object.fromEntries(Object.entries(d.noAr).filter(([, id]) => itens.some((i) => i.id === id)))
   } catch {
     // first run
   }
@@ -71,8 +75,19 @@ export function criarVitrine({ pasta, aoMudar = () => {} }) {
     aoMudar()
   }
   const doArquivo = (i) => path.join(pasta, `${i.id}.${i.ext}`)
+  const daCapa = (i) => path.join(pasta, `${i.id}.capa.jpg`)
   function esquecer(i) {
     if (i.ext) fs.rmSync(doArquivo(i), { force: true })
+    if (i.capa) fs.rmSync(daCapa(i), { force: true })
+  }
+  const estaNoAr = (i) => noAr[i.chave] === i.id
+  /** A video's still, a second or so after it comes; without ffmpeg the tile goes without. */
+  function fazerCapa(i) {
+    execFile("ffmpeg", ["-v", "error", "-y", "-i", doArquivo(i), "-vf", "thumbnail=60,scale=1280:-2", "-frames:v", "1", daCapa(i)], { timeout: 60_000 }, (erro) => {
+      if (erro || !itens.includes(i)) return fs.rmSync(daCapa(i), { force: true })
+      i.capa = true
+      salvar()
+    })
   }
 
   return {
@@ -80,12 +95,12 @@ export function criarVitrine({ pasta, aoMudar = () => {} }) {
      * A bench's proposal: { caminho | url, titulo } from the bench `bancada` ({ chave, rotulo }). Returns { id } or
      * { erro } (in Portuguese: the session reads it).
      */
-    propor({ caminho, url, titulo }, bancada) {
+    propor({ caminho, url, titulo }, bancada, { aprovada = false } = {}) {
       if (!bancada) return { erro: "Essa sessão não está numa bancada da Oficina: só as bancadas mandam prévias pra vitrine." }
       titulo = String(titulo ?? "").replace(/\s+/g, " ").trim().slice(0, 80)
-      if (!titulo) return { erro: 'Falta o título: --titulo "o que é" (vai aparecer na live).' }
+      if (!titulo) return { erro: 'Falta o título: --titulo "o que é" (pro Luan saber o que está aprovando).' }
       const id = crypto.randomBytes(5).toString("hex")
-      const base = { id, titulo, chave: bancada.chave, rotulo: bancada.rotulo || "", em: Date.now(), aprovada: false }
+      const base = { id, titulo, chave: bancada.chave, rotulo: bancada.rotulo || "", em: Date.now(), aprovada }
       let item
       if (url) {
         const u = paginaLocal(url)
@@ -107,30 +122,29 @@ export function criarVitrine({ pasta, aoMudar = () => {} }) {
         fs.copyFileSync(caminho, doArquivo(item))
       }
       itens.push(item)
-      // the oldest go, never the one on the air
+      if (aprovada) noAr[item.chave] = id
+      if (item.tipo === "video") fazerCapa(item)
+      // the oldest go, never one on the air
       while (itens.length > GUARDADAS) {
-        const k = itens.findIndex((i) => i.id !== noAr)
+        const k = itens.findIndex((i) => !estaNoAr(i))
         esquecer(itens[k])
         itens.splice(k, 1)
       }
       salvar()
-      return { id }
+      return { id, noAr: aprovada }
     },
 
     /** The dock's actions: { acao: "mostrar" | "tirar" | "descartar", id }. Returns null or the error. */
     acao({ acao, id } = {}) {
       const i = itens.find((x) => x.id === id)
-      if (acao === "tirar") {
-        noAr = null
-        salvar()
-        return null
-      }
       if (!i) return "prévia desconhecida"
       if (acao === "mostrar") {
         i.aprovada = true
-        noAr = i.id
+        noAr[i.chave] = i.id
+      } else if (acao === "tirar") {
+        if (estaNoAr(i)) delete noAr[i.chave]
       } else if (acao === "descartar") {
-        if (noAr === i.id) noAr = null
+        if (estaNoAr(i)) delete noAr[i.chave]
         esquecer(i)
         itens = itens.filter((x) => x !== i)
       } else return "ação desconhecida"
@@ -140,24 +154,38 @@ export function criarVitrine({ pasta, aoMudar = () => {} }) {
 
     /** The bench `chave` left the oficina: its previews stay in the dock, but nothing of it stays on the air. */
     bancadaSaiu(chave) {
-      if (itens.find((i) => i.id === noAr)?.chave === chave) {
-        noAr = null
-        salvar()
-      }
+      if (!noAr[chave]) return
+      delete noAr[chave]
+      salvar()
     },
 
-    /** The dock's view: every preview, newest first, and which is on the air. */
+    /** The same session under another key (the server or the session restarted): its previews follow it. */
+    trocarChave(de, para) {
+      for (const i of itens) if (i.chave === de) i.chave = para
+      if (noAr[de]) noAr[para] = noAr[de]
+      delete noAr[de]
+      fs.mkdirSync(pasta, { recursive: true })
+      fs.writeFileSync(arquivo, JSON.stringify({ itens, noAr }, null, 2))
+    },
+    chaveDaPrevia: (id) => itens.find((i) => i.id === id)?.chave ?? null,
+
+    /** The dock's view: every preview, newest first, and which are on the air. */
     vistaDoPainel() {
       // a video's copy as Windows sees it: the dock plays it in OBS's own media source (OBS's browser froze it)
-      return { noAr, itens: [...itens].reverse().map((i) => ({ id: i.id, tipo: i.tipo, titulo: i.titulo, url: i.url, chave: i.chave, rotulo: i.rotulo, em: i.em, aprovada: i.aprovada, ...(i.tipo === "video" ? { windows: caminhoWindows(doArquivo(i)) } : {}) })) }
+      return { itens: [...itens].reverse().map((i) => ({ id: i.id, tipo: i.tipo, titulo: i.titulo, url: i.url, chave: i.chave, rotulo: i.rotulo, em: i.em, aprovada: i.aprovada, noAr: estaNoAr(i), ...(i.tipo === "video" ? { windows: caminhoWindows(doArquivo(i)) } : {}) })) }
     },
 
-    /** The scene's view: only the preview on the air, which Luan approved, or null. */
-    vistaDaCena(bancadas) {
-      const i = itens.find((x) => x.id === noAr)
+    /** The scene's view of a bench: only its preview on the air, which Luan approved (or freed), or null. */
+    daBancada(chave) {
+      const i = itens.find((x) => x.id === noAr[chave])
       if (!i) return null
-      const b = bancadas.findIndex((x) => x.chave === i.chave)
-      return { id: i.id, tipo: i.tipo, titulo: i.titulo, rotulo: b >= 0 ? bancadas[b].rotulo || i.rotulo : i.rotulo, bancada: b, ...(i.tipo === "pagina" ? { url: i.url } : { src: `/vitrine/${i.id}` }) }
+      return { id: i.id, tipo: i.tipo, ...(i.tipo === "pagina" ? { url: i.url } : { src: `/vitrine/${i.id}` }), ...(i.capa ? { capa: `/vitrine/${i.id}/capa` } : {}) }
+    },
+
+    /** A video's still for GET /vitrine/<id>/capa. */
+    capa(id) {
+      const i = itens.find((x) => x.id === id && x.capa)
+      return i ? { caminho: daCapa(i), tipo: "image/jpeg" } : null
     },
 
     /** A preview's file for GET /vitrine/<id>: { caminho, tipo } or null. */
@@ -198,7 +226,7 @@ async function propor() {
     console.error(d.erro ?? `erro ${r.status}`)
     process.exit(1)
   }
-  console.log("Mandei pra vitrine. Ela só vai pro ar quando o Luan aprovar no painel.")
+  console.log(d.noAr ? "No ar: o Luan liberou esta bancada nesta live." : "Mandei pra vitrine. Ela só vai pro ar quando o Luan aprovar no painel.")
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) propor()

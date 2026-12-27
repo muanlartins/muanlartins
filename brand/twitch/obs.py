@@ -389,7 +389,7 @@ RETIRED_ITEMS = {("Fim", "Tela · Fim"), ("RL + chat", "Duelo"), ("Valorant + ch
 # RLCS co-stream's three scenes gave way to the Cinema (2026-12-12).
 RETIRED_SCENES = {"VAR", "Pós-créditos", "Tchau", "RLCS", "RLCS · Estúdio", "RLCS · Pré-jogo"}
 RETIRED_SOURCES = {"Efeito · VAR", "Gatilho · VAR", "VAR · replay", "Spotify", "Overlay · Call · Campeonato",
-                   "Tela · Créditos", "Tela · Pós-créditos", "Tela · Tchau",
+                   "Tela · Oficina frente", "Tela · Créditos", "Tela · Pós-créditos", "Tela · Tchau",
                    "RLCS · Transmissão", "Overlay · RLCS", "Tela · RLCS · Estúdio", "Tela · RLCS · Pré-jogo", "Torcida · RLCS"}
 RETIRED_TRANSITIONS = {"VAR"}
 # Settings `--apply` makes sure of on filters the collection already has (it only adds otherwise): no replay buffer on
@@ -532,25 +532,16 @@ classroom.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK
 ring = browser("Tela · Ringue", "ringue.html?leve")
 ring["settings"]["reroute_audio"] = True
 ring.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
-# "Oficina" (oficina.html, 2026-12-14; Luan: "o estúdio de criação / programação do canal"): the workshop where the
-# Claudinhos work on the benches and the host Claudinho talks with him, in a podcast with him cut out beside it like
-# Terapia's and Aula's (the Filtros dock's `recorte` there). The host's voice and the planes are the page's, through
-# OBS to the stream, the recording and his headphones; no ducking: they take turns.
-workshop = browser("Tela · Oficina", "oficina.html?semvitrine")
+# "Oficina" (oficina.html; Luan, 2026-12-14: "o estúdio de criação / programação do canal"): what the channel is having
+# made, a tile a bench, since 2026-12-27 a mosaic over his camera at the bottom left (until then a 3D workshop with a
+# talking host, in two pages with him cut out between them). A sound's preview is the page's, through OBS.
+workshop = browser("Tela · Oficina", "oficina.html")
 workshop["settings"]["reroute_audio"] = True
 workshop.update(monitoring_type=MONITOR_AND_OUTPUT)
-# His end of the desk over him (2026-12-15, Luan: "minha camera ficar por trás da bancada como se eu tivesse sentado
-# de lado pro claudinho"): the same page drawing only that, still, on a transparent page, over the Filtros source, so
-# the desk hides where the camera's frame ends; he sits higher there than in Terapia and Aula (`in_workshop`).
-# The vitrine is drawn there too, over everything (Luan: "a vitrine, que é temporária, deveria ficar por cima de tudo"),
-# with its video's sound as the scene's.
-workshop_front = browser("Tela · Oficina frente", "oficina.html?frente")
-workshop_front["settings"]["reroute_audio"] = True
-workshop_front.update(monitoring_type=MONITOR_AND_OUTPUT)
-# A video on the vitrine plays in OBS's own media source (2026-12-15: inside the page it froze on one second in OBS's
-# browser, as the Campeonato's plays had), over the room and him, under the page's front. The Sala dock's Oficina tab
-# points it at the file, shows it and drives it (oficina/painel.js's VIDEO_OBS): hidden and empty until then. It holds
-# its last frame, so the player can go back from the end.
+# The highlighted video plays in OBS's own media source (2026-12-15: inside the page it froze on one second in OBS's
+# browser, as the Campeonato's plays had), under the page, which opens a hole over it, and over the camera. The Sala
+# dock's Oficina tab points it at the file, puts it in the hole and drives it (oficina/painel.js's VIDEO_OBS): hidden
+# and empty until then. It holds its last frame, so the player can go back from the end.
 workshop_video = source("ffmpeg_source", "Oficina · Vídeo", {"is_local_file": True, "local_file": "", "looping": False,
                                                              "restart_on_activate": False, "close_when_inactive": False,
                                                              "clear_on_media_end": False, "hw_decode": True,
@@ -574,10 +565,12 @@ court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # the Efeitos dock asking it to hold. Permission 2 lets a page that opened already on the air ask which scene is on
 # (getCurrentScene). What a page kept only in memory went to the sources' shared storage with it (the Tribunal's cell,
 # the Terapia's patient); the Campeonato stays alive (its post-game lives in memory, and it's mostly HTML).
-LOAD_ON_AIR = (party, court_back, court, cinema, theatre, ring, workshop, workshop_front, classroom, therapy, podcast)
+LOAD_ON_AIR = (party, court_back, court, cinema, theatre, ring, workshop, classroom, therapy, podcast)
 for page in LOAD_ON_AIR:
     page["settings"].update(shutdown=True, webpage_control_level=2)
     SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0].update(shutdown=True, webpage_control_level=2)
+# Its page changed address with the mosaic (2026-12-27).
+SOURCE_SETTINGS[workshop["name"]][0]["url"] = workshop["settings"]["url"]
 # The Cortina (cortina.html): a stinger that holds, at the top of every scene, so it's in the scene a switch leaves and
 # in the one it goes to. As a switch starts, the Efeitos dock asks it to close (unseen under OBS's stinger) and it
 # opens when the new scene's heavy pages say they're ready. Idle it paints nothing.
@@ -585,13 +578,11 @@ curtain = browser("Cortina", "cortina.html")
 # His camera behind the bench, its middle over the judge's chair: the bench's top is at y 255 (tribunal.html, BURACO).
 # Raised on 2026-12-17 (Luan, live: only his forehead showed over the bench): his face above it, on the throne.
 in_court = {"pos": (575, -96), "bounds": (720, 405)}
-# Him cut out in a scene's own room (Terapia, Aula, Oficina): the filtered camera at its own size, bottom left, its bottom edge
+# Him cut out in a scene's own room (Terapia, Aula): the filtered camera at its own size, bottom left, its bottom edge
 # off the screen's (his shirt runs off it as from a desk).
 in_room = {"pos": (-400, 288), "bounds": (1408, 792)}
-# The Oficina's: behind his end of the desk, at half the size it had (Luan, 2026-12-15: he covered the vitrine, the
-# previews and the host's lines), shrunk from the screen's bottom left corner as oficina.html?frente shrinks the desk
-# (oficina/kit.html has the same box). The whole size was (-379, -73), (1434, 807).
-in_workshop = {"pos": (-189.5, 503.5), "bounds": (717, 403.5)}
+# The Oficina's camera, the filters over it: oficina.html's hole at the bottom left.
+in_workshop = {"pos": (48, 796), "bounds": (420, 236)}
 alerts_in_class = [(alerts, {"pos": (48, 40), "bounds": (960, 175)})] if alerts else []
 pix_in_class = (pix, {"pos": (48, 250), "crop": PIX_BAND, "bounds": (960, 271)})
 # The podcast's alerts and Pix band over the studio's wall, as Campeonato's over the match (only while they play).
@@ -669,8 +660,8 @@ scenes = [
           pix_in_therapy, (rain, {})),
     scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
-    scene("Oficina", (camera, in_therapy), (workshop, {}), (filters, filters_at["workshop"]),
-          (workshop_video, {"bounds": CANVAS, "visible": False}), (workshop_front, {}), *alerts_in_class, pix_in_class,
+    scene("Oficina", (camera, in_workshop), (filters, filters_at["workshop"]),
+          (workshop_video, {"bounds": CANVAS, "visible": False}), (workshop, {}), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Tribunal", (camera, in_therapy), (court_back, {}), (filters, filters_at["court"]), (court, {}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
@@ -738,7 +729,7 @@ collection = {
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, portals, game_chat_overlay,
-                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, workshop_front, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
+                         various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window, theatre, ring, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
@@ -808,12 +799,12 @@ RENAMED = {"Terapia": "Respiração", "Tela · Terapia": "Tela · Respiração"}
 PLACED = {"Filtros", ("Respiração", "Câmera"), ("Respiração", "Pix"), ("Respiração", "Alertas"), ("Conversa", "Câmera"),
           ("Conversa", "Pix"), ("Conversa", "Alertas")} | {
     ("Jogo", item_name) for item_name in (game["name"], various["name"], "Câmera", crowd["name"], "Pix", "Alertas")} | {
-    ("Lance ruim", "Câmera")} | {("Terapia", "Pix")} | {("Fim", "Câmera")}
+    ("Lance ruim", "Câmera")} | {("Terapia", "Pix")} | {("Fim", "Câmera")} | {("Oficina", "Câmera")}
 # Scene items `--apply` keeps right under another one (an item it adds goes on top): the plays' player under the
-# camera (2026-12-12), the vitrine's video under the Oficina's front.
+# camera (2026-12-12), the highlighted preview's under the Oficina's page.
 UNDER = {("Fim", "Tela · Jogadas"): "Jogadas · Vídeo", ("Campeonato", "Tela · Jogadas"): "Jogadas · Vídeo",
          ("Fim", "Jogadas · Vídeo"): "Câmera", ("Campeonato", "Jogadas · Vídeo"): "Câmera",
-         ("Oficina", "Oficina · Vídeo"): "Tela · Oficina frente"}
+         ("Oficina", "Oficina · Vídeo"): "Tela · Oficina"}
 # Browser sources given obs-websocket's password in their URL (`#obs=`), like the docks: jogadas.html steers
 # "Jogadas · Vídeo".
 WEBSOCKET_PASSWORD_IN = ["Tela · Jogadas", "Overlay · Árbitro"]

@@ -1,34 +1,13 @@
-// Torcedor: Luan wearing a viewer's 3D character as a mascot's head (2026-12-05; Luan: "um filtro genérico em que eu
-// possa escolher o viewer, e aplicar o personagem 3D dele como filtro pra mim"). Any login: whoever elenco.js's
-// `exibido` draws for them (since 2026-12-10, as the keyboard's: a character of their own, their creator's recipe or
-// their plain default; until then the editor's fan), in December with Santa's hat (vivo.js's `chapeu`).
-//
-// - Their character (torcedor3d/vivo.js, the same as every 3D scene's) with everything under its neck cut away
-//   (`cortar`, arms too), its eyes' level a little over his face's centre, a little bigger than his head so it covers
-//   it, turning, nodding and tilting with his face tracker's transform; his own head round it, down to the chin, is
-//   painted over with what's behind him (the engine's `apagaCabelo`, as under the cars).
-// - Its face plays his: the mouth opens as he talks, the eyes close as he blinks, it smiles as he smiles (read off his
-//   face's points against his own resting face, learnt as it goes; personagem.js's expressions, "+fala" the talking).
-// - A creator's character's shirt colour painted on his torso (camisa.js, the dock's "Camisa do torcedor", on), his
-//   face and hands back over it; a made-to-measure character has none.
-// - His hands drawn back over the head too, so a hand in front of his face stays in front.
-//
-// Who: the Filtros dock's pick (opcoes.torcedor): a login, drawn as `exibido` draws them, or `p:<id>`, one of the
-// ready-made characters of any universe (torcedor3d/famosos.js, as the creator lists them; Luan, 2026-12-11); no
-// channel points reward (Luan, 2026-12-05). Switching, the head shrinks off and the next one pops on. ?quem=<login or
-// p:id> starts with one (tests), ?perfil= another profile API (one
-// that lets this page's origin read it), ?torcedor-tam= the head's size (cm from the character's neck to its eyes, 10)
-// ?torcedor-centro=x,y,z where its eyes' level sits on his head (cm, from his face's centre; 0,1.5,-6) and
-// ?torcedor-corte= how far under its neck it's cut (a part of its neck-to-eyes, 0.3).
-
+// The camera drives a whole fan. Only the character and its background go out to OBS.
+// ?modo=torcedor&quem=<login or p:id>&inteiro=1&natal=0 · ?perfil= overrides the profile proxy.
 import * as THREE from "three"
-import { luzes } from "../../torcedor3d/boneco.js"
 import { exibido } from "../../torcedor3d/elenco.js"
 import { idDoPersonagem, refDoPersonagem } from "../../torcedor3d/famosos.js"
 import { carregarKit } from "../../torcedor3d/kit.js"
+import { carregar, chapeuDeNatal, criarDesenho, montar } from "../../torcedor3d/personagem.js"
+import { codigoDe, normalizar, receitaDoCodigo, slotsDaMascara } from "../../torcedor3d/receita.js"
 import { natal as dezembro } from "../../torcedor3d/vestir.js"
-import { criarVivo } from "../../torcedor3d/vivo.js"
-import { criarCamisa } from "./camisa.js"
+import { criarAtor, lerFace } from "./ator.js"
 
 export const filtros = [
   {
@@ -36,303 +15,257 @@ export const filtros = [
     nome: "Torcedor",
     jogo: "Efeitos",
     desenho: "torcedor",
-    // The dock shows a box for whom (opcoes.torcedor): a login or a ready-made character, typed with suggestions.
     torcedor: true,
     opcoes: [
-      ["camisa", "Camisa do torcedor", true],
-      ["apagar", "Apagar meu cabelo", true],
+      ["torcedorInteiro", "Corpo inteiro"],
+      ["torcedorJogo", "Reagir à partida", true],
+      ["torcedorSemMascara", "Tirar máscara"],
+    ],
+    acoes: [
+      ["aceno", "A", "Acenar"],
+      ["palmas", "P", "Bater palmas"],
+      ["danca", "D", "Dançar"],
+      ["comemora", "C", "Comemorar gol"],
     ],
   },
 ]
 
-// The profile API through the filters' own server (scripts/servidor_filtros.py): the API answers browsers on the
-// site's origins only.
-const PERFIL = "/perfil"
-// his face (lerRosto's) → the character's expression (personagem.js's EXPR)
-const EXPRESSAO = { normal: "neutro", pisca: "piscar", alegre: "sorriso" }
-const expressao = (face) => { const [f, fala] = face.split("+"); return `${EXPRESSAO[f] ?? "neutro"}${fala ? "+fala" : ""}` }
-// a login as Twitch has them, or a ready-made character as famosos.js names it ("p:<id>")
+// Until the first pick, use the preview character without selecting a viewer.
+const INICIAL = codigoDe({
+  pele: "#f4bc93",
+  corpo: { altura: 1, forte: 0.15, compacto: 1.15 },
+  rosto: { olhos: "grande", iris: "grande", nariz: "ponto", sobrancelha: "reta", corOlhos: "#146276", corSobrancelha: "#30233c" },
+  pecas: {
+    cabelo: { id: "cabelo-medio", cores: ["#30233c", "#18132e"] },
+    cima: { id: "jaqueta-ampla", cores: ["#f3ab35", "#d35823", "#fff0cc"] },
+    baixo: { id: "calca", cores: ["#25204b", "#352e60"] },
+    pes: { id: "tenis", cores: ["#f4f5f7", "#f3992c"] },
+    orelhas: { id: "fone-microfone", cores: ["#f4f5f7", "#181838"] },
+  },
+})
+
+const DURACAO = { aceno: 1.65, palmas: 1.6, danca: 2.87, comemora: 2.15, triste: 2 }
 const limpar = (valor) => {
   const t = String(valor || "").trim()
   if (idDoPersonagem(t)) return t
-  return t.replace(/^@/, "").toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 25)
+  return t
+    .replace(/^@/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9_]/g, "")
+    .slice(0, 25)
 }
-// (dt and tau in seconds, as the engine hands them.)
-const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
 
-export async function criar(m) {
-  const API = m.q.get("perfil") || PERFIL
-  const TAM = Number(m.q.get("torcedor-tam") || 10)
-  const CENTRO = (m.q.get("torcedor-centro") || "0,1.5,-6").split(",").map(Number)
-  // how far under the neck's bone it's cut, as a part of the neck-to-eyes: 0.6 until 2026-12-11, when the creator's
-  // chibi heads, bigger, left a bib of their top under the chin; 0.3 keeps the collar's rim over the painted shirt
-  const CORTE = Number(m.q.get("torcedor-corte") ?? 0.3)
+// Keep the hands free for the claps. Take off a mask with its own details only
+// on request. Neither change touches the saved recipe.
+export function paraCamera(ref, catalogo, semMascara) {
+  const receita = receitaDoCodigo(ref)
+  if (!receita) return ref
+  const r = normalizar(receita, catalogo)
+  if (semMascara) {
+    for (const slot of Object.keys(r.pecas)) {
+      for (const parte of slotsDaMascara(r.pecas, catalogo, slot)) delete r.pecas[parte]
+    }
+  }
+  delete r.pecas.mao
+  delete r.pecas.mao2
+  return codigoDe(r)
+}
+
+export function criar(m) {
+  const api = m.q.get("perfil") || "/perfil"
   const natal = m.q.has("natal") ? m.q.get("natal") !== "0" : dezembro()
+  let alvo = limpar(m.q.get("quem"))
+  let inteiro = m.q.get("inteiro") === "1",
+    reacoes = true,
+    semMascara = false
+  let ligado = false,
+    atual = null,
+    pedido = null,
+    tentarEm = 0,
+    erro = ""
+  let pendente = null,
+    ultimoFim = null,
+    desenho = null
+  const perfis = new Map()
+  const estado = { alvo: null, acao: "parado", aberto: 0, rastreando: false }
 
-  const cena = new THREE.Scene()
-  luzes(cena)
-  const camisa = criarCamisa(m)
+  const fundo = m.quad(
+    new THREE.ShaderMaterial({
+      uniforms: { sombra: { value: 0 } },
+      vertexShader: m.VERT,
+      depthTest: false,
+      depthWrite: false,
+      fragmentShader: /* glsl */ `
+      varying vec2 vUv;
+      uniform float sombra;
+      void main() {
+        vec2 p = vUv - vec2(.5, .44);
+        float luz = max(0., 1. - length(p * vec2(1.9,1.45)));
+        vec3 cor = vec3(0.,47.,167.) + luz * vec3(60.,56.,40.);
+        vec2 g = vec2(vUv.x * 1280., vUv.y * 720.);
+        vec2 grade = abs(fract(vec2(g.x+g.y,g.x-g.y)/46.)-.5);
+        cor += vec3(13.,13.,9.) * (1.-smoothstep(.0,.025,min(grade.x,grade.y)));
+        float piso = max(0., 1.-length((vUv-vec2(.5,.06))*vec2(7.,34.)));
+        gl_FragColor = vec4(cor/255. * (1.-.58*sombra*piso),1.);
+      }`,
+    }),
+  )
 
-  const st = {
-    on: false,
-    opts: { camisa: true, apagar: true },
-    doca: limpar(m.q.get("quem")),
-    atual: null, // { alvo (a login or p:<id>), grupo, vivo, k, queixo, amt, face, camisa }
-    saindo: [],
-    pedido: null, // the login or character being loaded
-    falhou: null, // { alvo, em }: the last pick that didn't load
-    erro: "",
-    camisaAmt: 0,
-    rosto: { olhoBase: 0.28, sorrisoBase: 0, fala: false, pisca: false, alegre: false, abre: 0, face: "normal" },
-  }
-  const aparencias = new Map() // login → aparencia (null: they never saved one)
-
-  async function aparenciaDe(login) {
-    if (aparencias.has(login)) return aparencias.get(login)
-    const r = await fetch(`${API}/torcedores?logins=${encodeURIComponent(login)}`, { signal: AbortSignal.timeout(6000) })
-    if (!r.ok) throw new Error(`perfil ${r.status}`)
-    const a = (await r.json())[login] ?? null
-    aparencias.set(login, a)
-    return a
-  }
-
-
-  // Whom to draw for a pick: a ready-made character's recipe, or the login's character as every screen draws it.
-  async function refDe(alvo) {
-    if (idDoPersonagem(alvo)) {
-      const kit = await carregarKit()
-      const ref = refDoPersonagem(alvo, kit.catalogo)
-      if (!ref) throw new Error(`personagem ${alvo.slice(2)} não está no kit`)
+  async function referencia(login, catalogo, signal) {
+    if (!login) return INICIAL
+    if (idDoPersonagem(login)) {
+      const ref = refDoPersonagem(login, catalogo)
+      if (!ref) throw new Error("personagem fora do kit")
       return ref
     }
-    let a = null
+    if (!perfis.has(login)) {
+      const r = await fetch(`${api}/torcedores?logins=${encodeURIComponent(login)}`, {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(6000)]),
+      })
+      if (!r.ok) throw new Error(`perfil ${r.status}`)
+      perfis.set(login, (await r.json())[login] ?? null)
+    }
+    return exibido(perfis.get(login), login)
+  }
+
+  // Keep the previous actor during a swap. Each request has its own identity,
+  // even when the dock cycles A → B → A while the first request is in flight.
+  async function trocar(login, tirar) {
+    const vez = (pedido = new AbortController())
+    erro = ""
     try {
-      a = await aparenciaDe(alvo)
-    } catch (e) {
-      // Without the profile API, the character their login draws.
-      st.erro = `perfil: ${e?.message || e}`
-      m.fail("torcedor", st.erro)
-    }
-    return exibido(a, alvo)
-  }
-
-  // A pick that failed waits 15 s before it's tried again (atualizar asks every frame).
-  function falhou(alvo) {
-    st.pedido = null
-    st.falhou = { alvo, em: performance.now() }
-  }
-  const esperando = (alvo) => st.falhou?.alvo === alvo && performance.now() - st.falhou.em < 15000
-
-  async function carregar(alvo) {
-    st.pedido = alvo
-    st.erro = ""
-    let ref = null
-    try {
-      ref = await refDe(alvo)
-    } catch (e) {
-      if (st.pedido === alvo) {
-        st.erro = String(e?.message || e)
-        m.fail("torcedor", st.erro)
-        falhou(alvo)
+      const { catalogo } = await carregarKit()
+      if (pedido !== vez) return
+      let ref
+      try {
+        ref = await referencia(login, catalogo, vez.signal)
+      } catch (e) {
+        if (pedido !== vez) return
+        if (idDoPersonagem(login)) throw e
+        erro = e.message
+        m.fail("torcedor", erro)
+        ref = exibido(null, login)
       }
-      return
-    }
-    if (st.pedido !== alvo) return
-    // in metres (escala 1), no outline shell (it would show under the cut): the toon's own lines draw it
-    const vivo = criarVivo(ref, { escala: 1, chapeu: natal ? "gorro" : null, contorno: 0 })
-    if (!(await vivo.pronto) || st.pedido !== alvo) {
-      vivo.descartar()
-      if (st.pedido === alvo) {
-        st.erro = "personagem não carregou"
-        m.fail("torcedor", st.erro)
-        falhou(alvo)
+      if (pedido !== vez) return
+      const [dados, chapeu] = await Promise.all([
+        carregar(paraCamera(ref, catalogo, tirar)),
+        natal ? chapeuDeNatal("gorro") : null,
+      ])
+      if (pedido !== vez) return
+      if (!dados) throw new Error("personagem não carregou")
+      const ator = criarAtor(montar(dados, { chapeu }), inteiro)
+      atual?.descartar()
+      atual = { ...ator, login, tirar }
+      estado.alvo = login || null
+      estado.acao = "parado"
+    } catch (e) {
+      if (pedido !== vez) return
+      erro = e.message
+      m.fail("torcedor", erro)
+    } finally {
+      if (pedido === vez) {
+        pedido = null
+        tentarEm = erro ? performance.now() + 15000 : 0
       }
-      return
     }
-    vivo.acao("parado")
-    vivo.atualizar(0)
-    // its eyes' level inside the head (between the eyes, as deep as the head's bone) goes on the anchor; the neck
-    // to the eyes, its size
-    vivo.raiz.updateMatrixWorld(true)
-    const osso = (n) => vivo.raiz.getObjectByName(n)?.getWorldPosition(new THREE.Vector3())
-    const cabeca = osso("J_Bip_C_Head"), pescoco = osso("J_Bip_C_Neck")
-    const olhos = [osso("J_Adj_L_FaceEye"), osso("J_Adj_R_FaceEye")]
-    if (!cabeca || !pescoco || olhos.some((o) => !o)) {
-      vivo.descartar()
-      st.erro = "personagem sem ossos da cabeça"
-      m.fail("torcedor", st.erro)
-      falhou(alvo)
-      return
-    }
-    const olhoY = (olhos[0].y + olhos[1].y) / 2
-    const ancora = new THREE.Vector3(cabeca.x, olhoY, cabeca.z)
-    const ajuste = new THREE.Group()
-    ajuste.position.copy(ancora).multiplyScalar(-1)
-    ajuste.add(vivo.raiz)
-    const grupo = new THREE.Group()
-    grupo.matrixAutoUpdate = false
-    grupo.add(ajuste)
-    grupo.visible = false
-    cena.add(grupo)
-    // the cut a little under the neck's bone, so its neck fills his down into the shirt's collar (his head is painted
-    // over down to his chin) and its shoulders stay out
-    const queixo = new THREE.Vector3(cabeca.x, pescoco.y - (olhoY - pescoco.y) * CORTE, cabeca.z).sub(ancora)
-    // a creator's character's shirt, as its colour (a made-to-measure one has no map of it)
-    const cor = vivo.receita?.pecas?.cima?.cores?.[0]
-    let tex = null
-    if (cor) {
-      const c = document.createElement("canvas")
-      c.width = c.height = 8
-      const g = c.getContext("2d")
-      g.fillStyle = cor
-      g.fillRect(0, 0, 8, 8)
-      tex = new THREE.CanvasTexture(c)
-      tex.colorSpace = THREE.SRGBColorSpace
-    }
-    if (st.atual) st.saindo.push(st.atual)
-    st.atual = { alvo, grupo, vivo, k: TAM / Math.max(1e-3, olhoY - pescoco.y), queixo, amt: 0, face: "normal", camisa: tex }
-    vivo.emocao("neutro")
-    camisa.vestir(tex, null)
-    st.camisaAmt = 0
-    st.pedido = null
   }
 
-  function soltar(x) {
-    cena.remove(x.grupo)
-    x.vivo.descartar?.()
-    x.camisa?.dispose?.()
+  function cancelar() {
+    pedido?.abort()
+    pedido = pendente = null
+    tentarEm = 0
+    erro = ""
   }
 
-  // ---------- his face, read off the tracker's points ----------
-  const P = (i) => m.faceLm[i]
-  function dist(i, j, asp) {
-    const a = P(i), b = P(j)
-    return Math.hypot((a.x - b.x) * asp, a.y - b.y)
+  function acao(nome) {
+    if (!ligado || !Object.hasOwn(DURACAO, nome)) return
+    const ampla = nome === "comemora" || nome === "danca"
+    pendente = { nome, ampla, espera: ampla && !inteiro ? 0.38 : 0 }
   }
-  function lerRosto(dt) {
-    const r = st.rosto
-    if (!m.faceLm || !m.headSeen) return r.face
-    const asp = (m.video?.videoWidth || 16) / (m.video?.videoHeight || 9)
-    const altura = dist(10, 152, asp) || 1
-    const largura = dist(234, 454, asp) || 1
-    // The mouth: the inner lips apart, as a part of the face's height.
-    const abre = dist(13, 14, asp) / altura
-    r.abre = abre
-    r.fala = r.fala ? abre > 0.028 : abre > 0.042
-    // The eyes: lid to lid over corner to corner, against his own open eyes (learnt while they're open).
-    const olho = (dist(159, 145, asp) / (dist(33, 133, asp) || 1) + dist(386, 374, asp) / (dist(362, 263, asp) || 1)) / 2
-    if (olho > r.olhoBase * 0.7) r.olhoBase = aprox(r.olhoBase, olho, dt, 3)
-    r.olho = olho
-    r.pisca = r.pisca ? olho < r.olhoBase * 0.62 : olho < r.olhoBase * 0.48
-    // The smile: the mouth's corners apart over the face's width, against his resting mouth: the narrowest it has been
-    // lately (it follows a narrower mouth within a second and a wider one only over a minute, so a long smile or a
-    // talk doesn't become the rest). Talking widens it too, so it takes more then.
-    const sorriso = dist(61, 291, asp) / largura
-    r.sorriso = sorriso
-    if (!r.sorrisoBase) r.sorrisoBase = sorriso
-    r.sorrisoBase = aprox(r.sorrisoBase, sorriso, dt, sorriso < r.sorrisoBase ? 0.8 : 60)
-    const q = sorriso / r.sorrisoBase
-    r.alegre = r.alegre ? q > 1.08 : q > (r.fala ? 1.2 : 1.13)
-    r.face = `${r.pisca ? "pisca" : r.alegre ? "alegre" : "normal"}${r.fala ? "+fala" : ""}`
-    return r.face
-  }
-
-  const local = new THREE.Matrix4()
-  const escala = new THREE.Vector3()
-  const centro = new THREE.Vector3(...CENTRO)
-  const semGiro = new THREE.Quaternion()
-  const plano = new THREE.Plane()
-  const cima = new THREE.Vector3(), ponto = new THREE.Vector3()
-  function colocar(x) {
-    const cab = m.cabeca
-    x.grupo.visible = !!cab && x.amt > 0.001
-    if (!x.grupo.visible) return
-    const k = x.k * Math.max(0.001, m.easeOutBack(Math.min(1, x.amt)))
-    local.compose(centro, semGiro, escala.set(k, k, k))
-    x.grupo.matrix.multiplyMatrices(cab, local)
-    x.grupo.matrixWorldNeedsUpdate = true
-    // under the chin cut away, across the head's own up
-    cima.set(0, 1, 0).transformDirection(x.grupo.matrix)
-    ponto.copy(x.queixo).applyMatrix4(x.grupo.matrix)
-    x.vivo.cortar(plano.setFromNormalAndCoplanarPoint(cima, ponto), { bracos: false })
-  }
+  addEventListener("muanlartins-torcida", ({ detail }) => {
+    if (reacoes && detail?.tipo === "gol") acao(detail.nosso ? "comemora" : "triste")
+  })
+  // The dock repeats its last result every five seconds.
+  addEventListener("muanlartins-estatisticas", ({ detail }) => {
+    let d = detail
+    if (typeof d?.dados === "string") {
+      try {
+        d = JSON.parse(d.dados)
+      } catch {
+        return
+      }
+    }
+    if (d?.jogo !== "rocket-league" || !d.fim?.em || ultimoFim === d.fim.em) return
+    ultimoFim = d.fim.em
+    if (reacoes && d.fim.result === "win" && Date.now() - ultimoFim < 5000) acao("danca")
+  })
 
   return {
     gorro: false,
+    substituiCamera: true,
+    quer: () => ({ rosto: true, expressoes: true }),
     ligar() {
-      if (st.on) return
-      st.on = true
-      st.camisaAmt = 0
+      ligado = true
     },
     desligar() {
-      st.on = false
-      for (const x of [st.atual, ...st.saindo]) if (x) soltar(x)
-      st.atual = null
-      st.saindo = []
-      st.pedido = null
-      camisa.colocar(0)
+      ligado = false
+      cancelar()
+      atual?.descartar()
+      atual = null
+      desenho?.descartar()
+      desenho = null
+      estado.alvo = null
+      estado.rastreando = false
+      estado.acao = "parado"
     },
     opcoes(o) {
-      for (const k of Object.keys(st.opts)) if (o[k] !== undefined) st.opts[k] = !!o[k]
-      if (typeof o.torcedor === "string") st.doca = limpar(o.torcedor)
+      inteiro = o.torcedorInteiro ?? inteiro
+      reacoes = o.torcedorJogo ?? reacoes
+      const login = typeof o.torcedor === "string" ? limpar(o.torcedor) : alvo
+      const tirar = o.torcedorSemMascara ?? semMascara
+      if (login !== alvo || tirar !== semMascara) {
+        cancelar()
+        alvo = login
+        semMascara = tirar
+      }
     },
-    // His face and hands back over the shirt (and the hands over the head), and the keep the erasing needs.
-    get porCima() {
-      return true
-    },
-    get apagaCabelo() {
-      return st.opts.apagar ? Math.min(1, st.atual?.amt ?? 0) : 0
-    },
-    // The shoulders for the shirt at the engine's ~15 a second (they ride his head between answers), as the Papai
-    // Noel's coat: every frame kept the body's tracker running flat out.
-    quer: () => ({ rosto: true, maos: true, corpo: true, tronco: !!st.opts.camisa, ombros: !!st.opts.camisa }),
+    acao,
     atualizar(now, dt) {
-      if (!st.on) return
-      const alvo = st.doca
-      // A new person: load them (the one on stays until they're ready, then shrinks off).
-      if (alvo && st.atual?.alvo !== alvo && st.pedido !== alvo && !esperando(alvo)) carregar(alvo)
-      if (!alvo && st.atual) {
-        st.saindo.push(st.atual)
-        st.atual = null
+      if (!ligado) return
+      if (!pedido && now >= tentarEm && (atual?.login !== alvo || atual.tirar !== semMascara || tentarEm))
+        trocar(alvo, semMascara)
+      if (!atual) return
+      if (pendente) pendente.espera -= dt
+      if (pendente && pendente.espera <= 0) {
+        atual.tocar(pendente.nome, DURACAO[pendente.nome])
+        pendente = null
       }
-      const x = st.atual
-      if (x) {
-        // Pops on once the one before is gone, or at once.
-        if (!st.saindo.length) x.amt = Math.min(1, x.amt + dt / 0.45)
-        const face = lerRosto(dt)
-        if (face !== x.face) x.vivo.emocao(expressao((x.face = face)))
-        colocar(x)
+      estado.rastreando = !!m.cabeca && now - m.rostoEm < 350
+      const face = estado.rastreando ? lerFace(m.cabeca, m.expressoes) : {}
+      if (estado.acao === "triste") {
+        face.tristeza = 0.85
+        face.sorriso = 0
+      } else if (!estado.rastreando && ["comemora", "danca"].includes(estado.acao)) {
+        face.sorriso = 1
+        face.boca = 0.65
       }
-      for (const s of st.saindo) {
-        s.amt -= dt / 0.22
-        colocar(s)
-      }
-      for (const s of st.saindo.filter((s) => s.amt <= 0)) soltar(s)
-      st.saindo = st.saindo.filter((s) => s.amt > 0)
-      // The shirt comes on with the head, from the neck down.
-      const vestida = st.opts.camisa && x && x.amt > 0.5
-      st.camisaAmt = vestida ? Math.min(1, st.camisaAmt + dt / 0.7) : Math.max(0, st.camisaAmt - dt / 0.2)
-      camisa.colocar(st.camisaAmt)
+      Object.assign(estado, atual.animar(dt, face, inteiro || !!pendente?.ampla))
     },
     desenhar(fase, R) {
-      if (fase === "atras") {
-        if (st.camisaAmt > 0 && m.faceLm) {
-          R.renderer.render(camisa.mesh, R.ortho)
-          R.maosPorCima()
-        }
-        return
+      if (fase !== "substituir") return
+      if (!m.recorte) {
+        fundo.children[0].material.uniforms.sombra.value = THREE.MathUtils.smoothstep(estado.aberto, 0.8, 1)
+        R.renderer.render(fundo, R.ortho)
       }
-      if (fase !== "segurado") return
-      if (!m.cabeca || !(st.atual?.grupo.visible || st.saindo.some((s) => s.grupo.visible))) return
-      R.renderer.clearDepth()
-      R.renderer.render(cena, R.headCam)
-      R.maosPorCima()
+      if (!atual) return
+      const { cena, camera } = atual
+      if (R.renderer.extensions.has("EXT_color_buffer_float")) {
+        desenho ??= criarDesenho(null, { sobre: R.renderer })
+        desenho.desenhar(cena, camera, 1, camera.position.z)
+      } else R.renderer.render(cena, camera)
     },
     hud: () =>
-      `torcedor ${st.atual?.alvo || "—"}${st.pedido ? ` (carregando ${st.pedido})` : ""} · rosto ${st.rosto.face} (boca ${st.rosto.abre.toFixed(3)}) · camisa ${st.camisaAmt.toFixed(2)}${st.erro ? ` · ${st.erro}` : ""}`,
-    get estado() {
-      const r = st.rosto
-      return { torcedor: { alvo: st.atual?.alvo || null, amt: st.atual?.amt ?? 0, face: r.face, camisa: st.camisaAmt, carregando: st.pedido, medidas: { boca: r.abre, olho: r.olho, olhoBase: r.olhoBase, sorriso: r.sorriso, sorrisoBase: r.sorrisoBase } } }
-    },
+      `torcedor ${estado.alvo || "—"} · ${estado.acao} · rosto ${estado.rastreando ? "sim" : "não"}${pedido ? " · carregando" : ""}${erro ? " · " + erro : ""}`,
+    estado: { torcedor: estado },
   }
 }

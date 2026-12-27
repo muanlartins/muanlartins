@@ -2,19 +2,26 @@
  * The channel's roadmap at /canal/roadmap: what comes next and everything already released (the changelog), on the
  * site, on the live, in the videos and in RLR, each with the credit of whoever suggested it.
  *
- * One entry per feature, with a line of copy and pictures of it working: an improvement goes into its feature's entry,
- * and fixes or tooling don't go in at all (AGENTS.md, "The roadmap and the changelog"). The channel exists only on the
+ * One entry per feature, in the front it belongs to, with a line of copy and pictures of it working: an improvement is a
+ * dated line in its feature's `news`, and fixes or tooling don't go in at all (AGENTS.md, "The roadmap and the changelog"). The channel exists only on the
  * Portuguese site, so the copy here is Portuguese only.
  */
 
-export type Tag = "live" | "site" | "videos" | "rlr" | "marca"
+/** The channel's fronts, in the order the page shows them. Every entry belongs to one. */
+export type Front = "cenas" | "campeonato" | "camera" | "torcida" | "comunidade" | "pix" | "rocket-league" | "rlr" | "jogos" | "canal"
 
-export const TAGS: Record<Tag, string> = {
-  live: "Na live",
-  site: "Site",
-  videos: "Vídeos",
-  rlr: "RLR",
-  marca: "Marca",
+// TODO(Luan): rascunho dos nomes e das linhas das frentes, revisar
+export const FRONTS: Record<Front, { title: string; text: string }> = {
+  cenas: { title: "Cenas da live", text: "Os lugares pra onde a live vai com a torcida dentro." },
+  campeonato: { title: "Campeonato da torcida", text: "Vocês jogam, eu narro." },
+  camera: { title: "Câmera e efeitos", text: "O que acontece comigo na tela." },
+  torcida: { title: "Arquibancada e personagens", text: "Você na live, em 3D." },
+  comunidade: { title: "Comunidade e minijogos", text: "Os Σ, a sua página e o que dá pra jogar pelo chat." },
+  pix: { title: "Pix e Natal", text: "O que o seu apoio faz na tela." },
+  "rocket-league": { title: "Rocket League", text: "As minhas partidas, os lances e o que eu aprendo." },
+  rlr: { title: "RLR", text: "O player de replays e os treinos no navegador." },
+  jogos: { title: "Outros jogos", text: "Celeste, Terraria e o arquivo de Valorant." },
+  canal: { title: "O canal", text: "O site, a agenda, os vídeos e a identidade." },
 }
 
 /** Someone who suggested something. A Twitch login shows their fan from the stream's crowd. */
@@ -30,7 +37,6 @@ export interface Person {
 }
 
 export const PEOPLE = {
-  nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
   woody_fdp: { name: "Woody_fdp", where: "twitch", login: "woody_fdp", url: "https://www.twitch.tv/woody_fdp" },
   victormendes: { name: "victormendes", where: "youtube", url: "https://www.youtube.com/@victormendes9510" },
   lucca_3098: { name: "lucca_3098", where: "twitch", login: "lucca_3098", url: "https://www.twitch.tv/lucca_3098" },
@@ -41,6 +47,7 @@ export const PEOPLE = {
   exp0nja: { name: "Exp0nja", where: "twitch", login: "exp0nja", url: "https://www.twitch.tv/exp0nja" },
   neilahm: { name: "neilahm", where: "twitch", login: "neilahm", url: "https://www.twitch.tv/neilahm" },
   o_jkxss: { name: "o_JKXSS", where: "twitch", login: "o_jkxss", url: "https://www.twitch.tv/o_jkxss" },
+  nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
 } satisfies Record<string, Person>
 
 export type PersonId = keyof typeof PEOPLE
@@ -69,13 +76,17 @@ export interface Media {
 export interface Shipped {
   /** Unique and kebab-case: the entry's address, /canal/roadmap#<id>. */
   id: string
-  /** The day the feature first came out (YYYY-MM-DD); improving it later doesn't move it. */
+  /** The day the feature first came out (YYYY-MM-DD); what improves it later goes in `news`. */
   date: string
-  tag: Tag
+  front: Front
   /** The feature's name, in a few words. */
   title: string
   /** One short line: what it is for whoever watches or visits. The pictures show the rest. */
   text: string
+  /** What got better since it came out, newest first: a dated line each, only what a viewer or visitor notices. */
+  news?: { date: string; text: string }[]
+  /** The day it left the live or the site stopped following it (YYYY-MM-DD). Its entry stays, marked. */
+  retired?: string
   /** Where to see it: a page of the site, or RLR. */
   href?: string
   /** Whoever had the idea, and whoever suggested a part of it later. */
@@ -96,7 +107,7 @@ export const STATUSES: Record<Status, { title: string; text: string }> = {
 export interface Upcoming {
   id: string
   status: Status
-  tag: Tag
+  front: Front
   title: string
   text: string
   credits?: Credit[]
@@ -116,30 +127,23 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "retrospectiva",
-    status: "proximo",
-    tag: "site",
-    title: "Retrospectiva 2026",
-    text: "O seu ano na torcida, no estilo Wrapped: suas lives, horas, Σ, duelos e corridas.",
-  },
-  {
     id: "celeste-videos",
     status: "ideia",
-    tag: "videos",
+    front: "jogos",
     title: "Vídeos da trajetória com Celeste",
     text: "Depois da platina, os vídeos preparados com toda a gameplay das lives.",
   },
   {
     id: "terraria-servidor",
     status: "proximo",
-    tag: "live",
+    front: "jogos",
     title: "Servidor de Terraria da torcida",
     text: "A run jogada junto com a torcida, num servidor com regras pra ninguém estragar o mundo nem pular etapa.",
   },
   {
     id: "terraria-filtro",
     status: "proximo",
-    tag: "live",
+    front: "camera",
     title: "Filtro de Terraria",
     text: "Eu no visual do Terraria na câmera, como nos filtros do Celeste.",
   },
@@ -148,9 +152,28 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "destaque-conversa",
+    date: "2026-12-27",
+    front: "torcida",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Personagem em destaque",
+    text: "Na Conversa, o personagem de alguém salta da arquibancada e aparece grandão em 3D do lado da minha câmera.",
+    media: [media("destaque-conversa", "Um personagem em 3D, quase do tamanho da câmera, de pé ao lado do Luan sobre uma placa com o nome", { video: true })],
+  },
+  {
+    id: "retrospectiva",
+    date: "2026-12-27",
+    front: "comunidade",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Retrospectiva 2026",
+    text: "O seu ano na torcida em telas pra passar e uma imagem pra compartilhar: lives, horas, Σ, duelos e corridas.",
+    href: "/retrospectiva",
+    media: [media("retrospectiva", "Três telas da Retrospectiva: desde quando a pessoa está na torcida, a imagem do ano pra compartilhar e as horas de live")],
+  },
+  {
     id: "ringue",
     date: "2026-12-25",
-    tag: "live",
+    front: "cenas",
     title: "Ringue",
     text: "Discussão no chat se resolve no boxe em 3D: a torcida apoia com !vermelho ou !azul, e quem ganha tem a razão.",
     media: [
@@ -161,7 +184,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "arbitro",
     date: "2026-12-25",
-    tag: "live",
+    front: "campeonato",
     title: "Árbitro no campeonato da torcida",
     text: "Demoliu de propósito? Eu dou o cartão num campo de futebol em 3D, com enfermeiros de maca e o VAR em câmera lenta.",
     media: [
@@ -173,7 +196,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "teatro",
     date: "2026-12-18",
-    tag: "live",
+    front: "cenas",
     title: "Palco da Fofoca",
     text: "Um teatrinho em 3D com palco de madeira e holofotes: quem manda !fofoca sobe no palco e conta a novidade ou a piada em destaque, e a plateia vota com !riu, que vira gargalhada e confete, ou !tomate, que deixa a pessoa vermelha da cabeça aos pés.",
     media: [media("teatro", "O Palco da Fofoca: a pessoa no palco, sob os holofotes, coberta de tomate depois da \"Tomatada!\", e a plateia sentada de costas")],
@@ -181,7 +204,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "arquibancada-viva",
     date: "2026-12-18",
-    tag: "live",
+    front: "torcida",
     title: "Arquibancada viva",
     text: "A torcida vive entre os lances: conversa, cochila, vai ao banheiro e compra pipoca, hambúrguer, refri e pizza dos vendedores, e pede pelo chat com !pipoca, !banheiro e !soneca.",
     credits: [{ by: "leila_m_30" }],
@@ -190,15 +213,31 @@ export const SHIPPED: Shipped[] = [
   {
     id: "cortina",
     date: "2026-12-18",
-    tag: "live",
+    front: "cenas",
     title: "Cortina entre as cenas",
     text: "As cenas em 3D só carregam quando entram, atrás de uma cortina que mostra o que vem aí e quem está chegando.",
     media: [media("cortina", "A cortina entre as cenas: \"A seguir: Festa\", o passo do carregamento numa barra e os nomes de quem está chegando")],
   },
   {
+    id: "festa",
+    date: "2026-12-17",
+    front: "cenas",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Festa da torcida",
+    text: "Uma casa em 3D com a torcida inteira dentro: piscina, sinuca, pista de dança, churrasco, e você escolhe pelo chat aonde ir.",
+    news: [
+      { date: "2026-12-18", text: "A casa ganhou banheiro, com fila e tudo" },
+    ],
+    credits: [{ by: "leila_m_30" }],
+    media: [
+      media("festa", "Dois torcedores conversando dentro da piscina, com a varanda e a rede da casa atrás", { video: true }),
+      media("festa-sala", "A sala da casa vista de cima, com o sofá, a TV e gente em volta"),
+    ],
+  },
+  {
     id: "tribunal",
     date: "2026-12-15",
-    tag: "live",
+    front: "cenas",
     title: "Tribunal",
     text: "Eu de juiz numa corte em 3D: réu, denunciante, defesa e promotoria escolhidos da torcida, os atos na tela, sentença no martelo e cadeia pra quem for culpado, com direito a fuga.",
     credits: [{ by: "o_jkxss" }],
@@ -210,18 +249,19 @@ export const SHIPPED: Shipped[] = [
   {
     id: "oficina-do-claudinho",
     date: "2026-12-14",
-    tag: "live",
+    front: "cenas",
     title: "Oficina do Claudinho",
-    text: "Uma cena onde vocês veem os Claudinhos construindo as features e os conteúdos do canal comigo, várias coisas ao mesmo tempo, com as prévias que eu aprovo indo pro ar.",
+    // TODO(Luan): rascunho da linha e da novidade, revisar
+    text: "O que está sendo feito pro canal, ao vivo: um bloco pra cada coisa, com a etapa e as prévias.",
+    news: [{ date: "2026-12-27", text: "Virou um mosaico ligado a este roadmap, com o que saiu hoje e o que vem em seguida." }],
     media: [
-      media("oficina", "A Oficina: o Claudinho anfitrião na mesa do estúdio e, atrás do vidro, os Claudinhos de cada bancada trabalhando, com aviões de papel indo e voltando", { video: true }),
-      media("oficina-vitrine", "A vitrine da Oficina: a prévia de uma bancada grande na tela, com o anfitrião sentado ao lado assistindo"),
+      media("oficina-mosaico", "A Oficina em mosaico: um bloco pra cada coisa sendo feita, com a prévia, o nome e a etapa, e a câmera do Luan no canto", { video: true }),
     ],
   },
   {
     id: "cinema",
     date: "2026-12-13",
-    tag: "live",
+    front: "cenas",
     title: "Cinema da live",
     text: "Uma sala de cinema pra assistir conteúdos especiais com o chat nas poltronas, com uma fita animada antes de cada sessão.",
     media: [
@@ -233,7 +273,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "pos-creditos",
     date: "2026-12-12",
-    tag: "live",
+    front: "cenas",
     title: "O fim da live numa cena só",
     text: "Os melhores lances do dia na tela, e depois o quadro de quem assistiu: seu tempo, seu rank de Σ e há quanto tempo você está com a gente, com o !tchau na contagem que fecha a live.",
     credits: [{ by: "exp0nja" }],
@@ -245,7 +285,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "pre-jogo-da-torcida",
     date: "2026-12-12",
-    tag: "live",
+    front: "campeonato",
     title: "Pré-jogo do campeonato da torcida",
     text: "Antes de cada partida da torcida, a ficha de cada jogador com os números de todos os campeonatos, o retrospecto e o lado a lado.",
     media: [
@@ -257,9 +297,10 @@ export const SHIPPED: Shipped[] = [
   {
     id: "rlcs-costream",
     date: "2026-12-11",
-    tag: "live",
+    front: "cenas",
     title: "RLCS com a torcida",
-    text: "Assistir o RLCS juntos: pré-jogo animado de cada série, estúdio 3D com a call na bancada e o replay oficial no telão, arquibancada por time e bolão valendo Σ. Em 12/12 virou o Cinema.",
+    text: "Assistir o RLCS juntos: pré-jogo animado de cada série, estúdio 3D com a call na bancada e o replay oficial no telão, arquibancada por time e bolão valendo Σ. Virou o Cinema.",
+    retired: "2026-12-12",
     media: [
       media("rlcs-pre-jogo", "O pré-jogo animado de uma série: os números de FURIA e Gentle Mates lado a lado, em barras", { video: true }),
       media("rlcs-estudio", "O estúdio 3D do RLCS: o personagem do canal na bancada de análise, com o ranking do bolão no telão"),
@@ -269,7 +310,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "comemoracao-do-gol",
     date: "2026-12-11",
-    tag: "live",
+    front: "torcida",
     title: "A comemoração do seu gol",
     text: "Quando o gol é dedicado a você, seu personagem aparece em destaque com a animação que você escolheu no perfil.",
     href: "/perfil#torcedor",
@@ -278,7 +319,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "call-do-discord",
     date: "2026-12-11",
-    tag: "live",
+    front: "cenas",
     title: "A call do Discord na live",
     text: "Quem está na call aparece na live como o seu personagem, a boca mexendo com a voz, e um podcast num estúdio 3D.",
     credits: [{ by: "leila_m_30" }],
@@ -290,7 +331,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "chuva-de-pix",
     date: "2026-12-11",
-    tag: "live",
+    front: "pix",
     title: "Chuva de Pix",
     text: "Cada Pix faz chover dinheiro na tela inteira, com o seu personagem 3D jogando as notas. Sem login, entra um ninja.",
     media: [
@@ -301,7 +342,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "gatas",
     date: "2026-12-09",
-    tag: "live",
+    front: "torcida",
     title: "Zosia e Lumi, minhas gatas",
     text: "As minhas gatas na mesa, do lado do meu torcedor: cochilam, se espreguiçam, pulam nos nossos gols e dão patada nos Pix.",
     credits: [{ by: "neilahm" }],
@@ -310,7 +351,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "terraria-trilha",
     date: "2026-12-07",
-    tag: "site",
+    front: "jogos",
     title: "Minha trajetória com Terraria",
     text: "Do primeiro dia ao Senhor da Lua, com um guia aberto pra cada etapa, as lutas filmadas no jogo e um card em cada nome.",
     href: "/conteudo/diversos/terraria",
@@ -323,15 +364,19 @@ export const SHIPPED: Shipped[] = [
   {
     id: "aula",
     date: "2026-12-06",
-    tag: "live",
+    front: "cenas",
     title: "Aula na lousa",
     text: "Eu de professor no quadro branco, com projetor e ar-condicionado, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
+    news: [
+      { date: "2026-12-18", text: "Quadro branco, projetor e ar-condicionado" },
+      { date: "2026-12-12", text: "Hora da merenda, e lugar pra todo mundo do chat" },
+    ],
     media: [media("aula", "A sala de aula: o kickoff desenhado a giz na lousa e a torcida de gorro de Natal nas carteiras, duas mãos levantadas com pergunta")],
   },
   {
     id: "chute-forte",
     date: "2026-12-04",
-    tag: "rlr",
+    front: "rlr",
     title: "Chute forte",
     text: "Onde bater com o carro, qual flip dar e como chutar de lado pra bola sair o mais forte possível.",
     href: "/rlr/?chute",
@@ -343,7 +388,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "arvore-da-torcida",
     date: "2026-12-04",
-    tag: "site",
+    front: "pix",
     title: "Árvore da torcida de dezembro",
     text: "Uma bolinha na árvore de Natal do mural pra cada torcedor que assistiu a pelo menos uma live de dezembro.",
     href: "/mural#arvore",
@@ -353,7 +398,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "girar-no-ar",
     date: "2026-12-03",
-    tag: "rlr",
+    front: "rlr",
     title: "Girar no ar",
     text: "Como as teclas giram o carro no ar, conferido no jogo, e sombras pra treinar o encaixe do carro.",
     href: "/rlr/?girar",
@@ -365,7 +410,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "tecnicas-speedflip",
     date: "2026-12-03",
-    tag: "rlr",
+    front: "rlr",
     title: "Speedflip no teclado",
     text: "O speedflip em partes, tecla por tecla, e os seus kickoffs do jogo comparados com o ideal.",
     href: "/rlr/?tecnicas",
@@ -374,7 +419,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "treno",
     date: "2026-12-03",
-    tag: "live",
+    front: "pix",
     title: "Trenó do Papai Noel",
     text: "Num Pix de Natal, o trenó joga um presente por real e a torcida vira elfo pra levar até a árvore. E as renas passam atrás de mim na câmera.",
     href: "/pix",
@@ -387,15 +432,18 @@ export const SHIPPED: Shipped[] = [
   {
     id: "consultorio",
     date: "2026-12-01",
-    tag: "live",
+    front: "cenas",
     title: "Terapia no consultório",
     text: "Eu de terapeuta (óculos e barba de Freud) dentro do consultório, a torcida que fala no chat no sofá e quem mais fala deitado no divã.",
+    news: [
+      { date: "2026-12-14", text: "As falas do paciente num fio ao lado do divã" },
+    ],
     media: [media("consultorio", "O consultório: o paciente deitado no divã com as falas dele ao lado, e três torcedores esperando no sofá debaixo do diploma de Doutor em Lance Ruim")],
   },
   {
     id: "museu",
     date: "2026-11-29",
-    tag: "site",
+    front: "rocket-league",
     title: "Museu",
     text: "Os lances históricos do canal emoldurados, e a sala de troféus das partidas da torcida, com os títulos e o ranking.",
     href: "/conteudo/rocket-league/museu",
@@ -407,19 +455,29 @@ export const SHIPPED: Shipped[] = [
   {
     id: "sorteio-da-torcida",
     date: "2026-11-28",
-    tag: "live",
+    front: "campeonato",
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
+    news: [
+      { date: "2026-12-25", text: "Pódio em 3D, com medalha, taça e narração" },
+      { date: "2026-12-15", text: "Tambor, palmas e hinos da torcida no estádio" },
+      { date: "2026-12-11", text: "Palpites do chat e a call na cabine de narração" },
+    ],
     href: "/conteudo/rocket-league/museu#titulos",
     media: [media("podio-cerimonia", "A cerimônia do pódio: o campeão ergue a taça ao lado do parceiro, com o segundo lugar de medalha no degrau e a torcida cheia atrás", { video: true })],
   },
   {
     id: "torcedor-3d",
     date: "2026-11-23",
-    tag: "live",
+    front: "torcida",
     // TODO(Luan): rascunho do título e da linha, revisar
     title: "Personagens 3D da torcida",
     text: "Monta o seu personagem 3D peça por peça, nas cores do seu time, e ele torce na arquibancada, senta na aula e espera na terapia. Dá pra começar com um personagem famoso, como o Perry, e escolher como comemorar os gols e títulos. O canal também pode montar o personagem pra você.",
+    news: [
+      { date: "2026-12-26", text: "Veterinária e um gatinho de ombro" },
+      { date: "2026-12-18", text: "Personagens de Gotham e os três iniciais de Kanto" },
+      { date: "2026-12-12", text: "Winx, a Vila do Chaves, Zelda e os Guardiões da Galáxia" },
+    ],
     href: "/perfil",
     media: [
       media("torcedor-3d-criador", "O criador de personagem no perfil: o personagem de boné e camisa azul ao lado dos estilos prontos, Cozinheiro, Pescadora, Pirata, Skatista, Arquibancada, Gamer e Praia"),
@@ -430,7 +488,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "universo-valorant",
     date: "2026-11-23",
-    tag: "site",
+    front: "jogos",
     title: "Universo Valorant",
     text: "Os agentes com a história, as vozes e todas as falas na dublagem e no original, com fonte. Começa pela Raze.",
     href: "/conteudo/valorant/universo",
@@ -444,9 +502,12 @@ export const SHIPPED: Shipped[] = [
   {
     id: "celeste-roteiro",
     date: "2026-11-22",
-    tag: "site",
+    front: "jogos",
     title: "Minha trajetória com Celeste",
     text: "O meu caminho até a platina e os 202 morangos, marcado pelo save, com as técnicas filmadas no jogo e a história de cada capítulo.",
+    news: [
+      { date: "2026-12-15", text: "A lore de Celeste" },
+    ],
     href: "/conteudo/diversos/celeste",
     credits: [{ by: "leila_m_30", about: "A lore de Celeste" }],
     media: [
@@ -458,7 +519,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "jogos-diversos",
     date: "2026-11-21",
-    tag: "site",
+    front: "jogos",
     title: "Jogos diversos",
     text: "Tudo que eu jogo além de Rocket League e Valorant, com as lives, as horas e a meta de cada jogo.",
     href: "/conteudo/diversos",
@@ -467,7 +528,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "estatisticas-da-partida",
     date: "2026-11-21",
-    tag: "live",
+    front: "rocket-league",
     title: "Estatísticas da partida na tela",
     text: "Meus números da partida ao lado da câmera, o resumo quando ela acaba e os da live inteira nos créditos.",
     media: [
@@ -479,7 +540,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "teclado-e-mouse",
     date: "2026-11-20",
-    tag: "live",
+    front: "torcida",
     title: "Teclado e mouse na tela",
     text: "As teclas e os cliques que eu aperto aparecem do lado da câmera, com o meu torcedor digitando, segurando o mouse e comemorando os gols.",
     credits: [{ by: "erikmd01" }],
@@ -491,7 +552,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "servidor-do-discord",
     date: "2026-11-19",
-    tag: "live",
+    front: "comunidade",
     title: "Servidor do Discord",
     text: "O aviso de quando a live abre, as próximas lives como eventos, papo e canais de voz. Conectando o Discord no perfil, o seu rank Σ vira cargo lá.",
     href: "/perfil",
@@ -500,7 +561,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "video-de-boas-vindas",
     date: "2026-11-19",
-    tag: "marca",
+    front: "canal",
     title: "Trailer na Twitch",
     text: "Quem chega no canal fora da live vê quem eu sou e o que a gente faz aqui.",
     media: [media("video-de-boas-vindas", "A intro tocando como trailer do canal: eu na câmera, sobre o fundo azul do canal, dando boas-vindas", { video: true })],
@@ -508,7 +569,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "analise-de-mira",
     date: "2026-11-18",
-    tag: "site",
+    front: "jogos",
     title: "Análise de mira",
     text: "Flick por flick, dos replays do Aimlabs e das minhas partidas de Valorant: onde a mira para, quanto passa do alvo, e se o treino chega no jogo.",
     href: "/conteudo/valorant/aim",
@@ -521,9 +582,12 @@ export const SHIPPED: Shipped[] = [
   {
     id: "corrida-de-bolinhas",
     date: "2026-11-18",
-    tag: "live",
+    front: "comunidade",
     title: "Corrida de bolinhas",
     text: "Entre as partidas, todo mundo do chat corre numa pista 3D sorteada entre quatro mapas, com a cabeça do seu torcedor como bolinha.",
+    news: [
+      { date: "2026-11-27", text: "Mapas novos, e a cabeça do seu torcedor como bolinha" },
+    ],
     href: "/canal/minijogos",
     credits: [{ by: "lucca_3098" }],
     media: [
@@ -535,7 +599,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "casa-da-comunidade",
     date: "2026-11-18",
-    tag: "site",
+    front: "comunidade",
     title: "Uma página pra cada viewer",
     text: "O seu torcedor, os Σ, as medalhas, as lives que você assistiu, os duelos, os Pix e as partidas comigo, com um cartão que você monta no perfil.",
     href: "/torcedor/jpmartins_1",
@@ -547,7 +611,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "duelo-de-bolinhas",
     date: "2026-11-15",
-    tag: "live",
+    front: "comunidade",
     title: "Duelo de bolinhas",
     text: "Entre as partidas, dois do chat se enfrentam, revezando com a corrida. A classe da sua bolinha você escolhe no site, onde ficam o ranking e o replay de cada luta.",
     href: "/canal/minijogos",
@@ -561,7 +625,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "natal-na-live",
     date: "2026-11-15",
-    tag: "live",
+    front: "pix",
     title: "Natal na live",
     text: "Em dezembro, cada Pix pendura um presente na árvore da meta, e a cada R$ 10 sai um sub de presente. Com gorro na câmera.",
     href: "/mural",
@@ -577,7 +641,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "comandos-da-live",
     date: "2026-11-15",
-    tag: "site",
+    front: "comunidade",
     title: "Comandos da live",
     text: "Todo jeito de participar pelo chat numa página só, com a arquibancada pra testar.",
     href: "/canal/comandos",
@@ -586,7 +650,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "anuncio-no-intervalo",
     date: "2026-11-11",
-    tag: "live",
+    front: "canal",
     title: "Anúncio só no intervalo",
     text: "Quem chega na live não vê anúncio: o intervalo é de 3 min por hora, entre uma partida e outra.",
     media: [media("anuncio-no-intervalo", "A tela de Começando contando 3:10 até o fim do anúncio de abertura, quando a live começa")],
@@ -594,7 +658,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "musica-no-pix",
     date: "2026-11-10",
-    tag: "live",
+    front: "pix",
     title: "Música no Pix",
     text: "A partir de R$ 5, a IA faz uma música no estilo e no tema que você escolher, e ela toca na live com a letra.",
     href: "/pix",
@@ -606,7 +670,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "loadout-dos-sonhos",
     date: "2026-11-10",
-    tag: "site",
+    front: "jogos",
     title: "Loadout dos sonhos no Valorant",
     text: "Escolha a skin de cada arma entre todas do jogo e exporte numa imagem.",
     href: "/conteudo/valorant/inventory#montar",
@@ -616,7 +680,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "creditos-da-live",
     date: "2026-11-10",
-    tag: "live",
+    front: "cenas",
     title: "Créditos no fim da live",
     text: "Quem seguiu, se inscreveu, mandou Pix e assistiu sobe nos créditos, e o seu torcedor comemora.",
     media: [media("creditos-da-live", "Os créditos subindo ao lado da câmera, com a arquibancada de quem assistiu embaixo", { video: true })],
@@ -624,7 +688,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "roadmap",
     date: "2026-11-10",
-    tag: "site",
+    front: "canal",
     title: "Roadmap",
     text: "Esta página: o que vem por aí, o que já saiu e quem deu cada ideia.",
     credits: [{ by: "lucca_3098" }],
@@ -633,9 +697,17 @@ export const SHIPPED: Shipped[] = [
   {
     id: "filtros-na-camera",
     date: "2026-11-10",
-    tag: "live",
+    front: "camera",
     title: "Filtros na câmera",
     text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo e ganho um poder diferente em cada mundo.",
+    news: [
+      { date: "2026-12-27", text: "Portais desenhados com o dedo, com um poder diferente em cada mundo" },
+      { date: "2026-12-27", text: "O seu personagem aparece inteiro no lugar da câmera e segue o meu rosto" },
+      { date: "2026-12-18", text: "O filtro do juiz, pro Tribunal" },
+      { date: "2026-12-05", text: "O seu personagem virou filtro de câmera" },
+      { date: "2026-12-03", text: "O Grinch e o mímico" },
+      { date: "2026-12-02", text: "O elfo do Papai Noel" },
+    ],
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },
@@ -647,7 +719,7 @@ export const SHIPPED: Shipped[] = [
       media("filtros-herois", "Luan atravessa o portal e experimenta seis poderes na câmera. Trovão, Teia, Escudo, Reator, Fúria e Arcano.", { video: true }),
       media("filtros-portais", "Dois portais dourados com uma galáxia no meio. Um buraco negro engole a cena do jogo e outro portal traz a live de volta.", { video: true }),
       media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
-      media("filtros-torcedor", "Luan com a cabeça e a camisa de três torcedores da arquibancada, de gorro de Natal: o do canal de óculos escuros, um rindo de olhos fechados e outra de fone com a camisa 30", { video: true }),
+      media("filtros-torcedor", "O torcedor de jaqueta amarela e fone acena, pisca e bate palmas. A câmera se afasta e ele pula pra comemorar o gol.", { video: true }),
       media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),
       media("filtros-mimico-parede", "Luan de mímico atrás de uma parede invisível: um vidro com reflexos na diagonal entre ele e quem assiste"),
       media("filtros-grinch", "Luan de Grinch na câmera: o rosto verde no meio do pelo, os olhos amarelos e as luzes de Natal roubadas piscando no pescoço, com neve caindo", { video: true }),
@@ -665,9 +737,10 @@ export const SHIPPED: Shipped[] = [
   {
     id: "var",
     date: "2026-11-10",
-    tag: "live",
+    front: "camera",
     title: "VAR",
-    text: "Num lance polêmico, o replay passava na tela e o chat votava o veredito. Saiu da live em 24/11.",
+    text: "Num lance polêmico, o replay passava na tela e o chat votava o veredito.",
+    retired: "2026-11-24",
     media: [
       media("var-com-replay", "O VAR no canto da live: o replay do lance em câmera lenta a 50% e, embaixo, a votação do chat com !1 ou !2"),
       media("var", "A cabine do VAR: o replay do gol no monitor, a câmera ao vivo e a votação do chat"),
@@ -676,7 +749,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "inventario-valorant",
     date: "2026-11-09",
-    tag: "site",
+    front: "jogos",
     title: "Inventário do Valorant",
     text: "A coleção de skins que estou montando, arma por arma, lida do próprio jogo.",
     href: "/conteudo/valorant/inventory",
@@ -688,7 +761,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "jogar-o-replay",
     date: "2026-11-08",
-    tag: "rlr",
+    front: "rlr",
     title: "Jogar o replay",
     text: "Em qualquer momento de um replay, assuma o carro de um jogador e tente de novo, com a física do Rocket League no navegador.",
     href: "/rlr/",
@@ -698,7 +771,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "mira-valorant",
     date: "2026-11-08",
-    tag: "site",
+    front: "jogos",
     title: "Mira no Valorant",
     text: "O treino do Voltaic no Aimlabs todo dia e o benchmark de domingo, com o meu ranque de mira.",
     href: "/conteudo/valorant/aim",
@@ -708,16 +781,17 @@ export const SHIPPED: Shipped[] = [
   {
     id: "valorant",
     date: "2026-11-08",
-    tag: "live",
+    front: "jogos",
     title: "Valorant, o segundo jogo",
     text: "Aprendendo do Prata, com o ranque na tela, a arquibancada torcendo pelos rounds e cada partida no site.",
+    retired: "2026-11-24",
     href: "/conteudo/valorant",
     media: [media("valorant", "A página do Valorant, com o estande de tiro")],
   },
   {
     id: "afiliado",
     date: "2026-11-07",
-    tag: "marca",
+    front: "canal",
     title: "Emotes e selos",
     text: "Afiliado da Twitch, com emotes e selos de inscrito na identidade do canal.",
     video: "Wq6clV_6UGA",
@@ -726,9 +800,12 @@ export const SHIPPED: Shipped[] = [
   {
     id: "efeitos",
     date: "2026-11-07",
-    tag: "live",
+    front: "camera",
     title: "Efeitos na live",
     text: "No Lance ruim eu viro o John Rocket League, no Absolute Cinema a câmera vira filme em preto e branco, a Respiração acalma e os sons saem com os pontos do canal.",
+    news: [
+      { date: "2026-12-14", text: "Absolute Cinema" },
+    ],
     media: [
       media("efeitos-cinema", "Absolute Cinema: a câmera do Luan vira um filme antigo em preto e branco, com ABSOLUTE CINEMA escrito embaixo do rosto", { video: true }),
       media("lance-ruim-john", "Luan virando John Rocket League no Lance ruim: o corpo incha de músculo, os olhos acendem em roxo e o emblema do Champion explode em luz", { video: true }),
@@ -738,16 +815,19 @@ export const SHIPPED: Shipped[] = [
   {
     id: "audiencia",
     date: "2026-11-07",
-    tag: "site",
+    front: "comunidade",
     title: "A torcida no mural",
     text: "Todo mundo que já assistiu, num ranking por Σ com pódio.",
+    news: [
+      { date: "2026-12-18", text: "Uma arquibancada só pra comemorar os 100 seguidores na Twitch" },
+    ],
     href: "/mural#torcida",
     media: [media("mural-ranking", "O pódio dos três com mais Σ e o ranking da torcida no mural")],
   },
   {
     id: "legendas",
     date: "2026-11-06",
-    tag: "live",
+    front: "camera",
     title: "Legendas ao vivo",
     text: "O que eu falo aparece na tela na hora, e pode sair traduzido.",
     media: [media("legendas-traduzidas", "A legenda da live em inglês, \"Whoa! What is that?\", enquanto eu falava em português no menu do Rocket League")],
@@ -755,7 +835,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "shorts",
     date: "2026-11-06",
-    tag: "videos",
+    front: "canal",
     title: "Shorts e vídeos comentados",
     text: "Gravados no estúdio do RLR, com legenda palavra por palavra.",
     video: "f3GpRWPPr8w",
@@ -764,7 +844,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "pix",
     date: "2026-11-05",
-    tag: "live",
+    front: "pix",
     title: "Pix na live",
     text: "Sua mensagem na tela, escrita ou gravada, na voz que você escolher, sem taxa.",
     href: "/pix",
@@ -777,7 +857,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "mural",
     date: "2026-11-05",
-    tag: "site",
+    front: "pix",
     title: "Mural do Pix",
     text: "Cada meta com todo Pix que chegou, com o nome, a mensagem e o seu torcedor.",
     href: "/mural",
@@ -786,7 +866,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "agenda",
     date: "2026-11-05",
-    tag: "site",
+    front: "canal",
     title: "Agenda das lives",
     text: "Cada live com horário, jogo e roteiro, no site, no calendário do celular e na Twitch.",
     href: "/canal/agenda",
@@ -798,7 +878,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "estudio-rlr",
     date: "2026-11-05",
-    tag: "rlr",
+    front: "rlr",
     title: "Estúdio de análise",
     text: "A gravação da live sincronizada com o replay em 3D, pra comentar as partidas de qualquer ângulo.",
     href: "/rlr/",
@@ -808,7 +888,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "arquibancada",
     date: "2026-11-04",
-    tag: "live",
+    front: "torcida",
     title: "Arquibancada",
     text: "Quem está no chat vira torcedor na tela e comemora os gols.",
     video: "qbLnRqsucUI",
@@ -820,7 +900,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "galvao",
     date: "2026-11-04",
-    tag: "live",
+    front: "rocket-league",
     title: "Narração dos gols",
     text: "Um narrador de voz conhecida grita os nossos gols, com a velocidade do chute, e toca a música do gol do canal.",
     media: [media("galvao", "A arquibancada comemorando um gol de 124 km/h")],
@@ -828,7 +908,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "perfil",
     date: "2026-11-04",
-    tag: "site",
+    front: "torcida",
     title: "Perfil e torcedor",
     text: "Entre com a Twitch e monte o seu torcedor, até com a camisa do seu time.",
     href: "/perfil",
@@ -837,9 +917,12 @@ export const SHIPPED: Shipped[] = [
   {
     id: "sigma",
     date: "2026-11-04",
-    tag: "live",
+    front: "comunidade",
     title: "Σ, os pontos do canal",
     text: "Cada minuto de live vale Σ, que nunca se gasta e vira ranque na arquibancada e medalhas no perfil.",
+    news: [
+      { date: "2026-12-27", text: "Dá pra ver de onde veio cada Σ, também com !origem" },
+    ],
     href: "/perfil",
     media: [media("sigma", "Os Σ e as medalhas na página da leila_m_30: 598 Σ, 6 horas, 6 lives, 5 seguidas e as medalhas com o próximo nível")],
     credits: [{ by: "exp0nja", about: "Ver de onde vieram os Σ de cada um" }],
@@ -847,7 +930,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "lives",
     date: "2026-11-04",
-    tag: "site",
+    front: "canal",
     title: "As lives no site",
     text: "Cada live inteira, com um capítulo por partida e a transcrição pesquisável.",
     href: "/canal/lives",
@@ -856,9 +939,13 @@ export const SHIPPED: Shipped[] = [
   {
     id: "ranqueadas",
     date: "2026-10-28",
-    tag: "site",
+    front: "rocket-league",
     title: "Ranqueadas",
     text: "Cada partida registrada sozinha, com a evolução do rank separada por temporada e o replay pra ver no RLR.",
+    news: [
+      { date: "2026-12-25", text: "Todas as temporadas no mesmo gráfico" },
+      { date: "2026-12-15", text: "A evolução separada por temporada" },
+    ],
     href: "/conteudo/rocket-league/ranked",
     video: "5GMvMT8wvo4",
     media: [
@@ -869,7 +956,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "paineis-e-alertas",
     date: "2026-10-27",
-    tag: "marca",
+    front: "canal",
     title: "Painéis e alertas da Twitch",
     text: "Os painéis do canal e os alertas da live na identidade.",
     media: [media("paineis", "Os painéis do canal na Twitch")],
@@ -877,7 +964,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "overlays",
     date: "2026-10-24",
-    tag: "live",
+    front: "cenas",
     title: "Overlays da live",
     text: "O jogo enquadrado, sem nada por cima: em volta, a câmera, o chat, o placar do jogo e a arquibancada.",
     media: [
@@ -890,7 +977,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "arte-da-twitch",
     date: "2026-10-20",
-    tag: "marca",
+    front: "canal",
     title: "Arte do canal na Twitch",
     text: "Banner, foto e tela offline na identidade.",
     media: [media("banner", "O banner do canal na Twitch")],
@@ -898,9 +985,13 @@ export const SHIPPED: Shipped[] = [
   {
     id: "rlr",
     date: "2026-10-09",
-    tag: "rlr",
+    front: "rlr",
     title: "RLR, o player de replays",
     text: "Replays do Rocket League em 3D no navegador, num estádio cheio, com câmera de diretor, o hitbox de cada carro e prancheta tática.",
+    news: [
+      { date: "2026-12-25", text: "Estádio cheio e o hitbox de cada carro" },
+      { date: "2026-12-11", text: "Câmera de diretor" },
+    ],
     href: "/rlr/",
     media: [
       media("rlr-hitbox", "Um Octane azul no ar acertando a bola com o hitbox de verdade aceso em volta, o estádio cheio e os holofotes ao fundo"),
@@ -911,7 +1002,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "thumbnails",
     date: "2026-10-08",
-    tag: "marca",
+    front: "canal",
     title: "Thumbnails",
     text: "Cada vídeo com a sua thumbnail na identidade.",
     media: [media("thumbnail", "A thumbnail de um tópico do Rocket League")],
@@ -919,7 +1010,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "fundamentos-rocket-league",
     date: "2026-10-07",
-    tag: "site",
+    front: "rocket-league",
     title: "Fundamentos do Rocket League",
     text: "O caminho rank a rank, com um vídeo por tópico.",
     href: "/conteudo/rocket-league/fundamentals",
@@ -928,7 +1019,7 @@ export const SHIPPED: Shipped[] = [
   {
     id: "site",
     date: "2026-10-06",
-    tag: "site",
+    front: "canal",
     title: "O site no ar",
     text: "muanlartins.com.br, com a marca: “Luan” num traço só que vira um Σ.",
     href: "/canal/backstage",

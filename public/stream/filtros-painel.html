@@ -597,7 +597,7 @@
       // (CENA_OPCOES: in Terapia the room is on the scene already, so not behind him too; Luan, 2026-12-04). Since
       // 2026-12-06 Terapia and Aula put him inside their room, cut out of the camera (`recorte`: the page keeps only
       // him, and OBS has no camera under it there); every other scene has the camera as it is.
-      const CENA_OPCOES = { Terapia: { consultorio: false, recorte: true }, Aula: { recorte: true }, Oficina: { recorte: true }, Tribunal: { recorte: true } }
+      const CENA_OPCOES = { Terapia: { consultorio: false, recorte: true }, Aula: { recorte: true }, Tribunal: { recorte: true } }
       let cenaAtual = null
       const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), cinemaGesto: !!state.opcoes.cinemaGesto, recorte: false, cenaPortais: cenaAtual, ...CENA_OPCOES[cenaAtual] })
       const fromHash = new URLSearchParams(location.hash.slice(1)).get("obs")
@@ -1147,7 +1147,7 @@
       // Who's on, and the gallery of ready-made characters by universe.
       function desenharQuem() {
         const agora = state.opcoes.torcedor || ""
-        $("quem-agora").innerHTML = agora ? `Agora: <b>${texto(nomeDe(agora))}</b>` : "Ninguém ainda: digite um login ou um personagem."
+        $("quem-agora").innerHTML = agora ? `Agora: <b>${texto(nomeDe(agora))}</b>` : "Torcedor padrão. Digite um login ou escolha um personagem."
         const universos = [...new Set(famosos.map((f) => f.universo))]
         if (universo && !universos.includes(universo)) universo = ""
         $("quem-universos").replaceChildren(
