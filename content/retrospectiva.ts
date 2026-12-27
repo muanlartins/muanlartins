@@ -12,6 +12,12 @@ export const ANO = 2026
  */
 export const ABERTA = true
 
+/**
+ * Whether its numbers are the ones kept in public/retrospectiva-2026/ rather than read live: set by
+ * scripts/congelar_retrospectiva.mjs once the year is over.
+ */
+export const CONGELADA: boolean = false
+
 export const retrospectiva = {
   title: `Retrospectiva ${ANO}`,
   description: "O seu ano na torcida: suas lives, horas, Σ, duelos e corridas.",
