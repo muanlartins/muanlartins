@@ -18,9 +18,9 @@ fim!"). It isn't over until the end's list is done, or each item left says why a
 
 - **Start:** it's over (0), the material filed (1, 1b, 1c), the live's page and transcript (2).
 - **Middle:** the videos cut (2c, or a Celeste day's chapters), the reels (the `estudio` skill, "The live's reels:
-  the format": `momentos.py`, then the candidates reel with `candidatos.py`, and Luan's picks; a Celeste day has none, "A
+  the format": Claude picks the stories and makes them, Luan approves the finished ones; a Celeste day has none, "A
   Celeste day", 11), every thumbnail (2b), the records in `content/videos/`, the schedule (Luan approves the table
-  once). **The candidates reel is made before the disk is freed** (End, 4): it's cut from `Live.mp4`, and the reels
+  once). **The reels are made before the disk is freed** (End, 4): they're cut
   from `Live.mp4`, `Câmera` and `Jogo`.
 - **End:**
   1. **YouTube:** every file uploaded, set and scheduled by `youtube.py` (the videos, the reels, the VOD after
@@ -31,9 +31,9 @@ fim!"). It isn't over until the end's list is done, or each item left says why a
   3. **Release** (5), with the VOD's id in the live's page. A VOD held back by `youtube.publish_at` keeps the
      live's page off the site until a build after that moment (no build runs by itself): say so in the report, and
      link the reels and videos to `/canal/lives`, not to that page.
-  4. **The disk freed** (4), **only after the reels' candidates** (Middle): the cut videos once YouTube has them
+  4. **The disk freed** (4), **only after the reels** (Middle): the cut videos once YouTube has them
      whole, the candidates reel, the 3D frame folders, and the day's recordings (`--done`, Celeste's days included since
-     2026-12-09). Never `--done` a Rocket League day whose candidates reel wasn't
+     2026-12-09). Never `--done` a Rocket League day whose reels weren't
      made, nor offer Luan the cleanup while it's missing: say it's still to do. 11-27 was freed before it and the
      live went without reels (Luan, 2026-11-28: "antes da limpeza, precisamos gerar os candidatos de reels").
   5. **The report:** what's scheduled when, what was freed and the space left, and what waits on whom.
@@ -500,11 +500,11 @@ scripts/.venv/bin/python scripts/videos.py --clean --apply    # deletes it, for 
 python3 scripts/videos.py --done <date>                        # after that day's thumbnail, match videos and shorts
 ```
 
-- **Before any of it, the reels' candidates** (Luan, 2026-11-28): on a Rocket League day, `--done` and a `--clean`
-  that would take the day's recordings wait until `candidatos.py` has made the candidates reel and Luan has picked
-  (the `estudio` skill, "The live's reels: the format"), and the picked reels are rendered. The candidates and the reels are
+- **Before any of it, the reels** (Luan, 2026-11-28): on a Rocket League day, `--done` and a `--clean`
+  that would take the day's recordings wait until the reels are rendered and Luan has approved them
+  (the `estudio` skill, "The live's reels: the format"), since one may need another render. They are
   cut from `Live.mp4`, `Câmera` and `Jogo`, and nothing comes back: on 11-27 the day was freed first and that live
-  had no reels. If the candidates are missing when the rest is done, the report says so; the cleanup waits.
+  had no reels. If the reels are missing when the rest is done, the report says so; the cleanup waits.
 
 - A day's `Live.mp4`, `Jogo`, `Câmera`, `VAR` and `Lances` clips go together when the day is marked `--done`; otherwise they
   stay as long as there's room, and only when the disk would have less than 200 GB free (`FREE_GB`, what a live

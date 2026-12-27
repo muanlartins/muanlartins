@@ -1,0 +1,69 @@
+{
+ "live": "2026-12-13",
+ "jogo": "rocket-league",
+ "estilo": "simples",
+ "nome": "ouro",
+ "post": "2 a 2 na prorrogação. Quem faz, ganha. #rocketleague",
+ "som": "eu",
+ "linear": true,
+ "legenda_manual": true,
+ "titulo": {"linhas": ["Prorrogação", "Próximo gol ganha"], "de": 1746.1, "ate": 1738.4, "y": 1070, "tamanho": 104},
+ "trechos": [
+  {"de": 1746.1, "ate": 1747.3, "camera": "jogo", "seco": true, "som": "jogo"},
+  {"de": 1733.5, "ate": 1751.0, "camera": "jogo", "seco": true},
+  {"de": 1752.12, "ate": 1754.6, "camera": "jogo", "seco": true},
+  {"de": 1757.7, "ate": 1762.65, "camera": "jogo", "seco": true}
+ ],
+ "palavras": [
+  [1733.62, 1733.99, "Nossa!"],
+  [1735.64, 1735.9, "Quase"],
+  [1735.9, 1736.08, "que"],
+  [1736.08, 1736.18, "o"],
+  [1736.18, 1736.41, "cara"],
+  [1736.41, 1736.79, "consegue"],
+  [1736.79, 1736.93, "um"],
+  [1736.93, 1737.19, "corte"],
+  [1737.19, 1737.46, "muito"],
+  [1737.46, 1737.88, "perigoso."],
+  [1748.87, 1749.26, "É,"],
+  [1749.26, 1749.97, "ótimo"],
+  [1749.97, 1750.8, "passe."],
+  [1752.14, 1752.54, "Deixou"],
+  [1752.54, 1752.72, "os"],
+  [1752.72, 1753.06, "caras"],
+  [1753.06, 1753.41, "muito"],
+  [1753.41, 1754.33, "desconfortáveis."],
+  [1757.79, 1758.03, "Esse"],
+  [1758.03, 1758.22, "meu"],
+  [1758.22, 1758.54, "estilo"],
+  [1758.54, 1758.69, "de"],
+  [1758.69, 1758.93, "jogo"],
+  [1758.93, 1759.16, "de"],
+  [1759.16, 1759.84, "respeitar"],
+  [1759.84, 1760.26, "muito"],
+  [1760.26, 1760.42, "a"],
+  [1760.42, 1760.84, "bola,"],
+  [1760.88, 1761.18, "muito"],
+  [1761.18, 1761.9, "posicionamento"],
+  [1761.9, 1762.11, "dos"],
+  [1762.11, 1762.5, "outros."]
+ ],
+ "impactos": [
+  {
+   "em": 1746.1,
+   "trecho": 0,
+   "onde": "jogo",
+   "soco": {"z": 1.12, "entra": 0, "segura": 1.3, "sai": 1, "centro": [540, 1080]}
+  },
+  {"em": 1747.95, "trecho": 1, "flash": "quente", "forca": 0.22, "onde": "jogo"}
+ ],
+ "sons": [
+  [
+   1747.95,
+   "hit",
+   -24,
+   {"trecho": 1}
+  ]
+ ],
+ "capa": {"modelo": "rosto", "reacao": "rezando", "texto": "PRORROGAÇÃO|PRÓXIMO GOL GANHA", "variante": "ouro"}
+}

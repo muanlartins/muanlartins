@@ -412,6 +412,7 @@ VARIANTES = {
     "pb": "a foto em preto e branco sobre o Klein vivo",
     "john": "a luz roxa do John, com a aura em volta dele",
     "noite": "fundo escuro, luz de recorte clara nas bordas",
+    "ouro": "luz dourada em volta dele, pro gol que decide",
     "gol": "luz laranja de um lado e azul do outro, as cores do placar",
 }
 
@@ -478,6 +479,9 @@ def capa(reacao, texto, tag, variante="klein", ranks=None, placar=None):
     elif variante == "noite":
         ground, aura = _chao_capa((0, 40, 140), (0, 8, 34)), (90, 135, 255)
         rgb = _luz_lados(rgb * 0.86, meio, (120, 165, 255), (120, 165, 255), 0.6)
+    elif variante == "ouro":
+        ground, aura = _chao_capa((168, 108, 10), (44, 24, 0), False), (255, 190, 60)
+        rgb = _luz_lados(rgb * 0.88, meio, (255, 190, 70), (255, 190, 70), 0.7)
     elif variante == "gol":
         ground = _chao_capa((0, 30, 110), (0, 12, 50))
         rgb = _luz_lados(rgb * 0.9, meio, (40, 120, 255), (255, 130, 30), 0.85)

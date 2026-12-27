@@ -268,7 +268,7 @@ a goal. No custom pictures, stamps, stickers, confetti, tracking circles, shakin
 
 **The cover** follows the YouTube thumbnails: `"capa": {"modelo": "rosto", "reacao", "texto": "LINHA|PLACA",
 "variante"}`. The edit over the photo is where the variety goes ("aqui a gente pode abusar das edições em cima das
-fotos"): klein, bola, pb, john, noite, gol (`thumb_rosto.VARIANTES`). Within a day, no photo or variant twice. A photo is
+fotos"): klein, bola, pb, john, noite, gol, ouro (`thumb_rosto.VARIANTES`). Within a day, no photo or variant twice. A photo is
 picked for the feeling of the reel. Everything fits Instagram's 3:4 grid crop.
 
 **Each live is its own day of content** ("cada dia de live vai ser um dia de conteúdo, sem precisar de gordura. Sem
@@ -276,9 +276,20 @@ live, sem conteúdo"): as many reels as that live really gives, no filler, no st
 **Hours: 12:00, 15:00 and 21:00** (Brasília), never 18:00 (the weakest on YouTube and Instagram). They go out in the
 order things happened in the live. Luan approves the table before anything is scheduled.
 
-**The run:** `momentos.py <date>` and the transcript, then a numbered list of 15 to 20, plays first, labelled JOGADA,
-TORCIDA or PALHAÇADA, and `candidatos.py`. **Luan picks the numbers.** Then a roteiro each
-(`scripts/roteiros/2026-12-13-virada.json` is the template) and `destaque.py`, one at a time and never while he's live.
+**The run** (since 2026-12-27; Luan, on the first one, "virada": "é essa simplicidade do reels da virada, ficou
+perfeito… dá pra colocar você pra fazer vários reels desses, com diferentes candidatos, e eu vou só aprovando?"):
+**Claude picks the stories and makes the reels; Luan approves or drops the finished ones.** No candidates reel, unless
+he asks for one.
+
+1. **Find the stories:** `momentos.py <date>` (goals, scores, who did what), the transcript, and sheets of frames with
+   the live's second on them. A story has a person, something at stake and an end; what it says must be what happened:
+   check the decisive second at 4 frames a second and in the day's events (12-13: "vai tomar bump" turned out to be him
+   being demolished as he said it, which was the joke).
+2. **As many as the live has, five to seven** on a good one, mostly plays, the gags between them.
+3. **A roteiro each** (`scripts/roteiros/2026-12-13-virada.json` is the template; the narrated scenes use `"camera":
+   "campeonato"`, as `2026-12-13-dribles.json`), words by hand, `destaque.py`, one after the other, never while he's live.
+4. **Check each** (the rules above), fix what's off, then hand them all over with one line each. Only the approved ones
+   get their record in `content/videos/` and a place in the schedule, which he approves too.
 
 ## Highlights da live: `scripts/clipe.py` (since 2026-11-11)
 
