@@ -260,10 +260,11 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-14",
     front: "cenas",
     title: "Oficina do Claudinho",
-    text: "Uma cena onde vocês veem os Claudinhos construindo as features e os conteúdos do canal comigo, várias coisas ao mesmo tempo, com as prévias que eu aprovo indo pro ar.",
+    // TODO(Luan): rascunho da linha e da novidade, revisar
+    text: "O que está sendo feito pro canal, ao vivo: um bloco pra cada coisa, com a etapa e as prévias.",
+    news: [{ date: "2026-12-27", text: "Virou um mosaico ligado a este roadmap, com o que saiu hoje e o que vem em seguida." }],
     media: [
-      media("oficina", "A Oficina: o Claudinho anfitrião na mesa do estúdio e, atrás do vidro, os Claudinhos de cada bancada trabalhando, com aviões de papel indo e voltando", { video: true }),
-      media("oficina-vitrine", "A vitrine da Oficina: a prévia de uma bancada grande na tela, com o anfitrião sentado ao lado assistindo"),
+      media("oficina-mosaico", "A Oficina em mosaico: um bloco pra cada coisa sendo feita, com a prévia, o nome e a etapa, e a câmera do Luan no canto", { video: true }),
     ],
   },
   {

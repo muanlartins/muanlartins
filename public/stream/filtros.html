@@ -267,7 +267,7 @@
       const IN_OBS = !!window.obsstudio
       let box = q.get("caixa") ? q.get("caixa").split(",").map((v) => (Number(v) * W) / 1920) : [0, 0, W, H]
       let showing = true
-      // ?sobre: laid over another page in a browser (oficina/kit.html), transparent as in OBS
+      // ?sobre: laid over another page in a browser, transparent as in OBS
       if (!IN_OBS && !q.has("sobre")) document.body.classList.add("solo")
       {
         const c = document.getElementById("caixa")
@@ -2218,7 +2218,7 @@
       let recorteDoca = recorteQuer
       let docaFalouEm = -1e9
       let cenaNoAr = null
-      const CENAS_COM_SALA = new Set(["Terapia", "Aula", "Oficina", "Tribunal"])
+      const CENAS_COM_SALA = new Set(["Terapia", "Aula", "Tribunal"])
       function decidirRecorte() {
         recorteQuer = cenaNoAr === null || performance.now() - docaFalouEm < 10000 ? recorteDoca : CENAS_COM_SALA.has(cenaNoAr)
       }
