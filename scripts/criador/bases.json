@@ -5854,5 +5854,11 @@
     "nome": "Mulher-Gato",
     "universo": "Batman",
     "pronto": "mulher-gato"
+  },
+  {
+    "id": "pachivet",
+    "nome": "Dra. Pachivet",
+    "universo": "Da comunidade",
+    "pronto": "pachivet"
   }
 ]
