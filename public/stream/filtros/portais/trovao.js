@@ -10,14 +10,14 @@ const palma = h => ({ x: (h[0].x+h[9].x)/2, y: (h[0].y+h[9].y)/2 })
 // High open hand, wrist below fingertips. The sign used to draw must
 // never immediately fire a bolt when its circle closes.
 function erguida(h) {
-  if (h.length !== 21 || dedos(h)) return false
+  if (h.length !== 21 || dedos(h, true)) return false
   const p = palma(h)
   return p.y < .49 && p.y > 0 && p.x > 0 && p.x < W &&
-    [8,12,16,20].filter(i => h[i].y < h[i-2].y && h[i].y < p.y-.035).length >= 3
+    [8,12,16,20].every(i => h[i].y < h[i-2].y && h[i].y < p.y-.035)
 }
 
 export function criarViagem() {
-  const gesto = criarGesto()
+  const gesto = criarGesto({ indicador: true, tolerancia: 335, margem: .075 })
   const e = { pontos: gesto.pontos }
   let inicio, fim, queda, retorno, raio, desde, baixo, armado
   function limpar() {
@@ -39,6 +39,7 @@ export function criarViagem() {
       return
     }
     if (nome === "colapso") {
+      fim = null
       queda = now
       e.centro = p
       gesto.limpar()
@@ -63,9 +64,19 @@ export function criarViagem() {
       if (!c.horario) acao("colapso", now, c)
       else acao(inicio === null && queda === null ? "par" : "voltar", now, c)
     }
+    // While tracing, the gesture owns the hand. Don't let a transient
+    // open-palm prediction steal it, or keep flashing over the trail.
+    if (e.pontos.length || c) {
+      desde = null
+      if (e.pontos.length >= 3) {
+        raio = null
+        e.descarga = -1
+      }
+      return
+    }
     if (queda !== null || inicio === null || now-inicio < 2280) return
     const h = maos.find(erguida)
-    if (!h || e.pontos.length) {
+    if (!h) {
       desde = null
       baixo ??= now
       if (now-baixo > 320) armado = true
@@ -118,7 +129,7 @@ export function criarTrovao(motor) {
   }
   const u = {
     ...uniforms, ...criarUniformes(THREE),
-    reino: { value: null }, mascara: { value: false },
+    reino: { value: null }, quadroAsgard: { value: null }, mascara: { value: false },
     idade: { value: -1 }, descarga: { value: -1 },
     olhoE: { value: new THREE.Vector4() }, olhoD: { value: new THREE.Vector4() },
     ombroE: { value: new THREE.Vector2() }, ombroD: { value: new THREE.Vector2() },
@@ -136,6 +147,14 @@ export function criarTrovao(motor) {
     const largura = Math.hypot(a.x-b.x,a.y-b.y)
     const altura = Math.hypot(c.x-d.x,c.y-d.y)
     v.set((a.x+b.x)/2,(c.y+d.y)/2,largura*.53,altura < largura*.105 ? 0 : altura*.66)
+  }
+  // One frame for the collapse, kept on the GPU. The warped scene and
+  // fragments should not redraw all of Asgard for each texture sample.
+  let quadro = null
+  function soltarQuadro() {
+    u.quadroAsgard.value = null
+    quadro?.dispose()
+    quadro = null
   }
   function desenhar(fase, r) {
     if (fase !== "frente") return
@@ -160,6 +179,19 @@ export function criarTrovao(motor) {
       u.ombroD.value.set(0,0)
     }
     if (e.alvo) u.alvo.value.set(e.alvo.x,e.alvo.y)
+    if (!quadro && e.queda >= 0 && u.idade.value >= 0 && e.volta < 0) {
+      const anterior = r.renderer.getRenderTarget()
+      quadro = new THREE.WebGLRenderTarget(motor.W, motor.H, { depthBuffer: false })
+      u.queda.value = -1
+      try {
+        r.renderer.setRenderTarget(quadro)
+        r.renderer.render(cena, r.ortho)
+      } finally {
+        r.renderer.setRenderTarget(anterior)
+        u.queda.value = e.queda
+      }
+      u.quadroAsgard.value = quadro.texture
+    }
     r.renderer.render(cena,r.ortho)
   }
   return {
@@ -168,9 +200,14 @@ export function criarTrovao(motor) {
       if (!u.reino.value) new THREE.TextureLoader().load(new URL("./asgard.webp", import.meta.url).href,
         t => { u.reino.value = t }, undefined, err => motor.fail("Asgard",err))
     },
-    desligar() { viagem.limpar(); som.parar() },
-    quer: () => ({ maos: true, corpo: true, fundo: true, rosto: true, ombros: e.idade > 0 }),
-    maos: ({ landmarks = [] }, now) => viagem.ler(landmarks.map(h => h.map(mapa)),now,espelho),
+    desligar() { viagem.limpar(); soltarQuadro(); som.parar() },
+    quer: () => {
+      if (e.queda >= 0) return { maos: e.queda >= 6.4 }
+      return { maos: true, corpo: true, fundo: true, rosto: true, ombros: e.idade > 0 && !e.pontos.length }
+    },
+    // Worker timestamps are camera capture times. Use arrival time for the
+    // drawing timeout and effects, on the same clock as atualizar().
+    maos: ({ landmarks = [] }) => viagem.ler(landmarks.map(h => h.map(mapa)),performance.now(),espelho),
     acao: (nome, now) => viagem.acao(nome,now),
     tecla(k) {
       if (k === "r") viagem.acao("raio",performance.now())
@@ -179,6 +216,7 @@ export function criarTrovao(motor) {
     },
     atualizar(now) {
       viagem.atualizar(now,espelho)
+      if (quadro && (e.queda < 0 || e.volta >= 0)) soltarQuadro()
       som.soar(e.som)
       if (window.parent !== window && now - ultimoAviso > 130) {
         ultimoAviso = now

@@ -212,3 +212,64 @@ test("Trovão buttons and emergency exit also work without landmarks", () => {
   assert.equal(e.idade, -1)
   assert.equal(e.som, null)
 })
+
+test("Asgard → counterclockwise collapse survives brief hand loss and slow tracking", () => {
+  for (const espelho of [false, true]) {
+    for (const caso of ["indicador", "atraso", "perda", "medio dobra"]) {
+      const f = criarViagem(), e = f.estado
+      const sinal = espelho ? -1 : 1
+      let t = 0
+      for (const p of circulo(-sinal)) {
+        f.ler([mao(p)], t += 40, espelho)
+        f.atualizar(t, espelho)
+      }
+      f.atualizar(t += 4000, espelho)
+      assert.ok(e.idade > 3.9)
+      for (const [i,p] of circulo(sinal).entries()) {
+        const h = mao(p)
+        if (caso === "indicador" || (caso === "medio dobra" && i >= 12)) h[12].y = h[10].y + .03
+        const falhou = caso === "perda" && i >= 16 && i <= 19
+        f.ler(falhou ? [] : [h], t += 48, espelho)
+        f.atualizar(t + (caso === "atraso" ? 218 : 0), espelho)
+        assert.equal(e.descarga, -1)
+      }
+      assert.ok(e.queda >= 0, caso)
+      assert.equal(e.som, "colapso")
+      assert.equal(e.pontos.length, 0)
+      f.atualizar(t += 7200)
+      assert.equal(e.som, "vazio")
+      for (const p of circulo(-sinal)) f.ler([mao(p)], t += 40, espelho)
+      f.atualizar(t += 2400)
+      assert.equal(e.idade, -1)
+      assert.equal(e.queda, -1)
+    }
+  }
+})
+
+test("an open-palm misclassification during a lap cannot fire a bolt", () => {
+  const f = criarViagem()
+  f.acao("par", 0)
+  let t = 4000
+  for (const [i,p] of circulo(1,.4,.135).entries()) {
+    const h = mao({ x:p.x, y:p.y-.22 })
+    if (i >= 12 && i < 17) h[16].y = h[20].y = h[8].y
+    f.ler([h], t += 50)
+    f.atualizar(t)
+    assert.equal(f.estado.descarga, -1)
+  }
+  assert.ok(f.estado.queda >= 0)
+})
+
+test("a long interruption still cancels the circle inside Asgard", () => {
+  const f = criarViagem()
+  f.acao("par", 0)
+  let t = 4000
+  for (const [i,p] of circulo(1).entries()) {
+    t += i === 18 ? 600 : 42
+    f.ler([mao(p)], t)
+    f.atualizar(t)
+  }
+  f.atualizar(t + 700)
+  assert.equal(f.estado.queda, -1)
+  assert.equal(f.estado.pontos.length, 0)
+})

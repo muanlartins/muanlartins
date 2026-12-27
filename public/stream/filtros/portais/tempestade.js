@@ -4,7 +4,7 @@ import { universo } from "./universo.js"
 export const tempestade = /* glsl */ `
 vec3 cena(vec2 uv);
 ` + universo + /* glsl */ `
-uniform sampler2D reino, uPlate;
+uniform sampler2D reino, uPlate, quadroAsgard;
 uniform vec3 uPlateFix;
 uniform float idade, descarga, uPlateOk;
 uniform bool mascara;
@@ -80,7 +80,13 @@ float forca() {
   if (descarga<0.) return 0.;
   return smoothstep(0.,.07,descarga)*(1.-smoothstep(.42,1.26,descarga));
 }
+// The lens and each flying fragment sample one pre-rendered frame.
 vec3 cena(vec2 uv) {
+  vec2 v = vec2(uv.x,1.-uv.y);
+  if (idade>=0. && volta<0.) return texture2D(quadroAsgard,v).rgb;
+  return texture2D(uCam,camUv(v)).rgb;
+}
+vec3 asgard(vec2 uv) {
   vec2 p = uv*tamanho;
   vec2 v = videoUV(p);
   vec3 cam = texture2D(uCam,camUv(v)).rgb;
@@ -156,6 +162,12 @@ void main() {
   if (queda>=0.) {
     vec4 c = colapso(uv*tamanho);
     gl_FragColor = vec4(mix(cena(uv),c.rgb,c.a),1.);
-  } else gl_FragColor = vec4(cena(uv)+riscar(uv*tamanho),1.);
+  } else {
+    vec3 cor = asgard(uv);
+    // A dark outer edge keeps the line readable across the bright sky.
+    vec3 traco = riscar(uv*tamanho);
+    float forcaTraco = smoothstep(.02,.35,traco.r);
+    gl_FragColor = vec4(cor*(1.-.54*forcaTraco)+traco,1.);
+  }
 }
 `

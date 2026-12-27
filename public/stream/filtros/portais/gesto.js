@@ -4,11 +4,14 @@ export const W = 16 / 9
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y)
 const meio = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })
 
-export function dedos(h) {
+export function dedos(h, indicador = false) {
   if (h.length !== 21) return null
   const esticado = (i) => dist(h[i], h[0]) > 1.12 * dist(h[i - 2], h[0]) &&
     dist(h[i], h[i - 3]) > 1.35 * dist(h[i - 2], h[i - 3])
-  return esticado(8) && esticado(12) && !esticado(16) && !esticado(20) ? meio(h[8], h[12]) : null
+  if (!esticado(8) || esticado(16) || esticado(20)) return null
+  // Trovão always follows the index, even if the middle finger folds mid-lap.
+  if (indicador) return h[8]
+  return esticado(12) ? meio(h[8], h[12]) : null
 }
 
 // Test a lap, not just two nearby endpoints. Reject swipes, reversals and jumps
@@ -34,7 +37,7 @@ export function volta(path, espelhada = false) {
   return { x, y, r: raio, horario: espelhada ? giro > 0 : giro < 0 }
 }
 
-export function criarGesto() {
+export function criarGesto({ indicador = false, tolerancia = 205, margem = 0 } = {}) {
   const pontos = []
   let visto = -Infinity, pausa = 0
   function limpar(ate = 0) {
@@ -42,15 +45,15 @@ export function criarGesto() {
     pausa = ate
   }
   function expirar(now) {
-    if (now - visto > 205 || (pontos.length && now - pontos.at(-1).t > 470)) pontos.length = 0
+    if (now - visto > tolerancia || (pontos.length && now - pontos.at(-1).t > 470)) pontos.length = 0
   }
   function ler(maos, now, espelhada) {
     expirar(now)
     if (now < pausa) return
     const fim = pontos.at(-1)
-    const ps = maos.map(dedos).filter(Boolean)
+    const ps = maos.map(h => dedos(h, indicador)).filter(Boolean)
     const p = fim ? ps.sort((a, b) => dist(a, fim) - dist(b, fim))[0] : ps[0]
-    if (!p || p.x < 0 || p.x > W || p.y < 0 || p.y > 1) return
+    if (!p || p.x < -margem || p.x > W + margem || p.y < -margem || p.y > 1 + margem) return
     visto = now
     if (fim && dist(fim, p) < .009) return
     if (fim && dist(fim, p) > .24) limpar()
