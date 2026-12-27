@@ -127,15 +127,6 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
-    id: "portais",
-    status: "agora",
-    front: "camera",
-    // TODO(Luan): rascunho da linha, revisar
-    title: "Portais na câmera",
-    text: "Eu desenho um círculo no ar com o dedo e abro um portal: a mão entra por um e sai pelo outro.",
-    credits: [{ by: "nerixis" }],
-  },
-  {
     id: "celeste-videos",
     status: "ideia",
     front: "jogos",
@@ -708,8 +699,9 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     front: "camera",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada, e a minha voz muda junto.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo e ganho um poder diferente em cada mundo.",
     news: [
+      { date: "2026-12-27", text: "Portais desenhados com o dedo, com um poder diferente em cada mundo" },
       { date: "2026-12-27", text: "O seu personagem aparece inteiro no lugar da câmera e segue o meu rosto" },
       { date: "2026-12-18", text: "O filtro do juiz, pro Tribunal" },
       { date: "2026-12-05", text: "O seu personagem virou filtro de câmera" },
@@ -721,8 +713,11 @@ export const SHIPPED: Shipped[] = [
       { by: "ccamara", about: "Pintura e decalques nos carros" },
       { by: "neilahm", about: "Filtro de elfo" },
       { by: "leila_m_30", about: "Filtro do Grinch" },
+      { by: "nerixis", about: "Portais na câmera" },
     ],
     media: [
+      media("filtros-herois", "Luan atravessa o portal e experimenta seis poderes na câmera. Trovão, Teia, Escudo, Reator, Fúria e Arcano.", { video: true }),
+      media("filtros-portais", "Dois portais dourados com uma galáxia no meio. Um buraco negro engole a cena do jogo e outro portal traz a live de volta.", { video: true }),
       media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
       media("filtros-torcedor", "O torcedor de jaqueta amarela e fone acena, pisca e bate palmas. A câmera se afasta e ele pula pra comemorar o gol.", { video: true }),
       media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),

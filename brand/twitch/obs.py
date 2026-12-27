@@ -601,6 +601,9 @@ pix_in_cinema = (pix, {"pos": (321, 846), "crop": PIX_BAND, "bounds": (830, 234)
 NEEDS_KEY = {"Overlay · Conversa": "torcida.html"}
 
 # Hole positions match palco.html and conversa.html.
+# Shared with the camera and its dock on localhost. Transparent except during a collapse.
+portals = browser("Portais", "portais.html")
+portals["settings"]["url"] = "http://localhost:8126/stream/portais.html"
 # The camera filters (public/stream/filtros.html): the filtered camera at the camera's own 1280×720, clear while no
 # filter is on, one source just above the camera in every scene with it and placed over it like the camera itself
 # (filters_at), so during a transition each scene shows it in its own box. (Until 2026-11-13 it was full screen and
@@ -699,6 +702,9 @@ for each in scenes:
 for each in scenes:
     if each is bad_play_layer:
         continue
+    if each["name"] in ("Conversa", "Jogo"):
+        each["settings"]["id_counter"] += 1
+        each["settings"]["items"].append(item(portals, each["settings"]["id_counter"]))
     each["settings"]["id_counter"] += 1
     each["settings"]["items"].append(item(curtain, each["settings"]["id_counter"]))
 # The games and the vitrine's video fill their box keeping their aspect ratio rather than cropping.
@@ -722,7 +728,7 @@ collection = {
     "current_scene": "Começando",
     "current_program_scene": "Começando",
     "scene_order": [{"name": s["name"]} for s in scenes],
-    "sources": scenes + [game, various, camera, filters, game_chat_overlay,
+    "sources": scenes + [game, various, camera, filters, portals, game_chat_overlay,
                          various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
                          cinema, cinema_window, theatre, ring, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
