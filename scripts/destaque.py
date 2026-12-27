@@ -79,6 +79,15 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   later stretch's seconds takes everything there (11-20: the laser sticker meant for the end stayed on the whole short).
 - A stretch's own "filtro": false (11-20) takes Câmera.mkv alone on top there: after the filter was switched off,
   or where the live's camera box is covered (a stinger as the scene switches) and would be read as a costume.
+- "estilo": "simples" (since 2026-12-27, every new reel; Luan: "edições simples: cortes quando necessário, um efeito
+  sonoro ou outro, um pequeno filtro de luz ou uma sombra"): a stretch without an "entrada" comes in on a plain cut,
+  the titles fade in instead of slamming, the whole picture gets a light touch (`luz`: a little contrast and a soft
+  shadow at the edges; "luz": false leaves it out) and the CTA closes it. No "extra" module.
+- "jogo_ganho": dB on the game's sound alone, 6 dB of it given back while he talks (default 8 in "simples"); his voice
+  is never touched. A stretch's "jogo_arquivo": true takes the game's sound from Jogo.mp4, for the seconds the live
+  itself was silent (the Respiração scene mutes everything: the 12-13 comeback's 4–4 goal).
+- "cta": the quick call over the reel's last seconds, on the channel's plate, never a card after it (default in
+  "simples": {"texto": "lives na ttv/muanlartins", "dura": 1.8, "y": 1190}; false leaves it out).
 - "outro": true joins the shorts' outro (the site's call, Videos\\Partes\\Shorts\\outro-editado.mp4) after it. Off by default since
   2026-11-20 (Luan: "pode tirar a outro dos shorts, não sei se faz muito sentido mais").
 - "extra": "scripts/efeitos/<file>.py" (11-20): a short's own effects in Python, beside the roteiro, so a gag needs no
@@ -102,9 +111,11 @@ import hashlib
 import importlib.util
 import json
 import math
+import multiprocessing
 import re
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -654,6 +665,45 @@ def title_sprite(lines, size=118):
 # ---------------------------------------------------------------------------------------------------- the effects
 
 
+CTA = {"texto": "lives na ttv/muanlartins", "dura": 1.8, "y": 1190}
+
+
+def simples(roteiro):
+    """The roteiro with the simple style's defaults filled in (its own keys win)."""
+    if roteiro.get("estilo") != "simples":
+        return roteiro
+    if roteiro.get("extra"):
+        raise SystemExit('"estilo": "simples" não leva "extra": é corte, som e luz, só')
+    trechos = [{"entrada": "seco", **t} for t in roteiro["trechos"]]
+    return {"luz": True, "cta": {}, "jogo_ganho": 8, **roteiro, "trechos": trechos}
+
+
+def cta_sprite(text):
+    """The call as it's read on Twitch, in the brand's plate: small, lowercase, one line."""
+    f = grotesk(54)
+    a, d = f.getmetrics()
+    w, h, m = f.getlength(text) + 64, a + d + 30, 24
+    img = Image.new("RGBA", (int(w) + 2 * m, int(h) + 2 * m))
+    plate(ImageDraw.Draw(img), m, m + 5, w, h, (0, 0, 0, 120))
+    img = img.filter(ImageFilter.GaussianBlur(7))
+    draw = ImageDraw.Draw(img)
+    plate(draw, m, m, w, h, PAPER + (255,))
+    draw.text((m + 32, m + 15), text, font=f, fill=KLEIN)
+    return np.array(img)
+
+
+def luz_mapa():
+    """How much of the light each pixel keeps: all of it in the middle, 78% at the corners."""
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.sqrt(((x - W / 2) / (W * 0.75)) ** 2 + ((y - H / 2) / (H * 0.68)) ** 2)
+    return (1 - 0.22 * np.clip(d - 0.45, 0, 0.55) / 0.55)[..., None].astype(np.float32)
+
+
+# the light's curve: a gentle S, so the picture gains contrast without crushing the dark arenas
+LUZ_CURVA = np.array([255 * (v + 0.045 * math.sin(2 * math.pi * (v - 0.5)) + 0.012) for v in np.linspace(0, 1, 256)],
+                     np.float32).clip(0, 255)
+
+
 def transitions(trechos, clock):
     """[(short second of the cut, kind)]: each stretch's "entrada" ("whip", the default: the frame swept sideways
     with motion blur, out and back in; "zoom": punched in and out with a white flash; "flash"; "seco": a plain cut)."""
@@ -681,9 +731,15 @@ class Effects:
         self.cuts = transitions(trechos, clock) if trechos else []
         self.impacts = [dict(i, em=at(i, "em")) for i in roteiro.get("impactos", [])]
         self.zooms = [dict(z, de=at(z, "de"), ate=at(z, "ate")) for z in roteiro.get("zoom", [])]
-        self.titles = [{"de": at(t, "de"), "ate": at(t, "ate"), "anim": "slam", "y": t.get("y", TITLE_Y),
+        self.titles = [{"de": at(t, "de"), "ate": at(t, "ate"), "anim": "fade" if roteiro.get("estilo") == "simples" else "slam",
+                        "y": t.get("y", TITLE_Y),
                         "sprite": title_sprite(t["linhas"], t.get("tamanho", 118))}
                        for t in ([roteiro["titulo"]] if roteiro.get("titulo") else []) + roteiro.get("rotulos", [])]
+        self.luz = luz_mapa() if roteiro.get("luz") else None
+        self.cta = None
+        if roteiro.get("cta") not in (None, False):
+            c = {**CTA, **roteiro["cta"]}
+            self.cta = dict(c, de=clock.length - c["dura"], sprite=cta_sprite(c["texto"]))
         self.blurs = [dict(b, de=at(b, "de"), ate=at(b, "ate")) for b in roteiro.get("borrar", [])]
         self.stickers = []
         for st in roteiro.get("figurinhas", []):
@@ -804,6 +860,8 @@ class Effects:
                 else:
                     part = np.clip(part * 1.25 + np.array((10, 40, 90), np.float32), 0, 255)
                 f[y0:y1] = part.astype(np.uint8)
+        if self.luz is not None:
+            f[:] = (LUZ_CURVA[f] * self.luz).astype(np.uint8)
         self.hook("antes", f, o)
         for st in self.stickers:
             if st["de"] - 0.1 <= o <= st["ate"] + 0.5:
@@ -816,9 +874,14 @@ class Effects:
                 place(f, sprite, st["x"], st["y"] + lift, scale * bump * breathe, alpha)
         for title in self.titles:
             if title["de"] - 0.1 <= o <= title["ate"] + 0.5:
-                scale, alpha, lift = animate(title, o)
+                scale, alpha, lift = animate(title, o) if title["anim"] != "fade" else (
+                    1.0, min(1.0, max(0.0, (o - title["de"]) / 0.12 + (title["de"] == 0)),
+                             max(0.0, 1 - (o - title["ate"]) / 0.15)), 0)
                 place(f, title["sprite"], W / 2, title["y"] + lift, scale, alpha)
         self.hook("depois", f, o)
+        if self.cta and o >= self.cta["de"]:
+            u = min(1.0, (o - self.cta["de"]) / 0.18)
+            place(f, self.cta["sprite"], W / 2, self.cta["y"] + 24 * (1 - ease(u)), 1.0, u)
         if self.legendas:
             self.legendas.draw(f, o)
         return f
@@ -899,12 +962,31 @@ def sound(name):
     return synth(name)
 
 
-def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None):
+def sob_a_voz(mic, dip=6.0):
+    """The game's gain per sample while he talks: down `dip` dB, in ~80 ms and back in ~350 ms."""
+    win = SR // 100
+    n = len(mic) // win + 1
+    level = np.sqrt((np.pad(mic[:, 0], (0, n * win - len(mic))).reshape(n, win) ** 2).mean(axis=1))
+    k, out = 0.0, np.zeros(n, np.float32)
+    for i, talking in enumerate(level > 0.01):  # -40 dBFS: his voice sits at -25, the mic's silence under -60
+        k += (talking - k) * (0.12 if talking else 0.03)
+        out[i] = k
+    db = -dip * np.interp(np.arange(len(mic)) / win, np.arange(n), out)
+    return (10 ** (db / 20)).astype(np.float32)[:, None]
+
+
+def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None, jogo_ganho=0, game=None, at=None):
     """The live's mix per stretch (15 ms fades at the cuts), its loud parts at -20 dBFS, the effects over it ("sons"
     by live second, `extra` by the short's: the transitions')."""
     chunks = []
-    for (a, b), t in zip(clock.spans, trechos):
+    for i, ((a, b), t) in enumerate(zip(clock.spans, trechos)):
         n = int(round((b - a) * SR))
+        g = 10 ** (t.get("jogo_ganho", jogo_ganho) / 20)
+
+        def do_jogo():
+            if t.get("jogo_arquivo"):
+                return pcm(game, at[i][0] + a - t["de"], b - a, stream="0:a:0") * g
+            return pcm(live, a, b - a, stream="0:a:2") * g
         # "som": "jogo" takes the recording's game track (3) alone: a play whose talk over it is about something
         # else (2026-11-30: a goal while he told a story from school); "mudo" none: an "extra" module's own picture
         # and sound there (a montage retimed from other seconds)
@@ -914,13 +996,15 @@ def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None):
         if som == "mudo":
             x = np.zeros((n, 2), np.float32)
         elif som == "eu":
-            mic, jogo = pcm(live, a, b - a, stream="0:a:1"), pcm(live, a, b - a, stream="0:a:2")
+            mic, jogo = pcm(live, a, b - a, stream="0:a:1"), do_jogo()
             k = min(len(mic), len(jogo))
+            if g != 1:
+                jogo = jogo[:k] * sob_a_voz(mic[:k])
             x = mic[:k] + jogo[:k]
         elif som == "mic":  # his voice alone (under a slowed replay of the game: its sound would be out of step)
             x = pcm(live, a, b - a, stream="0:a:1")
         else:
-            x = pcm(live, a, b - a, stream="0:a:2" if som == "jogo" else "0:a:0")
+            x = do_jogo() if som == "jogo" else pcm(live, a, b - a, stream="0:a:0")
         x = x[:n]
         x = np.pad(x, ((0, n - len(x)), (0, 0)))
         x *= 10 ** (t.get("ganho", 0) / 20)  # "ganho": dB on this stretch's sound (the game alone is quieter than his voice)
@@ -951,13 +1035,50 @@ def mixdown(live, trechos, clock, sons, extra=(), som_padrao=None):
 # ---------------------------------------------------------------------------------------------------- the run
 
 
+def desenha_parte(fx, k, first, last, work):
+    """Frames [first, last) of limpo.mp4 with the effects on, into parte-<k>.mp4; how many came out."""
+    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", "limpo.mp4", "-vf",
+                            f"trim=start_frame={first}:end_frame={last},setpts=PTS-STARTPTS", "-fps_mode", "passthrough", "-f", "rawvideo",
+                            "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE, cwd=work)
+    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+                            "-r", str(FPS), "-i", "-", "-vf", f"ass=legendas.ass:fontsdir={FONTS}", "-c:v", "libx264",
+                            "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", f"parte-{k}.mp4"],
+                           stdin=subprocess.PIPE, cwd=work)
+    n, size = first, W * H * 3
+    while n < last and len(buf := dec.stdout.read(size)) == size:
+        enc.stdin.write(fx.frame(np.frombuffer(buf, np.uint8).reshape(H, W, 3).copy(), n / FPS).tobytes())
+        n += 1
+    enc.stdin.close()
+    dec.kill()
+    if enc.wait():
+        raise SystemExit(f"parte {k}: o ffmpeg falhou")
+    return n - first
+
+
+def desenha(fx, frames, work, parts):
+    """The effects over every frame, in `parts` processes (1 with an "extra" module, which may keep state between
+    frames), joined into video.mp4."""
+    edges = [round(frames * k / parts) for k in range(parts + 1)]
+    jobs = [(fx, k, edges[k], edges[k + 1], work) for k in range(parts)]
+    if parts == 1:
+        counts = [desenha_parte(*jobs[0])]
+    else:
+        with multiprocessing.get_context("fork").Pool(parts, initializer=cv2.setNumThreads, initargs=(2,)) as pool:
+            counts = pool.starmap(desenha_parte, jobs)
+    if any(c != j[3] - j[2] for c, j in zip(counts[:-1], jobs)):
+        raise SystemExit(f"faltaram quadros no meio: {counts}")
+    (work / "partes.txt").write_text("".join(f"file 'parte-{k}.mp4'\n" for k in range(parts)))
+    ffmpeg("-f", "concat", "-safe", "0", "-i", "partes.txt", "-c", "copy", "video.mp4", cwd=work)
+    return sum(counts)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("roteiro")
     ap.add_argument("--palavras", action="store_true")
     args = ap.parse_args()
     fora_do_ar()
-    roteiro = json.loads(Path(args.roteiro).read_text(encoding="utf-8"))
+    roteiro = simples(json.loads(Path(args.roteiro).read_text(encoding="utf-8")))
     live, game, camera, table = material(roteiro)
     slug = Path(args.roteiro).stem  # kept apart: the stretch loop below reuses the name `args`
     work = WORK / f"destaque-{slug}"
@@ -974,16 +1095,21 @@ def main():
     print("sincronia (o Live.mp4 é o relógio):")
     at = synced(live, game, camera, table, trechos, work, roteiro.get("camera_lag", CAMERA_LAG))
     box = caixa(roteiro["live"], roteiro.get("jogo"))  # the game scenes' camera box in that live (brand/twitch/obs.py)
-    pieces = []
+    pieces, novas = [], []
     for t, (j, c) in zip(trechos, at):
         args = piece(live, game, camera, t, j, c, box, t.get("filtro", roteiro.get("filtro", True)),
                      tuple(t.get("camera_recorte", roteiro.get("camera_recorte", CAM_CROP))))
         # named by its recipe: a changed stretch, sync or filter is a new file, so nothing needs deleting
         out = work / f"{t['camera']}-{t['de']:.2f}-{hashlib.sha1(repr(args).encode()).hexdigest()[:8]}.mp4"
-        if not out.exists():  # written aside and renamed, so a failed render never leaves a broken piece
-            ffmpeg(*args, str(out.with_suffix(".tmp.mp4")))
-            out.with_suffix(".tmp.mp4").rename(out)
+        if not out.exists() and out not in [o for _, o in novas]:
+            novas.append((args, out))
         pieces.append(out)
+
+    def corta(nova):  # written aside and renamed, so a failed render never leaves a broken piece
+        ffmpeg(*nova[0], str(nova[1].with_suffix(".tmp.mp4")))
+        nova[1].with_suffix(".tmp.mp4").rename(nova[1])
+    with ThreadPoolExecutor(3) as pool:
+        list(pool.map(corta, novas))
     (work / "lista.txt").write_text("".join(f"file '{p.name}'\n" for p in pieces))
     ffmpeg("-f", "concat", "-safe", "0", "-i", "lista.txt", "-c", "copy", "limpo.mp4", cwd=work)
 
@@ -1012,23 +1138,12 @@ def main():
         fx.extra = (module, ctx)
         extra_sounds = [(o, name, gain) for o, name, gain in module.sons(ctx)] if hasattr(module, "sons") else []
     frames = int(round(clock.length * FPS))
-    dec = subprocess.Popen(["ffmpeg", "-v", "error", "-i", "limpo.mp4", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
-                           stdout=subprocess.PIPE, cwd=work)
-    enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
-                            "-r", str(FPS), "-i", "-", "-vf", f"ass=legendas.ass:fontsdir={FONTS}", "-c:v", "libx264",
-                            "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "video.mp4"],
-                           stdin=subprocess.PIPE, cwd=work)
-    n, size = 0, W * H * 3
-    while n < frames and len(buf := dec.stdout.read(size)) == size:
-        enc.stdin.write(fx.frame(np.frombuffer(buf, np.uint8).reshape(H, W, 3).copy(), n / FPS).tobytes())
-        n += 1
-    enc.stdin.close()
-    enc.wait()
-    dec.kill()
+    n = desenha(fx, frames, work, 1 if roteiro.get("extra") else 4)
     print(f"  {n} quadros, {n / FPS:.2f} s")
 
-    mix = mixdown(live, trechos, clock, roteiro.get("sons", []), transition_sounds(fx.cuts) + extra_sounds,
-                  roteiro.get("som"))
+    mix = mixdown(live, trechos, clock, roteiro.get("sons", []), transition_sounds(fx.cuts) + extra_sounds
+                  + ([(fx.cta["de"], "pop", -16)] if fx.cta else []),
+                  roteiro.get("som"), roteiro.get("jogo_ganho", 0), game, at)
     (work / "som-cru.f32").write_bytes(mix.astype(np.float32).tobytes())
     raw = ["-f", "f32le", "-ar", str(SR), "-ac", "2", "-i", "som-cru.f32"]
     probe = subprocess.run(["ffmpeg", "-hide_banner", *raw, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json",

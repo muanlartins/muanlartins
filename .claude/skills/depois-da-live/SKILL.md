@@ -17,8 +17,8 @@ An after-live session has a beginning, a middle and an end (Luan, 2026-11-27: "E
 fim!"). It isn't over until the end's list is done, or each item left says why and who has it:
 
 - **Start:** it's over (0), the material filed (1, 1b, 1c), the live's page and transcript (2).
-- **Middle:** the videos cut (2c, or a Celeste day's chapters), the reels (the `estudio` skill, "Highlights da
-  live": `momentos.py`, then the candidates reel with `candidatos.py`, and Luan's picks; a Celeste day has none, "A
+- **Middle:** the videos cut (2c, or a Celeste day's chapters), the reels (the `estudio` skill, "The live's reels:
+  the format": `momentos.py`, then the candidates reel with `candidatos.py`, and Luan's picks; a Celeste day has none, "A
   Celeste day", 11), every thumbnail (2b), the records in `content/videos/`, the schedule (Luan approves the table
   once). **The candidates reel is made before the disk is freed** (End, 4): it's cut from `Live.mp4`, and the reels
   from `Live.mp4`, `Câmera` and `Jogo`.
@@ -502,7 +502,7 @@ python3 scripts/videos.py --done <date>                        # after that day'
 
 - **Before any of it, the reels' candidates** (Luan, 2026-11-28): on a Rocket League day, `--done` and a `--clean`
   that would take the day's recordings wait until `candidatos.py` has made the candidates reel and Luan has picked
-  (the `estudio` skill, "Highlights da live"), and the picked reels are rendered. The candidates and the reels are
+  (the `estudio` skill, "The live's reels: the format"), and the picked reels are rendered. The candidates and the reels are
   cut from `Live.mp4`, `Câmera` and `Jogo`, and nothing comes back: on 11-27 the day was freed first and that live
   had no reels. If the candidates are missing when the rest is done, the report says so; the cleanup waits.
 

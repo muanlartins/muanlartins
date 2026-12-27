@@ -17,6 +17,11 @@ The roteiro's "capa" says what goes in it, every time a Live.mp4 second:
 - "emblema": a rank's picture from brand/youtube/thumbnails/ranks/ (e.g. "diamond-3"), glowing under the hook.
 - "etiqueta": the small Klein plate at the top (default "DA LIVE · dd/mm").
 
+**The face cover, the default for new reels since 2026-12-27** (Luan: the reels' thumbnails "seguir o mesmo esquema das
+do youtube", with the edits over the photos giving the variety): `{"modelo": "rosto", "reacao": "raca", "texto":
+"4 A 3 PRA ELES|DÁ PRA VIRAR?", "variante": "john"}`, plus "ranks" or "placar" as thumb.py's `--prova` and `--placar`;
+drawn by thumb_rosto.capa from the reaction library (its VARIANTES: klein, bola, pb, john, noite, gol).
+
 Writes Videos\\Lives\\<live>\\Shorts\\<live> destaque - <nome> (capa).jpg next to the short (destaque.py calls it when the
 roteiro has a "capa" like this), for Instagram's cover and YouTube's thumbnail.
 """
@@ -66,6 +71,11 @@ def backdrop(picture):
 def compose(roteiro, out=None):
     spec = roteiro["capa"]
     date = roteiro["live"]
+    label = spec.get("etiqueta", f"DA LIVE · {date[8:10]}/{date[5:7]}")
+    if spec.get("modelo") == "rosto":
+        import thumb_rosto
+        return gravar(thumb_rosto.capa(spec["reacao"], spec["texto"], label, spec.get("variante", "klein"),
+                                       spec.get("ranks"), spec.get("placar")), roteiro, out)
     live, game, camera, table = material(roteiro)
     t = spec["quadro"]
     if spec.get("origem", "camera") == "conversa":
@@ -123,7 +133,6 @@ def compose(roteiro, out=None):
         cover.alpha_composite(emblem, spot)
 
     tag = thumb.font(40, 700)
-    label = spec.get("etiqueta", f"DA LIVE · {date[8:10]}/{date[5:7]}")
     tw = tag.getlength(label)
     thumb.plate(draw, (W - tw - 52) / 2, 150, tw + 52, 70, KLEIN)
     draw.text(((W - tw) / 2, 160), label, font=tag, fill=PAPER)
@@ -134,6 +143,11 @@ def compose(roteiro, out=None):
         sticker = sticker.resize((round(sticker.width * st["altura"] / sticker.height), st["altura"]), Image.LANCZOS)
         cover.alpha_composite(sticker, (round(st["x"] - sticker.width / 2), round(st["y"] - sticker.height / 2)))
 
+    return gravar(cover, roteiro, out)
+
+
+def gravar(cover, roteiro, out=None):
+    date = roteiro["live"]
     target = out or shorts_dir(date) / f"{date} destaque - {roteiro['nome']} (capa).jpg"
     target.parent.mkdir(parents=True, exist_ok=True)
     cover.convert("RGB").save(target, quality=90, optimize=True)
