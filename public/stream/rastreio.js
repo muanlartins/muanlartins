@@ -45,8 +45,10 @@ async function load({ cpu, which, gestos }) {
       )
     if (which.includes("corpo"))
       jobs.push(make(ImageSegmenter, "image_segmenter/selfie_segmenter_landscape/float16/latest/selfie_segmenter_landscape.tflite", { outputConfidenceMasks: true, outputCategoryMask: false }, d).then((t) => (out.corpo = t)))
+    // The blendshapes stay on from the start: they cost nothing measurable, and turning them on or off with setOptions
+    // rebuilds the whole graph, which stopped the tracking for 2 to 4 s on each change of filter (2026-12-27).
     if (which.includes("rosto"))
-      jobs.push(make(FaceLandmarker, "face_landmarker/face_landmarker/float16/1/face_landmarker.task", { numFaces: 1, outputFacialTransformationMatrixes: true }, d).then((t) => (out.rosto = t)))
+      jobs.push(make(FaceLandmarker, "face_landmarker/face_landmarker/float16/1/face_landmarker.task", { numFaces: 1, outputFacialTransformationMatrixes: true, outputFaceBlendshapes: true }, d).then((t) => (out.rosto = t)))
     if (which.includes("ombros"))
       jobs.push(make(PoseLandmarker, "pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task", { numPoses: 1 }, d).then((t) => (out.ombros = t)))
     await Promise.all(jobs)
@@ -92,8 +94,7 @@ async function aquecer() {
   }
 }
 
-let expressoes = false
-async function track({ bitmap, t, quer }) {
+function track({ bitmap, t, quer }) {
   const ms = {}
   const out = { type: "resultado", t, ms, t0: performance.timeOrigin + performance.now() }
   const time = (k, fn) => {
@@ -109,18 +110,12 @@ async function track({ bitmap, t, quer }) {
       })
     }
     if (quer.rosto && tasks.rosto) {
-      // Only the avatar needs the additional blendshape model. The worker
-      // gets one frame at a time, so no second detection can race setOptions.
-      if (!!quer.expressoes !== expressoes) {
-        await tasks.rosto.setOptions({ outputFaceBlendshapes: !!quer.expressoes })
-        expressoes = !!quer.expressoes
-      }
       time("rosto", () => {
         const r = tasks.rosto.detectForVideo(bitmap, t)
         const mat = r.facialTransformationMatrixes?.[0]
         if (!mat) return null
         const face = { matrix: Array.from(mat.data), landmarks: r.faceLandmarks?.[0] || null }
-        if (expressoes) face.expressoes = Object.fromEntries((r.faceBlendshapes?.[0]?.categories ?? []).map(c => [c.categoryName, c.score]))
+        if (quer.expressoes) face.expressoes = Object.fromEntries((r.faceBlendshapes?.[0]?.categories ?? []).map(c => [c.categoryName, c.score]))
         return face
       })
     }
@@ -185,5 +180,5 @@ onmessage = async ({ data }) => {
       postMessage({ type: "falha", erro: `${e?.name || ""} ${e?.message || e}` })
     }
   }
-  if (data.type === "quadro") await track(data)
+  if (data.type === "quadro") track(data)
 }
