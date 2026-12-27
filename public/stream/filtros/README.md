@@ -54,7 +54,7 @@ and returns an object; every part is optional, and the engine calls each only wh
 | `acao(id, now, extra)` | a one-off from the dock, a key or a visit (`visita`: a viewer's channel points, the Lance ruim); a visit's other fields come in `extra`: `ate`, when its moment ends (Date.now()'s epoch ms; Sigma's Lance ruim is back to his plain picture by then, a late one still ends then, one after it does nothing), and `desde`, when it began (Sigma keeps its transformation to the sting's time from it) |
 | `opcoes(o)` | the dock's switches, every few seconds, whether it's on or not (so they're there when it comes on) |
 | `tecla(k)` | a key the entry doesn't map |
-| `quer(now)` | what it needs tracked this frame: `{ maos, rosto, ombros, corpo, tronco }` (`ombros: "sempre"` every frame, else ~15/s: ask "sempre" only for a gesture made with the arms, since it keeps the body's tracker running flat out (the Papai Noel's coat had it, and with the face's and the hands' trackers also flat out the camera stuttered on the 2026-12-10 live); the hands every frame while one has been in the picture in the last second, else ten times a second; `corpo` the body mask, only while an effect on his body needs it; a look on him has his face, hands and shoulders tracked anyway; `tronco` with `corpo`: also the mask without the chair behind him, in `uniforms.uTronco`, for what's painted on his clothes) |
+| `quer(now)` | what it needs tracked this frame: `{ maos, rosto, expressoes, ombros, corpo, tronco }` (`ombros: "sempre"` every frame, else ~15/s: ask "sempre" only for a gesture made with the arms, since it keeps the body's tracker running flat out (the Papai Noel's coat had it, and with the face's and the hands' trackers also flat out the camera stuttered on the 2026-12-10 live); the hands every frame while one has been in the picture in the last second, else ten times a second; `corpo` the body mask, only while an effect on his body needs it; a look on him has his face, hands and shoulders tracked anyway; `tronco` with `corpo`: also the mask without the chair behind him, in `uniforms.uTronco`, for what's painted on his clothes) |
 | `maos(r, now)` | the hand tracker's answer (its gesture); a string it returns goes on `?debug`'s hands line |
 | `pose(lm, now)` | the body tracker's landmarks (a gesture made with the arms) |
 | `seguir(dt)` | every frame after the engine carries the trackers' answers (something held in moving hands: Sova's bow drawn by hand) |
@@ -65,7 +65,8 @@ and returns an object; every part is optional, and the engine calls each only wh
 | `pronto()` | it can take an ability (its meshes loaded) |
 | `hud()` | its line in `?debug`'s panel |
 | `porCima` | it paints on his body: his face and hands are kept to be drawn back over it (`R.rostoPorCima()`, `R.maosPorCima()`) |
-| `apagaCabelo` | 0..1, his own hair round his head painted over with what's behind him, as under a look (the Torcedor's head over his) |
+| `apagaCabelo` | 0..1, his own hair round his head painted over with what's behind him, as under a look |
+| `substituiCamera` | `true` gives the module the whole picture, even before the camera opens. Draw in `desenhar("substituir", r)`. Cover OBS's camera under the source, leaving the background transparent only in a room (`motor.recorte`). See Torcedor. |
 | `gorro` | `false` keeps the Santa hat off while it's on (the Grinch; the Torcedor, whose fan wears its own in December), or the hat's look (`"elfo"`) |
 | `estado` | what `?debug` puts in `window.filtros` for tests |
 
@@ -76,6 +77,8 @@ by elapsed seconds, so a slow frame can't skip a stage or a sound).
 
 - **three.js**: `THREE`, `GLTFLoader` (with `MeshoptDecoder` for compressed models), `roomEnv()` (an environment
   map for lit meshes).
+- With `rosto` and `expressoes` requested together, `motor.expressoes` maps each MediaPipe blendshape name to its score.
+  `motor.rostoEm` is the last face's frame time in milliseconds. Let the expression relax when tracking stops.
 - **Where he is**: `faceLm` (the face's 478 points, carried to this frame; `FACE_OVAL` their outline's, in order), `lastHands` (each hand's 21 points),
   `handAt(side)` (the hand furthest to that side on the box, 1 right, -1 left, or a spot low on that side),
   `handShape(h, gesture, aspect)` (a hand's shape: its size, its knuckles' middle, fist or open; `gesture` the

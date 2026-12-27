@@ -2406,6 +2406,7 @@
           if (!tr.ok || tr.busy) continue
           const quer = {}
           for (const k of tr.which) if (want[k]) quer[k] = true
+          if (quer.rosto && want.expressoes) quer.expressoes = true
           if (quer.corpo && want.fundo) quer.fundo = true
           if (quer.corpo && want.tronco) quer.tronco = true
           if (quer.corpo && want.quadro) quer.quadro = true
@@ -2465,6 +2466,7 @@
       let ballIn = 0
       const ms = { gesto: 0, corpo: 0, rosto: 0, ombros: 0 }
       let faceLm = null
+      let expressoes = {}
       let videoFrames = 0
       let handsOn = false
       let bodySentAt = -1e9
@@ -2744,10 +2746,12 @@
             return
           }
           headSeen = false
+          expressoes = {}
           faceLm = null
           faceTrack.cur = null
           return
         }
+        expressoes = r.expressoes ?? {}
         quadro.rosto(r.landmarks, t)
         const fresh = !headSeen
         headTrack.pp.copy(headTrack.p)
@@ -2971,7 +2975,10 @@
         treno.tick(now, maskTime)
         camera(now)
         const camReady = camState === "aberta" && video.readyState >= 2 && video.videoWidth > 0 && camVivo()
-        if (!showing || !camReady) {
+        // An avatar needs the video only for tracking. Its picture must cover
+        // OBS's camera even while opening, reconnecting or waiting for a face.
+        const substitui = pluginOf(mode)?.substituiCamera
+        if (!showing || (!camReady && !substitui)) {
           // Cleared once: a frame with nothing drawn gives OBS nothing new to take.
           if (!limpo) {
             renderer.setScissorTest(false)
@@ -3007,11 +3014,11 @@
         limpo = false
         const agentOn = agentList.some((a) => a.amt > 0) || !!AGENTS[mode]
         // (A look placed by numbers can leave his hair as it is: `apagar: false`.) A module erases his whole head
-        // down to the chin, as under a car, while its `apagaCabelo` (0..1) says so: the Torcedor's head over his.
+        // down to the chin, as under a car, while its `apagaCabelo` (0..1) says so.
         const apagaMod = ERASE ? Math.min(1, Math.max(0, Number(pluginOf(mode)?.apagaCabelo) || 0)) : 0
         const lookErases = apagaMod > 0 || agentList.some((a) => a.apagar !== false && (a.amt > 0 || mode === a.id))
         const carOn = carList.some((c) => c.amt > 0) || !!CARS[mode]
-        if (trackersReady() && video.currentTime !== lastFrame) {
+        if (camReady && trackersReady() && video.currentTime !== lastFrame) {
           lastFrame = video.currentTime
           shownAt = now
           videoFrames++
@@ -3051,11 +3058,12 @@
             // and frost), and erasing his hair (agents) or his head (cars), with the background's check now and then.
             // While the hands are tracked, the mask asks at most ~12 times a second, leaving the GPU to the hands.
             const bodyEvery = handsOn && mode !== "pop" ? 80 : 0
-            if ((mode === "pop" || pop > 0 || pq.corpo || recorteQuer || treno.querMascara(now) || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
+            if ((mode === "pop" || pop > 0 || pq.corpo || (recorteQuer && !substitui) || treno.querMascara(now) || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
             if (pq.tronco) want.tronco = true
             if ((lookErases || carOn) && ERASE) want.quadro = true
             if ((lookErases || carOn) && ERASE && (plate.off === undefined || now - plate.at > 250)) want.fundo = true
             if (mode === "bola" || ballIn > 0 || agentOn || carOn || pq.rosto || gorro.want || gorro.visible || lancheNaMao.quer(naAula())) want.rosto = true
+            if (pq.expressoes) want.expressoes = true
             // The shoulders ride the head between answers, so ~15 a second is plenty; Sage's barrier gesture reads the
             // arms, so as often as it can there.
             if ((agentOn || pq.ombros) && now - pose.sentAt > (pq.ombros === "sempre" ? 0 : 60)) want.ombros = true
@@ -3167,6 +3175,11 @@
         renderer.setViewport(bx + sx + ox - mx, H - by - bh + sy + oy - my, bw + 2 * mx, bh + 2 * my)
         renderer.setScissor(bx, H - by - bh, bw, bh)
         renderer.setScissorTest(true)
+        if (substitui) {
+          desenhar("substituir")
+          fimDoQuadro(now)
+          return
+        }
         treno.atualizar(now, sfx.on ? sfx : null)
         if (!IN_OBS || mode !== "nenhum" || uniforms.uRecorte.value > 0 || pop > 0 || ballIn > 0 || agentAmt > 0 || carAmt > 0 || gorro.visible || treno.visivel) renderer.render(baseScene, ortho)
         if (pop > 0) {
@@ -3254,6 +3267,10 @@
           renderer.render(lancheNaMao.cena, headCam)
         }
 
+        fimDoQuadro(now)
+      }
+
+      function fimDoQuadro(now) {
         // ?debug: a test bench can take this frame (the drawing buffer is only readable right after drawing).
         if (DEBUG && window.__foto) window.__foto(renderer.domElement)
         frames++
@@ -3376,6 +3393,9 @@
         gorro,
         get mascaraEm() { return maskTime },
         get faceLm() { return faceLm },
+        get expressoes() { return expressoes },
+        get rostoEm() { return headTrack.t },
+        get recorte() { return recorteQuer },
         get lastHands() { return lastHands },
         get headSeen() { return headSeen },
         // His head's frame this frame (MediaPipe's canonical face, in centimetres, carried between the tracker's

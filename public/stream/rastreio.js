@@ -92,7 +92,8 @@ async function aquecer() {
   }
 }
 
-function track({ bitmap, t, quer }) {
+let expressoes = false
+async function track({ bitmap, t, quer }) {
   const ms = {}
   const out = { type: "resultado", t, ms, t0: performance.timeOrigin + performance.now() }
   const time = (k, fn) => {
@@ -108,10 +109,19 @@ function track({ bitmap, t, quer }) {
       })
     }
     if (quer.rosto && tasks.rosto) {
+      // Only the avatar needs the additional blendshape model. The worker
+      // gets one frame at a time, so no second detection can race setOptions.
+      if (!!quer.expressoes !== expressoes) {
+        await tasks.rosto.setOptions({ outputFaceBlendshapes: !!quer.expressoes })
+        expressoes = !!quer.expressoes
+      }
       time("rosto", () => {
         const r = tasks.rosto.detectForVideo(bitmap, t)
         const mat = r.facialTransformationMatrixes?.[0]
-        return mat ? { matrix: Array.from(mat.data), landmarks: r.faceLandmarks?.[0] || null } : null
+        if (!mat) return null
+        const face = { matrix: Array.from(mat.data), landmarks: r.faceLandmarks?.[0] || null }
+        if (expressoes) face.expressoes = Object.fromEntries((r.faceBlendshapes?.[0]?.categories ?? []).map(c => [c.categoryName, c.score]))
+        return face
       })
     }
     if (quer.ombros && tasks.ombros) {
@@ -175,5 +185,5 @@ onmessage = async ({ data }) => {
       postMessage({ type: "falha", erro: `${e?.name || ""} ${e?.message || e}` })
     }
   }
-  if (data.type === "quadro") track(data)
+  if (data.type === "quadro") await track(data)
 }

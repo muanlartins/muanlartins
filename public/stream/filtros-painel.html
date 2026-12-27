@@ -1128,7 +1128,7 @@
       // Who's on, and the gallery of ready-made characters by universe.
       function desenharQuem() {
         const agora = state.opcoes.torcedor || ""
-        $("quem-agora").innerHTML = agora ? `Agora: <b>${texto(nomeDe(agora))}</b>` : "Ninguém ainda: digite um login ou um personagem."
+        $("quem-agora").innerHTML = agora ? `Agora: <b>${texto(nomeDe(agora))}</b>` : "Torcedor padrão. Digite um login ou escolha um personagem."
         const universos = [...new Set(famosos.map((f) => f.universo))]
         if (universo && !universos.includes(universo)) universo = ""
         $("quem-universos").replaceChildren(

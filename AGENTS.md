@@ -113,10 +113,10 @@ with yellow irises, snow and a string of stolen lights round his neck; `scripts/
 and the bulbs' masks) puts out the stand's lights (`arquibancada-natal.js`'s `apagar`) and the camera frames'
 (`html.grinch` in `stream.js`/`stream.css`) while it's on, from the Filtros dock's `muanlartins-filtro`, and keeps the
 hat off (`gorro: false`), the Torcedor filter (Luan's idea, 2026-12-05, from his viewers' fans; `filtros/torcedor/`:
-any viewer's 3D character (since 2026-12-10 whatever `elenco.js`'s `exibido` draws for them, as the keyboard's; until
-then the editor's fan) as a mascot's head over his, cut under its neck (`vivo.js`'s `cortar` with `bracos: false`),
-its mouth, eyes and smile following his face, a creator's character's shirt colour painted on his torso; whose is
-the Filtros dock's pick, never a channel points reward (Luan's call): a login or, since 2026-12-11, any ready-made
+the whole character from `elenco.js`'s `exibido` replaces the camera, with the head and facial expressions tracked
+by MediaPipe. The dock switches between waist up and full body and can hide the mask for this filter alone.
+There are buttons to wave, clap, dance and celebrate. The frame opens for dances and celebrations. Match reactions
+can be switched off. The Filtros dock picks the character (never a channel points reward, Luan's call), a login or, since 2026-12-11, any ready-made
 character of the site's universes (`torcedor3d/famosos.js`, the creator's "Personagens famosos": the kit's bases, the
 old specials and the channel's four, as `p:<id>`), typed in a box that suggests whoever ever watched a live (the Σ
 API's audience through `/sigma/audiencia`) and those characters, which also sit under it by universe, with no names

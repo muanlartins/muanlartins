@@ -591,9 +591,10 @@ BRANCO.needsUpdate = true
  * A renderer with the line pass: draws a scene into a colour target and the G buffer, then composes both on its canvas.
  * `ss` is how many times larger than shown it draws. `hdr`: colours over white are kept, for a scene that lights the
  * picture again and lets it glow (podio/clima.js, with `g`: normals, ids and depth as drawn).
+ * `sobre` composites onto an existing renderer (autoClear=false) owned by the camera filters.
  */
-export function criarDesenho(canvas, { hdr = false } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
+export function criarDesenho(canvas, { hdr = false, sobre = null } = {}) {
+  const renderer = sobre ?? new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, preserveDrawingBuffer: true })
   renderer.outputColorSpace = LIN
   renderer.setClearColor(0x000000, 0)
   const alvoCor = new THREE.WebGLRenderTarget(4, 4, { samples: 4, ...(hdr ? { type: THREE.HalfFloatType } : {}) })
@@ -602,6 +603,7 @@ export function criarDesenho(canvas, { hdr = false } = {}) {
     uniforms: { tCor: { value: alvoCor.texture }, tG: { value: alvoG.texture }, uTam: { value: new THREE.Vector2() },
       uRaio: { value: 2 }, uRetrato: { value: 0 }, uMpp: { value: 0.001 }, uTinta: { value: hex("#001447") }, uLimiar: { value: 0.004 } },
     vertexShader: VERT_TELA, fragmentShader: FRAG_TELA, depthTest: false, depthWrite: false,
+    transparent: !!sobre, premultipliedAlpha: !!sobre,
   })
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), tela)
   const camTela = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
@@ -632,8 +634,9 @@ export function criarDesenho(canvas, { hdr = false } = {}) {
       renderer.setRenderTarget(alvo); renderer.render(quad, camTela)
     },
     descartar(liberarContexto = false) {
-      alvoCor.dispose(); alvoG.dispose(); quad.geometry.dispose(); tela.dispose(); renderer.dispose()
-      if (liberarContexto) renderer.forceContextLoss()
+      alvoCor.dispose(); alvoG.dispose(); quad.geometry.dispose(); tela.dispose()
+      if (!sobre) renderer.dispose()
+      if (!sobre && liberarContexto) renderer.forceContextLoss()
     },
   }
 }
