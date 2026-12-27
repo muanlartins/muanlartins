@@ -3054,7 +3054,7 @@
             if ((mode === "pop" || pop > 0 || pq.corpo || recorteQuer || treno.querMascara(now) || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
             if (pq.tronco) want.tronco = true
             if ((lookErases || carOn) && ERASE) want.quadro = true
-            if ((lookErases || carOn) && ERASE && (plate.off === undefined || now - plate.at > 250)) want.fundo = true
+            if ((pq.fundo || ((lookErases || carOn) && ERASE)) && (plate.off === undefined || now - plate.at > 250)) want.fundo = true
             if (mode === "bola" || ballIn > 0 || agentOn || carOn || pq.rosto || gorro.want || gorro.visible || lancheNaMao.quer(naAula())) want.rosto = true
             // The shoulders ride the head between answers, so ~15 a second is plenty; Sage's barrier gesture reads the
             // arms, so as often as it can there.

@@ -30,6 +30,7 @@ export interface Person {
 }
 
 export const PEOPLE = {
+  nerixis: { name: "nerixis", where: "twitch", login: "nerixis", url: "https://www.twitch.tv/nerixis" },
   woody_fdp: { name: "Woody_fdp", where: "twitch", login: "woody_fdp", url: "https://www.twitch.tv/woody_fdp" },
   victormendes: { name: "victormendes", where: "youtube", url: "https://www.youtube.com/@victormendes9510" },
   lucca_3098: { name: "lucca_3098", where: "twitch", login: "lucca_3098", url: "https://www.twitch.tv/lucca_3098" },
@@ -634,14 +635,16 @@ export const SHIPPED: Shipped[] = [
     date: "2026-11-10",
     tag: "live",
     title: "Filtros na câmera",
-    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada, e a minha voz muda junto.",
+    text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Com dois dedos, abro portais na câmera.",
     credits: [
       { by: "woody_fdp" },
       { by: "ccamara", about: "Pintura e decalques nos carros" },
       { by: "neilahm", about: "Filtro de elfo" },
       { by: "leila_m_30", about: "Filtro do Grinch" },
+      { by: "nerixis", about: "Portais na câmera" },
     ],
     media: [
+      media("filtros-portais", "Dois portais dourados com uma galáxia no meio. Um buraco negro engole a cena do jogo e outro portal traz a live de volta.", { video: true }),
       media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
       media("filtros-torcedor", "Luan com a cabeça e a camisa de três torcedores da arquibancada, de gorro de Natal: o do canal de óculos escuros, um rindo de olhos fechados e outra de fone com a camisa 30", { video: true }),
       media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),

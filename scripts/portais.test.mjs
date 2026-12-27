@@ -1,0 +1,142 @@
+// node --test scripts/portais.test.mjs
+import test from "node:test"
+import assert from "node:assert/strict"
+import { criar, filtros } from "../public/stream/filtros/portais/index.js"
+import { criarGesto, dedos, passagem, volta, W } from "../public/stream/filtros/portais/gesto.js"
+
+function circulo(sinal, x = .42, r = .17) {
+  return Array.from({ length: 37 }, (_, i) => {
+    const t = i * Math.PI / 18 * sinal
+    return { x: x + r * Math.sin(t), y: .49 - r * Math.cos(t) }
+  })
+}
+
+function mao({ x, y }) {
+  const h = [{ x, y: y + .31 }]
+  for (let i = -1; i <= 3; i++) {
+    for (const d of [0, .068, .119, .177]) {
+      h.push({ x: x + (i - .5) * .033, y: y + .177 - (i === 0 || i === 1 ? d : Math.min(d, .1 - d)) })
+    }
+  }
+  return h
+}
+
+test("clockwise from the person facing the camera, starting at the top", () => {
+  for (const sentido of [1, -1]) {
+    const pontos = circulo(sentido)
+    const p = volta(pontos)
+    assert.equal(p.horario, sentido === -1)
+    assert.equal(volta(pontos, true).horario, !p.horario)
+    assert.ok(Math.abs(p.r - .17) < .001)
+  }
+})
+
+test("a swipe, a reversal and a partial turn cannot swallow the stream", () => {
+  const path = circulo(1)
+  assert.equal(volta(path.map(p => ({ ...p, y: .39 }))), null)
+  assert.equal(volta(path.slice(0, 27)), null)
+  assert.equal(volta([...path.slice(0, 21), ...path.slice(0, 21).reverse()]), null)
+  assert.equal(volta(circulo(-1, .44, .03)), null)
+  const g = criarGesto()
+  path.forEach((p, i) => assert.equal(g.ler([mao(p)], i*35 + (i>18 ? 410 : 0)), undefined))
+  const h = mao(path[0])
+  assert.ok(dedos(h))
+  h[16].y = h[12].y
+  assert.equal(dedos(h), null)
+})
+
+test("the wrist locks the entry direction until retreat, from either end", () => {
+  const par = [{ x: .36, y: .5, r: .15 }, { x: 1.37, y: .5, r: .22 }]
+  for (const [i, p] of par.entries()) {
+    const a = passagem(par, [mao(p)])
+    assert.equal(a.i, i)
+    assert.ok(a.n.y < -.98)
+    let h = a
+    for (const dy of [-.13, -.25, -.37, -.23, -.1, 0]) {
+      h = passagem(par, [mao({ x: p.x, y: p.y + dy })], h)
+      assert.equal(h.n, a.n)
+    }
+    assert.equal(passagem(par, [], h), null)
+  }
+})
+
+test("the dock, both turns, the void, return and manual stop", async (t) => {
+  const f = await criar({ sfx: { on: false }, lastHands: [], toScreen: (x,y) => [x/W, 1-y] })
+  assert.equal(filtros[0].id, "portais")
+  f.ligar()
+  t.after(() => f.desligar())
+  f.opcoes({ cenaPortais: "Conversa" })
+  let now = 0
+  function girar(sinal, x, r) {
+    now += 720
+    for (const p of circulo(sinal, x, r)) {
+      now += 35
+      f.maos({ landmarks: [mao(p)] }, now)
+      f.atualizar(now)
+    }
+  }
+  girar(-1, .46, .13)
+  f.ligar()
+  assert.equal(f.estado.filtroPortais.portais.length, 1)
+  girar(-1, 1.28, .21)
+  assert.equal(f.estado.filtroPortais.portais.length, 2)
+  assert.ok(f.estado.filtroPortais.portais[0].r < f.estado.filtroPortais.portais[1].r)
+  assert.equal(f.quer().corpo, true)
+  girar(1, .7, .19)
+  assert.equal(f.estado.filtroPortais.portais.length, 0)
+  assert.equal(f.quer().maos, true)
+  f.atualizar(now += 70000)
+  assert.ok(f.estado.filtroPortais.queda >= 70)
+  girar(-1, .72, .19)
+  assert.ok(f.estado.filtroPortais.volta >= 0)
+  f.atualizar(now += 2300)
+  assert.equal(f.estado.filtroPortais.queda, -1)
+  f.acao("voltar", now)
+  assert.equal(f.estado.filtroPortais.portais.length, 0)
+  f.acao("par", now)
+  assert.equal(f.estado.filtroPortais.portais.length, 2)
+  f.acao("colapso", now)
+  f.atualizar(now += 2000)
+  f.acao("fechar", now)
+  assert.equal(f.estado.filtroPortais.queda, -1)
+  f.acao("colapso", now)
+  f.atualizar(now += 3000)
+  f.opcoes({ cenaPortais: "Jogo" })
+  assert.equal(f.estado.filtroPortais.queda, -1)
+  f.acao("colapso", now)
+  f.atualizar(now += 8000)
+  f.desligar()
+  assert.equal(f.estado.filtroPortais.queda, -1)
+})
+
+test("a mirrored webcam and an interrupted drawing", async (t) => {
+  const f = await criar({ sfx: { on: false }, lastHands: [], toScreen: (x,y) => [x/W, 1-y] })
+  f.ligar()
+  t.after(() => f.desligar())
+  f.opcoes({ portalEspelho: true })
+  let now = 0
+  for (const p of circulo(1)) f.maos({ landmarks: [mao(p)] }, now += 35)
+  assert.equal(f.estado.filtroPortais.portais.length, 1)
+  f.maos({ landmarks: [mao({ x: .8, y: .43 })] }, now += 1000)
+  assert.equal(f.estado.filtroPortais.pontos.length, 1)
+  f.atualizar(now += 250)
+  assert.equal(f.estado.filtroPortais.pontos.length, 0)
+})
+
+test("a pair can collapse, but an open palm alone cannot trigger it", async (t) => {
+  const f = await criar({ sfx: { on: false }, lastHands: [], toScreen: (x,y) => [x/W, 1-y] })
+  f.ligar()
+  t.after(() => f.desligar())
+  f.acao("par", 0)
+  const portal = f.estado.filtroPortais.portais[0]
+  const h = mao(portal)
+  h[16].y = h[20].y = h[8].y
+  f.maos({ landmarks: [h] }, 1000)
+  f.atualizar(1000)
+  assert.equal(f.estado.filtroPortais.pontos.length, 0)
+  assert.equal(f.estado.filtroPortais.queda, -1)
+  f.acao("colapso", 1010)
+  f.atualizar(1100)
+  assert.equal(f.estado.filtroPortais.portais.length, 0)
+  assert.ok(f.estado.filtroPortais.queda > 0)
+})

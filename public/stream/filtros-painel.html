@@ -599,7 +599,7 @@
       // him, and OBS has no camera under it there); every other scene has the camera as it is.
       const CENA_OPCOES = { Terapia: { consultorio: false, recorte: true }, Aula: { recorte: true }, Oficina: { recorte: true }, Tribunal: { recorte: true } }
       let cenaAtual = null
-      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), cinemaGesto: !!state.opcoes.cinemaGesto, recorte: false, ...CENA_OPCOES[cenaAtual] })
+      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), cinemaGesto: !!state.opcoes.cinemaGesto, recorte: false, cenaPortais: cenaAtual, ...CENA_OPCOES[cenaAtual] })
       const fromHash = new URLSearchParams(location.hash.slice(1)).get("obs")
       if (fromHash) {
         state.obsPassword = fromHash
@@ -618,6 +618,19 @@
       let ready = false
       let requests = 0
       const sha256 = async (text) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))))
+      // Only a manual activation can request a frame, and only of one of
+      // these two programme scenes. No screenshot goes to disk or storage.
+      const portais = new BroadcastChannel("filtros:portais")
+      let captura = null
+      portais.onmessage = ({ data }) => {
+        if (data.tipo === "fim" && captura?.id === data.id) captura = null
+        if (data.tipo !== "inicio" || !ready || atual !== "portais" || !["Conversa", "Jogo"].includes(cenaAtual)) return
+        captura = { id: data.id, cena: cenaAtual, requestId: "portais-" + (++requests) }
+        obs.send(JSON.stringify({ op: 6, d: {
+          requestId: captura.requestId, requestType: "GetSourceScreenshot",
+          requestData: { sourceName: cenaAtual, imageFormat: "jpg", imageWidth: 1920, imageHeight: 1080, imageCompressionQuality: 94 },
+        } }))
+      }
       function connect() {
         const ws = new WebSocket("ws://127.0.0.1:4455")
         obs = ws
@@ -638,6 +651,11 @@
             obs.send(JSON.stringify({ op: 6, d: { requestType: "GetCurrentProgramScene", requestId: "cena" } }))
           } else if (op === 5 && d.eventType === "CurrentProgramSceneChanged") {
             naCena(d.eventData.sceneName)
+          } else if (op === 7 && captura && d.requestId === captura.requestId) {
+            const { id, cena } = captura
+            captura = null
+            if (cena === cenaAtual && atual === "portais" && d.responseData?.imageData)
+              portais.postMessage({ tipo: "foto", id, cena, imagem: d.responseData.imageData })
           } else if (op === 7 && d.requestId === "cena") {
             naCena(d.responseData?.currentProgramSceneName)
           }
@@ -775,7 +793,7 @@
       const CENAS = { Terapia: "terapeuta", Campeonato: "narrador", Aula: "professor", Tribunal: "juiz" }
       let auto = null
       function naCena(cena) {
-        const mudouOpcoes = JSON.stringify(CENA_OPCOES[cena] ?? null) !== JSON.stringify(CENA_OPCOES[cenaAtual] ?? null)
+        const mudouOpcoes = (atual === "portais" && cena !== cenaAtual) || JSON.stringify(CENA_OPCOES[cena] ?? null) !== JSON.stringify(CENA_OPCOES[cenaAtual] ?? null)
         cenaAtual = cena
         const quer = CENAS[cena]
         if (quer && filtroDe(quer)) {
