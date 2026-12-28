@@ -24,13 +24,14 @@ export async function criar(motor) {
     const { criarTrovao } = await import("./trovao.js")
     return criarTrovao(motor)
   }
-  const gesto = criarGesto(), som = criarSom(motor.sfx)
+  const gesto = criarGesto({ tolerancia: 335, margem: .075 }), som = criarSom(motor.sfx)
   const estado = {
     portais: [], pontos: gesto.pontos, sentido: 1, passagem: null,
     centro: meio, queda: -1, volta: -1,
   }
   const tela = criarTransmissao()
   let desenhar, ligado, inicio, retorno, cena, espelhada, aberto, liberado, abertura
+  let relogio = -Infinity
   const mapa = h => h.map(p => {
     const [u, v] = motor.toScreen(p.x, p.y)
     return { x: u * W, y: 1 - v }
@@ -101,12 +102,17 @@ export async function criar(motor) {
       return { maos: true, corpo: par, ombros: par, fundo: par }
     },
     maos({ landmarks = [] }, now) {
+      // `now` is when the camera frame was sent to the tracker. During a live the
+      // answer takes 100 ms or more, and the trail's timeout, counted from then,
+      // wiped every point before it was drawn (2026-12-28). Use the arrival time.
+      now = Math.max(now, relogio)
       if (inicio != null && (estado.queda < vazio || retorno != null)) return
       const p = gesto.ler(landmarks.map(mapa), now, espelhada)
       if (p) abrir(p, now)
       return p ? (p.horario ? " horário" : " anti-horário") : ""
     },
     atualizar(now) {
+      relogio = now
       gesto.expirar(now)
       const pts = gesto.pontos
       let area = 0
