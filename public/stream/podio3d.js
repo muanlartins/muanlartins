@@ -1816,6 +1816,14 @@ export async function cerimoniaDoPodio(
       fecharPortao()
       apagarLetreiro()
     }
+    if (mestre?.v && !degraus[3]) {
+      // two steps: the 2nd is past the champions', so the camera walks along with them until they're nearly there
+      const x = Math.max(...degraus[ordem[0]].pessoas.map((p) => p.x))
+      irPor(mestre, [{ x, z: Z_ENTREGA }])
+      if (bandeja?.v) irPor(bandeja, [{ x: x - 0.95, z: Z_ENTREGA + 0.5 }])
+      await Promise.race([ateQue(() => mestre.x < x + 0.9), pausa(6)])
+      if (!vivo()) return
+    }
     for (const n of ordem) {
       if (!mestre?.v) corte(plano.degrau(n), 1)
       if (n === 1) {
