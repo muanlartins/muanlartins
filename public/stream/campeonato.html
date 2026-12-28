@@ -68,7 +68,7 @@
       `campeonato:lados`). Without a draw, the sides are the game's own, Azul and Laranja, without fans.
 
       ?sigma= the Σ API, ?api= the profile API (the fans' looks). ?demo plays a match with sample teams, without the
-      game or the API; ?demo=podio a tournament over, on its podium (&tela= another of its screens).
+      game or the API; ?demo=podio a tournament over, on its podium (&tela= another of its screens; &partida a match of two teams, &md=1 a single game).
       ?tema= and ?musica= the channel's tune on the tournament's moments (below). The Discord call's commentators sit
       over the camera's plate (voz.html in an iframe; ?call=demo sample people, ?call=0 none). Copy is a draft for Luan.
     -->
@@ -4468,7 +4468,7 @@
         } catch {}
       }
       const querPrejogo = (d) => PREJOGO && !DEMO && !d.serie.anotados && !prejogoVistos().includes(d.id)
-      // A tournament's last match decided: its champions' screen this long, then the podium.
+      // A draw's last match decided (a bracket's, or since 2026-12-28 the only one of two teams): its champions' screen this long, then the podium.
       const CAMPEAO_ANTES_DO_PODIO = 40_000
       let campeaoDesde = 0
       let fimAtual = null // the game that ended last, as it ended: { guid, vencedor, jogadores, placar, inicio, fim, sorteio: the draw's round then }
@@ -4509,14 +4509,15 @@
         const d = partidaDoSorteio()
         const fimAtual = fimDoSorteio()
         // A game just ended: its post-game, until Luan confirms its score (then the series moves on).
-        if (fimAtual && fimAtual.guid === partidaAtual) {
-          if (d && d.serie.este >= 0) return d.serie.decidida ? "campeao" : "entrejogos"
-          return "posjogo"
-        }
-        if (Date.now() - visto < 4000 || pausaDoJogo) return "aovivo"
+        // (its series decided goes on below: until 2026-12-28 it stopped at the champions, and the podium only came by
+        // itself after a reload, the last game being the current one for good)
+        const acabouAgora = fimAtual && fimAtual.guid === partidaAtual
+        if (acabouAgora && !(d && d.serie.este >= 0)) return "posjogo"
+        if (acabouAgora && !d.serie.decidida) return "entrejogos"
+        if (!acabouAgora && (Date.now() - visto < 4000 || pausaDoJogo)) return "aovivo"
         if (!d) return "espera"
-        if (d.serie.decidida && torneioAcabou(d.sorteio)) {
-          // The tournament is over: the last match's champions first, then the podium for good.
+        if (d.serie.decidida && sorteioAcabou(d.sorteio)) {
+          // The draw is over: the last match's champions first, then the podium for good.
           if (tela === "podio" || (tela === "campeao" && campeaoDesde && Date.now() - campeaoDesde >= CAMPEAO_ANTES_DO_PODIO)) return "podio"
           return "campeao"
         }
@@ -4526,7 +4527,7 @@
       }
       /** The screens there's something for now. */
       function disponiveis(d) {
-        return TELAS.filter((t) => (t === "apresentacao" || t === "prejogo" ? !!d : t === "posjogo" ? !!fimDoSorteio() : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "podio" ? torneioAcabou(pareamento?.sorteio) : true))
+        return TELAS.filter((t) => (t === "apresentacao" || t === "prejogo" ? !!d : t === "posjogo" ? !!fimDoSorteio() : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "podio" ? sorteioAcabou(pareamento?.sorteio) : true))
       }
       function telaQuerida() {
         const auto = telaAutomatica()
@@ -4585,11 +4586,11 @@
         }
         for (const s of document.querySelectorAll(".tela")) s.classList.toggle("on", s.id === `tela-${id}`)
         document.body.classList.toggle("em-tela", id === "prejogo" || id === "apresentacao" || id === "entrejogos" || id === "podio")
-        // The champions' screen of a tournament's last match hands over to the podium after a while.
+        // The champions' screen of a draw's last match hands over to the podium after a while.
         clearTimeout(podioTimer)
         if (id === "campeao") {
           campeaoDesde = Date.now()
-          if (torneioAcabou(pareamento?.sorteio)) {
+          if (sorteioAcabou(pareamento?.sorteio)) {
             podioTimer = setTimeout(atualizarTela, CAMPEAO_ANTES_DO_PODIO + 200)
             // the podium's people (and Luan, who gives the medals) loaded while the champions celebrate
             prepararPodio(pareamento.sorteio)
@@ -4609,7 +4610,7 @@
       /** The transition into a screen: the stinger's words and colour, or null (the post-game has its own). */
       function transicaoDe(de, id) {
         const d = partidaDoSorteio()
-        if (id === "podio") return { cor: "#ffd166", texto: { eyebrow: "Fim do torneio", grande: "Pódio", linha: d ? `Campeão <b>${esc(d.sorteio.times[d.sorteio.campeao]?.nome ?? "")}</b>` : "" } }
+        if (id === "podio") return { cor: "#ffd166", texto: { eyebrow: `Fim ${EVENTOS[eventoDe(pareamento?.sorteio)].do}`, grande: "Pódio", linha: d ? `Campeão <b>${esc(d.sorteio.times[d.sorteio.campeao]?.nome ?? "")}</b>` : "" } }
         if (id === "espera" || id === "posjogo" || !d) return null
         const [a, b] = d.times
         const s = d.serie
@@ -5176,11 +5177,14 @@
         sec.classList.add("entra")
       }
 
-      // --- The podium (podio): a tournament over ----------------------------------------------------------------
-      /** Whether draw `s` is a bracket played to its end: a champion, and every match (the 3rd place's too) decided. */
-      const torneioAcabou = (s) => !!s && s.formato.tipo !== "partida" && s.campeao !== null && s.campeao !== undefined && s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null).every((p) => p.vencedor !== null)
+      // --- The podium (podio): a tournament or a match over ----------------------------------------------------------------
+      // What a draw is, as the podium names it (podio3d.js's `evento`): a bracket, or two teams' series or single game.
+      const EVENTOS = { torneio: { nome: "torneio", do: "do torneio" }, serie: { nome: "série", do: "da série" }, partida: { nome: "partida", do: "da partida" } }
+      const eventoDe = (s) => (s?.formato.tipo !== "partida" ? "torneio" : (s.partidas[0]?.melhorDe ?? 1) > 1 ? "serie" : "partida")
+      /** Whether draw `s` was played to its end: a champion, and every match (the 3rd place's too) decided. */
+      const sorteioAcabou = (s) => !!s && s.campeao !== null && s.campeao !== undefined && s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null).every((p) => p.vencedor !== null)
       /**
-       * The podium of draw `s`: [[1st team], [2nd], [3rd, or both semifinal losers when there was no 3rd place match]],
+       * The podium of draw `s`: [[1st team], [2nd], [3rd, or both semifinal losers when there was no 3rd place match; nobody with two teams]],
        * each a team's index in `s.times`.
        */
       function podioDe(s) {
@@ -5256,14 +5260,15 @@
         abrirMesaDoPodio()
         aquecer([...todos, "muanlartins", ...AJUDANTES, ...plateiaDoPodio(s, todos)])
         import("./podio3d.js")
-          .then((m) => falaDoPodio.preparar(Object.entries(m.falasDoPodio(lugares, { tam: s.formato.tam, entregaLuan: entrega })).map(([qual, texto]) => [texto, m.tomDaFala(qual)])))
+          .then((m) => falaDoPodio.preparar(Object.entries(m.falasDoPodio(lugares, { tam: s.formato.tam, entregaLuan: entrega, evento: eventoDe(s) })).map(([qual, texto]) => [texto, m.tomDaFala(qual)])))
           .catch(() => {})
       }
       function podio() {
         const s = pareamento?.sorteio
-        if (!torneioAcabou(s)) return
+        if (!sorteioAcabou(s)) return
+        const evento = eventoDe(s)
         const t0 = novaTela("podio")
-        $("po-eyebrow").textContent = `Pódio · torneio de ${s.formato.tam}v${s.formato.tam}`
+        $("po-eyebrow").textContent = `Pódio · ${EVENTOS[evento].nome} de ${s.formato.tam}v${s.formato.tam}`
         const somados = somarTorneio(s)
         const { lugares: semLooks, todos } = lugaresDoPodio(s)
         // Luan gives the medals, unless he's on the podium himself (then the master of ceremonies does)
@@ -5298,7 +5303,8 @@
             ],
             mods,
             tam: s.formato.tam,
-            titulo: `Torneio ${s.formato.tam}v${s.formato.tam}`,
+            evento,
+            titulo: `${EVENTOS[evento].nome.replace(/^./, (c) => c.toUpperCase())} ${s.formato.tam}v${s.formato.tam}`,
             som: somDoPodio,
             voz: falaDoPodio,
             noAr: () => campeonatoNoAr,
@@ -5317,7 +5323,7 @@
           return j
         }
         const destaques = [
-          ["MVP do torneio", melhor("pontos"), (j) => `${j.pontos} pts em ${j.jogos} ${j.jogos === 1 ? "jogo" : "jogos"}`],
+          [`MVP ${EVENTOS[evento].do}`, melhor("pontos"), (j) => `${j.pontos} pts em ${j.jogos} ${j.jogos === 1 ? "jogo" : "jogos"}`],
           ["Artilharia", melhor("gols"), (j) => `${j.gols} ${j.gols === 1 ? "gol" : "gols"}`],
           ["Paredão", melhor("defesas"), (j) => `${j.defesas} ${j.defesas === 1 ? "defesa" : "defesas"}`],
         ].filter(([, j]) => j)
@@ -5331,7 +5337,7 @@
         $("po-destaques").style.setProperty("--n", destaques.length)
         $("po-destaques").classList.toggle("quatro", destaques.length > 3)
         $("po-destaques").replaceChildren(
-          el("p", { className: "po-rotulo", innerHTML: destaques.length > 3 ? "Destaques do torneio" : "Destaques<br>do torneio" }),
+          el("p", { className: "po-rotulo", innerHTML: `Destaques${destaques.length > 3 ? " " : "<br>"}${EVENTOS[evento].do}` }),
           ...destaques.map(([rotulo, j, linha]) => el("div", { className: "po-destaque" }, bolaDo(j.login, j.nome, destaques.length > 3 ? 64 : 72, "var(--ouro)"), el("div", {}, el("small", { textContent: rotulo }), el("b", { textContent: j.nome }), el("span", { textContent: linha(j) })))),
         )
         sec.style.setProperty("--vence", "var(--ouro)")
@@ -5731,6 +5737,15 @@
           if (params.has("semterceiro")) {
             pareamento.sorteio.partidas = pareamento.sorteio.partidas.filter((p) => !p.terceiro)
             pareamento.sorteio.agora = null
+          }
+          // &partida only its final, as a match of two teams (&md=1: a single game of it)
+          if (params.has("partida")) {
+            const s = pareamento.sorteio
+            const final = s.partidas.find((p) => p.id === "1-0")
+            const md = Number(params.get("md")) || 3
+            Object.assign(final, { id: "0-0", rodada: 0, b: 1, vencedor: 1, melhorDe: md, jogos: final.jogos.slice(0, md > 1 ? 2 : 1) })
+            Object.assign(s, { formato: { ...s.formato, tipo: "partida", times: 2, melhorDe: md }, times: [s.times[0], s.times[2]], partidas: [final], campeao: 1, agora: final.id })
+            pareamento.bolao.partidas = {}
           }
           // &tela= holds another of its screens (apresentacao, entrejogos, campeao: its 3rd place match's)
           const tela = TELAS.includes(params.get("tela")) ? params.get("tela") : "podio"

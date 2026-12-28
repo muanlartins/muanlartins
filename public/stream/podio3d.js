@@ -18,6 +18,9 @@
 //
 // Everything runs on the ceremony's own clock (`t`, seconds on the air): off the air it holds, and a capture frame by
 // frame gets the same scene. 30 frames a second, nothing drawn off the air.
+//
+// Since 2026-12-28 also a match of two teams (Luan: "pra partidas comuns também… não só torneio com múltiplos times"):
+// the same ceremony with the 1st and the 2nd alone, on a podium of two steps, its words the match's or the series'.
 import { LUZ, G_SOLIDO, G_DOIS, cruda, metal, montarCenario } from "./podio/cenario.js"
 import { criarClima } from "./podio/clima.js"
 import { criarPlateia } from "./plateia3d.js"
@@ -40,6 +43,8 @@ const METAIS = { 1: "#ffc93c", 2: "#dfe5ee", 3: "#e2965a" }
 const KLEIN = "#1f46bd"
 const PAPEL = "#f4f5f7"
 const ORDEM = [3, 2, 1] // the entrances' and the medals' order
+/** What's over, as the narrator and the signs say it: `evento` "torneio" (a bracket), "serie" or "partida" (two teams). */
+const DO_EVENTO = { torneio: "do torneio", serie: "da série", partida: "da partida" }
 const CONFETE = ["#ffd166", "#f4f5f7", "#e0975a", "#d7dde8", "#85a7ff", "#2f5ad6"]
 const params = new URLSearchParams(globalThis.location?.search ?? "")
 const ss = Number(params.get("podioss")) || 1 // drawn pixels per shown pixel
@@ -56,7 +61,8 @@ const um = (v) => v[Math.floor(Math.random() * v.length)]
  * asks the narrator for ahead (campeonato.html, while the champions celebrate), so they're ready when they're said.
  * Names as the chat writes them, underscores out: "os nomes costumam ser complexos, mas pode ficar engraçado".
  */
-export function falasDoPodio(lugares, { tam = 2, entregaLuan = true } = {}) {
+export function falasDoPodio(lugares, { tam = 2, entregaLuan = true, evento = "torneio" } = {}) {
+  const doEvento = DO_EVENTO[evento]
   const fala = (t) => String(t).replace(/_+/g, " ").replace(/\s+/g, " ").trim()
   const lista = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs.at(-1)}`)
   const modo = { 1: "um contra um", 2: "dois contra dois", 3: "três contra três" }[tam] ?? ""
@@ -66,10 +72,10 @@ export function falasDoPodio(lugares, { tam = 2, entregaLuan = true } = {}) {
   const gente = (n) => (tam === 1 ? "" : ` ${lista(times(n).flatMap((t) => t.pessoas.map((p) => fala(p.nome))))}!`)
   const donos = tam === 1 ? "o dono da taça" : "os donos da taça"
   return {
-    abertura: `Bem, amigos da muanlartins! Chegou a hora mais esperada: a cerimônia do pódio do torneio ${modo}!`,
+    abertura: `Bem, amigos da muanlartins! Chegou a hora mais esperada: a cerimônia do pódio ${doEvento} ${modo}!`,
     3: times(3).length > 1 ? `Em terceiro lugar, dividindo o degrau... ${deTimes(3)}!${gente(3)}` : `Em terceiro lugar... ${deTimes(3)}!${gente(3)}`,
     2: `Com a medalha de prata... ${deTimes(2)}!${gente(2)}`,
-    suspense: `E agora, amigo... chegou a hora. Os campeões do torneio ${modo} são...`,
+    suspense: `E agora, amigo... chegou a hora. Os campeões ${doEvento} ${modo} são...`,
     1: `${deTimes(1)}! É campeão! É campeão!${tam === 1 ? "" : ` ${lista(times(1).flatMap((t) => t.pessoas.map((p) => fala(p.nome))))},`} ${donos}!`,
     medalhas: entregaLuan ? "E pra entregar as medalhas, o dono da casa: Luan Martins!" : "Agora, a entrega das medalhas!",
     ouro: "E agora, o ouro!",
@@ -82,7 +88,7 @@ export const tomDaFala = (qual) => ({ 1: "campeao", 2: "anuncio", 3: "anuncio" }
 
 /**
  * Plays the ceremony in `caixa` (#tela-podio). `lugares`: [{ n: 1 | 2 | 3, times: [{ nome, pessoas: [{ login, nome,
- * look }] }] }] (3rd may hold two teams: both semifinals' losers); `apresentador`: Luan's look, or null when he's on
+ * look }] }] }] (3rd may hold two teams: both semifinals' losers; or none, in a match of two teams: `evento`, DO_EVENTO's); `apresentador`: Luan's look, or null when he's on
  * the podium; `ajudantes`: two looks, the medals' bearer and, without Luan, who gives them; `plateia`: [{ login,
  * look }] for the stands (`figurante` ones fill what's left); `mods`: { THREE, criarVivo, criarDesenho };
  * `som(nome, { n })`: the scene's sounds (podio/som.js's); `voz.falar(texto, tom)`: the narrator says it, resolving with
@@ -91,7 +97,7 @@ export const tomDaFala = (qual) => ({ 1: "campeao", 2: "anuncio", 3: "anuncio" }
  */
 export async function cerimoniaDoPodio(
   caixa,
-  { lugares, apresentador, ajudantes = [], plateia = [], mods, som = () => {}, voz = null, noAr = () => true, aoMarco = () => {}, titulo = "Pódio", tam = 2 },
+  { lugares, apresentador, ajudantes = [], plateia = [], mods, som = () => {}, voz = null, noAr = () => true, aoMarco = () => {}, titulo = "Pódio", tam = 2, evento = "torneio" },
 ) {
   const { THREE, criarVivo, criarDesenho } = mods
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
@@ -157,7 +163,8 @@ export async function cerimoniaDoPodio(
 
   // --- The square and the podium ------------------------------------------------------------------------------------
   const pessoasDe = (n) => (lugares.find((l) => l.n === n)?.times ?? []).flatMap((t, k) => t.pessoas.map((p) => ({ ...p, time: k })))
-  const n3 = pessoasDe(3).length > tam ? tam * 2 : tam
+  // a match of two teams has no third step
+  const n3 = evento !== "torneio" ? 0 : pessoasDe(3).length > tam ? tam * 2 : tam
   let cenario
   try {
     cenario = await montarCenario({ tam, n3 })
@@ -171,6 +178,7 @@ export async function cerimoniaDoPodio(
   cena.add(cenario.grupo)
   const degraus = {}
   for (const n of [1, 2, 3]) {
+    if (!cenario.degraus[n]) continue
     const d = { n, lugar: lugares.find((l) => l.n === n) ?? { n, times: [] }, pessoas: pessoasDe(n), ...cenario.degraus[n] }
     degraus[n] = d
     // in a row across the step, the first drawn (the captain) in the middle; nobody quite on the line
@@ -183,7 +191,9 @@ export async function cerimoniaDoPodio(
     })
   }
   const todosNoPodio = Object.values(degraus).flatMap((d) => d.pessoas)
-  const direita = degraus[3].x + degraus[3].w / 2
+  const ordem = ORDEM.filter((n) => degraus[n]?.pessoas.length)
+  const naDireita = degraus[3] ?? degraus[1]
+  const direita = naDireita.x + naDireita.w / 2
   const esquerda = degraus[2].x - degraus[2].w / 2
   const metade = Math.max(direita, -(degraus[2].x - degraus[2].w / 2))
   /** The podium's top (or the floor) under (x, z). */
@@ -903,7 +913,7 @@ export async function cerimoniaDoPodio(
   cena.add(almofada)
   const naAlmofada = { 1: [], 2: [], 3: [] }
   for (const n of [1, 2, 3]) {
-    const q = degraus[n].pessoas.length
+    const q = degraus[n]?.pessoas.length ?? 0
     for (let i = 0; i < q; i++) {
       const m = novaMedalha(n)
       const passo = Math.min(0.225, 0.5 / Math.max(1, q))
@@ -1232,7 +1242,7 @@ export async function cerimoniaDoPodio(
     esquina: () => {
       const { x, z } = mestre
       // a wide step full of people would hide them: from over their heads
-      const pos = degraus[3].pessoas.length > 2 ? [2.4, 4.3, 4.4] : [direita + 2.9, 2.35, 4.6]
+      const pos = naDireita.pessoas.length > 2 ? [2.4, 4.3, 4.4] : [direita + 2.9, 2.35, 4.6]
       return { pos, alvo: [x - 0.15, 0.95, z], fov: limitar(campo(3.5, Math.hypot(pos[0] - x, pos[2] - z)), 24, 40) }
     },
     // the two of them from three quarters, in front of the others on the podium: both faces, and nobody between
@@ -1429,7 +1439,7 @@ export async function cerimoniaDoPodio(
     letreiro.classList.add("on")
   }
   const apagarLetreiro = () => letreiro.classList.remove("on")
-  const falas = falasDoPodio(lugares, { tam, entregaLuan: !!luan })
+  const falas = falasDoPodio(lugares, { tam, entregaLuan: !!luan, evento })
   const falar = async (qual) => {
     try {
       return (await voz?.falar(falas[qual], tomDaFala(qual))) || 0
@@ -1794,7 +1804,7 @@ export async function cerimoniaDoPodio(
       acenarAndando(mestre, 5.2, 1.8, "L")
       await ateQue(() => mestre.z > -6.4)
       corte(plano.chegada)
-      tarefas.add(() => (foco.set(mestre.x, 1.2, mestre.z), estado.fase !== "medalhas" || naAlmofada[3].length < degraus[3].pessoas.length))
+      tarefas.add(() => (foco.set(mestre.x, 1.2, mestre.z), estado.fase !== "medalhas" || naAlmofada[ordem[0]].length < degraus[ordem[0]].pessoas.length))
       letreiroDe("Entrega das medalhas", luan ? "Luan" : "Mestre de cerimônia", { classe: "medalhas" })
       depois(2.6, () => mestre.v && (mestre.espia = 0.5))
       depois(3.8, () => (mestre.espia = 0))
@@ -1806,8 +1816,7 @@ export async function cerimoniaDoPodio(
       fecharPortao()
       apagarLetreiro()
     }
-    for (const n of ORDEM) {
-      if (!degraus[n].pessoas.length) continue
+    for (const n of ordem) {
       if (!mestre?.v) corte(plano.degrau(n), 1)
       if (n === 1) {
         foco.set(0, 1.4, 0)
@@ -1844,14 +1853,13 @@ export async function cerimoniaDoPodio(
     foco.set(0, 1.3, 1)
     if (!passou("abertura")) {
     depois(2.4, () => plateiaFaz("palmas", 0.55))
-    depois(3.1, () => letreiroDe("Fim do torneio", "Cerimônia do pódio", { classe: "abertura", linha: titulo }))
+    depois(3.1, () => letreiroDe(`Fim ${DO_EVENTO[evento]}`, "Cerimônia do pódio", { classe: "abertura", linha: titulo }))
     await pausa(1.2)
     const dAbertura = await falar("abertura")
     await pausa(Math.max(7.6, dAbertura + 0.4))
     apagarLetreiro()
     }
-    for (const n of [3, 2]) {
-      if (!degraus[n].pessoas.length) continue
+    for (const n of ordem.filter((x) => x > 1)) {
       if (passou(`${n}º`)) {
         noDegrau(n)
         continue
