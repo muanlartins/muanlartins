@@ -3,12 +3,13 @@
 // grain and a dark vignette, "ABSOLUTE" small over a big "CINEMA" under his face in plain white capitals,
 // and back to colour as the moment ends. Nothing of the meme's photo, only its look and its words.
 //
-// It only comes as a moment: the Efeitos dock's visit { filtro: "cinema", acao: "cinema", ate, desde } (its button,
-// F8, or the gesture: both hands open, raised beside his head and far apart, which the page watches for whatever
-// filter is on, gesto.js), with the layer zooming the camera to the whole screen in a game scene, like John's Lance
-// ruim; off the dock's list. C in a browser plays one (`?modo=cinema`).
+// Two ways on. Picked in the Filtros dock like any other filter (Luan, 2026-12-29: only on F8 "não faz sentido"), it
+// stays until he turns it off, the words following his face. And as a moment: the Efeitos dock's visit { filtro:
+// "cinema", acao: "cinema", ate, desde } (its button, F8, or the gesture: both hands open, raised beside his head and
+// far apart, which the page watches for whatever filter is on, gesto.js), with the layer zooming the camera to the
+// whole screen in a game scene, like John's Lance ruim. C in a browser hits again (`?modo=cinema`).
 
-export const filtros = [{ id: "cinema", nome: "Absolute Cinema", jogo: "Efeitos", fora: true, teclas: { c: "cinema" } }]
+export const filtros = [{ id: "cinema", nome: "Absolute Cinema", jogo: "Efeitos", desenho: "claquete", teclas: { c: "cinema" } }]
 
 export async function criar(m) {
   const { THREE, W, H } = m
@@ -17,6 +18,10 @@ export async function criar(m) {
   const D0 = 5
   const FLASH = 0.28
   const SAI = 0.45
+  // On from the dock, the words follow his face: placed again once it's gone this far from where they were written (of
+  // the box's height), easing there over about SEGUE s, so they don't tremble with the tracker.
+  const LONGE = 0.035
+  const SEGUE = 0.25
   // The words, as the meme has them: stacked under his face, "CINEMA" big (its width, of the box's height) with its
   // baseline near the bottom, "ABSOLUTE" a third its size just above; MARGEM keeps them off the box's sides.
   // Never over his mouth (Luan, 2026-12-14: "ABSOLUTE" crossed his chin at the live's framing, where his face sits
@@ -96,40 +101,68 @@ export async function criar(m) {
   )
   // The meme's plain sans serif (Roboto there; Segoe UI Semibold on Windows is the nearest at hand).
   const FONTE = (px) => `600 ${px}px "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`
-  function escrever() {
+  ctx.font = FONTE(100)
+  const LARGURA_CINEMA = ctx.measureText("CINEMA").width / 100
+  const LARGURA_ABSOLUTE = ctx.measureText("ABSOLUTE").width / 100
+  /** Where the words go for his face now: "CINEMA"'s size and the middle of both, px. */
+  function lugar() {
     const f = m.faceBox()
+    // his chin on the canvas (y down; faceBox is y up), and the room under it
+    const queixo = (1 - (f.top.y - f.h)) * H
+    const espaco = BASE * H - (queixo + QUEIXO * H)
+    const big = Math.max(MINIMO * H, Math.min((LARGO * H) / LARGURA_CINEMA, espaco / ALTURA))
+    const largura = Math.max(LARGO * H, LARGURA_ABSOLUTE * big * MENOR)
+    // Under his face, but whole inside the box.
+    return { big, meio: clamp(f.c.x * W, MARGEM * W + largura / 2, W - MARGEM * W - largura / 2) }
+  }
+  function escrever({ big, meio }) {
     ctx.clearRect(0, 0, W, H)
     ctx.fillStyle = "#fff"
     ctx.shadowColor = "rgba(0, 0, 0, 0.5)"
     ctx.shadowBlur = H * 0.01
     ctx.textAlign = "center"
     ctx.textBaseline = "alphabetic"
-    ctx.font = FONTE(100)
-    // his chin on the canvas (y down; faceBox is y up), and the room under it
-    const queixo = (1 - (f.top.y - f.h)) * H
-    const espaco = BASE * H - (queixo + QUEIXO * H)
-    const big = Math.max(MINIMO * H, Math.min((100 * LARGO * H) / ctx.measureText("CINEMA").width, espaco / ALTURA))
-    const small = big * MENOR
-    ctx.font = FONTE(small)
-    const largura = Math.max(LARGO * H, ctx.measureText("ABSOLUTE").width)
-    // Under his face, but whole inside the box.
-    const meio = clamp(f.c.x * W, MARGEM * W + largura / 2, W - MARGEM * W - largura / 2)
     const base = BASE * H
     ctx.font = FONTE(big)
     ctx.fillText("CINEMA", meio, base)
     // Its capitals are ~0.71 of the size: "ABSOLUTE" sits a fifth of that above them.
-    ctx.font = FONTE(small)
+    ctx.font = FONTE(big * MENOR)
     ctx.fillText("ABSOLUTE", meio, base - big * 0.71 * 1.21)
     tex.needsUpdate = true
   }
 
-  // The moment: when it began and ends (performance.now()'s ms), the words written once his face is placed.
+  // On: when it began and ends (performance.now()'s ms; no end while it's the dock's choice), the words written once
+  // his face is placed.
   let st = null
+  // The words as written, and where they're heading.
+  let texto = null
+  let alvo = null
+  let antes = 0
+
+  function seguir(now) {
+    const dt = clamp((now - antes) / 1000, 0, 0.1)
+    antes = now
+    if (!m.headSeen) return
+    const l = lugar()
+    const longe = Math.max(Math.abs(l.meio - alvo.meio), Math.abs(l.big - alvo.big))
+    if (longe > LONGE * H) alvo = l
+    const falta = Math.max(Math.abs(alvo.meio - texto.meio), Math.abs(alvo.big - texto.big))
+    if (falta < 0.5) return
+    const k = 1 - Math.exp((-3 * dt) / SEGUE)
+    texto = { big: texto.big + (alvo.big - texto.big) * k, meio: texto.meio + (alvo.meio - texto.meio) * k }
+    escrever(texto)
+  }
 
   function atualizar(now) {
     U.uAmt.value = 0
     U.uFlash.value = 0
     UT.uA.value = 0
+    // The dock's choice, not a visit's: on for as long as it's picked, a moment that comes meanwhile included.
+    const fica = !m.deVisita
+    if (fica && !st) st = { t0: now, fim: Infinity, escrito: false }
+    else if (fica) st.fim = Infinity
+    // The dock let go of it with a moment's visit still on.
+    else if (st?.fim === Infinity) st.fim = now + SAI * 1000
     if (!st) return
     const t = (now - st.t0) / 1000
     const resta = (st.fim - now) / 1000
@@ -138,9 +171,11 @@ export async function criar(m) {
       return
     }
     if (!st.escrito && (m.headSeen || t > 0.6)) {
-      escrever()
+      texto = alvo = lugar()
+      escrever(texto)
       st.escrito = true
-    }
+      antes = now
+    } else if (st.escrito && fica) seguir(now)
     const sai = clamp(resta / SAI, 0, 1)
     U.uAmt.value = sai
     U.uFlash.value = 0.85 * (1 - clamp(t / FLASH, 0, 1)) ** 2
@@ -150,11 +185,19 @@ export async function criar(m) {
   return {
     desligar() {
       st = null
-      atualizar(performance.now())
+      U.uAmt.value = 0
+      U.uFlash.value = 0
+      UT.uA.value = 0
     },
     // From the dock's visit (`ate`, when its moment ends; `desde`, when its sound began) or C in a browser.
     acao(id, now, extra) {
-      if (id !== "cinema" || st) return
+      if (id !== "cinema") return
+      // Already on from the dock: the hit again, the words where they are.
+      if (st?.fim === Infinity) {
+        st.t0 = now
+        return
+      }
+      if (st) return
       const resta = extra?.ate != null ? extra.ate - Date.now() : D0 * 1000
       if (!(resta >= 500)) return
       const ja = extra?.desde != null ? clamp(Date.now() - extra.desde, 0, 1500) : 0
@@ -165,12 +208,13 @@ export async function criar(m) {
     desenhar(fase, R) {
       if (U.uAmt.value <= 0.003) return
       if (fase === "atras") R.renderer.render(filme, R.ortho)
-      if (fase === "depoisFx" && UT.uA.value > 0.003) R.renderer.render(palavras, R.ortho)
+      // In the scenes that cut him out, after the cut: the words go past his body.
+      if (fase === (m.recorte ? "depoisRecorte" : "depoisFx") && UT.uA.value > 0.003) R.renderer.render(palavras, R.ortho)
     },
-    ocupado: () => !!st,
+    ocupado: () => !!st && st.fim !== Infinity,
     // The Santa hat's red would be the one colour in the picture.
     gorro: false,
-    hud: () => (st ? `cinema · ${((st.fim - performance.now()) / 1000).toFixed(1)} s` : "cinema"),
+    hud: () => (st?.fim === Infinity ? "cinema · ligado" : st ? `cinema · ${((st.fim - performance.now()) / 1000).toFixed(1)} s` : "cinema"),
     estado: {
       get cinema() {
         return st
