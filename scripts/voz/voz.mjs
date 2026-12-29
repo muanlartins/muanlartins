@@ -17,6 +17,8 @@
 //                   at once and on every change (the members in the order they came in; bots never)
 //   event "nivel":  { n: { id: 0..1 } }, while anyone's level isn't 0: each voice's loudness over the last 50 ms
 // GET /estado answers the same snapshot as JSON (for curl).
+// GET /vinculos and POST /vinculos { id, login | null } are the Sala dock's Call tab (public/stream/voz-painel.js), where
+// Luan ties someone to their Twitch login himself: the hand-kept list is written and the call redrawn at once.
 //
 // When someone starts and stops talking goes to ~/.cache/muanlartins/voz/<date>.jsonl (São Paulo's date), one line
 // each: { em, id, login, nome, fala } and the comings and goings ({ em, id, entrou | saiu }): who said what in a live's
@@ -34,6 +36,7 @@ import http from "node:http"
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
+import { ehId, gravarVinculo, lerArquivo, lerRecentes, limparLogin, soVinculos } from "./vinculos.mjs"
 
 const CONFIG = process.env.MUANLARTINS_CONFIG ?? "/mnt/c/Users/muanl/.config/muanlartins"
 const PORTA = Number(process.env.VOZ_PORTA ?? 8799)
@@ -69,12 +72,47 @@ const servidor = http.createServer((req, res) => {
   }
   const cors = origem ? { "access-control-allow-origin": origem, "access-control-allow-private-network": "true", vary: "Origin" } : {}
   if (req.method === "OPTIONS") {
-    res.writeHead(204, { ...cors, "access-control-allow-methods": "GET, OPTIONS", "access-control-allow-headers": "*" }).end()
+    res.writeHead(204, { ...cors, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "*" }).end()
     return
   }
   const caminho = new URL(req.url, "http://x").pathname
   if (req.method === "GET" && caminho === "/estado") {
     res.writeHead(200, { ...cors, "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(estado))
+    return
+  }
+  if (caminho === "/vinculos" && (req.method === "GET" || req.method === "POST")) {
+    const responder = (status, corpo) => res.writeHead(status, { ...cors, "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(corpo))
+    if (req.method === "GET") {
+      // someone may have just linked on the site: asked again, at most every 30 s, while the tab is open
+      if (Date.now() - lidoEm > 30000) lerVinculos().then(atualizar)
+      responder(200, quemEhQuem())
+      return
+    }
+    let corpo = ""
+    req.setEncoding("utf8")
+    req.on("data", (parte) => {
+      corpo += parte
+      if (corpo.length > 2000) req.destroy()
+    })
+    req.on("end", () => {
+      let pedido
+      try {
+        pedido = JSON.parse(corpo)
+      } catch {}
+      const login = pedido?.login === null ? null : limparLogin(pedido?.login)
+      if (!ehId(pedido?.id)) return responder(400, { erro: "Quem é essa pessoa no Discord?" })
+      if (pedido.login !== null && !login) return responder(400, { erro: "Isso não é um login da Twitch" })
+      try {
+        aMao = gravarVinculo(MANUAIS, pedido.id, login)
+      } catch (e) {
+        log("discord-vinculos.json:", e.message)
+        return responder(500, { erro: `Não deu para gravar o vínculo (${e.message})` })
+      }
+      log(`vínculo à mão: ${pedido.id} → ${login ?? "nenhum"}`)
+      vinculos = { ...aMao, ...doSite }
+      atualizar()
+      responder(200, quemEhQuem())
+    })
     return
   }
   if (req.method !== "GET" || (caminho !== "/" && caminho !== "/eventos")) {
@@ -101,18 +139,19 @@ setInterval(() => { for (const res of ouvintes) res.write(": oi\n\n") }, 20000).
 
 // Besides the site's links, a hand-kept list for the live only (Luan, 2026-12-14: people in the calls who never linked
 // on /perfil): discord-vinculos.json in the config folder, { "<Discord id>": "<Twitch login>" } (keys starting with "_"
-// are notes). It never reaches the site: no Σ role, nothing on their profile. A link made on the site wins over it.
+// are notes), made in the Sala dock's Call tab. It never reaches the site: no Σ role, nothing on their profile. A link made on the site wins over it.
+const MANUAIS = join(CONFIG, "discord-vinculos.json")
 let vinculos = {}
 let doSite = {}
+let aMao = {}
 let lidoEm = 0
 function manuais() {
   try {
-    const lista = JSON.parse(ler("discord-vinculos.json"))
-    return Object.fromEntries(Object.entries(lista).filter(([id, login]) => !id.startsWith("_") && typeof login === "string" && login))
+    aMao = soVinculos(lerArquivo(MANUAIS))
   } catch (e) {
-    if (e.code !== "ENOENT") log("discord-vinculos.json:", e.message)
-    return {}
+    log("discord-vinculos.json:", e.message)
   }
+  return aMao
 }
 async function lerVinculos() {
   lidoEm = Date.now()
@@ -123,9 +162,27 @@ async function lerVinculos() {
   } catch (e) {
     log("vínculos do site:", e.message)
   }
-  // the hand-kept list is read again each time, so an edit counts on the next reread (≤10 min, or someone new in the call)
+  // the hand-kept list is read again each time, so an edit in the file itself counts on the next reread (≤10 min, or someone new in the call)
   vinculos = { ...manuais(), ...doSite }
   return true
+}
+
+// Everyone who has been in the calls lately, those in it now first: the dock's list. `fonte` is where the link comes
+// from: "site" (/perfil, which wins) or "mao" (this list).
+const recentes = lerRecentes(REGISTRO)
+function quemEhQuem() {
+  const agora = new Map(estado.membros.map((m) => [m.id, m]))
+  const pessoa = ({ id, nome, visto = null }) => ({
+    id,
+    nome: agora.get(id)?.nome ?? nome,
+    avatar: agora.get(id)?.avatar ?? null,
+    login: vinculos[id] ?? null,
+    fonte: doSite[id] ? "site" : aMao[id] ? "mao" : null,
+    naCall: agora.has(id),
+    visto,
+  })
+  const outros = [...recentes.values()].filter((p) => !agora.has(p.id)).sort((a, b) => (a.visto < b.visto ? 1 : -1))
+  return { canal: estado.canal, pessoas: [...estado.membros, ...outros].filter((p) => p.id !== anfitriao).map(pessoa) }
 }
 
 // ---- the call --------------------------------------------------------------------------------------------------------
@@ -178,7 +235,10 @@ let antes = new Set()
 function atualizar() {
   const novo = montarEstado()
   const agora = new Set(novo.membros.map((m) => m.id))
-  for (const m of novo.membros) if (!antes.has(m.id)) registrar({ id: m.id, login: m.login, nome: m.nome, entrou: novo.canal.nome })
+  for (const m of novo.membros) if (!antes.has(m.id)) {
+    registrar({ id: m.id, login: m.login, nome: m.nome, entrou: novo.canal.nome })
+    recentes.set(m.id, { id: m.id, nome: m.nome, visto: new Date().toISOString() })
+  }
   for (const id of antes) if (!agora.has(id)) { registrar({ id, saiu: true }); chegou.delete(id) }
   antes = agora
   // someone new without a link: the links again (they may have just linked), at most every 30 s
