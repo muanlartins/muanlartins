@@ -130,3 +130,17 @@ test("the match to present, as the Campeonato scene picks it", () => {
   s.partidas[0].jogos.push({ a: 1, b: 0 })
   assert.equal(comecando(s), false)
 })
+
+test("a title made by the table (a rodízio): its champion's, with no final to look for", () => {
+  const d = {
+    id: "r", em: "2026-12-29T00:00:00Z", dia: "2026-12-29", formato: { tam: 2, times: 4, tipo: "torneio", melhorDe: 1, estilo: "rodizio" }, nomes: {}, inscritos: ["ana", "bia", "caio", "duda"],
+    times: [...["ana", "bia", "caio", "duda"].map((l) => ({ nome: l, logins: [l] })), { nome: "ana + bia", logins: ["ana", "bia"], dupla: true }, { nome: "caio + duda", logins: ["caio", "duda"], dupla: true }],
+    partidas: [{ id: "r-0", nome: "Partida 1 de 1", rodada: 0, a: 4, b: 5, vencedor: 4, melhorDe: 1, jogos: [{ a: 3, b: 1 }] }],
+    campeao: 0,
+  }
+  assert.equal(campanha([d], "ana").titulos.length, 1)
+  assert.equal(campanha([d], "bia").titulos.length, 0)
+  assert.equal(campanha([d], "bia").seriesVencidas, 1)
+  assert.equal(campanha([d], "caio").seriesVencidas, 0)
+  assert.equal(partidaDoSorteio({ ...d, partidas: [{ ...d.partidas[0], vencedor: null, jogos: [] }] }).rodada, "Partida 1 de 1")
+})

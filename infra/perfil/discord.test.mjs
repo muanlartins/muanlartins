@@ -313,6 +313,29 @@ test("a draw's message: the teams with the linked as mentions, the matches as th
   assert.doesNotMatch(um, /Partidas/)
 })
 
+test("a rodízio's message: its people once, the table, the latest matches, always within Discord's limit", () => {
+  const nomes = ["Ana", "Bia", "Caio", "Duda", "Edu"]
+  const times = [...nomes.map((nome) => ({ nome, cor: "azul", logins: [nome.toLowerCase()] })), { nome: "Ana + Bia", cor: "azul", logins: ["ana", "bia"], dupla: true }, { nome: "Caio + Duda", cor: "laranja", logins: ["caio", "duda"], dupla: true }]
+  const s = {
+    ...SORTEIO,
+    formato: { tam: 2, luan: false, times: 5, tipo: "torneio", estilo: "rodizio", descricao: "rodízio de 2v2, 5 jogadores" },
+    times,
+    partidas: Array.from({ length: 30 }, (_, i) => ({ id: `r-${i}`, nome: `Partida ${i + 1} de 30`, rodada: i, a: 5, b: 6, vencedor: i < 12 ? 5 : null, jogos: i < 12 ? [{ a: 3, b: 1 }] : [] })),
+    tabela: [{ grupo: null, linhas: [0, 1, 4, 2, 3].map((time) => ({ time, j: 1, v: time < 2 ? 1 : 0, d: time > 1 ? 1 : 0, js: 0, gp: 0, gc: 0, pts: 0 })) }],
+    campeao: null,
+  }
+  const m = mensagemDoSorteio(s, { ana: "u-ana" })
+  assert.match(m, /Sorteio da live: rodízio de 2v2, 5 jogadores\*\*/)
+  assert.match(m, /💙 \*\*Ana\*\*: <@u-ana>\n💙 \*\*Bia\*\*\n/)
+  assert.doesNotMatch(m, /💙 \*\*Ana \+ Bia/)
+  assert.match(m, /\*\*Classificação\*\*\n1º Ana: 1 V, 0 D/)
+  assert.match(m, /Partida 13 de 30: \*\*Ana \+ Bia\*\* × \*\*Caio \+ Duda\*\*/)
+  assert.doesNotMatch(m, /Partida 30 de 30/)
+  const longo = mensagemDoSorteio({ ...s, times: times.map((t) => ({ ...t, nome: t.nome.repeat(20) })), campeao: 0 }, {})
+  assert.ok(longo.length <= 2000)
+  assert.match(longo, /é campeão!\n\nCada vitória/)
+})
+
 test("the Σ API's draw: posted once in #rocket-league pinging the linked drawn, then edited, never posted twice", async () => {
   const { d, itens, chamar } = montar({ vinculos: { "u-ana": "ana_twitch", "u-luan": CANAL, "u-zé": "ze" } })
   const corpo = { sorteio: SORTEIO, sigmaVitoria: 5 }
