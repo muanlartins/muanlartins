@@ -227,6 +227,12 @@ if __name__ == "__main__":
             velho.unlink()
     # Taking the port first: a second copy (started again at login) stops here, before loading anything.
     servidor = ThreadingHTTPServer(("127.0.0.1", PORT), Pedido)
-    falar("É gol!")  # loads the models before the first goal
+    # A line converted anew loads the models before the first goal (one from the cache would leave them for the live's
+    # first line, which then took 20 s more); without Microsoft, they load with that first line as before.
+    (CACHE / f"{hashlib.sha256('É gol!'.encode()).hexdigest()[:20]}.wav").unlink(missing_ok=True)
+    try:
+        falar("É gol!")
+    except Exception as erro:
+        print(f"erro ao aquecer: {erro}", flush=True)
     print(f"Narrador em http://127.0.0.1:{PORT}", flush=True)
     servidor.serve_forever()
