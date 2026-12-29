@@ -235,7 +235,6 @@ async function carregar() {
   ])
     for (const l of lado.logins) fichas.set(l, E.ficha(ds, l, outro.logins))
   // The player to watch on each side.
-  const doSorteio = ds.find((d) => d.id === `${sorteio.id}#${sorteio.revanches ?? 0}` || d === sorteio)
   const olho = new Set([E.destaque(m.a.logins.map((l) => fichas.get(l))), E.destaque(m.b.logins.map((l) => fichas.get(l)))].filter(Boolean).map((f) => f.login))
   return {
     ds,
@@ -305,7 +304,7 @@ function cenaAbertura(D) {
   const placas = s.times.slice(0, 8).map((t) => {
     const p = h("div", "placa")
     const rostos = h("div", "rostos")
-    for (const l of t.logins) rostos.appendChild(personagem(D, l).caixa)
+    t.logins.forEach((l, i) => (rostos.appendChild(personagem(D, l).caixa).style.zIndex = String(9 - i)))
     const nTit = t.logins.reduce((n, l) => n + E.campanha(anteriores, l).titulos.length, 0)
     const nome = h("b", null, esc(t.nome))
     p.append(rostos, nome, h("span", null, nTit ? `<em>${nTit} ${nTit === 1 ? "título" : "títulos"}</em> no elenco` : "Sem título no elenco ainda"))
@@ -356,8 +355,9 @@ function cenaVS(D) {
   })
   const filas = [m.a, m.b].map((t, n) => {
     const f = h("div", `fila ${n ? "b" : "a"}${t.logins.length > 2 ? " n3" : ""}`)
-    const ps = t.logins.map((l) => {
+    const ps = t.logins.map((l, i) => {
       const p = personagem(D, l)
+      p.caixa.style.zIndex = String(9 - i) // the first in front of a wide neighbour
       p.caixa.appendChild(h("div", "quem", esc(nomeDo(D, l))))
       f.appendChild(p.caixa)
       return p
@@ -384,7 +384,7 @@ function cenaVS(D) {
   const tl = gsap.timeline({ paused: true })
   const ajustar = () => {
     caber(nA, 820, 140)
-    caber(nB, comCall() ? 620 : 800, 140)
+    caber(nB, comCall() ? 560 : 720, 140)
   }
   tl.call(ajustar, null, 0)
   tl.call(() => som.tocar("riser", { dur: 1.0 }), null, 0)
@@ -454,11 +454,12 @@ function cenaFicha(D, login, n) {
         ["vitorias", 100 * (E.aproveitamento(f) ?? 0), `de vitórias em ${f.jogos} ${f.jogos === 1 ? "jogo" : "jogos"}`, 0, "%"],
         ["gols", pj("gols"), "gols por jogo", 1],
         ["defesas", pj("defesas"), "defesas por jogo", 1],
+        ["assistencias", pj("assistencias"), "assistências por jogo", 1],
       ]
   // what the headline already says isn't said again, nor an empty shelf
   const tiles = h("div", "tiles")
   const anima = numeros
-    .filter(([tipo, v]) => tipo !== m.tipo && v !== null && !(tipo === "titulos" && !v))
+    .filter(([tipo, v]) => tipo !== m.tipo && v !== null && v > 0)
     .slice(0, 3)
     .map(([, v, rot, dec = 0, sufixo = ""]) => {
       const x = h("div", "tile", `<b class="num">0</b><span>${rot}</span>`)
@@ -819,6 +820,7 @@ async function preparar() {
       D.manchetes.set(l, x)
     }
   espera.querySelector("b").textContent = `${D.m.a.nome} × ${D.m.b.nome}`
+  caber(espera.querySelector("b"), 1240, 96)
   const daPartida = [...D.m.a.logins, ...D.m.b.logins]
   const quem = [...new Set([...daPartida, ...(D.abre ? D.sorteio.times.slice(0, 8).flatMap((t) => t.logins) : [])])]
   const barra = () => espera.style.setProperty("--p", String(Math.max(0.06, D.elenco.feitos(quem) / quem.length)))
@@ -829,7 +831,7 @@ async function preparar() {
   proximoValido(0, 1)
 }
 // Never held longer than this for a character that won't come: it plays, and they show up when they're done.
-const ESPERA_MAX = CAPTURA ? 60_000 : 12_000
+const ESPERA_MAX = CAPTURA ? 60_000 : 20_000
 
 if (!CAPTURA) gsap.ticker.add((t, dt) => noAr && passo(Math.min(dt, 100) / 1000))
 passo(0)

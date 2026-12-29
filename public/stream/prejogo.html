@@ -118,7 +118,6 @@
       }
       #selo b {
         font-weight: 500;
-        color: var(--klein-claro);
       }
       /* Where the camera sits in the scene, in the preview only. */
       #camera {
@@ -199,9 +198,7 @@
         display: block;
         margin-top: 18px;
         font-size: 96px;
-        max-width: 1240px;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        width: 1240px;
         padding-bottom: 0.2em;
       }
       #espera i {
@@ -287,16 +284,17 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: 30px;
-        height: 262px;
+        top: 0;
+        height: 292px;
         overflow: hidden;
         display: flex;
         justify-content: center;
       }
       .placa .rostos .personagem {
         position: relative;
-        width: 150px;
-        height: 400px;
+        width: 160px;
+        height: 560px;
+        margin-top: -112px;
         flex: none;
       }
       .placa b {
@@ -374,8 +372,8 @@
       }
       .vs .fila {
         position: absolute;
-        top: 320px;
-        height: 450px;
+        top: 316px;
+        height: 384px;
         display: flex;
         gap: 0;
       }
@@ -391,14 +389,18 @@
       }
       .vs .fila .personagem {
         position: relative;
-        width: 280px;
-        height: 450px;
+        width: 270px;
+        height: 100%;
         flex: none;
       }
       .vs .fila.n3 .personagem {
         width: 250px;
       }
       /* The booth over the camera: the left team stands right of it. */
+      body.com-call .vs .fila {
+        top: 330px;
+        height: 436px;
+      }
       body.com-call .vs .fila.a {
         left: 530px;
         width: 520px;
@@ -413,7 +415,7 @@
       .vs .fila .quem {
         position: absolute;
         left: 50%;
-        top: -6px;
+        top: -22px;
         transform: translateX(-50%);
         white-space: nowrap;
         font-size: 26px;

@@ -287,11 +287,11 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-12",
     front: "campeonato",
     title: "Pré-jogo do campeonato da torcida",
-    text: "Antes de cada partida da torcida, a ficha de cada jogador com os números de todos os campeonatos, o retrospecto e o lado a lado.",
+    text: "Antes de cada partida da torcida, os times, cada jogador com o rank e o seu melhor número, e os dois lados comparados.",
     media: [
-      media("pre-jogo-torcida", "O frente a frente do pré-jogo: Time exp0nja de azul contra Time Luan de laranja, os personagens 3D e o rank médio de cada time", { video: true }),
-      media("pre-jogo-torcida-ficha", "A ficha de um jogador da torcida: rank, títulos, séries, jogos, médias por jogo, parceiro, adversário e melhor jogo"),
-      media("pre-jogo-torcida-lado-a-lado", "Os dois times lado a lado em barras: rank médio, títulos, jogos, vitórias e médias por jogo"),
+      media("pre-jogo-torcida", "O frente a frente do pré-jogo: Time phantonzxy de azul contra Time phstone_ de laranja, os personagens 3D e o rank médio de cada time", { video: true }),
+      media("pre-jogo-torcida-ficha", "TalvezTales no pré-jogo: Campeão 3, 2,3 gols por jogo em destaque, títulos, vitórias e defesas por jogo"),
+      media("pre-jogo-torcida-lado-a-lado", "Os dois times lado a lado em barras: rank médio, títulos, vitórias e gols por jogo"),
     ],
   },
   {

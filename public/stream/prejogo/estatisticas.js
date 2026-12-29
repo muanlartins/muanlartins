@@ -259,6 +259,7 @@ export function manchete(f, { seguidas = 0, companheiros = [], usados = {}, nome
   if (f.estreante) return { tipo: "estreia", valor: "Estreia", texto: "primeiro jogo no campeonato" }
   const dec = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
   const c = [[1, { tipo: "jogos", valor: String(f.jogos), texto: f.jogos === 1 ? "jogo no campeonato" : "jogos no campeonato" }]]
+  if (f.melhorJogo?.pontos) c.push([20, { tipo: "melhor", valor: String(f.melhorJogo.pontos), texto: "pontos no melhor jogo" }])
   if (seguidas >= 3) c.push([90 + seguidas, { tipo: "sequencia", valor: String(seguidas), texto: "vitórias seguidas" }])
   const n = f.titulos.length
   if (n) c.push([n >= 3 ? 85 : 60, { tipo: "titulos", valor: String(n), texto: n === 1 ? "título" : "títulos" }])
@@ -269,5 +270,5 @@ export function manchete(f, { seguidas = 0, companheiros = [], usados = {}, nome
   if (dupla) c.push([70, { tipo: "dupla", valor: String(dupla.vitorias), texto: `vitórias ao lado de ${nome(dupla.login)}` }])
   if (f.comNumeros >= 3 && porJogo(f, "gols") >= 1.5) c.push([65, { tipo: "gols", valor: dec(porJogo(f, "gols")), texto: "gols por jogo" }])
   if (f.comNumeros >= 3 && porJogo(f, "defesas") >= 1.5) c.push([62, { tipo: "defesas", valor: dec(porJogo(f, "defesas")), texto: "defesas por jogo" }])
-  return c.map(([peso, m]) => [peso - 30 * (usados[m.tipo] ?? 0), m]).sort((x, y) => y[0] - x[0])[0][1]
+  return c.map(([peso, m]) => [peso / (1 + (usados[m.tipo] ?? 0)), m]).sort((x, y) => y[0] - x[0])[0][1]
 }
