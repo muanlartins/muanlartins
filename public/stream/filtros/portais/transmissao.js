@@ -5,6 +5,7 @@ export function criarTransmissao() {
   function ligar() {
     if (!globalThis.obsstudio || canal) return
     canal = new BroadcastChannel("filtros:portais")
+    canal.postMessage({ tipo: "preparar" })
     canal.onmessage = ({ data }) => {
       if (id && data.tipo === "exibindo" && data.id === id) resposta = performance.now()
     }

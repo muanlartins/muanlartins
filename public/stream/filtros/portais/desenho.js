@@ -1,8 +1,10 @@
 import { universo } from "./universo.js"
+import { criarRuido } from "./ruido.js"
 import { W } from "./gesto.js"
 
 export function criarUniformes(THREE) {
   return {
+    ruido: { value: criarRuido(THREE) },
     a: { value: new THREE.Vector4() }, b: { value: new THREE.Vector4() },
     centro: { value: new THREE.Vector3() }, tempo: { value: 0 },
     queda: { value: -1 }, volta: { value: -1 }, jogo: { value: false },
@@ -54,7 +56,7 @@ uniform vec2 cotovelo, normal;
 uniform bool atravessa, inverter, mascara;
 
 vec2 tela(vec2 p) { return vec2(p.x/1.77777778,1.-p.y); }
-vec3 cena(vec2 uv) { return texture2D(uCam,camUv(vec2(uv.x,1.-uv.y))).rgb; }
+vec3 cena(vec2 uv) { return textureLod(uCam,camUv(vec2(uv.x,1.-uv.y)),0.).rgb; }
 ` + universo + /* glsl */ `
 float recorte(vec2 p) {
   if (min(p.x,p.y)<0. || p.x>tamanho.x || p.y>1.) return 0.;
