@@ -232,3 +232,42 @@ export function partidaDoSorteio(s, id = null) {
 
 /** Whether nothing of the draw was played yet: its first match, when the pre-show opens the tournament. */
 export const comecando = (s) => !!s && s.formato.tipo !== "partida" && s.partidas.every((p) => !(p.jogos ?? []).length && (p.vencedor === null || p.bye))
+
+/** How many of the last games someone won in a row, up to now (games without a time are left out). */
+export function sequencia(ds, login) {
+  const jogos = []
+  for (const d of ds)
+    for (const p of d.partidas)
+      for (const j of p.jogos ?? []) {
+        if (!Number.isFinite(j.em)) continue
+        const l = ladosDoJogo(d, p, j)
+        if (l.a.includes(login)) jogos.push([j.em, j.a > j.b])
+        else if (l.b.includes(login)) jogos.push([j.em, j.b > j.a])
+      }
+  jogos.sort((x, y) => y[0] - x[0])
+  const fim = jogos.findIndex(([, venceu]) => !venceu)
+  return fim < 0 ? jogos.length : fim
+}
+
+/**
+ * The one thing the pre-show says of a player (2026-12-29; Luan: "mais dinâmico e menos papo torto"): the strongest
+ * of what their games tell, as { tipo, valor, texto }. Only good things, and only with enough games to mean something.
+ * `usados` counts the kinds already said of the others in this pre-show, so the sheets don't all say the same;
+ * `companheiros` are their team mates today, `nome` gives someone's name as shown.
+ */
+export function manchete(f, { seguidas = 0, companheiros = [], usados = {}, nome = (l) => l } = {}) {
+  if (f.estreante) return { tipo: "estreia", valor: "Estreia", texto: "primeiro jogo no campeonato" }
+  const dec = (v) => v.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  const c = [[1, { tipo: "jogos", valor: String(f.jogos), texto: f.jogos === 1 ? "jogo no campeonato" : "jogos no campeonato" }]]
+  if (seguidas >= 3) c.push([90 + seguidas, { tipo: "sequencia", valor: String(seguidas), texto: "vitórias seguidas" }])
+  const n = f.titulos.length
+  if (n) c.push([n >= 3 ? 85 : 60, { tipo: "titulos", valor: String(n), texto: n === 1 ? "título" : "títulos" }])
+  const freguesia = f.naPartida.filter((x) => x.jogos >= 3 && x.vitorias / x.jogos >= 0.65).sort((x, y) => y.vitorias / y.jogos - x.vitorias / x.jogos || y.jogos - x.jogos)[0]
+  if (freguesia) c.push([80, { tipo: "contra", valor: `${freguesia.vitorias} de ${freguesia.jogos}`, texto: `vitórias contra ${nome(freguesia.login)}` }])
+  if (f.mvps >= 2 && f.mvps / f.comNumeros >= 0.35) c.push([75, { tipo: "mvps", valor: `${f.mvps} MVPs`, texto: `em ${f.comNumeros} jogos` }])
+  const dupla = f.parceiros.filter((x) => companheiros.includes(x.login) && x.vitorias >= 3 && x.vitorias / x.jogos >= 0.5).sort((x, y) => y.vitorias - x.vitorias)[0]
+  if (dupla) c.push([70, { tipo: "dupla", valor: String(dupla.vitorias), texto: `vitórias ao lado de ${nome(dupla.login)}` }])
+  if (f.comNumeros >= 3 && porJogo(f, "gols") >= 1.5) c.push([65, { tipo: "gols", valor: dec(porJogo(f, "gols")), texto: "gols por jogo" }])
+  if (f.comNumeros >= 3 && porJogo(f, "defesas") >= 1.5) c.push([62, { tipo: "defesas", valor: dec(porJogo(f, "defesas")), texto: "defesas por jogo" }])
+  return c.map(([peso, m]) => [peso - 30 * (usados[m.tipo] ?? 0), m]).sort((x, y) => y[0] - x[0])[0][1]
+}
