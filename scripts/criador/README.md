@@ -508,3 +508,19 @@ As cinco bases do universo Batman ficam em `prontos/` e em `bases.json`. Cada pe
 - [Mulher-Gato](https://www.dc.com/characters/catwoman) usa `capuz-felino` com os óculos levantados, `mascara-de-baile`, `jaqueta-ajustada` e `chicote-enrolado`. Confira o recorte do capuz junto às bochechas, a gola sobre os ombros e as voltas do chicote ao lado da mão.
 
 Exporte cabelo, rosto e roupas com `cabelos.py`, `rosto.py` e `pecas.py`. Exporte cada adereço com `adereco.py`. Os três capuzes compartilham a superfície de `aderecos/_capuzes.py`. Ao alterar esse arquivo, refaça os três. Rode `estilos.py` e confira `base:coringa base:pinguim-de-gotham base:batman base:arlequina base:mulher-gato` com `receitas.py`. Inclua as duas mãos da marreta, do guarda-chuva e do chicote nas miniaturas.
+
+### Inteligências artificiais
+
+Quatro receitas em `bases.json` usam o rosto aberto e o corpo padrão. Os adereços são peças de cabeça removíveis em `aderecos/`. O gorro do Claude parte do caranguejo em blocos do filtro do canal. A tiara do ChatGPT tem seis laços sobre duas tranças. O Codex traz um terminal em relevo acima dos olhos. No Grok, a órbita passa em diagonal pela franja. Os quatro usam formas e cores do criador, sem colar marcas na roupa.
+
+Referências de identidade visual do [Claude Code](https://claude.com/product/claude-code), [ChatGPT](https://openai.com/brand/), [Codex](https://openai.com/index/introducing-the-codex-app/) e [Grok](https://x.ai/brand).
+
+Para gerar no kit de trabalho, use o molde de `molde.py` e passe os quatro IDs a `adereco.py`. Gere o catálogo com `estilos.py` e as miniaturas das peças e bases com `miniaturas.py`.
+
+```sh
+blender -b --python scripts/criador/adereco.py -- "$KIT" gorro-de-caranguejo tiara-de-lacos capacete-de-terminal diadema-orbital
+python3 scripts/criador/estilos.py "$KIT"
+node scripts/criador/conferir-corpos.mjs "$KIT"
+```
+
+Confira o gorro na nuca, os laços de perfil, os dois sinais inteiros no visor e o aro claro do diadema em fundo escuro. Compare os quatro a 130 px.
