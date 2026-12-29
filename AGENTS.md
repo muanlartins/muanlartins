@@ -273,20 +273,30 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   the air, which this page learns from `obsSourceActiveChanged` (at its permission level `getCurrentScene` doesn't
   answer): reloaded while on the air, the scene has to leave and come back. Recording this page in WSL's headless
   Chromium crashes Mesa's driver (so does the goal's highlight): film it in a portable OBS.
-- **The Ringue** (Luan, 2026-12-18: the chat's disputes settled in a boxing match, him narrating): the "Ringue" scene
-  is `public/stream/ringue.html`, a boxing hall in 3D (built in Blender: `ringue/arena/`, `ringue/arena.js`) with two
+- **The Ringue** (Luan, 2026-12-18: the chat's disputes settled in a boxing match, him narrating; reworked 2026-12-29,
+  his: more effects, styles, "poderes", combos, 30 s rounds, the chat, a proper prize): the "Ringue" scene is
+  `public/stream/ringue.html`, a boxing hall in 3D (built in Blender: `ringue/arena/`, `ringue/arena.js`) with two
   viewers as the fighters on motion-captured boxing (`ringue/corpo.js` over `criarVivo`), a referee, the crowd by side
-  (`plateia3d.js`) and its sound (`ringue/som.js`, CC0 recordings). The fight is `ringue/luta.js`, pure and seeded: who
-  wins is **one draw** whose odds the chat's support tilts, from 50/50 to 70/30 at most, and the fight shown is the
-  most dramatic of the simulated ones that end so. The Sala dock's Ringue tab (`ringue/painel.js`) runs it: who fights
-  (two logins), over what, how long; the two wait in their corners while the chat cheers (`!vermelho`, `!azul`,
-  `!torco <nome>`; `ringue/apoio.js`: one side each, changeable, weighing by the log of their Σ, repeats up to double),
-  whoever cheers taking a front chair on their side with their name; "Tocar o gongo" closes the support and plays the
-  walk-on and the fight. **Support, never a bet** (Luan): nothing is spent, staked or won, and nobody picks a punch;
-  what comes after the bell is only noise. The winner "tem a razão". Storage: `ringue:luta` (the dock's: the fight and
-  its seed), `ringue:apoio`, `ringue:resultado` and `ringue:cena` (the scene's). One page load is one fight: another
-  fight reloads the page, and a scene left mid-fight plays it again from the walk-on with the same winner. `?demo`
-  plays a sample fight; `scripts/ringue-luta.test.mjs` and `scripts/ringue-apoio.test.mjs` pin the rules.
+  (`plateia3d.js`), its effects (`ringue/efeitos.js`) and its sound (`ringue/som.js`: CC0 recordings, the specials'
+  synthesized). The fight is `ringue/luta.js`, pure and seeded, three rounds of 30 s by default, **planned round by
+  round** (a generator, a slice a frame): who wins is **one draw** whose odds the chat's support tilts, from 50/50 to
+  70/30 at most, read again at each bell, and each round shown is the most dramatic of the simulated ones that lead to
+  it. **Styles** (`ESTILOS`: pegador, técnico, pressão, contragolpe, malandro, evened out by `queixo`; one by login,
+  another by the fighter's `!estilo` before the bell or the dock's picker), each with its combos and its **special**
+  (`PODERES`), called when the bar under the health is full. The Sala dock's Ringue tab (`ringue/painel.js`) runs it:
+  who fights (two logins), their styles, over what, how many rounds; the two wait in their corners while the chat cheers
+  (`!vermelho`, `!azul`, `!torco <nome>`; `ringue/apoio.js`: one side each, weighing by the log of their Σ, repeats up
+  to double), whoever cheers taking a front chair on their side with their name; "Tocar o gongo" closes the sides
+  (nobody changes any more) and plays the walk-on and the fight. **The chat goes on counting during it**: cheers still
+  move the odds of the bells to come, and the louder side of each round (`criarBarulho`) sends its fighter back with the
+  special full. **Support, never a bet** (Luan): nothing is spent, staked or won, and nobody picks a punch. The winner
+  "tem a razão" and gets the belt (`ringue/cinturao.glb`, built by `scripts/ringue/cinturao.py`), their people in the
+  ring with them; every shot of the ceremony stands still or moves one way (the old one circled the referee without
+  end). Storage: `ringue:luta` (the dock's: the fight and its seed), `ringue:apoio`, `ringue:gongos` (what each bell was
+  planned with), `ringue:estilos`, `ringue:resultado`, `ringue:cinturao` (who holds it, and everyone's wins) and
+  `ringue:cena` (the scene's). One page load is one fight: another fight reloads the page, and a scene left mid-fight
+  plays it again from the walk-on with the same winner. `?demo` plays a sample fight (`&estiloA=`, `&estiloB=`,
+  `&quer=nocaute|pontos`); `scripts/ringue-luta.test.mjs` and `scripts/ringue-apoio.test.mjs` pin the rules.
 - **Heavy scenes load when they come on, under the Cortina** (2026-12-18, Luan: their entrances looked broken, and
   "a gente realmente quer evitar carregamentos ou que páginas consumam nossos recursos quando não estão sendo usadas";
   no preloading, unloaded after use): the 3D rooms' sources (Festa, Tribunal's two, Cinema, Oficina, Aula,

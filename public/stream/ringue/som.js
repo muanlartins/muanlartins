@@ -55,7 +55,7 @@ export async function montarSom(ctx, { bytes, onde }, { volume = 1 } = {}) {
     return x
   }
   // the crowd and the ring each on its bus, a limiter over both: a knockout never clips
-  const mestre = no("Gain", { gain: 0.5 })
+  const mestre = no("Gain", { gain: 0.42 })
   const teto = no("DynamicsCompressor", { threshold: -12, knee: 4, ratio: 12, attack: 0.002, release: 0.18 })
   // (the compressor makes up its own gain, about 6 dB here: this takes it back, and is the page's one volume)
   mestre.connect(teto).connect(no("Gain", { gain: 0.6 * volume })).connect(ctx.destination)
