@@ -113,6 +113,29 @@ test("the dock, both turns, the void, return and manual stop", async (t) => {
   assert.equal(f.estado.filtroPortais.queda, -1)
 })
 
+test("a slow hand tracker still leaves a trail and opens the portal", async (t) => {
+  for (const atraso of [30, 100, 150]) {
+    const f = await criar({ sfx: { on: false }, lastHands: [], toScreen: (x,y) => [x/W, 1-y] })
+    f.ligar()
+    t.after(() => f.desligar())
+    f.opcoes({ cenaPortais: "Conversa" })
+    // One frame at a time in the tracker, the page drawing at 60 a second, a lap in 2 s.
+    const path = circulo(-1)
+    let pedido = null, visivel = 0
+    for (let now = 1000; now < 3400; now += 1000/60) {
+      if (pedido && now - pedido.t >= atraso) {
+        f.maos({ landmarks: [mao(pedido.p)] }, pedido.t)
+        pedido = null
+      }
+      pedido ??= { t: now, p: path[Math.min(36, Math.round((now-1000)/2000*36))] }
+      f.atualizar(now)
+      if (f.estado.filtroPortais.pontos.length > 1) visivel++
+    }
+    assert.ok(visivel > 60, `${atraso} ms: trail on ${visivel} frames`)
+    assert.equal(f.estado.filtroPortais.portais.length, 1, `${atraso} ms`)
+  }
+})
+
 test("a mirrored webcam and an interrupted drawing", async (t) => {
   const f = await criar({ sfx: { on: false }, lastHands: [], toScreen: (x,y) => [x/W, 1-y] })
   f.ligar()
@@ -123,7 +146,7 @@ test("a mirrored webcam and an interrupted drawing", async (t) => {
   assert.equal(f.estado.filtroPortais.portais.length, 1)
   f.maos({ landmarks: [mao({ x: .8, y: .43 })] }, now += 1000)
   assert.equal(f.estado.filtroPortais.pontos.length, 1)
-  f.atualizar(now += 250)
+  f.atualizar(now += 350)
   assert.equal(f.estado.filtroPortais.pontos.length, 0)
 })
 
