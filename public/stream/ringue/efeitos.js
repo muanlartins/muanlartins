@@ -223,8 +223,7 @@ export function criarEfeitos({ THREE, cena, chao = 0 }) {
       uniforms: { uT: { value: 0 }, uCor: { value: new THREE.Color() }, uForca: { value: 0 } },
       transparent: true,
       depthWrite: false,
-      side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
+      side: THREE.BackSide, // only the far wall: the flames are behind the fighter, never over them
       vertexShader: `uniform float uT, uForca; varying vec2 vUv; varying float vBorda;
         void main(){ vUv = uv; vec3 p = position; float a = uv.x * 6.2832;
           p.xz *= 1.0 + 0.10 * sin(a * 3.0 + uT * 9.0 + uv.y * 5.0) * uv.y; p.y *= 0.55 + 0.45 * uForca;
@@ -240,8 +239,10 @@ export function criarEfeitos({ THREE, cena, chao = 0 }) {
           float v = n(vec2(vUv.x * 11.0, vUv.y * 2.2 - uT * 3.4), 11.0) * 0.62 + n(vec2(vUv.x * 23.0, vUv.y * 5.0 - uT * 5.6), 23.0) * 0.38;
           float f = v + 0.34 - vUv.y * 1.12 + (uForca - 1.0) * 0.5;
           float fora = smoothstep(0.30, 0.36, f), miolo = smoothstep(0.55, 0.61, f);
-          vec3 c = uCor * fora * 0.75 + mix(uCor, vec3(1.0, 0.97, 0.85), 0.7) * miolo * 0.6;
-          gl_FragColor = vec4(c * uForca * smoothstep(0.02, 0.35, vBorda) * smoothstep(0.0, 0.05, vUv.y), 1.0); }`,
+          vec3 c = mix(uCor, mix(uCor, vec3(1.0, 0.95, 0.75), 0.62), miolo);
+          gl_FragColor = vec4(c, (0.62 * fora + 0.3 * miolo) * min(1.0, uForca) * smoothstep(0.0, 0.3, vBorda));
+          #include <colorspace_fragment>
+        }`,
     })
     const m = new THREE.Mesh(geo, mat)
     m.frustumCulled = false
