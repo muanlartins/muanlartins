@@ -52,6 +52,7 @@ const ROTEIRO = [
   ["", "D.stand.vida(l[0], 'brinde')", 0, 4],
   ["bola", "D.say(l[3], '!bola')", 0.4, 10],
   ["gol", "D.keys.g()", 0.2, 6],
+  ["", "", 6, 0],
   ["deles", "D.keys.c()", 0.2, 5],
 ]
 for (const [nome, js, espera, filma] of ROTEIRO) {
