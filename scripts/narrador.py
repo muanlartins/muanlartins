@@ -62,6 +62,9 @@ VOZ = {
     "cid": ("pt-BR-AntonioNeural", "cidmoreira.pth", "added_IVF273_Flat_nprobe_1_cidmoreira_v2.index", 0),
     "datena": ("pt-BR-AntonioNeural", "Datena.pth", "added_IVF280_Flat_nprobe_1_Datena_v2.index", 0),
 }
+# When edge-tts gives no audio (ler): how many times to ask the voice's own reader, the longest one try may take, for
+# how long to keep trying, and who reads it then. The Pix overlay waits 15 s for a line nobody rendered ahead.
+TENTATIVAS, PACIENCIA, LEITURA, RESERVA = 3, 6, 6, "pt-BR-FranciscaNeural"
 # RVC comes out hot (peaks well over full scale); every line is brought to the same peak, under the alerts.
 PICO = 0.7
 # A recording can be anything from a whisper to a shout: EBU R128 brings it to the lines' loudness.
@@ -82,13 +85,32 @@ converter_rvc = VoiceConverter()
 lock = Lock()
 
 
-def converter(entrada: Path, saida: Path, voz: str):
-    """entrada in the voice's model, into saida (a WAV)."""
+def converter(entrada: Path, saida: Path, voz: str, desce: int = 0):
+    """entrada in the voice's model, into saida (a WAV), `desce` semitones off the voice's own shift."""
     _, pth, index, tom = VOZ[voz]
     with lock:
         converter_rvc.convert_audio(audio_input_path=str(entrada), audio_output_path=str(saida),
                                     model_path=str(VOZES / voz / "x" / pth), index_path=str(VOZES / voz / "x" / index),
-                                    pitch=tom, f0_method="rmvpe", index_rate=0.5, protect=0.33, export_format="WAV")
+                                    pitch=tom + desce, f0_method="rmvpe", index_rate=0.5, protect=0.33, export_format="WAV")
+
+
+def ler(texto: str, tts: str, ritmo: str, destino: Path) -> int:
+    """edge-tts's reading into destino, asked again when it comes back empty: Microsoft's service answers with no audio
+    now and then, in bursts, mostly for Antonio (a R$ 13 Pix played mute on 2026-12-28; 5 of 8 tries of its line failed
+    a day later while Francisca's all came). Past LEITURA seconds Francisca reads it instead, about 8 semitones above
+    him: returns what to add to the voice's pitch to bring her down to his."""
+    inicio = time.time()
+    fila = [tts] * TENTATIVAS + [RESERVA] * 2
+    for n, quem in enumerate(fila):
+        if quem != RESERVA and time.time() - inicio > LEITURA:
+            continue
+        try:
+            asyncio.run(asyncio.wait_for(edge_tts.Communicate(texto, quem, rate=ritmo).save(str(destino)), PACIENCIA))
+            return -8 if quem == RESERVA != tts else 0
+        except Exception as erro:
+            print(f"{quem} não leu (tentativa {n + 1}): {type(erro).__name__} {erro}", flush=True)
+            if n == len(fila) - 1:
+                raise
 
 
 def falar(texto: str, voz: str = "galvao") -> Path:
@@ -101,9 +123,9 @@ def falar(texto: str, voz: str = "galvao") -> Path:
     tts, pth, _, _ = VOZ[voz]
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
         base = Path(tmp) / "base.mp3"
-        asyncio.run(edge_tts.Communicate(texto, tts, rate="+12%" if voz == "galvao" else "+5%").save(str(base)))
+        desce = ler(texto, tts, "+12%" if voz == "galvao" else "+5%", base)
         if pth:
-            converter(base, Path(tmp) / "voz.wav", voz)
+            converter(base, Path(tmp) / "voz.wav", voz, desce)
         else:
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(base), str(Path(tmp) / "voz.wav")], check=True)
         audio, taxa = sf.read(Path(tmp) / "voz.wav", dtype="float32")
