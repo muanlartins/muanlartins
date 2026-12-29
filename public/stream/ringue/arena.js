@@ -3,7 +3,7 @@
 // made here: the ropes giving, the LED boards, the jumbotron, the moving heads and their beams, the crowd's flashes.
 //
 // montarArena({ THREE, cena, render, leve }) → { MEIO, ALTO, CANTOS, lugares, mesas, distantes, desenharTelao,
-//   banquinhos, sino, batida, corda, luzEm, iluminar, atualizar }, all in the page's metres, the canvas' centre over
+//   banquinhos, sino, batida, corda, luzEm, iluminar, penumbra, atualizar }, all in the page's metres, the canvas' centre over
 //   the origin, x east (blue), z south (the camera's side).
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
@@ -407,7 +407,7 @@ export async function montarArena({ THREE, cena, render, leve = false, base = ne
     for (const [k, m] of Object.entries(paineis)) {
       m.map.offset.x = (ts * 0.022) % 1
       const e = k === "n" ? geral * 0.5 : animo[k]
-      m.color.setScalar(0.92 + e * 0.35 * (0.5 + 0.5 * Math.sin(ts * 14)))
+      m.color.setScalar((0.92 + e * 0.35 * (0.5 + 0.5 * Math.sin(ts * 14))) * (m.userData.sala ?? 1))
     }
     const kb = ts - batidaEm
     sinoG.rotation.z = kb >= 0 && kb < 1.4 ? Math.sin(kb * 62) * 0.05 * Math.exp(-kb * 3.4) : 0
@@ -423,5 +423,14 @@ export async function montarArena({ THREE, cena, render, leve = false, base = ne
   }
   atualizar(0, 0.016)
 
-  return { MEIO, ALTO, CANTOS: { a: [-MEIO, -MEIO], b: [MEIO, MEIO] }, grupo, lugares, mesas, distantes, desenharTelao, banquinhos, sino, batida, corda, luzEm, iluminar, atualizar }
+  /** The hall's light: 1 as baked, down to 0 (a special's or the belt's moment). The boards and the beams stay lit. */
+  let luzDaSala = 1
+  function penumbra(k) {
+    if (Math.abs(k - luzDaSala) < 0.004) return
+    luzDaSala = k
+    for (const m of [...mats.values(), cordas?.material]) m?.color.setScalar(k)
+    for (const m of Object.values(paineis)) m.userData.sala = 0.35 + 0.65 * k
+  }
+
+  return { MEIO, ALTO, CANTOS: { a: [-MEIO, -MEIO], b: [MEIO, MEIO] }, grupo, lugares, mesas, distantes, desenharTelao, banquinhos, sino, batida, corda, luzEm, iluminar, penumbra, atualizar }
 }

@@ -204,6 +204,97 @@ export async function montarSom(ctx, { bytes, onde }, { volume = 1 } = {}) {
       f.exponentialRampToValueAtTime(19000, t + dur + 0.15)
       for (let x = 0.12; x < dur - 0.1; x += 0.62) for (const [a, g] of [[0, 0.5], [0.17, 0.34]]) tom(62, t + x + a, 0.16, { ganho: g, freqFim: 42 })
     },
+    /** A special being called: the air sucked in for `dur` seconds, a rumble climbing under it. */
+    carga(t, dur = 1.1, tomBase = 1) {
+      for (const [f, g] of [[55, 0.3], [82.5, 0.16], [110, 0.1]]) {
+        const o = no("Oscillator", { type: "sawtooth" })
+        o.frequency.setValueAtTime(f * tomBase, t)
+        o.frequency.exponentialRampToValueAtTime(f * tomBase * 3.4, t + dur)
+        const fil = no("BiquadFilter", { type: "lowpass", Q: 4 })
+        fil.frequency.setValueAtTime(180, t)
+        fil.frequency.exponentialRampToValueAtTime(3200, t + dur)
+        const v = no("Gain")
+        v.gain.setValueAtTime(0.0001, t)
+        v.gain.exponentialRampToValueAtTime(g, t + dur * 0.92)
+        v.gain.linearRampToValueAtTime(0, t + dur)
+        o.connect(fil).connect(v).connect(lona)
+        o.start(t)
+        o.stop(t + dur + 0.05)
+      }
+      const s = no("BufferSource", { buffer: ruido, loop: true })
+      const f = no("BiquadFilter", { type: "bandpass", Q: 1.6 })
+      f.frequency.setValueAtTime(300, t)
+      f.frequency.exponentialRampToValueAtTime(5200, t + dur)
+      const v = no("Gain")
+      v.gain.setValueAtTime(0.0001, t)
+      v.gain.exponentialRampToValueAtTime(0.3, t + dur * 0.95)
+      v.gain.linearRampToValueAtTime(0, t + dur)
+      s.connect(f).connect(v).connect(lona)
+      s.start(t)
+      s.stop(t + dur + 0.05)
+      // the name's stab, as it comes across the screen
+      for (const f0 of [196, 294, 392]) tom(f0, t + 0.04, 0.45, { tipo: "sawtooth", ganho: 0.05 })
+    },
+    /** The special lands: the bottom drops out of the hall. */
+    estouro(t, forca = 1) {
+      tom(150, t, 0.9, { ganho: 0.75 * forca, freqFim: 26 })
+      tom(58, t, 1.2, { ganho: 0.5 * forca, freqFim: 30 })
+      chiado(t, 0.9, { freq: 2600, ganho: 0.4 * forca, freqFim: 90 })
+      curto("pancada", t, { ganho: 1.15 * forca, vel: 0.62, em: lona, sai: 0.3 })
+    },
+    /** A body thrown through the air, or spinning. */
+    giro: (t, dur = 0.5) => {
+      for (let i = 0; i < 4; i++) chiado(t + (i * dur) / 4, dur / 3, { freq: 500 + i * 160, tipo: "bandpass", q: 3.5, ganho: 0.13 + i * 0.03, ataque: 0.05, freqFim: 2400 })
+    },
+    /** The special is ready: a bright rise. */
+    pronto: (t) => [659, 880, 1319].forEach((f, i) => tom(f, t + i * 0.07, 0.35, { tipo: "triangle", ganho: 0.1 })),
+    /** One more in the combo, a step up the scale each. */
+    combo: (t, n = 3) => tom(440 * 2 ** ([0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, Math.max(0, n - 3))] / 12), t, 0.13, { tipo: "square", ganho: 0.035 }),
+    /** The last seconds: a wooden clap. */
+    tique: (t) => {
+      tom(980, t, 0.07, { tipo: "square", ganho: 0.06, freqFim: 700 })
+      chiado(t, 0.04, { freq: 2500, tipo: "bandpass", q: 2, ganho: 0.16 })
+    },
+    /** A snare rolling for `dur` seconds, and the hit that ends it. */
+    rufar(t, dur = 2.2) {
+      for (let x = 0; x < dur; x += 0.052) chiado(t + x, 0.075, { freq: 1900, tipo: "bandpass", q: 0.8, ganho: 0.05 + 0.15 * (x / dur) ** 1.5 + Math.random() * 0.02 })
+      chiado(t + dur, 1.4, { freq: 7000, ganho: 0.32, freqFim: 900 })
+      tom(90, t + dur, 0.5, { ganho: 0.5, freqFim: 40 })
+    },
+    /** The hall stamping and clapping together: stamp, stamp, clap. */
+    batuque(t, vezes = 4, passo = 0.42) {
+      for (let i = 0; i < vezes; i++) {
+        const b = t + i * passo * 4
+        for (const x of [0, 1]) {
+          tom(66, b + x * passo, 0.26, { ganho: 0.5, freqFim: 40, em: publico })
+          curto("pancada", b + x * passo, { ganho: 0.4, vel: 0.55, sai: 0.2 })
+        }
+        for (let j = 0; j < 7; j++) curto("luva", b + 2 * passo + acaso(0, 0.05), { ganho: 0.22, vel: acaso(1.7, 2.3), lado: acaso(-1, 1) })
+      }
+    },
+    /** The belt coming down: glass bells over a held chord, for `dur` seconds. */
+    brilho(t, dur = 3) {
+      for (const f of [261.6, 329.6, 392, 523.3]) tom(f, t, dur + 0.8, { tipo: "triangle", ganho: 0.055, ataque: dur * 0.6 })
+      for (let x = 0; x < dur; x += 0.11) tom([1047, 1319, 1568, 2093, 2637][Math.floor(Math.random() * 5)], t + x, 0.5, { ganho: 0.03 + 0.03 * (x / dur) })
+    },
+    /** The belt is theirs. */
+    coroa(t) {
+      const notas = [[392, 0], [392, 0.16], [392, 0.32], [523, 0.48], [659, 0.86], [784, 1.1], [1047, 1.5]]
+      for (const [f, x] of notas) {
+        const n = f === 1047 ? 1.8 : 0.42
+        tom(f, t + x, n, { tipo: "sawtooth", ganho: 0.055, ataque: 0.02 })
+        tom(f / 2, t + x, n, { tipo: "sawtooth", ganho: 0.05, ataque: 0.02 })
+        tom(f * 1.5, t + x, n, { tipo: "triangle", ganho: 0.03, ataque: 0.02 })
+      }
+    },
+    /** Paper cannons and cold fire. */
+    fogos(t, dur = 2.5) {
+      for (const x of [0, 0.09]) {
+        tom(170, t + x, 0.3, { ganho: 0.5, freqFim: 45 })
+        chiado(t + x, 0.35, { freq: 3800, ganho: 0.36, freqFim: 400 })
+      }
+      chiado(t + 0.1, dur, { freq: 5200, tipo: "highpass", q: 0.6, ganho: 0.07, ataque: 0.2, freqFim: 3000 })
+    },
     fanfarra(t) {
       ;[523, 659, 784, 1047, 784, 1047].forEach((f, i) => {
         tom(f, t + i * 0.14, 0.5, { tipo: "triangle", ganho: 0.14 })
