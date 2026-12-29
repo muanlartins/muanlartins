@@ -5860,5 +5860,293 @@
     "nome": "Dra. Pachivet",
     "universo": "Da comunidade",
     "pronto": "pachivet"
+  },
+  {
+    "id": "claude",
+    "nome": "Claude",
+    "universo": "Inteligências artificiais",
+    "receita": {
+      "pele": "#f6be97",
+      "corpo": {
+        "altura": 0.96,
+        "compacto": 2.18,
+        "cheinho": 0.38
+      },
+      "rosto": {
+        "olhos": "caido",
+        "iris": "grande",
+        "sobrancelha": "alta",
+        "corSobrancelha": "#994332",
+        "corOlhos": "#653124",
+        "nariz": "botao",
+        "boca": "larga",
+        "marcas": [
+          "sardas",
+          "blush"
+        ]
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "gorro-de-caranguejo",
+          "cores": [
+            "#dc7855",
+            "#291e23",
+            "#b95637"
+          ]
+        },
+        "cabelo": {
+          "id": "cabelo-curto-com-risca",
+          "cores": [
+            "#98432b",
+            "#692b2b"
+          ]
+        },
+        "mao": {
+          "id": "livro-encadernado",
+          "cores": [
+            "#b05432",
+            "#f9e6c1",
+            "#f9ab56"
+          ]
+        },
+        "cima": {
+          "id": "cardiga-xadrez",
+          "cores": [
+            "#d96e49",
+            "#ffedd3",
+            "#f8c587"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#693f36",
+            "#382630"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#fde5c7",
+            "#d8734d"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "chatgpt",
+    "nome": "ChatGPT",
+    "universo": "Inteligências artificiais",
+    "receita": {
+      "pele": "#be7751",
+      "corpo": {
+        "altura": 1.01,
+        "compacto": 1.69,
+        "feminino": 0.64,
+        "quadril": 0.2
+      },
+      "rosto": {
+        "olhos": "grande",
+        "iris": "simples",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#183b39",
+        "corOlhos": "#12c69e",
+        "cilios": "longos",
+        "nariz": "traco",
+        "marcas": [
+          "pinta"
+        ]
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "tiara-de-lacos",
+          "cores": [
+            "#10af89",
+            "#f5fff9",
+            "#06534b"
+          ]
+        },
+        "cabelo": {
+          "id": "ondas-ate-a-cintura",
+          "cores": [
+            "#105954",
+            "#102f36"
+          ]
+        },
+        "peito": {
+          "id": "broche-de-cristal",
+          "cores": [
+            "#127762",
+            "#29ffc2"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-cerimonia",
+          "cores": [
+            "#f3fffb",
+            "#0fa581",
+            "#093833"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#103330",
+            "#152531"
+          ]
+        },
+        "pes": {
+          "id": "botas-altas",
+          "cores": [
+            "#10544a",
+            "#63eac5"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "codex",
+    "nome": "Codex",
+    "universo": "Inteligências artificiais",
+    "receita": {
+      "pele": "#efbc9d",
+      "corpo": {
+        "altura": 0.99,
+        "compacto": 2.04,
+        "forte": 0.13
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "iris": "grande",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#3f5393",
+        "corOlhos": "#1a88fb",
+        "nariz": "ponto",
+        "marcas": [
+          "rubor"
+        ]
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "capacete-de-terminal",
+          "cores": [
+            "#edfbff",
+            "#2376f4",
+            "#101e4d"
+          ]
+        },
+        "cabelo": {
+          "id": "cabelo-medio",
+          "cores": [
+            "#bcd6ff",
+            "#638ae6"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-zenith",
+          "cores": [
+            "#1355c6",
+            "#ecffff",
+            "#54deff"
+          ]
+        },
+        "baixo": {
+          "id": "calca-bicolor",
+          "cores": [
+            "#1d2f71",
+            "#1768e6"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#e9f7ff",
+            "#3981ff"
+          ]
+        },
+        "pescoco": {
+          "id": "capuz-abaixado",
+          "cores": [
+            "#142966",
+            "#529ffe",
+            "#c4ffff"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "grok",
+    "nome": "Grok",
+    "universo": "Inteligências artificiais",
+    "receita": {
+      "pele": "#d79a7e",
+      "corpo": {
+        "altura": 1.06,
+        "compacto": 1.47,
+        "forte": 0.31
+      },
+      "rosto": {
+        "olhos": "felino",
+        "sobrancelha": "brava",
+        "corSobrancelha": "#191726",
+        "corOlhos": "#98b0c4",
+        "nariz": "traco",
+        "boca": "larga",
+        "queixo": 0.22
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "diadema-orbital",
+          "cores": [
+            "#151620",
+            "#ffffff",
+            "#9c9daf"
+          ]
+        },
+        "cabelo": {
+          "id": "cabelo-franja-partida",
+          "cores": [
+            "#353548",
+            "#121421"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-ajustada",
+          "cores": [
+            "#1d1f29",
+            "#101019",
+            "#efeff4"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#21212b",
+            "#11111a"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#12121d",
+            "#c5cad6"
+          ]
+        },
+        "pescoco": {
+          "id": "cachecol",
+          "cores": [
+            "#eef0f8",
+            "#88869c"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
   }
 ]

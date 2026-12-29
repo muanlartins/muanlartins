@@ -558,9 +558,10 @@ def largura(pessoas, vao=0.95):
     return max(1.9, pessoas * vao + 0.6)
 
 def podio(tam, n3):
-    """The podium for teams of `tam`, `n3` people on the third step, on its rug (which holds its shadow)."""
+    """The podium for teams of `tam`, `n3` people on the third step, on its rug (which holds its shadow). With `n3` 0 it
+    has no third step: a match of two teams, the two steps centred on the rug."""
     g = m()
-    w = {1: largura(tam), 2: largura(tam), 3: largura(n3)}
+    w = {1: largura(tam), 2: largura(tam), 3: largura(n3) if n3 else 0}
     x2, x3 = -(w[1] + w[2]) / 2, (w[1] + w[3]) / 2
     meio = ((x2 - w[2] / 2) + (x3 + w[3] / 2)) / 2
     metade = (w[1] + w[2] + w[3]) / 2
@@ -585,5 +586,6 @@ def podio(tam, n3):
             caixa("tapete_franja", 0.11, 0.03, 0.008, (s_ * (W / 2 + 0.045), zc - D / 2 + 0.05 + i * 0.07, 0), g["creme"])
     em("moveis")
     for d, x in ((2, x2), (1, 0), (3, x3)):
+        if not w[d]: continue
         bloco(d, x - meio, w[d])
         marca(f"degrau_{d}", (x - meio, 0, ALTURAS[d]), 0, tipo="degrau", n=d, largura=w[d], altura=ALTURAS[d])
