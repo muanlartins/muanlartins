@@ -24,12 +24,17 @@
       "id": "lanches",
       "titulo": "Lanches e passeios",
       "texto": "A arquibancada tem vida própria: os vendedores passam de vez em quando e a torcida come, bebe e conversa com quem tá do lado. Esses comandos chamam pro seu.",
-      "nota": "Cada um vale uma vez por minuto. Ideia de leila_m_30.",
+      "nota": "Cada lanche ou passeio vale uma vez por minuto, o brinde a cada 30 segundos, e a bola é uma por vez pra live inteira. Com um @ depois do lanche, como !pizza @fulano, ele vai de presente pra pessoa. Ideia de leila_m_30.",
       "comandos": [
         { "comando": "!pipoca", "texto": "O pipoqueiro passa pela arquibancada até o seu torcedor, que compra e come pipoca por um tempo.", "dica": "!pipoca e o pipoqueiro vem até você" },
         { "comando": "!hamburguer", "apelidos": ["!hambúrguer", "!burger"], "texto": "O vendedor de hambúrguer vem até o seu torcedor.", "dica": "!hamburguer e o vendedor de hambúrguer vem até você" },
         { "comando": "!refri", "apelidos": ["!refrigerante"], "texto": "O vendedor de refri vem até o seu torcedor, que bebe.", "dica": "!refri e o vendedor de refri vem até você" },
         { "comando": "!pizza", "texto": "O vendedor de pizza vem até o seu torcedor.", "dica": "!pizza e o vendedor de pizza vem até você" },
+        { "comando": "!sushi", "texto": "O vendedor de sushi vem até o seu torcedor, que come de hashi.", "dica": "!sushi e o vendedor de sushi vem até você" },
+        { "comando": "!suco", "uso": "!suco ou !suco e o sabor, como !suco de uva", "texto": "Suco natural do sabor que você quiser: laranja, uva, morango, limão, maracujá, abacaxi, melancia, manga, goiaba, caju, acerola, açaí, melão, pêssego, maçã ou couve com limão.", "dica": "!suco de uva, de limão, de açaí… e o suco vem até você" },
+        { "comando": "!cerveja", "apelidos": ["!cerva", "!breja", "!chopp"], "texto": "O vendedor pede o documento do seu torcedor. Passou, ganha a cerveja. Não passou, ganha um achocolatado e a risada dos vizinhos, e na próxima volta de bigode falso. É sorteio, ninguém pergunta a sua idade de verdade.", "dica": "!cerveja: será que o seu documento passa?" },
+        { "comando": "!brinde", "apelidos": ["!saude", "!saúde", "!tintim"], "texto": "Seu torcedor levanta o copo, e todo mundo que estiver bebendo brinda junto.", "dica": "!brinde e quem estiver com copo na mão brinda com você" },
+        { "comando": "!bola", "texto": "Solta uma bola de praia que vai quicando de torcedor em torcedor.", "dica": "!bola: uma bola de praia na arquibancada" },
         { "comando": "!banheiro", "texto": "Seu torcedor levanta e vai ao banheiro. O lugar fica com um “volto já” e ele volta logo.", "dica": "!banheiro: seu torcedor dá uma saidinha" },
         { "comando": "!soneca", "apelidos": ["!cochilo", "!dormir"], "texto": "Seu torcedor tira um cochilo até algo acontecer no jogo. Um gol acorda todo mundo.", "dica": "!soneca: seu torcedor tira um cochilo" }
       ]
