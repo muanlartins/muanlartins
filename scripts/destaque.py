@@ -23,8 +23,10 @@ The roteiro is JSON and every time in it is a Live.mp4 second:
   patient's head under it, `CONSULTORIO`; below it by default the scene's right side, `CONSULTORIO_BAIXO`: the
   diploma, the clock and the couch), "campeonato" (the narrated Campeonato scene since 2026-12-01: the game whole,
   his camera with the Narrador filter in a box at the bottom left, `CAMPEONATO_BOX`; a "camera_recorte" below row 72
-  keeps the box's booth all over the top), "var" (the VAR scene's box, top right) or "lance" (Lance ruim: the live's zoomed camera,
-  taken as it is). All but "lance" are his sharp camera (Câmera.mkv) with the filter's costume laid over it from the
+  keeps the box's booth all over the top), "aula" (the classroom: him at the bottom left as the live
+  shows him, `AULA`, over the board and the desks, `AULA_BAIXO`), "var" (the VAR scene's box, top right) or "lance"
+  (Lance ruim: the live's zoomed camera, taken as it is). All but those cropped from the live itself (`DA_LIVE`) are
+  his sharp camera (Câmera.mkv) with the filter's costume laid over it from the
   live (clipe.hd_camera): the live's own camera is the filter page's copy, ~22 new frames a second against
   Câmera.mkv's ~27, choppier (the Phoenix destaque's start, 11-12). "baixo" is the lower half: "jogo" (the game's
   middle square from Jogo.mp4; the default), "terapia" (the page's "Respira." and breathing circle; the default for
@@ -146,13 +148,17 @@ LANCE = (476, 0, 1389, 1080)  # Lance ruim's zoomed camera on the live, around h
 CONSULTORIO = (0, 140, 1030, 802)  # the therapist's Terapia (2026-12-01 on): his camera's box and the patient below it
 # the Respiração scene since 2026-12: the circle with his camera and "Inspira…" under it, taken as the live showed them
 RESPIRACAO = (465, 175, 990, 770)
-DA_LIVE = {"lance": None, "consultorio": CONSULTORIO, "respiracao": RESPIRACAO}  # tops cropped from the live itself
+# the Aula scene (seen on 2026-12-14's live): him cut out at the bottom left; the board and the desks beside him
+AULA = (0, 550, 680, 530)
+AULA_BAIXO = [560, 0, 1080, 1080]
+DA_LIVE = {"lance": None, "consultorio": CONSULTORIO, "respiracao": RESPIRACAO, "aula": AULA}  # tops cropped from the live itself
 CONSULTORIO_BAIXO = [1030, 0, 890, 1080]  # …and the rest of the scene: the diploma, the clock, the couch
 CONVERSA_BOX = (*CONVERSA, 1280, 720)  # Conversa and Fim
 CAMPEONATO_BOX = (40, 770, 480, 270)  # the Campeonato scene's camera, the whole camera at ×0.375 (2026-12-04's final)
 VAR_BOX = (1344, 136, 512, 288)  # the VAR scenes
 ESCURO = "0x001447"  # the live's dark blue (the booths' fill): behind a part of the live's screen
 CAMERA_LAG = 0.017
+ANTES = 4  # frames
 QUADRO_MARGEM = 300  # "quadro": "camera" leaves this much Klein above and below, for the title and the captions
 PAUSA = 0.25  # the shortest pause of his mic a stretch may start or end in
 FOLGA = (0.2, 0.3)  # the quiet kept before his first word and after his last (editors: 150-250 ms in, 250-400 out)
@@ -210,7 +216,7 @@ class Clock:
 
 
 def lower(t):
-    default = {"terapia": "terapia", "consultorio": CONSULTORIO_BAIXO}.get(t["camera"], "jogo")
+    default = {"terapia": "terapia", "consultorio": CONSULTORIO_BAIXO, "aula": AULA_BAIXO}.get(t["camera"], "jogo")
     return t.get("baixo", default)
 
 
@@ -289,7 +295,7 @@ def synced(live, game, camera, table, trechos, work, fallback=CAMERA_LAG):
     sync = {part: tuple(np.median(np.array(v), axis=0)) for part, v in measured.items()}
     cams = {}
     for t in trechos:
-        if t["camera"] in ("consultorio", "respiracao") or (t["camera"] == "lance" and lower(t) != "palco"):
+        if t["camera"] in ("consultorio", "respiracao", "aula") or (t["camera"] == "lance" and lower(t) != "palco"):
             continue
         a = t["de"]
         key = f"{a:.2f}-camera"
@@ -343,7 +349,13 @@ def palco():
 def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_CROP):
     """ffmpeg's arguments (but the output) for one stretch's clean picture, 1080×1920 at 60 fps, no effects."""
     a, kind, below = t["de"], t["camera"], lower(t)
-    n = frames(t) / FPS + 0.25  # read a little more, keep exactly frames(t)
+    # hd_camera's first frame comes with the costume half on (the booth in patches, seen at every cut of 12-13's and
+    # 12-14's narrated reels): every input starts ANTES frames early and those are dropped at the end
+    antes = ANTES if kind not in DA_LIVE and t.get("quadro") != "camera" and a > ANTES / FPS else 0
+    a -= antes / FPS
+    cam_at = cam_at - antes / FPS if cam_at is not None else None
+    jogo_at = jogo_at - antes / FPS if jogo_at is not None else None
+    n = (frames(t) + antes) / FPS + 0.25  # read a little more, keep exactly frames(t)
     inputs = ["-ss", f"{a:.3f}", "-t", f"{n:.3f}", "-i", str(live)]
     uses = {"live": [], "cam": []}
     if cam_at is not None:
@@ -396,7 +408,7 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
         # in a framed live's game scene the box shows only the camera's middle: the short keeps to it (clipe.py)
         if kind == "jogo" and box == PALCO and recorte == CAM_CROP:
             recorte = PALCO_RECORTE
-        graph.append(hd_camera(tuple(t.get("caixa", boxes[kind])), live="live0", camera="cam0", start=t.get("filtro_de", 0.0),
+        graph.append(hd_camera(tuple(t.get("caixa", boxes[kind])), live="live0", camera="cam0", start=t["filtro_de"] + antes / FPS if t.get("filtro_de") else 0.0,
                                 filtro=filtro, recorte=recorte).rstrip(";"))
     if t.get("quadro") == "camera":
         # the whole frame his sharp camera (Câmera.mkv, its "recorte" of the 1280×720, default its middle 640×720)
@@ -411,7 +423,8 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
                     f"format=yuv420p[v]"]
         return [*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-frames:v", str(frames(t)), "-an",
                 "-c:v", "libx264", "-preset", "medium", "-crf", "16"]
-    graph.append("[cam][game]vstack,fps=60,format=yuv420p[v]")
+    drop = f"trim=start_frame={antes},setpts=PTS-STARTPTS," if antes else ""
+    graph.append(f"[cam][game]vstack,fps=60,{drop}format=yuv420p[v]")
     return [*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-frames:v", str(frames(t)), "-an",
             "-c:v", "libx264", "-preset", "medium", "-crf", "16"]
 

@@ -1,0 +1,112 @@
+{
+  "data": "2026-12-14",
+  "nome": "trinta-segundos",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "trechos": {
+    "1": [
+      "1:31:39",
+      "1:39:03",
+      "Time Paulinho 4-3"
+    ],
+    "2": [
+      "1:39:51",
+      "1:47:08",
+      "Time Paulinho 4-2"
+    ],
+    "3": [
+      "1:52:00",
+      "2:02:06",
+      "Time Paulinho 3-2 na prorrogação"
+    ]
+  },
+  "modo": "3v3 privada",
+  "capitulos": {
+    "1": "Jogo 1: 4 a 3 apertado",
+    "2": "Jogo 2: cartão amarelo pro Paulinho",
+    "3": "Jogo 3: a revanche"
+  },
+  "titulo": "30 segundos pra empatar",
+  "descricao": "narrei a farra da torcida",
+  "publicar": "2026-12-31T19:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "fonte": "live",
+        "de": "1:57:09.30",
+        "ate": "1:57:23.90",
+        "titulo": [
+          "JOGO 3: 1 A 2"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "1:57:09.45",
+            "1:57:11.12",
+            "Ofensiva da equipe azul."
+          ],
+          [
+            "1:57:11.82",
+            "1:57:16.20",
+            "30 segundos faltando e eles estão tentando igualar a partida."
+          ],
+          [
+            "1:57:16.60",
+            "1:57:19.66",
+            "Será que eles vão conseguir?"
+          ],
+          [
+            "1:57:20.68",
+            "1:57:23.71",
+            "Eles fazem de tudo para manter a bola no campo de defesa."
+          ]
+        ]
+      },
+      {
+        "fonte": "live",
+        "de": "1:57:31.72",
+        "ate": "1:57:39.28",
+        "titulo": [
+          "ÚLTIMOS SEGUNDOS"
+        ],
+        "titulo_lugar": "baixo",
+        "falas": [
+          [
+            "1:57:31.75",
+            "1:57:32.95",
+            "Hartz está lá para dar trabalho."
+          ],
+          [
+            "1:57:33.00",
+            "1:57:34.95",
+            "Ele sobe a bola, é um passe para o JK."
+          ],
+          [
+            "1:57:35.00",
+            "1:57:37.95",
+            "Faltam 2 segundos, ele escolhe trazer a bola com calma,"
+          ],
+          [
+            "1:57:38.00",
+            "1:57:39.20",
+            "é uma jogada perigosa!"
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "DÁ TEMPO?"
+    ]
+  },
+  "inicio": {
+    "1": "1:31:29.5",
+    "2": "1:39:49.6"
+  },
+  "fim": {
+    "2": "1:47:21.5",
+    "3": "2:02:17"
+  }
+}
