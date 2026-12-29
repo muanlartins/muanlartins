@@ -29,10 +29,9 @@
       - The stand (2026-12-04, Luan: "arquibancada no layout do campeonato… talvez por cima da partida mesmo"): the
         chat's fans along the bottom right of the camera (x 560 to 1880, 190 px tall; until 2026-12-15 it stopped at 1260
         for the followed player's card, which now sits over its right end), as a crowd in
-        front of the screen. While the ball is in play only their heads show over the match's bottom edge (whoever
-        talks still comes forward with their balloon); they stand up whole for the kickoff's countdown, on a goal
-        (everyone cheers, whichever side scored, and the scorer comes forward if they're on it) through its replay
-        until the next kickoff, and while no match is on. It's torcida.html in an iframe (?cena=campeonato): a copy
+        front of the screen. It stays up whole the entire time (until 2026-12-29 it sank to the heads while the ball was
+        in play, which read as a broken stand; Luan: "afundada"). On a goal everyone cheers, whichever side scored,
+        and the scorer comes forward if they're on it. It's torcida.html in an iframe (?cena=campeonato): a copy
         only to be seen, as in Conversa (no key, no sound; the "Torcida" source in Jogo does what counts), which stops
         drawing while this scene is off the air. ?torcida=0 leaves it out.
       - A series (MD3, MD5, MD7): under the scorebug each team's games won as marks by its score and the game in the
@@ -55,7 +54,7 @@
         deciding game (a heartbeat); and the champions' moment before the Campeão screen: "Campeões" slamming in gold
         over the team's colour, paper in its colours raining over everything, the stand up cheering. ?som= its volume.
       - The technical pause (2026-12-08; Luan: "diversas vezes eu tenho que pausar… pra esperar por alguém"): a card
-        over the match, the game dimmed behind it, saying what it waits for and for how long, the stand standing up; over
+        over the match, the game dimmed behind it, saying what it waits for and for how long, the stand over it; over
         any other screen a strip at its top instead, so the teams' presentation and the series stay in view (2026-12-11).
         By itself when the game pauses, or held from the Pareamento dock with its reason (below, "The technical pause").
 
@@ -509,14 +508,14 @@
       }
 
       /* --- Whom the camera follows ---------------------------------------------------------------------------- */
-      /* Over the stand's right end, just clear of the heads that peek over the match (Luan, 2026-12-15: in the corner
-         under it, the card squeezed the stand into the middle; the stand now runs the whole band, as in the other
-         scenes). While the stand is up (kickoff, a goal and its replay) the card steps out of its way. The plate a
+      /* Over the stand's right end, just clear of the fans' heads (Luan, 2026-12-15: in the corner under it, the card
+         squeezed the stand into the middle; the stand now runs the whole band, as in the other scenes). While the
+         ball isn't in play (kickoff, a goal and its replay) the card steps out of the way. The plate a
          fixed 400 px, so the card starts at x 1286 whatever the name, the numbers over the plate and the ring. */
       .foco {
         position: absolute;
         right: 40px;
-        bottom: 122px;
+        bottom: 202px;
         display: grid;
         grid-template-columns: 400px 176px;
         align-items: center;
@@ -526,7 +525,7 @@
           transform 0.4s var(--ease);
       }
       .foco.fora,
-      body:has(.torcida:not([hidden]):not(.espiando)) .foco {
+      body.bola-parada .foco {
         opacity: 0;
         transform: translateY(30px);
       }
@@ -679,11 +678,6 @@
         border: 0;
         background: transparent;
         pointer-events: none;
-        transition: transform 0.8s var(--ease);
-      }
-      /* The ball in play: only their heads over the bottom edge. */
-      .torcida.espiando {
-        transform: translateY(80px);
       }
 
       /* --- The booth (2026-12-11; Luan: "usar a call do discord no layout do campeonato pra ter o comentarista"):
@@ -1146,7 +1140,7 @@
       .legenda {
         position: absolute;
         left: 910px;
-        bottom: 150px;
+        bottom: 230px;
         z-index: 8;
         translate: -50% 0;
         width: fit-content;
@@ -5339,6 +5333,8 @@
 
       // --- From the dock ------------------------------------------------------------------------------------------
       let partidaAtual = null
+      // From the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
+      let bolaParada = true
       let inicioPartida = 0 // when its first message came
       function receber(e) {
         if (e.partida && e.partida !== partidaAtual) {
@@ -5357,13 +5353,13 @@
           visto = Date.now()
           desenhar(e)
         } else if (e.tipo === "contagem") {
-          dePe = true
+          bolaParada = true
           if ((ultimo?.placar ?? [0, 0]).every((x) => x === 0) && !ultimo?.prorrogacao) frente(e)
         } else if (e.tipo === "rodada") {
-          dePe = false
+          bolaParada = false
           $("frente").classList.remove("on")
         } else if (e.tipo === "gol") {
-          dePe = true
+          bolaParada = true
           gol(e)
           paraTorcida({ torcida: "gol", autor: e.autor ? loginDe(ladosDoJogo(ultimo?.jogadores ?? []), e.autor) : null })
         }
@@ -5405,14 +5401,12 @@
       // ?demo&legenda=demo: a sample caption now and then, to see where it sits.
       if (DEMO && params.get("legenda") === "demo")
         setInterval(() => Legenda.mostrar("Olha essa jogada, eu achei que não ia dar, que lance, meu Deus do céu", true), 6000)
-      // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes (and the
-      // stand stands up).
+      // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes.
       setInterval(() => {
         const vivo = Date.now() - visto < 4000 || !!pausaDoJogo
         $("hud").classList.toggle("parado", !vivo)
         $("espera").classList.toggle("fora", vivo || !!pj)
-        // Paused, the stand stands up and waits with him.
-        $("torcida").classList.toggle("espiando", vivo && !dePe && !pausada())
+        document.body.classList.toggle("bola-parada", !vivo || bolaParada || pausada())
         atualizarTela()
       }, 500)
 
@@ -5422,7 +5416,7 @@
       // held from the Pareamento dock's "Pausa técnica" (a pause between games, or one the game can't make, as only
       // the private match's host pauses it). The dock writes `campeonato:pausa` ({ ligada, motivo, desde }) in the
       // storage the docks and sources share; `motivo` is a login ("Esperando fulano", with their ball), "tecnico"
-      // or nothing ("Já voltamos"). It shows how long it's been, and the stand stands up meanwhile.
+      // or nothing ("Já voltamos"). It shows how long it's been.
       addEventListener("storage", (ev) => {
         if (ev.key !== "campeonato:pausa") return
         pausaDoPainel = lerPausa()
@@ -5536,8 +5530,6 @@
       }
 
       // --- The stand ------------------------------------------------------------------------------------------------
-      // Up from the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
-      let dePe = true
       const paraTorcida = (msg) => $("torcida").contentWindow?.postMessage(msg, location.origin)
       if (params.get("torcida") !== "0") {
         const repassar = ["demo", "pessoas", "canal", "natal", "api", "sigma"]
