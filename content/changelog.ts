@@ -459,6 +459,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     news: [
+      { date: "2026-12-29", text: "Pódio também nas partidas de dois times" },
       { date: "2026-12-25", text: "Pódio em 3D, com medalha, taça e narração" },
       { date: "2026-12-15", text: "Tambor, palmas e hinos da torcida no estádio" },
       { date: "2026-12-11", text: "Palpites do chat e a call na cabine de narração" },

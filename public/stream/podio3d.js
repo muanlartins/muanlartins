@@ -93,11 +93,12 @@ export const tomDaFala = (qual) => ({ 1: "campeao", 2: "anuncio", 3: "anuncio" }
  * look }] for the stands (`figurante` ones fill what's left); `mods`: { THREE, criarVivo, criarDesenho };
  * `som(nome, { n })`: the scene's sounds (podio/som.js's); `voz.falar(texto, tom)`: the narrator says it, resolving with
  * its length in seconds (0 when it isn't ready); `noAr()`: whether to go on (it holds while false); `aoMarco("final")`
- * when the tournament's best may come in. Returns { descartar() } or null without WebGL.
+ * when the tournament's best may come in, `aoMarco("comecou")` as the dark lifts off the square; until then
+ * `aoCarregar(0 … 1)` says how much is here, and `liberado()` holds the start (the page's: the narrator's lines). Returns { descartar() } or null without WebGL.
  */
 export async function cerimoniaDoPodio(
   caixa,
-  { lugares, apresentador, ajudantes = [], plateia = [], mods, som = () => {}, voz = null, noAr = () => true, aoMarco = () => {}, titulo = "Pódio", tam = 2, evento = "torneio" },
+  { lugares, apresentador, ajudantes = [], plateia = [], mods, som = () => {}, voz = null, noAr = () => true, aoMarco = () => {}, aoCarregar = () => {}, liberado = () => true, titulo = "Pódio", tam = 2, evento = "torneio" },
 ) {
   const { THREE, criarVivo, criarDesenho } = mods
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
@@ -175,6 +176,7 @@ export async function cerimoniaDoPodio(
     return null
   }
   if (!estado.vivo) return null
+  aoCarregar(0.35)
   cena.add(cenario.grupo)
   const degraus = {}
   for (const n of [1, 2, 3]) {
@@ -1849,12 +1851,19 @@ export async function cerimoniaDoPodio(
     corte(plano.abertura)
     modoFachos = "show"
     // the first frames compile everything, behind the dark
-    await esperarTodos([...torcida.slice(0, 24), luan].filter(Boolean), 7)
+    // whoever is on the podium, the front of the stands and whoever gives the medals, then the page's go-ahead
+    const primeiros = [...todosNoPodio.map((p) => p.ator), ...torcida.slice(0, 24), luan].filter(Boolean)
+    let aqui = 0
+    for (const a of primeiros) a.carregou?.then(() => vivo() && aoCarregar(0.35 + (0.65 * ++aqui) / primeiros.length))
+    await esperarTodos(primeiros, 12)
+    aoCarregar(1)
+    await ateQue(liberado)
     await pausa(0.3)
     if (!vivo()) return
     estado.t += 0
     cam.desde = estado.t
     corteEl.classList.remove("on")
+    aoMarco("comecou")
     som("fundo")
     som("hino")
     if (primeiraFase) await esperarTodos(todosNoPodio.map((p) => p.ator).concat(mestre, bandeja), 9)
