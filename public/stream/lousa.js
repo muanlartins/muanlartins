@@ -14,8 +14,14 @@
 //   was last wiped: the scene wipes it with the sponge);
 // - `aula:traco`: the stroke being drawn now, at most ~30 times a second while the button is down, `null` once done
 //   (it's then the last of `aula:lousa`'s), so the live sees it drawn, not appear.
-// A stroke: { i: id, t: "g" | "a" | "x", c: colour (CORES), w: size (ESPESSURAS), p: [x0, y0, x1, y1, …] } and, for
-// text, `s` (the text; `p` is where its baseline starts).
+//   While he moves, resizes or turns what's already there it's { mexe: { i: [[id, v], …], m } } instead: those objects
+//   drawn through `m`, so a drag of the whole board sends a few numbers and not every stroke in it.
+// A stroke: { i: id, t: "g" | "a" | "x" | "f", c: colour (CORES), w: size (ESPESSURAS), p: [x0, y0, x1, y1, …] } and,
+// for text, `s` (the text, its lines apart by \n; `p` is where its first baseline starts) and `fo` (FONTES; 0 without);
+// for a shape (`f`), `f`: "l" line, "s" arrow, "r" rectangle, "o" ellipse, from one corner (or end) of `p` to the other.
+// Since 2026-12-29 (Luan: "melhores manipulações do texto (crescer, diminuir, reposicionar, etc)") each is an object
+// the dock can edit (aula/editor.js): `m`, a canvas transform [a, b, c, d, e, f] it's drawn through (so nothing is
+// lost however many times it's resized), and `v`, new on every edit, which tells a redraw from the same drawing.
 
 export const LARG = 2048
 export const ALT = 1024
@@ -35,6 +41,11 @@ const CORES_CANETA = [
   ["Azul", "#1d4fd8"],
   ["Vermelho", "#d7322b"],
   ["Verde", "#178a4a"],
+  ["Laranja", "#ef7d14"],
+  ["Roxo", "#7a35c9"],
+  // over the projector's picture, where the dark ones don't read
+  ["Branco, pra cima do jogo", "#ffffff"],
+  ["Amarelo", "#ffd21f"],
 ]
 export const CORES = BRANCO ? CORES_CANETA : CORES_GIZ
 // The chalk's width, the eraser's (× 3.4) and the text's size, per size picked.
@@ -52,6 +63,15 @@ export const MAX_JSON = 900_000
 export const FONTE = "Caveat"
 export const FONTE_CSS = "https://cdn.jsdelivr.net/npm/@fontsource/caveat@5/700.css"
 const FONTE_PESO = 700
+// The text's two hands: the marker's handwriting and the channel's own letters (stream.css has them).
+export const FONTES = ["Letra de mão", "Letra de forma"]
+export const ENTRELINHA = 1.02 // a text's line height, in its size
+// The projector's picture on the board, in board space: 16:9, the board's height but a margin (aula.html hangs it there).
+export const PROJECAO = (() => {
+  const h = (ALT * 15.8) / 17
+  const w = (h * 16) / 9
+  return { x: (LARG - w) / 2, y: (ALT - h) / 2, w, h }
+})()
 
 /** Loads the handwriting font (once); text strokes drawn before it's in are drawn again when it comes. */
 let fonteCarregada = null
@@ -68,7 +88,7 @@ export function carregarFonte() {
   })
   return fonteCarregada
 }
-export const fonte = (px) => `${FONTE_PESO} ${px}px ${FONTE}, "Comic Sans MS", cursive`
+export const fonte = (px, qual = 0) => (qual === 1 ? `600 ${px * 0.74}px "Space Grotesk", sans-serif` : `${FONTE_PESO} ${px}px ${FONTE}, "Comic Sans MS", cursive`)
 
 const tela = (w, h) => {
   const c = document.createElement("canvas")
@@ -131,29 +151,14 @@ function graoDaLousa() {
   return c
 }
 
-/** The board itself: the whiteboard's glossy white, or the slate's deep green, darker at the edges. */
+/** The board itself: the whiteboard, one clean white from edge to edge (Luan, 2026-12-29, of the room's light painted
+ * across it until then: "aquela faixa cinza esquisita"), or the slate's deep green, darker at the edges. */
 export function desenharArdosia(c) {
   const g = c.getContext("2d")
   const { width: w, height: h } = c
   if (BRANCO) {
-    // Off-white, a touch cooler at the bottom, and the room's light as a soft diagonal sheen across it.
-    const fundo = g.createLinearGradient(0, 0, 0, h)
-    fundo.addColorStop(0, "#fbfcfd")
-    fundo.addColorStop(1, "#eef1f5")
-    g.fillStyle = fundo
+    g.fillStyle = "#fbfcfd"
     g.fillRect(0, 0, w, h)
-    g.save()
-    g.translate(w * 0.62, h * 0.5)
-    g.rotate(-0.5)
-    const brilho = g.createLinearGradient(-w * 0.12, 0, w * 0.12, 0)
-    brilho.addColorStop(0, "rgba(255,255,255,0)")
-    brilho.addColorStop(0.5, "rgba(255,255,255,0.9)")
-    brilho.addColorStop(1, "rgba(255,255,255,0)")
-    g.fillStyle = brilho
-    g.fillRect(-w * 0.12, -h, w * 0.24, h * 2)
-    g.fillStyle = "rgba(205,213,224,0.35)"
-    g.fillRect(-w * 0.2, -h, w * 0.02, h * 2)
-    g.restore()
     return
   }
   g.fillStyle = "#1e3b30"
@@ -210,11 +215,94 @@ function limites(p, m) {
   return [x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0)]
 }
 
-/** Where a text stroke ends (for the chalk stick on the live). */
-export function fimDoTexto(t) {
-  const g = folha(4, 4)
-  g.font = fonte(TEXTO[t.w] ?? TEXTO[1])
-  return [t.p[0] + g.measureText(t.s || "").width, t.p[1] - (TEXTO[t.w] ?? TEXTO[1]) * 0.3]
+// ---------- the objects' transforms (`m`: a canvas transform, [a, b, c, d, e, f]) ----------
+export const IGUAL = [1, 0, 0, 1, 0, 0]
+/** `p` then `q`: the transform that does q first and p after. */
+export const vezes = (p, q) => [
+  p[0] * q[0] + p[2] * q[1],
+  p[1] * q[0] + p[3] * q[1],
+  p[0] * q[2] + p[2] * q[3],
+  p[1] * q[2] + p[3] * q[3],
+  p[0] * q[4] + p[2] * q[5] + p[4],
+  p[1] * q[4] + p[3] * q[5] + p[5],
+]
+export const levar = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]]
+export function desfeita(m) {
+  const d = m[0] * m[3] - m[1] * m[2]
+  return [m[3] / d, -m[1] / d, -m[2] / d, m[0] / d, (m[2] * m[5] - m[3] * m[4]) / d, (m[1] * m[4] - m[0] * m[5]) / d]
+}
+/** Grown `k` times and turned `giro` radians round a point. */
+export function emVolta(x, y, k, giro = 0) {
+  const c = Math.cos(giro) * k, s = Math.sin(giro) * k
+  return [c, s, -s, c, x - c * x + s * y, y - s * x - c * y]
+}
+export const escalaDe = (m) => (m ? Math.hypot(m[0], m[1]) : 1)
+const curta = (m) => m.map((n, i) => +n.toFixed(i < 4 ? 5 : 2))
+/** The object moved by `m`, as a new one. */
+export const movido = (t, m) => ({ ...t, m: curta(vezes(m, t.m ?? IGUAL)), v: Date.now() })
+
+export const tamanhoDoTexto = (t) => TEXTO[t.w] ?? TEXTO[1]
+export const linhasDe = (t) => String(t.s ?? "").split("\n")
+
+let regua = null
+const medir = (texto, px, qual) => {
+  regua ??= tela(1, 1).getContext("2d")
+  regua.font = fonte(px, qual)
+  return regua.measureText(texto).width
+}
+/** The object's box before its transform: [x, y, w, h], the ink's thickness in it. */
+export function caixaDe(t) {
+  if (t.t === "x") {
+    const px = tamanhoDoTexto(t)
+    const ls = linhasDe(t)
+    const w = Math.max(px * 0.3, ...ls.map((l) => medir(l, px, t.fo)))
+    return [t.p[0] - px * 0.08, t.p[1] - px * 0.78, w + px * 0.16, px * (1.08 + (ls.length - 1) * ENTRELINHA)]
+  }
+  const m = (ESPESSURAS[t.w] ?? ESPESSURAS[1]) * 0.4
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
+  for (let i = 0; i < t.p.length; i += 2) {
+    x0 = Math.min(x0, t.p[i])
+    x1 = Math.max(x1, t.p[i])
+    y0 = Math.min(y0, t.p[i + 1])
+    y1 = Math.max(y1, t.p[i + 1])
+  }
+  return [x0 - m, y0 - m, x1 - x0 + m * 2, y1 - y0 + m * 2]
+}
+/** Whether a board point is on the object, with `folga` board pixels to spare: on a text's box, on a line's ink. */
+export function acerta(t, x, y, folga) {
+  if (t.t === "a") return false
+  const m = t.m ?? IGUAL
+  const [lx, ly] = levar(desfeita(m), x, y)
+  const f = folga / escalaDe(m)
+  const [bx, by, bw, bh] = caixaDe(t)
+  if (lx < bx - f || ly < by - f || lx > bx + bw + f || ly > by + bh + f) return false
+  if (t.t === "x") return true
+  let p = t.p
+  if (t.t === "f" && (t.f === "r" || t.f === "o")) {
+    const [ax, ay, cx, cy] = p
+    if (t.f === "r") p = [ax, ay, cx, ay, cx, cy, ax, cy, ax, ay]
+    else {
+      p = []
+      for (let i = 0; i <= 40; i++) p.push((ax + cx) / 2 + (Math.cos((i / 20) * Math.PI) * (cx - ax)) / 2, (ay + cy) / 2 + (Math.sin((i / 20) * Math.PI) * (cy - ay)) / 2)
+    }
+  }
+  const perto = (ESPESSURAS[t.w] ?? ESPESSURAS[1]) * 0.4 + f
+  if (p.length === 2) return Math.hypot(lx - p[0], ly - p[1]) <= perto
+  for (let i = 0; i < p.length - 2; i += 2) {
+    const dx = p[i + 2] - p[i], dy = p[i + 3] - p[i + 1]
+    const k = Math.max(0, Math.min(1, ((lx - p[i]) * dx + (ly - p[i + 1]) * dy) / (dx * dx + dy * dy || 1)))
+    if (Math.hypot(lx - p[i] - dx * k, ly - p[i + 1] - dy * k) <= perto) return true
+  }
+  return false
+}
+
+/** Where the marker's tip is on what's being drawn or typed (for the marker on the live). */
+export function pontaDe(t) {
+  const m = t.m ?? IGUAL
+  if (t.t !== "x") return levar(m, t.p[t.p.length - 2], t.p[t.p.length - 1])
+  const px = tamanhoDoTexto(t)
+  const ls = linhasDe(t)
+  return levar(m, t.p[0] + medir(ls[ls.length - 1], px, t.fo), t.p[1] + (ls.length - 1) * px * ENTRELINHA - px * 0.3)
 }
 
 /** Draws one stroke onto a board's chalk layer `g` (a context the board's size, in board space scaled by `k`). */
@@ -224,6 +312,7 @@ export function desenharTraco(g, t, k = 1) {
   const cor = CORES[t.c]?.[1] ?? CORES[0][1]
   g.save()
   g.setTransform(k, 0, 0, k, 0, 0)
+  if (t.m) g.transform(...t.m)
   if (t.t === "a") {
     const w = (ESPESSURAS[t.w] ?? ESPESSURAS[1]) * 3.4
     g.lineCap = g.lineJoin = "round"
@@ -266,31 +355,37 @@ export function desenharTraco(g, t, k = 1) {
       g.restore()
       return
     }
-    const px = TEXTO[t.w] ?? TEXTO[1]
-    const m = folha(4, 4)
-    m.font = fonte(px)
-    const larg = m.measureText(t.s).width
-    ;[x, y, w, h] = [Math.floor(t.p[0] - px * 0.3), Math.floor(t.p[1] - px * 1.05), Math.ceil(larg + px * 0.7), Math.ceil(px * 1.5)]
+    const px = tamanhoDoTexto(t)
+    const ls = linhasDe(t)
+    const larg = Math.max(...ls.map((l) => medir(l, px, t.fo)))
+    ;[x, y, w, h] = [Math.floor(t.p[0] - px * 0.3), Math.floor(t.p[1] - px * 1.05), Math.ceil(larg + px * 0.7), Math.ceil(px * (1.5 + (ls.length - 1) * ENTRELINHA))]
     s = folha(w, h)
-    s.font = fonte(px)
+    s.font = fonte(px, t.fo)
     s.fillStyle = cor
     s.textBaseline = "alphabetic"
     // Written twice, a hair apart: chalk's letters are never one clean fill.
-    s.globalAlpha = 0.55
-    s.fillText(t.s, t.p[0] - x + px * 0.012, t.p[1] - y + px * 0.01)
-    s.globalAlpha = 1
-    s.fillText(t.s, t.p[0] - x, t.p[1] - y)
+    ls.forEach((l, i) => {
+      const ly = t.p[1] - y + i * px * ENTRELINHA
+      s.globalAlpha = 0.55
+      s.fillText(l, t.p[0] - x + px * 0.012, ly + px * 0.01)
+      s.globalAlpha = 1
+      s.fillText(l, t.p[0] - x, ly)
+    })
   } else {
     const lw = ESPESSURAS[t.w] ?? ESPESSURAS[1]
-    ;[x, y, w, h] = limites(t.p, lw * 1.6)
+    ;[x, y, w, h] = limites(t.p, lw * (t.f === "s" ? 5 : 1.6))
     s = folha(w, h)
     s.strokeStyle = s.fillStyle = cor
     s.lineCap = s.lineJoin = "round"
     s.lineWidth = lw * 0.82
-    caminho(s, t.p, x, y)
+    if (t.t === "f") {
+      s.translate(-x, -y)
+      forma(s, t, lw)
+      s.translate(x, y)
+    } else caminho(s, t.p, x, y)
     s.stroke()
     // The broken edge: small stamps either side along the line, more where it's drawn fast.
-    const p = t.p
+    const p = t.t === "f" ? [] : t.p
     for (let i = 0; i < p.length / 2 - 1; i++) {
       const ax = p[i * 2], ay = p[i * 2 + 1], bx = p[i * 2 + 2], by = p[i * 2 + 3]
       const len = Math.hypot(bx - ax, by - ay)
@@ -326,21 +421,48 @@ export function desenharTraco(g, t, k = 1) {
   g.restore()
 }
 
+/** A shape's path: from one end (or corner) of `p` to the other, the arrow's head at the second. */
+function forma(g, t, lw) {
+  const [x0, y0, x1, y1] = t.p
+  g.beginPath()
+  if (t.f === "r") g.rect(Math.min(x0, x1), Math.min(y0, y1), Math.abs(x1 - x0), Math.abs(y1 - y0))
+  else if (t.f === "o") g.ellipse((x0 + x1) / 2, (y0 + y1) / 2, Math.abs(x1 - x0) / 2, Math.abs(y1 - y0) / 2, 0, 0, Math.PI * 2)
+  else {
+    g.moveTo(x0, y0)
+    g.lineTo(x1, y1)
+    const len = Math.hypot(x1 - x0, y1 - y0)
+    if (t.f === "s" && len > 1) {
+      const a = Math.atan2(y1 - y0, x1 - x0)
+      const cabeca = Math.min(len * 0.6, 26 + lw * 2.6)
+      for (const l of [-1, 1]) {
+        g.moveTo(x1, y1)
+        g.lineTo(x1 - Math.cos(a + l * 0.5) * cabeca, y1 - Math.sin(a + l * 0.5) * cabeca)
+      }
+    }
+  }
+}
+
 /** A marker's stroke: solid ink, a little thinner where it ran fast, a darker drop where it starts and ends. */
 function desenharCaneta(g, t, cor) {
   g.lineCap = g.lineJoin = "round"
   g.fillStyle = g.strokeStyle = cor
   if (t.t === "x") {
     if (!t.s) return
-    g.font = fonte(TEXTO[t.w] ?? TEXTO[1])
+    const px = tamanhoDoTexto(t)
+    g.font = fonte(px, t.fo)
     g.textBaseline = "alphabetic"
     g.globalAlpha = 0.96
-    g.fillText(t.s, t.p[0], t.p[1])
+    linhasDe(t).forEach((l, i) => g.fillText(l, t.p[0], t.p[1] + i * px * ENTRELINHA))
     return
   }
   const lw = (ESPESSURAS[t.w] ?? ESPESSURAS[1]) * 0.78
   g.globalAlpha = 0.94
   g.lineWidth = lw
+  if (t.t === "f") {
+    forma(g, t, lw)
+    g.stroke()
+    return
+  }
   caminho(g, t.p, 0, 0)
   g.stroke()
   // the ink pooled where the tip rested
@@ -376,19 +498,54 @@ export function criarLousa(escala = 1) {
   const gMancha = mancha.getContext("2d")
   let manchaAlfa = 1
   let tracos = []
+  // The drawing without what's being edited (`semEles`), kept while the same objects are.
+  let resto = null, gResto = null, restoDe = null
+  let versao = 0
+  function semEles(ids) {
+    const chave = `${versao}:${[...ids].join()}`
+    if (restoDe !== chave) {
+      if (!resto) {
+        resto = tela(w, h)
+        gResto = resto.getContext("2d")
+      }
+      restoDe = chave
+      gResto.setTransform(1, 0, 0, 1, 0, 0)
+      gResto.clearRect(0, 0, w, h)
+      for (const t of tracos) if (!ids.has(t.i)) desenharTraco(gResto, t, escala)
+    }
+    return resto
+  }
+  /** The ink with what's in progress: a stroke being drawn, an object being edited (in its own place's stead) or
+   * several being moved (`mexe`). Those already saved in their new place (another `v`) aren't moved twice. */
+  function comAtual(atual) {
+    let vivos = null
+    if (atual?.mexe) {
+      const quais = new Map(atual.mexe.i)
+      vivos = tracos.filter((t) => quais.has(t.i) && quais.get(t.i) === (t.v ?? 0)).map((t) => movido(t, atual.mexe.m))
+    } else if (atual?.p?.length) vivos = [atual]
+    if (!vivos?.length) return giz
+    const ids = new Set(vivos.map((t) => t.i))
+    gVivo.globalCompositeOperation = "copy"
+    gVivo.drawImage(tracos.some((t) => ids.has(t.i)) ? semEles(ids) : giz, 0, 0)
+    gVivo.globalCompositeOperation = "source-over"
+    for (const t of vivos) desenharTraco(gVivo, t, escala)
+    return vivo
+  }
   function refazer(lista) {
     tracos = [...lista]
+    versao++
     gGiz.setTransform(1, 0, 0, 1, 0, 0)
     gGiz.clearRect(0, 0, w, h)
     for (const t of tracos) desenharTraco(gGiz, t, escala)
   }
   function somar(t) {
     tracos.push(t)
+    versao++
     desenharTraco(gGiz, t, escala)
   }
   /** Brings the board to `lista`: only the new strokes when it's what's there plus more, else all again. */
   function seguir(lista) {
-    const mesmo = lista.length >= tracos.length && tracos.every((t, i) => t.i === lista[i].i)
+    const mesmo = lista.length >= tracos.length && tracos.every((t, i) => t.i === lista[i].i && (t.v ?? 0) === (lista[i].v ?? 0))
     if (!mesmo) return refazer(lista)
     for (const t of lista.slice(tracos.length)) somar(t)
   }
@@ -401,14 +558,7 @@ export function criarLousa(escala = 1) {
       gSaida.drawImage(mancha, 0, 0)
       gSaida.globalAlpha = 1
     }
-    if (atual?.p?.length) {
-      // The stroke in progress over a copy of the chalk (the eraser's takes chalk away).
-      gVivo.globalCompositeOperation = "copy"
-      gVivo.drawImage(giz, 0, 0)
-      gVivo.globalCompositeOperation = "source-over"
-      desenharTraco(gVivo, atual, escala)
-      gSaida.drawImage(vivo, 0, 0)
-    } else gSaida.drawImage(giz, 0, 0)
+    gSaida.drawImage(comAtual(atual), 0, 0)
     sobre?.(gSaida)
   }
   // The same picture as two layers, for the Aula's projector (2026-12-18), which shows its picture between them: the
@@ -432,14 +582,9 @@ export function criarLousa(escala = 1) {
       gFundo.drawImage(mancha, 0, 0)
       gFundo.globalAlpha = 1
     }
+    const comTudo = comAtual(atual)
     gTinta.globalCompositeOperation = "copy"
-    if (atual?.p?.length) {
-      gVivo.globalCompositeOperation = "copy"
-      gVivo.drawImage(giz, 0, 0)
-      gVivo.globalCompositeOperation = "source-over"
-      desenharTraco(gVivo, atual, escala)
-      gTinta.drawImage(vivo, 0, 0)
-    } else gTinta.drawImage(giz, 0, 0)
+    gTinta.drawImage(comTudo, 0, 0)
     gTinta.globalCompositeOperation = "source-over"
     sobre?.(gTinta)
   }
@@ -475,7 +620,10 @@ export function criarLousa(escala = 1) {
   /** How much of the smudge is still wet (1) or dried away (0). */
   const secar = (a) => (manchaAlfa = Math.max(0, Math.min(1, a)))
   /** Forgets the list but keeps the chalk as it is (the sponge then takes it); strokes after go over it. */
-  const zerarLista = () => (tracos = [])
+  const zerarLista = () => {
+    tracos = []
+    versao++
+  }
   /** The board as new: no chalk, no smudge, nothing on the list. */
   function zerar() {
     refazer([])

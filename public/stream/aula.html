@@ -41,7 +41,8 @@
       The snack break (2026-12-12): the Sala dock's "Começar a merenda" (`aula:merenda`), three minutes of recess: a
       poster on the board, everyone's snack from their bag (merenda.js), !merenda and !troca (the section "the snack
       break" below has it all).
-      ?topico= the line under "Aula de hoje" (the default below is a draft for Luan); ?canal= the chat's channel; ?api=
+      The board up close (2026-12-29): the dock's "Aproximar o quadro na live" (`aula:camera`) walks the camera up to it.
+      ?topico= the line under "Aula de hoje", over the dock's `aula:materia` (the default below is a draft for Luan); ?canal= the chat's channel; ?api=
       the profile API; ?demo fills the class and raises two hands (?demo=vazio leaves it empty); ?amostra draws a sample on the board if it's
       empty (not saved); ?mudo silences it; ?carteira= the desks' scale (1.4), ?camera=x,y,z,ax,ay,az another view. With ?demo,
       falarNoChat(login, line), entrarNoChat(...logins) and detencao(tipo, login, frase) try them by hand. It draws and plays only while the source is on the air.
@@ -85,6 +86,15 @@
       }
       #projecao .conteudo.vazia {
         background: transparent;
+      }
+      /* the picture frozen for him to draw on: over what goes on playing */
+      #projecao .foto {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        width: 100%;
+        height: 100%;
+        display: block;
       }
       #sala {
         position: absolute;
@@ -328,7 +338,7 @@
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
       import { criarConteudo } from "./cinema/tela.js"
       import { LANCHE, RARIDADES, construirLanche, sortearLanche, tamanhoDe } from "./merenda.js"
-      import { LARG, ALT, CORES, CHAVES, BRANCO, criarLousa, lerLousa, lerJson, carregarFonte, fimDoTexto, TEXTO, desenharTraco, fonte } from "./lousa.js"
+      import { LARG, ALT, CORES, CHAVES, BRANCO, criarLousa, lerLousa, lerJson, carregarFonte, pontaDe, PROJECAO, TEXTO, desenharTraco, fonte } from "./lousa.js"
 
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const NATALINO = params.has("natal") || dezembro()
@@ -336,6 +346,14 @@
       // On the air (`ar`, above): only then it draws, and a fan leaving sinks away instead of vanishing.
       let noAr = ar.sim
       carregamento.passo("Montando a sala", 0.15)
+      // What the class is about, from the dock (`aula:materia`; ?topico= wins).
+      const MATERIA = "aula:materia"
+      const mostrarMateria = () => {
+        if (params.get("topico")) return
+        document.getElementById("topic").textContent = String(lerJson(MATERIA)?.texto ?? "").trim() || "Matéria livre"
+      }
+      mostrarMateria()
+      addEventListener("storage", (ev) => ev.key === MATERIA && mostrarMateria())
       const NAVY = "#001447"
       const W = 1920
       const H = 1080
@@ -360,6 +378,38 @@
         const [x, y, z, ax, ay, az] = params.get("camera").split(",").map(Number)
         camera.position.set(x, y, z)
         camera.lookAt(ax, ay, az)
+      }
+      // "Quadro de perto" (2026-12-29): what's on the board is under half the screen wide from the desks, small for
+      // the game's picture; the dock's `aula:camera` { perto } walks the camera up to it, square to the wall (so the
+      // projected picture is a true rectangle), the board beside him instead of behind and the back row still at its foot.
+      const LONGE = { pos: camera.position.clone(), giro: camera.quaternion.clone() }
+      const PERTO = { pos: new THREE.Vector3(-1.5, 14.6, 41), giro: new THREE.Quaternion() }
+      const CAMERA = "aula:camera"
+      const querPerto = () => !params.get("camera") && Boolean(lerJson(CAMERA)?.perto)
+      let perto = querPerto()
+      let andada = null // the walk in progress: { desde, pos, giro }
+      const ANDA = 1100
+      if (perto) {
+        camera.position.copy(PERTO.pos)
+        camera.quaternion.copy(PERTO.giro)
+      }
+      addEventListener("storage", (ev) => {
+        if (ev.key !== CAMERA || querPerto() === perto) return
+        perto = !perto
+        andada = { desde: performance.now(), pos: camera.position.clone(), giro: camera.quaternion.clone() }
+        cobrirProjecao()
+      })
+      function quadroDaCamera(agora) {
+        if (!andada) return
+        const k = Math.min(1, (agora - andada.desde) / ANDA)
+        const e = k * k * (3 - 2 * k)
+        const alvo = perto ? PERTO : LONGE
+        camera.position.lerpVectors(andada.pos, alvo.pos, e)
+        camera.quaternion.slerpQuaternions(andada.giro, alvo.giro, e)
+        camera.updateMatrixWorld()
+        if (k < 1) return
+        andada = null
+        encaixarProjecao()
       }
 
       const luzAmbiente = new THREE.HemisphereLight("#fff6ea", "#4d3a2a", 1.7)
@@ -726,12 +776,13 @@
       // anything in front of the board stays in front. What plays is cinema/tela.js's: a YouTube video, a Twitch
       // channel, a video file, any page (in `#projecao`, under the canvas, fitted to the board's corners on screen),
       // or his browser ("obs"): the hole left clear over "Cinema · Janela", Brave's window, which the Sala dock shows
-      // in the Aula under this page at PROJECAO_NA_TELA (the box below, in obs.py's Aula). The Sala dock's Aula tab
-      // writes `aula:projetor` { ligado, conteudo: { tipo, valor }, em }; turning it on dims the room a little, the
+      // in the Aula under this page at `naTelaAgora` (the box below, told in `aula:projetor:cena`). The Sala dock's Aula tab
+      // writes `aula:projetor` { ligado, conteudo: { tipo, valor }, foto, em }; since 2026-12-29 (Luan: "compartilhar o
+      // jogo ali") also "jogo", left clear like "obs" over the game's own capture, and `foto`, a still of it; turning it on dims the room a little, the
       // beam fades in and the picture comes after a moment of the projector's own start screen.
       const PROJETOR = "aula:projetor"
-      const PH = BH - 1.2
-      const PW = (PH * 16) / 9
+      const PH = (BH * PROJECAO.h) / ALT
+      const PW = (BW * PROJECAO.w) / LARG
       const furo = new THREE.Mesh(new THREE.PlaneGeometry(PW, PH), new THREE.MeshBasicMaterial({ color: 0x000000, opacity: 0, blending: THREE.NoBlending }))
       furo.position.z = 0.04
       furo.visible = false
@@ -801,19 +852,29 @@
         cena.add(m)
         return m
       })()
-      // Where the picture's corners fall on the screen (the camera is fixed), for fitting the page's content to them.
-      camera.updateMatrixWorld()
+      // Where the picture's corners fall on the screen, for fitting the page's content to them; again wherever the
+      // camera stops (`encaixarProjecao`), the picture covered by the projector's own screen until OBS's source is there.
       const cantoNaTela = (a, b) => {
         const p = new THREE.Vector3(BOARD.x + (a * PW) / 2, BOARD.y + (b * PH) / 2, BOARD.z + 0.06).project(camera)
         return [((p.x + 1) / 2) * W, ((1 - p.y) / 2) * H]
       }
-      const CANTOS = [cantoNaTela(-1, 1), cantoNaTela(1, 1), cantoNaTela(-1, -1), cantoNaTela(1, -1)]
-      // (the box OBS's "Cinema · Janela" takes in the Aula, under this page: obs.py's PROJECTION_AT)
-      const PROJECAO_NA_TELA = (() => {
-        const xs = CANTOS.map((c) => c[0])
-        const ys = CANTOS.map((c) => c[1])
-        return { x: Math.round(Math.min(...xs)), y: Math.round(Math.min(...ys)), w: Math.round(Math.max(...xs) - Math.min(...xs)), h: Math.round(Math.max(...ys) - Math.min(...ys)) }
-      })()
+      // (the box OBS's sources take in the Aula, under this page: from the desks, obs.py's PROJECTION_AT)
+      let naTelaAgora = null
+      let cobertaAte = -1e9
+      function cobrirProjecao() {
+        cobertaAte = Infinity
+      }
+      function encaixarProjecao() {
+        camera.updateMatrixWorld()
+        const cantos = [cantoNaTela(-1, 1), cantoNaTela(1, 1), cantoNaTela(-1, -1), cantoNaTela(1, -1)]
+        const xs = cantos.map((c) => c[0])
+        const ys = cantos.map((c) => c[1])
+        naTelaAgora = { x: Math.round(Math.min(...xs)), y: Math.round(Math.min(...ys)), w: Math.round(Math.max(...xs) - Math.min(...xs)), h: Math.round(Math.max(...ys) - Math.min(...ys)) }
+        projecao.style.transform = homografia(1280, 720, cantos)
+        if (cobertaAte === Infinity) cobertaAte = performance.now() + 500
+        contarProjecao()
+      }
+      const contarProjecao = () => localStorage.setItem("aula:projetor:cena", JSON.stringify({ ligado: projetor.ligado, tela: naTelaAgora, em: Date.now() }))
       /** The CSS matrix3d taking a w×h box to four points on the screen (top left, top right, bottom left, bottom right). */
       function homografia(w, h, [[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) {
         // the square's corners to the quad (Heckbert), scaled from the box
@@ -829,15 +890,16 @@
       }
       const projecao = document.createElement("div")
       projecao.id = "projecao"
-      projecao.style.transform = homografia(1280, 720, CANTOS)
       document.querySelector(".stage").prepend(projecao)
       let projetor = { ligado: false, conteudo: null }
       let projetorDesde = -1e9
       let projetorK = 0
+      let cobreK = 0
       let conteudoProj = null
+      let foto = null
       function lerProjetor() {
         const p = lerJson(PROJETOR)
-        return { ligado: Boolean(p?.ligado), conteudo: p?.conteudo ?? { tipo: "obs", valor: "" } }
+        return { ligado: Boolean(p?.ligado), conteudo: p?.conteudo ?? { tipo: "obs", valor: "" }, foto: p?.foto ?? null }
       }
       function aplicarProjetor() {
         const antes = projetor
@@ -855,7 +917,17 @@
           // Twitch's player won't play under anything, even a clear canvas: it goes in front (over the ink, then)
           projecao.classList.toggle("frente", conteudoProj?.tipo === "twitch")
         }
-        localStorage.setItem("aula:projetor:cena", JSON.stringify({ ligado: projetor.ligado, tela: PROJECAO_NA_TELA, em: Date.now() }))
+        // The picture frozen (the dock's "Congelar"): a still of the game over it, which goes on underneath with its sound.
+        const quadroParado = projetor.ligado && String(projetor.foto).startsWith("data:image/") ? projetor.foto : null
+        if (quadroParado !== (foto?.src ?? null)) {
+          foto?.remove()
+          foto = null
+          if (quadroParado) {
+            foto = Object.assign(document.createElement("img"), { className: "foto", alt: "", src: quadroParado })
+            projecao.append(foto)
+          }
+        }
+        contarProjecao()
       }
       addEventListener("storage", (ev) => ev.key === PROJETOR && aplicarProjetor())
       function quadroDoProjetor(agora) {
@@ -867,9 +939,12 @@
         // the start screen for 2.2 s, then the picture
         const ms = agora - projetorDesde
         const abre = projetor.ligado ? (ms < 2200 ? Math.min(1, ms / 400) : Math.max(0, 1 - (ms - 2200) / 700)) : 0
-        telaAbertura.material.opacity = abre * projetorK
+        // (and over the picture while the camera walks: see `encaixarProjecao`)
+        const coberta = projetor.ligado && agora < cobertaAte
+        cobreK = Math.max(0, Math.min(1, cobreK + (coberta ? 0.12 : -0.05)))
+        telaAbertura.material.opacity = Math.max(abre * projetorK, cobreK)
         telaAbertura.visible = telaAbertura.material.opacity > 0.01
-        furo.visible = projetor.ligado && ms > 1800
+        furo.visible = projetor.ligado && ms > 1800 && !(coberta && cobreK >= 1)
         projecao.style.opacity = furo.visible ? 1 : 0
         // the room a little darker while it projects
         luzAmbiente.intensity = 1.7 - 0.35 * projetorK
@@ -3465,9 +3540,10 @@
           }
         } else if (atual?.p?.length) {
           tipo = atual.t
-          px = atual.t === "x" ? fimDoTexto(atual) : [atual.p[atual.p.length - 2], atual.p[atual.p.length - 1]]
+          px = pontaDe(atual)
           pontaCor = CORES[atual.c]?.[1] ?? CORES[0][1]
         }
+        else if (atual?.mexe) desenhandoAte = agora + 1500 // the class watches what he moves too
         if (cartazPedeQuadro(agora)) lousaSuja = true
         if (lousaSuja) {
           lousaSuja = false
@@ -3615,11 +3691,13 @@
         quadroDaPilha(agora)
         quadroDoBanco(agora)
         quadroDoProjetor(agora)
+        quadroDaCamera(agora)
         quadroDoAr(dt)
         render.render(cena, camera)
       }
       let pontaTexto = 0
       const maoAcima = new THREE.Vector3(0, 1.4, 0)
+      encaixarProjecao()
       // the projector as the dock left it (on with its picture, without the start screen)
       aplicarProjetor()
       projetorDesde = -1e9
