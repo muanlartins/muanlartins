@@ -875,7 +875,7 @@
         <button type="button" class="pequeno" id="arb-var" title="Abre o VAR com o replay da última demolição">VAR</button>
         <select id="arb-veredito" title="A decisão do VAR (fecha a revisão)" hidden>
           <option value="">Decisão do VAR…</option>
-          <option value="mantido">Lance mantido</option>
+          <option value="mantido">Segue o jogo</option>
           <option value="anulado">Anulado</option>
           <option value="legal">Lance legal</option>
           <option value="gol">Gol validado</option>
@@ -2323,9 +2323,21 @@
         }
       $("arb-var").onclick = () => {
         comandoArbitro({ acao: "var" })
-        $("arb-veredito").hidden = false
-        $("arb-veredito").value = ""
       }
+      // The decisions show while the review is on (arbitro.html's `arbitro:var`), whoever opened it.
+      const mostrarVeredito = () => {
+        let v = null
+        try {
+          v = JSON.parse(localStorage.getItem("arbitro:var") || "null")
+        } catch {}
+        const aberto = !!v?.aberto && Date.now() - v.em_ms < 60000
+        if (aberto && $("arb-veredito").hidden) $("arb-veredito").value = ""
+        $("arb-veredito").hidden = !aberto
+        $("arb-var").textContent = aberto ? "Segue o jogo" : "VAR"
+      }
+      addEventListener("storage", (ev) => ev.key === "arbitro:var" && mostrarVeredito())
+      setInterval(mostrarVeredito, 5000)
+      mostrarVeredito()
       $("arb-veredito").onchange = (ev) => {
         if (!ev.target.value) return
         comandoArbitro({ acao: "veredito", veredito: ev.target.value, quem: quemArbitro() })

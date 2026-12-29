@@ -39,9 +39,17 @@
         the air with his index fingers (the light starts and ends at their tips, so it's as big as his arms reach), the
         replay comes on in it and he pushes it at the camera until it's the whole corner: the newest demolition's play
         (the clip the Partidas dock has OBS save at each demolition, served light by scripts/lances.py: no render, so
-        it's there at once), up to it and through it at a quarter of its speed, closing in, over and over until the
-        dock's verdict (or 25 s), stamped on the hit held still; no card, and he waves play on. Without a clip, the
-        match frozen (one screenshot of the game's source from OBS, `#obs=`).
+        it's there at once), up to it and through it at a quarter of its speed, closing in **on the explosion**
+        (arbitro/explosao.js finds it: the clip follows whoever was being watched, so the hit is often far off), over
+        and over, who demolished whom written under it and the seconds left to decide counted down, until the verdict
+        (or 25 s: play on), stamped on the hit held still; no card, and he waves play on. Without a clip, the match
+        frozen (one screenshot of the game's source from OBS, `#obs=`). While it's on, `arbitro:var`
+        ({ aberto, texto, ate, em_ms }) tells the docks, which turn their buttons into the decision's.
+      - **The referee is Luan's character of now** (2026-12-29: it was stuck on his old one, looked up once as OBS
+        opened): looked up again every minute and at each demolition, the last one known kept in `arbitro:juiz`.
+      - **Whose card it is**: `arbitro:alvo` ({ quem, em_ms }, the Efeitos dock's list of who is playing) for a minute,
+        else whoever made the latest demolition. A card he raises with his own hand in the camera filter
+        (filtros/arbitro/) comes as OBS's `muanlartins-arbitro` event and is the match's too.
       - **The panel**: the Pareamento dock's strip (`arbitro:comando`: { id, acao: "amarelo" | "vermelho" |
         "enfermeiros" | "var" | "veredito", quem, veredito }) raises any card on anyone, without the match's count or the
         filter (Luan: "sem precisar estar ligado ao filtro"), calls the nurses and opens and closes the VAR.
@@ -311,14 +319,16 @@
       #var .rec {
         position: absolute;
         top: 16px;
-        right: 18px;
+        right: 16px;
+        padding: 3px 8px;
+        background: rgb(0 16 61 / 0.86);
         display: flex;
         align-items: center;
         gap: 6px;
         color: var(--paper);
-        font-size: 14px;
-        font-weight: 600;
-        letter-spacing: 0.08em;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
         font-variant-numeric: tabular-nums;
       }
       #var .rec::before {
@@ -334,11 +344,37 @@
           opacity: 0.15;
         }
       }
+      /* who demolished whom, all through the replay */
+      #var .legenda {
+        position: absolute;
+        left: 16px;
+        right: 16px;
+        bottom: 15px;
+        overflow: hidden;
+        padding: 5px 10px 6px;
+        background: rgb(0 16 61 / 0.86);
+        color: var(--paper);
+        font-size: 17px;
+        font-weight: 600;
+        line-height: 1.15;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #var .legenda:empty {
+        display: none;
+      }
+      #var .legenda b {
+        font-weight: 700;
+      }
+      #var .legenda i {
+        color: #ffb199;
+        font-style: normal;
+      }
       /* while the replay is slowed down */
       #var .lento {
         position: absolute;
         left: 18px;
-        bottom: 16px;
+        top: 16px;
         padding: 3px 8px;
         background: var(--paper);
         color: var(--navy);
@@ -352,7 +388,7 @@
       }
       #var .veredito {
         position: absolute;
-        top: 48%;
+        top: 27%; /* over the hit, which is held in the middle */
         left: 50%;
         padding: 6px 18px 7px;
         border: 4px solid var(--cor);
@@ -386,12 +422,13 @@
           <canvas id="palco" width="1000" height="562"></canvas>
           <div id="var">
             <div class="congelado"></div>
-            <video id="replay" muted playsinline preload="auto"></video>
+            <video id="replay" crossorigin="anonymous" muted playsinline preload="auto"></video>
             <div class="linhas"></div>
             <div class="liga"></div>
             <div class="moldura"><i></i><i></i><i></i><i></i></div>
             <div class="rec">00:00</div>
             <div class="lento">CÂMERA LENTA</div>
+            <div class="legenda"></div>
             <div class="veredito"></div>
           </div>
           <div id="clarao"></div>
@@ -407,6 +444,7 @@
       import { criarDesenho } from "./torcedor3d/personagem.js"
       import { exibido, ESPECIAIS, receitaPadraoDe } from "./torcedor3d/elenco.js"
       import { codigoDe, receitaDoCodigo } from "./torcedor3d/receita.js"
+      import { A as FOTO_A, acharExplosao, L as FOTO_L, noCaminho, reduzir, TEMPOS } from "./arbitro/explosao.js"
       import { cruda, montarCampo } from "./arbitro/campo.js"
 
       const { params } = window
@@ -695,7 +733,8 @@
       async function personagemDe(login) {
         if (!login) return receitaPadraoDe("adversario")
         const a = await aparenciaDe(login).catch(() => undefined)
-        // the profile out of reach (a test off the site's origin): the channel's own specials still are who they are
+        // the profile out of reach: Luan as he was last seen, and the channel's own specials still are who they are
+        if (a === undefined && login === LUAN) return receitaDoJuiz()
         if (a === undefined && ESPECIAIS[login]) return ESPECIAIS[login]
         return exibido(a ?? null, login)
       }
@@ -724,14 +763,14 @@
       }
       const SOCORRISTAS = [socorrista("#c68a5e", "cabelo-curto", "#2a1d16", 0.2), socorrista("#f0c8a4", "cabelo-medio", "#6b4226", 0.8)]
 
-      /** The channel's character in the referee's kit: the black shirt with the white trim, black shorts, long socks. */
+      /** The channel's character in the referee's kit: black and white stripes, black shorts, long socks. */
       function deArbitro(ref) {
         const r = receitaDoCodigo(ref)
         if (!r) return ref
         const { cabelo, chapeu, oculos, orelhas, face, brincos } = r.pecas
         r.pecas = {
           ...Object.fromEntries(Object.entries({ cabelo, chapeu, oculos, orelhas, face, brincos }).filter(([, v]) => v)),
-          cima: { id: "camisa-de-competicao", cores: ["#1b1d26", "#f2f3f5", "#e8b931"] },
+          cima: { id: "camisa-de-competicao", cores: ["#f4f5f7", "#14151a", "#14151a"] },
           baixo: { id: "bermuda", cores: ["#15161c", "#15161c"] },
           pes: { id: "sapato-com-meiao", cores: ["#101116", "#23252f"] },
         }
@@ -1026,6 +1065,15 @@
         const q = c.querySelector(".quem")
         q.replaceChildren(quem ?? "", ...(porque ? [" ", Object.assign(document.createElement("small"), { textContent: `· ${porque}` })] : []))
       }
+      // while it's in, campeonato.html takes the call's booth away from under it (2026-12-29: the two overlapped)
+      new MutationObserver(() => {
+        const on = painel.classList.contains("on")
+        if (on === painel.avisado) return
+        painel.avisado = on
+        try {
+          localStorage.setItem("arbitro:painel", JSON.stringify({ on, em_ms: Date.now() }))
+        } catch {}
+      }).observe(painel, { attributes: true, attributeFilter: ["class"] })
       let fechando = null
       function abrirPainel() {
         clearTimeout(fechando)
@@ -1080,6 +1128,7 @@
         const m = fila.shift()
         if (!m) {
           ocupado = false
+          aposentar()
           fecharPainel()
           return
         }
@@ -1102,7 +1151,38 @@
         else fixos[nome] = null
         return a
       }))
-      const juiz = () => fixo("juiz", () => personagemDe("muanlartins").then(deArbitro))
+      // The referee is Luan's character as it is now: looked up again and again (`atualizarJuiz`), since the source
+      // stays open for hours and one answer missed as OBS opened left his old one on for the whole live (2026-12-29).
+      const LUAN = "muanlartins", JUIZ = "arbitro:juiz"
+      let doJuiz = null // { ref, ator }
+      let buscandoJuiz = null
+      const aposentados = [] // his old ones, thrown out once no moment is using them
+      const aposentar = () => aposentados.splice(0).forEach((a) => a.v.descartar())
+      async function receitaDoJuiz() {
+        const a = await aparenciaDe(LUAN).catch(() => undefined)
+        let sabida = null
+        try {
+          if (a) localStorage.setItem(JUIZ, exibido(a, LUAN))
+          else sabida = localStorage.getItem(JUIZ)
+        } catch {}
+        return a ? exibido(a, LUAN) : (sabida ?? doJuiz?.ref ?? receitaPadraoDe(LUAN))
+      }
+      const atualizarJuiz = () => (buscandoJuiz ??= receitaDoJuiz().then(async (ref) => {
+        if (doJuiz?.ref === ref) return
+        const novo = await ator(deArbitro(ref))
+        if (!novo) return
+        const velho = doJuiz?.ator
+        novo.fixo = true
+        doJuiz = { ref, ator: novo }
+        aquecer(novo)
+        if (velho) aposentados.push(velho)
+        if (!ocupado) aposentar()
+      }).catch((e) => console.error("arbitro: juiz", e)).finally(() => (buscandoJuiz = null)))
+      setInterval(() => ocupado || atualizarJuiz(), 60000)
+      async function juiz() {
+        if (!doJuiz) await atualizarJuiz()
+        return doJuiz?.ator ?? null
+      }
       const medicos = () => Promise.all(SOCORRISTAS.map((r, i) => fixo(`medico${i}`, () => r)))
       // the players of the latest demolition, loaded as it happens so the card comes at once
       const prontos = new Map()
@@ -1534,10 +1614,10 @@
       }
       const canto = V(0, 0, 0)
       /** The monitor in his hands: `#var` over the screen he drew (its corners as the camera sees them), grown by `k` to the whole corner. */
-      function telaNasMaos(k, z = TELA_Z) {
+      function telaNasMaos(k, z = TELA_Z, desce = 0) {
         const px = (x, y) => (canto.set(x, y, z).project(camera), [(canto.x + 1) * W / 2, (1 - canto.y) * H / 2])
         camera.updateMatrixWorld()
-        const [x0, y0] = px(-TELA_X, TELA_A), [x1] = px(TELA_X, TELA_A)
+        const [x0, y0] = px(-TELA_X, TELA_A + desce), [x1] = px(TELA_X, TELA_A + desce)
         const e0 = (x1 - x0) / W, e = e0 + (1 - e0) * k
         const v = $("#var")
         v.style.setProperty("--k", e.toFixed(4))
@@ -1581,6 +1661,10 @@
           j.R.polo = [0.7, -1, 0]
           j.R.mao = { dir: V(0, 1, 0.12).addScaledVector(lado, -0.1), palma: frente, pose: "aberta", peso: espera }
         })
+        // his chin, on any character: the screen's top goes under it, never across his face
+        j.v.osso("cabeca", c)
+        const desce = Math.min(0, c.y - 0.075 - TELA_A)
+        risco.position.y = desce
         // the screen: the fingers together at the chest, out, up the sides; the light closes the top by itself
         soltar(j)
         tocar(j, "sinal_var", { transicao: 0, inicio: 0.25, ritmo: 0.45 })
@@ -1591,7 +1675,7 @@
         const maosDaTela = (dx, y, z, k, pose) => {
           for (const [l, s] of [["R", -1], ["L", 1]]) {
             const m = j[l]
-            m.alvo.set(s * dx, y, z)
+            m.alvo.set(s * dx, y + desce, z)
             m.peso = k
             m.polo = [0.9, -0.8, -0.1]
             m.ponta = pose === "aponta"
@@ -1611,7 +1695,7 @@
         })
         // the replay is on in it; he takes it by the sides, draws it in and throws it at the camera
         ligar()
-        telaNasMaos(0)
+        telaNasMaos(0, TELA_Z, desce)
         riscar(0)
         let empurrou = false
         await durante(0.95, (t) => {
@@ -1624,7 +1708,7 @@
           maosDaTela(TELA_X + 0.045, TELA_A - (TELA_A - TELA_B) * (0.62 * pega), z - 0.05, 1, "aberta")
           j.v.curvar(-0.05 * puxa * (1 - joga) + 0.2 * joga)
           j.v.olhar(0, -0.02)
-          telaNasMaos(cresce * cresce * (3 - 2 * cresce), z)
+          telaNasMaos(cresce * cresce * (3 - 2 * cresce), z, desce)
         })
         telaNasMaos(1)
       }
@@ -1655,12 +1739,39 @@
               const l = (await r.json())
                 .filter((x) => x.tipo === "demolicao" && x.url && x.duracao && Date.now() - x.em < 15 * 60000)
                 .sort((a, b) => b.em - a.em)[0]
-              if (l && (l.em >= ultimaDemolicao || i === 7)) return { url: l.url, demo: Math.max(0, l.duracao - (Number(l.depois) / 1000 || DEPOIS_DEMOLICAO) - 0.3) }
+              if (l && (l.em >= ultimaDemolicao || i === 7)) return { url: l.url, demo: Math.max(0, l.duracao - (Number(l.depois) / 1000 || DEPOIS_DEMOLICAO)) }
             }
           } catch {}
           await sleep(1000)
         }
         return null
+      }
+      /** Where the explosion is in the clip (arbitro/explosao.js), on a second player of its own: the replay's goes on. */
+      async function explosaoDe({ url, demo }) {
+        const v = Object.assign(document.createElement("video"), { crossOrigin: "anonymous", muted: true, preload: "auto", src: url })
+        const c = Object.assign(document.createElement("canvas"), { width: FOTO_L, height: FOTO_A })
+        const g = c.getContext("2d", { willReadFrequently: true }), meio = document.createElement("canvas").getContext("2d")
+        const espera = (ev, ms) => new Promise((ok, nao) => {
+          const fim = CAPTURA ? 0 : setTimeout(() => nao(new Error(`explosão: ${ev}`)), ms)
+          v.addEventListener(ev, () => (clearTimeout(fim), ok()), { once: true })
+        })
+        try {
+          await espera("loadeddata", 4000)
+          const quadros = []
+          for (const t of TEMPOS) {
+            const chegou = espera("seeked", 1500)
+            v.currentTime = Math.min(Math.max(0, demo + t), v.duration - 0.05)
+            await chegou
+            quadros.push(reduzir(v, g, meio))
+          }
+          return acharExplosao(quadros)
+        } catch (e) {
+          console.warn("arbitro:", e.message)
+          return null
+        } finally {
+          v.removeAttribute("src")
+          v.load()
+        }
       }
       const senhaObs = new URLSearchParams(location.hash.slice(1)).get("obs")
       let obs = null
@@ -1677,20 +1788,20 @@
       }
       /** Where the replay is at `t` seconds into it: [clip seconds, slowed, its rate, how far closed in, which time round]. Up to the demolition, a quarter through it, held. */
       function repeticao(demo) {
-        const s0 = Math.max(0, demo - 3), lentoDe = Math.max(s0, demo - 0.45), lentoAte = demo + 1.1, LENTO = 0.25, SEGURA = 0.9
+        const s0 = Math.max(0, demo - 2.4), lentoDe = Math.max(s0, demo - 0.4), lentoAte = demo + 0.8, LENTO = 0.25, SEGURA = 0.9
         const normal = lentoDe - s0, lento = (lentoAte - lentoDe) / LENTO, ciclo = normal + lento + SEGURA
         return (t) => {
           const c = t % ciclo
           const volta = Math.floor(t / ciclo)
           if (c < normal) return [s0 + c, false, 1, 0, volta]
-          if (c < normal + lento) return [lentoDe + (c - normal) * LENTO, true, LENTO, suave(c - normal, 0, 1.6), volta]
+          if (c < normal + lento) return [lentoDe + (c - normal) * LENTO, true, LENTO, suave(c - normal, 0, 1.2), volta]
           return [lentoAte, true, 0, 1, volta]
         }
       }
       const CAPTURA = params.has("captura") // a preview frame by frame: the replay seeks to each frame's time
       window.__quadroPronto = null
       const VEREDITOS = {
-        mantido: ["Decisão mantida", "#7cffb2"],
+        mantido: ["Segue o jogo", "#7cffb2"],
         anulado: ["Lance anulado", VERMELHO],
         legal: ["Lance legal", "#7cffb2"],
         amarelo: ["Cartão amarelo", AMARELO],
@@ -1698,7 +1809,14 @@
         gol: ["Gol confirmado", "#7cffb2"],
         semgol: ["Gol anulado", VERMELHO],
       }
+      const PRAZO = 25 // s to decide before play goes on by itself
       let varAberto = null // { decidir(veredito) } while the review is on
+      /** The review's state for the docks (the Efeitos dock's buttons become the decision's, Pareamento's list shows). */
+      function avisarDocks(estado) {
+        try {
+          localStorage.setItem("arbitro:var", JSON.stringify({ ...estado, em_ms: Date.now() }))
+        } catch {}
+      }
       /** No card: back on the pitch, both arms swept forward, play on. */
       async function mandarSeguir(j, texto) {
         campo.clima({ animo: 0.6, fundo: 1, flashes: 0.2, placas: [["SEGUE O JOGO", texto.toUpperCase()], ["#0b1a4a", "#002fa7"], ["#ffffff"]] })
@@ -1735,7 +1853,13 @@
         // the clip is looked for while he calls it, so the key answers at once
         const buscando = clipeDaDemolicao().then(async (clipe) => ({ clipe, foto: clipe ? null : await fotoDoJogo() }))
         const j = await juiz()
-        cabeca("var", "#f4f5f7", "Revisão", motivo || "Checando o lance")
+        const lance = daVez()
+        const frase = lance ? `${nomeDe(lance.de)} demoliu ${lance.em ? nomeDe(lance.em) : "alguém"}` : ""
+        cabeca("var", "#f4f5f7", "Revisão", motivo || (lance ? "Foi de propósito?" : "Checando o lance"))
+        const legenda = tela.querySelector(".legenda")
+        if (lance) legenda.replaceChildren(Object.assign(document.createElement("b"), { textContent: nomeDe(lance.de) }), " demoliu ", Object.assign(document.createElement("i"), { textContent: lance.em ? nomeDe(lance.em) : "alguém" }))
+        else legenda.replaceChildren()
+        avisarDocks({ aberto: true, texto: frase })
         tocarSom("var")
         abrirPainel()
         const rec = tela.querySelector(".rec"), liga = tela.querySelector(".liga")
@@ -1744,26 +1868,35 @@
           void liga.offsetWidth
           liga.classList.add("on")
         }
-        let seg = -1, onde = null, desde = 0, vez = 0, parada = null
+        let seg = -1, onde = null, desde = 0, vez = 0, parada = null, ate = 0, via = null, batida = 0
         tela.querySelector(".congelado").style.backgroundImage = ""
         tela.querySelector(".veredito").classList.remove("on")
         video.hidden = true
         video.style.transform = ""
         // the replay goes on in his hands if the clip is here by then, and as it comes if it isn't
         const ligar = () => {
-          rec.textContent = "00:00"
+          rec.textContent = "VAR"
           tela.classList.remove("aquece")
           tela.classList.add("on")
           piscar()
           desde = agora()
           passos.add(relogio)
         }
+        const achando = buscando.then(({ clipe }) => (clipe ? explosaoDe(clipe) : null))
+        if (CAPTURA) window.__quadroPronto = achando // a preview's clock waits for it
         const pronto = buscando.then(({ clipe, foto }) => {
           if (foto) tela.querySelector(".congelado").style.backgroundImage = `url("${foto}")`
           if (!clipe) return
           video.src = clipe.url
-          const f = repeticao(clipe.demo)
-          f.batida = clipe.demo + 0.2
+          batida = clipe.demo
+          const f = repeticao(batida)
+          // the explosion's place and its very moment come while the play is still on its way there
+          achando.then((v) => {
+            if (!v) return
+            via = v
+            batida = clipe.demo + v[0].t - 0.08
+            if (onde) onde = repeticao(batida)
+          })
           return new Promise((ok) => {
             const vai = () => {
               if (onde) return
@@ -1784,22 +1917,28 @@
         })
         const relogio = () => {
           const t = agora() - desde
-          const s = Math.floor(t)
+          // the seconds left to decide, once the replay is on
+          const s = ate ? Math.max(0, Math.ceil(ate - agora())) : -1
           if (s !== seg && parada == null) {
             seg = s
-            rec.textContent = `00:${String(s).padStart(2, "0")}`
-            if (s > 0) tocarSom("tique")
+            rec.textContent = `DECISÃO EM ${s}s`
+            if (s <= 5) tocarSom("tique")
           }
           if (!onde) return
           // the verdict is stamped on the hit itself, held
-          let [alvo, lento, ritmo, perto, volta] = parada == null ? onde(t) : [onde.batida, false, 0, 1, vez]
+          let [alvo, lento, ritmo, perto, volta] = parada == null ? onde(t) : [batida + 0.2, false, 0, 1, vez]
           if (volta !== vez) {
             vez = volta
             piscar()
           }
           tela.classList.toggle("lento", lento)
-          const zoom = 1 + 0.16 * perto + (parada == null ? 0 : 0.05 * suave(agora() - parada, 0, 2.4))
-          video.style.transform = zoom > 1.001 ? `scale(${zoom.toFixed(4)})` : ""
+          // closing in on the explosion: the smaller it is the closer, less when it isn't sure
+          const p = via ? noCaminho(via, alvo - batida + via[0].t) : { x: 0.5, y: 0.5 }
+          const cheio = !via ? 1.16 : via[0].nota < 6 ? 2 : Math.min(3, Math.max(1.12, 0.17 / via[0].raio))
+          const zoom = 1 + (cheio - 1) * perto + (parada == null ? 0 : 0.05 * suave(agora() - parada, 0, 2.4))
+          const folga = (zoom - 1) / 2
+          const leva = (x) => (Math.min(folga, Math.max(-folga, (0.5 - x) * zoom)) * 100).toFixed(3)
+          video.style.transform = zoom > 1.001 ? `translate(${leva(p.x)}%, ${leva(p.y)}%) scale(${zoom.toFixed(4)})` : ""
           if (CAPTURA) {
             video.currentTime = alvo
             window.__quadroPronto = new Promise((ok) => {
@@ -1827,9 +1966,12 @@
           varAberto = { decidir: resolve }
           if (decisao) setTimeout(() => resolve(decisao), 1200)
           if (decidido) setTimeout(() => resolve(decidido), 6000)
-          setTimeout(() => resolve("mantido"), 25000)
+          setTimeout(() => resolve("mantido"), PRAZO * 1000)
+          ate = agora() + PRAZO
+          avisarDocks({ aberto: true, texto: frase, ate: Date.now() + PRAZO * 1000 })
         })
         varAberto = null
+        avisarDocks({ aberto: false })
         const [texto, cor] = VEREDITOS[veredito] ?? VEREDITOS.mantido
         const v = tela.querySelector(".veredito")
         v.textContent = texto
@@ -1837,6 +1979,7 @@
         v.classList.add("on")
         cabeca("var", cor, "Revisão concluída", texto)
         tocarSom("veredito")
+        rec.textContent = "DECIDIDO"
         parada = agora()
         piscar()
         await sleep(2300)
@@ -1867,14 +2010,25 @@
         ultima = { de: l.de, em: l.em, em_ms: ultimaDemolicao, atendido: false }
         preparar(l.de.login)
         if (l.em) preparar(l.em.login, true)
+        if (!ocupado) atualizarJuiz()
       }
       const daVez = () => (ultima && Date.now() - ultima.em_ms < VALE ? ultima : null)
-      function cartaoPara(cor, quem, porque) {
-        const d = daVez()
-        const deQuem = quem ?? d?.de ?? { nome: "Jogador" }
-        const daDemolicao = d && !d.atendido && nomeDe(deQuem) === nomeDe(d.de)
-        // the camera filter follows (the Efeitos dock passes it on to filtros.html)
+      /** Who the Efeitos dock's list picked, for a minute. */
+      function alvo() {
         try {
+          const a = JSON.parse(localStorage.getItem("arbitro:alvo") || "null")
+          return a?.quem && Date.now() - a.em_ms < 60000 ? a.quem : null
+        } catch {
+          return null
+        }
+      }
+      function cartaoPara(cor, quem, porque, daMao = false) {
+        const d = daVez()
+        const deQuem = quem ?? alvo() ?? d?.de ?? { nome: "Jogador" }
+        localStorage.removeItem("arbitro:alvo") // one card each pick
+        const daDemolicao = d && !d.atendido && nomeDe(deQuem) === nomeDe(d.de)
+        // the camera filter follows, unless the card came from his own hand there
+        if (!daMao) try {
           localStorage.setItem("arbitro:cartao", JSON.stringify({ id: `${Date.now()}`, cor, quem: nomeDe(deQuem), em_ms: Date.now() }))
         } catch {}
         pedir(() => momentoCartao({ cor, quem: deQuem, porque: porque ?? (daDemolicao ? "demolição" : null) }))
@@ -1891,13 +2045,13 @@
         if (!c?.acao) return
         if (c.acao === "amarelo" || c.acao === "vermelho") {
           if (varPedido) decidir(c.acao)
-          cartaoPara(c.acao, c.quem ?? null, varPedido ? "decisão do VAR" : (c.porque ?? null))
+          cartaoPara(c.acao, c.quem ?? null, varPedido ? "decisão do VAR" : (c.porque ?? null), c.daMao)
         } else if (c.acao === "enfermeiros") pedir(() => momentoEnfermeiros({ quem: c.quem ?? daVez()?.em ?? { nome: "Jogador" } }))
         else if (c.acao === "var") {
           if (varPedido) return decidir("mantido")
           varPedido = true
           decisao = null
-          pedir(() => momentoVar({ motivo: c.motivo }).finally(() => (varPedido = false)))
+          pedir(() => momentoVar({ motivo: c.motivo }).finally(() => ((varPedido = false), avisarDocks({ aberto: false }))))
         } else if (c.acao === "veredito" && varPedido) {
           decidir(c.veredito)
           // a card as the VAR's decision, on whoever the dock picked or the latest demolition's
@@ -1915,6 +2069,12 @@
           if (key === "arbitro:lance") demolicao(d)
           else comando(d)
         } catch {}
+      })
+      // A card raised by hand in the camera filter (the Filtros dock passes it on, only with the Campeonato on the air).
+      addEventListener("muanlartins-arbitro", ({ detail: c }) => {
+        if ((c?.acao !== "amarelo" && c?.acao !== "vermelho") || vistos.has(c.id)) return
+        vistos.add(c.id)
+        comando({ acao: c.acao, daMao: true })
       })
       /** How low each clip's lowest vertex gets (the feet on the grass: 0), for a check of the moves. */
       async function medir() {

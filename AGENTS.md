@@ -316,9 +316,14 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   looks when the checkout lacks them). **Only he calls it**, never a demolition by itself: the Efeitos dock's Árbitro
   buttons, F9 yellow, F11 red, F12 the VAR (again: closed as it was; a card's key while it's open: its decision), for
   whoever made the latest demolition (the dock says who and lights the buttons 20 s), the Pareamento dock's strip for
-  anyone else. In other scenes F9 and F11 are only the Árbitro camera filter raising the card. The VAR replays the
+  anyone else (since 2026-12-29 the Efeitos dock's Árbitro section lists who is playing too: a click picks whose the next
+  card is, and in a review the same buttons are the decision). The referee is always the channel's current character
+  (`arbitro:juiz` keeps the last one known). The Árbitro camera filter (`filtros/arbitro/`: striped shirt, cap) lets him
+  raise the card with his own hand, one closed hand held still over his forehead, the picture's right red and left yellow
+  (`mao.js`); with that filter on and the Campeonato on the air it's the match's card, passed on by the Filtros dock
+  (`muanlartins-arbitro`). In other scenes F9 and F11 are only that filter raising the card. The VAR replays the
   demolition's clip (`tipo: "demolicao"` in `scripts/lances.py`, `depois` how long after the hit it was saved), in slow
-  motion through the hit. Its header has the messages; `?demo` plays it.
+  motion through the hit, closing in on the explosion, which `arbitro/explosao.js` finds in the picture. Its header has the messages; `?demo` plays it.
 - **The Tribunal** (o_JKXSS's idea, 2026-12-15; Luan: "eu sou o juiz", with the culprit, who accuses, the defence and
   the prosecution and the chat watching, "tudo controlado pelo painel", "bem documentada e explícita pra quem tá na
   live"): `public/stream/tribunal.html`, a courtroom in 3D: the judge's bench high at the back under the Σ crest (Luan

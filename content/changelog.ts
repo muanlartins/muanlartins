@@ -187,9 +187,11 @@ export const SHIPPED: Shipped[] = [
     front: "campeonato",
     title: "Árbitro no campeonato da torcida",
     text: "Demoliu de propósito? Eu dou o cartão num campo de futebol em 3D, com enfermeiros de maca e o VAR em câmera lenta.",
+    news: [{ date: "2026-12-29", text: "O VAR fecha na explosão e diz quem demoliu quem, e eu ergo o cartão com a própria mão, de camisa listrada e boné." }],
     media: [
       media("arbitro", "O árbitro apita, corre até quem demoliu e ergue o cartão amarelo num estádio lotado", { video: true }),
       media("arbitro-var", "O árbitro desenha no ar, com a ponta dos dedos, a tela do VAR"),
+      media("arbitro-cartao-na-mao", "Luan na câmera de árbitro, com camisa listrada e boné, segurando um cartão vermelho entre os dedos"),
       media("arbitro-enfermeiros", "Dois enfermeiros de boné vermelho põem na maca quem foi demolido, que está vendo estrelas"),
     ],
   },
