@@ -793,6 +793,7 @@
       const INTRO = DEMO ? 10.4 : 14 // seconds of the presentation before the first bell
 
       // ---------- the room ----------
+      await cortinaFechada()
       const render = new THREE.WebGLRenderer({ canvas: $("arena"), antialias: true, preserveDrawingBuffer: CAPTURA })
       render.setPixelRatio(1)
       render.setSize(W, H, false)
