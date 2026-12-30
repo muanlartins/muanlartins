@@ -10,7 +10,7 @@
 // Messages in: { t: "entrar", token } a phone · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
 // valor | tempo | antes } a phone's · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
 // "encerrar", id?, rodada?, … } the screen's · { t: "ping" }. The owner's phone or desk also: { t: "conjuntos" } ·
-// { t: "salvar", conjunto } · { t: "apagar", id }, the quiz's editor (/canal/quiz).
+// { t: "salvar", conjunto } · { t: "apagar", id }, the quiz's editor (/jogar/quiz).
 // Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente } to the screen ·
 // { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "erro", codigo } · { t: "pong" }.
 

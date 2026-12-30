@@ -2,17 +2,19 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { MAOS } from "@/components/site/jogar/maos"
+import { QuizScreen } from "@/components/site/jogar/quiz-screen"
+import { Aviso, Mao, Tela, Tempo, vibrar } from "@/components/site/jogar/tela"
 import { PageIntro } from "@/components/site/page-intro"
 import { EmptyState, Lattice, SignInButton } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
 import { keptToken, signIn } from "@/lib/profile"
-import { type Answer, type Game, openRoom, type Option, type Room, ROOM_START, SALA_API } from "@/lib/sala"
+import { type Answer, type Duel, openRoom, type Option, type Room, ROOM_START, SALA_API } from "@/lib/sala"
 import { cn } from "@/lib/utils"
 
 const nada = () => () => {}
 
 /** The token of whoever is signed in; in dev, `?como=ana` is anyone (infra/sala/local/servidor.mjs). */
-function lerToken() {
+export function lerToken() {
   if (process.env.NODE_ENV === "development") {
     const como = new URLSearchParams(location.search).get("como")
     if (como) return `local:${como.toLowerCase()}`
@@ -67,7 +69,8 @@ function Sala({ token, onSignedOut }: { token: string; onSignedOut: () => void }
   }, [s.link, onSignedOut])
   useTelaAcesa(s.aberta)
 
-  if (s.link === "ligada" && s.aberta && s.jogo && room) return <Jogo key={`${s.jogo.id}:${s.jogo.rodada}`} jogo={s.jogo} answer={room.answer} />
+  if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "quiz" && room) return <QuizScreen key={s.jogo.id} jogo={s.jogo} answer={room.answer} />
+  if (s.link === "ligada" && s.aberta && s.jogo && s.jogo.tipo !== "quiz" && room) return <Jogo key={`${s.jogo.id}:${s.jogo.rodada}`} jogo={s.jogo} answer={room.answer} />
   const caixa = s.aberta ? T.waiting : T.closed
   return (
     <Moldura>
@@ -106,14 +109,8 @@ function useTelaAcesa(on: boolean) {
   }, [on])
 }
 
-const vibrar = (p: number | number[]) => {
-  try {
-    navigator.vibrate?.(p)
-  } catch {}
-}
-
 /** One round, over the whole screen: nothing else to touch by mistake. */
-function Jogo({ jogo, answer }: { jogo: Game; answer: (a: Answer) => boolean }) {
+function Jogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
   const { fase, tipo, eu } = jogo
   const luta = eu >= 0
   const chamado = fase === "chamada" && luta
@@ -142,21 +139,7 @@ function Jogo({ jogo, answer }: { jogo: Game; answer: (a: Answer) => boolean }) 
   )
 }
 
-const Tela = ({ children, className, ...rest }: React.ComponentProps<"div">) => (
-  <div className={cn("fixed inset-0 z-[100] flex touch-manipulation flex-col bg-klein p-5 text-paper select-none", className)} {...rest}>
-    <Lattice />
-    <div className="relative mx-auto flex min-h-0 w-full max-w-lg flex-1 flex-col">{children}</div>
-  </div>
-)
-
-const Aviso = ({ titulo, texto }: { titulo: string; texto?: string }) => (
-  <div className="text-center">
-    <p className="text-5xl font-medium tracking-[-0.03em]">{titulo}</p>
-    {texto && <p className="mx-auto mt-4 max-w-[22rem] text-[17px] text-paper/85">{texto}</p>}
-  </div>
-)
-
-function Placar({ jogo, claro = false }: { jogo: Game; claro?: boolean }) {
+function Placar({ jogo, claro = false }: { jogo: Duel; claro?: boolean }) {
   const meu = claro ? "underline decoration-2 underline-offset-4" : "text-ouro"
   return (
     <div className="text-center">
@@ -170,24 +153,7 @@ function Placar({ jogo, claro = false }: { jogo: Game; claro?: boolean }) {
   )
 }
 
-function Tempo({ fecha }: { fecha: number }) {
-  // The bar runs in CSS: how much was left when it appeared, down to nothing.
-  const [falta] = useState(() => Math.max(0, fecha - performance.now()))
-  return (
-    <div className="mt-5 h-2 overflow-hidden bg-navy" aria-hidden="true">
-      <div className="h-full origin-left bg-paper" style={{ animation: `jogar-tempo ${falta}ms linear forwards` }} />
-      <style>{"@keyframes jogar-tempo { to { transform: scaleX(0) } }"}</style>
-    </div>
-  )
-}
-
-const Mao = ({ qual, className }: { qual: Option; className?: string }) => (
-  <svg viewBox={MAOS[qual].viewBox} className={className} fill="currentColor" aria-hidden="true">
-    <path d={MAOS[qual].d} />
-  </svg>
-)
-
-function Escolha({ jogo, answer }: { jogo: Game; answer: (a: Answer) => boolean }) {
+function Escolha({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
   const [tocou, setTocou] = useState<Option | null>(null)
   const minha = (jogo.minha as Option | null) ?? tocou
   return (
@@ -218,7 +184,7 @@ function Escolha({ jogo, answer }: { jogo: Game; answer: (a: Answer) => boolean 
   )
 }
 
-function Voto({ jogo, answer }: { jogo: Game; answer: (a: Answer) => boolean }) {
+function Voto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
   return (
     <div className="flex w-full flex-1 flex-col justify-center gap-3 py-5">
       <p className="mb-1 text-center text-xl font-medium">{T.vote}</p>
@@ -242,7 +208,7 @@ function Voto({ jogo, answer }: { jogo: Game; answer: (a: Answer) => boolean }) 
  * The western duel's trigger: the whole screen. The time runs from the frame that shows the signal to the touch, both on
  * this phone, so nobody's network or the live's delay counts.
  */
-function Gatilho({ jogo, answer }: { jogo: Game; answer: (a: Answer) => boolean }) {
+function Gatilho({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
   const pode = jogo.fase === "sinal"
   const mostrou = useRef<number | null>(null)
   const atirou = useRef(false)
@@ -301,7 +267,7 @@ function Gatilho({ jogo, answer }: { jogo: Game; answer: (a: Answer) => boolean 
 
 const tempoDe = (t: number | "queimou" | null) => (t === "queimou" ? "queimou" : t === null ? "não atirou" : `${(t / 1000).toFixed(3).replace(".", ",")} s`)
 
-function Resultado({ jogo }: { jogo: Game }) {
+function Resultado({ jogo }: { jogo: Duel }) {
   const { resultado: r, eu, lutadores, fase, nome } = jogo
   if (!r) return null
   const fim = fase === "fim"

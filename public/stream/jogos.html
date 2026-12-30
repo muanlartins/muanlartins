@@ -7,6 +7,9 @@
   This page is the game's clock: the room (infra/sala) decides, and this asks for each step at its time. All it does
   follows from the state it receives, so a reload in the middle of a round carries on.
 
+  The 3D scenes are modules of jogos/ (`CENAS_3D` below) over one renderer (jogos/cena3d.js); a game without one yet
+  still uses the test screen (#antigo).
+
   #chave=<the stream's key> · ?sala=<ws address> · ?teste: the controls beside it · ?atraso=6 seconds between the
   screen showing a result and the phones knowing it (the live's delay).
 -->
@@ -15,12 +18,15 @@
     <meta charset="utf-8" />
     <title>Jogos</title>
     <link rel="stylesheet" href="stream.css" />
+    <link rel="stylesheet" href="jogos/quiz.css" />
     <style>
       .stage { background: var(--klein); overflow: hidden; }
       .grade { position: absolute; inset: 0; opacity: 0.6; background:
         repeating-linear-gradient(45deg, var(--lattice-line) 0 1px, transparent 1px var(--unit)),
         repeating-linear-gradient(-45deg, var(--lattice-line) 0 1px, transparent 1px var(--unit)); }
-      .stage canvas { position: absolute; top: 130px; width: 760px; height: 860px; }
+      #antigo canvas { position: absolute; top: 130px; width: 760px; height: 860px; }
+      #tela3d { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      #camera { position: absolute; left: 44px; top: 40px; width: 384px; height: 216px; }
       #ca { left: 30px; } #cb { right: 30px; }
       .topo { position: absolute; top: 44px; left: 0; right: 0; text-align: center; }
       .topo h1 { margin: 0; font-size: 36px; font-weight: 500; }
@@ -67,11 +73,16 @@
   </head>
   <body>
     <div class="stage">
+      <canvas id="tela3d" hidden></canvas>
+      <div id="hud"></div>
+      <div id="antigo">
       <div class="grade"></div>
       <canvas id="ca"></canvas><canvas id="cb"></canvas>
       <div class="topo"><h1 id="jogo"></h1><div id="pontos"></div></div>
       <div class="meio" id="meio"></div>
       <div class="nome cortado" id="na" hidden></div><div class="nome cortado" id="nb" hidden></div>
+      </div>
+      <div id="camera" hidden></div>
     </div>
     <aside id="painel" hidden></aside>
     <script src="stream.js"></script>
@@ -86,7 +97,7 @@
       const local = ["localhost", "127.0.0.1"].includes(location.hostname)
       const ATRASO = Number(params.get("atraso") ?? (teste ? 0 : 6)) * 1000
       const chave = new URLSearchParams(location.hash.slice(1)).get("chave") ?? ""
-      const url = params.get("sala") || SALA || (local ? `ws://${location.host}` : "")
+      const url = params.get("sala") || (local ? `ws://${location.host}` : SALA)
       const NOMES = { jokenpo: "Pedra, papel e tesoura", faroeste: "Duelo de faroeste", danca: "Batalha de dança" }
       const MAO = { pedra: "Pedra", papel: "Papel", tesoura: "Tesoura" }
       const palcoEl = document.querySelector(".stage")
@@ -183,6 +194,51 @@
         return d
       }
 
+      // ---------- the 3D scenes ----------
+      const CENAS_3D = { quiz: () => import("./jogos/quiz.js") }
+      let auto = true
+      let palco3d = null // { nome, c, cena }
+      let abrindo = null
+      let som = null
+      const aoVivo = Boolean(window.obsstudio)
+      $("camera").hidden = !aoVivo
+      if (aoVivo) frame($("camera"), { band: 12, fill: "#001447" })
+      async function abrir3d(nome) {
+        if (palco3d?.nome === nome || abrindo === nome) return
+        abrindo = nome
+        fechar3d()
+        $("antigo").hidden = true
+        const { criarCena3d } = await import("./jogos/cena3d.js")
+        const tela = $("tela3d").cloneNode() // a discarded context stays with its canvas
+        $("tela3d").replaceWith(tela)
+        tela.hidden = false
+        const { natal } = await import("./torcedor3d/vestir.js")
+        const c = criarCena3d({ canvas: tela, api: local ? "/api" : null, chapeu: natal() ? "gorro" : null })
+        if (!som && !params.has("mudo")) {
+          const { abrirSom } = await import("./jogos/som.js")
+          som = await abrirSom({ volume: Number(params.get("volume") ?? 1) }).catch(() => null)
+          // a browser stays mute until it's touched (OBS doesn't)
+          for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => som?.ctx.resume())
+          som?.ctx.resume()
+        }
+        const { montar } = await CENAS_3D[nome]()
+        const cena = await montar({ c, som, hud: $("hud"), sala, atraso: ATRASO / 1000, auto: () => auto })
+        if (abrindo !== nome) return c.descartar()
+        abrindo = null
+        palco3d = { nome, c, cena }
+        window.__jogos = palco3d
+        c.ligar()
+        mudou(sala.estado)
+      }
+      function fechar3d() {
+        if (!palco3d) return
+        palco3d.cena.descartar()
+        palco3d.c.descartar()
+        palco3d = null
+        $("hud").replaceChildren()
+        $("tela3d").hidden = true
+      }
+
       // ---------- each phase, and the step that follows it ----------
       let relogios = []
       const daqui = (ms, f) => relogios.push(setTimeout(f, Math.max(0, ms)))
@@ -265,7 +321,19 @@
       const pontuar = (j, p = j.pontos) => ($("pontos").textContent = j.tipo === "votacao" ? "" : `${p[0]}–${p[1]}`)
 
       let ultimo = ""
-      function desenhar({ jogo: j }) {
+      function desenhar({ jogo: j, gente }) {
+        const nome = j ? j.nome : palco3d?.nome
+        if (CENAS_3D[nome]) {
+          if (palco3d?.nome !== nome) return void abrir3d(nome)
+          palco3d.cena.gente?.(gente)
+          if (j) palco3d.cena.mudou(j)
+          else if (ultimo) palco3d.cena.vazio()
+          ultimo = j ? "3d" : ""
+          return
+        }
+        fechar3d()
+        abrindo = null
+        $("antigo").hidden = false
         ;["a", "b"].forEach((x, k) => {
           $(`n${x}`).hidden = !j
           $(`n${x}`).textContent = j?.lutadores[k] ?? ""
@@ -292,7 +360,7 @@
       // "Começar" waits for the two to be on the screen (the first ones take a few seconds to build)
       const mudou = (e) => {
         desenhar(e)
-        painel({ ...e, montando: Boolean(e.jogo) && lados.some((l) => !l.ator && !l.falhou) })
+        painel({ ...e, auto, montando: Boolean(abrindo) || (Boolean(e.jogo) && !CENAS_3D[e.jogo.nome]) && lados.some((l) => !l.ator && !l.falhou) })
       }
       let sala = null
       let painel = () => {}
@@ -302,8 +370,12 @@
           chave,
           aoMudar: mudou,
         })
-        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar") })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), sozinho: (v) => (auto = v) })
         mudou(sala.estado)
+        if (local) {
+          window.__sala = sala
+          window.__abrir = (nome, a = "exp0nja", b = "leila_m_30") => sala.novo(nome, nome === "quiz" ? [] : [a, b], { conjunto: sala.estado.conjuntos[0]?.id })
+        }
       } else por(...grande("A sala ainda não tem endereço"))
     </script>
   </body>

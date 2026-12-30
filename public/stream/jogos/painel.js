@@ -1,22 +1,31 @@
 // The games' controls: who plays, which game, start, stop. Drawn beside the screen in `jogos.html?teste`; made to go
 // into the Sala dock as another tab once the scenes are ready. It only knows what it's handed:
-// { novo(jogo, [a, b]), comecar(), encerrar() }; the returned function takes the room's state each time it changes.
+// { novo(jogo, [a, b], { conjunto }), comecar(), encerrar(), sozinho(sim) }; the returned function takes the room's state each time it changes.
 const JOGOS = [
+  ["quiz", "Quiz"],
   ["jokenpo", "Pedra, papel e tesoura"],
   ["faroeste", "Duelo de faroeste"],
   ["danca", "Batalha de dança"],
 ]
-const FASES = { chamada: "Chamando os dois", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", revelada: "Revelando", placar: "Placar", fim: "Acabou" }
+const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", revelada: "Revelando", placar: "Placar", fim: "Acabou" }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 
-export function montarPainelJogos(raiz, { novo, comecar, encerrar }) {
+export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () => {} }) {
   raiz.innerHTML = `
     <h2>Jogo</h2>
     <select data-jogo aria-label="Jogo">${JOGOS.map(([id, nome]) => `<option value="${id}">${nome}</option>`).join("")}</select>
+    <div data-do-quiz>
+      <h2>Perguntas <small><a href="https://muanlartins.com.br/jogar/quiz" target="_blank" rel="noreferrer">editar</a></small></h2>
+      <select data-conjunto aria-label="Perguntas"></select>
+      <label><input type="checkbox" data-sozinho checked> Passar sozinho pra próxima</label>
+    </div>
     <h2>Quem joga <small data-quantos></small></h2>
+    <div data-dos-dois>
     <select data-a aria-label="Primeiro"></select>
     <select data-b aria-label="Segundo"></select>
-    <div class="botoes"><button type="button" data-sortear>Sortear dois</button><button type="button" data-chamar>Chamar</button></div>
+    <button type="button" data-sortear>Sortear dois</button>
+    </div>
+    <button type="button" data-chamar>Chamar</button>
     <h2>Agora</h2>
     <p data-agora role="status"></p>
     <div class="botoes"><button type="button" data-comecar>Começar</button><button type="button" data-encerrar>Encerrar</button></div>
@@ -24,14 +33,23 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar }) {
   const $ = (n) => raiz.querySelector(`[data-${n}]`)
   let gente = []
   let lista = null
-  const conferir = () => ($("chamar").disabled = !$("a").value || !$("b").value || $("a").value === $("b").value)
+  let conjuntos = ""
+  const quiz = () => $("jogo").value === "quiz"
+  const conferir = () => {
+    $("do-quiz").hidden = !quiz()
+    $("dos-dois").hidden = quiz()
+    $("chamar").textContent = quiz() ? "Abrir o quiz" : "Chamar"
+    $("chamar").disabled = quiz() ? !$("conjunto").value : !$("a").value || !$("b").value || $("a").value === $("b").value
+  }
+  $("jogo").onchange = conferir
+  $("sozinho").onchange = () => sozinho($("sozinho").checked)
   $("a").onchange = $("b").onchange = conferir
   $("sortear").onclick = () => {
     const resto = [...gente]
     for (const n of ["a", "b"]) $(n).value = resto.splice(Math.floor(Math.random() * resto.length), 1)[0] ?? ""
     conferir()
   }
-  $("chamar").onclick = () => novo($("jogo").value, [$("a").value, $("b").value])
+  $("chamar").onclick = () => (quiz() ? novo("quiz", [], { conjunto: $("conjunto").value }) : novo($("jogo").value, [$("a").value, $("b").value]))
   $("comecar").onclick = comecar
   $("encerrar").onclick = encerrar
   return (e) => {
@@ -45,6 +63,13 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar }) {
         $(n).value = gente.includes(era) ? era : ""
       }
     }
+    const cs = JSON.stringify(e.conjuntos)
+    if (cs !== conjuntos) {
+      conjuntos = cs
+      const era = $("conjunto").value
+      $("conjunto").innerHTML = e.conjuntos.map((c) => `<option value="${esc(c.id)}">${esc(c.titulo)} (${c.perguntas})</option>`).join("") || '<option value="">Nenhum ainda</option>'
+      if (e.conjuntos.some((c) => c.id === era)) $("conjunto").value = era
+    }
     $("quantos").textContent = `${gente.length} na sala`
     $("sortear").disabled = gente.length < 2
     conferir()
@@ -55,8 +80,10 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar }) {
         ? "Ligando na sala…"
         : !j
           ? "Nenhum jogo aberto."
-          : `${j.lutadores.join(" × ")} · ${j.fase === "chamada" && e.montando ? "Montando os personagens…" : FASES[j.fase]}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
-    $("comecar").disabled = j?.fase !== "chamada" || Boolean(e.montando)
+          : `${j.nome === "quiz" ? `${j.titulo}${j.rodada ? `, ${j.rodada} de ${j.total}` : ""}` : j.lutadores.join(" × ")} · ${j.fase === "chamada" && e.montando ? "Montando os personagens…" : FASES[j.fase]}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
+    const proxima = j?.nome === "quiz" && j.fase === "placar"
+    $("comecar").textContent = proxima ? "Próxima" : "Começar"
+    $("comecar").disabled = !(j?.fase === "chamada" || proxima) || Boolean(e.montando)
     $("encerrar").disabled = !j
   }
 }

@@ -3,11 +3,11 @@
  * itself. What each message means is in infra/sala/sala.mjs; the rules, in motor.mjs.
  */
 
-/** The room's address (infra/sala.yml, output SalaApiUrl). Empty until the stack has it: the page says "em breve". */
-export const SALA_API = process.env.NEXT_PUBLIC_SALA_API ?? ""
+/** The room's address (infra/sala.yml, output SalaApiUrl). Empty, the page says "em breve". */
+export const SALA_API = process.env.NEXT_PUBLIC_SALA_API ?? "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
 export type Option = "pedra" | "papel" | "tesoura"
-export type Phase = "chamada" | "escolha" | "espera" | "sinal" | "revelada" | "placar" | "fim"
+export type Phase = "chamada" | "leitura" | "escolha" | "espera" | "sinal" | "revelada" | "placar" | "fim"
 
 export interface Result {
   /** Which of the two won the round; null is a tie. */
@@ -20,7 +20,8 @@ export interface Result {
 /** Milliseconds, "queimou" (before the signal) or null (never shot). */
 export type Shot = number | "queimou" | null
 
-export interface Game {
+/** A game for two (the quiz is QuizGame). */
+export interface Duel {
   id: string
   nome: "jokenpo" | "faroeste" | "danca"
   tipo: "segredo" | "reflexo" | "votacao"
@@ -37,18 +38,56 @@ export interface Game {
   fecha: number | null
 }
 
+export interface QuizGame {
+  id: string
+  nome: "quiz"
+  tipo: "quiz"
+  titulo: string
+  total: number
+  rodada: number
+  fase: Phase
+  pergunta: { tipo: "opcoes" | "vf" | "numero"; texto: string; tempo: number; opcoes?: string[]; dobro?: true } | null
+  /** The option picked, or the number sent. */
+  minha: number | null
+  pontos: number
+  /** Only once the live has shown it. `acertou` null: no answer. */
+  resultado: { certa: number; acertou: boolean | null; ganho: number; lugar: number | null; gente: number; seq: number; certas: number } | null
+  fecha: number | null
+}
+export type Game = Duel | QuizGame
+
+/** A set of questions as its owner edits it (infra/sala/quiz.mjs has the rules). */
+export interface QuizQuestion {
+  tipo: "opcoes" | "vf" | "numero"
+  texto: string
+  opcoes?: string[]
+  certa: number | null
+  tempo: number
+  imagem?: string
+  quem?: string
+}
+export interface QuizSet {
+  id: string
+  titulo: string
+  perguntas: QuizQuestion[]
+}
+
 export interface RoomState {
   link: "ligando" | "ligada" | "caiu" | "sem-login"
   login: string | null
   /** Whether the live has the games' screen open. */
   aberta: boolean
   jogo: Game | null
+  /** The quiz's sets, only for the channel's account and once asked for (`edit`). */
+  conjuntos: QuizSet[] | null
+  /** The last save: the set's id, or what was missing in it. */
+  salvo: { id: string } | { erro: string; pergunta?: number } | null
 }
 
-const INICIO: RoomState = { link: "ligando", login: null, aberta: false, jogo: null }
+const INICIO: RoomState = { link: "ligando", login: null, aberta: false, jogo: null, conjuntos: null, salvo: null }
 const PING = 4 * 60_000 // API Gateway drops a socket quiet for 10 minutes
 
-export type Answer = { valor: Option | 0 | 1 } | { tempo: number } | { antes: true }
+export type Answer = { valor: Option | number; tempo?: number } | { tempo: number } | { antes: true }
 
 /** A connection to the room: `subscribe` and `get` for useSyncExternalStore, `answer` and `close`. */
 export function openRoom(token: string, url = SALA_API) {
@@ -77,6 +116,10 @@ export function openRoom(token: string, url = SALA_API) {
       } else if (m.t === "jogo") {
         const { falta, ...jogo } = m.jogo ?? {}
         set({ aberta: m.aberta, jogo: m.jogo ? { ...jogo, fecha: falta === null ? null : performance.now() + falta } : null })
+      } else if (m.t === "conjuntos") {
+        set({ conjuntos: m.lista, ...(m.salvo && { salvo: { id: m.salvo } }) })
+      } else if (m.t === "erro" && m.codigo === "conjunto") {
+        set({ salvo: { erro: m.erro, pergunta: m.pergunta } })
       } else if (m.t === "erro" && m.codigo === "token") {
         closed = true
         set({ link: "sem-login" })
@@ -110,6 +153,13 @@ export function openRoom(token: string, url = SALA_API) {
     answer(a: Answer) {
       if (!state.jogo || socket?.readyState !== WebSocket.OPEN) return false
       socket.send(JSON.stringify({ t: "resposta", jogo: state.jogo.id, rodada: state.jogo.rodada, ...a }))
+      return true
+    },
+    /** The quiz's editor, the channel's account only. */
+    edit(a: { t: "conjuntos" } | { t: "salvar"; conjunto: QuizSet } | { t: "apagar"; id: string }) {
+      if (socket?.readyState !== WebSocket.OPEN) return false
+      if (a.t === "salvar") set({ salvo: null })
+      socket.send(JSON.stringify(a))
       return true
     },
     close() {

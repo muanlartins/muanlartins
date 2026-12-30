@@ -1,5 +1,5 @@
 // The live's quiz (Luan, 2026-12-30: "um kahoot próprio… de maneira genérica"): the sets of questions he writes at
-// /canal/quiz and how a round of one is scored. Pure, like motor.mjs, which plays it.
+// /jogar/quiz and how a round of one is scored. Pure, like motor.mjs, which plays it.
 //
 // A set: { id, titulo, perguntas: [{ tipo, texto, opcoes?, certa, tempo, imagem?, quem?, dobro? }] }
 // - tipo "opcoes" (2 to 4), "vf" (verdadeiro or falso) or "numero" (whoever gets closest);
