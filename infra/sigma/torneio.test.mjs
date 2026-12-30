@@ -350,13 +350,14 @@ test("as ideias pra cada tamanho de lista podem mesmo ser sorteadas", () => {
 })
 
 test("the API loads as the Lambda has it: links turned into files, no package.json, so an ES module must be .mjs", async () => {
-  const { cpSync, mkdtempSync, rmSync } = await import("node:fs")
+  const { mkdtempSync, rmSync } = await import("node:fs")
   const { execFileSync } = await import("node:child_process")
   const { tmpdir } = await import("node:os")
   const { join } = await import("node:path")
   const pasta = mkdtempSync(join(tmpdir(), "sigma-lambda-"))
   try {
-    cpSync(new URL(".", import.meta.url), pasta, { recursive: true, dereference: true })
+    // as deploy.yml copies it
+    execFileSync("cp", ["-rL", `${import.meta.dirname}/.`, pasta])
     execFileSync(process.execPath, ["--no-experimental-detect-module", "--input-type=module", "-e", 'await import("./pareamento.mjs"); await import("./texto.mjs"); await import("./duelo.mjs"); await import("./corrida.mjs")'], { cwd: pasta, stdio: "pipe" })
   } finally {
     rmSync(pasta, { recursive: true, force: true })
