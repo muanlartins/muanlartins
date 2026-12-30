@@ -1,0 +1,96 @@
+{
+  "data": "2026-12-14",
+  "nome": "dois-contra-um",
+  "partidas": [
+    1,
+    2,
+    3
+  ],
+  "capitulos": {
+    "1": "Partida 1: estreia na temporada",
+    "2": "Partida 2: 2 contra 1, e perdendo",
+    "3": "Partida 3: 4 a 2"
+  },
+  "titulo": "2 contra 1, e a gente perdendo",
+  "descricao": "as três primeiras da MD10",
+  "publicar": "2026-12-31T12:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "46:41.30",
+        "ate": "46:44.90",
+        "titulo": [
+          "2 A 1"
+        ],
+        "falas": [
+          [
+            "46:41.61",
+            "46:44.41",
+            "30 pontos na tabela e o homem quitou."
+          ]
+        ]
+      },
+      {
+        "de": "47:08.20",
+        "ate": "47:15.20",
+        "titulo": [
+          "2 CONTRA 1"
+        ],
+        "falas": [
+          [
+            "47:08.45",
+            "47:11.55",
+            "Mais ofensivo ainda é o Deyvison achar"
+          ],
+          [
+            "47:11.60",
+            "47:14.95",
+            "que vai conseguir ganhar da gente"
+          ]
+        ]
+      },
+      {
+        "de": "47:33.10",
+        "ate": "47:36.60",
+        "titulo": [
+          "2 A 2"
+        ],
+        "falas": [
+          [
+            "47:33.35",
+            "47:34.25",
+            "Cara, isso é ridículo."
+          ],
+          [
+            "47:34.57",
+            "47:36.30",
+            "Como que a gente tá perdendo pra um cara sozinho?"
+          ]
+        ]
+      },
+      {
+        "de": "47:52.40",
+        "ate": "48:00.40",
+        "titulo": [
+          "2 A 3"
+        ],
+        "falas": [
+          [
+            "47:54.87",
+            "47:56.85",
+            "Nossa, ele botou mais um gol na gente."
+          ],
+          [
+            "47:57.99",
+            "48:00.15",
+            "Tô começando a ficar preocupado genuinamente."
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "ELE GANHA",
+      "SOZINHO?"
+    ]
+  }
+}
