@@ -690,7 +690,16 @@
       function preparar(r, pix) {
         // A song made again is a new file, so it's rendered again.
         const id = `${r.id ?? r.reserva ?? r.sk}${r.musica ? `:${r.musica.arquivo ?? r.musica.estado}` : ""}`
-        if (!prontas.has(id)) prontas.set(id, render(r, pix).catch(() => ({ fala: [], texto: r.mensagem || "" })))
+        if (!prontas.has(id)) {
+          const pronta = render(r, pix).catch(() => ({ fala: [null], texto: r.mensagem || "" }))
+          prontas.set(id, pronta)
+          // A line the narrator couldn't read isn't kept: the next look at the reservation, the Pix itself or the dock's
+          // Repetir asks again (2026-12-28: a failed line stayed, and the Pix played mute).
+          pronta.then(({ fala }) => {
+            if (NARRADOR !== "0" && fala.some((f) => !f) && prontas.get(id) === pronta) prontas.delete(id)
+          })
+          return pronta
+        }
         return prontas.get(id)
       }
 
