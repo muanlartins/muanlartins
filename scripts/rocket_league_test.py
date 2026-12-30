@@ -62,6 +62,16 @@ class Points(unittest.TestCase):
             f.write_text(queue_lines("2026-12-24 12:00:00", "11", "51.0"))
             self.assertEqual([q[0] for q in log.update()], ["2026-12-24T12:00:00Z"])
 
+    def test_saved_replays(self):
+        text = ("Log: Log file open, 29/12/2026 13:16:40\n[0010.00] Log: LoadMap: MENU_Main_p\n"
+                "[0100.00] Log: LoadMap: Park_P?Game=TAGame.GameInfo_Replay_TA?Replay=x.replay\n"
+                "[0200.00] Log: LoadMap: Park_P?game=TAGame.GameInfo_Soccar_TA\n"
+                "[0300.00] Log: LoadMap: Mall_P?Game=TAGame.GameInfo_Replay_TA?Replay=y.replay\n[0350.00] Log: closed\n")
+        watched = rl_log.replays(text)
+        self.assertEqual(watched, [["2026-12-29T16:18:20Z", "2026-12-29T16:20:00Z"], ["2026-12-29T16:21:40Z", "2026-12-29T16:22:30Z"]])
+        seen = lambda start: rl_log.replayed(match("a", "2026-12-29T16:30:00.000Z", "loss", start=start), watched)  # noqa: E731
+        self.assertEqual([seen("2026-12-29T16:19:00.000Z"), seen("2026-12-29T16:20:30.000Z"), seen("2026-12-29T16:25:00.000Z")], [True, False, False])
+
     def test_tier_never_crosses_a_family(self):
         self.assertEqual(rl.tier_after({"familia": "silver"}, "platinum-2", "win"), "platinum-2")
         self.assertEqual(rl.tier_after({"tier": "silver-3"}, "platinum-2", "loss", True), "platinum-2")
@@ -164,6 +174,33 @@ class Publishing(unittest.TestCase):
             f.write(queue_lines("2026-12-22 11:21:30", "11", "48.1"))
         self.game.follow_log()
         self.assertEqual(rank["mmr"], 1047)
+
+    def test_only_the_match_being_played_counts(self):
+        done = []
+        self.game.finish = lambda winner: (done.append((self.game.match["guid"], winner)), self.game.finished.add(self.game.match["guid"]) if winner is not None else None)
+        state = lambda guid, replay=False: ("UpdateState", {"MatchGuid": guid, "Players": [], "Game": {"PlaylistId": 11, "bReplay": replay}})  # noqa: E731
+        event = lambda name, guid, **k: (name, {"MatchGuid": guid, **k})  # noqa: E731
+
+        def play(*messages):
+            done.clear()
+            for name, data in messages:
+                self.game.on_message({"Event": name, "Data": json.dumps(data)})
+            return list(done)
+
+        # A real one, a goal's replay in the middle; then training, which has no id, and leaving it.
+        self.assertEqual(play(state("a"), event("RoundStarted", "a"), event("GoalReplayStart", "a"), state("a", True), event("GoalReplayEnd", "a"),
+                              state("a"), event("MatchEnded", "a", WinnerTeamNum=0), event("MatchDestroyed", "a"), state(""), event("RoundStarted", ""),
+                              event("MatchDestroyed", "")), [("a", 0)])
+        # Left early: a loss, during a goal's replay too.
+        self.assertEqual(play(state("b"), event("RoundStarted", "b"), event("GoalReplayStart", "b"), state("b", True), event("MatchDestroyed", "b")), [("b", None)])
+        # A saved replay, announced or not.
+        self.assertEqual(play(event("ReplayCreated", "c"), event("RoundStarted", "c"), state("c", True), event("MatchDestroyed", "c")), [])
+        self.assertEqual(play(event("RoundStarted", "d"), state("d", True), event("MatchEnded", "d", WinnerTeamNum=1), event("MatchDestroyed", "d")), [])
+
+    def test_a_replay_never_reaches_the_site(self):
+        self.game.log.watched = [["2026-12-21T10:00:00Z", "2026-12-21T10:30:00Z"]]
+        ids = self.game.watched_ids({"matches": [match("x", "2026-12-21T10:18:00.000Z", "loss"), match("y", "2026-12-21T11:00:00.000Z", "win")]})
+        self.assertEqual(ids, {"x"})
 
     def test_missing_replays(self):
         rl.REPLAYS = Path(self.dir.name)

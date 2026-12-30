@@ -1,7 +1,6 @@
 // Project the powers in camera space. Anchor every attack at the tracked
 // palm. Local time starts on the gesture, independent of camera frame rate.
 export const poderes = /* glsl */ `
-uniform int estilo;
 const int TROVAO=0, TEIA=1, ESCUDO=2, REATOR=3, FURIA=4, ARCANO=5;
 const float tauP = 6.2831853;
 vec3 matiz() {

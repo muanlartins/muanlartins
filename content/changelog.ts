@@ -209,6 +209,9 @@ export const SHIPPED: Shipped[] = [
     front: "torcida",
     title: "Arquibancada viva",
     text: "A torcida vive entre os lances: conversa, cochila, vai ao banheiro e compra pipoca, hambúrguer, refri e pizza dos vendedores, e pede pelo chat com !pipoca, !banheiro e !soneca.",
+    news: [
+      { date: "2026-12-30", text: "Chegaram sushi, suco e cerveja (com documento na mão), brinde, bola de praia e lanche de presente pra quem você quiser" },
+    ],
     credits: [{ by: "leila_m_30" }],
     media: [media("arquibancada-viva", "A arquibancada da live: o pipoqueiro passa pela grade gritando \"Pipoca quentinha!\", um torcedor come do balde e cada um tem o nome num crachá no peito")],
   },
@@ -289,11 +292,11 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-12",
     front: "campeonato",
     title: "Pré-jogo do campeonato da torcida",
-    text: "Antes de cada partida da torcida, a ficha de cada jogador com os números de todos os campeonatos, o retrospecto e o lado a lado.",
+    text: "Antes de cada partida da torcida, os times, cada jogador com o rank e o seu melhor número, e os dois lados comparados.",
     media: [
-      media("pre-jogo-torcida", "O frente a frente do pré-jogo: Time exp0nja de azul contra Time Luan de laranja, os personagens 3D e o rank médio de cada time", { video: true }),
-      media("pre-jogo-torcida-ficha", "A ficha de um jogador da torcida: rank, títulos, séries, jogos, médias por jogo, parceiro, adversário e melhor jogo"),
-      media("pre-jogo-torcida-lado-a-lado", "Os dois times lado a lado em barras: rank médio, títulos, jogos, vitórias e médias por jogo"),
+      media("pre-jogo-torcida", "O frente a frente do pré-jogo: Time phantonzxy de azul contra Time phstone_ de laranja, os personagens 3D e o rank médio de cada time", { video: true }),
+      media("pre-jogo-torcida-ficha", "TalvezTales no pré-jogo: Campeão 3, 2,3 gols por jogo em destaque, títulos, vitórias e defesas por jogo"),
+      media("pre-jogo-torcida-lado-a-lado", "Os dois times lado a lado em barras: rank médio, títulos, vitórias e gols por jogo"),
     ],
   },
   {
@@ -704,6 +707,7 @@ export const SHIPPED: Shipped[] = [
     title: "Filtros na câmera",
     text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo e ganho um poder diferente em cada mundo.",
     news: [
+      { date: "2026-12-29", text: "O Absolute Cinema agora também fica ligado como filtro" },
       { date: "2026-12-27", text: "Portais desenhados com o dedo, com um poder diferente em cada mundo" },
       { date: "2026-12-27", text: "O seu personagem aparece inteiro no lugar da câmera e segue o meu rosto" },
       { date: "2026-12-18", text: "O filtro do juiz, pro Tribunal" },

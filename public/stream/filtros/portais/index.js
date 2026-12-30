@@ -5,7 +5,8 @@ import { criarTransmissao } from "./transmissao.js"
 import { criarSom } from "./som.js"
 
 export const filtros = [{
-  id: "portais", nome: "Portais", jogo: "Efeitos", rosto: "filtros/portais/icone.svg",
+  // Off the dock: Luan found the pair of portals bad (2026-12-29).
+  id: "portais", nome: "Portais", fora: true, jogo: "Efeitos", rosto: "filtros/portais/icone.svg",
   acoes: [["par", "", "Abrir par"], ["colapso", "", "Engolir a cena"], ["voltar", "", "Voltar"], ["fechar", "", "Fechar tudo"]],
   teclas: { p: "par", b: "colapso", v: "voltar", escape: "fechar" },
   opcoes: [["portalEspelho", "Webcam espelhada"]],

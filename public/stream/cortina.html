@@ -21,13 +21,20 @@
       panels pull back into the centre line as the stinger's do, uncovering the scene.
 
       It is one OBS source ("Cortina") at the top of every scene, under OBS's own stinger. The switch is OBS's as
-      always (the stinger, from any button, hotkey or dock): as it starts, the dock asks this page to close, and its
-      panels, the stinger's own shape a moment behind it, close unseen under the stinger's; the stinger opens on its
-      card in the new scene. Idle, the stage is hidden: nothing is painted.
+      always (the stinger, from any button, hotkey or dock): as it starts, this page closes, its panels, the stinger's
+      own shape a moment behind it, unseen under the stinger's; the stinger opens on its card in the new scene. Idle,
+      the stage is hidden: nothing is painted.
+
+      As it starts, really (2026-12-29): the scene events of OBS (obsSceneChanged, CurrentProgramSceneChanged) come
+      when the transition has ENDED, so until then the stinger opened on the bare scene, his camera on black, for half
+      a second before this closed over it. Only obs-websocket's SceneTransitionStarted comes at the start, so this page
+      listens to it itself (the password is the Efeitos dock's, in the storage they share). Without it: a heavy page
+      that begins to load (it only does as its scene comes on), then the events at the end, both closing at once.
 
       Talks through the storage OBS's sources and docks share:
         cortina:cenas   (dock → here) { cenas: { [scene]: { paginas: [page], cortina } }, em }: each scene's heavy
-                        pages; with it this page closes on OBS's own obsSceneChanged, at once (since 12-18)
+                        pages; with it this page knows by itself what a switch has to wait for
+        efeitos         (the dock's own state) its obsPassword, for obs-websocket
         cortina:pedido  (dock → here, the fallback) { id, cena, paginas: [page], desdes: { [page]: ms }, em }; a
                         page's load from before its `desdes` (when it last left the air) is an earlier visit's.
                         A new id while closed only changes what it waits for.
@@ -271,6 +278,7 @@
       let pedido = null
       let t = 0 // the panels' time
       let fechouEm = 0
+      let comecou = 0 // performance.now() at t = 0 of this closing
       let ultimo = 0
       let animando = false
       // s covered before it may open: OBS's stinger uncovers the card ~0.85 s after the panels meet, and the card then
@@ -294,12 +302,15 @@
         const dt = ultimo ? Math.min(0.25, (agora - ultimo) / 1000) : 0
         ultimo = agora
         if (fase === "fechando") {
-          t = Math.min(FECHADA, t + dt)
+          // by the clock, not by adding frames up: however late or slow this page draws, it is where it should be
+          t = Math.min(FECHADA, Math.max(0, (agora - comecou) / 1000))
           if (t >= 0.45 && !fechouEm) {
             // covered
             fechouEm = performance.now()
             fase = "fechada"
-            avisar()
+            // said once this frame has really been drawn: the pages start their heavy work on it (stream.js, cortinaFechada)
+            render(t)
+            requestAnimationFrame(() => requestAnimationFrame(() => fase === "fechada" && avisar()))
           }
         } else if (fase === "fechada") {
           t = Math.min(FECHADA, t + dt)
@@ -318,6 +329,8 @@
         requestAnimationFrame(quadro)
       }
 
+      // s behind the stinger, whose video takes ~0.2 s to show: covered at 0.7 s, and the stinger parts at ~1 s
+      const ATRAS = 0.25
       function fechar(p) {
         const antes = pedido
         pedido = p
@@ -337,6 +350,11 @@
         // closing again while it opens picks up where the panels are: the leading edge's time at the covered width
         const coberto = fase === "abrindo" ? 1 - edges(t).trail / (SEAM + OVERLAP) : 0
         t = 0.45 * (1 - Math.cbrt(1 - Math.min(0.999, coberto)))
+        // told as the switch starts, it closes along the stinger, just behind it; told late (`atrasado`), the scene may
+        // be on the screen already: covered at once
+        if (p.atrasado) t = 0.45
+        const espera = p.atrasado || coberto ? 0 : ATRAS
+        comecou = performance.now() - (t - espera) * 1000
         fechouEm = 0
         fase = "fechando"
         avisar()
@@ -374,28 +392,40 @@
         }
       }
       const vistos = new Set()
+      let carregadasEm = 0
+      let esperaFiltro = null // { cena, em }: the Filtros dock's word that a filter comes on with this scene
+      function sinalDosFiltros(s) {
+        if (s?.tipo === "espera") esperaFiltro = { cena: s.cena, em: s.em }
+        else if (s?.tipo === "assentado" && s.em > (esperaFiltro?.em ?? 0)) esperaFiltro = null
+      }
       function conferir() {
         if (!pedido) return
         const paginas = pedido.paginas ?? []
         for (const p of paginas) cargas.set(p, lerCarga(p))
         const lista = paginas.map((p) => cargas.get(p))
-        const prontas = lista.every((c) => c?.fase === "pronta")
         const agora = performance.now()
+        const carregadas = lista.every((c) => c?.fase === "pronta")
+        if (!carregadas) carregadasEm = 0
+        else carregadasEm ||= agora
+        // his camera filter, in the scenes that cut him out into their room: 5 s past the pages at most (nobody in
+        // front of the camera, or the filter stuck)
+        const vestindo = esperaFiltro?.cena === pedido.cena && agora - carregadasEm < 5000
+        const prontas = carregadas && !vestindo
         const fechadaHa = (agora - fechouEm) / 1000
         if ((agora - pedidoEm) / 1000 > LIMITE) return abrir()
-        mostrarEspera(lista, prontas)
+        mostrarEspera(lista, prontas, carregadas)
         // all in: the bar fills, holds a beat, and the panels part
         if (prontas) prontasEm ||= agora
         else prontasEm = 0
         if (prontasEm && fechadaHa > CARTAO && (agora - prontasEm) / 1000 > FINAL) abrir()
       }
 
-      function mostrarEspera(lista, prontas) {
+      function mostrarEspera(lista, prontas, carregadas) {
         const fracao = prontas ? 1 : lista.length ? lista.reduce((s, c) => s + (c?.fracao ?? 0), 0) / lista.length : 1
         $("enche").style.transform = `scaleX(${Math.max(0.04, fracao)})`
         // the step of the page furthest behind: what it's still waiting for
         const atras = lista.filter((c) => c?.fase !== "pronta").sort((x, y) => (x?.fracao ?? 0) - (y?.fracao ?? 0))[0]
-        const passo = prontas ? "Tudo pronto" : atras?.passo || "Carregando"
+        const passo = prontas ? "Tudo pronto" : carregadas ? "Preparando a câmera" : atras?.passo || "Carregando"
         if ($("passo").textContent !== passo) $("passo").textContent = passo
         for (const c of lista) {
           for (const nome of c?.nomes ?? []) {
@@ -443,9 +473,10 @@
       }
 
       // ---------- the switches ----------
-      // This page hears OBS's own scene change (obsSceneChanged, the moment the switch starts) and closes at once; the
-      // Efeitos dock's request (cortina:pedido) is the fallback, as it came 1.6 s late on the 12-18 live while the new
-      // scene loaded. The dock keeps `cortina:cenas`: each scene's heavy pages and whether it has the Cortina.
+      // Three ways to hear of one, the first that comes wins: obs-websocket's SceneTransitionStarted, at the start; a
+      // heavy page of a scene beginning its load; and, late (as the transition ends), OBS's own obsSceneChanged and the
+      // Efeitos dock's request (cortina:pedido). The dock keeps `cortina:cenas`: each scene's heavy pages and whether it
+      // has the Cortina.
       // A page's load counts once it began after the page last left the air (`desdes`): it shuts down as it leaves, so
       // a later one is this visit's. A page back within a few seconds may never have shut down, so any load counts.
       let mapa = {}
@@ -483,6 +514,7 @@
         // the dock's request for a switch this page already heard: nothing new
         if (!p.local && trocaLocal?.cena === p.cena && Math.abs(p.em - trocaLocal.em) < 8000) return
         if (!p.local) {
+          p.atrasado = true
           // a dock from before 12-18 (not reloaded): no map and no `desdes`, only its late `desde`. The scene's pages
           // are learnt from it, the switch counted here too, and the bars worked out the same way
           if (p.paginas) mapa[p.cena] ??= { paginas: p.paginas, cortina: true }
@@ -493,8 +525,9 @@
         if (!p.paginas?.length && (fase === "aberta" || fase === "abrindo")) return
         fechar(p)
       }
-      addEventListener("obsSceneChanged", ({ detail }) => {
-        const cena = detail?.name
+      /** OBS goes to `cena`; `atrasado` when the news may have come with the scene already on the screen. */
+      function irPara(cena, atrasado) {
+        if (!cena || cena === cenaAtual) return
         const em = Date.now()
         trocou(cena, em)
         const info = mapa[cena]
@@ -502,8 +535,43 @@
         if (!info?.cortina) return
         trocaLocal = { cena, em }
         const paginas = info.paginas ?? []
-        pedir({ id: `${em}-${cena}`, cena, paginas, desdes: desdes(paginas, em), em, local: true })
-      })
+        pedir({ id: `${em}-${cena}`, cena, paginas, desdes: desdes(paginas, em), em, local: true, atrasado })
+      }
+      addEventListener("obsSceneChanged", ({ detail }) => irPara(detail?.name, true))
+
+      // obs-websocket: the transitions' start, and the Filtros dock's CustomEvents. The first doesn't say where to: OBS's current scene is already
+      // the new one by then.
+      if (window.obsstudio) {
+        import("./obs-ws.js").then(({ conectarObs }) => {
+          const senha = () => {
+            try {
+              return JSON.parse(localStorage.getItem("efeitos") || "null")?.obsPassword
+            } catch {}
+          }
+          const GERAIS = 1 << 0
+          const TRANSICOES = 1 << 4
+          const obs = conectarObs(senha, {
+            eventos: GERAIS | TRANSICOES,
+            async aoEvento(tipo, dados) {
+              if (tipo === "CustomEvent") return sinalDosFiltros(dados?.filtros)
+              if (tipo !== "SceneTransitionStarted") return
+              irPara((await obs.pedir("GetCurrentProgramScene"))?.sceneName, false)
+            },
+          })
+        })
+      }
+      // A heavy page loads only as its scene comes on: one that has just begun says so, if nothing else did yet.
+      function carregou(pagina, texto) {
+        try {
+          const c = JSON.parse(texto)
+          if (c.fase !== "carregando" || Date.now() - c.inicio > 3000) return
+        } catch {
+          return
+        }
+        if (mapa[cenaAtual]?.paginas?.includes(pagina)) return
+        const cenas = Object.keys(mapa).filter((c) => mapa[c].paginas?.includes(pagina))
+        if (cenas.length === 1) irPara(cenas[0], true)
+      }
       // the scene on the air when this page opens, so the first switch knows which pages it took off
       try {
         window.obsstudio?.getCurrentScene?.((c) => cenaAtual ??= c?.name ?? null)
@@ -514,7 +582,10 @@
       addEventListener("storage", (e) => {
         if (e.key === "cortina:pedido") pedir(e.newValue)
         else if (e.key === "cortina:cenas") lerMapa(e.newValue)
-        else if (e.key?.startsWith("cena:carga:") && fase === "fechada") conferir()
+        else if (e.key?.startsWith("cena:carga:")) {
+          if (fase === "fechada") conferir()
+          else carregou(e.key.slice("cena:carga:".length), e.newValue)
+        }
       })
 
       // ?demo: a sample load every 12 s (a slow one, then a quick one)
