@@ -758,6 +758,30 @@
       const finished = new Set()
       const playerKey = (p) => p.PrimaryId || p.Name
 
+      const gravados = new Set() // the matches seen again from Match History (ReplayCreated)
+      /** What a replay put on the pages before it was known for one. */
+      function largarGravacao() {
+        climaDaTorcida(null)
+        if (naTela?.partida === match.guid && !naTela.fim) (naTela = null), emitirNaTela()
+        match = null
+      }
+      /**
+       * Whether a recording is playing, for a replay whose ReplayCreated the dock missed (it opened later): the game says
+       * bReplay in a goal's replay and in a saved one, and only the goal's comes between GoalReplayStart and
+       * GoalReplayEnd. It's asked at each update, never settled for the match: a dock opened in the middle of a goal's
+       * replay is back at the next kickoff. The 2 s are for an update still on its way when a goal's replay ends.
+       */
+      function passaGravacao(event, data) {
+        if (event === "GoalReplayStart") match.replayDeGol = true
+        else if (event === "GoalReplayEnd") (match.replayDeGol = false), (match.fimDoReplay = Date.now())
+        else if (event === "UpdateState" && data.Game) {
+          const antes = match.gravacao
+          match.gravacao = !!data.Game.bReplay && !match.replayDeGol && Date.now() - (match.fimDoReplay ?? 0) > 2000
+          if (match.gravacao && !antes) (match.inPlay = false), climaDaTorcida(null)
+        }
+        return !!match.gravacao
+      }
+
       function onGame(raw) {
         let message
         try {
@@ -769,10 +793,29 @@
         let data = message.Data || {}
         if (typeof data === "string") data = JSON.parse(data)
         const guid = data.MatchGuid
-        if (guid && finished.has(guid)) return
+        // Only the match being played counts. Offline (free play, a training pack) nothing carries a match's id, and those
+        // messages went to the last online match, still here with its opponents: every reset of the car in a training pack
+        // was a goal for the stand, with its song and a clip (Luan, 2026-12-29).
+        if (!guid && event !== "MatchDestroyed") return
+        // A replay opened from Match History plays its match again, goals and end included, under that match's id: on
+        // 2026-12-29 they became 29 of the day's plays and two ranked losses.
+        if (event === "ReplayCreated") {
+          gravados.add(guid)
+          if (match?.guid === guid) largarGravacao()
+          return
+        }
+        if (guid && gravados.has(guid)) return
+        if (guid && finished.has(guid)) {
+          if (event === "MatchDestroyed" && match?.guid === guid) match = null
+          return
+        }
         if (guid && (!match || match.guid !== guid)) {
           match = { guid, votes: {}, players: [], roster: {}, teams: [], started: false, start: null, log: [] }
           backToGame()
+        }
+        if (match && passaGravacao(event, data)) {
+          if (event === "MatchDestroyed") match = null
+          return
         }
 
         if (event === "UpdateState" && match) {
@@ -821,7 +864,7 @@
           if (privada()) campeonato("pausa", { ligado: event === "MatchPaused" })
         } else if (event === "MatchDestroyed" && match) {
           // Leaving a ranked match before it ends counts as a loss in the game, so it does here too.
-          if (match.started && RANKED.has(match.playlist)) finish(null)
+          if (match.started && RANKED.has(match.playlist) && !finished.has(match.guid)) finish(null)
           // A match left before its end leaves the screen; one that ended stays, for Conversa.
           if (naTela?.partida === match.guid && !naTela.fim) naTela = null
           match = null
