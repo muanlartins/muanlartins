@@ -1,7 +1,7 @@
 // A viewers' tournament's shape (2026-12-29; Luan: "melhorar o chaveamento de torneios incompletos… ter melhor controle
 // nas personalizações… 5 jogadores disputam 2v2 com todas as possíveis combinações, e ganha quem tiver melhor
 // desempenho absoluto"): which matches each style has, who goes where as they're decided, the table, the champion and
-// the podium. Pure, no DOM and no table: the Σ API runs it (infra/sigma/torneio.js is a link to this file) and the
+// the podium. Pure, no DOM and no table: the Σ API runs it (infra/sigma/torneio.mjs is a link to this file) and the
 // Pareamento dock too, to say what a format costs before it's drawn. infra/sigma/torneio.test.mjs tests it.
 //
 // Every style is a list of matches between two teams (`partidas`: { id "round-n", rodada, a, b, vencedor, bye,
