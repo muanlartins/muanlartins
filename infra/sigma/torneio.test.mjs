@@ -2,7 +2,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import * as P from "./pareamento.mjs"
-import * as T from "./torneio.js"
+import * as T from "./torneio.mjs"
 
 const DONO = "muanlartins"
 const gente = (n) => Array.from({ length: n }, (_, i) => ({ login: `v${String(i).padStart(2, "0")}`, nome: `V${i}` }))
@@ -347,4 +347,18 @@ test("as ideias pra cada tamanho de lista podem mesmo ser sorteadas", () => {
     }
   }
   assert.equal(T.ideias(5)[0].formato.estilo, "rodizio")
+})
+
+test("the API loads as the Lambda has it: links turned into files, no package.json, so an ES module must be .mjs", async () => {
+  const { cpSync, mkdtempSync, rmSync } = await import("node:fs")
+  const { execFileSync } = await import("node:child_process")
+  const { tmpdir } = await import("node:os")
+  const { join } = await import("node:path")
+  const pasta = mkdtempSync(join(tmpdir(), "sigma-lambda-"))
+  try {
+    cpSync(new URL(".", import.meta.url), pasta, { recursive: true, dereference: true })
+    execFileSync(process.execPath, ["--no-experimental-detect-module", "--input-type=module", "-e", 'await import("./pareamento.mjs"); await import("./texto.mjs"); await import("./duelo.mjs"); await import("./corrida.mjs")'], { cwd: pasta, stdio: "pipe" })
+  } finally {
+    rmSync(pasta, { recursive: true, force: true })
+  }
 })
