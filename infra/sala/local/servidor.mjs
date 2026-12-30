@@ -1,0 +1,117 @@
+// The live games on a laptop: the same room as the Lambda's over a table in memory, and the stream's pages beside it.
+//
+//   node infra/sala/local/servidor.mjs                      # http://localhost:8134, key "local"
+//   NEXT_PUBLIC_SALA_API=ws://localhost:8134 pnpm dev       # the phones' page
+//
+// The screen: http://localhost:8134/stream/jogos.html?teste#chave=local
+// A phone:    http://localhost:3000/jogar?como=ana (any name; another tab, another name). `?como=` only works in dev.
+//
+// /personagens and /api go through to the site and the profile API (reading only), so the real characters show up.
+// Stays out of the Lambda's zip (local/).
+
+import { createHash } from "node:crypto"
+import { readFile } from "node:fs/promises"
+import { createServer } from "node:http"
+import { extname, join, normalize } from "node:path"
+import { fileURLToPath } from "node:url"
+import { criarSala, lojaNaMemoria } from "../sala.mjs"
+
+const PORTA = Number(process.env.PORTA || 8134)
+const PUBLICO = fileURLToPath(new URL("../../../public/", import.meta.url))
+const SITE = "https://muanlartins.com.br"
+const PERFIL = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
+const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".glb": "model/gltf-binary", ".webp": "image/webp", ".png": "image/png", ".mp3": "audio/mpeg" }
+
+const passados = new Map()
+async function passar(url, res) {
+  let r = passados.get(url)
+  if (!r) {
+    const x = await fetch(url)
+    r = { status: x.status, tipo: x.headers.get("content-type") ?? "application/octet-stream", corpo: Buffer.from(await x.arrayBuffer()) }
+    if (x.ok) passados.set(url, r)
+  }
+  res.writeHead(r.status, { "content-type": r.tipo })
+  res.end(r.corpo)
+}
+
+const servidor = createServer(async (req, res) => {
+  const url = new URL(req.url, "http://localhost")
+  try {
+    if (url.pathname.startsWith("/personagens/")) return await passar(SITE + url.pathname + url.search, res)
+    if (url.pathname.startsWith("/api/")) return await passar(PERFIL + url.pathname.slice(4) + url.search, res)
+    const arquivo = join(PUBLICO, normalize(decodeURIComponent(url.pathname)))
+    if (!arquivo.startsWith(PUBLICO)) throw new Error("fora")
+    const corpo = await readFile(arquivo)
+    res.writeHead(200, { "content-type": TIPOS[extname(arquivo)] ?? "application/octet-stream", "cache-control": "no-store" })
+    res.end(corpo)
+  } catch {
+    res.writeHead(404)
+    res.end()
+  }
+})
+
+// ---------- WebSocket, only what a browser needs (RFC 6455): short text frames, ping, close ----------
+const sockets = new Map()
+let contador = 0
+const quadro = (tipo, dados) => {
+  const n = dados.length
+  const cabeca = n < 126 ? Buffer.from([0x80 | tipo, n]) : Buffer.from([0x80 | tipo, 126, n >> 8, n & 255])
+  return Buffer.concat([cabeca, dados])
+}
+const sala = criarSala({
+  loja: lojaNaMemoria(),
+  enviar: async (id, m) => {
+    const s = sockets.get(id)
+    if (!s?.writable) return false
+    const dados = Buffer.from(JSON.stringify(m))
+    if (dados.length > 65535) throw new Error("mensagem grande demais")
+    s.write(quadro(1, dados))
+    return true
+  },
+  usuario: async (token) => {
+    const m = /^local:([a-z0-9_]{1,25})$/.exec(token)
+    return m && { login: m[1] }
+  },
+  chave: (c) => c === "local",
+})
+
+servidor.on("upgrade", (req, s) => {
+  const aceite = createHash("sha1").update(`${req.headers["sec-websocket-key"]}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64")
+  s.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${aceite}\r\n\r\n`)
+  s.setNoDelay(true)
+  const id = `c${++contador}`
+  sockets.set(id, s)
+  let resto = Buffer.alloc(0)
+  const erro = (e) => console.error(e)
+  s.on("data", (parte) => {
+    resto = Buffer.concat([resto, parte])
+    while (resto.length >= 2) {
+      let n = resto[1] & 127
+      let i = 2
+      if (n === 126) {
+        if (resto.length < 4) return
+        n = resto.readUInt16BE(2)
+        i = 4
+      } else if (n === 127) return s.destroy()
+      if (resto.length < i + 4 + n) return
+      const mascara = resto.subarray(i, i + 4)
+      const dados = Buffer.from(resto.subarray(i + 4, i + 4 + n)).map((b, k) => b ^ mascara[k % 4])
+      const tipo = resto[0] & 15
+      resto = resto.subarray(i + 4 + n)
+      if (tipo === 8) return s.end(quadro(8, Buffer.alloc(0)))
+      if (tipo === 9) s.write(quadro(10, dados))
+      if (tipo !== 1) continue
+      let m = null
+      try {
+        m = JSON.parse(dados.toString())
+      } catch {}
+      sala.receber(id, m).catch(erro)
+    }
+  })
+  s.on("error", () => {})
+  s.on("close", () => {
+    sockets.delete(id)
+    sala.sair(id).catch(erro)
+  })
+})
+servidor.listen(PORTA, () => console.log(`Jogos em http://localhost:${PORTA}/stream/jogos.html?teste#chave=local`))

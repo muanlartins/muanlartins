@@ -1,0 +1,295 @@
+<!doctype html>
+<!--
+  The live's games on the screen (Luan, 2026-12-30: pedra, papel e tesoura, the western duel and the dance battle,
+  played on the phones at /jogar like a Kahoot). THE SCREEN OF THE MECHANISM, not the final scenes: two characters on
+  the Klein ground, enough to play the three for real. Each game's own 3D scene comes over the same room.
+
+  This page is the game's clock: the room (infra/sala) decides, and this asks for each step at its time. All it does
+  follows from the state it receives, so a reload in the middle of a round carries on.
+
+  #chave=<the stream's key> · ?sala=<ws address> · ?teste: the controls beside it · ?atraso=6 seconds between the
+  screen showing a result and the phones knowing it (the live's delay).
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jogos</title>
+    <link rel="stylesheet" href="stream.css" />
+    <style>
+      .stage { background: var(--klein); overflow: hidden; }
+      .grade { position: absolute; inset: 0; opacity: 0.6; background:
+        repeating-linear-gradient(45deg, var(--lattice-line) 0 1px, transparent 1px var(--unit)),
+        repeating-linear-gradient(-45deg, var(--lattice-line) 0 1px, transparent 1px var(--unit)); }
+      .stage canvas { position: absolute; top: 130px; width: 760px; height: 860px; }
+      #ca { left: 30px; } #cb { right: 30px; }
+      .topo { position: absolute; top: 44px; left: 0; right: 0; text-align: center; }
+      .topo h1 { margin: 0; font-size: 36px; font-weight: 500; }
+      #pontos { margin-top: 4px; font-size: 96px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+      .nome { position: absolute; bottom: 44px; width: 520px; padding: 14px 28px; background: var(--paper); color: var(--klein); font-size: 40px; font-weight: 700;
+        text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background 0.2s; }
+      .nome.pronto { background: var(--ouro); color: var(--navy); }
+      #na { left: 150px; } #nb { right: 150px; }
+      .meio { position: absolute; left: 660px; right: 660px; top: 300px; bottom: 150px; display: grid; place-content: center; justify-items: center; gap: 20px; text-align: center; }
+      #grande { font-size: 110px; font-weight: 700; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+      #grande.menor { font-size: 68px; }
+      #sub { font-size: 30px; font-weight: 500; min-height: 38px; text-wrap: balance; }
+      .maos { display: flex; gap: 60px; align-items: center; }
+      .maos svg { width: 210px; height: 210px; fill: var(--paper); }
+      .maos svg:first-child { transform: scaleX(-1); } /* the two hands point at each other */
+      .maos svg.perdeu { opacity: 0.35; } .maos svg.ganhou { fill: var(--ouro); }
+      .maos.bate svg { animation: bate 0.6s var(--ease) infinite; }
+      .maos.bate svg:first-child { animation-name: bate-b; }
+      @keyframes bate { 50% { transform: translateY(-46px); } }
+      @keyframes bate-b { 0%, 100% { transform: scaleX(-1); } 50% { transform: translateY(-46px) scaleX(-1); } }
+      .valores { display: flex; gap: 90px; font-size: 64px; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .valores .ganhou { color: var(--ouro); }
+      .barra { width: 420px; height: 14px; background: var(--navy); }
+      .barra i { display: block; height: 100%; background: var(--paper); transform-origin: left; }
+      .entrar { display: grid; justify-items: center; gap: 14px; font-size: 32px; font-weight: 600; }
+      .entrar img { width: 300px; height: 300px; }
+      .stage.valendo { background: var(--ouro); } .stage.valendo #grande, .stage.valendo .topo { color: var(--navy); }
+      body.teste .stage { transform-origin: 0 0; }
+      #painel { position: fixed; right: 0; top: 0; bottom: 0; width: 300px; padding: 18px; overflow: auto; background: var(--navy); font-size: 15px; }
+      #painel h2 { margin: 18px 0 8px; font-size: 17px; font-weight: 600; } #painel h2:first-child { margin-top: 0; }
+      #painel small { font-weight: 400; opacity: 0.8; }
+      #painel select, #painel button { width: 100%; padding: 9px; margin-bottom: 6px; font: inherit; color: var(--paper); background: #0a2a78; border: 1px solid var(--klein-claro); }
+      #painel button:disabled { opacity: 0.4; } #painel .botoes { display: flex; gap: 6px; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="stage">
+      <div class="grade"></div>
+      <canvas id="ca"></canvas><canvas id="cb"></canvas>
+      <div class="topo"><h1 id="jogo"></h1><div id="pontos"></div></div>
+      <div class="meio" id="meio"></div>
+      <div class="nome cortado" id="na" hidden></div><div class="nome cortado" id="nb" hidden></div>
+    </div>
+    <aside id="painel" hidden></aside>
+    <script src="stream.js"></script>
+    <script type="module">
+      import { quemE } from "./destaque/quem.js"
+      import { MAOS } from "./jogos/maos.js"
+      import { montarPainelJogos } from "./jogos/painel.js"
+      import { ligar, SALA } from "./jogos/sala.js"
+
+      const $ = (id) => document.getElementById(id)
+      const teste = params.has("teste")
+      const local = ["localhost", "127.0.0.1"].includes(location.hostname)
+      const ATRASO = Number(params.get("atraso") ?? (teste ? 0 : 6)) * 1000
+      const chave = new URLSearchParams(location.hash.slice(1)).get("chave") ?? ""
+      const url = params.get("sala") || SALA || (local ? `ws://${location.host}` : "")
+      const NOMES = { jokenpo: "Pedra, papel e tesoura", faroeste: "Duelo de faroeste", danca: "Batalha de dança" }
+      const MAO = { pedra: "Pedra", papel: "Papel", tesoura: "Tesoura" }
+      const palcoEl = document.querySelector(".stage")
+
+      if (teste) {
+        document.body.classList.add("teste")
+        $("painel").hidden = false
+        const caber = () => (palcoEl.style.transform = `scale(${Math.min((innerWidth - 300) / 1920, innerHeight / 1080)})`)
+        addEventListener("resize", caber)
+        caber()
+      }
+
+      // ---------- the two characters ----------
+      const lados = [{ el: $("ca"), giro: 1 }, { el: $("cb"), giro: -1 }].map((l) => ({ ...l, login: null, ator: null, repete: 0 }))
+      async function vestir(l, login) {
+        if (l.login === login) return
+        l.login = login
+        clearInterval(l.repete)
+        l.ator?.descartar(true)
+        l.ator = null
+        // a discarded context stays with its canvas: each character gets a new one
+        const tela = l.el.cloneNode()
+        l.el.replaceWith(tela)
+        l.el = tela
+        if (!login) return
+        const quem = await quemE(login, local ? { api: "/api" } : {})
+        const { palco } = await import("./torcedor3d/personagem.js")
+        if (l.login !== login || !quem) return
+        const ator = await palco(tela, quem.personagem, { cor: quem.cor, chapeu: quem.chapeu, giro: 0.45 * l.giro, folga: 1.12, suave: 0.25, tamanho: [760, 860], fino: 1.5 })
+        if (l.login !== login) return ator?.descartar(true)
+        l.ator = ator
+        ultimo = "" // pose it for the phase on now
+        if (sala) desenhar(sala.estado)
+      }
+      function mexer(k, clipe, exp = "sorriso", { girar = 0.45, repetir = false } = {}) {
+        const l = lados[k]
+        clearInterval(l.repete)
+        if (!l.ator) return
+        l.ator.angulo = girar * l.giro
+        if (!clipe) return l.ator.mover(null)
+        const uma = () => (l.ator.acoes.some((a) => a.nome === clipe) ? (l.ator.tocar(clipe), l.ator.acoes.find((a) => a.nome === clipe).dur) : l.ator.mover(clipe, exp))
+        const dur = uma()
+        if (repetir && dur) l.repete = setInterval(uma, dur * 1000)
+      }
+      const osDois = (...a) => [0, 1].forEach((k) => mexer(k, ...a))
+
+      // ---------- the middle ----------
+      const texto = (tag, id, t, classe = "") => Object.assign(document.createElement(tag), { id, textContent: t, className: classe })
+      const grande = (t, sub = "") => [texto("div", "grande", t, t.length > 9 ? "menor" : ""), texto("div", "sub", sub)]
+      const mao = (qual, classe = "") => {
+        const s = document.createElementNS(SVG, "svg")
+        s.setAttribute("viewBox", MAOS[qual].viewBox)
+        s.setAttribute("class", classe)
+        const p = document.createElementNS(SVG, "path")
+        p.setAttribute("d", MAOS[qual].d)
+        s.append(p)
+        return s
+      }
+      const maos = (a, b, classe = "") => {
+        const d = texto("div", "", "", `maos ${classe}`)
+        d.append(a, b)
+        return d
+      }
+      const barra = (tempo) => {
+        const b = texto("div", "", "", "barra")
+        const i = document.createElement("i")
+        b.append(i)
+        i.animate([{ transform: "scaleX(1)" }, { transform: "scaleX(0)" }], { duration: Math.max(0, tempo), fill: "forwards" })
+        return b
+      }
+      const entrar = (linha) => {
+        const d = texto("div", "", "", "entrar")
+        d.append(Object.assign(new Image(), { src: "jogos/qr.svg", alt: "" }), texto("div", "", "muanlartins.com.br/jogar"), texto("div", "", linha))
+        return d
+      }
+      const por = (...els) => $("meio").replaceChildren(...els)
+      const segundos = (t) => (t === "queimou" ? "queimou" : t === null ? "–" : `${(t / 1000).toFixed(3).replace(".", ",")} s`)
+      const valores = (vs, vencedor) => {
+        const d = texto("div", "", "", "valores")
+        vs.forEach((v, k) => d.append(texto("span", "", v, vencedor === k ? "ganhou" : "")))
+        return d
+      }
+
+      // ---------- each phase, and the step that follows it ----------
+      let relogios = []
+      const daqui = (ms, f) => relogios.push(setTimeout(f, Math.max(0, ms)))
+      const quemGanhou = (j) => (j.resultado.vencedor === null ? "Empate!" : j.lutadores[j.resultado.vencedor])
+      const reagir = (j) => {
+        const v = j.resultado.vencedor
+        if (v === null) return osDois("nao", "triste", { girar: 0.45 })
+        mexer(v, "comemora")
+        mexer(1 - v, "inconformado", "triste")
+      }
+      const CENAS = {
+        chamada() {
+          por(entrar("Entra com a Twitch"))
+          osDois("acenar")
+        },
+        escolha(j) {
+          if (j.tipo === "votacao") {
+            por(...grande("Quem dançou melhor?"), entrar("Vota no celular"), barra(j.fecha - performance.now()))
+            mexer(0, "danca", "", { repetir: true, girar: 0.2 })
+            mexer(1, "passinho", "grito", { repetir: true, girar: 0.2 })
+          } else {
+            por(maos(mao("pedra"), mao("pedra"), "bate"), ...grande("Escolhendo"), barra(j.fecha - performance.now()))
+            osDois("boxe_guarda", "confiante", { repetir: true, girar: 0.3 })
+          }
+          // the phones' last answers are on their way
+          daqui(j.fecha - performance.now() + 700, () => sala.acao("fechar"))
+        },
+        espera() {
+          por(...grande("Mão no coldre"))
+          osDois("pronto", "confiante", { girar: 1.25 })
+          daqui(2500 + Math.random() * 4500, () => sala.acao("sinal"))
+        },
+        sinal(j) {
+          por(...grande("ATIRA!"))
+          daqui(j.fecha - performance.now() + 700, () => sala.acao("fechar"))
+        },
+        revelada(j) {
+          const r = j.resultado
+          let conta = 0
+          if (j.nome === "jokenpo") {
+            por(maos(mao("pedra"), mao("pedra"), "bate"), ...grande("Jo… ken…"))
+            conta = 1800
+            daqui(conta, () => {
+              const c = (k) => (r.vencedor === null ? "" : r.vencedor === k ? "ganhou" : "perdeu")
+              por(
+                maos(mao(r.escolhas[0], c(0)), mao(r.escolhas[1], c(1))),
+                ...grande(quemGanhou(j), `${MAO[r.escolhas[0]]} contra ${MAO[r.escolhas[1]].toLowerCase()}`),
+                texto("div", "sub", r.sorteadas.some(Boolean) ? `${j.lutadores.filter((_, k) => r.sorteadas[k]).join(" e ")} não escolheu: foi no sorteio` : ""),
+              )
+              reagir(j)
+            })
+          } else if (j.nome === "faroeste") {
+            por(valores(r.tempos.map(segundos), r.vencedor), ...grande(quemGanhou(j), r.tempos.includes("queimou") ? "Atirou antes da hora" : ""))
+            if (r.vencedor === null) reagir(j)
+            else {
+              mexer(r.vencedor, "apontar_saida", "confiante", { girar: 1.25 })
+              mexer(1 - r.vencedor, "nocaute", "triste", { girar: 0.15 }) // facing us, so the fall stays in the picture
+            }
+          } else {
+            por(valores(r.votos.map(String), r.vencedor), ...grande(quemGanhou(j), "votos do chat"))
+            reagir(j)
+          }
+          if (r.vencedor !== null) daqui(conta + 400, () => pontuar(j))
+          daqui(conta + 3500 + ATRASO, () => sala.acao("mostrar"))
+        },
+        placar() {
+          daqui(2500, () => sala.acao("comecar"))
+        },
+        fim(j) {
+          const v = j.pontos[0] === j.pontos[1] ? null : j.pontos[0] > j.pontos[1] ? 0 : 1
+          por(...(v === null ? grande("Empate!") : grande(j.lutadores[v], "ganhou!")))
+          if (v !== null) {
+            mexer(v, "danca", "", { repetir: true })
+            mexer(1 - v, "emburrado", "triste")
+          }
+          // the party over, the phones go back to waiting for the next call
+          daqui(12000, () => sala.acao("encerrar"))
+        },
+      }
+      const pontuar = (j, p = j.pontos) => ($("pontos").textContent = j.tipo === "votacao" ? "" : `${p[0]}–${p[1]}`)
+
+      let ultimo = ""
+      function desenhar({ jogo: j }) {
+        ;["a", "b"].forEach((x, k) => {
+          $(`n${x}`).hidden = !j
+          $(`n${x}`).textContent = j?.lutadores[k] ?? ""
+          $(`n${x}`).classList.toggle("pronto", Boolean(j?.fase === "escolha" && j.prontos[k]))
+          vestir(lados[k], j?.lutadores[k] ?? null)
+        })
+        $("jogo").textContent = j ? NOMES[j.nome] : ""
+        if (j?.fase === "escolha" && j.tipo === "votacao" && $("sub")) $("sub").textContent = `${j.votos} ${j.votos === 1 ? "voto" : "votos"}`
+        const agora = j ? `${j.id}:${j.rodada}:${j.fase}` : ""
+        if (agora === ultimo && agora) return
+        ultimo = agora
+        relogios.forEach(clearTimeout)
+        relogios = []
+        palcoEl.classList.toggle("valendo", j?.fase === "sinal")
+        if (!j) {
+          $("pontos").textContent = ""
+          return por(entrar("Entra pra jogar"))
+        }
+        // the point of the round being revealed waits for its moment
+        pontuar(j, j.fase === "revelada" ? j.pontos.map((p, k) => p - (j.resultado.vencedor === k ? 1 : 0)) : j.pontos)
+        CENAS[j.fase](j)
+      }
+
+      let sala = null
+      let painel = () => {}
+      if (url) {
+        sala = ligar({
+          url,
+          chave,
+          aoMudar(e) {
+            painel(e)
+            desenhar(e)
+          },
+        })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar") })
+        painel(sala.estado)
+        desenhar(sala.estado)
+      } else por(...grande("A sala ainda não tem endereço"))
+    </script>
+  </body>
+</html>

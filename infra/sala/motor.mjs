@@ -1,0 +1,162 @@
+// The live games' rules ("Jogar", Luan, 2026-12-30: "sabe como um Kahoot funciona?"): the viewers play on their phones
+// (/jogar) while the screen is on the live. Pure: no clock, no network, no table; every function takes the state and
+// the time and gives the next state, or throws a Recusa. index.mjs gives it the table and the sockets.
+//
+// Three kinds of round, which any game is made of:
+// - "segredo": the two fighters each pick one option without the other knowing (pedra, papel e tesoura);
+// - "reflexo": the two wait for the signal and the fastest wins (the western duel);
+// - "votacao": the crowd votes, the two on the screen don't (the dance battle).
+//
+// A round's phases: "chamada" (the two are called) → "escolha" (segredo, votacao) or "espera" → "sinal" (reflexo) →
+// "revelada" (decided; the screen is showing it) → "placar" (shown: now the phones may know) → the next round, or "fim".
+// The screen on the live is the clock: it asks for every step but the ones an answer brings.
+//
+// Two promises the views keep (`paraOPalco`, `paraOJogador`; tested):
+// - before a round closes nobody but its owner gets an answer, the screen included: it only knows who answered;
+// - the phones never tell a result before the screen has shown it (the live arrives seconds late).
+
+export class Recusa extends Error {}
+const recusar = (codigo) => {
+  throw new Recusa(codigo)
+}
+
+export const JOGOS = {
+  jokenpo: {
+    tipo: "segredo",
+    ate: 2,
+    tempo: 12_000,
+    opcoes: ["pedra", "papel", "tesoura"],
+    vence: { pedra: "tesoura", papel: "pedra", tesoura: "papel" },
+  },
+  faroeste: { tipo: "reflexo", ate: 2, tempo: 4_000 },
+  danca: { tipo: "votacao", ate: 1, tempo: 20_000 },
+}
+export const ATE_MAX = 5
+/** Faster than a person reacts (the sprinters' false start, 100 ms): it was a guess. */
+export const HUMANO = 100
+/** The phone times its own shot; the trip there and back may take this long, and no more is believed. */
+export const VIAGEM = 1_500
+/** An answer that left the phone in time may arrive this late. */
+export const TOLERANCIA = 1_500
+
+const LOGIN = /^[a-z0-9_]{1,25}$/
+const lado = (jogo, login) => jogo.lutadores.indexOf(login)
+
+/** A new game between two people. */
+export function abrir({ id, jogo: nome, lutadores, ate }, agora) {
+  const regra = Object.hasOwn(JOGOS, nome) ? JOGOS[nome] : recusar("jogo")
+  const dois = (Array.isArray(lutadores) ? lutadores : []).map((l) => String(l).toLowerCase())
+  if (dois.length !== 2 || dois[0] === dois[1] || !dois.every((l) => LOGIN.test(l))) recusar("lutadores")
+  return {
+    id: String(id),
+    nome,
+    tipo: regra.tipo,
+    lutadores: dois,
+    ate: Number.isInteger(ate) && ate >= 1 && ate <= ATE_MAX ? ate : regra.ate,
+    pontos: [0, 0],
+    rodada: 0,
+    fase: "chamada",
+    respostas: {},
+    resultado: null,
+    em: agora,
+  }
+}
+
+/** The next round opens. */
+export function comecar(jogo, agora) {
+  if (jogo?.fase !== "chamada" && jogo?.fase !== "placar") recusar("fase")
+  const { tipo, tempo } = JOGOS[jogo.nome]
+  const reflexo = tipo === "reflexo"
+  return { ...jogo, rodada: jogo.rodada + 1, fase: reflexo ? "espera" : "escolha", respostas: {}, resultado: null, sinal: null, fecha: reflexo ? null : agora + tempo }
+}
+
+/** The signal of the western duel. */
+export function sinal(jogo, agora) {
+  if (jogo?.fase !== "espera") recusar("fase")
+  return { ...jogo, fase: "sinal", sinal: agora, fecha: agora + JOGOS[jogo.nome].tempo }
+}
+
+/** Someone's answer: { rodada, valor } (segredo, votacao) or { rodada, tempo } | { rodada, antes: true } (reflexo). */
+export function responder(jogo, login, dado, agora, sorte) {
+  if (!jogo || dado.jogo !== jogo.id || dado.rodada !== jogo.rodada) recusar("rodada")
+  const i = lado(jogo, login)
+  const gravar = (valor) => ({ ...jogo, respostas: { ...jogo.respostas, [login]: valor } })
+  const jaFoi = Object.hasOwn(jogo.respostas, login)
+
+  if (jogo.tipo === "votacao") {
+    if (jogo.fase !== "escolha" || agora > jogo.fecha + TOLERANCIA) recusar("fechou")
+    if (i >= 0) recusar("lutador")
+    if (dado.valor !== 0 && dado.valor !== 1) recusar("valor")
+    return gravar(dado.valor)
+  }
+  if (i < 0) recusar("torcida")
+  if (jaFoi) recusar("repetida")
+  if (jogo.tipo === "segredo") {
+    if (jogo.fase !== "escolha" || agora > jogo.fecha + TOLERANCIA) recusar("fechou")
+    if (!JOGOS[jogo.nome].opcoes.includes(dado.valor)) recusar("valor")
+    const novo = gravar(dado.valor)
+    return Object.keys(novo.respostas).length === 2 ? fechar(novo, agora, sorte) : novo
+  }
+  // reflexo
+  if (jogo.fase !== "espera" && jogo.fase !== "sinal") recusar("fechou")
+  if (dado.antes === true) return fechar(gravar("queimou"), agora, sorte)
+  if (jogo.fase !== "sinal") recusar("fase")
+  if (!Number.isFinite(dado.tempo) || dado.tempo < 0) recusar("valor")
+  const passou = agora - jogo.sinal
+  const tempo = Math.round(Math.max(dado.tempo, passou - VIAGEM))
+  const novo = gravar(tempo < HUMANO ? "queimou" : tempo)
+  return novo.respostas[login] === "queimou" || Object.keys(novo.respostas).length === 2 ? fechar(novo, agora, sorte) : novo
+}
+
+/** Closes the round and decides it; whoever didn't pick gets a drawn option. `sorte()` is in [0, 1). */
+export function fechar(jogo, agora, sorte = Math.random) {
+  if (jogo?.fase !== "escolha" && jogo?.fase !== "sinal" && !(jogo?.fase === "espera" && Object.keys(jogo.respostas).length)) recusar("fase")
+  const [a, b] = jogo.lutadores
+  let resultado
+  if (jogo.tipo === "segredo") {
+    const { opcoes, vence } = JOGOS[jogo.nome]
+    const sorteadas = [a, b].map((l) => !Object.hasOwn(jogo.respostas, l))
+    const escolhas = [a, b].map((l, k) => (sorteadas[k] ? opcoes[Math.floor(sorte() * opcoes.length)] : jogo.respostas[l]))
+    const vencedor = escolhas[0] === escolhas[1] ? null : vence[escolhas[0]] === escolhas[1] ? 0 : 1
+    resultado = { vencedor, escolhas, sorteadas }
+  } else if (jogo.tipo === "reflexo") {
+    // a number, "queimou" (before the signal) or null (never shot)
+    const tempos = [a, b].map((l) => jogo.respostas[l] ?? null)
+    const queimou = tempos.map((t) => t === "queimou")
+    // before the signal, whoever burned loses and the other didn't need to shoot
+    const conta = tempos.map((t, k) => (queimou[k] ? Infinity : (t ?? (queimou[1 - k] ? 0 : Infinity))))
+    resultado = { vencedor: conta[0] === conta[1] ? null : conta[0] < conta[1] ? 0 : 1, tempos }
+  } else {
+    const votos = [0, 0]
+    for (const v of Object.values(jogo.respostas)) votos[v]++
+    resultado = { vencedor: votos[0] === votos[1] ? null : votos[0] > votos[1] ? 0 : 1, votos }
+  }
+  const pontos = jogo.pontos.map((p, k) => p + (resultado.vencedor === k ? 1 : 0))
+  return { ...jogo, fase: "revelada", fecha: null, resultado, pontos }
+}
+
+/** The screen has shown the round: the phones may know it. A tied vote ends too: nobody dances twice for a tie. */
+export function mostrar(jogo) {
+  if (jogo?.fase !== "revelada") recusar("fase")
+  const acabou = jogo.pontos.some((p) => p >= jogo.ate) || jogo.tipo === "votacao"
+  return { ...jogo, fase: acabou ? "fim" : "placar" }
+}
+
+const falta = (jogo, agora) => (jogo.fecha ? Math.max(0, jogo.fecha - agora) : null)
+
+/** The game as the live's screen gets it. */
+export function paraOPalco(jogo, agora) {
+  if (!jogo) return null
+  const { id, nome, tipo, lutadores, ate, pontos, rodada, fase, resultado } = jogo
+  const responderam = Object.keys(jogo.respostas)
+  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), prontos: lutadores.map((l) => responderam.includes(l)), votos: tipo === "votacao" ? responderam.length : 0, resultado }
+}
+
+/** The game as `login`'s phone gets it. */
+export function paraOJogador(jogo, login, agora) {
+  if (!jogo) return null
+  const { id, nome, tipo, lutadores, ate, rodada, fase, resultado } = jogo
+  const mostrou = fase === "placar" || fase === "fim"
+  const pontos = mostrou || !resultado ? jogo.pontos : jogo.pontos.map((p, k) => p - (resultado.vencedor === k ? 1 : 0))
+  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), eu: lado(jogo, login), minha: jogo.respostas[login] ?? null, resultado: mostrou ? resultado : null }
+}

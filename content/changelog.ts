@@ -127,6 +127,14 @@ const media = (name: string, alt: string, { video = false, portrait = false } = 
  */
 export const UPCOMING: Upcoming[] = [
   {
+    id: "jogar-na-live",
+    status: "agora",
+    front: "comunidade",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Jogos pelo celular",
+    text: "Pedra, papel e tesoura, duelo de faroeste e batalha de dança: vocês jogam no celular e o resultado sai na live.",
+  },
+  {
     id: "celeste-videos",
     status: "ideia",
     front: "jogos",
