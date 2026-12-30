@@ -47,8 +47,11 @@ copy.
   Celeste's is the MuanlartinsLink mod (`scripts/celeste-mod/`, 127.0.0.1:8797), tried without the game through its
   stand-in (`filtros_teste.py celeste --jogo=celeste @entra:1 @dash:0.2 …`). The address goes in `?<game>-jogo=`,
   never `?<id>=` (the look's model: the look then never loads). In a test's HUD, "modelo ok" says the look loaded.
-- Portals: the linked pair (`portais`) and the six destinations (`portais/destinos.js`, module `trovao`) share the full-scene collapse. Check both turns
+- Portals: the linked pair (`portais`) and the six destinations (`portais/destinos.js`, module `trovao`) share the full-scene collapse. Only `surpresa` (Aleatório) is on the dock. Check both turns
   with `node --test scripts/portais.test.mjs`, then `trovao.html` for the random reveal, shoulder fit and powers. Pick a fixed destination there for repeated takes. The demo
   stays in the camera. Full-scene needs the Portais source and Filtros dock in OBS on the same local origin.
+- **A new shader is built before it's drawn** (`renderer.compileAsync`, nothing drawn until it resolves): one shader for
+  all six portal worlds took Windows 38 s with every OBS page frozen (2026-12-29). Keep noise in a texture, sample with
+  `textureLod` inside loops, and time it with a cold shader cache on Windows; WSL's headless browser doesn't show it.
 - Release: the filter goes into the roadmap's `filtros-na-camera` entry (README.md, "Release"), then a pull in the
   shared checkout, which serves OBS's pages.

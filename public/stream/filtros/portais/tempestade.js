@@ -1,11 +1,15 @@
 // Same coordinates as the portal gesture, in picture heights, y down.
 import { poderes } from "./poderes.js"
 import { universo } from "./universo.js"
+import { MAX } from "./relampagos.js"
 
-export const tempestade = /* glsl */ `
-vec3 cena(vec2 uv);
+// One shader per destination: `estilo` is a constant in it, so the other five powers
+// are left out of the build.
+export const tempestade = estilo => /* glsl */ `
+const int estilo = ${estilo};
+vec3 cena(vec2 uv) { return vec3(0.); } // only the collapse looks through it
 ` + universo + /* glsl */ `
-uniform sampler2D reino, uPlate, quadroAsgard;
+uniform sampler2D reino, uPlate;
 uniform vec3 uPlateFix;
 uniform float idade, descarga, uPlateOk;
 uniform bool mascara, vestir, cobrir;
@@ -44,17 +48,19 @@ vec3 arco(vec2 p, vec2 de, vec2 ate, float seed, float esp) {
   d /= esp;
   return vec3(.76,.93,1.)*exp(-d*710.)*1.85 + gelo*exp(-d*169.) + vec3(.07,.28,1.)*exp(-d*46.)*.42;
 }
-vec3 raio(vec2 p, vec2 de, vec2 ate, float seed, float esp) {
-  vec3 rgb = arco(p,de,ate,seed,esp);
-  for(int i=0;i<5;i++) {
-    float n = float(i);
-    float t = (12.+n*14.)/92.;
-    vec2 origem = percurso(de,ate,t,seed);
-    float lado = mod(n,2.)*2.-1.;
-    vec2 destino = origem + vec2(lado*(.068+.16*alea(vec2(n,seed))),.05+.15*alea(vec2(seed,n)));
-    rgb += arco(p,origem,destino,seed+n+3.,esp*.38)*.78;
+// The frame's arcs (relampagos.js), added up in the sky, on his body and on the strike.
+uniform vec4 arcoPontas[${MAX}], arcoJeito[${MAX}];
+uniform int arcos;
+vec3 noCeu = vec3(0.), noCorpo = vec3(0.), noGolpe = vec3(0.);
+void relampejar(vec2 p) {
+  for (int i=0;i<${MAX};i++) {
+    if (i>=arcos) break;
+    vec4 pontas = arcoPontas[i], jeito = arcoJeito[i];
+    vec3 luz = arco(p,pontas.xy,pontas.zw,jeito.x,jeito.y)*jeito.z;
+    if (jeito.w<.5) noCeu += luz;
+    else if (jeito.w<1.5) noCorpo += luz;
+    else noGolpe += luz;
   }
-  return rgb;
 }
 vec3 olhar(vec2 p, vec4 olho, vec2 eixo) {
   if (olho.z<.001 || olho.w<.001) return vec3(0.);
@@ -91,15 +97,9 @@ float forca() {
   if (estilo!=TROVAO) return faseP(descarga);
   return smoothstep(0.,.07,descarga)*(1.-smoothstep(.42,1.26,descarga));
 }
-// The lens and each flying fragment sample one pre-rendered frame.
-vec3 cena(vec2 uv) {
-  vec2 v = vec2(uv.x,1.-uv.y);
-  if (idade>=0. && volta<0.) return texture2D(quadroAsgard,v).rgb;
-  return texture2D(uCam,camUv(v)).rgb;
-}
 // Shoulder frame, with the chest and each pauldron lit as separate curved
 // surfaces. The chest projects ahead of the shoulders as he turns.
-vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float seed) {
+vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga) {
   vec2 dx = ombroD-ombroE;
   float w = length(dx);
   if (dx.x<.08 || w<.12) return cor;
@@ -152,31 +152,22 @@ vec3 couraca(vec3 cor, vec2 p, float pessoa, float poder, float carga, float see
     float reflexo = brilho(length(d)-.86*fract(tempo*.44),21.);
     return cor + matiz()*poder*visivel*pessoa*.18*reflexo*smoothstep(-.21,.05,q.y);
   }
-  vec3 arcos = vec3(0.);
-  for(int i=0;i<2;i++) {
-    float s = i==0 ? -1. : 1.;
+  vec3 luzes = noCorpo;
+  for (int i=0;i<2;i++) {
+    float s = float(i)*2.-1.;
     vec2 ombro = meio+base*vec2(s*.53,-.113);
-    vec2 ponta = meio+base*vec2(s*.695,.40);
-    float faisca = seed+13.*s;
-    float estalo = smoothstep(.0,.17,fract(tempo*2.2+s*.22))*(1.-smoothstep(.23,.89,fract(tempo*2.2+s*.22)));
-    float intensidade = energia*(.55+.65*estalo);
-    vec2 inicio = vestir ? joia : meio+base*vec2(s*.25,-.12);
-    vec2 ramo = percurso(inicio,ombro,52./92.,faisca);
-    arcos += intensidade*(arco(p,inicio,ombro,faisca,.95)
-      + arco(p,ramo,meio+base*vec2(s*.32,.27),faisca+4.,.56)*.77
-      + arco(p,ombro,ponta,faisca+1.,1.09)
-      + arco(p,ombro,meio+base*vec2(s*.74,.07),faisca+7.,.53)*.82);
-    arcos += gelo*exp(-length(p-ombro)/w*8.)*(.13+.22*intensidade);
-    if(carga>.001 && (alvo.x-meio.x)*s>=0.)
-      arcos += carga*arco(p,ombro,alvo,faisca+9.,1.16);
+    float fase = fract(tempo*2.2+s*.22);
+    float estalo = smoothstep(.0,.17,fase)*(1.-smoothstep(.23,.89,fase));
+    luzes += gelo*exp(-length(p-ombro)/w*8.)*(.13+.22*energia*(.55+.65*estalo));
   }
-  return cor+arcos*poder*livre*(1.-.8*mao);
+  return cor+luzes*poder*livre*(1.-.8*mao);
 }
 vec3 viagem(vec2 uv) {
   vec2 p = uv*tamanho;
   vec2 v = videoUV(p);
   vec3 cam = texture2D(uCam,camUv(v)).rgb;
   if (idade<0.) return cam;
+  if (estilo==TROVAO) relampejar(p);
   float abrir = smoothstep(.0,.38,idade);
   float expandir = smoothstep(.82,2.64,idade);
   float poder = smoothstep(1.38,2.45,idade);
@@ -201,8 +192,7 @@ vec3 viagem(vec2 uv) {
     float nevoa = poeira(p*4.2+vec2(tempo*.16,0.)) * poeira(p*10.+vec2(tempo*.09,0.));
     fundo += gelo*(luzCeu*(1.-uv.y)*(.25+nevoa) + nevoa*.31*smoothstep(.63,1.,uv.y));
     fundo += vec3(.57,.8,1.)*(chuva(p,.54)+chuva(p,.92))*.48;
-    float eco = .64*pow(max(0.,cos(tempo*1.62-.04)),48.);
-    if (eco>.01) fundo += eco*raio(p,vec2(1.38,-.04),vec2(1.49,.40),floor(tempo*.258+.5)+11.,.53);
+    fundo += noCeu;
   } else {
     vec2 vento = vec2(.07,-.075)*tempo;
     if (estilo==TEIA) fundo += vec3(.66,.52,1.)*(chuva(p,.62)+chuva(p,1.14))*.66;
@@ -256,8 +246,7 @@ vec3 viagem(vec2 uv) {
         }
       }
     }
-    float seed = floor(tempo*7.);
-    cor = couraca(cor,p,pessoa,poder,carga,seed);
+    cor = couraca(cor,p,pessoa,poder,carga);
     float lado = alvo.x<tamanho.x*.5 ? -1. : 1.;
     if (carga>.001 && estilo==TEIA) cor += tecer(p,lado);
     if (carga>.001 && estilo==ESCUDO) cor = lancar(cor,p,lado);
@@ -268,31 +257,43 @@ vec3 viagem(vec2 uv) {
     }
     if (carga>.001 && estilo==ARCANO) cor += selo(p-alvo);
     if (carga>.001 && estilo==TROVAO) {
-      vec2 origem = vec2(alvo.x+.14*lado,-.09);
-      cor += raio(p,origem,alvo,seed+2.,1.45)*carga;
+      cor += noGolpe;
       vec2 d = p-alvo;
       cor += (vec3(.75,.94,1.)*exp(-length(d)*54.)*3. + gelo*exp(-length(d)*11.)
               + gelo*exp(-abs(d.y)*290.-abs(d.x)*8.))*carga;
-      for (int i=0;i<6;i++) {
-        vec2 ponta = alvo+giro(float(i)*1.047+tempo*2.2)*vec2(.09+.03*sin(seed),0.);
-        cor += arco(p,alvo,ponta,seed+float(i),.62)*carga;
-      }
     }
     if (estilo==TROVAO || estilo==TEIA) cor += matiz()*chuva(p,1.54)*.21*poder;
   }
   return cor;
 }
+void main() { gl_FragColor = vec4(viagem(vec2(vUv.x,1.-vUv.y)),1.); }
+`
+
+// The black hole, the void and the way back, the same for every destination.
+export const buraco = /* glsl */ `
+uniform sampler2D quadroAsgard;
+uniform bool temQuadro;
+// The lens and each flying fragment sample one pre-rendered frame.
+vec3 cena(vec2 uv) {
+  vec2 v = vec2(uv.x,1.-uv.y);
+  if (temQuadro) return textureLod(quadroAsgard,v,0.).rgb;
+  return textureLod(uCam,camUv(v),0.).rgb;
+}
+` + universo + /* glsl */ `
 void main() {
   vec2 uv = vec2(vUv.x,1.-vUv.y);
-  if (queda>=0.) {
-    vec4 c = colapso(uv*tamanho);
-    gl_FragColor = vec4(mix(cena(uv),c.rgb,c.a),1.);
-  } else {
-    vec3 cor = viagem(uv);
-    // A dark outer edge keeps the line readable across the bright sky.
-    vec3 traco = riscar(uv*tamanho);
-    float forcaTraco = smoothstep(.02,.35,traco.r);
-    gl_FragColor = vec4(cor*(1.-.54*forcaTraco)+traco,1.);
-  }
+  vec4 c = colapso(uv*tamanho);
+  gl_FragColor = vec4(mix(cena(uv),c.rgb,c.a),1.);
+}
+`
+
+// The trail alone, over whatever is on screen. A dark outer edge keeps the
+// line readable across the bright sky (premultiplied: alpha is the darkening).
+export const risco = /* glsl */ `
+vec3 cena(vec2 uv) { return vec3(0.); }
+` + universo + /* glsl */ `
+void main() {
+  vec3 traco = riscar(vec2(vUv.x,1.-vUv.y)*tamanho);
+  gl_FragColor = vec4(traco,.54*smoothstep(.02,.35,traco.r));
 }
 `

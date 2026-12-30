@@ -43,6 +43,7 @@ import subprocess
 import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -280,6 +281,10 @@ def lista(dia=None, base=""):
     soltas = marcas(dia)
     saida = []
     feitos = prontos(dia)
+    # Measured together, once: one after the other, the 228 clips of 2026-12-29 took 6.6 s at each listing, with the
+    # pages waiting.
+    with ThreadPoolExecutor(8) as varios:
+        list(varios.map(duracao, [alvo for alvo, _ in feitos.values()]))
     todos = [(path.name, salvo, path) for path, salvo in clipes(dia)]
     todos += [(stem + ".mkv", salvo, None) for stem, (_, salvo) in feitos.items()
               if not any(n.startswith(stem + ".") for n, _, _ in todos)]
@@ -304,7 +309,17 @@ def lista(dia=None, base=""):
     return saida
 
 
+duracoes = {}  # (file, its date) → seconds: a clip's never changes, and a day has over 200
+
+
 def duracao(path):
+    chave = (str(path), path.stat().st_mtime_ns)
+    if duracoes.get(chave) is None:
+        duracoes[chave] = medir(path)
+    return duracoes[chave]
+
+
+def medir(path):
     saida = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(path)],
                            capture_output=True, text=True, timeout=15).stdout.strip()
     return round(float(saida), 2) if saida else None
