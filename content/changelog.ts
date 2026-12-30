@@ -711,6 +711,7 @@ export const SHIPPED: Shipped[] = [
     title: "Filtros na câmera",
     text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo e ganho um poder diferente em cada mundo.",
     news: [
+      { date: "2026-12-30", text: "O mímico leva torta na cara, esbugalha os olhos e chora até encher a tela" },
       { date: "2026-12-29", text: "O Absolute Cinema agora também fica ligado como filtro" },
       { date: "2026-12-27", text: "Portais desenhados com o dedo, com um poder diferente em cada mundo" },
       { date: "2026-12-27", text: "O seu personagem aparece inteiro no lugar da câmera e segue o meu rosto" },
@@ -731,6 +732,8 @@ export const SHIPPED: Shipped[] = [
       media("filtros-portais", "Dois portais dourados com uma galáxia no meio. Um buraco negro engole a cena do jogo e outro portal traz a live de volta.", { video: true }),
       media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
       media("filtros-torcedor", "O torcedor de jaqueta amarela e fone acena, pisca e bate palmas. A câmera se afasta e ele pula pra comemorar o gol.", { video: true }),
+      media("filtros-mimico-palhaco", "Luan de mímico num filme mudo em preto e branco, com nariz de palhaço vermelho e os dois olhos saltando para fora do rosto"),
+      media("filtros-mimico-torta", "Luan de mímico com a cara coberta de creme de torta, só os olhos arregalados e o nariz vermelho aparecendo"),
       media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),
       media("filtros-mimico-parede", "Luan de mímico atrás de uma parede invisível: um vidro com reflexos na diagonal entre ele e quem assiste"),
       media("filtros-grinch", "Luan de Grinch na câmera: o rosto verde no meio do pelo, os olhos amarelos e as luzes de Natal roubadas piscando no pescoço, com neve caindo", { video: true }),
