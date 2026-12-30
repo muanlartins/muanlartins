@@ -9,8 +9,8 @@
 // `aberto()`: whether the board is on screen (the keys and the painting stop otherwise). `fundo()`: what the projector
 // shows, drawn under the ink so he can point at it: null, or { imagem, texto } (an image, or a line saying what it is).
 import {
-  ALT, CHAVES, CORES, ENTRELINHA, ESPESSURAS, FONTES, IGUAL, LARG, MAX_JSON, PROJECAO, TEXTO,
-  acerta, caixaDe, carregarFonte, criarLousa, desfeita, emVolta, escalaDe, fonte, lerLousa, levar, movido, tamanhoDoTexto, vezes,
+  ALT, CHAVES, CHAVE_IMAGEM, CORES, ENTRELINHA, ESPESSURAS, FONTES, IGUAL, LARG, MAX_JSON, PROJECAO, TEXTO,
+  acerta, caixaDe, carregarFonte, criarLousa, desfeita, emVolta, escalaDe, fonte, lerLousa, levar, movido, quandoImagem, tamanhoDoTexto, vezes,
 } from "../lousa.js"
 
 const ESCALA = 0.75
@@ -56,6 +56,7 @@ export function montarEditor({ aberto, fundo }) {
 
   lousa.refazer(desenho.tracos)
   carregarFonte().then(redesenhar)
+  quandoImagem(redesenhar)
   function redesenhar() {
     lousa.refazer(desenho.tracos)
     sujo = true
@@ -210,6 +211,8 @@ export function montarEditor({ aberto, fundo }) {
   }
   function salvar(novo, { limpa, junta = null } = {}) {
     const antes = desenho.tracos
+    // the pictures behind the ink, whatever came first
+    if (novo.some((t) => t.t === "i")) novo = [...novo.filter((t) => t.t === "i"), ...novo.filter((t) => t.t !== "i")]
     if (!gravar(novo, limpa)) return false
     if (!(junta && junto?.nome === junta && Date.now() - junto.em < 900)) {
       passado.push(antes)
@@ -302,6 +305,7 @@ export function montarEditor({ aberto, fundo }) {
   const mexer = (m) => {
     atual = { mexe: { i: objetos().map((t) => [t.i, t.v ?? 0]), m } }
     sujo = true
+    mostrarOpcoes()
     enviarAtual()
   }
   const aplicarMexe = () => {
@@ -339,6 +343,75 @@ export function montarEditor({ aberto, fundo }) {
     const copias = objetos().map((t) => ({ ...movido(t, [1, 0, 0, 1, 44, 44]), i: novoId() }))
     if (copias.length && salvar([...desenho.tracos, ...copias])) escolher(copias.map((t) => t.i))
   }
+
+  // ---------- pictures: Ctrl+V, or picked from a file ----------
+  const LADO = 1280 // a picture's longest side as kept (pixels): plenty for the board on the live
+  const PESO = 450_000 // and its most characters: OBS's pages share ~5 MB of storage
+  const aoLado = (img, w, h) => {
+    const c = document.createElement("canvas")
+    c.width = Math.max(1, Math.round(w))
+    c.height = Math.max(1, Math.round(h))
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height)
+    return c
+  }
+  /** Forgets the stored pictures no drawing uses: `tudo`, those only kept for undoing too. */
+  function faxina(tudo = false) {
+    const usadas = new Set([desenho.tracos, ...(tudo ? [] : [...passado, ...futuro])].flat().map((t) => t.im))
+    for (const k of Object.keys(localStorage)) if (k.startsWith(CHAVE_IMAGEM) && !usadas.has(k.slice(CHAVE_IMAGEM.length))) localStorage.removeItem(k)
+  }
+  faxina()
+  function guardarImagem(im, dados) {
+    for (const tentativa of [0, 1]) {
+      try {
+        localStorage.setItem(CHAVE_IMAGEM + im, dados)
+        return true
+      } catch {
+        if (!tentativa) faxina(true)
+      }
+    }
+    return false
+  }
+  let mouse = null // where it last was on the board: what's pasted lands there
+  async function colarImagem(arquivo) {
+    const url = URL.createObjectURL(arquivo)
+    const img = new Image()
+    img.src = url
+    const abriu = await img.decode().then(() => true, () => false)
+    URL.revokeObjectURL(url)
+    const lw = img.naturalWidth, lh = img.naturalHeight
+    if (!abriu || !lw || !lh) return aviso("Não consegui abrir essa imagem.")
+    let k = Math.min(1, LADO / Math.max(lw, lh))
+    let dados = aoLado(img, lw * k, lh * k).toDataURL("image/webp", 0.85)
+    for (let i = 0; i < 6 && dados.length > PESO; i++) dados = aoLado(img, lw * (k *= 0.8), lh * k).toDataURL("image/webp", 0.75)
+    const im = novoId()
+    if (!guardarImagem(im, dados)) return aviso("Não cabe mais imagem: apaga alguma do quadro e tenta de novo.")
+    if (atual?.t === "x") terminarTexto(true)
+    // about half the board at most, whole on it, round the mouse
+    const e = Math.min(1, (LARG * 0.5) / lw, (ALT * 0.62) / lh)
+    const w = Math.round(lw * e), h = Math.round(lh * e)
+    const [mx, my] = mouse ?? [LARG / 2, ALT / 2]
+    const p = [Math.max(20, Math.min(LARG - w - 20, mx - w / 2)), Math.max(20, Math.min(ALT - h - 20, my - h / 2))].map(Math.round)
+    const t = { i: novoId(), t: "i", im, p, d: [w, h] }
+    if (!salvar([...desenho.tracos, t])) return
+    usar({ t: "v" })
+    escolher([t.i])
+  }
+  addEventListener("paste", (ev) => {
+    if (!aberto() || gesto) return
+    const arquivo = [...(ev.clipboardData?.files ?? [])].find((f) => f.type.startsWith("image/"))
+    const noCampo = /^(INPUT|TEXTAREA)$/.test(ev.target?.tagName ?? "")
+    // (text copied from Word and the like brings a picture of itself along: in a field it's the text he wants)
+    if (!arquivo || (noCampo && (ev.target !== campo || ev.clipboardData.types.includes("text/plain")))) return
+    ev.preventDefault()
+    colarImagem(arquivo)
+  })
+  $("imagem").addEventListener("click", () => $("arquivo").click())
+  $("arquivo").addEventListener("change", () => {
+    const [arquivo] = $("arquivo").files
+    $("arquivo").value = ""
+    mouse = null
+    if (arquivo) colarImagem(arquivo)
+  })
 
   // ---------- the mouse ----------
   const noQuadro = (ev) => {
@@ -423,7 +496,7 @@ export function montarEditor({ aberto, fundo }) {
   }
   tela.addEventListener("pointermove", (ev) => {
     mostrarPincel(ev)
-    const [x, y] = noQuadro(ev)
+    const [x, y] = (mouse = noQuadro(ev))
     if (!gesto) return mostrarCursor(x, y)
     const { tipo, de } = gesto
     if (!gesto.andou && tipo !== "caneta" && tipo !== "nova") {
@@ -524,7 +597,10 @@ export function montarEditor({ aberto, fundo }) {
   }
   tela.addEventListener("pointerup", soltar)
   tela.addEventListener("pointercancel", soltar)
-  tela.addEventListener("pointerleave", () => ($("pincel").style.display = "none"))
+  tela.addEventListener("pointerleave", () => {
+    $("pincel").style.display = "none"
+    mouse = null
+  })
   tela.addEventListener("dblclick", (ev) => {
     if (ferramenta.t !== "v") return
     const o = noAlvo(...noQuadro(ev))
@@ -686,6 +762,7 @@ export function montarEditor({ aberto, fundo }) {
   }
   function comEstilo(t, mudou) {
     const n = { ...t }
+    if (t.t === "i") return n
     if (mudou.c !== undefined) n.c = mudou.c
     if (mudou.fo !== undefined && t.t === "x") n.fo = mudou.fo
     if (mudou.w !== undefined) {
@@ -699,8 +776,9 @@ export function montarEditor({ aberto, fundo }) {
     const marcar = (e, sim) => e.setAttribute("aria-pressed", String(sim))
     ;[...ferrEl.children].forEach((b, i) => marcar(b, FERRAMENTAS[i].id === ferramenta.t))
     const igual = (chave, padrao) => {
-      if (!alvos.length) return padrao
-      const v = new Set(alvos.map((t) => t[chave] ?? 0))
+      const comTinta = alvos.filter((t) => t.t !== "i")
+      if (!comTinta.length) return alvos.length ? null : padrao
+      const v = new Set(comTinta.map((t) => t[chave] ?? 0))
       return v.size === 1 ? [...v][0] : null
     }
     const c = igual("c", ferramenta.c), w = igual("w", ferramenta.w)
@@ -711,7 +789,7 @@ export function montarEditor({ aberto, fundo }) {
     for (const id of ["menor", "maior"]) $(id).disabled = !alvos.length
     for (const id of ["duplicar", "apagar"]) $(id).disabled = !escolhidos.size
     const textos = alvos.filter((t) => t.t === "x")
-    const so = alvos.length === 1 ? alvos[0] : null
+    const so = alvos.length === 1 ? comoEsta(alvos[0]) : null
     $("medida").textContent = !so ? "" : so.t === "x" ? String(Math.round(tamanhoDoTexto(so) * escalaDe(so.m))) : `${Math.round(escalaDe(so.m) * 100)}%`
     $("letra").disabled = !(textos.length || ferramenta.t === "x")
     const fo = textos.length ? (textos[0].fo ?? 0) : ferramenta.fo
@@ -723,7 +801,7 @@ export function montarEditor({ aberto, fundo }) {
         : escolhidos.size
           ? "Arrasta pra mover, puxa a quina ou gira a roda do mouse pra mudar o tamanho, a bolinha pra girar. Setas empurram, Delete apaga."
           : {
-              v: "Clica numa coisa pra pegar, ou arrasta em volta de várias. Dois cliques num texto pra reescrever.",
+              v: "Clica numa coisa pra pegar, ou arrasta em volta de várias. Dois cliques num texto pra reescrever. Ctrl+V cola imagem.",
               g: "Segura o botão e desenha. Com Shift, uma linha reta.",
               x: "Clica onde começa, ou num texto pra reescrever.",
             }[ferramenta.t] ?? "Arrasta de um canto ao outro. Com Shift, sai certinho."

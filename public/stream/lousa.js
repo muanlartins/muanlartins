@@ -19,6 +19,9 @@
 // A stroke: { i: id, t: "g" | "a" | "x" | "f", c: colour (CORES), w: size (ESPESSURAS), p: [x0, y0, x1, y1, …] } and,
 // for text, `s` (the text, its lines apart by \n; `p` is where its first baseline starts) and `fo` (FONTES; 0 without);
 // for a shape (`f`), `f`: "l" line, "s" arrow, "r" rectangle, "o" ellipse, from one corner (or end) of `p` to the other.
+// A picture pasted on it (Luan, 2026-12-29: "a imagem com Ctrl + V") is `t: "i"`: `p` its top left, `d` its [w, h] and
+// `im` where its data is, a storage key of its own (`aula:imagem:<im>`, a data URL), so the drawing stays light. The
+// pictures come first on the list: what he writes is always over them.
 // Since 2026-12-29 (Luan: "melhores manipulações do texto (crescer, diminuir, reposicionar, etc)") each is an object
 // the dock can edit (aula/editor.js): `m`, a canvas transform [a, b, c, d, e, f] it's drawn through (so nothing is
 // lost however many times it's resized), and `v`, new on every edit, which tells a redraw from the same drawing.
@@ -244,6 +247,28 @@ export const movido = (t, m) => ({ ...t, m: curta(vezes(m, t.m ?? IGUAL)), v: Da
 export const tamanhoDoTexto = (t) => TEXTO[t.w] ?? TEXTO[1]
 export const linhasDe = (t) => String(t.s ?? "").split("\n")
 
+// ---------- the pictures ----------
+export const CHAVE_IMAGEM = "aula:imagem:"
+const imagens = new Map() // im → { img, pronta }
+const aoChegarImagem = new Set()
+/** Calls `fn` whenever a picture is ready to be drawn: whoever has it on their board draws the board again. */
+export const quandoImagem = (fn) => aoChegarImagem.add(fn)
+function imagemDe(im) {
+  const tem = imagens.get(im)
+  if (tem) return tem.pronta ? tem.img : null
+  const dados = localStorage.getItem(CHAVE_IMAGEM + im)
+  // (not remembered as missing: it may still be on its way from the dock)
+  if (!dados?.startsWith("data:image/")) return null
+  const nova = { img: new Image(), pronta: false }
+  imagens.set(im, nova)
+  nova.img.onload = () => {
+    nova.pronta = true
+    for (const fn of aoChegarImagem) fn()
+  }
+  nova.img.src = dados
+  return null
+}
+
 let regua = null
 const medir = (texto, px, qual) => {
   regua ??= tela(1, 1).getContext("2d")
@@ -258,6 +283,7 @@ export function caixaDe(t) {
     const w = Math.max(px * 0.3, ...ls.map((l) => medir(l, px, t.fo)))
     return [t.p[0] - px * 0.08, t.p[1] - px * 0.78, w + px * 0.16, px * (1.08 + (ls.length - 1) * ENTRELINHA)]
   }
+  if (t.t === "i") return [t.p[0], t.p[1], t.d[0], t.d[1]]
   const m = (ESPESSURAS[t.w] ?? ESPESSURAS[1]) * 0.4
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity
   for (let i = 0; i < t.p.length; i += 2) {
@@ -276,7 +302,7 @@ export function acerta(t, x, y, folga) {
   const f = folga / escalaDe(m)
   const [bx, by, bw, bh] = caixaDe(t)
   if (lx < bx - f || ly < by - f || lx > bx + bw + f || ly > by + bh + f) return false
-  if (t.t === "x") return true
+  if (t.t === "x" || t.t === "i") return true
   let p = t.p
   if (t.t === "f" && (t.f === "r" || t.f === "o")) {
     const [ax, ay, cx, cy] = p
@@ -313,6 +339,13 @@ export function desenharTraco(g, t, k = 1) {
   g.save()
   g.setTransform(k, 0, 0, k, 0, 0)
   if (t.m) g.transform(...t.m)
+  if (t.t === "i") {
+    const img = imagemDe(t.im)
+    g.imageSmoothingQuality = "high"
+    if (img) g.drawImage(img, t.p[0], t.p[1], t.d[0], t.d[1])
+    g.restore()
+    return
+  }
   if (t.t === "a") {
     const w = (ESPESSURAS[t.w] ?? ESPESSURAS[1]) * 3.4
     g.lineCap = g.lineJoin = "round"
@@ -525,6 +558,14 @@ export function criarLousa(escala = 1) {
     } else if (atual?.p?.length) vivos = [atual]
     if (!vivos?.length) return giz
     const ids = new Set(vivos.map((t) => t.i))
+    if (vivos.some((t) => t.t === "i")) {
+      // a picture on the move stays behind the ink: the whole drawing in its order
+      const por = new Map(vivos.map((t) => [t.i, t]))
+      gVivo.setTransform(1, 0, 0, 1, 0, 0)
+      gVivo.clearRect(0, 0, w, h)
+      for (const t of tracos) desenharTraco(gVivo, por.get(t.i) ?? t, escala)
+      return vivo
+    }
     gVivo.globalCompositeOperation = "copy"
     gVivo.drawImage(tracos.some((t) => ids.has(t.i)) ? semEles(ids) : giz, 0, 0)
     gVivo.globalCompositeOperation = "source-over"

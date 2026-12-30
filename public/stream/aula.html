@@ -338,7 +338,7 @@
       import { corDoTime, natal as dezembro, vestir } from "./torcedor3d/vestir.js"
       import { criarConteudo } from "./cinema/tela.js"
       import { LANCHE, RARIDADES, construirLanche, sortearLanche, tamanhoDe } from "./merenda.js"
-      import { LARG, ALT, CORES, CHAVES, BRANCO, criarLousa, lerLousa, lerJson, carregarFonte, pontaDe, PROJECAO, TEXTO, desenharTraco, fonte } from "./lousa.js"
+      import { LARG, ALT, CORES, CHAVES, BRANCO, criarLousa, lerLousa, lerJson, carregarFonte, pontaDe, quandoImagem, PROJECAO, TEXTO, desenharTraco, fonte } from "./lousa.js"
 
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const NATALINO = params.has("natal") || dezembro()
@@ -1631,6 +1631,12 @@
       })
       // The sponge's wipe: rows across the board, top to bottom.
       let limpeza = null
+      // a pasted picture decoded: drawn in its place
+      quandoImagem(() => {
+        if (limpeza) return
+        lousa.refazer(lousa.tracos())
+        lousaSuja = true
+      })
       addEventListener("storage", (ev) => {
         if (ev.key === CHAVES.lousa) {
           const novo = lerLousa()
