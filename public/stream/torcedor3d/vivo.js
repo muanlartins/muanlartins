@@ -39,6 +39,8 @@ const DE_PE = new Set(["andar", "em_pe", "levantar", "sentar", "debrucado", "mir
   "boxe_guarda", "boxe_guarda_2", "boxe_jab", "boxe_direto", "boxe_gancho", "boxe_upper", "boxe_corpo", "boxe_um_dois", "boxe_tres",
   "boxe_tres_2", "boxe_gancho_direto", "boxe_corpo_upper", "boxe_gancho_d", "boxe_upper_2", "boxe_direto_2", "boxe_bloqueio", "boxe_esquiva", "boxe_pendulo",
   "apanhar_cabeca", "apanhar_peito", "apanhar_forte", "nocaute", "levantar_do_chao"])
+/** A scene's own standing moves (kit.js's juntarMovimentos). */
+export const emPe = (nomes) => nomes.forEach((n) => DE_PE.add(n))
 // and the seated ones (Quaternius's sitting idle and talk): placed by their hips, as Codex's `sentado`, on the seat
 // a scene gives them (scripts/criador.test.mjs keeps DE_PE and this together equal to the file)
 export const SENTADOS = new Set(["sentado_quieto", "sentado_falando", "sentado_comendo", "sentado_pegando", "sentado_jogando", "deitado"])

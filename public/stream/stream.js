@@ -369,6 +369,57 @@ function carga(ar) {
 }
 
 /**
+ * Waits for the Cortina to be on the screen before a heavy page starts its 3D (2026-12-29): the work takes over the GPU
+ * process every page shares, and the Cortina, told in time to close, couldn't draw a frame for 2 s, the bare scene
+ * showing meanwhile. 1.5 s from the page's start at most (no Cortina, or a reload with the scene on); outside OBS,
+ * nothing to wait for.
+ */
+function cortinaFechada() {
+  if (!window.obsstudio) return Promise.resolve()
+  return new Promise((ok) => {
+    const ver = (texto) => {
+      try {
+        const e = JSON.parse(texto || "null")
+        // (from before the page opened too: the browser may take longer to start than the Cortina to close)
+        if (e?.fase === "fechada" && Date.now() - e.em < 5000) ok()
+      } catch {}
+    }
+    addEventListener("storage", (e) => e.key === "cortina:estado" && ver(e.newValue))
+    ver(localStorage.getItem("cortina:estado"))
+    setTimeout(ok, Math.max(0, 1500 - performance.now()))
+  })
+}
+
+/**
+ * A 3D page's screen held until its shaders are built (2026-12-29). Drawn while it loads, each new material's shader is
+ * built on the spot, and asking OBS's browser for it stops the one GPU process every page shares: opening the Aula froze
+ * the Cortina, the stand and the camera filters with it, up to 9 s in a row. So `render` (three.js's) draws nothing on the
+ * screen (its render targets go on) until the page calls what this returns, `await acender([cena, camera], …)`, once
+ * all is in: the shaders are built in the background, then it draws. Under the Cortina nobody sees the wait. 27 s from
+ * here it draws anyway.
+ */
+function segurarDesenho(render) {
+  const desenhar = render.render
+  const soltar = () => (render.render = desenhar)
+  const limite = setTimeout(soltar, 27000)
+  render.render = (cena, camera) => {
+    if (render.getRenderTarget() !== null) return desenhar.call(render, cena, camera)
+    // what drawing leaves behind and the pages read: where everything is
+    cena.updateMatrixWorld()
+    if (camera.parent === null) camera.updateMatrixWorld()
+  }
+  return async (...pares) => {
+    try {
+      await Promise.race([Promise.all(pares.map(([cena, camera]) => render.compileAsync(cena, camera))), new Promise((ok) => setTimeout(ok, 10000))])
+    } catch {
+      // a lost context: the first frames build them
+    }
+    clearTimeout(limite)
+    soltar()
+  }
+}
+
+/**
  * Snow falling on `el` (a Klein ground, inside its clip): flakes near and far, swaying as they fall, at 30 a
  * second, only while the page is shown. They settle along the bottom into a bank, as on the site
  * (components/site/december.tsx), which grows with the Christmas goal (2026-12-01): a dusting with the goal empty,

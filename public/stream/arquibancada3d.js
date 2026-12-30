@@ -47,14 +47,28 @@ import { acordar, bytes, comPersonagem, FOTO, fonte, personagemDe, soltar } from
 import { torcedorDe } from "./torcedor3d/antigo.js"
 import { vestir } from "./torcedor3d/vestir.js"
 import { ehReceita } from "./torcedor3d/elenco.js"
-import { ITENS, MIGALHAS, TIPOS, VENDEDORES, desenharBandeja, desenharGrito, desenharItem, desenharVoltoJa, desenharZzz } from "./arquibancada-vida.js"
+import {
+  ACHOCOLATADO, DOCUMENTOS, ITENS, SABORES, TIPOS, VENDEDORES, bebida, desenharBandeja, desenharBigode, desenharBola, desenharDocumento, desenharGrito,
+  desenharItem, desenharTimtim, desenharVoltoJa, desenharZzz, migalhasDe, saborDe, tipoDe,
+} from "./arquibancada-vida.js"
+import { SEQUENCIAS, posesDe, quadroDe } from "./torcedor3d/sequencias.js"
 
 const POSES = ["parado", "cima", "aceno", "palmas", "triste", "pisca"]
 // A made-to-measure character also looks at its neighbours (whoever talks at the rail, a vendor passing): those two
-// come with the seat's pictures. The rest of the life's poses are baked only for whoever is about to use them.
+// come with the seat's pictures. Everything else they do is a sequence (torcedor3d/sequencias.js: a few pictures along
+// one of the kit's clips), baked one by one: the cheers and the slump ahead, quietly, the rest when about to be used.
 const POSES_DE_PERSONAGEM = [...POSES, "olhaD", "olhaE"]
-const POSES_DA_VIDA = ["conversaD", "conversaE", "riD", "riE", "segura", "morde", "telefone", "telefone2", "nervoso", "emburrado", "dorme", "espreguica", "anda0", "anda1", "anda2", "anda3"]
-const POSES_DO_VENDEDOR = ["parado", "aceno", "anda0", "anda1", "anda2", "anda3"]
+const POSES_DO_VENDEDOR = ["parado", "brinde#4", ...posesDe("anda")]
+/** What each thing somebody does needs baked before it starts. */
+const PRECISA = {
+  telefone: () => ["telefone"], conversa: (v) => (v.lado > 0 ? ["conversaD", "riD"] : ["conversaE", "riE"]), come: () => ["morde"],
+  dorme: () => ["dorme", "espreguica"], espreguica: () => ["espreguica"], olhando: () => ["olhando"], nervoso: () => ["nervoso"],
+  emburrado: () => ["emburrado"], fora: () => ["anda"], ri: (v) => [v.lado > 0 ? "riD" : "riE"], brinde: () => ["morde", "brinde"], pede: () => ["brinde"],
+}
+/** A celebration (the profile's `fes`) as a sequence; the handstand has none (the picture itself turns over). */
+const FILME_DA_FESTA = { pula: "pula", danca: "danca", gira: "gira", acena: "acena", palmas: "palmas", bananeira: "pula" }
+// A step of a walk's cycle, in units along the row: ten pictures for two strides.
+const PASSO_DO_FILME = 0.32
 // The Christmas Pix's elves, a character's (personagem.js's `elfo_*`), in the whole-body frame at the bust's scale: a
 // character's `inteiro` is 0.55 m in boneco.js's 5.3 units, its `corpo` 1.06 m in 3.8
 const POSES_DE_ELFO = ["elfo_parado", "elfo_vibra", "elfo_cima", ...[0, 1, 2, 3].flatMap((i) => [`elfo_anda${i}`, `elfo_carrega${i}`])]
@@ -358,7 +372,9 @@ export function criarArquibancada(tela, opcoes = {}) {
       // Pictures: { fotos, px, feito }; zoom: the talker's sharper aceno and cima.
       assento: null, zoom: null, animar, chegou: null, saiu: null, mov: null, x: null, pe: null, alvo: null,
       // The stand's life: what they're doing now, its pictures (baked when first needed) and what waits for them.
-      vida: null, vidaFotos: null, querVida: 0, usouVida: 0, pendente: null, prop: null,
+      vida: null, seqs: new Map(), querSeqs: new Map(), pendente: null, barrado: false, bigode: null, rebate: null,
+      // Nobody moves in step: each one's own pace and delay, and whether a goal against sends their hands to their head.
+      ritmo: 0.88 + 0.26 * acaso(n + 0.7), atraso: 260 * acaso(n + 0.35), maos: acaso(n + 0.9) < 0.4, antes: null, troca: null,
       // Breath: 3.4 to 5 s a cycle at its own phase; first blink somewhere in the first 6 s.
       folego: (2 * Math.PI) / (3400 + 1600 * acaso(n)), fase: 2 * Math.PI * acaso(n + 0.5), pisca: performance.now() + 6000 * acaso(n + 0.25), corte: null,
     }
@@ -390,8 +406,7 @@ export function criarArquibancada(tela, opcoes = {}) {
     f.assento = null
     soltar(elfos.get(f)?.fotos)
     elfos.delete(f)
-    soltar(f.vidaFotos?.fotos)
-    f.vidaFotos = null
+    largarSeqs(f)
     largarVida(f)
     largarZoom(f)
     for (let i = falas.length - 1; i >= 0; i--) if (falas[i].f === f) falas.splice(i, 1)
@@ -404,7 +419,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       b += bytes(f.assento?.fotos)
       b += bytes(f.zoom?.fotos)
       b += bytes(elfos.get(f)?.fotos)
-      b += bytes(f.vidaFotos?.fotos)
+      for (const q of f.seqs.values()) b += bytes(q.fotos)
     }
     for (const v of vendedores.values()) b += bytes(v.assento?.fotos)
     medidas.bytes = b
@@ -552,21 +567,56 @@ export function criarArquibancada(tela, opcoes = {}) {
   let clima = { tenso: false, replay: false, nosso: null }
   let emburrarEm = 0
   let proximaVida = 0
+  let bola = null // the beach ball: { x, y, r, alvo, em, ms, … }
+  let proximaBolaEm = 0
+  let bolaSozinhaEm = performance.now() + 240000 + Math.random() * 240000
+  const timtins = [] // glasses touching: { a, b, em }
+  const gritos = [] // words over a fan's head: { f, texto, em, ate }
   const voos = [] // snacks flying from the tray to a hand: { item, de: { x, y }, f, em, ms }
   const migalhas = [] // a goal's snacks flying apart: { x, y, vx, vy, cor, r, em }
-  const OCIOSOS = new Set(["telefone", "conversa", "dorme", "espreguica", "fora", "come", "pede"])
+  const OCIOSOS = new Set(["telefone", "conversa", "dorme", "espreguica", "fora", "come", "pede", "olhando", "documento"])
+  const MORDIDA = 1350 // ms of a bite or a sip, the hand up and down included
   const PASSOS = 95 // px a second, walking along the row
   // The channel's own fan says the tips: it stays put.
   const temVida = (f) => VIDA && !f.canal && ehReceita(f.personagem)
-  const vidaPronta = (f) => !!f.vidaFotos && f.vidaFotos.feito === f.versao
-  const fotoDe = (f, pose) => fotosDe(f)?.[pose] ?? (vidaPronta(f) ? f.vidaFotos.fotos[pose] : null) ?? null
+  // Their sequences: each baked on its own ({ fotos, px, feito, usou }), kept while used, let go after a while unused.
+  const seqDe = (f, nome) => {
+    const q = f.seqs.get(nome)
+    return q?.feito === f.versao ? q : null
+  }
+  const prontas = (f, nomes) => nomes.every((n) => seqDe(f, n))
+  function largarSeqs(f) {
+    for (const q of f.seqs.values()) soltar(q.fotos)
+    f.seqs.clear()
+    f.querSeqs.clear()
+  }
+  function fotoDe(f, pose) {
+    const i = pose.indexOf("#")
+    return (i < 0 ? fotosDe(f)?.[pose] : seqDe(f, pose.slice(0, i))?.fotos[pose]) ?? null
+  }
+  /** Shows sequence `nome` at `ms`, when they have it (`m.pose`); false leaves the still pictures to do. */
+  function filme(m, f, nome, ms) {
+    const q = seqDe(f, nome)
+    if (!q) return false
+    q.usou = performance.now()
+    m.pose = `${nome}#${quadroDe(nome, ms)}`
+    return true
+  }
+  /** A picture of it by how far in, 0…1 (a move the stand times itself: a wave, a hand going up). */
+  function filmeEm(m, f, nome, t) {
+    const q = seqDe(f, nome)
+    if (!q) return false
+    q.usou = performance.now()
+    m.pose = `${nome}#${Math.round(entre(t, 0, 1) * (SEQUENCIAS[nome].n - 1))}`
+    return true
+  }
   const eventoAtivo = (agora) => !!evento && agora - evento.em < evento.ms + 600
   const sorte = (a, b) => a + Math.random() * (b - a)
-  function quererVida(f) {
-    if (vidaPronta(f)) return
-    f.querVida ||= performance.now()
+  function quererSeqs(f, nomes) {
+    for (const n of nomes) if (!seqDe(f, n) && !f.querSeqs.has(n)) f.querSeqs.set(n, performance.now())
     acordar()
   }
+  const precisa = (vida) => PRECISA[vida?.tipo]?.(vida) ?? []
   /** Free to start something: seated, pictured for a while, doing nothing else, not at the rail. */
   const livre = (f, agora) =>
     !f.vida && !f.pendente && !f.mov && f.saiu == null && !f.morto && foco?.f !== f && !emprestados.has(f.login) && !!fotosDe(f) && f.chegou != null && agora - f.chegou > 4000 && temVida(f)
@@ -589,8 +639,8 @@ export function criarArquibancada(tela, opcoes = {}) {
     const agora = performance.now()
     f.pendente = { vida, par, vidaDoPar, ate: agora + 12000 }
     if (par) par.pendente = { espera: f, ate: agora + 12000 }
-    quererVida(f)
-    if (par) quererVida(par)
+    quererSeqs(f, precisa(vida))
+    if (par) quererSeqs(par, precisa(vidaDoPar))
     comecarPendente(f, agora)
     return true
   }
@@ -603,30 +653,33 @@ export function criarArquibancada(tela, opcoes = {}) {
       if (p.par?.pendente?.espera === f) p.par.pendente = null
       return
     }
-    if (!vidaPronta(f) || (p.par && !vidaPronta(p.par))) return
+    if (!prontas(f, precisa(p.vida)) || (p.par && !prontas(p.par, precisa(p.vidaDoPar)))) return
     f.pendente = null
     const dura = p.vida.ms ?? 0
     f.vida = { ...p.vida, em: agora, ate: dura ? agora + dura : p.vida.ate ?? Infinity }
-    f.usouVida = agora
     if (p.par) {
       p.par.pendente = null
       p.par.vida = { ...p.vidaDoPar, par: f, em: agora, ate: f.vida.ate }
-      p.par.usouVida = agora
       f.vida.par = p.par
     }
   }
   /** Ends what someone is doing (and their partner's, in a chat). */
   function largarVida(f) {
     const par = f.vida?.par
+    const antes = f.vida?.tipo
     f.vida = null
     f.pendente = null
+    if (f.bigode && !f.bigode.caiu && !["pede", "documento"].includes(antes)) f.bigode = null
     f.seguraEm = f.propEm = null
     if (par && par.vida?.par === f) par.vida = null
   }
   function acabar(f, agora) {
     const v = f.vida
     largarVida(f)
-    f.usouVida = agora
+    // A glass raised comes back down to be drunk.
+    if (v.tipo === "brinde" && v.volta) f.vida = { ...v.volta, em: v.volta.em + (agora - v.em), ate: Math.max(agora + 6000, v.volta.ate + (agora - v.em)) }
+    // The last sip with the false moustache on takes it off.
+    if (v.tipo === "come") f.bigode = null
     // Dozing ends with a neighbour's nudge and a stretch.
     if (v.tipo === "dorme") {
       const q = vizinho(f, 1) ?? vizinho(f, -1)
@@ -644,15 +697,17 @@ export function criarArquibancada(tela, opcoes = {}) {
       const v = f.vida
       if (!v || v.tipo === "fora") continue
       if (tipo === "gol" || tipo === "lados") {
-        if (v.tipo === "come" && f.propEm) {
-          const cores = MIGALHAS[v.item] ?? MIGALHAS.pipoca
+        if ((v.tipo === "come" || v.tipo === "brinde") && f.propEm) {
+          const cores = migalhasDe(v.item)
           for (let i = 0; i < 16; i++)
             migalhas.push({ x: f.propEm.x, y: f.propEm.y, vx: (Math.random() - 0.5) * 220, vy: -180 - Math.random() * 220, cor: cores[i % cores.length], r: 2 + Math.random() * 2.5, em: agora + Math.random() * 120 })
         }
         largarVida(f)
-      } else if (["dorme", "nervoso", "conversa", "telefone", "pede"].includes(v.tipo)) largarVida(f)
+      } else if (["dorme", "nervoso", "conversa", "telefone", "pede", "olhando", "ri", "brinde", "joia"].includes(v.tipo)) largarVida(f)
     }
     if (tipo === "deles") emburrarEm = agora + 3600
+    // A goal sends the beach ball off, high.
+    if (bola && !bola.fim) largarBola(agora, tipo === "gol" || tipo === "lados")
   }
 
   // The vendors: four characters of the kit with their trays (arquibancada-vida.js's VENDEDORES), baked like any fan.
@@ -682,24 +737,44 @@ export function criarArquibancada(tela, opcoes = {}) {
   function trabalhoDaVida(quieto) {
     if (!VIDA) return null
     for (const v of vendedores.values()) if (v.quer && !vendedorPronto(v)) return trabalhoDoVendedor(v)
+    if (quieto) return trabalhoQuieto()
     let alvo = null
-    for (const f of sentados) if (f.querVida && !vidaPronta(f) && f.saiu == null && fotosDe(f) && (!alvo || f.querVida < alvo.querVida)) alvo = f
-    if (alvo) {
-      const f = alvo
-      const v = f.versao
-      const px = arranjo.px
-      return {
-        look: lookPara(f), poses: POSES_DA_VIDA, px, valido: vale(f, v),
-        guardar(fotos) {
-          soltar(f.vidaFotos?.fotos)
-          f.vidaFotos = { fotos, px, feito: v }
-          f.querVida = 0
-          f.usouVida = performance.now()
-          contar()
-        },
+    let nome = null
+    let desde = Infinity
+    for (const f of sentados) {
+      if (!f.querSeqs.size || f.saiu != null || !fotosDe(f)) continue
+      for (const [n, em] of f.querSeqs) {
+        if (seqDe(f, n)) f.querSeqs.delete(n)
+        else if (em < desde) [alvo, nome, desde] = [f, n, em]
       }
     }
-    if (!quieto || sentados.length < 2) return null
+    return alvo && trabalhoDaSeq(alvo, nome)
+  }
+  function trabalhoDaSeq(f, nome) {
+    const v = f.versao
+    const px = arranjo.px
+    return {
+      look: lookPara(f), poses: posesDe(nome), px, valido: vale(f, v),
+      guardar(fotos) {
+        soltar(f.seqs.get(nome)?.fotos)
+        f.seqs.set(nome, { fotos, px, feito: v, usou: performance.now() })
+        f.querSeqs.delete(nome)
+        contar()
+      },
+    }
+  }
+  // With nothing more pressing: everyone's cheers and slump (a goal comes with no warning), one move for the whole stand
+  // before the next, then the vendors; a move baked at a size too far from today's again.
+  const daFesta = (f) => [FILME_DA_FESTA[f.base.fes] ?? "pula", "pula", f.maos ? "maos_na_cabeca" : "triste", "palmas"]
+  function trabalhoQuieto() {
+    for (let i = 0; i < 4; i++)
+      for (const f of sentados) {
+        if (!fotosDe(f) || f.saiu != null || !temVida(f)) continue
+        const nome = daFesta(f)[i]
+        const q = seqDe(f, nome)
+        if (!q || q.px < arranjo.px * 0.87 || q.px > arranjo.px * 1.35) return trabalhoDaSeq(f, nome)
+      }
+    if (sentados.length < 2) return null
     for (const tipo of TIPOS) {
       const v = vendedorDe(tipo)
       if (!vendedorPronto(v)) return trabalhoDoVendedor(v)
@@ -707,21 +782,32 @@ export function criarArquibancada(tela, opcoes = {}) {
     return null
   }
 
-  /** Someone from the chat: a snack (its vendor comes to them), the bathroom or a nap. */
-  function pedirVida(f, tipo) {
+  /** What a vendor's customer gets: the juice of the flavour asked for (or any), the rest as it is. */
+  const itemDe = (tipo, texto) => {
+    if (tipo !== "suco") return tipo
+    const sabores = Object.keys(SABORES)
+    return `suco:${saborDe(texto) ?? sabores[Math.floor(Math.random() * sabores.length)]}`
+  }
+  /** Someone from the chat: a snack (its vendor comes to them; `de`: whose treat it is), the bathroom, a nap, a toast, the ball. */
+  function pedirVida(f, tipo, { texto = "", de = null } = {}) {
     if (f.vida?.tipo === "fora") return false
     f.pediuEm = performance.now()
+    if (tipo === "bola") return jogarBola(f)
+    if (tipo === "brinde") return brindar(f)
     if (ITENS[tipo]) {
-      quererVida(f)
+      quererSeqs(f, ["brinde", "morde"])
+      if (tipo === "cerveja") quererSeqs(f, ["nega"])
+      const pedidoDele = { f, item: itemDe(tipo, texto), de }
       const adiante = vendedor && vendedor.tipo === tipo && (f.x - vendedor.x) * vendedor.sentido > arranjo.passoX * 0.6
       if (adiante) {
-        if (!vendedor.compradores.some((c) => c.f === f)) vendedor.compradores.push({ f, feito: false })
+        if (!vendedor.compradores.some((c) => c.f === f)) vendedor.compradores.push({ ...pedidoDele, feito: false })
         return true
       }
       const pedido = filaVendedores.find((p) => p.tipo === tipo)
       if (pedido) {
-        if (!pedido.compradores.includes(f)) pedido.compradores.push(f)
-      } else if (filaVendedores.length < 4) filaVendedores.push({ tipo, compradores: [f] })
+        if (!pedido.compradores.some((c) => c.f === f)) pedido.compradores.push(pedidoDele)
+      } else if (filaVendedores.length < 5) filaVendedores.push({ tipo, compradores: [pedidoDele] })
+      else return false
       vendedorDe(tipo).quer = !vendedorPronto(vendedorDe(tipo))
       acordar()
       return true
@@ -734,10 +820,119 @@ export function criarArquibancada(tela, opcoes = {}) {
   }
   const sairDoLugar = (f) => ({ tipo: "fora", fase: "indo", x: f.x, lado: f.x < W / 2 ? -1 : 1, traz: Math.random() < 0.45 ? "refri" : null, ate: Infinity })
 
+  // Whoever has a glass in hand raises it, starting from who asked (someone empty-handed gets a soda for it), the nearer
+  // ones first; two side by side touch glasses.
+  function brindar(f, so = null) {
+    const agora = performance.now()
+    if (f.mov || foco?.f === f || f.vida?.tipo === "brinde" || ["pede", "documento"].includes(f.vida?.tipo)) return false
+    const comCopo = (q) => q.vida?.tipo === "come" && bebida(q.vida.item) && q.saiu == null && foco?.f !== q
+    const mesa = [f, ...(so ?? sentados.filter((q) => q !== f && comCopo(q)))]
+    if (!comCopo(f)) {
+      largarVida(f)
+      f.vida = { tipo: "come", item: "refri", em: agora, ate: agora + sorte(20000, 30000), passo: sorte(2600, 4200), fase: 0 }
+    }
+    for (const q of mesa) {
+      quererSeqs(q, ["brinde", "morde"])
+      const espera = Math.min(900, (Math.abs(q.x - f.x) / arranjo.passoX) * 90)
+      q.vida = { tipo: "brinde", item: q.vida.item, volta: q.vida, em: agora, espera, ate: agora + espera + 3000 }
+    }
+    // Where two raised glasses meet: between neighbours.
+    const fila = [...mesa].sort((a, b) => a.x - b.x)
+    for (let i = 1; i < fila.length; i++)
+      if (fila[i].x - fila[i - 1].x < arranjo.passoX * 1.4) timtins.push({ a: fila[i - 1], b: fila[i], em: agora + 900 })
+    gritar(f, mesa.length > 1 ? "Saúde!" : "Um brinde!")
+    // Alone with it, whoever is beside looks.
+    if (mesa.length === 1) for (const lado of [1, -1]) olharPara(vizinho(f, lado), -lado, 2600)
+    return true
+  }
+  const olharPara = (q, lado, ms) => {
+    const agora = performance.now()
+    if (q && livre(q, agora)) q.vida = { tipo: "olha", lado, em: agora, ate: agora + ms }
+  }
+  /** A word over somebody's head, as the vendors' calls. */
+  const gritar = (f, texto, ms = 2200) => {
+    const agora = performance.now()
+    gritos.push({ f, texto, em: agora, ate: agora + ms })
+    if (gritos.length > 3) gritos.shift()
+  }
+
+  // The beach ball (Luan, 2026-12-29: more going on in the stand): batted along the row from head to head, low over
+  // them (the match is right above), a dozen touches and off one end. One at a time; never in a tight end.
+  function jogarBola(f) {
+    const agora = performance.now()
+    if (bola || clima.tenso || eventoAtivo(agora) || sentados.length < 3 || agora < proximaBolaEm) return false
+    const r = entre(0.62 * arranjo.k, 13, 24)
+    f.rebate = { em: agora, ate: agora + 700 }
+    bola = { r, x: f.x, y: alturaDaBola(f, r), de: f, sentido: f.x < W / 2 ? 1 : -1, toques: 0, max: 9 + Math.floor(Math.random() * 6), giro: 0, fim: false, ultimos: [f] }
+    lancar(agora + 260)
+    proximaBolaEm = agora + 90000
+    return true
+  }
+  // Where it's hit: over the head, where a cheer's hands reach.
+  const alturaDaBola = (f, r) => f.pe - (4.35 + 0.35) * arranjo.k - r * 0.6
+  function lancar(em) {
+    const b = bola
+    const p = arranjo.passoX
+    if (b.toques >= b.max) return largarBola(em, false)
+    if (Math.random() < 0.22) b.sentido *= -1
+    const pode = (q) => !b.ultimos.includes(q) && q.saiu == null && fotosDe(q) && q.vida?.tipo !== "fora" && q.vida?.tipo !== "documento" && foco?.f !== q && !emprestados.has(q.login)
+    const alcance = (sentido) => sentados.filter((q) => pode(q) && (q.x - b.x) * sentido > 0 && Math.abs(q.x - b.x) < p * 4.5 + 40)
+    let quem = alcance(b.sentido)
+    if (!quem.length) {
+      b.sentido *= -1
+      quem = alcance(b.sentido)
+    }
+    if (!quem.length) return largarBola(em, false)
+    const f = quem[Math.floor(Math.random() * quem.length)]
+    const dx = Math.abs(f.x - b.x)
+    Object.assign(b, { x0: b.x, y0: b.y, alvo: f, em, ms: 640 + entre(dx * 1.6, 0, 520), alto: 24 + entre(dx * 0.12, 0, 34), bateu: false })
+  }
+  function largarBola(agora, alto) {
+    const b = bola
+    const s = b.x < W / 2 ? -1 : 1
+    Object.assign(b, { fim: true, x0: b.x, y0: b.y, em: agora, vx: alto ? s * 160 : s * 230, vy: alto ? -430 : -210 })
+  }
+  function voarBola(agora, dt) {
+    const b = bola
+    if (!b) return
+    b.giro += (dt / 1000) * b.sentido * 3.4
+    if (agora < b.em) return
+    if (b.fim) {
+      const s = (agora - b.em) / 1000
+      b.x = b.x0 + b.vx * s
+      b.y = b.y0 + b.vy * s + 330 * s * s
+      if (b.y > H + 40 || b.x < -60 || b.x > W + 60) {
+        bola = null
+        proximaBolaEm = agora + 60000
+      }
+      return
+    }
+    const f = b.alvo
+    if (f.morto || f.saiu != null) return largarBola(agora, false)
+    const t = entre((agora - b.em) / b.ms, 0, 1)
+    b.x = b.x0 + (f.x - b.x0) * t
+    b.y = b.y0 + (alturaDaBola(f, b.r) - b.y0) * t - 4 * b.alto * t * (1 - t)
+    // Their hands go up in time to meet it.
+    if (!b.bateu && b.ms - (agora - b.em) < 330) {
+      b.bateu = true
+      f.rebate = { em: agora, ate: agora + 700 }
+      if (f.vida?.par) largarVida(f)
+      else if (["dorme", "telefone", "olhando"].includes(f.vida?.tipo)) largarVida(f)
+    }
+    if (t >= 1) {
+      b.toques++
+      b.ultimos = [f, ...b.ultimos].slice(0, 2)
+      lancar(agora)
+    }
+  }
+
   // Each frame: the walkers (to the bathroom and back, the vendor); about once a second, who starts or ends something.
   function viver(agora, dt) {
     if (!VIDA) return
     andarVendedor(agora, dt)
+    voarBola(agora, dt)
+    for (let i = gritos.length - 1; i >= 0; i--) if (agora > gritos[i].ate || gritos[i].f.morto) gritos.splice(i, 1)
+    for (let i = timtins.length - 1; i >= 0; i--) if (agora > timtins[i].em + 500) timtins.splice(i, 1)
     for (const f of sentados) if (f.vida?.tipo === "fora") andarFora(f, agora, dt)
     for (let i = voos.length - 1; i >= 0; i--) {
       const v = voos[i]
@@ -746,8 +941,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       const f = v.f
       if (f.morto || f.saiu != null || f.vida?.tipo === "fora") continue
       largarVida(f)
-      f.vida = { tipo: "come", item: v.item, em: agora, ate: agora + sorte(24000, 42000), passo: sorte(2600, 4200), fase: Math.random() * 3000 }
-      f.usouVida = agora
+      f.vida = { tipo: "come", item: v.item, em: agora, ate: agora + sorte(24000, 42000), passo: sorte(2600, 4200), fase: Math.random() * 1200 }
     }
     if (agora < proximaVida) return
     proximaVida = agora + 900
@@ -755,11 +949,14 @@ export function criarArquibancada(tela, opcoes = {}) {
       if (f.pendente) comecarPendente(f, agora)
       if (f.vida && f.vida.tipo !== "fora" && agora >= f.vida.ate) acabar(f, agora)
       // Pictures nobody used for a while go (they come back in a second when needed).
-      if (f.vidaFotos && !f.vida && !f.pendente && !f.querVida && agora - f.usouVida > 150000) {
-        soltar(f.vidaFotos.fotos)
-        f.vidaFotos = null
-        contar()
-      }
+      // (never the ones a goal needs at once)
+      if (!f.vida && !f.pendente)
+        for (const [nome, q] of f.seqs)
+          if (agora - q.usou > 120000 && !f.querSeqs.has(nome) && !(q.feito === f.versao && daFesta(f).includes(nome))) {
+            soltar(q.fotos)
+            f.seqs.delete(nome)
+            contar()
+          }
     }
     if (eventoAtivo(agora)) return
     const n = sentados.length
@@ -782,10 +979,23 @@ export function criarArquibancada(tela, opcoes = {}) {
     if (!vendedor && !filaVendedores.length && agora >= proximoVendedorEm && n >= 2) {
       const tipo = TIPOS[Math.floor(Math.random() * TIPOS.length)]
       const compradores = []
-      for (let i = Math.random() < 0.5 ? 1 : 2; i > 0 && livres.length; i--) compradores.push(um())
-      compradores.forEach(quererVida)
+      for (let i = Math.random() < 0.5 ? 1 : 2; i > 0 && livres.length; i--) compradores.push({ f: um(), item: itemDe(tipo, ""), de: null })
+      for (const c of compradores) quererSeqs(c.f, tipo === "cerveja" ? ["brinde", "morde", "nega"] : ["brinde", "morde"])
       filaVendedores.push({ tipo, compradores, sozinho: true })
       proximoVendedorEm = agora + sorte(110000, 190000)
+    }
+    // The beach ball turns up by itself every now and then, and two neighbours with a glass each may touch them.
+    if (agora >= bolaSozinhaEm && n >= 6 && livres.length) {
+      bolaSozinhaEm = agora + sorte(480000, 840000)
+      jogarBola(um())
+    }
+    if (Math.random() < 0.035) {
+      const f = sentados.find((q) => q.vida?.tipo === "come" && bebida(q.vida.item) && !q.brindou && vizinho(q, 1)?.vida?.tipo === "come" && bebida(vizinho(q, 1).vida.item))
+      if (f) {
+        f.brindou = true
+        setTimeout(() => (f.brindou = false), 60000)
+        brindar(f, [vizinho(f, 1)])
+      }
     }
     // Something of their own: a few at a time.
     let ocupados = 0
@@ -795,11 +1005,12 @@ export function criarArquibancada(tela, opcoes = {}) {
     const f = um()
     const quieto = agora - ultimoAgito > 150000
     const alguemFora = sentados.some((q) => q.vida?.tipo === "fora" || q.pendente?.vida?.tipo === "fora")
-    const escolhas = [["telefone", 2], ["conversa", 3], ["espreguica", 1], ["dorme", quieto ? 1.5 : 0.2], ["banheiro", alguemFora || n < 3 ? 0 : 0.6]]
+    const escolhas = [["telefone", 2], ["conversa", 3], ["olhando", 3], ["espreguica", 1], ["dorme", quieto ? 1.5 : 0.2], ["banheiro", alguemFora || n < 3 ? 0 : 0.6]]
     let r = Math.random() * escolhas.reduce((s, [, p]) => s + p, 0)
     const tipo = escolhas.find(([, p]) => (r -= p) < 0)?.[0] ?? "telefone"
     if (tipo === "telefone") pendurar(f, { tipo, ms: sorte(10000, 20000), passo: sorte(1300, 2200), fase: Math.random() * 3000 })
-    else if (tipo === "espreguica") pendurar(f, { tipo, ms: 2400 })
+    else if (tipo === "espreguica") pendurar(f, { tipo, ms: 2600 })
+    else if (tipo === "olhando") pendurar(f, { tipo, ms: 2550 })
     else if (tipo === "dorme") pendurar(f, { tipo, ms: sorte(22000, 40000) })
     else if (tipo === "banheiro") pendurar(f, sairDoLugar(f))
     else {
@@ -825,7 +1036,6 @@ export function criarArquibancada(tela, opcoes = {}) {
       const falta = f.x - v.x
       if (Math.abs(falta) <= passo + 1) {
         largarVida(f)
-        f.usouVida = agora
         if (v.traz) f.vida = { tipo: "come", item: v.traz, em: agora, ate: agora + sorte(15000, 26000), passo: sorte(2600, 4200), fase: 0 }
       } else v.x += Math.sign(falta) * passo
     }
@@ -844,14 +1054,15 @@ export function criarArquibancada(tela, opcoes = {}) {
         return
       }
       filaVendedores.shift()
-      const compradores = pedido.compradores.filter((f) => !f.morto && f.saiu == null)
+      const compradores = pedido.compradores.filter(({ f }) => !f.morto && f.saiu == null)
       if (!compradores.length && !pedido.sozinho) return
-      const meio = compradores.length ? compradores.reduce((s, f) => s + f.x, 0) / compradores.length : Math.random() * W
+      const meio = compradores.length ? compradores.reduce((s, { f }) => s + f.x, 0) / compradores.length : Math.random() * W
       const sentido = meio < W / 2 ? 1 : -1
-      vendedor = { tipo: pedido.tipo, v, x: sentido > 0 ? -70 : W + 70, sentido, compradores: compradores.map((f) => ({ f, feito: false })), parada: null, grito: null, proximoGrito: agora + 900, andou: 0 }
+      vendedor = { tipo: pedido.tipo, v, x: sentido > 0 ? -70 : W + 70, sentido, compradores: compradores.map((c) => ({ ...c, feito: false })), parada: null, grito: null, proximoGrito: agora + 900, andou: 0 }
       return
     }
     const vd = vendedor
+    if (vd.parada?.conferir) conferir(vd, agora)
     if (vd.parada && agora < vd.parada.ate) return
     vd.parada = null
     if (eventoAtivo(agora) && evento.tipo !== "ola") return
@@ -875,13 +1086,26 @@ export function criarArquibancada(tela, opcoes = {}) {
       if (d < arranjo.passoX * 3.5 && f.vida?.tipo !== "pede" && !f.mov && foco?.f !== f) {
         if (f.vida?.par) largarVida(f)
         f.vida = { tipo: "pede", em: agora, ate: agora + 9000 }
+        // Turned away last time: back as somebody else.
+        if (vd.tipo === "cerveja" && f.barrado) f.bigode = { em: agora }
       }
-      if (d <= 0) {
+      // One seat short of them, so who's buying shows beside the vendor, not behind.
+      if (d <= arranjo.passoX * 0.95) {
         c.feito = true
+        // At the rail talking, or in the middle of a move: they get it without the ID.
+        if (vd.tipo === "cerveja" && f.vida?.tipo === "pede") {
+          const disfarce = !!f.bigode
+          const passa = Math.random() < (disfarce ? 0.6 : 0.55)
+          const lista = disfarce ? DOCUMENTOS.disfarce : passa ? DOCUMENTOS.passa : DOCUMENTOS.barra
+          const [titulo, linha] = lista[Math.floor(Math.random() * lista.length)]
+          vd.parada = { em: agora, ate: agora + 6200, f, conferir: { titulo, linha, passa, disfarce, de: c.de } }
+          vd.grito = { texto: "Documento, por favor!", em: agora, ate: agora + 1350 }
+          f.vida = { tipo: "documento", em: agora, ate: agora + 5200, passa }
+          break
+        }
         vd.parada = { ate: agora + 1300, f }
-        vd.x = f.x
-        const { x, y } = bandejaDe(vd)
-        voos.push({ item: vd.tipo, de: { x, y }, f, em: agora + 250, ms: 520 })
+        entregar(vd, f, c.item, agora + 250)
+        if (c.de) cortesia(vd, c.de, agora)
         if (f.vida?.tipo === "pede") f.vida.ate = agora + 900
         break
       }
@@ -890,6 +1114,49 @@ export function criarArquibancada(tela, opcoes = {}) {
       vendedor = null
       // One of their own accord never right after another.
       proximoVendedorEm = Math.max(proximoVendedorEm, agora + 75000)
+    }
+  }
+  /** The snack on its way from the tray to them. */
+  function entregar(vd, f, item, em) {
+    const { x, y } = bandejaDe(vd)
+    voos.push({ item, de: { x, y }, f, em, ms: 520 })
+  }
+  /** Somebody else's treat: the vendor says whose, and whoever paid gives a thumbs up. */
+  function cortesia(vd, de, agora) {
+    vd.grito = { texto: `Cortesia de ${de.nome}!`, em: agora, ate: agora + 3000 }
+    vd.proximoGrito = agora + 6500
+    if (de.morto || de.saiu != null || !livre(de, agora)) return
+    de.pediuEm = agora
+    if (seqDe(de, "joia")) de.vida = { tipo: "joia", em: agora, ate: agora + 1500 }
+  }
+  // The ID check, by the time since the vendor stopped: the card goes up over their head, a look at it, the stamp, and
+  // the beer, or the consolation with both neighbours laughing. (desenharConferencia draws the card.)
+  const CARTAO_EM = 1350
+  const CARIMBO_EM = 3200
+  const DECIDE_EM = 4000
+  function conferir(vd, agora) {
+    const { conferir: d, f, em } = vd.parada
+    if (f.morto || f.saiu != null || f.vida?.tipo !== "documento") {
+      // Gone, or a goal: no check.
+      vd.parada = null
+      return
+    }
+    const t = agora - em
+    if (t >= CARIMBO_EM && !d.carimbado) {
+      d.carimbado = true
+      if (!d.passa && f.bigode) f.bigode.caiu = agora
+    }
+    if (t < DECIDE_EM || d.decidido) return
+    d.decidido = true
+    f.barrado = !d.passa
+    vd.grito = { texto: d.passa ? (d.disfarce ? "Bigode de respeito. Pode passar!" : "Pode passar!") : "Toma um achocolatado!", em: agora + 200, ate: agora + 2400 }
+    vd.proximoGrito = agora + 6500
+    entregar(vd, f, d.passa ? "cerveja" : ACHOCOLATADO, agora + 650)
+    if (d.de && d.passa) setTimeout(() => cortesia(vd, d.de, performance.now()), 2000)
+    if (d.passa) return
+    for (const lado of [1, -1]) {
+      const q = vizinho(f, lado)
+      if (q && livre(q, agora)) pendurar(q, { tipo: "ri", lado: -lado, ms: 2400 })
     }
   }
   /** Where the vendor's tray is (its top middle), and the vendor's head (the top of it), in the canvas' pixels. */
@@ -924,7 +1191,17 @@ export function criarArquibancada(tela, opcoes = {}) {
   }
 
   // Their own celebration, `d` ms in: the 2D fan's five (and clapping), with the 3D's arms.
-  function festa(m, d, fes, k) {
+  // A character plays it as its clip (sequencias.js); whoever has no pictures of it yet, or a drawn-from-a-sheet
+  // character, as before, the still poses taking turns.
+  function festa(m, d, fes, k, f = null) {
+    if (f && fes !== "bananeira") {
+      // A couple of turns, then up and down like the rest.
+      const nome = fes === "gira" && d * f.ritmo > 1850 ? "pula" : FILME_DA_FESTA[fes] ?? "pula"
+      if (filme(m, f, nome, d * f.ritmo)) {
+        if (nome === "palmas") m.dy = -Math.abs(Math.sin(d / 170)) * 3
+        return
+      }
+    } else if (f && d >= 2200 && filme(m, f, "pula", d * f.ritmo)) return
     if (fes === "acena") {
       m.pose = Math.floor(d / 240) % 4 === 3 ? "cima" : "aceno"
       if (!menos) m.rot = Math.sin(d / 110) * 0.09
@@ -952,23 +1229,24 @@ export function criarArquibancada(tela, opcoes = {}) {
     const t = agora - evento.em
     if (evento.tipo === "lados") {
       if (t > evento.ms) return
-      if (f.lado === evento.ganha) return festa(m, t - Math.abs(x - evento.x0) * 0.6, f.base.fes, k)
+      if (f.lado === evento.ganha) return comemorar(m, t - Math.abs(x - evento.x0) * 0.6 - f.atraso, f, k)
       if (f.lado) {
         const d = entre(t / 300, 0, 1) * entre((evento.ms - t) / 300, 0, 1)
         if (d > 0.2) {
-          m.pose = "triste"
+          if (!lamentar(m, f, t, evento.ms)) m.pose = "triste"
           m.sombra = true
         }
         m.dy = 6 * d
         return
       }
       // Neither side's: a few claps.
-      if (t > 400 && t < 2600) m.pose = Math.floor((t + x * 3) / 240) % 2 ? "palmas" : "parado"
+      if (t > 400 + f.atraso && t < 2600 && !filme(m, f, "palmas", t * f.ritmo)) m.pose = Math.floor((t + x * 3) / 240) % 2 ? "palmas" : "parado"
       return
     }
     if (evento.tipo === "ola") {
       const d = evento.x0 == null ? (t - x * 1.9) / 480 : (t - Math.abs(x - evento.x0) * 1.4) / 640
       if (d > 0 && d < 1) {
+        if (filmeEm(m, f, "pula", d)) return
         m.pose = "cima"
         m.dy = menos ? 0 : -14 * Math.sin(d * Math.PI)
       }
@@ -978,27 +1256,47 @@ export function criarArquibancada(tela, opcoes = {}) {
       const fim = evento.ms
       const d = entre((t - x * 0.25) / 300, 0, 1) * entre((fim - t) / 300, 0, 1)
       if (d > 0.2) {
-        m.pose = "triste"
+        if (!lamentar(m, f, t - x * 0.25 - f.atraso, fim - x * 0.25 - f.atraso)) m.pose = "triste"
         m.sombra = true
       }
       m.dy = 6 * d
       return
     }
     if (evento.tipo === "defesa") {
-      const d = t - x * 0.25
-      if (d >= 0 && d < 560) {
+      const d = t - x * 0.25 - f.atraso * 0.4
+      if (d >= 0 && d < 620) {
+        if (filmeEm(m, f, "pula", d / 620)) return
         m.pose = "cima"
         m.dy = menos ? 0 : -16 * Math.sin((Math.PI * d) / 560)
       }
       return
     }
-    const d = t - x * 0.6
+    const d = t - x * 0.6 - f.atraso
     if (d < 0 || t > evento.ms) return
-    festa(m, d, f.base.fes, k)
+    comemorar(m, d, f, k)
+  }
+  // The party: their own celebration, then whatever their arms still have in them (jumping or clapping, not all alike).
+  function comemorar(m, d, f, k) {
+    if (d < 0) return
+    const minha = f.base.fes === "danca" ? 2880 / f.ritmo : 2300
+    if (d < minha || !seqDe(f, "pula")) return festa(m, d, f.base.fes, k, f)
+    const vez = Math.floor((d - minha) / 1100 + f.atraso / 90) % 3
+    if (!filme(m, f, vez === 2 && seqDe(f, "palmas") ? "palmas" : "pula", (d - minha) * f.ritmo)) festa(m, d, f.base.fes, k, f)
+  }
+  /** Theirs: the head going down, or the hands to it, and back up at the end. */
+  function lamentar(m, f, t, ate) {
+    const nome = f.maos ? "maos_na_cabeca" : "triste"
+    return filmeEm(m, f, nome, Math.min(t / 420, (ate - t) / 380))
   }
 
   // Someone's own move from the chat.
   function mexer(m, mv, d, f, k) {
+    // (the talker at the rail is drawn from other pictures: no sequences there)
+    if (f && !m.fixo) {
+      if (mv.tipo === "pula" && filme(m, f, "pula", d)) return
+      if (mv.tipo === "danca" && filme(m, f, "danca", d)) return
+      if (mv.tipo === "tchau" && filme(m, f, "acena", d)) return
+    }
     if (mv.tipo === "pula") {
       m.pose = "cima"
       if (!menos) m.dy = -18 * Math.abs(Math.sin((Math.PI * d) / 700))
@@ -1007,7 +1305,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       if (menos) return
       m.rot = Math.sin((2 * Math.PI * d) / 900) * 0.17
       m.dy = -5 * Math.abs(Math.sin((2 * Math.PI * d) / 900))
-    } else if (mv.tipo === "comemora") festa(m, d, f.base.fes, k)
+    } else if (mv.tipo === "comemora") festa(m, d, f.base.fes, k, m.fixo ? null : f)
     else if (mv.tipo === "tchau") {
       // A wave goodbye: the hand up, swaying, a little hop at the start.
       m.pose = d < 260 || Math.floor(d / 900) % 4 === 3 ? "cima" : "aceno"
@@ -1023,6 +1321,9 @@ export function criarArquibancada(tela, opcoes = {}) {
     if (f.mov && agora >= f.mov.ate) f.mov = null
     if (f.mov) mexer(m, f.mov, agora - f.mov.em, f, k)
     else if (evento) agitar(m, x, agora, f, k)
+    if (f.rebate && agora >= f.rebate.ate) f.rebate = null
+    // The beach ball coming: both hands up to it.
+    if (m.pose === "parado" && !f.mov && f.rebate && !filmeEm(m, f, "pula", (agora - f.rebate.em) / 700)) m.pose = "cima"
     // The life between the moments: what they're doing, or a look at whoever talks at the rail or the vendor passing.
     if (m.pose === "parado" && !f.mov && f.vida) poseDaVida(m, f, agora)
     else if (m.pose === "parado" && !f.mov) olhar(m, f)
@@ -1052,38 +1353,61 @@ export function criarArquibancada(tela, opcoes = {}) {
     const t = agora - v.em
     if (v.tipo === "telefone") {
       // Mirrored: the hand at their cheek would sit under the rank's emblem, which is on the seat's left.
-      m.pose = Math.floor((t + v.fase) / v.passo) % 3 === 2 ? "telefone2" : "telefone"
+      filme(m, f, "telefone", t + v.fase)
       m.prop = { item: "celular", mao: "R" }
       m.espelho = true
     } else if (v.tipo === "conversa") {
       // Taking turns: the one talking turned to the other, the other listening; both laughing at the end.
       const L = v.lado > 0 ? "D" : "E"
       const fala = Math.floor(t / v.turno) % 2 === (v.primeiro ? 0 : 1)
-      m.pose = v.ate - agora < 1500 ? `ri${L}` : fala ? `conversa${L}` : `olha${L}`
+      if (v.ate - agora < 1700) filme(m, f, `ri${L}`, t)
+      else if (fala) filme(m, f, `conversa${L}`, t)
+      else m.pose = `olha${L}`
     } else if (v.tipo === "come") {
-      // Held at the chest, now and then to the mouth (popcorn: the box stays low in the other hand, a few to the mouth).
-      const ciclo = (t + v.fase) % v.passo
-      const morde = ciclo > v.passo - 700
-      const mordido = entre(t / Math.max(1, v.ate - v.em), 0, 1) * 0.85
-      m.pose = morde ? "morde" : "segura"
-      // (A bite of popcorn: the box stays where it was held, a few kernels go up in the other hand.)
-      m.prop = morde && v.item === "pipoca" ? { item: "grao", mao: "R", caixa: { item: "pipoca", mordido } } : { item: v.item, mao: morde ? "R" : "ambas", mordido }
+      // Held at the chest, now and then to the mouth, held there a moment, and back down (the arm goes all the way).
+      const ciclo = ((t + v.fase) % v.passo) - (v.passo - MORDIDA)
+      const sobe = ciclo < 0 ? 0 : Math.min(1, ciclo / 380, (MORDIDA - ciclo) / 380)
+      filmeEm(m, f, "morde", sobe)
+      m.prop = { item: v.item, mao: "R", sobe, mordido: entre(t / Math.max(1, v.ate - v.em), 0, 1) * 0.85 }
+    } else if (v.tipo === "brinde") {
+      const d = t - v.espera
+      const total = v.ate - v.em - v.espera
+      const sobe = suave(0, 1, Math.min(d / 420, (total - d) / 420))
+      filmeEm(m, f, "brinde", sobe)
+      m.prop = { item: v.item, mao: "R", ergue: sobe, mordido: entre((v.em - v.volta.em) / Math.max(1, v.volta.ate - v.volta.em), 0, 1) * 0.85 }
+      if (sobe === 1) m.dy = -Math.abs(Math.sin(d / 260)) * 2.5
+    } else if (v.tipo === "documento") {
+      // The card up for the vendor to see, down once it's stamped; turned away, a no with the head.
+      const sobe = suave(0, 1, Math.min((t - 900) / 400, (CARIMBO_EM + 500 - t) / 350))
+      if (t > CARIMBO_EM + 500 && !v.passa) filme(m, f, "nega", t - CARIMBO_EM - 500)
+      else {
+        filmeEm(m, f, "brinde", sobe)
+        if (sobe > 0.35) m.prop = { item: "documento", mao: "R", ergue: sobe }
+      }
     } else if (v.tipo === "dorme") {
-      m.pose = "dorme"
+      filme(m, f, "dorme", t)
       m.zzz = true
-    } else if (v.tipo === "nervoso") {
-      // Biting their nails, mirrored as the phone (their hand would hide under the emblem).
-      m.pose = Math.floor((t + v.fase) / 1800) % 3 === 2 ? "parado" : "nervoso"
-      m.espelho = m.pose === "nervoso"
+    } else if (v.tipo === "espreguica") filmeEm(m, f, "espreguica", Math.min(t / 700, (v.ate - agora) / 500))
+    else if (v.tipo === "nervoso") {
+      // Biting their nails, mirrored as the phone (their hand would hide under the emblem): up, a while there, down.
+      const c = (t + v.fase) % 5400
+      filmeEm(m, f, "nervoso", Math.min(c / 350, (4100 - c) / 350))
+      m.espelho = true
     }
-    else if (v.tipo === "pede") m.pose = "aceno"
+    else if (v.tipo === "pede") {
+      // The hand straight up, swaying a little (the still wave's arm went across the neighbour's face).
+      if (!filmeEm(m, f, "brinde", suave(0, 1, t / 380) * (0.92 + 0.08 * Math.cos(t / 170)))) m.pose = "aceno"
+    }
     else if (v.tipo === "olha") m.pose = v.lado > 0 ? "olhaD" : "olhaE"
-    else if (v.tipo === "aplaude") m.pose = Math.floor((t + v.fase) / 230) % 2 ? "palmas" : "cima"
-    else m.pose = v.tipo // espreguica, emburrado
-    if (!fotoDe(f, m.pose)) {
+    else if (v.tipo === "ri") filme(m, f, v.lado > 0 ? "riD" : "riE", t)
+    else if (v.tipo === "aplaude") {
+      if (!filme(m, f, "palmas", (t + v.fase) * f.ritmo)) m.pose = Math.floor((t + v.fase) / 230) % 2 ? "palmas" : "cima"
+    } else filme(m, f, v.tipo, t) // emburrado, olhando, joia
+    if (m.pose === "parado" || !fotoDe(f, m.pose)) {
       m.pose = "parado"
       m.prop = null
       m.zzz = false
+      m.espelho = false
     }
   }
   // Whoever is near the talker at the rail turns to them, and whoever the vendor is passing to the vendor.
@@ -1274,7 +1598,18 @@ export function criarArquibancada(tela, opcoes = {}) {
 
   const fotosDe = (f) => f.assento?.fotos ?? null
 
+  /** Everything of theirs baked again. */
+  function refazer(f) {
+    largarSeqs(f)
+    largarZoom(f)
+    soltar(f.assento?.fotos)
+    f.assento = f.troca = f.antes = null
+    contar()
+    acordar()
+  }
   function desenharFoto(foto, x, pe, k, m) {
+    // (a dead picture has no size, and drawing it throws)
+    if (!foto.img.width) return
     const w = FOTO.inteiro.w * k
     const h = FOTO.inteiro.h * k
     const ex = w / foto.W
@@ -1301,6 +1636,19 @@ export function criarArquibancada(tela, opcoes = {}) {
     g.restore()
   }
 
+  // From one move to another: the last picture of the one before fades over the new one in a blink, so arms don't jump.
+  const FUSAO = 110
+  function fundir(f, foto, x, k, m, agora) {
+    const grupo = m.pose === "pisca" ? "parado" : m.pose.split("#")[0]
+    if (menos) return
+    if (f.antes && f.antes.grupo !== grupo) f.troca = { ...f.antes, em: agora }
+    const t = f.troca && (agora - f.troca.em) / FUSAO
+    // (a picture let go meanwhile has no size)
+    if (t != null && t < 1 && f.troca.foto.img.width && Math.abs(f.troca.m.rot) < 0.2) desenharFoto(f.troca.foto, x, f.pe, k, { ...f.troca.m, sombra: m.sombra, luz: m.luz, alpha: m.alpha * (1 - t) })
+    else f.troca = null
+    f.antes = { grupo, foto, m }
+  }
+
   /** A point of a picture (an anchor, in its pixels) where the picture is drawn now, in the canvas' pixels. */
   function naTela(foto, a, x, pe, k, m) {
     const w = FOTO.inteiro.w * k
@@ -1311,19 +1659,47 @@ export function criarArquibancada(tela, opcoes = {}) {
   // The snack (or the phone) in their hands, where the picture's hands are; and the Zzz over a dozing head.
   function desenharProp(f, foto, x, pe, k, m, agora) {
     const a = foto.ancoras ?? {}
+    const em = (nome) => (a[nome] ? naTela(foto, a[nome], x, pe, k, m) : null)
     if (m.prop) {
       const p = m.prop
-      const ponto = p.mao === "ambas" ? (a.maoL && a.maoR ? [(a.maoL[0] + a.maoR[0]) / 2, (a.maoL[1] + a.maoR[1]) / 2] : null) : a[`mao${p.mao}`]
-      if (ponto) {
-        const c = naTela(foto, ponto, x, pe, k, m)
+      const R = em("maoR")
+      const L = em("maoL")
+      const boca = em("boca")
+      if (R) {
         const u = k * (p.item === "celular" ? 0.75 : 0.9)
+        const o = { mordido: p.mordido ?? 0 }
         g.globalAlpha = Math.max(0, m.alpha)
-        if (p.caixa && f.seguraEm) desenharItem(g, p.caixa.item, f.seguraEm.x, f.seguraEm.y, u, { mordido: p.caixa.mordido })
-        desenharItem(g, p.item, c.x, c.y - (p.mao === "ambas" ? 0.15 * k : 0), u, { mordido: p.mordido ?? 0 })
+        // (a little higher where the names are on the chest, so the badge doesn't cover it)
+        // Between both hands at the chest, going with the right one as it leaves.
+        const vai = p.sobe ?? p.ergue ?? 1
+        const peito = L ? { x: (R.x + L.x) / 2, y: (R.y + L.y) / 2 - (SEM_NOMES ? 0.26 : 0.15) * k } : R
+        const c = { x: peito.x + (R.x - peito.x) * vai, y: peito.y + (R.y - peito.y) * vai }
+        const naCaixa = { pipoca: "grao", sushi: "hashi" }[p.item]
+        if (p.sobe != null && naCaixa) {
+          // The box (or the tray) stays with the other hand; a few kernels (a roll in the chopsticks) go up.
+          if (vai < 0.15) f.seguraEm = peito
+          const s = f.seguraEm ?? peito
+          desenharItem(g, p.item, s.x, s.y, u, o)
+          if (vai >= 0.15) {
+            const b = boca ? { x: c.x + (boca.x - c.x) * vai * 0.8, y: c.y + (boca.y - c.y) * vai * 0.8 } : c
+            desenharItem(g, naCaixa, b.x + (naCaixa === "hashi" ? 0.22 * k : 0), b.y + (naCaixa === "hashi" ? 0.3 * k : 0), u)
+          }
+        } else if (p.sobe != null && boca) {
+          // To the mouth: a straw's cup stops under it, a mug tips at it, food goes right to it.
+          const canudo = ["refri", "suco", ACHOCOLATADO].includes(tipoDe(p.item))
+          const b = { x: boca.x - (canudo ? 0.3 : 0.16) * k, y: boca.y + (canudo ? 0.95 : 0.28) * k }
+          const v = vai * 0.9
+          desenharItem(g, p.item, c.x + (b.x - c.x) * v, c.y + (b.y - c.y) * v, u, { ...o, rot: p.item === "cerveja" ? 0.5 * vai : 0 })
+        } else desenharItem(g, p.item, c.x, c.y - (p.ergue ? 0.35 * k * vai : 0), u, o)
         g.globalAlpha = 1
         f.propEm = c
-        if (p.mao === "ambas") f.seguraEm = { x: c.x, y: c.y - 0.15 * k }
       }
+    }
+    if (f.bigode) {
+      const b = em("boca")
+      const caiu = f.bigode.caiu ? (agora - f.bigode.caiu) / 1000 : 0
+      if (caiu > 0.9) f.bigode = null
+      else if (b) desenharBigode(g, b.x + caiu * 14, b.y - 0.12 * k + 420 * caiu * caiu, k * 0.62, caiu * 5)
     }
     if (m.zzz && a.cabeca) {
       const c = naTela(foto, a.cabeca, x, pe, k, m)
@@ -1337,12 +1713,16 @@ export function criarArquibancada(tela, opcoes = {}) {
     const vd = vendedor
     const fotos = vd.v.assento?.fotos
     if (!fotos) return
+    if (!fotos.parado.img.width) {
+      vd.v.assento = null
+      return
+    }
     const { K, frente } = arranjo
     const kv = K * 0.92
     const pe = H - 2 + FALANTE * K
     const anda = !vd.parada
     const passos = vd.andou / (kv * 0.8)
-    const pose = anda ? `anda${Math.floor(passos) % 4}` : agora < vd.parada.ate - 600 ? "aceno" : "parado"
+    const pose = anda ? `anda#${Math.floor(vd.andou / (kv * PASSO_DO_FILME)) % SEQUENCIAS.anda.n}` : !vd.parada.conferir && agora < vd.parada.ate - 600 ? "brinde#4" : "parado"
     const m = { dx: 0, dy: anda ? -Math.abs(Math.sin((passos * Math.PI) / 2)) * 1.6 : 0, sobe: 0, rot: 0, pivo: 2, luz: 1, alpha: 1, espelho: anda && vd.sentido > 0 }
     const foto = fotos[pose] ?? fotos.parado
     desenharFoto(foto, vd.x, pe, kv, m)
@@ -1351,6 +1731,26 @@ export function criarArquibancada(tela, opcoes = {}) {
     vd.bandeja = { x: vd.x, y: H - frente - 0.3 * vd.u }
     vd.pescoco = { x: cab.x, y: cab.y + 0.95 * kv }
     vd.topo = cab.y - 0.7 * kv
+  }
+
+  /** The top of somebody's head on the canvas (their still picture's). */
+  function cabecaDe(f) {
+    const foto = fotosDe(f)?.parado
+    if (!foto) return null
+    const a = foto.ancoras?.cabeca
+    const k = arranjo.k
+    if (a) return { x: f.x + ((foto.x + a[0]) / foto.W - 0.5) * FOTO.inteiro.w * k, y: f.pe + 0.06 * k - (1 - (foto.y + a[1]) / foto.H) * FOTO.inteiro.h * k }
+    return { x: f.x, y: f.pe - 4.3 * k }
+  }
+  // The beer's ID check over whoever is showing it: the card opens, waits for its stamp, goes.
+  function desenharConferencia(vd, agora) {
+    const { conferir: d, f, em } = vd.parada
+    const t = agora - em
+    const c = cabecaDe(f)
+    if (!c || t < CARTAO_EM || t > DECIDE_EM + 250) return
+    const abre = Math.min(suave(0, 220, t - CARTAO_EM), 1 - suave(0, 250, t - DECIDE_EM))
+    // over the vendor's head too (they stand in front of the buyer)
+    desenharDocumento(g, d, c.x, c.y - 8 - 0.35 * arranjo.k, { abre, carimbo: t - CARIMBO_EM, largura: W })
   }
 
   function nova(agora) {
@@ -1430,8 +1830,14 @@ export function criarArquibancada(tela, opcoes = {}) {
         if (fala && foco) m.luz = 1 - fala * 0.42 * entre(1 - Math.hypot((f.x - foco.x) / passoX, (r - foco.r) * 1.4) / 3.5, 0, 1)
         if (escuro > 0) m.luz = Math.min(m.luz, 1 - 0.85 * escuro)
         const foto = fotoDe(f, m.pose) ?? fotos.parado
+        // A picture that died (the GPU restarted, which detaches them all) costs its fan a moment, not the stand's drawing.
+        if (!foto.img.width) {
+          refazer(f)
+          continue
+        }
         desenharFoto(foto, f.x + m.dx, f.pe, k, m)
-        if ((m.prop || m.zzz) && Math.abs(m.rot) < 0.2) desenharProp(f, foto, f.x + m.dx, f.pe, k, m, agora)
+        fundir(f, foto, f.x + m.dx, k, m, agora)
+        if ((m.prop || m.zzz || f.bigode) && Math.abs(m.rot) < 0.2) desenharProp(f, foto, f.x + m.dx, f.pe, k, m, agora)
         // Short names: the rank's emblem as a pin on the shirt, low on the left (clear of a shirt's number), on a navy
         // badge so it reads on any shirt, riding the moves but turns.
         // (With the names on the chest, the emblem is in their badge instead.)
@@ -1456,7 +1862,7 @@ export function criarArquibancada(tela, opcoes = {}) {
         if (v.fase === "longe") continue
         const sentido = v.fase === "indo" ? v.lado : Math.sign(f.x - v.x) || 1
         const passos = Math.abs(v.x - f.x) / (k * 0.8)
-        const foto = fotoDe(f, `anda${Math.floor(passos) % 4}`) ?? fotosDe(f)?.parado
+        const foto = fotoDe(f, `anda#${Math.floor(Math.abs(v.x - f.x) / (k * PASSO_DO_FILME)) % SEQUENCIAS.anda.n}`) ?? fotosDe(f)?.parado
         if (!foto) continue
         const m = { dx: 0, dy: -Math.abs(Math.sin((passos * Math.PI) / 2)) * 1.6, sobe: 0, rot: 0, pivo: 2, luz: 1 - 0.85 * escuro, alpha: 1, espelho: sentido > 0 }
         desenharFoto(foto, v.x, f.pe, k, m)
@@ -1497,7 +1903,7 @@ export function criarArquibancada(tela, opcoes = {}) {
       const mv = foco.f.mov && agora < foco.f.mov.ate ? foco.f.mov : null
       if (mv) {
         // Their own move goes on at the rail (the channel's tip: it says the command and does it).
-        const mm = { dx: 0, dy: 0, rot: 0, pivo: 2, pose }
+        const mm = { dx: 0, dy: 0, rot: 0, pivo: 2, pose, fixo: true }
         mexer(mm, mv, agora - mv.em, foco.f, kk)
         pose2 = mm.pose
         m.dy += mm.dy
@@ -1559,7 +1965,17 @@ export function criarArquibancada(tela, opcoes = {}) {
     // The vendor's tray over the rail (under their face), their call over their head, and the snacks on their way
     // from the tray to the hands.
     if (vendedor?.bandeja) desenharBandeja(g, vendedor.tipo, vendedor.bandeja.x, vendedor.bandeja.y, vendedor.u, { pescoco: vendedor.pescoco })
-    if (vendedor?.grito && vendedor.topo != null && agora < vendedor.grito.ate) {
+    if (vendedor?.parada?.conferir) desenharConferencia(vendedor, agora)
+    for (const q of gritos) {
+      const c = cabecaDe(q.f)
+      if (c && agora >= q.em) desenharGrito(g, q.texto, c.x, c.y - 10, { alpha: Math.min(1, (agora - q.em) / 160, (q.ate - agora) / 260), largura: W })
+    }
+    for (const q of timtins) {
+      const t = (agora - q.em) / 500
+      if (t >= 0 && t < 1 && q.a.propEm && q.b.propEm) desenharTimtim(g, (q.a.x + q.b.x) / 2, Math.min(q.a.propEm.y, q.b.propEm.y) - 0.5 * k, k, t)
+    }
+    if (bola) desenharBola(g, bola.x, bola.y, bola.r, bola.giro)
+    if (vendedor?.grito && vendedor.topo != null && agora >= vendedor.grito.em && agora < vendedor.grito.ate) {
       const t = agora - vendedor.grito.em
       desenharGrito(g, vendedor.grito.texto, vendedor.x, vendedor.topo - 8, { alpha: Math.min(1, t / 200, (vendedor.grito.ate - agora) / 300), largura: W })
     }
@@ -1864,10 +2280,16 @@ export function criarArquibancada(tela, opcoes = {}) {
     },
     /** Something of their own from the chat (comandos.js): "pipoca", "hamburguer", "refri", "pizza" (its vendor comes
      *  to them), "banheiro", "soneca". False when it can't now (out already, or a character without the moves). */
-    vida(login, tipo) {
+    /** `opcoes`: { texto (what came after the command: a juice's flavour), para (whose snack it is, when it's a gift) }. */
+    vida(login, tipo, { texto = "", para = null } = {}) {
       const f = todas.get(login)
-      if (!VIDA || !f || f.saiu != null || !fotosDe(f) || !temVida(f)) return false
-      return pedirVida(f, tipo)
+      const quem = para && para !== login ? todas.get(para) : f
+      if (!VIDA || !f || !quem || quem.saiu != null || !fotosDe(quem) || !temVida(quem)) return false
+      if (quem === f) return pedirVida(f, tipo, { texto })
+      if (!ITENS[tipo] || !pedirVida(quem, tipo, { texto, de: f })) return false
+      f.pediuEm = performance.now()
+      if (temVida(f)) quererSeqs(f, ["joia"])
+      return true
     },
     /** The match's mood, from the Partidas dock: `tenso` (a tight end, overtime), `replay` of a goal, `nosso` (whose). */
     clima({ tenso = false, replay = false, nosso = null } = {}) {
@@ -1891,7 +2313,8 @@ export function criarArquibancada(tela, opcoes = {}) {
     /** For headless checks: who is doing what now, and the vendor walking. */
     vidaAgora: () => ({
       vida: sentados.filter((f) => f.vida || f.pendente).map((f) => [f.login, f.vida?.tipo ?? `pendente:${f.pendente.vida?.tipo ?? "par"}`]),
-      vendedor: vendedor && { tipo: vendedor.tipo, x: Math.round(vendedor.x) }, fila: filaVendedores.map((p) => p.tipo),
+      vendedor: vendedor && { tipo: vendedor.tipo, x: Math.round(vendedor.x), conferir: vendedor.parada?.conferir ?? null }, bola: bola && { x: Math.round(bola.x), y: Math.round(bola.y), toques: bola.toques, fim: bola.fim },
+      seqs: sentados.map((f) => [f.login, [...f.seqs.keys()].join(" ")]), fila: filaVendedores.map((p) => p.tipo),
     }),
     /** Their name lights up while they move. */
     mover(login, tipo) {

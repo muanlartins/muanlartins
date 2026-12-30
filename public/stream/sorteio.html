@@ -411,6 +411,23 @@
         clip-path: var(--cut-12);
         transition: background 0.5s var(--ease);
       }
+      /* Nine teams or more: the balls alone, their names said as they come out. */
+      .vagas.muitas {
+        gap: 10px;
+      }
+      .vagas.muitas .vaga-time {
+        padding: 8px 12px 10px;
+      }
+      .vagas.muitas h3 {
+        margin-bottom: 6px;
+        font-size: 20px;
+      }
+      .vagas.muitas .lugar {
+        flex: 0 0 auto;
+      }
+      .vagas.muitas .lugar span {
+        display: none;
+      }
       .vaga-time.chamado {
         background: color-mix(in srgb, var(--cor) 30%, rgb(0 20 71 / 0.62));
       }
@@ -724,6 +741,56 @@
         flex: 1;
         gap: 12px;
       }
+      /* Five matches or more in a round (or a column a challenge): the names only; eight: tighter still. */
+      .chave.cheia {
+        gap: 16px;
+      }
+      .chave.cheia .jogos {
+        gap: 7px;
+      }
+      .chave.cheia .jogo:not(.direto) .jogadores,
+      .chave.cheia .media-time {
+        display: none;
+      }
+      .chave.cheia .lado-jogo {
+        padding: 5px 10px;
+      }
+      .chave.lotada .jogos {
+        gap: 5px;
+      }
+      .chave.lotada .lado-jogo {
+        padding: 2px 8px;
+      }
+      .chave.lotada .discos canvas,
+      .chave.lotada .discos .sem {
+        width: 26px;
+        height: 26px;
+      }
+      .chave.lotada .time-nome {
+        font-size: 18px;
+      }
+      .chave.lotada .placar-jogo {
+        font-size: 24px;
+      }
+      .chave.lotada .topo-jogo {
+        padding-top: 2px;
+        font-size: 13px;
+      }
+      .caixa-tabela {
+        flex: 1;
+        min-height: 0;
+        margin-top: 26px;
+      }
+      .tt-bola {
+        display: inline-flex;
+        flex: none;
+        width: 40px;
+        height: 40px;
+      }
+      .tt-bola .sem {
+        width: 40px;
+        height: 40px;
+      }
       .terceiro h3 {
         margin: 0 0 8px;
         color: var(--klein-claro);
@@ -895,6 +962,8 @@
     <script src="bolinha.js"></script>
     <script type="module">
       import { bola as bolaDe, lookDe, retrato } from "./fas3d.js"
+      import { descrever, estiloDe } from "./torneio.js"
+      import { desenharTabela } from "./tabela.js"
       import { TIERS, emblema, rankDe, rankDoValor, valorDe } from "./rank/rank-rl.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
@@ -1037,11 +1106,14 @@
         for (const v of document.querySelectorAll(".vista")) v.classList.toggle("on", v.id === `v-${id}`)
       }
       const descreve = (f) => {
-        const tipo = f.tipo === "partida" ? `${f.tam}v${f.tam}` : `torneio de ${f.tam}v${f.tam}, ${f.times} times`
-        return `${tipo} · ${f.luan ? "eu jogo" : "eu narro"}`
+        const tipo = descrever(f)
+        return `${tipo.slice(0, 1).toUpperCase()}${tipo.slice(1)} · ${f.luan ? "eu jogo" : "eu narro"}`
       }
       const nomeDe = (s, l) => (l === DONO ? "Luan" : s.nomes[l] ?? l)
-      const nomeVaga = (s, t) => (s.formato.tam === 1 ? `Vaga ${t + 1}` : `Time ${t + 1}`)
+      // A rodízio draws who's in it, one place each; its pairs (`dupla`) are made for the matches.
+      const rodizio = (s) => estiloDe(s.formato) === "rodizio"
+      const timesDoSorteio = (s) => s.times.filter((t) => !t.dupla)
+      const nomeVaga = (s, t) => (s.formato.tam === 1 || rodizio(s) ? `Vaga ${t + 1}` : `Time ${t + 1}`)
 
       // The list: the balls of whoever is on it, each with their rank, and what it makes now.
       const MOSTRA = 21
@@ -1051,7 +1123,7 @@
         const f = e.formatos[0]
         const n = e.inscritos.length
         const minimo = e.minimo ?? 3
-        $("l-conta").textContent = !n ? "" : `${n} na lista · ${f ? `do jeito que está: ${descreve(f)}${f.sobram ? `, sobram ${f.sobram}` : ""}` : `com ${minimo} sai partida privada; até lá, casual com o Luan`}`
+        $("l-conta").textContent = !n ? "" : `${n} na lista · ${f ? `do jeito que está: ${descreve(f).toLowerCase()}${f.sobram ? `, sobram ${f.sobram}` : ""}` : `com ${minimo} sai partida privada; até lá, casual com o Luan`}`
         const chave = JSON.stringify(e.inscritos.map((i) => [i.login, ranks[i.login]]))
         if (chave === listaVista) return
         listaVista = chave
@@ -1077,9 +1149,11 @@
       // The teams' places: one box per team, a dashed place per player.
       function vagas(e, s) {
         const caixa = $("vagas")
-        caixa.style.gridTemplateColumns = `repeat(${s.times.length <= 2 ? 2 : 4}, 1fr)`
+        const deles = timesDoSorteio(s)
+        caixa.style.gridTemplateColumns = `repeat(${deles.length <= 2 ? 2 : 4}, 1fr)`
+        caixa.classList.toggle("muitas", deles.length > 8)
         caixa.replaceChildren(
-          ...s.times.map((t, i) => {
+          ...deles.map((t, i) => {
             const box = el("div", { className: "vaga-time" }, el("h3", {}, el("span", { textContent: nomeVaga(s, i) }), el("span", { className: "media" })))
             box.style.setProperty("--cor", corDoTime(s, i))
             box.append(el("div", { className: "lugares" }, ...t.logins.map(() => el("div", { className: "lugar" }, el("div", { className: "oco" })))))
@@ -1333,7 +1407,7 @@
           const medias = s.times.map((t) => mediaDe(s, t.logins))
           anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), deFora ?? el("span", { className: "selo", textContent: "equilibrado pelo rank" })])
           s.times.forEach((_, t) => medias[t] && marcarVaga(s, t, false))
-        } else anunciar([el("span", { textContent: s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), deFora])
+        } else anunciar([el("span", { textContent: rodizio(s) ? "Rodízio fechado!" : s.formato.tipo === "partida" ? "Times fechados!" : "Chave fechada!" }), deFora])
         for (const box of $("vagas").children) box.animate([{ transform: "scale(1)" }, { transform: "scale(1.04)" }, { transform: "scale(1)" }], { duration: 500, easing: "cubic-bezier(.65,0,.35,1)" })
         await espera(3000)
         if (meu !== giro) return
@@ -1368,11 +1442,38 @@
         $("t-eyebrow").textContent = tipo === "partida" ? "Partida da torcida" : "Torneio da torcida"
         $("t-formato").textContent = descreve(s.formato) + ((s.formato.melhorDe ?? 1) > 1 ? ` · MD${s.formato.melhorDe}` : "") + (s.equilibrado ? " · equilibrado pelo rank" : "")
         const decidiu = s.partidas.some((p) => !p.bye && p.vencedor !== null)
-        $("t-rodape").textContent = s.campeao !== null ? "" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome: !time e o nome" : ""
+        $("t-rodape").textContent = s.campeao !== null ? "" : rodizio(s) ? "Cada um por si: o parceiro muda toda partida, e a vitória vale pros dois" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome: !time e o nome" : ""
         if (tipo === "partida") return confronto(e, s, forcar)
         timesDe = null
         largar()
+        if (s.tabela || estiloDe(s.formato) === "escada") return tabela(s)
         chave(e, s)
+      }
+      /** A style with a table (tabela.js): the classification beside the matches, under the champion once there's one. */
+      function tabela(s) {
+        const bolinha = (login, nome) => {
+          const f = el("span", { className: "tt-bola" })
+          bolaEm(f, login, nome, 40)
+          return f
+        }
+        const caixa = el("div", { className: "caixa-tabela" }, desenharTabela(s, { bola: bolinha }))
+        $("t-corpo").replaceChildren(...(s.campeao !== null ? [faixaDoCampeao(s)] : []), caixa)
+      }
+      function faixaDoCampeao(s) {
+        const time = s.times[s.campeao]
+        const fas = el("div", { className: "fas" })
+        for (const l of time.logins) {
+          const pose = el("div", { className: "pose" })
+          fas.append(el("div", { className: "fa" }, pose))
+          requestAnimationFrame(() => {
+            const r = retrato(pose, look(l), { poses: POSES, quadro: "inteiro" })
+            r.festa(Infinity)
+            retratos.push(r)
+          })
+        }
+        const banner = el("div", { className: "campeao" }, el("span", { className: "rotulo", textContent: "CAMPEÃO" }), el("span", { className: "quem", textContent: time.nome }), fas)
+        banner.style.borderLeftColor = "var(--ouro)"
+        return banner
       }
       function confronto(e, s, forcar) {
         const corpo = $("t-corpo")
@@ -1453,8 +1554,10 @@
         const desenhar = (p) => {
               if (p.bye) {
                 const t = p.a ?? p.b
+                // A best loser's place (the repescagem), until the first round is over.
+                if (p.repescagem !== undefined && t === null) return el("div", { className: "jogo direto" }, el("div", { className: "definir", textContent: "melhor perdedor" }))
                 const j = el("div", { className: "jogo direto" }, lado({ ...p, a: t }, "a"))
-                j.querySelector(".texto")?.append(el("div", { className: "jogadores", textContent: "passa direto" }))
+                j.querySelector(".texto")?.append(el("div", { className: "jogadores", textContent: p.repescagem !== undefined ? "volta na repescagem" : "passa direto" }))
                 return j
               }
               // The match being played says so; a series says its length.
@@ -1465,30 +1568,17 @@
         }
         for (let r = 0; r < total; r++) {
           const jogos = s.partidas.filter((p) => p.rodada === r && !p.terceiro).map(desenhar)
-          colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: rodada(r, total) }), el("div", { className: "jogos" }, ...jogos)))
+          const nome = s.partidas.find((p) => p.rodada === r && !p.bye && !p.terceiro)?.nome
+          colunas.push(el("div", { className: "coluna" }, el("h3", { textContent: nome ?? rodada(r, total) }), el("div", { className: "jogos" }, ...jogos)))
         }
         // The 3rd place match (the semifinals' losers) under the final, in its column (a column of its own ran off the
         // screen's right edge on 2026-12-11).
         const terceiro = s.partidas.find((p) => p.terceiro)
         if (terceiro) colunas.at(-1).querySelector(".jogos").append(el("div", { className: "terceiro" }, el("h3", { textContent: "3º lugar" }), desenhar(terceiro)))
-        const filhos = []
-        if (s.campeao !== null) {
-          const time = s.times[s.campeao]
-          const fas = el("div", { className: "fas" })
-          for (const l of time.logins) {
-            const pose = el("div", { className: "pose" })
-            fas.append(el("div", { className: "fa" }, pose))
-            requestAnimationFrame(() => {
-              const r = retrato(pose, look(l), { poses: POSES, quadro: "inteiro" })
-              r.festa(Infinity)
-              retratos.push(r)
-            })
-          }
-          const banner = el("div", { className: "campeao" }, el("span", { className: "rotulo", textContent: "CAMPEÃO" }), el("span", { className: "quem", textContent: time.nome }), fas)
-          banner.style.borderLeftColor = "var(--ouro)"
-          filhos.push(banner)
-        }
-        filhos.push(el("div", { className: "chave" }, ...colunas))
+        const filhos = s.campeao !== null ? [faixaDoCampeao(s)] : []
+        // Eight matches in a round, or a column a challenge: smaller.
+        const maior = Math.max(...colunas.map((c) => c.querySelectorAll(".jogo").length))
+        filhos.push(el("div", { className: `chave${maior > 4 || colunas.length > 4 ? " cheia" : ""}${maior > 6 ? " lotada" : ""}` }, ...colunas))
         corpo.replaceChildren(...filhos)
       }
 
@@ -1519,7 +1609,7 @@
         if (!vistos.has(s.id)) {
           vistos.add(s.id)
           await carregar([...s.ordem])
-          if (recente) return void roleta(e, s)
+          if (recente && !s.semRoleta) return void roleta(e, s)
           return times(e, s, true)
         }
         // A roulette in progress isn't interrupted by the polls; once it's done, changes (names, winners, players) show.

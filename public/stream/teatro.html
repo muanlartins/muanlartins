@@ -444,7 +444,9 @@
       }
 
       // ---------- the renderer ----------
+      await cortinaFechada()
       const render = new THREE.WebGLRenderer({ canvas: $("teatro"), antialias: true })
+      const acender = carregando ? segurarDesenho(render) : null
       render.setPixelRatio(1)
       render.setSize(W, H, false)
       render.setClearColor("#050a1f", 1)
@@ -1495,9 +1497,7 @@
             await espera(200)
           }
           carregando.passo("Acendendo os holofotes", 0.9)
-          try {
-            render.compile(cena, cam)
-          } catch {}
+          await acender([cena, cam])
           carregando.pronta()
         })()
 

@@ -24,12 +24,17 @@
       "id": "lanches",
       "titulo": "Lanches e passeios",
       "texto": "A arquibancada tem vida própria: os vendedores passam de vez em quando e a torcida come, bebe e conversa com quem tá do lado. Esses comandos chamam pro seu.",
-      "nota": "Cada um vale uma vez por minuto. Ideia de leila_m_30.",
+      "nota": "Cada lanche ou passeio vale uma vez por minuto, o brinde a cada 30 segundos, e a bola é uma por vez pra live inteira. Com um @ depois do lanche, como !pizza @fulano, ele vai de presente pra pessoa. Ideia de leila_m_30.",
       "comandos": [
         { "comando": "!pipoca", "texto": "O pipoqueiro passa pela arquibancada até o seu torcedor, que compra e come pipoca por um tempo.", "dica": "!pipoca e o pipoqueiro vem até você" },
         { "comando": "!hamburguer", "apelidos": ["!hambúrguer", "!burger"], "texto": "O vendedor de hambúrguer vem até o seu torcedor.", "dica": "!hamburguer e o vendedor de hambúrguer vem até você" },
         { "comando": "!refri", "apelidos": ["!refrigerante"], "texto": "O vendedor de refri vem até o seu torcedor, que bebe.", "dica": "!refri e o vendedor de refri vem até você" },
         { "comando": "!pizza", "texto": "O vendedor de pizza vem até o seu torcedor.", "dica": "!pizza e o vendedor de pizza vem até você" },
+        { "comando": "!sushi", "texto": "O vendedor de sushi vem até o seu torcedor, que come de hashi.", "dica": "!sushi e o vendedor de sushi vem até você" },
+        { "comando": "!suco", "uso": "!suco ou !suco e o sabor, como !suco de uva", "texto": "Suco natural do sabor que você quiser: laranja, uva, morango, limão, maracujá, abacaxi, melancia, manga, goiaba, caju, acerola, açaí, melão, pêssego, maçã ou couve com limão.", "dica": "!suco de uva, de limão, de açaí… e o suco vem até você" },
+        { "comando": "!cerveja", "apelidos": ["!cerva", "!breja", "!chopp"], "texto": "O vendedor pede o documento do seu torcedor. Passou, ganha a cerveja. Não passou, ganha um achocolatado e a risada dos vizinhos, e na próxima volta de bigode falso. É sorteio, ninguém pergunta a sua idade de verdade.", "dica": "!cerveja: será que o seu documento passa?" },
+        { "comando": "!brinde", "apelidos": ["!saude", "!saúde", "!tintim"], "texto": "Seu torcedor levanta o copo, e todo mundo que estiver bebendo brinda junto.", "dica": "!brinde e quem estiver com copo na mão brinda com você" },
+        { "comando": "!bola", "texto": "Solta uma bola de praia que vai quicando de torcedor em torcedor.", "dica": "!bola: uma bola de praia na arquibancada" },
         { "comando": "!banheiro", "texto": "Seu torcedor levanta e vai ao banheiro. O lugar fica com um “volto já” e ele volta logo.", "dica": "!banheiro: seu torcedor dá uma saidinha" },
         { "comando": "!soneca", "apelidos": ["!cochilo", "!dormir"], "texto": "Seu torcedor tira um cochilo até algo acontecer no jogo. Um gol acorda todo mundo.", "dica": "!soneca: seu torcedor tira um cochilo" }
       ]
@@ -104,11 +109,12 @@
       "id": "ringue",
       "titulo": "No ringue",
       "texto": "Quando dois do chat não se entendem, a discussão se resolve no boxe. Quem ganha tem a razão.",
-      "nota": "A torcida vale até o gongo, uma pessoa de um lado só, e dá pra trocar. Não é aposta: você não gasta Σ nem dinheiro.",
+      "nota": "Você troca de lado quantas vezes quiser até o gongo; depois dele, continua com quem escolheu. Não é aposta: você não gasta Σ nem dinheiro.",
       "comandos": [
-        { "comando": "!vermelho", "texto": "Você torce pro canto vermelho: seu personagem senta na primeira fila e a chance dele sobe." },
+        { "comando": "!vermelho", "texto": "Você torce pro canto vermelho: seu personagem senta na primeira fila e a chance dele sobe. Durante a luta, continue mandando: o canto mais barulhento volta do intervalo com o especial pronto." },
         { "comando": "!azul", "texto": "A mesma coisa, pro canto azul." },
-        { "comando": "!torco", "apelidos": ["!torcida", "!apoio"], "uso": "!torco e o nome de quem luta", "texto": "Torce pelo nome, sem precisar lembrar a cor." }
+        { "comando": "!torco", "apelidos": ["!torcida", "!apoio"], "uso": "!torco e o nome de quem luta", "texto": "Torce pelo nome, sem precisar lembrar a cor." },
+        { "comando": "!estilo", "uso": "!estilo e o nome do estilo", "texto": "Pra quem vai lutar, antes do gongo: pegador, técnico, pressão, contragolpe ou malandro. Cada estilo tem os próprios combos e um golpe especial." }
       ]
     },
     {

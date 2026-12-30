@@ -152,6 +152,43 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "jogar-na-live",
+    date: "2026-12-30",
+    front: "comunidade",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Jogos pelo celular",
+    text: "Quiz, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
+    href: "/jogar",
+    media: [
+      media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
+      media("jogos-celular-quiz", "O quiz: cada um na plataforma da resposta que escolheu, com a silhueta no telão"),
+      media("jogos-celular-faroeste", "O duelo de faroeste na frente do saloon, no instante do Fogo!"),
+      media("jogos-celular-jokenpo", "Pedra, papel e tesoura: as duas mãos enormes no papel, com o golpe em tinta"),
+    ],
+  },
+  {
+    id: "sala-de-analise",
+    date: "2026-12-30",
+    front: "cenas",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Sala de Análise",
+    text: "Um estúdio em 3D pra analisar os replays da torcida: o RLR no telão, a mesa tática, o raio-x e o paciente do dia.",
+    media: [
+      media("sala-de-analise", "O estúdio em 3D: o replay no telão, a bancada com três comentaristas, a mesa tática no meio e o paciente na cadeira"),
+      media("sala-de-analise-calor", "A mesa tática vista de cima com o mapa de calor em relevo, de azul a vermelho, por onde o jogador mais andou"),
+      media("sala-de-analise-chapa", "A chapa do paciente: o carro em raio-x e os exames da partida, do boost médio ao tempo no ataque"),
+    ],
+  },
+  {
+    id: "galvao-comentarista",
+    date: "2026-12-30",
+    front: "rocket-league",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Galvão comentarista",
+    text: "Uma IA assiste à partida, ouve a minha narração e comenta por voz: palpita, cobra e paga a língua.",
+    media: [media("galvao-comentarista", "O replay de um gol na final da torcida, com a fala do Galvão numa placa embaixo do placar e o aviso de voz de IA")],
+  },
+  {
     id: "destaque-conversa",
     date: "2026-12-27",
     front: "torcida",
@@ -176,6 +213,7 @@ export const SHIPPED: Shipped[] = [
     front: "cenas",
     title: "Ringue",
     text: "Discussão no chat se resolve no boxe em 3D: a torcida apoia com !vermelho ou !azul, e quem ganha tem a razão.",
+    news: [{ date: "2026-12-30", text: "Rounds de 30 segundos, cinco estilos com golpe especial, o grito do chat carregando o golpe e um cinturão pra quem ganha." }],
     media: [
       media("ringue", "Dois viewers lutam boxe numa arena lotada, com o juiz ao lado e o placar no alto", { video: true }),
       media("ringue-torcida", "A torcida do canto azul sentada na primeira fila, com o nome de cada um em cima, e a barra do apoio"),
@@ -187,9 +225,11 @@ export const SHIPPED: Shipped[] = [
     front: "campeonato",
     title: "Árbitro no campeonato da torcida",
     text: "Demoliu de propósito? Eu dou o cartão num campo de futebol em 3D, com enfermeiros de maca e o VAR em câmera lenta.",
+    news: [{ date: "2026-12-29", text: "O VAR fecha na explosão e diz quem demoliu quem, e eu ergo o cartão com a própria mão, de camisa listrada e boné." }],
     media: [
       media("arbitro", "O árbitro apita, corre até quem demoliu e ergue o cartão amarelo num estádio lotado", { video: true }),
       media("arbitro-var", "O árbitro desenha no ar, com a ponta dos dedos, a tela do VAR"),
+      media("arbitro-cartao-na-mao", "Luan na câmera de árbitro, com camisa listrada e boné, segurando um cartão vermelho entre os dedos"),
       media("arbitro-enfermeiros", "Dois enfermeiros de boné vermelho põem na maca quem foi demolido, que está vendo estrelas"),
     ],
   },
@@ -207,6 +247,9 @@ export const SHIPPED: Shipped[] = [
     front: "torcida",
     title: "Arquibancada viva",
     text: "A torcida vive entre os lances: conversa, cochila, vai ao banheiro e compra pipoca, hambúrguer, refri e pizza dos vendedores, e pede pelo chat com !pipoca, !banheiro e !soneca.",
+    news: [
+      { date: "2026-12-30", text: "Chegaram sushi, suco e cerveja (com documento na mão), brinde, bola de praia e lanche de presente pra quem você quiser" },
+    ],
     credits: [{ by: "leila_m_30" }],
     media: [media("arquibancada-viva", "A arquibancada da live: o pipoqueiro passa pela grade gritando \"Pipoca quentinha!\", um torcedor come do balde e cada um tem o nome num crachá no peito")],
   },
@@ -368,6 +411,8 @@ export const SHIPPED: Shipped[] = [
     title: "Aula na lousa",
     text: "Eu de professor no quadro branco, com projetor e ar-condicionado, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
     news: [
+      // TODO(Luan): rascunho, revisar
+      { date: "2026-12-29", text: "O jogo no projetor, com pausa pra desenhar em cima, e o quadro de perto" },
       { date: "2026-12-18", text: "Quadro branco, projetor e ar-condicionado" },
       { date: "2026-12-12", text: "Hora da merenda, e lugar pra todo mundo do chat" },
     ],
@@ -459,6 +504,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     news: [
+      { date: "2026-12-30", text: "Rodízio de duplas, todos contra todos, grupos, quem ganha fica e repescagem" },
       { date: "2026-12-29", text: "Pódio também nas partidas de dois times" },
       { date: "2026-12-25", text: "Pódio em 3D, com medalha, taça e narração" },
       { date: "2026-12-15", text: "Tambor, palmas e hinos da torcida no estádio" },
@@ -702,6 +748,7 @@ export const SHIPPED: Shipped[] = [
     title: "Filtros na câmera",
     text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo e ganho um poder diferente em cada mundo.",
     news: [
+      { date: "2026-12-30", text: "O mímico leva torta na cara, esbugalha os olhos e chora até encher a tela" },
       { date: "2026-12-29", text: "O Absolute Cinema agora também fica ligado como filtro" },
       { date: "2026-12-27", text: "Portais desenhados com o dedo, com um poder diferente em cada mundo" },
       { date: "2026-12-27", text: "O seu personagem aparece inteiro no lugar da câmera e segue o meu rosto" },
@@ -722,6 +769,8 @@ export const SHIPPED: Shipped[] = [
       media("filtros-portais", "Dois portais dourados com uma galáxia no meio. Um buraco negro engole a cena do jogo e outro portal traz a live de volta.", { video: true }),
       media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
       media("filtros-torcedor", "O torcedor de jaqueta amarela e fone acena, pisca e bate palmas. A câmera se afasta e ele pula pra comemorar o gol.", { video: true }),
+      media("filtros-mimico-palhaco", "Luan de mímico num filme mudo em preto e branco, com nariz de palhaço vermelho e os dois olhos saltando para fora do rosto"),
+      media("filtros-mimico-torta", "Luan de mímico com a cara coberta de creme de torta, só os olhos arregalados e o nariz vermelho aparecendo"),
       media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),
       media("filtros-mimico-parede", "Luan de mímico atrás de uma parede invisível: um vidro com reflexos na diagonal entre ele e quem assiste"),
       media("filtros-grinch", "Luan de Grinch na câmera: o rosto verde no meio do pelo, os olhos amarelos e as luzes de Natal roubadas piscando no pescoço, com neve caindo", { video: true }),
@@ -766,6 +815,7 @@ export const SHIPPED: Shipped[] = [
     front: "rlr",
     title: "Jogar o replay",
     text: "Em qualquer momento de um replay, assuma o carro de um jogador e tente de novo, com a física do Rocket League no navegador.",
+    retired: "2026-12-30",
     href: "/rlr/",
     credits: [{ by: "victormendes", link: "https://www.youtube.com/watch?v=v4ZrX_l4xD0&lc=Ugwm9jRNHRZMf7VFmQh4AaABAg" }],
     media: [media("jogar-o-replay", "Jogando com o carro do muanlartins a partir de um momento do replay, no RLR")],
@@ -989,16 +1039,21 @@ export const SHIPPED: Shipped[] = [
     date: "2026-10-09",
     front: "rlr",
     title: "RLR, o player de replays",
-    text: "Replays do Rocket League em 3D no navegador, num estádio cheio, com câmera de diretor, o hitbox de cada carro e prancheta tática.",
+    // TODO(Luan): rascunho da linha e das novidades, revisar
+    text: "Replays do Rocket League em 3D no navegador, no Champions Field do jogo, com câmera de diretor, o som do jogo e a prancheta tática.",
     news: [
+      { date: "2026-12-30", text: "O Champions Field do jogo, com a torcida sentada, as paredes de força e os LEDs acesos" },
+      { date: "2026-12-30", text: "O som do jogo: motor e boost de cada carro, bola, boost pads, gols, torcida e a contagem do kickoff" },
+      { date: "2026-12-30", text: "O Diretor cortando entre as câmeras dos jogadores, como no jogo" },
+      { date: "2026-12-30", text: "Carros, bola e boost pads com os modelos do jogo, a pintura refletindo o estádio e a bola marcando o chão e a parede" },
       { date: "2026-12-25", text: "Estádio cheio e o hitbox de cada carro" },
       { date: "2026-12-11", text: "Câmera de diretor" },
     ],
     href: "/rlr/",
     media: [
-      media("rlr-hitbox", "Um Octane azul no ar acertando a bola com o hitbox de verdade aceso em volta, o estádio cheio e os holofotes ao fundo"),
-      media("rlr-estadio", "O estádio do RLR de cima: o gramado listrado com as áreas pintadas nas cores dos times, os gols e dois anéis de arquibancada cheia"),
-      media("rlr-free-play", "O free play no RLR: o carro atrás da bola no kickoff, sobre o gramado, com o gol laranja e a torcida ao fundo"),
+      media("rlr-champions-field", "O Fennec azul e um Octane ao lado da bola no gramado do Champions Field do jogo, com o anel branco aceso embaixo da bola, o troféu e a arquibancada cheia ao fundo"),
+      media("rlr-indicadores", "A bola quicando no gramado do Champions Field com o anel branco cheio embaixo dela e o carro logo atrás, a arquibancada e os LEDs azuis ao fundo"),
+      media("rlr-parede-de-forca", "A bola colada na parede de força do Champions Field, com os hexágonos laranja acesos perto dela, o carro na parede e a arquibancada ao fundo"),
     ],
   },
   {

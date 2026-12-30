@@ -1,0 +1,134 @@
+{
+ "//": "The dance battle's steps (public/stream/jogos/danca/passos.glb): scripts/criador/transferir.py --lista this file. batidas: how many beats the loop holds; the scene plays it at the song's.",
+ "clipes": {
+  "urso": {
+   "fonte": "cmu",
+   "clipe": "55_12",
+   "de": 4.29,
+   "ate": 7.92,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.4,
+   "batidas": 8
+  },
+  "twist": {
+   "fonte": "cmu",
+   "clipe": "15_04",
+   "de": 134.92,
+   "ate": 138.08,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.35,
+   "batidas": 8
+  },
+  "repolho": {
+   "fonte": "cmu",
+   "clipe": "15_04",
+   "de": 155.29,
+   "ate": 159.38,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.4,
+   "batidas": 8
+  },
+  "remada": {
+   "fonte": "cmu",
+   "clipe": "15_04",
+   "de": 117.42,
+   "ate": 122.25,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.4,
+   "batidas": 8
+  },
+  "egipcia": {
+   "fonte": "cmu",
+   "clipe": "15_04",
+   "de": 98.29,
+   "ate": 103.5,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.4,
+   "batidas": 8
+  },
+  "mergulho": {
+   "fonte": "cmu",
+   "clipe": "15_04",
+   "de": 105.29,
+   "ate": 108.92,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.3,
+   "batidas": 8
+  },
+  "nuca": {
+   "fonte": "cmu",
+   "clipe": "15_12",
+   "de": 20.17,
+   "ate": 25.0,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.4,
+   "batidas": 8
+  },
+  "galinha": {
+   "fonte": "cmu",
+   "clipe": "19_15",
+   "de": 5.79,
+   "ate": 12.54,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.3,
+   "batidas": 16
+  },
+  "lambada": {
+   "fonte": "cmu",
+   "clipe": "55_02",
+   "de": 13.67,
+   "ate": 17.42,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.3,
+   "batidas": 8
+  },
+  "salsa_giro": {
+   "fonte": "cmu",
+   "clipe": "60_12",
+   "de": 3.42,
+   "ate": 8.58,
+   "olhar": "frente",
+   "no_lugar": true,
+   "laco": 0.5,
+   "batidas": 8
+  },
+  "pirueta": {
+   "fonte": "cmu",
+   "clipe": "05_11",
+   "de": 0.3,
+   "ate": 4.9,
+   "olhar": "frente"
+  },
+  "quebrada": {
+   "fonte": "cmu",
+   "clipe": "85_14",
+   "de": 14.2,
+   "ate": 23.6,
+   "olhar": "frente"
+  },
+  "cabeca": {
+   "fonte": "cmu",
+   "clipe": "85_10",
+   "de": 0.35,
+   "ate": 6.3,
+   "olhar": "frente",
+   "prumo": false
+  },
+  "chutao": {
+   "fonte": "cmu",
+   "clipe": "05_05",
+   "de": 0.6,
+   "ate": 4.2,
+   "olhar": "frente"
+  }
+ }
+}

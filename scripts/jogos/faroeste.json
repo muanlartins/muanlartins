@@ -1,0 +1,11 @@
+{
+ "//": "The western duel's moves (public/stream/jogos/faroeste/movimentos.glb): scripts/criador/transferir.py --lista this file.",
+ "clipes": {
+  "arma_parada": { "fonte": "ual1", "clipe": "Pistol_Idle_Loop", "no_lugar": true, "olhar": "frente" },
+  "arma_mira": { "fonte": "ual1", "clipe": "Pistol_Aim_Neutral", "no_lugar": true, "olhar": "frente" },
+  "arma_tiro": { "fonte": "ual1", "clipe": "Pistol_Shoot", "no_lugar": true, "olhar": "frente" },
+  "arma_recarrega": { "fonte": "ual1", "clipe": "Pistol_Reload", "no_lugar": true, "olhar": "frente" },
+  "empurrao": { "fonte": "ual2", "clipe": "Hit_Knockback" },
+  "susto": { "fonte": "ual1", "clipe": "Hit_Head", "no_lugar": true }
+ }
+}

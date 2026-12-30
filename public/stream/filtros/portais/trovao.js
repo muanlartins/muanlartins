@@ -3,7 +3,8 @@ import { criarTransmissao } from "./transmissao.js"
 import { criarGesto, dedos, W } from "./gesto.js"
 import { criarUniformes, traco } from "./desenho.js"
 import { criarSom } from "./som.js"
-import { tempestade } from "./tempestade.js"
+import { buraco, risco, tempestade } from "./tempestade.js"
+import { MAX, relampagos } from "./relampagos.js"
 
 const centro = { x: W / 2, y: .5, r: .19 }
 const palma = h => ({ x: (h[0].x+h[9].x)/2, y: (h[0].y+h[9].y)/2 })
@@ -132,7 +133,15 @@ export function criarViagem() {
     else if (pts.length) e.som = "traco"
     else e.som = inicio !== null && e.idade < 4 && raio === null ? "tempestade" : null
   }
-  return { estado: e, ler, atualizar, acao, limpar }
+  // The journey waits where it is while its shader is still being built.
+  function segurar(ms) {
+    if (inicio !== null) inicio += ms
+    if (fim !== null) fim += ms
+    if (raio !== null) raio += ms
+    if (queda !== null) queda += ms
+    if (retorno !== null) retorno += ms
+  }
+  return { estado: e, ler, atualizar, acao, limpar, segurar }
 }
 
 export function criarTrovao(motor) {
@@ -143,23 +152,48 @@ export function criarTrovao(motor) {
     const [x, y] = toScreen(p.x, p.y)
     return { x: x*W, y: 1-y }
   }
+  const vetores = () => Array.from({ length: MAX }, () => new THREE.Vector4())
   const u = {
     ...uniforms, ...criarUniformes(THREE),
-    estilo: { value: 0 }, reino: { value: null }, quadroAsgard: { value: null }, mascara: { value: false },
+    reino: { value: null }, quadroAsgard: { value: null }, temQuadro: { value: false }, mascara: { value: false },
+    arcoPontas: { value: vetores() }, arcoJeito: { value: vetores() }, arcos: { value: 0 },
     armadura: { value: null }, vestir: { value: false }, cobrir: { value: false }, giroCorpo: { value: 0 },
     idade: { value: -1 }, descarga: { value: -1 },
     olhoE: { value: new THREE.Vector4() }, olhoD: { value: new THREE.Vector4() },
     ombroE: { value: new THREE.Vector2() }, ombroD: { value: new THREE.Vector2() },
     alvo: { value: new THREE.Vector2() },
   }
-  const cena = quad(new THREE.ShaderMaterial({
-    vertexShader: VERT, fragmentShader: GLSL_COMMON+tempestade, uniforms: u, depthTest: false, depthWrite: false,
-  }))
+  // Each scene's shader is built once, off this thread, before it's needed. Nothing is
+  // drawn with one until it's ready: drawing would hold every page in OBS until it is
+  // (they share one GPU process; 38 s on 2026-12-29).
+  const cenas = new Map()
+  function preparada(nome, fragmento, extra) {
+    let c = cenas.get(nome)
+    if (!c) {
+      c = { pronta: false, cena: quad(new THREE.ShaderMaterial({
+        vertexShader: VERT, fragmentShader: GLSL_COMMON+fragmento(), uniforms: u, depthTest: false, depthWrite: false, ...extra,
+      })) }
+      cenas.set(nome, c)
+      motor.renderer.compileAsync(c.cena, motor.ortho).then(() => { c.pronta = true }, err => motor.fail(nome, err))
+    }
+    return c
+  }
+  const mundo = () => preparada("mundo"+destino.estilo, () => tempestade(destino.estilo))
+  const abismo = () => preparada("buraco", () => buraco)
+  const rastro = () => preparada("risco", () => risco, {
+    transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+  })
+  function esperando() {
+    if (e.queda >= 0) return !abismo().pronta
+    return e.idade >= 0 && (!mundo().pronta || !u.reino.value)
+  }
+  const carregador = new THREE.ImageBitmapLoader()
+  carregador.setOptions({ imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" })
   let espelho = motor.q.has("webcam-espelhada")
   let modo = destinos[0], destino = modo, geracao = 0, revelado = false
   let ultimoSorteio
   let vestir = true, cenaAtual, ligado = false
-  let ultimoAviso = -Infinity
+  let ultimoAviso = -Infinity, ultimo = 0
   function olho(v, i, j, k, l) {
     const lm = motor.faceLm
     if (!motor.headSeen || !lm?.[l]) return v.set(0,0,0,0)
@@ -173,6 +207,7 @@ export function criarTrovao(motor) {
   let quadro = null
   function soltarQuadro() {
     u.quadroAsgard.value = null
+    u.temQuadro.value = false
     quadro?.dispose()
     quadro = null
   }
@@ -181,15 +216,23 @@ export function criarTrovao(motor) {
     // before opening a portal must not consume the hidden choice.
     destino = modo === surpresa ? sortear(ultimoSorteio) : modo
     revelado = false
-    u.estilo.value = destino.estilo
+    mundo()
+    abismo()
+    rastro()
     const pedido = ++geracao
     // Keep at most one world and one suit on the GPU. Late requests may
     // finish after a different destination was already selected.
     function textura(uniforme, arquivo) {
       uniforme.value?.dispose()
       uniforme.value = null
-      new THREE.TextureLoader().load(new URL("./"+arquivo+".webp", import.meta.url).href, t => {
-        if (pedido !== geracao) return t.dispose()
+      // Decoded off this thread: an <img> was only decoded as it went to the GPU, 90 ms a picture.
+      carregador.load(new URL("./"+arquivo+".webp", import.meta.url).href, imagem => {
+        if (pedido !== geracao) return imagem.close()
+        const t = new THREE.Texture(imagem)
+        t.flipY = false // already turned by the loader
+        t.needsUpdate = true
+        t.addEventListener("dispose", () => imagem.close())
+        motor.renderer.initTexture(t) // onto the GPU now, not as the portal opens
         uniforme.value = t
       }, undefined, err => {
         if (pedido === geracao) motor.fail(arquivo,err)
@@ -210,18 +253,25 @@ export function criarTrovao(motor) {
   function desenhar(fase, r) {
     if (fase !== "frente") return
     const now = performance.now()
+    // Waiting for a lap there's nothing to draw: the camera is under this already.
+    const viajando = (e.idade >= 0 || e.queda >= 0) && !esperando()
+    if (!viajando && !e.pontos.length) return
     if (e.queda >= 0 && tela.exibindo(now)) return
     u.tempo.value = now/1000
     u.vestir.value = vestir && !!u.armadura.value
     u.cobrir.value = cobrir()
     u.mascara.value = now-motor.mascaraEm < 420
-    u.idade.value = u.reino.value ? e.idade : -1
+    u.idade.value = e.idade
     u.descarga.value = e.descarga
     u.queda.value = e.queda
     u.volta.value = e.volta
     u.centro.value.set(e.centro.x,e.centro.y,e.centro.r)
     u.a.value.set(e.portal.x,e.portal.y,e.portal.r,1)
     traco(u,e.pontos,e.sentido)
+    if (!viajando) {
+      if (rastro().pronta) r.renderer.render(rastro().cena,r.ortho)
+      return
+    }
     olho(u.olhoE.value,33,133,159,145)
     olho(u.olhoD.value,362,263,386,374)
     const { left, right, seen, dz, em } = motor.pose
@@ -237,20 +287,36 @@ export function criarTrovao(motor) {
       u.ombroD.value.set(0,0)
     }
     if (e.alvo) u.alvo.value.set(e.alvo.x,e.alvo.y)
-    if (!quadro && e.queda >= 0 && u.idade.value >= 0 && e.volta < 0) {
+    if (destino.id === "trovao" && e.idade >= 0) iluminar(now/1000)
+    if (!quadro && e.queda >= 0 && e.idade >= 0 && e.volta < 0 && mundo().pronta) {
       const anterior = r.renderer.getRenderTarget()
       quadro = new THREE.WebGLRenderTarget(motor.W, motor.H, { depthBuffer: false })
-      u.queda.value = -1
       try {
         r.renderer.setRenderTarget(quadro)
-        r.renderer.render(cena, r.ortho)
+        r.renderer.render(mundo().cena, r.ortho)
       } finally {
         r.renderer.setRenderTarget(anterior)
-        u.queda.value = e.queda
       }
       u.quadroAsgard.value = quadro.texture
+      u.temQuadro.value = true
     }
-    r.renderer.render(cena,r.ortho)
+    if (e.queda >= 0) return r.renderer.render(abismo().cena,r.ortho)
+    r.renderer.render(mundo().cena,r.ortho)
+    if (e.pontos.length && rastro().pronta) r.renderer.render(rastro().cena,r.ortho)
+  }
+  const sobe = (a, b, x) => {
+    const t = Math.min(1,Math.max(0,(x-a)/(b-a)))
+    return t*t*(3-2*t)
+  }
+  function iluminar(tempo) {
+    const lista = relampagos({ tempo, idade: e.idade, alvo: u.alvo.value, giroCorpo: u.giroCorpo.value,
+      ombroE: u.ombroE.value, ombroD: u.ombroD.value, vestir: u.vestir.value, poder: sobe(1.38,2.45,e.idade),
+      carga: e.descarga < 0 ? 0 : sobe(0,.07,e.descarga)*(1-sobe(.42,1.26,e.descarga)) })
+    u.arcos.value = lista.length
+    lista.forEach(([de,ate,...jeito],i) => {
+      u.arcoPontas.value[i].set(...de,...ate)
+      u.arcoJeito.value[i].set(...jeito)
+    })
   }
   return {
     estado: { trovao: e },
@@ -287,7 +353,9 @@ export function criarTrovao(motor) {
       // trackers during expansion, before the armour starts appearing.
       if (e.idade < 0) return { maos: true }
       const desenhando = e.pontos.length > 0
-      return { maos: true, corpo: !desenhando || now-motor.mascaraEm > 135,
+      // The four at once left the hands 8 answers a second. The rest can lag a little: the
+      // blue screen gives his edge, and the head carries the armour between answers.
+      return { maos: true, ritmo: { rosto: 50, corpo: 130, ombros: 130 }, corpo: !desenhando || now-motor.mascaraEm > 135,
         fundo: !desenhando, rosto: e.idade > .35, ombros: e.idade > .78 && !desenhando }
     },
     // Worker timestamps are camera capture times. Use arrival time for the
@@ -302,6 +370,8 @@ export function criarTrovao(motor) {
     },
     atualizar(now) {
       const anterior = e.descarga
+      if (esperando()) viagem.segurar(now-ultimo)
+      ultimo = now
       viagem.atualizar(now,espelho)
       if (modo === surpresa) {
         if (e.idade >= 0 && !revelado) {

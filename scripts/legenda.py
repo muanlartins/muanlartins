@@ -19,6 +19,7 @@ most, the latest first (one still waiting is dropped when a newer one comes); an
 
     GET /legendas?fala=pt&em=en     the captions, as server-sent events: {"texto", "final"}; the newest stand's
                                     languages are the ones used (both default to pt)
+    GET /legendas?ouvinte=1         the same, without choosing the languages (the AI commentator hears him so)
     GET /                           says it's up
 
 Setup of the translator, once: llama.cpp's Windows CUDA 12.4 build (github.com/ggml-org/llama.cpp releases,
@@ -343,7 +344,8 @@ class Request(BaseHTTPRequestHandler):
             self.wfile.write(b'{"ok": true}')
             return
         query = parse_qs(url.query)
-        chosen = tuple(query.get(key, ["pt"])[0] for key in ("fala", "em"))
+        # one who only listens (the commentator, scripts/comentarista/) leaves the stand's languages as they are
+        chosen = languages if "ouvinte" in query else tuple(query.get(key, ["pt"])[0] for key in ("fala", "em"))
         if not all(code in LANGUAGES for code in chosen):
             self.headers_for(400)
             self.end_headers()

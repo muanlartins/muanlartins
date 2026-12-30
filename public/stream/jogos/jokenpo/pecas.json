@@ -1,0 +1,32 @@
+[
+ {
+  "id": "hachimaki",
+  "slot": "chapeu",
+  "nome": "Hachimaki",
+  "arquivo": "hachimaki.glb",
+  "cores": [
+   "#f4efe2",
+   "#d8362e"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "aperta",
+   "minimo": 1.08
+  },
+  "padrao": false
+ },
+ {
+  "id": "aba-de-quimono",
+  "slot": "ombro",
+  "nome": "Aba de quimono",
+  "arquivo": "aba-de-quimono.glb",
+  "cores": [
+   "#1c46d6",
+   "#f4efe2"
+  ],
+  "encaixe": {
+   "ponto": "cintura"
+  },
+  "padrao": false
+ }
+]

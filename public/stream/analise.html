@@ -1,0 +1,1423 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sala de Análise · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      OBS: Browser source "Tela · Análise", 1920×1080, the whole screen of the "Análise" scene (brand/twitch/obs.py).
+      The Sala de Análise (Luan, 2026-12-29: "um estúdio de análise, pra quando a gente for fazer análises de replay";
+      12-30: RLR on the wall, the viewers' own matches, the X-ray, the patient of the day, the heat map, joking stamps;
+      then "o lance é o quanto eu vou conseguir efetivamente controlar", and music as the Terapia's).
+
+      A sports round table in 3D (the set from scripts/analise/, the podium's pipeline). On the video wall, RLR itself
+      (an iframe under the canvas, `?ponte=1`, its picture copied to the wall; the whole screen with "Telão cheio"); on
+      the tactics table the same moment from the same data, so the two never drift. At the desk Luan and two viewers:
+      the logins he picks, else whoever is in the Discord call (voz.js), their mouths with their voices; the patient of
+      the day in the clinic's chair as their own character, their match's numbers and the verdicts on the light box;
+      the chat on both wings. Whoever holds a seat talks in the chat as a balloon.
+
+      Everything is the Sala dock's Análise tab (analise/painel.js): `analise:comando` in, `analise:cena` out (ACOES
+      below), the replays through analise/biblioteca.js. The page loads as the scene comes on (stream.js's carga) and
+      finds its session where it was (`analise:sessao`: the match, the moment, who's who, the seats, the stamps).
+
+      ?camera=1 leaves a framed hole for his camera at the top left (416×234 at (40, 40)). ?replay=<url> opens a match,
+      ?nomes=a,b,… over its cars' names, ?rlr=<base>, ?api=, ?voz=, ?mudo. ?demo: sample people, the whole programme
+      played once, and the dock's controls in a drawer (H hides it). ?medir times each shot.
+    -->
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/" } }
+    </script>
+    <style>
+      body { background: #050a1a; }
+      body.com-camera { background: transparent; }
+      #cenario { position: absolute; inset: 0; background: #050a1a; }
+      #rlr { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; border: 0; transform: scale(1.2); transform-origin: 0 0; }
+      #tela { position: absolute; inset: 0; width: 1920px; height: 1080px; transition: opacity 0.35s; }
+      .cheio #tela { opacity: 0; pointer-events: none; }
+      #riscos { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+      #riscos path, #riscos ellipse { fill: none; stroke: var(--amarelo); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 6px rgb(0 10 40 / 0.7)); stroke-dasharray: 1; stroke-dashoffset: 1; animation: riscar 0.55s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+      #riscos text { font: 700 34px "Space Grotesk"; fill: var(--navy); }
+      @keyframes riscar { to { stroke-dashoffset: 0; } }
+      .placa { position: absolute; background: rgb(0 20 71 / 0.93); --cut: 20px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); transition: opacity 0.35s, transform 0.5s var(--ease); }
+      .placa.fora { opacity: 0; pointer-events: none; }
+      .rotulo { font-size: 18px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--klein-claro); }
+
+      #abertura { left: 64px; bottom: 90px; padding: 26px 60px 30px 40px; }
+      #abertura.fora { transform: translateX(-60px); }
+      #abertura h1 { margin: 6px 0 0; font-size: 84px; line-height: 0.95; font-weight: 600; letter-spacing: -0.03em; }
+      #abertura p { margin: 12px 0 0; font-size: 26px; color: #cfdcff; }
+
+      #ficha { left: 64px; top: 120px; width: 640px; padding: 28px 34px 30px; }
+      #ficha.fora { transform: translateX(-60px); }
+      .com-camera #ficha { left: 40px; top: 322px; }
+      #ficha h2 { margin: 4px 0 0; font-size: 54px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; }
+      #ficha .queixa { margin: 10px 0 20px; font-size: 24px; line-height: 1.3; color: #dfe8ff; }
+      #ficha .queixa b { color: var(--klein-claro); font-weight: 600; }
+      .exames { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; }
+      .exame { border-top: 2px solid rgb(133 167 255 / 0.3); padding-top: 8px; opacity: 0; transform: translateY(10px); transition: all 0.4s; }
+      .exame.on { opacity: 1; transform: none; }
+      .exame span { display: block; font-size: 19px; color: #b9caf8; }
+      .exame b { font-size: 38px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .exame b small { font-size: 22px; font-weight: 500; margin-left: 4px; color: #cfdcff; }
+
+      #raiox { right: 56px; top: 110px; width: 500px; padding: 24px 28px 26px; }
+      #raiox.fora { transform: translateX(60px); }
+      .linha { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 9px 0; border-top: 1px solid rgb(133 167 255 / 0.22); font-size: 23px; align-items: baseline; }
+      .linha.foco { background: rgb(255 210 63 / 0.13); margin: 0 -28px; padding: 9px 28px; }
+      .linha .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .linha .n i { display: inline-block; width: 13px; height: 13px; margin-right: 10px; transform: rotate(45deg); background: var(--c); }
+      .linha .d { font-variant-numeric: tabular-nums; font-weight: 600; }
+      .linha .barra { height: 9px; background: rgb(255 255 255 / 0.13); align-self: center; }
+      .linha .barra i { display: block; height: 100%; background: var(--c); }
+      .linha .e { font-size: 19px; color: #b9caf8; font-variant-numeric: tabular-nums; }
+
+      #legenda { left: 50%; bottom: 70px; padding: 15px 44px; font-size: 32px; font-weight: 500; white-space: nowrap; transform: translateX(-50%); }
+      #legenda.fora { transform: translate(-50%, 24px); }
+      #tempo { left: 50%; top: 40px; transform: translateX(-50%); padding: 10px 34px; display: flex; gap: 20px; align-items: center; font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; --cut: 14px; }
+      #tempo i { width: 16px; height: 16px; transform: rotate(45deg); }
+      #tempo small { font-size: 22px; color: #cfdcff; font-weight: 500; }
+
+      .crachas > div { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px 0 11px; font-size: 21px; font-weight: 600; white-space: nowrap; background: rgb(0 20 71 / 0.92); border-bottom: 3px solid var(--c); }
+      .crachas canvas { width: 34px; height: 34px; margin: -3px 0 0 -6px; }
+      .crachas canvas[hidden] { display: none; }
+      .crachas > .foco { background: var(--amarelo); color: var(--navy); border-color: var(--navy); }
+      #linhas line { stroke-width: 2.5; opacity: 0; }
+      .placas-mesa > div { position: absolute; left: 0; top: 0; padding: 5px 16px 6px; font-size: 24px; font-weight: 600; white-space: nowrap; background: rgb(0 20 71 / 0.9); --cut: 9px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); transition: opacity 0.35s; }
+      .balao { position: absolute; left: 0; top: 0; width: max-content; max-width: 470px; overflow-wrap: anywhere; padding: 16px 24px; font-size: 28px; line-height: 1.25; font-weight: 500; background: var(--paper); color: var(--navy); --cut: 14px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+      .balao img.emote { height: 1.3em; vertical-align: -0.3em; }
+      .balao b { display: block; font-size: 19px; color: var(--klein); }
+
+      #carimbo { position: absolute; left: 50%; top: 47%; opacity: 0; pointer-events: none; }
+      #carimbo div { position: relative; transform: translate(-50%, -50%) rotate(-9deg); padding: 26px 58px 30px; border: 13px double var(--c); border-radius: 16px; color: var(--c); font-size: 128px; line-height: 0.95; font-weight: 700; letter-spacing: -0.02em; text-transform: uppercase; text-align: center; white-space: pre; filter: url(#gasto); }
+      #carimbo::before { content: ""; position: absolute; left: 0; top: 0; width: var(--l, 900px); height: var(--a, 400px); transform: translate(-50%, -50%) rotate(-9deg); background: #faf7ee; box-shadow: 0 24px 70px rgb(0 8 40 / 0.55); border-radius: 10px; }
+      #carimbo small { display: block; font-size: 30px; letter-spacing: 0.14em; margin-bottom: 14px; }
+      #carimbo.bate { animation: bater 0.42s cubic-bezier(0.5, 0, 0.9, 0.4) forwards; }
+      #carimbo.sai { animation: sair 0.35s forwards; }
+      @keyframes bater { 0% { opacity: 0; transform: scale(3.4) rotate(9deg); } 40% { opacity: 1; } 78% { opacity: 1; transform: scale(0.94); } 100% { opacity: 1; transform: none; } }
+      @keyframes sair { from { opacity: 1; } to { opacity: 0; transform: translateY(-50px); } }
+      .treme { animation: treme 0.38s linear; }
+      @keyframes treme { 0%, 100% { translate: 0 0; } 15% { translate: -14px 9px; } 35% { translate: 11px -8px; } 55% { translate: -7px 5px; } 75% { translate: 4px -3px; } }
+
+      #gaveta { position: fixed; right: 0; top: 0; bottom: 0; width: 440px; display: flex; flex-direction: column; background: var(--navy); z-index: 50; }
+      #gaveta[hidden] { display: none; }
+      #gaveta button { font: 600 16px "Space Grotesk", sans-serif; color: var(--paper); background: var(--klein); border: 0; padding: 12px; cursor: pointer; }
+      #gaveta iframe { flex: 1; border: 0; }
+      #carregando { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--klein); font-size: 40px; font-weight: 600; transition: opacity 0.6s; }
+      #carregando.fora { opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="palco">
+      <div id="cenario"><iframe id="rlr" title="RLR" allow="autoplay"></iframe><canvas id="tela"></canvas></div>
+      <svg id="riscos" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="gasto" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="8" result="r" /><feColorMatrix in="r" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.9" result="m" /><feComposite in="SourceGraphic" in2="m" operator="in" /></filter></defs><g id="linhas"></g><g id="tracos"></g><g id="mao"></g></svg>
+      <div class="placas-mesa" id="placas"></div>
+      <div class="crachas" id="crachas"></div>
+      <div id="baloes"></div>
+      <div class="placa fora" id="tempo"></div>
+      <section class="placa fora" id="abertura"><span class="rotulo">Consultório de Rocket League</span><h1>Sala de Análise</h1><p id="ab-paciente"></p></section>
+      <section class="placa fora" id="ficha"><span class="rotulo">Paciente do dia</span><h2 id="fi-nome"></h2><p class="queixa"><b>Queixa:</b> <span id="fi-queixa"></span></p><div class="exames" id="fi-exames"></div></section>
+      <section class="placa fora" id="raiox"><span class="rotulo">Raio-X do lance</span><div id="rx-linhas" style="margin-top: 12px"></div></section>
+      <div class="placa fora" id="legenda"></div>
+      <div id="carimbo"><div></div></div>
+      <div id="carregando"><span id="ca-texto">Preparando a sala…</span></div>
+    </div>
+    <div id="gaveta" hidden><button type="button" id="assistir">▶ Assistir ao programa inteiro</button><iframe title="Painel" id="painel"></iframe></div>
+    <div id="chat" hidden></div>
+    <script src="stream.js"></script>
+    <script src="bolinha.js"></script>
+    <script>
+      // before the module waits for three.js: whether it's on the air, and this load's steps for the Cortina
+      const aoMudarAr = new Set()
+      const ar = noArDa(/^an[aá]lise$/i, (sim) => aoMudarAr.forEach((f) => f(sim)))
+      const carregamento = carga(ar).passo("Abrindo a sala", 0.05)
+    </script>
+
+    <script type="module">
+      import * as THREE from "three"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { criarDesenho } from "./torcedor3d/personagem.js"
+      import { ehReceita, exibido } from "./torcedor3d/elenco.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { corDoTime, vestir } from "./torcedor3d/vestir.js"
+      import { LUZ, materialTela, montarEstudio } from "./analise/cenario.js"
+      import { criarClima } from "./analise/clima.js"
+      import { calor, exames, raioX } from "./analise/dados.js"
+      import { CORES, montarMesa } from "./analise/mesa.js"
+      import { ler as lerReplay } from "./analise/biblioteca.js"
+      import { criarMusica } from "./analise/musica.js"
+      import { criarNomes } from "./analise/nomes.js"
+      import { CARIMBOS } from "./analise/painel.js"
+      import { receitaPadraoDe } from "./torcedor3d/elenco.js"
+      import { criarBoca, ouvirCall } from "./voz.js"
+      import { bola as bolaDe, lookDe, trabalhar } from "./fas3d.js"
+      import { carregarAliados, definirNicks, ehDele, quemE } from "./lados-do-jogo.js"
+      import { encherBalao } from "./baloes.js"
+
+      const $ = (id) => document.getElementById(id)
+      const DEMO = params.has("demo")
+      const RLR = params.get("rlr") ?? "/rlr/"
+      const NO_SITE = location.hostname === "muanlartins.com.br"
+      const API = params.get("api") ?? (NO_SITE ? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com" : "/api")
+      const SIGMA = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      const guardado = (k) => {
+        try {
+          return JSON.parse(localStorage.getItem(k) ?? "null")
+        } catch {
+          return null
+        }
+      }
+      const guardar = (k, v) => {
+        try {
+          localStorage.setItem(k, JSON.stringify(v))
+        } catch {}
+      }
+      const palco = $("palco")
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+      const V = (x, y, z) => new THREE.Vector3(x, y, z)
+      const nova = (tag, classe, texto) => {
+        const e = document.createElement(tag)
+        if (classe) e.className = classe
+        if (texto != null) e.textContent = texto
+        return e
+      }
+      let escalaPalco = 1
+      const caber = () => {
+        const largura = innerWidth - ($("gaveta").hidden ? 0 : 440)
+        escalaPalco = Math.min(largura / 1920, innerHeight / 1080)
+        palco.style.transform = `translate(${(largura - 1920 * escalaPalco) / 2}px, ${(innerHeight - 1080 * escalaPalco) / 2}px) scale(${escalaPalco})`
+      }
+      addEventListener("resize", caber)
+      caber()
+      if (params.get("camera") === "1") {
+        // his camera is under this page in OBS: the room leaves its hole clear
+        const b = { x: 40, y: 40, w: 416, h: 234 }
+        document.body.classList.add("com-camera")
+        $("cenario").style.clipPath = `path(evenodd, "M0 0H1920V1080H0Z M${b.x} ${b.y}H${b.x + b.w}V${b.y + b.h}H${b.x}Z")`
+        const buraco = nova("div")
+        buraco.style.cssText = `position:absolute;left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
+        $("cenario").after(buraco)
+        frame(buraco)
+      }
+
+      // ---------- who's in the demo: the channel's people, with invented lines and somebody else's match ----------
+      const NOMES = !DEMO ? {} : { o_jkxss: "o_JKXSS", exp0nja: "Exp0nja", hartzws: "hartzws", leila_m_30: "leila_m_30", neilahm: "neilahm", srsu_: "srsu_", lufe_0407: "lufe_0407", woody_fdp: "woody_fdp", muanlartins: "muanlartins" }
+      const nomesCarros = (params.get("nomes") ?? (DEMO ? "neilahm,srsu_,lufe_0407,o_JKXSS,woody_fdp,leila_m_30" : "")).split(",").filter(Boolean)
+      const MESA = !DEMO ? { apresentador: "muanlartins" } : { comentarista_1: "exp0nja", apresentador: "muanlartins", comentarista_2: "hartzws", paciente: "o_jkxss" }
+      const PLATEIA = !DEMO ? naLive().slice(0, 12) : ["duolinggoo", "leila_m_30", "neilahm", "mukkal13", "lufe_0407", "woody_fdp", "srsu_", "erikmd01"]
+      let paciente = Math.max(0, (Number(params.get("paciente")) || 4) - 1)
+      const QUEIXA = "“Doutor, eu tô bem. O problema é o meu time.”"
+      // what survives the page (OBS closes it off the air); a demo keeps nothing
+      const sessao = { replay: null, nomes: {}, paciente: 0, queixa: "", bancada: {}, musica: 0.5, t: null, carimbos: [], camera: "director", ...(DEMO ? {} : guardado("analise:sessao")) }
+      const salvarSessao = () => !DEMO && guardar("analise:sessao", { ...sessao, em: Date.now() })
+      if (DEMO) sessao.queixa = QUEIXA
+      else paciente = sessao.paciente
+
+      // ---------- sounds: a few, made here ----------
+      let audio = null
+      const som = (fn) => {
+        if (params.has("captura")) return void (window.__sons ??= []).push({ nome: Object.keys(SONS).find((n) => SONS[n] === fn), t: performance.now() })
+        if (params.has("mudo")) return
+        try {
+          audio ??= new AudioContext()
+          if (audio.state === "suspended") audio.resume()
+          if (audio.state === "running") fn(audio, audio.currentTime)
+        } catch {}
+      }
+      const env = (c, t, pico, dur) => {
+        const g = c.createGain()
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(pico, t + 0.008)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+        g.connect(c.destination)
+        return g
+      }
+      const ruido = (c, t, dur, freq, pico, ate = freq) => {
+        const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0)
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+        const s = c.createBufferSource(), f = c.createBiquadFilter()
+        s.buffer = b
+        f.type = "bandpass"
+        f.Q.value = 0.8
+        f.frequency.setValueAtTime(freq, t)
+        f.frequency.exponentialRampToValueAtTime(ate, t + dur)
+        s.connect(f).connect(env(c, t, pico, dur))
+        s.start(t)
+      }
+      const tom = (c, t, de, para, dur, pico, tipo = "sine") => {
+        const o = c.createOscillator()
+        o.type = tipo
+        o.frequency.setValueAtTime(de, t)
+        o.frequency.exponentialRampToValueAtTime(para, t + dur)
+        o.connect(env(c, t, pico, dur))
+        o.start(t)
+        o.stop(t + dur)
+      }
+      const SONS = {
+        carimbo: (c, t) => { tom(c, t, 150, 42, 0.3, 0.6); ruido(c, t, 0.12, 900, 0.5) },
+        corte: (c, t) => ruido(c, t, 0.5, 300, 0.09, 1800),
+        para: (c, t) => { tom(c, t, 660, 170, 0.35, 0.16, "sawtooth"); ruido(c, t, 0.2, 2400, 0.12, 500) },
+        exame: (c, t) => tom(c, t, 1180, 1180, 0.09, 0.07),
+        gol: (c, t) => { ruido(c, t, 1.9, 700, 0.2, 1500); ruido(c, t + 0.15, 1.6, 1900, 0.08, 900) },
+        risco: (c, t) => ruido(c, t, 0.4, 3200, 0.06, 4600),
+      }
+
+      // the music: made a second ahead while the scene is on the air, following the room (`clima`)
+      let musica = null, climaAgora = "", registroClima = []
+      const clima3 = (nome) => {
+        if (nome === climaAgora) return
+        climaAgora = nome
+        if (params.has("captura")) registroClima.push({ nome, t: performance.now() })
+        musica?.clima(nome)
+      }
+      if (!params.has("mudo") && !params.has("captura")) {
+        audio = new AudioContext()
+        musica = criarMusica(audio, audio.destination, { volume: sessao.musica })
+        setInterval(() => audio.state === "running" && ar.sim && musica.agendar(audio.currentTime + 1.2), 300)
+        aoMudarAr.add((sim) => (sim ? audio.resume() : audio.suspend()))
+        // a browser outside OBS starts sound only after a click
+        for (const n of ["pointerdown", "keydown"]) addEventListener(n, () => ar.sim && audio.resume())
+      }
+
+      // ---------- the scene ----------
+      await cortinaFechada()
+      const tela = $("tela")
+      const desenho = criarDesenho(tela, { hdr: true })
+      const [W, H] = [1920, 1080]
+      const acender = segurarDesenho(desenho.renderer)
+      desenho.renderer.setPixelRatio(1)
+      desenho.renderer.setSize(W, H, false)
+      const cena = new THREE.Scene()
+      const camera = new THREE.PerspectiveCamera(32, W / H, 0.35, 160)
+      const ceu = new THREE.Mesh(new THREE.SphereGeometry(120, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: "varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec3 p; void main(){ float y = max(normalize(p).y, 0.0); gl_FragColor = vec4(mix(vec3(0.13, 0.19, 0.5), vec3(0.02, 0.035, 0.15), smoothstep(0.0, 0.5, y)), 1.0); }" }))
+      ceu.renderOrder = -10
+      cena.add(ceu)
+      carregamento.passo("Montando o estúdio", 0.15)
+      const casa = await montarEstudio()
+      cena.add(casa.grupo)
+      const mesa = await montarMesa(casa.marcas.mesa, `${RLR}models/`)
+      cena.add(mesa.grupo)
+      const M = casa.marcas
+      carregamento.passo("Ligando a mesa", 0.4)
+      const clima = criarClima(desenho, W, H, V(M.mesa.x, M.mesa.y + 0.15, M.mesa.z))
+
+      // The wall: RLR's own canvas, copied each frame
+      const quadro = $("rlr")
+      let texRlr = null
+      const cartaz = document.createElement("canvas")
+      cartaz.width = 1600
+      cartaz.height = 900
+      {
+        const g = cartaz.getContext("2d")
+        g.fillStyle = "#002fa7"
+        g.fillRect(0, 0, 1600, 900)
+        g.strokeStyle = "rgba(133,167,255,.2)"
+        for (let i = -900; i < 1600; i += 48) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 900, 900); g.moveTo(i + 900, 0); g.lineTo(i, 900); g.stroke() }
+        await document.fonts.load('600 150px "Space Grotesk"')
+        g.fillStyle = "#f4f5f7"
+        g.textAlign = "center"
+        g.font = '600 168px "Space Grotesk"'
+        g.fillText("Sala de Análise", 800, 500)
+      }
+      const texCartaz = new THREE.CanvasTexture(cartaz)
+      texCartaz.colorSpace = THREE.NoColorSpace
+      const matTelao = (casa.telao.material = casa.telao.userData.cor = materialTela(texCartaz))
+
+      // The light box: the patient's car as an X-ray, and the numbers beside it
+      const chapa = document.createElement("canvas")
+      chapa.width = 1376
+      chapa.height = 1024
+      const texChapa = new THREE.CanvasTexture(chapa)
+      texChapa.colorSpace = THREE.NoColorSpace
+      const alvoRx = new THREE.WebGLRenderTarget(860, 1024, { samples: 4 })
+      const cenaRx = new THREE.Scene()
+      const camRx = new THREE.PerspectiveCamera(24, 860 / 1024, 0.1, 50)
+      const carroRx = mesa.raioX()
+      carroRx.scale.setScalar(1)
+      cenaRx.add(carroRx)
+      camRx.position.set(0, 1.5, 4.6)
+      camRx.lookAt(0, 0.02, 0)
+      const matNeg = (casa.negatoscopio.material = casa.negatoscopio.userData.cor = materialTela(texChapa))
+      matNeg.uniforms.tCarro = { value: alvoRx.texture }
+      matNeg.fragmentShader = matNeg.fragmentShader.replace("uniform sampler2D tT;", "uniform sampler2D tT, tCarro;").replace("vec3 c = texture2D(tT, q).rgb * uForca * a", "vec3 c = (texture2D(tT, q).rgb + (q.x > 0.03 && q.x < 0.60 && q.y > 0.05 && q.y < 0.95 ? texture2D(tCarro, vec2((q.x - 0.03) / 0.57, (q.y - 0.05) / 0.9)).rgb * 0.95 : vec3(0.0))) * uForca * a")
+      function pintarChapa(nome, ex) {
+        const g = chapa.getContext("2d"), L = 1376, A = 1024
+        g.fillStyle = "#d9e8ff"
+        g.fillRect(0, 0, L, A)
+        const filme = (x, y, l, a) => {
+          const f = g.createRadialGradient(x + l / 2, y + a / 2, 40, x + l / 2, y + a / 2, Math.max(l, a) * 0.7)
+          f.addColorStop(0, "#12264a")
+          f.addColorStop(1, "#050d20")
+          g.fillStyle = f
+          g.fillRect(x, y, l, a)
+        }
+        filme(41, 51, 785, 922)
+        filme(862, 51, 473, 922)
+        g.fillStyle = "#cfe3ff"
+        g.font = '600 44px "Space Grotesk"'
+        g.fillText(nome, 74, 122)
+        g.font = '500 30px "Space Grotesk"'
+        g.fillText("E", 770, 118)
+        const linhas = [["Boost médio", ex.boost, 100], ["Sem boost", ex.seco, 40], ["Supersônico", ex.supersonico, 40], ["No ataque", ex.ataque, 100], ["1º da bola", ex.primeiro, 100]]
+        linhas.forEach(([n, v, max], i) => {
+          const y = 130 + i * 172
+          g.fillStyle = "#a9c8f5"
+          g.font = '500 36px "Space Grotesk"'
+          g.fillText(n, 896, y)
+          g.fillStyle = "#f1f7ff"
+          g.font = '600 62px "Space Grotesk"'
+          g.fillText(`${v}${i ? "%" : ""}`, 896, y + 62)
+          g.fillStyle = "rgba(170,205,255,.2)"
+          g.fillRect(896, y + 80, 404, 14)
+          g.fillStyle = "#e2efff"
+          g.fillRect(896, y + 80, 404 * Math.min(1, v / max), 14)
+        })
+        // the verdicts so far, stamped on the film
+        sessao.carimbos.slice(-3).forEach(([t, cor], i) => {
+          g.save()
+          g.translate([235, 610, 610][i], [225, 225, 760][i])
+          g.rotate([-0.12, 0.08, -0.06][i])
+          g.font = '700 40px "Space Grotesk"'
+          const linhas = t.toUpperCase().split("\n"), cabe = Math.min(40, (40 * 290) / Math.max(...linhas.map((x) => g.measureText(x).width)))
+          g.font = `700 ${cabe}px "Space Grotesk"`
+          const l = Math.max(...linhas.map((x) => g.measureText(x).width)) + 48, a = linhas.length * 42 + 30
+          g.fillStyle = "#faf7ee"
+          g.fillRect(-l / 2, -a / 2, l, a)
+          g.strokeStyle = g.fillStyle = cor
+          g.lineWidth = 5
+          g.strokeRect(-l / 2 + 8, -a / 2 + 8, l - 16, a - 16)
+          g.textAlign = "center"
+          linhas.forEach((x, k) => g.fillText(x, 0, -a / 2 + 52 + k * 42))
+          g.restore()
+        })
+        texChapa.needsUpdate = true
+      }
+
+      // ---------- the people ----------
+      const ESCALA = 1.62
+      const gente = []
+      const looks = new Map() // login → aparência, or null
+      async function verLooks(logins) {
+        const faltam = [...new Set(logins)].filter((l) => l && !looks.has(l)).slice(0, 25)
+        if (!faltam.length) return
+        const r = await fetch(`${API}/torcedores?logins=${faltam.join(",")}`, { signal: AbortSignal.timeout(6000) }).then((x) => (x.ok ? x.json() : null)).catch(() => null)
+        // unanswered: drawn as their default now, asked again next time
+        if (r) for (const l of faltam) looks.set(l, r[l] ?? null)
+      }
+      const chamado = new Map(Object.entries(NOMES)) // login → the name as the chat shows it
+      /** `quem`: { login } or, for who has none (a nick, someone of the call unlinked), { semente, nome }. */
+      function sentar(quem, m, papel = null) {
+        const { login } = quem, ap = looks.get(login) ?? null
+        const visto = login ? vestir(torcedorDe(ap, login), { natal: false }) : null
+        const ref = login ? exibido(ap, login) : receitaPadraoDe(quem.semente)
+        const escala = papel === "paciente" ? 1.85 : papel ? 2.05 : ESCALA
+        const b = criarVivo(ref, { escala, cor: !visto ? "" : ehReceita(ref) ? corDoTime(visto) : visto.cor, contorno: 0 })
+        // the panel sits high, its busts well over the desk
+        const alto = papel && papel !== "paciente" ? 0.17 : papel ? 0.13 : 0.1
+        b.raiz.position.set(m.x, m.assento + alto, m.z)
+        b.raiz.rotation.y = m.giro
+        b.raiz.visible = false
+        cena.add(b.raiz)
+        const p = { chave: login || quem.semente, login, nome: quem.nome ?? chamado.get(login) ?? login, voz: quem.voz ?? null, b, m, papel, pronto: false, fase: Math.random() * 20, ritmo: 0.9 + Math.random() * 0.2, fala: 0, giro: 0, desce: 0, gesto: null, balao: null, vagueia: Math.random() * 9, boca: criarBoca(), placa: null, falandoDesde: 0 }
+        if (papel) {
+          p.placa = nova("div", "", p.nome)
+          p.placa.style.opacity = 0
+          $("placas").append(p.placa)
+        }
+        b.pronto.then((ok) => {
+          if (p.saiu) return
+          p.pronto = !!ok
+          b.raiz.visible = !!ok
+          p.clipe = ["sentado_quieto", "sentado"].find((n) => b.tem(n)) ?? "parado"
+          b.acao(p.clipe, { transicao: 0 })
+          carregamento.chegou(p.nome)
+        })
+        gente.push(p)
+        return p
+      }
+      function levantar(p) {
+        p.saiu = true
+        gente.splice(gente.indexOf(p), 1)
+        p.balao?.remove()
+        p.placa?.remove()
+        cena.remove(p.b.raiz)
+        p.b.descartar?.()
+      }
+      const elenco = { comentarista_1: null, apresentador: null, comentarista_2: null, paciente: null }
+      /** Someone in a role's seat (null empties it); the same person stays as they are. */
+      async function porNoPapel(papel, quem) {
+        const chave = quem ? quem.login || quem.semente : null
+        if (quem?.login) await verLooks([quem.login])
+        const atual = elenco[papel]
+        if ((atual?.chave ?? null) === chave) {
+          if (atual && quem) { atual.voz = quem.voz ?? atual.voz; if (quem.nome) nomear(atual, quem.nome) }
+          return
+        }
+        if (atual) levantar(atual)
+        elenco[papel] = null
+        if (!quem) return
+        // one body each: whoever takes a seat leaves the wings
+        const naAla = gente.find((p) => p.chave === chave && !p.papel)
+        if (naAla) levantar(naAla)
+        elenco[papel] = sentar(quem, M[papel], papel)
+      }
+      function nomear(p, nome) {
+        p.nome = nome
+        if (p.placa) p.placa.textContent = nome
+      }
+      const lugares = Object.values(M).filter((m) => m.tipo === "plateia").sort((a, b) => a.fila - b.fila || Math.abs(a.x) - Math.abs(b.x))
+      const MAX_ALA = 12
+      function acomodar(login) {
+        if (gente.some((p) => p.chave === login) || gente.filter((p) => !p.papel).length >= MAX_ALA) return
+        const m = lugares.find((l) => !gente.some((p) => p.m === l))
+        if (m) sentar({ login }, m)
+      }
+      carregamento.passo("Chamando a torcida", 0.5)
+      await verLooks([...Object.values(MESA), ...PLATEIA])
+      for (const [papel, login] of Object.entries(MESA)) await porNoPapel(papel, { login })
+      PLATEIA.forEach(acomodar)
+      const cabeca = (p, v) => p.b.osso("cabeca", v) ?? v.set(p.m.x, p.m.assento + 0.8, p.m.z)
+
+      // the Discord call: who's in it, their voices
+      const call = DEMO ? null : ouvirCall({ demo: false })
+      /** The desk: the logins picked in the dock, the seats left empty for whoever is in the call. */
+      let arrumando = Promise.resolve()
+      function arrumarBancada() {
+        if (DEMO && !sessao.bancada.mudou) return
+        arrumando = arrumando.then(async () => {
+          const daCall = (call?.membros ?? []).filter((m) => m.login !== "muanlartins" && m.login !== elenco.paciente?.login)
+          const voz = (login) => (call?.membros ?? []).find((m) => m.login === login)?.id ?? null
+          const fixos = ["comentarista_1", "comentarista_2"].map((p) => sessao.bancada[p])
+          const livres = daCall.filter((m) => !fixos.includes(m.login))
+          // whoever already sits stays in their seat
+          const papeis = ["comentarista_1", "comentarista_2"]
+          const vagas = {}
+          papeis.forEach((p, i) => {
+            if (fixos[i]) return
+            const k = livres.findIndex((m) => elenco[p] && (m.login || `d${String(m.id).slice(-16)}`) === elenco[p].chave)
+            if (k >= 0) vagas[p] = livres.splice(k, 1)[0]
+          })
+          for (const [i, p] of papeis.entries()) {
+            if (fixos[i]) await porNoPapel(p, { login: fixos[i], voz: voz(fixos[i]) })
+            else {
+              const m = vagas[p] ?? livres.shift()
+              await porNoPapel(p, m ? { login: m.login || undefined, semente: `d${String(m.id).slice(-16)}`, nome: m.nome, voz: m.id } : null)
+            }
+          }
+          if (elenco.apresentador) elenco.apresentador.voz = voz("muanlartins")
+          if (elenco.paciente) elenco.paciente.voz = voz(elenco.paciente.login)
+        }).catch((e) => console.warn("bancada", e))
+      }
+      call?.aoMudar(arrumarBancada)
+
+      const falando = () => gente.find((p) => performance.now() < p.fala)
+      /** A line of someone's (the chat's, on the live): a balloon, their mouth moving, everyone turned to them. */
+      function falar(p, texto, seg = 2 + texto.length * 0.045, emotes = null) {
+        if (!p) return
+        for (const q of gente) if (q.balao) { q.balao.remove(); q.balao = null; q.fala = 0 }
+        const el = nova("div", "balao"), corpo = nova("span")
+        encherBalao(corpo, texto, emotes, { max: 110 })
+        el.append(nova("b", "", p.nome), corpo)
+        $("baloes").append(el)
+        p.balao = el
+        p.balaoEm = performance.now()
+        p.fala = performance.now() + seg * 1000
+      }
+      // the chat: whoever holds a seat, or sits on the wings, says it from there; three lines wait, each readable
+      const filaDeFalas = []
+      async function doChat({ user, name, text, emotes, quando }) {
+        chamado.set(user, name)
+        let p = gente.find((x) => x.login === user)
+        const nova = Date.now() - quando < 45000 // the chat's history comes too, when the page opens
+        if (!p) {
+          if (!nova) return
+          await verLooks([user])
+          acomodar(user)
+          p = gente.find((x) => x.login === user)
+          if (!p) return
+          await Promise.race([p.b.pronto, espera(8000)])
+        }
+        if (p.papel !== "paciente") nomear(p, name)
+        if (!nova) return
+        filaDeFalas.push({ p, text, emotes })
+        while (filaDeFalas.length > 3) filaDeFalas.shift()
+      }
+      setInterval(() => {
+        if (!filaDeFalas.length || gente.some((p) => p.balao && performance.now() - p.balaoEm < 2600)) return
+        const f = filaDeFalas.shift()
+        if (gente.includes(f.p)) falar(f.p, f.text, undefined, f.emotes)
+      }, 250)
+      const reagir = (nomes, seg = 2.4, quem = gente) => quem.forEach((p, i) => {
+        if (p.pronto) p.gesto = { nome: nomes[i % nomes.length], de: performance.now() + Math.random() * 500, ate: performance.now() + seg * 1000 + Math.random() * 900 }
+      })
+      function animar(s, dt) {
+        call?.passo(dt)
+        const naVoz = performance.now()
+        for (const p of gente) {
+          p.nivel = call && p.voz != null ? call.nivel(p.voz) : 0
+          if (call && p.voz != null && call.falando(p.voz)) p.fala = Math.max(p.fala, naVoz + 250)
+          p.falandoDesde = naVoz < p.fala ? p.falandoDesde || naVoz : 0
+        }
+        const agora = performance.now(), quemFala = falando(), v = V(), w = V()
+        for (const p of gente) {
+          if (!p.pronto) continue
+          const fala = agora < p.fala
+          const g = p.gesto && agora >= p.gesto.de && agora < p.gesto.ate ? p.gesto : null
+          p.b.acao(fala && p.b.tem("sentado_falando") ? "sentado_falando" : p.clipe, { transicao: 0.45 })
+          p.b.emocao(g ? g.nome : fala ? "feliz" : "neutro")
+          // where they look: whoever talks, else the plan's subject, else around
+          let alvo = null
+          if (quemFala && quemFala !== p) alvo = cabeca(quemFala, v)
+          else if (fala) alvo = v.set(0.3, 1.5, 7)
+          else if (Math.sin(s * 0.23 + p.vagueia) > 0.86) alvo = v.set(p.m.x * 0.3, 1.5, 6)
+          else alvo = plano.olham === "telao" ? v.set(M.telao.x, M.telao.y, M.telao.z) : plano.olham === "mesa" ? v.set(M.mesa.x, M.mesa.y, M.mesa.z) : plano.olham === "paciente" && p.papel !== "paciente" && elenco.paciente ? cabeca(elenco.paciente, v) : v.set(p.m.x * 0.2, 1.5, 7)
+          cabeca(p, w)
+          let a = Math.atan2(alvo.x - w.x, alvo.z - w.z) - p.m.giro
+          a = Math.atan2(Math.sin(a), Math.cos(a))
+          const queda = Math.atan2(w.y - alvo.y, Math.hypot(alvo.x - w.x, alvo.z - w.z))
+          p.giro += (THREE.MathUtils.clamp(a, -1.15, 1.15) - p.giro) * 0.06
+          p.desce += (THREE.MathUtils.clamp(queda, -0.3, 0.32) - p.desce) * 0.06
+          p.b.olhar(p.giro + Math.sin(s * 0.7 + p.fase) * 0.035, p.desce + (g ? Math.sin(s * 9 + p.fase) * 0.09 : 0) + (fala ? Math.sin(s * 5.1) * 0.035 : 0), Math.sin(s * 0.5 + p.fase) * 0.03)
+          p.b.atualizar(s * p.ritmo + p.fase)
+          // a voice moves the mouth with its loudness; a written line, as if read out
+          const { abre, vogal } = p.boca.atualizar(dt, p.nivel || (fala && !(call && p.voz != null) ? Math.max(0, 0.35 + Math.sin(s * 17) * 0.4 + Math.sin(s * 11.3) * 0.3) : 0))
+          p.b.boca(abre, vogal)
+        }
+      }
+
+      // ---------- the shots ----------
+      const T = M.telao, P = M.paciente, X = M.negatoscopio
+      const PLANOS = {
+        alto: { de: V(-5.6, 6.0, 9.6), para: V(0.4, 1.5, -1.4), fov: 40, olham: "camera", escuro: 0.15 },
+        geral: { de: V(0, 3.0, 9.2), para: V(0, 2.12, -1.6), fov: 39, olham: "camera", escuro: 0 },
+        bancada: { de: V(-0.85, 1.95, 2.7), para: V(-1.3, 1.5, -2.4), fov: 37, olham: "camera", escuro: 0, abre: 1.1 },
+        paciente: { de: V(1.75, 1.72, 2.5), para: V(2.75, 1.42, -0.9), fov: 34, olham: "paciente", escuro: 0.1, abre: 0.9 },
+        negatoscopio: { de: V(2.85, 1.75, 1.35), para: V(4.02, 1.62, -1.7), fov: 34, olham: "paciente", escuro: 0.75, abre: 0 },
+        telao: { de: V(0, T.y, T.z + 6.15), para: V(0, T.y, T.z), fov: 39.3, olham: "telao", escuro: 0.8 },
+        mesa: { de: V(0, 2.75, 3.85), para: V(0, 0.98, 1.2), fov: 38, olham: "mesa", escuro: 1 },
+        lado: { de: V(2.35, 2.35, 3.35), para: V(0.62, 0.95, 1.12), fov: 36, olham: "mesa", escuro: 1, abre: 0.35 },
+        cima: { de: V(0, 4.25, 2.9), para: V(0, 0.95, 1.42), fov: 42, olham: "mesa", escuro: 1 },
+      }
+      let plano = PLANOS.alto, nomePlano = "alto"
+      const cam = { de: plano.de.clone(), para: plano.para.clone(), fov: plano.fov, abre: 0, escuro: 0.15 }
+      let viagem = null
+      let comRaioX = false, desvio = 0, comFicha = false, repetir = null, auto = false, desdePlano = 0
+      function ir(nome, seg = 1.8) {
+        if (nome === "lado" && aberto) {
+          // from the end of the pitch where the patient is
+          const lado = Math.sign(mesa.pecas[paciente]?.g.getWorldPosition(V()).x - M.mesa.x) || 1
+          PLANOS.lado.de.x = 2.35 * lado
+          PLANOS.lado.para.x = 0.62 * lado
+        }
+        desdePlano = performance.now()
+        if (cheio && nome !== "telao") encher(false)
+        plano = PLANOS[nome]
+        nomePlano = nome
+        viagem = seg > 0 ? { de: cam.de.clone(), para: cam.para.clone(), fov: cam.fov, abre: cam.abre, escuro: cam.escuro, desde: performance.now(), dur: seg * 1000 } : null
+        if (seg > 0.6) som(SONS.corte)
+        return espera(seg * 1000)
+      }
+      const suave = (k) => k * k * k * (k * (k * 6 - 15) + 10)
+      let cheio = false
+      /** RLR itself over the whole screen (sharp, and drawn on), once the camera is against the wall. */
+      function encher(sim) {
+        cheio = sim
+        palco.classList.toggle("cheio", sim)
+        if (!sim) { riscar([]); desenhar([]) }
+      }
+      async function telaCheia() {
+        await ir("telao", 1.7)
+        if (nomePlano === "telao" && aberto) encher(true)
+      }
+      /** The automatic cut: to whoever talks at the desk or in the chair, back to the wide once they've stopped. */
+      function cortar(agora) {
+        if (!auto || viagem || agora - desdePlano < 5500) return
+        const p = gente.filter((x) => x.papel && x.falandoDesde && agora - x.falandoDesde > 700).sort((a, b) => b.falandoDesde - a.falandoDesde)[0]
+        const quer = !p ? "geral" : p.papel === "paciente" ? "paciente" : "bancada"
+        if (quer !== nomePlano) ir(quer, 1.7)
+      }
+
+      // ---------- the replay ----------
+      const ponte = () => quadro.contentWindow?.__rlr ?? null
+      let aberto = null, ex = null
+      const nomes = criarNomes($("crachas"), $("linhas"))
+      /** Whose each car is: what the dock said, else aliados.json and the draw's nicks, else a name of the chat's in it. */
+      function deQuem(jogo) {
+        if (jogo in sessao.nomes) return sessao.nomes[jogo] || null
+        if (DEMO) return nomesCarros.includes(jogo) ? jogo.toLowerCase() : null
+        return quemE(jogo) ?? [...new Set([...naLive(), ...chamado.keys()])].find((l) => ehDele(jogo, l, chamado.get(l) ?? l)) ?? (ehDele(jogo, "muanlartins", "muanlartins") ? "muanlartins" : null)
+      }
+      let carros = [] // [{ jogo, login, nome, time }]
+      function batizar() {
+        carros = aberto.cars.map((c, i) => {
+          const jogo = carros[i]?.de === aberto ? carros[i].jogo : c.name, login = deQuem(jogo)
+          return { de: aberto, jogo, login, nome: login ? (chamado.get(login) ?? login) : jogo, time: c.team }
+        })
+        ponte().rename?.(carros.map((c) => c.nome))
+        carros.forEach((c, i) => nomes.nomear(i, c.nome))
+        verLooks(carros.map((c) => c.login)).then(() =>
+          carros.forEach((c, i) => {
+            const de = aberto
+            if (!c.login) return nomes.cara(i, null)
+            bolaDe(lookDe(looks.get(c.login) ?? null, c.login)).then((mapa) => mapa && de === aberto && carros[i].login === c.login && nomes.cara(i, Bolinha.disco(mapa, 64)))
+          }),
+        )
+      }
+      function receber(p) {
+        aberto = p.replay
+        abrindo = null
+        carros = []
+        repetir = null
+        golVisto = p.playback.time
+        paciente = Math.min(paciente, aberto.cars.length - 1)
+        mesa.abrir(aberto)
+        nomes.por(aberto.cars.map((c) => ({ nome: c.name, cor: `#${CORES[c.team].getHexString(THREE.LinearSRGBColorSpace)}` })))
+        batizar()
+        atender(paciente)
+        texRlr?.dispose()
+        texRlr = null
+        if (sessao.t != null && !DEMO) p.playback.seek(sessao.t)
+        olharPor(sessao.camera)
+      }
+      /** The patient: whose match is being looked at. */
+      function atender(n) {
+        if (n !== sessao.paciente) sessao.carimbos = [] // the verdicts were on somebody else's film
+        paciente = sessao.paciente = n
+        const c = carros[n]
+        ex = exames(aberto, n)
+        mesa.porCalor(calor(aberto, n))
+        mesa.estado.foco = n
+        nomes.focar(n)
+        const quem = c.login ? { login: c.login, nome: c.nome } : { semente: `n${[...c.jogo].reduce((a, x) => (a * 31 + x.codePointAt(0)) >>> 0, 7)}`, nome: c.nome }
+        if (!DEMO || elenco.paciente?.login !== quem.login) porNoPapel("paciente", quem).then(arrumarBancada)
+        else nomear(elenco.paciente, c.nome)
+        $("fi-nome").textContent = c.nome
+        $("ab-paciente").textContent = `Paciente do dia: ${c.nome}`
+        $("fi-queixa").textContent = sessao.queixa
+        $("fi-queixa").parentElement.style.display = sessao.queixa ? "" : "none"
+        const lista = [["Boost médio", ex.boost], ["Tempo sem boost", ex.seco, "%"], ["Velocidade média", ex.velocidade, "km/h"], ["Supersônico", ex.supersonico, "%"], ["Mais perto da bola", ex.primeiro, "% do tempo"], ["Último do time", ex.ultimo, "% do tempo"], ["Toques na bola", ex.toques], ["Demolido", ex.demolido, ex.demolido === 1 ? "vez" : "vezes"]]
+        $("fi-exames").replaceChildren(...lista.map(([n2, v, u]) => {
+          const d = nova("div", `exame${comFicha ? " on" : ""}`), b = nova("b", "", v)
+          d.append(nova("span", "", n2), b)
+          if (u) b.append(nova("small", "", u))
+          return d
+        }))
+        pintarChapa(c.nome, ex)
+        if (sessao.camera === "paciente" || sessao.camera === "atras") olharPor(sessao.camera)
+        salvarSessao()
+      }
+      /** How RLR looks at the match. */
+      function olharPor(modo) {
+        sessao.camera = modo
+        ponte()?.setView(modo === "paciente" ? { kind: "player", car: paciente, ballCam: "theirs" } : modo === "atras" ? { kind: "player", car: paciente, ballCam: "on" } : { kind: modo })
+      }
+      let abrindo = null, erroReplay = "", golVisto = 0
+      /** Opens a match kept by the dock. */
+      async function abrirReplay(id, desde = null) {
+        const r = await lerReplay(id).catch(() => null)
+        if (!r) return void (erroReplay = "Não achei esse replay guardado. Abra o arquivo de novo.")
+        const w = quadro.contentWindow
+        for (let i = 0; i < 200 && !w.__rlrOpen; i++) await espera(100)
+        if (!w.__rlrOpen) return void (erroReplay = "O RLR não carregou dentro da sala.")
+        encher(false)
+        sessao.t = desde
+        abrindo = id
+        erroReplay = ""
+        // a demo's names are for its own match
+        w.history.replaceState(null, "", "?ponte=1")
+        w.__rlrOpen(r.bytes, r.nome)
+        const velho = aberto
+        for (let i = 0; i < 400 && abrindo === id && !w.__rlrError; i++) await espera(100)
+        if (abrindo !== id) {
+          if (sessao.replay?.id !== id) sessao.carimbos = []
+          sessao.replay = { id, nome: r.nome }
+          noTelao = true
+          mostrar("tempo", true)
+          atender(paciente)
+          salvarSessao()
+          return true
+        }
+        abrindo = null
+        erroReplay = `Esse replay não abriu${w.__rlrError ? `: ${w.__rlrError}` : "."}`
+        if (velho) aberto = null // RLR let go of the other one too
+        return false
+      }
+      async function mostrarFicha(sim) {
+        comFicha = sim
+        $("ficha").classList.toggle("fora", !sim)
+        const todos = [...$("fi-exames").children]
+        if (!sim) return void todos.forEach((e) => e.classList.remove("on"))
+        await espera(500)
+        for (const e of todos) {
+          e.classList.add("on")
+          som(SONS.exame)
+          await espera(190)
+        }
+      }
+      const mostrar = (id, sim) => $(id).classList.toggle("fora", !sim)
+      function legenda(t) {
+        if (t) $("legenda").textContent = t
+        mostrar("legenda", !!t)
+      }
+      function porRaioX(sim) {
+        comRaioX = sim
+        mesa.estado.alvoLinhas = sim ? 1 : 0
+        mostrar("raiox", sim)
+      }
+      function porCalor(sim) {
+        mesa.estado.alvoCalor = sim ? 1 : 0
+      }
+      let ultimoRx = 0
+      function pintarRaioX(t, agora) {
+        if (!comRaioX || agora - ultimoRx < 120) return
+        ultimoRx = agora
+        const time = aberto.cars[paciente].team
+        const lista = raioX(aberto, t).filter((o) => o.vivo).sort((a, b) => (a.time === time ? 0 : 1) - (b.time === time ? 0 : 1) || a.homem - b.homem)
+        $("rx-linhas").replaceChildren(...lista.map((o) => {
+          const l = nova("div", `linha${o.k === paciente ? " foco" : ""}`)
+          l.style.setProperty("--c", `#${CORES[o.time].getHexString(THREE.LinearSRGBColorSpace)}`)
+          const n = nova("span", "n"), b = nova("span", "barra"), i = nova("i")
+          n.append(nova("i"), carros[o.k].nome)
+          i.style.width = `${o.boost}%`
+          b.append(i)
+          l.append(n, nova("span", "d", `${o.homem}º · ${Math.round(o.dist)} m`), b, nova("span", "e", `${o.boost} boost · ${o.kmh} km/h`))
+          return l
+        }))
+      }
+      const placarEm = (t) => aberto.goals.filter((x) => x.time <= t).at(-1)?.score ?? [0, 0]
+      function relogioDoJogo(t) {
+        let a = 0, b = aberto.times.length - 1
+        while (b - a > 1) { const m = (a + b) >> 1; if (aberto.times[m] <= t) a = m; else b = m }
+        return Math.max(0, Math.ceil(aberto.clock[a]))
+      }
+      function placar(t) {
+        const s = placarEm(t), r = relogioDoJogo(t)
+        const txt = `${s[0]}|${s[1]}|${r}|${ponte()?.playback.playing}`
+        if (txt === placar.antes) return
+        placar.antes = txt
+        const la = nova("i"), lb = nova("i")
+        la.style.background = "#3f7bff"
+        lb.style.background = "#ff8a1f"
+        $("tempo").replaceChildren(la, `${s[0]} – ${s[1]}`, lb, nova("small", "", `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}${ponte()?.playback.playing ? "" : " · pausado"}`))
+      }
+
+      // ---------- marks over RLR's picture ----------
+      const naTelaDoRlr = (tr, t) => {
+        const c = quadro.contentWindow?.__rlrCamera
+        if (!c || !aberto) return null
+        let i = 0, b = aberto.times.length - 1
+        while (b - i > 1) { const m = (i + b) >> 1; if (aberto.times[m] <= t) i = m; else b = m }
+        const e = c.matrixWorldInverse.elements, p = c.projectionMatrix.elements
+        const v = V(tr.pos[i * 3], tr.pos[i * 3 + 1], tr.pos[i * 3 + 2]).applyMatrix4(new THREE.Matrix4().fromArray(e))
+        if (v.z > -0.3) return null
+        const longe = -v.z
+        v.applyMatrix4(new THREE.Matrix4().fromArray(p))
+        return { x: (v.x + 1) * 960, y: (1 - v.y) * 540, r: Math.max(56, (2.0 * p[5] * 540) / longe) }
+      }
+      function riscar(lista) {
+        const ns = "http://www.w3.org/2000/svg"
+        $("tracos").replaceChildren(...lista.map((a, i) => {
+          const e = document.createElementNS(ns, a.tipo === "circulo" ? "ellipse" : "path")
+          if (a.tipo === "circulo") for (const [k, v] of Object.entries({ cx: a.x, cy: a.y, rx: a.r * 1.25, ry: a.r * 0.95, transform: `rotate(-8 ${a.x} ${a.y})` })) e.setAttribute(k, v)
+          else {
+            const an = Math.atan2(a.y2 - a.cy, a.x2 - a.cx), q = 34
+            e.setAttribute("d", `M${a.x} ${a.y} Q${a.cx} ${a.cy} ${a.x2} ${a.y2} M${a.x2 - Math.cos(an - 0.5) * q} ${a.y2 - Math.sin(an - 0.5) * q} L${a.x2} ${a.y2} L${a.x2 - Math.cos(an + 0.5) * q} ${a.y2 - Math.sin(an + 0.5) * q}`)
+          }
+          e.setAttribute("pathLength", "1")
+          e.style.animationDelay = `${i * 0.5}s`
+          setTimeout(() => som(SONS.risco), i * 500)
+          return e
+        }))
+      }
+      /** What Luan draws in the dock, over RLR's picture (`pontos` 0…1 across it). */
+      let riscosDaMao = []
+      function desenhar(lista) {
+        riscosDaMao = lista
+        const ns = "http://www.w3.org/2000/svg"
+        $("mao").replaceChildren(...lista.map((r) => {
+          const e = document.createElementNS(ns, r.tipo === "circulo" ? "ellipse" : "path"), p = r.pontos.map(([x, y]) => [x * 1920, y * 1080]), a = p[0], b = p.at(-1)
+          if (r.tipo === "circulo") for (const [k, v] of Object.entries({ cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, rx: Math.abs(b[0] - a[0]) / 2, ry: Math.abs(b[1] - a[1]) / 2 })) e.setAttribute(k, v)
+          else {
+            let d = p.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("")
+            if (r.tipo === "seta") {
+              const an = Math.atan2(b[1] - a[1], b[0] - a[0])
+              for (const s of [-0.5, 0.5]) d += `M${b[0]} ${b[1]}L${b[0] - Math.cos(an + s) * 36} ${b[1] - Math.sin(an + s) * 36}`
+            }
+            e.setAttribute("d", d)
+          }
+          e.style.cssText = `stroke: ${r.cor}; animation: none; stroke-dasharray: none`
+          return e
+        }))
+      }
+      /** The patient circled and, with the ball in the picture, an arrow to it. */
+      function marcarLance() {
+        const t = ponte().playback.time
+        const a = naTelaDoRlr(aberto.cars[paciente], t), b = naTelaDoRlr(aberto.ball, t), l = []
+        const dentro = (p) => p && p.x > -40 && p.x < 1960 && p.y > -40 && p.y < 1120
+        if (dentro(a)) l.push({ tipo: "circulo", ...a })
+        if (dentro(b)) l.push({ tipo: "circulo", ...b, r: b.r * 0.8 })
+        if (dentro(a) && dentro(b) && Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r + 60) {
+          const d = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / d, uy = (b.y - a.y) / d
+          const x = a.x + ux * a.r * 1.35, y = a.y + uy * a.r * 1.35, x2 = b.x - ux * b.r * 1.25, y2 = b.y - uy * b.r * 1.25
+          l.push({ x, y, x2, y2, cx: (x + x2) / 2 + uy * d * 0.12, cy: (y + y2) / 2 - Math.abs(ux) * d * 0.12 })
+        }
+        riscar(l)
+      }
+
+      // ---------- the stamps ----------
+      let batida = 0
+      async function carimbar(qual, seg = 3.6) {
+        const [texto, cor] = typeof qual === "number" ? CARIMBOS[qual] : [qual, "#b53031"], i = qual, minha = ++batida, el = $("carimbo"), d = el.firstElementChild
+        d.replaceChildren(nova("small", "", "Veredito"), texto)
+        d.style.fontSize = `${Math.min(128, 1500 / Math.max(...texto.split("\n").map((x) => x.length)))}px`
+        el.style.setProperty("--c", cor)
+        el.style.setProperty("--l", `${d.offsetWidth + 56}px`)
+        el.style.setProperty("--a", `${d.offsetHeight + 52}px`)
+        el.className = ""
+        void el.offsetWidth
+        el.className = "bate"
+        await espera(330)
+        som(SONS.carimbo)
+        palco.classList.remove("treme")
+        void palco.offsetWidth
+        palco.classList.add("treme")
+        clarao = 0.35
+        sessao.carimbos = [...sessao.carimbos, [texto, cor]].slice(-3)
+        if (ex) pintarChapa(carros[paciente].nome, ex)
+        salvarSessao()
+        reagir(i === 0 || i === 6 ? ["feliz"] : ["surpresa", "feliz"], 3)
+        await espera(seg * 1000)
+        if (minha === batida) el.className = "sai"
+      }
+      let clarao = 0
+
+      // ---------- each frame ----------
+      let antes = performance.now(), s = 0, quadros = 0, custo = 0
+      const vv = V(), dir = V()
+      function quadroDaCena() {
+        requestAnimationFrame(quadroDaCena)
+        const agora = performance.now(), dt = Math.min(0.1, (agora - antes) / 1000)
+        antes = agora
+        if (!ar.sim) return
+        trabalhar(2) // the heads on the plates, baked a little at a time
+        s += dt
+        quadros++
+        const p = ponte()
+        if (p && p.replay !== aberto) receber(p)
+        const t = p?.playback.time ?? 0
+        if (p && repetir && p.playback.playing && (t > repetir.ate || t < repetir.de - 1)) p.playback.seek(repetir.de)
+        if (aberto && p) {
+          // a goal as it plays: the wings up, a flash
+          if (p.playback.playing && t > golVisto && t - golVisto < 0.6 && aberto.goals.some((g) => g.time > golVisto && g.time <= t)) {
+            reagir(["feliz", "surpresa"], 3)
+            som(SONS.gol)
+            clarao = 0.22
+          }
+          golVisto = t
+          if (p.playback.playing && riscosDaMao.length) desenhar([])
+          if (p.playback.playing && !rodada && $("tracos").firstChild) riscar([])
+        }
+        cortar(agora)
+        clima3(nomePlano === "telao" && p && !p.playback.playing && noTelao ? "pausa" : plano.escuro > 0.6 ? "analise" : "estudio")
+
+        // the camera: from shot to shot, never quite still
+        const k = viagem ? Math.min(1, (agora - viagem.desde) / viagem.dur) : 1, e = suave(k), A = viagem ?? cam
+        cam.de.lerpVectors(A.de, plano.de, e)
+        cam.para.lerpVectors(A.para, plano.para, e)
+        for (const c of ["fov", "abre", "escuro"]) cam[c] = A[c] + ((plano[c] ?? 0) - A[c]) * e
+        if (k >= 1) viagem = null
+        const vida = nomePlano === "telao" ? 1 - e : 1
+        camera.position.copy(cam.de).add(vv.set(Math.sin(s * 0.31) * 0.05, Math.sin(s * 0.43 + 1) * 0.03, Math.sin(s * 0.21) * 0.05).multiplyScalar(vida))
+        camera.fov = cam.fov
+        // the X-ray's panel takes the right: the picture makes room
+        desvio += ((comRaioX && nomePlano !== "telao" ? 1 : 0) - desvio) * Math.min(1, dt * 4)
+        if (desvio > 0.002) camera.setViewOffset(W, H, W * 0.095 * desvio, -H * 0.1 * desvio, W * (1 + 0.2 * desvio), H * (1 + 0.2 * desvio))
+        else camera.clearViewOffset()
+        camera.updateProjectionMatrix()
+        camera.lookAt(cam.para)
+        camera.updateMatrixWorld()
+
+        LUZ.uPenumbra.value = cam.escuro
+        const holo = mesa.estado.liga * (0.25 + 0.75 * cam.escuro)
+        LUZ.uPortao.value.setRGB(0.34, 0.56, 1.0).lerp(new THREE.Color(1, 0.5, 0.2), mesa.estado.calor * 0.5).multiplyScalar(holo * (0.92 + Math.sin(s * 2.1) * 0.05))
+        clarao *= Math.exp(-dt * 7)
+        LUZ.uClarao.value.setScalar(clarao)
+
+        mesa.atualizar(t, dt, s)
+        if (aberto) {
+          pintarRaioX(t, agora)
+          placar(t)
+          const naMesa = ["mesa", "cima", "lado"].includes(nomePlano) && !viagem && mesa.estado.calor < 0.3
+          // with a piece moved, the others step back
+          const mexida = mesa.pecas.some((c) => c.movida)
+          nomes.atualizar(mesa.pecas.map((c) => {
+            c.g.getWorldPosition(vv).project(camera)
+            return { x: (vv.x + 1) * 960, y: (1 - vv.y) * 540, vivo: naMesa && c.vivo, forca: mexida && !c.movida ? 0.4 : 1 }
+          }), dt, mesa.bola.visible ? { x: (mesa.bola.getWorldPosition(vv).project(camera).x + 1) * 960, y: (1 - vv.y) * 540 } : null)
+        }
+        animar(s, dt)
+        // the desk's names, on its close shots
+        for (const q of gente) {
+          if (!q.placa) continue
+          const sim = !viagem && ((nomePlano === "bancada" && q.papel !== "paciente") || (nomePlano === "paciente" && q.papel === "paciente"))
+          q.placa.style.opacity = sim ? 1 : 0
+          if (!sim) continue
+          // under the person on screen, on the front of the desk
+          const px = (cabeca(q, vv).project(camera).x + 1) * 960
+          vv.set(q.m.x, q.papel === "paciente" ? q.m.piso + 0.12 : 0.98, q.m.z).add(dir.set(Math.sin(q.m.giro), 0, Math.cos(q.m.giro)).multiplyScalar(q.papel === "paciente" ? 0.5 : 1.02)).project(camera)
+          q.placa.style.transform = `translate(${Math.max(110, Math.min(1810, px))}px, ${Math.min(1010, (1 - vv.y) * 540)}px) translate(-50%, 0)`
+        }
+        for (const q of gente) {
+          if (!q.balao) continue
+          if (cheio) { q.balao.style.opacity = 0; continue }
+          q.balao.style.opacity = 1
+          if (agora > q.fala) { q.balao.remove(); q.balao = null; continue }
+          cabeca(q, vv).add(dir.set(0, 0.7, 0)).project(camera)
+          const l = q.balao.offsetWidth, a = q.balao.offsetHeight
+          q.balao.style.transform = `translate(${Math.max(30, Math.min(1890 - l, (vv.x + 1) * 960 - l / 2))}px, ${Math.max(110, (1 - vv.y) * 540 - a)}px)`
+        }
+
+        // full screen RLR hides this canvas: nothing to draw under it
+        if (cheio && agora - cheioDesde > 500) return
+        if (!cheio) cheioDesde = agora
+        const fonte = p && quadro.contentDocument?.querySelector("canvas")
+        if (fonte?.width && noTelao) {
+          // a canvas that changed size needs a new texture: the old one's room on the GPU is fixed (a black wall)
+          if (!texRlr || texRlr.image !== fonte || texRlr.tamanho !== `${fonte.width}x${fonte.height}`) {
+            texRlr?.dispose()
+            texRlr = new THREE.Texture(fonte)
+            texRlr.tamanho = `${fonte.width}x${fonte.height}`
+            texRlr.colorSpace = THREE.NoColorSpace
+            texRlr.generateMipmaps = false
+            texRlr.minFilter = THREE.LinearFilter
+            texRlr.anisotropy = 8
+          }
+          texRlr.needsUpdate = true
+          matTelao.uniforms.tT.value = texRlr
+        } else matTelao.uniforms.tT.value = texCartaz
+        const t0 = performance.now()
+        if (Math.abs(camera.position.x - X.x) < 4 || quadros % 3 === 0) {
+          carroRx.rotation.y = s * 0.45
+          desenho.renderer.setRenderTarget(alvoRx)
+          desenho.renderer.setClearColor(0, 0)
+          desenho.renderer.clear()
+          desenho.renderer.render(cenaRx, camRx)
+        }
+        const foco = Math.max(1, vv.copy(cam.para).sub(camera.position).dot(camera.getWorldDirection(dir)))
+        clima.desenhar(cena, camera, s, { foco, abre: cam.abre })
+        custo = custo * 0.95 + (performance.now() - t0) * 0.05
+      }
+      let cheioDesde = 0, noTelao = false
+
+      // ---------- the programme ----------
+      let rodada = 0, rodadas = 0 // the programme running, 0 for none
+      async function programa() {
+        const minha = (rodada = ++rodadas)
+        const vale = () => {
+          if (minha !== rodada) throw 0
+        }
+        const w = async (seg) => {
+          await espera(seg * 1000)
+          vale()
+        }
+        const p = ponte(), r = aberto, c = r.cars[paciente]
+        // the goal to look at: one the patient's team took, from a play of at least 9 s
+        const inicio = (g) => r.kickoffs.filter((k) => k.go < g.time).at(-1)?.go ?? 0
+        const gol = r.goals.find((g) => g.team !== c.team && g.time - inicio(g) > 9) ?? r.goals[0]
+        const para = gol.time - 1.35
+        const limpar = () => {
+          porRaioX(false)
+          porCalor(false)
+          legenda("")
+          riscar([])
+          desenhar([])
+          for (const id of ["ficha", "raiox", "abertura", "tempo"]) mostrar(id, false)
+          mesa.pecas.forEach((_, i) => mesa.mover(i, null))
+          $("carimbo").className = ""
+        }
+        try {
+          limpar()
+          noTelao = false
+          p.playback.set({ playing: false, speed: 1 })
+          p.playback.seek(gol.time - 8)
+          p.setView({ kind: "director" })
+          ir("alto", 0)
+          await w(0.4)
+          mostrar("abertura", true)
+          ir("geral", 4.6)
+          await w(5.4)
+          mostrar("abertura", false)
+          ir("paciente", 2)
+          await w(1.6)
+          mostrarFicha(true)
+          await w(2.2)
+          falar(elenco.paciente, "Doutor, eu tô bem. O problema é o meu time.")
+          await w(4.4)
+          mostrarFicha(false)
+          ir("bancada", 1.3)
+          await w(1.1)
+          falar(elenco.apresentador, "Aham. Todo paciente diz isso.")
+          await w(2.9)
+          ir("negatoscopio", 1.6)
+          await w(4.4)
+          noTelao = true
+          p.playback.set({ playing: true })
+          mostrar("tempo", true)
+          await telaCheia()
+          vale()
+          while (p.playback.time < para) await w(0.03)
+          p.playback.set({ playing: false })
+          som(SONS.para)
+          legenda("Para tudo!")
+          await w(0.5)
+          marcarLance()
+          await w(3)
+          legenda("")
+          riscar([])
+          p.playback.set({ playing: true })
+          while (p.playback.time < gol.time + 1.6) await w(0.03)
+          mesa.estado.alvoRastros = 1
+          ir("mesa", 2.4)
+          await w(2.6)
+          p.playback.seek(Math.max(inicio(gol), para - 4.5))
+          p.playback.set({ playing: true, speed: 0.75 })
+          while (p.playback.time < para) await w(0.03)
+          p.playback.set({ playing: false, speed: 1 })
+          await w(0.5)
+          porRaioX(true)
+          await w(4.6)
+          // where they should have been: on the ball, between it and their own goal
+          const bola = mesa.bola.position, meu = c.team ? 1 : -1
+          const ao = Math.hypot(bola.x, meu * 51 - bola.z)
+          const certo = { x: bola.x - (bola.x / ao) * 9, z: bola.z + ((meu * 51 - bola.z) / ao) * 9 }, eu = mesa.pecas[paciente]
+          porRaioX(false)
+          mesa.estado.alvoRastros = 0
+          ir("lado", 1.8)
+          await w(1.4)
+          legenda(`${carros[paciente].nome} tinha que ir na bola`)
+          const de = { x: eu.real.x, z: eu.real.z }
+          for (let i = 0; i <= 40; i++) {
+            const k = suave(i / 40)
+            mesa.mover(paciente, { x: de.x + (certo.x - de.x) * k, z: de.z + (certo.z - de.z) * k })
+            await w(0.026)
+          }
+          await w(3)
+          legenda("")
+          mesa.mover(paciente, null)
+          ir("cima", 1.8)
+          porCalor(true)
+          await w(1.4)
+          legenda(`Por onde ${carros[paciente].nome} andou na partida`)
+          await w(5)
+          legenda("")
+          ir("bancada", 2)
+          await w(1.9)
+          porCalor(false)
+          falar(elenco.comentarista_1, "Três no gol e ninguém na bola. É a barreira do futebol.")
+          await w(3.4)
+          falar(elenco.comentarista_2, "Eu culpo o parceiro. Sempre.")
+          await w(3)
+          ir("geral", 1.8)
+          await w(2)
+          await carimbar(1)
+          vale()
+          await w(0.8)
+          mostrar("tempo", false)
+        } catch (e) {
+          if (e) throw e
+        }
+        window.__fim = true
+        if (minha === rodada) rodada = 0
+      }
+
+      // the Sala dock turns to this scene's tab when it comes on
+      const entrou = (sim) => sim && guardar("sala:cena", { cena: "analise", em: Date.now() })
+      if (!DEMO) { aoMudarAr.add(entrou); entrou(ar.sim) }
+
+      // ---------- the commands ----------
+      const NA_MESA = ["mesa", "cima", "lado"]
+      const tocar = (sim, extra = {}) => ponte()?.playback.set({ playing: sim, ...extra })
+      const semReplay = (fn) => (c) => aberto && ponte() && fn(c)
+      /** What the dock's `analise:comando` can ask, by its `acao`. */
+      const ACOES = {
+        abrir: (c) => abrirReplay(c.replay).then((ok) => ok && ir("geral", 0)),
+        tocar: semReplay((c) => {
+          // played to the end: from the top
+          if (c.sim && ponte().playback.time >= ponte().playback.end - 0.1) ponte().playback.seek(ponte().playback.start)
+          tocar(!!c.sim)
+        }),
+        velocidade: semReplay((c) => ponte().playback.set({ speed: Math.min(2, Math.max(0.1, Number(c.v) || 1)) })),
+        pular: semReplay((c) => {
+          repetir = null
+          if (Math.abs(c.s) < 1) tocar(false)
+          golVisto = Infinity
+          riscar([])
+          desenhar([])
+          ponte().playback.seek(ponte().playback.time + Number(c.s))
+        }),
+        buscar: semReplay((c) => {
+          repetir = null
+          golVisto = Infinity
+          riscar([])
+          desenhar([])
+          ponte().playback.seek(Number(c.t))
+        }),
+        gol: semReplay((c) => {
+          const g = aberto.goals[c.i]
+          if (!g) return
+          repetir = null
+          riscar([])
+          desenhar([])
+          ponte().playback.seek(g.time - 7)
+          tocar(true, { speed: 1 })
+        }),
+        repetir: semReplay((c) => {
+          const t = ponte().playback.time
+          repetir = c.sim ? { de: Math.max(ponte().playback.start, t - 4), ate: Math.min(ponte().playback.end - 0.2, t + 2) } : null
+          if (repetir) { ponte().playback.seek(repetir.de); tocar(true) }
+        }),
+        plano: (c) => {
+          auto = c.nome === "auto"
+          if (auto) return void (desdePlano = 0)
+          if (!PLANOS[c.nome]) return
+          if (c.nome !== "paciente") mostrarFicha(false)
+          if (c.nome === "telao") telaCheia()
+          else ir(c.nome)
+        },
+        raiox: semReplay((c) => {
+          porRaioX(!!c.sim)
+          if (c.sim) porCalor(false)
+          if (c.sim && !NA_MESA.includes(nomePlano)) { auto = false; ir("mesa") }
+        }),
+        calor: semReplay((c) => {
+          porCalor(!!c.sim)
+          if (c.sim) porRaioX(false)
+          if (c.sim && !NA_MESA.includes(nomePlano)) { auto = false; ir("cima") }
+        }),
+        rastros: (c) => (mesa.estado.alvoRastros = c.sim ? 1 : 0),
+        ficha: semReplay((c) => {
+          mostrarFicha(!!c.sim)
+          if (c.sim && nomePlano !== "paciente") { auto = false; ir("paciente") }
+        }),
+        camera: semReplay((c) => { olharPor(c.modo); salvarSessao() }),
+        mover: semReplay((c) => {
+          if (!NA_MESA.includes(nomePlano)) { auto = false; ir("cima") }
+          mesa.mover(c.n, { x: Number(c.x) || 0, z: Number(c.z) || 0 })
+        }),
+        desfazer: () => mesa.pecas.forEach((_, i) => mesa.mover(i, null)),
+        prepararrisco: semReplay(() => { auto = false; tocar(false); telaCheia() }),
+        riscos: semReplay((c) => podeRiscar() && desenhar((c.lista ?? []).filter((r) => r.pontos?.length > 1 && /^#[0-9a-f]{6}$/i.test(r.cor)).slice(0, 60))),
+        marcar: semReplay(async () => { auto = false; tocar(false); if (!cheio) await telaCheia(); marcarLance() }),
+        paciente: semReplay((c) => aberto.cars[c.n] && atender(c.n)),
+        queixa: (c) => {
+          sessao.queixa = c.texto ? `“${c.texto.replace(/[“”"]/g, "")}”` : ""
+          if (aberto) atender(paciente)
+          salvarSessao()
+        },
+        carimbo: semReplay((c) => carimbar(c.texto ? String(c.texto).slice(0, 28).replace(/^(.{6,14}?) (.{4,})$/, "$1\n$2") : c.i)),
+        limparcarimbos: () => {
+          sessao.carimbos = []
+          if (ex) pintarChapa(carros[paciente].nome, ex)
+          salvarSessao()
+        },
+        nomear: semReplay((c) => {
+          if (!carros[c.n]) return
+          sessao.nomes[carros[c.n].jogo] = c.login || ""
+          verLooks([c.login]).then(() => { batizar(); atender(paciente) })
+        }),
+        bancada: (c) => {
+          sessao.bancada = { comentarista_1: c.comentarista_1 || "", comentarista_2: c.comentarista_2 || "", mudou: true }
+          arrumarBancada()
+          salvarSessao()
+        },
+        abertura: async () => {
+          auto = false
+          porRaioX(false)
+          porCalor(false)
+          mostrarFicha(false)
+          await ir("alto", 0)
+          mostrar("abertura", true)
+          ir("geral", 4.6)
+          await espera(4200)
+          mostrar("abertura", false)
+        },
+        musica: (c) => {
+          sessao.musica = Math.min(1, Math.max(0, Number(c.v) || 0))
+          musica?.volume(sessao.musica)
+          salvarSessao()
+        },
+      }
+      const vistos = new Set()
+      function executar(c) {
+        // one that waited more than 20 s is for a page that was closed
+        if (!c?.id || vistos.has(c.id) || !Object.hasOwn(ACOES, c.acao) || Date.now() - c.em > 20000) return
+        vistos.add(c.id)
+        if (rodada) {
+          // his hand on the controls ends the demo's programme
+          rodada = 0
+          noTelao = true
+          for (const id of ["abertura", "legenda"]) mostrar(id, false)
+          mostrar("tempo", true)
+        }
+        Promise.resolve(ACOES[c.acao](c)).catch((e) => console.error("comando", c.acao, e))
+        contar()
+      }
+      addEventListener("storage", (e) => {
+        if (e.key !== "analise:comando" || !e.newValue) return
+        try {
+          executar(JSON.parse(e.newValue))
+        } catch {}
+      })
+      const podeRiscar = () => cheio && noTelao && !!ponte() && !ponte().playback.playing
+      const m1 = (v) => Math.round(v * 10) / 10
+      /** The scene's word for the dock. */
+      function contar() {
+        const p = ponte()?.playback
+        guardar("analise:cena", {
+          noAr: ar.sim, abrindo: !!abrindo, erro: erroReplay, replay: sessao.replay ?? (DEMO && aberto ? { id: "demo", nome: "partida da demonstração" } : null),
+          plano: nomePlano, auto, camera: sessao.camera, musica: sessao.musica, queixa: sessao.queixa.replace(/[“”]/g, ""), paciente,
+          bancada: { comentarista_1: sessao.bancada.comentarista_1 ?? "", comentarista_2: sessao.bancada.comentarista_2 ?? "" },
+          raiox: comRaioX, calor: mesa.estado.alvoCalor > 0, rastros: mesa.estado.alvoRastros > 0, ficha: comFicha, repetir: !!repetir,
+          podeRiscar: podeRiscar(), riscosDe: riscosDaMao.length,
+          ...(aberto && p ? {
+            t: p.time, tocando: p.playing, vel: p.speed, inicio: p.start, fim: p.end, relogio: relogioDoJogo(p.time), placar: placarEm(p.time),
+            gols: aberto.goals.map((g) => ({ t: g.time, time: g.team, placar: g.score })),
+            carros: carros.map(({ jogo, login, nome, time }) => ({ jogo, login, nome, time })),
+            pecas: mesa.pecas.map((c) => [m1(c.real.x), m1(c.real.z), c.vivo ? 1 : 0, ...(c.movida ? [m1(c.movida.x), m1(c.movida.z)] : [])]),
+            bola: mesa.ondeBola(),
+          } : {}),
+          em: Date.now(),
+        })
+      }
+      setInterval(() => ar.sim && contar(), 250)
+      setInterval(() => {
+        if (!ar.sim || !aberto || !ponte() || DEMO) return
+        sessao.t = ponte().playback.time
+        salvarSessao()
+      }, 3000)
+      // RLR's paused picture, small, for the dock to draw over: again when the moment or the camera changed
+      const miniatura = document.createElement("canvas")
+      miniatura.width = 960
+      miniatura.height = 540
+      let miniDe = ""
+      setInterval(() => {
+        if (!ar.sim || !podeRiscar()) return
+        const de = `${sessao.replay?.id} ${ponte().playback.time.toFixed(3)} ${sessao.camera} ${paciente}`, fonte = quadro.contentDocument?.querySelector("canvas")
+        if (de === miniDe || !fonte?.width) return
+        const g = miniatura.getContext("2d")
+        g.drawImage(fonte, 0, 0, 960, 540)
+        miniDe = de
+        guardar("analise:quadro", { img: miniatura.toDataURL("image/jpeg", 0.7), em: Date.now() })
+      }, 400)
+
+      // ---------- by hand on this page (outside OBS) ----------
+      addEventListener("keydown", (e) => {
+        if (e.key.toLowerCase() === "h" && DEMO) { $("gaveta").hidden = !$("gaveta").hidden; caber() }
+        if (e.key === " " && ponte() && e.target === document.body) {
+          e.preventDefault()
+          executar({ id: Math.random(), acao: "tocar", sim: !ponte().playback.playing, em: Date.now() })
+        }
+      })
+      $("assistir").onclick = () => {
+        audio?.resume()
+        auto = false
+        programa()
+      }
+      // pieces moved on the table itself (the match paused): where that car should have been
+      let presa = -1
+      const ponteiro = (e) => {
+        const q = tela.getBoundingClientRect()
+        return new THREE.Vector2(((e.clientX - q.left) / q.width) * 2 - 1, 1 - ((e.clientY - q.top) / q.height) * 2)
+      }
+      tela.addEventListener("pointerdown", (e) => {
+        if (!aberto || ponte()?.playback.playing || !NA_MESA.includes(nomePlano)) return
+        presa = mesa.pegar(ponteiro(e), camera)
+        if (presa >= 0) { rodada = 0; tela.setPointerCapture(e.pointerId) }
+      })
+      tela.addEventListener("pointermove", (e) => {
+        if (presa >= 0) mesa.mover(presa, mesa.noCampo(ponteiro(e), camera))
+        else if (aberto) tela.style.cursor = NA_MESA.includes(nomePlano) && mesa.pegar(ponteiro(e), camera) >= 0 ? "grab" : ""
+      })
+      for (const n of ["pointerup", "pointercancel"]) tela.addEventListener(n, () => (presa = -1))
+
+      // ---------- on the air ----------
+      const nada = () => {}
+      definirNicks(guardado("analise:nicks") ?? {})
+      await Promise.all([
+        carregarAliados().catch(nada),
+        // the nicks Luan already told the Pareamento dock whose they are
+        DEMO ? null : fetch(`${SIGMA}/pareamento`, { signal: AbortSignal.timeout(4000) }).then((x) => x.json()).then((x) => { definirNicks(x.nicks ?? {}); guardar("analise:nicks", x.nicks ?? {}) }).catch(nada),
+      ])
+      if (!DEMO) {
+        chat($("chat"), { aoFalar: doChat })
+        arrumarBancada()
+        // whoever arrives takes a chair on the wings
+        setInterval(() => {
+          if (!ar.sim) return
+          const l = naLive().filter((x) => !gente.some((p) => p.chave === x)).slice(0, 6)
+          if (l.length) verLooks(l).then(() => l.forEach(acomodar))
+        }, 20000)
+      }
+      carregamento.passo("Abrindo o replay", 0.75)
+      const deFora = params.get("replay") ?? (DEMO ? "/amostras/demo.replay" : null)
+      quadro.src = `${RLR}?ponte=1${deFora ? `&replay=${encodeURIComponent(deFora)}&nomes=${encodeURIComponent(nomesCarros.join(","))}` : ""}`
+      requestAnimationFrame(quadroDaCena)
+      if (!deFora) {
+        // the one the dock asked for while this page was closed, else the one that was open, where it was
+        const pedido = guardado("analise:abrir"), novo = pedido?.replay && pedido.em > (sessao.em ?? 0)
+        const id = novo ? pedido.replay : sessao.replay?.id
+        if (id) await Promise.race([abrirReplay(id, novo ? null : sessao.t), espera(20000)])
+      }
+      const limite = performance.now() + (deFora ? 45000 : 12000)
+      while (performance.now() < limite && !((aberto || !deFora) && gente.every((p) => p.pronto))) await espera(100)
+      await acender([cena, camera])
+      async function subir() {
+        await espera(400)
+        $("carregando").classList.add("fora")
+        if (DEMO && !params.has("limpo")) {
+          $("gaveta").hidden = false
+          $("painel").src = "analise-painel.html"
+          caber()
+        }
+        noTelao = !DEMO
+        mostrar("tempo", !DEMO && !!aberto)
+        carregamento.pronta()
+        window.__pronta = true
+        if (params.has("medir")) return void medir()
+        auto = !DEMO
+        if (DEMO && !params.has("parado")) programa()
+        else ir("geral", 0)
+      }
+      if (aberto || !deFora) subir()
+      else $("ca-texto").textContent = "O replay não abriu"
+      /** ?medir: each shot's frame rate on this machine, told to the local server (scripts/analise/servidor.py). */
+      async function medir() {
+        const l = []
+        noTelao = true
+        ponte().playback.set({ playing: true })
+        for (const nome of ["geral", "bancada", "paciente", "mesa", "cima"]) {
+          porCalor(nome === "cima")
+          ir(nome, 0)
+          await espera(1200)
+          const a = quadros, t = performance.now()
+          await espera(2500)
+          l.push(`${nome} ${((quadros - a) / ((performance.now() - t) / 1000)).toFixed(0)}fps/${custo.toFixed(1)}ms`)
+        }
+        const gl = desenho.renderer.getContext()
+        fetch(`/medida?${encodeURIComponent(`${l.join(" ")} ${gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)}`)}`)
+      }
+      /** ?captura's sounds, for a video rendered frame by frame (scripts/analise/video.mjs). */
+      window.__som = async (de, dur) => {
+        const c = new OfflineAudioContext(1, Math.ceil(dur * 48000), 48000)
+        const m = criarMusica(c, c.destination, { volume: sessao.musica })
+        m.clima("estudio", 0)
+        for (const x of registroClima) if (x.t < de + dur * 1000) m.clima(x.nome, Math.max(0, (x.t - de) / 1000))
+        m.agendar(dur)
+        for (const x of window.__sons ?? []) if (x.t >= de && x.t < de + dur * 1000) SONS[x.nome](c, (x.t - de) / 1000)
+        const d = (await c.startRendering()).getChannelData(0)
+        return Array.from(d, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767))
+      }
+      window.__analise = { doChat, executar, ACOES, sessao, call, estado: () => guardado("analise:cena"), ir, programa, mesa, gente, elenco, falar, carimbar, porRaioX, porCalor, telaCheia, encher, marcarLance, mostrarFicha, ponte, cam, PLANOS, atender, telao: (v) => (noTelao = v), custo: () => ({ custo, quadros, tri: desenho.renderer.info.render.triangles }) }
+    </script>
+  </body>
+</html>

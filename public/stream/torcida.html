@@ -64,7 +64,8 @@
       deles, d defesa, e defesaça, r round nosso, t round deles,
       w vitória, x derrota,
       p pula, n dança, k comemora, b bananeira, h grito, o ola, i uma dica, m mensagem, u mensagem de quem está fora,
-      f um lanche (o vendedor vem), y banheiro, a soneca, 1 liga/desliga o fim de jogo apertado, 2 o replay de um gol nosso
+      f um lanche (o vendedor vem), 3 uma cerveja (com o documento), 4 um lanche pra outra pessoa, 5 um brinde, 6 a bola de
+      praia, y banheiro, a soneca, 1 liga/desliga o fim de jogo apertado, 2 o replay de um gol nosso
       (com a arquibancada cheia), j chega alguém, s sai alguém, q 8/18/36/56 pessoas, l uma legenda de exemplo, v liga/desliga as
       legendas de verdade (scripts/legenda.py), z um Pix de Natal (R$ 5, 12 e 35 por vez).
 
@@ -594,7 +595,8 @@
       // renders while the opener plays. Without the narrator running, goals are just silent.
       // The dock switches it on and off.
       const NARRADOR = CENA ? "0" : (params.get("narrador") ?? "http://127.0.0.1:8788")
-      // On only while the dock's "Galvão narrando os gols" is on (it says so every few seconds); always in the demo.
+      // Off on the live since 2026-12-30: his goals are Galvão the commentator's now (scripts/comentarista/), so two of
+      // him never shout the same one. It stays for the demo and for Valorant, when it comes back.
       let narradorLigado = params.has("demo")
       const ABERTURAS = [
         "Olha o que ele fez! É gol! É gol do Luan!",
@@ -795,7 +797,7 @@
         frase: (p) => fa(p.login).frase,
         mover: (p, move) => stand.mover(p.login, move),
         ola: (p) => stand.evento("ola", { de: p.login }),
-        vida: (p, o) => stand.vida(p.login, o),
+        vida: (p, o, opcoes) => stand.vida(p.login, o, opcoes),
       })
 
       // Tips: every ?dicas= minutes (6; 0 for none) the channel's own fan says one of the chat's commands at the rail,
@@ -1017,7 +1019,12 @@
               rect: { x: 228, y: 140, width: 64, height: 80 } })
           },
           // The stand's life: a snack (its vendor comes), the bathroom, a nap; a tight end on and off; a replay of ours.
-          f: () => say(random(), pick(["!pipoca", "!hamburguer", "!refri", "!pizza"])),
+          f: () => say(random(), pick(["!pipoca", "!hamburguer", "!refri", "!pizza", "!sushi", "!suco", "!suco de uva", "!suco de limão"])),
+          // The beer and its ID check, a treat for someone, a toast, the beach ball.
+          3: () => say(random(), "!cerveja"),
+          4: () => say(random(), `!${pick(["pizza", "sushi", "suco de morango"])} @${random()}`),
+          5: () => say(random(), "!brinde"),
+          6: () => say(random(), "!bola"),
           y: () => say(random(), "!banheiro"),
           a: () => say(random(), "!soneca"),
           1: () => {
