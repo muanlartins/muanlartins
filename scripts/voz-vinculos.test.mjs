@@ -3,6 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { test } from "node:test"
+import { criarMedidor } from "./voz/medidor.mjs"
 import { gravarVinculo, lerRecentes, limparLogin } from "./voz/vinculos.mjs"
 
 const pasta = () => mkdtempSync(join(tmpdir(), "voz-"))
@@ -37,4 +38,16 @@ test("os recentes saem das entradas na call, com o último nome", () => {
   writeFileSync(join(p, "2026-12-28.jsonl"), linha({ em: "2026-12-28T20:00:00Z", id: ID, nome: "Antes", entrou: "Resenha" }) + linha({ id: ID, saiu: true }))
   writeFileSync(join(p, "2026-12-29.jsonl"), linha({ em: "2026-12-29T20:00:00Z", id: ID, nome: "Tales", entrou: "Resenha" }) + "{ cortad")
   assert.deepEqual([...lerRecentes(p, 60, Date.parse("2026-12-29T23:00:00Z")).values()], [{ id: ID, nome: "Tales", visto: "2026-12-29T20:00:00Z" }])
+})
+
+test("o medidor compara cada voz com a mediana das outras e ignora as pausas", () => {
+  const m = criarMedidor()
+  const fala = (id, db, n = 200) => { for (let i = 0; i < n; i++) m.ouvir(id, db) }
+  fala("a", -20); fala("b", -30); fala("c", -24); fala("d", -10, 20)
+  fala("b", -80, 5000)
+  const ids = ["a", "b", "c", "d"]
+  assert.deepEqual(m.de("b", ids), { db: -30, diferenca: -8 })
+  assert.deepEqual(m.de("a", ids), { db: -20, diferenca: 7 })
+  assert.deepEqual(m.de("d", ids), { db: null, diferenca: null })
+  assert.deepEqual(m.de("a", ["a"]), { db: -20, diferenca: null })
 })

@@ -18,7 +18,10 @@
 //   event "nivel":  { n: { id: 0..1 } }, while anyone's level isn't 0: each voice's loudness over the last 50 ms
 // GET /estado answers the same snapshot as JSON (for curl).
 // GET /vinculos and POST /vinculos { id, login | null } are the Sala dock's Call tab (public/stream/voz-painel.js), where
-// Luan ties someone to their Twitch login himself: the hand-kept list is written and the call redrawn at once.
+// Luan ties someone to their Twitch login himself: the hand-kept list is written and the call redrawn at once. The
+// answer also says how loud each one has been talking (`db`, their raw voice's average, and `diferenca` from the
+// others'), for him to even them out. POST /membros { id, acao: "silenciar" | "devolver" | "tirar" } cuts someone's mic
+// for the whole call (the server's mute), gives it back, or disconnects them; only who's in his call, never him.
 //
 // When someone starts and stops talking goes to ~/.cache/muanlartins/voz/<date>.jsonl (São Paulo's date), one line
 // each: { em, id, login, nome, fala } and the comings and goings ({ em, id, entrou | saiu }): who said what in a live's
@@ -37,6 +40,7 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs"
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { ehId, gravarVinculo, lerArquivo, lerRecentes, limparLogin, soVinculos } from "./vinculos.mjs"
+import { criarMedidor } from "./medidor.mjs"
 
 const CONFIG = process.env.MUANLARTINS_CONFIG ?? "/mnt/c/Users/muanl/.config/muanlartins"
 const PORTA = Number(process.env.VOZ_PORTA ?? 8799)
@@ -80,7 +84,7 @@ const servidor = http.createServer((req, res) => {
     res.writeHead(200, { ...cors, "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(estado))
     return
   }
-  if (caminho === "/vinculos" && (req.method === "GET" || req.method === "POST")) {
+  if ((caminho === "/vinculos" && (req.method === "GET" || req.method === "POST")) || (caminho === "/membros" && req.method === "POST")) {
     const responder = (status, corpo) => res.writeHead(status, { ...cors, "content-type": "application/json", "cache-control": "no-store" }).end(JSON.stringify(corpo))
     if (req.method === "GET") {
       // someone may have just linked on the site: asked again, at most every 30 s, while the tab is open
@@ -99,6 +103,16 @@ const servidor = http.createServer((req, res) => {
       try {
         pedido = JSON.parse(corpo)
       } catch {}
+      if (caminho === "/membros") {
+        mexer(pedido?.id, pedido?.acao).then(
+          () => responder(200, quemEhQuem()),
+          (e) => {
+            log("membro:", e.message)
+            responder(e.pedido ? 400 : 502, { erro: e.pedido ? e.message : `O Discord recusou (${e.message})` })
+          },
+        )
+        return
+      }
       const login = pedido?.login === null ? null : limparLogin(pedido?.login)
       if (!ehId(pedido?.id)) return responder(400, { erro: "Quem é essa pessoa no Discord?" })
       if (pedido.login !== null && !login) return responder(400, { erro: "Isso não é um login da Twitch" })
@@ -179,10 +193,29 @@ function quemEhQuem() {
     login: vinculos[id] ?? null,
     fonte: doSite[id] ? "site" : aMao[id] ? "mao" : null,
     naCall: agora.has(id),
+    mudo: agora.get(id)?.mudo ?? false,
+    cortado: agora.get(id)?.cortado ?? false,
+    ...(agora.has(id) ? medidor.de(id, agora.keys()) : {}),
     visto,
   })
   const outros = [...recentes.values()].filter((p) => !agora.has(p.id)).sort((a, b) => (a.visto < b.visto ? 1 : -1))
   return { canal: estado.canal, pessoas: [...estado.membros, ...outros].filter((p) => p.id !== anfitriao).map(pessoa) }
+}
+
+/** Cuts someone's mic for the whole call, gives it back or disconnects them. */
+async function mexer(id, acao) {
+  const recusa = (texto) => Object.assign(new Error(texto), { pedido: true })
+  if (!["silenciar", "devolver", "tirar"].includes(acao)) throw recusa("Ação desconhecida")
+  if (id === anfitriao) throw recusa("Esse é você")
+  const canal = canalId ? cliente.guilds.cache.get(IDS.servidor)?.channels.cache.get(canalId) : null
+  const membro = canal?.members.get(id)
+  if (!membro || membro.user.bot) throw recusa("Essa pessoa não está mais na call")
+  if (acao === "tirar") await membro.voice.disconnect("pelo painel da live")
+  else await membro.voice.setMute(acao === "silenciar", "pelo painel da live")
+  log(`${acao}: ${id}`)
+  // Discord's own event says it changed; a moment for it, so the answer has it already
+  await new Promise((r) => setTimeout(r, 300))
+  atualizar()
 }
 
 // ---- the call --------------------------------------------------------------------------------------------------------
@@ -197,6 +230,7 @@ const decod = new Map() // member id → { stream, opus }
 const pico = new Map() // member id → the loudest frame since the last tick (0..1)
 const enviado = new Map() // member id → the level last sent
 const falando = new Set()
+const medidor = criarMedidor()
 
 function registrar(linha) {
   try {
@@ -223,6 +257,7 @@ function montarEstado() {
         avatar: m.displayAvatarURL({ extension: "png", size: 128 }),
         login: vinculos[m.id] ?? null,
         mudo: Boolean(v.selfMute || v.serverMute),
+        cortado: Boolean(v.serverMute),
         surdo: Boolean(v.selfDeaf || v.serverDeaf),
         anfitriao: m.id === anfitriao,
       }
@@ -267,6 +302,7 @@ function ouvir(id) {
     for (let i = 0; i < s.length; i++) soma += s[i] * s[i]
     const rms = Math.sqrt(soma / Math.max(1, s.length)) / 32768
     const db = 20 * Math.log10(rms + 1e-9)
+    medidor.ouvir(id, db)
     const n = Math.max(0, Math.min(1, (db + 55) / 40))
     pico.set(id, Math.max(pico.get(id) ?? 0, n))
   })

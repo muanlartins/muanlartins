@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>Sala · painel · muanlartins</title>
+    <title>Controle das cenas · muanlartins</title>
     <link rel="stylesheet" href="stream.css" />
     <script type="importmap">
       {
@@ -16,13 +16,16 @@
       OBS: a custom browser dock (Docks → Custom Browser Docks), for Luan only; brand/twitch/obs.py adds it. Wide or
       floating is best: the Aula's board is drawn here.
 
+      The "Controle das cenas" dock, called "Sala" until 2026-12-30 (the rest of the code still says "the Sala dock");
+      not "Cenas", which is OBS's own list of scenes in Portuguese.
+
       One dock for the rooms with fans in them (Luan, 2026-12-06: "unificar os dois paineis em um, fazendo com que sejam
       adaptativos baseado na cena que está aberta"), in place of the Consultório (2026-12-04) and Aula (2026-12-06)
       docks, whose pages now open this one. Four tabs, Terapia, Aula, Cinema (since 2026-12-13, Luan: "o painel do
       Cinema não poderia ser integrado com o do Terapia e o do Aula?"; cinema/painel.js has its controls) and Festa
       (2026-12-14, the party's house: festa/painel.js walks his character), and later Oficina, Tribunal, Teatro, Ringue
       and Destaque (2026-12-27, someone's character beside the camera in Conversa: destaque/painel.js)
-      and Call (2026-12-29, who in the Discord call is whom on Twitch: voz-painel.js); the dock turns to the one whose scene went on
+      and Call (2026-12-29, who in the Discord call is whom on Twitch, and its sound on the live: voz-painel.js); the dock turns to the one whose scene went on
       the air (each room page writes `sala:cena` when OBS shows it), and a click on a tab turns it by hand until the
       next scene change.
 
@@ -628,7 +631,7 @@
         <span class="ponto" aria-hidden="true"></span><b>Destaque</b><small>personagem na Conversa</small>
       </button>
       <button type="button" role="tab" class="aba cortado" data-cena="call" id="aba-call" aria-controls="painel-call">
-        <span class="ponto" aria-hidden="true"></span><b>Call</b><small>quem é quem no Discord</small>
+        <span class="ponto" aria-hidden="true"></span><b>Call</b><small>quem é quem e o som</small>
       </button>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
