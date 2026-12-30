@@ -423,7 +423,7 @@ def piece(live, game, camera, t, jogo_at, cam_at, box, filtro=True, recorte=CAM_
                     f"format=yuv420p[v]"]
         return [*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-frames:v", str(frames(t)), "-an",
                 "-c:v", "libx264", "-preset", "medium", "-crf", "16"]
-    drop = f"trim=start_frame={antes},setpts=PTS-STARTPTS," if antes else ""
+    drop = f"trim=start_frame={antes},setpts=PTS-STARTPTS,fps=60," if antes else ""  # setpts forgets the rate (25)
     graph.append(f"[cam][game]vstack,fps=60,{drop}format=yuv420p[v]")
     return [*inputs, "-filter_complex", ";".join(graph), "-map", "[v]", "-frames:v", str(frames(t)), "-an",
             "-c:v", "libx264", "-preset", "medium", "-crf", "16"]
@@ -1156,6 +1156,8 @@ def main():
         extra_sounds = [(o, name, gain) for o, name, gain in module.sons(ctx)] if hasattr(module, "sons") else []
     frames = int(round(clock.length * FPS))
     n = desenha(fx, frames, work, 1 if roteiro.get("extra") else 4)
+    if n < frames - len(trechos):  # the last part short: a stretch came out with fewer frames
+        raise SystemExit(f"faltaram quadros no fim: {n} de {frames}")
     print(f"  {n} quadros, {n / FPS:.2f} s")
 
     mix = mixdown(live, trechos, clock, roteiro.get("sons", []), transition_sounds(fx.cuts) + extra_sounds
