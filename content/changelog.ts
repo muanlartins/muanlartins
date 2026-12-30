@@ -815,6 +815,7 @@ export const SHIPPED: Shipped[] = [
     front: "rlr",
     title: "Jogar o replay",
     text: "Em qualquer momento de um replay, assuma o carro de um jogador e tente de novo, com a física do Rocket League no navegador.",
+    retired: "2026-12-30",
     href: "/rlr/",
     credits: [{ by: "victormendes", link: "https://www.youtube.com/watch?v=v4ZrX_l4xD0&lc=Ugwm9jRNHRZMf7VFmQh4AaABAg" }],
     media: [media("jogar-o-replay", "Jogando com o carro do muanlartins a partir de um momento do replay, no RLR")],
@@ -1038,16 +1039,21 @@ export const SHIPPED: Shipped[] = [
     date: "2026-10-09",
     front: "rlr",
     title: "RLR, o player de replays",
-    text: "Replays do Rocket League em 3D no navegador, num estádio cheio, com câmera de diretor, o hitbox de cada carro e prancheta tática.",
+    // TODO(Luan): rascunho da linha e das novidades, revisar
+    text: "Replays do Rocket League em 3D no navegador, no Champions Field do jogo, com câmera de diretor, o som do jogo e a prancheta tática.",
     news: [
+      { date: "2026-12-30", text: "O Champions Field do jogo, com a torcida sentada, as paredes de força e os LEDs acesos" },
+      { date: "2026-12-30", text: "O som do jogo: motor e boost de cada carro, bola, boost pads, gols, torcida e a contagem do kickoff" },
+      { date: "2026-12-30", text: "O Diretor cortando entre as câmeras dos jogadores, como no jogo" },
+      { date: "2026-12-30", text: "Carros, bola e boost pads com os modelos do jogo, a pintura refletindo o estádio e a bola marcando o chão e a parede" },
       { date: "2026-12-25", text: "Estádio cheio e o hitbox de cada carro" },
       { date: "2026-12-11", text: "Câmera de diretor" },
     ],
     href: "/rlr/",
     media: [
-      media("rlr-hitbox", "Um Octane azul no ar acertando a bola com o hitbox de verdade aceso em volta, o estádio cheio e os holofotes ao fundo"),
-      media("rlr-estadio", "O estádio do RLR de cima: o gramado listrado com as áreas pintadas nas cores dos times, os gols e dois anéis de arquibancada cheia"),
-      media("rlr-free-play", "O free play no RLR: o carro atrás da bola no kickoff, sobre o gramado, com o gol laranja e a torcida ao fundo"),
+      media("rlr-champions-field", "O Fennec azul e um Octane ao lado da bola no gramado do Champions Field do jogo, com o anel branco aceso embaixo da bola, o troféu e a arquibancada cheia ao fundo"),
+      media("rlr-indicadores", "A bola quicando no gramado do Champions Field com o anel branco cheio embaixo dela e o carro logo atrás, a arquibancada e os LEDs azuis ao fundo"),
+      media("rlr-parede-de-forca", "A bola colada na parede de força do Champions Field, com os hexágonos laranja acesos perto dela, o carro na parede e a arquibancada ao fundo"),
     ],
   },
   {
