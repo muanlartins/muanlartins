@@ -11,8 +11,10 @@
 // Stays out of the Lambda's zip (local/).
 
 import { createHash } from "node:crypto"
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { readFile } from "node:fs/promises"
 import { createServer } from "node:http"
+import { homedir } from "node:os"
 import { extname, join, normalize } from "node:path"
 import { fileURLToPath } from "node:url"
 import { criarSala, lojaNaMemoria } from "../sala.mjs"
@@ -68,16 +70,32 @@ const sockets = new Map()
 let contador = 0
 const quadro = (tipo, dados) => {
   const n = dados.length
-  const cabeca = n < 126 ? Buffer.from([0x80 | tipo, n]) : Buffer.from([0x80 | tipo, 126, n >> 8, n & 255])
+  let cabeca = Buffer.from([0x80 | tipo, Math.min(n, 125)])
+  if (n > 65535) {
+    cabeca = Buffer.alloc(10)
+    cabeca[0] = 0x80 | tipo
+    cabeca[1] = 127
+    cabeca.writeBigUInt64BE(BigInt(n), 2)
+  } else if (n > 125) cabeca = Buffer.from([0x80 | tipo, 126, n >> 8, n & 255])
   return Buffer.concat([cabeca, dados])
 }
+// The quiz's sets tried here, out of the (public) repository.
+const PASTA_LOCAL = join(homedir(), ".local/share/muanlartins/jogos")
+const CONJUNTOS = join(PASTA_LOCAL, "conjuntos.json")
+function lerConjuntos() {
+  mkdirSync(PASTA_LOCAL, { recursive: true })
+  try {
+    return JSON.parse(readFileSync(CONJUNTOS, "utf8"))
+  } catch {
+    return []
+  }
+}
 const sala = criarSala({
-  loja: lojaNaMemoria(),
+  loja: lojaNaMemoria({ conjuntos: lerConjuntos(), aoSalvar: (l) => writeFileSync(CONJUNTOS, JSON.stringify(l, null, 2)) }),
   enviar: async (id, m) => {
     const s = sockets.get(id)
     if (!s?.writable) return false
     const dados = Buffer.from(JSON.stringify(m))
-    if (dados.length > 65535) throw new Error("mensagem grande demais")
     s.write(quadro(1, dados))
     return true
   },

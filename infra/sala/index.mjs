@@ -2,6 +2,7 @@
 // motor.mjs, who hears what is sala.mjs; this is only the table and the sockets. CI deploys it like the other APIs.
 //
 // The table: pk "sala"; sk "jogo" (the one game, with `versao`, so two answers at once never overwrite each other) and
+// "quiz#<id>" (a set of questions, quiz.mjs) and
 // "con#<connection id>" (papel, login), which expire by themselves (`expira`) if a goodbye is ever lost.
 //
 // The viewer's Twitch token comes in the first message, never in the address, so no log keeps it.
@@ -18,6 +19,19 @@ const T = process.env.TABLE
 const SALA = "sala"
 // API Gateway closes a socket after 2 h at most.
 const EXPIRA = 3 * 3600
+
+async function todos(comeco) {
+  const itens = []
+  let ExclusiveStartKey
+  do {
+    const r = await db.send(
+      new QueryCommand({ TableName: T, KeyConditionExpression: "pk = :p AND begins_with(sk, :c)", ExpressionAttributeValues: { ":p": SALA, ":c": comeco }, ConsistentRead: true, ExclusiveStartKey }),
+    )
+    itens.push(...(r.Items || []))
+    ExclusiveStartKey = r.LastEvaluatedKey
+  } while (ExclusiveStartKey)
+  return itens
+}
 
 const loja = {
   async ler() {
@@ -40,18 +54,10 @@ const loja = {
       throw e
     }
   },
-  async conexoes() {
-    const todas = []
-    let ExclusiveStartKey
-    do {
-      const r = await db.send(
-        new QueryCommand({ TableName: T, KeyConditionExpression: "pk = :p AND begins_with(sk, :c)", ExpressionAttributeValues: { ":p": SALA, ":c": "con#" }, ConsistentRead: true, ExclusiveStartKey }),
-      )
-      todas.push(...(r.Items || []))
-      ExclusiveStartKey = r.LastEvaluatedKey
-    } while (ExclusiveStartKey)
-    return todas.map(({ sk, papel, login }) => ({ id: sk.slice(4), papel, login }))
-  },
+  conexoes: async () => (await todos("con#")).map(({ sk, papel, login }) => ({ id: sk.slice(4), papel, login })),
+  conjuntos: async () => (await todos("quiz#")).map((i) => i.conjunto),
+  salvarConjunto: (conjunto) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `quiz#${conjunto.id}`, conjunto } })),
+  apagarConjunto: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `quiz#${id}` } })),
   conectar: ({ id, papel, login }) => db.send(new PutCommand({ TableName: T, Item: { pk: SALA, sk: `con#${id}`, papel, login, expira: Math.floor(Date.now() / 1000) + EXPIRA } })),
   desconectar: (id) => db.send(new DeleteCommand({ TableName: T, Key: { pk: SALA, sk: `con#${id}` } })),
 }

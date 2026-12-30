@@ -63,3 +63,12 @@ test("a bad token, a bad key and a broken message are refused; a gone phone leav
   await evento("$disconnect", "ana")
   assert.ok(!itens.has("sala|con#ana"))
 })
+
+test("the owner's quiz sets are kept and erased", async () => {
+  await evento("$default", "dono", { t: "entrar", token: "tk-muanlartins" })
+  await evento("$default", "dono", { t: "salvar", conjunto: { id: "q", titulo: "Q", perguntas: [{ tipo: "vf", texto: "?", certa: 1 }] } })
+  assert.equal(itens.get("sala|quiz#q").conjunto.perguntas[0].certa, 1)
+  assert.equal(ultimo("dono").salvo, "q")
+  await evento("$default", "dono", { t: "apagar", id: "q" })
+  assert.deepEqual(ultimo("dono").lista, [])
+})
