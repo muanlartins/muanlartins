@@ -281,6 +281,153 @@
         color: rgb(244 245 247 / 0.85);
         font-size: 14px;
       }
+      /* --- Formats (2026-12-29): ideas, options, the bracket in small, the table ------------------------------ */
+      .ideias {
+        display: grid;
+        gap: 6px;
+        margin-bottom: 12px;
+      }
+      .ideias button {
+        padding: 7px 10px;
+        text-align: left;
+      }
+      .ideias button.on {
+        background: var(--klein);
+        border-color: var(--klein-claro);
+      }
+      .ideias b {
+        display: block;
+        font-weight: 600;
+      }
+      .ideias small,
+      .opcao small {
+        display: block;
+        color: rgb(244 245 247 / 0.7);
+        font-size: 12px;
+      }
+      .opcao {
+        display: flex;
+        align-items: flex-start;
+        gap: 8px;
+        margin-top: 8px;
+        cursor: pointer;
+      }
+      .opcao[hidden] {
+        display: none;
+      }
+      .opcao input {
+        margin-top: 4px;
+      }
+      details.dobra {
+        margin-top: 10px;
+        border-top: 1px solid rgb(133 167 255 / 0.18);
+        padding-top: 8px;
+      }
+      details.dobra > summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+      }
+      .mini-chave {
+        display: flex;
+        gap: 10px;
+        margin-top: 8px;
+        padding-bottom: 6px;
+        overflow-x: auto;
+      }
+      .mini-coluna {
+        display: flex;
+        flex: 0 0 132px;
+        flex-direction: column;
+        justify-content: space-around;
+        gap: 6px;
+      }
+      .mini-coluna > small {
+        color: var(--klein-claro);
+        font-size: 11px;
+      }
+      .mini-jogo {
+        border: 1px solid rgb(133 167 255 / 0.3);
+        background: rgb(0 47 167 / 0.2);
+        font-size: 12px;
+      }
+      .mini-jogo > * {
+        display: block;
+        width: 100%;
+        padding: 3px 6px;
+        overflow: hidden;
+        border: 0;
+        background: none;
+        font-size: 12px;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .mini-jogo > * + * {
+        border-top: 1px solid rgb(133 167 255 / 0.18);
+      }
+      .mini-jogo > button:hover {
+        background: rgb(0 47 167 / 0.6);
+      }
+      .mini-jogo > button.pego {
+        background: #ffd166;
+        color: var(--navy);
+      }
+      .mini-jogo > span {
+        color: rgb(244 245 247 / 0.55);
+      }
+      .tabela {
+        width: 100%;
+        margin-bottom: 10px;
+        border-collapse: collapse;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .tabela caption {
+        padding-bottom: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        text-align: left;
+      }
+      .tabela th {
+        color: rgb(244 245 247 / 0.6);
+        font-size: 11px;
+        font-weight: 500;
+      }
+      .tabela th,
+      .tabela td {
+        padding: 4px 5px;
+        border-bottom: 1px solid rgb(133 167 255 / 0.18);
+        text-align: right;
+      }
+      .tabela :is(th, td):nth-child(2) {
+        max-width: 130px;
+        overflow: hidden;
+        text-align: left;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tabela tr.passa td {
+        color: #ffd166;
+      }
+      .tabela tr.saiu td {
+        opacity: 0.5;
+      }
+      .na-mao li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 3px 0;
+      }
+      .novo-time label {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin: 4px 10px 0 0;
+        font-size: 13px;
+        cursor: pointer;
+      }
       .partida.em-jogo {
         margin: 2px -6px;
         padding: 6px;
@@ -875,7 +1022,7 @@
         <button type="button" class="pequeno" id="arb-var" title="Abre o VAR com o replay da última demolição">VAR</button>
         <select id="arb-veredito" title="A decisão do VAR (fecha a revisão)" hidden>
           <option value="">Decisão do VAR…</option>
-          <option value="mantido">Lance mantido</option>
+          <option value="mantido">Segue o jogo</option>
           <option value="anulado">Anulado</option>
           <option value="legal">Lance legal</option>
           <option value="gol">Gol validado</option>
@@ -927,6 +1074,11 @@
         <p class="formato-linha" id="s-formato"></p>
         <div id="campeao"></div>
         <div id="pendente"></div>
+        <div id="tabelas"></div>
+        <details class="dobra" id="cara">
+          <summary>Mudar a cara do torneio</summary>
+          <div id="cara-corpo"></div>
+        </details>
         <h2>
           <span id="t-partidas">Partidas</span>
           <select id="md-todas" title="Série de todas as partidas que faltam">
@@ -937,8 +1089,9 @@
           </select>
         </h2>
         <div id="partidas"></div>
-        <h2>Times</h2>
+        <h2 id="t-times">Times</h2>
         <div id="times"></div>
+        <div id="novo-time" class="novo-time"></div>
         <div class="acoes">
           <button type="button" id="revanche" class="principal" hidden>Jogar de novo com os mesmos times</button>
           <button type="button" id="mesmos-jogadores" hidden>Sortear de novo com os mesmos jogadores</button>
@@ -970,34 +1123,65 @@
       <h2>Formato</h2>
       <div class="formatos" id="formatos"></div>
       <div id="montar" hidden>
+        <p class="dica" id="ideias-rotulo"></p>
+        <div class="ideias" id="ideias"></div>
         <div class="row tamanhos" id="tamanhos"></div>
         <div class="row" style="margin-top: 8px">
-          <select id="n-times"></select>
-          <label style="display: flex; align-items: center; gap: 6px; cursor: pointer" id="eu-jogo-rotulo">
-            <input type="checkbox" id="eu-jogo" />
-            Eu jogo
-          </label>
+          <select id="estilo" aria-label="Estilo do torneio"></select>
+          <select id="n-times" aria-label="Quantos times"></select>
         </div>
+        <p class="dica" id="estilo-dica" style="margin-top: 4px"></p>
         <div class="row" style="margin-top: 8px">
-          <span class="dica">Cada partida</span>
-          <select id="md">
+          <select id="cada-um" aria-label="Partidas de cada jogador" hidden></select>
+          <select id="md" aria-label="Série de cada partida">
             <option value="1">MD1 (um jogo)</option>
             <option value="3">MD3 (melhor de 3)</option>
             <option value="5">MD5 (melhor de 5)</option>
             <option value="7">MD7 (melhor de 7)</option>
           </select>
+          <select id="md-final" aria-label="Série da final">
+            <option value="0">Final igual</option>
+            <option value="3">Final MD3</option>
+            <option value="5">Final MD5</option>
+            <option value="7">Final MD7</option>
+          </select>
         </div>
+        <label class="opcao" id="eu-jogo-rotulo">
+          <input type="checkbox" id="eu-jogo" />
+          <span>Eu jogo</span>
+        </label>
+        <label class="opcao" id="reservas-rotulo">
+          <input type="checkbox" id="reservas" />
+          <span>Quem sobra entra de reserva <small id="reservas-dica"></small></span>
+        </label>
+        <label class="opcao" id="repescagem-rotulo">
+          <input type="checkbox" id="repescagem" />
+          <span>Repescagem <small id="repescagem-dica"></small></span>
+        </label>
+        <label class="opcao" id="final-rotulo">
+          <input type="checkbox" id="com-final" />
+          <span>Final entre os dois primeiros <small>Sem ela, quem lidera a tabela é campeão.</small></span>
+        </label>
+        <label class="opcao" id="terceiro-rotulo" title="Os perdedores das semifinais jogam pelo 3º lugar, antes da final">
+          <input type="checkbox" id="terceiro" checked />
+          <span>Disputa de 3º lugar</span>
+        </label>
+        <label class="opcao" id="equilibrar-rotulo">
+          <input type="checkbox" id="equilibrar" checked />
+          <span>Equilibrar pelo rank</span>
+        </label>
         <p class="resumo-formato" id="resumo-formato"></p>
+        <details class="dobra" id="ver-chave">
+          <summary>Ver as partidas</summary>
+          <div id="previa"></div>
+        </details>
+        <details class="dobra" id="na-mao">
+          <summary>Montar times na mão <small id="na-mao-n"></small></summary>
+          <p class="dica" style="margin-top: 6px">Quem você puser num time fica nele. O resto é sorteado.</p>
+          <ul class="na-mao" id="na-mao-lista"></ul>
+        </details>
       </div>
-      <label style="display: flex; align-items: center; gap: 8px; margin-top: 6px; cursor: pointer">
-        <input type="checkbox" id="equilibrar" checked />
-        Equilibrar pelo rank
-      </label>
-      <label id="terceiro-rotulo" style="display: flex; align-items: center; gap: 8px; margin-top: 4px; cursor: pointer" title="Os perdedores das semifinais jogam pelo 3º lugar, antes da final" hidden>
-        <input type="checkbox" id="terceiro" checked />
-        Disputa de 3º lugar
-      </label>
-      <p class="dica" style="margin-top: 2px">Quem joga é sorteado (quem sobra fica na lista); com quem, sai equilibrado pelo rank.</p>
+      <p class="dica" style="margin-top: 2px">Quem joga é sorteado, e quem fica de fora continua na lista.</p>
       <div class="row" style="margin-top: 8px">
         <button type="button" class="principal" id="sortear">Sortear</button>
       </div>
@@ -1017,6 +1201,7 @@
     <script src="torcida-sons.js"></script>
     <script type="module">
       import { RANKS, emblema, rankDe, valorDe, rankDoValor } from "./rank/rank-rl.js"
+      import { ESTILOS, cabeTerceiro, descrever, estiloDe, fonte, ideias, montarPartidas, opcoesDoRodizio, plano, repescados, rodizioPadrao, timeJogou } from "./torneio.js"
       import { carregarAliados, definirNicks, ehDele, ladosClaros, quemE, virado } from "./lados-do-jogo.js"
       // Once aliados.json is in, the game's names may tell more: the pending game and the nicks redraw.
       carregarAliados().then(() => redesenhar())
@@ -1034,7 +1219,7 @@
       const botao = (texto, acao, props = {}) => el("button", { type: "button", textContent: texto, onclick: acao, ...props })
 
       let estado = null
-      let escolhido = null // the format picked: { tam, times, luan }
+      let escolhido = null // the format picked: { estilo, tam, times (the rodízio's: people), luan, repescagem, final, reservas, cadaUm }
       const saiu = new Set() // drawn players ticked as gone, for a redraw
 
       async function pedir(corpo) {
@@ -1087,12 +1272,17 @@
         }
       }
 
-      function descreve(f) {
-        const tipo = f.tipo === "partida" ? "uma partida" : `torneio de ${f.times} times, ${f.partidas} partidas`
-        const extra = [f.luan ? "eu jogo" : "eu narro", f.sobram ? `sobram ${f.sobram} na lista` : ""].filter(Boolean).join(" · ")
-        return [`${f.tam}v${f.tam} · ${tipo}`, extra]
-      }
+      const maiuscula = (x) => x.slice(0, 1).toUpperCase() + x.slice(1)
+      const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`
+      const quantoTempo = (min) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, "0") : ""}`)
 
+      /** A round's name: what its matches are called, when they say (a style beyond the bracket), else from the final back. */
+      function nomeDaRodada(partidas, r, total) {
+        const nomes = [...new Set(partidas.filter((p) => p.rodada === r && !p.bye && !p.terceiro).map((p) => p.nome ?? null))]
+        if (nomes.length === 1 && nomes[0]) return nomes[0]
+        if (nomes.length > 1) return `Grupos · ${r + 1}ª rodada`
+        return rodada(r, total)
+      }
       // Round names, from the final back.
       function rodada(r, total) {
         if (total === 1) return "Partida"
@@ -1205,17 +1395,43 @@
         $("sem-rank").textContent = !e.inscritos.length || !sem ? "" : `${sem} sem rank: ${sem === e.inscritos.length ? "os times ficam aleatórios até ter pelo menos 2 ranks" : sem === 1 ? "conta como o meio de quem tem" : "contam como o meio de quem tem"}. No chat: !rank ouro 2`
       }
 
-      // The format: team size, how many teams, Luan in or not, among the ones the list fits (the API's `escolhas`;
-      // a Σ API from before 2026-12-04 sends only its suggestions, `formatos`). It starts on the suggestion.
-      const igual = (a, b) => a && b && a.tam === b.tam && a.times === b.times && !!a.luan === !!b.luan
+      // The format (2026-12-29; Luan: "ter melhor controle nas personalizações… escolher melhor como vai ser a cara do
+      // torneio"): ideas that put everyone to play on top, then the style (torneio.js's ESTILOS), how many teams, and
+      // what the style lets one choose; what it costs in matches and time follows every change. The styles offered are
+      // the ones the Σ API says it draws (`estilos`), only the bracket for one from before.
+      const fixos = new Map() // login → the team Luan put them in by hand
+      const quantosTimes = (e, estilo, tam, luan) => {
+        const n = e.inscritos.length + (luan ? 1 : 0)
+        const { min, max } = ESTILOS[estilo]
+        const teto = estilo === "rodizio" ? Math.min(max, n) : Math.min(max, Math.floor(n / tam))
+        const l = []
+        for (let x = estilo === "rodizio" ? Math.max(min, 2 * tam) : min; x <= teto; x++) if (estilo !== "rodizio" || rodizioPadrao(x, tam)) l.push(x)
+        return l
+      }
+      const estilosDe = (e) => Object.keys(ESTILOS).filter((x) => (e.estilos ?? ["mata"]).includes(x))
+      const deFora = (e, f) => Math.max(0, e.inscritos.length + (f.luan ? 1 : 0) - (f.estilo === "rodizio" ? f.times : f.tam * f.times))
+      /** The format the list allows closest to `f`: its size and style first, then its count. */
+      function ajustar(e, f) {
+        for (const estilo of [f.estilo, "mata"])
+          for (const luan of [f.luan, !f.luan]) {
+            if (estilo === "rodizio" && f.tam === 1) continue
+            const l = quantosTimes(e, estilo, f.tam, luan)
+            if (l.length) return { ...f, estilo, luan, times: l.includes(f.times) ? f.times : l.at(-1) }
+          }
+        return null
+      }
       function formatos(e) {
-        const todas = e.escolhas ?? e.formatos
-        const sugerido = e.formatos[0]
-        if (!todas.some((f) => igual(f, escolhido))) escolhido = sugerido ? { tam: sugerido.tam, times: sugerido.times, luan: sugerido.luan } : null
-        const vazio = !todas.length
+        const vazio = !(e.escolhas ?? e.formatos).length
         $("montar").hidden = vazio
         $("formatos").replaceChildren(...(vazio ? [el("p", { className: "vazio", textContent: e.inscritos.length ? `${e.inscritos.length} na lista: é casual, chama no grupo. O sorteio começa com ${e.minimo ?? 3}.` : `O sorteio começa com ${e.minimo ?? 3} na lista.` })] : []))
-        if (!vazio) montar(e)
+        const sugerido = e.formatos[0]
+        if (vazio) escolhido = null
+        else {
+          // Until Luan touches it, the suggestion follows the list.
+          if (!escolhido?.tocado) escolhido = { estilo: "mata", tam: sugerido.tam, times: sugerido.times, luan: sugerido.luan }
+          escolhido = ajustar(e, escolhido) ?? { estilo: "mata", tam: sugerido.tam, times: sugerido.times, luan: sugerido.luan }
+          montar(e)
+        }
         travar(e)
       }
       function travar(e) {
@@ -1224,42 +1440,176 @@
         $("sortear").title = aberto ? "Encerra o sorteio na tela antes" : ""
         $("refazer").disabled = !!e.sorteio?.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
       }
+      /** What Sortear sends: the format with only the options its style takes. */
+      function formatoDoPedido() {
+        const f = escolhido
+        const rodizio = f.estilo === "rodizio"
+        const melhorDe = Number($("md").value)
+        const mdFinal = Number($("md-final").value)
+        return {
+          estilo: f.estilo, tam: f.tam, times: f.times, luan: f.luan, melhorDe,
+          ...(mdFinal && !$("md-final").hidden ? { mdFinal } : {}),
+          ...(rodizio ? { cadaUm: f.cadaUm } : {}),
+          ...(f.estilo === "mata" && f.repescagem && repescados(f.times) ? { repescagem: true } : {}),
+          ...(f.estilo === "pontos" && f.final ? { final: true } : {}),
+          ...(!rodizio && f.reservas && f.tam > 1 ? { reservas: true } : {}),
+        }
+      }
+      const querTerceiro = (f) => $("terceiro").checked && cabeTerceiro({ formato: f, partidas: montarPartidas(f, f.times) })
       function montar(e) {
-        const todas = e.escolhas ?? e.formatos
-        const escolher = (f) => {
-          escolhido = { tam: f.tam, times: f.times, luan: f.luan }
+        const f = escolhido
+        const n = e.inscritos.length
+        const rodizio = f.estilo === "rodizio"
+        const mudar = (x) => {
+          escolhido = ajustar(e, { ...escolhido, ...x, tocado: true }) ?? escolhido
           montar(e)
         }
-        // For a size or a team count, the format to land on: the suggestion when it has that, else the fewest left out.
-        const melhor = (filtro) => e.formatos.find(filtro) ?? todas.filter(filtro).sort((a, b) => a.sobram - b.sobram || a.luan - b.luan)[0]
-        $("tamanhos").replaceChildren(
-          ...[1, 2, 3].map((tam) => {
-            const f = melhor((x) => x.tam === tam)
-            return botao(`${tam}v${tam}`, () => escolher(f), { className: escolhido?.tam === tam ? "on" : "", disabled: !f, title: f ? "" : "A lista não dá pra isso" })
+        const opcoes = rodizio ? opcoesDoRodizio(f.times, f.tam) : []
+        if (rodizio && !opcoes.some((o) => o.cadaUm === f.cadaUm)) f.cadaUm = rodizioPadrao(f.times, f.tam).cadaUm
+
+        // The ideas: a click fills everything below.
+        const lista = estilosDe(e).length > 1 ? ideias(n) : []
+        const igual = (x) => x.estilo === f.estilo && x.tam === f.tam && x.times === f.times && !!x.luan === !!f.luan
+        $("ideias-rotulo").textContent = lista.length ? `Ideias pra ${n} na lista` : ""
+        $("ideias").replaceChildren(
+          ...lista.map((x) => {
+            const quem = x.sobram ? `${plural(x.sobram, "fica", "ficam")} de fora` : "todo mundo joga"
+            const cada = x.plano.garante > 1 ? ` · cada um joga ${x.formato.estilo === "rodizio" ? "" : "pelo menos "}${x.plano.garante}` : ""
+            return el(
+              "button",
+              { type: "button", className: igual(x.formato) ? "on" : "", onclick: () => mudar({ repescagem: false, reservas: false, final: false, cadaUm: undefined, ...x.formato }) },
+              el("b", { textContent: x.titulo }),
+              el("small", { textContent: `${plural(x.plano.partidas, "partida", "partidas")} · uns ${quantoTempo(x.plano.minutos)} em MD1 · ${quem}${cada}` }),
+            )
           }),
         )
-        const doTam = todas.filter((f) => f.tam === escolhido.tam)
-        const quantos = [...new Set(doTam.map((f) => f.times))]
-        $("n-times").replaceChildren(...quantos.map((n) => el("option", { value: n, textContent: n === 2 ? "2 times · uma partida" : `${n} times · torneio, ${n - 1} partidas`, selected: n === escolhido.times })))
-        $("n-times").onchange = (ev) => escolher(melhor((x) => x.tam === escolhido.tam && x.times === Number(ev.target.value) && x.luan === escolhido.luan) ?? melhor((x) => x.tam === escolhido.tam && x.times === Number(ev.target.value)))
-        const comLuan = doTam.find((f) => f.times === escolhido.times && f.luan)
-        $("eu-jogo").checked = escolhido.luan
-        $("eu-jogo").disabled = !comLuan
-        $("eu-jogo-rotulo").title = escolhido.times > 2 ? "Num torneio eu assisto todas as partidas" : comLuan ? "" : "A lista não dá pra isso"
-        $("eu-jogo").onchange = (ev) => {
-          const f = doTam.find((x) => x.times === escolhido.times && x.luan === ev.target.checked)
-          if (f) escolher(f)
+
+        $("tamanhos").replaceChildren(
+          ...[1, 2, 3].map((tam) => {
+            const da = !!ajustar(e, { ...f, tam })
+            return botao(`${tam}v${tam}`, () => mudar({ tam, times: undefined }), { className: f.tam === tam ? "on" : "", disabled: !da, title: da ? "" : "A lista não dá pra isso" })
+          }),
+        )
+        $("estilo").replaceChildren(
+          ...estilosDe(e).map((x) => {
+            const da = !(x === "rodizio" && f.tam === 1) && (quantosTimes(e, x, f.tam, f.luan).length || quantosTimes(e, x, f.tam, !f.luan).length)
+            const minimo = x === "rodizio" ? `${2 * f.tam} jogadores` : `${ESTILOS[x].min} times`
+            return el("option", { value: x, textContent: `${ESTILOS[x].nome}${da ? "" : x === "rodizio" && f.tam === 1 ? " (só 2v2 e 3v3)" : ` (a partir de ${minimo})`}`, selected: x === f.estilo, disabled: !da })
+          }),
+        )
+        $("estilo").onchange = (ev) => mudar({ estilo: ev.target.value })
+        $("estilo-dica").textContent = f.estilo === "mata" && f.times === 2 ? "Dois times, uma partida." : ESTILOS[f.estilo].resumo
+        $("n-times").replaceChildren(...quantosTimes(e, f.estilo, f.tam, f.luan).map((x) => el("option", { value: x, textContent: `${x} ${rodizio || f.tam === 1 ? "jogadores" : "times"}`, selected: x === f.times })))
+        $("n-times").onchange = (ev) => mudar({ times: Number(ev.target.value) })
+        $("cada-um").hidden = !rodizio
+        $("cada-um").replaceChildren(...opcoes.map((o) => el("option", { value: o.cadaUm, textContent: `${o.cadaUm} cada um, ${plural(o.partidas, "partida", "partidas")}${o.todas ? " (todas as combinações)" : ""}`, selected: o.cadaUm === f.cadaUm })))
+        $("cada-um").onchange = (ev) => mudar({ cadaUm: Number(ev.target.value) })
+        const temFinal = !rodizio && f.times > 2 && !(f.estilo === "pontos" && !f.final)
+        $("md-final").hidden = !temFinal
+        $("eu-jogo").checked = f.luan
+        $("eu-jogo").disabled = !quantosTimes(e, f.estilo, f.tam, !f.luan).length
+        $("eu-jogo").onchange = (ev) => mudar({ luan: ev.target.checked, ...(rodizio ? { times: f.times + (ev.target.checked ? 1 : -1) } : {}) })
+        const fora = deFora(e, f)
+        $("reservas-rotulo").hidden = rodizio || f.tam === 1 || !fora
+        $("reservas").checked = !!f.reservas
+        $("reservas").onchange = (ev) => mudar({ reservas: ev.target.checked })
+        const entram = Math.min(fora, f.times * (4 - f.tam))
+        $("reservas-dica").textContent = entram === 1 ? "Um time fica com um a mais, e eles revezam." : `${entram} a mais nos times, e eles revezam.`
+        const voltam = f.estilo === "mata" ? repescados(f.times) : 0
+        $("repescagem-rotulo").hidden = !voltam
+        $("repescagem").checked = !!f.repescagem
+        $("repescagem").onchange = (ev) => mudar({ repescagem: ev.target.checked })
+        $("repescagem-dica").textContent = f.times === 3 ? "Quem perde a 1ª partida enfrenta quem esperou, e o vencedor vai pra final." : voltam ? `${voltam === 1 ? "O melhor perdedor" : `Os ${voltam} melhores perdedores`} da 1ª rodada ${voltam === 1 ? "volta" : "voltam"}, em vez de times passarem sem jogar.` : ""
+        $("final-rotulo").hidden = f.estilo !== "pontos"
+        $("com-final").checked = !!f.final
+        $("com-final").onchange = (ev) => mudar({ final: ev.target.checked })
+        const pedido = formatoDoPedido()
+        $("terceiro-rotulo").hidden = !cabeTerceiro({ formato: pedido, partidas: rodizio ? [] : montarPartidas(pedido, f.times) })
+        $("equilibrar-rotulo").hidden = rodizio
+
+        const p = plano({ ...pedido, terceiro: !rodizio && querTerceiro(pedido) })
+        const sobra = f.reservas && !$("reservas-rotulo").hidden ? fora - entram : fora
+        $("resumo-formato").textContent = [
+          `${maiuscula(descrever({ ...pedido, tipo: f.times === 2 ? "partida" : "torneio" }))}: ${plural(p.partidas, "partida", "partidas")}, uns ${quantoTempo(p.minutos)}`,
+          rodizio ? `cada um joga ${p.garante}` : p.garante > 1 ? `cada time joga pelo menos ${p.garante}` : null,
+          p.diretos ? `${plural(p.diretos, "time passa", "times passam")} direto da 1ª rodada` : null,
+          sobra ? `${plural(sobra, "pessoa fica", "pessoas ficam")} de fora, por sorteio` : "todo mundo joga",
+          f.luan ? "eu jogo" : "eu narro",
+        ].filter(Boolean).join(" · ")
+
+        const nomeDoTime = (x) => (f.tam === 1 ? `Vaga ${x + 1}` : `Time ${x + 1}`)
+        $("ver-chave").hidden = rodizio || f.times === 2
+        $("previa").replaceChildren(...(rodizio || f.times === 2 ? [] : [miniChave(montarPartidas(pedido, f.times), nomeDoTime)]))
+        naMao(e, nomeDoTime)
+      }
+
+      // Teams by hand before the draw: each one on the list in a team, or left to the draw.
+      function naMao(e, nomeDoTime) {
+        const f = escolhido
+        const rodizio = f.estilo === "rodizio"
+        const quem = [...e.inscritos, ...(f.luan ? [{ login: DONO, nome: "eu" }] : [])]
+        for (const [l, x] of fixos) if (rodizio || x >= f.times || !quem.some((i) => i.login === l)) fixos.delete(l)
+        $("na-mao").hidden = rodizio
+        $("na-mao-n").textContent = fixos.size ? `· ${fixos.size} ${fixos.size === 1 ? "escolhido" : "escolhidos"}` : ""
+        const cheio = (x) => [...fixos.values()].filter((y) => y === x).length >= f.tam
+        $("na-mao-lista").replaceChildren(
+          ...quem.map((i) =>
+            el(
+              "li",
+              {},
+              el("span", { textContent: i.nome }),
+              el(
+                "select",
+                {
+                  ariaLabel: `Time de ${i.nome}`,
+                  onchange: (ev) => {
+                    if (ev.target.value === "") fixos.delete(i.login)
+                    else fixos.set(i.login, Number(ev.target.value))
+                    naMao(e, nomeDoTime)
+                  },
+                },
+                el("option", { value: "", textContent: "sorteado" }),
+                ...[...Array(f.times).keys()].map((x) => el("option", { value: x, textContent: nomeDoTime(x), selected: fixos.get(i.login) === x, disabled: fixos.get(i.login) !== x && cheio(x) })),
+              ),
+            ),
+          ),
+        )
+      }
+
+      /**
+       * The matches in small, a column a round. `clicar(team)`, when given, makes a button of each team that's set in its
+       * place (not one who comes from another match).
+       */
+      function miniChave(partidas, nome, clicar = null, pego = null) {
+        const caixa = el("div", { className: "mini-chave" })
+        const numero = new Map(partidas.filter((p) => !p.bye).map((p, i) => [p.id, i + 1]))
+        const total = Math.max(...partidas.map((p) => p.rodada)) + 1
+        const deOnde = (p, l) => {
+          const f = fonte(p, l)
+          if (!f) return "a definir"
+          if (f.pos) return `${f.pos}º${f.grupo.length === 1 ? ` do grupo ${f.grupo}` : " da tabela"}`
+          const q = partidas.find((x) => x.id === (f.v ?? f.d))
+          if (q?.repescagem !== undefined) return "melhor perdedor"
+          return `${f.v ? "vence" : "perde"} a ${numero.get(f.v ?? f.d)}ª`
         }
-        const f = todas.find((x) => igual(x, escolhido))
-        const sugestao = igual(f, e.formatos[0]) ? " (sugerido)" : ""
-        const jogam = `${f.jogadores} de ${e.inscritos.length} jogam${f.luan ? " + eu" : ""}`
-        const sobra = f.sobram ? ` · ${f.sobram} ${f.sobram === 1 ? "fica" : "ficam"} de fora, sorteado${f.sobram === 1 ? "" : "s"}` : " · todo mundo joga"
-        const nb = 2 ** Math.ceil(Math.log2(f.times)) - f.times
-        const byes = nb ? ` · ${nb} ${nb === 1 ? "time passa" : "times passam"} direto da 1ª rodada` : ""
-        $("resumo-formato").textContent = `${descreve(f)[0]} · ${f.luan ? "eu jogo" : "eu narro"}${sugestao}. ${jogam}${sobra}${byes}.`
-        // A 3rd place match (2026-12-11, part of the format since: added mid-tournament it was improvised) needs two
-        // real semifinals: a bracket of 4 teams or more.
-        $("terceiro-rotulo").hidden = f.times < 4
+        for (let r = 0; r < total; r++) {
+          const desta = partidas.filter((p) => p.rodada === r && (!p.bye || p.repescagem === undefined))
+          if (!desta.length) continue
+          const coluna = el("div", { className: "mini-coluna" }, el("small", { textContent: nomeDaRodada(partidas, r, total) }))
+          for (const p of desta) {
+            const j = el("div", { className: "mini-jogo", title: p.bye ? "" : `${numero.get(p.id)}ª partida` })
+            for (const l of p.bye ? [p.a !== null ? "a" : "b"] : ["a", "b"]) {
+              const x = p[l]
+              if (x === null) j.append(el("span", { textContent: deOnde(p, l) }))
+              else if (clicar && !fonte(p, l)) j.append(el("button", { type: "button", className: pego === x ? "pego" : "", textContent: nome(x), title: nome(x), onclick: () => clicar(x) }))
+              else j.append(el("em", { style: "font-style: normal", textContent: nome(x) }))
+            }
+            if (p.bye) j.append(el("span", { textContent: "passa direto" }))
+            coluna.append(j)
+          }
+          caixa.append(coluna)
+        }
+        return caixa
       }
 
       // A team's average rank, over whoever has one.
@@ -1281,8 +1631,9 @@
         if (s && s.id !== sorteioVisto && (sorteioVisto !== undefined || s.campeao === null)) abrirAba("partida")
         sorteioVisto = s?.id ?? null
         if (!s) return
-        const [linha, extra] = descreve({ ...s.formato, partidas: s.formato.times - 1, sobram: 0 })
-        $("s-formato").textContent = `${linha} · ${extra}${s.equilibrado ? " · equilibrado pelo rank" : ""}`
+        const rodizio = estiloDe(s.formato) === "rodizio"
+        const reais = s.partidas.filter((p) => !p.bye)
+        $("s-formato").textContent = `${maiuscula(descrever(s.formato))} · ${reais.filter((p) => p.vencedor !== null).length} de ${plural(reais.length, "partida", "partidas")} · ${s.formato.luan ? "eu jogo" : "eu narro"}${s.equilibrado ? " · equilibrado pelo rank" : ""}`
         const nomeTime = (t) => s.times[t]?.nome ?? "–"
         $("campeao").replaceChildren(...(s.campeao !== null ? [el("p", { className: "campeao", textContent: `${s.formato.tipo === "torneio" ? "Campeão" : "Venceu"}: ${nomeTime(s.campeao)}` })] : []))
         // The teams: the name typed in place, the colours, the average rank, and each player with their rank, whose
@@ -1290,7 +1641,11 @@
         // tick whoever left, for a redraw.
         const comecou = s.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
         const acabou = s.campeao !== null
-        $("times").replaceChildren(...s.times.map((t, i) => cartaoDoTime(e, s, t, i, comecou, acabou)))
+        $("t-times").textContent = rodizio ? "Jogadores" : "Times"
+        $("times").replaceChildren(...(rodizio ? [cartaoDoRodizio(e, s, comecou, acabou)] : s.times.map((t, i) => cartaoDoTime(e, s, t, i, comecou, acabou))))
+        $("tabelas").replaceChildren(...(s.tabela ?? []).map((x) => tabelaDe(s, x)))
+        montarNovoTime(e, s, acabou)
+        cara(s, comecou)
         // The matches, by round; byes left out. Each: its series and games (each game's goals, editable), the games
         // to note, "Jogar esta" to make it the one played now, a win without a score, and Desfazer.
         const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
@@ -1304,16 +1659,15 @@
         for (let r = 0; r < rodadas; r++) {
           const desta = s.partidas.filter((p) => p.rodada === r && !p.bye && !p.terceiro)
           if (!desta.length) continue
-          if (rodadas > 1) caixa.append(el("h3", { textContent: rodada(r, rodadas) }))
+          if (rodadas > 1) caixa.append(el("h3", { textContent: nomeDaRodada(s.partidas, r, rodadas) }))
           for (const p of desta) caixa.append(cartaoDaPartida(e, s, p))
         }
         // The 3rd place match, the semifinals' losers (2026-12-11): added or taken out here, before any game of it.
         const terceiro = s.partidas.find((p) => p.terceiro)
-        const semis = rodadas > 1 ? s.partidas.filter((p) => p.rodada === rodadas - 2 && !p.terceiro) : []
         if (terceiro) {
           caixa.append(el("h3", { textContent: "Disputa de 3º lugar" }), cartaoDaPartida(e, s, terceiro))
           if (terceiro.vencedor === null && !terceiro.jogos?.length) caixa.append(botao("Tirar a disputa de 3º lugar", (ev) => agir({ acao: "terceiro", ligado: false }, ev.target), { className: "pequeno" }))
-        } else if (s.formato.tipo === "torneio" && semis.length === 2 && semis.every((p) => !p.bye)) {
+        } else if (cabeTerceiro(s)) {
           caixa.append(botao("Adicionar disputa de 3º lugar", (ev) => agir({ acao: "terceiro" }, ev.target), { className: "pequeno", title: "Os perdedores das semifinais, antes da final (ou depois, se a final já foi)" }))
         }
         $("refazer").disabled = comecou
@@ -1323,6 +1677,126 @@
         $("mesmos-jogadores").hidden = !acabou
         mostrarPendente()
         for (const l of [...saiu]) if (!s.ordem.includes(l)) saiu.delete(l)
+      }
+
+      /** A table (torneio.js's `tabelas`): gold for who's going on, or leading when the table decides. */
+      function tabelaDe(s, { grupo, linhas }) {
+        const passam = grupo || s.formato.final ? 2 : 1
+        const comSerie = linhas.some((x) => x.js)
+        const sinal = (n) => (n > 0 ? `+${n}` : String(n))
+        const jogou = linhas.some((x) => x.j)
+        const linha = (x, i) =>
+          el("tr", { className: s.times[x.time].saiu ? "saiu" : jogou && i < passam ? "passa" : "" }, ...[i + 1, s.times[x.time].nome, x.j, x.v, x.d, ...(comSerie ? [sinal(x.js)] : []), sinal(x.gp - x.gc), x.gp].map((v) => el("td", { textContent: v })))
+        const cabeca = [["", ""], ["", ""], ["J", "Partidas jogadas"], ["V", "Vitórias"], ["D", "Derrotas"], ...(comSerie ? [["SJ", "Saldo de jogos"]] : []), ["SG", "Saldo de gols"], ["GP", "Gols feitos"]]
+        return el("table", { className: "tabela" }, el("caption", { textContent: grupo ? `Grupo ${grupo}` : "Classificação" }), el("thead", {}, el("tr", {}, ...cabeca.map(([v, title]) => el("th", { textContent: v, title })))), el("tbody", {}, ...linhas.map(linha)))
+      }
+
+      /**
+       * The tournament's shape once drawn, before its first match (2026-12-29; Luan: "configurar o chaveamento, escolher
+       * melhor como vai ser a cara do torneio"): the same teams in another style, and the places: a click on a team, then
+       * on another, swaps them.
+       */
+      let trocaDeLugar = null
+      function cara(s, comecou) {
+        const rodizio = estiloDe(s.formato) === "rodizio"
+        $("cara").hidden = comecou || rodizio || s.times.length < 3 || !estado?.estilos
+        if ($("cara").hidden) return (trocaDeLugar = null)
+        const n = s.times.length
+        const f = s.formato
+        const mandar = (x, b) => agir({ acao: "formato", formato: { estilo: estiloDe(f), final: !!f.final, repescagem: !!f.repescagem, ...x } }, b)
+        const estilos = el(
+          "select",
+          { ariaLabel: "Estilo", onchange: (ev) => mandar({ estilo: ev.target.value, final: false, repescagem: false }, ev.target) },
+          ...Object.entries(ESTILOS).filter(([x]) => x !== "rodizio").map(([x, y]) => el("option", { value: x, textContent: y.nome, selected: x === estiloDe(f), disabled: n < y.min || n > y.max })),
+        )
+        const caixinha = (texto, marcado, x) => el("label", { className: "opcao" }, el("input", { type: "checkbox", checked: marcado, onchange: (ev) => mandar(x(ev.target.checked), ev.target) }), el("span", { textContent: texto }))
+        const clicar = (t) => {
+          if (trocaDeLugar === null || trocaDeLugar === t) trocaDeLugar = trocaDeLugar === t ? null : t
+          else {
+            const x = trocaDeLugar
+            trocaDeLugar = null
+            return void agir({ acao: "trocar-lugares", x, y: t })
+          }
+          cara(s, comecou)
+        }
+        $("cara-corpo").replaceChildren(
+          el("div", { className: "row", style: "margin-top: 8px" }, estilos),
+          ...(estiloDe(f) === "mata" && repescados(n) ? [caixinha("Repescagem dos melhores perdedores", !!f.repescagem, (v) => ({ repescagem: v }))] : []),
+          ...(estiloDe(f) === "pontos" ? [caixinha("Final entre os dois primeiros", !!f.final, (v) => ({ final: v }))] : []),
+          el("p", { className: "dica", style: "margin-top: 8px", textContent: trocaDeLugar === null ? "Clica em dois times pra trocar eles de lugar." : `${s.times[trocaDeLugar].nome} troca com quem?` }),
+          miniChave(s.partidas, (x) => s.times[x].nome, clicar, trocaDeLugar),
+        )
+      }
+
+      /** One team more (or, in the rodízio, players): off the list, or by login. */
+      const novos = new Set()
+      let novoAberto = false
+      function montarNovoTime(e, s, acabou) {
+        const caixa = $("novo-time")
+        const rodizio = estiloDe(s.formato) === "rodizio"
+        if (acabou || !e.estilos) return caixa.replaceChildren()
+        const abrir = () => {
+          novoAberto = !novoAberto
+          novos.clear()
+          montarNovoTime(estado, estado.sorteio, false)
+        }
+        if (!novoAberto) return caixa.replaceChildren(botao(rodizio ? "+ Pôr jogador" : "+ Pôr time", abrir, { title: rodizio ? "Entra na tabela, e as partidas que faltam são sorteadas de novo" : "Entra no torneio sem mexer no que já foi jogado" }))
+        const jogando = s.times.filter((t) => !t.saiu).flatMap((t) => t.logins)
+        const deles = [...e.inscritos.filter((i) => !jogando.includes(i.login)), ...(jogando.includes(DONO) ? [] : [{ login: DONO, nome: "Eu" }])]
+        for (const l of novos) if (jogando.includes(l)) novos.delete(l)
+        const digitados = [...novos].filter((l) => !deles.some((i) => i.login === l))
+        const marcar = (i) => el("label", {}, el("input", { type: "checkbox", checked: novos.has(i.login), onchange: (ev) => (ev.target.checked ? novos.add(i.login) : novos.delete(i.login)) }), i.nome)
+        const outro = el("input", { maxLength: 25, placeholder: "outro login", autocomplete: "off", ariaLabel: "Outro login da Twitch" })
+        outro.onkeydown = (ev) => {
+          if (ev.key !== "Enter") return
+          const l = outro.value.trim().replace(/^@/, "").toLowerCase()
+          if (!LOGIN.test(l)) return erro("Esse login não vale.")
+          novos.add(l)
+          montarNovoTime(estado, estado.sorteio, false)
+        }
+        const nome = el("input", { maxLength: 24, placeholder: "nome (opcional)", autocomplete: "off", ariaLabel: "Nome do time" })
+        // A bracket lets Luan pick whom it meets: a team that hasn't played.
+        const livres = estiloDe(s.formato) === "mata" && !s.formato.repescagem ? s.times.map((t, i) => [i, t.nome]).filter(([i]) => !timeJogou(s, i)) : []
+        const contra = el("select", { ariaLabel: "Contra quem" }, el("option", { value: "", textContent: "contra quem der" }), ...livres.map(([i, x]) => el("option", { value: i, textContent: `contra ${x}` })))
+        const por = botao(rodizio ? "Pôr" : "Pôr time", async (ev) => {
+          const l = outro.value.trim().replace(/^@/, "").toLowerCase()
+          if (l && !LOGIN.test(l)) return erro("Esse login não vale.")
+          const logins = [...novos, ...(l && !novos.has(l) ? [l] : [])]
+          novoAberto = false
+          if (await agir({ acao: "novo-time", logins, nome: nome.value.trim(), contra: contra.value === "" ? null : Number(contra.value) }, ev.target)) novos.clear()
+          else (novoAberto = true), montarNovoTime(estado, estado.sorteio, false)
+        }, { className: "principal" })
+        caixa.replaceChildren(
+          el("p", { className: "dica", textContent: rodizio ? "Quem entra?" : "Quem joga no time novo?" }),
+          el("div", {}, ...[...deles, ...digitados.map((l) => ({ login: l, nome: l }))].map(marcar)),
+          el("div", { className: "row", style: "margin-top: 6px" }, outro, ...(rodizio ? [] : [nome]), ...(livres.length ? [contra] : [])),
+          el("div", { className: "row", style: "margin-top: 6px" }, por, botao("Cancelar", abrir)),
+        )
+      }
+
+      /** The rodízio's players: rank, Trocar (someone in their place, in the table too) and Tirar. */
+      function cartaoDoRodizio(e, s, comecou, acabou) {
+        const ul = el("ul", { className: "jogadores-time" })
+        s.times.forEach((t, i) => {
+          if (t.dupla) return
+          const [l] = t.logins
+          const rank = s.ranks?.[l]
+          const acoes = acabou || t.saiu ? [] : [botao(trocando === l ? "Cancelar" : "Trocar", () => ((trocando = trocando === l ? null : l), sorteio(e)), { className: "pequeno", title: "Outra pessoa no lugar, com os pontos que já tem" })]
+          if (!acabou && !t.saiu) {
+            const tirar = botao("Tirar", () => {}, { className: "pequeno", title: "As partidas que faltam são sorteadas de novo sem essa pessoa" })
+            confirmar(tirar, "Tirar?", () => agir({ acao: "tirar-do-time", login: l }))
+            acoes.push(tirar)
+          }
+          const saiuCaixa = !comecou && l !== DONO ? [el("input", { type: "checkbox", title: "Saiu: fica fora se sortear de novo", checked: saiu.has(l), onchange: (ev) => (ev.target.checked ? saiu.add(l) : saiu.delete(l)) })] : []
+          ul.append(el("li", {}, ...saiuCaixa, insignia(rank), el("span", { className: "quem-jog", textContent: `${l === DONO ? "eu" : t.nome}${t.saiu ? " (saiu)" : ""}` }), ...(rankDe(rank) || t.saiu ? [] : [seletorDeRank(l, null, "sem-rank-time")]), ...acoes))
+          if (trocando !== l) return
+          const entra = seletorDeEntrada(e, s, i, false, async (login, b) => {
+            trocando = null
+            if (!(await agir({ acao: "substituir", sai: l, entra: login, nome: login }, b))) trocando = l
+          })
+          ul.append(el("li", { className: "trocar-por" }, el("span", { className: "dica", textContent: "Entra:" }), ...entra))
+        })
+        return el("div", { className: "time" }, ul)
       }
 
       // Whose substitution is open ("Trocar" on a player): their login. Whose rank picker is open (their emblem).
@@ -1461,6 +1935,11 @@
           )
           pe.append(lugar)
         }
+        if (e.estilos && s.times.length > 2 && !jogou(i)) {
+          const fora = botao("Tirar time", () => {}, { className: "pequeno", title: "Sai do torneio, e os jogadores voltam pra lista" })
+          confirmar(fora, "Tirar mesmo?", () => agir({ acao: "tirar-time", time: i }))
+          pe.append(fora)
+        }
         div.append(pe)
         return div
       }
@@ -1497,6 +1976,7 @@
         }
         return [el("span", { className: "gols" }, ga, el("span", { textContent: "×" }), gb), ...(ir ? [ir] : [])]
       }
+      const abertas = new Set()
       function cartaoDaPartida(e, s, p) {
         const nomeTime = (t) => s.times[t]?.nome ?? "–"
         const corTime = (t) => (t === p.a ? AZUL : LARANJA)
@@ -1510,6 +1990,7 @@
         const decidida = p.vencedor !== null
         // The head: AGORA (or "Jogar esta") and the series; then the teams with the series' score (or the game's).
         const cabeca = el("div", { className: "row cabeca" })
+        if (/^Grupo /.test(p.nome ?? "")) cabeca.append(el("span", { className: "dica", textContent: p.nome }))
         if (p.wo) cabeca.append(el("span", { className: "selo-wo", title: "Vitória por W.O.", textContent: "W.O." }))
         if (p.id === s.agora) cabeca.append(el("span", { className: "selo-agora", textContent: "AGORA" }))
         else if (!decidida) cabeca.append(botao("Jogar esta", (ev) => agir({ acao: "jogar", partida: p.id }, ev.target), { className: "pequeno" }))
@@ -1523,18 +2004,22 @@
         }
         const numero = md > 1 ? `${va}–${vb}` : p.jogos?.length ? `${p.jogos[0].a}–${p.jogos[0].b}` : "×"
         div.append(cabeca, el("div", { className: "placar-partida" }, lado(p.a, "a"), el("span", { className: "serie-n num", textContent: numero }), lado(p.b, "b")))
+        // Past five matches, one that isn't being played folds what's done to it, so the dock stays short.
+        const dobrada = s.partidas.filter((x) => !x.bye).length > 5 && p.id !== s.agora
+        const corpo = dobrada ? el("details", { className: "corrigir", open: abertas.has(p.id) }, el("summary", { textContent: decidida ? "Placar e correções" : "Anotar" })) : div
+        if (dobrada) corpo.ontoggle = () => (corpo.open ? abertas.add(p.id) : abertas.delete(p.id))
         // Each game, its goals editable in place; ✕ takes it out.
         ;(p.jogos ?? []).forEach((j, n) => {
           const apagar = botao("✕", () => {}, { className: "pequeno", title: "Tirar este jogo" })
           confirmar(apagar, "Tirar?", () => agir({ acao: "editar-jogo", partida: p.id, jogo: n, a: null }))
           // ⇄: the goals went to the wrong team (each player's side turns too).
           const inverter = botao("⇄", (ev) => agir({ acao: "inverter-jogo", partida: p.id, jogo: n }, ev.target), { className: "pequeno", title: "Inverter o placar: os gols foram pro time errado" })
-          div.append(el("div", { className: "jogo" }, el("span", { className: "dica", textContent: md > 1 ? `Jogo ${n + 1}` : "Placar" }), ...placarEditavel(j.a, j.b, (a, b, bt) => agir({ acao: "editar-jogo", partida: p.id, jogo: n, a, b }, bt)), el("span", { className: "botoes" }, inverter, apagar)))
+          corpo.append(el("div", { className: "jogo" }, el("span", { className: "dica", textContent: md > 1 ? `Jogo ${n + 1}` : "Placar" }), ...placarEditavel(j.a, j.b, (a, b, bt) => agir({ acao: "editar-jogo", partida: p.id, jogo: n, a, b }, bt)), el("span", { className: "botoes" }, inverter, apagar)))
         })
         // The next game to note by hand, while the series is open (the game's own end comes in "Fim de jogo").
         if (!decidida) {
           const n = (p.jogos?.length ?? 0) + 1
-          div.append(el("div", { className: "jogo" }, el("span", { className: "dica", textContent: md > 1 ? `Jogo ${n}` : "Placar" }), ...placarEditavel("", "", (a, b, bt) => agir({ acao: "jogo", partida: p.id, a, b }, bt), "Anotar")))
+          corpo.append(el("div", { className: "jogo" }, el("span", { className: "dica", textContent: md > 1 ? `Jogo ${n}` : "Placar" }), ...placarEditavel("", "", (a, b, bt) => agir({ acao: "jogo", partida: p.id, a, b }, bt), "Anotar")))
         }
         const extra = el("div", { className: "extra" })
         if (!decidida && !p.jogos?.length) for (const l of ["a", "b"]) extra.append(botao(`${nomeTime(p[l])} venceu sem placar`, (ev) => agir({ acao: "vencer", partida: p.id, lado: l }, ev.target), { className: "pequeno" }))
@@ -1544,8 +2029,8 @@
           confirmar(d, depois ? "Desfaz também as seguintes. Clica de novo" : "Desfazer mesmo? Clica de novo", () => agir({ acao: "desfazer", partida: p.id }))
           extra.append(d)
         }
-        if (extra.children.length) div.append(extra)
-        div.append(corrigirPartida(s, p))
+        if (extra.children.length) corpo.append(extra)
+        corpo.append(corrigirPartida(s, p))
         // The bolão: how many palpites, and closing or reopening them (only before the first game).
         const bp = e.bolao?.partidas?.[p.id]
         if (bp) {
@@ -1554,8 +2039,9 @@
           const linha = el("div", { className: "palpites" }, conta)
           if (bp.aberto) linha.append(botao("Fechar palpites", (ev) => agir({ acao: "palpites", partida: p.id, aberto: false }, ev.target), { className: "pequeno", title: "Ninguém mais palpita nesta partida" }))
           else if (!decidida && !p.jogos?.length) linha.append(botao("Reabrir palpites", (ev) => agir({ acao: "palpites", partida: p.id, aberto: true }, ev.target), { className: "pequeno" }))
-          div.append(linha)
+          corpo.append(linha)
         }
+        if (corpo !== div) div.append(corpo)
         return div
       }
 
@@ -1748,7 +2234,7 @@
         const s = estado?.sorteio
         const opcao = (l, texto = nomeDe(l)) => el("option", { value: l, textContent: texto, selected: l === (atual ?? "") })
         const doTime = s && time !== null ? s.times[time].logins : []
-        const outros = s ? s.times.flatMap((t, i) => (i === time ? [] : t.logins.filter((l) => l !== DONO).map((l) => [l, `${nomeDe(l)} · ${t.nome}`]))) : []
+        const outros = s ? s.times.flatMap((t, i) => (i === time || t.dupla ? [] : t.logins.filter((l) => l !== DONO && !doTime.includes(l)).map((l) => [l, t.logins.length > 1 ? `${nomeDe(l)} · ${t.nome}` : nomeDe(l)]))) : []
         const lista = (estado?.inscritos ?? []).filter((i) => !s?.ordem.includes(i.login)).map((i) => [i.login, `${i.nome} · na lista`])
         const conhecidos = new Set(["", DONO, ...doTime, ...outros.map(([l]) => l), ...lista.map(([l]) => l)])
         const sel = el(
@@ -2035,16 +2521,27 @@
       // "Equilibrar pelo rank" stays as Luan left it.
       $("equilibrar").checked = localStorage.getItem("pareamento:equilibrar") !== "0"
       $("equilibrar").onchange = (ev) => localStorage.setItem("pareamento:equilibrar", ev.target.checked ? "1" : "0")
+      // What changes the summary draws it again.
+      const refazerResumo = () => estado && escolhido && montar(estado)
       // The series stays as Luan left it, like "Equilibrar pelo rank".
       $("md").value = localStorage.getItem("pareamento:md") || "1"
-      $("md").onchange = (ev) => localStorage.setItem("pareamento:md", ev.target.value)
+      $("md").onchange = (ev) => (localStorage.setItem("pareamento:md", ev.target.value), refazerResumo())
+      $("md-final").value = localStorage.getItem("pareamento:md-final") || "0"
+      $("md-final").onchange = (ev) => (localStorage.setItem("pareamento:md-final", ev.target.value), refazerResumo())
       $("terceiro").checked = localStorage.getItem("pareamento:terceiro") !== "0"
-      $("terceiro").onchange = (ev) => localStorage.setItem("pareamento:terceiro", ev.target.checked ? "1" : "0")
-      $("sortear").onclick = (ev) => agir({ acao: "sortear", formato: { ...escolhido, melhorDe: Number($("md").value) }, equilibrar: $("equilibrar").checked, terceiro: (escolhido?.times ?? 0) >= 4 && $("terceiro").checked }, ev.target)
+      $("terceiro").onchange = (ev) => (localStorage.setItem("pareamento:terceiro", ev.target.checked ? "1" : "0"), refazerResumo())
+      $("sortear").onclick = async (ev) => {
+        const formato = formatoDoPedido()
+        const terceiro = formato.estilo !== "rodizio" && querTerceiro(formato)
+        if (await agir({ acao: "sortear", formato, equilibrar: $("equilibrar").checked, terceiro, ...(fixos.size ? { fixos: Object.fromEntries(fixos) } : {}) }, ev.target)) {
+          fixos.clear()
+          escolhido = null
+        }
+      }
       // A redraw keeps the format if the shorter list still allows it (else its team size's suggestion, else the first).
       $("refazer").onclick = (ev) => {
         const s = estado?.sorteio
-        if (s) agir({ acao: "refazer", tirar: [...saiu], formato: { tam: s.formato.tam, times: s.formato.times, luan: s.formato.luan }, equilibrar: $("equilibrar").checked }, ev.target)
+        if (s) agir({ acao: "refazer", tirar: [...saiu], formato: s.formato, equilibrar: $("equilibrar").checked }, ev.target)
       }
       confirmar($("encerrar"), "Encerrar mesmo? Clica de novo", () => agir({ acao: "encerrar" }))
       confirmar($("voltar"), "Voltar mesmo? Clica de novo", async () => {
@@ -2123,7 +2620,8 @@
         ["posjogo", "Pós-jogo", "Os números do jogo que acabou e as jogadas"],
         ["entrejogos", "Entre jogos", "Como está a série"],
         ["campeao", "Campeão", "O fim da série"],
-        ["podio", "Pódio", "O fim do torneio: os três primeiros e os destaques"],
+        ["tabela", "Tabela", "A classificação, entre uma partida e outra (rodízio, todos contra todos e grupos)"],
+        ["podio", "Pódio", "O fim do torneio, ou da partida de dois times: a cerimônia com as medalhas e os destaques"],
         ["espera", "Nada", "Só a espera"],
       ]
       const lerGuardado = (chave, padrao) => {
@@ -2323,9 +2821,21 @@
         }
       $("arb-var").onclick = () => {
         comandoArbitro({ acao: "var" })
-        $("arb-veredito").hidden = false
-        $("arb-veredito").value = ""
       }
+      // The decisions show while the review is on (arbitro.html's `arbitro:var`), whoever opened it.
+      const mostrarVeredito = () => {
+        let v = null
+        try {
+          v = JSON.parse(localStorage.getItem("arbitro:var") || "null")
+        } catch {}
+        const aberto = !!v?.aberto && Date.now() - v.em_ms < 60000
+        if (aberto && $("arb-veredito").hidden) $("arb-veredito").value = ""
+        $("arb-veredito").hidden = !aberto
+        $("arb-var").textContent = aberto ? "Segue o jogo" : "VAR"
+      }
+      addEventListener("storage", (ev) => ev.key === "arbitro:var" && mostrarVeredito())
+      setInterval(mostrarVeredito, 5000)
+      mostrarVeredito()
       $("arb-veredito").onchange = (ev) => {
         if (!ev.target.value) return
         comandoArbitro({ acao: "veredito", veredito: ev.target.value, quem: quemArbitro() })

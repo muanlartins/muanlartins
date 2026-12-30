@@ -275,7 +275,11 @@
         Object.assign(c.style, { display: "block", left: `${(bx / W) * 100}%`, top: `${(by / H) * 100}%`, width: `${(bw / W) * 100}%`, height: `${(bh / H) * 100}%` })
       }
       // Off screen (a scene without it), it stops tracking and drawing.
-      addEventListener("obsSourceActiveChanged", (e) => (showing = !!e.detail?.active))
+      addEventListener("obsSourceActiveChanged", (e) => {
+        showing = !!e.detail?.active
+        // off the screen it may not draw again: said here (baterPonto)
+        if (!showing && IN_OBS) localStorage.setItem("filtros:vivo", JSON.stringify({ em: Date.now(), noAr: false }))
+      })
       const errors = []
       const fail = (where, e) => {
         console.error(where, e?.name || "", e?.message || e)
@@ -349,6 +353,28 @@
       renderer.setSize(W, H, false)
       renderer.autoClear = false
       document.body.prepend(renderer.domElement)
+      // The GPU took the page's context away: the last frame stays frozen over his camera, and the trackers' may be gone
+      // too. Everything again from scratch; the dock repeats its filter within 4 s.
+      renderer.domElement.addEventListener("webglcontextlost", () => setTimeout(() => location.reload(), 1500))
+      // A scene drawn for the first time in the frame (`noQuadro`, tick's drawing) has its shaders built in the
+      // background first, and the frame isn't shown (`faltou`: clear, OBS's own camera under it) until they are. Built on
+      // the spot, a filter coming on stopped this page, and with it the GPU process every OBS page shares, for seconds:
+      // on the 2026-12-29 live the Professor froze him over the Aula. (What's added to a scene later is still built
+      // as it's drawn.)
+      const desenhada = new WeakMap() // scene → "montando" | "pronta"
+      let noQuadro = false
+      let faltou = false
+      const renderJa = renderer.render
+      renderer.render = (cena, camera) => {
+        const estado = noQuadro ? desenhada.get(cena) : "pronta"
+        if (estado === "pronta") return renderJa.call(renderer, cena, camera)
+        faltou = true
+        if (estado) return
+        desenhada.set(cena, "montando")
+        const pronta = () => desenhada.set(cena, "pronta")
+        setTimeout(pronta, 15000) // never stuck without it
+        renderer.compileAsync(cena, camera).then(pronta, pronta)
+      }
 
       const camTex = new THREE.VideoTexture(video)
       camTex.colorSpace = THREE.NoColorSpace
@@ -1585,7 +1611,10 @@
       uniforms.uKeep.value = keepTex
       let lastHands = []
       // When a hand was last in the picture, and when the hand tracker was last sent a frame (its idle pace, below).
-      let maosVistas = -1e9, maosPedidas = -1e9
+      let maosVistas = -1e9, maosPedidas = -1e9, rostoPedido = -1e9
+      // The face and the hands are asked for at most ~30 times a second: `follow` carries them between answers, so
+      // asking at the camera's 60 only cost the game and OBS their GPU (2026-12-29). A module can ask for less (`ritmo` in its `quer`: { rosto, maos, corpo, ombros }, ms between two of each).
+      const RITMO = 30
       function hull(points) {
         const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1])
         const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
@@ -2418,6 +2447,7 @@
           }
           if (quer.corpo) bodySentAt = now
           if (quer.maos) maosPedidas = now
+          if (quer.rosto) rostoPedido = now
           if (quer.fundo) plate.at = now
           createImageBitmap(video).then(
             (bitmap) => tr.w.postMessage({ type: "quadro", bitmap, t: now, quer }, [bitmap]),
@@ -2601,6 +2631,17 @@
       // The dock's word (obs-browser's emit_event): the filter that should be on with its options (Sova's drone
       // flying behind him), or a one-off.
       addEventListener("muanlartins-filtro", ({ detail }) => {
+        // `quando`: a scene switch under way, acted on once the stinger covers both scenes.
+        const falta = Math.min(2000, (detail?.quando ?? 0) - Date.now())
+        const ouvir = () => {
+          // a new scene: said again there that he's ready (with no filter on, no frame would have noticed it left)
+          if (detail?.quando) assento.de = null
+          ouvirDoca(detail)
+        }
+        if (falta > 0) setTimeout(ouvir, falta)
+        else ouvir()
+      })
+      function ouvirDoca(detail) {
         if (detail?.filtro) dockFiltro = detail.filtro
         if (detail?.filtro && detail.filtro !== mode && !visita.filtro) setMode(detail.filtro)
         if (detail?.visita) visitar(detail.visita)
@@ -2626,7 +2667,7 @@
         }
         if (detail?.treno === "agora") treno.agora()
         if (detail?.acao) acao(detail.acao)
-      })
+      }
       addEventListener("keydown", (e) => {
         // (Not while typing in ?ajuste's panel.)
         if (e.target.matches?.("input:not([type=range]):not([type=checkbox]):not([type=radio]), select, textarea")) return
@@ -2964,6 +3005,18 @@
       const FPS_CAP = Number(q.get("fps")) || 0
       let lastDraw = 0
       let limpo = false
+      // A sign of life for the Filtros dock, each second from the drawing itself: on screen and silent, this page is stuck
+      // and the dock reloads the source (its `vigiar`).
+      let pontoEm = -1e9
+      let pontoNoAr = null
+      function baterPonto(now) {
+        if (!IN_OBS || (now - pontoEm < 1000 && pontoNoAr === showing)) return
+        pontoEm = now
+        pontoNoAr = showing
+        try {
+          localStorage.setItem("filtros:vivo", JSON.stringify({ em: Date.now(), noAr: showing }))
+        } catch {}
+      }
       function tick() {
         requestAnimationFrame(tick)
         const now = performance.now()
@@ -2971,6 +3024,9 @@
         lastDraw = now
         const dt = Math.min(0.05, (now - last) / 1000)
         last = now
+        noQuadro = false
+        faltou = false
+        baterPonto(now)
         visitaTick(now)
         treno.tick(now, maskTime)
         camera(now)
@@ -3026,6 +3082,7 @@
             const want = {}
             // What the filter on's module needs tracked: hands, face, shoulders ("sempre": every frame), body mask.
             const pq = pluginOf(mode)?.quer?.(now) || {}
+            const ritmo = pq.ritmo ?? {}
             // The hands are tracked only for the filters that use them (no gesture switches a filter), and while a
             // look is on or fading out (its keep draws them back over its clothes); ?debug's window.__hands(now) can
             // stand in for the tracker (made-up hands, for checking the gestures).
@@ -3036,11 +3093,11 @@
               vigiar(fake.landmarks || [], now)
             }
             // With no hand in the picture for a second (while he plays they're on the keyboard and the mouse, under
-            // the camera) they're asked for ten times a second, not every frame: a hand coming in is found within
-            // 0.1 s and followed every frame again. (2026-12-11: the Papai Noel's three trackers running flat out made
+            // the camera) they're asked for ten times a second, not RITMO: a hand coming in is found within
+            // 0.1 s and followed closely again. (2026-12-11: the Papai Noel's three trackers running flat out made
             // the camera stutter on the live.)
             else if (handsOn) {
-              if (now - maosVistas < 1000 || now - maosPedidas >= 100) want.maos = true
+              if (now - maosPedidas >= (now - maosVistas < 1000 ? ritmo.maos ?? RITMO : 100)) want.maos = true
             } else if (gestoCinema && now - vigiaEm >= VIGIA_MS) {
               // Not tracked for the filter on, but watched for the gesture: a few times a second.
               vigiaEm = now
@@ -3057,16 +3114,16 @@
             // The body mask: Pop, the filter on's effects on him (Sova's reveals while one may be on screen, Sage's heal
             // and frost), and erasing his hair (agents) or his head (cars), with the background's check now and then.
             // While the hands are tracked, the mask asks at most ~12 times a second, leaving the GPU to the hands.
-            const bodyEvery = handsOn && mode !== "pop" ? 80 : 0
+            const bodyEvery = ritmo.corpo ?? (handsOn && mode !== "pop" ? 80 : 0)
             if ((mode === "pop" || pop > 0 || pq.corpo || (recorteQuer && !substitui) || treno.querMascara(now) || ((lookErases || carOn) && ERASE)) && now - bodySentAt >= bodyEvery) want.corpo = true
             if (pq.tronco) want.tronco = true
             if ((lookErases || carOn) && ERASE) want.quadro = true
             if ((pq.fundo || ((lookErases || carOn) && ERASE)) && (plate.off === undefined || now - plate.at > 250)) want.fundo = true
-            if (mode === "bola" || ballIn > 0 || agentOn || carOn || pq.rosto || gorro.want || gorro.visible || lancheNaMao.quer(naAula())) want.rosto = true
+            if (mode === "bola" || ballIn > 0 || agentOn || carOn || pq.rosto || gorro.want || gorro.visible || lancheNaMao.quer(naAula())) want.rosto = now - rostoPedido >= (ritmo.rosto ?? RITMO)
             if (pq.expressoes) want.expressoes = true
             // The shoulders ride the head between answers, so ~15 a second is plenty; Sage's barrier gesture reads the
             // arms, so as often as it can there.
-            if ((agentOn || pq.ombros) && now - pose.sentAt > (pq.ombros === "sempre" ? 0 : 60)) want.ombros = true
+            if ((agentOn || pq.ombros) && now - pose.sentAt > (pq.ombros === "sempre" ? 0 : ritmo.ombros ?? 60)) want.ombros = true
             sendFrame(want, now)
             // ?debug's window.__bracos(now) can stand in for the arms (body tracker landmarks), for Sage's gesture.
             if (DEBUG && window.__bracos) pluginOf(mode)?.pose?.(window.__bracos(now), now)
@@ -3139,6 +3196,9 @@
         lens.pts.forEach((v, i) => uniforms.uLens.value[i].copy(v))
         uniforms.uCover.value.set(cover.sx, cover.sy, cover.ox, cover.oy)
 
+        // From here to the frame's end, a scene's first time waits for its shaders. Not for a filter that stands in for the
+        // camera: his own can't show through.
+        noQuadro = !substitui
         // The abilities' particles into their own target first (that switches render targets).
         const vfxOn = vfx.active()
         vfx.tint.set(...(TINTS[INFO[mode]?.tint] || TINTS.phoenix))
@@ -3270,7 +3330,26 @@
         fimDoQuadro(now)
       }
 
+      // In a scene that puts him in its room, the signal that he's ready there: cut out, the filter on him and drawn whole
+      // for a few frames. The Cortina over the scene waits for it (cortina.html).
+      const assento = { de: null, desde: 0, quadros: 0 }
+      function assentar(now) {
+        const de = recorteQuer && mode !== "nenhum" ? mode : null
+        if (assento.de !== de) Object.assign(assento, { de, desde: now, quadros: 0 })
+        if (!de || assento.quadros > 10) return
+        const ok = !faltou && faceLm && now - maskTime < 500 && now - assento.desde > 900
+        assento.quadros = ok ? assento.quadros + 1 : 0
+        if (assento.quadros > 10) sinal("assentado", { filtro: de })
+      }
       function fimDoQuadro(now) {
+        noQuadro = false
+        if (faltou) {
+          renderer.setRenderTarget(null)
+          renderer.setScissorTest(false)
+          renderer.setViewport(0, 0, W, H)
+          renderer.clear()
+        }
+        assentar(now)
         // ?debug: a test bench can take this frame (the drawing buffer is only readable right after drawing).
         if (DEBUG && window.__foto) window.__foto(renderer.domElement)
         frames++

@@ -29,10 +29,9 @@
       - The stand (2026-12-04, Luan: "arquibancada no layout do campeonato… talvez por cima da partida mesmo"): the
         chat's fans along the bottom right of the camera (x 560 to 1880, 190 px tall; until 2026-12-15 it stopped at 1260
         for the followed player's card, which now sits over its right end), as a crowd in
-        front of the screen. While the ball is in play only their heads show over the match's bottom edge (whoever
-        talks still comes forward with their balloon); they stand up whole for the kickoff's countdown, on a goal
-        (everyone cheers, whichever side scored, and the scorer comes forward if they're on it) through its replay
-        until the next kickoff, and while no match is on. It's torcida.html in an iframe (?cena=campeonato): a copy
+        front of the screen. It stays up whole the entire time (until 2026-12-29 it sank to the heads while the ball was
+        in play, which read as a broken stand; Luan: "afundada"). On a goal everyone cheers, whichever side scored,
+        and the scorer comes forward if they're on it. It's torcida.html in an iframe (?cena=campeonato): a copy
         only to be seen, as in Conversa (no key, no sound; the "Torcida" source in Jogo does what counts), which stops
         drawing while this scene is off the air. ?torcida=0 leaves it out.
       - A series (MD3, MD5, MD7): under the scorebug each team's games won as marks by its score and the game in the
@@ -55,7 +54,7 @@
         deciding game (a heartbeat); and the champions' moment before the Campeão screen: "Campeões" slamming in gold
         over the team's colour, paper in its colours raining over everything, the stand up cheering. ?som= its volume.
       - The technical pause (2026-12-08; Luan: "diversas vezes eu tenho que pausar… pra esperar por alguém"): a card
-        over the match, the game dimmed behind it, saying what it waits for and for how long, the stand standing up; over
+        over the match, the game dimmed behind it, saying what it waits for and for how long, the stand over it; over
         any other screen a strip at its top instead, so the teams' presentation and the series stay in view (2026-12-11).
         By itself when the game pauses, or held from the Pareamento dock with its reason (below, "The technical pause").
 
@@ -68,7 +67,7 @@
       `campeonato:lados`). Without a draw, the sides are the game's own, Azul and Laranja, without fans.
 
       ?sigma= the Σ API, ?api= the profile API (the fans' looks). ?demo plays a match with sample teams, without the
-      game or the API; ?demo=podio a tournament over, on its podium (&tela= another of its screens).
+      game or the API; ?demo=podio a tournament over, on its podium (&tela= another of its screens; &partida a match of two teams, &md=1 a single game).
       ?tema= and ?musica= the channel's tune on the tournament's moments (below). The Discord call's commentators sit
       over the camera's plate (voz.html in an iframe; ?call=demo sample people, ?call=0 none). Copy is a draft for Luan.
     -->
@@ -509,14 +508,14 @@
       }
 
       /* --- Whom the camera follows ---------------------------------------------------------------------------- */
-      /* Over the stand's right end, just clear of the heads that peek over the match (Luan, 2026-12-15: in the corner
-         under it, the card squeezed the stand into the middle; the stand now runs the whole band, as in the other
-         scenes). While the stand is up (kickoff, a goal and its replay) the card steps out of its way. The plate a
+      /* Over the stand's right end, just clear of the fans' heads (Luan, 2026-12-15: in the corner under it, the card
+         squeezed the stand into the middle; the stand now runs the whole band, as in the other scenes). While the
+         ball isn't in play (kickoff, a goal and its replay) the card steps out of the way. The plate a
          fixed 400 px, so the card starts at x 1286 whatever the name, the numbers over the plate and the ring. */
       .foco {
         position: absolute;
         right: 40px;
-        bottom: 122px;
+        bottom: 202px;
         display: grid;
         grid-template-columns: 400px 176px;
         align-items: center;
@@ -526,7 +525,7 @@
           transform 0.4s var(--ease);
       }
       .foco.fora,
-      body:has(.torcida:not([hidden]):not(.espiando)) .foco {
+      body.bola-parada .foco {
         opacity: 0;
         transform: translateY(30px);
       }
@@ -679,11 +678,6 @@
         border: 0;
         background: transparent;
         pointer-events: none;
-        transition: transform 0.8s var(--ease);
-      }
-      /* The ball in play: only their heads over the bottom edge. */
-      .torcida.espiando {
-        transform: translateY(80px);
       }
 
       /* --- The booth (2026-12-11; Luan: "usar a call do discord no layout do campeonato pra ter o comentarista"):
@@ -705,8 +699,8 @@
         transform: scale(0.9);
         transform-origin: 40px 700px;
       }
-      /* The pre-show (prejogo.html) on the whole screen, its camera hole where ours is; with the booth on, smaller
-         and right of it. */
+      /* The pre-show (prejogo.html) on the whole screen, always: its camera hole is where ours is, and with the booth on
+         it moves its own things out of that corner (until 2026-12-29 it shrank to 70% whenever anyone was in the call). */
       #tela-prejogo iframe {
         position: absolute;
         left: 0;
@@ -715,10 +709,6 @@
         height: 1080px;
         border: 0;
         background: transparent;
-        transform-origin: 0 0;
-      }
-      body.com-call #tela-prejogo iframe {
-        transform: translate(560px, 40px) scale(0.7);
       }
       body.com-call .ap-corpo {
         left: 560px;
@@ -1146,7 +1136,7 @@
       .legenda {
         position: absolute;
         left: 910px;
-        bottom: 150px;
+        bottom: 230px;
         z-index: 8;
         translate: -50% 0;
         width: fit-content;
@@ -1964,6 +1954,18 @@
           transform: translateX(40px);
         }
       }
+      /* While a play isn't ready: over the numbers, or over the play that ended. */
+      .pj-carregando {
+        position: absolute;
+        top: 14px;
+        right: 40px;
+        z-index: 4;
+        gap: 7px;
+        width: 260px;
+        margin: 0;
+        padding: 7px 18px 10px;
+        font-size: 18px;
+      }
       /* The wipe between the numbers and the plays, and between two plays: the Klein ground along the diagonal. */
       .pj-cortina {
         position: absolute;
@@ -2406,6 +2408,116 @@
         opacity: 1;
         transition: none;
       }
+      /* While the square, the people and the narrator's lines load (2026-12-29, Luan: "tá faltando um loading pro
+         pódio"): the Cortina's card (cortina.html), clear of the camera, with whoever is on the podium. */
+      .po-carga {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 64px;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.7s var(--ease);
+      }
+      .po-carga.on {
+        opacity: 1;
+        transition: none;
+      }
+      .po-carga::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background:
+          repeating-linear-gradient(45deg, transparent 0 calc(var(--unit) * 0.7071 - 1px), var(--lattice-line) 0 calc(var(--unit) * 0.7071)),
+          repeating-linear-gradient(-45deg, transparent 0 calc(var(--unit) * 0.7071 - 1px), var(--lattice-line) 0 calc(var(--unit) * 0.7071)),
+          var(--klein);
+      }
+      .po-carga-marca {
+        width: 190px;
+        height: 190px;
+        margin-bottom: 18px;
+      }
+      .po-carga-marca svg {
+        width: 100%;
+        height: 100%;
+      }
+      .po-carga h1 {
+        margin: 6px 0 0;
+        font-size: 104px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.03em;
+      }
+      .po-carga-passo {
+        height: 40px;
+        margin: 26px 0 0;
+        font-size: 32px;
+        font-weight: 500;
+        color: var(--klein-claro);
+      }
+      .po-carga-barra {
+        position: relative;
+        width: 960px;
+        height: 24px;
+        margin-top: 20px;
+        overflow: hidden;
+        background: var(--navy);
+        clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+      }
+      .po-carga-barra i {
+        position: absolute;
+        inset: 0;
+        background: var(--ouro);
+        transform: scaleX(0.04);
+        transform-origin: left;
+        transition: transform 0.6s var(--ease);
+      }
+      .po-carga-barra::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 120px;
+        background: linear-gradient(105deg, transparent 0 30%, rgb(255 255 255 / 0.55) 50%, transparent 70%);
+        animation: po-brilho 1.6s linear infinite paused;
+      }
+      .po-carga.on .po-carga-barra::after {
+        animation-play-state: running;
+      }
+      @keyframes po-brilho {
+        from {
+          transform: translateX(-140px);
+        }
+        to {
+          transform: translateX(980px);
+        }
+      }
+      /* one row whatever the format (twelve at most: 3v3 with two 3rds), over the camera's top */
+      .po-carga-gente {
+        display: flex;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 44px;
+      }
+      .po-carga-gente > div {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        width: 146px;
+      }
+      .po-carga-gente span {
+        max-width: 100%;
+        overflow: hidden;
+        font-size: 21px;
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       /* the champions' flash, in front of everything */
       .po-flash {
         position: absolute;
@@ -2584,6 +2696,26 @@
         opacity: 1;
       }
 
+      /* Between matches, in a style with a table: how everyone stands (tabela.js). */
+      .tb-proxima {
+        position: absolute;
+        top: 40px;
+        right: 60px;
+        max-width: 900px;
+        margin: 0;
+        overflow: hidden;
+        font-size: 28px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .tb-corpo {
+        position: absolute;
+        inset: 120px 60px 390px;
+      }
+      /* Two groups, or a long table: beside the camera instead of over it. */
+      .tb-corpo.longa {
+        inset: 110px 60px 40px 570px;
+      }
       /* Between games: how the series stands, the banner (match point, decisive), each game, the best so far. */
       .ej-placar {
         position: absolute;
@@ -3001,6 +3133,7 @@
           <div class="pj-mini" id="pj-mini"></div>
           <div class="pj-lance" id="pj-lance"></div>
         </div>
+        <div class="carregando pj-carregando pronto" id="pj-carregando"><span>Carregando as jogadas</span><i></i></div>
         <div class="pj-cortina" id="pj-cortina"><div class="ground"></div></div>
       </section>
       <section class="tela" id="tela-prejogo" data-sem-neve></section>
@@ -3018,9 +3151,23 @@
         <div class="ej-jogos" id="ej-jogos"></div>
         <div class="ej-destaques" id="ej-destaques"></div>
       </section>
+      <section class="tela" id="tela-tabela" data-sem-neve>
+        <div class="pj-fundo"><div class="ground"></div></div>
+        <p class="ap-eyebrow" id="tb-eyebrow"></p>
+        <p class="tb-proxima" id="tb-proxima"></p>
+        <div class="tb-corpo" id="tb-corpo"></div>
+      </section>
       <section class="tela" id="tela-podio" data-sem-neve>
         <div class="pj-fundo"><div class="ground"></div></div>
         <div class="po-cerimonia" id="po-cerimonia"></div>
+        <div class="po-carga" id="po-carga">
+          <div class="po-carga-marca" id="po-carga-marca"></div>
+          <p class="eyebrow">A seguir</p>
+          <h1>Cerimônia do pódio</h1>
+          <p class="po-carga-passo" id="po-carga-passo"></p>
+          <div class="po-carga-barra"><i id="po-carga-enche"></i></div>
+          <div class="po-carga-gente" id="po-carga-gente"></div>
+        </div>
         <p class="ap-eyebrow" id="po-eyebrow"></p>
         <div class="po-destaques" id="po-destaques"></div>
       </section>
@@ -3055,6 +3202,8 @@
       import { ESPECIAIS } from "./torcedor3d/elenco.js"
       import { carregarAliados, definirNicks, ehDele, virado } from "./lados-do-jogo.js"
       import { emblema, rankDe } from "./rank/rank-rl.js"
+      import { decisiva, descrever, estiloDe, fonte } from "./torneio.js"
+      import { desenharTabela } from "./tabela.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
       const API = params.get("api") ?? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
       const DEMO = params.has("demo")
@@ -3169,7 +3318,8 @@
         if (!p) return null
         const total = Math.max(...s.partidas.map((x) => x.rodada)) + 1
         // The 3rd place match (2026-12-11) sits in the final's round but is named as itself.
-        const rodada = s.formato.tipo === "partida" ? "Partida da torcida" : p.terceiro ? "Disputa de 3º lugar" : (["Final", "Semifinal", "Quartas de final"][total - 1 - p.rodada] ?? `Rodada ${p.rodada + 1}`)
+        // A style beyond the bracket names its own matches (torneio.js's `nome`).
+        const rodada = s.formato.tipo === "partida" ? "Partida da torcida" : p.terceiro ? "Disputa de 3º lugar" : p.nome ? p.nome : (["Final", "Semifinal", "Quartas de final"][total - 1 - p.rodada] ?? `Rodada ${p.rodada + 1}`)
         // A series: its length, the games each side won (as the draw has them, a first), how many were noted and
         // where this game is among them (-1: not yet).
         const jogos = p.jogos ?? []
@@ -3189,9 +3339,16 @@
         // A bracket's match before the final sends its winner on (2026-12-11: the semifinal's winners were greeted as
         // "Campeões"): `vaiPara` is where to ("a final", "a semifinal"), null for the final, the 3rd place or a single match.
         const fases = ["a final", "a semifinal", "as quartas"]
-        const vaiPara = s.formato.tipo === "partida" || p.terceiro || p.rodada === total - 1 ? null : (fases[total - 2 - p.rodada] ?? `a rodada ${p.rodada + 2}`)
-        return { id: `${s.id}/${p.id}`, rodada, serie, torneio: s.formato.tipo !== "partida", vaiPara, times: [time(p.a), time(p.b)], partida: p, sorteio: s }
+        // Where the table decides, or the winner only holds the pitch for the next challenge, a win is just a win
+        // (`soma`): no title yet, nowhere to go.
+        const alvo = s.partidas.find((x) => ["a", "b"].some((l) => fonte(x, l)?.v === p.id))
+        const soma = s.formato.tipo !== "partida" && !p.terceiro && !alvo && decisiva(s)?.id !== p.id
+        const vaiPara = s.formato.tipo === "partida" || p.terceiro || p.rodada === total - 1 || soma ? null : alvo?.nome ? destinoDe(alvo) : (fases[total - 2 - p.rodada] ?? `a rodada ${p.rodada + 2}`)
+        return { id: `${s.id}/${p.id}`, rodada, serie, torneio: s.formato.tipo !== "partida", vaiPara, soma, times: [time(p.a), time(p.b)], partida: p, sorteio: s }
       }
+
+      /** Where a match beyond the plain bracket sends its winner, by its name: "a final", "o desafio 2", "a repescagem". */
+      const destinoDe = (alvo) => `${/desafio/i.test(alvo.nome) ? "o" : "a"} ${alvo.nome.toLowerCase()}`
 
       // Luan's turn from the Pareamento dock, when the names don't tell: { id: the draw's match, trocado }.
       const trocaManual = () => {
@@ -3715,29 +3872,49 @@
       }
 
       // The podium's narrator: Galvão's voice (scripts/narrador.py, on this PC, as the stand's goals; ?narrador= its
-      // address, 0 for none). Each line is asked for once, one at a time (it renders on the GPU the live uses too), as
-      // soon as the tournament is over, so the champions' 40 s on screen have them ready for the podium.
+      // address, 0 for none). Each line is asked for three at a time (what takes long is Microsoft's reading of it; the
+      // narrator converts one at a time on the GPU the live uses too): the ones without names once there's a draw, the
+      // rest as soon as it's over, so the champions' 40 s on screen have them ready for the podium. A line that fails is
+      // asked for again and never kept (2026-12-29, Luan: "a voz do galvão não tá carregando tão bem": a failure stayed).
       const NARRADOR = params.get("narrador") ?? "http://127.0.0.1:8788"
       const vozes = new Map() // line → Promise<AudioBuffer | null>
-      let filaDeVozes = Promise.resolve()
+      const TENTATIVAS_DA_VOZ = 3
+      const filaDeVozes = []
+      let vozesPedindo = 0
       let decodificador = null
       function vozDoPodio(texto, tom) {
         if (NARRADOR === "0" || !texto) return Promise.resolve(null)
         const chave = `${tom ?? ""}|${texto}` // the same words performed another way are another line
         if (!vozes.has(chave)) {
-          filaDeVozes = filaDeVozes.then(() =>
-            fetch(`${NARRADOR}/falar`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, tom }), signal: AbortSignal.timeout(30000) })
+          const pedir = () =>
+            fetch(`${NARRADOR}/falar`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ texto, tom }), signal: AbortSignal.timeout(40000) })
               .then((r) => (r.ok ? r.arrayBuffer() : null))
               .then((d) => d && (SOM ? audio() : (decodificador ??= new OfflineAudioContext(1, 1, 48000))).decodeAudioData(d))
-              .catch(() => null),
-          )
-          vozes.set(chave, filaDeVozes)
+              .catch(() => null)
+          const pronta = new Promise((ok) => filaDeVozes.push(async () => {
+            let b = null
+            for (let n = 0; n < TENTATIVAS_DA_VOZ && !b; n++) {
+              if (n) await espera(600)
+              b = await pedir()
+            }
+            if (!b) vozes.delete(chave)
+            ok(b)
+          }))
+          vozes.set(chave, pronta)
+          andarVozes()
         }
         return vozes.get(chave)
       }
+      function andarVozes() {
+        while (vozesPedindo < 3 && filaDeVozes.length) {
+          vozesPedindo++
+          filaDeVozes.shift()().finally(() => (vozesPedindo--, andarVozes()))
+        }
+      }
       if (params.has("captura")) window.__vozes = vozes // a preview's capture waits for them
       const falaDoPodio = {
-        preparar: (falas) => falas.forEach(([texto, tom]) => vozDoPodio(texto, tom)),
+        /** Asks for the lines: a promise each. */
+        preparar: (falas) => falas.map(([texto, tom]) => vozDoPodio(texto, tom)),
         /** Says the line once it's ready (waiting up to 2.5 s for it): its length in seconds, 0 without it. */
         async falar(texto, tom) {
           const b = await Promise.race([vozDoPodio(texto, tom), new Promise((r) => setTimeout(() => r(null), 2500))])
@@ -3768,9 +3945,12 @@
       /** What the winner of match `d` is: "Campeões", "3º lugar", "Na final"… (`plural`: a team of more than one). */
       function tituloDaVitoria(d, plural) {
         if (d.partida?.terceiro) return "3º lugar"
-        if (d.vaiPara) return `Na ${d.vaiPara.replace(/^as? /, "")}`
-        return d.serie.md > 1 ? (plural ? "Campeões" : "Campeão") : "Vitória"
+        if (d.vaiPara) return /^o /.test(d.vaiPara) ? "Fica no campo" : `Na ${d.vaiPara.replace(/^as? /, "")}`
+        if (d.soma) return "Vitória"
+        return valeTitulo(d) ? (plural ? "Campeões" : "Campeão") : "Vitória"
       }
+      /** Whether the match makes champions: a series of its own, or the match that decides a tournament. */
+      const valeTitulo = (d) => (d.serie.md > 1 || d.torneio) && !d.vaiPara && !d.soma && !d.partida?.terceiro
 
       // --- The champions' moment (2026-12-06): when a series is decided, before the champions' screen ------------
       // The screen darkens to the champions' colour, the two streaks of the brand cross in gold, "Campeões" slams in
@@ -3795,12 +3975,12 @@
         tocar("impacto", { volume: 0.5 })
         tocar("torcida-campeao", { volume: 0.5, atraso: 0.45 })
         // and the tune: the final's in full, a bracket's way on, the 3rd place's plain (−3 dB with them)
-        musica(d.partida?.terceiro ? "normal" : d.vaiPara ? "classificado" : d.serie.md > 1 || d.torneio ? "decisivo" : "normal", { atraso: 0.5, volume: 0.7 })
+        musica(d.partida?.terceiro || d.soma ? "normal" : d.vaiPara ? "classificado" : d.serie.md > 1 || d.torneio ? "decisivo" : "normal", { atraso: 0.5, volume: 0.7 })
         m.classList.add("on")
         await espera(550)
         m.classList.add("bate")
         confete([t.cor, t.detalhe ?? t.cor, "#ffd166", "#f4f5f7"], 9000)
-        paraTorcida({ torcida: "campeao", placa: d.partida?.terceiro ? "3º LUGAR!" : d.vaiPara ? `TÁ NA ${d.vaiPara.replace(/^as? /, "").toUpperCase()}!` : "É CAMPEÃO!" })
+        paraTorcida({ torcida: "campeao", placa: d.partida?.terceiro ? "3º LUGAR!" : d.vaiPara ? (/^o /.test(d.vaiPara) ? "FICA NO CAMPO!" : `TÁ NA ${d.vaiPara.replace(/^as? /, "").toUpperCase()}!`) : d.soma ? "MAIS UMA!" : "É CAMPEÃO!" })
         await espera(4400)
         m.classList.add("sai")
         await espera(700)
@@ -3910,7 +4090,7 @@
           await esperaPj(p, primeira ? 16000 : 12000)
           primeira = false
           if (!p.vivo) return
-          const lances = await buscarLances(p)
+          const lances = await carregandoPj(p, buscarLances(p))
           if (!p.vivo || !lances.length) continue
           let atual = 0
           for (const [i, l] of lances.entries()) {
@@ -4325,6 +4505,16 @@
           return []
         }
       }
+      /** Waits for `promessa` with the loading bar up, when it takes long enough to be noticed. */
+      async function carregandoPj(p, promessa) {
+        const t = setTimeout(() => p.vivo && $("pj-carregando").classList.remove("pronto"), 250)
+        try {
+          return await promessa
+        } finally {
+          clearTimeout(t)
+          $("pj-carregando").classList.add("pronto")
+        }
+      }
       async function cortinaPj(meio) {
         const c = $("pj-cortina")
         c.className = "pj-cortina"
@@ -4373,7 +4563,8 @@
       /** One play: loaded out of sight by the Jogadas source, swapped in behind a wipe, played to its end. Null when
        *  it couldn't (no Jogadas source in the scene, or the clip didn't load). */
       async function tocarLance(p, l, i, lances, atual, primeiro) {
-        const pronto = await jogadasPj.carregar(l, { volume: VOLUME })
+        const pronto = await carregandoPj(p, p.proxima?.lance === l ? p.proxima.pronta : jogadasPj.carregar(l, { volume: VOLUME }))
+        p.proxima = null
         if (!pronto || !p.vivo) return null
         p.jogou = true
         let tocando = null
@@ -4390,6 +4581,8 @@
           if (p.vivo && !tocando.acabou) requestAnimationFrame(barra)
         }
         requestAnimationFrame(barra)
+        // The next one loads while this one plays, so the wipe goes from one straight to the other.
+        if (lances[i + 1]) p.proxima = { lance: lances[i + 1], pronta: jogadasPj.carregar(lances[i + 1], { volume: VOLUME }) }
         await Promise.race([tocando.fim, new Promise((r) => p.timers.push(setTimeout(r, 16000)))])
         tocando.acabou = true
         return 0
@@ -4398,6 +4591,18 @@
       // The referee (arbitro.html, its own source over this one, 2026-12-18): each demolition with who did it to whom,
       // their logins and chat names as this page knows them, so his card's key knows whose it is (and the Efeitos dock
       // lights the buttons).
+      // Who is playing, for the dock's pick of whose card it is; written only when it changes.
+      let jogadoresAvisados = ""
+      function jogadoresParaOArbitro() {
+        const js = ultimo?.jogadores ?? []
+        const lados = ladosDoJogo(js)
+        const lista = JSON.stringify(js.filter((j) => j?.nome).map((j) => ({ nome: j.nome, time: j.time ?? null, login: loginDe(lados, j), nomeChat: chatDe(lados, j) })))
+        if (lista === jogadoresAvisados) return
+        jogadoresAvisados = lista
+        try {
+          localStorage.setItem("arbitro:jogadores", JSON.stringify({ jogadores: JSON.parse(lista), em_ms: Date.now() }))
+        } catch {}
+      }
       function paraOArbitro(e) {
         const lados = ladosDoJogo(ultimo?.jogadores ?? [])
         const pessoa = (p) => p?.nome && { nome: p.nome, time: p.time ?? null, login: loginDe(lados, p), nomeChat: chatDe(lados, p) }
@@ -4445,12 +4650,14 @@
       //                 each game, the series' best so far
       //   campeao       the series over (confirmed): the champions celebrating, then the series' MVP and everyone's
       //                 numbers summed, and the series' best plays, round and round
+      //   tabela        in a style with a table (torneio.js, 2026-12-29), after a match's winners: how everyone stands and
+      //                 what comes next (tabela.js, the Sorteio's)
       // By themselves (`telaAutomatica`) or as the Pareamento dock's top (pareamento.html) says, through the storage
       // the docks and sources share: it writes `campeonato:comando` ({ auto, tela, em }) and reads
       // `campeonato:estado` ({ tela, auto, escolhida, disponiveis, serie, partida: the draw's match as `<draw>/<match>` }), which this page writes on every change.
       // A screen he picks holds until what the scene would show by itself changes (a game ends, a score is
       // confirmed, a game starts); with "Automático" off it holds until he picks another.
-      const TELAS = ["espera", "prejogo", "apresentacao", "aovivo", "posjogo", "entrejogos", "campeao", "podio"]
+      const TELAS = ["espera", "prejogo", "apresentacao", "aovivo", "posjogo", "entrejogos", "campeao", "tabela", "podio"]
       // The pre-show plays once per match (`<draw>/<match>`): over, or left for another screen, it's seen.
       const PREJOGO = params.get("prejogo") !== "0"
       const prejogoVistos = () => {
@@ -4468,8 +4675,11 @@
         } catch {}
       }
       const querPrejogo = (d) => PREJOGO && !DEMO && !d.serie.anotados && !prejogoVistos().includes(d.id)
-      // A tournament's last match decided: its champions' screen this long, then the podium.
+      // A draw's last match decided (a bracket's, or since 2026-12-28 the only one of two teams): its champions' screen this long, then the podium.
       const CAMPEAO_ANTES_DO_PODIO = 40_000
+      // A match of a style with a table decided: its winners' screen this long, then how everyone stands.
+      const CAMPEAO_ANTES_DA_TABELA = 25_000
+      const temTabela = (s) => !!s?.tabela || estiloDe(s?.formato) === "escada"
       let campeaoDesde = 0
       let fimAtual = null // the game that ended last, as it ended: { guid, vencedor, jogadores, placar, inicio, fim, sorteio: the draw's round then }
       let tela = "espera"
@@ -4509,24 +4719,25 @@
         const d = partidaDoSorteio()
         const fimAtual = fimDoSorteio()
         // A game just ended: its post-game, until Luan confirms its score (then the series moves on).
-        if (fimAtual && fimAtual.guid === partidaAtual) {
-          if (d && d.serie.este >= 0) return d.serie.decidida ? "campeao" : "entrejogos"
-          return "posjogo"
-        }
-        if (Date.now() - visto < 4000 || pausaDoJogo) return "aovivo"
+        // (its series decided goes on below: until 2026-12-28 it stopped at the champions, and the podium only came by
+        // itself after a reload, the last game being the current one for good)
+        const acabouAgora = fimAtual && fimAtual.guid === partidaAtual
+        if (acabouAgora && !(d && d.serie.este >= 0)) return "posjogo"
+        if (acabouAgora && !d.serie.decidida) return "entrejogos"
+        if (!acabouAgora && (Date.now() - visto < 4000 || pausaDoJogo)) return "aovivo"
         if (!d) return "espera"
-        if (d.serie.decidida && torneioAcabou(d.sorteio)) {
-          // The tournament is over: the last match's champions first, then the podium for good.
+        if (d.serie.decidida && sorteioAcabou(d.sorteio)) {
+          // The draw is over: the last match's champions first, then the podium for good.
           if (tela === "podio" || (tela === "campeao" && campeaoDesde && Date.now() - campeaoDesde >= CAMPEAO_ANTES_DO_PODIO)) return "podio"
           return "campeao"
         }
-        if (d.serie.decidida) return "campeao"
+        if (d.serie.decidida) return temTabela(d.sorteio) && (tela === "tabela" || (tela === "campeao" && campeaoDesde && Date.now() - campeaoDesde >= CAMPEAO_ANTES_DA_TABELA)) ? "tabela" : "campeao"
         if (d.serie.anotados) return "entrejogos"
         return querPrejogo(d) ? "prejogo" : "apresentacao"
       }
       /** The screens there's something for now. */
       function disponiveis(d) {
-        return TELAS.filter((t) => (t === "apresentacao" || t === "prejogo" ? !!d : t === "posjogo" ? !!fimDoSorteio() : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "podio" ? torneioAcabou(pareamento?.sorteio) : true))
+        return TELAS.filter((t) => (t === "apresentacao" || t === "prejogo" ? !!d : t === "posjogo" ? !!fimDoSorteio() : t === "entrejogos" ? !!d && d.serie.md > 1 && d.serie.anotados > 0 : t === "campeao" ? !!d?.serie.decidida : t === "tabela" ? temTabela(pareamento?.sorteio) : t === "podio" ? sorteioAcabou(pareamento?.sorteio) : true))
       }
       function telaQuerida() {
         const auto = telaAutomatica()
@@ -4543,7 +4754,7 @@
       function chaveDaTela(id) {
         const d = partidaDoSorteio()
         if (id === "posjogo") return fimAtual?.guid ?? ""
-        if (id === "podio") return JSON.stringify([pareamento?.sorteio?.id, pareamento?.sorteio?.partidas.map((p) => [p.vencedor, p.jogos?.length])])
+        if (id === "podio" || id === "tabela") return JSON.stringify([pareamento?.sorteio?.id, id === "tabela" && [pareamento?.sorteio?.agora, pareamento?.sorteio?.times.map((t) => t.nome)], pareamento?.sorteio?.partidas.map((p) => [p.vencedor, p.jogos?.length])])
         if (!d) return ""
         if (id === "aovivo" || id === "espera") return ""
         return JSON.stringify([d.id, d.times.map((t) => [t.nome, t.cor, t.logins]), d.partida.jogos?.map((j) => [j.a, j.b, j.origem]), d.partida.vencedor])
@@ -4555,9 +4766,11 @@
         // the match's characters loaded ahead, for the champions' stage (aquecer)
         const atual = partidaDoSorteio()
         if (atual) aquecer(atual.times.flatMap((t) => t?.logins ?? []))
+        prepararFalasFixas(pareamento?.sorteio)
         const quer = telaQuerida()
         if (quer !== tela) irPara(quer)
         else if (chaveDaTela(tela) !== chaveAberta && !transitando) abrirTela(tela)
+        adiantarPreJogo()
         publicar()
       }
       let transitando = false
@@ -4584,16 +4797,16 @@
           telaAberta = null
         }
         for (const s of document.querySelectorAll(".tela")) s.classList.toggle("on", s.id === `tela-${id}`)
-        document.body.classList.toggle("em-tela", id === "prejogo" || id === "apresentacao" || id === "entrejogos" || id === "podio")
-        // The champions' screen of a tournament's last match hands over to the podium after a while.
+        document.body.classList.toggle("em-tela", id === "prejogo" || id === "apresentacao" || id === "entrejogos" || id === "tabela" || id === "podio")
+        // The champions' screen of a draw's last match hands over to the podium after a while.
         clearTimeout(podioTimer)
         if (id === "campeao") {
           campeaoDesde = Date.now()
-          if (torneioAcabou(pareamento?.sorteio)) {
+          if (sorteioAcabou(pareamento?.sorteio)) {
             podioTimer = setTimeout(atualizarTela, CAMPEAO_ANTES_DO_PODIO + 200)
             // the podium's people (and Luan, who gives the medals) loaded while the champions celebrate
             prepararPodio(pareamento.sorteio)
-          }
+          } else if (temTabela(pareamento?.sorteio)) podioTimer = setTimeout(atualizarTela, CAMPEAO_ANTES_DA_TABELA + 200)
         } else campeaoDesde = 0
         modoDaPausa()
         const pjCerto = (id === "posjogo" && pj?.tipo === "jogo" && pj.guid === fimAtual?.guid) || (id === "campeao" && pj?.tipo === "serie" && pj.chave === chaveAberta)
@@ -4603,14 +4816,16 @@
         else if (id === "apresentacao") apresentar()
         else if (id === "prejogo") preJogo()
         else if (id === "entrejogos") entreJogos()
+        else if (id === "tabela") mostrarTabela()
         else if (id === "podio") podio()
       }
 
       /** The transition into a screen: the stinger's words and colour, or null (the post-game has its own). */
       function transicaoDe(de, id) {
         const d = partidaDoSorteio()
-        if (id === "podio") return { cor: "#ffd166", texto: { eyebrow: "Fim do torneio", grande: "Pódio", linha: d ? `Campeão <b>${esc(d.sorteio.times[d.sorteio.campeao]?.nome ?? "")}</b>` : "" } }
+        if (id === "podio") return { cor: "#ffd166", texto: { eyebrow: `Fim ${EVENTOS[eventoDe(pareamento?.sorteio)].do}`, grande: "Pódio", linha: d ? `Campeão <b>${esc(d.sorteio.times[d.sorteio.campeao]?.nome ?? "")}</b>` : "" } }
         if (id === "espera" || id === "posjogo" || !d) return null
+        if (id === "tabela") return { cor: "#85a7ff", texto: { eyebrow: descreverFormato(d.sorteio), grande: d.sorteio.tabela ? "Tabela" : "Desafios", linha: `Como ficou depois de <b>${d.sorteio.partidas.filter((p) => !p.bye && p.vencedor !== null).length}</b> de ${d.sorteio.partidas.filter((p) => !p.bye).length}` } }
         const [a, b] = d.times
         const s = d.serie
         const v = s.vitorias
@@ -4625,7 +4840,7 @@
         if (id === "campeao") {
           const n = d.partida.vencedor === d.partida.a ? 0 : d.partida.vencedor === d.partida.b ? 1 : null
           if (n === null) return null
-          return { cor: d.times[n].cor, texto: { eyebrow: s.md > 1 ? "Fim da série" : "Fim de jogo", grande: d.times[n].nome, linha: `${d.partida.terceiro ? "3º lugar" : d.vaiPara ? `Vai pra ${d.vaiPara}` : s.md > 1 ? "Campeão" : "Vencedor"} <b>${v[n]}–${v[1 - n]}</b>` } }
+          return { cor: d.times[n].cor, texto: { eyebrow: s.md > 1 ? "Fim da série" : "Fim de jogo", grande: d.times[n].nome, linha: `${d.partida.terceiro ? "3º lugar" : d.vaiPara ? (/^o /.test(d.vaiPara) ? `Vai pr${d.vaiPara}` : `Vai pra ${d.vaiPara.replace(/^a /, "")}`) : valeTitulo(d) ? "Campeão" : "Vencedor"} <b>${v[n]}–${v[1 - n]}</b>` } }
         }
         // Back to the game from a screen: which game of the series it is.
         if (id === "aovivo" && de !== "espera" && de !== "aovivo") {
@@ -4964,7 +5179,7 @@
           await cortinaPj(async () => fase("quadro")())
           await esperaPj(p, 16000)
           if (!p.vivo) return
-          const lances = await buscarLances(p)
+          const lances = await carregandoPj(p, buscarLances(p))
           let atual = 0
           for (const [i, l] of lances.entries()) {
             if (!p.vivo) return
@@ -4981,37 +5196,82 @@
         telaAberta = { id, vivo: true, retratos: [] }
         return telaAberta
       }
-      // The pre-show: prejogo.html in a frame, playing while this scene is on the air; it says when it's over.
+      // The pre-show: prejogo.html in a frame, playing while it's the screen and this scene is on the air; it says when
+      // it's over. The frame is built ahead, hidden, as soon as the next match is known (2026-12-29; Luan: "melhorar a
+      // bufferização e o carregamento do pré-jogo"): its data and characters are ready when the screen opens. Never
+      // while a match is on, which has the PC to itself.
       let campeonatoNoAr = !window.obsstudio
+      let quadroPj = null // { f, chave, aberto }
+      const chaveDoPreJogo = (d) => JSON.stringify([d.id, d.sorteio.times.map((t) => [t.nome, t.logins])])
+      const falarComPreJogo = (msg) => quadroPj?.f.contentWindow?.postMessage(msg, location.origin)
+      const avisarPreJogo = () => falarComPreJogo({ prejogo: "ativo", sim: !!quadroPj?.aberto && campeonatoNoAr })
+      const avisarCall = () => falarComPreJogo({ prejogo: "call", sim: document.body.classList.contains("com-call") })
+      function montarPreJogo(d) {
+        const chave = chaveDoPreJogo(d)
+        if (quadroPj?.chave === chave) return quadroPj
+        quadroPj?.f.remove()
+        const f = document.createElement("iframe")
+        const repassar = ["sigma", "api", "volume", "musica", "ritmo"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
+        f.src = `prejogo.html?embutido&partida=${encodeURIComponent(d.id)}${repassar}`
+        f.allow = "autoplay"
+        const q = (quadroPj = { f, chave, aberto: false })
+        f.addEventListener("load", () => {
+          if (quadroPj !== q) return
+          avisarCall()
+          avisarPreJogo()
+        })
+        $("tela-prejogo").replaceChildren(f)
+        return q
+      }
+      /** The match whose pre-show comes next: this one's, or, this one decided, the draw's next. */
+      function proximoPreJogo() {
+        const d = partidaDoSorteio()
+        if (!d || !PREJOGO || DEMO) return null
+        if (!d.serie.decidida) return querPrejogo(d) ? d : null
+        const s = d.sorteio
+        const p = s.partidas
+          .filter((x) => !x.bye && x.a !== null && x.b !== null && x.vencedor === null)
+          .sort((x, y) => x.rodada - y.rodada || !!y.terceiro - !!x.terceiro || x.id.localeCompare(y.id, "pt", { numeric: true }))[0]
+        const id = p && `${s.id}/${p.id}`
+        return p && !p.jogos?.length && !prejogoVistos().includes(id) ? { id, sorteio: s } : null
+      }
+      function adiantarPreJogo() {
+        if (tela === "prejogo" || tela === "aovivo") return
+        const d = proximoPreJogo()
+        if (d) montarPreJogo(d)
+        else if (quadroPj) {
+          quadroPj.f.remove()
+          quadroPj = null
+        }
+      }
       function preJogo() {
         const d = partidaDoSorteio()
         if (!d) return
         const t0 = novaTela("prejogo")
         t0.chave = d.id
-        const f = document.createElement("iframe")
-        const repassar = ["sigma", "api", "volume", "musica", "ritmo"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
-        f.src = `prejogo.html?embutido&partida=${encodeURIComponent(d.id)}${repassar}`
-        f.allow = "autoplay"
-        f.addEventListener("load", () => {
-          f.contentWindow?.postMessage({ prejogo: "ativo", sim: campeonatoNoAr }, location.origin)
-          f.contentWindow?.postMessage({ prejogo: "call", sim: document.body.classList.contains("com-call") }, location.origin)
+        const q = montarPreJogo(d)
+        q.aberto = true
+        avisarPreJogo()
+        t0.retratos.push({
+          largar() {
+            q.f.remove()
+            if (quadroPj === q) quadroPj = null
+          },
         })
-        $("tela-prejogo").replaceChildren(f)
-        t0.retratos.push({ largar: () => f.remove() })
       }
       addEventListener("obsSourceActiveChanged", ({ detail }) => {
         campeonatoNoAr = !!detail?.active
-        $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "ativo", sim: campeonatoNoAr }, location.origin)
+        avisarPreJogo()
       })
       try {
         window.obsstudio?.getCurrentScene?.((cena) => {
           if (cena?.name !== "Campeonato") return
           campeonatoNoAr = true
-          $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "ativo", sim: true }, location.origin)
+          avisarPreJogo()
         })
       } catch {}
-      addEventListener("message", ({ origin, data }) => {
-        if (origin !== location.origin || data?.prejogo !== "fim") return
+      addEventListener("message", ({ origin, source, data }) => {
+        if (origin !== location.origin || data?.prejogo !== "fim" || source !== quadroPj?.f.contentWindow) return
         if (telaAberta?.id !== "prejogo") return
         prejogoVisto(telaAberta.chave)
         if (escolha?.tela === "prejogo") escolha = null
@@ -5071,7 +5331,7 @@
         rodapeVisto = chave
         const linhas = []
         if (md > 1) linhas.push(`Melhor de ${md}: quem ganhar <b>${Math.ceil(md / 2)}</b> jogos leva a série`)
-        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${md > 1 && !d.vaiPara && !d.partida?.terceiro ? "campeão" : "vencedor"}`)
+        if (pareamento?.sigmaVitoria) linhas.push(`Vale <b>${pareamento.sigmaVitoria} Σ</b> pra cada um do time ${valeTitulo(d) ? "campeão" : "vencedor"}`)
         const caixa = $("ap-rodape")
         const ps = linhas.map((h) => el("p", { innerHTML: h }))
         caixa.classList.toggle("com-palpites", !!b?.aberto)
@@ -5176,14 +5436,33 @@
         sec.classList.add("entra")
       }
 
-      // --- The podium (podio): a tournament over ----------------------------------------------------------------
-      /** Whether draw `s` is a bracket played to its end: a champion, and every match (the 3rd place's too) decided. */
-      const torneioAcabou = (s) => !!s && s.formato.tipo !== "partida" && s.campeao !== null && s.campeao !== undefined && s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null).every((p) => p.vencedor !== null)
+      // --- The table (tabela): how everyone stands, between matches ------------------------------------------------
+      const descreverFormato = (s) => ((x) => x.slice(0, 1).toUpperCase() + x.slice(1))(descrever(s.formato))
+      function mostrarTabela() {
+        const s = pareamento?.sorteio
+        if (!s) return
+        novaTela("tabela")
+        $("tb-eyebrow").textContent = descreverFormato(s)
+        const proxima = s.partidas.find((p) => p.id === s.agora)
+        const nome = (t) => s.times[t]?.nome ?? ""
+        $("tb-proxima").replaceChildren(...(proxima ? ["A seguir: ", el("b", { textContent: `${nome(proxima.a)} × ${nome(proxima.b)}` })] : []))
+        $("tb-corpo").classList.toggle("longa", (s.tabela?.length ?? 0) > 1 || (s.tabela?.[0].linhas.length ?? 9) > 7)
+        $("tb-corpo").replaceChildren(desenharTabela(s, { bola: (login, n) => bolaDo(login, n, 44, "transparent") }))
+      }
+
+      // --- The podium (podio): a tournament or a match over ----------------------------------------------------------------
+      // What a draw is, as the podium names it (podio3d.js's `evento`): a bracket, or two teams' series or single game.
+      const EVENTOS = { torneio: { nome: "torneio", do: "do torneio" }, serie: { nome: "série", do: "da série" }, partida: { nome: "partida", do: "da partida" } }
+      const eventoDe = (s) => (s?.formato.tipo !== "partida" ? "torneio" : (s.partidas[0]?.melhorDe ?? 1) > 1 ? "serie" : "partida")
+      /** Whether draw `s` was played to its end: a champion, and every match (the 3rd place's too) decided. */
+      const sorteioAcabou = (s) => !!s && s.campeao !== null && s.campeao !== undefined && s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null).every((p) => p.vencedor !== null)
       /**
-       * The podium of draw `s`: [[1st team], [2nd], [3rd, or both semifinal losers when there was no 3rd place match]],
+       * The podium of draw `s`: [[1st team], [2nd], [3rd, or both semifinal losers when there was no 3rd place match; nobody with two teams]],
        * each a team's index in `s.times`.
        */
       function podioDe(s) {
+        // A style beyond the bracket says its own (torneio.js's `podio`).
+        if (s.podio) return s.podio
         const reais = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
         const ultima = Math.max(...reais.map((p) => p.rodada))
         const final = reais.find((p) => p.rodada === ultima && !p.terceiro)
@@ -5214,6 +5493,8 @@
       // the plain default character of a login of their own)
       const LUGARES_DO_PODIO = 40 // in the stands, drawn live
       const AJUDANTES = ["cerimonial", "mestre-de-cerimonia"]
+      /** How many stand for each place: the team's size, its reserves too (a step holds three); in the rodízio, one person. */
+      const tamDoPodio = (s) => (estiloDe(s.formato) === "rodizio" ? 1 : s.formato.reservas ? Math.min(3, Math.max(...podioDe(s).flat().map((t) => s.times[t].logins.length))) : s.formato.tam)
       /** Who stands on the podium: [{ n, times: [{ nome, pessoas: [{ login, nome }] }] }], and their logins. */
       function lugaresDoPodio(s) {
         const nomeDo = (l) => (l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l))
@@ -5221,7 +5502,7 @@
         const somados = somarTorneio(s)
         const quemJogou = (t) => {
           const deles = somados.filter((j) => j.time === t && j.login).sort((a, b) => b.jogos - a.jogos)
-          return [...new Set([...deles.map((j) => j.login), ...s.times[t].logins])].slice(0, s.formato.tam)
+          return [...new Set([...deles.map((j) => j.login), ...s.times[t].logins])].slice(0, tamDoPodio(s))
         }
         const lugares = podioDe(s).map((times, i) => ({ n: i + 1, times: times.map((t) => ({ nome: s.times[t].nome, pessoas: quemJogou(t).map((login) => ({ login, nome: nomeDo(login) })) })) }))
         return { lugares, todos: lugares.flatMap((l) => l.times.flatMap((t) => t.pessoas.map((p) => p.login))) }
@@ -5249,27 +5530,70 @@
         const max = Number(params.get("plateia") ?? LUGARES_DO_PODIO)
         return [...new Set([...s.times.flatMap((t) => t.logins), ...falaram, ...estao, ...amostra])].filter((l) => l && !fora.has(l)).slice(0, max)
       }
-      /** Ahead of the podium, while the champions celebrate: everyone's characters and the narrator's lines. */
+      /** The podium's lines without names in them, asked for as soon as there's a draw (once a draw). */
+      let falasFixasDe = null
+      function prepararFalasFixas(s) {
+        if (DEMO || !s || falasFixasDe === s.id) return
+        falasFixasDe = s.id
+        const entregaLuan = !s.times.some((t) => t.logins.includes("muanlartins"))
+        import("./podio3d.js")
+          .then((m) => {
+            const falas = m.falasDoPodio([], { tam: estiloDe(s.formato) === "rodizio" ? 1 : s.formato.tam, entregaLuan, evento: eventoDe(s) })
+            falaDoPodio.preparar(["abertura", "suspense", "medalhas", "ouro", "final"].map((q) => [falas[q], m.tomDaFala(q)]))
+          })
+          .catch(() => {})
+      }
+      /** The loading card over the podium: `parte` ("cena", "vozes") is `k` (0 … 1) there. */
+      const cargaDoPodio = { partes: {}, desde: 0 }
+      function abrirCargaDoPodio(s, logins) {
+        Object.assign(cargaDoPodio, { partes: { cena: 0, vozes: 0 }, desde: performance.now() })
+        if (!$("po-carga-marca").firstChild) mark($("po-carga-marca")).catch(() => {})
+        // as they were drawn, not as they placed
+        const gente = s.times.flatMap((t) => t.logins).filter((l) => logins.includes(l))
+        const nome = (l) => (l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l))
+        $("po-carga-gente").replaceChildren(...gente.map((l) => el("div", {}, bolaDo(l, nome(l), 72, "var(--ouro)"), el("span", { textContent: nome(l) }))))
+        $("po-carga").classList.add("on")
+        carregandoPodio()
+      }
+      function carregandoPodio(parte, k) {
+        const p = cargaDoPodio.partes
+        if (parte) p[parte] = Math.max(p[parte] ?? 0, k)
+        $("po-carga-enche").style.transform = `scaleX(${Math.max(0.04, p.cena * 0.65 + p.vozes * 0.35)})`
+        $("po-carga-passo").textContent = p.cena < 0.35 ? "Montando a praça" : p.cena < 1 ? "A torcida está chegando" : p.vozes < 1 ? "Galvão está aquecendo a voz" : "Tudo pronto"
+      }
+      const fecharCargaDoPodio = () => $("po-carga").classList.remove("on")
+      /** Ahead of the podium, while the champions celebrate: everyone's characters and the narrator's lines. Resolves to a promise a line. */
       function prepararPodio(s) {
         const { lugares, todos } = lugaresDoPodio(s)
         const entrega = !todos.includes("muanlartins")
         abrirMesaDoPodio()
         aquecer([...todos, "muanlartins", ...AJUDANTES, ...plateiaDoPodio(s, todos)])
-        import("./podio3d.js")
-          .then((m) => falaDoPodio.preparar(Object.entries(m.falasDoPodio(lugares, { tam: s.formato.tam, entregaLuan: entrega })).map(([qual, texto]) => [texto, m.tomDaFala(qual)])))
-          .catch(() => {})
+        return import("./podio3d.js")
+          .then((m) => falaDoPodio.preparar(Object.entries(m.falasDoPodio(lugares, { tam: tamDoPodio(s), entregaLuan: entrega, evento: eventoDe(s) })).map(([qual, texto]) => [texto, m.tomDaFala(qual)])))
+          .catch(() => [])
       }
+      // The ceremony waits this long for the narrator's lines, and the card stays up at least that long
+      const ESPERA_DAS_VOZES = 20_000
+      const CARGA_MINIMA = 2400
       function podio() {
         const s = pareamento?.sorteio
-        if (!torneioAcabou(s)) return
+        if (!sorteioAcabou(s)) return
+        const evento = eventoDe(s)
         const t0 = novaTela("podio")
-        $("po-eyebrow").textContent = `Pódio · torneio de ${s.formato.tam}v${s.formato.tam}`
+        $("po-eyebrow").textContent = `Pódio · ${EVENTOS[evento].nome} ${s.formato.descricao && estiloDe(s.formato) === "rodizio" ? "em rodízio " : ""}de ${s.formato.tam}v${s.formato.tam}`
         const somados = somarTorneio(s)
         const { lugares: semLooks, todos } = lugaresDoPodio(s)
         // Luan gives the medals, unless he's on the podium himself (then the master of ceremonies does)
         const entrega = !todos.includes("muanlartins")
         const naPlateia = plateiaDoPodio(s, todos)
-        prepararPodio(s)
+        abrirCargaDoPodio(s, todos)
+        let vozesProntas = false
+        prepararPodio(s).then(async (falas) => {
+          let n = 0
+          await Promise.all(falas.map((f) => f.then(() => t0.vivo && carregandoPodio("vozes", ++n / falas.length))))
+          if (t0.vivo) carregandoPodio("vozes", 1)
+          vozesProntas = true
+        })
         const sec = $("tela-podio")
         sec.classList.remove("final")
         $("po-cerimonia").replaceChildren()
@@ -5284,6 +5608,7 @@
             mods.elenco ??= await import("./torcedor3d/elenco.js")
           } catch (e) {
             console.warn("campeonato: pódio", e)
+            fecharCargaDoPodio()
             return sec.classList.add("final")
           }
           if (!t0.vivo) return
@@ -5297,14 +5622,24 @@
               ...Array.from({ length: Math.max(0, LUGARES_DO_PODIO - naPlateia.length) }, (_, i) => ({ login: null, figurante: true, look: { personagem: mods.elenco.receitaPadraoDe(`figurante${i * 7 + 3}`) } })),
             ],
             mods,
-            tam: s.formato.tam,
-            titulo: `Torneio ${s.formato.tam}v${s.formato.tam}`,
+            tam: tamDoPodio(s),
+            evento,
+            titulo: `${EVENTOS[evento].nome.replace(/^./, (c) => c.toUpperCase())} ${s.formato.tam}v${s.formato.tam}`,
             som: somDoPodio,
             voz: falaDoPodio,
             noAr: () => campeonatoNoAr,
-            aoMarco: (m) => m === "final" && t0.vivo && sec.classList.add("final"),
+            aoCarregar: (k) => t0.vivo && carregandoPodio("cena", k),
+            liberado: () => {
+              const ha = performance.now() - cargaDoPodio.desde
+              return ha > CARGA_MINIMA && (vozesProntas || ha > ESPERA_DAS_VOZES)
+            },
+            aoMarco: (m) => {
+              if (!t0.vivo) return
+              if (m === "comecou") fecharCargaDoPodio()
+              if (m === "final") sec.classList.add("final")
+            },
           })
-          if (!cerimonia) return sec.classList.add("final")
+          if (!cerimonia) return t0.vivo && (fecharCargaDoPodio(), sec.classList.add("final"))
           if (!t0.vivo) return cerimonia.descartar()
           t0.retratos.push({ largar: () => (cerimonia.descartar(), fecharMesaDoPodio()) })
         })
@@ -5317,7 +5652,7 @@
           return j
         }
         const destaques = [
-          ["MVP do torneio", melhor("pontos"), (j) => `${j.pontos} pts em ${j.jogos} ${j.jogos === 1 ? "jogo" : "jogos"}`],
+          [`MVP ${EVENTOS[evento].do}`, melhor("pontos"), (j) => `${j.pontos} pts em ${j.jogos} ${j.jogos === 1 ? "jogo" : "jogos"}`],
           ["Artilharia", melhor("gols"), (j) => `${j.gols} ${j.gols === 1 ? "gol" : "gols"}`],
           ["Paredão", melhor("defesas"), (j) => `${j.defesas} ${j.defesas === 1 ? "defesa" : "defesas"}`],
         ].filter(([, j]) => j)
@@ -5331,7 +5666,7 @@
         $("po-destaques").style.setProperty("--n", destaques.length)
         $("po-destaques").classList.toggle("quatro", destaques.length > 3)
         $("po-destaques").replaceChildren(
-          el("p", { className: "po-rotulo", innerHTML: destaques.length > 3 ? "Destaques do torneio" : "Destaques<br>do torneio" }),
+          el("p", { className: "po-rotulo", innerHTML: `Destaques${destaques.length > 3 ? " " : "<br>"}${EVENTOS[evento].do}` }),
           ...destaques.map(([rotulo, j, linha]) => el("div", { className: "po-destaque" }, bolaDo(j.login, j.nome, destaques.length > 3 ? 64 : 72, "var(--ouro)"), el("div", {}, el("small", { textContent: rotulo }), el("b", { textContent: j.nome }), el("span", { textContent: linha(j) })))),
         )
         sec.style.setProperty("--vence", "var(--ouro)")
@@ -5339,6 +5674,8 @@
 
       // --- From the dock ------------------------------------------------------------------------------------------
       let partidaAtual = null
+      // From the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
+      let bolaParada = true
       let inicioPartida = 0 // when its first message came
       function receber(e) {
         if (e.partida && e.partida !== partidaAtual) {
@@ -5354,16 +5691,17 @@
         }
         if (e.tipo === "estado") {
           ultimo = e
+          jogadoresParaOArbitro()
           visto = Date.now()
           desenhar(e)
         } else if (e.tipo === "contagem") {
-          dePe = true
+          bolaParada = true
           if ((ultimo?.placar ?? [0, 0]).every((x) => x === 0) && !ultimo?.prorrogacao) frente(e)
         } else if (e.tipo === "rodada") {
-          dePe = false
+          bolaParada = false
           $("frente").classList.remove("on")
         } else if (e.tipo === "gol") {
-          dePe = true
+          bolaParada = true
           gol(e)
           paraTorcida({ torcida: "gol", autor: e.autor ? loginDe(ladosDoJogo(ultimo?.jogadores ?? []), e.autor) : null })
         }
@@ -5405,14 +5743,12 @@
       // ?demo&legenda=demo: a sample caption now and then, to see where it sits.
       if (DEMO && params.get("legenda") === "demo")
         setInterval(() => Legenda.mostrar("Olha essa jogada, eu achei que não ia dar, que lance, meu Deus do céu", true), 6000)
-      // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes (and the
-      // stand stands up).
+      // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes.
       setInterval(() => {
         const vivo = Date.now() - visto < 4000 || !!pausaDoJogo
         $("hud").classList.toggle("parado", !vivo)
         $("espera").classList.toggle("fora", vivo || !!pj)
-        // Paused, the stand stands up and waits with him.
-        $("torcida").classList.toggle("espiando", vivo && !dePe && !pausada())
+        document.body.classList.toggle("bola-parada", !vivo || bolaParada || pausada())
         atualizarTela()
       }, 500)
 
@@ -5422,7 +5758,7 @@
       // held from the Pareamento dock's "Pausa técnica" (a pause between games, or one the game can't make, as only
       // the private match's host pauses it). The dock writes `campeonato:pausa` ({ ligada, motivo, desde }) in the
       // storage the docks and sources share; `motivo` is a login ("Esperando fulano", with their ball), "tecnico"
-      // or nothing ("Já voltamos"). It shows how long it's been, and the stand stands up meanwhile.
+      // or nothing ("Já voltamos"). It shows how long it's been.
       addEventListener("storage", (ev) => {
         if (ev.key !== "campeonato:pausa") return
         pausaDoPainel = lerPausa()
@@ -5526,7 +5862,17 @@
         addEventListener("message", ({ origin, source, data }) => {
           if (origin !== location.origin || source !== cabine.contentWindow || data?.voz !== "cartoes") return
           document.body.classList.toggle("com-call", data.n > 0)
-          $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "call", sim: data.n > 0 }, location.origin)
+          avisarCall()
+        })
+        // The referee's corner (arbitro.html) opens right over the booth: the booth leaves while it's there.
+        let volta = null
+        addEventListener("storage", ({ key, newValue }) => {
+          if (key !== "arbitro:painel") return
+          const on = !!JSON.parse(newValue || "null")?.on
+          cabine.style.transition = "opacity 0.25s"
+          cabine.style.opacity = on ? 0 : 1
+          clearTimeout(volta)
+          if (on) volta = setTimeout(() => (cabine.style.opacity = 1), 120000)
         })
         const ativo = (sim) => cabine.contentWindow?.postMessage({ voz: "ativo", sim }, location.origin)
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
@@ -5536,8 +5882,6 @@
       }
 
       // --- The stand ------------------------------------------------------------------------------------------------
-      // Up from the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
-      let dePe = true
       const paraTorcida = (msg) => $("torcida").contentWindow?.postMessage(msg, location.origin)
       if (params.get("torcida") !== "0") {
         const repassar = ["demo", "pessoas", "canal", "natal", "api", "sigma"]
@@ -5731,6 +6075,15 @@
           if (params.has("semterceiro")) {
             pareamento.sorteio.partidas = pareamento.sorteio.partidas.filter((p) => !p.terceiro)
             pareamento.sorteio.agora = null
+          }
+          // &partida only its final, as a match of two teams (&md=1: a single game of it)
+          if (params.has("partida")) {
+            const s = pareamento.sorteio
+            const final = s.partidas.find((p) => p.id === "1-0")
+            const md = Number(params.get("md")) || 3
+            Object.assign(final, { id: "0-0", rodada: 0, b: 1, vencedor: 1, melhorDe: md, jogos: final.jogos.slice(0, md > 1 ? 2 : 1) })
+            Object.assign(s, { formato: { ...s.formato, tipo: "partida", times: 2, melhorDe: md }, times: [s.times[0], s.times[2]], partidas: [final], campeao: 1, agora: final.id })
+            pareamento.bolao.partidas = {}
           }
           // &tela= holds another of its screens (apresentacao, entrejogos, campeao: its 3rd place match's)
           const tela = TELAS.includes(params.get("tela")) ? params.get("tela") : "podio"
