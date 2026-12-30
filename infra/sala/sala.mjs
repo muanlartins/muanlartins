@@ -1,0 +1,166 @@
+// The room where the live's games are played: who's connected, what each message does and who hears about it. It knows
+// neither AWS nor sockets: index.mjs (Lambda) and local/servidor.mjs (a laptop) give it the same small set of tools:
+//
+// - loja: ler() → { jogo, versao } ; gravar(jogo, versaoLida) → false when someone wrote first;
+//         conexoes() → [{ id, papel: "palco" | "jogador", login }] ; conectar(c) ; desconectar(id)
+//         conjuntos() → the quiz's sets ; salvarConjunto(c) ; apagarConjunto(id)
+// - enviar(id, mensagem) → false when that connection is gone
+// - usuario(token) → { login } or null ; chave(texto) → whether it's the stream's key
+//
+// Messages in: { t: "entrar", token } a phone · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
+// valor | tempo | antes } a phone's · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
+// "encerrar", id?, rodada?, … } the screen's · { t: "ping", eu? } (answered with the room's clock: public/stream/jogos/acerto.js). The owner's phone or desk also: { t: "conjuntos" } ·
+// { t: "salvar", conjunto } · { t: "apagar", id }, the quiz's editor (/jogar/quiz).
+// Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente } to the screen ·
+// { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "erro", codigo } · { t: "pong" }.
+
+import * as Motor from "./motor.mjs"
+import { limparConjunto } from "./quiz.mjs"
+
+const TENTATIVAS = 40
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
+
+export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", agora = Date.now, sorte = Math.random }) {
+  /** Applies `muda` to the latest game, again if someone else wrote meanwhile (a crowd voting at once). */
+  async function mudar(muda) {
+    for (let i = 0; i < TENTATIVAS; i++) {
+      const { jogo, versao } = await loja.ler()
+      const novo = muda(jogo)
+      if (await loja.gravar(novo, versao)) return { antes: jogo, jogo: novo }
+      await esperar(Math.random() * Math.min(200, 10 * (i + 1)))
+    }
+    throw new Motor.Recusa("cheia")
+  }
+  const mandar = async (c, m) => {
+    if (!(await enviar(c.id, m))) await loja.desconectar(c.id)
+  }
+  const visto = (c, jogo, aberta) => ({ t: "jogo", aberta, jogo: c.papel === "palco" ? Motor.paraOPalco(jogo, agora()) : Motor.paraOJogador(jogo, c.login, agora()) })
+  const deQuem = (cs) => cs.some((c) => c.papel === "palco")
+  const contar = (cs, jogo, para = cs) => Promise.all(para.map((c) => mandar(c, visto(c, jogo, deQuem(cs)))))
+  async function presentes(cs) {
+    const gente = [...new Set(cs.filter((c) => c.papel === "jogador").map((c) => c.login))].sort()
+    await Promise.all(cs.filter((c) => c.papel === "palco").map((c) => mandar(c, { t: "presentes", gente })))
+  }
+
+  async function entrar(id, c) {
+    await loja.conectar({ id, ...c })
+    const [cs, { jogo }] = await Promise.all([loja.conexoes(), loja.ler()])
+    // the table's list may not have it yet
+    const todos = cs.some((x) => x.id === id) ? cs : [...cs, { id, ...c }]
+    if (c.papel === "jogador") await mandar({ id }, { t: "voce", login: c.login })
+    // the screen's arrival opens the room for everyone
+    await contar(todos, jogo, c.papel === "palco" ? todos : todos.filter((x) => x.id === id))
+    await presentes(todos)
+    if (c.papel === "palco") await nomesDosConjuntos([{ id }])
+  }
+  async function nomesDosConjuntos(palcos) {
+    if (!palcos.length) return
+    const lista = (await loja.conjuntos()).map(({ id, titulo, perguntas }) => ({ id, titulo, perguntas: perguntas.length }))
+    await Promise.all(palcos.map((c) => mandar(c, { t: "conjuntos", lista })))
+  }
+
+  /** The quiz's editor: the owner's own sets, answers and all. */
+  async function editar(id, m, cs) {
+    if (m.t === "salvar") {
+      const c = limparConjunto(m.conjunto)
+      if (c.erro) return enviar(id, { t: "erro", codigo: "conjunto", erro: c.erro, pergunta: c.pergunta })
+      await loja.salvarConjunto(c)
+    } else if (m.t === "apagar") await loja.apagarConjunto(String(m.id))
+    await enviar(id, { t: "conjuntos", lista: await loja.conjuntos(), ...(m.t === "salvar" && { salvo: m.conjunto.id }) })
+    if (m.t !== "conjuntos") await nomesDosConjuntos(cs.filter((c) => c.papel === "palco"))
+  }
+
+  const ACOES = {
+    abrir: (_, m) => Motor.abrir(m, agora()),
+    comecar: (j) => Motor.comecar(j, agora()),
+    sinal: (j) => Motor.sinal(j, agora()),
+    fechar: (j) => Motor.fechar(j, agora(), sorte),
+    mostrar: (j) => Motor.mostrar(j),
+    encerrar: () => null,
+  }
+
+  async function mensagem(id, m) {
+    if (m?.t === "ping") return enviar(id, { t: "pong", agora: agora(), ...(typeof m.eu === "number" && { eu: m.eu }) })
+    if (m?.t === "entrar") {
+      const quem = await usuario(String(m.token ?? ""))
+      return quem ? entrar(id, { papel: "jogador", login: quem.login }) : enviar(id, { t: "erro", codigo: "token" })
+    }
+    if (m?.t === "palco") return chave(String(m.chave ?? "")) ? entrar(id, { papel: "palco" }) : enviar(id, { t: "erro", codigo: "chave" })
+
+    const cs = await loja.conexoes()
+    const eu = cs.find((c) => c.id === id)
+    if (!eu) return enviar(id, { t: "erro", codigo: "fora" })
+    if (m?.t === "resposta" && eu.papel === "jogador") {
+      const { antes, jogo } = await mudar((j) => Motor.responder(j, eu.login, m, agora(), sorte))
+      // the dance's notes, a batch every half second: the phone that sent them has them already
+      if (jogo.fase === "tocando" && jogo.lutadores.includes(eu.login)) return contar(cs, jogo, cs.filter((c) => c.papel === "palco"))
+      // an answer is only its owner's and a tick on the screen; one that closes the round is everyone's news
+      return contar(cs, jogo, antes.fase !== jogo.fase ? cs : cs.filter((c) => c.papel === "palco" || c.login === eu.login))
+    }
+    if (["conjuntos", "salvar", "apagar"].includes(m?.t) && eu.papel === "jogador" && eu.login === dono) return editar(id, m, cs)
+    if (m?.t === "acao" && eu.papel === "palco" && Object.hasOwn(ACOES, m.acao)) {
+      if (m.acao === "abrir" && m.jogo === "quiz") {
+        const conjunto = (await loja.conjuntos()).find((c) => c.id === m.conjunto)
+        if (!conjunto) throw new Motor.Recusa("conjunto")
+        m = { ...m, conjunto }
+      }
+      const { jogo } = await mudar((j) => {
+        // a step asked for a round that's already gone (two screens open, a late timer) changes nothing
+        if (m.acao !== "abrir" && m.acao !== "encerrar" && (j?.id !== m.jogo || j?.rodada !== m.rodada)) throw new Motor.Recusa("rodada")
+        return ACOES[m.acao](j, m)
+      })
+      return contar(cs, jogo)
+    }
+    return enviar(id, { t: "erro", codigo: "mensagem" })
+  }
+
+  return {
+    async receber(id, m) {
+      try {
+        await mensagem(id, m)
+      } catch (e) {
+        if (!(e instanceof Motor.Recusa)) throw e
+        await enviar(id, { t: "erro", codigo: e.message })
+      }
+    },
+    async sair(id) {
+      const antes = await loja.conexoes()
+      const era = antes.find((c) => c.id === id)
+      await loja.desconectar(id)
+      if (!era) return
+      const cs = antes.filter((c) => c.id !== id)
+      if (era.papel === "palco") await contar(cs, (await loja.ler()).jogo)
+      else await presentes(cs)
+    },
+  }
+}
+
+/** The room's table in memory, for the tests and the laptop. `lento`: ms each call takes, to make them overlap. */
+export function lojaNaMemoria({ lento = 0, conjuntos = [], aoSalvar = () => {} } = {}) {
+  let jogo = null
+  let versao = 0
+  const cs = new Map()
+  const sets = new Map(conjuntos.map((c) => [c.id, c]))
+  const demora = () => (lento ? esperar(Math.random() * lento) : null)
+  return {
+    async ler() {
+      await demora()
+      const visto = { jogo: structuredClone(jogo), versao }
+      await demora()
+      return visto
+    },
+    async gravar(novo, lida) {
+      await demora()
+      if (lida !== versao) return false
+      jogo = structuredClone(novo)
+      versao++
+      return true
+    },
+    conexoes: async () => [...cs.values()],
+    conectar: async (c) => void cs.set(c.id, c),
+    desconectar: async (id) => void cs.delete(id),
+    conjuntos: async () => [...sets.values()],
+    salvarConjunto: async (c) => (sets.set(c.id, c), aoSalvar([...sets.values()])),
+    apagarConjunto: async (id) => (sets.delete(id), aoSalvar([...sets.values()])),
+  }
+}

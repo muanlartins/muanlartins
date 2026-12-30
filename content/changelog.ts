@@ -152,6 +152,21 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "jogar-na-live",
+    date: "2026-12-30",
+    front: "comunidade",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Jogos pelo celular",
+    text: "Quiz, batalha de dança, duelo de faroeste e pedra, papel e tesoura: vocês jogam no celular ou no computador e o resultado sai na live.",
+    href: "/jogar",
+    media: [
+      media("jogos-celular-danca", "A batalha de dança: o personagem dançando na pista, as notas dos dois nas laterais e o combo de 52"),
+      media("jogos-celular-quiz", "O quiz: cada um na plataforma da resposta que escolheu, com a silhueta no telão"),
+      media("jogos-celular-faroeste", "O duelo de faroeste na frente do saloon, no instante do Fogo!"),
+      media("jogos-celular-jokenpo", "Pedra, papel e tesoura: as duas mãos enormes no papel, com o golpe em tinta"),
+    ],
+  },
+  {
     id: "sala-de-analise",
     date: "2026-12-30",
     front: "cenas",

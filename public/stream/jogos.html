@@ -1,0 +1,187 @@
+<!doctype html>
+<!--
+  The live's games on the screen (Luan, 2026-12-30: pedra, papel e tesoura, the western duel and the dance battle,
+  played on the phones at /jogar like a Kahoot; and the quiz).
+
+  This page is the game's clock: the room (infra/sala) decides, and this asks for each step at its time. All it does
+  follows from the state it receives, so a reload in the middle of a round carries on.
+
+  The 3D scenes are modules of jogos/ (`CENAS_3D` below) over one renderer (jogos/cena3d.js).
+
+  #chave=<the stream's key> · ?sala=<ws address> · ?teste: the controls beside it · ?atraso=6 seconds between the
+  screen showing a result and the phones knowing it (the live's delay).
+-->
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Jogos</title>
+    <link rel="stylesheet" href="stream.css" />
+    <link rel="stylesheet" href="jogos/quiz.css" />
+    <link rel="stylesheet" href="jogos/danca.css" />
+    <link rel="stylesheet" href="jogos/faroeste.css" />
+    <link rel="stylesheet" href="jogos/jokenpo.css" />
+    <style>
+      .stage { background: var(--klein); overflow: hidden; }
+      .aviso { position: absolute; inset: 0; display: grid; place-content: center; font-size: 68px; font-weight: 700; text-align: center; }
+      #tela3d { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+      #camera { position: absolute; left: 44px; top: 40px; width: 384px; height: 216px; }
+      body.teste { background: var(--navy); }
+      body.teste .stage { transform-origin: 0 0; }
+      #painel { position: fixed; right: 0; top: 0; bottom: 0; width: 300px; padding: 18px; overflow: auto; background: var(--navy); font-size: 15px; }
+      #painel h2 { margin: 18px 0 8px; font-size: 17px; font-weight: 600; } #painel h2:first-child { margin-top: 0; }
+      #painel small { font-weight: 400; opacity: 0.8; }
+      #painel select, #painel button { width: 100%; padding: 9px; margin-bottom: 6px; font: inherit; color: var(--paper); background: #0a2a78; border: 1px solid var(--klein-claro); }
+      #painel button:disabled { opacity: 0.4; } #painel .botoes { display: flex; gap: 6px; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="stage">
+      <canvas id="tela3d" hidden></canvas>
+      <div id="hud"></div>
+      <div id="camera" hidden></div>
+    </div>
+    <aside id="painel" hidden></aside>
+    <script src="stream.js"></script>
+    <script type="module">
+      import { montarPainelJogos } from "./jogos/painel.js"
+      import { ligar, SALA } from "./jogos/sala.js"
+
+      const $ = (id) => document.getElementById(id)
+      const teste = params.has("teste")
+      const local = ["localhost", "127.0.0.1"].includes(location.hostname)
+      const ATRASO = Number(params.get("atraso") ?? (teste ? 0 : 6)) * 1000
+      const chave = new URLSearchParams(location.hash.slice(1)).get("chave") ?? ""
+      const url = params.get("sala") || (local ? `ws://${location.host}` : SALA)
+      const palcoEl = document.querySelector(".stage")
+
+      if (teste) {
+        document.body.classList.add("teste")
+        $("painel").hidden = false
+        const caber = () => (palcoEl.style.transform = `scale(${Math.min((innerWidth - 300) / 1920, innerHeight / 1080)})`)
+        addEventListener("resize", caber)
+        caber()
+      }
+
+      // ---------- the 3D scenes ----------
+      const aoVivo = Boolean(window.obsstudio)
+      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js"), jokenpo: () => import("./jogos/jokenpo.js") }
+      let auto = true
+      // in OBS it loads only as its scene comes on, under the Cortina, and draws only while on the air
+      const ar = noArDa(/^jogos$/i, (sim) => {
+        if (sim) {
+          palco3d?.c.ligar()
+          // the Sala dock turns to its tab
+          localStorage.setItem("sala:cena", JSON.stringify({ cena: "jogos", em: Date.now() }))
+        }
+        else palco3d?.c.parar()
+        contar()
+      })
+      const carregando = aoVivo ? carga(ar).passo("Montando o estúdio", 0.05) : null
+      let palco3d = null // { nome, c, cena }
+      let abrindo = null
+      let aberturas = 0
+      let som = null
+      $("camera").hidden = !aoVivo
+      if (aoVivo) frame($("camera"), { band: 12, fill: "#001447" })
+      async function abrir3d(nome) {
+        if (palco3d?.nome === nome || abrindo === nome) return
+        abrindo = nome
+        // closed and opened again while it loads: only the last opening goes on the page
+        const vez = ++aberturas
+        fechar3d()
+        await cortinaFechada()
+        const { criarCena3d } = await import("./jogos/cena3d.js")
+        if (vez !== aberturas) return
+        const tela = $("tela3d").cloneNode() // a discarded context stays with its canvas
+        $("tela3d").replaceWith(tela)
+        tela.hidden = false
+        const modulo = await CENAS_3D[nome]()
+        const { natal } = await import("./torcedor3d/vestir.js")
+        const c = criarCena3d({ canvas: tela, api: local ? "/api" : null, escala: modulo.ESCALA ?? 1, chapeu: natal() ? "gorro" : null })
+        if (!som && !params.has("mudo")) {
+          const { abrirSom } = await import("./jogos/som.js")
+          som = await abrirSom({ volume: Number(params.get("volume") ?? 1) }).catch(() => null)
+          // a browser stays mute until it's touched (OBS doesn't)
+          for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => som?.ctx.resume())
+          som?.ctx.resume()
+        }
+        const acender = carregando ? segurarDesenho(c.render) : null
+        carregando?.passo("Acendendo as luzes", 0.4)
+        const cena = await modulo.montar({ c, som, hud: $("hud"), sala, atraso: ATRASO / 1000, auto: () => auto })
+        if (abrindo !== nome || vez !== aberturas) return c.descartar()
+        abrindo = null
+        palco3d = { nome, c, cena }
+        window.__jogos = palco3d
+        await acender?.([c.cena, c.camera])
+        if (ar.sim) c.ligar()
+        carregando?.pronta()
+        mudou(sala.estado)
+      }
+      function fechar3d() {
+        if (!palco3d) return
+        palco3d.cena.descartar()
+        palco3d.c.descartar()
+        palco3d = null
+        $("hud").replaceChildren()
+        $("tela3d").hidden = true
+      }
+
+      let ultimo = ""
+      function desenhar({ jogo: j, gente }) {
+        const nome = j ? j.nome : (palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
+        if (palco3d?.nome !== nome) return void abrir3d(nome)
+        palco3d.cena.gente?.(gente)
+        if (j) palco3d.cena.mudou(j)
+        else if (ultimo !== "vazio") palco3d.cena.vazio()
+        ultimo = j ? "3d" : "vazio"
+      }
+
+      // "Começar" waits for the scene to be up
+      const mudou = (e) => {
+        desenhar(e)
+        contar()
+        painel({ ...e, auto, montando: Boolean(abrindo) })
+      }
+      // the Sala dock's Jogos tab (jogos/painel.js) runs it through the sources' shared storage: the state goes out here,
+      // its orders come in
+      function contar() {
+        if (!sala || (local && !aoVivo)) return
+        const e = sala.estado
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, total: e.jogo.total, lutadores: e.jogo.lutadores }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+      }
+      setInterval(contar, 1500)
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "jogos:comando" || !ev.newValue || !sala) return
+        const m = JSON.parse(ev.newValue)
+        if (Date.now() - m.em > 5000) return
+        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto })
+        else if (m.acao === "sozinho") auto = Boolean(m.sim)
+        else if (["comecar", "encerrar"].includes(m.acao)) sala.acao(m.acao)
+        contar()
+      })
+      let sala = null
+      let painel = () => {}
+      if (url) {
+        sala = ligar({
+          url,
+          chave,
+          aoMudar: mudou,
+        })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), sozinho: (v) => (auto = v) })
+        mudou(sala.estado)
+        if (local) {
+          window.__sala = sala
+          window.__abrir = (nome, a = "exp0nja", b = "leila_m_30") => sala.novo(nome, nome === "quiz" ? [] : [a, b], { conjunto: sala.estado.conjuntos.find((c) => c.id === new URLSearchParams(location.search).get("conjunto"))?.id ?? sala.estado.conjuntos[0]?.id })
+        }
+      } else $("hud").append(Object.assign(document.createElement("div"), { className: "aviso", textContent: "A sala ainda não tem endereço" }))
+    </script>
+  </body>
+</html>

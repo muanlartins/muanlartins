@@ -1,0 +1,27 @@
+/* The western duel's page pieces (faroeste.js), over its street. */
+.f-pips { display: flex; gap: 12px; }
+.f-pips i { width: 26px; height: 26px; border: 4px solid var(--ouro); transform: rotate(45deg); }
+.f-pips i.tem { background: var(--ouro); }
+.d-placa.frente .f-pips i { border-color: var(--klein); }
+.d-placa.frente .f-pips i.tem { background: var(--klein); }
+.f-tarja { position: absolute; left: 0; right: 0; height: 132px; background: #080611; transition: transform 0.45s var(--ease); }
+.f-tarja.cima { top: 0; transform: translateY(-101%); }
+.f-tarja.baixo { bottom: 0; transform: translateY(101%); }
+.f-tarja.vai { transform: none; }
+.f-racha { position: absolute; left: -20px; right: -20px; top: 532px; height: 16px; background: #080611; transform: rotate(-1.2deg) scaleX(0); transition: transform 0.25s var(--ease); }
+.f-racha.vai { transform: rotate(-1.2deg); }
+.f-clarao { position: absolute; inset: 0; background: var(--ouro); opacity: 0; }
+.f-relogio { position: absolute; left: 50%; top: 44px; padding: 8px 40px 12px; background: var(--navy); color: var(--paper); text-align: center; opacity: 0; transform: translate(-50%, -80px); transition: opacity 0.25s, transform 0.4s var(--ease); }
+.f-relogio.vai { transform: translate(-50%, 0); }
+.f-relogio b { display: block; width: 420px; font-size: 118px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; }
+.f-relogio.parou b { color: var(--ouro); }
+.f-tempo { position: absolute; bottom: 150px; padding: 8px 28px 12px; background: var(--navy); color: var(--paper); font-size: 74px; line-height: 1.1; font-weight: 700; font-variant-numeric: tabular-nums; opacity: 0; transform: translateY(40px); transition: opacity 0.25s, transform 0.4s var(--ease); border-bottom: 8px solid var(--lado); }
+.f-tempo.vai { transform: none; }
+.f-tempo.lado0 { left: 420px; }
+.f-tempo.lado1 { right: 420px; }
+.f-tempo.texto { font-size: 42px; }
+.f-tempo.ganhou { background: var(--paper); color: var(--navy); }
+.f-balao { position: absolute; left: 0; top: 0; padding: 12px 28px 15px; background: var(--paper); color: var(--navy); font-size: 44px; font-weight: 700; white-space: nowrap; }
+.d-grande.fogo { top: 300px; font-size: 330px; color: var(--ouro); }
+.d-grande.passo { top: 170px; font-size: 200px; }
+.d-grande.letreiro { left: 50%; right: auto; top: 190px; translate: -50% 0; padding: 14px 52px 24px; background: var(--navy); color: var(--ouro); font-size: 104px; text-shadow: none; white-space: nowrap; clip-path: polygon(24px 0, 100% 0, 100% calc(100% - 24px), calc(100% - 24px) 100%, 0 100%, 0 24px); }

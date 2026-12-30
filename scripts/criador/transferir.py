@@ -31,11 +31,17 @@ from mathutils import Matrix, Quaternion, Vector
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ARGS = sys.argv[sys.argv.index("--") + 1:]
+# another list than the kit's (`--lista`: the live's games keep theirs in scripts/jogos/movimentos.json)
+OUTRA = ARGS.pop(ARGS.index("--lista") + 1) if "--lista" in ARGS else None
+if OUTRA:
+    ARGS.remove("--lista")
 SAIDA = ARGS[0]
 SO = set(ARGS[1:])
 FPS = 24
 FONTES = os.path.expanduser("~/.local/share/muanlartins/criador/fontes")
 LISTA = json.load(open(os.path.join(AQUI, "movimentos.json")))
+if OUTRA:
+    LISTA = {**LISTA, "clipes": json.load(open(OUTRA))["clipes"]}
 
 # Unreal's mannequin (Quaternius's libraries, Mixamo-like rigs after renaming) → VRoid's J_Bip_*.
 MAPA_UE = {
