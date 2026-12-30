@@ -1,0 +1,7 @@
+# The in-game guide: points at what the save still misses (README.md). Changes nothing in the levels or the save.
+- Name: MuanlartinsGuia
+  Version: 1.0.0
+  DLL: MuanlartinsGuia.dll
+  Dependencies:
+    - Name: EverestCore
+      Version: 1.4465.0
