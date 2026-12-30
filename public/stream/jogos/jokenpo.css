@@ -1,0 +1,22 @@
+/* Pedra, papel e tesoura's page pieces (jokenpo.js), over its courtyard and its sheet of paper. */
+.j-tinta { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+.j-clarao { position: absolute; inset: 0; background: #fff; opacity: 0; }
+.j-relogio { position: absolute; left: 50%; top: 26px; width: 260px; height: 260px; opacity: 0; transform: translate(-50%, -60px); transition: opacity 0.25s, transform 0.4s var(--ease); }
+.j-relogio.vai { opacity: 1; transform: translate(-50%, 0); }
+.j-relogio canvas { position: absolute; inset: 0; }
+.j-relogio b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--paper); font-size: 104px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: 0 4px 0 var(--navy); }
+.j-relogio.pouco b { color: var(--ouro); }
+.j-estado { position: absolute; bottom: 150px; padding: 8px 28px 12px; background: var(--navy); color: var(--paper); font-size: 42px; line-height: 1.2; font-weight: 700; opacity: 0; transform: translateY(40px); transition: opacity 0.25s, transform 0.4s var(--ease); border-bottom: 8px solid var(--lado); }
+.j-estado.vai { opacity: 1; transform: none; }
+.j-estado.pronto { background: var(--paper); color: var(--navy); }
+.j-jogada { position: absolute; bottom: 150px; display: flex; align-items: center; gap: 20px; padding: 14px 24px 16px; background: var(--navy); color: var(--paper); opacity: 0; transform: translateY(60px); transition: opacity 0.2s, transform 0.4s var(--ease); }
+.j-jogada.vai { opacity: 1; transform: none; }
+.j-jogada.ganhou { background: var(--paper); color: var(--navy); }
+.j-jogada svg { width: 170px; height: 170px; fill: currentColor; }
+.j-jogada.lado1 svg { transform: scaleX(-1); }
+.j-jogada p { max-width: 220px; font-size: 32px; line-height: 1.15; font-weight: 700; }
+.j-estado.lado0, .j-jogada.lado0 { left: 420px; }
+.j-estado.lado1, .j-jogada.lado1 { right: 420px; }
+.d-grande.silaba { top: 90px; font-size: 330px; color: var(--ouro); }
+.d-grande.silaba.s2 { top: 40px; color: #c8102e; text-shadow: none; }
+.j-papel .d-grande.letreiro { top: 850px; }

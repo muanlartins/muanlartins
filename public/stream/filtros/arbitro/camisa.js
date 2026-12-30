@@ -1,14 +1,15 @@
-// The Árbitro's shirt (2026-12-18, the viewers' tournament with football's referee): the referee's black kit, a white
-// polo collar and white piping down the raglan seams, the referee's badge on his chest (a gold shield with the Σ's
+// The Árbitro's shirt (2026-12-18, the viewers' tournament with football's referee; striped since 2026-12-29, Luan:
+// "não tá com aquela cara de árbitro preto e branco"): black and white stripes down it, closing up towards its sides as
+// it goes round him, a black polo collar and raglan sleeves with their own stripes, the referee's badge on his chest (a gold shield with the Σ's
 // three strokes) and a silver whistle hanging from a black cord round his neck. Painted on his torso where the body
 // mask without the chair (uTronco) says he is, in the Professor's jacket's torso frame (../professor/paleto.js: the same
 // collar line and lighting). His face and hands are drawn back over it (the engine's).
 
-const GOLA = { ALTO: 0.62, ALTURA: 0.2, LARGO: 0.44, OMBRO: [0.32, 0.22] }
+const GOLA = { ALTO: 0.62, ALTURA: 0.2, LARGO: 0.44, OMBRO: [0.6, 0.3] }
 const COR = {
   camisa: "#17181d", // the shirt: black, a little warm so it isn't a hole in the picture
   camisaClara: "#2b2d35",
-  branco: "#f2f3f5", // the collar and the piping
+  branco: "#f2f3f5", // the white stripes
   ouro: "#e8b931", // the badge
   ouroEscuro: "#8f6a12",
   apito: "#cfd6df", // the whistle: chrome
@@ -61,13 +62,13 @@ export function criarCamisa(m) {
           vec2 q = (uv - uChin) * vec2(uAspect, 1.0) / uFace.z;
           return vec2(dot(q, vec2(uFaceUp.y, -uFaceUp.x)), dot(q, uFaceUp));
         }
-        float golaTopo(float x) { return GOLA_ALTO + 0.6 * x * x; }
+        // up round the neck to the shoulders' line, with no step there
+        float golaTopo(float x) { return GOLA_ALTO + 0.6 * x * x + 1.8 * max(0.0, abs(x) - 0.28); }
         float sob(vec2 b, vec2 f) {
           float ax = abs(b.x);
           if (ax < GOLA_LARGO) return golaTopo(b.x) - b.y;
           float ombro = GOLA_ALTO - GOLA_ALTURA + OMBRO_SOBE - OMBRO_CAI * (ax - GOLA_LARGO) - b.y;
-          float qx = (0.3 * min(f.x * f.x, 4.0) - 0.02 - f.y) / 2.6;
-          return min(ombro, qx);
+          return ombro;
         }
         float dentro(float d, float w) { return smoothstep(-w, w, d); }
         float segmento(vec2 p, vec2 a, vec2 b) {
@@ -87,33 +88,46 @@ export function criarCamisa(m) {
           float s = sob(b, queixo(vUv));
           float desce = smoothstep(0.0, 0.25, uAmt * 3.2 - s);
           float on = body * (1.0 - face) * smoothstep(-0.012, 0.012, s) * desce * smoothstep(0.0, 0.3, uAmt);
-          if (on <= 0.0) discard;
           float ax = abs(b.x);
+          // short sleeves: past them it's his arm, or a knee up on the chair
+          float punho = 1.24 - 0.06 * b.y - ax;
+          on *= smoothstep(-0.008, 0.008, punho);
+          if (on <= 0.0) discard;
           float y = golaTopo(0.0) - b.y;
           const float W = 0.008;
 
           // ---------- the shirt: a fine sports knit, its rows across ----------
           float malha = 0.5 + 0.5 * sin(b.y * 420.0) * sin(b.x * 380.0);
-          vec3 c = mix(u_camisa, u_camisaClara, 0.18 + 0.12 * malha + 0.1 * noise(b * 40.0));
+          vec3 preto = mix(u_camisa, u_camisaClara, 0.18 + 0.12 * malha + 0.1 * noise(b * 40.0));
+          vec3 claro = u_branco * (0.93 + 0.05 * malha + 0.03 * noise(b * 40.0));
+          // the stripes, by the angle round his chest: even in front, closer at the sides
+          float volta = asin(clamp(b.x / 1.42, -0.985, 0.985));
+          float manga = step(GOLA_LARGO - 0.06 + 0.42 * max(0.0, y), ax);
+          // on the sleeves they lean with the arm
+          float fase = mix(volta * 5.6, (ax - 0.36 * y) * 4.4 + 0.25, manga);
+          float lst = abs(fract(fase + 0.25) - 0.5) - 0.25;
+          float wl = fwidth(fase) * 1.2 + 0.012;
+          vec3 c = mix(preto, claro, (1.0 - smoothstep(-wl, wl, lst)) * smoothstep(0.6, 0.12, fwidth(fase)));
+          c = mix(c, preto, 1.0 - smoothstep(0.045, 0.055, punho)); // the black cuff
           float linha = 0.0;
-          // the raglan seams, from the collar's ends down to under the arms, with the white piping along them
+          // the raglan seams, from the collar's ends down to under the arms, piped in black
           float costura = abs(ax - (GOLA_LARGO - 0.06) - 0.42 * max(0.0, y));
           float vivo = 1.0 - smoothstep(0.012, 0.022, costura);
-          c = mix(c, u_branco * 0.92, vivo * step(0.0, y) * step(y, 1.4));
+          c = mix(c, preto, vivo * step(0.0, y) * step(y, 1.4));
           // the placket: a short opening down the middle with two buttons
           float carcela = dentro(0.035 - ax, W) * step(0.02, y) * step(y, 0.34);
-          c = mix(c, u_camisaClara * 1.2, carcela * 0.6);
+          c = mix(c, preto, carcela);
           linha = max(linha, (1.0 - smoothstep(0.0, 0.01, abs(ax - 0.035))) * step(0.02, y) * step(y, 0.34) * 0.9);
           for (int i = 0; i < 2; i++) {
             float bt = 1.0 - smoothstep(0.011, 0.016, length(vec2(b.x, y - 0.14 - 0.12 * float(i))));
-            c = mix(c, vec3(0.06), bt);
+            c = mix(c, u_branco * 0.8, bt);
           }
-          // the polo collar: a white band round the neck and its two points falling on the chest
+          // the polo collar: a black band round the neck and its two points falling on the chest
           float banda = dentro(0.075 - (golaTopo(b.x) - b.y), W) * dentro(s, W) * (1.0 - smoothstep(GOLA_LARGO - 0.06, GOLA_LARGO, ax));
           float pt = clamp(min((ax - 0.03) / 0.12, (0.26 - ax) / 0.12), 0.0, 1.0);
           float ponta = dentro(0.04 + 0.2 * pt - y, W) * step(0.03, ax) * step(ax, 0.27);
           float colar = max(banda, ponta);
-          c = mix(c, u_branco, colar);
+          c = mix(c, preto * 1.25, colar);
           linha = max(linha, (1.0 - smoothstep(0.0, 0.011, abs(0.04 + 0.2 * pt - y))) * step(0.03, ax) * step(ax, 0.27) * 0.9);
           linha = max(linha, (1.0 - smoothstep(0.0, 0.016, s)) * 0.8);
           // the badge on his chest (the picture's right): a gold shield with the Σ's three strokes

@@ -14,6 +14,7 @@ import it), and keeps the models loaded.
                                               the openers the overlay asks for when it loads come back at once.
                                               `tom` (the podium's: abertura, anuncio, suspense, campeao, medalhas,
                                               ouro, final): performed instead of read (interpretacao.py).
+                                              `ja`: read by whichever reader answers first (the AI commentator's).
     POST /gravacao {"id", "dados", "voz"?}    a recording (base64, any format ffmpeg reads): {"texto", "audio"},
                                               the transcript and the WAV (base64), loudness-normalized.
     GET /                                     says it's up.
@@ -62,6 +63,9 @@ VOZ = {
     "cid": ("pt-BR-AntonioNeural", "cidmoreira.pth", "added_IVF273_Flat_nprobe_1_cidmoreira_v2.index", 0),
     "datena": ("pt-BR-AntonioNeural", "Datena.pth", "added_IVF280_Flat_nprobe_1_Datena_v2.index", 0),
 }
+# When edge-tts gives no audio (ler): how many times to ask the voice's own reader, the longest one try may take, for
+# how long to keep trying, and who reads it then. The Pix overlay waits 15 s for a line nobody rendered ahead.
+TENTATIVAS, PACIENCIA, LEITURA, RESERVA = 3, 6, 6, "pt-BR-FranciscaNeural"
 # RVC comes out hot (peaks well over full scale); every line is brought to the same peak, under the alerts.
 PICO = 0.7
 # A recording can be anything from a whisper to a shout: EBU R128 brings it to the lines' loudness.
@@ -82,17 +86,69 @@ converter_rvc = VoiceConverter()
 lock = Lock()
 
 
-def converter(entrada: Path, saida: Path, voz: str):
-    """entrada in the voice's model, into saida (a WAV)."""
+def converter(entrada: Path, saida: Path, voz: str, desce: int = 0):
+    """entrada in the voice's model, into saida (a WAV), `desce` semitones off the voice's own shift."""
     _, pth, index, tom = VOZ[voz]
     with lock:
         converter_rvc.convert_audio(audio_input_path=str(entrada), audio_output_path=str(saida),
                                     model_path=str(VOZES / voz / "x" / pth), index_path=str(VOZES / voz / "x" / index),
-                                    pitch=tom, f0_method="rmvpe", index_rate=0.5, protect=0.33, export_format="WAV")
+                                    pitch=tom + desce, f0_method="rmvpe", index_rate=0.5, protect=0.33, export_format="WAV")
 
 
-def falar(texto: str, voz: str = "galvao") -> Path:
-    """The line in the voice, as a WAV, rendered once."""
+def ler(texto: str, tts: str, ritmo: str, destino: Path) -> int:
+    """edge-tts's reading into destino, asked again when it comes back empty: Microsoft's service answers with no audio
+    now and then, in bursts, mostly for Antonio (a R$ 13 Pix played mute on 2026-12-28; 5 of 8 tries of its line failed
+    a day later while Francisca's all came). Past LEITURA seconds Francisca reads it instead, about 8 semitones above
+    him: returns what to add to the voice's pitch to bring her down to his."""
+    inicio = time.time()
+    fila = [tts] * TENTATIVAS + [RESERVA] * 2
+    for n, quem in enumerate(fila):
+        if quem != RESERVA and time.time() - inicio > LEITURA:
+            continue
+        try:
+            asyncio.run(asyncio.wait_for(edge_tts.Communicate(texto, quem, rate=ritmo).save(str(destino)), PACIENCIA))
+            return -8 if quem == RESERVA != tts else 0
+        except Exception as erro:
+            print(f"{quem} não leu (tentativa {n + 1}): {type(erro).__name__} {erro}", flush=True)
+            if n == len(fila) - 1:
+                raise
+
+
+def ler_ja(texto: str, ritmo: str, destino: Path) -> int:
+    """The same for a line said in the heat of a match (the AI commentator's): the readers race, each starting a little
+    after the last, and the first to finish is taken, as interpretacao.py does."""
+    async def tentar(espera, quem):
+        await asyncio.sleep(espera)
+        som = bytearray()
+        async for c in edge_tts.Communicate(texto, quem, rate=ritmo).stream():
+            if c["type"] == "audio":
+                som += c["data"]
+        return bytes(som), quem
+
+    async def corrida():
+        tarefas = [asyncio.create_task(tentar(*x)) for x in ((0, "pt-BR-AntonioNeural"), (1.2, "pt-BR-AntonioNeural"), (2, RESERVA), (5, RESERVA))]
+        try:
+            erro = None
+            for feita in asyncio.as_completed(tarefas, timeout=12):
+                try:
+                    return await feita
+                except asyncio.TimeoutError:
+                    raise
+                except Exception as e:
+                    erro = e
+            raise erro
+        finally:
+            for t in tarefas:
+                t.cancel()
+            await asyncio.gather(*tarefas, return_exceptions=True)
+
+    som, quem = asyncio.run(corrida())
+    destino.write_bytes(som)
+    return -8 if quem == RESERVA else 0
+
+
+def falar(texto: str, voz: str = "galvao", ja: bool = False) -> Path:
+    """The line in the voice, as a WAV, rendered once (`ja`: read by whoever answers first)."""
     voz = voz if voz in VOZ else "antonio"
     chave = texto if voz == "galvao" else f"{voz}\n{texto}"  # Galvão's lines keep their old cache
     saida = CACHE / f"{hashlib.sha256(chave.encode()).hexdigest()[:20]}.wav"
@@ -101,9 +157,10 @@ def falar(texto: str, voz: str = "galvao") -> Path:
     tts, pth, _, _ = VOZ[voz]
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
         base = Path(tmp) / "base.mp3"
-        asyncio.run(edge_tts.Communicate(texto, tts, rate="+12%" if voz == "galvao" else "+5%").save(str(base)))
+        ritmo = "+12%" if voz == "galvao" else "+5%"
+        desce = ler_ja(texto, ritmo, base) if ja and voz == "galvao" else ler(texto, tts, ritmo, base)
         if pth:
-            converter(base, Path(tmp) / "voz.wav", voz)
+            converter(base, Path(tmp) / "voz.wav", voz, desce)
         else:
             subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(base), str(Path(tmp) / "voz.wav")], check=True)
         audio, taxa = sf.read(Path(tmp) / "voz.wav", dtype="float32")
@@ -195,7 +252,7 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.responder(200, corpo.encode(), "application/json")
             texto = str(pedido["texto"]).strip()[:400]
             voz, tom = pedido.get("voz") or "galvao", pedido.get("tom")
-            audio = (interpretar(texto, tom) if voz == "galvao" and tom in interpretacao.TONS else falar(texto, voz)).read_bytes()
+            audio = (interpretar(texto, tom) if voz == "galvao" and tom in interpretacao.TONS else falar(texto, voz, bool(pedido.get("ja")))).read_bytes()
             print(f"{time.time() - inicio:4.1f}s  {voz}{f' ({tom})' if tom else ''}: {texto}", flush=True)
             self.responder(200, audio, "audio/wav")
         except Exception as erro:  # a bad line mustn't take the narrator down mid-live
@@ -227,6 +284,12 @@ if __name__ == "__main__":
             velho.unlink()
     # Taking the port first: a second copy (started again at login) stops here, before loading anything.
     servidor = ThreadingHTTPServer(("127.0.0.1", PORT), Pedido)
-    falar("É gol!")  # loads the models before the first goal
+    # A line converted anew loads the models before the first goal (one from the cache would leave them for the live's
+    # first line, which then took 20 s more); without Microsoft, they load with that first line as before.
+    (CACHE / f"{hashlib.sha256('É gol!'.encode()).hexdigest()[:20]}.wav").unlink(missing_ok=True)
+    try:
+        falar("É gol!")
+    except Exception as erro:
+        print(f"erro ao aquecer: {erro}", flush=True)
     print(f"Narrador em http://127.0.0.1:{PORT}", flush=True)
     servidor.serve_forever()

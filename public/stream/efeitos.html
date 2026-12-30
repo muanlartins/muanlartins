@@ -26,9 +26,9 @@
         Since 2026-12-08 the filter comes first: the dock asks for it as a visit that waits, and the layer, the zoom
         and the sting start once the camera filters say it's ready (the camera opened, his face found; PREPARO at most),
         so the zoom never shows his plain picture before John comes (Luan: "precisa de um pré-load"). Outside a game
-        scene (Sorteio, Conversa…; since 2026-12-18, it was game scenes only) it plays in the camera's own box, as F8:
+        scene (Sorteio, Conversa…; since 2026-12-18, it was game scenes only) it plays in the camera's own box, as Absolute Cinema:
         the filter and the sting, no zoom, no speed lines.
-      - Absolute Cinema (F8; Luan, 2026-12-08, the meme): the same moment with the camera filters' Absolute Cinema
+      - Absolute Cinema (its button here, no key since 2026-12-30; Luan, 2026-12-08, the meme; to keep it on, it's in the Filtros dock's list): the same moment with the camera filters' Absolute Cinema
         (filtros/cinema/: his picture as a black and white film still, "ABSOLUTE" small over a big "CINEMA" under
         his face) and its sound (sons/cinema.wav, a trailer's brass hit and a projector), 5 s, without the speed lines; in
         a game scene zoomed like John's, elsewhere (Conversa) in the camera's own box. It also comes from his gesture,
@@ -158,6 +158,81 @@
         font-size: 11px;
         color: var(--klein-claro);
       }
+      /* The referee: two cards to press, and the VAR, whose review turns them into its decision. */
+      .arbitro {
+        display: grid;
+        gap: 6px;
+      }
+      .arbitro .note {
+        margin: 0;
+      }
+      .arbitro [hidden] {
+        display: none;
+      }
+      .alvos {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .alvos:empty {
+        display: none;
+      }
+      .alvos button {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
+      .alvos button[aria-pressed="true"] {
+        border-color: var(--paper);
+        background: var(--klein);
+      }
+      .cartoes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+      }
+      .cartao {
+        align-items: flex-end;
+        min-height: 64px;
+        border: 0;
+        border-radius: 6px;
+        font-weight: 700;
+      }
+      .cartao.amarelo {
+        background: #ffd23f;
+        color: #1a1400;
+      }
+      .cartao.vermelho {
+        background: #d92b21;
+        color: #fff;
+      }
+      .cartao kbd {
+        color: inherit;
+      }
+      .cartao:hover,
+      .cartao:focus-visible {
+        outline: 2px solid var(--paper);
+        outline-offset: 1px;
+      }
+      .arbitro.revisao .var {
+        background: var(--paper);
+        color: var(--navy);
+      }
+      .arbitro.revisao .var kbd {
+        color: inherit;
+      }
+      .arbitro.revisao #arbitro-lance {
+        color: var(--paper);
+        font-size: 14px;
+      }
+      .decisoes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .decisoes button {
+        padding: 4px 8px;
+        font-size: 12px;
+      }
       .note {
         margin: 8px 0 0;
         color: rgb(244 245 247 / 0.55);
@@ -204,7 +279,7 @@
       <button class="primary" id="lance">John Rocket League <kbd>F2</kbd></button>
       <button id="respiracao">Respiração <kbd>F3</kbd></button>
       <button id="voltar">Voltar <kbd>F4</kbd></button>
-      <button id="cinema">Absolute Cinema <kbd>F8</kbd></button>
+      <button id="cinema">Absolute Cinema</button>
     </div>
     <p class="note" id="volta"></p>
     <div id="jogo-na-cena" style="display: none; margin-top: 8px">
@@ -213,13 +288,21 @@
     </div>
 
     <h2>Árbitro</h2>
-    <p class="note" id="arbitro-lance" style="margin: 0 0 8px">Sem demolição ainda.</p>
-    <div class="grid" id="arbitro">
-      <button id="arbitro-amarelo">Cartão amarelo <kbd>F9</kbd></button>
-      <button id="arbitro-vermelho">Cartão vermelho <kbd>F11</kbd></button>
-      <button id="arbitro-var">VAR <kbd>F12</kbd></button>
+    <div class="arbitro" id="arbitro">
+      <p class="note" id="arbitro-lance">Sem demolição ainda.</p>
+      <div class="alvos" id="arbitro-alvos" role="group" aria-label="Quem leva o cartão"></div>
+      <div class="cartoes">
+        <button id="arbitro-amarelo" class="cartao amarelo"><span>Amarelo</span> <kbd>F9</kbd></button>
+        <button id="arbitro-vermelho" class="cartao vermelho"><span>Vermelho</span> <kbd>F11</kbd></button>
+      </div>
+      <button id="arbitro-var" class="var"><span>Abrir o VAR</span> <kbd>F12</kbd></button>
+      <div class="decisoes" id="arbitro-decisoes" hidden>
+        <button data-veredito="anulado">Anular lance</button>
+        <button data-veredito="gol">Gol vale</button>
+        <button data-veredito="semgol">Gol não vale</button>
+      </div>
+      <p class="note" id="arbitro-dica"></p>
     </div>
-    <p class="note" id="arbitro-dica"></p>
 
     <h2>Sons</h2>
     <div class="grid" id="sons"></div>
@@ -282,7 +365,7 @@
             (/valorant/i.test(scene ?? "") ? "val" : /^RL\b|rocket league/i.test(scene ?? "") ? "rl" : /diversos/i.test(scene ?? "") ? "div" : undefined))
       const isGameScene = (scene) => !!gameOf(scene) && !EFFECTS.includes(scene)
       // F2 and F4: silent media sources, like the sounds', so the dock decides what they do.
-      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Cinema": () => cinema(), "Gatilho · Voltar ao jogo": () => voltar(),
+      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Voltar ao jogo": () => voltar(),
         "Gatilho · Cartão amarelo": () => arbitro("amarelo"), "Gatilho · Cartão vermelho": () => arbitro("vermelho"), "Gatilho · Revisão do VAR": () => arbitro("var") }
       // The Lance ruim layer: a nested scene hidden at the top of Jogo, holding the camera again to zoom it.
       const LANCE = "Lance ruim"
@@ -437,7 +520,7 @@
       // stinger opens on it holding while the new scene's pages load; it opens once they say they're ready. A switch
       // to a scene with nothing to load asks too, which only matters if it's still closed (a switch away mid-load).
       // `obs:programa` tells the pages which scene is on, for one that opened already on the air.
-      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "aula.html", "consultorio.html", "podcast.html", "teatro.html", "ringue.html"])
+      const PESADAS = new Set(["festa.html", "tribunal.html", "cinema.html", "aula.html", "consultorio.html", "podcast.html", "teatro.html", "ringue.html", "analise.html", "jogos.html"])
       const CORTINA = "Cortina"
       const doCena = new Map() // scene → { paginas, cortina }: its heavy pages that shut down off the air, and whether it has the Cortina
       async function lerCena(scene) {
@@ -1352,14 +1435,15 @@
       // alone, the Árbitro filter raising it.
       const CAMPEONATO = "Campeonato"
       const BRILHA = 20000 // ms the buttons stay lit after a demolition
-      function arbitro(acao) {
+      function arbitro(acao, veredito) {
         if (current === CAMPEONATO)
-          return localStorage.setItem("arbitro:comando", JSON.stringify({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, em_ms: Date.now(), acao }))
+          return localStorage.setItem("arbitro:comando", JSON.stringify({ id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, em_ms: Date.now(), acao, veredito }))
         if (acao === "var") {
+          avisoAte = Date.now() + 5000
           $("arbitro-dica").textContent = "O VAR só abre na cena Campeonato."
           return
         }
-        if (ready) emitirFiltro({ visita: { filtro: "arbitro", acao } })
+        if (ready) emitirFiltro({ visita: { filtro: "arbitro", acao, som: true } })
       }
       let apagar = null
       function mostrarDemolicao(texto) {
@@ -1369,15 +1453,66 @@
         } catch {}
         const idade = Date.now() - Number(l?.em_ms)
         if (!l?.de || !(idade < 180000)) return
-        const nome = (p) => p?.nomeChat || p?.nome || "alguém"
-        $("arbitro-lance").textContent = `Última demolição: ${nome(l.de)} em ${nome(l.em)}`
-        const acesos = idade < BRILHA
-        for (const cor of ["amarelo", "vermelho"]) $(`arbitro-${cor}`).classList.toggle("primary", acesos)
+        demolicao = l
+        $("arbitro-var").classList.toggle("primary", idade < BRILHA)
         clearTimeout(apagar)
-        if (acesos) apagar = setTimeout(() => mostrarDemolicao(texto), BRILHA - idade + 50)
+        apagar = setTimeout(() => mostrarDemolicao(texto), idade < BRILHA ? BRILHA - idade + 50 : 180050 - idade)
+        desenharArbitro()
       }
+      // The panel, whatever it's in: at rest, whose card it is (whoever demolished last, or the player picked, for a
+      // minute) and the VAR to open; in a review (`arbitro:var`, arbitro.html's), the same keys are the decision.
+      const lido = (chave) => {
+        try {
+          return JSON.parse(localStorage.getItem(chave) || "null")
+        } catch {
+          return null
+        }
+      }
+      const nomeDoJogador = (p) => p?.nomeChat || p?.nome || "alguém"
+      let demolicao = null
+      let alvosDesenhados = ""
+      function desenharArbitro() {
+        const v = lido("arbitro:var")
+        const aberto = !!v?.aberto && Date.now() - v.em_ms < 60000
+        const d = demolicao && Date.now() - Number(demolicao.em_ms) < 180000 ? demolicao : null
+        const a = lido("arbitro:alvo")
+        const escolhido = a?.quem && Date.now() - a.em_ms < 60000 ? a.quem : null
+        const quem = escolhido ?? d?.de ?? null
+        $("arbitro").classList.toggle("revisao", aberto)
+        $("arbitro-decisoes").hidden = !aberto
+        const falta = v?.ate ? Math.max(0, Math.ceil((v.ate - Date.now()) / 1000)) : null
+        $("arbitro-lance").textContent = aberto
+          ? `VAR aberto${v.texto ? `: ${v.texto}` : ""}. ${falta == null ? "Decida quando quiser." : `Decida em ${falta}s, senão segue o jogo.`}`
+          : d ? `Última demolição: ${nomeDoJogador(d.de)} em ${nomeDoJogador(d.em)}` : "Sem demolição recente."
+        $("arbitro-var").firstElementChild.textContent = aberto ? "Segue o jogo" : "Abrir o VAR"
+        const j = lido("arbitro:jogadores")
+        const jogadores = current === CAMPEONATO && j && Date.now() - j.em_ms < 3 * 3600000 ? j.jogadores : []
+        const chave = JSON.stringify([jogadores, quem?.nome])
+        if (chave !== alvosDesenhados) {
+          alvosDesenhados = chave
+          $("arbitro-alvos").replaceChildren(...jogadores.map((p) => {
+            const b = Object.assign(document.createElement("button"), { type: "button", textContent: nomeDoJogador(p) })
+            b.setAttribute("aria-pressed", String(p.nome === quem?.nome))
+            b.onclick = () => {
+              localStorage.setItem("arbitro:alvo", JSON.stringify({ quem: p, em_ms: Date.now() }))
+              desenharArbitro()
+            }
+            return b
+          }))
+        }
+        if (Date.now() < avisoAte) return
+        $("arbitro-dica").textContent = current !== CAMPEONATO ? "Fora do Campeonato, o cartão sai só na sua câmera."
+          : quem ? `O cartão vai para ${nomeDoJogador(quem)}.` : "Escolha acima quem leva o cartão."
+      }
+      let avisoAte = 0
       mostrarDemolicao(localStorage.getItem("arbitro:lance"))
-      addEventListener("storage", (ev) => ev.key === "arbitro:lance" && mostrarDemolicao(ev.newValue))
+      desenharArbitro()
+      setInterval(desenharArbitro, 1000)
+      addEventListener("storage", (ev) => {
+        if (ev.key === "arbitro:lance") mostrarDemolicao(ev.newValue)
+        else if (ev.key?.startsWith("arbitro:")) desenharArbitro()
+      })
+      for (const b of document.querySelectorAll("#arbitro-decisoes button")) b.onclick = () => arbitro("veredito", b.dataset.veredito)
       // The referee's card (arbitro.html, over the Campeonato: his keys', or the Pareamento dock's) brings the
       // Árbitro camera filter on as a visit with the card raised by his face, yellow or red; the filters' page is
       // another origin, so this dock passes it on. Each card once, fresh (under 15 s) only.

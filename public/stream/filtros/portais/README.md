@@ -1,6 +1,10 @@
 # Portais
 
-Ideia do nerixis. No painel Filtros, em Efeitos, escolhe **Portais**. O gesto só vale enquanto o filtro estiver ligado.
+Ideia do nerixis. No painel Filtros, em Efeitos, só aparece **Aleatório** (Luan, 29/12/2026). O par conectado e os heróis escolhidos um a um ficam fora do painel, só pra ensaio no navegador.
+
+## O par conectado, só no navegador
+
+Abre `filtros.html?modo=portais`. O gesto só vale enquanto o filtro estiver ligado.
 
 1. Na cena Conversa, estende o indicador e o médio, dobra o anelar e o mindinho. Desenha um círculo em um segundo, do alto pra **sua direita**. As faíscas acompanham os dedos. Solta a mão por meio segundo e repete do outro lado do rosto. Deixa um espaço entre os dois círculos.
 2. Abre a mão. Passa as pontas dos dedos de lado pelo centro de um dos portais e volta devagar. O portal maior amplia a mão que entra pelo menor. Funciona nos dois sentidos, uma mão de cada vez. Começa com o fundo azul atrás da mão. Se o braço passar por cima do rosto, a câmera não tem como ver o que ficou escondido.
@@ -16,11 +20,20 @@ A fonte **Portais** fica logo abaixo da Cortina nas cenas Conversa e Jogo. O pai
 
 Na pasta do projeto, confere a coleção com `python3 brand/twitch/obs.py --apply --dry-run`. Com OBS fechado, `python3 brand/twitch/obs.py --apply` atualiza a coleção. Ao reabrir, mantém o painel Filtros conectado. Testa nas duas cenas antes da live.
 
+## Desempenho
+
+O Windows levou 38 s pra montar o shader antigo, com todas as páginas do OBS paradas. Regras pra não voltar a isso:
+
+- Um shader por destino, montado com `compileAsync` antes de precisar. Nada é desenhado com ele até ficar pronto, e a viagem espera.
+- O ruído vem de uma tabela (`ruido.js`) e a lista de raios vem do JS (`relampagos.js`). O shader só percorre a lista.
+- Dentro de laço, textura só com `textureLod`.
+- Parado, o filtro não desenha nada além do rastro.
+
 Testes sem câmera com `node --test scripts/portais.test.mjs`.
 
 ## Portais dos heróis
 
-No painel Filtros, em Efeitos, liga **Aleatório**. Cada viagem revela um dos seis poderes, sem repetir o último. O destino fica preparado em segredo antes do gesto. Um desenho interrompido ou um giro pro vazio não gasta o sorteio. Pra ensaiar um poder específico, escolhe o nome dele no painel. Trocar de filtro encerra a viagem.
+No painel Filtros, em Efeitos, liga **Aleatório**. Cada viagem revela um dos seis poderes, sem repetir o último. O destino fica preparado em segredo antes do gesto. Um desenho interrompido ou um giro pro vazio não gasta o sorteio. Pra ensaiar um poder específico, escolhe o nome dele na demo. Trocar de filtro encerra a viagem.
 
 | Filtro | Destino | Poder |
 | --- | --- | --- |

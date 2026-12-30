@@ -1,0 +1,68 @@
+{
+ "urso": {
+  "batidas": 8,
+  "dur": 3.625,
+  "fase": 0.18
+ },
+ "twist": {
+  "batidas": 8,
+  "dur": 3.167,
+  "fase": 0.141
+ },
+ "repolho": {
+  "batidas": 8,
+  "dur": 4.083,
+  "fase": 0.213
+ },
+ "remada": {
+  "batidas": 8,
+  "dur": 4.833,
+  "fase": 0.511
+ },
+ "egipcia": {
+  "batidas": 8,
+  "dur": 5.208,
+  "fase": 0.246
+ },
+ "mergulho": {
+  "batidas": 8,
+  "dur": 3.625,
+  "fase": 0.119
+ },
+ "nuca": {
+  "batidas": 8,
+  "dur": 4.833,
+  "fase": 0.1
+ },
+ "galinha": {
+  "batidas": 16,
+  "dur": 6.75,
+  "fase": 0.032
+ },
+ "lambada": {
+  "batidas": 8,
+  "dur": 3.75,
+  "fase": 0.224
+ },
+ "salsa_giro": {
+  "batidas": 8,
+  "dur": 5.167,
+  "fase": 0.347
+ },
+ "pirueta": {
+  "batidas": 0,
+  "dur": 4.583
+ },
+ "quebrada": {
+  "batidas": 0,
+  "dur": 9.417
+ },
+ "cabeca": {
+  "batidas": 0,
+  "dur": 5.958
+ },
+ "chutao": {
+  "batidas": 0,
+  "dur": 3.583
+ }
+}

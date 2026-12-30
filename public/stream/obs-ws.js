@@ -1,6 +1,7 @@
-// A small obs-websocket v5 client for the docks that only need to send requests (no events): it connects to OBS on
-// this PC with the password in the dock's URL (`#obs=`, put there by brand/twitch/obs.py), reconnects on its own and
-// answers each request with its responseData, or null when OBS refused it or isn't there.
+// A small obs-websocket v5 client: it connects to OBS on this PC with the password in the dock's URL (`#obs=`, put there
+// by brand/twitch/obs.py; or a function that reads it at each try), reconnects on its own and answers each request with
+// its responseData, or null when OBS refused it or isn't there. `eventos` (obs-websocket's subscription bits, none by
+// default) and `aoEvento(tipo, dados)` hear OBS's events.
 //
 //   const obs = conectarObs(senha, { aoMudar: (pronto) => … })
 //   await obs.pedir("SetSceneItemEnabled", { … })
@@ -9,7 +10,7 @@
 
 const sha256 = async (texto) => btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)))))
 
-export function conectarObs(senha, { aoMudar = () => {} } = {}) {
+export function conectarObs(senha, { aoMudar = () => {}, eventos = 0, aoEvento = () => {} } = {}) {
   let ws = null
   let pronto = false
   let n = 0
@@ -20,12 +21,14 @@ export function conectarObs(senha, { aoMudar = () => {} } = {}) {
     ws.onmessage = async ({ data }) => {
       const { op, d } = JSON.parse(data)
       if (op === 0) {
-        const identify = { rpcVersion: 1, eventSubscriptions: 0 }
-        if (d.authentication) identify.authentication = await sha256((await sha256((senha ?? "") + d.authentication.salt)) + d.authentication.challenge)
+        const identify = { rpcVersion: 1, eventSubscriptions: eventos }
+        if (d.authentication) identify.authentication = await sha256((await sha256(((typeof senha === "function" ? senha() : senha) ?? "") + d.authentication.salt)) + d.authentication.challenge)
         ws.send(JSON.stringify({ op: 1, d: identify }))
       } else if (op === 2) {
         pronto = true
         aoMudar(true)
+      } else if (op === 5) {
+        aoEvento(d.eventType, d.eventData)
       } else if (op === 7) {
         esperando.get(d.requestId)?.(d.requestStatus.result ? (d.responseData ?? {}) : null)
         esperando.delete(d.requestId)

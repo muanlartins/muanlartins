@@ -36,7 +36,8 @@
       buffer a moment after each, and the camera filters' server on
       localhost:8126 (scripts/lances.py) hears what the play was.
       Goals and our saves go to the crowd (torcida.html) as they happen, and
-      whether the narrator speaks on goals (off until switched on: it tires).
+      his matches to Galvão, the AI commentator (set in the "Controle das cenas"
+      dock's Galvão tab).
       When a match ends it cuts to Conversa, and back to the game scene when the
       next one loads ("Trocar de cena sozinho").
 
@@ -319,7 +320,6 @@
   <body>
     <p class="status"><span id="game">Rocket League</span><span id="val">Valorant</span><span id="obs">OBS</span><span id="air" hidden></span><span id="hold" class="on" hidden>Troca de cena esperando o Pix</span><span id="site"></span></p>
     <p class="twin" id="twin" hidden>Outra cópia deste painel está aberta (no navegador?). Feche uma: as duas mandam placar e gols para a live.</p>
-    <label class="check"><input type="checkbox" id="narrador" /> Galvão narrando os gols</label>
     <label class="check"><input type="checkbox" id="legenda" /> Legendas ao vivo</label>
     <p class="row idiomas" id="idiomas" title="Idiomas diferentes: a legenda é traduzida (um pouco mais de atraso e de GPU)">
       <label>Falo <select id="legenda-fala"><option value="pt">Português</option><option value="en">Inglês</option></select></label>
@@ -423,7 +423,7 @@
       // ?demo plays fake matches into its own storage, so the real sessions stay untouched.
       const KEY = params.has("demo") ? "partidas:demo" : "partidas:v1"
       const state = Object.assign(
-        { mode: "3v3", ranks: {}, sessions: [], jogo: "rocket-league", val: { sessions: [], tier: null, rr: null }, show: true, estatisticas: true, autoScene: true, narrador: false, legenda: true, legendaFala: "pt", legendaEm: "pt", me: null, obsPassword: "", token: "" },
+        { mode: "3v3", ranks: {}, sessions: [], jogo: "rocket-league", val: { sessions: [], tier: null, rr: null }, show: true, estatisticas: true, autoScene: true, legenda: true, legendaFala: "pt", legendaEm: "pt", me: null, obsPassword: "", token: "" },
         JSON.parse(localStorage.getItem(KEY) || "{}"),
       )
       const save = () => localStorage.setItem(KEY, JSON.stringify(state))
@@ -524,7 +524,6 @@
         $("show").checked = state.show
         $("estatisticas").checked = state.estatisticas
         $("auto-scene").checked = state.autoScene
-        $("narrador").checked = state.narrador
         $("legenda").checked = state.legenda
         $("idiomas").hidden = !state.legenda
         $("legenda-fala").value = state.legendaFala
@@ -732,7 +731,6 @@
       $("show").onchange = () => ((state.show = $("show").checked), save(), render())
       $("estatisticas").onchange = () => ((state.estatisticas = $("estatisticas").checked), save(), render())
       $("auto-scene").onchange = () => ((state.autoScene = $("auto-scene").checked), save())
-      $("narrador").onchange = () => ((state.narrador = $("narrador").checked), save(), broadcast())
       $("legenda").onchange = () => ((state.legenda = $("legenda").checked), ($("idiomas").hidden = !state.legenda), save(), broadcast())
       // The captions' languages: what Luan speaks, what the stand shows; when they differ, legenda.py translates
       // (its LANGUAGES lists the codes it takes).
@@ -758,6 +756,30 @@
       const finished = new Set()
       const playerKey = (p) => p.PrimaryId || p.Name
 
+      const gravados = new Set() // the matches seen again from Match History (ReplayCreated)
+      /** What a replay put on the pages before it was known for one. */
+      function largarGravacao() {
+        climaDaTorcida(null)
+        if (naTela?.partida === match.guid && !naTela.fim) (naTela = null), emitirNaTela()
+        match = null
+      }
+      /**
+       * Whether a recording is playing, for a replay whose ReplayCreated the dock missed (it opened later): the game says
+       * bReplay in a goal's replay and in a saved one, and only the goal's comes between GoalReplayStart and
+       * GoalReplayEnd. It's asked at each update, never settled for the match: a dock opened in the middle of a goal's
+       * replay is back at the next kickoff. The 2 s are for an update still on its way when a goal's replay ends.
+       */
+      function passaGravacao(event, data) {
+        if (event === "GoalReplayStart") match.replayDeGol = true
+        else if (event === "GoalReplayEnd") (match.replayDeGol = false), (match.fimDoReplay = Date.now())
+        else if (event === "UpdateState" && data.Game) {
+          const antes = match.gravacao
+          match.gravacao = !!data.Game.bReplay && !match.replayDeGol && Date.now() - (match.fimDoReplay ?? 0) > 2000
+          if (match.gravacao && !antes) (match.inPlay = false), climaDaTorcida(null)
+        }
+        return !!match.gravacao
+      }
+
       function onGame(raw) {
         let message
         try {
@@ -769,10 +791,29 @@
         let data = message.Data || {}
         if (typeof data === "string") data = JSON.parse(data)
         const guid = data.MatchGuid
-        if (guid && finished.has(guid)) return
+        // Only the match being played counts. Offline (free play, a training pack) nothing carries a match's id, and those
+        // messages went to the last online match, still here with its opponents: every reset of the car in a training pack
+        // was a goal for the stand, with its song and a clip (Luan, 2026-12-29).
+        if (!guid && event !== "MatchDestroyed") return
+        // A replay opened from Match History plays its match again, goals and end included, under that match's id: on
+        // 2026-12-29 they became 29 of the day's plays and two ranked losses.
+        if (event === "ReplayCreated") {
+          gravados.add(guid)
+          if (match?.guid === guid) largarGravacao()
+          return
+        }
+        if (guid && gravados.has(guid)) return
+        if (guid && finished.has(guid)) {
+          if (event === "MatchDestroyed" && match?.guid === guid) match = null
+          return
+        }
         if (guid && (!match || match.guid !== guid)) {
           match = { guid, votes: {}, players: [], roster: {}, teams: [], started: false, start: null, log: [] }
           backToGame()
+        }
+        if (match && passaGravacao(event, data)) {
+          if (event === "MatchDestroyed") match = null
+          return
         }
 
         if (event === "UpdateState" && match) {
@@ -785,6 +826,7 @@
           if (Array.isArray(game.Teams)) match.teams = game.Teams
           if (Number(game.PlaylistId) > 0) match.playlist = Number(game.PlaylistId)
           match.overtime = !!game.bOvertime
+          match.tempo = game.TimeSeconds
           const target = game.bHasTarget && !game.bReplay && game.Target
           const seen = target && match.players.find((p) => p.Name === target.Name && p.TeamNum === target.TeamNum)
           if (seen) match.votes[playerKey(seen)] = (match.votes[playerKey(seen)] || 0) + 1
@@ -804,6 +846,7 @@
             if (event === "RoundStarted") {
               note("kickoff")
               match.inPlay = true
+              contarAoGalvao()
             }
             if (privada()) campeonato(event === "CountdownBegin" ? "contagem" : "rodada")
           }
@@ -812,6 +855,7 @@
           if (privada()) campeonato("fim", { vencedor: data.WinnerTeamNum ?? null })
           paraOSorteio()
           note("end")
+          fimAoGalvao(data.WinnerTeamNum)
           finish(data.WinnerTeamNum)
           fimDaPartida()
           cutToTalk()
@@ -821,7 +865,7 @@
           if (privada()) campeonato("pausa", { ligado: event === "MatchPaused" })
         } else if (event === "MatchDestroyed" && match) {
           // Leaving a ranked match before it ends counts as a loss in the game, so it does here too.
-          if (match.started && RANKED.has(match.playlist)) finish(null)
+          if (match.started && RANKED.has(match.playlist) && !finished.has(match.guid)) finish(null)
           // A match left before its end leaves the screen; one that ended stays, for Conversa.
           if (naTela?.partida === match.guid && !naTela.fim) naTela = null
           match = null
@@ -829,6 +873,7 @@
           logEvent(event, data)
           // Before cheer(), which takes the goal's "ball in play" for a match he plays.
           if (privada()) lanceDoCampeonato(event, data)
+          lanceAoGalvao(event, data)
           cheer(event, data)
           if (event === "BallHit") aereo(data)
           if (event === "StatfeedEvent" && data.EventName === "MVP" && ehEu(data.MainTarget)) (match.mvp = true), mostrarPartida()
@@ -1342,7 +1387,6 @@
         emit("muanlartins-partidas", detail)
         if (naTela) emitirNaTela()
         emit("muanlartins-numeros", numerosDaLive())
-        emit("muanlartins-torcida", { tipo: "narrador", ligado: state.narrador })
         emit("muanlartins-torcida", { tipo: "legenda", ligado: state.legenda, fala: state.legendaFala, em: state.legendaEm })
         // The stand credits Σ only while the stream is on.
         request("GetStreamStatus").then((r) => r && emit("muanlartins-torcida", { tipo: "noar", ligado: r.outputActive }))
@@ -1361,6 +1405,120 @@
       function emitirNaTela() {
         emit("muanlartins-estatisticas", { dados: JSON.stringify({ ...naTela, mostrar: state.estatisticas }) })
       }
+      // --- Galvão, the AI commentator (scripts/comentarista/servidor.mjs, 2026-12-30) --------------------------------
+      // It sees a match by a small picture of it a second. The viewers' matches it hears of from the Campeonato scene
+      // (comentarista.js); his own online ones, ranked or casual, from here. What it may do is set in the Galvão tab of
+      // the "Controle das cenas" dock, kept by the service. No stranger's name is told to it but to be kept from saying it.
+      const COMENTARISTA = params.get("comentarista") ?? "http://127.0.0.1:8809"
+      let galvao = null // its settings, null while it isn't running
+      async function verGalvao() {
+        galvao = params.has("demo") || COMENTARISTA === "0" ? null : await fetch(COMENTARISTA, { signal: AbortSignal.timeout(2000) }).then((r) => r.json()).then((e) => e.ajustes ?? null, () => null)
+      }
+      verGalvao()
+      setInterval(verGalvao, 4000)
+      const aoGalvao = (dado) =>
+        fetch(`${COMENTARISTA}/evento`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modo: "partidas", ...dado }), signal: AbortSignal.timeout(3000) })
+          .then((r) => (r.status === 200 ? r.json() : null))
+          .catch(() => null)
+      /** An online match he plays against someone, with him to be heard on it. */
+      function minha() {
+        if (!galvao || galvao.partidas === "nao" || !match?.playlist || match.playlist === 6 || !match.players.length) return false
+        if (galvao.soNaLive && !onAir(state.sessions.at(-1))) return false
+        const eu = me()
+        return !!eu && Object.values(match.roster).some((p) => p.TeamNum !== eu.TeamNum)
+      }
+      const papel = (p) => {
+        if (!p?.Name) return null
+        if (ehEu(p)) return "Luan"
+        return allies.get(String(p.Name).toLowerCase()) ?? (p.TeamNum === me()?.TeamNum ? "o parceiro" : "o adversário")
+      }
+      const dele = (p) => `de ${papel(p)}`.replace(/^de o /, "do ").replace(/^de Luan/, "do Luan")
+      const placarMeu = () => {
+        const eu = me().TeamNum
+        const gols = (n) => match.teams.find((t) => t.TeamNum === n)?.Score ?? 0
+        return [gols(eu), gols(1 - eu)]
+      }
+      const contagem = (n, um, varios) => (n ? `${n} ${n === 1 ? um : varios}` : null)
+      const doDia = (m) => {
+        const fez = [contagem(m.me?.goals, "gol", "gols"), contagem(m.me?.saves, "defesa", "defesas")].filter(Boolean).join(" e ")
+        return `${m.result === "win" ? "vitória" : m.left ? "saiu antes do fim" : "derrota"} por ${m.score[0]} a ${m.score[1]} no ${m.mode}${fez ? ` (Luan: ${fez})` : ""}`
+      }
+      function jogoDoGalvao() {
+        const eu = me()
+        const outros = Object.values(match.roster).filter((p) => !ehEu(p))
+        const comigo = outros.filter((p) => p.TeamNum === eu.TeamNum)
+        const amigos = comigo.map((p) => allies.get(String(p.Name).toLowerCase())).filter(Boolean)
+        const modo = PLAYLISTS[match.playlist] ?? "partida"
+        const hoje = (state.sessions.at(-1)?.matches ?? []).filter((m) => m.id !== match.guid && Date.now() - Date.parse(m.at) < 12 * 3600_000)
+        let seguidas = 0
+        while (seguidas < hoje.length && hoje.at(-1 - seguidas).result === hoje.at(-1).result) seguidas++
+        const contexto = [
+          `[Partida] Luan joga ${modo}${RANKED.has(match.playlist) ? ", ranqueada" : ""}.${amigos.length ? ` Do lado dele, da torcida: ${amigos.join(", ")}.` : ""}${state.ranks[modo] ? ` Rank dele: ${state.ranks[modo]}.` : ""}`,
+          hoje.length ? `[O dia dele] ${hoje.slice(-8).map(doDia).join("; ")}.${seguidas > 1 ? ` São ${seguidas} ${hoje.at(-1).result === "win" ? "vitórias" : "derrotas"} seguidas.` : ""}` : "[O dia dele] É a primeira partida.",
+        ].join("\n")
+        const papeis = Object.fromEntries(outros.filter((p) => !allies.has(String(p.Name).toLowerCase())).map((p) => [p.Name, papel(p)]))
+        return { tipo: "jogo", partida: match.guid, jogadores: ["Luan"], papeis: { ...papeis, [eu.Name]: "o Luan" }, contexto, comecando: !match.start || (!match.inPlay && placarMeu().every((x) => !x)) }
+      }
+      let ultimaMinha = null // the last match of his told, for the talk after it
+      let cenaDoGalvao = null
+      let contandoAoGalvao = false
+      async function contarAoGalvao() {
+        if (contandoAoGalvao) return
+        contandoAoGalvao = true
+        try {
+          const viva = minha() && !finished.has(match.guid)
+          if (!viva && !(galvao && ultimaMinha && Date.now() - ultimaMinha.em < 10 * 60_000)) return
+          cenaDoGalvao = (await request("GetCurrentProgramScene"))?.sceneName ?? null
+          const pode = GAME_SCENES.includes(cenaDoGalvao) || cenaDoGalvao === TALK_SCENE
+          if (!viva || !match) return void aoGalvao({ tipo: "estado", partida: ultimaMinha.partida, acabou: true, bola: false, pode, agora: "Entre uma partida e outra, na conversa com o chat." })
+          ultimaMinha = { partida: match.guid, em: Date.now() }
+          const [nos, eles] = placarMeu()
+          const falta = Number.isFinite(match.tempo) && !match.overtime ? `, faltam ${Math.floor(match.tempo / 60)}:${String(Math.floor(match.tempo % 60)).padStart(2, "0")}` : ""
+          const r = await aoGalvao({ tipo: "estado", partida: match.guid, bola: !!match.inPlay, pode, placar: [nos, eles], agora: `Time do Luan ${nos} a ${eles}${match.overtime ? ", prorrogação" : falta}.` })
+          if (r?.conte && match) await aoGalvao({ ...jogoDoGalvao(), pode })
+        } finally {
+          contandoAoGalvao = false
+        }
+      }
+      setInterval(contarAoGalvao, 1000)
+      /** Before cheer(), which takes the goal's "ball in play". */
+      function lanceAoGalvao(event, data) {
+        if (!minha()) return
+        if (event === "GoalScored" && match.inPlay && data.Scorer) {
+          const de = ehEu(data.Scorer) ? "eu" : data.Scorer.TeamNum === me().TeamNum ? "nosso" : "deles"
+          const passe = data.Assister?.Name ? dele(data.Assister) : null
+          const v = kmh(data.GoalSpeed)
+          aoGalvao({ tipo: "gol", de, nome: "Luan", texto: `GOL ${dele(data.Scorer)}${de === "deles" ? ", contra o time do Luan" : ""}${passe ? `, passe ${passe}` : ""}${v ? `, a ${v} km/h` : ""}.` })
+        } else if (event === "StatfeedEvent" && ehEu(data.MainTarget) && ["Save", "EpicSave"].includes(data.EventName))
+          aoGalvao({ tipo: "lance", texto: `${data.EventName === "EpicSave" ? "Defesa épica" : "Defesa"} do Luan.` })
+        else if (event === "StatfeedEvent" && data.EventName === "Demolish" && (ehEu(data.MainTarget) || ehEu(data.SecondaryTarget)))
+          aoGalvao({ tipo: "nota", texto: `${papel(data.MainTarget)} demoliu ${papel(data.SecondaryTarget)}.` })
+        else if (event === "CrossbarHit" && ehEu(data.BallLastTouch?.Player)) aoGalvao({ tipo: "nota", texto: "Bola do Luan na trave." })
+      }
+      function fimAoGalvao(vencedor) {
+        if (!minha()) return
+        const [nos, eles] = placarMeu()
+        const resumo = `${vencedor === me().TeamNum ? "vitória" : "derrota"} do Luan por ${nos} a ${eles}`
+        const eu = me()
+        aoGalvao({ tipo: "fim", placar: [nos, eles], resumo, texto: `Fim de jogo: ${resumo}. Luan fez ${eu.Goals ?? 0} gol(s) e ${eu.Saves ?? 0} defesa(s).` })
+      }
+
+      let olhando = false
+      async function olhar() {
+        if (olhando || !galvao || !obsReady || !match || finished.has(match.guid)) return
+        const fonte = privada() ? galvao.campeonato !== "nao" && "Campeonato" : minha() && GAME_SCENES.includes(cenaDoGalvao) && "Rocket League"
+        if (!fonte) return
+        olhando = true
+        try {
+          if (privada() && (await request("GetCurrentProgramScene"))?.sceneName !== "Campeonato") return
+          const r = await request("GetSourceScreenshot", { sourceName: fonte, imageFormat: "jpg", imageWidth: 640, imageHeight: 360, imageCompressionQuality: 70 })
+          if (r?.imageData) await fetch(`${COMENTARISTA}/quadro`, { method: "POST", body: r.imageData, signal: AbortSignal.timeout(3000) })
+        } catch {
+        } finally {
+          olhando = false
+        }
+      }
+      setInterval(olhar, 1000)
       // Overlays that load later (a scene switch, OBS starting) get the state within a few seconds.
       setInterval(broadcast, 5000)
 

@@ -131,14 +131,25 @@ export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
   const partida = s.formato.tipo === "partida"
   const time = (t) => `**${simples(s.times[t].nome)}**`
   const quem = (l) => (mencoes[l] ? `<@${mencoes[l]}>` : simples(s.nomes?.[l] ?? l))
-  const linhas = [`🎲 **Sorteio da live: ${partida ? `${tam}v${tam}` : `torneio de ${tam}v${tam}, ${s.times.length} times`}**`, ""]
+  const linhas = [`🎲 **Sorteio da live: ${partida ? `${tam}v${tam}` : (s.formato.descricao ?? `torneio de ${tam}v${tam}, ${s.times.length} times`)}**`, ""]
   s.times.forEach((t, i) => {
-    const gente = tam > 1 || mencoes[t.logins[0]] ? `: ${t.logins.map(quem).join(", ")}` : ""
+    // A rodízio's pairs, made for its matches: its people are the teams of one before them.
+    if (t.dupla) return
+    const gente = t.logins.length > 1 || (tam > 1 && s.formato.estilo !== "rodizio") || mencoes[t.logins[0]] ? `: ${t.logins.map(quem).join(", ")}` : ""
     linhas.push(`${coracao(t.cor)} ${time(i)}${gente}`)
   })
   const rodadas = Math.max(...s.partidas.map((p) => p.rodada)) + 1
   const etapa = (r) => ["Final", "Semifinal", "Quartas"][rodadas - 1 - r] ?? `Rodada ${r + 1}`
-  const jogos = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
+  const prontos = s.partidas.filter((p) => !p.bye && p.a !== null && p.b !== null)
+  // A table's formats have more matches than fit a message: the classification, and only the latest and the next ones.
+  const primeiro = prontos.findIndex((p) => p.vencedor === null)
+  const desde = Math.max(0, Math.min((primeiro < 0 ? prontos.length : primeiro) - 3, prontos.length - 8))
+  const jogos = prontos.length > 10 ? prontos.slice(desde, desde + 8) : prontos
+  if (s.tabela && prontos.some((p) => p.vencedor !== null))
+    for (const { grupo, linhas: ls } of s.tabela) {
+      linhas.push("", `**${grupo ? `Grupo ${grupo}` : "Classificação"}**`)
+      ls.forEach((x, i) => linhas.push(`${i + 1}º ${simples(s.times[x.time].nome)}: ${x.v} V, ${x.d} D`))
+    }
   // The score (2026-12-04): a game's goals, or a series' games won, the winner's first once there's one.
   const placar = (p) => {
     const g = p.jogos ?? []
@@ -153,12 +164,14 @@ export function mensagemDoSorteio(s, mencoes = {}, sigmaVitoria = 5) {
     for (const p of jogos) {
       const perdeu = p.vencedor === p.a ? p.b : p.a
       const linha = p.vencedor === null ? `${time(p.a)} × ${time(p.b)}` : `${time(p.vencedor)} ✅ venceu ${simples(s.times[perdeu].nome)}`
-      linhas.push(`${partida ? "" : `${p.terceiro ? "3º lugar" : etapa(p.rodada)}: `}${linha}${placar(p)}`)
+      linhas.push(`${partida ? "" : `${p.terceiro ? "3º lugar" : (p.nome ?? etapa(p.rodada))}: `}${linha}${placar(p)}`)
     }
   }
-  if (s.campeao !== null && s.campeao !== undefined) linhas.push("", `🏆 ${time(s.campeao)} ${partida ? "venceu!" : "é campeão!"}`)
-  linhas.push("", `Cada vitória vale ${sigmaVitoria} Σ. Quer jogar a próxima? Manda /jogar aqui ou !jogar no chat da live.`)
-  return linhas.join("\n").slice(0, 2000)
+  const campeao = s.campeao !== null && s.campeao !== undefined ? `\n\n🏆 ${time(s.campeao)} ${partida ? "venceu!" : "é campeão!"}` : ""
+  const fim = `${campeao}\n\nCada vitória vale ${sigmaVitoria} Σ. Quer jogar a próxima? Manda /jogar aqui ou !jogar no chat da live.`
+  // Whole lines within Discord's 2000 characters, the champion and the invitation always there.
+  while (linhas.join("\n").length + fim.length > 2000) linhas.pop()
+  return linhas.join("\n") + fim
 }
 
 /**

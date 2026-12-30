@@ -552,6 +552,7 @@
         <p class="eyebrow" id="abertura-dia"></p>
         <h1>Os melhores de hoje</h1>
         <p class="linha" id="abertura-linha"></p>
+        <div class="carregando" id="carregando"><span>Carregando as jogadas</span><i></i></div>
       </section>
       <section class="rotulo" id="rotulo">
         <div class="contagem" id="contagem"></div>
@@ -687,14 +688,19 @@
       }
 
       async function atoJogadas() {
-        const lista = await buscarLances()
+        // The opening waits for the plays on screen, with the loading bar under it until the first one is ready.
+        const busca = buscarLances()
+        const rapida = await Promise.race([busca, espera(400)])
+        if (rapida && !rapida.length) return
+        $("abertura-dia").textContent = `Fim de live · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: TZ }).format(new Date())}`
+        ato("abertura")
+        const lendo = espera(3200)
+        const lista = await busca
         if (!lista.length) return
         const opcoes = { volume: VOLUME, velocidade: VELOCIDADE, segundos: SEGUNDOS_LANCE }
         let pronto = j.carregar(lista[0], opcoes)
-        $("abertura-dia").textContent = `Fim de live · ${new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long", timeZone: TZ }).format(new Date())}`
         $("abertura-linha").innerHTML = `${lista.length} ${lista.length === 1 ? "lance" : "lances"} <span class="accent">· os meus</span>`
-        ato("abertura")
-        await espera(3200)
+        await Promise.all([lendo, pronto.then(() => $("carregando").classList.add("pronto"))])
         const limite = performance.now() + 75_000
         let mostrados = 0
         for (let i = 0; i < lista.length && performance.now() < limite; i++) {

@@ -1,4 +1,4 @@
-import { Moon, Popcorn, Ticket, Toilet, CupSoda, Hamburger, Pizza, type LucideIcon } from "lucide-react"
+import { Beer, Citrus, Fish, Martini, Moon, Popcorn, Ticket, Toilet, CupSoda, Hamburger, Pizza, Volleyball, type LucideIcon } from "lucide-react"
 import { CommandName } from "@/components/site/channel/command-name"
 import { cardClass } from "@/components/site/ui"
 import type { Command } from "@/lib/commands"
@@ -10,6 +10,11 @@ const ICONS: Record<string, LucideIcon> = {
   "!hamburguer": Hamburger,
   "!refri": CupSoda,
   "!pizza": Pizza,
+  "!sushi": Fish,
+  "!suco": Citrus,
+  "!cerveja": Beer,
+  "!brinde": Martini,
+  "!bola": Volleyball,
   "!banheiro": Toilet,
   "!soneca": Moon,
 }

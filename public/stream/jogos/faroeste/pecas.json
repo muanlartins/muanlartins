@@ -1,0 +1,66 @@
+[
+ {
+  "id": "chapeu-de-vaqueiro",
+  "slot": "chapeu",
+  "nome": "Chapéu de vaqueiro",
+  "arquivo": "chapeu-de-vaqueiro.glb",
+  "cores": [
+   "#8a5a34",
+   "#3b2416",
+   "#ffc94d"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "aperta",
+   "minimo": 1.1
+  },
+  "padrao": false
+ },
+ {
+  "id": "chapeu-de-vaqueiro-alto",
+  "slot": "orelhas",
+  "nome": "Chapéu de vaqueiro (alto)",
+  "arquivo": "chapeu-de-vaqueiro-alto.glb",
+  "cores": [
+   "#8a5a34",
+   "#3b2416",
+   "#ffc94d"
+  ],
+  "encaixe": {
+   "ponto": "topo",
+   "cabelo": "pousa"
+  },
+  "padrao": false
+ },
+ {
+  "id": "coldre",
+  "slot": "cintura",
+  "nome": "Cinto com coldre",
+  "arquivo": "coldre.glb",
+  "cores": [
+   "#6b3f22",
+   "#ffc94d",
+   "#c9d2ea"
+  ],
+  "encaixe": {
+   "ponto": "cintura"
+  },
+  "padrao": false
+ },
+ {
+  "id": "revolver",
+  "slot": "mao",
+  "nome": "Revólver",
+  "arquivo": "revolver.glb",
+  "cores": [
+   "#c9d2ea",
+   "#5b341c",
+   "#ffc94d"
+  ],
+  "encaixe": {
+   "ponto": "maoE"
+  },
+  "padrao": false,
+  "pegada": "punho"
+ }
+]

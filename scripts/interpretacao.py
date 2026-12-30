@@ -64,6 +64,25 @@ TONS = {
         dict(ritmo=0, tom=4, alcance=1.7, segura=2.0, arco=1, vibra=0.3, forca=2, brilho=3, pausa=0.4),
         dict(ritmo=-2, tom=3, alcance=1.7, sobe=2, segura=2.2, arco=1.5, vibra=0.3, forca=2, brilho=3),
     ],
+    # The AI commentator's (scripts/comentarista/), for one line in every two or three (Luan, 2026-12-30: the podium's odd
+    # "é campeão" was what made people laugh): the last phrase is the one stretched, by planos().
+    "gol": [{**GRITO, "dura": 1.3, "tom": 7}, dict(ritmo=0, tom=4.5, alcance=1.5, sobe=1, segura=1.7, arco=1.5, vibra=0.25, forca=4, brilho=4)],  # the name, said
+    "grito": [
+        dict(ritmo=8, tom=3.5, alcance=1.6, sobe=2, segura=1.3, forca=1, brilho=2, pausa=0.12),
+        {**GRITO, "ritmo": 6, "dura": 1.4, "tom": 7.5, "arco": 3.5, "vibra": 0.6, "forca": 5, "brilho": 6},
+    ],
+    "indignado": [
+        dict(ritmo=10, tom=2, alcance=2.0, sobe=4, segura=1.4, forca=1, brilho=3, pausa=0.12),
+        dict(ritmo=4, tom=6, alcance=2.1, sobe=3, segura=2.6, dura=0.7, arco=-3, vibra=0.3, forca=4, brilho=5),
+    ],
+    "choro": [
+        dict(ritmo=-8, tom=1.5, alcance=1.5, sobe=-2, segura=1.8, arco=-1.5, vibra=0.7, forca=-2, pausa=0.3),
+        dict(ritmo=-12, tom=3.5, alcance=1.6, sobe=-3, segura=3, dura=1.1, arco=-3, vibra=1.1, forca=0, brilho=1),
+    ],
+    "deboche": [
+        dict(ritmo=2, tom=1, alcance=2.4, sobe=3, segura=1.8, arco=3, forca=0, brilho=1, pausa=0.15),
+        dict(ritmo=-4, tom=4, alcance=2.4, sobe=-2, segura=3, dura=0.9, arco=4, vibra=0.4, forca=2, brilho=2),
+    ],
 }
 # a phrase after these is a shout or a name whatever its place
 CAMPEAO = re.compile(r"campe(ão|ões)", re.I)
@@ -110,6 +129,8 @@ def planos(tom: str, lista: list[str]) -> list[dict]:
             j = jeitos[0] if not gritos or i < gritos[0] else jeitos[3] if i not in gritos else jeitos[2 if i == gritos[-1] else 1]
         elif tom == "medalhas" and len(lista) > 1:
             j = jeitos[1 if i == len(lista) - 1 else 0]
+        elif tom in ("grito", "indignado", "choro", "deboche"):
+            j = jeitos[1 if i == len(lista) - 1 else 0]
         elif tom == "final" and i == len(lista) - 1:
             j = jeitos[1]
         out.append({**BASE, **j})
@@ -128,17 +149,47 @@ def oxitona(palavra: str) -> bool:
     return bool(re.search(r"([iu]s?|[lrzxn]|hm|im|um|[aeo][iu]s?)$", p)) or not re.search(r"[aeiou].*[aeiou]", p)
 
 
-async def ler(texto: str, ritmo: int, destino: Path) -> list[tuple[float, float, str]]:
+ANTONIO, FRANCISCA = "pt-BR-AntonioNeural", "pt-BR-FranciscaNeural"
+# Who's asked to read a phrase and how many seconds in, the first to finish taking it. Microsoft's Antonio goes through
+# spells of taking 12 s or hanging up with no audio (2026-12-29: half the podium's lines never came on the live) while
+# Francisca always answers in about 2 s: she covers for him, brought down to his pitch, and RVC makes both Galvão.
+LEITORES = ((0, ANTONIO), (2, ANTONIO), (3.5, FRANCISCA), (7, FRANCISCA))
+DESCE = 8  # semitones from her pitch to his
+PRAZO = 16
+
+
+async def ler(texto: str, ritmo: int, destino: Path) -> tuple[list[tuple[float, float, str]], bool]:
+    """edge-tts's reading of the phrase into `destino`: its words, each with its times, and whether Francisca read it."""
     import edge_tts
 
-    palavras = []
-    with open(destino, "wb") as f:
-        async for c in edge_tts.Communicate(texto, "pt-BR-AntonioNeural", rate=f"{ritmo:+d}%", boundary="WordBoundary").stream():
+    async def tentar(espera: float, quem: str):
+        await asyncio.sleep(espera)
+        som, palavras = bytearray(), []
+        async for c in edge_tts.Communicate(texto, quem, rate=f"{ritmo:+d}%", boundary="WordBoundary").stream():
             if c["type"] == "audio":
-                f.write(c["data"])
+                som += c["data"]
             elif c["type"] == "WordBoundary":
                 palavras.append((c["offset"] / 1e7, (c["offset"] + c["duration"]) / 1e7, c["text"]))
-    return palavras
+        return bytes(som), palavras, quem == FRANCISCA
+
+    tarefas = [asyncio.create_task(tentar(*x)) for x in LEITORES]
+    erro = None
+    try:
+        for feita in asyncio.as_completed(tarefas, timeout=PRAZO):
+            try:
+                som, palavras, reserva = await feita
+            except asyncio.TimeoutError:
+                raise
+            except Exception as e:
+                erro = e
+                continue
+            destino.write_bytes(som)
+            return palavras, reserva
+        raise erro
+    finally:
+        for t in tarefas:
+            t.cancel()
+        await asyncio.gather(*tarefas, return_exceptions=True)
 
 
 def vogal(f0: np.ndarray, energia: np.ndarray, passo: float, de: float, ate: float, fim: bool) -> tuple[float, float] | None:
@@ -161,13 +212,14 @@ def vogal(f0: np.ndarray, energia: np.ndarray, passo: float, de: float, ate: flo
     return (i * passo, (k + 1) * passo) if (k - i) * passo > 0.04 else None
 
 
-def interpretar(som, palavras: list, p: dict):
-    """One phrase, performed: Praat's overlap-add with a pitch and a length of ours."""
+def interpretar(som, palavras: list, p: dict, desce: float = 0):
+    """One phrase, performed: Praat's overlap-add with a pitch and a length of ours (`desce` semitones under its reader's)."""
     from parselmouth.praat import call
 
     passo = 0.005
+    teto = 550 if desce else 350  # a woman's reading goes higher
     dur = som.get_total_duration()
-    f0 = som.to_pitch_ac(time_step=passo, pitch_floor=65, pitch_ceiling=350)
+    f0 = som.to_pitch_ac(time_step=passo, pitch_floor=65, pitch_ceiling=teto)
     tempos = np.arange(int(dur / passo)) * passo
     hz = np.nan_to_num(np.array([f0.get_value_at_time(t) for t in tempos]))
     x = som.values[0]
@@ -185,7 +237,7 @@ def interpretar(som, palavras: list, p: dict):
     estica = max(p["segura"], min(9, p["dura"] / (presa[1] - presa[0]))) if presa else 1
     ini, fim = tempos[vozes][0], tempos[vozes][-1]
     meio = np.median(12 * np.log2(hz[vozes] / 100))
-    m = call(som, "To Manipulation", passo, 65, 350)
+    m = call(som, "To Manipulation", passo, 65, teto)
 
     # the reading falls through its last vowel (the ão of "campeão" by an octave and a half): a held one stays up
     nota = None
@@ -202,7 +254,7 @@ def interpretar(som, palavras: list, p: dict):
             q = min(1.0, (t - presa[0]) / (presa[1] - presa[0]))
             solta = min(1.0, max(0.0, (q - 0.85) / 0.15)) * 0.6
             lido += (nota - lido) * firme * (1 - solta)
-        st = meio + float(np.clip((lido - meio) * p["alcance"], -7, 7)) + p["tom"] + p["sobe"] * k
+        st = meio - desce + float(np.clip((lido - meio) * p["alcance"], -7, 7)) + p["tom"] + p["sobe"] * k
         if presa and t >= presa[0]:
             # it climbs through the vowel, trembles once held, and lets go at the end
             q = min(1.0, (t - presa[0]) / (presa[1] - presa[0]))
@@ -239,10 +291,10 @@ def esculpir(texto: str, tom: str, saida: Path, plano: Path):
 
     tempos = asyncio.run(todas())
     pedacos, marcas, t = [np.zeros(int(0.06 * TAXA))], [], 0.06
-    for i, (palavras, j) in enumerate(zip(tempos, jeitos)):
+    for i, ((palavras, reserva), j) in enumerate(zip(tempos, jeitos)):
         mp3, wav = saida.with_suffix(f".{i}.mp3"), saida.with_suffix(f".{i}.wav")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(mp3), "-ac", "1", "-ar", str(TAXA), str(wav)], check=True)
-        x = interpretar(parselmouth.Sound(str(wav)), palavras, j).values[0]
+        x = interpretar(parselmouth.Sound(str(wav)), palavras, j, DESCE if reserva else 0).values[0]
         # edge-tts leaves silence round each phrase: the pauses are ours
         fortes = np.flatnonzero(np.abs(x) > 0.006 * np.abs(x).max())
         x = x[max(0, fortes[0] - int(0.06 * TAXA)) : fortes[-1] + int(0.09 * TAXA)].copy()

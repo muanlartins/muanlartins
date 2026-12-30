@@ -224,10 +224,13 @@ cinema_window = source("window_capture", "Cinema · Janela", {"window": "Brave:C
                                                              "cursor": False, "client_area": True})
 SCREEN_AT = {"pos": (32, 32), "bounds": (1408, 792), "scale_filter": "bicubic", "visible": False}
 # The same window in the Aula's projector (2026-12-18), under "Tela · Aula" at the picture's box on the whiteboard
-# (aula.html's PROJECAO_NA_TELA, also written to `aula:projetor:cena`); the Sala dock's Aula tab shows it while the
-# projector shows "Meu navegador" (and puts it there itself in an OBS without it).
+# (aula.html's box from the desks, which it writes to `aula:projetor:cena`); the Sala dock's Aula tab shows it while the
+# projector shows "Meu navegador" (and puts it there itself in an OBS without it). The games' captures too since
+# 2026-12-29 (Luan: "compartilhar o jogo ali"), hidden until the dock picks one, and moved when the camera goes up to
+# the board.
 PROJECTION_AT = {"pos": (639, 79), "bounds": (782, 449), "scale_filter": "bicubic", "visible": False}
 in_cinema = {"pos": (1472, 32), "bounds": (416, 234)}
+in_games = {"pos": (44, 40), "bounds": (384, 216)}  # jogos.html's #camera
 in_ring = {"pos": (1472, 814), "bounds": (416, 234)}  # the Ringue's, under the scorebug's reach
 # The Teatro (2026-12-18; Luan, through the Oficina: "um momento da fofoca… alguém do chat entra em destaque pra contar
 # uma novidade", then "como um teatro mesmo, parecido com a cena do cinema, com um palco de madeira e holofotes"): a
@@ -255,7 +258,7 @@ crowd = stand("Torcida", "torcida.html")
 # On with the Partidas dock's "Legendas ao vivo", and by themselves while a Twitch ad break runs (the Anúncios dock).
 captions = browser("Legendas", "legendas.html")
 captions["settings"]["fps"] = 30
-CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Ringue", "Festa", "Respiração", "Já volto", "Fim"}
+CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Análise", "Ringue", "Jogos", "Festa", "Respiração", "Já volto", "Fim"}
 valorant_crowd = stand("Torcida · Valorant", "torcida.html?jogo=valorant")
 various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Celeste's overlay (Luan, 2026-11-22, made during its first live), the first framed one: Celeste's 320×180 five
@@ -373,7 +376,7 @@ mic = source("wasapi_input_capture", "Microfone", {"device_id": MIC}, mixers=EVE
 # --- Effects (the "Efeitos" dock, public/stream/efeitos.html) ---------------------------------------------------
 # Hotkeys are OBS's own, so they work with the game focused: the F-row, which Rocket League leaves free but for F1
 # (its console) and F10 (its stat graphs). F2 "Lance ruim", F3 "Respiração" ("Terapia" until 2026-12-01), F4 back to the scene before; the sounds
-# palmas, uuuh and tambor on F5, F6 and F7; F8 Absolute Cinema since 2026-12-08 (the VAR's until 2026-11-24). `--apply` refuses a key that OBS already
+# palmas, uuuh and tambor on F5, F6 and F7; F8 is free (Absolute Cinema's from 2026-12-08 to 2026-12-30, the VAR's until 2026-11-24). `--apply` refuses a key that OBS already
 # uses for something else. F2 and F4 are triggers, so the dock decides what they do; they were the scenes' own hotkeys
 # until 2026-11-08, which RETIRED unbinds.
 HOTKEYS = {"Respiração": "OBS_KEY_F3"}
@@ -388,7 +391,7 @@ RETIRED_ITEMS = {("Fim", "Tela · Fim"), ("RL + chat", "Duelo"), ("Valorant + ch
 # The end's three scenes became one on 2026-12-12 (Fim, above): Pós-créditos and Tchau go, and the credits' page. The
 # RLCS co-stream's three scenes gave way to the Cinema (2026-12-12).
 RETIRED_SCENES = {"VAR", "Pós-créditos", "Tchau", "RLCS", "RLCS · Estúdio", "RLCS · Pré-jogo"}
-RETIRED_SOURCES = {"Efeito · VAR", "Gatilho · VAR", "VAR · replay", "Spotify", "Overlay · Call · Campeonato",
+RETIRED_SOURCES = {"Gatilho · Cinema", "Efeito · VAR", "Gatilho · VAR", "VAR · replay", "Spotify", "Overlay · Call · Campeonato",
                    "Tela · Oficina frente", "Tela · Créditos", "Tela · Pós-créditos", "Tela · Tchau",
                    "RLCS · Transmissão", "Overlay · RLCS", "Tela · RLCS · Estúdio", "Tela · RLCS · Pré-jogo", "Torcida · RLCS"}
 RETIRED_TRANSITIONS = {"VAR"}
@@ -449,7 +452,6 @@ player.update(monitoring_type=MONITOR_AND_OUTPUT, volume=0.7, mixers=EVERYWHERE 
 sounds = [player] + [trigger(f"Som · {label}", key) for label, key in (
     ("Palmas", "OBS_KEY_F5"), ("Uuuh", "OBS_KEY_F6"), ("Tambor", "OBS_KEY_F7"))] + [
     trigger("Gatilho · Lance ruim", "OBS_KEY_F2"), trigger("Gatilho · Voltar ao jogo", "OBS_KEY_F4"),
-    trigger("Gatilho · Cinema", "OBS_KEY_F8"),
     # the referee (2026-12-25), on whoever made the latest demolition; F10 is Rocket League's
     trigger("Gatilho · Cartão amarelo", "OBS_KEY_F9"), trigger("Gatilho · Cartão vermelho", "OBS_KEY_F11"),
     trigger("Gatilho · Revisão do VAR", "OBS_KEY_F12")]
@@ -526,12 +528,25 @@ classroom = browser("Tela · Aula", "aula.html")
 classroom["settings"]["reroute_audio"] = True
 # Ducking under his voice like Terapia's and Campeonato's (2026-12-11): he explains while he draws.
 classroom.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# The Sala de Análise (2026-12-29; Luan: "um estúdio de análise, pra quando a gente for fazer análises de replay"): a
+# round table's studio in 3D (analise.html) with RLR on the wall, the viewers' matches on the tactics table and the
+# patient of the day, run by the Sala dock's Análise tab (analise/painel.js). His camera at the top left, its frame the
+# page's; the page's music and sounds duck under his voice, as the Terapia's.
+analysis = browser("Tela · Análise", "analise.html?camera=1")
+analysis["settings"]["reroute_audio"] = True
+analysis.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+in_analysis = {"pos": (40, 40), "bounds": (416, 234)}
 # The Ringue (2026-12-25; Luan's, where the chat's disputes are settled): a boxing hall in 3D (ringue.html), two viewers
 # in the corners, the chat cheering with !vermelho and !azul, and the Sala dock's Ringue tab ringing the bell. The
 # camera at the bottom right, clear of the scorebug; the crowd and the gloves through OBS, ducking under his narration.
 ring = browser("Tela · Ringue", "ringue.html?leve")
 ring["settings"]["reroute_audio"] = True
 ring.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# The games the chat plays on their phones at /jogar (2026-12-30; Luan: "sabe como um Kahoot da vida funciona?"): the quiz
+# in its studio in 3D (jogos.html, the room's clock, with the stand's key), run from the Sala dock's Jogos tab.
+games = browser("Tela · Jogos", "jogos.html")
+games["settings"]["reroute_audio"] = True
+games.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # "Oficina" (oficina.html; Luan, 2026-12-14: "o estúdio de criação / programação do canal"): what the channel is having
 # made, a tile a bench, since 2026-12-27 a mosaic over his camera at the bottom left (until then a 3D workshop with a
 # talking host, in two pages with him cut out between them). A sound's preview is the page's, through OBS.
@@ -565,7 +580,7 @@ court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # the Efeitos dock asking it to hold. Permission 2 lets a page that opened already on the air ask which scene is on
 # (getCurrentScene). What a page kept only in memory went to the sources' shared storage with it (the Tribunal's cell,
 # the Terapia's patient); the Campeonato stays alive (its post-game lives in memory, and it's mostly HTML).
-LOAD_ON_AIR = (party, court_back, court, cinema, theatre, ring, workshop, classroom, therapy, podcast)
+LOAD_ON_AIR = (party, court_back, court, cinema, theatre, analysis, ring, games, workshop, classroom, therapy, podcast)
 for page in LOAD_ON_AIR:
     page["settings"].update(shutdown=True, webpage_control_level=2)
     SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0].update(shutdown=True, webpage_control_level=2)
@@ -598,7 +613,7 @@ pix_in_cinema = (pix, {"pos": (321, 846), "crop": PIX_BAND, "bounds": (830, 234)
 # fight and race shown while the stream is on (the Σ API's POST /duelo and /corrida) with the stand's Σ key, which
 # Conversa's overlay now carries in its URL (#chave=…) and hands them.
 # Sources OBS got before they needed the stand's Σ key, and the stand's page they take it from (never printed).
-NEEDS_KEY = {"Overlay · Conversa": "torcida.html"}
+NEEDS_KEY = {"Overlay · Conversa": "torcida.html", "Tela · Jogos": "torcida.html"}
 
 # Hole positions match palco.html and conversa.html.
 # Shared with the camera and its dock on localhost. Transparent except during a collapse.
@@ -658,7 +673,8 @@ scenes = [
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
-    scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+    scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (game, PROJECTION_AT), (various, PROJECTION_AT),
+          (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Oficina", (camera, in_workshop), (filters, filters_at["workshop"]),
           (workshop_video, {"bounds": CANVAS, "visible": False}), (workshop, {}), *alerts_in_class, pix_in_class,
@@ -671,8 +687,12 @@ scenes = [
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Teatro", (theatre, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
           *alerts_in_podcast, pix_in_podcast, (rain, {})),
+    scene("Análise", (analysis, {}), (camera, in_analysis), (filters, {**in_analysis, "scale_filter": "area"}),
+          *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Ringue", (ring, {}), (camera, in_ring), (filters, {**in_ring, "scale_filter": "area"}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
+    scene("Jogos", (games, {}), (camera, in_games), (filters, {**in_games, "scale_filter": "area"}),
+          *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
           (pix, PIX_IN_CALM), (rain, {})),
     scene("Já volto", (back, {})),
@@ -682,7 +702,7 @@ scenes = [
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
 # shows one (Brave's sound with "Cinema · Janela", Discord's for a call watching along).
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Oficina": {"Discord"}, "Tribunal": {"Discord"}, "Respiração": {"Discord"},
-          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}, "Ringue": {"Discord", "Navegador"}}
+          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}, "Análise": {"Navegador"}, "Ringue": {"Discord", "Navegador"}, "Jogos": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
     if each["name"] in CAPTIONS_IN:
@@ -710,7 +730,7 @@ for each in scenes:
 # The games and the vitrine's video fill their box keeping their aspect ratio rather than cropping.
 for captured in scenes:
     for each in captured["settings"]["items"]:
-        if each["name"] in (game["name"], valorant["name"], various["name"], workshop_video["name"]):
+        if captured["name"] != "Aula" and each["name"] in (game["name"], valorant["name"], various["name"], workshop_video["name"]):
             each["bounds_type"] = BOUNDS_SCALE_INNER
             each["bounds_crop"] = False
 
@@ -730,7 +750,7 @@ collection = {
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, portals, game_chat_overlay,
                          various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
-                         cinema, cinema_window, theatre, ring, captions, curtain] + apps + sounds
+                         cinema, cinema_window, theatre, analysis, ring, games, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,
@@ -761,8 +781,11 @@ DOCKS = [
     # Terapia's consultório and in the Aula, by Twitch login; the Aula's board (drawn with the mouse), its bell and the
     # questions raised with !pergunta; and since 2026-12-13 the Cinema's (the session, its step, the content and the
     # fita's pace).
-    ("Sala", f"{SITE}/sala-painel.html"),
+    ("Controle das cenas", f"{SITE}/sala-painel.html"),
 ]
+# Docks whose title changed: renamed where they are, keeping their uuid (and so their place in OBS's window). "Sala"
+# until 2026-12-30; not "Cenas", which is OBS's own dock in Portuguese.
+RENAMED_DOCKS = {"Sala": "Controle das cenas"}
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}
 # Docks this takes out: "Ads", a local PowerShell server's page that Anúncios replaced (2026-11-11); "Consultório" and
@@ -1139,8 +1162,12 @@ def add_docks(live):
     docks = json.loads(line.group(1)) if line else []
     retired = [d for d in docks if d.get("title") in RETIRED_DOCKS]
     docks = [d for d in docks if d not in retired]
+    renamed = [d for d in docks if d.get("title") in RENAMED_DOCKS and not any(o.get("title") == RENAMED_DOCKS[d["title"]] for o in docks)]
+    changes = [f"{d['title']} → {RENAMED_DOCKS[d['title']]}" for d in renamed]
+    for d in renamed:
+        d["title"] = RENAMED_DOCKS[d["title"]]
     missing = [d for d in DOCKS if not any(have.get("title") == d[0] for have in docks)]
-    if not missing and not retired:
+    if not missing and not retired and not renamed:
         return []
     password = json.loads((OBS / "plugin_config/obs-websocket/config.json").read_text())["server_password"]
 
@@ -1157,7 +1184,7 @@ def add_docks(live):
     # A function as the replacement, so re.sub leaves the value's backslashes alone.
     text = re.sub(r"^ExtraBrowserDocks=.*$", lambda _: value, text, count=1, flags=re.M) if line else text.replace("[BasicWindow]\n", f"[BasicWindow]\n{value}\n", 1)
     ini.write_text(text, encoding="utf-8")
-    return [title for title, _ in missing] + [f"{d['title']} (tirado)" for d in retired] + [f"{t} (sem a chave do Σ: não adicionado)" for t in keyless]
+    return changes + [title for title, _ in missing] + [f"{d['title']} (tirado)" for d in retired] + [f"{t} (sem a chave do Σ: não adicionado)" for t in keyless]
 
 
 def clashes(live):

@@ -165,7 +165,7 @@ function Case({
   onOpen: () => void;
 }) {
   const d = t.disputa;
-  const md = t.partida.melhorDe;
+  const md = t.partida?.melhorDe ?? 1;
   return (
     <figure className="relative">
       <span
@@ -215,7 +215,7 @@ function Case({
         </h2>
         <p className="mt-1 text-[15px] text-ink tabular-nums">
           {md > 1 ? `MD${md} · ` : ""}
-          {t.placar.join("–")} · {dayMonth(d.dia)}
+          {t.resumo} · {dayMonth(d.dia)}
         </p>
         {t.rival && (
           <p className="text-[13px] text-muted">

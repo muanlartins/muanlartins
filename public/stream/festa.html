@@ -125,7 +125,9 @@
       setTimeout(() => aoLimite(), Math.max(0, 25000 - performance.now()))
 
       // ---------- the renderer ----------
+      await cortinaFechada()
       const render = new THREE.WebGLRenderer({ canvas: $("mundo"), antialias: true, powerPreference: "high-performance" })
+      const acender = segurarDesenho(render)
       render.setPixelRatio(1)
       render.setSize(W, H, false)
       render.outputColorSpace = THREE.SRGBColorSpace
@@ -288,10 +290,8 @@
         if (leva.pronta) return
         leva.pronta = true
         cortina.passo("Acendendo as luzes", 0.92)
-        Promise.race([desenhou, new Promise((ok) => setTimeout(ok, 3000))]).then(() => {
-          try {
-            render.compile(cena, camera)
-          } catch {}
+        Promise.race([desenhou, new Promise((ok) => setTimeout(ok, 3000))]).then(async () => {
+          await acender([cena, camera])
           cortina.pronta()
         })
       }

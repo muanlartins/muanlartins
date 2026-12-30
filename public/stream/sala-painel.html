@@ -2,7 +2,7 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <title>Sala · painel · muanlartins</title>
+    <title>Controle das cenas · muanlartins</title>
     <link rel="stylesheet" href="stream.css" />
     <script type="importmap">
       {
@@ -16,13 +16,18 @@
       OBS: a custom browser dock (Docks → Custom Browser Docks), for Luan only; brand/twitch/obs.py adds it. Wide or
       floating is best: the Aula's board is drawn here.
 
+      The "Controle das cenas" dock, called "Sala" until 2026-12-30 (the rest of the code still says "the Sala dock");
+      not "Cenas", which is OBS's own list of scenes in Portuguese.
+
       One dock for the rooms with fans in them (Luan, 2026-12-06: "unificar os dois paineis em um, fazendo com que sejam
       adaptativos baseado na cena que está aberta"), in place of the Consultório (2026-12-04) and Aula (2026-12-06)
       docks, whose pages now open this one. Four tabs, Terapia, Aula, Cinema (since 2026-12-13, Luan: "o painel do
       Cinema não poderia ser integrado com o do Terapia e o do Aula?"; cinema/painel.js has its controls) and Festa
       (2026-12-14, the party's house: festa/painel.js walks his character), and later Oficina, Tribunal, Teatro, Ringue
-      and Destaque (2026-12-27, someone's character beside the camera in Conversa: destaque/painel.js); the dock turns to the one whose scene went on
-      the air (each room page writes `sala:cena` when OBS shows it), and a click on a tab turns it by hand until the
+      and Destaque (2026-12-27, someone's character beside the camera in Conversa: destaque/painel.js)
+      and Call (2026-12-29, who in the Discord call is whom on Twitch, and its sound on the live: voz-painel.js); and since 2026-12-30 Galvão,
+      the AI commentator (galvao-painel.js), the tab of the Jogo and Campeonato scenes. The dock turns to the tab of the
+      scene that went on the air (`obs:programa` from the Efeitos dock, or `sala:cena` from each room's page), and a click on a tab turns it by hand until the
       next scene change.
 
       In each tab, the room drawn as the live shows it: every seat with who's on it. Picking a seat opens its card:
@@ -31,7 +36,7 @@
       "Deixar tudo automático" (twice) forgets all of it. The rules fill whatever he left free, as before.
       - Terapia (consultorio.html): the divan and the couch's three seats. Writes `consultorio:manual`, reads
         `consultorio:sala`.
-      - Aula (aula.html): the nine desks, plus the board (drawn with the mouse, lousa.js; Caneta (Giz before the whiteboard) and Texto, Desfazer, and
+      - Aula (aula.html): the nine desks, plus the board (aula/editor.js: the pen, shapes and text, everything on it movable and resizable, Desfazer, and
         Limpar, which the live does with the sponge: no Apagador since 2026-12-06) and the questions raised with
         !pergunta. Writes `aula:manual`, `aula:lousa`, `aula:traco`, `aula:chamada`, `aula:sino`; reads `aula:sala`
         and `aula:perguntas`. Someone taken out still has their question here, and Chamar seats them for it.
@@ -118,15 +123,37 @@
       }
 
       /* ---------- the tabs ---------- */
+      /* Every tab the same size, by kind: a row each, or side by side in a wide dock (Luan, 2026-12-30: he keeps the
+         dock big, and none of them matters more; the one on the air is what counts). */
       .abas {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        gap: 6px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px 14px;
+      }
+      .familia {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: auto 1fr;
+        gap: 4px 6px;
+      }
+      .nome-familia {
+        grid-column: 1 / -1;
+        color: var(--klein-claro);
+        font-size: 12px;
+      }
+      @media (min-width: 1240px) {
+        .abas {
+          grid-template-columns: 4fr 4fr 3fr;
+        }
+        .familia:last-child {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
       }
       .aba {
         --cut: 12px;
         display: grid;
         grid-template-columns: auto 1fr;
+        align-content: center;
         align-items: center;
         column-gap: 8px;
         padding: 8px 12px;
@@ -142,6 +169,18 @@
         grid-column: 2;
         color: rgb(244 245 247 / 0.6);
         font-size: 12px;
+      }
+      @media (max-width: 620px) {
+        .aba {
+          column-gap: 6px;
+          padding: 8px;
+        }
+        .aba b {
+          font-size: 14px;
+        }
+        .aba small {
+          display: none;
+        }
       }
       .aba[aria-selected="true"] {
         background: var(--klein);
@@ -489,8 +528,8 @@
         border-right: 0;
       }
       button.cor {
-        width: 30px;
-        height: 30px;
+        width: 28px;
+        height: 32px;
         padding: 0;
         border-width: 2px;
       }
@@ -498,11 +537,12 @@
         outline: 2px solid var(--paper);
         outline-offset: 1px;
       }
+      button.icone,
       button.tam {
         display: grid;
         place-items: center;
         width: 34px;
-        height: 30px;
+        height: 32px;
         padding: 0;
       }
       button.tam i {
@@ -510,42 +550,71 @@
         border-radius: 50%;
         background: var(--paper);
       }
+      #medida {
+        display: grid;
+        place-items: center;
+        min-width: 5ch;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      /* under the board and two lines tall whatever it says: nothing over the board may move it mid-gesture */
+      #dica {
+        min-height: 36px;
+        margin-top: 6px;
+      }
       /* The board's own colours: the same wood and slate as the live's. */
       #quadro {
         position: relative;
         width: 100%;
-        aspect-ratio: 2 / 1;
         box-sizing: border-box;
         border: 6px solid #b9c1cc;
         border-bottom-width: 10px;
         background: #eef1f5;
         touch-action: none;
         user-select: none;
+        overflow: hidden;
       }
       #quadro canvas {
         display: block;
         width: 100%;
-        height: 100%;
+        aspect-ratio: 2 / 1;
         cursor: crosshair;
       }
-      #quadro.texto canvas {
-        cursor: text;
+      #quadro #guia {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
       }
       #pincel {
         position: absolute;
         display: none;
         pointer-events: none;
-        border: 1px solid rgb(244 245 247 / 0.7);
+        border: 1px solid rgb(0 20 71 / 0.7);
+        outline: 1px solid rgb(244 245 247 / 0.7);
         border-radius: 50%;
         transform: translate(-50%, -50%);
       }
+      /* over the letters the board draws: only its caret and what's selected in it show */
       #escrever {
         position: absolute;
+        left: 0;
+        top: 0;
         display: none;
-        min-width: 220px;
-        background: rgb(0 20 71 / 0.92);
-        border-color: var(--klein-claro);
-        padding: 4px 8px;
+        box-sizing: content-box;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        outline: 1px dashed rgb(43 98 255 / 0.8);
+        background: transparent;
+        color: transparent;
+        overflow: hidden;
+        resize: none;
+        white-space: pre;
+        transform-origin: 0 0;
+      }
+      #escrever::selection {
+        background: rgb(43 98 255 / 0.3);
+        color: transparent;
       }
       .aviso {
         min-height: 18px;
@@ -598,34 +667,55 @@
   </head>
   <body>
     <button type="button" class="chamada cortado" id="chamada" role="alert" hidden></button>
-    <div class="abas" role="tablist" aria-label="Cena">
-      <button type="button" role="tab" class="aba cortado" data-cena="terapia" id="aba-terapia" aria-controls="painel-terapia">
-        <span class="ponto" aria-hidden="true"></span><b>Terapia</b><small>divã e sofá</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="aula" id="aba-aula" aria-controls="painel-aula">
-        <span class="ponto" aria-hidden="true"></span><b>Aula</b><small>lousa, perguntas e carteiras</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="cinema" id="aba-cinema" aria-controls="painel-cinema">
-        <span class="ponto" aria-hidden="true"></span><b>Cinema</b><small>sessão, tela e fita</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="oficina" id="aba-oficina" aria-controls="painel-oficina">
-        <span class="ponto" aria-hidden="true"></span><b>Oficina</b><small>bancadas e prévias</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="tribunal" id="aba-tribunal" aria-controls="painel-tribunal">
-        <span class="ponto" aria-hidden="true"></span><b>Tribunal</b><small>caso, atos e sentença</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="festa" id="aba-festa" aria-controls="painel-festa">
-        <span class="ponto" aria-hidden="true"></span><b>Festa</b><small>andar pela casa</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="teatro" id="aba-teatro" aria-controls="painel-teatro">
-        <span class="ponto" aria-hidden="true"></span><b>Teatro</b><small>palco, fila e votação</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="ringue" id="aba-ringue" aria-controls="painel-ringue">
-        <span class="ponto" aria-hidden="true"></span><b>Ringue</b><small>luta, torcida e gongo</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="conversa" id="aba-conversa" aria-controls="painel-conversa">
-        <span class="ponto" aria-hidden="true"></span><b>Destaque</b><small>personagem na Conversa</small>
-      </button>
+    <div class="abas" role="tablist" aria-label="Controles, por cena">
+      <div class="familia" role="presentation">
+        <span class="nome-familia">Salas</span>
+        <button type="button" role="tab" class="aba cortado" data-cena="terapia" id="aba-terapia" aria-controls="painel-terapia">
+          <span class="ponto" aria-hidden="true"></span><b>Terapia</b><small>divã e sofá</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="aula" id="aba-aula" aria-controls="painel-aula">
+          <span class="ponto" aria-hidden="true"></span><b>Aula</b><small>quadro e carteiras</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="festa" id="aba-festa" aria-controls="painel-festa">
+          <span class="ponto" aria-hidden="true"></span><b>Festa</b><small>andar pela casa</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="oficina" id="aba-oficina" aria-controls="painel-oficina">
+          <span class="ponto" aria-hidden="true"></span><b>Oficina</b><small>bancadas e prévias</small>
+        </button>
+      </div>
+      <div class="familia" role="presentation">
+        <span class="nome-familia">Palcos</span>
+        <button type="button" role="tab" class="aba cortado" data-cena="cinema" id="aba-cinema" aria-controls="painel-cinema">
+          <span class="ponto" aria-hidden="true"></span><b>Cinema</b><small>sessão e fita</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="teatro" id="aba-teatro" aria-controls="painel-teatro">
+          <span class="ponto" aria-hidden="true"></span><b>Teatro</b><small>fila e votação</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="tribunal" id="aba-tribunal" aria-controls="painel-tribunal">
+          <span class="ponto" aria-hidden="true"></span><b>Tribunal</b><small>caso e sentença</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="analise" id="aba-analise" aria-controls="painel-analise">
+          <span class="ponto" aria-hidden="true"></span><b>Análise</b><small>replay e paciente</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="ringue" id="aba-ringue" aria-controls="painel-ringue">
+          <span class="ponto" aria-hidden="true"></span><b>Ringue</b><small>luta e gongo</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="jogos" id="aba-jogos" aria-controls="painel-jogos">
+          <span class="ponto" aria-hidden="true"></span><b>Jogos</b><small>pelo celular</small>
+        </button>
+      </div>
+      <div class="familia" role="presentation">
+        <span class="nome-familia">Na live</span>
+        <button type="button" role="tab" class="aba cortado" data-cena="galvao" id="aba-galvao" aria-controls="painel-galvao">
+          <span class="ponto" aria-hidden="true"></span><b>Galvão</b><small>o que ele comenta</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="conversa" id="aba-conversa" aria-controls="painel-conversa">
+          <span class="ponto" aria-hidden="true"></span><b>Destaque</b><small>ao lado da câmera</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="call" id="aba-call" aria-controls="painel-call">
+          <span class="ponto" aria-hidden="true"></span><b>Call</b><small>quem é e o som</small>
+        </button>
+      </div>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
 
@@ -651,39 +741,67 @@
 
     <section id="painel-teatro" role="tabpanel" aria-labelledby="aba-teatro" hidden></section>
 
+    <section id="painel-analise" role="tabpanel" aria-labelledby="aba-analise" hidden></section>
     <section id="painel-ringue" role="tabpanel" aria-labelledby="aba-ringue" hidden></section>
+    <section id="painel-jogos" role="tabpanel" aria-labelledby="aba-jogos" hidden></section>
     <section id="painel-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden></section>
+    <section id="painel-galvao" role="tabpanel" aria-labelledby="aba-galvao" hidden></section>
+    <section id="painel-call" role="tabpanel" aria-labelledby="aba-call" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
       <div class="colunas">
         <div>
-          <h2>Quadro <small>G caneta · T texto · 1–4 cores</small></h2>
-          <div class="barra">
-            <div class="grupo" role="group" aria-label="Ferramenta">
-              <button type="button" data-ferramenta="g" aria-pressed="true" title="Caneta (G)">Caneta</button>
-              <button type="button" data-ferramenta="x" aria-pressed="false" title="Texto (T)">Texto</button>
+          <h2>Quadro</h2>
+          <div class="ferramentas">
+            <div class="barra">
+              <div class="grupo" role="group" aria-label="Ferramenta" id="ferramentas"></div>
+              <div class="grupo" role="group" aria-label="Cor" id="cores"></div>
+              <div class="grupo" role="group" aria-label="Espessura" id="tamanhos"></div>
             </div>
-            <div class="grupo" role="group" aria-label="Cor da caneta" id="cores"></div>
-            <div class="grupo" role="group" aria-label="Espessura" id="tamanhos"></div>
-            <div class="grupo">
-              <button type="button" id="desfazer" title="Ctrl+Z">Desfazer</button>
-              <button type="button" id="limpar">Limpar</button>
-              <button type="button" id="sino">Tocar o sino</button>
+            <div class="barra">
+              <div class="grupo" role="group" aria-label="Tamanho do que está escolhido">
+                <button type="button" id="menor" title="Diminuir (−)" aria-label="Diminuir">A−</button>
+                <output id="medida"></output>
+                <button type="button" id="maior" title="Aumentar (+)" aria-label="Aumentar">A+</button>
+              </div>
+              <div class="grupo">
+                <button type="button" id="letra" title="Trocar a letra do texto">Letra de mão</button>
+                <button type="button" id="imagem" title="Ou copia uma imagem e aperta Ctrl+V">Imagem</button>
+                <input type="file" id="arquivo" accept="image/*" hidden />
+                <button type="button" id="duplicar" title="Ctrl+D">Duplicar</button>
+                <button type="button" id="apagar" title="Delete">Apagar</button>
+              </div>
+              <div class="grupo">
+                <button type="button" id="desfazer" title="Ctrl+Z">Desfazer</button>
+                <button type="button" id="refazer" title="Ctrl+Y">Refazer</button>
+                <button type="button" id="limpar">Limpar</button>
+              </div>
             </div>
           </div>
           <div id="quadro">
             <canvas id="tela" width="1024" height="512"></canvas>
+            <canvas id="guia"></canvas>
             <div id="pincel"></div>
-            <input id="escrever" type="text" maxlength="80" placeholder="Escreve e aperta Enter" autocomplete="off" />
+            <textarea id="escrever" maxlength="400" rows="1" wrap="off" spellcheck="false" autocomplete="off" aria-label="Texto no quadro"></textarea>
           </div>
-          <p class="aviso" id="aviso"></p>
-          <p class="mudo">Segura o botão e desenha. Com Shift, uma linha reta. No Texto, clica onde começa.</p>
+          <p class="mudo" id="dica"></p>
+          <p class="aviso" id="aviso" role="status"></p>
+          <div class="linha">
+            <button type="button" id="perto" aria-pressed="false">Aproximar o quadro na live</button>
+            <button type="button" id="sino">Tocar o sino</button>
+            <input id="materia" maxlength="40" placeholder="Matéria de hoje (vazio: Matéria livre)" aria-label="Matéria de hoje" autocomplete="off" />
+          </div>
         </div>
         <div>
           <h2>Projetor <small>no quadro</small></h2>
           <div class="linha projetor">
             <button type="button" id="projetor" aria-pressed="false">Ligar o projetor</button>
-            <button type="button" id="proj-navegador">Meu navegador</button>
+            <button type="button" id="congelar" aria-pressed="false" title="Para a imagem pra você desenhar em cima; o som continua">Congelar a imagem</button>
+          </div>
+          <div class="linha projetor" role="group" aria-label="Da minha tela">
+            <button type="button" data-projetar="jogo:rl">Rocket League</button>
+            <button type="button" data-projetar="jogo:outro" title="O jogo que estiver em tela cheia">Outro jogo</button>
+            <button type="button" data-projetar="obs:">Meu navegador</button>
           </div>
           <div class="linha projetor">
             <select id="proj-tipo" aria-label="O que projetar">
@@ -734,7 +852,8 @@
     <datalist id="recentes-aula"></datalist>
 
     <script type="module">
-      import { LARG, ALT, CORES, ESPESSURAS, TEXTO, CHAVES, MAX_JSON, criarLousa, lerLousa, lerJson, carregarFonte } from "./lousa.js"
+      import { CHAVES, lerJson } from "./lousa.js"
+      import { montarEditor } from "./aula/editor.js"
       import { conectarObs } from "./obs-ws.js"
       import { LANCHE, RARIDADES, sortearLanche } from "./merenda.js"
       import { montarPainelCinema, estadoDaCena, nomeDaEtapa } from "./cinema/painel.js"
@@ -742,7 +861,11 @@
       import { montarPainelTribunal, estadoDoTribunal, nomeDoAto } from "./tribunal/painel.js"
       import { montarPainelFesta, estadoDaFesta } from "./festa/painel.js"
       import { montarPainelTeatro, estadoDoTeatro } from "./teatro/painel.js"
+      import { estadoDosJogos, montarAbaJogos, nomeDaFase } from "./jogos/painel.js"
+      import { montarPainelAnalise, estadoDaAnalise } from "./analise/painel.js"
       import { montarPainelRingue, estadoDoRingue, FASES as FASES_DO_RINGUE } from "./ringue/painel.js"
+      import { montarPainelCall, statusDaCall } from "./voz-painel.js"
+      import { montarPainelGalvao, statusDoGalvao } from "./galvao-painel.js"
       import { montarPainelDestaque, estadoDoDestaque, FASES as FASES_DO_DESTAQUE } from "./destaque/painel.js"
 
       const $ = (id) => document.getElementById(id)
@@ -752,6 +875,7 @@
         return e
       }
       const DOZE_HORAS = 12 * 3600000
+      let editor = null // the Aula's board, once it's up (below)
 
       // ---------- the two rooms ----------
       // Each room's say is stored in its own shape (the scene pages read it); here it's one map: seat id → login.
@@ -790,10 +914,20 @@
         return { fixos: c.fixos({}), fora: {}, nomes: {} }
       }
       const params = new URLSearchParams(location.search)
-      const noAr = () => lerJson("sala:cena")?.cena ?? null
+      // The tab of each OBS scene: the Efeitos dock writes the scene on the air (`obs:programa`), and each room's page
+      // that it is (`sala:cena`), which stays for when that dock is closed. The latest of the two counts.
+      const ABA_DA_CENA = {
+        Terapia: "terapia", Aula: "aula", Festa: "festa", Oficina: "oficina", Cinema: "cinema", Teatro: "teatro", Tribunal: "tribunal", "Análise": "analise", Ringue: "ringue", Jogos: "jogos",
+        Conversa: "conversa", Podcast: "call", Jogo: "galvao", Campeonato: "galvao",
+      }
+      function noAr() {
+        const sala = lerJson("sala:cena")
+        const obs = lerJson("obs:programa")
+        return (obs?.em ?? 0) >= (sala?.em ?? 0) ? (ABA_DA_CENA[obs?.cena] ?? null) : (sala?.cena ?? null)
+      }
       // the tabs: the two rooms with seats, the Cinema, the Oficina, the Tribunal and the Festa (their own controls,
-      // cinema/, oficina/, tribunal/, festa/, teatro/ and ringue/painel.js)
-      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa", "teatro", "ringue", "conversa"]
+      // cinema/, oficina/, tribunal/, festa/, teatro/, analise/, ringue/ and jogos/painel.js)
+      const ABAS = [...document.querySelectorAll(".aba")].map((b) => b.dataset.cena)
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
@@ -825,26 +959,42 @@
       const quemEsta = (cena, id) => estado[cena].manual.fixos[id] ?? CENAS[cena].agora(estado[cena].sala, id)?.login ?? null
 
       // ---------- the Aula's projector and air conditioner (aula.html draws them; Luan, 2026-12-18) ----------
-      // `aula:projetor` { ligado, conteudo: { tipo, valor }, em }: cinema/tela.js's kinds, "obs" his browser (Brave's
-      // window, OBS's "Cinema · Janela", which this tab shows in the Aula under the page at the box the scene says,
-      // `aula:projetor:cena`, putting it there the first time). `aula:ar` { ligado, temp, em }, on at 23° by default.
+      // `aula:projetor` { ligado, conteudo: { tipo, valor }, foto, em }: cinema/tela.js's kinds; "obs" his browser and
+      // "jogo" (Luan, 2026-12-29: "ser capaz de compartilhar o jogo ali") the game, `valor` "rl" or "outro". Those two
+      // are OBS's own captures (FONTES_PROJ), which this tab shows in the Aula under the page at the box the scene says,
+      // `aula:projetor:cena`, putting them there the first time. `foto`: the picture frozen, a still over it.
+      // `aula:ar` { ligado, temp, em }, on at 23° by default.
       const PROJETOR = "aula:projetor"
       const AR = "aula:ar"
       const TIPOS_PROJ = { obs: "Meu navegador", youtube: "YouTube", twitch: "Twitch", pagina: "Página", video: "Vídeo" }
+      const FONTES_PROJ = { "obs:": "Cinema · Janela", "jogo:rl": "Rocket League", "jogo:outro": "Captura · Diversos" }
+      /** The OBS source this content is, or null when the page plays it. */
+      const fonteDe = (c) => (c.tipo === "jogo" ? (FONTES_PROJ[`jogo:${c.valor}`] ?? null) : c.tipo === "obs" || !c.valor ? FONTES_PROJ["obs:"] : null)
+      const nomeDoConteudo = (c) => (c.tipo === "jogo" ? (c.valor === "rl" ? "Rocket League" : "Outro jogo") : `${TIPOS_PROJ[c.tipo] ?? c.tipo}${c.valor ? ` · ${c.valor}` : ""}`)
       const lerProjetor = () => {
         const p = lerJson(PROJETOR)
-        return { ligado: Boolean(p?.ligado), conteudo: p?.conteudo ?? { tipo: "obs", valor: "" } }
+        return { ligado: Boolean(p?.ligado), conteudo: p?.conteudo ?? { tipo: "obs", valor: "" }, foto: p?.foto ?? null }
       }
-      const gravarProjetor = (p) => {
-        localStorage.setItem(PROJETOR, JSON.stringify({ ...p, em: Date.now() }))
+      const gravarProjetor = ({ ligado, conteudo, foto = null }) => {
+        try {
+          localStorage.setItem(PROJETOR, JSON.stringify({ ligado, conteudo, ...(foto ? { foto } : {}), em: Date.now() }))
+        } catch {
+          return aviso("Não coube a imagem congelada: limpa o quadro e tenta de novo.")
+        }
         mostrarProjetor()
-        janelaNoProjetor()
+        fontesNoProjetor()
       }
+      const aviso = (txt) => ($("aviso").textContent = txt)
       $("projetor").addEventListener("click", () => {
-        const p = lerProjetor()
-        gravarProjetor({ ...p, ligado: !p.ligado })
+        const { ligado, conteudo } = lerProjetor()
+        gravarProjetor({ ligado: !ligado, conteudo })
       })
-      $("proj-navegador").addEventListener("click", () => gravarProjetor({ ligado: true, conteudo: { tipo: "obs", valor: "" } }))
+      document.querySelectorAll("[data-projetar]").forEach((b) =>
+        b.addEventListener("click", () => {
+          const [tipo, valor] = b.dataset.projetar.split(":")
+          gravarProjetor({ ligado: true, conteudo: { tipo, valor } })
+        }),
+      )
       function projetar() {
         const valor = $("proj-valor").value.trim()
         if (!valor) return $("proj-valor").focus()
@@ -853,60 +1003,148 @@
       $("proj-por").addEventListener("click", projetar)
       $("proj-valor").addEventListener("keydown", (e) => e.key === "Enter" && projetar())
       function mostrarProjetor() {
-        const p = lerProjetor()
-        $("projetor").setAttribute("aria-pressed", String(p.ligado))
-        $("projetor").textContent = p.ligado ? "Desligar o projetor" : "Ligar o projetor"
-        const c = p.conteudo
-        const navegador = c.tipo === "obs" || !c.valor
-        $("proj-navegador").setAttribute("aria-pressed", String(p.ligado && navegador))
-        $("proj-info").textContent = !p.ligado
-          ? `Desligado. Ao ligar: ${TIPOS_PROJ[c.tipo] ?? c.tipo}${c.valor ? ` · ${c.valor}` : ""}`
-          : `No quadro: ${TIPOS_PROJ[c.tipo] ?? c.tipo}${c.valor ? ` · ${c.valor}` : ""}${navegador ? (obsAula.pronto ? " · o Brave aparece no quadro" : " · OBS desconectado: ligue “Cinema · Janela” na Aula na mão") : ""}`
+        const { ligado, conteudo: c, foto } = lerProjetor()
+        const fonte = fonteDe(c)
+        $("projetor").setAttribute("aria-pressed", String(ligado))
+        $("projetor").textContent = ligado ? "Desligar o projetor" : "Ligar o projetor"
+        document.querySelectorAll("[data-projetar]").forEach((b) => b.setAttribute("aria-pressed", String(ligado && fonte === FONTES_PROJ[b.dataset.projetar])))
+        $("congelar").setAttribute("aria-pressed", String(Boolean(foto)))
+        $("congelar").textContent = foto ? "Descongelar" : "Congelar a imagem"
+        $("congelar").disabled = !foto && !(ligado && fonte && obsAula.pronto)
+        $("proj-info").textContent = !ligado
+          ? `Desligado. Ao ligar: ${nomeDoConteudo(c)}`
+          : `No quadro: ${nomeDoConteudo(c)}${foto ? " · imagem congelada" : ""}${fonte && !obsAula.pronto ? ` · OBS desconectado: ligue “${fonte}” na Aula na mão` : ""}`
+        verProjecao()
       }
-      // His browser in the projector: "Cinema · Janela" in the Aula, under "Tela · Aula", at the picture's box.
       const obsAula = conectarObs(new URLSearchParams(location.hash.slice(1)).get("obs"), {
         aoMudar: (pronto) => {
-          janelaAplicada = null
+          fontesAplicadas = null
           mostrarProjetor()
-          if (pronto) janelaNoProjetor()
+          if (pronto) fontesNoProjetor()
         },
       })
-      let janelaAplicada = null
-      let aplicandoJanela = false
-      async function janelaNoProjetor() {
+      // What's projected from OBS: its source in the Aula, under "Tela · Aula", at the picture's box, the others off.
+      let fontesAplicadas = null
+      let aplicandoFontes = false
+      async function fontesNoProjetor() {
+        if (!obsAula.pronto || aplicandoFontes) return
         const p = lerProjetor()
-        const ligada = p.ligado && (p.conteudo.tipo === "obs" || !p.conteudo.valor)
-        if (!obsAula.pronto || aplicandoJanela || janelaAplicada === ligada) return
-        aplicandoJanela = true
+        const tela = lerJson("aula:projetor:cena")?.tela
+        const quer = p.ligado ? fonteDe(p.conteudo) : null
+        const chave = JSON.stringify([quer, quer && tela])
+        if (fontesAplicadas === chave) return
+        aplicandoFontes = true
+        let certo = true
         try {
-          const cena = "Aula"
-          let item = await obsAula.pedir("GetSceneItemId", { sceneName: cena, sourceName: "Cinema · Janela" })
-          if (!item && ligada) {
-            // the first time: put it in the Aula, under the page, where the scene says the picture is
-            const pagina = await obsAula.pedir("GetSceneItemId", { sceneName: cena, sourceName: "Tela · Aula" })
-            if (!pagina) return
-            item = await obsAula.pedir("CreateSceneItem", { sceneName: cena, sourceName: "Cinema · Janela", sceneItemEnabled: false })
-            if (!item) return
-            const indice = await obsAula.pedir("GetSceneItemIndex", { sceneName: cena, sceneItemId: pagina.sceneItemId })
-            if (indice) await obsAula.pedir("SetSceneItemIndex", { sceneName: cena, sceneItemId: item.sceneItemId, sceneItemIndex: indice.sceneItemIndex })
+          const cena = { sceneName: "Aula" }
+          for (const nome of Object.values(FONTES_PROJ)) {
+            const liga = nome === quer
+            let item = await obsAula.pedir("GetSceneItemId", { ...cena, sourceName: nome })
+            if (!item && !liga) continue
+            if (!item) {
+              // the first time: put it in the Aula, under the page
+              const pagina = await obsAula.pedir("GetSceneItemId", { ...cena, sourceName: "Tela · Aula" })
+              item = pagina && (await obsAula.pedir("CreateSceneItem", { ...cena, sourceName: nome, sceneItemEnabled: false }))
+              const indice = item && (await obsAula.pedir("GetSceneItemIndex", { ...cena, sceneItemId: pagina.sceneItemId }))
+              if (indice) await obsAula.pedir("SetSceneItemIndex", { ...cena, sceneItemId: item.sceneItemId, sceneItemIndex: indice.sceneItemIndex })
+              if (!indice) {
+                certo = false
+                continue
+              }
+            }
+            const { sceneItemId } = item
+            if (liga && tela?.w > 0)
+              await obsAula.pedir("SetSceneItemTransform", {
+                ...cena,
+                sceneItemId,
+                sceneItemTransform: { positionX: tela.x, positionY: tela.y, boundsType: "OBS_BOUNDS_STRETCH", boundsWidth: tela.w, boundsHeight: tela.h, alignment: 5, boundsAlignment: 0 },
+              })
+            if (!(await obsAula.pedir("SetSceneItemEnabled", { ...cena, sceneItemId, sceneItemEnabled: liga }))) certo = false
           }
-          if (!item) {
-            janelaAplicada = ligada
-            return
-          }
-          const tela = lerJson("aula:projetor:cena")?.tela
-          if (ligada && tela?.w > 0)
-            await obsAula.pedir("SetSceneItemTransform", {
-              sceneName: cena,
-              sceneItemId: item.sceneItemId,
-              sceneItemTransform: { positionX: tela.x, positionY: tela.y, boundsType: "OBS_BOUNDS_STRETCH", boundsWidth: tela.w, boundsHeight: tela.h, alignment: 5, boundsAlignment: 0 },
-            })
-          if (await obsAula.pedir("SetSceneItemEnabled", { sceneName: cena, sceneItemId: item.sceneItemId, sceneItemEnabled: ligada })) janelaAplicada = ligada
+          // (one that failed isn't tried again in a loop: the next change, or OBS coming back, does)
+          fontesAplicadas = chave
+          if (!certo && quer) aviso(`O OBS não pôs “${quer}” na Aula: confere se a fonte existe.`)
         } finally {
-          aplicandoJanela = false
+          aplicandoFontes = false
           mostrarProjetor()
         }
+        // whatever changed meanwhile
+        fontesNoProjetor()
       }
+
+      // What's on the board shows on this dock's too, under his ink, so he sees what he points at: OBS's source once a
+      // second as a small still, only with this tab open and the Aula on the air.
+      let projetado = null // { imagem } or { texto }
+      let pedindoFoto = false
+      let fotoVista = null
+      const imagemDe = (src) =>
+        new Promise((ok) => {
+          const i = new Image()
+          i.onload = () => ok(i)
+          i.onerror = () => ok(null)
+          i.src = src
+        })
+      const fotografar = (sourceName, w, h, q) =>
+        obsAula.pedir("GetSourceScreenshot", { sourceName, imageFormat: "jpg", imageWidth: w, imageHeight: h, imageCompressionQuality: q }).then((r) => r?.imageData ?? null)
+      async function verProjecao() {
+        const { ligado, conteudo, foto } = lerProjetor()
+        const fonte = fonteDe(conteudo)
+        const mostrar = (p) => {
+          projetado = p
+          editor?.sujar()
+        }
+        if (!ligado) {
+          fotoVista = null
+          return mostrar(null)
+        }
+        if (foto) {
+          if (fotoVista === foto) return
+          fotoVista = foto
+          const imagem = await imagemDe(foto)
+          if (fotoVista === foto) mostrar(imagem ? { imagem } : { texto: "Imagem congelada" })
+          return
+        }
+        if (fotoVista) {
+          fotoVista = null
+          mostrar({ texto: nomeDoConteudo(conteudo) })
+        }
+        if (!projetado || !fonte || !projetado.imagem || projetado.fonte !== fonte) mostrar({ texto: nomeDoConteudo(conteudo) })
+        if (!fonte || !obsAula.pronto || pedindoFoto || aba !== "aula" || noAr() !== "aula" || document.hidden) return
+        pedindoFoto = true
+        const dados = await fotografar(fonte, 640, 360, 55)
+        const imagem = dados && (await imagemDe(dados))
+        pedindoFoto = false
+        const agora = lerProjetor()
+        if (imagem && agora.ligado && !agora.foto && fonteDe(agora.conteudo) === fonte) mostrar({ imagem, fonte })
+      }
+      setInterval(() => lerProjetor().ligado && verProjecao(), 1000)
+      // The picture stopped, for drawing on a play: a still of the source (the game goes on under it, sound and all).
+      $("congelar").addEventListener("click", async () => {
+        const p = lerProjetor()
+        if (p.foto) return gravarProjetor({ ...p, foto: null })
+        const foto = await fotografar(fonteDe(p.conteudo), 1280, 720, 82)
+        if (!foto) return aviso("O OBS não mandou a imagem. Tenta de novo.")
+        aviso("")
+        const { ligado, conteudo } = lerProjetor()
+        if (ligado) gravarProjetor({ ligado, conteudo, foto })
+      })
+
+      // The camera up to the board, and what the class is about.
+      const CAMERA = "aula:camera"
+      const MATERIA = "aula:materia"
+      const mostrarCamera = () => {
+        const sim = Boolean(lerJson(CAMERA)?.perto)
+        $("perto").setAttribute("aria-pressed", String(sim))
+        $("perto").textContent = sim ? "Afastar o quadro na live" : "Aproximar o quadro na live"
+      }
+      $("perto").addEventListener("click", () => {
+        localStorage.setItem(CAMERA, JSON.stringify({ perto: !lerJson(CAMERA)?.perto, em: Date.now() }))
+        mostrarCamera()
+      })
+      mostrarCamera()
+      $("materia").value = lerJson(MATERIA)?.texto ?? ""
+      $("materia").addEventListener("change", () => localStorage.setItem(MATERIA, JSON.stringify({ texto: $("materia").value.trim(), em: Date.now() })))
+      $("materia").addEventListener("keydown", (ev) => ev.key === "Enter" && $("materia").blur())
       const lerAr = () => {
         const a = lerJson(AR)
         const temp = Math.round(Number(a?.temp))
@@ -939,10 +1177,10 @@
       addEventListener("storage", (ev) => {
         if (ev.key === PROJETOR || ev.key === "aula:projetor:cena") {
           mostrarProjetor()
-          if (ev.key === "aula:projetor:cena") janelaAplicada = null
-          janelaNoProjetor()
+          fontesNoProjetor()
         }
         if (ev.key === AR) mostrarAr()
+        if (ev.key === CAMERA) mostrarCamera()
       })
 
       // ---------- the Aula's snack break (aula.html runs it) ----------
@@ -1223,11 +1461,11 @@
           $(`aba-${c}`).tabIndex = c === cena ? 0 : -1
           $(`painel-${c}`).hidden = c !== cena
         }
-        if (cena === "aula") sujo = true
+        if (cena === "aula") editor?.sujar()
         mostrarStatus()
       }
       for (const c of ABAS) $(`aba-${c}`).addEventListener("click", () => abrir(c))
-      $("aba-terapia").parentElement.addEventListener("keydown", (ev) => {
+      document.querySelector(".abas").addEventListener("keydown", (ev) => {
         if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return
         const outra = ABAS[(ABAS.indexOf(aba) + (ev.key === "ArrowRight" ? 1 : ABAS.length - 1)) % ABAS.length]
         abrir(outra)
@@ -1254,6 +1492,13 @@
             : "A cena Tribunal não respondeu (recarregue a fonte “Tela · Tribunal” no OBS)"
           return
         }
+        if (aba === "analise") {
+          const est = estadoDaAnalise()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est ? `Cena Análise conectada · ${est.abrindo ? "abrindo o replay" : est.carros ? "replay aberto" : "sem replay"}${est.noAr ? " · no ar" : ""}` : "A cena Análise está fechada (ela carrega quando entra no ar)"
+          return
+        }
         if (aba === "ringue") {
           const est = estadoDoRingue()
           const s = $("status")
@@ -1261,11 +1506,30 @@
           s.textContent = est ? `Cena Ringue conectada · ${FASES_DO_RINGUE[est.fase] ?? est.fase}${est.noAr ? " · no ar" : ""}` : "A cena Ringue está fechada (ela carrega quando entra no ar)"
           return
         }
+        if (aba === "jogos") {
+          const est = estadoDosJogos()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est ? `Cena Jogos conectada · ${nomeDaFase(est)}${est.noAr ? " · no ar" : ""}` : "A cena Jogos está fechada (ela carrega quando entra no ar)"
+          return
+        }
         if (aba === "conversa") {
           const est = estadoDoDestaque()
           const s = $("status")
           s.classList.toggle("on", !!est)
           s.textContent = est ? `Cena Conversa conectada · ${FASES_DO_DESTAQUE[est.fase] ?? est.fase}${est.noAr ? " · no ar" : ""}` : "A cena Conversa não respondeu (recarregue a fonte “Overlay · Conversa” no OBS)"
+          return
+        }
+        if (aba === "galvao") {
+          const { on, texto } = statusDoGalvao()
+          $("status").classList.toggle("on", on)
+          $("status").textContent = texto
+          return
+        }
+        if (aba === "call") {
+          const { on, texto } = statusDaCall()
+          $("status").classList.toggle("on", on)
+          $("status").textContent = texto
           return
         }
         if (aba === "teatro") {
@@ -1304,10 +1568,14 @@
             : `Esperando a cena ${CENAS[aba].nome} (abre ela no OBS uma vez)`
       }
 
+      let noArVisto = noAr()
       addEventListener("storage", (ev) => {
-        if (ev.key === "sala:cena") {
+        if (ev.key === "sala:cena" || ev.key === "obs:programa") {
+          // both tell of the same change: only a scene that's new turns the tab, so a click in between stays
           const c = noAr()
-          if (ABAS.includes(c)) abrir(c)
+          if (c !== noArVisto && ABAS.includes(c)) abrir(c)
+          else mostrarStatus()
+          noArVisto = c
           return
         }
         for (const [cena, c] of Object.entries(CENAS)) {
@@ -1325,229 +1593,10 @@
         }
       }, 2000)
 
-      // ---------- the Aula's board (lousa.js: the same chalk as the live's) ----------
-      const ESCALA = 0.5
-      const lousa = criarLousa(ESCALA)
-      const tela = $("tela")
-      const gTela = tela.getContext("2d")
-      const quadro = $("quadro")
-      let desenho = lerLousa()
-      lousa.refazer(desenho.tracos)
-      let atual = null
-      let sujo = true
-      const passado = [] // the drawings before each change, for Desfazer
-      const ferramenta = { t: "g", c: 0, w: 1 }
-
-      carregarFonte().then(() => {
-        lousa.refazer(desenho.tracos)
-        sujo = true
-      })
-      function pintar() {
-        requestAnimationFrame(pintar)
-        if (!sujo || aba !== "aula") return
-        sujo = false
-        lousa.compor(atual)
-        gTela.drawImage(lousa.saida, 0, 0)
-      }
-      requestAnimationFrame(pintar)
-
-      const aviso = (txt) => ($("aviso").textContent = txt || "")
-      function salvar(novo, { limpa = false } = {}) {
-        const l = { em: Date.now(), tracos: novo, limpa: limpa ? Date.now() : desenho.limpa }
-        const json = JSON.stringify(l)
-        if (json.length > MAX_JSON) {
-          aviso("A lousa está cheia: limpa pra continuar.")
-          return false
-        }
-        passado.push(desenho.tracos)
-        if (passado.length > 200) passado.shift()
-        desenho = l
-        localStorage.setItem(CHAVES.lousa, json)
-        lousa.seguir(novo)
-        aviso("")
-        sujo = true
-        return true
-      }
-
-      // The stroke in progress to the live, at most ~30 times a second.
-      let envio = 0
-      let envioT = null
-      function enviarAtual() {
-        clearTimeout(envioT)
-        const falta = 33 - (performance.now() - envio)
-        if (falta > 0) {
-          envioT = setTimeout(enviarAtual, falta)
-          return
-        }
-        envio = performance.now()
-        localStorage.setItem(CHAVES.traco, JSON.stringify(atual ? { ...atual, em: Date.now() } : null))
-      }
-
-      const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
-      const noQuadro = (ev) => {
-        const r = tela.getBoundingClientRect()
-        return [Math.round(((ev.clientX - r.left) / r.width) * LARG), Math.round(((ev.clientY - r.top) / r.height) * ALT)]
-      }
-      const RAIO = 7 // the lazy brush: how far the mouse goes before the line follows (board pixels)
-      let pincel = null
-      let inicio = null
-      function soltar() {
-        // A text ends with Enter (or a click away), not with the click that started it.
-        if (!atual || atual.t === "x") return
-        const t = atual
-        atual = null
-        pincel = null
-        clearTimeout(envioT)
-        localStorage.setItem(CHAVES.traco, "null")
-        if (t.p.length >= 2) salvar([...desenho.tracos, t])
-        sujo = true
-      }
-      tela.addEventListener("pointerdown", (ev) => {
-        if (ev.button !== 0) return
-        if (ferramenta.t === "x") return comecarTexto(ev)
-        tela.setPointerCapture(ev.pointerId)
-        const [x, y] = noQuadro(ev)
-        inicio = [x, y]
-        pincel = [x, y]
-        atual = { i: novoId(), t: ferramenta.t, c: ferramenta.c, w: ferramenta.w, p: [x, y] }
-        sujo = true
-        enviarAtual()
-      })
-      tela.addEventListener("pointermove", (ev) => {
-        mostrarPincel(ev)
-        if (!atual) return
-        const juntos = ev.getCoalescedEvents?.()
-        const eventos = juntos?.length ? juntos : [ev]
-        for (const e of eventos) {
-          const [x, y] = noQuadro(e)
-          if (ev.shiftKey) {
-            atual.p = [inicio[0], inicio[1], x, y]
-            continue
-          }
-          const d = Math.hypot(x - pincel[0], y - pincel[1])
-          if (d <= RAIO) continue
-          const k = (d - RAIO) / d
-          pincel = [pincel[0] + (x - pincel[0]) * k, pincel[1] + (y - pincel[1]) * k]
-          const n = atual.p.length
-          if (Math.hypot(pincel[0] - atual.p[n - 2], pincel[1] - atual.p[n - 1]) >= 3) atual.p.push(Math.round(pincel[0]), Math.round(pincel[1]))
-        }
-        sujo = true
-        enviarAtual()
-      })
-      tela.addEventListener("pointerup", soltar)
-      tela.addEventListener("pointercancel", soltar)
-      tela.addEventListener("pointerleave", () => ($("pincel").style.display = "none"))
-
-      // The brush's size under the mouse.
-      function mostrarPincel(ev) {
-        const p = $("pincel")
-        if (ferramenta.t === "x") {
-          p.style.display = "none"
-          return
-        }
-        const r = tela.getBoundingClientRect()
-        const d = (ESPESSURAS[ferramenta.w] / LARG) * r.width
-        Object.assign(p.style, { display: "block", left: `${ev.clientX - r.left + 6}px`, top: `${ev.clientY - r.top + 6}px`, width: `${d}px`, height: `${d}px` })
-      }
-
-      // Text: a field by the spot clicked; what's typed shows as chalk on the board (and on the live) as it's typed.
-      const campo = $("escrever")
-      function comecarTexto(ev) {
-        if (atual?.t === "x") terminarTexto(true)
-        const [x, y] = noQuadro(ev)
-        atual = { i: novoId(), t: "x", c: ferramenta.c, w: ferramenta.w, p: [x, y + Math.round(TEXTO[ferramenta.w] * 0.35)], s: "" }
-        const r = tela.getBoundingClientRect()
-        const qr = quadro.getBoundingClientRect()
-        Object.assign(campo.style, { display: "block", left: `${Math.max(0, Math.min(ev.clientX - qr.left, qr.width - 240))}px`, top: `${Math.min(ev.clientY - qr.top + 14, r.height - 30)}px` })
-        campo.value = ""
-        setTimeout(() => campo.focus(), 0)
-        sujo = true
-      }
-      function terminarTexto(guardar) {
-        campo.style.display = "none"
-        if (!atual || atual.t !== "x") return
-        const t = atual
-        atual = null
-        localStorage.setItem(CHAVES.traco, "null")
-        if (guardar && t.s.trim()) salvar([...desenho.tracos, { ...t, s: t.s.trim() }])
-        sujo = true
-      }
-      campo.addEventListener("input", () => {
-        if (!atual || atual.t !== "x") return
-        atual.s = campo.value
-        sujo = true
-        enviarAtual()
-      })
-      campo.addEventListener("keydown", (ev) => {
-        if (ev.key === "Enter") terminarTexto(true)
-        else if (ev.key === "Escape") terminarTexto(false)
-        ev.stopPropagation()
-      })
-      // Clicking away keeps what was typed (clicking another spot starts a new text there).
-      campo.addEventListener("blur", () => {
-        const id = atual?.i
-        setTimeout(() => document.activeElement !== campo && atual?.i === id && terminarTexto(true), 150)
-      })
-
-      const coresEl = $("cores")
-      CORES.forEach(([nome, cor], i) => {
-        const b = el("button", { type: "button", className: "cor", title: `${nome} (${i + 1})` })
-        b.setAttribute("aria-label", nome)
-        b.style.background = cor
-        b.addEventListener("click", () => escolher({ c: i }))
-        coresEl.append(b)
-      })
-      const tamEl = $("tamanhos")
-      ;["Fino", "Médio", "Grosso"].forEach((nome, i) => {
-        const b = el("button", { type: "button", className: "tam", title: nome })
-        b.setAttribute("aria-label", nome)
-        const d = 4 + i * 5
-        b.innerHTML = `<i style="width:${d}px;height:${d}px"></i>`
-        b.addEventListener("click", () => escolher({ w: i }))
-        tamEl.append(b)
-      })
-      document.querySelectorAll("[data-ferramenta]").forEach((b) => b.addEventListener("click", () => escolher({ t: b.dataset.ferramenta })))
-      function escolher(mudou) {
-        if (mudou.t && mudou.t !== "x" && atual?.t === "x") terminarTexto(true)
-        Object.assign(ferramenta, mudou)
-        document.querySelectorAll("[data-ferramenta]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ferramenta === ferramenta.t)))
-        ;[...coresEl.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === ferramenta.c)))
-        ;[...tamEl.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === ferramenta.w)))
-        quadro.classList.toggle("texto", ferramenta.t === "x")
-      }
-      escolher({})
-
-      function desfazer() {
-        if (atual) return
-        const antes = passado.pop()
-        if (!antes) return
-        desenho = { em: Date.now(), tracos: antes, limpa: desenho.limpa }
-        localStorage.setItem(CHAVES.lousa, JSON.stringify(desenho))
-        lousa.seguir(antes)
-        sujo = true
-      }
-      $("desfazer").addEventListener("click", desfazer)
-      duasVezes($("limpar"), "Limpar mesmo? Clica de novo", () => salvar([], { limpa: true }))
+      // ---------- the Aula's board (aula/editor.js; lousa.js: the same marker as the live's) ----------
+      editor = montarEditor({ aberto: () => aba === "aula", fundo: () => projetado })
+      duasVezes($("limpar"), "Limpar mesmo? Clica de novo", () => editor.limpar())
       $("sino").addEventListener("click", () => localStorage.setItem(CHAVES.sino, JSON.stringify({ em: Date.now() })))
-
-      // The board's keys, only on the Aula tab and never while a field is being typed in (a login has G, A, T…).
-      addEventListener("keydown", (ev) => {
-        if (aba !== "aula" || ev.target instanceof HTMLInputElement) return
-        if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "z") {
-          ev.preventDefault()
-          desfazer()
-        } else if (ev.ctrlKey || ev.metaKey || ev.altKey) return
-        else if (ev.key === "g" || ev.key === "G") escolher({ t: "g" })
-        else if (ev.key === "t" || ev.key === "T") escolher({ t: "x" })
-        else if (/^[1-4]$/.test(ev.key)) escolher({ c: Number(ev.key) - 1 })
-      })
-      // Another dock (or a reload elsewhere) changed the board: follow it.
-      addEventListener("storage", (ev) => {
-        if (ev.key !== CHAVES.lousa) return
-        desenho = lerLousa()
-        lousa.seguir(desenho.tracos)
-        sujo = true
-      })
 
       // ---------- the Aula's questions ----------
       const lista = $("perguntas")
@@ -1638,10 +1687,19 @@
       })
       montarPainelFesta($("painel-festa"))
       montarPainelTeatro($("painel-teatro"))
+      montarPainelAnalise($("painel-analise"))
       montarPainelRingue($("painel-ringue"))
+      montarAbaJogos($("painel-jogos"))
+      setInterval(() => aba === "jogos" && mostrarStatus(), 3000)
       montarPainelDestaque($("painel-conversa"))
+      montarPainelCall($("painel-call"))
+      montarPainelGalvao($("painel-galvao"))
+      addEventListener("galvao-estado", () => aba === "galvao" && mostrarStatus())
+      addEventListener("call-estado", () => aba === "call" && mostrarStatus())
       addEventListener("storage", (ev) => ev.key === "conversa:destaque:cena" && aba === "conversa" && mostrarStatus())
       setInterval(() => aba === "conversa" && mostrarStatus(), 3000)
+      addEventListener("storage", (ev) => ev.key === "analise:cena" && aba === "analise" && mostrarStatus())
+      setInterval(() => aba === "analise" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "ringue:cena" && aba === "ringue" && mostrarStatus())
       setInterval(() => aba === "ringue" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "teatro:cena" && aba === "teatro" && mostrarStatus())
