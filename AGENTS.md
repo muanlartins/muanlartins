@@ -205,7 +205,20 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `olhaD` to `anda3`, with the hands' anchors for what they hold), never the channel's own fan; the life's pictures
   are baked only for whoever is about to use them, and freed after a while unused. Reduced motion or `vida: false`
   turns it off. `torcida.html?demo` keys: f a snack, y the bathroom, a a nap, 1 a tight end on and off, 2 a replay;
-  `stand.vidaAgora()` says who is doing what. **No riser of names in the live's band** (same day, Luan: it "cobra muito espaço da arquibancada", but the
+  `stand.vidaAgora()` says who is doing what. **More snacks, and moves on film** (2026-12-29, Luan: "sushi, suco de variados sabores, cerveja e
+  alguma brincadeira com ser ou não +18", and the animations reviewed): `!sushi`, `!suco <sabor>` (`SABORES`, 16; none
+  said, one is drawn) and `!cerveja`, whose vendor asks for an ID first: a card opens over the buyer with a joke
+  (`DOCUMENTOS`) and a stamp decides, LIBERADO or BARRADO, by a draw. **It never asks nor knows anyone's age**, and the
+  copy must not suggest it does. Turned away, they get a carton of chocolate milk and the neighbours laugh; asking again
+  they come back in a false moustache. Any snack goes to someone else with their name after it (`!pizza @fulano`: "Cortesia de …",
+  and a thumbs up); `!brinde` raises whatever they drink, and whoever is drinking close by joins; `!bola` throws a beach
+  ball that the row keeps up (90 s between two; on its own every 8 to 14 minutes, with six or more). **A move is a
+  sequence**, not a pose or two: `torcedor3d/sequencias.js` lists each (pictures along a kit's clip, never keyed by
+  hand, `name#i`), the oven bakes them for each fan ahead while nothing else waits (cheers and the slump first), and
+  the canvas plays them, each fan at their own pace and moment, crossfading between moves; until they're baked, the
+  old single pose stands in. `scripts/arquibancada/folha.mjs` draws them as a sheet to check, `previa.mjs` films the
+  stand, `scripts/arquibancada.test.mjs` pins the lists. `torcida.html?demo` keys: 3 a beer, 4 a treat, 5 a toast,
+  6 the ball. **No riser of names in the live's band** (same day, Luan: it "cobra muito espaço da arquibancada", but the
   names count): `torcida.html` asks `nomes: "peito"`, so the 44 px of staggered names went to the busts and each name
   is a badge on its fan's chest (navy, the rank's emblem before the name, 14 px), every other one a step higher so a
   long name has two seats' width; lit (paper, Klein letters) while its fan arrives, uses a command or asks for a snack
@@ -346,9 +359,14 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   looks when the checkout lacks them). **Only he calls it**, never a demolition by itself: the Efeitos dock's Árbitro
   buttons, F9 yellow, F11 red, F12 the VAR (again: closed as it was; a card's key while it's open: its decision), for
   whoever made the latest demolition (the dock says who and lights the buttons 20 s), the Pareamento dock's strip for
-  anyone else. In other scenes F9 and F11 are only the Árbitro camera filter raising the card. The VAR replays the
+  anyone else (since 2026-12-29 the Efeitos dock's Árbitro section lists who is playing too: a click picks whose the next
+  card is, and in a review the same buttons are the decision). The referee is always the channel's current character
+  (`arbitro:juiz` keeps the last one known). The Árbitro camera filter (`filtros/arbitro/`: striped shirt, cap) lets him
+  raise the card with his own hand, one closed hand held still over his forehead, the picture's right red and left yellow
+  (`mao.js`); with that filter on and the Campeonato on the air it's the match's card, passed on by the Filtros dock
+  (`muanlartins-arbitro`). In other scenes F9 and F11 are only that filter raising the card. The VAR replays the
   demolition's clip (`tipo: "demolicao"` in `scripts/lances.py`, `depois` how long after the hit it was saved), in slow
-  motion through the hit. Its header has the messages; `?demo` plays it.
+  motion through the hit, closing in on the explosion, which `arbitro/explosao.js` finds in the picture. Its header has the messages; `?demo` plays it.
 - **The Tribunal** (o_JKXSS's idea, 2026-12-15; Luan: "eu sou o juiz", with the culprit, who accuses, the defence and
   the prosecution and the chat watching, "tudo controlado pelo painel", "bem documentada e explícita pra quem tá na
   live"): `public/stream/tribunal.html`, a courtroom in 3D: the judge's bench high at the back under the Σ crest (Luan
