@@ -8,7 +8,7 @@ const JOGOS = [
   ["faroeste", "Duelo de faroeste"],
   ["danca", "Batalha de dança"],
 ]
-const PRONTOS = ["quiz", "danca", "faroeste"]
+const PRONTOS = ["quiz", "danca", "faroeste", "jokenpo"]
 const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", tocando: "Dançando", revelada: "Revelando", placar: "Placar", fim: "Acabou" }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 

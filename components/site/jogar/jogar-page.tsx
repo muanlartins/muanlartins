@@ -179,7 +179,7 @@ function Escolha({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean 
             minha && minha !== o && "opacity-30",
           )}
         >
-          <Mao qual={o} className="h-16 w-16 shrink-0" />
+          <Mao qual={o} className="h-24 w-24 shrink-0" />
           {T.options[o]}
         </button>
       ))}
@@ -284,7 +284,7 @@ function Resultado({ jogo }: { jogo: Duel }) {
       <div className="mt-8 grid grid-cols-2 gap-4">
         {lutadores.map((l, i) => (
           <div key={l} className={cn("flex flex-col items-center gap-3", ganhou !== null && ganhou !== i && (r.escolhas ? "opacity-60" : "text-paper/75"))}>
-            {r.escolhas && <Mao qual={r.escolhas[i]} className={cn("h-20 w-20", i === 0 && "-scale-x-100")} />}
+            {r.escolhas && <Mao qual={r.escolhas[i]} className={cn("h-24 w-24", i === 1 && "-scale-x-100")} />}
             <span className="text-xl font-medium tabular-nums">
               {r.escolhas ? T.options[r.escolhas[i]] : r.tempos ? tempoDe(r.tempos[i], r.tempos[1 - i]) : r.placar ? r.placar[i].pontos.toLocaleString("pt-BR") : nome}
             </span>

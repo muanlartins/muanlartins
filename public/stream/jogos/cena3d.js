@@ -109,6 +109,7 @@ class Ator {
     b.olhar(this.cabeca, 0)
     this.antes?.(dt, t)
     b.atualizar(quando)
+    this.ossos?.(dt, t)
     if (this.rente && this.cranio) {
       this.raiz.updateMatrixWorld(true)
       this.subir()

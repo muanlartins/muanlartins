@@ -41,7 +41,7 @@ export function Tempo({ fecha }: { fecha: number }) {
 }
 
 export const Mao = ({ qual, className }: { qual: Option; className?: string }) => (
-  <svg viewBox={MAOS[qual].viewBox} className={className} fill="currentColor" aria-hidden="true">
+  <svg viewBox={MAOS[qual].viewBox} className={className} fill="currentColor" fillRule="evenodd" aria-hidden="true">
     <path d={MAOS[qual].d} />
   </svg>
 )
