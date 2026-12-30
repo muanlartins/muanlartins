@@ -224,8 +224,10 @@ cinema_window = source("window_capture", "Cinema · Janela", {"window": "Brave:C
                                                              "cursor": False, "client_area": True})
 SCREEN_AT = {"pos": (32, 32), "bounds": (1408, 792), "scale_filter": "bicubic", "visible": False}
 # The same window in the Aula's projector (2026-12-18), under "Tela · Aula" at the picture's box on the whiteboard
-# (aula.html's PROJECAO_NA_TELA, also written to `aula:projetor:cena`); the Sala dock's Aula tab shows it while the
-# projector shows "Meu navegador" (and puts it there itself in an OBS without it).
+# (aula.html's box from the desks, which it writes to `aula:projetor:cena`); the Sala dock's Aula tab shows it while the
+# projector shows "Meu navegador" (and puts it there itself in an OBS without it). The games' captures too since
+# 2026-12-29 (Luan: "compartilhar o jogo ali"), hidden until the dock picks one, and moved when the camera goes up to
+# the board.
 PROJECTION_AT = {"pos": (639, 79), "bounds": (782, 449), "scale_filter": "bicubic", "visible": False}
 in_cinema = {"pos": (1472, 32), "bounds": (416, 234)}
 in_ring = {"pos": (1472, 814), "bounds": (416, 234)}  # the Ringue's, under the scorebug's reach
@@ -657,7 +659,8 @@ scenes = [
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
-    scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+    scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (game, PROJECTION_AT), (various, PROJECTION_AT),
+          (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Oficina", (camera, in_workshop), (filters, filters_at["workshop"]),
           (workshop_video, {"bounds": CANVAS, "visible": False}), (workshop, {}), *alerts_in_class, pix_in_class,
@@ -709,7 +712,7 @@ for each in scenes:
 # The games and the vitrine's video fill their box keeping their aspect ratio rather than cropping.
 for captured in scenes:
     for each in captured["settings"]["items"]:
-        if each["name"] in (game["name"], valorant["name"], various["name"], workshop_video["name"]):
+        if captured["name"] != "Aula" and each["name"] in (game["name"], valorant["name"], various["name"], workshop_video["name"]):
             each["bounds_type"] = BOUNDS_SCALE_INNER
             each["bounds_crop"] = False
 

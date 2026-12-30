@@ -306,8 +306,15 @@ function motorTrovao() {
   }
   const THREE = {
     Vector2: Vetor, Vector3: Vetor, Vector4: Vetor,
-    ShaderMaterial: class { constructor({ uniforms }) { this.u = uniforms } },
-    TextureLoader: class { load(url, pronto) { pronto({ url, dispose() {} }) } },
+    ShaderMaterial: class { constructor({ uniforms, fragmentShader }) { this.u = uniforms; this.shader = fragmentShader } },
+    ImageBitmapLoader: class { setOptions() {} load(url, pronto) { pronto({ url, close() {} }) } },
+    Texture: class {
+      constructor(imagem) { this.image = imagem }
+      get url() { return this.image.url }
+      addEventListener(_, soltar) { this.soltar = soltar }
+      dispose() { this.soltar() }
+    },
+    DataTexture: class {}, DataUtils: { toHalfFloat: v => v },
     WebGLRenderTarget: class {
       texture = {}
       dispose() { this.texture.solta = true }
@@ -315,6 +322,9 @@ function motorTrovao() {
   }
   return {
     THREE, lastHands: [], q: new URLSearchParams(), quad: m => m, sfx: { on: false },
+    GLSL_COMMON: "", ortho: {},
+    // Built at once, unlike the real one: `then` runs straight away.
+    renderer: { compileAsync: () => ({ then(pronto) { pronto() } }), initTexture() {} },
     pose: { seen: true, em: performance.now(), left: { x: .7, y: .25 }, right: { x: .3, y: .25 }, dz: 8 },
   }
 }
@@ -385,8 +395,8 @@ test("only OBS requests a full scene and the overlay clears when Trovão stops",
   f.acao("colapso", 0)
   f.atualizar(20)
   f.atualizar(80)
-  assert.deepEqual(mensagens.map(m => m.tipo), ["inicio", "pulso"])
-  const id = mensagens[0].id
+  assert.deepEqual(mensagens.map(m => m.tipo), ["preparar", "inicio", "pulso"])
+  const id = mensagens[1].id
   canais[0].onmessage({ data: { tipo: "exibindo", id } })
   f.desenhar("frente", { renderer: { render: () => assert.fail("double collapse") } })
   f.acao("fechar", 120)
@@ -402,8 +412,9 @@ test("each portal has a dock button, a matching world, suit, power and emergency
   t.after(() => { delete globalThis.window })
   const f = criarDestino(motorTrovao())
   t.after(() => f.desligar())
-  let u
-  const r = { renderer: { render(m) { u = m.u } } }
+  let u, shader
+  const r = { renderer: { render(m) { u = m.u; shader = m.shader } } }
+  assert.deepEqual(destinos.filter(d => !d.fora).map(d => d.id), ["surpresa"])
   assert.deepEqual(destinos.map(d => d.id), ["surpresa", "trovao", "teia", "escudo", "reator", "furia", "arcano"])
   for (const d of mundos) {
     const botao = destinos.find(x => x.id === d.id)
@@ -419,7 +430,7 @@ test("each portal has a dock button, a matching world, suit, power and emergency
     f.atualizar(3620)
     f.desenhar("frente", r)
     assert.equal(u.descarga.value, .52)
-    assert.equal(u.estilo.value, d.estilo)
+    assert.ok(shader.includes(`const int estilo = ${d.estilo};`))
     for (const [tex, nome] of [[u.armadura, d.traje ?? d.id], [u.reino,d.fundo]]) {
       assert.ok(tex.value.url.endsWith("/"+nome+".webp"))
       assert.ok(existsSync(new URL(tex.value.url)))
@@ -444,10 +455,11 @@ test("switching destinations clears a collapse and drops texture requests that f
   t.after(() => { delete globalThis.window })
   const pedidos = [], descartes = []
   const motor = motorTrovao()
-  motor.THREE.TextureLoader = class {
+  motor.THREE.ImageBitmapLoader = class {
+    setOptions() {}
     load(url, pronto) {
       const id = url.split("/").pop()
-      pedidos.push(() => pronto({ id, dispose() { descartes.push(id) } }))
+      pedidos.push(() => pronto({ id, close() { descartes.push(id) } }))
     }
   }
   const f = criarDestino(motor)
@@ -459,10 +471,15 @@ test("switching destinations clears a collapse and drops texture requests that f
   assert.equal(f.estado.trovao.som, null)
   pedidos.reverse().forEach(pronto => pronto())
   assert.deepEqual(descartes, ["cidade.webp","fibra.webp"])
+  f.acao("par", 7000)
+  f.atualizar(7100)
+  let desenhos = 0
   f.desenhar("frente", { renderer: { render({ u }) {
-    assert.equal(u.armadura.value.id, "vigia.webp")
-    assert.equal(u.reino.value.id, "hangar.webp")
+    desenhos++
+    assert.equal(u.armadura.value.image.id, "vigia.webp")
+    assert.equal(u.reino.value.image.id, "hangar.webp")
   } } })
+  assert.equal(desenhos, 1)
   f.desligar()
   assert.deepEqual(descartes.slice(-2), ["hangar.webp","vigia.webp"])
 })
@@ -560,4 +577,44 @@ test("trail boxes overlap across all eight-segment seams, including the resample
       }
     }
   }
+})
+
+test("nothing is drawn while idle or while a shader is being built, and the journey waits for it", t => {
+  globalThis.window = {}
+  globalThis.window.parent = globalThis.window
+  t.after(() => { delete globalThis.window })
+  const motor = motorTrovao(), prontos = []
+  motor.renderer.compileAsync = () => ({ then(pronto) { prontos.push(pronto) } })
+  const f = criarDestino(motor)
+  t.after(() => f.desligar())
+  let desenhos = 0
+  const r = { renderer: { render() { desenhos++ } } }
+  f.ligar("trovao")
+  f.atualizar(0)
+  f.desenhar("frente", r)
+  f.acao("par", 0)
+  for (let now = 100; now <= 5000; now += 100) f.atualizar(now)
+  f.desenhar("frente", r)
+  assert.equal(desenhos, 0)
+  assert.ok(f.estado.trovao.idade < .11)
+  prontos.forEach(pronto => pronto())
+  for (let now = 5100; now <= 8000; now += 100) f.atualizar(now)
+  f.desenhar("frente", r)
+  assert.equal(desenhos, 1)
+  assert.ok(Math.abs(f.estado.trovao.idade - 3) < .11)
+})
+
+test("the page's noise and arcs match the table the shader reads", async () => {
+  const { poeira, tabela } = await import("../public/stream/filtros/portais/ruido.js")
+  const { relampagos, MAX } = await import("../public/stream/filtros/portais/relampagos.js")
+  assert.equal(poeira(3, 2), tabela[2*256+3])
+  assert.equal(poeira(-1, 256), tabela[255])
+  const e = { idade: 4, poder: 1, giroCorpo: .1, vestir: true, alvo: { x: 1.4, y: .3 }, ombroE: { x: .5, y: .7 }, ombroD: { x: 1.2, y: .72 } }
+  let mais = 0
+  for (let tempo = 0; tempo < 60; tempo += .05) for (const carga of [0, 1]) {
+    const lista = relampagos({ ...e, tempo, carga })
+    mais = Math.max(mais, lista.length)
+    assert.ok(lista.flat(2).every(Number.isFinite))
+  }
+  assert.ok(mais > 20 && mais <= MAX)
 })

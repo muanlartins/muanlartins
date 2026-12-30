@@ -275,8 +275,10 @@ export function criarCorpo(boneco, { chao = 0, raioLuva = 0 } = {}) {
     const g = raiz.rotation.y
     return V().set(raiz.position.x + Math.cos(g) * x + Math.sin(g) * z, chaoDe(), raiz.position.z - Math.sin(g) * x + Math.cos(g) * z)
   }
+  // the speed the steps go by, eased: a special's push would throw the landing place far in one frame
+  const velDoPasso = V()
   function passos(dt) {
-    const vel = corpo.velocidade
+    const vel = velDoPasso.lerp(corpo.velocidade, 1 - Math.exp(-dt * 22)).clampLength(0, 1.6)
     const rapido = Math.min(1, vel.length() / 0.8)
     for (const S of ["L", "R"]) {
       const p = pernas[S]
@@ -307,7 +309,7 @@ export function criarCorpo(boneco, { chao = 0, raioLuva = 0 } = {}) {
     }
     if (quem) {
       const p = pernas[quem]
-      p.passo = { k: 0, de: p.em.clone(), giro: p.giro, dur: 0.2 - 0.09 * rapido, arco: 0.018 + Math.min(0.03, maior * 0.16) }
+      p.passo = { k: 0, de: p.em.clone(), giro: p.giro, dur: Math.max(0.2 - 0.09 * rapido, Math.min(0.24, maior * 0.75)), arco: 0.018 + Math.min(0.03, maior * 0.16) }
     }
   }
   function girarNoMundo(x, v, k) {

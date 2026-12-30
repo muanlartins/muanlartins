@@ -1,8 +1,8 @@
 // The Ringue's support (public/stream/ringue/apoio.js): who a chat line cheers for, and what it weighs.
 import { test } from "node:test"
 import assert from "node:assert/strict"
-import { criarApoio, ladoDaMensagem, ESPERA } from "../public/stream/ringue/apoio.js"
-import { chances } from "../public/stream/ringue/luta.js"
+import { criarApoio, criarBarulho, estiloDaMensagem, ladoDaMensagem, ESPERA } from "../public/stream/ringue/apoio.js"
+import { chances, ESTILOS } from "../public/stream/ringue/luta.js"
 
 const L = { a: "duolinggoo", b: "exp0nja" }
 
@@ -48,4 +48,32 @@ test("volta do que ficou guardado", () => {
   x.torcer("neilahm", "a", { em: 5 })
   const y = criarApoio({ lutadores: L, gente: JSON.parse(JSON.stringify(x.guardar())) })
   assert.deepEqual(y.total(), x.total())
+})
+
+test("depois do primeiro gongo ninguém troca de lado, mas quem chega ainda escolhe", () => {
+  const x = criarApoio({ lutadores: L })
+  x.torcer("neilahm", "a", { em: 0 })
+  x.fecharLados()
+  assert.equal(x.torcer("neilahm", "b", { em: ESPERA * 2 }).conta, false)
+  assert.deepEqual(x.total().gente, { a: 1, b: 0 })
+  assert.equal(x.torcer("neilahm", "a", { em: ESPERA * 2 }).conta, true)
+  assert.equal(x.torcer("chegou_agora", "b").novo, true)
+})
+
+test("o barulho do round: gritar mais ganha, e torcida pequena também pode ganhar", () => {
+  const b = criarBarulho()
+  assert.equal(b.total().lider, null)
+  for (const p of ["p1", "p2", "p3", "p4"]) b.gritar(p, "a")
+  assert.equal(b.total({ a: 4, b: 1 }).lider, "a")
+  for (let i = 0; i < 6; i++) b.gritar("sozinho", "b")
+  assert.equal(b.total({ a: 4, b: 1 }).lider, "b")
+  b.zerar()
+  assert.equal(b.total().a, 0)
+})
+
+test("o lutador escolhe o estilo pelo chat", () => {
+  assert.equal(estiloDaMensagem("!estilo Pegador", ESTILOS), "pegador")
+  assert.equal(estiloDaMensagem("!estilo técnico", ESTILOS), "tecnico")
+  assert.equal(estiloDaMensagem("!estilo malandragem", ESTILOS), "malandro")
+  for (const t of ["!estilo", "!estilo x", "estilo pegador", "!estilo nada"]) assert.equal(estiloDaMensagem(t, ESTILOS), null, t)
 })

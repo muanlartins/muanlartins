@@ -37,6 +37,12 @@
 // a game moved to its match, a walkover mid-series; and every dock action that changes the draw can be taken back with
 // its Σ (`historico`, `voltar`).
 //
+// Beyond the bracket (2026-12-29; Luan: "melhorar o chaveamento de torneios incompletos… mais liberdade pra fazer os
+// pareamentos e mini torneios"): a draw has a style (torneio.js: knockout with or without the best losers back, everyone
+// against everyone, groups, winner stays, the rodízio where each plays for themselves), may put whoever is left over in
+// the teams as reserves and fix who goes in which team, and Luan changes it once drawn: another style with the same
+// teams, one team more or less.
+//
 // Everything lives in one item of the Σ table, ITEM, written only if nobody wrote it since it was read (`versao`), so two
 // !jogar at once both land (`mudar` reads again and retries). The functions below are pure but `mudar` and the routes,
 // which take the table as { ler, gravar, somar } (index.mjs gives them DynamoDB; the tests a Map).
@@ -46,10 +52,14 @@ import { LOGIN } from "./comum/http.mjs"
 import { filtrar } from "./filtro.mjs"
 import { idDe, jogadoresDoJogo } from "./disputas.mjs"
 import { lerRank, rankDe, valorDe } from "./rank-rl.mjs"
+import * as T from "./torneio.js"
+import { ESTILOS, TERCEIRO, acima, apurar, chave, comecou, descrever, estiloDe, montarPartidas, pronta, vitorias } from "./torneio.js"
+
+export { TERCEIRO, chave, vitorias }
 
 export const ITEM = "#pareamento"
 export const TAMANHOS = [1, 2, 3]
-export const MAX_TIMES = 8
+export const MAX_TIMES = 16
 export const MAX_INSCRITOS = 64
 // The fewest on the list for a private match: under it, casuals with Luan.
 export const MINIMO = 3
@@ -113,7 +123,8 @@ export const corPorId = (id) => PALETA.find((c) => c.id === (ANTIGAS[id] ?? id))
 export const CORES = ["J4", "D4", "G5", "L4", "E4", "N4", "B4", "I4"].map(corPorId)
 const detalheDe = (cor) => `${cor.id[0]}${Math.min(GRADE.length, cor.linha + 3)}`
 
-const acima = (n) => 2 ** Math.ceil(Math.log2(Math.max(1, n)))
+// The most teams a draw is suggested with (more, only when Luan picks it).
+const SUGERE_ATE = 8
 const semAcento = (s) => String(s ?? "").toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").trim()
 const diaDe = (t) => new Date(t).toLocaleDateString("sv", { timeZone: "America/Sao_Paulo" })
 
@@ -149,7 +160,7 @@ export function formatos(n) {
   const perde = (o) => o.sobram + acima(o.times) - o.times
   const ordem = (a, b) => perde(a) - perde(b) || (a.times === 2 ? 0 : 1) - (b.times === 2 ? 0 : 1) || a.sobram - b.sobram || a.luan - b.luan
   // Luan in a tournament only when he picks it, never as the suggestion
-  return TAMANHOS.map((tam) => todas.filter((o) => o.tam === tam && !(o.luan && o.times > 2)).sort(ordem)[0])
+  return TAMANHOS.map((tam) => todas.filter((o) => o.tam === tam && o.times <= SUGERE_ATE && !(o.luan && o.times > 2)).sort(ordem)[0])
     .filter(Boolean)
     .sort((a, b) => ordem(a, b) || PREFERE[a.tam] - PREFERE[b.tam])
 }
@@ -160,8 +171,30 @@ export function formatos(n) {
  */
 export function formatoDe(n, pedido) {
   const tam = Number(pedido?.tam)
+  if (pedido?.estilo && pedido.estilo !== "mata") return comEstilo(n, pedido)
+  const f = formatoDaChave(n, pedido, tam)
+  return f && pedido?.repescagem && T.repescados(f.times) ? { ...f, repescagem: true } : f
+}
+function formatoDaChave(n, pedido, tam) {
   if (pedido?.times === undefined) return formatos(n).find((o) => o.tam === tam) ?? null
   return escolhas(n).find((o) => o.tam === tam && o.times === Number(pedido.times) && o.luan === !!pedido.luan) ?? null
+}
+
+/** A format of another style (torneio.js's ESTILOS), or null: `times` are the teams, or the rodízio's people (Luan among them). */
+function comEstilo(n, pedido) {
+  const estilo = String(pedido.estilo)
+  const [tam, times, luan] = [Number(pedido.tam), Number(pedido.times), !!pedido.luan]
+  if (!Object.hasOwn(ESTILOS, estilo) || n < MINIMO || !Number.isInteger(times) || times < ESTILOS[estilo].min || times > ESTILOS[estilo].max) return null
+  if (estilo === "rodizio") {
+    const jogadores = times - (luan ? 1 : 0)
+    const opcao = tam > 1 && TAMANHOS.includes(tam) && (T.opcoesDoRodizio(times, tam).find((o) => o.cadaUm === Number(pedido.cadaUm)) ?? T.rodizioPadrao(times, tam))
+    if (!opcao || jogadores > n) return null
+    return { estilo, tam, luan, times, jogadores, sobram: n - jogadores, partidas: opcao.partidas, cadaUm: opcao.cadaUm, tipo: "torneio" }
+  }
+  const base = escolhas(n).find((o) => o.tam === tam && o.times === times && o.luan === luan)
+  if (!base) return null
+  const f = { ...base, estilo, ...(estilo === "pontos" && pedido.final ? { final: true } : {}) }
+  return { ...f, partidas: montarPartidas(f, times).length }
 }
 
 /** A 32-bit seed's numbers in [0, 1) (mulberry32). */
@@ -185,66 +218,11 @@ function embaralhar(lista, r) {
   return l
 }
 
-/** The bracket's first-round order for `s` slots (a power of two): 0 v s−1, so the first drawn meet the byes. */
-function ordem(s) {
-  let l = [0]
-  while (l.length < s) l = l.flatMap((x) => [x, l.length * 2 - 1 - x])
-  return l
-}
-
-/**
- * The matches for `t` teams: { id "r-k", rodada, a, b (team indexes, null while unknown), vencedor (a team index or
- * null), bye, melhorDe (a series of games: 1, 3, 5 or 7), jogos ([{ a, b }]: each game's goals, a's and b's) }. Two
- * teams are one match; more, a bracket where the first round's byes are already decided.
- */
-export function chave(t, melhorDe = 1) {
-  const s = acima(t)
-  const seeds = ordem(s)
-  const partidas = []
-  for (let k = 0; k < s / 2; k++) {
-    const a = seeds[2 * k] < t ? seeds[2 * k] : null
-    const b = seeds[2 * k + 1] < t ? seeds[2 * k + 1] : null
-    partidas.push({ id: `0-${k}`, rodada: 0, a, b, vencedor: b === null ? a : a === null ? b : null, bye: a === null || b === null, melhorDe, jogos: [] })
-  }
-  for (let r = 1, n = s / 4; n >= 1; r++, n /= 2) for (let k = 0; k < n; k++) partidas.push({ id: `${r}-${k}`, rodada: r, a: null, b: null, vencedor: null, bye: false, melhorDe, jogos: [] })
-  return levar(partidas)
-}
-
-// Each decided match's winner into its place in the next round (and an undecided one's place emptied); the 3rd place
-// match (TERCEIRO) takes the semifinals' losers.
-function levar(partidas) {
-  const por = new Map(partidas.map((p) => [p.id, p]))
-  for (const p of partidas) {
-    if (p.terceiro) {
-      const perdedor = (q) => (!q || q.bye || q.vencedor === null || q.vencedor === undefined ? null : q.vencedor === q.a ? q.b : q.a)
-      p.a = perdedor(por.get(`${p.rodada - 1}-0`))
-      p.b = perdedor(por.get(`${p.rodada - 1}-1`))
-      continue
-    }
-    if (p.rodada === 0) continue
-    const [r, k] = [p.rodada, Number(p.id.split("-")[1])]
-    p.a = por.get(`${r - 1}-${2 * k}`)?.vencedor ?? null
-    p.b = por.get(`${r - 1}-${2 * k + 1}`)?.vencedor ?? null
-  }
-  return partidas
-}
-
-/** The match a match's winner goes to, or null for the final (and the 3rd place match). */
-function seguinte(partidas, id) {
-  if (id === TERCEIRO) return null
-  const [r, k] = id.split("-").map(Number)
-  return partidas.find((p) => p.id === `${r + 1}-${Math.floor(k / 2)}`) ?? null
-}
-
-/** The final, the match no other feeds. */
-const final = (partidas) => partidas.filter((p) => !p.terceiro).reduce((f, p) => (p.rodada > f.rodada ? p : f), partidas[0])
-
 /**
  * The 3rd place match (Luan, 2026-12-11, on the live: "disputa de 3º lugar… meu time contra o time duolingo"): the
  * semifinals' losers, in the final's round but never leading anywhere; its winner gets the match's Σ, the champion
  * is still the final's. Added to an open bracket by the dock (`terceiro`), kept by a rematch.
  */
-export const TERCEIRO = "terceiro"
 /** Whether the draw still has its 3rd place match to play. */
 const terceiroPendente = (s) => !!s?.partidas?.some((p) => p.terceiro && p.vencedor === null)
 
@@ -256,15 +234,13 @@ export function terceiroLugar(sorteio, ligado) {
     if (!tem) return { sorteio }
     if (tem.vencedor !== null || tem.jogos?.length) return { erro: "A disputa de 3º lugar já tem jogo: desfaz antes." }
     s.partidas = s.partidas.filter((p) => !p.terceiro)
+    apurar(s)
     s.agora = daVez(s)
     return { sorteio: s }
   }
   if (tem) return { sorteio }
-  const f = final(s.partidas)
-  const semis = [0, 1].map((k) => s.partidas.find((p) => p.id === `${f.rodada - 1}-${k}`))
-  if (f.rodada < 1 || semis.some((q) => !q || q.bye)) return { erro: "Só tem disputa de 3º lugar com duas semifinais." }
-  s.partidas.push({ id: TERCEIRO, rodada: f.rodada, terceiro: true, a: null, b: null, vencedor: null, bye: false, melhorDe: f.melhorDe ?? s.formato.melhorDe ?? 1, jogos: [] })
-  levar(s.partidas)
+  if (!T.porTerceiro(s)) return { erro: "Só tem disputa de 3º lugar com duas semifinais." }
+  apurar(s)
   s.agora = daVez(s)
   return { sorteio: s }
 }
@@ -296,19 +272,24 @@ export function desequilibrio(lugares, tam, times, v, primeira = chave(times).fi
   return c
 }
 
+/** `lista` shuffled but for the places in `presos` (a set of indexes), which stay. */
+function embaralharSoltos(lista, presos, r) {
+  const soltos = embaralhar(lista.filter((_, i) => !presos.has(i)), r)
+  return lista.map((x, i) => (presos.has(i) ? x : soltos.shift()))
+}
+
 /** The players split into teams as evenly as the search finds (random restarts, swaps), one of the near-best at random. */
-function equilibrar(jogadores, tam, times, v, r) {
-  const primeira = chave(times).filter((p) => p.rodada === 0)
+function equilibrar(jogadores, tam, times, v, r, primeira = chave(times).filter((p) => p.rodada === 0), presos = new Set()) {
   const custo = (a) => desequilibrio(a, tam, times, v, primeira)
   const achados = []
   for (let k = 0; k < TENTATIVAS; k++) {
-    const a = embaralhar(jogadores, r)
+    const a = presos.size ? embaralharSoltos(jogadores, presos, r) : embaralhar(jogadores, r)
     let c = custo(a)
     for (let melhorou = true; melhorou; ) {
       melhorou = false
       for (let i = 0; i < a.length; i++)
         for (let j = i + 1; j < a.length; j++) {
-          if (Math.floor(i / tam) === Math.floor(j / tam)) continue
+          if (Math.floor(i / tam) === Math.floor(j / tam) || presos.has(i) || presos.has(j)) continue
           ;[a[i], a[j]] = [a[j], a[i]]
           const n = custo(a)
           if (n < c - 1e-9) {
@@ -329,49 +310,112 @@ function equilibrar(jogadores, tam, times, v, r) {
  * when he plays); then the teams, balanced by `ranks` ({ login: { rank } }) unless `equilibrar` is false or under two
  * ranks are known, else in the order drawn; each named after its first viewer and coloured in CORES' order; and the
  * matches. `ordem` is the order the roulette shows them in, a place of each team in turn (the first of every team,
- * then the second…); whoever wasn't taken is in `fora`; `ranks` the players' known ranks.
+ * then the second…); whoever wasn't taken is in `fora`; `ranks` the players' known ranks. `fixos` ({ login: team index })
+ * are the ones Luan put in a team by hand: they stay in it, and the balancing moves only the others.
  */
-export function sortear(inscritos, formato, semente, dono, agora = new Date(), ranks = {}, equilibrar_ = true) {
+export function sortear(inscritos, formato, semente, dono, agora = new Date(), ranks = {}, equilibrar_ = true, fixos = null) {
+  if (formato.estilo === "rodizio") return sortearRodizio(inscritos, formato, semente, dono, agora, ranks)
   const r = aleatorio(semente)
   const misturados = embaralhar(inscritos, r)
-  const escolhidos = misturados.slice(0, formato.jogadores)
-  const fora = misturados.slice(formato.jogadores)
+  const presos = new Map(Object.entries(fixos ?? {}))
+  // Whoever Luan put in a team plays; the rest of the places are drawn.
+  const naFrente = presos.size ? [...misturados.filter((i) => presos.has(i.login)), ...misturados.filter((i) => !presos.has(i.login))] : misturados
+  const escolhidos = naFrente.slice(0, formato.jogadores)
+  const fora = naFrente.slice(formato.jogadores)
   let lugares = escolhidos.map((i) => i.login)
-  if (formato.luan) lugares.splice(Math.floor(r() * (lugares.length + 1)), 0, dono)
+  const parados = new Set() // the places set by hand
+  if (presos.size) {
+    const soltos = lugares.filter((l) => !presos.has(l))
+    if (formato.luan && !presos.has(dono)) soltos.splice(Math.floor(r() * (soltos.length + 1)), 0, dono)
+    lugares = Array(formato.tam * formato.times).fill(null)
+    for (const [login, time] of presos) {
+      let i = time * formato.tam
+      while (lugares[i] !== null) i++
+      lugares[i] = login
+      parados.add(i)
+    }
+    lugares = lugares.map((l) => l ?? soltos.shift())
+  } else if (formato.luan) lugares.splice(Math.floor(r() * (lugares.length + 1)), 0, dono)
+  const base = {
+    ...(formato.estilo && formato.estilo !== "mata" ? { estilo: formato.estilo } : {}),
+    ...(formato.final ? { final: true } : {}),
+    ...(formato.repescagem ? { repescagem: true } : {}),
+    ...(SERIES.includes(formato.mdFinal) && formato.times > 2 ? { mdFinal: formato.mdFinal } : {}),
+    melhorDe: serieDe(formato.melhorDe),
+  }
+  const partidas = montarPartidas(base, formato.times)
   const v = equilibrar_ ? valores(lugares, ranks) : null
-  if (v) lugares = equilibrar(lugares, formato.tam, formato.times, v, r)
-  const nomes = Object.fromEntries([...escolhidos.map((i) => [i.login, i.nome]), ...(formato.luan ? [[dono, "Luan"]] : [])])
+  if (v) lugares = equilibrar(lugares, formato.tam, formato.times, v, r, partidas.filter((p) => p.rodada === 0 || p.grupo), parados)
+  // With `reservas`, whoever was left over goes in the teams too, in turn, up to MAX_POR_TIME in each: they take turns.
+  const extras = formato.reservas && formato.tam > 1 ? fora.splice(0, formato.times * (MAX_POR_TIME - formato.tam)) : []
+  const nomes = Object.fromEntries([...[...escolhidos, ...extras].map((i) => [i.login, i.nome]), ...(formato.luan ? [[dono, "Luan"]] : [])])
   const times = []
   for (let i = 0; i < formato.times; i++) {
-    const logins = lugares.slice(i * formato.tam, (i + 1) * formato.tam)
+    const logins = [...lugares.slice(i * formato.tam, (i + 1) * formato.tam), ...extras.filter((_, k) => k % formato.times === i).map((x) => x.login)]
     const capitao = logins.find((l) => l !== dono) ?? logins[0]
-    times.push({ nome: formato.tam === 1 ? nomes[capitao] : `Time ${nomes[capitao]}`, cor: CORES[i % CORES.length].id, detalhe: detalheDe(CORES[i % CORES.length]), logins, capitao })
+    times.push({ nome: formato.tam === 1 ? nomes[capitao] : `Time ${nomes[capitao]}`, ...coresDe(i), logins, capitao })
   }
   const ordemDoSorteio = []
-  for (let j = 0; j < formato.tam; j++) for (const t of times) ordemDoSorteio.push(t.logins[j])
-  const conhecidos = Object.fromEntries(lugares.map((l) => [l, ranks?.[l]?.rank]).filter(([, id]) => rankDe(id)))
-  const novo = {
-    id: `${agora.toISOString()}#${semente}`,
-    em: agora.toISOString(),
-    revela: new Date(+agora + revelacao(ordemDoSorteio.length)).toISOString(),
-    semente,
-    formato: { tam: formato.tam, luan: formato.luan, times: formato.times, tipo: formato.times === 2 ? "partida" : "torneio", melhorDe: serieDe(formato.melhorDe) },
-    inscritos: inscritos.map(({ login, nome }) => ({ login, nome })),
+  for (let j = 0; j < MAX_POR_TIME; j++) for (const t of times) if (t.logins[j]) ordemDoSorteio.push(t.logins[j])
+  const tudoAMao = parados.size === lugares.length && !extras.length
+  return fechar({
+    ...cabecalho(inscritos, semente, agora, tudoAMao ? 0 : ordemDoSorteio.length),
+    formato: { tam: formato.tam, luan: formato.luan, times: formato.times, tipo: formato.times === 2 ? "partida" : "torneio", ...base, ...(extras.length ? { reservas: extras.length } : {}) },
     ordem: ordemDoSorteio,
     nomes,
     times,
-    partidas: chave(formato.times, serieDe(formato.melhorDe)),
+    partidas,
     fora: fora.map((i) => i.login),
-    ranks: conhecidos,
-    equilibrado: !!v,
-    campeao: null,
-    agora: null,
-  }
-  return { ...novo, agora: daVez(novo) }
+    ranks: ranksDe(ordemDoSorteio, ranks),
+    equilibrado: !!v && !tudoAMao,
+  })
 }
 
-/** A series' games won by each side, [a's, b's]. */
-export const vitorias = (p) => (p.jogos ?? []).reduce((v, j) => (j.a > j.b ? [v[0] + 1, v[1]] : [v[0], v[1] + 1]), [0, 0])
+const coresDe = (i) => ({ cor: CORES[i % CORES.length].id, detalhe: detalheDe(CORES[i % CORES.length]) })
+const ranksDe = (logins, ranks) => Object.fromEntries(logins.map((l) => [l, ranks?.[l]?.rank]).filter(([, id]) => rankDe(id)))
+/** A draw's id, seed and when its roulette is over (`n` people to draw; none, everything set by hand, has no roulette). */
+const cabecalho = (inscritos, semente, agora, n) => ({
+  id: `${agora.toISOString()}#${semente}`,
+  em: agora.toISOString(),
+  revela: new Date(+agora + (n ? revelacao(n) : 0)).toISOString(),
+  ...(n ? {} : { semRoleta: true }),
+  semente,
+  inscritos: inscritos.map(({ login, nome }) => ({ login, nome })),
+})
+/** A draw's state worked out from its matches: the sides, the table, the champion, the match to play. */
+function fechar(s) {
+  const novo = { ...s, campeao: null, agora: null }
+  // How the screens call a format beyond the plain bracket.
+  if (estiloDe(novo.formato) !== "mata" || novo.formato.repescagem) novo.formato = { ...novo.formato, descricao: descrever(novo.formato) }
+  apurar(novo)
+  novo.agora = daVez(novo)
+  return novo
+}
+
+/** A rodízio's draw (torneio.js): who plays is drawn, then who plays with whom in each match. */
+function sortearRodizio(inscritos, formato, semente, dono, agora, ranks) {
+  const r = aleatorio(semente)
+  const misturados = embaralhar(inscritos, r)
+  const escolhidos = misturados.slice(0, formato.jogadores)
+  const jogadores = escolhidos.map((i) => i.login)
+  if (formato.luan) jogadores.splice(Math.floor(r() * (jogadores.length + 1)), 0, dono)
+  const nomes = Object.fromEntries([...escolhidos.map((i) => [i.login, i.nome]), ...(formato.luan ? [[dono, "Luan"]] : [])])
+  const s = {
+    // With everyone in, there's nothing to draw on the air: straight to the matches.
+    ...cabecalho(inscritos, semente, agora, misturados.length > escolhidos.length ? jogadores.length : 0),
+    formato: { tam: formato.tam, luan: formato.luan, times: jogadores.length, tipo: "torneio", estilo: "rodizio", cadaUm: formato.cadaUm, melhorDe: serieDe(formato.melhorDe) },
+    ordem: jogadores,
+    nomes,
+    times: jogadores.map((l, i) => ({ nome: nomes[l], ...coresDe(i), logins: [l], capitao: l })),
+    partidas: [],
+    fora: misturados.slice(formato.jogadores).map((i) => i.login),
+    ranks: ranksDe(jogadores, ranks),
+    equilibrado: false,
+  }
+  T.montarRodizio(s, r)
+  return fechar(s)
+}
+
 /** The games a side needs to win the series. */
 const precisa = (p) => Math.ceil((p.melhorDe ?? 1) / 2)
 /** Who won the series by its games: "a", "b" or null. */
@@ -396,9 +440,6 @@ function serieInvalida(p) {
   return null
 }
 
-/** A match both teams are in, not a bye. */
-const pronta = (p) => !!p && !p.bye && p.a !== null && p.b !== null
-
 /**
  * The match to play now: the one Luan picked (`agora`) while it's still to be decided, else the first undecided one
  * with both teams (by round, then the bracket's order); null when there's none.
@@ -412,31 +453,6 @@ export function daVez(sorteio) {
 }
 
 /**
- * The matches after a change of `id`'s winner: each one its winner went on to loses its games and result, and the one
- * after that…, as they were played by a team that may not be there any more. Returns the winners taken away (team
- * indexes), whose Σ go back.
- */
-function cascata(partidas, id) {
-  const tirados = []
-  for (let p = seguinte(partidas, id); p; p = seguinte(partidas, p.id)) {
-    if (p.vencedor === null && !p.jogos?.length) break
-    if (p.vencedor !== null) tirados.push(p.vencedor)
-    p.vencedor = null
-    p.jogos = []
-    delete p.wo
-  }
-  // A semifinal's loser plays the 3rd place match: it starts over too.
-  const t = partidas.find((p) => p.terceiro)
-  if (t && id !== TERCEIRO && id.startsWith(`${t.rodada - 1}-`) && (t.vencedor !== null || t.jogos?.length)) {
-    if (t.vencedor !== null) tirados.push(t.vencedor)
-    t.vencedor = null
-    t.jogos = []
-    delete t.wo
-  }
-  return tirados
-}
-
-/**
  * Sets `p`'s winner to `novo` (a team index or null) in `s` (a copy, changed in place): the matches after it start
  * over if the winner changed, the champion and the match to play follow. Returns the Σ to give and take back:
  * [{ time, n }].
@@ -445,12 +461,11 @@ function decidir(s, p, novo) {
   const sigma = []
   if (p.vencedor !== novo) {
     if (p.vencedor !== null) sigma.push({ time: p.vencedor, n: -SIGMA_VITORIA })
-    for (const t of cascata(s.partidas, p.id)) sigma.push({ time: t, n: -SIGMA_VITORIA })
     p.vencedor = novo
     if (novo !== null) sigma.push({ time: novo, n: SIGMA_VITORIA })
-    levar(s.partidas)
-    s.campeao = final(s.partidas).vencedor
   }
+  // Even with the same winner: a corrected score can change a table, and who comes from it.
+  for (const t of apurar(s)) sigma.push({ time: t, n: -SIGMA_VITORIA })
   s.agora = daVez(s)
   return sigma
 }
@@ -672,7 +687,7 @@ export function jogarAgora(sorteio, id) {
 }
 
 /** A team's name as the draw gives it, from its first drawn viewer: "Time Fulano", or Fulano's own in a 1v1. */
-const nomePadrao = (s, capitao) => (s.formato.tam === 1 ? s.nomes[capitao] : `Time ${s.nomes[capitao]}`)
+const nomePadrao = (s, capitao) => (s.formato.tam === 1 || s.formato.estilo === "rodizio" ? s.nomes[capitao] : `Time ${s.nomes[capitao]}`)
 
 /**
  * A substitution (Luan, 2026-12-04: "pra poder fazer substituições"): `sai` leaves their team and `entra` takes their
@@ -683,11 +698,14 @@ const nomePadrao = (s, capitao) => (s.formato.tam === 1 ? s.nomes[capitao] : `Ti
  */
 export function substituir(sorteio, sai, entra, nome, dono, rank) {
   const s = structuredClone(sorteio)
+  const rodizio = estiloDe(s.formato) === "rodizio"
   const de = s.times.findIndex((t) => t.logins.includes(sai))
   if (de < 0) return { erro: "Quem sai não está em nenhum time." }
   if (!entra || entra === sai) return { erro: "Diz quem entra." }
   const para = s.times.findIndex((t) => t.logins.includes(entra))
   if (para === de) return { erro: "Esses dois já estão no mesmo time." }
+  // In a rodízio both play it anyway: they change places in the match being played, and only there.
+  if (rodizio && para >= 0) return trocarNaPartida(s, sai, entra)
   const antes = s.times.map((t) => ({ ...t, logins: [...t.logins] }))
   const trocar = (l) => (l === sai ? entra : para >= 0 && l === entra ? sai : l)
   for (const t of s.times) t.logins = t.logins.map(trocar)
@@ -706,12 +724,29 @@ export function substituir(sorteio, sai, entra, nome, dono, rank) {
   s.formato = { ...s.formato, luan: s.ordem.includes(dono) }
   s.times.forEach((t, i) => {
     const velho = antes[i]
+    // A rodízio's pair is called by its players.
+    if (t.dupla) t.nome = t.logins.map((l) => s.nomes[l] ?? l).join(" + ")
     // The captain's place, its new owner; Luan only when nobody else is in the team.
     let capitao = t.logins[velho.logins.indexOf(velho.capitao)]
     if (capitao === dono) capitao = t.logins.find((l) => l !== dono) ?? dono
     if (capitao !== velho.capitao && t.nome === nomePadrao(s, velho.capitao)) t.nome = nomePadrao(s, capitao)
     t.capitao = capitao
   })
+  return { sorteio: s }
+}
+
+/** `entra` in the place of `sai` in the match being played of a rodízio, `s` a copy (someone missing for a game, or two who swapped sides). */
+function trocarNaPartida(s, sai, entra) {
+  const p = s.partidas.find((x) => x.id === s.agora)
+  if (!p || ![p.a, p.b].some((t) => s.times[t].logins.includes(sai))) return { erro: "Quem sai não está na partida de agora." }
+  if (p.jogos.length) return { erro: "Essa partida já tem jogo." }
+  for (const l of ["a", "b"]) {
+    const logins = s.times[p[l]].logins.map((x) => (x === sai ? entra : x === entra ? sai : x))
+    const marca = [...logins].sort().join()
+    let t = s.times.findIndex((x) => x.dupla && [...x.logins].sort().join() === marca)
+    if (t < 0) t = s.times.push({ ...s.times[p[l]], nome: logins.map((x) => s.nomes[x] ?? x).join(" + "), logins, capitao: logins[0] }) - 1
+    p[l] = t
+  }
   return { sorteio: s }
 }
 
@@ -722,6 +757,7 @@ export function substituir(sorteio, sai, entra, nome, dono, rank) {
 // put in; two teams' places in the bracket swapped. Like a substitution, the games already noted keep who played them.
 
 const MAX_POR_TIME = 4
+const SO_JOGADORES = "No rodízio as duplas mudam a cada partida: põe ou tira jogador, ou usa Trocar."
 
 /** Each team's captain after its players changed: theirs if still in it, else its first who isn't Luan; a team still under its drawn name takes the new captain's. */
 function recapitanear(s, dono) {
@@ -739,6 +775,7 @@ const semNaOrdem = (s, login) => s.ordem.filter((l) => l !== login)
 /** `login` from their team to team `para` (an index), nobody coming back: { sorteio } or { erro }. */
 export function moverJogador(sorteio, login, para, dono) {
   const s = structuredClone(sorteio)
+  if (estiloDe(s.formato) === "rodizio") return { erro: SO_JOGADORES }
   const de = s.times.findIndex((t) => t.logins.includes(login))
   if (de < 0) return { erro: "Esse jogador não está em nenhum time." }
   if (!s.times[para]) return { erro: "Esse time não existe." }
@@ -752,7 +789,8 @@ export function moverJogador(sorteio, login, para, dono) {
 }
 
 /** `login` out of their team with nobody in their place (someone who left): { sorteio } or { erro }. */
-export function tirarDoTime(sorteio, login, dono) {
+export function tirarDoTime(sorteio, login, dono, agora = Date.now()) {
+  if (estiloDe(sorteio.formato) === "rodizio") return tirarDoRodizio(sorteio, login, dono, agora)
   const s = structuredClone(sorteio)
   const de = s.times.findIndex((t) => t.logins.includes(login))
   if (de < 0) return { erro: "Esse jogador não está em nenhum time." }
@@ -770,6 +808,7 @@ export function tirarDoTime(sorteio, login, dono) {
 /** Someone not in any team into team `time` (one more there): { sorteio } or { erro }. `nome` and `rank` as substituir's. */
 export function colocarNoTime(sorteio, time, login, nome, dono, rank) {
   const s = structuredClone(sorteio)
+  if (estiloDe(s.formato) === "rodizio") return { erro: SO_JOGADORES }
   if (!s.times[time]) return { erro: "Esse time não existe." }
   if (s.times.some((t) => t.logins.includes(login))) return { erro: "Ele já está num time: usa Mover ou Trocar." }
   if (s.times[time].logins.length >= MAX_POR_TIME) return { erro: `Um time tem no máximo ${MAX_POR_TIME}.` }
@@ -792,16 +831,13 @@ export function colocarNoTime(sorteio, time, login, nome, dono, rank) {
  */
 export function trocarLugares(sorteio, x, y) {
   const s = structuredClone(sorteio)
+  if (estiloDe(s.formato) === "rodizio") return { erro: SO_JOGADORES }
   if (!s.times[x] || !s.times[y] || x === y) return { erro: "Escolhe dois times." }
   const jogou = (t) => s.partidas.some((p) => !p.bye && (p.a === t || p.b === t) && (p.vencedor !== null || p.jogos?.length))
   if (jogou(x) || jogou(y)) return { erro: "Um desses times já jogou: desfaz a partida antes." }
   const troca = (t) => (t === x ? y : t === y ? x : t)
-  for (const p of s.partidas.filter((q) => q.rodada === 0 && !q.terceiro)) {
-    p.a = troca(p.a)
-    p.b = troca(p.b)
-    if (p.bye) p.vencedor = troca(p.vencedor)
-  }
-  levar(s.partidas)
+  for (const p of s.partidas) for (const l of ["a", "b"]) if (!T.fonte(p, l) && p[l] !== null) p[l] = troca(p[l])
+  apurar(s)
   s.agora = daVez(s)
   return { sorteio: s }
 }
@@ -811,16 +847,143 @@ export function trocarLugares(sorteio, x, y) {
  * draw's result goes to the earlier ones and its matches start over, with the same names, colours and players.
  */
 export function revanche(sorteio) {
-  const s = { ...sorteio, partidas: chave(sorteio.times.length, serieDe(sorteio.formato.melhorDe)), campeao: null, revanches: (sorteio.revanches ?? 0) + 1, agora: null }
+  const s = { ...sorteio, campeao: null, revanches: (sorteio.revanches ?? 0) + 1, agora: null }
+  if (estiloDe(s.formato) === "rodizio") {
+    s.partidas = []
+    s.times = s.times.filter((t) => !t.dupla && !t.saiu)
+    s.formato = { ...s.formato, times: s.times.length }
+    s.formato.descricao = descrever(s.formato)
+    T.montarRodizio(s, aleatorio(s.semente + s.revanches))
+  } else s.partidas = montarPartidas({ ...s.formato, melhorDe: serieDe(s.formato.melhorDe) }, s.times.length)
   // A fresh bolão too: the earlier matches' palpites went with them.
   delete s.palpites
   delete s.palpitesFechados
+  apurar(s)
   const com = sorteio.partidas.some((p) => p.terceiro) ? terceiroLugar(s, true).sorteio ?? s : s
   return { ...com, agora: daVez(com) }
 }
 
-/** Whether any real match of the draw has been decided (a redraw is fair only before that). */
-const comecou = (sorteio) => sorteio.partidas.some((p) => !p.bye && (p.vencedor !== null || p.jogos?.length))
+// --- The shape by hand (2026-12-29) --------------------------------------------------------------------------------
+// Luan: "ter melhor controle nas personalizações de colocar mais times pra disputar, configurar o chaveamento, escolher
+// melhor como vai ser a cara do torneio". Each returns { sorteio, ids } (`ids`: the matches renamed, old → new, for the
+// palpites) or { erro }.
+
+/** The same teams in another shape (`pedido`: { estilo, final, repescagem, melhorDe, mdFinal, terceiro }), before any game. */
+export function mudarFormato(sorteio, pedido) {
+  if (comecou(sorteio)) return { erro: "Já tem partida jogada: desfaz ela antes de mudar o formato." }
+  if (estiloDe(sorteio.formato) === "rodizio" || pedido?.estilo === "rodizio") return { erro: "O rodízio não tem times fixos: sorteia de novo com ele." }
+  const n = sorteio.times.length
+  const estilo = pedido?.estilo ?? estiloDe(sorteio.formato)
+  if (!Object.hasOwn(ESTILOS, estilo)) return { erro: "Esse formato não existe." }
+  if (n < ESTILOS[estilo].min || n > ESTILOS[estilo].max) return { erro: `${ESTILOS[estilo].nome} é de ${ESTILOS[estilo].min} a ${ESTILOS[estilo].max} times.` }
+  const s = structuredClone(sorteio)
+  const { tam, luan, times, tipo, reservas, melhorDe, mdFinal } = s.formato
+  const mdF = pedido?.mdFinal === undefined ? mdFinal : Number(pedido.mdFinal)
+  s.formato = {
+    tam, luan, times, tipo,
+    ...(estilo !== "mata" ? { estilo } : {}),
+    ...(estilo === "pontos" && pedido?.final ? { final: true } : {}),
+    ...(estilo === "mata" && pedido?.repescagem && T.repescados(n) ? { repescagem: true } : {}),
+    ...(SERIES.includes(mdF) && n > 2 ? { mdFinal: mdF } : {}),
+    ...(reservas ? { reservas } : {}),
+    melhorDe: serieDe(pedido?.melhorDe ?? melhorDe),
+  }
+  const tinha = s.partidas.some((p) => p.terceiro)
+  s.partidas = montarPartidas(s.formato, n)
+  if (pedido?.terceiro ?? tinha) T.porTerceiro(s)
+  return { sorteio: fechar(s) }
+}
+
+/** `s` after its teams changed: how many they are, how it's called, and everything worked out again. */
+function refazerConta(s, dono) {
+  const n = s.times.filter((t) => !t.dupla).length
+  const formato = { ...s.formato }
+  delete formato.descricao
+  s.formato = { ...formato, times: n, tipo: n === 2 && estiloDe(formato) === "mata" ? "partida" : "torneio", luan: s.times.some((t) => t.logins.includes(dono)) }
+  if (estiloDe(s.formato) !== "mata" || s.formato.repescagem) s.formato.descricao = descrever(s.formato)
+  apurar(s)
+  s.agora = daVez(s)
+  return s
+}
+
+/** `quem` ([{ login, nome, rank }]) now among the drawn. */
+function entrarNoSorteio(s, quem, dono) {
+  for (const { login, nome, rank } of quem) {
+    s.ordem = [...s.ordem, login]
+    s.nomes = { ...s.nomes, [login]: login === dono ? "Luan" : nome || login }
+    if (login !== dono && !s.inscritos.some((i) => i.login === login)) s.inscritos = [...s.inscritos, { login, nome: s.nomes[login] }]
+    s.fora = (s.fora ?? []).filter((l) => l !== login)
+    if (rank) s.ranks = { ...s.ranks, [login]: rank }
+  }
+}
+
+/**
+ * One more team, `quem` ([{ login, nome, rank }]), called `nome` or after its first: against `contra` (a team's index)
+ * where the bracket lets Luan pick. In the rodízio, each of them is one more player. What was played stays.
+ */
+export function novoTime(sorteio, quem, nome, contra, dono, agora = Date.now()) {
+  const s = structuredClone(sorteio)
+  if (!quem.length) return { erro: "Escolhe quem joga no time novo." }
+  if (new Set(quem.map((q) => q.login)).size < quem.length) return { erro: "Tem gente repetida." }
+  const ja = quem.find((q) => s.times.some((t) => !t.saiu && t.logins.includes(q.login)))
+  if (ja) return { erro: `${ja.nome || ja.login} já está num time.` }
+  if (estiloDe(s.formato) === "rodizio") {
+    const ativos = s.times.filter((t) => !t.dupla && !t.saiu).length
+    if (ativos + quem.length > ESTILOS.rodizio.max) return { erro: `O rodízio vai até ${ESTILOS.rodizio.max} jogadores.` }
+    entrarNoSorteio(s, quem.filter((q) => !s.ordem.includes(q.login)), dono)
+    for (const q of quem) {
+      // Someone who had left comes back to their own line of the table.
+      const antigo = s.times.find((t) => !t.dupla && t.logins[0] === q.login)
+      if (antigo) delete antigo.saiu
+      else s.times = [...s.times, { nome: s.nomes[q.login], ...coresDe(s.times.filter((t) => !t.dupla).length), logins: [q.login], capitao: q.login }]
+    }
+    const ids = T.montarRodizio(s, aleatorio(s.semente + agora))
+    return { sorteio: refazerConta(s, dono), ids }
+  }
+  if (quem.length > MAX_POR_TIME) return { erro: `Um time tem no máximo ${MAX_POR_TIME}.` }
+  const n = s.times.length
+  entrarNoSorteio(s, quem, dono)
+  const capitao = quem.find((q) => q.login !== dono)?.login ?? dono
+  const dado = limparNome(nome)
+  if (dado && filtrar(dado).sujo) return { erro: "Esse nome não passou no filtro." }
+  s.times = [...s.times, { nome: dado || nomePadrao(s, capitao), ...coresDe(n), logins: quem.map((q) => q.login), capitao }]
+  const r = T.porTime(s, n, contra)
+  if (r.erro) return r
+  return { sorteio: refazerConta(s, dono), ids: r.mapa }
+}
+
+/** Team `time` out, before it plays: { sorteio, sairam (its players, back on the list) } or { erro }. */
+export function tirarOTime(sorteio, time, dono) {
+  const s = structuredClone(sorteio)
+  if (estiloDe(s.formato) === "rodizio") return { erro: SO_JOGADORES }
+  if (!s.times[time]) return { erro: "Esse time não existe." }
+  const sairam = s.times[time].logins
+  const r = T.tirarTime(s, time)
+  if (r.erro) return r
+  s.ordem = s.ordem.filter((l) => !sairam.includes(l))
+  s.inscritos = s.inscritos.filter((i) => !sairam.includes(i.login))
+  s.ranks = Object.fromEntries(Object.entries(s.ranks ?? {}).filter(([l]) => !sairam.includes(l)))
+  return { sorteio: refazerConta(s, dono), sairam }
+}
+
+/** `login` out of a rodízio: their matches still to play are drawn again without them; what they played stays in the table. */
+function tirarDoRodizio(sorteio, login, dono, agora) {
+  const s = structuredClone(sorteio)
+  const t = s.times.findIndex((x) => !x.dupla && x.logins[0] === login)
+  if (t < 0 || s.times[t].saiu) return { erro: "Esse jogador não está no rodízio." }
+  if (s.times.filter((x) => !x.dupla && !x.saiu).length <= 2 * s.formato.tam) return { erro: `O rodízio de ${s.formato.tam}v${s.formato.tam} precisa de ${2 * s.formato.tam} jogadores: troca em vez de tirar.` }
+  if (s.partidas.some((p) => p.vencedor === null && p.jogos?.length)) return { erro: "Tem uma série pela metade: termina (ou dá W.O.) antes." }
+  const jogou = s.partidas.some((p) => p.vencedor !== null && [p.a, p.b].some((x) => s.times[x].logins.includes(login)))
+  if (jogou) s.times[t].saiu = true
+  else {
+    for (const p of s.partidas) for (const l of ["a", "b", "vencedor"]) if (p[l] !== null) p[l]--
+    s.times.splice(t, 1)
+    s.ordem = semNaOrdem(s, login)
+    s.inscritos = s.inscritos.filter((i) => i.login !== login)
+  }
+  const ids = T.montarRodizio(s, aleatorio(s.semente + agora))
+  return { sorteio: refazerConta(s, dono), ids }
+}
 
 /** A name as typed in the chat: one line, no @ in front, at most NOME_MAX characters. */
 export function limparNome(texto) {
@@ -912,11 +1075,12 @@ const aberto = (estado) => (estado.sorteio && (estado.sorteio.campeao === null |
 
 /**
  * A team's name, by its first drawn viewer (`login`) or by Luan (`time`, its index): { estado, codigo, time }.
- * codigo: "ok" | "sem-sorteio" | "nao-capitao" | "vazio" | "filtro".
+ * codigo: "ok" | "sem-sorteio" | "rodizio" | "nao-capitao" | "vazio" | "filtro".
  */
 export function nomear(estado, { login, time }, texto) {
   const s = aberto(estado)
   if (!s) return { estado, codigo: "sem-sorteio" }
+  if (estiloDe(s.formato) === "rodizio") return { estado, codigo: "rodizio" }
   const t = time ?? s.times.findIndex((x) => x.capitao === login)
   if (!s.times[t]) return { estado, codigo: "nao-capitao" }
   const nome = limparNome(texto)
@@ -1202,7 +1366,7 @@ const HISTORICO_MAX = 15
 const HISTORICO_BYTES = 160_000
 // What goes in it: whatever changes the draw, or the list the way a draw does. Not the list's own (!jogar, Adicionar,
 // Tirar), the ranks, the nicks nor the palpites, which come from the chat all the time.
-export const CORRIGIVEIS = new Set(["sortear", "refazer", "trazer", "limpar", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "jogar", "terceiro", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "revanche", "nomear", "encerrar"])
+export const CORRIGIVEIS = new Set(["sortear", "refazer", "trazer", "limpar", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "jogar", "terceiro", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "formato", "novo-time", "tirar-time", "revanche", "nomear", "encerrar"])
 
 /** A match by its teams, "Time A × Time B" ("a definir" for one still unknown). */
 function nomeDaPartida(s, id) {
@@ -1261,6 +1425,12 @@ export function rotular(acao, corpo, s, d, dono = DONO_PADRAO) {
       return `Pôs ${quem(String(corpo.login ?? "").toLowerCase().replace(/^@/, ""))} no ${time(Number(corpo.time))}`
     case "trocar-lugares":
       return `Trocou ${time(Number(corpo.x))} e ${time(Number(corpo.y))} de lugar`
+    case "formato":
+      return `Formato: ${d?.formato.descricao ?? ESTILOS[estiloDe(d?.formato)].nome.toLowerCase()}`
+    case "novo-time":
+      return estiloDe(d?.formato) === "rodizio" ? "Pôs mais gente no rodízio" : `Time novo: ${d?.times.at(-1)?.nome ?? ""}`
+    case "tirar-time":
+      return `Tirou o ${s?.times?.[Number(corpo.time)]?.nome ?? "time"}`
     case "revanche":
       return "Jogar de novo com os mesmos times"
     case "nomear":
@@ -1348,6 +1518,8 @@ export function publico(estado, agora = new Date()) {
     formatos: formatos(e.inscritos.length),
     minimo: MINIMO,
     escolhas: escolhas(e.inscritos.length),
+    // The styles this API draws (torneio.js), so a dock newer than it doesn't offer what it can't.
+    estilos: Object.keys(ESTILOS),
     sorteio: e.sorteio,
     // Who played the latest draw, for the dock's "Trazer os do último sorteio".
     ultimos,
@@ -1411,6 +1583,7 @@ export async function comandoDoChat(tabela, comando, q, dono, agora = new Date()
   const r = await mudar(tabela, (e) => nomear(e, { login }, texto), agora)
   const s = r.estado.sorteio
   if (r.codigo === "sem-sorteio") return "Nenhum time sorteado agora."
+  if (r.codigo === "rodizio") return "No rodízio as duplas mudam a cada partida: os times não têm nome."
   if (r.codigo === "nao-capitao") return "Quem escolhe o nome é o primeiro sorteado de cada time."
   if (r.codigo === "vazio") return `Pra dar nome ao seu time: ${c}time e o nome.`
   if (r.codigo === "filtro") return "Esse nome não passou no filtro. Tenta outro."
@@ -1443,7 +1616,8 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
     if (r.erro || !r.estado) return r
     // The palpites follow the matches (closed by their first game, dropped when a match's teams change), and the
     // bolão's prize follows the draw's end, given or taken back.
-    const ajustado = ajustarPalpites(antes, r.estado.sorteio, agora)
+    const como = antes && r.ids && Object.keys(r.ids).length ? T.trocarIds(structuredClone(antes), r.ids) : antes
+    const ajustado = ajustarPalpites(como, r.estado.sorteio, agora)
     if (ajustado !== r.estado.sorteio) r = { ...r, estado: { ...r.estado, sorteio: ajustado } }
     mexer = mexer.concat(sigmaDoBolao(antes, r.estado.sorteio))
     // A step Voltar can take back.
@@ -1481,12 +1655,19 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         // A redraw draws again from the same list, minus whoever Luan took out (someone who left).
         const lista = (refazer ? s.inscritos : e.inscritos).filter((i) => !tirar.has(i.login))
         // A redraw keeps the format when the shorter list still allows it, else its team size's suggestion, else the first.
-        const formato = formatoDe(lista.length, corpo.formato) ?? (refazer ? (formatoDe(lista.length, { tam: corpo.formato?.tam }) ?? formatos(lista.length)[0]) : null)
+        // (a rodízio with whoever is left)
+        const comQuemFicou = refazer && corpo.formato?.estilo === "rodizio" ? { ...corpo.formato, times: lista.length + (corpo.formato.luan ? 1 : 0) } : null
+        const formato = formatoDe(lista.length, corpo.formato) ?? (comQuemFicou && formatoDe(lista.length, comQuemFicou)) ?? (refazer ? (formatoDe(lista.length, { tam: corpo.formato?.tam }) ?? formatos(lista.length)[0]) : null)
         if (!formato && !refazer && lista.length < MINIMO) return { erro: `Com menos de ${MINIMO} na lista é casual: o sorteio começa com ${MINIMO}.` }
         if (!formato) return { erro: refazer ? "Sobrou gente de menos pra sortear." : "Esse formato não fecha com essa lista." }
         // The series: as asked, else a redraw's as it was.
         const melhorDe = corpo.formato?.melhorDe ?? (refazer ? s.formato.melhorDe : 1)
-        const sorteado = sortear(lista, { ...formato, melhorDe }, semente(), dono, agora, e.ranks, corpo.equilibrar !== false)
+        const pedido = corpo.formato ?? {}
+        const mdFinal = Number(pedido.mdFinal ?? (refazer ? s.formato.mdFinal : 0))
+        const reservas = pedido.reservas === true || (refazer && pedido.reservas === undefined && !!s.formato.reservas)
+        const presos = fixosDe(corpo.fixos, lista, formato, dono)
+        if (presos?.erro) return presos
+        const sorteado = sortear(lista, { ...formato, melhorDe, mdFinal, reservas }, semente(), dono, agora, e.ranks, corpo.equilibrar !== false, presos)
         // The 3rd place match as part of the format (2026-12-11): asked for, or a redraw's that had one; only where
         // the bracket has two real semifinals (terceiroLugar refuses the rest, and the draw goes on without it).
         const comTerceiro = corpo.terceiro === true || (refazer && corpo.terceiro !== false && s.partidas.some((p) => p.terceiro))
@@ -1564,7 +1745,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (acao === "trocar-lugares") r = trocarLugares(s, Number(corpo.x), Number(corpo.y))
         else if (login !== dono && !LOGIN.test(login)) return { erro: "Esse login não vale." }
         else if (acao === "mover-jogador") r = moverJogador(s, login, Number(corpo.time), dono)
-        else if (acao === "tirar-do-time") r = tirarDoTime(s, login, dono)
+        else if (acao === "tirar-do-time") r = tirarDoTime(s, login, dono, +agora)
         else {
           const daLista = e.inscritos.find((i) => i.login === login)
           r = colocarNoTime(s, Number(corpo.time), login, daLista?.nome ?? (s.nomes[login] || exibido(login, corpo.nome)), dono, e.ranks[login]?.rank)
@@ -1572,7 +1753,31 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
         if (r.erro) return r
         // Whoever comes in from the list is off it, like the drawn.
         const inscritos = acao === "colocar" ? e.inscritos.filter((i) => i.login !== login) : e.inscritos
-        return { estado: { ...e, inscritos, sorteio: r.sorteio } }
+        return { estado: { ...e, inscritos, sorteio: r.sorteio }, ids: r.ids }
+      }
+      // The shape by hand (2026-12-29): another style, a team more, a team less.
+      case "formato": {
+        if (!aberto(e)) return { erro: "Nenhum sorteio aberto." }
+        const r = mudarFormato(s, corpo.formato)
+        return r.erro ? r : { estado: { ...e, sorteio: r.sorteio } }
+      }
+      case "novo-time": {
+        if (!aberto(e)) return { erro: "Nenhum sorteio aberto." }
+        const logins = (Array.isArray(corpo.logins) ? corpo.logins : []).slice(0, ESTILOS.rodizio.max).map((l) => String(l ?? "").trim().replace(/^@/, "").toLowerCase()).filter(Boolean)
+        if (logins.some((l) => l !== dono && !LOGIN.test(l))) return { erro: "Esse login não vale." }
+        const quem = logins.map((login) => ({ login, nome: e.inscritos.find((i) => i.login === login)?.nome ?? s.nomes[login] ?? login, rank: e.ranks[login]?.rank }))
+        const contra = corpo.contra === null || corpo.contra === undefined ? null : Number(corpo.contra)
+        const r = novoTime(s, quem, corpo.nome, contra, dono, +agora)
+        if (r.erro) return r
+        return { estado: { ...e, inscritos: e.inscritos.filter((i) => !logins.includes(i.login)), sorteio: r.sorteio }, ids: r.ids }
+      }
+      case "tirar-time": {
+        if (!aberto(e)) return { erro: "Nenhum sorteio aberto." }
+        const r = tirarOTime(s, Number(corpo.time), dono)
+        if (r.erro) return r
+        // Its players go back to the list.
+        const voltam = r.sairam.filter((l) => l !== dono && !e.inscritos.some((i) => i.login === l)).map((l) => ({ login: l, nome: s.nomes[l] ?? l, em: agora.toISOString() }))
+        return { estado: { ...e, inscritos: [...e.inscritos, ...voltam].slice(0, MAX_INSCRITOS), sorteio: r.sorteio } }
       }
       case "revanche":
         if (!s) return { erro: "Nenhum sorteio pra repetir." }
@@ -1581,7 +1786,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
       case "nomear": {
         const r = nomear(e, { time: Number(corpo.time) }, corpo.nome)
         if (r.codigo === "ok") return r
-        return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", "nao-capitao": "Esse time não existe.", vazio: "Escreve um nome.", filtro: "Esse nome não passou no filtro." }[r.codigo] }
+        return { erro: { "sem-sorteio": "Nenhum sorteio aberto.", rodizio: SO_JOGADORES, "nao-capitao": "Esse time não existe.", vazio: "Escreve um nome.", filtro: "Esse nome não passou no filtro." }[r.codigo] }
       }
       case "rank": {
         const login = String(corpo.login ?? "").trim().replace(/^@/, "").toLowerCase()
@@ -1622,7 +1827,7 @@ export async function acaoDoDock(tabela, corpo, dono, agora = new Date(), sement
 // --- The Discord server ------------------------------------------------------------------------------------------
 
 // What may change the draw the Discord server shows: the dock's actions on it and the chat's !time and !cor.
-export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "nomear", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "revanche", "voltar", "discord", "time"])
+export const AVISAM = new Set(["sortear", "refazer", "terceiro", "vencer", "desfazer", "jogo", "editar-jogo", "inverter-jogo", "inserir-jogo", "mover-jogo", "serie", "nomear", "substituir", "mover-jogador", "tirar-do-time", "colocar", "trocar-lugares", "formato", "novo-time", "tirar-time", "revanche", "voltar", "discord", "time"])
 
 /**
  * What the profile API is told after `acao` (POST /canal/discord/pareamento, which posts the draw in #rocket-league
@@ -1635,6 +1840,19 @@ export function paraODiscord(acao, estado, agora = new Date()) {
   return { sorteio: s, sigmaVitoria: SIGMA_VITORIA }
 }
 
+/** Who Luan put in a team by hand before the draw ({ login: team index }), checked against the list and the format: that, null, or { erro }. */
+function fixosDe(fixos, lista, formato, dono) {
+  const pares = Object.entries(fixos ?? {}).map(([l, t]) => [l, Number(t)])
+  if (!pares.length || formato.estilo === "rodizio") return null
+  const cheio = Array(formato.times).fill(0)
+  for (const [login, time] of pares) {
+    if (login === dono ? !formato.luan : !lista.some((i) => i.login === login)) return { erro: `${login === dono ? "Eu não estou" : `${login} não está`} entre quem joga: tira do time.` }
+    if (!Number.isInteger(time) || !formato.times || time < 0 || time >= formato.times) return { erro: "Tem gente num time que esse formato não tem." }
+    if (++cheio[time] > formato.tam) return { erro: `O Time ${time + 1} tem gente demais pra ${formato.tam}v${formato.tam}.` }
+  }
+  return Object.fromEntries(pares)
+}
+
 /** When a game noted by hand ended: `em` (ms) if it's within the two days before `agora`, else `agora`'s. */
 const quando = (em, agora) => {
   const t = Number(em)
@@ -1642,7 +1860,7 @@ const quando = (em, agora) => {
 }
 
 /** A draw as kept among the earlier ones: who played and who won. */
-const resumo = (s) => ({ id: s.id, formato: s.formato, times: s.times.map(({ nome, logins }) => ({ nome, logins })), nomes: s.nomes, campeao: s.campeao })
+const resumo = (s) => ({ id: s.id, formato: s.formato, times: s.times.filter((t) => !t.dupla).map(({ nome, logins }) => ({ nome, logins })), nomes: s.nomes, campeao: s.campeao })
 
 /**
  * Who played the latest draw (the one on screen, else the last put away), as its teams ended, substitutes in, Luan
@@ -1652,5 +1870,5 @@ const resumo = (s) => ({ id: s.id, formato: s.formato, times: s.times.map(({ nom
 export function ultimosJogadores(estado, dono = DONO_PADRAO) {
   const s = estado.sorteio ?? estado.anteriores?.[0]
   if (!s) return []
-  return s.times.flatMap((t) => t.logins).filter((l) => l !== dono).map((login) => ({ login, nome: s.nomes?.[login] ?? login }))
+  return [...new Set(s.times.filter((t) => !t.saiu).flatMap((t) => (t.dupla ? [] : t.logins)))].filter((l) => l !== dono).map((login) => ({ login, nome: s.nomes?.[login] ?? login }))
 }
