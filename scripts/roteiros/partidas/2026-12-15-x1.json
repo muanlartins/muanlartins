@@ -1,0 +1,94 @@
+{
+  "data": "2026-12-15",
+  "nome": "x1",
+  "partidas": [
+    4,
+    5,
+    6,
+    7
+  ],
+  "capitulos": {
+    "4": "Partida 1: o pavilhão veloz",
+    "5": "Partida 2: dois platinas",
+    "6": "Partida 3: prorrogação",
+    "7": "Partida 4: começando de 0 a 2"
+  },
+  "titulo": "No 1v1 não tem ninguém pra culpar",
+  "descricao": "quatro partidas de 1v1, e a culpa é só minha",
+  "publicar": "2027-01-03T12:00:00-03:00",
+  "gancho": {
+    "batidas": [
+      {
+        "de": "31:39.40",
+        "ate": "31:46.85",
+        "titulo": [
+          "1V1"
+        ],
+        "falas": [
+          [
+            "31:39.60",
+            "31:40.30",
+            "E aí,"
+          ],
+          [
+            "31:41.20",
+            "31:43.75",
+            "não há ninguém."
+          ],
+          [
+            "31:43.80",
+            "31:45.25",
+            "Não há ninguém para eu culpar,"
+          ],
+          [
+            "31:45.30",
+            "31:46.60",
+            "apenas a mim mesmo."
+          ]
+        ]
+      },
+      {
+        "de": "58:35.75",
+        "ate": "58:41.30",
+        "titulo": [
+          "COVARDIA"
+        ],
+        "falas": [
+          [
+            "58:36.05",
+            "58:39.87",
+            "Nossa, mas eu não ter coragem de chutar essa bola é muita covardia, né, cara?"
+          ],
+          [
+            "58:40.50",
+            "58:41.10",
+            "Meu Deus."
+          ]
+        ]
+      },
+      {
+        "de": "80:36.60",
+        "ate": "80:43.10",
+        "titulo": [
+          "0 A 2"
+        ],
+        "falas": [
+          [
+            "80:38.50",
+            "80:39.95",
+            "Que raiva, cara!"
+          ],
+          [
+            "80:40.10",
+            "80:43.00",
+            "Como eu posso ser tão ruim, meu Deus?"
+          ]
+        ]
+      }
+    ],
+    "pergunta": [
+      "DÁ PRA",
+      "VIRAR?"
+    ]
+  }
+}
