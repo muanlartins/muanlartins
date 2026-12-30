@@ -694,6 +694,9 @@
         <button type="button" role="tab" class="aba cortado" data-cena="tribunal" id="aba-tribunal" aria-controls="painel-tribunal">
           <span class="ponto" aria-hidden="true"></span><b>Tribunal</b><small>caso e sentença</small>
         </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="analise" id="aba-analise" aria-controls="painel-analise">
+          <span class="ponto" aria-hidden="true"></span><b>Análise</b><small>replay e paciente</small>
+        </button>
         <button type="button" role="tab" class="aba cortado" data-cena="ringue" id="aba-ringue" aria-controls="painel-ringue">
           <span class="ponto" aria-hidden="true"></span><b>Ringue</b><small>luta e gongo</small>
         </button>
@@ -735,6 +738,7 @@
 
     <section id="painel-teatro" role="tabpanel" aria-labelledby="aba-teatro" hidden></section>
 
+    <section id="painel-analise" role="tabpanel" aria-labelledby="aba-analise" hidden></section>
     <section id="painel-ringue" role="tabpanel" aria-labelledby="aba-ringue" hidden></section>
     <section id="painel-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden></section>
     <section id="painel-galvao" role="tabpanel" aria-labelledby="aba-galvao" hidden></section>
@@ -853,6 +857,7 @@
       import { montarPainelTribunal, estadoDoTribunal, nomeDoAto } from "./tribunal/painel.js"
       import { montarPainelFesta, estadoDaFesta } from "./festa/painel.js"
       import { montarPainelTeatro, estadoDoTeatro } from "./teatro/painel.js"
+      import { montarPainelAnalise, estadoDaAnalise } from "./analise/painel.js"
       import { montarPainelRingue, estadoDoRingue, FASES as FASES_DO_RINGUE } from "./ringue/painel.js"
       import { montarPainelCall, statusDaCall } from "./voz-painel.js"
       import { montarPainelGalvao, statusDoGalvao } from "./galvao-painel.js"
@@ -907,7 +912,7 @@
       // The tab of each OBS scene: the Efeitos dock writes the scene on the air (`obs:programa`), and each room's page
       // that it is (`sala:cena`), which stays for when that dock is closed. The latest of the two counts.
       const ABA_DA_CENA = {
-        Terapia: "terapia", Aula: "aula", Festa: "festa", Oficina: "oficina", Cinema: "cinema", Teatro: "teatro", Tribunal: "tribunal", Ringue: "ringue",
+        Terapia: "terapia", Aula: "aula", Festa: "festa", Oficina: "oficina", Cinema: "cinema", Teatro: "teatro", Tribunal: "tribunal", "Análise": "analise", Ringue: "ringue",
         Conversa: "conversa", Podcast: "call", Jogo: "galvao", Campeonato: "galvao",
       }
       function noAr() {
@@ -916,7 +921,7 @@
         return (obs?.em ?? 0) >= (sala?.em ?? 0) ? (ABA_DA_CENA[obs?.cena] ?? null) : (sala?.cena ?? null)
       }
       // the tabs: the two rooms with seats, the Cinema, the Oficina, the Tribunal and the Festa (their own controls,
-      // cinema/, oficina/, tribunal/, festa/, teatro/ and ringue/painel.js)
+      // cinema/, oficina/, tribunal/, festa/, teatro/, analise/ and ringue/painel.js)
       const ABAS = [...document.querySelectorAll(".aba")].map((b) => b.dataset.cena)
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
@@ -1482,6 +1487,13 @@
             : "A cena Tribunal não respondeu (recarregue a fonte “Tela · Tribunal” no OBS)"
           return
         }
+        if (aba === "analise") {
+          const est = estadoDaAnalise()
+          const s = $("status")
+          s.classList.toggle("on", !!est)
+          s.textContent = est ? `Cena Análise conectada · ${est.abrindo ? "abrindo o replay" : est.carros ? "replay aberto" : "sem replay"}${est.noAr ? " · no ar" : ""}` : "A cena Análise está fechada (ela carrega quando entra no ar)"
+          return
+        }
         if (aba === "ringue") {
           const est = estadoDoRingue()
           const s = $("status")
@@ -1663,6 +1675,7 @@
       })
       montarPainelFesta($("painel-festa"))
       montarPainelTeatro($("painel-teatro"))
+      montarPainelAnalise($("painel-analise"))
       montarPainelRingue($("painel-ringue"))
       montarPainelDestaque($("painel-conversa"))
       montarPainelCall($("painel-call"))
@@ -1671,6 +1684,8 @@
       addEventListener("call-estado", () => aba === "call" && mostrarStatus())
       addEventListener("storage", (ev) => ev.key === "conversa:destaque:cena" && aba === "conversa" && mostrarStatus())
       setInterval(() => aba === "conversa" && mostrarStatus(), 3000)
+      addEventListener("storage", (ev) => ev.key === "analise:cena" && aba === "analise" && mostrarStatus())
+      setInterval(() => aba === "analise" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "ringue:cena" && aba === "ringue" && mostrarStatus())
       setInterval(() => aba === "ringue" && mostrarStatus(), 3000)
       addEventListener("storage", (ev) => ev.key === "teatro:cena" && aba === "teatro" && mostrarStatus())

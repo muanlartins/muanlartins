@@ -307,6 +307,21 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   `teatro:cena`. `?demo` plays sample acts; `?ponte` relays the dock's messages through a local server's
   `/teatro/comando` and `/teatro/cena` (the Oficina's vitrine and a browser share no storage; `teatro-painel.html` is
   the tab on a page of its own), and the copy the Sala dock draws in its Vitrine list stays silent.
+- **The Sala de Análise** (Luan, 2026-12-29: "um estúdio de análise, pra quando a gente for fazer análises de replay";
+  the viewers' matches; no "E se…?", his call): the "Análise" scene is `public/stream/analise.html`, a sports round
+  table's studio in 3D (built and baked in Blender by `scripts/analise/`; `public/stream/analise/`): RLR itself on the
+  video wall (an iframe of `/rlr/?ponte=1`, RLR's `src/ponte.ts`: `window.__rlr`, `__rlrOpen`), the same moment on the
+  tactics table from the same data, the desk (Luan's character and two viewers), the **patient of the day** in the
+  clinic's chair with their exams on the light box, the chat on the wings. The Sala dock's Análise tab
+  (`analise/painel.js`; alone in `analise-painel.html`) runs it all: opens the `.replay` (kept in the browser's
+  IndexedDB, `biblioteca.js`, the newest 12; never sent anywhere), the time, the shots (Automático cuts to whoever
+  talks), RLR's camera, the X-ray, the heat map, dragging a car on the table to where it should have been, drawing over
+  the paused picture, the stamps, whose each car is (else `aliados.json` and the draw's nicks), the desk (a login, or
+  whoever is in the Discord call, `voz.js`), the music's volume. `analise:comando` in (`ACOES` in the page), `analise:cena`
+  out, `analise:sessao` what survives the page being unloaded off the air. The music is made by the page (`musica.js`),
+  as the Terapia's. The table's names never cover each other (`nomes.js`, `scripts/analise/nomes.test.mjs`), and
+  `scripts/analise/controles.mjs <a .replay>` works every control of the dock for real against the scene: run it after
+  changing either. `?demo` plays a programme with the controls in a drawer; `scripts/analise/servidor.py` serves it.
 - **The Conversa's spotlight** (Luan, 2026-12-27: "colocar um personagem em destaque na tela… bem alto e grandão", "no
   canto da minha câmera"): `public/stream/destaque/destaque.js`, held by `conversa.html`, brings someone's character
   (or a ready-made one, `p:<id>`) off the stand to the camera's bottom corner, 600 px tall in 3D, on a plate with their
@@ -344,7 +359,7 @@ and the characters' files too, `/personagens/…`, passed through from the site 
 - **Heavy scenes load when they come on, under the Cortina** (2026-12-18, Luan: their entrances looked broken, and
   "a gente realmente quer evitar carregamentos ou que páginas consumam nossos recursos quando não estão sendo usadas";
   no preloading, unloaded after use): the 3D rooms' sources (Festa, Tribunal's two, Cinema, Oficina, Aula,
-  Terapia, Podcast: `LOAD_ON_AIR` in `obs.py`) shut down while no scene on the air holds them and load as their scene
+  Terapia, Podcast, Análise: `LOAD_ON_AIR` in `obs.py`) shut down while no scene on the air holds them and load as their scene
   comes on. Until then they stayed alive the whole live, only pausing their drawing off the air, and drew everything
   that came meanwhile (characters, their shaders and textures) for the first time on the air. The switch stays OBS's
   (any button, hotkey or dock, the usual stinger): as it starts, the Efeitos dock writes `cortina:pedido` with the new

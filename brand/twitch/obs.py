@@ -257,7 +257,7 @@ crowd = stand("Torcida", "torcida.html")
 # On with the Partidas dock's "Legendas ao vivo", and by themselves while a Twitch ad break runs (the Anúncios dock).
 captions = browser("Legendas", "legendas.html")
 captions["settings"]["fps"] = 30
-CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Ringue", "Festa", "Respiração", "Já volto", "Fim"}
+CAPTIONS_IN = {"Começando", "Sorteio", "Terapia", "Aula", "Oficina", "Tribunal", "Podcast", "Cinema", "Teatro", "Análise", "Ringue", "Festa", "Respiração", "Já volto", "Fim"}
 valorant_crowd = stand("Torcida · Valorant", "torcida.html?jogo=valorant")
 various_crowd = stand("Torcida · Diversos", "torcida.html?jogo=diversos")
 # Celeste's overlay (Luan, 2026-11-22, made during its first live), the first framed one: Celeste's 320×180 five
@@ -527,6 +527,14 @@ classroom = browser("Tela · Aula", "aula.html")
 classroom["settings"]["reroute_audio"] = True
 # Ducking under his voice like Terapia's and Campeonato's (2026-12-11): he explains while he draws.
 classroom.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+# The Sala de Análise (2026-12-29; Luan: "um estúdio de análise, pra quando a gente for fazer análises de replay"): a
+# round table's studio in 3D (analise.html) with RLR on the wall, the viewers' matches on the tactics table and the
+# patient of the day, run by the Sala dock's Análise tab (analise/painel.js). His camera at the top left, its frame the
+# page's; the page's music and sounds duck under his voice, as the Terapia's.
+analysis = browser("Tela · Análise", "analise.html?camera=1")
+analysis["settings"]["reroute_audio"] = True
+analysis.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
+in_analysis = {"pos": (40, 40), "bounds": (416, 234)}
 # The Ringue (2026-12-25; Luan's, where the chat's disputes are settled): a boxing hall in 3D (ringue.html), two viewers
 # in the corners, the chat cheering with !vermelho and !azul, and the Sala dock's Ringue tab ringing the bell. The
 # camera at the bottom right, clear of the scorebug; the crowd and the gloves through OBS, ducking under his narration.
@@ -566,7 +574,7 @@ court.update(monitoring_type=MONITOR_AND_OUTPUT, filters=[copy.deepcopy(DUCK)])
 # the Efeitos dock asking it to hold. Permission 2 lets a page that opened already on the air ask which scene is on
 # (getCurrentScene). What a page kept only in memory went to the sources' shared storage with it (the Tribunal's cell,
 # the Terapia's patient); the Campeonato stays alive (its post-game lives in memory, and it's mostly HTML).
-LOAD_ON_AIR = (party, court_back, court, cinema, theatre, ring, workshop, classroom, therapy, podcast)
+LOAD_ON_AIR = (party, court_back, court, cinema, theatre, analysis, ring, workshop, classroom, therapy, podcast)
 for page in LOAD_ON_AIR:
     page["settings"].update(shutdown=True, webpage_control_level=2)
     SOURCE_SETTINGS.setdefault(page["name"], ({}, {}))[0].update(shutdown=True, webpage_control_level=2)
@@ -673,6 +681,8 @@ scenes = [
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Teatro", (theatre, {}), (camera, in_cinema), (filters, {**in_cinema, "scale_filter": "area"}),
           *alerts_in_podcast, pix_in_podcast, (rain, {})),
+    scene("Análise", (analysis, {}), (camera, in_analysis), (filters, {**in_analysis, "scale_filter": "area"}),
+          *alerts_in_podcast, pix_in_podcast, (rain, {})),
     scene("Ringue", (ring, {}), (camera, in_ring), (filters, {**in_ring, "scale_filter": "area"}),
           *alerts_in_cinema, pix_in_cinema, (rain, {})),
     scene("Respiração", (camera, in_calm), (filters, filters_at["calm"]), (calm, {}), *alerts_in_calm,
@@ -684,7 +694,7 @@ scenes = [
 # browser out of the game scenes; they're kept as hidden items, ready to switch on. The Cinema hears neither until he
 # shows one (Brave's sound with "Cinema · Janela", Discord's for a call watching along).
 HIDDEN = {"Jogo": {"Discord", "Navegador"}, "Conversa": {"Discord"}, "Sorteio": {"Discord"}, "Terapia": {"Discord"}, "Aula": {"Discord"}, "Oficina": {"Discord"}, "Tribunal": {"Discord"}, "Respiração": {"Discord"},
-          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}, "Ringue": {"Discord", "Navegador"}}
+          "Campeonato": {"Discord", "Navegador"}, "Cinema": {"Discord", "Navegador"}, "Teatro": {"Discord", "Navegador"}, "Análise": {"Navegador"}, "Ringue": {"Discord", "Navegador"}}
 BREAKS = {"Começando", "Já volto", "Fim"}
 for each in scenes:
     if each["name"] in CAPTIONS_IN:
@@ -732,7 +742,7 @@ collection = {
     "scene_order": [{"name": s["name"]} for s in scenes],
     "sources": scenes + [game, various, camera, filters, portals, game_chat_overlay,
                          various_chat_overlay, celeste_overlay, chat_overlay, draw, championship, referee, crowd, pix, rain, starting, back, end, plays, plays_video, bad_play, therapy, classroom, workshop, workshop_video, party, court_back, court, calm, call_in_game, call_in_talk, podcast,
-                         cinema, cinema_window, theatre, ring, captions, curtain] + apps + sounds
+                         cinema, cinema_window, theatre, analysis, ring, captions, curtain] + apps + sounds
                + ([alerts] if alerts else []),
     "groups": [],
     "AuxAudioDevice1": mic,

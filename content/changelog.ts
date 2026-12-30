@@ -152,6 +152,19 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "sala-de-analise",
+    date: "2026-12-30",
+    front: "cenas",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Sala de Análise",
+    text: "Um estúdio em 3D pra analisar os replays da torcida: o RLR no telão, a mesa tática, o raio-x e o paciente do dia.",
+    media: [
+      media("sala-de-analise", "O estúdio em 3D: o replay no telão, a bancada com três comentaristas, a mesa tática no meio e o paciente na cadeira"),
+      media("sala-de-analise-calor", "A mesa tática vista de cima com o mapa de calor em relevo, de azul a vermelho, por onde o jogador mais andou"),
+      media("sala-de-analise-chapa", "A chapa do paciente: o carro em raio-x e os exames da partida, do boost médio ao tempo no ataque"),
+    ],
+  },
+  {
     id: "galvao-comentarista",
     date: "2026-12-30",
     front: "rocket-league",
