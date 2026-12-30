@@ -76,6 +76,8 @@ public/valorant/falas/
 /public/stream/festa/_projeto/
 # The podium's baked square (scripts/podio/): served from /personagens/podio/, never git.
 /public/stream/podio/assado/
+# the Sala de Análise's studio (scripts/analise/), as the podium's: made here, served from /personagens/analise/
+/public/stream/analise/assado/
 # the referee's pitch (public/stream/arbitro/campo.js): made by scripts/arbitro/blender, released as the characters are
 /public/stream/arbitro/*.glb
 /public/stream/arbitro/*.webp

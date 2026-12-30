@@ -160,6 +160,28 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "sala-de-analise",
+    date: "2026-12-30",
+    front: "cenas",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Sala de Análise",
+    text: "Um estúdio em 3D pra analisar os replays da torcida: o RLR no telão, a mesa tática, o raio-x e o paciente do dia.",
+    media: [
+      media("sala-de-analise", "O estúdio em 3D: o replay no telão, a bancada com três comentaristas, a mesa tática no meio e o paciente na cadeira"),
+      media("sala-de-analise-calor", "A mesa tática vista de cima com o mapa de calor em relevo, de azul a vermelho, por onde o jogador mais andou"),
+      media("sala-de-analise-chapa", "A chapa do paciente: o carro em raio-x e os exames da partida, do boost médio ao tempo no ataque"),
+    ],
+  },
+  {
+    id: "galvao-comentarista",
+    date: "2026-12-30",
+    front: "rocket-league",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Galvão comentarista",
+    text: "Uma IA assiste à partida, ouve a minha narração e comenta por voz: palpita, cobra e paga a língua.",
+    media: [media("galvao-comentarista", "O replay de um gol na final da torcida, com a fala do Galvão numa placa embaixo do placar e o aviso de voz de IA")],
+  },
+  {
     id: "destaque-conversa",
     date: "2026-12-27",
     front: "torcida",
