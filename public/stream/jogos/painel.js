@@ -1,7 +1,7 @@
 // The games' controls: who plays, which game, start, stop. Drawn beside the screen in `jogos.html?teste` and,
 // through the sources' shared storage (`jogos:comando` out, `jogos:cena` in), as the Sala dock's Jogos tab
 // (montarAbaJogos), which offers only the games whose scenes are ready (PRONTOS). It only knows what it's handed:
-// { novo(jogo, [a, b], { conjunto }), comecar(), encerrar(), sozinho(sim), vincular(de, login), tirar(de) }; the returned function takes the room's state each time it changes.
+// { novo(jogo, [a, b], { conjunto }), comecar(), encerrar(), sozinho(sim), vincular(de, login), tirar(de), cena(jogo) }; the returned function takes the room's state each time it changes.
 const JOGOS = [
   ["quiz", "Quiz"],
   ["jokenpo", "Pedra, papel e tesoura"],
@@ -13,7 +13,7 @@ const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Esco
 const VINCULO = { saiu: "Essa pessoa já saiu da sala.", login: "Esse login da Twitch não é válido.", ocupado: "Esse login já está na sala ou no jogo.", jogando: "Encerra o duelo antes de trocar quem está nele." }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 
-export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () => {}, vincular = () => {}, tirar = () => {}, jogos = JOGOS.map(([id]) => id) }) {
+export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () => {}, vincular = () => {}, tirar = () => {}, cena = () => {}, jogos = JOGOS.map(([id]) => id) }) {
   raiz.innerHTML = `
     <h2>Jogo</h2>
     <select data-jogo aria-label="Jogo">${JOGOS.filter(([id]) => jogos.includes(id)).map(([id, nome]) => `<option value="${id}">${nome}</option>`).join("")}</select>
@@ -49,7 +49,10 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () 
     $("chamar").textContent = quiz() ? "Abrir o quiz" : "Chamar"
     $("chamar").disabled = quiz() ? !$("conjunto").value : !$("a").value || !$("b").value || $("a").value === $("b").value
   }
-  $("jogo").onchange = conferir
+  $("jogo").onchange = () => {
+    conferir()
+    cena($("jogo").value) // with no game on, its scene comes up at once
+  }
   $("sozinho").onchange = () => sozinho($("sozinho").checked)
   $("a").onchange = $("b").onchange = conferir
   $("sortear").onclick = () => {
@@ -160,6 +163,7 @@ export function montarAbaJogos(raiz) {
     sozinho: (sim) => manda("sozinho", { sim }),
     vincular: (de, para) => manda("vincular", { de, para }),
     tirar: (de) => manda("tirar", { de }),
+    cena: (jogo) => manda("cena", { jogo }),
   })
   const ver = () => {
     const e = estadoDosJogos()
