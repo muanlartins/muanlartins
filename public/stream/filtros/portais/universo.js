@@ -1,3 +1,5 @@
+// Read textures here with textureLod: a plain read inside a loop makes Windows
+// unroll and flatten all of it.
 // Shared by the webcam and the 1080p layer. Coordinates use the picture height,
 // y down. The two windows look into the same rotating, tilted spiral.
 export const universo = /* glsl */ `
@@ -5,6 +7,7 @@ const vec2 tamanho = vec2(1.77777778, 1.);
 const vec3 ouro = vec3(1., .43, .065);
 const vec3 brasa = vec3(1., .145, .018);
 uniform float tempo;
+uniform sampler2D ruido;
 uniform vec4 a, b; // centre, radius, opening progress
 uniform vec2 rastro[48];
 uniform vec4 limites, faixas[6];
@@ -19,10 +22,12 @@ float alea(vec2 p) {
   q += dot(q, q.yzx + 33.33);
   return fract((q.x + q.y) * q.z);
 }
+// Smooth noise from a table (ruido.js). Computed here it was inlined
+// hundreds of times, and Windows took 38 s to build the shader (2026-12-29).
 float poeira(vec2 p) {
   vec2 i = floor(p), f = fract(p);
   f = f*f*(3.-2.*f);
-  return mix(mix(alea(i),alea(i+vec2(1,0)),f.x),mix(alea(i+vec2(0,1)),alea(i+1.),f.x),f.y);
+  return textureLod(ruido,(mod(i,256.)+f+.5)/256.,0.).r;
 }
 mat2 giro(float ang) {
   float s = sin(ang), c = cos(ang);
