@@ -28,6 +28,15 @@ export function configurarKit({ pasta } = {}) {
 
 const loader = () => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 let kitPromessa = null
+/**
+ * A scene's own moves (a GLB made by scripts/criador/transferir.py --lista) beside the kit's, for the characters built
+ * from here on. Returns their names; vivo.js's `emPe` must hear of the ones done standing.
+ */
+export async function juntarMovimentos(url) {
+  const [kit, glb] = await Promise.all([carregarKit(), loader().loadAsync(url)])
+  for (const c of glb.animations) if (!kit.acoes.some((a) => a.name === c.name)) kit.acoes.push(c)
+  return glb.animations.map((c) => c.name)
+}
 /** The kit, once per page: the mannequin, the moves, the catalogue, and the parts and layers as they're asked for. */
 export function carregarKit() {
   kitPromessa ??= (async () => {

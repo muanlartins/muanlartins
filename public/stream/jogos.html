@@ -19,6 +19,7 @@
     <title>Jogos</title>
     <link rel="stylesheet" href="stream.css" />
     <link rel="stylesheet" href="jogos/quiz.css" />
+    <link rel="stylesheet" href="jogos/danca.css" />
     <style>
       .stage { background: var(--klein); overflow: hidden; }
       .grade { position: absolute; inset: 0; opacity: 0.6; background:
@@ -196,7 +197,7 @@
 
       // ---------- the 3D scenes ----------
       const aoVivo = Boolean(window.obsstudio)
-      const CENAS_3D = { quiz: () => import("./jogos/quiz.js") }
+      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js") }
       let auto = true
       // in OBS it loads only as its scene comes on, under the Cortina, and draws only while on the air
       const ar = noArDa(/^jogos$/i, (sim) => {

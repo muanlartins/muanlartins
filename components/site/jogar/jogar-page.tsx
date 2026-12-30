@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { DancaJogo, DancaPronto } from "@/components/site/jogar/danca-screen"
 import { MAOS } from "@/components/site/jogar/maos"
 import { QuizScreen } from "@/components/site/jogar/quiz-screen"
 import { Aviso, Mao, Tela, Tempo, vibrar } from "@/components/site/jogar/tela"
@@ -119,11 +120,13 @@ function Jogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) 
   }, [chamado])
 
   if (tipo === "reflexo" && luta && (fase === "espera" || fase === "sinal")) return <Gatilho jogo={jogo} answer={answer} />
+  if (tipo === "ritmo" && luta && fase === "tocando") return <DancaJogo jogo={jogo} answer={answer} />
   let corpo: React.ReactNode
-  if (fase === "chamada") {
+  if (fase === "chamada" && tipo === "ritmo" && luta) corpo = <DancaPronto jogo={jogo} answer={answer} />
+  else if (fase === "chamada") {
     corpo = <Aviso titulo={luta ? T.called : T.watching} texto={luta ? T.how[jogo.nome] : undefined} />
   } else if (fase === "escolha" && tipo === "segredo" && luta) corpo = <Escolha jogo={jogo} answer={answer} />
-  else if (fase === "escolha" && tipo === "votacao" && !luta) corpo = <Voto jogo={jogo} answer={answer} />
+  else if (fase === "tocando" && !luta) corpo = <Voto jogo={jogo} answer={answer} />
   else if (fase === "revelada") corpo = <Aviso titulo={T.look.title} texto={T.look.text} />
   else if (fase === "placar" || fase === "fim") corpo = <Resultado jogo={jogo} />
   else corpo = <Aviso titulo={T.watching} />
@@ -146,7 +149,7 @@ function Placar({ jogo, claro = false }: { jogo: Duel; claro?: boolean }) {
       <p className={cn("text-[13px]", !claro && "text-paper/80")}>{T.names[jogo.nome]}</p>
       <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-[17px] font-medium">
         <span className={cn("truncate text-right", jogo.eu === 0 && meu)}>{jogo.lutadores[0]}</span>
-        <span className="text-2xl font-semibold tabular-nums">{jogo.tipo === "votacao" ? "×" : `${jogo.pontos[0]}–${jogo.pontos[1]}`}</span>
+        <span className="text-2xl font-semibold tabular-nums">{jogo.tipo === "ritmo" ? "×" : `${jogo.pontos[0]}–${jogo.pontos[1]}`}</span>
         <span className={cn("truncate text-left", jogo.eu === 1 && meu)}>{jogo.lutadores[1]}</span>
       </div>
     </div>
@@ -279,11 +282,19 @@ function Resultado({ jogo }: { jogo: Duel }) {
       <p className="text-4xl font-medium tracking-[-0.03em] break-words">{titulo}</p>
       <div className="mt-8 grid grid-cols-2 gap-4">
         {lutadores.map((l, i) => (
-          <div key={l} className={cn("flex flex-col items-center gap-3", ganhou !== null && ganhou !== i && "opacity-50")}>
+          <div key={l} className={cn("flex flex-col items-center gap-3", ganhou !== null && ganhou !== i && (r.placar ? "text-paper/75" : "opacity-50"))}>
             {r.escolhas && <Mao qual={r.escolhas[i]} className={cn("h-20 w-20", i === 0 && "-scale-x-100")} />}
             <span className="text-xl font-medium tabular-nums">
-              {r.escolhas ? T.options[r.escolhas[i]] : r.tempos ? tempoDe(r.tempos[i]) : r.votos ? `${r.votos[i]} ${r.votos[i] === 1 ? "voto" : "votos"}` : nome}
+              {r.escolhas ? T.options[r.escolhas[i]] : r.tempos ? tempoDe(r.tempos[i]) : r.placar ? r.placar[i].pontos.toLocaleString("pt-BR") : nome}
             </span>
+            {r.placar && (
+              <span className="text-[13px] text-paper/85 tabular-nums">
+                {T.dance.hits.replace("{n}", String(r.placar[i].perfeito + r.placar[i].bom)).replace("{total}", String(r.placar[i].notas))}
+                <br />
+                {T.dance.best.replace("{n}", String(r.placar[i].maior))}
+              </span>
+            )}
+            {r.favorito === i && <span className="cut bg-ouro px-3 py-1 text-[13px] font-medium text-navy">{T.dance.favourite}</span>}
             {r.sorteadas?.[i] && <span className="text-[13px] text-paper/80">no sorteio</span>}
           </div>
         ))}

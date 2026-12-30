@@ -7,7 +7,7 @@
 export const SALA_API = process.env.NEXT_PUBLIC_SALA_API ?? "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
 export type Option = "pedra" | "papel" | "tesoura"
-export type Phase = "chamada" | "leitura" | "escolha" | "espera" | "sinal" | "revelada" | "placar" | "fim"
+export type Phase = "chamada" | "leitura" | "escolha" | "tocando" | "espera" | "sinal" | "revelada" | "placar" | "fim"
 
 export interface Result {
   /** Which of the two won the round; null is a tie. */
@@ -16,6 +16,23 @@ export interface Result {
   sorteadas?: [boolean, boolean]
   tempos?: [Shot, Shot]
   votos?: [number, number]
+  /** The dance: each one's score (public/stream/jogos/danca/notas.js, `somar`), and who the crowd liked best. */
+  placar?: [DanceScore, DanceScore]
+  favorito?: 0 | 1 | null
+}
+export interface DanceScore {
+  pontos: number
+  combo: number
+  maior: number
+  perfeito: number
+  bom: number
+  errou: number
+  notas: number
+}
+/** The dance's notes tapped: { [note]: [ms off, how much of it was held] }, and up to which note it's decided. */
+export interface DanceTaps {
+  ate: number
+  toques: Record<number, [number, number]>
 }
 /** Milliseconds, "queimou" (before the signal) or null (never shot). */
 export type Shot = number | "queimou" | null
@@ -24,7 +41,7 @@ export type Shot = number | "queimou" | null
 export interface Duel {
   id: string
   nome: "jokenpo" | "faroeste" | "danca"
-  tipo: "segredo" | "reflexo" | "votacao"
+  tipo: "segredo" | "reflexo" | "ritmo"
   lutadores: [string, string]
   ate: number
   pontos: [number, number]
@@ -32,8 +49,11 @@ export interface Duel {
   fase: Phase
   /** 0 or 1 when you're one of the two, −1 in the crowd. */
   eu: -1 | 0 | 1
-  minha: Option | Shot | 0 | 1
+  minha: Option | Shot | 0 | 1 | DanceTaps
   resultado: Result | null
+  /** The dance: its song, and whether you said you're ready. */
+  musica?: string
+  pronto?: boolean
   /** When the round closes, on this device's clock (performance.now()). */
   fecha: number | null
 }
@@ -87,7 +107,7 @@ export interface RoomState {
 const INICIO: RoomState = { link: "ligando", login: null, aberta: false, jogo: null, conjuntos: null, salvo: null }
 const PING = 4 * 60_000 // API Gateway drops a socket quiet for 10 minutes
 
-export type Answer = { valor: Option | number; tempo?: number } | { tempo: number } | { antes: true }
+export type Answer = { valor: Option | number; tempo?: number } | { tempo: number } | { antes: true } | { pronto: true } | DanceTaps
 
 /** A connection to the room: `subscribe` and `get` for useSyncExternalStore, `answer` and `close`. */
 export function openRoom(token: string, url = SALA_API) {

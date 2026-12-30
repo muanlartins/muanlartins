@@ -8,8 +8,8 @@ const JOGOS = [
   ["faroeste", "Duelo de faroeste"],
   ["danca", "Batalha de dança"],
 ]
-const PRONTOS = ["quiz"]
-const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", revelada: "Revelando", placar: "Placar", fim: "Acabou" }
+const PRONTOS = ["quiz", "danca"]
+const FASES = { chamada: "Chamando", leitura: "Lendo a pergunta", escolha: "Escolhendo", espera: "Esperando o sinal", sinal: "Valendo", tocando: "Dançando", revelada: "Revelando", placar: "Placar", fim: "Acabou" }
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
 
 export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () => {}, jogos = JOGOS.map(([id]) => id) }) {

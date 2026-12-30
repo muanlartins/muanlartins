@@ -5,17 +5,20 @@
 // The kinds of round, which any game is made of:
 // - "segredo": the two fighters each pick one option without the other knowing (pedra, papel e tesoura);
 // - "reflexo": the two wait for the signal and the fastest wins (the western duel);
-// - "votacao": the crowd votes, the two on the screen don't (the dance battle);
+// - "ritmo": the two play the same song's notes on their phones and the room counts the score itself, while the crowd
+//   votes for its favourite, who may be the other one (the dance battle; danca-notas.mjs has the songs);
 // - "quiz": everyone answers a question (quiz.mjs), read first ("leitura"), then open ("escolha").
 //
-// A round's phases: "chamada" (the two are called) → "escolha" (segredo, votacao) or "espera" → "sinal" (reflexo) →
+// A round's phases: "chamada" (the two are called) → "escolha" (segredo), "tocando" (ritmo) or "espera" → "sinal" (reflexo) →
 // "revelada" (decided; the screen is showing it) → "placar" (shown: now the phones may know) → the next round, or "fim".
 // The screen on the live is the clock: it asks for every step but the ones an answer brings.
 //
 // Two promises the views keep (`paraOPalco`, `paraOJogador`; tested):
-// - before a round closes nobody but its owner gets an answer, the screen included: it only knows who answered;
+// - before a round closes nobody but its owner gets an answer, the screen included: it only knows who answered (the
+//   dance's notes are the show, so the screen gets those as they come; the votes, only how many);
 // - the phones never tell a result before the screen has shown it (the live arrives seconds late).
 
+import { CONTAGEM, duracaoDe, musicaDe, notasDe, SOBRA, somar } from "./danca-notas.mjs"
 import { classificar, limparConjunto, pontuar } from "./quiz.mjs"
 
 export class Recusa extends Error {}
@@ -32,7 +35,7 @@ export const JOGOS = {
     vence: { pedra: "tesoura", papel: "pedra", tesoura: "papel" },
   },
   faroeste: { tipo: "reflexo", ate: 2, tempo: 4_000 },
-  danca: { tipo: "votacao", ate: 1, tempo: 20_000 },
+  danca: { tipo: "ritmo", ate: 1 },
   quiz: { tipo: "quiz" },
 }
 export const ATE_MAX = 5
@@ -42,6 +45,8 @@ export const HUMANO = 100
 export const VIAGEM = 1_500
 /** An answer that left the phone in time may arrive this late. */
 export const TOLERANCIA = 1_500
+
+export const tempoDaDanca = (id) => CONTAGEM + Math.round(duracaoDe(musicaDe(id)) * 1000) + SOBRA
 
 const perguntaDe = (jogo) => jogo.perguntas[jogo.rodada - 1]
 const LOGIN = /^[a-z0-9_]{1,25}$/
@@ -71,6 +76,7 @@ export function abrir({ id, jogo: nome, lutadores, ate, conjunto }, agora) {
     respostas: {},
     resultado: null,
     em: agora,
+    ...(regra.tipo === "ritmo" && { musica: musicaDe(id).id, prontos: {} }),
   }
 }
 
@@ -79,6 +85,7 @@ export function comecar(jogo, agora) {
   if (jogo?.fase !== "chamada" && jogo?.fase !== "placar") recusar("fase")
   const { tipo, tempo } = JOGOS[jogo.nome]
   if (tipo === "quiz") return { ...jogo, rodada: jogo.rodada + 1, fase: "leitura", respostas: {}, resultado: null, sinal: null, fecha: null }
+  if (tipo === "ritmo") return { ...jogo, rodada: jogo.rodada + 1, fase: "tocando", respostas: {}, resultado: null, sinal: null, comeca: agora + CONTAGEM, fecha: agora + tempoDaDanca(jogo.id) }
   const reflexo = tipo === "reflexo"
   return { ...jogo, rodada: jogo.rodada + 1, fase: reflexo ? "espera" : "escolha", respostas: {}, resultado: null, sinal: null, fecha: reflexo ? null : agora + tempo }
 }
@@ -90,7 +97,27 @@ export function sinal(jogo, agora) {
   return { ...jogo, fase: "sinal", sinal: agora, fecha: agora + JOGOS[jogo.nome].tempo }
 }
 
-/** Someone's answer: { rodada, valor } (segredo, votacao) or { rodada, tempo } | { rodada, antes: true } (reflexo). */
+/**
+ * The new notes over the ones already in. A note in never changes but for how much of it was held (known only once let
+ * go), one skipped (under `ate`, the notes already decided) never comes back, and none counts before the song got there.
+ */
+function juntarToques(jogo, antes, dado, agora) {
+  const notas = notasDe(musicaDe(jogo.id))
+  const passou = (agora - jogo.comeca) / 1000 + 0.25
+  const cabem = notas.filter((n) => n.t <= passou).length
+  const toques = { ...antes.toques }
+  for (const [k, v] of Object.entries(dado.toques ?? {})) {
+    const i = Number(k)
+    if (!Number.isInteger(i) || i < 0 || i >= cabem || !Array.isArray(v) || !Number.isFinite(v[0])) continue
+    const segurou = Math.min(1, Math.max(0, Number(v[1]) || 0))
+    if (toques[i]) toques[i] = [toques[i][0], Math.max(toques[i][1], segurou)]
+    else if (i >= antes.ate) toques[i] = [Math.round(v[0]), segurou]
+  }
+  return { ate: Math.min(cabem, Number.isInteger(dado.ate) ? Math.max(antes.ate, dado.ate) : antes.ate), toques }
+}
+
+/** Someone's answer: { rodada, valor } (segredo, a vote) or { rodada, tempo } | { rodada, antes: true } (reflexo); in the
+ *  dance, { rodada, toques: { [note]: [dt, held] }, ate } as the song goes, and { rodada, pronto: true } before it. */
 export function responder(jogo, login, dado, agora, sorte) {
   if (!jogo || dado.jogo !== jogo.id || dado.rodada !== jogo.rodada) recusar("rodada")
   const i = lado(jogo, login)
@@ -108,9 +135,10 @@ export function responder(jogo, login, dado, agora, sorte) {
     const disse = Number.isFinite(dado.tempo) && dado.tempo >= 0 ? dado.tempo : passou
     return gravar({ valor: dado.valor, tempo: Math.round(Math.min(passou, Math.max(disse, passou - VIAGEM))) })
   }
-  if (jogo.tipo === "votacao") {
-    if (jogo.fase !== "escolha" || agora > jogo.fecha + TOLERANCIA) recusar("fechou")
-    if (i >= 0) recusar("lutador")
+  if (jogo.tipo === "ritmo") {
+    if (dado.pronto === true && jogo.fase === "chamada") return i < 0 ? recusar("torcida") : { ...jogo, prontos: { ...jogo.prontos, [login]: true } }
+    if (jogo.fase !== "tocando" || agora > jogo.fecha + TOLERANCIA) recusar("fechou")
+    if (i >= 0) return gravar(juntarToques(jogo, jogo.respostas[login] ?? { ate: 0, toques: {} }, dado, agora))
     if (dado.valor !== 0 && dado.valor !== 1) recusar("valor")
     return gravar(dado.valor)
   }
@@ -135,7 +163,7 @@ export function responder(jogo, login, dado, agora, sorte) {
 
 /** Closes the round and decides it; whoever didn't pick gets a drawn option. `sorte()` is in [0, 1). */
 export function fechar(jogo, agora, sorte = Math.random) {
-  if (jogo?.fase !== "escolha" && jogo?.fase !== "sinal" && !(jogo?.fase === "espera" && Object.keys(jogo.respostas).length)) recusar("fase")
+  if (jogo?.fase !== "escolha" && jogo?.fase !== "tocando" && jogo?.fase !== "sinal" && !(jogo?.fase === "espera" && Object.keys(jogo.respostas).length)) recusar("fase")
   if (jogo.tipo === "quiz") {
     const { ganhos, acertou } = pontuar(perguntaDe(jogo), jogo.respostas, jogo.seq)
     const pontos = { ...jogo.pontos }
@@ -165,19 +193,22 @@ export function fechar(jogo, agora, sorte = Math.random) {
     const conta = tempos.map((t, k) => (queimou[k] ? Infinity : (t ?? (queimou[1 - k] ? 0 : Infinity))))
     resultado = { vencedor: conta[0] === conta[1] ? null : conta[0] < conta[1] ? 0 : 1, tempos }
   } else {
+    // the notes decide; the crowd's vote names its favourite
+    const maior = ([x, y]) => (x === y ? null : x > y ? 0 : 1)
     const votos = [0, 0]
-    for (const v of Object.values(jogo.respostas)) votos[v]++
-    resultado = { vencedor: votos[0] === votos[1] ? null : votos[0] > votos[1] ? 0 : 1, votos }
+    for (const v of Object.values(jogo.respostas)) if (v === 0 || v === 1) votos[v]++
+    const placar = [a, b].map((l) => somar(musicaDe(jogo.id), jogo.respostas[l]?.toques))
+    resultado = { vencedor: maior(placar.map((p) => p.pontos)), placar, votos, favorito: maior(votos) }
   }
   const pontos = jogo.pontos.map((p, k) => p + (resultado.vencedor === k ? 1 : 0))
   return { ...jogo, fase: "revelada", fecha: null, resultado, pontos }
 }
 
-/** The screen has shown the round: the phones may know it. A tied vote ends too: nobody dances twice for a tie. */
+/** The screen has shown the round: the phones may know it. A tied dance ends too: nobody dances twice for a tie. */
 export function mostrar(jogo) {
   if (jogo?.fase !== "revelada") recusar("fase")
   if (jogo.tipo === "quiz") return { ...jogo, fase: jogo.rodada >= jogo.perguntas.length ? "fim" : "placar" }
-  const acabou = jogo.pontos.some((p) => p >= jogo.ate) || jogo.tipo === "votacao"
+  const acabou = jogo.pontos.some((p) => p >= jogo.ate) || jogo.tipo === "ritmo"
   return { ...jogo, fase: acabou ? "fim" : "placar" }
 }
 
@@ -201,7 +232,11 @@ export function paraOPalco(jogo, agora) {
   }
   const { id, nome, tipo, lutadores, ate, pontos, rodada, fase, resultado } = jogo
   const responderam = Object.keys(jogo.respostas)
-  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), prontos: lutadores.map((l) => responderam.includes(l)), votos: tipo === "votacao" ? responderam.length : 0, resultado }
+  if (tipo === "ritmo") {
+    const toques = lutadores.map((l) => jogo.respostas[l] ?? { ate: 0, toques: {} })
+    return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), musica: jogo.musica, prontos: lutadores.map((l) => Boolean(jogo.prontos[l])), votos: responderam.filter((l) => lado(jogo, l) < 0).length, toques, resultado }
+  }
+  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), prontos: lutadores.map((l) => responderam.includes(l)), resultado }
 }
 
 /** The game as `login`'s phone gets it. */
@@ -223,5 +258,6 @@ export function paraOJogador(jogo, login, agora) {
   const { id, nome, tipo, lutadores, ate, rodada, fase, resultado } = jogo
   const mostrou = fase === "placar" || fase === "fim"
   const pontos = mostrou || !resultado ? jogo.pontos : jogo.pontos.map((p, k) => p - (resultado.vencedor === k ? 1 : 0))
-  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), eu: lado(jogo, login), minha: jogo.respostas[login] ?? null, resultado: mostrou ? resultado : null }
+  // the dance's own notes come back too: a phone reloaded in the middle of the song goes on from them
+  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), eu: lado(jogo, login), minha: jogo.respostas[login] ?? null, resultado: mostrou ? resultado : null, ...(tipo === "ritmo" && { musica: jogo.musica, pronto: Boolean(jogo.prontos[login]) }) }
 }

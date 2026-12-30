@@ -92,6 +92,8 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     if (!eu) return enviar(id, { t: "erro", codigo: "fora" })
     if (m?.t === "resposta" && eu.papel === "jogador") {
       const { antes, jogo } = await mudar((j) => Motor.responder(j, eu.login, m, agora(), sorte))
+      // the dance's notes, a batch every half second: the phone that sent them has them already
+      if (jogo.fase === "tocando" && jogo.lutadores.includes(eu.login)) return contar(cs, jogo, cs.filter((c) => c.papel === "palco"))
       // an answer is only its owner's and a tick on the screen; one that closes the round is everyone's news
       return contar(cs, jogo, antes.fase !== jogo.fase ? cs : cs.filter((c) => c.papel === "palco" || c.login === eu.login))
     }

@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict"
 import { test } from "node:test"
+import * as D from "./danca-notas.mjs"
 import * as M from "./motor.mjs"
 import { limparConjunto, pontuar } from "./quiz.mjs"
 import { criarSala, lojaNaMemoria } from "./sala.mjs"
@@ -83,16 +84,74 @@ test("faroeste: only one shoots, or nobody", () => {
   assert.throws(() => M.fechar(novo("faroeste"), 1), recusa("fase"))
 })
 
-test("dança: the crowd votes and may change, the dancers don't", () => {
+// ---------- the dance ----------
+const musica = D.musicaDe("g")
+const notas = D.notasDe(musica)
+const FIM = M.tempoDaDanca("g")
+/** Every note tapped `dt` ms off, held whole. */
+const tudo = (dt, quais = () => true) => Object.fromEntries(notas.map((_, i) => [i, [dt, 1]]).filter(([i]) => quais(i)))
+
+test("the songs: notes in order, in lanes, none on top of another", () => {
+  for (const m of D.MUSICAS) {
+    const ns = D.notasDe(m)
+    const ate = [-1, -1, -1, -1]
+    ns.forEach((n, i) => {
+      assert.ok(n.faixa >= 0 && n.faixa < 4 && n.t >= 0 && n.t + n.dur < D.duracaoDe(m), `${m.id} ${i}`)
+      assert.ok(!i || n.t >= ns[i - 1].t, `${m.id} ${i} out of order`)
+      assert.ok(n.t - ate[n.faixa] > 0.15, `${m.id} ${i}: too close in its lane`)
+      ate[n.faixa] = n.t + n.dur
+    })
+    assert.ok(ns.filter((n, i) => ns.some((o, k) => k !== i && Math.abs(o.t - n.t) < 1e-6)).every((n) => n.dupla))
+    assert.ok(ns.every((n) => ns.filter((o) => o.t <= n.t && o.t + Math.max(o.dur, 0.05) > n.t).length <= 2), "two thumbs are enough")
+  }
+})
+
+test("dança: the crowd votes and may change, the dancers don't, and the vote doesn't decide", () => {
   let j = novo("danca")
+  assert.equal(j.fase, "tocando")
   j = r(j, "caio", { valor: 0 })
   j = r(j, "caio", { valor: 1 })
   j = r(j, "duda", { valor: 1 })
-  assert.throws(() => r(j, "ana", { valor: 0 }), recusa("lutador"))
+  j = r(j, "ana", { toques: tudo(20), ate: notas.length }, FIM)
   assert.equal(M.paraOPalco(j, 0).votos, 2)
   assert.equal(M.paraOPalco(j, 0).resultado, null)
-  assert.deepEqual(M.fechar(j, 20_000).resultado, { vencedor: 1, votos: [0, 2] })
-  assert.equal(M.mostrar(M.fechar(novo("danca"), 20_000)).fase, "fim")
+  const { vencedor, votos, favorito, placar } = M.fechar(j, FIM).resultado
+  assert.deepEqual([vencedor, votos, favorito], [0, [0, 2], 1])
+  assert.equal(placar[0].maior, notas.length)
+  assert.equal(placar[1].pontos, 0)
+  assert.equal(M.mostrar(M.fechar(novo("danca"), FIM)).fase, "fim")
+})
+
+test("dança: the room counts the score; a miss breaks the combo and off time is worth less", () => {
+  const com = (toques) => M.fechar(r(novo("danca"), "ana", { toques, ate: notas.length }, FIM), FIM).resultado.placar[0]
+  const certo = com(tudo(0))
+  assert.ok(certo.pontos > com(tudo(90)).pontos)
+  assert.equal(com(tudo(500)).errou, notas.length)
+  const furado = com(tudo(0, (i) => i !== 30))
+  assert.deepEqual([furado.errou, furado.maior], [1, notas.length - 31])
+})
+
+test("dança: no note before its time, none changed later, and a hold only grows", () => {
+  let j = r(novo("danca"), "ana", { toques: tudo(0), ate: 999 }, D.CONTAGEM + notas[3].t * 1000)
+  assert.ok(j.respostas.ana.ate < 10)
+  const antes = j.respostas.ana.ate
+  j = r(j, "ana", { toques: { 0: [50, 1], [antes]: [10, 0] }, ate: antes }, FIM)
+  assert.deepEqual(j.respostas.ana.toques[0], [0, 1])
+  j = r(j, "ana", { toques: { [antes]: [-40, 0.5] }, ate: antes + 3 }, FIM)
+  assert.deepEqual(j.respostas.ana.toques[antes], [10, 0.5])
+  j = r(j, "ana", { toques: { [antes + 1]: [0, 1] }, ate: antes + 3 }, FIM)
+  assert.equal(j.respostas.ana.toques[antes + 1], undefined, "it was already skipped")
+  assert.doesNotThrow(() => r(j, "ana", { toques: { x: 1, 2: "a" }, ate: "b" }, FIM))
+})
+
+test("dança: ready before the song, and the phone that comes back gets its notes", () => {
+  let j = M.abrir({ id: "g", jogo: "danca", lutadores: ["ana", "bia"] }, 0)
+  j = r(j, "bia", { pronto: true })
+  assert.throws(() => r(j, "caio", { pronto: true }), recusa("torcida"))
+  assert.deepEqual(M.paraOPalco(j, 0).prontos, [false, true])
+  j = r(M.comecar(j, 0), "ana", { toques: { 0: [5, 0] }, ate: 1 }, FIM)
+  assert.deepEqual(M.paraOJogador(j, "ana", 0).minha, { ate: 1, toques: { 0: [5, 0] } })
+  assert.equal(M.paraOJogador(j, "bia", 0).minha, null)
 })
 
 // ---------- the room ----------
