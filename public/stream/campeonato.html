@@ -5892,7 +5892,8 @@
         const v = l.lados[e.vencedor]?.nome
         comentarista?.enviar({ tipo: "fim", placar: ultimo?.placar, texto: `Fim de jogo: ${l.lados[0].nome} ${ultimo?.placar[0]} a ${ultimo?.placar[1]} ${l.lados[1].nome}${v ? `, vitória de ${v}` : ""}.` })
       }
-      if (COMENTARISTA === "demo") {
+      if (COMENTARISTA !== "demo") comentarista?.ligar()
+      else {
         const falas = [{ texto: "Isso não é câmera, é imagem de satélite, minha gente!", dura: 4 }, { texto: "Ele atravessou o campo com a bola grudada e guardou!", tom: "grito", dura: 5 }]
         let n = 0
         setInterval(() => comentarista.mostrar(falas[n++ % 2]), 7000)
@@ -5902,7 +5903,6 @@
       // The live captions, switched on and off in the Partidas dock (its "Legendas ao vivo", sent to every source).
       addEventListener("muanlartins-torcida", ({ detail }) => {
         if (detail?.tipo === "legenda") Legenda.ligar(!!detail.ligado, detail.fala, detail.em)
-        if (detail?.tipo === "comentarista" && COMENTARISTA !== "demo") comentarista?.ligar(!!detail.ligado)
       })
       // ?demo&legenda=demo: a sample caption now and then, to see where it sits.
       if (DEMO && params.get("legenda") === "demo")

@@ -19,7 +19,7 @@ function montar({ respostas = [], voz = async () => wav(0.05), demora = 0, sorte
   const cerebro = { gasto: {}, parar() {}, async pensar(t, folha) { turnos.push({ t, folha }); await espera(demora); return respostas.length ? respostas.shift() : "..." } }
   const c = new Comentarista({ cerebro, voz, sorte, emitir: (f) => ditas.push(f), folha: async (q) => (q.length ? Buffer.from("x") : null) })
   c.evento({ tipo: "jogo", partida: "p", times: ["A", "B"], jogadores: ["Duo"], contexto: "[Partida] final" })
-  c.evento({ tipo: "estado", agora: "0 a 0", placar: [0, 0], bola: true, pode: true })
+  c.evento({ tipo: "estado", partida: "p", agora: "0 a 0", placar: [0, 0], bola: true, pode: true })
   return { c, ditas, turnos }
 }
 
@@ -92,7 +92,7 @@ test("near the plan's limit he only shouts; it comes back when the window turns"
 test("off the air, or in the podium: not a word", async () => {
   const { c, ditas, turnos } = montar({ respostas: ["Oi, minha gente querida!"] })
   await espera(30)
-  c.evento({ tipo: "estado", bola: true, pode: false })
+  c.evento({ tipo: "estado", partida: "p", bola: true, pode: false })
   c.evento({ tipo: "gol", nome: "Duo", texto: "GOL" })
   await espera(50)
   assert.equal(ditas.length + turnos.length, 0)
@@ -131,4 +131,98 @@ test("a goal takes the place of the lighter line still being made", async () => 
   c.evento({ tipo: "gol", nome: "Duo", texto: "GOL de Duo." })
   await espera(600)
   assert.deepEqual(ditas.map((d) => d.texto).filter((t) => !/^(Gol|Olha o gol)/.test(t)), ["Agora sim, que pintura!"])
+})
+
+// ---------- his own matches ----------
+function minha({ ajustes = {}, ...x } = {}) {
+  const m = montar(x)
+  m.c.desligar()
+  m.c.ajustar({ bola: false, ...ajustes })
+  m.c.evento({ tipo: "jogo", modo: "partidas", partida: "m", jogadores: ["Luan"], papeis: { xX_Zeca_Xx: "o adversário" }, contexto: "[Partida] 2v2" })
+  m.estado = (y) => m.c.evento({ tipo: "estado", modo: "partidas", partida: "m", bola: true, pode: true, ...y })
+  return m
+}
+test("his match: a goal waits for the ball to stop; if it rolls again it's kept for the next stop", async () => {
+  const { c, ditas, turnos, estado } = minha({ respostas: ["Que beleza de gol, Luan!", "Agora sim eu falo!"], demora: 40 })
+  await espera(30)
+  estado()
+  c.evento({ tipo: "lance", modo: "partidas", texto: "Defesa do Luan." })
+  await espera(20)
+  assert.equal(turnos.length, 0) // a save doesn't speak over the play
+  c.evento({ tipo: "gol", modo: "partidas", de: "eu", nome: "Luan", texto: "GOL de Luan." })
+  assert.equal(ditas[0].tom, "gol")
+  assert.equal(ditas[0].modo, "partidas")
+  await espera(10)
+  assert.match(turnos[0].t, /Defesa do Luan[\s\S]*GOL de Luan/)
+  estado() // the kickoff came before he was ready
+  await espera(400)
+  assert.equal(ditas.length, 1)
+  c.evento({ tipo: "fim", modo: "partidas", placar: [1, 0], resumo: "vitória do Luan por 1 a 0", texto: "Fim." })
+  await espera(400)
+  assert.match(turnos[1].t, /GOL de Luan[\s\S]*Fim/)
+  assert.equal(ditas.at(-1).texto, "Agora sim eu falo!")
+  assert.equal(c.memoria.at(-1).jogo, "vitória do Luan por 1 a 0")
+})
+test("his match: called by name he answers with the ball rolling; what's switched off isn't said", async () => {
+  const { c, turnos, estado, ditas } = minha({ respostas: ["Fala, meu craque de sofá!"], ajustes: { golDeles: false, gritos: false } })
+  estado()
+  c.evento({ tipo: "gol", modo: "partidas", de: "deles", texto: "GOL de o adversário." })
+  await espera(20)
+  assert.equal(turnos.length, 0)
+  estado()
+  c.luan("Galvão, tá vendo isso?", true)
+  c.luanFalouEm = 0
+  await espera(200)
+  assert.equal(ditas.length, 1)
+})
+test("set to speak little, others' goals don't come one after the other; his own always does", async () => {
+  const { c, turnos, estado } = minha({ respostas: ["Primeira fala dessa noite!", "Segunda fala dessa noite!"], ajustes: { gritos: false } })
+  estado({ bola: false })
+  c.evento({ tipo: "gol", modo: "partidas", de: "deles", texto: "GOL 1." })
+  await espera(200)
+  c.evento({ tipo: "gol", modo: "partidas", de: "nosso", texto: "GOL 2." })
+  await espera(200)
+  assert.equal(turnos.length, 1)
+  c.evento({ tipo: "gol", modo: "partidas", de: "eu", texto: "GOL 3." })
+  await espera(200)
+  assert.equal(turnos.length, 2)
+})
+test("strangers' nicks never leave his mouth", async () => {
+  assert.equal(R.semNicks("O xX_Zeca_Xx passeou, e xx_zeca_xx riu!", { xX_Zeca_Xx: "o adversário" }), "O adversário passeou, e o adversário riu!")
+  assert.equal(R.semNicks("Zecaria não é ele.", { Zeca: "o parceiro", ab: "x" }), "Zecaria não é ele.")
+  assert.equal(R.semNicks("Olha o a.b(c, gente!", { "a.b(c": "o parceiro" }), "Olha o parceiro, gente!")
+})
+test("quiet: stops at once, says nothing more, comes back when asked", async () => {
+  const { c, ditas, turnos } = montar({ respostas: ["Essa não era pra sair!", "Voltei, minha gente!"], demora: 30 })
+  await espera(30)
+  c.pedir("lance")
+  c.comando("calar")
+  assert.deepEqual(ditas.at(-1), { calar: true })
+  c.evento({ tipo: "gol", nome: "Duo", texto: "GOL" })
+  await espera(150)
+  assert.equal(ditas.length, 1)
+  assert.equal(c.estado().fase, "mudo")
+  c.comando("falar")
+  await espera(200)
+  assert.equal(ditas.at(-1).texto, "Voltei, minha gente!")
+  assert.equal(turnos.length, 2)
+})
+test("settings: only what's valid is kept; off closes the match and isn't asked for again", () => {
+  assert.deepEqual(R.ajustar({}, { partidas: "xx", volume: 9, bola: "sim", outro: 1 }), R.AJUSTES)
+  let guardado
+  const { c } = montar()
+  c.guardarAjustes = (a) => (guardado = a)
+  c.ajustar({ campeonato: "nao" })
+  assert.equal(guardado.campeonato, "nao")
+  assert.ok(!c.ligado)
+  assert.equal(c.evento({ tipo: "estado", partida: "q" }), null)
+  assert.deepEqual(c.evento({ tipo: "estado", modo: "partidas", partida: "m" }), { conte: true })
+  assert.equal(c.evento({ tipo: "estado", modo: "partidas", partida: "m", acabou: true }), null)
+})
+test("what he promised comes back in the next match of the day, and only in his", () => {
+  const { c } = minha()
+  c.luan("Gente, essa é a última, prometo.", true)
+  assert.match(R.contarLembrancas(c.memoria, "partidas"), /última, prometo/)
+  assert.equal(R.contarLembrancas(c.memoria, "campeonato"), "")
+  assert.equal(R.contarLembrancas(c.memoria, "partidas", Date.now() + 13 * 3600_000), "")
 })

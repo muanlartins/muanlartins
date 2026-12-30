@@ -1,7 +1,8 @@
 // The AI commentator on the Campeonato scene (2026-12-30): tells scripts/comentarista/servidor.mjs what happens in the
 // match, by the names the chat knows, plays what it says in Galvão's voice through the scene's own sound (so OBS lowers
 // it under Luan's voice and he hears it in his headphones), and shows the line with "voz de IA" while it plays.
-// The Partidas dock's "Galvão comentarista" switches it (and sends the frames). ?comentarista= the service's address,
+// The Galvão tab of the "Controle das cenas" dock (galvao-painel.js) sets how much he speaks, and the Partidas dock sends
+// the frames. ?comentarista= the service's address,
 // ?comentarista=0 for none, ?comentarista=demo a sample line now and then.
 
 import { confronto, ficha } from "./prejogo/estatisticas.js"
@@ -39,13 +40,18 @@ export function contextoDoJogo({ titulo, lados, ds = [], ranks = {} }) {
 export function criarComentarista({ endereco, audio, saida, caixa, contexto, resumo }) {
   let ligado = false
   let fonte = null
-  let partida = null
+  let contando = false
+  let vez = 0 // grows when he's told to be quiet
   let fila = Promise.resolve()
   let some = 0
   let tocando = null
 
   const enviar = (dado) =>
-    ligado && fetch(`${endereco}/evento`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(dado), signal: AbortSignal.timeout(4000) }).catch(() => {})
+    ligado
+      ? fetch(`${endereco}/evento`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ modo: "campeonato", ...dado }), signal: AbortSignal.timeout(4000) })
+          .then((r) => (r.status === 200 ? r.json() : null))
+          .catch(() => null)
+      : Promise.resolve(null)
 
   const texto = caixa.querySelector("p")
   function mostrar(fala) {
@@ -61,13 +67,16 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
       .then((r) => (r.ok ? r.arrayBuffer() : null))
       .then((b) => b && audio().decodeAudioData(b))
       .catch(() => null)
+    const minha = vez
     fila = fila.then(async () => {
       const buffer = await som
-      if (!buffer || !ligado) return
+      if (!buffer || !ligado || minha !== vez) return
       const c = audio()
       const f = c.createBufferSource()
       f.buffer = buffer
-      f.connect(saida())
+      const v = c.createGain()
+      v.gain.value = fala.volume ?? 1
+      f.connect(v).connect(saida())
       mostrar({ ...fala, dura: buffer.duration })
       tocando = f
       f.start()
@@ -79,37 +88,35 @@ export function criarComentarista({ endereco, audio, saida, caixa, contexto, res
     })
   }
 
+  function calar() {
+    vez++
+    try {
+      tocando?.stop()
+    } catch {}
+    caixa.classList.remove("on")
+  }
   return {
-    ligar(sim) {
-      if (sim === ligado) return
-      if (!sim) enviar({ tipo: "desligar" })
-      ligado = sim
-      partida = null
-      fonte?.close()
-      fonte = null
-      if (!sim) {
-        try {
-          tocando?.stop()
-        } catch {}
-        caixa.classList.remove("on")
-        return
-      }
+    ligar() {
+      if (ligado) return
+      ligado = true
       fonte = new EventSource(`${endereco}/falas`)
-      fonte.onopen = () => (partida = null) // it may have started again: the match is told once more
       fonte.onmessage = ({ data }) => {
         const d = JSON.parse(data)
-        if (d.texto) tocar(d)
+        if (d.calar) calar()
+        else if (d.texto && d.modo === "campeonato") tocar(d)
       }
     },
-    /** A match's state, now and then: opens the match the first time it's seen. */
+    /** A match's state, now and then; the service asks for the match itself when it doesn't know it yet. */
     async estado(id, comecando) {
-      if (!ligado || !id) return
-      if (partida !== id) {
-        partida = id
-        const c = await contexto()
-        if (partida === id) await enviar({ tipo: "jogo", partida: id, comecando, ...c })
+      if (!ligado || !id || contando) return
+      const r = await enviar({ tipo: "estado", partida: id, ...resumo() })
+      if (!r?.conte) return
+      contando = true
+      try {
+        await enviar({ tipo: "jogo", partida: id, comecando, ...(await contexto()) })
+      } finally {
+        contando = false
       }
-      enviar({ tipo: "estado", ...resumo() })
     },
     enviar,
     mostrar,

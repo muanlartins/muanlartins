@@ -20,6 +20,9 @@
       in the Campeonato): on the Partidas dock's goals ("muanlartins-torcida", { tipo: "gol" }), which come only from a
       match he plays: ours "normal", "golaco" from 100 km/h, "decisivo" in overtime; theirs "contra". Never in a
       private match (`privada`): the Campeonato scene plays its own there. In the stadium's style, as the Campeonato's.
+      Galvão's lines on his own matches too (2026-12-30; scripts/comentarista/servidor.mjs, set in the "Controle das
+      cenas" dock's Galvão tab), since this source is in both the Jogo and the Conversa scene; the plate with the line
+      is galvao-placa.js's, there. The viewers' matches' lines are the Campeonato scene's own. ?comentarista=0 for none.
       Here, so it goes on every track (the stand's sound is the narrator's, kept off the recording) and in his
       headphones. ?gol=0 leaves it out; ?gol=<style> another of gol.js's TEMAS; ?gol=golaco plays one on a click.
     -->
@@ -117,6 +120,42 @@
         if (detail?.tipo !== "gol" || detail.privada) return
         musicaDoGol(versaoDoGol(detail))
       })
+
+      // ---------- Galvão on his matches ----------
+      const COMENTARISTA = params.get("comentarista") ?? "http://127.0.0.1:8809"
+      // over this source's 0.7, so his voice comes as loud as in the Campeonato scene
+      const NIVEL_GALVAO = 1.3
+      let filaDoGalvao = Promise.resolve()
+      let galvaoFalando = null
+      let vezDoGalvao = 0
+      function falaDoGalvao({ id, volume }) {
+        const minha = vezDoGalvao
+        const som = fetch(`${COMENTARISTA}/audio/${id}`)
+          .then((r) => (r.ok ? r.arrayBuffer() : null))
+          .then((b) => b && ctx.decodeAudioData(b))
+          .catch(() => null)
+        filaDoGalvao = filaDoGalvao.then(async () => {
+          const buffer = await som
+          if (!buffer || minha !== vezDoGalvao) return
+          ctx.resume()
+          const v = ctx.createGain()
+          v.gain.value = NIVEL_GALVAO * (volume ?? 1)
+          const fonte = (galvaoFalando = ctx.createBufferSource())
+          fonte.buffer = buffer
+          fonte.connect(v).connect(out)
+          fonte.start()
+          await new Promise((ok) => ((fonte.onended = ok), setTimeout(ok, buffer.duration * 1000 + 400)))
+          galvaoFalando = null
+        })
+      }
+      if (COMENTARISTA !== "0")
+        new EventSource(`${COMENTARISTA}/falas`).onmessage = ({ data }) => {
+          const d = JSON.parse(data)
+          if (d.calar) {
+            vezDoGalvao++
+            galvaoFalando?.stop()
+          } else if (d.texto && d.modo === "partidas") falaDoGalvao(d)
+        }
       if (window.Gol?.PARTITURAS[GOL]) addEventListener("click", () => musicaDoGol(GOL))
     </script>
   </body>
