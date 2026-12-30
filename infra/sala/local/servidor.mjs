@@ -3,6 +3,7 @@
 //   node infra/sala/local/servidor.mjs                      # http://localhost:8134, key "local"
 //   NEXT_PUBLIC_SALA_API=ws://localhost:8134 pnpm dev       # the phones' page
 //
+// All of it on one page, the screen and three phones: http://localhost:8134 (the phones' page on SITE_LOCAL, :3000)
 // The screen: http://localhost:8134/stream/jogos.html?teste#chave=local
 // A phone:    http://localhost:3000/jogar?como=ana (any name; another tab, another name). `?como=` only works in dev.
 //
@@ -22,6 +23,14 @@ const SITE = "https://muanlartins.com.br"
 const PERFIL = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".glb": "model/gltf-binary", ".webp": "image/webp", ".png": "image/png", ".mp3": "audio/mpeg" }
 
+const SITE_LOCAL = process.env.SITE_LOCAL || "http://localhost:3000"
+const MESA = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Jogos: teste</title>
+<style>body{margin:0;height:100vh;display:grid;grid-template-rows:55vh 1fr;gap:8px;background:#001447;color:#f4f5f7;font:600 15px system-ui}
+iframe{border:0;width:100%;height:100%;display:block}.celulares{display:grid;grid-template-columns:repeat(3,minmax(0,390px));gap:16px;justify-content:center;min-height:0}
+.celulares div{display:grid;grid-template-rows:auto 1fr;gap:4px;min-height:0;text-align:center}</style>
+<iframe src="/stream/jogos.html?teste#chave=local" title="Telão"></iframe>
+<div class="celulares">${["exp0nja", "leila_m_30", "caio"].map((n) => `<div>Celular de ${n}<iframe src="${SITE_LOCAL}/jogar?como=${n}" title="${n}"></iframe></div>`).join("")}</div></html>`
+
 const passados = new Map()
 async function passar(url, res) {
   let r = passados.get(url)
@@ -37,6 +46,10 @@ async function passar(url, res) {
 const servidor = createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost")
   try {
+    if (url.pathname === "/") {
+      res.writeHead(200, { "content-type": TIPOS[".html"] })
+      return res.end(MESA)
+    }
     if (url.pathname.startsWith("/personagens/")) return await passar(SITE + url.pathname + url.search, res)
     if (url.pathname.startsWith("/api/")) return await passar(PERFIL + url.pathname.slice(4) + url.search, res)
     const arquivo = join(PUBLICO, normalize(decodeURIComponent(url.pathname)))
@@ -114,4 +127,4 @@ servidor.on("upgrade", (req, s) => {
     sala.sair(id).catch(erro)
   })
 })
-servidor.listen(PORTA, () => console.log(`Jogos em http://localhost:${PORTA}/stream/jogos.html?teste#chave=local`))
+servidor.listen(PORTA, () => console.log(`Jogos em http://localhost:${PORTA}`))
