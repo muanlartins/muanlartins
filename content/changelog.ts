@@ -1042,6 +1042,7 @@ export const SHIPPED: Shipped[] = [
     // TODO(Luan): rascunho da linha e das novidades, revisar
     text: "Replays do Rocket League em 3D no navegador, no Champions Field do jogo, com câmera de diretor, o som do jogo e a prancheta tática.",
     news: [
+      { date: "2026-12-30", text: "O volume do som do jogo e o dos gols dá pra ajustar no player" },
       { date: "2026-12-30", text: "O Champions Field do jogo, com a torcida sentada, as paredes de força e os LEDs acesos" },
       { date: "2026-12-30", text: "O som do jogo: motor e boost de cada carro, bola, boost pads, gols, torcida e a contagem do kickoff" },
       { date: "2026-12-30", text: "O Diretor cortando entre as câmeras dos jogadores, como no jogo" },
