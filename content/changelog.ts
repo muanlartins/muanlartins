@@ -176,6 +176,7 @@ export const SHIPPED: Shipped[] = [
     front: "cenas",
     title: "Ringue",
     text: "Discussão no chat se resolve no boxe em 3D: a torcida apoia com !vermelho ou !azul, e quem ganha tem a razão.",
+    news: [{ date: "2026-12-30", text: "Rounds de 30 segundos, cinco estilos com golpe especial, o grito do chat carregando o golpe e um cinturão pra quem ganha." }],
     media: [
       media("ringue", "Dois viewers lutam boxe numa arena lotada, com o juiz ao lado e o placar no alto", { video: true }),
       media("ringue-torcida", "A torcida do canto azul sentada na primeira fila, com o nome de cada um em cima, e a barra do apoio"),
