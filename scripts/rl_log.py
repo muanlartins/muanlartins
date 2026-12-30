@@ -14,12 +14,17 @@ the leader's, so a total is only believed when it moves the last one the way the
 queued alone. The rank in the
 log (PartyLeaderTier) is one for every playlist, so it's no use here.
 
+It also tells when a saved replay was playing (since 2026-12-29, when two of them went to the site as ranked losses): the
+map loads as "GameInfo_Replay_TA", until the next one does. Those lines count seconds from the log's opening, written in
+Windows' local time.
+
 Only reads files: no client on the game's ports, nothing in the game. The logs hold sign-in tokens, so nothing but the
 lines above is ever kept or printed.
 """
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 LOGS = Path("/mnt/c/Users/muanl/OneDrive/Documents/My Games/Rocket League/TAGame/Logs")
 STEP_MAX = 25  # more than one match ever moves
@@ -28,6 +33,9 @@ SOON = timedelta(hours=12)  # a queue later than this after a match doesn't spea
 MMR = re.compile(r"Pre-divide PartyLeaderMMR: (-?[\d.]+)")
 QUEUE = re.compile(r"StartMatchmaking at (\d{4}-\d\d-\d\d) (\d\d:\d\d:\d\d) in .*? for playlists ([\d,]+)")
 
+OPENED = re.compile(r"Log file open, (\d\d)/(\d\d)/(\d{4}) (\d\d:\d\d:\d\d)")
+MAP = re.compile(r"^\[(\d+\.\d+)\] Log: LoadMap: (.*)$", re.M)
+LOCAL = ZoneInfo("America/Sao_Paulo")
 PARTY = re.compile(r"GetOrderedPartyMemberIDs\(\)\.Length=\((\d+)\)")
 
 
@@ -50,6 +58,28 @@ def queues(text: str) -> list[list]:
     return out
 
 
+def replays(text: str) -> list[list]:
+    """[[from, to]] (UTC, one still open going to the log's last line) of the saved replays watched in a whole log's text."""
+    if not (m := OPENED.search(text)):
+        return []
+    opened = datetime.fromisoformat(f"{m[3]}-{m[2]}-{m[1]}T{m[4]}").replace(tzinfo=LOCAL)
+    at = lambda s: (opened + timedelta(seconds=float(s))).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")  # noqa: E731
+    out, watching = [], None
+    for m in MAP.finditer(text):
+        if watching:
+            out.append([watching, at(m[1])])
+        watching = at(m[1]) if "GameInfo_Replay_TA" in m[2] else None
+    if watching:
+        out.append([watching, at(re.findall(r"^\[(\d+\.\d+)\]", text, re.M)[-1])])
+    return out
+
+
+def replayed(match: dict, watched: list[list]) -> bool:
+    """Whether what the match's record saw was a saved replay: it started with one on screen."""
+    start = when(match.get("start") or match["at"])
+    return any(when(a) <= start <= when(b) for a, b in watched)
+
+
 def points(rating: float) -> int:
     return round(rating * 20 + 100)
 
@@ -63,10 +93,12 @@ class Log:
     """The queues of every log in the folder, read as they grow (the game keeps the last few and renames Launch.log
     when it opens)."""
 
-    def __init__(self, folder: Path = LOGS, known: list | None = None):
+    def __init__(self, folder: Path = LOGS, known: list | None = None, watched: list | None = None):
         self.folder = folder
         self.read: dict[str, int] = {}
+        self.scanned: dict[str, int] = {}
         self.queues: list[list] = [list(q) for q in known or []]
+        self.watched: list[list] = [list(w) for w in watched or []]
 
     def update(self) -> list[list]:
         """The queues new since the last call."""
@@ -75,6 +107,11 @@ class Log:
         for path in sorted(self.folder.glob("Launch*.log")):
             size = path.stat().st_size
             start = self.read.get(path.name, 0)
+            if size != self.scanned.get(path.name):
+                # From the top each time: a replay's times count from the log's opening.
+                found = replays(path.read_text(encoding="utf-8", errors="replace"))
+                self.watched = [[a, b] for a, b in sorted({**dict(self.watched), **dict(found)}.items())][-KEEP:]
+                self.scanned[path.name] = size
             if size == start:
                 continue
             if size < start:

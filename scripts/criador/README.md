@@ -508,3 +508,44 @@ As cinco bases do universo Batman ficam em `prontos/` e em `bases.json`. Cada pe
 - [Mulher-Gato](https://www.dc.com/characters/catwoman) usa `capuz-felino` com os óculos levantados, `mascara-de-baile`, `jaqueta-ajustada` e `chicote-enrolado`. Confira o recorte do capuz junto às bochechas, a gola sobre os ombros e as voltas do chicote ao lado da mão.
 
 Exporte cabelo, rosto e roupas com `cabelos.py`, `rosto.py` e `pecas.py`. Exporte cada adereço com `adereco.py`. Os três capuzes compartilham a superfície de `aderecos/_capuzes.py`. Ao alterar esse arquivo, refaça os três. Rode `estilos.py` e confira `base:coringa base:pinguim-de-gotham base:batman base:arlequina base:mulher-gato` com `receitas.py`. Inclua as duas mãos da marreta, do guarda-chuva e do chicote nas miniaturas.
+
+### Inteligências artificiais
+
+Quatro receitas em `bases.json` usam o rosto aberto e o corpo padrão. Os adereços são peças de cabeça removíveis em `aderecos/`. O gorro do Claude parte do caranguejo em blocos do filtro do canal. A tiara do ChatGPT tem seis laços sobre duas tranças. O Codex traz um terminal em relevo acima dos olhos. No Grok, a órbita passa em diagonal pela franja. Os quatro usam formas e cores do criador, sem colar marcas na roupa.
+
+Referências de identidade visual do [Claude Code](https://claude.com/product/claude-code), [ChatGPT](https://openai.com/brand/), [Codex](https://openai.com/index/introducing-the-codex-app/) e [Grok](https://x.ai/brand).
+
+Para gerar no kit de trabalho, use o molde de `molde.py` e passe os quatro IDs a `adereco.py`. Gere o catálogo com `estilos.py` e as miniaturas das peças e bases com `miniaturas.py`.
+
+```sh
+blender -b --python scripts/criador/adereco.py -- "$KIT" gorro-de-caranguejo tiara-de-lacos capacete-de-terminal diadema-orbital
+python3 scripts/criador/estilos.py "$KIT"
+node scripts/criador/conferir-corpos.mjs "$KIT"
+```
+
+Confira o gorro na nuca, os laços de perfil, os dois sinais inteiros no visor e o aro claro do diadema em fundo escuro. Compare os quatro a 130 px.
+
+### Dragon Ball
+
+As quatro referências enviadas pelo Luan guiam as receitas de `bases.json`. O Goku usa o quimono laranja com camiseta azul, faixa e munhequeiras. O Vegeta veste a regata azul com luvas e botas de biqueira dourada. A Bulma tem franja arredondada, vestido de gola alta, medalhão e brincos de pérola. O Piccolo usa túnica roxa, orelhas pontudas e antenas curvas, com a cabeça descoberta.
+
+As luvas e as munhequeiras fazem parte das blusas. A função `punhos` corta a malha do próprio braço e preserva os pesos dos dedos. As braçadeiras deixam o cotovelo livre. Cada corte de cabelo e cada adereço é uma opção independente. As quatro receitas mantêm as expressões e as ações do manequim.
+
+Para reproduzir, use um kit de trabalho que já tenha o molde, com `BASE` apontando para o arquivo `base.blend` e `KIT` para a pasta do kit. Na raiz do repositório, com o ambiente do criador ativo, execute
+
+```sh
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/cabelos.py -- "$KIT" cabelo-leque-assimetrico cabelo-chama-em-v cabelo-franja-arredondada
+blender -b "$BASE" --python-exit-code 1 --python scripts/criador/pecas.py -- "$KIT" quimono-de-treino tunica-de-luta regata-com-luvas vestido-duo botas-com-biqueira calca-de-luta calca-justa
+blender -b --python-exit-code 1 --python scripts/criador/adereco.py -- "$KIT" antenas-curvas medalhao-de-prata brincos-de-perola
+python3 scripts/criador/estilos.py "$KIT"
+node scripts/criador/conferir-corpos.mjs "$KIT"
+python3 scripts/criador/receitas.py "$KIT" base:goku base:vegeta base:bulma base:piccolo
+python3 scripts/criador/prova.py "$KIT" antenas-curvas medalhao-de-prata brincos-de-perola
+python3 scripts/criador/miniaturas.py "$KIT" base-goku base-vegeta base-bulma base-piccolo \
+  cabelo-cabelo-leque-assimetrico cabelo-cabelo-chama-em-v cabelo-cabelo-franja-arredondada \
+  cima-quimono-de-treino cima-tunica-de-luta cima-regata-com-luvas cima-vestido-duo \
+  pes-botas-com-biqueira baixo-calca-de-luta baixo-calca-justa \
+  chapeu-antenas-curvas peito-medalhao-de-prata brincos-brincos-de-perola
+```
+
+Confira o contorno dos cabelos a 130 px, as mãos do Vegeta nas palmas, a inclinação do medalhão de perfil e as braçadeiras do Piccolo na dança. Em Estilos, filtre por Dragon Ball, copie o código, mude uma cor e reabra o código para verificar a restauração.

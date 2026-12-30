@@ -932,7 +932,97 @@ def chiquinhas_longas(m):
             m.add(v, faces, cor)
 
 
+def tufo(m, raiz, meio, ponta, largura, fundo, mat=0):
+    """A broad curved spike in head space. The root hides in the cap or the next tier."""
+    a, b, c = map(Vector, (raiz, meio, ponta))
+    vertices, faces = [], []
+    passos, lados = 10, 10
+    for i in range(passos + 1):
+        t = i / passos
+        p = a * (1-t)**2 + b * (2*t*(1-t)) + c * t**2
+        eixo = ((b-a)*(1-t) + (c-b)*t).normalized()
+        lateral = eixo.cross(Vector((0, -1, 0))).normalized()
+        normal = lateral.cross(eixo)
+        raio = max(.012, (1-t**1.5)**1.23)
+        for j in range(lados):
+            ang = j * math.tau / lados
+            secao = largura * math.cos(ang) * lateral + fundo * math.sin(ang) * normal
+            vertices.append(CENTRO + (p + raio * secao) * (.001 * U))
+            if i:
+                u = (i-1)*lados + j
+                v = (i-1)*lados + (j+1)%lados
+                faces.append((u, v, v+lados, u+lados))
+    faces.extend([tuple(reversed(range(lados))), tuple(range(passos*lados, len(vertices)))])
+    m.add(vertices, faces, mat)
+
+
+def leque_assimetrico(m):
+    calota(m, linha_padrao(69, 91, 125), folga=.008)
+    # The long fan opens to one side. Shorter, stepped spikes continue around the nape.
+    for raiz, meio, ponta, largura, fundo in [
+        ((-6, 8, 52), (13, 11, 118), (-42, 19, 190), 44, 46),
+        ((-30, -8, 55), (-65, -9, 134), (-164, 6, 132), 50, 49),
+        ((-53, 0, 31), (-120, 1, 75), (-188, 14, 20), 37, 54),
+        ((-51, 12, 7), (-91, 19, 10), (-149, 39, -29), 29, 53),
+        ((34, 2, 48), (76, 10, 89), (164, 28, 76), 32, 47),
+        ((52, 2, 29), (123, 11, 53), (181, 31, 25), 32, 52),
+        ((62, 10, 12), (119, 21, 21), (151, 38, -19), 26, 48),
+    ]:
+        tufo(m, raiz, meio, ponta, largura, fundo)
+    for s in (-1, 1):
+        mecha_curta(m, (s*72, 48), (s*60, 107), .014, .005)
+        tufo(m, (25*s, 55, 27), (75*s, 104, 53), (114*s, 130, 58), 38, 43)
+        tufo(m, (27*s, 56, 0), (74*s, 105, 8), (111*s, 124, -21), 32, 41, 1)
+        tufo(m, (20*s, 51, -23), (53*s, 86, -29), (69*s, 107, -61), 26, 33, 1)
+    tufo(m, (0, 48, 42), (-5, 118, 62), (-18, 154, 86), 46, 35)
+    for inicio, fim, largura, curva in [
+        ((-13, 31), (-48, 97), .024, -8), ((7, 31), (-23, 101), .029, -6),
+        ((5, 28), (6, 99), .021, 10), ((22, 39), (32, 95), .021, 8),
+        ((34, 40), (49, 100), .017, 7)
+    ]:
+        mecha_curta(m, inicio, fim, largura, .015, curva)
+
+
+def chama_em_v(m):
+    def linha(az):
+        t = min(1, abs(az)/90)
+        return 54 + 44*t**2 + 31*max(0, 1-abs(az)/26) + 26*max(0, (abs(az)-90)/90)
+
+    calota(m, linha, folga=.005, n_az=64)
+    tufo(m, (0, -8, 54), (9, 19, 135), (-24, 57, 184), 50, 51)
+    for s in (-1, 1):
+        tufo(m, (32*s, 14, 43), (74*s, 30, 94), (66*s, 69, 157+12*s), 36, 51)
+        tufo(m, (59*s, 9, 28), (98*s, 24, 69), (102*s, 58, 119), 29, 47)
+        tufo(m, (64*s, 13, 13), (98*s, 28, 29), (117*s, 53, 73), 22, 44)
+        tufo(m, (51*s, 42, -4), (97*s, 63, 2), (108*s, 89, 37), 23, 32, 1)
+        tufo(m, (26*s, 64, 18), (58*s, 109, 68), (52*s, 128, 124), 37, 37)
+        tufo(m, (23*s, 64, -16), (51*s, 95, -13), (75*s, 124, 29), 29, 32, 1)
+        mecha_curta(m, (s*73, 23), (s*58, 100), .013, .004)
+        mecha_curta(m, (s*21, 14), (s*3, 79), .018, .002, s*3)
+    tufo(m, (0, 69, 5), (4, 115, 11), (0, 143, 74), 35, 28, 1)
+
+
+def franja_arredondada(m):
+    def linha(az):
+        a = abs(az)
+        if a < 67:
+            return 86 + 5*math.cos(math.radians(a*2.5))
+        return 82 + 52*math.sin(math.radians((a-67)*.8))
+
+    calota(m, linha_padrao(74, 96, 133), folga=.005)
+    calota(m, linha, folga=.015, n_az=72)
+    # A smooth cap underneath keeps the bangs blunt between the narrow front locks.
+    for i in range(-6, 7):
+        az = 10*i
+        mecha_curta(m, (az-7, 32), (az, linha(az)+1), .014, .017, desvio=4)
+    for s in (-1, 1):
+        mecha_curta(m, (s*57, 48), (s*57, 102), .014, .013, desvio=s*4)
+
+
 ESTILOS = {
+    "cabelo-franja-arredondada": dict(nome="Franja arredondada", f=franja_arredondada),
+    "cabelo-leque-assimetrico": dict(nome="Leque assimétrico", f=leque_assimetrico),
+    "cabelo-chama-em-v": dict(nome="Chama com entradas em V", f=chama_em_v),
     "chiquinhas-longas": dict(nome="Marias-chiquinhas longas", f=chiquinhas_longas, padrao=False),
     "cabelo-franja-reta-curta": dict(nome="Franja reta curta", f=franja_reta_curta),
     "cabelo-cortina-curta": dict(nome="Cortina curta", f=cortina_curta),
