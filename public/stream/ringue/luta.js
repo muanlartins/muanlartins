@@ -66,7 +66,6 @@ const COMBOS = {
  * `agilidade` (dodging), `guarda`, `contra` (punishing a dodge), `queixo` (what they take), `combos` (what they like to
  * throw, by weight) and `poder` (their special). `queixo` is what evens them out.
  */
-// TODO(Luan): nomes dos estilos e dos especiais são rascunho, revisar
 export const ESTILOS = {
   pegador: {
     nome: "Pegador", frase: "Bate pouco, bate forte", poder: "marretada",
