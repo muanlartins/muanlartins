@@ -758,7 +758,9 @@ shears frames when the crop width is odd.
   `content/videos/<date>-<slug>.json` (`"id": ""` until the upload writes it, title, description and tags as "The copy is
   his" says for a live's reel, `publish_at` ISO with -03:00), then
   `scripts/.venv/bin/python scripts/youtube.py video content/videos/<file>.json --dry-run`, then without
-  `--dry-run`: it sets the metadata and schedules; YouTube publishes by itself. A reel with photoreal AI edits of
+  `--dry-run`: it sets the metadata and schedules; YouTube publishes by itself. The reel's
+  cover ("… (capa).jpg", the one Instagram gets) goes up too, after YouTube processes the video (since 2026-12-30; the
+  API takes a Short's cover since 11-03). A reel with photoreal AI edits of
   him gets `"synthetic": true` (YouTube's altered-content label; 11-24's, Luan's call). Titles: 100 characters at most.
   Link `/canal/lives`, not the live's own page: a live whose VOD is scheduled stays off the site until a build after
   its `publish_at` (`lib/lives-files.ts`), so the page is a 404 while the reels go out (11-24's, fixed after the fact).
