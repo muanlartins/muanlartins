@@ -311,6 +311,11 @@
         color: var(--klein-claro);
         font-size: 14px;
       }
+      .check .uso {
+        margin-left: 6px;
+        color: var(--klein-claro);
+        font-size: 14px;
+      }
       details input:not([type="checkbox"]) {
         width: 100%;
       }
@@ -320,6 +325,7 @@
     <p class="status"><span id="game">Rocket League</span><span id="val">Valorant</span><span id="obs">OBS</span><span id="air" hidden></span><span id="hold" class="on" hidden>Troca de cena esperando o Pix</span><span id="site"></span></p>
     <p class="twin" id="twin" hidden>Outra cópia deste painel está aberta (no navegador?). Feche uma: as duas mandam placar e gols para a live.</p>
     <label class="check"><input type="checkbox" id="narrador" /> Galvão narrando os gols</label>
+    <label class="check" title="A IA que comenta as partidas da torcida ao lado do Luan, na cena Campeonato"><input type="checkbox" id="comentarista" /> Galvão comentarista no campeonato<small class="uso" id="comentarista-estado"></small></label>
     <label class="check"><input type="checkbox" id="legenda" /> Legendas ao vivo</label>
     <p class="row idiomas" id="idiomas" title="Idiomas diferentes: a legenda é traduzida (um pouco mais de atraso e de GPU)">
       <label>Falo <select id="legenda-fala"><option value="pt">Português</option><option value="en">Inglês</option></select></label>
@@ -423,7 +429,7 @@
       // ?demo plays fake matches into its own storage, so the real sessions stay untouched.
       const KEY = params.has("demo") ? "partidas:demo" : "partidas:v1"
       const state = Object.assign(
-        { mode: "3v3", ranks: {}, sessions: [], jogo: "rocket-league", val: { sessions: [], tier: null, rr: null }, show: true, estatisticas: true, autoScene: true, narrador: false, legenda: true, legendaFala: "pt", legendaEm: "pt", me: null, obsPassword: "", token: "" },
+        { mode: "3v3", ranks: {}, sessions: [], jogo: "rocket-league", val: { sessions: [], tier: null, rr: null }, show: true, estatisticas: true, autoScene: true, narrador: false, comentarista: true, legenda: true, legendaFala: "pt", legendaEm: "pt", me: null, obsPassword: "", token: "" },
         JSON.parse(localStorage.getItem(KEY) || "{}"),
       )
       const save = () => localStorage.setItem(KEY, JSON.stringify(state))
@@ -525,6 +531,7 @@
         $("estatisticas").checked = state.estatisticas
         $("auto-scene").checked = state.autoScene
         $("narrador").checked = state.narrador
+        $("comentarista").checked = state.comentarista
         $("legenda").checked = state.legenda
         $("idiomas").hidden = !state.legenda
         $("legenda-fala").value = state.legendaFala
@@ -732,6 +739,7 @@
       $("show").onchange = () => ((state.show = $("show").checked), save(), render())
       $("estatisticas").onchange = () => ((state.estatisticas = $("estatisticas").checked), save(), render())
       $("auto-scene").onchange = () => ((state.autoScene = $("auto-scene").checked), save())
+      $("comentarista").onchange = () => ((state.comentarista = $("comentarista").checked), save(), broadcast(), estadoDoComentarista())
       $("narrador").onchange = () => ((state.narrador = $("narrador").checked), save(), broadcast())
       $("legenda").onchange = () => ((state.legenda = $("legenda").checked), ($("idiomas").hidden = !state.legenda), save(), broadcast())
       // The captions' languages: what Luan speaks, what the stand shows; when they differ, legenda.py translates
@@ -1386,6 +1394,7 @@
         if (naTela) emitirNaTela()
         emit("muanlartins-numeros", numerosDaLive())
         emit("muanlartins-torcida", { tipo: "narrador", ligado: state.narrador })
+        emit("muanlartins-torcida", { tipo: "comentarista", ligado: state.comentarista })
         emit("muanlartins-torcida", { tipo: "legenda", ligado: state.legenda, fala: state.legendaFala, em: state.legendaEm })
         // The stand credits Σ only while the stream is on.
         request("GetStreamStatus").then((r) => r && emit("muanlartins-torcida", { tipo: "noar", ligado: r.outputActive }))
@@ -1404,6 +1413,29 @@
       function emitirNaTela() {
         emit("muanlartins-estatisticas", { dados: JSON.stringify({ ...naTela, mostrar: state.estatisticas }) })
       }
+      // The AI commentator (scripts/comentarista/servidor.mjs, 2026-12-30) sees the match by a small picture of the
+      // Campeonato scene a second, only while a private match is on and the scene is the one on the air.
+      const COMENTARISTA = params.get("comentarista") ?? "http://127.0.0.1:8809"
+      let olhando = false
+      async function olhar() {
+        if (olhando || params.has("demo") || !state.comentarista || !obsReady || !privada() || finished.has(match.guid)) return
+        olhando = true
+        try {
+          if ((await request("GetCurrentProgramScene"))?.currentProgramSceneName !== "Campeonato") return
+          const r = await request("GetSourceScreenshot", { sourceName: "Campeonato", imageFormat: "jpg", imageWidth: 640, imageHeight: 360, imageCompressionQuality: 70 })
+          if (r?.imageData) await fetch(`${COMENTARISTA}/quadro`, { method: "POST", body: r.imageData, signal: AbortSignal.timeout(3000) })
+        } catch {
+        } finally {
+          olhando = false
+        }
+      }
+      setInterval(olhar, 1000)
+      const FASES = { dormindo: "esperando a partida", ouvindo: "ouvindo", pensando: "pensando", falando: "falando", poupando: "poupando o plano, só grita os gols" }
+      async function estadoDoComentarista() {
+        const e = state.comentarista && !params.has("demo") ? await fetch(COMENTARISTA, { signal: AbortSignal.timeout(2000) }).then((r) => r.json(), () => ({ fase: null })) : null
+        $("comentarista-estado").textContent = !e ? "" : e.fase === null ? "desligado no PC" : `${FASES[e.fase] ?? e.fase}${e.uso >= 0.5 ? `, plano em ${Math.round(e.uso * 100)}%` : ""}`
+      }
+      setInterval(estadoDoComentarista, 4000)
       // Overlays that load later (a scene switch, OBS starting) get the state within a few seconds.
       setInterval(broadcast, 5000)
 
