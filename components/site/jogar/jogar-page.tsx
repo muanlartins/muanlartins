@@ -1,15 +1,15 @@
 "use client"
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { DancaJogo, DancaPronto } from "@/components/site/jogar/danca-screen"
 import { MAOS } from "@/components/site/jogar/maos"
 import { QuizScreen } from "@/components/site/jogar/quiz-screen"
 import { Aviso, Mao, Tecla, Tela, Tempo, useTeclado, useTeclas, vibrar } from "@/components/site/jogar/tela"
 import { PageIntro } from "@/components/site/page-intro"
-import { EmptyState, Lattice, SignInButton } from "@/components/site/ui"
+import { Button, EmptyState, Field, Input, Lattice, SignInButton } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
 import { keptToken, signIn } from "@/lib/profile"
-import { type Answer, type Duel, openRoom, type Option, type Room, ROOM_START, SALA_API } from "@/lib/sala"
+import { type Answer, type Duel, type Guest, openRoom, type Option, type Room, type RoomState, ROOM_START, SALA_API } from "@/lib/sala"
 import { cn } from "@/lib/utils"
 
 const nada = () => () => {}
@@ -21,6 +21,28 @@ export function lerToken() {
     if (como) return `local:${como.toLowerCase()}`
   }
   return keptToken()
+}
+
+const CONVIDADO = "jogar:convidado"
+/** Who last played here with only a name: { nome, aparelho }; `nome` is empty after "Trocar de nome". */
+function lerConvidado(): Guest | null {
+  try {
+    const g = JSON.parse(localStorage.getItem(CONVIDADO) ?? "null")
+    return typeof g?.nome === "string" && typeof g?.aparelho === "string" ? g : null
+  } catch {
+    return null
+  }
+}
+function guardarConvidado(nome: string): Guest {
+  // (randomUUID needs https; the local page may be on the network's address)
+  const aparelho = lerConvidado()?.aparelho ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("")
+  const g = { nome, aparelho }
+  try {
+    localStorage.setItem(CONVIDADO, JSON.stringify(g))
+  } catch {
+    // a private window: they're new again the next time
+  }
+  return g
 }
 
 /** In dev, the test page around the phones (infra/sala/local/servidor.mjs) sends the keys pressed anywhere on it. */
@@ -41,12 +63,26 @@ export function JogarPage() {
   useTeclasDaMesa()
   const token = useSyncExternalStore(nada, lerToken, () => null)
   const [saiu, setSaiu] = useState(false)
+  const nomeGuardado = useSyncExternalStore(nada, () => lerConvidado()?.nome ?? "", () => "")
+  // undefined: whoever was here before; null: choosing a name
+  const [escolhido, setEscolhido] = useState<Guest | null | undefined>(undefined)
+  const [recusa, setRecusa] = useState<RoomState["recusa"]>(null)
+  const guardado = useMemo(() => (nomeGuardado ? lerConvidado() : null), [nomeGuardado])
+  const convidado = escolhido === undefined ? guardado : escolhido
   if (!SALA_API) {
     return (
       <Moldura>
         <EmptyState>{T.soon}</EmptyState>
       </Moldura>
     )
+  }
+  if ((!token || saiu) && convidado) {
+    const sair = (r: RoomState["recusa"]) => {
+      setRecusa(r)
+      guardarConvidado("")
+      setEscolhido(null)
+    }
+    return <Sala key={convidado.nome} quem={convidado} onSignedOut={sair} onChangeName={() => sair(null)} />
   }
   if (!token || saiu) {
     return (
@@ -57,10 +93,27 @@ export function JogarPage() {
           </SignInButton>
           <p className="max-w-[38rem] text-[13px] text-muted">{T.signInWhy}</p>
         </div>
+        <form
+          className="flex max-w-[26rem] items-start gap-3"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const nome = String(new FormData(e.currentTarget).get("nome") ?? "").trim()
+            if (!nome) return
+            setRecusa(null)
+            setEscolhido(guardarConvidado(nome))
+          }}
+        >
+          <Field label={T.guest.label} hint={T.guest.hint} error={recusa && T.guest.errors[recusa]} className="flex-1">
+            <Input name="nome" maxLength={16} required autoComplete="nickname" />
+          </Field>
+          <Button type="submit" variant="secondary" className="mt-6">
+            {T.guest.enter}
+          </Button>
+        </form>
       </Moldura>
     )
   }
-  return <Sala key={token} token={token} onSignedOut={() => setSaiu(true)} />
+  return <Sala key={token} quem={token} onSignedOut={() => setSaiu(true)} />
 }
 
 const Moldura = ({ children }: { children: React.ReactNode }) => (
@@ -70,18 +123,22 @@ const Moldura = ({ children }: { children: React.ReactNode }) => (
   </div>
 )
 
-function Sala({ token, onSignedOut }: { token: string; onSignedOut: () => void }) {
+function Sala({ quem, onSignedOut, onChangeName }: { quem: string | Guest; onSignedOut: (recusa: RoomState["recusa"]) => void; onChangeName?: () => void }) {
   const [room, setRoom] = useState<Room | null>(null)
   useEffect(() => {
-    const r = openRoom(token)
+    const r = openRoom(quem)
     // eslint-disable-next-line react-hooks/set-state-in-effect -- the socket can only open in the browser
     setRoom(r)
     return () => r.close()
-  }, [token])
+  }, [quem])
+  const sairRef = useRef(onSignedOut)
+  useEffect(() => {
+    sairRef.current = onSignedOut
+  })
   const s = useSyncExternalStore(room?.subscribe ?? nada, room?.get ?? (() => ROOM_START), () => ROOM_START)
   useEffect(() => {
-    if (s.link === "sem-login") onSignedOut()
-  }, [s.link, onSignedOut])
+    if (s.link === "sem-login") sairRef.current(s.recusa)
+  }, [s.link, s.recusa])
   useTelaAcesa(s.aberta)
 
   if (s.link === "ligada" && s.aberta && s.jogo?.tipo === "quiz" && room) return <QuizScreen key={s.jogo.id} jogo={s.jogo} answer={room.answer} />
@@ -97,6 +154,11 @@ function Sala({ token, onSignedOut }: { token: string; onSignedOut: () => void }
           {s.link === "ligada" && s.login && <p className="mt-6 text-[13px] text-paper/80">{s.login}</p>}
         </div>
       </div>
+      {onChangeName && (
+        <Button variant="quiet" onClick={onChangeName}>
+          {T.guest.change}
+        </Button>
+      )}
     </Moldura>
   )
 }

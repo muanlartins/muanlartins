@@ -96,6 +96,8 @@ export interface QuizSet {
 
 export interface RoomState {
   link: "ligando" | "ligada" | "caiu" | "sem-login"
+  /** Why someone with only a name was turned away ("sem-login" too). */
+  recusa: "nome" | "tirado" | "lotada" | null
   login: string | null
   /** Whether the live has the games' screen open. */
   aberta: boolean
@@ -106,13 +108,19 @@ export interface RoomState {
   salvo: { id: string } | { erro: string; pergunta?: number } | null
 }
 
-const INICIO: RoomState = { link: "ligando", login: null, aberta: false, jogo: null, conjuntos: null, salvo: null }
+const INICIO: RoomState = { link: "ligando", recusa: null, login: null, aberta: false, jogo: null, conjuntos: null, salvo: null }
 const PING = 4 * 60_000 // API Gateway drops a socket quiet for 10 minutes
 
 export type Answer = { valor: Option | number; tempo?: number } | { tempo: number } | { antes: true } | { pronto: true } | DanceTaps
 
-/** A connection to the room: `subscribe` and `get` for useSyncExternalStore, `answer` and `close`. */
-export function openRoom(token: string, url = SALA_API) {
+/** Someone who plays with only a name: `aparelho`, made on their device, is what makes them the same person next time. */
+export interface Guest {
+  nome: string
+  aparelho: string
+}
+
+/** A connection to the room, with a Twitch token or a name: `subscribe` and `get` for useSyncExternalStore, `answer` and `close`. */
+export function openRoom(quem: string | Guest, url = SALA_API) {
   let state = INICIO
   let socket: WebSocket | null = null
   let tries = 0
@@ -133,7 +141,7 @@ export function openRoom(token: string, url = SALA_API) {
     const ping = setInterval(() => s.readyState === WebSocket.OPEN && s.send('{"t":"ping"}'), PING)
     const acerto = criarAcerto((texto: string) => s.readyState === WebSocket.OPEN && s.send(texto))
     s.onopen = () => {
-      s.send(JSON.stringify({ t: "entrar", token }))
+      s.send(JSON.stringify({ t: "entrar", ...(typeof quem === "string" ? { token: quem } : quem) }))
       acerto.pedir()
     }
     s.onmessage = (e) => {
@@ -152,9 +160,9 @@ export function openRoom(token: string, url = SALA_API) {
         set({ conjuntos: m.lista, ...(m.salvo && { salvo: { id: m.salvo } }) })
       } else if (m.t === "erro" && m.codigo === "conjunto") {
         set({ salvo: { erro: m.erro, pergunta: m.pergunta } })
-      } else if (m.t === "erro" && m.codigo === "token") {
+      } else if (m.t === "erro" && ["token", "nome", "tirado", "lotada"].includes(m.codigo)) {
         closed = true
-        set({ link: "sem-login" })
+        set({ link: "sem-login", recusa: m.codigo === "token" ? null : m.codigo })
         s.close()
       } else if (m.t === "erro" && m.codigo === "fora") s.close()
     }

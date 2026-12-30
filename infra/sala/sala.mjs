@@ -3,21 +3,25 @@
 //
 // - loja: ler() → { jogo, versao } ; gravar(jogo, versaoLida) → false when someone wrote first;
 //         conexoes() → [{ id, papel: "palco" | "jogador", login }] ; conectar(c) ; desconectar(id)
+//         anonimos() → [{ aparelho, nome, login, tirado? }] ; salvarAnonimo(a)
 //         conjuntos() → the quiz's sets ; salvarConjunto(c) ; apagarConjunto(id)
 // - enviar(id, mensagem) → false when that connection is gone
 // - usuario(token) → { login } or null ; chave(texto) → whether it's the stream's key
 //
-// Messages in: { t: "entrar", token } a phone · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
+// Messages in: { t: "entrar", token } a phone · { t: "entrar", nome, aparelho } one without Twitch, `aparelho` a secret it made · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
 // valor | tempo | antes } a phone's · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
 // "encerrar", id?, rodada?, … } the screen's · { t: "ping", eu? } (answered with the room's clock: public/stream/jogos/acerto.js). The owner's phone or desk also: { t: "conjuntos" } ·
 // { t: "salvar", conjunto } · { t: "apagar", id }, the quiz's editor (/jogar/quiz).
-// Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente } to the screen ·
+// The screen's also: { t: "vincular", de, para } makes someone without Twitch play as the login `para` ("" undoes it), kept
+// by their device; { t: "tirar", de } puts them out, and that device doesn't come back for a while.
+// Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente, anonimos: [{ nome, login }] } to the screen · { t: "vinculo", de, para, erro? } to the screen ·
 // { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "erro", codigo } · { t: "pong" }.
 
 import * as Motor from "./motor.mjs"
 import { limparConjunto } from "./quiz.mjs"
 
 const TENTATIVAS = 40
+const ANONIMOS_MAX = 80 // at once: a name costs nothing to make up
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms))
 
 export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", agora = Date.now, sorte = Math.random }) {
@@ -39,7 +43,8 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
   const contar = (cs, jogo, para = cs) => Promise.all(para.map((c) => mandar(c, visto(c, jogo, deQuem(cs)))))
   async function presentes(cs) {
     const gente = [...new Set(cs.filter((c) => c.papel === "jogador").map((c) => c.login))].sort()
-    await Promise.all(cs.filter((c) => c.papel === "palco").map((c) => mandar(c, { t: "presentes", gente })))
+    const anonimos = [...new Map(cs.filter((c) => c.aparelho).map((c) => [c.aparelho, { nome: c.nome, login: c.login }])).values()].sort((a, b) => a.nome.localeCompare(b.nome))
+    await Promise.all(cs.filter((c) => c.papel === "palco").map((c) => mandar(c, { t: "presentes", gente, anonimos })))
   }
 
   async function entrar(id, c) {
@@ -53,6 +58,55 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
     await presentes(todos)
     if (c.papel === "palco") await nomesDosConjuntos([{ id }])
   }
+  /** Someone with only a name. Their device keeps being the same person, linked to a login or not. */
+  async function entrarSemConta(id, m) {
+    const nome = Motor.limparNome(m.nome)
+    const aparelho = String(m.aparelho ?? "")
+    if (!nome) throw new Motor.Recusa("nome")
+    if (!/^[\w-]{16,64}$/.test(aparelho)) throw new Motor.Recusa("mensagem")
+    const [cs, guardados] = await Promise.all([loja.conexoes(), loja.anonimos()])
+    const era = guardados.find((a) => a.aparelho === aparelho)
+    if (era?.tirado) throw new Motor.Recusa("tirado")
+    const outros = cs.filter((c) => c.aparelho && c.aparelho !== aparelho)
+    if (new Set(outros.map((c) => c.aparelho)).size >= ANONIMOS_MAX) throw new Motor.Recusa("lotada")
+    let quem = era?.nome === nome ? era : null
+    if (!quem) {
+      const usados = new Set([...outros, ...guardados.filter((a) => a.aparelho !== aparelho)].flatMap((a) => [a.login, a.proprio]))
+      let n = 1
+      while (usados.has(Motor.anonimo(nome, n))) n++
+      quem = { aparelho, nome, login: Motor.anonimo(nome, n), proprio: Motor.anonimo(nome, n) }
+    }
+    await loja.salvarAnonimo(quem)
+    return entrar(id, { papel: "jogador", login: quem.login, aparelho, nome })
+  }
+
+  async function vincular(m, cs) {
+    const de = String(m.de ?? "")
+    const quem = (await loja.anonimos()).find((a) => a.login === de && !a.tirado && cs.some((c) => c.aparelho === a.aparelho))
+    const tirar = m.t === "tirar"
+    const pedido = String(m.para ?? "").trim().replace(/^@/, "").toLowerCase()
+    const para = tirar ? null : pedido || quem?.proprio
+    const responder = (erro) => Promise.all(cs.filter((c) => c.papel === "palco").map((c) => mandar(c, { t: "vinculo", de, para, ...(erro && { erro }) })))
+    if (!quem) return responder("saiu")
+    if (!tirar) {
+      if (pedido && !Motor.LOGIN.test(pedido)) return responder("login")
+      if (para === de) return responder()
+      const { jogo } = await loja.ler()
+      // two people can't be one, and a duel's two are on the screen under their names
+      if (cs.some((c) => c.login === para) || Motor.estaNoJogo(jogo, para)) return responder("ocupado")
+      if (jogo?.lutadores.includes(de)) return responder("jogando")
+    }
+    await loja.salvarAnonimo(tirar ? { ...quem, tirado: true } : { ...quem, login: para })
+    const dele = cs.filter((c) => c.aparelho === quem.aparelho)
+    await Promise.all(dele.map((c) => (tirar ? loja.desconectar(c.id) : loja.conectar({ ...c, login: para }))))
+    const agoraSao = tirar ? cs.filter((c) => !dele.includes(c)) : cs.map((c) => (dele.includes(c) ? { ...c, login: para } : c))
+    const { jogo } = await mudar((j) => Motor.trocarLogin(j, de, para))
+    await Promise.all(dele.map((c) => enviar(c.id, tirar ? { t: "erro", codigo: "tirado" } : { t: "voce", login: para })))
+    await presentes(agoraSao)
+    await contar(agoraSao, jogo)
+    return responder()
+  }
+
   async function nomesDosConjuntos(palcos) {
     if (!palcos.length) return
     const lista = (await loja.conjuntos()).map(({ id, titulo, perguntas }) => ({ id, titulo, perguntas: perguntas.length }))
@@ -81,6 +135,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
 
   async function mensagem(id, m) {
     if (m?.t === "ping") return enviar(id, { t: "pong", agora: agora(), ...(typeof m.eu === "number" && { eu: m.eu }) })
+    if (m?.t === "entrar" && m.nome !== undefined) return entrarSemConta(id, m)
     if (m?.t === "entrar") {
       const quem = await usuario(String(m.token ?? ""))
       return quem ? entrar(id, { papel: "jogador", login: quem.login }) : enviar(id, { t: "erro", codigo: "token" })
@@ -97,7 +152,8 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
       // an answer is only its owner's and a tick on the screen; one that closes the round is everyone's news
       return contar(cs, jogo, antes.fase !== jogo.fase ? cs : cs.filter((c) => c.papel === "palco" || c.login === eu.login))
     }
-    if (["conjuntos", "salvar", "apagar"].includes(m?.t) && eu.papel === "jogador" && eu.login === dono) return editar(id, m, cs)
+    if (["conjuntos", "salvar", "apagar"].includes(m?.t) && eu.papel === "jogador" && eu.login === dono && !eu.aparelho) return editar(id, m, cs)
+    if ((m?.t === "vincular" || m?.t === "tirar") && eu.papel === "palco") return vincular(m, cs)
     if (m?.t === "acao" && eu.papel === "palco" && Object.hasOwn(ACOES, m.acao)) {
       if (m.acao === "abrir" && m.jogo === "quiz") {
         const conjunto = (await loja.conjuntos()).find((c) => c.id === m.conjunto)
@@ -141,6 +197,7 @@ export function lojaNaMemoria({ lento = 0, conjuntos = [], aoSalvar = () => {} }
   let versao = 0
   const cs = new Map()
   const sets = new Map(conjuntos.map((c) => [c.id, c]))
+  const anonimos = new Map()
   const demora = () => (lento ? esperar(Math.random() * lento) : null)
   return {
     async ler() {
@@ -159,6 +216,8 @@ export function lojaNaMemoria({ lento = 0, conjuntos = [], aoSalvar = () => {} }
     conexoes: async () => [...cs.values()],
     conectar: async (c) => void cs.set(c.id, c),
     desconectar: async (id) => void cs.delete(id),
+    anonimos: async () => [...anonimos.values()],
+    salvarAnonimo: async (a) => void anonimos.set(a.aparelho, a),
     conjuntos: async () => [...sets.values()],
     salvarConjunto: async (c) => (sets.set(c.id, c), aoSalvar([...sets.values()])),
     apagarConjunto: async (id) => (sets.delete(id), aoSalvar([...sets.values()])),

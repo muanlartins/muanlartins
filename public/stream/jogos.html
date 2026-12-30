@@ -165,6 +165,8 @@
         const m = JSON.parse(ev.newValue)
         if (Date.now() - m.em > 5000) return
         if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto })
+        else if (m.acao === "vincular") sala.vincular(m.de, m.para)
+        else if (m.acao === "tirar") sala.tirar(m.de)
         else if (m.acao === "sozinho") auto = Boolean(m.sim)
         else if (["comecar", "encerrar"].includes(m.acao)) sala.acao(m.acao)
         contar()
@@ -176,7 +178,7 @@
           chave,
           aoMudar: mudou,
         })
-        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), sozinho: (v) => (auto = v) })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), vincular: sala.vincular, tirar: sala.tirar, sozinho: (v) => (auto = v) })
         mudou(sala.estado)
         if (local) {
           window.__sala = sala

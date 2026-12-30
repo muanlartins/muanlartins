@@ -7,7 +7,7 @@ export const SALA = "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
 /** `aoMudar(estado)` at each piece of news: { ligada, recusada, gente, jogo } (jogo.fecha on performance.now()'s clock). */
 export function ligar({ url, chave, aoMudar }) {
-  const estado = { ligada: false, recusada: false, gente: [], jogo: null, conjuntos: [] }
+  const estado = { ligada: false, recusada: false, gente: [], anonimos: [], vinculo: null, jogo: null, conjuntos: [] }
   let s = null
   let tentou = 0
   const abrir = () => {
@@ -26,7 +26,8 @@ export function ligar({ url, chave, aoMudar }) {
         if (m.jogo && m.jogo.id !== estado.jogo?.id) acerto.pedir()
         estado.jogo = m.jogo && { ...m.jogo, fecha: acerto.fecha(m.jogo) }
       } else if (m.t === "pong") return acerto.pong(m)
-      else if (m.t === "presentes") estado.gente = m.gente
+      else if (m.t === "presentes") Object.assign(estado, { gente: m.gente, anonimos: m.anonimos ?? [] })
+      else if (m.t === "vinculo") estado.vinculo = { de: m.de, para: m.para, erro: m.erro, em: Date.now() }
       else if (m.t === "conjuntos") estado.conjuntos = m.lista
       else if (m.t === "erro" && m.codigo === "chave") estado.recusada = true
       else if (m.t === "erro" && m.codigo === "fora") return s.close()
@@ -50,6 +51,9 @@ export function ligar({ url, chave, aoMudar }) {
       const j = estado.jogo
       if (s.readyState === 1) s.send(JSON.stringify({ t: "acao", acao, ...(j && { jogo: j.id, rodada: j.rodada }), ...dados }))
     },
+    /** Someone without Twitch plays as the login `para` ("" undoes it), or leaves the room. */
+    vincular: (de, para) => s.readyState === 1 && s.send(JSON.stringify({ t: "vincular", de, para })),
+    tirar: (de) => s.readyState === 1 && s.send(JSON.stringify({ t: "tirar", de })),
     novo: (jogo, lutadores, mais = {}) => s.readyState === 1 && s.send(JSON.stringify({ t: "acao", acao: "abrir", id: crypto.randomUUID(), jogo, lutadores, ...mais })),
   }
 }
