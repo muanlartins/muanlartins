@@ -48,6 +48,7 @@
       .entrar { display: grid; justify-items: center; gap: 14px; font-size: 32px; font-weight: 600; }
       .entrar img { width: 300px; height: 300px; }
       .stage.valendo { background: var(--ouro); } .stage.valendo #grande, .stage.valendo .topo { color: var(--navy); }
+      body.teste { background: var(--navy); }
       body.teste .stage { transform-origin: 0 0; }
       #painel { position: fixed; right: 0; top: 0; bottom: 0; width: 300px; padding: 18px; overflow: auto; background: var(--navy); font-size: 15px; }
       #painel h2 { margin: 18px 0 8px; font-size: 17px; font-weight: 600; } #painel h2:first-child { margin-top: 0; }
@@ -103,6 +104,7 @@
       async function vestir(l, login) {
         if (l.login === login) return
         l.login = login
+        l.falhou = false
         clearInterval(l.repete)
         l.ator?.descartar(true)
         l.ator = null
@@ -111,14 +113,26 @@
         l.el.replaceWith(tela)
         l.el = tela
         if (!login) return
-        const quem = await quemE(login, local ? { api: "/api" } : {})
-        const { palco } = await import("./torcedor3d/personagem.js")
-        if (l.login !== login || !quem) return
-        const ator = await palco(tela, quem.personagem, { cor: quem.cor, chapeu: quem.chapeu, giro: 0.45 * l.giro, folga: 1.12, suave: 0.25, tamanho: [760, 860], fino: 1.5 })
-        if (l.login !== login) return ator?.descartar(true)
-        l.ator = ator
-        ultimo = "" // pose it for the phase on now
-        if (sala) desenhar(sala.estado)
+        const semEle = (e) => {
+          if (l.login !== login) return
+          console.warn("Jogos: sem personagem de", login, e ?? "")
+          l.falhou = true
+          if (sala) mudou(sala.estado)
+        }
+        try {
+          const quem = await quemE(login, local ? { api: "/api" } : {})
+          const { palco } = await import("./torcedor3d/personagem.js")
+          if (l.login !== login) return
+          if (!quem) return semEle()
+          const ator = await palco(tela, quem.personagem, { cor: quem.cor, chapeu: quem.chapeu, giro: 0.45 * l.giro, folga: 1.12, suave: 0.25, tamanho: [760, 860], fino: 1.5 })
+          if (l.login !== login) return ator?.descartar(true)
+          if (!ator) return semEle()
+          l.ator = ator
+          ultimo = "" // pose it for the phase on now
+          if (sala) mudou(sala.estado)
+        } catch (e) {
+          semEle(e)
+        }
       }
       function mexer(k, clipe, exp = "sorriso", { girar = 0.45, repetir = false } = {}) {
         const l = lados[k]
@@ -275,20 +289,21 @@
         CENAS[j.fase](j)
       }
 
+      // "Começar" waits for the two to be on the screen (the first ones take a few seconds to build)
+      const mudou = (e) => {
+        desenhar(e)
+        painel({ ...e, montando: Boolean(e.jogo) && lados.some((l) => !l.ator && !l.falhou) })
+      }
       let sala = null
       let painel = () => {}
       if (url) {
         sala = ligar({
           url,
           chave,
-          aoMudar(e) {
-            painel(e)
-            desenhar(e)
-          },
+          aoMudar: mudou,
         })
         if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar") })
-        painel(sala.estado)
-        desenhar(sala.estado)
+        mudou(sala.estado)
       } else por(...grande("A sala ainda não tem endereço"))
     </script>
   </body>

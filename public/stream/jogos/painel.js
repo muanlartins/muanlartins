@@ -55,8 +55,8 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar }) {
         ? "Ligando na sala…"
         : !j
           ? "Nenhum jogo aberto."
-          : `${j.lutadores.join(" × ")} · ${FASES[j.fase]}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
-    $("comecar").disabled = j?.fase !== "chamada"
+          : `${j.lutadores.join(" × ")} · ${j.fase === "chamada" && e.montando ? "Montando os personagens…" : FASES[j.fase]}${j.fase !== "fim" && fora.length ? `. Fora da sala: ${fora.join(", ")}` : ""}`
+    $("comecar").disabled = j?.fase !== "chamada" || Boolean(e.montando)
     $("encerrar").disabled = !j
   }
 }
