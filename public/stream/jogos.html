@@ -78,6 +78,7 @@
       let sala = null
       let palco3d = null // { nome, c, cena }
       let abrindo = null
+      let escolhida = null // the game picked on the dock, whose scene waits for it to be called
       let aberturas = 0
       let som = null
       // in OBS it loads only as its scene comes on, under the Cortina, and draws only while on the air
@@ -132,18 +133,25 @@
         palco3d.cena.descartar()
         palco3d.c.descartar()
         palco3d = null
+        ultimo = ""
         $("hud").replaceChildren()
         $("tela3d").hidden = true
       }
 
       let ultimo = ""
       function desenhar({ jogo: j, gente }) {
-        const nome = j ? j.nome : (palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
+        const nome = j ? j.nome : (escolhida ?? palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
         if (palco3d?.nome !== nome) return void abrir3d(nome)
         palco3d.cena.gente?.(gente)
         if (j) palco3d.cena.mudou(j)
         else if (ultimo !== "vazio") palco3d.cena.vazio()
         ultimo = j ? "3d" : "vazio"
+      }
+
+      function escolher(nome) {
+        if (!Object.hasOwn(CENAS_3D, nome)) return
+        escolhida = nome
+        mudou(sala.estado)
       }
 
       // "Começar" waits for the scene to be up
@@ -165,6 +173,7 @@
         const m = JSON.parse(ev.newValue)
         if (Date.now() - m.em > 5000) return
         if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto })
+        else if (m.acao === "cena") escolher(m.jogo)
         else if (m.acao === "vincular") sala.vincular(m.de, m.para)
         else if (m.acao === "tirar") sala.tirar(m.de)
         else if (m.acao === "sozinho") auto = Boolean(m.sim)
@@ -178,7 +187,7 @@
           chave,
           aoMudar: mudou,
         })
-        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), vincular: sala.vincular, tirar: sala.tirar, sozinho: (v) => (auto = v) })
+        if (teste) painel = montarPainelJogos($("painel"), { novo: (...a) => sala.novo(...a), comecar: () => sala.acao("comecar"), encerrar: () => sala.acao("encerrar"), vincular: sala.vincular, tirar: sala.tirar, cena: escolher, sozinho: (v) => (auto = v) })
         mudou(sala.estado)
         if (local) {
           window.__sala = sala
