@@ -26,9 +26,9 @@
         Since 2026-12-08 the filter comes first: the dock asks for it as a visit that waits, and the layer, the zoom
         and the sting start once the camera filters say it's ready (the camera opened, his face found; PREPARO at most),
         so the zoom never shows his plain picture before John comes (Luan: "precisa de um pré-load"). Outside a game
-        scene (Sorteio, Conversa…; since 2026-12-18, it was game scenes only) it plays in the camera's own box, as F8:
+        scene (Sorteio, Conversa…; since 2026-12-18, it was game scenes only) it plays in the camera's own box, as Absolute Cinema:
         the filter and the sting, no zoom, no speed lines.
-      - Absolute Cinema (F8; Luan, 2026-12-08, the meme): the same moment with the camera filters' Absolute Cinema
+      - Absolute Cinema (its button here, no key since 2026-12-30; Luan, 2026-12-08, the meme; to keep it on, it's in the Filtros dock's list): the same moment with the camera filters' Absolute Cinema
         (filtros/cinema/: his picture as a black and white film still, "ABSOLUTE" small over a big "CINEMA" under
         his face) and its sound (sons/cinema.wav, a trailer's brass hit and a projector), 5 s, without the speed lines; in
         a game scene zoomed like John's, elsewhere (Conversa) in the camera's own box. It also comes from his gesture,
@@ -279,7 +279,7 @@
       <button class="primary" id="lance">John Rocket League <kbd>F2</kbd></button>
       <button id="respiracao">Respiração <kbd>F3</kbd></button>
       <button id="voltar">Voltar <kbd>F4</kbd></button>
-      <button id="cinema">Absolute Cinema <kbd>F8</kbd></button>
+      <button id="cinema">Absolute Cinema</button>
     </div>
     <p class="note" id="volta"></p>
     <div id="jogo-na-cena" style="display: none; margin-top: 8px">
@@ -365,7 +365,7 @@
             (/valorant/i.test(scene ?? "") ? "val" : /^RL\b|rocket league/i.test(scene ?? "") ? "rl" : /diversos/i.test(scene ?? "") ? "div" : undefined))
       const isGameScene = (scene) => !!gameOf(scene) && !EFFECTS.includes(scene)
       // F2 and F4: silent media sources, like the sounds', so the dock decides what they do.
-      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Cinema": () => cinema(), "Gatilho · Voltar ao jogo": () => voltar(),
+      const GATILHOS = { "Gatilho · Lance ruim": () => lance(), "Gatilho · Voltar ao jogo": () => voltar(),
         "Gatilho · Cartão amarelo": () => arbitro("amarelo"), "Gatilho · Cartão vermelho": () => arbitro("vermelho"), "Gatilho · Revisão do VAR": () => arbitro("var") }
       // The Lance ruim layer: a nested scene hidden at the top of Jogo, holding the camera again to zoom it.
       const LANCE = "Lance ruim"

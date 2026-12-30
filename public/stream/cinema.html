@@ -632,7 +632,9 @@
       const clamp01 = (x) => Math.max(0, Math.min(1, x))
 
       // ---------- the renderer: the room (flat, in pixels) and the audience (in perspective) ----------
+      await cortinaFechada()
       const render = new THREE.WebGLRenderer({ canvas: $("sala"), antialias: true, alpha: true, premultipliedAlpha: false })
+      const acender = segurarDesenho(render)
       render.setPixelRatio(1)
       render.setSize(W, H, false)
       render.setClearColor(0x000000, 0)
@@ -1993,10 +1995,7 @@
           while (!fitaPronta && performance.now() < LIMITE) await espera(200)
         }
         carregando.passo("Ligando o projetor", 0.92)
-        try {
-          render.compile(sala, camSala)
-          render.compile(plateia, camPlateia)
-        } catch {}
+        await acender([sala, camSala], [plateia, camPlateia])
         carregando.pronta()
       })()
 

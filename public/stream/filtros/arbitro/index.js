@@ -45,12 +45,17 @@ const CORES = { amarelo: "#ffd23f", vermelho: "#ff3b30" }
 const SEGURA = 3.6 // seconds the card stays up
 
 export async function criar(m) {
+  const { THREE } = m
   const camisa = criarCamisa(m)
   const cartao = criarCartao(m)
   // ?bone=<key>:<value>,… fits the cap (bone.js's PADRAO)
   const ajuste = Object.fromEntries((m.q.get("bone") || "").split(",").map((kv) => kv.split(":")).filter(([k, v]) => k && Number.isFinite(Number(v))).map(([k, v]) => [k, Number(v)]))
   const bone = criarBone(m, ajuste)
   const mao = criarMao(m)
+  // Built ahead, in the background: a scene drawn for the first time hides the frame until its shaders are ready
+  // (filtros.html's `noQuadro`), and the first card of a live would have taken the shirt off him.
+  const orto = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1)
+  for (const cena of [camisa.mesh, cartao.mesh]) m.renderer.compileAsync(cena, orto).catch(() => {})
   const canal = new BroadcastChannel("filtros:arbitro")
   const st = {
     on: false, desde: 0, camisa: 0, bone: 0,
@@ -164,6 +169,12 @@ export async function criar(m) {
         R.renderer.render(bone.scene, R.headCam)
         R.maosPorCima()
         return
+      }
+      const aquecendo = performance.now() - st.desde < 1500 // out of the picture: its first draw is with the shirt's
+      if (fase === "frente" && aquecendo && !st.cartao) {
+        cartao.U.uMeio.value.set(-9, -9)
+        cartao.U.uBrilho.value = 0
+        R.renderer.render(cartao.mesh, R.ortho)
       }
       if (fase === "frente" && st.cartao && st.lugar) {
         R.renderer.render(cartao.mesh, R.ortho)
