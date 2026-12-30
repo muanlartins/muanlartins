@@ -268,7 +268,8 @@ function Gatilho({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean 
   )
 }
 
-const tempoDe = (t: number | "queimou" | null) => (t === "queimou" ? "queimou" : t === null ? "não atirou" : `${(t / 1000).toFixed(3).replace(".", ",")} s`)
+/** `outro`: the other one's: whoever waited while they shot too soon didn't miss anything. */
+const tempoDe = (t: number | "queimou" | null, outro: number | "queimou" | null) => (t === "queimou" ? "antes da hora" : t === null ? (outro === "queimou" ? "esperou" : "não atirou") : `${(t / 1000).toFixed(3).replace(".", ",")} s`)
 
 function Resultado({ jogo }: { jogo: Duel }) {
   const { resultado: r, eu, lutadores, fase, nome } = jogo
@@ -282,10 +283,10 @@ function Resultado({ jogo }: { jogo: Duel }) {
       <p className="text-4xl font-medium tracking-[-0.03em] break-words">{titulo}</p>
       <div className="mt-8 grid grid-cols-2 gap-4">
         {lutadores.map((l, i) => (
-          <div key={l} className={cn("flex flex-col items-center gap-3", ganhou !== null && ganhou !== i && (r.placar ? "text-paper/75" : "opacity-50"))}>
+          <div key={l} className={cn("flex flex-col items-center gap-3", ganhou !== null && ganhou !== i && (r.escolhas ? "opacity-60" : "text-paper/75"))}>
             {r.escolhas && <Mao qual={r.escolhas[i]} className={cn("h-20 w-20", i === 0 && "-scale-x-100")} />}
             <span className="text-xl font-medium tabular-nums">
-              {r.escolhas ? T.options[r.escolhas[i]] : r.tempos ? tempoDe(r.tempos[i]) : r.placar ? r.placar[i].pontos.toLocaleString("pt-BR") : nome}
+              {r.escolhas ? T.options[r.escolhas[i]] : r.tempos ? tempoDe(r.tempos[i], r.tempos[1 - i]) : r.placar ? r.placar[i].pontos.toLocaleString("pt-BR") : nome}
             </span>
             {r.placar && (
               <span className="text-[13px] text-paper/85 tabular-nums">

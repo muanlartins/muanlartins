@@ -37,6 +37,20 @@ export async function juntarMovimentos(url) {
   for (const c of glb.animations) if (!kit.acoes.some((a) => a.name === c.name)) kit.acoes.push(c)
   return glb.animations.map((c) => c.name)
 }
+/**
+ * A scene's own props (a pecas.json of catalogue entries, scripts/criador/adereco.py's, their GLBs beside it) in the
+ * kit for this page only: a recipe the scene changes may wear them; the creator and everyone else's never see them.
+ */
+export async function juntarPecas(url) {
+  const [kit, pecas] = await Promise.all([carregarKit(), fetch(url).then((r) => r.json())])
+  for (const p of pecas) {
+    if (kit.porId.has(p.id)) continue
+    const def = { ...p, url: new URL(p.arquivo, url).href }
+    kit.catalogo.pecas.push(def)
+    kit.porId.set(p.id, def)
+  }
+  return kit
+}
 /** The kit, once per page: the mannequin, the moves, the catalogue, and the parts and layers as they're asked for. */
 export function carregarKit() {
   kitPromessa ??= (async () => {
@@ -73,7 +87,7 @@ export function carregarKit() {
       peca(id) {
         const p = this.porId.get(id)
         if (!p) return Promise.resolve(null)
-        if (!pecas.has(id)) pecas.set(id, loader().loadAsync(urlDoKit(pastaKit, p.arquivo)).catch(() => { pecas.delete(id); return null }))
+        if (!pecas.has(id)) pecas.set(id, loader().loadAsync(p.url ?? urlDoKit(pastaKit, p.arquivo)).catch(() => { pecas.delete(id); return null }))
         return pecas.get(id)
       },
       /** A picture of the kit (a face layer), decoded once. */
@@ -947,14 +961,15 @@ function folgaNaCabeca(gltf, mundo, m) {
  * own shape: in the point's frame (the skull is the unit sphere round (0, -1, 0)), for each direction round the head,
  * how far down the prop comes and how far out its dome's inside is; the hair over that height and outside it is
  * brought onto it (never inside the skull), towards the sphere's centre. In the rest pose, on this recipe's own copy
- * of the hair's geometry, before its outline is made (finalizar).
+ * of the hair's geometry, before its outline is made (finalizar). `minimo` (the piece's `encaixe.minimo`): the nearest
+ * the hair comes, over 1 for a hat that comes off, so what's left isn't the bare skull.
  */
 const SETORES = 48
 // how far inside the prop's inside the hair goes: room for the hair's outline, drawn out from it
 const APERTO = 0.9
 // how far under the prop's rim the press still pulls the hair in, fading (in the point's units: 1 = top to eyes)
 const FAIXA = 0.55
-function apertarNoAdereco(cabelo, gltf, mundo) {
+function apertarNoAdereco(cabelo, gltf, mundo, minimo = 1) {
   if (!cabelo.length) return
   const setor = (x, z) => Math.floor((Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * SETORES) % SETORES
   const borda = new Array(SETORES).fill(Infinity), raio = new Array(SETORES).fill(Infinity)
@@ -990,7 +1005,7 @@ function apertarNoAdereco(cabelo, gltf, mundo) {
       // under the rim the press fades out (FAIXA), so a big hair bulges out under it instead of a shelf
       const abaixo = borda[k] - v.y, t = abaixo <= 0 ? 1 : abaixo >= FAIXA ? 0 : (1 - abaixo / FAIXA) ** 2 * (1 + 2 * abaixo / FAIXA)
       if (!t) continue
-      const dy = v.y + 1, r = Math.hypot(v.x, dy, v.z), alvo = Math.max(raio[k] * APERTO, 1)
+      const dy = v.y + 1, r = Math.hypot(v.x, dy, v.z), alvo = Math.max(raio[k] * APERTO, minimo)
       if (r <= alvo) continue
       const f = 1 + (alvo / r - 1) * t
       v.set(v.x * f, dy * f - 1, v.z * f).applyMatrix4(mundo).applyMatrix4(m.invert())
@@ -1028,7 +1043,7 @@ function porPonto(raiz, ossos, def, gltf, med, cabelo, naCabeca = []) {
       if (m && naCabeca.length) m.pts = [...m.pts, ...pontosDe(naCabeca)]
       if (m) quadro.premultiply(new THREE.Matrix4().makeTranslation(0, -folgaNaCabeca(gltf, mundo, m) - AFUNDA_NO_CABELO * alto, 0))
     }
-    if (nome === "topo" && e.cabelo === "aperta") apertarNoAdereco(cabelo, gltf, mundo)
+    if (nome === "topo" && e.cabelo === "aperta") apertarNoAdereco(cabelo, gltf, mundo, e.minimo)
     const c = gltf.scene.clone(true)
     if (nome === "topo" && e.cabelo === "contorna") contornar(c, mundo, raiz, ossos, naCabeca)
     // the frame as a matrix, never decomposed: a measure that differs per axis under a turned bone is a shear, which

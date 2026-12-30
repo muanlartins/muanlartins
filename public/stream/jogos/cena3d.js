@@ -190,21 +190,24 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
 
   // ---------- the people ----------
   const looks = new Map()
+  let figurino = null
+  /** What everyone built from here on wears over their own look: async (character's ref) → another ref. */
+  const vestir = (fn) => (figurino = fn)
   function pessoa(login) {
     if (gente.has(login)) return gente.get(login)
     const promessa = (async () => {
       if (!looks.has(login)) looks.set(login, await quemE(login, api ? { api } : {}))
       const q = looks.get(login)
-      const b = criarVivo(q.personagem, { escala, cor: q.cor, chapeu: q.chapeu ?? chapeu, contorno: 0.0065 * escala })
+      const b = criarVivo(figurino ? await figurino(q.personagem, login) : q.personagem, { escala, cor: q.cor, chapeu: q.chapeu ?? chapeu, contorno: 0.0065 * escala })
       if (!(await b.pronto)) return null
       const a = new Ator(login, b)
       a.medir()
       a.t = sorte(0, 3)
-      if (!gente.has(login)) return b.descartar(), null // sent away while it was built
+      if (gente.get(login) !== promessa) return b.descartar(), null // sent away (and maybe called back) while it was built
       a.raiz.visible = false
       cena.add(a.raiz)
       a.entrou = true
-      gente.get(login).ator = a
+      promessa.ator = a
       return a
     })().catch((e) => (console.warn("Jogos: sem personagem de", login, e), null))
     gente.set(login, promessa)
@@ -369,7 +372,7 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
   }
   return {
     THREE, render, cena, camera, cam, relogio, medida, gente,
-    cenario, sombras, pessoa, atores, sair, looks,
+    cenario, sombras, vestir, pessoa, atores, sair, looks,
     fase, anima, espera, corte, desliza, segue, confete, estouro, solta,
     treme: (f = 1) => (cam.treme = Math.max(cam.treme, f)),
     aCada: (f) => (passos.add(f), () => passos.delete(f)),

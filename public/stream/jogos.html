@@ -20,6 +20,7 @@
     <link rel="stylesheet" href="stream.css" />
     <link rel="stylesheet" href="jogos/quiz.css" />
     <link rel="stylesheet" href="jogos/danca.css" />
+    <link rel="stylesheet" href="jogos/faroeste.css" />
     <style>
       .stage { background: var(--klein); overflow: hidden; }
       .grade { position: absolute; inset: 0; opacity: 0.6; background:
@@ -197,7 +198,7 @@
 
       // ---------- the 3D scenes ----------
       const aoVivo = Boolean(window.obsstudio)
-      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js") }
+      const CENAS_3D = { quiz: () => import("./jogos/quiz.js"), danca: () => import("./jogos/danca.js"), faroeste: () => import("./jogos/faroeste.js") }
       let auto = true
       // in OBS it loads only as its scene comes on, under the Cortina, and draws only while on the air
       const ar = noArDa(/^jogos$/i, (sim) => {
@@ -212,16 +213,20 @@
       const carregando = aoVivo ? carga(ar).passo("Montando o estúdio", 0.05) : null
       let palco3d = null // { nome, c, cena }
       let abrindo = null
+      let aberturas = 0
       let som = null
       $("camera").hidden = !aoVivo
       if (aoVivo) frame($("camera"), { band: 12, fill: "#001447" })
       async function abrir3d(nome) {
         if (palco3d?.nome === nome || abrindo === nome) return
         abrindo = nome
+        // closed and opened again while it loads: only the last opening goes on the page
+        const vez = ++aberturas
         fechar3d()
         $("antigo").hidden = true
         await cortinaFechada()
         const { criarCena3d } = await import("./jogos/cena3d.js")
+        if (vez !== aberturas) return
         const tela = $("tela3d").cloneNode() // a discarded context stays with its canvas
         $("tela3d").replaceWith(tela)
         tela.hidden = false
@@ -238,7 +243,7 @@
         const acender = carregando ? segurarDesenho(c.render) : null
         carregando?.passo("Acendendo as luzes", 0.4)
         const cena = await modulo.montar({ c, som, hud: $("hud"), sala, atraso: ATRASO / 1000, auto: () => auto })
-        if (abrindo !== nome) return c.descartar()
+        if (abrindo !== nome || vez !== aberturas) return c.descartar()
         abrindo = null
         palco3d = { nome, c, cena }
         window.__jogos = palco3d
