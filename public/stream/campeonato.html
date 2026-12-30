@@ -1958,6 +1958,18 @@
           transform: translateX(40px);
         }
       }
+      /* While a play isn't ready: over the numbers, or over the play that ended. */
+      .pj-carregando {
+        position: absolute;
+        top: 14px;
+        right: 40px;
+        z-index: 4;
+        gap: 7px;
+        width: 260px;
+        margin: 0;
+        padding: 7px 18px 10px;
+        font-size: 18px;
+      }
       /* The wipe between the numbers and the plays, and between two plays: the Klein ground along the diagonal. */
       .pj-cortina {
         position: absolute;
@@ -3105,6 +3117,7 @@
           <div class="pj-mini" id="pj-mini"></div>
           <div class="pj-lance" id="pj-lance"></div>
         </div>
+        <div class="carregando pj-carregando pronto" id="pj-carregando"><span>Carregando as jogadas</span><i></i></div>
         <div class="pj-cortina" id="pj-cortina"><div class="ground"></div></div>
       </section>
       <section class="tela" id="tela-prejogo" data-sem-neve></section>
@@ -4042,7 +4055,7 @@
           await esperaPj(p, primeira ? 16000 : 12000)
           primeira = false
           if (!p.vivo) return
-          const lances = await buscarLances(p)
+          const lances = await carregandoPj(p, buscarLances(p))
           if (!p.vivo || !lances.length) continue
           let atual = 0
           for (const [i, l] of lances.entries()) {
@@ -4457,6 +4470,16 @@
           return []
         }
       }
+      /** Waits for `promessa` with the loading bar up, when it takes long enough to be noticed. */
+      async function carregandoPj(p, promessa) {
+        const t = setTimeout(() => p.vivo && $("pj-carregando").classList.remove("pronto"), 250)
+        try {
+          return await promessa
+        } finally {
+          clearTimeout(t)
+          $("pj-carregando").classList.add("pronto")
+        }
+      }
       async function cortinaPj(meio) {
         const c = $("pj-cortina")
         c.className = "pj-cortina"
@@ -4505,7 +4528,8 @@
       /** One play: loaded out of sight by the Jogadas source, swapped in behind a wipe, played to its end. Null when
        *  it couldn't (no Jogadas source in the scene, or the clip didn't load). */
       async function tocarLance(p, l, i, lances, atual, primeiro) {
-        const pronto = await jogadasPj.carregar(l, { volume: VOLUME })
+        const pronto = await carregandoPj(p, p.proxima?.lance === l ? p.proxima.pronta : jogadasPj.carregar(l, { volume: VOLUME }))
+        p.proxima = null
         if (!pronto || !p.vivo) return null
         p.jogou = true
         let tocando = null
@@ -4522,6 +4546,8 @@
           if (p.vivo && !tocando.acabou) requestAnimationFrame(barra)
         }
         requestAnimationFrame(barra)
+        // The next one loads while this one plays, so the wipe goes from one straight to the other.
+        if (lances[i + 1]) p.proxima = { lance: lances[i + 1], pronta: jogadasPj.carregar(lances[i + 1], { volume: VOLUME }) }
         await Promise.race([tocando.fim, new Promise((r) => p.timers.push(setTimeout(r, 16000)))])
         tocando.acabou = true
         return 0
@@ -5098,7 +5124,7 @@
           await cortinaPj(async () => fase("quadro")())
           await esperaPj(p, 16000)
           if (!p.vivo) return
-          const lances = await buscarLances(p)
+          const lances = await carregandoPj(p, buscarLances(p))
           let atual = 0
           for (const [i, l] of lances.entries()) {
             if (!p.vivo) return
