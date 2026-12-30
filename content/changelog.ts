@@ -702,6 +702,7 @@ export const SHIPPED: Shipped[] = [
     title: "Filtros na câmera",
     text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo e ganho um poder diferente em cada mundo.",
     news: [
+      { date: "2026-12-29", text: "O Absolute Cinema agora também fica ligado como filtro" },
       { date: "2026-12-27", text: "Portais desenhados com o dedo, com um poder diferente em cada mundo" },
       { date: "2026-12-27", text: "O seu personagem aparece inteiro no lugar da câmera e segue o meu rosto" },
       { date: "2026-12-18", text: "O filtro do juiz, pro Tribunal" },
