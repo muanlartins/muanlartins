@@ -49,7 +49,32 @@ export const TOLERANCIA = 1_500
 export const tempoDaDanca = (id) => CONTAGEM + Math.round(duracaoDe(musicaDe(id)) * 1000) + SOBRA
 
 const perguntaDe = (jogo) => jogo.perguntas[jogo.rodada - 1]
-const LOGIN = /^[a-z0-9_]{1,25}$/
+export const LOGIN = /^[a-z0-9_]{1,25}$/
+/** Who plays with only a name: `nome (anon)`, which no Twitch login can be. */
+const ANONIMO = /^[\p{L}\p{N}_. -]{1,20} \(anon\)$/u
+const NOME_MAX = 16
+
+/** A name typed at /jogar as it's kept, or null: lower case, as the logins are. */
+export function limparNome(nome) {
+  const n = String(nome ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g, " ").trim()
+  return [...n].length <= NOME_MAX && /[\p{L}\p{N}]/u.test(n) && /^[\p{L}\p{N}_. -]+$/u.test(n) ? n : null
+}
+export const anonimo = (nome, n = 1) => `${nome}${n > 1 ? ` ${n}` : ""} (anon)`
+
+/** Whether `login` is in the game on now. */
+export const estaNoJogo = (jogo, login) => Boolean(jogo) && (jogo.lutadores.includes(login) || Object.hasOwn(jogo.respostas, login) || (jogo.tipo === "quiz" && Object.hasOwn(jogo.pontos, login)))
+
+/** The quiz with all that was `de`'s under `para`; with no `para`, gone. */
+export function trocarLogin(jogo, de, para) {
+  if (jogo?.tipo !== "quiz") return jogo
+  const troca = (o) => {
+    if (!o || !Object.hasOwn(o, de)) return o
+    const { [de]: dele, ...resto } = o
+    return para ? { ...resto, [para]: dele } : resto
+  }
+  const r = jogo.resultado
+  return { ...jogo, respostas: troca(jogo.respostas), pontos: troca(jogo.pontos), seq: troca(jogo.seq), certas: troca(jogo.certas), resultado: r && { ...r, ganhos: troca(r.ganhos), acertou: troca(r.acertou) } }
+}
 const lado = (jogo, login) => jogo.lutadores.indexOf(login)
 
 /** A new game: between two people, or a quiz with its set (`conjunto`, from the table). */
@@ -63,7 +88,7 @@ export function abrir({ id, jogo: nome, lutadores, ate, conjunto }, agora) {
     return { id: String(id), nome, tipo: "quiz", titulo: c.titulo, perguntas, lutadores: [], pontos: {}, seq: {}, certas: {}, rodada: 0, fase: "chamada", respostas: {}, resultado: null, em: agora }
   }
   const dois = (Array.isArray(lutadores) ? lutadores : []).map((l) => String(l).toLowerCase())
-  if (dois.length !== 2 || dois[0] === dois[1] || !dois.every((l) => LOGIN.test(l))) recusar("lutadores")
+  if (dois.length !== 2 || dois[0] === dois[1] || !dois.every((l) => LOGIN.test(l) || ANONIMO.test(l))) recusar("lutadores")
   return {
     id: String(id),
     nome,
