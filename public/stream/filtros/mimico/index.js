@@ -24,8 +24,12 @@
 // - The invisible wall (the dock's "Parede invisível", on): an open hand, fingers up, held a moment, and a pane of glass
 //   shows between him and the viewer, fogged where his palm and fingertips press on it; it fades when he lets go.
 //   "Parede" on the dock or V shows it a few seconds without hands.
+// - The clowning (2026-12-29, palhacadas.js): eyes painted over his own, which read as black holes at the size they
+//   have on the stream; a red nose, the only colour in the silent film; and the one-offs (eyes popping out, the jaw on
+//   the floor, jets of tears, dizzy, in love, a pie in the face, the horn), some also set off by his own face.
 
 import { acorde, boina as somBoina, cortina, criarTrilha, refletor } from "./trilha.js"
+import { criarPalhacadas } from "./palhacadas.js"
 
 export const filtros = [
   {
@@ -36,10 +40,21 @@ export const filtros = [
     acoes: [
       ["placa", "", "Placa"],
       ["parede", "", "Parede"],
+      ["torta", "", "Torta na cara"],
+      ["esbugalhar", "", "Esbugalhar"],
+      ["queixo", "", "Queixo no chão"],
+      ["chorar", "", "Chorar"],
+      ["tonto", "", "Tonto"],
+      ["apaixonado", "", "Apaixonado"],
+      ["buzina", "", "Buzina"],
     ],
-    teclas: { i: "placa", v: "parede" },
+    // (M, G, T and 0 are the page's own.)
+    teclas: { i: "placa", v: "parede", o: "torta", e: "esbugalhar", q: "queixo", c: "chorar", y: "tonto", a: "apaixonado", n: "buzina" },
     opcoes: [
       ["maquiagem", "Maquiagem", true],
+      ["olhos", "Olhos definidos", true],
+      ["nariz", "Nariz de palhaço", true],
+      ["reage", "Reage à minha cara", true],
       ["camisa", "Camisa listrada", true],
       ["boina", "Boina", true],
       ["silencio", "Silêncio (muta o microfone)", true],
@@ -48,8 +63,14 @@ export const filtros = [
       ["parede", "Parede invisível", true],
       ["piano", "Piano de cinema mudo", true],
       ["sons", "Sons de entrada", true],
+      ["graca", "Sons das palhaçadas", true],
     ],
-    gestos: [["Parede invisível", "mão aberta, dedos para cima, um instante"]],
+    gestos: [
+      ["Esbugalhar", "levante bem as sobrancelhas"],
+      ["Queixo no chão", "abra bem a boca"],
+      ["Buzina", "encoste o dedo no nariz"],
+      ["Parede invisível", "mão aberta, dedos para cima, um instante"],
+    ],
   },
 ]
 
@@ -110,6 +131,7 @@ export async function criar(m) {
     aberta: 0, // since when an open hand is up (0: none)
     paredeAte: 0, // the dock's wall, until
     maoNaParede: false,
+    queda: 0, // how far the jaw hangs (cm, palhacadas.js)
   }
   const aprox = (a, b, dt, tau) => a + (b - a) * (1 - Math.exp(-dt / tau))
 
@@ -143,6 +165,8 @@ export async function criar(m) {
     } else if (st.boina <= 0) boinaSoou = false
   }
 
+  const graca = criarPalhacadas(m, st)
+
   // ---------- the makeup ----------
   let rosto = null
   try {
@@ -156,8 +180,13 @@ export async function criar(m) {
     uPele: { value: [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()] },
     uEntra: { value: 0 },
     uAlfa: { value: 0 },
+    uRaio: { value: 0.03 },
+    uAspecto: { value: 1 },
+    uOlhos: { value: 0 },
+    uQueda: { value: 0 },
+    uNariz: { value: 0 },
   }
-  let pintura = null, pinturaCena = null, TRIS = null, pPos = null
+  let pintura = null, pinturaCena = null, TRIS = null, pPos = null, QUEDA = null
   if (rosto) {
     const P = rosto.pontos
     const anel = (ids) => ({ set: new Set(ids), poly: ids.map((i) => [P[i][0], P[i][1]]) })
@@ -166,13 +195,29 @@ export async function criar(m) {
     const oval = new Set(m.FACE_OVAL)
     const olhos = new Set([...OLHO_E, ...OLHO_D])
     const centro = (t) => [(P[t[0]][0] + P[t[1]][0] + P[t[2]][0]) / 3, (P[t[0]][1] + P[t[1]][1] + P[t[2]][1]) / 3]
-    // The eyes' and the mouth's openings: triangles made only of their outline's points, inside it.
-    TRIS = rosto.triangulos.filter((t) => !furos.some((f) => t.every((i) => f.set.has(i)) && dentro(...centro(t), f.poly)))
+    // The eyes' and the mouth's openings: triangles made only of their outline's points, inside it. (Drawn only under
+    // the painted eyes, and as the mouth's inside when the jaw hangs.)
+    const furoDe = (t) => 1 + furos.findIndex((f) => t.every((i) => f.set.has(i)) && dentro(...centro(t), f.poly))
+    TRIS = rosto.triangulos
+    // How much each point goes down with the jaw: all of it under the mouth's line, less and less up the cheeks.
+    const deBaixo = new Set([...BOCA.slice(1, 10), ...LABIOS.slice(1, 10)])
+    const deCima = new Set([...BOCA.slice(11), ...LABIOS.slice(11)])
+    const rampa = (a, b, x) => {
+      const t = Math.min(1, Math.max(0, (x - a) / (b - a)))
+      return t * t * (3 - 2 * t)
+    }
+    QUEDA = P.map(([x, y], i) => {
+      if (deBaixo.has(i)) return rampa(2.75, 1.5, Math.abs(x)) * 0.75 + 0.25
+      if (deCima.has(i)) return 0
+      const lado = rampa(1.8, 4.2, Math.abs(x))
+      return (1 - lado) * rampa(-4.2, -5.2, y) + lado * rampa(-1.2, -8, y)
+    })
     const n = TRIS.length * 3
     pPos = new Float32Array(n * 3)
-    const can = new Float32Array(n * 2), borda = new Float32Array(n), olho = new Float32Array(n), labio = new Float32Array(n)
+    const can = new Float32Array(n * 2), borda = new Float32Array(n), olho = new Float32Array(n), labio = new Float32Array(n), furo = new Float32Array(n)
     TRIS.forEach((t, k) => {
       const lab = dentro(...centro(t), labios) ? 1 : 0
+      const fu = furoDe(t)
       t.forEach((i, j) => {
         const v = k * 3 + j
         can[v * 2] = P[i][0]
@@ -180,6 +225,7 @@ export async function criar(m) {
         borda[v] = oval.has(i) ? 0 : 1
         olho[v] = olhos.has(i) ? 1 : 0
         labio[v] = lab
+        furo[v] = fu === 3 ? 2 : fu ? 1 : 0
       })
     })
     const g = new THREE.BufferGeometry()
@@ -188,6 +234,7 @@ export async function criar(m) {
     g.setAttribute("aBorda", new THREE.BufferAttribute(borda, 1))
     g.setAttribute("aOlho", new THREE.BufferAttribute(olho, 1))
     g.setAttribute("aLabio", new THREE.BufferAttribute(labio, 1))
+    g.setAttribute("aFuro", new THREE.BufferAttribute(furo, 1))
     pintura = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
@@ -198,26 +245,37 @@ export async function criar(m) {
         side: THREE.DoubleSide,
         vertexShader: /* glsl */ `
           attribute vec2 aCan;
-          attribute float aBorda, aOlho, aLabio;
+          attribute float aBorda, aOlho, aLabio, aFuro;
           varying vec2 vCan, vScr;
-          varying float vBorda, vOlho, vLabio;
+          varying float vBorda, vOlho, vLabio, vFuro, vSombra;
+          uniform sampler2D uCam;
+          uniform vec4 uCover;
+          uniform vec2 uPele[3];
+          uniform float uRaio, uAspecto;
+          // The camera's light round a point, over a disc of uRaio box heights. (Per vertex: the mesh spreads it. The
+          // camera's texture has no mipmaps, so textureLod never blurred it, and his glasses' frame showed through.)
+          float luz(vec2 scr) {
+            float s = 0.0;
+            for (int i = 0; i < 24; i++) {
+              float a = float(i) * 2.39996, r = uRaio * sqrt((float(i) + 0.5) / 24.0);
+              s += dot(textureLod(uCam, (scr + r * vec2(cos(a) / uAspecto, sin(a))) * uCover.xy + uCover.zw, 0.0).rgb, vec3(0.299, 0.587, 0.114));
+            }
+            return s / 24.0;
+          }
           void main() {
+            vSombra = luz(position.xy) / max((luz(uPele[0]) + luz(uPele[1]) + luz(uPele[2])) / 3.0, 0.04);
             vCan = aCan;
             vBorda = aBorda;
             vOlho = aOlho;
             vLabio = aLabio;
+            vFuro = aFuro;
             vScr = position.xy;
             gl_Position = vec4(position.xy * 2.0 - 1.0, position.z, 1.0);
           }`,
         fragmentShader: /* glsl */ `
-          uniform sampler2D uCam;
-          uniform vec4 uCover;
-          uniform vec2 uPele[3];
-          uniform float uEntra, uAlfa;
+          uniform float uEntra, uAlfa, uOlhos, uQueda, uNariz;
           varying vec2 vCan, vScr;
-          varying float vBorda, vOlho, vLabio;
-          float lum(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
-          vec3 cam(vec2 scr, float lod) { return textureLod(uCam, scr * uCover.xy + uCover.zw, lod).rgb; }
+          varying float vBorda, vOlho, vLabio, vFuro, vSombra;
           // A spindle along y from y0 to y1 at x = cx, w its half width at the middle: 1 inside (soft by a).
           float fuso(vec2 q, float cx, float y0, float y1, float w, float a) {
             float t = (q.y - y0) / (y1 - y0);
@@ -227,15 +285,32 @@ export async function criar(m) {
           }
           void main() {
             vec2 q = vec2(abs(vCan.x), vCan.y);
-            // His face's light: the white keeps its shading (blurred, so his own brows and stubble don't show).
-            float ref = (lum(cam(uPele[0], 5.5)) + lum(cam(uPele[1], 5.5)) + lum(cam(uPele[2], 5.5))) / 3.0;
-            // (Blurred a lot and kept off the darks: his moustache and brows showed through at less.)
-            float sombra = clamp(lum(cam(vScr, 3.6)) / max(ref, 0.04), 0.62, 1.18);
+            if (vFuro > 0.5 && vFuro < 1.5 && uOlhos < 0.5) discard;
+            if (vFuro > 1.5) {
+              // The mouth's inside, only while the jaw hangs: the throat, the upper teeth, the tongue's back.
+              float abre = smoothstep(0.15, 0.9, uQueda);
+              if (abre <= 0.0) discard;
+              float t = clamp((-3.99 - vCan.y) / 0.56, 0.0, 1.0);
+              vec3 b = mix(vec3(0.16, 0.015, 0.02), vec3(0.015, 0.0, 0.0), smoothstep(0.0, 0.5, t) * (1.0 - smoothstep(0.75, 1.0, t)));
+              float ln = length(vec2(vCan.x / 1.35, (t - 1.02) / 0.42));
+              b = mix(b, vec3(0.72, 0.17, 0.2) * (1.1 - 0.5 * ln), smoothstep(1.0, 0.9, ln));
+              float dente = smoothstep(0.17, 0.15, t) * smoothstep(1.75, 1.6, q.x);
+              dente *= 1.0 - 0.6 * smoothstep(0.05, 0.02, abs(fract(vCan.x / 0.62 + 0.5) - 0.5) * 0.62);
+              b = mix(b, vec3(0.93, 0.91, 0.85), dente);
+              gl_FragColor = vec4(b, abre * uAlfa);
+              return;
+            }
+            // His face's light: the white keeps its shading (blurred and kept off the darks, so his own brows, his
+            // moustache and his glasses don't show).
+            float sombra = clamp(vSombra, 0.7, 1.14);
             float relevo = mix(1.0, sombra, 0.7);
+            // The nose's shadow.
+            vec2 sn = (vCan - vec2(0.35, -2.1)) / vec2(1.5, 0.95);
+            relevo *= 1.0 - 0.34 * uNariz * exp(-dot(sn, sn));
             vec3 c = vec3(0.965, 0.96, 0.95) * relevo;
             float aa = 0.06;
-            // The liner round each eye.
-            float preto = smoothstep(0.45, 0.8, vOlho);
+            // The liner round each eye (the painted eyes bring their own).
+            float preto = smoothstep(0.45, 0.8, vOlho) * (1.0 - uOlhos);
             // A thin spindle up from each eye through the brow, and one down under it.
             preto = max(preto, fuso(q, 3.18, 3.0, 6.7, 0.2, aa));
             preto = max(preto, fuso(q, 3.18, 0.0, 2.25, 0.17, aa));
@@ -246,7 +321,7 @@ export async function criar(m) {
             preto = max(preto, smoothstep(bw + aa, bw - aa, abs(q.y - by)) * step(1.6, q.x) * step(q.x, 5.4));
             c = mix(c, vec3(0.04) * relevo, preto);
             // Dark red lips.
-            c = mix(c, vec3(0.55, 0.035, 0.07) * mix(1.0, sombra, 0.6), vLabio);
+            c = mix(c, vec3(0.55, 0.035, 0.07) * mix(1.0, sombra, 0.6), vLabio * step(vFuro, 0.5));
             // It ends softly at his face's outline, and wipes on from his forehead down.
             float a = smoothstep(0.0, 0.75, vBorda) * smoothstep(-0.4, 0.4, vCan.y - (9.0 - uEntra * 19.5)) * uAlfa;
             if (a <= 0.003) discard;
@@ -263,12 +338,21 @@ export async function criar(m) {
     pU.uAlfa.value = fl ? Math.min(1, st.maquiagem * 4) : 0
     pU.uEntra.value = st.opts.maquiagem ? st.maquiagem : 1
     if (!pintura || !fl || st.maquiagem <= 0) return
+    pU.uOlhos.value = st.opts.olhos && st.maquiagem > 0.5 ? 1 : 0
+    pU.uQueda.value = st.queda
+    pU.uNariz.value = graca.nariz
+    const lado = m.toScreen(fl[234].x, fl[234].y), outro = m.toScreen(fl[454].x, fl[454].y)
+    pU.uAspecto.value = m.W / m.H
+    pU.uRaio.value = Math.hypot(((outro[0] - lado[0]) * m.W) / m.H, outro[1] - lado[1]) * 0.13
+    // The jaw's way down on the box: his chin away from his forehead, a centimetre's length.
+    const testa = m.toScreen(fl[10].x, fl[10].y), queixo = m.toScreen(fl[152].x, fl[152].y)
+    const desce = [((queixo[0] - testa[0]) / 17.7) * st.queda, ((queixo[1] - testa[1]) / 17.7) * st.queda]
     PELE.forEach((i, n) => pU.uPele.value[n].set(...m.toScreen(fl[i].x, fl[i].y)))
     const tela = new Float32Array(468 * 3)
     for (let i = 0; i < 468; i++) {
       const [x, y] = m.toScreen(fl[i].x, fl[i].y)
-      tela[i * 3] = x
-      tela[i * 3 + 1] = y
+      tela[i * 3] = x + desce[0] * QUEDA[i]
+      tela[i * 3 + 1] = y + desce[1] * QUEDA[i]
       // MediaPipe's z: smaller is nearer; the near side hides the far one as he turns.
       tela[i * 3 + 2] = Math.max(-0.95, Math.min(0.95, (fl[i].z || 0) * 3))
     }
@@ -668,6 +752,7 @@ export async function criar(m) {
     uK: { value: 0 },
     uSem: { value: 0 },
     uTremor: { value: new THREE.Vector2() },
+    uVerm: { value: new THREE.Vector3() },
   }
   const filme = { tex: null, caixa: new THREE.Vector4(), em: new THREE.Vector2(), ultimo: -1e9, n: 0 }
   const cinema = quad(
@@ -680,6 +765,7 @@ export async function criar(m) {
         uniform sampler2D uQuadro;
         uniform vec4 uCaixa;
         uniform float uK, uSem;
+        uniform vec3 uVerm;
         uniform vec2 uTremor;
         varying vec2 vUv;
         float h1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
@@ -692,6 +778,9 @@ export async function criar(m) {
           // Orthochromatic film's contrast, and the frame's flicker.
           y = smoothstep(0.03, 0.97, y);
           y = pow(y, 1.12);
+          // The one colour in it: the clown nose's red (and the hearts'), known by its blue over its green, which the
+          // curtains and his lips don't have.
+          float verm = step(length((st - uVerm.xy) * vec2(uCaixa.z / uCaixa.w, 1.0)), uVerm.z) * smoothstep(0.16, 0.19, (cor.b - cor.g) / max(cor.r, 0.05)) * smoothstep(0.2, 0.3, cor.r) * step(cor.b, cor.r * 0.75);
           float s = uSem;
           y *= 0.9 + 0.12 * h1(s * 3.1);
           // Grain.
@@ -717,6 +806,7 @@ export async function criar(m) {
           vec2 v = uv - 0.5;
           y *= 1.0 - smoothstep(0.38, 0.85, length(v * vec2(1.1, 1.25))) * 0.75;
           vec3 c = clamp(y, 0.0, 1.0) * vec3(1.0, 0.975, 0.93);
+          c = mix(c, vec3(cor.r, cor.g * 0.9, cor.g + (cor.b - cor.g) * 0.35) * (0.93 + 0.1 * h1(s * 3.1)), verm);
           gl_FragColor = vec4(mix(cor, c, uK), 1.0);
         }`,
     }),
@@ -739,6 +829,7 @@ export async function criar(m) {
     }
     fU.uQuadro.value = filme.tex
     fU.uCaixa.value.copy(filme.caixa)
+    graca.vermelho(fU.uVerm.value)
     fU.uSem.value = (filme.n % 997) + 0.37
     R.renderer.render(cinema, R.ortho)
   }
@@ -752,6 +843,7 @@ export async function criar(m) {
     ligar() {
       if (st.on) return
       st.on = true
+      graca.preparar()
       st.desde = performance.now()
       st.maquiagem = st.camisa = st.boina = 0
       st.proxima = 0
@@ -760,6 +852,7 @@ export async function criar(m) {
     desligar() {
       st.on = false
       trilha?.desligar(0.6)
+      graca.parar()
       abafada = false
       st.vidro = st.palco = st.cinema = 0
       st.placaEm = -1e9
@@ -775,10 +868,13 @@ export async function criar(m) {
     acao(id, now) {
       if (id === "placa") mostrarPlaca(now)
       if (id === "parede") st.paredeAte = now + 4000
+      graca.fazer(id, now)
     },
+    ocupado: () => graca.ocupado(),
     quer: () => ({
       rosto: true,
-      maos: st.opts.parede,
+      expressoes: true,
+      maos: st.opts.parede || (st.opts.nariz && st.opts.reage),
       ombros: st.opts.camisa ? "sempre" : false,
       corpo: st.opts.camisa || st.opts.palco,
       tronco: st.opts.camisa,
@@ -809,6 +905,7 @@ export async function criar(m) {
       st.boina = sobe("boina", 0.7, 0.55)
       for (const k of ["maquiagem", "camisa", "boina"]) if (!st.opts[k] && st[k] < 0.01) st[k] = 0
       st.cinema = st.opts.cinema ? 1 : 0
+      graca.atualizar(now, dt)
       atualizarPintura()
       atualizarCamisa()
       atualizarPalco(now, dt)
@@ -819,25 +916,30 @@ export async function criar(m) {
     desenhar(fase, R) {
       if (fase === "atras") {
         if (sU.uK.value > 0.001) R.renderer.render(palco, R.ortho)
+        // The shirt first: a hanging jaw goes over it.
+        if (cU.uAmt.value > 0 && m.faceLm) R.renderer.render(camisa, R.ortho)
         if (pinturaCena && pU.uAlfa.value > 0) {
           R.renderer.clearDepth()
           R.renderer.render(pinturaCena, R.ortho)
+          graca.naBoca(R)
         }
-        if (cU.uAmt.value > 0 && m.faceLm) {
-          R.renderer.render(camisa, R.ortho)
-          R.maosPorCima()
-        }
+        if (m.faceLm) R.maosPorCima()
         return
       }
       if (fase === "segurado") {
         const cabeca = m.cabeca
-        if (!cabeca || st.boina <= 0) return
-        colocarBoina(cabeca)
-        R.renderer.clearDepth()
-        R.renderer.render(boinaCena, R.headCam)
+        if (cabeca && st.boina > 0) {
+          colocarBoina(cabeca)
+          R.renderer.clearDepth()
+          R.renderer.render(boinaCena, R.headCam)
+        }
+        graca.noRosto(R)
+        // His hands in front of all of it: a finger on the nose.
+        if (m.faceLm) R.maosPorCima()
         return
       }
       if (fase === "frente") {
+        graca.naFrente(R, performance.now())
         if (vU.uVidro.value > 0) R.renderer.render(vidro, R.ortho)
         return
       }
@@ -849,9 +951,9 @@ export async function criar(m) {
       }
     },
     hud: () =>
-      `maquiagem ${st.maquiagem.toFixed(2)} · camisa ${st.camisa.toFixed(2)} · boina ${st.boina.toFixed(2)} · palco ${st.palco.toFixed(2)} · vidro ${st.vidro.toFixed(2)}${st.maoNaParede ? " (mão)" : ""} · filme ${filme.n}${trilha?.tocando ? " · piano" : ""}${pintura ? "" : " (sem maquiagem)"}`,
+      `maquiagem ${st.maquiagem.toFixed(2)} · camisa ${st.camisa.toFixed(2)} · boina ${st.boina.toFixed(2)} · palco ${st.palco.toFixed(2)} · vidro ${st.vidro.toFixed(2)}${st.maoNaParede ? " (mão)" : ""} · filme ${filme.n}${trilha?.tocando ? " · piano" : ""}${pintura ? "" : " (sem maquiagem)"}\n${graca.hud()}`,
     get estado() {
-      return { mimico: { maquiagem: st.maquiagem, camisa: st.camisa, boina: st.boina, palco: st.palco, vidro: st.vidro, placa: st.placa, filme: filme.n, piano: !!trilha?.tocando } }
+      return { mimico: { maquiagem: st.maquiagem, camisa: st.camisa, boina: st.boina, palco: st.palco, vidro: st.vidro, placa: st.placa, filme: filme.n, piano: !!trilha?.tocando, ...graca.estado } }
     },
   }
 }

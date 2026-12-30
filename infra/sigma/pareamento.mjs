@@ -52,8 +52,8 @@ import { LOGIN } from "./comum/http.mjs"
 import { filtrar } from "./filtro.mjs"
 import { idDe, jogadoresDoJogo } from "./disputas.mjs"
 import { lerRank, rankDe, valorDe } from "./rank-rl.mjs"
-import * as T from "./torneio.js"
-import { ESTILOS, TERCEIRO, acima, apurar, chave, comecou, descrever, estiloDe, montarPartidas, pronta, vitorias } from "./torneio.js"
+import * as T from "./torneio.mjs"
+import { ESTILOS, TERCEIRO, acima, apurar, chave, comecou, descrever, estiloDe, montarPartidas, pronta, vitorias } from "./torneio.mjs"
 
 export { TERCEIRO, chave, vitorias }
 
