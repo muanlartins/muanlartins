@@ -401,7 +401,15 @@ export function montarPainelAnalise(raiz) {
     const chaveGols = JSON.stringify(est.gols)
     if (chaveGols !== golsAntes) {
       golsAntes = chaveGols
-      $("an-gols").innerHTML = est.gols.map((x, i) => `<button type="button" data-gol="${i}" title="Ver o gol" style="left:${Math.min(96, Math.max(4, (100 * (x.t - est.inicio)) / (est.fim - est.inicio)))}%;--c:${x.time ? "#ff8a1f" : "#3f7bff"}">${x.placar.join("–")}</button>`).join("")
+      // goals close together take turns on steps, so each can be clicked
+      const fins = [-99, -99, -99], degraus = est.gols.map((x) => {
+        const onde = Math.min(96, Math.max(4, (100 * (x.t - est.inicio)) / (est.fim - est.inicio))), livre = fins.findIndex((f) => onde - f > 9), d = livre < 0 ? fins.indexOf(Math.min(...fins)) : livre
+        fins[d] = onde
+        return { onde, d }
+      })
+      const altos = Math.max(0, ...degraus.map((x) => x.d))
+      $("an-gols").style.height = `${26 + altos * 23}px`
+      $("an-gols").innerHTML = est.gols.map((x, i) => `<button type="button" data-gol="${i}" title="Ver o gol" style="left:${degraus[i].onde}%;top:${(altos - degraus[i].d) * 23}px;--c:${x.time ? "#ff8a1f" : "#3f7bff"}">${x.placar.join("–")}</button>`).join("")
     }
     const chaveCarros = JSON.stringify([est.replay?.id, est.carros, est.paciente])
     if (chaveCarros !== carrosAntes && !$("an-carros").contains(raiz.ownerDocument.activeElement)) {

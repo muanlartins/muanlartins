@@ -681,6 +681,7 @@
       }
       /** The patient: whose match is being looked at. */
       function atender(n) {
+        if (n !== sessao.paciente) sessao.carimbos = [] // the verdicts were on somebody else's film
         paciente = sessao.paciente = n
         const c = carros[n]
         ex = exames(aberto, n)
