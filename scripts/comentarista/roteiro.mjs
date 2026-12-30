@@ -131,9 +131,10 @@ export function semNicks(texto, papeis = {}) {
 export const contarEventos = (eventos, agora) => eventos.map(({ em, texto }) => (agora - em > 15_000 ? `(há ${Math.round((agora - em) / 1000)} s) ${texto}` : texto))
 
 /** What the turn says besides the frames. */
-export function turno({ motivo, contexto = "", disse = "", eventos = [], agora = "", solta = false }) {
+export function turno({ motivo, contexto = "", disse = "", eventos = [], agora = "", solta = false, perdida = "" }) {
   return [
     contexto,
+    perdida && `[Aviso] Ninguém ouviu a sua última fala ("${perdida}"): não conte com ela.`,
     disse && `[Luan disse] ${disse}`,
     eventos.length && `[Jogo] ${eventos.join(" ")}`,
     agora && `[Agora] ${agora}`,

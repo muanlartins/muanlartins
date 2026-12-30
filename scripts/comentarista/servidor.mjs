@@ -100,6 +100,7 @@ export class Comentarista {
     this.ultimaVez = Date.now()
     this.palpite = null
     this.contado = false
+    this.perdida = "" // a line thought of and never heard: he'd count on having said it
     this.acabou = false
     this.mudo = false // "Calar": until he's asked to speak, or the next match
   }
@@ -289,11 +290,12 @@ export class Comentarista {
     const m = R.MOTIVOS[motivo]
     const solta = R.deveSoltar(this.desdeSolta, this.sorte(), this.ajustes.tom)
     const contexto = this.contado ? "" : [this.jogo.contexto, R.contarLembrancas(this.memoria, this.modo)].filter(Boolean).join("\n")
-    const texto = R.turno({ motivo, contexto, disse: this.disse.join(" "), eventos: R.contarEventos(this.eventos, Date.now()), agora: this.agora, solta })
+    const texto = R.turno({ motivo, contexto, disse: this.disse.join(" "), eventos: R.contarEventos(this.eventos, Date.now()), agora: this.agora, solta, perdida: this.perdida })
     const contados = this.eventos
     const vozDe = this.vozDe
     const modo = this.modo
     this.contado = true
+    this.perdida = ""
     this.disse = []
     this.eventos = []
     const t0 = Date.now()
@@ -304,6 +306,7 @@ export class Comentarista {
     // Something bigger happened meanwhile (a goal, Luan calling): what he had to say is about the past now.
     const passou = () => this.pendente && R.MOTIVOS[this.pendente.motivo].peso > m.peso
     if (!dito) return this.anotar(`· ${motivo} (${((t1 - t0) / 1000).toFixed(1)} s): quieto`)
+    this.perdida = dito.texto // until it plays
     // Performed, the line is one take; read, each phrase is its own, and the first plays while the others are made.
     const partes = dito.tom ? [dito.texto] : R.frases(dito.texto)
     const vozes = partes.map((p) => this.voz(p, dito.tom).catch((e) => (console.error("voz:", e.message), null)))
@@ -333,6 +336,7 @@ export class Comentarista {
       }
       if (!tocou) this.anotar(`▶ ${motivo}${dito.tom ? ` [${dito.tom}]` : ""} pensou ${((t1 - t0) / 1000).toFixed(1)} s, saiu em ${((Date.now() - em) / 1000).toFixed(1)} s: ${dito.texto}`)
       tocou = true
+      this.perdida = ""
       this.tocar(partes[i], wav, dito.tom)
     }
     if (!tocou) return

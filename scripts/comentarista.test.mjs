@@ -64,7 +64,7 @@ test("a goal: the ready shout at once, then the comment, with frames, context on
   assert.ok(turnos[0].folha)
   c.evento({ tipo: "gol", nome: "Duo", texto: "GOL de Duo." })
   await espera(400)
-  assert.doesNotMatch(turnos[1].t, /\[Partida\]/)
+  assert.doesNotMatch(turnos[1].t, /\[Partida\]|Ninguém ouviu/)
   assert.notEqual(ditas[0].texto, ditas[2].texto)
 })
 test("called by name while thinking of something else: it's answered next", async () => {
@@ -159,7 +159,7 @@ test("his match: a goal waits for the ball to stop; if it rolls again it's kept 
   assert.equal(ditas.length, 1)
   c.evento({ tipo: "fim", modo: "partidas", placar: [1, 0], resumo: "vitória do Luan por 1 a 0", texto: "Fim." })
   await espera(400)
-  assert.match(turnos[1].t, /GOL de Luan[\s\S]*Fim/)
+  assert.match(turnos[1].t, /Ninguém ouviu a sua última fala \("Que beleza de gol, Luan!"\)[\s\S]*GOL de Luan[\s\S]*Fim/)
   assert.equal(ditas.at(-1).texto, "Agora sim eu falo!")
   assert.equal(c.memoria.at(-1).jogo, "vitória do Luan por 1 a 0")
 })
