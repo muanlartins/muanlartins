@@ -5,24 +5,33 @@
     <title>Sala de Análise · muanlartins</title>
     <link rel="stylesheet" href="stream.css" />
     <!--
+      OBS: Browser source "Tela · Análise", 1920×1080, the whole screen of the "Análise" scene (brand/twitch/obs.py; not applied yet).
       The Sala de Análise (Luan, 2026-12-29: "um estúdio de análise, pra quando a gente for fazer análises de replay";
-      12-30: RLR on the wall, the viewers' own matches, the X-ray, the patient of the day, the heat map, joking stamps).
-      A DEMO so far: not in OBS, no dock; open it with ?demo.
+      12-30: RLR on the wall, the viewers' own matches, the X-ray, the patient of the day, the heat map, joking stamps;
+      then "o lance é o quanto eu vou conseguir efetivamente controlar", and music as the Terapia's).
 
-      A sports round-table in 3D (the set from scripts/analise/, the podium's pipeline). On the video wall, RLR itself
-      (an iframe under the canvas, `?ponte=1`, its picture copied to the wall); on the tactics table, the same moment
-      from the same data, so the two never drift. The panel: Luan and two viewers; the patient of the day in the
-      clinic's chair, their match's numbers on the light box; the chat on both wings.
+      A sports round table in 3D (the set from scripts/analise/, the podium's pipeline). On the video wall, RLR itself
+      (an iframe under the canvas, `?ponte=1`, its picture copied to the wall; the whole screen with "Telão cheio"); on
+      the tactics table the same moment from the same data, so the two never drift. At the desk Luan and two viewers:
+      the logins he picks, else whoever is in the Discord call (voz.js), their mouths with their voices; the patient of
+      the day in the clinic's chair as their own character, their match's numbers and the verdicts on the light box;
+      the chat on both wings. Whoever holds a seat talks in the chat as a balloon.
 
-      ?replay=<url> the match (default: the demo's sample), ?paciente=<car, 1 to 8>, ?nomes=a,b,… over the cars' names,
-      ?rlr=<base>, ?mudo. Files dropped on the page open too. ?demo plays the whole programme once and leaves the
-      controls (H hides them).
+      Everything is the Sala dock's Análise tab (analise/painel.js): `analise:comando` in, `analise:cena` out (ACOES
+      below), the replays through analise/biblioteca.js. The page loads as the scene comes on (stream.js's carga) and
+      finds its session where it was (`analise:sessao`: the match, the moment, who's who, the seats, the stamps).
+
+      ?camera=1 leaves a framed hole for his camera at the top left (416×234 at (40, 40)). ?replay=<url> opens a match,
+      ?nomes=a,b,… over its cars' names, ?rlr=<base>, ?api=, ?voz=, ?mudo. ?demo: sample people, the whole programme
+      played once, and the dock's controls in a drawer (H hides it). ?medir times each shot.
     -->
     <script type="importmap">
       { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/" } }
     </script>
     <style>
       body { background: #050a1a; }
+      body.com-camera { background: transparent; }
+      #cenario { position: absolute; inset: 0; background: #050a1a; }
       #rlr { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; border: 0; transform: scale(1.2); transform-origin: 0 0; }
       #tela { position: absolute; inset: 0; width: 1920px; height: 1080px; transition: opacity 0.35s; }
       .cheio #tela { opacity: 0; pointer-events: none; }
@@ -41,6 +50,7 @@
 
       #ficha { left: 64px; top: 120px; width: 640px; padding: 28px 34px 30px; }
       #ficha.fora { transform: translateX(-60px); }
+      .com-camera #ficha { left: 40px; top: 322px; }
       #ficha h2 { margin: 4px 0 0; font-size: 54px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; }
       #ficha .queixa { margin: 10px 0 20px; font-size: 24px; line-height: 1.3; color: #dfe8ff; }
       #ficha .queixa b { color: var(--klein-claro); font-weight: 600; }
@@ -68,9 +78,14 @@
       #tempo i { width: 16px; height: 16px; transform: rotate(45deg); }
       #tempo small { font-size: 22px; color: #cfdcff; font-weight: 500; }
 
-      .crachas > div { position: absolute; left: 0; top: 0; padding: 4px 13px; font-size: 21px; font-weight: 600; white-space: nowrap; background: rgb(0 20 71 / 0.9); border-bottom: 3px solid var(--c); transition: opacity 0.3s; }
+      .crachas > div { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 13px 0 11px; font-size: 21px; font-weight: 600; white-space: nowrap; background: rgb(0 20 71 / 0.92); border-bottom: 3px solid var(--c); }
+      .crachas canvas { width: 34px; height: 34px; margin: -3px 0 0 -6px; }
+      .crachas canvas[hidden] { display: none; }
       .crachas > .foco { background: var(--amarelo); color: var(--navy); border-color: var(--navy); }
-      .balao { position: absolute; left: 0; top: 0; max-width: 470px; padding: 16px 24px; font-size: 28px; line-height: 1.25; font-weight: 500; background: var(--paper); color: var(--navy); --cut: 14px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+      #linhas line { stroke-width: 2.5; opacity: 0; }
+      .placas-mesa > div { position: absolute; left: 0; top: 0; padding: 5px 16px 6px; font-size: 24px; font-weight: 600; white-space: nowrap; background: rgb(0 20 71 / 0.9); --cut: 9px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); transition: opacity 0.35s; }
+      .balao { position: absolute; left: 0; top: 0; width: max-content; max-width: 470px; overflow-wrap: anywhere; padding: 16px 24px; font-size: 28px; line-height: 1.25; font-weight: 500; background: var(--paper); color: var(--navy); --cut: 14px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+      .balao img.emote { height: 1.3em; vertical-align: -0.3em; }
       .balao b { display: block; font-size: 19px; color: var(--klein); }
 
       #carimbo { position: absolute; left: 50%; top: 47%; opacity: 0; pointer-events: none; }
@@ -84,23 +99,19 @@
       .treme { animation: treme 0.38s linear; }
       @keyframes treme { 0%, 100% { translate: 0 0; } 15% { translate: -14px 9px; } 35% { translate: 11px -8px; } 55% { translate: -7px 5px; } 75% { translate: 4px -3px; } }
 
-      #mesa-de-corte { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 10px 14px; background: rgb(0 12 46 / 0.94); font: 500 14px "Space Grotesk", sans-serif; transition: transform 0.25s; }
-      #mesa-de-corte.some { transform: translateY(100%); }
-      #mesa-de-corte button, #mesa-de-corte select { font: inherit; color: var(--paper); background: #15328f; border: 0; padding: 8px 13px; cursor: pointer; }
-      #mesa-de-corte button:hover { background: #2350d8; }
-      #mesa-de-corte button.on { background: var(--klein-claro); color: var(--navy); }
-      #mesa-de-corte button:focus-visible, #mesa-de-corte select:focus-visible { outline: 2px solid var(--amarelo); outline-offset: 1px; }
-      #mesa-de-corte input[type="range"] { width: 240px; accent-color: #85a7ff; }
-      #mesa-de-corte .g { display: flex; gap: 4px; align-items: center; }
+      #gaveta { position: fixed; right: 0; top: 0; bottom: 0; width: 440px; display: flex; flex-direction: column; background: var(--navy); z-index: 50; }
+      #gaveta[hidden] { display: none; }
+      #gaveta button { font: 600 16px "Space Grotesk", sans-serif; color: var(--paper); background: var(--klein); border: 0; padding: 12px; cursor: pointer; }
+      #gaveta iframe { flex: 1; border: 0; }
       #carregando { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--klein); font-size: 40px; font-weight: 600; transition: opacity 0.6s; }
       #carregando.fora { opacity: 0; pointer-events: none; }
     </style>
   </head>
   <body>
     <div class="stage" id="palco">
-      <iframe id="rlr" title="RLR" allow="autoplay"></iframe>
-      <canvas id="tela"></canvas>
-      <svg id="riscos" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="gasto" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="8" result="r" /><feColorMatrix in="r" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.9" result="m" /><feComposite in="SourceGraphic" in2="m" operator="in" /></filter></defs><g id="tracos"></g></svg>
+      <div id="cenario"><iframe id="rlr" title="RLR" allow="autoplay"></iframe><canvas id="tela"></canvas></div>
+      <svg id="riscos" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="gasto" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="8" result="r" /><feColorMatrix in="r" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.9" result="m" /><feComposite in="SourceGraphic" in2="m" operator="in" /></filter></defs><g id="linhas"></g><g id="tracos"></g><g id="mao"></g></svg>
+      <div class="placas-mesa" id="placas"></div>
       <div class="crachas" id="crachas"></div>
       <div id="baloes"></div>
       <div class="placa fora" id="tempo"></div>
@@ -111,7 +122,16 @@
       <div id="carimbo"><div></div></div>
       <div id="carregando"><span id="ca-texto">Preparando a sala…</span></div>
     </div>
-    <div id="mesa-de-corte" hidden></div>
+    <div id="gaveta" hidden><button type="button" id="assistir">▶ Assistir ao programa inteiro</button><iframe title="Painel" id="painel"></iframe></div>
+    <div id="chat" hidden></div>
+    <script src="stream.js"></script>
+    <script src="bolinha.js"></script>
+    <script>
+      // before the module waits for three.js: whether it's on the air, and this load's steps for the Cortina
+      const aoMudarAr = new Set()
+      const ar = noArDa(/^an[aá]lise$/i, (sim) => aoMudarAr.forEach((f) => f(sim)))
+      const carregamento = carga(ar).passo("Abrindo a sala", 0.05)
+    </script>
 
     <script type="module">
       import * as THREE from "three"
@@ -124,12 +144,34 @@
       import { criarClima } from "./analise/clima.js"
       import { calor, exames, raioX } from "./analise/dados.js"
       import { CORES, montarMesa } from "./analise/mesa.js"
+      import { ler as lerReplay } from "./analise/biblioteca.js"
+      import { criarMusica } from "./analise/musica.js"
+      import { criarNomes } from "./analise/nomes.js"
+      import { CARIMBOS } from "./analise/painel.js"
+      import { receitaPadraoDe } from "./torcedor3d/elenco.js"
+      import { criarBoca, ouvirCall } from "./voz.js"
+      import { bola as bolaDe, lookDe, trabalhar } from "./fas3d.js"
+      import { carregarAliados, definirNicks, ehDele, quemE } from "./lados-do-jogo.js"
+      import { encherBalao } from "./baloes.js"
 
-      const params = new URLSearchParams(location.search)
       const $ = (id) => document.getElementById(id)
       const DEMO = params.has("demo")
       const RLR = params.get("rlr") ?? "/rlr/"
-      const API = params.get("api") ?? "/api"
+      const NO_SITE = location.hostname === "muanlartins.com.br"
+      const API = params.get("api") ?? (NO_SITE ? "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com" : "/api")
+      const SIGMA = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
+      const guardado = (k) => {
+        try {
+          return JSON.parse(localStorage.getItem(k) ?? "null")
+        } catch {
+          return null
+        }
+      }
+      const guardar = (k, v) => {
+        try {
+          localStorage.setItem(k, JSON.stringify(v))
+        } catch {}
+      }
       const palco = $("palco")
       const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
       const V = (x, y, z) => new THREE.Vector3(x, y, z)
@@ -141,19 +183,35 @@
       }
       let escalaPalco = 1
       const caber = () => {
-        escalaPalco = Math.min(innerWidth / 1920, innerHeight / 1080)
-        palco.style.transform = `translate(${(innerWidth - 1920 * escalaPalco) / 2}px, ${(innerHeight - 1080 * escalaPalco) / 2}px) scale(${escalaPalco})`
+        const largura = innerWidth - ($("gaveta").hidden ? 0 : 440)
+        escalaPalco = Math.min(largura / 1920, innerHeight / 1080)
+        palco.style.transform = `translate(${(largura - 1920 * escalaPalco) / 2}px, ${(innerHeight - 1080 * escalaPalco) / 2}px) scale(${escalaPalco})`
       }
       addEventListener("resize", caber)
       caber()
+      if (params.get("camera") === "1") {
+        // his camera is under this page in OBS: the room leaves its hole clear
+        const b = { x: 40, y: 40, w: 416, h: 234 }
+        document.body.classList.add("com-camera")
+        $("cenario").style.clipPath = `path(evenodd, "M0 0H1920V1080H0Z M${b.x} ${b.y}H${b.x + b.w}V${b.y + b.h}H${b.x}Z")`
+        const buraco = nova("div")
+        buraco.style.cssText = `position:absolute;left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px`
+        $("cenario").after(buraco)
+        frame(buraco)
+      }
 
       // ---------- who's in the demo: the channel's people, with invented lines and somebody else's match ----------
-      const NOMES = { o_jkxss: "o_JKXSS", exp0nja: "Exp0nja", hartzws: "hartzws", leila_m_30: "leila_m_30", neilahm: "neilahm", srsu_: "srsu_", lufe_0407: "lufe_0407", woody_fdp: "woody_fdp", muanlartins: "muanlartins" }
+      const NOMES = !DEMO ? {} : { o_jkxss: "o_JKXSS", exp0nja: "Exp0nja", hartzws: "hartzws", leila_m_30: "leila_m_30", neilahm: "neilahm", srsu_: "srsu_", lufe_0407: "lufe_0407", woody_fdp: "woody_fdp", muanlartins: "muanlartins" }
       const nomesCarros = (params.get("nomes") ?? (DEMO ? "neilahm,srsu_,lufe_0407,o_JKXSS,woody_fdp,leila_m_30" : "")).split(",").filter(Boolean)
-      const MESA = { comentarista_1: "exp0nja", apresentador: "muanlartins", comentarista_2: "hartzws", paciente: "o_jkxss" }
-      const PLATEIA = ["duolinggoo", "leila_m_30", "neilahm", "mukkal13", "lufe_0407", "woody_fdp", "srsu_", "erikmd01"]
+      const MESA = !DEMO ? { apresentador: "muanlartins" } : { comentarista_1: "exp0nja", apresentador: "muanlartins", comentarista_2: "hartzws", paciente: "o_jkxss" }
+      const PLATEIA = !DEMO ? naLive().slice(0, 12) : ["duolinggoo", "leila_m_30", "neilahm", "mukkal13", "lufe_0407", "woody_fdp", "srsu_", "erikmd01"]
       let paciente = Math.max(0, (Number(params.get("paciente")) || 4) - 1)
       const QUEIXA = "“Doutor, eu tô bem. O problema é o meu time.”"
+      // what survives the page (OBS closes it off the air); a demo keeps nothing
+      const sessao = { replay: null, nomes: {}, paciente: 0, queixa: "", bancada: {}, musica: 0.5, t: null, carimbos: [], camera: "director", ...(DEMO ? {} : guardado("analise:sessao")) }
+      const salvarSessao = () => !DEMO && guardar("analise:sessao", { ...sessao, em: Date.now() })
+      if (DEMO) sessao.queixa = QUEIXA
+      else paciente = sessao.paciente
 
       // ---------- sounds: a few, made here ----------
       let audio = null
@@ -200,13 +258,33 @@
         corte: (c, t) => ruido(c, t, 0.5, 300, 0.09, 1800),
         para: (c, t) => { tom(c, t, 660, 170, 0.35, 0.16, "sawtooth"); ruido(c, t, 0.2, 2400, 0.12, 500) },
         exame: (c, t) => tom(c, t, 1180, 1180, 0.09, 0.07),
+        gol: (c, t) => { ruido(c, t, 1.9, 700, 0.2, 1500); ruido(c, t + 0.15, 1.6, 1900, 0.08, 900) },
         risco: (c, t) => ruido(c, t, 0.4, 3200, 0.06, 4600),
       }
 
+      // the music: made a second ahead while the scene is on the air, following the room (`clima`)
+      let musica = null, climaAgora = "", registroClima = []
+      const clima3 = (nome) => {
+        if (nome === climaAgora) return
+        climaAgora = nome
+        if (params.has("captura")) registroClima.push({ nome, t: performance.now() })
+        musica?.clima(nome)
+      }
+      if (!params.has("mudo") && !params.has("captura")) {
+        audio = new AudioContext()
+        musica = criarMusica(audio, audio.destination, { volume: sessao.musica })
+        setInterval(() => audio.state === "running" && ar.sim && musica.agendar(audio.currentTime + 1.2), 300)
+        aoMudarAr.add((sim) => (sim ? audio.resume() : audio.suspend()))
+        // a browser outside OBS starts sound only after a click
+        for (const n of ["pointerdown", "keydown"]) addEventListener(n, () => ar.sim && audio.resume())
+      }
+
       // ---------- the scene ----------
+      await cortinaFechada()
       const tela = $("tela")
       const desenho = criarDesenho(tela, { hdr: true })
       const [W, H] = [1920, 1080]
+      const acender = segurarDesenho(desenho.renderer)
       desenho.renderer.setPixelRatio(1)
       desenho.renderer.setSize(W, H, false)
       const cena = new THREE.Scene()
@@ -214,11 +292,13 @@
       const ceu = new THREE.Mesh(new THREE.SphereGeometry(120, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: "varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec3 p; void main(){ float y = max(normalize(p).y, 0.0); gl_FragColor = vec4(mix(vec3(0.13, 0.19, 0.5), vec3(0.02, 0.035, 0.15), smoothstep(0.0, 0.5, y)), 1.0); }" }))
       ceu.renderOrder = -10
       cena.add(ceu)
+      carregamento.passo("Montando o estúdio", 0.15)
       const casa = await montarEstudio()
       cena.add(casa.grupo)
       const mesa = await montarMesa(casa.marcas.mesa, `${RLR}models/`)
       cena.add(mesa.grupo)
       const M = casa.marcas
+      carregamento.passo("Ligando a mesa", 0.4)
       const clima = criarClima(desenho, W, H, V(M.mesa.x, M.mesa.y + 0.15, M.mesa.z))
 
       // The wall: RLR's own canvas, copied each frame
@@ -292,51 +372,192 @@
           g.fillStyle = "#e2efff"
           g.fillRect(896, y + 80, 404 * Math.min(1, v / max), 14)
         })
+        // the verdicts so far, stamped on the film
+        sessao.carimbos.slice(-3).forEach(([t, cor], i) => {
+          g.save()
+          g.translate([235, 610, 610][i], [225, 225, 760][i])
+          g.rotate([-0.12, 0.08, -0.06][i])
+          g.font = '700 40px "Space Grotesk"'
+          const linhas = t.toUpperCase().split("\n"), cabe = Math.min(40, (40 * 290) / Math.max(...linhas.map((x) => g.measureText(x).width)))
+          g.font = `700 ${cabe}px "Space Grotesk"`
+          const l = Math.max(...linhas.map((x) => g.measureText(x).width)) + 48, a = linhas.length * 42 + 30
+          g.fillStyle = "#faf7ee"
+          g.fillRect(-l / 2, -a / 2, l, a)
+          g.strokeStyle = g.fillStyle = cor
+          g.lineWidth = 5
+          g.strokeRect(-l / 2 + 8, -a / 2 + 8, l - 16, a - 16)
+          g.textAlign = "center"
+          linhas.forEach((x, k) => g.fillText(x, 0, -a / 2 + 52 + k * 42))
+          g.restore()
+        })
         texChapa.needsUpdate = true
       }
 
       // ---------- the people ----------
       const ESCALA = 1.62
       const gente = []
-      const looks = await fetch(`${API}/torcedores?logins=${[...new Set([...Object.values(MESA), ...PLATEIA])].join(",")}`, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
-      function sentar(login, m, { escala = ESCALA, papel = null } = {}) {
-        const ap = looks[login] ?? null
-        const visto = vestir(torcedorDe(ap, login), { natal: false })
-        const ref = exibido(ap, login)
-        const b = criarVivo(ref, { escala, cor: ehReceita(ref) ? corDoTime(visto) : visto.cor, contorno: 0 })
+      const looks = new Map() // login → aparência, or null
+      async function verLooks(logins) {
+        const faltam = [...new Set(logins)].filter((l) => l && !looks.has(l)).slice(0, 25)
+        if (!faltam.length) return
+        const r = await fetch(`${API}/torcedores?logins=${faltam.join(",")}`, { signal: AbortSignal.timeout(6000) }).then((x) => (x.ok ? x.json() : null)).catch(() => null)
+        // unanswered: drawn as their default now, asked again next time
+        if (r) for (const l of faltam) looks.set(l, r[l] ?? null)
+      }
+      const chamado = new Map(Object.entries(NOMES)) // login → the name as the chat shows it
+      /** `quem`: { login } or, for who has none (a nick, someone of the call unlinked), { semente, nome }. */
+      function sentar(quem, m, papel = null) {
+        const { login } = quem, ap = looks.get(login) ?? null
+        const visto = login ? vestir(torcedorDe(ap, login), { natal: false }) : null
+        const ref = login ? exibido(ap, login) : receitaPadraoDe(quem.semente)
+        const escala = papel === "paciente" ? 1.85 : papel ? 2.05 : ESCALA
+        const b = criarVivo(ref, { escala, cor: !visto ? "" : ehReceita(ref) ? corDoTime(visto) : visto.cor, contorno: 0 })
         // the panel sits high, its busts well over the desk
         const alto = papel && papel !== "paciente" ? 0.17 : papel ? 0.13 : 0.1
         b.raiz.position.set(m.x, m.assento + alto, m.z)
         b.raiz.rotation.y = m.giro
+        b.raiz.visible = false
         cena.add(b.raiz)
-        const p = { login, nome: NOMES[login] ?? login, b, m, papel, pronto: false, fase: Math.random() * 20, ritmo: 0.9 + Math.random() * 0.2, fala: 0, giro: 0, desce: 0, alvo: null, gesto: null, balao: null, vagueia: Math.random() * 9 }
+        const p = { chave: login || quem.semente, login, nome: quem.nome ?? chamado.get(login) ?? login, voz: quem.voz ?? null, b, m, papel, pronto: false, fase: Math.random() * 20, ritmo: 0.9 + Math.random() * 0.2, fala: 0, giro: 0, desce: 0, gesto: null, balao: null, vagueia: Math.random() * 9, boca: criarBoca(), placa: null, falandoDesde: 0 }
+        if (papel) {
+          p.placa = nova("div", "", p.nome)
+          p.placa.style.opacity = 0
+          $("placas").append(p.placa)
+        }
         b.pronto.then((ok) => {
+          if (p.saiu) return
           p.pronto = !!ok
+          b.raiz.visible = !!ok
           p.clipe = ["sentado_quieto", "sentado"].find((n) => b.tem(n)) ?? "parado"
           b.acao(p.clipe, { transicao: 0 })
+          carregamento.chegou(p.nome)
         })
         gente.push(p)
         return p
       }
-      const elenco = Object.fromEntries(Object.entries(MESA).map(([papel, login]) => [papel, sentar(login, M[papel], { papel, escala: papel === "paciente" ? 1.85 : 2.05 })]))
+      function levantar(p) {
+        p.saiu = true
+        gente.splice(gente.indexOf(p), 1)
+        p.balao?.remove()
+        p.placa?.remove()
+        cena.remove(p.b.raiz)
+        p.b.descartar?.()
+      }
+      const elenco = { comentarista_1: null, apresentador: null, comentarista_2: null, paciente: null }
+      /** Someone in a role's seat (null empties it); the same person stays as they are. */
+      async function porNoPapel(papel, quem) {
+        const chave = quem ? quem.login || quem.semente : null
+        if (quem?.login) await verLooks([quem.login])
+        const atual = elenco[papel]
+        if ((atual?.chave ?? null) === chave) {
+          if (atual && quem) { atual.voz = quem.voz ?? atual.voz; if (quem.nome) nomear(atual, quem.nome) }
+          return
+        }
+        if (atual) levantar(atual)
+        elenco[papel] = null
+        if (!quem) return
+        // one body each: whoever takes a seat leaves the wings
+        const naAla = gente.find((p) => p.chave === chave && !p.papel)
+        if (naAla) levantar(naAla)
+        elenco[papel] = sentar(quem, M[papel], papel)
+      }
+      function nomear(p, nome) {
+        p.nome = nome
+        if (p.placa) p.placa.textContent = nome
+      }
       const lugares = Object.values(M).filter((m) => m.tipo === "plateia").sort((a, b) => a.fila - b.fila || Math.abs(a.x) - Math.abs(b.x))
-      PLATEIA.forEach((login, i) => lugares[i] && sentar(login, lugares[i]))
+      const MAX_ALA = 12
+      function acomodar(login) {
+        if (gente.some((p) => p.chave === login) || gente.filter((p) => !p.papel).length >= MAX_ALA) return
+        const m = lugares.find((l) => !gente.some((p) => p.m === l))
+        if (m) sentar({ login }, m)
+      }
+      carregamento.passo("Chamando a torcida", 0.5)
+      await verLooks([...Object.values(MESA), ...PLATEIA])
+      for (const [papel, login] of Object.entries(MESA)) await porNoPapel(papel, { login })
+      PLATEIA.forEach(acomodar)
       const cabeca = (p, v) => p.b.osso("cabeca", v) ?? v.set(p.m.x, p.m.assento + 0.8, p.m.z)
+
+      // the Discord call: who's in it, their voices
+      const call = DEMO ? null : ouvirCall({ demo: false })
+      /** The desk: the logins picked in the dock, the seats left empty for whoever is in the call. */
+      let arrumando = Promise.resolve()
+      function arrumarBancada() {
+        if (DEMO && !sessao.bancada.mudou) return
+        arrumando = arrumando.then(async () => {
+          const daCall = (call?.membros ?? []).filter((m) => m.login !== "muanlartins" && m.login !== elenco.paciente?.login)
+          const voz = (login) => (call?.membros ?? []).find((m) => m.login === login)?.id ?? null
+          const fixos = ["comentarista_1", "comentarista_2"].map((p) => sessao.bancada[p])
+          const livres = daCall.filter((m) => !fixos.includes(m.login))
+          // whoever already sits stays in their seat
+          const papeis = ["comentarista_1", "comentarista_2"]
+          const vagas = {}
+          papeis.forEach((p, i) => {
+            if (fixos[i]) return
+            const k = livres.findIndex((m) => elenco[p] && (m.login || `d${String(m.id).slice(-16)}`) === elenco[p].chave)
+            if (k >= 0) vagas[p] = livres.splice(k, 1)[0]
+          })
+          for (const [i, p] of papeis.entries()) {
+            if (fixos[i]) await porNoPapel(p, { login: fixos[i], voz: voz(fixos[i]) })
+            else {
+              const m = vagas[p] ?? livres.shift()
+              await porNoPapel(p, m ? { login: m.login || undefined, semente: `d${String(m.id).slice(-16)}`, nome: m.nome, voz: m.id } : null)
+            }
+          }
+          if (elenco.apresentador) elenco.apresentador.voz = voz("muanlartins")
+          if (elenco.paciente) elenco.paciente.voz = voz(elenco.paciente.login)
+        }).catch((e) => console.warn("bancada", e))
+      }
+      call?.aoMudar(arrumarBancada)
 
       const falando = () => gente.find((p) => performance.now() < p.fala)
       /** A line of someone's (the chat's, on the live): a balloon, their mouth moving, everyone turned to them. */
-      function falar(p, texto, seg = 2 + texto.length * 0.045) {
-        for (const q of gente) { q.balao?.remove(); q.balao = null; q.fala = 0 }
-        const el = nova("div", "balao")
-        el.append(nova("b", "", p.nome), texto)
+      function falar(p, texto, seg = 2 + texto.length * 0.045, emotes = null) {
+        if (!p) return
+        for (const q of gente) if (q.balao) { q.balao.remove(); q.balao = null; q.fala = 0 }
+        const el = nova("div", "balao"), corpo = nova("span")
+        encherBalao(corpo, texto, emotes, { max: 110 })
+        el.append(nova("b", "", p.nome), corpo)
         $("baloes").append(el)
         p.balao = el
+        p.balaoEm = performance.now()
         p.fala = performance.now() + seg * 1000
       }
+      // the chat: whoever holds a seat, or sits on the wings, says it from there; three lines wait, each readable
+      const filaDeFalas = []
+      async function doChat({ user, name, text, emotes, quando }) {
+        chamado.set(user, name)
+        let p = gente.find((x) => x.login === user)
+        const nova = Date.now() - quando < 45000 // the chat's history comes too, when the page opens
+        if (!p) {
+          if (!nova) return
+          await verLooks([user])
+          acomodar(user)
+          p = gente.find((x) => x.login === user)
+          if (!p) return
+          await Promise.race([p.b.pronto, espera(8000)])
+        }
+        if (p.papel !== "paciente") nomear(p, name)
+        if (!nova) return
+        filaDeFalas.push({ p, text, emotes })
+        while (filaDeFalas.length > 3) filaDeFalas.shift()
+      }
+      setInterval(() => {
+        if (!filaDeFalas.length || gente.some((p) => p.balao && performance.now() - p.balaoEm < 2600)) return
+        const f = filaDeFalas.shift()
+        if (gente.includes(f.p)) falar(f.p, f.text, undefined, f.emotes)
+      }, 250)
       const reagir = (nomes, seg = 2.4, quem = gente) => quem.forEach((p, i) => {
         if (p.pronto) p.gesto = { nome: nomes[i % nomes.length], de: performance.now() + Math.random() * 500, ate: performance.now() + seg * 1000 + Math.random() * 900 }
       })
-      function animar(s) {
+      function animar(s, dt) {
+        call?.passo(dt)
+        const naVoz = performance.now()
+        for (const p of gente) {
+          p.nivel = call && p.voz != null ? call.nivel(p.voz) : 0
+          if (call && p.voz != null && call.falando(p.voz)) p.fala = Math.max(p.fala, naVoz + 250)
+          p.falandoDesde = naVoz < p.fala ? p.falandoDesde || naVoz : 0
+        }
         const agora = performance.now(), quemFala = falando(), v = V(), w = V()
         for (const p of gente) {
           if (!p.pronto) continue
@@ -349,7 +570,7 @@
           if (quemFala && quemFala !== p) alvo = cabeca(quemFala, v)
           else if (fala) alvo = v.set(0.3, 1.5, 7)
           else if (Math.sin(s * 0.23 + p.vagueia) > 0.86) alvo = v.set(p.m.x * 0.3, 1.5, 6)
-          else alvo = plano.olham === "telao" ? v.set(M.telao.x, M.telao.y, M.telao.z) : plano.olham === "mesa" ? v.set(M.mesa.x, M.mesa.y, M.mesa.z) : plano.olham === "paciente" && p.papel !== "paciente" ? cabeca(elenco.paciente, v) : v.set(p.m.x * 0.2, 1.5, 7)
+          else alvo = plano.olham === "telao" ? v.set(M.telao.x, M.telao.y, M.telao.z) : plano.olham === "mesa" ? v.set(M.mesa.x, M.mesa.y, M.mesa.z) : plano.olham === "paciente" && p.papel !== "paciente" && elenco.paciente ? cabeca(elenco.paciente, v) : v.set(p.m.x * 0.2, 1.5, 7)
           cabeca(p, w)
           let a = Math.atan2(alvo.x - w.x, alvo.z - w.z) - p.m.giro
           a = Math.atan2(Math.sin(a), Math.cos(a))
@@ -358,7 +579,9 @@
           p.desce += (THREE.MathUtils.clamp(queda, -0.3, 0.32) - p.desce) * 0.06
           p.b.olhar(p.giro + Math.sin(s * 0.7 + p.fase) * 0.035, p.desce + (g ? Math.sin(s * 9 + p.fase) * 0.09 : 0) + (fala ? Math.sin(s * 5.1) * 0.035 : 0), Math.sin(s * 0.5 + p.fase) * 0.03)
           p.b.atualizar(s * p.ritmo + p.fase)
-          p.b.boca(fala ? Math.max(0, Math.sin(s * 17) * 0.5 + Math.sin(s * 11.3) * 0.4) : 0, "A")
+          // a voice moves the mouth with its loudness; a written line, as if read out
+          const { abre, vogal } = p.boca.atualizar(dt, p.nivel || (fala && !(call && p.voz != null) ? Math.max(0, 0.35 + Math.sin(s * 17) * 0.4 + Math.sin(s * 11.3) * 0.3) : 0))
+          p.b.boca(abre, vogal)
         }
       }
 
@@ -366,7 +589,7 @@
       const T = M.telao, P = M.paciente, X = M.negatoscopio
       const PLANOS = {
         alto: { de: V(-5.6, 6.0, 9.6), para: V(0.4, 1.5, -1.4), fov: 40, olham: "camera", escuro: 0.15 },
-        geral: { de: V(0, 3.2, 10.1), para: V(0, 2.2, -1.6), fov: 40.5, olham: "camera", escuro: 0 },
+        geral: { de: V(0, 3.0, 9.2), para: V(0, 2.12, -1.6), fov: 39, olham: "camera", escuro: 0 },
         bancada: { de: V(-0.85, 1.95, 2.7), para: V(-1.3, 1.5, -2.4), fov: 37, olham: "camera", escuro: 0, abre: 1.1 },
         paciente: { de: V(1.75, 1.72, 2.5), para: V(2.75, 1.42, -0.9), fov: 34, olham: "paciente", escuro: 0.1, abre: 0.9 },
         negatoscopio: { de: V(2.85, 1.75, 1.35), para: V(4.02, 1.62, -1.7), fov: 34, olham: "paciente", escuro: 0.75, abre: 0 },
@@ -378,13 +601,20 @@
       let plano = PLANOS.alto, nomePlano = "alto"
       const cam = { de: plano.de.clone(), para: plano.para.clone(), fov: plano.fov, abre: 0, escuro: 0.15 }
       let viagem = null
+      let comRaioX = false, desvio = 0, comFicha = false, repetir = null, auto = false, desdePlano = 0
       function ir(nome, seg = 1.8) {
+        if (nome === "lado" && aberto) {
+          // from the end of the pitch where the patient is
+          const lado = Math.sign(mesa.pecas[paciente]?.g.getWorldPosition(V()).x - M.mesa.x) || 1
+          PLANOS.lado.de.x = 2.35 * lado
+          PLANOS.lado.para.x = 0.62 * lado
+        }
+        desdePlano = performance.now()
         if (cheio && nome !== "telao") encher(false)
         plano = PLANOS[nome]
         nomePlano = nome
         viagem = seg > 0 ? { de: cam.de.clone(), para: cam.para.clone(), fov: cam.fov, abre: cam.abre, escuro: cam.escuro, desde: performance.now(), dur: seg * 1000 } : null
         if (seg > 0.6) som(SONS.corte)
-        pintarMesaDeCorte()
         return espera(seg * 1000)
       }
       const suave = (k) => k * k * k * (k * (k * 6 - 15) + 10)
@@ -393,54 +623,126 @@
       function encher(sim) {
         cheio = sim
         palco.classList.toggle("cheio", sim)
-        if (!sim) riscar([])
+        if (!sim) { riscar([]); desenhar([]) }
       }
       async function telaCheia() {
         await ir("telao", 1.7)
-        if (nomePlano === "telao") encher(true)
+        if (nomePlano === "telao" && aberto) encher(true)
+      }
+      /** The automatic cut: to whoever talks at the desk or in the chair, back to the wide once they've stopped. */
+      function cortar(agora) {
+        if (!auto || viagem || agora - desdePlano < 5500) return
+        const p = gente.filter((x) => x.papel && x.falandoDesde && agora - x.falandoDesde > 700).sort((a, b) => b.falandoDesde - a.falandoDesde)[0]
+        const quer = !p ? "geral" : p.papel === "paciente" ? "paciente" : "bancada"
+        if (quer !== nomePlano) ir(quer, 1.7)
       }
 
       // ---------- the replay ----------
       const ponte = () => quadro.contentWindow?.__rlr ?? null
       let aberto = null, ex = null
+      const nomes = criarNomes($("crachas"), $("linhas"))
+      /** Whose each car is: what the dock said, else aliados.json and the draw's nicks, else a name of the chat's in it. */
+      function deQuem(jogo) {
+        if (jogo in sessao.nomes) return sessao.nomes[jogo] || null
+        if (DEMO) return nomesCarros.includes(jogo) ? jogo.toLowerCase() : null
+        return quemE(jogo) ?? [...new Set([...naLive(), ...chamado.keys()])].find((l) => ehDele(jogo, l, chamado.get(l) ?? l)) ?? (ehDele(jogo, "muanlartins", "muanlartins") ? "muanlartins" : null)
+      }
+      let carros = [] // [{ jogo, login, nome, time }]
+      function batizar() {
+        carros = aberto.cars.map((c, i) => {
+          const jogo = carros[i]?.de === aberto ? carros[i].jogo : c.name, login = deQuem(jogo)
+          return { de: aberto, jogo, login, nome: login ? (chamado.get(login) ?? login) : jogo, time: c.team }
+        })
+        ponte().rename?.(carros.map((c) => c.nome))
+        carros.forEach((c, i) => nomes.nomear(i, c.nome))
+        verLooks(carros.map((c) => c.login)).then(() =>
+          carros.forEach((c, i) => {
+            const de = aberto
+            if (!c.login) return nomes.cara(i, null)
+            bolaDe(lookDe(looks.get(c.login) ?? null, c.login)).then((mapa) => mapa && de === aberto && carros[i].login === c.login && nomes.cara(i, Bolinha.disco(mapa, 64)))
+          }),
+        )
+      }
       function receber(p) {
         aberto = p.replay
+        abrindo = null
+        carros = []
+        repetir = null
+        golVisto = p.playback.time
         paciente = Math.min(paciente, aberto.cars.length - 1)
         mesa.abrir(aberto)
-        for (const c of aberto.cars) {
-          if (!c.cracha) {
-            c.cracha = nova("div", "", c.name)
-            c.cracha.style.setProperty("--c", `#${CORES[c.team].getHexString(THREE.LinearSRGBColorSpace)}`)
-          }
-        }
-        $("crachas").replaceChildren(...aberto.cars.map((c) => c.cracha))
+        nomes.por(aberto.cars.map((c) => ({ nome: c.name, cor: `#${CORES[c.team].getHexString(THREE.LinearSRGBColorSpace)}` })))
+        batizar()
         atender(paciente)
         texRlr?.dispose()
         texRlr = null
-        pintarMesaDeCorte()
+        if (sessao.t != null && !DEMO) p.playback.seek(sessao.t)
+        olharPor(sessao.camera)
       }
       /** The patient: whose match is being looked at. */
       function atender(n) {
-        paciente = n
-        const c = aberto.cars[n]
+        paciente = sessao.paciente = n
+        const c = carros[n]
         ex = exames(aberto, n)
         mesa.porCalor(calor(aberto, n))
         mesa.estado.foco = n
-        aberto.cars.forEach((x, i) => x.cracha.classList.toggle("foco", i === n))
-        elenco.paciente.nome = c.name
-        $("fi-nome").textContent = c.name
-        $("ab-paciente").textContent = `Paciente do dia: ${c.name}`
-        $("fi-queixa").textContent = QUEIXA
+        nomes.focar(n)
+        const quem = c.login ? { login: c.login, nome: c.nome } : { semente: `n${[...c.jogo].reduce((a, x) => (a * 31 + x.codePointAt(0)) >>> 0, 7)}`, nome: c.nome }
+        if (!DEMO || elenco.paciente?.login !== quem.login) porNoPapel("paciente", quem).then(arrumarBancada)
+        else nomear(elenco.paciente, c.nome)
+        $("fi-nome").textContent = c.nome
+        $("ab-paciente").textContent = `Paciente do dia: ${c.nome}`
+        $("fi-queixa").textContent = sessao.queixa
+        $("fi-queixa").parentElement.style.display = sessao.queixa ? "" : "none"
         const lista = [["Boost médio", ex.boost], ["Tempo sem boost", ex.seco, "%"], ["Velocidade média", ex.velocidade, "km/h"], ["Supersônico", ex.supersonico, "%"], ["Mais perto da bola", ex.primeiro, "% do tempo"], ["Último do time", ex.ultimo, "% do tempo"], ["Toques na bola", ex.toques], ["Demolido", ex.demolido, ex.demolido === 1 ? "vez" : "vezes"]]
         $("fi-exames").replaceChildren(...lista.map(([n2, v, u]) => {
-          const d = nova("div", "exame"), b = nova("b", "", v)
+          const d = nova("div", `exame${comFicha ? " on" : ""}`), b = nova("b", "", v)
           d.append(nova("span", "", n2), b)
           if (u) b.append(nova("small", "", u))
           return d
         }))
-        pintarChapa(c.name, ex)
+        pintarChapa(c.nome, ex)
+        if (sessao.camera === "paciente" || sessao.camera === "atras") olharPor(sessao.camera)
+        salvarSessao()
+      }
+      /** How RLR looks at the match. */
+      function olharPor(modo) {
+        sessao.camera = modo
+        ponte()?.setView(modo === "paciente" ? { kind: "player", car: paciente, ballCam: "theirs" } : modo === "atras" ? { kind: "player", car: paciente, ballCam: "on" } : { kind: modo })
+      }
+      let abrindo = null, erroReplay = "", golVisto = 0
+      /** Opens a match kept by the dock. */
+      async function abrirReplay(id, desde = null) {
+        const r = await lerReplay(id).catch(() => null)
+        if (!r) return void (erroReplay = "Não achei esse replay guardado. Abra o arquivo de novo.")
+        const w = quadro.contentWindow
+        for (let i = 0; i < 200 && !w.__rlrOpen; i++) await espera(100)
+        if (!w.__rlrOpen) return void (erroReplay = "O RLR não carregou dentro da sala.")
+        encher(false)
+        sessao.t = desde
+        abrindo = id
+        erroReplay = ""
+        // a demo's names are for its own match
+        w.history.replaceState(null, "", "?ponte=1")
+        w.__rlrOpen(r.bytes, r.nome)
+        const velho = aberto
+        for (let i = 0; i < 400 && abrindo === id && !w.__rlrError; i++) await espera(100)
+        if (abrindo !== id) {
+          if (sessao.replay?.id !== id) sessao.carimbos = []
+          sessao.replay = { id, nome: r.nome }
+          noTelao = true
+          mostrar("tempo", true)
+          atender(paciente)
+          salvarSessao()
+          return true
+        }
+        abrindo = null
+        erroReplay = `Esse replay não abriu${w.__rlrError ? `: ${w.__rlrError}` : "."}`
+        if (velho) aberto = null // RLR let go of the other one too
+        return false
       }
       async function mostrarFicha(sim) {
+        comFicha = sim
         $("ficha").classList.toggle("fora", !sim)
         const todos = [...$("fi-exames").children]
         if (!sim) return void todos.forEach((e) => e.classList.remove("on"))
@@ -456,16 +758,13 @@
         if (t) $("legenda").textContent = t
         mostrar("legenda", !!t)
       }
-      let comRaioX = false, desvio = 0
       function porRaioX(sim) {
         comRaioX = sim
         mesa.estado.alvoLinhas = sim ? 1 : 0
         mostrar("raiox", sim)
-        pintarMesaDeCorte()
       }
       function porCalor(sim) {
         mesa.estado.alvoCalor = sim ? 1 : 0
-        pintarMesaDeCorte()
       }
       let ultimoRx = 0
       function pintarRaioX(t, agora) {
@@ -477,18 +776,21 @@
           const l = nova("div", `linha${o.k === paciente ? " foco" : ""}`)
           l.style.setProperty("--c", `#${CORES[o.time].getHexString(THREE.LinearSRGBColorSpace)}`)
           const n = nova("span", "n"), b = nova("span", "barra"), i = nova("i")
-          n.append(nova("i"), aberto.cars[o.k].name)
+          n.append(nova("i"), carros[o.k].nome)
           i.style.width = `${o.boost}%`
           b.append(i)
           l.append(n, nova("span", "d", `${o.homem}º · ${Math.round(o.dist)} m`), b, nova("span", "e", `${o.boost} boost · ${o.kmh} km/h`))
           return l
         }))
       }
-      function placar(t) {
-        const g = aberto.goals.filter((x) => x.time <= t).at(-1), s = g ? g.score : [0, 0]
+      const placarEm = (t) => aberto.goals.filter((x) => x.time <= t).at(-1)?.score ?? [0, 0]
+      function relogioDoJogo(t) {
         let a = 0, b = aberto.times.length - 1
         while (b - a > 1) { const m = (a + b) >> 1; if (aberto.times[m] <= t) a = m; else b = m }
-        const r = Math.max(0, Math.ceil(aberto.clock[a]))
+        return Math.max(0, Math.ceil(aberto.clock[a]))
+      }
+      function placar(t) {
+        const s = placarEm(t), r = relogioDoJogo(t)
         const txt = `${s[0]}|${s[1]}|${r}|${ponte()?.playback.playing}`
         if (txt === placar.antes) return
         placar.antes = txt
@@ -526,6 +828,26 @@
           return e
         }))
       }
+      /** What Luan draws in the dock, over RLR's picture (`pontos` 0…1 across it). */
+      let riscosDaMao = []
+      function desenhar(lista) {
+        riscosDaMao = lista
+        const ns = "http://www.w3.org/2000/svg"
+        $("mao").replaceChildren(...lista.map((r) => {
+          const e = document.createElementNS(ns, r.tipo === "circulo" ? "ellipse" : "path"), p = r.pontos.map(([x, y]) => [x * 1920, y * 1080]), a = p[0], b = p.at(-1)
+          if (r.tipo === "circulo") for (const [k, v] of Object.entries({ cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2, rx: Math.abs(b[0] - a[0]) / 2, ry: Math.abs(b[1] - a[1]) / 2 })) e.setAttribute(k, v)
+          else {
+            let d = p.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join("")
+            if (r.tipo === "seta") {
+              const an = Math.atan2(b[1] - a[1], b[0] - a[0])
+              for (const s of [-0.5, 0.5]) d += `M${b[0]} ${b[1]}L${b[0] - Math.cos(an + s) * 36} ${b[1] - Math.sin(an + s) * 36}`
+            }
+            e.setAttribute("d", d)
+          }
+          e.style.cssText = `stroke: ${r.cor}; animation: none; stroke-dasharray: none`
+          return e
+        }))
+      }
       /** The patient circled and, with the ball in the picture, an arrow to it. */
       function marcarLance() {
         const t = ponte().playback.time
@@ -542,13 +864,11 @@
       }
 
       // ---------- the stamps ----------
-      const CARIMBOS = [
-        ["Golaço", "#0a7a4b"], ["Rotação?\nNunca vi", "#b53031"], ["Culpa do\nparceiro", "#002fa7"], ["Foi o lag", "#6a3fb5"], ["Boost\npra quê?", "#c45a00"],
-        ["Caso grave", "#b53031"], ["Alta médica", "#0a7a4b"], ["Volta pro\ntreino", "#c45a00"],
-      ]
-      async function carimbar(i, seg = 3.6) {
-        const [texto, cor] = CARIMBOS[i], el = $("carimbo"), d = el.firstElementChild
+      let batida = 0
+      async function carimbar(qual, seg = 3.6) {
+        const [texto, cor] = typeof qual === "number" ? CARIMBOS[qual] : [qual, "#b53031"], i = qual, minha = ++batida, el = $("carimbo"), d = el.firstElementChild
         d.replaceChildren(nova("small", "", "Veredito"), texto)
+        d.style.fontSize = `${Math.min(128, 1500 / Math.max(...texto.split("\n").map((x) => x.length)))}px`
         el.style.setProperty("--c", cor)
         el.style.setProperty("--l", `${d.offsetWidth + 56}px`)
         el.style.setProperty("--a", `${d.offsetHeight + 52}px`)
@@ -561,9 +881,12 @@
         void palco.offsetWidth
         palco.classList.add("treme")
         clarao = 0.35
+        sessao.carimbos = [...sessao.carimbos, [texto, cor]].slice(-3)
+        if (ex) pintarChapa(carros[paciente].nome, ex)
+        salvarSessao()
         reagir(i === 0 || i === 6 ? ["feliz"] : ["surpresa", "feliz"], 3)
         await espera(seg * 1000)
-        if (d.lastChild.data === texto) el.className = "sai"
+        if (minha === batida) el.className = "sai"
       }
       let clarao = 0
 
@@ -574,11 +897,27 @@
         requestAnimationFrame(quadroDaCena)
         const agora = performance.now(), dt = Math.min(0.1, (agora - antes) / 1000)
         antes = agora
+        if (!ar.sim) return
+        trabalhar(2) // the heads on the plates, baked a little at a time
         s += dt
         quadros++
         const p = ponte()
         if (p && p.replay !== aberto) receber(p)
         const t = p?.playback.time ?? 0
+        if (p && repetir && p.playback.playing && (t > repetir.ate || t < repetir.de - 1)) p.playback.seek(repetir.de)
+        if (aberto && p) {
+          // a goal as it plays: the wings up, a flash
+          if (p.playback.playing && t > golVisto && t - golVisto < 0.6 && aberto.goals.some((g) => g.time > golVisto && g.time <= t)) {
+            reagir(["feliz", "surpresa"], 3)
+            som(SONS.gol)
+            clarao = 0.22
+          }
+          golVisto = t
+          if (p.playback.playing && riscosDaMao.length) desenhar([])
+          if (p.playback.playing && !rodada && $("tracos").firstChild) riscar([])
+        }
+        cortar(agora)
+        clima3(nomePlano === "telao" && p && !p.playback.playing && noTelao ? "pausa" : plano.escuro > 0.6 ? "analise" : "estudio")
 
         // the camera: from shot to shot, never quite still
         const k = viagem ? Math.min(1, (agora - viagem.desde) / viagem.dur) : 1, e = suave(k), A = viagem ?? cam
@@ -608,25 +947,29 @@
           pintarRaioX(t, agora)
           placar(t)
           const naMesa = ["mesa", "cima", "lado"].includes(nomePlano) && !viagem && mesa.estado.calor < 0.3
-          const postos = []
-          mesa.pecas.forEach((c, n) => {
-            const el = aberto.cars[n].cracha
-            const on = naMesa && c.vivo
-            el.style.opacity = on ? 1 : 0
-            if (!on) return
-            c.g.getWorldPosition(vv).add(dir.set(0, 0.15, 0)).project(camera)
-            c.posto = { el, x: (vv.x + 1) * 960, y: (1 - vv.y) * 540, l: (el.largura ??= el.offsetWidth) }
-            postos.push(c.posto)
-          })
-          // names over each other step up, the nearest to the camera staying put
-          postos.sort((a, b) => b.y - a.y).forEach((a, i) => {
-            for (const b of postos.slice(0, i)) if (Math.abs(a.x - b.x) < (a.l + b.l) / 2 + 6 && a.y > b.y - 38) a.y = b.y - 38
-            a.el.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%)`
-          })
+          // with a piece moved, the others step back
+          const mexida = mesa.pecas.some((c) => c.movida)
+          nomes.atualizar(mesa.pecas.map((c) => {
+            c.g.getWorldPosition(vv).project(camera)
+            return { x: (vv.x + 1) * 960, y: (1 - vv.y) * 540, vivo: naMesa && c.vivo, forca: mexida && !c.movida ? 0.4 : 1 }
+          }), dt, mesa.bola.visible ? { x: (mesa.bola.getWorldPosition(vv).project(camera).x + 1) * 960, y: (1 - vv.y) * 540 } : null)
         }
-        animar(s)
+        animar(s, dt)
+        // the desk's names, on its close shots
+        for (const q of gente) {
+          if (!q.placa) continue
+          const sim = !viagem && ((nomePlano === "bancada" && q.papel !== "paciente") || (nomePlano === "paciente" && q.papel === "paciente"))
+          q.placa.style.opacity = sim ? 1 : 0
+          if (!sim) continue
+          // under the person on screen, on the front of the desk
+          const px = (cabeca(q, vv).project(camera).x + 1) * 960
+          vv.set(q.m.x, q.papel === "paciente" ? q.m.piso + 0.12 : 0.98, q.m.z).add(dir.set(Math.sin(q.m.giro), 0, Math.cos(q.m.giro)).multiplyScalar(q.papel === "paciente" ? 0.5 : 1.02)).project(camera)
+          q.placa.style.transform = `translate(${Math.max(110, Math.min(1810, px))}px, ${Math.min(1010, (1 - vv.y) * 540)}px) translate(-50%, 0)`
+        }
         for (const q of gente) {
           if (!q.balao) continue
+          if (cheio) { q.balao.style.opacity = 0; continue }
+          q.balao.style.opacity = 1
           if (agora > q.fala) { q.balao.remove(); q.balao = null; continue }
           cabeca(q, vv).add(dir.set(0, 0.7, 0)).project(camera)
           const l = q.balao.offsetWidth, a = q.balao.offsetHeight
@@ -638,8 +981,11 @@
         if (!cheio) cheioDesde = agora
         const fonte = p && quadro.contentDocument?.querySelector("canvas")
         if (fonte?.width && noTelao) {
-          if (!texRlr || texRlr.image !== fonte) {
+          // a canvas that changed size needs a new texture: the old one's room on the GPU is fixed (a black wall)
+          if (!texRlr || texRlr.image !== fonte || texRlr.tamanho !== `${fonte.width}x${fonte.height}`) {
+            texRlr?.dispose()
             texRlr = new THREE.Texture(fonte)
+            texRlr.tamanho = `${fonte.width}x${fonte.height}`
             texRlr.colorSpace = THREE.NoColorSpace
             texRlr.generateMipmaps = false
             texRlr.minFilter = THREE.LinearFilter
@@ -663,9 +1009,9 @@
       let cheioDesde = 0, noTelao = false
 
       // ---------- the programme ----------
-      let rodada = 0
+      let rodada = 0, rodadas = 0 // the programme running, 0 for none
       async function programa() {
-        const minha = ++rodada
+        const minha = (rodada = ++rodadas)
         const vale = () => {
           if (minha !== rodada) throw 0
         }
@@ -683,6 +1029,7 @@
           porCalor(false)
           legenda("")
           riscar([])
+          desenhar([])
           for (const id of ["ficha", "raiox", "abertura", "tempo"]) mostrar(id, false)
           mesa.pecas.forEach((_, i) => mesa.mover(i, null))
           $("carimbo").className = ""
@@ -746,7 +1093,7 @@
           mesa.estado.alvoRastros = 0
           ir("lado", 1.8)
           await w(1.4)
-          legenda(`${c.name} tinha que ir na bola`)
+          legenda(`${carros[paciente].nome} tinha que ir na bola`)
           const de = { x: eu.real.x, z: eu.real.z }
           for (let i = 0; i <= 40; i++) {
             const k = suave(i / 40)
@@ -759,7 +1106,7 @@
           ir("cima", 1.8)
           porCalor(true)
           await w(1.4)
-          legenda(`Por onde ${c.name} andou na partida`)
+          legenda(`Por onde ${carros[paciente].nome} andou na partida`)
           await w(5)
           legenda("")
           ir("bancada", 2)
@@ -779,116 +1126,268 @@
           if (e) throw e
         }
         window.__fim = true
+        if (minha === rodada) rodada = 0
       }
 
-      // ---------- the controls (the demo's; the live's go to the Sala dock) ----------
-      const corte = $("mesa-de-corte")
-      function pintarMesaDeCorte() {
-        if (corte.hidden || !aberto) return
-        const p = ponte(), bot = (t, fn, on) => {
-          const b = nova("button", on ? "on" : "", t)
-          b.onclick = () => { rodada++; fn(); b.blur(); pintarMesaDeCorte() }
-          return b
-        }
-        const g = (...x) => {
-          const d = nova("div", "g")
-          d.append(...x)
-          return d
-        }
-        const escolha = (nome, itens, fn, sel) => {
-          const e = nova("select")
-          e.setAttribute("aria-label", nome)
-          e.append(...itens.map(([v, t]) => new Option(t, v, false, v === sel)))
-          e.onchange = () => { rodada++; fn(Number(e.value)); e.blur() }
-          return e
-        }
-        const barra = nova("input")
-        Object.assign(barra, { type: "range", min: aberto.times[0], max: aberto.times.at(-1), step: 0.05, value: p.playback.time })
-        barra.setAttribute("aria-label", "Tempo do replay")
-        barra.oninput = () => { rodada++; p.playback.seek(Number(barra.value)) }
-        corte.barra = barra
-        const limpo = (nome) => { for (const id of ["ficha", "abertura"]) mostrar(id, false); legenda(""); noTelao = true; mostrar("tempo", true); return ir(nome) }
-        const arquivo = nova("input")
-        Object.assign(arquivo, { type: "file", accept: ".replay", hidden: true, onchange: () => arquivo.files[0] && abrirArquivo(arquivo.files[0]) })
-        corte.replaceChildren(
-          bot("▶ Programa inteiro", programa),
-          g(bot("Geral", () => limpo("geral"), nomePlano === "geral"), bot("Bancada", () => limpo("bancada"), nomePlano === "bancada"),
-            bot("Paciente", () => { limpo("paciente"); mostrarFicha(true) }, nomePlano === "paciente"), bot("Negatoscópio", () => limpo("negatoscopio"), nomePlano === "negatoscopio"),
-            bot("Telão", () => { limpo("telao"); telaCheia() }, nomePlano === "telao"), bot("Mesa", () => limpo("mesa"), nomePlano === "mesa"), bot("Mesa de lado", () => limpo("lado"), nomePlano === "lado"), bot("Mesa de cima", () => limpo("cima"), nomePlano === "cima")),
-          g(bot("Raio-X", () => porRaioX(!comRaioX), comRaioX), bot("Calor", () => porCalor(mesa.estado.alvoCalor < 0.5), mesa.estado.alvoCalor > 0.5), bot("Rastros", () => (mesa.estado.alvoRastros = mesa.estado.alvoRastros > 0.5 ? 0 : 1), mesa.estado.alvoRastros > 0.5), bot("Desfazer peças", () => mesa.pecas.forEach((_, i) => mesa.mover(i, null)))),
-          g(bot(p.playback.playing ? "❚❚" : "►", () => { riscar([]); p.playback.set({ playing: !p.playback.playing }) }), barra, bot("0,5×", () => p.playback.set({ speed: p.playback.speed === 0.5 ? 1 : 0.5 }), p.playback.speed === 0.5), bot("Riscar o lance", marcarLance)),
-          escolha("Ir para um gol", [[-1, "Ir pro gol…"], ...aberto.goals.map((x, i) => [i, `Gol ${x.score.join("–")}`])], (i) => i >= 0 && p.playback.seek(aberto.goals[i].time - 6), -1),
-          escolha("Paciente", aberto.cars.map((c, i) => [i, `Paciente: ${c.name}`]), atender, paciente),
-          escolha("Carimbo", [[-1, "Carimbar…"], ...CARIMBOS.map(([t], i) => [i, t.replace("\n", " ")])], (i) => { if (i >= 0) carimbar(i); pintarMesaDeCorte() }, -1),
-          bot("Abrir replay", () => arquivo.click()), arquivo, nova("span", "", "H esconde"),
-        )
+      // the Sala dock turns to this scene's tab when it comes on
+      const entrou = (sim) => sim && guardar("sala:cena", { cena: "analise", em: Date.now() })
+      if (!DEMO) { aoMudarAr.add(entrou); entrou(ar.sim) }
+
+      // ---------- the commands ----------
+      const NA_MESA = ["mesa", "cima", "lado"]
+      const tocar = (sim, extra = {}) => ponte()?.playback.set({ playing: sim, ...extra })
+      const semReplay = (fn) => (c) => aberto && ponte() && fn(c)
+      /** What the dock's `analise:comando` can ask, by its `acao`. */
+      const ACOES = {
+        abrir: (c) => abrirReplay(c.replay).then((ok) => ok && ir("geral", 0)),
+        tocar: semReplay((c) => {
+          // played to the end: from the top
+          if (c.sim && ponte().playback.time >= ponte().playback.end - 0.1) ponte().playback.seek(ponte().playback.start)
+          tocar(!!c.sim)
+        }),
+        velocidade: semReplay((c) => ponte().playback.set({ speed: Math.min(2, Math.max(0.1, Number(c.v) || 1)) })),
+        pular: semReplay((c) => {
+          repetir = null
+          if (Math.abs(c.s) < 1) tocar(false)
+          golVisto = Infinity
+          riscar([])
+          desenhar([])
+          ponte().playback.seek(ponte().playback.time + Number(c.s))
+        }),
+        buscar: semReplay((c) => {
+          repetir = null
+          golVisto = Infinity
+          riscar([])
+          desenhar([])
+          ponte().playback.seek(Number(c.t))
+        }),
+        gol: semReplay((c) => {
+          const g = aberto.goals[c.i]
+          if (!g) return
+          repetir = null
+          riscar([])
+          desenhar([])
+          ponte().playback.seek(g.time - 7)
+          tocar(true, { speed: 1 })
+        }),
+        repetir: semReplay((c) => {
+          const t = ponte().playback.time
+          repetir = c.sim ? { de: Math.max(ponte().playback.start, t - 4), ate: Math.min(ponte().playback.end - 0.2, t + 2) } : null
+          if (repetir) { ponte().playback.seek(repetir.de); tocar(true) }
+        }),
+        plano: (c) => {
+          auto = c.nome === "auto"
+          if (auto) return void (desdePlano = 0)
+          if (!PLANOS[c.nome]) return
+          if (c.nome !== "paciente") mostrarFicha(false)
+          if (c.nome === "telao") telaCheia()
+          else ir(c.nome)
+        },
+        raiox: semReplay((c) => {
+          porRaioX(!!c.sim)
+          if (c.sim) porCalor(false)
+          if (c.sim && !NA_MESA.includes(nomePlano)) { auto = false; ir("mesa") }
+        }),
+        calor: semReplay((c) => {
+          porCalor(!!c.sim)
+          if (c.sim) porRaioX(false)
+          if (c.sim && !NA_MESA.includes(nomePlano)) { auto = false; ir("cima") }
+        }),
+        rastros: (c) => (mesa.estado.alvoRastros = c.sim ? 1 : 0),
+        ficha: semReplay((c) => {
+          mostrarFicha(!!c.sim)
+          if (c.sim && nomePlano !== "paciente") { auto = false; ir("paciente") }
+        }),
+        camera: semReplay((c) => { olharPor(c.modo); salvarSessao() }),
+        mover: semReplay((c) => {
+          if (!NA_MESA.includes(nomePlano)) { auto = false; ir("cima") }
+          mesa.mover(c.n, { x: Number(c.x) || 0, z: Number(c.z) || 0 })
+        }),
+        desfazer: () => mesa.pecas.forEach((_, i) => mesa.mover(i, null)),
+        prepararrisco: semReplay(() => { auto = false; tocar(false); telaCheia() }),
+        riscos: semReplay((c) => podeRiscar() && desenhar((c.lista ?? []).filter((r) => r.pontos?.length > 1 && /^#[0-9a-f]{6}$/i.test(r.cor)).slice(0, 60))),
+        marcar: semReplay(async () => { auto = false; tocar(false); if (!cheio) await telaCheia(); marcarLance() }),
+        paciente: semReplay((c) => aberto.cars[c.n] && atender(c.n)),
+        queixa: (c) => {
+          sessao.queixa = c.texto ? `“${c.texto.replace(/[“”"]/g, "")}”` : ""
+          if (aberto) atender(paciente)
+          salvarSessao()
+        },
+        carimbo: semReplay((c) => carimbar(c.texto ? String(c.texto).slice(0, 28).replace(/^(.{6,14}?) (.{4,})$/, "$1\n$2") : c.i)),
+        limparcarimbos: () => {
+          sessao.carimbos = []
+          if (ex) pintarChapa(carros[paciente].nome, ex)
+          salvarSessao()
+        },
+        nomear: semReplay((c) => {
+          if (!carros[c.n]) return
+          sessao.nomes[carros[c.n].jogo] = c.login || ""
+          verLooks([c.login]).then(() => { batizar(); atender(paciente) })
+        }),
+        bancada: (c) => {
+          sessao.bancada = { comentarista_1: c.comentarista_1 || "", comentarista_2: c.comentarista_2 || "", mudou: true }
+          arrumarBancada()
+          salvarSessao()
+        },
+        abertura: async () => {
+          auto = false
+          porRaioX(false)
+          porCalor(false)
+          mostrarFicha(false)
+          await ir("alto", 0)
+          mostrar("abertura", true)
+          ir("geral", 4.6)
+          await espera(4200)
+          mostrar("abertura", false)
+        },
+        musica: (c) => {
+          sessao.musica = Math.min(1, Math.max(0, Number(c.v) || 0))
+          musica?.volume(sessao.musica)
+          salvarSessao()
+        },
       }
-      setInterval(() => {
-        if (corte.barra && document.activeElement !== corte.barra && ponte()) corte.barra.value = ponte().playback.time
-      }, 250)
-      async function abrirArquivo(f) {
-        rodada++
-        // the demo's names are for its own match: another opens with the names it has
-        quadro.contentWindow.history.replaceState(null, "", "?ponte=1")
-        const w = quadro.contentWindow
-        w.__rlrOpen(await f.arrayBuffer(), f.name)
-        noTelao = true
-        legenda("Abrindo o replay…")
-        const velho = aberto
-        for (let i = 0; i < 150 && aberto === velho; i++) await espera(100)
-        legenda(aberto === velho ? "Esse replay não abriu" : "")
-        if (aberto === velho) setTimeout(() => legenda(""), 3000)
+      const vistos = new Set()
+      function executar(c) {
+        // one that waited more than 20 s is for a page that was closed
+        if (!c?.id || vistos.has(c.id) || !Object.hasOwn(ACOES, c.acao) || Date.now() - c.em > 20000) return
+        vistos.add(c.id)
+        if (rodada) {
+          // his hand on the controls ends the demo's programme
+          rodada = 0
+          noTelao = true
+          for (const id of ["abertura", "legenda"]) mostrar(id, false)
+          mostrar("tempo", true)
+        }
+        Promise.resolve(ACOES[c.acao](c)).catch((e) => console.error("comando", c.acao, e))
+        contar()
       }
-      addEventListener("dragover", (e) => e.preventDefault())
-      addEventListener("drop", (e) => {
-        e.preventDefault()
-        const f = [...(e.dataTransfer?.files ?? [])].find((x) => x.name.endsWith(".replay"))
-        if (f) abrirArquivo(f)
+      addEventListener("storage", (e) => {
+        if (e.key !== "analise:comando" || !e.newValue) return
+        try {
+          executar(JSON.parse(e.newValue))
+        } catch {}
       })
+      const podeRiscar = () => cheio && noTelao && !!ponte() && !ponte().playback.playing
+      const m1 = (v) => Math.round(v * 10) / 10
+      /** The scene's word for the dock. */
+      function contar() {
+        const p = ponte()?.playback
+        guardar("analise:cena", {
+          noAr: ar.sim, abrindo: !!abrindo, erro: erroReplay, replay: sessao.replay ?? (DEMO && aberto ? { id: "demo", nome: "partida da demonstração" } : null),
+          plano: nomePlano, auto, camera: sessao.camera, musica: sessao.musica, queixa: sessao.queixa.replace(/[“”]/g, ""), paciente,
+          bancada: { comentarista_1: sessao.bancada.comentarista_1 ?? "", comentarista_2: sessao.bancada.comentarista_2 ?? "" },
+          raiox: comRaioX, calor: mesa.estado.alvoCalor > 0, rastros: mesa.estado.alvoRastros > 0, ficha: comFicha, repetir: !!repetir,
+          podeRiscar: podeRiscar(), riscosDe: riscosDaMao.length,
+          ...(aberto && p ? {
+            t: p.time, tocando: p.playing, vel: p.speed, inicio: p.start, fim: p.end, relogio: relogioDoJogo(p.time), placar: placarEm(p.time),
+            gols: aberto.goals.map((g) => ({ t: g.time, time: g.team, placar: g.score })),
+            carros: carros.map(({ jogo, login, nome, time }) => ({ jogo, login, nome, time })),
+            pecas: mesa.pecas.map((c) => [m1(c.real.x), m1(c.real.z), c.vivo ? 1 : 0, ...(c.movida ? [m1(c.movida.x), m1(c.movida.z)] : [])]),
+            bola: mesa.ondeBola(),
+          } : {}),
+          em: Date.now(),
+        })
+      }
+      setInterval(() => ar.sim && contar(), 250)
+      setInterval(() => {
+        if (!ar.sim || !aberto || !ponte() || DEMO) return
+        sessao.t = ponte().playback.time
+        salvarSessao()
+      }, 3000)
+      // RLR's paused picture, small, for the dock to draw over: again when the moment or the camera changed
+      const miniatura = document.createElement("canvas")
+      miniatura.width = 960
+      miniatura.height = 540
+      let miniDe = ""
+      setInterval(() => {
+        if (!ar.sim || !podeRiscar()) return
+        const de = `${sessao.replay?.id} ${ponte().playback.time.toFixed(3)} ${sessao.camera} ${paciente}`, fonte = quadro.contentDocument?.querySelector("canvas")
+        if (de === miniDe || !fonte?.width) return
+        const g = miniatura.getContext("2d")
+        g.drawImage(fonte, 0, 0, 960, 540)
+        miniDe = de
+        guardar("analise:quadro", { img: miniatura.toDataURL("image/jpeg", 0.7), em: Date.now() })
+      }, 400)
+
+      // ---------- by hand on this page (outside OBS) ----------
       addEventListener("keydown", (e) => {
-        if (e.key.toLowerCase() === "h") corte.classList.toggle("some")
+        if (e.key.toLowerCase() === "h" && DEMO) { $("gaveta").hidden = !$("gaveta").hidden; caber() }
         if (e.key === " " && ponte() && e.target === document.body) {
           e.preventDefault()
-          rodada++
-          ponte().playback.set({ playing: !ponte().playback.playing })
-          pintarMesaDeCorte()
+          executar({ id: Math.random(), acao: "tocar", sim: !ponte().playback.playing, em: Date.now() })
         }
       })
-      // pieces moved by hand on the table (the match paused): where that car should have been
+      $("assistir").onclick = () => {
+        audio?.resume()
+        auto = false
+        programa()
+      }
+      // pieces moved on the table itself (the match paused): where that car should have been
       let presa = -1
       const ponteiro = (e) => {
-        const r = tela.getBoundingClientRect()
-        return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2)
+        const q = tela.getBoundingClientRect()
+        return new THREE.Vector2(((e.clientX - q.left) / q.width) * 2 - 1, 1 - ((e.clientY - q.top) / q.height) * 2)
       }
       tela.addEventListener("pointerdown", (e) => {
-        if (!aberto || ponte()?.playback.playing || !["mesa", "cima", "lado"].includes(nomePlano)) return
+        if (!aberto || ponte()?.playback.playing || !NA_MESA.includes(nomePlano)) return
         presa = mesa.pegar(ponteiro(e), camera)
-        if (presa >= 0) { rodada++; tela.setPointerCapture(e.pointerId) }
+        if (presa >= 0) { rodada = 0; tela.setPointerCapture(e.pointerId) }
       })
       tela.addEventListener("pointermove", (e) => {
         if (presa >= 0) mesa.mover(presa, mesa.noCampo(ponteiro(e), camera))
-        else if (aberto) tela.style.cursor = ["mesa", "cima", "lado"].includes(nomePlano) && mesa.pegar(ponteiro(e), camera) >= 0 ? "grab" : ""
+        else if (aberto) tela.style.cursor = NA_MESA.includes(nomePlano) && mesa.pegar(ponteiro(e), camera) >= 0 ? "grab" : ""
       })
       for (const n of ["pointerup", "pointercancel"]) tela.addEventListener(n, () => (presa = -1))
 
       // ---------- on the air ----------
-      const replay = params.get("replay") ?? "/amostras/demo.replay"
-      quadro.src = `${RLR}?ponte=1&replay=${encodeURIComponent(replay)}&nomes=${encodeURIComponent(nomesCarros.join(","))}`
+      const nada = () => {}
+      definirNicks(guardado("analise:nicks") ?? {})
+      await Promise.all([
+        carregarAliados().catch(nada),
+        // the nicks Luan already told the Pareamento dock whose they are
+        DEMO ? null : fetch(`${SIGMA}/pareamento`, { signal: AbortSignal.timeout(4000) }).then((x) => x.json()).then((x) => { definirNicks(x.nicks ?? {}); guardar("analise:nicks", x.nicks ?? {}) }).catch(nada),
+      ])
+      if (!DEMO) {
+        chat($("chat"), { aoFalar: doChat })
+        arrumarBancada()
+        // whoever arrives takes a chair on the wings
+        setInterval(() => {
+          if (!ar.sim) return
+          const l = naLive().filter((x) => !gente.some((p) => p.chave === x)).slice(0, 6)
+          if (l.length) verLooks(l).then(() => l.forEach(acomodar))
+        }, 20000)
+      }
+      carregamento.passo("Abrindo o replay", 0.75)
+      const deFora = params.get("replay") ?? (DEMO ? "/amostras/demo.replay" : null)
+      quadro.src = `${RLR}?ponte=1${deFora ? `&replay=${encodeURIComponent(deFora)}&nomes=${encodeURIComponent(nomesCarros.join(","))}` : ""}`
       requestAnimationFrame(quadroDaCena)
-      const limite = performance.now() + 45000
-      while (performance.now() < limite && !(aberto && gente.every((p) => p.pronto))) await espera(100)
+      if (!deFora) {
+        // the one the dock asked for while this page was closed, else the one that was open, where it was
+        const pedido = guardado("analise:abrir"), novo = pedido?.replay && pedido.em > (sessao.em ?? 0)
+        const id = novo ? pedido.replay : sessao.replay?.id
+        if (id) await Promise.race([abrirReplay(id, novo ? null : sessao.t), espera(20000)])
+      }
+      const limite = performance.now() + (deFora ? 45000 : 12000)
+      while (performance.now() < limite && !((aberto || !deFora) && gente.every((p) => p.pronto))) await espera(100)
+      await acender([cena, camera])
       async function subir() {
         await espera(400)
         $("carregando").classList.add("fora")
-        corte.hidden = !DEMO || params.has("limpo")
+        if (DEMO && !params.has("limpo")) {
+          $("gaveta").hidden = false
+          $("painel").src = "analise-painel.html"
+          caber()
+        }
         noTelao = !DEMO
-        pintarMesaDeCorte()
+        mostrar("tempo", !DEMO && !!aberto)
+        carregamento.pronta()
         window.__pronta = true
         if (params.has("medir")) return void medir()
+        auto = !DEMO
         if (DEMO && !params.has("parado")) programa()
         else ir("geral", 0)
       }
-      if (aberto) subir()
+      if (aberto || !deFora) subir()
       else $("ca-texto").textContent = "O replay não abriu"
       /** ?medir: each shot's frame rate on this machine, told to the local server (scripts/analise/servidor.py). */
       async function medir() {
@@ -909,11 +1408,15 @@
       /** ?captura's sounds, for a video rendered frame by frame (scripts/analise/video.mjs). */
       window.__som = async (de, dur) => {
         const c = new OfflineAudioContext(1, Math.ceil(dur * 48000), 48000)
+        const m = criarMusica(c, c.destination, { volume: sessao.musica })
+        m.clima("estudio", 0)
+        for (const x of registroClima) if (x.t < de + dur * 1000) m.clima(x.nome, Math.max(0, (x.t - de) / 1000))
+        m.agendar(dur)
         for (const x of window.__sons ?? []) if (x.t >= de && x.t < de + dur * 1000) SONS[x.nome](c, (x.t - de) / 1000)
         const d = (await c.startRendering()).getChannelData(0)
         return Array.from(d, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767))
       }
-      window.__analise = { ir, programa, mesa, gente, elenco, falar, carimbar, porRaioX, porCalor, telaCheia, encher, marcarLance, mostrarFicha, ponte, cam, PLANOS, atender, telao: (v) => (noTelao = v), custo: () => ({ custo, quadros, tri: desenho.renderer.info.render.triangles }) }
+      window.__analise = { doChat, executar, ACOES, sessao, call, estado: () => guardado("analise:cena"), ir, programa, mesa, gente, elenco, falar, carimbar, porRaioX, porCalor, telaCheia, encher, marcarLance, mostrarFicha, ponte, cam, PLANOS, atender, telao: (v) => (noTelao = v), custo: () => ({ custo, quadros, tri: desenho.renderer.info.render.triangles }) }
     </script>
   </body>
 </html>

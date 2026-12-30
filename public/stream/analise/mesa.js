@@ -389,6 +389,9 @@ export async function montarMesa({ x, y, z, largura, fundo }, modelos) {
       plano.constant = -grupo.position.y
       return raio.ray.intersectPlane(plano, v) ? grupo.worldToLocal(v.clone()) : null
     },
+    /** The ball on the pitch, [x, z] in metres, or null. */
+    bola,
+    ondeBola: () => (r && bola.visible ? [Math.round(bola.position.x * 10) / 10, Math.round(bola.position.z * 10) / 10] : null),
     raioX() {
       const { g, mats } = carro("octane", cruda("#bfe0ff"), true)
       for (const m of mats) { m.uniforms.uGas.value = 0.34; m.side = THREE.DoubleSide }
