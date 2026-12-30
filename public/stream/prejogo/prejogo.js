@@ -289,7 +289,10 @@ function cenaAbertura(D) {
   })
   const agora = new Date(Date.parse(s.em) || Date.now())
   const brt = new Date(agora.getTime() - 3 * 3600e3)
-  const formato = [`${s.times.length} times`, `${s.formato.tam}v${s.formato.tam}`, (s.formato.melhorDe ?? 1) > 1 ? `MD${s.formato.melhorDe}` : null].filter(Boolean).join(" · ")
+  // A rodízio's people are its first teams, of one; its pairs are made for the matches.
+  const deles = s.times.filter((t) => !t.dupla)
+  const rodizio = s.formato.estilo === "rodizio"
+  const formato = [rodizio ? `Rodízio, ${deles.length} jogadores` : `${deles.length} times`, `${s.formato.tam}v${s.formato.tam}`, (s.formato.melhorDe ?? 1) > 1 ? `MD${s.formato.melhorDe}` : null].filter(Boolean).join(" · ")
   const titulo = h("div", "titulo")
   const l1 = h("div", "display grande", "Campeonato<br>da torcida")
   const l2 = h("div", "sub", `${DIAS[brt.getUTCDay()]}, ${brt.getUTCDate()} de ${MESES[brt.getUTCMonth()]} · ${esc(formato)}`)
@@ -299,9 +302,9 @@ function cenaAbertura(D) {
 
   // then the teams, each with its players and the titles among them
   const times = h("div", "times")
-  times.style.setProperty("--n", String(Math.min(4, s.times.length)))
-  times.appendChild(h("h3", null, "Os times"))
-  const placas = s.times.slice(0, 8).map((t) => {
+  times.style.setProperty("--n", String(Math.min(4, deles.length)))
+  times.appendChild(h("h3", null, rodizio ? "Quem joga" : "Os times"))
+  const placas = deles.slice(0, 8).map((t) => {
     const p = h("div", "placa")
     const rostos = h("div", "rostos")
     t.logins.forEach((l, i) => (rostos.appendChild(personagem(D, l).caixa).style.zIndex = String(9 - i)))

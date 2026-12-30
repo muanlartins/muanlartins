@@ -8,8 +8,11 @@ export const CANAL = "muanlartins"
 /** A match's games won by its team a and its team b. */
 export const serie = (p) => [p.jogos.filter((j) => j.a > j.b).length, p.jogos.filter((j) => j.b > j.a).length]
 
-/** The draw's last match: a single match's only one, a bracket's final. */
-export const final = (d) => [...d.partidas].filter((p) => !p.terceiro).sort((x, y) => y.rodada - x.rodada)[0]
+/** Whether the table makes the champion, with no final: the rodízio, everyone against everyone (torneio.js). */
+const porTabela = (d) => d.formato?.estilo === "rodizio" || (d.formato?.estilo === "pontos" && !d.formato.final)
+
+/** The draw's last match: a single match's only one, a bracket's final; none when the table decides. */
+export const final = (d) => porTabela(d) ? undefined : [...d.partidas].filter((p) => !p.terceiro).sort((x, y) => y.rodada - x.rodada)[0]
 
 /** Someone's name as the chat shows it. */
 export const nomeDe = (d, login) => (login === CANAL ? "Luan" : (d?.nomes?.[login] ?? login))
@@ -18,6 +21,7 @@ export const nomeDe = (d, login) => (login === CANAL ? "Luan" : (d?.nomes?.[logi
 export function titulos(ds) {
   return ds.flatMap((d) => {
     if (d.campeao === null || d.campeao === undefined) return []
+    if (porTabela(d)) return [{ disputa: d, time: d.times[d.campeao], partida: null, rival: null, placar: null }]
     const p = final(d)
     if (!p) return []
     const [a, b] = serie(p)
@@ -56,6 +60,7 @@ function timeNaPartida(p, nosLados, time) {
 function campeaoDe(t, login) {
   const d = t.disputa
   const p = t.partida
+  if (!p) return t.time.logins.includes(login)
   const nosLados = { a: 0, b: 0 }
   for (const j of p.jogos ?? []) {
     const l = ladosDoJogo(d, p, j)
@@ -221,7 +226,7 @@ export function partidaDoSorteio(s, id = null) {
   const p = (id && reais.find((x) => x.id === id)) || reais.find((x) => x.id === s.agora && x.vencedor === null) || reais.filter((x) => x.vencedor === null).sort(ordem)[0]
   if (!p) return null
   const total = Math.max(...s.partidas.map((x) => x.rodada)) + 1
-  const rodada = s.formato.tipo === "partida" ? "Partida da torcida" : p.terceiro ? "Disputa de 3º lugar" : (["Final", "Semifinal", "Quartas de final"][total - 1 - p.rodada] ?? `Rodada ${p.rodada + 1}`)
+  const rodada = s.formato.tipo === "partida" ? "Partida da torcida" : p.terceiro ? "Disputa de 3º lugar" : p.nome ? p.nome : (["Final", "Semifinal", "Quartas de final"][total - 1 - p.rodada] ?? `Rodada ${p.rodada + 1}`)
   const time = (t) => ({
     nome: s.times[t].nome,
     logins: s.times[t].logins,
