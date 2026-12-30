@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Aviso, Tela, Tempo, vibrar } from "@/components/site/jogar/tela"
+import { Aviso, Tela, Tempo, useTeclas, vibrar } from "@/components/site/jogar/tela"
 import { jogar } from "@/content/jogar"
 import type { Answer, QuizGame } from "@/lib/sala"
 import { cn } from "@/lib/utils"
@@ -53,6 +53,8 @@ function Resposta({ jogo, answer }: { jogo: QuizGame; answer: (a: Answer) => boo
     setTocou(valor)
     vibrar(40)
   }
+  // on a computer: the platforms' letters, or their numbers
+  useTeclas(p.tipo === "numero" || minha !== null ? null : (p.opcoes ?? []).map((_, i) => [LETRAS[i].toLowerCase(), String(i + 1)]), mandar)
 
   if (p.tipo === "numero") {
     const valor = texto.trim() === "" ? NaN : Number(texto.replace(/\./g, "").replace(",", "."))

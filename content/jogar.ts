@@ -2,7 +2,7 @@
 // TODO(Luan): rascunho dos textos, revisar
 export const jogar = {
   title: "Jogar na live",
-  description: "Os jogos da live, no seu celular ou no navegador.",
+  description: "Os jogos da live, no celular ou no computador: deixa essa página em outra aba e joga daqui.",
   soon: "Os jogos ainda não abriram.",
   signIn: "Entrar com a Twitch",
   signInWhy: "Pra aparecer o seu personagem quando te chamarem. Sem entrar, dá só pra assistir na live.",
@@ -18,6 +18,12 @@ export const jogar = {
     jokenpo: "Escolhe aqui, ninguém vê. O resultado sai na live.",
     faroeste: "Espera a tela ficar amarela e toca o mais rápido que der. Antes disso, você perde.",
     danca: "Toca em cada nota quando ela chegar na linha. As compridas, segura até o fim.",
+  },
+  /** The same on a computer. */
+  howKeys: {
+    jokenpo: "Escolhe com 1, 2 ou 3, ninguém vê. O resultado sai na live.",
+    faroeste: "Espera a tela ficar amarela e aperta espaço o mais rápido que der. Antes disso, você perde.",
+    danca: "Aperta Q, W, E ou R quando a nota chegar na linha. As compridas, segura até o fim.",
   },
   quiz: {
     ready: { title: "Quiz!", text: "As perguntas aparecem na live e aqui. Acertar rápido vale mais." },
@@ -40,6 +46,7 @@ export const jogar = {
   dance: {
     iAmReady: "Tô pronto",
     ready: "Pronto! Aumenta o som",
+    muteLive: "Deixa a live no mudo: lá a música toca atrasada.",
     headphones: "Fone sem fio? Ajusta o atraso",
     tapAlong: "Toca junto com o som",
     here: "Aqui",
@@ -49,7 +56,7 @@ export const jogar = {
     perfeito: "Perfeito",
     bom: "Bom",
     errou: "Errou",
-    touchForSound: "Toca na tela pra ligar o som",
+    touchForSound: "Toca na tela ou aperta uma tecla pra ligar o som",
     over: "Arrasou!",
     hits: "{n} de {total} notas",
     best: "maior combo: {n}",
@@ -60,6 +67,7 @@ export const jogar = {
   picked: "Escolhido",
   steady: "Espera…",
   steadyHint: "Não toca ainda",
+  steadyKeys: "Não aperta espaço ainda",
   shoot: "ATIRA!",
   shot: "Atirou!",
   tooSoon: "Antes da hora!",

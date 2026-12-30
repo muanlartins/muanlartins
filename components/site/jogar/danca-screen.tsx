@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Aviso, Tela, vibrar } from "@/components/site/jogar/tela"
+import { Aviso, Tela, useTeclado, vibrar } from "@/components/site/jogar/tela"
 import { Lattice } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
 import type { Answer, DanceTaps, Duel } from "@/lib/sala"
@@ -15,7 +15,9 @@ import { duracaoDe, JANELA, julgar, musicaDe, nivelDe, notasDe, SOBRA, somar } f
 
 const CORES = ["#ffd166", "#ff8a7a", "#5fd6ac", "#85a7ff"]
 const NAVY = "#001447"
-const TECLAS = ["d", "f", "j", "k"]
+/** On a computer: Q W E R, or D F J K, as rhythm games have it. */
+const TECLAS = ["q", "w", "e", "r"]
+const TECLAS_2 = ["d", "f", "j", "k"]
 /** Seconds a note takes from the top to the line. */
 const QUEDA = 1.55
 const LOTE = 450
@@ -44,6 +46,7 @@ export function DancaPronto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) 
   const [ajuste, setAjuste] = useState(false)
   const [tocou, setTocou] = useState(false)
   const pronto = jogo.pronto || tocou
+  const teclado = useTeclado()
   if (ajuste) return <Ajuste onDone={() => setAjuste(false)} />
   return (
     <div className="flex w-full flex-1 flex-col justify-center gap-6 py-6 text-center">
@@ -52,11 +55,13 @@ export function DancaPronto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) 
         {CORES.map((c, i) => (
           <div key={c} className="relative h-32 overflow-hidden bg-navy/60">
             <i className="jogar-nota cut-sm absolute inset-x-1 top-0 h-6" style={{ background: c, animationDelay: `${i * 0.35}s` }} />
-            <i className="absolute inset-x-0 bottom-5 h-1" style={{ background: c }} />
+            <i className="absolute inset-x-0 bottom-9 h-1" style={{ background: c }} />
+            {teclado && <kbd className="absolute inset-x-0 bottom-1 font-sans text-[17px] font-semibold uppercase">{TECLAS[i]}</kbd>}
           </div>
         ))}
       </div>
-      <p className="mx-auto max-w-[22rem] text-[17px] text-paper/85">{T.how.danca}</p>
+      <p className="mx-auto max-w-[22rem] text-[17px] text-paper/85">{(teclado ? T.howKeys : T.how).danca}</p>
+      <p className="mx-auto max-w-[22rem] text-[15px] text-paper/85">{T.dance.muteLive}</p>
       <button
         type="button"
         aria-pressed={pronto}
@@ -155,6 +160,7 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
   const tela = useRef<HTMLCanvasElement>(null)
   const [mudo, setMudo] = useState(false)
   const [acabou, setAcabou] = useState(false)
+  const teclado = useTeclado()
   const enviar = useRef(answer)
   useEffect(() => {
     enviar.current = answer
@@ -178,7 +184,7 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
     const ligar = () => {
       if (som || ctx.state !== "running") return
       setMudo(false)
-      som = criarMusica({ ctx, destino: ctx.destination, musica, inicio: ctx.currentTime + (zero - performance.now()) / 1000 - atraso, melodia: 0.22, volume: 0.9 })
+      som = criarMusica({ ctx, destino: ctx.destination, musica, inicio: ctx.currentTime + (zero - performance.now()) / 1000 - atraso, melodia: 0.75, volume: 0.7 })
     }
     ligar()
     ctx.addEventListener("statechange", ligar)
@@ -251,11 +257,12 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
       soltar(f, e.pointerId, e.timeStamp)
     }
     const tecla = (e: KeyboardEvent) => {
-      const f = TECLAS.indexOf(e.key.toLowerCase())
-      if (f < 0) return
+      const tcl = e.key.toLowerCase()
+      const f = Math.max(TECLAS.indexOf(tcl), TECLAS_2.indexOf(tcl))
+      if (f < 0 || e.ctrlKey || e.metaKey || e.altKey) return
       e.preventDefault()
-      if (e.type === "keyup") soltar(f, e.key.toLowerCase(), e.timeStamp)
-      else if (!e.repeat) tocar(f, e.key.toLowerCase(), e.timeStamp)
+      if (e.type === "keyup") soltar(f, tcl, e.timeStamp)
+      else if (!e.repeat) tocar(f, tcl, e.timeStamp)
     }
     const nada = (e: Event) => e.preventDefault()
     cv.addEventListener("pointerdown", desce)
@@ -349,6 +356,11 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
         g.lineWidth = 3
         g.strokeStyle = CORES[f]
         g.stroke()
+        if (!teclado) continue
+        g.fillStyle = CORES[f]
+        g.font = '700 26px "Space Grotesk", sans-serif'
+        g.textAlign = "center"
+        g.fillText(TECLAS[f].toUpperCase(), (f + 0.5) * lw, linha + alto / 2 + 38)
       }
       for (let i = Math.max(0, ate - 12); i < notas.length && notas[i].t < t + QUEDA + 0.1; i++) {
         const n = notas[i]
@@ -436,7 +448,7 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
       removeEventListener("keyup", tecla)
       removeEventListener("resize", medir)
     }
-  }, [id, fecha, minha])
+  }, [id, fecha, minha, teclado])
 
   if (acabou)
     return (
@@ -449,7 +461,7 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
   return (
     <div className="fixed inset-0 z-[100] bg-klein text-paper select-none">
       <Lattice />
-      <canvas ref={tela} className="absolute inset-0 h-full w-full touch-none" role="img" aria-label={T.how.danca} />
+      <canvas ref={tela} className="absolute inset-y-0 left-1/2 h-full w-full max-w-[36rem] -translate-x-1/2 touch-none" role="img" aria-label={(teclado ? T.howKeys : T.how).danca} />
       {mudo && (
         <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-xl font-medium" role="status">
           {T.dance.touchForSound}

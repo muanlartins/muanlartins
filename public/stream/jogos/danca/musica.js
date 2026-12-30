@@ -21,6 +21,7 @@ export function criarMusica({ ctx, destino, musica, inicio, melodia = 0.25, volu
   const partes = musica.partes.flatMap((p) => p.compassos.map((_, i) => ({ nome: p.nome, i, n: p.compassos.length })))
   const acordes = musica.acordes.map(acorde)
   const notas = notasDe(musica)
+  const batidas = new Set(notas.map((n) => n.passo)) // the steps with something to tap: the band strikes on them too
   const saida = ctx.createGain()
   saida.gain.value = volume
   const teto = ctx.createDynamicsCompressor()
@@ -125,7 +126,14 @@ export function criarMusica({ ctx, destino, musica, inicio, melodia = 0.25, volu
     }
     const ref = nome === "refrao"
     const sobe = nome === "sobe"
+    const nota = batidas.has(k)
     if ((ref || nome === "a") && i === 0 && s === 0) crash(t)
+    // every note to tap is heard in the band: a chord and a click
+    if (nota) {
+      for (const x of ac.notas) osc(hz(x + 12), t, passo * 1.5, { tipo: musica.id === "disco" ? "sawtooth" : "square", g: 0.06, corte: 1500, abre: 5200, desafina: 6, eco: 0.2 })
+      osc(1250, t, 0.045, { tipo: "triangle", g: 0.22, ate: 800, em: bateria, ataque: 0.001 })
+      sopro(t, 0.05, { tipo: "bandpass", f: 2600, q: 1, g: 0.22 })
+    }
     if (musica.id === "disco") {
       if (nome === "entrada") {
         if (s % 4 === 0) bumbo(t, 0.8)
@@ -144,7 +152,6 @@ export function criarMusica({ ctx, destino, musica, inicio, melodia = 0.25, volu
       if (sobe && s % 2 === 0) palma(t, 0.07 + i * 0.03)
       // the bass jumps octaves on the eighths
       if (s % 2 === 0) osc(hz(ac.baixo + (s % 4 === 2 ? 12 : 0)), t, passo * 1.7, { tipo: "sawtooth", g: 0.34, corte: 420, abre: 1700, q: 5 })
-      if (s === 3 || s === 6 || s === 11 || (ref && s === 14)) for (const x of ac.notas) osc(hz(x + 12), t, passo * 1.4, { tipo: "sawtooth", g: 0.05, corte: 1500, abre: 5000, desafina: 6, eco: 0.25 })
       if (ref && s === 0) for (const x of ac.notas) for (const d of [-9, 9]) osc(hz(x), t, passo * 15.5, { tipo: "sawtooth", g: 0.034, corte: 1900, desafina: d, ataque: 0.05 })
       return
     }
@@ -158,25 +165,25 @@ export function criarMusica({ ctx, destino, musica, inicio, melodia = 0.25, volu
       if (s < 12) tambor(t, 100 + s * 14, 0.3)
       return s === 0 ? sopro(t, passo * 15, { tipo: "bandpass", f: 500, ate: 7000, q: 1.5, g: 0.16, ataque: passo * 13 }) : undefined
     }
-    if (s === 0 || s === 8 || (ref && s === 10)) bumbo(t)
-    if ([3, 6, 11, 14].includes(s)) palma(t, s === 6 || s === 14 ? 0.36 : 0.24)
-    if ([3, 6, 7, 11, 14, 15].includes(s)) tambor(t, { 3: 150, 6: 190, 7: 130, 11: 150, 14: 210, 15: 170 }[s], 0.3)
+    // straight while it's getting going, and the funk's 3 + 3 + 2 in the chorus, where the notes are
+    if (ref ? s === 0 || s === 8 : s % 4 === 0) bumbo(t)
+    if (ref ? nota && s % 8 !== 0 : s === 4 || s === 12) palma(t, 0.32)
+    if (ref && nota) tambor(t, { 0: 120, 3: 150, 6: 190, 8: 120, 11: 150, 12: 170, 14: 210 }[s] ?? 150, 0.36)
     prato(t, false, s % 4 === 2 ? 0.09 : 0.04)
-    if ([0, 3, 6, 8, 11, 14].includes(s)) osc(hz(ac.baixo + (s === 14 ? 12 : 0)), t, passo * 2.2, { tipo: "square", g: 0.24, corte: 260, abre: 900, q: 4 })
-    if (ref && [0, 3, 6, 10, 12].includes(s)) for (const x of ac.notas) osc(hz(x + 12), t, passo * 1.6, { tipo: "square", g: 0.034, corte: 1800, abre: 5200, eco: 0.25 })
+    if (ref ? nota : s % 4 === 0) osc(hz(ac.baixo + (s >= 12 ? 12 : 0)), t, passo * 2.2, { tipo: "square", g: 0.24, corte: 260, abre: 900, q: 4 })
     if (sobe && s % 2 === 0) sopro(t, 0.05, { f: 4000, g: 0.05 + i * 0.03 })
   }
 
-  /** The melody's note `i`, `forte` when somebody hit it. */
+  /** The melody's note `i`; `forte`, somebody hit it: a sparkle over it, short, since a tap is never quite on time. */
   function lead(i, forte = true, t = ctx.currentTime) {
     const n = notas[i]
     if (!n) return
-    const g = (forte ? 0.24 : 0.24 * melodia) * (n.dupla ? 0.75 : 1)
+    if (forte) return osc(hz(n.midi + 12), t, 0.16, { tipo: "triangle", g: 0.2, em: voz, eco: 0.3 })
+    const g = 0.24 * melodia * (n.dupla ? 0.75 : 1)
     if (g < 0.004) return
     const dur = n.dur ? n.dur : passo * 2.6
-    osc(hz(n.midi), t, dur, { tipo: "sawtooth", g: g * 0.55, corte: 1600, abre: 6500, q: 2, em: voz, eco: forte ? 0.4 : 0 })
+    osc(hz(n.midi), t, dur, { tipo: "sawtooth", g: g * 0.55, corte: 1600, abre: 6500, q: 2, em: voz })
     osc(hz(n.midi), t, dur, { tipo: "square", g: g * 0.35, corte: 2600, desafina: 8, em: voz })
-    if (forte) osc(hz(n.midi + 12), t, dur * 0.6, { tipo: "triangle", g: g * 0.5, em: voz })
   }
 
   // ---------- the sequencer ----------

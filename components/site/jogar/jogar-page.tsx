@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { DancaJogo, DancaPronto } from "@/components/site/jogar/danca-screen"
 import { MAOS } from "@/components/site/jogar/maos"
 import { QuizScreen } from "@/components/site/jogar/quiz-screen"
-import { Aviso, Mao, Tela, Tempo, vibrar } from "@/components/site/jogar/tela"
+import { Aviso, Mao, Tecla, Tela, Tempo, useTeclado, useTeclas, vibrar } from "@/components/site/jogar/tela"
 import { PageIntro } from "@/components/site/page-intro"
 import { EmptyState, Lattice, SignInButton } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
@@ -112,6 +112,7 @@ function useTelaAcesa(on: boolean) {
 
 /** One round, over the whole screen: nothing else to touch by mistake. */
 function Jogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
+  const teclado = useTeclado()
   const { fase, tipo, eu } = jogo
   const luta = eu >= 0
   const chamado = fase === "chamada" && luta
@@ -124,7 +125,7 @@ function Jogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) 
   let corpo: React.ReactNode
   if (fase === "chamada" && tipo === "ritmo" && luta) corpo = <DancaPronto jogo={jogo} answer={answer} />
   else if (fase === "chamada") {
-    corpo = <Aviso titulo={luta ? T.called : T.watching} texto={luta ? T.how[jogo.nome] : undefined} />
+    corpo = <Aviso titulo={luta ? T.called : T.watching} texto={luta ? (teclado ? T.howKeys : T.how)[jogo.nome] : undefined} />
   } else if (fase === "escolha" && tipo === "segredo" && luta) corpo = <Escolha jogo={jogo} answer={answer} />
   else if (fase === "tocando" && !luta) corpo = <Voto jogo={jogo} answer={answer} />
   else if (fase === "revelada") corpo = <Aviso titulo={T.look.title} texto={T.look.text} />
@@ -159,20 +160,24 @@ function Placar({ jogo, claro = false }: { jogo: Duel; claro?: boolean }) {
 function Escolha({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
   const [tocou, setTocou] = useState<Option | null>(null)
   const minha = (jogo.minha as Option | null) ?? tocou
+  const teclado = useTeclado()
+  const opcoes = Object.keys(MAOS) as Option[]
+  function escolher(o: Option) {
+    if (minha || !answer({ valor: o })) return
+    setTocou(o)
+    vibrar(40)
+  }
+  useTeclas(minha ? null : [["1"], ["2"], ["3"]], (i) => escolher(opcoes[i]))
   return (
     <div className="flex w-full flex-1 flex-col justify-center gap-3 py-5">
       <p className="mb-1 text-center text-xl font-medium">{minha ? T.picked : T.pick}</p>
-      {(Object.keys(MAOS) as Option[]).map((o) => (
+      {opcoes.map((o, i) => (
         <button
           key={o}
           type="button"
           disabled={!!minha}
           aria-pressed={minha === o}
-          onClick={() => {
-            if (!answer({ valor: o })) return
-            setTocou(o)
-            vibrar(40)
-          }}
+          onClick={() => escolher(o)}
           className={cn(
             "cut flex max-h-40 flex-1 items-center gap-6 px-8 text-left text-3xl font-medium transition-colors",
             minha === o ? "bg-ouro text-navy" : "bg-paper text-klein",
@@ -181,6 +186,7 @@ function Escolha({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean 
         >
           <Mao qual={o} className="h-24 w-24 shrink-0" />
           {T.options[o]}
+          {teclado && <Tecla className="ml-auto">{i + 1}</Tecla>}
         </button>
       ))}
     </div>
@@ -188,6 +194,9 @@ function Escolha({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean 
 }
 
 function Voto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
+  const teclado = useTeclado()
+  const votar = (i: number) => answer({ valor: i as 0 | 1 }) && vibrar(40)
+  useTeclas([["1"], ["2"]], votar)
   return (
     <div className="flex w-full flex-1 flex-col justify-center gap-3 py-5">
       <p className="mb-1 text-center text-xl font-medium">{T.vote}</p>
@@ -196,10 +205,11 @@ function Voto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) 
           key={nome}
           type="button"
           aria-pressed={jogo.minha === i}
-          onClick={() => answer({ valor: i as 0 | 1 }) && vibrar(40)}
-          className={cn("cut max-h-56 flex-1 truncate px-6 text-3xl font-medium transition-colors", jogo.minha === i ? "bg-ouro text-navy" : "bg-paper text-klein")}
+          onClick={() => votar(i)}
+          className={cn("cut flex max-h-56 flex-1 items-center justify-center gap-5 px-6 text-3xl font-medium transition-colors", jogo.minha === i ? "bg-ouro text-navy" : "bg-paper text-klein")}
         >
-          {nome}
+          {teclado && <Tecla>{i + 1}</Tecla>}
+          <span className="truncate">{nome}</span>
         </button>
       ))}
       <p className="h-5 text-center text-[13px] text-paper/80">{jogo.minha !== null && T.voted}</p>
@@ -213,6 +223,7 @@ function Voto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) 
  */
 function Gatilho({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
   const pode = jogo.fase === "sinal"
+  const teclado = useTeclado()
   const mostrou = useRef<number | null>(null)
   const atirou = useRef(false)
   const [tiro, setTiro] = useState<number | "queimou" | null>(null)
@@ -261,7 +272,7 @@ function Gatilho({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean 
         ) : pode ? (
           <p className="text-7xl font-bold tracking-[-0.03em]">{T.shoot}</p>
         ) : (
-          <Aviso titulo={T.steady} texto={T.steadyHint} />
+          <Aviso titulo={T.steady} texto={teclado ? T.steadyKeys : T.steadyHint} />
         )}
       </div>
     </Tela>

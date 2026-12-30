@@ -2,7 +2,7 @@
 // hero"), shared by the phone (/jogar), the screen (danca.js) and the room (infra/sala/danca-notas.mjs links here). Pure.
 //
 // A song is written once, as its lead melody: the melody is what the player taps, so the notes always are the music
-// (musica.js plays it). A bar is 16 steps; a melody's bar is "step:note[+note][:length]", notes in MIDI, a length of
+// (musica.js plays it, and its drums and chords strike on these very steps). A bar is 16 steps; a melody's bar is "step:note[+note][:length]", notes in MIDI, a length of
 // 4 steps or more is a note to hold, two notes together a double. The lanes follow the melody up and down.
 
 export const FAIXAS = 4
@@ -46,8 +46,8 @@ const DISCO = {
     {
       nome: "refrao",
       compassos: [
-        "0:81 3:79 6:76 8:79 12:76", "0:77 3:76 6:72 8:76 12:77", "0:79 3:76 6:72 8:76 10:77 12:79", "0:74 4:71+79 8:74 12:71+79",
-        "0:81 3:79 6:76 8:79 12:84", "0:81 3:77 6:76 8:72 12:77", "0:79 2:76 4:72 6:76 8:79 12:76", "0:74 2:76 4:79 8:71+79 12:71+79",
+        "0:81 4:79 6:76 8:79 12:76", "0:77 4:76 6:72 8:76 12:77", "0:79 4:76 6:72 8:76 10:77 12:79", "0:74 4:71+79 8:74 12:71+79",
+        "0:81 4:79 6:76 8:79 12:84", "0:81 4:77 6:76 8:72 12:77", "0:79 2:76 4:72 6:76 8:79 12:76", "0:74 2:76 4:79 8:71+79 12:71+79",
       ],
     },
     { nome: "fim", compassos: ["0:69+81:8", ""] },
@@ -74,9 +74,10 @@ const FUNK = {
     {
       nome: "refrao",
       compassos: [
-        "0:74 3:74 6:77 8:81 12:77", "0:79 3:77 6:74 8:72 12:74", "0:77 3:74 6:70 8:74 12:82", "0:79 4:76+84 8:79 12:76+84",
-        "0:74 3:74 6:77 8:81 12:86", "0:84 3:81 6:77 8:74 12:77", "0:82 2:77 4:74 6:77 8:82 12:77", "0:79 2:76 4:72 8:76+84 12:76+84",
-        "0:74 3:74 6:77 8:81 12:77", "0:79 3:77 6:74 8:72 10:74 12:77",
+        // the funk beat's own hits: 3 + 3 + 2
+        "0:74 3:74 6:77 8:81 11:77", "0:79 3:77 6:74 8:72 11:74", "0:77 3:74 6:70 8:74 11:82", "0:79 3:76 6:72 8:76+84 12:76+84",
+        "0:74 3:74 6:77 8:81 11:86 14:81", "0:84 3:81 6:77 8:74 11:77", "0:82 3:77 6:74 8:77 11:82 14:77", "0:79 3:76 6:72 8:76+84 12:76+84",
+        "0:74 3:74 6:77 8:81 11:77", "0:79 3:77 6:74 8:72 11:74 14:77",
       ],
     },
     { nome: "fim", compassos: ["0:62+74:8", ""] },

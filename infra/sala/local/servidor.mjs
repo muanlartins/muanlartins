@@ -26,12 +26,13 @@ const PERFIL = "https://wtpv8afsak.execute-api.us-east-1.amazonaws.com"
 const TIPOS = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".ttf": "font/ttf", ".glb": "model/gltf-binary", ".webp": "image/webp", ".png": "image/png", ".mp3": "audio/mpeg" }
 
 const SITE_LOCAL = process.env.SITE_LOCAL || "http://localhost:3000"
+const CELULARES = ["exp0nja", "leila_m_30", "caio"]
 const MESA = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Jogos: teste</title>
 <style>body{margin:0;height:100vh;display:grid;grid-template-rows:55vh 1fr;gap:8px;background:#001447;color:#f4f5f7;font:600 15px system-ui}
 iframe{border:0;width:100%;height:100%;display:block}.celulares{display:grid;grid-template-columns:repeat(3,minmax(0,390px));gap:16px;justify-content:center;min-height:0}
 .celulares div{display:grid;grid-template-rows:auto 1fr;gap:4px;min-height:0;text-align:center}</style>
-<iframe src="/stream/jogos.html?teste#chave=local" title="Telão"></iframe>
-<div class="celulares">${["exp0nja", "leila_m_30", "caio"].map((n) => `<div>Celular de ${n}<iframe src="${SITE_LOCAL}/jogar?como=${n}" title="${n}"></iframe></div>`).join("")}</div></html>`
+<iframe src="/stream/jogos.html?teste&celulares=${CELULARES}#chave=local" title="Telão"></iframe>
+<div class="celulares">${CELULARES.map((n) => `<div>Celular de ${n}<iframe src="${SITE_LOCAL}/jogar?como=${n}" title="${n}"></iframe></div>`).join("")}</div></html>`
 
 const passados = new Map()
 async function passar(url, res) {

@@ -1,7 +1,7 @@
 // The dance battle on the live (Luan, 2026-12-30: "tipo piano tiles… reagindo aos combos como guitar hero enquanto o
 // boneco dança lá no palco", "como uma disputa de OSU"): the club (scripts/jogos/blender/pista.py), the two dancers in
 // the middle on real captures (scripts/jogos/movimentos.json) locked to the song's beat, and each one's lanes at the
-// sides as they play them on their phones. The screen runs DEMORA behind the phones, so every note's fate is known by
+// sides as they play them on their phones. The screen runs DEMORA beats behind the phones, so every note's fate is known by
 // the time it crosses the line here.
 import { limitar, sorte, um } from "./cena3d.js"
 import { criarMusica } from "./danca/musica.js"
@@ -10,7 +10,10 @@ import { emPe } from "../torcedor3d/vivo.js"
 import { juntarMovimentos } from "../torcedor3d/kit.js"
 
 export const ESCALA = 1.7
-const DEMORA = 1200
+/** In beats, never in ms: the phones and the screen heard together (a dancer with the live open, the test page) stay in time. */
+const DEMORA = 2
+/** The phones on the test page beside it (infra/sala/local/servidor.mjs): they play the song, so the screen doesn't. */
+const AO_LADO = (new URLSearchParams(location.search).get("celulares") ?? "").split(",")
 const DJ = "muanlartins"
 const MAX_PLATEIA = 24
 const CORES = ["#ffd166", "#ff8a7a", "#5fd6ac", "#85a7ff"]
@@ -750,7 +753,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
       musica = musicaDe(j.id)
       notas = notasDe(musica)
       total = duracaoDe(musica)
-      zero = j.fecha - SOBRA - total * 1000 + DEMORA
+      zero = j.fecha - SOBRA - total * 1000 + (DEMORA * 60000) / musica.bpm
       tocando.n = null
       tocando.fim = false
       plano = -1
@@ -772,7 +775,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
           mede.smoothingTimeConstant = 0.6
           mede.connect(som.musica)
         }
-        banda = criarMusica({ ctx: som.ctx, destino: mede, musica, inicio: som.ctx.currentTime + (zero - performance.now()) / 1000, melodia: 0.2, volume: 1.1 })
+        banda = criarMusica({ ctx: som.ctx, destino: mede, musica, inicio: som.ctx.currentTime + (zero - performance.now()) / 1000, melodia: 0.75, volume: j.lutadores.some((l) => AO_LADO.includes(l)) ? 0 : 1 })
       }
       for (const p of pistas) mostrar(p.caixa, t < total)
       mostrar(rodape, true)
