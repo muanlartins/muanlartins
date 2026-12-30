@@ -354,6 +354,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
         a.nivel = 0
         a.parado = false
         a.numero = a.quer = null
+        a.rente = false
         c.anima(0.6, (q) => (a.pos.y = m.y + (1 - q) * 1.8), { suave: "quica", fica: true })
         dancar(a, "urso", { exp: "confiante" })
         c.estouro(V(m.x, m.y + 0.05, m.z), { n: 26, forca: 2.2, cima: 1.6, cores: [LADO[k], "#f4f5f7"], k: 0.8 })
@@ -552,6 +553,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
       if (a.numero) {
         if (b < a.numero.fim) continue
         a.numero = null
+        a.rente = false
         dancar(a, um(DANCAS[a.nivel ?? 0]), { transicao: 0.35 })
       }
       if (a.quer && b % 2 === 0) {
@@ -560,6 +562,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
         const dur = passos[n].dur
         const batidas = Math.max(4, Math.round((dur * musica.bpm) / 60 / 2) * 2)
         a.passo = null
+        a.rente = n === "cabeca" || n === "quebrada"
         a.numero = { nome: n, fim: b + batidas }
         a.tocar(n, { uma: true, vel: dur / ((batidas * 60) / musica.bpm), transicao: 0.2, exp: "grito" })
         continue
@@ -670,6 +673,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
     dupla.forEach((a) => {
       if (!a) return
       a.passo = a.numero = null
+      a.rente = false
       a.tocar("reverencia", { uma: true, depois: () => a.tocar("em_pe", { transicao: 0.4 }), exp: "sorriso" })
     })
     c.confete({ y: 4.2, w: 7, d: 3, n: 160 })

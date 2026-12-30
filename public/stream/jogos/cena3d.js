@@ -50,6 +50,7 @@ class Ator {
     const vistos = new Set()
     b.raiz.traverse((o) => {
       if (o.isBone && /^J_Bip_[LR]_Hand$/.test(o.name)) this[o.name === "J_Bip_L_Hand" ? "maoE" : "maoD"] = o
+      if (o.isBone && o.name === "J_Bip_C_Head") this.cranio = o
       if (!o.isMesh) return
       if (o.material.side === THREE.BackSide && o.renderOrder === -1) this.cascas.push(o)
       for (const m of [o.material].flat())
@@ -59,6 +60,13 @@ class Ator {
         }
     })
   }
+  /** A big head standing on the floor (a headstand, a fall) would go through it: the body rises by what's under. */
+  subir() {
+    const p = this.cranio.getWorldPosition(new THREE.Vector3())
+    const meio = this.cranio.localToWorld(new THREE.Vector3(0, 1, 0)).sub(p).normalize().multiplyScalar(this.raioCabeca).add(p)
+    const falta = this.pos.y + this.raioCabeca - meio.y
+    if (falta > 0) this.raiz.position.y += falta
+  }
   /** The clip `nome`; `uma`: once, then `depois` (a clip, a function, or nothing: it holds its last pose). */
   tocar(nome, { vel = 1, uma = false, depois = null, transicao = 0.25, de = 0, exp = null } = {}) {
     if (!this.boneco.tem(nome)) nome = "em_pe"
@@ -66,6 +74,10 @@ class Ator {
     Object.assign(this, { clipe: nome, vel, uma, depois, t: de })
     if (exp) this.boneco.emocao(exp)
     return this.boneco.duracao(nome) / vel
+  }
+  /** From the bone (the neck's top) to the skull's middle, which is about its radius too. */
+  get raioCabeca() {
+    return this.altura * 0.17
   }
   cara(exp) {
     this.boneco.emocao(exp)
@@ -97,6 +109,10 @@ class Ator {
     b.olhar(this.cabeca, 0)
     this.antes?.(dt, t)
     b.atualizar(quando)
+    if (this.rente && this.cranio) {
+      this.raiz.updateMatrixWorld(true)
+      this.subir()
+    }
     if (Math.abs(this.luz - this.luzVista) > 0.01) {
       this.luzVista = this.luz
       for (const [u, de] of this.fatores) u.value.copy(de).multiplyScalar(this.luz)
