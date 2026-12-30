@@ -335,8 +335,9 @@ def plan(roteiro):
             problems.append(f"partida {n}: sem pausa no microfone no começo; começa {stamp(shown or start - 1.5)}")
             a = shown or start - 1.5
         if b is None:
-            problems.append(f"partida {n}: sem pausa no microfone depois do placar; acaba {stamp(p['end'] + 9)}")
-            b = p["end"] + 9
+            # a "fim" written in the roteiro is kept as it is: a pause too short or too loud for pauses() (a narration)
+            b = seconds(roteiro["fim"][str(n)]) if str(n) in roteiro.get("fim", {}) else p["end"] + 9
+            problems.append(f"partida {n}: sem pausa no microfone depois do placar; acaba {stamp(b)}")
         title = roteiro.get("capitulos", {}).get(str(n), f"Partida {n}")
         cuts = [t for t in sorted(jumps) if a < t < b]
         edges = [a, *cuts, b]

@@ -186,6 +186,34 @@ def record_file(path: Path):
     return reel
 
 
+def reel_cover(path: Path):
+    """A reel's vertical cover (its "… (capa).jpg" in Shorts\\, Instagram's too), or None: a long video, or no reel on
+    disk any more."""
+    found = re.match(r"(\d{4}-\d{2}-\d{2})-(.+)\.json$", path.name)
+    if not found:
+        return None
+    date, slug = found.groups()
+    folder = VIDEOS / "Lives" / date
+    if (folder / "Cortes" / f"{date} {slug}.mp4").exists():
+        return None
+    return next((p for p in sorted((folder / "Shorts").glob("*(capa).jpg")) if " - " in p.stem
+                 and p.stem.split(" - ", 1)[1].removesuffix("(capa)").strip().lower() == slug), None)
+
+
+def set_cover(api, video_id, cover: Path, wait=600):
+    """The Short's own cover (thumbnails.set takes them since 2026-11-03). YouTube drops it when it comes before the
+    video is processed, so this waits for that."""
+    until = time.monotonic() + wait
+    while processed(video_id) is None:
+        if time.monotonic() > until:
+            print("Capa: o vídeo ainda está processando; rode de novo o mesmo comando depois")
+            return
+        time.sleep(15)
+    answer = api.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(cover), mimetype="image/jpeg")).execute()
+    ok = "shortsAspectRatio" in answer["items"][0]
+    print(f"Capa: ok ({cover.name})" if ok else "Capa: enviada, mas o YouTube não a pôs como capa de Short")
+
+
 # --- A live's video ---------------------------------------------------------------------------------
 
 SITE = "https://muanlartins.com.br"
@@ -484,8 +512,9 @@ def video(args):
         # Records written before 2026-11-26, when the long videos moved into their live's folder (windows.py)
         name = captions_file.name
         captions_file = VIDEOS / "Lives" / name[:10] / "Cortes" / name
+    cover = None if thumbnail else reel_cover(Path(args.record))
     if args.dry_run:
-        print(f"Thumbnail: {record.get('thumbnail', '—')} · playlist: {record.get('playlist', '—')} · "
+        print(f"Thumbnail: {record.get('thumbnail') or (cover.name if cover else '—')} · playlist: {record.get('playlist', '—')} · "
               f"legendas: {captions_file.name if captions_file.exists() else '—'}")
         return
     if file:
@@ -520,6 +549,8 @@ def video(args):
         kind = "image/jpeg" if thumbnail.suffix == ".jpg" else "image/png"
         api.thumbnails().set(videoId=video_id, media_body=MediaFileUpload(str(thumbnail), mimetype=kind)).execute()
         print(f"Thumbnail: ok ({thumbnail.name})")
+    elif cover:
+        set_cover(api, video_id, cover)
     if record.get("playlist"):
         playlist = next((p for p in all_playlists(api) if p["snippet"]["title"] == record["playlist"]), None)
         if not playlist:
