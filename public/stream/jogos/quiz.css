@@ -1,6 +1,6 @@
 /* The quiz's page pieces (quiz.js), over its 3D studio. */
 #hud { position: absolute; inset: 0; overflow: hidden; }
-.q-topo, .q-opcoes, .q-chamada, .q-placar, .q-faixa { position: absolute; opacity: 0; pointer-events: none; transition: opacity 0.35s, transform 0.45s var(--ease); }
+.q-topo, .q-opcoes, .q-chamada, .q-placar { position: absolute; opacity: 0; pointer-events: none; transition: opacity 0.35s, transform 0.45s var(--ease); }
 .vai { opacity: 1 !important; }
 .q-topo { left: 460px; right: 60px; top: 40px; min-height: 150px; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 32px; padding: 18px 34px; background: var(--paper); color: var(--navy); transform: translateY(-60px); }
 .q-topo.vai { transform: none; }
@@ -39,11 +39,10 @@
 .q-placar li .s { margin-left: 12px; font-size: 20px; font-style: normal; font-weight: 500; opacity: 0.8; }
 .q-placar li .p { font-weight: 700; font-variant-numeric: tabular-nums; }
 @keyframes q-linha { from { opacity: 0; transform: translateX(80px); } }
-.q-faixa { left: 0; right: 0; bottom: 120px; text-align: center; font-size: 96px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; text-shadow: 0 5px 0 var(--navy), 0 0 40px rgb(0 20 71 / 0.8); transform: scale(0.7); }
-.q-faixa.vai { transform: none; }
 .etiquetas { position: absolute; inset: 0; }
 .etiqueta { position: absolute; left: 0; top: 0; padding: 3px 11px 4px; background: var(--navy); color: var(--paper); font-size: 23px; font-weight: 600; white-space: nowrap; will-change: transform; }
 .etiqueta.miuda { font-size: 19px; }
 .etiqueta.ganho { background: var(--ouro); color: var(--navy); font-size: 24px; font-weight: 700; }
 .etiqueta.lugar { font-size: 32px; font-weight: 700; background: var(--paper); color: var(--navy); }
 .etiqueta.l1 { background: var(--ouro); font-size: 40px; }
+.q-placar h2 { width: fit-content; padding: 4px 22px 6px; background: var(--navy); }

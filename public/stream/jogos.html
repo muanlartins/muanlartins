@@ -1,7 +1,7 @@
 <!doctype html>
 <!--
   The live's games on the screen (Luan, 2026-12-30: pedra, papel e tesoura, the western duel and the dance battle,
-  played on the phones at /jogar like a Kahoot). THE SCREEN OF THE MECHANISM, not the final scenes: two characters on
+  played on the phones at /jogar like a Kahoot). For the games without a scene of their own yet: two characters on
   the Klein ground, enough to play the three for real. Each game's own 3D scene comes over the same room.
 
   This page is the game's clock: the room (infra/sala) decides, and this asks for each step at its time. All it does
@@ -195,12 +195,23 @@
       }
 
       // ---------- the 3D scenes ----------
+      const aoVivo = Boolean(window.obsstudio)
       const CENAS_3D = { quiz: () => import("./jogos/quiz.js") }
       let auto = true
+      // in OBS it loads only as its scene comes on, under the Cortina, and draws only while on the air
+      const ar = noArDa(/^jogos$/i, (sim) => {
+        if (sim) {
+          palco3d?.c.ligar()
+          // the Sala dock turns to its tab
+          localStorage.setItem("sala:cena", JSON.stringify({ cena: "jogos", em: Date.now() }))
+        }
+        else palco3d?.c.parar()
+        contar()
+      })
+      const carregando = aoVivo ? carga(ar).passo("Montando o estúdio", 0.05) : null
       let palco3d = null // { nome, c, cena }
       let abrindo = null
       let som = null
-      const aoVivo = Boolean(window.obsstudio)
       $("camera").hidden = !aoVivo
       if (aoVivo) frame($("camera"), { band: 12, fill: "#001447" })
       async function abrir3d(nome) {
@@ -208,12 +219,14 @@
         abrindo = nome
         fechar3d()
         $("antigo").hidden = true
+        await cortinaFechada()
         const { criarCena3d } = await import("./jogos/cena3d.js")
         const tela = $("tela3d").cloneNode() // a discarded context stays with its canvas
         $("tela3d").replaceWith(tela)
         tela.hidden = false
+        const modulo = await CENAS_3D[nome]()
         const { natal } = await import("./torcedor3d/vestir.js")
-        const c = criarCena3d({ canvas: tela, api: local ? "/api" : null, chapeu: natal() ? "gorro" : null })
+        const c = criarCena3d({ canvas: tela, api: local ? "/api" : null, escala: modulo.ESCALA ?? 1, chapeu: natal() ? "gorro" : null })
         if (!som && !params.has("mudo")) {
           const { abrirSom } = await import("./jogos/som.js")
           som = await abrirSom({ volume: Number(params.get("volume") ?? 1) }).catch(() => null)
@@ -221,13 +234,16 @@
           for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => som?.ctx.resume())
           som?.ctx.resume()
         }
-        const { montar } = await CENAS_3D[nome]()
-        const cena = await montar({ c, som, hud: $("hud"), sala, atraso: ATRASO / 1000, auto: () => auto })
+        const acender = carregando ? segurarDesenho(c.render) : null
+        carregando?.passo("Acendendo as luzes", 0.4)
+        const cena = await modulo.montar({ c, som, hud: $("hud"), sala, atraso: ATRASO / 1000, auto: () => auto })
         if (abrindo !== nome) return c.descartar()
         abrindo = null
         palco3d = { nome, c, cena }
         window.__jogos = palco3d
-        c.ligar()
+        await acender?.([c.cena, c.camera])
+        if (ar.sim) c.ligar()
+        carregando?.pronta()
         mudou(sala.estado)
       }
       function fechar3d() {
@@ -322,13 +338,13 @@
 
       let ultimo = ""
       function desenhar({ jogo: j, gente }) {
-        const nome = j ? j.nome : palco3d?.nome
+        const nome = j ? j.nome : (palco3d?.nome ?? "quiz") // with no game, the studio is where everyone waits
         if (CENAS_3D[nome]) {
           if (palco3d?.nome !== nome) return void abrir3d(nome)
           palco3d.cena.gente?.(gente)
           if (j) palco3d.cena.mudou(j)
-          else if (ultimo) palco3d.cena.vazio()
-          ultimo = j ? "3d" : ""
+          else if (ultimo !== "vazio") palco3d.cena.vazio()
+          ultimo = j ? "3d" : "vazio"
           return
         }
         fechar3d()
@@ -360,8 +376,26 @@
       // "Começar" waits for the two to be on the screen (the first ones take a few seconds to build)
       const mudou = (e) => {
         desenhar(e)
+        contar()
         painel({ ...e, auto, montando: Boolean(abrindo) || (Boolean(e.jogo) && !CENAS_3D[e.jogo.nome]) && lados.some((l) => !l.ator && !l.falhou) })
       }
+      // the Sala dock's Jogos tab (jogos/painel.js) runs it through the sources' shared storage: the state goes out here,
+      // its orders come in
+      function contar() {
+        if (!sala || (local && !aoVivo)) return
+        const e = sala.estado
+        localStorage.setItem("jogos:cena", JSON.stringify({ ...e, jogo: e.jogo && { nome: e.jogo.nome, titulo: e.jogo.titulo, fase: e.jogo.fase, rodada: e.jogo.rodada, total: e.jogo.total, lutadores: e.jogo.lutadores }, auto, montando: Boolean(abrindo), noAr: ar.sim, em: Date.now() }))
+      }
+      setInterval(contar, 1500)
+      addEventListener("storage", (ev) => {
+        if (ev.key !== "jogos:comando" || !ev.newValue || !sala) return
+        const m = JSON.parse(ev.newValue)
+        if (Date.now() - m.em > 5000) return
+        if (m.acao === "novo") sala.novo(m.jogo, m.lutadores, { conjunto: m.conjunto })
+        else if (m.acao === "sozinho") auto = Boolean(m.sim)
+        else if (["comecar", "encerrar"].includes(m.acao)) sala.acao(m.acao)
+        contar()
+      })
       let sala = null
       let painel = () => {}
       if (url) {
@@ -374,7 +408,7 @@
         mudou(sala.estado)
         if (local) {
           window.__sala = sala
-          window.__abrir = (nome, a = "exp0nja", b = "leila_m_30") => sala.novo(nome, nome === "quiz" ? [] : [a, b], { conjunto: sala.estado.conjuntos[0]?.id })
+          window.__abrir = (nome, a = "exp0nja", b = "leila_m_30") => sala.novo(nome, nome === "quiz" ? [] : [a, b], { conjunto: sala.estado.conjuntos.find((c) => c.id === new URLSearchParams(location.search).get("conjunto"))?.id ?? sala.estado.conjuntos[0]?.id })
         }
       } else por(...grande("A sala ainda não tem endereço"))
     </script>

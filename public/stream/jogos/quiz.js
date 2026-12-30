@@ -8,7 +8,9 @@ export const LETRAS = ["A", "B", "C", "D"]
 export const CORES = ["#ffd166", "#ff8a7a", "#5fd6ac", "#85a7ff"]
 const NAVY = "#001447"
 const APRESENTADOR = "muanlartins"
-const MAX_3D = 40
+const MAX_3D = 32
+/** The people bigger than life beside the set: their faces are the show. */
+export const ESCALA = 1.7
 const PONTOS = new Intl.NumberFormat("pt-BR")
 const plural = (n, a, b) => `${PONTOS.format(n)} ${n === 1 ? a : b}`
 const el = (tag, classe, texto) => {
@@ -77,12 +79,12 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       do {
         fonte(px)
         ls = linhas(grande, w - 160)
-      } while ((ls.length * px * 1.05 > h - (pequeno ? 170 : 70) || ls.some((l) => g.measureText(l).width > w - 120)) && (px -= 8) > 40)
-      const y0 = h / 2 - ((ls.length - 1) * px * 1.05) / 2 - (pequeno ? 40 : 0)
+      } while ((ls.length * px * 1.05 > h - (pequeno ? 250 : 70) || ls.some((l) => g.measureText(l).width > w - 120)) && (px -= 8) > 40)
+      const y0 = h / 2 - ((ls.length - 1) * px * 1.05) / 2 - (pequeno ? 90 : 0)
       ls.forEach((l, i) => g.fillText(l, w / 2, y0 + i * px * 1.05))
       if (pequeno) {
         fonte(54, 600)
-        g.fillText(pequeno, w / 2, h - 74)
+        g.fillText(pequeno, w / 2, h - 158)
       }
     }
     texTela.needsUpdate = true
@@ -112,7 +114,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     tex.colorSpace = THREE.SRGBColorSpace
     tex.anisotropy = 8
     const placa = new THREE.Mesh(new THREE.PlaneGeometry(1.95, 0.43), new THREE.MeshBasicMaterial({ map: tex, transparent: true }))
-    placa.position.set(0, -0.37, FUNDO / 2 + 0.062)
+    placa.position.set(0, -0.44, FUNDO / 2 + 0.12)
     grupo.add(placa)
     const fita = new THREE.Mesh(new THREE.BoxGeometry(LARG - 0.06, 0.05, 0.02), new THREE.MeshBasicMaterial({ color: CORES[i] }))
     fita.position.set(0, -0.06, FUNDO / 2 + 0.012)
@@ -170,7 +172,9 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   const fechar = (p) => c.anima(0.5, (k) => (p.aberta = Math.min(p.aberta, 1 - k)), { fica: true })
 
   // ---------- the bleachers and the people ----------
-  const lugares = set.de("lugar").sort((a, b) => Math.abs(a.x) * 0.75 + a.fila * 1.1 - Math.abs(b.x) * 0.75 - b.fila * 1.1)
+  // every other place, the rows in a chequer: at this size they'd stand in each other
+  const filas = Map.groupBy(set.de("lugar"), (l) => l.fila)
+  const lugares = [...filas.values()].flatMap((f) => f.sort((a, b) => a.x - b.x).filter((l, i) => i % 2 === l.fila % 2)).sort((a, b) => Math.abs(a.x) * 0.75 + a.fila * 1.1 - Math.abs(b.x) * 0.75 - b.fila * 1.1)
   const ocupado = new Map() // login → place
   const olharDaVez = V(0, 2, 8)
   const marca = (() => {
@@ -197,7 +201,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   hud.append(etiquetas)
   const ETIQ = new Map()
   /** A name over somebody's head for `seg` seconds (Infinity until told otherwise), or `null` to take it off. */
-  function etiqueta(a, texto, { seg = Infinity, classe = "", sobe = 0 } = {}) {
+  function etiqueta(a, texto, { seg = Infinity, classe = "" } = {}) {
     let e = ETIQ.get(a)
     if (texto === null) {
       e?.el.remove()
@@ -210,18 +214,29 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     }
     e.el.textContent = texto
     e.el.className = `etiqueta ${classe}`
-    e.sobe = sobe
+    e.w = e.h = null
     e.ate = c.relogio.t + seg
   }
   c.depois(() => {
-    for (const [a, e] of ETIQ) {
+    const postas = []
+    for (const [a, e] of [...ETIQ].sort(([a], [b]) => b.pos.z - a.pos.z)) {
       if (c.relogio.t > e.ate || !a.raiz.visible) {
         e.el.remove()
         ETIQ.delete(a)
         continue
       }
       const p = c.naTela([a.pos.x, a.pos.y + a.altura + 0.05, a.pos.z])
-      e.el.style.transform = `translate(${p.x}px, ${p.y - e.sobe}px) translate(-50%, -100%)`
+      // never over another name: it climbs until it has room
+      e.w ??= e.el.offsetWidth
+      e.h ??= e.el.offsetHeight
+      let y = p.y
+      for (let k = 0; k < 8; k++) {
+        const o = postas.find((o) => Math.abs(o.x - p.x) < (o.w + e.w) / 2 + 4 && Math.abs(o.y - y) < (o.h + e.h) / 2 + 2)
+        if (!o) break
+        y = o.y - (o.h + e.h) / 2 - 3
+      }
+      postas.push({ x: p.x, y, w: e.w, h: e.h })
+      e.el.style.transform = `translate(${p.x}px, ${y}px) translate(-50%, -100%)`
     }
   })
   const emCasa = (a) => V(a.lugar.x, a.lugar.y, a.lugar.z)
@@ -236,7 +251,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   }
   c.aCada((dt, t) => {
     for (const a of atores()) {
-      if (a.visto) a.visto.position.set(a.pos.x, a.pos.y + a.altura + 0.22 + Math.sin(t * 3 + a.pos.x) * 0.02, a.pos.z)
+      if (a.visto) a.visto.position.set(a.pos.x, a.pos.y + a.altura + 0.24 + Math.sin(t * 3 + a.pos.x) * 0.02, a.pos.z)
       if (a.onde !== "casa" || t < a.vida || a.uma) continue
       const [clipe, exp] = um([["trocar_peso", "neutro"], ["em_pe", "sorriso"], ["conversar", "sorriso"], ["trocar_peso", "sorriso"], ["em_pe", "neutro"], ["chamar_da_grade", "sorriso"]])
       a.cara(exp).tocar(clipe, { de: sorte(0, 2), vel: sorte(0.85, 1.1), transicao: 0.5 })
@@ -334,7 +349,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   /** Where each of `n` stands on a platform: the front row first, never on the leaves' seam. */
   function pontos(n) {
     const porFila = n <= 3 ? 3 : n <= 8 ? 4 : 5
-    const passo = Math.min(0.62, 1.95 / porFila)
+    const passo = Math.min(0.72, 1.98 / porFila)
     return Array.from({ length: n }, (_, i) => {
       const f = Math.floor(i / porFila)
       const nesta = Math.min(porFila, n - f * porFila)
@@ -348,7 +363,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     a.solto = true
     a.cara("grito").tocar("pulo_ar", { transicao: 0.1 })
     const y0 = a.pos.y
-    const fim = -0.42 + sorte(-0.06, 0.05)
+    const fim = -0.85 + sorte(-0.06, 0.05)
     const dur = Math.sqrt((2 * (y0 - fim)) / 9.5)
     await c.anima(dur, (k) => (a.pos.y = y0 + (fim - y0) * k), { suave: (k) => k * k })
     c.estouro(V(a.pos.x, 0.12, a.pos.z), { n: 16, forca: 1.6, cima: 3.2, k: 1.5, cores: ["#2f62f5", "#e9eefc", "#8fb0ff", "#ffcf5c"] })
@@ -368,16 +383,10 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   const chamada = el("div", "q-chamada cortado")
   let contaEl = null
   const placar = el("div", "q-placar")
-  const faixa = el("div", "q-faixa")
-  hud.append(topo, opcoes, chamada, placar, faixa)
+  hud.append(topo, opcoes, chamada, placar)
   const mostrar = (e, sim) => e.classList.toggle("vai", sim)
   function limpar() {
-    for (const e of [topo, opcoes, chamada, placar, faixa]) mostrar(e, false)
-  }
-  const gritar = (t, seg = 2.2) => {
-    faixa.textContent = t
-    mostrar(faixa, true)
-    c.espera(seg).then(() => mostrar(faixa, false))
+    for (const e of [topo, opcoes, chamada, placar]) mostrar(e, false)
   }
   function porPlacar(j, { ganhos = {} } = {}) {
     placar.replaceChildren(el("h2", "", "Placar"))
@@ -397,10 +406,10 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   }
 
   // ---------- the shots ----------
-  const LARGA = [[0, 3.6, 10.6], [0, 2.35, -1.2], 36]
-  const PALCO = [[0, 3.0, 8.5], [0, 1.5, -0.6], 38]
+  const LARGA = [[0, 2.6, 9.7], [0, 2.8, -1.2], 40]
+  const PALCO = [[0, 2.9, 9.0], [0, 2.2, -0.6], 40]
   const PLATEIA = [[0, 3.2, 5.6], [0, 1.95, -3], 40]
-  const HOST = [[-5.6, 1.5, 4.2], [-6.75, 1.12, 0.9], 34]
+  const HOST = [[-5.9, 1.75, 3.5], [-6.85, 1.42, 0.8], 34]
 
   // ---------- the music: a groove that tightens with the clock ----------
   let aperto = 0
@@ -436,10 +445,11 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     c.looks.set(chave, c.looks.get(login) ?? (await import("../destaque/quem.js").then((m) => m.quemE(login, api ? { api } : {}))))
     const a = await c.pessoa(chave)
     if (!a) return null
-    a.pos.set(0, mt.y - mt.h / 2 + 0.12, mt.z + 0.75)
-    a.quadril *= 2.75
+    const k = (mt.h * 0.84) / a.altura
+    a.pos.set(0, mt.y - mt.h / 2 + 0.3, mt.z + 0.75)
+    a.quadril *= k
     a.chao = 0
-    a.raiz.scale.setScalar(2.75)
+    a.raiz.scale.setScalar(k)
     a.raiz.visible = true
     a.solto = true
     a.luz = 0.015
@@ -494,8 +504,8 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       contaEl.textContent = plural([...ocupado.keys()].length, "pessoa na sala", "pessoas na sala")
       mostrar(chamada, true)
       pintar({ grande: j.titulo, pequeno: plural(j.total, "pergunta", "perguntas") })
-      c.corte([1.5, 3.4, 9.6], [1.5, 2.3, -1.2], 40)
-      c.desliza([1.3, 3.3, 8.8], [1.5, 2.2, -1.2], 40, 14, "linear")
+      c.corte([-1.6, 3.0, 10.2], [-1.6, 2.5, -1.2], 40)
+      c.desliza([-1.4, 2.9, 9.2], [-1.6, 2.5, -1.2], 40, 14, "linear")
       tocarFundo(100, 0.45)
       c.espera(1.5).then(() => falar("acenar", "feliz"))
     },
@@ -506,16 +516,16 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       escrever(j)
       som?.passa()
       aperto = 0
-      pintar({ grande: j.rodada === j.total && j.total > 1 ? "Última pergunta" : `Pergunta ${j.rodada}`, pequeno: j.pergunta.dobro ? "Vale o dobro" : `de ${j.total}`, fundo: j.pergunta.dobro ? "#7a4a00" : undefined, cor: j.pergunta.dobro ? "#ffd166" : undefined })
+      pintar({ grande: j.rodada === j.total && j.total > 1 ? "Última pergunta" : `Pergunta ${j.rodada}`, pequeno: j.pergunta.dobro ? "Vale o dobro" : `de ${j.total}`, fundo: j.pergunta.dobro ? "#ffd166" : undefined, cor: j.pergunta.dobro ? NAVY : undefined })
       c.corte(...HOST)
-      c.desliza([-5.2, 1.6, 4.5], [-6.6, 1.2, 0.9], 34, 2.4, "sai")
+      c.desliza([-5.6, 1.8, 3.9], [-6.75, 1.45, 0.8], 34, 2.4, "sai")
       falar("conversar", "sorriso", 2.2)
       const pronta = prepararPergunta(j.pergunta)
       tocarFundo(112, 0.5)
       await c.espera(j.pergunta.dobro ? 2.4 : 1.7)
       mostrar(topo, true)
       c.corte(...LARGA)
-      c.desliza([0, 3.4, 9.8], LARGA[1], 36, 6, "linear")
+      c.desliza([0, 2.6, 9.4], LARGA[1], 40, 6, "linear")
       await pronta
       if (imagem) pintar({ foto: true })
       if (j.pergunta.quem) {
@@ -539,7 +549,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
         rotular(p, j.pergunta.tipo === "numero" ? "?" : LETRAS[i])
       })
       som?.certo()
-      c.desliza(...PALCO, 1.6)
+      c.desliza(...LARGA, 1.2)
       const livre = !imagem && !j.pergunta.quem
       let ultimo = -1
       const tique = () => {
@@ -550,8 +560,8 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
         qTempo.classList.toggle("fim", s <= 5)
         aperto = limitar(1 - s / 10)
         if (s <= 5 && s > 0) som?.tique(true)
-        if (livre) pintar({ grande: String(s), pequeno: `${prontos.size} de ${Math.max(prontos.size, ocupado.size)} responderam`, alto: 330, cor: s <= 5 ? "#ffd166" : "#f4f5f7" })
-        if (s === 6) c.desliza([0, 3.0, 6.6], [0, 2.0, -2.6], 38, 6, "linear")
+        if (livre) pintar({ grande: String(s), pequeno: `${prontos.size} de ${Math.max(prontos.size, ocupado.size)} responderam`, alto: 290, cor: s <= 5 ? "#ffd166" : "#f4f5f7" })
+        if (s === 6) c.desliza([0, 2.6, 8.9], [0, 2.75, -1.2], 40, 6, "linear")
       }
       tique()
       relogio = setInterval(tique, 100)
@@ -620,8 +630,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
         if (i) c.confete({ x: p.x, y: 4.5, w: 2, n: 50 })
       }
       if (top[0]) {
-        gritar(`${top[0].login} ganhou!`, 6)
-        pintar({ grande: top[0].login, pequeno: `${PONTOS.format(top[0].pontos)} pontos`, fundo: "#7a4a00", cor: "#ffd166" })
+        pintar({ grande: top[0].login, pequeno: `ganhou com ${PONTOS.format(top[0].pontos)} pontos`, fundo: "#ffd166", cor: NAVY })
         som?.fanfarra()
         som?.delirio(8, 0.7)
         c.treme(0.5)
@@ -637,7 +646,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
           c.desliza([-0.6, 2.4, 3.3], [0, 2.25, 0], 34, 5, "linear")
           a.tocar("musculos", { transicao: 0.3 })
           await c.espera(4)
-          c.desliza(...LARGA, 2.5)
+          c.desliza([1.9, 2.7, 9.4], [1.9, 2.5, -1], 40, 2.5)
         }
       }
       porPlacar(j)
@@ -662,7 +671,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
           pular(a, para, { atraso: 0.1 + k++ * 0.07, dur: 0.75 + sorte(0, 0.15) }).then(() => {
             a.onde = "plataforma"
             som?.pop(k % 5)
-            etiqueta(a, a.login, { sobe: ps[i].z > 0.3 ? 0 : 8, classe: "miuda" })
+            etiqueta(a, a.login, { classe: "miuda" })
           }),
         )
       })
@@ -685,13 +694,13 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     mostrar(opcoes, true)
     c.desliza(...PALCO, 0.9)
     som?.passa()
-    pintar({ grande: "Tempo!", alto: 280 })
+    if (!sombraDe) pintar({ grande: "Tempo!", alto: 280 })
     await subir(vale)
     vale.forEach((p) => rotular(p, LETRAS[p.i], { conta: p.gente.length }))
     await c.espera(0.7)
     // the wrong ones, from the emptiest to the fullest: whoever is with the crowd suffers the longest
     const erradas = vale.filter((p) => p.i !== certa).sort((a, b) => a.gente.length - b.gente.length)
-    pintar({ grande: "?", alto: 420, cor: "#ffd166" })
+    if (!sombraDe && !imagem) pintar({ grande: "?", alto: 420, cor: "#ffd166" })
     som?.abaixa(6, 0.15)
     for (const p of erradas) {
       const com = p.gente.some(ator)
@@ -711,8 +720,11 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     }
     const p = vale[certa]
     opcoes.children[certa]?.classList.add("certa")
-    pintar({ grande: j.pergunta.opcoes[certa], fundo: "#0a6b48", foto: false })
+    if (!sombraDe) pintar({ grande: j.pergunta.opcoes[certa], fundo: "#0a6b48" })
     sombraDe?.mostrar()
+    rotular(p, j.pergunta.opcoes[certa], { conta: p.gente.length })
+    // long enough to read it below, then the picture is theirs
+    await c.espera(sombraDe ? 1.6 : 0.7)
     festejar(p, ganhos)
   }
 
@@ -732,6 +744,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       rotular(p, PONTOS.format(ordem[i] ?? 0))
     })
     const vale = plataformas.slice(0, n)
+    for (const a of atores()) visto(a, false)
     c.desliza(...PALCO, 0.9)
     som?.passa()
     pintar({ grande: n ? "Os mais perto" : "Ninguém respondeu", alto: 190 })
@@ -757,6 +770,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   function festejar(p, ganhos) {
     if (certaNaTela) return
     const quem = p.gente.map(ator).filter((a) => a?.onde === "plataforma")
+    for (const e of [topo, opcoes]) mostrar(e, false)
     som?.certo()
     c.treme(0.3)
     p.fita.material.color.set("#ffffff")
@@ -765,11 +779,11 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     som?.rugido(3, 0.45)
     c.confete({ x: p.x ?? p.x0, y: altura(p) + 2.6, w: 2.4, d: 1.4, n: 90 })
     const x = p.x ?? p.x0
-    c.desliza([x * 0.72, 2.3, 5.4], [x * 0.94, 1.62, 0], 34, 0.9)
+    c.desliza([x * 0.72, 2.45, 5.9], [x * 0.94, 1.75, 0], 36, 0.9)
     quem.forEach((a, i) => {
       c.espera(sorte(0, 0.35)).then(() => {
         a.cara("feliz").tocar(um(TOMBOS), { transicao: 0.2 })
-        etiqueta(a, `${a.login} +${PONTOS.format(ganhos[a.login] ?? 0)}`, { classe: "ganho", sobe: (i % 2) * 26 })
+        etiqueta(a, `${a.login} +${PONTOS.format(ganhos[a.login] ?? 0)}`, { classe: "ganho" })
       })
     })
     for (const a of atores()) if (a.onde === "casa") c.espera(sorte(0, 0.8)).then(() => a.onde === "casa" && a.cara("sorriso").tocar(um(["vibrar", "alegria", "em_pe"])))
@@ -813,7 +827,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       contaEl.textContent = plural([...ocupado.keys()].length, "pessoa na sala", "pessoas na sala")
       mostrar(chamada, true)
       pintar({ grande: "Quiz da live", alto: 210 })
-      c.corte([1.5, 3.4, 9.6], [1.5, 2.3, -1.2], 40)
+      c.corte([-1.6, 3.0, 10.2], [-1.6, 2.5, -1.2], 40)
       tocarFundo(100, 0.4)
     },
     apresentador: () => host,

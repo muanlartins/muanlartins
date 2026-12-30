@@ -1,6 +1,6 @@
 // People for trying the games alone: they join the local room (servidor.mjs) under real viewers' logins and play.
 //   node infra/sala/local/robos.mjs [how many] [--sala ws://localhost:8134] [--certeza 0.55]
-// They don't know the answers: in a quiz each picks an option at random, in a number a guess round 40.
+// They don't know the answers: in a quiz each picks an option at random, in a number a guess up to 100.
 const args = process.argv.slice(2)
 const opt = (n, p) => (args.includes(n) ? args[args.indexOf(n) + 1] : p)
 const url = opt("--sala", "ws://localhost:8134")
@@ -20,8 +20,8 @@ for (const login of LOGINS.slice(0, quantos)) {
     feito = vez
     const manda = (r, ms) => setTimeout(() => s.send(JSON.stringify({ t: "resposta", jogo: j.id, rodada: j.rodada, ...r })), ms)
     if (j.nome === "quiz" && j.fase === "escolha") {
-      const ms = acaso(1200, 7000)
-      manda({ valor: j.pergunta.tipo === "numero" ? Math.round(acaso(25, 60)) : Math.floor(acaso(0, j.pergunta.opcoes.length)), tempo: ms }, ms)
+      const ms = acaso(1200, Number(opt("--ate", 7000)))
+      manda({ valor: j.pergunta.tipo === "numero" ? Math.round(acaso(1, 100)) : Math.floor(acaso(0, j.pergunta.opcoes.length)), tempo: ms }, ms)
     }
     if (j.nome === "jokenpo" && j.fase === "escolha" && j.eu >= 0) manda({ valor: ["pedra", "papel", "tesoura"][Math.floor(acaso(0, 3))] }, acaso(600, 4000))
     if (j.nome === "faroeste" && j.fase === "sinal" && j.eu >= 0) { const ms = acaso(220, 600); manda({ tempo: ms }, ms) }

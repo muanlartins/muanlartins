@@ -104,7 +104,7 @@ class Ator {
   }
 }
 
-export function criarCena3d({ canvas, api, chapeu = null, w = 1920, h = 1080 }) {
+export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, h = 1080 }) {
   const render = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" })
   render.setPixelRatio(1)
   render.setSize(w, h, false)
@@ -179,7 +179,7 @@ export function criarCena3d({ canvas, api, chapeu = null, w = 1920, h = 1080 }) 
     const promessa = (async () => {
       if (!looks.has(login)) looks.set(login, await quemE(login, api ? { api } : {}))
       const q = looks.get(login)
-      const b = criarVivo(q.personagem, { escala: 1, cor: q.cor, chapeu: q.chapeu ?? chapeu, contorno: 0.0065 })
+      const b = criarVivo(q.personagem, { escala, cor: q.cor, chapeu: q.chapeu ?? chapeu, contorno: 0.0065 * escala })
       if (!(await b.pronto)) return null
       const a = new Ator(login, b)
       a.medir()
@@ -245,7 +245,7 @@ export function criarCena3d({ canvas, api, chapeu = null, w = 1920, h = 1080 }) 
   const S = new THREE.Vector3()
   function solta(g) {
     if (graos.length >= N) graos.shift()
-    graos.push({ gira: [sorte(-9, 9), sorte(-9, 9), sorte(-9, 9)], r: [sorte(0, 6), sorte(0, 6), sorte(0, 6)], t: 0, cor: new THREE.Color(g.cor), k: 1, ...g })
+    graos.push({ gira: [sorte(-9, 9), sorte(-9, 9), sorte(-9, 9)], r: [sorte(0, 6), sorte(0, 6), sorte(0, 6)], t: 0, k: 1, ...g, cor: new THREE.Color(g.cor) })
   }
   function confete({ x = 0, y = 4, z = 0, w: lw = 6, d = 2, n = 200, cores = ["#ffd166", "#f4f5f7", "#85a7ff", "#ff7a6b", "#4fd1a5"] } = {}) {
     for (let i = 0; i < n; i++) solta({ p: [x + sorte(-lw, lw) / 2, y + sorte(0, 2.5), z + sorte(-d, d) / 2], v: [sorte(-0.4, 0.4), sorte(-0.6, 0), sorte(-0.3, 0.3)], g: 1.1, ar: 1.6, vida: sorte(4, 7), cor: um(cores) })

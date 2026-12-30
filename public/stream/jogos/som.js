@@ -14,7 +14,7 @@ export async function abrirSom({ volume = 1, base = "./" } = {}) {
     return x
   }
   const teto = no("DynamicsCompressor", { threshold: -12, knee: 6, ratio: 10, attack: 0.003, release: 0.2 })
-  teto.connect(no("Gain", { gain: 0.55 * volume })).connect(ctx.destination)
+  teto.connect(no("Gain", { gain: 0.78 * volume })).connect(ctx.destination)
   const musica = no("Gain", { gain: 0.5 })
   const efeitos = no("Gain", { gain: 0.9 })
   const publico = no("Gain", { gain: 0.7 })

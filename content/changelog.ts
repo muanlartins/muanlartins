@@ -132,7 +132,7 @@ export const UPCOMING: Upcoming[] = [
     front: "comunidade",
     // TODO(Luan): rascunho da linha, revisar
     title: "Jogos pelo celular",
-    text: "Pedra, papel e tesoura, duelo de faroeste e batalha de dança: vocês jogam no celular e o resultado sai na live.",
+    text: "Quiz, pedra, papel e tesoura, duelo de faroeste e batalha de dança: vocês jogam no celular e o resultado sai na live.",
   },
   {
     id: "celeste-videos",
