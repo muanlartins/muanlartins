@@ -562,6 +562,8 @@
         fone: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 18v-3a10 10 0 0 1 20 0v3"/><rect x="3.5" y="16" width="6" height="9" rx="2.5" fill="currentColor"/><rect x="22.5" y="16" width="6" height="9" rx="2.5" fill="currentColor"/><path d="M25.5 25c0 2.6-2.6 4-6.5 4h-3"/><circle cx="14.5" cy="29" r="1.6" fill="currentColor"/></svg>',
         // The mime: a face under a tilted beret, arched brows, a line through each eye, small lips.
         mimico: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5c2-4.2 6.4-6 11.3-5.3 3.6.5 6.5 2.3 7.7 4.6-6.2-1.7-12.8-1.4-19 .7Z" fill="currentColor" stroke="none"/><path d="M20 3.6l.6-1.6"/><path d="M8 12.5v5.5c0 5.6 3.6 10 8 10s8-4.4 8-10v-5.5"/><path d="M10.6 14.2q1.6-1.6 3.2 0M18.2 14.2q1.6-1.6 3.2 0"/><path d="M12.2 15.5v6M19.8 15.5v6" stroke-width="1.2"/><path d="M14 24q2 1.4 4 0q-2-1.2-4 0Z" fill="currentColor"/></svg>',
+        // The referee: a striped shirt with its collar, a card held up beside it.
+        arbitro: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M8 9.5 3 13l2.6 4.6L8 16.4V28h12V16.4l2.4 1.2L25 13l-5-3.5-3-.9a3.2 3.2 0 0 1-6 0Z"/><path d="M11.6 13.5V28M16.4 13.5V28" stroke-width="2.6"/><rect x="23" y="2.5" width="6.4" height="8.6" rx="1.2" fill="currentColor" stroke="none" transform="rotate(10 26 7)"/></svg>',
         // The Professor: half-moon glasses low on a face, a stick of chalk held up beside it.
         juiz: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M8.5 15V11a7.5 7.5 0 0 1 15 0v4"/><path d="M12 13.5q4-2.5 8 0"/><circle cx="7.5" cy="16" r="2"/><circle cx="7" cy="20.5" r="2"/><circle cx="7.5" cy="25" r="2"/><circle cx="24.5" cy="16" r="2"/><circle cx="25" cy="20.5" r="2"/><circle cx="24.5" cy="25" r="2"/><path d="M13 27l3-3 3 3"/></svg>',
         professor: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="13" cy="13" r="8.5"/><path d="M6.8 15.5h4.6a2.4 2.4 0 0 1-4.6 0ZM14.6 15.5h4.6a2.4 2.4 0 0 1-4.6 0ZM11.4 15.6q1.6-1 3.2 0"/><path d="M8.5 25.5q4.5 3 9 0" /><path d="M24.5 10.5l3.6-6.2" stroke-width="3.2"/><path d="M28.6 3.4l.6-1" stroke-width="2.2"/></svg>',
@@ -601,7 +603,7 @@
       // him, and OBS has no camera under it there); every other scene has the camera as it is.
       const CENA_OPCOES = { Terapia: { consultorio: false, recorte: true }, Aula: { recorte: true }, Tribunal: { recorte: true } }
       let cenaAtual = null
-      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), cinemaGesto: !!state.opcoes.cinemaGesto, recorte: false, cenaPortais: cenaAtual, ...CENA_OPCOES[cenaAtual] })
+      const opcoes = () => ({ ...PADROES, ...state.opcoes, gorro: gorroLigado(), cinemaGesto: !!state.opcoes.cinemaGesto, recorte: false, naPartida: cenaAtual === "Campeonato", cenaPortais: cenaAtual, ...CENA_OPCOES[cenaAtual] })
       const fromHash = new URLSearchParams(location.hash.slice(1)).get("obs")
       if (fromHash) {
         state.obsPassword = fromHash
@@ -634,14 +636,40 @@
           requestData: { sourceName: cenaAtual, imageFormat: "jpg", imageWidth: 1920, imageHeight: 1080, imageCompressionQuality: 94 },
         } }))
       }
+      // A card the Árbitro filter saw in his raised hand: the match's too, with the Campeonato on the air (arbitro.html
+      // hears "muanlartins-arbitro"; the filters' page can't reach it, another origin).
+      const arbitro = new BroadcastChannel("filtros:arbitro")
+      arbitro.onmessage = ({ data }) => {
+        if (!ready || cenaAtual !== "Campeonato" || atual !== "arbitro" || !["amarelo", "vermelho"].includes(data?.acao)) return
+        const requestData = { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-arbitro", event_data: { acao: data.acao, id: data.id } } }
+        obs.send(JSON.stringify({ op: 6, d: { requestType: "CallVendorRequest", requestId: String(++requests), requestData } }))
+      }
+      let quando = 0 // set while a scene switch's words are sent: when the page is to act on them
+      // The Filtros page draws a sign of life each second while it's on the screen ("filtros:vivo", filtros.html). None
+      // for 12 s: it's stuck, its last picture frozen over his camera (a minute of the 2026-12-29 live, until he turned
+      // the source off and on), so the source is reloaded; the filter goes back on with the next repeat below.
+      const ABRIU = Date.now()
+      let recarregouEm = 0
+      function vigiar() {
+        let vivo = null
+        try {
+          vivo = JSON.parse(localStorage.getItem("filtros:vivo") || "null")
+        } catch {}
+        const agora = Date.now()
+        if (!ready || !vivo?.noAr || vivo.em < ABRIU || agora - vivo.em < 12000 || agora - recarregouEm < 30000) return
+        recarregouEm = agora
+        obs.send(JSON.stringify({ op: 6, d: { requestType: "PressInputPropertiesButton", requestId: String(++requests), requestData: { inputName: "Filtros", propertyName: "refreshnocache" } } }))
+      }
+      setInterval(vigiar, 2000)
       function connect() {
         const ws = new WebSocket("ws://127.0.0.1:4455")
         obs = ws
         ws.onmessage = async ({ data }) => {
           const { op, d } = JSON.parse(data)
           if (op === 0) {
-            // Scenes' events (1 << 2): the program scene changing.
-            const identify = { rpcVersion: 1, eventSubscriptions: 1 << 2 }
+            // Scenes' events (1 << 2): the program scene changing, said as the transition ends. Transitions' (1 << 4): its
+            // start.
+            const identify = { rpcVersion: 1, eventSubscriptions: (1 << 2) | (1 << 4) }
             if (d.authentication) {
               const { challenge, salt } = d.authentication
               identify.authentication = await sha256((await sha256(state.obsPassword + salt)) + challenge)
@@ -652,8 +680,23 @@
             status()
             send({ filtro: atual, opcoes: opcoes() })
             obs.send(JSON.stringify({ op: 6, d: { requestType: "GetCurrentProgramScene", requestId: "cena" } }))
+          } else if (op === 5 && d.eventType === "SceneTransitionStarted") {
+            // where to: OBS's current scene is already the new one
+            obs.send(JSON.stringify({ op: 6, d: { requestType: "GetCurrentProgramScene", requestId: "destino" } }))
+          } else if (op === 7 && d.requestId === "destino") {
+            // The filter changes with the scenes, while the stinger covers both (0.65 to 1 s after the start; the page
+            // holds it until then, `quando`: a hidden dock's timers run a second late). At the transition's end, as
+            // until 2026-12-29, he left the Aula with his cut-out still over the game's camera.
+            const cena = d.responseData?.currentProgramSceneName
+            if (!cena || cena === cenaAtual) return
+            // the Cortina, over his cut-out's scenes, waits for the filter too (the page's signal "assentado")
+            if (CENAS[cena] && CENA_OPCOES[cena]?.recorte)
+              obs.send(JSON.stringify({ op: 6, d: { requestType: "BroadcastCustomEvent", requestId: String(++requests), requestData: { eventData: { filtros: { tipo: "espera", cena, em: Date.now() } } } } }))
+            quando = Date.now() + 600
+            naCena(cena)
+            quando = 0
           } else if (op === 5 && d.eventType === "CurrentProgramSceneChanged") {
-            naCena(d.eventData.sceneName)
+            if (d.eventData.sceneName !== cenaAtual) naCena(d.eventData.sceneName)
           } else if (op === 7 && captura && d.requestId === captura.requestId) {
             const { id, cena, filtro } = captura
             captura = null
@@ -675,6 +718,7 @@
       }
       function send(data) {
         if (!ready) return
+        if (quando) data = { ...data, quando }
         const requestData = { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: data } }
         obs.send(JSON.stringify({ op: 6, d: { requestType: "CallVendorRequest", requestId: String(++requests), requestData } }))
         if (data.filtro !== undefined) {
@@ -814,12 +858,12 @@
           }
         }
         // Same filter, new scene: only what the scene asks of it changed.
-        if (mudouOpcoes && atual !== "nenhum") send({ filtro: atual, opcoes: opcoes() })
+        if ((mudouOpcoes || atual === "arbitro") && atual !== "nenhum") send({ filtro: atual, opcoes: opcoes() })
       }
       const filtroDe = (id) => FILTROS.find((f) => f.id === id)
       const texto = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`)
       const icone = (f) =>
-        `<span class="icone">${f.desenho ? DESENHOS[f.desenho] : f.rosto ? `<img src="${texto(f.rosto)}" alt="" />` : DESENHOS.pessoa}</span>`
+        `<span class="icone">${f.desenho ? (DESENHOS[f.desenho] ?? DESENHOS.pessoa) : f.rosto ? `<img src="${texto(f.rosto)}" alt="" />` : DESENHOS.pessoa}</span>`
       function ligar(id, daCena = false) {
         // A pick of his own while a scene's filter is on: it's his now, nothing to put back. It comes with its voice.
         if (!daCena) {

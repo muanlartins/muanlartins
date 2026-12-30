@@ -11,6 +11,7 @@ import { clone as clonarEsqueleto } from "three/addons/utils/SkeletonUtils.js"
 import { tingir } from "./folhas.js"
 import * as R from "./receita.js"
 import { NOMES, PADROES, prontoDaReceita, receitaDoPronto } from "./elenco.js"
+import { poseDaSequencia, temFolga } from "./sequencias.js"
 
 export const PASTA = "/personagens"
 /** A character's id: what follows "P1:" in a code, and its folder's name. */
@@ -674,16 +675,36 @@ export function enquadrar(camera, q, dy, aspecto, topo = 0, marcos = null) {
   return d
 }
 
-/** Halves a canvas until it's near w × h, then fits it: a smooth fine line, no shimmer. */
-function reduzir(fonte, w, h) {
+/** Halves a canvas until it's near w × h, then fits it: a smooth fine line, no shimmer. `alto`: only its top, this tall. */
+function reduzir(fonte, w, h, alto = h) {
   let c = fonte
   while (c.width > w * 1.5) {
     const m = document.createElement("canvas")
     m.width = Math.round(c.width / 2); m.height = Math.round(c.height / 2)
     const g = m.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, m.width, m.height); c = m
   }
-  const f = document.createElement("canvas"); f.width = w; f.height = h
+  const f = document.createElement("canvas"); f.width = w; f.height = alto
   const g = f.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(c, 0, 0, w, h)
+  return f
+}
+
+/** A sequence's picture without its empty margins (a stand holds hundreds of them), its `desvio` and anchors following. */
+function aparar(c) {
+  const { data } = c.getContext("2d").getImageData(0, 0, c.width, c.height)
+  let x0 = c.width, x1 = -1, y0 = c.height, y1 = -1
+  for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (data[(y * c.width + x) * 4 + 3]) {
+    if (x < x0) x0 = x
+    if (x > x1) x1 = x
+    if (y < y0) y0 = y
+    y1 = y
+  }
+  if (x1 < 0) return c
+  const f = document.createElement("canvas")
+  f.width = x1 - x0 + 1; f.height = y1 - y0 + 1
+  f.getContext("2d").drawImage(c, -x0, -y0)
+  f.desvio = [c.desvio[0] + x0, c.desvio[1] + y0]
+  f.moldura = c.moldura
+  f.ancoras = Object.fromEntries(Object.entries(c.ancoras ?? {}).map(([k, a]) => [k, Array.isArray(a) ? [a[0] - x0, a[1] - y0] : a]))
   return f
 }
 
@@ -716,27 +737,49 @@ async function copiaDoEstudio(id, cor, chapeu) {
  * fotografo gives them). One hidden canvas for the page; null when the character isn't there.
  * @param {string} id
  * @param {string[]} poses
- * @param {{ altura?: number, quadro?: string, cor?: string, chapeu?: string | null, giroFixo?: number }} [opcoes]
+ * @param {{ altura?: number, quadro?: string, cor?: string, chapeu?: string | null, giroFixo?: number, respiro?: (() => Promise<void>) | null }} [opcoes]
+ *   A sequence's pictures ("pula#3", sequencias.js) whose arms or jump leave the frame (`folga`) come wider and taller, as
+ *   canvas.desvio [x, y] (where the canvas starts in the frame, negative) and canvas.moldura [W, H] (the frame) say.
+ *   `respiro`: awaited between two pictures, so a long set never holds the GPU in one go.
  */
-export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null, giroFixo } = {}) {
+export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor = "", chapeu = null, giroFixo, respiro = null } = {}) {
   const copia = await copiaDoEstudio(id, cor, chapeu)
   if (!copia) return null
   const f = QUADROS[quadro] ?? QUADROS.inteiro
-  const H = Math.max(16, Math.round(altura)), W = Math.round(H * f.aspecto)
+  const H0 = Math.max(16, Math.round(altura)), W0 = Math.round(H0 * f.aspecto)
+  // (the extra at the bottom is cut off: the bust ends where every other picture's does)
+  const folga = poses.some(temFolga)
+  const ladoX = folga ? Math.round(W0 * 0.34) : 0, ladoY = folga ? Math.round(H0 * 0.2) : 0
+  const W = W0 + 2 * ladoX, H = H0 + 2 * ladoY
   const ss = Math.max(2, Math.min(4, Math.floor(1800 / H)))
   const { renderer } = estudio.desenho
   renderer.setPixelRatio(1)
   renderer.setSize(W * ss, H * ss, false)
   const camera = new THREE.PerspectiveCamera()
-  const dist = enquadrar(camera, quadro, copia.dy, W / H, copia.topo, copia.porMarcos ? copia.marcos : null)
+  const dist = enquadrar(camera, quadro, copia.dy, W0 / H0, copia.topo, copia.porMarcos ? copia.marcos : null)
+  if (folga) {
+    camera.fov = 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * (H / H0)))
+    camera.aspect = W / H
+    camera.updateProjectionMatrix()
+  }
   const out = {}
   const cabeca = copia.corpo.getObjectByName("J_Bip_C_Head"), olho = copia.corpo.getObjectByName("J_Adj_L_FaceEye")
   const v = new THREE.Vector3(), u = new THREE.Vector3()
+  const osDe = (o) => { o.quaternion.normalize(); return o.quaternion.clone() }
   for (const p of poses) {
-    const [acao, t, exp, giro, bracos] = POSES[p] ?? POSES.parado
-    // the arms of another action at its time, over this one's
+    if (respiro && p !== poses[0]) await respiro()
+    const [acao, t, exp, giro, bracos] = POSES[p] ?? poseDaSequencia(p) ?? POSES.parado
+    // the arms of another action at its time, over this one's (a sequence's: one or both going to a second action's)
     let deles = null
-    if (bracos && copia.tem(bracos[0])) {
+    if (bracos?.base && copia.tem(bracos.base[0]) && copia.tem(bracos.alvo[0])) {
+      const meu = (o) => BRACO.test(o.name) && bracos.lado.includes(o.name.match(BRACO)[0][6])
+      const de = new Map(), ate = new Map()
+      copia.tocar(bracos.base[0], bracos.base[1], 0)
+      copia.corpo.traverse((o) => { if (o.isBone && BRACO.test(o.name)) de.set(o, osDe(o)) })
+      copia.tocar(bracos.alvo[0], bracos.alvo[1], 0)
+      copia.corpo.traverse((o) => { if (o.isBone && meu(o)) ate.set(o, osDe(o)) })
+      deles = [...de].map(([o, q]) => [o, ate.has(o) ? q.slerp(ate.get(o), bracos.k) : q])
+    } else if (Array.isArray(bracos) && copia.tem(bracos[0])) {
       copia.tocar(bracos[0], bracos[1], 0)
       deles = []
       copia.corpo.traverse((o) => { if (o.isBone && BRACO.test(o.name)) deles.push([o, o.quaternion.clone()]) })
@@ -753,7 +796,9 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
     })
     try { estudio.desenho.desenhar(copia.cena, camera, ss, dist, null, retrato) }
     finally { for (const o of guardar) o.visible = true }
-    out[p] = reduzir(renderer.domElement, W, H)
+    out[p] = reduzir(renderer.domElement, W, H, H - ladoY)
+    out[p].desvio = [-ladoX, -ladoY]
+    out[p].moldura = [W0, H0]
     // where the head is in the picture (the top of it: as far over the eyes as the eyes are over the head's bone), as
     // a sheet's `cabeca` anchor, in the picture's pixels
     if (cabeca && olho) {
@@ -763,6 +808,15 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
       u.set(0, 1, 0).applyQuaternion(cabeca.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(copia.alturaDaCabeca).add(v)
       u.project(camera)
       out[p].ancoras = { cabeca: [((u.x + 1) / 2) * W, ((1 - u.y) / 2) * H] }
+      // the mouth, under the eyes along the head's own axes, for what goes to it and what's worn on it (a false moustache)
+      olho.getWorldPosition(u)
+      const outro = copia.corpo.getObjectByName("J_Adj_R_FaceEye")
+      if (outro) u.lerp(outro.getWorldPosition(v), 0.5)
+      cabeca.getWorldPosition(v)
+      const giroDaCabeca = cabeca.getWorldQuaternion(new THREE.Quaternion())
+      u.add(new THREE.Vector3(0, -0.8, 0.4).applyQuaternion(giroDaCabeca).multiplyScalar(copia.alturaDaCabeca / 2.2))
+      u.project(camera)
+      out[p].ancoras.boca = [((u.x + 1) / 2) * W, ((1 - u.y) / 2) * H]
     }
     // the hands, as a sheet's maoL and maoR (the middle of the palm: halfway from the wrist to the middle finger's
     // first joint), for what the stand puts in them (arquibancada-vida.js: popcorn, a cup, a phone)
@@ -790,6 +844,7 @@ export async function fotos(id, poses, { altura = 300, quadro = "inteiro", cor =
       const metro = chao[1] - ((1 - u.y) / 2) * H
       out[p].ancoras = { ...out[p].ancoras, chao, metro, mao }
     }
+    if (String(p).includes("#")) out[p] = aparar(out[p])
   }
   return out
 }

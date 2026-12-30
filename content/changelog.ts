@@ -176,6 +176,7 @@ export const SHIPPED: Shipped[] = [
     front: "cenas",
     title: "Ringue",
     text: "Discussão no chat se resolve no boxe em 3D: a torcida apoia com !vermelho ou !azul, e quem ganha tem a razão.",
+    news: [{ date: "2026-12-30", text: "Rounds de 30 segundos, cinco estilos com golpe especial, o grito do chat carregando o golpe e um cinturão pra quem ganha." }],
     media: [
       media("ringue", "Dois viewers lutam boxe numa arena lotada, com o juiz ao lado e o placar no alto", { video: true }),
       media("ringue-torcida", "A torcida do canto azul sentada na primeira fila, com o nome de cada um em cima, e a barra do apoio"),
@@ -187,9 +188,11 @@ export const SHIPPED: Shipped[] = [
     front: "campeonato",
     title: "Árbitro no campeonato da torcida",
     text: "Demoliu de propósito? Eu dou o cartão num campo de futebol em 3D, com enfermeiros de maca e o VAR em câmera lenta.",
+    news: [{ date: "2026-12-29", text: "O VAR fecha na explosão e diz quem demoliu quem, e eu ergo o cartão com a própria mão, de camisa listrada e boné." }],
     media: [
       media("arbitro", "O árbitro apita, corre até quem demoliu e ergue o cartão amarelo num estádio lotado", { video: true }),
       media("arbitro-var", "O árbitro desenha no ar, com a ponta dos dedos, a tela do VAR"),
+      media("arbitro-cartao-na-mao", "Luan na câmera de árbitro, com camisa listrada e boné, segurando um cartão vermelho entre os dedos"),
       media("arbitro-enfermeiros", "Dois enfermeiros de boné vermelho põem na maca quem foi demolido, que está vendo estrelas"),
     ],
   },
@@ -207,6 +210,9 @@ export const SHIPPED: Shipped[] = [
     front: "torcida",
     title: "Arquibancada viva",
     text: "A torcida vive entre os lances: conversa, cochila, vai ao banheiro e compra pipoca, hambúrguer, refri e pizza dos vendedores, e pede pelo chat com !pipoca, !banheiro e !soneca.",
+    news: [
+      { date: "2026-12-30", text: "Chegaram sushi, suco e cerveja (com documento na mão), brinde, bola de praia e lanche de presente pra quem você quiser" },
+    ],
     credits: [{ by: "leila_m_30" }],
     media: [media("arquibancada-viva", "A arquibancada da live: o pipoqueiro passa pela grade gritando \"Pipoca quentinha!\", um torcedor come do balde e cada um tem o nome num crachá no peito")],
   },
@@ -287,11 +293,11 @@ export const SHIPPED: Shipped[] = [
     date: "2026-12-12",
     front: "campeonato",
     title: "Pré-jogo do campeonato da torcida",
-    text: "Antes de cada partida da torcida, a ficha de cada jogador com os números de todos os campeonatos, o retrospecto e o lado a lado.",
+    text: "Antes de cada partida da torcida, os times, cada jogador com o rank e o seu melhor número, e os dois lados comparados.",
     media: [
-      media("pre-jogo-torcida", "O frente a frente do pré-jogo: Time exp0nja de azul contra Time Luan de laranja, os personagens 3D e o rank médio de cada time", { video: true }),
-      media("pre-jogo-torcida-ficha", "A ficha de um jogador da torcida: rank, títulos, séries, jogos, médias por jogo, parceiro, adversário e melhor jogo"),
-      media("pre-jogo-torcida-lado-a-lado", "Os dois times lado a lado em barras: rank médio, títulos, jogos, vitórias e médias por jogo"),
+      media("pre-jogo-torcida", "O frente a frente do pré-jogo: Time phantonzxy de azul contra Time phstone_ de laranja, os personagens 3D e o rank médio de cada time", { video: true }),
+      media("pre-jogo-torcida-ficha", "TalvezTales no pré-jogo: Campeão 3, 2,3 gols por jogo em destaque, títulos, vitórias e defesas por jogo"),
+      media("pre-jogo-torcida-lado-a-lado", "Os dois times lado a lado em barras: rank médio, títulos, vitórias e gols por jogo"),
     ],
   },
   {
@@ -368,6 +374,8 @@ export const SHIPPED: Shipped[] = [
     title: "Aula na lousa",
     text: "Eu de professor no quadro branco, com projetor e ar-condicionado, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
     news: [
+      // TODO(Luan): rascunho, revisar
+      { date: "2026-12-29", text: "O jogo no projetor, com pausa pra desenhar em cima, e o quadro de perto" },
       { date: "2026-12-18", text: "Quadro branco, projetor e ar-condicionado" },
       { date: "2026-12-12", text: "Hora da merenda, e lugar pra todo mundo do chat" },
     ],
@@ -459,6 +467,7 @@ export const SHIPPED: Shipped[] = [
     title: "Partidas da torcida",
     text: "Manda !jogar e o seu !rank: os times saem equilibrados na roleta, e eu narro o campeonato na live até o pódio.",
     news: [
+      { date: "2026-12-30", text: "Rodízio de duplas, todos contra todos, grupos, quem ganha fica e repescagem" },
       { date: "2026-12-29", text: "Pódio também nas partidas de dois times" },
       { date: "2026-12-25", text: "Pódio em 3D, com medalha, taça e narração" },
       { date: "2026-12-15", text: "Tambor, palmas e hinos da torcida no estádio" },
@@ -702,6 +711,7 @@ export const SHIPPED: Shipped[] = [
     title: "Filtros na câmera",
     text: "Phoenix, Sova e Sage com as habilidades, Madeline e Badeline reagindo ao meu Celeste, a bola, os carros, o Sigma, o John Rocket League, o Papai Noel, o elfo, o Grinch, o mímico, o professor, o juiz ou o seu torcedor da arquibancada. Minha voz muda junto. Abro portais com o dedo e ganho um poder diferente em cada mundo.",
     news: [
+      { date: "2026-12-30", text: "O mímico leva torta na cara, esbugalha os olhos e chora até encher a tela" },
       { date: "2026-12-29", text: "O Absolute Cinema agora também fica ligado como filtro" },
       { date: "2026-12-27", text: "Portais desenhados com o dedo, com um poder diferente em cada mundo" },
       { date: "2026-12-27", text: "O seu personagem aparece inteiro no lugar da câmera e segue o meu rosto" },
@@ -722,6 +732,8 @@ export const SHIPPED: Shipped[] = [
       media("filtros-portais", "Dois portais dourados com uma galáxia no meio. Um buraco negro engole a cena do jogo e outro portal traz a live de volta.", { video: true }),
       media("filtros-juiz", "Luan de juiz supremo na câmera: peruca branca empoada de cachos enrolados caindo até o peito, toga preta com debrum dourado, jabô de renda e o colar de ouro com o medalhão Σ"),
       media("filtros-torcedor", "O torcedor de jaqueta amarela e fone acena, pisca e bate palmas. A câmera se afasta e ele pula pra comemorar o gol.", { video: true }),
+      media("filtros-mimico-palhaco", "Luan de mímico num filme mudo em preto e branco, com nariz de palhaço vermelho e os dois olhos saltando para fora do rosto"),
+      media("filtros-mimico-torta", "Luan de mímico com a cara coberta de creme de torta, só os olhos arregalados e o nariz vermelho aparecendo"),
       media("filtros-mimico", "Luan de mímico num filme mudo em preto e branco: rosto branco, sobrancelhas pintadas, uma linha atravessando cada olho, boca escura, boina e camisa listrada, num palco escuro de cortinas"),
       media("filtros-mimico-parede", "Luan de mímico atrás de uma parede invisível: um vidro com reflexos na diagonal entre ele e quem assiste"),
       media("filtros-grinch", "Luan de Grinch na câmera: o rosto verde no meio do pelo, os olhos amarelos e as luzes de Natal roubadas piscando no pescoço, com neve caindo", { video: true }),

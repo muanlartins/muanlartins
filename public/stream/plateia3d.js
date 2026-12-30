@@ -14,6 +14,7 @@
 //                                           (theirs did well: the others wince), "festa" (as "bom", nobody winces),
 //                                           "palmas", "susto" (hands to the head), "suspense" (still, leaning in)
 //   criarPlateia({ aoReagir(pessoa, tipo) })  told when somebody starts to cheer ("festa", "palmas", "punho")
+//   plateia.euforia(lado, clipes)           that side on its feet and jumping until told otherwise (null): a title won
 //   plateia.longe.material.uniforms.uTinta  the far ones' brightness and tint (a dimmed hall)
 //   plateia.atualizar(t, dt, { a, b })      the scene's clock (slow motion and frame-by-frame capture work)
 //   plateia.enquadrar(camera, altura)       optional, each frame, once the camera is where it'll draw from (altura: the
@@ -107,7 +108,7 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
   function pularDe(f, forca) {
     f.estado = "festa"
     f.maos = null
-    const nome = Math.random() < 0.55 ? f.preferido : um(festas)
+    const nome = f.euforia ? um(f.euforia.length > 1 ? f.euforia.filter((c) => c !== f.clipe) : f.euforia) : Math.random() < 0.55 ? f.preferido : um(festas)
     tocar(f, nome, { de: UMA_VEZ.has(nome) ? 0 : sorte(0, 1.5), ritmo: f.ritmo * sorte(0.95, 1.2), transicao: 0.3 })
     f.ate = f.agora + (UMA_VEZ.has(nome) ? Math.min(f.dur / f.vel, 2 + forca * 2) : sorte(1.4, 2.4) + forca * 1.5)
     aoReagir?.(f.p, "festa")
@@ -121,6 +122,18 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
   }
 
   function decidir(f) {
+    if (f.euforia) {
+      f.reacao = null
+      if (f.agora < f.ate) return
+      if (!f.sentado || f.empe) return pularDe(f, 1)
+      f.estado = "levantando"
+      f.empe = true
+      f.maos = null
+      f.festa = 1
+      tocar(f, "levantar", { ritmo: sorte(1.4, 2), transicao: 0.25 })
+      f.ate = f.agora + f.dur / f.vel
+      return
+    }
     if (f.reacao && f.agora >= f.reacao.em) {
       const r = f.reacao
       f.reacao = null
@@ -505,6 +518,13 @@ export function criarPlateia({ cena, assento = 0.405, aoReagir = null, escala = 
         if (f.reacao && f.reacao.forca > chega) continue
         f.reacao = { em: f.agora + f.atraso * sorte(0.5, 1.5), forca: Math.min(1, chega), bom, tipo }
         f.festa = bom ? Math.max(f.festa, chega) : 0
+      }
+    },
+    euforia(lado, clipes) {
+      for (const f of gente) {
+        if (lado && f.lugar.lado !== lado) continue
+        f.euforia = clipes
+        if (clipes) f.ate = Math.min(f.ate, f.agora + f.atraso)
       }
     },
     assarLonge,

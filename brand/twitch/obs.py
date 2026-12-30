@@ -224,8 +224,10 @@ cinema_window = source("window_capture", "Cinema · Janela", {"window": "Brave:C
                                                              "cursor": False, "client_area": True})
 SCREEN_AT = {"pos": (32, 32), "bounds": (1408, 792), "scale_filter": "bicubic", "visible": False}
 # The same window in the Aula's projector (2026-12-18), under "Tela · Aula" at the picture's box on the whiteboard
-# (aula.html's PROJECAO_NA_TELA, also written to `aula:projetor:cena`); the Sala dock's Aula tab shows it while the
-# projector shows "Meu navegador" (and puts it there itself in an OBS without it).
+# (aula.html's box from the desks, which it writes to `aula:projetor:cena`); the Sala dock's Aula tab shows it while the
+# projector shows "Meu navegador" (and puts it there itself in an OBS without it). The games' captures too since
+# 2026-12-29 (Luan: "compartilhar o jogo ali"), hidden until the dock picks one, and moved when the camera goes up to
+# the board.
 PROJECTION_AT = {"pos": (639, 79), "bounds": (782, 449), "scale_filter": "bicubic", "visible": False}
 in_cinema = {"pos": (1472, 32), "bounds": (416, 234)}
 in_ring = {"pos": (1472, 814), "bounds": (416, 234)}  # the Ringue's, under the scorebug's reach
@@ -657,7 +659,8 @@ scenes = [
     bad_play_layer,
     scene("Terapia", (camera, in_therapy), (therapy, {}), (filters, filters_at["room"]), *alerts_in_therapy,
           pix_in_therapy, (rain, {})),
-    scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
+    scene("Aula", (camera, in_therapy), (cinema_window, PROJECTION_AT), (game, PROJECTION_AT), (various, PROJECTION_AT),
+          (classroom, {}), (filters, filters_at["room"]), *alerts_in_class, pix_in_class,
           (rain, {})),
     scene("Oficina", (camera, in_workshop), (filters, filters_at["workshop"]),
           (workshop_video, {"bounds": CANVAS, "visible": False}), (workshop, {}), *alerts_in_class, pix_in_class,
@@ -709,7 +712,7 @@ for each in scenes:
 # The games and the vitrine's video fill their box keeping their aspect ratio rather than cropping.
 for captured in scenes:
     for each in captured["settings"]["items"]:
-        if each["name"] in (game["name"], valorant["name"], various["name"], workshop_video["name"]):
+        if captured["name"] != "Aula" and each["name"] in (game["name"], valorant["name"], various["name"], workshop_video["name"]):
             each["bounds_type"] = BOUNDS_SCALE_INNER
             each["bounds_crop"] = False
 
@@ -760,8 +763,11 @@ DOCKS = [
     # Terapia's consultório and in the Aula, by Twitch login; the Aula's board (drawn with the mouse), its bell and the
     # questions raised with !pergunta; and since 2026-12-13 the Cinema's (the session, its step, the content and the
     # fita's pace).
-    ("Sala", f"{SITE}/sala-painel.html"),
+    ("Controle das cenas", f"{SITE}/sala-painel.html"),
 ]
+# Docks whose title changed: renamed where they are, keeping their uuid (and so their place in OBS's window). "Sala"
+# until 2026-12-30; not "Cenas", which is OBS's own dock in Portuguese.
+RENAMED_DOCKS = {"Sala": "Controle das cenas"}
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}
 # Docks this takes out: "Ads", a local PowerShell server's page that Anúncios replaced (2026-11-11); "Consultório" and
@@ -1138,8 +1144,12 @@ def add_docks(live):
     docks = json.loads(line.group(1)) if line else []
     retired = [d for d in docks if d.get("title") in RETIRED_DOCKS]
     docks = [d for d in docks if d not in retired]
+    renamed = [d for d in docks if d.get("title") in RENAMED_DOCKS and not any(o.get("title") == RENAMED_DOCKS[d["title"]] for o in docks)]
+    changes = [f"{d['title']} → {RENAMED_DOCKS[d['title']]}" for d in renamed]
+    for d in renamed:
+        d["title"] = RENAMED_DOCKS[d["title"]]
     missing = [d for d in DOCKS if not any(have.get("title") == d[0] for have in docks)]
-    if not missing and not retired:
+    if not missing and not retired and not renamed:
         return []
     password = json.loads((OBS / "plugin_config/obs-websocket/config.json").read_text())["server_password"]
 
@@ -1156,7 +1166,7 @@ def add_docks(live):
     # A function as the replacement, so re.sub leaves the value's backslashes alone.
     text = re.sub(r"^ExtraBrowserDocks=.*$", lambda _: value, text, count=1, flags=re.M) if line else text.replace("[BasicWindow]\n", f"[BasicWindow]\n{value}\n", 1)
     ini.write_text(text, encoding="utf-8")
-    return [title for title, _ in missing] + [f"{d['title']} (tirado)" for d in retired] + [f"{t} (sem a chave do Σ: não adicionado)" for t in keyless]
+    return changes + [title for title, _ in missing] + [f"{d['title']} (tirado)" for d in retired] + [f"{t} (sem a chave do Σ: não adicionado)" for t in keyless]
 
 
 def clashes(live):

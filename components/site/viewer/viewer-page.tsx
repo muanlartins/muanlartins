@@ -923,8 +923,8 @@ function MatchesShowcase({ wide, matches, torcida, obras }: { wide: boolean; mat
                 <Trophy aria-hidden className="h-4 w-4 text-ouro" />
                 <span className="font-medium">{M.champion}</span>
                 <span className="text-paper/80">
-                  {t.time.nome} · {t.partida.melhorDe > 1 ? `MD${t.partida.melhorDe} ` : ""}
-                  {t.placar.join("–")} · {dateBR(t.disputa.dia)}
+                  {t.time.nome} · {(t.partida?.melhorDe ?? 1) > 1 ? `MD${t.partida?.melhorDe} ` : ""}
+                  {t.resumo} · {dateBR(t.disputa.dia)}
                 </span>
               </Link>
             </li>
