@@ -67,7 +67,7 @@ let criador = null
 async function assarReceita({ look, poses, px, quadro: q = "inteiro" }) {
   criador ??= modulo(new URL("personagem.js", base).href).then((u) => import(u))
   const P = await criador
-  return fotografarReceita(P, { look, poses, px, quadro: q }, FOTO_H)
+  return fotografarReceita(P, { look, poses, px, quadro: q }, FOTO_H, quadro)
 }
 let FOTO_H = {}
 

@@ -3,7 +3,7 @@
  * itself. What each message means is in infra/sala/sala.mjs; the rules, in motor.mjs.
  */
 
-/** The room's address (infra/site.yml, output SalaApiUrl). Empty until the stack has it: the page says "em breve". */
+/** The room's address (infra/sala.yml, output SalaApiUrl). Empty until the stack has it: the page says "em breve". */
 export const SALA_API = process.env.NEXT_PUBLIC_SALA_API ?? ""
 
 export type Option = "pedra" | "papel" | "tesoura"

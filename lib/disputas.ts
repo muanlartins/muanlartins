@@ -41,6 +41,8 @@ export interface Partida {
   jogos: Jogo[]
   /** The 3rd place match (the semifinals' losers), in the final's round. */
   terceiro?: boolean
+  /** What it's called in a format beyond the plain bracket (public/stream/torneio.js): "Grupo A", "Desafio 2". */
+  nome?: string
 }
 export interface Time {
   nome: string
@@ -48,13 +50,24 @@ export interface Time {
   /** The accent, a code of the same grid (since 2026-12-05). */
   detalhe?: string
   logins: string[]
+  /** A rodízio's pair, made for its matches; its players are teams of one before the pairs. */
+  dupla?: boolean
+}
+/** A team's line in a table: played, won, lost, the games' balance, goals for and against. */
+export interface Linha {
+  time: number
+  j: number
+  v: number
+  d: number
+  gp: number
+  gc: number
 }
 export interface Disputa {
   id: string
   em: string
   /** Its day, in Brasília. */
   dia: string
-  formato: { tam: number; times: number; tipo: string; melhorDe: number; luan: boolean }
+  formato: { tam: number; times: number; tipo: string; melhorDe: number; luan: boolean; estilo?: string; final?: boolean; descricao?: string }
   times: Time[]
   /** Each one's name as the chat shows it. */
   nomes: Record<string, string>
@@ -62,6 +75,8 @@ export interface Disputa {
   inscritos: string[]
   partidas: Partida[]
   campeao: number | null
+  /** The formats with a table: the classification, one per group. */
+  tabela?: { grupo: string | null; linhas: Linha[] }[]
 }
 
 let pending: Promise<Disputa[]> | undefined
@@ -83,14 +98,18 @@ export function loadDisputas(): Promise<Disputa[]> {
 /** A match's games won by its team a and its team b. */
 export const serie = (p: Partida): [number, number] => [p.jogos.filter((j) => j.a > j.b).length, p.jogos.filter((j) => j.b > j.a).length]
 
-/** The draw's last match: a single match's only one, a bracket's final. */
-export const final = (d: Disputa) => [...d.partidas].filter((p) => !p.terceiro).sort((x, y) => y.rodada - x.rodada)[0]
+/** Whether the table makes the champion, with no final: the rodízio, everyone against everyone. */
+const porTabela = (d: Disputa) => d.formato.estilo === "rodizio" || (d.formato.estilo === "pontos" && !d.formato.final)
+
+/** The draw's last match: a single match's only one, a bracket's final; none when the table decides. */
+export const final = (d: Disputa): Partida | undefined => porTabela(d) ? undefined : [...d.partidas].filter((p) => !p.terceiro).sort((x, y) => y.rodada - x.rodada)[0]
 
 /** A match's name in the draw: "Final", "Semifinal", "Quartas", or the one match's. */
 export function nomeDaPartida(d: Disputa, p: Partida) {
   const ultima = Math.max(...d.partidas.map((x) => x.rodada))
   if (d.partidas.length === 1) return d.formato.melhorDe > 1 || p.melhorDe > 1 ? `MD${p.melhorDe}` : "Partida"
   if (p.terceiro) return "3º lugar"
+  if (p.nome) return p.nome
   return ["Final", "Semifinal", "Quartas"][ultima - p.rodada] ?? `Rodada ${p.rodada + 1}`
 }
 
@@ -100,22 +119,28 @@ export const nomeDe = (d: Disputa, login: string) => (login === CHANNEL ? "Luan"
 export interface Titulo {
   disputa: Disputa
   time: Time
-  /** The decisive match (the final), its rival and the series' score from the champion's side. */
-  partida: Partida
+  /** The decisive match (the final) and its rival; none when the table made the champion. */
+  partida: Partida | null
   rival: Time | null
-  placar: [number, number]
+  /** How it was won: the final's score from the champion's side ("2–1"), or the table's wins ("4 vitórias em 5"). */
+  resumo: string
 }
 
 /** Every title, newest first: each draw's champion. */
 export function titulos(ds: Disputa[]): Titulo[] {
-  return ds.flatMap((d) => {
+  return ds.flatMap((d): Titulo[] => {
     if (d.campeao === null) return []
+    const time = d.times[d.campeao]
+    if (porTabela(d)) {
+      const x = d.tabela?.[0]?.linhas.find((l) => l.time === d.campeao)
+      return [{ disputa: d, time, partida: null, rival: null, resumo: x ? `${x.v} ${x.v === 1 ? "vitória" : "vitórias"} em ${x.j}` : "" }]
+    }
     const p = final(d)
     if (!p) return []
     const [a, b] = serie(p)
     const deA = p.a === d.campeao
     const rival = deA ? p.b : p.a
-    return [{ disputa: d, time: d.times[d.campeao], partida: p, rival: rival === null ? null : d.times[rival], placar: deA ? [a, b] : [b, a] }]
+    return [{ disputa: d, time, partida: p, rival: rival === null ? null : d.times[rival], resumo: (deA ? [a, b] : [b, a]).join("–") }]
   })
 }
 
@@ -180,11 +205,14 @@ export function campanha(ds: Disputa[], login: string): Campanha {
     if (time >= 0) c.sorteado++
     for (const p of d.partidas) {
       let jogou = false
+      // The side they played on: a substitute's, or a rodízio's pair, isn't the team they're listed in.
+      const nosLados = { a: 0, b: 0 }
       for (const j of p.jogos) {
         const lados = ladosDoJogo(d, p, j)
         const lado = lados.a.includes(login) ? "a" : lados.b.includes(login) ? "b" : null
         if (!lado) continue
         jogou = true
+        nosLados[lado]++
         const venceu = lado === "a" ? j.a > j.b : j.b > j.a
         c.jogos++
         if (venceu) c.vitorias++
@@ -201,7 +229,7 @@ export function campanha(ds: Disputa[], login: string): Campanha {
       }
       if (jogou || (p.vencedor !== null && [p.a, p.b].includes(time) && time >= 0)) {
         c.series++
-        if (p.vencedor === time) c.seriesVencidas++
+        if (p.vencedor === (jogou ? (nosLados.a >= nosLados.b ? p.a : p.b) : time)) c.seriesVencidas++
       }
     }
   }

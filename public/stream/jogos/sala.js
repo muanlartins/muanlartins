@@ -1,7 +1,7 @@
 // The live's end of the games' room (infra/sala): the screen connects with the stream's key, hears the game and asks for
 // each step. The phones' end is lib/sala.ts.
 //
-// SALA is the room's address (infra/site.yml, output SalaApiUrl); empty until the stack has it. `?sala=` is another one.
+// SALA is the room's address (infra/sala.yml, output SalaApiUrl); empty until the stack has it. `?sala=` is another one.
 export const SALA = ""
 
 /** `aoMudar(estado)` at each piece of news: { ligada, recusada, gente, jogo } (jogo.fecha on performance.now()'s clock). */

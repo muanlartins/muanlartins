@@ -23,15 +23,19 @@ export function registro(sorteio, extra = {}) {
     id: idDe(s),
     em: s.em,
     dia: diaDe(s.em),
-    formato: { tam: s.formato.tam, times: s.formato.times, tipo: s.formato.tipo, melhorDe: s.formato.melhorDe ?? 1, luan: !!s.formato.luan },
-    times: s.times.map(({ nome, cor, detalhe, logins }) => ({ nome, cor, detalhe, logins })),
+    formato: { tam: s.formato.tam, times: s.formato.times, tipo: s.formato.tipo, melhorDe: s.formato.melhorDe ?? 1, luan: !!s.formato.luan, ...(s.formato.estilo ? { estilo: s.formato.estilo } : {}), ...(s.formato.final ? { final: true } : {}), ...(s.formato.descricao ? { descricao: s.formato.descricao } : {}) },
+    // `dupla`: a rodízio's pair, made for its matches; its players are teams of one before them.
+    times: s.times.map(({ nome, cor, detalhe, logins, dupla }) => ({ nome, cor, detalhe, logins, ...(dupla ? { dupla: true } : {}) })),
     nomes: s.nomes ?? {},
     // Who took part: everyone on the list the draw drew from (left out by the format too), and whoever came in later.
     inscritos: [...new Set([...(s.inscritos ?? []).map((i) => i.login), ...s.times.flatMap((t) => t.logins)])],
     partidas: s.partidas
       .filter((p) => !p.bye)
-      .map(({ id, rodada, a, b, vencedor, melhorDe, jogos, terceiro }) => ({ id, rodada, a, b, vencedor, melhorDe: melhorDe ?? 1, jogos: jogos ?? [], ...(terceiro ? { terceiro: true } : {}) })),
+      .map(({ id, rodada, a, b, vencedor, melhorDe, jogos, terceiro, nome }) => ({ id, rodada, a, b, vencedor, melhorDe: melhorDe ?? 1, jogos: jogos ?? [], ...(terceiro ? { terceiro: true } : {}), ...(nome ? { nome } : {}) })),
     campeao: s.campeao ?? null,
+    // Beyond the bracket (torneio.js): the tables and, once over, who took each place.
+    ...(s.tabela ? { tabela: s.tabela } : {}),
+    ...(s.podio ? { podio: s.podio } : {}),
     ...extra,
   }
 }

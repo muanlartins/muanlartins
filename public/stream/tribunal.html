@@ -423,7 +423,9 @@
       }
 
       // ---------- the room ----------
+      await cortinaFechada()
       const render = new THREE.WebGLRenderer({ canvas: $("corte"), antialias: true, preserveDrawingBuffer: true, alpha: RECORTE && !FUNDO })
+      const acender = segurarDesenho(render)
       render.setPixelRatio(1)
       render.setSize(W, H, false)
       render.shadowMap.enabled = true
@@ -1941,9 +1943,7 @@
           }
         }
         carregando.passo("Acendendo as luzes", 0.92)
-        try {
-          render.compile(cena, camera)
-        } catch {}
+        await acender([cena, camera])
         carregando.pronta()
       })()
 

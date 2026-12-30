@@ -441,6 +441,7 @@ class Game:
         self.publish_on = publish
         self.match = None
         self.finished: set[str] = set()
+        self.recorded: set[str] = set()  # matches seen again from Match History
         self.closed_at: float | None = None
         self.open = False  # statsapi.ps1 has the game's socket (for the panel)
         self.statsapi_fixed: float | None = None  # when an update's PacketSendRate=0 was set back (game not seen open since)
@@ -448,7 +449,7 @@ class Game:
         self.guids: dict[str, str | None] = {}  # each saved replay's file → its match
         self.missing: list[dict] = []  # the last day's matches without their replay
         self.unsure: set[str] = set()  # matches whose total going in isn't known: the one before wasn't read either
-        self.log = rl_log.Log(known=self.state.get("filas"))
+        self.log = rl_log.Log(known=self.state.get("filas"), watched=self.state.get("assistidos"))
 
     def player_key(self, p):
         return p.get("PrimaryId") or p.get("Name")
@@ -482,12 +483,29 @@ class Game:
             except ValueError:
                 data = {}
         guid = data.get("MatchGuid")
+        # Offline (free play, training) nothing carries a match's id; a replay opened from Match History carries its
+        # match's (partidas.html has the why).
+        if not guid and event != "MatchDestroyed":
+            return
+        if event == "ReplayCreated":
+            self.recorded.add(guid)
+            if self.match and self.match["guid"] == guid:
+                self.match = None
+            return
+        if guid and guid in self.recorded:
+            return
         if guid and guid in self.finished:
+            if event == "MatchDestroyed" and self.match and self.match["guid"] == guid:
+                self.match = None
             return
         if guid and (not self.match or self.match["guid"] != guid):
             self.match = {"guid": guid, "votes": {}, "players": [], "roster": {}, "teams": [], "started": False,
                           "start": None, "playlist": None, "overtime": False}
         m = self.match
+        if m and self.playback(m, event, data):
+            if event == "MatchDestroyed":
+                self.match = None
+            return
         if event == "UpdateState" and m:
             game = data.get("Game") or {}
             if isinstance(data.get("Players"), list):
@@ -511,9 +529,20 @@ class Game:
         elif event == "MatchEnded" and m:
             self.finish(data.get("WinnerTeamNum"))
         elif event == "MatchDestroyed" and m:
-            if m["started"] and m["playlist"] in RANKED:
+            if m["started"] and m["playlist"] in RANKED and m["guid"] not in self.finished:
                 self.finish(None)
             self.match = None
+
+    @staticmethod
+    def playback(m, event, data) -> bool:
+        """Whether a saved replay is playing: bReplay outside a goal's own replay (as passaGravacao, partidas.html)."""
+        if event == "GoalReplayStart":
+            m["goal_replay"] = True
+        elif event == "GoalReplayEnd":
+            m["goal_replay"], m["goal_replay_end"] = False, time.time()
+        elif event == "UpdateState" and data.get("Game"):
+            m["playback"] = bool(data["Game"].get("bReplay")) and not m.get("goal_replay") and time.time() - m.get("goal_replay_end", 0) > 2
+        return bool(m.get("playback"))
 
     def finish(self, winner):
         m = self.match
@@ -642,9 +671,17 @@ class Game:
                     continue
                 log("os pontos mudaram sem partida registrada:", mode, rank["mmr"], "→", total)
                 rank["mmr"] = total
-            if new:
+            if new or self.log.watched != self.state.get("assistidos"):
                 self.state["filas"] = self.log.queues
+                self.state["assistidos"] = [list(w) for w in self.log.watched]
                 save_state(self.state)
+
+    def watched_ids(self, body: dict) -> set[str]:
+        """The session's matches that were a saved replay playing, by the game's log: the last word before the site."""
+        ids = {m["id"] for m in body["matches"] if rl_log.replayed(m, self.log.watched)}
+        if ids:
+            log("replays fora da sessão:", len(ids))
+        return ids
 
     def fill_missed(self, entry: dict, total: int, live: bool):
         """A match whose scoreboard wasn't read, from the next one's: its total is the next one's before that match's
@@ -688,6 +725,7 @@ class Game:
         filled = rl_log.fill(body["matches"], self.log.queues)
         if filled:
             log("pontos pelo log do jogo:", len(filled))
+        leave_out(body, self.watched_ids(body))
         # The dock's session keeps the matches that ended on its stream (12-17: OBS didn't answer once, and one came here too).
         for each in dock_sessions():
             leave_out(body, {m["id"] for m in body["matches"] if on_stream(m, each["sessao"])})
@@ -771,6 +809,7 @@ class Game:
             files = {}
             try:
                 out = {m["id"] for m in body["matches"] if not on_stream(m, body)} & (mine | published_ids(body))
+                out |= self.watched_ids(body)
                 leave_out(body, out)
                 if body["matches"]:
                     files[f"content/matches/{body['id']}.json"] = json.dumps(body, ensure_ascii=False, indent=2) + "\n"

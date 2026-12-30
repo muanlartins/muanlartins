@@ -1,4 +1,4 @@
-// The live games' room on AWS: a WebSocket API (infra/site.yml, SalaApi) whose three routes land here. The rules are
+// The live games' room on AWS: a WebSocket API (infra/sala.yml, SalaApi) whose three routes land here. The rules are
 // motor.mjs, who hears what is sala.mjs; this is only the table and the sockets. CI deploys it like the other APIs.
 //
 // The table: pk "sala"; sk "jogo" (the one game, with `versao`, so two answers at once never overwrite each other) and

@@ -330,7 +330,6 @@ Resources:
                   - !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-pix
                   - !GetAtt Sigma.Arn
                   - !GetAtt Perfil.Arn
-                  - !GetAtt Sala.Arn
 
   # --- Viewer profiles: /perfil saves each viewer's fan (the stream's crowd reads them), the Valorant inventory
   # their dream loadout, and the stream PC the channel's own inventory as the game has it -----------------------
@@ -767,110 +766,7 @@ Resources:
       Stage:
         DefaultRouteSettings: { ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 }
 
-  # --- The live's games (/jogar): the viewers play on their phones, the screen is on the live. A WebSocket, so a phone
-  # hears the western duel's signal at once; idle it costs nothing. The code is infra/sala (index.mjs tells the story);
-  # CI deploys it into this function once the variable SALA_FUNCTION names it, the block below answers until then. --
-
-  SalaTabela:
-    Type: AWS::DynamoDB::Table
-    Properties:
-      BillingMode: PAY_PER_REQUEST
-      AttributeDefinitions:
-        - { AttributeName: pk, AttributeType: S }
-        - { AttributeName: sk, AttributeType: S }
-      KeySchema:
-        - { AttributeName: pk, KeyType: HASH }
-        - { AttributeName: sk, KeyType: RANGE }
-      TimeToLiveSpecification: { AttributeName: expira, Enabled: true }
-
-  SalaRole:
-    Type: AWS::IAM::Role
-    Properties:
-      AssumeRolePolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Effect: Allow
-            Principal: { Service: lambda.amazonaws.com }
-            Action: sts:AssumeRole
-      ManagedPolicyArns: [arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]
-      Policies:
-        - PolicyName: sala
-          PolicyDocument:
-            Version: "2012-10-17"
-            Statement:
-              - Effect: Allow
-                Action: [dynamodb:GetItem, dynamodb:PutItem, dynamodb:DeleteItem, dynamodb:Query]
-                Resource: !GetAtt SalaTabela.Arn
-              - Effect: Allow
-                Action: execute-api:ManageConnections
-                Resource: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SalaApi}/*
-
-  Sala:
-    Type: AWS::Lambda::Function
-    Properties:
-      Runtime: nodejs22.x
-      Handler: index.handler
-      Role: !GetAtt SalaRole.Arn
-      MemorySize: 512
-      Timeout: 15
-      Environment:
-        Variables:
-          TABLE: !Ref SalaTabela
-          CHAVE: !Ref SigmaChave
-          TWITCH_CLIENT_ID: !Ref TwitchClientId
-      Code:
-        ZipFile: |
-          exports.handler = async () => ({ statusCode: 200 })
-
-  SalaApi:
-    Type: AWS::ApiGatewayV2::Api
-    Properties:
-      Name: !Sub ${AWS::StackName}-sala
-      ProtocolType: WEBSOCKET
-      RouteSelectionExpression: $request.body.t
-
-  SalaIntegracao:
-    Type: AWS::ApiGatewayV2::Integration
-    Properties:
-      ApiId: !Ref SalaApi
-      IntegrationType: AWS_PROXY
-      IntegrationUri: !Sub arn:aws:apigateway:${AWS::Region}:lambda:path/2015-03-31/functions/${Sala.Arn}/invocations
-
-  SalaEntra:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref SalaApi, RouteKey: $connect, Target: !Sub "integrations/${SalaIntegracao}" }
-
-  SalaSai:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref SalaApi, RouteKey: $disconnect, Target: !Sub "integrations/${SalaIntegracao}" }
-
-  SalaFala:
-    Type: AWS::ApiGatewayV2::Route
-    Properties: { ApiId: !Ref SalaApi, RouteKey: $default, Target: !Sub "integrations/${SalaIntegracao}" }
-
-  SalaEstagio:
-    Type: AWS::ApiGatewayV2::Stage
-    DependsOn: [SalaEntra, SalaSai, SalaFala]
-    Properties:
-      ApiId: !Ref SalaApi
-      StageName: live
-      AutoDeploy: true
-      # A whole crowd voting in the same second; far over it, someone is flooding.
-      DefaultRouteSettings: { ThrottlingRateLimit: 100, ThrottlingBurstLimit: 200 }
-
-  SalaPermissao:
-    Type: AWS::Lambda::Permission
-    Properties:
-      Action: lambda:InvokeFunction
-      FunctionName: !Ref Sala
-      Principal: apigateway.amazonaws.com
-      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${SalaApi}/*
-
 Outputs:
-  SalaApiUrl:
-    Value: !Sub wss://${SalaApi}.execute-api.${AWS::Region}.amazonaws.com/${SalaEstagio}
-  SalaFunction:
-    Value: !Ref Sala
   PerfilApiUrl:
     Value: !GetAtt PerfilApi.ApiEndpoint
   PerfilFunction:
