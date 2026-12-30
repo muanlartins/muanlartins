@@ -354,6 +354,28 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
       }
     }
   }
+  // who is out of the picture isn't sent to the card at all (a skinned mesh has no bounds of its own to be culled by); the
+  // sphere is wide enough for a fall, and for a shadow that reaches into the picture
+  const visao = new THREE.Frustum()
+  const projecao = new THREE.Matrix4()
+  const volume = new THREE.Sphere()
+  const fora = []
+  function esconderFora() {
+    camera.updateMatrixWorld()
+    visao.setFromProjectionMatrix(projecao.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    for (const a of atores()) {
+      if (!a.raiz.visible) continue
+      volume.center.set(a.pos.x, a.pos.y + 0.8, a.pos.z)
+      volume.radius = a.semSombra ? 1.5 : 2.4
+      if (!visao.intersectsSphere(volume)) fora.push(a), (a.raiz.visible = false)
+    }
+  }
+  /** Someone whose shadow would fall where nobody sees it (a balcony's): half their draws. */
+  function semSombra(a) {
+    if (a.semSombra) return
+    a.semSombra = true
+    a.raiz.traverse((o) => (o.castShadow = false))
+  }
   const desenhos = new Set()
   function quadro(agora) {
     if (parado) return
@@ -361,7 +383,9 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
     const dt = Math.min(0.1, (agora - ultimo) / 1000)
     ultimo = agora
     passo(dt)
+    esconderFora()
     render.render(cena, camera)
+    for (const a of fora.splice(0)) a.raiz.visible = true
     for (const f of desenhos) f()
     quadros++
     if (agora - desde > 1000) {
@@ -372,7 +396,7 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
   }
   return {
     THREE, render, cena, camera, cam, relogio, medida, gente,
-    cenario, sombras, vestir, pessoa, atores, sair, looks,
+    cenario, sombras, semSombra, vestir, pessoa, atores, sair, looks,
     fase, anima, espera, corte, desliza, segue, confete, estouro, solta,
     treme: (f = 1) => (cam.treme = Math.max(cam.treme, f)),
     aCada: (f) => (passos.add(f), () => passos.delete(f)),

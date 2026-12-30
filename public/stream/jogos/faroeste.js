@@ -246,6 +246,7 @@ export async function montar({ c, som, hud, sala, atraso }) {
     a.giro = Math.atan2(-livre.x * 0.6, Z - livre.z)
     a.olha(meio)
     a.vida = 0
+    c.semSombra(a)
     a.raiz.visible = true
     c.anima(0.5, (k) => (a.pos.y = livre.y + (1 - k) * 0.7), { suave: "quica", fica: true })
     som?.pop(ocupado.size)
