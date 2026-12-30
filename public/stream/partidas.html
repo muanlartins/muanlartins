@@ -1421,7 +1421,7 @@
         if (olhando || params.has("demo") || !state.comentarista || !obsReady || !privada() || finished.has(match.guid)) return
         olhando = true
         try {
-          if ((await request("GetCurrentProgramScene"))?.currentProgramSceneName !== "Campeonato") return
+          if ((await request("GetCurrentProgramScene"))?.sceneName !== "Campeonato") return
           const r = await request("GetSourceScreenshot", { sourceName: "Campeonato", imageFormat: "jpg", imageWidth: 640, imageHeight: 360, imageCompressionQuality: 70 })
           if (r?.imageData) await fetch(`${COMENTARISTA}/quadro`, { method: "POST", body: r.imageData, signal: AbortSignal.timeout(3000) })
         } catch {
