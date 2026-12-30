@@ -763,8 +763,11 @@ DOCKS = [
     # Terapia's consultório and in the Aula, by Twitch login; the Aula's board (drawn with the mouse), its bell and the
     # questions raised with !pergunta; and since 2026-12-13 the Cinema's (the session, its step, the content and the
     # fita's pace).
-    ("Sala", f"{SITE}/sala-painel.html"),
+    ("Controle das cenas", f"{SITE}/sala-painel.html"),
 ]
+# Docks whose title changed: renamed where they are, keeping their uuid (and so their place in OBS's window). "Sala"
+# until 2026-12-30; not "Cenas", which is OBS's own dock in Portuguese.
+RENAMED_DOCKS = {"Sala": "Controle das cenas"}
 # Docks whose URL carries the Σ key from the page OBS has it on, in place of OBS's password.
 DOCK_KEYS = {"Pareamento": "torcida.html"}
 # Docks this takes out: "Ads", a local PowerShell server's page that Anúncios replaced (2026-11-11); "Consultório" and
@@ -1141,8 +1144,12 @@ def add_docks(live):
     docks = json.loads(line.group(1)) if line else []
     retired = [d for d in docks if d.get("title") in RETIRED_DOCKS]
     docks = [d for d in docks if d not in retired]
+    renamed = [d for d in docks if d.get("title") in RENAMED_DOCKS and not any(o.get("title") == RENAMED_DOCKS[d["title"]] for o in docks)]
+    changes = [f"{d['title']} → {RENAMED_DOCKS[d['title']]}" for d in renamed]
+    for d in renamed:
+        d["title"] = RENAMED_DOCKS[d["title"]]
     missing = [d for d in DOCKS if not any(have.get("title") == d[0] for have in docks)]
-    if not missing and not retired:
+    if not missing and not retired and not renamed:
         return []
     password = json.loads((OBS / "plugin_config/obs-websocket/config.json").read_text())["server_password"]
 
@@ -1159,7 +1166,7 @@ def add_docks(live):
     # A function as the replacement, so re.sub leaves the value's backslashes alone.
     text = re.sub(r"^ExtraBrowserDocks=.*$", lambda _: value, text, count=1, flags=re.M) if line else text.replace("[BasicWindow]\n", f"[BasicWindow]\n{value}\n", 1)
     ini.write_text(text, encoding="utf-8")
-    return [title for title, _ in missing] + [f"{d['title']} (tirado)" for d in retired] + [f"{t} (sem a chave do Σ: não adicionado)" for t in keyless]
+    return changes + [title for title, _ in missing] + [f"{d['title']} (tirado)" for d in retired] + [f"{t} (sem a chave do Σ: não adicionado)" for t in keyless]
 
 
 def clashes(live):
