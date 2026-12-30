@@ -207,6 +207,9 @@ export const SHIPPED: Shipped[] = [
     front: "torcida",
     title: "Arquibancada viva",
     text: "A torcida vive entre os lances: conversa, cochila, vai ao banheiro e compra pipoca, hambúrguer, refri e pizza dos vendedores, e pede pelo chat com !pipoca, !banheiro e !soneca.",
+    news: [
+      { date: "2026-12-30", text: "Chegaram sushi, suco e cerveja (com documento na mão), brinde, bola de praia e lanche de presente pra quem você quiser" },
+    ],
     credits: [{ by: "leila_m_30" }],
     media: [media("arquibancada-viva", "A arquibancada da live: o pipoqueiro passa pela grade gritando \"Pipoca quentinha!\", um torcedor come do balde e cada um tem o nome num crachá no peito")],
   },
