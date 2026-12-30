@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sala de Análise · muanlartins</title>
+    <link rel="stylesheet" href="stream.css" />
+    <!--
+      The Sala de Análise (Luan, 2026-12-29: "um estúdio de análise, pra quando a gente for fazer análises de replay";
+      12-30: RLR on the wall, the viewers' own matches, the X-ray, the patient of the day, the heat map, joking stamps).
+      A DEMO so far: not in OBS, no dock; open it with ?demo.
+
+      A sports round-table in 3D (the set from scripts/analise/, the podium's pipeline). On the video wall, RLR itself
+      (an iframe under the canvas, `?ponte=1`, its picture copied to the wall); on the tactics table, the same moment
+      from the same data, so the two never drift. The panel: Luan and two viewers; the patient of the day in the
+      clinic's chair, their match's numbers on the light box; the chat on both wings.
+
+      ?replay=<url> the match (default: the demo's sample), ?paciente=<car, 1 to 8>, ?nomes=a,b,… over the cars' names,
+      ?rlr=<base>, ?mudo. Files dropped on the page open too. ?demo plays the whole programme once and leaves the
+      controls (H hides them).
+    -->
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/" } }
+    </script>
+    <style>
+      body { background: #050a1a; }
+      #rlr { position: absolute; left: 0; top: 0; width: 1600px; height: 900px; border: 0; transform: scale(1.2); transform-origin: 0 0; }
+      #tela { position: absolute; inset: 0; width: 1920px; height: 1080px; transition: opacity 0.35s; }
+      .cheio #tela { opacity: 0; pointer-events: none; }
+      #riscos { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+      #riscos path, #riscos ellipse { fill: none; stroke: var(--amarelo); stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 2px 6px rgb(0 10 40 / 0.7)); stroke-dasharray: 1; stroke-dashoffset: 1; animation: riscar 0.55s cubic-bezier(0.6, 0, 0.3, 1) forwards; }
+      #riscos text { font: 700 34px "Space Grotesk"; fill: var(--navy); }
+      @keyframes riscar { to { stroke-dashoffset: 0; } }
+      .placa { position: absolute; background: rgb(0 20 71 / 0.93); --cut: 20px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); transition: opacity 0.35s, transform 0.5s var(--ease); }
+      .placa.fora { opacity: 0; pointer-events: none; }
+      .rotulo { font-size: 18px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--klein-claro); }
+
+      #abertura { left: 64px; bottom: 90px; padding: 26px 60px 30px 40px; }
+      #abertura.fora { transform: translateX(-60px); }
+      #abertura h1 { margin: 6px 0 0; font-size: 84px; line-height: 0.95; font-weight: 600; letter-spacing: -0.03em; }
+      #abertura p { margin: 12px 0 0; font-size: 26px; color: #cfdcff; }
+
+      #ficha { left: 64px; top: 120px; width: 640px; padding: 28px 34px 30px; }
+      #ficha.fora { transform: translateX(-60px); }
+      #ficha h2 { margin: 4px 0 0; font-size: 54px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.05; }
+      #ficha .queixa { margin: 10px 0 20px; font-size: 24px; line-height: 1.3; color: #dfe8ff; }
+      #ficha .queixa b { color: var(--klein-claro); font-weight: 600; }
+      .exames { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 28px; }
+      .exame { border-top: 2px solid rgb(133 167 255 / 0.3); padding-top: 8px; opacity: 0; transform: translateY(10px); transition: all 0.4s; }
+      .exame.on { opacity: 1; transform: none; }
+      .exame span { display: block; font-size: 19px; color: #b9caf8; }
+      .exame b { font-size: 38px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .exame b small { font-size: 22px; font-weight: 500; margin-left: 4px; color: #cfdcff; }
+
+      #raiox { right: 56px; top: 110px; width: 500px; padding: 24px 28px 26px; }
+      #raiox.fora { transform: translateX(60px); }
+      .linha { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; padding: 9px 0; border-top: 1px solid rgb(133 167 255 / 0.22); font-size: 23px; align-items: baseline; }
+      .linha.foco { background: rgb(255 210 63 / 0.13); margin: 0 -28px; padding: 9px 28px; }
+      .linha .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .linha .n i { display: inline-block; width: 13px; height: 13px; margin-right: 10px; transform: rotate(45deg); background: var(--c); }
+      .linha .d { font-variant-numeric: tabular-nums; font-weight: 600; }
+      .linha .barra { height: 9px; background: rgb(255 255 255 / 0.13); align-self: center; }
+      .linha .barra i { display: block; height: 100%; background: var(--c); }
+      .linha .e { font-size: 19px; color: #b9caf8; font-variant-numeric: tabular-nums; }
+
+      #legenda { left: 50%; bottom: 70px; padding: 15px 44px; font-size: 32px; font-weight: 500; white-space: nowrap; transform: translateX(-50%); }
+      #legenda.fora { transform: translate(-50%, 24px); }
+      #tempo { left: 50%; top: 40px; transform: translateX(-50%); padding: 10px 34px; display: flex; gap: 20px; align-items: center; font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; --cut: 14px; }
+      #tempo i { width: 16px; height: 16px; transform: rotate(45deg); }
+      #tempo small { font-size: 22px; color: #cfdcff; font-weight: 500; }
+
+      .crachas > div { position: absolute; left: 0; top: 0; padding: 4px 13px; font-size: 21px; font-weight: 600; white-space: nowrap; background: rgb(0 20 71 / 0.9); border-bottom: 3px solid var(--c); transition: opacity 0.3s; }
+      .crachas > .foco { background: var(--amarelo); color: var(--navy); border-color: var(--navy); }
+      .balao { position: absolute; left: 0; top: 0; max-width: 470px; padding: 16px 24px; font-size: 28px; line-height: 1.25; font-weight: 500; background: var(--paper); color: var(--navy); --cut: 14px; clip-path: polygon(var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%, 0 var(--cut)); }
+      .balao b { display: block; font-size: 19px; color: var(--klein); }
+
+      #carimbo { position: absolute; left: 50%; top: 47%; opacity: 0; pointer-events: none; }
+      #carimbo div { position: relative; transform: translate(-50%, -50%) rotate(-9deg); padding: 26px 58px 30px; border: 13px double var(--c); border-radius: 16px; color: var(--c); font-size: 128px; line-height: 0.95; font-weight: 700; letter-spacing: -0.02em; text-transform: uppercase; text-align: center; white-space: pre; filter: url(#gasto); }
+      #carimbo::before { content: ""; position: absolute; left: 0; top: 0; width: var(--l, 900px); height: var(--a, 400px); transform: translate(-50%, -50%) rotate(-9deg); background: #faf7ee; box-shadow: 0 24px 70px rgb(0 8 40 / 0.55); border-radius: 10px; }
+      #carimbo small { display: block; font-size: 30px; letter-spacing: 0.14em; margin-bottom: 14px; }
+      #carimbo.bate { animation: bater 0.42s cubic-bezier(0.5, 0, 0.9, 0.4) forwards; }
+      #carimbo.sai { animation: sair 0.35s forwards; }
+      @keyframes bater { 0% { opacity: 0; transform: scale(3.4) rotate(9deg); } 40% { opacity: 1; } 78% { opacity: 1; transform: scale(0.94); } 100% { opacity: 1; transform: none; } }
+      @keyframes sair { from { opacity: 1; } to { opacity: 0; transform: translateY(-50px); } }
+      .treme { animation: treme 0.38s linear; }
+      @keyframes treme { 0%, 100% { translate: 0 0; } 15% { translate: -14px 9px; } 35% { translate: 11px -8px; } 55% { translate: -7px 5px; } 75% { translate: 4px -3px; } }
+
+      #mesa-de-corte { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 10px 14px; background: rgb(0 12 46 / 0.94); font: 500 14px "Space Grotesk", sans-serif; transition: transform 0.25s; }
+      #mesa-de-corte.some { transform: translateY(100%); }
+      #mesa-de-corte button, #mesa-de-corte select { font: inherit; color: var(--paper); background: #15328f; border: 0; padding: 8px 13px; cursor: pointer; }
+      #mesa-de-corte button:hover { background: #2350d8; }
+      #mesa-de-corte button.on { background: var(--klein-claro); color: var(--navy); }
+      #mesa-de-corte button:focus-visible, #mesa-de-corte select:focus-visible { outline: 2px solid var(--amarelo); outline-offset: 1px; }
+      #mesa-de-corte input[type="range"] { width: 240px; accent-color: #85a7ff; }
+      #mesa-de-corte .g { display: flex; gap: 4px; align-items: center; }
+      #carregando { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; background: var(--klein); font-size: 40px; font-weight: 600; transition: opacity 0.6s; }
+      #carregando.fora { opacity: 0; pointer-events: none; }
+    </style>
+  </head>
+  <body>
+    <div class="stage" id="palco">
+      <iframe id="rlr" title="RLR" allow="autoplay"></iframe>
+      <canvas id="tela"></canvas>
+      <svg id="riscos" width="1920" height="1080" viewBox="0 0 1920 1080"><defs><filter id="gasto" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.035 0.05" numOctaves="4" seed="8" result="r" /><feColorMatrix in="r" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -9 6.9" result="m" /><feComposite in="SourceGraphic" in2="m" operator="in" /></filter></defs><g id="tracos"></g></svg>
+      <div class="crachas" id="crachas"></div>
+      <div id="baloes"></div>
+      <div class="placa fora" id="tempo"></div>
+      <section class="placa fora" id="abertura"><span class="rotulo">Consultório de Rocket League</span><h1>Sala de Análise</h1><p id="ab-paciente"></p></section>
+      <section class="placa fora" id="ficha"><span class="rotulo">Paciente do dia</span><h2 id="fi-nome"></h2><p class="queixa"><b>Queixa:</b> <span id="fi-queixa"></span></p><div class="exames" id="fi-exames"></div></section>
+      <section class="placa fora" id="raiox"><span class="rotulo">Raio-X do lance</span><div id="rx-linhas" style="margin-top: 12px"></div></section>
+      <div class="placa fora" id="legenda"></div>
+      <div id="carimbo"><div></div></div>
+      <div id="carregando"><span id="ca-texto">Preparando a sala…</span></div>
+    </div>
+    <div id="mesa-de-corte" hidden></div>
+
+    <script type="module">
+      import * as THREE from "three"
+      import { criarVivo } from "./torcedor3d/vivo.js"
+      import { criarDesenho } from "./torcedor3d/personagem.js"
+      import { ehReceita, exibido } from "./torcedor3d/elenco.js"
+      import { torcedorDe } from "./torcedor3d/antigo.js"
+      import { corDoTime, vestir } from "./torcedor3d/vestir.js"
+      import { LUZ, materialTela, montarEstudio } from "./analise/cenario.js"
+      import { criarClima } from "./analise/clima.js"
+      import { calor, exames, raioX } from "./analise/dados.js"
+      import { CORES, montarMesa } from "./analise/mesa.js"
+
+      const params = new URLSearchParams(location.search)
+      const $ = (id) => document.getElementById(id)
+      const DEMO = params.has("demo")
+      const RLR = params.get("rlr") ?? "/rlr/"
+      const API = params.get("api") ?? "/api"
+      const palco = $("palco")
+      const espera = (ms) => new Promise((ok) => setTimeout(ok, ms))
+      const V = (x, y, z) => new THREE.Vector3(x, y, z)
+      const nova = (tag, classe, texto) => {
+        const e = document.createElement(tag)
+        if (classe) e.className = classe
+        if (texto != null) e.textContent = texto
+        return e
+      }
+      let escalaPalco = 1
+      const caber = () => {
+        escalaPalco = Math.min(innerWidth / 1920, innerHeight / 1080)
+        palco.style.transform = `translate(${(innerWidth - 1920 * escalaPalco) / 2}px, ${(innerHeight - 1080 * escalaPalco) / 2}px) scale(${escalaPalco})`
+      }
+      addEventListener("resize", caber)
+      caber()
+
+      // ---------- who's in the demo: the channel's people, with invented lines and somebody else's match ----------
+      const NOMES = { o_jkxss: "o_JKXSS", exp0nja: "Exp0nja", hartzws: "hartzws", leila_m_30: "leila_m_30", neilahm: "neilahm", srsu_: "srsu_", lufe_0407: "lufe_0407", woody_fdp: "woody_fdp", muanlartins: "muanlartins" }
+      const nomesCarros = (params.get("nomes") ?? (DEMO ? "neilahm,srsu_,lufe_0407,o_JKXSS,woody_fdp,leila_m_30" : "")).split(",").filter(Boolean)
+      const MESA = { comentarista_1: "exp0nja", apresentador: "muanlartins", comentarista_2: "hartzws", paciente: "o_jkxss" }
+      const PLATEIA = ["duolinggoo", "leila_m_30", "neilahm", "mukkal13", "lufe_0407", "woody_fdp", "srsu_", "erikmd01"]
+      let paciente = Math.max(0, (Number(params.get("paciente")) || 4) - 1)
+      const QUEIXA = "“Doutor, eu tô bem. O problema é o meu time.”"
+
+      // ---------- sounds: a few, made here ----------
+      let audio = null
+      const som = (fn) => {
+        if (params.has("captura")) return void (window.__sons ??= []).push({ nome: Object.keys(SONS).find((n) => SONS[n] === fn), t: performance.now() })
+        if (params.has("mudo")) return
+        try {
+          audio ??= new AudioContext()
+          if (audio.state === "suspended") audio.resume()
+          if (audio.state === "running") fn(audio, audio.currentTime)
+        } catch {}
+      }
+      const env = (c, t, pico, dur) => {
+        const g = c.createGain()
+        g.gain.setValueAtTime(0.0001, t)
+        g.gain.exponentialRampToValueAtTime(pico, t + 0.008)
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
+        g.connect(c.destination)
+        return g
+      }
+      const ruido = (c, t, dur, freq, pico, ate = freq) => {
+        const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), d = b.getChannelData(0)
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1
+        const s = c.createBufferSource(), f = c.createBiquadFilter()
+        s.buffer = b
+        f.type = "bandpass"
+        f.Q.value = 0.8
+        f.frequency.setValueAtTime(freq, t)
+        f.frequency.exponentialRampToValueAtTime(ate, t + dur)
+        s.connect(f).connect(env(c, t, pico, dur))
+        s.start(t)
+      }
+      const tom = (c, t, de, para, dur, pico, tipo = "sine") => {
+        const o = c.createOscillator()
+        o.type = tipo
+        o.frequency.setValueAtTime(de, t)
+        o.frequency.exponentialRampToValueAtTime(para, t + dur)
+        o.connect(env(c, t, pico, dur))
+        o.start(t)
+        o.stop(t + dur)
+      }
+      const SONS = {
+        carimbo: (c, t) => { tom(c, t, 150, 42, 0.3, 0.6); ruido(c, t, 0.12, 900, 0.5) },
+        corte: (c, t) => ruido(c, t, 0.5, 300, 0.09, 1800),
+        para: (c, t) => { tom(c, t, 660, 170, 0.35, 0.16, "sawtooth"); ruido(c, t, 0.2, 2400, 0.12, 500) },
+        exame: (c, t) => tom(c, t, 1180, 1180, 0.09, 0.07),
+        risco: (c, t) => ruido(c, t, 0.4, 3200, 0.06, 4600),
+      }
+
+      // ---------- the scene ----------
+      const tela = $("tela")
+      const desenho = criarDesenho(tela, { hdr: true })
+      const [W, H] = [1920, 1080]
+      desenho.renderer.setPixelRatio(1)
+      desenho.renderer.setSize(W, H, false)
+      const cena = new THREE.Scene()
+      const camera = new THREE.PerspectiveCamera(32, W / H, 0.35, 160)
+      const ceu = new THREE.Mesh(new THREE.SphereGeometry(120, 24, 16), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, vertexShader: "varying vec3 p; void main(){ p = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec3 p; void main(){ float y = max(normalize(p).y, 0.0); gl_FragColor = vec4(mix(vec3(0.13, 0.19, 0.5), vec3(0.02, 0.035, 0.15), smoothstep(0.0, 0.5, y)), 1.0); }" }))
+      ceu.renderOrder = -10
+      cena.add(ceu)
+      const casa = await montarEstudio()
+      cena.add(casa.grupo)
+      const mesa = await montarMesa(casa.marcas.mesa, `${RLR}models/`)
+      cena.add(mesa.grupo)
+      const M = casa.marcas
+      const clima = criarClima(desenho, W, H, V(M.mesa.x, M.mesa.y + 0.15, M.mesa.z))
+
+      // The wall: RLR's own canvas, copied each frame
+      const quadro = $("rlr")
+      let texRlr = null
+      const cartaz = document.createElement("canvas")
+      cartaz.width = 1600
+      cartaz.height = 900
+      {
+        const g = cartaz.getContext("2d")
+        g.fillStyle = "#002fa7"
+        g.fillRect(0, 0, 1600, 900)
+        g.strokeStyle = "rgba(133,167,255,.2)"
+        for (let i = -900; i < 1600; i += 48) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 900, 900); g.moveTo(i + 900, 0); g.lineTo(i, 900); g.stroke() }
+        await document.fonts.load('600 150px "Space Grotesk"')
+        g.fillStyle = "#f4f5f7"
+        g.textAlign = "center"
+        g.font = '600 168px "Space Grotesk"'
+        g.fillText("Sala de Análise", 800, 500)
+      }
+      const texCartaz = new THREE.CanvasTexture(cartaz)
+      texCartaz.colorSpace = THREE.NoColorSpace
+      const matTelao = (casa.telao.material = casa.telao.userData.cor = materialTela(texCartaz))
+
+      // The light box: the patient's car as an X-ray, and the numbers beside it
+      const chapa = document.createElement("canvas")
+      chapa.width = 1376
+      chapa.height = 1024
+      const texChapa = new THREE.CanvasTexture(chapa)
+      texChapa.colorSpace = THREE.NoColorSpace
+      const alvoRx = new THREE.WebGLRenderTarget(860, 1024, { samples: 4 })
+      const cenaRx = new THREE.Scene()
+      const camRx = new THREE.PerspectiveCamera(24, 860 / 1024, 0.1, 50)
+      const carroRx = mesa.raioX()
+      carroRx.scale.setScalar(1)
+      cenaRx.add(carroRx)
+      camRx.position.set(0, 1.5, 4.6)
+      camRx.lookAt(0, 0.02, 0)
+      const matNeg = (casa.negatoscopio.material = casa.negatoscopio.userData.cor = materialTela(texChapa))
+      matNeg.uniforms.tCarro = { value: alvoRx.texture }
+      matNeg.fragmentShader = matNeg.fragmentShader.replace("uniform sampler2D tT;", "uniform sampler2D tT, tCarro;").replace("vec3 c = texture2D(tT, q).rgb * uForca * a", "vec3 c = (texture2D(tT, q).rgb + (q.x > 0.03 && q.x < 0.60 && q.y > 0.05 && q.y < 0.95 ? texture2D(tCarro, vec2((q.x - 0.03) / 0.57, (q.y - 0.05) / 0.9)).rgb * 0.95 : vec3(0.0))) * uForca * a")
+      function pintarChapa(nome, ex) {
+        const g = chapa.getContext("2d"), L = 1376, A = 1024
+        g.fillStyle = "#d9e8ff"
+        g.fillRect(0, 0, L, A)
+        const filme = (x, y, l, a) => {
+          const f = g.createRadialGradient(x + l / 2, y + a / 2, 40, x + l / 2, y + a / 2, Math.max(l, a) * 0.7)
+          f.addColorStop(0, "#12264a")
+          f.addColorStop(1, "#050d20")
+          g.fillStyle = f
+          g.fillRect(x, y, l, a)
+        }
+        filme(41, 51, 785, 922)
+        filme(862, 51, 473, 922)
+        g.fillStyle = "#cfe3ff"
+        g.font = '600 44px "Space Grotesk"'
+        g.fillText(nome, 74, 122)
+        g.font = '500 30px "Space Grotesk"'
+        g.fillText("E", 770, 118)
+        const linhas = [["Boost médio", ex.boost, 100], ["Sem boost", ex.seco, 40], ["Supersônico", ex.supersonico, 40], ["No ataque", ex.ataque, 100], ["1º da bola", ex.primeiro, 100]]
+        linhas.forEach(([n, v, max], i) => {
+          const y = 130 + i * 172
+          g.fillStyle = "#a9c8f5"
+          g.font = '500 36px "Space Grotesk"'
+          g.fillText(n, 896, y)
+          g.fillStyle = "#f1f7ff"
+          g.font = '600 62px "Space Grotesk"'
+          g.fillText(`${v}${i ? "%" : ""}`, 896, y + 62)
+          g.fillStyle = "rgba(170,205,255,.2)"
+          g.fillRect(896, y + 80, 404, 14)
+          g.fillStyle = "#e2efff"
+          g.fillRect(896, y + 80, 404 * Math.min(1, v / max), 14)
+        })
+        texChapa.needsUpdate = true
+      }
+
+      // ---------- the people ----------
+      const ESCALA = 1.62
+      const gente = []
+      const looks = await fetch(`${API}/torcedores?logins=${[...new Set([...Object.values(MESA), ...PLATEIA])].join(",")}`, { signal: AbortSignal.timeout(5000) }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}))
+      function sentar(login, m, { escala = ESCALA, papel = null } = {}) {
+        const ap = looks[login] ?? null
+        const visto = vestir(torcedorDe(ap, login), { natal: false })
+        const ref = exibido(ap, login)
+        const b = criarVivo(ref, { escala, cor: ehReceita(ref) ? corDoTime(visto) : visto.cor, contorno: 0 })
+        // the panel sits high, its busts well over the desk
+        const alto = papel && papel !== "paciente" ? 0.17 : papel ? 0.13 : 0.1
+        b.raiz.position.set(m.x, m.assento + alto, m.z)
+        b.raiz.rotation.y = m.giro
+        cena.add(b.raiz)
+        const p = { login, nome: NOMES[login] ?? login, b, m, papel, pronto: false, fase: Math.random() * 20, ritmo: 0.9 + Math.random() * 0.2, fala: 0, giro: 0, desce: 0, alvo: null, gesto: null, balao: null, vagueia: Math.random() * 9 }
+        b.pronto.then((ok) => {
+          p.pronto = !!ok
+          p.clipe = ["sentado_quieto", "sentado"].find((n) => b.tem(n)) ?? "parado"
+          b.acao(p.clipe, { transicao: 0 })
+        })
+        gente.push(p)
+        return p
+      }
+      const elenco = Object.fromEntries(Object.entries(MESA).map(([papel, login]) => [papel, sentar(login, M[papel], { papel, escala: papel === "paciente" ? 1.85 : 2.05 })]))
+      const lugares = Object.values(M).filter((m) => m.tipo === "plateia").sort((a, b) => a.fila - b.fila || Math.abs(a.x) - Math.abs(b.x))
+      PLATEIA.forEach((login, i) => lugares[i] && sentar(login, lugares[i]))
+      const cabeca = (p, v) => p.b.osso("cabeca", v) ?? v.set(p.m.x, p.m.assento + 0.8, p.m.z)
+
+      const falando = () => gente.find((p) => performance.now() < p.fala)
+      /** A line of someone's (the chat's, on the live): a balloon, their mouth moving, everyone turned to them. */
+      function falar(p, texto, seg = 2 + texto.length * 0.045) {
+        for (const q of gente) { q.balao?.remove(); q.balao = null; q.fala = 0 }
+        const el = nova("div", "balao")
+        el.append(nova("b", "", p.nome), texto)
+        $("baloes").append(el)
+        p.balao = el
+        p.fala = performance.now() + seg * 1000
+      }
+      const reagir = (nomes, seg = 2.4, quem = gente) => quem.forEach((p, i) => {
+        if (p.pronto) p.gesto = { nome: nomes[i % nomes.length], de: performance.now() + Math.random() * 500, ate: performance.now() + seg * 1000 + Math.random() * 900 }
+      })
+      function animar(s) {
+        const agora = performance.now(), quemFala = falando(), v = V(), w = V()
+        for (const p of gente) {
+          if (!p.pronto) continue
+          const fala = agora < p.fala
+          const g = p.gesto && agora >= p.gesto.de && agora < p.gesto.ate ? p.gesto : null
+          p.b.acao(fala && p.b.tem("sentado_falando") ? "sentado_falando" : p.clipe, { transicao: 0.45 })
+          p.b.emocao(g ? g.nome : fala ? "feliz" : "neutro")
+          // where they look: whoever talks, else the plan's subject, else around
+          let alvo = null
+          if (quemFala && quemFala !== p) alvo = cabeca(quemFala, v)
+          else if (fala) alvo = v.set(0.3, 1.5, 7)
+          else if (Math.sin(s * 0.23 + p.vagueia) > 0.86) alvo = v.set(p.m.x * 0.3, 1.5, 6)
+          else alvo = plano.olham === "telao" ? v.set(M.telao.x, M.telao.y, M.telao.z) : plano.olham === "mesa" ? v.set(M.mesa.x, M.mesa.y, M.mesa.z) : plano.olham === "paciente" && p.papel !== "paciente" ? cabeca(elenco.paciente, v) : v.set(p.m.x * 0.2, 1.5, 7)
+          cabeca(p, w)
+          let a = Math.atan2(alvo.x - w.x, alvo.z - w.z) - p.m.giro
+          a = Math.atan2(Math.sin(a), Math.cos(a))
+          const queda = Math.atan2(w.y - alvo.y, Math.hypot(alvo.x - w.x, alvo.z - w.z))
+          p.giro += (THREE.MathUtils.clamp(a, -1.15, 1.15) - p.giro) * 0.06
+          p.desce += (THREE.MathUtils.clamp(queda, -0.3, 0.32) - p.desce) * 0.06
+          p.b.olhar(p.giro + Math.sin(s * 0.7 + p.fase) * 0.035, p.desce + (g ? Math.sin(s * 9 + p.fase) * 0.09 : 0) + (fala ? Math.sin(s * 5.1) * 0.035 : 0), Math.sin(s * 0.5 + p.fase) * 0.03)
+          p.b.atualizar(s * p.ritmo + p.fase)
+          p.b.boca(fala ? Math.max(0, Math.sin(s * 17) * 0.5 + Math.sin(s * 11.3) * 0.4) : 0, "A")
+        }
+      }
+
+      // ---------- the shots ----------
+      const T = M.telao, P = M.paciente, X = M.negatoscopio
+      const PLANOS = {
+        alto: { de: V(-5.6, 6.0, 9.6), para: V(0.4, 1.5, -1.4), fov: 40, olham: "camera", escuro: 0.15 },
+        geral: { de: V(0, 3.2, 10.1), para: V(0, 2.2, -1.6), fov: 40.5, olham: "camera", escuro: 0 },
+        bancada: { de: V(-0.85, 1.95, 2.7), para: V(-1.3, 1.5, -2.4), fov: 37, olham: "camera", escuro: 0, abre: 1.1 },
+        paciente: { de: V(1.75, 1.72, 2.5), para: V(2.75, 1.42, -0.9), fov: 34, olham: "paciente", escuro: 0.1, abre: 0.9 },
+        negatoscopio: { de: V(2.85, 1.75, 1.35), para: V(4.02, 1.62, -1.7), fov: 34, olham: "paciente", escuro: 0.75, abre: 0 },
+        telao: { de: V(0, T.y, T.z + 6.15), para: V(0, T.y, T.z), fov: 39.3, olham: "telao", escuro: 0.8 },
+        mesa: { de: V(0, 2.75, 3.85), para: V(0, 0.98, 1.2), fov: 38, olham: "mesa", escuro: 1 },
+        lado: { de: V(2.35, 2.35, 3.35), para: V(0.62, 0.95, 1.12), fov: 36, olham: "mesa", escuro: 1, abre: 0.35 },
+        cima: { de: V(0, 4.25, 2.9), para: V(0, 0.95, 1.42), fov: 42, olham: "mesa", escuro: 1 },
+      }
+      let plano = PLANOS.alto, nomePlano = "alto"
+      const cam = { de: plano.de.clone(), para: plano.para.clone(), fov: plano.fov, abre: 0, escuro: 0.15 }
+      let viagem = null
+      function ir(nome, seg = 1.8) {
+        if (cheio && nome !== "telao") encher(false)
+        plano = PLANOS[nome]
+        nomePlano = nome
+        viagem = seg > 0 ? { de: cam.de.clone(), para: cam.para.clone(), fov: cam.fov, abre: cam.abre, escuro: cam.escuro, desde: performance.now(), dur: seg * 1000 } : null
+        if (seg > 0.6) som(SONS.corte)
+        pintarMesaDeCorte()
+        return espera(seg * 1000)
+      }
+      const suave = (k) => k * k * k * (k * (k * 6 - 15) + 10)
+      let cheio = false
+      /** RLR itself over the whole screen (sharp, and drawn on), once the camera is against the wall. */
+      function encher(sim) {
+        cheio = sim
+        palco.classList.toggle("cheio", sim)
+        if (!sim) riscar([])
+      }
+      async function telaCheia() {
+        await ir("telao", 1.7)
+        if (nomePlano === "telao") encher(true)
+      }
+
+      // ---------- the replay ----------
+      const ponte = () => quadro.contentWindow?.__rlr ?? null
+      let aberto = null, ex = null
+      function receber(p) {
+        aberto = p.replay
+        paciente = Math.min(paciente, aberto.cars.length - 1)
+        mesa.abrir(aberto)
+        for (const c of aberto.cars) {
+          if (!c.cracha) {
+            c.cracha = nova("div", "", c.name)
+            c.cracha.style.setProperty("--c", `#${CORES[c.team].getHexString(THREE.LinearSRGBColorSpace)}`)
+          }
+        }
+        $("crachas").replaceChildren(...aberto.cars.map((c) => c.cracha))
+        atender(paciente)
+        texRlr?.dispose()
+        texRlr = null
+        pintarMesaDeCorte()
+      }
+      /** The patient: whose match is being looked at. */
+      function atender(n) {
+        paciente = n
+        const c = aberto.cars[n]
+        ex = exames(aberto, n)
+        mesa.porCalor(calor(aberto, n))
+        mesa.estado.foco = n
+        aberto.cars.forEach((x, i) => x.cracha.classList.toggle("foco", i === n))
+        elenco.paciente.nome = c.name
+        $("fi-nome").textContent = c.name
+        $("ab-paciente").textContent = `Paciente do dia: ${c.name}`
+        $("fi-queixa").textContent = QUEIXA
+        const lista = [["Boost médio", ex.boost], ["Tempo sem boost", ex.seco, "%"], ["Velocidade média", ex.velocidade, "km/h"], ["Supersônico", ex.supersonico, "%"], ["Mais perto da bola", ex.primeiro, "% do tempo"], ["Último do time", ex.ultimo, "% do tempo"], ["Toques na bola", ex.toques], ["Demolido", ex.demolido, ex.demolido === 1 ? "vez" : "vezes"]]
+        $("fi-exames").replaceChildren(...lista.map(([n2, v, u]) => {
+          const d = nova("div", "exame"), b = nova("b", "", v)
+          d.append(nova("span", "", n2), b)
+          if (u) b.append(nova("small", "", u))
+          return d
+        }))
+        pintarChapa(c.name, ex)
+      }
+      async function mostrarFicha(sim) {
+        $("ficha").classList.toggle("fora", !sim)
+        const todos = [...$("fi-exames").children]
+        if (!sim) return void todos.forEach((e) => e.classList.remove("on"))
+        await espera(500)
+        for (const e of todos) {
+          e.classList.add("on")
+          som(SONS.exame)
+          await espera(190)
+        }
+      }
+      const mostrar = (id, sim) => $(id).classList.toggle("fora", !sim)
+      function legenda(t) {
+        if (t) $("legenda").textContent = t
+        mostrar("legenda", !!t)
+      }
+      let comRaioX = false, desvio = 0
+      function porRaioX(sim) {
+        comRaioX = sim
+        mesa.estado.alvoLinhas = sim ? 1 : 0
+        mostrar("raiox", sim)
+        pintarMesaDeCorte()
+      }
+      function porCalor(sim) {
+        mesa.estado.alvoCalor = sim ? 1 : 0
+        pintarMesaDeCorte()
+      }
+      let ultimoRx = 0
+      function pintarRaioX(t, agora) {
+        if (!comRaioX || agora - ultimoRx < 120) return
+        ultimoRx = agora
+        const time = aberto.cars[paciente].team
+        const lista = raioX(aberto, t).filter((o) => o.vivo).sort((a, b) => (a.time === time ? 0 : 1) - (b.time === time ? 0 : 1) || a.homem - b.homem)
+        $("rx-linhas").replaceChildren(...lista.map((o) => {
+          const l = nova("div", `linha${o.k === paciente ? " foco" : ""}`)
+          l.style.setProperty("--c", `#${CORES[o.time].getHexString(THREE.LinearSRGBColorSpace)}`)
+          const n = nova("span", "n"), b = nova("span", "barra"), i = nova("i")
+          n.append(nova("i"), aberto.cars[o.k].name)
+          i.style.width = `${o.boost}%`
+          b.append(i)
+          l.append(n, nova("span", "d", `${o.homem}º · ${Math.round(o.dist)} m`), b, nova("span", "e", `${o.boost} boost · ${o.kmh} km/h`))
+          return l
+        }))
+      }
+      function placar(t) {
+        const g = aberto.goals.filter((x) => x.time <= t).at(-1), s = g ? g.score : [0, 0]
+        let a = 0, b = aberto.times.length - 1
+        while (b - a > 1) { const m = (a + b) >> 1; if (aberto.times[m] <= t) a = m; else b = m }
+        const r = Math.max(0, Math.ceil(aberto.clock[a]))
+        const txt = `${s[0]}|${s[1]}|${r}|${ponte()?.playback.playing}`
+        if (txt === placar.antes) return
+        placar.antes = txt
+        const la = nova("i"), lb = nova("i")
+        la.style.background = "#3f7bff"
+        lb.style.background = "#ff8a1f"
+        $("tempo").replaceChildren(la, `${s[0]} – ${s[1]}`, lb, nova("small", "", `${Math.floor(r / 60)}:${String(r % 60).padStart(2, "0")}${ponte()?.playback.playing ? "" : " · pausado"}`))
+      }
+
+      // ---------- marks over RLR's picture ----------
+      const naTelaDoRlr = (tr, t) => {
+        const c = quadro.contentWindow?.__rlrCamera
+        if (!c || !aberto) return null
+        let i = 0, b = aberto.times.length - 1
+        while (b - i > 1) { const m = (i + b) >> 1; if (aberto.times[m] <= t) i = m; else b = m }
+        const e = c.matrixWorldInverse.elements, p = c.projectionMatrix.elements
+        const v = V(tr.pos[i * 3], tr.pos[i * 3 + 1], tr.pos[i * 3 + 2]).applyMatrix4(new THREE.Matrix4().fromArray(e))
+        if (v.z > -0.3) return null
+        const longe = -v.z
+        v.applyMatrix4(new THREE.Matrix4().fromArray(p))
+        return { x: (v.x + 1) * 960, y: (1 - v.y) * 540, r: Math.max(56, (2.0 * p[5] * 540) / longe) }
+      }
+      function riscar(lista) {
+        const ns = "http://www.w3.org/2000/svg"
+        $("tracos").replaceChildren(...lista.map((a, i) => {
+          const e = document.createElementNS(ns, a.tipo === "circulo" ? "ellipse" : "path")
+          if (a.tipo === "circulo") for (const [k, v] of Object.entries({ cx: a.x, cy: a.y, rx: a.r * 1.25, ry: a.r * 0.95, transform: `rotate(-8 ${a.x} ${a.y})` })) e.setAttribute(k, v)
+          else {
+            const an = Math.atan2(a.y2 - a.cy, a.x2 - a.cx), q = 34
+            e.setAttribute("d", `M${a.x} ${a.y} Q${a.cx} ${a.cy} ${a.x2} ${a.y2} M${a.x2 - Math.cos(an - 0.5) * q} ${a.y2 - Math.sin(an - 0.5) * q} L${a.x2} ${a.y2} L${a.x2 - Math.cos(an + 0.5) * q} ${a.y2 - Math.sin(an + 0.5) * q}`)
+          }
+          e.setAttribute("pathLength", "1")
+          e.style.animationDelay = `${i * 0.5}s`
+          setTimeout(() => som(SONS.risco), i * 500)
+          return e
+        }))
+      }
+      /** The patient circled and, with the ball in the picture, an arrow to it. */
+      function marcarLance() {
+        const t = ponte().playback.time
+        const a = naTelaDoRlr(aberto.cars[paciente], t), b = naTelaDoRlr(aberto.ball, t), l = []
+        const dentro = (p) => p && p.x > -40 && p.x < 1960 && p.y > -40 && p.y < 1120
+        if (dentro(a)) l.push({ tipo: "circulo", ...a })
+        if (dentro(b)) l.push({ tipo: "circulo", ...b, r: b.r * 0.8 })
+        if (dentro(a) && dentro(b) && Math.hypot(a.x - b.x, a.y - b.y) > a.r + b.r + 60) {
+          const d = Math.hypot(b.x - a.x, b.y - a.y), ux = (b.x - a.x) / d, uy = (b.y - a.y) / d
+          const x = a.x + ux * a.r * 1.35, y = a.y + uy * a.r * 1.35, x2 = b.x - ux * b.r * 1.25, y2 = b.y - uy * b.r * 1.25
+          l.push({ x, y, x2, y2, cx: (x + x2) / 2 + uy * d * 0.12, cy: (y + y2) / 2 - Math.abs(ux) * d * 0.12 })
+        }
+        riscar(l)
+      }
+
+      // ---------- the stamps ----------
+      const CARIMBOS = [
+        ["Golaço", "#0a7a4b"], ["Rotação?\nNunca vi", "#b53031"], ["Culpa do\nparceiro", "#002fa7"], ["Foi o lag", "#6a3fb5"], ["Boost\npra quê?", "#c45a00"],
+        ["Caso grave", "#b53031"], ["Alta médica", "#0a7a4b"], ["Volta pro\ntreino", "#c45a00"],
+      ]
+      async function carimbar(i, seg = 3.6) {
+        const [texto, cor] = CARIMBOS[i], el = $("carimbo"), d = el.firstElementChild
+        d.replaceChildren(nova("small", "", "Veredito"), texto)
+        el.style.setProperty("--c", cor)
+        el.style.setProperty("--l", `${d.offsetWidth + 56}px`)
+        el.style.setProperty("--a", `${d.offsetHeight + 52}px`)
+        el.className = ""
+        void el.offsetWidth
+        el.className = "bate"
+        await espera(330)
+        som(SONS.carimbo)
+        palco.classList.remove("treme")
+        void palco.offsetWidth
+        palco.classList.add("treme")
+        clarao = 0.35
+        reagir(i === 0 || i === 6 ? ["feliz"] : ["surpresa", "feliz"], 3)
+        await espera(seg * 1000)
+        if (d.lastChild.data === texto) el.className = "sai"
+      }
+      let clarao = 0
+
+      // ---------- each frame ----------
+      let antes = performance.now(), s = 0, quadros = 0, custo = 0
+      const vv = V(), dir = V()
+      function quadroDaCena() {
+        requestAnimationFrame(quadroDaCena)
+        const agora = performance.now(), dt = Math.min(0.1, (agora - antes) / 1000)
+        antes = agora
+        s += dt
+        quadros++
+        const p = ponte()
+        if (p && p.replay !== aberto) receber(p)
+        const t = p?.playback.time ?? 0
+
+        // the camera: from shot to shot, never quite still
+        const k = viagem ? Math.min(1, (agora - viagem.desde) / viagem.dur) : 1, e = suave(k), A = viagem ?? cam
+        cam.de.lerpVectors(A.de, plano.de, e)
+        cam.para.lerpVectors(A.para, plano.para, e)
+        for (const c of ["fov", "abre", "escuro"]) cam[c] = A[c] + ((plano[c] ?? 0) - A[c]) * e
+        if (k >= 1) viagem = null
+        const vida = nomePlano === "telao" ? 1 - e : 1
+        camera.position.copy(cam.de).add(vv.set(Math.sin(s * 0.31) * 0.05, Math.sin(s * 0.43 + 1) * 0.03, Math.sin(s * 0.21) * 0.05).multiplyScalar(vida))
+        camera.fov = cam.fov
+        // the X-ray's panel takes the right: the picture makes room
+        desvio += ((comRaioX && nomePlano !== "telao" ? 1 : 0) - desvio) * Math.min(1, dt * 4)
+        if (desvio > 0.002) camera.setViewOffset(W, H, W * 0.095 * desvio, -H * 0.1 * desvio, W * (1 + 0.2 * desvio), H * (1 + 0.2 * desvio))
+        else camera.clearViewOffset()
+        camera.updateProjectionMatrix()
+        camera.lookAt(cam.para)
+        camera.updateMatrixWorld()
+
+        LUZ.uPenumbra.value = cam.escuro
+        const holo = mesa.estado.liga * (0.25 + 0.75 * cam.escuro)
+        LUZ.uPortao.value.setRGB(0.34, 0.56, 1.0).lerp(new THREE.Color(1, 0.5, 0.2), mesa.estado.calor * 0.5).multiplyScalar(holo * (0.92 + Math.sin(s * 2.1) * 0.05))
+        clarao *= Math.exp(-dt * 7)
+        LUZ.uClarao.value.setScalar(clarao)
+
+        mesa.atualizar(t, dt, s)
+        if (aberto) {
+          pintarRaioX(t, agora)
+          placar(t)
+          const naMesa = ["mesa", "cima", "lado"].includes(nomePlano) && !viagem && mesa.estado.calor < 0.3
+          const postos = []
+          mesa.pecas.forEach((c, n) => {
+            const el = aberto.cars[n].cracha
+            const on = naMesa && c.vivo
+            el.style.opacity = on ? 1 : 0
+            if (!on) return
+            c.g.getWorldPosition(vv).add(dir.set(0, 0.15, 0)).project(camera)
+            c.posto = { el, x: (vv.x + 1) * 960, y: (1 - vv.y) * 540, l: (el.largura ??= el.offsetWidth) }
+            postos.push(c.posto)
+          })
+          // names over each other step up, the nearest to the camera staying put
+          postos.sort((a, b) => b.y - a.y).forEach((a, i) => {
+            for (const b of postos.slice(0, i)) if (Math.abs(a.x - b.x) < (a.l + b.l) / 2 + 6 && a.y > b.y - 38) a.y = b.y - 38
+            a.el.style.transform = `translate(${a.x}px, ${a.y}px) translate(-50%, -100%)`
+          })
+        }
+        animar(s)
+        for (const q of gente) {
+          if (!q.balao) continue
+          if (agora > q.fala) { q.balao.remove(); q.balao = null; continue }
+          cabeca(q, vv).add(dir.set(0, 0.7, 0)).project(camera)
+          const l = q.balao.offsetWidth, a = q.balao.offsetHeight
+          q.balao.style.transform = `translate(${Math.max(30, Math.min(1890 - l, (vv.x + 1) * 960 - l / 2))}px, ${Math.max(110, (1 - vv.y) * 540 - a)}px)`
+        }
+
+        // full screen RLR hides this canvas: nothing to draw under it
+        if (cheio && agora - cheioDesde > 500) return
+        if (!cheio) cheioDesde = agora
+        const fonte = p && quadro.contentDocument?.querySelector("canvas")
+        if (fonte?.width && noTelao) {
+          if (!texRlr || texRlr.image !== fonte) {
+            texRlr = new THREE.Texture(fonte)
+            texRlr.colorSpace = THREE.NoColorSpace
+            texRlr.generateMipmaps = false
+            texRlr.minFilter = THREE.LinearFilter
+            texRlr.anisotropy = 8
+          }
+          texRlr.needsUpdate = true
+          matTelao.uniforms.tT.value = texRlr
+        } else matTelao.uniforms.tT.value = texCartaz
+        const t0 = performance.now()
+        if (Math.abs(camera.position.x - X.x) < 4 || quadros % 3 === 0) {
+          carroRx.rotation.y = s * 0.45
+          desenho.renderer.setRenderTarget(alvoRx)
+          desenho.renderer.setClearColor(0, 0)
+          desenho.renderer.clear()
+          desenho.renderer.render(cenaRx, camRx)
+        }
+        const foco = Math.max(1, vv.copy(cam.para).sub(camera.position).dot(camera.getWorldDirection(dir)))
+        clima.desenhar(cena, camera, s, { foco, abre: cam.abre })
+        custo = custo * 0.95 + (performance.now() - t0) * 0.05
+      }
+      let cheioDesde = 0, noTelao = false
+
+      // ---------- the programme ----------
+      let rodada = 0
+      async function programa() {
+        const minha = ++rodada
+        const vale = () => {
+          if (minha !== rodada) throw 0
+        }
+        const w = async (seg) => {
+          await espera(seg * 1000)
+          vale()
+        }
+        const p = ponte(), r = aberto, c = r.cars[paciente]
+        // the goal to look at: one the patient's team took, from a play of at least 9 s
+        const inicio = (g) => r.kickoffs.filter((k) => k.go < g.time).at(-1)?.go ?? 0
+        const gol = r.goals.find((g) => g.team !== c.team && g.time - inicio(g) > 9) ?? r.goals[0]
+        const para = gol.time - 1.35
+        const limpar = () => {
+          porRaioX(false)
+          porCalor(false)
+          legenda("")
+          riscar([])
+          for (const id of ["ficha", "raiox", "abertura", "tempo"]) mostrar(id, false)
+          mesa.pecas.forEach((_, i) => mesa.mover(i, null))
+          $("carimbo").className = ""
+        }
+        try {
+          limpar()
+          noTelao = false
+          p.playback.set({ playing: false, speed: 1 })
+          p.playback.seek(gol.time - 8)
+          p.setView({ kind: "director" })
+          ir("alto", 0)
+          await w(0.4)
+          mostrar("abertura", true)
+          ir("geral", 4.6)
+          await w(5.4)
+          mostrar("abertura", false)
+          ir("paciente", 2)
+          await w(1.6)
+          mostrarFicha(true)
+          await w(2.2)
+          falar(elenco.paciente, "Doutor, eu tô bem. O problema é o meu time.")
+          await w(4.4)
+          mostrarFicha(false)
+          ir("bancada", 1.3)
+          await w(1.1)
+          falar(elenco.apresentador, "Aham. Todo paciente diz isso.")
+          await w(2.9)
+          ir("negatoscopio", 1.6)
+          await w(4.4)
+          noTelao = true
+          p.playback.set({ playing: true })
+          mostrar("tempo", true)
+          await telaCheia()
+          vale()
+          while (p.playback.time < para) await w(0.03)
+          p.playback.set({ playing: false })
+          som(SONS.para)
+          legenda("Para tudo!")
+          await w(0.5)
+          marcarLance()
+          await w(3)
+          legenda("")
+          riscar([])
+          p.playback.set({ playing: true })
+          while (p.playback.time < gol.time + 1.6) await w(0.03)
+          mesa.estado.alvoRastros = 1
+          ir("mesa", 2.4)
+          await w(2.6)
+          p.playback.seek(Math.max(inicio(gol), para - 4.5))
+          p.playback.set({ playing: true, speed: 0.75 })
+          while (p.playback.time < para) await w(0.03)
+          p.playback.set({ playing: false, speed: 1 })
+          await w(0.5)
+          porRaioX(true)
+          await w(4.6)
+          // where they should have been: on the ball, between it and their own goal
+          const bola = mesa.bola.position, meu = c.team ? 1 : -1
+          const ao = Math.hypot(bola.x, meu * 51 - bola.z)
+          const certo = { x: bola.x - (bola.x / ao) * 9, z: bola.z + ((meu * 51 - bola.z) / ao) * 9 }, eu = mesa.pecas[paciente]
+          porRaioX(false)
+          mesa.estado.alvoRastros = 0
+          ir("lado", 1.8)
+          await w(1.4)
+          legenda(`${c.name} tinha que ir na bola`)
+          const de = { x: eu.real.x, z: eu.real.z }
+          for (let i = 0; i <= 40; i++) {
+            const k = suave(i / 40)
+            mesa.mover(paciente, { x: de.x + (certo.x - de.x) * k, z: de.z + (certo.z - de.z) * k })
+            await w(0.026)
+          }
+          await w(3)
+          legenda("")
+          mesa.mover(paciente, null)
+          ir("cima", 1.8)
+          porCalor(true)
+          await w(1.4)
+          legenda(`Por onde ${c.name} andou na partida`)
+          await w(5)
+          legenda("")
+          ir("bancada", 2)
+          await w(1.9)
+          porCalor(false)
+          falar(elenco.comentarista_1, "Três no gol e ninguém na bola. É a barreira do futebol.")
+          await w(3.4)
+          falar(elenco.comentarista_2, "Eu culpo o parceiro. Sempre.")
+          await w(3)
+          ir("geral", 1.8)
+          await w(2)
+          await carimbar(1)
+          vale()
+          await w(0.8)
+          mostrar("tempo", false)
+        } catch (e) {
+          if (e) throw e
+        }
+        window.__fim = true
+      }
+
+      // ---------- the controls (the demo's; the live's go to the Sala dock) ----------
+      const corte = $("mesa-de-corte")
+      function pintarMesaDeCorte() {
+        if (corte.hidden || !aberto) return
+        const p = ponte(), bot = (t, fn, on) => {
+          const b = nova("button", on ? "on" : "", t)
+          b.onclick = () => { rodada++; fn(); b.blur(); pintarMesaDeCorte() }
+          return b
+        }
+        const g = (...x) => {
+          const d = nova("div", "g")
+          d.append(...x)
+          return d
+        }
+        const escolha = (nome, itens, fn, sel) => {
+          const e = nova("select")
+          e.setAttribute("aria-label", nome)
+          e.append(...itens.map(([v, t]) => new Option(t, v, false, v === sel)))
+          e.onchange = () => { rodada++; fn(Number(e.value)); e.blur() }
+          return e
+        }
+        const barra = nova("input")
+        Object.assign(barra, { type: "range", min: aberto.times[0], max: aberto.times.at(-1), step: 0.05, value: p.playback.time })
+        barra.setAttribute("aria-label", "Tempo do replay")
+        barra.oninput = () => { rodada++; p.playback.seek(Number(barra.value)) }
+        corte.barra = barra
+        const limpo = (nome) => { for (const id of ["ficha", "abertura"]) mostrar(id, false); legenda(""); noTelao = true; mostrar("tempo", true); return ir(nome) }
+        const arquivo = nova("input")
+        Object.assign(arquivo, { type: "file", accept: ".replay", hidden: true, onchange: () => arquivo.files[0] && abrirArquivo(arquivo.files[0]) })
+        corte.replaceChildren(
+          bot("▶ Programa inteiro", programa),
+          g(bot("Geral", () => limpo("geral"), nomePlano === "geral"), bot("Bancada", () => limpo("bancada"), nomePlano === "bancada"),
+            bot("Paciente", () => { limpo("paciente"); mostrarFicha(true) }, nomePlano === "paciente"), bot("Negatoscópio", () => limpo("negatoscopio"), nomePlano === "negatoscopio"),
+            bot("Telão", () => { limpo("telao"); telaCheia() }, nomePlano === "telao"), bot("Mesa", () => limpo("mesa"), nomePlano === "mesa"), bot("Mesa de lado", () => limpo("lado"), nomePlano === "lado"), bot("Mesa de cima", () => limpo("cima"), nomePlano === "cima")),
+          g(bot("Raio-X", () => porRaioX(!comRaioX), comRaioX), bot("Calor", () => porCalor(mesa.estado.alvoCalor < 0.5), mesa.estado.alvoCalor > 0.5), bot("Rastros", () => (mesa.estado.alvoRastros = mesa.estado.alvoRastros > 0.5 ? 0 : 1), mesa.estado.alvoRastros > 0.5), bot("Desfazer peças", () => mesa.pecas.forEach((_, i) => mesa.mover(i, null)))),
+          g(bot(p.playback.playing ? "❚❚" : "►", () => { riscar([]); p.playback.set({ playing: !p.playback.playing }) }), barra, bot("0,5×", () => p.playback.set({ speed: p.playback.speed === 0.5 ? 1 : 0.5 }), p.playback.speed === 0.5), bot("Riscar o lance", marcarLance)),
+          escolha("Ir para um gol", [[-1, "Ir pro gol…"], ...aberto.goals.map((x, i) => [i, `Gol ${x.score.join("–")}`])], (i) => i >= 0 && p.playback.seek(aberto.goals[i].time - 6), -1),
+          escolha("Paciente", aberto.cars.map((c, i) => [i, `Paciente: ${c.name}`]), atender, paciente),
+          escolha("Carimbo", [[-1, "Carimbar…"], ...CARIMBOS.map(([t], i) => [i, t.replace("\n", " ")])], (i) => { if (i >= 0) carimbar(i); pintarMesaDeCorte() }, -1),
+          bot("Abrir replay", () => arquivo.click()), arquivo, nova("span", "", "H esconde"),
+        )
+      }
+      setInterval(() => {
+        if (corte.barra && document.activeElement !== corte.barra && ponte()) corte.barra.value = ponte().playback.time
+      }, 250)
+      async function abrirArquivo(f) {
+        rodada++
+        // the demo's names are for its own match: another opens with the names it has
+        quadro.contentWindow.history.replaceState(null, "", "?ponte=1")
+        const w = quadro.contentWindow
+        w.__rlrOpen(await f.arrayBuffer(), f.name)
+        noTelao = true
+        legenda("Abrindo o replay…")
+        const velho = aberto
+        for (let i = 0; i < 150 && aberto === velho; i++) await espera(100)
+        legenda(aberto === velho ? "Esse replay não abriu" : "")
+        if (aberto === velho) setTimeout(() => legenda(""), 3000)
+      }
+      addEventListener("dragover", (e) => e.preventDefault())
+      addEventListener("drop", (e) => {
+        e.preventDefault()
+        const f = [...(e.dataTransfer?.files ?? [])].find((x) => x.name.endsWith(".replay"))
+        if (f) abrirArquivo(f)
+      })
+      addEventListener("keydown", (e) => {
+        if (e.key.toLowerCase() === "h") corte.classList.toggle("some")
+        if (e.key === " " && ponte() && e.target === document.body) {
+          e.preventDefault()
+          rodada++
+          ponte().playback.set({ playing: !ponte().playback.playing })
+          pintarMesaDeCorte()
+        }
+      })
+      // pieces moved by hand on the table (the match paused): where that car should have been
+      let presa = -1
+      const ponteiro = (e) => {
+        const r = tela.getBoundingClientRect()
+        return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2)
+      }
+      tela.addEventListener("pointerdown", (e) => {
+        if (!aberto || ponte()?.playback.playing || !["mesa", "cima", "lado"].includes(nomePlano)) return
+        presa = mesa.pegar(ponteiro(e), camera)
+        if (presa >= 0) { rodada++; tela.setPointerCapture(e.pointerId) }
+      })
+      tela.addEventListener("pointermove", (e) => {
+        if (presa >= 0) mesa.mover(presa, mesa.noCampo(ponteiro(e), camera))
+        else if (aberto) tela.style.cursor = ["mesa", "cima", "lado"].includes(nomePlano) && mesa.pegar(ponteiro(e), camera) >= 0 ? "grab" : ""
+      })
+      for (const n of ["pointerup", "pointercancel"]) tela.addEventListener(n, () => (presa = -1))
+
+      // ---------- on the air ----------
+      const replay = params.get("replay") ?? "/amostras/demo.replay"
+      quadro.src = `${RLR}?ponte=1&replay=${encodeURIComponent(replay)}&nomes=${encodeURIComponent(nomesCarros.join(","))}`
+      requestAnimationFrame(quadroDaCena)
+      const limite = performance.now() + 45000
+      while (performance.now() < limite && !(aberto && gente.every((p) => p.pronto))) await espera(100)
+      async function subir() {
+        await espera(400)
+        $("carregando").classList.add("fora")
+        corte.hidden = !DEMO || params.has("limpo")
+        noTelao = !DEMO
+        pintarMesaDeCorte()
+        window.__pronta = true
+        if (params.has("medir")) return void medir()
+        if (DEMO && !params.has("parado")) programa()
+        else ir("geral", 0)
+      }
+      if (aberto) subir()
+      else $("ca-texto").textContent = "O replay não abriu"
+      /** ?medir: each shot's frame rate on this machine, told to the local server (scripts/analise/servidor.py). */
+      async function medir() {
+        const l = []
+        noTelao = true
+        ponte().playback.set({ playing: true })
+        for (const nome of ["geral", "bancada", "paciente", "mesa", "cima"]) {
+          porCalor(nome === "cima")
+          ir(nome, 0)
+          await espera(1200)
+          const a = quadros, t = performance.now()
+          await espera(2500)
+          l.push(`${nome} ${((quadros - a) / ((performance.now() - t) / 1000)).toFixed(0)}fps/${custo.toFixed(1)}ms`)
+        }
+        const gl = desenho.renderer.getContext()
+        fetch(`/medida?${encodeURIComponent(`${l.join(" ")} ${gl.getParameter(gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)}`)}`)
+      }
+      /** ?captura's sounds, for a video rendered frame by frame (scripts/analise/video.mjs). */
+      window.__som = async (de, dur) => {
+        const c = new OfflineAudioContext(1, Math.ceil(dur * 48000), 48000)
+        for (const x of window.__sons ?? []) if (x.t >= de && x.t < de + dur * 1000) SONS[x.nome](c, (x.t - de) / 1000)
+        const d = (await c.startRendering()).getChannelData(0)
+        return Array.from(d, (v) => Math.round(Math.max(-1, Math.min(1, v)) * 32767))
+      }
+      window.__analise = { ir, programa, mesa, gente, elenco, falar, carimbar, porRaioX, porCalor, telaCheia, encher, marcarLance, mostrarFicha, ponte, cam, PLANOS, atender, telao: (v) => (noTelao = v), custo: () => ({ custo, quadros, tri: desenho.renderer.info.render.triangles }) }
+    </script>
+  </body>
+</html>
