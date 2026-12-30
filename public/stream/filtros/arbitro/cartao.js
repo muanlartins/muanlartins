@@ -1,13 +1,17 @@
-// The Árbitro's card (2026-12-18): yellow or red, shot up beside his face (the picture's right) as the referee shows
-// it to the pitch, a burst of light behind it, held up a few seconds with a little shake, then down out of the
-// picture. Drawn flat over everything in front of him (phase "frente"), in the face's own frame so it follows him.
+// The Árbitro's card (2026-12-18; in his hand since 2026-12-29): yellow or red. With his hand up it sits between his
+// fingers, turning and growing with them, his fingers left over its foot (the camera's skin there, so no piece of the wall comes with them); with no hand in the picture it shoots up
+// beside his face (the picture's right) and follows it. A burst of light behind it as it comes. Drawn flat, in
+// "frente".
 
 export function criarCartao(m) {
   const { THREE, GLSL_COMMON, quad } = m
   const U = {
-    uSobe: { value: 0 }, // 0 down out of the picture … 1 up by his face
+    uMeio: { value: new THREE.Vector2(0.8, 0.6) }, // its middle on the box, 0..1, y up
+    uCima: { value: new THREE.Vector2(0, 1) }, // its own up, in picture heights
+    uMeia: { value: 0.1 }, // half its height, in picture heights
+    uAbre: { value: 0 }, // 0 edge on (just out) … 1 its face to the camera
+    uNaMao: { value: 0 }, // 1 in his hand: his fingers over its foot
     uBrilho: { value: 0 }, // the burst behind it
-    uGiro: { value: 0 }, // its tilt, radians
     uCor: { value: new THREE.Color("#ffd23f") },
   }
   const mesh = quad(
@@ -19,46 +23,39 @@ export function criarCartao(m) {
       depthWrite: false,
       fragmentShader: /* glsl */ `
         ${GLSL_COMMON}
-        uniform vec4 uFace;
-        uniform vec2 uFaceUp;
-        uniform float uSobe, uBrilho, uGiro;
+        uniform vec2 uMeio, uCima;
+        uniform float uMeia, uAbre, uBrilho, uNaMao;
         uniform vec3 uCor;
         float caixa(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
         void main() {
-          vec2 asp = vec2(uAspect, 1.0);
-          vec2 rt = vec2(uFaceUp.y, -uFaceUp.x);
-          // the face's frame, in face heights
-          float fh = max(uFace.w, 0.05);
-          vec2 d = (vUv - uFace.xy) * asp;
-          d = vec2(dot(d, rt), dot(d, uFaceUp)) / fh;
-          // where the card's middle is: beside his face, above his ear; from far under the picture as it rises
-          vec2 c = vec2(2.25, 0.55 - (1.0 - uSobe) * 4.5);
-          vec2 p = d - c;
-          float cs = cos(uGiro), sn = sin(uGiro);
-          p = vec2(cs * p.x + sn * p.y, -sn * p.x + cs * p.y);
-          vec2 meia = vec2(0.5, 0.7);
-          float k = caixa(p, meia, 0.08);
-          float dentro = 1.0 - smoothstep(-0.012, 0.012, k);
-          // the burst: rays round it, fading as it settles
+          // the card's own frame: 1 is half its height
+          vec2 d = (vUv - uMeio) * vec2(uAspect, 1.0) / max(uMeia, 0.001);
+          vec2 p = vec2(dot(d, vec2(uCima.y, -uCima.x)), dot(d, uCima));
+          float abre = max(uAbre, 0.02);
+          vec2 q = vec2(p.x / abre, p.y);
+          float k = caixa(q, vec2(0.7, 1.0), 0.1);
+          float w = fwidth(k) + 0.004;
+          float dentro = 1.0 - smoothstep(-w, w, k);
           float ang = atan(p.y, p.x);
-          float raios = smoothstep(0.55, 1.0, 0.5 + 0.5 * cos(ang * 12.0 + uTime * 1.5));
-          float halo = exp(-max(k, 0.0) * 2.6) * (0.55 + 0.45 * raios) * uBrilho;
-          // the card: its colour with a gloss across the top corner, a darker foot, a light edge
-          vec3 cor = uCor;
-          float brilho = smoothstep(0.35, -0.6, p.x * 0.6 - p.y);
-          cor = mix(cor * 0.82, min(vec3(1.0), cor * 1.25 + 0.15), brilho * 0.8);
-          cor = mix(cor, cor * 0.7, smoothstep(-0.2, -0.7, p.y));
-          float borda = 1.0 - smoothstep(0.0, 0.03, abs(k + 0.035));
-          cor = mix(cor, vec3(1.0), borda * 0.35);
-          // a thin dark outline, as the channel's drawings have
-          float contorno = 1.0 - smoothstep(0.0, 0.02, abs(k));
-          cor = mix(cor, vec3(0.03, 0.04, 0.09), contorno);
-          float a = max(dentro, contorno);
-          vec3 luz = mix(vec3(1.0, 0.97, 0.85), uCor, 0.35);
-          vec3 saida = mix(luz, cor, a);
-          float alfa = max(a, clamp(halo, 0.0, 0.85));
-          if (alfa <= 0.003) discard;
-          gl_FragColor = vec4(saida, alfa);
+          float raios = smoothstep(0.5, 1.0, 0.5 + 0.5 * cos(ang * 12.0 + uTime * 1.5));
+          float halo = exp(-max(caixa(p, vec2(0.7, 1.0), 0.1), 0.0) * 1.9) * (0.45 + 0.55 * raios) * uBrilho;
+          // plastic: a gloss crossing it as it turns, a darker foot, a pale edge
+          vec3 cor = uCor * mix(0.86, 1.0, smoothstep(-1.0, 0.6, q.y));
+          float faixa = q.x * 0.8 + q.y + 1.6 - uAbre * 1.7;
+          cor = mix(cor, vec3(1.0), 0.32 * smoothstep(0.34, 0.0, abs(faixa)) + 0.10 * smoothstep(0.2, 1.4, q.y + q.x * 0.4));
+          cor = mix(cor, vec3(1.0), 0.45 * (1.0 - smoothstep(0.0, 0.035, abs(k + 0.075))));
+          cor = mix(cor, uCor * 0.35, 1.0 - smoothstep(0.0, 0.05, abs(k)));
+          // its shadow on what's behind it
+          float sombra = 0.38 * (1.0 - smoothstep(-0.1, 0.35, caixa(q - vec2(0.07, -0.09), vec2(0.7, 1.0), 0.1)));
+          vec3 luz = mix(vec3(1.0, 0.97, 0.85), uCor, 0.4);
+          float fora = max(clamp(halo, 0.0, 0.85), sombra);
+          vec3 atras = mix(vec3(0.0), luz, clamp(halo / max(fora, 0.001), 0.0, 1.0));
+          float a = max(dentro, fora);
+          vec3 cam = texture2D(uCam, camUv(vUv)).rgb;
+          float pele = smoothstep(0.05, 0.12, cam.r - cam.b) * smoothstep(0.0, 0.05, cam.r - cam.g) * smoothstep(0.1, 0.2, cam.r);
+          a *= 1.0 - uNaMao * pele * smoothstep(0.0, -0.3, p.y);
+          if (a <= 0.003) discard;
+          gl_FragColor = vec4(mix(atras, cor, dentro), a);
         }`,
     }),
   )
