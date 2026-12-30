@@ -118,7 +118,8 @@ async function textura(url, { mapeia = false } = {}) {
 }
 
 /**
- * Loads the square and the podium for teams of `tam` with `n3` people on the third step. Resolves to { grupo, marcas,
+ * Loads the square and the podium for teams of `tam` with `n3` people on the third step (0: no third step, a match of
+ * two teams; while that podium isn't published, the three-step one with its third empty). Resolves to { grupo, marcas,
  * degraus: { 1: { x, w, h } … }, telao, abrir(k), estrelas, atualizar(dt, s), penumbra(k), portao(cor, k), clarao(cor),
  * descartar() }.
  */
@@ -131,8 +132,10 @@ export async function montarCenario({ tam, n3 }) {
   let telao = null
   const portas = []
   const pivos = {}
+  const podio = `podio-${tam}-${n3}`
+  const tem = n3 > 0 || (await fetch(`${de}${podio}.glb`, { method: "HEAD" }).then((r) => r.ok).catch(() => false))
   const pecas = await Promise.all(
-    ["arena", `podio-${tam}-${n3}`].map(async (nome) => {
+    ["arena", tem ? podio : `podio-${tam}-${tam}`].map(async (nome) => {
       const [g, acesa, penumbra, portao] = await Promise.all([carregador.loadAsync(`${de}${nome}.glb`), ...["acesa", "penumbra", "portao"].map((e) => textura(`${de}${nome}-${e}.webp`))])
       usadas.push(acesa, penumbra, portao)
       return { g, mat: assado({ acesa, penumbra, portao }) }

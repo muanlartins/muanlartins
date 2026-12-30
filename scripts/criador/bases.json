@@ -5860,5 +5860,548 @@
     "nome": "Dra. Pachivet",
     "universo": "Da comunidade",
     "pronto": "pachivet"
+  },
+  {
+    "id": "claude",
+    "nome": "Claude",
+    "universo": "Inteligências artificiais",
+    "receita": {
+      "pele": "#f6be97",
+      "corpo": {
+        "altura": 0.96,
+        "compacto": 2.18,
+        "cheinho": 0.38
+      },
+      "rosto": {
+        "olhos": "caido",
+        "iris": "grande",
+        "sobrancelha": "alta",
+        "corSobrancelha": "#994332",
+        "corOlhos": "#653124",
+        "nariz": "botao",
+        "boca": "larga",
+        "marcas": [
+          "sardas",
+          "blush"
+        ]
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "gorro-de-caranguejo",
+          "cores": [
+            "#dc7855",
+            "#291e23",
+            "#b95637"
+          ]
+        },
+        "cabelo": {
+          "id": "cabelo-curto-com-risca",
+          "cores": [
+            "#98432b",
+            "#692b2b"
+          ]
+        },
+        "mao": {
+          "id": "livro-encadernado",
+          "cores": [
+            "#b05432",
+            "#f9e6c1",
+            "#f9ab56"
+          ]
+        },
+        "cima": {
+          "id": "cardiga-xadrez",
+          "cores": [
+            "#d96e49",
+            "#ffedd3",
+            "#f8c587"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#693f36",
+            "#382630"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#fde5c7",
+            "#d8734d"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "chatgpt",
+    "nome": "ChatGPT",
+    "universo": "Inteligências artificiais",
+    "receita": {
+      "pele": "#be7751",
+      "corpo": {
+        "altura": 1.01,
+        "compacto": 1.69,
+        "feminino": 0.64,
+        "quadril": 0.2
+      },
+      "rosto": {
+        "olhos": "grande",
+        "iris": "simples",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#183b39",
+        "corOlhos": "#12c69e",
+        "cilios": "longos",
+        "nariz": "traco",
+        "marcas": [
+          "pinta"
+        ]
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "tiara-de-lacos",
+          "cores": [
+            "#10af89",
+            "#f5fff9",
+            "#06534b"
+          ]
+        },
+        "cabelo": {
+          "id": "ondas-ate-a-cintura",
+          "cores": [
+            "#105954",
+            "#102f36"
+          ]
+        },
+        "peito": {
+          "id": "broche-de-cristal",
+          "cores": [
+            "#127762",
+            "#29ffc2"
+          ]
+        },
+        "cima": {
+          "id": "vestido-de-cerimonia",
+          "cores": [
+            "#f3fffb",
+            "#0fa581",
+            "#093833"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#103330",
+            "#152531"
+          ]
+        },
+        "pes": {
+          "id": "botas-altas",
+          "cores": [
+            "#10544a",
+            "#63eac5"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "codex",
+    "nome": "Codex",
+    "universo": "Inteligências artificiais",
+    "receita": {
+      "pele": "#efbc9d",
+      "corpo": {
+        "altura": 0.99,
+        "compacto": 2.04,
+        "forte": 0.13
+      },
+      "rosto": {
+        "olhos": "puxado",
+        "iris": "grande",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#3f5393",
+        "corOlhos": "#1a88fb",
+        "nariz": "ponto",
+        "marcas": [
+          "rubor"
+        ]
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "capacete-de-terminal",
+          "cores": [
+            "#edfbff",
+            "#2376f4",
+            "#101e4d"
+          ]
+        },
+        "cabelo": {
+          "id": "cabelo-medio",
+          "cores": [
+            "#bcd6ff",
+            "#638ae6"
+          ]
+        },
+        "cima": {
+          "id": "blusa-de-zenith",
+          "cores": [
+            "#1355c6",
+            "#ecffff",
+            "#54deff"
+          ]
+        },
+        "baixo": {
+          "id": "calca-bicolor",
+          "cores": [
+            "#1d2f71",
+            "#1768e6"
+          ]
+        },
+        "pes": {
+          "id": "tenis",
+          "cores": [
+            "#e9f7ff",
+            "#3981ff"
+          ]
+        },
+        "pescoco": {
+          "id": "capuz-abaixado",
+          "cores": [
+            "#142966",
+            "#529ffe",
+            "#c4ffff"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "grok",
+    "nome": "Grok",
+    "universo": "Inteligências artificiais",
+    "receita": {
+      "pele": "#d79a7e",
+      "corpo": {
+        "altura": 1.06,
+        "compacto": 1.47,
+        "forte": 0.31
+      },
+      "rosto": {
+        "olhos": "felino",
+        "sobrancelha": "brava",
+        "corSobrancelha": "#191726",
+        "corOlhos": "#98b0c4",
+        "nariz": "traco",
+        "boca": "larga",
+        "queixo": 0.22
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "diadema-orbital",
+          "cores": [
+            "#151620",
+            "#ffffff",
+            "#9c9daf"
+          ]
+        },
+        "cabelo": {
+          "id": "cabelo-franja-partida",
+          "cores": [
+            "#353548",
+            "#121421"
+          ]
+        },
+        "cima": {
+          "id": "jaqueta-ajustada",
+          "cores": [
+            "#1d1f29",
+            "#101019",
+            "#efeff4"
+          ]
+        },
+        "baixo": {
+          "id": "calca",
+          "cores": [
+            "#21212b",
+            "#11111a"
+          ]
+        },
+        "pes": {
+          "id": "botas-ajustadas",
+          "cores": [
+            "#12121d",
+            "#c5cad6"
+          ]
+        },
+        "pescoco": {
+          "id": "cachecol",
+          "cores": [
+            "#eef0f8",
+            "#88869c"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "goku",
+    "nome": "Goku",
+    "universo": "Dragon Ball",
+    "receita": {
+      "pele": "#ffc599",
+      "corpo": {
+        "altura": 1.03,
+        "compacto": 1.52,
+        "forte": 0.76,
+        "pernas": 0.25
+      },
+      "rosto": {
+        "olhos": "redondo",
+        "olhosTam": 0.23,
+        "iris": "pequena",
+        "sobrancelha": "reta",
+        "corSobrancelha": "#161521",
+        "corOlhos": "#272432",
+        "nariz": "traco",
+        "boca": "larga"
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-leque-assimetrico",
+          "cores": [
+            "#22212d",
+            "#121320"
+          ]
+        },
+        "cima": {
+          "id": "quimono-de-treino",
+          "cores": [
+            "#ff8309",
+            "#124685"
+          ]
+        },
+        "baixo": {
+          "id": "calca-de-luta",
+          "cores": [
+            "#ff8309",
+            "#f07005"
+          ]
+        },
+        "pes": {
+          "id": "botas-com-biqueira",
+          "cores": [
+            "#164076",
+            "#143661"
+          ]
+        },
+        "cintura": {
+          "id": "faixa-com-no",
+          "cores": [
+            "#124685",
+            "#0f3666",
+            "#165393"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "vegeta",
+    "nome": "Vegeta",
+    "universo": "Dragon Ball",
+    "receita": {
+      "pele": "#f6b682",
+      "corpo": {
+        "altura": 0.94,
+        "compacto": 1.57,
+        "forte": 0.87,
+        "pernas": 0.32
+      },
+      "rosto": {
+        "olhos": "felino",
+        "olhosTam": -0.4,
+        "iris": "simples",
+        "sobrancelha": "marcada",
+        "corSobrancelha": "#151420",
+        "corOlhos": "#18152c",
+        "nariz": "traco",
+        "boca": "pequena",
+        "queixo": 0.26
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-chama-em-v",
+          "cores": [
+            "#21212e",
+            "#11111b"
+          ]
+        },
+        "cima": {
+          "id": "regata-com-luvas",
+          "cores": [
+            "#113a74",
+            "#f8f8ff"
+          ]
+        },
+        "baixo": {
+          "id": "calca-justa",
+          "cores": [
+            "#113a74",
+            "#113a74"
+          ]
+        },
+        "pes": {
+          "id": "botas-com-biqueira",
+          "cores": [
+            "#fffcf6",
+            "#ecb956"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "bulma",
+    "nome": "Bulma",
+    "universo": "Dragon Ball",
+    "receita": {
+      "pele": "#ffd1b5",
+      "corpo": {
+        "altura": 0.98,
+        "compacto": 1.48,
+        "feminino": 0.82,
+        "quadril": 0.15
+      },
+      "rosto": {
+        "olhos": "grande",
+        "iris": "grande",
+        "sobrancelha": "arqueada",
+        "corSobrancelha": "#32568a",
+        "corOlhos": "#1c94b6",
+        "cilios": "longos",
+        "nariz": "ponto",
+        "boca": "pequena",
+        "marcas": [
+          "blush"
+        ]
+      },
+      "pecas": {
+        "cabelo": {
+          "id": "cabelo-franja-arredondada",
+          "cores": [
+            "#65aeed",
+            "#3670ba"
+          ]
+        },
+        "brincos": {
+          "id": "brincos-de-perola",
+          "cores": [
+            "#f5f8ff",
+            "#65748e"
+          ]
+        },
+        "peito": {
+          "id": "medalhao-de-prata",
+          "cores": [
+            "#536175",
+            "#f1f6ff"
+          ]
+        },
+        "cima": {
+          "id": "vestido-duo",
+          "cores": [
+            "#f34978",
+            "#fff8e7"
+          ]
+        },
+        "baixo": {
+          "id": "calca-justa",
+          "cores": [
+            "#323241",
+            "#323241"
+          ]
+        },
+        "pes": {
+          "id": "botas-com-biqueira",
+          "cores": [
+            "#d42d43",
+            "#242432"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
+  },
+  {
+    "id": "piccolo",
+    "nome": "Piccolo",
+    "universo": "Dragon Ball",
+    "receita": {
+      "pele": "#87cc3e",
+      "corpo": {
+        "altura": 1.1,
+        "compacto": 1.06,
+        "forte": 0.98,
+        "pernas": 0.33
+      },
+      "rosto": {
+        "olhos": "fino",
+        "olhosTam": -0.37,
+        "iris": "simples",
+        "sobrancelha": "marcada",
+        "corSobrancelha": "#3b681d",
+        "corOlhos": "#10162d",
+        "nariz": "traco",
+        "boca": "pequena",
+        "queixo": 0.57
+      },
+      "pecas": {
+        "chapeu": {
+          "id": "antenas-curvas",
+          "cores": [
+            "#87cc3e",
+            "#b7e952"
+          ]
+        },
+        "orelhas": {
+          "id": "orelhas-pontudas",
+          "cores": [
+            "#87cc3e",
+            "#528921"
+          ]
+        },
+        "cima": {
+          "id": "tunica-de-luta",
+          "cores": [
+            "#64338c",
+            "#3374b7",
+            "#ffaaa0"
+          ]
+        },
+        "baixo": {
+          "id": "calca-de-luta",
+          "cores": [
+            "#64338c",
+            "#413276"
+          ]
+        },
+        "pes": {
+          "id": "botas-com-biqueira",
+          "cores": [
+            "#b8621c",
+            "#d67c23"
+          ]
+        }
+      },
+      "gorroAutomatico": false
+    }
   }
 ]
