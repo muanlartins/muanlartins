@@ -260,7 +260,12 @@ tudo isso", "hooks simples bem trabalhados e o conteúdo do rocket league em si 
 - **What he announces is shown.** "Preciso de um momento de respiração" is followed by the Respiração scene: camera
   `"respiracao"` puts its circle on top and the game going on below (the mate tied it meanwhile).
 
-**25 to 40 s, nearer 25.** Never a part 1 and part 2. A lone goal without a story isn't a reel.
+- **A result the story hangs on is shown** (Luan, 12-14's "Perdendo pra um cara sozinho?": "faltou um segundinho ou
+  outro só pra ficar bem explícito que a gente ganhou, de preferência com alguma fala minha"): the game's VITÓRIA screen
+  with a line of his on it, even if it passes 40 s.
+
+**25 to 40 s, nearer 25.** Never a part 1 and part 2. A lone goal without a story isn't a reel
+(nor is a funny own goal: 12-14's was dropped).
 
 **The edit is simple:** `"estilo": "simples"` in the roteiro (destaque.py) gives plain cuts, the light touch, the fading
 title and the CTA, and refuses an "extra" module. On top of it: at most one or two sound effects, a soft warm flash on
@@ -294,11 +299,11 @@ picked for the feeling of the reel. Everything fits Instagram's 3:4 grid crop.
 - **Tags:** #rocketleague in the description, nothing else; no emoji, links, "link na bio" or invitation (the CTA is in the
   video). `tags` in the record: "rocket league", "muanlartins". `instagram.py` adds nothing to it.
 - **On YouTube the title also says the game** (Luan, the same day: "aquela segunda parte é importante"): a reel's ends in
-  " #RocketLeague" (instagram.py takes it off), a long cut's in "| Rocket League 2v2 Campeão 1 (corte da live)", a live's in
+  " #RocketLeague" (instagram.py takes it off), a long cut's in "| Rocket League 2v2 Campeão 1 (corte da live)" ("2v2 ranqueada" in the placements, 12-14), a live's in
   "| Rocket League ao vivo". The long videos follow the rest of this too: the thumbnail's words as the title's first
   part, one sentence of description, then only Twitch, the chapters (without their results), Epic's notice on the
   cuts and #rocketleague. A live's sentence is `youtube.description` in its page's JSON.
-- Claude drafts them in a table with the hours, Luan cuts what he wants, and only then are the titles rendered for good.
+- Claude drafts them in a table with the hours (the titles whole, the "| Rocket League…" part included), Luan cuts what he wants, and only then are the titles rendered for good.
 
 **Each live is its own day of content** ("cada dia de live vai ser um dia de conteúdo, sem precisar de gordura. Sem
 live, sem conteúdo"): as many reels as that live really gives, no filler, no stock kept to cover days without a live.

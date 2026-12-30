@@ -473,6 +473,10 @@ plus 0.6 s); Luan picked that over leaving it or starting the match late.
    clock (the originals kept in `Lives\<date>\vod-original.json`) and keeps the stretches as the page's `edicao`,
    through which the Museu's "Ver na live" puts that day's viewers' games on the edit (a game the edit left out gets
    no link). `--pagina` plans the stretches from Live.mp4's microphone: run it before the day is `--done`.
+   **Something that shouldn't stay up** (12-14: a child viewer's age and birthday said on air, his story of getting into
+   the school's system) comes out the same way, with `vod.py` and the rest of the live in one stretch on each side. Before
+   rendering (~2 h for 3 h of live), search the whole transcript for the subject: he retells things (that story came back
+   two hours later). The transcript is public as soon as the branch is pushed, so take such lines out before that.
 2. (A file he uploaded in Studio himself still works: `live.py <date> --video <id>`, or the id in the record.)
 3. `scripts/.venv/bin/python scripts/youtube.py live <date> --dry-run`, show Luan, then without `--dry-run`:
    title (`youtube.title`: the thumbnail's words, then "| Rocket League ao vivo"), description (`youtube.description`, one
