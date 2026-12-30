@@ -3,9 +3,9 @@
 // grain and a dark vignette, "ABSOLUTE" small over a big "CINEMA" under his face in plain white capitals,
 // and back to colour as the moment ends. Nothing of the meme's photo, only its look and its words.
 //
-// Two ways on. Picked in the Filtros dock like any other filter (Luan, 2026-12-29: only on F8 "não faz sentido"), it
+// Two ways on. Picked in the Filtros dock like any other filter (Luan, 2026-12-29: only a key's moment "não faz sentido"), it
 // stays until he turns it off, the words following his face. And as a moment: the Efeitos dock's visit { filtro:
-// "cinema", acao: "cinema", ate, desde } (its button, F8, or the gesture: both hands open, raised beside his head and
+// "cinema", acao: "cinema", ate, desde } (its button, or the gesture: both hands open, raised beside his head and
 // far apart, which the page watches for whatever filter is on, gesto.js), with the layer zooming the camera to the
 // whole screen in a game scene, like John's Lance ruim. C in a browser hits again (`?modo=cinema`).
 
