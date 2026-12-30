@@ -64,6 +64,25 @@ TONS = {
         dict(ritmo=0, tom=4, alcance=1.7, segura=2.0, arco=1, vibra=0.3, forca=2, brilho=3, pausa=0.4),
         dict(ritmo=-2, tom=3, alcance=1.7, sobe=2, segura=2.2, arco=1.5, vibra=0.3, forca=2, brilho=3),
     ],
+    # The AI commentator's (scripts/comentarista/), for one line in every two or three (Luan, 2026-12-30: the podium's odd
+    # "é campeão" was what made people laugh): the last phrase is the one stretched, by planos().
+    "gol": [{**GRITO, "dura": 1.3, "tom": 7}, dict(ritmo=0, tom=4.5, alcance=1.5, sobe=1, segura=1.7, arco=1.5, vibra=0.25, forca=4, brilho=4)],  # the name, said
+    "grito": [
+        dict(ritmo=8, tom=3.5, alcance=1.6, sobe=2, segura=1.3, forca=1, brilho=2, pausa=0.12),
+        {**GRITO, "ritmo": 6, "dura": 1.4, "tom": 7.5, "arco": 3.5, "vibra": 0.6, "forca": 5, "brilho": 6},
+    ],
+    "indignado": [
+        dict(ritmo=10, tom=2, alcance=2.0, sobe=4, segura=1.4, forca=1, brilho=3, pausa=0.12),
+        dict(ritmo=4, tom=6, alcance=2.1, sobe=3, segura=2.6, dura=0.7, arco=-3, vibra=0.3, forca=4, brilho=5),
+    ],
+    "choro": [
+        dict(ritmo=-8, tom=1.5, alcance=1.5, sobe=-2, segura=1.8, arco=-1.5, vibra=0.7, forca=-2, pausa=0.3),
+        dict(ritmo=-12, tom=3.5, alcance=1.6, sobe=-3, segura=3, dura=1.1, arco=-3, vibra=1.1, forca=0, brilho=1),
+    ],
+    "deboche": [
+        dict(ritmo=2, tom=1, alcance=2.4, sobe=3, segura=1.8, arco=3, forca=0, brilho=1, pausa=0.15),
+        dict(ritmo=-4, tom=4, alcance=2.4, sobe=-2, segura=3, dura=0.9, arco=4, vibra=0.4, forca=2, brilho=2),
+    ],
 }
 # a phrase after these is a shout or a name whatever its place
 CAMPEAO = re.compile(r"campe(ão|ões)", re.I)
@@ -109,6 +128,8 @@ def planos(tom: str, lista: list[str]) -> list[dict]:
             gritos = [k for k, x in enumerate(lista) if CAMPEAO.search(x)]
             j = jeitos[0] if not gritos or i < gritos[0] else jeitos[3] if i not in gritos else jeitos[2 if i == gritos[-1] else 1]
         elif tom == "medalhas" and len(lista) > 1:
+            j = jeitos[1 if i == len(lista) - 1 else 0]
+        elif tom in ("grito", "indignado", "choro", "deboche"):
             j = jeitos[1 if i == len(lista) - 1 else 0]
         elif tom == "final" and i == len(lista) - 1:
             j = jeitos[1]

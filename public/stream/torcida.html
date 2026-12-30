@@ -595,7 +595,8 @@
       // renders while the opener plays. Without the narrator running, goals are just silent.
       // The dock switches it on and off.
       const NARRADOR = CENA ? "0" : (params.get("narrador") ?? "http://127.0.0.1:8788")
-      // On only while the dock's "Galvão narrando os gols" is on (it says so every few seconds); always in the demo.
+      // Off on the live since 2026-12-30: his goals are Galvão the commentator's now (scripts/comentarista/), so two of
+      // him never shout the same one. It stays for the demo and for Valorant, when it comes back.
       let narradorLigado = params.has("demo")
       const ABERTURAS = [
         "Olha o que ele fez! É gol! É gol do Luan!",

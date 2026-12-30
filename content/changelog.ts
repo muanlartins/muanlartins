@@ -152,6 +152,15 @@ export const UPCOMING: Upcoming[] = [
 /** Every feature released, newest first. */
 export const SHIPPED: Shipped[] = [
   {
+    id: "galvao-comentarista",
+    date: "2026-12-30",
+    front: "rocket-league",
+    // TODO(Luan): rascunho da linha, revisar
+    title: "Galvão comentarista",
+    text: "Uma IA assiste à partida, ouve a minha narração e comenta por voz: palpita, cobra e paga a língua.",
+    media: [media("galvao-comentarista", "O replay de um gol na final da torcida, com a fala do Galvão numa placa embaixo do placar e o aviso de voz de IA")],
+  },
+  {
     id: "destaque-conversa",
     date: "2026-12-27",
     front: "torcida",
