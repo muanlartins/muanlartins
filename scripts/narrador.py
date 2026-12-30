@@ -14,6 +14,7 @@ import it), and keeps the models loaded.
                                               the openers the overlay asks for when it loads come back at once.
                                               `tom` (the podium's: abertura, anuncio, suspense, campeao, medalhas,
                                               ouro, final): performed instead of read (interpretacao.py).
+                                              `ja`: read by whichever reader answers first (the AI commentator's).
     POST /gravacao {"id", "dados", "voz"?}    a recording (base64, any format ffmpeg reads): {"texto", "audio"},
                                               the transcript and the WAV (base64), loudness-normalized.
     GET /                                     says it's up.
@@ -113,8 +114,41 @@ def ler(texto: str, tts: str, ritmo: str, destino: Path) -> int:
                 raise
 
 
-def falar(texto: str, voz: str = "galvao") -> Path:
-    """The line in the voice, as a WAV, rendered once."""
+def ler_ja(texto: str, ritmo: str, destino: Path) -> int:
+    """The same for a line said in the heat of a match (the AI commentator's): the readers race, each starting a little
+    after the last, and the first to finish is taken, as interpretacao.py does."""
+    async def tentar(espera, quem):
+        await asyncio.sleep(espera)
+        som = bytearray()
+        async for c in edge_tts.Communicate(texto, quem, rate=ritmo).stream():
+            if c["type"] == "audio":
+                som += c["data"]
+        return bytes(som), quem
+
+    async def corrida():
+        tarefas = [asyncio.create_task(tentar(*x)) for x in ((0, "pt-BR-AntonioNeural"), (1.2, "pt-BR-AntonioNeural"), (2, RESERVA), (5, RESERVA))]
+        try:
+            erro = None
+            for feita in asyncio.as_completed(tarefas, timeout=12):
+                try:
+                    return await feita
+                except asyncio.TimeoutError:
+                    raise
+                except Exception as e:
+                    erro = e
+            raise erro
+        finally:
+            for t in tarefas:
+                t.cancel()
+            await asyncio.gather(*tarefas, return_exceptions=True)
+
+    som, quem = asyncio.run(corrida())
+    destino.write_bytes(som)
+    return -8 if quem == RESERVA else 0
+
+
+def falar(texto: str, voz: str = "galvao", ja: bool = False) -> Path:
+    """The line in the voice, as a WAV, rendered once (`ja`: read by whoever answers first)."""
     voz = voz if voz in VOZ else "antonio"
     chave = texto if voz == "galvao" else f"{voz}\n{texto}"  # Galvão's lines keep their old cache
     saida = CACHE / f"{hashlib.sha256(chave.encode()).hexdigest()[:20]}.wav"
@@ -123,7 +157,8 @@ def falar(texto: str, voz: str = "galvao") -> Path:
     tts, pth, _, _ = VOZ[voz]
     with tempfile.TemporaryDirectory(dir=CACHE) as tmp:
         base = Path(tmp) / "base.mp3"
-        desce = ler(texto, tts, "+12%" if voz == "galvao" else "+5%", base)
+        ritmo = "+12%" if voz == "galvao" else "+5%"
+        desce = ler_ja(texto, ritmo, base) if ja and voz == "galvao" else ler(texto, tts, ritmo, base)
         if pth:
             converter(base, Path(tmp) / "voz.wav", voz, desce)
         else:
@@ -217,7 +252,7 @@ class Pedido(BaseHTTPRequestHandler):
                 return self.responder(200, corpo.encode(), "application/json")
             texto = str(pedido["texto"]).strip()[:400]
             voz, tom = pedido.get("voz") or "galvao", pedido.get("tom")
-            audio = (interpretar(texto, tom) if voz == "galvao" and tom in interpretacao.TONS else falar(texto, voz)).read_bytes()
+            audio = (interpretar(texto, tom) if voz == "galvao" and tom in interpretacao.TONS else falar(texto, voz, bool(pedido.get("ja")))).read_bytes()
             print(f"{time.time() - inicio:4.1f}s  {voz}{f' ({tom})' if tom else ''}: {texto}", flush=True)
             self.responder(200, audio, "audio/wav")
         except Exception as erro:  # a bad line mustn't take the narrator down mid-live

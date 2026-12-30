@@ -25,8 +25,9 @@
       Cinema não poderia ser integrado com o do Terapia e o do Aula?"; cinema/painel.js has its controls) and Festa
       (2026-12-14, the party's house: festa/painel.js walks his character), and later Oficina, Tribunal, Teatro, Ringue
       and Destaque (2026-12-27, someone's character beside the camera in Conversa: destaque/painel.js)
-      and Call (2026-12-29, who in the Discord call is whom on Twitch, and its sound on the live: voz-painel.js); the dock turns to the one whose scene went on
-      the air (each room page writes `sala:cena` when OBS shows it), and a click on a tab turns it by hand until the
+      and Call (2026-12-29, who in the Discord call is whom on Twitch, and its sound on the live: voz-painel.js); and since 2026-12-30 Galvão,
+      the AI commentator (galvao-painel.js), the tab of the Jogo and Campeonato scenes. The dock turns to the tab of the
+      scene that went on the air (`obs:programa` from the Efeitos dock, or `sala:cena` from each room's page), and a click on a tab turns it by hand until the
       next scene change.
 
       In each tab, the room drawn as the live shows it: every seat with who's on it. Picking a seat opens its card:
@@ -122,15 +123,37 @@
       }
 
       /* ---------- the tabs ---------- */
+      /* Every tab the same size, by kind: a row each, or side by side in a wide dock (Luan, 2026-12-30: he keeps the
+         dock big, and none of them matters more; the one on the air is what counts). */
       .abas {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-        gap: 6px;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px 14px;
+      }
+      .familia {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        grid-template-rows: auto 1fr;
+        gap: 4px 6px;
+      }
+      .nome-familia {
+        grid-column: 1 / -1;
+        color: var(--klein-claro);
+        font-size: 12px;
+      }
+      @media (min-width: 1240px) {
+        .abas {
+          grid-template-columns: 4fr 4fr 3fr;
+        }
+        .familia:last-child {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
       }
       .aba {
         --cut: 12px;
         display: grid;
         grid-template-columns: auto 1fr;
+        align-content: center;
         align-items: center;
         column-gap: 8px;
         padding: 8px 12px;
@@ -146,6 +169,18 @@
         grid-column: 2;
         color: rgb(244 245 247 / 0.6);
         font-size: 12px;
+      }
+      @media (max-width: 620px) {
+        .aba {
+          column-gap: 6px;
+          padding: 8px;
+        }
+        .aba b {
+          font-size: 14px;
+        }
+        .aba small {
+          display: none;
+        }
       }
       .aba[aria-selected="true"] {
         background: var(--klein);
@@ -632,40 +667,52 @@
   </head>
   <body>
     <button type="button" class="chamada cortado" id="chamada" role="alert" hidden></button>
-    <div class="abas" role="tablist" aria-label="Cena">
-      <button type="button" role="tab" class="aba cortado" data-cena="terapia" id="aba-terapia" aria-controls="painel-terapia">
-        <span class="ponto" aria-hidden="true"></span><b>Terapia</b><small>divã e sofá</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="aula" id="aba-aula" aria-controls="painel-aula">
-        <span class="ponto" aria-hidden="true"></span><b>Aula</b><small>lousa, perguntas e carteiras</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="cinema" id="aba-cinema" aria-controls="painel-cinema">
-        <span class="ponto" aria-hidden="true"></span><b>Cinema</b><small>sessão, tela e fita</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="oficina" id="aba-oficina" aria-controls="painel-oficina">
-        <span class="ponto" aria-hidden="true"></span><b>Oficina</b><small>bancadas e prévias</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="tribunal" id="aba-tribunal" aria-controls="painel-tribunal">
-        <span class="ponto" aria-hidden="true"></span><b>Tribunal</b><small>caso, atos e sentença</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="festa" id="aba-festa" aria-controls="painel-festa">
-        <span class="ponto" aria-hidden="true"></span><b>Festa</b><small>andar pela casa</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="teatro" id="aba-teatro" aria-controls="painel-teatro">
-        <span class="ponto" aria-hidden="true"></span><b>Teatro</b><small>palco, fila e votação</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="analise" id="aba-analise" aria-controls="painel-analise">
-        <span class="ponto" aria-hidden="true"></span><b>Análise</b><small>replay, mesa e paciente</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="ringue" id="aba-ringue" aria-controls="painel-ringue">
-        <span class="ponto" aria-hidden="true"></span><b>Ringue</b><small>luta, torcida e gongo</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="conversa" id="aba-conversa" aria-controls="painel-conversa">
-        <span class="ponto" aria-hidden="true"></span><b>Destaque</b><small>personagem na Conversa</small>
-      </button>
-      <button type="button" role="tab" class="aba cortado" data-cena="call" id="aba-call" aria-controls="painel-call">
-        <span class="ponto" aria-hidden="true"></span><b>Call</b><small>quem é quem e o som</small>
-      </button>
+    <div class="abas" role="tablist" aria-label="Controles, por cena">
+      <div class="familia" role="presentation">
+        <span class="nome-familia">Salas</span>
+        <button type="button" role="tab" class="aba cortado" data-cena="terapia" id="aba-terapia" aria-controls="painel-terapia">
+          <span class="ponto" aria-hidden="true"></span><b>Terapia</b><small>divã e sofá</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="aula" id="aba-aula" aria-controls="painel-aula">
+          <span class="ponto" aria-hidden="true"></span><b>Aula</b><small>quadro e carteiras</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="festa" id="aba-festa" aria-controls="painel-festa">
+          <span class="ponto" aria-hidden="true"></span><b>Festa</b><small>andar pela casa</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="oficina" id="aba-oficina" aria-controls="painel-oficina">
+          <span class="ponto" aria-hidden="true"></span><b>Oficina</b><small>bancadas e prévias</small>
+        </button>
+      </div>
+      <div class="familia" role="presentation">
+        <span class="nome-familia">Palcos</span>
+        <button type="button" role="tab" class="aba cortado" data-cena="cinema" id="aba-cinema" aria-controls="painel-cinema">
+          <span class="ponto" aria-hidden="true"></span><b>Cinema</b><small>sessão e fita</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="teatro" id="aba-teatro" aria-controls="painel-teatro">
+          <span class="ponto" aria-hidden="true"></span><b>Teatro</b><small>fila e votação</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="tribunal" id="aba-tribunal" aria-controls="painel-tribunal">
+          <span class="ponto" aria-hidden="true"></span><b>Tribunal</b><small>caso e sentença</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="analise" id="aba-analise" aria-controls="painel-analise">
+          <span class="ponto" aria-hidden="true"></span><b>Análise</b><small>replay e paciente</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="ringue" id="aba-ringue" aria-controls="painel-ringue">
+          <span class="ponto" aria-hidden="true"></span><b>Ringue</b><small>luta e gongo</small>
+        </button>
+      </div>
+      <div class="familia" role="presentation">
+        <span class="nome-familia">Na live</span>
+        <button type="button" role="tab" class="aba cortado" data-cena="galvao" id="aba-galvao" aria-controls="painel-galvao">
+          <span class="ponto" aria-hidden="true"></span><b>Galvão</b><small>o que ele comenta</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="conversa" id="aba-conversa" aria-controls="painel-conversa">
+          <span class="ponto" aria-hidden="true"></span><b>Destaque</b><small>ao lado da câmera</small>
+        </button>
+        <button type="button" role="tab" class="aba cortado" data-cena="call" id="aba-call" aria-controls="painel-call">
+          <span class="ponto" aria-hidden="true"></span><b>Call</b><small>quem é e o som</small>
+        </button>
+      </div>
     </div>
     <p class="status" id="status" aria-live="polite">Esperando a cena…</p>
 
@@ -694,6 +741,7 @@
     <section id="painel-analise" role="tabpanel" aria-labelledby="aba-analise" hidden></section>
     <section id="painel-ringue" role="tabpanel" aria-labelledby="aba-ringue" hidden></section>
     <section id="painel-conversa" role="tabpanel" aria-labelledby="aba-conversa" hidden></section>
+    <section id="painel-galvao" role="tabpanel" aria-labelledby="aba-galvao" hidden></section>
     <section id="painel-call" role="tabpanel" aria-labelledby="aba-call" hidden></section>
 
     <section id="painel-aula" role="tabpanel" aria-labelledby="aba-aula" hidden>
@@ -812,6 +860,7 @@
       import { montarPainelAnalise, estadoDaAnalise } from "./analise/painel.js"
       import { montarPainelRingue, estadoDoRingue, FASES as FASES_DO_RINGUE } from "./ringue/painel.js"
       import { montarPainelCall, statusDaCall } from "./voz-painel.js"
+      import { montarPainelGalvao, statusDoGalvao } from "./galvao-painel.js"
       import { montarPainelDestaque, estadoDoDestaque, FASES as FASES_DO_DESTAQUE } from "./destaque/painel.js"
 
       const $ = (id) => document.getElementById(id)
@@ -860,10 +909,20 @@
         return { fixos: c.fixos({}), fora: {}, nomes: {} }
       }
       const params = new URLSearchParams(location.search)
-      const noAr = () => lerJson("sala:cena")?.cena ?? null
+      // The tab of each OBS scene: the Efeitos dock writes the scene on the air (`obs:programa`), and each room's page
+      // that it is (`sala:cena`), which stays for when that dock is closed. The latest of the two counts.
+      const ABA_DA_CENA = {
+        Terapia: "terapia", Aula: "aula", Festa: "festa", Oficina: "oficina", Cinema: "cinema", Teatro: "teatro", Tribunal: "tribunal", "Análise": "analise", Ringue: "ringue",
+        Conversa: "conversa", Podcast: "call", Jogo: "galvao", Campeonato: "galvao",
+      }
+      function noAr() {
+        const sala = lerJson("sala:cena")
+        const obs = lerJson("obs:programa")
+        return (obs?.em ?? 0) >= (sala?.em ?? 0) ? (ABA_DA_CENA[obs?.cena] ?? null) : (sala?.cena ?? null)
+      }
       // the tabs: the two rooms with seats, the Cinema, the Oficina, the Tribunal and the Festa (their own controls,
       // cinema/, oficina/, tribunal/, festa/, teatro/, analise/ and ringue/painel.js)
-      const ABAS = [...Object.keys(CENAS), "cinema", "oficina", "tribunal", "festa", "teatro", "analise", "ringue", "conversa", "call"]
+      const ABAS = [...document.querySelectorAll(".aba")].map((b) => b.dataset.cena)
       let aba = ABAS.includes(params.get("cena")) ? params.get("cena") : ABAS.includes(noAr()) ? noAr() : "terapia"
       const estado = Object.fromEntries(
         Object.keys(CENAS).map((cena) => [cena, { manual: lerManual(cena), sala: lerJson(CENAS[cena].sala), escolhido: CENAS[cena].lugares[0].id }]),
@@ -1401,7 +1460,7 @@
         mostrarStatus()
       }
       for (const c of ABAS) $(`aba-${c}`).addEventListener("click", () => abrir(c))
-      $("aba-terapia").parentElement.addEventListener("keydown", (ev) => {
+      document.querySelector(".abas").addEventListener("keydown", (ev) => {
         if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return
         const outra = ABAS[(ABAS.indexOf(aba) + (ev.key === "ArrowRight" ? 1 : ABAS.length - 1)) % ABAS.length]
         abrir(outra)
@@ -1449,6 +1508,12 @@
           s.textContent = est ? `Cena Conversa conectada · ${FASES_DO_DESTAQUE[est.fase] ?? est.fase}${est.noAr ? " · no ar" : ""}` : "A cena Conversa não respondeu (recarregue a fonte “Overlay · Conversa” no OBS)"
           return
         }
+        if (aba === "galvao") {
+          const { on, texto } = statusDoGalvao()
+          $("status").classList.toggle("on", on)
+          $("status").textContent = texto
+          return
+        }
         if (aba === "call") {
           const { on, texto } = statusDaCall()
           $("status").classList.toggle("on", on)
@@ -1491,10 +1556,14 @@
             : `Esperando a cena ${CENAS[aba].nome} (abre ela no OBS uma vez)`
       }
 
+      let noArVisto = noAr()
       addEventListener("storage", (ev) => {
-        if (ev.key === "sala:cena") {
+        if (ev.key === "sala:cena" || ev.key === "obs:programa") {
+          // both tell of the same change: only a scene that's new turns the tab, so a click in between stays
           const c = noAr()
-          if (ABAS.includes(c)) abrir(c)
+          if (c !== noArVisto && ABAS.includes(c)) abrir(c)
+          else mostrarStatus()
+          noArVisto = c
           return
         }
         for (const [cena, c] of Object.entries(CENAS)) {
@@ -1610,6 +1679,8 @@
       montarPainelRingue($("painel-ringue"))
       montarPainelDestaque($("painel-conversa"))
       montarPainelCall($("painel-call"))
+      montarPainelGalvao($("painel-galvao"))
+      addEventListener("galvao-estado", () => aba === "galvao" && mostrarStatus())
       addEventListener("call-estado", () => aba === "call" && mostrarStatus())
       addEventListener("storage", (ev) => ev.key === "conversa:destaque:cena" && aba === "conversa" && mostrarStatus())
       setInterval(() => aba === "conversa" && mostrarStatus(), 3000)
