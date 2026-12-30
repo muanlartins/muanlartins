@@ -70,7 +70,10 @@ export function montarPainelJogos(raiz, { novo, comecar, encerrar, sozinho = () 
     else if (campo.value.trim()) vincular(linha.dataset.de, campo.value.trim())
     else campo.focus()
   }
-  $("anonimos").onkeydown = (ev) => ev.key === "Enter" && ev.target.matches("input") && ev.target.closest("[data-de]").querySelector("button").click()
+  // (addEventListener: an on… handler that returns false cancels the key)
+  $("anonimos").addEventListener("keydown", (ev) => {
+    if (ev.key === "Enter" && ev.target.matches("input")) ev.target.closest("[data-de]").querySelector("button").click()
+  })
   // someone coming in doesn't erase the login being typed
   function mostrarAnonimos(lista) {
     $("sem-conta").hidden = !lista.length
