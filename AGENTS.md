@@ -308,7 +308,15 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   frames, the first ones compiling its shaders). What a page kept only in memory moved to the sources' shared storage.
   The Campeonato stays alive (its post-game is in memory, and it's mostly HTML), and so do the stand, Pix, Sons,
   Alertas and the filters. Without the Efeitos dock open the switches still happen, showing the load as before. A new
-  heavy page: `carga`/`noArDa` in it, its file in the dock's `PESADAS`, its source in `LOAD_ON_AIR`.
+  heavy page: `carga`/`noArDa` in it, its file in the dock's `PESADAS`, its source in `LOAD_ON_AIR`, and `stream.js`'s
+  `cortinaFechada()` awaited before its renderer and `segurarDesenho(render)` right after it. Since 2026-12-29 (Luan: the
+  bare scene with his camera showed before the Cortina): OBS says `obsSceneChanged` and `CurrentProgramSceneChanged` only
+  as the transition **ends**, 1.6 s after the click, so the Cortina and the Filtros dock hear obs-websocket's
+  `SceneTransitionStarted`, when `GetCurrentProgramScene` already answers the new scene. Every OBS page shares one GPU
+  process, so one page building shaders as it draws freezes them all: rooms and filters build them in the background
+  (`compileAsync`) before drawing. In the scenes that cut him out the Cortina also waits for his filter (the dock's
+  `espera`, the page's `assentado`; 5 s at most), and the dock reloads the Filtros source when its page stops drawing for
+  12 s on the screen (`filtros:vivo`).
 - **The referee** (Luan, 2026-12-18 and 12-25): `public/stream/arbitro.html`, over the Campeonato scene, a corner between
   the players' list and his camera: football's cards, medics and VAR in Rocket League, on a football pitch in 3D
   (`arbitro/campo.js`; the set modelled and baked by `scripts/arbitro/blender/campo.py --assar 96 --tamanho 4096`, graded by

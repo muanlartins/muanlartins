@@ -634,14 +634,32 @@
           requestData: { sourceName: cenaAtual, imageFormat: "jpg", imageWidth: 1920, imageHeight: 1080, imageCompressionQuality: 94 },
         } }))
       }
+      let quando = 0 // set while a scene switch's words are sent: when the page is to act on them
+      // The Filtros page draws a sign of life each second while it's on the screen ("filtros:vivo", filtros.html). None
+      // for 12 s: it's stuck, its last picture frozen over his camera (a minute of the 2026-12-29 live, until he turned
+      // the source off and on), so the source is reloaded; the filter goes back on with the next repeat below.
+      const ABRIU = Date.now()
+      let recarregouEm = 0
+      function vigiar() {
+        let vivo = null
+        try {
+          vivo = JSON.parse(localStorage.getItem("filtros:vivo") || "null")
+        } catch {}
+        const agora = Date.now()
+        if (!ready || !vivo?.noAr || vivo.em < ABRIU || agora - vivo.em < 12000 || agora - recarregouEm < 30000) return
+        recarregouEm = agora
+        obs.send(JSON.stringify({ op: 6, d: { requestType: "PressInputPropertiesButton", requestId: String(++requests), requestData: { inputName: "Filtros", propertyName: "refreshnocache" } } }))
+      }
+      setInterval(vigiar, 2000)
       function connect() {
         const ws = new WebSocket("ws://127.0.0.1:4455")
         obs = ws
         ws.onmessage = async ({ data }) => {
           const { op, d } = JSON.parse(data)
           if (op === 0) {
-            // Scenes' events (1 << 2): the program scene changing.
-            const identify = { rpcVersion: 1, eventSubscriptions: 1 << 2 }
+            // Scenes' events (1 << 2): the program scene changing, said as the transition ends. Transitions' (1 << 4): its
+            // start.
+            const identify = { rpcVersion: 1, eventSubscriptions: (1 << 2) | (1 << 4) }
             if (d.authentication) {
               const { challenge, salt } = d.authentication
               identify.authentication = await sha256((await sha256(state.obsPassword + salt)) + challenge)
@@ -652,8 +670,23 @@
             status()
             send({ filtro: atual, opcoes: opcoes() })
             obs.send(JSON.stringify({ op: 6, d: { requestType: "GetCurrentProgramScene", requestId: "cena" } }))
+          } else if (op === 5 && d.eventType === "SceneTransitionStarted") {
+            // where to: OBS's current scene is already the new one
+            obs.send(JSON.stringify({ op: 6, d: { requestType: "GetCurrentProgramScene", requestId: "destino" } }))
+          } else if (op === 7 && d.requestId === "destino") {
+            // The filter changes with the scenes, while the stinger covers both (0.65 to 1 s after the start; the page
+            // holds it until then, `quando`: a hidden dock's timers run a second late). At the transition's end, as
+            // until 2026-12-29, he left the Aula with his cut-out still over the game's camera.
+            const cena = d.responseData?.currentProgramSceneName
+            if (!cena || cena === cenaAtual) return
+            // the Cortina, over his cut-out's scenes, waits for the filter too (the page's signal "assentado")
+            if (CENAS[cena] && CENA_OPCOES[cena]?.recorte)
+              obs.send(JSON.stringify({ op: 6, d: { requestType: "BroadcastCustomEvent", requestId: String(++requests), requestData: { eventData: { filtros: { tipo: "espera", cena, em: Date.now() } } } } }))
+            quando = Date.now() + 600
+            naCena(cena)
+            quando = 0
           } else if (op === 5 && d.eventType === "CurrentProgramSceneChanged") {
-            naCena(d.eventData.sceneName)
+            if (d.eventData.sceneName !== cenaAtual) naCena(d.eventData.sceneName)
           } else if (op === 7 && captura && d.requestId === captura.requestId) {
             const { id, cena, filtro } = captura
             captura = null
@@ -675,6 +708,7 @@
       }
       function send(data) {
         if (!ready) return
+        if (quando) data = { ...data, quando }
         const requestData = { vendorName: "obs-browser", requestType: "emit_event", requestData: { event_name: "muanlartins-filtro", event_data: data } }
         obs.send(JSON.stringify({ op: 6, d: { requestType: "CallVendorRequest", requestId: String(++requests), requestData } }))
         if (data.filtro !== undefined) {
