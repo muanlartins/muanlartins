@@ -4552,6 +4552,18 @@
       // The referee (arbitro.html, its own source over this one, 2026-12-18): each demolition with who did it to whom,
       // their logins and chat names as this page knows them, so his card's key knows whose it is (and the Efeitos dock
       // lights the buttons).
+      // Who is playing, for the dock's pick of whose card it is; written only when it changes.
+      let jogadoresAvisados = ""
+      function jogadoresParaOArbitro() {
+        const js = ultimo?.jogadores ?? []
+        const lados = ladosDoJogo(js)
+        const lista = JSON.stringify(js.filter((j) => j?.nome).map((j) => ({ nome: j.nome, time: j.time ?? null, login: loginDe(lados, j), nomeChat: chatDe(lados, j) })))
+        if (lista === jogadoresAvisados) return
+        jogadoresAvisados = lista
+        try {
+          localStorage.setItem("arbitro:jogadores", JSON.stringify({ jogadores: JSON.parse(lista), em_ms: Date.now() }))
+        } catch {}
+      }
       function paraOArbitro(e) {
         const lados = ladosDoJogo(ultimo?.jogadores ?? [])
         const pessoa = (p) => p?.nome && { nome: p.nome, time: p.time ?? null, login: loginDe(lados, p), nomeChat: chatDe(lados, p) }
@@ -5615,6 +5627,7 @@
         }
         if (e.tipo === "estado") {
           ultimo = e
+          jogadoresParaOArbitro()
           visto = Date.now()
           desenhar(e)
         } else if (e.tipo === "contagem") {
@@ -5786,6 +5799,16 @@
           if (origin !== location.origin || source !== cabine.contentWindow || data?.voz !== "cartoes") return
           document.body.classList.toggle("com-call", data.n > 0)
           avisarCall()
+        })
+        // The referee's corner (arbitro.html) opens right over the booth: the booth leaves while it's there.
+        let volta = null
+        addEventListener("storage", ({ key, newValue }) => {
+          if (key !== "arbitro:painel") return
+          const on = !!JSON.parse(newValue || "null")?.on
+          cabine.style.transition = "opacity 0.25s"
+          cabine.style.opacity = on ? 0 : 1
+          clearTimeout(volta)
+          if (on) volta = setTimeout(() => (cabine.style.opacity = 1), 120000)
         })
         const ativo = (sim) => cabine.contentWindow?.postMessage({ voz: "ativo", sim }, location.origin)
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
