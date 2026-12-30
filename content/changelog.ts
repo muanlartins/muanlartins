@@ -374,6 +374,8 @@ export const SHIPPED: Shipped[] = [
     title: "Aula na lousa",
     text: "Eu de professor no quadro branco, com projetor e ar-condicionado, a torcida nas carteiras, !pergunta pra levantar a mão, detenção e hora da merenda.",
     news: [
+      // TODO(Luan): rascunho, revisar
+      { date: "2026-12-29", text: "O jogo no projetor, com pausa pra desenhar em cima, e o quadro de perto" },
       { date: "2026-12-18", text: "Quadro branco, projetor e ar-condicionado" },
       { date: "2026-12-12", text: "Hora da merenda, e lugar pra todo mundo do chat" },
     ],

@@ -207,6 +207,15 @@ and the characters' files too, `/personagens/…`, passed through from the site 
   rail instead (`arquibancada3d.js`: six waiting, each up to 20 s). The Terapia's patient is out of that count (Luan, 2026-12-14: "maior
   destaque… e não suma tão fácil… como um histórico"): their lines are a thread beside the head on the divan, the
   newest big and kept while they're the patient, the two before it smaller under it (60 characters, three minutes).
+- **The Aula's board** (Luan, 2026-12-29: "melhores manipulações do texto… uma edição melhor de maneira geral",
+  "compartilhar o jogo ali"): everything on it is an object he can pick up again in the Sala dock's Aula tab
+  (`public/stream/aula/editor.js`: select, pen, text, line, arrow, rectangle, circle; move, resize, turn, recolour,
+  retype, duplicate, delete, undo and redo; a picture with Ctrl+V or from a file, always behind the ink; no eraser, his call of 2026-12-06), drawn the same in the dock and the scene by
+  `lousa.js` (an object's `m` is its transform, `v` its version), the live following each move through `aula:traco`.
+  The board is one clean white: no painted reflections. The projector (`aula:projetor`) also shows the game: OBS's own
+  "Rocket League" or "Captura · Diversos" under the page, put in place by the dock, seen in the dock under his ink (a
+  small still a second), and "Congelar a imagem" stops the picture for drawing on a play. "Aproximar o quadro na live"
+  (`aula:camera`) walks the camera up to the board; the dock moves OBS's source to the new box (`aula:projetor:cena`).
 - **The Cinema** (Luan, 2026-12-12: "um 'cinema' pra visualização de algum conteúdo, uma cena fixa, que a gente pode
   customizar pra quando houver conteúdos especiais a serem assistidos"; it replaced the RLCS co-stream's three scenes of
   2026-12-11, RLCS, RLCS · Estúdio and RLCS · Pré-jogo, whose studio, analysis desk, split stand and bolão went unused
