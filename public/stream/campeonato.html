@@ -29,10 +29,9 @@
       - The stand (2026-12-04, Luan: "arquibancada no layout do campeonato… talvez por cima da partida mesmo"): the
         chat's fans along the bottom right of the camera (x 560 to 1880, 190 px tall; until 2026-12-15 it stopped at 1260
         for the followed player's card, which now sits over its right end), as a crowd in
-        front of the screen. While the ball is in play only their heads show over the match's bottom edge (whoever
-        talks still comes forward with their balloon); they stand up whole for the kickoff's countdown, on a goal
-        (everyone cheers, whichever side scored, and the scorer comes forward if they're on it) through its replay
-        until the next kickoff, and while no match is on. It's torcida.html in an iframe (?cena=campeonato): a copy
+        front of the screen. It stays up whole the entire time (until 2026-12-29 it sank to the heads while the ball was
+        in play, which read as a broken stand; Luan: "afundada"). On a goal everyone cheers, whichever side scored,
+        and the scorer comes forward if they're on it. It's torcida.html in an iframe (?cena=campeonato): a copy
         only to be seen, as in Conversa (no key, no sound; the "Torcida" source in Jogo does what counts), which stops
         drawing while this scene is off the air. ?torcida=0 leaves it out.
       - A series (MD3, MD5, MD7): under the scorebug each team's games won as marks by its score and the game in the
@@ -55,7 +54,7 @@
         deciding game (a heartbeat); and the champions' moment before the Campeão screen: "Campeões" slamming in gold
         over the team's colour, paper in its colours raining over everything, the stand up cheering. ?som= its volume.
       - The technical pause (2026-12-08; Luan: "diversas vezes eu tenho que pausar… pra esperar por alguém"): a card
-        over the match, the game dimmed behind it, saying what it waits for and for how long, the stand standing up; over
+        over the match, the game dimmed behind it, saying what it waits for and for how long, the stand over it; over
         any other screen a strip at its top instead, so the teams' presentation and the series stay in view (2026-12-11).
         By itself when the game pauses, or held from the Pareamento dock with its reason (below, "The technical pause").
 
@@ -509,14 +508,14 @@
       }
 
       /* --- Whom the camera follows ---------------------------------------------------------------------------- */
-      /* Over the stand's right end, just clear of the heads that peek over the match (Luan, 2026-12-15: in the corner
-         under it, the card squeezed the stand into the middle; the stand now runs the whole band, as in the other
-         scenes). While the stand is up (kickoff, a goal and its replay) the card steps out of its way. The plate a
+      /* Over the stand's right end, just clear of the fans' heads (Luan, 2026-12-15: in the corner under it, the card
+         squeezed the stand into the middle; the stand now runs the whole band, as in the other scenes). While the
+         ball isn't in play (kickoff, a goal and its replay) the card steps out of the way. The plate a
          fixed 400 px, so the card starts at x 1286 whatever the name, the numbers over the plate and the ring. */
       .foco {
         position: absolute;
         right: 40px;
-        bottom: 122px;
+        bottom: 202px;
         display: grid;
         grid-template-columns: 400px 176px;
         align-items: center;
@@ -526,7 +525,7 @@
           transform 0.4s var(--ease);
       }
       .foco.fora,
-      body:has(.torcida:not([hidden]):not(.espiando)) .foco {
+      body.bola-parada .foco {
         opacity: 0;
         transform: translateY(30px);
       }
@@ -679,11 +678,6 @@
         border: 0;
         background: transparent;
         pointer-events: none;
-        transition: transform 0.8s var(--ease);
-      }
-      /* The ball in play: only their heads over the bottom edge. */
-      .torcida.espiando {
-        transform: translateY(80px);
       }
 
       /* --- The booth (2026-12-11; Luan: "usar a call do discord no layout do campeonato pra ter o comentarista"):
@@ -705,8 +699,8 @@
         transform: scale(0.9);
         transform-origin: 40px 700px;
       }
-      /* The pre-show (prejogo.html) on the whole screen, its camera hole where ours is; with the booth on, smaller
-         and right of it. */
+      /* The pre-show (prejogo.html) on the whole screen, always: its camera hole is where ours is, and with the booth on
+         it moves its own things out of that corner (until 2026-12-29 it shrank to 70% whenever anyone was in the call). */
       #tela-prejogo iframe {
         position: absolute;
         left: 0;
@@ -715,10 +709,6 @@
         height: 1080px;
         border: 0;
         background: transparent;
-        transform-origin: 0 0;
-      }
-      body.com-call #tela-prejogo iframe {
-        transform: translate(560px, 40px) scale(0.7);
       }
       body.com-call .ap-corpo {
         left: 560px;
@@ -1146,7 +1136,7 @@
       .legenda {
         position: absolute;
         left: 910px;
-        bottom: 150px;
+        bottom: 230px;
         z-index: 8;
         translate: -50% 0;
         width: fit-content;
@@ -1963,6 +1953,18 @@
           opacity: 0;
           transform: translateX(40px);
         }
+      }
+      /* While a play isn't ready: over the numbers, or over the play that ended. */
+      .pj-carregando {
+        position: absolute;
+        top: 14px;
+        right: 40px;
+        z-index: 4;
+        gap: 7px;
+        width: 260px;
+        margin: 0;
+        padding: 7px 18px 10px;
+        font-size: 18px;
       }
       /* The wipe between the numbers and the plays, and between two plays: the Klein ground along the diagonal. */
       .pj-cortina {
@@ -3131,6 +3133,7 @@
           <div class="pj-mini" id="pj-mini"></div>
           <div class="pj-lance" id="pj-lance"></div>
         </div>
+        <div class="carregando pj-carregando pronto" id="pj-carregando"><span>Carregando as jogadas</span><i></i></div>
         <div class="pj-cortina" id="pj-cortina"><div class="ground"></div></div>
       </section>
       <section class="tela" id="tela-prejogo" data-sem-neve></section>
@@ -4087,7 +4090,7 @@
           await esperaPj(p, primeira ? 16000 : 12000)
           primeira = false
           if (!p.vivo) return
-          const lances = await buscarLances(p)
+          const lances = await carregandoPj(p, buscarLances(p))
           if (!p.vivo || !lances.length) continue
           let atual = 0
           for (const [i, l] of lances.entries()) {
@@ -4502,6 +4505,16 @@
           return []
         }
       }
+      /** Waits for `promessa` with the loading bar up, when it takes long enough to be noticed. */
+      async function carregandoPj(p, promessa) {
+        const t = setTimeout(() => p.vivo && $("pj-carregando").classList.remove("pronto"), 250)
+        try {
+          return await promessa
+        } finally {
+          clearTimeout(t)
+          $("pj-carregando").classList.add("pronto")
+        }
+      }
       async function cortinaPj(meio) {
         const c = $("pj-cortina")
         c.className = "pj-cortina"
@@ -4550,7 +4563,8 @@
       /** One play: loaded out of sight by the Jogadas source, swapped in behind a wipe, played to its end. Null when
        *  it couldn't (no Jogadas source in the scene, or the clip didn't load). */
       async function tocarLance(p, l, i, lances, atual, primeiro) {
-        const pronto = await jogadasPj.carregar(l, { volume: VOLUME })
+        const pronto = await carregandoPj(p, p.proxima?.lance === l ? p.proxima.pronta : jogadasPj.carregar(l, { volume: VOLUME }))
+        p.proxima = null
         if (!pronto || !p.vivo) return null
         p.jogou = true
         let tocando = null
@@ -4567,6 +4581,8 @@
           if (p.vivo && !tocando.acabou) requestAnimationFrame(barra)
         }
         requestAnimationFrame(barra)
+        // The next one loads while this one plays, so the wipe goes from one straight to the other.
+        if (lances[i + 1]) p.proxima = { lance: lances[i + 1], pronta: jogadasPj.carregar(lances[i + 1], { volume: VOLUME }) }
         await Promise.race([tocando.fim, new Promise((r) => p.timers.push(setTimeout(r, 16000)))])
         tocando.acabou = true
         return 0
@@ -4742,6 +4758,7 @@
         const quer = telaQuerida()
         if (quer !== tela) irPara(quer)
         else if (chaveDaTela(tela) !== chaveAberta && !transitando) abrirTela(tela)
+        adiantarPreJogo()
         publicar()
       }
       let transitando = false
@@ -5150,7 +5167,7 @@
           await cortinaPj(async () => fase("quadro")())
           await esperaPj(p, 16000)
           if (!p.vivo) return
-          const lances = await buscarLances(p)
+          const lances = await carregandoPj(p, buscarLances(p))
           let atual = 0
           for (const [i, l] of lances.entries()) {
             if (!p.vivo) return
@@ -5167,37 +5184,82 @@
         telaAberta = { id, vivo: true, retratos: [] }
         return telaAberta
       }
-      // The pre-show: prejogo.html in a frame, playing while this scene is on the air; it says when it's over.
+      // The pre-show: prejogo.html in a frame, playing while it's the screen and this scene is on the air; it says when
+      // it's over. The frame is built ahead, hidden, as soon as the next match is known (2026-12-29; Luan: "melhorar a
+      // bufferização e o carregamento do pré-jogo"): its data and characters are ready when the screen opens. Never
+      // while a match is on, which has the PC to itself.
       let campeonatoNoAr = !window.obsstudio
+      let quadroPj = null // { f, chave, aberto }
+      const chaveDoPreJogo = (d) => JSON.stringify([d.id, d.sorteio.times.map((t) => [t.nome, t.logins])])
+      const falarComPreJogo = (msg) => quadroPj?.f.contentWindow?.postMessage(msg, location.origin)
+      const avisarPreJogo = () => falarComPreJogo({ prejogo: "ativo", sim: !!quadroPj?.aberto && campeonatoNoAr })
+      const avisarCall = () => falarComPreJogo({ prejogo: "call", sim: document.body.classList.contains("com-call") })
+      function montarPreJogo(d) {
+        const chave = chaveDoPreJogo(d)
+        if (quadroPj?.chave === chave) return quadroPj
+        quadroPj?.f.remove()
+        const f = document.createElement("iframe")
+        const repassar = ["sigma", "api", "volume", "musica", "ritmo"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
+        f.src = `prejogo.html?embutido&partida=${encodeURIComponent(d.id)}${repassar}`
+        f.allow = "autoplay"
+        const q = (quadroPj = { f, chave, aberto: false })
+        f.addEventListener("load", () => {
+          if (quadroPj !== q) return
+          avisarCall()
+          avisarPreJogo()
+        })
+        $("tela-prejogo").replaceChildren(f)
+        return q
+      }
+      /** The match whose pre-show comes next: this one's, or, this one decided, the draw's next. */
+      function proximoPreJogo() {
+        const d = partidaDoSorteio()
+        if (!d || !PREJOGO || DEMO) return null
+        if (!d.serie.decidida) return querPrejogo(d) ? d : null
+        const s = d.sorteio
+        const p = s.partidas
+          .filter((x) => !x.bye && x.a !== null && x.b !== null && x.vencedor === null)
+          .sort((x, y) => x.rodada - y.rodada || !!y.terceiro - !!x.terceiro || x.id.localeCompare(y.id, "pt", { numeric: true }))[0]
+        const id = p && `${s.id}/${p.id}`
+        return p && !p.jogos?.length && !prejogoVistos().includes(id) ? { id, sorteio: s } : null
+      }
+      function adiantarPreJogo() {
+        if (tela === "prejogo" || tela === "aovivo") return
+        const d = proximoPreJogo()
+        if (d) montarPreJogo(d)
+        else if (quadroPj) {
+          quadroPj.f.remove()
+          quadroPj = null
+        }
+      }
       function preJogo() {
         const d = partidaDoSorteio()
         if (!d) return
         const t0 = novaTela("prejogo")
         t0.chave = d.id
-        const f = document.createElement("iframe")
-        const repassar = ["sigma", "api", "volume", "musica", "ritmo"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
-        f.src = `prejogo.html?embutido&partida=${encodeURIComponent(d.id)}${repassar}`
-        f.allow = "autoplay"
-        f.addEventListener("load", () => {
-          f.contentWindow?.postMessage({ prejogo: "ativo", sim: campeonatoNoAr }, location.origin)
-          f.contentWindow?.postMessage({ prejogo: "call", sim: document.body.classList.contains("com-call") }, location.origin)
+        const q = montarPreJogo(d)
+        q.aberto = true
+        avisarPreJogo()
+        t0.retratos.push({
+          largar() {
+            q.f.remove()
+            if (quadroPj === q) quadroPj = null
+          },
         })
-        $("tela-prejogo").replaceChildren(f)
-        t0.retratos.push({ largar: () => f.remove() })
       }
       addEventListener("obsSourceActiveChanged", ({ detail }) => {
         campeonatoNoAr = !!detail?.active
-        $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "ativo", sim: campeonatoNoAr }, location.origin)
+        avisarPreJogo()
       })
       try {
         window.obsstudio?.getCurrentScene?.((cena) => {
           if (cena?.name !== "Campeonato") return
           campeonatoNoAr = true
-          $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "ativo", sim: true }, location.origin)
+          avisarPreJogo()
         })
       } catch {}
-      addEventListener("message", ({ origin, data }) => {
-        if (origin !== location.origin || data?.prejogo !== "fim") return
+      addEventListener("message", ({ origin, source, data }) => {
+        if (origin !== location.origin || data?.prejogo !== "fim" || source !== quadroPj?.f.contentWindow) return
         if (telaAberta?.id !== "prejogo") return
         prejogoVisto(telaAberta.chave)
         if (escolha?.tela === "prejogo") escolha = null
@@ -5600,6 +5662,8 @@
 
       // --- From the dock ------------------------------------------------------------------------------------------
       let partidaAtual = null
+      // From the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
+      let bolaParada = true
       let inicioPartida = 0 // when its first message came
       function receber(e) {
         if (e.partida && e.partida !== partidaAtual) {
@@ -5618,13 +5682,13 @@
           visto = Date.now()
           desenhar(e)
         } else if (e.tipo === "contagem") {
-          dePe = true
+          bolaParada = true
           if ((ultimo?.placar ?? [0, 0]).every((x) => x === 0) && !ultimo?.prorrogacao) frente(e)
         } else if (e.tipo === "rodada") {
-          dePe = false
+          bolaParada = false
           $("frente").classList.remove("on")
         } else if (e.tipo === "gol") {
-          dePe = true
+          bolaParada = true
           gol(e)
           paraTorcida({ torcida: "gol", autor: e.autor ? loginDe(ladosDoJogo(ultimo?.jogadores ?? []), e.autor) : null })
         }
@@ -5666,14 +5730,12 @@
       // ?demo&legenda=demo: a sample caption now and then, to see where it sits.
       if (DEMO && params.get("legenda") === "demo")
         setInterval(() => Legenda.mostrar("Olha essa jogada, eu achei que não ia dar, que lance, meu Deus do céu", true), 6000)
-      // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes (and the
-      // stand stands up).
+      // Nothing from the dock for a few seconds: the match is over or he isn't watching one; the HUD goes.
       setInterval(() => {
         const vivo = Date.now() - visto < 4000 || !!pausaDoJogo
         $("hud").classList.toggle("parado", !vivo)
         $("espera").classList.toggle("fora", vivo || !!pj)
-        // Paused, the stand stands up and waits with him.
-        $("torcida").classList.toggle("espiando", vivo && !dePe && !pausada())
+        document.body.classList.toggle("bola-parada", !vivo || bolaParada || pausada())
         atualizarTela()
       }, 500)
 
@@ -5683,7 +5745,7 @@
       // held from the Pareamento dock's "Pausa técnica" (a pause between games, or one the game can't make, as only
       // the private match's host pauses it). The dock writes `campeonato:pausa` ({ ligada, motivo, desde }) in the
       // storage the docks and sources share; `motivo` is a login ("Esperando fulano", with their ball), "tecnico"
-      // or nothing ("Já voltamos"). It shows how long it's been, and the stand stands up meanwhile.
+      // or nothing ("Já voltamos"). It shows how long it's been.
       addEventListener("storage", (ev) => {
         if (ev.key !== "campeonato:pausa") return
         pausaDoPainel = lerPausa()
@@ -5787,7 +5849,7 @@
         addEventListener("message", ({ origin, source, data }) => {
           if (origin !== location.origin || source !== cabine.contentWindow || data?.voz !== "cartoes") return
           document.body.classList.toggle("com-call", data.n > 0)
-          $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "call", sim: data.n > 0 }, location.origin)
+          avisarCall()
         })
         const ativo = (sim) => cabine.contentWindow?.postMessage({ voz: "ativo", sim }, location.origin)
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
@@ -5797,8 +5859,6 @@
       }
 
       // --- The stand ------------------------------------------------------------------------------------------------
-      // Up from the kickoff's countdown and from a goal (through its replay) until the ball is in play again.
-      let dePe = true
       const paraTorcida = (msg) => $("torcida").contentWindow?.postMessage(msg, location.origin)
       if (params.get("torcida") !== "0") {
         const repassar = ["demo", "pessoas", "canal", "natal", "api", "sigma"]

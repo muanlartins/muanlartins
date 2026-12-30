@@ -282,7 +282,9 @@
       const H = 1080
 
       // ---------- the studio ----------
+      await cortinaFechada()
       const render = new THREE.WebGLRenderer({ canvas: document.getElementById("estudio"), antialias: true })
+      const acender = segurarDesenho(render)
       render.setPixelRatio(1)
       render.setSize(W, H, false)
       render.shadowMap.enabled = true
@@ -1053,7 +1055,7 @@
       }
       // ready at 25 s from the page's start whatever is missing; the bridge silent for 3 s, the call is only Luan
       const LIMITE_DA_CARGA = 25_000
-      const vigia = setInterval(() => {
+      const vigia = setInterval(async () => {
         const agora = performance.now()
         const tarde = agora > LIMITE_DA_CARGA
         if (!callConhecida && agora < 3000 && !tarde) return
@@ -1074,9 +1076,7 @@
           clearInterval(vigia)
           cargaDaCena.passo("Acendendo as luzes", 0.92)
           // the shaders compiled now, under the Cortina, rather than in the first frames on the air
-          try {
-            render.compile(cena, camera)
-          } catch {}
+          await acender([cena, camera])
           cargaDaCena.pronta()
         }
       }, 200)

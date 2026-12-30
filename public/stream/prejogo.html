@@ -6,18 +6,20 @@
     <link rel="stylesheet" href="stream.css" />
     <!--
       The viewers' tournament pre-show (Luan, 2026-12-12: "um pré jogo de respeito do campeonato dos viewers, com as suas
-      estatísticas nos campeonatos até então, o rank", like the RLCS one (now the fita fitas/rlcs.html), whose sounds and music
-      it plays). Before each match of the chat's draw: the tournament's opening (only before its first match), the face
-      to face, each player's ficha (their 3D character, rank, titles, series and games won, the game's numbers per game,
-      MVPs, who they win with and who beats them, their best game; a first-timer's own card), the two teams' past
-      against each other and their numbers side by side. Every number comes from the draws the Σ API keeps
-      (GET /disputas), by prejogo/estatisticas.js, the site's rules (lib/disputas.ts).
+      estatísticas nos campeonatos até então, o rank"), with the RLCS one's sounds and music (now the fita
+      fitas/rlcs.html). Short since 2026-12-29 (Luan: "mais dinâmico e menos papo torto. Bem rapidinho mas bem bacana"):
+      the tournament's teams (only before its first match), the two teams, a few seconds per player (their 3D
+      character, rank, the one thing worth saying of them and three numbers) and the two teams' numbers. Every number
+      comes from the draws the Σ API keeps (GET /disputas), by prejogo/estatisticas.js, the site's rules
+      (lib/disputas.ts).
 
-      The Campeonato scene shows it as its "prejogo" screen (campeonato.html, in an iframe with ?embutido: the camera's
-      hole left clear, "fim" posted to it at the end, played only while the scene is on the air). The pace is Luan's
-      as the RLCS one's: each slide holds for its reading time (the boost gauge drains) or, with auto off, until ▶; the
-      Pareamento dock's strip drives it through the sources' shared storage (campeonato:prejogo, its state in
-      campeonato:prejogo:estado).
+      The Campeonato scene shows it as its "prejogo" screen (campeonato.html, in an iframe with ?embutido, built hidden
+      ahead of time: the camera's hole left clear, "fim" posted to it at the end, played only while it's the scene's
+      screen and the scene is on the air). It always fills the screen; with the call's booth up (body.com-call) what
+      sits in that corner moves. It starts once its characters are baked (prejogo/elenco.js), over a waiting card. The
+      pace is Luan's as the RLCS one's: each slide holds a few seconds (the boost gauge drains) or, with auto off,
+      until ▶; the Pareamento dock's strip drives it through the sources' shared storage (campeonato:prejogo, its state
+      in campeonato:prejogo:estado).
 
       ?partida=<draw>/<match> or <match>  the match (default: the one the dock says is played now, else the next)
       ?demo                  a 2v2 bracket of the 12-11 tournament's players, its first semifinal about to be played,
@@ -53,12 +55,14 @@
         color: var(--paper);
         font-family: "Space Grotesk", sans-serif;
         font-feature-settings: "tnum" 1;
+        background: linear-gradient(135deg, #002fa7, #001447 60%);
+        --meio: 960px; /* where the two teams meet */
         --azul: #3d7bff;
         --laranja: #ff8a1f;
       }
       /* In the Campeonato scene OBS has the camera under the page: the pre-show leaves its hole clear. */
-      body.embutido.com-call #palco {
-        clip-path: none;
+      body.com-call #palco {
+        --meio: 1130px;
       }
       body.embutido #palco {
         clip-path: path(evenodd, "M0 0H1920V1080H0Z M40 770H520V1040H40Z");
@@ -114,7 +118,6 @@
       }
       #selo b {
         font-weight: 500;
-        color: var(--klein-claro);
       }
       /* Where the camera sits in the scene, in the preview only. */
       #camera {
@@ -165,12 +168,45 @@
       .retrato3d {
         filter: drop-shadow(0 18px 30px rgb(0 20 71 / 0.55));
       }
+      .retrato3d {
+        position: absolute;
+        bottom: 0;
+        left: 50%;
+        height: 100%;
+        max-width: none;
+        translate: -50% 0;
+      }
       .personagem {
         position: absolute;
       }
-      .personagem .pose {
+
+      /* While its data and characters come: what's next, over the page's own ground. */
+      #espera {
         position: absolute;
-        inset: 0;
+        left: 600px;
+        top: 400px;
+        z-index: 3;
+        visibility: hidden;
+      }
+      body.carregando #espera {
+        visibility: visible;
+      }
+      body.carregando #medidor {
+        visibility: hidden;
+      }
+      #espera b {
+        display: block;
+        margin-top: 18px;
+        font-size: 96px;
+        width: 1240px;
+        padding-bottom: 0.2em;
+      }
+      #espera i {
+        display: block;
+        width: 620px;
+        height: 10px;
+        margin-top: 24px;
+        background: linear-gradient(90deg, #ff7a1a, #ffd166) 0 0 / calc(var(--p, 0.06) * 100%) 100% no-repeat rgb(0 20 71 / 0.75);
       }
 
       /* the ball */
@@ -178,14 +214,14 @@
         position: absolute;
         width: 200px;
         height: 200px;
-        left: 860px;
+        left: calc(var(--meio) - 100px);
         top: 440px;
         z-index: 5;
         transform-origin: 50% 50%;
       }
       .anel {
         position: absolute;
-        left: 960px;
+        left: var(--meio);
         top: 540px;
         width: 10px;
         height: 10px;
@@ -218,24 +254,6 @@
         font-weight: 500;
         margin-top: 36px;
       }
-      .abertura .contas {
-        position: absolute;
-        left: 600px;
-        top: 700px;
-        display: flex;
-        gap: 80px;
-      }
-      .abertura .conta b {
-        display: block;
-        font-size: 110px;
-        font-weight: 700;
-        letter-spacing: -0.04em;
-        line-height: 1;
-      }
-      .abertura .conta span {
-        font-size: 28px;
-        color: var(--klein-claro);
-      }
       .abertura .times {
         position: absolute;
         left: 120px;
@@ -266,15 +284,18 @@
         position: absolute;
         left: 0;
         right: 0;
-        top: 30px;
-        height: 250px;
+        top: 0;
+        height: 292px;
+        overflow: hidden;
         display: flex;
         justify-content: center;
       }
       .placa .rostos .personagem {
         position: relative;
-        width: 150px;
-        height: 250px;
+        width: 160px;
+        height: 560px;
+        margin-top: -112px;
+        flex: none;
       }
       .placa b {
         position: absolute;
@@ -298,43 +319,12 @@
         font-style: normal;
         color: var(--ouro);
       }
-      .abertura .campeoes {
-        position: absolute;
-        left: 600px;
-        right: 120px;
-        top: 720px;
-        display: flex;
-        align-items: center;
-        gap: 34px;
+      body.com-call .abertura .times {
+        left: 560px;
+        right: 60px;
       }
-      .abertura .campeoes > p {
-        margin: 0;
-        font-size: 30px;
-        font-weight: 600;
-        color: var(--ouro);
-        width: 220px;
-        flex: none;
-        line-height: 1.15;
-      }
-      .campeao-chip {
-        flex: none;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-      }
-      .campeao-chip .personagem {
-        position: relative;
-        width: 120px;
-        height: 150px;
-      }
-      .campeao-chip b {
-        display: block;
-        font-size: 32px;
-      }
-      .campeao-chip small {
-        display: block;
-        font-size: 22px;
-        color: var(--ouro);
+      body.com-call .placa .rostos .personagem {
+        width: 130px;
       }
 
       /* --- face to face --- */
@@ -343,10 +333,10 @@
         inset: 0;
       }
       .vs .lado.a {
-        clip-path: polygon(0 0, 1100px 0, 820px 1080px, 0 1080px);
+        clip-path: polygon(0 0, calc(var(--meio) + 140px) 0, calc(var(--meio) - 140px) 1080px, 0 1080px);
       }
       .vs .lado.b {
-        clip-path: polygon(1100px 0, 1920px 0, 1920px 1080px, 820px 1080px);
+        clip-path: polygon(calc(var(--meio) + 140px) 0, 1920px 0, 1920px 1080px, calc(var(--meio) - 140px) 1080px);
       }
       .vs .nome {
         position: absolute;
@@ -382,8 +372,8 @@
       }
       .vs .fila {
         position: absolute;
-        top: 320px;
-        height: 450px;
+        top: 316px;
+        height: 384px;
         display: flex;
         gap: 0;
       }
@@ -399,17 +389,33 @@
       }
       .vs .fila .personagem {
         position: relative;
-        width: 280px;
-        height: 450px;
+        width: 270px;
+        height: 100%;
         flex: none;
       }
       .vs .fila.n3 .personagem {
         width: 250px;
       }
+      /* The booth over the camera: the left team stands right of it. */
+      body.com-call .vs .fila {
+        top: 330px;
+        height: 436px;
+      }
+      body.com-call .vs .fila.a {
+        left: 530px;
+        width: 520px;
+      }
+      body.com-call .vs .fila.b {
+        width: 640px;
+      }
+      body.com-call .vs .fila .personagem {
+        flex: 0 1 260px;
+        width: 0;
+      }
       .vs .fila .quem {
         position: absolute;
         left: 50%;
-        top: -6px;
+        top: -22px;
         transform: translateX(-50%);
         white-space: nowrap;
         font-size: 26px;
@@ -420,7 +426,7 @@
       }
       .vs .xis {
         position: absolute;
-        left: 960px;
+        left: var(--meio);
         top: 540px;
         width: 0;
         height: 0;
@@ -455,23 +461,9 @@
       .vs .info span:last-child {
         color: var(--ouro);
       }
-      .vs .contagem {
-        position: absolute;
-        left: 960px;
-        top: 540px;
-        z-index: 8;
-      }
-      .vs .contagem span {
-        position: absolute;
-        transform: translate(-50%, -50%);
-        font-size: 420px;
-        color: var(--paper);
-        opacity: 0;
-        text-shadow: 0 0 80px rgb(133 167 255 / 0.6);
-      }
       .vs .caco {
         position: absolute;
-        left: 950px;
+        left: calc(var(--meio) - 10px);
         top: 530px;
         width: 22px;
         height: 22px;
@@ -480,7 +472,7 @@
         clip-path: polygon(0 0, 100% 0, 100% 40%, 40% 100%, 0 100%);
       }
 
-      /* --- a player's ficha --- */
+      /* --- a player --- */
       .ficha .faixa {
         position: absolute;
         left: 0;
@@ -502,69 +494,77 @@
         width: 620px;
         height: 730px;
       }
+      .ficha .grande-personagem .retrato3d {
+        transform-origin: 50% 100%;
+      }
+      /* The booth over the camera: they stand on its cards. */
+      body.com-call .ficha .grande-personagem {
+        top: 24px;
+        height: 500px;
+      }
       .ficha .direita {
         position: absolute;
         left: 760px;
         right: 64px;
-        top: 50px;
+        top: 90px;
       }
       .ficha .de {
-        font-size: 24px;
+        font-size: 28px;
         font-weight: 600;
-        letter-spacing: 0.14em;
-        text-transform: uppercase;
         color: var(--cor-clara);
       }
+      .ficha .olho {
+        display: inline-block;
+        margin-left: 18px;
+        padding: 4px 14px;
+        background: var(--ouro);
+        color: var(--navy);
+        font-weight: 700;
+        font-size: 24px;
+      }
       .ficha .nome {
-        font-size: 150px;
-        margin-top: 18px;
+        font-size: 170px;
+        margin-top: 20px;
       }
       .ficha .linha-sub {
         display: flex;
         align-items: center;
         gap: 18px;
-        margin-top: 26px;
-        font-size: 28px;
-        font-weight: 500;
-        flex-wrap: nowrap;
+        margin-top: 24px;
+        font-size: 40px;
         white-space: nowrap;
       }
       .ficha .linha-sub img {
-        width: 58px;
-        height: 58px;
+        width: 84px;
+        height: 84px;
       }
-      .ficha .linha-sub b {
-        font-weight: 700;
+      .ficha .manchete {
+        margin-top: 56px;
       }
-      .ficha .linha-sub .sep {
-        color: var(--klein-claro);
+      .ficha .manchete b {
+        display: block;
+        font-size: 250px;
+        color: var(--ouro);
+        transform-origin: 0 50%;
       }
-      .ficha .olho {
-        display: inline-block;
-        margin-left: 18px;
-        vertical-align: 2px;
-        padding: 5px 14px;
-        background: var(--ouro);
-        color: var(--navy);
-        font-weight: 700;
-        font-size: 24px;
-        letter-spacing: 0.06em;
-        text-transform: uppercase;
+      .ficha .manchete span {
+        display: block;
+        margin-top: 20px;
+        font-size: 56px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
       }
-      .tiles {
+      .ficha .tiles {
+        position: absolute;
+        left: 760px;
+        bottom: 56px;
+        width: 930px;
         display: grid;
-        gap: 18px;
-        margin-top: 28px;
-      }
-      .tiles.t3 {
         grid-template-columns: repeat(3, 1fr);
-      }
-      .tiles.t5 {
-        grid-template-columns: repeat(5, 1fr);
-        margin-top: 18px;
+        gap: 18px;
       }
       .tile {
-        position: relative;
         padding: 20px 24px 18px;
         background: rgb(0 20 71 / 0.78);
         clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
@@ -576,294 +576,125 @@
         letter-spacing: -0.04em;
         line-height: 1;
       }
-      .tiles.t5 .tile b {
-        font-size: 60px;
-      }
       .tile span {
         display: block;
         margin-top: 8px;
-        font-size: 22px;
+        font-size: 24px;
         font-weight: 500;
         color: var(--klein-claro);
-      }
-      .tile small {
-        display: block;
-        margin-top: 2px;
-        font-size: 20px;
-        color: var(--paper);
-        opacity: 0.8;
-      }
-      .tile.ouro b {
-        color: var(--ouro);
-      }
-      .tile.ouro::after {
-        content: "";
-        position: absolute;
-        right: 18px;
-        top: 18px;
-        width: 46px;
-        height: 46px;
-        background: var(--ouro);
-        clip-path: polygon(10% 0, 90% 0, 86% 38%, 64% 56%, 60% 74%, 78% 82%, 78% 100%, 22% 100%, 22% 82%, 40% 74%, 36% 56%, 14% 38%);
-        opacity: 0.9;
-      }
-      .relacoes {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 18px;
-        margin-top: 18px;
-      }
-      .relacao {
-        position: relative;
-        height: 176px;
-        padding: 18px 18px 0 128px;
-        background: rgb(0 20 71 / 0.6);
-        border-top: 4px solid var(--cor-rel, var(--klein-claro));
-        overflow: hidden;
-      }
-      .relacao .personagem {
-        left: 4px;
-        bottom: 8px;
-        width: 120px;
-        height: 120px;
-      }
-      .relacao small {
-        display: block;
-        font-size: 20px;
-        font-weight: 600;
-        letter-spacing: 0.1em;
-        text-transform: uppercase;
-        color: var(--cor-rel, var(--klein-claro));
-      }
-      .relacao b {
-        display: block;
-        margin-top: 6px;
-        font-size: 34px;
-        letter-spacing: -0.02em;
         white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .relacao span {
-        display: block;
-        margin-top: 4px;
-        font-size: 22px;
-        line-height: 1.2;
-        opacity: 0.85;
-      }
-      .relacao.sem-personagem {
-        padding-left: 24px;
-      }
-      .estreia {
-        margin-top: 40px;
-      }
-      .estreia .display {
-        font-size: 230px;
-        color: var(--ouro);
-      }
-      .estreia p {
-        margin: 26px 0 0;
-        font-size: 40px;
-        font-weight: 500;
-        max-width: 1000px;
-        line-height: 1.2;
       }
 
-      /* --- the confronto --- */
-      .confronto .topo {
-        position: absolute;
-        left: 600px;
-        right: 80px;
-        top: 90px;
-        text-align: center;
-      }
-      .confronto .placar {
+      /* --- the two teams' numbers --- */
+      .duelo .topo {
         position: absolute;
         left: 560px;
-        right: 40px;
-        top: 200px;
+        right: 60px;
+        top: 90px;
+        text-align: center;
+        letter-spacing: 0;
+        text-transform: none;
+        font-size: 32px;
+      }
+      .duelo .placar {
+        position: absolute;
+        left: 560px;
+        right: 60px;
+        top: 160px;
+        height: 220px;
         display: grid;
-        grid-template-columns: 1fr auto 1fr;
+        grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
         align-items: center;
         gap: 40px;
       }
-      .confronto .placar .t {
-        font-size: 64px;
+      .duelo .placar .t {
+        font-size: 56px;
         font-weight: 700;
         letter-spacing: -0.03em;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        line-height: 1.05;
+        overflow-wrap: anywhere;
       }
-      .confronto .placar .t.a {
+      .duelo .placar .t.a {
         text-align: right;
         color: var(--azul);
       }
-      .confronto .placar .t.b {
+      .duelo .placar .t.b {
         color: var(--laranja);
       }
-      .confronto .placar .n {
-        font-size: 200px;
+      .duelo .placar .n {
+        font-size: 220px;
+        text-align: center;
       }
-      .confronto .placar .n i {
+      .duelo .placar.vazio .n {
+        font-size: 100px;
+        line-height: 0.95;
+      }
+      .duelo .placar .n i {
         font-style: normal;
         color: var(--klein-claro);
         margin: 0 16px;
       }
-      .confronto .total {
-        position: absolute;
-        left: 560px;
-        right: 40px;
-        top: 420px;
-        text-align: center;
-        font-size: 32px;
-        font-weight: 500;
-        color: var(--klein-claro);
-      }
-      .confronto .duelos {
-        position: absolute;
-        left: 620px;
-        right: 100px;
-        top: 500px;
-        display: grid;
-        gap: 16px;
-      }
-      .duelo {
-        position: relative;
-        display: grid;
-        grid-template-columns: 110px 1fr auto 1fr 110px;
-        align-items: center;
-        gap: 22px;
-        height: 110px;
-        background: rgb(0 20 71 / 0.7);
-        overflow: hidden;
-      }
-      .duelo .personagem {
-        position: relative;
-        width: 110px;
-        height: 110px;
-      }
-      .duelo b {
-        font-size: 36px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .duelo .da {
-        text-align: right;
-      }
-      .duelo .placarzinho {
-        font-size: 54px;
-        font-weight: 700;
-      }
-      .duelo .placarzinho i {
-        font-style: normal;
-        color: var(--klein-claro);
-        margin: 0 6px;
-      }
-      .confronto .vazio {
-        position: absolute;
-        left: 560px;
-        right: 40px;
-        top: 330px;
-        text-align: center;
-      }
-      .confronto .vazio .display {
-        font-size: 170px;
-      }
-      .confronto .vazio p {
-        margin: 34px auto 0;
-        font-size: 38px;
-        max-width: 1000px;
-        line-height: 1.25;
-      }
-
-      /* --- the teams side by side --- */
-      .comparar .cabeca {
+      .duelo .linhas {
         position: absolute;
         left: 560px;
         right: 60px;
-        top: 90px;
+        top: 430px;
         display: grid;
-        grid-template-columns: 1fr 320px 1fr;
-        align-items: end;
+        gap: 18px;
       }
-      .comparar .cabeca .t {
-        font-size: 64px;
-        font-weight: 700;
-        letter-spacing: -0.03em;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      .comparar .cabeca .t.a {
-        text-align: right;
-        color: var(--azul);
-      }
-      .comparar .cabeca .t.b {
-        color: var(--laranja);
-      }
-      .comparar .linhas {
-        position: absolute;
-        left: 560px;
-        right: 60px;
-        top: 210px;
+      .duelo .linha {
         display: grid;
-        gap: 14px;
-      }
-      .comparar .linha {
-        display: grid;
-        grid-template-columns: 1fr 320px 1fr;
+        grid-template-columns: 1fr 260px 1fr;
         align-items: center;
-        height: 92px;
+        height: 100px;
       }
-      .comparar .lado {
+      .duelo .lado {
         position: relative;
         height: 100%;
         display: flex;
         align-items: center;
       }
-      .comparar .lado.a {
+      .duelo .lado.a {
         justify-content: flex-end;
       }
-      .comparar .lado i {
+      .duelo .lado i {
         position: absolute;
-        top: 12px;
-        bottom: 12px;
+        top: 8px;
+        bottom: 8px;
         width: calc(var(--p) * 100%);
-        opacity: 0.85;
+        opacity: 0.4;
       }
-      .comparar .lado.a i {
+      .duelo .lado.ganha i {
+        opacity: 1;
+      }
+      .duelo .lado.a i {
         right: 0;
         background: linear-gradient(270deg, var(--azul), rgb(61 123 255 / 0.25));
       }
-      .comparar .lado.b i {
+      .duelo .lado.b i {
         left: 0;
         background: linear-gradient(90deg, var(--laranja), rgb(255 138 31 / 0.25));
       }
-      .comparar .lado b {
+      .duelo .lado b {
         position: relative;
         padding: 0 22px;
-        font-size: 52px;
+        font-size: 56px;
         font-weight: 700;
         letter-spacing: -0.03em;
         display: flex;
         align-items: center;
         gap: 12px;
+        white-space: nowrap;
       }
-      .comparar .lado b img {
-        width: 56px;
-        height: 56px;
+      .duelo .lado b img {
+        width: 64px;
+        height: 64px;
       }
-      .comparar .lado.ganha b {
-        text-shadow: 0 0 24px rgb(255 209 102 / 0.55);
-      }
-      .comparar .rotulo {
+      .duelo .rotulo {
         text-align: center;
-        font-size: 28px;
+        font-size: 30px;
         font-weight: 600;
         color: var(--klein-claro);
-        letter-spacing: 0.04em;
       }
 
       /* the wipe's ball on boost */
@@ -957,10 +788,11 @@
       }
     </style>
   </head>
-  <body>
+  <body class="carregando">
     <div id="palco">
       <canvas id="fundo" width="1920" height="1080"></canvas>
       <div id="cenas"></div>
+      <div id="espera"><span class="eyebrow-pj">A seguir</span><b class="display">Pré-jogo</b><i></i></div>
       <div id="cortina"></div>
       <div id="flash"></div>
       <div id="selo"><img src="fitas/kit/marca.svg" alt="" /><span>Pré-jogo <b>Campeonato da torcida</b></span></div>

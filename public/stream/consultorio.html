@@ -280,7 +280,9 @@
       const H = 1080
 
       // ---------- the room ----------
+      await cortinaFechada()
       const render = new THREE.WebGLRenderer({ canvas: document.getElementById("sala"), antialias: true })
+      const acender = segurarDesenho(render)
       render.setPixelRatio(1)
       render.setSize(W, H, false)
       render.shadowMap.enabled = true
@@ -1194,11 +1196,7 @@
         }
         carregamento.passo("Acendendo as luzes", 0.92)
         // Every material and shadow compiled now, not on the first frames on the air.
-        try {
-          render.compile(cena, camera)
-        } catch {
-          // A lost context: the first frames compile it.
-        }
+        await acender([cena, camera])
         carregamento.pronta()
       }
       prepararConsultorio()

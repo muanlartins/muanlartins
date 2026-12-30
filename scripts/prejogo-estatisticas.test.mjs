@@ -1,7 +1,7 @@
 // The viewers' tournament pre-show's numbers (public/stream/prejogo/estatisticas.js).
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { campanha, comecando, confronto, destaque, doTime, ficha, partidaDoSorteio, porJogo } from "../public/stream/prejogo/estatisticas.js"
+import { campanha, comecando, confronto, destaque, doTime, ficha, manchete, partidaDoSorteio, porJogo, sequencia } from "../public/stream/prejogo/estatisticas.js"
 
 const jog = (login, lado, pontos, extra = {}) => ({ login, nome: login, lado, gols: 1, assistencias: 0, defesas: 2, chutes: 3, pontos, ...extra })
 
@@ -143,4 +143,26 @@ test("a title made by the table (a rodízio): its champion's, with no final to l
   assert.equal(campanha([d], "bia").seriesVencidas, 1)
   assert.equal(campanha([d], "caio").seriesVencidas, 0)
   assert.equal(partidaDoSorteio({ ...d, partidas: [{ ...d.partidas[0], vencedor: null, jogos: [] }] }).rodada, "Partida 1 de 1")
+})
+
+test("a run of wins counts back from the last game", () => {
+  const jogo = (em, a, b) => ({ em, a, b })
+  const d = { times: [{ logins: ["ana"] }, { logins: ["caio"] }], partidas: [{ a: 0, b: 1, jogos: [jogo(3, 2, 1), jogo(1, 0, 1), jogo(4, 5, 0), { a: 0, b: 9 }] }] }
+  assert.equal(sequencia([d], "ana"), 2)
+  assert.equal(sequencia([d], "caio"), 0)
+  assert.equal(sequencia([d], "ninguem"), 0)
+})
+
+test("one headline a player, the strongest, without the match repeating itself", () => {
+  const f = { estreante: false, jogos: 10, vitorias: 4, comNumeros: 10, gols: 20, assistencias: 0, defesas: 5, pontos: 3000, mvps: 1, melhorJogo: { pontos: 640 }, titulos: [{}], naPartida: [], parceiros: [] }
+  assert.equal(manchete({ ...f, estreante: true }).tipo, "estreia")
+  assert.deepEqual(manchete(f), { tipo: "gols", valor: "2,0", texto: "gols por jogo" })
+  assert.equal(manchete(f, { usados: { gols: 1 } }).tipo, "titulos")
+  assert.deepEqual(manchete(f, { seguidas: 4 }), { tipo: "sequencia", valor: "4", texto: "vitórias seguidas" })
+  const contra = { ...f, naPartida: [{ login: "caio", jogos: 10, vitorias: 8 }, { login: "davi", jogos: 9, vitorias: 1 }] }
+  assert.deepEqual(manchete(contra, { nome: () => "Caio" }), { tipo: "contra", valor: "8 de 10", texto: "vitórias contra Caio" })
+  // few games and nothing won: their best game, never the losses
+  assert.equal(manchete({ ...f, jogos: 2, comNumeros: 2, vitorias: 0, titulos: [] }).tipo, "melhor")
+  assert.equal(manchete({ ...f, jogos: 2, comNumeros: 2, vitorias: 0, titulos: [] }, { usados: { melhor: 1 } }).tipo, "melhor")
+  assert.equal(manchete({ ...f, jogos: 2, comNumeros: 0, melhorJogo: null, titulos: [] }).tipo, "jogos")
 })

@@ -52,7 +52,7 @@ async def main():
             pg = await b.new_page(viewport={"width": a.largura, "height": altura})
             pg.on("pageerror", lambda e: print("erro na página:", e))
             await pg.goto(url)
-            await pg.wait_for_function("window.__pronto === true", timeout=30000)
+            await pg.wait_for_function("window.__pronto === true", timeout=90000)
             await pg.wait_for_timeout(2500)  # the pictures
             n = 0
             fim_em = None
