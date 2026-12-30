@@ -699,8 +699,8 @@
         transform: scale(0.9);
         transform-origin: 40px 700px;
       }
-      /* The pre-show (prejogo.html) on the whole screen, its camera hole where ours is; with the booth on, smaller
-         and right of it. */
+      /* The pre-show (prejogo.html) on the whole screen, always: its camera hole is where ours is, and with the booth on
+         it moves its own things out of that corner (until 2026-12-29 it shrank to 70% whenever anyone was in the call). */
       #tela-prejogo iframe {
         position: absolute;
         left: 0;
@@ -709,10 +709,6 @@
         height: 1080px;
         border: 0;
         background: transparent;
-        transform-origin: 0 0;
-      }
-      body.com-call #tela-prejogo iframe {
-        transform: translate(560px, 40px) scale(0.7);
       }
       body.com-call .ap-corpo {
         left: 560px;
@@ -4718,6 +4714,7 @@
         const quer = telaQuerida()
         if (quer !== tela) irPara(quer)
         else if (chaveDaTela(tela) !== chaveAberta && !transitando) abrirTela(tela)
+        adiantarPreJogo()
         publicar()
       }
       let transitando = false
@@ -5141,37 +5138,82 @@
         telaAberta = { id, vivo: true, retratos: [] }
         return telaAberta
       }
-      // The pre-show: prejogo.html in a frame, playing while this scene is on the air; it says when it's over.
+      // The pre-show: prejogo.html in a frame, playing while it's the screen and this scene is on the air; it says when
+      // it's over. The frame is built ahead, hidden, as soon as the next match is known (2026-12-29; Luan: "melhorar a
+      // bufferização e o carregamento do pré-jogo"): its data and characters are ready when the screen opens. Never
+      // while a match is on, which has the PC to itself.
       let campeonatoNoAr = !window.obsstudio
+      let quadroPj = null // { f, chave, aberto }
+      const chaveDoPreJogo = (d) => JSON.stringify([d.id, d.sorteio.times.map((t) => [t.nome, t.logins])])
+      const falarComPreJogo = (msg) => quadroPj?.f.contentWindow?.postMessage(msg, location.origin)
+      const avisarPreJogo = () => falarComPreJogo({ prejogo: "ativo", sim: !!quadroPj?.aberto && campeonatoNoAr })
+      const avisarCall = () => falarComPreJogo({ prejogo: "call", sim: document.body.classList.contains("com-call") })
+      function montarPreJogo(d) {
+        const chave = chaveDoPreJogo(d)
+        if (quadroPj?.chave === chave) return quadroPj
+        quadroPj?.f.remove()
+        const f = document.createElement("iframe")
+        const repassar = ["sigma", "api", "volume", "musica", "ritmo"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
+        f.src = `prejogo.html?embutido&partida=${encodeURIComponent(d.id)}${repassar}`
+        f.allow = "autoplay"
+        const q = (quadroPj = { f, chave, aberto: false })
+        f.addEventListener("load", () => {
+          if (quadroPj !== q) return
+          avisarCall()
+          avisarPreJogo()
+        })
+        $("tela-prejogo").replaceChildren(f)
+        return q
+      }
+      /** The match whose pre-show comes next: this one's, or, this one decided, the draw's next. */
+      function proximoPreJogo() {
+        const d = partidaDoSorteio()
+        if (!d || !PREJOGO || DEMO) return null
+        if (!d.serie.decidida) return querPrejogo(d) ? d : null
+        const s = d.sorteio
+        const p = s.partidas
+          .filter((x) => !x.bye && x.a !== null && x.b !== null && x.vencedor === null)
+          .sort((x, y) => x.rodada - y.rodada || !!y.terceiro - !!x.terceiro || x.id.localeCompare(y.id, "pt", { numeric: true }))[0]
+        const id = p && `${s.id}/${p.id}`
+        return p && !p.jogos?.length && !prejogoVistos().includes(id) ? { id, sorteio: s } : null
+      }
+      function adiantarPreJogo() {
+        if (tela === "prejogo" || tela === "aovivo") return
+        const d = proximoPreJogo()
+        if (d) montarPreJogo(d)
+        else if (quadroPj) {
+          quadroPj.f.remove()
+          quadroPj = null
+        }
+      }
       function preJogo() {
         const d = partidaDoSorteio()
         if (!d) return
         const t0 = novaTela("prejogo")
         t0.chave = d.id
-        const f = document.createElement("iframe")
-        const repassar = ["sigma", "api", "volume", "musica", "ritmo"].filter((p) => params.has(p)).map((p) => `&${p}=${encodeURIComponent(params.get(p))}`).join("")
-        f.src = `prejogo.html?embutido&partida=${encodeURIComponent(d.id)}${repassar}`
-        f.allow = "autoplay"
-        f.addEventListener("load", () => {
-          f.contentWindow?.postMessage({ prejogo: "ativo", sim: campeonatoNoAr }, location.origin)
-          f.contentWindow?.postMessage({ prejogo: "call", sim: document.body.classList.contains("com-call") }, location.origin)
+        const q = montarPreJogo(d)
+        q.aberto = true
+        avisarPreJogo()
+        t0.retratos.push({
+          largar() {
+            q.f.remove()
+            if (quadroPj === q) quadroPj = null
+          },
         })
-        $("tela-prejogo").replaceChildren(f)
-        t0.retratos.push({ largar: () => f.remove() })
       }
       addEventListener("obsSourceActiveChanged", ({ detail }) => {
         campeonatoNoAr = !!detail?.active
-        $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "ativo", sim: campeonatoNoAr }, location.origin)
+        avisarPreJogo()
       })
       try {
         window.obsstudio?.getCurrentScene?.((cena) => {
           if (cena?.name !== "Campeonato") return
           campeonatoNoAr = true
-          $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "ativo", sim: true }, location.origin)
+          avisarPreJogo()
         })
       } catch {}
-      addEventListener("message", ({ origin, data }) => {
-        if (origin !== location.origin || data?.prejogo !== "fim") return
+      addEventListener("message", ({ origin, source, data }) => {
+        if (origin !== location.origin || data?.prejogo !== "fim" || source !== quadroPj?.f.contentWindow) return
         if (telaAberta?.id !== "prejogo") return
         prejogoVisto(telaAberta.chave)
         if (escolha?.tela === "prejogo") escolha = null
@@ -5743,7 +5785,7 @@
         addEventListener("message", ({ origin, source, data }) => {
           if (origin !== location.origin || source !== cabine.contentWindow || data?.voz !== "cartoes") return
           document.body.classList.toggle("com-call", data.n > 0)
-          $("tela-prejogo").querySelector("iframe")?.contentWindow?.postMessage({ prejogo: "call", sim: data.n > 0 }, location.origin)
+          avisarCall()
         })
         const ativo = (sim) => cabine.contentWindow?.postMessage({ voz: "ativo", sim }, location.origin)
         addEventListener("obsSourceActiveChanged", ({ detail }) => ativo(!!detail?.active))
