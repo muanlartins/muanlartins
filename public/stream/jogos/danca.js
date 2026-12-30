@@ -5,6 +5,7 @@
 // the time it crosses the line here.
 import { limitar, sorte, um } from "./cena3d.js"
 import { criarMusica } from "./danca/musica.js"
+import { relogioDe } from "./danca/relogio.js"
 import { duracaoDe, JANELA, julgar, musicaDe, nivelDe, notasDe, passoDe, SOBRA, somar } from "./danca/notas.js"
 import { emPe } from "../torcedor3d/vivo.js"
 import { juntarMovimentos } from "../torcedor3d/kit.js"
@@ -57,12 +58,14 @@ export async function montar({ c, som, hud, sala, atraso }) {
   let musica = null
   let notas = []
   let total = 0
+  const relogio = som && relogioDe(som.ctx)
+  let inicio = 0 // the same step on the context's clock
   let zero = 0 // the song's first step, on performance.now()'s clock
   let banda = null
   let mede = null
   const espectro = new Uint8Array(64)
   /** The song's time as this screen plays it (seconds), or a free clock when there's none. */
-  const tempo = () => (jogo?.fase === "tocando" ? (banda && som.ctx.state === "running" ? banda.t - (som.ctx.outputLatency || 0) : (performance.now() - zero) / 1000) : null)
+  const tempo = () => (jogo?.fase === "tocando" ? (banda && relogio.pronto ? relogio.emCtx() - inicio : (performance.now() - zero) / 1000) : null)
   let livre = 0 // beats, off a song: the lobby's groove
   let bpm = 112
   let batida = 0 // the beat now, a real number
@@ -392,7 +395,8 @@ export async function montar({ c, som, hud, sala, atraso }) {
     const { g } = p
     const linha = H - 74
     const lw = W / 4
-    const y = (q) => linha - ((q - t) / QUEDA) * linha
+    const visto = t + (relogio?.quadro ?? 0) // where the song will be when this frame shows
+    const y = (q) => linha - ((q - visto) / QUEDA) * linha
     g.clearRect(0, 0, W, H)
     for (let f = 0; f < 4; f++) {
       g.fillStyle = f % 2 ? "rgba(0,14,54,.86)" : "rgba(0,20,71,.86)"
@@ -775,7 +779,8 @@ export async function montar({ c, som, hud, sala, atraso }) {
           mede.smoothingTimeConstant = 0.6
           mede.connect(som.musica)
         }
-        banda = criarMusica({ ctx: som.ctx, destino: mede, musica, inicio: som.ctx.currentTime + (zero - performance.now()) / 1000, melodia: 0.75, volume: j.lutadores.some((l) => AO_LADO.includes(l)) ? 0 : 1 })
+        inicio = relogio.pronto ? relogio.emCtx(zero) : som.ctx.currentTime + (zero - performance.now()) / 1000
+        banda = criarMusica({ ctx: som.ctx, destino: mede, musica, inicio, melodia: 0.75, volume: j.lutadores.some((l) => AO_LADO.includes(l)) ? 0 : 1 })
       }
       for (const p of pistas) mostrar(p.caixa, t < total)
       mostrar(rodape, true)

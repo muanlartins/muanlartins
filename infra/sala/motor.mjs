@@ -226,7 +226,7 @@ export function paraOPalco(jogo, agora) {
   if (!jogo) return null
   if (jogo.tipo === "quiz") {
     const { id, nome, tipo, titulo, rodada, fase, resultado } = jogo
-    const base = { id, nome, tipo, titulo, lutadores: [], total: jogo.perguntas.length, rodada, fase, falta: falta(jogo, agora), pergunta: perguntaSemResposta(jogo), prontos: Object.keys(jogo.respostas) }
+    const base = { id, nome, tipo, titulo, lutadores: [], total: jogo.perguntas.length, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, pergunta: perguntaSemResposta(jogo), prontos: Object.keys(jogo.respostas) }
     if (!resultado) return { ...base, resultado: null, ranking: classificar(jogo.pontos) }
     return { ...base, resultado: { ...resultado, valores: Object.fromEntries(Object.entries(jogo.respostas).map(([l, r]) => [l, r.valor])) }, ranking: classificar(jogo.pontos), seq: jogo.seq, certas: jogo.certas }
   }
@@ -234,9 +234,9 @@ export function paraOPalco(jogo, agora) {
   const responderam = Object.keys(jogo.respostas)
   if (tipo === "ritmo") {
     const toques = lutadores.map((l) => jogo.respostas[l] ?? { ate: 0, toques: {} })
-    return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), musica: jogo.musica, prontos: lutadores.map((l) => Boolean(jogo.prontos[l])), votos: responderam.filter((l) => lado(jogo, l) < 0).length, toques, resultado }
+    return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, musica: jogo.musica, prontos: lutadores.map((l) => Boolean(jogo.prontos[l])), votos: responderam.filter((l) => lado(jogo, l) < 0).length, toques, resultado }
   }
-  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), prontos: lutadores.map((l) => responderam.includes(l)), resultado }
+  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, prontos: lutadores.map((l) => responderam.includes(l)), resultado }
 }
 
 /** The game as `login`'s phone gets it. */
@@ -248,7 +248,7 @@ export function paraOJogador(jogo, login, agora) {
     const eu = classificar(jogo.pontos).find((x) => x.login === login)
     const antes = (eu?.pontos ?? 0) - (resultado?.ganhos[login] ?? 0)
     return {
-      id, nome, tipo, titulo, lutadores: [], total: jogo.perguntas.length, rodada, fase, falta: falta(jogo, agora), eu: 0,
+      id, nome, tipo, titulo, lutadores: [], total: jogo.perguntas.length, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, eu: 0,
       pergunta: perguntaSemResposta(jogo),
       minha: respostas[login]?.valor ?? null,
       pontos: mostrou || !resultado ? (eu?.pontos ?? 0) : antes,
@@ -259,5 +259,5 @@ export function paraOJogador(jogo, login, agora) {
   const mostrou = fase === "placar" || fase === "fim"
   const pontos = mostrou || !resultado ? jogo.pontos : jogo.pontos.map((p, k) => p - (resultado.vencedor === k ? 1 : 0))
   // the dance's own notes come back too: a phone reloaded in the middle of the song goes on from them
-  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), eu: lado(jogo, login), minha: jogo.respostas[login] ?? null, resultado: mostrou ? resultado : null, ...(tipo === "ritmo" && { musica: jogo.musica, pronto: Boolean(jogo.prontos[login]) }) }
+  return { id, nome, tipo, lutadores, ate, pontos, rodada, fase, falta: falta(jogo, agora), fechaEm: jogo.fecha ?? null, eu: lado(jogo, login), minha: jogo.respostas[login] ?? null, resultado: mostrou ? resultado : null, ...(tipo === "ritmo" && { musica: jogo.musica, pronto: Boolean(jogo.prontos[login]) }) }
 }

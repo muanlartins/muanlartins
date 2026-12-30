@@ -31,8 +31,27 @@ const MESA = `<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Jog
 <style>body{margin:0;height:100vh;display:grid;grid-template-rows:55vh 1fr;gap:8px;background:#001447;color:#f4f5f7;font:600 15px system-ui}
 iframe{border:0;width:100%;height:100%;display:block}.celulares{display:grid;grid-template-columns:repeat(3,minmax(0,390px));gap:16px;justify-content:center;min-height:0}
 .celulares div{display:grid;grid-template-rows:auto 1fr;gap:4px;min-height:0;text-align:center}</style>
-<iframe src="/stream/jogos.html?teste&celulares=${CELULARES}#chave=local" title="Telão"></iframe>
-<div class="celulares">${CELULARES.map((n) => `<div>Celular de ${n}<iframe src="${SITE_LOCAL}/jogar?como=${n}" title="${n}"></iframe></div>`).join("")}</div></html>`
+<iframe id="telao" src="/stream/jogos.html?teste&celulares=${CELULARES}#chave=local" title="Telão"></iframe>
+<div class="celulares">${CELULARES.map((n) => `<div><span>Celular de ${n}</span><iframe allow="autoplay" src="${SITE_LOCAL}/jogar?como=${n}" title="${n}"></iframe></div>`).join("")}</div>
+<script>
+// the keys pressed anywhere on this page go to the phone clicked last (another origin: they're sent as messages)
+const fones = [...document.querySelectorAll(".celulares iframe")], telao = document.getElementById("telao")
+let atual = fones[0]
+const marcar = () => fones.forEach((f) => (f.previousElementSibling.textContent = "Celular de " + f.title + (f === atual ? " · teclado aqui" : "")))
+setInterval(() => { const f = document.activeElement; if (fones.includes(f) && f !== atual) { atual = f; marcar() } }, 100)
+const ouvir = (d) => {
+  for (const t of ["keydown", "keyup"]) d.addEventListener(t, (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || /SELECT|INPUT/.test(e.target.tagName)) return
+    if (e.key.length === 1) e.preventDefault()
+    atual.contentWindow.postMessage({ tecla: e.key, tipo: t, repeat: e.repeat }, "${SITE_LOCAL}")
+  })
+  // a select keeps the letters for itself: let go of it once something is picked or clicked
+  for (const t of ["change", "click"]) d.addEventListener(t, (e) => (t === "change" || e.target.closest("button")) && d.activeElement?.blur())
+}
+const pronto = () => ouvir(telao.contentDocument)
+telao.addEventListener("load", pronto); if (telao.contentWindow.location.href !== "about:blank" && telao.contentDocument.readyState === "complete") pronto()
+ouvir(document); marcar()
+</script></html>`
 
 const passados = new Map()
 async function passar(url, res) {

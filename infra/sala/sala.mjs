@@ -9,7 +9,7 @@
 //
 // Messages in: { t: "entrar", token } a phone · { t: "palco", chave } the live's screen · { t: "resposta", jogo, rodada,
 // valor | tempo | antes } a phone's · { t: "acao", acao: "abrir" | "comecar" | "sinal" | "fechar" | "mostrar" |
-// "encerrar", id?, rodada?, … } the screen's · { t: "ping" }. The owner's phone or desk also: { t: "conjuntos" } ·
+// "encerrar", id?, rodada?, … } the screen's · { t: "ping", eu? } (answered with the room's clock: public/stream/jogos/acerto.js). The owner's phone or desk also: { t: "conjuntos" } ·
 // { t: "salvar", conjunto } · { t: "apagar", id }, the quiz's editor (/jogar/quiz).
 // Messages out: { t: "voce", login } · { t: "jogo", jogo, aberta } · { t: "presentes", gente } to the screen ·
 // { t: "conjuntos", lista } whole to the owner, only their names to the screen · { t: "erro", codigo } · { t: "pong" }.
@@ -80,7 +80,7 @@ export function criarSala({ loja, enviar, usuario, chave, dono = "muanlartins", 
   }
 
   async function mensagem(id, m) {
-    if (m?.t === "ping") return enviar(id, { t: "pong" })
+    if (m?.t === "ping") return enviar(id, { t: "pong", agora: agora(), ...(typeof m.eu === "number" && { eu: m.eu }) })
     if (m?.t === "entrar") {
       const quem = await usuario(String(m.token ?? ""))
       return quem ? entrar(id, { papel: "jogador", login: quem.login }) : enviar(id, { t: "erro", codigo: "token" })

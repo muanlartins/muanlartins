@@ -47,7 +47,7 @@ export const jogar = {
     iAmReady: "Tô pronto",
     ready: "Pronto! Aumenta o som",
     muteLive: "Deixa a live no mudo: lá a música toca atrasada.",
-    headphones: "Fone sem fio? Ajusta o atraso",
+    headphones: "Som fora do tempo? Ajusta aqui",
     tapAlong: "Toca junto com o som",
     here: "Aqui",
     tapFew: "Faltou toque. Tenta de novo.",

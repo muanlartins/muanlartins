@@ -6,6 +6,7 @@ import { Lattice } from "@/components/site/ui"
 import { jogar as T } from "@/content/jogar"
 import type { Answer, DanceTaps, Duel } from "@/lib/sala"
 import { criarMusica } from "@/public/stream/jogos/danca/musica.js"
+import { relogioDe } from "@/public/stream/jogos/danca/relogio.js"
 import { duracaoDe, JANELA, julgar, musicaDe, nivelDe, notasDe, SOBRA, somar } from "@/public/stream/jogos/danca/notas.js"
 
 /*
@@ -27,19 +28,19 @@ let audio: AudioContext | null = null
 function abrirAudio() {
   audio ??= new AudioContext({ latencyHint: "interactive" })
   void audio.resume()
+  relogioDe(audio)
   return audio
 }
-const GUARDADO = "jogar:atraso"
-/** How late this phone's sound comes out (ms), as measured by the player; null: what the browser says. */
-const lerAtraso = () => {
+const GUARDADO = "jogar:ajuste"
+/** How much later than the browser says the sound reaches the player (ms), as they tapped it. */
+const lerAjuste = () => {
   try {
     const v = localStorage.getItem(GUARDADO)
-    return v === null ? null : Number(v)
+    return (Number(v) || 0) / 1000
   } catch {
-    return null
+    return 0
   }
 }
-const atrasoDe = (ctx: AudioContext) => (lerAtraso() ?? Math.min(300, (ctx.outputLatency || ctx.baseLatency || 0) * 1000)) / 1000
 
 /** Before the song: how it's played, the sound turned on, and the headphones' delay set by tapping along. */
 export function DancaPronto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) => boolean }) {
@@ -91,7 +92,7 @@ export function DancaPronto({ jogo, answer }: { jogo: Duel; answer: (a: Answer) 
 /** Eight beats to tap along with: the taps' median is how late the sound comes out. */
 function Ajuste({ onDone }: { onDone: () => void }) {
   const [n, setN] = useState(0)
-  const [fim, setFim] = useState<number | null>(null)
+  const [fim, setFim] = useState<number | "faltou" | null>(null)
   const batidas = useRef<number[]>([])
   const toques = useRef<number[]>([])
   useEffect(() => {
@@ -111,12 +112,12 @@ function Ajuste({ onDone }: { onDone: () => void }) {
     })
     const acaba = setTimeout(() => {
       const d = toques.current.sort((a, b) => a - b)
-      const meio = d.length >= 5 ? Math.round(Math.max(0, Math.min(600, d[d.length >> 1] * 1000))) : -1
-      if (meio >= 0)
+      const meio = d.length >= 5 ? Math.round(Math.max(-150, Math.min(600, d[d.length >> 1] * 1000))) : null
+      if (meio !== null)
         try {
           localStorage.setItem(GUARDADO, String(meio))
         } catch {}
-      setFim(meio)
+      setFim(meio ?? "faltou")
     }, 8200)
     return () => {
       clearTimeout(acaba)
@@ -125,9 +126,9 @@ function Ajuste({ onDone }: { onDone: () => void }) {
   }, [])
   function bater(quando: number) {
     if (!audio || fim !== null) return
-    const agora = audio.currentTime - (performance.now() - quando) / 1000
+    const agora = relogioDe(audio).emCtx(quando)
     // a tap belongs to the beat before it, or the one it came just ahead of
-    const b = [...batidas.current].reverse().find((t) => t <= agora + 0.12)
+    const b = [...batidas.current].reverse().find((t) => t <= agora + 0.2)
     if (b === undefined) return
     toques.current.push(agora - b)
     setN((x) => x + 1)
@@ -135,7 +136,7 @@ function Ajuste({ onDone }: { onDone: () => void }) {
   }
   return (
     <div className="flex w-full flex-1 flex-col justify-center gap-6 py-6 text-center">
-      <p className="text-3xl font-medium tracking-[-0.02em]">{fim === null ? T.dance.tapAlong : fim < 0 ? T.dance.tapFew : T.dance.tapDone.replace("{ms}", String(fim))}</p>
+      <p className="text-3xl font-medium tracking-[-0.02em]">{fim === null ? T.dance.tapAlong : fim === "faltou" ? T.dance.tapFew : T.dance.tapDone.replace("{ms}", String(fim))}</p>
       {fim === null ? (
         <button type="button" onPointerDown={(e) => bater(e.timeStamp)} className="cut min-h-64 touch-none bg-paper text-7xl font-semibold text-klein tabular-nums">
           {n || T.dance.here}
@@ -179,15 +180,19 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
     // the song's zero on this phone's clock: the same moment for both, give or take the network's few ms
     const zero = fecha - SOBRA - total * 1000
     const ctx = abrirAudio()
-    const atraso = atrasoDe(ctx)
+    const relogio = relogioDe(ctx)
+    const ajuste = lerAjuste()
+    let inicio = 0
     let som: ReturnType<typeof criarMusica> | null = null
     const ligar = () => {
-      if (som || ctx.state !== "running") return
+      if (som || !relogio.pronto) return
       setMudo(false)
-      som = criarMusica({ ctx, destino: ctx.destination, musica, inicio: ctx.currentTime + (zero - performance.now()) / 1000 - atraso, melodia: 0.75, volume: 0.7 })
+      // heard at the song's zero, whatever this device's delay
+      inicio = relogio.emCtx(zero) - ajuste
+      som = criarMusica({ ctx, destino: ctx.destination, musica, inicio, melodia: 0.75, volume: 0.7 })
     }
     ligar()
-    ctx.addEventListener("statechange", ligar)
+    const esperaSom = setInterval(ligar, 50)
     const avisa = setTimeout(() => setMudo(ctx.state !== "running"), 400)
 
     const guardado = (minha as DanceTaps | null) ?? { ate: 0, toques: {} }
@@ -201,7 +206,7 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
     let anterior = conta.combo
     const mostrado = { pontos: conta.pontos }
     /** Where the song is, as heard here. */
-    const agora = (quando = performance.now()) => (quando - zero) / 1000
+    const agora = (quando = performance.now()) => (som && relogio.pronto ? relogio.emCtx(quando) - inicio - ajuste : (quando - zero) / 1000)
 
     function contar() {
       conta = somar(musica, toques, ate)
@@ -327,7 +332,8 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
 
       const linha = h - Math.max(96, h * 0.15)
       const lw = w / 4
-      const y = (quando: number) => linha - ((quando - t) / QUEDA) * linha
+      const visto = t + relogio.quadro // where the song will be when this frame shows
+      const y = (quando: number) => linha - ((quando - visto) / QUEDA) * linha
       const alto = Math.max(26, Math.min(40, h * 0.045))
       g.clearRect(0, 0, w, h)
       for (let f = 0; f < 4; f++) {
@@ -438,7 +444,7 @@ export function DancaJogo({ jogo, answer }: { jogo: Duel; answer: (a: Answer) =>
       clearTimeout(avisa)
       mandar()
       som?.parar(0.6)
-      ctx.removeEventListener("statechange", ligar)
+      clearInterval(esperaSom)
       cv.removeEventListener("pointerdown", desce)
       cv.removeEventListener("contextmenu", nada)
       cv.removeEventListener("touchstart", nada)

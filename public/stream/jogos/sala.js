@@ -1,6 +1,7 @@
 // The live's end of the games' room (infra/sala): the screen connects with the stream's key, hears the game and asks for
 // each step. The phones' end is lib/sala.ts.
-//
+import { criarAcerto } from "./acerto.js"
+
 // SALA is the room's address (infra/sala.yml, output SalaApiUrl); `?sala=` is another one.
 export const SALA = "wss://nduy1wgjac.execute-api.us-east-1.amazonaws.com/live"
 
@@ -12,14 +13,20 @@ export function ligar({ url, chave, aoMudar }) {
   const abrir = () => {
     s = new WebSocket(url)
     const ping = setInterval(() => s.readyState === 1 && s.send('{"t":"ping"}'), 4 * 60000)
-    s.onopen = () => s.send(JSON.stringify({ t: "palco", chave }))
+    const acerto = criarAcerto((texto) => s.readyState === 1 && s.send(texto))
+    s.onopen = () => {
+      s.send(JSON.stringify({ t: "palco", chave }))
+      acerto.pedir()
+    }
     s.onmessage = (e) => {
       const m = JSON.parse(e.data)
       if (m.t === "jogo") {
         tentou = 0
         estado.ligada = true
-        estado.jogo = m.jogo && { ...m.jogo, fecha: m.jogo.falta === null ? null : performance.now() + m.jogo.falta }
-      } else if (m.t === "presentes") estado.gente = m.gente
+        if (m.jogo && m.jogo.id !== estado.jogo?.id) acerto.pedir()
+        estado.jogo = m.jogo && { ...m.jogo, fecha: acerto.fecha(m.jogo) }
+      } else if (m.t === "pong") return acerto.pong(m)
+      else if (m.t === "presentes") estado.gente = m.gente
       else if (m.t === "conjuntos") estado.conjuntos = m.lista
       else if (m.t === "erro" && m.codigo === "chave") estado.recusada = true
       else if (m.t === "erro" && m.codigo === "fora") return s.close()
@@ -29,6 +36,7 @@ export function ligar({ url, chave, aoMudar }) {
     }
     s.onclose = () => {
       clearInterval(ping)
+      acerto.parar()
       estado.ligada = false
       aoMudar(estado)
       if (!estado.recusada) setTimeout(abrir, Math.min(8000, 500 * 2 ** tentou++))

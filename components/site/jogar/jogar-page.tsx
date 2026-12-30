@@ -23,8 +23,22 @@ export function lerToken() {
   return keptToken()
 }
 
+/** In dev, the test page around the phones (infra/sala/local/servidor.mjs) sends the keys pressed anywhere on it. */
+function useTeclasDaMesa() {
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development" || parent === window) return
+    const ouvir = (e: MessageEvent) => {
+      if (!/^http:\/\/(localhost|127\.0\.0\.1):/.test(e.origin) || typeof e.data?.tecla !== "string") return
+      dispatchEvent(new KeyboardEvent(e.data.tipo === "keyup" ? "keyup" : "keydown", { key: e.data.tecla, repeat: Boolean(e.data.repeat), cancelable: true }))
+    }
+    addEventListener("message", ouvir)
+    return () => removeEventListener("message", ouvir)
+  }, [])
+}
+
 /** /jogar: the viewer's side of the live's games. The screen on the live leads; this only shows what to do now. */
 export function JogarPage() {
+  useTeclasDaMesa()
   const token = useSyncExternalStore(nada, lerToken, () => null)
   const [saiu, setSaiu] = useState(false)
   if (!SALA_API) {

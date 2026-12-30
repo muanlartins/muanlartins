@@ -302,3 +302,17 @@ test("quiz: a whole game in the room, and nobody hears an answer early", async (
   assert.equal(m.ultima("bia", "jogo").jogo.fase, "fim")
   assert.deepEqual(m.ultima("tv", "jogo").jogo.ranking.map((x) => [x.login, x.pontos]), [["bia", 2000], ["ana", 1000]], "the last one is worth twice")
 })
+
+test("the room's clock on a page's: the quickest ping is trusted, and a late notice doesn't move the song", async () => {
+  const { criarAcerto } = await import("../../public/stream/jogos/acerto.js")
+  const a = criarAcerto(() => {})
+  const p = performance.now()
+  assert.ok(Math.abs(a.fecha({ fechaEm: 9e12, falta: 500 }) - p - 500) < 50, "no ping yet: what was left")
+  a.pong({ eu: p - 400, agora: 1000 }) // a slow one
+  a.pong({ eu: performance.now() - 2, agora: 5000 })
+  const certo = a.fecha({ fechaEm: 8000, falta: 3000 })
+  assert.ok(Math.abs(certo - performance.now() - 3000) < 50)
+  a.pong({ eu: performance.now() - 300, agora: 5000 })
+  assert.equal(a.fecha({ fechaEm: 8000, falta: 2000 }), certo)
+  assert.equal(a.fecha({ fechaEm: null, falta: null }), null)
+})

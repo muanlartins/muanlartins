@@ -1,3 +1,5 @@
+import { criarAcerto } from "@/public/stream/jogos/acerto.js"
+
 /**
  * The live's games from the viewer's side (/jogar): one WebSocket to the room (infra/sala), kept open and reopened by
  * itself. What each message means is in infra/sala/sala.mjs; the rules, in motor.mjs.
@@ -122,20 +124,30 @@ export function openRoom(token: string, url = SALA_API) {
     listeners.forEach((l) => l())
   }
 
+  let jogoId: string | null = null
+
   function connect() {
     clearTimeout(timer)
     if (closed) return
     const s = (socket = new WebSocket(url))
     const ping = setInterval(() => s.readyState === WebSocket.OPEN && s.send('{"t":"ping"}'), PING)
-    s.onopen = () => s.send(JSON.stringify({ t: "entrar", token }))
+    const acerto = criarAcerto((texto: string) => s.readyState === WebSocket.OPEN && s.send(texto))
+    s.onopen = () => {
+      s.send(JSON.stringify({ t: "entrar", token }))
+      acerto.pedir()
+    }
     s.onmessage = (e) => {
       const m = JSON.parse(e.data)
       if (m.t === "voce") {
         tries = 0
         set({ link: "ligada", login: m.login })
       } else if (m.t === "jogo") {
-        const { falta, ...jogo } = m.jogo ?? {}
-        set({ aberta: m.aberta, jogo: m.jogo ? { ...jogo, fecha: falta === null ? null : performance.now() + falta } : null })
+        const { falta, fechaEm, ...jogo } = m.jogo ?? {}
+        if (m.jogo && m.jogo.id !== jogoId) acerto.pedir()
+        jogoId = m.jogo?.id ?? null
+        set({ aberta: m.aberta, jogo: m.jogo ? { ...jogo, fecha: acerto.fecha({ fechaEm, falta }) } : null })
+      } else if (m.t === "pong") {
+        acerto.pong(m)
       } else if (m.t === "conjuntos") {
         set({ conjuntos: m.lista, ...(m.salvo && { salvo: { id: m.salvo } }) })
       } else if (m.t === "erro" && m.codigo === "conjunto") {
@@ -148,6 +160,7 @@ export function openRoom(token: string, url = SALA_API) {
     }
     s.onclose = () => {
       clearInterval(ping)
+      acerto.parar()
       if (closed || s !== socket) return
       set({ link: "caiu" })
       timer = setTimeout(connect, Math.min(8000, 500 * 2 ** tries++) + Math.random() * 300)
