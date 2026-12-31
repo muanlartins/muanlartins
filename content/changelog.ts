@@ -274,6 +274,7 @@ export const SHIPPED: Shipped[] = [
     ],
     credits: [{ by: "leila_m_30" }],
     media: [
+      media("festa-aniversario", "Um aniversário na Festa: a mesa do bolo com as velas acesas no escuro e a torcida de chapeuzinho em volta, dançando", { video: true }),
       media("festa", "Dois torcedores conversando dentro da piscina, com a varanda e a rede da casa atrás", { video: true }),
       media("festa-sala", "A sala da casa vista de cima, com o sofá, a TV e gente em volta"),
     ],
