@@ -289,6 +289,27 @@ PECAS["calca-justa"] = dict(PECAS["calca"], nome="Calça justa", padrao=False,
     cobre={"tronco":[.60,1], "perna":[0,.92]})
 
 
+PECAS["botas-de-gala"] = dict(PECAS["botas-ajustadas"], nome="Botas de gala", debrum=True,
+    folga=.012, solta=.002, cores=["#242333","#e4b550"], dobra=.028)
+PECAS["botinhas"] = dict(PECAS["botas-com-biqueira"], nome="Botinhas de punho curto",
+    cortes=[(p,-d,s,lado,True,0) for p,d,s,lado,*_ in perna(.8)], cobre={"perna":[.81,9]})
+PECAS["tunica-de-cavaleiro"] = dict(PECAS["manga-longa"], nome="Túnica com mangas contrastantes",
+    padrao=False, estampa=False, tipo="cavaleiro", cortes=[gola(), barra(.83), *manga(.84)],
+    cores=["#fff5df", "#324467", "#885039"], cobre={"tronco":[0,.82], "braco":[0,.82]})
+PECAS["casaca-de-gala"] = dict(PECAS["tunica-de-cavaleiro"], nome="Casaca de gala", tipo="gala",
+    cortes=[gola(), barra(.89), *manga(.96)], cores=["#fff4d7", "#ac3743", "#d6a352"],
+    cobre={"tronco":[0,.88], "braco":[0,.94]})
+PECAS["vestido-de-cauda"] = dict(PECAS["vestido-de-inverno"], nome="Vestido com cauda em pétalas",
+    tipo="cauda", cortes=[gola(), barra(.66, faixa=0), *manga(.90)], saia=.45,
+    folga_da_anca=.014, cores=["#fffaff", "#bd8acb", "#88443b"],
+    cobre={"tronco":[0,.65], "braco":[0,.88]})
+PECAS["regata-de-treino"] = dict(PECAS["regata"], nome="Regata de treino", estampa=False,
+    cortes=[gola(.015, .34), barra(.78, faixa=0), *cava(.018, -.011)], solta=.003,
+    cobre={"tronco":[.18,.76]})
+PECAS["calca-de-punho"] = dict(PECAS["calca-fofa"], nome="Calça com punho no joelho",
+    cortes=[barra(.6, acima=False), *perna(.56)], cobre={"tronco":[.6,1], "perna":[0,.55]})
+
+
 def copia_do_corpo(nome):
     me = BODY.data.copy()
     ob = bpy.data.objects.new(nome, me)
@@ -466,9 +487,9 @@ def vestir(ob, d, cadeia_da_face):
             p.material_index = int(cad[0] != BRACO and c.z < z_tronco(.25))
         else:
             p.material_index = int(faixa and not d.get("sem_debrum"))
-    if d.get("tipo") in ("alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
+    if d.get("tipo") in ("cavaleiro", "gala", "cauda", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "colete", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes"):
         me.materials.append(bpy.data.materials.new("T3"))
-    if d.get("tipo") in ("duo", "quimono", "bicolor", "losangos", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
+    if d.get("tipo") in ("cavaleiro", "gala", "cauda", "duo", "quimono", "bicolor", "losangos", "alfaiataria", "gravata", "competicao", "zenith", "suspensorio", "marinheiro", "cardiga", "meiao", "colete", "bota", "maga", "beca", "jaqueta", "xadrez", "triangulos", "cruzada", "tabardo", "naipes", "aberto", "sandalia", "listras", "cintura-alta"):
         paineis_da_roupa(ob, d)
     if d.get("tipo") == "calcado":
         sola(ob)
@@ -485,7 +506,26 @@ def paineis_da_roupa(ob, d):
         bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], dist=1e-6,
                                plane_co=ponto, plane_no=normal)
     vertical = Vector((0, 0, 1))
-    if d["tipo"] == "duo":
+    if d["tipo"] in ("cavaleiro", "gala", "cauda"):
+        # The waist, front placket and lining keep the skin weights of the original surface.
+        for z in (.54, .625):
+            dividir((0,0,z_tronco(z)), vertical)
+        for lado in (-1,1):
+            for x in (.005, .061, .069, .15):
+                dividir((lado*x,0,0), (1,0,0))
+            dividir((0,0,z_tronco(.50)), (lado*2.36,0,1))
+        for f in bm.faces:
+            c = f.calc_center_median()
+            x = abs(c.x)
+            frente = c.y < O["J_Bip_C_Neck"].y
+            if d["tipo"] == "cavaleiro":
+                f.material_index = int(not f.material_index) if x > .15 else 2 if z_tronco(.625)<c.z<z_tronco(.54) else 0
+            elif d["tipo"] == "gala":
+                painel = frente and x < .069
+                f.material_index = 2 if (painel and (x < .005 or x > .061)) or f.material_index else int(painel)
+            else:
+                f.material_index = int(frente and c.z > z_tronco(.50)+x*2.36)
+    elif d["tipo"] == "duo":
         dividir((0,0,z_tronco(.41)), vertical)
         for f in bm.faces:
             c = f.calc_center_median()
@@ -641,9 +681,14 @@ def paineis_da_roupa(ob, d):
             dividir((0,ponta,0), (0,1,0))
         dobra = max(v.co.z for v in bm.verts) - d.get("dobra", .052)
         dividir(Vector((0, 0, dobra)), vertical)
+        if d.get("debrum"):
+            for z in (.018,.118,.137):
+                dividir((0,0,z), vertical)
         for f in bm.faces:
             c = f.calc_center_median()
             f.material_index = int(c.y < ponta if d.get("biqueira") else c.z >= dobra)
+            if d.get("debrum") and (.118 < c.z < .137 or c.z < .018):
+                f.material_index = 1
     elif d["tipo"] == "sandalia":
         piso = min(v.co.z for v in bm.verts)
         tornozelo = O["L_Foot"].y
@@ -904,12 +949,16 @@ def saia_da_tunica(id_, d):
             if dobra and j == 0:
                 rx, frente, costas = rx-dobra, frente-dobra, costas-dobra
             drapeado = max(0, t*altura-.10)
-            if d.get("tipo") == "duo":
+            if d.get("tipo") in ("duo", "cauda"):
                 drapeado *= .38
             onda = 1+.025*t*np.cos(10*fase)
             xs = (rx + drapeado*.28)*np.cos(fase)*onda
             ys = (np.where(np.sin(fase)<0, frente, costas)+drapeado*.24)*np.sin(fase)*onda
             alturas = np.full(n, cintura-t*altura)
+            if d.get("tipo") == "cauda":
+                # A short lined front fans into long, scalloped tails at the back.
+                frente_curta = np.clip(.34 - .70*np.sin(fase), 0, 1)
+                alturas += t**1.5 * (.271*frente_curta - .016*t**2*np.cos(10*fase))
             if d.get("petalas"):
                 alturas -= .031 * t**3 * (.5+.5*np.cos(6*fase))
             vertices.extend(zip(xs,ys,alturas))
@@ -936,7 +985,10 @@ def saia_da_tunica(id_, d):
         me.materials.append(mat)
     for f in me.polygons:
         j = f.index//n
-        if d.get("tipo") == "duo":
+        if d.get("tipo") == "cauda":
+            ang = fase[f.index % n] + math.pi/n
+            f.material_index = 2 if j < 3 else int(math.sin(ang)<-.89 or j == len(niveis)-3)
+        elif d.get("tipo") == "duo":
             f.material_index = 1
         elif d.get("tipo") == "tabardo":
             j, i = divmod(f.vertices[0], n)
