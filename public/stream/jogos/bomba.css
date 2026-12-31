@@ -1,0 +1,45 @@
+/* The bomb's page pieces (bomba.js), over its São João. What it shares with the others is in quiz.css and danca.css. */
+.b-silaba { white-space: nowrap; position: absolute; left: 50%; top: 40px; min-width: 620px; padding: 12px 150px 40px; background: var(--paper); color: var(--navy); text-align: center; opacity: 0; transform: translate(-50%, -60px); transition: opacity 0.2s, transform 0.35s var(--ease); }
+.b-silaba.vai { transform: translate(-50%, 0); }
+.b-silaba p { margin: 0; font-size: 26px; font-weight: 600; color: var(--klein); }
+.b-silaba p span { color: var(--navy); font-size: 34px; font-weight: 700; }
+.b-silaba b { display: block; font-size: 128px; line-height: 0.98; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; }
+/* the turn's time: a wick along the card's foot, its ember at the end, and the seconds */
+.b-seg { position: absolute; right: 30px; top: 50%; translate: 0 -52%; min-width: 100px; text-align: right; font-style: normal; font-size: 84px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--klein); }
+.b-pavio { position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: #c9d2ea; }
+.b-pavio span { position: absolute; inset: 0; background: var(--klein); transform-origin: left; }
+.b-pavio em { position: absolute; top: 50%; width: 44px; height: 44px; translate: -50% -50%; background: radial-gradient(circle, #fff6cf 0 18%, #ffb52e 34%, #ff7a2f88 52%, transparent 70%); }
+.b-silaba.perigo { background: var(--loss); color: var(--paper); }
+.b-silaba.perigo :is(p, p span, .b-seg) { color: var(--paper); }
+.b-silaba.perigo .b-seg { font-size: 108px; }
+.b-silaba.perigo .b-pavio { background: #5d0f1b; }
+.b-silaba.perigo .b-pavio span { background: var(--ouro); }
+.b-escreve { position: absolute; left: 50%; bottom: 150px; max-width: 1500px; padding: 10px 38px 16px; background: var(--navy); color: var(--paper); font-size: 84px; line-height: 1.05; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; opacity: 0; transform: translate(-50%, 30px); transition: opacity 0.15s, transform 0.25s var(--ease); }
+.b-escreve.vai { transform: translate(-50%, 0); }
+.b-escreve mark { background: none; color: var(--ouro); }
+.b-escreve.certa { background: var(--ouro); color: var(--navy); }
+.b-escreve.certa mark { color: var(--klein); }
+.b-escreve.errada { background: var(--loss); animation: b-nao 0.36s; }
+.b-escreve.errada mark { color: inherit; }
+@keyframes b-nao { 20%, 60% { translate: -16px 0; } 40%, 80% { translate: 16px 0; } }
+.b-porque { position: absolute; left: 50%; bottom: 96px; padding: 4px 20px 6px; background: var(--paper); color: var(--navy); font-size: 28px; font-weight: 600; white-space: nowrap; opacity: 0; transform: translateX(-50%); transition: opacity 0.2s; }
+.b-roda { position: absolute; left: 44px; top: 290px; width: 384px; margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; opacity: 0; transform: translateX(-60px); transition: opacity 0.35s, transform 0.5s var(--ease); }
+.b-roda.vai { transform: none; }
+.b-roda li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 46px; padding: 4px 16px 6px; background: var(--navy); color: var(--paper); font-size: 25px; font-weight: 600; transition: background 0.2s, color 0.2s, opacity 0.5s; }
+.b-roda li .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.b-roda li.vez { background: var(--ouro); color: var(--navy); }
+.b-roda li.fora { opacity: 0.45; }
+.b-roda li.fora .n { text-decoration: line-through; }
+.b-roda li small { margin-left: 8px; font-size: 19px; font-weight: 500; opacity: 0.85; }
+.b-vidas { display: flex; gap: 6px; }
+.b-vidas svg { display: block; width: 26px; height: 30px; }
+.b-vidas svg.gasta { opacity: 0.25; }
+.etiqueta.vidas { display: grid; justify-items: center; gap: 2px; padding: 4px 12px 6px; }
+.etiqueta.vidas .b-vidas svg { width: 22px; height: 25px; }
+.b-clarao { position: absolute; inset: 0; background: #fff4cf; opacity: 0; pointer-events: none; }
+.d-grande.bum { top: 210px; font-size: 420px; color: var(--ouro); text-shadow: 0 0 60px #ff5a1f, 0 10px 0 #a51f14; }
+.b-exemplo { position: absolute; left: 50%; bottom: 70px; padding: 14px 40px 20px; background: var(--navy); color: var(--paper); text-align: center; white-space: nowrap; opacity: 0; transform: translate(-50%, 50px); transition: opacity 0.3s, transform 0.4s var(--ease); }
+.b-exemplo.vai { transform: translate(-50%, 0); }
+.b-exemplo p { margin: 0; font-size: 30px; font-weight: 500; }
+.b-exemplo b { display: block; font-size: 62px; line-height: 1.1; }
+.b-exemplo mark { background: none; color: var(--ouro); }

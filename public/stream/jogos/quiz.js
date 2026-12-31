@@ -2,6 +2,7 @@
 // (scripts/jogos/blender/quiz.py) with everyone in the room on its bleachers. Each one's answer is kept until the time
 // is up; then they jump onto the platform they picked, and the wrong ones' trapdoors open over the pool of foam. A
 // number: the four closest guesses take the platforms, and the farthest falls first. The three best end on the podium.
+import { criarPlacar, el } from "./tela.js"
 import { limitar, sorte, um } from "./cena3d.js"
 
 export const LETRAS = ["A", "B", "C", "D"]
@@ -13,12 +14,6 @@ const MAX_3D = 32
 export const ESCALA = 1.7
 const PONTOS = new Intl.NumberFormat("pt-BR")
 const plural = (n, a, b) => `${PONTOS.format(n)} ${n === 1 ? a : b}`
-const el = (tag, classe, texto) => {
-  const e = document.createElement(tag)
-  if (classe) e.className = classe
-  if (texto !== undefined) e.textContent = texto
-  return e
-}
 const TOMBOS = ["pular_de_alegria", "vibrar", "alegria", "musculos", "acenar_alto", "bracos_abertos"]
 
 export async function montar({ c, som, hud, sala, atraso, auto }) {
@@ -382,29 +377,12 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   const opcoes = el("div", "q-opcoes")
   const chamada = el("div", "q-chamada cortado")
   let contaEl = null
-  const placar = el("div", "q-placar")
-  hud.append(topo, opcoes, chamada, placar)
+  hud.append(topo, opcoes, chamada)
+  const { e: placar, por: porPlacar } = criarPlacar(hud)
   const mostrar = (e, sim) => e.classList.toggle("vai", sim)
   function limpar() {
     for (const e of [topo, opcoes, chamada, placar]) mostrar(e, false)
   }
-  function porPlacar(j, { ganhos = {} } = {}) {
-    placar.replaceChildren(el("h2", "", "Placar"))
-    const l = el("ol")
-    const antes = new Map(j.ranking.map((x) => [x.login, x.pontos - (ganhos[x.login] ?? 0)]))
-    const ordemAntes = [...antes].sort((a, b) => b[1] - a[1]).map(([n]) => n)
-    j.ranking.slice(0, 7).forEach((x, i) => {
-      const li = el("li")
-      const sobe = ordemAntes.indexOf(x.login) - i
-      li.append(el("b", "", `${x.lugar}º`), el("span", "n", x.login), el("span", "p", PONTOS.format(x.pontos)))
-      if (j.seq?.[x.login] >= 2) li.querySelector(".n").append(el("i", "s", `${j.seq[x.login]} seguidas`))
-      li.style.animationDelay = `${i * 70}ms`
-      if (sobe > 0 && j.rodada > 1) li.classList.add("subiu")
-      l.append(li)
-    })
-    placar.append(l)
-  }
-
   // ---------- the shots ----------
   const LARGA = [[0, 2.6, 9.7], [0, 2.8, -1.2], 40]
   const PALCO = [[0, 2.9, 9.0], [0, 2.2, -0.6], 40]

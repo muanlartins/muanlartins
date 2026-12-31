@@ -3,13 +3,10 @@
 // (pecas.json, made by scripts/jogos/aderecos/); the rest is the kit's.
 import { juntarPecas } from "../../torcedor3d/kit.js"
 import { codigoDe, receitaDoCodigo, receitaPadrao } from "../../torcedor3d/receita.js"
+import { CABECA, COMUM, conta } from "../roupa.js"
 
-// a head that is a prop itself keeps it, the hat up on top
-const CABECA = /esponja|capuz|cranio|olho-e|plumagem|capsula|pelagem|mascara|elmo|capacete|carro|ornitorrinco|crista|diadema-orbital|gorro-de-(dobra|caranguejo)/
-const COMUM = /^(camiseta|camiseta-gola-v|regata|manga-longa|camisa-social|camisa-com-gravata|camiseta-listras-largas|jaqueta-de-gola|jaqueta-ampla|jaqueta-ajustada|camiseta-com-suspensorio|cardiga-xadrez)$/
 const COUROS = [["#8a5a34", "#3b2416"], ["#4a3a30", "#c9a063"], ["#c69a62", "#5b341c"], ["#2f3340", "#8f97b8"], ["#e6d3ad", "#7a4f2e"], ["#6b2f24", "#d9b27a"]]
 const LENCOS = ["#c94b4b", "#e0b23c", "#3e8a5a", "#3f6fd1", "#b0496f", "#d9773a"]
-const conta = (t) => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
 /** `duelo`: a duellist's whole outfit; else the crowd's hat and scarf. */
 export async function vestirVaqueiro(ref, login, { duelo = false, lenco = "" } = {}) {

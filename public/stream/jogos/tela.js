@@ -62,3 +62,27 @@ export function criarPlacas(hud) {
     frente: (k) => placas.forEach((p, i) => p.e.classList.toggle("frente", i === k)),
   }
 }
+
+const PONTOS = new Intl.NumberFormat("pt-BR")
+/** The scoreboard at the right: { e, por(j, { ganhos }) } with a game's `ranking` ([{ login, pontos, lugar }]); whoever climbed says so. */
+export function criarPlacar(hud) {
+  const placar = el("div", "q-placar")
+  hud.append(placar)
+  return { e: placar, por: porPlacar }
+  function porPlacar(j, { ganhos = {} } = {}) {
+    placar.replaceChildren(el("h2", "", "Placar"))
+    const l = el("ol")
+    const antes = new Map(j.ranking.map((x) => [x.login, x.pontos - (ganhos[x.login] ?? 0)]))
+    const ordemAntes = [...antes].sort((a, b) => b[1] - a[1]).map(([n]) => n)
+    j.ranking.slice(0, 7).forEach((x, i) => {
+      const li = el("li")
+      const sobe = ordemAntes.indexOf(x.login) - i
+      li.append(el("b", "", `${x.lugar}º`), el("span", "n", x.login), el("span", "p", PONTOS.format(x.pontos)))
+      if (j.seq?.[x.login] >= 2) li.querySelector(".n").append(el("i", "s", `${j.seq[x.login]} seguidas`))
+      li.style.animationDelay = `${i * 70}ms`
+      if (sobe > 0 && j.rodada > 1) li.classList.add("subiu")
+      l.append(li)
+    })
+    placar.append(l)
+  }
+}

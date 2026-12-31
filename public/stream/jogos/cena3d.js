@@ -381,7 +381,7 @@ export function criarCena3d({ canvas, api, escala = 1, chapeu = null, w = 1920, 
   function quadro(agora) {
     if (parado) return
     requestAnimationFrame(quadro)
-    const dt = Math.min(0.1, (agora - ultimo) / 1000)
+    const dt = limitar((agora - ultimo) / 1000, 0, 0.1) // (the first frame's time may be from before `ligar`)
     ultimo = agora
     passo(dt)
     esconderFora()
