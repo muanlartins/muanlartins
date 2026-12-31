@@ -3282,7 +3282,7 @@
       import { ESPECIAIS } from "./torcedor3d/elenco.js"
       import { carregarAliados, definirNicks, ehDele, virado } from "./lados-do-jogo.js"
       import { emblema, rankDe } from "./rank/rank-rl.js"
-      import { decisiva, descrever, estiloDe, fonte } from "./torneio.js"
+      import { decisiva, descrever, estiloDe, fonte, ladosDe } from "./torneio.js"
       import { desenharTabela } from "./tabela.js"
       import { contextoDoJogo, criarComentarista } from "./comentarista.js"
       const SIGMA_API = params.get("sigma") ?? "https://p1rblei1o9.execute-api.us-east-1.amazonaws.com"
@@ -3506,7 +3506,8 @@
           const eq = $(`eq-${lado}`)
           eq.style.setProperty("--cor", t.cor)
           eq.querySelector(".nome").textContent = t.nome
-          eq.querySelector(".fas").replaceChildren(...fasDo(t, 62).slice(0, 3))
+          // four are smaller, as wide as three, so the team's name keeps its room
+          eq.querySelector(".fas").replaceChildren(...fasDo(t, t.logins.length > 3 ? 48 : 62).slice(0, 4))
         }
       }
       let serieDe = null // what the series bar was drawn for: a mark won after that pops
@@ -5574,8 +5575,8 @@
       // the plain default character of a login of their own)
       const LUGARES_DO_PODIO = 40 // in the stands, drawn live
       const AJUDANTES = ["cerimonial", "mestre-de-cerimonia"]
-      /** How many stand for each place: the team's size, its reserves too (a step holds three); in the rodízio, one person. */
-      const tamDoPodio = (s) => (estiloDe(s.formato) === "rodizio" ? 1 : s.formato.reservas ? Math.min(3, Math.max(...podioDe(s).flat().map((t) => s.times[t].logins.length))) : s.formato.tam)
+      /** The podium's size: the team's, its reserves too, up to the three its biggest is made for; in the rodízio, one person. */
+      const tamDoPodio = (s) => (estiloDe(s.formato) === "rodizio" ? 1 : s.formato.reservas || s.formato.livre ? Math.min(3, Math.max(...podioDe(s).flat().map((t) => s.times[t].logins.length))) : s.formato.tam)
       /** Who stands on the podium: [{ n, times: [{ nome, pessoas: [{ login, nome }] }] }], and their logins. */
       function lugaresDoPodio(s) {
         const nomeDo = (l) => (l === "muanlartins" ? "Luan" : (s.nomes?.[l] ?? l))
@@ -5583,7 +5584,7 @@
         const somados = somarTorneio(s)
         const quemJogou = (t) => {
           const deles = somados.filter((j) => j.time === t && j.login).sort((a, b) => b.jogos - a.jogos)
-          return [...new Set([...deles.map((j) => j.login), ...s.times[t].logins])].slice(0, tamDoPodio(s))
+          return [...new Set([...deles.map((j) => j.login), ...s.times[t].logins])].slice(0, s.formato.livre ? 4 : tamDoPodio(s)) // a team made by hand stands whole
         }
         const lugares = podioDe(s).map((times, i) => ({ n: i + 1, times: times.map((t) => ({ nome: s.times[t].nome, pessoas: quemJogou(t).map((login) => ({ login, nome: nomeDo(login) })) })) }))
         return { lugares, todos: lugares.flatMap((l) => l.times.flatMap((t) => t.pessoas.map((p) => p.login))) }
@@ -5619,7 +5620,7 @@
         const entregaLuan = !s.times.some((t) => t.logins.includes("muanlartins"))
         import("./podio3d.js")
           .then((m) => {
-            const falas = m.falasDoPodio([], { tam: estiloDe(s.formato) === "rodizio" ? 1 : s.formato.tam, entregaLuan, evento: eventoDe(s) })
+            const falas = m.falasDoPodio([], { tam: estiloDe(s.formato) === "rodizio" ? 1 : s.formato.tam, lados: ladosDe(s.formato), entregaLuan, evento: eventoDe(s) })
             falaDoPodio.preparar(["abertura", "suspense", "medalhas", "ouro", "final"].map((q) => [falas[q], m.tomDaFala(q)]))
           })
           .catch(() => {})
@@ -5650,7 +5651,7 @@
         abrirMesaDoPodio()
         aquecer([...todos, "muanlartins", ...AJUDANTES, ...plateiaDoPodio(s, todos)])
         return import("./podio3d.js")
-          .then((m) => falaDoPodio.preparar(Object.entries(m.falasDoPodio(lugares, { tam: tamDoPodio(s), entregaLuan: entrega, evento: eventoDe(s) })).map(([qual, texto]) => [texto, m.tomDaFala(qual)])))
+          .then((m) => falaDoPodio.preparar(Object.entries(m.falasDoPodio(lugares, { tam: tamDoPodio(s), lados: ladosDe(s.formato), entregaLuan: entrega, evento: eventoDe(s) })).map(([qual, texto]) => [texto, m.tomDaFala(qual)])))
           .catch(() => [])
       }
       // The ceremony waits this long for the narrator's lines, and the card stays up at least that long
@@ -5661,7 +5662,7 @@
         if (!sorteioAcabou(s)) return
         const evento = eventoDe(s)
         const t0 = novaTela("podio")
-        $("po-eyebrow").textContent = `Pódio · ${EVENTOS[evento].nome} ${s.formato.descricao && estiloDe(s.formato) === "rodizio" ? "em rodízio " : ""}de ${s.formato.tam}v${s.formato.tam}`
+        $("po-eyebrow").textContent = `Pódio · ${EVENTOS[evento].nome} ${s.formato.descricao && estiloDe(s.formato) === "rodizio" ? "em rodízio " : ""}${ladosDe(s.formato) ? `de ${ladosDe(s.formato)}` : ""}`
         const somados = somarTorneio(s)
         const { lugares: semLooks, todos } = lugaresDoPodio(s)
         // Luan gives the medals, unless he's on the podium himself (then the master of ceremonies does)
@@ -5704,8 +5705,9 @@
             ],
             mods,
             tam: tamDoPodio(s),
+            lados: ladosDe(s.formato),
             evento,
-            titulo: `${EVENTOS[evento].nome.replace(/^./, (c) => c.toUpperCase())} ${s.formato.tam}v${s.formato.tam}`,
+            titulo: `${EVENTOS[evento].nome.replace(/^./, (c) => c.toUpperCase())} ${ladosDe(s.formato)}`.trim(),
             som: somDoPodio,
             voz: falaDoPodio,
             noAr: () => campeonatoNoAr,

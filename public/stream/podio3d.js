@@ -61,21 +61,22 @@ const um = (v) => v[Math.floor(Math.random() * v.length)]
  * asks the narrator for ahead (campeonato.html, while the champions celebrate), so they're ready when they're said.
  * Names as the chat writes them, underscores out: "os nomes costumam ser complexos, mas pode ficar engraçado".
  */
-export function falasDoPodio(lugares, { tam = 2, entregaLuan = true, evento = "torneio" } = {}) {
+export function falasDoPodio(lugares, { tam = 2, lados = `${tam}v${tam}`, entregaLuan = true, evento = "torneio" } = {}) {
   const doEvento = DO_EVENTO[evento]
   const fala = (t) => String(t).replace(/_+/g, " ").replace(/\s+/g, " ").trim()
   const lista = (xs) => (xs.length <= 1 ? xs.join("") : `${xs.slice(0, -1).join(", ")} e ${xs.at(-1)}`)
-  const modo = { 1: "um contra um", 2: "dois contra dois", 3: "três contra três" }[tam] ?? ""
+  // "2v4" is "dois contra quatro"; a tournament of uneven teams (`lados` "") has no mode to say.
+  const modo = lados ? ` ${lados.split("v").map((n) => ["", "um", "dois", "três", "quatro"][n]).join(" contra ")}` : ""
   const times = (n) => lugares.find((l) => l.n === n)?.times ?? []
   const deTimes = (n) => lista(times(n).map((t) => fala(t.nome)))
   // in a 1v1 the team is the person: once is enough
   const gente = (n) => (tam === 1 ? "" : ` ${lista(times(n).flatMap((t) => t.pessoas.map((p) => fala(p.nome))))}!`)
   const donos = tam === 1 ? "o dono da taça" : "os donos da taça"
   return {
-    abertura: `Bem, amigos da muanlartins! Chegou a hora mais esperada: a cerimônia do pódio ${doEvento} ${modo}!`,
+    abertura: `Bem, amigos da muanlartins! Chegou a hora mais esperada: a cerimônia do pódio ${doEvento}${modo}!`,
     3: times(3).length > 1 ? `Em terceiro lugar, dividindo o degrau... ${deTimes(3)}!${gente(3)}` : `Em terceiro lugar... ${deTimes(3)}!${gente(3)}`,
     2: `Com a medalha de prata... ${deTimes(2)}!${gente(2)}`,
-    suspense: `E agora, amigo... chegou a hora. Os campeões ${doEvento} ${modo} são...`,
+    suspense: `E agora, amigo... chegou a hora. Os campeões ${doEvento}${modo} são...`,
     1: `${deTimes(1)}! É campeão! É campeão!${tam === 1 ? "" : ` ${lista(times(1).flatMap((t) => t.pessoas.map((p) => fala(p.nome))))},`} ${donos}!`,
     medalhas: entregaLuan ? "E pra entregar as medalhas, o dono da casa: Luan Martins!" : "Agora, a entrega das medalhas!",
     ouro: "E agora, o ouro!",
@@ -98,7 +99,7 @@ export const tomDaFala = (qual) => ({ 1: "campeao", 2: "anuncio", 3: "anuncio" }
  */
 export async function cerimoniaDoPodio(
   caixa,
-  { lugares, apresentador, ajudantes = [], plateia = [], mods, som = () => {}, voz = null, noAr = () => true, aoMarco = () => {}, aoCarregar = () => {}, liberado = () => true, titulo = "Pódio", tam = 2, evento = "torneio" },
+  { lugares, apresentador, ajudantes = [], plateia = [], mods, som = () => {}, voz = null, noAr = () => true, aoMarco = () => {}, aoCarregar = () => {}, liberado = () => true, titulo = "Pódio", tam = 2, lados = undefined, evento = "torneio" },
 ) {
   const { THREE, criarVivo, criarDesenho } = mods
   const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z)
@@ -186,9 +187,11 @@ export async function cerimoniaDoPodio(
     // in a row across the step, the first drawn (the captain) in the middle; nobody quite on the line
     const q = d.pessoas.length
     const meioI = Math.floor((q - 1) / 2)
+    // a team of four closes up on a step made for three
+    const vao = q > 1 ? Math.min(VAO, (d.w - 0.7) / (q - 1)) : VAO
     const fila = [...d.pessoas.keys()]
     ;[...fila.slice(1, meioI + 1), 0, ...fila.slice(meioI + 1)].slice(0, q).forEach((i, k) => {
-      d.pessoas[i].x = d.x + (k - (q - 1) / 2) * VAO + entre(-0.04, 0.04)
+      d.pessoas[i].x = d.x + (k - (q - 1) / 2) * vao + entre(-0.04, 0.04)
       d.pessoas[i].z = Z_DEGRAU + entre(-0.06, 0.05)
     })
   }
@@ -1441,7 +1444,7 @@ export async function cerimoniaDoPodio(
     letreiro.classList.add("on")
   }
   const apagarLetreiro = () => letreiro.classList.remove("on")
-  const falas = falasDoPodio(lugares, { tam, entregaLuan: !!luan, evento })
+  const falas = falasDoPodio(lugares, { tam, lados, entregaLuan: !!luan, evento })
   const falar = async (qual) => {
     try {
       return (await voz?.falar(falas[qual], tomDaFala(qual))) || 0

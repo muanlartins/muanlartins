@@ -67,7 +67,8 @@ export interface Disputa {
   em: string
   /** Its day, in Brasília. */
   dia: string
-  formato: { tam: number; times: number; tipo: string; melhorDe: number; luan: boolean; estilo?: string; final?: boolean; descricao?: string }
+  /** `tamanhos`: teams of different sizes, put together by hand (torneio.js's ladosDe). */
+  formato: { tam: number; tamanhos?: number[]; times: number; tipo: string; melhorDe: number; luan: boolean; estilo?: string; final?: boolean; descricao?: string }
   times: Time[]
   /** Each one's name as the chat shows it. */
   nomes: Record<string, string>

@@ -1442,7 +1442,7 @@
         $("t-eyebrow").textContent = tipo === "partida" ? "Partida da torcida" : "Torneio da torcida"
         $("t-formato").textContent = descreve(s.formato) + ((s.formato.melhorDe ?? 1) > 1 ? ` · MD${s.formato.melhorDe}` : "") + (s.equilibrado ? " · equilibrado pelo rank" : "")
         const decidiu = s.partidas.some((p) => !p.bye && p.vencedor !== null)
-        $("t-rodape").textContent = s.campeao !== null ? "" : rodizio(s) ? "Cada um por si: o parceiro muda toda partida, e a vitória vale pros dois" : !decidiu && s.formato.tam > 1 ? "O primeiro sorteado de cada time escolhe o nome: !time e o nome" : ""
+        $("t-rodape").textContent = s.campeao !== null ? "" : rodizio(s) ? "Cada um por si: o parceiro muda toda partida, e a vitória vale pros dois" : !decidiu && s.formato.tam > 1 ? `O primeiro ${s.formato.livre ? "" : "sorteado "}de cada time escolhe o nome: !time e o nome` : ""
         if (tipo === "partida") return confronto(e, s, forcar)
         timesDe = null
         largar()
