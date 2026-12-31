@@ -46,10 +46,10 @@ export function criarMao(a, lado) {
   let de = copia(POSES.solta)
   let para = POSES.solta
   let k = 1
-  /** The fingers go to `nome`; `ja` cuts straight to it. */
+  /** The fingers go to `nome` (or to a pose of the same shape, festa/gestos.js); `ja` cuts straight to it. */
   function fazer(nome, ja = false) {
     de = copia(estado.pose)
-    para = POSES[nome]
+    para = typeof nome === "string" ? POSES[nome] : nome
     k = ja ? 1 : 0
   }
   const m = new THREE.Matrix4()

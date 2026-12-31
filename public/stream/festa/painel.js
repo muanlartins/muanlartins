@@ -18,6 +18,7 @@
 //
 // montarPainelFesta(raiz) draws it into raiz; estadoDaFesta() is the scene's latest word (the dock's status line).
 // the baked house's rooms, in the order he walks them (the lavabo is no outing)
+import { montarAniversarios } from "./aniversarios-painel.js"
 import { COMODOS_ASSADOS } from "./comodos.js"
 const ORDEM = ["rua", "jardim", "hall", "sala", "cozinha", "varanda", "piscina", "jogos", "pista", "quintal", "garagem"]
 const COMODOS = ORDEM.map((id) => COMODOS_ASSADOS.find((c) => c.id === id))
@@ -72,9 +73,14 @@ const CSS = `
 .painel-festa .comodos button {
   flex: 1 1 30%;
 }
-.painel-festa .parabens {
+.painel-festa .parabens,
+.painel-festa .parabens > div:not([hidden]) {
   display: grid;
   gap: 6px;
+}
+.painel-festa .parabens .agora {
+  margin: 0;
+  color: var(--amarelo);
 }
 .painel-festa .comodos button.aqui {
   border-color: var(--amarelo);
@@ -186,6 +192,36 @@ export function montarPainelFesta(raiz) {
   }
   raiz.classList.add("painel-festa")
   raiz.innerHTML = `
+    <h2>Aniversários da torcida <small>o chat anota com !aniversario 12/03</small></h2>
+    <div id="festa-aniversarios"></div>
+    <h2>Festa de aniversário <small>arruma a mesa na pista, junta todo mundo e canta</small></h2>
+    <div class="parabens" id="festa-aniversario">
+      <div data-quando="nada">
+        <input id="festa-aniv-nome" type="text" maxlength="32" list="festa-pessoas" placeholder="Nick de quem faz aniversário" aria-label="Nick de quem faz aniversário" />
+        <input id="festa-aniv-motivo" type="text" maxlength="60" placeholder="No painel, embaixo do nome (vazio: Feliz aniversário!)" aria-label="Texto embaixo do nome" />
+        <select id="festa-aniv-minutos" aria-label="Quando cantar">
+          <option value="0">Cantar quando eu mandar</option>
+          <option value="1">Cantar em 1 minuto</option>
+          <option value="3">Cantar em 3 minutos</option>
+          <option value="5">Cantar em 5 minutos</option>
+        </select>
+        <button type="button" class="primario" data-aniv="arrumar">Arrumar a festa</button>
+      </div>
+      <div data-quando="algo" hidden>
+        <p class="agora" id="festa-aniv-agora"></p>
+        <div class="grupo">
+          <button type="button" class="primario" data-aniv="cantar">Cantar parabéns</button>
+          <button type="button" data-aniv="proxima">Pular pra próxima parte</button>
+        </div>
+        <div class="seguir">
+          <input id="festa-aniv-fatia" type="text" list="festa-pessoas" placeholder="Primeiro pedaço pra quem" aria-label="Nick de quem ganha o primeiro pedaço" />
+          <button type="button" data-aniv="fatia">Escolher</button>
+          <span></span>
+        </div>
+        <button type="button" data-aniv="encerrar">Desmontar e encerrar</button>
+      </div>
+      <a id="festa-aniv-foto" hidden>Baixar a foto</a>
+    </div>
     <h2>Andar pela festa <small>clica no quadro e usa o teclado</small></h2>
     <div class="pad cortado" tabindex="0" id="festa-pad" role="application" aria-label="Controle do personagem">
       <b id="festa-pad-titulo">Clica aqui pra controlar</b>
@@ -218,12 +254,6 @@ export function montarPainelFesta(raiz) {
       <button type="button" data-banheiro="2" class="primario">Nº 2</button>
     </div>
     <div class="no-banheiro" id="festa-banheiro"><p class="vazia">Ninguém no banheiro.</p></div>
-    <h2>Parabéns <small>todo mundo em volta do bolo</small></h2>
-    <div class="parabens">
-      <input id="festa-parabens-nome" type="text" maxlength="32" placeholder="Pra quem (um login, ou &quot;100 seguidores&quot;)" />
-      <input id="festa-parabens-motivo" type="text" maxlength="60" placeholder="Motivo (opcional): aniversário, campeão…" />
-      <button type="button" id="festa-parabens">Cantar parabéns</button>
-    </div>
     <h2>Pizza de teste <small>como chega num Pix (sem Pix de verdade)</small></h2>
     <div class="grupo" role="group" aria-label="Pizza de teste">
       <button type="button" data-pizza="300">R$ 3 · 1 caixa</button>
@@ -298,11 +328,66 @@ export function montarPainelFesta(raiz) {
   raiz.querySelector("#festa-seguir-parar").addEventListener("click", () => enviar({ seguir: null }))
   for (const b of raiz.querySelectorAll("[data-ir]")) b.addEventListener("click", () => enviar({ ir: b.dataset.ir }))
   for (const b of raiz.querySelectorAll("[data-pizza]")) b.addEventListener("click", () => enviar({ pizza: Number(b.dataset.pizza), nome: "teste" }))
-  raiz.querySelector("#festa-parabens").addEventListener("click", () => {
-    const nome = raiz.querySelector("#festa-parabens-nome").value.trim()
-    if (!nome) return raiz.querySelector("#festa-parabens-nome").focus()
-    enviar({ parabens: { nome, motivo: raiz.querySelector("#festa-parabens-motivo").value.trim() } })
+
+  // ---------- the birthday ----------
+  const aniv = raiz.querySelector("#festa-aniversario")
+  const campo = (id) => aniv.querySelector(`#festa-aniv-${id}`)
+  const FASES = {
+    carregando: "Trazendo a decoração", montando: "Arrumando a festa", esperando: "Tudo pronto, esperando o parabéns", apagando: "Apagando as luzes", cantando: "Cantando no escuro",
+    gritos: "É pique, é hora", pedido: "Fazendo o pedido", festa: "Nossa música, todo mundo dançando", foto: "Foto com todo mundo", bolo: "Cortando o bolo", solta: "Festa solta (a mesa continua lá)",
+  }
+  aniv.addEventListener("click", (ev) => {
+    const acao = ev.target.closest("[data-aniv]")?.dataset.aniv
+    if (!acao) return
+    if (acao === "arrumar") {
+      const nome = campo("nome").value.trim()
+      if (!nome) return campo("nome").focus()
+      return enviar({ aniversario: { acao, nome, motivo: campo("motivo").value.trim(), minutos: Number(campo("minutos").value) } })
+    }
+    if (acao === "fatia") {
+      const para = campo("fatia").value.trim()
+      if (!para) return campo("fatia").focus()
+      return enviar({ aniversario: { acao, para } })
+    }
+    enviar({ aniversario: { acao } })
   })
+  montarAniversarios(raiz.querySelector("#festa-aniversarios"), {
+    escolher(login) {
+      if (campo("nome").closest("[hidden]")) return
+      campo("nome").value = login
+      campo("nome").scrollIntoView({ block: "center" })
+      aniv.querySelector('[data-aniv="arrumar"]').focus({ preventScroll: true })
+    },
+    hoje: (logins) => dispatchEvent(new CustomEvent("festa-aniversarios-hoje", { detail: logins })),
+  })
+  let fotoDe = 0
+  function mostrarAniversario() {
+    const e = estadoDaFesta()?.aniversario ?? null
+    aniv.querySelector('[data-quando="nada"]').hidden = !!e
+    aniv.querySelector('[data-quando="algo"]').hidden = !e
+    if (e) {
+      const falta = e.contagem ? Math.max(0, Math.ceil((e.contagem - Date.now()) / 1000)) : null
+      const partes = [`${e.nome}: ${FASES[e.fase] ?? e.fase}`, `${e.reunidos} em volta da mesa`, `${e.presentes} ${e.presentes === 1 ? "presente" : "presentes"}`]
+      if (falta != null) partes.push(`canta em ${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, "0")}`)
+      if (e.primeiro) partes.push(`primeiro pedaço: ${e.primeiro}`)
+      campo("agora").textContent = partes.join(" · ")
+      const cantar = aniv.querySelector('[data-aniv="cantar"]')
+      cantar.disabled = !["montando", "esperando", "solta"].includes(e.fase)
+      cantar.textContent = e.fase === "solta" ? "Cantar de novo" : "Cantar parabéns"
+      aniv.querySelector('[data-aniv="proxima"]').disabled = e.fase === "solta" || e.fase === "carregando"
+    }
+    const foto = ler("festa:foto")
+    if (foto && foto.em !== fotoDe) {
+      fotoDe = foto.em
+      const link = campo("foto")
+      link.href = foto.dados
+      link.download = `aniversario-${String(foto.nome).replace(/[^\w-]+/g, "-")}.jpg`
+      link.hidden = false
+      link.textContent = `Baixar a foto do aniversário (${foto.nome})`
+    }
+  }
+  setInterval(mostrarAniversario, 1000)
+  addEventListener("storage", (ev) => (ev.key === "festa:estado" || ev.key === "festa:foto") && mostrarAniversario())
 
   // ---------- the lavabo ----------
   const campoBanheiro = raiz.querySelector("#festa-banheiro-login")
@@ -413,6 +498,7 @@ export function montarPainelFesta(raiz) {
   setInterval(mostrarAtividades, 3000)
   mostrarAtividades()
   mostrarBanheiro()
+  mostrarAniversario()
 
   function mostrar() {
     const e = estadoDaFesta()

@@ -14,7 +14,7 @@ export const privacy = {
     en: "What this site, the live and the channel's tools do with data.",
   },
   /** The day this policy last changed (YYYY-MM-DD). */
-  updated: "2026-11-24",
+  updated: "2026-12-31",
   meta: {
     updated: { pt: "Atualizada em", en: "Updated" },
     covers: { pt: "Vale para", en: "Covers" },
@@ -64,6 +64,10 @@ export const privacy = {
         {
           pt: "O que você salva fica guardado na Amazon Web Services com o seu nome de usuário: o torcedor que você montou, o seu cartão (cores, “Sobre mim”, pronomes, banner e foto), a sua bolinha do duelo e o seu loadout dos sonhos do Valorant. Tudo isso é público: aparece com o seu nome na arquibancada da live, na sua página do site e para quem abrir o link do seu loadout.",
           en: "What you save is kept on Amazon Web Services with your username: the fan you built, your card (colors, “About me”, pronouns, banner and photo), your ball for the duel and your dream Valorant loadout. All of it is public: it shows with your name in the live's stand, on your page on the site and to anyone who opens your loadout's link.",
+        },
+        {
+          pt: "O dia do seu aniversário, se você contar com !aniversario no chat ou no seu perfil, também fica guardado com o seu nome de usuário: só o dia e o mês, para a festa na live. A lista só aparece para o canal, e você apaga a sua data com !aniversario apagar ou no perfil.",
+          en: "Your birthday, if you tell it with !aniversario in the chat or on your profile, is kept with your username too: only the day and month, for the party on the live. Only the channel sees the list, and you can erase your date with !aniversario apagar or on your profile.",
         },
         {
           pt: "Cada uma dessas coisas pode ser mudada ou apagada no seu perfil, no duelo ou no inventário. Para cortar o acesso, use “Sair” ou desconecte o app em https://www.twitch.tv/settings/connections",

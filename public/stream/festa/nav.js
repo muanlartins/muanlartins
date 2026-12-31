@@ -200,5 +200,21 @@ export function criarNav(colisores, { x0, z0, x1, z1 }, opcoes = {}) {
     return p
   }
 
-  return { andavel, maisPerto, caminho, visivel, empurrar, nx, nz, celula: CELULA, livre, x0, z0 }
+  // boxes that come and go (the birthday's table, aniversario.js): their cells blocked until the function it returns
+  // is called
+  function fechar(caixas) {
+    const antes = new Map()
+    for (const c of caixas) {
+      const [i0, j0] = celula(c.x0 - RAIO, c.z0 - RAIO), [i1, j1] = celula(c.x1 + RAIO, c.z1 + RAIO)
+      for (let j = Math.max(0, j0); j <= Math.min(nz - 1, j1); j++)
+        for (let i = Math.max(0, i0); i <= Math.min(nx - 1, i1); i++) {
+          const k = j * nx + i
+          if (!antes.has(k)) antes.set(k, livre[k])
+          livre[k] = 0
+        }
+    }
+    return () => antes.forEach((v, k) => (livre[k] = v))
+  }
+
+  return { andavel, maisPerto, fechar, caminho, visivel, empurrar, nx, nz, celula: CELULA, livre, x0, z0 }
 }

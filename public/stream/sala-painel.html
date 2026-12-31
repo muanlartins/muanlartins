@@ -193,6 +193,15 @@
         border-radius: 50%;
         background: rgb(244 245 247 / 0.25);
       }
+      /* somebody's birthday today: the Festa's tab says whose, on a narrow dock too */
+      .aba.hoje small {
+        display: block;
+        overflow: hidden;
+        color: var(--amarelo);
+        font-weight: 600;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       /* the Oficina's sessions waiting for him (oficina/painel.js's oficina-chamando): the tab and a bar on top of
          every tab, pulsing, until they're answered */
       .aba.chamando {
@@ -1684,6 +1693,13 @@
         const s = $("status")
         s.classList.remove("on")
         s.textContent = `Oficina: ${ev.detail}`
+      })
+      // somebody's birthday today: the Festa tab says so (festa/aniversarios-painel.js)
+      const textoDaFesta = $("aba-festa").querySelector("small")?.textContent
+      addEventListener("festa-aniversarios-hoje", (ev) => {
+        const small = $("aba-festa").querySelector("small")
+        $("aba-festa").classList.toggle("hoje", ev.detail.length > 0)
+        if (small) small.textContent = ev.detail.length ? `Hoje: ${ev.detail.length === 1 ? ev.detail[0] : `${ev.detail.length} aniversários`}` : textoDaFesta
       })
       montarPainelFesta($("painel-festa"))
       montarPainelTeatro($("painel-teatro"))

@@ -356,6 +356,8 @@ async function call(method: string, token: string, body?: unknown) {
     loadout?: { armas?: Record<string, unknown> } | null
     /** A character Luan gave them (GET only): the note on /perfil until `visto`. */
     presente?: { personagem: string; origem: string; por: string; em: string; visto: boolean } | null
+    /** Their birthday, for the live's party (GET only). */
+    aniversario?: Birthday | null
   }
   if (mine.login) rememberMe({ login: mine.login, imagens: mine.imagens })
   return mine
@@ -380,6 +382,20 @@ export const loadMine = (token: string) => call("GET", token)
  */
 export const saveMine = (token: string, fan: Fan, t3?: Torcedor3DSalvo | null) => call("PUT", token, t3 === undefined ? fan : { ...fan, t3 })
 export const eraseMine = (token: string) => call("DELETE", token)
+export type Birthday = { dia: number; mes: number }
+/** Their birthday saved, or erased with null (infra/perfil/aniversarios.mjs). */
+export async function saveBirthday(token: string, birthday: Birthday | null) {
+  const response = await fetch(`${PROFILE_API}/eu/aniversario`, {
+    method: birthday ? "PUT" : "DELETE",
+    headers: { authorization: `Bearer ${token}`, ...(birthday ? { "content-type": "application/json" } : {}) },
+    body: birthday ? JSON.stringify(birthday) : undefined,
+  })
+  if (response.status === 401) {
+    signOut()
+    throw new SignedOut()
+  }
+  if (!response.ok) throw new Error(String(response.status))
+}
 /** They've seen the note about the character Luan made them. */
 export async function sawGift(token: string) {
   const response = await fetch(`${PROFILE_API}/eu/presente`, { method: "PUT", headers: { authorization: `Bearer ${token}`, "content-type": "application/json" }, body: JSON.stringify({ visto: true }) })
