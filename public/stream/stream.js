@@ -1012,6 +1012,32 @@ const BOTS = new Set([
 ])
 
 /**
+ * The live's notices for the Presença dock (follow, sub, gift, bits, raid, Pix), in the storage OBS's docks and
+ * sources share: the Efeitos dock files Twitch's, pix.html each Pix as it plays. { id, tipo, nome, texto, em }, the
+ * newest last. The same `id` again (a Pix repeated, a sub and then its message) updates the notice where it is.
+ */
+const AVISOS = "live:avisos"
+const AVISOS_MS = 12 * 3600000
+function avisosDaLive() {
+  try {
+    const lista = JSON.parse(localStorage.getItem(AVISOS) || "[]")
+    return Array.isArray(lista) ? lista.filter((a) => Date.now() - a.em < AVISOS_MS) : []
+  } catch {
+    return []
+  }
+}
+function anotarAviso({ id, tipo, nome, texto, em = Date.now() }) {
+  const lista = avisosDaLive()
+  const ja = lista.find((a) => a.id === id)
+  if (ja) Object.assign(ja, { nome, texto })
+  else lista.push({ id, tipo, nome, texto, em })
+  lista.sort((a, b) => a.em - b.em)
+  try {
+    localStorage.setItem(AVISOS, JSON.stringify(lista.slice(-100)))
+  } catch {}
+}
+
+/**
  * The channel's chat, read anonymously, reconnecting with backoff: each line goes to `apply`. With
  * `membership`, Twitch also sends who joins and leaves (only viewers logged in with the chat open, in
  * batches about 10 s late) and, on connecting, who is already there (353). `onStatus(connected)` follows
