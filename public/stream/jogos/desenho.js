@@ -12,9 +12,9 @@ import { ALTURA, LARGURA, criarTela } from "./desenho/tracos.js"
 
 export const ESCALA = 1.7
 const CABEM_PERTO = 12 // people the closer shot holds: the crates' first three columns
-const PERTO = [[0.15, 2.3, 8.5], [0.15, 2.08, -0.7], 30]
-const ABERTA = [[0.75, 2.45, 9.7], [0.75, 2.1, -0.7], 33]
-const CONVITE = [[0.7, 2.5, 9.2], [0.7, 1.95, -0.7], 36]
+const PERTO = [[0.3, 2.3, 8.9], [0.3, 2.0, -0.7], 30]
+const ABERTA = [[0.9, 2.45, 9.4], [0.9, 2.1, -0.7], 33]
+const CONVITE = [[2.7, 2.4, 8.4], [2.9, 1.95, -0.7], 33]
 const PLACAR = [[2.0, 2.4, 9.4], [2.0, 2.05, -0.7], 33]
 const DICAS = [40000, 20000] // ms before the end, when each letter comes
 
@@ -81,11 +81,13 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   }
 
   // ---------- the people ----------
-  const meio = V(mt.x, mt.y + mt.h * 0.55, mt.z)
+  const meio = V(mt.x, mt.y + mt.h * 0.55, mt.z + 3.6) // (short of the canvas: looking right at it they'd show their napes)
+  // the rows in a chequer as the camera sees them, so every head shows between the two in front
   const lugares = set
     .de("plateia")
     .map((m) => ({ ...m, coluna: Math.round((m.x - 1.75) / 0.86) }))
-    .map((m) => ({ ...m, x: m.x + (m.fila % 2 ? 0.12 : -0.06), giro: -0.3, nota: (m.coluna < 3 ? 0 : 20 + m.coluna * 3) + m.fila * 1.05 + m.coluna * 0.9 }))
+    .map((m) => ({ ...m, x: PERTO[0][0] + (m.x + (m.fila % 2 ? 0.43 : 0) - PERTO[0][0]) * ((PERTO[0][2] - m.z) / (PERTO[0][2] - 0.75)), giro: -0.3, nota: (m.coluna < 3 ? 0 : 20 + m.coluna * 3) + m.fila * 1.05 + m.coluna * 0.9 }))
+    .filter((m) => m.x < 5.6)
     .sort((a, b) => a.nota - b.nota)
   const etiquetas = criarEtiquetas({ c, hud })
   const plateia = criarPlateia({ c, som, lugares, max: 20, olhar: meio, aoChegar: (a) => (c.semSombra(a), nomear(a), false) })
@@ -93,15 +95,25 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
   let pintor = null // the artist's actor
   const certo = (l) => Boolean(jogo?.acertaram?.includes(l)) && ["desenho", "revelada"].includes(jogo.fase)
   function nomear(a) {
+    if (jogo?.fase === "fim") return // (the exhibition's in front of the crowd)
     const inscrito = jogo?.fase === "chamada" && jogo.artistas.includes(a.login)
     etiquetas.por(a, a.login, { classe: `miuda${certo(a.login) || inscrito ? " acertou" : ""}` })
+  }
+  /** What they say, on their own name tag: with a full house the balloons over the tags piled up far from their owners. */
+  function falar(a, texto, classe, seg) {
+    const e = document.createDocumentFragment()
+    e.append(el("small", "", a.login), texto)
+    etiquetas.por(a, e, { classe })
+    const vez = (a.fala = (a.fala ?? 0) + 1)
+    setTimeout(() => a.fala === vez && plateia.ator(a.login) === a && a !== pintor && jogo && nomear(a), seg * 1000)
   }
   const nomearTodos = () => plateia.atores().forEach(nomear)
 
   // ---------- the artist: the brush's arm goes where the stroke is ----------
-  const ma = set.de("artista")[0]
+  const ma = { ...set.de("artista")[0], x: -3.05, z: 0.5 }
   const palheta = V(0, 0, 0)
   const longe = V(0, 0, 0)
+  const vista = V(0, 0, 0) // where they look: the stroke, as seen without turning the nape
   let turnoDoArtista = 0
   async function chamarArtista(login) {
     if (artista === login && pintor) return
@@ -127,11 +139,12 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       palheta.set(a.pos.x + Math.sin(g) * h * 0.2 + Math.cos(g) * h * 0.17, a.pos.y + h * 0.33, a.pos.z + Math.cos(g) * h * 0.2 - Math.sin(g) * h * 0.17)
       longe.copy(mao)
       longe.z += 0.3
+      vista.set(mao.x + 0.6, mao.y, mao.z + 2.2)
       const w = a.segura ? 1 : 0
       a.boneco.alcancar({ L: palheta, R: longe, peso: { L: w, R: a.pinta * w } })
     }
     a.segura = true
-    a.olha(jogo?.fase === "desenho" ? mao : V(1, 1, 8))
+    a.olha(jogo?.fase === "desenho" ? vista : V(1, 1, 8))
     a.raiz.visible = true
     a.pos.set(ma.x - 1.6, 0, ma.z + 0.2)
     a.solto = false
@@ -254,7 +267,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       oficio?.trabalho()
       await chamarArtista(j.artista)
       if (jogo?.fase !== "desenho") return
-      pintor?.olha(mao)
+      pintor?.olha(vista)
       pintor?.cara("confiante")
       plateia.humor("atenta")
       porQuem(j, ` está desenhando. Tema: ${j.tema}`)
@@ -316,11 +329,12 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       plateia.humor("espera")
       nomearTodos()
       if (pintor) pintor.tocar("em_pe", { exp: "sorriso" })
-      placar.por(j, { ganhos: j.resultado?.ganhos })
-      mostrar(placar.e, true)
+      const tem = j.ranking.some((x) => x.pontos)
+      if (tem) placar.por(j, { ganhos: j.resultado?.ganhos })
+      mostrar(placar.e, tem)
       c.desliza(...PLACAR, 1.1)
       if (!auto()) return
-      await c.espera(4.5)
+      await c.espera(tem ? 4.5 : 1.5)
       if (auto()) sala.acao("comecar")
     },
     fim: exposicao,
@@ -334,6 +348,8 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     for (const a of plateia.atores()) etiquetas.por(a, null)
     chamarArtista(null)
     plateia.humor("espera")
+    tela.limpar()
+    tex.needsUpdate = true
     const n = obras.length
     const porFila = n <= 6 ? n : Math.ceil(n / 2)
     const Z = 2.3
@@ -388,7 +404,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       etiquetas.por(a, e, { classe: `lugar l${i + 1}` })
     })
     plateia.humor("festa")
-    c.desliza([0, 2.05, 9.6], [0, n > 6 ? 2.0 : 1.75, 2.6], 35, 1.4)
+    c.desliza([0, 2.05, 9.6], [0, n > 6 ? 1.9 : 1.75, 2.6], 35, 1.4)
     if (top.length) {
       som?.fanfarra()
       som?.delirio(8)
@@ -404,7 +420,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
     if (jogo?.fase !== "desenho") return
     const a = plateia.ator(m.login)
     if (!a) return
-    etiquetas.por(a, m.perto ? "Quase!" : m.texto, { classe: `palpite${m.perto ? " perto" : ""}`, chave: "palpite", seg: 3.2, peso: 1 })
+    falar(a, m.perto ? "Quase!" : m.texto, `palpite${m.perto ? " perto" : ""}`, 3)
     m.perto ? oficio?.perto() : oficio?.palpite()
     if (a.onde === "casa") {
       a.cara(m.perto ? "grito2" : um(["sorriso+fala", "neutro+fala"])).tocar(m.perto ? "chamar_da_grade" : "conversar", { transicao: 0.2 })
@@ -421,8 +437,7 @@ export async function montar({ c, som, hud, sala, atraso, auto }) {
       const a = plateia.ator(l)
       oficio?.acertou(i)
       if (!a) return
-      nomear(a)
-      etiquetas.por(a, i === 0 ? "Acertou primeiro!" : "Acertou!", { classe: "acertou", chave: "palpite", seg: 2.6, peso: 1 })
+      falar(a, i === 0 ? "acertou primeiro!" : "acertou!", "acertou", 2.8)
       a.cara("grito").tocar("pular_de_alegria", { transicao: 0.12, uma: true, depois: "em_pe" })
       a.vida = c.relogio.t + 3
       c.estouro(V(a.pos.x, a.pos.y + a.altura, a.pos.z + 0.2), { n: 16, forca: 1.2, cima: 2.4, k: 0.9, peso: 4, cores: ["#ffd166", "#f4f5f7", "#85a7ff"] })

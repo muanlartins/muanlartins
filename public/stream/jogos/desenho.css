@@ -12,6 +12,7 @@
 @keyframes e-letra { from { background: var(--ouro); transform: translateY(-22px) scale(1.5); } }
 .e-letras.certa span { border-color: var(--ouro); }
 .etiqueta.palpite { background: var(--paper); color: var(--navy); font-size: 27px; font-weight: 600; padding: 5px 14px 7px; }
+.etiqueta.palpite small, .etiqueta.acertou small { display: block; font-size: 17px; line-height: 1; font-weight: 600; opacity: 0.75; }
 .etiqueta.palpite.perto { background: #85a7ff; color: var(--navy); }
 .etiqueta.acertou { background: var(--ouro); color: var(--navy); font-size: 30px; font-weight: 700; padding: 5px 14px 7px; }
 .etiqueta.artista { background: var(--klein); font-size: 27px; }

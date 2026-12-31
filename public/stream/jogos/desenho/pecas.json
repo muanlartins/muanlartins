@@ -32,22 +32,6 @@
   "padrao": false
  },
  {
-  "id": "pincel",
-  "slot": "mao",
-  "nome": "Pincel",
-  "arquivo": "pincel.glb",
-  "cores": [
-   "#c9303c",
-   "#ccd4e6",
-   "#2f6bff"
-  ],
-  "encaixe": {
-   "ponto": "maoE"
-  },
-  "padrao": false,
-  "pegada": "punho"
- },
- {
   "id": "paleta",
   "slot": "mao",
   "nome": "Paleta",
@@ -77,5 +61,21 @@
    "ponto": "peito"
   },
   "padrao": false
+ },
+ {
+  "id": "pincel",
+  "slot": "mao",
+  "nome": "Pincel",
+  "arquivo": "pincel.glb",
+  "cores": [
+   "#c9303c",
+   "#ccd4e6",
+   "#2f6bff"
+  ],
+  "encaixe": {
+   "ponto": "maoE"
+  },
+  "padrao": false,
+  "pegada": "punho"
  }
 ]

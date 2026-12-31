@@ -7,7 +7,7 @@ from base import caixa, cilindro, esfera, tubo, malha, mat, em, marca, contorno_
 import bpy
 from pecas import Monte, letra, luz, painel, spot, juntos, origem
 
-GRUPOS = {"chao": 2048, "paredes": 4096, "coisas": 4096, "palco": 4096, "soltos": 1024}
+GRUPOS = {"chao": 2048, "paredes": 4096, "coisas": 4096, "palco": 4096, "soltos": 2048}
 SOLTOS = ("soltos",)
 CAMERAS = [("frente", (0.2, 9.6, 2.3), (0.2, -1, 2.0), 34), ("esq", (1.5, 3.4, 1.7), (-5, -2, 1.8), 26), ("dir", (-1.5, 3.4, 1.7), (5, -2, 1.8), 26), ("cima", (5, 9, 7), (0, -1, 1), 28), ("soltos", (0, 18.5, 1.9), (0, 14, 1.2), 24)]
 MUNDO = ((0.62, 0.72, 1.0), 0.45)
@@ -267,14 +267,15 @@ def construir():
         malha("amostra", [(-3.92 + (i % 2) * 0.2, ZP + 0.07, 1.4 + (i // 2) * 0.3), (-3.76 + (i % 2) * 0.2, ZP + 0.07, 1.4 + (i // 2) * 0.3), (-3.76 + (i % 2) * 0.2, ZP + 0.07, 1.64 + (i // 2) * 0.3), (-3.92 + (i % 2) * 0.2, ZP + 0.07, 1.64 + (i // 2) * 0.3)], [(0, 1, 2, 3)], m[f"c{i}"], liso=False)
 
     em("soltos")
-    # the exhibition's frame, for a picture of 1 × 0.75: moulded gold, cut corners; its origin the picture's middle
+    # the exhibition's frame, for a picture of 1 × 0.75: moulded gold, a block at each corner; its origin the picture's middle
     antes = set(bpy.data.objects)
     a, b = Monte(0.018, 3), Monte(0.01, 2)
     for s in (-1, 1):
-        a.soma(1.2, 0.07, 0.11, (0, 0, s * 0.425)).soma(0.11, 0.07, 0.96, (s * 0.55, 0, 0))
-        b.soma(1.06, 0.09, 0.025, (0, 0, s * 0.385)).soma(0.025, 0.09, 0.8, (s * 0.51, 0, 0))
+        # (each piece ends where the next begins: one inside another left black texels along the seam)
+        a.soma(0.932, 0.07, 0.11, (0, 0, s * 0.425)).soma(0.11, 0.07, 0.682, (s * 0.55, 0, 0))
+        b.soma(0.932, 0.09, 0.03, (0, 0, s * 0.355)).soma(0.03, 0.09, 0.682, (s * 0.48, 0, 0))
         for t in (-1, 1):
-            a.soma(0.17, 0.1, 0.17, (s * 0.55, 0, t * 0.425), (0, math.pi / 4, 0))
+            a.soma(0.17, 0.12, 0.17, (s * 0.55, 0, t * 0.425))
     a.objeto("quadrinho", m["ouro"])
     b.objeto("quadrinho", m["ouro2"])
     for s in (-1, 1):
